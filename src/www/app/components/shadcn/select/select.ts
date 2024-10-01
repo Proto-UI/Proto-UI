@@ -7,7 +7,7 @@ export default class ShadcnSelectDoc extends DocComponent {
     title: 'Select',
     id: 'shadcn-select',
     desc: 'Displays a select or a component that looks like a select.',
-    route: ['Shadcn', 'select'],
+    route: ['Shadcn', 'Select'],
     links: [],
     sections: [
       {
