@@ -7,206 +7,198 @@
 原型系统将组件的交互行为抽象为几个核心概念：
 
 ```typescript
-interface Prototype<P = {}> {
-  setup(hooks: PrototypeHooks<P>): SetupResult;
+interface Prototype<Props, States, Actions, Exposes> {
+  name: string;
+  observedAttributes?: string[];
+  setup: (p: PrototypeAPI<Props>) => PrototypeSetupResult<States, Actions, Exposes> | void;
 }
 
-interface SetupResult {
-  // 组件状态
-  state?: Record<string, State<any>>;
-  // 组件动作
-  actions?: Record<string, Function>;
-  // 渲染函数（可选）
-  render?: (h: any) => any;
+interface PrototypeSetupResult<States, Actions, Exposes> {
+  states?: States;
+  actions?: Actions;
+  exposes?: Exposes;
+  render?: (renderer: RendererAPI) => Element | void;
 }
 ```
 
-主要包含：
-- **状态（State）**：组件的内部状态
-- **属性（Props）**：外部传入的配置
-- **生命周期（Lifecycle）**：组件的不同阶段
-- **事件（Event）**：交互事件的处理
-- **上下文（Context）**：跨层级的数据共享
+首先明确，原型也是围绕着组件这一概念展开的，原型在被适配器处理过后，会变成对应平台的组件，所以原型本身可以看作是技术无关的交互组件。
 
-### 2. 组合式声明
+主要 API 包含下列的几大部分：
+- props: 原型的属性与配置，是原型与开发者/设计师的交流途径，实际语义更像是 Options 或者 API，举例：
+  - button 的 variant 可以取 primary、secondary、outlined 等，variant 是 button 的 props
+  - button 的 disabled 属性可以取 true 或 false，默认为 false，disabled 是 button 的 props
 
-采用类似 React Hooks 的方式声明组件行为：
+- state: 原型向外部表示的状态，是原型与样式体系交流的途径，且本身也有存储状态的能力，实际语义更像是 FSM，每个 state 都有成为组件内部独立的 FSM 的能力，举例：
+  - button 有 hover 状态，hover 状态影响其表现或行为，hover 可以取 true 或 false，hover 是 button 的一个 state，且是一个独立的状态机（不与其他状态干扰），每个 state 同时只能持有一个值（状态机内部，状态之间互斥）
+  - button 有 disabled 状态，disabled 状态影响其表现或行为，disabled 可以取 true 或 false，disabled 是 button 的一个 state，这里注意，前面提到了 disabled 是 button 的一个 props，这两者并不冲突。
+    - disabled 是 props 意味着 button 接受外部属性控制
+    - disabled 是 state 意味着 button 在 disabled 持有的值变化时会有不同的行为，且会影响其表现和交互（会向外部表露出来）
+  - 关于稍微复杂的状态机，例如 transition 组件有 transition-state，其可以取 'enter' | 'idle' | 'leave' | 'closed' 四个值，这是一个比 true or false 复杂的状态机，状态机的理论可选值并不限制个数，只需保证内部互斥即可
+
+- event: 原型对于用户交互事件的反应，是原型与最终使用者/用户交流的途径，例如：
+  - button 会对用户的 click 事件做出回应（执行点击事件）
+  - overlay 浮层组件会对结合当前元素的 click 和全局 click 的情况，回应是否关闭浮层
+
+- lifecycle: 原型的生命周期钩子，从原型创建，到适配到实际技术栈组件，再到最后卸载销毁，你可以在任意的时机插入自定义的事务
+
+- context：如果一个交互由多个原型共同协作完成，组件的各个组成部分之间，使用 context 来共享任何的信息，是复杂原型与自身各个组成部分的交流途径，例如：
+  - button 会尝试接受的来自 form 的上下文，一旦其发现自己在 form 中且应该收到 form 的管辖，它的表现会与单独使用时不尽相同
+  - select 下拉框组件，点击 select-triger 时，select-content 会弹出来；点击 select-options 时，select-content 又会关闭。它们是通过 context 能力互相通知的
+
+- view：原型的视图 API，是原型直接与 GUI 对话的途径， view 包含的功能分为两类：
+  - 渲染调度相关：例如请求发起一次渲染、强制执行一次渲染
+  - 原生元素相关：获取当前平台渲染时的元素实例，比较实际渲染实例的相对位置，获取具体的渲染结果与数据等
+
+- debug：原型的调试工具，内部功能多种多样，对与开发者很有用，且生产环境下大部分功能会自动摘除，整体功能例如：
+  - 控制台打印日志、信息、警告、错误
+  - 记录性能信息，模拟压测
+  - 添加断点
+  - 原型最佳实践检测
+  - 可视化状态机、元素描边、标记刷新区域等等
+
+### 2. API 设计
+
+原型系统提供了一套完整的 API 来支持上述核心概念：
 
 ```typescript
-function setup(hooks: PrototypeHooks) {
-  // 1. 状态声明
-  const hover = hooks.useState(false);
-  
-  // 2. 生命周期
-  hooks.useMounted(() => {
-    console.log('mounted');
-  });
-  
-  // 3. 事件处理
-  hooks.useEvent('mouseenter', () => {
-    hover.set(true);
-  });
-  
-  // 4. 上下文使用
-  const theme = hooks.useContext(ThemeContext);
-  
-  return {
-    state: { hover },
-    actions: { /* ... */ }
+interface PrototypeAPI<Props> {
+  // 属性系统
+  props: {
+    define: (props: Props) => void;
+    set: (props: Partial<Props>) => void;
+    get: () => Props;
+    watch: (props: (keyof Props)[], callback: (props: Props) => void) => void;
+  };
+
+  // 状态系统
+  state: {
+    define: <T>(
+      initial: T,
+      attributeName?: string,
+      options?: {
+        serialize?: (value: T) => string;
+        deserialize?: (value: string) => T;
+      }
+    ) => State<T>;
+    watch: <T>(state: State<T>, callback: (oldValue: T, newValue: T) => void) => void;
+  };
+
+  // 事件系统
+  event: EventCommands;
+
+  // 视图系统
+  view: {
+    update: () => Promise<void>;
+    forceUpdate: () => Promise<void>;
+    getElement: () => HTMLElement;
+    insertElement: (list: HTMLElement[], element?: HTMLElement, index?: number) => number;
+    compareElementPosition: (target: HTMLElement, element?: HTMLElement) => number;
+  };
+
+  // 生命周期系统
+  lifecycle: {
+    onCreated: (callback: () => void) => void;
+    onMounted: (callback: () => void) => void;
+    onUpdated: (callback: () => void) => void;
+    onBeforeUnmount: (callback: () => void) => void;
+    onBeforeDestroy: (callback: () => void) => void;
+  };
+
+  // 上下文系统
+  context: {
+    provide: <T>(context: Context<T>, value: (update: UpdateContext<T>) => T) => void;
+    watch: <T>(context: Context<T>, listener?: (value: T, changedKeys: string[]) => void) => void;
+    get: <T>(context: Context<T>) => T;
+  };
+
+  // 角色系统
+  role: {
+    asTrigger: () => void;
   };
 }
 ```
 
-### 3. 手动渲染控制
-
-为了追求极致性能，Prototype UI 采用完全手动的渲染控制：
+### 3. 简单示例：Button 原型
 
 ```typescript
-function setup(hooks: PrototypeHooks) {
-  const count = hooks.useState(0);
-  let total = 0; // 普通变量
-  
-  // 1. 状态变化不会自动触发渲染
-  function increment() {
-    count.set(count.value + 1);
-    total += 1;
-    // 需要手动请求渲染
-    hooks.requestRender();
-  }
-  
-  // 2. 属性变化不会自动触发渲染
-  hooks.onPropsChange(['value'], (props) => {
-    if (shouldUpdate(props)) {
-      hooks.requestRender();
-    }
-  });
-  
-  // 3. 事件处理需要手动控制渲染
-  hooks.useEvent('click', () => {
-    doSomething();
-    // 仅在需要更新 UI 时请求渲染
-    hooks.requestRender();
-  });
-}
-```
+import { definePrototype } from '@/core';
 
-这意味着：
-- 状态变化不会自动触发渲染
-- 属性更新不会自动触发渲染
-- 上下文变化不会自动触发渲染
-- 开发者需要显式控制每次渲染
-- (可以通过适配器实现自动渲染)
-
-### 4. TypeScript 支持
-
-完整的类型定义支持：
-
-```typescript
-// 1. 属性类型
-interface ButtonProps {
-  disabled?: boolean;
-  onClick?: (e: MouseEvent) => void;
-}
-
-// 2. 状态类型
-interface ButtonState {
-  hover: State<boolean>;
-  active: State<boolean>;
-}
-
-// 3. 动作类型
-interface ButtonActions {
-  click(): void;
-  focus(): void;
-}
-
-// 4. 完整的类型定义
-const Button = definePrototype<ButtonProps>((hooks) => {
-  // 类型安全的 hooks 使用
-  const hover = hooks.useState(false);
-  const props = hooks.getProps(); // 类型推导为 ButtonProps
-  
-  return {
-    state: { hover },
-    actions: { /* ... */ }
-  };
-});
-```
-
-## 示例：Button 原型（附适配到 Web Components）
-
-```typescript
-// button.ts
-import { definePrototype, WebComponentAdapter } from '@/core';
-
-// 1. 类型定义
 interface ButtonProps {
   disabled?: boolean;
   autoFocus?: boolean;
   onClick?: (event: MouseEvent | KeyboardEvent) => void;
 }
 
-// 2. 创建原型
-const ButtonPrototype = definePrototype<ButtonProps>({}, (hooks) => {
-  // 状态定义
-  const hover = hooks.useState(false, 'data-hover');
-  const focus = hooks.useState(false, 'data-focus');
-  const active = hooks.useState(false, 'data-active');
+interface ButtonState {
+  hover: State<boolean>;
+  focus: State<boolean>;
+  active: State<boolean>;
+}
 
-  // 属性处理
-  hooks.useMounted(() => {
-    const props = hooks.getProps();
-    if (props.autoFocus) {
-      hooks.getInstance().focus();
-    }
-  });
+interface ButtonActions {
+  focus(): void;
+  blur(): void;
+  click(): void;
+}
 
-  // 事件处理
-  hooks.useEvent('mouseenter', () => hover.set(true));
-  hooks.useEvent('mouseleave', () => hover.set(false));
-  hooks.useEvent('mousedown', () => active.set(true));
-  hooks.useEvent('mouseup', () => active.set(false));
-  hooks.useEvent('focus', () => focus.set(true));
-  hooks.useEvent('blur', () => focus.set(false));
-  hooks.useEvent('click', (e) => {
-    const props = hooks.getProps();
-    if (!props.disabled) {
-      props.onClick?.(e as MouseEvent);
-    }
-  });
+const Button = definePrototype<ButtonProps, ButtonState, ButtonActions>({
+  name: 'button',
+  observedAttributes: ['disabled', 'auto-focus'],
+  
+  setup(p) {
+    // 1. 定义属性
+    p.props.define({
+      disabled: false,
+      autoFocus: false,
+      onClick: () => {}
+    });
+
+    // 2. 定义状态
+    const hover = p.state.define(false, 'data-hover');
+    const focus = p.state.define(false, 'data-focus');
+    const active = p.state.define(false, 'data-active');
+
+    // 3. 处理属性变化
+    p.props.watch(['disabled'], ({ disabled }) => {
+      if (disabled) {
+        p.event.focus.setPriority(-1);
+        p.event.setAttribute('aria-disabled', 'true');
+      } else {
+        p.event.focus.setPriority(0);
+        p.event.removeAttribute('aria-disabled');
+      }
+    });
+
+    // 4. 注册事件
+    p.event.on('mouseenter', () => hover.set(true));
+    p.event.on('mouseleave', () => hover.set(false));
+    p.event.on('mousedown', () => active.set(true));
+    p.event.on('mouseup', () => active.set(false));
+    p.event.on('focus', () => focus.set(true));
+    p.event.on('blur', () => focus.set(false));
+    p.event.on('click', (e) => {
+      const props = p.props.get();
+      if (!props.disabled) {
+        props.onClick?.(e as MouseEvent);
+      }
+    });
+
+    // 5. 生命周期处理
+    p.lifecycle.onMounted(() => {
+      const props = p.props.get();
+      if (props.autoFocus) {
+        p.event.focus.set(true);
+      }
+    });
+
+    return {
+      states: { hover, focus, active },
+      actions: {
+        focus() { p.event.focus.set(true); },
+        blur() { p.event.focus.set(false); },
+        click() { p.event.click(); }
+      }
+    };
+  }
 });
-
-// 3. 以适配到 Web Components 为例
-const Button = WebComponentAdapter(ButtonPrototype);
-
-// 4. 注册自定义元素（Web Components 必要的步骤，其他框架不需要此行为）
-customElements.define('ui-button', Button);
-
-// 5. 在 HTML 中使用
-// <!-- 在 HTML 中使用自定义元素 -->
-// <ui-button disabled="false" onClick={(e) => console.log('clicked')}>
-//   Click me
-// </ui-button>
-//
-// <!-- 或在其他框架中使用 -->
-// React: <ui-button disabled={false} onClick={handleClick}>Click me</ui-button>
-// Vue: <ui-button :disabled="false" @click="handleClick">Click me</ui-button>
 ```
-
-注意：这是使用 Web Components 实现的示例。Prototype UI 支持多种框架适配器，你可以根据项目需求选择合适的适配器（如 React、Vue 等）。
-
-## 最佳实践
-
-1. **状态管理**
-   - 使用 `useState` 管理 UI 状态
-   - 使用普通变量管理业务数据
-   - 精确控制渲染时机
-
-2. **类型安全**
-   - 定义完整的接口
-   - 利用 TypeScript 类型推导
-   - 避免 any 类型
-
-3. **性能优化**
-   - 批量更新状态
-   - 条件渲染
