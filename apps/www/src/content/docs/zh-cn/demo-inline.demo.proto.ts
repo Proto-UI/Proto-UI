@@ -1,5 +1,8 @@
 import { definePrototype, tw } from '@proto-ui/core';
 
+import { registerPrototype } from '../../../components/PrototypePreviewer/registry';
+import { button } from '@prototype-libs/base';
+import { asButton } from '@prototype-libs/base';
 const DemoInline = definePrototype({
   name: 'demo-inline',
   setup(def) {
@@ -14,6 +17,7 @@ const DemoInline = definePrototype({
     def.props.define({
       label: { type: 'string', default: 'Hello' },
     });
+    asButton();
 
     return (r) => {
       return r.r.slot();
