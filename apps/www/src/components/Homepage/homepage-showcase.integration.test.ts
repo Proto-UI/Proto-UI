@@ -66,6 +66,18 @@ for (const family of ['shadcn', 'brutalist'] as const) {
       summary.click();
       await expect.poll(() => summary.getAttribute('aria-checked')).toBe('true');
       note.focus();
+      // Fill-shaped synthetic replacement inputs complement native .fill in CI.
+      for (const replacement of [`${family} / renderer`, '多字符工作区备注']) {
+        note.value = replacement;
+        note.setSelectionRange(replacement.length, replacement.length);
+        note.dispatchEvent(
+          new InputEvent('input', { bubbles: true, data: replacement, inputType: 'insertText' })
+        );
+        await expect.poll(() => note.value).toBe(replacement);
+        await expect.poll(() => note.selectionStart).toBe(replacement.length);
+        expect(note.selectionEnd).toBe(replacement.length);
+        expect(errors).toEqual([]);
+      }
       note.value = 'A';
       note.setSelectionRange(1, 1);
       note.dispatchEvent(
