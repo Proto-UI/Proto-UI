@@ -53,9 +53,12 @@ export class ComponentIRDiagnostic extends Error {
 
   withCallPath(path: readonly string[]): ComponentIRDiagnostic {
     const calls = path.map((binding) => JSON.stringify(binding)).join(' -> ');
-    return new ComponentIRDiagnostic(this.code, this.source, `${this.#detail} Call chain ${calls}.`, [
-      ...path.slice(0, -1), ...this.bindings,
-    ]);
+    return new ComponentIRDiagnostic(
+      this.code,
+      this.source,
+      `${this.#detail} Call chain ${calls}.`,
+      [...path.slice(0, -1), ...this.bindings]
+    );
   }
 }
 
@@ -69,13 +72,18 @@ export function reject(
 }
 
 export function unsupportedHostName(
-  target: 'react' | 'gpui',
+  target: 'react' | 'gpui' | 'web-components',
   name: string,
   source: SourceSpan,
   constraint: string,
   bindings: readonly string[] = [name]
 ): never {
-  return reject('host-name', source, `${target} cannot expose ${JSON.stringify(name)}. ${constraint}`, bindings);
+  return reject(
+    'host-name',
+    source,
+    `${target} cannot expose ${JSON.stringify(name)}. ${constraint}`,
+    bindings
+  );
 }
 
 export function requireType(
@@ -86,6 +94,11 @@ export function requireType(
   bindings: readonly string[]
 ): void {
   if (actual !== expected) {
-    reject('type-mismatch', source, `${label} requires ${expected}, received ${actual}. Supply a value of the declared type.`, bindings);
+    reject(
+      'type-mismatch',
+      source,
+      `${label} requires ${expected}, received ${actual}. Supply a value of the declared type.`,
+      bindings
+    );
   }
 }

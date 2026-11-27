@@ -1,0 +1,171 @@
+import { DisposedInstanceError, HostValueError } from '@proto.ui/compiler/support/web-components';
+import { AuthoringBadge } from './AuthoringBadge.ts';
+import { ControlledToggle } from './ControlledToggle.ts';
+import { DeliveryBadge } from './DeliveryBadge.ts';
+import { SelectionControl } from './SelectionControl.ts';
+import { AsyncTabPanel, TabsOwner } from './TabsOwner.ts';
+import { abortedTabs, pendingTabs, resolveNextTab } from './tabs-loader.ts';
+
+AuthoringBadge.define();
+DeliveryBadge.define();
+SelectionControl.define();
+ControlledToggle.define();
+TabsOwner.define();
+AsyncTabPanel.define();
+
+const app = document.getElementById('app')!;
+
+const authoredHost = document.createElement('section');
+authoredHost.id = 'authored';
+const authored = new AuthoringBadge();
+authoredHost.append(authored);
+app.append(authoredHost);
+
+const badgeHost = document.createElement('section');
+badgeHost.id = 'badge';
+const badge = new DeliveryBadge();
+badge.setProps({
+  connected: true,
+  caption: 'Connected',
+  appearance: ({ available }) => ({ color: available ? 'green' : 'gray' }),
+});
+badgeHost.append(badge);
+app.append(badgeHost);
+
+const requests: Array<[string, string, number]> = [];
+const nested: Array<[string, number]> = [];
+let reenter = false;
+let accepted = 'A';
+let disabled = false;
+let prefix = 'Old: ';
+
+function makePrimaryProps() {
+  return {
+    controlled: true,
+    accepted,
+    candidate: 'B',
+    initial: 'unused',
+    disabled,
+    prefix,
+    appearance: ({ selection }: { readonly selection: string }) => ({
+      borderTopWidth: selection === 'C' ? 7 : 2,
+      borderTopStyle: 'solid',
+    }),
+    onRequested: (value: string) => {
+      requests.push([value, primary.selection, primary.attempts]);
+      if (reenter) {
+        reenter = false;
+        const result = primary.choose();
+        nested.push([result.status, primary.attempts]);
+      }
+    },
+  };
+}
+
+const primaryHost = document.createElement('section');
+primaryHost.id = 'primary';
+const primary = new SelectionControl();
+primary.setProps(makePrimaryProps());
+primaryHost.append(primary);
+app.append(primaryHost);
+
+const secondaryHost = document.createElement('section');
+secondaryHost.id = 'secondary';
+const secondary = new SelectionControl();
+secondary.setProps({
+  controlled: false,
+  accepted: 'unused',
+  candidate: 'U2',
+  initial: 'U1',
+  disabled: false,
+  prefix: 'Local: ',
+});
+secondaryHost.append(secondary);
+app.append(secondaryHost);
+
+const toggleHost = document.createElement('section');
+toggleHost.id = 'toggle';
+const toggle = new ControlledToggle();
+toggle.setProps({ active: false });
+toggleHost.append(toggle);
+app.append(toggleHost);
+
+const tabsHost = document.createElement('section');
+tabsHost.id = 'tabs';
+const tabs = new TabsOwner();
+tabs.setProps({ defaultValue: 'alpha' });
+tabsHost.append(tabs);
+app.append(tabsHost);
+
+const trace = {
+  authoredProjection: () => [authored.label, authored.tone],
+  authored: (label: string, tone: string) => {
+    authored.setProps({ label, tone });
+  },
+  badge: (connected: boolean, caption: string) => {
+    badge.setProps({
+      connected,
+      caption,
+      appearance: ({ available }) => ({ color: available ? 'green' : 'gray' }),
+    });
+  },
+  snapshot: () => ({
+    primary: [primary.selection, primary.attempts],
+    secondary: [secondary.selection, secondary.attempts],
+    requests: requests.map((entry) => [...entry]),
+    nested: nested.map((entry) => [...entry]),
+  }),
+  publish: (value: string, locked = false) => {
+    accepted = value;
+    disabled = locked;
+    prefix = 'New: ';
+    primary.setProps(makePrimaryProps());
+  },
+  attemptModeSwitch: () => {
+    try {
+      toggle.setProps({ defaultActive: true });
+      return 'accepted';
+    } catch (error) {
+      return error instanceof HostValueError ? error.code : String(error);
+    }
+  },
+  discard: () => {
+    const result = primary.discard();
+    return result.status === 'failed' ? [result.status, result.reason] : [result.status];
+  },
+  enableReentry: () => {
+    reenter = true;
+  },
+  hideSecondary: () => {
+    secondaryHost.hidden = true;
+  },
+  revealSecondary: () => {
+    secondaryHost.hidden = false;
+  },
+  savedSecondaryAction: () => secondary.choose().status,
+  savedSecondaryState: () => [secondary.selection, secondary.attempts],
+  tabsSelect: (next: string) => {
+    tabs.select(next);
+    const panel = tabs.querySelector(AsyncTabPanel.defaultTagName) as AsyncTabPanel | null;
+    panel?.reload();
+  },
+  tabsPanelState: () => {
+    const panel = tabs.querySelector(AsyncTabPanel.defaultTagName) as AsyncTabPanel | null;
+    return panel ? { label: panel.label, kind: panel.panel.kind } : null;
+  },
+  pendingTabs,
+  abortedTabs,
+  resolveNextOk: (text: string) => resolveNextTab({ kind: 'ok', value: text }),
+  dispose: () => {
+    app.innerHTML = '';
+    let readDisposed = false;
+    try {
+      void primary.selection;
+    } catch (error) {
+      readDisposed = error instanceof DisposedInstanceError;
+    }
+    return [primary.choose().status, secondary.choose().status, readDisposed];
+  },
+};
+
+(window as unknown as { wcTrace: typeof trace }).wcTrace = trace;

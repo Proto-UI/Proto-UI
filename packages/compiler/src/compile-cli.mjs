@@ -12,9 +12,9 @@ Generate one component from its selected source export. Output defaults to stdou
 By default, find the nearest tsconfig.json from the source file's directory upward.
 An explicit --project path is resolved from the working directory.
 The --bindings path is also relative to the working directory. Its JSON object
-can contain react and gpui tables keyed by declared extern name.
-React entries have string fields "module" and "export". GPUI entries have a string "path".
-Only the selected target's table is used. React module specifiers are emitted as supplied.
+can contain react, web-components and gpui tables keyed by declared extern name.
+React and web-components entries have string fields "module" and "export". GPUI entries have a string "path".
+Only the selected target's table is used. JS module specifiers are emitted as supplied.
 Targets: ${PROTO_TARGETS.join(', ')}
 Exit status: 0 for generated source, 1 for invalid source or a compilation error,
              2 for unavailable compilation, 64 for an invalid invocation.
@@ -26,8 +26,14 @@ const emitters = {
     (await import('./targets/react.ts')).emitReact(component, { bindings }),
   gpui: async (component, bindings) =>
     (await import('./targets/gpui.ts')).emitGpui(component, { bindings }),
+  'web-components': async (component, bindings) =>
+    (await import('./targets/web-components.ts')).emitWebComponent(component, { bindings }),
 };
-const bindingFields = { react: ['module', 'export'], gpui: ['path'] };
+const bindingFields = {
+  react: ['module', 'export'],
+  gpui: ['path'],
+  'web-components': ['module', 'export'],
+};
 
 function isRecord(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -43,7 +49,10 @@ async function readBindings(file, cwd, target) {
       cause: error,
     });
   }
-  if (!isRecord(document) || Object.keys(document).some((key) => !Object.hasOwn(bindingFields, key))) {
+  if (
+    !isRecord(document) ||
+    Object.keys(document).some((key) => !Object.hasOwn(bindingFields, key))
+  ) {
     throw new Error('--bindings requires a JSON object with optional react and gpui tables.');
   }
   if (!Object.hasOwn(document, target)) return undefined;
@@ -57,7 +66,10 @@ async function readBindings(file, cwd, target) {
     if (
       !isRecord(entry) ||
       Object.keys(entry).length !== fields.length ||
-      !fields.every((key) => Object.hasOwn(entry, key) && typeof entry[key] === 'string' && entry[key].length > 0)
+      !fields.every(
+        (key) =>
+          Object.hasOwn(entry, key) && typeof entry[key] === 'string' && entry[key].length > 0
+      )
     ) {
       throw new Error(
         `The ${target} binding for ${JSON.stringify(name)} requires exactly the nonempty string fields ${fields.join(', ')}.`

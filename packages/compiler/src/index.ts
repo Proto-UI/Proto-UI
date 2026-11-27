@@ -12,7 +12,7 @@ export const COMPILER_STATUS = Object.freeze({
     gpui: 'partial',
     vue2: 'not-implemented',
     vue3: 'not-implemented',
-    'web-components': 'not-implemented',
+    'web-components': 'partial',
   }),
 } as const);
 

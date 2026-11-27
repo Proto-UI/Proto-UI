@@ -1,0 +1,35 @@
+import type { LoadTabResult } from './TabsOwner.ts';
+
+interface PendingLoad {
+  readonly selected: string;
+  readonly signal: AbortSignal;
+  resolve: (value: LoadTabResult) => void;
+}
+
+const pending: PendingLoad[] = [];
+const aborted: string[] = [];
+
+export function loadTab(selected: string, signal: AbortSignal): Promise<LoadTabResult> {
+  return new Promise<LoadTabResult>((resolve) => {
+    const entry: PendingLoad = { selected, signal, resolve };
+    pending.push(entry);
+    signal.addEventListener('abort', () => {
+      aborted.push(selected);
+    });
+  });
+}
+
+export function pendingTabs(): string[] {
+  return pending.map((entry) => entry.selected);
+}
+
+export function abortedTabs(): string[] {
+  return [...aborted];
+}
+
+export function resolveNextTab(result: LoadTabResult): boolean {
+  const entry = pending.shift();
+  if (!entry) return false;
+  entry.resolve(result);
+  return true;
+}

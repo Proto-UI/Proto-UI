@@ -4,15 +4,21 @@ import { reject } from './validation/diagnostic.ts';
 interface TargetBinding {
   react: { readonly module: string; readonly export: string };
   gpui: { readonly path: string };
+  'web-components': { readonly module: string; readonly export: string };
 }
 
-const requiredFields = { react: ['module', 'export'], gpui: ['path'] } as const;
+const requiredFields = {
+  react: ['module', 'export'],
+  gpui: ['path'],
+  'web-components': ['module', 'export'],
+} as const;
 
 type BindingTable<Target extends keyof TargetBinding> = Readonly<
   Record<string, TargetBinding[Target]>
 >;
 export type ReactExternBindings = BindingTable<'react'>;
 export type GpuiExternBindings = BindingTable<'gpui'>;
+export type WebComponentsExternBindings = BindingTable<'web-components'>;
 
 /** Resolve a reached extern by its declared public name in the selected target's table. */
 export function requireExternBinding<Target extends keyof TargetBinding>(

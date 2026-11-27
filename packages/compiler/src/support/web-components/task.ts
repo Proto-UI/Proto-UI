@@ -1,0 +1,32 @@
+import type { TaskInvocation } from '../owned-tasks.ts';
+import { ActionFailure } from './transaction.ts';
+
+export function checkTaskResult<T>(
+  result: T | PromiseLike<T>,
+  check: (value: unknown) => T
+): T | PromiseLike<T> {
+  if ((typeof result === 'object' && result !== null) || typeof result === 'function') {
+    const then: unknown = (result as PromiseLike<T>).then;
+    if (typeof then === 'function') {
+      const pending: PromiseLike<T> = {
+        then: (resolve, reject) => Reflect.apply(then, result, [resolve, reject]),
+      };
+      return Promise.resolve(pending).then(check);
+    }
+  }
+  return check(result);
+}
+
+export function observeNativeTask(task: TaskInvocation<unknown>): void {
+  const report = (error: unknown): void => {
+    queueMicrotask(() => {
+      throw error;
+    });
+  };
+  void task.completion.then((outcome) => {
+    if (outcome.status === 'failed') report(new ActionFailure(outcome.reason, outcome.source));
+    if (outcome.status === 'effect-failed') {
+      report(new AggregateError(outcome.errors, 'Post-commit task delivery failed.'));
+    }
+  }, report);
+}
