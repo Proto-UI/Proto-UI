@@ -12,8 +12,8 @@ Generate one component from its selected source export. Output defaults to stdou
 By default, find the nearest tsconfig.json from the source file's directory upward.
 An explicit --project path is resolved from the working directory.
 The --bindings path is also relative to the working directory. Its JSON object
-can contain react, web-components and gpui tables keyed by declared extern name.
-React and web-components entries have string fields "module" and "export". GPUI entries have a string "path".
+can contain react, web-components, vue3 and gpui tables keyed by declared extern name.
+React, web-components and vue3 entries have string fields "module" and "export". GPUI entries have a string "path".
 Only the selected target's table is used. JS module specifiers are emitted as supplied.
 Targets: ${PROTO_TARGETS.join(', ')}
 Exit status: 0 for generated source, 1 for invalid source or a compilation error,
@@ -28,11 +28,14 @@ const emitters = {
     (await import('./targets/gpui.ts')).emitGpui(component, { bindings }),
   'web-components': async (component, bindings) =>
     (await import('./targets/web-components.ts')).emitWebComponent(component, { bindings }),
+  vue3: async (component, bindings) =>
+    (await import('./targets/vue3.ts')).emitVue3(component, { bindings }),
 };
 const bindingFields = {
   react: ['module', 'export'],
   gpui: ['path'],
   'web-components': ['module', 'export'],
+  vue3: ['module', 'export'],
 };
 
 function isRecord(value) {

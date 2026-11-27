@@ -1,0 +1,167 @@
+import { createApp, defineComponent, h, nextTick, ref } from 'vue';
+import { DisposedInstanceError } from '@proto.ui/compiler/support/vue3';
+import { AuthoringBadge, type AuthoringBadgeHandle } from './AuthoringBadge.ts';
+import { ControlledToggle, type ControlledToggleHandle } from './ControlledToggle.ts';
+import { DeliveryBadge } from './DeliveryBadge.ts';
+import { SelectionControl, type SelectionControlHandle } from './SelectionControl.ts';
+import { TabsOwner, type TabsOwnerHandle } from './TabsOwner.ts';
+import { abortedTabs, pendingTabs, resolveNextTab } from './tabs-loader.ts';
+
+const authoredRef = ref<AuthoringBadgeHandle | null>(null);
+const primaryRef = ref<SelectionControlHandle | null>(null);
+const secondaryRef = ref<SelectionControlHandle | null>(null);
+const toggleRef = ref<ControlledToggleHandle | null>(null);
+const tabsRef = ref<TabsOwnerHandle | null>(null);
+
+const authoredProps = ref<{ label?: string; tone?: string }>({});
+const connected = ref(true);
+const caption = ref('Connected');
+const accepted = ref('A');
+const disabled = ref(false);
+const prefix = ref('Old: ');
+const secondaryHidden = ref(false);
+const toggleActive = ref<boolean | undefined>(false);
+
+const requests: Array<[string, string, number]> = [];
+const nested: Array<[string, number]> = [];
+let reenter = false;
+let savedSecondary: SelectionControlHandle | null = null;
+
+const App = defineComponent({
+  name: 'Vue3ConsumerApp',
+  setup() {
+    return () =>
+      h('div', null, [
+        h('section', { id: 'authored' }, [
+          h(AuthoringBadge, { ref: authoredRef, ...authoredProps.value }),
+        ]),
+        h('section', { id: 'badge' }, [
+          h(DeliveryBadge, {
+            connected: connected.value,
+            caption: caption.value,
+            appearance: ({ available }) => ({ color: available ? 'green' : 'gray' }),
+          }),
+        ]),
+        h('section', { id: 'primary' }, [
+          h(SelectionControl, {
+            ref: primaryRef,
+            controlled: true,
+            accepted: accepted.value,
+            candidate: 'B',
+            initial: 'unused',
+            disabled: disabled.value,
+            prefix: prefix.value,
+            appearance: ({ selection }) => ({
+              borderTopWidth: selection === 'C' ? '7px' : '2px',
+              borderTopStyle: 'solid',
+            }),
+            onRequested: (value: string) => {
+              const handle = primaryRef.value!;
+              requests.push([value, handle.selection, handle.attempts]);
+              if (reenter) {
+                reenter = false;
+                const result = handle.choose();
+                nested.push([result.status, handle.attempts]);
+              }
+            },
+          }),
+        ]),
+        h(
+          'section',
+          { id: 'secondary', style: secondaryHidden.value ? { display: 'none' } : undefined },
+          [
+            h(SelectionControl, {
+              ref: secondaryRef,
+              controlled: false,
+              accepted: 'unused',
+              candidate: 'U2',
+              initial: 'U1',
+              disabled: false,
+              prefix: 'Local: ',
+            }),
+          ]
+        ),
+        h('section', { id: 'toggle' }, [
+          h(ControlledToggle, {
+            ref: toggleRef,
+            ...(toggleActive.value !== undefined ? { active: toggleActive.value } : { defaultActive: true }),
+          }),
+        ]),
+        h('section', { id: 'tabs' }, [
+          h(TabsOwner, { ref: tabsRef, defaultValue: 'alpha' }),
+        ]),
+      ]);
+  },
+});
+
+const app = createApp(App);
+app.mount('#app');
+
+const trace = {
+  authoredProjection: () => [authoredRef.value!.label, authoredRef.value!.tone],
+  authored: async (label: string, tone: string) => {
+    authoredProps.value = { label, tone };
+    await nextTick();
+  },
+  badge: async (online: boolean, nextCaption: string) => {
+    connected.value = online;
+    caption.value = nextCaption;
+    await nextTick();
+  },
+  snapshot: () => ({
+    primary: [primaryRef.value!.selection, primaryRef.value!.attempts],
+    secondary: [secondaryRef.value!.selection, secondaryRef.value!.attempts],
+    requests: requests.map((entry) => [...entry]),
+    nested: nested.map((entry) => [...entry]),
+  }),
+  publish: async (value: string, locked = false) => {
+    accepted.value = value;
+    disabled.value = locked;
+    prefix.value = 'New: ';
+    await nextTick();
+  },
+  discard: () => {
+    const result = primaryRef.value!.discard();
+    return result.status === 'failed' ? [result.status, result.reason] : [result.status];
+  },
+  enableReentry: () => {
+    reenter = true;
+  },
+  hideSecondary: async () => {
+    savedSecondary = secondaryRef.value;
+    secondaryHidden.value = true;
+    await nextTick();
+  },
+  revealSecondary: async () => {
+    secondaryHidden.value = false;
+    await nextTick();
+  },
+  savedSecondaryAction: () => savedSecondary!.choose().status,
+  savedSecondaryState: () => [savedSecondary!.selection, savedSecondary!.attempts],
+  tabsSelect: async (next: string) => {
+    tabsRef.value!.select(next);
+    await nextTick();
+  },
+  pendingTabs,
+  abortedTabs,
+  resolveNextOk: async (text: string) => {
+    const ok = resolveNextTab({ kind: 'ok', value: text });
+    await Promise.resolve();
+    await nextTick();
+    return ok;
+  },
+  dispose: () => {
+    const savedPrimary = primaryRef.value!;
+    const savedSec = savedSecondary ?? secondaryRef.value!;
+    app.unmount();
+    let readDisposed = false;
+    try {
+      void savedPrimary.selection;
+    } catch (error) {
+      readDisposed = error instanceof DisposedInstanceError;
+    }
+    return [savedPrimary.choose().status, savedSec.choose().status, readDisposed];
+  },
+};
+
+(window as unknown as { vue3Trace: typeof trace }).vue3Trace = trace;

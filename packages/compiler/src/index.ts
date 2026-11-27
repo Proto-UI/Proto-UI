@@ -11,7 +11,7 @@ export const COMPILER_STATUS = Object.freeze({
     react: 'partial',
     gpui: 'partial',
     vue2: 'not-implemented',
-    vue3: 'not-implemented',
+    vue3: 'partial',
     'web-components': 'partial',
   }),
 } as const);

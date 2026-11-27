@@ -72,7 +72,7 @@ export function reject(
 }
 
 export function unsupportedHostName(
-  target: 'react' | 'gpui' | 'web-components',
+  target: 'react' | 'gpui' | 'web-components' | 'vue3',
   name: string,
   source: SourceSpan,
   constraint: string,
