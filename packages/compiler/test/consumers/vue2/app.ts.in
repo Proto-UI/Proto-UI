@@ -1,0 +1,172 @@
+import Vue, { type CreateElement } from 'vue';
+import { DisposedInstanceError } from '@proto.ui/compiler/support/vue2';
+import { AuthoringBadge, type AuthoringBadgeHandle } from './AuthoringBadge.ts';
+import { ControlledToggle } from './ControlledToggle.ts';
+import { DeliveryBadge } from './DeliveryBadge.ts';
+import { SelectionControl, type SelectionControlHandle } from './SelectionControl.ts';
+import { TabsOwner, type TabsOwnerHandle } from './TabsOwner.ts';
+import { abortedTabs, pendingTabs, resolveNextTab } from './tabs-loader.ts';
+
+const requests: Array<[string, string, number]> = [];
+const nested: Array<[string, number]> = [];
+let reenter = false;
+let savedSecondary: SelectionControlHandle | null = null;
+
+const rootVm = new Vue({
+  data() {
+    return {
+      authoredProps: {} as { label?: string; tone?: string },
+      connected: true,
+      caption: 'Connected',
+      accepted: 'A',
+      disabled: false,
+      prefix: 'Old: ',
+      secondaryHidden: false,
+    };
+  },
+  render(h: CreateElement) {
+    return h('div', { attrs: { id: 'vue2-root' } }, [
+      h('section', { attrs: { id: 'authored' } }, [
+        h(AuthoringBadge, { ref: 'authored', props: { ...this.authoredProps } }),
+      ]),
+      h('section', { attrs: { id: 'badge' } }, [
+        h(DeliveryBadge, {
+          props: {
+            connected: this.connected,
+            caption: this.caption,
+            appearance: ({ available }: { readonly available: boolean }) => ({
+              color: available ? 'green' : 'gray',
+            }),
+          },
+        }),
+      ]),
+      h('section', { attrs: { id: 'primary' } }, [
+        h(SelectionControl, {
+          ref: 'primary',
+          props: {
+            controlled: true,
+            accepted: this.accepted,
+            candidate: 'B',
+            initial: 'unused',
+            disabled: this.disabled,
+            prefix: this.prefix,
+            appearance: ({ selection }: { readonly selection: string }) => ({
+              borderTopWidth: selection === 'C' ? '7px' : '2px',
+              borderTopStyle: 'solid',
+            }),
+            onRequested: (value: string) => {
+              const handle = this.$refs.primary as unknown as SelectionControlHandle;
+              requests.push([value, handle.selection, handle.attempts]);
+              if (reenter) {
+                reenter = false;
+                const result = handle.choose();
+                nested.push([result.status, handle.attempts]);
+              }
+            },
+          },
+        }),
+      ]),
+      h(
+        'section',
+        {
+          attrs: { id: 'secondary' },
+          style: this.secondaryHidden ? { display: 'none' } : undefined,
+        },
+        [
+          h(SelectionControl, {
+            ref: 'secondary',
+            props: {
+              controlled: false,
+              accepted: 'unused',
+              candidate: 'U2',
+              initial: 'U1',
+              disabled: false,
+              prefix: 'Local: ',
+            },
+          }),
+        ]
+      ),
+      h('section', { attrs: { id: 'toggle' } }, [
+        h(ControlledToggle, { props: { active: false } }),
+      ]),
+      h('section', { attrs: { id: 'tabs' } }, [
+        h(TabsOwner, { ref: 'tabs', props: { defaultValue: 'alpha' } }),
+      ]),
+    ]);
+  },
+}).$mount('#app');
+
+const getAuthored = () => rootVm.$refs.authored as unknown as AuthoringBadgeHandle;
+const getPrimary = () => rootVm.$refs.primary as unknown as SelectionControlHandle;
+const getSecondary = () => rootVm.$refs.secondary as unknown as SelectionControlHandle;
+const getTabs = () => rootVm.$refs.tabs as unknown as TabsOwnerHandle;
+
+const trace = {
+  authoredProjection: () => [getAuthored().label, getAuthored().tone],
+  authored: async (label: string, tone: string) => {
+    rootVm.authoredProps = { label, tone };
+    await rootVm.$nextTick();
+  },
+  badge: async (online: boolean, nextCaption: string) => {
+    rootVm.connected = online;
+    rootVm.caption = nextCaption;
+    await rootVm.$nextTick();
+  },
+  snapshot: () => ({
+    primary: [getPrimary().selection, getPrimary().attempts],
+    secondary: [getSecondary().selection, getSecondary().attempts],
+    requests: requests.map((entry) => [...entry]),
+    nested: nested.map((entry) => [...entry]),
+  }),
+  publish: async (value: string, locked = false) => {
+    rootVm.accepted = value;
+    rootVm.disabled = locked;
+    rootVm.prefix = 'New: ';
+    await rootVm.$nextTick();
+  },
+  discard: () => {
+    const result = getPrimary().discard();
+    return result.status === 'failed' ? [result.status, result.reason] : [result.status];
+  },
+  enableReentry: () => {
+    reenter = true;
+  },
+  hideSecondary: async () => {
+    savedSecondary = getSecondary();
+    rootVm.secondaryHidden = true;
+    await rootVm.$nextTick();
+  },
+  revealSecondary: async () => {
+    rootVm.secondaryHidden = false;
+    await rootVm.$nextTick();
+  },
+  savedSecondaryAction: () => savedSecondary!.choose().status,
+  savedSecondaryState: () => [savedSecondary!.selection, savedSecondary!.attempts],
+  tabsSelect: async (next: string) => {
+    getTabs().select(next);
+    await rootVm.$nextTick();
+  },
+  pendingTabs,
+  abortedTabs,
+  resolveNextOk: async (text: string) => {
+    const ok = resolveNextTab({ kind: 'ok', value: text });
+    await Promise.resolve();
+    await rootVm.$nextTick();
+    return ok;
+  },
+  dispose: () => {
+    const savedPrimary = getPrimary();
+    const savedSec = savedSecondary ?? getSecondary();
+    rootVm.$destroy();
+    rootVm.$el.remove();
+    let readDisposed = false;
+    try {
+      void savedPrimary.selection;
+    } catch (error) {
+      readDisposed = error instanceof DisposedInstanceError;
+    }
+    return [savedPrimary.choose().status, savedSec.choose().status, readDisposed];
+  },
+};
+
+(window as unknown as { vue2Trace: typeof trace }).vue2Trace = trace;

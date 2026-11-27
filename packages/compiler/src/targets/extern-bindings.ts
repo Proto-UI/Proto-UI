@@ -6,6 +6,7 @@ interface TargetBinding {
   gpui: { readonly path: string };
   'web-components': { readonly module: string; readonly export: string };
   vue3: { readonly module: string; readonly export: string };
+  vue2: { readonly module: string; readonly export: string };
 }
 
 const requiredFields = {
@@ -13,6 +14,7 @@ const requiredFields = {
   gpui: ['path'],
   'web-components': ['module', 'export'],
   vue3: ['module', 'export'],
+  vue2: ['module', 'export'],
 } as const;
 
 type BindingTable<Target extends keyof TargetBinding> = Readonly<
@@ -22,6 +24,7 @@ export type ReactExternBindings = BindingTable<'react'>;
 export type GpuiExternBindings = BindingTable<'gpui'>;
 export type WebComponentsExternBindings = BindingTable<'web-components'>;
 export type Vue3ExternBindings = BindingTable<'vue3'>;
+export type Vue2ExternBindings = BindingTable<'vue2'>;
 
 /** Resolve a reached extern by its declared public name in the selected target's table. */
 export function requireExternBinding<Target extends keyof TargetBinding>(

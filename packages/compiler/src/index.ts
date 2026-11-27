@@ -10,7 +10,7 @@ export const COMPILER_STATUS = Object.freeze({
   targets: Object.freeze({
     react: 'partial',
     gpui: 'partial',
-    vue2: 'not-implemented',
+    vue2: 'partial',
     vue3: 'partial',
     'web-components': 'partial',
   }),

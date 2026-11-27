@@ -43,10 +43,12 @@
     "./targets/gpui": "./src/targets/gpui.ts",
     "./targets/web-components": "./src/targets/web-components.ts",
     "./targets/vue3": "./src/targets/vue3.ts",
+    "./targets/vue2": "./src/targets/vue2.ts",
     "./support/react": "./src/support/react/index.ts",
     "./support/react/retained": "./src/support/react/retained.ts",
     "./support/web-components": "./src/support/web-components/index.ts",
     "./support/vue3": "./src/support/vue3/index.ts",
+    "./support/vue2": "./src/support/vue2/index.ts",
     "./support/owned-tasks": "./src/support/owned-tasks.ts"
   },
   "scripts": {
@@ -56,6 +58,7 @@
     "test:targets:gpui": "node --test test/gpui-target.node-test.mjs",
     "test:targets:web-components": "node --test test/web-components-target.node-test.mjs",
     "test:targets:vue3": "node --test test/vue3-target.node-test.mjs",
+    "test:targets:vue2": "node --test test/vue2-target.node-test.mjs",
     "status": "node src/cli-entry.mjs --status"
   },
   "dependencies": {
