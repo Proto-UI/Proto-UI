@@ -36,6 +36,8 @@ The root package export remains available for compatibility. Compound anatomy pa
 
 Dropdown and Context Menu Content support direct composition and the `asDropdownContent` and `asContextMenuContent` hooks, respectively. Each Content instance uses its mounted runtime for Escape, Tab, and outside-press dismissal and releases that reference on unmount.
 
+Base Autocomplete (`./autocomplete`) additionally exports scoped structural parts (`autocompleteGroup`, `autocompleteLabel`, `autocompleteSeparator`, `AUTOCOMPLETE_GROUP_FAMILY`, and matching `asAutocomplete*` hooks) and portable completion-target controls (`autocompleteTextarea` / `asAutocompleteTextarea`, Root `completionMode` / `completionTarget` / `completionDelimiter` / `completionPrefix`, Item `completionText`, and Root `completionQuery` / `activeCompletion` / `completionPreview` states). Group naming uses `C-A11Y-PART-RELATIONSHIP-0001` with Root isolation barriers and hides groups when no descendant item matches.
+
 ## Internal Structure
 
 - `src/async-region/`

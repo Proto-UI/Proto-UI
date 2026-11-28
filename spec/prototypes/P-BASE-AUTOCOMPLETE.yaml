@@ -6,23 +6,68 @@ since: 0.3.0-alpha.1
 lifecycleRationale:
   zh-CN: 'Draft 实现方向，稳定准入需要独立审查及浏览器/native 证据。'
   en: 'Draft implementation direction. Stable admission requires independent review and browser/native evidence.'
-summary: Base autocomplete protocol with shared Proto UI lifecycle and anatomy boundaries.
+summary: Base autocomplete protocol with shared Proto UI lifecycle, passive scoped grouping, and portable completion-target boundaries.
 statement:
-  zh-CN: 独立编写的 Proto UI 协议，复用 Base 共享能力和 L1 lifecycle。
-  en: An independently authored Proto UI protocol reusing Base shared capabilities and L1 lifecycle.
+  zh-CN: 独立编写的 Proto UI Autocomplete 协议，复用 Base 共享能力、L1 lifecycle、结构化局部命名分组及受控/非受控补全目标语义。
+  en: An independently authored Proto UI Autocomplete protocol reusing Base shared capabilities, L1 lifecycle, structured group-local naming, and controlled/uncontrolled completion-target semantics.
+anatomy:
+  family: base-autocomplete
+  roles:
+    root: { cardinality: { min: 1, max: 1 } }
+    input: { cardinality: { min: 1, max: 1 } }
+    trigger: { cardinality: { min: 0, max: 1 } }
+    content: { cardinality: { min: 1, max: 1 } }
+    group: { cardinality: { min: 0, max: '*' } }
+    label: { cardinality: { min: 0, max: '*' } }
+    separator: { cardinality: { min: 0, max: '*' } }
+    item: { cardinality: { min: 0, max: '*' } }
+    empty: { cardinality: { min: 0, max: 1 } }
+  relations:
+    - { kind: contains, parent: root, child: input }
+    - { kind: contains, parent: root, child: trigger }
+    - { kind: contains, parent: root, child: content }
+    - { kind: contains, parent: content, child: group }
+    - { kind: contains, parent: group, child: label }
+    - { kind: contains, parent: content, child: separator }
+    - { kind: contains, parent: content, child: item }
+    - { kind: contains, parent: content, child: empty }
 criteria:
   - id: P-BASE-AUTOCOMPLETE-ADMISSION
     text:
       zh-CN: Draft 准入需要精确 head 的浏览器/native 证据和独立审查。
       en: Draft admission requires exact-head browser/native evidence and independent review.
+  - id: P-BASE-AUTOCOMPLETE-GROUPING
+    text:
+      zh-CN: Group、Label 与 Separator 分别提供等价的直接原型与 asAutocompleteGroup、asAutocompleteLabel、asAutocompleteSeparator hook。Root 保持唯一的查询、过滤、集合顺序、活动项与选择所有者，并同时声明 AUTOCOMPLETE_GROUP_FAMILY 的隔离屏障和空 group-path 屏障以阻断嵌套 Autocomplete 的命名与可见性串扰。Group 使用 C-A11Y-PART-RELATIONSHIP-0001 局部 labelledBy 指向同作用域唯一 Label（缺失或重复 fail closed，禁止生成宿主 ID 写入 portable state/context），对外暴露 visible 状态并在其子树（含嵌套分组）无任何可见匹配项时同时视觉隐藏和无障碍树隐藏。Separator 声明无障碍树隐藏且不渲染子节点，不声明 role separator，也不参与焦点或集合。混合分组与非分组 Item 保留原始文档顺序。
+      en: Group, Label, and Separator each provide equivalent direct prototypes and asAutocompleteGroup, asAutocompleteLabel, and asAutocompleteSeparator hooks. Root remains the sole query, filter, collection-order, active-item, and selection owner, and claims both an AUTOCOMPLETE_GROUP_FAMILY scope barrier and an empty group-path barrier so nested Autocomplete instances cannot leak names or group visibility into an outer Group. Group declares a C-A11Y-PART-RELATIONSHIP-0001 group-local labelledBy relation to the unique Label in its scope (failing closed on missing or duplicate labels, with no generated host IDs in portable state or context), exposes visible state, and hides both visually and from the accessibility tree whenever zero matching items remain in its logical subtree (including nested groups). Separator declares a hidden accessibility tree contribution, renders no children, never claims role separator, and owns no focus or collection membership. Mixed grouped and ungrouped Items preserve authored order.
+  - id: P-BASE-AUTOCOMPLETE-COMPLETION-TARGETS
+    text:
+      zh-CN: >-
+        Autocomplete Root 支持 completionMode（list、inline、both、none，默认 list），投射至文本控件的 aria-autocomplete；在 inline 或 both 模式下，非受控输入随键盘导航预览当前活动项补全后的完整文本，同时保留用户输入查询以维持过滤集合，按 Escape 关闭并恢复未预览前的查询，纯指针悬停不得改写输入文本，受控 inputValue 不被静默覆盖。Item 支持可选 completionText（默认回退 textValue 或 value）将展示标签与插入文本解耦，过滤同时匹配 textValue、keywords 与 completionText，valueChange 携带 completionText。Root 支持 completionTarget（input 或 token，默认 input）配合 completionDelimiter 与 completionPrefix：token 模式基于 TextControlSelection 光标偏移解析当前区间，仅替换目标区间并随 selectionchange 更新；配置 completionPrefix 时仅在带前缀的目标 token 内激活匹配与自动打开；IME 组合期间不得改写或提交补全目标。Root 暴露 completionQuery、activeCompletion 与 completionPreview 状态。同时支持单行 autocompleteInput 与多行 autocompleteTextarea（及对应 asHook）作为唯一 input 角色补全目标；多行目标在弹层关闭时保留原生方向键与换行编辑，仅在弹层打开时接管列表导航和已高亮项回车提交。
+
+
+      en: >-
+        Autocomplete Root supports completionMode (list, inline, both, or none; default list) projected to aria-autocomplete on the text-control target. In inline and both modes, keyboard navigation previews the active item's completed text in uncontrolled text controls while preserving the user's filter query, Escape closes and restores the pre-preview query, pointer-only hover never mutates input text, and controlled inputValue is never silently overwritten. Item supports optional completionText (falling back to textValue or value) to separate display text from inserted completion text; built-in filtering matches textValue, keywords, and completionText, and valueChange emits completionText. Root supports completionTarget (input or token; default input) with completionDelimiter and completionPrefix: token mode resolves the active caret-bounded span from TextControlSelection, replaces only that span on commit or preview, updates on selectionchange, and activates suggestions only inside prefixed tokens when completionPrefix is non-empty; active IME composition never mutates or commits a completion target. Root exposes completionQuery, activeCompletion, and completionPreview states. Both single-line autocompleteInput and multiline autocompleteTextarea (with matching asHooks) may claim the input role; multiline targets preserve native Arrow/Home/End/Enter editing while closed and hand list navigation and active-item Enter commit to Autocomplete while open.
+
+
 dependsOn:
   contracts:
     - C-PROPS-0001
     - C-LIFECYCLE-0008
+    - C-ANATOMY-0002
+    - C-ANATOMY-0004
+    - C-ANATOMY-0005
+    - C-A11Y-0001
+    - C-A11Y-PART-RELATIONSHIP-0001
+    - C-AS-HOOK-0001
+    - C-TEXT-CONTROL-0001
 verifies:
-  tests: []
+  tests:
+    - id: T-BASE-AUTOCOMPLETE-0001
+      since: 0.3.0
 sources:
   - path: packages/prototypes/base/src/autocomplete/
+  - path: packages/prototypes/base/src/search-primitives/
 openQuestions:
   - id: P-BASE-AUTOCOMPLETE-Q-ADMISSION
     question:
@@ -34,6 +79,9 @@ revisions:
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Cataloged the Base autocomplete family as draft.
+  - version: 0.3.0
+    change: revised
+    summary: Defined passive scoped grouping (Group, Label, Separator with filter-driven visibility and nested isolation) and portable completion-target semantics (completionMode, item completionText, input/token span targets, and single-line/multiline text-control targets).
 tags:
   - prototype
   - base

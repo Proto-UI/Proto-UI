@@ -26,17 +26,20 @@ Base Autocomplete 为单行文本输入提供下拉建议列表，同时支持�
 
 ### 组合结构
 
-组件由 `Root`、`Input`、`Content`、`Item`、`Empty` 和 `Trigger` 组成：
+组件由 `Root`、`Input`（或 `Textarea`）、`Content`、`Item`、`Empty`、`Trigger` 以及可选分组部件 `Group`、`Label`、`Separator` 组成：
 
-- `Root` 分别维护已提交的值（`value`）与当前输入查询（`inputValue`）。
-- 选中建议项会提交该项的 `textValue`；当没有高亮候选项时，按 `Enter` 可直接提交当前输入的自由文本。
-- 过滤默认基于 `Item` 的 `textValue` 与 `keywords`，忽略大小写和重音符号；设置 `filter={false}` 时可由应用自行过滤并渲染子项。
+- `Root` 分别维护已提交的值（`value`）、当前输入查询（`inputValue`）以及目标补全派生状态（`completionQuery`、`activeCompletion`、`completionPreview`）。
+- 选中建议项会提交其解析后的补全文本（优先 `Item.completionText`，回退 `textValue` 或 `value`）；在单行 `Input` 下没有高亮候选项时，按 `Enter` 可直接提交当前输入的自由文本。
+- 过滤默认基于 `Item` 的 `textValue`、`keywords` 与 `completionText`，忽略大小写和重音符号；设置 `filter={false}` 时可由应用自行过滤并渲染子项。
+- `Group` 通过局部命名作用域（`AUTOCOMPLETE_GROUP_FAMILY`）关联其唯一 `Label`（缺失或重复时 fail closed），并在其子树无可见匹配项时自动隐藏；`Separator` 为纯装饰隐藏元素（不渲染子节点）；嵌套 `Root` 作为命名与可见性隔离屏障。
 - `Empty` 根据实际匹配项数量自动显示或隐藏；禁用项和重复值项不可提交。
 
-### 受控模式与键盘交互
+### 补全目标与键盘交互
 
-- `value`、`inputValue` 和 `open` 均支持独立受控，状态变化通过对应事件通知调用方。
-- 上下方向键导航候选项时，焦点始终保留在输入框内；输入法（IME）组合输入期间不会误触发选择。
+- `completionMode`（`'list' | 'inline' | 'both' | 'none'`，默认 `'list'`）投射至输入控件的 `aria-autocomplete`。在 `'inline'` 或 `'both'` 模式下，键盘导航会在非受控输入中预览当前活动项补全后的完整文本而不破坏过滤查询，按 `Escape` 关闭并恢复预览前输入；纯指针悬停不会改写输入文本，受控 `inputValue` 不会被静默覆盖。
+- `completionTarget` 支持整框替换（`'input'`，默认）和光标区间补全（`'token'`，配合 `completionDelimiter` 与 `completionPrefix`，例如 `@` 提及或逗号分隔列表），仅替换当前目标区间并随选区变化更新。
+- 支持使用 `Textarea` 替代单行 `Input` 作为多行补全目标：弹层关闭时保留原生方向键和回车换行，弹层打开时接管列表导航和已高亮项回车提交。
+- `value`、`inputValue` 和 `open` 均支持独立受控，状态变化通过对应事件通知调用方；输入法（IME）组合输入期间不会改写或误触发选择。
 
 ## API
 
@@ -58,15 +61,20 @@ Base Autocomplete 为单行文本输入提供下拉建议列表，同时支持�
     { name: 'filter', type: 'boolean', default: 'true' },
     { name: 'loop', type: 'boolean', default: 'true' },
     { name: 'a11yLabel', type: 'string', default: "''" },
+    { name: 'completionMode', type: "'list' | 'inline' | 'both' | 'none'", default: "'list'" },
+    { name: 'completionTarget', type: "'input' | 'token'", default: "'input'" },
+    { name: 'completionDelimiter', type: 'string', default: "' '" },
+    { name: 'completionPrefix', type: 'string', default: "''" },
   ]}
 />
 
 ### 其他组件属性
 
 - **Input**：`placeholder`、`a11yLabel`、`name` 默认均为 `''`。
+- **Textarea**：继承 `Input` 属性，另支持 `rows`（可选正整数）与 `wrap`（`'soft' | 'hard'`，默认 `'soft'`）。
 - **Content**：`side` 默认 `'bottom'`，`align` 默认 `'start'`，`sideOffset` 默认 `4`，`collisionPadding` 默认 `8`。
-- **Item**：`value`、`textValue`、`keywords` 默认均为 `''`，`disabled` 默认 `false`。
-- **Empty**：无额外属性。
+- **Item**：`value`、`textValue`、`completionText`、`keywords` 默认均为 `''`，`disabled` 默认 `false`。
+- **Group / Label / Separator / Empty**：无额外属性；`Group` 对外暴露 `visible` 状态。
 - **Trigger**：`disabled` 默认 `false`。
 
 ## 参考
