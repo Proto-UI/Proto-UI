@@ -79,7 +79,7 @@ cases:
     title: Require declared state for mutable data that outlives a segment
     covers: [C-COMPILER-LINT-0001-RULE-PERSISTENT-CAPTURE, C-COMPILER-LINT-0001-DIAGNOSTIC-IDENTITY]
     expectation: >-
-      A setup-level let reassigned by one action and read by a later callback produces proto/persistent-capture-state with the CAPTURES criterion, the binding and both closures, and sourceValid=false. Replacing it with def.state removes the diagnostic. A task body's own local kept across its awaits and a mutable local shared by helpers within one segment produce no diagnostic. Renaming the binding or moving the writer into an imported helper preserves the result.
+      A setup-level let reassigned by one action and read by a later callback produces proto/persistent-capture-state with the CAPTURES criterion, the binding and both closures, and sourceValid=false. Replacing it with def.state.define removes the diagnostic. A task body's own local kept across its awaits and a mutable local shared by helpers within one segment produce no diagnostic. Renaming the binding or moving the writer into an imported helper preserves the result.
 
 
   - id: T-COMPILER-LINT-0001-CASE-COMPOSITE-VALUE
@@ -150,10 +150,15 @@ implementations:
     status: active
     path: packages/compiler/test/producer.node-test.mjs
     required: false
-    consumesCases: [T-COMPILER-LINT-0001-CASE-PERSISTENT-CAPTURE, T-COMPILER-LINT-0001-CASE-COMPOSITE-VALUE]
+    consumesCases:
+      [T-COMPILER-LINT-0001-CASE-PERSISTENT-CAPTURE, T-COMPILER-LINT-0001-CASE-COMPOSITE-VALUE]
     notes:
       [
-        Exercises setup-level persistent captures, record operator equality, equals on records and member assignment through the shared frontend and producer; helper moves, module-level bindings, rename stability and handle equality remain unexercised.,
+        Exercises setup-level persistent captures,
+        record operator equality,
+        equals on records and member assignment through the shared frontend and producer; helper moves,
+        module-level bindings,
+        rename stability and handle equality remain unexercised.,
       ]
   - id: editor-cli-parity
     kind: workspace-check

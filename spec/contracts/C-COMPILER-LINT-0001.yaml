@@ -120,7 +120,7 @@ criteria:
           anchors: [C-COMPILER-FOUNDATION-0001-LANGUAGE, C-COMPILER-FOUNDATION-0001-VALUES]
   - id: C-COMPILER-LINT-0001-RULE-PERSISTENT-CAPTURE
     text: >-
-      proto/persistent-capture-state implements CAPTURES: mutable data that outlives a synchronous segment and is visible to another closure, derivation or later invocation must be declared Proto state. A def.state location written by one action and read by another is positive; a setup-level let that one action reassigns and a later callback or derivation reads is negative. A task body's own local that keeps its value across that task's awaits, and a mutable local shared only within one segment, are not violations. The message identifies the binding, the writing and reading closures, and the migration to an explicit state declaration; no automatic rewrite is claimed unless its preconditions are verified.
+      proto/persistent-capture-state implements CAPTURES: mutable data that outlives a synchronous segment and is visible to another closure, derivation or later invocation must be declared Proto state. A def.state.define location written by one action and read by another is positive; a setup-level let that one action reassigns and a later callback or derivation reads is negative. A task body's own local that keeps its value across that task's awaits, and a mutable local shared only within one segment, are not violations. The message identifies the binding, the writing and reading closures, and the migration to an explicit state declaration; no automatic rewrite is claimed unless its preconditions are verified.
 
 
     references:

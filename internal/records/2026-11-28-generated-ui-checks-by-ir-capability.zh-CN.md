@@ -24,9 +24,9 @@ receipts:
 在 React 里，`onClick={handler}` 背后可以是任意闭包，状态可以藏在局部变量或共享对象里，静态分析看不全。Proto 用三条语言规则把这些通道收进 IR：
 
 | 规则 | 作用 |
-|---|---|
+| --- | --- |
 | `PHASES` | 视图与派生只能读，不能写状态或发起效果 |
-| `CAPTURES` + `VALUES` | 没有跨段存活的可写闭包变量，也没有对复合值的原地修改；跨动作的数据必须经过 `def.state` 或 Context |
+| `CAPTURES` + `VALUES` | 没有跨段存活的可写闭包变量，也没有对复合值的原地修改；跨动作的数据必须经过 `def.state.define` 或 Context |
 | `EXTERNS` | 对外部世界的读写只能经过声明的 extern 或 public event |
 
 在这三条成立的前提下，IR 因果图是运行时影响关系的**健全过近似**：
@@ -42,12 +42,12 @@ receipts:
 `validateComponent(ir, { verifyGenerated: true })` 运行 `targets/validation/generated.ts`；默认关闭，并且从不改写 IR。
 
 | 发现 | 严重度 | 含义 |
-|---|---|---|
+| --- | --- | --- |
 | `generated/dead-control` | error | 根按钮没有连接动作，或被激活的元素在所有路径上都没有后果；开启选项时拒绝该组件 |
 | `generated/unobserved-branch` | warning | 有一条路径没有后果，并且决定走上这条路的条件对用户不可见 |
 | `generated/dead-store` | warning | 写入的状态没有流进任何可观察的效果 |
 | `generated/snapshot-read` | info | 视图读取的是创建时从会变化的输入里拍下的值 |
-| `generated/unconnectable-control` | info | 里层按钮在 IR v5 中无法连接动作，属于 compiler-missing |
+| `generated/unconnectable-control` | info | 里层裸按钮受当前源作者面限制无法由 `def.event.on` 接线（`producer/component.ts` 仅支持根按钮，尽管 IR v5 的 `ElementView.activate` 支持嵌套元素），且 IR v5 的 `ChildView` 尚无父组件订阅子公开事件的能力；属于 compiler-missing |
 
 每条发现都附带见证路径，例如：
 
@@ -65,20 +65,27 @@ error[generated/dead-control] button activates "refresh"
 ## 3. 后续阶段
 
 | 阶段 | 需要的 IR 能力 | 解锁的检查 | 对应的生成失败 |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | 2 | 父组件连接子 prototype 的 public event | 跨组件的交互闭包 | 按钮没接线 |
 | 3 | 作者无法伪造的任务结局类型 | "已完成"必须来自真实结局 | 与外部状态矛盾（部分） |
 | 4 | 带类型的展示区域 | 展示值的来源：系统数据还是写死 | 编造数据（部分） |
 
 在 EvoGenUI-Bench 的 2,750 次失败中，按钮没接线 460 次，派生状态不同步 586 次，与外部状态矛盾 289 次。最后这一类只有一部分涉及展示的结局或数据，所以阶段 3、4 只是部分覆盖。明细见 receipts。
 
-**里层的裸按钮：**IR v5 只能在组件根元素上连接激活。里层的 `renderer.el('button')` 无法接动作，而父组件连接子组件事件的写法也尚未定义。因此在阶段 2 落地之前，验证器把这类元素报为 info 级的 `generated/unconnectable-control`，归入 compiler-missing，不算作者错误。
+**里层的裸按钮（区分作者面限制与 IR 缺口）：**这里有两件不同的事：
 
-## 4. extern 的边界
+1. **源作者面 / producer 限制（`packages/compiler/src/producer/component.ts`）：**IR v5 的 `ElementView.activate` 本身允许挂在嵌套元素上，React 后端也会为获准入的嵌套 `activate` 发射 `onClick`；当前只是 `producer/component.ts` 中 `def.event.on('press.commit', action)` 仅允许接线到组件根按钮，因此作者面还不能直接把动作接到里层 `renderer.el('button')`。
+2. **阶段 2 的 IR 缺口（`packages/compiler/src/targets/component-ir.ts`）：**`ChildView` 目前只携带 `key` 和 `props`，尚无父组件订阅子 prototype 公开事件的边，因此也还不能通过“子 prototype 暴露事件、父组件连接”在 IR 层面闭合跨组件交互。
 
-extern 按效应的本质分两类，而不是按"视觉还是业务"：
+在相应作者面或阶段 2 IR 能力落地之前，验证器把未接线的里层裸按钮报为 info 级的 `generated/unconnectable-control`，归入 `compiler-missing`，不算作者错误。
 
-- **纯查询**：读取宿主信息，不改变任何东西（如测量尺寸、读取时间）。单独出现不算交互的后果。
-- **带类型的能力效应**：改变宿主或外部状态，并声明自己触达的能力域与失败类型（如 focus、scroll、clipboard、网络请求）。算作可观察的后果。
+## 4. extern 的边界（提议 / proposed）
 
-没有声明效应的不透明 extern，就是静态保证终止的边界。目前 IR v5 的 extern 只有一种效应类别 `after-state-commit`，全部按能力效应处理。纯查询类别需要在 `EXTERNS` 中先定义。
+以下按“纯查询 vs 带类型的能力效应”将 extern 二分的模型属于**提议方向（proposed）**，尚未被 `C-COMPILER-FOUNDATION-0001` 采纳为规范条文：
+
+- **纯查询（proposed）**：读取宿主信息，不改变任何东西（如测量尺寸、读取时间）。在提议的验证模型中，单独出现不算交互的后果。
+- **带类型的能力效应（proposed）**：改变宿主或外部状态，并声明自己触达的能力域与失败类型（如 focus、scroll、clipboard、网络请求）。在提议的验证模型中，算作可观察的后果。
+
+没有声明效应的不透明 extern，就是静态保证终止的边界。按当前草稿合同 `C-COMPILER-FOUNDATION-0001`（`EFFECTS`、`VIEW-COMMIT`、`EXTERNS`），效应仍按阶段与时机分类（如宿主观察、`after-state-commit`、`after-view-commit`、输入期限响应），尚未采纳上述二分法。
+
+目前 IR v5 的 extern 只有 `after-state-commit` 一种效应类别，验证器将其全部按可观察后果处理。若要落地纯查询区分，须先在 `C-COMPILER-FOUNDATION-0001-EXTERNS` 中正式定义并评审。

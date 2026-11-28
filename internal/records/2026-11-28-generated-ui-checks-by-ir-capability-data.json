@@ -11,24 +11,19 @@
         "name": "affordanceBinding",
         "count": 460,
         "roadmap": [
-          "stage 1 dead-control and unobserved-branch (root elements, implemented)",
-          "stage 2 cross-component closure"
+          "stage 1 dead-control and unobserved-branch (admitted activate elements and unconnected root buttons, implemented; root-only press wiring is a producer/component.ts authoring limit)",
+          "stage 2 cross-component closure (ChildView public event subscription in IR)"
         ]
       },
       {
         "name": "derivedStatePropagation",
         "count": 586,
-        "roadmap": [
-          "stage 1 snapshot-read and dead-store hints (implemented)"
-        ]
+        "roadmap": ["stage 1 snapshot-read and dead-store hints (implemented)"]
       },
       {
         "name": "externalStateGrounding",
         "count": 289,
-        "roadmap": [
-          "stage 3 outcome type (partial)",
-          "stage 4 typed display regions (partial)"
-        ]
+        "roadmap": ["stage 3 outcome type (partial)", "stage 4 typed display regions (partial)"]
       },
       {
         "name": "informationArchitecture",

@@ -54,8 +54,8 @@ Rule set `0.4.0-draft.2` (compiler `0.4.0-frontend.2`) narrows the draft languag
 
 | Rule | Before | After |
 | --- | --- | --- |
-| `proto/persistent-capture-state` | A setup or module `let` written from an action, task or callback | Declare it with `def.state` and write it through `run.set` or `task.set` |
-| `proto/composite-value-semantics` | `===` between records, lists, `Presence` or `Result` | `equals(left, right)` |
+| `proto/persistent-capture-state` | A setup or module `let` written from an action, task or callback | Declare it with `def.state.define` and write it through `run.set` or `task.set` |
+| `proto/composite-value-semantics` | `===` between records, lists, `Presence` or `Result` | Import `equals` from `@proto.ui/core/authoring` and call `equals(left, right)` |
 | `proto/composite-value-semantics` | Assigning, `++`/`--` or `delete` on a member or element | Construct a new value and write it to state |
 
 ## Generated-composition verification
