@@ -1,0 +1,84 @@
+id: T-BASE-AUTOCOMPLETE-0001
+type: test
+title: Base Autocomplete grouping and completion-target conformance
+status: draft
+since: 0.3.0
+lifecycleRationale:
+  zh-CN: 已覆盖 WC、React、Vue 3、Vue 2 运行时与类型检查证据；真实浏览器、辅助技术与家族视觉投影验收仍为独立未决项，故保持 draft。
+  en: Covers Web Component, React, Vue 3, and Vue 2 runtime integration plus contract type checks; native browser, assistive-technology, and family visual projections remain separate open acceptance gates, so this entity stays draft.
+summary: Verifies Base Autocomplete scoped grouping, filter-driven group visibility, nested isolation, completion modes, item completionText, token/prefix targets, and single-line/multiline text-control targets.
+cases:
+  - id: T-BASE-AUTOCOMPLETE-0001-CASE-GROUPING
+    title: Scoped grouping preserves collection order, group-local names, filter visibility, nested isolation, and decorative separation
+    covers:
+      - P-BASE-AUTOCOMPLETE-GROUPING
+    expectation: Root remains sole collection and filter owner; Group binds only its unique in-scope Label via C-A11Y-PART-RELATIONSHIP-0001, fails closed on missing or duplicate labels, hides when no descendant item matches, isolates nested Roots, and Separator stays contentless and aria-hidden.
+  - id: T-BASE-AUTOCOMPLETE-0001-CASE-COMPLETION-TARGETS
+    title: Completion modes, item completionText, token/prefix spans, and single-line/multiline targets work across controlled, uncontrolled, and IME paths
+    covers:
+      - P-BASE-AUTOCOMPLETE-COMPLETION-TARGETS
+    expectation: completionMode projects aria-autocomplete and previews keyboard-active completions in inline/both modes with Escape restoration and no pointer hijack; completionText separates display from insertion; token/prefix targets replace only the active caret span and stay safe during IME; multiline Textarea preserves native editing while closed.
+implementations:
+  - id: autocomplete-grouping-completion-wc
+    kind: runtime-test
+    status: passing
+    path: packages/prototypes/base/test/autocomplete-grouping-completion.test.ts
+    required: true
+    consumesCases:
+      - T-BASE-AUTOCOMPLETE-0001-CASE-GROUPING
+      - T-BASE-AUTOCOMPLETE-0001-CASE-COMPLETION-TARGETS
+  - id: autocomplete-grouping-completion-types
+    kind: workspace-check
+    status: passing
+    path: internal/contracts/types/autocomplete-grouping-completion.type-test.ts
+    required: true
+    consumesCases:
+      - T-BASE-AUTOCOMPLETE-0001-CASE-GROUPING
+      - T-BASE-AUTOCOMPLETE-0001-CASE-COMPLETION-TARGETS
+  - id: autocomplete-grouping-completion-react
+    kind: adapter-test
+    status: passing
+    path: packages/adapters/react/test/autocomplete-grouping-completion.integration.test.ts
+    required: true
+    consumesCases:
+      - T-BASE-AUTOCOMPLETE-0001-CASE-GROUPING
+      - T-BASE-AUTOCOMPLETE-0001-CASE-COMPLETION-TARGETS
+  - id: autocomplete-grouping-completion-vue
+    kind: adapter-test
+    status: passing
+    path: packages/adapters/vue/test/autocomplete-grouping-completion.test.ts
+    required: true
+    consumesCases:
+      - T-BASE-AUTOCOMPLETE-0001-CASE-GROUPING
+      - T-BASE-AUTOCOMPLETE-0001-CASE-COMPLETION-TARGETS
+  - id: autocomplete-grouping-completion-vue2
+    kind: adapter-test
+    status: passing
+    path: packages/adapters/vue2/test/autocomplete-grouping-completion.test.ts
+    required: true
+    consumesCases:
+      - T-BASE-AUTOCOMPLETE-0001-CASE-GROUPING
+      - T-BASE-AUTOCOMPLETE-0001-CASE-COMPLETION-TARGETS
+  - id: autocomplete-native-browser-at
+    kind: adapter-test
+    status: missing
+    required: true
+    consumesCases:
+      - T-BASE-AUTOCOMPLETE-0001-CASE-GROUPING
+      - T-BASE-AUTOCOMPLETE-0001-CASE-COMPLETION-TARGETS
+verifies:
+  prototypes:
+    - P-BASE-AUTOCOMPLETE
+exercises:
+  prototypes:
+    - P-BASE-AUTOCOMPLETE
+revisions:
+  - version: 0.3.0
+    change: introduced
+    summary: Added Base Autocomplete grouping and completion-target conformance cases across Web Component, React, Vue 3, Vue 2, and type checks, with explicit native browser/AT debt recorded.
+tags:
+  - autocomplete
+  - base
+  - grouping
+  - completion-targets
+  - conformance

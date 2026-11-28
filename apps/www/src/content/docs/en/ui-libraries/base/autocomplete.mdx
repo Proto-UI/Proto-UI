@@ -26,17 +26,20 @@ Available starting in `0.3.0-rc.1` and later releases.
 
 ### Anatomy
 
-Compose `Root`, `Input`, `Content`, `Item`, `Empty`, and `Trigger`:
+Compose `Root`, `Input` (or `Textarea`), `Content`, `Item`, `Empty`, `Trigger`, and optional structural grouping parts `Group`, `Label`, and `Separator`:
 
-- `Root` tracks both the committed `value` and the live query `inputValue`.
-- Choosing a suggestion commits its `textValue`; pressing `Enter` with no active match commits the current free text.
-- Built-in filtering matches `textValue` and `keywords` case- and diacritic-insensitively. Set `filter={false}` to supply pre-filtered items from your application.
+- `Root` tracks the committed `value`, the live query `inputValue`, and derived completion states (`completionQuery`, `activeCompletion`, `completionPreview`).
+- Choosing a suggestion commits its resolved completion text (`Item.completionText`, falling back to `textValue` or `value`); pressing `Enter` in single-line `Input` with no active match commits the current free text.
+- Built-in filtering matches `textValue`, `keywords`, and `completionText` case- and diacritic-insensitively. Set `filter={false}` to supply pre-filtered items from your application.
+- `Group` binds its unique in-scope `Label` via `AUTOCOMPLETE_GROUP_FAMILY` (failing closed on missing or duplicate labels) and hides automatically when zero descendant items match; `Separator` is decorative and contentless; nested `Root` instances isolate both naming and group visibility.
 - `Empty` reflects whether any items match; disabled and duplicate-valued items cannot be committed.
 
-### Controlled state and keyboard behavior
+### Completion targets and keyboard behavior
 
-- `value`, `inputValue`, and `open` can each be controlled independently via their matching change events.
-- `Input` keeps focus during arrow-key navigation, and active IME composition never triggers selection.
+- `completionMode` (`'list' | 'inline' | 'both' | 'none'`, default `'list'`) projects to `aria-autocomplete`. In `'inline'` and `'both'` modes, keyboard navigation previews the active item's completed text in uncontrolled text controls while preserving the filter query, and `Escape` closes and restores the typed query; pointer hover never rewrites input text, and controlled `inputValue` is never silently overwritten.
+- `completionTarget` supports whole-input replacement (`'input'`, default) and caret-bounded token replacement (`'token'` with `completionDelimiter` and `completionPrefix`, e.g. `@` mentions or comma-delimited lists), replacing only the active span and reacting to selection changes.
+- `Textarea` may replace single-line `Input` as a multiline completion target: native arrow keys and newline insertion remain intact while closed, and list navigation / active-item `Enter` commit activate while open.
+- `value`, `inputValue`, and `open` can each be controlled independently via their matching change events; active IME composition never mutates or commits a completion target.
 
 ## API
 
@@ -58,15 +61,20 @@ Pass `value`, `inputValue`, or `open` to control the corresponding state.
     { name: 'filter', type: 'boolean', default: 'true' },
     { name: 'loop', type: 'boolean', default: 'true' },
     { name: 'a11yLabel', type: 'string', default: "''" },
+    { name: 'completionMode', type: "'list' | 'inline' | 'both' | 'none'", default: "'list'" },
+    { name: 'completionTarget', type: "'input' | 'token'", default: "'input'" },
+    { name: 'completionDelimiter', type: 'string', default: "' '" },
+    { name: 'completionPrefix', type: 'string', default: "''" },
   ]}
 />
 
 ### Other parts
 
 - **Input**: `placeholder`, `a11yLabel`, and `name` default to `''`.
+- **Textarea**: inherits `Input` props plus optional `rows` (positive integer) and `wrap` (`'soft' | 'hard'`, default `'soft'`).
 - **Content**: `side` defaults to `'bottom'`, `align` to `'start'`, `sideOffset` to `4`, and `collisionPadding` to `8`.
-- **Item**: `value`, `textValue`, and `keywords` default to `''`; `disabled` defaults to `false`.
-- **Empty**: no props.
+- **Item**: `value`, `textValue`, `completionText`, and `keywords` default to `''`; `disabled` defaults to `false`.
+- **Group / Label / Separator / Empty**: no props; `Group` exposes `visible` state.
 - **Trigger**: `disabled` defaults to `false`.
 
 ## References

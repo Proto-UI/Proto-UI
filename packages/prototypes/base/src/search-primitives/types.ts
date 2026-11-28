@@ -7,6 +7,10 @@ import type {
   FocusRequestOptions,
 } from '@proto.ui/core';
 import type { TransitionProps, TransitionExposes } from '../transition/types';
+
+export type SearchCompletionMode = 'list' | 'inline' | 'both' | 'none';
+export type SearchCompletionTarget = 'input' | 'token';
+
 export interface SearchRootProps {
   value?: string;
   defaultValue?: string;
@@ -45,6 +49,32 @@ export type SearchRootAsHookContract = {
     visibleCount: State<number>;
   };
 };
+
+export interface AutocompleteRootProps extends SearchRootProps {
+  completionMode?: SearchCompletionMode;
+  completionTarget?: SearchCompletionTarget;
+  completionDelimiter?: string;
+  completionPrefix?: string;
+}
+export type AutocompleteRootExposes = Omit<SearchRootExposes, 'valueChange'> & {
+  completionQuery: ExposeState<string>;
+  activeCompletion: ExposeState<string>;
+  completionPreview: ExposeState<string>;
+  valueChange: ExposeEvent<{
+    value: string;
+    textValue: string;
+    completionText: string;
+    reason: string;
+  }>;
+};
+export type AutocompleteRootAsHookContract = {
+  state: SearchRootAsHookContract['state'] & {
+    completionQuery: State<string>;
+    activeCompletion: State<string>;
+    completionPreview: State<string>;
+  };
+};
+
 export interface SearchInputProps {
   placeholder?: string;
   a11yLabel?: string;
@@ -65,6 +95,21 @@ export type SearchInputAsHookContract = {
     disabled: State<boolean>;
   };
 };
+
+export interface AutocompleteTextareaProps extends SearchInputProps {
+  rows?: number;
+  wrap?: 'soft' | 'hard';
+}
+export type AutocompleteTextareaExposes = SearchInputExposes;
+export type AutocompleteTextareaAsHookContract = {
+  state: {
+    focused: ObservedStateHandle<boolean, AutocompleteTextareaProps>;
+    focusVisible: ObservedStateHandle<boolean, AutocompleteTextareaProps>;
+    composing: State<boolean>;
+    disabled: State<boolean>;
+  };
+};
+
 export type SearchContentProps = TransitionProps & {
   side?: 'top' | 'right' | 'bottom' | 'left';
   align?: 'start' | 'center' | 'end';
@@ -76,11 +121,15 @@ export type SearchContentExposes = TransitionExposes & {
   __revealActive: ExposeMethod<(id: string) => void>;
 };
 export type SearchContentAsHookContract = { state: { open: State<boolean> } };
+
 export interface SearchItemProps {
   value: string;
   textValue?: string;
   keywords?: string;
   disabled?: boolean;
+}
+export interface AutocompleteItemProps extends SearchItemProps {
+  completionText?: string;
 }
 export type SearchItemExposes = {
   selected: ExposeState<boolean>;
@@ -97,9 +146,11 @@ export type SearchItemAsHookContract = {
     disabled: State<boolean>;
   };
 };
+
 export interface SearchEmptyProps {}
 export type SearchEmptyExposes = { visible: ExposeState<boolean> };
 export type SearchEmptyAsHookContract = { state: { visible: State<boolean> } };
+
 export interface SearchTriggerProps {
   disabled?: boolean;
 }
@@ -115,3 +166,15 @@ export type SearchTriggerAsHookContract = {
     focusVisible: ObservedStateHandle<boolean, SearchTriggerProps>;
   };
 };
+
+export type SearchGroupProps = {};
+export type SearchGroupExposes = { visible: ExposeState<boolean> };
+export type SearchGroupAsHookContract = { state: { visible: State<boolean> } };
+
+export type SearchLabelProps = {};
+export type SearchLabelExposes = {};
+export type SearchLabelAsHookContract = {};
+
+export type SearchSeparatorProps = {};
+export type SearchSeparatorExposes = {};
+export type SearchSeparatorAsHookContract = {};
