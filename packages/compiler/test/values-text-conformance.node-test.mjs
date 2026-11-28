@@ -1,0 +1,435 @@
+import assert from 'node:assert/strict';
+import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { build } from 'esbuild';
+import { chromium } from 'playwright-core';
+import ts from 'typescript';
+import {
+  HostValueError,
+  numberFromBits,
+  readBool,
+  readNumber,
+  readText,
+  readTokens,
+} from '@proto.ui/compiler/support/react';
+import { emitReact } from '@proto.ui/compiler/targets/react';
+
+const require = createRequire(import.meta.url);
+const compiler = fileURLToPath(new URL('../', import.meta.url));
+const source = {
+  file: 'packages/compiler/test/values-text-conformance.node-test.mjs',
+  start: 0,
+  end: 0,
+};
+
+const binding = (id, type) => ({ id, name: id, type, source });
+const block = (id, params, instructions, end) => ({ id, params, instructions, end });
+const returns = (value) => ({ kind: 'return', value, source });
+
+function numericEqualityProbeIR() {
+  const zero = { kind: 'number', bits: '0000000000000000' };
+  const xState = { kind: 'state', id: 'x' };
+  const nextLocal = { kind: 'local', id: 'next' };
+
+  return {
+    version: 5,
+    id: 'numeric-equality-probe',
+    name: 'NumericEqualityProbe',
+    source,
+    types: [],
+    keys: [],
+    externs: [],
+    components: [],
+    props: [],
+    consumes: [],
+    provides: [],
+    fields: [{ kind: 'state', binding: binding('x', 'number'), init: 'initX' }],
+    signals: [],
+    tasks: [],
+    created: [],
+    projections: [
+      { name: 'value', fn: 'readX' },
+      { name: 'equalsZero', fn: 'isZero' },
+      { name: 'equalsSelf', fn: 'isSelf' },
+    ],
+    actions: [{ name: 'setValue', fn: 'setX' }],
+    behaviors: [
+      {
+        binding: binding('initX', 'number'),
+        phase: 'init',
+        params: [],
+        dependencies: [],
+        entry: 'entry',
+        blocks: [block('entry', [], [], returns(zero))],
+      },
+      {
+        binding: binding('readX', 'number'),
+        phase: 'pure',
+        params: [],
+        dependencies: ['x'],
+        entry: 'entry',
+        blocks: [block('entry', [], [], returns(xState))],
+      },
+      {
+        binding: binding('isZero', 'bool'),
+        phase: 'pure',
+        params: [],
+        dependencies: ['x'],
+        entry: 'entry',
+        blocks: [
+          block(
+            'entry',
+            [],
+            [],
+            returns({ kind: 'binary', op: 'equal', left: xState, right: zero })
+          ),
+        ],
+      },
+      {
+        binding: binding('isSelf', 'bool'),
+        phase: 'pure',
+        params: [],
+        dependencies: ['x'],
+        entry: 'entry',
+        blocks: [
+          block(
+            'entry',
+            [],
+            [],
+            returns({ kind: 'binary', op: 'equal', left: xState, right: xState })
+          ),
+        ],
+      },
+      {
+        binding: binding('setX', 'unit'),
+        phase: 'action',
+        params: [binding('next', 'number')],
+        dependencies: ['x'],
+        entry: 'entry',
+        blocks: [
+          block('entry', [], [{ kind: 'write', target: 'x', value: nextLocal, source }], returns()),
+        ],
+      },
+      {
+        binding: binding('renderText', 'text'),
+        phase: 'pure',
+        params: [],
+        dependencies: ['x'],
+        entry: 'entry',
+        blocks: [
+          block('entry', [], [], {
+            kind: 'branch',
+            condition: { kind: 'binary', op: 'equal', left: xState, right: xState },
+            yes: { block: 'normal', args: [] },
+            no: { block: 'nan', args: [] },
+            source,
+          }),
+          block('normal', [], [], returns({ kind: 'text', value: 'number' })),
+          block('nan', [], [], returns({ kind: 'text', value: 'nan' })),
+        ],
+      },
+    ],
+    view: {
+      kind: 'element',
+      tag: 'span',
+      children: [{ kind: 'text', value: 'renderText', source }],
+      source,
+    },
+  };
+}
+
+function textProbeIR() {
+  const inputProp = { kind: 'prop', id: 'label' };
+  return {
+    version: 5,
+    id: 'text-probe',
+    name: 'TextProbe',
+    source,
+    types: [],
+    keys: [],
+    externs: [],
+    components: [],
+    props: [binding('label', 'text')],
+    consumes: [],
+    provides: [],
+    fields: [],
+    signals: [],
+    tasks: [],
+    created: [],
+    projections: [{ name: 'label', fn: 'readLabel' }],
+    actions: [],
+    behaviors: [
+      {
+        binding: binding('readLabel', 'text'),
+        phase: 'pure',
+        params: [],
+        dependencies: ['label'],
+        entry: 'entry',
+        blocks: [block('entry', [], [], returns(inputProp))],
+      },
+    ],
+    view: {
+      kind: 'element',
+      tag: 'span',
+      children: [{ kind: 'text', value: 'readLabel', source }],
+      source,
+    },
+  };
+}
+
+test('host value guards reject implicit coercions, unpaired surrogates, and preserve immutable token snapshots', () => {
+  const sample = 'A\u{1F642}e\u0301';
+  assert.equal(readText(sample, 'text.sample'), sample);
+  assert.deepEqual([...sample], ['A', '\u{1F642}', 'e', '\u0301']);
+  assert.notEqual(sample, sample.normalize('NFC'));
+
+  for (const invalid of ['bad\uD800', 'bad\uDC00', '\uDC00\uD800', 42, true, null, undefined]) {
+    assert.throws(
+      () => readText(invalid, 'text.invalid'),
+      (error) => error instanceof HostValueError && error.code === 'invalid-host-value'
+    );
+  }
+
+  for (const invalid of [1, 0, 'true', '', null, undefined]) {
+    assert.throws(
+      () => readBool(invalid, 'bool.invalid'),
+      (error) => error instanceof HostValueError && error.code === 'invalid-host-value'
+    );
+  }
+
+  for (const invalid of ['1', true, null, undefined, {}]) {
+    assert.throws(
+      () => readNumber(invalid, 'number.invalid'),
+      (error) => error instanceof HostValueError && error.code === 'invalid-host-value'
+    );
+  }
+
+  assert.equal(Object.is(readNumber(-0, 'number.negZero'), -0), true);
+  assert.equal(Number.isNaN(readNumber(Number.NaN, 'number.nan')), true);
+  assert.equal(Number.isNaN(numberFromBits(0x7ff80000, 0x00000001)), true);
+
+  const mutable = ['alpha', 'beta'];
+  const snapshot = readTokens(mutable, 'tokens.valid');
+  mutable.push('mutated');
+  assert.deepEqual(snapshot, ['alpha', 'beta']);
+  assert.equal(Object.isFrozen(snapshot), true);
+
+  for (const invalid of [[''], ['a b'], ['bad\uD800'], 'not-an-array']) {
+    assert.throws(
+      () => readTokens(invalid, 'tokens.invalid'),
+      (error) => error instanceof HostValueError && error.code === 'invalid-host-value'
+    );
+  }
+});
+
+test('generated React component preserves language numeric equality, Object.is reactive sameness (-0/+0/NaN), and unnormalized Unicode scalars', async (t) => {
+  const directory = await mkdtemp(path.join(tmpdir(), 'proto-values-text-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const modules = path.join(directory, 'node_modules');
+  await mkdir(path.join(modules, '@proto.ui'), { recursive: true });
+  await mkdir(path.join(modules, '@types'), { recursive: true });
+  await symlink(compiler, path.join(modules, '@proto.ui/compiler'), 'dir');
+  for (const name of ['react', 'react-dom', '@types/react', '@types/react-dom']) {
+    await symlink(
+      path.dirname(require.resolve(`${name}/package.json`)),
+      path.join(modules, name),
+      'dir'
+    );
+  }
+
+  await writeFile(
+    path.join(directory, 'NumericEqualityProbe.tsx'),
+    emitReact(numericEqualityProbeIR())
+  );
+  await writeFile(path.join(directory, 'TextProbe.tsx'), emitReact(textProbeIR()));
+
+  const app = path.join(directory, 'client.tsx');
+  await writeFile(
+    app,
+    `import { createRef } from 'react';
+import { flushSync } from 'react-dom';
+import { createRoot } from 'react-dom/client';
+import { NumericEqualityProbe, type NumericEqualityProbeHandle } from './NumericEqualityProbe';
+import { TextProbe, type TextProbeHandle } from './TextProbe';
+
+const host = document.getElementById('app')!;
+const root = createRoot(host);
+const numRef = createRef<NumericEqualityProbeHandle>();
+const textRef = createRef<TextProbeHandle>();
+let renders = 0;
+let lastReciprocal = Infinity;
+
+function mount(label: string) {
+  flushSync(() =>
+    root.render(
+      <div>
+        <NumericEqualityProbe
+          ref={numRef}
+          appearance={(obs) => {
+            renders++;
+            lastReciprocal = 1 / obs.value;
+            return {};
+          }}
+        />
+        <TextProbe ref={textRef} label={label} />
+      </div>
+    )
+  );
+}
+
+declare global {
+  interface Window {
+    probe: {
+      mount(label: string): void;
+      setValue(kind: 'pos-zero' | 'neg-zero' | 'nan' | 'one'): string;
+      numeric(): {
+        isPosZero: boolean;
+        isNegZero: boolean;
+        isNaN: boolean;
+        reciprocalIsNegInf: boolean;
+        equalsZero: boolean;
+        equalsSelf: boolean;
+        renders: number;
+      };
+      text(): {
+        projection: string;
+        dom: string;
+        scalars: string[];
+        codePoints: number[];
+      };
+    };
+  }
+}
+
+window.probe = {
+  mount,
+  setValue(kind) {
+    const val =
+      kind === 'pos-zero' ? 0 : kind === 'neg-zero' ? -0 : kind === 'nan' ? Number.NaN : 1;
+    let status = '';
+    flushSync(() => {
+      status = numRef.current!.setValue(val).status;
+    });
+    return status;
+  },
+  numeric() {
+    const h = numRef.current!;
+    return {
+      isPosZero: Object.is(h.value, 0),
+      isNegZero: Object.is(h.value, -0),
+      isNaN: Number.isNaN(h.value),
+      reciprocalIsNegInf: lastReciprocal === -Infinity,
+      equalsZero: h.equalsZero,
+      equalsSelf: h.equalsSelf,
+      renders,
+    };
+  },
+  text() {
+    const projection = textRef.current!.label;
+    const dom = host.querySelectorAll('span')[1]?.textContent ?? '';
+    const scalars = [...dom];
+    return {
+      projection,
+      dom,
+      scalars,
+      codePoints: scalars.map((s) => s.codePointAt(0)!),
+    };
+  },
+};
+`
+  );
+
+  const diagnostics = ts.getPreEmitDiagnostics(
+    ts.createProgram([app], {
+      target: ts.ScriptTarget.ES2022,
+      module: ts.ModuleKind.ESNext,
+      moduleResolution: ts.ModuleResolutionKind.Bundler,
+      jsx: ts.JsxEmit.ReactJSX,
+      types: [],
+      allowImportingTsExtensions: true,
+      strict: true,
+      noEmit: true,
+    })
+  );
+  assert.equal(diagnostics.length, 0, JSON.stringify(diagnostics.map((d) => d.messageText)));
+
+  const bundle = await build({
+    entryPoints: [app],
+    bundle: true,
+    write: false,
+    jsx: 'automatic',
+    define: { 'process.env.NODE_ENV': '"development"' },
+  });
+
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  const pageErrors = [];
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+  await page.setContent('<main id="app"></main>');
+  await page.addScriptTag({ content: bundle.outputFiles[0].text });
+
+  const sample = 'A\u{1F642}e\u0301';
+  await page.evaluate((text) => window.probe.mount(text), sample);
+
+  // Unicode scalar preservation (4 scalars, no NFC normalization)
+  assert.deepEqual(await page.evaluate(() => window.probe.text()), {
+    projection: sample,
+    dom: sample,
+    scalars: ['A', '\u{1F642}', 'e', '\u0301'],
+    codePoints: [0x41, 0x1f642, 0x65, 0x0301],
+  });
+
+  // Initial +0
+  const initial = await page.evaluate(() => window.probe.numeric());
+  assert.deepEqual(initial, {
+    isPosZero: true,
+    isNegZero: false,
+    isNaN: false,
+    reciprocalIsNegInf: false,
+    equalsZero: true,
+    equalsSelf: true,
+    renders: 1,
+  });
+
+  // +0 -> -0 MUST invalidate reactive derivation (1/x flips +Infinity -> -Infinity),
+  // while language equality (-0 === +0) stays true!
+  assert.equal(await page.evaluate(() => window.probe.setValue('neg-zero')), 'committed');
+  const negZero = await page.evaluate(() => window.probe.numeric());
+  assert.deepEqual(negZero, {
+    isPosZero: false,
+    isNegZero: true,
+    isNaN: false,
+    reciprocalIsNegInf: true,
+    equalsZero: true,
+    equalsSelf: true,
+    renders: 2,
+  });
+
+  // -0 -> -0 is unchanged (no re-render)
+  assert.equal(await page.evaluate(() => window.probe.setValue('neg-zero')), 'committed');
+  assert.equal((await page.evaluate(() => window.probe.numeric())).renders, 2);
+
+  // -0 -> NaN invalidates; language equality NaN === NaN is false
+  assert.equal(await page.evaluate(() => window.probe.setValue('nan')), 'committed');
+  const firstNaN = await page.evaluate(() => window.probe.numeric());
+  assert.deepEqual(firstNaN, {
+    isPosZero: false,
+    isNegZero: false,
+    isNaN: true,
+    reciprocalIsNegInf: false,
+    equalsZero: false,
+    equalsSelf: false,
+    renders: 3,
+  });
+
+  // NaN -> NaN is treated as unchanged by reactive sameness (Object.is(NaN, NaN) === true)
+  assert.equal(await page.evaluate(() => window.probe.setValue('nan')), 'committed');
+  assert.equal((await page.evaluate(() => window.probe.numeric())).renders, 3);
+
+  assert.deepEqual(pageErrors, []);
+});
