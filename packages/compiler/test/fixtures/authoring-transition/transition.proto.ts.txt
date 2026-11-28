@@ -1,0 +1,104 @@
+import { declareExtern, definePrototype, tw } from '@proto.ui/core/authoring';
+
+const waitTransitionTimer = declareExtern<[generation: number, kind: string], string>({
+  name: 'fixture.transition-timer',
+  effect: 'after-state-commit',
+  lifetime: 'task',
+  async: true,
+  targets: ['react', 'gpui', 'vue2', 'vue3', 'web-components'],
+});
+
+export default definePrototype({
+  name: 'authoring-transition',
+  setup(def) {
+    const props = def.props.define({
+      appear: { type: 'boolean', default: false },
+    });
+
+    const phase = def.state.define<string>('phase', {
+      initialize: (read) => (read.get(props.appear) ? 'entering' : 'closed'),
+    });
+    const generation = def.state.define<number>('generation', {
+      initialize: (read) => (read.get(props.appear) ? 1 : 0),
+    });
+    const present = def.derive('present', (read) => !(read.get(phase) === 'closed'));
+
+    const beforeEnter = def.expose.event<{ generation: number }>('beforeEnter');
+    const afterEnter = def.expose.event<{ generation: number }>('afterEnter');
+    const beforeLeave = def.expose.event<{ generation: number }>('beforeLeave');
+    const afterLeave = def.expose.event<{ generation: number }>('afterLeave');
+
+    const timer = def.task<[generation: number, kind: string], void>(
+      'timer',
+      { policy: 'latest' },
+      async (task, expectedGeneration, kind) => {
+        await task.await(waitTransitionTimer, expectedGeneration, kind);
+        if (!(task.get(generation) === expectedGeneration)) return;
+        if (kind === 'enter') {
+          if (task.get(phase) === 'entering') task.set(phase, 'entered');
+          return;
+        }
+        if (kind === 'leave') {
+          if (task.get(phase) === 'leaving') task.set(phase, 'closed');
+        }
+      }
+    );
+
+    const bootstrap = def.action<[], void>('bootstrap', (run) => {
+      if (!run.get(props.appear)) return;
+      const gen = run.get(generation);
+      run.emit(beforeEnter, { generation: gen });
+      run.start(timer, gen, 'enter');
+    });
+
+    const enter = def.action<[], void>('enter', (run) => {
+      const next = run.get(generation) + 1;
+      run.set(generation, next);
+      run.set(phase, 'entering');
+      run.emit(beforeEnter, { generation: next });
+      run.start(timer, next, 'enter');
+    });
+
+    const leave = def.action<[], void>('leave', (run) => {
+      if (run.get(phase) === 'closed') return;
+      const next = run.get(generation) + 1;
+      run.set(generation, next);
+      run.set(phase, 'leaving');
+      run.emit(beforeLeave, { generation: next });
+      run.start(timer, next, 'leave');
+    });
+
+    const complete = def.action<[token: number], void>('complete', (run, token) => {
+      if (!(run.get(generation) === token)) return;
+      const current = run.get(phase);
+      if (current === 'entering') {
+        run.cancel(timer);
+        run.set(phase, 'entered');
+        run.emit(afterEnter, { generation: token });
+        return;
+      }
+      if (current === 'leaving') {
+        run.cancel(timer);
+        run.set(phase, 'closed');
+        run.emit(afterLeave, { generation: token });
+      }
+    });
+
+    def.lifecycle.onCreated(bootstrap);
+    def.expose.state('phase', phase);
+    def.expose.state('present', present);
+    def.expose.state('generation', generation);
+    def.expose.action('enter', enter);
+    def.expose.action('leave', leave);
+    def.expose.action('complete', complete);
+
+    return (renderer) =>
+      renderer.el(
+        'div',
+        {
+          style: renderer.get(present) ? tw('transition-present') : tw('transition-closed'),
+        },
+        [renderer.get(phase)]
+      );
+  },
+});
