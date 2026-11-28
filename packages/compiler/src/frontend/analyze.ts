@@ -16,6 +16,7 @@ import {
   mutatedMember,
   persistentCaptureWrite,
   persistentScope,
+  setupFunctionsInFile,
 } from './value-semantics.ts';
 import { PROTO_TARGETS } from './types.ts';
 import type {
@@ -314,6 +315,8 @@ export function analyzeProtoProgram(
     }
   };
 
+  let setupFunctions: ReadonlySet<ts.Node> = new Set();
+
   const visit = (node: ts.Node) => {
     if (mutatedMember(node)) {
       invalid(
@@ -325,14 +328,14 @@ export function analyzeProtoProgram(
       );
     }
     if (ts.isVariableStatement(node) && node.declarationList.flags & ts.NodeFlags.Let) {
-      const scope = persistentScope(node);
+      const scope = persistentScope(node, setupFunctions);
       const write = scope && persistentCaptureWrite(checker, node, scope);
       if (write) {
         invalid(
           'PUI_PERSISTENT_CAPTURE',
           PERSISTENT_CAPTURE_RULE.ruleId,
           [...PERSISTENT_CAPTURE_RULE.criterion],
-          'This binding outlives the writing invocation and is visible to later invocations. Declare it as Proto state and write it through run.set or task.set.',
+          'This binding outlives the writing invocation and is visible to later invocations. Declare it with def.state.define and write it through run.set or task.set.',
           write
         );
       }
@@ -503,7 +506,10 @@ export function analyzeProtoProgram(
     node.forEachChild(visit);
   };
   for (const file of program.getSourceFiles()) {
-    if (file.fileName !== PRELUDE_PATH && !file.isDeclarationFile) visit(file);
+    if (file.fileName !== PRELUDE_PATH && !file.isDeclarationFile) {
+      setupFunctions = setupFunctionsInFile(checker, file);
+      visit(file);
+    }
   }
 
   // Classify only established TS source violations as author errors. Missing

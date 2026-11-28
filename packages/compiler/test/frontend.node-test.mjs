@@ -639,3 +639,145 @@ test('lint reports module and setup bindings written by later invocations only',
     ]
   );
 });
+
+test('lint allows synchronous same-segment setup helpers while rejecting escaping and async helpers', (t) => {
+  const f = fixture(t, {
+    'entry.ts': `import { definePrototype } from '@proto.ui/core/authoring';
+      export const allowed = definePrototype({
+        name: 'sync-setup-helper',
+        setup(def) {
+          let count = 0;
+          function inc(): void { count = count + 1; }
+          const twice = () => { inc(); inc(); };
+          twice();
+          (() => { count += 1; })();
+          return (r) => r.el('span', {}, ['ok']);
+        },
+      });
+      export const escapedViaAction = definePrototype({
+        name: 'escaped-helper',
+        setup(def) {
+          let hits = 0;
+          const bump = () => { hits = hits + 1; };
+          bump();
+          const action = def.action('bump', () => { bump(); });
+          def.expose.action('bump', action);
+          return (r) => r.el('span', {}, ['ok']);
+        },
+      });
+      export const asyncHelper = definePrototype({
+        name: 'async-helper',
+        setup(def) {
+          let pending = 0;
+          const later = async () => { pending = pending + 1; };
+          void later();
+          return (r) => r.el('span', {}, ['ok']);
+        },
+      });
+      export const nestedInCallback = definePrototype({
+        name: 'nested-in-callback',
+        setup(def) {
+          let ticks = 0;
+          const action = def.action('tick', () => {
+            const step = () => { ticks = ticks + 1; };
+            step();
+          });
+          def.expose.action('tick', action);
+          return (r) => r.el('span', {}, ['ok']);
+        },
+      });`,
+  });
+  const found = errors(f.analyze(), 'proto/persistent-capture-state');
+  assert.deepEqual(
+    found.map((item) => [item.code, item.location.line]),
+    [
+      ['PUI_PERSISTENT_CAPTURE', 17],
+      ['PUI_PERSISTENT_CAPTURE', 28],
+      ['PUI_PERSISTENT_CAPTURE', 38],
+    ]
+  );
+});
+
+test('lint detects intersections inside unions as composite operands without flagging handles or branded primitives', (t) => {
+  const f = fixture(t, {
+    'entry.ts': `import type { StateHandle } from '@proto.ui/core/authoring';
+      type A = { left: string };
+      type B = { right: number };
+      type BrandId = string & { readonly __brand: 'id' };
+      export function unionOfIntersection(a: (A & B) | null, b: A & B): boolean { return a === b; }
+      export function plainIntersection(a: A & B, b: A & B): boolean { return a !== b; }
+      export function handleCompare(a: StateHandle<number>, b: StateHandle<number>): boolean { return a === b; }
+      export function brandedCompare(a: BrandId, b: BrandId): boolean { return a === b; }`,
+  });
+  const result = f.analyze();
+  const found = errors(result, 'proto/composite-value-semantics');
+  assert.deepEqual(
+    found.map((item) => [item.code, item.location.line]),
+    [
+      ['PUI_COMPOSITE_OPERATOR_EQUALITY', 5],
+      ['PUI_COMPOSITE_OPERATOR_EQUALITY', 6],
+    ]
+  );
+});
+
+test('lint catches parenthesized writes, destructured targets, and quoted or computed setup keys', (t) => {
+  const f = fixture(t, {
+    'entry.ts': `import { definePrototype } from '@proto.ui/core/authoring';
+      type Pair = { left: string; inner: { value: number } };
+      export function destructuredMutations(pair: Pair): void {
+        ({ a: pair.left } = { a: 'x' });
+        [pair.left] = ['y'];
+        ({ a: (pair.left) = 'z' } = {});
+        const { inner } = pair;
+        (inner.value)--;
+      }
+      export const quotedMethod = definePrototype({
+        name: 'quoted-method',
+        'setup'(def) {
+          let n = 0;
+          const dec = def.action('dec', () => { (n)--; });
+          def.expose.action('dec', dec);
+          return (r) => r.el('span', {}, ['ok']);
+        },
+      });
+      export const quotedProp = definePrototype({
+        name: 'quoted-prop',
+        'setup': (def) => {
+          let { count } = { count: 0 };
+          const set = def.action('set', () => { ({ count } = { count: 1 }); });
+          def.expose.action('set', set);
+          return (r) => r.el('span', {}, ['ok']);
+        },
+      });
+      export const computedProp = definePrototype({
+        name: 'computed-prop',
+        ['setup'](def) {
+          let m = 0;
+          const set = def.action('set', () => { [m] = [1]; });
+          def.expose.action('set', set);
+          return (r) => r.el('span', {}, ['ok']);
+        },
+      });`,
+  });
+  const result = f.analyze();
+  assert.deepEqual(
+    errors(result, 'proto/composite-value-semantics').map((item) => [
+      item.code,
+      item.location.line,
+    ]),
+    [
+      ['PUI_COMPOSITE_MUTATION', 4],
+      ['PUI_COMPOSITE_MUTATION', 5],
+      ['PUI_COMPOSITE_MUTATION', 6],
+      ['PUI_COMPOSITE_MUTATION', 8],
+    ]
+  );
+  assert.deepEqual(
+    errors(result, 'proto/persistent-capture-state').map((item) => [item.code, item.location.line]),
+    [
+      ['PUI_PERSISTENT_CAPTURE', 14],
+      ['PUI_PERSISTENT_CAPTURE', 23],
+      ['PUI_PERSISTENT_CAPTURE', 32],
+    ]
+  );
+});

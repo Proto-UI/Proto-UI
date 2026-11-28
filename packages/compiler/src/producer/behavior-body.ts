@@ -1,12 +1,51 @@
 import ts from 'typescript';
-import type { Behavior, Binding, DataRef, ExternIR, Value, ValueType } from '../targets/component-ir.ts';
-import { BehaviorFlow, knownText, type Condition, type MatchTest, type Operand, type SwitchDispatch, type TagTest } from './behavior-flow.ts';
-import { memberValue, objectMembers } from './component-syntax.ts';
-import { COMPOSITE_VALUE_RULE, PERSISTENT_CAPTURE_RULE, enclosingFunction, isAssignmentOperator, isCompositeKind, isSetupFunction, mutatedMember, writtenTarget } from '../frontend/value-semantics.ts';
+import type {
+  Behavior,
+  Binding,
+  DataRef,
+  ExternIR,
+  Value,
+  ValueType,
+} from '../targets/component-ir.ts';
 import {
-  behaviorValueType, checkParameters, literalValue, moduleConstant, moduleLiteral, numberLiteral, requireArity, requireDomain,
-  staticCallee, staticReference, unparenthesize,
-  type BehaviorCallback, type Phase, type Readable, type ResolveRead, type TaskReference,
+  BehaviorFlow,
+  knownText,
+  type Condition,
+  type MatchTest,
+  type Operand,
+  type SwitchDispatch,
+  type TagTest,
+} from './behavior-flow.ts';
+import { memberValue, objectMembers } from './component-syntax.ts';
+import {
+  COMPOSITE_VALUE_RULE,
+  PERSISTENT_CAPTURE_RULE,
+  enclosingFunction,
+  isAssignmentOperator,
+  isCompositeKind,
+  isSetupFunction,
+  mutatedMember,
+  variableStatementOf,
+  writeTargetSymbol,
+  writtenTargets,
+} from '../frontend/value-semantics.ts';
+import {
+  behaviorValueType,
+  checkParameters,
+  literalValue,
+  moduleConstant,
+  moduleLiteral,
+  numberLiteral,
+  requireArity,
+  requireDomain,
+  staticCallee,
+  staticReference,
+  unparenthesize,
+  type BehaviorCallback,
+  type Phase,
+  type Readable,
+  type ResolveRead,
+  type TaskReference,
 } from './behavior-types.ts';
 import type { SourceLinks } from './links.ts';
 import type { SourceContext } from './source.ts';
@@ -20,13 +59,18 @@ export interface Helper {
   readonly behavior: Behavior;
   readonly captures: readonly ts.Symbol[];
 }
-interface InlinedHelper { readonly inlined: true; readonly value: Operand | undefined }
+interface InlinedHelper {
+  readonly inlined: true;
+  readonly value: Operand | undefined;
+}
 export type HelperResult = Helper | InlinedHelper;
 export type Capability = ts.ParameterDeclaration | ts.VariableDeclaration;
-export type OwnedBinding = { readonly kind: 'reader' } |
-  TaskReference | { readonly kind: 'extern'; readonly binding: Binding; readonly external: ExternIR } |
-  { readonly kind: 'signal'; readonly binding: Binding } |
-  { readonly kind: Exclude<Readable['kind'], 'capture'>; readonly binding: Binding };
+export type OwnedBinding =
+  | { readonly kind: 'reader' }
+  | TaskReference
+  | { readonly kind: 'extern'; readonly binding: Binding; readonly external: ExternIR }
+  | { readonly kind: 'signal'; readonly binding: Binding }
+  | { readonly kind: Exclude<Readable['kind'], 'capture'>; readonly binding: Binding };
 export interface LexicalBinding {
   readonly declaration: Capability;
   readonly value: OwnedBinding;
@@ -66,7 +110,10 @@ interface InlineActivation {
   readonly complete: (origin: ts.Node, value?: Operand) => void;
 }
 
-export function referenceValue(reference: Readable, facts: Facts): { type: ValueType; value: Value } {
+export function referenceValue(
+  reference: Readable,
+  facts: Facts
+): { type: ValueType; value: Value } {
   const { kind, binding } = reference;
   if (kind === 'derive') {
     facts.calls.add(binding.id);
@@ -78,15 +125,27 @@ export function referenceValue(reference: Readable, facts: Facts): { type: Value
 
 function immediate(node: ts.Expression): boolean {
   node = unparenthesize(node);
-  return ts.isIdentifier(node) || ts.isStringLiteralLike(node) || ts.isNumericLiteral(node) ||
-    node.kind === ts.SyntaxKind.TrueKeyword || node.kind === ts.SyntaxKind.FalseKeyword;
+  return (
+    ts.isIdentifier(node) ||
+    ts.isStringLiteralLike(node) ||
+    ts.isNumericLiteral(node) ||
+    node.kind === ts.SyntaxKind.TrueKeyword ||
+    node.kind === ts.SyntaxKind.FalseKeyword
+  );
 }
 
-function projection(expression: ts.Expression): { object: ts.Expression; field: string } | undefined {
+function projection(
+  expression: ts.Expression
+): { object: ts.Expression; field: string } | undefined {
   const node = unparenthesize(expression);
   if (node.flags & ts.NodeFlags.OptionalChain) return undefined;
-  if (ts.isPropertyAccessExpression(node) && ts.isIdentifier(node.name)) return { object: node.expression, field: node.name.text };
-  if (ts.isElementAccessExpression(node) && (ts.isStringLiteralLike(node.argumentExpression) || ts.isNumericLiteral(node.argumentExpression))) {
+  if (ts.isPropertyAccessExpression(node) && ts.isIdentifier(node.name))
+    return { object: node.expression, field: node.name.text };
+  if (
+    ts.isElementAccessExpression(node) &&
+    (ts.isStringLiteralLike(node.argumentExpression) ||
+      ts.isNumericLiteral(node.argumentExpression))
+  ) {
     return { object: node.expression, field: node.argumentExpression.text };
   }
   return undefined;
@@ -111,7 +170,14 @@ export class BehaviorBody {
   readonly captures: ts.Symbol[] = [];
   readonly facts: Facts;
 
-  constructor(host: BehaviorHost, binding: Binding, phase: Phase, origin: ts.Node, environment?: HelperEnvironment, inline?: InlineActivation) {
+  constructor(
+    host: BehaviorHost,
+    binding: Binding,
+    phase: Phase,
+    origin: ts.Node,
+    environment?: HelperEnvironment,
+    inline?: InlineActivation
+  ) {
     this.host = host;
     this.source = host.source;
     this.binding = binding;
@@ -127,7 +193,11 @@ export class BehaviorBody {
 
   private bind(declaration: Capability, value: OwnedBinding): void {
     if (!ts.isIdentifier(declaration.name)) {
-      return this.source.missing(declaration, 'producer/capability-binding', 'The owned reference needs a resolved lexical binding.');
+      return this.source.missing(
+        declaration,
+        'producer/capability-binding',
+        'The owned reference needs a resolved lexical binding.'
+      );
     }
     this.lexical.set(this.source.symbol(declaration.name), { declaration, value });
   }
@@ -147,7 +217,14 @@ export class BehaviorBody {
     if (ref?.kind === 'task') return ref;
     if (ref && ref.kind !== 'capture') return { kind: ref.kind, binding: ref.binding };
     const type = this.source.checker.getTypeAtLocation(node);
-    if (type.getSymbol()?.declarations?.some(decl => ts.isInterfaceDeclaration(decl) && this.source.intrinsic(decl.name, 'TaskExtern'))) {
+    if (
+      type
+        .getSymbol()
+        ?.declarations?.some(
+          (decl) =>
+            ts.isInterfaceDeclaration(decl) && this.source.intrinsic(decl.name, 'TaskExtern')
+        )
+    ) {
       const external = this.host.resolveExtern(node);
       return { kind: 'extern', binding: external.binding, external };
     }
@@ -155,9 +232,17 @@ export class BehaviorBody {
   }
 
   bindAlias(declaration: ts.VariableDeclaration): void {
-    if (!declaration.initializer || !ts.isVariableDeclarationList(declaration.parent) ||
-        !(declaration.parent.flags & ts.NodeFlags.Const) || this.owned(declaration.initializer)?.kind !== 'reader') {
-      return this.source.missing(declaration, 'producer/capability-alias', 'The immutable alias needs its actual scoped capability initializer.');
+    if (
+      !declaration.initializer ||
+      !ts.isVariableDeclarationList(declaration.parent) ||
+      !(declaration.parent.flags & ts.NodeFlags.Const) ||
+      this.owned(declaration.initializer)?.kind !== 'reader'
+    ) {
+      return this.source.missing(
+        declaration,
+        'producer/capability-alias',
+        'The immutable alias needs its actual scoped capability initializer.'
+      );
     }
     this.bindCapability(declaration);
   }
@@ -175,7 +260,12 @@ export class BehaviorBody {
     if (!type) return undefined;
     // Only an enclosing activation's proved lexical value reaches this point.
     // Add the explicit environment parameter on its first actual use.
-    const binding = this.flow.binding(symbol.valueDeclaration!, 'capture-parameter', symbol.getName(), type);
+    const binding = this.flow.binding(
+      symbol.valueDeclaration!,
+      'capture-parameter',
+      symbol.getName(),
+      type
+    );
     this.params.push(binding);
     this.captures.push(symbol);
     const operand: Operand = { type, value: { kind: 'local', id: binding.id } };
@@ -183,9 +273,23 @@ export class BehaviorBody {
     return operand;
   }
 
-  callback(node: BehaviorCallback, reader: boolean, symbolicArgs?: ReadonlyMap<number, OwnedBinding>, declaredParams?: readonly ValueType[]): void {
-    if (!node.body || node.asteriskToken || node.typeParameters?.length || (this.phase !== 'task' && node.modifiers?.some((m) => m.kind === ts.SyntaxKind.AsyncKeyword))) {
-      return this.source.missing(node, 'producer/function-body', 'This behavior needs a concrete monomorphic body with suspension owned by a task.');
+  callback(
+    node: BehaviorCallback,
+    reader: boolean,
+    symbolicArgs?: ReadonlyMap<number, OwnedBinding>,
+    declaredParams?: readonly ValueType[]
+  ): void {
+    if (
+      !node.body ||
+      node.asteriskToken ||
+      node.typeParameters?.length ||
+      (this.phase !== 'task' && node.modifiers?.some((m) => m.kind === ts.SyntaxKind.AsyncKeyword))
+    ) {
+      return this.source.missing(
+        node,
+        'producer/function-body',
+        'This behavior needs a concrete monomorphic body with suspension owned by a task.'
+      );
     }
     checkParameters(this.source, node.parameters);
     for (const [index, parameter] of node.parameters.entries()) {
@@ -198,15 +302,26 @@ export class BehaviorBody {
         this.bindCapability(parameter);
       } else {
         const name = (parameter.name as ts.Identifier).text;
-        const type = behaviorValueType(this.source, parameter, this.source.checker.getTypeAtLocation(parameter));
+        const type = behaviorValueType(
+          this.source,
+          parameter,
+          this.source.checker.getTypeAtLocation(parameter)
+        );
         const domain = declaredParams?.[reader ? index - 1 : index] ?? type;
         const binding = this.flow.binding(parameter, 'parameter', name, domain);
         this.params.push(binding);
-        let operand: Operand = this.phase === 'task' ? this.flow.parameter(binding) : { type: domain, value: { kind: 'local', id: binding.id } };
+        let operand: Operand =
+          this.phase === 'task'
+            ? this.flow.parameter(binding)
+            : { type: domain, value: { kind: 'local', id: binding.id } };
         if (type !== domain) {
           const viewed = this.widen(operand);
           requireDomain(this.source, parameter, viewed.type, type);
-          operand = this.flow.define(parameter, this.flow.binding(parameter, 'parameter-view', name, type), viewed);
+          operand = this.flow.define(
+            parameter,
+            this.flow.binding(parameter, 'parameter-view', name, type),
+            viewed
+          );
         }
         this.locals.set(this.source.symbol(parameter.name), operand);
       }
@@ -224,25 +339,38 @@ export class BehaviorBody {
     if (expression) {
       const value = unparenthesize(expression);
       if (ts.isConditionalExpression(value)) {
-        this.flow.branch(value, this.condition(value.condition), () => this.result(value.whenTrue, value.whenTrue),
-          () => this.result(value.whenFalse, value.whenFalse));
+        this.flow.branch(
+          value,
+          this.condition(value.condition),
+          () => this.result(value.whenTrue, value.whenTrue),
+          () => this.result(value.whenFalse, value.whenFalse)
+        );
         return;
       }
       if (ts.isVoidExpression(value)) this.discard(value.expression, value.expression);
-      else if (ts.isCallExpression(value) && this.binding.type === 'unit') result = this.call(value, true);
+      else if (ts.isCallExpression(value) && this.binding.type === 'unit')
+        result = this.call(value, true);
       else result = this.expression(value, this.binding.type);
     }
     requireDomain(this.source, origin, result?.type ?? 'unit', this.binding.type);
     if (this.inline) return this.inline.complete(origin, result);
     const source = this.source.span(origin);
-    this.flow.terminate(result === undefined
-      ? { kind: 'return', source }
-      : { kind: 'return', source, value: this.flow.value(result) });
+    this.flow.terminate(
+      result === undefined
+        ? { kind: 'return', source }
+        : { kind: 'return', source, value: this.flow.value(result) }
+    );
   }
 
   finish(): Behavior {
-    return { binding: this.binding, phase: this.phase, params: this.params, entry: this.flow.entry,
-      blocks: this.flow.finish(), dependencies: [...this.facts.reads] };
+    return {
+      binding: this.binding,
+      phase: this.phase,
+      params: this.params,
+      entry: this.flow.entry,
+      blocks: this.flow.finish(),
+      dependencies: [...this.facts.reads],
+    };
   }
 
   private statement(node: ts.Statement): void {
@@ -252,9 +380,14 @@ export class BehaviorBody {
         this.statement(statement);
       }
     } else if (ts.isIfStatement(node)) {
-      this.flow.branch(node, this.condition(node.expression), () => this.statement(node.thenStatement), () => {
-        if (node.elseStatement) this.statement(node.elseStatement);
-      });
+      this.flow.branch(
+        node,
+        this.condition(node.expression),
+        () => this.statement(node.thenStatement),
+        () => {
+          if (node.elseStatement) this.statement(node.elseStatement);
+        }
+      );
     } else if (ts.isReturnStatement(node)) {
       this.result(node, node.expression);
     } else if (ts.isSwitchStatement(node)) {
@@ -262,28 +395,64 @@ export class BehaviorBody {
     } else if (ts.isBreakStatement(node)) {
       this.flow.breakSwitch(node);
     } else if (ts.isVariableStatement(node)) {
-      if (!(node.declarationList.flags & (ts.NodeFlags.Const | ts.NodeFlags.Let)) || node.declarationList.flags & ts.NodeFlags.Using) {
-        this.source.missing(node, 'producer/local-storage', 'This declaration requires hoisting, mutable storage, or resource disposal lowering.');
+      if (
+        !(node.declarationList.flags & (ts.NodeFlags.Const | ts.NodeFlags.Let)) ||
+        node.declarationList.flags & ts.NodeFlags.Using
+      ) {
+        this.source.missing(
+          node,
+          'producer/local-storage',
+          'This declaration requires hoisting, mutable storage, or resource disposal lowering.'
+        );
       }
       for (const declaration of node.declarationList.declarations) this.variable(declaration);
     } else if (ts.isExpressionStatement(node)) {
       this.discard(node.expression, node);
-    } else if (!ts.isEmptyStatement(node) && !ts.isFunctionDeclaration(node) && !ts.isTypeAliasDeclaration(node) && !ts.isInterfaceDeclaration(node)) {
-      this.source.missing(node, 'producer/statement', `Lowering the reached ${ts.SyntaxKind[node.kind]} statement requires additional behavior support.`);
+    } else if (ts.isForInStatement(node) || ts.isForOfStatement(node)) {
+      this.checkWrite(node);
+      this.source.missing(
+        node,
+        'producer/statement',
+        `Lowering the reached ${ts.SyntaxKind[node.kind]} statement requires additional behavior support.`
+      );
+    } else if (
+      !ts.isEmptyStatement(node) &&
+      !ts.isFunctionDeclaration(node) &&
+      !ts.isTypeAliasDeclaration(node) &&
+      !ts.isInterfaceDeclaration(node)
+    ) {
+      this.source.missing(
+        node,
+        'producer/statement',
+        `Lowering the reached ${ts.SyntaxKind[node.kind]} statement requires additional behavior support.`
+      );
     }
   }
 
   private discard(expression: ts.Expression, at: ts.Node): void {
     const node = unparenthesize(expression);
     if (ts.isConditionalExpression(node)) {
-      this.flow.branch(node, this.condition(node.condition), () => this.discard(node.whenTrue, node.whenTrue),
-        () => this.discard(node.whenFalse, node.whenFalse));
+      this.flow.branch(
+        node,
+        this.condition(node.condition),
+        () => this.discard(node.whenTrue, node.whenTrue),
+        () => this.discard(node.whenFalse, node.whenFalse)
+      );
     } else if (ts.isVoidExpression(node)) {
       this.discard(node.expression, at);
     } else {
       const value = ts.isCallExpression(node) ? this.call(node, true) : this.expression(node);
-      if (value && 'value' in value && !(value.value.kind === 'local' || value.value.kind === 'text' ||
-          value.value.kind === 'number' || value.value.kind === 'bool' || value.value.kind === 'tokens')) {
+      if (
+        value &&
+        'value' in value &&
+        !(
+          value.value.kind === 'local' ||
+          value.value.kind === 'text' ||
+          value.value.kind === 'number' ||
+          value.value.kind === 'bool' ||
+          value.value.kind === 'tokens'
+        )
+      ) {
         this.flow.define(at, this.flow.binding(at, 'discard', 'unused', value.type), value);
       }
     }
@@ -292,17 +461,31 @@ export class BehaviorBody {
   private variable(declaration: ts.VariableDeclaration): void {
     const { name, initializer } = declaration;
     if (!ts.isIdentifier(name) || !initializer) {
-      return this.source.missing(declaration, 'producer/local-binding', 'The receiver needs an initialized lexical value for this declaration.');
+      return this.source.missing(
+        declaration,
+        'producer/local-binding',
+        'The receiver needs an initialized lexical value for this declaration.'
+      );
     }
     const reference = this.owned(initializer);
     if (reference) {
       if (!(declaration.parent.flags & ts.NodeFlags.Const)) {
-        return this.source.missing(declaration, 'producer/mutable-capability', 'A reassignable handle or capability needs a proved storage location and lifetime.');
+        return this.source.missing(
+          declaration,
+          'producer/mutable-capability',
+          'A reassignable handle or capability needs a proved storage location and lifetime.'
+        );
       }
       this.bind(declaration, reference);
       return;
     }
-    const annotated = declaration.type && behaviorValueType(this.source, declaration.type, this.source.checker.getTypeFromTypeNode(declaration.type));
+    const annotated =
+      declaration.type &&
+      behaviorValueType(
+        this.source,
+        declaration.type,
+        this.source.checker.getTypeFromTypeNode(declaration.type)
+      );
     const value = this.expression(initializer, annotated);
     const binding = this.flow.binding(declaration, 'local', name.text, annotated ?? value.type);
     const local = this.flow.define(declaration, binding, value);
@@ -317,7 +500,10 @@ export class BehaviorBody {
   }
 
   private tagAlias(symbol: ts.Symbol): Pick<TagTest, 'subject' | 'cases'> | undefined {
-    return this.tagAliases.get(symbol) ?? (this.inline?.canCapture(symbol) ? this.inline.caller.tagAlias(symbol) : undefined);
+    return (
+      this.tagAliases.get(symbol) ??
+      (this.inline?.canCapture(symbol) ? this.inline.caller.tagAlias(symbol) : undefined)
+    );
   }
 
   private immutableTag(expression: ts.Expression): Pick<TagTest, 'subject' | 'cases'> | undefined {
@@ -331,12 +517,21 @@ export class BehaviorBody {
     const declaration = symbol.valueDeclaration;
     // The producer admits formal arguments as SSA values. A let location or a
     // fresh capability read cannot identify the snapshot that supplied an alias.
-    if (!declaration || !(ts.isParameter(declaration) || (ts.isVariableDeclaration(declaration) &&
-        ts.isVariableDeclarationList(declaration.parent) && declaration.parent.flags & ts.NodeFlags.Const))) return undefined;
+    if (
+      !declaration ||
+      !(
+        ts.isParameter(declaration) ||
+        (ts.isVariableDeclaration(declaration) &&
+          ts.isVariableDeclarationList(declaration.parent) &&
+          declaration.parent.flags & ts.NodeFlags.Const)
+      )
+    )
+      return undefined;
     const subject = this.locals.get(symbol);
     const domain = subject && this.source.data.get(subject.type);
     return subject && domain?.kind === 'tagged' && access.field === domain.discriminant
-      ? { subject, cases: domain.cases } : undefined;
+      ? { subject, cases: domain.cases }
+      : undefined;
   }
 
   private condition(node: ts.Expression): Condition {
@@ -350,33 +545,52 @@ export class BehaviorBody {
     const access = projection(discriminant);
     const subject = access && this.expression(access.object);
     const data = subject && this.source.data.get(subject.type);
-    const tagged = subject && data?.kind === 'tagged' && access?.field === data.discriminant
-      ? { subject, cases: data.cases }
-      : ts.isIdentifier(discriminant) ? this.tagAlias(this.source.symbol(discriminant)) : undefined;
-    const selected = access && subject ? this.member(node.expression, subject, access.field) : this.expression(node.expression);
+    const tagged =
+      subject && data?.kind === 'tagged' && access?.field === data.discriminant
+        ? { subject, cases: data.cases }
+        : ts.isIdentifier(discriminant)
+          ? this.tagAlias(this.source.symbol(discriminant))
+          : undefined;
+    const selected =
+      access && subject
+        ? this.member(node.expression, subject, access.field)
+        : this.expression(node.expression);
     const scalar = this.widen(selected);
     const selector = tagged ? scalar : this.flow.retain(node.expression, scalar);
     const labels = new Map<string, number>();
     const tests: Array<SwitchDispatch['tests'][number]> = [];
     let fallback = clauses.length;
     for (const [index, clause] of clauses.entries()) {
-      if (ts.isDefaultClause(clause)) { fallback = index; continue; }
+      if (ts.isDefaultClause(clause)) {
+        fallback = index;
+        continue;
+      }
       const label = moduleLiteral(this.source, clause.expression);
-      if (!label || label.kind !== selector.type) return this.source.missing(clause.expression, 'producer/switch-label', 'This switch label needs a checked literal of the selector domain or ordered runtime evaluation.');
+      if (!label || label.kind !== selector.type)
+        return this.source.missing(
+          clause.expression,
+          'producer/switch-label',
+          'This switch label needs a checked literal of the selector domain or ordered runtime evaluation.'
+        );
       tests.push({ index, node: clause, value: label });
       if (label.kind === 'text' && !labels.has(label.value)) labels.set(label.value, index);
     }
-    this.flow.switchStatement(node, { selector, fallback, tests, ...(tagged ? { tagged: { ...tagged, labels } } : {}) }, clause => {
-      for (const statement of clause.statements) {
-        if (this.flow.terminated) break;
-        this.statement(statement);
+    this.flow.switchStatement(
+      node,
+      { selector, fallback, tests, ...(tagged ? { tagged: { ...tagged, labels } } : {}) },
+      (clause) => {
+        for (const statement of clause.statements) {
+          if (this.flow.terminated) break;
+          this.statement(statement);
+        }
       }
-    });
+    );
   }
 
   private widen(operand: Operand): Operand {
     return this.source.data.get(operand.type)?.kind === 'text-literal'
-      ? { type: 'text', value: { kind: 'widen-text', value: this.flow.value(operand) } } : operand;
+      ? { type: 'text', value: { kind: 'widen-text', value: this.flow.value(operand) } }
+      : operand;
   }
 
   private expression(input: ts.Expression, expected?: ValueType): Operand {
@@ -391,7 +605,11 @@ export class BehaviorBody {
     if (domain?.kind === 'text-literal' && knownText(value) === domain.value) {
       return { type: expected, value: { kind: 'literal-text', type: expected as DataRef } };
     }
-    return this.source.missing(input, 'producer/value-domain', `The checked operation needs ${expected}, but its source value lowers as ${value.type}.`);
+    return this.source.missing(
+      input,
+      'producer/value-domain',
+      `The checked operation needs ${expected}, but its source value lowers as ${value.type}.`
+    );
   }
 
   private operand(input: ts.Expression, expected?: ValueType): Operand {
@@ -401,7 +619,11 @@ export class BehaviorBody {
       const local = this.local(symbol);
       if (local) return local;
       if (this.lexical.has(symbol)) {
-        return this.source.missing(node, 'producer/capability-escape', 'This use would turn a scoped capability or handle into a stored or returned value.');
+        return this.source.missing(
+          node,
+          'producer/capability-escape',
+          'This use would turn a scoped capability or handle into a stored or returned value.'
+        );
       }
       const snapshot = this.host.resolveRead(node);
       if (snapshot?.kind === 'capture') return referenceValue(snapshot, this.facts);
@@ -412,25 +634,42 @@ export class BehaviorBody {
     if (ts.isCallExpression(node)) return this.call(node, false)!;
     if (ts.isObjectLiteralExpression(node)) return this.record(node, expected);
     if (ts.isConditionalExpression(node)) {
-      return this.flow.choose(node, this.condition(node.condition), (arm) => this.expression(arm, expected));
+      return this.flow.choose(node, this.condition(node.condition), (arm) =>
+        this.expression(arm, expected)
+      );
     }
-    if (ts.isPrefixUnaryExpression(node) || ts.isPostfixUnaryExpression(node) || ts.isDeleteExpression(node)) {
+    if (
+      ts.isPrefixUnaryExpression(node) ||
+      ts.isPostfixUnaryExpression(node) ||
+      ts.isDeleteExpression(node)
+    ) {
       this.checkWrite(node);
     }
     if (ts.isPrefixUnaryExpression(node)) {
       const operand = this.expression(node.operand);
       if (node.operator === ts.SyntaxKind.ExclamationToken) {
         requireDomain(this.source, node.operand, operand.type, 'bool');
-        const result: Operand = { type: 'bool', value: { kind: 'not', value: this.flow.value(operand) } };
+        const result: Operand = {
+          type: 'bool',
+          value: { kind: 'not', value: this.flow.value(operand) },
+        };
         const test = this.tests.get(operand);
         if (test) this.tests.set(result, { ...test, presentOnTrue: !test.presentOnTrue });
         return result;
       }
       if (node.operator === ts.SyntaxKind.PlusToken || node.operator === ts.SyntaxKind.MinusToken) {
         requireDomain(this.source, node.operand, operand.type, 'number');
-        return node.operator === ts.SyntaxKind.PlusToken ? operand : { type: 'number', value: {
-          kind: 'binary', op: 'multiply', left: numberLiteral(-1), right: this.flow.value(operand),
-        } };
+        return node.operator === ts.SyntaxKind.PlusToken
+          ? operand
+          : {
+              type: 'number',
+              value: {
+                kind: 'binary',
+                op: 'multiply',
+                left: numberLiteral(-1),
+                right: this.flow.value(operand),
+              },
+            };
       }
     }
     if (ts.isBinaryExpression(node)) return this.binary(node);
@@ -439,14 +678,23 @@ export class BehaviorBody {
       const from = this.source.checker.getTypeAtLocation(node.expression);
       const to = this.source.checker.getTypeAtLocation(node);
       if (!this.source.checker.isTypeAssignableTo(from, to)) {
-        return this.source.missing(node, 'producer/assertion-proof', 'The assertion requires a source proof of the asserted value domain.');
+        return this.source.missing(
+          node,
+          'producer/assertion-proof',
+          'The assertion requires a source proof of the asserted value domain.'
+        );
       }
       return this.expression(node.expression, behaviorValueType(this.source, node, to));
     }
     if (staticReference(node)) {
       const reference = this.host.resolveRead(node);
       if (reference?.kind === 'capture') return referenceValue(reference, this.facts);
-      if (reference) return this.source.missing(node, 'producer/handle-value', 'This use requires a handle value or an explicit read through its owning capability.');
+      if (reference)
+        return this.source.missing(
+          node,
+          'producer/handle-value',
+          'This use requires a handle value or an explicit read through its owning capability.'
+        );
       if (staticCallee(this.source, node)) {
         const constant = moduleLiteral(this.source, node);
         if (constant) return { type: constant.kind, value: constant };
@@ -454,7 +702,11 @@ export class BehaviorBody {
     }
     const member = projection(node);
     if (member) return this.member(node, this.expression(member.object), member.field);
-    return this.source.missing(node, 'producer/expression', `Lowering the reached ${ts.SyntaxKind[node.kind]} value requires additional behavior support.`);
+    return this.source.missing(
+      node,
+      'producer/expression',
+      `Lowering the reached ${ts.SyntaxKind[node.kind]} value requires additional behavior support.`
+    );
   }
 
   private member(node: ts.Expression, subject: Operand, field: string): Operand {
@@ -462,47 +714,88 @@ export class BehaviorBody {
     if (domain?.kind === 'tagged') {
       if (field === domain.discriminant) {
         const known = this.flow.refinement(subject)?.tag;
-        if (known === undefined) return { type: 'text', value: { kind: 'tag', value: this.flow.value(subject) } };
+        if (known === undefined)
+          return { type: 'text', value: { kind: 'tag', value: this.flow.value(subject) } };
         const type = this.source.data.textLiteral(known, node);
         return { type, value: { kind: 'literal-text', type } };
       }
       const payload = this.flow.refinement(subject)?.payload;
-      if (!payload) return this.source.missing(node, 'producer/tag-proof', 'The field requires a matching case of this same immutable tagged value.');
+      if (!payload)
+        return this.source.missing(
+          node,
+          'producer/tag-proof',
+          'The field requires a matching case of this same immutable tagged value.'
+        );
       return this.member(node, payload, field);
     }
     if (domain?.kind === 'record') {
       const member = domain.fields.find((entry) => entry.name === field);
-      if (!member) return this.source.missing(node, 'producer/record-member', 'The checked closed record does not supply this field.');
-      return { type: member.type, value: { kind: 'member', value: this.flow.value(subject), field } };
+      if (!member)
+        return this.source.missing(
+          node,
+          'producer/record-member',
+          'The checked closed record does not supply this field.'
+        );
+      return {
+        type: member.type,
+        value: { kind: 'member', value: this.flow.value(subject), field },
+      };
     }
     if (domain?.kind === 'presence' && field === 'value') {
       const payload = this.flow.refinement(subject)?.payload;
-      if (!payload) return this.source.missing(node, 'producer/presence-proof', 'This presence payload needs a matching present edge for the same immutable value.');
+      if (!payload)
+        return this.source.missing(
+          node,
+          'producer/presence-proof',
+          'This presence payload needs a matching present edge for the same immutable value.'
+        );
       requireDomain(this.source, node, behaviorValueType(this.source, node), payload.type);
       return payload;
     }
-    return this.source.missing(node, 'producer/value-member', 'This value projection needs a represented field or a checked presence match.');
+    return this.source.missing(
+      node,
+      'producer/value-member',
+      'This value projection needs a represented field or a checked presence match.'
+    );
   }
 
   private record(node: ts.ObjectLiteralExpression, expected?: ValueType): Operand {
     const members = objectMembers(this.source, node, 'producer/record-fields');
     const contextual = this.source.checker.getContextualType(node);
-    const type = expected ?? behaviorValueType(this.source, node, contextual?.isUnion() ? contextual : undefined);
+    const type =
+      expected ??
+      behaviorValueType(this.source, node, contextual?.isUnion() ? contextual : undefined);
     const domain = this.source.data.get(type);
     let layout = type;
     let tag: string | undefined;
     if (domain?.kind === 'tagged') {
       const member = members.get(domain.discriminant);
-      if (!member) return this.source.missing(node, 'producer/tagged-constructor', 'The tagged construction needs its checked discriminator field.');
+      if (!member)
+        return this.source.missing(
+          node,
+          'producer/tagged-constructor',
+          'The tagged construction needs its checked discriminator field.'
+        );
       const expression = memberValue(this.source, member, 'producer/tagged-constructor');
       const checked = this.source.checker.getTypeAtLocation(expression);
-      const arm = checked.isStringLiteral() && domain.cases.find(entry => entry.tag === checked.value);
-      if (!arm) return this.source.missing(expression, 'producer/tagged-constructor', 'This construction needs one proven case of its declared tagged domain.');
+      const arm =
+        checked.isStringLiteral() && domain.cases.find((entry) => entry.tag === checked.value);
+      if (!arm)
+        return this.source.missing(
+          expression,
+          'producer/tagged-constructor',
+          'This construction needs one proven case of its declared tagged domain.'
+        );
       tag = arm.tag;
       layout = arm.payload;
     }
     const record = this.source.data.get(layout);
-    if (record?.kind !== 'record') return this.source.missing(node, 'producer/record-domain', 'This construction needs a concrete checked record layout.');
+    if (record?.kind !== 'record')
+      return this.source.missing(
+        node,
+        'producer/record-domain',
+        'This construction needs a concrete checked record layout.'
+      );
     const expectedFields = new Map(record.fields.map((field) => [field.name, field.type]));
     const fields: { name: string; value: Operand }[] = [];
     let remaining = members.size;
@@ -516,13 +809,30 @@ export class BehaviorBody {
         continue;
       }
       const fieldType = expectedFields.get(name);
-      if (fieldType === undefined) return this.source.missing(member, 'producer/record-fields', 'This field is outside the expected closed record.');
+      if (fieldType === undefined)
+        return this.source.missing(
+          member,
+          'producer/record-fields',
+          'This field is outside the expected closed record.'
+        );
       const operand = this.expression(expression, fieldType);
       fields.push({ name, value: remaining ? this.flow.retain(expression, operand) : operand });
     }
-    if (fields.length !== expectedFields.size) return this.source.missing(node, 'producer/record-fields', 'The value must initialize all fields of its checked closed record.');
-    const payload: Value = { kind: 'record', type: layout as DataRef, fields: fields.map(({ name, value }) => ({ name, value: this.flow.value(value) })) };
-    return { type, value: tag === undefined ? payload : { kind: 'tagged', type: type as DataRef, tag, payload } };
+    if (fields.length !== expectedFields.size)
+      return this.source.missing(
+        node,
+        'producer/record-fields',
+        'The value must initialize all fields of its checked closed record.'
+      );
+    const payload: Value = {
+      kind: 'record',
+      type: layout as DataRef,
+      fields: fields.map(({ name, value }) => ({ name, value: this.flow.value(value) })),
+    };
+    return {
+      type,
+      value: tag === undefined ? payload : { kind: 'tagged', type: type as DataRef, tag, payload },
+    };
   }
 
   private caseText(node: ts.Expression): string | undefined {
@@ -550,28 +860,46 @@ export class BehaviorBody {
       value = this.expression(other);
     } else {
       const access = projection(other);
-      if (!access || !this.source.checker.getTypeAtLocation(access.object).isUnion()) return undefined;
+      if (!access || !this.source.checker.getTypeAtLocation(access.object).isUnion())
+        return undefined;
       const subject = this.expression(access.object);
       const domain = this.source.data.get(subject.type);
       const object = unparenthesize(access.object);
-      const stable = ts.isIdentifier(object) && this.locals.get(this.source.symbol(object)) === subject;
-      if (domain?.kind === 'presence' && access.field === 'kind' && (textValue === 'present' || textValue === 'omitted')) {
+      const stable =
+        ts.isIdentifier(object) && this.locals.get(this.source.symbol(object)) === subject;
+      if (
+        domain?.kind === 'presence' &&
+        access.field === 'kind' &&
+        (textValue === 'present' || textValue === 'omitted')
+      ) {
         const hasValue: Value = { kind: 'has-value', value: this.flow.value(subject) };
         const presentOnTrue = (textValue === 'present') !== inequality;
-        const result: Operand = { type: 'bool', value: presentOnTrue ? hasValue : { kind: 'not', value: hasValue } };
+        const result: Operand = {
+          type: 'bool',
+          value: presentOnTrue ? hasValue : { kind: 'not', value: hasValue },
+        };
         if (stable) this.tests.set(result, { subject, payloadType: domain.value, presentOnTrue });
         return result;
       }
       value = this.member(other, subject, access.field);
-      if (stable && domain?.kind === 'tagged' && access.field === domain.discriminant) tagged = { subject, cases: domain.cases };
+      if (stable && domain?.kind === 'tagged' && access.field === domain.discriminant)
+        tagged = { subject, cases: domain.cases };
     }
     const tag = this.widen(value);
     requireDomain(this.source, other, tag.type, 'text');
     const field = this.flow.value(tag);
     const text: Value = { kind: 'text', value: textValue };
-    const equal: Value = { kind: 'binary', op: 'equal', left: leftText !== undefined ? text : field, right: leftText !== undefined ? field : text };
-    const result: Operand = { type: 'bool', value: inequality ? { kind: 'not', value: equal } : equal };
-    if (tagged && tagged.cases.length > 1 && tagged.cases.some(arm => arm.tag === textValue)) {
+    const equal: Value = {
+      kind: 'binary',
+      op: 'equal',
+      left: leftText !== undefined ? text : field,
+      right: leftText !== undefined ? field : text,
+    };
+    const result: Operand = {
+      type: 'bool',
+      value: inequality ? { kind: 'not', value: equal } : equal,
+    };
+    if (tagged && tagged.cases.length > 1 && tagged.cases.some((arm) => arm.tag === textValue)) {
       this.tests.set(result, { ...tagged, tag: textValue, presentOnTrue: !inequality });
     }
     return result;
@@ -580,10 +908,23 @@ export class BehaviorBody {
   private binary(node: ts.BinaryExpression): Operand {
     const operator = node.operatorToken.kind;
     if (isAssignmentOperator(operator)) this.checkWrite(node);
-    const inequality = operator === ts.SyntaxKind.ExclamationEqualsEqualsToken || operator === ts.SyntaxKind.ExclamationEqualsToken;
-    const equality = inequality || operator === ts.SyntaxKind.EqualsEqualsEqualsToken || operator === ts.SyntaxKind.EqualsEqualsToken;
-    if (!equality && operator !== ts.SyntaxKind.PlusToken && operator !== ts.SyntaxKind.AsteriskToken) {
-      return this.source.missing(node, 'producer/binary-operation', 'The resolved binary operation needs further typed behavior lowering.');
+    const inequality =
+      operator === ts.SyntaxKind.ExclamationEqualsEqualsToken ||
+      operator === ts.SyntaxKind.ExclamationEqualsToken;
+    const equality =
+      inequality ||
+      operator === ts.SyntaxKind.EqualsEqualsEqualsToken ||
+      operator === ts.SyntaxKind.EqualsEqualsToken;
+    if (
+      !equality &&
+      operator !== ts.SyntaxKind.PlusToken &&
+      operator !== ts.SyntaxKind.AsteriskToken
+    ) {
+      return this.source.missing(
+        node,
+        'producer/binary-operation',
+        'The resolved binary operation needs further typed behavior lowering.'
+      );
     }
     if (equality) {
       const tag = this.tagComparison(node, inequality);
@@ -596,15 +937,27 @@ export class BehaviorBody {
     let type: ValueType;
     if (equality) {
       requireDomain(this.source, node.right, right.type, left.type);
-      if (left.type === 'unit') return this.source.missing(node, 'producer/equality', 'Unit equality needs a defined comparison domain.');
+      if (left.type === 'unit')
+        return this.source.missing(
+          node,
+          'producer/equality',
+          'Unit equality needs a defined comparison domain.'
+        );
       if (isCompositeKind(this.source.data.get(left.type)?.kind)) {
-        return this.source.invalid(node, 'PUI_COMPOSITE_OPERATOR_EQUALITY',
+        return this.source.invalid(
+          node,
+          'PUI_COMPOSITE_OPERATOR_EQUALITY',
           'Operator equality on a record, presence or tagged value compares identity when the same source runs as JavaScript. Use equals(left, right) for structural comparison.',
-          COMPOSITE_VALUE_RULE);
+          COMPOSITE_VALUE_RULE
+        );
       }
       op = 'equal';
       type = 'bool';
-    } else if (operator === ts.SyntaxKind.PlusToken && left.type === 'text' && right.type === 'text') {
+    } else if (
+      operator === ts.SyntaxKind.PlusToken &&
+      left.type === 'text' &&
+      right.type === 'text'
+    ) {
       op = 'concat';
       type = 'text';
     } else {
@@ -613,74 +966,148 @@ export class BehaviorBody {
       op = operator === ts.SyntaxKind.PlusToken ? 'add' : 'multiply';
       type = 'number';
     }
-    const value: Value = { kind: 'binary', op, left: this.flow.value(left), right: this.flow.value(right) };
+    const value: Value = {
+      kind: 'binary',
+      op,
+      left: this.flow.value(left),
+      right: this.flow.value(right),
+    };
     return { type, value: inequality ? { kind: 'not', value } : value };
   }
 
-  /** Assignment, ++/-- and delete share the composite-value and persistent-capture rules. */
+  /** Assignment, destructuring assignment, ++/--, for-in/of and delete share the composite-value and persistent-capture rules. */
   private checkWrite(node: ts.Node): void {
     if (mutatedMember(node)) {
-      this.source.invalid(node, 'PUI_COMPOSITE_MUTATION',
+      this.source.invalid(
+        node,
+        'PUI_COMPOSITE_MUTATION',
         'Composite values are immutable. Construct a new value and write it to declared state instead of changing a member or element.',
-        COMPOSITE_VALUE_RULE);
+        COMPOSITE_VALUE_RULE
+      );
     }
-    const written = writtenTarget(node);
-    const target = written && unparenthesize(written);
-    if (!target || !ts.isIdentifier(target)) return;
-    const declaration = this.source.symbol(target).valueDeclaration;
-    if (!declaration || !ts.isVariableDeclaration(declaration)) return;
-    const owner = enclosingFunction(declaration);
-    if (enclosingFunction(node) === owner) return;
-    if (owner === undefined || isSetupFunction(owner)) {
-      this.source.invalid(node, 'PUI_PERSISTENT_CAPTURE',
-        `Binding ${target.text} outlives this invocation and is written from another closure. Declare it with def.state and write it through run.set or task.set.`,
-        PERSISTENT_CAPTURE_RULE);
+    for (const target of writtenTargets(node)) {
+      if (!ts.isIdentifier(target)) continue;
+      const symbol = writeTargetSymbol(this.source.checker, target);
+      const declaration = symbol?.valueDeclaration;
+      const statement = declaration && variableStatementOf(declaration);
+      if (!statement) continue;
+      const owner = enclosingFunction(statement);
+      if (enclosingFunction(node) === owner) continue;
+      if (owner === undefined || isSetupFunction(owner)) {
+        this.source.invalid(
+          node,
+          'PUI_PERSISTENT_CAPTURE',
+          `Binding ${target.text} outlives this invocation and is written from another closure. Declare it with def.state.define and write it through run.set or task.set.`,
+          PERSISTENT_CAPTURE_RULE
+        );
+      }
     }
   }
 
   private equals(node: ts.CallExpression): Operand {
     requireArity(this.source, node, 2);
     const first = this.widen(this.expression(node.arguments[0]!));
-    const left = immediate(node.arguments[1]!) ? first : this.flow.retain(node.arguments[0]!, first);
+    const left = immediate(node.arguments[1]!)
+      ? first
+      : this.flow.retain(node.arguments[0]!, first);
     const right = this.widen(this.expression(node.arguments[1]!));
     requireDomain(this.source, node.arguments[1]!, right.type, left.type);
-    if (left.type === 'unit') return this.source.missing(node, 'producer/equality', 'Unit equality needs a defined comparison domain.');
-    return { type: 'bool', value: { kind: 'binary', op: 'equal', left: this.flow.value(left), right: this.flow.value(right) } };
+    if (left.type === 'unit')
+      return this.source.missing(
+        node,
+        'producer/equality',
+        'Unit equality needs a defined comparison domain.'
+      );
+    return {
+      type: 'bool',
+      value: {
+        kind: 'binary',
+        op: 'equal',
+        left: this.flow.value(left),
+        right: this.flow.value(right),
+      },
+    };
   }
 
-  private actualArguments(call: ts.CallExpression, offset: number, params: readonly ValueType[]): Value[] {
+  private actualArguments(
+    call: ts.CallExpression,
+    offset: number,
+    params: readonly ValueType[]
+  ): Value[] {
     requireArity(this.source, call, params.length + offset);
     const operands = params.map((type, i) => {
       const argument = call.arguments[offset + i]!;
       const value = this.expression(argument, type);
       return i + 1 < params.length ? this.flow.retain(argument, value) : value;
     });
-    return operands.map(operand => this.flow.value(operand));
+    return operands.map((operand) => this.flow.value(operand));
   }
 
   private awaited(node: ts.AwaitExpression): Operand {
     const call = unparenthesize(node.expression);
-    if (this.phase !== 'task' || !ts.isCallExpression(call) || call.questionDotToken || call.flags & ts.NodeFlags.OptionalChain) {
-      return this.source.missing(node, 'producer/owned-await', 'This suspension needs a checked operation owned by the executing task.');
+    if (
+      this.phase !== 'task' ||
+      !ts.isCallExpression(call) ||
+      call.questionDotToken ||
+      call.flags & ts.NodeFlags.OptionalChain
+    ) {
+      return this.source.missing(
+        node,
+        'producer/owned-await',
+        'This suspension needs a checked operation owned by the executing task.'
+      );
     }
     const access = projection(call.expression);
-    if (!access || access.field !== 'await' || this.owned(access.object)?.kind !== 'reader' || !this.source.method(call, 'TaskContext', 'await')) {
-      return this.source.missing(node, 'producer/owned-await', 'This await needs its actual task capability and a resolved atomic command.');
+    if (
+      !access ||
+      access.field !== 'await' ||
+      this.owned(access.object)?.kind !== 'reader' ||
+      !this.source.method(call, 'TaskContext', 'await')
+    ) {
+      return this.source.missing(
+        node,
+        'producer/owned-await',
+        'This await needs its actual task capability and a resolved atomic command.'
+      );
     }
     const target = call.arguments[0];
-    if (!target) return this.source.missing(call, 'producer/extern-argument', 'The suspension needs its typed external operation.');
+    if (!target)
+      return this.source.missing(
+        call,
+        'producer/extern-argument',
+        'The suspension needs its typed external operation.'
+      );
     const reference = this.owned(target);
-    const external = reference?.kind === 'extern' ? reference.external : this.host.resolveExtern(target);
-    const args = this.actualArguments(call, 1, external.params.map(param => param.type));
-    requireDomain(this.source, node, behaviorValueType(this.source, node, this.source.checker.getTypeAtLocation(node)), external.binding.type);
+    const external =
+      reference?.kind === 'extern' ? reference.external : this.host.resolveExtern(target);
+    const args = this.actualArguments(
+      call,
+      1,
+      external.params.map((param) => param.type)
+    );
+    requireDomain(
+      this.source,
+      node,
+      behaviorValueType(this.source, node, this.source.checker.getTypeAtLocation(node)),
+      external.binding.type
+    );
     this.facts.ordered = true;
     return this.flow.suspend(node, external.binding, args);
   }
 
-  private inlineHelper(node: ts.CallExpression, definition: InlineDefinition, symbolic: ReadonlyMap<number, OwnedBinding>): Operand | undefined {
+  private inlineHelper(
+    node: ts.CallExpression,
+    definition: InlineDefinition,
+    symbolic: ReadonlyMap<number, OwnedBinding>
+  ): Operand | undefined {
     const { fn, name, result, lexical, canCapture } = definition;
     for (let frame = this.inline; frame; frame = frame.caller.inline) {
-      if (frame.fn === fn) return this.source.missing(node, 'producer/recursive-helper', 'This reached source helper cycle needs recursive-call support in the receiver.');
+      if (frame.fn === fn)
+        return this.source.missing(
+          node,
+          'producer/recursive-helper',
+          'This reached source helper cycle needs recursive-call support in the receiver.'
+        );
     }
     // Evaluate all ordinary actuals in the caller before entering the helper.
     // A later argument or the helper itself can write the location read here.
@@ -688,45 +1115,106 @@ export class BehaviorBody {
     for (const [index, argument] of node.arguments.entries()) {
       if (symbolic.has(index)) continue;
       const formal = fn.parameters[index]!;
-      const type = behaviorValueType(this.source, formal, this.source.checker.getTypeAtLocation(formal));
+      const type = behaviorValueType(
+        this.source,
+        formal,
+        this.source.checker.getTypeAtLocation(formal)
+      );
       args.set(index, this.flow.retain(argument, this.expression(argument, type)));
     }
     const owner = this.flow.activationBinding(node, name, result);
-    return this.flow.inlineCall(node, owner, complete => {
-      const body = new BehaviorBody(this.host, owner, 'action', fn, { lexical, actionScope: true }, {
-        caller: this, fn, args, canCapture, complete,
-      });
+    return this.flow.inlineCall(node, owner, (complete) => {
+      const body = new BehaviorBody(
+        this.host,
+        owner,
+        'action',
+        fn,
+        { lexical, actionScope: true },
+        {
+          caller: this,
+          fn,
+          args,
+          canCapture,
+          complete,
+        }
+      );
       body.callback(fn, false, symbolic);
     });
   }
 
   private call(node: ts.CallExpression, allowUnitEffect: boolean): Operand | undefined {
     if (node.flags & ts.NodeFlags.OptionalChain || node.questionDotToken) {
-      return this.source.missing(node, 'producer/optional-call', 'A conditional call needs its own evaluation and presence proof.');
+      return this.source.missing(
+        node,
+        'producer/optional-call',
+        'A conditional call needs its own evaluation and presence proof.'
+      );
     }
     const callee = unparenthesize(node.expression);
-    const member = ts.isPropertyAccessExpression(callee) || (ts.isElementAccessExpression(callee) && ts.isStringLiteralLike(callee.argumentExpression));
+    const member =
+      ts.isPropertyAccessExpression(callee) ||
+      (ts.isElementAccessExpression(callee) && ts.isStringLiteralLike(callee.argumentExpression));
     if (member && this.owned(callee.expression)?.kind === 'reader') {
-      const key = ts.isPropertyAccessExpression(callee) ? callee.name.text : (callee.argumentExpression as ts.StringLiteralLike).text;
+      const key = ts.isPropertyAccessExpression(callee)
+        ? callee.name.text
+        : (callee.argumentExpression as ts.StringLiteralLike).text;
       if (key === 'get' && this.source.method(node, 'ReadContext', key)) {
         requireArity(this.source, node, 1);
         const argument = unparenthesize(node.arguments[0]!);
         const ref = this.owned(argument);
-        if (!ref || ref.kind === 'signal' || ref.kind === 'reader' || ref.kind === 'task' || ref.kind === 'extern') {
-          return this.source.missing(argument, 'producer/read-location', 'A capability read needs a resolved readable handle belonging to this instance.');
+        if (
+          !ref ||
+          ref.kind === 'signal' ||
+          ref.kind === 'reader' ||
+          ref.kind === 'task' ||
+          ref.kind === 'extern'
+        ) {
+          return this.source.missing(
+            argument,
+            'producer/read-location',
+            'A capability read needs a resolved readable handle belonging to this instance.'
+          );
         }
-        requireDomain(this.source, node, ref.binding.type, behaviorValueType(this.source, node, this.source.checker.getTypeAtLocation(node)));
+        requireDomain(
+          this.source,
+          node,
+          ref.binding.type,
+          behaviorValueType(this.source, node, this.source.checker.getTypeAtLocation(node))
+        );
         return referenceValue(ref, this.facts);
       }
       const set = key === 'set';
-      if ((set || key === 'emit' || key === 'start' || key === 'cancel') && this.source.method(node, 'ActionContext', key)) {
-        if (!this.actionScope) return this.source.invalid(node, 'PUI_ILLEGAL_EFFECT', 'A pure computation or initializer cannot stage action effects.');
-        if (this.phase !== 'action' && this.phase !== 'task') return this.source.missing(node, 'producer/effectful-result', 'Returning a computed value from this effectful helper needs a value-producing ordered invocation.');
-        if (!allowUnitEffect) return this.source.missing(node, 'producer/effect-value', 'This ordered effect needs a unit-valued continuation at this position.');
+      if (
+        (set || key === 'emit' || key === 'start' || key === 'cancel') &&
+        this.source.method(node, 'ActionContext', key)
+      ) {
+        if (!this.actionScope)
+          return this.source.invalid(
+            node,
+            'PUI_ILLEGAL_EFFECT',
+            'A pure computation or initializer cannot stage action effects.'
+          );
+        if (this.phase !== 'action' && this.phase !== 'task')
+          return this.source.missing(
+            node,
+            'producer/effectful-result',
+            'Returning a computed value from this effectful helper needs a value-producing ordered invocation.'
+          );
+        if (!allowUnitEffect)
+          return this.source.missing(
+            node,
+            'producer/effect-value',
+            'This ordered effect needs a unit-valued continuation at this position.'
+          );
         if (key === 'start' || key === 'cancel') {
           const argument = node.arguments[0];
           const task = argument && this.owned(argument);
-          if (task?.kind !== 'task') return this.source.missing(argument ?? node, 'producer/task-target', 'This task operation needs its resolved instance-owned task handle.');
+          if (task?.kind !== 'task')
+            return this.source.missing(
+              argument ?? node,
+              'producer/task-target',
+              'This task operation needs its resolved instance-owned task handle.'
+            );
           const source = this.source.span(node);
           if (key === 'start') {
             const args = this.actualArguments(node, 1, task.params);
@@ -741,27 +1229,56 @@ export class BehaviorBody {
         requireArity(this.source, node, 2);
         const target = unparenthesize(node.arguments[0]!);
         const reference = this.owned(target);
-        if (!reference || reference.kind === 'reader' || reference.kind !== (set ? 'state' : 'signal')) {
-          return this.source.missing(target, 'producer/effect-target', `This effect needs a resolved ${set ? 'owned state' : 'signal'} handle.`);
+        if (
+          !reference ||
+          reference.kind === 'reader' ||
+          reference.kind !== (set ? 'state' : 'signal')
+        ) {
+          return this.source.missing(
+            target,
+            'producer/effect-target',
+            `This effect needs a resolved ${set ? 'owned state' : 'signal'} handle.`
+          );
         }
         const argument = node.arguments[1]!;
         const value = this.expression(argument, reference.binding.type);
         requireDomain(this.source, argument, value.type, reference.binding.type);
-        this.flow.instruction({ kind: set ? 'write' : 'emit', target: reference.binding.id, value: this.flow.value(value), source: this.source.span(node) });
+        this.flow.instruction({
+          kind: set ? 'write' : 'emit',
+          target: reference.binding.id,
+          value: this.flow.value(value),
+          source: this.source.span(node),
+        });
         this.facts.ordered = true;
         return undefined;
       }
-      return this.source.missing(node, 'producer/capability-operation', 'This resolved capability operation needs additional phase and receiver support.');
+      return this.source.missing(
+        node,
+        'producer/capability-operation',
+        'This resolved capability operation needs additional phase and receiver support.'
+      );
     }
     if (!staticCallee(this.source, callee)) {
-      return this.source.missing(callee, 'producer/call-receiver', 'This call needs a checked callable and receiver evaluation.');
+      return this.source.missing(
+        callee,
+        'producer/call-receiver',
+        'This call needs a checked callable and receiver evaluation.'
+      );
     }
     if (this.source.intrinsic(callee, 'equals')) return this.equals(node);
     if (this.source.intrinsic(callee, 'tw')) {
       requireArity(this.source, node, 1);
       const symbol = this.source.symbol(callee);
-      if (symbol.valueDeclaration && ts.isVariableDeclaration(symbol.valueDeclaration) && !moduleConstant(symbol)) {
-        return this.source.missing(callee, 'producer/callable-initialization', 'This local tw alias needs proof that its initializer ran before the reached call.');
+      if (
+        symbol.valueDeclaration &&
+        ts.isVariableDeclaration(symbol.valueDeclaration) &&
+        !moduleConstant(symbol)
+      ) {
+        return this.source.missing(
+          callee,
+          'producer/callable-initialization',
+          'This local tw alias needs proof that its initializer ran before the reached call.'
+        );
       }
       const argument = unparenthesize(node.arguments[0]!);
       const input = this.expression(argument);
@@ -769,9 +1286,17 @@ export class BehaviorBody {
       if (domain?.kind !== 'text-literal') requireDomain(this.source, argument, input.type, 'text');
       else this.flow.retain(argument, input);
       const text = domain?.kind === 'text-literal' ? domain.value : knownText(input);
-      if (text === undefined) return this.source.missing(argument, 'producer/dynamic-style-tokens', 'This tw argument needs dynamic token construction.');
+      if (text === undefined)
+        return this.source.missing(
+          argument,
+          'producer/dynamic-style-tokens',
+          'This tw argument needs dynamic token construction.'
+        );
       requireDomain(this.source, node, behaviorValueType(this.source, node), 'tokens');
-      return { type: 'tokens', value: { kind: 'tokens', values: text.split(/[\t\n\f\r ]+/u).filter(Boolean) } };
+      return {
+        type: 'tokens',
+        value: { kind: 'tokens', values: text.split(/[\t\n\f\r ]+/u).filter(Boolean) },
+      };
     }
     const symbolicArgs = new Map<number, OwnedBinding>();
     const actuals: ts.Expression[] = [];
@@ -780,12 +1305,20 @@ export class BehaviorBody {
       if (reference) symbolicArgs.set(index, reference);
       else actuals.push(argument);
     }
-    const inline: HelperCall['inline'] = this.phase === 'task' || this.inline
-      ? (definition) => definition.result === 'unit' && !allowUnitEffect ? undefined
-        : { inlined: true, value: this.inlineHelper(node, definition, symbolicArgs) }
-      : undefined;
-    const target = this.host.ordinaryHelper(node, { actionScope: this.actionScope,
-      symbolicArgs, lexical: this.lexical.values(), capture: (symbol) => this.local(symbol)?.type, ...(inline && { inline }) });
+    const inline: HelperCall['inline'] =
+      this.phase === 'task' || this.inline
+        ? (definition) =>
+            definition.result === 'unit' && !allowUnitEffect
+              ? undefined
+              : { inlined: true, value: this.inlineHelper(node, definition, symbolicArgs) }
+        : undefined;
+    const target = this.host.ordinaryHelper(node, {
+      actionScope: this.actionScope,
+      symbolicArgs,
+      lexical: this.lexical.values(),
+      capture: (symbol) => this.local(symbol)?.type,
+      ...(inline && { inline }),
+    });
     if ('inlined' in target) return target.value;
     const { behavior: helper, captures } = target;
     const operands = actuals.map((argument, index) => {
@@ -797,13 +1330,28 @@ export class BehaviorBody {
     const args = operands.map((operand) => this.flow.value(operand));
     for (const symbol of captures) {
       const value = this.local(symbol);
-      if (!value) return this.source.missing(node, 'producer/helper-environment', 'This call path lacks an immutable value from the helper’s lexical environment.');
+      if (!value)
+        return this.source.missing(
+          node,
+          'producer/helper-environment',
+          'This call path lacks an immutable value from the helper’s lexical environment.'
+        );
       args.push(this.flow.value(value));
     }
     this.facts.calls.add(helper.binding.id);
     if (helper.phase === 'action') {
-      if (!allowUnitEffect || (this.phase !== 'action' && this.phase !== 'task')) return this.source.missing(node, 'producer/action-call-value', 'An ordered action invocation needs a unit-valued continuation in an action or task behavior.');
-      this.flow.instruction({ kind: 'invoke', fn: helper.binding.id, args, source: this.source.span(node) });
+      if (!allowUnitEffect || (this.phase !== 'action' && this.phase !== 'task'))
+        return this.source.missing(
+          node,
+          'producer/action-call-value',
+          'An ordered action invocation needs a unit-valued continuation in an action or task behavior.'
+        );
+      this.flow.instruction({
+        kind: 'invoke',
+        fn: helper.binding.id,
+        args,
+        source: this.source.span(node),
+      });
       this.facts.ordered = true;
       return undefined;
     }

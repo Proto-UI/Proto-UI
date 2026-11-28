@@ -167,3 +167,51 @@ test('invalid CLI target and missing entries fail as invocation errors without w
       assert.match(result.stderr, /Usage: proto-compiler lint/);
     }
   }));
+
+test('CLI accepts synchronous setup-local helpers and rejects quoted setup persistent captures', () =>
+  fixture((cwd, run) => {
+    writeFileSync(
+      path.join(cwd, 'sync.proto.ts'),
+      `import { definePrototype } from '@proto.ui/core/authoring';
+export default definePrototype({
+  name: 'cli-sync-helper',
+  setup(def) {
+    let count = 0;
+    const step = () => { count = count + 1; };
+    step();
+    return (r) => r.el('span', {}, ['ok']);
+  },
+});
+`
+    );
+    const ok = run(['sync.proto.ts', '--target', 'react', '--json']);
+    assert.equal(ok.status, 2, ok.stderr);
+    const okReport = JSON.parse(ok.stdout);
+    assert.equal(okReport.sourceValid, null);
+    assert.ok(!okReport.diagnostics.some((item) => item.category === 'source-invalid'));
+
+    writeFileSync(
+      path.join(cwd, 'quoted.proto.ts'),
+      `import { definePrototype } from '@proto.ui/core/authoring';
+export default definePrototype({
+  name: 'cli-quoted-setup',
+  'setup'(def) {
+    let n = 0;
+    const dec = def.action('dec', () => { (n)--; });
+    def.expose.action('dec', dec);
+    return (r) => r.el('span', {}, ['ok']);
+  },
+});
+`
+    );
+    const bad = run(['quoted.proto.ts', '--target', 'react', '--json']);
+    assert.equal(bad.status, 1, bad.stderr);
+    const badReport = JSON.parse(bad.stdout);
+    assert.equal(badReport.sourceValid, false);
+    assert.ok(
+      badReport.diagnostics.some(
+        (item) =>
+          item.code === 'PUI_PERSISTENT_CAPTURE' && item.ruleId === 'proto/persistent-capture-state'
+      )
+    );
+  }));

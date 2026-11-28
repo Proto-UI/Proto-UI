@@ -85,13 +85,21 @@ test('one immutable helper reads each bound handle independently', async (t) => 
     } });`
   );
   const compiled = p.produce();
-  assert.equal(await p.render(compiled, 'pair.ts', { value: 'left' }), '<span>1:left|2:right</span>');
-  assert.equal(await p.render(compiled, 'updated.ts', { value: 'changed' }), '<span>1:changed|2:right</span>');
+  assert.equal(
+    await p.render(compiled, 'pair.ts', { value: 'left' }),
+    '<span>1:left|2:right</span>'
+  );
+  assert.equal(
+    await p.render(compiled, 'updated.ts', { value: 'changed' }),
+    '<span>1:changed|2:right</span>'
+  );
 });
 
 test('immutable discriminator aliases retain the payload of each matched argument', async (t) => {
   const p = await project(t);
-  await p.write('entry.ts', `
+  await p.write(
+    'entry.ts',
+    `
     import { definePrototype } from '@proto.ui/core/authoring';
     type Result = { kind: 'ok'; value: string } | { kind: 'err'; error: string };
 
@@ -118,7 +126,8 @@ test('immutable discriminator aliases retain the payload of each matched argumen
         ? { kind: 'ok', value: 'right-ok' } : { kind: 'err', error: 'right-error' } });
       const label = def.derive('label', read => describe(read.get(first), read.get(second)));
       return view => view.el('span', {}, [view.get(label)]);
-    } });`);
+    } });`
+  );
   const compiled = p.produce();
   for (const [left, right, expected] of [
     [false, true, 'left-error/right-ok'],
@@ -153,7 +162,6 @@ test('an eager imported constant must be initialized when the module reads it', 
   assert.equal(await p.render(p.produce(), 'acyclic-read.ts'), '<span>visible</span>');
 });
 
-
 const restrictedDomains = [
   ['a numeric singleton', '1', '1'],
   ['a numeric union alias', '1 | 2', '1'],
@@ -163,42 +171,58 @@ const restrictedDomains = [
   ['a readonly numeric record field', '{ readonly mode: 1 | 2 }', '{ mode: 1 }'],
   ['a readonly boolean record field', '{ readonly active: true }', '{ active: true }'],
   ['a Presence payload', 'Presence<1 | 2>', "{ kind: 'present', value: 1 }"],
-  ['a tagged payload', "{ kind: 'active'; mode: 1 | 2 } | { kind: 'idle' }", "{ kind: 'active', mode: 1 }"],
+  [
+    'a tagged payload',
+    "{ kind: 'active'; mode: 1 | 2 } | { kind: 'idle' }",
+    "{ kind: 'active', mode: 1 }",
+  ],
 ];
 
 for (const [description, domain, initial] of restrictedDomains) {
   for (const surface of ['state', 'action']) {
     test(`declared ${surface} preserves ${description} as a missing exact-domain capability`, async (t) => {
       const p = await project(t);
-      const declaration = surface === 'state'
-        ? `const value = def.state.define<Domain>('value', { initialize: () => (${initial}) });
+      const declaration =
+        surface === 'state'
+          ? `const value = def.state.define<Domain>('value', { initialize: () => (${initial}) });
            def.expose.state('value', value);`
-        : `const change = def.action<[mode: Domain], void>('change', (_run, mode) => {});
+          : `const change = def.action<[mode: Domain], void>('change', (_run, mode) => {});
            def.expose.action('change', change);`;
-      await p.write('entry.ts', `
+      await p.write(
+        'entry.ts',
+        `
         import { definePrototype, type Presence } from '@proto.ui/core/authoring';
         type Domain = ${domain};
         export default definePrototype({ name: 'restricted-domain', setup(def) {
           ${declaration}
           return view => view.el('span', {}, ['visible']);
-        } });`);
+        } });`
+      );
       const result = p.produce();
-      assert.equal(result.status, 'unavailable', 'A valid restricted source domain must not become an unrestricted public scalar.');
+      assert.equal(
+        result.status,
+        'unavailable',
+        'A valid restricted source domain must not become an unrestricted public scalar.'
+      );
       assert.equal(result.component, undefined);
-      const diagnostic = result.diagnostics.find(item => item.capabilityKey === 'producer/value-type');
+      const diagnostic = result.diagnostics.find(
+        (item) => item.capabilityKey === 'producer/value-type'
+      );
       assert.ok(diagnostic, JSON.stringify(result.diagnostics));
       assert.equal(diagnostic.category, 'compiler-missing');
       assert.equal(diagnostic.severity, 'info');
       assert.ok(diagnostic.criterion.length);
       assert.ok(diagnostic.trackingRef);
-      assert.ok(!result.diagnostics.some(item => item.capabilityKey?.startsWith('frontend/')));
+      assert.ok(!result.diagnostics.some((item) => item.capabilityKey?.startsWith('frontend/')));
     });
   }
 }
 
 test('an exposed restricted state and its action are never emitted as an unrestricted host number API', async (t) => {
   const p = await project(t);
-  await p.write('entry.ts', `
+  await p.write(
+    'entry.ts',
+    `
     import { definePrototype } from '@proto.ui/core/authoring';
     export default definePrototype({ name: 'restricted-action', setup(def) {
       const mode = def.state.define<1 | 2>('mode', { initialize: () => 1 });
@@ -206,12 +230,19 @@ test('an exposed restricted state and its action are never emitted as an unrestr
       def.expose.state('mode', mode);
       def.expose.action('change', change);
       return view => view.el('span', {}, ['visible']);
-    } });`);
+    } });`
+  );
   const result = p.produce();
   assert.equal(result.status, 'unavailable');
   assert.equal(result.component, undefined);
-  assert.ok(result.diagnostics.some(item => item.capabilityKey === 'producer/value-type' &&
-    item.category === 'compiler-missing' && item.severity === 'info'));
+  assert.ok(
+    result.diagnostics.some(
+      (item) =>
+        item.capabilityKey === 'producer/value-type' &&
+        item.category === 'compiler-missing' &&
+        item.severity === 'info'
+    )
+  );
 });
 
 for (const [description, domain, initial, lowered] of [
@@ -223,7 +254,9 @@ for (const [description, domain, initial, lowered] of [
 ]) {
   test(`ordinary ${description} keeps its complete public scalar domain`, async (t) => {
     const p = await project(t);
-    await p.write('entry.ts', `
+    await p.write(
+      'entry.ts',
+      `
       import { definePrototype } from '@proto.ui/core/authoring';
       type Domain = ${domain};
       export default definePrototype({ name: 'complete-domain', setup(def) {
@@ -232,20 +265,29 @@ for (const [description, domain, initial, lowered] of [
         def.expose.state('value', value);
         def.expose.action('change', change);
         return view => view.el('span', {}, ['visible']);
-      } });`);
+      } });`
+    );
     const result = p.produce();
     assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
-    assert.equal(result.component.fields.find(field => field.kind === 'state').binding.type, lowered);
-    const action = result.component.actions.find(item => item.name === 'change');
-    const behavior = result.component.behaviors.find(item => item.binding.id === action.fn);
-    assert.deepEqual(behavior.params.map(item => item.type), [lowered]);
+    assert.equal(
+      result.component.fields.find((field) => field.kind === 'state').binding.type,
+      lowered
+    );
+    const action = result.component.actions.find((item) => item.name === 'change');
+    const behavior = result.component.behaviors.find((item) => item.binding.id === action.fn);
+    assert.deepEqual(
+      behavior.params.map((item) => item.type),
+      [lowered]
+    );
     assert.equal(await p.render(result, 'complete-domain.ts'), '<span>visible</span>');
   });
 }
 
 test('ordinary signed and boolean setup constants retain primitive contextual uses', async (t) => {
   const p = await project(t);
-  await p.write('entry.ts', `
+  await p.write(
+    'entry.ts',
+    `
     import { definePrototype } from '@proto.ui/core/authoring';
     export default definePrototype({ name: 'ordinary-constants', setup() {
       const amount = (-1);
@@ -256,21 +298,27 @@ test('ordinary signed and boolean setup constants retain primitive contextual us
       const copy: number = amount;
       const alias: boolean = enabled;
       return view => view.el('span', {}, [amount + copy === -2 ? 'matched' : 'wrong', enabled ? 'on' : 'off', disabled ? 'on' : 'off', alias ? 'on' : 'off', negated ? 'on' : 'off', plainAlias ? 'on' : 'off']);
-    } });`);
-  assert.equal(await p.render(p.produce(), 'ordinary-constants.ts'), '<span>matchedonoffononon</span>');
+    } });`
+  );
+  assert.equal(
+    await p.render(p.produce(), 'ordinary-constants.ts'),
+    '<span>matchedonoffononon</span>'
+  );
 });
-
 
 for (const annotation of ['', ': number']) {
   test(`ordinary conditional numeric expressions preserve ${annotation ? 'a number context' : 'inferred values'}`, async (t) => {
     const p = await project(t);
-    await p.write('entry.ts', `
+    await p.write(
+      'entry.ts',
+      `
       import { definePrototype } from '@proto.ui/core/authoring';
       export default definePrototype({ name: 'ordinary-conditional', setup() {
         const flag: boolean = true;
         const value${annotation} = flag ? 1 : 2;
         return view => view.el('span', {}, [value === 1 ? 'first' : 'second']);
-      } });`);
+      } });`
+    );
     assert.equal(await p.render(p.produce(), 'ordinary-conditional.ts'), '<span>first</span>');
   });
 }
@@ -295,20 +343,31 @@ test('composite values compare through equals, not operator identity', async (t)
   await p.write('entry.ts', pairSource('equals(read.get(first), read.get(second))'));
   const compiled = p.produce();
   assert.equal(await p.render(compiled, 'same.ts', { a: 'x', b: 'x' }), '<span>same</span>');
-  assert.equal(await p.render(compiled, 'different.ts', { a: 'x', b: 'y' }), '<span>different</span>');
+  assert.equal(
+    await p.render(compiled, 'different.ts', { a: 'x', b: 'y' }),
+    '<span>different</span>'
+  );
 
   await p.write('entry.ts', pairSource('read.get(first) === read.get(second)'));
   const rejected = p.produce();
   assert.equal(rejected.status, 'unavailable');
   assert.deepEqual(
     rejected.diagnostics.map(({ code, ruleId, category }) => ({ code, ruleId, category })),
-    [{ code: 'PUI_COMPOSITE_OPERATOR_EQUALITY', ruleId: 'proto/composite-value-semantics', category: 'source-invalid' }]
+    [
+      {
+        code: 'PUI_COMPOSITE_OPERATOR_EQUALITY',
+        ruleId: 'proto/composite-value-semantics',
+        category: 'source-invalid',
+      },
+    ]
   );
 });
 
 test('assigning to a member of a composite value is source-invalid', async (t) => {
   const p = await project(t);
-  await p.write('entry.ts', `
+  await p.write(
+    'entry.ts',
+    `
     import { definePrototype } from '@proto.ui/core/authoring';
     type Pair = { left: string; right: string };
     export default definePrototype({ name: 'pair-mutation', setup(def) {
@@ -320,7 +379,8 @@ test('assigning to a member of a composite value is source-invalid', async (t) =
       });
       def.expose.action('touch', touch);
       return view => view.el('span', {}, ['pair']);
-    } });`);
+    } });`
+  );
   const rejected = p.produce();
   assert.equal(rejected.status, 'unavailable');
   assert.deepEqual(
@@ -331,30 +391,226 @@ test('assigning to a member of a composite value is source-invalid', async (t) =
 
 test('a setup binding written by a later invocation must be declared state', async (t) => {
   const p = await project(t);
-  await p.write('entry.ts', `
+  await p.write(
+    'entry.ts',
+    `
     import { definePrototype } from '@proto.ui/core/authoring';
     export default definePrototype({ name: 'hidden-counter', setup(def) {
       let count = 0;
       const bump = def.action('bump', () => { count = count + 1; });
       def.expose.action('bump', bump);
       return view => view.el('span', {}, ['counter']);
-    } });`);
+    } });`
+  );
   const rejected = p.produce();
   assert.equal(rejected.status, 'unavailable');
   assert.deepEqual(
     rejected.diagnostics.map(({ code, ruleId, category }) => ({ code, ruleId, category })),
-    [{ code: 'PUI_PERSISTENT_CAPTURE', ruleId: 'proto/persistent-capture-state', category: 'source-invalid' }]
+    [
+      {
+        code: 'PUI_PERSISTENT_CAPTURE',
+        ruleId: 'proto/persistent-capture-state',
+        category: 'source-invalid',
+      },
+    ]
   );
 
-  await p.write('entry.ts', `
+  await p.write(
+    'entry.ts',
+    `
     import { definePrototype } from '@proto.ui/core/authoring';
     export default definePrototype({ name: 'local-counter', setup(def) {
       const count = def.state.define<number>('count', { initialize: () => 0 });
       const bump = def.action('bump', (run) => { let next = run.get(count); next = next + 1; run.set(count, next); });
       def.expose.action('bump', bump);
       return view => view.el('span', {}, ['counter']);
-    } });`);
+    } });`
+  );
   const local = p.produce();
   assert.equal(local.status, 'unavailable');
-  assert.ok(local.diagnostics.every((item) => item.category === 'compiler-missing'), JSON.stringify(local.diagnostics));
+  assert.ok(
+    local.diagnostics.every((item) => item.category === 'compiler-missing'),
+    JSON.stringify(local.diagnostics)
+  );
+});
+
+test('producer accepts synchronous same-segment setup helpers and rejects escaping helpers, parenthesized writes, destructuring and quoted setup', async (t) => {
+  const p = await project(t);
+  // 1. Synchronous same-segment helper writing setup-local let is NOT source-invalid (compiler-missing only).
+  await p.write(
+    'entry.ts',
+    `
+    import { definePrototype } from '@proto.ui/core/authoring';
+    export default definePrototype({ name: 'sync-helper', setup(def) {
+      let count = 0;
+      function step() { count = count + 1; }
+      step();
+      return view => view.el('span', {}, ['ok']);
+    } });`
+  );
+  const syncHelper = p.produce();
+  assert.equal(syncHelper.status, 'unavailable');
+  assert.ok(
+    syncHelper.diagnostics.every((item) => item.category === 'compiler-missing'),
+    JSON.stringify(syncHelper.diagnostics)
+  );
+
+  // 2. Synchronous setup-local helper without mutable let produces IR cleanly.
+  await p.write(
+    'entry.ts',
+    `
+    import { definePrototype, type Definition } from '@proto.ui/core/authoring';
+    export default definePrototype({ name: 'sync-setup-decl', setup(def) {
+      function makeLabel(owner: Definition) { return owner.state.define<string>('label', { initialize: () => 'ready' }); }
+      const label = makeLabel(def);
+      return view => view.el('span', {}, [view.get(label)]);
+    } });`
+  );
+  assert.equal(await p.render(p.produce(), 'sync-setup-decl.ts'), '<span>ready</span>');
+
+  // 3. Setup-local helper that escapes into an action is rejected as PUI_PERSISTENT_CAPTURE.
+  await p.write(
+    'entry.ts',
+    `
+    import { definePrototype } from '@proto.ui/core/authoring';
+    export default definePrototype({ name: 'escaped-helper', setup(def) {
+      let count = 0;
+      const step = () => { count = count + 1; };
+      step();
+      const bump = def.action('bump', () => { step(); });
+      def.expose.action('bump', bump);
+      return view => view.el('span', {}, ['ok']);
+    } });`
+  );
+  const escaped = p.produce();
+  assert.equal(escaped.status, 'unavailable');
+  assert.deepEqual(
+    escaped.diagnostics.map(({ code, ruleId, category }) => ({ code, ruleId, category })),
+    [
+      {
+        code: 'PUI_PERSISTENT_CAPTURE',
+        ruleId: 'proto/persistent-capture-state',
+        category: 'source-invalid',
+      },
+    ]
+  );
+
+  // 4. Parenthesized (n)-- and quoted 'setup' key are rejected as PUI_PERSISTENT_CAPTURE.
+  await p.write(
+    'entry.ts',
+    `
+    import { definePrototype } from '@proto.ui/core/authoring';
+    export default definePrototype({ name: 'paren-write', 'setup'(def) {
+      let n = 0;
+      const dec = def.action('dec', () => { (n)--; });
+      def.expose.action('dec', dec);
+      return view => view.el('span', {}, ['ok']);
+    } });`
+  );
+  const paren = p.produce();
+  assert.equal(paren.status, 'unavailable');
+  assert.deepEqual(
+    paren.diagnostics.map(({ code, ruleId, category }) => ({ code, ruleId, category })),
+    [
+      {
+        code: 'PUI_PERSISTENT_CAPTURE',
+        ruleId: 'proto/persistent-capture-state',
+        category: 'source-invalid',
+      },
+    ]
+  );
+
+  // 5. Destructured composite member write is rejected as PUI_COMPOSITE_MUTATION.
+  await p.write(
+    'entry.ts',
+    `
+    import { definePrototype } from '@proto.ui/core/authoring';
+    type Pair = { left: string; right: string };
+    export default definePrototype({ name: 'destructured-mutation', setup(def) {
+      const pair = def.state.define<Pair>('pair', { initialize: () => ({ left: 'l', right: 'r' }) });
+      const touch = def.action('touch', (run) => {
+        const next = { left: 'a', right: run.get(pair).right };
+        ({ a: next.left } = { a: 'b' });
+        run.set(pair, next);
+      });
+      def.expose.action('touch', touch);
+      return view => view.el('span', {}, ['pair']);
+    } });`
+  );
+  const destructured = p.produce();
+  assert.equal(destructured.status, 'unavailable');
+  assert.deepEqual(
+    destructured.diagnostics.map(({ code, ruleId, category }) => ({ code, ruleId, category })),
+    [
+      {
+        code: 'PUI_COMPOSITE_MUTATION',
+        ruleId: 'proto/composite-value-semantics',
+        category: 'source-invalid',
+      },
+    ]
+  );
+});
+
+test('runtime @proto.ui/core/authoring equals matches compiled React structural equality', async (t) => {
+  const { equals: runtimeEquals } = await import('../../core/src/authoring.ts');
+  const p = await project(t);
+  await p.write(
+    'entry.ts',
+    `
+    import { definePrototype, equals, type Presence, type Result } from '@proto.ui/core/authoring';
+    type Box = { readonly score: number; readonly label: string };
+    export default definePrototype({ name: 'equals-parity', setup(def) {
+      const props = def.props.define({
+        leftNum: { type: 'number', default: 0 },
+        rightNum: { type: 'number', default: 0 },
+        leftText: { type: 'string', default: 'a' },
+        rightText: { type: 'string', default: 'a' },
+        optA: { type: 'string', optional: true },
+        optB: { type: 'string', optional: true },
+        ok: { type: 'boolean', default: true },
+      });
+      const recEq = def.derive<string>('recEq', (read) => {
+        const a: Box = { score: read.get(props.leftNum), label: read.get(props.leftText) };
+        const b: Box = { score: read.get(props.rightNum), label: read.get(props.rightText) };
+        return equals(a, b) ? '1' : '0';
+      });
+      const presEq = def.derive<string>('presEq', (read) => {
+        const a: Presence<string> = read.get(props.optA);
+        const b: Presence<string> = read.get(props.optB);
+        return equals(a, b) ? '1' : '0';
+      });
+      const resEq = def.derive<string>('resEq', (read) => {
+        const a: Result<number, string> = read.get(props.ok)
+          ? { kind: 'ok', value: read.get(props.leftNum) }
+          : { kind: 'err', error: read.get(props.leftText) };
+        const b: Result<number, string> = { kind: 'ok', value: read.get(props.rightNum) };
+        return equals(a, b) ? '1' : '0';
+      });
+      return (view) => view.el('span', {}, [view.get(recEq), ',', view.get(presEq), ',', view.get(resEq)]);
+    } });`
+  );
+  const compiled = p.produce();
+  const cases = [
+    { leftNum: +0, rightNum: -0, leftText: 'x', rightText: 'x', ok: true },
+    { leftNum: NaN, rightNum: NaN, leftText: 'x', rightText: 'x', ok: true },
+    { leftNum: 1, rightNum: 1, leftText: 'x', rightText: 'y', optA: 'p', optB: 'p', ok: true },
+    { leftNum: 1, rightNum: 1, leftText: 'x', rightText: 'x', optA: 'p', ok: false },
+  ];
+  for (const [index, input] of cases.entries()) {
+    const rendered = await p.render(compiled, `parity-${index}.ts`, input);
+    const expectedRec = runtimeEquals(
+      { score: input.leftNum, label: input.leftText },
+      { score: input.rightNum, label: input.rightText }
+    );
+    const expectedPres = runtimeEquals(
+      input.optA === undefined ? { kind: 'omitted' } : { kind: 'present', value: input.optA },
+      input.optB === undefined ? { kind: 'omitted' } : { kind: 'present', value: input.optB }
+    );
+    const expectedRes = runtimeEquals(
+      input.ok ? { kind: 'ok', value: input.leftNum } : { kind: 'err', error: input.leftText },
+      { kind: 'ok', value: input.rightNum }
+    );
+    const expected = `<span>${expectedRec ? '1' : '0'},${expectedPres ? '1' : '0'},${expectedRes ? '1' : '0'}</span>`;
+    assert.equal(rendered, expected, `case ${index}`);
+  }
 });
