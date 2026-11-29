@@ -22,6 +22,7 @@ date: YYYY-MM-DD
 
 ## Reference examples
 
+- [2026-11-29-slim-governance-and-gates.md](2026-11-29-slim-governance-and-gates.md) — architectural decision record explaining why governance, skills, and static gates stay lean
 - `2026-04-06-dialog-design.md` — concise design exploration
 - `2026-06-29-focus-logical-tree-model.zh-CN.md` — focused conceptual model with diagrams
 - `AUDIT-2026-08-20.zh-CN.md` — structured engineering audit without defensive bloat

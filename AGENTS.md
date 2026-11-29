@@ -18,6 +18,8 @@ Entry point for coding agents working in this repository. Keep instructions shor
 - **Gates are not one-way ratchets:** If a check costs more to maintain than the real risk it prevents, simplify or delete it along with its obsolete assertions.
 - **Present-tense docs, plain commits:** Update living docs in place so they describe the current system. Do not dump one-off debugging logs or forensic receipts into `internal/records/**`; keep ephemeral evidence in PR descriptions or CI artifacts. Write concise commit messages and PR descriptions stating what changed, why, and what commands you ran—skip defensive legal disclaimers.
 
+Rationale for this lean governance model: [2026-11-29-slim-governance-and-gates.md](internal/records/2026-11-29-slim-governance-and-gates.md).
+
 ## Authority and conflicts
 
 Entity lifecycle in `spec/**` matters:
