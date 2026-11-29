@@ -4,7 +4,6 @@ description: 'A radio group styled with archived Duostrap beveled gradients and 
 ---
 
 import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreviewer.astro';
-import InstallCommandCard from '@/components/InstallCommandCard.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 import DraftProjectionStyle from '@/components/DraftProjectionStyle.astro';
@@ -21,52 +20,11 @@ Duostrap Radio Group renders archived inset-beveled option wells, classic blue c
   runtimes={['wc', 'react', 'vue', 'vue2']}
 />
 
-## Installation
+## Workspace source
 
-Available starting in `0.3.0-rc.1` and later releases.
+This private draft projection is not published on npm, and the installed Proto UI CLI cannot generate its facade. The previews on this page use the workspace source.
 
-<InstallCommandCard
-  command="npx @proto.ui/cli@latest add wc duostrap-radio-group"
-  manager="npm"
-/>
-
-Replace `wc` with `react`, `vue`, or `vue2` to generate framework facades, or import directly from `@proto.ui/prototypes-duostrap/radio-group`.
-
-## Usage
-
-```tsx
-import {
-  BootstrapLabelRoot,
-  BootstrapRadioGroupIndicator,
-  BootstrapRadioGroupItem,
-  BootstrapRadioGroupRoot,
-} from '../proto-ui/components/react';
-
-export function RadioGroupUsage() {
-  return (
-    <BootstrapRadioGroupRoot defaultValue="comfortable" a11yLabel="Display density">
-      <div className="flex items-center gap-2">
-        <BootstrapRadioGroupItem value="default">
-          <BootstrapRadioGroupIndicator />
-        </BootstrapRadioGroupItem>
-        <BootstrapLabelRoot>Default</BootstrapLabelRoot>
-      </div>
-      <div className="flex items-center gap-2">
-        <BootstrapRadioGroupItem value="comfortable">
-          <BootstrapRadioGroupIndicator />
-        </BootstrapRadioGroupItem>
-        <BootstrapLabelRoot>Comfortable</BootstrapLabelRoot>
-      </div>
-      <div className="flex items-center gap-2">
-        <BootstrapRadioGroupItem value="compact">
-          <BootstrapRadioGroupIndicator />
-        </BootstrapRadioGroupItem>
-        <BootstrapLabelRoot>Compact</BootstrapLabelRoot>
-      </div>
-    </BootstrapRadioGroupRoot>
-  );
-}
-```
+Inside the workspace, use the `@proto.ui/prototypes-duostrap/radio-group` entry. See the [Duostrap README](https://github.com/Proto-UI/Proto-UI/tree/main/packages/prototypes/duostrap) for local build and theme setup.
 
 ### Styling & Accessibility
 
