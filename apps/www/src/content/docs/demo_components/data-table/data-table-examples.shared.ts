@@ -4,7 +4,7 @@ import type {
   DemoSpec,
 } from '../../../../components/PrototypePreviewer/demo-types';
 
-export type DataTableDemoFamily = 'shadcn' | 'brutalist' | 'bootstrap-2-3-2' | 'liquid-glass';
+export type DataTableDemoFamily = 'shadcn' | 'brutalist' | 'duostrap' | 'liquid-glass';
 
 const PAYMENTS = [
   { id: 'm5gr84i9', status: 'Success', email: 'ken99@example.com', amount: 316 },

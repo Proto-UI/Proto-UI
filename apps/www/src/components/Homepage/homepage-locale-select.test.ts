@@ -20,7 +20,7 @@ function nodes(node: DemoNode): DemoNode[] {
   ];
 }
 describe('homepage locale Select composition', () => {
-  describe.each(['shadcn', 'brutalist', 'bootstrap-2-3-2'] as const)(
+  describe.each(['shadcn', 'brutalist', 'duostrap'] as const)(
     '%s exact authored recipe',
     (family) => {
       it.each(['wc', 'react', 'vue', 'vue2'] as const)(
@@ -86,7 +86,7 @@ describe('homepage locale Select composition', () => {
     }
   );
 
-  it.each(['shadcn', 'brutalist', 'bootstrap-2-3-2'] as const)(
+  it.each(['shadcn', 'brutalist', 'duostrap'] as const)(
     '%s uses public Select anatomy and the current locale',
     (family) => {
       const { demo, prototypeIds } = createHomepageLocaleSelect(locale, family, 'wc', () => true);

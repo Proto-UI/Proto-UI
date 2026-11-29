@@ -1,10 +1,10 @@
 id: P-BOOTSTRAP-2-3-2-NAVIGATION-MENU
 type: prototype
 title: Bootstrap 2.3.2 Navigation Menu projection
-status: draft
+status: removed
 since: 0.3.0-alpha.1
 lifecycleRationale:
-  en: Draft catalog relation for an implemented family projection against the pinned Bootstrap 2.3.2 vocabulary. Stable admission requires real consumers, browser/native evidence and independent review; source presence and private package availability are not release or conformance admission.
+  en: Rebranded from bootstrap-2-3-2 to duostrap to avoid Bootstrap trademark ambiguity while retaining upstream attribution in LICENSE-BOOTSTRAP and THIRD_PARTY_NOTICES.md; replaced by P-DUOSTRAP-NAVIGATION-MENU.
 summary: Bootstrap Navigation Menu family over P-BASE-NAVIGATION-MENU with pinned vocabulary.
 statement:
   en: The family parts each invoke their matching public Base hook exactly once and preserve the complete Base protocol. Root/Trigger/Content/Item/Link preserve the independent navigation popup and roving owners; Link keeps its authored anchor, current-page state and native-link defaults while triggers use the nav-pills vocabulary.
@@ -30,18 +30,22 @@ inherits:
     - P-BASE-NAVIGATION-MENU
 verifies:
   tests:
-    - T-BOOTSTRAP-2-3-2-HISTORICAL-SEARCH-NAV-0001
+    - id: T-BOOTSTRAP-2-3-2-HISTORICAL-SEARCH-NAV-0001
+      until: 0.3.0
 sources:
-  - path: packages/prototypes/bootstrap-2-3-2/src/navigation-menu/
-  - path: packages/prototypes/bootstrap-2-3-2/src/navigation-menu/index.ts
   - path: https://github.com/twbs/bootstrap/blob/b4c4072679943773a7582daa63f545ba818fa627/less/navs.less
     label: Pinned historical design reference
 revisions:
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Bootstrap 2.3.2 Navigation Menu projection cataloged as a draft family projection over the implemented source slice.
+  - version: 0.3.0
+    change: removed
+    summary: Rebranded from bootstrap-2-3-2 to duostrap; replaced by P-DUOSTRAP-NAVIGATION-MENU.
 tags:
   - prototype
   - bootstrap-2-3-2
   - navigation-menu
   - draft
+removedSince: 0.3.0
+replacedBy: P-DUOSTRAP-NAVIGATION-MENU

@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { build, transform } from 'esbuild';
 import { renderBrutalistThemeCss } from '../../packages/prototypes/brutalist/src/theme.ts';
-import { renderThemeCss as renderBootstrapThemeCss } from '../../packages/prototypes/bootstrap-2-3-2/src/theme.ts';
+import { renderThemeCss as renderBootstrapThemeCss } from '../../packages/prototypes/duostrap/src/theme.ts';
 import { renderThemeCss as renderLiquidGlassThemeCss } from '../../packages/prototypes/liquid-glass/src/theme.ts';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
@@ -51,7 +51,7 @@ const [theme, tokens] = await Promise.all([
 // inherit the same palette as their trigger. Base and Shadcn use the base bank.
 const familyTheme = [
   ['brutalist', renderBrutalistThemeCss],
-  ['bootstrap-2-3-2', renderBootstrapThemeCss],
+  ['duostrap', renderBootstrapThemeCss],
   ['liquid-glass', renderLiquidGlassThemeCss],
 ]
   .map(([family, render]) =>
@@ -442,7 +442,7 @@ const html = `<!doctype html><html lang="en" data-theme="light"><head><meta char
 <main id="evidence"><h1>Proto UI · component capabilities</h1><p id="scope">Real components, production CSS, visible native input.</p>
 <div id="controls">
 <label>Runtime<select id="runtime">${options(['wc', 'react', 'vue', 'vue2'], 'wc')}</select></label>
-<label>Family<select id="family">${options(['base', 'shadcn', 'brutalist', 'bootstrap-2-3-2', 'liquid-glass'], 'base')}</select></label>
+<label>Family<select id="family">${options(['base', 'shadcn', 'brutalist', 'duostrap', 'liquid-glass'], 'base')}</select></label>
 <label>Component<select id="kind">${options(['resizable', 'carousel', 'number-field', 'calendar', 'date-picker'], 'resizable')}</select></label>
 <label>Selection mode<select id="mode">${options(['range', 'multiple', 'single'], 'range')}</select></label>
 <label class="check"><input type="checkbox" id="controlled">Controlled</label>

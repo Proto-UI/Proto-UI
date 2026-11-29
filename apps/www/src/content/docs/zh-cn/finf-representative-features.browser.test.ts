@@ -16,7 +16,7 @@ import { observeOwnedMaterialPaint } from './material-paint-observation';
 
 // Each case gets a fresh context and a terminal receipt, including failed states.
 // This is official sandboxed browser evidence, not native/packed/full Finf admission.
-const FAMILIES = ['shadcn', 'brutalist', 'bootstrap-2-3-2', 'liquid-glass'] as const;
+const FAMILIES = ['shadcn', 'brutalist', 'duostrap', 'liquid-glass'] as const;
 type Family = (typeof FAMILIES)[number];
 const CALENDAR_STATES = [
   'rest',
@@ -28,7 +28,7 @@ const CALENDAR_STATES = [
 type CalendarState = (typeof CALENDAR_STATES)[number];
 const RUNTIME_LABELS = { wc: 'Web Components', react: 'React', vue: 'Vue', vue2: 'Vue 2' } as const;
 const popoverTriggerName = (family: Family) =>
-  family === 'bootstrap-2-3-2' ? 'Click to toggle popover' : 'Open popover';
+  family === 'duostrap' ? 'Click to toggle popover' : 'Open popover';
 const HOST_CLOCK = '2026-10-10T12:00:00Z';
 function installFixedHostDate(isoDate: string) {
   const NativeDate = globalThis.Date;
@@ -136,7 +136,7 @@ function references(family: Family, component: string) {
           ? [
               'https://github.com/ekmas/neobrutalism-components/tree/3306a802724874a85f93079702b2795370a279d4/src/components/ui',
             ]
-          : family === 'bootstrap-2-3-2'
+          : family === 'duostrap'
             ? [
                 'https://github.com/twbs/bootstrap/tree/v2.3.2/less',
                 'https://getbootstrap.com/2.3.2/base-css.html#forms',
@@ -161,7 +161,7 @@ function references(family: Family, component: string) {
             ? [
                 'Own regression record supplies the geometry/Close oracle; no newly verified upstream source or image comparison.',
               ]
-            : family === 'bootstrap-2-3-2'
+            : family === 'duostrap'
               ? [
                   'Adapted family presentation; no same-named upstream AlertDialog or custom-checkbox equivalence.',
                 ]
@@ -2220,7 +2220,7 @@ async function popoverJourney({ page, previewer, family, capture }: Journey) {
     await captureSettledPopover(probe, panel, family, capture, 'opened');
     await probe.evaluate((current) => current.mark('exit'));
     await panel
-      .getByRole('button', { name: family === 'bootstrap-2-3-2' ? 'Close' : 'Done', exact: true })
+      .getByRole('button', { name: family === 'duostrap' ? 'Close' : 'Done', exact: true })
       .click();
     await expect.poll(() => panel.isVisible()).toBe(false);
     await probe.evaluate((current) => current.mark('exit-closed'));
@@ -2495,7 +2495,7 @@ async function runtimeTabsJourney({ page, previewer, family, capture }: Journey)
     await observation.evaluate((state) => state.stop());
     await observation.dispose();
   }
-  // Geometry follows each family's authentic dogfood Tabs recipe (`line` for Shadcn, `default` for Brutalist / Bootstrap 2.3.2 / Liquid Glass).
+  // Geometry follows each family's authentic dogfood Tabs recipe (`line` for Shadcn, `default` for Brutalist / Duostrap / Liquid Glass).
   for (const { selected, inactive } of snapshots) {
     if (family === 'brutalist') {
       expect(selected.border[2]).toBe('2px');
@@ -2505,7 +2505,7 @@ async function runtimeTabsJourney({ page, previewer, family, capture }: Journey)
     } else if (family === 'shadcn') {
       expect(selected.background).toBe('rgba(0, 0, 0, 0)');
       expect(selected.shadow).not.toBe('none');
-    } else if (family === 'bootstrap-2-3-2') {
+    } else if (family === 'duostrap') {
       expect(selected.border[0]).toBe('1px');
       expect(selected.background).not.toBe('rgba(0, 0, 0, 0)');
     } else {

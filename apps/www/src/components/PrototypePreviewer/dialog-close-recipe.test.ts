@@ -5,7 +5,7 @@ import {
   bootstrapButtonInteractiveFill,
   bootstrapButtonPressedFill,
   bootstrapButtonPressed,
-} from '../../../../../packages/prototypes/bootstrap-2-3-2/src/button/paint';
+} from '../../../../../packages/prototypes/duostrap/src/button/paint';
 import { createFamilyDialogDemo } from '../../content/docs/overlay-control-recipes-r94.shared';
 import { renderDemo } from './demo-renderer';
 import { loadPrototypes } from './prototype-modules';
@@ -68,7 +68,7 @@ async function mount(
   runtime: RuntimeId,
   options: { host?: HTMLElement; controlled?: boolean } = {}
 ) {
-  const demo = createFamilyDialogDemo('bootstrap-2-3-2');
+  const demo = createFamilyDialogDemo('duostrap');
   const ids = new Set<string>();
   collectPrototypeIds(demo.root, ids);
   await loadPrototypes([...ids]);

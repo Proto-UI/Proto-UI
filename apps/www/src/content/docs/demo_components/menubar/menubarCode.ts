@@ -232,70 +232,70 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
   });
 </script>
     `),
-    'demo-bootstrap-2-3-2-menubar': formatCode(`
-<bootstrap-2-3-2-menubar-root a11y-label="Application menu">
-  <bootstrap-2-3-2-menubar-trigger value="file">File</bootstrap-2-3-2-menubar-trigger>
-  <bootstrap-2-3-2-menubar-content value="file" a11y-label="File menu">
-    <bootstrap-2-3-2-menubar-item value="new-tab">New Tab</bootstrap-2-3-2-menubar-item>
-    <bootstrap-2-3-2-menubar-item value="new-window">New Window</bootstrap-2-3-2-menubar-item>
-    <bootstrap-2-3-2-menubar-item value="incognito" disabled>New Incognito Window</bootstrap-2-3-2-menubar-item>
+    'demo-duostrap-menubar': formatCode(`
+<duostrap-menubar-root a11y-label="Application menu">
+  <duostrap-menubar-trigger value="file">File</duostrap-menubar-trigger>
+  <duostrap-menubar-content value="file" a11y-label="File menu">
+    <duostrap-menubar-item value="new-tab">New Tab</duostrap-menubar-item>
+    <duostrap-menubar-item value="new-window">New Window</duostrap-menubar-item>
+    <duostrap-menubar-item value="incognito" disabled>New Incognito Window</duostrap-menubar-item>
     <div role="separator" class="my-1 h-px bg-border"></div>
-    <bootstrap-2-3-2-menubar-item value="print">Print...</bootstrap-2-3-2-menubar-item>
-  </bootstrap-2-3-2-menubar-content>
+    <duostrap-menubar-item value="print">Print...</duostrap-menubar-item>
+  </duostrap-menubar-content>
 
-  <bootstrap-2-3-2-menubar-trigger value="edit">Edit</bootstrap-2-3-2-menubar-trigger>
-  <bootstrap-2-3-2-menubar-content value="edit" a11y-label="Edit menu">
-    <bootstrap-2-3-2-menubar-item value="undo">Undo</bootstrap-2-3-2-menubar-item>
-    <bootstrap-2-3-2-menubar-item value="redo">Redo</bootstrap-2-3-2-menubar-item>
-  </bootstrap-2-3-2-menubar-content>
+  <duostrap-menubar-trigger value="edit">Edit</duostrap-menubar-trigger>
+  <duostrap-menubar-content value="edit" a11y-label="Edit menu">
+    <duostrap-menubar-item value="undo">Undo</duostrap-menubar-item>
+    <duostrap-menubar-item value="redo">Redo</duostrap-menubar-item>
+  </duostrap-menubar-content>
 
-  <bootstrap-2-3-2-menubar-trigger value="view">View</bootstrap-2-3-2-menubar-trigger>
-  <bootstrap-2-3-2-menubar-content value="view" a11y-label="View menu">
-    <bootstrap-2-3-2-menubar-item value="reload" inset>Reload</bootstrap-2-3-2-menubar-item>
-    <bootstrap-2-3-2-menubar-item value="fullscreen" inset>Toggle Fullscreen</bootstrap-2-3-2-menubar-item>
-  </bootstrap-2-3-2-menubar-content>
+  <duostrap-menubar-trigger value="view">View</duostrap-menubar-trigger>
+  <duostrap-menubar-content value="view" a11y-label="View menu">
+    <duostrap-menubar-item value="reload" inset>Reload</duostrap-menubar-item>
+    <duostrap-menubar-item value="fullscreen" inset>Toggle Fullscreen</duostrap-menubar-item>
+  </duostrap-menubar-content>
 
-  <bootstrap-2-3-2-menubar-trigger value="profiles">Profiles</bootstrap-2-3-2-menubar-trigger>
-  <bootstrap-2-3-2-menubar-content value="profiles" a11y-label="Profiles menu">
-    <bootstrap-2-3-2-menubar-item value="andy">Andy</bootstrap-2-3-2-menubar-item>
-    <bootstrap-2-3-2-menubar-item value="benoit">Benoit</bootstrap-2-3-2-menubar-item>
-  </bootstrap-2-3-2-menubar-content>
-</bootstrap-2-3-2-menubar-root>
+  <duostrap-menubar-trigger value="profiles">Profiles</duostrap-menubar-trigger>
+  <duostrap-menubar-content value="profiles" a11y-label="Profiles menu">
+    <duostrap-menubar-item value="andy">Andy</duostrap-menubar-item>
+    <duostrap-menubar-item value="benoit">Benoit</duostrap-menubar-item>
+  </duostrap-menubar-content>
+</duostrap-menubar-root>
     `),
-    'demo-bootstrap-2-3-2-menubar-destructive': formatCode(`
-<bootstrap-2-3-2-menubar-root a11y-label="Document actions">
-  <bootstrap-2-3-2-menubar-trigger value="file">File</bootstrap-2-3-2-menubar-trigger>
-  <bootstrap-2-3-2-menubar-content value="file" a11y-label="File actions">
-    <bootstrap-2-3-2-menubar-item value="new-file">New File</bootstrap-2-3-2-menubar-item>
-    <bootstrap-2-3-2-menubar-item value="save">Save</bootstrap-2-3-2-menubar-item>
-  </bootstrap-2-3-2-menubar-content>
-  <bootstrap-2-3-2-menubar-trigger value="more">More</bootstrap-2-3-2-menubar-trigger>
-  <bootstrap-2-3-2-menubar-content value="more" a11y-label="More actions">
-    <bootstrap-2-3-2-menubar-item value="settings">Settings</bootstrap-2-3-2-menubar-item>
+    'demo-duostrap-menubar-destructive': formatCode(`
+<duostrap-menubar-root a11y-label="Document actions">
+  <duostrap-menubar-trigger value="file">File</duostrap-menubar-trigger>
+  <duostrap-menubar-content value="file" a11y-label="File actions">
+    <duostrap-menubar-item value="new-file">New File</duostrap-menubar-item>
+    <duostrap-menubar-item value="save">Save</duostrap-menubar-item>
+  </duostrap-menubar-content>
+  <duostrap-menubar-trigger value="more">More</duostrap-menubar-trigger>
+  <duostrap-menubar-content value="more" a11y-label="More actions">
+    <duostrap-menubar-item value="settings">Settings</duostrap-menubar-item>
     <div role="separator" class="my-1 h-px bg-border"></div>
-    <bootstrap-2-3-2-menubar-item id="bs-delete" value="delete">Delete</bootstrap-2-3-2-menubar-item>
-  </bootstrap-2-3-2-menubar-content>
-</bootstrap-2-3-2-menubar-root>
+    <duostrap-menubar-item id="bs-delete" value="delete">Delete</duostrap-menubar-item>
+  </duostrap-menubar-content>
+</duostrap-menubar-root>
 <script type="module">
   import { setElementProps } from '@proto.ui/adapter-web-component';
   setElementProps(document.querySelector('#bs-delete'), { variant: 'destructive' });
 </script>
     `),
-    'demo-bootstrap-2-3-2-menubar-states': formatCode(`
-<bootstrap-2-3-2-menubar-root a11y-label="View preferences">
-  <bootstrap-2-3-2-menubar-trigger value="view">View</bootstrap-2-3-2-menubar-trigger>
-  <bootstrap-2-3-2-menubar-content value="view" a11y-label="View options">
-    <bootstrap-2-3-2-menubar-item id="bs-bookmarks" value="bookmarks">Always Show Bookmarks Bar</bootstrap-2-3-2-menubar-item>
-    <bootstrap-2-3-2-menubar-item id="bs-urls" value="urls">✓ Always Show Full URLs</bootstrap-2-3-2-menubar-item>
+    'demo-duostrap-menubar-states': formatCode(`
+<duostrap-menubar-root a11y-label="View preferences">
+  <duostrap-menubar-trigger value="view">View</duostrap-menubar-trigger>
+  <duostrap-menubar-content value="view" a11y-label="View options">
+    <duostrap-menubar-item id="bs-bookmarks" value="bookmarks">Always Show Bookmarks Bar</duostrap-menubar-item>
+    <duostrap-menubar-item id="bs-urls" value="urls">✓ Always Show Full URLs</duostrap-menubar-item>
     <div role="separator" class="my-1 h-px bg-border"></div>
-    <bootstrap-2-3-2-menubar-item id="bs-reload" value="reload">Reload</bootstrap-2-3-2-menubar-item>
-    <bootstrap-2-3-2-menubar-item id="bs-force" value="force-reload">Force Reload</bootstrap-2-3-2-menubar-item>
-  </bootstrap-2-3-2-menubar-content>
-  <bootstrap-2-3-2-menubar-trigger id="bs-admin" value="admin">Admin</bootstrap-2-3-2-menubar-trigger>
-  <bootstrap-2-3-2-menubar-content value="admin" a11y-label="Admin options">
-    <bootstrap-2-3-2-menubar-item value="audit">Audit log</bootstrap-2-3-2-menubar-item>
-  </bootstrap-2-3-2-menubar-content>
-</bootstrap-2-3-2-menubar-root>
+    <duostrap-menubar-item id="bs-reload" value="reload">Reload</duostrap-menubar-item>
+    <duostrap-menubar-item id="bs-force" value="force-reload">Force Reload</duostrap-menubar-item>
+  </duostrap-menubar-content>
+  <duostrap-menubar-trigger id="bs-admin" value="admin">Admin</duostrap-menubar-trigger>
+  <duostrap-menubar-content value="admin" a11y-label="Admin options">
+    <duostrap-menubar-item value="audit">Audit log</duostrap-menubar-item>
+  </duostrap-menubar-content>
+</duostrap-menubar-root>
 <script type="module">
   import { setElementProps } from '@proto.ui/adapter-web-component';
   setElementProps(document.querySelector('#bs-bookmarks'), { closeOnSelect: false });
@@ -305,21 +305,21 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
   setElementProps(document.querySelector('#bs-admin'), { disabled: true });
 </script>
     `),
-    'demo-bootstrap-2-3-2-menubar-controlled': formatCode(`
-<bootstrap-2-3-2-menubar-root id="bs-controlled" a11y-label="Workspace settings">
-  <bootstrap-2-3-2-menubar-trigger value="profiles">Profiles</bootstrap-2-3-2-menubar-trigger>
-  <bootstrap-2-3-2-menubar-content value="profiles" a11y-label="Switch profile">
-    <bootstrap-2-3-2-menubar-item value="Andy">Andy</bootstrap-2-3-2-menubar-item>
-    <bootstrap-2-3-2-menubar-item value="Benoit">Benoit</bootstrap-2-3-2-menubar-item>
-    <bootstrap-2-3-2-menubar-item value="Luis">Luis</bootstrap-2-3-2-menubar-item>
-  </bootstrap-2-3-2-menubar-content>
-  <bootstrap-2-3-2-menubar-trigger value="theme">Theme</bootstrap-2-3-2-menubar-trigger>
-  <bootstrap-2-3-2-menubar-content value="theme" a11y-label="Choose theme">
-    <bootstrap-2-3-2-menubar-item value="Light">Light</bootstrap-2-3-2-menubar-item>
-    <bootstrap-2-3-2-menubar-item value="Dark">Dark</bootstrap-2-3-2-menubar-item>
-    <bootstrap-2-3-2-menubar-item value="System">System</bootstrap-2-3-2-menubar-item>
-  </bootstrap-2-3-2-menubar-content>
-</bootstrap-2-3-2-menubar-root>
+    'demo-duostrap-menubar-controlled': formatCode(`
+<duostrap-menubar-root id="bs-controlled" a11y-label="Workspace settings">
+  <duostrap-menubar-trigger value="profiles">Profiles</duostrap-menubar-trigger>
+  <duostrap-menubar-content value="profiles" a11y-label="Switch profile">
+    <duostrap-menubar-item value="Andy">Andy</duostrap-menubar-item>
+    <duostrap-menubar-item value="Benoit">Benoit</duostrap-menubar-item>
+    <duostrap-menubar-item value="Luis">Luis</duostrap-menubar-item>
+  </duostrap-menubar-content>
+  <duostrap-menubar-trigger value="theme">Theme</duostrap-menubar-trigger>
+  <duostrap-menubar-content value="theme" a11y-label="Choose theme">
+    <duostrap-menubar-item value="Light">Light</duostrap-menubar-item>
+    <duostrap-menubar-item value="Dark">Dark</duostrap-menubar-item>
+    <duostrap-menubar-item value="System">System</duostrap-menubar-item>
+  </duostrap-menubar-content>
+</duostrap-menubar-root>
 <script type="module">
   import { setElementProps } from '@proto.ui/adapter-web-component';
   const root = document.querySelector('#bs-controlled');
@@ -755,74 +755,74 @@ export function BrutalistMenubarControlledDemo() {
   );
 }
     `),
-    'demo-bootstrap-2-3-2-menubar': formatCode(`
+    'demo-duostrap-menubar': formatCode(`
 import {
-  Bootstrap232MenubarRoot,
-  Bootstrap232MenubarTrigger,
-  Bootstrap232MenubarContent,
-  Bootstrap232MenubarItem,
+  DuostrapMenubarRoot,
+  DuostrapMenubarTrigger,
+  DuostrapMenubarContent,
+  DuostrapMenubarItem,
 } from '../proto-ui/components/react';
 
 export function BootstrapMenubarDemo() {
   return (
-    <Bootstrap232MenubarRoot a11yLabel="Application menu">
-      <Bootstrap232MenubarTrigger value="file">File</Bootstrap232MenubarTrigger>
-      <Bootstrap232MenubarContent value="file" a11yLabel="File menu">
-        <Bootstrap232MenubarItem value="new-tab">New Tab</Bootstrap232MenubarItem>
-        <Bootstrap232MenubarItem value="new-window">New Window</Bootstrap232MenubarItem>
-        <Bootstrap232MenubarItem value="incognito" disabled>New Incognito Window</Bootstrap232MenubarItem>
+    <DuostrapMenubarRoot a11yLabel="Application menu">
+      <DuostrapMenubarTrigger value="file">File</DuostrapMenubarTrigger>
+      <DuostrapMenubarContent value="file" a11yLabel="File menu">
+        <DuostrapMenubarItem value="new-tab">New Tab</DuostrapMenubarItem>
+        <DuostrapMenubarItem value="new-window">New Window</DuostrapMenubarItem>
+        <DuostrapMenubarItem value="incognito" disabled>New Incognito Window</DuostrapMenubarItem>
         <div role="separator" className="my-1 h-px bg-border" />
-        <Bootstrap232MenubarItem value="print">Print...</Bootstrap232MenubarItem>
-      </Bootstrap232MenubarContent>
+        <DuostrapMenubarItem value="print">Print...</DuostrapMenubarItem>
+      </DuostrapMenubarContent>
 
-      <Bootstrap232MenubarTrigger value="edit">Edit</Bootstrap232MenubarTrigger>
-      <Bootstrap232MenubarContent value="edit" a11yLabel="Edit menu">
-        <Bootstrap232MenubarItem value="undo">Undo</Bootstrap232MenubarItem>
-        <Bootstrap232MenubarItem value="redo">Redo</Bootstrap232MenubarItem>
-      </Bootstrap232MenubarContent>
+      <DuostrapMenubarTrigger value="edit">Edit</DuostrapMenubarTrigger>
+      <DuostrapMenubarContent value="edit" a11yLabel="Edit menu">
+        <DuostrapMenubarItem value="undo">Undo</DuostrapMenubarItem>
+        <DuostrapMenubarItem value="redo">Redo</DuostrapMenubarItem>
+      </DuostrapMenubarContent>
 
-      <Bootstrap232MenubarTrigger value="view">View</Bootstrap232MenubarTrigger>
-      <Bootstrap232MenubarContent value="view" a11yLabel="View menu">
-        <Bootstrap232MenubarItem value="reload" inset>Reload</Bootstrap232MenubarItem>
-        <Bootstrap232MenubarItem value="fullscreen" inset>Toggle Fullscreen</Bootstrap232MenubarItem>
-      </Bootstrap232MenubarContent>
-    </Bootstrap232MenubarRoot>
+      <DuostrapMenubarTrigger value="view">View</DuostrapMenubarTrigger>
+      <DuostrapMenubarContent value="view" a11yLabel="View menu">
+        <DuostrapMenubarItem value="reload" inset>Reload</DuostrapMenubarItem>
+        <DuostrapMenubarItem value="fullscreen" inset>Toggle Fullscreen</DuostrapMenubarItem>
+      </DuostrapMenubarContent>
+    </DuostrapMenubarRoot>
   );
 }
     `),
-    'demo-bootstrap-2-3-2-menubar-destructive': formatCode(`
+    'demo-duostrap-menubar-destructive': formatCode(`
 import {
-  Bootstrap232MenubarRoot,
-  Bootstrap232MenubarTrigger,
-  Bootstrap232MenubarContent,
-  Bootstrap232MenubarItem,
+  DuostrapMenubarRoot,
+  DuostrapMenubarTrigger,
+  DuostrapMenubarContent,
+  DuostrapMenubarItem,
 } from '../proto-ui/components/react';
 
 export function BootstrapMenubarDestructiveDemo() {
   return (
-    <Bootstrap232MenubarRoot a11yLabel="Document actions">
-      <Bootstrap232MenubarTrigger value="file">File</Bootstrap232MenubarTrigger>
-      <Bootstrap232MenubarContent value="file">
-        <Bootstrap232MenubarItem value="new-file">New File</Bootstrap232MenubarItem>
-        <Bootstrap232MenubarItem value="save">Save</Bootstrap232MenubarItem>
-      </Bootstrap232MenubarContent>
-      <Bootstrap232MenubarTrigger value="more">More</Bootstrap232MenubarTrigger>
-      <Bootstrap232MenubarContent value="more">
-        <Bootstrap232MenubarItem value="settings">Settings</Bootstrap232MenubarItem>
+    <DuostrapMenubarRoot a11yLabel="Document actions">
+      <DuostrapMenubarTrigger value="file">File</DuostrapMenubarTrigger>
+      <DuostrapMenubarContent value="file">
+        <DuostrapMenubarItem value="new-file">New File</DuostrapMenubarItem>
+        <DuostrapMenubarItem value="save">Save</DuostrapMenubarItem>
+      </DuostrapMenubarContent>
+      <DuostrapMenubarTrigger value="more">More</DuostrapMenubarTrigger>
+      <DuostrapMenubarContent value="more">
+        <DuostrapMenubarItem value="settings">Settings</DuostrapMenubarItem>
         <div role="separator" className="my-1 h-px bg-border" />
-        <Bootstrap232MenubarItem value="delete" variant="destructive">Delete</Bootstrap232MenubarItem>
-      </Bootstrap232MenubarContent>
-    </Bootstrap232MenubarRoot>
+        <DuostrapMenubarItem value="delete" variant="destructive">Delete</DuostrapMenubarItem>
+      </DuostrapMenubarContent>
+    </DuostrapMenubarRoot>
   );
 }
     `),
-    'demo-bootstrap-2-3-2-menubar-states': formatCode(`
+    'demo-duostrap-menubar-states': formatCode(`
 import { useState } from 'react';
 import {
-  Bootstrap232MenubarRoot,
-  Bootstrap232MenubarTrigger,
-  Bootstrap232MenubarContent,
-  Bootstrap232MenubarItem,
+  DuostrapMenubarRoot,
+  DuostrapMenubarTrigger,
+  DuostrapMenubarContent,
+  DuostrapMenubarItem,
 } from '../proto-ui/components/react';
 
 export function BootstrapMenubarStatesDemo() {
@@ -830,56 +830,56 @@ export function BootstrapMenubarStatesDemo() {
   const [urls, setUrls] = useState(true);
 
   return (
-    <Bootstrap232MenubarRoot a11yLabel="View preferences">
-      <Bootstrap232MenubarTrigger value="view">View</Bootstrap232MenubarTrigger>
-      <Bootstrap232MenubarContent value="view">
-        <Bootstrap232MenubarItem value="bookmarks" closeOnSelect={false} onSelect={() => setBookmarks((v) => !v)}>
+    <DuostrapMenubarRoot a11yLabel="View preferences">
+      <DuostrapMenubarTrigger value="view">View</DuostrapMenubarTrigger>
+      <DuostrapMenubarContent value="view">
+        <DuostrapMenubarItem value="bookmarks" closeOnSelect={false} onSelect={() => setBookmarks((v) => !v)}>
           {bookmarks ? '✓ ' : ''}Always Show Bookmarks Bar
-        </Bootstrap232MenubarItem>
-        <Bootstrap232MenubarItem value="urls" closeOnSelect={false} onSelect={() => setUrls((v) => !v)}>
+        </DuostrapMenubarItem>
+        <DuostrapMenubarItem value="urls" closeOnSelect={false} onSelect={() => setUrls((v) => !v)}>
           {urls ? '✓ ' : ''}Always Show Full URLs
-        </Bootstrap232MenubarItem>
+        </DuostrapMenubarItem>
         <div role="separator" className="my-1 h-px bg-border" />
-        <Bootstrap232MenubarItem value="reload" inset>Reload</Bootstrap232MenubarItem>
-        <Bootstrap232MenubarItem value="force-reload" inset disabled>Force Reload</Bootstrap232MenubarItem>
-      </Bootstrap232MenubarContent>
-      <Bootstrap232MenubarTrigger value="admin" disabled>Admin</Bootstrap232MenubarTrigger>
-      <Bootstrap232MenubarContent value="admin">
-        <Bootstrap232MenubarItem value="audit">Audit log</Bootstrap232MenubarItem>
-      </Bootstrap232MenubarContent>
-    </Bootstrap232MenubarRoot>
+        <DuostrapMenubarItem value="reload" inset>Reload</DuostrapMenubarItem>
+        <DuostrapMenubarItem value="force-reload" inset disabled>Force Reload</DuostrapMenubarItem>
+      </DuostrapMenubarContent>
+      <DuostrapMenubarTrigger value="admin" disabled>Admin</DuostrapMenubarTrigger>
+      <DuostrapMenubarContent value="admin">
+        <DuostrapMenubarItem value="audit">Audit log</DuostrapMenubarItem>
+      </DuostrapMenubarContent>
+    </DuostrapMenubarRoot>
   );
 }
     `),
-    'demo-bootstrap-2-3-2-menubar-controlled': formatCode(`
+    'demo-duostrap-menubar-controlled': formatCode(`
 import { useState } from 'react';
 import {
-  Bootstrap232MenubarRoot,
-  Bootstrap232MenubarTrigger,
-  Bootstrap232MenubarContent,
-  Bootstrap232MenubarItem,
+  DuostrapMenubarRoot,
+  DuostrapMenubarTrigger,
+  DuostrapMenubarContent,
+  DuostrapMenubarItem,
 } from '../proto-ui/components/react';
 
 export function BootstrapMenubarControlledDemo() {
   const [openMenu, setOpenMenu] = useState('');
   return (
-    <Bootstrap232MenubarRoot
+    <DuostrapMenubarRoot
       value={openMenu}
       loop={false}
       onValueChange={(detail) => setOpenMenu(detail.value)}
       a11yLabel="Workspace settings"
     >
-      <Bootstrap232MenubarTrigger value="profiles">Profiles</Bootstrap232MenubarTrigger>
-      <Bootstrap232MenubarContent value="profiles">
-        <Bootstrap232MenubarItem value="Andy">Andy</Bootstrap232MenubarItem>
-        <Bootstrap232MenubarItem value="Benoit">Benoit</Bootstrap232MenubarItem>
-      </Bootstrap232MenubarContent>
-      <Bootstrap232MenubarTrigger value="theme">Theme</Bootstrap232MenubarTrigger>
-      <Bootstrap232MenubarContent value="theme">
-        <Bootstrap232MenubarItem value="Light">Light</Bootstrap232MenubarItem>
-        <Bootstrap232MenubarItem value="Dark">Dark</Bootstrap232MenubarItem>
-      </Bootstrap232MenubarContent>
-    </Bootstrap232MenubarRoot>
+      <DuostrapMenubarTrigger value="profiles">Profiles</DuostrapMenubarTrigger>
+      <DuostrapMenubarContent value="profiles">
+        <DuostrapMenubarItem value="Andy">Andy</DuostrapMenubarItem>
+        <DuostrapMenubarItem value="Benoit">Benoit</DuostrapMenubarItem>
+      </DuostrapMenubarContent>
+      <DuostrapMenubarTrigger value="theme">Theme</DuostrapMenubarTrigger>
+      <DuostrapMenubarContent value="theme">
+        <DuostrapMenubarItem value="Light">Light</DuostrapMenubarItem>
+        <DuostrapMenubarItem value="Dark">Dark</DuostrapMenubarItem>
+      </DuostrapMenubarContent>
+    </DuostrapMenubarRoot>
   );
 }
     `),
@@ -1293,66 +1293,66 @@ const openMenu = ref('');
   </BrutalistMenubarRoot>
 </template>
     `),
-    'demo-bootstrap-2-3-2-menubar': formatCode(`
+    'demo-duostrap-menubar': formatCode(`
 <script setup lang="ts">
 import {
-  Bootstrap232MenubarRoot,
-  Bootstrap232MenubarTrigger,
-  Bootstrap232MenubarContent,
-  Bootstrap232MenubarItem,
+  DuostrapMenubarRoot,
+  DuostrapMenubarTrigger,
+  DuostrapMenubarContent,
+  DuostrapMenubarItem,
 } from '../proto-ui/components/vue';
 </script>
 
 <template>
-  <Bootstrap232MenubarRoot a11y-label="Application menu">
-    <Bootstrap232MenubarTrigger value="file">File</Bootstrap232MenubarTrigger>
-    <Bootstrap232MenubarContent value="file">
-      <Bootstrap232MenubarItem value="new-tab">New Tab</Bootstrap232MenubarItem>
-      <Bootstrap232MenubarItem value="new-window">New Window</Bootstrap232MenubarItem>
-      <Bootstrap232MenubarItem value="incognito" :disabled="true">New Incognito Window</Bootstrap232MenubarItem>
-    </Bootstrap232MenubarContent>
-    <Bootstrap232MenubarTrigger value="edit">Edit</Bootstrap232MenubarTrigger>
-    <Bootstrap232MenubarContent value="edit">
-      <Bootstrap232MenubarItem value="undo">Undo</Bootstrap232MenubarItem>
-      <Bootstrap232MenubarItem value="redo">Redo</Bootstrap232MenubarItem>
-    </Bootstrap232MenubarContent>
-  </Bootstrap232MenubarRoot>
+  <DuostrapMenubarRoot a11y-label="Application menu">
+    <DuostrapMenubarTrigger value="file">File</DuostrapMenubarTrigger>
+    <DuostrapMenubarContent value="file">
+      <DuostrapMenubarItem value="new-tab">New Tab</DuostrapMenubarItem>
+      <DuostrapMenubarItem value="new-window">New Window</DuostrapMenubarItem>
+      <DuostrapMenubarItem value="incognito" :disabled="true">New Incognito Window</DuostrapMenubarItem>
+    </DuostrapMenubarContent>
+    <DuostrapMenubarTrigger value="edit">Edit</DuostrapMenubarTrigger>
+    <DuostrapMenubarContent value="edit">
+      <DuostrapMenubarItem value="undo">Undo</DuostrapMenubarItem>
+      <DuostrapMenubarItem value="redo">Redo</DuostrapMenubarItem>
+    </DuostrapMenubarContent>
+  </DuostrapMenubarRoot>
 </template>
     `),
-    'demo-bootstrap-2-3-2-menubar-destructive': formatCode(`
+    'demo-duostrap-menubar-destructive': formatCode(`
 <script setup lang="ts">
 import {
-  Bootstrap232MenubarRoot,
-  Bootstrap232MenubarTrigger,
-  Bootstrap232MenubarContent,
-  Bootstrap232MenubarItem,
+  DuostrapMenubarRoot,
+  DuostrapMenubarTrigger,
+  DuostrapMenubarContent,
+  DuostrapMenubarItem,
 } from '../proto-ui/components/vue';
 </script>
 
 <template>
-  <Bootstrap232MenubarRoot a11y-label="Document actions">
-    <Bootstrap232MenubarTrigger value="file">File</Bootstrap232MenubarTrigger>
-    <Bootstrap232MenubarContent value="file">
-      <Bootstrap232MenubarItem value="new-file">New File</Bootstrap232MenubarItem>
-      <Bootstrap232MenubarItem value="save">Save</Bootstrap232MenubarItem>
-    </Bootstrap232MenubarContent>
-    <Bootstrap232MenubarTrigger value="more">More</Bootstrap232MenubarTrigger>
-    <Bootstrap232MenubarContent value="more">
-      <Bootstrap232MenubarItem value="settings">Settings</Bootstrap232MenubarItem>
+  <DuostrapMenubarRoot a11y-label="Document actions">
+    <DuostrapMenubarTrigger value="file">File</DuostrapMenubarTrigger>
+    <DuostrapMenubarContent value="file">
+      <DuostrapMenubarItem value="new-file">New File</DuostrapMenubarItem>
+      <DuostrapMenubarItem value="save">Save</DuostrapMenubarItem>
+    </DuostrapMenubarContent>
+    <DuostrapMenubarTrigger value="more">More</DuostrapMenubarTrigger>
+    <DuostrapMenubarContent value="more">
+      <DuostrapMenubarItem value="settings">Settings</DuostrapMenubarItem>
       <div role="separator" class="my-1 h-px bg-border" />
-      <Bootstrap232MenubarItem value="delete" variant="destructive">Delete</Bootstrap232MenubarItem>
-    </Bootstrap232MenubarContent>
-  </Bootstrap232MenubarRoot>
+      <DuostrapMenubarItem value="delete" variant="destructive">Delete</DuostrapMenubarItem>
+    </DuostrapMenubarContent>
+  </DuostrapMenubarRoot>
 </template>
     `),
-    'demo-bootstrap-2-3-2-menubar-states': formatCode(`
+    'demo-duostrap-menubar-states': formatCode(`
 <script setup lang="ts">
 import { ref } from 'vue';
 import {
-  Bootstrap232MenubarRoot,
-  Bootstrap232MenubarTrigger,
-  Bootstrap232MenubarContent,
-  Bootstrap232MenubarItem,
+  DuostrapMenubarRoot,
+  DuostrapMenubarTrigger,
+  DuostrapMenubarContent,
+  DuostrapMenubarItem,
 } from '../proto-ui/components/vue';
 
 const bookmarks = ref(false);
@@ -1360,48 +1360,48 @@ const urls = ref(true);
 </script>
 
 <template>
-  <Bootstrap232MenubarRoot a11y-label="View preferences">
-    <Bootstrap232MenubarTrigger value="view">View</Bootstrap232MenubarTrigger>
-    <Bootstrap232MenubarContent value="view">
-      <Bootstrap232MenubarItem value="bookmarks" :close-on-select="false" @select="bookmarks = !bookmarks">
+  <DuostrapMenubarRoot a11y-label="View preferences">
+    <DuostrapMenubarTrigger value="view">View</DuostrapMenubarTrigger>
+    <DuostrapMenubarContent value="view">
+      <DuostrapMenubarItem value="bookmarks" :close-on-select="false" @select="bookmarks = !bookmarks">
         {{ bookmarks ? '✓ ' : '' }}Always Show Bookmarks Bar
-      </Bootstrap232MenubarItem>
-      <Bootstrap232MenubarItem value="urls" :close-on-select="false" @select="urls = !urls">
+      </DuostrapMenubarItem>
+      <DuostrapMenubarItem value="urls" :close-on-select="false" @select="urls = !urls">
         {{ urls ? '✓ ' : '' }}Always Show Full URLs
-      </Bootstrap232MenubarItem>
-      <Bootstrap232MenubarItem value="reload" :inset="true">Reload</Bootstrap232MenubarItem>
-      <Bootstrap232MenubarItem value="force-reload" :inset="true" :disabled="true">Force Reload</Bootstrap232MenubarItem>
-    </Bootstrap232MenubarContent>
-    <Bootstrap232MenubarTrigger value="admin" :disabled="true">Admin</Bootstrap232MenubarTrigger>
-  </Bootstrap232MenubarRoot>
+      </DuostrapMenubarItem>
+      <DuostrapMenubarItem value="reload" :inset="true">Reload</DuostrapMenubarItem>
+      <DuostrapMenubarItem value="force-reload" :inset="true" :disabled="true">Force Reload</DuostrapMenubarItem>
+    </DuostrapMenubarContent>
+    <DuostrapMenubarTrigger value="admin" :disabled="true">Admin</DuostrapMenubarTrigger>
+  </DuostrapMenubarRoot>
 </template>
     `),
-    'demo-bootstrap-2-3-2-menubar-controlled': formatCode(`
+    'demo-duostrap-menubar-controlled': formatCode(`
 <script setup lang="ts">
 import { ref } from 'vue';
 import {
-  Bootstrap232MenubarRoot,
-  Bootstrap232MenubarTrigger,
-  Bootstrap232MenubarContent,
-  Bootstrap232MenubarItem,
+  DuostrapMenubarRoot,
+  DuostrapMenubarTrigger,
+  DuostrapMenubarContent,
+  DuostrapMenubarItem,
 } from '../proto-ui/components/vue';
 
 const openMenu = ref('');
 </script>
 
 <template>
-  <Bootstrap232MenubarRoot :value="openMenu" :loop="false" @value-change="(d) => (openMenu = d.value)">
-    <Bootstrap232MenubarTrigger value="profiles">Profiles</Bootstrap232MenubarTrigger>
-    <Bootstrap232MenubarContent value="profiles">
-      <Bootstrap232MenubarItem value="Andy">Andy</Bootstrap232MenubarItem>
-      <Bootstrap232MenubarItem value="Benoit">Benoit</Bootstrap232MenubarItem>
-    </Bootstrap232MenubarContent>
-    <Bootstrap232MenubarTrigger value="theme">Theme</Bootstrap232MenubarTrigger>
-    <Bootstrap232MenubarContent value="theme">
-      <Bootstrap232MenubarItem value="Light">Light</Bootstrap232MenubarItem>
-      <Bootstrap232MenubarItem value="Dark">Dark</Bootstrap232MenubarItem>
-    </Bootstrap232MenubarContent>
-  </Bootstrap232MenubarRoot>
+  <DuostrapMenubarRoot :value="openMenu" :loop="false" @value-change="(d) => (openMenu = d.value)">
+    <DuostrapMenubarTrigger value="profiles">Profiles</DuostrapMenubarTrigger>
+    <DuostrapMenubarContent value="profiles">
+      <DuostrapMenubarItem value="Andy">Andy</DuostrapMenubarItem>
+      <DuostrapMenubarItem value="Benoit">Benoit</DuostrapMenubarItem>
+    </DuostrapMenubarContent>
+    <DuostrapMenubarTrigger value="theme">Theme</DuostrapMenubarTrigger>
+    <DuostrapMenubarContent value="theme">
+      <DuostrapMenubarItem value="Light">Light</DuostrapMenubarItem>
+      <DuostrapMenubarItem value="Dark">Dark</DuostrapMenubarItem>
+    </DuostrapMenubarContent>
+  </DuostrapMenubarRoot>
 </template>
     `),
     'demo-liquid-glass-menubar': formatCode(`
@@ -1856,99 +1856,99 @@ export default {
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-menubar': formatCode(`
+    'demo-duostrap-menubar': formatCode(`
 <template>
-  <Bootstrap232MenubarRoot a11y-label="Application menu">
-    <Bootstrap232MenubarTrigger value="file">File</Bootstrap232MenubarTrigger>
-    <Bootstrap232MenubarContent value="file">
-      <Bootstrap232MenubarItem value="new-tab">New Tab</Bootstrap232MenubarItem>
-      <Bootstrap232MenubarItem value="new-window">New Window</Bootstrap232MenubarItem>
-      <Bootstrap232MenubarItem value="incognito" :disabled="true">New Incognito Window</Bootstrap232MenubarItem>
-    </Bootstrap232MenubarContent>
-    <Bootstrap232MenubarTrigger value="edit">Edit</Bootstrap232MenubarTrigger>
-    <Bootstrap232MenubarContent value="edit">
-      <Bootstrap232MenubarItem value="undo">Undo</Bootstrap232MenubarItem>
-      <Bootstrap232MenubarItem value="redo">Redo</Bootstrap232MenubarItem>
-    </Bootstrap232MenubarContent>
-  </Bootstrap232MenubarRoot>
+  <DuostrapMenubarRoot a11y-label="Application menu">
+    <DuostrapMenubarTrigger value="file">File</DuostrapMenubarTrigger>
+    <DuostrapMenubarContent value="file">
+      <DuostrapMenubarItem value="new-tab">New Tab</DuostrapMenubarItem>
+      <DuostrapMenubarItem value="new-window">New Window</DuostrapMenubarItem>
+      <DuostrapMenubarItem value="incognito" :disabled="true">New Incognito Window</DuostrapMenubarItem>
+    </DuostrapMenubarContent>
+    <DuostrapMenubarTrigger value="edit">Edit</DuostrapMenubarTrigger>
+    <DuostrapMenubarContent value="edit">
+      <DuostrapMenubarItem value="undo">Undo</DuostrapMenubarItem>
+      <DuostrapMenubarItem value="redo">Redo</DuostrapMenubarItem>
+    </DuostrapMenubarContent>
+  </DuostrapMenubarRoot>
 </template>
 
 <script>
 import {
-  Bootstrap232MenubarRoot,
-  Bootstrap232MenubarTrigger,
-  Bootstrap232MenubarContent,
-  Bootstrap232MenubarItem,
+  DuostrapMenubarRoot,
+  DuostrapMenubarTrigger,
+  DuostrapMenubarContent,
+  DuostrapMenubarItem,
 } from '../proto-ui/components/vue2';
 
 export default {
   components: {
-    Bootstrap232MenubarRoot,
-    Bootstrap232MenubarTrigger,
-    Bootstrap232MenubarContent,
-    Bootstrap232MenubarItem,
+    DuostrapMenubarRoot,
+    DuostrapMenubarTrigger,
+    DuostrapMenubarContent,
+    DuostrapMenubarItem,
   },
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-menubar-destructive': formatCode(`
+    'demo-duostrap-menubar-destructive': formatCode(`
 <template>
-  <Bootstrap232MenubarRoot a11y-label="Document actions">
-    <Bootstrap232MenubarTrigger value="more">More</Bootstrap232MenubarTrigger>
-    <Bootstrap232MenubarContent value="more">
-      <Bootstrap232MenubarItem value="settings">Settings</Bootstrap232MenubarItem>
-      <Bootstrap232MenubarItem value="delete" variant="destructive">Delete</Bootstrap232MenubarItem>
-    </Bootstrap232MenubarContent>
-  </Bootstrap232MenubarRoot>
+  <DuostrapMenubarRoot a11y-label="Document actions">
+    <DuostrapMenubarTrigger value="more">More</DuostrapMenubarTrigger>
+    <DuostrapMenubarContent value="more">
+      <DuostrapMenubarItem value="settings">Settings</DuostrapMenubarItem>
+      <DuostrapMenubarItem value="delete" variant="destructive">Delete</DuostrapMenubarItem>
+    </DuostrapMenubarContent>
+  </DuostrapMenubarRoot>
 </template>
 
 <script>
 import {
-  Bootstrap232MenubarRoot,
-  Bootstrap232MenubarTrigger,
-  Bootstrap232MenubarContent,
-  Bootstrap232MenubarItem,
+  DuostrapMenubarRoot,
+  DuostrapMenubarTrigger,
+  DuostrapMenubarContent,
+  DuostrapMenubarItem,
 } from '../proto-ui/components/vue2';
 
 export default {
   components: {
-    Bootstrap232MenubarRoot,
-    Bootstrap232MenubarTrigger,
-    Bootstrap232MenubarContent,
-    Bootstrap232MenubarItem,
+    DuostrapMenubarRoot,
+    DuostrapMenubarTrigger,
+    DuostrapMenubarContent,
+    DuostrapMenubarItem,
   },
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-menubar-states': formatCode(`
+    'demo-duostrap-menubar-states': formatCode(`
 <template>
-  <Bootstrap232MenubarRoot a11y-label="View preferences">
-    <Bootstrap232MenubarTrigger value="view">View</Bootstrap232MenubarTrigger>
-    <Bootstrap232MenubarContent value="view">
-      <Bootstrap232MenubarItem value="bookmarks" :close-on-select="false" @select="bookmarks = !bookmarks">
+  <DuostrapMenubarRoot a11y-label="View preferences">
+    <DuostrapMenubarTrigger value="view">View</DuostrapMenubarTrigger>
+    <DuostrapMenubarContent value="view">
+      <DuostrapMenubarItem value="bookmarks" :close-on-select="false" @select="bookmarks = !bookmarks">
         {{ bookmarks ? '✓ ' : '' }}Always Show Bookmarks Bar
-      </Bootstrap232MenubarItem>
-      <Bootstrap232MenubarItem value="reload" :inset="true">Reload</Bootstrap232MenubarItem>
-      <Bootstrap232MenubarItem value="force-reload" :inset="true" :disabled="true">Force Reload</Bootstrap232MenubarItem>
-    </Bootstrap232MenubarContent>
-    <Bootstrap232MenubarTrigger value="admin" :disabled="true">Admin</Bootstrap232MenubarTrigger>
-  </Bootstrap232MenubarRoot>
+      </DuostrapMenubarItem>
+      <DuostrapMenubarItem value="reload" :inset="true">Reload</DuostrapMenubarItem>
+      <DuostrapMenubarItem value="force-reload" :inset="true" :disabled="true">Force Reload</DuostrapMenubarItem>
+    </DuostrapMenubarContent>
+    <DuostrapMenubarTrigger value="admin" :disabled="true">Admin</DuostrapMenubarTrigger>
+  </DuostrapMenubarRoot>
 </template>
 
 <script>
 import {
-  Bootstrap232MenubarRoot,
-  Bootstrap232MenubarTrigger,
-  Bootstrap232MenubarContent,
-  Bootstrap232MenubarItem,
+  DuostrapMenubarRoot,
+  DuostrapMenubarTrigger,
+  DuostrapMenubarContent,
+  DuostrapMenubarItem,
 } from '../proto-ui/components/vue2';
 
 export default {
   components: {
-    Bootstrap232MenubarRoot,
-    Bootstrap232MenubarTrigger,
-    Bootstrap232MenubarContent,
-    Bootstrap232MenubarItem,
+    DuostrapMenubarRoot,
+    DuostrapMenubarTrigger,
+    DuostrapMenubarContent,
+    DuostrapMenubarItem,
   },
   data() {
     return { bookmarks: false };
@@ -1956,36 +1956,36 @@ export default {
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-menubar-controlled': formatCode(`
+    'demo-duostrap-menubar-controlled': formatCode(`
 <template>
-  <Bootstrap232MenubarRoot :value="openMenu" :loop="false" @value-change="onValueChange">
-    <Bootstrap232MenubarTrigger value="profiles">Profiles</Bootstrap232MenubarTrigger>
-    <Bootstrap232MenubarContent value="profiles">
-      <Bootstrap232MenubarItem value="Andy">Andy</Bootstrap232MenubarItem>
-      <Bootstrap232MenubarItem value="Benoit">Benoit</Bootstrap232MenubarItem>
-    </Bootstrap232MenubarContent>
-    <Bootstrap232MenubarTrigger value="theme">Theme</Bootstrap232MenubarTrigger>
-    <Bootstrap232MenubarContent value="theme">
-      <Bootstrap232MenubarItem value="Light">Light</Bootstrap232MenubarItem>
-      <Bootstrap232MenubarItem value="Dark">Dark</Bootstrap232MenubarItem>
-    </Bootstrap232MenubarContent>
-  </Bootstrap232MenubarRoot>
+  <DuostrapMenubarRoot :value="openMenu" :loop="false" @value-change="onValueChange">
+    <DuostrapMenubarTrigger value="profiles">Profiles</DuostrapMenubarTrigger>
+    <DuostrapMenubarContent value="profiles">
+      <DuostrapMenubarItem value="Andy">Andy</DuostrapMenubarItem>
+      <DuostrapMenubarItem value="Benoit">Benoit</DuostrapMenubarItem>
+    </DuostrapMenubarContent>
+    <DuostrapMenubarTrigger value="theme">Theme</DuostrapMenubarTrigger>
+    <DuostrapMenubarContent value="theme">
+      <DuostrapMenubarItem value="Light">Light</DuostrapMenubarItem>
+      <DuostrapMenubarItem value="Dark">Dark</DuostrapMenubarItem>
+    </DuostrapMenubarContent>
+  </DuostrapMenubarRoot>
 </template>
 
 <script>
 import {
-  Bootstrap232MenubarRoot,
-  Bootstrap232MenubarTrigger,
-  Bootstrap232MenubarContent,
-  Bootstrap232MenubarItem,
+  DuostrapMenubarRoot,
+  DuostrapMenubarTrigger,
+  DuostrapMenubarContent,
+  DuostrapMenubarItem,
 } from '../proto-ui/components/vue2';
 
 export default {
   components: {
-    Bootstrap232MenubarRoot,
-    Bootstrap232MenubarTrigger,
-    Bootstrap232MenubarContent,
-    Bootstrap232MenubarItem,
+    DuostrapMenubarRoot,
+    DuostrapMenubarTrigger,
+    DuostrapMenubarContent,
+    DuostrapMenubarItem,
   },
   data() {
     return { openMenu: '' };

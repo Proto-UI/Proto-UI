@@ -1,10 +1,10 @@
 id: T-BOOTSTRAP-2-3-2-SLIDER-VALUES-0001
 type: test
 title: Bootstrap Slider Values family coverage
-status: draft
+status: removed
 since: 0.3.0-alpha.1
 lifecycleRationale:
-  en: Authored focused consumer cases exist but have not been executed; local module coverage does not establish browser, native or independent acceptance.
+  en: Rebranded from bootstrap-2-3-2 to duostrap to avoid Bootstrap trademark ambiguity while retaining upstream attribution in LICENSE-BOOTSTRAP and THIRD_PARTY_NOTICES.md; replaced by T-DUOSTRAP-SLIDER-VALUES-0001.
 summary: Indexed Values anatomy and controlled refusal with historical vocabulary.
 cases:
   - id: T-BOOTSTRAP-2-3-2-SLIDER-VALUES-0001-CASE-ANATOMY
@@ -15,8 +15,7 @@ cases:
 implementations:
   - id: bootstrap-slider-values-projection
     kind: module-test
-    status: planned
-    path: packages/prototypes/bootstrap-2-3-2/test/slider-values-projection.test.ts
+    status: missing
     required: true
     consumesCases:
       - T-BOOTSTRAP-2-3-2-SLIDER-VALUES-0001-CASE-ANATOMY
@@ -25,8 +24,15 @@ implementations:
       - P-BOOTSTRAP-2-3-2-SLIDER
     notes:
       - Authored for this projection slice; not yet executed. Parent runs after shared integration.
-
 exercises:
   prototypes:
-    - P-BOOTSTRAP-2-3-2-SLIDER
-    - P-BOOTSTRAP-2-3-2-SLIDER-VALUES
+    - id: P-BOOTSTRAP-2-3-2-SLIDER
+      until: 0.3.0
+    - id: P-BOOTSTRAP-2-3-2-SLIDER-VALUES
+      until: 0.3.0
+removedSince: 0.3.0
+replacedBy: T-DUOSTRAP-SLIDER-VALUES-0001
+revisions:
+  - version: 0.3.0
+    change: removed
+    summary: Rebranded from bootstrap-2-3-2 to duostrap; replaced by T-DUOSTRAP-SLIDER-VALUES-0001.

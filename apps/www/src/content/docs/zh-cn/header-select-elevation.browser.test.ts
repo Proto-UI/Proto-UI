@@ -703,7 +703,7 @@ export function registerHeaderSelectElevationSuite(options: {
                   await capture(`${width}-${control}-popup`);
                   if (appearance === 'family' && control === 'family') {
                     expect(popupText.length).toBeGreaterThan(0);
-                    expect(popupText.map((option) => option.text)).toContain('Bootstrap 2.3.2');
+                    expect(popupText.map((option) => option.text)).toContain('Duostrap');
                     for (const option of popupText)
                       expect(
                         headerOptionTextClipping(option),

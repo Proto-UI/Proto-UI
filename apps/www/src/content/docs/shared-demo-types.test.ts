@@ -31,7 +31,7 @@ it('type-checks shared proto builders and their ref/props spreads without wideni
   expect(diagnostics).toEqual([]);
 });
 
-describe.each(['base', 'shadcn', 'brutalist', 'bootstrap-2-3-2', 'liquid-glass'])(
+describe.each(['base', 'shadcn', 'brutalist', 'duostrap', 'liquid-glass'])(
   '%s shared demo trees',
   (family) => {
     it.each(['fieldset', 'form', 'checkbox-group'] as const)(

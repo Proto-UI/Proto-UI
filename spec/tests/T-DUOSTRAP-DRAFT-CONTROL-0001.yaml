@@ -1,0 +1,44 @@
+id: T-DUOSTRAP-DRAFT-CONTROL-0001
+type: test
+title: Bootstrap control projections coverage
+status: draft
+since: 0.3.0-alpha.1
+lifecycleRationale:
+  en: Authored focused consumer cases exist but have not been executed; local module coverage does not establish browser, native or independent acceptance.
+summary: Radio Group selection/duplicate/disabled, Field relations/labels and readOnly/disabled restore.
+cases:
+  - id: T-DUOSTRAP-DRAFT-CONTROL-0001-CASE-RADIO
+    title: Selection, controlled and duplicate/disabled refusal through real consumers
+    covers:
+      - P-DUOSTRAP-RADIO-GROUP-BASE
+      - P-DUOSTRAP-RADIO-GROUP-ITEM-BASE
+      - P-DUOSTRAP-RADIO-GROUP-INDICATOR-BASE
+    expectation: radio-selection-and-refusal
+  - id: T-DUOSTRAP-DRAFT-CONTROL-0001-CASE-FIELD
+    title: Field association, invalid, relations, labelledBy rejection and readOnly/disabled restore
+    covers:
+      - P-DUOSTRAP-FIELD-ALTERNATIVES
+    expectation: field-composition-policy
+implementations:
+  - id: bootstrap-draft-control-projections
+    kind: module-test
+    status: planned
+    path: packages/prototypes/duostrap/test/draft-control-projections.test.ts
+    required: true
+    consumesCases:
+      - T-DUOSTRAP-DRAFT-CONTROL-0001-CASE-RADIO
+      - T-DUOSTRAP-DRAFT-CONTROL-0001-CASE-FIELD
+    exercises:
+      - P-DUOSTRAP-RADIO-GROUP
+      - P-DUOSTRAP-RADIO-GROUP-ITEM
+      - P-DUOSTRAP-RADIO-GROUP-INDICATOR
+      - P-DUOSTRAP-FIELD
+    notes:
+      - Authored for this projection slice; not yet executed. Parent runs after shared integration.
+
+exercises:
+  prototypes:
+    - P-DUOSTRAP-FIELD
+    - P-DUOSTRAP-RADIO-GROUP
+    - P-DUOSTRAP-RADIO-GROUP-INDICATOR
+    - P-DUOSTRAP-RADIO-GROUP-ITEM

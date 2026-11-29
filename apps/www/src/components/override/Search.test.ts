@@ -100,7 +100,7 @@ describe('Search public ownership and startup contract', () => {
         return (
           name &&
           ts.isConditionalExpression(name) &&
-          name.condition.getText() === "family === 'bootstrap-2-3-2'" &&
+          name.condition.getText() === "family === 'duostrap'" &&
           ts.isStringLiteralLike(name.whenTrue) &&
           name.whenTrue.text === 'dialog-content' &&
           ts.isStringLiteralLike(name.whenFalse) &&

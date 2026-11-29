@@ -1241,1039 +1241,1039 @@
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/alert-dialog/action.proto.ts",
+      "file": "packages/prototypes/duostrap/src/alert-dialog/action.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-alert-dialog-action"
+          "name": "duostrap-alert-dialog-action"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/alert-dialog/cancel.proto.ts",
+      "file": "packages/prototypes/duostrap/src/alert-dialog/cancel.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-alert-dialog-cancel"
+          "name": "duostrap-alert-dialog-cancel"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/alert-dialog/content.proto.ts",
+      "file": "packages/prototypes/duostrap/src/alert-dialog/content.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-alert-dialog-content"
+          "name": "duostrap-alert-dialog-content"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/alert-dialog/description.proto.ts",
+      "file": "packages/prototypes/duostrap/src/alert-dialog/description.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-alert-dialog-description"
+          "name": "duostrap-alert-dialog-description"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/alert-dialog/mask.proto.ts",
+      "file": "packages/prototypes/duostrap/src/alert-dialog/mask.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-alert-dialog-mask"
+          "name": "duostrap-alert-dialog-mask"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/alert-dialog/root.proto.ts",
+      "file": "packages/prototypes/duostrap/src/alert-dialog/root.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-alert-dialog-root"
+          "name": "duostrap-alert-dialog-root"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/alert-dialog/title.proto.ts",
+      "file": "packages/prototypes/duostrap/src/alert-dialog/title.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-alert-dialog-title"
+          "name": "duostrap-alert-dialog-title"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/alert-dialog/trigger.proto.ts",
+      "file": "packages/prototypes/duostrap/src/alert-dialog/trigger.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-alert-dialog-trigger"
+          "name": "duostrap-alert-dialog-trigger"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/autocomplete/content.proto.ts",
+      "file": "packages/prototypes/duostrap/src/autocomplete/content.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-autocomplete-content"
+          "name": "duostrap-autocomplete-content"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/autocomplete/empty.proto.ts",
+      "file": "packages/prototypes/duostrap/src/autocomplete/empty.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-autocomplete-empty"
+          "name": "duostrap-autocomplete-empty"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/autocomplete/input.proto.ts",
+      "file": "packages/prototypes/duostrap/src/autocomplete/input.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-autocomplete-input"
+          "name": "duostrap-autocomplete-input"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/autocomplete/item.proto.ts",
+      "file": "packages/prototypes/duostrap/src/autocomplete/item.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-autocomplete-item"
+          "name": "duostrap-autocomplete-item"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/autocomplete/root.proto.ts",
+      "file": "packages/prototypes/duostrap/src/autocomplete/root.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-autocomplete-root"
+          "name": "duostrap-autocomplete-root"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/autocomplete/trigger.proto.ts",
+      "file": "packages/prototypes/duostrap/src/autocomplete/trigger.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-autocomplete-trigger"
+          "name": "duostrap-autocomplete-trigger"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/calendar/calendar.proto.ts",
+      "file": "packages/prototypes/duostrap/src/calendar/calendar.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-calendar-caption"
+          "name": "duostrap-calendar-caption"
         },
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-calendar-day"
+          "name": "duostrap-calendar-day"
         },
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-calendar-grid"
+          "name": "duostrap-calendar-grid"
         },
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-calendar-heading"
+          "name": "duostrap-calendar-heading"
         },
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-calendar-next"
+          "name": "duostrap-calendar-next"
         },
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-calendar-previous"
+          "name": "duostrap-calendar-previous"
         },
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-calendar-root"
+          "name": "duostrap-calendar-root"
         },
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-calendar-row"
+          "name": "duostrap-calendar-row"
         },
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-calendar-weekday"
+          "name": "duostrap-calendar-weekday"
         },
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-calendar-weekdays"
+          "name": "duostrap-calendar-weekdays"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/carousel/carousel.proto.ts",
+      "file": "packages/prototypes/duostrap/src/carousel/carousel.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-carousel-next"
+          "name": "duostrap-carousel-next"
         },
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-carousel-previous"
+          "name": "duostrap-carousel-previous"
         },
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-carousel-root"
+          "name": "duostrap-carousel-root"
         },
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-carousel-slide"
+          "name": "duostrap-carousel-slide"
         },
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-carousel-viewport"
+          "name": "duostrap-carousel-viewport"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/checkbox-group/all.proto.ts",
+      "file": "packages/prototypes/duostrap/src/checkbox-group/all.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-checkbox-group-all"
+          "name": "duostrap-checkbox-group-all"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/checkbox-group/item.proto.ts",
+      "file": "packages/prototypes/duostrap/src/checkbox-group/item.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-checkbox-group-item"
+          "name": "duostrap-checkbox-group-item"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/checkbox-group/root.proto.ts",
+      "file": "packages/prototypes/duostrap/src/checkbox-group/root.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-checkbox-group-root"
+          "name": "duostrap-checkbox-group-root"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/combobox/content.proto.ts",
+      "file": "packages/prototypes/duostrap/src/combobox/content.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-combobox-content"
+          "name": "duostrap-combobox-content"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/combobox/empty.proto.ts",
+      "file": "packages/prototypes/duostrap/src/combobox/empty.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-combobox-empty"
+          "name": "duostrap-combobox-empty"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/combobox/input.proto.ts",
+      "file": "packages/prototypes/duostrap/src/combobox/input.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-combobox-input"
+          "name": "duostrap-combobox-input"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/combobox/item.proto.ts",
+      "file": "packages/prototypes/duostrap/src/combobox/item.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-combobox-item"
+          "name": "duostrap-combobox-item"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/combobox/root.proto.ts",
+      "file": "packages/prototypes/duostrap/src/combobox/root.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-combobox-root"
+          "name": "duostrap-combobox-root"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/combobox/trigger.proto.ts",
+      "file": "packages/prototypes/duostrap/src/combobox/trigger.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-combobox-trigger"
+          "name": "duostrap-combobox-trigger"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/command/content.proto.ts",
+      "file": "packages/prototypes/duostrap/src/command/content.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-command-content"
+          "name": "duostrap-command-content"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/command/empty.proto.ts",
+      "file": "packages/prototypes/duostrap/src/command/empty.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-command-empty"
+          "name": "duostrap-command-empty"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/command/input.proto.ts",
+      "file": "packages/prototypes/duostrap/src/command/input.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-command-input"
+          "name": "duostrap-command-input"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/command/item.proto.ts",
+      "file": "packages/prototypes/duostrap/src/command/item.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-command-item"
+          "name": "duostrap-command-item"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/command/root.proto.ts",
+      "file": "packages/prototypes/duostrap/src/command/root.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-command-root"
+          "name": "duostrap-command-root"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/context-menu/content.proto.ts",
+      "file": "packages/prototypes/duostrap/src/context-menu/content.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-context-menu-content"
+          "name": "duostrap-context-menu-content"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/context-menu/item.proto.ts",
+      "file": "packages/prototypes/duostrap/src/context-menu/item.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-context-menu-item"
+          "name": "duostrap-context-menu-item"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/context-menu/root.proto.ts",
+      "file": "packages/prototypes/duostrap/src/context-menu/root.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-context-menu-root"
+          "name": "duostrap-context-menu-root"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/context-menu/trigger.proto.ts",
+      "file": "packages/prototypes/duostrap/src/context-menu/trigger.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-context-menu-trigger"
+          "name": "duostrap-context-menu-trigger"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/data-table/data-table.proto.ts",
+      "file": "packages/prototypes/duostrap/src/data-table/data-table.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-data-table-caption"
+          "name": "duostrap-data-table-caption"
         },
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-data-table-cell"
+          "name": "duostrap-data-table-cell"
         },
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-data-table-header"
+          "name": "duostrap-data-table-header"
         },
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-data-table-next"
+          "name": "duostrap-data-table-next"
         },
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-data-table-previous"
+          "name": "duostrap-data-table-previous"
         },
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-data-table-root"
+          "name": "duostrap-data-table-root"
         },
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-data-table-row"
+          "name": "duostrap-data-table-row"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/date-picker/date-picker.proto.ts",
+      "file": "packages/prototypes/duostrap/src/date-picker/date-picker.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-date-picker-content"
+          "name": "duostrap-date-picker-content"
         },
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-date-picker-day"
+          "name": "duostrap-date-picker-day"
         },
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-date-picker-root"
+          "name": "duostrap-date-picker-root"
         },
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-date-picker-trigger"
+          "name": "duostrap-date-picker-trigger"
         },
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-date-picker-value"
+          "name": "duostrap-date-picker-value"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/drawer/close.proto.ts",
+      "file": "packages/prototypes/duostrap/src/drawer/close.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-drawer-close"
+          "name": "duostrap-drawer-close"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/drawer/content.proto.ts",
+      "file": "packages/prototypes/duostrap/src/drawer/content.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-drawer-content"
+          "name": "duostrap-drawer-content"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/drawer/description.proto.ts",
+      "file": "packages/prototypes/duostrap/src/drawer/description.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-drawer-description"
+          "name": "duostrap-drawer-description"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/drawer/handle.proto.ts",
+      "file": "packages/prototypes/duostrap/src/drawer/handle.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-drawer-handle"
+          "name": "duostrap-drawer-handle"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/drawer/mask.proto.ts",
+      "file": "packages/prototypes/duostrap/src/drawer/mask.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-drawer-mask"
+          "name": "duostrap-drawer-mask"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/drawer/title.proto.ts",
+      "file": "packages/prototypes/duostrap/src/drawer/title.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-drawer-title"
+          "name": "duostrap-drawer-title"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/drawer/trigger.proto.ts",
+      "file": "packages/prototypes/duostrap/src/drawer/trigger.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-drawer-trigger"
+          "name": "duostrap-drawer-trigger"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/form/field.proto.ts",
+      "file": "packages/prototypes/duostrap/src/form/field.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-form-field"
+          "name": "duostrap-form-field"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/form/reset.proto.ts",
+      "file": "packages/prototypes/duostrap/src/form/reset.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-form-reset"
+          "name": "duostrap-form-reset"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/form/root.proto.ts",
+      "file": "packages/prototypes/duostrap/src/form/root.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-form-root"
+          "name": "duostrap-form-root"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/form/submit.proto.ts",
+      "file": "packages/prototypes/duostrap/src/form/submit.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-form-submit"
+          "name": "duostrap-form-submit"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/input-otp/control.proto.ts",
+      "file": "packages/prototypes/duostrap/src/input-otp/control.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-input-otp-control"
+          "name": "duostrap-input-otp-control"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/input-otp/input.proto.ts",
+      "file": "packages/prototypes/duostrap/src/input-otp/input.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-input-otp-input"
+          "name": "duostrap-input-otp-input"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/input-otp/root.proto.ts",
+      "file": "packages/prototypes/duostrap/src/input-otp/root.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-input-otp-root"
+          "name": "duostrap-input-otp-root"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/input-otp/separator.proto.ts",
+      "file": "packages/prototypes/duostrap/src/input-otp/separator.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-input-otp-separator"
+          "name": "duostrap-input-otp-separator"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/input-otp/slot.proto.ts",
+      "file": "packages/prototypes/duostrap/src/input-otp/slot.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-input-otp-slot"
+          "name": "duostrap-input-otp-slot"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/menubar/content.proto.ts",
+      "file": "packages/prototypes/duostrap/src/menubar/content.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-menubar-content"
+          "name": "duostrap-menubar-content"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/menubar/item.proto.ts",
+      "file": "packages/prototypes/duostrap/src/menubar/item.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-menubar-item"
+          "name": "duostrap-menubar-item"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/menubar/root.proto.ts",
+      "file": "packages/prototypes/duostrap/src/menubar/root.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-menubar-root"
+          "name": "duostrap-menubar-root"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/menubar/trigger.proto.ts",
+      "file": "packages/prototypes/duostrap/src/menubar/trigger.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-menubar-trigger"
+          "name": "duostrap-menubar-trigger"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/message-scroller/message-scroller.proto.ts",
+      "file": "packages/prototypes/duostrap/src/message-scroller/message-scroller.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-message-scroller-jump"
+          "name": "duostrap-message-scroller-jump"
         },
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-message-scroller-root"
+          "name": "duostrap-message-scroller-root"
         },
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-message-scroller-viewport"
+          "name": "duostrap-message-scroller-viewport"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/meter/indicator.proto.ts",
+      "file": "packages/prototypes/duostrap/src/meter/indicator.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-meter-indicator"
+          "name": "duostrap-meter-indicator"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/meter/label.proto.ts",
+      "file": "packages/prototypes/duostrap/src/meter/label.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-meter-label"
+          "name": "duostrap-meter-label"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/meter/root.proto.ts",
+      "file": "packages/prototypes/duostrap/src/meter/root.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-meter-root"
+          "name": "duostrap-meter-root"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/meter/track.proto.ts",
+      "file": "packages/prototypes/duostrap/src/meter/track.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-meter-track"
+          "name": "duostrap-meter-track"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/meter/value.proto.ts",
+      "file": "packages/prototypes/duostrap/src/meter/value.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-meter-value"
+          "name": "duostrap-meter-value"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/navigation-menu/content.proto.ts",
+      "file": "packages/prototypes/duostrap/src/navigation-menu/content.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-navigation-menu-content"
+          "name": "duostrap-navigation-menu-content"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/navigation-menu/item.proto.ts",
+      "file": "packages/prototypes/duostrap/src/navigation-menu/item.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-navigation-menu-item"
+          "name": "duostrap-navigation-menu-item"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/navigation-menu/link.proto.ts",
+      "file": "packages/prototypes/duostrap/src/navigation-menu/link.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-navigation-menu-link"
+          "name": "duostrap-navigation-menu-link"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/navigation-menu/root.proto.ts",
+      "file": "packages/prototypes/duostrap/src/navigation-menu/root.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-navigation-menu-root"
+          "name": "duostrap-navigation-menu-root"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/navigation-menu/trigger.proto.ts",
+      "file": "packages/prototypes/duostrap/src/navigation-menu/trigger.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-navigation-menu-trigger"
+          "name": "duostrap-navigation-menu-trigger"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/number-field/control.proto.ts",
+      "file": "packages/prototypes/duostrap/src/number-field/control.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-number-field-control"
+          "name": "duostrap-number-field-control"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/number-field/decrement.proto.ts",
+      "file": "packages/prototypes/duostrap/src/number-field/decrement.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-number-field-decrement"
+          "name": "duostrap-number-field-decrement"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/number-field/increment.proto.ts",
+      "file": "packages/prototypes/duostrap/src/number-field/increment.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-number-field-increment"
+          "name": "duostrap-number-field-increment"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/number-field/input.proto.ts",
+      "file": "packages/prototypes/duostrap/src/number-field/input.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-number-field-input"
+          "name": "duostrap-number-field-input"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/number-field/label.proto.ts",
+      "file": "packages/prototypes/duostrap/src/number-field/label.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-number-field-label"
+          "name": "duostrap-number-field-label"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/number-field/root.proto.ts",
+      "file": "packages/prototypes/duostrap/src/number-field/root.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-number-field-root"
+          "name": "duostrap-number-field-root"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/popover/close.proto.ts",
+      "file": "packages/prototypes/duostrap/src/popover/close.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-popover-close"
+          "name": "duostrap-popover-close"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/popover/content.proto.ts",
+      "file": "packages/prototypes/duostrap/src/popover/content.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-popover-content"
+          "name": "duostrap-popover-content"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/popover/description.proto.ts",
+      "file": "packages/prototypes/duostrap/src/popover/description.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-popover-description"
+          "name": "duostrap-popover-description"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/popover/root.proto.ts",
+      "file": "packages/prototypes/duostrap/src/popover/root.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-popover-root"
+          "name": "duostrap-popover-root"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/popover/title.proto.ts",
+      "file": "packages/prototypes/duostrap/src/popover/title.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-popover-title"
+          "name": "duostrap-popover-title"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/popover/trigger.proto.ts",
+      "file": "packages/prototypes/duostrap/src/popover/trigger.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-popover-trigger"
+          "name": "duostrap-popover-trigger"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/progress/indicator.proto.ts",
+      "file": "packages/prototypes/duostrap/src/progress/indicator.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-progress-indicator"
+          "name": "duostrap-progress-indicator"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/progress/label.proto.ts",
+      "file": "packages/prototypes/duostrap/src/progress/label.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-progress-label"
+          "name": "duostrap-progress-label"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/progress/root.proto.ts",
+      "file": "packages/prototypes/duostrap/src/progress/root.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-progress-root"
+          "name": "duostrap-progress-root"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/progress/track.proto.ts",
+      "file": "packages/prototypes/duostrap/src/progress/track.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-progress-track"
+          "name": "duostrap-progress-track"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/progress/value.proto.ts",
+      "file": "packages/prototypes/duostrap/src/progress/value.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-progress-value"
+          "name": "duostrap-progress-value"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/resizable/resizable.proto.ts",
+      "file": "packages/prototypes/duostrap/src/resizable/resizable.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-resizable-handle"
+          "name": "duostrap-resizable-handle"
         },
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-resizable-panel"
+          "name": "duostrap-resizable-panel"
         },
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-resizable-root"
+          "name": "duostrap-resizable-root"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/slider/indicator.proto.ts",
+      "file": "packages/prototypes/duostrap/src/slider/indicator.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-slider-indicator"
+          "name": "duostrap-slider-indicator"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/slider/label.proto.ts",
+      "file": "packages/prototypes/duostrap/src/slider/label.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-slider-label"
+          "name": "duostrap-slider-label"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/slider/track.proto.ts",
+      "file": "packages/prototypes/duostrap/src/slider/track.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-slider-track"
+          "name": "duostrap-slider-track"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/slider/value.proto.ts",
+      "file": "packages/prototypes/duostrap/src/slider/value.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-slider-value"
+          "name": "duostrap-slider-value"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/toast/action.proto.ts",
+      "file": "packages/prototypes/duostrap/src/toast/action.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-toast-action"
+          "name": "duostrap-toast-action"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/toast/close.proto.ts",
+      "file": "packages/prototypes/duostrap/src/toast/close.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-toast-close"
+          "name": "duostrap-toast-close"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/toast/description.proto.ts",
+      "file": "packages/prototypes/duostrap/src/toast/description.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-toast-description"
+          "name": "duostrap-toast-description"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/toast/root.proto.ts",
+      "file": "packages/prototypes/duostrap/src/toast/root.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-toast-root"
+          "name": "duostrap-toast-root"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/toast/title.proto.ts",
+      "file": "packages/prototypes/duostrap/src/toast/title.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-toast-title"
+          "name": "duostrap-toast-title"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/toast/viewport.proto.ts",
+      "file": "packages/prototypes/duostrap/src/toast/viewport.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-toast-viewport"
+          "name": "duostrap-toast-viewport"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/toggle-group/item.proto.ts",
+      "file": "packages/prototypes/duostrap/src/toggle-group/item.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-toggle-group-item"
+          "name": "duostrap-toggle-group-item"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/toolbar/button.proto.ts",
+      "file": "packages/prototypes/duostrap/src/toolbar/button.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-toolbar-button"
+          "name": "duostrap-toolbar-button"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/toolbar/root.proto.ts",
+      "file": "packages/prototypes/duostrap/src/toolbar/root.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-toolbar-root"
+          "name": "duostrap-toolbar-root"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/toolbar/separator.proto.ts",
+      "file": "packages/prototypes/duostrap/src/toolbar/separator.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-toolbar-separator"
+          "name": "duostrap-toolbar-separator"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/tree/tree.proto.ts",
+      "file": "packages/prototypes/duostrap/src/tree/tree.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-tree-group"
+          "name": "duostrap-tree-group"
         },
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-tree-item"
+          "name": "duostrap-tree-item"
         },
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-tree-root"
+          "name": "duostrap-tree-root"
         },
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-tree-toggle"
+          "name": "duostrap-tree-toggle"
         }
       ]
     },
     {
-      "file": "packages/prototypes/bootstrap-2-3-2/src/virtual-list/virtual-list.proto.ts",
+      "file": "packages/prototypes/duostrap/src/virtual-list/virtual-list.proto.ts",
       "entries": [
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-virtual-list-content"
+          "name": "duostrap-virtual-list-content"
         },
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-virtual-list-root"
+          "name": "duostrap-virtual-list-root"
         },
         {
           "kind": "prototype",
-          "name": "bootstrap-2-3-2-virtual-list-viewport"
+          "name": "duostrap-virtual-list-viewport"
         }
       ]
     },

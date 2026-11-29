@@ -1,0 +1,62 @@
+id: P-DUOSTRAP-TABS-LIST
+type: prototype
+title: Duostrap Tabs list directly projects the Base Tabs protocol
+status: draft
+since: 0.3.0-alpha.1
+lifecycleRationale:
+  en: Draft extension inherits the existing draft Base Tabs definition; exact-commit native interaction/paint, generated preset and packed-consumer resource proof, and independent admission remain incomplete. Cataloging does not promote Base or family guarantees.
+summary: Direct Duostrap list with inherited Base ownership and a separately bounded family appearance.
+statement:
+  en: The List is the Base trigger collection and roving-focus host, not a selected-value owner. Consume asTabsList once. Preserve orientation-aware arrows, Home/End, loop, disabled-member exclusion, focus methods, a11yLabel and same-domain tablist relationships. Appearance must not install a second keyboard or collection owner.
+criteria:
+  - id: P-DUOSTRAP-TABS-LIST-BASE-INHERITANCE
+    text:
+      en: The List is the Base trigger collection and roving-focus host, not a selected-value owner. Consume asTabsList once. Preserve orientation-aware arrows, Home/End, loop, disabled-member exclusion, focus methods, a11yLabel and same-domain tablist relationships. Appearance must not install a second keyboard or collection owner.
+  - id: P-DUOSTRAP-TABS-LIST-DIRECT-ENTRY
+    text:
+      en: Expose the independently defined duostrap-tabs-list prototype and typed tabsList export through @proto.ui/prototypes-duostrap/tabs. This is a private source-only entry; registry publication or unsupported Compiler/non-Web admission must not be inferred.
+  - id: P-DUOSTRAP-TABS-LIST-VISUAL-DEFAULT
+    text:
+      en: 'With appearance=default, provide the Duostrap nav-tabs horizontal baseline: bottom structural rule and bottom-aligned labels. Theme-token colors and focus indication are Proto UI adaptations; no complete Bootstrap markup, plugin or pixel parity is claimed.'
+  - id: P-DUOSTRAP-TABS-LIST-APPEARANCE
+    text:
+      en: 'Accept appearance=default|underline with default as the omission behavior. Default preserves the family surface. Underline is a horizontal Runtime consumer opt-in: full-width transparent, borderless, non-wrapping text row, 24px label gap and horizontal overflow on narrow hosts. It must retain Base roving, orientation and naming semantics; it is not a claim of upstream line-variant or vertical visual parity. Each change withdraws the previous appearance contribution and restores the default surface when reversed.'
+  - id: P-DUOSTRAP-TABS-LIST-VARIANT
+    text:
+      en: 'With appearance=default, accept variant=default|line and propagate the selected list variant through private family context to descendant Triggers. variant=line renders a transparent Bootstrap line strip with a subtle bottom hairline (`border-b border-border`), preserving Base roving, orientation and naming semantics for dogfood consumers such as RuntimeBox.'
+      zh-CN: '在 appearance=default 下支持 variant=default|line，并通过家族内部 context 向后代 Trigger 传递当前 variant。variant=line 呈现透明的 Bootstrap 线条标签条（带底部 `border-b border-border` 细线），在 RuntimeBox 等自举场景中保持 Base 语义不变。'
+openQuestions:
+  - id: P-DUOSTRAP-TABS-LIST-Q-ADMISSION
+    question:
+      en: When do exact-source native interaction and same-state screenshots, generated/published-resource closure and independent review support admission?
+    blocks:
+      - activation:P-DUOSTRAP-TABS-LIST
+sources:
+  - path: spec/prototypes/P-BASE-TABS-LIST.yaml
+  - path: packages/prototypes/duostrap/src/tabs/list.proto.ts
+  - path: packages/prototypes/duostrap/src/tabs/index.ts
+  - path: https://github.com/twbs/bootstrap/blob/v2.3.2/less/navs.less
+    label: Fixed Apache-2.0 historical visual reference; no third-party code executed or full plugin compatibility claimed
+dependsOn:
+  contracts:
+    - C-AS-HOOK-0001
+    - C-RULE-INTENT-FEEDBACK-STYLE-0001
+inherits:
+  prototypes:
+    - P-BASE-TABS-LIST
+verifies:
+  tests:
+    - T-RUNTIME-TABS-APPEARANCE-0001
+revisions:
+  - version: 0.3.0
+    change: refined
+    summary: Add variant=default|line with private family list-to-trigger context for dogfood RuntimeBox Tabs while keeping appearance=underline compatibility.
+  - version: 0.3.0-alpha.1
+    change: introduced
+    summary: Catalog inherited Base responsibilities and family appearance independently from source realization; retain draft evidence gates.
+tags:
+  - prototype
+  - duostrap
+  - tabs
+  - list
+  - projection

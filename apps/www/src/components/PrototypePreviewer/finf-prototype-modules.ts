@@ -120,161 +120,161 @@ export const finfPrototypeModules: Record<string, () => Promise<void>> = {
     const module = await import('@proto.ui/prototypes-shadcn/input-shell');
     registerExactPrototype('shadcn-input-shell-control', module.inputShellControl);
   },
-  'bootstrap-2-3-2-async-region-root': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/async-region');
-    registerExactPrototype('bootstrap-2-3-2-async-region-root', module.asyncRegionRoot);
+  'duostrap-async-region-root': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/async-region');
+    registerExactPrototype('duostrap-async-region-root', module.asyncRegionRoot);
   },
-  'bootstrap-2-3-2-live-region-root': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/live-region');
-    registerExactPrototype('bootstrap-2-3-2-live-region-root', module.liveRegionRoot);
+  'duostrap-live-region-root': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/live-region');
+    registerExactPrototype('duostrap-live-region-root', module.liveRegionRoot);
   },
-  'bootstrap-2-3-2-image-root': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/image');
-    registerExactPrototype('bootstrap-2-3-2-image-root', module.imageRoot);
+  'duostrap-image-root': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/image');
+    registerExactPrototype('duostrap-image-root', module.imageRoot);
   },
-  'bootstrap-2-3-2-table-root': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/table');
-    registerExactPrototype('bootstrap-2-3-2-table-root', module.tableRoot);
+  'duostrap-table-root': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/table');
+    registerExactPrototype('duostrap-table-root', module.tableRoot);
   },
-  'bootstrap-2-3-2-table-caption': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/table');
-    registerExactPrototype('bootstrap-2-3-2-table-caption', module.tableCaption);
+  'duostrap-table-caption': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/table');
+    registerExactPrototype('duostrap-table-caption', module.tableCaption);
   },
-  'bootstrap-2-3-2-table-row': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/table');
-    registerExactPrototype('bootstrap-2-3-2-table-row', module.tableRow);
+  'duostrap-table-row': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/table');
+    registerExactPrototype('duostrap-table-row', module.tableRow);
   },
-  'bootstrap-2-3-2-table-header-cell': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/table');
-    registerExactPrototype('bootstrap-2-3-2-table-header-cell', module.tableHeaderCell);
+  'duostrap-table-header-cell': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/table');
+    registerExactPrototype('duostrap-table-header-cell', module.tableHeaderCell);
   },
-  'bootstrap-2-3-2-table-cell': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/table');
-    registerExactPrototype('bootstrap-2-3-2-table-cell', module.tableCell);
+  'duostrap-table-cell': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/table');
+    registerExactPrototype('duostrap-table-cell', module.tableCell);
   },
-  'bootstrap-2-3-2-transition': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/transition');
-    registerExactPrototype('bootstrap-2-3-2-transition', module.transition);
+  'duostrap-transition': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/transition');
+    registerExactPrototype('duostrap-transition', module.transition);
   },
-  'bootstrap-2-3-2-slider-values-root': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/slider');
-    registerExactPrototype('bootstrap-2-3-2-slider-values-root', module.sliderValuesRoot);
+  'duostrap-slider-values-root': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/slider');
+    registerExactPrototype('duostrap-slider-values-root', module.sliderValuesRoot);
   },
-  'bootstrap-2-3-2-slider-values-track': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/slider');
-    registerExactPrototype('bootstrap-2-3-2-slider-values-track', module.sliderValuesTrack);
+  'duostrap-slider-values-track': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/slider');
+    registerExactPrototype('duostrap-slider-values-track', module.sliderValuesTrack);
   },
-  'bootstrap-2-3-2-slider-values-thumb': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/slider');
-    registerExactPrototype('bootstrap-2-3-2-slider-values-thumb', module.sliderValuesThumb);
+  'duostrap-slider-values-thumb': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/slider');
+    registerExactPrototype('duostrap-slider-values-thumb', module.sliderValuesThumb);
   },
-  'bootstrap-2-3-2-slider-values-indicator': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/slider');
-    registerExactPrototype('bootstrap-2-3-2-slider-values-indicator', module.sliderValuesIndicator);
+  'duostrap-slider-values-indicator': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/slider');
+    registerExactPrototype('duostrap-slider-values-indicator', module.sliderValuesIndicator);
   },
-  'bootstrap-2-3-2-slider-values-label': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/slider');
-    registerExactPrototype('bootstrap-2-3-2-slider-values-label', module.sliderValuesLabel);
+  'duostrap-slider-values-label': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/slider');
+    registerExactPrototype('duostrap-slider-values-label', module.sliderValuesLabel);
   },
-  'bootstrap-2-3-2-slider-values-value': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/slider');
-    registerExactPrototype('bootstrap-2-3-2-slider-values-value', module.sliderValuesValue);
+  'duostrap-slider-values-value': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/slider');
+    registerExactPrototype('duostrap-slider-values-value', module.sliderValuesValue);
   },
-  'bootstrap-2-3-2-dialog-root': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/dialog');
-    registerExactPrototype('bootstrap-2-3-2-dialog-root', module.dialogRoot);
+  'duostrap-dialog-root': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/dialog');
+    registerExactPrototype('duostrap-dialog-root', module.dialogRoot);
   },
-  'bootstrap-2-3-2-dialog-trigger': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/dialog');
-    registerExactPrototype('bootstrap-2-3-2-dialog-trigger', module.dialogTrigger);
+  'duostrap-dialog-trigger': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/dialog');
+    registerExactPrototype('duostrap-dialog-trigger', module.dialogTrigger);
   },
-  'bootstrap-2-3-2-dialog-mask': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/dialog');
-    registerExactPrototype('bootstrap-2-3-2-dialog-mask', module.dialogMask);
+  'duostrap-dialog-mask': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/dialog');
+    registerExactPrototype('duostrap-dialog-mask', module.dialogMask);
   },
-  'bootstrap-2-3-2-dialog-content': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/dialog');
-    registerExactPrototype('bootstrap-2-3-2-dialog-content', module.dialogContent);
+  'duostrap-dialog-content': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/dialog');
+    registerExactPrototype('duostrap-dialog-content', module.dialogContent);
   },
-  'bootstrap-2-3-2-dialog-title': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/dialog');
-    registerExactPrototype('bootstrap-2-3-2-dialog-title', module.dialogTitle);
+  'duostrap-dialog-title': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/dialog');
+    registerExactPrototype('duostrap-dialog-title', module.dialogTitle);
   },
-  'bootstrap-2-3-2-dialog-description': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/dialog');
-    registerExactPrototype('bootstrap-2-3-2-dialog-description', module.dialogDescription);
+  'duostrap-dialog-description': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/dialog');
+    registerExactPrototype('duostrap-dialog-description', module.dialogDescription);
   },
-  'bootstrap-2-3-2-dialog-close': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/dialog');
-    registerExactPrototype('bootstrap-2-3-2-dialog-close', module.dialogClose);
+  'duostrap-dialog-close': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/dialog');
+    registerExactPrototype('duostrap-dialog-close', module.dialogClose);
   },
-  'bootstrap-2-3-2-dialog-close-icon': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/dialog');
-    registerExactPrototype('bootstrap-2-3-2-dialog-close-icon', module.dialogCloseIcon);
+  'duostrap-dialog-close-icon': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/dialog');
+    registerExactPrototype('duostrap-dialog-close-icon', module.dialogCloseIcon);
   },
-  'bootstrap-2-3-2-dialog-header': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/dialog');
-    registerExactPrototype('bootstrap-2-3-2-dialog-header', module.dialogHeader);
+  'duostrap-dialog-header': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/dialog');
+    registerExactPrototype('duostrap-dialog-header', module.dialogHeader);
   },
-  'bootstrap-2-3-2-dialog-footer': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/dialog');
-    registerExactPrototype('bootstrap-2-3-2-dialog-footer', module.dialogFooter);
+  'duostrap-dialog-footer': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/dialog');
+    registerExactPrototype('duostrap-dialog-footer', module.dialogFooter);
   },
-  'bootstrap-2-3-2-hover-card-root': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/hover-card');
-    registerExactPrototype('bootstrap-2-3-2-hover-card-root', module.hoverCardRoot);
+  'duostrap-hover-card-root': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/hover-card');
+    registerExactPrototype('duostrap-hover-card-root', module.hoverCardRoot);
   },
-  'bootstrap-2-3-2-hover-card-trigger': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/hover-card');
-    registerExactPrototype('bootstrap-2-3-2-hover-card-trigger', module.hoverCardTrigger);
+  'duostrap-hover-card-trigger': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/hover-card');
+    registerExactPrototype('duostrap-hover-card-trigger', module.hoverCardTrigger);
   },
-  'bootstrap-2-3-2-hover-card-content': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/hover-card');
-    registerExactPrototype('bootstrap-2-3-2-hover-card-content', module.hoverCardContent);
+  'duostrap-hover-card-content': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/hover-card');
+    registerExactPrototype('duostrap-hover-card-content', module.hoverCardContent);
   },
-  'bootstrap-2-3-2-tooltip-group': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/tooltip');
-    registerExactPrototype('bootstrap-2-3-2-tooltip-group', module.tooltipGroup);
+  'duostrap-tooltip-group': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/tooltip');
+    registerExactPrototype('duostrap-tooltip-group', module.tooltipGroup);
   },
-  'bootstrap-2-3-2-tooltip-root': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/tooltip');
-    registerExactPrototype('bootstrap-2-3-2-tooltip-root', module.tooltipRoot);
+  'duostrap-tooltip-root': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/tooltip');
+    registerExactPrototype('duostrap-tooltip-root', module.tooltipRoot);
   },
-  'bootstrap-2-3-2-tooltip-trigger': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/tooltip');
-    registerExactPrototype('bootstrap-2-3-2-tooltip-trigger', module.tooltipTrigger);
+  'duostrap-tooltip-trigger': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/tooltip');
+    registerExactPrototype('duostrap-tooltip-trigger', module.tooltipTrigger);
   },
-  'bootstrap-2-3-2-tooltip-content': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/tooltip');
-    registerExactPrototype('bootstrap-2-3-2-tooltip-content', module.tooltipContent);
+  'duostrap-tooltip-content': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/tooltip');
+    registerExactPrototype('duostrap-tooltip-content', module.tooltipContent);
   },
-  'bootstrap-2-3-2-radio-group-root': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/radio-group');
-    registerExactPrototype('bootstrap-2-3-2-radio-group-root', module.radioGroupRoot);
+  'duostrap-radio-group-root': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/radio-group');
+    registerExactPrototype('duostrap-radio-group-root', module.radioGroupRoot);
   },
-  'bootstrap-2-3-2-radio-group-item': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/radio-group');
-    registerExactPrototype('bootstrap-2-3-2-radio-group-item', module.radioGroupItem);
+  'duostrap-radio-group-item': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/radio-group');
+    registerExactPrototype('duostrap-radio-group-item', module.radioGroupItem);
   },
-  'bootstrap-2-3-2-radio-group-indicator': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/radio-group');
-    registerExactPrototype('bootstrap-2-3-2-radio-group-indicator', module.radioGroupIndicator);
+  'duostrap-radio-group-indicator': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/radio-group');
+    registerExactPrototype('duostrap-radio-group-indicator', module.radioGroupIndicator);
   },
-  'bootstrap-2-3-2-scroll-area-root': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/scroll-area');
-    registerExactPrototype('bootstrap-2-3-2-scroll-area-root', module.scrollAreaRoot);
+  'duostrap-scroll-area-root': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/scroll-area');
+    registerExactPrototype('duostrap-scroll-area-root', module.scrollAreaRoot);
   },
-  'bootstrap-2-3-2-scroll-area-viewport': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/scroll-area');
-    registerExactPrototype('bootstrap-2-3-2-scroll-area-viewport', module.scrollAreaViewport);
+  'duostrap-scroll-area-viewport': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/scroll-area');
+    registerExactPrototype('duostrap-scroll-area-viewport', module.scrollAreaViewport);
   },
-  'bootstrap-2-3-2-scroll-area-scrollbar': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/scroll-area');
-    registerExactPrototype('bootstrap-2-3-2-scroll-area-scrollbar', module.scrollAreaScrollbar);
+  'duostrap-scroll-area-scrollbar': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/scroll-area');
+    registerExactPrototype('duostrap-scroll-area-scrollbar', module.scrollAreaScrollbar);
   },
-  'bootstrap-2-3-2-scroll-area-thumb': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/scroll-area');
-    registerExactPrototype('bootstrap-2-3-2-scroll-area-thumb', module.scrollAreaThumb);
+  'duostrap-scroll-area-thumb': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/scroll-area');
+    registerExactPrototype('duostrap-scroll-area-thumb', module.scrollAreaThumb);
   },
   'liquid-glass-async-region-root': async () => {
     const module = await import('@proto.ui/prototypes-liquid-glass/async-region');
@@ -508,53 +508,53 @@ export const finfPrototypeModules: Record<string, () => Promise<void>> = {
     const module = await import('@proto.ui/prototypes-shadcn/tabs');
     registerExactPrototype('shadcn-tabs-indicator', module.shadcnTabsIndicator);
   },
-  'bootstrap-2-3-2-field-textarea': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/field');
-    registerExactPrototype('bootstrap-2-3-2-field-textarea', module.fieldTextarea);
+  'duostrap-field-textarea': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/field');
+    registerExactPrototype('duostrap-field-textarea', module.fieldTextarea);
   },
-  'bootstrap-2-3-2-field-select-trigger': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/field');
-    registerExactPrototype('bootstrap-2-3-2-field-select-trigger', module.fieldSelectTrigger);
+  'duostrap-field-select-trigger': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/field');
+    registerExactPrototype('duostrap-field-select-trigger', module.fieldSelectTrigger);
   },
-  'bootstrap-2-3-2-field-switch': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/field');
-    registerExactPrototype('bootstrap-2-3-2-field-switch', module.fieldSwitch);
+  'duostrap-field-switch': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/field');
+    registerExactPrototype('duostrap-field-switch', module.fieldSwitch);
   },
-  'bootstrap-2-3-2-tabs-indicator': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/tabs');
-    registerExactPrototype('bootstrap-2-3-2-tabs-indicator', module.tabsIndicator);
+  'duostrap-tabs-indicator': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/tabs');
+    registerExactPrototype('duostrap-tabs-indicator', module.tabsIndicator);
   },
-  'bootstrap-2-3-2-select-surface': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/select');
-    registerExactPrototype('bootstrap-2-3-2-select-surface', module.selectSurface);
+  'duostrap-select-surface': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/select');
+    registerExactPrototype('duostrap-select-surface', module.selectSurface);
   },
-  'bootstrap-2-3-2-select-viewport': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/select');
-    registerExactPrototype('bootstrap-2-3-2-select-viewport', module.selectViewport);
+  'duostrap-select-viewport': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/select');
+    registerExactPrototype('duostrap-select-viewport', module.selectViewport);
   },
-  'bootstrap-2-3-2-select-item-text': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/select');
-    registerExactPrototype('bootstrap-2-3-2-select-item-text', module.selectItemText);
+  'duostrap-select-item-text': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/select');
+    registerExactPrototype('duostrap-select-item-text', module.selectItemText);
   },
-  'bootstrap-2-3-2-select-group': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/select');
-    registerExactPrototype('bootstrap-2-3-2-select-group', module.selectGroup);
+  'duostrap-select-group': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/select');
+    registerExactPrototype('duostrap-select-group', module.selectGroup);
   },
-  'bootstrap-2-3-2-select-label': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/select');
-    registerExactPrototype('bootstrap-2-3-2-select-label', module.selectLabel);
+  'duostrap-select-label': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/select');
+    registerExactPrototype('duostrap-select-label', module.selectLabel);
   },
-  'bootstrap-2-3-2-select-separator': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/select');
-    registerExactPrototype('bootstrap-2-3-2-select-separator', module.selectSeparator);
+  'duostrap-select-separator': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/select');
+    registerExactPrototype('duostrap-select-separator', module.selectSeparator);
   },
-  'bootstrap-2-3-2-drawer-header': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/drawer');
-    registerExactPrototype('bootstrap-2-3-2-drawer-header', module.drawerHeader);
+  'duostrap-drawer-header': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/drawer');
+    registerExactPrototype('duostrap-drawer-header', module.drawerHeader);
   },
-  'bootstrap-2-3-2-drawer-footer': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/drawer');
-    registerExactPrototype('bootstrap-2-3-2-drawer-footer', module.drawerFooter);
+  'duostrap-drawer-footer': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/drawer');
+    registerExactPrototype('duostrap-drawer-footer', module.drawerFooter);
   },
   'liquid-glass-field-textarea': async () => {
     const module = await import('@proto.ui/prototypes-liquid-glass/field');
@@ -720,44 +720,44 @@ export const finfPrototypeModules: Record<string, () => Promise<void>> = {
     const module = await import('@proto.ui/prototypes-brutalist/alert-dialog');
     registerExactPrototype('brutalist-alert-dialog-mask', module.alertDialogMask);
   },
-  'bootstrap-2-3-2-alert-dialog-root': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/alert-dialog');
-    registerExactPrototype('bootstrap-2-3-2-alert-dialog-root', module.alertDialogRoot);
+  'duostrap-alert-dialog-root': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/alert-dialog');
+    registerExactPrototype('duostrap-alert-dialog-root', module.alertDialogRoot);
   },
-  'bootstrap-2-3-2-alert-dialog-trigger': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/alert-dialog');
-    registerExactPrototype('bootstrap-2-3-2-alert-dialog-trigger', module.alertDialogTrigger);
+  'duostrap-alert-dialog-trigger': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/alert-dialog');
+    registerExactPrototype('duostrap-alert-dialog-trigger', module.alertDialogTrigger);
   },
-  'bootstrap-2-3-2-alert-dialog-footer': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/alert-dialog');
-    registerExactPrototype('bootstrap-2-3-2-alert-dialog-footer', module.alertDialogFooter);
+  'duostrap-alert-dialog-footer': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/alert-dialog');
+    registerExactPrototype('duostrap-alert-dialog-footer', module.alertDialogFooter);
   },
-  'bootstrap-2-3-2-alert-dialog-content': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/alert-dialog');
-    registerExactPrototype('bootstrap-2-3-2-alert-dialog-content', module.alertDialogContent);
+  'duostrap-alert-dialog-content': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/alert-dialog');
+    registerExactPrototype('duostrap-alert-dialog-content', module.alertDialogContent);
   },
-  'bootstrap-2-3-2-alert-dialog-title': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/alert-dialog');
-    registerExactPrototype('bootstrap-2-3-2-alert-dialog-title', module.alertDialogTitle);
+  'duostrap-alert-dialog-title': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/alert-dialog');
+    registerExactPrototype('duostrap-alert-dialog-title', module.alertDialogTitle);
   },
-  'bootstrap-2-3-2-alert-dialog-description': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/alert-dialog');
+  'duostrap-alert-dialog-description': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/alert-dialog');
     registerExactPrototype(
-      'bootstrap-2-3-2-alert-dialog-description',
+      'duostrap-alert-dialog-description',
       module.alertDialogDescription
     );
   },
-  'bootstrap-2-3-2-alert-dialog-cancel': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/alert-dialog');
-    registerExactPrototype('bootstrap-2-3-2-alert-dialog-cancel', module.alertDialogCancel);
+  'duostrap-alert-dialog-cancel': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/alert-dialog');
+    registerExactPrototype('duostrap-alert-dialog-cancel', module.alertDialogCancel);
   },
-  'bootstrap-2-3-2-alert-dialog-action': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/alert-dialog');
-    registerExactPrototype('bootstrap-2-3-2-alert-dialog-action', module.alertDialogAction);
+  'duostrap-alert-dialog-action': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/alert-dialog');
+    registerExactPrototype('duostrap-alert-dialog-action', module.alertDialogAction);
   },
-  'bootstrap-2-3-2-alert-dialog-mask': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/alert-dialog');
-    registerExactPrototype('bootstrap-2-3-2-alert-dialog-mask', module.alertDialogMask);
+  'duostrap-alert-dialog-mask': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/alert-dialog');
+    registerExactPrototype('duostrap-alert-dialog-mask', module.alertDialogMask);
   },
   'liquid-glass-alert-dialog-root': async () => {
     const module = await import('@proto.ui/prototypes-liquid-glass/alert-dialog');
@@ -903,37 +903,37 @@ export const finfPrototypeModules: Record<string, () => Promise<void>> = {
     const module = await import('@proto.ui/prototypes-brutalist/drawer');
     registerExactPrototype('brutalist-drawer-footer', module.drawerFooter);
   },
-  'bootstrap-2-3-2-drawer-root': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/drawer');
-    registerExactPrototype('bootstrap-2-3-2-drawer-root', module.drawerRoot);
+  'duostrap-drawer-root': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/drawer');
+    registerExactPrototype('duostrap-drawer-root', module.drawerRoot);
   },
-  'bootstrap-2-3-2-drawer-trigger': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/drawer');
-    registerExactPrototype('bootstrap-2-3-2-drawer-trigger', module.drawerTrigger);
+  'duostrap-drawer-trigger': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/drawer');
+    registerExactPrototype('duostrap-drawer-trigger', module.drawerTrigger);
   },
-  'bootstrap-2-3-2-drawer-content': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/drawer');
-    registerExactPrototype('bootstrap-2-3-2-drawer-content', module.drawerContent);
+  'duostrap-drawer-content': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/drawer');
+    registerExactPrototype('duostrap-drawer-content', module.drawerContent);
   },
-  'bootstrap-2-3-2-drawer-title': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/drawer');
-    registerExactPrototype('bootstrap-2-3-2-drawer-title', module.drawerTitle);
+  'duostrap-drawer-title': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/drawer');
+    registerExactPrototype('duostrap-drawer-title', module.drawerTitle);
   },
-  'bootstrap-2-3-2-drawer-description': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/drawer');
-    registerExactPrototype('bootstrap-2-3-2-drawer-description', module.drawerDescription);
+  'duostrap-drawer-description': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/drawer');
+    registerExactPrototype('duostrap-drawer-description', module.drawerDescription);
   },
-  'bootstrap-2-3-2-drawer-close': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/drawer');
-    registerExactPrototype('bootstrap-2-3-2-drawer-close', module.drawerClose);
+  'duostrap-drawer-close': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/drawer');
+    registerExactPrototype('duostrap-drawer-close', module.drawerClose);
   },
-  'bootstrap-2-3-2-drawer-mask': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/drawer');
-    registerExactPrototype('bootstrap-2-3-2-drawer-mask', module.drawerMask);
+  'duostrap-drawer-mask': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/drawer');
+    registerExactPrototype('duostrap-drawer-mask', module.drawerMask);
   },
-  'bootstrap-2-3-2-drawer-handle': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/drawer');
-    registerExactPrototype('bootstrap-2-3-2-drawer-handle', module.drawerHandle);
+  'duostrap-drawer-handle': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/drawer');
+    registerExactPrototype('duostrap-drawer-handle', module.drawerHandle);
   },
   'liquid-glass-drawer-root': async () => {
     const module = await import('@proto.ui/prototypes-liquid-glass/drawer');
@@ -1039,29 +1039,29 @@ export const finfPrototypeModules: Record<string, () => Promise<void>> = {
     const module = await import('@proto.ui/prototypes-brutalist/popover');
     registerExactPrototype('brutalist-popover-close', module.popoverClose);
   },
-  'bootstrap-2-3-2-popover-root': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/popover');
-    registerExactPrototype('bootstrap-2-3-2-popover-root', module.popoverRoot);
+  'duostrap-popover-root': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/popover');
+    registerExactPrototype('duostrap-popover-root', module.popoverRoot);
   },
-  'bootstrap-2-3-2-popover-trigger': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/popover');
-    registerExactPrototype('bootstrap-2-3-2-popover-trigger', module.popoverTrigger);
+  'duostrap-popover-trigger': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/popover');
+    registerExactPrototype('duostrap-popover-trigger', module.popoverTrigger);
   },
-  'bootstrap-2-3-2-popover-content': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/popover');
-    registerExactPrototype('bootstrap-2-3-2-popover-content', module.popoverContent);
+  'duostrap-popover-content': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/popover');
+    registerExactPrototype('duostrap-popover-content', module.popoverContent);
   },
-  'bootstrap-2-3-2-popover-title': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/popover');
-    registerExactPrototype('bootstrap-2-3-2-popover-title', module.popoverTitle);
+  'duostrap-popover-title': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/popover');
+    registerExactPrototype('duostrap-popover-title', module.popoverTitle);
   },
-  'bootstrap-2-3-2-popover-description': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/popover');
-    registerExactPrototype('bootstrap-2-3-2-popover-description', module.popoverDescription);
+  'duostrap-popover-description': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/popover');
+    registerExactPrototype('duostrap-popover-description', module.popoverDescription);
   },
-  'bootstrap-2-3-2-popover-close': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/popover');
-    registerExactPrototype('bootstrap-2-3-2-popover-close', module.popoverClose);
+  'duostrap-popover-close': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/popover');
+    registerExactPrototype('duostrap-popover-close', module.popoverClose);
   },
   'liquid-glass-popover-root': async () => {
     const module = await import('@proto.ui/prototypes-liquid-glass/popover');
@@ -1111,13 +1111,13 @@ export const finfPrototypeModules: Record<string, () => Promise<void>> = {
     const module = await import('@proto.ui/prototypes-brutalist/toggle-group');
     registerExactPrototype('brutalist-toggle-group-item', module.toggleGroupItem);
   },
-  'bootstrap-2-3-2-toggle-group-root': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/toggle-group');
-    registerExactPrototype('bootstrap-2-3-2-toggle-group-root', module.toggleGroupRoot);
+  'duostrap-toggle-group-root': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/toggle-group');
+    registerExactPrototype('duostrap-toggle-group-root', module.toggleGroupRoot);
   },
-  'bootstrap-2-3-2-toggle-group-item': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/toggle-group');
-    registerExactPrototype('bootstrap-2-3-2-toggle-group-item', module.toggleGroupItem);
+  'duostrap-toggle-group-item': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/toggle-group');
+    registerExactPrototype('duostrap-toggle-group-item', module.toggleGroupItem);
   },
   'liquid-glass-toggle-group-root': async () => {
     const module = await import('@proto.ui/prototypes-liquid-glass/toggle-group');
@@ -1163,17 +1163,17 @@ export const finfPrototypeModules: Record<string, () => Promise<void>> = {
     const module = await import('@proto.ui/prototypes-brutalist/toolbar');
     registerExactPrototype('brutalist-toolbar-separator', module.toolbarSeparator);
   },
-  'bootstrap-2-3-2-toolbar-root': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/toolbar');
-    registerExactPrototype('bootstrap-2-3-2-toolbar-root', module.toolbarRoot);
+  'duostrap-toolbar-root': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/toolbar');
+    registerExactPrototype('duostrap-toolbar-root', module.toolbarRoot);
   },
-  'bootstrap-2-3-2-toolbar-button': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/toolbar');
-    registerExactPrototype('bootstrap-2-3-2-toolbar-button', module.toolbarButton);
+  'duostrap-toolbar-button': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/toolbar');
+    registerExactPrototype('duostrap-toolbar-button', module.toolbarButton);
   },
-  'bootstrap-2-3-2-toolbar-separator': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/toolbar');
-    registerExactPrototype('bootstrap-2-3-2-toolbar-separator', module.toolbarSeparator);
+  'duostrap-toolbar-separator': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/toolbar');
+    registerExactPrototype('duostrap-toolbar-separator', module.toolbarSeparator);
   },
   'liquid-glass-toolbar-root': async () => {
     const module = await import('@proto.ui/prototypes-liquid-glass/toolbar');
@@ -1259,29 +1259,29 @@ export const finfPrototypeModules: Record<string, () => Promise<void>> = {
     const module = await import('@proto.ui/prototypes-brutalist/toast');
     registerExactPrototype('brutalist-toast-close', module.toastClose);
   },
-  'bootstrap-2-3-2-toast-root': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/toast');
-    registerExactPrototype('bootstrap-2-3-2-toast-root', module.toastRoot);
+  'duostrap-toast-root': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/toast');
+    registerExactPrototype('duostrap-toast-root', module.toastRoot);
   },
-  'bootstrap-2-3-2-toast-viewport': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/toast');
-    registerExactPrototype('bootstrap-2-3-2-toast-viewport', module.toastViewport);
+  'duostrap-toast-viewport': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/toast');
+    registerExactPrototype('duostrap-toast-viewport', module.toastViewport);
   },
-  'bootstrap-2-3-2-toast-title': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/toast');
-    registerExactPrototype('bootstrap-2-3-2-toast-title', module.toastTitle);
+  'duostrap-toast-title': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/toast');
+    registerExactPrototype('duostrap-toast-title', module.toastTitle);
   },
-  'bootstrap-2-3-2-toast-description': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/toast');
-    registerExactPrototype('bootstrap-2-3-2-toast-description', module.toastDescription);
+  'duostrap-toast-description': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/toast');
+    registerExactPrototype('duostrap-toast-description', module.toastDescription);
   },
-  'bootstrap-2-3-2-toast-action': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/toast');
-    registerExactPrototype('bootstrap-2-3-2-toast-action', module.toastAction);
+  'duostrap-toast-action': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/toast');
+    registerExactPrototype('duostrap-toast-action', module.toastAction);
   },
-  'bootstrap-2-3-2-toast-close': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/toast');
-    registerExactPrototype('bootstrap-2-3-2-toast-close', module.toastClose);
+  'duostrap-toast-close': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/toast');
+    registerExactPrototype('duostrap-toast-close', module.toastClose);
   },
   'liquid-glass-toast-root': async () => {
     const module = await import('@proto.ui/prototypes-liquid-glass/toast');
@@ -1379,29 +1379,29 @@ export const finfPrototypeModules: Record<string, () => Promise<void>> = {
     const module = await import('@proto.ui/prototypes-brutalist/autocomplete');
     registerExactPrototype('brutalist-autocomplete-trigger', module.autocompleteTrigger);
   },
-  'bootstrap-2-3-2-autocomplete-root': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/autocomplete');
-    registerExactPrototype('bootstrap-2-3-2-autocomplete-root', module.autocompleteRoot);
+  'duostrap-autocomplete-root': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/autocomplete');
+    registerExactPrototype('duostrap-autocomplete-root', module.autocompleteRoot);
   },
-  'bootstrap-2-3-2-autocomplete-input': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/autocomplete');
-    registerExactPrototype('bootstrap-2-3-2-autocomplete-input', module.autocompleteInput);
+  'duostrap-autocomplete-input': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/autocomplete');
+    registerExactPrototype('duostrap-autocomplete-input', module.autocompleteInput);
   },
-  'bootstrap-2-3-2-autocomplete-content': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/autocomplete');
-    registerExactPrototype('bootstrap-2-3-2-autocomplete-content', module.autocompleteContent);
+  'duostrap-autocomplete-content': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/autocomplete');
+    registerExactPrototype('duostrap-autocomplete-content', module.autocompleteContent);
   },
-  'bootstrap-2-3-2-autocomplete-item': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/autocomplete');
-    registerExactPrototype('bootstrap-2-3-2-autocomplete-item', module.autocompleteItem);
+  'duostrap-autocomplete-item': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/autocomplete');
+    registerExactPrototype('duostrap-autocomplete-item', module.autocompleteItem);
   },
-  'bootstrap-2-3-2-autocomplete-empty': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/autocomplete');
-    registerExactPrototype('bootstrap-2-3-2-autocomplete-empty', module.autocompleteEmpty);
+  'duostrap-autocomplete-empty': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/autocomplete');
+    registerExactPrototype('duostrap-autocomplete-empty', module.autocompleteEmpty);
   },
-  'bootstrap-2-3-2-autocomplete-trigger': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/autocomplete');
-    registerExactPrototype('bootstrap-2-3-2-autocomplete-trigger', module.autocompleteTrigger);
+  'duostrap-autocomplete-trigger': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/autocomplete');
+    registerExactPrototype('duostrap-autocomplete-trigger', module.autocompleteTrigger);
   },
   'liquid-glass-autocomplete-root': async () => {
     const module = await import('@proto.ui/prototypes-liquid-glass/autocomplete');
@@ -1499,29 +1499,29 @@ export const finfPrototypeModules: Record<string, () => Promise<void>> = {
     const module = await import('@proto.ui/prototypes-brutalist/combobox');
     registerExactPrototype('brutalist-combobox-trigger', module.comboboxTrigger);
   },
-  'bootstrap-2-3-2-combobox-root': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/combobox');
-    registerExactPrototype('bootstrap-2-3-2-combobox-root', module.comboboxRoot);
+  'duostrap-combobox-root': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/combobox');
+    registerExactPrototype('duostrap-combobox-root', module.comboboxRoot);
   },
-  'bootstrap-2-3-2-combobox-input': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/combobox');
-    registerExactPrototype('bootstrap-2-3-2-combobox-input', module.comboboxInput);
+  'duostrap-combobox-input': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/combobox');
+    registerExactPrototype('duostrap-combobox-input', module.comboboxInput);
   },
-  'bootstrap-2-3-2-combobox-content': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/combobox');
-    registerExactPrototype('bootstrap-2-3-2-combobox-content', module.comboboxContent);
+  'duostrap-combobox-content': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/combobox');
+    registerExactPrototype('duostrap-combobox-content', module.comboboxContent);
   },
-  'bootstrap-2-3-2-combobox-item': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/combobox');
-    registerExactPrototype('bootstrap-2-3-2-combobox-item', module.comboboxItem);
+  'duostrap-combobox-item': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/combobox');
+    registerExactPrototype('duostrap-combobox-item', module.comboboxItem);
   },
-  'bootstrap-2-3-2-combobox-empty': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/combobox');
-    registerExactPrototype('bootstrap-2-3-2-combobox-empty', module.comboboxEmpty);
+  'duostrap-combobox-empty': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/combobox');
+    registerExactPrototype('duostrap-combobox-empty', module.comboboxEmpty);
   },
-  'bootstrap-2-3-2-combobox-trigger': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/combobox');
-    registerExactPrototype('bootstrap-2-3-2-combobox-trigger', module.comboboxTrigger);
+  'duostrap-combobox-trigger': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/combobox');
+    registerExactPrototype('duostrap-combobox-trigger', module.comboboxTrigger);
   },
   'liquid-glass-combobox-root': async () => {
     const module = await import('@proto.ui/prototypes-liquid-glass/combobox');
@@ -1615,25 +1615,25 @@ export const finfPrototypeModules: Record<string, () => Promise<void>> = {
     const module = await import('@proto.ui/prototypes-brutalist/command');
     registerExactPrototype('brutalist-command-empty', module.commandEmpty);
   },
-  'bootstrap-2-3-2-command-root': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/command');
-    registerExactPrototype('bootstrap-2-3-2-command-root', module.commandRoot);
+  'duostrap-command-root': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/command');
+    registerExactPrototype('duostrap-command-root', module.commandRoot);
   },
-  'bootstrap-2-3-2-command-input': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/command');
-    registerExactPrototype('bootstrap-2-3-2-command-input', module.commandInput);
+  'duostrap-command-input': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/command');
+    registerExactPrototype('duostrap-command-input', module.commandInput);
   },
-  'bootstrap-2-3-2-command-content': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/command');
-    registerExactPrototype('bootstrap-2-3-2-command-content', module.commandContent);
+  'duostrap-command-content': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/command');
+    registerExactPrototype('duostrap-command-content', module.commandContent);
   },
-  'bootstrap-2-3-2-command-item': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/command');
-    registerExactPrototype('bootstrap-2-3-2-command-item', module.commandItem);
+  'duostrap-command-item': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/command');
+    registerExactPrototype('duostrap-command-item', module.commandItem);
   },
-  'bootstrap-2-3-2-command-empty': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/command');
-    registerExactPrototype('bootstrap-2-3-2-command-empty', module.commandEmpty);
+  'duostrap-command-empty': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/command');
+    registerExactPrototype('duostrap-command-empty', module.commandEmpty);
   },
   'liquid-glass-command-root': async () => {
     const module = await import('@proto.ui/prototypes-liquid-glass/command');
@@ -1703,21 +1703,21 @@ export const finfPrototypeModules: Record<string, () => Promise<void>> = {
     const module = await import('@proto.ui/prototypes-brutalist/menubar');
     registerExactPrototype('brutalist-menubar-item', module.menubarItem);
   },
-  'bootstrap-2-3-2-menubar-root': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/menubar');
-    registerExactPrototype('bootstrap-2-3-2-menubar-root', module.menubarRoot);
+  'duostrap-menubar-root': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/menubar');
+    registerExactPrototype('duostrap-menubar-root', module.menubarRoot);
   },
-  'bootstrap-2-3-2-menubar-trigger': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/menubar');
-    registerExactPrototype('bootstrap-2-3-2-menubar-trigger', module.menubarTrigger);
+  'duostrap-menubar-trigger': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/menubar');
+    registerExactPrototype('duostrap-menubar-trigger', module.menubarTrigger);
   },
-  'bootstrap-2-3-2-menubar-content': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/menubar');
-    registerExactPrototype('bootstrap-2-3-2-menubar-content', module.menubarContent);
+  'duostrap-menubar-content': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/menubar');
+    registerExactPrototype('duostrap-menubar-content', module.menubarContent);
   },
-  'bootstrap-2-3-2-menubar-item': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/menubar');
-    registerExactPrototype('bootstrap-2-3-2-menubar-item', module.menubarItem);
+  'duostrap-menubar-item': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/menubar');
+    registerExactPrototype('duostrap-menubar-item', module.menubarItem);
   },
   'liquid-glass-menubar-root': async () => {
     const module = await import('@proto.ui/prototypes-liquid-glass/menubar');
@@ -1795,25 +1795,25 @@ export const finfPrototypeModules: Record<string, () => Promise<void>> = {
     const module = await import('@proto.ui/prototypes-brutalist/navigation-menu');
     registerExactPrototype('brutalist-navigation-menu-link', module.navigationMenuLink);
   },
-  'bootstrap-2-3-2-navigation-menu-root': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/navigation-menu');
-    registerExactPrototype('bootstrap-2-3-2-navigation-menu-root', module.navigationMenuRoot);
+  'duostrap-navigation-menu-root': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/navigation-menu');
+    registerExactPrototype('duostrap-navigation-menu-root', module.navigationMenuRoot);
   },
-  'bootstrap-2-3-2-navigation-menu-trigger': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/navigation-menu');
-    registerExactPrototype('bootstrap-2-3-2-navigation-menu-trigger', module.navigationMenuTrigger);
+  'duostrap-navigation-menu-trigger': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/navigation-menu');
+    registerExactPrototype('duostrap-navigation-menu-trigger', module.navigationMenuTrigger);
   },
-  'bootstrap-2-3-2-navigation-menu-content': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/navigation-menu');
-    registerExactPrototype('bootstrap-2-3-2-navigation-menu-content', module.navigationMenuContent);
+  'duostrap-navigation-menu-content': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/navigation-menu');
+    registerExactPrototype('duostrap-navigation-menu-content', module.navigationMenuContent);
   },
-  'bootstrap-2-3-2-navigation-menu-item': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/navigation-menu');
-    registerExactPrototype('bootstrap-2-3-2-navigation-menu-item', module.navigationMenuItem);
+  'duostrap-navigation-menu-item': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/navigation-menu');
+    registerExactPrototype('duostrap-navigation-menu-item', module.navigationMenuItem);
   },
-  'bootstrap-2-3-2-navigation-menu-link': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/navigation-menu');
-    registerExactPrototype('bootstrap-2-3-2-navigation-menu-link', module.navigationMenuLink);
+  'duostrap-navigation-menu-link': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/navigation-menu');
+    registerExactPrototype('duostrap-navigation-menu-link', module.navigationMenuLink);
   },
   'liquid-glass-navigation-menu-root': async () => {
     const module = await import('@proto.ui/prototypes-liquid-glass/navigation-menu');
@@ -1883,21 +1883,21 @@ export const finfPrototypeModules: Record<string, () => Promise<void>> = {
     const module = await import('@proto.ui/prototypes-brutalist/context-menu');
     registerExactPrototype('brutalist-context-menu-item', module.contextMenuItem);
   },
-  'bootstrap-2-3-2-context-menu-root': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/context-menu');
-    registerExactPrototype('bootstrap-2-3-2-context-menu-root', module.contextMenuRoot);
+  'duostrap-context-menu-root': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/context-menu');
+    registerExactPrototype('duostrap-context-menu-root', module.contextMenuRoot);
   },
-  'bootstrap-2-3-2-context-menu-trigger': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/context-menu');
-    registerExactPrototype('bootstrap-2-3-2-context-menu-trigger', module.contextMenuTrigger);
+  'duostrap-context-menu-trigger': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/context-menu');
+    registerExactPrototype('duostrap-context-menu-trigger', module.contextMenuTrigger);
   },
-  'bootstrap-2-3-2-context-menu-content': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/context-menu');
-    registerExactPrototype('bootstrap-2-3-2-context-menu-content', module.contextMenuContent);
+  'duostrap-context-menu-content': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/context-menu');
+    registerExactPrototype('duostrap-context-menu-content', module.contextMenuContent);
   },
-  'bootstrap-2-3-2-context-menu-item': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/context-menu');
-    registerExactPrototype('bootstrap-2-3-2-context-menu-item', module.contextMenuItem);
+  'duostrap-context-menu-item': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/context-menu');
+    registerExactPrototype('duostrap-context-menu-item', module.contextMenuItem);
   },
   'liquid-glass-context-menu-root': async () => {
     const module = await import('@proto.ui/prototypes-liquid-glass/context-menu');
@@ -2395,157 +2395,157 @@ export const finfPrototypeModules: Record<string, () => Promise<void>> = {
     const module = await import('@proto.ui/prototypes-brutalist/input-otp');
     registerExactPrototype('brutalist-input-otp-control', module.inputOtpControl);
   },
-  'bootstrap-2-3-2-progress-root': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/progress');
-    registerExactPrototype('bootstrap-2-3-2-progress-root', module.progressRoot);
+  'duostrap-progress-root': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/progress');
+    registerExactPrototype('duostrap-progress-root', module.progressRoot);
   },
-  'bootstrap-2-3-2-progress-label': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/progress');
-    registerExactPrototype('bootstrap-2-3-2-progress-label', module.progressLabel);
+  'duostrap-progress-label': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/progress');
+    registerExactPrototype('duostrap-progress-label', module.progressLabel);
   },
-  'bootstrap-2-3-2-progress-track': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/progress');
-    registerExactPrototype('bootstrap-2-3-2-progress-track', module.progressTrack);
+  'duostrap-progress-track': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/progress');
+    registerExactPrototype('duostrap-progress-track', module.progressTrack);
   },
-  'bootstrap-2-3-2-progress-indicator': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/progress');
-    registerExactPrototype('bootstrap-2-3-2-progress-indicator', module.progressIndicator);
+  'duostrap-progress-indicator': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/progress');
+    registerExactPrototype('duostrap-progress-indicator', module.progressIndicator);
   },
-  'bootstrap-2-3-2-progress-value': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/progress');
-    registerExactPrototype('bootstrap-2-3-2-progress-value', module.progressValue);
+  'duostrap-progress-value': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/progress');
+    registerExactPrototype('duostrap-progress-value', module.progressValue);
   },
-  'bootstrap-2-3-2-meter-root': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/meter');
-    registerExactPrototype('bootstrap-2-3-2-meter-root', module.meterRoot);
+  'duostrap-meter-root': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/meter');
+    registerExactPrototype('duostrap-meter-root', module.meterRoot);
   },
-  'bootstrap-2-3-2-meter-label': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/meter');
-    registerExactPrototype('bootstrap-2-3-2-meter-label', module.meterLabel);
+  'duostrap-meter-label': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/meter');
+    registerExactPrototype('duostrap-meter-label', module.meterLabel);
   },
-  'bootstrap-2-3-2-meter-track': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/meter');
-    registerExactPrototype('bootstrap-2-3-2-meter-track', module.meterTrack);
+  'duostrap-meter-track': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/meter');
+    registerExactPrototype('duostrap-meter-track', module.meterTrack);
   },
-  'bootstrap-2-3-2-meter-indicator': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/meter');
-    registerExactPrototype('bootstrap-2-3-2-meter-indicator', module.meterIndicator);
+  'duostrap-meter-indicator': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/meter');
+    registerExactPrototype('duostrap-meter-indicator', module.meterIndicator);
   },
-  'bootstrap-2-3-2-meter-value': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/meter');
-    registerExactPrototype('bootstrap-2-3-2-meter-value', module.meterValue);
+  'duostrap-meter-value': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/meter');
+    registerExactPrototype('duostrap-meter-value', module.meterValue);
   },
-  'bootstrap-2-3-2-fieldset-root': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/fieldset');
-    registerExactPrototype('bootstrap-2-3-2-fieldset-root', module.fieldsetRoot);
+  'duostrap-fieldset-root': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/fieldset');
+    registerExactPrototype('duostrap-fieldset-root', module.fieldsetRoot);
   },
-  'bootstrap-2-3-2-fieldset-legend': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/fieldset');
-    registerExactPrototype('bootstrap-2-3-2-fieldset-legend', module.fieldsetLegend);
+  'duostrap-fieldset-legend': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/fieldset');
+    registerExactPrototype('duostrap-fieldset-legend', module.fieldsetLegend);
   },
-  'bootstrap-2-3-2-fieldset-description': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/fieldset');
-    registerExactPrototype('bootstrap-2-3-2-fieldset-description', module.fieldsetDescription);
+  'duostrap-fieldset-description': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/fieldset');
+    registerExactPrototype('duostrap-fieldset-description', module.fieldsetDescription);
   },
-  'bootstrap-2-3-2-form-root': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/form');
-    registerExactPrototype('bootstrap-2-3-2-form-root', module.formRoot);
+  'duostrap-form-root': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/form');
+    registerExactPrototype('duostrap-form-root', module.formRoot);
   },
-  'bootstrap-2-3-2-form-field': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/form');
-    registerExactPrototype('bootstrap-2-3-2-form-field', module.formField);
+  'duostrap-form-field': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/form');
+    registerExactPrototype('duostrap-form-field', module.formField);
   },
-  'bootstrap-2-3-2-form-submit': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/form');
-    registerExactPrototype('bootstrap-2-3-2-form-submit', module.formSubmit);
+  'duostrap-form-submit': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/form');
+    registerExactPrototype('duostrap-form-submit', module.formSubmit);
   },
-  'bootstrap-2-3-2-form-reset': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/form');
-    registerExactPrototype('bootstrap-2-3-2-form-reset', module.formReset);
+  'duostrap-form-reset': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/form');
+    registerExactPrototype('duostrap-form-reset', module.formReset);
   },
-  'bootstrap-2-3-2-checkbox-group-root': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/checkbox-group');
-    registerExactPrototype('bootstrap-2-3-2-checkbox-group-root', module.checkboxGroupRoot);
+  'duostrap-checkbox-group-root': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/checkbox-group');
+    registerExactPrototype('duostrap-checkbox-group-root', module.checkboxGroupRoot);
   },
-  'bootstrap-2-3-2-checkbox-group-item': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/checkbox-group');
-    registerExactPrototype('bootstrap-2-3-2-checkbox-group-item', module.checkboxGroupItem);
+  'duostrap-checkbox-group-item': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/checkbox-group');
+    registerExactPrototype('duostrap-checkbox-group-item', module.checkboxGroupItem);
   },
-  'bootstrap-2-3-2-checkbox-group-all': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/checkbox-group');
-    registerExactPrototype('bootstrap-2-3-2-checkbox-group-all', module.checkboxGroupAll);
+  'duostrap-checkbox-group-all': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/checkbox-group');
+    registerExactPrototype('duostrap-checkbox-group-all', module.checkboxGroupAll);
   },
-  'bootstrap-2-3-2-slider-root': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/slider');
-    registerExactPrototype('bootstrap-2-3-2-slider-root', module.sliderRoot);
+  'duostrap-slider-root': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/slider');
+    registerExactPrototype('duostrap-slider-root', module.sliderRoot);
   },
-  'bootstrap-2-3-2-slider-label': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/slider');
-    registerExactPrototype('bootstrap-2-3-2-slider-label', module.sliderLabel);
+  'duostrap-slider-label': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/slider');
+    registerExactPrototype('duostrap-slider-label', module.sliderLabel);
   },
-  'bootstrap-2-3-2-slider-track': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/slider');
-    registerExactPrototype('bootstrap-2-3-2-slider-track', module.sliderTrack);
+  'duostrap-slider-track': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/slider');
+    registerExactPrototype('duostrap-slider-track', module.sliderTrack);
   },
-  'bootstrap-2-3-2-slider-indicator': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/slider');
-    registerExactPrototype('bootstrap-2-3-2-slider-indicator', module.sliderIndicator);
+  'duostrap-slider-indicator': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/slider');
+    registerExactPrototype('duostrap-slider-indicator', module.sliderIndicator);
   },
-  'bootstrap-2-3-2-slider-thumb': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/slider');
-    registerExactPrototype('bootstrap-2-3-2-slider-thumb', module.sliderThumb);
+  'duostrap-slider-thumb': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/slider');
+    registerExactPrototype('duostrap-slider-thumb', module.sliderThumb);
   },
-  'bootstrap-2-3-2-slider-value': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/slider');
-    registerExactPrototype('bootstrap-2-3-2-slider-value', module.sliderValue);
+  'duostrap-slider-value': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/slider');
+    registerExactPrototype('duostrap-slider-value', module.sliderValue);
   },
-  'bootstrap-2-3-2-slider-field-thumb': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/slider');
-    registerExactPrototype('bootstrap-2-3-2-slider-field-thumb', module.sliderFieldThumb);
+  'duostrap-slider-field-thumb': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/slider');
+    registerExactPrototype('duostrap-slider-field-thumb', module.sliderFieldThumb);
   },
-  'bootstrap-2-3-2-number-field-root': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/number-field');
-    registerExactPrototype('bootstrap-2-3-2-number-field-root', module.numberFieldRoot);
+  'duostrap-number-field-root': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/number-field');
+    registerExactPrototype('duostrap-number-field-root', module.numberFieldRoot);
   },
-  'bootstrap-2-3-2-number-field-label': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/number-field');
-    registerExactPrototype('bootstrap-2-3-2-number-field-label', module.numberFieldLabel);
+  'duostrap-number-field-label': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/number-field');
+    registerExactPrototype('duostrap-number-field-label', module.numberFieldLabel);
   },
-  'bootstrap-2-3-2-number-field-input': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/number-field');
-    registerExactPrototype('bootstrap-2-3-2-number-field-input', module.numberFieldInput);
+  'duostrap-number-field-input': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/number-field');
+    registerExactPrototype('duostrap-number-field-input', module.numberFieldInput);
   },
-  'bootstrap-2-3-2-number-field-increment': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/number-field');
-    registerExactPrototype('bootstrap-2-3-2-number-field-increment', module.numberFieldIncrement);
+  'duostrap-number-field-increment': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/number-field');
+    registerExactPrototype('duostrap-number-field-increment', module.numberFieldIncrement);
   },
-  'bootstrap-2-3-2-number-field-decrement': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/number-field');
-    registerExactPrototype('bootstrap-2-3-2-number-field-decrement', module.numberFieldDecrement);
+  'duostrap-number-field-decrement': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/number-field');
+    registerExactPrototype('duostrap-number-field-decrement', module.numberFieldDecrement);
   },
-  'bootstrap-2-3-2-number-field-control': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/number-field');
-    registerExactPrototype('bootstrap-2-3-2-number-field-control', module.numberFieldControl);
+  'duostrap-number-field-control': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/number-field');
+    registerExactPrototype('duostrap-number-field-control', module.numberFieldControl);
   },
-  'bootstrap-2-3-2-input-otp-root': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/input-otp');
-    registerExactPrototype('bootstrap-2-3-2-input-otp-root', module.inputOtpRoot);
+  'duostrap-input-otp-root': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/input-otp');
+    registerExactPrototype('duostrap-input-otp-root', module.inputOtpRoot);
   },
-  'bootstrap-2-3-2-input-otp-input': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/input-otp');
-    registerExactPrototype('bootstrap-2-3-2-input-otp-input', module.inputOtpInput);
+  'duostrap-input-otp-input': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/input-otp');
+    registerExactPrototype('duostrap-input-otp-input', module.inputOtpInput);
   },
-  'bootstrap-2-3-2-input-otp-slot': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/input-otp');
-    registerExactPrototype('bootstrap-2-3-2-input-otp-slot', module.inputOtpSlot);
+  'duostrap-input-otp-slot': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/input-otp');
+    registerExactPrototype('duostrap-input-otp-slot', module.inputOtpSlot);
   },
-  'bootstrap-2-3-2-input-otp-separator': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/input-otp');
-    registerExactPrototype('bootstrap-2-3-2-input-otp-separator', module.inputOtpSeparator);
+  'duostrap-input-otp-separator': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/input-otp');
+    registerExactPrototype('duostrap-input-otp-separator', module.inputOtpSeparator);
   },
-  'bootstrap-2-3-2-input-otp-control': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/input-otp');
-    registerExactPrototype('bootstrap-2-3-2-input-otp-control', module.inputOtpControl);
+  'duostrap-input-otp-control': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/input-otp');
+    registerExactPrototype('duostrap-input-otp-control', module.inputOtpControl);
   },
   'liquid-glass-progress-root': async () => {
     const module = await import('@proto.ui/prototypes-liquid-glass/progress');
@@ -2783,33 +2783,33 @@ export const finfPrototypeModules: Record<string, () => Promise<void>> = {
     const module = await import('@proto.ui/prototypes-brutalist/calendar');
     registerExactPrototype('brutalist-calendar-next', module.calendarNext);
   },
-  'bootstrap-2-3-2-calendar-root': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/calendar');
-    registerExactPrototype('bootstrap-2-3-2-calendar-root', module.calendarRoot);
+  'duostrap-calendar-root': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/calendar');
+    registerExactPrototype('duostrap-calendar-root', module.calendarRoot);
   },
-  'bootstrap-2-3-2-calendar-grid': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/calendar');
-    registerExactPrototype('bootstrap-2-3-2-calendar-grid', module.calendarGrid);
+  'duostrap-calendar-grid': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/calendar');
+    registerExactPrototype('duostrap-calendar-grid', module.calendarGrid);
   },
-  'bootstrap-2-3-2-calendar-row': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/calendar');
-    registerExactPrototype('bootstrap-2-3-2-calendar-row', module.calendarRow);
+  'duostrap-calendar-row': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/calendar');
+    registerExactPrototype('duostrap-calendar-row', module.calendarRow);
   },
-  'bootstrap-2-3-2-calendar-day': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/calendar');
-    registerExactPrototype('bootstrap-2-3-2-calendar-day', module.calendarDay);
+  'duostrap-calendar-day': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/calendar');
+    registerExactPrototype('duostrap-calendar-day', module.calendarDay);
   },
-  'bootstrap-2-3-2-calendar-heading': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/calendar');
-    registerExactPrototype('bootstrap-2-3-2-calendar-heading', module.calendarHeading);
+  'duostrap-calendar-heading': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/calendar');
+    registerExactPrototype('duostrap-calendar-heading', module.calendarHeading);
   },
-  'bootstrap-2-3-2-calendar-previous': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/calendar');
-    registerExactPrototype('bootstrap-2-3-2-calendar-previous', module.calendarPrevious);
+  'duostrap-calendar-previous': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/calendar');
+    registerExactPrototype('duostrap-calendar-previous', module.calendarPrevious);
   },
-  'bootstrap-2-3-2-calendar-next': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/calendar');
-    registerExactPrototype('bootstrap-2-3-2-calendar-next', module.calendarNext);
+  'duostrap-calendar-next': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/calendar');
+    registerExactPrototype('duostrap-calendar-next', module.calendarNext);
   },
   'liquid-glass-calendar-root': async () => {
     const module = await import('@proto.ui/prototypes-liquid-glass/calendar');
@@ -2923,36 +2923,36 @@ export const finfPrototypeModules: Record<string, () => Promise<void>> = {
     const module = await import('@proto.ui/prototypes-brutalist/message-scroller');
     registerExactPrototype('brutalist-message-scroller-jump', module.messageScrollerJump);
   },
-  'bootstrap-2-3-2-tree-root': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/tree');
-    registerExactPrototype('bootstrap-2-3-2-tree-root', module.treeRoot);
+  'duostrap-tree-root': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/tree');
+    registerExactPrototype('duostrap-tree-root', module.treeRoot);
   },
-  'bootstrap-2-3-2-tree-item': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/tree');
-    registerExactPrototype('bootstrap-2-3-2-tree-item', module.treeItem);
+  'duostrap-tree-item': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/tree');
+    registerExactPrototype('duostrap-tree-item', module.treeItem);
   },
-  'bootstrap-2-3-2-tree-group': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/tree');
-    registerExactPrototype('bootstrap-2-3-2-tree-group', module.treeGroup);
+  'duostrap-tree-group': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/tree');
+    registerExactPrototype('duostrap-tree-group', module.treeGroup);
   },
-  'bootstrap-2-3-2-tree-toggle': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/tree');
-    registerExactPrototype('bootstrap-2-3-2-tree-toggle', module.treeToggle);
+  'duostrap-tree-toggle': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/tree');
+    registerExactPrototype('duostrap-tree-toggle', module.treeToggle);
   },
-  'bootstrap-2-3-2-message-scroller-root': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/message-scroller');
-    registerExactPrototype('bootstrap-2-3-2-message-scroller-root', module.messageScrollerRoot);
+  'duostrap-message-scroller-root': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/message-scroller');
+    registerExactPrototype('duostrap-message-scroller-root', module.messageScrollerRoot);
   },
-  'bootstrap-2-3-2-message-scroller-viewport': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/message-scroller');
+  'duostrap-message-scroller-viewport': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/message-scroller');
     registerExactPrototype(
-      'bootstrap-2-3-2-message-scroller-viewport',
+      'duostrap-message-scroller-viewport',
       module.messageScrollerViewport
     );
   },
-  'bootstrap-2-3-2-message-scroller-jump': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/message-scroller');
-    registerExactPrototype('bootstrap-2-3-2-message-scroller-jump', module.messageScrollerJump);
+  'duostrap-message-scroller-jump': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/message-scroller');
+    registerExactPrototype('duostrap-message-scroller-jump', module.messageScrollerJump);
   },
   'liquid-glass-tree-root': async () => {
     const module = await import('@proto.ui/prototypes-liquid-glass/tree');
@@ -3273,101 +3273,101 @@ export const finfPrototypeModules: Record<string, () => Promise<void>> = {
     const module = await import('@proto.ui/prototypes-brutalist/data-table');
     registerExactPrototype('brutalist-data-table-next', module.dataTableNext);
   },
-  'bootstrap-2-3-2-resizable-root': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/resizable');
-    registerExactPrototype('bootstrap-2-3-2-resizable-root', module.resizableRoot);
+  'duostrap-resizable-root': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/resizable');
+    registerExactPrototype('duostrap-resizable-root', module.resizableRoot);
   },
-  'bootstrap-2-3-2-resizable-panel': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/resizable');
-    registerExactPrototype('bootstrap-2-3-2-resizable-panel', module.resizablePanel);
+  'duostrap-resizable-panel': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/resizable');
+    registerExactPrototype('duostrap-resizable-panel', module.resizablePanel);
   },
-  'bootstrap-2-3-2-resizable-handle': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/resizable');
-    registerExactPrototype('bootstrap-2-3-2-resizable-handle', module.resizableHandle);
+  'duostrap-resizable-handle': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/resizable');
+    registerExactPrototype('duostrap-resizable-handle', module.resizableHandle);
   },
-  'bootstrap-2-3-2-carousel-root': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/carousel');
-    registerExactPrototype('bootstrap-2-3-2-carousel-root', module.carouselRoot);
+  'duostrap-carousel-root': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/carousel');
+    registerExactPrototype('duostrap-carousel-root', module.carouselRoot);
   },
-  'bootstrap-2-3-2-carousel-viewport': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/carousel');
-    registerExactPrototype('bootstrap-2-3-2-carousel-viewport', module.carouselViewport);
+  'duostrap-carousel-viewport': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/carousel');
+    registerExactPrototype('duostrap-carousel-viewport', module.carouselViewport);
   },
-  'bootstrap-2-3-2-carousel-slide': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/carousel');
-    registerExactPrototype('bootstrap-2-3-2-carousel-slide', module.carouselSlide);
+  'duostrap-carousel-slide': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/carousel');
+    registerExactPrototype('duostrap-carousel-slide', module.carouselSlide);
   },
-  'bootstrap-2-3-2-carousel-previous': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/carousel');
-    registerExactPrototype('bootstrap-2-3-2-carousel-previous', module.carouselPrevious);
+  'duostrap-carousel-previous': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/carousel');
+    registerExactPrototype('duostrap-carousel-previous', module.carouselPrevious);
   },
-  'bootstrap-2-3-2-carousel-next': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/carousel');
-    registerExactPrototype('bootstrap-2-3-2-carousel-next', module.carouselNext);
+  'duostrap-carousel-next': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/carousel');
+    registerExactPrototype('duostrap-carousel-next', module.carouselNext);
   },
-  'bootstrap-2-3-2-virtual-list-root': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/virtual-list');
-    registerExactPrototype('bootstrap-2-3-2-virtual-list-root', module.virtualListRoot);
+  'duostrap-virtual-list-root': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/virtual-list');
+    registerExactPrototype('duostrap-virtual-list-root', module.virtualListRoot);
   },
-  'bootstrap-2-3-2-virtual-list-viewport': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/virtual-list');
-    registerExactPrototype('bootstrap-2-3-2-virtual-list-viewport', module.virtualListViewport);
+  'duostrap-virtual-list-viewport': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/virtual-list');
+    registerExactPrototype('duostrap-virtual-list-viewport', module.virtualListViewport);
   },
-  'bootstrap-2-3-2-virtual-list-content': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/virtual-list');
-    registerExactPrototype('bootstrap-2-3-2-virtual-list-content', module.virtualListContent);
+  'duostrap-virtual-list-content': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/virtual-list');
+    registerExactPrototype('duostrap-virtual-list-content', module.virtualListContent);
   },
-  'bootstrap-2-3-2-date-picker-root': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/date-picker');
-    registerExactPrototype('bootstrap-2-3-2-date-picker-root', module.datePickerRoot);
+  'duostrap-date-picker-root': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/date-picker');
+    registerExactPrototype('duostrap-date-picker-root', module.datePickerRoot);
   },
-  'bootstrap-2-3-2-date-picker-trigger': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/date-picker');
-    registerExactPrototype('bootstrap-2-3-2-date-picker-trigger', module.datePickerTrigger);
+  'duostrap-date-picker-trigger': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/date-picker');
+    registerExactPrototype('duostrap-date-picker-trigger', module.datePickerTrigger);
   },
-  'bootstrap-2-3-2-date-picker-content': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/date-picker');
-    registerExactPrototype('bootstrap-2-3-2-date-picker-content', module.datePickerContent);
+  'duostrap-date-picker-content': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/date-picker');
+    registerExactPrototype('duostrap-date-picker-content', module.datePickerContent);
   },
-  'bootstrap-2-3-2-date-picker-day': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/date-picker');
-    registerExactPrototype('bootstrap-2-3-2-date-picker-day', module.datePickerDay);
+  'duostrap-date-picker-day': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/date-picker');
+    registerExactPrototype('duostrap-date-picker-day', module.datePickerDay);
   },
-  'bootstrap-2-3-2-date-picker-value': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/date-picker');
-    registerExactPrototype('bootstrap-2-3-2-date-picker-value', module.datePickerValue);
+  'duostrap-date-picker-value': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/date-picker');
+    registerExactPrototype('duostrap-date-picker-value', module.datePickerValue);
   },
-  'bootstrap-2-3-2-data-table-root': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/data-table');
-    registerExactPrototype('bootstrap-2-3-2-data-table-root', module.dataTableRoot);
+  'duostrap-data-table-root': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/data-table');
+    registerExactPrototype('duostrap-data-table-root', module.dataTableRoot);
   },
-  'bootstrap-2-3-2-data-table-row': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/data-table');
-    registerExactPrototype('bootstrap-2-3-2-data-table-row', module.dataTableRow);
+  'duostrap-data-table-row': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/data-table');
+    registerExactPrototype('duostrap-data-table-row', module.dataTableRow);
   },
-  'bootstrap-2-3-2-data-table-header-row': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/data-table');
-    registerExactPrototype('bootstrap-2-3-2-data-table-header-row', module.dataTableHeaderRow);
+  'duostrap-data-table-header-row': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/data-table');
+    registerExactPrototype('duostrap-data-table-header-row', module.dataTableHeaderRow);
   },
-  'bootstrap-2-3-2-data-table-cell': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/data-table');
-    registerExactPrototype('bootstrap-2-3-2-data-table-cell', module.dataTableCell);
+  'duostrap-data-table-cell': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/data-table');
+    registerExactPrototype('duostrap-data-table-cell', module.dataTableCell);
   },
-  'bootstrap-2-3-2-data-table-header': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/data-table');
-    registerExactPrototype('bootstrap-2-3-2-data-table-header', module.dataTableHeader);
+  'duostrap-data-table-header': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/data-table');
+    registerExactPrototype('duostrap-data-table-header', module.dataTableHeader);
   },
-  'bootstrap-2-3-2-data-table-caption': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/data-table');
-    registerExactPrototype('bootstrap-2-3-2-data-table-caption', module.dataTableCaption);
+  'duostrap-data-table-caption': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/data-table');
+    registerExactPrototype('duostrap-data-table-caption', module.dataTableCaption);
   },
-  'bootstrap-2-3-2-data-table-previous': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/data-table');
-    registerExactPrototype('bootstrap-2-3-2-data-table-previous', module.dataTablePrevious);
+  'duostrap-data-table-previous': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/data-table');
+    registerExactPrototype('duostrap-data-table-previous', module.dataTablePrevious);
   },
-  'bootstrap-2-3-2-data-table-next': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/data-table');
-    registerExactPrototype('bootstrap-2-3-2-data-table-next', module.dataTableNext);
+  'duostrap-data-table-next': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/data-table');
+    registerExactPrototype('duostrap-data-table-next', module.dataTableNext);
   },
   'liquid-glass-resizable-root': async () => {
     const module = await import('@proto.ui/prototypes-liquid-glass/resizable');
@@ -3513,37 +3513,37 @@ export const finfPrototypeModules: Record<string, () => Promise<void>> = {
     const module = await import('@proto.ui/prototypes-brutalist/dropdown');
     registerExactPrototype('brutalist-dropdown-shortcut', module.dropdownShortcut);
   },
-  'bootstrap-2-3-2-dropdown-group': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/dropdown');
-    registerExactPrototype('bootstrap-2-3-2-dropdown-group', module.dropdownGroup);
+  'duostrap-dropdown-group': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/dropdown');
+    registerExactPrototype('duostrap-dropdown-group', module.dropdownGroup);
   },
-  'bootstrap-2-3-2-dropdown-label': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/dropdown');
-    registerExactPrototype('bootstrap-2-3-2-dropdown-label', module.dropdownLabel);
+  'duostrap-dropdown-label': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/dropdown');
+    registerExactPrototype('duostrap-dropdown-label', module.dropdownLabel);
   },
-  'bootstrap-2-3-2-dropdown-separator': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/dropdown');
-    registerExactPrototype('bootstrap-2-3-2-dropdown-separator', module.dropdownSeparator);
+  'duostrap-dropdown-separator': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/dropdown');
+    registerExactPrototype('duostrap-dropdown-separator', module.dropdownSeparator);
   },
-  'bootstrap-2-3-2-dropdown-shortcut': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/dropdown');
-    registerExactPrototype('bootstrap-2-3-2-dropdown-shortcut', module.dropdownShortcut);
+  'duostrap-dropdown-shortcut': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/dropdown');
+    registerExactPrototype('duostrap-dropdown-shortcut', module.dropdownShortcut);
   },
-  'bootstrap-2-3-2-dropdown-root': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/dropdown');
-    registerExactPrototype('bootstrap-2-3-2-dropdown-root', module.dropdownRoot);
+  'duostrap-dropdown-root': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/dropdown');
+    registerExactPrototype('duostrap-dropdown-root', module.dropdownRoot);
   },
-  'bootstrap-2-3-2-dropdown-trigger': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/dropdown');
-    registerExactPrototype('bootstrap-2-3-2-dropdown-trigger', module.dropdownTrigger);
+  'duostrap-dropdown-trigger': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/dropdown');
+    registerExactPrototype('duostrap-dropdown-trigger', module.dropdownTrigger);
   },
-  'bootstrap-2-3-2-dropdown-content': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/dropdown');
-    registerExactPrototype('bootstrap-2-3-2-dropdown-content', module.dropdownContent);
+  'duostrap-dropdown-content': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/dropdown');
+    registerExactPrototype('duostrap-dropdown-content', module.dropdownContent);
   },
-  'bootstrap-2-3-2-dropdown-item': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/dropdown');
-    registerExactPrototype('bootstrap-2-3-2-dropdown-item', module.dropdownItem);
+  'duostrap-dropdown-item': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/dropdown');
+    registerExactPrototype('duostrap-dropdown-item', module.dropdownItem);
   },
   'liquid-glass-dropdown-group': async () => {
     const module = await import('@proto.ui/prototypes-liquid-glass/dropdown');
@@ -3613,17 +3613,17 @@ export const finfPrototypeModules: Record<string, () => Promise<void>> = {
     const module = await import('@proto.ui/prototypes-brutalist/calendar');
     registerExactPrototype('brutalist-calendar-weekday', module.calendarWeekday);
   },
-  'bootstrap-2-3-2-calendar-caption': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/calendar');
-    registerExactPrototype('bootstrap-2-3-2-calendar-caption', module.calendarCaption);
+  'duostrap-calendar-caption': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/calendar');
+    registerExactPrototype('duostrap-calendar-caption', module.calendarCaption);
   },
-  'bootstrap-2-3-2-calendar-weekdays': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/calendar');
-    registerExactPrototype('bootstrap-2-3-2-calendar-weekdays', module.calendarWeekdays);
+  'duostrap-calendar-weekdays': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/calendar');
+    registerExactPrototype('duostrap-calendar-weekdays', module.calendarWeekdays);
   },
-  'bootstrap-2-3-2-calendar-weekday': async () => {
-    const module = await import('@proto.ui/prototypes-bootstrap-2-3-2/calendar');
-    registerExactPrototype('bootstrap-2-3-2-calendar-weekday', module.calendarWeekday);
+  'duostrap-calendar-weekday': async () => {
+    const module = await import('@proto.ui/prototypes-duostrap/calendar');
+    registerExactPrototype('duostrap-calendar-weekday', module.calendarWeekday);
   },
   'liquid-glass-calendar-caption': async () => {
     const module = await import('@proto.ui/prototypes-liquid-glass/calendar');

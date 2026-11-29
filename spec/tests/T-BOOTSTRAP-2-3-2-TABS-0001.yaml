@@ -1,10 +1,10 @@
 id: T-BOOTSTRAP-2-3-2-TABS-0001
 type: test
 title: Bootstrap Tabs draft projection coverage
-status: draft
+status: removed
 since: 0.3.0-alpha.1
 lifecycleRationale:
-  en: Authored focused consumer cases exist but have not been executed; local module coverage does not establish browser, native or independent acceptance.
+  en: Rebranded from bootstrap-2-3-2 to duostrap to avoid Bootstrap trademark ambiguity while retaining upstream attribution in LICENSE-BOOTSTRAP and THIRD_PARTY_NOTICES.md; replaced by T-DUOSTRAP-TABS-0001.
 summary: Historical nav recipe reconciliation and passive Indicator facts.
 cases:
   - id: T-BOOTSTRAP-2-3-2-TABS-0001-CASE-RECIPE
@@ -21,8 +21,7 @@ cases:
 implementations:
   - id: bootstrap-tabs-draft-projection
     kind: module-test
-    status: planned
-    path: packages/prototypes/bootstrap-2-3-2/test/tabs-draft-projection.test.ts
+    status: missing
     required: true
     consumesCases:
       - T-BOOTSTRAP-2-3-2-TABS-0001-CASE-RECIPE
@@ -35,11 +34,21 @@ implementations:
       - P-BOOTSTRAP-2-3-2-TABS-INDICATOR
     notes:
       - Authored for this projection slice; not yet executed. Parent runs after shared integration.
-
 exercises:
   prototypes:
-    - P-BOOTSTRAP-2-3-2-TABS
-    - P-BOOTSTRAP-2-3-2-TABS-CONTENT
-    - P-BOOTSTRAP-2-3-2-TABS-INDICATOR
-    - P-BOOTSTRAP-2-3-2-TABS-LIST
-    - P-BOOTSTRAP-2-3-2-TABS-TRIGGER
+    - id: P-BOOTSTRAP-2-3-2-TABS
+      until: 0.3.0
+    - id: P-BOOTSTRAP-2-3-2-TABS-CONTENT
+      until: 0.3.0
+    - id: P-BOOTSTRAP-2-3-2-TABS-INDICATOR
+      until: 0.3.0
+    - id: P-BOOTSTRAP-2-3-2-TABS-LIST
+      until: 0.3.0
+    - id: P-BOOTSTRAP-2-3-2-TABS-TRIGGER
+      until: 0.3.0
+removedSince: 0.3.0
+replacedBy: T-DUOSTRAP-TABS-0001
+revisions:
+  - version: 0.3.0
+    change: removed
+    summary: Rebranded from bootstrap-2-3-2 to duostrap; replaced by T-DUOSTRAP-TABS-0001.

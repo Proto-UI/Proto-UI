@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import * as shadcn from '../../shadcn/src/tabs';
 import * as brutalist from '../../brutalist/src/tabs';
-import * as bootstrap from '../../bootstrap-2-3-2/src/tabs';
+import * as bootstrap from '../../duostrap/src/tabs';
 import * as liquid from '../../liquid-glass/src/tabs';
 
 type Trigger = HTMLElement & {
@@ -26,7 +26,7 @@ afterEach(() => {
 for (const [family, parts] of [
   ['shadcn', shadcn],
   ['brutalist', brutalist],
-  ['bootstrap-2-3-2', bootstrap],
+  ['duostrap', bootstrap],
   ['liquid-glass', liquid],
 ] as const) {
   describe(`${family} Tabs appearance state equivalence`, () => {
@@ -83,7 +83,7 @@ for (const [family, parts] of [
         expect(tokens(list)).toContain('bg-transparent');
         expect(tokens(a)).toContain('border-b-2');
         expect(tokens(a)).toContain(
-          family === 'bootstrap-2-3-2' || family === 'liquid-glass'
+          family === 'duostrap' || family === 'liquid-glass'
             ? 'border-primary'
             : 'border-foreground'
         );

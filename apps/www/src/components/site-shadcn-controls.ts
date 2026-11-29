@@ -9,7 +9,7 @@ import {
   type SiteLibraryFamily,
 } from './site-library-family';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
-import bootstrapButton from '@proto.ui/prototypes-bootstrap-2-3-2/button';
+import bootstrapButton from '@proto.ui/prototypes-duostrap/button';
 import {
   selectContent as bootstrapSelectContent,
   selectGroup as bootstrapSelectGroup,
@@ -20,7 +20,7 @@ import {
   selectRoot as bootstrapSelectRoot,
   selectTrigger as bootstrapSelectTrigger,
   selectValue as bootstrapSelectValue,
-} from '@proto.ui/prototypes-bootstrap-2-3-2/select';
+} from '@proto.ui/prototypes-duostrap/select';
 import brutalistButton from '@proto.ui/prototypes-brutalist/button';
 import {
   selectContent as brutalistSelectContent,
@@ -49,16 +49,16 @@ import {
  * accidentally defines a second constructor for a preview element.
  */
 const siteProjections = [
-  ['wc-bootstrap-2-3-2-button', bootstrapButton],
-  ['wc-bootstrap-2-3-2-select-root', bootstrapSelectRoot],
-  ['wc-bootstrap-2-3-2-select-trigger', bootstrapSelectTrigger],
-  ['wc-bootstrap-2-3-2-select-value', bootstrapSelectValue],
-  ['wc-bootstrap-2-3-2-select-content', bootstrapSelectContent],
-  ['wc-bootstrap-2-3-2-select-item', bootstrapSelectItem],
-  ['wc-bootstrap-2-3-2-select-surface', bootstrapSelectSurface],
-  ['wc-bootstrap-2-3-2-select-viewport', bootstrapSelectViewport],
-  ['wc-bootstrap-2-3-2-select-group', bootstrapSelectGroup],
-  ['wc-bootstrap-2-3-2-select-item-text', bootstrapSelectItemText],
+  ['wc-duostrap-button', bootstrapButton],
+  ['wc-duostrap-select-root', bootstrapSelectRoot],
+  ['wc-duostrap-select-trigger', bootstrapSelectTrigger],
+  ['wc-duostrap-select-value', bootstrapSelectValue],
+  ['wc-duostrap-select-content', bootstrapSelectContent],
+  ['wc-duostrap-select-item', bootstrapSelectItem],
+  ['wc-duostrap-select-surface', bootstrapSelectSurface],
+  ['wc-duostrap-select-viewport', bootstrapSelectViewport],
+  ['wc-duostrap-select-group', bootstrapSelectGroup],
+  ['wc-duostrap-select-item-text', bootstrapSelectItemText],
   ['wc-brutalist-button', brutalistButton],
   ['wc-brutalist-select-root', brutalistSelectRoot],
   ['wc-brutalist-select-trigger', brutalistSelectTrigger],
@@ -94,12 +94,12 @@ const pendingSelectReplays = new WeakSet<SiteSelectRoot>();
 
 function buttonControlFamily(element: HTMLElement): PreviewControlFamily {
   if (element.localName.startsWith('wc-liquid-glass-')) return 'liquid-glass';
-  if (element.localName.startsWith('wc-bootstrap-2-3-2-')) return 'bootstrap-2-3-2';
+  if (element.localName.startsWith('wc-duostrap-')) return 'duostrap';
   return element.localName.startsWith('wc-brutalist-') ? 'brutalist' : 'shadcn';
 }
 
 function siteControlFamily(element: HTMLElement): SiteLibraryFamily {
-  if (element.localName.startsWith('wc-bootstrap-2-3-2-')) return 'bootstrap-2-3-2';
+  if (element.localName.startsWith('wc-duostrap-')) return 'duostrap';
   return element.localName.startsWith('wc-brutalist-') ? 'brutalist' : 'shadcn';
 }
 
@@ -121,7 +121,7 @@ export function isSiteButtonActivation(event: Event): boolean {
     !(
       currentTarget instanceof HTMLElement &&
       currentTarget.matches(
-        'wc-shadcn-button, wc-brutalist-button, wc-bootstrap-2-3-2-button, wc-liquid-glass-button'
+        'wc-shadcn-button, wc-brutalist-button, wc-duostrap-button, wc-liquid-glass-button'
       )
     ) || event instanceof CustomEvent
   );
@@ -268,7 +268,7 @@ function mapSiteButtonProps(
     if (rawSize) props.size = rawSize;
     return props;
   }
-  if (family === 'bootstrap-2-3-2') {
+  if (family === 'duostrap') {
     if (rawVariant) {
       props.variant = ['ghost', 'outline', 'secondary'].includes(rawVariant)
         ? 'default'

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createHomepageCompositionParts } from './homepage-composition-parts';
 import type { DemoChild, DemoNode } from '../PrototypePreviewer/demo-types';
 
-const families = ['shadcn', 'brutalist', 'bootstrap-2-3-2', 'liquid-glass'] as const;
+const families = ['shadcn', 'brutalist', 'duostrap', 'liquid-glass'] as const;
 function fixture(family: (typeof families)[number], locale = 'en') {
   const ids = new Set<string>();
   const p = (id: string, children: DemoChild[] = [], props = {}, ref?: string): DemoNode => {

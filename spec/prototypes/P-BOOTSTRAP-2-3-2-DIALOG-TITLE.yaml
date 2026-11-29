@@ -1,10 +1,10 @@
 id: P-BOOTSTRAP-2-3-2-DIALOG-TITLE
 type: prototype
 title: Bootstrap 2.3.2 Dialog Title Dialog projection
-status: draft
+status: removed
 since: 0.3.0-alpha.1
 lifecycleRationale:
-  en: Draft catalog relation for an implemented family projection against the pinned Bootstrap 2.3.2 vocabulary. Stable admission requires real consumers, browser/native evidence and independent review; source presence and private package availability are not release or conformance admission.
+  en: Rebranded from bootstrap-2-3-2 to duostrap to avoid Bootstrap trademark ambiguity while retaining upstream attribution in LICENSE-BOOTSTRAP and THIRD_PARTY_NOTICES.md; replaced by P-DUOSTRAP-DIALOG-TITLE.
 summary: Bootstrap Dialog part over P-BASE-DIALOG-TITLE with the pinned modal vocabulary.
 statement:
   en: The Prototype invokes asDialogTitle() once and preserves the exact Base protocol while adding family paint per its stated role. AlertDialog is not a substitute for this independent Dialog family.
@@ -14,7 +14,7 @@ criteria:
       en: Invoke asDialogTitle() exactly once and preserve every inherited owner, module, render result, props/exposes and lifecycle; no second semantic owner, cross-family alias, jQuery/plugin API or Base.setup call.
   - id: P-BOOTSTRAP-2-3-2-DIALOG-TITLE-VISUAL
     text:
-      en: 'Title owns the zero-margin h3 typography (24.5px bold, 30px line height) and semantic foreground. The separate Header owns the 9px block / 15px left inset, reserved right close-glyph space and semantic bottom border; Title must not duplicate those box responsibilities. Base owns the title relationship to Content.'
+      en: Title owns the zero-margin h3 typography (24.5px bold, 30px line height) and semantic foreground. The separate Header owns the 9px block / 15px left inset, reserved right close-glyph space and semantic bottom border; Title must not duplicate those box responsibilities. Base owns the title relationship to Content.
   - id: P-BOOTSTRAP-2-3-2-DIALOG-TITLE-CLOSURE
     text:
       en: All family appearance is authored through feedback tokens and Rules with explicit finite physical translation; no website-only CSS, Glyphicons, upstream JavaScript or Adapter component-name dispatch may supply default intent.
@@ -30,11 +30,9 @@ inherits:
     - P-BASE-DIALOG-TITLE
 verifies:
   tests:
-    - T-BOOTSTRAP-2-3-2-DRAFT-OVERLAY-0001
+    - id: T-BOOTSTRAP-2-3-2-DRAFT-OVERLAY-0001
+      until: 0.3.0
 sources:
-  - path: packages/prototypes/bootstrap-2-3-2/src/dialog/title.proto.ts
-  - path: packages/prototypes/bootstrap-2-3-2/src/dialog/header.proto.ts
-  - path: packages/prototypes/bootstrap-2-3-2/src/dialog/index.ts
   - path: https://github.com/twbs/bootstrap/blob/b4c4072679943773a7582daa63f545ba818fa627/less/modals.less
     label: Pinned modal recipe reference
   - path: https://github.com/twbs/bootstrap/blob/b4c4072679943773a7582daa63f545ba818fa627/less/close.less
@@ -46,8 +44,13 @@ revisions:
   - version: 0.3.0-alpha.1
     change: revised
     summary: Separate Title typography from Header inset and border ownership in the modal anatomy repair.
+  - version: 0.3.0
+    change: removed
+    summary: Rebranded from bootstrap-2-3-2 to duostrap; replaced by P-DUOSTRAP-DIALOG-TITLE.
 tags:
   - prototype
   - bootstrap-2-3-2
   - dialog
   - draft
+removedSince: 0.3.0
+replacedBy: P-DUOSTRAP-DIALOG-TITLE

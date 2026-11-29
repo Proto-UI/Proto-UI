@@ -1,0 +1,120 @@
+---
+title: 'Popover'
+description: '相对触发元素定位、支持碰撞避让与非模态交互的 Duostrap 弹出层。'
+---
+
+import { PrototypePreviewer } from '@/components/PrototypePreviewer';
+import ApiPropsTable from '@/components/ApiPropsTable.astro';
+import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+
+Duostrap Popover 在触发按钮旁展示带有经典标题栏分隔线与 150ms 线性淡入淡出动效的非模态浮层，不锁定背景滚动或限制 `Tab` 焦点移动。
+
+## 预览
+
+<PrototypePreviewer
+  demoId="demo-duostrap-popover"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+## 安装
+
+Duostrap Popover 目前在工作区源码中提供，将于 `0.3.0-rc.1` 及后续版本中提供 CLI。可直接从 `@proto.ui/prototypes-duostrap/popover` 导入原型并使用对应框架适配器：
+
+```ts
+import {
+  popoverRoot,
+  popoverTrigger,
+  popoverContent,
+  popoverTitle,
+  popoverDescription,
+  popoverClose,
+} from '@proto.ui/prototypes-duostrap/popover';
+```
+
+## 用法
+
+```tsx
+<BootstrapPopover>
+  <BootstrapPopoverTrigger>Open Popover</BootstrapPopoverTrigger>
+  <BootstrapPopoverContent>
+    <BootstrapPopoverTitle>Popover title</BootstrapPopoverTitle>
+    <BootstrapPopoverDescription>
+      And here is some helpful contextual information anchored to the right.
+    </BootstrapPopoverDescription>
+  </BootstrapPopoverContent>
+</BootstrapPopover>
+```
+
+### 组件结构
+
+```text
+BootstrapPopoverRoot
+├── BootstrapPopoverTrigger
+└── BootstrapPopoverContent
+    ├── BootstrapPopoverTitle
+    ├── BootstrapPopoverDescription
+    └── BootstrapPopoverClose
+```
+
+- **经典默认配置**：遵循 Duostrap 历史规格，`Content` 默认弹出方向为 `side="right"`、`sideOffset={10}`，最大宽度 `276px`，圆角 `6px`，并自带 `150ms` 线性透明度淡入淡出过渡。
+- **非模态交互与关闭**：点击外部区域、焦点移出 `Trigger` 与 `Content`、按下 `Escape` 或点击 `Close` 均会请求关闭；因外部焦点移出而关闭时，焦点保留在目标外部控件上。
+
+## 示例
+
+### 基础用法
+
+默认从触发器右侧展开的经典标题与正文弹出层。
+
+<PrototypePreviewer
+  demoId="demo-duostrap-popover-basic"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### 四方向弹出
+
+通过 `side` 指定 `top`、`right`、`bottom` 或 `left` 四个方向，保留经典 150ms 线性淡入淡出。
+
+<PrototypePreviewer
+  demoId="demo-duostrap-popover-sides"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### 受控状态
+
+传入 `open` 并监听 `openChange` 事件，由外部状态控制弹层的开关。
+
+<PrototypePreviewer
+  demoId="demo-duostrap-popover-controlled"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+## API
+
+`Root` 暴露只读状态 `open`、方法 `openPopover` / `close` / `toggle` 以及 `openChange` 事件。
+
+<ApiPropsTable
+  headers={{ name: '属性', type: '类型', default: '默认值' }}
+  rows={[
+    { name: 'open (Root)', type: 'boolean | undefined', default: '非受控' },
+    { name: 'defaultOpen (Root)', type: 'boolean', default: 'false' },
+    { name: 'disabled (Root / Trigger / Close)', type: 'boolean', default: 'false' },
+    { name: 'a11yLabel (Root)', type: 'string', default: "''" },
+    { name: 'side (Content)', type: "'top' | 'right' | 'bottom' | 'left'", default: "'right'" },
+    { name: 'align (Content)', type: "'start' | 'center' | 'end'", default: "'center'" },
+    { name: 'sideOffset (Content)', type: 'number', default: '10' },
+    { name: 'alignOffset (Content)', type: 'number', default: '0' },
+    { name: 'collisionPadding (Content)', type: 'number', default: '8' },
+    { name: 'enterDuration / leaveDuration (Content)', type: 'number', default: '150' },
+  ]}
+/>
+
+## 参考
+
+<SpecEntityLinks
+  directory="spec/prototypes"
+  files={['P-DUOSTRAP-POPOVER.yaml', 'P-BASE-POPOVER.yaml']}
+/>

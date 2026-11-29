@@ -17,9 +17,9 @@ const FAMILY_META: Record<
 > = {
   shadcn: { prefix: 'Shadcn', tagPrefix: 'proto-ui-shadcn', isShadcn: true },
   brutalist: { prefix: 'Brutalist', tagPrefix: 'proto-ui-brutalist', isShadcn: false },
-  'bootstrap-2-3-2': {
-    prefix: 'Bootstrap232',
-    tagPrefix: 'proto-ui-bootstrap-2-3-2',
+  'duostrap': {
+    prefix: 'Duostrap',
+    tagPrefix: 'proto-ui-duostrap',
     isShadcn: false,
   },
   'liquid-glass': {
@@ -847,7 +847,7 @@ export default {
 const FAMILIES: readonly InputOtpDemoFamily[] = [
   'shadcn',
   'brutalist',
-  'bootstrap-2-3-2',
+  'duostrap',
   'liquid-glass',
 ];
 const KINDS: readonly ExampleKind[] = [

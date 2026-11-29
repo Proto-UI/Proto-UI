@@ -1,10 +1,10 @@
 id: P-BOOTSTRAP-2-3-2-ALERT-DIALOG
 type: prototype
 title: Bootstrap 2.3.2 Alert Dialog projection
-status: draft
+status: removed
 since: 0.3.0-alpha.1
 lifecycleRationale:
-  en: Draft catalog relation for an implemented family projection against the pinned Bootstrap 2.3.2 vocabulary. Stable admission requires real consumers, browser/native evidence and independent review; source presence and private package availability are not release or conformance admission.
+  en: Rebranded from bootstrap-2-3-2 to duostrap to avoid Bootstrap trademark ambiguity while retaining upstream attribution in LICENSE-BOOTSTRAP and THIRD_PARTY_NOTICES.md; replaced by P-DUOSTRAP-ALERT-DIALOG.
 summary: Bootstrap Alert Dialog family over P-BASE-ALERT-DIALOG with pinned vocabulary.
 statement:
   en: The family parts each invoke their matching public Base hook exactly once and preserve the complete Base protocol. Root is semantic-only; Content and Mask own the historical chrome. Mask retains its real opacity .8 semantic baseline and 150ms linear retained presentation. Commands consume the complete passive Button recipe and Title/Description carry modal-header/modal-body recipes. The existing Base Transition owns the 300ms attempt and independent 1000ms completion deadline. Typed containing-block top -25% to 10% follows ease-out while opacity 0 to 1 independently follows linear easing. Source-Web support is bounded to a proved fixed initial containing block; unsupported geometry diagnoses and settles to the final semantic style. Modal surfaces and footer colors use paired semantic palette tokens so nested public components remain readable. Dark appearance is a Proto adaptation; fixed white footer highlights are omitted.
@@ -30,10 +30,9 @@ inherits:
     - P-BASE-ALERT-DIALOG
 verifies:
   tests:
-    - T-BOOTSTRAP-2-3-2-HISTORICAL-OVERLAYS-0001
+    - id: T-BOOTSTRAP-2-3-2-HISTORICAL-OVERLAYS-0001
+      until: 0.3.0
 sources:
-  - path: packages/prototypes/bootstrap-2-3-2/src/alert-dialog/
-  - path: packages/prototypes/bootstrap-2-3-2/src/alert-dialog/index.ts
   - path: https://github.com/twbs/bootstrap/blob/b4c4072679943773a7582daa63f545ba818fa627/less/modals.less
     label: Pinned historical design reference
 revisions:
@@ -43,8 +42,13 @@ revisions:
   - version: 0.3.0-alpha.1
     change: clarified
     summary: Connect the existing modal owner to typed top and independent opacity presentation without claiming full host or release acceptance.
+  - version: 0.3.0
+    change: removed
+    summary: Rebranded from bootstrap-2-3-2 to duostrap; replaced by P-DUOSTRAP-ALERT-DIALOG.
 tags:
   - prototype
   - bootstrap-2-3-2
   - alert-dialog
   - draft
+removedSince: 0.3.0
+replacedBy: P-DUOSTRAP-ALERT-DIALOG

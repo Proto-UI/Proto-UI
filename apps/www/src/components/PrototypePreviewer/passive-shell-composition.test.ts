@@ -188,7 +188,7 @@ it('a stale successful family load cannot recolor the retained fallback after th
   const stale = delayNextLoad();
   const first = shell.update('brutalist', NEXT);
   const latest = delayNextLoad();
-  const second = shell.update('bootstrap-2-3-2', LATEST);
+  const second = shell.update('duostrap', LATEST);
   const outcome = second.then(
     () => null,
     (error: unknown) => error
@@ -245,7 +245,7 @@ it('destroy returns the original LightDOM content immediately and revokes pendin
   expect(content.parentNode).toBe(home);
   expect(content.querySelector('input')).toBe(input);
   expectTheme(original, INITIAL);
-  await shell.update('bootstrap-2-3-2', LATEST);
+  await shell.update('duostrap', LATEST);
   gate.resolve();
   await Promise.all([pending, destroyed]);
   expect(content.parentNode).toBe(home);
@@ -442,7 +442,7 @@ it('late stale setup and disposal cannot reset the current owner display', async
   const fixture = await mountShell('wc', 'display: grid !important');
   const stale = delayNextLoad();
   const first = fixture.shell.update('brutalist', NEXT);
-  await fixture.shell.update('bootstrap-2-3-2', LATEST);
+  await fixture.shell.update('duostrap', LATEST);
   const current = fixture.surface();
   fixture.content.style.setProperty('display', 'flex', 'important');
   stale.resolve();

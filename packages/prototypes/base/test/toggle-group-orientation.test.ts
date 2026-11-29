@@ -3,7 +3,7 @@ import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-comp
 import { toggleGroupRoot, toggleGroupItem } from '../src/toggle-group';
 import shadcnRoot from '../../shadcn/src/toggle-group/root.proto';
 import brutalistRoot from '../../brutalist/src/toggle-group/root.proto';
-import bootstrapRoot from '../../bootstrap-2-3-2/src/toggle-group/root.proto';
+import bootstrapRoot from '../../duostrap/src/toggle-group/root.proto';
 import glassRoot from '../../liquid-glass/src/toggle-group/root.proto';
 
 const roots = [shadcnRoot, brutalistRoot, bootstrapRoot, glassRoot];

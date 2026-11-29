@@ -1,0 +1,117 @@
+---
+title: 'Duostrap Toggle'
+description: '延续 Duostrap 经典渐变与下凹按压外观的双态切换按钮组件。'
+---
+
+import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreviewer.astro';
+import DraftProjectionStyle from '@/components/DraftProjectionStyle.astro';
+import ApiPropsTable from '@/components/ApiPropsTable.astro';
+import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+
+<DraftProjectionStyle />
+
+Duostrap Toggle 将经典 Duostrap 按钮渐变与下凹阴影外观结合到独立的 Base Toggle 双态协议之上，提供持久的按下/未按下切换状态，并在深色页面中保持一致的经典按钮配色。
+
+## 预览
+
+<PrototypePreviewer
+  demoId="demo-duostrap-toggle"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+## 安装
+
+将于 `0.3.0-rc.1` 及后续版本中提供。[查看已实现的组件子集](../)。
+
+## 用法
+
+```tsx
+import { BootstrapToggle } from '../proto-ui/components/react';
+```
+
+```tsx
+<BootstrapToggle variant="primary" defaultActive>
+  Bold
+</BootstrapToggle>
+```
+
+- **经典变体与尺寸**：支持 Duostrap 的七种配色变体（`default`、`primary`、`success`、`info`、`warning`、`danger`、`inverse`）以及四档像素尺寸（`mini`、`small`、`default`、`large`）。
+- **受控与非受控**：支持受控 `active` 与非受控 `defaultActive`，统一处理点击、`Enter` / `Space` 激活、禁用状态与 `aria-pressed` 无障碍语义。
+- **分组切换**：如需一组互斥或多选的切换按钮，请使用 [Toggle Group](/zh-cn/ui-libraries/duostrap/toggle-group/)。
+
+## 示例
+
+### 变体
+
+展示全部七种经典 Duostrap 配色变体及其激活下凹样式。
+
+<PrototypePreviewer
+  demoId="demo-duostrap-toggle-variants"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+  lazy={true}
+/>
+
+### 图标与文本
+
+在经典渐变按钮中组合图标与标签文本。
+
+<PrototypePreviewer
+  demoId="demo-duostrap-toggle-with-text"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+  lazy={true}
+/>
+
+### 尺寸
+
+使用 `size` 在 `mini`、`small`、`default` 与 `large` 四档经典像素尺寸间切换。
+
+<PrototypePreviewer
+  demoId="demo-duostrap-toggle-sizes"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+  lazy={true}
+/>
+
+### 禁用
+
+禁用状态会展平渐变、收起阴影并阻止交互，同时保留已有的激活态。
+
+<PrototypePreviewer
+  demoId="demo-duostrap-toggle-disabled"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+  lazy={true}
+/>
+
+## API
+
+以下属性属于 `Root`（传入 `active` 进入受控模式）：
+
+<ApiPropsTable
+  headers={{ name: '属性', type: '类型', default: '默认值' }}
+  rows={[
+    { name: 'active', type: 'boolean | undefined', default: '非受控' },
+    { name: 'defaultActive', type: 'boolean', default: 'false' },
+    { name: 'disabled', type: 'boolean', default: 'false' },
+    {
+      name: 'variant',
+      type: "'default' | 'primary' | 'warning' | 'danger' | 'success' | 'info' | 'inverse'",
+      default: "'default'",
+    },
+    { name: 'size', type: "'default' | 'large' | 'small' | 'mini'", default: "'default'" },
+  ]}
+/>
+
+- **事件**：`activeChange`（载荷 `{ active: boolean }`）。
+- **方法**：`focusSelf(options?)`（禁用态忽略）。
+- **暴露状态**：`active`、`disabled`、`hovered`、`focused`、`focusVisible`、`pressed`。
+
+## 参考
+
+<SpecEntityLinks
+  directory="spec/prototypes"
+  files={['P-DUOSTRAP-TOGGLE.yaml', 'P-BASE-TOGGLE.yaml']}
+/>

@@ -10,7 +10,7 @@ statement:
 criteria:
   - id: C-DRAWER-HANDLE-PRESENTATION-0001-OWNER
     text:
-      en: The existing captured side State is borrowed read-only for family presentation. The helper does not add a second input, geometry, focus or anatomy owner. Base standalone Handle and the Brutalist, Bootstrap 2.3.2 and Liquid Glass projections explicitly retain their former edge recipe. No Shadcn dimension is placed in Base or another family.
+      en: The existing captured side State is borrowed read-only for family presentation. The helper does not add a second input, geometry, focus or anatomy owner. Base standalone Handle and the Brutalist, Duostrap and Liquid Glass projections explicitly retain their former edge recipe. No Shadcn dimension is placed in Base or another family.
   - id: C-DRAWER-HANDLE-PRESENTATION-0001-BOTTOM
     text:
       en: Shadcn accepted bottom uses normal flow, centered automatic inline margins, one root-text-unit top margin, half a root-text-unit height, fixed 100 logical-pixel width, zero flex shrink, full rounding and muted fill. Relative positioning has no offsets and preserves normal-flow geometry. This derives from fixed New York 02cad611 drawer.tsx line 67, not Vaul.Handle's separate 32px recipe. Intrinsic natural extent includes the Handle margin and height exactly once; fraction mode keeps its existing cap and snap denominator.

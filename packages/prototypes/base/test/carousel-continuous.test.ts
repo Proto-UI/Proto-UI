@@ -3,11 +3,11 @@ import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-comp
 import * as base from '../src/carousel';
 import * as shadcn from '../../shadcn/src/carousel';
 import * as brutalist from '../../brutalist/src/carousel';
-import * as bootstrap from '../../bootstrap-2-3-2/src/carousel';
+import * as bootstrap from '../../duostrap/src/carousel';
 import * as glass from '../../liquid-glass/src/carousel';
 import { renderProtoStyleTokenCss } from '../../../cli/src/services/proto-style-css';
 
-const families = { base, shadcn, brutalist, 'bootstrap-2-3-2': bootstrap, 'liquid-glass': glass };
+const families = { base, shadcn, brutalist, 'duostrap': bootstrap, 'liquid-glass': glass };
 for (const family of Object.values(families))
   for (const name of [
     'carouselRoot',

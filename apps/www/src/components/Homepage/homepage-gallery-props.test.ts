@@ -16,7 +16,7 @@ import type { ProjectionFamilyId } from '../PrototypePreviewer/projection-famili
 const BUTTON_VARIANT_OPTIONS: Readonly<Record<ProjectionFamilyId, readonly string[]>> = {
   shadcn: ['default', 'destructive', 'outline', 'secondary', 'ghost', 'link'],
   brutalist: ['solid', 'surface', 'destructive'],
-  'bootstrap-2-3-2': ['default', 'primary', 'warning', 'danger', 'success', 'info', 'inverse'],
+  'duostrap': ['default', 'primary', 'warning', 'danger', 'success', 'info', 'inverse'],
   'liquid-glass': ['regular', 'prominent'],
 };
 
@@ -94,7 +94,7 @@ afterEach(async () => {
 // The published page loads the generated token sheet, and a host that only
 // declares `relative` becomes a positioned padding box through that rule.
 installGeneratedProtoUiStylesheet();
-for (const family of ['shadcn', 'brutalist', 'bootstrap-2-3-2'] as const) {
+for (const family of ['shadcn', 'brutalist', 'duostrap'] as const) {
   it(`${family} retains full editor and preferences props through edits and resets`, async () => {
     const content = createHomepageShowcase(family, 'wc', 'en', () => true);
     await loadPrototypes([...content.recipe.prototypeIds]);

@@ -1,0 +1,151 @@
+---
+title: 'Duostrap Number Field'
+description: 'A Duostrap numeric input with steppers, locale formatting, nullable values, and label scrubbing.'
+---
+
+import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreviewer.astro';
+import ApiPropsTable from '@/components/ApiPropsTable.astro';
+import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+
+Duostrap Number Field projects classic `forms.less` input geometry and `buttons.less` beveled gradient steppers over the Base Number Field protocol, with keyboard stepping, locale formatting, nullable values, label scrubbing, and `Field` / `Form` integration.
+
+## Preview
+
+<PrototypePreviewer
+  demoId="demo-duostrap-number-field"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+## Installation
+
+Available starting in `0.3.0-rc.1` and later releases. Import the parts directly from `@proto.ui/prototypes-duostrap/number-field`:
+
+```ts
+import {
+  numberFieldRoot,
+  numberFieldLabel,
+  numberFieldInput,
+  numberFieldControl,
+  numberFieldIncrement,
+  numberFieldDecrement,
+} from '@proto.ui/prototypes-duostrap/number-field';
+```
+
+## Usage
+
+```tsx
+<DuostrapNumberFieldRoot defaultValue={12} min={0} max={100} step={1} ariaLabel="Quantity">
+  <DuostrapNumberFieldLabel>Quantity</DuostrapNumberFieldLabel>
+  <DuostrapNumberFieldDecrement>
+    <span aria-hidden="true">−</span>
+    <span className="sr-only">Decrease Quantity</span>
+  </DuostrapNumberFieldDecrement>
+  <DuostrapNumberFieldInput />
+  <DuostrapNumberFieldIncrement>
+    <span aria-hidden="true">+</span>
+    <span className="sr-only">Increase Quantity</span>
+  </DuostrapNumberFieldIncrement>
+</DuostrapNumberFieldRoot>
+```
+
+- **Editing and stepping**: Incomplete text drafts remain editable until blur or `Enter` commits valid numbers or restores the last accepted value. Stepper buttons restore classic Duostrap hover and active inset-shadow feedback; `ArrowUp` / `ArrowDown` step by `step` (`Shift` multiplies by 10), and `Home` / `End` jump to `min` / `max`. IME composition pauses parsing and stepping.
+- **Locale formatting**: Pass `locale` and `formatOptions` for decimal, currency, or percent display and parsing without rounding away underlying precision.
+- **Empty values and forms**: Enable `allowEmpty` so clearing commits `null`; use `Control` in place of `Input` inside `Field` or `FormField` to connect `FieldLabel`, numeric validation, serialization, and reset.
+
+## Examples
+
+### Currency and Percent Formatting
+
+<PrototypePreviewer
+  demoId="demo-duostrap-number-field-formatting"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### Label Scrubbing and Nullable Values
+
+<PrototypePreviewer
+  demoId="demo-duostrap-number-field-scrub-nullable"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### Disabled, Read-only, and Unbounded
+
+<PrototypePreviewer
+  demoId="demo-duostrap-number-field-states"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### Controlled
+
+<PrototypePreviewer
+  demoId="demo-duostrap-number-field-controlled"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### RTL Layout and Scrubbing
+
+<PrototypePreviewer
+  demoId="demo-duostrap-number-field-rtl"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+## API
+
+### Root Props
+
+<ApiPropsTable
+  headers={{ name: 'Prop', type: 'Type', default: 'Default' }}
+  rows={[
+    { name: 'value', type: 'number | null', default: '—' },
+    { name: 'defaultValue', type: 'number | null', default: '0' },
+    { name: 'min', type: 'number | null', default: '0' },
+    { name: 'max', type: 'number | null', default: '100' },
+    { name: 'step', type: 'number', default: '1' },
+    { name: 'snapToStep', type: 'boolean', default: 'true' },
+    { name: 'disabled', type: 'boolean', default: 'false' },
+    { name: 'readOnly', type: 'boolean', default: 'false' },
+    { name: 'required', type: 'boolean', default: 'false' },
+    { name: 'ariaLabel', type: 'string', default: "''" },
+    { name: 'name', type: 'string', default: "''" },
+    { name: 'allowEmpty', type: 'boolean', default: 'false' },
+    { name: 'locale', type: 'string', default: '—' },
+    { name: 'formatOptions', type: 'NumberFieldFormatOptions', default: '—' },
+    { name: 'scrub', type: 'boolean', default: 'false' },
+    { name: 'scrubSteps', type: 'number', default: '100' },
+    { name: 'direction', type: "'ltr' | 'rtl'", default: "'ltr'" },
+  ]}
+/>
+
+### Events, Methods, and States
+
+<ApiPropsTable
+  headers={{ name: 'Member', type: 'Signature / Type', description: 'Part' }}
+  rows={[
+    { name: 'valueChange', type: 'Event<{ value: number | null }>', description: 'Root' },
+    { name: 'valueCommit', type: 'Event<{ value: number | null }>', description: 'Root' },
+    { name: 'getValue()', type: '() => number | null', description: 'Root / Input / Control' },
+    { name: 'requestValue(next)', type: '(value: number | null) => boolean', description: 'Root' },
+    { name: 'commitValue()', type: '() => void', description: 'Root' },
+    { name: 'stepBy(direction)', type: '(direction: number) => boolean', description: 'Root' },
+    { name: 'resetValue()', type: '() => boolean', description: 'Root / Input / Control' },
+    { name: 'empty / dragging / formatInvalid / draft', type: 'ExposeState', description: 'Root' },
+    {
+      name: 'disabled / focusVisible',
+      type: 'ExposeState<boolean>',
+      description: 'Increment / Decrement',
+    },
+  ]}
+/>
+
+## References
+
+<SpecEntityLinks
+  directory="spec/prototypes"
+  files={['P-DUOSTRAP-NUMBER-FIELD.yaml', 'P-BASE-NUMBER-FIELD.yaml']}
+/>

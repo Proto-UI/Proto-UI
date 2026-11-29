@@ -1,0 +1,47 @@
+id: P-DUOSTRAP-TOOLTIP-CONTENT
+type: prototype
+title: Duostrap Tooltip Content Tooltip projection
+status: draft
+since: 0.3.0-alpha.1
+lifecycleRationale:
+    en: Draft catalog relation for an implemented family projection against the pinned Duostrap vocabulary. Stable admission requires real consumers, browser/native evidence and independent review; source presence and private package availability are not release or conformance admission.
+summary: Bootstrap Tooltip part over P-BASE-TOOLTIP-CONTENT with the pinned tooltip vocabulary.
+statement:
+    en: The Prototype invokes asTooltipContent() once and preserves the exact Base protocol while adding family paint per its stated role.
+criteria:
+  - id: P-DUOSTRAP-TOOLTIP-CONTENT-BASE
+    text:
+            en: Invoke asTooltipContent() exactly once and preserve every inherited owner, module, render result, props/exposes and lifecycle; no second semantic owner, cross-family alias, jQuery/plugin API or Base.setup call.
+  - id: P-DUOSTRAP-TOOLTIP-CONTENT-VISUAL
+    text:
+            en: 'Pinned tooltip recipe: 11px text, 200px maximum, 8px padding, dark background and directional chrome; the explicit Base Arrow boundary is retained with no invented arrow owner or host shortcut.'
+  - id: P-DUOSTRAP-TOOLTIP-CONTENT-CLOSURE
+    text:
+            en: All family appearance is authored through feedback tokens and Rules with explicit finite physical translation; no website-only CSS, Glyphicons, upstream JavaScript or Adapter component-name dispatch may supply default intent.
+  - id: P-DUOSTRAP-TOOLTIP-CONTENT-BOUNDARY
+    text:
+            en: Exact-head browser, native, assistive-technology and Compiler evidence plus independent review remain open; the package is private and source-only. Catalog presence is a draft relation, not acceptance.
+dependsOn:
+  contracts:
+    - C-AS-HOOK-0001
+    - C-RULE-INTENT-FEEDBACK-STYLE-0001
+inherits:
+  prototypes:
+    - P-BASE-TOOLTIP-CONTENT
+verifies:
+  tests:
+    - T-DUOSTRAP-DRAFT-OVERLAY-0001
+sources:
+  - path: packages/prototypes/duostrap/src/tooltip/content.proto.ts
+  - path: packages/prototypes/duostrap/src/tooltip/index.ts
+  - path: https://github.com/twbs/bootstrap/blob/b4c4072679943773a7582daa63f545ba818fa627/less/tooltip.less
+    label: Pinned tooltip recipe reference
+revisions:
+  - version: 0.3.0-alpha.1
+    change: introduced
+    summary: Duostrap Tooltip Content Tooltip projection cataloged as a draft family projection over the implemented source slice.
+tags:
+  - prototype
+  - duostrap
+  - tooltip
+  - draft

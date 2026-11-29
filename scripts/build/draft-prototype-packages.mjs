@@ -15,7 +15,7 @@ import {
   topoSortPackages,
 } from './public-packages.mjs';
 
-export const DRAFT_FAMILIES = ['bootstrap-2-3-2', 'liquid-glass'];
+export const DRAFT_FAMILIES = ['duostrap', 'liquid-glass'];
 export const DRAFT_VERSION = '0.0.0-draft';
 
 export function draftExports(manifest) {

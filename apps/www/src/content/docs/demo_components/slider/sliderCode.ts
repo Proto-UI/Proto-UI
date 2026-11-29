@@ -2,7 +2,7 @@ import { formatCode } from '../../../../utils/conversionUtils';
 import type { RuntimeId } from '@/components/PrototypePreviewer/runtimes/ids';
 
 type FamilyConfig = {
-  id: 'shadcn' | 'brutalist' | 'bootstrap-2-3-2' | 'liquid-glass';
+  id: 'shadcn' | 'brutalist' | 'duostrap' | 'liquid-glass';
   prefix: string;
   wcTag: string;
   pkg: string;
@@ -26,10 +26,10 @@ const FAMILIES: readonly FamilyConfig[] = [
     pkg: '@proto.ui/prototypes-brutalist/slider',
   },
   {
-    id: 'bootstrap-2-3-2',
-    prefix: 'Bootstrap232',
-    wcTag: 'proto-ui-bootstrap-2-3-2',
-    pkg: '@proto.ui/prototypes-bootstrap-2-3-2/slider',
+    id: 'duostrap',
+    prefix: 'Duostrap',
+    wcTag: 'proto-ui-duostrap',
+    pkg: '@proto.ui/prototypes-duostrap/slider',
   },
   {
     id: 'liquid-glass',

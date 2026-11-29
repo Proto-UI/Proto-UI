@@ -349,8 +349,8 @@ export default {
 }
 
 function familySelect(
-  prefix: 'brutalist' | 'bootstrap-2-3-2' | 'liquid-glass',
-  pascal: 'Brutalist' | 'Bootstrap232' | 'LiquidGlass',
+  prefix: 'brutalist' | 'duostrap' | 'liquid-glass',
+  pascal: 'Brutalist' | 'Duostrap' | 'LiquidGlass',
   options: {
     hasSurface?: boolean;
     rootAttrs?: string;
@@ -582,7 +582,7 @@ const brutalistScrollable = familySelect('brutalist', 'Brutalist', {
   ],
 });
 
-const bootstrapHero = familySelect('bootstrap-2-3-2', 'Bootstrap232', {
+const bootstrapHero = familySelect('duostrap', 'Duostrap', {
   hasSurface: true,
   rootAttrs: 'value="apple"',
   placeholder: 'Select a fruit',
@@ -593,7 +593,7 @@ const bootstrapHero = familySelect('bootstrap-2-3-2', 'Bootstrap232', {
   ],
 });
 
-const bootstrapScrollable = familySelect('bootstrap-2-3-2', 'Bootstrap232', {
+const bootstrapScrollable = familySelect('duostrap', 'Duostrap', {
   hasSurface: true,
   placeholder: 'Select a timezone',
   items: [
@@ -604,7 +604,7 @@ const bootstrapScrollable = familySelect('bootstrap-2-3-2', 'Bootstrap232', {
   ],
 });
 
-const bootstrapDisabled = familySelect('bootstrap-2-3-2', 'Bootstrap232', {
+const bootstrapDisabled = familySelect('duostrap', 'Duostrap', {
   hasSurface: true,
   rootAttrs: 'disabled',
   placeholder: 'Disabled select',
@@ -615,7 +615,7 @@ const bootstrapDisabled = familySelect('bootstrap-2-3-2', 'Bootstrap232', {
   ],
 });
 
-const bootstrapRtl = familySelect('bootstrap-2-3-2', 'Bootstrap232', {
+const bootstrapRtl = familySelect('duostrap', 'Duostrap', {
   hasSurface: true,
   dir: 'rtl',
   rootAttrs: 'default-value="apple"',
@@ -685,10 +685,10 @@ export const codeMap: Partial<Record<RuntimeId, Record<string, string>>> = {
     'demo-brutalist-select-appearance': brutalistAppearance.wc,
     'demo-brutalist-select-disabled': brutalistDisabled.wc,
     'demo-brutalist-select-input': brutalistScrollable.wc,
-    'demo-bootstrap-2-3-2-select': bootstrapHero.wc,
-    'demo-bootstrap-2-3-2-select-scrollable': bootstrapScrollable.wc,
-    'demo-bootstrap-2-3-2-select-disabled': bootstrapDisabled.wc,
-    'demo-bootstrap-2-3-2-select-rtl': bootstrapRtl.wc,
+    'demo-duostrap-select': bootstrapHero.wc,
+    'demo-duostrap-select-scrollable': bootstrapScrollable.wc,
+    'demo-duostrap-select-disabled': bootstrapDisabled.wc,
+    'demo-duostrap-select-rtl': bootstrapRtl.wc,
     'demo-liquid-glass-select': liquidGlassHero.wc,
     'demo-liquid-glass-select-scrollable': liquidGlassScrollable.wc,
     'demo-liquid-glass-select-disabled': liquidGlassDisabled.wc,
@@ -706,10 +706,10 @@ export const codeMap: Partial<Record<RuntimeId, Record<string, string>>> = {
     'demo-brutalist-select-appearance': brutalistAppearance.react,
     'demo-brutalist-select-disabled': brutalistDisabled.react,
     'demo-brutalist-select-input': brutalistScrollable.react,
-    'demo-bootstrap-2-3-2-select': bootstrapHero.react,
-    'demo-bootstrap-2-3-2-select-scrollable': bootstrapScrollable.react,
-    'demo-bootstrap-2-3-2-select-disabled': bootstrapDisabled.react,
-    'demo-bootstrap-2-3-2-select-rtl': bootstrapRtl.react,
+    'demo-duostrap-select': bootstrapHero.react,
+    'demo-duostrap-select-scrollable': bootstrapScrollable.react,
+    'demo-duostrap-select-disabled': bootstrapDisabled.react,
+    'demo-duostrap-select-rtl': bootstrapRtl.react,
     'demo-liquid-glass-select': liquidGlassHero.react,
     'demo-liquid-glass-select-scrollable': liquidGlassScrollable.react,
     'demo-liquid-glass-select-disabled': liquidGlassDisabled.react,
@@ -727,10 +727,10 @@ export const codeMap: Partial<Record<RuntimeId, Record<string, string>>> = {
     'demo-brutalist-select-appearance': brutalistAppearance.vue,
     'demo-brutalist-select-disabled': brutalistDisabled.vue,
     'demo-brutalist-select-input': brutalistScrollable.vue,
-    'demo-bootstrap-2-3-2-select': bootstrapHero.vue,
-    'demo-bootstrap-2-3-2-select-scrollable': bootstrapScrollable.vue,
-    'demo-bootstrap-2-3-2-select-disabled': bootstrapDisabled.vue,
-    'demo-bootstrap-2-3-2-select-rtl': bootstrapRtl.vue,
+    'demo-duostrap-select': bootstrapHero.vue,
+    'demo-duostrap-select-scrollable': bootstrapScrollable.vue,
+    'demo-duostrap-select-disabled': bootstrapDisabled.vue,
+    'demo-duostrap-select-rtl': bootstrapRtl.vue,
     'demo-liquid-glass-select': liquidGlassHero.vue,
     'demo-liquid-glass-select-scrollable': liquidGlassScrollable.vue,
     'demo-liquid-glass-select-disabled': liquidGlassDisabled.vue,
@@ -748,10 +748,10 @@ export const codeMap: Partial<Record<RuntimeId, Record<string, string>>> = {
     'demo-brutalist-select-appearance': brutalistAppearance.vue2,
     'demo-brutalist-select-disabled': brutalistDisabled.vue2,
     'demo-brutalist-select-input': brutalistScrollable.vue2,
-    'demo-bootstrap-2-3-2-select': bootstrapHero.vue2,
-    'demo-bootstrap-2-3-2-select-scrollable': bootstrapScrollable.vue2,
-    'demo-bootstrap-2-3-2-select-disabled': bootstrapDisabled.vue2,
-    'demo-bootstrap-2-3-2-select-rtl': bootstrapRtl.vue2,
+    'demo-duostrap-select': bootstrapHero.vue2,
+    'demo-duostrap-select-scrollable': bootstrapScrollable.vue2,
+    'demo-duostrap-select-disabled': bootstrapDisabled.vue2,
+    'demo-duostrap-select-rtl': bootstrapRtl.vue2,
     'demo-liquid-glass-select': liquidGlassHero.vue2,
     'demo-liquid-glass-select-scrollable': liquidGlassScrollable.vue2,
     'demo-liquid-glass-select-disabled': liquidGlassDisabled.vue2,

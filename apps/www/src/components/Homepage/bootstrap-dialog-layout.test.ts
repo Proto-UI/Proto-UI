@@ -10,9 +10,9 @@ function nodes(child: DemoChild): DemoNode[] {
 describe('Bootstrap homepage modal composition', () => {
   for (const locale of ['en', 'zh-cn']) {
     it(`${locale}: separates title bar, body and action bar`, () => {
-      const tree = createHomepageShowcase('bootstrap-2-3-2', 'wc', locale, () => true).demo.root;
+      const tree = createHomepageShowcase('duostrap', 'wc', locale, () => true).demo.root;
       const content = nodes(tree).find(
-        (node) => node.kind === 'proto' && node.prototypeId === 'bootstrap-2-3-2-dialog-content'
+        (node) => node.kind === 'proto' && node.prototypeId === 'duostrap-dialog-content'
       );
       expect(content?.kind).toBe('proto');
       if (!content || content.kind !== 'proto') throw new Error('Missing Dialog Content');
@@ -21,19 +21,19 @@ describe('Bootstrap homepage modal composition', () => {
           typeof node !== 'string' && node.kind === 'proto'
       );
       expect(children.map((node) => node.prototypeId)).toEqual([
-        'bootstrap-2-3-2-dialog-header',
-        'bootstrap-2-3-2-dialog-description',
-        'bootstrap-2-3-2-dialog-footer',
-        'bootstrap-2-3-2-dialog-close-icon',
+        'duostrap-dialog-header',
+        'duostrap-dialog-description',
+        'duostrap-dialog-footer',
+        'duostrap-dialog-close-icon',
       ]);
       expect(
         nodes(children[0])
           .filter((node) => node.kind === 'proto')
           .map((node) => node.kind === 'proto' && node.prototypeId)
-      ).not.toContain('bootstrap-2-3-2-dialog-description');
+      ).not.toContain('duostrap-dialog-description');
       expect(
         nodes(children[2]).filter(
-          (node) => node.kind === 'proto' && node.prototypeId === 'bootstrap-2-3-2-button'
+          (node) => node.kind === 'proto' && node.prototypeId === 'duostrap-button'
         )
       ).toHaveLength(2);
     });

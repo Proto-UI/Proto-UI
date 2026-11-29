@@ -1,0 +1,54 @@
+id: T-BRUTALIST-SEARCH-MENU-EXTENSIONS-0001
+type: test
+title: Brutalist search and menu extension projections coverage
+status: draft
+since: 0.3.0-alpha.1
+lifecycleRationale:
+  en: Focused module/adapter smoke coverage for Brutalist Autocomplete, Combobox, Command, Dropdown Menu, Menubar, and Context Menu extensions; native browser and AT acceptance remain separate.
+summary: Covers Brutalist autocomplete textarea/grouping, combobox chips/grouping, command grouping, and dropdown/menubar/context-menu checkbox, radio, and submenu projections.
+cases:
+  - id: T-BRUTALIST-SEARCH-MENU-EXTENSIONS-0001-CASE-SEARCH
+    title: Autocomplete textarea/grouping, Combobox chips/grouping, and Command grouping preserve Base behavior and Brutalist style grammar
+    covers:
+      - P-BRUTALIST-AUTOCOMPLETE-ADMISSION
+      - P-BRUTALIST-COMBOBOX-ADMISSION
+    expectation: brutalist-search-extensions-preserve-base-and-style
+  - id: T-BRUTALIST-SEARCH-MENU-EXTENSIONS-0001-CASE-MENUS
+    title: Dropdown, Menubar, and Context Menu checkbox/radio/submenu parts preserve Base semantics and Brutalist style grammar
+    covers:
+      - P-BRUTALIST-AUTOCOMPLETE-ADMISSION
+      - P-BRUTALIST-COMBOBOX-ADMISSION
+    expectation: brutalist-menu-extensions-preserve-base-and-style
+implementations:
+  - id: prototypes-brutalist-search-menu-extensions
+    kind: module-test
+    status: passing
+    path: packages/prototypes/brutalist/test/search-menu-extensions.test.ts
+    required: true
+    consumesCases:
+      - T-BRUTALIST-SEARCH-MENU-EXTENSIONS-0001-CASE-SEARCH
+      - T-BRUTALIST-SEARCH-MENU-EXTENSIONS-0001-CASE-MENUS
+    exercises:
+      - P-BRUTALIST-AUTOCOMPLETE
+      - P-BRUTALIST-COMBOBOX
+      - P-BRUTALIST-COMMAND
+      - P-BRUTALIST-DROPDOWN-MENU
+      - P-BRUTALIST-MENUBAR
+      - P-BRUTALIST-CONTEXT-MENU
+exercises:
+  prototypes:
+    - P-BRUTALIST-AUTOCOMPLETE
+    - P-BRUTALIST-COMBOBOX
+    - P-BRUTALIST-COMMAND
+    - P-BRUTALIST-DROPDOWN-MENU
+    - P-BRUTALIST-MENUBAR
+    - P-BRUTALIST-CONTEXT-MENU
+revisions:
+  - version: 0.3.0-alpha.1
+    change: introduced
+    summary: Added focused module tests for Brutalist search and menu extension visual projections.
+tags:
+  - test
+  - brutalist
+  - search
+  - menu

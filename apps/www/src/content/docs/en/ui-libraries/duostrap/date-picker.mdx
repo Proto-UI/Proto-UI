@@ -1,0 +1,163 @@
+---
+title: 'Date Picker'
+description: 'A Duostrap date picker combining Popover and Calendar for single, range, and multiple selection.'
+---
+
+import { PrototypePreviewer } from '@/components/PrototypePreviewer';
+import ApiPropsTable from '@/components/ApiPropsTable.astro';
+import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+
+Duostrap Date Picker pairs the classic `.btn` gradient trigger and `.popover` container with `Calendar` for single, range, and multiple date selection, preserving independent controlled or uncontrolled state for popup visibility, selection, and visible month.
+
+## Preview
+
+<PrototypePreviewer
+  demoId="demo-duostrap-date-picker"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+## Installation
+
+Available starting in `0.3.0-rc.1` and later releases. `Date Picker` composes Duostrap `Popover` and `Calendar` parts directly from the workspace.
+
+## Usage
+
+```tsx
+import {
+  DuostrapDatePickerRoot,
+  DuostrapDatePickerTrigger,
+  DuostrapDatePickerValue,
+  DuostrapDatePickerContent,
+  DuostrapDatePickerDay,
+  DuostrapCalendarCaption,
+  DuostrapCalendarPrevious,
+  DuostrapCalendarHeading,
+  DuostrapCalendarNext,
+  DuostrapCalendarGrid,
+  DuostrapCalendarWeekdays,
+  DuostrapCalendarWeekday,
+  DuostrapCalendarRow,
+} from '../proto-ui/components/react';
+
+export function BootstrapDatePickerExample() {
+  return (
+    <DuostrapDatePickerRoot defaultMonth="2026-10">
+      <DuostrapDatePickerTrigger className="w-56">
+        <DuostrapDatePickerValue placeholder="Pick a date" />
+        <span aria-hidden="true">▾</span>
+      </DuostrapDatePickerTrigger>
+      <DuostrapDatePickerContent side="bottom" align="start" sideOffset={10}>
+        <DuostrapCalendarCaption>
+          <DuostrapCalendarPrevious a11yLabel="Previous month">‹</DuostrapCalendarPrevious>
+          <DuostrapCalendarHeading />
+          <DuostrapCalendarNext a11yLabel="Next month">›</DuostrapCalendarNext>
+        </DuostrapCalendarCaption>
+        <DuostrapCalendarGrid>
+          <DuostrapCalendarWeekdays>
+            {[0, 1, 2, 3, 4, 5, 6].map((offset) => (
+              <DuostrapCalendarWeekday key={offset} offset={offset} />
+            ))}
+          </DuostrapCalendarWeekdays>
+          {[0, 1, 2, 3, 4, 5].map((row) => (
+            <DuostrapCalendarRow key={row} index={row}>
+              {[0, 1, 2, 3, 4, 5, 6].map((col) => (
+                <DuostrapDatePickerDay key={col} offset={row * 7 + col} />
+              ))}
+            </DuostrapCalendarRow>
+          ))}
+        </DuostrapCalendarGrid>
+      </DuostrapDatePickerContent>
+    </DuostrapDatePickerRoot>
+  );
+}
+```
+
+- **Classic Duostrap chrome**: The trigger uses the `.btn` top-to-bottom gradient, bevel highlight, and pressed inset shadow; the popup uses `.popover` `6px` corners, `14px / 9px` inner padding, and a `150ms` opacity fade; selected days use `.btn-primary` blue gradient fills.
+- **Range and multiple modes**: Pass `mode="range"` with `range` / `defaultRange`, or `mode="multiple"` with `values` / `defaultValues`. All date eligibility, count, and night rules match [Calendar](/en/ui-libraries/duostrap/calendar/).
+- **Dismissal behavior**: `single` mode requests closing on an accepted pick; `range` mode stays open on the first endpoint and closes once the second endpoint completes the range; `multiple` mode stays open for consecutive toggles.
+- **Formatted display**: `Value` renders an ISO date, a sorted comma-separated list, `from …` for an unfinished range, `from – to` for a completed range, or `placeholder` when empty.
+
+## Examples
+
+### Basic
+
+A labeled Duostrap single-date picker with `min` and `max` date bounds.
+
+<PrototypePreviewer
+  demoId="demo-duostrap-date-picker-basic"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### Range Picker
+
+Select an inclusive date range with `.btn-primary` endpoint gradients and soft range-middle cells.
+
+<PrototypePreviewer
+  demoId="demo-duostrap-date-picker-range"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### Multiple & Disabled
+
+Toggle multiple dates with `mode="multiple"` paired with a classic disabled `.btn` trigger.
+
+<PrototypePreviewer
+  demoId="demo-duostrap-date-picker-multiple"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### Range & Multiple Comparison
+
+Compare `mode="range"` and `mode="multiple"` side by side with shared availability rules.
+
+<PrototypePreviewer
+  demoId="demo-duostrap-date-picker-selection"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### RTL & Locale
+
+Pass `direction="rtl"` and `locale="ar-SA"` for right-to-left grid flow and localized headings.
+
+<PrototypePreviewer
+  demoId="demo-duostrap-date-picker-rtl"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+## API
+
+<ApiPropsTable
+  headers={{ name: 'Prop', type: 'Type', default: 'Default' }}
+  rows={[
+    { name: 'mode', type: "'single' | 'multiple' | 'range'", default: "'single'" },
+    { name: 'open / defaultOpen', type: 'boolean', default: 'false' },
+    { name: 'value / defaultValue', type: 'string (YYYY-MM-DD)', default: "''" },
+    { name: 'values / defaultValues', type: 'readonly string[]', default: '[]' },
+    { name: 'range / defaultRange', type: '{ from?: string; to?: string }', default: '{}' },
+    { name: 'month / defaultMonth', type: 'string (YYYY-MM)', default: 'current month' },
+    { name: 'min / max / unavailable', type: 'string / readonly string[]', default: '—' },
+    { name: 'minSelected / maxSelected', type: 'number', default: '—' },
+    { name: 'minNights / maxNights', type: 'number', default: '—' },
+    { name: 'locale / direction', type: "string / 'ltr' | 'rtl'", default: "'en-US' / 'ltr'" },
+    { name: 'disabled / readOnly', type: 'boolean', default: 'false' },
+    {
+      name: 'side / align / sideOffset',
+      type: 'PopoverContentProps',
+      default: "'bottom' / 'center' / 10",
+    },
+    { name: 'placeholder (Value)', type: 'string', default: "'Pick a date'" },
+  ]}
+/>
+
+## References
+
+<SpecEntityLinks
+  directory="spec/prototypes"
+  files={['P-DUOSTRAP-DATE-PICKER.yaml', 'P-BASE-DATE-PICKER.yaml']}
+/>

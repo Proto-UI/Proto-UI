@@ -15,7 +15,7 @@ function prototypes(node: DemoChild): string[] {
   ];
 }
 
-// Toggle is published for base, shadcn, brutalist, bootstrap-2-3-2, and
+// Toggle is published for base, shadcn, brutalist, duostrap, and
 // liquid-glass. All declare initialRuntime="wc". base exposes a three-runtime
 // selector (no vue2); bootstrap exposes a four-runtime selector (including
 // vue2); liquid-glass renders four separate single-runtime preview blocks (wc,
@@ -56,10 +56,10 @@ const TOGGLE_FAMILIES = [
     expectedIds: null,
   },
   {
-    family: 'bootstrap-2-3-2',
+    family: 'duostrap',
     mdxPath: 'toggle.mdx',
     runtimes: ["runtimes={['wc', 'react', 'vue', 'vue2']}"],
-    sidebarSlug: 'ui-libraries/bootstrap-2-3-2/toggle',
+    sidebarSlug: 'ui-libraries/duostrap/toggle',
     manifestBound: true,
     expectedIds: null,
   },

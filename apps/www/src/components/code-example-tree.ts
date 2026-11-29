@@ -6,14 +6,14 @@ import { codeFileIcon } from './code-file-icon';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import * as shadcn from '@proto.ui/prototypes-shadcn/tree';
 import * as brutalist from '@proto.ui/prototypes-brutalist/tree';
-import * as bootstrap from '@proto.ui/prototypes-bootstrap-2-3-2/tree';
+import * as bootstrap from '@proto.ui/prototypes-duostrap/tree';
 import * as liquid from '@proto.ui/prototypes-liquid-glass/tree';
 import { runtimePreviewFamily } from './site-library-family';
 
 const treeDefinitions = {
   shadcn,
   brutalist,
-  'bootstrap-2-3-2': bootstrap,
+  'duostrap': bootstrap,
   'liquid-glass': liquid,
 } as const;
 import { lucideChevronDownIcon } from '@proto.ui/prototypes-lucide/icons/chevron-down';

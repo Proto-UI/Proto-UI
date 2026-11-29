@@ -1,0 +1,157 @@
+---
+title: 'AlertDialog'
+description: 'A Duostrap modal confirmation dialog with safe cancel focus and explicit action intent.'
+---
+
+import { PrototypePreviewer } from '@/components/PrototypePreviewer';
+import ApiPropsTable from '@/components/ApiPropsTable.astro';
+import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+
+Duostrap AlertDialog pairs classic `.modal.fade` and `.modal-backdrop.fade` chrome and motion with alert-dialog focus safety, focusing `Cancel` first and blocking outside-click dismissal.
+
+## Preview
+
+<PrototypePreviewer
+  demoId="demo-duostrap-alert-dialog"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+## Installation
+
+Available starting in `0.3.0-rc.1` and later releases (`@proto.ui/prototypes-duostrap`).
+
+## Usage
+
+```tsx
+import {
+  BootstrapAlertDialogRoot,
+  BootstrapAlertDialogTrigger,
+  BootstrapAlertDialogMask,
+  BootstrapAlertDialogContent,
+  BootstrapAlertDialogTitle,
+  BootstrapAlertDialogDescription,
+  BootstrapAlertDialogFooter,
+  BootstrapAlertDialogCancel,
+  BootstrapAlertDialogAction,
+} from '../proto-ui/components/react';
+
+export function Example() {
+  return (
+    <BootstrapAlertDialogRoot>
+      <BootstrapAlertDialogTrigger>Show Dialog</BootstrapAlertDialogTrigger>
+      <BootstrapAlertDialogMask />
+      <BootstrapAlertDialogContent>
+        <BootstrapAlertDialogTitle>Are you absolutely sure?</BootstrapAlertDialogTitle>
+        <BootstrapAlertDialogDescription>
+          This action cannot be undone. This will permanently delete your account.
+        </BootstrapAlertDialogDescription>
+        <BootstrapAlertDialogFooter>
+          <BootstrapAlertDialogCancel>Cancel</BootstrapAlertDialogCancel>
+          <BootstrapAlertDialogAction>Continue</BootstrapAlertDialogAction>
+        </BootstrapAlertDialogFooter>
+      </BootstrapAlertDialogContent>
+    </BootstrapAlertDialogRoot>
+  );
+}
+```
+
+### Parts
+
+Compose `Root`, `Trigger`, `Mask`, `Content`, `Title`, `Description`, `Footer`, `Cancel`, and `Action`:
+
+- **Modality and motion**: `Mask` renders the 0.8-opacity backdrop with a 150ms linear fade; `Content` runs the 300ms Bootstrap modal drop-in and fade transition, traps focus, blocks outside-click dismissal, and focuses `Cancel` first.
+- **Footer**: Passive Bootstrap `.modal-footer` band with top divider and right-aligned action buttons.
+- **Actions and variants**: Activating `Action` emits `action` before requesting close; `Escape` and `Cancel` request dismissal directly. Both `Trigger` and `Action` accept classic Bootstrap button variants such as `variant="danger"`.
+
+## Examples
+
+### Small
+
+Set `size="sm"` on `Content` for a compact 360px modal width.
+
+<PrototypePreviewer
+  demoId="demo-duostrap-alert-dialog-small"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### Destructive
+
+Use `variant="danger"` on `Trigger` and `Action` for classic Duostrap `.btn-danger` styling.
+
+<PrototypePreviewer
+  demoId="demo-duostrap-alert-dialog-destructive"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### Controlled
+
+Pass `open` and listen to `openChange` and `action` to manage dialog state externally.
+
+<PrototypePreviewer
+  demoId="demo-duostrap-alert-dialog-controlled"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+## API
+
+### Root
+
+<ApiPropsTable
+  headers={{ name: 'Prop / Event / Method', type: 'Type', default: 'Default' }}
+  rows={[
+    { name: 'open', type: 'boolean', default: 'undefined (uncontrolled)' },
+    { name: 'defaultOpen', type: 'boolean', default: 'false' },
+    { name: 'disabled', type: 'boolean', default: 'false' },
+    { name: 'a11yLabel', type: 'string', default: "''" },
+    {
+      name: 'openChange (event)',
+      type: '{ open: boolean; reason: string | null; focusReason: string | null }',
+      default: '—',
+    },
+    {
+      name: 'openAlertDialog / close / toggle (methods)',
+      type: '(reason?: string) => void',
+      default: '—',
+    },
+  ]}
+/>
+
+### Content, Mask, Footer & Commands
+
+<ApiPropsTable
+  headers={{ name: 'Part & Prop / Event', type: 'Type', default: 'Default' }}
+  rows={[
+    { name: 'Content.size', type: "'default' | 'sm'", default: "'default' (560px)" },
+    { name: 'Content.enterDuration / leaveDuration', type: 'number', default: '300' },
+    { name: 'Mask.passthrough', type: 'boolean', default: 'false' },
+    { name: 'Mask.enterDuration / leaveDuration', type: 'number', default: '150' },
+    { name: 'Footer', type: 'Passive container (no props)', default: '—' },
+    {
+      name: 'Trigger.variant',
+      type: "'default' | 'primary' | 'warning' | 'danger' | 'success' | 'info' | 'inverse'",
+      default: "'default'",
+    },
+    {
+      name: 'Action.variant',
+      type: "'default' | 'primary' | 'warning' | 'danger' | 'success' | 'info' | 'inverse'",
+      default: "'primary'",
+    },
+    { name: 'Trigger / Cancel / Action.disabled', type: 'boolean', default: 'false' },
+    { name: 'Action.action (event)', type: '{ reason: string }', default: '—' },
+  ]}
+/>
+
+## References
+
+<SpecEntityLinks
+  directory="spec/prototypes"
+  files={[
+    'P-DUOSTRAP-ALERT-DIALOG.yaml',
+    'P-DUOSTRAP-ALERT-DIALOG-FOOTER.yaml',
+    'P-BASE-ALERT-DIALOG.yaml',
+  ]}
+/>

@@ -420,60 +420,60 @@ const ALL_COMPONENT_ENTRIES: Record<string, ComponentEntry> = {
     ),
     sourceOnly: true,
   },
-  'bootstrap-2-3-2-field': {
+  'duostrap-field': {
     ...defineCompound(
-      'bootstrap-2-3-2-field',
-      'Bootstrap232 Field (workspace source)',
-      '@proto.ui/prototypes-bootstrap-2-3-2',
-      '@proto.ui/prototypes-bootstrap-2-3-2/field',
+      'duostrap-field',
+      'Duostrap Field (workspace source)',
+      '@proto.ui/prototypes-duostrap',
+      '@proto.ui/prototypes-duostrap/field',
       [
         {
           prototypeImport: 'fieldRoot',
-          exportBaseName: 'Bootstrap232FieldRoot',
-          elementName: 'proto-ui-bootstrap-2-3-2-field-root',
+          exportBaseName: 'DuostrapFieldRoot',
+          elementName: 'proto-ui-duostrap-field-root',
         },
         {
           prototypeImport: 'fieldLabel',
-          exportBaseName: 'Bootstrap232FieldLabel',
-          elementName: 'proto-ui-bootstrap-2-3-2-field-label',
+          exportBaseName: 'DuostrapFieldLabel',
+          elementName: 'proto-ui-duostrap-field-label',
         },
         {
           prototypeImport: 'fieldControl',
-          exportBaseName: 'Bootstrap232FieldControl',
-          elementName: 'proto-ui-bootstrap-2-3-2-field-control',
+          exportBaseName: 'DuostrapFieldControl',
+          elementName: 'proto-ui-duostrap-field-control',
         },
         {
           prototypeImport: 'fieldDescription',
-          exportBaseName: 'Bootstrap232FieldDescription',
-          elementName: 'proto-ui-bootstrap-2-3-2-field-description',
+          exportBaseName: 'DuostrapFieldDescription',
+          elementName: 'proto-ui-duostrap-field-description',
         },
         {
           prototypeImport: 'fieldError',
-          exportBaseName: 'Bootstrap232FieldError',
-          elementName: 'proto-ui-bootstrap-2-3-2-field-error',
+          exportBaseName: 'DuostrapFieldError',
+          elementName: 'proto-ui-duostrap-field-error',
         },
         {
           prototypeImport: 'fieldValidity',
-          exportBaseName: 'Bootstrap232FieldValidity',
-          elementName: 'proto-ui-bootstrap-2-3-2-field-validity',
+          exportBaseName: 'DuostrapFieldValidity',
+          elementName: 'proto-ui-duostrap-field-validity',
         },
         {
           prototypeImport: 'fieldTextarea',
-          exportBaseName: 'Bootstrap232FieldTextarea',
-          elementName: 'proto-ui-bootstrap-2-3-2-field-textarea',
+          exportBaseName: 'DuostrapFieldTextarea',
+          elementName: 'proto-ui-duostrap-field-textarea',
         },
         {
           prototypeImport: 'fieldSelectTrigger',
-          exportBaseName: 'Bootstrap232FieldSelectTrigger',
-          elementName: 'proto-ui-bootstrap-2-3-2-field-select-trigger',
+          exportBaseName: 'DuostrapFieldSelectTrigger',
+          elementName: 'proto-ui-duostrap-field-select-trigger',
         },
         {
           prototypeImport: 'fieldSwitch',
-          exportBaseName: 'Bootstrap232FieldSwitch',
-          elementName: 'proto-ui-bootstrap-2-3-2-field-switch',
+          exportBaseName: 'DuostrapFieldSwitch',
+          elementName: 'proto-ui-duostrap-field-switch',
         },
       ],
-      { stylePreset: 'bootstrap-2-3-2' }
+      { stylePreset: 'duostrap' }
     ),
     sourceOnly: true,
   },
@@ -542,14 +542,14 @@ const ALL_COMPONENT_ENTRIES: Record<string, ComponentEntry> = {
     'labelRoot',
     'BrutalistLabelRoot'
   ),
-  'bootstrap-2-3-2-label': {
+  'duostrap-label': {
     ...defineSimple(
-      'bootstrap-2-3-2-label',
-      'bootstrap-2-3-2 Label (workspace source)',
-      '@proto.ui/prototypes-bootstrap-2-3-2',
-      '@proto.ui/prototypes-bootstrap-2-3-2/label',
+      'duostrap-label',
+      'duostrap Label (workspace source)',
+      '@proto.ui/prototypes-duostrap',
+      '@proto.ui/prototypes-duostrap/label',
       'labelRoot',
-      'Bootstrap232LabelRoot'
+      'DuostrapLabelRoot'
     ),
     sourceOnly: true,
   },
@@ -595,15 +595,15 @@ const ALL_COMPONENT_ENTRIES: Record<string, ComponentEntry> = {
     'surfaceRoot',
     'BrutalistSurfaceRoot'
   ),
-  'bootstrap-2-3-2-text': {
+  'duostrap-text': {
     ...defineSimple(
-      'bootstrap-2-3-2-text',
-      'Bootstrap232 Text (workspace source)',
-      '@proto.ui/prototypes-bootstrap-2-3-2',
-      '@proto.ui/prototypes-bootstrap-2-3-2/text',
+      'duostrap-text',
+      'Duostrap Text (workspace source)',
+      '@proto.ui/prototypes-duostrap',
+      '@proto.ui/prototypes-duostrap/text',
       'textRoot',
-      'Bootstrap232TextRoot',
-      { stylePreset: 'bootstrap-2-3-2' }
+      'DuostrapTextRoot',
+      { stylePreset: 'duostrap' }
     ),
     sourceOnly: true,
   },
@@ -1365,40 +1365,40 @@ const ALL_COMPONENT_ENTRIES: Record<string, ComponentEntry> = {
       elementName: 'proto-ui-brutalist-accordion-content',
     },
   ]),
-  'bootstrap-2-3-2-accordion': {
+  'duostrap-accordion': {
     ...defineCompound(
-      'bootstrap-2-3-2-accordion',
-      'bootstrap-2-3-2 Accordion (workspace source)',
-      '@proto.ui/prototypes-bootstrap-2-3-2',
-      '@proto.ui/prototypes-bootstrap-2-3-2/accordion',
+      'duostrap-accordion',
+      'duostrap Accordion (workspace source)',
+      '@proto.ui/prototypes-duostrap',
+      '@proto.ui/prototypes-duostrap/accordion',
       [
         {
           prototypeImport: 'accordionRoot',
-          exportBaseName: 'Bootstrap232AccordionRoot',
-          elementName: 'proto-ui-bootstrap-2-3-2-accordion-root',
+          exportBaseName: 'DuostrapAccordionRoot',
+          elementName: 'proto-ui-duostrap-accordion-root',
         },
         {
           prototypeImport: 'accordionItem',
-          exportBaseName: 'Bootstrap232AccordionItem',
-          elementName: 'proto-ui-bootstrap-2-3-2-accordion-item',
+          exportBaseName: 'DuostrapAccordionItem',
+          elementName: 'proto-ui-duostrap-accordion-item',
         },
         {
           prototypeImport: 'accordionHeading',
-          exportBaseName: 'Bootstrap232AccordionHeading',
-          elementName: 'proto-ui-bootstrap-2-3-2-accordion-heading',
+          exportBaseName: 'DuostrapAccordionHeading',
+          elementName: 'proto-ui-duostrap-accordion-heading',
         },
         {
           prototypeImport: 'accordionTrigger',
-          exportBaseName: 'Bootstrap232AccordionTrigger',
-          elementName: 'proto-ui-bootstrap-2-3-2-accordion-trigger',
+          exportBaseName: 'DuostrapAccordionTrigger',
+          elementName: 'proto-ui-duostrap-accordion-trigger',
         },
         {
           prototypeImport: 'accordionContent',
-          exportBaseName: 'Bootstrap232AccordionContent',
-          elementName: 'proto-ui-bootstrap-2-3-2-accordion-content',
+          exportBaseName: 'DuostrapAccordionContent',
+          elementName: 'proto-ui-duostrap-accordion-content',
         },
       ],
-      { stylePreset: 'bootstrap-2-3-2' }
+      { stylePreset: 'duostrap' }
     ),
     sourceOnly: true,
   },
@@ -1493,40 +1493,40 @@ const ALL_COMPONENT_ENTRIES: Record<string, ComponentEntry> = {
     ),
   },
 
-  'bootstrap-2-3-2-tabs': {
+  'duostrap-tabs': {
     ...defineCompound(
-      'bootstrap-2-3-2-tabs',
-      'Bootstrap232 Tabs',
-      '@proto.ui/prototypes-bootstrap-2-3-2',
-      '@proto.ui/prototypes-bootstrap-2-3-2/tabs',
+      'duostrap-tabs',
+      'Duostrap Tabs',
+      '@proto.ui/prototypes-duostrap',
+      '@proto.ui/prototypes-duostrap/tabs',
       [
         {
           prototypeImport: 'tabsRoot',
-          exportBaseName: 'Bootstrap232TabsRoot',
-          elementName: 'proto-ui-bootstrap-2-3-2-tabs-root',
+          exportBaseName: 'DuostrapTabsRoot',
+          elementName: 'proto-ui-duostrap-tabs-root',
         },
         {
           prototypeImport: 'tabsList',
-          exportBaseName: 'Bootstrap232TabsList',
-          elementName: 'proto-ui-bootstrap-2-3-2-tabs-list',
+          exportBaseName: 'DuostrapTabsList',
+          elementName: 'proto-ui-duostrap-tabs-list',
         },
         {
           prototypeImport: 'tabsTrigger',
-          exportBaseName: 'Bootstrap232TabsTrigger',
-          elementName: 'proto-ui-bootstrap-2-3-2-tabs-trigger',
+          exportBaseName: 'DuostrapTabsTrigger',
+          elementName: 'proto-ui-duostrap-tabs-trigger',
         },
         {
           prototypeImport: 'tabsContent',
-          exportBaseName: 'Bootstrap232TabsContent',
-          elementName: 'proto-ui-bootstrap-2-3-2-tabs-content',
+          exportBaseName: 'DuostrapTabsContent',
+          elementName: 'proto-ui-duostrap-tabs-content',
         },
         {
           prototypeImport: 'tabsIndicator',
-          exportBaseName: 'Bootstrap232TabsIndicator',
-          elementName: 'proto-ui-bootstrap-2-3-2-tabs-indicator',
+          exportBaseName: 'DuostrapTabsIndicator',
+          elementName: 'proto-ui-duostrap-tabs-indicator',
         },
       ],
-      { stylePreset: 'bootstrap-2-3-2' }
+      { stylePreset: 'duostrap' }
     ),
     sourceOnly: true,
   },
@@ -1569,70 +1569,70 @@ const ALL_COMPONENT_ENTRIES: Record<string, ComponentEntry> = {
     sourceOnly: true,
   },
 
-  'bootstrap-2-3-2-select': {
+  'duostrap-select': {
     ...defineCompound(
-      'bootstrap-2-3-2-select',
-      'Bootstrap232 Select',
-      '@proto.ui/prototypes-bootstrap-2-3-2',
-      '@proto.ui/prototypes-bootstrap-2-3-2/select',
+      'duostrap-select',
+      'Duostrap Select',
+      '@proto.ui/prototypes-duostrap',
+      '@proto.ui/prototypes-duostrap/select',
       [
         {
           prototypeImport: 'selectRoot',
-          exportBaseName: 'Bootstrap232SelectRoot',
-          elementName: 'proto-ui-bootstrap-2-3-2-select-root',
+          exportBaseName: 'DuostrapSelectRoot',
+          elementName: 'proto-ui-duostrap-select-root',
         },
         {
           prototypeImport: 'selectTrigger',
-          exportBaseName: 'Bootstrap232SelectTrigger',
-          elementName: 'proto-ui-bootstrap-2-3-2-select-trigger',
+          exportBaseName: 'DuostrapSelectTrigger',
+          elementName: 'proto-ui-duostrap-select-trigger',
         },
         {
           prototypeImport: 'selectValue',
-          exportBaseName: 'Bootstrap232SelectValue',
-          elementName: 'proto-ui-bootstrap-2-3-2-select-value',
+          exportBaseName: 'DuostrapSelectValue',
+          elementName: 'proto-ui-duostrap-select-value',
         },
         {
           prototypeImport: 'selectContent',
-          exportBaseName: 'Bootstrap232SelectContent',
-          elementName: 'proto-ui-bootstrap-2-3-2-select-content',
+          exportBaseName: 'DuostrapSelectContent',
+          elementName: 'proto-ui-duostrap-select-content',
         },
         {
           prototypeImport: 'selectItem',
-          exportBaseName: 'Bootstrap232SelectItem',
-          elementName: 'proto-ui-bootstrap-2-3-2-select-item',
+          exportBaseName: 'DuostrapSelectItem',
+          elementName: 'proto-ui-duostrap-select-item',
         },
         {
           prototypeImport: 'selectSurface',
-          exportBaseName: 'Bootstrap232SelectSurface',
-          elementName: 'proto-ui-bootstrap-2-3-2-select-surface',
+          exportBaseName: 'DuostrapSelectSurface',
+          elementName: 'proto-ui-duostrap-select-surface',
         },
         {
           prototypeImport: 'selectViewport',
-          exportBaseName: 'Bootstrap232SelectViewport',
-          elementName: 'proto-ui-bootstrap-2-3-2-select-viewport',
+          exportBaseName: 'DuostrapSelectViewport',
+          elementName: 'proto-ui-duostrap-select-viewport',
         },
         {
           prototypeImport: 'selectItemText',
-          exportBaseName: 'Bootstrap232SelectItemText',
-          elementName: 'proto-ui-bootstrap-2-3-2-select-item-text',
+          exportBaseName: 'DuostrapSelectItemText',
+          elementName: 'proto-ui-duostrap-select-item-text',
         },
         {
           prototypeImport: 'selectGroup',
-          exportBaseName: 'Bootstrap232SelectGroup',
-          elementName: 'proto-ui-bootstrap-2-3-2-select-group',
+          exportBaseName: 'DuostrapSelectGroup',
+          elementName: 'proto-ui-duostrap-select-group',
         },
         {
           prototypeImport: 'selectLabel',
-          exportBaseName: 'Bootstrap232SelectLabel',
-          elementName: 'proto-ui-bootstrap-2-3-2-select-label',
+          exportBaseName: 'DuostrapSelectLabel',
+          elementName: 'proto-ui-duostrap-select-label',
         },
         {
           prototypeImport: 'selectSeparator',
-          exportBaseName: 'Bootstrap232SelectSeparator',
-          elementName: 'proto-ui-bootstrap-2-3-2-select-separator',
+          exportBaseName: 'DuostrapSelectSeparator',
+          elementName: 'proto-ui-duostrap-select-separator',
         },
       ],
-      { stylePreset: 'bootstrap-2-3-2' }
+      { stylePreset: 'duostrap' }
     ),
     sourceOnly: true,
   },
@@ -1705,30 +1705,30 @@ const ALL_COMPONENT_ENTRIES: Record<string, ComponentEntry> = {
     sourceOnly: true,
   },
 
-  'bootstrap-2-3-2-collapsible': {
+  'duostrap-collapsible': {
     ...defineCompound(
-      'bootstrap-2-3-2-collapsible',
-      'Bootstrap232 Collapsible',
-      '@proto.ui/prototypes-bootstrap-2-3-2',
-      '@proto.ui/prototypes-bootstrap-2-3-2/collapsible',
+      'duostrap-collapsible',
+      'Duostrap Collapsible',
+      '@proto.ui/prototypes-duostrap',
+      '@proto.ui/prototypes-duostrap/collapsible',
       [
         {
           prototypeImport: 'collapsibleRoot',
-          exportBaseName: 'Bootstrap232CollapsibleRoot',
-          elementName: 'proto-ui-bootstrap-2-3-2-collapsible-root',
+          exportBaseName: 'DuostrapCollapsibleRoot',
+          elementName: 'proto-ui-duostrap-collapsible-root',
         },
         {
           prototypeImport: 'collapsibleTrigger',
-          exportBaseName: 'Bootstrap232CollapsibleTrigger',
-          elementName: 'proto-ui-bootstrap-2-3-2-collapsible-trigger',
+          exportBaseName: 'DuostrapCollapsibleTrigger',
+          elementName: 'proto-ui-duostrap-collapsible-trigger',
         },
         {
           prototypeImport: 'collapsibleContent',
-          exportBaseName: 'Bootstrap232CollapsibleContent',
-          elementName: 'proto-ui-bootstrap-2-3-2-collapsible-content',
+          exportBaseName: 'DuostrapCollapsibleContent',
+          elementName: 'proto-ui-duostrap-collapsible-content',
         },
       ],
-      { stylePreset: 'bootstrap-2-3-2' }
+      { stylePreset: 'duostrap' }
     ),
     sourceOnly: true,
   },

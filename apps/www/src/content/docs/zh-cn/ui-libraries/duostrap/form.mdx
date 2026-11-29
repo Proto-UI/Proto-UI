@@ -1,0 +1,142 @@
+---
+title: 'Duostrap Form'
+description: '汇总字段校验、按字段名提交数据并支持重置的 Duostrap 表单组件。'
+---
+
+import { PrototypePreviewer } from '@/components/PrototypePreviewer';
+import ApiPropsTable from '@/components/ApiPropsTable.astro';
+import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+
+Duostrap Form 协调表单内所有已注册字段的同步与异步校验，并在全部有效时通过 `submit` 事件输出按字段名组织的表单数据，同时保留经典 Duostrap 像素节奏、按钮渐变与操作栏层次。
+
+## 预览
+
+<PrototypePreviewer
+  demoId="demo-duostrap-form"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+## 安装
+
+将于 `0.3.0-rc.1` 及后续版本中提供；可从 `@proto.ui/prototypes-duostrap/form` 引入。
+
+## 用法
+
+```tsx
+import {
+  DuostrapFormRoot,
+  DuostrapFormField,
+  DuostrapFormSubmit,
+  DuostrapFormReset,
+  DuostrapFieldLabel,
+  DuostrapFieldControl,
+  DuostrapFieldError,
+} from '../proto-ui/components/react';
+
+export function ExampleBootstrapForm() {
+  return (
+    <DuostrapFormRoot ariaLabel="Profile form" onSubmit={({ values }) => console.log(values)}>
+      <DuostrapFormField name="username" required>
+        <DuostrapFieldLabel>Username</DuostrapFieldLabel>
+        <DuostrapFieldControl placeholder="ada_lovelace" />
+        <DuostrapFieldError />
+      </DuostrapFormField>
+      <div className="flex items-center gap-2 border-t border-border pt-3">
+        <DuostrapFormSubmit variant="primary">Save changes</DuostrapFormSubmit>
+        <DuostrapFormReset variant="default">Cancel</DuostrapFormReset>
+      </div>
+    </DuostrapFormRoot>
+  );
+}
+```
+
+### 部件结构与行为
+
+- **校验与提交**：`Root` 汇总内部显式注册的 `FormField`，校验通过后在 `submit` 事件中返回按字段名组织的表单数据。禁用的字段不参与序列化；重复字段名会在序列化时抛出 `FORM_DUPLICATE_NAME` 错误。包含异步校验时，会等待当前版本的校验结果，并在编辑、取消或卸载时自动废弃旧提交。
+- **快捷提交**：焦点位于单行 `Field`、`Number Field` 或 `Input OTP` 内时，按 `Enter` 可直接触发表单提交（IME 组合输入、修饰键与长按连发除外）。
+- **整表禁用与重置**：设置 `Form` 的 `disabled` 会自动传递到内部字段与按钮。调用 `requestReset()` 或点击 `FormReset` 会恢复非受控字段初值、向受控字段发出重置提议并触发 `reset` 事件；调用 `resetValidation()` 仅清理校验状态。
+- **按钮样式**：`FormSubmit` 与 `FormReset` 采用经典 Duostrap 4px 圆角、线性渐变与内阴影反馈，支持 `variant`（`default`、`primary`、`danger`、`success`、`info`、`warning`、`inverse`）。
+
+## 示例
+
+### 个人资料表单
+
+使用经典 Duostrap 字段间距与底部操作栏组合输入框与多行文本域：
+
+<PrototypePreviewer
+  demoId="demo-duostrap-form-profile"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### 经典操作栏变体
+
+在 `.form-actions` 风格的底部操作栏中组合 `primary`、`danger` 与 `default` 表单操作按钮：
+
+<PrototypePreviewer
+  demoId="demo-duostrap-form-actions"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### 异步校验与嵌套字段集
+
+演示外部异步校验请求的审批、拒绝、过期结果丢弃与嵌套 `Fieldset` 禁用联动：
+
+<PrototypePreviewer
+  demoId="demo-duostrap-form-validation"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+## API
+
+### FormRoot
+
+<ApiPropsTable
+  headers={{ name: '属性', type: '类型', default: '默认值' }}
+  rows={[
+    { name: 'disabled', type: 'boolean', default: 'false' },
+    { name: 'ariaLabel', type: 'string', default: "''" },
+  ]}
+/>
+
+暴露状态：`disabled`、`pending`、`submitted`。暴露方法：`getValues()`、`requestSubmit()`、`requestReset()`、`resetValidation()`、`cancelSubmit()`。事件：`submit`、`invalid`、`reset`。
+
+### FormField
+
+<ApiPropsTable
+  headers={{ name: '属性', type: '类型', default: '默认值' }}
+  rows={[
+    { name: 'name', type: 'string', default: "''" },
+    { name: 'required', type: 'boolean', default: 'false' },
+    { name: 'disabled', type: 'boolean', default: 'false' },
+    { name: 'readOnly', type: 'boolean', default: 'false' },
+    { name: 'validationMode', type: "'onSubmit' | 'onBlur' | 'onChange'", default: "'onSubmit'" },
+    { name: 'externalValidation', type: 'boolean', default: 'false' },
+  ]}
+/>
+
+### FormSubmit / FormReset
+
+<ApiPropsTable
+  headers={{ name: '属性', type: '类型', default: '默认值' }}
+  rows={[
+    { name: 'disabled', type: 'boolean', default: 'false' },
+    {
+      name: 'variant',
+      type: "'default' | 'primary' | 'danger' | 'success' | 'info' | 'warning' | 'inverse'",
+      default: "'primary' / 'default'",
+    },
+  ]}
+/>
+
+暴露状态：`disabled`、`hovered`、`pressed`、`focused`、`focusVisible`。暴露方法：`focusSelf(options?)`。
+
+## 参考
+
+<SpecEntityLinks
+  directory="spec/prototypes"
+  files={['P-DUOSTRAP-FORM.yaml', 'P-BASE-FORM.yaml']}
+/>

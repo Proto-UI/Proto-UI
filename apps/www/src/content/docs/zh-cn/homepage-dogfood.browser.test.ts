@@ -936,9 +936,9 @@ describe.sequential('Homepage end-to-end dogfood boundary', () => {
     const familyRoutes = {
       shadcn: '/zh-cn/ui-libraries/shadcn/button/',
       brutalist: '/zh-cn/ui-libraries/brutalist/components/button/',
-      'bootstrap-2-3-2': '/zh-cn/ui-libraries/bootstrap-2-3-2/button/',
+      'duostrap': '/zh-cn/ui-libraries/duostrap/button/',
     } as const;
-    for (const family of ['shadcn', 'brutalist', 'bootstrap-2-3-2'] as const) {
+    for (const family of ['shadcn', 'brutalist', 'duostrap'] as const) {
       const context = await browser.newContext({
         viewport: { width: 390, height: 844 },
         colorScheme: 'dark',
@@ -979,7 +979,7 @@ describe.sequential('Homepage end-to-end dogfood boundary', () => {
       });
       try {
         await page.goto(`${baseUrl}${familyRoutes[family]}`, { waitUntil: 'networkidle' });
-        if (family === 'bootstrap-2-3-2') {
+        if (family === 'duostrap') {
           // Idle pagination enhancement can shrink the short article while it
           // is scrolled to the bottom. Finish it before measuring wheel ownership.
           const pagination = page.locator('footer .pagination-links a');
@@ -1544,7 +1544,7 @@ describe.sequential('Homepage end-to-end dogfood boundary', () => {
           const expectedFocusPaint = {
             shadcn: 'border-ring',
             brutalist: 'rounded-base',
-            'bootstrap-2-3-2': 'rounded-[4px]',
+            'duostrap': 'rounded-[4px]',
           } as const;
           expect(facts.tokens).toContain(expectedFocusPaint[family]);
           const id = `${family}-${runtime}-keyboard-focus`;

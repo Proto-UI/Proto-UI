@@ -137,7 +137,7 @@ async function setProps(runtime: string, props: Record<string, unknown>) {
         window as unknown as {
           projectionFamilyFixture: { setProps(key: string, ref: string, props: unknown): void };
         }
-      ).projectionFamilyFixture.setProps(`bootstrap-2-3-2-${runtime}`, 'default', props);
+      ).projectionFamilyFixture.setProps(`duostrap-${runtime}`, 'default', props);
     },
     { runtime, props }
   );
@@ -222,7 +222,7 @@ async function startProbe(button: Locator, runtime: string, interrupt?: Interrup
         else if (options.interrupt === 'dispose') void fixture.projectionFamilyFixture.dispose();
         else
           fixture.projectionFamilyFixture.setProps(
-            `bootstrap-2-3-2-${options.runtime}`,
+            `duostrap-${options.runtime}`,
             'default',
             options.interrupt === 'disabled' ? { disabled: true } : { colorContext: 'navbar' }
           );
@@ -426,7 +426,7 @@ describe.skipIf(!enabled).sequential('Bootstrap Button real entry motion evidenc
         );
         expect(await current.locator('html').getAttribute('data-family-fixture-error')).toBeNull();
         const button = current
-          .locator(`[data-runtime-host="bootstrap-2-3-2-${runtime}"]`)
+          .locator(`[data-runtime-host="duostrap-${runtime}"]`)
           .getByRole('button', { name: 'Back', exact: true });
         const identity = await button.elementHandle();
         for (const variant of VARIANTS)

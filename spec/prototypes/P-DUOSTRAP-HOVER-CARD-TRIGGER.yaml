@@ -1,0 +1,52 @@
+id: P-DUOSTRAP-HOVER-CARD-TRIGGER
+type: prototype
+title: Duostrap Hover Card Trigger Hover Card projection
+status: draft
+since: 0.3.0-alpha.1
+lifecycleRationale:
+    en: Draft catalog relation for an implemented family projection against the pinned Duostrap vocabulary. Stable admission requires real consumers, browser/native evidence and independent review; source presence and private package availability are not release or conformance admission.
+summary: Bootstrap Hover Card part over P-BASE-HOVER-CARD-TRIGGER with pinned popover/link vocabulary.
+statement:
+    en: The Prototype invokes asHoverCardTrigger() once and preserves the exact Base protocol while adding family paint per its stated role. It is not a Tooltip substitute.
+criteria:
+  - id: P-DUOSTRAP-HOVER-CARD-TRIGGER-BASE
+    text:
+            en: Invoke asHoverCardTrigger() exactly once and preserve every inherited owner, module, render result, props/exposes and lifecycle; no second semantic owner, cross-family alias, jQuery/plugin API or Base.setup call.
+  - id: P-DUOSTRAP-HOVER-CARD-TRIGGER-VISUAL
+    text:
+            en: 'Trigger retains the pinned #08c resting link color without underline. The Proto UI light/dark adaptation uses readable semantic foreground plus underline on hover/focus rather than the light-only historical #005580. It supplies hover/focus intent without owning link navigation.'
+  - id: P-DUOSTRAP-HOVER-CARD-TRIGGER-CLOSURE
+    text:
+            en: All family appearance is authored through feedback tokens and Rules with explicit finite physical translation; no website-only CSS, Glyphicons, upstream JavaScript or Adapter component-name dispatch may supply default intent.
+  - id: P-DUOSTRAP-HOVER-CARD-TRIGGER-BOUNDARY
+    text:
+            en: Exact-head browser, native, assistive-technology and Compiler evidence plus independent review remain open; the package is private and source-only. Catalog presence is a draft relation, not acceptance.
+dependsOn:
+  contracts:
+    - C-AS-HOOK-0001
+    - C-RULE-INTENT-FEEDBACK-STYLE-0001
+inherits:
+  prototypes:
+    - P-BASE-HOVER-CARD-TRIGGER
+verifies:
+  tests:
+    - T-DUOSTRAP-DRAFT-OVERLAY-0001
+sources:
+  - path: packages/prototypes/duostrap/src/hover-card/trigger.proto.ts
+  - path: packages/prototypes/duostrap/src/hover-card/index.ts
+  - path: https://github.com/twbs/bootstrap/blob/b4c4072679943773a7582daa63f545ba818fa627/less/popovers.less
+    label: Pinned popover recipe reference
+  - path: https://github.com/twbs/bootstrap/blob/b4c4072679943773a7582daa63f545ba818fa627/less/scaffolding.less
+    label: Pinned link color reference
+revisions:
+  - version: 0.3.0-alpha.1
+    change: introduced
+    summary: Duostrap Hover Card Trigger Hover Card projection cataloged as a draft family projection over the implemented source slice.
+  - version: 0.3.0-alpha.1
+    change: revised
+    summary: Explicitly define readable semantic hover/focus ink for the Proto UI dark adaptation; retain Base intent and native link ownership.
+tags:
+  - prototype
+  - duostrap
+  - hover-card
+  - draft

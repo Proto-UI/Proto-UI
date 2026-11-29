@@ -9,7 +9,7 @@ import { checkboxRoot } from '../src/checkbox';
 import base from '../src/label';
 import shadcn from '../../shadcn/src/label';
 import brutalist from '../../brutalist/src/label';
-import bootstrap from '../../bootstrap-2-3-2/src/label';
+import bootstrap from '../../duostrap/src/label';
 import liquid from '../../liquid-glass/src/label';
 const families = [base, shadcn, brutalist, bootstrap, liquid];
 AdaptToWebComponent(checkboxRoot);

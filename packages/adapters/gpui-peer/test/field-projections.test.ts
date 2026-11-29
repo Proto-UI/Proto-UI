@@ -4,12 +4,12 @@ import type { WireRecord, WireValue } from '@proto.ui/host-protocol';
 import * as base from '@proto.ui/prototypes-base/field';
 import * as shadcn from '@proto.ui/prototypes-shadcn/field';
 import * as brutalist from '@proto.ui/prototypes-brutalist/field';
-import * as bootstrap from '@proto.ui/prototypes-bootstrap-2-3-2/field';
+import * as bootstrap from '@proto.ui/prototypes-duostrap/field';
 import * as liquid from '@proto.ui/prototypes-liquid-glass/field';
 import { createPeerSession, type PeerSession } from '../src/session';
 import { createNativeScopeLedger, createNativeA11yLedger } from '../src/control-label';
 import { ScriptedHost } from './scripted-host';
-const families = { base, shadcn, brutalist, 'bootstrap-2-3-2': bootstrap, 'liquid-glass': liquid };
+const families = { base, shadcn, brutalist, 'duostrap': bootstrap, 'liquid-glass': liquid };
 async function flush() {
   for (let i = 0; i < 16; i++) await Promise.resolve();
 }

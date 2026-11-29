@@ -1,0 +1,164 @@
+---
+title: 'Toolbar'
+description: '支持经典渐变按钮变体、尺寸、交叉轴分隔线与键盘漫游焦点的 Duostrap 工具栏组件。'
+---
+
+import { PrototypePreviewer } from '@/components/PrototypePreviewer';
+import ApiPropsTable from '@/components/ApiPropsTable.astro';
+import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+
+Duostrap Toolbar 保留经典渐变按钮、像素级边框与按压内阴影反馈，将一组命令按钮与分隔线组织在单一 `Tab` 入口的键盘漫游容器中。
+
+## 预览
+
+<PrototypePreviewer
+  demoId="demo-duostrap-toolbar"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+## 安装
+
+将于 `0.3.0-rc.1` 及后续版本中提供。可直接从 `@proto.ui/prototypes-duostrap/toolbar` 导入原型并适配到目标框架：
+
+```ts
+import {
+  toolbarRoot,
+  toolbarButton,
+  toolbarSeparator,
+} from '@proto.ui/prototypes-duostrap/toolbar';
+```
+
+## 用法
+
+```tsx
+import {
+  BootstrapToolbarRoot,
+  BootstrapToolbarButton,
+  BootstrapToolbarSeparator,
+} from '../proto-ui/components/react';
+
+export function EditorToolbar() {
+  return (
+    <BootstrapToolbarRoot a11yLabel="Document actions">
+      <BootstrapToolbarButton value="undo">Undo</BootstrapToolbarButton>
+      <BootstrapToolbarButton value="redo">Redo</BootstrapToolbarButton>
+      <BootstrapToolbarSeparator />
+      <BootstrapToolbarButton value="save" variant="primary">
+        Save
+      </BootstrapToolbarButton>
+    </BootstrapToolbarRoot>
+  );
+}
+```
+
+Toolbar 由 `Root`、`Button` 和 `Separator` 三个部件组成：
+
+- **经典按钮质感**：`Button` 保留 Duostrap 的线性渐变、悬停背景位移与按压内阴影，同时在键盘聚焦时使用清晰的单一焦点环避免双重外框。
+- **漫游焦点**：整条工具栏仅保留一个启用命令位于 `Tab` 顺序中，通过方向键在可用命令间移动，`loop={true}`（默认）时支持首尾循环。
+- **交叉轴分隔线**：`Separator` 自动根据工具栏方向切换为 1px 纵向或横向分隔线。
+
+## 示例
+
+### 经典变体与尺寸
+
+支持 Duostrap 的 `default`、`primary`、`success`、`info`、`warning`、`danger`、`inverse` 按钮变体，以及 `default`、`small`、`mini` 尺寸。
+
+<PrototypePreviewer
+  demoId="demo-duostrap-toolbar-variants"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### 垂直方向
+
+将 `orientation` 设为 `'vertical'` 后，按钮自动等宽纵向排列，`Separator` 转为水平分隔线，方向键切换为上下键导航。
+
+<PrototypePreviewer
+  demoId="demo-duostrap-toolbar-vertical"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### 禁用与非循环导航
+
+通过 `Root.disabled={true}` 统一禁用所有命令，或设置 `loop={false}` 关闭首尾循环导航。
+
+<PrototypePreviewer
+  demoId="demo-duostrap-toolbar-disabled"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+## API
+
+### Root
+
+<ApiPropsTable
+  headers={{ name: '属性', type: '类型', default: '默认值', description: '说明' }}
+  rows={[
+    {
+      name: 'disabled',
+      type: 'boolean',
+      default: 'false',
+      description: '统一禁用整条工具栏中的所有命令按钮',
+    },
+    {
+      name: 'orientation',
+      type: "'horizontal' | 'vertical'",
+      default: "'horizontal'",
+      description: '工具栏排列方向与方向键导航轴向',
+    },
+    {
+      name: 'loop',
+      type: 'boolean',
+      default: 'true',
+      description: '方向键导航是否在首尾命令间循环',
+    },
+    { name: 'a11yLabel', type: 'string', default: "''", description: '工具栏的无障碍名称' },
+  ]}
+/>
+
+### Button
+
+<ApiPropsTable
+  headers={{ name: '属性', type: '类型', default: '默认值', description: '说明' }}
+  rows={[
+    {
+      name: 'variant',
+      type: "'default' | 'primary' | 'warning' | 'danger' | 'success' | 'info' | 'inverse'",
+      default: "'default'",
+      description: '经典 Duostrap 按钮配色变体',
+    },
+    {
+      name: 'size',
+      type: "'default' | 'small' | 'mini'",
+      default: "'default'",
+      description: 'Duostrap 像素级按钮尺寸',
+    },
+    {
+      name: 'value',
+      type: 'string',
+      default: "''",
+      description: '激活时随 action 事件回传的命令值',
+    },
+    {
+      name: 'disabled',
+      type: 'boolean',
+      default: 'false',
+      description: '禁用当前按钮并呈现扁平淡化状态',
+    },
+  ]}
+/>
+
+### Separator 与事件
+
+- **Separator**：无额外属性，自动沿工具栏交叉轴方向绘制 1px 分隔线。
+- **事件与暴露**：`Button` 激活时发出 `action`（`{ value: string }`）；`Root` 暴露 `disabled`、`focusFirst()`、`focusLast()` 与 `setCurrent(id)`；`Button` 暴露 `disabled`、`focused`、`focusVisible` 与 `focusSelf(options)`。
+
+## 参考
+
+<SpecEntityLinks
+  directory="spec/prototypes"
+  files={['P-DUOSTRAP-TOOLBAR.yaml', 'P-BASE-TOOLBAR.yaml']}
+/>

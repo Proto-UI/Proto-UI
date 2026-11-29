@@ -2,10 +2,10 @@ import { afterEach, expect, it } from 'vitest';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import * as shadcnFieldset from '../../shadcn/src/fieldset';
 import * as neoFieldset from '../../brutalist/src/fieldset';
-import * as bootstrapFieldset from '../../bootstrap-2-3-2/src/fieldset';
+import * as bootstrapFieldset from '../../duostrap/src/fieldset';
 import neoLabel from '../../brutalist/src/label';
 import shadcnLabel from '../../shadcn/src/label';
-import bootstrapLabel from '../../bootstrap-2-3-2/src/label';
+import bootstrapLabel from '../../duostrap/src/label';
 import * as neoField from '../../brutalist/src/field';
 import * as shadcnField from '../../shadcn/src/field';
 
@@ -24,7 +24,7 @@ afterEach(async () => {
   document.body.replaceChildren();
   await flush();
 });
-for (const family of ['shadcn', 'brutalist', 'bootstrap-2-3-2']) {
+for (const family of ['shadcn', 'brutalist', 'duostrap']) {
   it(`${family} Fieldset is an unboxed group with its own source-based legend`, async () => {
     const root = document.createElement(`${family}-fieldset-root`);
     const legend = document.createElement(`${family}-fieldset-legend`);
@@ -45,9 +45,9 @@ for (const family of ['shadcn', 'brutalist', 'bootstrap-2-3-2']) {
       expect(tokens(root)).not.toContain(oldShell);
     expect(root.getAttribute('aria-labelledby')).toBe(legend.id);
     expect(root.getAttribute('aria-describedby')).toBe(description.id);
-    if (family === 'bootstrap-2-3-2') {
+    if (family === 'duostrap') {
       expect(tokens(root)).toEqual(expect.arrayContaining(['m-0', 'p-0', 'border-0']));
-      // Bootstrap 2.3.2 legend keeps historical px values: 20px bottom
+      // Duostrap legend keeps historical px values: 20px bottom
       // margin, 21px size, 40px line box.
       expect(tokens(legend)).toEqual(
         expect.arrayContaining([

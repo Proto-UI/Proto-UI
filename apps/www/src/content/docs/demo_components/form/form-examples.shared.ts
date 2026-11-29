@@ -43,7 +43,7 @@ function wrapBackdrop(family: string, content: DemoNode): DemoNode {
 export function createFormProfileDemo(family: string): DemoSpec {
   const atom = makeAtom(family);
   const actionRowClass =
-    family === 'bootstrap-2-3-2'
+    family === 'duostrap'
       ? 'flex flex-wrap items-center gap-2 border-t border-border pt-3 mt-2'
       : 'flex flex-wrap items-center gap-2 pt-1';
 
@@ -353,12 +353,12 @@ export function createShadcnFormActionsDemo(): DemoSpec {
   };
 }
 
-/** Focused Bootstrap 2.3.2 classic action tones (.form-actions). */
+/** Focused Duostrap classic action tones (.form-actions). */
 export function createBootstrapFormActionsDemo(): DemoSpec {
-  const atom = makeAtom('bootstrap-2-3-2');
+  const atom = makeAtom('duostrap');
   return {
     type: 'demo',
-    root: wrapBackdrop('bootstrap-2-3-2', {
+    root: wrapBackdrop('duostrap', {
       kind: 'box',
       className: 'grid w-full min-w-0 gap-4',
       children: [
@@ -391,7 +391,7 @@ export function createBootstrapFormActionsDemo(): DemoSpec {
           kind: 'box',
           ref: 'status',
           className: 'text-xs text-muted-foreground',
-          children: ['Use primary, danger, or default Bootstrap 2.3.2 form actions.'],
+          children: ['Use primary, danger, or default Duostrap form actions.'],
         },
       ],
     }),

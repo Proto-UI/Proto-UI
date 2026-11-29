@@ -3,7 +3,7 @@ import type { DemoChild, DemoNode, DemoSpec, DemoSetupContext } from './demo-typ
 /** App Maker composition only: every association lowers through the public channel. */
 export function createControlLabelDemo(
   labelPrototypeId: string,
-  family: 'base' | 'shadcn' | 'brutalist' | 'bootstrap-2-3-2' | 'liquid-glass' = 'base'
+  family: 'base' | 'shadcn' | 'brutalist' | 'duostrap' | 'liquid-glass' = 'base'
 ): DemoSpec {
   const proto = (
     prototypeId: string,

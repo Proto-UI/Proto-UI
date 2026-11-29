@@ -1,26 +1,26 @@
 id: P-BOOTSTRAP-2-3-2-DRAWER-FOOTER
 type: prototype
 title: Bootstrap 2.3.2 Drawer Footer projection
-status: draft
+status: removed
 since: 0.3.0-alpha.1
 lifecycleRationale:
-    en: Draft catalog relation for an implemented family projection against the pinned Bootstrap 2.3.2 vocabulary. Stable admission requires real consumers, browser/native evidence and independent review; source presence and private package availability are not release or conformance admission.
+  en: Rebranded from bootstrap-2-3-2 to duostrap to avoid Bootstrap trademark ambiguity while retaining upstream attribution in LICENSE-BOOTSTRAP and THIRD_PARTY_NOTICES.md; replaced by P-DUOSTRAP-DRAWER-FOOTER.
 summary: Passive owner-scoped footer slot with exact text-right alignment.
 statement:
-    en: The Prototype invokes asDrawerFooter() once and preserves children and the Drawer footer role. It applies exact text-right alignment; sibling .btn + .btn margins and button-group exceptions are not imposed on arbitrary slot children. Modal surfaces and footer colors use paired semantic palette tokens so nested public components remain readable. Dark appearance is a Proto adaptation; fixed white footer highlights are omitted.
+  en: The Prototype invokes asDrawerFooter() once and preserves children and the Drawer footer role. It applies exact text-right alignment; sibling .btn + .btn margins and button-group exceptions are not imposed on arbitrary slot children. Modal surfaces and footer colors use paired semantic palette tokens so nested public components remain readable. Dark appearance is a Proto adaptation; fixed white footer highlights are omitted.
 criteria:
   - id: P-BOOTSTRAP-2-3-2-DRAWER-FOOTER-BASE
     text:
-            en: Invoke asDrawerFooter() exactly once and preserve every inherited owner, module, render result, props/exposes and lifecycle; no second semantic owner, cross-family alias, jQuery/plugin API or Base.setup call.
+      en: Invoke asDrawerFooter() exactly once and preserve every inherited owner, module, render result, props/exposes and lifecycle; no second semantic owner, cross-family alias, jQuery/plugin API or Base.setup call.
   - id: P-BOOTSTRAP-2-3-2-DRAWER-FOOTER-VISUAL
     text:
-            en: Exact text-right alignment per the pinned modal-footer grammar; no fabricated flex or gap spacing and no interaction owner.
+      en: Exact text-right alignment per the pinned modal-footer grammar; no fabricated flex or gap spacing and no interaction owner.
   - id: P-BOOTSTRAP-2-3-2-DRAWER-FOOTER-CLOSURE
     text:
-            en: All family appearance is authored through feedback tokens and Rules with explicit finite physical translation; no website-only CSS, Glyphicons, upstream JavaScript or Adapter component-name dispatch may supply default intent.
+      en: All family appearance is authored through feedback tokens and Rules with explicit finite physical translation; no website-only CSS, Glyphicons, upstream JavaScript or Adapter component-name dispatch may supply default intent.
   - id: P-BOOTSTRAP-2-3-2-DRAWER-FOOTER-BOUNDARY
     text:
-            en: Exact-head browser, native, assistive-technology and Compiler evidence plus independent review remain open; the package is private and source-only. Catalog presence is a draft relation, not acceptance.
+      en: Exact-head browser, native, assistive-technology and Compiler evidence plus independent review remain open; the package is private and source-only. Catalog presence is a draft relation, not acceptance.
 dependsOn:
   contracts:
     - C-AS-HOOK-0001
@@ -30,18 +30,22 @@ inherits:
     - P-BASE-DRAWER-FOOTER
 verifies:
   tests:
-    - T-BOOTSTRAP-2-3-2-DRAFT-OVERLAY-0001
+    - id: T-BOOTSTRAP-2-3-2-DRAFT-OVERLAY-0001
+      until: 0.3.0
 sources:
-  - path: packages/prototypes/bootstrap-2-3-2/src/drawer/footer.proto.ts
-  - path: packages/prototypes/bootstrap-2-3-2/src/drawer/index.ts
   - path: https://github.com/twbs/bootstrap/blob/b4c4072679943773a7582daa63f545ba818fa627/less/modals.less
     label: Pinned modal-footer grammar reference
 revisions:
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Bootstrap 2.3.2 Drawer Footer projection cataloged as a draft family projection over the implemented source slice.
+  - version: 0.3.0
+    change: removed
+    summary: Rebranded from bootstrap-2-3-2 to duostrap; replaced by P-DUOSTRAP-DRAWER-FOOTER.
 tags:
   - prototype
   - bootstrap-2-3-2
   - drawer
   - draft
+removedSince: 0.3.0
+replacedBy: P-DUOSTRAP-DRAWER-FOOTER

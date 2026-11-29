@@ -571,7 +571,7 @@ describe.skipIf(!enabled).sequential('Bootstrap state-controls exact-head browse
         };
         observations.push({ runtime, theme, paints: facts });
         // Values are family source feedback, not another family's visual oracle:
-        // packages/prototypes/bootstrap-2-3-2/src/{checkbox,switch,toggle,input,textarea,separator}.
+        // packages/prototypes/duostrap/src/{checkbox,switch,toggle,input,textarea,separator}.
         for (const value of [checkbox, switchRoot, thumb, toggle, input, textarea]) {
           expect(value.border).toBe('1px');
           expect(value.opacity).toBe('1');
@@ -613,7 +613,7 @@ describe.skipIf(!enabled).sequential('Bootstrap state-controls exact-head browse
         }
         expect(Number.parseFloat(textarea.height)).toBeGreaterThanOrEqual(64);
         expect(separator.height).toBe('1px');
-        // P-BOOTSTRAP-2-3-2-SEPARATOR-VISUAL defines the one-pixel family-border
+        // P-DUOSTRAP-SEPARATOR-VISUAL defines the one-pixel family-border
         // extension. theme.ts pairs border #ccc / #5a5a5a with its light/dark page.
         expect(separator.background).toBe(
           theme === 'light' ? 'rgb(204, 204, 204)' : 'rgb(90, 90, 90)'

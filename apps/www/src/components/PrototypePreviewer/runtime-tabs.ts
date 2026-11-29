@@ -5,7 +5,7 @@ import {
 } from '@proto.ui/adapter-web-component';
 import * as shadcn from '@proto.ui/prototypes-shadcn/tabs';
 import * as brutalist from '@proto.ui/prototypes-brutalist/tabs';
-import * as bootstrap from '@proto.ui/prototypes-bootstrap-2-3-2/tabs';
+import * as bootstrap from '@proto.ui/prototypes-duostrap/tabs';
 import * as liquid from '@proto.ui/prototypes-liquid-glass/tabs';
 import type { ProjectionFamilyId } from './projection-families';
 import {
@@ -15,7 +15,7 @@ import {
 } from './projection-theme';
 import type { RuntimeId } from './runtimes/ids';
 
-const families = { shadcn, brutalist, 'bootstrap-2-3-2': bootstrap, 'liquid-glass': liquid };
+const families = { shadcn, brutalist, 'duostrap': bootstrap, 'liquid-glass': liquid };
 const labels: Partial<Record<RuntimeId, string>> = {
   wc: 'Web Components',
   react: 'React',

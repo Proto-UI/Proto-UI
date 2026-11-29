@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 export const FIELD_SUITE = 'apps/www/src/content/docs/zh-cn/demo-field-family.browser.test.ts';
-export const FIELD_FAMILIES = ['base', 'shadcn', 'brutalist', 'bootstrap-2-3-2', 'liquid-glass'];
+export const FIELD_FAMILIES = ['base', 'shadcn', 'brutalist', 'duostrap', 'liquid-glass'];
 export const FIELD_RUNTIMES = ['wc', 'react', 'vue', 'vue2'];
 export const FIELD_CASE_TITLES = [
   ...FIELD_FAMILIES.flatMap((family) =>

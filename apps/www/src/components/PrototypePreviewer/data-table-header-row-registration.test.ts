@@ -6,8 +6,8 @@ import * as shadcnRoot from '@proto.ui/prototypes-shadcn';
 import * as shadcn from '@proto.ui/prototypes-shadcn/data-table';
 import * as brutalistRoot from '@proto.ui/prototypes-brutalist';
 import * as brutalist from '@proto.ui/prototypes-brutalist/data-table';
-import * as bootstrapRoot from '@proto.ui/prototypes-bootstrap-2-3-2';
-import * as bootstrap from '@proto.ui/prototypes-bootstrap-2-3-2/data-table';
+import * as bootstrapRoot from '@proto.ui/prototypes-duostrap';
+import * as bootstrap from '@proto.ui/prototypes-duostrap/data-table';
 import * as liquidRoot from '@proto.ui/prototypes-liquid-glass';
 import * as liquid from '@proto.ui/prototypes-liquid-glass/data-table';
 import {
@@ -25,7 +25,7 @@ const families = [
   ['base', baseRoot, base],
   ['shadcn', shadcnRoot, shadcn],
   ['brutalist', brutalistRoot, brutalist],
-  ['bootstrap-2-3-2', bootstrapRoot, bootstrap],
+  ['duostrap', bootstrapRoot, bootstrap],
   ['liquid-glass', liquidRoot, liquid],
 ] as const;
 const cleanup: Array<() => void | Promise<void>> = [];

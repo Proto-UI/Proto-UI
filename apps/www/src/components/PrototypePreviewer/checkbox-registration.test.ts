@@ -15,7 +15,7 @@ function prototypes(node: DemoChild): string[] {
   ];
 }
 
-// Checkbox is published for base, shadcn, brutalist, and bootstrap-2-3-2. All
+// Checkbox is published for base, shadcn, brutalist, and duostrap. All
 // four declare the demo with initialRuntime="wc". base additionally exposes a
 // single-runtime selector (wc only); bootstrap a four-runtime selector;
 // shadcn/brutalist declare only initialRuntime. base/shadcn/bootstrap use a plain
@@ -44,10 +44,10 @@ const CHECKBOX_FAMILIES = [
     manifestBound: true,
   },
   {
-    family: 'bootstrap-2-3-2',
+    family: 'duostrap',
     mdxPath: 'checkbox.mdx',
     runtimes: "runtimes={['wc', 'react', 'vue', 'vue2']}",
-    slug: 'ui-libraries/bootstrap-2-3-2/checkbox',
+    slug: 'ui-libraries/duostrap/checkbox',
     manifestBound: true,
   },
 ] as const;

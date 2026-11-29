@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import * as bootstrap from '@proto.ui/prototypes-bootstrap-2-3-2';
+import * as bootstrap from '@proto.ui/prototypes-duostrap';
 import { loadPrototype } from './prototype-modules';
 import { getPrototype } from './registry';
 import {
@@ -19,21 +19,21 @@ const cases = [
   ['separator', 'root', 'SEPARATOR', bootstrap.separatorRoot],
 ] as const;
 
-describe('Bootstrap 2.3.2 partial control registration', () => {
+describe('Duostrap partial control registration', () => {
   for (const [kind, part, base, prototype] of cases) {
     it(`loads the authored ${kind}/${part} and exact Base lineage`, async () => {
-      const resolved = resolveProjectionPart('bootstrap-2-3-2', kind, part);
+      const resolved = resolveProjectionPart('duostrap', kind, part);
       expect(resolved).toEqual({ basePrototypeId: `P-BASE-${base}`, prototypeId: prototype.name });
       await loadPrototype(resolved.prototypeId);
       expect(getPrototype(resolved.prototypeId)).toBe(prototype);
-      expect(resolveProjectionRecipe(`demo-bootstrap-2-3-2-${kind}`)).toEqual({
-        projectionFamilyId: 'bootstrap-2-3-2',
+      expect(resolveProjectionRecipe(`demo-duostrap-${kind}`)).toEqual({
+        projectionFamilyId: 'duostrap',
         familyId: kind,
       });
     });
   }
   it('retains original controls and resolves newly admitted atoms without aliasing', async () => {
-    expect(Object.keys(PROJECTION_FAMILY_MANIFESTS['bootstrap-2-3-2'].families)).toEqual(
+    expect(Object.keys(PROJECTION_FAMILY_MANIFESTS['duostrap'].families)).toEqual(
       expect.arrayContaining([
         'accordion',
         'collapsible',
@@ -50,18 +50,18 @@ describe('Bootstrap 2.3.2 partial control registration', () => {
         'field',
       ])
     );
-    expect(() => resolveProjectionPart('bootstrap-2-3-2', 'switch', 'indicator')).toThrow(
+    expect(() => resolveProjectionPart('duostrap', 'switch', 'indicator')).toThrow(
       /no part indicator/
     );
     for (const kind of ['text', 'select', 'field']) {
-      const resolved = resolveProjectionPart('bootstrap-2-3-2', kind, 'root');
-      expect(resolved.prototypeId).toBe(`bootstrap-2-3-2-${kind}-root`);
+      const resolved = resolveProjectionPart('duostrap', kind, 'root');
+      expect(resolved.prototypeId).toBe(`duostrap-${kind}-root`);
       await loadPrototype(resolved.prototypeId);
       expect(getPrototype(resolved.prototypeId).name).toBe(resolved.prototypeId);
       expect(resolved.basePrototypeId).toBe(`P-BASE-${kind.toUpperCase()}`);
     }
     for (const kind of ['__unregistered_component__']) {
-      expect(() => resolveProjectionPart('bootstrap-2-3-2', kind, 'root')).toThrow(
+      expect(() => resolveProjectionPart('duostrap', kind, 'root')).toThrow(
         /fallback is forbidden/
       );
     }

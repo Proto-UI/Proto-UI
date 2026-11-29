@@ -221,20 +221,20 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
   });
 </script>
     `),
-    'demo-bootstrap-2-3-2-input': formatCode(`
+    'demo-duostrap-input': formatCode(`
 <div id="bs2-input-demo" class="flex w-full max-w-md flex-col gap-4">
   <div class="flex flex-col gap-1">
     <div class="text-sm font-medium">Project name</div>
-    <proto-ui-bootstrap-2-3-2-input-root></proto-ui-bootstrap-2-3-2-input-root>
+    <proto-ui-duostrap-input-root></proto-ui-duostrap-input-root>
     <div class="text-xs text-muted-foreground">Shown in navigation headers and workspace links.</div>
   </div>
   <div class="flex flex-col gap-1">
     <div class="text-sm font-medium">Disabled</div>
-    <proto-ui-bootstrap-2-3-2-input-root></proto-ui-bootstrap-2-3-2-input-root>
+    <proto-ui-duostrap-input-root></proto-ui-duostrap-input-root>
   </div>
   <div class="flex flex-col gap-1">
     <div class="text-sm font-medium">Read only</div>
-    <proto-ui-bootstrap-2-3-2-input-root></proto-ui-bootstrap-2-3-2-input-root>
+    <proto-ui-duostrap-input-root></proto-ui-duostrap-input-root>
   </div>
 </div>
 <script type="module">
@@ -244,13 +244,13 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
     { defaultValue: 'Archived workspace', disabled: true, ariaLabel: 'Disabled project name' },
     { defaultValue: 'https://example.com/proto-ui', readOnly: true, inputMode: 'url', ariaLabel: 'Read-only workspace URL' },
   ];
-  document.querySelectorAll('#bs2-input-demo proto-ui-bootstrap-2-3-2-input-root').forEach((el, index) => {
+  document.querySelectorAll('#bs2-input-demo proto-ui-duostrap-input-root').forEach((el, index) => {
     setElementProps(el, props[index]);
   });
 </script>
     `),
-    'demo-bootstrap-2-3-2-input-basic': formatCode(`
-<proto-ui-bootstrap-2-3-2-input-root id="bs2-input-basic"></proto-ui-bootstrap-2-3-2-input-root>
+    'demo-duostrap-input-basic': formatCode(`
+<proto-ui-duostrap-input-root id="bs2-input-basic"></proto-ui-duostrap-input-root>
 <script type="module">
   import { setElementProps } from '@proto.ui/adapter-web-component';
   setElementProps(document.querySelector('#bs2-input-basic'), {
@@ -259,40 +259,40 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
   });
 </script>
     `),
-    'demo-bootstrap-2-3-2-input-field': formatCode(`
-<proto-ui-bootstrap-2-3-2-field-root id="bs2-input-field">
-  <proto-ui-bootstrap-2-3-2-field-label>Username</proto-ui-bootstrap-2-3-2-field-label>
-  <proto-ui-bootstrap-2-3-2-field-control></proto-ui-bootstrap-2-3-2-field-control>
-  <proto-ui-bootstrap-2-3-2-field-description>Choose a unique username for your account.</proto-ui-bootstrap-2-3-2-field-description>
-</proto-ui-bootstrap-2-3-2-field-root>
+    'demo-duostrap-input-field': formatCode(`
+<proto-ui-duostrap-field-root id="bs2-input-field">
+  <proto-ui-duostrap-field-label>Username</proto-ui-duostrap-field-label>
+  <proto-ui-duostrap-field-control></proto-ui-duostrap-field-control>
+  <proto-ui-duostrap-field-description>Choose a unique username for your account.</proto-ui-duostrap-field-description>
+</proto-ui-duostrap-field-root>
 <script type="module">
   import { setElementProps } from '@proto.ui/adapter-web-component';
-  setElementProps(document.querySelector('#bs2-input-field proto-ui-bootstrap-2-3-2-field-control'), {
+  setElementProps(document.querySelector('#bs2-input-field proto-ui-duostrap-field-control'), {
     placeholder: 'Enter your username',
     autoComplete: 'username',
   });
 </script>
     `),
-    'demo-bootstrap-2-3-2-input-invalid': formatCode(`
-<proto-ui-bootstrap-2-3-2-field-root id="bs2-input-invalid">
-  <proto-ui-bootstrap-2-3-2-field-label>Input with error</proto-ui-bootstrap-2-3-2-field-label>
-  <proto-ui-bootstrap-2-3-2-field-control></proto-ui-bootstrap-2-3-2-field-control>
-  <proto-ui-bootstrap-2-3-2-field-error>Please correct the error.</proto-ui-bootstrap-2-3-2-field-error>
-</proto-ui-bootstrap-2-3-2-field-root>
+    'demo-duostrap-input-invalid': formatCode(`
+<proto-ui-duostrap-field-root id="bs2-input-invalid">
+  <proto-ui-duostrap-field-label>Input with error</proto-ui-duostrap-field-label>
+  <proto-ui-duostrap-field-control></proto-ui-duostrap-field-control>
+  <proto-ui-duostrap-field-error>Please correct the error.</proto-ui-duostrap-field-error>
+</proto-ui-duostrap-field-root>
 <script type="module">
   import { setElementProps } from '@proto.ui/adapter-web-component';
   const root = document.querySelector('#bs2-input-invalid');
   setElementProps(root, { invalid: true, errors: ['Please correct the error.'] });
-  setElementProps(root.querySelector('proto-ui-bootstrap-2-3-2-field-control'), {
+  setElementProps(root.querySelector('proto-ui-duostrap-field-control'), {
     defaultValue: 'invalid-handle',
     placeholder: 'Username',
   });
 </script>
     `),
-    'demo-bootstrap-2-3-2-input-inline': formatCode(`
+    'demo-duostrap-input-inline': formatCode(`
 <div class="flex w-full max-w-md items-start gap-2">
-  <proto-ui-bootstrap-2-3-2-input-root id="bs2-input-search"></proto-ui-bootstrap-2-3-2-input-root>
-  <proto-ui-bootstrap-2-3-2-button>Search</proto-ui-bootstrap-2-3-2-button>
+  <proto-ui-duostrap-input-root id="bs2-input-search"></proto-ui-duostrap-input-root>
+  <proto-ui-duostrap-button>Search</proto-ui-duostrap-button>
 </div>
 <script type="module">
   import { setElementProps } from '@proto.ui/adapter-web-component';
@@ -628,71 +628,71 @@ export function BrutalistInputWithButton() {
   );
 }
     `),
-    'demo-bootstrap-2-3-2-input': formatCode(`
-import { Bootstrap232InputRoot } from '@/components/ui/bootstrap-2-3-2-input';
+    'demo-duostrap-input': formatCode(`
+import { DuostrapInputRoot } from '@/components/ui/duostrap-input';
 
 export function BootstrapInputDemo() {
   return (
     <div className="flex w-full max-w-md flex-col gap-4">
-      <Bootstrap232InputRoot defaultValue="Proto UI" placeholder="Name this project" ariaLabel="Project name" />
-      <Bootstrap232InputRoot defaultValue="Archived workspace" disabled ariaLabel="Disabled project name" />
-      <Bootstrap232InputRoot defaultValue="https://example.com/proto-ui" readOnly inputMode="url" ariaLabel="Read-only workspace URL" />
+      <DuostrapInputRoot defaultValue="Proto UI" placeholder="Name this project" ariaLabel="Project name" />
+      <DuostrapInputRoot defaultValue="Archived workspace" disabled ariaLabel="Disabled project name" />
+      <DuostrapInputRoot defaultValue="https://example.com/proto-ui" readOnly inputMode="url" ariaLabel="Read-only workspace URL" />
     </div>
   );
 }
     `),
-    'demo-bootstrap-2-3-2-input-basic': formatCode(`
-import { Bootstrap232InputRoot } from '@/components/ui/bootstrap-2-3-2-input';
+    'demo-duostrap-input-basic': formatCode(`
+import { DuostrapInputRoot } from '@/components/ui/duostrap-input';
 
 export function BootstrapInputBasic() {
-  return <Bootstrap232InputRoot placeholder="Type something..." ariaLabel="Basic input" />;
+  return <DuostrapInputRoot placeholder="Type something..." ariaLabel="Basic input" />;
 }
     `),
-    'demo-bootstrap-2-3-2-input-field': formatCode(`
+    'demo-duostrap-input-field': formatCode(`
 import {
-  Bootstrap232FieldControl,
-  Bootstrap232FieldDescription,
-  Bootstrap232FieldLabel,
-  Bootstrap232FieldRoot,
-} from '@/components/ui/bootstrap-2-3-2-field';
+  DuostrapFieldControl,
+  DuostrapFieldDescription,
+  DuostrapFieldLabel,
+  DuostrapFieldRoot,
+} from '@/components/ui/duostrap-field';
 
 export function BootstrapInputField() {
   return (
-    <Bootstrap232FieldRoot>
-      <Bootstrap232FieldLabel>Username</Bootstrap232FieldLabel>
-      <Bootstrap232FieldControl placeholder="Enter your username" autoComplete="username" />
-      <Bootstrap232FieldDescription>Choose a unique username for your account.</Bootstrap232FieldDescription>
-    </Bootstrap232FieldRoot>
+    <DuostrapFieldRoot>
+      <DuostrapFieldLabel>Username</DuostrapFieldLabel>
+      <DuostrapFieldControl placeholder="Enter your username" autoComplete="username" />
+      <DuostrapFieldDescription>Choose a unique username for your account.</DuostrapFieldDescription>
+    </DuostrapFieldRoot>
   );
 }
     `),
-    'demo-bootstrap-2-3-2-input-invalid': formatCode(`
+    'demo-duostrap-input-invalid': formatCode(`
 import {
-  Bootstrap232FieldControl,
-  Bootstrap232FieldError,
-  Bootstrap232FieldLabel,
-  Bootstrap232FieldRoot,
-} from '@/components/ui/bootstrap-2-3-2-field';
+  DuostrapFieldControl,
+  DuostrapFieldError,
+  DuostrapFieldLabel,
+  DuostrapFieldRoot,
+} from '@/components/ui/duostrap-field';
 
 export function BootstrapInputInvalid() {
   return (
-    <Bootstrap232FieldRoot invalid errors={['Please correct the error.']}>
-      <Bootstrap232FieldLabel>Input with error</Bootstrap232FieldLabel>
-      <Bootstrap232FieldControl defaultValue="invalid-handle" placeholder="Username" />
-      <Bootstrap232FieldError>Please correct the error.</Bootstrap232FieldError>
-    </Bootstrap232FieldRoot>
+    <DuostrapFieldRoot invalid errors={['Please correct the error.']}>
+      <DuostrapFieldLabel>Input with error</DuostrapFieldLabel>
+      <DuostrapFieldControl defaultValue="invalid-handle" placeholder="Username" />
+      <DuostrapFieldError>Please correct the error.</DuostrapFieldError>
+    </DuostrapFieldRoot>
   );
 }
     `),
-    'demo-bootstrap-2-3-2-input-inline': formatCode(`
-import { Bootstrap232Button } from '@/components/ui/bootstrap-2-3-2-button';
-import { Bootstrap232InputRoot } from '@/components/ui/bootstrap-2-3-2-input';
+    'demo-duostrap-input-inline': formatCode(`
+import { DuostrapButton } from '@/components/ui/duostrap-button';
+import { DuostrapInputRoot } from '@/components/ui/duostrap-input';
 
 export function BootstrapInputInline() {
   return (
     <div className="flex w-full max-w-md items-start gap-2">
-      <Bootstrap232InputRoot placeholder="Search..." inputMode="search" enterKeyHint="search" ariaLabel="Search" />
-      <Bootstrap232Button>Search</Bootstrap232Button>
+      <DuostrapInputRoot placeholder="Search..." inputMode="search" enterKeyHint="search" ariaLabel="Search" />
+      <DuostrapButton>Search</DuostrapButton>
     </div>
   );
 }
@@ -951,64 +951,64 @@ import { BrutalistInputRoot } from '@/components/ui/brutalist-input';
   </div>
 </template>
     `),
-    'demo-bootstrap-2-3-2-input': formatCode(`
+    'demo-duostrap-input': formatCode(`
 <script setup lang="ts">
-import { Bootstrap232InputRoot } from '@/components/ui/bootstrap-2-3-2-input';
+import { DuostrapInputRoot } from '@/components/ui/duostrap-input';
 </script>
 
 <template>
   <div class="flex w-full max-w-md flex-col gap-4">
-    <Bootstrap232InputRoot default-value="Proto UI" placeholder="Name this project" aria-label="Project name" />
-    <Bootstrap232InputRoot default-value="Archived workspace" :disabled="true" aria-label="Disabled project name" />
-    <Bootstrap232InputRoot default-value="https://example.com/proto-ui" :read-only="true" input-mode="url" aria-label="Read-only workspace URL" />
+    <DuostrapInputRoot default-value="Proto UI" placeholder="Name this project" aria-label="Project name" />
+    <DuostrapInputRoot default-value="Archived workspace" :disabled="true" aria-label="Disabled project name" />
+    <DuostrapInputRoot default-value="https://example.com/proto-ui" :read-only="true" input-mode="url" aria-label="Read-only workspace URL" />
   </div>
 </template>
     `),
-    'demo-bootstrap-2-3-2-input-basic': formatCode(`
+    'demo-duostrap-input-basic': formatCode(`
 <script setup lang="ts">
-import { Bootstrap232InputRoot } from '@/components/ui/bootstrap-2-3-2-input';
+import { DuostrapInputRoot } from '@/components/ui/duostrap-input';
 </script>
 
 <template>
-  <Bootstrap232InputRoot placeholder="Type something..." aria-label="Basic input" />
+  <DuostrapInputRoot placeholder="Type something..." aria-label="Basic input" />
 </template>
     `),
-    'demo-bootstrap-2-3-2-input-field': formatCode(`
+    'demo-duostrap-input-field': formatCode(`
 <script setup lang="ts">
-import { Bootstrap232FieldControl, Bootstrap232FieldDescription, Bootstrap232FieldLabel, Bootstrap232FieldRoot } from '@/components/ui/bootstrap-2-3-2-field';
+import { DuostrapFieldControl, DuostrapFieldDescription, DuostrapFieldLabel, DuostrapFieldRoot } from '@/components/ui/duostrap-field';
 </script>
 
 <template>
-  <Bootstrap232FieldRoot>
-    <Bootstrap232FieldLabel>Username</Bootstrap232FieldLabel>
-    <Bootstrap232FieldControl placeholder="Enter your username" auto-complete="username" />
-    <Bootstrap232FieldDescription>Choose a unique username for your account.</Bootstrap232FieldDescription>
-  </Bootstrap232FieldRoot>
+  <DuostrapFieldRoot>
+    <DuostrapFieldLabel>Username</DuostrapFieldLabel>
+    <DuostrapFieldControl placeholder="Enter your username" auto-complete="username" />
+    <DuostrapFieldDescription>Choose a unique username for your account.</DuostrapFieldDescription>
+  </DuostrapFieldRoot>
 </template>
     `),
-    'demo-bootstrap-2-3-2-input-invalid': formatCode(`
+    'demo-duostrap-input-invalid': formatCode(`
 <script setup lang="ts">
-import { Bootstrap232FieldControl, Bootstrap232FieldError, Bootstrap232FieldLabel, Bootstrap232FieldRoot } from '@/components/ui/bootstrap-2-3-2-field';
+import { DuostrapFieldControl, DuostrapFieldError, DuostrapFieldLabel, DuostrapFieldRoot } from '@/components/ui/duostrap-field';
 </script>
 
 <template>
-  <Bootstrap232FieldRoot :invalid="true" :errors="['Please correct the error.']">
-    <Bootstrap232FieldLabel>Input with error</Bootstrap232FieldLabel>
-    <Bootstrap232FieldControl default-value="invalid-handle" placeholder="Username" />
-    <Bootstrap232FieldError>Please correct the error.</Bootstrap232FieldError>
-  </Bootstrap232FieldRoot>
+  <DuostrapFieldRoot :invalid="true" :errors="['Please correct the error.']">
+    <DuostrapFieldLabel>Input with error</DuostrapFieldLabel>
+    <DuostrapFieldControl default-value="invalid-handle" placeholder="Username" />
+    <DuostrapFieldError>Please correct the error.</DuostrapFieldError>
+  </DuostrapFieldRoot>
 </template>
     `),
-    'demo-bootstrap-2-3-2-input-inline': formatCode(`
+    'demo-duostrap-input-inline': formatCode(`
 <script setup lang="ts">
-import { Bootstrap232Button } from '@/components/ui/bootstrap-2-3-2-button';
-import { Bootstrap232InputRoot } from '@/components/ui/bootstrap-2-3-2-input';
+import { DuostrapButton } from '@/components/ui/duostrap-button';
+import { DuostrapInputRoot } from '@/components/ui/duostrap-input';
 </script>
 
 <template>
   <div class="flex w-full max-w-md items-start gap-2">
-    <Bootstrap232InputRoot placeholder="Search..." input-mode="search" enter-key-hint="search" aria-label="Search" />
-    <Bootstrap232Button>Search</Bootstrap232Button>
+    <DuostrapInputRoot placeholder="Search..." input-mode="search" enter-key-hint="search" aria-label="Search" />
+    <DuostrapButton>Search</DuostrapButton>
   </div>
 </template>
     `),
@@ -1248,65 +1248,65 @@ import { BrutalistInputRoot } from '@/components/ui/brutalist-input';
 export default { components: { BrutalistInputRoot, BrutalistButton } };
 </script>
     `),
-    'demo-bootstrap-2-3-2-input': formatCode(`
+    'demo-duostrap-input': formatCode(`
 <template>
   <div class="flex w-full max-w-md flex-col gap-4">
-    <Bootstrap232InputRoot default-value="Proto UI" placeholder="Name this project" aria-label="Project name" />
-    <Bootstrap232InputRoot default-value="Archived workspace" :disabled="true" aria-label="Disabled project name" />
-    <Bootstrap232InputRoot default-value="https://example.com/proto-ui" :read-only="true" input-mode="url" aria-label="Read-only workspace URL" />
+    <DuostrapInputRoot default-value="Proto UI" placeholder="Name this project" aria-label="Project name" />
+    <DuostrapInputRoot default-value="Archived workspace" :disabled="true" aria-label="Disabled project name" />
+    <DuostrapInputRoot default-value="https://example.com/proto-ui" :read-only="true" input-mode="url" aria-label="Read-only workspace URL" />
   </div>
 </template>
 <script>
-import { Bootstrap232InputRoot } from '@/components/ui/bootstrap-2-3-2-input';
-export default { components: { Bootstrap232InputRoot } };
+import { DuostrapInputRoot } from '@/components/ui/duostrap-input';
+export default { components: { DuostrapInputRoot } };
 </script>
     `),
-    'demo-bootstrap-2-3-2-input-basic': formatCode(`
+    'demo-duostrap-input-basic': formatCode(`
 <template>
-  <Bootstrap232InputRoot placeholder="Type something..." aria-label="Basic input" />
+  <DuostrapInputRoot placeholder="Type something..." aria-label="Basic input" />
 </template>
 <script>
-import { Bootstrap232InputRoot } from '@/components/ui/bootstrap-2-3-2-input';
-export default { components: { Bootstrap232InputRoot } };
+import { DuostrapInputRoot } from '@/components/ui/duostrap-input';
+export default { components: { DuostrapInputRoot } };
 </script>
     `),
-    'demo-bootstrap-2-3-2-input-field': formatCode(`
+    'demo-duostrap-input-field': formatCode(`
 <template>
-  <Bootstrap232FieldRoot>
-    <Bootstrap232FieldLabel>Username</Bootstrap232FieldLabel>
-    <Bootstrap232FieldControl placeholder="Enter your username" auto-complete="username" />
-    <Bootstrap232FieldDescription>Choose a unique username for your account.</Bootstrap232FieldDescription>
-  </Bootstrap232FieldRoot>
+  <DuostrapFieldRoot>
+    <DuostrapFieldLabel>Username</DuostrapFieldLabel>
+    <DuostrapFieldControl placeholder="Enter your username" auto-complete="username" />
+    <DuostrapFieldDescription>Choose a unique username for your account.</DuostrapFieldDescription>
+  </DuostrapFieldRoot>
 </template>
 <script>
-import { Bootstrap232FieldControl, Bootstrap232FieldDescription, Bootstrap232FieldLabel, Bootstrap232FieldRoot } from '@/components/ui/bootstrap-2-3-2-field';
-export default { components: { Bootstrap232FieldRoot, Bootstrap232FieldLabel, Bootstrap232FieldControl, Bootstrap232FieldDescription } };
+import { DuostrapFieldControl, DuostrapFieldDescription, DuostrapFieldLabel, DuostrapFieldRoot } from '@/components/ui/duostrap-field';
+export default { components: { DuostrapFieldRoot, DuostrapFieldLabel, DuostrapFieldControl, DuostrapFieldDescription } };
 </script>
     `),
-    'demo-bootstrap-2-3-2-input-invalid': formatCode(`
+    'demo-duostrap-input-invalid': formatCode(`
 <template>
-  <Bootstrap232FieldRoot :invalid="true" :errors="['Please correct the error.']">
-    <Bootstrap232FieldLabel>Input with error</Bootstrap232FieldLabel>
-    <Bootstrap232FieldControl default-value="invalid-handle" placeholder="Username" />
-    <Bootstrap232FieldError>Please correct the error.</Bootstrap232FieldError>
-  </Bootstrap232FieldRoot>
+  <DuostrapFieldRoot :invalid="true" :errors="['Please correct the error.']">
+    <DuostrapFieldLabel>Input with error</DuostrapFieldLabel>
+    <DuostrapFieldControl default-value="invalid-handle" placeholder="Username" />
+    <DuostrapFieldError>Please correct the error.</DuostrapFieldError>
+  </DuostrapFieldRoot>
 </template>
 <script>
-import { Bootstrap232FieldControl, Bootstrap232FieldError, Bootstrap232FieldLabel, Bootstrap232FieldRoot } from '@/components/ui/bootstrap-2-3-2-field';
-export default { components: { Bootstrap232FieldRoot, Bootstrap232FieldLabel, Bootstrap232FieldControl, Bootstrap232FieldError } };
+import { DuostrapFieldControl, DuostrapFieldError, DuostrapFieldLabel, DuostrapFieldRoot } from '@/components/ui/duostrap-field';
+export default { components: { DuostrapFieldRoot, DuostrapFieldLabel, DuostrapFieldControl, DuostrapFieldError } };
 </script>
     `),
-    'demo-bootstrap-2-3-2-input-inline': formatCode(`
+    'demo-duostrap-input-inline': formatCode(`
 <template>
   <div class="flex w-full max-w-md items-start gap-2">
-    <Bootstrap232InputRoot placeholder="Search..." input-mode="search" enter-key-hint="search" aria-label="Search" />
-    <Bootstrap232Button>Search</Bootstrap232Button>
+    <DuostrapInputRoot placeholder="Search..." input-mode="search" enter-key-hint="search" aria-label="Search" />
+    <DuostrapButton>Search</DuostrapButton>
   </div>
 </template>
 <script>
-import { Bootstrap232Button } from '@/components/ui/bootstrap-2-3-2-button';
-import { Bootstrap232InputRoot } from '@/components/ui/bootstrap-2-3-2-input';
-export default { components: { Bootstrap232InputRoot, Bootstrap232Button } };
+import { DuostrapButton } from '@/components/ui/duostrap-button';
+import { DuostrapInputRoot } from '@/components/ui/duostrap-input';
+export default { components: { DuostrapInputRoot, DuostrapButton } };
 </script>
     `),
     'demo-liquid-glass-input': formatCode(`

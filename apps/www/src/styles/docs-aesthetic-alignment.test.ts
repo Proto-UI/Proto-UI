@@ -21,7 +21,7 @@ describe('website and workspace aesthetic & optical alignment contracts', () => 
       border: 'all',
       elevation: 'raised',
     });
-    expect(linkSurfaceProps('bootstrap-2-3-2', 'pagination', 'secondary')).toMatchObject({
+    expect(linkSurfaceProps('duostrap', 'pagination', 'secondary')).toMatchObject({
       variant: 'outline',
       border: 'all',
       elevation: 'none',
@@ -55,7 +55,7 @@ describe('website and workspace aesthetic & optical alignment contracts', () => 
       "[data-site-library-family='brutalist'] main[data-pagefind-body] table"
     );
     expect(markdown).toContain(
-      "[data-site-library-family='bootstrap-2-3-2'] main[data-pagefind-body] table"
+      "[data-site-library-family='duostrap'] main[data-pagefind-body] table"
     );
     expect(markdown).toContain('scrollbar-width: thin;');
 
@@ -77,7 +77,7 @@ describe('website and workspace aesthetic & optical alignment contracts', () => 
 
     const notice = read('apps/www/src/components/DocStageNotice.astro');
     expect(notice).toContain("[data-site-library-family='brutalist']");
-    expect(notice).toContain("[data-site-library-family='bootstrap-2-3-2']");
+    expect(notice).toContain("[data-site-library-family='duostrap']");
     expect(notice).toContain("[data-site-library-family='liquid-glass']");
   });
 

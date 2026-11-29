@@ -816,8 +816,8 @@ export default {
 };
 
 function familyExampleCode(
-  prefix: 'brutalist' | 'bootstrap-2-3-2' | 'liquid-glass',
-  pascal: 'Brutalist' | 'Bootstrap232' | 'LiquidGlass',
+  prefix: 'brutalist' | 'duostrap' | 'liquid-glass',
+  pascal: 'Brutalist' | 'Duostrap' | 'LiquidGlass',
   pkg: string,
   extraProps: { wc?: string; jsx?: string } = {},
   label = 'Accept terms and conditions'
@@ -1034,43 +1034,43 @@ const brutalistTable = familyExampleCode(
 );
 
 const bootstrapHero = familyExampleCode(
-  'bootstrap-2-3-2',
-  'Bootstrap232',
-  '@proto.ui/prototypes-bootstrap-2-3-2/checkbox',
+  'duostrap',
+  'Duostrap',
+  '@proto.ui/prototypes-duostrap/checkbox',
   { wc: 'default-checked', jsx: 'defaultChecked' }
 );
 const bootstrapDesc = familyExampleCode(
-  'bootstrap-2-3-2',
-  'Bootstrap232',
-  '@proto.ui/prototypes-bootstrap-2-3-2/checkbox',
+  'duostrap',
+  'Duostrap',
+  '@proto.ui/prototypes-duostrap/checkbox',
   { wc: 'default-checked', jsx: 'defaultChecked' },
   'Accept terms and conditions'
 );
 const bootstrapDisabled = familyExampleCode(
-  'bootstrap-2-3-2',
-  'Bootstrap232',
-  '@proto.ui/prototypes-bootstrap-2-3-2/checkbox',
+  'duostrap',
+  'Duostrap',
+  '@proto.ui/prototypes-duostrap/checkbox',
   { wc: 'disabled', jsx: 'disabled' },
   'Enable notifications'
 );
 const bootstrapControlled = familyExampleCode(
-  'bootstrap-2-3-2',
-  'Bootstrap232',
-  '@proto.ui/prototypes-bootstrap-2-3-2/checkbox',
+  'duostrap',
+  'Duostrap',
+  '@proto.ui/prototypes-duostrap/checkbox',
   { wc: 'indeterminate', jsx: 'checked={false} indeterminate={true}' },
   'Sync workspace preferences'
 );
 const bootstrapGroup = familyExampleCode(
-  'bootstrap-2-3-2',
-  'Bootstrap232',
-  '@proto.ui/prototypes-bootstrap-2-3-2/checkbox',
+  'duostrap',
+  'Duostrap',
+  '@proto.ui/prototypes-duostrap/checkbox',
   { wc: 'default-checked', jsx: 'defaultChecked' },
   'Hard disks'
 );
 const bootstrapTable = familyExampleCode(
-  'bootstrap-2-3-2',
-  'Bootstrap232',
-  '@proto.ui/prototypes-bootstrap-2-3-2/checkbox',
+  'duostrap',
+  'Duostrap',
+  '@proto.ui/prototypes-duostrap/checkbox',
   { wc: 'indeterminate', jsx: 'indeterminate' },
   'Select all rows'
 );
@@ -1125,12 +1125,12 @@ const otherEntries = {
   'demo-brutalist-checkbox-invalid': brutalistInvalid,
   'demo-brutalist-checkbox-with-group': brutalistGroup,
   'demo-brutalist-checkbox-table': brutalistTable,
-  'demo-bootstrap-2-3-2-checkbox': bootstrapHero,
-  'demo-bootstrap-2-3-2-checkbox-description': bootstrapDesc,
-  'demo-bootstrap-2-3-2-checkbox-disabled': bootstrapDisabled,
-  'demo-bootstrap-2-3-2-checkbox-controlled': bootstrapControlled,
-  'demo-bootstrap-2-3-2-checkbox-with-group': bootstrapGroup,
-  'demo-bootstrap-2-3-2-checkbox-table': bootstrapTable,
+  'demo-duostrap-checkbox': bootstrapHero,
+  'demo-duostrap-checkbox-description': bootstrapDesc,
+  'demo-duostrap-checkbox-disabled': bootstrapDisabled,
+  'demo-duostrap-checkbox-controlled': bootstrapControlled,
+  'demo-duostrap-checkbox-with-group': bootstrapGroup,
+  'demo-duostrap-checkbox-table': bootstrapTable,
   'demo-liquid-glass-checkbox': liquidHero,
   'demo-liquid-glass-checkbox-description': liquidDesc,
   'demo-liquid-glass-checkbox-disabled': liquidDisabled,

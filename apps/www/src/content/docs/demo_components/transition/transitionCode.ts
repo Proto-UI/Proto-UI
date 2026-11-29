@@ -14,7 +14,7 @@ type FamilyCodeConfig = Readonly<{
 }>;
 
 const FAMILIES: Record<
-  'shadcn' | 'brutalist' | 'bootstrap-2-3-2' | 'liquid-glass',
+  'shadcn' | 'brutalist' | 'duostrap' | 'liquid-glass',
   FamilyCodeConfig
 > = {
   shadcn: {
@@ -40,13 +40,13 @@ const FAMILIES: Record<
     transitionClass:
       'block transition-opacity duration-150 ease-linear motion-reduce:transition-none',
   },
-  'bootstrap-2-3-2': {
-    prefix: 'demo-bootstrap-2-3-2-transition',
-    wcTag: 'wc-bootstrap-2-3-2-transition',
-    wcButtonTag: 'wc-bootstrap-2-3-2-button',
+  'duostrap': {
+    prefix: 'demo-duostrap-transition',
+    wcTag: 'wc-duostrap-transition',
+    wcButtonTag: 'wc-duostrap-button',
     componentName: 'BootstrapTransition',
     buttonName: 'BootstrapButton',
-    packageName: '@proto.ui/prototypes-bootstrap-2-3-2/transition',
+    packageName: '@proto.ui/prototypes-duostrap/transition',
     cardClass: 'rounded-[4px] border border-[#bce8f1] bg-[#d9edf7] px-4 py-3.5 text-[#3a87ad]',
     transitionClass:
       'block transition-opacity duration-150 ease-linear motion-reduce:transition-none',

@@ -3,17 +3,17 @@ import * as base from '@proto.ui/prototypes-base/field';
 import * as liquid from '@proto.ui/prototypes-liquid-glass/field';
 import * as shadcn from '@proto.ui/prototypes-shadcn/field';
 import * as brutalist from '@proto.ui/prototypes-brutalist/field';
-import * as bootstrap from '@proto.ui/prototypes-bootstrap-2-3-2/field';
+import * as bootstrap from '@proto.ui/prototypes-duostrap/field';
 import baseButton from '@proto.ui/prototypes-base/button';
 import liquidButton from '@proto.ui/prototypes-liquid-glass/button';
 import shadcnButton from '@proto.ui/prototypes-shadcn/button';
 import brutalistButton from '@proto.ui/prototypes-brutalist/button';
-import bootstrapButton from '@proto.ui/prototypes-bootstrap-2-3-2/button';
+import bootstrapButton from '@proto.ui/prototypes-duostrap/button';
 import * as shadcnSelect from '@proto.ui/prototypes-shadcn/select';
-import * as bootstrapSelect from '@proto.ui/prototypes-bootstrap-2-3-2/select';
+import * as bootstrapSelect from '@proto.ui/prototypes-duostrap/select';
 import * as liquidSelect from '@proto.ui/prototypes-liquid-glass/select';
 import * as shadcnSwitch from '@proto.ui/prototypes-shadcn/switch';
-import * as bootstrapSwitch from '@proto.ui/prototypes-bootstrap-2-3-2/switch';
+import * as bootstrapSwitch from '@proto.ui/prototypes-duostrap/switch';
 import * as liquidSwitch from '@proto.ui/prototypes-liquid-glass/switch';
 import { createFieldDemo } from './field-demo.shared';
 import { renderDemo } from '../../components/PrototypePreviewer/demo-renderer';
@@ -93,7 +93,7 @@ async function mount(family: string) {
   };
   return { ref, root, requests, edit, cancel };
 }
-describe.each(['base', 'shadcn', 'brutalist', 'bootstrap-2-3-2', 'liquid-glass'])(
+describe.each(['base', 'shadcn', 'brutalist', 'duostrap', 'liquid-glass'])(
   'Field %s demo reset and cancellation consumer (synthetic WC)',
   (family) => {
     it('retires a pending reply after the current Reset validation action and permits a fresh request', async () => {

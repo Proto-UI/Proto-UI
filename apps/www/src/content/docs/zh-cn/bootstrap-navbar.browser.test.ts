@@ -13,8 +13,8 @@ import { isUnpaintedBootstrapBoxShadow } from './bootstrap-disabled-paint';
 const enabled = process.env.PROTO_UI_BOOTSTRAP_NAVBAR_EVIDENCE === '1';
 const directory = process.env.PROTO_UI_BOOTSTRAP_NAVBAR_EVIDENCE_DIR;
 const expectedSha = process.env.PROTO_UI_EXPECTED_HEAD_SHA;
-const FAMILY = 'bootstrap-2-3-2';
-const DOCS = '/en/ui-libraries/bootstrap-2-3-2/button/';
+const FAMILY = 'duostrap';
+const DOCS = '/en/ui-libraries/duostrap/button/';
 const FIXTURE = '/en/test/new-projection-families/';
 const THEMES = ['light', 'dark'] as const;
 const VIEWPORTS = [
@@ -386,13 +386,13 @@ async function selectFamily() {
   await page!
     .locator(`[id=${JSON.stringify(id)}]`)
     .getByRole('option', {
-      name: 'Bootstrap 2.3.2',
+      name: 'Duostrap',
       exact: true,
     })
     .click();
   await page!.waitForFunction(() => {
     const root = document.querySelector<HTMLElement>('[data-homepage-runtime]');
-    return root?.dataset.runtimeState === 'ready' && root.dataset.family === 'bootstrap-2-3-2';
+    return root?.dataset.runtimeState === 'ready' && root.dataset.family === 'duostrap';
   });
 }
 async function assertGeometry(name: string, width: number) {
@@ -766,7 +766,7 @@ describe.skipIf(!enabled).sequential('Bootstrap navbar exact-head native evidenc
                       setProps(key: string, ref: string, props: Record<string, unknown>): void;
                     };
                   }
-                ).projectionFamilyFixture.setProps(`bootstrap-2-3-2-${runtime}`, 'default', props);
+                ).projectionFamilyFixture.setProps(`duostrap-${runtime}`, 'default', props);
               },
               { runtime, props }
             );

@@ -516,15 +516,15 @@ const vueEntries: Record<string, string> = {
   'demo-brutalist-autocomplete-keywords': buildKeywordsVue('./components/brutalist/autocomplete'),
   'demo-brutalist-autocomplete-free-text': buildFreeTextVue('./components/brutalist/autocomplete'),
   'demo-brutalist-autocomplete-disabled': buildDisabledVue('./components/brutalist/autocomplete'),
-  'demo-bootstrap-2-3-2-autocomplete': buildHeroVue('./components/bootstrap-2-3-2/autocomplete'),
-  'demo-bootstrap-2-3-2-autocomplete-keywords': buildKeywordsVue(
-    './components/bootstrap-2-3-2/autocomplete'
+  'demo-duostrap-autocomplete': buildHeroVue('./components/duostrap/autocomplete'),
+  'demo-duostrap-autocomplete-keywords': buildKeywordsVue(
+    './components/duostrap/autocomplete'
   ),
-  'demo-bootstrap-2-3-2-autocomplete-free-text': buildFreeTextVue(
-    './components/bootstrap-2-3-2/autocomplete'
+  'demo-duostrap-autocomplete-free-text': buildFreeTextVue(
+    './components/duostrap/autocomplete'
   ),
-  'demo-bootstrap-2-3-2-autocomplete-disabled': buildDisabledVue(
-    './components/bootstrap-2-3-2/autocomplete'
+  'demo-duostrap-autocomplete-disabled': buildDisabledVue(
+    './components/duostrap/autocomplete'
   ),
   'demo-liquid-glass-autocomplete': buildHeroVue('./components/liquid-glass/autocomplete'),
   'demo-liquid-glass-autocomplete-prominent': liquidGlassProminentVue,
@@ -550,10 +550,10 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
     'demo-brutalist-autocomplete-keywords': buildKeywordsWc('brutalist'),
     'demo-brutalist-autocomplete-free-text': buildFreeTextWc('brutalist'),
     'demo-brutalist-autocomplete-disabled': buildDisabledWc('brutalist'),
-    'demo-bootstrap-2-3-2-autocomplete': buildHeroWc('bootstrap-2-3-2', 'Options'),
-    'demo-bootstrap-2-3-2-autocomplete-keywords': buildKeywordsWc('bootstrap-2-3-2'),
-    'demo-bootstrap-2-3-2-autocomplete-free-text': buildFreeTextWc('bootstrap-2-3-2'),
-    'demo-bootstrap-2-3-2-autocomplete-disabled': buildDisabledWc('bootstrap-2-3-2'),
+    'demo-duostrap-autocomplete': buildHeroWc('duostrap', 'Options'),
+    'demo-duostrap-autocomplete-keywords': buildKeywordsWc('duostrap'),
+    'demo-duostrap-autocomplete-free-text': buildFreeTextWc('duostrap'),
+    'demo-duostrap-autocomplete-disabled': buildDisabledWc('duostrap'),
     'demo-liquid-glass-autocomplete': buildHeroWc('liquid-glass', 'Options'),
     'demo-liquid-glass-autocomplete-prominent': liquidGlassProminentWc,
     'demo-liquid-glass-autocomplete-keywords': buildKeywordsWc('liquid-glass'),
@@ -587,17 +587,17 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
     'demo-brutalist-autocomplete-disabled': buildDisabledReact(
       './components/brutalist/autocomplete'
     ),
-    'demo-bootstrap-2-3-2-autocomplete': buildHeroReact(
-      './components/bootstrap-2-3-2/autocomplete'
+    'demo-duostrap-autocomplete': buildHeroReact(
+      './components/duostrap/autocomplete'
     ),
-    'demo-bootstrap-2-3-2-autocomplete-keywords': buildKeywordsReact(
-      './components/bootstrap-2-3-2/autocomplete'
+    'demo-duostrap-autocomplete-keywords': buildKeywordsReact(
+      './components/duostrap/autocomplete'
     ),
-    'demo-bootstrap-2-3-2-autocomplete-free-text': buildFreeTextReact(
-      './components/bootstrap-2-3-2/autocomplete'
+    'demo-duostrap-autocomplete-free-text': buildFreeTextReact(
+      './components/duostrap/autocomplete'
     ),
-    'demo-bootstrap-2-3-2-autocomplete-disabled': buildDisabledReact(
-      './components/bootstrap-2-3-2/autocomplete'
+    'demo-duostrap-autocomplete-disabled': buildDisabledReact(
+      './components/duostrap/autocomplete'
     ),
     'demo-liquid-glass-autocomplete': buildHeroReact('./components/liquid-glass/autocomplete'),
     'demo-liquid-glass-autocomplete-prominent': liquidGlassProminentReact,

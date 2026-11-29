@@ -1,0 +1,137 @@
+---
+title: 'Duostrap Checkbox Group'
+description: '支持多项选择、全选联动、行内排布与表单校验的 Duostrap 复选框组。'
+---
+
+import { PrototypePreviewer } from '@/components/PrototypePreviewer';
+import ApiPropsTable from '@/components/ApiPropsTable.astro';
+import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+
+Duostrap Checkbox Group 用于管理一组关联的复选框值，保留经典 14px/20px 排版、内阴影边框与主色渐变选中态，并支持全选/半选以及与 `Field` / `Form` 的直接集成。
+
+## 预览
+
+<PrototypePreviewer
+  demoId="demo-duostrap-checkbox-group"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+## 安装
+
+将于 `0.3.0-rc.1` 及后续版本中提供。
+
+## 用法
+
+```tsx
+import {
+  DuostrapCheckboxGroupRoot,
+  DuostrapCheckboxGroupAll,
+  DuostrapCheckboxGroupItem,
+} from '../proto-ui/components/react';
+
+export function Example() {
+  return (
+    <DuostrapCheckboxGroupRoot defaultValue={['email']} ariaLabel="Notification channels">
+      <DuostrapCheckboxGroupAll>All notifications</DuostrapCheckboxGroupAll>
+      <DuostrapCheckboxGroupItem value="email">Email updates</DuostrapCheckboxGroupItem>
+      <DuostrapCheckboxGroupItem value="sms">SMS alerts</DuostrapCheckboxGroupItem>
+    </DuostrapCheckboxGroupRoot>
+  );
+}
+```
+
+### 部件结构与键盘交互
+
+- **Root**：通过 `value` / `defaultValue` 管理字符串数组，支持 `orientation`（`horizontal` 对应 `.checkbox.inline` 水平排布）、`disabled`、`readOnly` 与 `ariaLabel`。
+- **Item**：单个复选框选项，接收唯一的 `value` 与可选 `disabled`；每项独立参与 `Tab` 顺序，按 `Space` 切换选中（`Enter` 不切换）。
+- **All**：自动汇总所有可用选项的勾选、半选横线或未选状态，点击时只切换可用项并保留已禁用项的原状态。
+- **表单集成**：置于 `Field` 或 `FormField` 内时，自动支持标签点击聚焦、必填校验、序列化与重置。
+
+## 示例
+
+### 基础用法
+
+<PrototypePreviewer
+  demoId="demo-duostrap-checkbox-group-basic"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### 水平排列
+
+<PrototypePreviewer
+  demoId="demo-duostrap-checkbox-group-horizontal"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### 禁用与只读
+
+<PrototypePreviewer
+  demoId="demo-duostrap-checkbox-group-disabled"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### 受控模式
+
+<PrototypePreviewer
+  demoId="demo-duostrap-checkbox-group-controlled"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### 表单校验
+
+<PrototypePreviewer
+  demoId="demo-duostrap-checkbox-group-form"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+## API
+
+### Root
+
+<ApiPropsTable
+  headers={{ name: '属性', type: '类型', default: '默认值' }}
+  rows={[
+    { name: 'value', type: 'string[] | undefined', default: '非受控' },
+    { name: 'defaultValue', type: 'string[]', default: '[]' },
+    { name: 'orientation', type: "'vertical' | 'horizontal'", default: "'vertical'" },
+    { name: 'disabled', type: 'boolean', default: 'false' },
+    { name: 'readOnly', type: 'boolean', default: 'false' },
+    { name: 'ariaLabel', type: 'string', default: "''" },
+  ]}
+/>
+
+### Item
+
+<ApiPropsTable
+  headers={{ name: '属性', type: '类型', default: '默认值' }}
+  rows={[
+    { name: 'value', type: 'string', default: "''" },
+    { name: 'disabled', type: 'boolean', default: 'false' },
+  ]}
+/>
+
+### All
+
+<ApiPropsTable
+  headers={{ name: '属性', type: '类型', default: '默认值' }}
+  rows={[{ name: 'disabled', type: 'boolean', default: 'false' }]}
+/>
+
+### 事件、方法与状态
+
+- **Root 事件**：`valueChange`（载荷 `{ value: string[] }`）。
+- **Root 方法**：`getValue(): string[]`、`resetValue(): boolean`、`focusSelf(): void`。
+- **暴露状态**：Root 暴露 `checked`、`indeterminate`、`disabled`、`readOnly`；Item 与 All 暴露 `checked`、`indeterminate`、`disabled`、`readOnly`、`focused`、`focusVisible`。
+
+## 参考
+
+<SpecEntityLinks
+  directory="spec/prototypes"
+  files={['P-DUOSTRAP-CHECKBOX-GROUP.yaml', 'P-BASE-CHECKBOX-GROUP.yaml']}
+/>

@@ -2,8 +2,8 @@ import { shadcnButton } from '@proto.ui/prototypes-shadcn/button';
 import { brutalistButton } from '@proto.ui/prototypes-brutalist/button';
 import { ShadcnSurfaceRoot } from '@proto.ui/prototypes-shadcn/surface';
 import { BrutalistSurfaceRoot } from '@proto.ui/prototypes-brutalist/surface';
-import { bootstrap232Button } from '@proto.ui/prototypes-bootstrap-2-3-2/button';
-import { Bootstrap232SurfaceRoot } from '@proto.ui/prototypes-bootstrap-2-3-2/surface';
+import { duostrapButton } from '@proto.ui/prototypes-duostrap/button';
+import { DuostrapSurfaceRoot } from '@proto.ui/prototypes-duostrap/surface';
 import { createStyleSnapshotter, renderSnapshotTokenCss } from './snapshot-prototype-style';
 
 import { headerButtonProps } from './site-header-control-recipes';
@@ -14,10 +14,10 @@ export const snapshotStartupStyle = createStyleSnapshotter(
     'brutalist-button': brutalistButton,
     'shadcn-surface': ShadcnSurfaceRoot,
     'brutalist-surface': BrutalistSurfaceRoot,
-    'bootstrap-2-3-2-button': bootstrap232Button,
-    'bootstrap-2-3-2-surface': Bootstrap232SurfaceRoot,
+    'duostrap-button': duostrapButton,
+    'duostrap-surface': DuostrapSurfaceRoot,
   },
-  ['shadcn-button', 'brutalist-button', 'bootstrap-2-3-2-button']
+  ['shadcn-button', 'brutalist-button', 'duostrap-button']
 );
 
 export const startupButtonProps = headerButtonProps;

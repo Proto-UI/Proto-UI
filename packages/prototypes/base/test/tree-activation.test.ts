@@ -21,7 +21,7 @@ import { EXPOSES_RECORD_SINK_CAP } from '@proto.ui/module-expose-state';
 import { treeRoot, treeItem, TREE_FAMILY, TREE_CONTEXT } from '../src/tree';
 import * as shadcn from '../../shadcn/src/tree';
 import * as brutalist from '../../brutalist/src/tree';
-import * as bootstrap from '../../bootstrap-2-3-2/src/tree';
+import * as bootstrap from '../../duostrap/src/tree';
 import * as liquidGlass from '../../liquid-glass/src/tree';
 function portableHarness() {
   const parents = new Map<EventTarget, EventTarget | null>();

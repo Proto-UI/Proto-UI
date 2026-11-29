@@ -6,9 +6,9 @@ import * as f0inputotp from '../../shadcn/src/input-otp';
 import * as f1slider from '../../brutalist/src/slider';
 import * as f1numberfield from '../../brutalist/src/number-field';
 import * as f1inputotp from '../../brutalist/src/input-otp';
-import * as f2slider from '../../bootstrap-2-3-2/src/slider';
-import * as f2numberfield from '../../bootstrap-2-3-2/src/number-field';
-import * as f2inputotp from '../../bootstrap-2-3-2/src/input-otp';
+import * as f2slider from '../../duostrap/src/slider';
+import * as f2numberfield from '../../duostrap/src/number-field';
+import * as f2inputotp from '../../duostrap/src/input-otp';
 import * as f3slider from '../../liquid-glass/src/slider';
 import * as f3numberfield from '../../liquid-glass/src/number-field';
 import * as f3inputotp from '../../liquid-glass/src/input-otp';
@@ -122,10 +122,10 @@ it('brutalist input-otp mounts real parts and inherited transitions', async () =
 });
 for (const proto of Object.values(f2slider))
   if (typeof proto === 'object' && proto && 'setup' in proto) AdaptToWebComponent(proto as any);
-it('bootstrap-2-3-2 slider mounts real parts and inherited transitions', async () => {
-  const root = document.createElement('bootstrap-2-3-2-slider-root') as any;
-  const track = document.createElement('bootstrap-2-3-2-slider-track'),
-    thumb = document.createElement('bootstrap-2-3-2-slider-thumb');
+it('duostrap slider mounts real parts and inherited transitions', async () => {
+  const root = document.createElement('duostrap-slider-root') as any;
+  const track = document.createElement('duostrap-slider-track'),
+    thumb = document.createElement('duostrap-slider-thumb');
   track.append(thumb);
   root.append(track);
   document.body.append(root);
@@ -140,11 +140,11 @@ it('bootstrap-2-3-2 slider mounts real parts and inherited transitions', async (
 });
 for (const proto of Object.values(f2numberfield))
   if (typeof proto === 'object' && proto && 'setup' in proto) AdaptToWebComponent(proto as any);
-it('bootstrap-2-3-2 number-field mounts real parts and inherited transitions', async () => {
-  const root = document.createElement('bootstrap-2-3-2-number-field-root') as any;
-  root.append(document.createElement('bootstrap-2-3-2-number-field-input'));
-  root.append(document.createElement('bootstrap-2-3-2-number-field-increment'));
-  root.append(document.createElement('bootstrap-2-3-2-number-field-decrement'));
+it('duostrap number-field mounts real parts and inherited transitions', async () => {
+  const root = document.createElement('duostrap-number-field-root') as any;
+  root.append(document.createElement('duostrap-number-field-input'));
+  root.append(document.createElement('duostrap-number-field-increment'));
+  root.append(document.createElement('duostrap-number-field-decrement'));
   document.body.append(root);
   await flush();
   expect(root.getExposes().disabled.get()).toBe(false);
@@ -157,10 +157,10 @@ it('bootstrap-2-3-2 number-field mounts real parts and inherited transitions', a
 });
 for (const proto of Object.values(f2inputotp))
   if (typeof proto === 'object' && proto && 'setup' in proto) AdaptToWebComponent(proto as any);
-it('bootstrap-2-3-2 input-otp mounts real parts and inherited transitions', async () => {
-  const root = document.createElement('bootstrap-2-3-2-input-otp-root') as any;
-  root.append(document.createElement('bootstrap-2-3-2-input-otp-input'));
-  root.append(document.createElement('bootstrap-2-3-2-input-otp-slot'));
+it('duostrap input-otp mounts real parts and inherited transitions', async () => {
+  const root = document.createElement('duostrap-input-otp-root') as any;
+  root.append(document.createElement('duostrap-input-otp-input'));
+  root.append(document.createElement('duostrap-input-otp-slot'));
   document.body.append(root);
   await flush();
   expect(root.getExposes().disabled.get()).toBe(false);

@@ -3,14 +3,14 @@ import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-comp
 import * as base from '../src/progress';
 import * as shadcn from '../../shadcn/src/progress';
 import * as brutalist from '../../brutalist/src/progress';
-import * as bootstrap from '../../bootstrap-2-3-2/src/progress';
+import * as bootstrap from '../../duostrap/src/progress';
 import * as liquid from '../../liquid-glass/src/progress';
 import { meterRoot } from '../src/meter';
 import { sliderRoot } from '../src/slider';
 import { percentage } from '../src/progress/range';
 AdaptToWebComponent(meterRoot);
 AdaptToWebComponent(sliderRoot);
-const families = { base, shadcn, brutalist, 'bootstrap-2-3-2': bootstrap, 'liquid-glass': liquid };
+const families = { base, shadcn, brutalist, 'duostrap': bootstrap, 'liquid-glass': liquid };
 for (const group of Object.values(families))
   for (const proto of Object.values(group))
     if (typeof proto === 'object' && proto && 'setup' in proto) AdaptToWebComponent(proto as any);

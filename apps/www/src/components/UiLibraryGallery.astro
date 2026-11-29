@@ -15,11 +15,11 @@ import {
   type LibraryFamily,
 } from './library-card-prototypes';
 import { BRUTALIST_THEME } from '../../../../packages/prototypes/brutalist/src/theme';
-import { THEME as BOOTSTRAP_THEME } from '../../../../packages/prototypes/bootstrap-2-3-2/src/theme';
+import { THEME as BOOTSTRAP_THEME } from '../../../../packages/prototypes/duostrap/src/theme';
 import { THEME as LIQUID_THEME } from '../../../../packages/prototypes/liquid-glass/src/theme';
 
 type Locale = 'en' | 'zh-cn';
-type LibraryId = 'base' | 'shadcn' | 'lucide' | 'brutalist' | 'bootstrap-2-3-2' | 'liquid-glass';
+type LibraryId = 'base' | 'shadcn' | 'lucide' | 'brutalist' | 'duostrap' | 'liquid-glass';
 
 interface Props {
   locale?: Locale;
@@ -204,8 +204,8 @@ const isZh = locale === 'zh-cn';
 const cards: LibraryCard[] = [
   ...copy.cards,
   {
-    id: 'bootstrap-2-3-2',
-    name: 'Bootstrap 2.3.2',
+    id: 'duostrap',
+    name: 'Duostrap',
     mark: '2.3',
     type: isZh ? '风格组件库' : 'Styled components',
     status: isZh ? 'WIP / 实验性 · 0.4' : 'WIP / Experimental · 0.4',
@@ -218,8 +218,8 @@ const cards: LibraryCard[] = [
     sourceHref: 'https://getbootstrap.com/2.3.2/',
     author: 'Proto UI contributors',
     authorHref: 'https://github.com/Proto-UI/Proto-UI',
-    cta: isZh ? '浏览 Bootstrap 2.3.2' : 'Explore Bootstrap 2.3.2',
-    href: `/${locale}/ui-libraries/bootstrap-2-3-2/button/`,
+    cta: isZh ? '浏览 Duostrap' : 'Explore Duostrap',
+    href: `/${locale}/ui-libraries/duostrap/button/`,
   },
   {
     id: 'liquid-glass',
@@ -244,7 +244,7 @@ const cards: LibraryCard[] = [
 ];
 const familyThemes = {
   brutalist: BRUTALIST_THEME,
-  'bootstrap-2-3-2': BOOTSTRAP_THEME,
+  'duostrap': BOOTSTRAP_THEME,
   'liquid-glass': LIQUID_THEME,
 };
 const themeCss = Object.entries(familyThemes)
@@ -289,7 +289,7 @@ const themeCss = Object.entries(familyThemes)
         const brutalist = family === 'brutalist';
         const shadcn = family === 'shadcn';
         const hasCard = brutalist || shadcn;
-        const bootstrap = family === 'bootstrap-2-3-2';
+        const bootstrap = family === 'duostrap';
         const bodyProps = libraryBodyPropsForFamily(family);
         const captionProps = libraryCaptionPropsForFamily(family);
         const action = libraryActionAppearanceForFamily(family);
@@ -481,13 +481,13 @@ const themeCss = Object.entries(familyThemes)
     display: block;
     min-width: 0;
   }
-  .library-card:not([data-library='bootstrap-2-3-2']) :global(.library-card__surface) {
+  .library-card:not([data-library='duostrap']) :global(.library-card__surface) {
     display: flex;
     flex-direction: column;
     gap: 1.5rem;
   }
   .library-card:not([data-library='brutalist']):not([data-library='shadcn']):not(
-      [data-library='bootstrap-2-3-2']
+      [data-library='duostrap']
     )
     :global(.library-card__surface) {
     padding: 1.5rem;
@@ -518,7 +518,7 @@ const themeCss = Object.entries(familyThemes)
   :global(:root:is(.dark, [data-theme='dark'])) [data-library='shadcn'] .library-card__logo {
     filter: invert(1);
   }
-  .library-card:not([data-library='bootstrap-2-3-2']) :global(.library-card__content) {
+  .library-card:not([data-library='duostrap']) :global(.library-card__content) {
     display: grid;
     gap: 1rem;
   }
@@ -533,7 +533,7 @@ const themeCss = Object.entries(familyThemes)
     gap: 0.5rem;
     margin: 0;
   }
-  .library-card:not([data-library='bootstrap-2-3-2']) .library-card__credits {
+  .library-card:not([data-library='duostrap']) .library-card__credits {
     font-size: 0.875rem;
     line-height: 1.5;
   }
@@ -558,26 +558,26 @@ const themeCss = Object.entries(familyThemes)
     max-width: 100%;
     text-decoration: none;
   }
-  .library-card:not([data-library='bootstrap-2-3-2']) :global(.library-card__action) {
+  .library-card:not([data-library='duostrap']) :global(.library-card__action) {
     display: block;
     padding: 0.75rem 1rem;
     min-height: 2.75rem;
   }
   /* Layout only: Bootstrap's own atoms supply component paint and spacing. */
-  [data-library='bootstrap-2-3-2'] :global(.library-card__surface) {
+  [data-library='duostrap'] :global(.library-card__surface) {
     padding: 0.25rem;
   }
-  [data-library='bootstrap-2-3-2'] :global(.library-card__thumbnail-caption) {
+  [data-library='duostrap'] :global(.library-card__thumbnail-caption) {
     display: flex;
     flex-direction: column;
     gap: 0.625rem;
     padding: 0.5625rem;
   }
-  [data-library='bootstrap-2-3-2'] :global(.library-card__content) {
+  [data-library='duostrap'] :global(.library-card__content) {
     display: grid;
     gap: 0.625rem;
   }
-  [data-library='bootstrap-2-3-2'] :global(.library-card__action) {
+  [data-library='duostrap'] :global(.library-card__action) {
     padding: 0.25rem 0.75rem;
   }
   [data-library='base'] [data-library-action],
@@ -600,7 +600,7 @@ const themeCss = Object.entries(familyThemes)
       width: 100%;
     }
     .library-card:not([data-library='brutalist']):not([data-library='shadcn']):not(
-        [data-library='bootstrap-2-3-2']
+        [data-library='duostrap']
       )
       :global(.library-card__surface),
     [data-library='shadcn'] :global(.library-card__header),
@@ -611,10 +611,10 @@ const themeCss = Object.entries(familyThemes)
     [data-library='brutalist'] :global(.library-card__footer) {
       padding-inline: min(1.5rem, 5cqi);
     }
-    .library-card:not([data-library='bootstrap-2-3-2']) :global(.library-card__action) {
+    .library-card:not([data-library='duostrap']) :global(.library-card__action) {
       padding-inline: min(1rem, 5cqi);
     }
-    [data-library='bootstrap-2-3-2'] :global(.library-card__thumbnail-caption) {
+    [data-library='duostrap'] :global(.library-card__thumbnail-caption) {
       padding-inline: min(0.5625rem, 2cqi);
     }
   }

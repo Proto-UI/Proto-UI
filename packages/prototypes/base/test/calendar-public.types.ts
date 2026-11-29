@@ -372,7 +372,7 @@ const f2datePickerDisplay: string = f2datePickerValue.displayValue.get();
 const f2datePickerTriggerDisabled: boolean = f2datePickerTrigger.disabled.get();
 // @ts-expect-error Focus reasons are constrained.
 f2datePickerTrigger.focusSelf({ reason: 'invalid' });
-import * as f3calendar from '../../bootstrap-2-3-2/src/calendar';
+import * as f3calendar from '../../duostrap/src/calendar';
 type f3calendarRootProps = ProtoAdapterProps<typeof f3calendar.calendarRoot>;
 type f3calendarRootPropsNotAny = Assert<NotAny<f3calendarRootProps>>;
 declare const f3calendarRoot: ProtoAdapterExposes<typeof f3calendar.calendarRoot>;
@@ -443,7 +443,7 @@ f3calendarPrevious.focusSelf({ reason: 'invalid' });
 const f3calendarNextDisabled: boolean = f3calendarNext.disabled.get();
 // @ts-expect-error Focus reasons are constrained.
 f3calendarNext.focusSelf({ reason: 'invalid' });
-import * as f3datePicker from '../../bootstrap-2-3-2/src/date-picker';
+import * as f3datePicker from '../../duostrap/src/date-picker';
 type f3datePickerRootProps = ProtoAdapterProps<typeof f3datePicker.datePickerRoot>;
 type f3datePickerRootPropsNotAny = Assert<NotAny<f3datePickerRootProps>>;
 declare const f3datePickerRoot: ProtoAdapterExposes<typeof f3datePicker.datePickerRoot>;

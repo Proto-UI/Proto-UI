@@ -2,7 +2,7 @@
 
 Status: non-normative operational inventory. Tracker: [#870](https://github.com/Proto-UI/Proto-UI/issues/870). Observed 2026-10-06T16:35:12Z; Proto UI main baseline `25c3d0731e39003d87f541afc5e1a294a9d95568`; source inventory main `25c3d0731e39003d87f541afc5e1a294a9d95568`. This replaces #377 as the active matrix entry without closing existing implementation or consumer trackers. Generated from [the structured matrix](prototype-coverage-matrix.json) by `node scripts/coverage-matrices/prototype-coverage.mjs --write`.
 
-Release boundary: [the 0.3 plan](../governance/release-0.3-plan.md) commits Base, Shadcn, Brutalist and Lucide scope; Bootstrap 2.3.2 and Liquid Glass remain WIP / Experimental for 0.4. The four-family tracking matrix retains its [recorded 0.4 deferral](https://github.com/Proto-UI/Proto-UI/issues/870#issuecomment-6684477558). Original mixed criteria and evidence debts remain separately accountable; deferral, source presence and this documentation update do not complete them or close #870.
+Release boundary: [the 0.3 plan](../governance/release-0.3-plan.md) commits Base, Shadcn, Brutalist and Lucide scope; Duostrap and Liquid Glass remain WIP / Experimental for 0.4. The four-family tracking matrix retains its [recorded 0.4 deferral](https://github.com/Proto-UI/Proto-UI/issues/870#issuecomment-6684477558). Original mixed criteria and evidence debts remain separately accountable; deferral, source presence and this documentation update do not complete them or close #870.
 
 The main comparison counts and migration states below are the pinned historical observations at their recorded dates. A separately bound candidate inventory follows; it does not relabel historical source hashes, checks, approvals or unfinished work.
 
@@ -19,7 +19,7 @@ A family is one subject, not the sum of Root/Trigger/Content parts. A P identity
 | base | 22 | 55 | 56 |
 | shadcn | 17 | 48 | 48 |
 | brutalist | 19 | 51 | 51 |
-| bootstrap-2-3-2 | 2 | 2 | 2 |
+| duostrap | 2 | 2 | 2 |
 | liquid-glass | 2 | 2 | 2 |
 | lucide | 1 | 1 | 1 |
 
@@ -34,7 +34,7 @@ Candidate commit f595e1a0662683cc47a3c68e790e87a70f303c13; based on main 25c3d07
 | base | 22 / 55 | 57 / 117 | 0.3 committed scope; acceptance separate |
 | shadcn | 17 / 48 | 57 / 127 | 0.3 committed scope; acceptance separate |
 | brutalist | 19 / 51 | 58 / 120 | 0.3 committed scope; acceptance separate |
-| bootstrap-2-3-2 | 2 / 2 | 54 / 116 | WIP / Experimental; 0.4 |
+| duostrap | 2 / 2 | 54 / 116 | WIP / Experimental; 0.4 |
 | liquid-glass | 2 / 2 | 54 / 112 | WIP / Experimental; 0.4 |
 | lucide | 1 / 1 | 1 / 1 | 0.3 committed scope; acceptance separate |
 
@@ -44,7 +44,7 @@ Candidate source definitions include regular .proto.ts files and concrete TypeSc
 
 ### Candidate four-family source cells
 
-| Base family / P identities | Shadcn | Brutalist | Bootstrap 2.3.2 (WIP / 0.4) | Liquid Glass (WIP / 0.4) |
+| Base family / P identities | Shadcn | Brutalist | Duostrap (WIP / 0.4) | Liquid Glass (WIP / 0.4) |
 | --- | --- | --- | --- | --- |
 | accordion / 5 | implemented-draft / 5 P identities | implemented-draft / 5 P identities | implemented-draft / 5 P identities | implemented-draft / 5 P identities |
 | alert-dialog / 1 | implemented-draft / 3 P identities | implemented-draft / 3 P identities | implemented-draft / 2 P identities | implemented-draft / 1 P identities |
@@ -327,7 +327,7 @@ Every row has exact P identities, source/tests, reference revision, four design-
 
 Bootstrap refers only to [2.3.2](https://getbootstrap.com/2.3.2/components.html); it does not import modern Bootstrap v5 scope. Liquid Glass is independently authored. The owner explicitly selected complete four-family coverage in this Finf task: missing cells are required work, including semantic-only atoms. Faithful semantic reuse is allowed; no absent identity, placeholder or CSS-only skin counts as completion. This project-owned scope does not require copying all comparison-project features. Existing projection parts can be more/fewer than Base anatomy, so family coverage does not prove part-by-part parity.
 
-| Base family / part count | Shadcn | Brutalist | Bootstrap 2.3.2 | Liquid Glass |
+| Base family / part count | Shadcn | Brutalist | Duostrap | Liquid Glass |
 | --- | --- | --- | --- | --- |
 | async-region / 1 | required-full-projection-not-implemented | required-full-projection-not-implemented | required-full-projection-not-implemented | required-full-projection-not-implemented |
 | button / 1 | implemented-draft / 1 parts | implemented-draft / 1 parts | implemented-draft / 1 parts | implemented-draft / 1 parts |
@@ -493,9 +493,9 @@ The App keeps domain truth, backend transport, file storage, credentials, naviga
 | [#776](https://github.com/Proto-UI/Proto-UI/issues/776) feat(www): refine homepage and dogfood page-wide runtime switching | closed | Preserve historical result and source link. Closed/merged is not fresh runtime, stable-lifecycle or end-to-end consumer acceptance. |
 | [#777](https://github.com/Proto-UI/Proto-UI/issues/777) feat(www): refine homepage and dogfood page-wide runtimes | merged; head c7ffca9847e44582248cbc977885b00ee1b2e660 | Preserve historical result and source link. Closed/merged is not fresh runtime, stable-lifecycle or end-to-end consumer acceptance. |
 | [#787](https://github.com/Proto-UI/Proto-UI/issues/787) fix(www): unify safe documentation image previews with PUI Dialog | merged; head 911b81db7401a08fb1a8d02b755b4ba6e99d422f | Preserve historical result and source link. Closed/merged is not fresh runtime, stable-lifecycle or end-to-end consumer acceptance. |
-| [#792](https://github.com/Proto-UI/Proto-UI/issues/792) feat(prototypes): add Liquid Glass and Bootstrap 2.3.2 projection families | open | Expand independent projection ledger from historical 20/53 to current Base 22/55; four design families remain separate cells. |
+| [#792](https://github.com/Proto-UI/Proto-UI/issues/792) feat(prototypes): add Liquid Glass and Duostrap projection families | open | Expand independent projection ledger from historical 20/53 to current Base 22/55; four design families remain separate cells. |
 | [#793](https://github.com/Proto-UI/Proto-UI/issues/793) proposal(style): govern reactive accessibility preferences and material fallback | open | Keep the existing active implementation/consumer owner and acceptance criteria; this matrix does not duplicate or close it. |
-| [#795](https://github.com/Proto-UI/Proto-UI/issues/795) feat(prototypes): seed Bootstrap 2.3.2 and Liquid Glass fallback families | merged; head 355e0973a5043dd4161306a4d46a14442cf990f4 | Preserve historical result and source link. Closed/merged is not fresh runtime, stable-lifecycle or end-to-end consumer acceptance. |
+| [#795](https://github.com/Proto-UI/Proto-UI/issues/795) feat(prototypes): seed Duostrap and Liquid Glass fallback families | merged; head 355e0973a5043dd4161306a4d46a14442cf990f4 | Preserve historical result and source link. Closed/merged is not fresh runtime, stable-lifecycle or end-to-end consumer acceptance. |
 | [#797](https://github.com/Proto-UI/Proto-UI/issues/797) feat(www): simplify image previews to borderless linear zoom | merged; head 5defd2cf11b81825ed43393e3fa9a2e0307f1e6e | Preserve historical result and source link. Closed/merged is not fresh runtime, stable-lifecycle or end-to-end consumer acceptance. |
 | [#798](https://github.com/Proto-UI/Proto-UI/issues/798) feat(gpui): derive new projection family token and theme data | closed | Token/theme data task closed; not a completed native runtime, Apple material backend or Compiler target. |
 | [#799](https://github.com/Proto-UI/Proto-UI/issues/799) feat(prototypes): project state and text controls into both new families | open | Keep the existing active implementation/consumer owner and acceptance criteria; this matrix does not duplicate or close it. |
@@ -523,7 +523,7 @@ The App keeps domain truth, backend transport, file storage, credentials, naviga
 | base: @proto.ui/prototypes-base | false | 0.3.0-alpha.1 | {"types":"./dist/index.d.ts","import":"./dist/index.js","default":"./dist/index.js"} | Not asserted by source inventory |
 | shadcn: @proto.ui/prototypes-shadcn | false | 0.3.0-alpha.1 | {"types":"./dist/index.d.ts","import":"./dist/index.js","default":"./dist/index.js"} | Not asserted by source inventory |
 | brutalist: @proto.ui/prototypes-brutalist | false | 0.3.0-alpha.1 | {"types":"./dist/index.d.ts","import":"./dist/index.js","default":"./dist/index.js"} | Not asserted by source inventory |
-| bootstrap-2-3-2: @proto.ui/prototypes-bootstrap-2-3-2 | true | not declared | {"types":"./src/index.ts","default":"./src/index.ts"} | Not asserted by source inventory |
+| duostrap: @proto.ui/prototypes-duostrap | true | not declared | {"types":"./src/index.ts","default":"./src/index.ts"} | Not asserted by source inventory |
 | liquid-glass: @proto.ui/prototypes-liquid-glass | true | not declared | {"types":"./src/index.ts","default":"./src/index.ts"} | Not asserted by source inventory |
 | lucide: @proto.ui/prototypes-lucide | false | 0.3.0-alpha.1 | {"types":"./dist/index.d.ts","import":"./dist/index.js","default":"./dist/index.js"} | Not asserted by source inventory |
 

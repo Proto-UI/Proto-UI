@@ -1,6 +1,6 @@
 import type { DemoNode, DemoSpec } from '../../../components/PrototypePreviewer/demo-types';
 
-type ResizableFamily = 'base' | 'shadcn' | 'brutalist' | 'bootstrap-2-3-2' | 'liquid-glass';
+type ResizableFamily = 'base' | 'shadcn' | 'brutalist' | 'duostrap' | 'liquid-glass';
 
 const supportsNestedVariant = (family: string) =>
   family === 'brutalist' || family === 'liquid-glass';
@@ -10,7 +10,7 @@ const supportsWithHandle = (family: string) => family !== 'base';
 function outerFrameClass(family: string, sizeClass = 'h-56 w-full max-w-md'): string {
   if (family === 'brutalist') return sizeClass;
   if (family === 'liquid-glass') return `${sizeClass.replace(/max-w-\S+/, '')} w-full`.trim();
-  if (family === 'bootstrap-2-3-2') {
+  if (family === 'duostrap') {
     return `${sizeClass} rounded-[4px] border border-[#ccc] bg-background shadow-[0_1px_3px_rgb(0_0_0/5.5%)] overflow-hidden`;
   }
   return `${sizeClass} rounded-lg border border-border bg-background overflow-hidden`;

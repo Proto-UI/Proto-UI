@@ -1,0 +1,98 @@
+---
+title: 'Duostrap Async Region'
+description: 'A semantic aria-busy region container for Duostrap layouts that preserves children and focus during async updates.'
+---
+
+import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreviewer.astro';
+import DraftProjectionStyle from '@/components/DraftProjectionStyle.astro';
+import ApiPropsTable from '@/components/ApiPropsTable.astro';
+import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+
+<DraftProjectionStyle />
+
+Duostrap Async Region wraps asynchronously updating sections with `aria-busy` semantics inherited from [Base Async Region](/en/ui-libraries/base/async-region/) without overwriting classic Duostrap wells, panels, or focus state.
+
+## Preview
+
+<PrototypePreviewer
+  demoId="demo-duostrap-async-region"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+## Installation
+
+Currently available from workspace source; available starting in `0.3.0-rc.1` and later releases. Import directly from the workspace subpath:
+
+```ts
+import { asyncRegionRoot } from '@proto.ui/prototypes-duostrap/async-region';
+```
+
+## Usage
+
+```tsx
+import { useState } from 'react';
+import { AdaptToReact } from '@proto.ui/adapter-react';
+import { asyncRegionRoot } from '@proto.ui/prototypes-duostrap/async-region';
+
+const BootstrapAsyncRegionRoot = AdaptToReact(asyncRegionRoot);
+
+export function OrdersPanel() {
+  const [busy, setBusy] = useState(false);
+
+  return (
+    <BootstrapAsyncRegionRoot busy={busy}>
+      <p>Existing order rows and keyboard focus stay intact while refreshing.</p>
+    </BootstrapAsyncRegionRoot>
+  );
+}
+```
+
+- **Semantic-only projection**: Archived Duostrap has no Async Region widget, so `duostrap-async-region-root` forwards Base `busy` and `aria-busy` semantics without injecting extra paint or jQuery APIs.
+- **Classic surface framing**: Keep your Duostrap `#f5f5f5` wells, `#ffffff` panels, `1px` `#dddddd` borders, `4px` corners, and fixed `14px` metrics, and target `[aria-busy="true"]` for optional visual feedback.
+- **Focus stability**: Toggling `busy` keeps descendants mounted and interactive; pair with `duostrap-live-region-root` when assistive technology should announce refresh status.
+
+## Examples
+
+### Focus-Preserving Refresh
+
+Keep a Duostrap text input mounted and focused inside `Async Region` while refresh state toggles.
+
+<PrototypePreviewer
+  demoId="demo-duostrap-async-region-focus"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### Composed with Live Region
+
+Pair `duostrap-async-region-root` with a classic Bootstrap info/success status banner wrapping `duostrap-live-region-root`.
+
+<PrototypePreviewer
+  demoId="demo-duostrap-async-region-live-region"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+## API
+
+### Root (`duostrap-async-region-root`)
+
+<ApiPropsTable
+  headers={{ name: 'Prop', type: 'Type', default: 'Default' }}
+  rows={[{ name: 'busy', type: 'boolean', default: 'false' }]}
+/>
+
+### Exposed State (`getExposes()`)
+
+<ApiPropsTable
+  headers={{ name: 'Handle', type: 'Type', default: 'Initial' }}
+  rows={[{ name: 'busy', type: 'ExposeState<boolean>', default: 'false' }]}
+/>
+
+## References
+
+<SpecEntityLinks
+  directory="spec/prototypes"
+  files={['P-DUOSTRAP-ASYNC-REGION.yaml', 'P-BASE-ASYNC-REGION.yaml']}
+/>

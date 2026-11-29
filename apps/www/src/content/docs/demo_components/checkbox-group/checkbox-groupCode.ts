@@ -2,7 +2,7 @@ import { formatCode } from '../../../../utils/conversionUtils';
 import type { RuntimeId } from '@/components/PrototypePreviewer/runtimes/ids';
 
 type FamilyMeta = Readonly<{
-  slug: 'shadcn' | 'brutalist' | 'bootstrap-2-3-2' | 'liquid-glass';
+  slug: 'shadcn' | 'brutalist' | 'duostrap' | 'liquid-glass';
   pascal: string;
   rhea: boolean;
 }>;
@@ -10,7 +10,7 @@ type FamilyMeta = Readonly<{
 const FAMILIES: readonly FamilyMeta[] = [
   { slug: 'shadcn', pascal: 'Shadcn', rhea: true },
   { slug: 'brutalist', pascal: 'Brutalist', rhea: false },
-  { slug: 'bootstrap-2-3-2', pascal: 'Bootstrap232', rhea: false },
+  { slug: 'duostrap', pascal: 'Duostrap', rhea: false },
   { slug: 'liquid-glass', pascal: 'LiquidGlass', rhea: false },
 ];
 

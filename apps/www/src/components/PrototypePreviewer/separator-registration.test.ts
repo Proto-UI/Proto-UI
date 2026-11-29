@@ -15,7 +15,7 @@ function prototypes(node: DemoChild): string[] {
   ];
 }
 
-// Separator is published for base, shadcn, brutalist, and bootstrap-2-3-2. All
+// Separator is published for base, shadcn, brutalist, and duostrap. All
 // four declare initialRuntime="wc". base additionally exposes a three-runtime
 // selector (no vue2); bootstrap a four-runtime selector; shadcn/brutalist declare
 // only initialRuntime. base/shadcn/bootstrap use a plain `separator.mdx`;
@@ -44,10 +44,10 @@ const SEPARATOR_FAMILIES = [
     manifestBound: true,
   },
   {
-    family: 'bootstrap-2-3-2',
+    family: 'duostrap',
     mdxPath: 'separator.mdx',
     runtimes: "runtimes={['wc', 'react', 'vue', 'vue2']}",
-    slug: 'ui-libraries/bootstrap-2-3-2/separator',
+    slug: 'ui-libraries/duostrap/separator',
     manifestBound: true,
   },
 ] as const;

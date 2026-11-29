@@ -1,5 +1,5 @@
 import type { ExposedStateHandle } from '@proto.ui/core';
-import { bootstrap232ActionAppearance } from '@proto.ui/prototypes-bootstrap-2-3-2/surface';
+import { duostrapActionAppearance } from '@proto.ui/prototypes-duostrap/surface';
 import type {
   DemoChild,
   DemoNode,
@@ -7,7 +7,7 @@ import type {
   DemoSpec,
 } from '@/components/PrototypePreviewer/demo-types';
 
-type Family = 'bootstrap-2-3-2' | 'liquid-glass';
+type Family = 'duostrap' | 'liquid-glass';
 type ProtoNode = Extract<DemoNode, { kind: 'proto' }>;
 
 function part(
@@ -114,9 +114,9 @@ export function createFamilyDialogDemo(family: Family): DemoSpec {
     'This modal contains project information. Close it, press Escape, or use the mask, then reopen to exercise the same dialog owner.',
   ]);
   const closeLabel = 'Close project details';
-  const closeAppearance = bootstrap232ActionAppearance({ emphasis: 'secondary' });
+  const closeAppearance = duostrapActionAppearance({ emphasis: 'secondary' });
   const contents: DemoNode[] =
-    family === 'bootstrap-2-3-2'
+    family === 'duostrap'
       ? [
           part(family, 'dialog', 'header', 'header', {}, [title]),
           description,
@@ -160,7 +160,7 @@ export function createFamilyDialogDemo(family: Family): DemoSpec {
         ]),
       ],
     },
-    ...(family === 'bootstrap-2-3-2' ? { setup: bindDialogCloseAppearance } : {}),
+    ...(family === 'duostrap' ? { setup: bindDialogCloseAppearance } : {}),
   };
 }
 

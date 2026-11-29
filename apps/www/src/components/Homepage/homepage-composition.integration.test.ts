@@ -12,7 +12,7 @@ installGeneratedProtoUiStylesheet();
 
 // Real homepage recipe, loader, prototypes, renderer and WC Adapter in Happy DOM.
 // Synthetic input/keyboard events do not establish browser paint or pointer geometry.
-type Family = 'shadcn' | 'brutalist' | 'bootstrap-2-3-2';
+type Family = 'shadcn' | 'brutalist' | 'duostrap';
 type ProtoElement = HTMLElement & {
   getExposes(): {
     value: { get(): number };
@@ -143,7 +143,7 @@ it.each([
   20_000
 );
 
-for (const family of ['shadcn', 'brutalist', 'bootstrap-2-3-2'] as const) {
+for (const family of ['shadcn', 'brutalist', 'duostrap'] as const) {
   describe(`${family} homepage scenes real WC integration`, () => {
     it('mounts the gallery cards, decorative icons, a labelled sample chart and attribution', async () => {
       const view = await mount(family);

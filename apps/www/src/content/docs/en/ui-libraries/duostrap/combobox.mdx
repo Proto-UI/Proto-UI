@@ -1,0 +1,124 @@
+---
+title: 'Combobox'
+description: 'A Duostrap searchable select that keeps query text separate from the committed option value.'
+---
+
+import { PrototypePreviewer } from '@/components/PrototypePreviewer';
+import ApiPropsTable from '@/components/ApiPropsTable.astro';
+import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+
+Duostrap Combobox pairs the classic `.input-append` joined text field and button trigger with an anchored dropdown menu while keeping the committed option key (`value`) distinct from the live query (`inputValue`).
+
+## Preview
+
+<PrototypePreviewer
+  demoId="demo-duostrap-combobox"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+## Installation
+
+Combobox will be available starting in `0.3.0-rc.1` and later releases (`@proto.ui/prototypes-duostrap/combobox`).
+
+## Usage
+
+```tsx
+import {
+  comboboxRoot,
+  comboboxInput,
+  comboboxTrigger,
+  comboboxContent,
+  comboboxItem,
+  comboboxEmpty,
+} from '@proto.ui/prototypes-duostrap/combobox';
+```
+
+```html
+<duostrap-combobox-root a11y-label="Framework">
+  <duostrap-combobox-input
+    placeholder="Select a framework..."
+  ></duostrap-combobox-input>
+  <duostrap-combobox-trigger>▾</duostrap-combobox-trigger>
+  <duostrap-combobox-content>
+    <duostrap-combobox-item value="next.js" text-value="Next.js"
+      >Next.js</duostrap-combobox-item
+    >
+    <duostrap-combobox-item value="sveltekit" text-value="SvelteKit"
+      >SvelteKit</duostrap-combobox-item
+    >
+    <duostrap-combobox-item value="astro" text-value="Astro"
+      >Astro</duostrap-combobox-item
+    >
+    <duostrap-combobox-empty>No frameworks found.</duostrap-combobox-empty>
+  </duostrap-combobox-content>
+</duostrap-combobox-root>
+```
+
+- **Separate value and query**: `value` represents the selected option key while `inputValue` holds editable search text. Unmatched text is never silently committed as an option.
+- **Filtering and empty state**: Built-in filtering matches `textValue` and `keywords` case- and diacritic-insensitively. Pass `filter={false}` to supply pre-filtered items.
+- **Classic Duostrap styling**: Joined 30px `.input-append` bar with `#52a8ec` focus glow, gradient active highlight, and bold blue selected-option state.
+
+## Examples
+
+### Timezones
+
+<PrototypePreviewer
+  demoId="demo-duostrap-combobox-timezones"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### Disabled and Read-Only
+
+<PrototypePreviewer
+  demoId="demo-duostrap-combobox-disabled"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+## API
+
+### Root
+
+Pass `value`, `inputValue`, or `open` to control each state independently.
+
+<ApiPropsTable
+  headers={{ name: 'Prop', type: 'Type', default: 'Default' }}
+  rows={[
+    { name: 'value', type: 'string', default: '—' },
+    { name: 'defaultValue', type: 'string', default: "''" },
+    { name: 'inputValue', type: 'string', default: '—' },
+    { name: 'defaultInputValue', type: 'string', default: "''" },
+    { name: 'open', type: 'boolean', default: '—' },
+    { name: 'defaultOpen', type: 'boolean', default: 'false' },
+    { name: 'disabled', type: 'boolean', default: 'false' },
+    { name: 'readOnly', type: 'boolean', default: 'false' },
+    { name: 'filter', type: 'boolean', default: 'true' },
+    { name: 'loop', type: 'boolean', default: 'true' },
+    { name: 'a11yLabel', type: 'string', default: "''" },
+  ]}
+/>
+
+### Other parts
+
+<ApiPropsTable
+  headers={{ name: 'Part & Prop', type: 'Type', default: 'Default' }}
+  rows={[
+    { name: 'Input.placeholder / a11yLabel / name', type: 'string', default: "''" },
+    { name: 'Trigger.disabled', type: 'boolean', default: 'false' },
+    { name: 'Content.side', type: "'top' | 'right' | 'bottom' | 'left'", default: "'bottom'" },
+    { name: 'Content.align', type: "'start' | 'center' | 'end'", default: "'start'" },
+    { name: 'Content.sideOffset', type: 'number', default: '2' },
+    { name: 'Content.collisionPadding', type: 'number', default: '8' },
+    { name: 'Item.value / textValue / keywords', type: 'string', default: "''" },
+    { name: 'Item.disabled', type: 'boolean', default: 'false' },
+  ]}
+/>
+
+## References
+
+<SpecEntityLinks
+  directory="spec/prototypes"
+  files={['P-DUOSTRAP-COMBOBOX.yaml', 'P-BASE-COMBOBOX.yaml']}
+/>

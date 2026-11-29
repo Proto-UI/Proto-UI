@@ -277,12 +277,12 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
   </wc-brutalist-toggle-group-item>
 </wc-brutalist-toggle-group-root>
     `),
-    'demo-bootstrap-2-3-2-toggle-group': formatCode(`
-<wc-bootstrap-2-3-2-toggle-group-root id="bs-tg-hero" multiple a11y-label="Text formatting">
-  <wc-bootstrap-2-3-2-toggle-group-item value="bold">Bold</wc-bootstrap-2-3-2-toggle-group-item>
-  <wc-bootstrap-2-3-2-toggle-group-item value="italic">Italic</wc-bootstrap-2-3-2-toggle-group-item>
-  <wc-bootstrap-2-3-2-toggle-group-item value="underline">Underline</wc-bootstrap-2-3-2-toggle-group-item>
-</wc-bootstrap-2-3-2-toggle-group-root>
+    'demo-duostrap-toggle-group': formatCode(`
+<wc-duostrap-toggle-group-root id="bs-tg-hero" multiple a11y-label="Text formatting">
+  <wc-duostrap-toggle-group-item value="bold">Bold</wc-duostrap-toggle-group-item>
+  <wc-duostrap-toggle-group-item value="italic">Italic</wc-duostrap-toggle-group-item>
+  <wc-duostrap-toggle-group-item value="underline">Underline</wc-duostrap-toggle-group-item>
+</wc-duostrap-toggle-group-root>
 <script type="module">
   import { setElementProps } from '@proto.ui/adapter-web-component';
   setElementProps(document.querySelector('#bs-tg-hero'), {
@@ -291,42 +291,42 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
   });
 </script>
     `),
-    'demo-bootstrap-2-3-2-toggle-group-single': formatCode(`
-<wc-bootstrap-2-3-2-toggle-group-root id="bs-tg-single" a11y-label="Text alignment">
-  <wc-bootstrap-2-3-2-toggle-group-item value="left">Left</wc-bootstrap-2-3-2-toggle-group-item>
-  <wc-bootstrap-2-3-2-toggle-group-item value="middle">Middle</wc-bootstrap-2-3-2-toggle-group-item>
-  <wc-bootstrap-2-3-2-toggle-group-item value="right">Right</wc-bootstrap-2-3-2-toggle-group-item>
-</wc-bootstrap-2-3-2-toggle-group-root>
+    'demo-duostrap-toggle-group-single': formatCode(`
+<wc-duostrap-toggle-group-root id="bs-tg-single" a11y-label="Text alignment">
+  <wc-duostrap-toggle-group-item value="left">Left</wc-duostrap-toggle-group-item>
+  <wc-duostrap-toggle-group-item value="middle">Middle</wc-duostrap-toggle-group-item>
+  <wc-duostrap-toggle-group-item value="right">Right</wc-duostrap-toggle-group-item>
+</wc-duostrap-toggle-group-root>
 <script type="module">
   import { setElementProps } from '@proto.ui/adapter-web-component';
   setElementProps(document.querySelector('#bs-tg-single'), { defaultValue: ['left'] });
 </script>
     `),
-    'demo-bootstrap-2-3-2-toggle-group-sizes': formatCode(`
+    'demo-duostrap-toggle-group-sizes': formatCode(`
 <div class="flex flex-col items-start gap-4">
-  <wc-bootstrap-2-3-2-toggle-group-root size="mini" a11y-label="Mini alignment group">
-    <wc-bootstrap-2-3-2-toggle-group-item value="left">Left</wc-bootstrap-2-3-2-toggle-group-item>
-    <wc-bootstrap-2-3-2-toggle-group-item value="middle">Middle</wc-bootstrap-2-3-2-toggle-group-item>
-    <wc-bootstrap-2-3-2-toggle-group-item value="right">Right</wc-bootstrap-2-3-2-toggle-group-item>
-  </wc-bootstrap-2-3-2-toggle-group-root>
-  <wc-bootstrap-2-3-2-toggle-group-root size="small" variant="primary" a11y-label="Small primary alignment group">
-    <wc-bootstrap-2-3-2-toggle-group-item value="left">Left</wc-bootstrap-2-3-2-toggle-group-item>
-    <wc-bootstrap-2-3-2-toggle-group-item value="middle">Middle</wc-bootstrap-2-3-2-toggle-group-item>
-    <wc-bootstrap-2-3-2-toggle-group-item value="right">Right</wc-bootstrap-2-3-2-toggle-group-item>
-  </wc-bootstrap-2-3-2-toggle-group-root>
-  <wc-bootstrap-2-3-2-toggle-group-root size="large" variant="danger" a11y-label="Large danger alignment group">
-    <wc-bootstrap-2-3-2-toggle-group-item value="left">Left</wc-bootstrap-2-3-2-toggle-group-item>
-    <wc-bootstrap-2-3-2-toggle-group-item value="middle">Middle</wc-bootstrap-2-3-2-toggle-group-item>
-    <wc-bootstrap-2-3-2-toggle-group-item value="right">Right</wc-bootstrap-2-3-2-toggle-group-item>
-  </wc-bootstrap-2-3-2-toggle-group-root>
+  <wc-duostrap-toggle-group-root size="mini" a11y-label="Mini alignment group">
+    <wc-duostrap-toggle-group-item value="left">Left</wc-duostrap-toggle-group-item>
+    <wc-duostrap-toggle-group-item value="middle">Middle</wc-duostrap-toggle-group-item>
+    <wc-duostrap-toggle-group-item value="right">Right</wc-duostrap-toggle-group-item>
+  </wc-duostrap-toggle-group-root>
+  <wc-duostrap-toggle-group-root size="small" variant="primary" a11y-label="Small primary alignment group">
+    <wc-duostrap-toggle-group-item value="left">Left</wc-duostrap-toggle-group-item>
+    <wc-duostrap-toggle-group-item value="middle">Middle</wc-duostrap-toggle-group-item>
+    <wc-duostrap-toggle-group-item value="right">Right</wc-duostrap-toggle-group-item>
+  </wc-duostrap-toggle-group-root>
+  <wc-duostrap-toggle-group-root size="large" variant="danger" a11y-label="Large danger alignment group">
+    <wc-duostrap-toggle-group-item value="left">Left</wc-duostrap-toggle-group-item>
+    <wc-duostrap-toggle-group-item value="middle">Middle</wc-duostrap-toggle-group-item>
+    <wc-duostrap-toggle-group-item value="right">Right</wc-duostrap-toggle-group-item>
+  </wc-duostrap-toggle-group-root>
 </div>
     `),
-    'demo-bootstrap-2-3-2-toggle-group-vertical': formatCode(`
-<wc-bootstrap-2-3-2-toggle-group-root id="bs-tg-vertical" orientation="vertical" multiple a11y-label="Vertical text formatting">
-  <wc-bootstrap-2-3-2-toggle-group-item value="bold">Bold</wc-bootstrap-2-3-2-toggle-group-item>
-  <wc-bootstrap-2-3-2-toggle-group-item value="italic">Italic</wc-bootstrap-2-3-2-toggle-group-item>
-  <wc-bootstrap-2-3-2-toggle-group-item value="underline">Underline</wc-bootstrap-2-3-2-toggle-group-item>
-</wc-bootstrap-2-3-2-toggle-group-root>
+    'demo-duostrap-toggle-group-vertical': formatCode(`
+<wc-duostrap-toggle-group-root id="bs-tg-vertical" orientation="vertical" multiple a11y-label="Vertical text formatting">
+  <wc-duostrap-toggle-group-item value="bold">Bold</wc-duostrap-toggle-group-item>
+  <wc-duostrap-toggle-group-item value="italic">Italic</wc-duostrap-toggle-group-item>
+  <wc-duostrap-toggle-group-item value="underline">Underline</wc-duostrap-toggle-group-item>
+</wc-duostrap-toggle-group-root>
 <script type="module">
   import { setElementProps } from '@proto.ui/adapter-web-component';
   setElementProps(document.querySelector('#bs-tg-vertical'), {
@@ -336,12 +336,12 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
   });
 </script>
     `),
-    'demo-bootstrap-2-3-2-toggle-group-disabled': formatCode(`
-<wc-bootstrap-2-3-2-toggle-group-root disabled a11y-label="Disabled formatting controls">
-  <wc-bootstrap-2-3-2-toggle-group-item value="bold">Bold</wc-bootstrap-2-3-2-toggle-group-item>
-  <wc-bootstrap-2-3-2-toggle-group-item value="italic">Italic</wc-bootstrap-2-3-2-toggle-group-item>
-  <wc-bootstrap-2-3-2-toggle-group-item value="underline">Underline</wc-bootstrap-2-3-2-toggle-group-item>
-</wc-bootstrap-2-3-2-toggle-group-root>
+    'demo-duostrap-toggle-group-disabled': formatCode(`
+<wc-duostrap-toggle-group-root disabled a11y-label="Disabled formatting controls">
+  <wc-duostrap-toggle-group-item value="bold">Bold</wc-duostrap-toggle-group-item>
+  <wc-duostrap-toggle-group-item value="italic">Italic</wc-duostrap-toggle-group-item>
+  <wc-duostrap-toggle-group-item value="underline">Underline</wc-duostrap-toggle-group-item>
+</wc-duostrap-toggle-group-root>
     `),
     'demo-liquid-glass-toggle-group': formatCode(`
 <wc-liquid-glass-toggle-group-root id="lg-tg-hero" multiple a11y-label="Text formatting">
@@ -811,7 +811,7 @@ export function BrutalistToggleGroupDisabledDemo() {
   );
 }
     `),
-    'demo-bootstrap-2-3-2-toggle-group': formatCode(`
+    'demo-duostrap-toggle-group': formatCode(`
 import {
   BootstrapToggleGroupItem,
   BootstrapToggleGroupRoot,
@@ -827,7 +827,7 @@ export function BootstrapToggleGroupDemo() {
   );
 }
     `),
-    'demo-bootstrap-2-3-2-toggle-group-single': formatCode(`
+    'demo-duostrap-toggle-group-single': formatCode(`
 import {
   BootstrapToggleGroupItem,
   BootstrapToggleGroupRoot,
@@ -843,7 +843,7 @@ export function BootstrapToggleGroupSingleDemo() {
   );
 }
     `),
-    'demo-bootstrap-2-3-2-toggle-group-sizes': formatCode(`
+    'demo-duostrap-toggle-group-sizes': formatCode(`
 import {
   BootstrapToggleGroupItem,
   BootstrapToggleGroupRoot,
@@ -871,7 +871,7 @@ export function BootstrapToggleGroupSizesDemo() {
   );
 }
     `),
-    'demo-bootstrap-2-3-2-toggle-group-vertical': formatCode(`
+    'demo-duostrap-toggle-group-vertical': formatCode(`
 import {
   BootstrapToggleGroupItem,
   BootstrapToggleGroupRoot,
@@ -892,7 +892,7 @@ export function BootstrapToggleGroupVerticalDemo() {
   );
 }
     `),
-    'demo-bootstrap-2-3-2-toggle-group-disabled': formatCode(`
+    'demo-duostrap-toggle-group-disabled': formatCode(`
 import {
   BootstrapToggleGroupItem,
   BootstrapToggleGroupRoot,
@@ -1336,7 +1336,7 @@ import {
   </BrutalistToggleGroupRoot>
 </template>
     `),
-    'demo-bootstrap-2-3-2-toggle-group': formatCode(`
+    'demo-duostrap-toggle-group': formatCode(`
 <script setup lang="ts">
 import {
   BootstrapToggleGroupItem,
@@ -1352,7 +1352,7 @@ import {
   </BootstrapToggleGroupRoot>
 </template>
     `),
-    'demo-bootstrap-2-3-2-toggle-group-single': formatCode(`
+    'demo-duostrap-toggle-group-single': formatCode(`
 <script setup lang="ts">
 import {
   BootstrapToggleGroupItem,
@@ -1368,7 +1368,7 @@ import {
   </BootstrapToggleGroupRoot>
 </template>
     `),
-    'demo-bootstrap-2-3-2-toggle-group-sizes': formatCode(`
+    'demo-duostrap-toggle-group-sizes': formatCode(`
 <script setup lang="ts">
 import {
   BootstrapToggleGroupItem,
@@ -1396,7 +1396,7 @@ import {
   </div>
 </template>
     `),
-    'demo-bootstrap-2-3-2-toggle-group-vertical': formatCode(`
+    'demo-duostrap-toggle-group-vertical': formatCode(`
 <script setup lang="ts">
 import {
   BootstrapToggleGroupItem,
@@ -1412,7 +1412,7 @@ import {
   </BootstrapToggleGroupRoot>
 </template>
     `),
-    'demo-bootstrap-2-3-2-toggle-group-disabled': formatCode(`
+    'demo-duostrap-toggle-group-disabled': formatCode(`
 <script setup lang="ts">
 import {
   BootstrapToggleGroupItem,
@@ -1937,7 +1937,7 @@ export default {
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-toggle-group': formatCode(`
+    'demo-duostrap-toggle-group': formatCode(`
 <template>
   <BootstrapToggleGroupRoot :multiple="true" :defaultValue="['bold']" a11yLabel="Text formatting">
     <BootstrapToggleGroupItem value="bold">Bold</BootstrapToggleGroupItem>
@@ -1960,7 +1960,7 @@ export default {
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-toggle-group-single': formatCode(`
+    'demo-duostrap-toggle-group-single': formatCode(`
 <template>
   <BootstrapToggleGroupRoot :defaultValue="['left']" a11yLabel="Text alignment">
     <BootstrapToggleGroupItem value="left">Left</BootstrapToggleGroupItem>
@@ -1983,7 +1983,7 @@ export default {
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-toggle-group-sizes': formatCode(`
+    'demo-duostrap-toggle-group-sizes': formatCode(`
 <template>
   <div class="flex flex-col items-start gap-4">
     <BootstrapToggleGroupRoot size="mini" :defaultValue="['left']">
@@ -2018,7 +2018,7 @@ export default {
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-toggle-group-vertical': formatCode(`
+    'demo-duostrap-toggle-group-vertical': formatCode(`
 <template>
   <BootstrapToggleGroupRoot :multiple="true" orientation="vertical" :defaultValue="['bold', 'italic']">
     <BootstrapToggleGroupItem value="bold">Bold</BootstrapToggleGroupItem>
@@ -2041,7 +2041,7 @@ export default {
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-toggle-group-disabled': formatCode(`
+    'demo-duostrap-toggle-group-disabled': formatCode(`
 <template>
   <BootstrapToggleGroupRoot :disabled="true" :defaultValue="['bold']">
     <BootstrapToggleGroupItem value="bold">Bold</BootstrapToggleGroupItem>

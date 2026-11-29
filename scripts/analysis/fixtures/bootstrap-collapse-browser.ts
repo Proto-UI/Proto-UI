@@ -1,6 +1,6 @@
 /** Actual authored Bootstrap parts through the same four public Demo renderers. */
-import * as collapsible from '../../../packages/prototypes/bootstrap-2-3-2/src/collapsible';
-import * as accordion from '../../../packages/prototypes/bootstrap-2-3-2/src/accordion';
+import * as collapsible from '../../../packages/prototypes/duostrap/src/collapsible';
+import * as accordion from '../../../packages/prototypes/duostrap/src/accordion';
 import { renderDemo } from '../../../apps/www/src/components/PrototypePreviewer/demo-renderer';
 import { registerPrototype } from '../../../apps/www/src/components/PrototypePreviewer/registry';
 import type {
@@ -36,7 +36,7 @@ const node = (
   children: DemoChild[] = []
 ): DemoNode => ({
   kind: 'proto',
-  prototypeId: `bootstrap-2-3-2-${kind}-${part}`,
+  prototypeId: `duostrap-${kind}-${part}`,
   ref,
   props,
   children,

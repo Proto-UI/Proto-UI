@@ -123,7 +123,7 @@ async function activate(f: Awaited<ReturnType<typeof fixture>>, runtime = 'react
 
 // T-RUNTIME-TABS-APPEARANCE-0001-CASE-GENERATION-FOCUS (draft): consumer scope only.
 describe('generic Runtime Tabs focus lease', () => {
-  for (const family of ['shadcn', 'brutalist', 'bootstrap-2-3-2', 'liquid-glass'] as const) {
+  for (const family of ['shadcn', 'brutalist', 'duostrap', 'liquid-glass'] as const) {
     it(`${family}: restores the initiating real Tab only after a successful unlocked switch`, async () => {
       const f = await fixture(family);
       const focus = observePublicFocus(f.trigger('react'));

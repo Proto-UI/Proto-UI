@@ -10,13 +10,13 @@ import {
 } from '../../../../prototypes/base/src/accordion';
 import * as shadcn from '../../../../prototypes/shadcn/src/accordion';
 import * as brutalist from '../../../../prototypes/brutalist/src/accordion';
-import * as bootstrap from '../../../../prototypes/bootstrap-2-3-2/src/accordion';
+import * as bootstrap from '../../../../prototypes/duostrap/src/accordion';
 import * as liquid from '../../../../prototypes/liquid-glass/src/accordion';
 const families = [
   { name: 'base', prototypes: null },
   { name: 'shadcn', prototypes: shadcn },
   { name: 'brutalist', prototypes: brutalist },
-  { name: 'bootstrap-2-3-2', prototypes: bootstrap },
+  { name: 'duostrap', prototypes: bootstrap },
   { name: 'liquid-glass', prototypes: liquid },
 ];
 export type AccordionTree = {

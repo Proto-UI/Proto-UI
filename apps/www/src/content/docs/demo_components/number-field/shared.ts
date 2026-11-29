@@ -1,6 +1,6 @@
 import type { DemoChild, DemoNode, DemoSpec } from '@/components/PrototypePreviewer/demo-types';
 
-export type NumberFieldDemoFamily = 'shadcn' | 'brutalist' | 'bootstrap-2-3-2' | 'liquid-glass';
+export type NumberFieldDemoFamily = 'shadcn' | 'brutalist' | 'duostrap' | 'liquid-glass';
 
 type DemoProtoNode = Extract<DemoNode, { kind: 'proto' }>;
 

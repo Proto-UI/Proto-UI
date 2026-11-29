@@ -43,7 +43,7 @@ describe('Field package/CLI closure', () => {
     }
   );
 
-  for (const family of ['base', 'shadcn', 'brutalist', 'bootstrap-2-3-2', 'liquid-glass'])
+  for (const family of ['base', 'shadcn', 'brutalist', 'duostrap', 'liquid-glass'])
     it(`${family} resolves all atoms and complete authored style tokens without pretending release admission`, async () => {
       for (const host of ['react', 'vue', 'vue2', 'wc']) {
         expect(() => renderHostIndex(host, [`${family}-field`])).toThrow(/workspace-source-only/);

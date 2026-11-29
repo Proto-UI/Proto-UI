@@ -38,7 +38,7 @@ type HeaderTransitionFact<Value> = {
 const HEADER_TRANSITION_TIMING = {
   shadcn: Object.freeze({ enterDuration: 180, leaveDuration: 140 }),
   brutalist: Object.freeze({ enterDuration: 130, leaveDuration: 100 }),
-  'bootstrap-2-3-2': Object.freeze({ enterDuration: 150, leaveDuration: 150 }),
+  'duostrap': Object.freeze({ enterDuration: 150, leaveDuration: 150 }),
 } as const;
 
 const controls = {
@@ -102,7 +102,7 @@ export function headerSurfaceParticipant(header: HTMLElement) {
       request: ProjectionScopeMaterializeRequest
     ): Promise<MaterializedProjectionCandidate> {
       const family = request.selection.projectionFamilyId;
-      if (family !== 'shadcn' && family !== 'brutalist' && family !== 'bootstrap-2-3-2')
+      if (family !== 'shadcn' && family !== 'brutalist' && family !== 'duostrap')
         throw new Error('Header surface family is unavailable');
       const timing = HEADER_TRANSITION_TIMING[family];
       const existingDisclosure = getSiteHeaderDisclosure(header);

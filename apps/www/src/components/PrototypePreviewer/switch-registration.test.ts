@@ -15,7 +15,7 @@ function prototypes(node: DemoChild): string[] {
   ];
 }
 
-// Switch is published for base, shadcn, brutalist, and bootstrap-2-3-2. All four
+// Switch is published for base, shadcn, brutalist, and duostrap. All four
 // declare the main switch demo with initialRuntime="wc". base additionally exposes
 // a three-runtime selector (no vue2); bootstrap a four-runtime selector; shadcn
 // declares only initialRuntime (its page also carries a compositions demo, which
@@ -45,10 +45,10 @@ const SWITCH_FAMILIES = [
     manifestBound: true,
   },
   {
-    family: 'bootstrap-2-3-2',
+    family: 'duostrap',
     mdxPath: 'switch.mdx',
     runtimes: "runtimes={['wc', 'react', 'vue', 'vue2']}",
-    slug: 'ui-libraries/bootstrap-2-3-2/switch',
+    slug: 'ui-libraries/duostrap/switch',
     manifestBound: true,
   },
 ] as const;

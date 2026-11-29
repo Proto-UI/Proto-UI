@@ -45,7 +45,7 @@ it('retains observable non-Shadcn action Surface outputs', async () => {
   for (const [family, radius] of [
     ['base', null],
     ['brutalist', 'var(--pui-radius)'],
-    ['bootstrap-2-3-2', '4px'],
+    ['duostrap', '4px'],
     ['liquid-glass', 'var(--pui-radius-xl)'],
   ] as const) {
     const action = libraryActionAppearanceForFamily(family);
@@ -69,7 +69,7 @@ describe('library entry real Prototype first-frame projection', () => {
     expect(
       await snapshotLibraryPart('shadcn-surface', { ...librarySurfaceProps, radius: 'none' })
     ).toContain('rounded-none');
-    expect(await snapshotLibraryPart('bootstrap-2-3-2-surface', librarySurfaceProps)).toContain(
+    expect(await snapshotLibraryPart('duostrap-surface', librarySurfaceProps)).toContain(
       'rounded-[4px]'
     );
     expect(await snapshotLibraryPart('shadcn-text', libraryHeadingProps)).toContain('text-2xl');
@@ -98,7 +98,7 @@ it('negative control: a source registry without Shadcn cannot retain its paint',
 it('keeps body and caption weights family-specific without normalizing typography', async () => {
   const { libraryBodyPropsForFamily, libraryCaptionPropsForFamily } =
     await import('./library-card-prototypes');
-  for (const family of ['shadcn', 'brutalist', 'bootstrap-2-3-2', 'liquid-glass'] as const) {
+  for (const family of ['shadcn', 'brutalist', 'duostrap', 'liquid-glass'] as const) {
     for (const props of [libraryBodyPropsForFamily(family), libraryCaptionPropsForFamily(family)]) {
       const tokens = await snapshotLibraryPart(`${family}-text`, props);
       expect(tokens.filter((token) => /^font-(normal|medium|semibold|bold)$/.test(token))).toEqual([
@@ -107,7 +107,7 @@ it('keeps body and caption weights family-specific without normalizing typograph
     }
   }
   expect(libraryBodyPropsForFamily('base')).toEqual({ size: 'base', leading: 'relaxed' });
-  expect(libraryBodyPropsForFamily('bootstrap-2-3-2')).toEqual({ size: 'sm', leading: 'normal' });
+  expect(libraryBodyPropsForFamily('duostrap')).toEqual({ size: 'sm', leading: 'normal' });
 });
 
 // T-SHADCN-CARD-0001-CASE-4

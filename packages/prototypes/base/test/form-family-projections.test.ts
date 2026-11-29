@@ -6,9 +6,9 @@ import * as f0checkboxgroup from '../../shadcn/src/checkbox-group';
 import * as f1fieldset from '../../brutalist/src/fieldset';
 import * as f1form from '../../brutalist/src/form';
 import * as f1checkboxgroup from '../../brutalist/src/checkbox-group';
-import * as f2fieldset from '../../bootstrap-2-3-2/src/fieldset';
-import * as f2form from '../../bootstrap-2-3-2/src/form';
-import * as f2checkboxgroup from '../../bootstrap-2-3-2/src/checkbox-group';
+import * as f2fieldset from '../../duostrap/src/fieldset';
+import * as f2form from '../../duostrap/src/form';
+import * as f2checkboxgroup from '../../duostrap/src/checkbox-group';
 import * as f3fieldset from '../../liquid-glass/src/fieldset';
 import * as f3form from '../../liquid-glass/src/form';
 import * as f3checkboxgroup from '../../liquid-glass/src/checkbox-group';
@@ -86,10 +86,10 @@ it('brutalist checkbox-group inherits real atoms', async () => {
 });
 for (const proto of Object.values(f2fieldset))
   if (typeof proto === 'object' && proto !== null && 'setup' in proto) AdaptToWebComponent(proto);
-it('bootstrap-2-3-2 fieldset inherits real atoms', async () => {
-  const root = document.createElement('bootstrap-2-3-2-fieldset-root') as any;
-  root.append(document.createElement('bootstrap-2-3-2-fieldset-legend'));
-  root.append(document.createElement('bootstrap-2-3-2-fieldset-description'));
+it('duostrap fieldset inherits real atoms', async () => {
+  const root = document.createElement('duostrap-fieldset-root') as any;
+  root.append(document.createElement('duostrap-fieldset-legend'));
+  root.append(document.createElement('duostrap-fieldset-description'));
   document.body.append(root);
   await flush();
   expect(root.getExposes().disabled.get()).toBe(false);
@@ -97,10 +97,10 @@ it('bootstrap-2-3-2 fieldset inherits real atoms', async () => {
 });
 for (const proto of Object.values(f2form))
   if (typeof proto === 'object' && proto !== null && 'setup' in proto) AdaptToWebComponent(proto);
-it('bootstrap-2-3-2 form inherits real atoms', async () => {
-  const root = document.createElement('bootstrap-2-3-2-form-root') as any;
-  root.append(document.createElement('bootstrap-2-3-2-form-field'));
-  root.append(document.createElement('bootstrap-2-3-2-form-submit'));
+it('duostrap form inherits real atoms', async () => {
+  const root = document.createElement('duostrap-form-root') as any;
+  root.append(document.createElement('duostrap-form-field'));
+  root.append(document.createElement('duostrap-form-submit'));
   document.body.append(root);
   await flush();
   expect(root.getExposes().disabled.get()).toBe(false);
@@ -108,10 +108,10 @@ it('bootstrap-2-3-2 form inherits real atoms', async () => {
 });
 for (const proto of Object.values(f2checkboxgroup))
   if (typeof proto === 'object' && proto !== null && 'setup' in proto) AdaptToWebComponent(proto);
-it('bootstrap-2-3-2 checkbox-group inherits real atoms', async () => {
-  const root = document.createElement('bootstrap-2-3-2-checkbox-group-root') as any;
-  root.append(document.createElement('bootstrap-2-3-2-checkbox-group-item'));
-  root.append(document.createElement('bootstrap-2-3-2-checkbox-group-all'));
+it('duostrap checkbox-group inherits real atoms', async () => {
+  const root = document.createElement('duostrap-checkbox-group-root') as any;
+  root.append(document.createElement('duostrap-checkbox-group-item'));
+  root.append(document.createElement('duostrap-checkbox-group-all'));
   document.body.append(root);
   await flush();
   expect(root.getExposes().disabled.get()).toBe(false);

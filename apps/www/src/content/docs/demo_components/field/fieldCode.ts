@@ -533,11 +533,11 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
     'demo-brutalist-field-horizontal': wcHorizontal('brutalist'),
     'demo-brutalist-field-choice': wcChoice('brutalist'),
     'demo-brutalist-field-error': wcBrutalistError,
-    'demo-bootstrap-2-3-2-field': wcValidation('bootstrap-2-3-2'),
-    'demo-bootstrap-2-3-2-field-input': wcInput('bootstrap-2-3-2'),
-    'demo-bootstrap-2-3-2-field-textarea': wcTextarea('bootstrap-2-3-2'),
-    'demo-bootstrap-2-3-2-field-select': wcSelect('bootstrap-2-3-2'),
-    'demo-bootstrap-2-3-2-field-validation': wcValidation('bootstrap-2-3-2'),
+    'demo-duostrap-field': wcValidation('duostrap'),
+    'demo-duostrap-field-input': wcInput('duostrap'),
+    'demo-duostrap-field-textarea': wcTextarea('duostrap'),
+    'demo-duostrap-field-select': wcSelect('duostrap'),
+    'demo-duostrap-field-validation': wcValidation('duostrap'),
     'demo-liquid-glass-field': wcValidation('liquid-glass'),
     'demo-liquid-glass-field-input': wcInput('liquid-glass'),
     'demo-liquid-glass-field-textarea': wcTextarea('liquid-glass'),
@@ -556,14 +556,14 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
     'demo-brutalist-field-horizontal': reactHorizontal('@proto.ui/prototypes-brutalist/field'),
     'demo-brutalist-field-choice': reactChoice('@proto.ui/prototypes-brutalist/field'),
     'demo-brutalist-field-error': reactBrutalistError,
-    'demo-bootstrap-2-3-2-field': reactValidation('@proto.ui/prototypes-bootstrap-2-3-2/field'),
-    'demo-bootstrap-2-3-2-field-input': reactInput('@proto.ui/prototypes-bootstrap-2-3-2/field'),
-    'demo-bootstrap-2-3-2-field-textarea': reactTextarea(
-      '@proto.ui/prototypes-bootstrap-2-3-2/field'
+    'demo-duostrap-field': reactValidation('@proto.ui/prototypes-duostrap/field'),
+    'demo-duostrap-field-input': reactInput('@proto.ui/prototypes-duostrap/field'),
+    'demo-duostrap-field-textarea': reactTextarea(
+      '@proto.ui/prototypes-duostrap/field'
     ),
-    'demo-bootstrap-2-3-2-field-select': reactSelect('@proto.ui/prototypes-bootstrap-2-3-2/field'),
-    'demo-bootstrap-2-3-2-field-validation': reactValidation(
-      '@proto.ui/prototypes-bootstrap-2-3-2/field'
+    'demo-duostrap-field-select': reactSelect('@proto.ui/prototypes-duostrap/field'),
+    'demo-duostrap-field-validation': reactValidation(
+      '@proto.ui/prototypes-duostrap/field'
     ),
     'demo-liquid-glass-field': reactValidation('@proto.ui/prototypes-liquid-glass/field'),
     'demo-liquid-glass-field-input': reactInput('@proto.ui/prototypes-liquid-glass/field'),
@@ -585,14 +585,14 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
     'demo-brutalist-field-horizontal': vueHorizontal('@proto.ui/prototypes-brutalist/field'),
     'demo-brutalist-field-choice': vueChoice('@proto.ui/prototypes-brutalist/field'),
     'demo-brutalist-field-error': vueValidation('@proto.ui/prototypes-brutalist/field'),
-    'demo-bootstrap-2-3-2-field': vueValidation('@proto.ui/prototypes-bootstrap-2-3-2/field'),
-    'demo-bootstrap-2-3-2-field-input': vueInput('@proto.ui/prototypes-bootstrap-2-3-2/field'),
-    'demo-bootstrap-2-3-2-field-textarea': vueTextarea(
-      '@proto.ui/prototypes-bootstrap-2-3-2/field'
+    'demo-duostrap-field': vueValidation('@proto.ui/prototypes-duostrap/field'),
+    'demo-duostrap-field-input': vueInput('@proto.ui/prototypes-duostrap/field'),
+    'demo-duostrap-field-textarea': vueTextarea(
+      '@proto.ui/prototypes-duostrap/field'
     ),
-    'demo-bootstrap-2-3-2-field-select': vueSelect('@proto.ui/prototypes-bootstrap-2-3-2/field'),
-    'demo-bootstrap-2-3-2-field-validation': vueValidation(
-      '@proto.ui/prototypes-bootstrap-2-3-2/field'
+    'demo-duostrap-field-select': vueSelect('@proto.ui/prototypes-duostrap/field'),
+    'demo-duostrap-field-validation': vueValidation(
+      '@proto.ui/prototypes-duostrap/field'
     ),
     'demo-liquid-glass-field': vueValidation('@proto.ui/prototypes-liquid-glass/field'),
     'demo-liquid-glass-field-input': vueInput('@proto.ui/prototypes-liquid-glass/field'),
@@ -612,14 +612,14 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
     'demo-brutalist-field-horizontal': vueHorizontal('@proto.ui/prototypes-brutalist/field'),
     'demo-brutalist-field-choice': vueChoice('@proto.ui/prototypes-brutalist/field'),
     'demo-brutalist-field-error': vue2Input('@proto.ui/prototypes-brutalist/field'),
-    'demo-bootstrap-2-3-2-field': vue2Input('@proto.ui/prototypes-bootstrap-2-3-2/field'),
-    'demo-bootstrap-2-3-2-field-input': vue2Input('@proto.ui/prototypes-bootstrap-2-3-2/field'),
-    'demo-bootstrap-2-3-2-field-textarea': vueTextarea(
-      '@proto.ui/prototypes-bootstrap-2-3-2/field'
+    'demo-duostrap-field': vue2Input('@proto.ui/prototypes-duostrap/field'),
+    'demo-duostrap-field-input': vue2Input('@proto.ui/prototypes-duostrap/field'),
+    'demo-duostrap-field-textarea': vueTextarea(
+      '@proto.ui/prototypes-duostrap/field'
     ),
-    'demo-bootstrap-2-3-2-field-select': vueSelect('@proto.ui/prototypes-bootstrap-2-3-2/field'),
-    'demo-bootstrap-2-3-2-field-validation': vue2Input(
-      '@proto.ui/prototypes-bootstrap-2-3-2/field'
+    'demo-duostrap-field-select': vueSelect('@proto.ui/prototypes-duostrap/field'),
+    'demo-duostrap-field-validation': vue2Input(
+      '@proto.ui/prototypes-duostrap/field'
     ),
     'demo-liquid-glass-field': vue2Input('@proto.ui/prototypes-liquid-glass/field'),
     'demo-liquid-glass-field-input': vue2Input('@proto.ui/prototypes-liquid-glass/field'),

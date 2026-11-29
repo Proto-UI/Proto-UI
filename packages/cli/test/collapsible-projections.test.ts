@@ -16,7 +16,7 @@ describe('Collapsible compiler consumption boundaries', () => {
         );
     }
   );
-  it.each(['bootstrap-2-3-2', 'liquid-glass'])(
+  it.each(['duostrap', 'liquid-glass'])(
     'requires explicit workspace generation for private-source %s Collapsible',
     (family) => {
       for (const host of ['wc', 'react', 'vue', 'vue2']) {
@@ -32,7 +32,7 @@ describe('Collapsible compiler consumption boundaries', () => {
       );
     }
   );
-  it.each(['shadcn', 'brutalist', 'bootstrap-2-3-2', 'liquid-glass'])(
+  it.each(['shadcn', 'brutalist', 'duostrap', 'liquid-glass'])(
     'closes the actual %s Collapsible style source without global suppression',
     async (family) => {
       const tokens = await collectProtoStyleTokens(

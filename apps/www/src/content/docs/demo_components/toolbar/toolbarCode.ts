@@ -113,52 +113,52 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
   </wc-brutalist-toolbar-root>
 </div>
     `),
-    'demo-bootstrap-2-3-2-toolbar': formatCode(`
-<wc-bootstrap-2-3-2-toolbar-root a11y-label="Document actions">
-  <wc-bootstrap-2-3-2-toolbar-button value="undo">Undo</wc-bootstrap-2-3-2-toolbar-button>
-  <wc-bootstrap-2-3-2-toolbar-button value="redo">Redo</wc-bootstrap-2-3-2-toolbar-button>
-  <wc-bootstrap-2-3-2-toolbar-separator></wc-bootstrap-2-3-2-toolbar-separator>
-  <wc-bootstrap-2-3-2-toolbar-button value="cut">Cut</wc-bootstrap-2-3-2-toolbar-button>
-  <wc-bootstrap-2-3-2-toolbar-button value="copy">Copy</wc-bootstrap-2-3-2-toolbar-button>
-  <wc-bootstrap-2-3-2-toolbar-button value="paste" disabled>Paste</wc-bootstrap-2-3-2-toolbar-button>
-  <wc-bootstrap-2-3-2-toolbar-separator></wc-bootstrap-2-3-2-toolbar-separator>
-  <wc-bootstrap-2-3-2-toolbar-button value="save" variant="primary">Save</wc-bootstrap-2-3-2-toolbar-button>
-</wc-bootstrap-2-3-2-toolbar-root>
+    'demo-duostrap-toolbar': formatCode(`
+<wc-duostrap-toolbar-root a11y-label="Document actions">
+  <wc-duostrap-toolbar-button value="undo">Undo</wc-duostrap-toolbar-button>
+  <wc-duostrap-toolbar-button value="redo">Redo</wc-duostrap-toolbar-button>
+  <wc-duostrap-toolbar-separator></wc-duostrap-toolbar-separator>
+  <wc-duostrap-toolbar-button value="cut">Cut</wc-duostrap-toolbar-button>
+  <wc-duostrap-toolbar-button value="copy">Copy</wc-duostrap-toolbar-button>
+  <wc-duostrap-toolbar-button value="paste" disabled>Paste</wc-duostrap-toolbar-button>
+  <wc-duostrap-toolbar-separator></wc-duostrap-toolbar-separator>
+  <wc-duostrap-toolbar-button value="save" variant="primary">Save</wc-duostrap-toolbar-button>
+</wc-duostrap-toolbar-root>
     `),
-    'demo-bootstrap-2-3-2-toolbar-variants': formatCode(`
-<wc-bootstrap-2-3-2-toolbar-root a11y-label="Classic Bootstrap variants">
-  <wc-bootstrap-2-3-2-toolbar-button value="default" variant="default">Default</wc-bootstrap-2-3-2-toolbar-button>
-  <wc-bootstrap-2-3-2-toolbar-button value="primary" variant="primary">Primary</wc-bootstrap-2-3-2-toolbar-button>
-  <wc-bootstrap-2-3-2-toolbar-button value="success" variant="success">Success</wc-bootstrap-2-3-2-toolbar-button>
-  <wc-bootstrap-2-3-2-toolbar-separator></wc-bootstrap-2-3-2-toolbar-separator>
-  <wc-bootstrap-2-3-2-toolbar-button value="warning" variant="warning">Warning</wc-bootstrap-2-3-2-toolbar-button>
-  <wc-bootstrap-2-3-2-toolbar-button value="danger" variant="danger">Danger</wc-bootstrap-2-3-2-toolbar-button>
-  <wc-bootstrap-2-3-2-toolbar-button value="inverse" variant="inverse" size="small">Small</wc-bootstrap-2-3-2-toolbar-button>
-</wc-bootstrap-2-3-2-toolbar-root>
+    'demo-duostrap-toolbar-variants': formatCode(`
+<wc-duostrap-toolbar-root a11y-label="Classic Bootstrap variants">
+  <wc-duostrap-toolbar-button value="default" variant="default">Default</wc-duostrap-toolbar-button>
+  <wc-duostrap-toolbar-button value="primary" variant="primary">Primary</wc-duostrap-toolbar-button>
+  <wc-duostrap-toolbar-button value="success" variant="success">Success</wc-duostrap-toolbar-button>
+  <wc-duostrap-toolbar-separator></wc-duostrap-toolbar-separator>
+  <wc-duostrap-toolbar-button value="warning" variant="warning">Warning</wc-duostrap-toolbar-button>
+  <wc-duostrap-toolbar-button value="danger" variant="danger">Danger</wc-duostrap-toolbar-button>
+  <wc-duostrap-toolbar-button value="inverse" variant="inverse" size="small">Small</wc-duostrap-toolbar-button>
+</wc-duostrap-toolbar-root>
     `),
-    'demo-bootstrap-2-3-2-toolbar-vertical': formatCode(`
-<wc-bootstrap-2-3-2-toolbar-root orientation="vertical" a11y-label="Vertical command bar">
-  <wc-bootstrap-2-3-2-toolbar-button value="align-left">Align Left</wc-bootstrap-2-3-2-toolbar-button>
-  <wc-bootstrap-2-3-2-toolbar-button value="align-center">Align Center</wc-bootstrap-2-3-2-toolbar-button>
-  <wc-bootstrap-2-3-2-toolbar-separator></wc-bootstrap-2-3-2-toolbar-separator>
-  <wc-bootstrap-2-3-2-toolbar-button value="indent">Indent</wc-bootstrap-2-3-2-toolbar-button>
-  <wc-bootstrap-2-3-2-toolbar-button value="outdent">Outdent</wc-bootstrap-2-3-2-toolbar-button>
-</wc-bootstrap-2-3-2-toolbar-root>
+    'demo-duostrap-toolbar-vertical': formatCode(`
+<wc-duostrap-toolbar-root orientation="vertical" a11y-label="Vertical command bar">
+  <wc-duostrap-toolbar-button value="align-left">Align Left</wc-duostrap-toolbar-button>
+  <wc-duostrap-toolbar-button value="align-center">Align Center</wc-duostrap-toolbar-button>
+  <wc-duostrap-toolbar-separator></wc-duostrap-toolbar-separator>
+  <wc-duostrap-toolbar-button value="indent">Indent</wc-duostrap-toolbar-button>
+  <wc-duostrap-toolbar-button value="outdent">Outdent</wc-duostrap-toolbar-button>
+</wc-duostrap-toolbar-root>
     `),
-    'demo-bootstrap-2-3-2-toolbar-disabled': formatCode(`
+    'demo-duostrap-toolbar-disabled': formatCode(`
 <div class="grid justify-items-center gap-4">
-  <wc-bootstrap-2-3-2-toolbar-root disabled a11y-label="Read-only actions">
-    <wc-bootstrap-2-3-2-toolbar-button value="undo">Undo</wc-bootstrap-2-3-2-toolbar-button>
-    <wc-bootstrap-2-3-2-toolbar-button value="redo">Redo</wc-bootstrap-2-3-2-toolbar-button>
-    <wc-bootstrap-2-3-2-toolbar-separator></wc-bootstrap-2-3-2-toolbar-separator>
-    <wc-bootstrap-2-3-2-toolbar-button value="save" variant="primary">Save</wc-bootstrap-2-3-2-toolbar-button>
-  </wc-bootstrap-2-3-2-toolbar-root>
+  <wc-duostrap-toolbar-root disabled a11y-label="Read-only actions">
+    <wc-duostrap-toolbar-button value="undo">Undo</wc-duostrap-toolbar-button>
+    <wc-duostrap-toolbar-button value="redo">Redo</wc-duostrap-toolbar-button>
+    <wc-duostrap-toolbar-separator></wc-duostrap-toolbar-separator>
+    <wc-duostrap-toolbar-button value="save" variant="primary">Save</wc-duostrap-toolbar-button>
+  </wc-duostrap-toolbar-root>
 
-  <wc-bootstrap-2-3-2-toolbar-root loop="false" a11y-label="Bounded actions">
-    <wc-bootstrap-2-3-2-toolbar-button value="back">Back</wc-bootstrap-2-3-2-toolbar-button>
-    <wc-bootstrap-2-3-2-toolbar-button value="forward" disabled>Forward</wc-bootstrap-2-3-2-toolbar-button>
-    <wc-bootstrap-2-3-2-toolbar-button value="reload">Reload</wc-bootstrap-2-3-2-toolbar-button>
-  </wc-bootstrap-2-3-2-toolbar-root>
+  <wc-duostrap-toolbar-root loop="false" a11y-label="Bounded actions">
+    <wc-duostrap-toolbar-button value="back">Back</wc-duostrap-toolbar-button>
+    <wc-duostrap-toolbar-button value="forward" disabled>Forward</wc-duostrap-toolbar-button>
+    <wc-duostrap-toolbar-button value="reload">Reload</wc-duostrap-toolbar-button>
+  </wc-duostrap-toolbar-root>
 </div>
     `),
     'demo-liquid-glass-toolbar': formatCode(`
@@ -444,7 +444,7 @@ export function BrutalistToolbarDisabledDemo() {
   );
 }
     `),
-    'demo-bootstrap-2-3-2-toolbar': formatCode(`
+    'demo-duostrap-toolbar': formatCode(`
 import {
   BootstrapToolbarButton,
   BootstrapToolbarRoot,
@@ -466,7 +466,7 @@ export function BootstrapToolbarDemo() {
   );
 }
     `),
-    'demo-bootstrap-2-3-2-toolbar-variants': formatCode(`
+    'demo-duostrap-toolbar-variants': formatCode(`
 import {
   BootstrapToolbarButton,
   BootstrapToolbarRoot,
@@ -487,7 +487,7 @@ export function BootstrapToolbarVariantsDemo() {
   );
 }
     `),
-    'demo-bootstrap-2-3-2-toolbar-vertical': formatCode(`
+    'demo-duostrap-toolbar-vertical': formatCode(`
 import {
   BootstrapToolbarButton,
   BootstrapToolbarRoot,
@@ -506,7 +506,7 @@ export function BootstrapToolbarVerticalDemo() {
   );
 }
     `),
-    'demo-bootstrap-2-3-2-toolbar-disabled': formatCode(`
+    'demo-duostrap-toolbar-disabled': formatCode(`
 import {
   BootstrapToolbarButton,
   BootstrapToolbarRoot,
@@ -827,7 +827,7 @@ import {
   </div>
 </template>
     `),
-    'demo-bootstrap-2-3-2-toolbar': formatCode(`
+    'demo-duostrap-toolbar': formatCode(`
 <script setup lang="ts">
 import {
   BootstrapToolbarButton,
@@ -849,7 +849,7 @@ import {
   </BootstrapToolbarRoot>
 </template>
     `),
-    'demo-bootstrap-2-3-2-toolbar-variants': formatCode(`
+    'demo-duostrap-toolbar-variants': formatCode(`
 <script setup lang="ts">
 import {
   BootstrapToolbarButton,
@@ -870,7 +870,7 @@ import {
   </BootstrapToolbarRoot>
 </template>
     `),
-    'demo-bootstrap-2-3-2-toolbar-vertical': formatCode(`
+    'demo-duostrap-toolbar-vertical': formatCode(`
 <script setup lang="ts">
 import {
   BootstrapToolbarButton,
@@ -889,7 +889,7 @@ import {
   </BootstrapToolbarRoot>
 </template>
     `),
-    'demo-bootstrap-2-3-2-toolbar-disabled': formatCode(`
+    'demo-duostrap-toolbar-disabled': formatCode(`
 <script setup lang="ts">
 import {
   BootstrapToolbarButton,
@@ -1282,7 +1282,7 @@ export default {
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-toolbar': formatCode(`
+    'demo-duostrap-toolbar': formatCode(`
 <template>
   <BootstrapToolbarRoot a11yLabel="Document actions">
     <BootstrapToolbarButton value="undo">Undo</BootstrapToolbarButton>
@@ -1312,7 +1312,7 @@ export default {
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-toolbar-variants': formatCode(`
+    'demo-duostrap-toolbar-variants': formatCode(`
 <template>
   <BootstrapToolbarRoot a11yLabel="Classic Bootstrap variants">
     <BootstrapToolbarButton value="default" variant="default">Default</BootstrapToolbarButton>
@@ -1341,7 +1341,7 @@ export default {
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-toolbar-vertical': formatCode(`
+    'demo-duostrap-toolbar-vertical': formatCode(`
 <template>
   <BootstrapToolbarRoot orientation="vertical" a11yLabel="Vertical command bar">
     <BootstrapToolbarButton value="align-left">Align Left</BootstrapToolbarButton>
@@ -1368,7 +1368,7 @@ export default {
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-toolbar-disabled': formatCode(`
+    'demo-duostrap-toolbar-disabled': formatCode(`
 <template>
   <div class="grid justify-items-center gap-4">
     <BootstrapToolbarRoot :disabled="true" a11yLabel="Read-only actions">

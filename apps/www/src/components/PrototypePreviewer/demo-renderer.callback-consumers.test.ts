@@ -9,11 +9,11 @@ import { createRangeReadoutDemo } from '../../content/docs/range-readout-demo.sh
 import baseCollapsible from '../../content/docs/demo-base-collapsible.demo';
 import shadcnCollapsible from '../../content/docs/demo-shadcn-collapsible.demo';
 import brutalistCollapsible from '../../content/docs/demo-brutalist-collapsible.demo';
-import bootstrapCollapsible from '../../content/docs/demo-bootstrap-2-3-2-collapsible.demo';
+import bootstrapCollapsible from '../../content/docs/demo-duostrap-collapsible.demo';
 import liquidCollapsible from '../../content/docs/demo-liquid-glass-collapsible.demo';
-import bootstrapSelect from '../../content/docs/demo-bootstrap-2-3-2-select.demo';
+import bootstrapSelect from '../../content/docs/demo-duostrap-select.demo';
 import liquidSelect from '../../content/docs/demo-liquid-glass-select.demo';
-import bootstrapButton from '../../content/docs/demo_components/bootstrap-2-3-2/demo-bootstrap-2-3-2-button.demo';
+import bootstrapButton from '../../content/docs/demo_components/duostrap/demo-duostrap-button.demo';
 import liquidButton from '../../content/docs/demo_components/liquid-glass/demo-liquid-glass-button.demo';
 import imageDemo from '../../content/docs/zh-cn/demo-base-image.demo';
 import textareaDemo from '../../content/docs/zh-cn/demo-base-textarea.demo';

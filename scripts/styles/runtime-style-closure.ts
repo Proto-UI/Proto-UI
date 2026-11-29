@@ -41,7 +41,7 @@ import {
 const FAMILY_LOADERS: Record<string, () => Promise<Record<string, unknown>>> = {
   shadcn: () => import('../../packages/prototypes/shadcn/src/index.js'),
   brutalist: () => import('../../packages/prototypes/brutalist/src/index.js'),
-  'bootstrap-2-3-2': () => import('../../packages/prototypes/bootstrap-2-3-2/src/index.js'),
+  'duostrap': () => import('../../packages/prototypes/duostrap/src/index.js'),
   'liquid-glass': () => import('../../packages/prototypes/liquid-glass/src/index.js'),
 };
 

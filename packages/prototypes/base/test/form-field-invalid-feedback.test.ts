@@ -3,11 +3,11 @@ import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-comp
 import type { ProtoAdapterExposes } from '@proto.ui/adapter-base';
 import * as shadcnForm from '../../shadcn/src/form';
 import * as neoForm from '../../brutalist/src/form';
-import * as bootstrapForm from '../../bootstrap-2-3-2/src/form';
+import * as bootstrapForm from '../../duostrap/src/form';
 import * as liquidForm from '../../liquid-glass/src/form';
 import * as shadcnField from '../../shadcn/src/field';
 import * as neoField from '../../brutalist/src/field';
-import * as bootstrapField from '../../bootstrap-2-3-2/src/field';
+import * as bootstrapField from '../../duostrap/src/field';
 import * as liquidField from '../../liquid-glass/src/field';
 
 // Actual adapter/state projection evidence. Happy DOM does not prove inherited CSS paint.
@@ -59,7 +59,7 @@ afterEach(async () => {
   await flush();
 });
 
-for (const family of ['shadcn', 'brutalist', 'bootstrap-2-3-2', 'liquid-glass']) {
+for (const family of ['shadcn', 'brutalist', 'duostrap', 'liquid-glass']) {
   // Bootstrap projects the pinned 2.3.2 error-group recipe: the theme maps
   // `text-destructive` to the historical #b94a48 help/error ink.
   const ink = family === 'brutalist' ? 'text-destructive-ink' : 'text-destructive';

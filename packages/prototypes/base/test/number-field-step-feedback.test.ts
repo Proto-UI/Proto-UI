@@ -1,7 +1,7 @@
 import { afterEach, expect, it } from 'vitest';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import * as brutalist from '../../brutalist/src/number-field';
-import * as bootstrap from '../../bootstrap-2-3-2/src/number-field';
+import * as bootstrap from '../../duostrap/src/number-field';
 import * as liquid from '../../liquid-glass/src/number-field';
 
 // C-FEEDBACK-STYLE-0004: stateful paint uses Rule, never author hover:/active:
@@ -39,7 +39,7 @@ afterEach(async () => {
 const recipes = [
   ['brutalist', 'bg-main', 'bg-main/80'],
   [
-    'bootstrap-2-3-2',
+    'duostrap',
     'bg-[#e6e6e6_linear-gradient(#fff,#e6e6e6)_0_-15px_repeat-x]',
     'bg-[#e6e6e6_none_0_-15px_repeat-x]',
   ],

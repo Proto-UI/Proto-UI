@@ -6,8 +6,8 @@ import shadcnRegion from '../../shadcn/src/async-region';
 import shadcnLiveRegion from '../../shadcn/src/live-region';
 import { asyncRegionRoot as brutalistRegion } from '../../brutalist/src/async-region';
 import { liveRegionRoot as brutalistLiveRegion } from '../../brutalist/src/live-region';
-import bootstrapRegion from '../../bootstrap-2-3-2/src/async-region';
-import bootstrapLiveRegion from '../../bootstrap-2-3-2/src/live-region';
+import bootstrapRegion from '../../duostrap/src/async-region';
+import bootstrapLiveRegion from '../../duostrap/src/live-region';
 import liquidGlassRegion from '../../liquid-glass/src/async-region';
 import liquidGlassLiveRegion from '../../liquid-glass/src/live-region';
 
@@ -15,7 +15,7 @@ const projections = {
   base: { region: baseRegion, live: baseLiveRegion },
   shadcn: { region: shadcnRegion, live: shadcnLiveRegion },
   brutalist: { region: brutalistRegion, live: brutalistLiveRegion },
-  'bootstrap-2-3-2': { region: bootstrapRegion, live: bootstrapLiveRegion },
+  'duostrap': { region: bootstrapRegion, live: bootstrapLiveRegion },
   'liquid-glass': { region: liquidGlassRegion, live: liquidGlassLiveRegion },
 } as const;
 
@@ -97,7 +97,7 @@ export function mount(
   heading.textContent = `${family}: Async Region native consumer`;
   const boundary = document.createElement('p');
   boundary.textContent =
-    family === 'bootstrap-2-3-2' || family === 'liquid-glass'
+    family === 'duostrap' || family === 'liquid-glass'
       ? 'Optional 0.4/WIP source sample. This fixture does not establish release, family visual or assistive-technology acceptance.'
       : 'Native editing and busy projection fixture. Actual screen-reader delivery and family visual acceptance require separate evidence.';
   const before = document.createElement('button');

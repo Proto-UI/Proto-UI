@@ -15,7 +15,7 @@ import baseDemo from './demo-base-label.demo';
 import shadcnDemo from './demo-shadcn-label.demo';
 import brutalistDemo from './demo-brutalist-label.demo';
 
-const families = ['base', 'shadcn', 'brutalist', 'bootstrap-2-3-2', 'liquid-glass'];
+const families = ['base', 'shadcn', 'brutalist', 'duostrap', 'liquid-glass'];
 const views: DemoRenderResult[] = [];
 
 // Rhea's self-region needs the positioned principal box authored by its

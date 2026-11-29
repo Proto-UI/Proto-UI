@@ -9,7 +9,7 @@ import type {
   DemoSpec,
 } from '../../../components/PrototypePreviewer/demo-types';
 
-type CalendarFamily = 'base' | 'shadcn' | 'brutalist' | 'bootstrap-2-3-2' | 'liquid-glass';
+type CalendarFamily = 'base' | 'shadcn' | 'brutalist' | 'duostrap' | 'liquid-glass';
 export interface CalendarDemoOptions {
   /** Host caption formatting only; Calendar weekday/date semantics stay en-US. */
   captionLocale?: string | string[];
@@ -22,7 +22,7 @@ const CAPTION_TRIGGER_METRICS: Record<
   base: { height: '28px', padding: '0 6px', monthMinWidth: '60px', yearMinWidth: '64px' },
   shadcn: { height: '32px', padding: '0 8px', monthMinWidth: '64px', yearMinWidth: '68px' },
   brutalist: { height: '32px', padding: '0 8px', monthMinWidth: '68px', yearMinWidth: '72px' },
-  'bootstrap-2-3-2': {
+  'duostrap': {
     height: '30px',
     padding: '0 8px',
     monthMinWidth: '64px',

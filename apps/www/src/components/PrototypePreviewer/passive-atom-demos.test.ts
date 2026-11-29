@@ -22,7 +22,7 @@ describe('Passive atom documentation recipes', () => {
     'base',
     'shadcn',
     'brutalist',
-    'bootstrap-2-3-2',
+    'duostrap',
     'liquid-glass',
   ] as const) {
     it(`${family} Text uses real public identities and only passive inputs`, () => {
@@ -59,7 +59,7 @@ describe('Passive atom documentation recipes', () => {
     'base',
     'shadcn',
     'brutalist',
-    'bootstrap-2-3-2',
+    'duostrap',
     'liquid-glass',
   ] as const) {
     it(`${family} Surface discloses explicit facts without inventing interaction`, () => {
@@ -69,7 +69,7 @@ describe('Passive atom documentation recipes', () => {
       // Bootstrap adds blue-frame navigation and Button-context comparisons;
       // Liquid Glass adds its explicit material opt-in.
       expect(atoms(demo)).toHaveLength(
-        family === 'bootstrap-2-3-2' ? 10 : family === 'liquid-glass' ? 5 : 4
+        family === 'duostrap' ? 10 : family === 'liquid-glass' ? 5 : 4
       );
       for (const node of atoms(demo)) {
         if (node.kind !== 'proto') throw new Error('Expected the actual Surface atom');
@@ -90,7 +90,7 @@ describe('Passive atom documentation recipes', () => {
               'pressed',
               'current',
               'material',
-              ...(family === 'bootstrap-2-3-2' ? ['actionProfile', 'colorContext'] : []),
+              ...(family === 'duostrap' ? ['actionProfile', 'colorContext'] : []),
             ].includes(key)
           )
         ).toBe(true);

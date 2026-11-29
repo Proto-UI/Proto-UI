@@ -259,89 +259,89 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
   </proto-ui-brutalist-surface>
 </div>
     `),
-    'demo-bootstrap-2-3-2-text': formatCode(`
+    'demo-duostrap-text': formatCode(`
 <article class="flex max-w-xl flex-col gap-3">
   <h2>
-    <proto-ui-bootstrap-2-3-2-text size="2xl" font="heading" weight="bold" leading="relaxed" tracking="tight">
-      Classic Bootstrap 2.3.2 Heading (24.5px / 40px)
-    </proto-ui-bootstrap-2-3-2-text>
+    <proto-ui-duostrap-text size="2xl" font="heading" weight="bold" leading="relaxed" tracking="tight">
+      Classic Duostrap Heading (24.5px / 40px)
+    </proto-ui-duostrap-text>
   </h2>
   <p>
-    <proto-ui-bootstrap-2-3-2-text size="xl" font="body" leading="relaxed">
+    <proto-ui-duostrap-text size="xl" font="body" leading="relaxed">
       A crisp lead paragraph introduces the page before settling into the classic 20/14 body line-height rhythm.
-    </proto-ui-bootstrap-2-3-2-text>
+    </proto-ui-duostrap-text>
   </p>
   <p>
-    <proto-ui-bootstrap-2-3-2-text size="base" font="body" leading="normal">
+    <proto-ui-duostrap-text size="base" font="body" leading="normal">
       Body copy renders with Helvetica Neue, Helvetica, and Arial at the archived 1.4286 line-height ratio so dense forms and tables remain balanced.
-    </proto-ui-bootstrap-2-3-2-text>
+    </proto-ui-duostrap-text>
   </p>
   <div class="flex flex-wrap items-center gap-3 pt-1">
     <code>
-      <proto-ui-bootstrap-2-3-2-text size="sm" font="mono" tracking="tight" decoration="underline">
-        @proto.ui/prototypes-bootstrap-2-3-2/text
-      </proto-ui-bootstrap-2-3-2-text>
+      <proto-ui-duostrap-text size="sm" font="mono" tracking="tight" decoration="underline">
+        @proto.ui/prototypes-duostrap/text
+      </proto-ui-duostrap-text>
     </code>
-    <proto-ui-bootstrap-2-3-2-text size="sm" tone="muted" emphasis="italic">Muted helper copy · #666666</proto-ui-bootstrap-2-3-2-text>
+    <proto-ui-duostrap-text size="sm" tone="muted" emphasis="italic">Muted helper copy · #666666</proto-ui-duostrap-text>
   </div>
 </article>
     `),
-    'demo-bootstrap-2-3-2-text-scale': formatCode(`
+    'demo-duostrap-text-scale': formatCode(`
 <div class="flex max-w-xl flex-col gap-3">
-  <h1><proto-ui-bootstrap-2-3-2-text size="4xl" font="heading" weight="bold" leading="tighter" tracking="tighter">4xl · Display Heading (leading="tighter")</proto-ui-bootstrap-2-3-2-text></h1>
-  <h1><proto-ui-bootstrap-2-3-2-text size="3xl" font="heading" weight="bold" leading="tight">3xl · Page Title</proto-ui-bootstrap-2-3-2-text></h1>
-  <h2><proto-ui-bootstrap-2-3-2-text size="2xl" font="heading" weight="bold" leading="relaxed">2xl · Archived 24.5px Scale with 40px Relaxed Line Box</proto-ui-bootstrap-2-3-2-text></h2>
-  <h3><proto-ui-bootstrap-2-3-2-text size="xl" font="heading" weight="semibold" leading="size">xl · Section Subheading (leading="size")</proto-ui-bootstrap-2-3-2-text></h3>
-  <p><proto-ui-bootstrap-2-3-2-text size="base" font="body" leading="normal">base · Body copy with classic 20/14 (1.4286) normal leading</proto-ui-bootstrap-2-3-2-text></p>
-  <small><proto-ui-bootstrap-2-3-2-text size="sm" font="body" weight="medium" leading="size">sm · Compact form help &amp; table cell copy</proto-ui-bootstrap-2-3-2-text></small>
-  <small><proto-ui-bootstrap-2-3-2-text size="xs" tone="muted" leading="size">xs · Footnote &amp; badge label</proto-ui-bootstrap-2-3-2-text></small>
+  <h1><proto-ui-duostrap-text size="4xl" font="heading" weight="bold" leading="tighter" tracking="tighter">4xl · Display Heading (leading="tighter")</proto-ui-duostrap-text></h1>
+  <h1><proto-ui-duostrap-text size="3xl" font="heading" weight="bold" leading="tight">3xl · Page Title</proto-ui-duostrap-text></h1>
+  <h2><proto-ui-duostrap-text size="2xl" font="heading" weight="bold" leading="relaxed">2xl · Archived 24.5px Scale with 40px Relaxed Line Box</proto-ui-duostrap-text></h2>
+  <h3><proto-ui-duostrap-text size="xl" font="heading" weight="semibold" leading="size">xl · Section Subheading (leading="size")</proto-ui-duostrap-text></h3>
+  <p><proto-ui-duostrap-text size="base" font="body" leading="normal">base · Body copy with classic 20/14 (1.4286) normal leading</proto-ui-duostrap-text></p>
+  <small><proto-ui-duostrap-text size="sm" font="body" weight="medium" leading="size">sm · Compact form help &amp; table cell copy</proto-ui-duostrap-text></small>
+  <small><proto-ui-duostrap-text size="xs" tone="muted" leading="size">xs · Footnote &amp; badge label</proto-ui-duostrap-text></small>
 </div>
     `),
-    'demo-bootstrap-2-3-2-text-editorial': formatCode(`
+    'demo-duostrap-text-editorial': formatCode(`
 <div class="flex max-w-xl flex-col gap-4">
   <p>
-    <proto-ui-bootstrap-2-3-2-text size="xl" leading="relaxed">
+    <proto-ui-duostrap-text size="xl" leading="relaxed">
       Lead copy makes an introductory paragraph stand out with generous line spacing.
-    </proto-ui-bootstrap-2-3-2-text>
+    </proto-ui-duostrap-text>
   </p>
   <blockquote class="border-s-4 border-border ps-4">
-    <proto-ui-bootstrap-2-3-2-text emphasis="italic" leading="normal">
+    <proto-ui-duostrap-text emphasis="italic" leading="normal">
       "Simplicity and predictable typography keep web applications timeless."
-    </proto-ui-bootstrap-2-3-2-text>
+    </proto-ui-duostrap-text>
   </blockquote>
   <div class="flex flex-wrap items-center gap-3">
     <code class="rounded bg-muted px-2 py-0.5">
-      <proto-ui-bootstrap-2-3-2-text size="sm" font="mono" leading="size">Bootstrap232TextRoot</proto-ui-bootstrap-2-3-2-text>
+      <proto-ui-duostrap-text size="sm" font="mono" leading="size">DuostrapTextRoot</proto-ui-duostrap-text>
     </code>
     <a href="#api">
-      <proto-ui-bootstrap-2-3-2-text size="sm" decoration="underline">Browse API reference</proto-ui-bootstrap-2-3-2-text>
+      <proto-ui-duostrap-text size="sm" decoration="underline">Browse API reference</proto-ui-duostrap-text>
     </a>
     <del>
-      <proto-ui-bootstrap-2-3-2-text size="sm" tone="muted" decoration="line-through">Deprecated .muted class</proto-ui-bootstrap-2-3-2-text>
+      <proto-ui-duostrap-text size="sm" tone="muted" decoration="line-through">Deprecated .muted class</proto-ui-duostrap-text>
     </del>
   </div>
 </div>
     `),
-    'demo-bootstrap-2-3-2-text-tones': formatCode(`
+    'demo-duostrap-text-tones': formatCode(`
 <div class="grid max-w-xl grid-cols-1 gap-3 sm:grid-cols-3">
-  <proto-ui-bootstrap-2-3-2-surface variant="solid" elevation="raised" border="all">
+  <proto-ui-duostrap-surface variant="solid" elevation="raised" border="all">
     <div class="flex flex-col gap-1 p-3">
-      <proto-ui-bootstrap-2-3-2-text size="sm" weight="bold" tone="inherit">Primary Gradient</proto-ui-bootstrap-2-3-2-text>
-      <proto-ui-bootstrap-2-3-2-text size="xs" tone="inherit">tone="inherit" preserves white ink &amp; shadow.</proto-ui-bootstrap-2-3-2-text>
+      <proto-ui-duostrap-text size="sm" weight="bold" tone="inherit">Primary Gradient</proto-ui-duostrap-text>
+      <proto-ui-duostrap-text size="xs" tone="inherit">tone="inherit" preserves white ink &amp; shadow.</proto-ui-duostrap-text>
     </div>
-  </proto-ui-bootstrap-2-3-2-surface>
-  <proto-ui-bootstrap-2-3-2-surface variant="accent" border="all">
+  </proto-ui-duostrap-surface>
+  <proto-ui-duostrap-surface variant="accent" border="all">
     <div class="flex flex-col gap-1 p-3">
-      <proto-ui-bootstrap-2-3-2-text size="sm" weight="bold" tone="inherit">Info Accent</proto-ui-bootstrap-2-3-2-text>
-      <proto-ui-bootstrap-2-3-2-text size="xs" tone="inherit">Follows classic #d9edf7 tint foreground.</proto-ui-bootstrap-2-3-2-text>
+      <proto-ui-duostrap-text size="sm" weight="bold" tone="inherit">Info Accent</proto-ui-duostrap-text>
+      <proto-ui-duostrap-text size="xs" tone="inherit">Follows classic #d9edf7 tint foreground.</proto-ui-duostrap-text>
     </div>
-  </proto-ui-bootstrap-2-3-2-surface>
-  <proto-ui-bootstrap-2-3-2-surface variant="outline" elevation="raised" border="all">
+  </proto-ui-duostrap-surface>
+  <proto-ui-duostrap-surface variant="outline" elevation="raised" border="all">
     <div class="flex flex-col gap-1 p-3">
-      <proto-ui-bootstrap-2-3-2-text size="sm" weight="bold" tone="default">Default Well</proto-ui-bootstrap-2-3-2-text>
-      <proto-ui-bootstrap-2-3-2-text size="xs" tone="muted">Muted #666666 caption on white.</proto-ui-bootstrap-2-3-2-text>
+      <proto-ui-duostrap-text size="sm" weight="bold" tone="default">Default Well</proto-ui-duostrap-text>
+      <proto-ui-duostrap-text size="xs" tone="muted">Muted #666666 caption on white.</proto-ui-duostrap-text>
     </div>
-  </proto-ui-bootstrap-2-3-2-surface>
+  </proto-ui-duostrap-surface>
 </div>
     `),
     'demo-liquid-glass-text': formatCode(`
@@ -758,111 +758,111 @@ export function DemoBrutalistTextSurfaces() {
   );
 }
     `),
-    'demo-bootstrap-2-3-2-text': formatCode(`
-import { Bootstrap232TextRoot } from '../proto-ui/components/react';
+    'demo-duostrap-text': formatCode(`
+import { DuostrapTextRoot } from '../proto-ui/components/react';
 
 export function DemoBootstrapText() {
   return (
     <article className="flex max-w-xl flex-col gap-3">
       <h2>
-        <Bootstrap232TextRoot size="2xl" font="heading" weight="bold" leading="relaxed" tracking="tight">
-          Classic Bootstrap 2.3.2 Heading (24.5px / 40px)
-        </Bootstrap232TextRoot>
+        <DuostrapTextRoot size="2xl" font="heading" weight="bold" leading="relaxed" tracking="tight">
+          Classic Duostrap Heading (24.5px / 40px)
+        </DuostrapTextRoot>
       </h2>
       <p>
-        <Bootstrap232TextRoot size="xl" font="body" leading="relaxed">
+        <DuostrapTextRoot size="xl" font="body" leading="relaxed">
           A crisp lead paragraph introduces the page before settling into the classic 20/14 body line-height rhythm.
-        </Bootstrap232TextRoot>
+        </DuostrapTextRoot>
       </p>
       <p>
-        <Bootstrap232TextRoot size="base" font="body" leading="normal">
+        <DuostrapTextRoot size="base" font="body" leading="normal">
           Body copy renders with Helvetica Neue, Helvetica, and Arial at the archived 1.4286 line-height ratio so dense forms and tables remain balanced.
-        </Bootstrap232TextRoot>
+        </DuostrapTextRoot>
       </p>
       <div className="flex flex-wrap items-center gap-3 pt-1">
         <code>
-          <Bootstrap232TextRoot size="sm" font="mono" tracking="tight" decoration="underline">
-            @proto.ui/prototypes-bootstrap-2-3-2/text
-          </Bootstrap232TextRoot>
+          <DuostrapTextRoot size="sm" font="mono" tracking="tight" decoration="underline">
+            @proto.ui/prototypes-duostrap/text
+          </DuostrapTextRoot>
         </code>
-        <Bootstrap232TextRoot size="sm" tone="muted" emphasis="italic">Muted helper copy · #666666</Bootstrap232TextRoot>
+        <DuostrapTextRoot size="sm" tone="muted" emphasis="italic">Muted helper copy · #666666</DuostrapTextRoot>
       </div>
     </article>
   );
 }
     `),
-    'demo-bootstrap-2-3-2-text-scale': formatCode(`
-import { Bootstrap232TextRoot } from '../proto-ui/components/react';
+    'demo-duostrap-text-scale': formatCode(`
+import { DuostrapTextRoot } from '../proto-ui/components/react';
 
 export function DemoBootstrapTextScale() {
   return (
     <div className="flex max-w-xl flex-col gap-3">
-      <h1><Bootstrap232TextRoot size="4xl" font="heading" weight="bold" leading="tighter" tracking="tighter">4xl · Display Heading (leading=&quot;tighter&quot;)</Bootstrap232TextRoot></h1>
-      <h1><Bootstrap232TextRoot size="3xl" font="heading" weight="bold" leading="tight">3xl · Page Title</Bootstrap232TextRoot></h1>
-      <h2><Bootstrap232TextRoot size="2xl" font="heading" weight="bold" leading="relaxed">2xl · Archived 24.5px Scale with 40px Relaxed Line Box</Bootstrap232TextRoot></h2>
-      <h3><Bootstrap232TextRoot size="xl" font="heading" weight="semibold" leading="size">xl · Section Subheading (leading=&quot;size&quot;)</Bootstrap232TextRoot></h3>
-      <p><Bootstrap232TextRoot size="base" font="body" leading="normal">base · Body copy with classic 20/14 (1.4286) normal leading</Bootstrap232TextRoot></p>
-      <small><Bootstrap232TextRoot size="sm" font="body" weight="medium" leading="size">sm · Compact form help &amp; table cell copy</Bootstrap232TextRoot></small>
-      <small><Bootstrap232TextRoot size="xs" tone="muted" leading="size">xs · Footnote &amp; badge label</Bootstrap232TextRoot></small>
+      <h1><DuostrapTextRoot size="4xl" font="heading" weight="bold" leading="tighter" tracking="tighter">4xl · Display Heading (leading=&quot;tighter&quot;)</DuostrapTextRoot></h1>
+      <h1><DuostrapTextRoot size="3xl" font="heading" weight="bold" leading="tight">3xl · Page Title</DuostrapTextRoot></h1>
+      <h2><DuostrapTextRoot size="2xl" font="heading" weight="bold" leading="relaxed">2xl · Archived 24.5px Scale with 40px Relaxed Line Box</DuostrapTextRoot></h2>
+      <h3><DuostrapTextRoot size="xl" font="heading" weight="semibold" leading="size">xl · Section Subheading (leading=&quot;size&quot;)</DuostrapTextRoot></h3>
+      <p><DuostrapTextRoot size="base" font="body" leading="normal">base · Body copy with classic 20/14 (1.4286) normal leading</DuostrapTextRoot></p>
+      <small><DuostrapTextRoot size="sm" font="body" weight="medium" leading="size">sm · Compact form help &amp; table cell copy</DuostrapTextRoot></small>
+      <small><DuostrapTextRoot size="xs" tone="muted" leading="size">xs · Footnote &amp; badge label</DuostrapTextRoot></small>
     </div>
   );
 }
     `),
-    'demo-bootstrap-2-3-2-text-editorial': formatCode(`
-import { Bootstrap232TextRoot } from '../proto-ui/components/react';
+    'demo-duostrap-text-editorial': formatCode(`
+import { DuostrapTextRoot } from '../proto-ui/components/react';
 
 export function DemoBootstrapTextEditorial() {
   return (
     <div className="flex max-w-xl flex-col gap-4">
       <p>
-        <Bootstrap232TextRoot size="xl" leading="relaxed">
+        <DuostrapTextRoot size="xl" leading="relaxed">
           Lead copy makes an introductory paragraph stand out with generous line spacing.
-        </Bootstrap232TextRoot>
+        </DuostrapTextRoot>
       </p>
       <blockquote className="border-s-4 border-border ps-4">
-        <Bootstrap232TextRoot emphasis="italic" leading="normal">
+        <DuostrapTextRoot emphasis="italic" leading="normal">
           &ldquo;Simplicity and predictable typography keep web applications timeless.&rdquo;
-        </Bootstrap232TextRoot>
+        </DuostrapTextRoot>
       </blockquote>
       <div className="flex flex-wrap items-center gap-3">
         <code className="rounded bg-muted px-2 py-0.5">
-          <Bootstrap232TextRoot size="sm" font="mono" leading="size">Bootstrap232TextRoot</Bootstrap232TextRoot>
+          <DuostrapTextRoot size="sm" font="mono" leading="size">DuostrapTextRoot</DuostrapTextRoot>
         </code>
         <a href="#api">
-          <Bootstrap232TextRoot size="sm" decoration="underline">Browse API reference</Bootstrap232TextRoot>
+          <DuostrapTextRoot size="sm" decoration="underline">Browse API reference</DuostrapTextRoot>
         </a>
         <del>
-          <Bootstrap232TextRoot size="sm" tone="muted" decoration="line-through">Deprecated .muted class</Bootstrap232TextRoot>
+          <DuostrapTextRoot size="sm" tone="muted" decoration="line-through">Deprecated .muted class</DuostrapTextRoot>
         </del>
       </div>
     </div>
   );
 }
     `),
-    'demo-bootstrap-2-3-2-text-tones': formatCode(`
-import { Bootstrap232SurfaceRoot, Bootstrap232TextRoot } from '../proto-ui/components/react';
+    'demo-duostrap-text-tones': formatCode(`
+import { DuostrapSurfaceRoot, DuostrapTextRoot } from '../proto-ui/components/react';
 
 export function DemoBootstrapTextTones() {
   return (
     <div className="grid max-w-xl grid-cols-1 gap-3 sm:grid-cols-3">
-      <Bootstrap232SurfaceRoot variant="solid" elevation="raised" border="all">
+      <DuostrapSurfaceRoot variant="solid" elevation="raised" border="all">
         <div className="flex flex-col gap-1 p-3">
-          <Bootstrap232TextRoot size="sm" weight="bold" tone="inherit">Primary Gradient</Bootstrap232TextRoot>
-          <Bootstrap232TextRoot size="xs" tone="inherit">tone=&quot;inherit&quot; preserves white ink &amp; shadow.</Bootstrap232TextRoot>
+          <DuostrapTextRoot size="sm" weight="bold" tone="inherit">Primary Gradient</DuostrapTextRoot>
+          <DuostrapTextRoot size="xs" tone="inherit">tone=&quot;inherit&quot; preserves white ink &amp; shadow.</DuostrapTextRoot>
         </div>
-      </Bootstrap232SurfaceRoot>
-      <Bootstrap232SurfaceRoot variant="accent" border="all">
+      </DuostrapSurfaceRoot>
+      <DuostrapSurfaceRoot variant="accent" border="all">
         <div className="flex flex-col gap-1 p-3">
-          <Bootstrap232TextRoot size="sm" weight="bold" tone="inherit">Info Accent</Bootstrap232TextRoot>
-          <Bootstrap232TextRoot size="xs" tone="inherit">Follows classic #d9edf7 tint foreground.</Bootstrap232TextRoot>
+          <DuostrapTextRoot size="sm" weight="bold" tone="inherit">Info Accent</DuostrapTextRoot>
+          <DuostrapTextRoot size="xs" tone="inherit">Follows classic #d9edf7 tint foreground.</DuostrapTextRoot>
         </div>
-      </Bootstrap232SurfaceRoot>
-      <Bootstrap232SurfaceRoot variant="outline" elevation="raised" border="all">
+      </DuostrapSurfaceRoot>
+      <DuostrapSurfaceRoot variant="outline" elevation="raised" border="all">
         <div className="flex flex-col gap-1 p-3">
-          <Bootstrap232TextRoot size="sm" weight="bold" tone="default">Default Well</Bootstrap232TextRoot>
-          <Bootstrap232TextRoot size="xs" tone="muted">Muted #666666 caption on white.</Bootstrap232TextRoot>
+          <DuostrapTextRoot size="sm" weight="bold" tone="default">Default Well</DuostrapTextRoot>
+          <DuostrapTextRoot size="xs" tone="muted">Muted #666666 caption on white.</DuostrapTextRoot>
         </div>
-      </Bootstrap232SurfaceRoot>
+      </DuostrapSurfaceRoot>
     </div>
   );
 }
@@ -1219,84 +1219,84 @@ import { BrutalistSurfaceRoot, BrutalistTextRoot } from '../proto-ui/components/
   </div>
 </template>
     `),
-    'demo-bootstrap-2-3-2-text': formatCode(`
+    'demo-duostrap-text': formatCode(`
 <script setup lang="ts">
-import { Bootstrap232TextRoot } from '../proto-ui/components/vue';
+import { DuostrapTextRoot } from '../proto-ui/components/vue';
 </script>
 
 <template>
   <article class="flex max-w-xl flex-col gap-3">
-    <h2><Bootstrap232TextRoot size="2xl" font="heading" weight="bold" leading="relaxed" tracking="tight">Classic Bootstrap 2.3.2 Heading (24.5px / 40px)</Bootstrap232TextRoot></h2>
-    <p><Bootstrap232TextRoot size="xl" font="body" leading="relaxed">A crisp lead paragraph introduces the page before settling into the classic 20/14 body line-height rhythm.</Bootstrap232TextRoot></p>
-    <p><Bootstrap232TextRoot size="base" font="body" leading="normal">Body copy renders with Helvetica Neue, Helvetica, and Arial at the archived 1.4286 line-height ratio so dense forms and tables remain balanced.</Bootstrap232TextRoot></p>
+    <h2><DuostrapTextRoot size="2xl" font="heading" weight="bold" leading="relaxed" tracking="tight">Classic Duostrap Heading (24.5px / 40px)</DuostrapTextRoot></h2>
+    <p><DuostrapTextRoot size="xl" font="body" leading="relaxed">A crisp lead paragraph introduces the page before settling into the classic 20/14 body line-height rhythm.</DuostrapTextRoot></p>
+    <p><DuostrapTextRoot size="base" font="body" leading="normal">Body copy renders with Helvetica Neue, Helvetica, and Arial at the archived 1.4286 line-height ratio so dense forms and tables remain balanced.</DuostrapTextRoot></p>
     <div class="flex flex-wrap items-center gap-3 pt-1">
-      <code><Bootstrap232TextRoot size="sm" font="mono" tracking="tight" decoration="underline">@proto.ui/prototypes-bootstrap-2-3-2/text</Bootstrap232TextRoot></code>
-      <Bootstrap232TextRoot size="sm" tone="muted" emphasis="italic">Muted helper copy · #666666</Bootstrap232TextRoot>
+      <code><DuostrapTextRoot size="sm" font="mono" tracking="tight" decoration="underline">@proto.ui/prototypes-duostrap/text</DuostrapTextRoot></code>
+      <DuostrapTextRoot size="sm" tone="muted" emphasis="italic">Muted helper copy · #666666</DuostrapTextRoot>
     </div>
   </article>
 </template>
     `),
-    'demo-bootstrap-2-3-2-text-scale': formatCode(`
+    'demo-duostrap-text-scale': formatCode(`
 <script setup lang="ts">
-import { Bootstrap232TextRoot } from '../proto-ui/components/vue';
+import { DuostrapTextRoot } from '../proto-ui/components/vue';
 </script>
 
 <template>
   <div class="flex max-w-xl flex-col gap-3">
-    <h1><Bootstrap232TextRoot size="4xl" font="heading" weight="bold" leading="tighter" tracking="tighter">4xl · Display Heading (leading="tighter")</Bootstrap232TextRoot></h1>
-    <h1><Bootstrap232TextRoot size="3xl" font="heading" weight="bold" leading="tight">3xl · Page Title</Bootstrap232TextRoot></h1>
-    <h2><Bootstrap232TextRoot size="2xl" font="heading" weight="bold" leading="relaxed">2xl · Archived 24.5px Scale with 40px Relaxed Line Box</Bootstrap232TextRoot></h2>
-    <h3><Bootstrap232TextRoot size="xl" font="heading" weight="semibold" leading="size">xl · Section Subheading (leading="size")</Bootstrap232TextRoot></h3>
-    <p><Bootstrap232TextRoot size="base" font="body" leading="normal">base · Body copy with classic 20/14 (1.4286) normal leading</Bootstrap232TextRoot></p>
-    <small><Bootstrap232TextRoot size="sm" font="body" weight="medium" leading="size">sm · Compact form help &amp; table cell copy</Bootstrap232TextRoot></small>
-    <small><Bootstrap232TextRoot size="xs" tone="muted" leading="size">xs · Footnote &amp; badge label</Bootstrap232TextRoot></small>
+    <h1><DuostrapTextRoot size="4xl" font="heading" weight="bold" leading="tighter" tracking="tighter">4xl · Display Heading (leading="tighter")</DuostrapTextRoot></h1>
+    <h1><DuostrapTextRoot size="3xl" font="heading" weight="bold" leading="tight">3xl · Page Title</DuostrapTextRoot></h1>
+    <h2><DuostrapTextRoot size="2xl" font="heading" weight="bold" leading="relaxed">2xl · Archived 24.5px Scale with 40px Relaxed Line Box</DuostrapTextRoot></h2>
+    <h3><DuostrapTextRoot size="xl" font="heading" weight="semibold" leading="size">xl · Section Subheading (leading="size")</DuostrapTextRoot></h3>
+    <p><DuostrapTextRoot size="base" font="body" leading="normal">base · Body copy with classic 20/14 (1.4286) normal leading</DuostrapTextRoot></p>
+    <small><DuostrapTextRoot size="sm" font="body" weight="medium" leading="size">sm · Compact form help &amp; table cell copy</DuostrapTextRoot></small>
+    <small><DuostrapTextRoot size="xs" tone="muted" leading="size">xs · Footnote &amp; badge label</DuostrapTextRoot></small>
   </div>
 </template>
     `),
-    'demo-bootstrap-2-3-2-text-editorial': formatCode(`
+    'demo-duostrap-text-editorial': formatCode(`
 <script setup lang="ts">
-import { Bootstrap232TextRoot } from '../proto-ui/components/vue';
+import { DuostrapTextRoot } from '../proto-ui/components/vue';
 </script>
 
 <template>
   <div class="flex max-w-xl flex-col gap-4">
-    <p><Bootstrap232TextRoot size="xl" leading="relaxed">Lead copy makes an introductory paragraph stand out with generous line spacing.</Bootstrap232TextRoot></p>
+    <p><DuostrapTextRoot size="xl" leading="relaxed">Lead copy makes an introductory paragraph stand out with generous line spacing.</DuostrapTextRoot></p>
     <blockquote class="border-s-4 border-border ps-4">
-      <Bootstrap232TextRoot emphasis="italic" leading="normal">"Simplicity and predictable typography keep web applications timeless."</Bootstrap232TextRoot>
+      <DuostrapTextRoot emphasis="italic" leading="normal">"Simplicity and predictable typography keep web applications timeless."</DuostrapTextRoot>
     </blockquote>
     <div class="flex flex-wrap items-center gap-3">
-      <code class="rounded bg-muted px-2 py-0.5"><Bootstrap232TextRoot size="sm" font="mono" leading="size">Bootstrap232TextRoot</Bootstrap232TextRoot></code>
-      <a href="#api"><Bootstrap232TextRoot size="sm" decoration="underline">Browse API reference</Bootstrap232TextRoot></a>
-      <del><Bootstrap232TextRoot size="sm" tone="muted" decoration="line-through">Deprecated .muted class</Bootstrap232TextRoot></del>
+      <code class="rounded bg-muted px-2 py-0.5"><DuostrapTextRoot size="sm" font="mono" leading="size">DuostrapTextRoot</DuostrapTextRoot></code>
+      <a href="#api"><DuostrapTextRoot size="sm" decoration="underline">Browse API reference</DuostrapTextRoot></a>
+      <del><DuostrapTextRoot size="sm" tone="muted" decoration="line-through">Deprecated .muted class</DuostrapTextRoot></del>
     </div>
   </div>
 </template>
     `),
-    'demo-bootstrap-2-3-2-text-tones': formatCode(`
+    'demo-duostrap-text-tones': formatCode(`
 <script setup lang="ts">
-import { Bootstrap232SurfaceRoot, Bootstrap232TextRoot } from '../proto-ui/components/vue';
+import { DuostrapSurfaceRoot, DuostrapTextRoot } from '../proto-ui/components/vue';
 </script>
 
 <template>
   <div class="grid max-w-xl grid-cols-1 gap-3 sm:grid-cols-3">
-    <Bootstrap232SurfaceRoot variant="solid" elevation="raised" border="all">
+    <DuostrapSurfaceRoot variant="solid" elevation="raised" border="all">
       <div class="flex flex-col gap-1 p-3">
-        <Bootstrap232TextRoot size="sm" weight="bold" tone="inherit">Primary Gradient</Bootstrap232TextRoot>
-        <Bootstrap232TextRoot size="xs" tone="inherit">tone="inherit" preserves white ink &amp; shadow.</Bootstrap232TextRoot>
+        <DuostrapTextRoot size="sm" weight="bold" tone="inherit">Primary Gradient</DuostrapTextRoot>
+        <DuostrapTextRoot size="xs" tone="inherit">tone="inherit" preserves white ink &amp; shadow.</DuostrapTextRoot>
       </div>
-    </Bootstrap232SurfaceRoot>
-    <Bootstrap232SurfaceRoot variant="accent" border="all">
+    </DuostrapSurfaceRoot>
+    <DuostrapSurfaceRoot variant="accent" border="all">
       <div class="flex flex-col gap-1 p-3">
-        <Bootstrap232TextRoot size="sm" weight="bold" tone="inherit">Info Accent</Bootstrap232TextRoot>
-        <Bootstrap232TextRoot size="xs" tone="inherit">Follows classic #d9edf7 tint foreground.</Bootstrap232TextRoot>
+        <DuostrapTextRoot size="sm" weight="bold" tone="inherit">Info Accent</DuostrapTextRoot>
+        <DuostrapTextRoot size="xs" tone="inherit">Follows classic #d9edf7 tint foreground.</DuostrapTextRoot>
       </div>
-    </Bootstrap232SurfaceRoot>
-    <Bootstrap232SurfaceRoot variant="outline" elevation="raised" border="all">
+    </DuostrapSurfaceRoot>
+    <DuostrapSurfaceRoot variant="outline" elevation="raised" border="all">
       <div class="flex flex-col gap-1 p-3">
-        <Bootstrap232TextRoot size="sm" weight="bold" tone="default">Default Well</Bootstrap232TextRoot>
-        <Bootstrap232TextRoot size="xs" tone="muted">Muted #666666 caption on white.</Bootstrap232TextRoot>
+        <DuostrapTextRoot size="sm" weight="bold" tone="default">Default Well</DuostrapTextRoot>
+        <DuostrapTextRoot size="xs" tone="muted">Muted #666666 caption on white.</DuostrapTextRoot>
       </div>
-    </Bootstrap232SurfaceRoot>
+    </DuostrapSurfaceRoot>
   </div>
 </template>
     `),
@@ -1664,100 +1664,100 @@ export default {
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-text': formatCode(`
+    'demo-duostrap-text': formatCode(`
 <template>
   <article class="flex max-w-xl flex-col gap-3">
-    <h2><Bootstrap232TextRoot size="2xl" font="heading" weight="bold" leading="relaxed" tracking="tight">Classic Bootstrap 2.3.2 Heading (24.5px / 40px)</Bootstrap232TextRoot></h2>
-    <p><Bootstrap232TextRoot size="xl" font="body" leading="relaxed">A crisp lead paragraph introduces the page before settling into the classic 20/14 body line-height rhythm.</Bootstrap232TextRoot></p>
-    <p><Bootstrap232TextRoot size="base" font="body" leading="normal">Body copy renders with Helvetica Neue, Helvetica, and Arial at the archived 1.4286 line-height ratio so dense forms and tables remain balanced.</Bootstrap232TextRoot></p>
+    <h2><DuostrapTextRoot size="2xl" font="heading" weight="bold" leading="relaxed" tracking="tight">Classic Duostrap Heading (24.5px / 40px)</DuostrapTextRoot></h2>
+    <p><DuostrapTextRoot size="xl" font="body" leading="relaxed">A crisp lead paragraph introduces the page before settling into the classic 20/14 body line-height rhythm.</DuostrapTextRoot></p>
+    <p><DuostrapTextRoot size="base" font="body" leading="normal">Body copy renders with Helvetica Neue, Helvetica, and Arial at the archived 1.4286 line-height ratio so dense forms and tables remain balanced.</DuostrapTextRoot></p>
     <div class="flex flex-wrap items-center gap-3 pt-1">
-      <code><Bootstrap232TextRoot size="sm" font="mono" tracking="tight" decoration="underline">@proto.ui/prototypes-bootstrap-2-3-2/text</Bootstrap232TextRoot></code>
-      <Bootstrap232TextRoot size="sm" tone="muted" emphasis="italic">Muted helper copy · #666666</Bootstrap232TextRoot>
+      <code><DuostrapTextRoot size="sm" font="mono" tracking="tight" decoration="underline">@proto.ui/prototypes-duostrap/text</DuostrapTextRoot></code>
+      <DuostrapTextRoot size="sm" tone="muted" emphasis="italic">Muted helper copy · #666666</DuostrapTextRoot>
     </div>
   </article>
 </template>
 
 <script>
-import { Bootstrap232TextRoot } from '../proto-ui/components/vue2';
+import { DuostrapTextRoot } from '../proto-ui/components/vue2';
 
 export default {
-  components: { Bootstrap232TextRoot },
+  components: { DuostrapTextRoot },
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-text-scale': formatCode(`
+    'demo-duostrap-text-scale': formatCode(`
 <template>
   <div class="flex max-w-xl flex-col gap-3">
-    <h1><Bootstrap232TextRoot size="4xl" font="heading" weight="bold" leading="tighter" tracking="tighter">4xl · Display Heading (leading="tighter")</Bootstrap232TextRoot></h1>
-    <h1><Bootstrap232TextRoot size="3xl" font="heading" weight="bold" leading="tight">3xl · Page Title</Bootstrap232TextRoot></h1>
-    <h2><Bootstrap232TextRoot size="2xl" font="heading" weight="bold" leading="relaxed">2xl · Archived 24.5px Scale with 40px Relaxed Line Box</Bootstrap232TextRoot></h2>
-    <h3><Bootstrap232TextRoot size="xl" font="heading" weight="semibold" leading="size">xl · Section Subheading (leading="size")</Bootstrap232TextRoot></h3>
-    <p><Bootstrap232TextRoot size="base" font="body" leading="normal">base · Body copy with classic 20/14 (1.4286) normal leading</Bootstrap232TextRoot></p>
-    <small><Bootstrap232TextRoot size="sm" font="body" weight="medium" leading="size">sm · Compact form help &amp; table cell copy</Bootstrap232TextRoot></small>
-    <small><Bootstrap232TextRoot size="xs" tone="muted" leading="size">xs · Footnote &amp; badge label</Bootstrap232TextRoot></small>
+    <h1><DuostrapTextRoot size="4xl" font="heading" weight="bold" leading="tighter" tracking="tighter">4xl · Display Heading (leading="tighter")</DuostrapTextRoot></h1>
+    <h1><DuostrapTextRoot size="3xl" font="heading" weight="bold" leading="tight">3xl · Page Title</DuostrapTextRoot></h1>
+    <h2><DuostrapTextRoot size="2xl" font="heading" weight="bold" leading="relaxed">2xl · Archived 24.5px Scale with 40px Relaxed Line Box</DuostrapTextRoot></h2>
+    <h3><DuostrapTextRoot size="xl" font="heading" weight="semibold" leading="size">xl · Section Subheading (leading="size")</DuostrapTextRoot></h3>
+    <p><DuostrapTextRoot size="base" font="body" leading="normal">base · Body copy with classic 20/14 (1.4286) normal leading</DuostrapTextRoot></p>
+    <small><DuostrapTextRoot size="sm" font="body" weight="medium" leading="size">sm · Compact form help &amp; table cell copy</DuostrapTextRoot></small>
+    <small><DuostrapTextRoot size="xs" tone="muted" leading="size">xs · Footnote &amp; badge label</DuostrapTextRoot></small>
   </div>
 </template>
 
 <script>
-import { Bootstrap232TextRoot } from '../proto-ui/components/vue2';
+import { DuostrapTextRoot } from '../proto-ui/components/vue2';
 
 export default {
-  components: { Bootstrap232TextRoot },
+  components: { DuostrapTextRoot },
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-text-editorial': formatCode(`
+    'demo-duostrap-text-editorial': formatCode(`
 <template>
   <div class="flex max-w-xl flex-col gap-4">
-    <p><Bootstrap232TextRoot size="xl" leading="relaxed">Lead copy makes an introductory paragraph stand out with generous line spacing.</Bootstrap232TextRoot></p>
+    <p><DuostrapTextRoot size="xl" leading="relaxed">Lead copy makes an introductory paragraph stand out with generous line spacing.</DuostrapTextRoot></p>
     <blockquote class="border-s-4 border-border ps-4">
-      <Bootstrap232TextRoot emphasis="italic" leading="normal">"Simplicity and predictable typography keep web applications timeless."</Bootstrap232TextRoot>
+      <DuostrapTextRoot emphasis="italic" leading="normal">"Simplicity and predictable typography keep web applications timeless."</DuostrapTextRoot>
     </blockquote>
     <div class="flex flex-wrap items-center gap-3">
-      <code class="rounded bg-muted px-2 py-0.5"><Bootstrap232TextRoot size="sm" font="mono" leading="size">Bootstrap232TextRoot</Bootstrap232TextRoot></code>
-      <a href="#api"><Bootstrap232TextRoot size="sm" decoration="underline">Browse API reference</Bootstrap232TextRoot></a>
-      <del><Bootstrap232TextRoot size="sm" tone="muted" decoration="line-through">Deprecated .muted class</Bootstrap232TextRoot></del>
+      <code class="rounded bg-muted px-2 py-0.5"><DuostrapTextRoot size="sm" font="mono" leading="size">DuostrapTextRoot</DuostrapTextRoot></code>
+      <a href="#api"><DuostrapTextRoot size="sm" decoration="underline">Browse API reference</DuostrapTextRoot></a>
+      <del><DuostrapTextRoot size="sm" tone="muted" decoration="line-through">Deprecated .muted class</DuostrapTextRoot></del>
     </div>
   </div>
 </template>
 
 <script>
-import { Bootstrap232TextRoot } from '../proto-ui/components/vue2';
+import { DuostrapTextRoot } from '../proto-ui/components/vue2';
 
 export default {
-  components: { Bootstrap232TextRoot },
+  components: { DuostrapTextRoot },
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-text-tones': formatCode(`
+    'demo-duostrap-text-tones': formatCode(`
 <template>
   <div class="grid max-w-xl grid-cols-1 gap-3 sm:grid-cols-3">
-    <Bootstrap232SurfaceRoot variant="solid" elevation="raised" border="all">
+    <DuostrapSurfaceRoot variant="solid" elevation="raised" border="all">
       <div class="flex flex-col gap-1 p-3">
-        <Bootstrap232TextRoot size="sm" weight="bold" tone="inherit">Primary Gradient</Bootstrap232TextRoot>
-        <Bootstrap232TextRoot size="xs" tone="inherit">tone="inherit" preserves white ink &amp; shadow.</Bootstrap232TextRoot>
+        <DuostrapTextRoot size="sm" weight="bold" tone="inherit">Primary Gradient</DuostrapTextRoot>
+        <DuostrapTextRoot size="xs" tone="inherit">tone="inherit" preserves white ink &amp; shadow.</DuostrapTextRoot>
       </div>
-    </Bootstrap232SurfaceRoot>
-    <Bootstrap232SurfaceRoot variant="accent" border="all">
+    </DuostrapSurfaceRoot>
+    <DuostrapSurfaceRoot variant="accent" border="all">
       <div class="flex flex-col gap-1 p-3">
-        <Bootstrap232TextRoot size="sm" weight="bold" tone="inherit">Info Accent</Bootstrap232TextRoot>
-        <Bootstrap232TextRoot size="xs" tone="inherit">Follows classic #d9edf7 tint foreground.</Bootstrap232TextRoot>
+        <DuostrapTextRoot size="sm" weight="bold" tone="inherit">Info Accent</DuostrapTextRoot>
+        <DuostrapTextRoot size="xs" tone="inherit">Follows classic #d9edf7 tint foreground.</DuostrapTextRoot>
       </div>
-    </Bootstrap232SurfaceRoot>
-    <Bootstrap232SurfaceRoot variant="outline" elevation="raised" border="all">
+    </DuostrapSurfaceRoot>
+    <DuostrapSurfaceRoot variant="outline" elevation="raised" border="all">
       <div class="flex flex-col gap-1 p-3">
-        <Bootstrap232TextRoot size="sm" weight="bold" tone="default">Default Well</Bootstrap232TextRoot>
-        <Bootstrap232TextRoot size="xs" tone="muted">Muted #666666 caption on white.</Bootstrap232TextRoot>
+        <DuostrapTextRoot size="sm" weight="bold" tone="default">Default Well</DuostrapTextRoot>
+        <DuostrapTextRoot size="xs" tone="muted">Muted #666666 caption on white.</DuostrapTextRoot>
       </div>
-    </Bootstrap232SurfaceRoot>
+    </DuostrapSurfaceRoot>
   </div>
 </template>
 
 <script>
-import { Bootstrap232SurfaceRoot, Bootstrap232TextRoot } from '../proto-ui/components/vue2';
+import { DuostrapSurfaceRoot, DuostrapTextRoot } from '../proto-ui/components/vue2';
 
 export default {
-  components: { Bootstrap232SurfaceRoot, Bootstrap232TextRoot },
+  components: { DuostrapSurfaceRoot, DuostrapTextRoot },
 };
 </script>
     `),

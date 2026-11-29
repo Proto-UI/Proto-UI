@@ -221,69 +221,69 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
   root.addEventListener('openChange', (e) => setElementProps(root, { open: e.detail.open }));
 </script>
     `),
-    'demo-bootstrap-2-3-2-alert-dialog': formatCode(`
-<wc-bootstrap-2-3-2-alert-dialog-root>
-  <wc-bootstrap-2-3-2-alert-dialog-trigger>Show Dialog</wc-bootstrap-2-3-2-alert-dialog-trigger>
-  <wc-bootstrap-2-3-2-alert-dialog-mask></wc-bootstrap-2-3-2-alert-dialog-mask>
-  <wc-bootstrap-2-3-2-alert-dialog-content>
-    <wc-bootstrap-2-3-2-alert-dialog-title>Are you absolutely sure?</wc-bootstrap-2-3-2-alert-dialog-title>
-    <wc-bootstrap-2-3-2-alert-dialog-description>
+    'demo-duostrap-alert-dialog': formatCode(`
+<wc-duostrap-alert-dialog-root>
+  <wc-duostrap-alert-dialog-trigger>Show Dialog</wc-duostrap-alert-dialog-trigger>
+  <wc-duostrap-alert-dialog-mask></wc-duostrap-alert-dialog-mask>
+  <wc-duostrap-alert-dialog-content>
+    <wc-duostrap-alert-dialog-title>Are you absolutely sure?</wc-duostrap-alert-dialog-title>
+    <wc-duostrap-alert-dialog-description>
       This action cannot be undone. This will permanently delete your account and remove your data from our servers.
-    </wc-bootstrap-2-3-2-alert-dialog-description>
-    <wc-bootstrap-2-3-2-alert-dialog-footer>
-      <wc-bootstrap-2-3-2-alert-dialog-cancel>Cancel</wc-bootstrap-2-3-2-alert-dialog-cancel>
-      <wc-bootstrap-2-3-2-alert-dialog-action>Continue</wc-bootstrap-2-3-2-alert-dialog-action>
-    </wc-bootstrap-2-3-2-alert-dialog-footer>
-  </wc-bootstrap-2-3-2-alert-dialog-content>
-</wc-bootstrap-2-3-2-alert-dialog-root>
+    </wc-duostrap-alert-dialog-description>
+    <wc-duostrap-alert-dialog-footer>
+      <wc-duostrap-alert-dialog-cancel>Cancel</wc-duostrap-alert-dialog-cancel>
+      <wc-duostrap-alert-dialog-action>Continue</wc-duostrap-alert-dialog-action>
+    </wc-duostrap-alert-dialog-footer>
+  </wc-duostrap-alert-dialog-content>
+</wc-duostrap-alert-dialog-root>
     `),
-    'demo-bootstrap-2-3-2-alert-dialog-small': formatCode(`
-<wc-bootstrap-2-3-2-alert-dialog-root>
-  <wc-bootstrap-2-3-2-alert-dialog-trigger>Show Compact Dialog</wc-bootstrap-2-3-2-alert-dialog-trigger>
-  <wc-bootstrap-2-3-2-alert-dialog-mask></wc-bootstrap-2-3-2-alert-dialog-mask>
-  <wc-bootstrap-2-3-2-alert-dialog-content size="sm">
-    <wc-bootstrap-2-3-2-alert-dialog-title>Allow accessory to connect?</wc-bootstrap-2-3-2-alert-dialog-title>
-    <wc-bootstrap-2-3-2-alert-dialog-description>
+    'demo-duostrap-alert-dialog-small': formatCode(`
+<wc-duostrap-alert-dialog-root>
+  <wc-duostrap-alert-dialog-trigger>Show Compact Dialog</wc-duostrap-alert-dialog-trigger>
+  <wc-duostrap-alert-dialog-mask></wc-duostrap-alert-dialog-mask>
+  <wc-duostrap-alert-dialog-content size="sm">
+    <wc-duostrap-alert-dialog-title>Allow accessory to connect?</wc-duostrap-alert-dialog-title>
+    <wc-duostrap-alert-dialog-description>
       Do you want to allow the USB accessory to connect to this device?
-    </wc-bootstrap-2-3-2-alert-dialog-description>
-    <wc-bootstrap-2-3-2-alert-dialog-footer>
-      <wc-bootstrap-2-3-2-alert-dialog-cancel>Don't allow</wc-bootstrap-2-3-2-alert-dialog-cancel>
-      <wc-bootstrap-2-3-2-alert-dialog-action>Allow</wc-bootstrap-2-3-2-alert-dialog-action>
-    </wc-bootstrap-2-3-2-alert-dialog-footer>
-  </wc-bootstrap-2-3-2-alert-dialog-content>
-</wc-bootstrap-2-3-2-alert-dialog-root>
+    </wc-duostrap-alert-dialog-description>
+    <wc-duostrap-alert-dialog-footer>
+      <wc-duostrap-alert-dialog-cancel>Don't allow</wc-duostrap-alert-dialog-cancel>
+      <wc-duostrap-alert-dialog-action>Allow</wc-duostrap-alert-dialog-action>
+    </wc-duostrap-alert-dialog-footer>
+  </wc-duostrap-alert-dialog-content>
+</wc-duostrap-alert-dialog-root>
     `),
-    'demo-bootstrap-2-3-2-alert-dialog-destructive': formatCode(`
-<wc-bootstrap-2-3-2-alert-dialog-root>
-  <wc-bootstrap-2-3-2-alert-dialog-trigger variant="danger">Delete Chat</wc-bootstrap-2-3-2-alert-dialog-trigger>
-  <wc-bootstrap-2-3-2-alert-dialog-mask></wc-bootstrap-2-3-2-alert-dialog-mask>
-  <wc-bootstrap-2-3-2-alert-dialog-content size="sm">
-    <wc-bootstrap-2-3-2-alert-dialog-title>Delete chat?</wc-bootstrap-2-3-2-alert-dialog-title>
-    <wc-bootstrap-2-3-2-alert-dialog-description>
+    'demo-duostrap-alert-dialog-destructive': formatCode(`
+<wc-duostrap-alert-dialog-root>
+  <wc-duostrap-alert-dialog-trigger variant="danger">Delete Chat</wc-duostrap-alert-dialog-trigger>
+  <wc-duostrap-alert-dialog-mask></wc-duostrap-alert-dialog-mask>
+  <wc-duostrap-alert-dialog-content size="sm">
+    <wc-duostrap-alert-dialog-title>Delete chat?</wc-duostrap-alert-dialog-title>
+    <wc-duostrap-alert-dialog-description>
       This will permanently delete this chat conversation and remove any saved memories.
-    </wc-bootstrap-2-3-2-alert-dialog-description>
-    <wc-bootstrap-2-3-2-alert-dialog-footer>
-      <wc-bootstrap-2-3-2-alert-dialog-cancel>Cancel</wc-bootstrap-2-3-2-alert-dialog-cancel>
-      <wc-bootstrap-2-3-2-alert-dialog-action variant="danger">Delete</wc-bootstrap-2-3-2-alert-dialog-action>
-    </wc-bootstrap-2-3-2-alert-dialog-footer>
-  </wc-bootstrap-2-3-2-alert-dialog-content>
-</wc-bootstrap-2-3-2-alert-dialog-root>
+    </wc-duostrap-alert-dialog-description>
+    <wc-duostrap-alert-dialog-footer>
+      <wc-duostrap-alert-dialog-cancel>Cancel</wc-duostrap-alert-dialog-cancel>
+      <wc-duostrap-alert-dialog-action variant="danger">Delete</wc-duostrap-alert-dialog-action>
+    </wc-duostrap-alert-dialog-footer>
+  </wc-duostrap-alert-dialog-content>
+</wc-duostrap-alert-dialog-root>
     `),
-    'demo-bootstrap-2-3-2-alert-dialog-controlled': formatCode(`
-<wc-bootstrap-2-3-2-alert-dialog-root id="bs-controlled">
-  <wc-bootstrap-2-3-2-alert-dialog-trigger>Archive Workspace</wc-bootstrap-2-3-2-alert-dialog-trigger>
-  <wc-bootstrap-2-3-2-alert-dialog-mask></wc-bootstrap-2-3-2-alert-dialog-mask>
-  <wc-bootstrap-2-3-2-alert-dialog-content>
-    <wc-bootstrap-2-3-2-alert-dialog-title>Archive this workspace?</wc-bootstrap-2-3-2-alert-dialog-title>
-    <wc-bootstrap-2-3-2-alert-dialog-description>
+    'demo-duostrap-alert-dialog-controlled': formatCode(`
+<wc-duostrap-alert-dialog-root id="bs-controlled">
+  <wc-duostrap-alert-dialog-trigger>Archive Workspace</wc-duostrap-alert-dialog-trigger>
+  <wc-duostrap-alert-dialog-mask></wc-duostrap-alert-dialog-mask>
+  <wc-duostrap-alert-dialog-content>
+    <wc-duostrap-alert-dialog-title>Archive this workspace?</wc-duostrap-alert-dialog-title>
+    <wc-duostrap-alert-dialog-description>
       Members will keep read-only access until an administrator restores the workspace.
-    </wc-bootstrap-2-3-2-alert-dialog-description>
-    <wc-bootstrap-2-3-2-alert-dialog-footer>
-      <wc-bootstrap-2-3-2-alert-dialog-cancel>Cancel</wc-bootstrap-2-3-2-alert-dialog-cancel>
-      <wc-bootstrap-2-3-2-alert-dialog-action>Archive</wc-bootstrap-2-3-2-alert-dialog-action>
-    </wc-bootstrap-2-3-2-alert-dialog-footer>
-  </wc-bootstrap-2-3-2-alert-dialog-content>
-</wc-bootstrap-2-3-2-alert-dialog-root>
+    </wc-duostrap-alert-dialog-description>
+    <wc-duostrap-alert-dialog-footer>
+      <wc-duostrap-alert-dialog-cancel>Cancel</wc-duostrap-alert-dialog-cancel>
+      <wc-duostrap-alert-dialog-action>Archive</wc-duostrap-alert-dialog-action>
+    </wc-duostrap-alert-dialog-footer>
+  </wc-duostrap-alert-dialog-content>
+</wc-duostrap-alert-dialog-root>
 <script type="module">
   import { setElementProps } from '@proto.ui/adapter-web-component';
   const root = document.querySelector('#bs-controlled');
@@ -828,7 +828,7 @@ export function BrutalistAlertDialogControlledDemo() {
   );
 }
     `),
-    'demo-bootstrap-2-3-2-alert-dialog': formatCode(`
+    'demo-duostrap-alert-dialog': formatCode(`
 import {
   BootstrapAlertDialogRoot,
   BootstrapAlertDialogTrigger,
@@ -860,7 +860,7 @@ export function BootstrapAlertDialogDemo() {
   );
 }
     `),
-    'demo-bootstrap-2-3-2-alert-dialog-small': formatCode(`
+    'demo-duostrap-alert-dialog-small': formatCode(`
 import {
   BootstrapAlertDialogRoot,
   BootstrapAlertDialogTrigger,
@@ -892,7 +892,7 @@ export function BootstrapAlertDialogSmallDemo() {
   );
 }
     `),
-    'demo-bootstrap-2-3-2-alert-dialog-destructive': formatCode(`
+    'demo-duostrap-alert-dialog-destructive': formatCode(`
 import {
   BootstrapAlertDialogRoot,
   BootstrapAlertDialogTrigger,
@@ -924,7 +924,7 @@ export function BootstrapAlertDialogDestructiveDemo() {
   );
 }
     `),
-    'demo-bootstrap-2-3-2-alert-dialog-controlled': formatCode(`
+    'demo-duostrap-alert-dialog-controlled': formatCode(`
 import { useState } from 'react';
 import {
   BootstrapAlertDialogRoot,
@@ -1534,7 +1534,7 @@ const open = ref(false);
   </BrutalistAlertDialogRoot>
 </template>
     `),
-    'demo-bootstrap-2-3-2-alert-dialog': formatCode(`
+    'demo-duostrap-alert-dialog': formatCode(`
 <script setup lang="ts">
 import {
   BootstrapAlertDialogRoot,
@@ -1566,7 +1566,7 @@ import {
   </BootstrapAlertDialogRoot>
 </template>
     `),
-    'demo-bootstrap-2-3-2-alert-dialog-small': formatCode(`
+    'demo-duostrap-alert-dialog-small': formatCode(`
 <script setup lang="ts">
 import {
   BootstrapAlertDialogRoot,
@@ -1598,7 +1598,7 @@ import {
   </BootstrapAlertDialogRoot>
 </template>
     `),
-    'demo-bootstrap-2-3-2-alert-dialog-destructive': formatCode(`
+    'demo-duostrap-alert-dialog-destructive': formatCode(`
 <script setup lang="ts">
 import {
   BootstrapAlertDialogRoot,
@@ -1630,7 +1630,7 @@ import {
   </BootstrapAlertDialogRoot>
 </template>
     `),
-    'demo-bootstrap-2-3-2-alert-dialog-controlled': formatCode(`
+    'demo-duostrap-alert-dialog-controlled': formatCode(`
 <script setup lang="ts">
 import { ref } from 'vue';
 import {
@@ -2399,7 +2399,7 @@ export default {
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-alert-dialog': formatCode(`
+    'demo-duostrap-alert-dialog': formatCode(`
 <template>
   <BootstrapAlertDialogRoot>
     <BootstrapAlertDialogTrigger>Show Dialog</BootstrapAlertDialogTrigger>
@@ -2445,7 +2445,7 @@ export default {
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-alert-dialog-small': formatCode(`
+    'demo-duostrap-alert-dialog-small': formatCode(`
 <template>
   <BootstrapAlertDialogRoot>
     <BootstrapAlertDialogTrigger>Show Compact Dialog</BootstrapAlertDialogTrigger>
@@ -2491,7 +2491,7 @@ export default {
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-alert-dialog-destructive': formatCode(`
+    'demo-duostrap-alert-dialog-destructive': formatCode(`
 <template>
   <BootstrapAlertDialogRoot>
     <BootstrapAlertDialogTrigger variant="danger">Delete Chat</BootstrapAlertDialogTrigger>
@@ -2537,7 +2537,7 @@ export default {
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-alert-dialog-controlled': formatCode(`
+    'demo-duostrap-alert-dialog-controlled': formatCode(`
 <template>
   <BootstrapAlertDialogRoot :open="open" @openChange="open = $event.open">
     <BootstrapAlertDialogTrigger>Archive Workspace</BootstrapAlertDialogTrigger>

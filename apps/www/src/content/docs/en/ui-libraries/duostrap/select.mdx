@@ -1,0 +1,189 @@
+---
+title: 'Select'
+description: 'An eleven-part Duostrap single-selection dropdown with groups, controlled state, and an anchored popup.'
+---
+
+import { PrototypePreviewer } from '@/components/PrototypePreviewer';
+import ApiPropsTable from '@/components/ApiPropsTable.astro';
+import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+
+Duostrap Select builds on [Base Select](/en/ui-libraries/base/select/) with eleven composable parts styled after Duostrap's `.btn` and `.dropdown-menu` gradients, borders, shadows, and spacing.
+
+## Preview
+
+<PrototypePreviewer
+  class="select-content-preview"
+  demoId="demo-duostrap-select"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+## Installation
+
+Currently available from workspace source. Import all eleven parts from `@proto.ui/prototypes-duostrap/select`:
+
+```ts
+import {
+  selectRoot,
+  selectTrigger,
+  selectValue,
+  selectContent,
+  selectSurface,
+  selectViewport,
+  selectItem,
+  selectItemText,
+  selectGroup,
+  selectLabel,
+  selectSeparator,
+} from '@proto.ui/prototypes-duostrap/select';
+```
+
+## Usage
+
+```tsx
+import {
+  DuostrapSelectContent,
+  DuostrapSelectGroup,
+  DuostrapSelectItem,
+  DuostrapSelectItemText,
+  DuostrapSelectLabel,
+  DuostrapSelectRoot,
+  DuostrapSelectSurface,
+  DuostrapSelectTrigger,
+  DuostrapSelectValue,
+  DuostrapSelectViewport,
+} from '../proto-ui/components/react';
+
+export function FruitSelect() {
+  return (
+    <DuostrapSelectRoot defaultValue="apple">
+      <DuostrapSelectTrigger className="w-48" accessibleLabel="Fruit selector">
+        <DuostrapSelectValue placeholder="Select a fruit" />
+      </DuostrapSelectTrigger>
+      <DuostrapSelectContent>
+        <DuostrapSelectSurface>
+          <DuostrapSelectViewport>
+            <DuostrapSelectGroup>
+              <DuostrapSelectLabel>Fruits</DuostrapSelectLabel>
+              <DuostrapSelectItem value="apple" textValue="Apple">
+                <DuostrapSelectItemText>Apple</DuostrapSelectItemText>
+              </DuostrapSelectItem>
+              <DuostrapSelectItem value="banana" textValue="Banana">
+                <DuostrapSelectItemText>Banana</DuostrapSelectItemText>
+              </DuostrapSelectItem>
+            </DuostrapSelectGroup>
+          </DuostrapSelectViewport>
+        </DuostrapSelectSurface>
+      </DuostrapSelectContent>
+    </DuostrapSelectRoot>
+  );
+}
+```
+
+### Composition
+
+```text
+SelectRoot
+├── SelectTrigger
+│   └── SelectValue
+└── SelectContent
+    └── SelectSurface
+        └── SelectViewport
+            ├── SelectGroup
+            │   ├── SelectLabel
+            │   └── SelectItem
+            │       └── SelectItemText
+            └── SelectSeparator
+```
+
+- **Classic Duostrap styling**: Trigger pairs `.btn` gradients with an 8×4 caret; the popup reproduces `.dropdown-menu` 6px corners, drop shadow, 11px uppercase `.nav-header` labels, two-tone `.divider` separators, and blue gradient active rows.
+- **Keyboard & accessibility**: Supports `Enter`, `Space`, arrow navigation, typeahead, and `Escape` dismissal with focus restoration. Long labels wrap cleanly and follow logical text direction.
+
+## Examples
+
+### Scrollable
+
+Constrain `Viewport` height to browse long grouped lists such as timezones.
+
+<PrototypePreviewer
+  demoId="demo-duostrap-select-scrollable"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### Disabled
+
+Disable the whole select or disable individual options inside the popup.
+
+<PrototypePreviewer
+  demoId="demo-duostrap-select-disabled"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### RTL
+
+Inside a `dir="rtl"` container, text alignment and trailing selection indicators mirror automatically.
+
+<PrototypePreviewer
+  demoId="demo-duostrap-select-rtl"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+## API
+
+### Root / Trigger / Value
+
+<ApiPropsTable
+  headers={{ name: 'Prop / Event', type: 'Type', default: 'Default' }}
+  rows={[
+    { name: 'Root.open', type: 'boolean', default: 'undefined' },
+    { name: 'Root.defaultOpen', type: 'boolean', default: 'false' },
+    { name: 'Root.value', type: 'string', default: 'undefined' },
+    { name: 'Root.defaultValue', type: 'string', default: "''" },
+    { name: 'Root.disabled', type: 'boolean', default: 'false' },
+    { name: 'Root.readOnly', type: 'boolean', default: 'false' },
+    { name: 'Root.closeOnSelect', type: 'boolean', default: 'true' },
+    { name: 'Root.openChange', type: '(detail) => void', default: '—' },
+    { name: 'Root.valueChange', type: '(detail) => void', default: '—' },
+    { name: 'Trigger.disabled', type: 'boolean', default: 'false' },
+    { name: 'Trigger.accessibleLabel', type: 'string', default: "''" },
+    { name: 'Value.placeholder', type: 'string', default: "''" },
+  ]}
+/>
+
+### Content / Item
+
+<ApiPropsTable
+  headers={{ name: 'Prop / Event', type: 'Type', default: 'Default' }}
+  rows={[
+    { name: 'Content.position', type: "'popper' | 'item-aligned'", default: "'popper'" },
+    { name: 'Content.side', type: "'top' | 'right' | 'bottom' | 'left'", default: "'bottom'" },
+    { name: 'Content.align', type: "'start' | 'center' | 'end'", default: "'start'" },
+    { name: 'Content.sideOffset', type: 'number', default: '2' },
+    { name: 'Content.alignOffset', type: 'number', default: '0' },
+    { name: 'Content.avoidCollisions', type: 'boolean', default: 'true' },
+    { name: 'Content.collisionPadding', type: 'number', default: '10' },
+    { name: 'Item.value', type: 'string', default: "''" },
+    { name: 'Item.textValue', type: 'string', default: "''" },
+    { name: 'Item.disabled', type: 'boolean', default: 'false' },
+    { name: 'Item.closeOnSelect', type: 'boolean', default: 'Inherits Root' },
+    { name: 'Item.select', type: '(detail) => void', default: '—' },
+  ]}
+/>
+
+`Surface`, `Viewport`, `ItemText`, `Group`, `Label`, and `Separator` are structural parts with no additional props.
+
+## References
+
+<SpecEntityLinks
+  directory="spec/prototypes"
+  files={[
+    'P-DUOSTRAP-SELECT.yaml',
+    'P-DUOSTRAP-SELECT-TRIGGER.yaml',
+    'P-DUOSTRAP-SELECT-CONTENT.yaml',
+    'P-DUOSTRAP-SELECT-ITEM.yaml',
+    'P-BASE-SELECT.yaml',
+  ]}
+/>

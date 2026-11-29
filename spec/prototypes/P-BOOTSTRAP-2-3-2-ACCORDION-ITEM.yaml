@@ -1,11 +1,10 @@
 id: P-BOOTSTRAP-2-3-2-ACCORDION-ITEM
 type: prototype
 title: bootstrap-2-3-2 Accordion item projection
-status: draft
+status: removed
 since: 0.3.0-alpha.1
 lifecycleRationale:
-  zh-CN: 'Finf #872 的 draft 实现方向。稳定准入需要独立审查及当前浏览器/native、材质与 GPUI 证据；synthetic DOM 通过不等于九维完成。'
-  en: 'Draft implementation direction for Finf #872. Stable admission requires independent review and current browser/native, material and GPUI evidence; synthetic DOM success is not nine-dimension completion.'
+  en: Rebranded from bootstrap-2-3-2 to duostrap to avoid Bootstrap trademark ambiguity while retaining upstream attribution in LICENSE-BOOTSTRAP and THIRD_PARTY_NOTICES.md; replaced by P-DUOSTRAP-ACCORDION-ITEM.
 summary: Family-owned presentation consuming the corresponding Base Accordion atom.
 statement:
   zh-CN: 此 Proto UI 独立投影原样消费对应 Base authoring entry，不安装另一选择、激活、焦点、heading或presence owner。
@@ -32,14 +31,16 @@ dependsOn:
 verifies:
   tests:
     - T-BASE-ACCORDION-0001
-sources:
-  - path: packages/prototypes/bootstrap-2-3-2/src/accordion/item.proto.ts
-  - path: packages/prototypes/bootstrap-2-3-2/src/accordion/index.ts
 revisions:
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Added the independent Base-consuming presentation, without claiming release or complete material/native parity.
+  - version: 0.3.0
+    change: removed
+    summary: Rebranded from bootstrap-2-3-2 to duostrap; replaced by P-DUOSTRAP-ACCORDION-ITEM.
 tags:
   - prototype
   - bootstrap-2-3-2
   - accordion
+removedSince: 0.3.0
+replacedBy: P-DUOSTRAP-ACCORDION-ITEM

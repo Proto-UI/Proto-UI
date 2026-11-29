@@ -39,7 +39,7 @@ afterEach(async () => {
   document.querySelector('#real-website-theme')?.remove();
   localStorage.clear();
 });
-for (const family of ['shadcn', 'brutalist', 'bootstrap-2-3-2', 'liquid-glass'] as const)
+for (const family of ['shadcn', 'brutalist', 'duostrap', 'liquid-glass'] as const)
   for (const runtime of ['wc', 'react', 'vue', 'vue2'] as const)
     it(`${family}/${runtime}: real projected caller commits independent content and matching ready public shell`, async () => {
       const root = document.createElement('section');
@@ -116,7 +116,7 @@ for (const runtime of ['wc', 'react', 'vue', 'vue2'] as const)
     expect(root.querySelector('.host')!.childNodes).toHaveLength(0);
   });
 
-for (const family of ['shadcn', 'brutalist', 'bootstrap-2-3-2', 'liquid-glass'] as const)
+for (const family of ['shadcn', 'brutalist', 'duostrap', 'liquid-glass'] as const)
   for (const runtime of ['wc', 'react', 'vue', 'vue2'] as const)
     it(`${family}/${runtime}: Runtime Tabs activate the next real generation exactly once`, async () => {
       const root = document.createElement('section');

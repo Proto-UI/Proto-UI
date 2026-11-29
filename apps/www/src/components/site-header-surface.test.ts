@@ -691,7 +691,7 @@ it('restores native control focus when runtime switch activation blurs the outgo
 }, 15000);
 
 describe('Header menu and panel asTransition lifecycle', () => {
-  for (const family of ['shadcn', 'brutalist', 'bootstrap-2-3-2'] as const) {
+  for (const family of ['shadcn', 'brutalist', 'duostrap'] as const) {
     for (const runtime of ['wc', 'react', 'vue', 'vue2'] as const) {
       it(`${family}/${runtime}: drives menu icon and panel presence through real asTransition phases`, async () => {
         const { header, panel, content } = fixture();

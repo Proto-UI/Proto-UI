@@ -1,6 +1,6 @@
 import type { DemoNode, DemoSpec } from '../../../../components/PrototypePreviewer/demo-types';
 
-export type DatePickerDemoFamily = 'shadcn' | 'brutalist' | 'bootstrap-2-3-2' | 'liquid-glass';
+export type DatePickerDemoFamily = 'shadcn' | 'brutalist' | 'duostrap' | 'liquid-glass';
 
 interface DatePickerInstanceOptions {
   family: DatePickerDemoFamily;

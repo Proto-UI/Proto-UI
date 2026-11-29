@@ -1,10 +1,10 @@
 id: T-BOOTSTRAP-2-3-2-HISTORICAL-PRIMITIVES-0001
 type: test
 title: Bootstrap historical primitives and layout coverage
-status: draft
+status: removed
 since: 0.3.0-alpha.1
 lifecycleRationale:
-  en: Authored focused consumer cases exist but have not been executed; local module coverage does not establish browser, native or independent acceptance.
+  en: Rebranded from bootstrap-2-3-2 to duostrap to avoid Bootstrap trademark ambiguity while retaining upstream attribution in LICENSE-BOOTSTRAP and THIRD_PARTY_NOTICES.md; replaced by T-DUOSTRAP-HISTORICAL-PRIMITIVES-0001.
 summary: Scroll Area, Accordion, Collapsible, Button, Checkbox, Field, Fieldset, Form, Input, OTP, Number Field, Separator, Resizable, Message Scroller, Virtual List and scalar Slider coverage.
 cases:
   - id: T-BOOTSTRAP-2-3-2-HISTORICAL-PRIMITIVES-0001-CASE-PROTOCOLS
@@ -22,8 +22,7 @@ cases:
 implementations:
   - id: bootstrap-historical-primitives-layout
     kind: module-test
-    status: planned
-    path: packages/prototypes/bootstrap-2-3-2/test/historical-primitives-layout-r91.test.ts
+    status: missing
     required: true
     consumesCases:
       - T-BOOTSTRAP-2-3-2-HISTORICAL-PRIMITIVES-0001-CASE-PROTOCOLS
@@ -50,28 +49,55 @@ implementations:
       - P-BOOTSTRAP-2-3-2-SLIDER
     notes:
       - Authored for this projection slice; not yet executed. Parent runs after shared integration.
-
 exercises:
   prototypes:
-    - P-BOOTSTRAP-2-3-2-ACCORDION
-    - P-BOOTSTRAP-2-3-2-BUTTON
-    - P-BOOTSTRAP-2-3-2-CHECKBOX
-    - P-BOOTSTRAP-2-3-2-CHECKBOX-GROUP
-    - P-BOOTSTRAP-2-3-2-COLLAPSIBLE
-    - P-BOOTSTRAP-2-3-2-FIELD
-    - P-BOOTSTRAP-2-3-2-FIELDSET
-    - P-BOOTSTRAP-2-3-2-FORM
-    - P-BOOTSTRAP-2-3-2-INPUT
-    - P-BOOTSTRAP-2-3-2-INPUT-OTP
-    - P-BOOTSTRAP-2-3-2-MESSAGE-SCROLLER
-    - P-BOOTSTRAP-2-3-2-NUMBER-FIELD
-    - P-BOOTSTRAP-2-3-2-RESIZABLE
-    - P-BOOTSTRAP-2-3-2-SCROLL-AREA
-    - P-BOOTSTRAP-2-3-2-SCROLL-AREA-SCROLLBAR
-    - P-BOOTSTRAP-2-3-2-SCROLL-AREA-THUMB
-    - P-BOOTSTRAP-2-3-2-SCROLL-AREA-VIEWPORT
-    - P-BOOTSTRAP-2-3-2-SEPARATOR
-    - P-BOOTSTRAP-2-3-2-SLIDER
-    - P-BOOTSTRAP-2-3-2-SLIDER-FIELD-THUMB
-    - P-BOOTSTRAP-2-3-2-SLIDER-THUMB
-    - P-BOOTSTRAP-2-3-2-VIRTUAL-LIST
+    - id: P-BOOTSTRAP-2-3-2-ACCORDION
+      until: 0.3.0
+    - id: P-BOOTSTRAP-2-3-2-BUTTON
+      until: 0.3.0
+    - id: P-BOOTSTRAP-2-3-2-CHECKBOX
+      until: 0.3.0
+    - id: P-BOOTSTRAP-2-3-2-CHECKBOX-GROUP
+      until: 0.3.0
+    - id: P-BOOTSTRAP-2-3-2-COLLAPSIBLE
+      until: 0.3.0
+    - id: P-BOOTSTRAP-2-3-2-FIELD
+      until: 0.3.0
+    - id: P-BOOTSTRAP-2-3-2-FIELDSET
+      until: 0.3.0
+    - id: P-BOOTSTRAP-2-3-2-FORM
+      until: 0.3.0
+    - id: P-BOOTSTRAP-2-3-2-INPUT
+      until: 0.3.0
+    - id: P-BOOTSTRAP-2-3-2-INPUT-OTP
+      until: 0.3.0
+    - id: P-BOOTSTRAP-2-3-2-MESSAGE-SCROLLER
+      until: 0.3.0
+    - id: P-BOOTSTRAP-2-3-2-NUMBER-FIELD
+      until: 0.3.0
+    - id: P-BOOTSTRAP-2-3-2-RESIZABLE
+      until: 0.3.0
+    - id: P-BOOTSTRAP-2-3-2-SCROLL-AREA
+      until: 0.3.0
+    - id: P-BOOTSTRAP-2-3-2-SCROLL-AREA-SCROLLBAR
+      until: 0.3.0
+    - id: P-BOOTSTRAP-2-3-2-SCROLL-AREA-THUMB
+      until: 0.3.0
+    - id: P-BOOTSTRAP-2-3-2-SCROLL-AREA-VIEWPORT
+      until: 0.3.0
+    - id: P-BOOTSTRAP-2-3-2-SEPARATOR
+      until: 0.3.0
+    - id: P-BOOTSTRAP-2-3-2-SLIDER
+      until: 0.3.0
+    - id: P-BOOTSTRAP-2-3-2-SLIDER-FIELD-THUMB
+      until: 0.3.0
+    - id: P-BOOTSTRAP-2-3-2-SLIDER-THUMB
+      until: 0.3.0
+    - id: P-BOOTSTRAP-2-3-2-VIRTUAL-LIST
+      until: 0.3.0
+removedSince: 0.3.0
+replacedBy: T-DUOSTRAP-HISTORICAL-PRIMITIVES-0001
+revisions:
+  - version: 0.3.0
+    change: removed
+    summary: Rebranded from bootstrap-2-3-2 to duostrap; replaced by T-DUOSTRAP-HISTORICAL-PRIMITIVES-0001.

@@ -14,7 +14,7 @@ function prototypes(node: DemoChild): string[] {
   ];
 }
 
-// Checkbox Group is published for base, shadcn, brutalist, bootstrap-2-3-2, and
+// Checkbox Group is published for base, shadcn, brutalist, duostrap, and
 // liquid-glass. Every family declares initialRuntime="wc" and a four-runtime
 // selector (including vue2). None of the families has a projection manifest
 // entry, so each demo's atom id set is asserted exactly against the published
@@ -36,9 +36,9 @@ const CHECKBOX_GROUP_FAMILIES = [
     slug: 'ui-libraries/brutalist/checkbox-group',
   },
   {
-    family: 'bootstrap-2-3-2',
+    family: 'duostrap',
     mdxPath: 'checkbox-group.mdx',
-    slug: 'ui-libraries/bootstrap-2-3-2/checkbox-group',
+    slug: 'ui-libraries/duostrap/checkbox-group',
   },
   {
     family: 'liquid-glass',

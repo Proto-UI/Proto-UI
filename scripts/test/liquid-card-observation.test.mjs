@@ -145,7 +145,7 @@ test('the retained candidate gallery links to real component demos in both local
     shadcn: 'shadcn/button',
     lucide: 'lucide/icons',
     brutalist: 'brutalist/components/button',
-    'bootstrap-2-3-2': 'bootstrap-2-3-2/button',
+    'duostrap': 'duostrap/button',
     'liquid-glass': 'liquid-glass/button',
   };
   for (const locale of ['en', 'zh-cn']) {

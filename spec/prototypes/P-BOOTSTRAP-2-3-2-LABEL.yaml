@@ -1,10 +1,10 @@
 id: P-BOOTSTRAP-2-3-2-LABEL
 type: prototype
 title: bootstrap-2-3-2 Label projection
-status: draft
+status: removed
 since: 0.3.0-alpha.1
 lifecycleRationale:
-  en: The explicit bounded association direction has owning-layer and Web Adapter harness evidence. Stable admission remains blocked on independent review, complete native input/lifetime and assistive-technology evidence.
+  en: Rebranded from bootstrap-2-3-2 to duostrap to avoid Bootstrap trademark ambiguity while retaining upstream attribution in LICENSE-BOOTSTRAP and THIRD_PARTY_NOTICES.md; replaced by P-DUOSTRAP-LABEL.
 summary: Family-owned typography and ink over the same independent Base Label protocol.
 statement:
   en: This is an independent Proto UI-authored bootstrap-2-3-2 presentation projection of P-BASE-LABEL. References to another design system are comparison evidence, not external project authority. The projection retains naming, activation, callback and lifecycle ownership without negative patches.
@@ -28,14 +28,16 @@ dependsOn:
 verifies:
   tests:
     - T-CONTROL-LABEL-0001
-sources:
-  - path: packages/prototypes/bootstrap-2-3-2/src/label/root.proto.ts
-  - path: packages/prototypes/bootstrap-2-3-2/src/label/index.ts
 revisions:
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Added a real Base Label projection while retaining explicit consumption and host-evidence limits.
+  - version: 0.3.0
+    change: removed
+    summary: Rebranded from bootstrap-2-3-2 to duostrap; replaced by P-DUOSTRAP-LABEL.
 tags:
   - prototype
   - bootstrap-2-3-2
   - label
+removedSince: 0.3.0
+replacedBy: P-DUOSTRAP-LABEL

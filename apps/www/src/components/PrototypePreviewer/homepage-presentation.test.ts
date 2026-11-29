@@ -68,7 +68,7 @@ describe('Homepage presentation source boundaries', () => {
     expect(preview).toContain('grid-template-columns: minmax(0, 1fr);');
   });
 
-  it('unifies the multi-stop bottom fade horizon across Shadcn, Brutalist, and Bootstrap 2.3.2', () => {
+  it('unifies the multi-stop bottom fade horizon across Shadcn, Brutalist, and Duostrap', () => {
     const preview = read('apps/www/src/components/PrototypePreviewer/HomeDemoPreviewer.astro');
     const readme = read('apps/www/README.md');
     expect(readme).toContain('All three homepage presentation families');
