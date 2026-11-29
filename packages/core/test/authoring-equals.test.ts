@@ -1,4 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import {
+  createAnatomyFamily,
+  createContextKey,
+  createFocusScopeKey,
+  moduleDeclaration,
+} from '@proto.ui/core';
 import { equals } from '@proto.ui/core/authoring';
 
 describe('@proto.ui/core/authoring equals', () => {
@@ -63,5 +69,36 @@ describe('@proto.ui/core/authoring equals', () => {
     const boxB = new HandleBox();
     expect(equals(boxA, boxA)).toBe(true);
     expect(equals(boxA, boxB)).toBe(false);
+
+    // ContextKey and AnatomyFamily are nominal string-branded runtime handles.
+    const k1 = createContextKey<{ value: number }>('same');
+    const k2 = createContextKey<{ value: number }>('same');
+    expect(equals(k1, k1)).toBe(true);
+    expect(equals(k1, k2)).toBe(false);
+    expect(equals({ k: k1 }, { k: k1 })).toBe(true);
+    expect(equals({ k: k1 }, { k: k2 })).toBe(false);
+    expect(equals(k1, { __brand: 'ContextKey', debugName: 'same' } as unknown as typeof k1)).toBe(
+      false
+    );
+
+    const fam1 = createAnatomyFamily('card', {
+      roles: { root: { cardinality: { min: 1, max: 1 } } },
+    });
+    const fam2 = createAnatomyFamily('card', {
+      roles: { root: { cardinality: { min: 1, max: 1 } } },
+    });
+    expect(equals(fam1, fam1)).toBe(true);
+    expect(equals(fam1, fam2)).toBe(false);
+    expect(equals({ fam: fam1 }, { fam: fam2 })).toBe(false);
+
+    const mod1 = moduleDeclaration('m');
+    const mod2 = moduleDeclaration('m');
+    expect(equals(mod1, mod1)).toBe(true);
+    expect(equals(mod1, mod2)).toBe(false);
+
+    const scope1 = createFocusScopeKey({ debugLabel: 'dialog' });
+    const scope2 = createFocusScopeKey({ debugLabel: 'dialog' });
+    expect(equals(scope1, scope1)).toBe(true);
+    expect(equals(scope1, scope2)).toBe(false);
   });
 });

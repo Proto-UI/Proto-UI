@@ -1,7 +1,18 @@
-function isPlainRecord(value: object): value is Record<string, unknown> {
+const NOMINAL_HANDLE_BRANDS = new Set(['ContextKey', 'AnatomyFamily']);
+
+function isOpaqueIdentity(value: object): boolean {
   const proto = Object.getPrototypeOf(value);
-  if (proto !== Object.prototype && proto !== null) return false;
-  return Object.getOwnPropertySymbols(value).length === 0;
+  if (proto !== Object.prototype && proto !== null) return true;
+  if (Object.getOwnPropertySymbols(value).length > 0) return true;
+  if (Object.prototype.hasOwnProperty.call(value, '__brand')) {
+    const brand = (value as { readonly __brand?: unknown }).__brand;
+    if (typeof brand === 'string' && NOMINAL_HANDLE_BRANDS.has(brand)) return true;
+  }
+  return false;
+}
+
+function isPlainRecord(value: object): value is Record<string, unknown> {
+  return !isOpaqueIdentity(value);
 }
 
 /**
