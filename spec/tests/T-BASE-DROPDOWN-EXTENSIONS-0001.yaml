@@ -1,0 +1,84 @@
+id: T-BASE-DROPDOWN-EXTENSIONS-0001
+type: test
+title: Base Dropdown Menu submenu, checkbox item, and radio group conformance
+status: draft
+since: 0.3.0
+lifecycleRationale:
+  zh-CN: 已覆盖 WC、React、Vue 3、Vue 2 运行时与类型契约证据；真实浏览器、辅助技术与家族视觉投影验收仍为独立未决项，故保持 draft。
+  en: Covers Web Component, React, Vue 3, and Vue 2 runtime integration plus contract type checks; native browser, assistive-technology, and design-family visual acceptance remain separate open gates, so this entity stays draft.
+summary: Verifies Base Dropdown Menu CheckboxItem, RadioGroup/RadioItem, and nested Sub/SubTrigger/SubContent behavior across Web Components, React, Vue 3, Vue 2, and TypeScript contracts.
+cases:
+  - id: T-BASE-DROPDOWN-EXTENSIONS-0001-CASE-CHECKBOX-RADIO
+    title: CheckboxItem and RadioGroup/RadioItem roles, controlled/uncontrolled ownership, and commit-close semantics
+    covers:
+      - P-BASE-DROPDOWN-MENU-CHECKBOX-RADIO
+    expectation: CheckboxItem projects menuitemcheckbox and aria-checked (including mixed indeterminate), preserves controlled ownership, and keeps the menu open by default; RadioGroup owns controlled/uncontrolled radio selection while RadioItem projects menuitemradio and aria-checked without leaking across sibling groups.
+  - id: T-BASE-DROPDOWN-EXTENSIONS-0001-CASE-SUBMENU
+    title: Nested Submenu open/close cascade, keyboard ArrowRight/ArrowLeft/Escape, sibling exclusion, and controlled Sub
+    covers:
+      - P-BASE-DROPDOWN-MENU-SUBMENU
+    expectation: SubTrigger projects haspopup=menu, expanded, and controls, opens SubContent on ArrowRight/activation/pointer hover, closes sibling Submenus, closes only SubContent on ArrowLeft/Escape with focus return to SubTrigger, cascades closed when parent Dropdown closes, and keeps parent open on inside clicks.
+implementations:
+  - id: dropdown-extensions-wc
+    kind: runtime-test
+    status: passing
+    path: packages/prototypes/base/test/menu-extensions.test.ts
+    required: true
+    consumesCases:
+      - T-BASE-DROPDOWN-EXTENSIONS-0001-CASE-CHECKBOX-RADIO
+      - T-BASE-DROPDOWN-EXTENSIONS-0001-CASE-SUBMENU
+  - id: dropdown-extensions-types
+    kind: workspace-check
+    status: passing
+    path: internal/contracts/types/menu-extensions.type-test.ts
+    required: true
+    consumesCases:
+      - T-BASE-DROPDOWN-EXTENSIONS-0001-CASE-CHECKBOX-RADIO
+      - T-BASE-DROPDOWN-EXTENSIONS-0001-CASE-SUBMENU
+  - id: dropdown-extensions-react
+    kind: adapter-test
+    status: passing
+    path: packages/adapters/react/test/menu-extensions.integration.test.ts
+    required: true
+    consumesCases:
+      - T-BASE-DROPDOWN-EXTENSIONS-0001-CASE-CHECKBOX-RADIO
+      - T-BASE-DROPDOWN-EXTENSIONS-0001-CASE-SUBMENU
+  - id: dropdown-extensions-vue
+    kind: adapter-test
+    status: passing
+    path: packages/adapters/vue/test/menu-extensions.test.ts
+    required: true
+    consumesCases:
+      - T-BASE-DROPDOWN-EXTENSIONS-0001-CASE-CHECKBOX-RADIO
+      - T-BASE-DROPDOWN-EXTENSIONS-0001-CASE-SUBMENU
+  - id: dropdown-extensions-vue2
+    kind: adapter-test
+    status: passing
+    path: packages/adapters/vue2/test/menu-extensions.test.ts
+    required: true
+    consumesCases:
+      - T-BASE-DROPDOWN-EXTENSIONS-0001-CASE-CHECKBOX-RADIO
+      - T-BASE-DROPDOWN-EXTENSIONS-0001-CASE-SUBMENU
+  - id: dropdown-extensions-native-browser-at
+    kind: adapter-test
+    status: missing
+    required: true
+    consumesCases:
+      - T-BASE-DROPDOWN-EXTENSIONS-0001-CASE-CHECKBOX-RADIO
+      - T-BASE-DROPDOWN-EXTENSIONS-0001-CASE-SUBMENU
+verifies:
+  prototypes:
+    - P-BASE-DROPDOWN-MENU
+exercises:
+  prototypes:
+    - P-BASE-DROPDOWN-MENU
+revisions:
+  - version: 0.3.0
+    change: introduced
+    summary: Added Base Dropdown Menu submenu, checkbox item, and radio group conformance cases across Web Component, React, Vue 3, Vue 2, and type checks, with explicit native browser/AT debt recorded.
+tags:
+  - dropdown-menu
+  - base
+  - submenu
+  - checkbox-radio
+  - conformance

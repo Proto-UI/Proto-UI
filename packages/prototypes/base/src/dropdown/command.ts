@@ -16,6 +16,7 @@ export type DropdownCommand = {
   focusVisible: ObservedStateHandle<boolean, DropdownCommandProps>;
   pressed: OwnedStateHandle<boolean>;
   focusSelf(options?: FocusRequestOptions): void;
+  setNavParticipation(navParticipation: 'auto' | 'none'): void;
   setRovingStatus(status: FocusRovingMemberStatus): void;
   syncDisabled(disabled: boolean): void;
 };
@@ -94,6 +95,7 @@ export function setupDropdownCommand(
     focusVisible,
     pressed,
     focusSelf,
+    setNavParticipation: (navParticipation) => focusable.setNavParticipation(navParticipation),
     setRovingStatus: (status) => focusable.setRovingStatus(status),
     syncDisabled,
   };

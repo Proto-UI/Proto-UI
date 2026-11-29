@@ -1,4 +1,5 @@
 import { createAnatomyFamily, createContextKey } from '@proto.ui/core';
+import { createMenuExtensions } from '../menu-primitives/extensions';
 import type { DropdownOpenEntry } from './types';
 
 export type DropdownFocusReason = 'programmatic' | 'keyboard' | 'pointer';
@@ -74,6 +75,10 @@ export const DROPDOWN_FAMILY = createAnatomyFamily('base-dropdown', {
     label: { cardinality: { min: 0, max: 100 } },
     separator: { cardinality: { min: 0, max: 100 } },
     shortcut: { cardinality: { min: 0, max: 100 } },
+    radioGroup: { cardinality: { min: 0, max: 100 } },
+    sub: { cardinality: { min: 0, max: 100 } },
+    subTrigger: { cardinality: { min: 0, max: 100 } },
+    subContent: { cardinality: { min: 0, max: 100 } },
   },
   relations: [
     { kind: 'contains', parent: 'root', child: 'trigger' },
@@ -83,6 +88,9 @@ export const DROPDOWN_FAMILY = createAnatomyFamily('base-dropdown', {
     { kind: 'contains', parent: 'group', child: 'label' },
     { kind: 'contains', parent: 'content', child: 'separator' },
     { kind: 'contains', parent: 'item', child: 'shortcut' },
+    { kind: 'contains', parent: 'content', child: 'radioGroup' },
+    { kind: 'contains', parent: 'content', child: 'sub' },
+    { kind: 'contains', parent: 'sub', child: 'subContent' },
   ],
 });
 
@@ -98,3 +106,16 @@ export const DROPDOWN_GROUP_CONTEXT = createContextKey<{ labelId: string }>('bas
 export const DROPDOWN_ITEM_CONTEXT = createContextKey<{ active: boolean; disabled: boolean }>(
   'base-dropdown-item'
 );
+
+export const DROPDOWN_EXTENSIONS = createMenuExtensions({
+  slug: 'dropdown',
+  family: DROPDOWN_FAMILY,
+  parentContext: DROPDOWN_CONTEXT,
+  isParentOpen: (ctx) => ctx.open,
+  isParentDisabled: (ctx) => ctx.disabled,
+  requestParentClose: (run, reason, focusReason) => {
+    requestDropdownOpen(run, false, reason, focusReason);
+  },
+  useParentCollection: true,
+  focusableWhenDisabled: true,
+});

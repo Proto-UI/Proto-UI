@@ -31,6 +31,8 @@ Base Dropdown Menu 是由按钮触发的复合操作菜单。`Root` 统一管理
 - **`Content`**：承载菜单浮层、定位、过渡、键盘导航和文字跳转。
 - **`Item`**：单个可执行动作项，激活时发出 `select` 事件。关闭菜单时会自动清除瞬时高亮状态，避免下次打开误保留旧焦点。
 - **`Group`、`Label`、`Separator`、`Shortcut`**：用于为菜单项提供分组无障碍命名、分隔线和静态快捷键提示文本（`Shortcut` 仅用于显示提示，不注册全局快捷键）。
+- **`CheckboxItem`、`RadioGroup`、`RadioItem`**：分别实现 `menuitemcheckbox` 与 `menuitemradio` 语义，支持受控/非受控状态与默认保持菜单打开（设置 `closeOnCommit` 可在提交后关闭）。
+- **`Sub`、`SubTrigger`、`SubContent`**：提供嵌套子菜单，支持 `ArrowRight` / 悬停 / 点击展开、`ArrowLeft` 与 `Escape` 仅关闭当前层级并将焦点返回 `SubTrigger`、同级子菜单互斥以及父菜单关闭时的级联收起。
 
 ### 使用建议
 
@@ -61,6 +63,10 @@ Dropdown Menu 适用于展示一组由按钮唤起的命令操作；如需带预
 - **Item**：`disabled` 默认 `false`，`value` 与 `textValue` 默认 `''`；可选 `closeOnCommit`，未设置时回退到 `Root` 的 `closeOnItemCommit`。
 - **Group**：`a11yLabel` 默认 `''`。
 - **Label、Separator、Shortcut**：无额外属性。
+- **CheckboxItem**：`checked`（受控）、`defaultChecked` 默认 `false`、`indeterminate` 默认 `false`、`value` 与 `textValue` 默认 `''`、`disabled` 默认 `false`、`closeOnCommit` / `closeOnSelect` 默认 `false`。
+- **RadioGroup**：`value`（受控）、`defaultValue` 默认 `''`、`disabled` 默认 `false`、`a11yLabel` 默认 `''`。
+- **RadioItem**：`value`（必填）、`textValue` 默认 `''`、`disabled` 默认 `false`、`closeOnCommit` / `closeOnSelect` 默认 `false`。
+- **Sub / SubTrigger / SubContent**：`Sub` 支持 `open` / `defaultOpen` / `disabled`；`SubTrigger` 支持 `value` / `textValue` / `disabled`；`SubContent` 支持 Transition 属性以及 `side`（默认 `'right'`）、`align`（默认 `'start'`）、`sideOffset`（默认 `4`）、`alignOffset`、`avoidCollisions`、`collisionPadding`。
 
 ## 参考
 
