@@ -91,7 +91,6 @@ test('the release selection excludes only the separate unselected diagnostic', (
 test('dedicated evidence lanes opt in, retain JSON and always verify executed required cases', () => {
   const lanes = [
     ['liquid-material-evidence.yml', 'browser-evidence', 'material-library'],
-    ['liquid-glass-frame-budget.yml', 'matched-browser', 'frame-budget-release'],
   ];
   for (const [workflow, job, scope] of lanes) {
     const steps = parse(readFileSync(`.github/workflows/${workflow}`, 'utf8')).jobs[job].steps;

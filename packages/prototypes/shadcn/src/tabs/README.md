@@ -21,5 +21,3 @@ Unknown raw style choices still throw rather than falling back. Arbitrary nested
 `internal/fixtures/shadcn-tabs-style/coverage.json` binds inspected source bytes to upstream `3d98900e9b73c45f035f8109e9d41ba6a51685e7`. The source slice CSS inventory and MIT notice remain in `shadcn-style-source`. The retained `outline-none` and `select-none` are explicit Proto compatibility extras.
 
 Focused tests exercise actual runtime and Happy DOM behavior when run; they do not establish native browser, screenshot, full adapter or full upstream parity acceptance. Portal, arbitrary reparent and alive-view remount guarantees remain excluded as in #931. Owned-decoration runtime support is adapter-dependent (draft contract, Web adapter bounded implementation); source coverage and accepted types are not native or cross-adapter acceptance.
-
-The scoped `shadcn-tabs-style.yml` workflow produces exact-head light/dark screenshots plus source and browser receipts. Its capture page uses neutral consumer palette tokens and layout CSS only; it does not repair component styling with selectors. Build-only success is not native evidence, and the PR records screenshot status separately.

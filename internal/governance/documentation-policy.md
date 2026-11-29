@@ -82,4 +82,4 @@ Write executable-tool invocations as `pnpm exec <tool>` and disambiguate package
 
 The public checker also validates governed release wording, localized sidebar routes, public-family export coverage, authoring placeholders, and `ui-libraries/` prose quality per the [prototype documentation style guide](prototype-docs-style-guide.md). It runs the repository checks as part of the existing documentation gate; no extra network crawl or full-regression workflow is needed. See the [checker guide](../../scripts/docs/README.md) for exact scope and limitations. Do not infer prose correctness, external-link availability, heading-anchor validity, or successful command execution from these structural checks.
 
-For Agent entry or workflow changes, also run `check:agent-operations` and `check:agent-doc` as directed by `AGENTS.md`. Changes to definitions, generators, public pages, or implementation require their own applicable checks. Never replace those checks with link validation.
+For Agent guide or skill updates, also run `check:agent-doc` and `check:repository-docs`. Changes to definitions, generators, public pages, or implementation require their own applicable checks.

@@ -115,20 +115,13 @@ it('runs the actual tsx-serialized passive input probe with no ambient helper or
     role: 'combobox',
   });
 });
-it('keeps the diagnostic separate from capture acceptance and the two jobs bounded', () => {
+it('keeps the diagnostic separate from capture acceptance', () => {
   const script = readFileSync('apps/www/scripts/diagnose-select-click.ts', 'utf8');
   expect(script).toContain('await target.click()');
   expect(script).not.toContain('force: true');
   expect(script).toContain('page.setDefaultTimeout(15_000)');
   expect(script).toContain('acceptance: false');
   expect(script).toContain('new URL(url).origin === baseUrl');
-  const workflow = readFileSync('.github/workflows/select-click-diagnostic.yml', 'utf8');
-  expect(workflow).toContain('timeout-minutes: 15');
-  expect(workflow).toContain('fail-fast: false');
-  expect(workflow).toContain("observer: ['on', 'off']");
-  expect(workflow).toContain(
-    'select-click-diagnostic-${{ matrix.observer }}-${{ env.CANDIDATE_SHA }}'
-  );
 });
 
 const guardScripts = new Map([

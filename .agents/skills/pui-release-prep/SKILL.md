@@ -1,18 +1,20 @@
 ---
 name: pui-release-prep
-description: Prepare a reviewed Proto UI global release candidate as repository state after current project authority has chosen the exact version and stage. Use for draft Version identity, exact package metadata, notes, bill of materials, rehearsal, and publish dry-run. Publication remains a distinct privileged operation.
+description: Prepare or audit a Proto UI global exact-version release candidate, BOM, rehearsal, and version entities.
 ---
 
-# Prepare a release candidate
+# Prepare or audit a Proto UI release
 
-1. Read `AGENTS.md` and all applicable files under `internal/governance/**` and `internal/releases/**`.
-2. Use the recorded project authority for the exact global version, stage, package set, and scope. If current authority leaves one of those product choices unresolved, return that single product-direction decision while continuing all unaffected preparation evidence.
-3. Start from the governed base and inspect current registry and release evidence without mutating them.
-4. Prepare the draft Version entity, exact manifests and lockfile, reviewed notes, bill of materials, and required snapshot inputs as one coherent state.
-5. Keep public availability and active lifecycle pointed at the last verified release.
-6. Run release scan, rehearsal, asset checks, publish dry-run, Agent projection checks, types, docs, and consumer evidence required by policy.
-7. Return candidate SHA, exact evidence, failures, residual risks, and the one privileged publication decision still required.
+1. Read `RELEASE_CHECKLIST.md`, `internal/governance/release-workflow.md`, and the target `spec/versions/V-*.yaml` entity.
+2. Keep global exact-version lockstep across root `VERSION`, public `@proto.ui/*` manifests, `launch-package-governance.json`, and the `V-*` entity.
+3. Run the release preparation checks before proposing publication:
 
-Keep package publication, tag creation or movement, GitHub Release creation, Version activation, and partial external-publication recovery in their purpose-bound privileged operation. This preparation leaf advances every reversible repository step and hands the exact candidate evidence to that operation.
+```sh
+corepack pnpm@10.32.1 check:release-version
+corepack pnpm@10.32.1 release:assets:check
+corepack pnpm@10.32.1 release:registry:check
+corepack pnpm@10.32.1 release:rehearse
+```
 
-Follow the [shared handoff and exact-action trust contract](../../../internal/agent-operations/contributor-agents.md#handoff-and-exact-action-trust) and return exactly one handoff conforming to `internal/agent-operations/schemas/skill-handoff.schema.json`. Communicate with the user in the user's current language. Keep release identifiers exact.
+4. Real publication (`release-packages.yml` with `mode=publish-all`, `profile=workspace` on `main`) is a privileged, irreversible step—always pause for explicit human authorization before publishing.
+5. After publication, reconcile immutable registry/tag/release facts into the `V-*` entity and `internal/releases/<version>/`.

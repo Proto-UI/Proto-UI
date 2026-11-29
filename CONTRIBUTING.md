@@ -165,8 +165,9 @@ Common checks include:
 
 ```sh
 corepack pnpm@10.32.1 check:prototype-catalog
-corepack pnpm@10.32.1 check:agent-operations
 corepack pnpm@10.32.1 check:agent-doc
+corepack pnpm@10.32.1 check:internal-docs
+corepack pnpm@10.32.1 check:repository-docs
 corepack pnpm@10.32.1 check:public-docs
 corepack pnpm@10.32.1 test:public-docs
 corepack pnpm@10.32.1 check:types
@@ -249,7 +250,7 @@ The pull request should contain:
 
 Reviewers check the governed boundary, not only whether CI is green. They verify ownership, negative boundaries, cross-layer consumers, compatibility, public projections, provenance, and evidence truthfulness.
 
-A new push invalidates stale acceptance. The ordinary independent-review path resolves every review thread and merges only the reviewed revision after required checks pass. A separately explicit current-user [connected-operation decision](./internal/agent-operations/contributor-agents.md#explicit-current-user-connected-operations) may defer named project review/CI/thread criteria with the complete source/archive/debt ledger, never contribution rights, required native DCO or actual platform enforcement. Such integration is not technical acceptance.
+A new push invalidates stale acceptance. For internal same-repository PRs, fast focused local checks, lightweight PR CI, and native DCO suffice for linear merge onto `main`. External/fork PRs require independent review, provenance/license verification, and DCO before merge.
 
 ## Regression, deployment, and release
 
@@ -276,25 +277,12 @@ The Discord Bot's Community, Contributor, and Trusted levels are an entry and tr
 
 ## Agents
 
-Humans may report a symptom in plain language; no screenshot, HTML artifact, or prompt disclosure is required by the [Agent-only evidence policy](./internal/agent-operations/visual-evidence.md). When an Agent takes up an Issue or PR, the Agent owns reproduction, uploaded visuals, a safe request paraphrase, and evidence-debt follow-up. See the [gh upload tutorial](./internal/agent-operations/github-evidence-upload.md).
+Coding agents start from [AGENTS.md](./AGENTS.md) and the focused engineering skills under `.agents/skills/` (`pui-spec`, `pui-module`, `pui-adapter`, `pui-prototype`, `pui-test`, `pui-review`, `pui-release-prep`).
 
-Agents start with `AGENTS.md` and `$pui-dev`. The entry skill reads the machine registry and loads one atomic skill at a time. Leaf skills are lazy and remain out of context until the current state transition requires them.
-
-The resolver is deterministic: `pnpm agent:skill -- <leaf-id> --mode <execution-mode> --mode-source <trusted-source>` returns one eligible registered path or a blocked result, and `pnpm agent:skill -- --handoff <handoff.json>` validates the completed leaf before resolving at most one next step.
-
-`pui-orient` records `human-assisted` when a current user is directing the work. Local assessment then helps the Agent narrow claims, add tests, request review, and state limitations; a low score does not block the work the user requested. `autonomous` is reserved for a maintainer-controlled invocation, schedule, or governed queue. In that mode a fresh unsigned U0-C4 self-result is a binding ceiling on task and review class.
-
-Assessment calibrates autonomous scope; the current user or active standing policy supplies authorization. Ordinary local edits, tests, signed-off commits, authorized branch pushes, PR updates, review responses, ready-for-review, review dispositions, and exact-head integration continue without an online issuer or per-action prompt. `pui-collaborate` owns exact-target reversible collaboration updates, while `pui-review` and `pui-integrate` retain their stronger revision-bound disposition and merge primitives. Only unresolved product direction and privileged or irreversible operations stop for an attended decision.
-
-For review, bind evidence to the repository, PR, base/head, PR author, full commit messages, every commit author/committer platform identity, changed files, reviews, current reviewer permissions bound to GitHub source/endpoint and identity, conversations, check source/provider/repository/workflow provenance, checks, and evidence inspected through the canonical v5 digest. A new push or base retargeting makes the old packet stale; new same-head input permits a new packet, while an unchanged packet is a duplicate. CI success is useful evidence, but it is not an approval; DCO success proves sign-off status, not source/license provenance. Assessment never derives approval. `APPROVE` and `REQUEST_CHANGES` require a reviewer login distinct from the PR author and every commit author/committer login, with unavailable contributor identity failing closed. An authorized review write uses `submit-review` with `commit_id` bound to the packet head. An authorized integration uses `pui-integrate` and `merge-pull-request`, which separately rechecks trusted CI, trusted DCO, active review state, resolved threads, GitHub readiness, and sends `sha` equal to that exact head. Do not separate either preflight from a later unbound GitHub write.
-
-The local Codex schedule has three `pending-runtime-identity` standing scopes. Until Poppy broker-verified workload identity is bound, the scheduled runner is limited to read-only observation and reconciliation; human-assisted work continues under explicit current-user authorization. After activation, `proto-ui-scheduled-review-v1` and `proto-ui-scheduled-merge-v1` still require their exact-head evidence, independent identities, trusted CI/DCO, live permission, and GitHub repository rules. These scopes apply to one local runner; wider concurrency adds service-side leases and stronger runtime attribution without narrowing single-runner work.
-
-The ordinary review/merge primitives described above remain unchanged. The separate [explicit current-user connected-operation branch](./internal/agent-operations/contributor-agents.md#explicit-current-user-connected-operations) routes a completed v2 `human-assisted` / `current-user` handoff to `pui-integrate` or `pui-collaborate` using content-bound capability, live snapshot, mutation authorization and a `human-directed-operation` report instead of unproduced approval/publication artifacts. It covers only the specifically authorized deferrals and source/tracking/carrier actions, retains all deferred criteria and actual source provenance, and uses the real existing connected service with exact-target writes and truthful readback. Neither this path nor ordinary standing delegation grants a platform capability or changes protection.
-
-The full Agent policy is in `internal/agent-operations/contributor-agents.md`. The human-readable skill catalog is on the documentation site. Autonomous-maintenance experiments use `$pui-maintain` and its separate independence protocol; supported no-finding and rejected outcomes close through `pui-record`, not a fake remediation review.
-
-Ordinary independent-review readiness requires `MERGEABLE`/`CLEAN` or the [narrow verified Vercel preview-authorization exception](./internal/agent-operations/contributor-agents.md#review-as-an-evidence-packet). The exception admits `MERGEABLE`/`UNSTABLE` only for the verified `vercel` Bot's `https://vercel.com/git/authorize` terminal failure when every other check is terminal with `SUCCESS`, `SKIPPED` or `NEUTRAL`. Real deployment failures, `BLOCKED`, conflicts, other failed or pending checks, and all ordinary independent review, trusted CI/DCO, evidence and repository-rule gates remain blockers for that branch. The final non-admin exact-head merge API still enforces GitHub rules. The preview-authorization exception requires structured `previewAuthorization` publication debt bound to the collected status URL, `WRITE`/`MAINTAIN` permission, and an explicit live `viewerCanMergeAsAdmin: false`. Admin, bypass-capable, or unknown capability cannot use it; mentioning Vercel in unrelated debt is insufficient. The separate current-user branch does not borrow this exception: it verifies each actually granted ruleset bypass independently and never claims `CLEAN` or passing deferred evidence. See the [canonical Agent policy](./internal/agent-operations/contributor-agents.md#review-as-an-evidence-packet).
+- **Internal PRs** merge linearly after focused local validation, lightweight PR CI, and DCO pass.
+- **External / fork PRs** require independent review (`APPROVED`), provenance/license verification, and DCO.
+- **Privileged or irreversible operations** (npm publication, releases, access, secrets, rulesets, security disclosure) and genuinely unresolved product-direction choices always pause for human decision.
+- Humans may open Issues and PRs in plain language without screenshots or checklists.
 
 ## Communication
 

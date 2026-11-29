@@ -58,7 +58,7 @@ export const SIZE_BUDGETS = Object.freeze({
   // Opt-in deep audits or blueprints (`kind: deep-audit` / `blueprint`).
   deepRecordMaxBytes: 24 * 1024,
   deepRecordMaxLines: 500,
-  // Maintained living docs under internal/{governance,compiler,agent-operations,contracts,...}.
+  // Maintained living docs under internal/{governance,compiler,contracts,...}.
   livingDocMaxBytes: 24 * 1024,
   livingDocMaxLines: 450,
   // Structured JSON artifacts under internal/** (larger ones should be slimmed or generated on demand).

@@ -5,7 +5,6 @@ This tree contains contributor guidance, readable contract explanations, enginee
 | Directory | Role and entry point |
 | --- | --- |
 | [governance/](governance/README.md) | Maintained release, package, contribution, CI, and documentation procedures. |
-| [agent-operations/](agent-operations/README.md) | Agent workflow, skill composition, review, and evidence procedures. |
 | [contracts/](contracts/README.md) | Readable explanation and transitional fallback for subjects not fully cataloged in spec. |
 | [records/](records/README.md) | Dated investigations, decisions in progress, audits, and implementation observations. |
 | [releases/](releases/README.md) | Version-specific preparation and source-bound publication evidence. |
@@ -13,7 +12,6 @@ This tree contains contributor guidance, readable contract explanations, enginee
 | [compiler/](compiler/README.md) | 0.4 compiler foundation, normative spec links, retirement scope and implementation sequence. |
 | [website/](website/) | Website ownership, design and consumer-delivery records; public content lives in `apps/www/`. |
 | [agent-harness/](agent-harness/) | Harness consumer coverage and development material. Internal fixtures do not replace acceptance in a real application. |
-| [autonomous-maintenance/](autonomous-maintenance/README.md) | Governed maintenance runs and their retained evidence. |
 | [baselines/](baselines/) and [models/](models/) | Retained baselines and engineering models; follow their source and measurement boundaries. |
 | [fixtures/](fixtures/) and [tutorial/](tutorial/) | Supporting fixtures and examples; inspect each consumer before changing source data. |
 | [issues/](issues/) | Prepared or retained issue material; live Issue state must be read from its actual source before a tracking update. |

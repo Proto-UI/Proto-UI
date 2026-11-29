@@ -48,7 +48,7 @@ node scripts/docs/check-internal-docs.mjs --warnings --files <path>
 
 | Content kind | Location | Expected lifecycle |
 | --- | --- | --- |
-| Stable workflow, policy, or checklist | `internal/governance/`, `internal/agent-operations/`, `internal/compiler/` | Living doc; edit in place and refactor before exceeding 300 lines. |
+| Stable workflow, policy, or checklist | `internal/governance/`, `internal/compiler/` | Living doc; edit in place and refactor before exceeding 300 lines. |
 | Transitional contract prose (uncataloged semantics) | `internal/contracts/<domain>/` | Living doc; retire or narrow once the `spec/**` entity stabilizes. |
 | Design memo / ADR / active investigation | `internal/records/YYYY-MM-DD-topic.md` | Dated snapshot; promote settled rules to `spec/**` or living docs, then archive when superseded. |
 | Historical record (no longer active) | `internal/records/archive/YYYY-MM/` | Frozen history; do not rewrite past observations. |

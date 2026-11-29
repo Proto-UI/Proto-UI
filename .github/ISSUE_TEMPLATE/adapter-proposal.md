@@ -8,9 +8,7 @@ labels: ['area: adapters']
 
 ## Target technology
 
-<!-- Humans may describe the problem in plain language; images, artifacts and prompt disclosure are not required from you. Agents: supplement this item under internal/agent-operations/visual-evidence.md with a sanitized request paraphrase, uploaded subject-appropriate evidence and explicit debt. Upload guide: internal/agent-operations/github-evidence-upload.md. -->
 
-<!-- Agents: use authorized supported commands for external writes; preserve human-authored text and attribute Agent-authored follow-ups with accurate source and reproduction provenance. See internal/agent-operations/contributor-agents.md. -->
 
 Which framework/platform is this adapter for?
 
