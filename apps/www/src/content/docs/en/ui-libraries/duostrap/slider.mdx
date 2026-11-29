@@ -1,0 +1,141 @@
+---
+title: 'Duostrap Slider'
+description: 'A Duostrap slider supporting single-value and multi-thumb range selection with pointer drag, keyboard stepping, and Form integration.'
+---
+
+import { PrototypePreviewer } from '@/components/PrototypePreviewer';
+import ApiPropsTable from '@/components/ApiPropsTable.astro';
+import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+
+Duostrap Slider pairs the classic 20px recessed gradient track, blue gradient fill, and raised 20px button thumb with single-value and multi-thumb range selection plus built-in `Field` and `Form` support.
+
+## Preview
+
+<PrototypePreviewer
+  demoId="demo-duostrap-slider"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+## Installation
+
+Available starting in `0.3.0-rc.1` and later releases. Import scalar slider parts and multi-value `sliderValues*` parts from `@proto.ui/prototypes-duostrap/slider`.
+
+## Usage
+
+```tsx
+import {
+  DuostrapSliderRoot,
+  DuostrapSliderTrack,
+  DuostrapSliderIndicator,
+  DuostrapSliderThumb,
+} from '../proto-ui/components/react';
+
+export function Example() {
+  return (
+    <DuostrapSliderRoot defaultValue={33} min={0} max={100} step={1}>
+      <DuostrapSliderTrack>
+        <DuostrapSliderIndicator />
+        <DuostrapSliderThumb />
+      </DuostrapSliderTrack>
+    </DuostrapSliderRoot>
+  );
+}
+```
+
+- **Anatomy**: Compose `Root`, `Label`, `Track`, `Indicator`, `Thumb` (or `FieldThumb` inside `Field` / `FormField`), and `Value`; use `sliderValues*` entries for multi-thumb ranges.
+- **Pointer and keyboard**: Drag along `Track` with mouse or touch, or focus `Thumb` to step with arrow keys, `Shift` (10× step), `PageUp`/`PageDown`, and `Home`/`End` (mirrored in horizontal RTL).
+- **Controlled and Form**: Controlled sliders emit `valueChange` proposals and `valueCommit` on completion; `FieldThumb` and `Values Root` integrate with `FieldLabel`, validation, and form reset.
+
+## Examples
+
+### Range
+
+<PrototypePreviewer
+  demoId="demo-duostrap-slider-values"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### Multiple Thumbs
+
+<PrototypePreviewer
+  demoId="demo-duostrap-slider-multiple"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### Vertical
+
+<PrototypePreviewer
+  demoId="demo-duostrap-slider-vertical"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### Controlled
+
+<PrototypePreviewer
+  demoId="demo-duostrap-slider-controlled"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### Disabled
+
+<PrototypePreviewer
+  demoId="demo-duostrap-slider-disabled"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+## API
+
+### Root (Scalar)
+
+<ApiPropsTable
+  headers={{ name: 'Prop', type: 'Type', default: 'Default' }}
+  rows={[
+    { name: 'value', type: 'number | undefined', default: 'uncontrolled' },
+    { name: 'defaultValue', type: 'number', default: '0' },
+    { name: 'min', type: 'number', default: '0' },
+    { name: 'max', type: 'number', default: '100' },
+    { name: 'step', type: 'number', default: '1' },
+    { name: 'disabled', type: 'boolean', default: 'false' },
+    { name: 'readOnly', type: 'boolean', default: 'false' },
+    { name: 'orientation', type: "'horizontal' | 'vertical'", default: 'horizontal' },
+    { name: 'direction', type: "'ltr' | 'rtl'", default: 'ltr' },
+    { name: 'ariaLabel', type: 'string', default: "''" },
+    { name: 'valueText', type: 'string', default: "''" },
+  ]}
+/>
+
+### Values Root & Parts (Multi-Thumb)
+
+<ApiPropsTable
+  headers={{ name: 'Prop', type: 'Type', default: 'Default' }}
+  rows={[
+    { name: 'value', type: 'number | readonly number[]', default: 'uncontrolled' },
+    { name: 'defaultValue', type: 'number | readonly number[]', default: '0' },
+    { name: 'largeStep', type: 'number', default: '10 × step' },
+    { name: 'minStepsBetweenValues', type: 'number', default: '0' },
+    { name: 'thumbCollisionBehavior', type: "'push' | 'swap' | 'none'", default: "'push'" },
+    { name: 'required', type: 'boolean', default: 'false' },
+    { name: 'index (Thumb)', type: 'number', default: '0' },
+    { name: 'startIndex / endIndex (Indicator)', type: 'number', default: 'full span' },
+  ]}
+/>
+
+## References
+
+<SpecEntityLinks
+  directory="spec/prototypes"
+  files={[
+    'P-DUOSTRAP-SLIDER.yaml',
+    'P-DUOSTRAP-SLIDER-THUMB.yaml',
+    'P-DUOSTRAP-SLIDER-FIELD-THUMB.yaml',
+    'P-DUOSTRAP-SLIDER-VALUES.yaml',
+    'P-BASE-SLIDER.yaml',
+    'P-BASE-SLIDER-VALUES.yaml',
+  ]}
+/>

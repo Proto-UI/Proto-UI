@@ -33,25 +33,25 @@ const manualPrototypeModules: Record<string, PrototypeModuleLoader> = {
     const mod = await import('@proto.ui/prototypes-liquid-glass/text');
     registerPrototype('liquid-glass-text-root', mod.textRoot);
   },
-  'bootstrap-2-3-2-text-root': async () => {
-    const mod = await import('@proto.ui/prototypes-bootstrap-2-3-2/text');
-    registerPrototype('bootstrap-2-3-2-text-root', mod.textRoot);
+  'duostrap-text-root': async () => {
+    const mod = await import('@proto.ui/prototypes-duostrap/text');
+    registerPrototype('duostrap-text-root', mod.textRoot);
   },
-  'bootstrap-2-3-2-tabs-root': async () => {
-    const mod = await import('@proto.ui/prototypes-bootstrap-2-3-2/tabs');
-    registerPrototype('bootstrap-2-3-2-tabs-root', mod.tabsRoot);
+  'duostrap-tabs-root': async () => {
+    const mod = await import('@proto.ui/prototypes-duostrap/tabs');
+    registerPrototype('duostrap-tabs-root', mod.tabsRoot);
   },
-  'bootstrap-2-3-2-tabs-list': async () => {
-    const mod = await import('@proto.ui/prototypes-bootstrap-2-3-2/tabs');
-    registerPrototype('bootstrap-2-3-2-tabs-list', mod.tabsList);
+  'duostrap-tabs-list': async () => {
+    const mod = await import('@proto.ui/prototypes-duostrap/tabs');
+    registerPrototype('duostrap-tabs-list', mod.tabsList);
   },
-  'bootstrap-2-3-2-tabs-trigger': async () => {
-    const mod = await import('@proto.ui/prototypes-bootstrap-2-3-2/tabs');
-    registerPrototype('bootstrap-2-3-2-tabs-trigger', mod.tabsTrigger);
+  'duostrap-tabs-trigger': async () => {
+    const mod = await import('@proto.ui/prototypes-duostrap/tabs');
+    registerPrototype('duostrap-tabs-trigger', mod.tabsTrigger);
   },
-  'bootstrap-2-3-2-tabs-content': async () => {
-    const mod = await import('@proto.ui/prototypes-bootstrap-2-3-2/tabs');
-    registerPrototype('bootstrap-2-3-2-tabs-content', mod.tabsContent);
+  'duostrap-tabs-content': async () => {
+    const mod = await import('@proto.ui/prototypes-duostrap/tabs');
+    registerPrototype('duostrap-tabs-content', mod.tabsContent);
   },
   'liquid-glass-tabs-root': async () => {
     const mod = await import('@proto.ui/prototypes-liquid-glass/tabs');
@@ -69,25 +69,25 @@ const manualPrototypeModules: Record<string, PrototypeModuleLoader> = {
     const mod = await import('@proto.ui/prototypes-liquid-glass/tabs');
     registerPrototype('liquid-glass-tabs-content', mod.tabsContent);
   },
-  'bootstrap-2-3-2-select-root': async () => {
-    const mod = await import('@proto.ui/prototypes-bootstrap-2-3-2/select');
-    registerPrototype('bootstrap-2-3-2-select-root', mod.selectRoot);
+  'duostrap-select-root': async () => {
+    const mod = await import('@proto.ui/prototypes-duostrap/select');
+    registerPrototype('duostrap-select-root', mod.selectRoot);
   },
-  'bootstrap-2-3-2-select-trigger': async () => {
-    const mod = await import('@proto.ui/prototypes-bootstrap-2-3-2/select');
-    registerPrototype('bootstrap-2-3-2-select-trigger', mod.selectTrigger);
+  'duostrap-select-trigger': async () => {
+    const mod = await import('@proto.ui/prototypes-duostrap/select');
+    registerPrototype('duostrap-select-trigger', mod.selectTrigger);
   },
-  'bootstrap-2-3-2-select-value': async () => {
-    const mod = await import('@proto.ui/prototypes-bootstrap-2-3-2/select');
-    registerPrototype('bootstrap-2-3-2-select-value', mod.selectValue);
+  'duostrap-select-value': async () => {
+    const mod = await import('@proto.ui/prototypes-duostrap/select');
+    registerPrototype('duostrap-select-value', mod.selectValue);
   },
-  'bootstrap-2-3-2-select-content': async () => {
-    const mod = await import('@proto.ui/prototypes-bootstrap-2-3-2/select');
-    registerPrototype('bootstrap-2-3-2-select-content', mod.selectContent);
+  'duostrap-select-content': async () => {
+    const mod = await import('@proto.ui/prototypes-duostrap/select');
+    registerPrototype('duostrap-select-content', mod.selectContent);
   },
-  'bootstrap-2-3-2-select-item': async () => {
-    const mod = await import('@proto.ui/prototypes-bootstrap-2-3-2/select');
-    registerPrototype('bootstrap-2-3-2-select-item', mod.selectItem);
+  'duostrap-select-item': async () => {
+    const mod = await import('@proto.ui/prototypes-duostrap/select');
+    registerPrototype('duostrap-select-item', mod.selectItem);
   },
   'liquid-glass-select-root': async () => {
     const mod = await import('@proto.ui/prototypes-liquid-glass/select');
@@ -185,29 +185,29 @@ const manualPrototypeModules: Record<string, PrototypeModuleLoader> = {
     const mod = await import('@proto.ui/prototypes-brutalist/field');
     registerPrototype('brutalist-field-validity', mod.fieldValidity);
   },
-  'bootstrap-2-3-2-field-root': async () => {
-    const mod = await import('@proto.ui/prototypes-bootstrap-2-3-2/field');
-    registerPrototype('bootstrap-2-3-2-field-root', mod.fieldRoot);
+  'duostrap-field-root': async () => {
+    const mod = await import('@proto.ui/prototypes-duostrap/field');
+    registerPrototype('duostrap-field-root', mod.fieldRoot);
   },
-  'bootstrap-2-3-2-field-label': async () => {
-    const mod = await import('@proto.ui/prototypes-bootstrap-2-3-2/field');
-    registerPrototype('bootstrap-2-3-2-field-label', mod.fieldLabel);
+  'duostrap-field-label': async () => {
+    const mod = await import('@proto.ui/prototypes-duostrap/field');
+    registerPrototype('duostrap-field-label', mod.fieldLabel);
   },
-  'bootstrap-2-3-2-field-control': async () => {
-    const mod = await import('@proto.ui/prototypes-bootstrap-2-3-2/field');
-    registerPrototype('bootstrap-2-3-2-field-control', mod.fieldControl);
+  'duostrap-field-control': async () => {
+    const mod = await import('@proto.ui/prototypes-duostrap/field');
+    registerPrototype('duostrap-field-control', mod.fieldControl);
   },
-  'bootstrap-2-3-2-field-description': async () => {
-    const mod = await import('@proto.ui/prototypes-bootstrap-2-3-2/field');
-    registerPrototype('bootstrap-2-3-2-field-description', mod.fieldDescription);
+  'duostrap-field-description': async () => {
+    const mod = await import('@proto.ui/prototypes-duostrap/field');
+    registerPrototype('duostrap-field-description', mod.fieldDescription);
   },
-  'bootstrap-2-3-2-field-error': async () => {
-    const mod = await import('@proto.ui/prototypes-bootstrap-2-3-2/field');
-    registerPrototype('bootstrap-2-3-2-field-error', mod.fieldError);
+  'duostrap-field-error': async () => {
+    const mod = await import('@proto.ui/prototypes-duostrap/field');
+    registerPrototype('duostrap-field-error', mod.fieldError);
   },
-  'bootstrap-2-3-2-field-validity': async () => {
-    const mod = await import('@proto.ui/prototypes-bootstrap-2-3-2/field');
-    registerPrototype('bootstrap-2-3-2-field-validity', mod.fieldValidity);
+  'duostrap-field-validity': async () => {
+    const mod = await import('@proto.ui/prototypes-duostrap/field');
+    registerPrototype('duostrap-field-validity', mod.fieldValidity);
   },
   'liquid-glass-field-root': async () => {
     const mod = await import('@proto.ui/prototypes-liquid-glass/field');
@@ -293,25 +293,25 @@ const manualPrototypeModules: Record<string, PrototypeModuleLoader> = {
     const mod = await import('@proto.ui/prototypes-brutalist/accordion');
     registerPrototype('brutalist-accordion-content', mod.accordionContent);
   },
-  'bootstrap-2-3-2-accordion-root': async () => {
-    const mod = await import('@proto.ui/prototypes-bootstrap-2-3-2/accordion');
-    registerPrototype('bootstrap-2-3-2-accordion-root', mod.accordionRoot);
+  'duostrap-accordion-root': async () => {
+    const mod = await import('@proto.ui/prototypes-duostrap/accordion');
+    registerPrototype('duostrap-accordion-root', mod.accordionRoot);
   },
-  'bootstrap-2-3-2-accordion-item': async () => {
-    const mod = await import('@proto.ui/prototypes-bootstrap-2-3-2/accordion');
-    registerPrototype('bootstrap-2-3-2-accordion-item', mod.accordionItem);
+  'duostrap-accordion-item': async () => {
+    const mod = await import('@proto.ui/prototypes-duostrap/accordion');
+    registerPrototype('duostrap-accordion-item', mod.accordionItem);
   },
-  'bootstrap-2-3-2-accordion-heading': async () => {
-    const mod = await import('@proto.ui/prototypes-bootstrap-2-3-2/accordion');
-    registerPrototype('bootstrap-2-3-2-accordion-heading', mod.accordionHeading);
+  'duostrap-accordion-heading': async () => {
+    const mod = await import('@proto.ui/prototypes-duostrap/accordion');
+    registerPrototype('duostrap-accordion-heading', mod.accordionHeading);
   },
-  'bootstrap-2-3-2-accordion-trigger': async () => {
-    const mod = await import('@proto.ui/prototypes-bootstrap-2-3-2/accordion');
-    registerPrototype('bootstrap-2-3-2-accordion-trigger', mod.accordionTrigger);
+  'duostrap-accordion-trigger': async () => {
+    const mod = await import('@proto.ui/prototypes-duostrap/accordion');
+    registerPrototype('duostrap-accordion-trigger', mod.accordionTrigger);
   },
-  'bootstrap-2-3-2-accordion-content': async () => {
-    const mod = await import('@proto.ui/prototypes-bootstrap-2-3-2/accordion');
-    registerPrototype('bootstrap-2-3-2-accordion-content', mod.accordionContent);
+  'duostrap-accordion-content': async () => {
+    const mod = await import('@proto.ui/prototypes-duostrap/accordion');
+    registerPrototype('duostrap-accordion-content', mod.accordionContent);
   },
   'liquid-glass-accordion-root': async () => {
     const mod = await import('@proto.ui/prototypes-liquid-glass/accordion');
@@ -357,17 +357,17 @@ const manualPrototypeModules: Record<string, PrototypeModuleLoader> = {
     const mod = await import('@proto.ui/prototypes-brutalist/collapsible');
     registerPrototype('brutalist-collapsible-content', mod.collapsibleContent);
   },
-  'bootstrap-2-3-2-collapsible-root': async () => {
-    const mod = await import('@proto.ui/prototypes-bootstrap-2-3-2/collapsible');
-    registerPrototype('bootstrap-2-3-2-collapsible-root', mod.collapsibleRoot);
+  'duostrap-collapsible-root': async () => {
+    const mod = await import('@proto.ui/prototypes-duostrap/collapsible');
+    registerPrototype('duostrap-collapsible-root', mod.collapsibleRoot);
   },
-  'bootstrap-2-3-2-collapsible-trigger': async () => {
-    const mod = await import('@proto.ui/prototypes-bootstrap-2-3-2/collapsible');
-    registerPrototype('bootstrap-2-3-2-collapsible-trigger', mod.collapsibleTrigger);
+  'duostrap-collapsible-trigger': async () => {
+    const mod = await import('@proto.ui/prototypes-duostrap/collapsible');
+    registerPrototype('duostrap-collapsible-trigger', mod.collapsibleTrigger);
   },
-  'bootstrap-2-3-2-collapsible-content': async () => {
-    const mod = await import('@proto.ui/prototypes-bootstrap-2-3-2/collapsible');
-    registerPrototype('bootstrap-2-3-2-collapsible-content', mod.collapsibleContent);
+  'duostrap-collapsible-content': async () => {
+    const mod = await import('@proto.ui/prototypes-duostrap/collapsible');
+    registerPrototype('duostrap-collapsible-content', mod.collapsibleContent);
   },
   'liquid-glass-collapsible-root': async () => {
     const mod = await import('@proto.ui/prototypes-liquid-glass/collapsible');
@@ -393,9 +393,9 @@ const manualPrototypeModules: Record<string, PrototypeModuleLoader> = {
     const mod = await import('@proto.ui/prototypes-brutalist/label');
     registerPrototype('brutalist-label-root', mod.default);
   },
-  'bootstrap-2-3-2-label-root': async () => {
-    const mod = await import('@proto.ui/prototypes-bootstrap-2-3-2/label');
-    registerPrototype('bootstrap-2-3-2-label-root', mod.default);
+  'duostrap-label-root': async () => {
+    const mod = await import('@proto.ui/prototypes-duostrap/label');
+    registerPrototype('duostrap-label-root', mod.default);
   },
   'liquid-glass-label-root': async () => {
     const mod = await import('@proto.ui/prototypes-liquid-glass/label');
@@ -429,45 +429,45 @@ const manualPrototypeModules: Record<string, PrototypeModuleLoader> = {
     const mod = await import('@proto.ui/prototypes-liquid-glass/surface');
     registerPrototype('liquid-glass-surface-root', mod.default);
   },
-  'bootstrap-2-3-2-surface-root': async () => {
-    const mod = await import('@proto.ui/prototypes-bootstrap-2-3-2/surface');
-    registerPrototype('bootstrap-2-3-2-surface-root', mod.default);
+  'duostrap-surface-root': async () => {
+    const mod = await import('@proto.ui/prototypes-duostrap/surface');
+    registerPrototype('duostrap-surface-root', mod.default);
   },
-  'bootstrap-2-3-2-button': async () => {
-    const mod = await import('@proto.ui/prototypes-bootstrap-2-3-2/button');
-    registerPrototype('bootstrap-2-3-2-button', mod.default);
+  'duostrap-button': async () => {
+    const mod = await import('@proto.ui/prototypes-duostrap/button');
+    registerPrototype('duostrap-button', mod.default);
   },
-  'bootstrap-2-3-2-checkbox-root': async () => {
-    const mod = await import('@proto.ui/prototypes-bootstrap-2-3-2/checkbox');
-    registerPrototype('bootstrap-2-3-2-checkbox-root', mod.checkboxRoot);
+  'duostrap-checkbox-root': async () => {
+    const mod = await import('@proto.ui/prototypes-duostrap/checkbox');
+    registerPrototype('duostrap-checkbox-root', mod.checkboxRoot);
   },
-  'bootstrap-2-3-2-checkbox-indicator': async () => {
-    const mod = await import('@proto.ui/prototypes-bootstrap-2-3-2/checkbox');
-    registerPrototype('bootstrap-2-3-2-checkbox-indicator', mod.checkboxIndicator);
+  'duostrap-checkbox-indicator': async () => {
+    const mod = await import('@proto.ui/prototypes-duostrap/checkbox');
+    registerPrototype('duostrap-checkbox-indicator', mod.checkboxIndicator);
   },
-  'bootstrap-2-3-2-switch-root': async () => {
-    const mod = await import('@proto.ui/prototypes-bootstrap-2-3-2/switch');
-    registerPrototype('bootstrap-2-3-2-switch-root', mod.switchRoot);
+  'duostrap-switch-root': async () => {
+    const mod = await import('@proto.ui/prototypes-duostrap/switch');
+    registerPrototype('duostrap-switch-root', mod.switchRoot);
   },
-  'bootstrap-2-3-2-switch-thumb': async () => {
-    const mod = await import('@proto.ui/prototypes-bootstrap-2-3-2/switch');
-    registerPrototype('bootstrap-2-3-2-switch-thumb', mod.switchThumb);
+  'duostrap-switch-thumb': async () => {
+    const mod = await import('@proto.ui/prototypes-duostrap/switch');
+    registerPrototype('duostrap-switch-thumb', mod.switchThumb);
   },
-  'bootstrap-2-3-2-toggle': async () => {
-    const mod = await import('@proto.ui/prototypes-bootstrap-2-3-2/toggle');
-    registerPrototype('bootstrap-2-3-2-toggle', mod.toggle);
+  'duostrap-toggle': async () => {
+    const mod = await import('@proto.ui/prototypes-duostrap/toggle');
+    registerPrototype('duostrap-toggle', mod.toggle);
   },
-  'bootstrap-2-3-2-input-root': async () => {
-    const mod = await import('@proto.ui/prototypes-bootstrap-2-3-2/input');
-    registerPrototype('bootstrap-2-3-2-input-root', mod.inputRoot);
+  'duostrap-input-root': async () => {
+    const mod = await import('@proto.ui/prototypes-duostrap/input');
+    registerPrototype('duostrap-input-root', mod.inputRoot);
   },
-  'bootstrap-2-3-2-textarea-root': async () => {
-    const mod = await import('@proto.ui/prototypes-bootstrap-2-3-2/textarea');
-    registerPrototype('bootstrap-2-3-2-textarea-root', mod.textareaRoot);
+  'duostrap-textarea-root': async () => {
+    const mod = await import('@proto.ui/prototypes-duostrap/textarea');
+    registerPrototype('duostrap-textarea-root', mod.textareaRoot);
   },
-  'bootstrap-2-3-2-separator-root': async () => {
-    const mod = await import('@proto.ui/prototypes-bootstrap-2-3-2/separator');
-    registerPrototype('bootstrap-2-3-2-separator-root', mod.separatorRoot);
+  'duostrap-separator-root': async () => {
+    const mod = await import('@proto.ui/prototypes-duostrap/separator');
+    registerPrototype('duostrap-separator-root', mod.separatorRoot);
   },
   'liquid-glass-toggle': async () => {
     const mod = await import('@proto.ui/prototypes-liquid-glass/toggle');

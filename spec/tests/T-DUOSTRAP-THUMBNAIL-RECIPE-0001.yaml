@@ -1,0 +1,38 @@
+id: T-DUOSTRAP-THUMBNAIL-RECIPE-0001
+type: test
+title: Existing Bootstrap Surface and Text Thumbnail recipes
+status: draft
+since: 0.3.0-alpha.1
+lifecycleRationale:
+  en: Source and actual Adapter controls for a user-directed visual repair; exact-source browser imagery and independent acceptance remain pending.
+summary: Verifies existing passive recipes without a new component or interaction owner.
+cases:
+  - id: T-DUOSTRAP-THUMBNAIL-RECIPE-0001-CASE-SURFACE
+    title: Explicit paint and native slot ownership
+    covers: [P-DUOSTRAP-SURFACE-PASSIVE, P-DUOSTRAP-SURFACE-PROJECTION]
+    expectation: Explicit outline-raised selects the historical border and depth; defaults remain neutral and source native nodes survive without role or tabindex.
+  - id: T-DUOSTRAP-THUMBNAIL-RECIPE-0001-CASE-TEXT
+    title: Historical scalable body and heading metrics
+    covers: [P-DUOSTRAP-TEXT-PROJECTION]
+    expectation: Actual family Text and physical CSS map sm-normal to 14/20 and 2xl-relaxed to 24.5/40 at a 16px root.
+implementations:
+  - id: bootstrap-existing-thumbnail-recipe
+    kind: module-test
+    status: passing
+    path: packages/prototypes/duostrap/test/thumbnail.test.ts
+    required: true
+    consumesCases:
+      [
+        T-DUOSTRAP-THUMBNAIL-RECIPE-0001-CASE-SURFACE,
+        T-DUOSTRAP-THUMBNAIL-RECIPE-0001-CASE-TEXT,
+      ]
+    exercises: [P-DUOSTRAP-SURFACE, P-DUOSTRAP-TEXT]
+verifies:
+  prototypes: [P-DUOSTRAP-SURFACE, P-DUOSTRAP-TEXT]
+exercises:
+  prototypes: [P-DUOSTRAP-SURFACE, P-DUOSTRAP-TEXT]
+revisions:
+  - version: 0.3.0-alpha.1
+    change: introduced
+    summary: Added finite existing-recipe and native-owner controls; native pixels remain separate.
+tags: [test, duostrap, surface, text, visual]

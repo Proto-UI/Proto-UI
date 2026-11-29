@@ -10,11 +10,11 @@ import * as brutalist1 from '../../brutalist/src/tree';
 import * as brutalist2 from '../../brutalist/src/message-scroller';
 import * as brutalist3 from '../../brutalist/src/data-table';
 import * as brutalist4 from '../../brutalist/src/date-picker';
-import * as bootstrap0 from '../../bootstrap-2-3-2/src/carousel';
-import * as bootstrap1 from '../../bootstrap-2-3-2/src/tree';
-import * as bootstrap2 from '../../bootstrap-2-3-2/src/message-scroller';
-import * as bootstrap3 from '../../bootstrap-2-3-2/src/data-table';
-import * as bootstrap4 from '../../bootstrap-2-3-2/src/date-picker';
+import * as bootstrap0 from '../../duostrap/src/carousel';
+import * as bootstrap1 from '../../duostrap/src/tree';
+import * as bootstrap2 from '../../duostrap/src/message-scroller';
+import * as bootstrap3 from '../../duostrap/src/data-table';
+import * as bootstrap4 from '../../duostrap/src/date-picker';
 import * as liquid0 from '../../liquid-glass/src/carousel';
 import * as liquid1 from '../../liquid-glass/src/tree';
 import * as liquid2 from '../../liquid-glass/src/message-scroller';
@@ -23,7 +23,7 @@ import * as liquid4 from '../../liquid-glass/src/date-picker';
 const families = {
   'shadcn': [shadcn0, shadcn1, shadcn2, shadcn3, shadcn4],
   'brutalist': [brutalist0, brutalist1, brutalist2, brutalist3, brutalist4],
-  'bootstrap-2-3-2': [bootstrap0, bootstrap1, bootstrap2, bootstrap3, bootstrap4],
+  'duostrap': [bootstrap0, bootstrap1, bootstrap2, bootstrap3, bootstrap4],
   'liquid-glass': [liquid0, liquid1, liquid2, liquid3, liquid4],
 };
 const roots: HTMLElement[] = [];
@@ -52,7 +52,7 @@ const controls = [
 const pressToken = {
   shadcn: 'translate-y-px',
   brutalist: 'translate-x-1',
-  'bootstrap-2-3-2': 'shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]',
+  'duostrap': 'shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]',
   'liquid-glass': 'shadow-xs',
 };
 // Registered feedback vocabularies differ per family and consumer: web-exposed
@@ -79,7 +79,7 @@ const disabledTokens = (family: string, component: string, part: string): string
     // Liquid disabled commands withdraw optional material without whole-control
     // opacity (README: no opacity suppression for disabled commands).
     return ['data-[disabled]:cursor-default', 'data-[disabled]:shadow-none'];
-  if (family === 'bootstrap-2-3-2')
+  if (family === 'duostrap')
     return component === 'carousel'
       ? ['data-[disabled]:cursor-default']
       : ['data-[disabled]:opacity-65'];
@@ -110,13 +110,13 @@ const pressedTokens = (family: string, component: string, part: string): string[
     // Flat grid day cell aligned with brutalist-calendar-day; no raised press translation.
     return [];
   const token = `data-[pressed]:not-[data-disabled]:${pressToken[family as keyof typeof pressToken]}`;
-  if (family === 'bootstrap-2-3-2') {
+  if (family === 'duostrap') {
     if (component === 'message-scroller')
       // Jump consumes the shared Button recipe whose press paint is unguarded.
-      return [`data-[pressed]:${pressToken['bootstrap-2-3-2']}`];
+      return [`data-[pressed]:${pressToken['duostrap']}`];
     if (part === 'day')
       return [
-        `data-[pressed]:not-[data-disabled]:not-[data-selected]:${pressToken['bootstrap-2-3-2']}`,
+        `data-[pressed]:not-[data-disabled]:not-[data-selected]:${pressToken['duostrap']}`,
       ];
   }
   return [token];
@@ -312,7 +312,7 @@ for (const [family, modules] of Object.entries(families)) {
         expect(root.getExposes().value.get()).toBe('2026-10-12');
         expect(root.getExposes().open.get()).toBe(false);
         expect(exposed.selected.get()).toBe(true);
-        if (family === 'bootstrap-2-3-2') {
+        if (family === 'duostrap') {
           // Selected paint is interaction-resolved: the variant carries the
           // shared primary text/border recipe while the fill applies live.
           expect(tokens().some((token: string) => token.startsWith('data-[selected]:'))).toBe(true);

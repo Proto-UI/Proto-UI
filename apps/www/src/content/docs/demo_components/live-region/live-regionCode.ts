@@ -2,7 +2,7 @@ import { formatCode } from '../../../../utils/conversionUtils';
 import type { RuntimeId } from '@/components/PrototypePreviewer/runtimes/ids';
 
 type FamilyConfig = Readonly<{
-  id: 'shadcn' | 'brutalist' | 'bootstrap-2-3-2' | 'liquid-glass';
+  id: 'shadcn' | 'brutalist' | 'duostrap' | 'liquid-glass';
   pkg: string;
   exportName: string;
   tagName: string;
@@ -25,10 +25,10 @@ const FAMILIES: readonly FamilyConfig[] = [
     componentName: 'BrutalistLiveRegionRoot',
   },
   {
-    id: 'bootstrap-2-3-2',
-    pkg: '@proto.ui/prototypes-bootstrap-2-3-2/live-region',
+    id: 'duostrap',
+    pkg: '@proto.ui/prototypes-duostrap/live-region',
     exportName: 'liveRegionRoot',
-    tagName: 'bootstrap-2-3-2-live-region-root',
+    tagName: 'duostrap-live-region-root',
     componentName: 'BootstrapLiveRegionRoot',
   },
   {

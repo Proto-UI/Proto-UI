@@ -389,14 +389,14 @@ it('returns focus to the current Homepage opener after dismissing a replacement 
 });
 
 it('keeps Bootstrap Homepage Search materializable with the registered Dialog and Command', async () => {
-  const { owner, root } = mount('bootstrap-2-3-2', true);
-  const view = await prepare(owner, 'bootstrap-2-3-2', 'wc', 1);
+  const { owner, root } = mount('duostrap', true);
+  const view = await prepare(owner, 'duostrap', 'wc', 1);
   view.activate();
-  expect(root.dataset.searchFamily).toBe('bootstrap-2-3-2');
+  expect(root.dataset.searchFamily).toBe('duostrap');
   owner.open();
   await vi.waitFor(() => expect(editor(1).isConnected).toBe(true));
-  expect(surface(1, 'panel').dataset.projectionPrototype).toBe('bootstrap-2-3-2-dialog-content');
-  expect(surface(1, 'command').dataset.projectionPrototype).toBe('bootstrap-2-3-2-command-root');
+  expect(surface(1, 'panel').dataset.projectionPrototype).toBe('duostrap-dialog-content');
+  expect(surface(1, 'command').dataset.projectionPrototype).toBe('duostrap-command-root');
   surface(1, 'close').click();
   await vi.waitFor(() => expectClosed(1));
 });

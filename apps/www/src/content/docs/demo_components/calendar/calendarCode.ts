@@ -1,7 +1,7 @@
 import { formatCode } from '../../../../utils/conversionUtils';
 import type { RuntimeId } from '@/components/PrototypePreviewer/runtimes/ids';
 
-type FamilyId = 'shadcn' | 'brutalist' | 'bootstrap-2-3-2' | 'liquid-glass';
+type FamilyId = 'shadcn' | 'brutalist' | 'duostrap' | 'liquid-glass';
 
 const FAMILIES: ReadonlyArray<{
   id: FamilyId;
@@ -28,9 +28,9 @@ const FAMILIES: ReadonlyArray<{
     styleProfileJs: '',
   },
   {
-    id: 'bootstrap-2-3-2',
-    pkg: '@proto.ui/prototypes-bootstrap-2-3-2/calendar',
-    tagPrefix: 'proto-ui-bootstrap-2-3-2',
+    id: 'duostrap',
+    pkg: '@proto.ui/prototypes-duostrap/calendar',
+    tagPrefix: 'proto-ui-duostrap',
     classAttr: '',
     styleProfileProp: '',
     styleProfileJs: '',

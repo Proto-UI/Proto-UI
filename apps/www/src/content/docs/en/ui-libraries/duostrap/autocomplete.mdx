@@ -1,0 +1,131 @@
+---
+title: 'Autocomplete'
+description: 'A Duostrap text input with filterable suggestions and free-text submission.'
+---
+
+import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreviewer.astro';
+import ApiPropsTable from '@/components/ApiPropsTable.astro';
+import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+
+Duostrap Autocomplete pairs classic 30px form controls with a `.typeahead` suggestion menu — preserving the signature blue focus glow, gradient button states, and blue gradient active row — on top of shared Base Autocomplete semantics.
+
+## Preview
+
+<PrototypePreviewer
+  demoId="demo-duostrap-autocomplete"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+## Installation
+
+Available starting in `0.3.0-rc.1` and later releases (`@proto.ui/prototypes-duostrap/autocomplete`).
+
+## Usage
+
+```html
+<proto-ui-duostrap-autocomplete-root a11y-label="Framework">
+  <proto-ui-duostrap-autocomplete-input
+    placeholder="Search frameworks…"
+  ></proto-ui-duostrap-autocomplete-input>
+  <proto-ui-duostrap-autocomplete-trigger
+    >Options</proto-ui-duostrap-autocomplete-trigger
+  >
+  <proto-ui-duostrap-autocomplete-content>
+    <proto-ui-duostrap-autocomplete-item
+      value="next"
+      text-value="Next.js"
+      keywords="react ssr"
+    >
+      Next.js
+    </proto-ui-duostrap-autocomplete-item>
+    <proto-ui-duostrap-autocomplete-item
+      value="astro"
+      text-value="Astro"
+      keywords="islands static"
+    >
+      Astro
+    </proto-ui-duostrap-autocomplete-item>
+    <proto-ui-duostrap-autocomplete-empty
+      >No matching frameworks.</proto-ui-duostrap-autocomplete-empty
+    >
+  </proto-ui-duostrap-autocomplete-content>
+</proto-ui-duostrap-autocomplete-root>
+```
+
+### Parts and behavior
+
+- **Parts**: Compose `Root`, `Input`, `Trigger`, `Content`, `Item`, and `Empty`.
+- **Committed value vs. query**: `value` holds committed text while `inputValue` holds the live query. Selecting a suggestion commits `textValue`; pressing `Enter` without an active option commits free text.
+- **Filtering, keyboard, and IME**: Built-in filtering folds case and diacritics across `textValue` and `keywords`; focus stays in `Input` during arrow navigation and IME composition never prematurely commits an item.
+
+## Examples
+
+### Keywords and diacritic-insensitive search
+
+<PrototypePreviewer
+  demoId="demo-duostrap-autocomplete-keywords"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### Trigger-less free-text submission
+
+<PrototypePreviewer
+  demoId="demo-duostrap-autocomplete-free-text"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### Disabled and read-only states
+
+<PrototypePreviewer
+  demoId="demo-duostrap-autocomplete-disabled"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+## API
+
+### Root
+
+Pass `value`, `inputValue`, or `open` for independent controlled state. Exposed events: `valueChange`, `inputValueChange`, `openChange`. Exposed methods: `openPopup()`, `close()`, `setInputValue()`, `select()`.
+
+<ApiPropsTable
+  headers={{ name: 'Prop', type: 'Type', default: 'Default' }}
+  rows={[
+    { name: 'value', type: 'string', default: '—' },
+    { name: 'defaultValue', type: 'string', default: "''" },
+    { name: 'inputValue', type: 'string', default: '—' },
+    { name: 'defaultInputValue', type: 'string', default: "''" },
+    { name: 'open', type: 'boolean', default: '—' },
+    { name: 'defaultOpen', type: 'boolean', default: 'false' },
+    { name: 'disabled', type: 'boolean', default: 'false' },
+    { name: 'readOnly', type: 'boolean', default: 'false' },
+    { name: 'filter', type: 'boolean', default: 'true' },
+    { name: 'loop', type: 'boolean', default: 'true' },
+    { name: 'a11yLabel', type: 'string', default: "''" },
+  ]}
+/>
+
+### Other parts
+
+<ApiPropsTable
+  headers={{ name: 'Part / Prop', type: 'Type', default: 'Default' }}
+  rows={[
+    { name: 'Input · placeholder / a11yLabel / name', type: 'string', default: "''" },
+    { name: 'Trigger · disabled', type: 'boolean', default: 'false' },
+    { name: 'Content · side', type: "'top' | 'right' | 'bottom' | 'left'", default: "'bottom'" },
+    { name: 'Content · align', type: "'start' | 'center' | 'end'", default: "'start'" },
+    { name: 'Content · sideOffset / collisionPadding', type: 'number', default: '2 / 8' },
+    { name: 'Item · value / textValue / keywords', type: 'string', default: "''" },
+    { name: 'Item · disabled', type: 'boolean', default: 'false' },
+  ]}
+/>
+
+## References
+
+<SpecEntityLinks
+  directory="spec/prototypes"
+  files={['P-DUOSTRAP-AUTOCOMPLETE.yaml', 'P-BASE-AUTOCOMPLETE.yaml']}
+/>

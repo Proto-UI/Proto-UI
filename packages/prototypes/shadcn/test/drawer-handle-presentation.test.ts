@@ -3,7 +3,7 @@ import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-comp
 import * as base from '../../base/src/drawer';
 import * as shadcn from '../src/drawer';
 import * as brutalist from '../../brutalist/src/drawer';
-import * as bootstrap from '../../bootstrap-2-3-2/src/drawer';
+import * as bootstrap from '../../duostrap/src/drawer';
 import * as glass from '../../liquid-glass/src/drawer';
 import {
   renderProtoStyleTokenCss,

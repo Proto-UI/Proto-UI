@@ -7,8 +7,8 @@ import ShadcnSurface from '@proto.ui/prototypes-shadcn/surface';
 import BrutalistSurface from '@proto.ui/prototypes-brutalist/surface';
 import ShadcnText from '@proto.ui/prototypes-shadcn/text';
 import BrutalistText from '@proto.ui/prototypes-brutalist/text';
-import BootstrapSurface from '@proto.ui/prototypes-bootstrap-2-3-2/surface';
-import BootstrapText from '@proto.ui/prototypes-bootstrap-2-3-2/text';
+import BootstrapSurface from '@proto.ui/prototypes-duostrap/surface';
+import BootstrapText from '@proto.ui/prototypes-duostrap/text';
 import {
   linkSurfaceProps,
   navbarLinkContext,
@@ -114,7 +114,7 @@ export function initSiteNativeControls(
   for (const [family, surface, text] of [
     ['shadcn', ShadcnSurface, ShadcnText],
     ['brutalist', BrutalistSurface, BrutalistText],
-    ['bootstrap-2-3-2', BootstrapSurface, BootstrapText],
+    ['duostrap', BootstrapSurface, BootstrapText],
   ] as const) {
     for (const [part, proto] of [
       ['surface', surface],

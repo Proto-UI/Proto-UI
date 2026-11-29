@@ -48,7 +48,7 @@ cases:
   - id: T-FEEDBACK-RESIDENT-MOTION-0001-CASE-PROGRESS-WIDTH
     title: Bootstrap Progress consumes the shared width declaration through its actual Base owner
     covers:
-      - P-BOOTSTRAP-2-3-2-PROGRESS-WIDTH
+      - P-DUOSTRAP-PROGRESS-WIDTH
     expectation: source-family-owner-to-width-projection
 implementations:
   - id: resident-model
@@ -99,12 +99,12 @@ implementations:
   - id: bootstrap-progress-width-source
     kind: workspace-check
     status: planned
-    path: packages/prototypes/bootstrap-2-3-2/test/progress-width-motion.browser.test.ts
+    path: packages/prototypes/duostrap/test/progress-width-motion.browser.test.ts
     required: true
     consumesCases: [T-FEEDBACK-RESIDENT-MOTION-0001-CASE-PROGRESS-WIDTH]
 exercises:
   prototypes:
-    - id: P-BOOTSTRAP-2-3-2-PROGRESS
+    - id: P-DUOSTRAP-PROGRESS
       since: 0.3.0-alpha.2
 verifies:
   contracts:

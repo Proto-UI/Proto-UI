@@ -70,7 +70,7 @@ implementations:
       - P-BASE-ASYNC-REGION
       - P-SHADCN-ASYNC-REGION
       - P-BRUTALIST-ASYNC-REGION
-      - P-BOOTSTRAP-2-3-2-ASYNC-REGION
+      - P-DUOSTRAP-ASYNC-REGION
       - P-LIQUID-GLASS-ASYNC-REGION
     notes:
       - Authored but unexecuted. Base, Shadcn and Brutalist each have default and initially-busy cases. Bootstrap and Liquid Glass each add two optional 0.4/WIP source samples when PUI_ASYNC_REGION_INCLUDE_WIP=1; these samples do not admit product support.

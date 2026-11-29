@@ -50,19 +50,19 @@ const brutalistIndex: brutalistProps = { index: 0 };
 declare const brutalistExposed: brutalistExposes;
 // @ts-expect-error An empty exposes surface cannot be used as an interactive state.
 brutalistExposed.selected.get();
-import * as bootstrap232 from '../../bootstrap-2-3-2/src/data-table';
-type bootstrap232Props = ProtoAdapterProps<typeof bootstrap232.dataTableHeaderRow>;
-type bootstrap232Exposes = ProtoAdapterExposes<typeof bootstrap232.dataTableHeaderRow>;
-type bootstrap232ExactProps = Assert<ExactEmpty<bootstrap232Props>>;
-type bootstrap232ExactExposes = Assert<ExactEmpty<bootstrap232Exposes>>;
-const bootstrap232Valid: bootstrap232Props = {};
+import * as duostrap from '../../duostrap/src/data-table';
+type duostrapProps = ProtoAdapterProps<typeof duostrap.dataTableHeaderRow>;
+type duostrapExposes = ProtoAdapterExposes<typeof duostrap.dataTableHeaderRow>;
+type duostrapExactProps = Assert<ExactEmpty<duostrapProps>>;
+type duostrapExactExposes = Assert<ExactEmpty<duostrapExposes>>;
+const duostrapValid: duostrapProps = {};
 // @ts-expect-error HeaderRow is a static structural identity, not the legacy header prop.
-const bootstrap232Header: bootstrap232Props = { header: true };
+const duostrapHeader: duostrapProps = { header: true };
 // @ts-expect-error HeaderRow never identifies a data slot.
-const bootstrap232Index: bootstrap232Props = { index: 0 };
-declare const bootstrap232Exposed: bootstrap232Exposes;
+const duostrapIndex: duostrapProps = { index: 0 };
+declare const duostrapExposed: duostrapExposes;
 // @ts-expect-error An empty exposes surface cannot be used as an interactive state.
-bootstrap232Exposed.selected.get();
+duostrapExposed.selected.get();
 import * as liquidglass from '../../liquid-glass/src/data-table';
 type liquidglassProps = ProtoAdapterProps<typeof liquidglass.dataTableHeaderRow>;
 type liquidglassExposes = ProtoAdapterExposes<typeof liquidglass.dataTableHeaderRow>;

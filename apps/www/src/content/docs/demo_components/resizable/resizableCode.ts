@@ -2,7 +2,7 @@ import { formatCode } from '../../../../utils/conversionUtils';
 import type { RuntimeId } from '@/components/PrototypePreviewer/runtimes/ids';
 
 interface FamilyCodeConfig {
-  id: 'shadcn' | 'brutalist' | 'bootstrap-2-3-2' | 'liquid-glass';
+  id: 'shadcn' | 'brutalist' | 'duostrap' | 'liquid-glass';
   tagPrefix: string;
   componentPrefix: string;
   outerClass: string;
@@ -42,9 +42,9 @@ const FAMILIES: readonly FamilyCodeConfig[] = [
     wrapBackdrop: false,
   },
   {
-    id: 'bootstrap-2-3-2',
-    tagPrefix: 'proto-ui-bootstrap-2-3-2-resizable',
-    componentPrefix: 'Bootstrap232Resizable',
+    id: 'duostrap',
+    tagPrefix: 'proto-ui-duostrap-resizable',
+    componentPrefix: 'DuostrapResizable',
     outerClass:
       'h-56 w-full max-w-md rounded-[4px] border border-[#ccc] bg-background shadow-[0_1px_3px_rgb(0_0_0/5.5%)] overflow-hidden',
     wideOuterClass:

@@ -1,13 +1,13 @@
 ---
 import { renderProtoStyleTokenCss } from '../../../../../../packages/cli/src/services/proto-style-css';
 import { DRAFT_FAMILY_STYLE_TOKENS } from '../../../../../../packages/cli/src/generated/draft-family-style-tokens';
-import { renderThemeCss } from '../../../../../../packages/prototypes/bootstrap-2-3-2/src/theme';
+import { renderThemeCss } from '../../../../../../packages/prototypes/duostrap/src/theme';
 
 // Generated from real Prototype feedback; no site reset or component stylesheet.
-const tokens = [...DRAFT_FAMILY_STYLE_TOKENS['bootstrap-2-3-2']];
+const tokens = [...DRAFT_FAMILY_STYLE_TOKENS['duostrap']];
 const themeCss = renderThemeCss({
-  lightSelector: '[data-family="bootstrap-2-3-2"]',
-  darkSelector: '[data-theme="dark"] [data-family="bootstrap-2-3-2"]',
+  lightSelector: '[data-family="duostrap"]',
+  darkSelector: '[data-theme="dark"] [data-family="duostrap"]',
 });
 ---
 
@@ -17,7 +17,7 @@ const themeCss = renderThemeCss({
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width" />
     <meta name="robots" content="noindex, nofollow" />
-    <title>Bootstrap 2.3.2: real Base state and text controls</title>
+    <title>Duostrap: real Base state and text controls</title>
     <style
       is:global
       data-source-projection-css
@@ -31,7 +31,7 @@ const themeCss = renderThemeCss({
   <body>
     <main>
       <header>
-        <p>Draft Bootstrap 2.3.2 · eight Base-inheriting parts</p>
+        <p>Draft Duostrap · eight Base-inheriting parts</p>
         <h1>State, context and real text editing</h1>
         <p>
           Checkbox Root/Indicator, Switch Root/Thumb, Toggle, Input, Textarea and Separator through
@@ -43,7 +43,7 @@ const themeCss = renderThemeCss({
           upstream 2.3.2 plugins. This fixture establishes no native or Compiler conformance.
         </p>
       </header>
-      <section data-family="bootstrap-2-3-2" class="runtime-grid">
+      <section data-family="duostrap" class="runtime-grid">
         {
           ['wc', 'react', 'vue', 'vue2'].map((runtime) => (
             <article data-runtime-card={runtime}>
@@ -75,7 +75,7 @@ const themeCss = renderThemeCss({
         inputRoot,
         textareaRoot,
         separatorRoot,
-      } from '@proto.ui/prototypes-bootstrap-2-3-2';
+      } from '@proto.ui/prototypes-duostrap';
       import { registerPrototype } from '../../../components/PrototypePreviewer/registry';
       import { renderDemo } from '../../../components/PrototypePreviewer/demo-renderer';
       import type {

@@ -10,7 +10,7 @@ type FamilyMeta = {
   supportsIconToggle: boolean;
 };
 
-const FAMILIES: Record<'shadcn' | 'brutalist' | 'bootstrap-2-3-2' | 'liquid-glass', FamilyMeta> = {
+const FAMILIES: Record<'shadcn' | 'brutalist' | 'duostrap' | 'liquid-glass', FamilyMeta> = {
   shadcn: {
     prefix: 'demo-shadcn-tree',
     wcTagPrefix: 'proto-ui-shadcn-tree',
@@ -27,11 +27,11 @@ const FAMILIES: Record<'shadcn' | 'brutalist' | 'bootstrap-2-3-2' | 'liquid-glas
     supportsStyleProfile: false,
     supportsIconToggle: true,
   },
-  'bootstrap-2-3-2': {
-    prefix: 'demo-bootstrap-2-3-2-tree',
-    wcTagPrefix: 'proto-ui-bootstrap-2-3-2-tree',
-    componentPrefix: 'Bootstrap232Tree',
-    importPath: '@proto.ui/prototypes-bootstrap-2-3-2/tree',
+  'duostrap': {
+    prefix: 'demo-duostrap-tree',
+    wcTagPrefix: 'proto-ui-duostrap-tree',
+    componentPrefix: 'DuostrapTree',
+    importPath: '@proto.ui/prototypes-duostrap/tree',
     supportsStyleProfile: false,
     supportsIconToggle: false,
   },

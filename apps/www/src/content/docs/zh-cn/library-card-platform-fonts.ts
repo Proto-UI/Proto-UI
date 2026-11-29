@@ -9,7 +9,7 @@ export async function readLibraryPlatformFonts(
     | 'shadcn'
     | 'lucide'
     | 'brutalist'
-    | 'bootstrap-2-3-2'
+    | 'duostrap'
     | 'liquid-glass' = 'brutalist'
 ) {
   let session: CDPSession | undefined;

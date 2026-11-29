@@ -22,7 +22,7 @@ criteria:
       en: Preserve the existing horizontal-or-vertical prop and its normalization. Extend the typed hook state contract with orientation matching the existing string state. Borrowed state operations retain C-AS-HOOK-0007 semantics. Family recipes compose Base once and only read its orientation; they must not infer it from DOM or install independent orientation, keyboard or collection ownership.
   - id: P-BASE-TOGGLE-GROUP-LAYOUT
     text:
-      en: Shadcn, Brutalist, Bootstrap 2.3.2 and Liquid Glass root projections arrange vertical items in a column and retain the existing horizontal row when omitted or horizontal. Reversible prop changes withdraw the previous direction contribution without resetting selection, membership or focus ownership. This slice adds no selection, size, variant or spacing behavior and does not claim complete upstream visual parity.
+      en: Shadcn, Brutalist, Duostrap and Liquid Glass root projections arrange vertical items in a column and retain the existing horizontal row when omitted or horizontal. Reversible prop changes withdraw the previous direction contribution without resetting selection, membership or focus ownership. This slice adds no selection, size, variant or spacing behavior and does not claim complete upstream visual parity.
   - id: P-BASE-TOGGLE-GROUP-EVIDENCE
     text:
       en: Verify initial and dynamic axes, default horizontal preservation, invalid and empty prop normalization, typed hook boundaries, selection retention and orientation-aware navigation separately from real-host geometry and screenshots. Synthetic host checks alone cannot admit complete visual or native and Compiler conformance.
@@ -43,7 +43,7 @@ sources:
   - path: packages/prototypes/base/src/toggle-group/types.ts
   - path: packages/prototypes/shadcn/src/toggle-group/root.proto.ts
   - path: packages/prototypes/brutalist/src/toggle-group/root.proto.ts
-  - path: packages/prototypes/bootstrap-2-3-2/src/toggle-group/root.proto.ts
+  - path: packages/prototypes/duostrap/src/toggle-group/root.proto.ts
   - path: packages/prototypes/liquid-glass/src/toggle-group/root.proto.ts
 dependsOn:
   contracts:

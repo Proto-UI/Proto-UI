@@ -53,7 +53,7 @@ async function createTempProject(name: string, packageJson: Record<string, unkno
 }
 
 describe('@proto.ui/cli', () => {
-  it.each(['bootstrap-2-3-2', 'liquid-glass'])(
+  it.each(['duostrap', 'liquid-glass'])(
     'rejects private %s Surface before planning an install or writing a facade',
     async (family) => {
       const dir = await createTempProject('private-surface', {
@@ -140,7 +140,7 @@ describe('@proto.ui/cli', () => {
   it('keeps installation packages separate from family import paths', () => {
     for (const entry of Object.values(COMPONENT_REGISTRY)) {
       expect(entry.importPath).toBe(
-        `${entry.packageName}/${entry.id.replace(/^(?:base|shadcn|brutalist|bootstrap-2-3-2|liquid-glass)-/, '')}`
+        `${entry.packageName}/${entry.id.replace(/^(?:base|shadcn|brutalist|duostrap|liquid-glass)-/, '')}`
       );
       expect(entry.importPath).not.toBe(entry.packageName);
     }

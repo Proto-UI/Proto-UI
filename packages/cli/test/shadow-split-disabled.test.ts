@@ -13,11 +13,11 @@ import {
   renderProtoShadowSplitStyleArtifact,
   renderProtoStyleTokenCss,
 } from '../src/services/proto-style-css';
-import { toggle as bootstrapToggle } from '../../prototypes/bootstrap-2-3-2/src/toggle';
+import { toggle as bootstrapToggle } from '../../prototypes/duostrap/src/toggle';
 import {
   drawerRoot as bootstrapDrawerRoot,
   drawerTrigger as bootstrapDrawerTrigger,
-} from '../../prototypes/bootstrap-2-3-2/src/drawer';
+} from '../../prototypes/duostrap/src/drawer';
 
 let serial = 0;
 const name = () => `cli-disabled-${++serial}`;
@@ -135,7 +135,7 @@ describe('public split disabled token boundary', () => {
 describe('helper-carried Rule stylesheet equivalence', () => {
   it('provides distinct active background and shadow rules for the actual Toggle recipe', async () => {
     const tokens = (await collectProtoStyleTokens(
-      'packages/prototypes/bootstrap-2-3-2/src/toggle'
+      'packages/prototypes/duostrap/src/toggle'
     )) as string[];
     const C = AdaptToWebComponent(bootstrapToggle, { registerAs: name() });
     const host = new C();
@@ -283,7 +283,7 @@ describe('helper-carried Rule stylesheet equivalence', () => {
 
   it('provides distinct pressed background and shadow rules for helper-carried button lowering', async () => {
     const tokens = (await collectProtoStyleTokens(
-      'packages/prototypes/bootstrap-2-3-2/src/drawer'
+      'packages/prototypes/duostrap/src/drawer'
     )) as string[];
     const Root = AdaptToWebComponent(bootstrapDrawerRoot, { registerAs: name() });
     const Trigger = AdaptToWebComponent(bootstrapDrawerTrigger, { registerAs: name() });

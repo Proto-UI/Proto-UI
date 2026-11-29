@@ -1,0 +1,169 @@
+---
+title: 'Tabs'
+description: 'A Duostrap tabbed interface preserving classic pixel metrics, vertical .tabs-left layout, dark mode adaptation, and underline styling.'
+---
+
+import { PrototypePreviewer } from '@/components/PrototypePreviewer';
+import ApiPropsTable from '@/components/ApiPropsTable.astro';
+import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+
+Duostrap Tabs reproduces classic Duostrap `nav-tabs` pixel metrics (`12px`/`8px` padding, `4px` upper/left corners, `14px`/`20px` type, `#08c`/`#005580` hover links) with dark-mode adaptation over [Base Tabs](/en/ui-libraries/base/tabs/) keyboard and selection semantics.
+
+## Preview
+
+<PrototypePreviewer
+  demoId="demo-duostrap-tabs"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+## Installation
+
+Available directly from workspace source at `@proto.ui/prototypes-duostrap/tabs`.
+
+```ts
+import {
+  tabsRoot,
+  tabsList,
+  tabsTrigger,
+  tabsContent,
+  tabsIndicator,
+} from '@proto.ui/prototypes-duostrap/tabs';
+```
+
+## Usage
+
+```html
+<wc-duostrap-tabs-root default-value="overview">
+  <wc-duostrap-tabs-list>
+    <wc-duostrap-tabs-trigger value="overview">Overview</wc-duostrap-tabs-trigger>
+    <wc-duostrap-tabs-trigger value="analytics">Analytics</wc-duostrap-tabs-trigger>
+  </wc-duostrap-tabs-list>
+  <wc-duostrap-tabs-content value="overview"
+    >Overview content.</wc-duostrap-tabs-content
+  >
+  <wc-duostrap-tabs-content value="analytics"
+    >Analytics content.</wc-duostrap-tabs-content
+  >
+</wc-duostrap-tabs-root>
+```
+
+### Composition
+
+```text
+TabsRoot
+├── TabsList
+│   ├── TabsTrigger
+│   └── TabsTrigger
+├── TabsContent
+└── TabsContent
+```
+
+- **Selection & keyboard**: `Root` manages controlled `value` or uncontrolled `defaultValue`. Arrow keys and `Home` / `End` move focus across enabled triggers; `activationMode="manual"` commits switches on `Enter` or `Space`.
+- **Dark-mode adaptation**: Light mode retains authentic `#ddd` borders and `#08c` / `#005580` / `#555` text; dark mode adapts cleanly onto theme surface and border tokens.
+
+## Examples
+
+### Vertical (`.tabs-left`)
+
+Pass `orientation="vertical"` on `TabsRoot` for classic Duostrap left-side navigation tabs with left-rounded active borders.
+
+<PrototypePreviewer
+  demoId="demo-duostrap-tabs-vertical"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### Underline
+
+Pass `appearance="underline"` on `TabsList` and `TabsTrigger` for a transparent underline strip retaining Duostrap typography.
+
+<PrototypePreviewer
+  demoId="demo-duostrap-tabs-underline"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### Disabled
+
+Disabled triggers render muted `#999` text in light mode (`muted-foreground` in dark mode) and are skipped by roving focus.
+
+<PrototypePreviewer
+  demoId="demo-duostrap-tabs-disabled"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+## API
+
+### Root
+
+Exposes state `value` and event `valueChange({ value: string })`.
+
+<ApiPropsTable
+  headers={{ name: 'Prop', type: 'Type', default: 'Default' }}
+  rows={[
+    { name: 'value', type: 'string', default: 'undefined' },
+    { name: 'defaultValue', type: 'string', default: "''" },
+    { name: 'orientation', type: "'horizontal' | 'vertical'", default: "'horizontal'" },
+    { name: 'activationMode', type: "'automatic' | 'manual'", default: "'automatic'" },
+  ]}
+/>
+
+### List
+
+Exposes focus methods `focusFirst`, `focusLast`, `focusNext`, `focusPrev`, and `focusSelected`.
+
+<ApiPropsTable
+  headers={{ name: 'Prop', type: 'Type', default: 'Default' }}
+  rows={[
+    { name: 'appearance', type: "'default' | 'underline'", default: "'default'" },
+    { name: 'loop', type: 'boolean', default: 'false' },
+    { name: 'a11yLabel', type: 'string', default: "''" },
+  ]}
+/>
+
+### Trigger
+
+Exposes states `selected`, `disabled`, `hovered`, `focused`, `focusVisible`, `pressed`, method `focusSelf`, and event `click`.
+
+<ApiPropsTable
+  headers={{ name: 'Prop', type: 'Type', default: 'Default' }}
+  rows={[
+    { name: 'value', type: 'string', default: "''" },
+    { name: 'disabled', type: 'boolean', default: 'false' },
+    { name: 'appearance', type: "'default' | 'underline'", default: "'default'" },
+  ]}
+/>
+
+### Content
+
+Exposes states `current` and `hidden`.
+
+<ApiPropsTable
+  headers={{ name: 'Prop', type: 'Type', default: 'Default' }}
+  rows={[
+    { name: 'value', type: 'string', default: "''" },
+    { name: 'keepMounted', type: 'boolean', default: 'false' },
+  ]}
+/>
+
+### Indicator
+
+Semantic-only part exposing derived `value`, `activeValue`, and `orientation` with no extra default paint.
+
+<ApiPropsTable headers={{ name: 'Prop', type: 'Type', default: 'Default' }} rows={[]} />
+
+## References
+
+<SpecEntityLinks
+  directory="spec/prototypes"
+  files={[
+    'P-DUOSTRAP-TABS.yaml',
+    'P-DUOSTRAP-TABS-LIST.yaml',
+    'P-DUOSTRAP-TABS-TRIGGER.yaml',
+    'P-DUOSTRAP-TABS-CONTENT.yaml',
+    'P-DUOSTRAP-TABS-INDICATOR.yaml',
+    'P-BASE-TABS.yaml',
+  ]}
+/>

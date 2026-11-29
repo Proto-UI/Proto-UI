@@ -23,7 +23,7 @@ const allFamilies = [
   { family: 'base', prefix: 'base', scope: '0.3' },
   { family: 'shadcn', prefix: 'shadcn', scope: '0.3' },
   { family: 'brutalist', prefix: 'brutalist', scope: '0.3' },
-  { family: 'bootstrap-2-3-2', prefix: 'bootstrap-2-3-2', scope: '0.4/WIP' },
+  { family: 'duostrap', prefix: 'duostrap', scope: '0.4/WIP' },
   { family: 'liquid-glass', prefix: 'liquid-glass', scope: '0.4/WIP' },
 ] as const satisfies readonly {
   family: AsyncRegionFamily;

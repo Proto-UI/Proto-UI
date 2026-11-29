@@ -20,9 +20,11 @@ dependsOn:
     - C-PROPS-0001
     - C-LIFECYCLE-0008
 verifies:
-  tests: []
+  tests:
+    - T-BRUTALIST-SEARCH-MENU-EXTENSIONS-0001
 sources:
   - path: packages/prototypes/brutalist/src/autocomplete/
+  - path: packages/prototypes/brutalist/src/autocomplete/textarea.proto.ts
 openQuestions:
   - id: P-BRUTALIST-AUTOCOMPLETE-Q-ADMISSION
     question:

@@ -16,7 +16,7 @@ describe('Field actual DemoSpec registration', () => {
     'base',
     'shadcn',
     'brutalist',
-    'bootstrap-2-3-2',
+    'duostrap',
     'liquid-glass',
   ] as const) {
     it(`${family} loads only real family atoms and its independent application action`, async () => {
@@ -27,7 +27,7 @@ describe('Field actual DemoSpec registration', () => {
       const fieldAtoms = ['root', 'label', 'control', 'description', 'error', 'validity']
         .map((role) => `${family}-field-${role}`)
         .concat(`${family}-button`);
-      // shadcn/bootstrap-2-3-2/liquid-glass Field demos also bind real
+      // shadcn/duostrap/liquid-glass Field demos also bind real
       // Textarea, Select and Switch controls inside Fields; their complete
       // id set is exactly what the projection manifest declares.
       const expected =
@@ -54,7 +54,7 @@ describe('Field actual DemoSpec registration', () => {
 });
 
 describe('Field projection negative controls', () => {
-  for (const family of ['shadcn', 'brutalist', 'bootstrap-2-3-2', 'liquid-glass'] as const) {
+  for (const family of ['shadcn', 'brutalist', 'duostrap', 'liquid-glass'] as const) {
     it(`${family} rejects omission of an atomic Error instead of falling back`, () => {
       const manifest = structuredClone(PROJECTION_FAMILY_MANIFESTS[family]);
       delete (manifest.families.field.parts as Record<string, unknown>).error;

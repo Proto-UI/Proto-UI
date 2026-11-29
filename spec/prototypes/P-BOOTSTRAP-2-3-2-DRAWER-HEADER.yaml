@@ -1,26 +1,26 @@
 id: P-BOOTSTRAP-2-3-2-DRAWER-HEADER
 type: prototype
 title: Bootstrap 2.3.2 Drawer Header projection
-status: draft
+status: removed
 since: 0.3.0-alpha.1
 lifecycleRationale:
-    en: Draft catalog relation for an implemented family projection against the pinned Bootstrap 2.3.2 vocabulary. Stable admission requires real consumers, browser/native evidence and independent review; source presence and private package availability are not release or conformance admission.
+  en: Rebranded from bootstrap-2-3-2 to duostrap to avoid Bootstrap trademark ambiguity while retaining upstream attribution in LICENSE-BOOTSTRAP and THIRD_PARTY_NOTICES.md; replaced by P-DUOSTRAP-DRAWER-HEADER.
 summary: Passive owner-scoped header slot without interaction or State ownership.
 statement:
-    en: The Prototype invokes asDrawerHeader() once and preserves children and the Drawer header role within its logical Root. Modal surfaces and footer colors use paired semantic palette tokens so nested public components remain readable. Dark appearance is a Proto adaptation; fixed white footer highlights are omitted.
+  en: The Prototype invokes asDrawerHeader() once and preserves children and the Drawer header role within its logical Root. Modal surfaces and footer colors use paired semantic palette tokens so nested public components remain readable. Dark appearance is a Proto adaptation; fixed white footer highlights are omitted.
 criteria:
   - id: P-BOOTSTRAP-2-3-2-DRAWER-HEADER-BASE
     text:
-            en: Invoke asDrawerHeader() exactly once and preserve every inherited owner, module, render result, props/exposes and lifecycle; no second semantic owner, cross-family alias, jQuery/plugin API or Base.setup call.
+      en: Invoke asDrawerHeader() exactly once and preserve every inherited owner, module, render result, props/exposes and lifecycle; no second semantic owner, cross-family alias, jQuery/plugin API or Base.setup call.
   - id: P-BOOTSTRAP-2-3-2-DRAWER-HEADER-VISUAL
     text:
-            en: Passive slot presentation only; no focus, action or layout owner.
+      en: Passive slot presentation only; no focus, action or layout owner.
   - id: P-BOOTSTRAP-2-3-2-DRAWER-HEADER-CLOSURE
     text:
-            en: All family appearance is authored through feedback tokens and Rules with explicit finite physical translation; no website-only CSS, Glyphicons, upstream JavaScript or Adapter component-name dispatch may supply default intent.
+      en: All family appearance is authored through feedback tokens and Rules with explicit finite physical translation; no website-only CSS, Glyphicons, upstream JavaScript or Adapter component-name dispatch may supply default intent.
   - id: P-BOOTSTRAP-2-3-2-DRAWER-HEADER-BOUNDARY
     text:
-            en: Exact-head browser, native, assistive-technology and Compiler evidence plus independent review remain open; the package is private and source-only. Catalog presence is a draft relation, not acceptance.
+      en: Exact-head browser, native, assistive-technology and Compiler evidence plus independent review remain open; the package is private and source-only. Catalog presence is a draft relation, not acceptance.
 dependsOn:
   contracts:
     - C-AS-HOOK-0001
@@ -30,16 +30,19 @@ inherits:
     - P-BASE-DRAWER-HEADER
 verifies:
   tests:
-    - T-BOOTSTRAP-2-3-2-DRAFT-OVERLAY-0001
-sources:
-  - path: packages/prototypes/bootstrap-2-3-2/src/drawer/header.proto.ts
-  - path: packages/prototypes/bootstrap-2-3-2/src/drawer/index.ts
+    - id: T-BOOTSTRAP-2-3-2-DRAFT-OVERLAY-0001
+      until: 0.3.0
 revisions:
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Bootstrap 2.3.2 Drawer Header projection cataloged as a draft family projection over the implemented source slice.
+  - version: 0.3.0
+    change: removed
+    summary: Rebranded from bootstrap-2-3-2 to duostrap; replaced by P-DUOSTRAP-DRAWER-HEADER.
 tags:
   - prototype
   - bootstrap-2-3-2
   - drawer
   - draft
+removedSince: 0.3.0
+replacedBy: P-DUOSTRAP-DRAWER-HEADER

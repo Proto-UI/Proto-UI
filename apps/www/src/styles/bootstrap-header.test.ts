@@ -43,7 +43,7 @@ describe('Bootstrap navbar frame and family theme bank', () => {
       .filter((selector) => selector.includes('.site-header-runtime-label'));
     expect(inkRules).toHaveLength(1);
     const host = document.createElement('div');
-    host.dataset.siteLibraryFamily = 'bootstrap-2-3-2';
+    host.dataset.siteLibraryFamily = 'duostrap';
     host.innerHTML = `${header}${wide}${runtime}</div>${compact}</div></div>`;
     const owner = host.querySelector('[data-site-header-preferences]')!;
     const label = owner.querySelector('.site-header-runtime-label')!;

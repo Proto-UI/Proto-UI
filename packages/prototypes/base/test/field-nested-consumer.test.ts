@@ -9,7 +9,7 @@ import {
 } from '../src/field';
 import * as shadcn from '../../shadcn/src/field';
 import * as neo from '../../brutalist/src/field';
-import * as bootstrap from '../../bootstrap-2-3-2/src/field';
+import * as bootstrap from '../../duostrap/src/field';
 import * as liquid from '../../liquid-glass/src/field';
 let captured: ReturnType<typeof asFieldTextControl>;
 const control = definePrototype<FieldControlProps, FieldControlExposes>({
@@ -64,7 +64,7 @@ it('public child handle carries the one Field validity owner without flattening 
   expect(binding!.state.fieldRequired.get()).toBe(false);
   expect(captured.getAsHookHandle?.('as-field-control')).toBe(binding);
 });
-for (const family of ['shadcn', 'brutalist', 'bootstrap-2-3-2', 'liquid-glass']) {
+for (const family of ['shadcn', 'brutalist', 'duostrap', 'liquid-glass']) {
   it(`${family} invalid paint consumes the public nested Field binding on the actual editor`, async () => {
     const root = document.createElement(`${family}-field-root`) as any;
     const control = document.createElement(`${family}-field-control`) as any;
@@ -89,12 +89,12 @@ for (const family of ['shadcn', 'brutalist', 'bootstrap-2-3-2', 'liquid-glass'])
       expect(tokens).toContain(
         family === 'liquid-glass'
           ? 'border-destructive'
-          : family === 'bootstrap-2-3-2'
+          : family === 'duostrap'
             ? 'data-[invalid]:border-[#953b39]'
             : 'data-[invalid]:border-destructive'
       );
     }
-    if (family === 'bootstrap-2-3-2') {
+    if (family === 'duostrap') {
       // The governed light-editor recipe uses the historical error ink, not
       // the theme's low-contrast generic destructive token (2026-11-09 repair).
       expect(tokens).toContain('data-[invalid]:text-[#953b39]');

@@ -10,9 +10,9 @@ import * as shadcnOtp from '../../shadcn/src/input-otp';
 import * as neoSlider from '../../brutalist/src/slider';
 import * as neoNumber from '../../brutalist/src/number-field';
 import * as neoOtp from '../../brutalist/src/input-otp';
-import * as bootstrapSlider from '../../bootstrap-2-3-2/src/slider';
-import * as bootstrapNumber from '../../bootstrap-2-3-2/src/number-field';
-import * as bootstrapOtp from '../../bootstrap-2-3-2/src/input-otp';
+import * as bootstrapSlider from '../../duostrap/src/slider';
+import * as bootstrapNumber from '../../duostrap/src/number-field';
+import * as bootstrapOtp from '../../duostrap/src/input-otp';
 import * as liquidSlider from '../../liquid-glass/src/slider';
 import * as liquidNumber from '../../liquid-glass/src/number-field';
 import * as liquidOtp from '../../liquid-glass/src/input-otp';
@@ -67,7 +67,7 @@ async function bound(root: HTMLElement) {
   await flush();
   return field;
 }
-for (const family of ['base', 'shadcn', 'brutalist', 'bootstrap-2-3-2', 'liquid-glass']) {
+for (const family of ['base', 'shadcn', 'brutalist', 'duostrap', 'liquid-glass']) {
   it(`${family} Slider six part public readouts and thumb commands exist on actual compositions`, async () => {
     const root = part(family, 'slider', 'root', { value: 25 });
     const track = part(family, 'slider', 'track'),

@@ -522,7 +522,7 @@ export function initHomepageRuntime(root: HTMLElement): HomepageHandle | undefin
       options: [
         { value: 'shadcn', label: 'Shadcn' },
         { value: 'brutalist', label: 'Brutalist' },
-        { value: 'bootstrap-2-3-2', label: 'Bootstrap 2.3.2' },
+        { value: 'duostrap', label: 'Duostrap' },
       ],
       onValueChange: requestFamily,
     },
@@ -1027,7 +1027,7 @@ export function initHomepageRuntime(root: HTMLElement): HomepageHandle | undefin
     );
   };
   document.addEventListener(PREFERRED_ADAPTER_EVENT, onAdapterChange);
-  const stopThemes = (['shadcn', 'brutalist', 'bootstrap-2-3-2'] as const).map((family) =>
+  const stopThemes = (['shadcn', 'brutalist', 'duostrap'] as const).map((family) =>
     watchProjectionThemeSurfaceStyle(family, root, (theme) => {
       if (destroyed || family !== activeFamily) return;
       // All participants share the page's theme input. Nested language/social

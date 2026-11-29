@@ -228,7 +228,7 @@ describe('real WC Copy command composition', () => {
 
     for (const [family, expectedTag, expectedToken] of [
       ['brutalist', 'BRUTALIST-BUTTON', 'bg-secondary-background'],
-      ['bootstrap-2-3-2', 'BOOTSTRAP-2-3-2-BUTTON', 'border-'],
+      ['duostrap', 'DUOSTRAP-BUTTON', 'border-'],
       ['liquid-glass', 'LIQUID-GLASS-BUTTON', 'bg-secondary'],
     ] as const) {
       wrapper.dataset.projectionFamily = family;

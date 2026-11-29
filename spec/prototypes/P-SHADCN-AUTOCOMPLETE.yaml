@@ -27,6 +27,7 @@ verifies:
     - T-SHADCN-SEARCH-MENU-PROFILES-0001
 sources:
   - path: packages/prototypes/shadcn/src/autocomplete/
+  - path: packages/prototypes/shadcn/src/autocomplete/textarea.proto.ts
 openQuestions:
   - id: P-SHADCN-AUTOCOMPLETE-Q-ADMISSION
     question:

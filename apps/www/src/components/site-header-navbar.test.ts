@@ -31,38 +31,38 @@ describe('blue Header navigation is a bounded family presentation', () => {
         );
       }
     }
-    expect(linkSurfaceProps('bootstrap-2-3-2', 'nav', 'minimal', facts)).not.toHaveProperty(
+    expect(linkSurfaceProps('duostrap', 'nav', 'minimal', facts)).not.toHaveProperty(
       'colorContext'
     );
-    expect(linkSurfaceProps('bootstrap-2-3-2', 'nav', 'minimal', facts, 'navbar')).toMatchObject({
+    expect(linkSurfaceProps('duostrap', 'nav', 'minimal', facts, 'navbar')).toMatchObject({
       variant: 'transparent',
       colorContext: 'navbar',
       focusVisible: true,
       hovered: true,
     });
-    expect(linkSurfaceProps('bootstrap-2-3-2', 'action', 'primary', facts, 'navbar')).toEqual(
-      linkSurfaceProps('bootstrap-2-3-2', 'action', 'primary', facts)
+    expect(linkSurfaceProps('duostrap', 'action', 'primary', facts, 'navbar')).toEqual(
+      linkSurfaceProps('duostrap', 'action', 'primary', facts)
     );
   });
   it('projects archived brand and navigation metrics without making the brand a selected tab', () => {
-    expect(navbarLinkTextStyle('bootstrap-2-3-2', 'brand', 'navbar')).toEqual({
+    expect(navbarLinkTextStyle('duostrap', 'brand', 'navbar')).toEqual({
       fontSize: '20px',
       lineHeight: '20px',
       fontWeight: '200',
       letterSpacing: 'normal',
     });
-    expect(navbarLinkTextStyle('bootstrap-2-3-2', 'nav', 'navbar')).toMatchObject({
+    expect(navbarLinkTextStyle('duostrap', 'nav', 'navbar')).toMatchObject({
       fontSize: '14px',
       fontWeight: '400',
     });
     expect(
-      linkSurfaceLayout('bootstrap-2-3-2', 'nav', 'minimal', facts, false, 'navbar')
+      linkSurfaceLayout('duostrap', 'nav', 'minimal', facts, false, 'navbar')
     ).toMatchObject({ padding: '10px 15px', boxSizing: 'border-box' });
     expect(
       linkTextProps(
         'nav',
         { ...facts, current: true },
-        'bootstrap-2-3-2',
+        'duostrap',
         undefined,
         false,
         'navbar'
@@ -70,7 +70,7 @@ describe('blue Header navigation is a bounded family presentation', () => {
     ).toMatchObject({ weight: 'normal', decoration: 'none' });
     expect(
       linkSurfaceProps(
-        'bootstrap-2-3-2',
+        'duostrap',
         'brand',
         'minimal',
         {
@@ -89,6 +89,6 @@ describe('blue Header navigation is a bounded family presentation', () => {
     });
     for (const family of ['shadcn', 'brutalist'] as const)
       expect(navbarLinkTextStyle(family, 'brand', 'navbar')).toEqual({});
-    expect(navbarLinkTextStyle('bootstrap-2-3-2', 'brand', 'default')).toEqual({});
+    expect(navbarLinkTextStyle('duostrap', 'brand', 'default')).toEqual({});
   });
 });

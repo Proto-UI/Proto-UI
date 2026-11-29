@@ -191,14 +191,14 @@ function optionGeometry(): ReturnType<typeof readHeaderPopupTextGeometry>[number
     height: 20,
   });
   return {
-    text: 'Bootstrap 2.3.2 · WIP',
+    text: 'Duostrap · WIP',
     rect: rect(10, 132, 20),
     clientWidth: 122,
     scrollWidth: 122,
     viewportWidth: 1440,
     runs: [
       {
-        text: 'Bootstrap 2.3.2 · WIP',
+        text: 'Duostrap · WIP',
         words: [
           { text: 'Bootstrap', rects: [rect(16, 85, 20)] },
           { text: '2.3.2', rects: [rect(16, 51, 40)] },
@@ -240,7 +240,7 @@ it('rejects clipped WIP glyphs even when textContent still contains the full lab
     width: 25,
     height: 20,
   };
-  expect(geometry.text).toBe('Bootstrap 2.3.2 · WIP');
+  expect(geometry.text).toBe('Duostrap · WIP');
   expect(headerOptionTextClipping(geometry)).toEqual(['WIP: text exceeds div horizontal clip']);
 });
 it('checks inner text clipping even when the popup itself has ample width', () => {

@@ -190,7 +190,7 @@ fn the_new_family_geometry_runs_through_layout_and_paint(cx: &mut gpui::TestAppC
             "rounded-[4px]",
             "bg-primary",
         ],
-        "bootstrap-2-3-2",
+        "duostrap",
     );
     assert!(
         bootstrap_painted,

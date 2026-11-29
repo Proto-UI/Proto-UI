@@ -1,0 +1,77 @@
+id: T-DUOSTRAP-HISTORICAL-PRIMITIVES-0001
+type: test
+title: Bootstrap historical primitives and layout coverage
+status: draft
+since: 0.3.0-alpha.1
+lifecycleRationale:
+  en: Authored focused consumer cases exist but have not been executed; local module coverage does not establish browser, native or independent acceptance.
+summary: Scroll Area, Accordion, Collapsible, Button, Checkbox, Field, Fieldset, Form, Input, OTP, Number Field, Separator, Resizable, Message Scroller, Virtual List and scalar Slider coverage.
+cases:
+  - id: T-DUOSTRAP-HISTORICAL-PRIMITIVES-0001-CASE-PROTOCOLS
+    title: System/composed scroll, controlled refusal, Field/Form policy, editor modules, OTP composition and passive slots
+    covers:
+      - P-DUOSTRAP-SCROLL-AREA-BASE
+      - P-DUOSTRAP-CHECKBOX-GROUP-BASE
+      - P-DUOSTRAP-FORM-BASE
+      - P-DUOSTRAP-INPUT-OTP-BASE
+      - P-DUOSTRAP-NUMBER-FIELD-BASE
+      - P-DUOSTRAP-MESSAGE-SCROLLER-BASE
+      - P-DUOSTRAP-VIRTUAL-LIST-BASE
+      - P-DUOSTRAP-SLIDER-BASE
+    expectation: historical-vocabulary-preserves-owners
+implementations:
+  - id: bootstrap-historical-primitives-layout
+    kind: module-test
+    status: planned
+    path: packages/prototypes/duostrap/test/historical-primitives-layout-r91.test.ts
+    required: true
+    consumesCases:
+      - T-DUOSTRAP-HISTORICAL-PRIMITIVES-0001-CASE-PROTOCOLS
+    exercises:
+      - P-DUOSTRAP-SCROLL-AREA
+      - P-DUOSTRAP-SCROLL-AREA-VIEWPORT
+      - P-DUOSTRAP-SCROLL-AREA-SCROLLBAR
+      - P-DUOSTRAP-SCROLL-AREA-THUMB
+      - P-DUOSTRAP-ACCORDION
+      - P-DUOSTRAP-COLLAPSIBLE
+      - P-DUOSTRAP-BUTTON
+      - P-DUOSTRAP-CHECKBOX
+      - P-DUOSTRAP-CHECKBOX-GROUP
+      - P-DUOSTRAP-FIELD
+      - P-DUOSTRAP-FIELDSET
+      - P-DUOSTRAP-FORM
+      - P-DUOSTRAP-INPUT
+      - P-DUOSTRAP-INPUT-OTP
+      - P-DUOSTRAP-NUMBER-FIELD
+      - P-DUOSTRAP-SEPARATOR
+      - P-DUOSTRAP-RESIZABLE
+      - P-DUOSTRAP-MESSAGE-SCROLLER
+      - P-DUOSTRAP-VIRTUAL-LIST
+      - P-DUOSTRAP-SLIDER
+    notes:
+      - Authored for this projection slice; not yet executed. Parent runs after shared integration.
+
+exercises:
+  prototypes:
+    - P-DUOSTRAP-ACCORDION
+    - P-DUOSTRAP-BUTTON
+    - P-DUOSTRAP-CHECKBOX
+    - P-DUOSTRAP-CHECKBOX-GROUP
+    - P-DUOSTRAP-COLLAPSIBLE
+    - P-DUOSTRAP-FIELD
+    - P-DUOSTRAP-FIELDSET
+    - P-DUOSTRAP-FORM
+    - P-DUOSTRAP-INPUT
+    - P-DUOSTRAP-INPUT-OTP
+    - P-DUOSTRAP-MESSAGE-SCROLLER
+    - P-DUOSTRAP-NUMBER-FIELD
+    - P-DUOSTRAP-RESIZABLE
+    - P-DUOSTRAP-SCROLL-AREA
+    - P-DUOSTRAP-SCROLL-AREA-SCROLLBAR
+    - P-DUOSTRAP-SCROLL-AREA-THUMB
+    - P-DUOSTRAP-SCROLL-AREA-VIEWPORT
+    - P-DUOSTRAP-SEPARATOR
+    - P-DUOSTRAP-SLIDER
+    - P-DUOSTRAP-SLIDER-FIELD-THUMB
+    - P-DUOSTRAP-SLIDER-THUMB
+    - P-DUOSTRAP-VIRTUAL-LIST

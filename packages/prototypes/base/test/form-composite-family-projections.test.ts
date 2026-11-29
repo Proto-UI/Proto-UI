@@ -10,11 +10,11 @@ import * as f1field from '../../brutalist/src/field';
 import * as f1numberfield from '../../brutalist/src/number-field';
 import * as f1inputotp from '../../brutalist/src/input-otp';
 import * as f1slider from '../../brutalist/src/slider';
-import * as f2form from '../../bootstrap-2-3-2/src/form';
-import * as f2field from '../../bootstrap-2-3-2/src/field';
-import * as f2numberfield from '../../bootstrap-2-3-2/src/number-field';
-import * as f2inputotp from '../../bootstrap-2-3-2/src/input-otp';
-import * as f2slider from '../../bootstrap-2-3-2/src/slider';
+import * as f2form from '../../duostrap/src/form';
+import * as f2field from '../../duostrap/src/field';
+import * as f2numberfield from '../../duostrap/src/number-field';
+import * as f2inputotp from '../../duostrap/src/input-otp';
+import * as f2slider from '../../duostrap/src/slider';
 import * as f3form from '../../liquid-glass/src/form';
 import * as f3field from '../../liquid-glass/src/field';
 import * as f3numberfield from '../../liquid-glass/src/number-field';
@@ -124,9 +124,9 @@ it('brutalist projects composed Field controls and real reset', async () => {
 for (const group of [f2form, f2field, f2numberfield, f2inputotp, f2slider])
   for (const proto of Object.values(group))
     if (typeof proto === 'object' && proto && 'setup' in proto) AdaptToWebComponent(proto as any);
-it('bootstrap-2-3-2 projects composed Field controls and real reset', async () => {
+it('duostrap projects composed Field controls and real reset', async () => {
   const p = (name: string, props: Record<string, unknown> = {}) => {
-    const el = document.createElement('bootstrap-2-3-2-' + name) as any;
+    const el = document.createElement('duostrap-' + name) as any;
     setElementProps(el, props);
     return el;
   };

@@ -1,14 +1,14 @@
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import * as shadcn from '@proto.ui/prototypes-shadcn/tabs';
 import * as brutalist from '@proto.ui/prototypes-brutalist/tabs';
-import * as bootstrap from '@proto.ui/prototypes-bootstrap-2-3-2/tabs';
+import * as bootstrap from '@proto.ui/prototypes-duostrap/tabs';
 import * as liquid from '@proto.ui/prototypes-liquid-glass/tabs';
 import { runtimePreviewFamily } from './site-library-family';
 
 const familyDefinitions = {
   shadcn,
   brutalist,
-  'bootstrap-2-3-2': bootstrap,
+  'duostrap': bootstrap,
   'liquid-glass': liquid,
 } as const;
 

@@ -1,0 +1,221 @@
+---
+title: Duostrap Accordion
+description: 采用经典 Duostrap 视觉样式与 350ms 高度过渡的折叠面板组，支持单选/多选展开、自然 Tab 顺序与内容挂载控制。
+---
+
+import { PrototypePreviewer } from '@/components/PrototypePreviewer';
+import ApiPropsTable from '@/components/ApiPropsTable.astro';
+import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+
+Duostrap Accordion 沿用经典 Duostrap 的 `.accordion-group` 外观（4px 圆角、链接式蓝字标题与 350ms 平滑高度展开过渡），并完整复用 Base Accordion 的状态与无障碍语义。
+
+## 预览
+
+<PrototypePreviewer
+  demoId="demo-duostrap-accordion"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+  toolbar={true}
+/>
+
+可通过预览工具栏中本体系的真实 Select 切换 WC、React、Vue 或 Vue 2；页面顶部的 Runtime 偏好也会与之保持同步。
+
+## 安装
+
+当前通过工作区源码包提供，可直接从 `@proto.ui/prototypes-duostrap/accordion` 导入五个部件原型：
+
+```ts
+import {
+  accordionRoot,
+  accordionItem,
+  accordionHeading,
+  accordionTrigger,
+  accordionContent,
+} from '@proto.ui/prototypes-duostrap/accordion';
+```
+
+## 用法
+
+```tsx
+import {
+  DuostrapAccordionRoot,
+  DuostrapAccordionItem,
+  DuostrapAccordionHeading,
+  DuostrapAccordionTrigger,
+  DuostrapAccordionContent,
+} from '@/components/proto-ui/react';
+
+export function BootstrapAccordionUsage() {
+  return (
+    <DuostrapAccordionRoot defaultOpenItems={['item-1']}>
+      <DuostrapAccordionItem value="item-1">
+        <DuostrapAccordionHeading level={3}>
+          <DuostrapAccordionTrigger>Collapsible Group Item #1</DuostrapAccordionTrigger>
+        </DuostrapAccordionHeading>
+        <DuostrapAccordionContent>
+          Anim pariatur cliche reprehenderit, enim eiusmod high life accusamus terry richardson.
+        </DuostrapAccordionContent>
+      </DuostrapAccordionItem>
+    </DuostrapAccordionRoot>
+  );
+}
+```
+
+### 部件结构
+
+```text
+AccordionRoot
+└── AccordionItem
+    ├── AccordionHeading
+    │   └── AccordionTrigger
+    └── AccordionContent
+```
+
+- **Root**：统一管理当前展开项集合与导航轴向，支持嵌套独立分组。
+- **Item**：对应经典 `.accordion-group` 面板框（4px 圆角、浅色 `#e5e5e5` / 暗色自适应边框与主题底色），需提供唯一非空 `value`。
+- **Heading**：声明标题层级（默认 `3`），内部仅放控制该项的 `Trigger`。
+- **Trigger**：无额外折叠图标的经典链接式标题（默认 `#08c`、悬停 `#005580` 下划线，暗色模式自动切换高对比链接色），并在不可收起或禁用时给出明确光标提示。
+- **Content**：绑定 `asTransition` 提供 350ms `blockSize` 高度过渡动画；关闭时默认卸载内容节点，设置 `keepMounted` 可保留隐藏节点。
+
+### 键盘与无障碍
+
+- 启用的 `Trigger` 与内容区可聚焦元素保持自然 `Tab` 顺序；`Enter` / `Space` 切换当前项。
+- 纵向模式下按 `ArrowUp` / `ArrowDown`、横向模式下按 `ArrowLeft` / `ArrowRight`（RTL 自动反转）及 `Home` / `End` 在启用标题间移动焦点，不改变展开状态。
+- 当 `allowEmpty={false}` 阻止收起最后一个已展开项时，该触发器仍可聚焦并通过 `aria-disabled` 提示不可关闭。
+
+## 示例
+
+### 基础用法
+
+单选展开模式，配合 Duostrap 经典的 350ms 折叠过渡。
+
+<PrototypePreviewer
+  demoId="demo-duostrap-accordion-basic"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### 多项展开
+
+传入 `mode="multiple"`，允许多个面板同时展开。
+
+<PrototypePreviewer
+  demoId="demo-duostrap-accordion-multiple"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### 禁用条目
+
+在单个 `AccordionItem` 上设置 `disabled`，以经典 65% 不透明度与禁用光标呈现不可交互状态。
+
+<PrototypePreviewer
+  demoId="demo-duostrap-accordion-disabled"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### RTL 从右到左
+
+配合 `dir="rtl"` 与 `direction="rtl"` 实现从右到左排版与键盘导航。
+
+<PrototypePreviewer
+  demoId="demo-duostrap-accordion-rtl"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+## API
+
+### Root
+
+<ApiPropsTable
+  headers={{ name: '属性', type: '类型', default: '默认值', description: '说明' }}
+  rows={[
+    {
+      name: 'mode',
+      type: "'single' | 'multiple'",
+      default: "'single'",
+      description: '单选或多选展开模式',
+    },
+    { name: 'openItems', type: 'string[]', default: '—', description: '受控的已展开项 value 列表' },
+    {
+      name: 'defaultOpenItems',
+      type: 'string[]',
+      default: '[]',
+      description: '非受控初始展开项列表',
+    },
+    {
+      name: 'allowEmpty',
+      type: 'boolean',
+      default: 'true',
+      description: '设为 false 时阻止关闭最后一个展开项',
+    },
+    {
+      name: 'disabled',
+      type: 'boolean',
+      default: 'false',
+      description: '禁用整组交互但不改写受控值',
+    },
+    {
+      name: 'orientation',
+      type: "'vertical' | 'horizontal'",
+      default: "'vertical'",
+      description: '排列方向与标题方向键导航轴向',
+    },
+    {
+      name: 'direction',
+      type: "'ltr' | 'rtl'",
+      default: "'ltr'",
+      description: '阅读方向及横向导航反转方向',
+    },
+    { name: 'loop', type: 'boolean', default: 'true', description: '到达首尾标题时是否循环聚焦' },
+  ]}
+/>
+
+### Item / Heading / Content
+
+<ApiPropsTable
+  headers={{ name: '属性', type: '类型', default: '默认值', description: '说明' }}
+  rows={[
+    { name: 'Item.value', type: 'string', default: '必填', description: '唯一非空项标识' },
+    { name: 'Item.disabled', type: 'boolean', default: 'false', description: '禁用单个面板项' },
+    {
+      name: 'Heading.level',
+      type: '1 | 2 | 3 | 4 | 5 | 6',
+      default: '3',
+      description: '标题语义层级（aria-level）',
+    },
+    {
+      name: 'Content.keepMounted',
+      type: 'boolean',
+      default: 'false',
+      description: '收起时保留隐藏节点',
+    },
+    {
+      name: 'Content.region',
+      type: 'boolean',
+      default: 'false',
+      description: '显式声明 region 地标角色',
+    },
+  ]}
+/>
+
+### 方法与事件（Root）
+
+- **方法与属性**：`getOpenItems()` 返回当前展开键数组副本；`openCount` 表示展开键数量；`requestOpen(value, open, reason?)` 编程请求展开或收起。
+- **事件**：`openChange`，载荷为 `{ openItems, value, open, reason }`（`reason` 为 `'pointer'`、`'keyboard'` 或 `'programmatic'`）。
+
+## 参考
+
+<SpecEntityLinks
+  directory="spec/prototypes"
+  files={[
+    'P-DUOSTRAP-ACCORDION.yaml',
+    'P-DUOSTRAP-ACCORDION-ITEM.yaml',
+    'P-DUOSTRAP-ACCORDION-HEADING.yaml',
+    'P-DUOSTRAP-ACCORDION-TRIGGER.yaml',
+    'P-DUOSTRAP-ACCORDION-CONTENT.yaml',
+    'P-BASE-ACCORDION.yaml',
+  ]}
+/>

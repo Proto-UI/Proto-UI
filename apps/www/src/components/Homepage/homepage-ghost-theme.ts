@@ -1,4 +1,4 @@
-import { THEME as BOOTSTRAP_THEME } from '../../../../../packages/prototypes/bootstrap-2-3-2/src/theme';
+import { THEME as BOOTSTRAP_THEME } from '../../../../../packages/prototypes/duostrap/src/theme';
 import { BRUTALIST_THEME } from '../../../../../packages/prototypes/brutalist/src/theme';
 
 // Same public token banks as projection-theme.ts. These passive SSR hosts live
@@ -9,7 +9,7 @@ export function homepageGhostThemeCss(): string {
     Object.entries(mode)
       .map(([name, value]) => `--pui-${name}:${value};`)
       .join('');
-  return Object.entries({ brutalist: BRUTALIST_THEME, 'bootstrap-2-3-2': BOOTSTRAP_THEME })
+  return Object.entries({ brutalist: BRUTALIST_THEME, 'duostrap': BOOTSTRAP_THEME })
     .map(([family, palette]) => {
       const host = `[data-home-ghost-theme="${family}"]`;
       const dark = declarations(palette.dark);

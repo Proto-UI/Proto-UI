@@ -17,7 +17,7 @@ describe('Accordion actual DemoSpec registration', () => {
     'base',
     'shadcn',
     'brutalist',
-    'bootstrap-2-3-2',
+    'duostrap',
     'liquid-glass',
   ] as const) {
     it(`${family} loads only real family atoms and its independent application action`, async () => {
@@ -48,7 +48,7 @@ describe('Accordion actual DemoSpec registration', () => {
 });
 
 describe('Accordion private-family public runtime route', () => {
-  for (const family of ['bootstrap-2-3-2', 'liquid-glass'] as const) {
+  for (const family of ['duostrap', 'liquid-glass'] as const) {
     for (const locale of ['en', 'zh-cn']) {
       it(`${locale}/${family} uses its declared family Select toolbar`, async () => {
         const source = readFileSync(

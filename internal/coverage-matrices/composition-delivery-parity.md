@@ -107,7 +107,7 @@
 | C02 | 事实，行为组合漂移 | `docs/zh-cn/demo-shadcn-checkbox.demo.ts:13–27`；Brutalist/Bootstrap对应文件；首页 gallery 使用独立Label关联 | 同原子、不同必要组合，修公开组合消费，不造新activation；S3 |
 | C03 | 事实，作者示例偏差 | `docs/demo-base-checkbox.demo.ts` checkboxRow 把文字放Root内并加select-none | 可作为低层示例但不能充当推荐Label+Control一致性；保留raw并明确标记 |
 | C04 | 事实，命名补丁 | `docs/zh-cn/demo-base-select.demo.ts:5–18`、Shadcn同段、Brutalist:5–14 | MutationObserver恢复aria-label，非真实字段名称组合；依赖现有FieldSelectTrigger链 |
-| C05 | 事实，跨族同根因 | `docs/demo-bootstrap-2-3-2-select.demo.ts:130–139`、LiquidGlass同段 | 同一Select命名补丁跨五族存在；避免每族另造语义机制 |
+| C05 | 事实，跨族同根因 | `docs/demo-duostrap-select.demo.ts:130–139`、LiquidGlass同段 | 同一Select命名补丁跨五族存在；避免每族另造语义机制 |
 | C06 | 事实，Input可见名不关联 | `docs/zh-cn/demo-shadcn-input.demo.ts:11–15,28–32`；其他Input demo同类需逐场景验收 | 普通box与ariaLabel副本，名字存在不代表点可见label能聚焦；优先复用ControlLabel |
 | C07 | 事实，Textarea首例无显式标签关系 | `docs/zh-cn/demo-shadcn-textarea.demo.ts:11–28` | 标题只是box；首例未提供显式ariaLabel/关联。实际accessible name须浏览器确认，不据静态断言已测空名 |
 | C08 | 事实，Switch展示不一致 | `demo-shadcn-switch.demo.ts` Root内sr-only；`demo-brutalist-switch.demo.ts:3–4,18–28`文字绝对定位在Root内 | 可见label位置不是公开推荐组合；不把被Root包含的点击等同独立Label关联 |
@@ -153,7 +153,7 @@
 | Base | 176 | 协议/原子存在不等于全部CLI可安装 |
 | Shadcn | 192 | 不同组件固定上游可能不同；不能统称最新Base UI |
 | Brutalist | 183 | 不是Shadcn换皮；独立外观规则和缺失入口须单列 |
-| Bootstrap 2.3.2 | 153 | 旧版family兼容边界与私有/workspace支持不自动升级 |
+| Duostrap | 153 | 旧版family兼容边界与私有/workspace支持不自动升级 |
 | Liquid Glass | 146 | 没有独立Checkbox/Switch/Input/Textarea目录不自动判bug；Field/Group可有自己的组合 |
 | Lucide | 1个根原型及图标数据 | 单原型承载大量icon，不按图标数虚报原型覆盖 |
 
@@ -389,7 +389,7 @@ S0 定义推荐composition、上游和支持矩阵（设计步骤，随真实修
 - 公开：label, surface, text, button, badge, toggle, separator, skeleton, spinner, input, textarea, card, switch, tabs, hover-card, dropdown, select, dialog, scroll-area, accordion, collapsible
 - workspace：alert-dialog, drawer, popover, toggle-group, toolbar, toast, autocomplete, combobox, command, menubar, navigation-menu, context-menu, progress, meter, fieldset, form, checkbox-group, slider, number-field, input-otp, calendar, tree, message-scroller, resizable, carousel, virtual-list, date-picker, data-table, dropdown-composition, field
 
-#### bootstrap-2-3-2: 36入口；公开0；workspace 36
+#### duostrap: 36入口；公开0；workspace 36
 
 - 公开：无
 - workspace：alert-dialog, drawer, popover, toggle-group, toolbar, toast, autocomplete, combobox, command, menubar, navigation-menu, context-menu, progress, meter, fieldset, form, checkbox-group, slider, number-field, input-otp, calendar, tree, message-scroller, resizable, carousel, virtual-list, date-picker, data-table, dropdown, field, label, text, accordion, tabs, select, collapsible
@@ -403,7 +403,7 @@ S0 定义推荐composition、上游和支持矩阵（设计步骤，随真实修
 
 - Base：checkbox、tooltip、scroll-area、input。
 - Brutalist：checkbox、tooltip。
-- Bootstrap 2.3.2：button、checkbox、switch、toggle、input、textarea、separator、surface。
+- Duostrap：button、checkbox、switch、toggle、input、textarea、separator、surface。
 - Liquid Glass：button、surface。
 - Shadcn：未发现组件subpath缺entry；style-scope不是控件入口，不能算缺组件。
 
@@ -459,7 +459,7 @@ Proto 基线：`7181a93a5ec5cad43936a72e31d5477d5488733a`。只读静态比对�
 - [Shadcn Switch 默认示例](https://github.com/shadcn-ui/ui/blob/02cad61166c4c20edbc8a3f71bd720eed4c1f49b/apps/v4/registry/new-york-v4/examples/switch-demo.tsx)
 - [Neo Switch](https://github.com/ekmas/neobrutalism-components/blob/3306a802724874a85f93079702b2795370a279d4/src/components/ui/switch.tsx)
 - [Shadcn Dialog](https://github.com/shadcn-ui/ui/blob/f31ed81983653919dd4fe77aee4b4859f610f1dc/apps/v4/registry/new-york-v4/ui/dialog.tsx)
-- [Bootstrap 2.3.2 forms](https://github.com/twbs/bootstrap/blob/v2.3.2/docs/base-css.html)
+- [Duostrap forms](https://github.com/twbs/bootstrap/blob/v2.3.2/docs/base-css.html)
 
 ### 可执行诊断与修复矩阵
 

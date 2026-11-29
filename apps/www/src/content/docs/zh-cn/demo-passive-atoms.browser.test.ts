@@ -132,10 +132,10 @@ function installShellRecorder() {
 }
 
 const subjects = [
-  ...(['base', 'shadcn', 'brutalist', 'bootstrap-2-3-2', 'liquid-glass'] as const).map(
+  ...(['base', 'shadcn', 'brutalist', 'duostrap', 'liquid-glass'] as const).map(
     (family) => ({ family, atom: 'text' })
   ),
-  ...(['base', 'shadcn', 'brutalist', 'bootstrap-2-3-2', 'liquid-glass'] as const).map(
+  ...(['base', 'shadcn', 'brutalist', 'duostrap', 'liquid-glass'] as const).map(
     (family) => ({ family, atom: 'surface' })
   ),
 ];
@@ -154,10 +154,10 @@ const textExamples = {
     title: 'Bold Print. Zero Ambiguity.',
     underlined: 'npx @proto.ui/cli add wc brutalist-text',
   },
-  'bootstrap-2-3-2': {
+  'duostrap': {
     roots: 5,
-    title: 'Classic Bootstrap 2.3.2 Heading (24.5px / 40px)',
-    underlined: '@proto.ui/prototypes-bootstrap-2-3-2/text',
+    title: 'Classic Duostrap Heading (24.5px / 40px)',
+    underlined: '@proto.ui/prototypes-duostrap/text',
   },
   'liquid-glass': {
     roots: 4,
@@ -169,7 +169,7 @@ const surfaceExamples = {
   base: { roots: 4, title: 'Outline · rest' },
   shadcn: { roots: 6, title: 'Workspace Sync' },
   brutalist: { roots: 5, title: 'Project Overview' },
-  'bootstrap-2-3-2': { roots: 8, title: 'Overview' },
+  'duostrap': { roots: 8, title: 'Overview' },
   'liquid-glass': { roots: 4, title: 'Floating Glass Shell (material="auto")' },
 } as const;
 const cases = subjects.flatMap(({ family, atom }) =>
@@ -395,16 +395,16 @@ describe.sequential('Public passive atom documentation previews', () => {
             expect(opaque.background).not.toBe('rgba(0, 0, 0, 0)');
             expect(sample('Prominent Action').background).not.toBe('rgba(0, 0, 0, 0)');
           }
-          if (family === 'bootstrap-2-3-2') {
+          if (family === 'duostrap') {
             // Current public hero separates navbar facts from Button-profile
             // paint. The historical cross-context props matrix remains in
-            // prototypes-bootstrap-2-3-2/test/navbar-surface.test.ts and its
+            // prototypes-duostrap/test/navbar-surface.test.ts and its
             // real CSS lowering checks; it is not a nonexistent public demo.
             expect(sample('Overview').color).toBe('rgb(255, 255, 255)');
             expect(sample('Overview').background).not.toBe(sample('Components').background);
             expect(sample('Docs').shadow).not.toBe('none');
             expect(
-              sample('Thumbnail frame using classic Bootstrap 2.3.2 border and subtle lift.').shadow
+              sample('Thumbnail frame using classic Duostrap border and subtle lift.').shadow
             ).not.toBe('none');
             expect(sample('Primary Action').shadow).not.toBe('none');
             expect(sample('Pressed Primary').shadow).not.toBe(sample('Primary Action').shadow);

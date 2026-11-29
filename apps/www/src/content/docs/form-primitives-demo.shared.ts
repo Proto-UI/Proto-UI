@@ -120,7 +120,7 @@ export function createFormPrimitivesDemo(
               {
                 kind: 'box',
                 className:
-                  family === 'bootstrap-2-3-2'
+                  family === 'duostrap'
                     ? 'flex flex-wrap items-center gap-2 border-t border-border pt-3 mt-2'
                     : 'flex flex-wrap items-center gap-2 pt-1',
                 children: [

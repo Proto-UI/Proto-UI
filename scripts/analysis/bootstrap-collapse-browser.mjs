@@ -8,7 +8,7 @@ import path from 'node:path';
 import { build } from 'esbuild';
 import { collectProtoStyleTokensFromFiles } from '../../packages/cli/src/services/prototype-style-tokens.ts';
 import { renderProtoStyleTokenCss } from '../../packages/cli/src/services/proto-style-css.ts';
-import { renderThemeCss } from '../../packages/prototypes/bootstrap-2-3-2/src/theme.ts';
+import { renderThemeCss } from '../../packages/prototypes/duostrap/src/theme.ts';
 import { installBootstrapCloseEndpointOracle } from './bootstrap-collapse-endpoint-oracle.mjs';
 
 const output = path.resolve(process.env.PUI_EVIDENCE_DIR ?? '.tmp/bootstrap-collapse-browser');
@@ -124,7 +124,7 @@ const errors = [];
 page.on('pageerror', (error) => errors.push(error.message));
 page.setDefaultTimeout(5000);
 await page.setContent(
-  '<!doctype html><html data-theme="light"><head><meta charset="utf-8"></head><body><main><h1>Bootstrap 2.3.2 · intrinsic Collapse</h1><p id="scope"></p><div id="fixture"></div></main></body></html>'
+  '<!doctype html><html data-theme="light"><head><meta charset="utf-8"></head><body><main><h1>Duostrap · intrinsic Collapse</h1><p id="scope"></p><div id="fixture"></div></main></body></html>'
 );
 await page.addStyleTag({
   content: `${renderThemeCss()}\n${css}\n*,::before,::after {box-sizing:border-box} body{margin:0;background:#f6f6f6;color:#333;font-family:"Helvetica Neue",Arial,sans-serif} main{width:640px;margin:40px auto;padding:24px;background:#fff} h1{font-size:22px;line-height:30px;margin:0 0 12px} #scope{font-size:14px;margin-bottom:18px} .collapse-copy>div{min-height:20px}`,

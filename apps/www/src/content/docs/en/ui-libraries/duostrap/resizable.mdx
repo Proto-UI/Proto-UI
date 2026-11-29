@@ -1,0 +1,152 @@
+---
+title: 'Resizable'
+description: 'A Duostrap resizable split-panel layout with classic beveled gradients, #52a8ec focus glow, collapsible stops, and RTL support.'
+---
+
+import { PrototypePreviewer } from '@/components/PrototypePreviewer';
+import ApiPropsTable from '@/components/ApiPropsTable.astro';
+import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+
+A Duostrap extension built on Base Resizable: handles feature the classic `#fff → #e6e6e6` bevel gradient, inset highlight, optional recessed grip badge, and `#52a8ec` focus glow, with full multi-panel ratios, collapsing, RTL, and nested layouts.
+
+## Preview
+
+<PrototypePreviewer
+  demoId="demo-duostrap-resizable"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+## Installation
+
+Available starting in `0.3.0-rc.1` and later releases. Import the prototypes directly from `@proto.ui/prototypes-duostrap/resizable` and adapt them for your target runtime:
+
+```ts
+import {
+  resizableRoot,
+  resizablePanel,
+  resizableHandle,
+} from '@proto.ui/prototypes-duostrap/resizable';
+```
+
+## Usage
+
+```tsx
+import {
+  DuostrapResizableRoot,
+  DuostrapResizablePanel,
+  DuostrapResizableHandle,
+} from '../proto-ui/components/react';
+
+export function Example() {
+  return (
+    <DuostrapResizableRoot
+      defaultSizes={[50, 50]}
+      className="h-56 w-full max-w-md rounded-[4px] border border-[#ccc] bg-background shadow-[0_1px_3px_rgb(0_0_0/5.5%)] overflow-hidden"
+    >
+      <DuostrapResizablePanel index={0}>One</DuostrapResizablePanel>
+      <DuostrapResizableHandle index={0} withHandle />
+      <DuostrapResizablePanel index={1}>Two</DuostrapResizablePanel>
+    </DuostrapResizableRoot>
+  );
+}
+```
+
+### Composition
+
+```text
+DuostrapResizableRoot
+├── DuostrapResizablePanel (index: 0)
+├── DuostrapResizableHandle (index: 0, withHandle?)
+└── DuostrapResizablePanel (index: 1)
+```
+
+- **Indexed panels and handles**: render `N` `Panel` parts (`index: 0..N-1`) and `N - 1` `Handle` parts (`index: 0..N-2`). Each handle resizes only its adjacent pair and defaults its accessible name to `Resize panels`.
+- **Classic Duostrap cues**: directional `ew-resize` / `ns-resize` cursors, `#52a8ec` focus glow on keyboard focus, and flat `#e6e6e6` `opacity-65` styling when disabled.
+- **Constraints and controlled state**: configure per-panel `min`, `max`, `collapsible`, and `collapsedSize` via `constraints`; supply `sizes` for controlled mode and listen to `sizesChange` / `sizesCommit`.
+
+## Examples
+
+### Vertical
+
+Use `orientation="vertical"` for stacked resizable panes.
+
+<PrototypePreviewer
+  demoId="demo-duostrap-resizable-vertical"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### Handle
+
+Enable `withHandle` to show a beveled grip badge, or omit it for the default 6px gradient divider bar.
+
+<PrototypePreviewer
+  demoId="demo-duostrap-resizable-handle"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### RTL
+
+Pass `direction="rtl"` to mirror panel order and horizontal keyboard increments.
+
+<PrototypePreviewer
+  demoId="demo-duostrap-resizable-rtl"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### Multi-panel & Collapsible
+
+Combine three panels with a collapsible sidebar. Focus the first handle and press `Enter` to toggle collapse.
+
+<PrototypePreviewer
+  demoId="demo-duostrap-resizable-collapsible"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+## API
+
+### Root
+
+<ApiPropsTable
+  headers={{ name: 'Prop', type: 'Type', default: 'Default' }}
+  rows={[
+    { name: 'sizes', type: 'readonly number[]', default: '—' },
+    { name: 'defaultSizes', type: 'readonly number[]', default: '—' },
+    { name: 'constraints', type: 'readonly ResizablePanelConstraint[]', default: '[]' },
+    { name: 'value', type: 'number', default: '—' },
+    { name: 'defaultValue', type: 'number', default: '50' },
+    { name: 'min', type: 'number', default: '10' },
+    { name: 'max', type: 'number', default: '90' },
+    { name: 'step', type: 'number', default: '1' },
+    { name: 'collapsible', type: 'boolean', default: 'false' },
+    { name: 'disabled', type: 'boolean', default: 'false' },
+    { name: 'readOnly', type: 'boolean', default: 'false' },
+    { name: 'orientation', type: "'horizontal' | 'vertical'", default: "'horizontal'" },
+    { name: 'direction', type: "'ltr' | 'rtl'", default: "'ltr'" },
+  ]}
+/>
+
+### Panel & Handle
+
+<ApiPropsTable
+  headers={{ name: 'Prop', type: 'Type', default: 'Default' }}
+  rows={[
+    { name: 'Panel.index', type: 'number', default: '0' },
+    { name: 'Handle.index', type: 'number', default: '0' },
+    { name: 'Handle.withHandle', type: 'boolean', default: 'false' },
+  ]}
+/>
+
+- **Exposed states**: Root exposes `value` and `sizes`; Panel exposes `size`; Handle exposes `value`, `focusVisible`, and `disabled`.
+- **Events & methods**: Root emits `sizesChange`, `sizesCommit`, `valueChange`, and `valueCommit`, and exposes `requestResize(index, next, commit?)`, `requestSizes(next, commit?)`, `requestValue(next, commit?)`, and `cancelResize()`.
+
+## References
+
+<SpecEntityLinks
+  directory="spec/prototypes"
+  files={['P-DUOSTRAP-RESIZABLE.yaml', 'P-BASE-RESIZABLE.yaml']}
+/>

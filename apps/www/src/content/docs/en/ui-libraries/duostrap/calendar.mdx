@@ -1,0 +1,209 @@
+---
+title: 'Calendar'
+description: 'A Gregorian calendar supporting single, multiple, and range date selection in classic Duostrap framed panel, gradient button, and table styling.'
+---
+
+import { PrototypePreviewer } from '@/components/PrototypePreviewer';
+import ApiPropsTable from '@/components/ApiPropsTable.astro';
+import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+
+Duostrap Calendar provides `single` (default), `multiple`, and `range` date selection. As Duostrap did not ship a native calendar, this family extension applies its classic 4px framed surfaces, raised button gradients, and condensed table typography.
+
+## Preview
+
+<PrototypePreviewer
+  demoId="demo-duostrap-calendar"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+## Installation
+
+Available starting in `0.3.0-rc.1` and later releases (`@proto.ui/prototypes-duostrap/calendar`).
+
+## Usage
+
+```tsx
+import {
+  CalendarRoot,
+  CalendarCaption,
+  CalendarPrevious,
+  CalendarHeading,
+  CalendarNext,
+  CalendarGrid,
+  CalendarWeekdays,
+  CalendarWeekday,
+  CalendarRow,
+  CalendarDay,
+} from '@proto.ui/prototypes-duostrap/calendar';
+
+export function BootstrapCalendarExample() {
+  return (
+    <CalendarRoot mode="single" defaultMonth="2026-10" defaultValue="2026-10-12" today="2026-10-08">
+      <CalendarCaption>
+        <CalendarPrevious a11yLabel="Previous month" />
+        <CalendarHeading />
+        <CalendarNext a11yLabel="Next month" />
+      </CalendarCaption>
+      <CalendarGrid>
+        <CalendarWeekdays>
+          {Array.from({ length: 7 }, (_, offset) => (
+            <CalendarWeekday key={offset} offset={offset} />
+          ))}
+        </CalendarWeekdays>
+        {Array.from({ length: 6 }, (_, row) => (
+          <CalendarRow key={row} index={row}>
+            {Array.from({ length: 7 }, (_, col) => (
+              <CalendarDay key={col} offset={row * 7 + col} />
+            ))}
+          </CalendarRow>
+        ))}
+      </CalendarGrid>
+    </CalendarRoot>
+  );
+}
+```
+
+### Anatomy, clock ownership, and caption pickers
+
+- Compose `Calendar` from ten parts: `Root`, `Caption`, `Heading`, `Previous`, `Next`, `Grid`, `Weekdays`, `Weekday`, `Row`, and `Day`.
+- Dates use `YYYY-MM-DD` and visible months use `YYYY-MM`, controllable independently. The grid renders 4–6 complete weeks by default; pass `fixedWeeks={true}` to reserve 6 rows.
+- Calendar never reads the system clock directly: pass a `YYYY-MM-DD` `today` string from your host to highlight today (`aria-current="date"`).
+- `direction="rtl"` mirrors Left/Right arrow keys automatically. Connect family `Select` controls using `bindCalendarCaption(source, { month, year })` (and call `dispose()` on teardown).
+
+### Selection modes
+
+| Mode       | Controlled / initial props                       | Change event                 |
+| ---------- | ------------------------------------------------ | ---------------------------- |
+| `single`   | `value` / `defaultValue` (`YYYY-MM-DD`)          | `onValueChange({ value })`   |
+| `multiple` | `values` / `defaultValues` (`readonly string[]`) | `onValuesChange({ values })` |
+| `range`    | `range` / `defaultRange` (`{ from?, to? }`)      | `onRangeChange({ range })`   |
+
+## Examples
+
+### Basic
+
+A classic framed single-date calendar with `.btn-primary` selected paint.
+
+<PrototypePreviewer
+  demoId="demo-duostrap-calendar-basic"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### Range
+
+Set `mode="range"` for joined 4px endpoint corners and classic Bootstrap info-blue span highlighting.
+
+<PrototypePreviewer
+  demoId="demo-duostrap-calendar-range"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### Multiple and range selection
+
+Combine `min`, `max`, `unavailable`, `minNights`, `maxNights`, and `maxSelected` to constrain selections.
+
+<PrototypePreviewer
+  demoId="demo-duostrap-calendar-selection"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### Presets
+
+Pair controlled `value`, `month`, and `fixedWeeks` with family `Button` actions.
+
+<PrototypePreviewer
+  demoId="demo-duostrap-calendar-presets"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### Booked dates
+
+Use `unavailable` along with `min` and `max` to disable booked date ranges.
+
+<PrototypePreviewer
+  demoId="demo-duostrap-calendar-booked-dates"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### RTL
+
+Set `direction="rtl"`, `locale="ar-SA"`, and `weekStartsOn={6}` for RTL rendering and mirrored keyboard navigation.
+
+<PrototypePreviewer
+  demoId="demo-duostrap-calendar-rtl"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+## API
+
+### Root
+
+<ApiPropsTable
+  headers={{ name: 'Prop', type: 'Type', default: 'Default' }}
+  rows={[
+    { name: 'mode', type: "'single' | 'multiple' | 'range'", default: "'single'" },
+    { name: 'value', type: 'string', default: 'undefined' },
+    { name: 'defaultValue', type: 'string', default: "''" },
+    { name: 'values', type: 'readonly string[]', default: 'undefined' },
+    { name: 'defaultValues', type: 'readonly string[]', default: '[]' },
+    { name: 'range', type: 'CalendarRange', default: 'undefined' },
+    { name: 'defaultRange', type: 'CalendarRange', default: '{}' },
+    { name: 'minSelected', type: 'number', default: '0' },
+    { name: 'maxSelected', type: 'number', default: 'undefined' },
+    { name: 'minNights', type: 'number', default: '0' },
+    { name: 'maxNights', type: 'number', default: 'undefined' },
+    { name: 'month', type: 'string', default: 'undefined' },
+    { name: 'defaultMonth', type: 'string', default: 'undefined' },
+    { name: 'min', type: 'string', default: "''" },
+    { name: 'max', type: 'string', default: "''" },
+    { name: 'unavailable', type: 'readonly string[]', default: '[]' },
+    { name: 'disabled', type: 'boolean', default: 'false' },
+    { name: 'readOnly', type: 'boolean', default: 'false' },
+    { name: 'weekStartsOn', type: 'number', default: '0' },
+    { name: 'fixedWeeks', type: 'boolean', default: 'false' },
+    { name: 'a11yLabel', type: 'string', default: "'Calendar'" },
+    { name: 'today', type: 'string', default: "''" },
+    { name: 'locale', type: 'string', default: "'en-US'" },
+    { name: 'direction', type: "'ltr' | 'rtl'", default: "'ltr'" },
+  ]}
+/>
+
+### Sub-part props
+
+<ApiPropsTable
+  headers={{ name: 'Part / Prop', type: 'Type', default: 'Default' }}
+  rows={[
+    { name: 'Day.date', type: 'string', default: "''" },
+    { name: 'Day.offset', type: 'number', default: '0' },
+    { name: 'Day.disabled', type: 'boolean', default: 'false' },
+    { name: 'Row.index', type: 'number', default: 'undefined' },
+    { name: 'Weekday.offset', type: 'number', default: '0' },
+    { name: 'Caption.a11yLabel', type: 'string', default: "'Calendar navigation'" },
+    {
+      name: 'Previous / Next.a11yLabel',
+      type: 'string',
+      default: "'Previous month' / 'Next month'",
+    },
+    { name: 'Previous / Next.disabled', type: 'boolean', default: 'false' },
+  ]}
+/>
+
+### Events, methods, and exposed states
+
+- **Events (Root)**: `onValueChange({ value })`, `onValuesChange({ values })`, `onRangeChange({ range })`, `onMonthChange({ month })`.
+- **Methods (Root)**: `requestValue(date)`, `requestValues(dates)`, `requestRange(range)`, `requestMonth(month)`, `getValues()`, `getRange()`.
+- **Exposed states**: Root exposes `value`, `mode`, `selectedCount`, `rangeComplete`, `month`, `weekCount`, `disabled`, `direction`; Day exposes `date`, `selected`, `rangeStart`, `rangeEnd`, `rangeMiddle`, `rangePending`, `today`, `outside`, `disabled`, `hidden`.
+
+## References
+
+<SpecEntityLinks
+  directory="spec/prototypes"
+  files={['P-DUOSTRAP-CALENDAR.yaml', 'P-BASE-CALENDAR.yaml']}
+/>

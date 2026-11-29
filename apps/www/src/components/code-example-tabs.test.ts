@@ -97,7 +97,7 @@ describe('CodeExample real legacy Tabs enhancement', () => {
     expect(panels.map((panel) => panel.getAttribute('aria-labelledby'))).toEqual(['a', 'b']);
   });
 
-  it.each(['shadcn', 'brutalist', 'bootstrap-2-3-2', 'liquid-glass'] as const)(
+  it.each(['shadcn', 'brutalist', 'duostrap', 'liquid-glass'] as const)(
     'projects real %s family Tabs matching the active preview scope',
     async (family) => {
       const { root, list, tabs, panels } = fixture();

@@ -1055,3 +1055,67 @@ it('Navigation Link keeps one native anchor and its caller content, modified act
   expect(navigations.at(-1)).toEqual({ href: '#new', target: '_self', rel: '', modified: false });
   expect(root.getExposes().value.get()).toBe('');
 });
+
+it('projects search grouping/textarea/chips and menu checkbox/radio/submenu extensions with Liquid Glass tokens', async () => {
+  const h = runtimeHarness();
+  try {
+    const acRoot = h.create(autocomplete.autocompleteRoot, { defaultOpen: true });
+    await acRoot.session.mount();
+    const acTextarea = h.create(autocomplete.autocompleteTextarea, {}, acRoot.target);
+    const acContent = h.create(autocomplete.autocompleteContent, {}, acRoot.target);
+    await acTextarea.session.mount();
+    await acContent.session.mount();
+    const acGroup = h.create(autocomplete.autocompleteGroup, {}, acContent.target);
+    await acGroup.session.mount();
+    const acLabel = h.create(autocomplete.autocompleteLabel, {}, acGroup.target);
+    const acSep = h.create(autocomplete.autocompleteSeparator, {}, acContent.target);
+    await acLabel.session.mount();
+    await acSep.session.mount();
+    expect(acTextarea.tokens()).toContain('resize-y');
+    expect(acTextarea.material().candidates).toHaveLength(1);
+    expect(acLabel.tokens()).toContain('text-muted-foreground');
+
+    const cbRoot = h.create(combobox.comboboxRoot, { multiple: true, defaultValues: ['a'] });
+    await cbRoot.session.mount();
+    const cbChips = h.create(combobox.comboboxChips, {}, cbRoot.target);
+    await cbChips.session.mount();
+    const cbChip = h.create(combobox.comboboxChip, { value: 'a' }, cbChips.target);
+    await cbChip.session.mount();
+    const cbRemove = h.create(combobox.comboboxChipRemove, {}, cbChip.target);
+    await cbRemove.session.mount();
+    expect(cbChips.tokens()).toContain('rounded-xl');
+    expect(cbChip.tokens()).toContain('rounded-full');
+
+    const ddRoot = h.create(dropdown.dropdownRoot, { open: true });
+    await ddRoot.session.mount();
+    const ddContent = h.create(dropdown.dropdownContent, {}, ddRoot.target);
+    await ddContent.session.mount();
+    const ddCheck = h.create(
+      dropdown.dropdownCheckboxItem,
+      { defaultChecked: true },
+      ddContent.target
+    );
+    const ddRadioGroup = h.create(
+      dropdown.dropdownRadioGroup,
+      { defaultValue: 'md' },
+      ddContent.target
+    );
+    await ddCheck.session.mount();
+    await ddRadioGroup.session.mount();
+    const ddRadioItem = h.create(dropdown.dropdownRadioItem, { value: 'md' }, ddRadioGroup.target);
+    const ddSub = h.create(dropdown.dropdownSub, { open: true }, ddContent.target);
+    await ddRadioItem.session.mount();
+    await ddSub.session.mount();
+    const ddSubTrigger = h.create(dropdown.dropdownSubTrigger, {}, ddSub.target);
+    const ddSubContent = h.create(dropdown.dropdownSubContent, {}, ddSub.target);
+    await ddSubTrigger.session.mount();
+    await ddSubContent.session.mount();
+    expect(ddCheck.exposes.checked.get()).toBe(true);
+    expect(ddRadioItem.exposes.checked.get()).toBe(true);
+    expect(ddSubContent.material().candidates).toHaveLength(1);
+    expect(menubar.menubarCheckboxItem.name).toBe('liquid-glass-menubar-checkbox-item');
+    expect(contextMenu.contextMenuSubContent.name).toBe('liquid-glass-context-menu-sub-content');
+  } finally {
+    await h.dispose();
+  }
+});

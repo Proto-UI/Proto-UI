@@ -1,0 +1,148 @@
+---
+title: 'Duostrap Input OTP'
+description: '支持一次性验证码粘贴、分格高亮与表单集成的 Duostrap 验证码输入框。'
+---
+
+import { PrototypePreviewer } from '@/components/PrototypePreviewer';
+import ApiPropsTable from '@/components/ApiPropsTable.astro';
+import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+
+Duostrap Input OTP 使用单一真实文本输入框配合经典内阴影分格与 `#52a8ec` 蓝色聚焦光晕，原生支持整段粘贴、删除、选区移动与浏览器 `one-time-code` 自动填充。
+
+## 预览
+
+<PrototypePreviewer
+  demoId="demo-duostrap-input-otp"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+## 安装
+
+将于 `0.3.0-rc.1` 及后续版本中提供。
+
+## 用法
+
+```tsx
+import {
+  DuostrapInputOtpRoot,
+  DuostrapInputOtpInput,
+  DuostrapInputOtpSlot,
+  DuostrapInputOtpSeparator,
+} from '../proto-ui/components/react';
+
+export function BootstrapVerificationCode() {
+  return (
+    <DuostrapInputOtpRoot length={6}>
+      <DuostrapInputOtpInput placeholder="123456" />
+      <div className="inline-flex items-center gap-1.5">
+        <DuostrapInputOtpSlot index={0} />
+        <DuostrapInputOtpSlot index={1} />
+        <DuostrapInputOtpSlot index={2} />
+      </div>
+      <DuostrapInputOtpSeparator>–</DuostrapInputOtpSeparator>
+      <div className="inline-flex items-center gap-1.5">
+        <DuostrapInputOtpSlot index={3} />
+        <DuostrapInputOtpSlot index={4} />
+        <DuostrapInputOtpSlot index={5} />
+      </div>
+    </DuostrapInputOtpRoot>
+  );
+}
+```
+
+- **单一编辑器与分格显示**：所有输入、选择、粘贴和 IME 组合都在同一个 `Input` 内完成，并按 `numeric` 或 `alphanumeric` 过滤截断至 `length`（`1`–`32`，默认 `6`）。
+- **经典视觉状态**：静止态保留 4px 圆角、1px `#ccc` 边框与内阴影；激活槽使用经典 `#52a8ec` 蓝光聚焦；禁用态呈现 `#eee` 背景；错误态采用 `.control-group.error` 红色边框与光晕。
+- **表单集成**：在 `Field` 或 `FormField` 内用 `Control` 替换 `Input`，自动桥接标签激活、校验、序列化与重置。
+
+## 示例
+
+### 分隔符
+
+<PrototypePreviewer
+  demoId="demo-duostrap-input-otp-separator"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### 字母数字模式
+
+<PrototypePreviewer
+  demoId="demo-duostrap-input-otp-alphanumeric"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### 禁用态
+
+<PrototypePreviewer
+  demoId="demo-duostrap-input-otp-disabled"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### 错误态
+
+<PrototypePreviewer
+  demoId="demo-duostrap-input-otp-invalid"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### 受控模式
+
+<PrototypePreviewer
+  demoId="demo-duostrap-input-otp-controlled"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### 表单与四位 PIN 校验
+
+<PrototypePreviewer
+  demoId="demo-duostrap-input-otp-form"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+## API
+
+### Root
+
+<ApiPropsTable
+  headers={{ name: '属性', type: '类型', default: '默认值' }}
+  rows={[
+    { name: 'value', type: 'string', default: '—' },
+    { name: 'defaultValue', type: 'string', default: "''" },
+    { name: 'length', type: 'number', default: '6' },
+    { name: 'pattern', type: "'numeric' | 'alphanumeric'", default: "'numeric'" },
+    { name: 'disabled', type: 'boolean', default: 'false' },
+    { name: 'readOnly', type: 'boolean', default: 'false' },
+    { name: 'invalid', type: 'boolean', default: 'false' },
+    { name: 'name', type: 'string', default: "''" },
+    { name: 'ariaLabel', type: 'string', default: "'One-time code'" },
+  ]}
+/>
+
+### Input / Control 与 Slot
+
+<ApiPropsTable
+  headers={{ name: '属性', type: '类型', default: '默认值' }}
+  rows={[
+    { name: 'Input / Control: placeholder', type: 'string', default: "''" },
+    { name: 'Slot: index', type: 'number', default: '0' },
+    { name: 'Slot: invalid', type: 'boolean', default: 'false' },
+  ]}
+/>
+
+### 事件与暴露方法
+
+- **Root 事件**：`valueChange`（`{ value: string }`）、`completed`（`{ value: string }`）。
+- **Root 暴露状态与方法**：状态 `value`、`complete`、`disabled`、`readOnly`、`focused`；方法 `requestValue(value)`、`clear()`、`resetValue()`、`focusInput()`。
+
+## 参考
+
+<SpecEntityLinks
+  directory="spec/prototypes"
+  files={['P-DUOSTRAP-INPUT-OTP.yaml', 'P-BASE-INPUT-OTP.yaml']}
+/>

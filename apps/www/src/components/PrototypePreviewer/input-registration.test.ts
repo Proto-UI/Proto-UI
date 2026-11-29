@@ -15,7 +15,7 @@ function prototypes(node: DemoChild): string[] {
   ];
 }
 
-// Input is published for base, shadcn, brutalist, and bootstrap-2-3-2. All four
+// Input is published for base, shadcn, brutalist, and duostrap. All four
 // declare the demo with initialRuntime="wc". base and bootstrap additionally
 // expose a runtimes selector; shadcn/brutalist do not. base/shadcn/bootstrap
 // use a plain `input.mdx`; brutalist publishes at `components/input.mdx`. base
@@ -44,10 +44,10 @@ const INPUT_FAMILIES = [
     manifestBound: true,
   },
   {
-    family: 'bootstrap-2-3-2',
+    family: 'duostrap',
     mdxPath: 'input.mdx',
     runtimes: "runtimes={['wc', 'react', 'vue', 'vue2']}",
-    slug: 'ui-libraries/bootstrap-2-3-2/input',
+    slug: 'ui-libraries/duostrap/input',
     manifestBound: true,
   },
 ] as const;

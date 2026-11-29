@@ -1,6 +1,6 @@
 import type { DemoChild, DemoNode, DemoSpec } from '@/components/PrototypePreviewer/demo-types';
 
-export type LiveRegionDemoFamily = 'shadcn' | 'brutalist' | 'bootstrap-2-3-2' | 'liquid-glass';
+export type LiveRegionDemoFamily = 'shadcn' | 'brutalist' | 'duostrap' | 'liquid-glass';
 
 type ButtonTone = 'primary' | 'secondary' | 'danger';
 
@@ -53,7 +53,7 @@ const FAMILY_THEMES: Readonly<Record<LiveRegionDemoFamily, FamilyTheme>> = {
     actions: 'flex flex-wrap items-center gap-3',
     buttonProps: () => undefined,
   },
-  'bootstrap-2-3-2': {
+  'duostrap': {
     stage: 'grid w-full min-w-0 max-w-xl gap-4 p-4 font-sans text-[14px] leading-[20px]',
     card: 'grid gap-2 rounded-[4px] border border-[#e3e3e3] bg-[#f5f5f5] p-[14px] text-[#333333] shadow-[inset_0_1px_1px_rgba(0,0,0,0.05)] dark:border-[#5a5a5a] dark:bg-[#2c2c2c] dark:text-[#eeeeee]',
     alertCard:

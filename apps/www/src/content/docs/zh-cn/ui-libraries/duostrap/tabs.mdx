@@ -1,0 +1,169 @@
+---
+title: 'Tabs'
+description: '沿用经典 Duostrap nav-tabs 像素度量、支持左侧垂直布局与下划线变体的选项卡组件。'
+---
+
+import { PrototypePreviewer } from '@/components/PrototypePreviewer';
+import ApiPropsTable from '@/components/ApiPropsTable.astro';
+import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+
+Duostrap Tabs 沿用经典 Duostrap `nav-tabs` 的固定像素度量（`12px`/`8px` 内边距、`4px` 顶部/左侧圆角、`14px`/`20px` 字号与 `#08c`/`#005580` 链接态），同时适配暗色主题并基于 [Base Tabs](/zh-cn/ui-libraries/base/tabs/) 提供完整的键盘导航与受控切换能力。
+
+## 预览
+
+<PrototypePreviewer
+  demoId="demo-duostrap-tabs"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+## 安装
+
+当前在源码工作区提供，可直接从 `@proto.ui/prototypes-duostrap/tabs` 导入。
+
+```ts
+import {
+  tabsRoot,
+  tabsList,
+  tabsTrigger,
+  tabsContent,
+  tabsIndicator,
+} from '@proto.ui/prototypes-duostrap/tabs';
+```
+
+## 用法
+
+```html
+<wc-duostrap-tabs-root default-value="overview">
+  <wc-duostrap-tabs-list>
+    <wc-duostrap-tabs-trigger value="overview">Overview</wc-duostrap-tabs-trigger>
+    <wc-duostrap-tabs-trigger value="analytics">Analytics</wc-duostrap-tabs-trigger>
+  </wc-duostrap-tabs-list>
+  <wc-duostrap-tabs-content value="overview"
+    >Overview content.</wc-duostrap-tabs-content
+  >
+  <wc-duostrap-tabs-content value="analytics"
+    >Analytics content.</wc-duostrap-tabs-content
+  >
+</wc-duostrap-tabs-root>
+```
+
+### 组件结构
+
+```text
+TabsRoot
+├── TabsList
+│   ├── TabsTrigger
+│   └── TabsTrigger
+├── TabsContent
+└── TabsContent
+```
+
+- **状态与键盘导航**：由 `Root` 统一管理受控 `value` 或非受控 `defaultValue`；方向键与 `Home` / `End` 在可用标签间移动焦点，手动模式（`activationMode="manual"`）下按 `Enter` / `Space` 确认切换。
+- **暗色适配**：亮色模式保留经典 `#ddd` 边框与 `#08c` / `#005580` / `#555` 配色，暗色模式自动映射到主题语义变量确保可读对比度。
+
+## 示例
+
+### 垂直布局（`.tabs-left`）
+
+设置 `orientation="vertical"`，呈现经典 Duostrap 左侧标签栏与左圆角活动边框。
+
+<PrototypePreviewer
+  demoId="demo-duostrap-tabs-vertical"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### 下划线变体
+
+在 `TabsList` 与 `TabsTrigger` 上传入 `appearance="underline"`，切换为透明背景细下划线样式。
+
+<PrototypePreviewer
+  demoId="demo-duostrap-tabs-underline"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### 禁用标签
+
+禁用标签保留 Duostrap `#999` 置灰文字（暗色下使用 `muted-foreground`）并跳过聚焦。
+
+<PrototypePreviewer
+  demoId="demo-duostrap-tabs-disabled"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+## API
+
+### Root
+
+暴露状态 `value` 与事件 `valueChange({ value: string })`。
+
+<ApiPropsTable
+  headers={{ name: '属性', type: '类型', default: '默认值' }}
+  rows={[
+    { name: 'value', type: 'string', default: 'undefined' },
+    { name: 'defaultValue', type: 'string', default: "''" },
+    { name: 'orientation', type: "'horizontal' | 'vertical'", default: "'horizontal'" },
+    { name: 'activationMode', type: "'automatic' | 'manual'", default: "'automatic'" },
+  ]}
+/>
+
+### List
+
+暴露焦点方法 `focusFirst`、`focusLast`、`focusNext`、`focusPrev`、`focusSelected`。
+
+<ApiPropsTable
+  headers={{ name: '属性', type: '类型', default: '默认值' }}
+  rows={[
+    { name: 'appearance', type: "'default' | 'underline'", default: "'default'" },
+    { name: 'loop', type: 'boolean', default: 'false' },
+    { name: 'a11yLabel', type: 'string', default: "''" },
+  ]}
+/>
+
+### Trigger
+
+暴露状态 `selected`、`disabled`、`hovered`、`focused`、`focusVisible`、`pressed`，方法 `focusSelf` 及事件 `click`。
+
+<ApiPropsTable
+  headers={{ name: '属性', type: '类型', default: '默认值' }}
+  rows={[
+    { name: 'value', type: 'string', default: "''" },
+    { name: 'disabled', type: 'boolean', default: 'false' },
+    { name: 'appearance', type: "'default' | 'underline'", default: "'default'" },
+  ]}
+/>
+
+### Content
+
+暴露状态 `current` 与 `hidden`。
+
+<ApiPropsTable
+  headers={{ name: '属性', type: '类型', default: '默认值' }}
+  rows={[
+    { name: 'value', type: 'string', default: "''" },
+    { name: 'keepMounted', type: 'boolean', default: 'false' },
+  ]}
+/>
+
+### Indicator
+
+纯语义协议部件，暴露派生状态 `value`、`activeValue`、`orientation`，默认不附加额外视觉绘制。
+
+<ApiPropsTable headers={{ name: '属性', type: '类型', default: '默认值' }} rows={[]} />
+
+## 参考
+
+<SpecEntityLinks
+  directory="spec/prototypes"
+  files={[
+    'P-DUOSTRAP-TABS.yaml',
+    'P-DUOSTRAP-TABS-LIST.yaml',
+    'P-DUOSTRAP-TABS-TRIGGER.yaml',
+    'P-DUOSTRAP-TABS-CONTENT.yaml',
+    'P-DUOSTRAP-TABS-INDICATOR.yaml',
+    'P-BASE-TABS.yaml',
+  ]}
+/>

@@ -12,7 +12,7 @@ interface FamilyMeta {
 const FAMILIES: readonly FamilyMeta[] = [
   { prefix: 'shadcn', pascal: 'Shadcn', isShadcn: true, isLiquidGlass: false },
   { prefix: 'brutalist', pascal: 'Brutalist', isShadcn: false, isLiquidGlass: false },
-  { prefix: 'bootstrap-2-3-2', pascal: 'Bootstrap232', isShadcn: false, isLiquidGlass: false },
+  { prefix: 'duostrap', pascal: 'Duostrap', isShadcn: false, isLiquidGlass: false },
   { prefix: 'liquid-glass', pascal: 'LiquidGlass', isShadcn: false, isLiquidGlass: true },
 ];
 

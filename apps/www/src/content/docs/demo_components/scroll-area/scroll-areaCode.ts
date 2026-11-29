@@ -149,41 +149,41 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
   </brutalist-scroll-area-root>
 </div>
     `),
-    'demo-bootstrap-2-3-2-scroll-area': formatCode(`
+    'demo-duostrap-scroll-area': formatCode(`
 <div class="w-full max-w-80">
-  <bootstrap-2-3-2-scroll-area-root class="h-48 w-full">
-    <bootstrap-2-3-2-scroll-area-viewport>
+  <duostrap-scroll-area-root class="h-48 w-full">
+    <duostrap-scroll-area-viewport>
       <div class="flex w-[500px] flex-col p-3 text-xs leading-5">
         <div class="mb-2 border-b border-[#e5e5e5] pb-1.5 text-sm font-bold">Operations Log</div>
         <!-- ...server event lines -->
       </div>
-    </bootstrap-2-3-2-scroll-area-viewport>
-    <bootstrap-2-3-2-scroll-area-scrollbar orientation="vertical">
-      <bootstrap-2-3-2-scroll-area-thumb></bootstrap-2-3-2-scroll-area-thumb>
-    </bootstrap-2-3-2-scroll-area-scrollbar>
-    <bootstrap-2-3-2-scroll-area-scrollbar orientation="horizontal">
-      <bootstrap-2-3-2-scroll-area-thumb></bootstrap-2-3-2-scroll-area-thumb>
-    </bootstrap-2-3-2-scroll-area-scrollbar>
-  </bootstrap-2-3-2-scroll-area-root>
+    </duostrap-scroll-area-viewport>
+    <duostrap-scroll-area-scrollbar orientation="vertical">
+      <duostrap-scroll-area-thumb></duostrap-scroll-area-thumb>
+    </duostrap-scroll-area-scrollbar>
+    <duostrap-scroll-area-scrollbar orientation="horizontal">
+      <duostrap-scroll-area-thumb></duostrap-scroll-area-thumb>
+    </duostrap-scroll-area-scrollbar>
+  </duostrap-scroll-area-root>
 </div>
     `),
-    'demo-bootstrap-2-3-2-scroll-area-tags': formatCode(`
-<bootstrap-2-3-2-scroll-area-root class="h-60 w-64">
-  <bootstrap-2-3-2-scroll-area-viewport>
+    'demo-duostrap-scroll-area-tags': formatCode(`
+<duostrap-scroll-area-root class="h-60 w-64">
+  <duostrap-scroll-area-viewport>
     <div class="p-3 pr-5 text-xs leading-5">
       <div class="mb-2 border-b border-[#ddd] pb-1.5 text-sm font-bold">Release Archive</div>
       <div class="border-b border-[#eee] py-1.5">v2.3.2 — Final 2.x maintenance release</div>
       <!-- ...more releases -->
     </div>
-  </bootstrap-2-3-2-scroll-area-viewport>
-  <bootstrap-2-3-2-scroll-area-scrollbar orientation="vertical">
-    <bootstrap-2-3-2-scroll-area-thumb></bootstrap-2-3-2-scroll-area-thumb>
-  </bootstrap-2-3-2-scroll-area-scrollbar>
-</bootstrap-2-3-2-scroll-area-root>
+  </duostrap-scroll-area-viewport>
+  <duostrap-scroll-area-scrollbar orientation="vertical">
+    <duostrap-scroll-area-thumb></duostrap-scroll-area-thumb>
+  </duostrap-scroll-area-scrollbar>
+</duostrap-scroll-area-root>
     `),
-    'demo-bootstrap-2-3-2-scroll-area-horizontal': formatCode(`
-<bootstrap-2-3-2-scroll-area-root class="w-full max-w-96">
-  <bootstrap-2-3-2-scroll-area-viewport>
+    'demo-duostrap-scroll-area-horizontal': formatCode(`
+<duostrap-scroll-area-root class="w-full max-w-96">
+  <duostrap-scroll-area-viewport>
     <div class="flex w-max gap-3 p-3 pb-5">
       <div class="w-36 shrink-0 rounded-[4px] border border-[#ddd] bg-[#fff] p-1.5">
         <div class="flex h-24 items-center justify-center rounded-[3px] bg-[#d9edf7] text-xs font-bold text-[#3a87ad]">
@@ -193,11 +193,11 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
       </div>
       <!-- ...more thumbnail cards -->
     </div>
-  </bootstrap-2-3-2-scroll-area-viewport>
-  <bootstrap-2-3-2-scroll-area-scrollbar orientation="horizontal">
-    <bootstrap-2-3-2-scroll-area-thumb></bootstrap-2-3-2-scroll-area-thumb>
-  </bootstrap-2-3-2-scroll-area-scrollbar>
-</bootstrap-2-3-2-scroll-area-root>
+  </duostrap-scroll-area-viewport>
+  <duostrap-scroll-area-scrollbar orientation="horizontal">
+    <duostrap-scroll-area-thumb></duostrap-scroll-area-thumb>
+  </duostrap-scroll-area-scrollbar>
+</duostrap-scroll-area-root>
     `),
     'demo-liquid-glass-scroll-area': formatCode(`
 <div class="w-full max-w-96 rounded-2xl bg-gradient-to-br from-sky-500/20 via-indigo-500/15 to-fuchsia-500/20 p-5">
@@ -488,7 +488,7 @@ export function BrutalistScrollAreaHorizontalDemo() {
   );
 }
     `),
-    'demo-bootstrap-2-3-2-scroll-area': formatCode(`
+    'demo-duostrap-scroll-area': formatCode(`
 import {
   BootstrapScrollAreaRoot,
   BootstrapScrollAreaViewport,
@@ -517,7 +517,7 @@ export function BootstrapScrollAreaDemo() {
   );
 }
     `),
-    'demo-bootstrap-2-3-2-scroll-area-tags': formatCode(`
+    'demo-duostrap-scroll-area-tags': formatCode(`
 import {
   BootstrapScrollAreaRoot,
   BootstrapScrollAreaViewport,
@@ -541,7 +541,7 @@ export function BootstrapScrollAreaTagsDemo() {
   );
 }
     `),
-    'demo-bootstrap-2-3-2-scroll-area-horizontal': formatCode(`
+    'demo-duostrap-scroll-area-horizontal': formatCode(`
 import {
   BootstrapScrollAreaRoot,
   BootstrapScrollAreaViewport,
@@ -887,7 +887,7 @@ import {
 } from '../proto-ui/components/vue';
 </script>
     `),
-    'demo-bootstrap-2-3-2-scroll-area': formatCode(`
+    'demo-duostrap-scroll-area': formatCode(`
 <template>
   <div class="w-full max-w-80">
     <BootstrapScrollAreaRoot class="h-48 w-full">
@@ -916,7 +916,7 @@ import {
 } from '../proto-ui/components/vue';
 </script>
     `),
-    'demo-bootstrap-2-3-2-scroll-area-tags': formatCode(`
+    'demo-duostrap-scroll-area-tags': formatCode(`
 <template>
   <BootstrapScrollAreaRoot class="h-60 w-64">
     <BootstrapScrollAreaViewport>
@@ -940,7 +940,7 @@ import {
 } from '../proto-ui/components/vue';
 </script>
     `),
-    'demo-bootstrap-2-3-2-scroll-area-horizontal': formatCode(`
+    'demo-duostrap-scroll-area-horizontal': formatCode(`
 <template>
   <BootstrapScrollAreaRoot class="w-full max-w-96">
     <BootstrapScrollAreaViewport>
@@ -1355,7 +1355,7 @@ export default {
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-scroll-area': formatCode(`
+    'demo-duostrap-scroll-area': formatCode(`
 <template>
   <div class="w-full max-w-80">
     <BootstrapScrollAreaRoot class="h-48 w-full">
@@ -1393,7 +1393,7 @@ export default {
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-scroll-area-tags': formatCode(`
+    'demo-duostrap-scroll-area-tags': formatCode(`
 <template>
   <BootstrapScrollAreaRoot class="h-60 w-64">
     <BootstrapScrollAreaViewport>
@@ -1426,7 +1426,7 @@ export default {
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-scroll-area-horizontal': formatCode(`
+    'demo-duostrap-scroll-area-horizontal': formatCode(`
 <template>
   <BootstrapScrollAreaRoot class="w-full max-w-96">
     <BootstrapScrollAreaViewport>

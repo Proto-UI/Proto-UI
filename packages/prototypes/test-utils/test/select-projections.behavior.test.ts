@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { afterTwoHostFrames } from '../host-rendering';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
-import * as bootstrap from '../../bootstrap-2-3-2/src/select';
+import * as bootstrap from '../../duostrap/src/select';
 import * as glass from '../../liquid-glass/src/select';
 import { styleContains } from '../style';
 const families = [
-  ['bootstrap-2-3-2', bootstrap],
+  ['duostrap', bootstrap],
   ['liquid-glass', glass],
 ] as const;
 for (const [family, projection] of families) {
@@ -112,7 +112,7 @@ for (const [family, projection] of families) {
       await settle();
       expect(content.getExposes().isPresent.get()).toBe(true);
       const paint = family === 'liquid-glass' ? surface : content;
-      expect(styleContains(paint, family === 'bootstrap-2-3-2' ? 'bg-white' : 'bg-secondary')).toBe(
+      expect(styleContains(paint, family === 'duostrap' ? 'bg-white' : 'bg-secondary')).toBe(
         true
       );
       expect(styleContains(paint, 'max-w-[var(--proto-ui-available-width)]')).toBe(true);

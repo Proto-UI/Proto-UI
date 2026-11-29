@@ -27,7 +27,7 @@ function mount(family: ProjectionFamilyId) {
   cleanups.push(tabs.dispose);
   return { shell, panel, tabs, onValueChange };
 }
-for (const family of ['shadcn', 'brutalist', 'bootstrap-2-3-2', 'liquid-glass'] as const) {
+for (const family of ['shadcn', 'brutalist', 'duostrap', 'liquid-glass'] as const) {
   describe(`${family} Runtime Tabs`, () => {
     it('uses four real tabs and reciprocal panels, while controlled rejection preserves the active runtime', async () => {
       const p = mount(family);
@@ -74,7 +74,7 @@ for (const family of ['shadcn', 'brutalist', 'bootstrap-2-3-2', 'liquid-glass'] 
         expect(styleContains(tablist, 'border-black')).toBe(true);
         expect(styleContains(triggers[1]!, 'bg-main')).toBe(true);
         expect(styleContains(triggers[1]!, 'border-black')).toBe(true);
-      } else if (family === 'bootstrap-2-3-2') {
+      } else if (family === 'duostrap') {
         expect(styleContains(tablist, 'border-[#ddd]')).toBe(true);
         expect(styleContains(triggers[1]!, 'bg-white')).toBe(true);
         expect(styleContains(triggers[1]!, 'border-[#ddd]')).toBe(true);

@@ -1,10 +1,10 @@
 id: P-BOOTSTRAP-2-3-2-TEXT
 type: prototype
 title: bootstrap-2-3-2 passive Text presentation
-status: draft
+status: removed
 since: 0.3.0-alpha.1
 lifecycleRationale:
-  en: Draft source projection with bounded real Web and compiler evidence; native typography, visual admission and independent review remain open.
+  en: Rebranded from bootstrap-2-3-2 to duostrap to avoid Bootstrap trademark ambiguity while retaining upstream attribution in LICENSE-BOOTSTRAP and THIRD_PARTY_NOTICES.md; replaced by P-DUOSTRAP-TEXT.
 summary: A complete direct Base Text consumer used by family document content and control captions.
 statement:
   en: Consume asTextRoot exactly once. Preserve the complete eight-axis vocabulary, defaults, slot, independent presentation, absent exposes and passive semantic boundary. Family theme supplies typography and contrasting ink without bundling font assets.
@@ -32,23 +32,26 @@ dependsOn:
 verifies:
   tests:
     - T-TEXT-DRAFT-PROJECTIONS-0001
-    - T-BOOTSTRAP-2-3-2-THUMBNAIL-RECIPE-0001
+    - id: T-BOOTSTRAP-2-3-2-THUMBNAIL-RECIPE-0001
+      until: 0.3.0
 openQuestions:
   - id: P-BOOTSTRAP-2-3-2-TEXT-Q-ADMISSION
     question:
       en: When do source-bound native typography/selection and GPUI evidence plus independent review justify stable admission?
     blocks:
       - activation:P-BOOTSTRAP-2-3-2-TEXT
-sources:
-  - path: packages/prototypes/bootstrap-2-3-2/src/text/root.proto.ts
-  - path: packages/prototypes/bootstrap-2-3-2/src/text/index.ts
 revisions:
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Add direct complete Base Text projection with source-only package and compiler boundaries.
+  - version: 0.3.0
+    change: removed
+    summary: Rebranded from bootstrap-2-3-2 to duostrap; replaced by P-DUOSTRAP-TEXT.
 tags:
   - prototype
   - bootstrap-2-3-2
   - text
   - typography
   - passive
+removedSince: 0.3.0
+replacedBy: P-DUOSTRAP-TEXT

@@ -137,82 +137,82 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
   });
 </script>
     `),
-    'demo-bootstrap-2-3-2-button': formatCode(`
+    'demo-duostrap-button': formatCode(`
 <div class="flex flex-wrap items-center gap-3">
-  <proto-ui-bootstrap-2-3-2-button>Back</proto-ui-bootstrap-2-3-2-button>
-  <proto-ui-bootstrap-2-3-2-button variant="primary">Continue</proto-ui-bootstrap-2-3-2-button>
-  <proto-ui-bootstrap-2-3-2-button disabled>Unavailable</proto-ui-bootstrap-2-3-2-button>
+  <proto-ui-duostrap-button>Back</proto-ui-duostrap-button>
+  <proto-ui-duostrap-button variant="primary">Continue</proto-ui-duostrap-button>
+  <proto-ui-duostrap-button disabled>Unavailable</proto-ui-duostrap-button>
 </div>
     `),
-    'demo-bootstrap-2-3-2-button-variants': formatCode(`
+    'demo-duostrap-button-variants': formatCode(`
 <div class="flex flex-wrap items-center gap-3">
-  <proto-ui-bootstrap-2-3-2-button>Default</proto-ui-bootstrap-2-3-2-button>
-  <proto-ui-bootstrap-2-3-2-button variant="primary">Primary</proto-ui-bootstrap-2-3-2-button>
-  <proto-ui-bootstrap-2-3-2-button variant="info">Info</proto-ui-bootstrap-2-3-2-button>
-  <proto-ui-bootstrap-2-3-2-button variant="success">Success</proto-ui-bootstrap-2-3-2-button>
-  <proto-ui-bootstrap-2-3-2-button variant="warning">Warning</proto-ui-bootstrap-2-3-2-button>
-  <proto-ui-bootstrap-2-3-2-button variant="danger">Danger</proto-ui-bootstrap-2-3-2-button>
-  <proto-ui-bootstrap-2-3-2-button variant="inverse">Inverse</proto-ui-bootstrap-2-3-2-button>
+  <proto-ui-duostrap-button>Default</proto-ui-duostrap-button>
+  <proto-ui-duostrap-button variant="primary">Primary</proto-ui-duostrap-button>
+  <proto-ui-duostrap-button variant="info">Info</proto-ui-duostrap-button>
+  <proto-ui-duostrap-button variant="success">Success</proto-ui-duostrap-button>
+  <proto-ui-duostrap-button variant="warning">Warning</proto-ui-duostrap-button>
+  <proto-ui-duostrap-button variant="danger">Danger</proto-ui-duostrap-button>
+  <proto-ui-duostrap-button variant="inverse">Inverse</proto-ui-duostrap-button>
 </div>
     `),
-    'demo-bootstrap-2-3-2-button-sizes': formatCode(`
+    'demo-duostrap-button-sizes': formatCode(`
 <div class="flex flex-col items-start gap-3">
   <div class="flex gap-2">
-    <proto-ui-bootstrap-2-3-2-button variant="primary" size="large">Large primary</proto-ui-bootstrap-2-3-2-button>
-    <proto-ui-bootstrap-2-3-2-button size="large">Large default</proto-ui-bootstrap-2-3-2-button>
+    <proto-ui-duostrap-button variant="primary" size="large">Large primary</proto-ui-duostrap-button>
+    <proto-ui-duostrap-button size="large">Large default</proto-ui-duostrap-button>
   </div>
   <div class="flex gap-2">
-    <proto-ui-bootstrap-2-3-2-button variant="primary">Default primary</proto-ui-bootstrap-2-3-2-button>
-    <proto-ui-bootstrap-2-3-2-button>Default</proto-ui-bootstrap-2-3-2-button>
+    <proto-ui-duostrap-button variant="primary">Default primary</proto-ui-duostrap-button>
+    <proto-ui-duostrap-button>Default</proto-ui-duostrap-button>
   </div>
   <div class="flex gap-2">
-    <proto-ui-bootstrap-2-3-2-button variant="primary" size="small">Small primary</proto-ui-bootstrap-2-3-2-button>
-    <proto-ui-bootstrap-2-3-2-button size="small">Small default</proto-ui-bootstrap-2-3-2-button>
+    <proto-ui-duostrap-button variant="primary" size="small">Small primary</proto-ui-duostrap-button>
+    <proto-ui-duostrap-button size="small">Small default</proto-ui-duostrap-button>
   </div>
   <div class="flex gap-2">
-    <proto-ui-bootstrap-2-3-2-button variant="primary" size="mini">Mini primary</proto-ui-bootstrap-2-3-2-button>
-    <proto-ui-bootstrap-2-3-2-button size="mini">Mini default</proto-ui-bootstrap-2-3-2-button>
+    <proto-ui-duostrap-button variant="primary" size="mini">Mini primary</proto-ui-duostrap-button>
+    <proto-ui-duostrap-button size="mini">Mini default</proto-ui-duostrap-button>
   </div>
 </div>
     `),
-    'demo-bootstrap-2-3-2-button-navbar': formatCode(`
+    'demo-duostrap-button-navbar': formatCode(`
 <div class="flex flex-wrap items-center gap-2 rounded bg-[#006dcc] px-3 py-2">
-  <proto-ui-bootstrap-2-3-2-button color-context="navbar">Overview</proto-ui-bootstrap-2-3-2-button>
-  <proto-ui-bootstrap-2-3-2-button color-context="navbar">Components</proto-ui-bootstrap-2-3-2-button>
-  <proto-ui-bootstrap-2-3-2-button color-context="navbar" disabled>Archive</proto-ui-bootstrap-2-3-2-button>
+  <proto-ui-duostrap-button color-context="navbar">Overview</proto-ui-duostrap-button>
+  <proto-ui-duostrap-button color-context="navbar">Components</proto-ui-duostrap-button>
+  <proto-ui-duostrap-button color-context="navbar" disabled>Archive</proto-ui-duostrap-button>
 </div>
     `),
-    'demo-bootstrap-2-3-2-button-with-icon': formatCode(`
+    'demo-duostrap-button-with-icon': formatCode(`
 <div class="flex flex-wrap items-center gap-3">
-  <proto-ui-bootstrap-2-3-2-button>
+  <proto-ui-duostrap-button>
     <proto-ui-lucide-pencil-icon size="14"></proto-ui-lucide-pencil-icon>
     Edit
-  </proto-ui-bootstrap-2-3-2-button>
-  <proto-ui-bootstrap-2-3-2-button variant="success">
+  </proto-ui-duostrap-button>
+  <proto-ui-duostrap-button variant="success">
     <proto-ui-lucide-check-icon size="14"></proto-ui-lucide-check-icon>
     Confirm
-  </proto-ui-bootstrap-2-3-2-button>
-  <proto-ui-bootstrap-2-3-2-button variant="danger">
+  </proto-ui-duostrap-button>
+  <proto-ui-duostrap-button variant="danger">
     <proto-ui-lucide-trash-icon size="14"></proto-ui-lucide-trash-icon>
     Delete
-  </proto-ui-bootstrap-2-3-2-button>
+  </proto-ui-duostrap-button>
 </div>
     `),
-    'demo-bootstrap-2-3-2-button-wrap': formatCode(`
+    'demo-duostrap-button-wrap': formatCode(`
 <div class="flex w-full max-w-48 flex-col items-start gap-3">
-  <proto-ui-bootstrap-2-3-2-button variant="primary" wrap>
+  <proto-ui-duostrap-button variant="primary" wrap>
     Save changes and return to the project dashboard
-  </proto-ui-bootstrap-2-3-2-button>
-  <proto-ui-bootstrap-2-3-2-button size="small" wrap>
+  </proto-ui-duostrap-button>
+  <proto-ui-duostrap-button size="small" wrap>
     Download archived release notes
-  </proto-ui-bootstrap-2-3-2-button>
+  </proto-ui-duostrap-button>
 </div>
     `),
-    'demo-bootstrap-2-3-2-button-disabled': formatCode(`
+    'demo-duostrap-button-disabled': formatCode(`
 <div class="flex flex-wrap items-center gap-3">
-  <proto-ui-bootstrap-2-3-2-button disabled>Default disabled</proto-ui-bootstrap-2-3-2-button>
-  <proto-ui-bootstrap-2-3-2-button variant="primary" disabled>Primary disabled</proto-ui-bootstrap-2-3-2-button>
-  <proto-ui-bootstrap-2-3-2-button variant="danger" disabled>Danger disabled</proto-ui-bootstrap-2-3-2-button>
+  <proto-ui-duostrap-button disabled>Default disabled</proto-ui-duostrap-button>
+  <proto-ui-duostrap-button variant="primary" disabled>Primary disabled</proto-ui-duostrap-button>
+  <proto-ui-duostrap-button variant="danger" disabled>Danger disabled</proto-ui-duostrap-button>
 </div>
     `),
     'demo-liquid-glass-button': formatCode(`
@@ -395,7 +395,7 @@ export function ButtonRtlDemo() {
   );
 }
     `),
-    'demo-bootstrap-2-3-2-button': formatCode(`
+    'demo-duostrap-button': formatCode(`
 import { BootstrapButton } from '../proto-ui/components/react';
 
 export function BootstrapButtonDemo() {
@@ -408,7 +408,7 @@ export function BootstrapButtonDemo() {
   );
 }
     `),
-    'demo-bootstrap-2-3-2-button-variants': formatCode(`
+    'demo-duostrap-button-variants': formatCode(`
 import { BootstrapButton } from '../proto-ui/components/react';
 
 export function BootstrapButtonVariantsDemo() {
@@ -425,7 +425,7 @@ export function BootstrapButtonVariantsDemo() {
   );
 }
     `),
-    'demo-bootstrap-2-3-2-button-sizes': formatCode(`
+    'demo-duostrap-button-sizes': formatCode(`
 import { BootstrapButton } from '../proto-ui/components/react';
 
 export function BootstrapButtonSizesDemo() {
@@ -451,7 +451,7 @@ export function BootstrapButtonSizesDemo() {
   );
 }
     `),
-    'demo-bootstrap-2-3-2-button-navbar': formatCode(`
+    'demo-duostrap-button-navbar': formatCode(`
 import { BootstrapButton } from '../proto-ui/components/react';
 
 export function BootstrapButtonNavbarDemo() {
@@ -464,7 +464,7 @@ export function BootstrapButtonNavbarDemo() {
   );
 }
     `),
-    'demo-bootstrap-2-3-2-button-with-icon': formatCode(`
+    'demo-duostrap-button-with-icon': formatCode(`
 import {
   BootstrapButton,
   LucidePencilIcon,
@@ -491,7 +491,7 @@ export function BootstrapButtonWithIconDemo() {
   );
 }
     `),
-    'demo-bootstrap-2-3-2-button-wrap': formatCode(`
+    'demo-duostrap-button-wrap': formatCode(`
 import { BootstrapButton } from '../proto-ui/components/react';
 
 export function BootstrapButtonWrapDemo() {
@@ -507,7 +507,7 @@ export function BootstrapButtonWrapDemo() {
   );
 }
     `),
-    'demo-bootstrap-2-3-2-button-disabled': formatCode(`
+    'demo-duostrap-button-disabled': formatCode(`
 import { BootstrapButton } from '../proto-ui/components/react';
 
 export function BootstrapButtonDisabledDemo() {
@@ -749,7 +749,7 @@ import {
   </div>
 </template>
     `),
-    'demo-bootstrap-2-3-2-button': formatCode(`
+    'demo-duostrap-button': formatCode(`
 <script setup lang="ts">
 import { BootstrapButton } from '../proto-ui/components/vue';
 </script>
@@ -762,7 +762,7 @@ import { BootstrapButton } from '../proto-ui/components/vue';
   </div>
 </template>
     `),
-    'demo-bootstrap-2-3-2-button-variants': formatCode(`
+    'demo-duostrap-button-variants': formatCode(`
 <script setup lang="ts">
 import { BootstrapButton } from '../proto-ui/components/vue';
 </script>
@@ -779,7 +779,7 @@ import { BootstrapButton } from '../proto-ui/components/vue';
   </div>
 </template>
     `),
-    'demo-bootstrap-2-3-2-button-sizes': formatCode(`
+    'demo-duostrap-button-sizes': formatCode(`
 <script setup lang="ts">
 import { BootstrapButton } from '../proto-ui/components/vue';
 </script>
@@ -805,7 +805,7 @@ import { BootstrapButton } from '../proto-ui/components/vue';
   </div>
 </template>
     `),
-    'demo-bootstrap-2-3-2-button-navbar': formatCode(`
+    'demo-duostrap-button-navbar': formatCode(`
 <script setup lang="ts">
 import { BootstrapButton } from '../proto-ui/components/vue';
 </script>
@@ -818,7 +818,7 @@ import { BootstrapButton } from '../proto-ui/components/vue';
   </div>
 </template>
     `),
-    'demo-bootstrap-2-3-2-button-with-icon': formatCode(`
+    'demo-duostrap-button-with-icon': formatCode(`
 <script setup lang="ts">
 import {
   BootstrapButton,
@@ -845,7 +845,7 @@ import {
   </div>
 </template>
     `),
-    'demo-bootstrap-2-3-2-button-wrap': formatCode(`
+    'demo-duostrap-button-wrap': formatCode(`
 <script setup lang="ts">
 import { BootstrapButton } from '../proto-ui/components/vue';
 </script>
@@ -861,7 +861,7 @@ import { BootstrapButton } from '../proto-ui/components/vue';
   </div>
 </template>
     `),
-    'demo-bootstrap-2-3-2-button-disabled': formatCode(`
+    'demo-duostrap-button-disabled': formatCode(`
 <script setup lang="ts">
 import { BootstrapButton } from '../proto-ui/components/vue';
 </script>
@@ -1133,7 +1133,7 @@ export default {
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-button': formatCode(`
+    'demo-duostrap-button': formatCode(`
 <template>
   <div class="flex flex-wrap items-center gap-3">
     <BootstrapButton>Back</BootstrapButton>
@@ -1150,7 +1150,7 @@ export default {
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-button-variants': formatCode(`
+    'demo-duostrap-button-variants': formatCode(`
 <template>
   <div class="flex flex-wrap items-center gap-3">
     <BootstrapButton>Default</BootstrapButton>
@@ -1171,7 +1171,7 @@ export default {
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-button-sizes': formatCode(`
+    'demo-duostrap-button-sizes': formatCode(`
 <template>
   <div class="flex flex-col items-start gap-3">
     <div class="flex gap-2">
@@ -1201,7 +1201,7 @@ export default {
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-button-navbar': formatCode(`
+    'demo-duostrap-button-navbar': formatCode(`
 <template>
   <div class="flex flex-wrap items-center gap-2 rounded bg-[#006dcc] px-3 py-2">
     <BootstrapButton colorContext="navbar">Overview</BootstrapButton>
@@ -1218,7 +1218,7 @@ export default {
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-button-with-icon': formatCode(`
+    'demo-duostrap-button-with-icon': formatCode(`
 <template>
   <div class="flex flex-wrap items-center gap-3">
     <BootstrapButton>
@@ -1249,7 +1249,7 @@ export default {
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-button-wrap': formatCode(`
+    'demo-duostrap-button-wrap': formatCode(`
 <template>
   <div class="flex w-full max-w-48 flex-col items-start gap-3">
     <BootstrapButton variant="primary" :wrap="true">
@@ -1269,7 +1269,7 @@ export default {
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-button-disabled': formatCode(`
+    'demo-duostrap-button-disabled': formatCode(`
 <template>
   <div class="flex flex-wrap items-center gap-3">
     <BootstrapButton :disabled="true">Default disabled</BootstrapButton>

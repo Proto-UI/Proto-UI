@@ -68,10 +68,10 @@ cases:
     title: Authored Bootstrap modal parts retain Base attempts and upstream independent timing
     covers:
       [
-        P-BOOTSTRAP-2-3-2-DIALOG-CONTENT-BASE,
-        P-BOOTSTRAP-2-3-2-DIALOG-CONTENT-VISUAL,
-        P-BOOTSTRAP-2-3-2-ALERT-DIALOG-BASE,
-        P-BOOTSTRAP-2-3-2-ALERT-DIALOG-VISUAL,
+        P-DUOSTRAP-DIALOG-CONTENT-BASE,
+        P-DUOSTRAP-DIALOG-CONTENT-VISUAL,
+        P-DUOSTRAP-ALERT-DIALOG-BASE,
+        P-DUOSTRAP-ALERT-DIALOG-VISUAL,
       ]
     expectation: source-and-DOM-model-evidence-for-top300ms-ease-out-opacity300ms-linear-mask150ms-linear-controlled-refusal-and-reversal
   - id: T-FEEDBACK-PRESENCE-PRESENTATION-0001-CASE-PORTAL-HANDOFF
@@ -84,18 +84,18 @@ cases:
   - id: T-FEEDBACK-PRESENCE-PRESENTATION-0001-CASE-MODAL-NATIVE
     title: Chromium observes actual Bootstrap modal timing, reversal and closed-barrier reopen
     covers:
-      - P-BOOTSTRAP-2-3-2-DIALOG-CONTENT-VISUAL
-      - P-BOOTSTRAP-2-3-2-ALERT-DIALOG-VISUAL
+      - P-DUOSTRAP-DIALOG-CONTENT-VISUAL
+      - P-DUOSTRAP-ALERT-DIALOG-VISUAL
       - C-FEEDBACK-PRESENCE-PRESENTATION-0001-ACKNOWLEDGEMENT
     expectation: six-source-bound-Web-Component-document-cases-with-native-RAF-and-CSS-oracle-and-separate-capture-intervals
 implementations:
   - id: bootstrap-modal-native-presentation
     kind: workspace-check
     status: planned
-    path: packages/prototypes/bootstrap-2-3-2/test/modal-presence.browser.test.ts
+    path: packages/prototypes/duostrap/test/modal-presence.browser.test.ts
     required: true
     consumesCases: [T-FEEDBACK-PRESENCE-PRESENTATION-0001-CASE-MODAL-NATIVE]
-    exercises: [P-BOOTSTRAP-2-3-2-DIALOG-CONTENT, P-BOOTSTRAP-2-3-2-ALERT-DIALOG]
+    exercises: [P-DUOSTRAP-DIALOG-CONTENT, P-DUOSTRAP-ALERT-DIALOG]
     notes:
       - The dedicated Bootstrap motion lane requires all six cases and their source-bound PNGs; document coverage does not establish split Shadow, four-host, physical-refresh, non-Web or Compiler acceptance.
   - id: portal-conceal-ownership
@@ -125,10 +125,10 @@ implementations:
   - id: bootstrap-modal-authored-presentation
     kind: module-test
     status: passing
-    path: packages/prototypes/bootstrap-2-3-2/test/modal-presence-presentation.test.ts
+    path: packages/prototypes/duostrap/test/modal-presence-presentation.test.ts
     required: true
     consumesCases: [T-FEEDBACK-PRESENCE-PRESENTATION-0001-CASE-MODAL-SOURCE]
-    exercises: [P-BOOTSTRAP-2-3-2-DIALOG-CONTENT, P-BOOTSTRAP-2-3-2-ALERT-DIALOG]
+    exercises: [P-DUOSTRAP-DIALOG-CONTENT, P-DUOSTRAP-ALERT-DIALOG]
   - id: presence-native-declaration-and-owner
     kind: module-test
     status: missing
@@ -248,9 +248,9 @@ verifies:
     - HC-FEEDBACK-PRESENCE-PRESENTATION-0001
 exercises:
   prototypes:
-    - id: P-BOOTSTRAP-2-3-2-DIALOG-CONTENT
+    - id: P-DUOSTRAP-DIALOG-CONTENT
       since: 0.3.0-alpha.1
-    - id: P-BOOTSTRAP-2-3-2-ALERT-DIALOG
+    - id: P-DUOSTRAP-ALERT-DIALOG
       since: 0.3.0-alpha.1
     - id: P-SHADCN-DRAWER-MOTION
       since: 0.3.0-alpha.1

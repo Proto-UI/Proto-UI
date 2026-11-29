@@ -1,6 +1,6 @@
 import type { DemoChild, DemoNode, DemoSpec } from '@/components/PrototypePreviewer/demo-types';
 
-export type FieldsetDemoFamily = 'shadcn' | 'brutalist' | 'bootstrap-2-3-2' | 'liquid-glass';
+export type FieldsetDemoFamily = 'shadcn' | 'brutalist' | 'duostrap' | 'liquid-glass';
 
 type DemoProtoNode = Extract<DemoNode, { kind: 'proto' }>;
 
@@ -103,7 +103,7 @@ export function createFieldsetCheckboxGroupDemo(
   options: { legendVariant?: 'legend' | 'label' } = {}
 ): DemoSpec {
   const legendProps =
-    options.legendVariant && family !== 'bootstrap-2-3-2' ? { variant: options.legendVariant } : {};
+    options.legendVariant && family !== 'duostrap' ? { variant: options.legendVariant } : {};
 
   return {
     type: 'demo',
@@ -173,7 +173,7 @@ export function createFieldsetNestedDisabledDemo(family: FieldsetDemoFamily): De
                   [
                     proto(
                       `${family}-fieldset-legend`,
-                      family !== 'bootstrap-2-3-2' ? { variant: 'label' } : {},
+                      family !== 'duostrap' ? { variant: 'label' } : {},
                       ['Billing Department (Middle)']
                     ),
                     textField(family, 'Billing email', 'billing@acme.dev', {
@@ -185,7 +185,7 @@ export function createFieldsetNestedDisabledDemo(family: FieldsetDemoFamily): De
                       [
                         proto(
                           `${family}-fieldset-legend`,
-                          family !== 'bootstrap-2-3-2' ? { variant: 'label' } : {},
+                          family !== 'duostrap' ? { variant: 'label' } : {},
                           ['Invoice Overrides (Inner)']
                         ),
                         textField(family, 'Purchase order', 'PO-2026-041', {

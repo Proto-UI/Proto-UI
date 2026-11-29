@@ -15,7 +15,7 @@ function prototypes(node: DemoChild): string[] {
   ];
 }
 
-// Textarea is published for base, shadcn, brutalist, and bootstrap-2-3-2 (there
+// Textarea is published for base, shadcn, brutalist, and duostrap (there
 // is no liquid-glass textarea page). All declare initialRuntime="wc". base
 // exposes a three-runtime selector (no vue2); bootstrap exposes a four-runtime
 // selector (including vue2); shadcn and brutalist declare only initialRuntime.
@@ -49,10 +49,10 @@ const TEXTAREA_FAMILIES = [
     expectedIds: null,
   },
   {
-    family: 'bootstrap-2-3-2',
+    family: 'duostrap',
     mdxPath: 'textarea.mdx',
     runtimes: ["runtimes={['wc', 'react', 'vue', 'vue2']}"],
-    sidebarSlug: 'ui-libraries/bootstrap-2-3-2/textarea',
+    sidebarSlug: 'ui-libraries/duostrap/textarea',
     manifestBound: true,
     expectedIds: null,
   },

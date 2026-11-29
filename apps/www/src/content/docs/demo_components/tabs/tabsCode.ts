@@ -208,8 +208,8 @@ const brutalist = familyTabsSnippets({
   importSubpath: '../proto-ui/components',
 });
 const bootstrap = familyTabsSnippets({
-  wcTag: 'wc-bootstrap-2-3-2-tabs',
-  compPrefix: 'Bootstrap232',
+  wcTag: 'wc-duostrap-tabs',
+  compPrefix: 'Duostrap',
   importSubpath: '../proto-ui/components',
 });
 const liquidGlass = familyTabsSnippets({
@@ -326,7 +326,7 @@ const bootstrapVertical = bootstrap.basic(
       value: 'account',
       label: 'Account',
       content:
-        'Classic Bootstrap 2.3.2 left-aligned tabs (.tabs-left) with left-rounded active borders.',
+        'Classic Duostrap left-aligned tabs (.tabs-left) with left-rounded active borders.',
     },
     {
       value: 'password',
@@ -349,7 +349,7 @@ const bootstrapUnderline = bootstrap.basic(
       value: 'overview',
       label: 'Overview',
       content:
-        'Lightweight underline tabs retaining Bootstrap 2.3.2 typography and focus outlines.',
+        'Lightweight underline tabs retaining Duostrap typography and focus outlines.',
     },
     {
       value: 'analytics',
@@ -589,10 +589,10 @@ export const codeMap: Partial<Record<RuntimeId, Record<string, string>>> = {
   <wc-brutalist-tabs-content value="reports">Controlled Reports tab ready for export workflows.</wc-brutalist-tabs-content>
 </wc-brutalist-tabs-root>
     `),
-    'demo-bootstrap-2-3-2-tabs': bootstrapHero.wc,
-    'demo-bootstrap-2-3-2-tabs-vertical': bootstrapVertical.wc,
-    'demo-bootstrap-2-3-2-tabs-underline': bootstrapUnderline.wc,
-    'demo-bootstrap-2-3-2-tabs-disabled': bootstrapDisabled.wc,
+    'demo-duostrap-tabs': bootstrapHero.wc,
+    'demo-duostrap-tabs-vertical': bootstrapVertical.wc,
+    'demo-duostrap-tabs-underline': bootstrapUnderline.wc,
+    'demo-duostrap-tabs-disabled': bootstrapDisabled.wc,
     'demo-liquid-glass-tabs': liquidHero.wc,
     'demo-liquid-glass-tabs-prominence': liquidProminence.wc,
     'demo-liquid-glass-tabs-vertical': liquidVertical.wc,
@@ -785,10 +785,10 @@ export function BrutalistTabsControlledDemo() {
   );
 }
     `),
-    'demo-bootstrap-2-3-2-tabs': bootstrapHero.react,
-    'demo-bootstrap-2-3-2-tabs-vertical': bootstrapVertical.react,
-    'demo-bootstrap-2-3-2-tabs-underline': bootstrapUnderline.react,
-    'demo-bootstrap-2-3-2-tabs-disabled': bootstrapDisabled.react,
+    'demo-duostrap-tabs': bootstrapHero.react,
+    'demo-duostrap-tabs-vertical': bootstrapVertical.react,
+    'demo-duostrap-tabs-underline': bootstrapUnderline.react,
+    'demo-duostrap-tabs-disabled': bootstrapDisabled.react,
     'demo-liquid-glass-tabs': liquidHero.react,
     'demo-liquid-glass-tabs-prominence': liquidProminence.react,
     'demo-liquid-glass-tabs-vertical': liquidVertical.react,
@@ -979,10 +979,10 @@ const tab = ref('overview');
   </BrutalistTabsRoot>
 </template>
     `),
-    'demo-bootstrap-2-3-2-tabs': bootstrapHero.vue,
-    'demo-bootstrap-2-3-2-tabs-vertical': bootstrapVertical.vue,
-    'demo-bootstrap-2-3-2-tabs-underline': bootstrapUnderline.vue,
-    'demo-bootstrap-2-3-2-tabs-disabled': bootstrapDisabled.vue,
+    'demo-duostrap-tabs': bootstrapHero.vue,
+    'demo-duostrap-tabs-vertical': bootstrapVertical.vue,
+    'demo-duostrap-tabs-underline': bootstrapUnderline.vue,
+    'demo-duostrap-tabs-disabled': bootstrapDisabled.vue,
     'demo-liquid-glass-tabs': liquidHero.vue,
     'demo-liquid-glass-tabs-prominence': liquidProminence.vue,
     'demo-liquid-glass-tabs-vertical': liquidVertical.vue,
@@ -1251,10 +1251,10 @@ export default {
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-tabs': bootstrapHero.vue2,
-    'demo-bootstrap-2-3-2-tabs-vertical': bootstrapVertical.vue2,
-    'demo-bootstrap-2-3-2-tabs-underline': bootstrapUnderline.vue2,
-    'demo-bootstrap-2-3-2-tabs-disabled': bootstrapDisabled.vue2,
+    'demo-duostrap-tabs': bootstrapHero.vue2,
+    'demo-duostrap-tabs-vertical': bootstrapVertical.vue2,
+    'demo-duostrap-tabs-underline': bootstrapUnderline.vue2,
+    'demo-duostrap-tabs-disabled': bootstrapDisabled.vue2,
     'demo-liquid-glass-tabs': liquidHero.vue2,
     'demo-liquid-glass-tabs-prominence': liquidProminence.vue2,
     'demo-liquid-glass-tabs-vertical': liquidVertical.vue2,

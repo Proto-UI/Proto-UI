@@ -59,7 +59,7 @@ export function createFieldDemo(family: string): DemoSpec {
   ): DemoNode => ({ kind: 'proto', prototypeId: `${family}-${role}`, ref, props, children });
 
   const additionalControls: DemoNode[] =
-    family === 'shadcn' || family === 'bootstrap-2-3-2' || family === 'liquid-glass'
+    family === 'shadcn' || family === 'duostrap' || family === 'liquid-glass'
       ? [
           field(
             'bio',

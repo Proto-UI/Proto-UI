@@ -100,7 +100,7 @@ test('native drag and strict selection assertion remain; focused artifacts share
 for (const [family, y] of [
   ['shadcn', 562.5],
   ['brutalist', 608.5],
-  ['bootstrap-2-3-2', 608.5],
+  ['duostrap', 608.5],
   ['liquid-glass', 608.5],
 ] as const) {
   test(`${family}: real failed-run line geometry yields pointer coordinates inside one text line`, () => {

@@ -838,7 +838,7 @@ describe('Website projection composition', () => {
     }
   });
 
-  it.each(['shadcn', 'brutalist', 'bootstrap-2-3-2'] as const)(
+  it.each(['shadcn', 'brutalist', 'duostrap'] as const)(
     'composes the real %s Popover reset command and rejects its undeclared Button',
     async (projectionFamilyId) => {
       const componentFamily = PROJECTION_FAMILY_MANIFESTS[projectionFamilyId].families.popover;
@@ -1926,7 +1926,7 @@ describe('Header Select family projection', () => {
     (runtimeId) => {
       for (const wrapValue of [false, true]) {
         const config = controls();
-        const label = 'Bootstrap 2.3.2 · WIP';
+        const label = 'Duostrap · WIP';
         const composition = createProjectionComposition({
           ownerId: 'header-wrapping',
           runtimeId,
@@ -1946,7 +1946,7 @@ describe('Header Select family projection', () => {
               wrapValue,
               options: [
                 ...config.family.options,
-                { value: 'bootstrap-2-3-2', label, disabled: true },
+                { value: 'duostrap', label, disabled: true },
               ],
             },
           },
@@ -1957,11 +1957,11 @@ describe('Header Select family projection', () => {
           (node) =>
             node.kind === 'proto' &&
             node.prototypeId === 'brutalist-select-item' &&
-            node.props?.value === 'bootstrap-2-3-2'
+            node.props?.value === 'duostrap'
         );
         if (item.kind !== 'proto') throw new Error('Expected the public Brutalist Select Item');
         expect(item.props).toMatchObject({
-          value: 'bootstrap-2-3-2',
+          value: 'duostrap',
           textValue: label,
           disabled: true,
         });

@@ -222,80 +222,80 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
   setElementProps(document.querySelector('#brutalist-side-top'), { side: 'top', sideOffset: 4 });
 </script>
     `),
-    'demo-bootstrap-2-3-2-context-menu': formatCode(`
-<proto-ui-bootstrap-2-3-2-context-menu-root>
-  <proto-ui-bootstrap-2-3-2-context-menu-trigger
+    'demo-duostrap-context-menu': formatCode(`
+<proto-ui-duostrap-context-menu-root>
+  <proto-ui-duostrap-context-menu-trigger
     class="flex h-36 w-72 items-center justify-center rounded border border-dashed border-border bg-secondary text-sm text-foreground"
   >
     Right click here
-  </proto-ui-bootstrap-2-3-2-context-menu-trigger>
-  <proto-ui-bootstrap-2-3-2-context-menu-content>
-    <proto-ui-bootstrap-2-3-2-context-menu-item>Back</proto-ui-bootstrap-2-3-2-context-menu-item>
-    <proto-ui-bootstrap-2-3-2-context-menu-item id="bs-forward">Forward</proto-ui-bootstrap-2-3-2-context-menu-item>
-    <proto-ui-bootstrap-2-3-2-context-menu-item>Reload</proto-ui-bootstrap-2-3-2-context-menu-item>
+  </proto-ui-duostrap-context-menu-trigger>
+  <proto-ui-duostrap-context-menu-content>
+    <proto-ui-duostrap-context-menu-item>Back</proto-ui-duostrap-context-menu-item>
+    <proto-ui-duostrap-context-menu-item id="bs-forward">Forward</proto-ui-duostrap-context-menu-item>
+    <proto-ui-duostrap-context-menu-item>Reload</proto-ui-duostrap-context-menu-item>
     <div role="separator" class="my-2 h-px bg-border"></div>
-    <proto-ui-bootstrap-2-3-2-context-menu-item>Save Page...</proto-ui-bootstrap-2-3-2-context-menu-item>
-    <proto-ui-bootstrap-2-3-2-context-menu-item>Developer Tools</proto-ui-bootstrap-2-3-2-context-menu-item>
+    <proto-ui-duostrap-context-menu-item>Save Page...</proto-ui-duostrap-context-menu-item>
+    <proto-ui-duostrap-context-menu-item>Developer Tools</proto-ui-duostrap-context-menu-item>
     <div role="separator" class="my-2 h-px bg-border"></div>
-    <proto-ui-bootstrap-2-3-2-context-menu-item id="bs-delete">Delete</proto-ui-bootstrap-2-3-2-context-menu-item>
-  </proto-ui-bootstrap-2-3-2-context-menu-content>
-</proto-ui-bootstrap-2-3-2-context-menu-root>
+    <proto-ui-duostrap-context-menu-item id="bs-delete">Delete</proto-ui-duostrap-context-menu-item>
+  </proto-ui-duostrap-context-menu-content>
+</proto-ui-duostrap-context-menu-root>
 <script type="module">
   import { setElementProps } from '@proto.ui/adapter-web-component';
   setElementProps(document.querySelector('#bs-forward'), { disabled: true });
   setElementProps(document.querySelector('#bs-delete'), { variant: 'destructive' });
 </script>
     `),
-    'demo-bootstrap-2-3-2-context-menu-basic': formatCode(`
-<proto-ui-bootstrap-2-3-2-context-menu-root>
-  <proto-ui-bootstrap-2-3-2-context-menu-trigger
+    'demo-duostrap-context-menu-basic': formatCode(`
+<proto-ui-duostrap-context-menu-root>
+  <proto-ui-duostrap-context-menu-trigger
     class="flex h-36 w-72 items-center justify-center rounded border border-dashed border-border bg-secondary text-sm text-foreground"
   >
     Right click here
-  </proto-ui-bootstrap-2-3-2-context-menu-trigger>
-  <proto-ui-bootstrap-2-3-2-context-menu-content>
-    <proto-ui-bootstrap-2-3-2-context-menu-item>Back</proto-ui-bootstrap-2-3-2-context-menu-item>
-    <proto-ui-bootstrap-2-3-2-context-menu-item id="bs-basic-forward">Forward</proto-ui-bootstrap-2-3-2-context-menu-item>
-    <proto-ui-bootstrap-2-3-2-context-menu-item>Reload</proto-ui-bootstrap-2-3-2-context-menu-item>
-  </proto-ui-bootstrap-2-3-2-context-menu-content>
-</proto-ui-bootstrap-2-3-2-context-menu-root>
+  </proto-ui-duostrap-context-menu-trigger>
+  <proto-ui-duostrap-context-menu-content>
+    <proto-ui-duostrap-context-menu-item>Back</proto-ui-duostrap-context-menu-item>
+    <proto-ui-duostrap-context-menu-item id="bs-basic-forward">Forward</proto-ui-duostrap-context-menu-item>
+    <proto-ui-duostrap-context-menu-item>Reload</proto-ui-duostrap-context-menu-item>
+  </proto-ui-duostrap-context-menu-content>
+</proto-ui-duostrap-context-menu-root>
 <script type="module">
   import { setElementProps } from '@proto.ui/adapter-web-component';
   setElementProps(document.querySelector('#bs-basic-forward'), { disabled: true });
 </script>
     `),
-    'demo-bootstrap-2-3-2-context-menu-destructive': formatCode(`
-<proto-ui-bootstrap-2-3-2-context-menu-root>
-  <proto-ui-bootstrap-2-3-2-context-menu-trigger
+    'demo-duostrap-context-menu-destructive': formatCode(`
+<proto-ui-duostrap-context-menu-root>
+  <proto-ui-duostrap-context-menu-trigger
     class="flex h-36 w-72 items-center justify-center rounded border border-dashed border-border bg-secondary text-sm text-foreground"
   >
     Right click here
-  </proto-ui-bootstrap-2-3-2-context-menu-trigger>
-  <proto-ui-bootstrap-2-3-2-context-menu-content>
-    <proto-ui-bootstrap-2-3-2-context-menu-item>Edit</proto-ui-bootstrap-2-3-2-context-menu-item>
-    <proto-ui-bootstrap-2-3-2-context-menu-item>Share</proto-ui-bootstrap-2-3-2-context-menu-item>
+  </proto-ui-duostrap-context-menu-trigger>
+  <proto-ui-duostrap-context-menu-content>
+    <proto-ui-duostrap-context-menu-item>Edit</proto-ui-duostrap-context-menu-item>
+    <proto-ui-duostrap-context-menu-item>Share</proto-ui-duostrap-context-menu-item>
     <div role="separator" class="my-2 h-px bg-border"></div>
-    <proto-ui-bootstrap-2-3-2-context-menu-item id="bs-destr-delete">Delete</proto-ui-bootstrap-2-3-2-context-menu-item>
-  </proto-ui-bootstrap-2-3-2-context-menu-content>
-</proto-ui-bootstrap-2-3-2-context-menu-root>
+    <proto-ui-duostrap-context-menu-item id="bs-destr-delete">Delete</proto-ui-duostrap-context-menu-item>
+  </proto-ui-duostrap-context-menu-content>
+</proto-ui-duostrap-context-menu-root>
 <script type="module">
   import { setElementProps } from '@proto.ui/adapter-web-component';
   setElementProps(document.querySelector('#bs-destr-delete'), { variant: 'destructive' });
 </script>
     `),
-    'demo-bootstrap-2-3-2-context-menu-sides': formatCode(`
-<proto-ui-bootstrap-2-3-2-context-menu-root>
-  <proto-ui-bootstrap-2-3-2-context-menu-trigger
+    'demo-duostrap-context-menu-sides': formatCode(`
+<proto-ui-duostrap-context-menu-root>
+  <proto-ui-duostrap-context-menu-trigger
     class="flex h-28 w-44 items-center justify-center rounded border border-dashed border-border bg-secondary text-sm text-foreground"
   >
     Right click (top)
-  </proto-ui-bootstrap-2-3-2-context-menu-trigger>
-  <proto-ui-bootstrap-2-3-2-context-menu-content id="bs-side-top">
-    <proto-ui-bootstrap-2-3-2-context-menu-item>Back</proto-ui-bootstrap-2-3-2-context-menu-item>
-    <proto-ui-bootstrap-2-3-2-context-menu-item>Forward</proto-ui-bootstrap-2-3-2-context-menu-item>
-    <proto-ui-bootstrap-2-3-2-context-menu-item>Reload</proto-ui-bootstrap-2-3-2-context-menu-item>
-  </proto-ui-bootstrap-2-3-2-context-menu-content>
-</proto-ui-bootstrap-2-3-2-context-menu-root>
+  </proto-ui-duostrap-context-menu-trigger>
+  <proto-ui-duostrap-context-menu-content id="bs-side-top">
+    <proto-ui-duostrap-context-menu-item>Back</proto-ui-duostrap-context-menu-item>
+    <proto-ui-duostrap-context-menu-item>Forward</proto-ui-duostrap-context-menu-item>
+    <proto-ui-duostrap-context-menu-item>Reload</proto-ui-duostrap-context-menu-item>
+  </proto-ui-duostrap-context-menu-content>
+</proto-ui-duostrap-context-menu-root>
 <script type="module">
   import { setElementProps } from '@proto.ui/adapter-web-component';
   setElementProps(document.querySelector('#bs-side-top'), { side: 'top', sideOffset: 4 });
@@ -698,7 +698,7 @@ export function BrutalistContextMenuSidesDemo() {
   );
 }
     `),
-    'demo-bootstrap-2-3-2-context-menu': formatCode(`
+    'demo-duostrap-context-menu': formatCode(`
 import {
   BootstrapContextMenuContent,
   BootstrapContextMenuItem,
@@ -726,7 +726,7 @@ export function BootstrapContextMenuDemo() {
   );
 }
     `),
-    'demo-bootstrap-2-3-2-context-menu-basic': formatCode(`
+    'demo-duostrap-context-menu-basic': formatCode(`
 import {
   BootstrapContextMenuContent,
   BootstrapContextMenuItem,
@@ -749,7 +749,7 @@ export function BootstrapContextMenuBasicDemo() {
   );
 }
     `),
-    'demo-bootstrap-2-3-2-context-menu-destructive': formatCode(`
+    'demo-duostrap-context-menu-destructive': formatCode(`
 import {
   BootstrapContextMenuContent,
   BootstrapContextMenuItem,
@@ -773,7 +773,7 @@ export function BootstrapContextMenuDestructiveDemo() {
   );
 }
     `),
-    'demo-bootstrap-2-3-2-context-menu-sides': formatCode(`
+    'demo-duostrap-context-menu-sides': formatCode(`
 import {
   BootstrapContextMenuContent,
   BootstrapContextMenuItem,
@@ -1208,7 +1208,7 @@ const sides = ['top', 'right', 'bottom', 'left'] as const;
   </div>
 </template>
     `),
-    'demo-bootstrap-2-3-2-context-menu': formatCode(`
+    'demo-duostrap-context-menu': formatCode(`
 <script setup lang="ts">
 import {
   BootstrapContextMenuContent,
@@ -1236,7 +1236,7 @@ import {
   </BootstrapContextMenuRoot>
 </template>
     `),
-    'demo-bootstrap-2-3-2-context-menu-basic': formatCode(`
+    'demo-duostrap-context-menu-basic': formatCode(`
 <script setup lang="ts">
 import {
   BootstrapContextMenuContent,
@@ -1259,7 +1259,7 @@ import {
   </BootstrapContextMenuRoot>
 </template>
     `),
-    'demo-bootstrap-2-3-2-context-menu-destructive': formatCode(`
+    'demo-duostrap-context-menu-destructive': formatCode(`
 <script setup lang="ts">
 import {
   BootstrapContextMenuContent,
@@ -1283,7 +1283,7 @@ import {
   </BootstrapContextMenuRoot>
 </template>
     `),
-    'demo-bootstrap-2-3-2-context-menu-sides': formatCode(`
+    'demo-duostrap-context-menu-sides': formatCode(`
 <script setup lang="ts">
 import {
   BootstrapContextMenuContent,
@@ -1751,7 +1751,7 @@ export default {
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-context-menu': formatCode(`
+    'demo-duostrap-context-menu': formatCode(`
 <template>
   <BootstrapContextMenuRoot>
     <BootstrapContextMenuTrigger class="flex h-36 w-72 items-center justify-center rounded border border-dashed border-border bg-secondary text-sm text-foreground">
@@ -1783,7 +1783,7 @@ export default {
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-context-menu-basic': formatCode(`
+    'demo-duostrap-context-menu-basic': formatCode(`
 <template>
   <BootstrapContextMenuRoot>
     <BootstrapContextMenuTrigger class="flex h-36 w-72 items-center justify-center rounded border border-dashed border-border bg-secondary text-sm text-foreground">
@@ -1810,7 +1810,7 @@ export default {
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-context-menu-destructive': formatCode(`
+    'demo-duostrap-context-menu-destructive': formatCode(`
 <template>
   <BootstrapContextMenuRoot>
     <BootstrapContextMenuTrigger class="flex h-36 w-72 items-center justify-center rounded border border-dashed border-border bg-secondary text-sm text-foreground">
@@ -1838,7 +1838,7 @@ export default {
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-context-menu-sides': formatCode(`
+    'demo-duostrap-context-menu-sides': formatCode(`
 <template>
   <div class="grid w-full max-w-md grid-cols-2 gap-4">
     <BootstrapContextMenuRoot v-for="side in sides" :key="side">

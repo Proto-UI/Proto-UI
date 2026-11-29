@@ -999,21 +999,21 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
     'demo-brutalist-form-validation': wcValidation('brutalist'),
     'demo-brutalist-field-choices': wcChoices('brutalist'),
 
-    'demo-bootstrap-2-3-2-form': wcHero('bootstrap-2-3-2'),
-    'demo-bootstrap-2-3-2-form-profile': wcProfile('bootstrap-2-3-2'),
-    'demo-bootstrap-2-3-2-form-actions': formatCode(`
+    'demo-duostrap-form': wcHero('duostrap'),
+    'demo-duostrap-form-profile': wcProfile('duostrap'),
+    'demo-duostrap-form-actions': formatCode(`
 <div class="w-full max-w-md">
-  <proto-ui-bootstrap-2-3-2-form-root id="bs-actions-form">
-    <proto-ui-bootstrap-2-3-2-form-field id="bs-env-field">
-      <proto-ui-bootstrap-2-3-2-field-label>Target environment</proto-ui-bootstrap-2-3-2-field-label>
-      <proto-ui-bootstrap-2-3-2-field-control id="bs-env-control"></proto-ui-bootstrap-2-3-2-field-control>
-    </proto-ui-bootstrap-2-3-2-form-field>
+  <proto-ui-duostrap-form-root id="bs-actions-form">
+    <proto-ui-duostrap-form-field id="bs-env-field">
+      <proto-ui-duostrap-field-label>Target environment</proto-ui-duostrap-field-label>
+      <proto-ui-duostrap-field-control id="bs-env-control"></proto-ui-duostrap-field-control>
+    </proto-ui-duostrap-form-field>
     <div class="flex flex-wrap items-center gap-2 border-t border-border bg-muted/40 p-3">
-      <proto-ui-bootstrap-2-3-2-form-submit id="bs-save">Save changes</proto-ui-bootstrap-2-3-2-form-submit>
-      <proto-ui-bootstrap-2-3-2-form-submit id="bs-purge">Purge cache</proto-ui-bootstrap-2-3-2-form-submit>
-      <proto-ui-bootstrap-2-3-2-form-reset>Cancel</proto-ui-bootstrap-2-3-2-form-reset>
+      <proto-ui-duostrap-form-submit id="bs-save">Save changes</proto-ui-duostrap-form-submit>
+      <proto-ui-duostrap-form-submit id="bs-purge">Purge cache</proto-ui-duostrap-form-submit>
+      <proto-ui-duostrap-form-reset>Cancel</proto-ui-duostrap-form-reset>
     </div>
-  </proto-ui-bootstrap-2-3-2-form-root>
+  </proto-ui-duostrap-form-root>
 </div>
 <script type="module">
   import { setElementProps } from '@proto.ui/adapter-web-component';
@@ -1023,7 +1023,7 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
   setElementProps(document.querySelector('#bs-purge'), { variant: 'danger' });
 </script>
 `),
-    'demo-bootstrap-2-3-2-form-validation': wcValidation('bootstrap-2-3-2'),
+    'demo-duostrap-form-validation': wcValidation('duostrap'),
 
     'demo-liquid-glass-form': wcHero('liquid-glass'),
     'demo-liquid-glass-form-profile': wcProfile('liquid-glass'),
@@ -1140,37 +1140,37 @@ export function BrutalistBugReportDemo() {
     'demo-brutalist-form-validation': reactValidation('Brutalist'),
     'demo-brutalist-field-choices': reactChoices('Brutalist'),
 
-    'demo-bootstrap-2-3-2-form': reactHero('Bootstrap232'),
-    'demo-bootstrap-2-3-2-form-profile': reactProfile('Bootstrap232'),
-    'demo-bootstrap-2-3-2-form-actions': formatCode(`
+    'demo-duostrap-form': reactHero('Duostrap'),
+    'demo-duostrap-form-profile': reactProfile('Duostrap'),
+    'demo-duostrap-form-actions': formatCode(`
 import {
-  Bootstrap232FormRoot,
-  Bootstrap232FormField,
-  Bootstrap232FormSubmit,
-  Bootstrap232FormReset,
-  Bootstrap232FieldLabel,
-  Bootstrap232FieldControl,
+  DuostrapFormRoot,
+  DuostrapFormField,
+  DuostrapFormSubmit,
+  DuostrapFormReset,
+  DuostrapFieldLabel,
+  DuostrapFieldControl,
 } from '../proto-ui/components/react';
 
 export function BootstrapFormActionsDemo() {
   return (
     <div className="w-full max-w-md">
-      <Bootstrap232FormRoot ariaLabel="Deployment settings">
-        <Bootstrap232FormField name="environment" required>
-          <Bootstrap232FieldLabel>Target environment</Bootstrap232FieldLabel>
-          <Bootstrap232FieldControl defaultValue="production" />
-        </Bootstrap232FormField>
+      <DuostrapFormRoot ariaLabel="Deployment settings">
+        <DuostrapFormField name="environment" required>
+          <DuostrapFieldLabel>Target environment</DuostrapFieldLabel>
+          <DuostrapFieldControl defaultValue="production" />
+        </DuostrapFormField>
         <div className="flex flex-wrap items-center gap-2 border-t border-border bg-muted/40 p-3">
-          <Bootstrap232FormSubmit variant="primary">Save changes</Bootstrap232FormSubmit>
-          <Bootstrap232FormSubmit variant="danger">Purge cache</Bootstrap232FormSubmit>
-          <Bootstrap232FormReset variant="default">Cancel</Bootstrap232FormReset>
+          <DuostrapFormSubmit variant="primary">Save changes</DuostrapFormSubmit>
+          <DuostrapFormSubmit variant="danger">Purge cache</DuostrapFormSubmit>
+          <DuostrapFormReset variant="default">Cancel</DuostrapFormReset>
         </div>
-      </Bootstrap232FormRoot>
+      </DuostrapFormRoot>
     </div>
   );
 }
 `),
-    'demo-bootstrap-2-3-2-form-validation': reactValidation('Bootstrap232'),
+    'demo-duostrap-form-validation': reactValidation('Duostrap'),
 
     'demo-liquid-glass-form': reactHero('LiquidGlass'),
     'demo-liquid-glass-form-profile': reactProfile('LiquidGlass'),
@@ -1288,37 +1288,37 @@ import {
     'demo-brutalist-form-validation': vueValidation('Brutalist'),
     'demo-brutalist-field-choices': vueChoices('Brutalist'),
 
-    'demo-bootstrap-2-3-2-form': vueHero('Bootstrap232'),
-    'demo-bootstrap-2-3-2-form-profile': vueProfile('Bootstrap232'),
-    'demo-bootstrap-2-3-2-form-actions': formatCode(`
+    'demo-duostrap-form': vueHero('Duostrap'),
+    'demo-duostrap-form-profile': vueProfile('Duostrap'),
+    'demo-duostrap-form-actions': formatCode(`
 <script setup lang="ts">
 import {
-  Bootstrap232FormRoot,
-  Bootstrap232FormField,
-  Bootstrap232FormSubmit,
-  Bootstrap232FormReset,
-  Bootstrap232FieldLabel,
-  Bootstrap232FieldControl,
+  DuostrapFormRoot,
+  DuostrapFormField,
+  DuostrapFormSubmit,
+  DuostrapFormReset,
+  DuostrapFieldLabel,
+  DuostrapFieldControl,
 } from '../proto-ui/components/vue';
 </script>
 
 <template>
   <div class="w-full max-w-md">
-    <Bootstrap232FormRoot ariaLabel="Deployment settings">
-      <Bootstrap232FormField name="environment" :required="true">
-        <Bootstrap232FieldLabel>Target environment</Bootstrap232FieldLabel>
-        <Bootstrap232FieldControl defaultValue="production" />
-      </Bootstrap232FormField>
+    <DuostrapFormRoot ariaLabel="Deployment settings">
+      <DuostrapFormField name="environment" :required="true">
+        <DuostrapFieldLabel>Target environment</DuostrapFieldLabel>
+        <DuostrapFieldControl defaultValue="production" />
+      </DuostrapFormField>
       <div class="flex flex-wrap items-center gap-2 border-t border-border bg-muted/40 p-3">
-        <Bootstrap232FormSubmit variant="primary">Save changes</Bootstrap232FormSubmit>
-        <Bootstrap232FormSubmit variant="danger">Purge cache</Bootstrap232FormSubmit>
-        <Bootstrap232FormReset variant="default">Cancel</Bootstrap232FormReset>
+        <DuostrapFormSubmit variant="primary">Save changes</DuostrapFormSubmit>
+        <DuostrapFormSubmit variant="danger">Purge cache</DuostrapFormSubmit>
+        <DuostrapFormReset variant="default">Cancel</DuostrapFormReset>
       </div>
-    </Bootstrap232FormRoot>
+    </DuostrapFormRoot>
   </div>
 </template>
 `),
-    'demo-bootstrap-2-3-2-form-validation': vueValidation('Bootstrap232'),
+    'demo-duostrap-form-validation': vueValidation('Duostrap'),
 
     'demo-liquid-glass-form': vueHero('LiquidGlass'),
     'demo-liquid-glass-form-profile': vueProfile('LiquidGlass'),
@@ -1462,48 +1462,48 @@ export default {
     'demo-brutalist-form-validation': vue2Validation('Brutalist'),
     'demo-brutalist-field-choices': vue2Choices('Brutalist'),
 
-    'demo-bootstrap-2-3-2-form': vue2Hero('Bootstrap232'),
-    'demo-bootstrap-2-3-2-form-profile': vue2Profile('Bootstrap232'),
-    'demo-bootstrap-2-3-2-form-actions': formatCode(`
+    'demo-duostrap-form': vue2Hero('Duostrap'),
+    'demo-duostrap-form-profile': vue2Profile('Duostrap'),
+    'demo-duostrap-form-actions': formatCode(`
 <template>
   <div class="w-full max-w-md">
-    <Bootstrap232FormRoot ariaLabel="Deployment settings">
-      <Bootstrap232FormField name="environment" :required="true">
-        <Bootstrap232FieldLabel>Target environment</Bootstrap232FieldLabel>
-        <Bootstrap232FieldControl defaultValue="production" />
-      </Bootstrap232FormField>
+    <DuostrapFormRoot ariaLabel="Deployment settings">
+      <DuostrapFormField name="environment" :required="true">
+        <DuostrapFieldLabel>Target environment</DuostrapFieldLabel>
+        <DuostrapFieldControl defaultValue="production" />
+      </DuostrapFormField>
       <div class="flex flex-wrap items-center gap-2 border-t border-border bg-muted/40 p-3">
-        <Bootstrap232FormSubmit variant="primary">Save changes</Bootstrap232FormSubmit>
-        <Bootstrap232FormSubmit variant="danger">Purge cache</Bootstrap232FormSubmit>
-        <Bootstrap232FormReset variant="default">Cancel</Bootstrap232FormReset>
+        <DuostrapFormSubmit variant="primary">Save changes</DuostrapFormSubmit>
+        <DuostrapFormSubmit variant="danger">Purge cache</DuostrapFormSubmit>
+        <DuostrapFormReset variant="default">Cancel</DuostrapFormReset>
       </div>
-    </Bootstrap232FormRoot>
+    </DuostrapFormRoot>
   </div>
 </template>
 
 <script>
 import {
-  Bootstrap232FormRoot,
-  Bootstrap232FormField,
-  Bootstrap232FormSubmit,
-  Bootstrap232FormReset,
-  Bootstrap232FieldLabel,
-  Bootstrap232FieldControl,
+  DuostrapFormRoot,
+  DuostrapFormField,
+  DuostrapFormSubmit,
+  DuostrapFormReset,
+  DuostrapFieldLabel,
+  DuostrapFieldControl,
 } from '../proto-ui/components/vue2';
 
 export default {
   components: {
-    Bootstrap232FormRoot,
-    Bootstrap232FormField,
-    Bootstrap232FormSubmit,
-    Bootstrap232FormReset,
-    Bootstrap232FieldLabel,
-    Bootstrap232FieldControl,
+    DuostrapFormRoot,
+    DuostrapFormField,
+    DuostrapFormSubmit,
+    DuostrapFormReset,
+    DuostrapFieldLabel,
+    DuostrapFieldControl,
   },
 };
 </script>
 `),
-    'demo-bootstrap-2-3-2-form-validation': vue2Validation('Bootstrap232'),
+    'demo-duostrap-form-validation': vue2Validation('Duostrap'),
 
     'demo-liquid-glass-form': vue2Hero('LiquidGlass'),
     'demo-liquid-glass-form-profile': vue2Profile('LiquidGlass'),

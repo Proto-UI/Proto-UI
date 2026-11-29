@@ -1,0 +1,50 @@
+id: P-DUOSTRAP-POPOVER
+type: prototype
+title: Duostrap Popover projection
+status: draft
+since: 0.3.0-alpha.1
+lifecycleRationale:
+  en: Draft catalog relation for an implemented family projection against the pinned Duostrap vocabulary. Stable admission requires real consumers, browser/native evidence and independent review; source presence and private package availability are not release or conformance admission.
+summary: Bootstrap Popover family over P-BASE-POPOVER with pinned vocabulary.
+statement:
+  en: 'The family parts each invoke their matching public Base hook exactly once and preserve the complete Base protocol. Root is semantic-only; Content owns the pinned popover shell (1px border, 276px cap with available-space clamp, rgba .2 border, 6px radius, source shadow, default right placement and 10px offset). Title retains its 8px/14px header inset and #ebebeb divider, with paired semantic secondary fill and foreground for the Proto UI light/dark adaptation; Close stays a requester.'
+criteria:
+  - id: P-DUOSTRAP-POPOVER-BASE
+    text:
+      en: Invoke asPopover* hooks() exactly once and preserve every inherited owner, module, render result, props/exposes and lifecycle; no second semantic owner, cross-family alias, jQuery/plugin API or Base.setup call.
+  - id: P-DUOSTRAP-POPOVER-VISUAL
+    text:
+      en: 'Root is semantic-only; Content owns the pinned popover shell (1px border, 276px cap with available-space clamp, rgba .2 border, 6px radius, source shadow, default right placement and 10px offset). Title retains its 8px/14px header inset and #ebebeb divider, with paired semantic secondary fill and foreground for the Proto UI light/dark adaptation; Close stays a requester.'
+  - id: P-DUOSTRAP-POPOVER-CLOSURE
+    text:
+      en: All family appearance is authored through feedback tokens and Rules with explicit finite physical translation; no website-only CSS, Glyphicons, upstream JavaScript or Adapter component-name dispatch may supply default intent.
+  - id: P-DUOSTRAP-POPOVER-BOUNDARY
+    text:
+      en: Exact-head browser, native, assistive-technology and Compiler evidence plus independent review remain open; the package is private and source-only. Catalog presence is a draft relation, not acceptance.
+dependsOn:
+  contracts:
+    - C-AS-HOOK-0001
+    - C-RULE-INTENT-FEEDBACK-STYLE-0001
+inherits:
+  prototypes:
+    - P-BASE-POPOVER
+verifies:
+  tests:
+    - T-DUOSTRAP-HISTORICAL-OVERLAYS-0001
+sources:
+  - path: packages/prototypes/duostrap/src/popover/
+  - path: packages/prototypes/duostrap/src/popover/index.ts
+  - path: https://github.com/twbs/bootstrap/blob/b4c4072679943773a7582daa63f545ba818fa627/less/popovers.less
+    label: Pinned historical design reference
+revisions:
+  - version: 0.3.0-alpha.1
+    change: introduced
+    summary: Duostrap Popover projection cataloged as a draft family projection over the implemented source slice.
+  - version: 0.3.0-alpha.1
+    change: revised
+    summary: Define the paired semantic title palette used by the readable light/dark adaptation while retaining header geometry and divider.
+tags:
+  - prototype
+  - duostrap
+  - popover
+  - draft

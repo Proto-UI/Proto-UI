@@ -8,7 +8,7 @@ import { renderProtoStyleTokenCss } from '../../packages/cli/src/services/proto-
 const root = path.resolve(fileURLToPath(new URL('../..', import.meta.url)));
 const output = path.join(root, 'packages/cli/src/generated/draft-family-style-tokens.ts');
 const entries: Record<string, string[]> = {};
-for (const family of ['bootstrap-2-3-2', 'liquid-glass']) {
+for (const family of ['duostrap', 'liquid-glass']) {
   const { tokens } = await collectFamilyStyleClosure(
     path.join(root, 'packages/prototypes', family, 'src'),
     path.join(root, 'packages/prototypes/base/src')

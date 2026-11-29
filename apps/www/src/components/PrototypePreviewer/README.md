@@ -210,13 +210,13 @@ RuntimeBox 的 canvas 由对应 family 的公开 Surface 绘制；运行时工�
 ### RuntimeBox、Runtime Tabs 与 CodePanel 交互约定
 
 1. **启动与切换无布局跳动**：`[data-previewer-startup-shell]` 使用 `grid-template-columns: minmax(0, 1fr)` 与 `align-items: stretch; justify-content: stretch`，保证加载占位与真实 `.host` 始终占据完整预览宽度；固定家族与通用预览均在 SSR 阶段保留等价的 Runtime Tabs 行高，避免挂载后横向缩窄或纵向跳动。
-2. **Runtime Tabs 自举 `variant="line"`**：`runtime-tabs.ts` 与 `projection-composition.ts` 在四个家族（`shadcn`、`brutalist`、`bootstrap-2-3-2`、`liquid-glass`）统一消费对应家族的公开 Tabs 原型 `variant="line"`（不再依赖旧版兼容 `appearance="underline"`），同时在外层保留水平溢出安全边距避免激活指示线被裁切。
+2. **Runtime Tabs 自举 `variant="line"`**：`runtime-tabs.ts` 与 `projection-composition.ts` 在四个家族（`shadcn`、`brutalist`、`duostrap`、`liquid-glass`）统一消费对应家族的公开 Tabs 原型 `variant="line"`（不再依赖旧版兼容 `appearance="underline"`），同时在外层保留水平溢出安全边距避免激活指示线被裁切。
 3. **预览源码 Prettier 宽度折叠**：`PrototypePreviewer.astro` 在构建期通过 `code-format.ts` 调用 Prettier（默认 `printWidth: 68`，解析失败时安全回退原文），在保持 `code.textContent === code.dataset.rawCode` 与完整合法语法的前提下使预览源码在预览器宽度内自动换行折叠。
 4. **折叠态全安全区与展开后收起**：
    - 折叠态（`data-code-expanded="false"`）隐藏滚动条与 ScrollArea 轨道、将底部被裁切的源码子树设为 `inert`，并铺满全区域 `[data-code-expand-guard]`，点击折叠区内任意位置均可直接展开，避免误选文字或误滚被裁切片段。
    - 展开态（对存在高度溢出的长示例）在源码区底部呈现对应家族的 dogfood `Button`（`[data-code-collapse]`，「收起代码」/「Collapse code」），收起时自动复位滚动偏移并将键盘焦点归还到展开按钮。
 5. **复制按钮表面适配**：位于独立标题栏/工具栏内的复制按钮（如 `CodeFileBrowser`、`CodeExample`、`docs` header）保持透明 `ghost` 按钮；直接悬浮在源码右上角的 `.site-code-copy-overlay` 按钮使用单一 owner 的不透明带边框家族按钮（Shadcn `outline`、Brutalist `surface`、Bootstrap `default`、Liquid Glass `regular`），避免图标与高亮代码重叠透字，且不引入双层底板白边。
-6. **四家族样式适配**：`CodePanel` 的展开/收起按钮与 `SiteCopy` 复制按钮同步识别当前预览或页面所属家族（`shadcn` / `brutalist` / `bootstrap-2-3-2` / `liquid-glass`），在浅色与深色模式下使用对应家族原生按钮配方与主题变量。
+6. **四家族样式适配**：`CodePanel` 的展开/收起按钮与 `SiteCopy` 复制按钮同步识别当前预览或页面所属家族（`shadcn` / `brutalist` / `duostrap` / `liquid-glass`），在浅色与深色模式下使用对应家族原生按钮配方与主题变量。
 
 ### Proto UI Style Token 同步
 

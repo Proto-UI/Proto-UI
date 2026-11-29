@@ -255,9 +255,9 @@ export const codeMap = {
     'demo-brutalist-combobox-users': brutalistUsersWc,
     'demo-brutalist-combobox-timezones': makeTimezoneWc('brutalist'),
     'demo-brutalist-combobox-disabled': makeDisabledWc('brutalist'),
-    'demo-bootstrap-2-3-2-combobox': makeFrameworkWc('bootstrap-2-3-2'),
-    'demo-bootstrap-2-3-2-combobox-timezones': makeTimezoneWc('bootstrap-2-3-2'),
-    'demo-bootstrap-2-3-2-combobox-disabled': makeDisabledWc('bootstrap-2-3-2'),
+    'demo-duostrap-combobox': makeFrameworkWc('duostrap'),
+    'demo-duostrap-combobox-timezones': makeTimezoneWc('duostrap'),
+    'demo-duostrap-combobox-disabled': makeDisabledWc('duostrap'),
     'demo-liquid-glass-combobox': makeFrameworkWc('liquid-glass'),
     'demo-liquid-glass-combobox-prominence':
       makeFrameworkWc('liquid-glass', '', ' prominence="prominent"') +
@@ -276,9 +276,9 @@ export const codeMap = {
     'demo-brutalist-combobox-users': brutalistUsersReact,
     'demo-brutalist-combobox-timezones': makeTimezoneReact(),
     'demo-brutalist-combobox-disabled': makeDisabledReact(),
-    'demo-bootstrap-2-3-2-combobox': makeFrameworkReact(),
-    'demo-bootstrap-2-3-2-combobox-timezones': makeTimezoneReact(),
-    'demo-bootstrap-2-3-2-combobox-disabled': makeDisabledReact(),
+    'demo-duostrap-combobox': makeFrameworkReact(),
+    'demo-duostrap-combobox-timezones': makeTimezoneReact(),
+    'demo-duostrap-combobox-disabled': makeDisabledReact(),
     'demo-liquid-glass-combobox': makeFrameworkReact(),
     'demo-liquid-glass-combobox-prominence':
       makeFrameworkReact('', ' prominence="prominent"') +
@@ -297,9 +297,9 @@ export const codeMap = {
     'demo-brutalist-combobox-users': brutalistUsersVue,
     'demo-brutalist-combobox-timezones': makeTimezoneVue(),
     'demo-brutalist-combobox-disabled': makeDisabledVue(),
-    'demo-bootstrap-2-3-2-combobox': makeFrameworkVue(),
-    'demo-bootstrap-2-3-2-combobox-timezones': makeTimezoneVue(),
-    'demo-bootstrap-2-3-2-combobox-disabled': makeDisabledVue(),
+    'demo-duostrap-combobox': makeFrameworkVue(),
+    'demo-duostrap-combobox-timezones': makeTimezoneVue(),
+    'demo-duostrap-combobox-disabled': makeDisabledVue(),
     'demo-liquid-glass-combobox': makeFrameworkVue(),
     'demo-liquid-glass-combobox-prominence':
       makeFrameworkVue('', ' prominence="prominent"') +
@@ -318,9 +318,9 @@ export const codeMap = {
     'demo-brutalist-combobox-users': brutalistUsersVue,
     'demo-brutalist-combobox-timezones': makeTimezoneVue(),
     'demo-brutalist-combobox-disabled': makeDisabledVue(),
-    'demo-bootstrap-2-3-2-combobox': makeFrameworkVue(),
-    'demo-bootstrap-2-3-2-combobox-timezones': makeTimezoneVue(),
-    'demo-bootstrap-2-3-2-combobox-disabled': makeDisabledVue(),
+    'demo-duostrap-combobox': makeFrameworkVue(),
+    'demo-duostrap-combobox-timezones': makeTimezoneVue(),
+    'demo-duostrap-combobox-disabled': makeDisabledVue(),
     'demo-liquid-glass-combobox': makeFrameworkVue(),
     'demo-liquid-glass-combobox-prominence':
       makeFrameworkVue('', ' prominence="prominent"') +

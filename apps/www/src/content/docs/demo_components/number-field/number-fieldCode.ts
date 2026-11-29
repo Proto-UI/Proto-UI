@@ -2,7 +2,7 @@ import { formatCode } from '../../../../utils/conversionUtils';
 import type { RuntimeId } from '@/components/PrototypePreviewer/runtimes/ids';
 
 type FamilyMeta = {
-  id: 'shadcn' | 'brutalist' | 'bootstrap-2-3-2' | 'liquid-glass';
+  id: 'shadcn' | 'brutalist' | 'duostrap' | 'liquid-glass';
   pascal: string;
   tagPrefix: string;
   styleProfileAttr: string;
@@ -25,9 +25,9 @@ const FAMILIES: readonly FamilyMeta[] = [
     styleProfileProp: '',
   },
   {
-    id: 'bootstrap-2-3-2',
-    pascal: 'Bootstrap232',
-    tagPrefix: 'proto-ui-bootstrap-2-3-2-number-field',
+    id: 'duostrap',
+    pascal: 'Duostrap',
+    tagPrefix: 'proto-ui-duostrap-number-field',
     styleProfileAttr: '',
     styleProfileProp: '',
   },

@@ -1,0 +1,62 @@
+id: T-DUOSTRAP-DRAFT-PASSIVE-0001
+type: test
+title: Bootstrap passive atoms coverage
+status: draft
+since: 0.3.0-alpha.1
+lifecycleRationale:
+  en: Authored focused consumer cases exist but have not been executed; local module coverage does not establish browser, native or independent acceptance.
+summary: Semantic-only regions, Image, Transition and passive Table coverage.
+cases:
+  - id: T-DUOSTRAP-DRAFT-PASSIVE-0001-CASE-REGIONS
+    title: Busy and live updates retain descendants and focus
+    covers:
+      - P-DUOSTRAP-ASYNC-REGION-BASE
+      - P-DUOSTRAP-LIVE-REGION-BASE
+    expectation: prop-updates-preserve-content
+  - id: T-DUOSTRAP-DRAFT-PASSIVE-0001-CASE-TABLE
+    title: Table slots, spans, header relations, first-row border exception and withdrawal
+    covers:
+      - P-DUOSTRAP-TABLE-BASE
+      - P-DUOSTRAP-TABLE-ROW-VISUAL
+      - P-DUOSTRAP-TABLE-CELL-VISUAL
+    expectation: passive-table-structure-and-recipe
+  - id: T-DUOSTRAP-DRAFT-PASSIVE-0001-CASE-IMAGE-TRANSITION
+    title: Image target transport and Transition slot/reversal/reduced-motion ordering
+    covers:
+      - P-DUOSTRAP-IMAGE-BASE
+      - P-DUOSTRAP-TRANSITION-BASE
+    expectation: host-target-and-phase-ordering
+implementations:
+  - id: bootstrap-draft-passive-projections
+    kind: module-test
+    status: planned
+    path: packages/prototypes/duostrap/test/draft-passive-projections.test.ts
+    required: true
+    consumesCases:
+      - T-DUOSTRAP-DRAFT-PASSIVE-0001-CASE-REGIONS
+      - T-DUOSTRAP-DRAFT-PASSIVE-0001-CASE-TABLE
+      - T-DUOSTRAP-DRAFT-PASSIVE-0001-CASE-IMAGE-TRANSITION
+    exercises:
+      - P-DUOSTRAP-ASYNC-REGION
+      - P-DUOSTRAP-LIVE-REGION
+      - P-DUOSTRAP-IMAGE
+      - P-DUOSTRAP-TRANSITION
+      - P-DUOSTRAP-TABLE
+      - P-DUOSTRAP-TABLE-CAPTION
+      - P-DUOSTRAP-TABLE-ROW
+      - P-DUOSTRAP-TABLE-HEADER-CELL
+      - P-DUOSTRAP-TABLE-CELL
+    notes:
+      - Authored for this projection slice; not yet executed. Parent runs after shared integration.
+
+exercises:
+  prototypes:
+    - P-DUOSTRAP-ASYNC-REGION
+    - P-DUOSTRAP-IMAGE
+    - P-DUOSTRAP-LIVE-REGION
+    - P-DUOSTRAP-TABLE
+    - P-DUOSTRAP-TABLE-CAPTION
+    - P-DUOSTRAP-TABLE-CELL
+    - P-DUOSTRAP-TABLE-HEADER-CELL
+    - P-DUOSTRAP-TABLE-ROW
+    - P-DUOSTRAP-TRANSITION

@@ -8,7 +8,7 @@ import type { ProjectionFamilyId } from '../PrototypePreviewer/projection-famili
  *
  * - Shadcn: `default` / `secondary` / `outline` / `destructive`
  * - Brutalist: `solid` / `surface` / `destructive`
- * - Bootstrap 2.3.2: `default` / `primary` / `danger` and the other hue names
+ * - Duostrap: `default` / `primary` / `danger` and the other hue names
  * - Liquid Glass: `regular` / `prominent`
  */
 export type HomepageButtonIntent = 'primary' | 'secondary' | 'outline' | 'danger';
@@ -28,7 +28,7 @@ const VARIANT_BY_FAMILY: Readonly<
     outline: 'surface',
     danger: 'destructive',
   },
-  'bootstrap-2-3-2': {
+  'duostrap': {
     primary: 'primary',
     secondary: 'default',
     outline: 'default',

@@ -30,7 +30,7 @@ import {
 import {
   THEME as BOOTSTRAP_THEME,
   renderThemeCss as renderBootstrapThemeCss,
-} from '../../packages/prototypes/bootstrap-2-3-2/src/theme.ts';
+} from '../../packages/prototypes/duostrap/src/theme.ts';
 import {
   THEME as LIQUID_GLASS_THEME,
   renderThemeCss as renderLiquidGlassThemeCss,
@@ -42,7 +42,7 @@ const families = select('PUI_BROWSER_FAMILIES', [
   'base',
   'shadcn',
   'brutalist',
-  'bootstrap-2-3-2',
+  'duostrap',
   'liquid-glass',
 ]);
 const releaseFamilies = new Set(['base', 'shadcn', 'brutalist']);
@@ -121,12 +121,12 @@ const [theme, tokens] = await Promise.all([
 // supplied by the consumer. The Shadcn bank remains the base fallback.
 const themeRenderers = {
   brutalist: renderBrutalistThemeCss,
-  'bootstrap-2-3-2': renderBootstrapThemeCss,
+  'duostrap': renderBootstrapThemeCss,
   'liquid-glass': renderLiquidGlassThemeCss,
 };
 const themeManifests = {
   brutalist: BRUTALIST_THEME.light,
-  'bootstrap-2-3-2': BOOTSTRAP_THEME.light,
+  'duostrap': BOOTSTRAP_THEME.light,
   'liquid-glass': LIQUID_GLASS_THEME.light,
 };
 const familyThemeCss = Object.entries(themeRenderers)
@@ -744,9 +744,9 @@ async function calendarRangePaint(family, component) {
             ? component === 'calendar'
               ? 'color-mix(in oklab, var(--pui-primary) 15%, transparent)'
               : 'var(--pui-muted)'
-            : `var(--pui-${family === 'shadcn' || family === 'bootstrap-2-3-2' ? 'accent' : 'secondary'})`;
+            : `var(--pui-${family === 'shadcn' || family === 'duostrap' ? 'accent' : 'secondary'})`;
       const middleInk =
-        family === 'shadcn' || family === 'bootstrap-2-3-2'
+        family === 'shadcn' || family === 'duostrap'
           ? 'accent-foreground'
           : family === 'liquid-glass' && component === 'calendar'
             ? 'primary'
@@ -810,7 +810,7 @@ async function calendarRangePaint(family, component) {
       paint.unselected.background,
       `${name} differs from an unselected day`
     );
-    if (family === 'bootstrap-2-3-2') {
+    if (family === 'duostrap') {
       // Bootstrap's selected .btn-primary recipe has distinct resting and
       // interactive gradient fills; both retain the official foreground.
       assert.match(

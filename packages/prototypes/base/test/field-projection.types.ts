@@ -4,7 +4,7 @@ import type { ProtoAdapterExposes } from '@proto.ui/adapter-base';
 import { asFieldTextControl, fieldControl } from '../src/field';
 import { fieldControl as shadcn } from '../../shadcn/src/field';
 import { fieldControl as neo } from '../../brutalist/src/field';
-import { fieldControl as bootstrap } from '../../bootstrap-2-3-2/src/field';
+import { fieldControl as bootstrap } from '../../duostrap/src/field';
 import { fieldControl as liquid } from '../../liquid-glass/src/field';
 
 function borrowed(handle: ReturnType<typeof asFieldTextControl>) {

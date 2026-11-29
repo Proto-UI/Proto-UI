@@ -149,49 +149,49 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
   </div>
 </brutalist-surface-root>
     `),
-    'demo-bootstrap-2-3-2-surface': formatCode(`
+    'demo-duostrap-surface': formatCode(`
 <div class="flex max-w-lg flex-col gap-4">
   <div class="flex items-center gap-2 rounded-[4px] bg-[#0044cc] px-3 py-2">
-    <bootstrap-2-3-2-surface-root variant="transparent" color-context="navbar" border="none" current>
+    <duostrap-surface-root variant="transparent" color-context="navbar" border="none" current>
       <div class="px-3 py-1.5 text-sm">Overview</div>
-    </bootstrap-2-3-2-surface-root>
-    <bootstrap-2-3-2-surface-root variant="transparent" color-context="navbar" border="none" hovered>
+    </duostrap-surface-root>
+    <duostrap-surface-root variant="transparent" color-context="navbar" border="none" hovered>
       <div class="px-3 py-1.5 text-sm">Components</div>
-    </bootstrap-2-3-2-surface-root>
+    </duostrap-surface-root>
   </div>
-  <bootstrap-2-3-2-surface-root variant="outline" elevation="raised">
+  <duostrap-surface-root variant="outline" elevation="raised">
     <div class="p-4 text-sm">Thumbnail frame</div>
-  </bootstrap-2-3-2-surface-root>
+  </duostrap-surface-root>
   <div class="flex gap-3">
-    <bootstrap-2-3-2-surface-root variant="solid" action-profile="button">Primary Action</bootstrap-2-3-2-surface-root>
-    <bootstrap-2-3-2-surface-root variant="secondary" action-profile="button">Default Action</bootstrap-2-3-2-surface-root>
+    <duostrap-surface-root variant="solid" action-profile="button">Primary Action</duostrap-surface-root>
+    <duostrap-surface-root variant="secondary" action-profile="button">Default Action</duostrap-surface-root>
   </div>
 </div>
     `),
-    'demo-bootstrap-2-3-2-surface-variants': formatCode(`
+    'demo-duostrap-surface-variants': formatCode(`
 <div class="grid max-w-xl grid-cols-2 gap-3">
-  <bootstrap-2-3-2-surface-root variant="outline"><div class="p-3 text-sm">outline</div></bootstrap-2-3-2-surface-root>
-  <bootstrap-2-3-2-surface-root variant="outline" elevation="raised"><div class="p-3 text-sm">outline + raised</div></bootstrap-2-3-2-surface-root>
-  <bootstrap-2-3-2-surface-root variant="secondary"><div class="p-3 text-sm">secondary</div></bootstrap-2-3-2-surface-root>
-  <bootstrap-2-3-2-surface-root variant="muted"><div class="p-3 text-sm">muted</div></bootstrap-2-3-2-surface-root>
-  <bootstrap-2-3-2-surface-root variant="accent"><div class="p-3 text-sm">accent</div></bootstrap-2-3-2-surface-root>
-  <bootstrap-2-3-2-surface-root variant="solid" elevation="raised"><div class="p-3 text-sm">solid</div></bootstrap-2-3-2-surface-root>
+  <duostrap-surface-root variant="outline"><div class="p-3 text-sm">outline</div></duostrap-surface-root>
+  <duostrap-surface-root variant="outline" elevation="raised"><div class="p-3 text-sm">outline + raised</div></duostrap-surface-root>
+  <duostrap-surface-root variant="secondary"><div class="p-3 text-sm">secondary</div></duostrap-surface-root>
+  <duostrap-surface-root variant="muted"><div class="p-3 text-sm">muted</div></duostrap-surface-root>
+  <duostrap-surface-root variant="accent"><div class="p-3 text-sm">accent</div></duostrap-surface-root>
+  <duostrap-surface-root variant="solid" elevation="raised"><div class="p-3 text-sm">solid</div></duostrap-surface-root>
 </div>
     `),
-    'demo-bootstrap-2-3-2-surface-navbar': formatCode(`
+    'demo-duostrap-surface-navbar': formatCode(`
 <div class="flex flex-wrap items-center gap-2 rounded-[4px] bg-[#0044cc] px-4 py-2.5">
-  <bootstrap-2-3-2-surface-root variant="transparent" color-context="navbar" border="none"><div class="px-3 py-1.5 text-sm">Rest</div></bootstrap-2-3-2-surface-root>
-  <bootstrap-2-3-2-surface-root variant="transparent" color-context="navbar" border="none" hovered><div class="px-3 py-1.5 text-sm">Hovered</div></bootstrap-2-3-2-surface-root>
-  <bootstrap-2-3-2-surface-root variant="transparent" color-context="navbar" border="none" current><div class="px-3 py-1.5 text-sm">Current</div></bootstrap-2-3-2-surface-root>
-  <bootstrap-2-3-2-surface-root variant="transparent" color-context="navbar" border="none" focus-visible><div class="px-3 py-1.5 text-sm">Focused</div></bootstrap-2-3-2-surface-root>
+  <duostrap-surface-root variant="transparent" color-context="navbar" border="none"><div class="px-3 py-1.5 text-sm">Rest</div></duostrap-surface-root>
+  <duostrap-surface-root variant="transparent" color-context="navbar" border="none" hovered><div class="px-3 py-1.5 text-sm">Hovered</div></duostrap-surface-root>
+  <duostrap-surface-root variant="transparent" color-context="navbar" border="none" current><div class="px-3 py-1.5 text-sm">Current</div></duostrap-surface-root>
+  <duostrap-surface-root variant="transparent" color-context="navbar" border="none" focus-visible><div class="px-3 py-1.5 text-sm">Focused</div></duostrap-surface-root>
 </div>
     `),
-    'demo-bootstrap-2-3-2-surface-action': formatCode(`
+    'demo-duostrap-surface-action': formatCode(`
 <div class="flex flex-wrap items-center gap-3">
-  <bootstrap-2-3-2-surface-root action-profile="button" variant="secondary">Default .btn</bootstrap-2-3-2-surface-root>
-  <bootstrap-2-3-2-surface-root action-profile="button" variant="secondary" hovered>Hovered .btn</bootstrap-2-3-2-surface-root>
-  <bootstrap-2-3-2-surface-root action-profile="button" variant="solid">Primary</bootstrap-2-3-2-surface-root>
-  <bootstrap-2-3-2-surface-root action-profile="button" variant="solid" pressed>Pressed Primary</bootstrap-2-3-2-surface-root>
+  <duostrap-surface-root action-profile="button" variant="secondary">Default .btn</duostrap-surface-root>
+  <duostrap-surface-root action-profile="button" variant="secondary" hovered>Hovered .btn</duostrap-surface-root>
+  <duostrap-surface-root action-profile="button" variant="solid">Primary</duostrap-surface-root>
+  <duostrap-surface-root action-profile="button" variant="solid" pressed>Pressed Primary</duostrap-surface-root>
 </div>
     `),
     'demo-liquid-glass-surface': formatCode(`
@@ -480,10 +480,10 @@ export function BrutalistSurfaceComposition() {
   );
 }
     `),
-    'demo-bootstrap-2-3-2-surface': formatCode(`
+    'demo-duostrap-surface': formatCode(`
 import * as React from 'react';
 import { createReactAdapter } from '@proto.ui/adapter-react';
-import { surfaceRoot } from '@proto.ui/prototypes-bootstrap-2-3-2/surface';
+import { surfaceRoot } from '@proto.ui/prototypes-duostrap/surface';
 
 const Surface = createReactAdapter(React)(surfaceRoot);
 
@@ -509,10 +509,10 @@ export function BootstrapSurfaceDemo() {
   );
 }
     `),
-    'demo-bootstrap-2-3-2-surface-variants': formatCode(`
+    'demo-duostrap-surface-variants': formatCode(`
 import * as React from 'react';
 import { createReactAdapter } from '@proto.ui/adapter-react';
-import { surfaceRoot } from '@proto.ui/prototypes-bootstrap-2-3-2/surface';
+import { surfaceRoot } from '@proto.ui/prototypes-duostrap/surface';
 
 const Surface = createReactAdapter(React)(surfaceRoot);
 
@@ -529,10 +529,10 @@ export function BootstrapSurfaceVariants() {
   );
 }
     `),
-    'demo-bootstrap-2-3-2-surface-navbar': formatCode(`
+    'demo-duostrap-surface-navbar': formatCode(`
 import * as React from 'react';
 import { createReactAdapter } from '@proto.ui/adapter-react';
-import { surfaceRoot } from '@proto.ui/prototypes-bootstrap-2-3-2/surface';
+import { surfaceRoot } from '@proto.ui/prototypes-duostrap/surface';
 
 const Surface = createReactAdapter(React)(surfaceRoot);
 
@@ -547,10 +547,10 @@ export function BootstrapSurfaceNavbar() {
   );
 }
     `),
-    'demo-bootstrap-2-3-2-surface-action': formatCode(`
+    'demo-duostrap-surface-action': formatCode(`
 import * as React from 'react';
 import { createReactAdapter } from '@proto.ui/adapter-react';
-import { surfaceRoot } from '@proto.ui/prototypes-bootstrap-2-3-2/surface';
+import { surfaceRoot } from '@proto.ui/prototypes-duostrap/surface';
 
 const Surface = createReactAdapter(React)(surfaceRoot);
 
@@ -842,11 +842,11 @@ const Text = createVueAdapter(Vue)(textRoot);
   </Surface>
 </template>
     `),
-    'demo-bootstrap-2-3-2-surface': formatCode(`
+    'demo-duostrap-surface': formatCode(`
 <script setup lang="ts">
 import * as Vue from 'vue';
 import { createVueAdapter } from '@proto.ui/adapter-vue';
-import { surfaceRoot } from '@proto.ui/prototypes-bootstrap-2-3-2/surface';
+import { surfaceRoot } from '@proto.ui/prototypes-duostrap/surface';
 
 const Surface = createVueAdapter(Vue)(surfaceRoot);
 </script>
@@ -862,11 +862,11 @@ const Surface = createVueAdapter(Vue)(surfaceRoot);
   </div>
 </template>
     `),
-    'demo-bootstrap-2-3-2-surface-variants': formatCode(`
+    'demo-duostrap-surface-variants': formatCode(`
 <script setup lang="ts">
 import * as Vue from 'vue';
 import { createVueAdapter } from '@proto.ui/adapter-vue';
-import { surfaceRoot } from '@proto.ui/prototypes-bootstrap-2-3-2/surface';
+import { surfaceRoot } from '@proto.ui/prototypes-duostrap/surface';
 
 const Surface = createVueAdapter(Vue)(surfaceRoot);
 </script>
@@ -880,11 +880,11 @@ const Surface = createVueAdapter(Vue)(surfaceRoot);
   </div>
 </template>
     `),
-    'demo-bootstrap-2-3-2-surface-navbar': formatCode(`
+    'demo-duostrap-surface-navbar': formatCode(`
 <script setup lang="ts">
 import * as Vue from 'vue';
 import { createVueAdapter } from '@proto.ui/adapter-vue';
-import { surfaceRoot } from '@proto.ui/prototypes-bootstrap-2-3-2/surface';
+import { surfaceRoot } from '@proto.ui/prototypes-duostrap/surface';
 
 const Surface = createVueAdapter(Vue)(surfaceRoot);
 </script>
@@ -897,11 +897,11 @@ const Surface = createVueAdapter(Vue)(surfaceRoot);
   </div>
 </template>
     `),
-    'demo-bootstrap-2-3-2-surface-action': formatCode(`
+    'demo-duostrap-surface-action': formatCode(`
 <script setup lang="ts">
 import * as Vue from 'vue';
 import { createVueAdapter } from '@proto.ui/adapter-vue';
-import { surfaceRoot } from '@proto.ui/prototypes-bootstrap-2-3-2/surface';
+import { surfaceRoot } from '@proto.ui/prototypes-duostrap/surface';
 
 const Surface = createVueAdapter(Vue)(surfaceRoot);
 </script>
@@ -1163,68 +1163,68 @@ export default {
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-surface': formatCode(`
+    'demo-duostrap-surface': formatCode(`
 <template>
   <div class="flex max-w-lg flex-col gap-4">
-    <Bootstrap232SurfaceRoot variant="outline" elevation="raised"><div class="p-4 text-sm">Thumbnail frame</div></Bootstrap232SurfaceRoot>
-    <Bootstrap232SurfaceRoot variant="solid" action-profile="button">Primary Action</Bootstrap232SurfaceRoot>
+    <DuostrapSurfaceRoot variant="outline" elevation="raised"><div class="p-4 text-sm">Thumbnail frame</div></DuostrapSurfaceRoot>
+    <DuostrapSurfaceRoot variant="solid" action-profile="button">Primary Action</DuostrapSurfaceRoot>
   </div>
 </template>
 
 <script>
-import { Bootstrap232SurfaceRoot } from '../proto-ui/components/vue2';
+import { DuostrapSurfaceRoot } from '../proto-ui/components/vue2';
 
 export default {
-  components: { Bootstrap232SurfaceRoot },
+  components: { DuostrapSurfaceRoot },
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-surface-variants': formatCode(`
+    'demo-duostrap-surface-variants': formatCode(`
 <template>
   <div class="grid max-w-xl grid-cols-2 gap-3">
-    <Bootstrap232SurfaceRoot variant="outline" elevation="raised"><div class="p-3 text-sm">Thumbnail</div></Bootstrap232SurfaceRoot>
-    <Bootstrap232SurfaceRoot variant="muted"><div class="p-3 text-sm">Well</div></Bootstrap232SurfaceRoot>
+    <DuostrapSurfaceRoot variant="outline" elevation="raised"><div class="p-3 text-sm">Thumbnail</div></DuostrapSurfaceRoot>
+    <DuostrapSurfaceRoot variant="muted"><div class="p-3 text-sm">Well</div></DuostrapSurfaceRoot>
   </div>
 </template>
 
 <script>
-import { Bootstrap232SurfaceRoot } from '../proto-ui/components/vue2';
+import { DuostrapSurfaceRoot } from '../proto-ui/components/vue2';
 
 export default {
-  components: { Bootstrap232SurfaceRoot },
+  components: { DuostrapSurfaceRoot },
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-surface-navbar': formatCode(`
+    'demo-duostrap-surface-navbar': formatCode(`
 <template>
   <div class="flex items-center gap-2 rounded-[4px] bg-[#0044cc] px-4 py-2.5">
-    <Bootstrap232SurfaceRoot variant="transparent" color-context="navbar" border="none" :current="true">
+    <DuostrapSurfaceRoot variant="transparent" color-context="navbar" border="none" :current="true">
       <div class="px-3 py-1.5 text-sm">Current</div>
-    </Bootstrap232SurfaceRoot>
+    </DuostrapSurfaceRoot>
   </div>
 </template>
 
 <script>
-import { Bootstrap232SurfaceRoot } from '../proto-ui/components/vue2';
+import { DuostrapSurfaceRoot } from '../proto-ui/components/vue2';
 
 export default {
-  components: { Bootstrap232SurfaceRoot },
+  components: { DuostrapSurfaceRoot },
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-surface-action': formatCode(`
+    'demo-duostrap-surface-action': formatCode(`
 <template>
   <div class="flex flex-wrap gap-3">
-    <Bootstrap232SurfaceRoot action-profile="button" variant="secondary">Default .btn</Bootstrap232SurfaceRoot>
-    <Bootstrap232SurfaceRoot action-profile="button" variant="solid">Primary</Bootstrap232SurfaceRoot>
+    <DuostrapSurfaceRoot action-profile="button" variant="secondary">Default .btn</DuostrapSurfaceRoot>
+    <DuostrapSurfaceRoot action-profile="button" variant="solid">Primary</DuostrapSurfaceRoot>
   </div>
 </template>
 
 <script>
-import { Bootstrap232SurfaceRoot } from '../proto-ui/components/vue2';
+import { DuostrapSurfaceRoot } from '../proto-ui/components/vue2';
 
 export default {
-  components: { Bootstrap232SurfaceRoot },
+  components: { DuostrapSurfaceRoot },
 };
 </script>
     `),

@@ -1,10 +1,10 @@
 id: T-BOOTSTRAP-2-3-2-DRAFT-OVERLAY-0001
 type: test
 title: Bootstrap overlay projections coverage
-status: draft
+status: removed
 since: 0.3.0-alpha.1
 lifecycleRationale:
-  en: Focused module and four-host recipe cases provide bounded source and simulated-host evidence; browser pixels, native input, assistive technology and independent acceptance remain separate admission requirements.
+  en: Rebranded from bootstrap-2-3-2 to duostrap to avoid Bootstrap trademark ambiguity while retaining upstream attribution in LICENSE-BOOTSTRAP and THIRD_PARTY_NOTICES.md; replaced by T-DUOSTRAP-DRAFT-OVERLAY-0001.
 summary: Dialog, Hover Card, Tooltip and Drawer controlled/refusal, slot, disabled and recipe coverage.
 cases:
   - id: T-BOOTSTRAP-2-3-2-DRAFT-OVERLAY-0001-CASE-PROTOCOL
@@ -40,8 +40,7 @@ cases:
 implementations:
   - id: bootstrap-draft-overlay-projections
     kind: module-test
-    status: passing
-    path: packages/prototypes/bootstrap-2-3-2/test/draft-overlay-projections.test.ts
+    status: missing
     required: true
     consumesCases:
       - T-BOOTSTRAP-2-3-2-DRAFT-OVERLAY-0001-CASE-PROTOCOL
@@ -80,28 +79,55 @@ implementations:
       - Executed on 2026-11-15 with all 16 cases passing across WC, React, Vue 3 and Vue 2; source-bound receipt and earlier failures are recorded in internal/records/2026-11-15-dialog-close-recipe-ownership.md.
       - Actual shared recipe, prototypes, adapters and installed WC/React/Vue/Vue2 runtimes run in HappyDOM; only network loaders use installed framework modules.
       - Synthetic DOM input, public-state facts and rendered feedback-token attributes do not establish native Tab, hit testing, CSS pixels or assistive-technology behavior.
-
 exercises:
   prototypes:
-    - P-BOOTSTRAP-2-3-2-DIALOG
-    - P-BOOTSTRAP-2-3-2-DIALOG-CLOSE
-    - P-BOOTSTRAP-2-3-2-DIALOG-CLOSE-ICON
-    - P-BOOTSTRAP-2-3-2-DIALOG-HEADER
-    - P-BOOTSTRAP-2-3-2-DIALOG-FOOTER
-    - P-BOOTSTRAP-2-3-2-DIALOG-CONTENT
-    - P-BOOTSTRAP-2-3-2-DIALOG-DESCRIPTION
-    - P-BOOTSTRAP-2-3-2-DIALOG-MASK
-    - P-BOOTSTRAP-2-3-2-DIALOG-TITLE
-    - P-BOOTSTRAP-2-3-2-DIALOG-TRIGGER
-    - P-BOOTSTRAP-2-3-2-SURFACE
-    - P-BOOTSTRAP-2-3-2-TEXT
-    - P-BOOTSTRAP-2-3-2-DRAWER
-    - P-BOOTSTRAP-2-3-2-DRAWER-FOOTER
-    - P-BOOTSTRAP-2-3-2-DRAWER-HEADER
-    - P-BOOTSTRAP-2-3-2-HOVER-CARD
-    - P-BOOTSTRAP-2-3-2-HOVER-CARD-CONTENT
-    - P-BOOTSTRAP-2-3-2-HOVER-CARD-TRIGGER
-    - P-BOOTSTRAP-2-3-2-TOOLTIP
-    - P-BOOTSTRAP-2-3-2-TOOLTIP-CONTENT
-    - P-BOOTSTRAP-2-3-2-TOOLTIP-GROUP
-    - P-BOOTSTRAP-2-3-2-TOOLTIP-TRIGGER
+    - id: P-BOOTSTRAP-2-3-2-DIALOG
+      until: 0.3.0
+    - id: P-BOOTSTRAP-2-3-2-DIALOG-CLOSE
+      until: 0.3.0
+    - id: P-BOOTSTRAP-2-3-2-DIALOG-CLOSE-ICON
+      until: 0.3.0
+    - id: P-BOOTSTRAP-2-3-2-DIALOG-HEADER
+      until: 0.3.0
+    - id: P-BOOTSTRAP-2-3-2-DIALOG-FOOTER
+      until: 0.3.0
+    - id: P-BOOTSTRAP-2-3-2-DIALOG-CONTENT
+      until: 0.3.0
+    - id: P-BOOTSTRAP-2-3-2-DIALOG-DESCRIPTION
+      until: 0.3.0
+    - id: P-BOOTSTRAP-2-3-2-DIALOG-MASK
+      until: 0.3.0
+    - id: P-BOOTSTRAP-2-3-2-DIALOG-TITLE
+      until: 0.3.0
+    - id: P-BOOTSTRAP-2-3-2-DIALOG-TRIGGER
+      until: 0.3.0
+    - id: P-BOOTSTRAP-2-3-2-SURFACE
+      until: 0.3.0
+    - id: P-BOOTSTRAP-2-3-2-TEXT
+      until: 0.3.0
+    - id: P-BOOTSTRAP-2-3-2-DRAWER
+      until: 0.3.0
+    - id: P-BOOTSTRAP-2-3-2-DRAWER-FOOTER
+      until: 0.3.0
+    - id: P-BOOTSTRAP-2-3-2-DRAWER-HEADER
+      until: 0.3.0
+    - id: P-BOOTSTRAP-2-3-2-HOVER-CARD
+      until: 0.3.0
+    - id: P-BOOTSTRAP-2-3-2-HOVER-CARD-CONTENT
+      until: 0.3.0
+    - id: P-BOOTSTRAP-2-3-2-HOVER-CARD-TRIGGER
+      until: 0.3.0
+    - id: P-BOOTSTRAP-2-3-2-TOOLTIP
+      until: 0.3.0
+    - id: P-BOOTSTRAP-2-3-2-TOOLTIP-CONTENT
+      until: 0.3.0
+    - id: P-BOOTSTRAP-2-3-2-TOOLTIP-GROUP
+      until: 0.3.0
+    - id: P-BOOTSTRAP-2-3-2-TOOLTIP-TRIGGER
+      until: 0.3.0
+removedSince: 0.3.0
+replacedBy: T-DUOSTRAP-DRAFT-OVERLAY-0001
+revisions:
+  - version: 0.3.0
+    change: removed
+    summary: Rebranded from bootstrap-2-3-2 to duostrap; replaced by T-DUOSTRAP-DRAFT-OVERLAY-0001.

@@ -21,7 +21,7 @@ describe('family-aware decorative icons', () => {
     const family = source('StaticFamilyIcon.astro');
     expect(family).toContain("family === 'shadcn'");
     expect(family).toContain('<StaticLucideIcon name={name} size={size} inline />');
-    expect(family).toContain("family === 'bootstrap-2-3-2'");
+    expect(family).toContain("family === 'duostrap'");
     expect(family).toContain("family === 'brutalist'");
     expect(family).toContain('aria-hidden="true"');
     expect(family).toContain('focusable="false"');

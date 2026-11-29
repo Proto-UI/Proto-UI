@@ -6,12 +6,12 @@ import { renderProtoStyleTokenCss } from '../src/services/proto-style-css';
 import { renderShadowStyleDelivery } from '../src/services/shadow-style-delivery';
 
 describe('Select existing preferred-width lowering', () => {
-  for (const family of ['bootstrap-2-3-2', 'liquid-glass']) {
+  for (const family of ['duostrap', 'liquid-glass']) {
     it(`${family} actual tokens prefer readable popup width without a hard minimum`, async () => {
       const tokens = (
         await collectProtoStyleTokens(path.resolve(`packages/prototypes/${family}/src/select`))
       ).filter((token): token is string => typeof token === 'string');
-      // Bootstrap 2.3.2 pins the .dropdown-menu floor at 160px; Liquid Glass
+      // Duostrap pins the .dropdown-menu floor at 160px; Liquid Glass
       // keeps the 12rem floor.
       const floor = family === 'liquid-glass' ? '12rem' : '160px';
       expect(tokens).toContain(`w-[max(var(--proto-ui-anchor-width),${floor})]`);

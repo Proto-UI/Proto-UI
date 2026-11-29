@@ -56,15 +56,15 @@ import * as brutalistValues from '../../../packages/prototypes/brutalist/src/sli
 import * as brutalistOtp from '../../../packages/prototypes/brutalist/src/input-otp';
 import * as brutalistForm from '../../../packages/prototypes/brutalist/src/form';
 import * as brutalistField from '../../../packages/prototypes/brutalist/src/field';
-import * as bootstrapNumber from '../../../packages/prototypes/bootstrap-2-3-2/src/number-field';
-import * as bootstrapCarousel from '../../../packages/prototypes/bootstrap-2-3-2/src/carousel';
-import * as bootstrapResizable from '../../../packages/prototypes/bootstrap-2-3-2/src/resizable';
-import * as bootstrapCalendar from '../../../packages/prototypes/bootstrap-2-3-2/src/calendar';
-import * as bootstrapPicker from '../../../packages/prototypes/bootstrap-2-3-2/src/date-picker';
-import * as bootstrapValues from '../../../packages/prototypes/bootstrap-2-3-2/src/slider';
-import * as bootstrapOtp from '../../../packages/prototypes/bootstrap-2-3-2/src/input-otp';
-import * as bootstrapForm from '../../../packages/prototypes/bootstrap-2-3-2/src/form';
-import * as bootstrapField from '../../../packages/prototypes/bootstrap-2-3-2/src/field';
+import * as bootstrapNumber from '../../../packages/prototypes/duostrap/src/number-field';
+import * as bootstrapCarousel from '../../../packages/prototypes/duostrap/src/carousel';
+import * as bootstrapResizable from '../../../packages/prototypes/duostrap/src/resizable';
+import * as bootstrapCalendar from '../../../packages/prototypes/duostrap/src/calendar';
+import * as bootstrapPicker from '../../../packages/prototypes/duostrap/src/date-picker';
+import * as bootstrapValues from '../../../packages/prototypes/duostrap/src/slider';
+import * as bootstrapOtp from '../../../packages/prototypes/duostrap/src/input-otp';
+import * as bootstrapForm from '../../../packages/prototypes/duostrap/src/form';
+import * as bootstrapField from '../../../packages/prototypes/duostrap/src/field';
 import * as liquidNumber from '../../../packages/prototypes/liquid-glass/src/number-field';
 import * as liquidCarousel from '../../../packages/prototypes/liquid-glass/src/carousel';
 import * as liquidResizable from '../../../packages/prototypes/liquid-glass/src/resizable';
@@ -89,7 +89,7 @@ const Vue = VueRuntime as unknown as AdapterVueRuntime & {
 };
 
 export type Runtime = 'wc' | 'react' | 'vue' | 'vue2' | 'vue3';
-export type Family = 'base' | 'shadcn' | 'brutalist' | 'bootstrap-2-3-2' | 'liquid-glass';
+export type Family = 'base' | 'shadcn' | 'brutalist' | 'duostrap' | 'liquid-glass';
 export type Kind =
   | 'number-field'
   | 'carousel'
@@ -145,7 +145,7 @@ const families = {
     ...brutalistForm,
     ...brutalistField,
   },
-  'bootstrap-2-3-2': {
+  'duostrap': {
     ...bootstrapNumber,
     ...bootstrapCarousel,
     ...bootstrapResizable,

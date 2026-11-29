@@ -34,7 +34,7 @@ afterEach(async () => {
   localStorage.clear();
 });
 const runtimes = ['wc', 'react', 'vue', 'vue2'] as const;
-for (const family of ['bootstrap-2-3-2', 'liquid-glass'] as const) {
+for (const family of ['duostrap', 'liquid-glass'] as const) {
   describe(`${family} public Collapsible with its actual family Select`, () => {
     it('both locale pages expose the implemented family Select toolbar', () => {
       for (const language of ['en', 'zh-cn']) {

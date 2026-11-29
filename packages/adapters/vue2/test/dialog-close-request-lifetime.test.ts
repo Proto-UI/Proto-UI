@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as base from '../../../prototypes/base/src/dialog';
-import * as bootstrap from '../../../prototypes/bootstrap-2-3-2/src/dialog';
+import * as bootstrap from '../../../prototypes/duostrap/src/dialog';
 import {
   DIALOG_CONTEXT,
   requestDialogOpen,

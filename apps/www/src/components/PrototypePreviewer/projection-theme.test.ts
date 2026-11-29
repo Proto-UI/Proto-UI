@@ -160,7 +160,7 @@ describe('Website projection theme inputs', () => {
       ]
     ).not.toContain('Geist');
     expect(
-      resolveProjectionThemeSurfaceStyle('bootstrap-2-3-2', document.documentElement)[
+      resolveProjectionThemeSurfaceStyle('duostrap', document.documentElement)[
         '--pui-font-sans'
       ]
     ).not.toContain('Geist');
@@ -560,7 +560,7 @@ describe('source-owned partial family themes', () => {
   it('preserves historical Bootstrap light paint and explicit accessible dark adaptations', () => {
     document.documentElement.dataset.theme = 'light';
     const bootstrap = resolveProjectionThemeSurfaceStyle(
-      'bootstrap-2-3-2',
+      'duostrap',
       document.documentElement
     );
     const glass = resolveProjectionThemeSurfaceStyle('liquid-glass', document.documentElement);
@@ -568,7 +568,7 @@ describe('source-owned partial family themes', () => {
     expect(glass['--pui-secondary']).toBe('#ffffff');
     document.documentElement.dataset.theme = 'dark';
     const bootstrapDark = resolveProjectionThemeSurfaceStyle(
-      'bootstrap-2-3-2',
+      'duostrap',
       document.documentElement
     );
     expect(bootstrapDark['--pui-foreground']).toBe('#eeeeee');

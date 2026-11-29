@@ -1,4 +1,4 @@
-import { THEME as BOOTSTRAP_THEME } from '../../../../../packages/prototypes/bootstrap-2-3-2/src/theme';
+import { THEME as BOOTSTRAP_THEME } from '../../../../../packages/prototypes/duostrap/src/theme';
 import { THEME as LIQUID_GLASS_THEME } from '../../../../../packages/prototypes/liquid-glass/src/theme';
 import { BRUTALIST_THEME } from '../../../../../packages/prototypes/brutalist/src/theme';
 import { SHADCN_TYPOGRAPHY } from '../../../../../packages/prototypes/shadcn/src/text/typography';
@@ -168,8 +168,8 @@ export function resolveProjectionThemeSurfaceStyle(
 ): ProjectionThemeSurfaceStyle {
   if (projectionFamilyId === 'shadcn') return readWebsiteShadcnTheme(scope);
   if (projectionFamilyId === 'brutalist') return readBrutalistTheme(scope);
-  if (projectionFamilyId === 'bootstrap-2-3-2' || projectionFamilyId === 'liquid-glass') {
-    const palette = projectionFamilyId === 'bootstrap-2-3-2' ? BOOTSTRAP_THEME : LIQUID_GLASS_THEME;
+  if (projectionFamilyId === 'duostrap' || projectionFamilyId === 'liquid-glass') {
+    const palette = projectionFamilyId === 'duostrap' ? BOOTSTRAP_THEME : LIQUID_GLASS_THEME;
     const mode = isDarkTheme(scope) ? palette.dark : palette.light;
     return Object.freeze(
       Object.fromEntries(Object.entries(mode).map(([name, value]) => [`--pui-${name}`, value]))

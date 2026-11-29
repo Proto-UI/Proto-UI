@@ -7,7 +7,7 @@ import {
 } from '../../../../../packages/cli/src/services/proto-style-css';
 
 describe('Runtime Tabs complete source CSS closure', () => {
-  for (const family of ['shadcn', 'brutalist', 'bootstrap-2-3-2', 'liquid-glass'])
+  for (const family of ['shadcn', 'brutalist', 'duostrap', 'liquid-glass'])
     it(`${family} retains both default and underline paint in document and Shadow CSS`, async () => {
       const raw = await collectProtoStyleTokens(
         path.resolve('packages/prototypes', family, 'src/tabs')
@@ -23,7 +23,7 @@ describe('Runtime Tabs complete source CSS closure', () => {
         'overflow-x-auto',
         'flex-none',
         'gap-6',
-        ...(family === 'shadcn' || family === 'bootstrap-2-3-2'
+        ...(family === 'shadcn' || family === 'duostrap'
           ? ['outline-ring', 'outline-2']
           : ['ring-ring', 'ring-2', 'ring-offset-2', 'ring-offset-background']),
       ])

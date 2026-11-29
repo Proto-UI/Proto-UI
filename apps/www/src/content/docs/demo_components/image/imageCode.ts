@@ -123,34 +123,34 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
   </div>
 </div>
     `),
-    'demo-bootstrap-2-3-2-image': formatCode(`
+    'demo-duostrap-image': formatCode(`
 <div class="grid max-w-2xl grid-cols-4 gap-4">
-  <wc-bootstrap-2-3-2-image-root source="/images/base-image/portrait.svg" alternative-text="Default image" fit="cover" appearance="default"></wc-bootstrap-2-3-2-image-root>
-  <wc-bootstrap-2-3-2-image-root source="/images/base-image/portrait.svg" alternative-text="Rounded image" fit="cover" appearance="rounded"></wc-bootstrap-2-3-2-image-root>
-  <wc-bootstrap-2-3-2-image-root source="/images/base-image/portrait.svg" alternative-text="Polaroid image" fit="cover" appearance="polaroid"></wc-bootstrap-2-3-2-image-root>
-  <wc-bootstrap-2-3-2-image-root source="/images/base-image/portrait.svg" alternative-text="Circle image" fit="cover" appearance="circle"></wc-bootstrap-2-3-2-image-root>
+  <wc-duostrap-image-root source="/images/base-image/portrait.svg" alternative-text="Default image" fit="cover" appearance="default"></wc-duostrap-image-root>
+  <wc-duostrap-image-root source="/images/base-image/portrait.svg" alternative-text="Rounded image" fit="cover" appearance="rounded"></wc-duostrap-image-root>
+  <wc-duostrap-image-root source="/images/base-image/portrait.svg" alternative-text="Polaroid image" fit="cover" appearance="polaroid"></wc-duostrap-image-root>
+  <wc-duostrap-image-root source="/images/base-image/portrait.svg" alternative-text="Circle image" fit="cover" appearance="circle"></wc-duostrap-image-root>
 </div>
     `),
-    'demo-bootstrap-2-3-2-image-fit': formatCode(`
+    'demo-duostrap-image-fit': formatCode(`
 <div class="grid max-w-2xl grid-cols-3 gap-4">
-  <wc-bootstrap-2-3-2-image-root source="/images/base-image/landscape.svg" alternative-text="Mountain ridge (contain)" fit="contain" appearance="rounded"></wc-bootstrap-2-3-2-image-root>
-  <wc-bootstrap-2-3-2-image-root source="/images/base-image/landscape.svg" alternative-text="Mountain ridge (cover)" fit="cover" appearance="rounded"></wc-bootstrap-2-3-2-image-root>
-  <wc-bootstrap-2-3-2-image-root source="/images/base-image/landscape.svg" alternative-text="Mountain ridge (fill)" fit="fill" appearance="rounded"></wc-bootstrap-2-3-2-image-root>
+  <wc-duostrap-image-root source="/images/base-image/landscape.svg" alternative-text="Mountain ridge (contain)" fit="contain" appearance="rounded"></wc-duostrap-image-root>
+  <wc-duostrap-image-root source="/images/base-image/landscape.svg" alternative-text="Mountain ridge (cover)" fit="cover" appearance="rounded"></wc-duostrap-image-root>
+  <wc-duostrap-image-root source="/images/base-image/landscape.svg" alternative-text="Mountain ridge (fill)" fit="fill" appearance="rounded"></wc-duostrap-image-root>
 </div>
     `),
-    'demo-bootstrap-2-3-2-image-a11y': formatCode(`
+    'demo-duostrap-image-a11y': formatCode(`
 <div class="flex max-w-xl flex-col gap-4">
-  <wc-bootstrap-2-3-2-image-root source="/images/base-image/landscape.svg" a11y-mode="informative" alternative-text="Sunlit mountain ridge" fit="cover" appearance="polaroid"></wc-bootstrap-2-3-2-image-root>
-  <wc-bootstrap-2-3-2-image-root source="/images/base-image/portrait.svg" a11y-mode="decorative" fit="cover" appearance="circle"></wc-bootstrap-2-3-2-image-root>
+  <wc-duostrap-image-root source="/images/base-image/landscape.svg" a11y-mode="informative" alternative-text="Sunlit mountain ridge" fit="cover" appearance="polaroid"></wc-duostrap-image-root>
+  <wc-duostrap-image-root source="/images/base-image/portrait.svg" a11y-mode="decorative" fit="cover" appearance="circle"></wc-duostrap-image-root>
 </div>
     `),
-    'demo-bootstrap-2-3-2-image-loading': formatCode(`
+    'demo-duostrap-image-loading': formatCode(`
 <div class="flex max-w-lg flex-col gap-4">
-  <wc-bootstrap-2-3-2-image-root source="/images/base-image/landscape.svg" a11y-mode="informative" alternative-text="Selected landscape scene" fit="cover" appearance="polaroid"></wc-bootstrap-2-3-2-image-root>
+  <wc-duostrap-image-root source="/images/base-image/landscape.svg" a11y-mode="informative" alternative-text="Selected landscape scene" fit="cover" appearance="polaroid"></wc-duostrap-image-root>
   <div class="flex flex-wrap gap-2">
-    <wc-bootstrap-2-3-2-button variant="primary" size="small">Landscape</wc-bootstrap-2-3-2-button>
-    <wc-bootstrap-2-3-2-button variant="default" size="small">Portrait</wc-bootstrap-2-3-2-button>
-    <wc-bootstrap-2-3-2-button variant="danger" size="small">Broken URL</wc-bootstrap-2-3-2-button>
+    <wc-duostrap-button variant="primary" size="small">Landscape</wc-duostrap-button>
+    <wc-duostrap-button variant="default" size="small">Portrait</wc-duostrap-button>
+    <wc-duostrap-button variant="danger" size="small">Broken URL</wc-duostrap-button>
   </div>
 </div>
     `),
@@ -423,12 +423,12 @@ export function DemoBrutalistImageLoading() {
   );
 }
     `),
-    'demo-bootstrap-2-3-2-image': formatCode(`
+    'demo-duostrap-image': formatCode(`
 import * as React from 'react';
 import { createReactAdapter } from '@proto.ui/adapter-react';
-import { bootstrap232ImageRoot } from '@proto.ui/prototypes-bootstrap-2-3-2/image';
+import { duostrapImageRoot } from '@proto.ui/prototypes-duostrap/image';
 
-const BootstrapImage = createReactAdapter(React)(bootstrap232ImageRoot);
+const BootstrapImage = createReactAdapter(React)(duostrapImageRoot);
 
 export function DemoBootstrapImage() {
   return (
@@ -441,12 +441,12 @@ export function DemoBootstrapImage() {
   );
 }
     `),
-    'demo-bootstrap-2-3-2-image-fit': formatCode(`
+    'demo-duostrap-image-fit': formatCode(`
 import * as React from 'react';
 import { createReactAdapter } from '@proto.ui/adapter-react';
-import { bootstrap232ImageRoot } from '@proto.ui/prototypes-bootstrap-2-3-2/image';
+import { duostrapImageRoot } from '@proto.ui/prototypes-duostrap/image';
 
-const BootstrapImage = createReactAdapter(React)(bootstrap232ImageRoot);
+const BootstrapImage = createReactAdapter(React)(duostrapImageRoot);
 
 export function DemoBootstrapImageFit() {
   return (
@@ -465,12 +465,12 @@ export function DemoBootstrapImageFit() {
   );
 }
     `),
-    'demo-bootstrap-2-3-2-image-a11y': formatCode(`
+    'demo-duostrap-image-a11y': formatCode(`
 import * as React from 'react';
 import { createReactAdapter } from '@proto.ui/adapter-react';
-import { bootstrap232ImageRoot } from '@proto.ui/prototypes-bootstrap-2-3-2/image';
+import { duostrapImageRoot } from '@proto.ui/prototypes-duostrap/image';
 
-const BootstrapImage = createReactAdapter(React)(bootstrap232ImageRoot);
+const BootstrapImage = createReactAdapter(React)(duostrapImageRoot);
 
 export function DemoBootstrapImageA11y() {
   return (
@@ -481,12 +481,12 @@ export function DemoBootstrapImageA11y() {
   );
 }
     `),
-    'demo-bootstrap-2-3-2-image-loading': formatCode(`
+    'demo-duostrap-image-loading': formatCode(`
 import * as React from 'react';
 import { createReactAdapter } from '@proto.ui/adapter-react';
-import { bootstrap232ImageRoot } from '@proto.ui/prototypes-bootstrap-2-3-2/image';
+import { duostrapImageRoot } from '@proto.ui/prototypes-duostrap/image';
 
-const BootstrapImage = createReactAdapter(React)(bootstrap232ImageRoot);
+const BootstrapImage = createReactAdapter(React)(duostrapImageRoot);
 
 export function DemoBootstrapImageLoading() {
   const [status, setStatus] = React.useState('loaded');
@@ -774,13 +774,13 @@ const status = ref('loaded');
   </div>
 </template>
     `),
-    'demo-bootstrap-2-3-2-image': formatCode(`
+    'demo-duostrap-image': formatCode(`
 <script setup lang="ts">
 import * as Vue from 'vue';
 import { createVueAdapter } from '@proto.ui/adapter-vue';
-import { bootstrap232ImageRoot } from '@proto.ui/prototypes-bootstrap-2-3-2/image';
+import { duostrapImageRoot } from '@proto.ui/prototypes-duostrap/image';
 
-const BootstrapImage = createVueAdapter(Vue)(bootstrap232ImageRoot);
+const BootstrapImage = createVueAdapter(Vue)(duostrapImageRoot);
 </script>
 
 <template>
@@ -792,13 +792,13 @@ const BootstrapImage = createVueAdapter(Vue)(bootstrap232ImageRoot);
   </div>
 </template>
     `),
-    'demo-bootstrap-2-3-2-image-fit': formatCode(`
+    'demo-duostrap-image-fit': formatCode(`
 <script setup lang="ts">
 import * as Vue from 'vue';
 import { createVueAdapter } from '@proto.ui/adapter-vue';
-import { bootstrap232ImageRoot } from '@proto.ui/prototypes-bootstrap-2-3-2/image';
+import { duostrapImageRoot } from '@proto.ui/prototypes-duostrap/image';
 
-const BootstrapImage = createVueAdapter(Vue)(bootstrap232ImageRoot);
+const BootstrapImage = createVueAdapter(Vue)(duostrapImageRoot);
 </script>
 
 <template>
@@ -809,13 +809,13 @@ const BootstrapImage = createVueAdapter(Vue)(bootstrap232ImageRoot);
   </div>
 </template>
     `),
-    'demo-bootstrap-2-3-2-image-a11y': formatCode(`
+    'demo-duostrap-image-a11y': formatCode(`
 <script setup lang="ts">
 import * as Vue from 'vue';
 import { createVueAdapter } from '@proto.ui/adapter-vue';
-import { bootstrap232ImageRoot } from '@proto.ui/prototypes-bootstrap-2-3-2/image';
+import { duostrapImageRoot } from '@proto.ui/prototypes-duostrap/image';
 
-const BootstrapImage = createVueAdapter(Vue)(bootstrap232ImageRoot);
+const BootstrapImage = createVueAdapter(Vue)(duostrapImageRoot);
 </script>
 
 <template>
@@ -825,14 +825,14 @@ const BootstrapImage = createVueAdapter(Vue)(bootstrap232ImageRoot);
   </div>
 </template>
     `),
-    'demo-bootstrap-2-3-2-image-loading': formatCode(`
+    'demo-duostrap-image-loading': formatCode(`
 <script setup lang="ts">
 import * as Vue from 'vue';
 import { ref } from 'vue';
 import { createVueAdapter } from '@proto.ui/adapter-vue';
-import { bootstrap232ImageRoot } from '@proto.ui/prototypes-bootstrap-2-3-2/image';
+import { duostrapImageRoot } from '@proto.ui/prototypes-duostrap/image';
 
-const BootstrapImage = createVueAdapter(Vue)(bootstrap232ImageRoot);
+const BootstrapImage = createVueAdapter(Vue)(duostrapImageRoot);
 const status = ref('loaded');
 </script>
 
@@ -1150,7 +1150,7 @@ export default {
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-image': formatCode(`
+    'demo-duostrap-image': formatCode(`
 <template>
   <div class="grid max-w-2xl grid-cols-4 gap-4">
     <BootstrapImage source="/images/base-image/portrait.svg" alternativeText="Default" fit="cover" appearance="default" />
@@ -1163,7 +1163,7 @@ export default {
 <script>
 import Vue from 'vue';
 import { createVue2Adapter } from '@proto.ui/adapter-vue2';
-import { bootstrap232ImageRoot } from '@proto.ui/prototypes-bootstrap-2-3-2/image';
+import { duostrapImageRoot } from '@proto.ui/prototypes-duostrap/image';
 
 const adapt = createVue2Adapter({
   extend: Vue.extend.bind(Vue),
@@ -1171,14 +1171,14 @@ const adapt = createVue2Adapter({
   set: Vue.set.bind(Vue),
   delete: Vue.delete.bind(Vue),
 });
-const BootstrapImage = adapt(bootstrap232ImageRoot);
+const BootstrapImage = adapt(duostrapImageRoot);
 
 export default {
   components: { BootstrapImage },
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-image-fit': formatCode(`
+    'demo-duostrap-image-fit': formatCode(`
 <template>
   <div class="grid max-w-2xl grid-cols-3 gap-4">
     <BootstrapImage source="/images/base-image/landscape.svg" alternativeText="Mountain ridge (contain)" fit="contain" appearance="rounded" />
@@ -1190,7 +1190,7 @@ export default {
 <script>
 import Vue from 'vue';
 import { createVue2Adapter } from '@proto.ui/adapter-vue2';
-import { bootstrap232ImageRoot } from '@proto.ui/prototypes-bootstrap-2-3-2/image';
+import { duostrapImageRoot } from '@proto.ui/prototypes-duostrap/image';
 
 const adapt = createVue2Adapter({
   extend: Vue.extend.bind(Vue),
@@ -1198,14 +1198,14 @@ const adapt = createVue2Adapter({
   set: Vue.set.bind(Vue),
   delete: Vue.delete.bind(Vue),
 });
-const BootstrapImage = adapt(bootstrap232ImageRoot);
+const BootstrapImage = adapt(duostrapImageRoot);
 
 export default {
   components: { BootstrapImage },
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-image-a11y': formatCode(`
+    'demo-duostrap-image-a11y': formatCode(`
 <template>
   <div class="flex max-w-xl flex-col gap-4">
     <BootstrapImage source="/images/base-image/landscape.svg" a11yMode="informative" alternativeText="Sunlit mountain ridge" fit="cover" appearance="polaroid" />
@@ -1216,7 +1216,7 @@ export default {
 <script>
 import Vue from 'vue';
 import { createVue2Adapter } from '@proto.ui/adapter-vue2';
-import { bootstrap232ImageRoot } from '@proto.ui/prototypes-bootstrap-2-3-2/image';
+import { duostrapImageRoot } from '@proto.ui/prototypes-duostrap/image';
 
 const adapt = createVue2Adapter({
   extend: Vue.extend.bind(Vue),
@@ -1224,14 +1224,14 @@ const adapt = createVue2Adapter({
   set: Vue.set.bind(Vue),
   delete: Vue.delete.bind(Vue),
 });
-const BootstrapImage = adapt(bootstrap232ImageRoot);
+const BootstrapImage = adapt(duostrapImageRoot);
 
 export default {
   components: { BootstrapImage },
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-image-loading': formatCode(`
+    'demo-duostrap-image-loading': formatCode(`
 <template>
   <div class="flex max-w-lg flex-col gap-4">
     <BootstrapImage source="/images/base-image/landscape.svg" a11yMode="informative" alternativeText="Selected scene" fit="cover" appearance="polaroid" @loadingStatusChange="onStatus" />
@@ -1242,7 +1242,7 @@ export default {
 <script>
 import Vue from 'vue';
 import { createVue2Adapter } from '@proto.ui/adapter-vue2';
-import { bootstrap232ImageRoot } from '@proto.ui/prototypes-bootstrap-2-3-2/image';
+import { duostrapImageRoot } from '@proto.ui/prototypes-duostrap/image';
 
 const adapt = createVue2Adapter({
   extend: Vue.extend.bind(Vue),
@@ -1250,7 +1250,7 @@ const adapt = createVue2Adapter({
   set: Vue.set.bind(Vue),
   delete: Vue.delete.bind(Vue),
 });
-const BootstrapImage = adapt(bootstrap232ImageRoot);
+const BootstrapImage = adapt(duostrapImageRoot);
 
 export default {
   components: { BootstrapImage },

@@ -108,44 +108,44 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
   <wc-brutalist-toggle default-active disabled>Active Disabled</wc-brutalist-toggle>
 </div>
     `),
-    'demo-bootstrap-2-3-2-toggle': formatCode(`
+    'demo-duostrap-toggle': formatCode(`
 <div class="flex flex-wrap items-center gap-3">
-  <wc-bootstrap-2-3-2-toggle>Bold</wc-bootstrap-2-3-2-toggle>
-  <wc-bootstrap-2-3-2-toggle default-active>Italic</wc-bootstrap-2-3-2-toggle>
-  <wc-bootstrap-2-3-2-toggle default-active disabled>Unavailable</wc-bootstrap-2-3-2-toggle>
+  <wc-duostrap-toggle>Bold</wc-duostrap-toggle>
+  <wc-duostrap-toggle default-active>Italic</wc-duostrap-toggle>
+  <wc-duostrap-toggle default-active disabled>Unavailable</wc-duostrap-toggle>
 </div>
     `),
-    'demo-bootstrap-2-3-2-toggle-variants': formatCode(`
+    'demo-duostrap-toggle-variants': formatCode(`
 <div class="flex flex-wrap items-center gap-2">
-  <wc-bootstrap-2-3-2-toggle variant="default">Default</wc-bootstrap-2-3-2-toggle>
-  <wc-bootstrap-2-3-2-toggle variant="primary" default-active>Primary</wc-bootstrap-2-3-2-toggle>
-  <wc-bootstrap-2-3-2-toggle variant="success">Success</wc-bootstrap-2-3-2-toggle>
-  <wc-bootstrap-2-3-2-toggle variant="info">Info</wc-bootstrap-2-3-2-toggle>
-  <wc-bootstrap-2-3-2-toggle variant="warning">Warning</wc-bootstrap-2-3-2-toggle>
-  <wc-bootstrap-2-3-2-toggle variant="danger">Danger</wc-bootstrap-2-3-2-toggle>
-  <wc-bootstrap-2-3-2-toggle variant="inverse">Inverse</wc-bootstrap-2-3-2-toggle>
+  <wc-duostrap-toggle variant="default">Default</wc-duostrap-toggle>
+  <wc-duostrap-toggle variant="primary" default-active>Primary</wc-duostrap-toggle>
+  <wc-duostrap-toggle variant="success">Success</wc-duostrap-toggle>
+  <wc-duostrap-toggle variant="info">Info</wc-duostrap-toggle>
+  <wc-duostrap-toggle variant="warning">Warning</wc-duostrap-toggle>
+  <wc-duostrap-toggle variant="danger">Danger</wc-duostrap-toggle>
+  <wc-duostrap-toggle variant="inverse">Inverse</wc-duostrap-toggle>
 </div>
     `),
-    'demo-bootstrap-2-3-2-toggle-with-text': formatCode(`
+    'demo-duostrap-toggle-with-text': formatCode(`
 <div class="flex flex-wrap items-center gap-2">
-  <wc-bootstrap-2-3-2-toggle>Bold</wc-bootstrap-2-3-2-toggle>
-  <wc-bootstrap-2-3-2-toggle default-active>Italic</wc-bootstrap-2-3-2-toggle>
-  <wc-bootstrap-2-3-2-toggle>Underline</wc-bootstrap-2-3-2-toggle>
+  <wc-duostrap-toggle>Bold</wc-duostrap-toggle>
+  <wc-duostrap-toggle default-active>Italic</wc-duostrap-toggle>
+  <wc-duostrap-toggle>Underline</wc-duostrap-toggle>
 </div>
     `),
-    'demo-bootstrap-2-3-2-toggle-sizes': formatCode(`
+    'demo-duostrap-toggle-sizes': formatCode(`
 <div class="flex flex-wrap items-center gap-2">
-  <wc-bootstrap-2-3-2-toggle size="mini">Mini</wc-bootstrap-2-3-2-toggle>
-  <wc-bootstrap-2-3-2-toggle size="small">Small</wc-bootstrap-2-3-2-toggle>
-  <wc-bootstrap-2-3-2-toggle size="default" default-active>Default</wc-bootstrap-2-3-2-toggle>
-  <wc-bootstrap-2-3-2-toggle size="large">Large</wc-bootstrap-2-3-2-toggle>
+  <wc-duostrap-toggle size="mini">Mini</wc-duostrap-toggle>
+  <wc-duostrap-toggle size="small">Small</wc-duostrap-toggle>
+  <wc-duostrap-toggle size="default" default-active>Default</wc-duostrap-toggle>
+  <wc-duostrap-toggle size="large">Large</wc-duostrap-toggle>
 </div>
     `),
-    'demo-bootstrap-2-3-2-toggle-disabled': formatCode(`
+    'demo-duostrap-toggle-disabled': formatCode(`
 <div class="flex flex-wrap items-center gap-2">
-  <wc-bootstrap-2-3-2-toggle disabled>Disabled</wc-bootstrap-2-3-2-toggle>
-  <wc-bootstrap-2-3-2-toggle default-active disabled>Active Disabled</wc-bootstrap-2-3-2-toggle>
-  <wc-bootstrap-2-3-2-toggle variant="primary" disabled>Primary Disabled</wc-bootstrap-2-3-2-toggle>
+  <wc-duostrap-toggle disabled>Disabled</wc-duostrap-toggle>
+  <wc-duostrap-toggle default-active disabled>Active Disabled</wc-duostrap-toggle>
+  <wc-duostrap-toggle variant="primary" disabled>Primary Disabled</wc-duostrap-toggle>
 </div>
     `),
     'demo-liquid-glass-toggle': formatCode(`
@@ -402,7 +402,7 @@ export function BrutalistToggleDisabledDemo() {
   );
 }
     `),
-    'demo-bootstrap-2-3-2-toggle': formatCode(`
+    'demo-duostrap-toggle': formatCode(`
 import { BootstrapToggle } from '../proto-ui/components/react';
 
 export function BootstrapToggleDemo() {
@@ -415,7 +415,7 @@ export function BootstrapToggleDemo() {
   );
 }
     `),
-    'demo-bootstrap-2-3-2-toggle-variants': formatCode(`
+    'demo-duostrap-toggle-variants': formatCode(`
 import { BootstrapToggle } from '../proto-ui/components/react';
 
 export function BootstrapToggleVariantsDemo() {
@@ -432,7 +432,7 @@ export function BootstrapToggleVariantsDemo() {
   );
 }
     `),
-    'demo-bootstrap-2-3-2-toggle-with-text': formatCode(`
+    'demo-duostrap-toggle-with-text': formatCode(`
 import { Bold, Italic, Underline } from 'lucide-react';
 import { BootstrapToggle } from '../proto-ui/components/react';
 
@@ -455,7 +455,7 @@ export function BootstrapToggleWithTextDemo() {
   );
 }
     `),
-    'demo-bootstrap-2-3-2-toggle-sizes': formatCode(`
+    'demo-duostrap-toggle-sizes': formatCode(`
 import { BootstrapToggle } from '../proto-ui/components/react';
 
 export function BootstrapToggleSizesDemo() {
@@ -469,7 +469,7 @@ export function BootstrapToggleSizesDemo() {
   );
 }
     `),
-    'demo-bootstrap-2-3-2-toggle-disabled': formatCode(`
+    'demo-duostrap-toggle-disabled': formatCode(`
 import { BootstrapToggle } from '../proto-ui/components/react';
 
 export function BootstrapToggleDisabledDemo() {
@@ -732,7 +732,7 @@ import { BrutalistToggle } from '../proto-ui/components/vue';
   </div>
 </template>
     `),
-    'demo-bootstrap-2-3-2-toggle': formatCode(`
+    'demo-duostrap-toggle': formatCode(`
 <script setup lang="ts">
 import { BootstrapToggle } from '../proto-ui/components/vue';
 </script>
@@ -745,7 +745,7 @@ import { BootstrapToggle } from '../proto-ui/components/vue';
   </div>
 </template>
     `),
-    'demo-bootstrap-2-3-2-toggle-variants': formatCode(`
+    'demo-duostrap-toggle-variants': formatCode(`
 <script setup lang="ts">
 import { BootstrapToggle } from '../proto-ui/components/vue';
 </script>
@@ -762,7 +762,7 @@ import { BootstrapToggle } from '../proto-ui/components/vue';
   </div>
 </template>
     `),
-    'demo-bootstrap-2-3-2-toggle-with-text': formatCode(`
+    'demo-duostrap-toggle-with-text': formatCode(`
 <script setup lang="ts">
 import { BootstrapToggle } from '../proto-ui/components/vue';
 </script>
@@ -775,7 +775,7 @@ import { BootstrapToggle } from '../proto-ui/components/vue';
   </div>
 </template>
     `),
-    'demo-bootstrap-2-3-2-toggle-sizes': formatCode(`
+    'demo-duostrap-toggle-sizes': formatCode(`
 <script setup lang="ts">
 import { BootstrapToggle } from '../proto-ui/components/vue';
 </script>
@@ -789,7 +789,7 @@ import { BootstrapToggle } from '../proto-ui/components/vue';
   </div>
 </template>
     `),
-    'demo-bootstrap-2-3-2-toggle-disabled': formatCode(`
+    'demo-duostrap-toggle-disabled': formatCode(`
 <script setup lang="ts">
 import { BootstrapToggle } from '../proto-ui/components/vue';
 </script>
@@ -1093,7 +1093,7 @@ export default {
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-toggle': formatCode(`
+    'demo-duostrap-toggle': formatCode(`
 <template>
   <div class="flex flex-wrap items-center gap-3">
     <BootstrapToggle>Bold</BootstrapToggle>
@@ -1110,7 +1110,7 @@ export default {
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-toggle-variants': formatCode(`
+    'demo-duostrap-toggle-variants': formatCode(`
 <template>
   <div class="flex flex-wrap items-center gap-2">
     <BootstrapToggle variant="default">Default</BootstrapToggle>
@@ -1131,7 +1131,7 @@ export default {
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-toggle-with-text': formatCode(`
+    'demo-duostrap-toggle-with-text': formatCode(`
 <template>
   <div class="flex flex-wrap items-center gap-2">
     <BootstrapToggle>Bold</BootstrapToggle>
@@ -1148,7 +1148,7 @@ export default {
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-toggle-sizes': formatCode(`
+    'demo-duostrap-toggle-sizes': formatCode(`
 <template>
   <div class="flex flex-wrap items-center gap-2">
     <BootstrapToggle size="mini">Mini</BootstrapToggle>
@@ -1166,7 +1166,7 @@ export default {
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-toggle-disabled': formatCode(`
+    'demo-duostrap-toggle-disabled': formatCode(`
 <template>
   <div class="flex flex-wrap items-center gap-2">
     <BootstrapToggle :disabled="true">Disabled</BootstrapToggle>

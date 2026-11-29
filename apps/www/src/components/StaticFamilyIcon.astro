@@ -2,7 +2,7 @@
 import StaticLucideIcon from './StaticLucideIcon.astro';
 
 interface Props {
-  family?: 'base' | 'shadcn' | 'lucide' | 'brutalist' | 'bootstrap-2-3-2' | 'liquid-glass';
+  family?: 'base' | 'shadcn' | 'lucide' | 'brutalist' | 'duostrap' | 'liquid-glass';
   name: 'arrow-right' | 'arrow-up-right';
   size?: string;
 }
@@ -10,7 +10,7 @@ const { family = 'base', name, size = '1em' } = Astro.props;
 const lucide = family === 'base' || family === 'shadcn' || family === 'lucide';
 // Original website artwork, not Glyphicons, SF Symbols, or other official assets.
 // Compact filled Bootstrap, squared heavy Brutalist, softly rounded Liquid Glass.
-const bootstrap = family === 'bootstrap-2-3-2';
+const bootstrap = family === 'duostrap';
 const brutalist = family === 'brutalist';
 const path = bootstrap
   ? name === 'arrow-right'

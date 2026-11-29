@@ -1,5 +1,5 @@
 /** Website consumer identity. Runtime/adapter choice is a separate axis. */
-export type SiteLibraryFamily = 'shadcn' | 'brutalist' | 'bootstrap-2-3-2';
+export type SiteLibraryFamily = 'shadcn' | 'brutalist' | 'duostrap';
 
 /** Preview/code-panel controls adapt across all four documented library families. */
 export type PreviewControlFamily = SiteLibraryFamily | 'liquid-glass';
@@ -7,7 +7,7 @@ export type PreviewControlFamily = SiteLibraryFamily | 'liquid-glass';
 /** Whole-site compositions need the complete control families. Partial library
  * demos have their own explicit registry and cannot be silently admitted here. */
 export function requireSiteLibraryFamily(value: unknown): SiteLibraryFamily {
-  if (value === 'shadcn' || value === 'brutalist' || value === 'bootstrap-2-3-2') return value;
+  if (value === 'shadcn' || value === 'brutalist' || value === 'duostrap') return value;
   throw new Error(`[SiteLibraryFamily] unsupported whole-site family: ${String(value)}`);
 }
 
@@ -15,8 +15,8 @@ export function requireSiteLibraryFamily(value: unknown): SiteLibraryFamily {
 export function resolveSiteLibraryFamily(pathname: string): SiteLibraryFamily {
   if (/^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?ui-libraries\/brutalist(?:\/|$)/i.test(pathname))
     return 'brutalist';
-  if (/^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?ui-libraries\/bootstrap-2-3-2(?:\/|$)/i.test(pathname))
-    return 'bootstrap-2-3-2';
+  if (/^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?ui-libraries\/duostrap(?:\/|$)/i.test(pathname))
+    return 'duostrap';
   return 'shadcn';
 }
 
@@ -27,7 +27,7 @@ export function resolvePreviewControlFamily(
   if (
     explicitFamily === 'shadcn' ||
     explicitFamily === 'brutalist' ||
-    explicitFamily === 'bootstrap-2-3-2' ||
+    explicitFamily === 'duostrap' ||
     explicitFamily === 'liquid-glass'
   ) {
     return explicitFamily;
@@ -50,7 +50,7 @@ export function runtimePreviewFamily(root: HTMLElement): PreviewControlFamily {
     if (
       family === 'shadcn' ||
       family === 'brutalist' ||
-      family === 'bootstrap-2-3-2' ||
+      family === 'duostrap' ||
       family === 'liquid-glass'
     )
       return family;

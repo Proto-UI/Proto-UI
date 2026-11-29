@@ -45,11 +45,11 @@ description: '按组件库查找已实现的原型家族、对应文档页面与
 | [Tooltip](/zh-cn/ui-libraries/base/tooltip/) | `content`, `group`, `root`, `trigger` |
 | [Transition](/zh-cn/ui-libraries/base/transition/) | `as-transition`, `transition` |
 
-## bootstrap-2-3-2
+## duostrap
 
 | 家族文档                                              | 源码部件 |
 | ----------------------------------------------------- | -------- |
-| [Button](/zh-cn/ui-libraries/bootstrap-2-3-2/button/) | `button` |
+| [Button](/zh-cn/ui-libraries/duostrap/button/) | `button` |
 
 ## brutalist
 
@@ -114,7 +114,7 @@ description: '按组件库查找已实现的原型家族、对应文档页面与
 - base：[Text](/zh-cn/ui-libraries/base/text/)、[Surface](/zh-cn/ui-libraries/base/surface/)
 - shadcn：[Text](/zh-cn/ui-libraries/shadcn/text/)、[Surface](/zh-cn/ui-libraries/shadcn/surface/)
 - brutalist：[Text](/zh-cn/ui-libraries/brutalist/components/text/)、[Surface](/zh-cn/ui-libraries/brutalist/components/surface/)
-- bootstrap-2-3-2：[Surface](/zh-cn/ui-libraries/bootstrap-2-3-2/surface/)
+- duostrap：[Surface](/zh-cn/ui-libraries/duostrap/surface/)
 - liquid-glass：[Surface](/zh-cn/ui-libraries/liquid-glass/surface/)
 
 ## 保持文档同步

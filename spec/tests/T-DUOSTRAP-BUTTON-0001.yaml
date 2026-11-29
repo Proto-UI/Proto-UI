@@ -1,0 +1,213 @@
+id: T-DUOSTRAP-BUTTON-0001
+type: test
+title: Duostrap Button evidence
+status: draft
+since: 0.3.0-alpha.1
+lifecycleRationale: Tests cover the bounded visual foundation; stable and cross-host admission are not implied.
+summary: Unit state/token closure plus a collected real-four-Web Button fixture; native/compiler remain outside this slice.
+cases:
+  - id: T-DUOSTRAP-BUTTON-0001-CASE-MOTION
+    title: Entry-only motion ownership, finite CSS and discriminating trajectory oracle
+    covers:
+      - P-DUOSTRAP-BUTTON-MOTION
+      - P-DUOSTRAP-BUTTON-BASE
+      - P-DUOSTRAP-BUTTON-CLOSURE
+    expectation: enabled-entry-only-100ms-linear-motion-with-immediate-revocation
+  - id: T-DUOSTRAP-BUTTON-0001-CASE-MOTION-BROWSER
+    title: Real four-Web pointer and keyboard trajectories with interruption and restoration
+    covers:
+      - P-DUOSTRAP-BUTTON-MOTION
+      - P-DUOSTRAP-BUTTON-BASE
+      - P-DUOSTRAP-BUTTON-PALETTE
+    expectation: native-transition-events-rendered-intermediate-frames-and-bounded-cancellation
+  - id: T-DUOSTRAP-BUTTON-0001-CASE-NAVBAR
+    title: Opt-in navbar palette and same-owner restoration
+    covers:
+      - P-DUOSTRAP-BUTTON-NAVBAR
+      - P-DUOSTRAP-BUTTON-BASE
+    expectation: navbar-state-paint-and-default-context-restoration
+  - id: T-DUOSTRAP-BUTTON-0001-CASE-INHERITANCE
+    title: Identity, inherited Base states and restored defaults
+    covers:
+      - P-DUOSTRAP-BUTTON-BASE
+      - P-DUOSTRAP-BUTTON-API
+    expectation: base-inherited-state-and-defaults
+  - id: T-DUOSTRAP-BUTTON-0001-CASE-TOKENS
+    title: Source-extracted finite style vocabulary and theme closure
+    covers:
+      - P-DUOSTRAP-BUTTON-VISUAL
+      - P-DUOSTRAP-BUTTON-CLOSURE
+    expectation: source-token-physical-closure
+  - id: T-DUOSTRAP-BUTTON-0001-CASE-BROWSER
+    title: Real four-Web-adapter rendering and activation
+    covers:
+      - P-DUOSTRAP-BUTTON-BASE
+      - P-DUOSTRAP-BUTTON-VISUAL
+      - P-DUOSTRAP-BUTTON-CLOSURE
+    expectation: real-web-host-button-appearance-and-interaction
+  - id: T-DUOSTRAP-BUTTON-0001-CASE-PIXEL-CSS
+    title: Fixed upstream pixel units in source-derived CSS
+    covers:
+      - P-DUOSTRAP-BUTTON-DIMENSIONS
+      - P-DUOSTRAP-BUTTON-CLOSURE
+    expectation: source-derived-pixel-dimensions
+  - id: T-DUOSTRAP-BUTTON-0001-CASE-ROOT-FONT
+    title: Real four-Web root16/root32 dimensions and input transitions
+    covers:
+      - P-DUOSTRAP-BUTTON-DIMENSIONS
+      - P-DUOSTRAP-BUTTON-BASE
+      - P-DUOSTRAP-BUTTON-API
+    expectation: root-font-independent-pixel-metrics-and-activation
+  - id: T-DUOSTRAP-BUTTON-0001-CASE-SIZES
+    title: Exclusive size switching, disabled state and actual raw-prop removal
+    covers:
+      - P-DUOSTRAP-BUTTON-API
+      - P-DUOSTRAP-BUTTON-DIMENSIONS
+    expectation: exclusive-size-rules-and-default-restoration
+  - id: T-DUOSTRAP-BUTTON-0001-CASE-SIZES-BROWSER
+    title: All sizes and both variants in the real four-Web root-font matrix
+    covers:
+      - P-DUOSTRAP-BUTTON-DIMENSIONS
+      - P-DUOSTRAP-BUTTON-BASE
+      - P-DUOSTRAP-BUTTON-API
+    expectation: fixed-size-metrics-input-disabled-and-explicit-restoration
+  - id: T-DUOSTRAP-BUTTON-0001-CASE-PALETTE
+    title: Seven palette states, actual merged ownership and unchanged legacy consumers
+    covers:
+      - P-DUOSTRAP-BUTTON-PALETTE
+      - P-DUOSTRAP-BUTTON-STATE-PAINT
+      - P-DUOSTRAP-BUTTON-PAINT-OWNERS
+      - P-DUOSTRAP-BUTTON-CLOSURE
+    expectation: source-aligned-paint-states-and-finite-closure
+  - id: T-DUOSTRAP-BUTTON-0001-CASE-PALETTE-BROWSER
+    title: Seven palettes and five real-input paint states through four Web runtimes
+    covers:
+      - P-DUOSTRAP-BUTTON-PALETTE
+      - P-DUOSTRAP-BUTTON-STATE-PAINT
+      - P-DUOSTRAP-BUTTON-DIMENSIONS
+      - P-DUOSTRAP-BUTTON-BASE
+    expectation: real-input-palette-state-and-size-matrix
+implementations:
+  - id: duostrap-button-motion-unit
+    kind: module-test
+    status: passing
+    path: packages/prototypes/duostrap/test/button.test.ts
+    required: true
+    consumesCases:
+      - T-DUOSTRAP-BUTTON-0001-CASE-MOTION
+    notes:
+      - The seven palette state cases cover enabled hover/focus entry, press, immediate exit, disabled revocation, navbar opt-out and actual raw-prop removal on the same Base owner. CLI tests separately cover document, Shadow and split Root CSS, reduced-motion media projection and unchanged legacy passive paint.
+      - The trajectory oracle rejects old static endpoints, 150ms motion, non-linear easing, geometric movement, untrusted input and invented reverse animation. Unit trajectories are oracle fixtures, not recorded browser observations.
+  - id: duostrap-button-motion-browser
+    kind: runtime-test
+    status: planned
+    path: apps/www/src/content/docs/zh-cn/bootstrap-button-motion.browser.test.ts
+    required: true
+    consumesCases:
+      - T-DUOSTRAP-BUTTON-0001-CASE-MOTION-BROWSER
+    notes:
+      - Actions-only clean exact-head execution records 96 expected cells across WC, React, Vue and Vue2, light/dark, seven palette entry/exit trajectories, native Tab focus and disabled/navbar/reduced-motion/dispose interruption. Every cell retains its terminal state independently.
+      - Motion comes from actual browser CSS transitions with trusted transition events and rendered rAF positions; the test never injects CSS or input events and never freezes or advances a clock. Disabled/navbar/dispose are public fixture owner updates timed to a measured intermediate frame. Live preference cancellation uses Chromium media emulation after native transitionrun, not a fabricated matchMedia result or physical OS preference claim.
+      - Runtime and theme changes do not infer extra hosts or full-family acceptance. Exact-source actual Actions artifacts and independent review are required before this implementation is accepted.
+  - id: duostrap-button-contract
+    kind: module-test
+    status: passing
+    path: packages/prototypes/duostrap/test/button.test.ts
+    required: true
+    consumesCases:
+      - T-DUOSTRAP-BUTTON-0001-CASE-INHERITANCE
+      - T-DUOSTRAP-BUTTON-0001-CASE-TOKENS
+      - T-DUOSTRAP-BUTTON-0001-CASE-PIXEL-CSS
+      - T-DUOSTRAP-BUTTON-0001-CASE-SIZES
+      - T-DUOSTRAP-BUTTON-0001-CASE-PALETTE
+      - T-DUOSTRAP-BUTTON-0001-CASE-NAVBAR
+  - id: duostrap-navbar-browser
+    kind: runtime-test
+    status: planned
+    path: apps/www/src/content/docs/zh-cn/bootstrap-navbar.browser.test.ts
+    required: true
+    consumesCases:
+      - T-DUOSTRAP-BUTTON-0001-CASE-NAVBAR
+    notes:
+      - Exact-head Actions-only suite records actual homepage and Docs navbar geometry, native pointer and keyboard input, disclosure/Select Escape, theme changes, Search, and owner identity across three viewports. The public four-Web fixture separately observes default/navbar/default computed paint on the same mounted Button.
+      - Browser fixture restoration is an explicit default patch. Actual raw-prop removal is independently tested at runtime-unit level; neither is a physical-device, full-family or Compiler claim. Browser results remain planned until an exact-head artifact is accepted.
+  - id: duostrap-button-browser
+    kind: runtime-test
+    status: passing
+    path: apps/www/src/content/docs/zh-cn/demo-new-projection-families.browser.test.ts
+    required: true
+    consumesCases:
+      - T-DUOSTRAP-BUTTON-0001-CASE-BROWSER
+    notes:
+      - This is a Web-only fixture; it does not establish native or Prototype Compiler parity.
+      - Passed at source 9c10090bd497b73890a4599459bebf3c828aa157 in GitHub Actions run 37119252013, Node 24.21.0 and Chrome 154.0.8037.57. The five browser cases cover only the Duostrap default/primary Button and Liquid Glass opaque fallback through WC, React, Vue 3 and Vue 2; no translucent material or wider family/native support is admitted.
+      - The exact-head artifact contains paired pressed/focus states, light/dark/mobile captures and disposal metadata. Official project-local Astro devToolbar.enabled=false was read back; all 24 fixture controls and runtime roots were removed, with no page-wide survivor in that capture run.
+  - id: duostrap-button-root-font-browser
+    kind: runtime-test
+    status: planned
+    path: apps/www/src/content/docs/zh-cn/demo-new-projection-families.browser.test.ts
+    required: true
+    consumesCases:
+      - T-DUOSTRAP-BUTTON-0001-CASE-ROOT-FONT
+    notes:
+      - Root16/root32 metric, activation, disabled and explicit-prop-restoration assertions are authored; exact-candidate real browser execution and screenshots remain pending. The patch-only public fixture does not establish actual prop-removal behavior; that remains unit evidence only. This is not browser zoom or native/compiler evidence.
+  - id: duostrap-button-sizes-browser
+    kind: runtime-test
+    status: planned
+    path: apps/www/src/content/docs/zh-cn/demo-new-projection-families.browser.test.ts
+    required: true
+    consumesCases:
+      - T-DUOSTRAP-BUTTON-0001-CASE-SIZES-BROWSER
+    notes:
+      - Same mounted real controls switch large/mini/small/default at root16/root32 through WC, React, Vue 3 and Vue 2, with computed dimensions, activation and disabled checks for both variants. PNG/JSON evidence is bound to source SHA and upstream version when the workflow runs; no current native pass is claimed.
+      - The public demo API uses explicit restoration. Actual prop removal is unit evidence only; browser zoom and native/compiler targets remain unverified.
+  - id: duostrap-button-paint-css
+    kind: module-test
+    status: passing
+    path: packages/cli/test/bootstrap-button-paint.test.ts
+    required: true
+    consumesCases:
+      - T-DUOSTRAP-BUTTON-0001-CASE-PALETTE
+    notes:
+      - Checks exact document/Shadow declarations, actual semantic merging, unsupported/injected recipe rejection and byte-identical exact-base legacy passive paint CSS.
+  - id: duostrap-button-palette-browser
+    kind: runtime-test
+    status: planned
+    path: apps/www/src/content/docs/zh-cn/demo-new-projection-families.browser.test.ts
+    required: true
+    consumesCases:
+      - T-DUOSTRAP-BUTTON-0001-CASE-PALETTE-BROWSER
+    notes:
+      - Rest/focused/hovered/pressed/disabled computed background/image/position/repeat/text-shadow/four-edge colors, focus ring, disabled shadow priority, per-input counts, node identity and four-size compatibility are authored for seven variants and four real Web runtimes. Exact-head browser execution and PNG/JSON remain pending.
+      - Tests do not claim 100ms motion, browser zoom, real patch-API prop removal, contrast acceptance or native/compiler support. Explicit restoration and unit raw-prop removal remain distinct.
+exercises:
+  prototypes:
+    - P-DUOSTRAP-BUTTON
+sources:
+  - path: packages/prototypes/duostrap/test/button.test.ts
+  - path: packages/cli/test/bootstrap-button-paint.test.ts
+  - path: apps/www/src/content/docs/zh-cn/bootstrap-button-motion-evidence.test.ts
+  - path: apps/www/src/content/docs/zh-cn/bootstrap-button-motion.browser.test.ts
+revisions:
+  - version: 0.3.0-alpha.1
+    change: introduced
+    summary: Added bounded family-state and physical-token closure cases; browser evidence remains explicitly planned until run.
+  - version: 0.3.0-alpha.1
+    change: revised
+    summary: Recorded passing four-Web Button fixture evidence at source 9c10090 and Actions run 37119252013, preserving draft lifecycle and explicit opaque-material, family-coverage and native/compiler limits.
+  - version: 0.3.0-alpha.1
+    change: revised
+    summary: Added source-derived fixed-pixel regression and separately planned root-font browser coverage without extending the historical browser pass to the new case.
+  - version: 0.3.0-alpha.1
+    change: revised
+    summary: Added passing unit size-switch/removal coverage and a separately planned all-size real-four-Web browser matrix; historical passes do not establish the new case.
+  - version: 0.3.0-alpha.1
+    change: revised
+    summary: Added seven-palette unit and finite complete-paint closure evidence, plus separately planned real-input state/size browser coverage; historical browser results do not establish this matrix.
+  - version: 0.3.0-alpha.2
+    change: revised
+    summary: Added the original 100ms entry-only motion contract, finite/reduced-motion CSS and negative trajectory controls, with independently planned actual four-Web interruption and restoration evidence.
+tags:
+  - test
+  - duostrap
+  - button

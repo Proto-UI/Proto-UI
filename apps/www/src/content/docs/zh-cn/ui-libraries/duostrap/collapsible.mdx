@@ -1,0 +1,141 @@
+---
+title: 'Collapsible'
+description: '由 Root、Trigger 和 Content 组成的 Duostrap 单项折叠展开组件，保留经典 350ms 高度折叠过渡与像素比例。'
+---
+
+import { PrototypePreviewer } from '@/components/PrototypePreviewer';
+import ApiPropsTable from '@/components/ApiPropsTable.astro';
+import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+
+Duostrap Collapsible 提供可展开/收起的单项内容区，忠实保留归档 Duostrap 的像素圆角、经典链接色与 350ms 高度过渡，并完全基于 [Base Collapsible](/zh-cn/ui-libraries/base/collapsible/) 语义。
+
+## 预览
+
+<PrototypePreviewer
+  demoId="demo-duostrap-collapsible"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+  toolbar={true}
+/>
+
+## 安装
+
+当前仅在源码工作区提供，可直接从 `@proto.ui/prototypes-duostrap/collapsible` 导入部件：
+
+```ts
+import {
+  collapsibleRoot,
+  collapsibleTrigger,
+  collapsibleContent,
+} from '@proto.ui/prototypes-duostrap/collapsible';
+```
+
+## 用法
+
+```tsx
+import {
+  DuostrapCollapsibleRoot,
+  DuostrapCollapsibleTrigger,
+  DuostrapCollapsibleContent,
+} from '@/components/ui/collapsible';
+
+export function Example() {
+  return (
+    <DuostrapCollapsibleRoot>
+      <DuostrapCollapsibleTrigger>Order #4189 — Product details</DuostrapCollapsibleTrigger>
+      <DuostrapCollapsibleContent>
+        Status: Shipped · 100 Market St, San Francisco · 2x Studio Headphones.
+      </DuostrapCollapsibleContent>
+    </DuostrapCollapsibleRoot>
+  );
+}
+```
+
+### 部件结构与视觉特征
+
+```text
+CollapsibleRoot
+├── CollapsibleTrigger
+└── CollapsibleContent
+```
+
+- **经典像素度量与配色**：保留 Duostrap 的 `14px/20px` 排版、`4px` 圆角、`15px × 8px` 触发器内边距、`15px × 9px` 内容区内边距，以及 `#08c` 静止链接色与 `#005580` 悬停/按压下划线反馈（暗色模式下自动切换至高可读边框与浅蓝高亮）。
+- **350ms 高度折叠过渡**：`Content` 通过共享 `asTransition()` 绑定 `blockSize` 过渡，在内层容器绘制顶部分隔线与内边距，确保收起高度精确归零。
+- **受控与内容卸载**：传入 `open` 与 `openChange` 即可外部受控；`Content` 默认关闭即卸载，设置 `keepMounted={true}` 可保留隐藏节点。
+
+## 示例
+
+### 基础面板
+
+经典 Duostrap 折叠面板搭配主色操作按钮。
+
+<PrototypePreviewer
+  demoId="demo-duostrap-collapsible-basic"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### 受控状态
+
+通过外部按钮同步切换折叠面板，展示受控 `open` 与 350ms 平滑高度过渡。
+
+<PrototypePreviewer
+  demoId="demo-duostrap-collapsible-controlled"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### 嵌套目录
+
+嵌套与并列多个 Duostrap 折叠组，各自保持独立状态。
+
+<PrototypePreviewer
+  demoId="demo-duostrap-collapsible-file-tree"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+## API
+
+### Root
+
+<ApiPropsTable
+  headers={{ name: '属性', type: '类型', default: '默认值' }}
+  rows={[
+    { name: 'open', type: 'boolean', default: 'undefined' },
+    { name: 'defaultOpen', type: 'boolean', default: 'false' },
+    { name: 'disabled', type: 'boolean', default: 'false' },
+  ]}
+/>
+
+### Trigger
+
+<ApiPropsTable
+  headers={{ name: '属性', type: '类型', default: '默认值' }}
+  rows={[{ name: 'disabled', type: 'boolean', default: 'false' }]}
+/>
+
+### Content
+
+<ApiPropsTable
+  headers={{ name: '属性', type: '类型', default: '默认值' }}
+  rows={[{ name: 'keepMounted', type: 'boolean', default: 'false' }]}
+/>
+
+### 事件与方法
+
+- **Root 事件**：`openChange`（载荷 `{ open, reason }`）
+- **Root 方法**：`openCollapsible(reason?)`、`close(reason?)`、`toggle(reason?)`
+- **Trigger 方法**：`focusSelf(options?)`
+
+## 参考
+
+<SpecEntityLinks
+  directory="spec/prototypes"
+  files={[
+    'P-DUOSTRAP-COLLAPSIBLE.yaml',
+    'P-DUOSTRAP-COLLAPSIBLE-TRIGGER.yaml',
+    'P-DUOSTRAP-COLLAPSIBLE-CONTENT.yaml',
+    'P-BASE-COLLAPSIBLE.yaml',
+  ]}
+/>
