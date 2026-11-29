@@ -330,14 +330,14 @@ export function analyzeProtoProgram(
     }
     if (ts.isVariableDeclarationList(node) && node.flags & ts.NodeFlags.Let) {
       const scope = persistentScope(node, setupFunctions);
-      const write = scope && persistentCaptureWrite(checker, node, scope);
-      if (write) {
+      const capture = scope && persistentCaptureWrite(checker, node, scope);
+      if (capture) {
         invalid(
           'PUI_PERSISTENT_CAPTURE',
           PERSISTENT_CAPTURE_RULE.ruleId,
           [...PERSISTENT_CAPTURE_RULE.criterion],
-          persistentCaptureMessage(checker, write),
-          write
+          persistentCaptureMessage(checker, capture),
+          capture.write
         );
       }
     }

@@ -404,12 +404,12 @@ class ComponentProducer {
         }
         if (ts.isStringLiteralLike(expression)) continue;
       }
-      const write = persistentCaptureInStatement(source.checker, statement, fn);
-      if (write) {
+      const capture = persistentCaptureInStatement(source.checker, statement, fn);
+      if (capture) {
         return source.invalid(
-          write,
+          capture.write,
           'PUI_PERSISTENT_CAPTURE',
-          persistentCaptureMessage(source.checker, write),
+          persistentCaptureMessage(source.checker, capture),
           PERSISTENT_CAPTURE_RULE
         );
       }

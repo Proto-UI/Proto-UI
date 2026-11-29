@@ -541,6 +541,12 @@ function sameSegmentFunctions(
   return sameSegment;
 }
 
+/** A write that keeps a `let` binding alive past its segment, and the identifier it targets. */
+export interface PersistentCapture {
+  readonly write: ts.Node;
+  readonly target: ts.Identifier;
+}
+
 /**
  * Finds a write to a `let` declared in `scope` (a setup function or module) that happens
  * outside the same synchronous segment (e.g. inside an escaping or persistent callback such
@@ -551,7 +557,7 @@ export function persistentCaptureWrite(
   checker: ts.TypeChecker,
   declaration: ts.VariableStatement | ts.VariableDeclarationList,
   scope: ts.Node
-): ts.Node | undefined {
+): PersistentCapture | undefined {
   const list = ts.isVariableStatement(declaration) ? declaration.declarationList : declaration;
   if (!(list.flags & ts.NodeFlags.Let)) return undefined;
   const symbols = new Set<ts.Symbol>();
@@ -560,7 +566,7 @@ export function persistentCaptureWrite(
   }
   if (!symbols.size) return undefined;
   const sameSegment = sameSegmentFunctions(checker, scope);
-  let found: ts.Node | undefined;
+  let found: PersistentCapture | undefined;
   const visit = (node: ts.Node): void => {
     if (found) return;
     const targets = writtenTargets(node);
@@ -568,7 +574,7 @@ export function persistentCaptureWrite(
       if (!ts.isIdentifier(target)) continue;
       const symbol = writeTargetSymbol(checker, target);
       if (symbol && symbols.has(symbol) && !sameSegment.has(enclosingFunction(node))) {
-        found = node;
+        found = { write: node, target };
         return;
       }
     }
@@ -587,17 +593,17 @@ export function persistentCaptureInStatement(
   checker: ts.TypeChecker,
   statement: ts.Statement,
   scope: ts.Node
-): ts.Node | undefined {
+): PersistentCapture | undefined {
   const owner = ts.isSourceFile(scope) ? undefined : scope;
-  let found: ts.Node | undefined;
+  let found: PersistentCapture | undefined;
   const visit = (node: ts.Node): void => {
     if (found) return;
     if (ts.isFunctionLike(node) && node !== scope) return;
     if (ts.isVariableDeclarationList(node) && (node.flags & ts.NodeFlags.Let) !== 0) {
       if (enclosingFunction(node) === owner) {
-        const write = persistentCaptureWrite(checker, node, scope);
-        if (write) {
-          found = write;
+        const capture = persistentCaptureWrite(checker, node, scope);
+        if (capture) {
+          found = capture;
           return;
         }
       }
@@ -923,30 +929,32 @@ function readingClosures(
 }
 
 /**
- * The PUI_PERSISTENT_CAPTURE message for a write found by `persistentCaptureWrite`. It names the
- * binding, the closure that writes it and a later closure that reads it, then the migration, so
- * lint and the producer report the same text.
+ * The PUI_PERSISTENT_CAPTURE message for a capture found by `persistentCaptureWrite`. It names the
+ * captured binding, the closure that writes it and a later closure that reads it, then the
+ * migration, so lint and the producer report the same text. The binding is the target the
+ * detection matched, not another identifier written by the same destructuring assignment.
  */
-export function persistentCaptureMessage(checker: ts.TypeChecker, write: ts.Node): string {
+export function persistentCaptureMessage(
+  checker: ts.TypeChecker,
+  capture: PersistentCapture
+): string {
   const migration = 'Declare it with def.state.define and write it through run.set or task.set.';
-  for (const target of writtenTargets(write)) {
-    if (!ts.isIdentifier(target)) continue;
-    const symbol = writeTargetSymbol(checker, target);
-    const declaration = symbol?.valueDeclaration;
-    const list = declaration && variableDeclarationListOf(declaration);
-    if (!symbol || !declaration || !list || !(list.flags & ts.NodeFlags.Let)) continue;
-    const owner = enclosingFunction(declaration);
-    const writer = enclosingFunction(write);
-    const readers = readingClosures(checker, symbol, declaration);
-    const other = readers.find((reader) => reader !== writer && reader !== owner);
-    const reads =
-      other !== undefined
-        ? ` and read by ${describeClosure(other)}`
-        : readers.includes(writer)
-          ? ' and read by its next invocation'
-          : '';
-    const kind = owner ? 'Setup binding' : 'Module binding';
-    return `${kind} "${target.text}" is written by ${describeClosure(writer)}${reads}, so it outlives one synchronous segment. ${migration}`;
+  const { write, target } = capture;
+  const symbol = writeTargetSymbol(checker, target);
+  const declaration = symbol?.valueDeclaration;
+  if (!symbol || !declaration) {
+    return `This binding outlives the writing invocation and is visible to later invocations. ${migration}`;
   }
-  return `This binding outlives the writing invocation and is visible to later invocations. ${migration}`;
+  const owner = enclosingFunction(declaration);
+  const writer = enclosingFunction(write);
+  const readers = readingClosures(checker, symbol, declaration);
+  const other = readers.find((reader) => reader !== writer && reader !== owner);
+  const reads =
+    other !== undefined
+      ? ` and read by ${describeClosure(other)}`
+      : readers.includes(writer)
+        ? ' and read by its next invocation'
+        : '';
+  const kind = owner ? 'Setup binding' : 'Module binding';
+  return `${kind} "${target.text}" is written by ${describeClosure(writer)}${reads}, so it outlives one synchronous segment. ${migration}`;
 }
