@@ -28,7 +28,7 @@ import {
 const families = ['shadcn', 'brutalist'] as const;
 const demos = { shadcn: shadcnDemo, brutalist: brutalistDemo };
 const browserFile = 'apps/www/src/content/docs/zh-cn/popover-navigation.browser.test.ts';
-const workflowFile = '.github/workflows/finf-representative-features-evidence.yml';
+const workflowFile = '.github/workflows/ci-production-suites.yml';
 const cleanups: Array<() => void | Promise<void>> = [];
 beforeAll(async () => {
   // Compile the real renderer dependencies before timing consumer behavior.

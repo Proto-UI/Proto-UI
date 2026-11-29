@@ -95,60 +95,7 @@ test('native drag and strict selection assertion remain; focused artifacts share
     source,
     /\(await page\.evaluate\(\(\) => window\.getSelection\(\)\?\.toString\(\) \?\? ''\)\)\.length\s*\)\.toBeGreaterThan\(5\)/
   );
-  const workflow = parse(
-    readFileSync(
-      new URL('../../../.github/workflows/homepage-visual-evidence.yml', import.meta.url),
-      'utf8'
-    )
-  );
-  assertRuntimeEvidenceOwner(workflow);
-  assert.deepEqual(workflow.permissions, { contents: 'read' });
 });
-
-for (const [name, mutate] of [
-  [
-    'missing Runtime owner',
-    (workflow: any) => {
-      const job = workflow.jobs['isolated-controls'];
-      job.strategy.matrix.include = job.strategy.matrix.include.filter(
-        (entry: any) => entry.suite !== 'home-demo-runtime'
-      );
-    },
-  ],
-  [
-    'duplicate Runtime owner',
-    (workflow: any) => {
-      workflow.jobs.duplicate = structuredClone(workflow.jobs['isolated-controls']);
-    },
-  ],
-  [
-    'filtered Runtime inventory',
-    (workflow: any) => {
-      workflow.jobs['isolated-controls'].strategy.matrix.include.find(
-        (entry: any) => entry.suite === 'home-demo-runtime'
-      ).pattern = 'one case only';
-    },
-  ],
-  [
-    'Runtime output outside its uploaded directory',
-    (workflow: any) => {
-      workflow.jobs['isolated-controls'].steps.find(
-        (step: any) => step.name === 'Execute the exact isolated browser suite'
-      ).env.PROTO_UI_RUNTIME_EVIDENCE_DIR = '${{ runner.temp }}/uncollected-runtime';
-    },
-  ],
-] as const) {
-  test(`Runtime evidence ownership rejects ${name}`, () => {
-    const workflow = parse(
-      readFileSync(
-        new URL('../../../.github/workflows/homepage-visual-evidence.yml', import.meta.url),
-        'utf8'
-      )
-    );
-    mutate(workflow);
-    assert.throws(() => assertRuntimeEvidenceOwner(workflow), { code: 'ERR_ASSERTION' });
-  });
-}
 
 for (const [family, y] of [
   ['shadcn', 562.5],

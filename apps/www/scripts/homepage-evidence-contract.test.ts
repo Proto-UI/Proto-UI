@@ -218,27 +218,6 @@ test('pointer coverage reaches all four runtimes before strict non-first keyboar
   assert.deepEqual(HOMEPAGE_KEYBOARD_TRANSITION, { from: 'react', to: 'vue' });
 });
 
-test('density retains the whole increment baseline alongside a separately pinned feedback pair', () => {
-  const workflow = parse(
-    readFileSync(
-      new URL('../../../.github/workflows/homepage-visual-evidence.yml', import.meta.url),
-      'utf8'
-    )
-  );
-  const job = workflow.jobs['visual-density'];
-  assert.equal(job.env.DENSITY_BASELINE_SHA, 'ec6e5710d0aaeee6d5844f9c996c1d7ca594aa31');
-  assert.equal(job.env.DENSITY_FOLLOWUP_BASELINE_SHA, 'fbd90df092369e6d2aab73c66848f4236ba83a29');
-  const before = job.steps.filter((step: { run?: string }) =>
-    step.run?.includes('--revision-kind baseline')
-  );
-  assert.equal(before.length, 2);
-  assert.equal(before[0].working_directory ?? before[0]['working-directory'], 'followup-baseline');
-  assert.match(before[0].run, /DENSITY_FOLLOWUP_BASELINE_SHA.*--quick-preview/);
-  assert.equal(before[1]['working-directory'], 'baseline');
-  assert.match(before[1].run, /DENSITY_BASELINE_SHA/);
-  assert.doesNotMatch(before[1].run, /--quick-preview/);
-});
-
 test('serialized browser probes do not depend on tsx keepNames helpers', () => {
   let inspected = 0;
   for (const file of [
@@ -999,116 +978,6 @@ test('Dialog capture waits on the actual bounded focus owner and disposes its ph
   }
 });
 
-test('native, Copy and homepage browser scopes have independent bounded jobs and complete inventory', () => {
-  const workflow = parse(
-    readFileSync(
-      new URL('../../../.github/workflows/homepage-visual-evidence.yml', import.meta.url),
-      'utf8'
-    )
-  );
-  const job = workflow.jobs['isolated-controls'];
-  assert.equal(job.needs, undefined);
-  assert.equal(job['timeout-minutes'], 15);
-  assert.equal(job.strategy['fail-fast'], false);
-  const expectedScopes = [
-    {
-      name: 'native-links',
-      suite: 'site-native-links',
-      pattern: '^native links with app-owned Proto visual surfaces',
-    },
-    {
-      name: 'native-links-reading',
-      suite: 'site-native-links',
-      pattern: '^(?!native links with app-owned Proto visual surfaces)',
-    },
-    { name: 'brutalist-action-motion', suite: 'brutalist-action-motion' },
-    { name: 'code-surfaces', suite: 'code-surfaces' },
-    { name: 'code-surface-grammar', suite: 'code-surface-grammar' },
-    { name: 'docs-content-flow', suite: 'docs-content-flow' },
-    { name: 'homepage-button-contract', suite: 'homepage-button-contract' },
-    { name: 'homepage-composition', suite: 'homepage-composition' },
-    { name: 'copy-commands', suite: 'site-copy-commands' },
-    { name: 'runtime-box', suite: 'runtime-preview-surface', contract: 'runtime-preview-evidence' },
-    {
-      name: 'search-activation',
-      suite: 'site-search-activation',
-      contract: 'site-search-browser-inventory',
-    },
-    { name: 'search-layout', suite: 'site-search-layout' },
-    { name: 'search-menu', suite: 'site-search-menu' },
-    { name: 'homepage-dogfood', suite: 'homepage-dogfood' },
-    { name: 'home-demo-runtime', suite: 'home-demo-runtime' },
-    { name: 'prototype-projection-scope', suite: 'prototype-projection-scope' },
-    { name: 'demo-brutalist-checkbox', suite: 'demo-brutalist-checkbox' },
-    { name: 'demo-brutalist-remaining', suite: 'demo-brutalist-remaining' },
-  ];
-  assert.deepEqual(job.strategy.matrix.include, expectedScopes);
-  assert.throws(
-    () =>
-      assert.deepEqual(
-        [...job.strategy.matrix.include, { name: 'unknown-scope', suite: 'unknown-scope' }],
-        expectedScopes
-      ),
-    { code: 'ERR_ASSERTION' }
-  );
-  const run = job.steps.find(
-    (step: { name?: string }) => step.name === 'Execute the exact isolated browser suite'
-  );
-  assert.equal(run['continue-on-error'], undefined);
-  assert.match(run.run, /timeout --signal=TERM --kill-after=10s 600s/);
-  assert.match(run.run, /vitest run --no-file-parallelism "\$\{files\[@\]\}"/);
-  assert.match(run.run, /files\+=\("\$CONTRACT_FILE"\)/);
-  assert.equal(run.env.TEST_PATTERN, '${{ matrix.pattern }}');
-  assert.match(run.run, /filters=\(\)/);
-  assert.match(run.run, /filters\+=\(--testNamePattern "\$TEST_PATTERN"\)/);
-  assert.match(run.run, /"\$\{files\[@\]\}" "\$\{filters\[@\]\}"/);
-  const checkout = job.steps.find((step: { uses?: string }) =>
-    step.uses?.startsWith('actions/checkout@')
-  );
-  assert.equal(checkout.with.ref, '${{ env.CANDIDATE_SHA }}');
-  assert.equal(checkout.with['persist-credentials'], false);
-  const artifact = job.steps.at(-1);
-  assert.equal(artifact.if, 'always()');
-  assert.match(artifact.with.name, /matrix.name/);
-  const focused = workflow.jobs.capture.steps.find((step: { name?: string }) =>
-    step.name?.startsWith('Execute focused real-browser')
-  );
-  assert.equal(focused, undefined, 'No cumulative shared-lifetime regression batch remains');
-  for (const suite of [
-    'homepage-dogfood',
-    'home-demo-runtime',
-    'prototype-projection-scope',
-    'demo-brutalist-checkbox',
-    'demo-brutalist-remaining',
-  ]) {
-    const owners = job.strategy.matrix.include.filter(
-      (entry: { suite: string }) => entry.suite === suite
-    );
-    assert.equal(owners.length, 1, `${suite} has exactly one independent owner`);
-    assert.equal(owners[0].pattern, undefined, `${suite} keeps its complete case inventory`);
-    assert.ok(
-      readFileSync(new URL(`../src/content/docs/zh-cn/${suite}.browser.test.ts`, import.meta.url))
-        .length
-    );
-  }
-  assert.equal(
-    run.env.PROTO_UI_RUNTIME_EVIDENCE_DIR,
-    '${{ runner.temp }}/homepage-evidence/runtime'
-  );
-  const frames = workflow.jobs.capture.steps.find(
-    (step: { name?: string }) => step.name === 'Retain small candidate frame and metadata bundles'
-  );
-  assert.equal(frames.if, 'always()');
-  for (const pattern of [
-    '*-initial-viewport.png',
-    '*-initial-full.png',
-    '*-navigation-open-viewport.png',
-    '*brutalist-*-viewport.png',
-    '*.json',
-  ])
-    assert.ok(frames.with.path.includes(pattern));
-});
-
 test('density observer rejects missing cards and incorrect physical multicol spacing', () => {
   const source = readFileSync(
     new URL('capture-visual-density-evidence.ts', import.meta.url),
@@ -1193,58 +1062,6 @@ test('density observer rejects missing cards and incorrect physical multicol spa
     mutate(broken);
     assert.ok(observe(broken, 20).length > 0);
   }
-});
-
-test('isolated controls verify the exact font package within the existing budgets', () => {
-  const workflow = parse(
-    readFileSync(
-      new URL('../../../.github/workflows/homepage-visual-evidence.yml', import.meta.url),
-      'utf8'
-    )
-  );
-  assert.deepEqual(workflow.permissions, { contents: 'read' });
-  const job = workflow.jobs['isolated-controls'];
-  assert.equal(job['timeout-minutes'], 15);
-  const cache = job.steps.find(
-    (step: { uses?: string }) => step.uses === 'actions/cache/restore@v4'
-  );
-  assert.ok(cache, 'Every isolated control restores the exact package');
-  assert.equal(cache.if, undefined);
-  assert.equal(cache['timeout-minutes'], 1);
-  assert.deepEqual(cache.with, {
-    path: '${{ runner.temp }}/homepage-font-cache/fonts-noto-cjk_20230817+repack1-3_all.deb',
-    key: 'ubuntu24-fonts-noto-cjk-7d64b985f6fe128c99eae5610d5c047338e572bdcfb2bb09736be01b824a7f6c',
-  });
-  const prep = job.steps.find(
-    (step: { name?: string }) =>
-      step.name === 'Install locked dependencies and the same official font package'
-  );
-  assert.equal(prep.id, 'prepare-isolated-fonts');
-  assert.equal(prep['timeout-minutes'], 5);
-  assert.equal(prep.if, undefined);
-  assert.equal(prep['continue-on-error'], undefined);
-  assert.match(prep.run, /pnpm@10\.32\.1 install --frozen-lockfile --ignore-scripts/);
-  assert.match(
-    prep.run,
-    /timeout --signal=TERM --kill-after=5s 220s bash apps\/www\/scripts\/prepare-homepage-composition-fonts.sh/
-  );
-  assert.doesNotMatch(prep.run, /matrix\.name|apt-get/);
-  const save = job.steps.find((step: { uses?: string }) => step.uses === 'actions/cache/save@v4');
-  assert.equal(save['timeout-minutes'], 1);
-  assert.equal(
-    save.if,
-    "${{ !cancelled() && steps.prepare-isolated-fonts.outcome == 'success' && matrix.name == 'homepage-composition' && steps.isolated-font-cache.outputs.cache-hit != 'true' }}"
-  );
-  assert.equal(save.with.path, cache.with.path);
-  assert.equal(save.with.key, '${{ steps.isolated-font-cache.outputs.cache-primary-key }}');
-  const browser = job.steps.find(
-    (step: { name?: string }) => step.name === 'Execute the exact isolated browser suite'
-  );
-  assert.equal(browser['timeout-minutes'], 12);
-  assert.match(browser.run, /timeout --signal=TERM --kill-after=10s 600s/);
-  assert.ok(job.steps.indexOf(cache) < job.steps.indexOf(prep));
-  assert.ok(job.steps.indexOf(prep) < job.steps.indexOf(browser));
-  assert.ok(job.steps.indexOf(browser) < job.steps.indexOf(save));
 });
 
 test('font acceptance rejects missing Chinese glyphs and malformed selected-face charsets', () => {

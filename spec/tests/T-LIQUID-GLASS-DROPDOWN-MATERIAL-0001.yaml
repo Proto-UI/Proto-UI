@@ -39,7 +39,7 @@ exercises:
 sources:
   - path: packages/prototypes/liquid-glass/test/dropdown-material.test.ts
   - path: apps/www/src/content/docs/zh-cn/finf-liquid-dropdown.browser.test.ts
-  - path: .github/workflows/finf-representative-features-evidence.yml
+  - path: .github/workflows/ci-production-suites.yml
 revisions:
   - version: 0.3.0-alpha.1
     change: introduced

@@ -1,5 +1,5 @@
 // @vitest-environment node
-// Dedicated experiment owner: liquid-elevation-control-evidence.yml.
+// Production browser suite owned by ci-production-suites.yml.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { createServer, type Server } from 'node:http';

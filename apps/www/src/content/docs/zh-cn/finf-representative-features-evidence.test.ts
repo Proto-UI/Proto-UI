@@ -22,14 +22,13 @@ const { PRODUCTION_BROWSER_OWNERS } = createRequire(import.meta.url)(
 ) as { PRODUCTION_BROWSER_OWNERS: Record<string, string> };
 
 const filename = 'apps/www/src/content/docs/zh-cn/finf-representative-features.browser.test.ts';
-const workflowFile = '.github/workflows/finf-representative-features-evidence.yml';
+const workflowFile = '.github/workflows/ci-production-suites.yml';
 const source = ts.createSourceFile(
   filename,
   readFileSync(filename, 'utf8'),
   ts.ScriptTarget.Latest,
   true
 );
-const workflow = parse(readFileSync(workflowFile, 'utf8'));
 function statements(names: string[]) {
   return source.statements
     .filter((statement) =>
@@ -327,10 +326,9 @@ describe('Finf representative evidence harness, no native browser', () => {
       'shadcn-calendar-caption-vue2',
     ]);
     const counts = Object.fromEntries(
-      workflow.jobs['representative-features'].strategy.matrix.group.map((group: string) => [
-        group,
-        manifest.cases.filter((entry) => entry.group === group).length,
-      ])
+      ['forms', 'calendar', 'disclosure-overlays', 'modal-overlays', 'runtime-tabs', 'liquid-reservation'].map(
+        (group) => [group, manifest.cases.filter((entry) => entry.group === group).length]
+      )
     );
     expect(counts).toEqual({
       forms: 12,
@@ -339,24 +337,7 @@ describe('Finf representative evidence harness, no native browser', () => {
       'modal-overlays': 5,
       'runtime-tabs': 4,
       'liquid-reservation': 4,
-      slider: 0, // Separate suites register their own runtime cases.
-      'drawer-command-density': 0,
-      'drawer-intrinsic': 0,
-      dropdown: 0,
-      'liquid-dropdown': 0, // Separate suites register their own runtime cases.
-      'neo-popover-title': 0,
-      'popover-command-density': 0,
-      'popover-title': 0,
-      'popover-navigation': 0, // Dedicated 32-subject suite, not a representative case.
-      'resident-motion-capability': 0,
-      'shadcn-card': 0,
-      'shadcn-toggle': 0, // Separate suites register their own runtime cases.
-      'shadcn-switch-consumer': 0,
-      'shadcn-drawer-presence': 0,
-      'brutalist-switch-consumer': 0,
     });
-    expect(workflow.jobs['representative-features'].strategy['fail-fast']).toBe(false);
-    expect(workflow.jobs['representative-features'].strategy['max-parallel']).toBe(4);
   });
 
   it('every selected case uses an existing own documentation route, including nested Neo overlays', () => {
@@ -483,25 +464,6 @@ describe('Finf representative evidence harness, no native browser', () => {
     expect(passed.receipts.get('shadcn-form.json').result).toBe('passed');
     expect(passed.browser.newContext).toHaveBeenCalledOnce();
     expect(passed.context.close).toHaveBeenCalledOnce();
-  });
-
-  it('keeps the preset gate failing while retaining images and artifacts after that failure', () => {
-    const steps = workflow.jobs['representative-features'].steps;
-    const presets = steps.find((step: any) => step.id === 'presets');
-    expect(presets['continue-on-error']).toBeUndefined();
-    const capture = steps.find((step: any) => step.id === 'capture');
-    expect(capture.if).toContain('!cancelled()');
-    expect(capture.if).not.toContain('steps.presets.outcome');
-    expect(capture.env.PUI_FINF_PRESET_CHECK).toBe('${{ steps.presets.outcome }}');
-    const upload = steps.find((step: any) => step.uses === 'actions/upload-artifact@v4');
-    expect(upload.if).toBe('always()');
-    for (const binding of [
-      'matrix.group',
-      'env.CANDIDATE_SHA',
-      'github.run_id',
-      'github.run_attempt',
-    ])
-      expect(upload.with.name).toContain(binding);
   });
 
   it('uses sandboxed official CI only and never imports the shared unsandboxed launcher or Select-only chooser', () => {
@@ -1952,9 +1914,6 @@ describe('Shadcn Card official evidence carrier, no native browser', () => {
       production?: string[]
     ): unknown;
   };
-  const capture = workflow.jobs['representative-features'].steps.find(
-    (step: { id?: string }) => step.id === 'capture'
-  );
 
   it('owns the exact Card suite once and rejects missing or duplicate whole-inventory registration', () => {
     const all = inventory.discoverBrowserSuites(process.cwd());
@@ -1975,95 +1934,5 @@ describe('Shadcn Card official evidence carrier, no native browser', () => {
         cardFile,
       ])
     ).toThrow(/Duplicate/);
-  });
-
-  it('executes the actual workflow report guard and rejects incomplete, duplicate, renamed or nonpassing journeys', () => {
-    const match = capture.run.match(
-      /\/\/ CARD_REPORT_VALIDATOR_BEGIN([\s\S]*?)\/\/ CARD_REPORT_VALIDATOR_END/
-    );
-    expect(match).not.toBeNull();
-    if (!match) throw new Error('Actual Card report validator absent');
-    const validate = vm.runInNewContext(`${match[1]}\nassertShadcnCardReport`, { assert }) as (
-      report: unknown
-    ) => void;
-    const assertions = ['wc', 'react', 'vue', 'vue2'].flatMap((runtime) => [
-      {
-        ancestorTitles: [`Shadcn Card New York compatibility native ${runtime}`],
-        title: 'preserves distinct card paint, inherited content ink and native navigation',
-        status: 'passed',
-      },
-      {
-        ancestorTitles: [`Shadcn Card ordinary Rhea native ${runtime}`],
-        title: 'preserves default light Rhea paint, passive content and native navigation',
-        status: 'passed',
-      },
-    ]);
-    const valid = {
-      success: true,
-      numTotalTests: 8,
-      numPassedTests: 8,
-      numFailedTests: 0,
-      numPendingTests: 0,
-      testResults: [{ name: `/work/repo/${cardFile}`, assertionResults: assertions }],
-    };
-    validate(valid);
-    const missing = structuredClone(valid);
-    missing.testResults[0]!.assertionResults.pop();
-    expect(() => validate(missing)).toThrow();
-    const duplicate = structuredClone(valid);
-    duplicate.testResults[0]!.assertionResults[1] = duplicate.testResults[0]!.assertionResults[0]!;
-    expect(() => validate(duplicate)).toThrow();
-    const renamed = structuredClone(valid);
-    renamed.testResults[0]!.assertionResults[0]!.title += ' renamed';
-    expect(() => validate(renamed)).toThrow();
-    const pending = structuredClone(valid);
-    pending.testResults[0]!.assertionResults[0]!.status = 'pending';
-    expect(() => validate(pending)).toThrow();
-    expect(() => validate({ ...valid, success: false })).toThrow();
-  });
-});
-
-describe('Finf acceptance concurrency policy, configuration only', () => {
-  it('retains queued evidence without increasing simultaneous work', () => {
-    // This validates repository policy, not the hosted queue or retention of a legacy run.
-    const check = (actual: typeof workflow) => {
-      expect(actual.concurrency).toEqual({
-        group: 'finf-feature-evidence-${{ github.event.pull_request.number || github.ref }}',
-        'cancel-in-progress': false,
-      });
-      expect(actual.permissions).toEqual({ contents: 'read' });
-      expect(actual.jobs['representative-features'].strategy['max-parallel']).toBe(4);
-      expect(actual.jobs['representative-features'].strategy['fail-fast']).toBe(false);
-      expect(actual.jobs['representative-features']['timeout-minutes']).toBe(35);
-      // The obsolete per-pull-request heavy admission stays retired. This lane
-      // is dispatched by the existing serial production cycle only.
-      expect(actual.on).not.toHaveProperty('pull_request');
-      expect(actual.on).not.toHaveProperty('push');
-    };
-    check(workflow);
-    const faults = [
-      (value: typeof workflow) => {
-        // The obsolete per-push queue policy stays retired: an active run is
-        // preserved, and pending acceptance is owned by the serial cycle.
-        value.concurrency.queue = 'max';
-      },
-      (value: typeof workflow) => {
-        value.on.pull_request = { paths: ['packages/**'] };
-      },
-      (value: typeof workflow) => {
-        value.concurrency['cancel-in-progress'] = true;
-      },
-      (value: typeof workflow) => {
-        value.concurrency.group = '${{ github.run_id }}';
-      },
-      (value: typeof workflow) => {
-        value.jobs['representative-features'].strategy['max-parallel'] = 5;
-      },
-    ];
-    for (const fault of faults) {
-      const changed = structuredClone(workflow);
-      fault(changed);
-      expect(() => check(changed)).toThrow();
-    }
   });
 });
