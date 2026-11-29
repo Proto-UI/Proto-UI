@@ -1,0 +1,84 @@
+id: T-BASE-MENUBAR-EXTENSIONS-0001
+type: test
+title: Base Menubar grouping, checkbox/radio items, and nested submenu conformance
+status: draft
+since: 0.3.0
+lifecycleRationale:
+  zh-CN: 已覆盖 WC、React、Vue 3、Vue 2 运行时与类型契约证据；真实浏览器、辅助技术与家族视觉投影验收仍为独立未决项，故保持 draft。
+  en: Covers Web Component, React, Vue 3, and Vue 2 runtime integration plus contract type checks; native browser, assistive-technology, and design-family visual acceptance remain separate open gates, so this entity stays draft.
+summary: Verifies Base Menubar Group/Label/Separator, CheckboxItem, RadioGroup/RadioItem, and nested Sub/SubTrigger/SubContent with Menubar horizontal-navigation arbitration across Web Components, React, Vue 3, Vue 2, and TypeScript contracts.
+cases:
+  - id: T-BASE-MENUBAR-EXTENSIONS-0001-CASE-GROUPING-CHECKBOX-RADIO
+    title: Menubar Group/Label/Separator, CheckboxItem, and RadioGroup/RadioItem roles and controlled/uncontrolled state
+    covers:
+      - P-BASE-MENUBAR-GROUPING-CHECKBOX-RADIO
+    expectation: Group binds local Label via C-A11Y-PART-RELATIONSHIP-0001 and fails closed on duplicates; Separator exposes role=separator; CheckboxItem and RadioGroup/RadioItem project menuitemcheckbox/menuitemradio with aria-checked and preserve controlled ownership.
+  - id: T-BASE-MENUBAR-EXTENSIONS-0001-CASE-SUBMENU
+    title: Menubar Submenu ArrowRight/ArrowLeft arbitration, Escape restoration, sibling exclusion, and panel-switch close cascade
+    covers:
+      - P-BASE-MENUBAR-SUBMENU
+    expectation: ArrowRight on SubTrigger opens its SubContent instead of switching Menubar panels; ArrowLeft or Escape inside SubContent closes only the submenu and restores focus to SubTrigger; switching or closing the enclosing Menubar panel closes descendant submenus.
+implementations:
+  - id: menubar-extensions-wc
+    kind: runtime-test
+    status: passing
+    path: packages/prototypes/base/test/menu-extensions.test.ts
+    required: true
+    consumesCases:
+      - T-BASE-MENUBAR-EXTENSIONS-0001-CASE-GROUPING-CHECKBOX-RADIO
+      - T-BASE-MENUBAR-EXTENSIONS-0001-CASE-SUBMENU
+  - id: menubar-extensions-types
+    kind: workspace-check
+    status: passing
+    path: internal/contracts/types/menu-extensions.type-test.ts
+    required: true
+    consumesCases:
+      - T-BASE-MENUBAR-EXTENSIONS-0001-CASE-GROUPING-CHECKBOX-RADIO
+      - T-BASE-MENUBAR-EXTENSIONS-0001-CASE-SUBMENU
+  - id: menubar-extensions-react
+    kind: adapter-test
+    status: passing
+    path: packages/adapters/react/test/menu-extensions.integration.test.ts
+    required: true
+    consumesCases:
+      - T-BASE-MENUBAR-EXTENSIONS-0001-CASE-GROUPING-CHECKBOX-RADIO
+      - T-BASE-MENUBAR-EXTENSIONS-0001-CASE-SUBMENU
+  - id: menubar-extensions-vue
+    kind: adapter-test
+    status: passing
+    path: packages/adapters/vue/test/menu-extensions.test.ts
+    required: true
+    consumesCases:
+      - T-BASE-MENUBAR-EXTENSIONS-0001-CASE-GROUPING-CHECKBOX-RADIO
+      - T-BASE-MENUBAR-EXTENSIONS-0001-CASE-SUBMENU
+  - id: menubar-extensions-vue2
+    kind: adapter-test
+    status: passing
+    path: packages/adapters/vue2/test/menu-extensions.test.ts
+    required: true
+    consumesCases:
+      - T-BASE-MENUBAR-EXTENSIONS-0001-CASE-GROUPING-CHECKBOX-RADIO
+      - T-BASE-MENUBAR-EXTENSIONS-0001-CASE-SUBMENU
+  - id: menubar-extensions-native-browser-at
+    kind: adapter-test
+    status: missing
+    required: true
+    consumesCases:
+      - T-BASE-MENUBAR-EXTENSIONS-0001-CASE-GROUPING-CHECKBOX-RADIO
+      - T-BASE-MENUBAR-EXTENSIONS-0001-CASE-SUBMENU
+verifies:
+  prototypes:
+    - P-BASE-MENUBAR
+exercises:
+  prototypes:
+    - P-BASE-MENUBAR
+revisions:
+  - version: 0.3.0
+    change: introduced
+    summary: Added Base Menubar grouping, checkbox/radio, and submenu conformance cases across Web Component, React, Vue 3, Vue 2, and type checks, with explicit native browser/AT debt recorded.
+tags:
+  - menubar
+  - base
+  - submenu
+  - checkbox-radio
+  - conformance

@@ -1,4 +1,5 @@
 import { createAnatomyFamily, createContextKey, type InputOriginAnchor } from '@proto.ui/core';
+import { createMenuExtensions } from '../menu-primitives/extensions';
 import type { ContextMenuOpenEntry } from './types';
 
 export type ContextMenuFocusReason = 'programmatic' | 'keyboard' | 'pointer';
@@ -71,12 +72,38 @@ export const CONTEXT_MENU_FAMILY = createAnatomyFamily('base-context-menu', {
     trigger: { cardinality: { min: 0, max: 1 } },
     content: { cardinality: { min: 0, max: 1 } },
     item: { cardinality: { min: 0, max: 100 } },
+    group: { cardinality: { min: 0, max: 100 } },
+    label: { cardinality: { min: 0, max: 100 } },
+    separator: { cardinality: { min: 0, max: 100 } },
+    radioGroup: { cardinality: { min: 0, max: 100 } },
+    sub: { cardinality: { min: 0, max: 100 } },
+    subTrigger: { cardinality: { min: 0, max: 100 } },
+    subContent: { cardinality: { min: 0, max: 100 } },
   },
   relations: [
     { kind: 'contains', parent: 'root', child: 'trigger' },
     { kind: 'contains', parent: 'root', child: 'content' },
     { kind: 'contains', parent: 'content', child: 'item' },
+    { kind: 'contains', parent: 'content', child: 'group' },
+    { kind: 'contains', parent: 'group', child: 'label' },
+    { kind: 'contains', parent: 'content', child: 'separator' },
+    { kind: 'contains', parent: 'content', child: 'radioGroup' },
+    { kind: 'contains', parent: 'content', child: 'sub' },
+    { kind: 'contains', parent: 'sub', child: 'subContent' },
   ],
 });
 
 export const CONTEXT_MENU_CONTEXT = createContextKey<ContextMenuContextValue>('base-context-menu');
+
+export const CONTEXT_MENU_EXTENSIONS = createMenuExtensions({
+  slug: 'context-menu',
+  family: CONTEXT_MENU_FAMILY,
+  parentContext: CONTEXT_MENU_CONTEXT,
+  isParentOpen: (ctx) => ctx.open,
+  isParentDisabled: (ctx) => ctx.disabled,
+  requestParentClose: (run, reason, focusReason) => {
+    requestContextMenuOpen(run, false, reason, focusReason);
+  },
+  useParentCollection: true,
+  focusableWhenDisabled: true,
+});

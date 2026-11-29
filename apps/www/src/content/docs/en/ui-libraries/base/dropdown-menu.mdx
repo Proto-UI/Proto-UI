@@ -31,6 +31,8 @@ Available starting in `0.3.0-rc.1` and later releases. Import from `@proto.ui/pr
 - **`Content`**: floating surface providing positioning, transitions, arrow navigation, and typeahead.
 - **`Item`**: executable command item that emits `select` on activation. Closing the menu clears transient active state so reopening always follows the configured `openEntry` policy.
 - **`Group`, `Label`, `Separator`, `Shortcut`**: passive grouping and labelling parts (`Shortcut` renders a visual key hint without registering global keybindings).
+- **`CheckboxItem`, `RadioGroup`, `RadioItem`**: `menuitemcheckbox` and `menuitemradio` parts supporting controlled/uncontrolled state; menus remain open on activation by default unless `closeOnCommit` is enabled.
+- **`Sub`, `SubTrigger`, `SubContent`**: nested submenus with `ArrowRight`/pointer/click opening, `ArrowLeft` and `Escape` closing only the active submenu and returning focus to `SubTrigger`, sibling submenu mutual exclusion, and parent-close cascade.
 
 ### Guidelines
 
@@ -61,6 +63,10 @@ Passing `open` selects controlled mode.
 - **Item**: `disabled` defaults to `false`, `value` and `textValue` default to `''`; optional `closeOnCommit` overrides the `Root` policy.
 - **Group**: `a11yLabel` defaults to `''`.
 - **Label, Separator, Shortcut**: no props.
+- **CheckboxItem**: controlled `checked`, `defaultChecked` (`false`), `indeterminate` (`false`), `value` and `textValue` (`''`), `disabled` (`false`), `closeOnCommit` / `closeOnSelect` (`false`).
+- **RadioGroup**: controlled `value`, `defaultValue` (`''`), `disabled` (`false`), `a11yLabel` (`''`).
+- **RadioItem**: `value` (required), `textValue` (`''`), `disabled` (`false`), `closeOnCommit` / `closeOnSelect` (`false`).
+- **Sub / SubTrigger / SubContent**: `Sub` accepts `open`, `defaultOpen`, `disabled`; `SubTrigger` accepts `value`, `textValue`, `disabled`; `SubContent` accepts Transition props plus `side` (`'right'`), `align` (`'start'`), `sideOffset` (`4`), `alignOffset`, `avoidCollisions`, and `collisionPadding`.
 
 ## References
 

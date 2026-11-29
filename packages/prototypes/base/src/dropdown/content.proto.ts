@@ -115,13 +115,17 @@ function setupDropdownContent(def: DefHandle<DropdownContentProps, DropdownConte
   };
 
   const getNavigationEntries = (run: any) =>
-    run.anatomy.order.partsOf(DROPDOWN_FAMILY, 'item').map((item: any) => ({
-      snapshot: item.getExpose('getCollectionItem')?.() as Record<string, unknown> | undefined,
-      focusSelf: item.getExpose('focusSelf') as
-        | ((options?: { reason?: 'programmatic' | 'keyboard' | 'pointer' }) => void)
-        | null,
-      focused: !!(item.getExpose('focused') as { get?: () => boolean } | null)?.get?.(),
-    }));
+    run.anatomy.order.partsOf(DROPDOWN_FAMILY, 'item').map((item: any) => {
+      const subOwnerGetter = item.getExpose('__subOwnerId');
+      return {
+        snapshot: item.getExpose('getCollectionItem')?.() as Record<string, unknown> | undefined,
+        focusSelf: item.getExpose('focusSelf') as
+          | ((options?: { reason?: 'programmatic' | 'keyboard' | 'pointer' }) => void)
+          | null,
+        focused: !!(item.getExpose('focused') as { get?: () => boolean } | null)?.get?.(),
+        subOwnerId: typeof subOwnerGetter === 'function' ? String(subOwnerGetter() ?? '') : '',
+      };
+    });
 
   useTypeaheadNavigation({
     isEnabled: (run) => {
@@ -129,11 +133,13 @@ function setupDropdownContent(def: DefHandle<DropdownContentProps, DropdownConte
       return (
         !!ctx?.open &&
         !ctx.disabled &&
-        getNavigationEntries(run).some((entry: any) => entry.focused)
+        getNavigationEntries(run).some((entry: any) => !entry.subOwnerId && entry.focused)
       );
     },
     getEntries: (run) =>
-      getNavigationEntries(run).filter((entry: any) => !!entry.snapshot && !!entry.focusSelf),
+      getNavigationEntries(run).filter(
+        (entry: any) => !entry.subOwnerId && !!entry.snapshot && !!entry.focusSelf
+      ),
     getCurrentIndex: (_run, entries) => entries.findIndex((entry: any) => entry.focused),
     getText: (entry: any) => String(entry.snapshot?.textValue || entry.snapshot?.value || ''),
     onMatch: (_run, entry: any) => entry.focusSelf?.({ reason: 'keyboard' }),
@@ -146,7 +152,7 @@ function setupDropdownContent(def: DefHandle<DropdownContentProps, DropdownConte
   ) => {
     if (!value) return false;
     const entry = getNavigationEntries(run).find(
-      (candidate: any) => String(candidate.snapshot?.value ?? '') === value
+      (candidate: any) => !candidate.subOwnerId && String(candidate.snapshot?.value ?? '') === value
     );
     if (!entry?.focusSelf) return false;
     entry.focusSelf(options);
