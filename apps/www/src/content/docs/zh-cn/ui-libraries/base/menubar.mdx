@@ -24,11 +24,12 @@ import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 
 ## 用法
 
-由 `Root`、`Trigger`、`Content` 和 `Item` 组成：
+由 `Root`、`Trigger`、`Content`、`Item` 以及可选的 `Group`、`Label`、`Separator`、`CheckboxItem`、`RadioGroup`、`RadioItem`、`Sub`、`SubTrigger`、`SubContent` 组成：
 
 - **面板配对**：状态由 `Root` 统一管理，`Root` 的 `value` 标识当前打开的面板，`Trigger` 与 `Content` 通过相同的 `value` 配对。
 - **受控与非受控**：传入 `value` 进入受控模式（交互时发出变更请求，由外部决定是否更新）；使用 `defaultValue` 可设置非受控初始展开项。
-- **键盘与焦点**：菜单栏采用单 Tab 入口，支持左右方向键在触发器之间切换、上下方向键进入面板，面板内支持纵向导航和首字母跳转。按 `Escape` 关闭面板并将焦点恢复到对应触发器；点击外部或选择命令项也会关闭面板。
+- **键盘与焦点**：菜单栏采用单 Tab 入口，支持左右方向键在触发器之间切换、上下方向键进入面板，面板内支持纵向导航和首字母跳转。在 `SubTrigger` 上按 `ArrowRight` 会打开子菜单而非切换顶层面板，在子菜单内按 `ArrowLeft` 或 `Escape` 会仅关闭当前子菜单并将焦点恢复到 `SubTrigger`。
+- **分组与选项**：`Group` / `Label` / `Separator` 提供分组无障碍命名与分隔线；`CheckboxItem` 与 `RadioGroup` / `RadioItem` 提供多选/单选菜单项并默认在切换后保持菜单打开。
 
 ## API
 
@@ -51,6 +52,9 @@ import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 - **Trigger**：`value`（默认 `''`）、`disabled`（默认 `false`）。
 - **Content**：`value`（默认 `''`）、`a11yLabel`（默认 `''`）、`sideOffset`（默认 `4`）。
 - **Item**：`value`（默认 `''`）、`textValue`（默认 `''`）、`disabled`（默认 `false`）、`closeOnSelect`（默认 `true`）。
+- **Group / Label / Separator**：`Group` 支持 `a11yLabel`（默认 `''`），自动关联内部唯一 `Label`；`Separator` 映射为横向 `role="separator"`。
+- **CheckboxItem / RadioGroup / RadioItem**：`CheckboxItem` 支持 `checked` / `defaultChecked` / `indeterminate` / `closeOnCommit` / `closeOnSelect`；`RadioGroup` 支持 `value` / `defaultValue` / `disabled` / `a11yLabel`；`RadioItem` 需提供 `value` 并默认保持面板打开。
+- **Sub / SubTrigger / SubContent**：`Sub` 支持 `open` / `defaultOpen` / `disabled`；`SubTrigger` 支持 `value` / `textValue` / `disabled`；`SubContent` 默认从 `'right'` / `'start'` 展开并支持定位与过渡属性。
 
 ## 参考
 

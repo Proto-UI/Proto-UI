@@ -26,11 +26,12 @@ Base ContextMenu 提供由鼠标右键、触摸/手写笔长按或键盘快捷�
 
 ### 组合结构
 
-组件由 `Root`、`Trigger`、`Content` 和 `Item` 组成：
+组件由 `Root`、`Trigger`、`Content`、`Item` 以及可选的 `Group`、`Label`、`Separator`、`CheckboxItem`、`RadioGroup`、`RadioItem`、`Sub`、`SubTrigger`、`SubContent` 组成：
 
 - `Root` 管理开关状态（`open` / `defaultOpen`）、禁用状态与菜单项提交后的关闭策略（`closeOnItemCommit`）。
 - `Trigger` 监听右键菜单、`ContextMenu` / `Shift+F10` 及触摸/手写笔长按（在移动容差内持续按住 600 ms），并自动阻止对应原生上下文菜单；普通左键点击与滚动保持默认行为。
 - `Content` 提供浮层定位、焦点管理、文字跳转和过渡动画，默认从 `bottom` / `start` 展开。右键和长按锚定在输入点，键盘快捷键或程序调用 `openContextMenu()` 锚定在触发区域。
+- `Group` / `Label` / `Separator` 提供分组无障碍命名与分隔线；`CheckboxItem` 与 `RadioGroup` / `RadioItem` 提供多选与单选菜单项并默认保持菜单打开；`Sub` / `SubTrigger` / `SubContent` 提供支持多级嵌套与级联关闭的子菜单。
 
 ### 受控模式与焦点恢复
 
@@ -60,6 +61,9 @@ Base ContextMenu 提供由鼠标右键、触摸/手写笔长按或键盘快捷�
 - **Trigger**：无额外属性。
 - **Content**：支持 Transition 属性；`side` 默认 `'bottom'`，`align` 默认 `'start'`，`sideOffset` 与 `alignOffset` 默认 `0`，`avoidCollisions` 默认 `true`，`collisionPadding` 默认 `0`，`excludeAnchorTranslation` 默认 `false`。
 - **Item**：`disabled` 默认 `false`，`value` 与 `textValue` 默认 `''`；可选 `closeOnCommit`，未设置时回退到 `Root` 的 `closeOnItemCommit`。
+- **Group / Label / Separator**：`Group` 支持 `a11yLabel`（默认 `''`）并自动关联唯一 `Label`；`Separator` 映射为横向 `role="separator"`。
+- **CheckboxItem / RadioGroup / RadioItem**：`CheckboxItem` 支持 `checked` / `defaultChecked` / `indeterminate` / `closeOnCommit` / `closeOnSelect`；`RadioGroup` 支持 `value` / `defaultValue` / `disabled` / `a11yLabel`；`RadioItem` 需提供 `value` 并默认保持菜单打开。
+- **Sub / SubTrigger / SubContent**：`Sub` 支持 `open` / `defaultOpen` / `disabled`；`SubTrigger` 支持 `value` / `textValue` / `disabled`；`SubContent` 默认从 `'right'` / `'start'` 展开并支持定位与过渡属性。
 
 ## 参考
 

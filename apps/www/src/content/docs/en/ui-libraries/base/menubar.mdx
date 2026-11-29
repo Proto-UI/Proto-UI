@@ -24,11 +24,12 @@ Available starting in `0.3.0-rc.1` and later releases.
 
 ## Usage
 
-Compose `Root`, `Trigger`, `Content`, and `Item`:
+Compose `Root`, `Trigger`, `Content`, `Item`, and optional `Group`, `Label`, `Separator`, `CheckboxItem`, `RadioGroup`, `RadioItem`, `Sub`, `SubTrigger`, and `SubContent`:
 
 - **Panel pairing**: `Root` manages the active panel state via `value`, pairing each `Trigger` and `Content` that share the same `value`.
 - **Controlled and uncontrolled**: Pass `value` for controlled mode (interactions emit change requests without mutating external state), or use `defaultValue` for an uncontrolled initial panel.
-- **Keyboard and focus**: The bar uses a single roving tab stop with Left/Right movement across triggers, `ArrowDown`/`ArrowUp` to enter a panel, and vertical navigation with typeahead inside menus. `Escape` closes the panel and restores focus to its trigger; outside press and item selection also dismiss the panel.
+- **Keyboard and focus**: The bar uses a single roving tab stop with Left/Right movement across triggers, `ArrowDown`/`ArrowUp` to enter a panel, and vertical navigation with typeahead inside menus. Pressing `ArrowRight` on a `SubTrigger` opens its submenu instead of switching panels, and `ArrowLeft` or `Escape` inside a submenu closes only that submenu and returns focus to its `SubTrigger`.
+- **Grouping and selection items**: `Group`, `Label`, and `Separator` provide group naming and dividers; `CheckboxItem` and `RadioGroup` / `RadioItem` expose `menuitemcheckbox` and `menuitemradio` semantics and keep the menu open by default on activation.
 
 ## API
 
@@ -51,6 +52,9 @@ Pass `value` to control the active panel identifier.
 - **Trigger**: `value` (default `''`), `disabled` (default `false`).
 - **Content**: `value` (default `''`), `a11yLabel` (default `''`), `sideOffset` (default `4`).
 - **Item**: `value` (default `''`), `textValue` (default `''`), `disabled` (default `false`), `closeOnSelect` (default `true`).
+- **Group / Label / Separator**: `Group` accepts `a11yLabel` (`''`) and links to a scoped `Label`; `Separator` exposes horizontal `role="separator"`.
+- **CheckboxItem / RadioGroup / RadioItem**: `CheckboxItem` supports `checked`, `defaultChecked`, `indeterminate`, and `closeOnCommit`/`closeOnSelect`; `RadioGroup` supports `value`, `defaultValue`, `disabled`, and `a11yLabel`; `RadioItem` requires `value` and keeps the menu open by default.
+- **Sub / SubTrigger / SubContent**: `Sub` accepts `open`, `defaultOpen`, `disabled`; `SubTrigger` accepts `value`, `textValue`, `disabled`; `SubContent` defaults to `'right'` / `'start'` placement with positioning and Transition props.
 
 ## References
 

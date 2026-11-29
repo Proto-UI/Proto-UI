@@ -26,11 +26,12 @@ Available starting in `0.3.0-rc.1` and later releases.
 
 ### Anatomy
 
-Compose `Root`, `Trigger`, `Content`, and `Item`:
+Compose `Root`, `Trigger`, `Content`, `Item`, and optional `Group`, `Label`, `Separator`, `CheckboxItem`, `RadioGroup`, `RadioItem`, `Sub`, `SubTrigger`, and `SubContent`:
 
 - `Root` manages open state (`open` / `defaultOpen`), `disabled`, and `closeOnItemCommit`.
 - `Trigger` opens on right-click, `ContextMenu` / `Shift+F10`, or a 600 ms touch/pen hold within movement tolerance, suppressing the native context menu while leaving ordinary clicks and scrolling untouched.
 - `Content` handles overlay positioning, focus navigation, typeahead, and transitions (default placement `bottom` / `start`). Right-click and long-press anchor to the pointer location, while keyboard activation and programmatic `openContextMenu()` fall back to the trigger region.
+- `Group`, `Label`, and `Separator` provide group naming and dividers; `CheckboxItem` and `RadioGroup` / `RadioItem` expose `menuitemcheckbox` and `menuitemradio` semantics and keep the menu open by default; `Sub`, `SubTrigger`, and `SubContent` add nested submenus with parent-close cascade.
 
 ### Controlled state and focus return
 
@@ -60,6 +61,9 @@ Passing `open` selects controlled mode.
 - **Trigger**: no props.
 - **Content**: accepts Transition props; defaults `side` to `'bottom'`, `align` to `'start'`, `sideOffset` and `alignOffset` to `0`, `avoidCollisions` to `true`, `collisionPadding` to `0`, and `excludeAnchorTranslation` to `false`.
 - **Item**: `disabled` defaults to `false`, `value` and `textValue` default to `''`; optional `closeOnCommit` overrides the `Root` policy.
+- **Group / Label / Separator**: `Group` accepts `a11yLabel` (`''`) and links to a scoped `Label`; `Separator` exposes horizontal `role="separator"`.
+- **CheckboxItem / RadioGroup / RadioItem**: `CheckboxItem` supports `checked`, `defaultChecked`, `indeterminate`, and `closeOnCommit`/`closeOnSelect`; `RadioGroup` supports `value`, `defaultValue`, `disabled`, and `a11yLabel`; `RadioItem` requires `value` and keeps the menu open by default.
+- **Sub / SubTrigger / SubContent**: `Sub` accepts `open`, `defaultOpen`, `disabled`; `SubTrigger` accepts `value`, `textValue`, `disabled`; `SubContent` defaults to `'right'` / `'start'` placement with positioning and Transition props.
 
 ## References
 

@@ -6,10 +6,37 @@ since: 0.3.0-alpha.1
 lifecycleRationale:
   zh-CN: 'Draft 实现方向，稳定准入需要独立审查及浏览器/native 证据。'
   en: 'Draft implementation direction. Stable admission requires independent review and browser/native evidence.'
-summary: Base menubar protocol with shared Proto UI lifecycle and anatomy boundaries.
+summary: Base menubar protocol with shared Proto UI lifecycle, anatomy boundaries, grouping, checkbox/radio items, and nested submenus.
 statement:
-  zh-CN: 独立编写的 Proto UI 协议，复用 Base 共享能力和 L1 lifecycle。
-  en: An independently authored Proto UI protocol reusing Base shared capabilities and L1 lifecycle.
+  zh-CN: 独立编写的 Proto UI 协议，复用 Base 共享能力与 L1 lifecycle，提供菜单栏触发/面板配对、分组结构、Checkbox/Radio 项语义与嵌套子菜单。
+  en: An independently authored Proto UI protocol reusing Base shared capabilities and L1 lifecycle, providing menubar trigger/panel coordination, grouping parts, checkbox/radio item semantics, and nested submenus.
+anatomy:
+  family: base-menubar
+  roles:
+    root: { cardinality: { min: 1, max: 1 } }
+    trigger: { cardinality: { min: 1, max: '*' } }
+    content: { cardinality: { min: 0, max: '*' } }
+    item: { cardinality: { min: 0, max: '*' } }
+    group: { cardinality: { min: 0, max: '*' } }
+    label: { cardinality: { min: 0, max: '*' } }
+    separator: { cardinality: { min: 0, max: '*' } }
+    radioGroup: { cardinality: { min: 0, max: '*' } }
+    sub: { cardinality: { min: 0, max: '*' } }
+    subTrigger: { cardinality: { min: 0, max: '*' } }
+    subContent: { cardinality: { min: 0, max: '*' } }
+  relations:
+    - { kind: contains, parent: root, child: trigger }
+    - { kind: contains, parent: root, child: content }
+    - { kind: contains, parent: content, child: item }
+    - { kind: contains, parent: content, child: group }
+    - { kind: contains, parent: group, child: label }
+    - { kind: contains, parent: content, child: separator }
+    - { kind: contains, parent: content, child: radioGroup }
+    - { kind: contains, parent: radioGroup, child: item }
+    - { kind: contains, parent: content, child: sub }
+    - { kind: contains, parent: sub, child: subTrigger }
+    - { kind: contains, parent: sub, child: subContent }
+    - { kind: contains, parent: subContent, child: item }
 criteria:
   - id: P-BASE-MENUBAR-ADMISSION
     text:
@@ -21,17 +48,38 @@ criteria:
   - id: P-BASE-MENUBAR-DELIVERED-FOCUS
     text:
       en: After one valid logical opening entry is delivered, existing Focus retained-intent and target-readiness rules remain authoritative. Multiple permitted native re-projections are not additional logical entries. Source-operation adoption does not redefine Navigation Menu entry or suppress native effects solely because logical focus is already true.
+  - id: P-BASE-MENUBAR-GROUPING-CHECKBOX-RADIO
+    text:
+      zh-CN: >-
+        Menubar 必须导出 `menubarGroup`、`menubarLabel`、`menubarSeparator`、`menubarCheckboxItem`、`menubarRadioGroup`、`menubarRadioItem` 及等效 `asHook`。`Group`/`Label` 必须通过 `C-A11Y-PART-RELATIONSHIP-0001` 建立局部 `aria-labelledby` 并在重复 Label 时 fail-closed；`Separator` 声明 `role="separator"`；`CheckboxItem`（`menuitemcheckbox`）与 `RadioGroup`/`RadioItem`（`group`/`menuitemradio`）必须支持受控与非受控勾选状态，默认不关闭菜单面板除非显式设置 `closeOnSelect`/`closeOnCommit=true`。
+
+      en: >-
+        Menubar must export `menubarGroup`, `menubarLabel`, `menubarSeparator`, `menubarCheckboxItem`, `menubarRadioGroup`, `menubarRadioItem`, and equivalent `asHook` entries. `Group`/`Label` must bind scoped `aria-labelledby` via `C-A11Y-PART-RELATIONSHIP-0001` and fail closed on duplicate labels; `Separator` exposes `role="separator"`; `CheckboxItem` (`menuitemcheckbox`) and `RadioGroup`/`RadioItem` (`group`/`menuitemradio`) must support controlled and uncontrolled checked ownership and keep the panel open by default unless `closeOnSelect`/`closeOnCommit=true`.
+
+  - id: P-BASE-MENUBAR-SUBMENU
+    text:
+      zh-CN: >-
+        Menubar 必须导出 `menubarSub`、`menubarSubTrigger`、`menubarSubContent` 及等效 `asHook`。聚焦在 `SubTrigger` 上按 `ArrowRight` 必须打开并进入子菜单而不是切换到相邻顶层 Menubar 面板；焦点位于打开的 `SubContent` 内按 `ArrowLeft` 或 `Escape` 必须仅关闭该子菜单并将焦点返还 `SubTrigger`，不得直接切换顶层面板；当所属顶层菜单面板切换或关闭时所有打开的后代子菜单必须级联关闭。
+
+      en: >-
+        Menubar must export `menubarSub`, `menubarSubTrigger`, `menubarSubContent`, and equivalent `asHook` entries. Pressing `ArrowRight` while focused on `SubTrigger` must open and enter its submenu rather than switching to the adjacent top-level Menubar panel; pressing `ArrowLeft` or `Escape` inside an open `SubContent` must close only that submenu and restore focus to `SubTrigger` without switching top-level panels; switching or closing the enclosing top-level panel must cascade-close all open descendant submenus.
+
 dependsOn:
   contracts:
     - C-PROPS-0001
     - C-LIFECYCLE-0008
     - C-LIFECYCLE-VIEW-OPERATION-0001
     - C-AS-FOCUS-ROVING-0001
+    - C-A11Y-0001
+    - C-A11Y-PART-RELATIONSHIP-0001
 verifies:
-  tests: [T-BASE-MENUBAR-SOURCE-ENTRY-0001]
+  tests:
+    - T-BASE-MENUBAR-SOURCE-ENTRY-0001
+    - { id: T-BASE-MENUBAR-EXTENSIONS-0001, since: 0.3.0 }
 sources:
   - path: packages/prototypes/base/src/menubar/
   - path: packages/prototypes/base/src/menu-primitives/family.ts
+  - path: packages/prototypes/base/src/menu-primitives/extensions.ts
 openQuestions:
   - id: P-BASE-MENUBAR-Q-ADMISSION
     question:
@@ -46,6 +94,9 @@ openQuestions:
       - criterion:P-BASE-MENUBAR#P-BASE-MENUBAR-SOURCE-ENTRY
       - activation:P-BASE-MENUBAR
 revisions:
+  - version: 0.3.0
+    change: revised
+    summary: Added draft Base definitions for Menubar grouping parts, CheckboxItem, RadioGroup/RadioItem, and nested Sub/SubTrigger/SubContent with top-level horizontal navigation arbitration.
   - version: 0.3.0-alpha.1
     change: refined
     summary: Define consumption of the existing source-view operation for an undelivered opening entry without changing retained Focus ownership. Candidate source remains unexecuted and Compiler admission is an explicit dependency.
@@ -56,3 +107,5 @@ tags:
   - prototype
   - base
   - menubar
+  - submenu
+  - checkbox-radio
