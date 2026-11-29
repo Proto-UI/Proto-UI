@@ -8,7 +8,8 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { emitGpui } from '@proto.ui/compiler/targets/gpui';
 import { controlledSelection, readonlyBadge, resumedFailure } from './fixtures/backend-programs.ts';
-import { authoredBadgeSource, authoredContextSource, authoredKeyedTaskSource, authoredPairSource, authoredSource, authoredSyncRetirementSource, authoredTaskPolicySource } from './fixtures/authoring-source.mjs';
+import { authoredBadgeSource, authoredContextSource, authoredEqualsSource, authoredKeyedTaskSource, authoredPairSource, authoredSource, authoredSyncRetirementSource, authoredTaskPolicySource } from './fixtures/authoring-source.mjs';
+import { equals as runtimeEquals } from '../../core/src/authoring.ts';
 import { directPair } from './fixtures/direct-pair.mjs';
 
 const sdkRepository = 'https://github.com/zed-industries/zed';
@@ -46,6 +47,33 @@ gpui = { workspace = true, features = ["test-support"] }
 // Cargo writes one [[package]] table per resolved package, including the local root.
 function packageTables(lock) {
   return lock.split(/^\[\[/m).filter((table) => table.startsWith('package]]'));
+}
+
+const f64 = (value) => {
+  const view = new DataView(new ArrayBuffer(8));
+  view.setFloat64(0, value);
+  return `f64::from_bits(0x${view.getBigUint64(0).toString(16).padStart(16, '0')}_u64)`;
+};
+const optional = (value) => (value === undefined ? 'None' : `Some(${JSON.stringify(value)}.into())`);
+const flag = (holds) => JSON.stringify(holds ? '1' : '0');
+
+// Expected values come from the runtime equals on the structures the source builds.
+function equalsCases(cases) {
+  const rows = cases.map((input) => {
+    const presence = (value) => (value === undefined ? { kind: 'omitted' } : { kind: 'present', value });
+    const holder = (brand) => ({ tag: { __brand: brand, debugName: 'same' }, count: 1 });
+    const expected = {
+      records: runtimeEquals({ score: input.leftNum, label: input.leftText }, { score: input.rightNum, label: input.rightText }),
+      presence: runtimeEquals(presence(input.optA), presence(input.optB)),
+      outcome: runtimeEquals(
+        input.ok ? { kind: 'ok', value: input.leftNum } : { kind: 'err', error: input.leftText },
+        { kind: 'ok', value: input.rightNum }
+      ),
+      branded: runtimeEquals(holder(input.leftText), holder(input.rightText)),
+    };
+    return `Case { props: EqualsParityProps { leftNum: ${f64(input.leftNum)}, rightNum: ${f64(input.rightNum)}, leftText: ${JSON.stringify(input.leftText)}.into(), rightText: ${JSON.stringify(input.rightText)}.into(), optA: ${optional(input.optA)}, optB: ${optional(input.optB)}, ok: ${input.ok} }, records: ${flag(expected.records)}, presence: ${flag(expected.presence)}, outcome: ${flag(expected.outcome)}, branded: ${flag(expected.branded)} }`;
+  });
+  return `vec![\n${rows.map((row) => `    ${row},`).join('\n')}\n]\n`;
 }
 
 function packageSources(tables, name) {
@@ -110,6 +138,20 @@ test('external Rust consumer renders and interacts with generated views in headl
   assert.equal(policyReader.status, 'produced', JSON.stringify(policyReader.diagnostics));
   const syncTree = authoredSyncRetirementSource();
   assert.equal(syncTree.status, 'produced', JSON.stringify(syncTree.diagnostics));
+  const equalsParity = authoredEqualsSource();
+  assert.equal(equalsParity.status, 'produced', JSON.stringify(equalsParity.diagnostics));
+  writeFileSync(
+    join(crate, 'tests', 'equals_parity', 'cases.rs'),
+    equalsCases([
+      { leftNum: +0, rightNum: -0, leftText: 'x', rightText: 'x', ok: true },
+      { leftNum: NaN, rightNum: NaN, leftText: 'x', rightText: 'x', ok: true },
+      { leftNum: 1, rightNum: 1, leftText: 'x', rightText: 'y', optA: 'p', optB: 'p', ok: true },
+      { leftNum: 1, rightNum: 1, leftText: 'x', rightText: 'x', optA: 'p', ok: false },
+      { leftNum: 2, rightNum: 2, leftText: 'ContextKey', rightText: 'ContextKey', optA: 'p', optB: 'q', ok: true },
+      { leftNum: 2, rightNum: 3, leftText: 'ContextKey', rightText: 'AnatomyFamily', ok: true },
+    ]),
+    { flag: 'wx' }
+  );
   const tabsFile = 'context-owned-async-tabs.proto.ts.txt';
   const tabsOwner = authoredSource(tabsFile, 'AsyncTabsOwner', 'default');
   const tabsPanel = authoredSource(tabsFile, 'AsyncTabPanel', 'AsyncTabPanel');
@@ -156,6 +198,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     ['direct_pair_reader', directPairReader.component, keyedFileBinding],
     ['policy_reader', policyReader.component, keyedFileBinding],
     ['sync_tree', syncTree.component],
+    ['equals_parity', equalsParity.component],
     ['tabs_owner', tabsOwner.component, { 'authoring.load-tab': { path: 'crate::tabs_loader::load_owner_tab' } }],
     ['async_tab_panel', tabsPanel.component, { 'authoring.load-tab': { path: 'crate::tabs_loader::load_panel_tab' } }],
   ];
@@ -211,6 +254,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     /^test keyed_task_source::reorder_removal_and_physical_move_preserve_the_correct_owned_task \.\.\. ok\r?$/m,
     /^test keyed_task_source::releasing_the_parent_ends_retained_keyed_tasks_before_their_files_can_publish \.\.\. ok\r?$/m,
     /^test direct_pair::original_parameter_is_first_read_after_two_awaits_and_a_jump \.\.\. ok\r?$/m,
+    /^test equals_parity::generated_equals_matches_runtime_equals_for_composites \.\.\. ok\r?$/m,
     /^test direct_pair::superseded_second_read_cannot_publish_its_prefix_on_the_same_reader \.\.\. ok\r?$/m,
     /^test pair_source::two_file_awaits_publish_each_stage_and_read_current_context \.\.\. ok\r?$/m,
     /^test pair_source::ending_the_owner_during_the_second_await_isolates_its_replacement \.\.\. ok\r?$/m,

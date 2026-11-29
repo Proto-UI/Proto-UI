@@ -26,6 +26,7 @@ npm install @proto.ui/core@0.3.0
 
 - `src/a11y.ts`
 - `src/anatomy.ts`
+- `src/authoring.ts`
 - `src/axis-input.ts`
 - `src/boundary.ts`
 - `src/caps/`
