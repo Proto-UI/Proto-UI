@@ -7,7 +7,7 @@ The [authoring contract](../../spec/contracts/C-COMPILER-AUTHORING-0001.yaml) ch
 **Implementation status:**
 
 - The shared TypeScript Program reads all three versioned inputs from disk. Compiler-owned typed intrinsic declarations bind `@proto.ui/core/authoring` for source lowering.
-- The historical public Core package has yet to provide that runtime export. Adapter execution and common-source consumer migration remain open.
+- `@proto.ui/core/authoring` exports runtime `equals` for structural equality parity with compiled targets; the remaining 0.4 authoring runtime exports, Adapter execution and common-source consumer migration remain open.
 - The readonly Badge, controlled Toggle and both async Tabs exports have run as ordinary React and native Rust GPUI components. Both hosts recorded the same checked IR and source closure for each selected export.
 
 The `.proto.ts.txt` files contain complete TypeScript examples outside the ordinary workspace build. The source producer resolves their imports and analyzes reached declarations without executing author modules. General lint still reports `analysisComplete: false`. `sourceValid` is `false` when a violation is proven and `null` otherwise.
@@ -34,6 +34,7 @@ The entry remains `definePrototype({ name, setup(def) })`. Existing `@proto.ui/c
 | `return renderer => renderer.el(...)` | Declare pure portable view structure and dynamic values | `IR`, `DEPENDENCIES`, `EMISSION` |
 | `renderer.child(prototype, { key, props })` | Declare a real typed child invocation with logical key identity | `IR`, `LIFETIME`, `PUBLIC` |
 | `tw(...)` selected through pure helpers | Produce style tokens without a second interaction-state owner | `STYLE`, `DEPENDENCIES` |
+| `equals(left, right)` from `@proto.ui/core/authoring` | Explicit structural equality for records, lists, `Presence` and `Result` (IEEE numeric comparison, handle identity) | `VALUES`, `EQUALITY` |
 | `createContextKey<T>(name)` | Declare nominal typed key identity; a shared module key is one legal pattern | `CONTEXT` |
 | `def.context.provide(key, read => value)` / `def.context.consume(key)` | Declare a pure provider projection and a required logical subscription | `CONTEXT`, `LIFETIME` |
 | `def.task(name, { policy }, async (task, ...args) => body)` | Declare a task owned by the instance, with `latest`, `parallel` or `serial` policy | `ASYNC`, `CAPTURES`, `LIFETIME` |

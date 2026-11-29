@@ -1,0 +1,50 @@
+import { definePrototype, equals, type Presence, type Result } from '@proto.ui/core/authoring';
+
+type Box = { readonly score: number; readonly label: string };
+type Tag = { readonly __brand: string; readonly debugName: string };
+type Holder = { readonly tag: Tag; readonly count: number };
+
+// Each derived flag is "1" when equals holds and "0" otherwise, so a host
+// can compare the compiled result with the runtime equals on the same inputs.
+export default definePrototype({
+  name: 'equals-parity',
+  setup(def) {
+    const props = def.props.define({
+      leftNum: { type: 'number', default: 0 },
+      rightNum: { type: 'number', default: 0 },
+      leftText: { type: 'string', default: 'a' },
+      rightText: { type: 'string', default: 'a' },
+      optA: { type: 'string', optional: true },
+      optB: { type: 'string', optional: true },
+      ok: { type: 'boolean', default: true },
+    });
+    const records = def.derive<string>('records', (read) => {
+      const a: Box = { score: read.get(props.leftNum), label: read.get(props.leftText) };
+      const b: Box = { score: read.get(props.rightNum), label: read.get(props.rightText) };
+      return equals(a, b) ? '1' : '0';
+    });
+    const presence = def.derive<string>('presence', (read) => {
+      const a: Presence<string> = read.get(props.optA);
+      const b: Presence<string> = read.get(props.optB);
+      return equals(a, b) ? '1' : '0';
+    });
+    const outcome = def.derive<string>('outcome', (read) => {
+      const a: Result<number, string> = read.get(props.ok)
+        ? { kind: 'ok', value: read.get(props.leftNum) }
+        : { kind: 'err', error: read.get(props.leftText) };
+      const b: Result<number, string> = { kind: 'ok', value: read.get(props.rightNum) };
+      return equals(a, b) ? '1' : '0';
+    });
+    const branded = def.derive<string>('branded', (read) => {
+      const a: Holder = { tag: { __brand: read.get(props.leftText), debugName: 'same' }, count: 1 };
+      const b: Holder = { tag: { __brand: read.get(props.rightText), debugName: 'same' }, count: 1 };
+      return equals(a, b) ? '1' : '0';
+    });
+    def.expose.state('records', records);
+    def.expose.state('presence', presence);
+    def.expose.state('outcome', outcome);
+    def.expose.state('branded', branded);
+    return (view) =>
+      view.el('span', {}, [view.get(records), view.get(presence), view.get(outcome), view.get(branded)]);
+  },
+});

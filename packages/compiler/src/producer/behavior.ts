@@ -46,17 +46,29 @@ export class BehaviorProducer {
   private readonly constructing = new Set<BehaviorCallback>();
   private readonly host: BehaviorHost;
 
-  constructor(source: SourceContext, resolveRead: ResolveRead, resolveExtern: SourceLinks['resolveExtern']) {
+  constructor(
+    source: SourceContext,
+    resolveRead: ResolveRead,
+    resolveExtern: SourceLinks['resolveExtern'],
+    isSetupScope: (fn: ts.Node) => boolean = () => false
+  ) {
     this.source = source;
     this.host = {
       source,
       resolveRead,
       resolveExtern,
+      isSetupScope,
       ordinaryHelper: (call, environment) => this.helper(call, environment),
     };
   }
 
-  callback(binding: Binding, phase: Phase, node: BehaviorCallback, reader: boolean, declaredParams?: readonly ValueType[]): string {
+  callback(
+    binding: Binding,
+    phase: Phase,
+    node: BehaviorCallback,
+    reader: boolean,
+    declaredParams?: readonly ValueType[]
+  ): string {
     const body = new BehaviorBody(this.host, binding, phase, node);
     body.callback(node, reader, undefined, declaredParams);
     return this.addRoot(body);
@@ -163,9 +175,14 @@ export class BehaviorProducer {
     const name = fn.name?.text ?? symbol.getName();
     const canCapture = (symbol: ts.Symbol): boolean => {
       const declaration = symbol.valueDeclaration;
-      return !!declaration && (ts.isParameter(declaration) ||
-        (ts.isVariableDeclaration(declaration) && ts.isVariableDeclarationList(declaration.parent) &&
-         !!(declaration.parent.flags & ts.NodeFlags.Const))) && inLexicalScope(declaration, fn);
+      return (
+        !!declaration &&
+        (ts.isParameter(declaration) ||
+          (ts.isVariableDeclaration(declaration) &&
+            ts.isVariableDeclarationList(declaration.parent) &&
+            !!(declaration.parent.flags & ts.NodeFlags.Const))) &&
+        inLexicalScope(declaration, fn)
+      );
     };
     if (environment.inline && hasReader) {
       const lowered = environment.inline({ fn, name, result, lexical: inherited, canCapture });
@@ -197,7 +214,7 @@ export class BehaviorProducer {
       const body = new BehaviorBody(this.host, binding, phase, fn, {
         lexical: inherited,
         actionScope,
-        capturedType: (symbol) => canCapture(symbol) ? environment.capture(symbol) : undefined,
+        capturedType: (symbol) => (canCapture(symbol) ? environment.capture(symbol) : undefined),
       });
       body.callback(fn, false, symbolicArgs);
       const emitted = body.finish();

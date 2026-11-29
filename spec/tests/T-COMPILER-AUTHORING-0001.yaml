@@ -67,7 +67,7 @@ cases:
         C-COMPILER-AUTHORING-0001-PUBLIC,
       ]
     expectation: >-
-      A derived value read after run.set in the same action sees the pending write, while an external observer cannot see it before commit. A helper capturing the same state handle reads the same view. The foundation's persistent writable-capture and rollback cases apply equally to setup helpers: a surviving writable capture cannot bypass transactions, while a nonescaping local remains a local. A propagated segment failure discards queued public events and unpublished state. The public API contains typed projections and declared actions, not private string lookup or JSON state mutation.
+      A derived value read after run.set in the same action sees the pending write, while an external observer cannot see it before commit. A helper capturing the same state handle reads the same view. The foundation's persistent-capture and declared-state rollback rules apply equally to setup helpers: a setup-level writable binding written by an escaping closure or later invocation is rejected as source-invalid and must be declared with def.state.define, while a nonescaping same-segment local remains an ordinary local. A propagated segment failure discards queued public events and unpublished state. The public API contains typed projections and declared actions, not private string lookup or JSON state mutation.
 
 
   - id: T-COMPILER-AUTHORING-0001-CASE-CONTEXT
@@ -180,4 +180,8 @@ revisions:
   - version: 0.4.0
     change: introduced
     summary: Record independent authoring, ownership and async traces with all Adapter/compiler execution routes missing.
+  - version: 0.4.0
+    change: revised
+    breaking: true
+    summary: Align CASE-ACTION-VIEW with the revised CAPTURES rule requiring def.state.define for persistent mutable bindings instead of transactional writable captures.
 tags: [compiler, authoring, conformance, controlled, context, async]
