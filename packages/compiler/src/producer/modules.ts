@@ -1,5 +1,8 @@
 import ts from 'typescript';
-import { PERSISTENT_CAPTURE_RULE, persistentCaptureWrite } from '../frontend/value-semantics.ts';
+import {
+  PERSISTENT_CAPTURE_RULE,
+  persistentCaptureInStatement,
+} from '../frontend/value-semantics.ts';
 import {
   argumentsIn,
   capabilityParameter,
@@ -409,16 +412,14 @@ export function checkModuleClosure(
         }
         continue;
       }
-      if (ts.isVariableStatement(statement) && statement.declarationList.flags & ts.NodeFlags.Let) {
-        const write = persistentCaptureWrite(source.checker, statement, file);
-        if (write) {
-          return source.invalid(
-            write,
-            'PUI_PERSISTENT_CAPTURE',
-            'This module binding outlives the writing invocation and is visible to later invocations. Declare it with def.state.define and write it through run.set or task.set.',
-            PERSISTENT_CAPTURE_RULE
-          );
-        }
+      const write = persistentCaptureInStatement(source.checker, statement, file);
+      if (write) {
+        return source.invalid(
+          write,
+          'PUI_PERSISTENT_CAPTURE',
+          'This module binding outlives the writing invocation and is visible to later invocations. Declare it with def.state.define and write it through run.set or task.set.',
+          PERSISTENT_CAPTURE_RULE
+        );
       }
       return source.missing(
         statement,

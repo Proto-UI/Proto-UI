@@ -43,11 +43,6 @@ export function isAssignmentOperator(kind: ts.SyntaxKind): boolean {
   return ASSIGNMENTS.has(kind);
 }
 
-function unwrapParens(expression: ts.Expression): ts.Expression {
-  while (ts.isParenthesizedExpression(expression)) expression = expression.expression;
-  return expression;
-}
-
 function unwrapExpression(expression: ts.Expression): ts.Expression {
   while (
     ts.isParenthesizedExpression(expression) ||
@@ -87,7 +82,7 @@ function isAssignmentTargetContainer(container: ts.Expression): boolean {
   let current: ts.Node = container;
   while (current.parent) {
     const parent = current.parent;
-    if (ts.isParenthesizedExpression(parent)) {
+    if (isExpressionWrapper(parent)) {
       current = parent;
       continue;
     }
@@ -141,7 +136,7 @@ function isDestructuringDefault(node: ts.BinaryExpression): boolean {
 }
 
 function collectWriteTargets(expression: ts.Expression, into: ts.Expression[]): void {
-  const inner = unwrapParens(expression);
+  const inner = unwrapExpression(expression);
   if (ts.isObjectLiteralExpression(inner)) {
     for (const prop of inner.properties) {
       if (ts.isPropertyAssignment(prop)) {
@@ -243,8 +238,10 @@ export function writeTargetSymbol(
   return unalias(checker, symbol);
 }
 
-/** Find the VariableStatement that declares a VariableDeclaration or destructured BindingElement. */
-export function variableStatementOf(declaration: ts.Declaration): ts.VariableStatement | undefined {
+/** Find the VariableDeclarationList that declares a VariableDeclaration or destructured BindingElement (including `for (let ...)`). */
+export function variableDeclarationListOf(
+  declaration: ts.Declaration
+): ts.VariableDeclarationList | undefined {
   let current: ts.Node | undefined = declaration;
   while (
     current &&
@@ -257,12 +254,17 @@ export function variableStatementOf(declaration: ts.Declaration): ts.VariableSta
   if (
     current &&
     ts.isVariableDeclaration(current) &&
-    ts.isVariableDeclarationList(current.parent) &&
-    ts.isVariableStatement(current.parent.parent)
+    ts.isVariableDeclarationList(current.parent)
   ) {
-    return current.parent.parent;
+    return current.parent;
   }
   return undefined;
+}
+
+/** Find the VariableStatement that declares a VariableDeclaration or destructured BindingElement. */
+export function variableStatementOf(declaration: ts.Declaration): ts.VariableStatement | undefined {
+  const list = variableDeclarationListOf(declaration);
+  return list && ts.isVariableStatement(list.parent) ? list.parent : undefined;
 }
 
 function collectBindingSymbols(
@@ -328,8 +330,8 @@ function isNonValueIdentifier(node: ts.Identifier): boolean {
 
 function directCallSite(identifier: ts.Identifier): ts.CallExpression | undefined {
   let current: ts.Expression = identifier;
-  while (current.parent && ts.isParenthesizedExpression(current.parent)) {
-    current = current.parent;
+  while (current.parent && isExpressionWrapper(current.parent)) {
+    current = current.parent as ts.Expression;
   }
   const parent = current.parent;
   return parent && ts.isCallExpression(parent) && parent.expression === current
@@ -347,8 +349,8 @@ interface SyncCandidate {
 /**
  * Computes the set of functions within `scope` that execute strictly synchronously
  * inside the same segment as `scope` (never async/generator, never exported, never
- * escaping as a callback/value, and only called directly from `scope` or another
- * same-segment helper).
+ * escaping as a callback/value, and only called directly—including through casts
+ * or non-escaping local `const` aliases—from `scope` or another same-segment helper).
  */
 function sameSegmentFunctions(
   checker: ts.TypeChecker,
@@ -380,9 +382,9 @@ function sameSegmentFunctions(
           }
         }
       } else {
-        // Check for immediate invocation (IIFE): (() => { ... })()
+        // Check for immediate invocation (IIFE): (() => { ... })() or ((() => { ... }) as () => void)()
         let wrapped: ts.Node = node;
-        while (wrapped.parent && ts.isParenthesizedExpression(wrapped.parent)) {
+        while (wrapped.parent && isExpressionWrapper(wrapped.parent)) {
           wrapped = wrapped.parent;
         }
         const wrappedParent = wrapped.parent;
@@ -434,7 +436,53 @@ function sameSegmentFunctions(
   };
   collectCandidates(scope);
 
+  const aliasInitializers = new Set<ts.Identifier>();
   if (bySymbol.size > 0) {
+    const constAliases: ts.VariableDeclaration[] = [];
+    const collectConstAliases = (node: ts.Node): void => {
+      if (
+        ts.isTypeNode(node) ||
+        ts.isTypeAliasDeclaration(node) ||
+        ts.isInterfaceDeclaration(node)
+      ) {
+        return;
+      }
+      if (
+        ts.isVariableDeclaration(node) &&
+        ts.isIdentifier(node.name) &&
+        node.initializer &&
+        ts.isVariableDeclarationList(node.parent) &&
+        (node.parent.flags & ts.NodeFlags.Const) !== 0 &&
+        !(
+          node.parent.parent &&
+          ts.isVariableStatement(node.parent.parent) &&
+          hasModifier(node.parent.parent, ts.SyntaxKind.ExportKeyword)
+        )
+      ) {
+        constAliases.push(node);
+      }
+      ts.forEachChild(node, collectConstAliases);
+    };
+    collectConstAliases(scope);
+
+    let aliasAdded = true;
+    while (aliasAdded) {
+      aliasAdded = false;
+      for (const decl of constAliases) {
+        const aliasSymbol = checker.getSymbolAtLocation(decl.name);
+        if (!aliasSymbol || bySymbol.has(aliasSymbol)) continue;
+        const init = unwrapExpression(decl.initializer!);
+        if (!ts.isIdentifier(init)) continue;
+        const targetSymbol = writeTargetSymbol(checker, init);
+        const candidate = targetSymbol && bySymbol.get(targetSymbol);
+        if (!candidate) continue;
+        bySymbol.set(aliasSymbol, candidate);
+        aliasInitializers.add(init);
+        candidate.callers.add(enclosingFunction(decl));
+        aliasAdded = true;
+      }
+    }
+
     const inspectUses = (node: ts.Node): void => {
       if (
         ts.isTypeNode(node) ||
@@ -452,11 +500,15 @@ function sameSegmentFunctions(
         const sym = writeTargetSymbol(checker, node);
         const candidate = sym && bySymbol.get(sym);
         if (candidate) {
-          const call = directCallSite(node);
-          if (call) {
-            candidate.callers.add(enclosingFunction(call));
+          if (aliasInitializers.has(node)) {
+            // Tracked non-exported const alias initializer; the alias itself is inspected via bySymbol.
           } else {
-            candidate.escaped = true;
+            const call = directCallSite(node);
+            if (call) {
+              candidate.callers.add(enclosingFunction(call));
+            } else {
+              candidate.escaped = true;
+            }
           }
         }
       }
@@ -497,13 +549,14 @@ function sameSegmentFunctions(
  */
 export function persistentCaptureWrite(
   checker: ts.TypeChecker,
-  statement: ts.VariableStatement,
+  declaration: ts.VariableStatement | ts.VariableDeclarationList,
   scope: ts.Node
 ): ts.Node | undefined {
-  if (!(statement.declarationList.flags & ts.NodeFlags.Let)) return undefined;
+  const list = ts.isVariableStatement(declaration) ? declaration.declarationList : declaration;
+  if (!(list.flags & ts.NodeFlags.Let)) return undefined;
   const symbols = new Set<ts.Symbol>();
-  for (const declaration of statement.declarationList.declarations) {
-    collectBindingSymbols(checker, declaration.name, symbols);
+  for (const item of list.declarations) {
+    collectBindingSymbols(checker, item.name, symbols);
   }
   if (!symbols.size) return undefined;
   const sameSegment = sameSegmentFunctions(checker, scope);
@@ -525,71 +578,183 @@ export function persistentCaptureWrite(
   return found;
 }
 
-/** The definePrototype setup member is the declaration phase rather than an invocation. */
-export function isSetupFunction(fn: ts.Node): boolean {
-  if (ts.isMethodDeclaration(fn)) return staticPropertyName(fn.name) === 'setup';
-  let current: ts.Node = fn;
-  while (current.parent && isExpressionWrapper(current.parent)) current = current.parent;
-  const parent = current.parent;
-  return (
-    !!parent &&
-    ts.isPropertyAssignment(parent) &&
-    parent.initializer === current &&
-    staticPropertyName(parent.name) === 'setup'
-  );
-}
-
-/** Collect all function bodies bound to a `setup` property/method (including quoted/computed keys and local aliases) in `file`. */
-export function setupFunctionsInFile(
+/**
+ * Scans any `let` declarations directly owned by `scope` inside `statement` (including
+ * `VariableStatement`, `for (let ...)`, `for (let ... of/in ...)`, and nested blocks)
+ * for persistent captures written outside `scope`'s synchronous segment.
+ */
+export function persistentCaptureInStatement(
   checker: ts.TypeChecker,
-  file: ts.SourceFile
-): ReadonlySet<ts.Node> {
-  const result = new Set<ts.Node>();
-  const resolveFunction = (
-    expr: ts.Expression,
-    seen = new Set<ts.Symbol>()
-  ): ts.Node | undefined => {
-    const inner = unwrapExpression(expr);
-    if (ts.isArrowFunction(inner) || ts.isFunctionExpression(inner)) return inner;
-    if (!ts.isIdentifier(inner)) return undefined;
-    const symbol = writeTargetSymbol(checker, inner);
-    if (!symbol || seen.has(symbol)) return undefined;
-    seen.add(symbol);
-    const fnDecl = symbol.declarations?.find(
-      (decl): decl is ts.FunctionDeclaration =>
-        ts.isFunctionDeclaration(decl) && decl.body !== undefined && decl.getSourceFile() === file
-    );
-    if (fnDecl) return fnDecl;
-    const decl = symbol.valueDeclaration;
-    if (
-      decl &&
-      ts.isVariableDeclaration(decl) &&
-      decl.initializer &&
-      decl.getSourceFile() === file &&
-      ts.isVariableDeclarationList(decl.parent) &&
-      (decl.parent.flags & ts.NodeFlags.Const) !== 0
-    ) {
-      return resolveFunction(decl.initializer, seen);
-    }
-    return undefined;
-  };
+  statement: ts.Statement,
+  scope: ts.Node
+): ts.Node | undefined {
+  const owner = ts.isSourceFile(scope) ? undefined : scope;
+  let found: ts.Node | undefined;
   const visit = (node: ts.Node): void => {
-    if (ts.isObjectLiteralExpression(node)) {
-      for (const prop of node.properties) {
-        if (ts.isMethodDeclaration(prop) && staticPropertyName(prop.name) === 'setup') {
-          result.add(prop);
-        } else if (ts.isPropertyAssignment(prop) && staticPropertyName(prop.name) === 'setup') {
-          const resolved = resolveFunction(prop.initializer);
-          if (resolved) result.add(resolved);
-        } else if (ts.isShorthandPropertyAssignment(prop) && prop.name.text === 'setup') {
-          const resolved = resolveFunction(prop.name);
-          if (resolved) result.add(resolved);
+    if (found) return;
+    if (ts.isFunctionLike(node) && node !== scope) return;
+    if (ts.isVariableDeclarationList(node) && (node.flags & ts.NodeFlags.Let) !== 0) {
+      if (enclosingFunction(node) === owner) {
+        const write = persistentCaptureWrite(checker, node, scope);
+        if (write) {
+          found = write;
+          return;
         }
       }
     }
     ts.forEachChild(node, visit);
   };
-  visit(file);
+  visit(statement);
+  return found;
+}
+
+function resolveOriginSymbol(
+  checker: ts.TypeChecker,
+  expression: ts.Expression,
+  seen = new Set<ts.Symbol>()
+): ts.Symbol | undefined {
+  const node = unwrapExpression(expression);
+  let symbol: ts.Symbol | undefined;
+  if (ts.isIdentifier(node)) {
+    symbol = writeTargetSymbol(checker, node);
+  } else if (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) {
+    let key: string | undefined;
+    if (ts.isPropertyAccessExpression(node)) {
+      key = node.name.text;
+    } else if (node.argumentExpression) {
+      const arg = unwrapExpression(node.argumentExpression);
+      if (ts.isStringLiteralLike(arg) || ts.isNumericLiteral(arg)) key = arg.text;
+    }
+    if (key !== undefined) {
+      const receiver = resolveOriginSymbol(checker, node.expression, seen);
+      if (receiver?.declarations?.some(ts.isSourceFile)) {
+        const exported = checker.getExportsOfModule(receiver).find((item) => item.name === key);
+        if (exported) symbol = unalias(checker, exported);
+      }
+    }
+  }
+  if (!symbol || seen.has(symbol)) return undefined;
+  const decl = symbol.valueDeclaration;
+  if (
+    decl &&
+    ts.isVariableDeclaration(decl) &&
+    decl.initializer &&
+    ts.isVariableDeclarationList(decl.parent) &&
+    (decl.parent.flags & ts.NodeFlags.Const) !== 0
+  ) {
+    seen.add(symbol);
+    return resolveOriginSymbol(checker, decl.initializer, seen) ?? symbol;
+  }
+  if (decl && ts.isExportAssignment(decl) && !decl.isExportEquals) {
+    seen.add(symbol);
+    return resolveOriginSymbol(checker, decl.expression, seen) ?? symbol;
+  }
+  return symbol;
+}
+
+function resolveObjectLiteral(
+  checker: ts.TypeChecker,
+  expression: ts.Expression,
+  seen = new Set<ts.Symbol>()
+): ts.ObjectLiteralExpression | undefined {
+  const inner = unwrapExpression(expression);
+  if (ts.isObjectLiteralExpression(inner)) return inner;
+  const symbol = resolveOriginSymbol(checker, inner);
+  if (!symbol || seen.has(symbol)) return undefined;
+  seen.add(symbol);
+  const decl = symbol.valueDeclaration;
+  if (
+    decl &&
+    ts.isVariableDeclaration(decl) &&
+    decl.initializer &&
+    ts.isVariableDeclarationList(decl.parent) &&
+    (decl.parent.flags & ts.NodeFlags.Const) !== 0
+  ) {
+    return resolveObjectLiteral(checker, decl.initializer, seen);
+  }
+  if (decl && ts.isExportAssignment(decl) && !decl.isExportEquals) {
+    return resolveObjectLiteral(checker, decl.expression, seen);
+  }
+  return undefined;
+}
+
+function resolveFunctionValue(
+  checker: ts.TypeChecker,
+  expression: ts.Expression,
+  seen = new Set<ts.Symbol>()
+): ts.Node | undefined {
+  const inner = unwrapExpression(expression);
+  if (ts.isArrowFunction(inner) || ts.isFunctionExpression(inner)) return inner;
+  const symbol = resolveOriginSymbol(checker, inner);
+  if (!symbol || seen.has(symbol)) return undefined;
+  seen.add(symbol);
+  const fnDecl = symbol.declarations?.find(
+    (decl): decl is ts.FunctionDeclaration =>
+      ts.isFunctionDeclaration(decl) && decl.body !== undefined
+  );
+  if (fnDecl) return fnDecl;
+  const decl = symbol.valueDeclaration;
+  if (decl && (ts.isArrowFunction(decl) || ts.isFunctionExpression(decl))) return decl;
+  if (
+    decl &&
+    ts.isVariableDeclaration(decl) &&
+    decl.initializer &&
+    ts.isVariableDeclarationList(decl.parent) &&
+    (decl.parent.flags & ts.NodeFlags.Const) !== 0
+  ) {
+    return resolveFunctionValue(checker, decl.initializer, seen);
+  }
+  if (decl && ts.isExportAssignment(decl) && !decl.isExportEquals) {
+    return resolveFunctionValue(checker, decl.expression, seen);
+  }
+  return undefined;
+}
+
+/**
+ * Collect all function bodies bound to the `setup` member of a resolved authoring
+ * `definePrototype(...)` call across all source files in `program`.
+ * Ordinary non-Proto objects with a `setup` method are intentionally excluded.
+ */
+export function setupFunctionsInProgram(
+  program: ts.Program,
+  authoringPath: string
+): ReadonlySet<ts.Node> {
+  const result = new Set<ts.Node>();
+  const checker = program.getTypeChecker();
+  const authoring = program.getSourceFile(authoringPath);
+  const authoringModule = authoring && checker.getSymbolAtLocation(authoring);
+  const definePrototypeExport = authoringModule
+    ? checker.getExportsOfModule(authoringModule).find((item) => item.name === 'definePrototype')
+    : undefined;
+  const definePrototypeSymbol = unalias(checker, definePrototypeExport);
+  if (!definePrototypeSymbol) return result;
+
+  const visit = (node: ts.Node): void => {
+    if (
+      ts.isCallExpression(node) &&
+      node.arguments.length >= 1 &&
+      resolveOriginSymbol(checker, node.expression) === definePrototypeSymbol
+    ) {
+      const config = resolveObjectLiteral(checker, node.arguments[0]!);
+      if (config) {
+        for (const prop of config.properties) {
+          if (ts.isMethodDeclaration(prop) && staticPropertyName(prop.name) === 'setup') {
+            result.add(prop);
+          } else if (ts.isPropertyAssignment(prop) && staticPropertyName(prop.name) === 'setup') {
+            const resolved = resolveFunctionValue(checker, prop.initializer);
+            if (resolved) result.add(resolved);
+          } else if (ts.isShorthandPropertyAssignment(prop) && prop.name.text === 'setup') {
+            const resolved = resolveFunctionValue(checker, prop.name);
+            if (resolved) result.add(resolved);
+          }
+        }
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  for (const file of program.getSourceFiles()) {
+    if (!file.isDeclarationFile) visit(file);
+  }
   return result;
 }
 
@@ -601,7 +766,7 @@ export function isCompositeKind(kind: string | undefined): boolean {
 /** A member or element written by assignment, destructuring assignment, ++/--, for-in/of, or delete. */
 export function mutatedMember(node: ts.Node): ts.Expression | undefined {
   if (ts.isDeleteExpression(node)) {
-    const inner = unwrapParens(node.expression);
+    const inner = unwrapExpression(node.expression);
     return ts.isPropertyAccessExpression(inner) || ts.isElementAccessExpression(inner)
       ? inner
       : undefined;
@@ -611,14 +776,14 @@ export function mutatedMember(node: ts.Node): ts.Expression | undefined {
   );
 }
 
-/** The scope whose `let` bindings outlive an invocation: the module or a setup function. */
+/** The scope whose `let` bindings outlive an invocation: the module or a resolved definePrototype setup function. */
 export function persistentScope(
-  statement: ts.VariableStatement,
-  setupFunctions?: ReadonlySet<ts.Node>
+  node: ts.VariableStatement | ts.VariableDeclarationList,
+  setupFunctions: ReadonlySet<ts.Node>
 ): ts.Node | undefined {
-  const owner = enclosingFunction(statement);
-  if (owner === undefined) return statement.getSourceFile();
-  return isSetupFunction(owner) || setupFunctions?.has(owner) ? owner : undefined;
+  const owner = enclosingFunction(node);
+  if (owner === undefined) return node.getSourceFile();
+  return setupFunctions.has(owner) ? owner : undefined;
 }
 
 const PRIMITIVE_FLAGS =

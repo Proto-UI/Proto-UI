@@ -23,9 +23,8 @@ import {
   enclosingFunction,
   isAssignmentOperator,
   isCompositeKind,
-  isSetupFunction,
   mutatedMember,
-  variableStatementOf,
+  variableDeclarationListOf,
   writeTargetSymbol,
   writtenTargets,
 } from '../frontend/value-semantics.ts';
@@ -99,6 +98,7 @@ export interface BehaviorHost {
   readonly source: SourceContext;
   readonly resolveRead: ResolveRead;
   readonly resolveExtern: SourceLinks['resolveExtern'];
+  readonly isSetupScope: (fn: ts.Node) => boolean;
   ordinaryHelper(call: ts.CallExpression, environment: HelperCall): HelperResult;
 }
 
@@ -989,11 +989,11 @@ export class BehaviorBody {
       if (!ts.isIdentifier(target)) continue;
       const symbol = writeTargetSymbol(this.source.checker, target);
       const declaration = symbol?.valueDeclaration;
-      const statement = declaration && variableStatementOf(declaration);
-      if (!statement) continue;
-      const owner = enclosingFunction(statement);
+      const list = declaration && variableDeclarationListOf(declaration);
+      if (!list) continue;
+      const owner = enclosingFunction(list);
       if (enclosingFunction(node) === owner) continue;
-      if (owner === undefined || isSetupFunction(owner)) {
+      if (owner === undefined || this.host.isSetupScope(owner)) {
         this.source.invalid(
           node,
           'PUI_PERSISTENT_CAPTURE',

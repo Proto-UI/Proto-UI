@@ -16,7 +16,7 @@ import {
   mutatedMember,
   persistentCaptureWrite,
   persistentScope,
-  setupFunctionsInFile,
+  setupFunctionsInProgram,
 } from './value-semantics.ts';
 import { PROTO_TARGETS } from './types.ts';
 import type {
@@ -315,7 +315,7 @@ export function analyzeProtoProgram(
     }
   };
 
-  let setupFunctions: ReadonlySet<ts.Node> = new Set();
+  const setupFunctions = setupFunctionsInProgram(program, AUTHORING_DECLARATIONS);
 
   const visit = (node: ts.Node) => {
     if (mutatedMember(node)) {
@@ -327,7 +327,7 @@ export function analyzeProtoProgram(
         node
       );
     }
-    if (ts.isVariableStatement(node) && node.declarationList.flags & ts.NodeFlags.Let) {
+    if (ts.isVariableDeclarationList(node) && node.flags & ts.NodeFlags.Let) {
       const scope = persistentScope(node, setupFunctions);
       const write = scope && persistentCaptureWrite(checker, node, scope);
       if (write) {
@@ -507,7 +507,6 @@ export function analyzeProtoProgram(
   };
   for (const file of program.getSourceFiles()) {
     if (file.fileName !== PRELUDE_PATH && !file.isDeclarationFile) {
-      setupFunctions = setupFunctionsInFile(checker, file);
       visit(file);
     }
   }

@@ -31,7 +31,10 @@ import {
   type SourceFunction,
 } from './component-syntax.ts';
 import { componentView } from './component-view.ts';
-import { PERSISTENT_CAPTURE_RULE, persistentCaptureWrite } from '../frontend/value-semantics.ts';
+import {
+  PERSISTENT_CAPTURE_RULE,
+  persistentCaptureInStatement,
+} from '../frontend/value-semantics.ts';
 import type { SourceLinks } from './links.ts';
 import type { SourceContext } from './source.ts';
 
@@ -164,7 +167,8 @@ class ComponentProducer {
         links.resolveExtern(
           node,
           (identifier) => origin?.(identifier) ?? this.frameLink(identifier)
-        )
+        ),
+      (fn) => this.setupFrames.has(fn as SourceFunction)
     );
   }
 
@@ -399,16 +403,14 @@ class ComponentProducer {
         }
         if (ts.isStringLiteralLike(expression)) continue;
       }
-      if (ts.isVariableStatement(statement)) {
-        const write = persistentCaptureWrite(source.checker, statement, fn);
-        if (write) {
-          return source.invalid(
-            write,
-            'PUI_PERSISTENT_CAPTURE',
-            'This setup binding outlives the writing invocation and is visible to later invocations. Declare it with def.state.define and write it through run.set or task.set.',
-            PERSISTENT_CAPTURE_RULE
-          );
-        }
+      const write = persistentCaptureInStatement(source.checker, statement, fn);
+      if (write) {
+        return source.invalid(
+          write,
+          'PUI_PERSISTENT_CAPTURE',
+          'This setup binding outlives the writing invocation and is visible to later invocations. Declare it with def.state.define and write it through run.set or task.set.',
+          PERSISTENT_CAPTURE_RULE
+        );
       }
       return source.missing(
         statement,

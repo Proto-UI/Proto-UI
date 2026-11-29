@@ -614,3 +614,141 @@ test('runtime @proto.ui/core/authoring equals matches compiled React structural 
     assert.equal(rendered, expected, `case ${index}`);
   }
 });
+
+test('producer matches lint on aliased/cast sync helpers, non-null/as write wrappers, for-let, cross-file setup and non-Proto objects', async (t) => {
+  const p = await project(t);
+  // 1. Aliased and cast synchronous same-segment helper (including (n)++) stays compiler-missing, not source-invalid.
+  await p.write(
+    'entry.ts',
+    `
+    import { definePrototype } from '@proto.ui/core/authoring';
+    export default definePrototype({ name: 'sync-alias-cast', setup(def) {
+      let n = 0;
+      function bump() { (n)++; }
+      const step = bump;
+      step();
+      (bump as () => void)();
+      return view => view.el('span', {}, ['ok']);
+    } });`
+  );
+  const aliasCast = p.produce();
+  assert.equal(aliasCast.status, 'unavailable');
+  assert.ok(
+    aliasCast.diagnostics.every((item) => item.category === 'compiler-missing'),
+    JSON.stringify(aliasCast.diagnostics)
+  );
+
+  // 2. Non-null and `as` write wrappers report source-invalid instead of compiler-missing.
+  for (const [label, body, expectedCode, expectedRule] of [
+    [
+      'non-null-assign',
+      `let n: number | undefined = 0;
+       const act = def.action('act', () => { n! = 1; });
+       def.expose.action('act', act);`,
+      'PUI_PERSISTENT_CAPTURE',
+      'proto/persistent-capture-state',
+    ],
+    [
+      'non-null-inc',
+      `let n: number | undefined = 0;
+       const act = def.action('act', () => { n!++; });
+       def.expose.action('act', act);`,
+      'PUI_PERSISTENT_CAPTURE',
+      'proto/persistent-capture-state',
+    ],
+    [
+      'as-member-inc',
+      `type Box = { x: number };
+       const box = def.state.define<Box>('box', { initialize: () => ({ x: 1 }) });
+       const act = def.action('act', (run) => { const next = { x: run.get(box).x }; (next.x as number)++; run.set(box, next); });
+       def.expose.action('act', act);`,
+      'PUI_COMPOSITE_MUTATION',
+      'proto/composite-value-semantics',
+    ],
+    [
+      'non-null-member-inc',
+      `type Box = { x?: number };
+       const act = def.action('act', () => { const next: Box = { x: 1 }; next.x!++; });
+       def.expose.action('act', act);`,
+      'PUI_COMPOSITE_MUTATION',
+      'proto/composite-value-semantics',
+    ],
+    [
+      'for-let-capture',
+      `for (let i = 0; i < 1; i++) {
+         const act = def.action('act', () => { i++; });
+         def.expose.action('act', act);
+       }`,
+      'PUI_PERSISTENT_CAPTURE',
+      'proto/persistent-capture-state',
+    ],
+  ]) {
+    await p.write(
+      'entry.ts',
+      `
+      import { definePrototype } from '@proto.ui/core/authoring';
+      export default definePrototype({ name: '${label}', setup(def) {
+        ${body}
+        return view => view.el('span', {}, ['ok']);
+      } });`
+    );
+    const res = p.produce();
+    assert.equal(res.status, 'unavailable', label);
+    assert.deepEqual(
+      res.diagnostics.map(({ code, ruleId, category }) => ({ code, ruleId, category })),
+      [{ code: expectedCode, ruleId: expectedRule, category: 'source-invalid' }],
+      label
+    );
+  }
+
+  // 3. Cross-file imported setup is rejected as PUI_PERSISTENT_CAPTURE.
+  await p.write(
+    'imported-setup.ts',
+    `
+    import type { Definition } from '@proto.ui/core/authoring';
+    export function sharedSetup(def: Definition) {
+      let count = 0;
+      const act = def.action('act', () => { count++; });
+      def.expose.action('act', act);
+      return (view: any) => view.el('span', {}, ['ok']);
+    }`
+  );
+  await p.write(
+    'entry.ts',
+    `
+    import { definePrototype } from '@proto.ui/core/authoring';
+    import { sharedSetup } from './imported-setup';
+    export default definePrototype({ name: 'imported-setup', setup: sharedSetup });`
+  );
+  const crossFile = p.produce();
+  assert.equal(crossFile.status, 'unavailable');
+  assert.deepEqual(
+    crossFile.diagnostics.map(({ code, ruleId, category }) => ({ code, ruleId, category })),
+    [
+      {
+        code: 'PUI_PERSISTENT_CAPTURE',
+        ruleId: 'proto/persistent-capture-state',
+        category: 'source-invalid',
+      },
+    ]
+  );
+
+  // 4. Ordinary non-Proto exported object with setup() beside definePrototype compiles cleanly.
+  await p.write(
+    'entry.ts',
+    `
+    import { definePrototype } from '@proto.ui/core/authoring';
+    export const unrelated = {
+      setup() {
+        let hits = 0;
+        const inc = () => { hits += 1; };
+        return { inc };
+      },
+    };
+    export default definePrototype({ name: 'beside-plain-setup', setup(def) {
+      const label = def.state.define<string>('label', { initialize: () => 'clean' });
+      return view => view.el('span', {}, [view.get(label)]);
+    } });`
+  );
+  assert.equal(await p.render(p.produce(), 'beside-plain-setup.ts'), '<span>clean</span>');
+});
