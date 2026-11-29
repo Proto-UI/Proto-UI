@@ -1,0 +1,54 @@
+id: V-PROTO-UI-0014
+type: version
+title: Proto UI 0.3.0-rc.1
+status: draft
+since: 0.3.0-rc.1
+summary: First numbered release candidate on the 0.3 line, shipping all 47 public @proto.ui packages with Vue 2 support, expanded Base search/menu capabilities, four-family visual projections, and the Duostrap rebrand.
+statement:
+  en: Proto UI 0.3.0-rc.1 is one globally exact release candidate identity shared by all 47 public @proto.ui packages and its immutable spec snapshot on the npm next channel.
+  zh-CN: Proto UI 0.3.0-rc.1 是由全部 47 个公开 @proto.ui package 与对应不可变 spec snapshot 精确共享的 npm next 渠道候选版本身份。
+release:
+  version: 0.3.0-rc.1
+  channel: prerelease
+  gitTag: v0.3.0-rc.1
+  npmDistTag: next
+  packageVersionPolicy: exact
+  packageScope: public-@proto.ui
+dependsOn:
+  decisions:
+    - D-GLOBAL-RELEASE-VERSION-0001
+    - D-PRERELEASE-STAGE-0001
+criteria:
+  - id: V-PROTO-UI-0014-DRAFT-BOUNDARY
+    text:
+      en: This draft governs aligned 0.3.0-rc.1 manifests, release assets, and catalog references until protected publication completes.
+      zh-CN: 本 draft 在受保护发布完成前治理已对齐的 0.3.0-rc.1 manifest、发行物料与 catalog 引用。
+  - id: V-PROTO-UI-0014-IDENTITY
+    text:
+      en: VERSION, all 47 public @proto.ui package manifests, staged internal dependencies, and the release snapshot must use 0.3.0-rc.1 exactly.
+      zh-CN: VERSION、全部 47 个公开 @proto.ui package manifest、暂存发布包的内部依赖与发行 snapshot 必须精确使用 0.3.0-rc.1。
+  - id: V-PROTO-UI-0014-REGISTRY-READINESS
+    text:
+      en: Every public package identity must pass registry readiness preflight and Trusted Publisher publication from main.
+      zh-CN: 全部公开 package identity 必须通过 registry readiness 预检并在 main 上完成 Trusted Publisher 发布。
+  - id: V-PROTO-UI-0014-PUBLICATION
+    text:
+      en: This entity becomes active after all 47 packages publish at 0.3.0-rc.1 on npm next, v0.3.0-rc.1 tags the release commit, and the GitHub prerelease with immutable snapshot assets is verified.
+      zh-CN: 当全部 47 个 package 以 0.3.0-rc.1 发布至 npm next、v0.3.0-rc.1 标签指向发布 commit 且 GitHub prerelease 与不可变 snapshot 资产核验完成后，本实体转为 active。
+sources:
+  - path: internal/releases/0.3.0-rc.1/package-bom.json
+  - path: internal/releases/0.3.0-rc.1/release-notes.md
+  - path: internal/releases/0.3.0-rc.1/release-notes.zh-CN.md
+  - path: internal/releases/0.3.0-rc.1/lifecycle-dispositions.json
+  - path: internal/governance/release-0.3-plan.md
+  - path: internal/governance/release-workflow.md
+openQuestions: []
+revisions:
+  - version: 0.3.0-rc.1
+    change: introduced
+    summary: Prepared Proto UI 0.3.0-rc.1 release candidate identity across all 47 public packages after merging all 6 Base search/menu capability slices and 4-family visual projections.
+tags:
+  - release
+  - prerelease
+  - release-candidate
+  - global-version
