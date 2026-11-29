@@ -2105,6 +2105,25 @@ export default defineConfig({
           ],
         },
         {
+          label: 'Blog',
+          translations: { en: 'Blog', 'zh-CN': '博客' },
+          items: [
+            {
+              label: '全部文章',
+              translations: { en: 'All Posts', 'zh-CN': '全部文章' },
+              slug: 'blog',
+            },
+            {
+              label: 'Proto UI 的苦涩教训',
+              translations: {
+                en: "Proto UI's Bitter Lesson",
+                'zh-CN': 'Proto UI 的苦涩教训',
+              },
+              slug: 'blog/the-bitter-lesson',
+            },
+          ],
+        },
+        {
           label: 'Project',
           translations: { en: 'Project', 'zh-CN': '项目' },
           items: [

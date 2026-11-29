@@ -4,6 +4,7 @@ import context from 'virtual:starlight/project-context';
 import { localizedUrl } from '../../utils/localizedUrl';
 import HomeActions from './HomeActions.astro';
 import LanguageSelect from '../override/LanguageSelect.astro';
+import { sitePrimaryNavigation } from '../site-navigation';
 const locale = Astro.locals.starlightRoute.locale || 'en';
 const zh = locale === 'zh-cn';
 const path = (pathname: string) =>
@@ -16,23 +17,11 @@ const localeOptions = Object.entries(config.locales ?? {}).map(([value, option])
   label: option.label || value,
   path: localizedUrl(Astro.url, value, context.trailingSlash).pathname,
 }));
-const actions = [
-  {
-    text: zh ? '文档' : 'Docs',
-    link: path('/start-here/what-you-saw/'),
-    variant: 'minimal' as const,
-  },
-  {
-    text: zh ? '组件库' : 'Libraries',
-    link: path('/ui-libraries/shadcn/button/'),
-    variant: 'minimal' as const,
-  },
-  {
-    text: zh ? '白皮书' : 'Whitepaper',
-    link: path('/whitepaper/0-preface/'),
-    variant: 'minimal' as const,
-  },
-];
+const actions = sitePrimaryNavigation(locale).map(({ label, path: target }) => ({
+  text: label,
+  link: path(target),
+  variant: 'minimal' as const,
+}));
 ---
 
 <div
