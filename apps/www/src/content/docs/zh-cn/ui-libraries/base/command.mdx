@@ -26,9 +26,11 @@ Base Command 提供常驻内联展开的可搜索命令列表。用户按 `Enter
 
 ### 组合结构
 
-组件由 `Root`、`Input`、`Content`、`Item` 和 `Empty` 组成：
+组件由 `Root`、`Input`、`Content`、`Item`、`Empty` 以及可选的分组部件（`Group`、`Label`、`Separator`）组成：
 
 - 列表默认保持展开（`defaultOpen` 默认为 `true`），输入关键词仅过滤候选项，不会直接触发命令。
+- `Group` 绑定局部 `Label` 并在组内无匹配 `Item` 时在视觉与辅助技术树中同步隐藏；`Separator` 为无内容装饰分隔线。
+- `Root` 通过 `activeValue` / `defaultActiveValue` / `setActiveValue()` 与 `activeValueChange` 暴露受控及非受控活动项协议。
 - 过滤基于 `Item` 的 `textValue` 和 `keywords`，忽略大小写与重音符号；设置 `filter={false}` 时可由应用自行提供过滤后的子项。
 - `Empty` 根据实际匹配项数量自动显示或隐藏；禁用项与重复值项不可执行。
 
@@ -48,6 +50,8 @@ Base Command 提供常驻内联展开的可搜索命令列表。用户按 `Enter
   rows={[
     { name: 'value', type: 'string', default: '—' },
     { name: 'defaultValue', type: 'string', default: "''" },
+    { name: 'activeValue', type: 'string', default: '—' },
+    { name: 'defaultActiveValue', type: 'string', default: "''" },
     { name: 'inputValue', type: 'string', default: '—' },
     { name: 'defaultInputValue', type: 'string', default: "''" },
     { name: 'open', type: 'boolean', default: '—' },
@@ -66,6 +70,7 @@ Base Command 提供常驻内联展开的可搜索命令列表。用户按 `Enter
 - **Content**：`side` 默认 `'bottom'`，`align` 默认 `'start'`，`sideOffset` 默认 `4`，`collisionPadding` 默认 `8`。
 - **Item**：`value`、`textValue`、`keywords` 默认均为 `''`，`disabled` 默认 `false`。
 - **Empty**：无额外属性。
+- **Group / Label / Separator**：无额外属性；`Group` 暴露 `visible` state。
 
 ## 参考
 

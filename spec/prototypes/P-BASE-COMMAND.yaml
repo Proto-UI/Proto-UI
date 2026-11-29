@@ -6,10 +6,29 @@ since: 0.3.0-alpha.1
 lifecycleRationale:
   zh-CN: 'Draft 实现方向，稳定准入需要独立审查及浏览器/native 证据。'
   en: 'Draft implementation direction. Stable admission requires independent review and browser/native evidence.'
-summary: Base command protocol with shared Proto UI lifecycle and anatomy boundaries.
+summary: Base command protocol with shared Proto UI lifecycle, accessible grouping, controlled/uncontrolled active-item surface, target reveal, and anatomy boundaries.
 statement:
-  zh-CN: 独立编写的 Proto UI 协议，复用 Base 共享能力和 L1 lifecycle。
-  en: An independently authored Proto UI protocol reusing Base shared capabilities and L1 lifecycle.
+  zh-CN: 独立编写的 Proto UI 协议，复用 Base 共享能力与 L1 lifecycle，提供内联命令过滤、作用域分组、受控/非受控活动项接口与纵向滚动可见性显示。
+  en: An independently authored Proto UI protocol reusing Base shared capabilities and L1 lifecycle, providing inline command filtering, scoped grouping, controlled/uncontrolled active-item ownership, and vertical target reveal.
+anatomy:
+  family: base-command
+  roles:
+    root: { cardinality: { min: 1, max: 1 } }
+    input: { cardinality: { min: 1, max: 1 } }
+    content: { cardinality: { min: 1, max: 1 } }
+    group: { cardinality: { min: 0, max: '*' } }
+    label: { cardinality: { min: 0, max: '*' } }
+    separator: { cardinality: { min: 0, max: '*' } }
+    item: { cardinality: { min: 0, max: '*' } }
+    empty: { cardinality: { min: 0, max: 1 } }
+  relations:
+    - { kind: contains, parent: root, child: input }
+    - { kind: contains, parent: root, child: content }
+    - { kind: contains, parent: content, child: group }
+    - { kind: contains, parent: group, child: label }
+    - { kind: contains, parent: content, child: separator }
+    - { kind: contains, parent: content, child: item }
+    - { kind: contains, parent: content, child: empty }
 criteria:
   - id: P-BASE-COMMAND-ADMISSION
     text:
@@ -19,16 +38,46 @@ criteria:
     text:
       en: Accepted keyboard navigation in the current open view must reveal its active option through C-SCROLL-TARGET-REVEAL-0001 on Content's vertical scroll surface while retaining editor focus. Pointer-only activation and disabled, read-only, composing or retired input must not request keyboard reveal. Consumer layout must keep that list viewport bounded; external scrolling and additional compiler or host profiles require separate admission.
       zh-CN: 当前打开 view 接受的键盘导航必须通过 Content 的纵向 scroll surface 和 C-SCROLL-TARGET-REVEAL-0001 显示 active option，保留编辑器焦点。仅 pointer 活动及 disabled、read-only、composing、退役输入不得请求键盘 reveal。消费者布局必须约束列表 viewport；外部滚动及额外 compiler/host profile 必须单独准入。
+  - id: P-BASE-COMMAND-GROUPING
+    text:
+      zh-CN: >-
+        Command Group、Label 与 Separator 必须复用 Base 局部作用域分组协议：每个 Group 声明 `role="group"` 并仅通过 `C-A11Y-PART-RELATIONSHIP-0001` 绑定所属 `base-command-group-scope` 内的唯一 Label；缺失或重复 Label 必须 fail-closed；嵌套 Command Root 必须同时隔离命名与组可见性；当组内（含嵌套组）无可见匹配 Item 时 Group 必须同步在视觉与辅助技术树中隐藏；Separator 必须无内容、`aria-hidden="true"` 且不参与焦点或集合导航；跨组与非分组 Item 必须保留作者顺序。
+
+
+      en: >-
+        Command Group, Label, and Separator must follow the Base scoped grouping protocol: each Group exposes `role="group"` and binds `labelledBy` only to its unique local Label in `base-command-group-scope` via `C-A11Y-PART-RELATIONSHIP-0001`; missing or duplicate Labels must fail closed; nested Command Roots must isolate both naming and group visibility; empty filtered Groups (including nested Groups) must hide both visually and from the accessibility tree; Separator must remain contentless, `aria-hidden="true"`, and non-navigable; mixed grouped and ungrouped Items must preserve authored order.
+
+
+  - id: P-BASE-COMMAND-CONTROLLED-ACTIVE
+    text:
+      zh-CN: >-
+        Command Root 必须公开活动项协议（`activeValue`、`defaultActiveValue`、`activeValue` expose state、`setActiveValue` 方法与 `activeValueChange` 事件）。非受控模式下支持由 `defaultActiveValue` 初始化（若可见且未禁用）、键盘/指针导航和 `setActiveValue` 更新并发出 `activeValueChange`。提供 `activeValue` prop 时进入受控模式：键盘导航、指针悬停与 `setActiveValue` 仅发出 `activeValueChange` 请求，不得在 owner 提供新 `activeValue` 前擅自改写已渲染的活动项或触发被拒绝目标的滚动显示；当受控 `activeValue` 为空、被过滤隐藏或被禁用时必须清空 `active` 与 `aria-activedescendant` 以 fail-closed。
+
+
+      en: >-
+        Command Root must expose a public active-item surface (`activeValue`, `defaultActiveValue`, `activeValue` state expose, `setActiveValue` method, and `activeValueChange` event). In uncontrolled mode, `defaultActiveValue` initializes the active item when visible and enabled, and keyboard/pointer navigation or `setActiveValue` updates active state while emitting `activeValueChange`. When `activeValue` prop is provided (controlled mode), keyboard navigation, pointer hover, and `setActiveValue` emit `activeValueChange` requests without mutating the rendered active item or revealing a rejected target until the owner supplies a new `activeValue`; if the controlled `activeValue` is empty, filtered out, or disabled, `active` and `aria-activedescendant` must clear fail-closed.
+
+
 dependsOn:
   contracts:
     - C-PROPS-0001
     - C-LIFECYCLE-0008
+    - C-ANATOMY-0002
+    - C-ANATOMY-0004
+    - C-ANATOMY-0005
+    - C-A11Y-0001
+    - C-A11Y-PART-RELATIONSHIP-0001
+    - C-AS-HOOK-0001
+    - C-TEXT-CONTROL-0001
     - { id: C-SCROLL-TARGET-REVEAL-0001, since: 0.3.0-alpha.2 }
 verifies:
   tests:
     - { id: T-SCROLL-TARGET-REVEAL-0001, since: 0.3.0-alpha.2 }
+    - { id: T-BASE-COMMAND-0001, since: 0.3.0 }
 sources:
-  - path: packages/prototypes/base/src/command/
+  - path: packages/prototypes/base/src/command/index.ts
+  - path: packages/prototypes/base/src/search-primitives/family.ts
+  - path: packages/prototypes/base/src/search-primitives/types.ts
 openQuestions:
   - id: P-BASE-COMMAND-Q-ADMISSION
     question:
@@ -37,6 +86,9 @@ openQuestions:
     blocks:
       - activation:P-BASE-COMMAND
 revisions:
+  - version: 0.3.0
+    change: revised
+    summary: Defined Base Command scoped grouping parts and controlled/uncontrolled activeValue surface.
   - version: 0.3.0-alpha.2
     change: revised
     summary: Defined keyboard active-item reveal through the existing Scroll owner while retaining editor focus and explicit additional-profile boundaries.
@@ -47,3 +99,5 @@ tags:
   - prototype
   - base
   - command
+  - grouping
+  - active-item

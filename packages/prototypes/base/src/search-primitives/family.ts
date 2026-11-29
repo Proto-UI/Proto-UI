@@ -30,6 +30,8 @@ import type * as T from './types';
 type SearchContext = {
   id: string;
   value: string;
+  values: string[];
+  multiple: boolean;
   query: string;
   displayQuery: string;
   activeToken: string;
@@ -37,11 +39,16 @@ type SearchContext = {
   disabled: boolean;
   readOnly: boolean;
   active: string;
+  activeValue: string;
   visible: string[];
   visibleGroups: string[];
   label: string;
   completionMode: T.SearchCompletionMode;
   completionTarget: T.SearchCompletionTarget;
+};
+type SearchChipContext = {
+  value: string;
+  disabled: boolean;
 };
 type Item = {
   id: string;
@@ -60,6 +67,18 @@ export type ResolvedCompletionTarget = Readonly<{
 
 let sequence = 0;
 const fold = (value: string) => value.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
+const normalizeSelectedValues = (input: unknown): string[] => {
+  if (!Array.isArray(input)) return [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const item of input) {
+    if (typeof item === 'string' && item && !seen.has(item)) {
+      seen.add(item);
+      out.push(item);
+    }
+  }
+  return out;
+};
 
 function isDelimiterChar(ch: string, delimiter: string): boolean {
   if (ch === '\n' || ch === '\r') return true;
@@ -108,15 +127,22 @@ export function applyCompletionText(
 }
 
 type SearchFamilyMode = 'autocomplete' | 'combobox' | 'command';
+type AllSearchRootProps = T.AutocompleteRootProps & T.ComboboxRootProps & T.CommandRootProps;
 type ModeRootProps<M extends SearchFamilyMode> = M extends 'autocomplete'
   ? T.AutocompleteRootProps
-  : T.SearchRootProps;
+  : M extends 'combobox'
+    ? T.ComboboxRootProps
+    : T.CommandRootProps;
 type ModeRootExposes<M extends SearchFamilyMode> = M extends 'autocomplete'
   ? T.AutocompleteRootExposes
-  : T.SearchRootExposes;
+  : M extends 'combobox'
+    ? T.ComboboxRootExposes
+    : T.CommandRootExposes;
 type ModeRootContract<M extends SearchFamilyMode> = M extends 'autocomplete'
   ? T.AutocompleteRootAsHookContract
-  : T.SearchRootAsHookContract;
+  : M extends 'combobox'
+    ? T.ComboboxRootAsHookContract
+    : T.CommandRootAsHookContract;
 type ModeItemProps<M extends SearchFamilyMode> = M extends 'autocomplete'
   ? T.AutocompleteItemProps
   : T.SearchItemProps;
@@ -151,6 +177,17 @@ export type SearchFamilyProtocol<M extends SearchFamilyMode> = {
     T.SearchSeparatorExposes,
     T.SearchSeparatorAsHookContract
   >;
+  chipsHook: AsHookCaller<
+    T.ComboboxChipsProps,
+    T.ComboboxChipsExposes,
+    T.ComboboxChipsAsHookContract
+  >;
+  chipHook: AsHookCaller<T.ComboboxChipProps, T.ComboboxChipExposes, T.ComboboxChipAsHookContract>;
+  chipRemoveHook: AsHookCaller<
+    T.ComboboxChipRemoveProps,
+    T.ComboboxChipRemoveExposes,
+    T.ComboboxChipRemoveAsHookContract
+  >;
   root: Prototype<ModeRootProps<M>, ModeRootExposes<M>>;
   input: Prototype<T.SearchInputProps, T.SearchInputExposes>;
   textarea: Prototype<T.AutocompleteTextareaProps, T.AutocompleteTextareaExposes>;
@@ -161,6 +198,9 @@ export type SearchFamilyProtocol<M extends SearchFamilyMode> = {
   group: Prototype<T.SearchGroupProps, T.SearchGroupExposes>;
   label: Prototype<T.SearchLabelProps, T.SearchLabelExposes>;
   separator: Prototype<T.SearchSeparatorProps, T.SearchSeparatorExposes>;
+  chips: Prototype<T.ComboboxChipsProps, T.ComboboxChipsExposes>;
+  chip: Prototype<T.ComboboxChipProps, T.ComboboxChipExposes>;
+  chipRemove: Prototype<T.ComboboxChipRemoveProps, T.ComboboxChipRemoveExposes>;
 };
 
 /** Shared collection algorithm; every consumer owns a distinct anatomy, context and prototype identity. */
@@ -170,6 +210,8 @@ export function createSearchFamily<M extends SearchFamilyMode>(
 ): SearchFamilyProtocol<M> {
   const inline = mode === 'command';
   const isAutocomplete = mode === 'autocomplete';
+  const isCombobox = mode === 'combobox';
+  const isCommand = mode === 'command';
   const family = createAnatomyFamily(`base-${slug}`, {
     roles: {
       root: { cardinality: { min: 1, max: 1 } },
@@ -181,11 +223,17 @@ export function createSearchFamily<M extends SearchFamilyMode>(
       separator: { cardinality: { min: 0, max: '*' } },
       item: { cardinality: { min: 0, max: '*' } },
       empty: { cardinality: { min: 0, max: 1 } },
+      chips: { cardinality: { min: 0, max: 1 } },
+      chip: { cardinality: { min: 0, max: '*' } },
+      chipRemove: { cardinality: { min: 0, max: '*' } },
     },
     relations: [
       { kind: 'contains', parent: 'root', child: 'input' },
       { kind: 'contains', parent: 'root', child: 'trigger' },
       { kind: 'contains', parent: 'root', child: 'content' },
+      { kind: 'contains', parent: 'root', child: 'chips' },
+      { kind: 'contains', parent: 'chips', child: 'chip' },
+      { kind: 'contains', parent: 'chip', child: 'chipRemove' },
       { kind: 'contains', parent: 'content', child: 'group' },
       { kind: 'contains', parent: 'group', child: 'label' },
       { kind: 'contains', parent: 'content', child: 'separator' },
@@ -206,6 +254,7 @@ export function createSearchFamily<M extends SearchFamilyMode>(
     ],
   });
   const context = createContextKey<SearchContext>(`base-${slug}`);
+  const chipContext = createContextKey<SearchChipContext>(`base-${slug}-chip`);
 
   const invoke = (run: RunHandle<any>, method: string, ...args: unknown[]): any => {
     try {
@@ -251,7 +300,7 @@ export function createSearchFamily<M extends SearchFamilyMode>(
     if (typeof fn === 'function') fn({ reason: 'programmatic' });
   };
 
-  function rootSetup(def: DefHandle<T.AutocompleteRootProps, any>) {
+  function rootSetup(def: DefHandle<AllSearchRootProps, any>) {
     def.anatomy.claim(family, { role: 'root' });
     // Isolation barrier: a nested Root never lends orphan Labels or nested Items outward.
     def.anatomy.claim(groupScopeFamily, { role: 'root' });
@@ -297,6 +346,18 @@ export function createSearchFamily<M extends SearchFamilyMode>(
       propDefaults.completionDelimiter = ' ';
       propDefaults.completionPrefix = '';
     }
+    if (isCombobox) {
+      propSchema.multiple = { type: 'boolean', empty: 'fallback' };
+      propSchema.values = { type: 'object', empty: 'fallback' };
+      propSchema.defaultValues = { type: 'object', empty: 'fallback' };
+      propDefaults.multiple = false;
+      propDefaults.defaultValues = [];
+    }
+    if (isCommand) {
+      propSchema.activeValue = { type: 'string', empty: 'fallback' };
+      propSchema.defaultActiveValue = { type: 'string', empty: 'fallback' };
+      propDefaults.defaultActiveValue = '';
+    }
     def.props.define(propSchema);
     def.props.setDefaults(propDefaults);
     const value = def.state.string('value', ''),
@@ -317,15 +378,27 @@ export function createSearchFamily<M extends SearchFamilyMode>(
       def.expose.state('activeCompletion', activeCompletionState);
       def.expose.state('completionPreview', completionPreviewState);
     }
+    const selectedCountState = isCombobox ? def.state.numberDiscrete('selectedCount', 0) : null;
+    if (selectedCountState) {
+      def.expose.state('selectedCount', selectedCountState);
+      def.expose.event('valuesChange', { payload: 'json' });
+    }
+    const activeValueState = isCommand ? def.state.string('activeValue', '') : null;
+    if (activeValueState) {
+      def.expose.state('activeValue', activeValueState);
+      def.expose.event('activeValueChange', { payload: 'json' });
+    }
     for (const event of ['valueChange', 'inputValueChange', 'openChange', 'execute'] as const)
       def.expose.event(event, { payload: 'json' });
 
     const id = `pui-${slug}-${++sequence}`;
     let active = '';
+    let pendingInitialActiveValue = '';
+    let selectedValues: string[] = [];
     let previewing = false;
     let caretOffset: number | null = null;
     let queryEdited = false;
-    let currentRun: RunHandle<T.AutocompleteRootProps> | null = null;
+    let currentRun: RunHandle<AllSearchRootProps> | null = null;
     let viewEpoch = 0;
     let selectionSequence = 0;
     let navigationSequence = 0;
@@ -334,6 +407,8 @@ export function createSearchFamily<M extends SearchFamilyMode>(
     let published: SearchContext = {
       id,
       value: '',
+      values: [],
+      multiple: false,
       query: '',
       displayQuery: '',
       activeToken: '',
@@ -341,6 +416,7 @@ export function createSearchFamily<M extends SearchFamilyMode>(
       disabled: false,
       readOnly: false,
       active: '',
+      activeValue: '',
       visible: [],
       visibleGroups: [],
       label: '',
@@ -350,7 +426,7 @@ export function createSearchFamily<M extends SearchFamilyMode>(
     def.context.provide(context, published);
 
     const resolveSpan = (
-      run: RunHandle<T.AutocompleteRootProps>,
+      run: RunHandle<AllSearchRootProps>,
       sourceText = query.get()
     ): ResolvedCompletionTarget => {
       if (!isAutocomplete) {
@@ -366,7 +442,7 @@ export function createSearchFamily<M extends SearchFamilyMode>(
       );
     };
 
-    const visibleItems = (run: RunHandle<T.AutocompleteRootProps>) => {
+    const visibleItems = (run: RunHandle<AllSearchRootProps>) => {
       const span = resolveSpan(run);
       if (!span.active) return [];
       const q = fold(span.query.trim());
@@ -379,7 +455,7 @@ export function createSearchFamily<M extends SearchFamilyMode>(
       });
     };
 
-    const publish = (run: RunHandle<T.AutocompleteRootProps>) => {
+    const publish = (run: RunHandle<AllSearchRootProps>) => {
       const epoch = viewEpoch;
       const publication = ++publicationSequence;
       const navigation = navigationSequence;
@@ -390,10 +466,12 @@ export function createSearchFamily<M extends SearchFamilyMode>(
         publicationSequence === publication &&
         navigationSequence === navigation &&
         ownerQuerySequence === ownerQuery;
+      const initialProps = run.props.get();
       if (
         !queryEdited &&
         !run.props.isProvided('inputValue') &&
         !run.props.isProvided('defaultInputValue') &&
+        !(isCombobox && initialProps.multiple) &&
         value.get()
       ) {
         const initial = itemsOf(run).find((i) => i.value === value.get());
@@ -410,12 +488,32 @@ export function createSearchFamily<M extends SearchFamilyMode>(
       const span = resolveSpan(run);
       const items = visibleItems(run);
       if (!current()) return;
-      if (!items.some((i) => i.id === active && !i.disabled)) {
+      if (isCommand && run.props.isProvided('activeValue')) {
+        const ownerActive = p.activeValue ?? '';
+        active = ownerActive
+          ? (items.find((i) => i.value === ownerActive && !i.disabled)?.id ?? '')
+          : '';
+        if (!active) previewing = false;
+      } else if (isCommand && pendingInitialActiveValue) {
+        const matched = items.find((i) => i.value === pendingInitialActiveValue && !i.disabled);
+        if (matched) {
+          active = matched.id;
+          pendingInitialActiveValue = '';
+        } else if (!items.some((i) => i.id === active && !i.disabled)) {
+          active = items.find((i) => !i.disabled)?.id ?? '';
+        }
+      } else if (!items.some((i) => i.id === active && !i.disabled)) {
         active = inline ? (items.find((i) => !i.disabled)?.id ?? '') : '';
         if (!active) previewing = false;
       }
       count.set(items.length, 'reason: search filtered count');
       if (!current()) return;
+      const multiple = isCombobox && !!p.multiple;
+      const currentValues = multiple ? selectedValues : value.get() ? [value.get()] : [];
+      if (selectedCountState) {
+        selectedCountState.set(currentValues.length, 'reason: combobox selected count');
+        if (!current()) return;
+      }
       const completionMode: T.SearchCompletionMode = isAutocomplete
         ? (p.completionMode ?? 'list')
         : 'list';
@@ -423,6 +521,11 @@ export function createSearchFamily<M extends SearchFamilyMode>(
         ? (p.completionTarget ?? 'input')
         : 'input';
       const activeItem = open.get() ? items.find((i) => i.id === active && !i.disabled) : undefined;
+      const resolvedActiveValue = activeItem ? activeItem.value : '';
+      if (activeValueState) {
+        activeValueState.set(resolvedActiveValue, 'reason: command active value');
+        if (!current()) return;
+      }
       const activeCompletion = activeItem ? activeItem.completion : '';
       const completionPreview =
         activeItem && span.active ? applyCompletionText(query.get(), span, activeCompletion) : '';
@@ -466,6 +569,8 @@ export function createSearchFamily<M extends SearchFamilyMode>(
       const next: SearchContext = {
         id,
         value: value.get(),
+        values: [...currentValues],
+        multiple,
         query: query.get(),
         displayQuery: inlinePreviewAllowed ? completionPreview : query.get(),
         activeToken: span.active ? query.get().slice(span.start, span.end) : '',
@@ -473,6 +578,7 @@ export function createSearchFamily<M extends SearchFamilyMode>(
         disabled: !!p.disabled,
         readOnly: !!p.readOnly,
         active,
+        activeValue: resolvedActiveValue,
         visible: items.map((i) => i.id),
         visibleGroups,
         label: p.a11yLabel ?? '',
@@ -528,6 +634,7 @@ export function createSearchFamily<M extends SearchFamilyMode>(
       if (!current()) return;
       if (!composing) {
         active = '';
+        pendingInitialActiveValue = '';
         previewing = false;
         publish(run);
         if (!current()) return;
@@ -572,9 +679,24 @@ export function createSearchFamily<M extends SearchFamilyMode>(
       const span = resolveSpan(run);
       const text = candidate?.text ?? selectedValue;
       const completionText = candidate?.completion ?? selectedValue;
-      const completedInput =
-        isAutocomplete && candidate ? applyCompletionText(query.get(), span, completionText) : text;
-      const result = isAutocomplete ? completedInput : selectedValue;
+      const multiSelect = isCombobox && !!run.props.get().multiple;
+      const completedInput = multiSelect
+        ? ''
+        : isAutocomplete && candidate
+          ? applyCompletionText(query.get(), span, completionText)
+          : text;
+      const nextValues = multiSelect
+        ? selectedValues.includes(selectedValue)
+          ? selectedValues.filter((v) => v !== selectedValue)
+          : [...selectedValues, selectedValue]
+        : [];
+      const multiAction: 'add' | 'remove' =
+        multiSelect && selectedValues.includes(selectedValue) ? 'remove' : 'add';
+      const result = multiSelect
+        ? (nextValues[0] ?? '')
+        : isAutocomplete
+          ? completedInput
+          : selectedValue;
       if (isAutocomplete && candidate) {
         caretOffset = span.start + completionText.length;
       }
@@ -588,6 +710,7 @@ export function createSearchFamily<M extends SearchFamilyMode>(
         // A controlled owner may acknowledge the selected label. Replacing
         // it with a different query starts a new editing flow instead.
         (ownerQuerySequence === ownerQuery || query.get() === completedInput);
+      if (multiSelect && !run.props.isProvided('values')) selectedValues = nextValues;
       if (mode !== 'command' && !run.props.isProvided('value'))
         value.set(result, 'reason: search accepted selection');
       if (!isCurrent()) return true;
@@ -596,15 +719,144 @@ export function createSearchFamily<M extends SearchFamilyMode>(
       if (!isCurrent()) return true;
       publish(run);
       if (!isCurrent()) return true;
+      if (multiSelect) {
+        run.expose.emit('valuesChange', {
+          values: nextValues,
+          value: selectedValue,
+          action: multiAction,
+          reason,
+        });
+        if (!isCurrent()) return true;
+      }
       const detail = isAutocomplete
         ? { value: result, textValue: text, completionText, reason }
         : { value: result, textValue: text, reason };
       run.expose.emit(mode === 'command' ? 'execute' : 'valueChange', detail);
       if (!isCurrent()) return true;
-      if (!inline) {
+      if (multiSelect) {
+        inputFocus(run);
+      } else if (!inline) {
         requestOpen(false, 'select');
         if (!isCurrent()) return true;
         inputFocus(run);
+      }
+      return true;
+    };
+
+    const removeValue = (itemValue: string, reason = 'programmatic') => {
+      const run = currentRun;
+      if (!isCombobox || !run || run.props.get().disabled || run.props.get().readOnly) return false;
+      if (!itemValue) return false;
+      const multiple = !!run.props.get().multiple;
+      if (multiple) {
+        if (!selectedValues.includes(itemValue)) return false;
+        const epoch = viewEpoch;
+        const nextValues = selectedValues.filter((v) => v !== itemValue);
+        if (!run.props.isProvided('values')) selectedValues = nextValues;
+        if (!run.props.isProvided('value'))
+          value.set(nextValues[0] ?? '', 'reason: combobox remove value');
+        publish(run);
+        if (currentRun !== run || viewEpoch !== epoch) return true;
+        run.expose.emit('valuesChange', {
+          values: nextValues,
+          value: itemValue,
+          action: 'remove',
+          reason,
+        });
+        if (currentRun !== run || viewEpoch !== epoch) return true;
+        run.expose.emit('valueChange', {
+          value: nextValues[0] ?? '',
+          textValue: '',
+          reason,
+        });
+        return true;
+      }
+      if (value.get() !== itemValue) return false;
+      const epoch = viewEpoch;
+      if (!run.props.isProvided('value')) value.set('', 'reason: combobox remove value');
+      publish(run);
+      if (currentRun !== run || viewEpoch !== epoch) return true;
+      run.expose.emit('valuesChange', {
+        values: [],
+        value: itemValue,
+        action: 'remove',
+        reason,
+      });
+      if (currentRun !== run || viewEpoch !== epoch) return true;
+      run.expose.emit('valueChange', { value: '', textValue: '', reason });
+      return true;
+    };
+
+    const toggleValue = (itemValue: string, reason = 'programmatic') => {
+      const run = currentRun;
+      if (!isCombobox || !run || run.props.get().disabled || run.props.get().readOnly) return false;
+      if (!itemValue) return false;
+      const multiple = !!run.props.get().multiple;
+      if (multiple && selectedValues.includes(itemValue)) {
+        return removeValue(itemValue, reason);
+      }
+      if (!multiple && value.get() === itemValue) {
+        return removeValue(itemValue, reason);
+      }
+      return select(itemValue, reason);
+    };
+
+    const clearValues = (reason = 'programmatic') => {
+      const run = currentRun;
+      if (!isCombobox || !run || run.props.get().disabled || run.props.get().readOnly) return false;
+      const multiple = !!run.props.get().multiple;
+      if (multiple ? selectedValues.length === 0 : !value.get()) return false;
+      const epoch = viewEpoch;
+      if (!run.props.isProvided('values')) selectedValues = [];
+      if (!run.props.isProvided('value')) value.set('', 'reason: combobox clear values');
+      publish(run);
+      if (currentRun !== run || viewEpoch !== epoch) return true;
+      run.expose.emit('valuesChange', {
+        values: [],
+        value: '',
+        action: 'clear',
+        reason,
+      });
+      if (currentRun !== run || viewEpoch !== epoch) return true;
+      run.expose.emit('valueChange', { value: '', textValue: '', reason });
+      return true;
+    };
+
+    const setActiveValue = (nextValue: string, reason = 'programmatic') => {
+      const run = currentRun;
+      if (!isCommand || !run || run.props.get().disabled || run.props.get().readOnly) return false;
+      const epoch = viewEpoch;
+      const navigation = ++navigationSequence;
+      const ownerQuery = ownerQuerySequence;
+      const items = visibleItems(run);
+      if (
+        currentRun !== run ||
+        viewEpoch !== epoch ||
+        navigationSequence !== navigation ||
+        ownerQuerySequence !== ownerQuery ||
+        run.props.get().disabled ||
+        run.props.get().readOnly
+      )
+        return false;
+      const target = nextValue
+        ? items.find((i) => i.value === nextValue && !i.disabled)
+        : undefined;
+      if (nextValue && !target) return false;
+      const resolvedValue = target ? target.value : '';
+      if (run.props.isProvided('activeValue')) {
+        run.expose.emit('activeValueChange', { value: resolvedValue, reason });
+        return true;
+      }
+      pendingInitialActiveValue = '';
+      active = target ? target.id : '';
+      publish(run);
+      if (
+        currentRun === run &&
+        viewEpoch === epoch &&
+        navigationSequence === navigation &&
+        ownerQuerySequence === ownerQuery
+      ) {
+        run.expose.emit('activeValueChange', { value: resolvedValue, reason });
       }
       return true;
     };
@@ -613,6 +865,17 @@ export function createSearchFamily<M extends SearchFamilyMode>(
     def.expose.method('setInputValue', requestQuery);
     def.expose.method('openPopup', () => requestOpen(true, 'programmatic'));
     def.expose.method('close', () => requestOpen(false, 'dismiss'));
+    if (isCombobox) {
+      def.expose.method('getValues', () =>
+        published.multiple ? [...selectedValues] : value.get() ? [value.get()] : []
+      );
+      def.expose.method('toggleValue', toggleValue);
+      def.expose.method('removeValue', removeValue);
+      def.expose.method('clearValues', clearValues);
+    }
+    if (isCommand) {
+      def.expose.method('setActiveValue', setActiveValue);
+    }
     def.expose.method('__refresh', () => {
       if (currentRun) publish(currentRun);
     });
@@ -640,9 +903,9 @@ export function createSearchFamily<M extends SearchFamilyMode>(
       const epoch = viewEpoch;
       const activation = ++navigationSequence;
       const ownerQuery = ownerQuerySequence;
-      const candidate = visibleItems(run).some((i) => i.id === targetId && !i.disabled);
+      const candidateItem = visibleItems(run).find((i) => i.id === targetId && !i.disabled);
       if (
-        candidate &&
+        candidateItem &&
         currentRun === run &&
         viewEpoch === epoch &&
         navigationSequence === activation &&
@@ -650,10 +913,25 @@ export function createSearchFamily<M extends SearchFamilyMode>(
         !run.props.get().disabled &&
         !run.props.get().readOnly
       ) {
+        if (isCommand && run.props.isProvided('activeValue')) {
+          run.expose.emit('activeValueChange', { value: candidateItem.value, reason: 'pointer' });
+          return;
+        }
+        pendingInitialActiveValue = '';
         active = targetId;
         // Pointer hover highlights without overwriting the user's typed text.
         previewing = false;
         publish(run);
+        if (
+          isCommand &&
+          currentRun === run &&
+          viewEpoch === epoch &&
+          navigationSequence === activation &&
+          ownerQuerySequence === ownerQuery &&
+          active === targetId
+        ) {
+          run.expose.emit('activeValueChange', { value: candidateItem.value, reason: 'pointer' });
+        }
       }
     });
     def.expose.method(
@@ -704,25 +982,56 @@ export function createSearchFamily<M extends SearchFamilyMode>(
           run.props.get().loop === false
             ? Math.max(0, Math.min(choices.length - 1, raw))
             : (raw + choices.length) % choices.length;
-        active = choices[next].id;
+        const nextChoice = choices[next];
+        if (isCommand && run.props.isProvided('activeValue')) {
+          run.expose.emit('activeValueChange', { value: nextChoice.value, reason: 'keyboard' });
+          if (!isCurrentNavigation() || active !== nextChoice.id) return;
+          const reveal = run.anatomy.partsOf(family, 'content')[0]?.getExpose('__revealActive');
+          if (isCurrentNavigation() && active === nextChoice.id && typeof reveal === 'function')
+            reveal(nextChoice.id);
+          return;
+        }
+        pendingInitialActiveValue = '';
+        active = nextChoice.id;
         previewing = isAutocomplete;
         const targetId = active;
         publish(run);
         const current = () => isCurrentNavigation() && active === targetId;
         if (!current()) return;
+        if (isCommand) {
+          run.expose.emit('activeValueChange', { value: nextChoice.value, reason: 'keyboard' });
+          if (!current()) return;
+        }
         const reveal = run.anatomy.partsOf(family, 'content')[0]?.getExpose('__revealActive');
         if (current() && typeof reveal === 'function') reveal(targetId);
       }
     );
 
-    const sync = (run: RunHandle<T.AutocompleteRootProps>, initial = false) => {
+    const sync = (run: RunHandle<AllSearchRootProps>, initial = false) => {
       currentRun = run;
       const p = run.props.get();
-      if (initial || run.props.isProvided('value'))
+      if (isCombobox) {
+        if (run.props.isProvided('values')) {
+          selectedValues = normalizeSelectedValues(p.values);
+        } else if (initial) {
+          selectedValues = normalizeSelectedValues(p.defaultValues);
+        }
+      }
+      if (isCommand && initial && !run.props.isProvided('activeValue') && p.defaultActiveValue) {
+        pendingInitialActiveValue = p.defaultActiveValue;
+      }
+      if (initial || run.props.isProvided('value')) {
         value.set(
-          run.props.isProvided('value') ? (p.value ?? '') : (p.defaultValue ?? ''),
+          run.props.isProvided('value')
+            ? (p.value ?? '')
+            : isCombobox && p.multiple
+              ? (selectedValues[0] ?? '')
+              : (p.defaultValue ?? ''),
           'reason: search owner value'
         );
+      } else if (isCombobox && p.multiple && run.props.isProvided('values')) {
+        value.set(selectedValues[0] ?? '', 'reason: combobox owner values');
+      }
       if (initial || run.props.isProvided('inputValue')) {
         const nextQuery = run.props.isProvided('inputValue')
           ? (p.inputValue ?? '')
@@ -867,6 +1176,17 @@ export function createSearchFamily<M extends SearchFamilyMode>(
           if (!inline) invoke(run, 'close');
           return;
         }
+        if (isCombobox && key === 'Backspace') {
+          const ctx = run.context.read(context);
+          if (ctx.multiple && ctx.query === '' && ctx.values.length > 0) {
+            event.control.requestDefaultActionPrevention({
+              reason: slug + '.backspace-chip',
+              source: 'base-' + slug + '-input',
+            });
+            invoke(run, 'removeValue', ctx.values[ctx.values.length - 1], 'backspace');
+            return;
+          }
+        }
         if (lineMode === 'multiline') {
           if (!expanded.get()) return;
           const ctx = run.context.read(context);
@@ -926,10 +1246,14 @@ export function createSearchFamily<M extends SearchFamilyMode>(
     const a11y = asAccessible();
     const id = def.state.string('id', ''),
       open = def.state.bool('open', inline),
-      label = def.state.string('label', '');
+      label = def.state.string('label', ''),
+      multiSelectable = def.state.bool('multiSelectable', false);
     a11y.id(id);
     a11y.role('listbox');
     a11y.name(label);
+    if (isCombobox) {
+      a11y.state('multiSelectable', multiSelectable, { when: multiSelectable });
+    }
     def.expose.state('open', open);
     def.props.define({
       side: { type: 'enum', empty: 'fallback', options: ['top', 'right', 'bottom', 'left'] },
@@ -997,6 +1321,7 @@ export function createSearchFamily<M extends SearchFamilyMode>(
       id.set(ctx.id + '-content', 'reason: search list id');
       label.set(ctx.label, 'reason: search list name');
       open.set(ctx.open, 'reason: search list open');
+      multiSelectable.set(ctx.multiple, 'reason: search list multiselectable');
       if (inline) transition.controls.enter();
       else if (ctx.open) overlay?.openOverlay('owner');
       else overlay?.close('owner');
@@ -1105,11 +1430,13 @@ export function createSearchFamily<M extends SearchFamilyMode>(
       selected.set(
         mode === 'command'
           ? active.get()
-          : isAutocomplete
-            ? ctx.completionTarget === 'token'
-              ? ctx.activeToken === itemCompletion || ctx.value === itemCompletion
-              : ctx.value === itemCompletion
-            : ctx.value === p.value,
+          : isCombobox && ctx.multiple
+            ? ctx.values.includes(p.value)
+            : isAutocomplete
+              ? ctx.completionTarget === 'token'
+                ? ctx.activeToken === itemCompletion || ctx.value === itemCompletion
+                : ctx.value === itemCompletion
+              : ctx.value === p.value,
         'reason: search selection'
       );
     };
@@ -1212,6 +1539,143 @@ export function createSearchFamily<M extends SearchFamilyMode>(
     def.anatomy.claim(family, { role: 'separator' });
     asAccessible().tree({ hidden: true });
     return () => null;
+  }
+
+  function chipsSetup(def: DefHandle<T.ComboboxChipsProps, T.ComboboxChipsExposes>): RenderFn {
+    def.anatomy.claim(family, { role: 'chips' });
+    def.props.define({ a11yLabel: { type: 'string', empty: 'fallback' } });
+    def.props.setDefaults({ a11yLabel: '' });
+    const count = def.state.numberDiscrete('count', 0);
+    const label = def.state.string('label', '');
+    const a11y = asAccessible();
+    a11y.role('list');
+    a11y.name(label);
+    def.expose.state('count', count);
+    const sync = (run: RunHandle<T.ComboboxChipsProps>, ctx: SearchContext) => {
+      count.set(ctx.values.length, 'reason: combobox chips count');
+      label.set(run.props.get().a11yLabel || ctx.label, 'reason: combobox chips name');
+    };
+    def.context.subscribe(context, sync);
+    def.lifecycle.onCreated((run) => sync(run, run.context.read(context)));
+    def.props.watchAll((run) => sync(run, run.context.read(context)));
+    return (renderer) => [renderer.r.slot()];
+  }
+
+  function chipSetup(def: DefHandle<T.ComboboxChipProps, T.ComboboxChipExposes>): RenderFn {
+    def.anatomy.claim(family, { role: 'chip' });
+    def.props.define({
+      value: { type: 'string', empty: 'fallback' },
+      disabled: { type: 'boolean', empty: 'fallback' },
+    });
+    def.props.setDefaults({ value: '', disabled: false });
+    let chipState: SearchChipContext = { value: '', disabled: false };
+    def.context.provide(chipContext, chipState);
+    const selected = def.state.bool('selected', false);
+    const disabled = def.state.bool('disabled', false);
+    const a11y = asAccessible();
+    a11y.role('listitem');
+    a11y.state('disabled', disabled);
+    def.expose.state('selected', selected);
+    def.expose.state('disabled', disabled);
+    let currentRun: RunHandle<T.ComboboxChipProps> | null = null;
+    def.expose.method('remove', () => {
+      const run = currentRun;
+      if (!run || disabled.get()) return false;
+      const val = run.props.get().value;
+      if (!val) return false;
+      const removed = !!invoke(run, 'removeValue', val, 'chip');
+      if (removed) inputFocus(run);
+      return removed;
+    });
+    const sync = (run: RunHandle<T.ComboboxChipProps>, ctx: SearchContext) => {
+      currentRun = run;
+      const p = run.props.get();
+      const val = p.value ?? '';
+      const isDisabled = ctx.disabled || ctx.readOnly || !!p.disabled;
+      selected.set(!!val && ctx.values.includes(val), 'reason: combobox chip selected');
+      disabled.set(isDisabled, 'reason: combobox chip disabled');
+      const next: SearchChipContext = { value: val, disabled: isDisabled };
+      if (next.value !== chipState.value || next.disabled !== chipState.disabled) {
+        chipState = next;
+        run.context.update(chipContext, next);
+      }
+    };
+    def.context.subscribe(context, sync);
+    def.lifecycle.onCreated((run) => sync(run, run.context.read(context)));
+    def.lifecycle.onMounted((run) => sync(run, run.context.read(context)));
+    const retire = () => {
+      currentRun = null;
+    };
+    def.lifecycle.onUnmounted(retire);
+    def.lifecycle.onBeforeDispose(retire);
+    def.props.watchAll((run) => sync(run, run.context.read(context)));
+    return (renderer) => [renderer.r.slot()];
+  }
+
+  function chipRemoveSetup(
+    def: DefHandle<T.ComboboxChipRemoveProps, T.ComboboxChipRemoveExposes>
+  ): RenderFn {
+    def.anatomy.claim(family, { role: 'chipRemove' });
+    def.props.define({
+      a11yLabel: { type: 'string', empty: 'fallback' },
+      disabled: { type: 'boolean', empty: 'fallback' },
+    });
+    def.props.setDefaults({ a11yLabel: '', disabled: false });
+    asTrigger();
+    const focus = asFocusable<T.ComboboxChipRemoveProps>();
+    focus.configure({ disabled: false });
+    const disabled = def.state.bool('disabled', false);
+    const label = def.state.string('label', '');
+    const a11y = asAccessible();
+    a11y.role('button');
+    a11y.name(label);
+    a11y.state('disabled', disabled);
+    def.expose.state('disabled', disabled);
+    def.expose.state('focused', focus.focused);
+    def.expose.state('focusVisible', focus.focusVisible);
+    let mounted = false;
+    let viewEpoch = 0;
+    const sync = (
+      run: RunHandle<T.ComboboxChipRemoveProps>,
+      ctx: SearchContext,
+      chip: SearchChipContext | null
+    ) => {
+      const p = run.props.get();
+      const isDisabled = ctx.disabled || ctx.readOnly || !!chip?.disabled || !!p.disabled;
+      disabled.set(isDisabled, 'reason: combobox chip remove disabled');
+      label.set(p.a11yLabel ?? '', 'reason: combobox chip remove label');
+      focus.setDisabled(isDisabled);
+    };
+    def.context.subscribe(context, (run, ctx) => sync(run, ctx, run.context.tryRead(chipContext)));
+    def.context.trySubscribe(chipContext, (run, chip) =>
+      sync(run, run.context.read(context), chip)
+    );
+    def.lifecycle.onCreated((run) =>
+      sync(run, run.context.read(context), run.context.tryRead(chipContext))
+    );
+    def.lifecycle.onMounted(() => {
+      mounted = true;
+      viewEpoch++;
+    });
+    const retire = () => {
+      mounted = false;
+      viewEpoch++;
+    };
+    def.lifecycle.onUnmounted(retire);
+    def.lifecycle.onBeforeDispose(retire);
+    def.props.watchAll((run) =>
+      sync(run, run.context.read(context), run.context.tryRead(chipContext))
+    );
+    def.event.on('press.commit', (run) => {
+      if (!mounted || disabled.get()) return;
+      const epoch = viewEpoch;
+      const chip = run.context.tryRead(chipContext);
+      if (!chip?.value) return;
+      if (invoke(run, 'removeValue', chip.value, 'chip-remove') && mounted && epoch === viewEpoch) {
+        inputFocus(run);
+      }
+    });
+    return (renderer) => [renderer.r.slot()];
   }
 
   function emptySetup(def: DefHandle<T.SearchEmptyProps, T.SearchEmptyExposes>) {
@@ -1340,6 +1804,21 @@ export function createSearchFamily<M extends SearchFamilyMode>(
     T.SearchSeparatorExposes,
     T.SearchSeparatorAsHookContract
   >({ name: `as-${slug}-separator`, setup: separatorSetup });
+  const chipsHook = defineAsHook<
+    T.ComboboxChipsProps,
+    T.ComboboxChipsExposes,
+    T.ComboboxChipsAsHookContract
+  >({ name: `as-${slug}-chips`, setup: chipsSetup });
+  const chipHook = defineAsHook<
+    T.ComboboxChipProps,
+    T.ComboboxChipExposes,
+    T.ComboboxChipAsHookContract
+  >({ name: `as-${slug}-chip`, setup: chipSetup });
+  const chipRemoveHook = defineAsHook<
+    T.ComboboxChipRemoveProps,
+    T.ComboboxChipRemoveExposes,
+    T.ComboboxChipRemoveAsHookContract
+  >({ name: `as-${slug}-chip-remove`, setup: chipRemoveSetup });
 
   return {
     family,
@@ -1355,6 +1834,9 @@ export function createSearchFamily<M extends SearchFamilyMode>(
     groupHook,
     labelHook,
     separatorHook,
+    chipsHook,
+    chipHook,
+    chipRemoveHook,
     root: definePrototype<ModeRootProps<M>, ModeRootExposes<M>>({
       name: `base-${slug}-root`,
       setup: rootSetup as any,
@@ -1379,5 +1861,8 @@ export function createSearchFamily<M extends SearchFamilyMode>(
     group: definePrototype({ name: `base-${slug}-group`, setup: groupSetup }),
     label: definePrototype({ name: `base-${slug}-label`, setup: labelSetup }),
     separator: definePrototype({ name: `base-${slug}-separator`, setup: separatorSetup }),
+    chips: definePrototype({ name: `base-${slug}-chips`, setup: chipsSetup }),
+    chip: definePrototype({ name: `base-${slug}-chip`, setup: chipSetup }),
+    chipRemove: definePrototype({ name: `base-${slug}-chip-remove`, setup: chipRemoveSetup }),
   };
 }
