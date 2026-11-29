@@ -183,7 +183,7 @@ openQuestions:
       - activation:T-SELECT-DRAFT-PROJECTIONS-0001
       - implementation:T-SELECT-DRAFT-PROJECTIONS-0001#native-browser
 sources:
-  - path: .github/workflows/select-draft-projections-evidence.yml
+  - path: apps/www/src/content/docs/zh-cn/demo-select-draft-projections.browser.test.ts
 revisions:
   - version: 0.3.0-alpha.1
     change: introduced

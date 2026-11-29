@@ -152,18 +152,7 @@ it('keeps the original reverse input and independently asserts internal, boundar
   ).toHaveLength(1);
 });
 
-it('keeps exact-head, read-only and bounded independent evidence preparation', () => {
-  const workflow = readFileSync('.github/workflows/code-scroll-chain-evidence.yml', 'utf8');
-  for (const token of [
-    'persist-credentials: false',
-    'contents: read',
-    'github.event.pull_request.head.sha || github.sha',
-    'timeout --signal=TERM --kill-after=10s 560s',
-    'if: always()',
-    'set -euo pipefail',
-    'prepare-homepage-composition-fonts.sh',
-  ])
-    expect(workflow).toContain(token);
+it('records trusted event provenance in the browser wheel observer', () => {
   expect(browser).toContain('trusted: event.isTrusted');
 });
 

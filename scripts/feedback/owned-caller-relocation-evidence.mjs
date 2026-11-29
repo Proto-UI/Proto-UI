@@ -65,7 +65,6 @@ await writeFile(
 );
 const hash = (b) => createHash('sha256').update(b).digest('hex');
 const boundSources = [
-  '.github/workflows/owned-caller-relocation-evidence.yml',
   'pnpm-lock.yaml',
   'packages/adapters/base/src/platform/web-owned-decoration.ts',
   'packages/adapters/base/src/platform/web-owned-decoration-portal.ts',

@@ -72,7 +72,6 @@ The older [`internal/contracts/**`](internal/contracts/) documents are being pro
 For contributors and Agents:
 
 - [Agent repository guide](AGENTS.md)
-- [Composable Agent skills](internal/agent-operations/contributor-agents.md)
 - [Spec catalog guide](spec/README.md)
 - Generated project understanding: run `corepack pnpm@10.32.1 spec:docs:agent`, then read the Git-ignored local file documented in [AGENTS.md](AGENTS.md)
 - [Contributing guide](CONTRIBUTING.md)
@@ -137,13 +136,7 @@ Relevant dated records under [`internal/records/**`](internal/records/) explain 
 - **Bluesky:** [@proto-ui.com](https://bsky.app/profile/proto-ui.com)
 - **Email:** guangliang2018@foxmail.com
 
-Contributions to protocols, tests, Adapters, Prototype libraries, documentation, and consumer evidence are welcome.
-
-Give this one line to your Agent to enter the contribution flow:
-
-```text
-Read AGENTS.md and enter through $pui-dev. Treat my current request as the bounded working scope, select and load one registered leaf at a time, and continue ready work through implementation, evidence, review response, and exact-head integration while live permission and repository conditions stay current. Use the local assessment to calibrate unattended scope. Pause only for an unresolved product-direction choice or a privileged or irreversible operation, and return exact evidence and limitations.
-```
+Contributions to protocols, tests, Adapters, Prototype libraries, documentation, and consumer evidence are welcome. See [AGENTS.md](AGENTS.md) when working with coding agents.
 
 ## License
 

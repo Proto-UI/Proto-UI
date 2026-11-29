@@ -45,22 +45,22 @@ let baseUrl: string;
 let profile: SourceBinding;
 let binding: SourceBinding;
 
+const observedCodeScrollSources = [
+  'apps/www/src/components/PrototypePreviewer/CodeScrollArea.astro',
+  'apps/www/src/components/PrototypePreviewer/code-scroll-area-client.ts',
+  'apps/www/src/components/PrototypePreviewer/code-panel-client.ts',
+] as const;
+
 beforeAll(async () => {
-  profile = JSON.parse(
-    await readFile(
-      'scripts/coverage-matrices/test/fixtures/website-markup-provenance-current.json',
-      'utf8'
-    )
+  const revision = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+  const sources = await Promise.all(
+    observedCodeScrollSources.map(async (sourcePath) => ({
+      path: sourcePath,
+      sha256: markupDigest(await readFile(sourcePath)),
+    }))
   );
-  binding = {
-    revision: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
-    sources: await Promise.all(
-      profile.sources.map(async ({ path }) => ({
-        path,
-        sha256: markupDigest(await readFile(path)),
-      }))
-    ),
-  };
+  profile = { revision, sources };
+  binding = { revision, sources: structuredClone(sources) };
   await mkdir(directory, { recursive: true });
   await writeFile(
     join(directory, 'source-binding.json'),

@@ -12,7 +12,6 @@ This directory contains build/generation commands, repository checks, evidence r
 | [`coverage-matrices/`](coverage-matrices/README.md) | Source/evidence reconciliation for the coverage matrices. |
 | [`release/`](release/) | Version checks, release assets, rehearsal, consumer smoke and publication; see the [release workflow](../internal/governance/release-workflow.md). |
 | [`ci/`](ci/) and [`test/`](test/) | CI scheduling/reporting and test/evidence harnesses. |
-| [`agent-operations/`](agent-operations/) and [`autonomous-maintenance/`](autonomous-maintenance/) | Governed contributor and maintenance workflows; start at [`AGENTS.md`](../AGENTS.md). |
 | [`benchmark/`](benchmark/) | Coordinators and validators for [`benchmarks/`](../benchmarks/README.md). |
 | [`analysis/`](analysis/) | Package cost, conformance and other bounded engineering analyses. |
 | [`gpui/`](gpui/) | Native protocol/style/session fixture generation for the GPUI Adapter. |
