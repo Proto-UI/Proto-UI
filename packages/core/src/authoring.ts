@@ -1,14 +1,14 @@
-const NOMINAL_HANDLE_BRANDS = new Set(['ContextKey', 'AnatomyFamily']);
-
+/**
+ * Plain data is an object whose prototype is `Object.prototype` or `null` and
+ * which has no own symbol-keyed property. Everything else is an identity value.
+ * String data fields, including `__brand`, never decide identity: Core handles
+ * such as `createContextKey` and `createAnatomyFamily` results carry a
+ * non-enumerable symbol marker instead (see `./handle`).
+ */
 function isOpaqueIdentity(value: object): boolean {
   const proto = Object.getPrototypeOf(value);
   if (proto !== Object.prototype && proto !== null) return true;
-  if (Object.getOwnPropertySymbols(value).length > 0) return true;
-  if (Object.prototype.hasOwnProperty.call(value, '__brand')) {
-    const brand = (value as { readonly __brand?: unknown }).__brand;
-    if (typeof brand === 'string' && NOMINAL_HANDLE_BRANDS.has(brand)) return true;
-  }
-  return false;
+  return Object.getOwnPropertySymbols(value).length > 0;
 }
 
 function isPlainRecord(value: object): value is Record<string, unknown> {
@@ -23,7 +23,8 @@ function isPlainRecord(value: object): value is Record<string, unknown> {
  * - `+0` and `-0` compare equal; `NaN` compares unequal to every number including itself,
  *   even when the same record or array reference is passed on both sides.
  * - Plain records and lists compare own structure and values recursively.
- * - Non-plain or symbol-branded handles compare by explicit reference identity.
+ * - Non-plain or symbol-keyed handles compare by explicit reference identity; compiled
+ *   records only have string-named fields, so every compiled record is plain data here.
  */
 export function equals<Value>(left: Value, right: Value): boolean {
   if (left === null || right === null || typeof left !== 'object' || typeof right !== 'object') {

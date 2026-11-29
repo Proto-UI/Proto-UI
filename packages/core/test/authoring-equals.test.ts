@@ -53,6 +53,27 @@ describe('@proto.ui/core/authoring equals', () => {
     );
   });
 
+  it('treats __brand as ordinary record data, never as handle identity', () => {
+    const plainKey = (debugName: string) => ({ __brand: 'ContextKey', debugName });
+    const plainFamily = (debugName: string) => ({ __brand: 'AnatomyFamily', debugName });
+    for (const brand of ['ContextKey', 'AnatomyFamily', 'OrdinaryData']) {
+      expect(equals({ __brand: brand, x: 1 }, { __brand: brand, x: 1 })).toBe(true);
+      expect(equals({ __brand: brand, x: 1 }, { __brand: brand, x: 2 })).toBe(false);
+    }
+    expect(equals(plainKey('same'), plainKey('same'))).toBe(true);
+    expect(equals(plainKey('same'), plainKey('other'))).toBe(false);
+    expect(equals(plainFamily('card'), plainFamily('card'))).toBe(true);
+    expect(equals(plainKey('card') as unknown, plainFamily('card') as unknown)).toBe(false);
+    expect(equals(Object.freeze(plainKey('same')), plainKey('same'))).toBe(true);
+    expect(equals({ inner: [plainKey('a')] }, { inner: [plainKey('a')] })).toBe(true);
+    expect(equals({ inner: [plainKey('a')] }, { inner: [plainKey('b')] })).toBe(false);
+
+    const key = createContextKey<{ value: number }>('same');
+    expect(Object.keys(key)).toEqual(['__brand', 'debugName']);
+    expect(equals({ key, data: plainKey('same') }, { key, data: plainKey('same') })).toBe(true);
+    expect(equals({ key, data: plainKey('same') }, { key, data: plainKey('other') })).toBe(false);
+  });
+
   it('compares handles and non-plain objects by identity, not structure', () => {
     const kindBrand = Symbol('kind');
     const firstHandle = { [kindBrand]: 'state', name: 'count' };
@@ -70,7 +91,7 @@ describe('@proto.ui/core/authoring equals', () => {
     expect(equals(boxA, boxA)).toBe(true);
     expect(equals(boxA, boxB)).toBe(false);
 
-    // ContextKey and AnatomyFamily are nominal string-branded runtime handles.
+    // Core handle constructors attach a non-enumerable symbol marker, so these compare by identity.
     const k1 = createContextKey<{ value: number }>('same');
     const k2 = createContextKey<{ value: number }>('same');
     expect(equals(k1, k1)).toBe(true);

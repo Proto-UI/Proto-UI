@@ -1,3 +1,5 @@
+import { freezeHandle } from './handle';
+
 export type AnatomyFamily = {
   readonly __brand: 'AnatomyFamily';
   readonly debugName: string;
@@ -171,7 +173,7 @@ export function createAnatomyFamily(debugName: string, decl: AnatomyFamilyDecl):
     throw new Error(`[Anatomy] debugName must be a non-empty string.`);
   }
 
-  return Object.freeze({
+  return freezeHandle({
     __brand: 'AnatomyFamily' as const,
     debugName,
     decl: freezeFamilyDecl(decl),

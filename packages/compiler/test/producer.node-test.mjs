@@ -615,6 +615,73 @@ test('runtime @proto.ui/core/authoring equals matches compiled React structural 
   }
 });
 
+test('records with a __brand text field compare structurally in runtime equals and compiled React', async (t) => {
+  const { equals: runtimeEquals } = await import('../../core/src/authoring.ts');
+  const p = await project(t);
+  await p.write(
+    'entry.ts',
+    `
+    import { definePrototype, equals } from '@proto.ui/core/authoring';
+    type Tag = { readonly __brand: string; readonly debugName: string };
+    type Holder = { readonly tag: Tag; readonly count: number };
+    export default definePrototype({ name: 'brand-data-parity', setup(def) {
+      const props = def.props.define({
+        leftBrand: { type: 'string', default: 'ContextKey' },
+        rightBrand: { type: 'string', default: 'ContextKey' },
+        leftName: { type: 'string', default: 'same' },
+        rightName: { type: 'string', default: 'same' },
+      });
+      const tagEq = def.derive<string>('tagEq', (read) => {
+        const a: Tag = { __brand: read.get(props.leftBrand), debugName: read.get(props.leftName) };
+        const b: Tag = { __brand: read.get(props.rightBrand), debugName: read.get(props.rightName) };
+        return equals(a, b) ? '1' : '0';
+      });
+      const nestedEq = def.derive<string>('nestedEq', (read) => {
+        const a: Holder = { tag: { __brand: read.get(props.leftBrand), debugName: read.get(props.leftName) }, count: 1 };
+        const b: Holder = { tag: { __brand: read.get(props.rightBrand), debugName: read.get(props.rightName) }, count: 1 };
+        return equals(a, b) ? '1' : '0';
+      });
+      return (view) => view.el('span', {}, [view.get(tagEq), ',', view.get(nestedEq)]);
+    } });`
+  );
+  const compiled = p.produce();
+  assert.equal(compiled.status, 'produced', JSON.stringify(compiled.diagnostics));
+  const cases = [
+    { leftBrand: 'ContextKey', rightBrand: 'ContextKey', leftName: 'same', rightName: 'same' },
+    { leftBrand: 'ContextKey', rightBrand: 'ContextKey', leftName: 'same', rightName: 'other' },
+    {
+      leftBrand: 'AnatomyFamily',
+      rightBrand: 'AnatomyFamily',
+      leftName: 'card',
+      rightName: 'card',
+    },
+    { leftBrand: 'ContextKey', rightBrand: 'AnatomyFamily', leftName: 'card', rightName: 'card' },
+  ];
+  const outputs = [];
+  for (const [index, input] of cases.entries()) {
+    const rendered = await p.render(compiled, `brand-${index}.ts`, input);
+    const tag = (side) => ({ __brand: input[`${side}Brand`], debugName: input[`${side}Name`] });
+    const expectedTag = runtimeEquals(tag('left'), tag('right'));
+    const expectedNested = runtimeEquals(
+      { tag: tag('left'), count: 1 },
+      { tag: tag('right'), count: 1 }
+    );
+    assert.equal(
+      rendered,
+      `<span>${expectedTag ? '1' : '0'},${expectedNested ? '1' : '0'}</span>`,
+      `case ${index}`
+    );
+    outputs.push(rendered);
+  }
+  // Same content is equal and differing fields are unequal on both paths.
+  assert.deepEqual(outputs, [
+    '<span>1,1</span>',
+    '<span>0,0</span>',
+    '<span>1,1</span>',
+    '<span>0,0</span>',
+  ]);
+});
+
 test('producer matches lint on aliased/cast sync helpers, non-null/as write wrappers, for-let, cross-file setup and non-Proto objects', async (t) => {
   const p = await project(t);
   // 1. Aliased and cast synchronous same-segment helper (including (n)++) stays compiler-missing, not source-invalid.
