@@ -14,12 +14,12 @@ Core package for defining prototypes, handles, template primitives, and protocol
 
 <!-- proto-ui-release-status:start -->
 
-> **Unpublished release preparation:** `0.3.0` has not been published. The command below is an example for use after publication; it is not currently an installable version.
+> **Unpublished release preparation:** `0.3.0-rc.1` has not been published. The command below is an example for use after publication; it is not currently an installable version.
 
 <!-- proto-ui-release-status:end -->
 
 ```bash
-npm install @proto.ui/core@0.3.0
+npm install @proto.ui/core@0.3.0-rc.1
 ```
 
 ## Internal Structure
@@ -38,11 +38,13 @@ npm install @proto.ui/core@0.3.0
 - `src/effects/`
 - `src/errors/`
 - `src/focus.ts`
+- `src/handle.ts`
 - `src/handles.ts`
 - `src/hit-participation.ts`
 - `src/image-view.ts`
 - `src/index.ts`
 - `src/internal.ts`
+- `src/internal/`
 - `src/material-contact.ts`
 - `src/material-paint-reservation.ts`
 - `src/material.ts`
