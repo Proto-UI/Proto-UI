@@ -1,10 +1,7 @@
 name: Production suites cycle
 
-# Aggregates the production-browser evidence lanes so the single scheduled
-# regression owner (ci.yml) can include them in its cycle without duplicating
-# their definitions. These lanes intentionally carry no automatic triggers:
-# every suite runs here per cycle and remains manually diagnosable via
-# workflow_dispatch on the individual workflows.
+# Consolidated Nightly/dispatched production browser and auxiliary model suites.
+# Called by ci.yml on scheduled/dispatched cycles; never triggers automatically on PRs.
 on:
   workflow_call:
   workflow_dispatch:
@@ -12,72 +9,70 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-production-suites-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   effect-graph-model:
     uses: ./.github/workflows/effect-graph-model.yml
+
   shadcn-style-source:
     uses: ./.github/workflows/shadcn-style-source.yml
+
   intranet-preview-checks:
     uses: ./.github/workflows/intranet-preview-checks.yml
+
   material-source-specializer:
     uses: ./.github/workflows/material-source-specializer.yml
-  # Two independent evidence chains bound cross-workflow fan-out. Each
-  # successor still runs after a failed predecessor and retains its own result.
-  finf-button-ghost:
-    if: ${{ !cancelled() }}
-    uses: ./.github/workflows/finf-button-ghost-evidence.yml
-  finf-button-ghost-component:
-    needs: finf-button-ghost
-    if: ${{ !cancelled() }}
-    uses: ./.github/workflows/finf-button-ghost-component-evidence.yml
-  finf-representative-features:
-    needs: finf-button-ghost-component
-    if: ${{ !cancelled() }}
-    uses: ./.github/workflows/finf-representative-features-evidence.yml
-  homepage-visual:
-    needs: finf-representative-features
-    if: ${{ !cancelled() }}
-    uses: ./.github/workflows/homepage-visual-evidence.yml
-  language-select-navigation:
-    needs: homepage-visual
-    if: ${{ !cancelled() }}
-    uses: ./.github/workflows/language-select-navigation-evidence.yml
-  liquid-card-candidate:
-    needs: liquid-elevation-control
-    if: ${{ !cancelled() }}
-    uses: ./.github/workflows/liquid-card-candidate-evidence.yml
-  component-capabilities:
-    needs: liquid-card-candidate
-    if: ${{ !cancelled() }}
-    uses: ./.github/workflows/projection-family-evidence.yml
-  liquid-elevation-control:
-    needs: liquid-material
-    if: ${{ !cancelled() }}
-    uses: ./.github/workflows/liquid-elevation-control-evidence.yml
-  liquid-material:
-    needs: material-source-specializer
-    if: ${{ !cancelled() }}
-    uses: ./.github/workflows/liquid-material-evidence.yml
-  select-target-alignment:
-    needs: language-select-navigation
-    if: ${{ !cancelled() }}
-    uses: ./.github/workflows/select-target-alignment-evidence.yml
-  site-startup-theme:
-    needs: select-target-alignment
-    if: ${{ !cancelled() }}
-    uses: ./.github/workflows/site-startup-theme-evidence.yml
 
-  select-item-sizing:
-    needs: site-startup-theme
-    if: ${{ !cancelled() }}
-    uses: ./.github/workflows/select-item-sizing-evidence.yml
+  production-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    env:
+      CANDIDATE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      PROTO_UI_EXPECTED_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
 
-  carousel-preview:
-    needs: select-item-sizing
-    if: ${{ !cancelled() }}
-    uses: ./.github/workflows/carousel-preview-evidence.yml
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
 
-  bootstrap-state-controls:
-    needs: carousel-preview
-    if: ${{ !cancelled() }}
-    uses: ./.github/workflows/bootstrap-state-controls-evidence.yml
+      - name: Install locked workspace dependencies
+        run: corepack pnpm@10.32.1 install --frozen-lockfile --ignore-scripts
+
+      - name: Disable Astro dev toolbar for clean browser captures
+        run: corepack pnpm@10.32.1 --filter apps-www exec astro preferences disable devToolbar
+
+      - name: Run production browser shard ${{ matrix.shard }}/4
+        run: node scripts/test/run-production-browser-shard.mjs --shard ${{ matrix.shard }}/4
+
+  production-search:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Install locked workspace dependencies
+        run: corepack pnpm@10.32.1 install --frozen-lockfile --ignore-scripts
+
+      - name: Build production documentation site with Pagefind index
+        run: corepack pnpm@10.32.1 docs:build
+
+      - name: Verify production Search with real Pagefind
+        run: node apps/www/scripts/run-search-production-evidence.mjs

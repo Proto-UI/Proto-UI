@@ -55,7 +55,7 @@ GitHub cron 只能尽力调度，可能延迟或被跳过；cycle 不承诺精�
 
 `workflow_dispatch` 手动触发运行同一组完整 lane，用于定向诊断，并生成 `scheduledSlot: null` 的同类 receipt；它不会代替 schedule 产生 cycle。只有完整成功的 cycle 才构成 baseline；queued、未结束、cancelled 或失败的 cycle 一律计入非绿（包括当前 cycle 自身），slot/遗漏分析自策略生效时刻起算，早期历史不会伪造出遗漏 slot。
 
-`ci-production-suites.yml` 调用 [runtime-test-plan.mjs](../../scripts/test/runtime-test-plan.mjs) 中完整 `PRODUCTION_BROWSER_SUITES` 清单的专属 owner；production Search 由 `homepage-visual-evidence.yml` 实际运行，不因 shared-dev 分片排除而漏跑。0.3 治理审查源 `4db52751` 注册了 **34 个套件**；原先 29 个的口径保留为 cadence 初始清单的历史记录。两条独立依赖链限制重工作流扇出，保留各自 artifact；前项失败不阻止后项，取消整个 cycle 除外。四条原 push-only source-check lane 也每轮调用一次。Experimental 套件保留真实失败，执行它们不代表把其他家族准入 0.3。
+`ci-production-suites.yml` 通过 4 个分片 `production-browser` job（`scripts/test/run-production-browser-shard.mjs`）和独立的 `production-search` Pagefind job 统一运行 [runtime-test-plan.mjs](../../scripts/test/runtime-test-plan.mjs) 中的全部 `PRODUCTION_BROWSER_SUITES`，并调用四条轻量模型/预览检查 lane；单组件 `*-evidence.yml` 包装工作流已退役。
 
 策略生效时间从完整源码历史读取：沿 first-parent 找到首次引入 `scripts/ci/cycle-report.mjs` 的实际集成提交时间，不硬编码规划日期。当前完整绿色 cycle 重置连续红灯计数，另行统计连续两轮 scheduled green 供恢复判断；没有绿色 baseline 时，24 小时计时从实际生效开始。手动运行不能伪造定时恢复轮次。
 

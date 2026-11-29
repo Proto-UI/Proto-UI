@@ -421,18 +421,16 @@ test('fixed port mismatch stops only the newly owned preview and reports EADDRIN
 test('required Actions and real cross-path navigation cannot be replaced by skip or a same-page focus check', () => {
   const workflow = parse(
     readFileSync(
-      new URL('../../../.github/workflows/homepage-visual-evidence.yml', import.meta.url),
+      new URL('../../../.github/workflows/ci-production-suites.yml', import.meta.url),
       'utf8'
     )
   );
-  const step = workflow.jobs.capture.steps.find(
-    (entry) => entry.name === 'Verify built production Search with real Pagefind'
+  const step = workflow.jobs['production-search'].steps.find((entry) =>
+    entry.run?.includes('apps/www/scripts/run-search-production-evidence.mjs')
   );
   assert.ok(step);
   assert.notEqual(step['continue-on-error'], true);
-  assert.equal(step['timeout-minutes'], 10);
   assert.match(step.run, /node apps\/www\/scripts\/run-search-production-evidence.mjs/);
-  assert.equal(workflow.jobs.capture['timeout-minutes'], 55);
   const suite = readFileSync(
     new URL('../src/content/docs/zh-cn/site-search-production.browser.test.ts', import.meta.url),
     'utf8'

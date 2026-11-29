@@ -251,87 +251,18 @@ export const PRODUCTION_BROWSER_SUITES = Object.freeze([
   'packages/web-conformance/test/select-group.browser.test.ts',
 ]);
 
-// Each dedicated suite has an executable owner; exclusion is never a skip.
-export const PRODUCTION_BROWSER_OWNERS = Object.freeze({
-  'apps/www/src/content/docs/zh-cn/demo-bootstrap-state-controls.browser.test.ts':
-    '.github/workflows/bootstrap-state-controls-evidence.yml',
-  'apps/www/src/content/docs/zh-cn/bootstrap-navbar.browser.test.ts':
-    '.github/workflows/bootstrap-state-controls-evidence.yml',
-  'apps/www/src/content/docs/zh-cn/bootstrap-button-motion.browser.test.ts':
-    '.github/workflows/bootstrap-state-controls-evidence.yml',
-  'packages/prototypes/bootstrap-2-3-2/test/modal-presence.browser.test.ts':
-    '.github/workflows/bootstrap-state-controls-evidence.yml',
-  'packages/prototypes/bootstrap-2-3-2/test/progress-width-motion.browser.test.ts':
-    '.github/workflows/bootstrap-state-controls-evidence.yml',
-  'apps/www/src/content/docs/zh-cn/demo-liquid-glass-state-controls.browser.test.ts':
-    '.github/workflows/liquid-material-evidence.yml',
-  'apps/www/src/content/docs/zh-cn/demo-shadcn-card.browser.test.ts':
-    '.github/workflows/finf-representative-features-evidence.yml',
-  'apps/www/src/content/docs/zh-cn/demo-select-item-sizing.browser.test.ts':
-    '.github/workflows/select-item-sizing-evidence.yml',
-  'apps/www/src/content/docs/zh-cn/demo-shadcn-carousel.browser.test.ts':
-    '.github/workflows/carousel-preview-evidence.yml',
-  'apps/www/src/content/docs/zh-cn/brutalist-action-motion.browser.test.ts':
-    '.github/workflows/homepage-visual-evidence.yml',
-  'apps/www/src/content/docs/zh-cn/language-select-navigation.browser.test.ts':
-    '.github/workflows/language-select-navigation-evidence.yml',
-  'apps/www/src/content/docs/zh-cn/homepage-composition.browser.test.ts':
-    '.github/workflows/homepage-visual-evidence.yml',
-  'apps/www/src/content/docs/zh-cn/demo-liquid-glass-toggle.browser.test.ts':
-    '.github/workflows/liquid-material-evidence.yml',
-  'apps/www/src/content/docs/zh-cn/demo-liquid-glass-hover.browser.test.ts':
-    '.github/workflows/liquid-material-evidence.yml',
-  'apps/www/src/content/docs/zh-cn/demo-liquid-glass-prominent-tint.browser.test.ts':
-    '.github/workflows/liquid-material-evidence.yml',
-  'apps/www/src/content/docs/zh-cn/demo-liquid-tint-stage-diagnostic.browser.test.ts':
-    '.github/workflows/liquid-material-evidence.yml',
-  'apps/www/src/content/docs/zh-cn/demo-liquid-visible-refraction-diagnostic.browser.test.ts':
-    '.github/workflows/liquid-material-evidence.yml',
-  'apps/www/src/content/docs/zh-cn/finf-button-ghost-component.browser.test.ts':
-    '.github/workflows/finf-button-ghost-component-evidence.yml',
-  'apps/www/src/content/docs/zh-cn/finf-button-ghost.browser.test.ts':
-    '.github/workflows/finf-button-ghost-evidence.yml',
-  'apps/www/src/content/docs/zh-cn/finf-drawer-intrinsic.browser.test.ts':
-    '.github/workflows/finf-representative-features-evidence.yml',
-  'apps/www/src/content/docs/zh-cn/finf-drawer-command-density.browser.test.ts':
-    '.github/workflows/finf-representative-features-evidence.yml',
-  'apps/www/src/content/docs/zh-cn/finf-popover-command-density.browser.test.ts':
-    '.github/workflows/finf-representative-features-evidence.yml',
-  'apps/www/src/content/docs/zh-cn/finf-neo-popover-title.browser.test.ts':
-    '.github/workflows/finf-representative-features-evidence.yml',
-  'apps/www/src/content/docs/zh-cn/finf-popover-title.browser.test.ts':
-    '.github/workflows/finf-representative-features-evidence.yml',
-  'apps/www/src/content/docs/zh-cn/popover-navigation.browser.test.ts':
-    '.github/workflows/finf-representative-features-evidence.yml',
-  'apps/www/src/content/docs/zh-cn/finf-liquid-dropdown.browser.test.ts':
-    '.github/workflows/finf-representative-features-evidence.yml',
-  'apps/www/src/content/docs/zh-cn/finf-dropdown-recipes.browser.test.ts':
-    '.github/workflows/finf-representative-features-evidence.yml',
-  'apps/www/src/content/docs/zh-cn/finf-slider-upstream.browser.test.ts':
-    '.github/workflows/finf-representative-features-evidence.yml',
-  'apps/www/src/content/docs/zh-cn/finf-shadcn-toggle.browser.test.ts':
-    '.github/workflows/finf-representative-features-evidence.yml',
-  'apps/www/src/content/docs/zh-cn/finf-representative-features.browser.test.ts':
-    '.github/workflows/finf-representative-features-evidence.yml',
-  'apps/www/src/content/docs/zh-cn/liquid-elevation-control.browser.test.ts':
-    '.github/workflows/liquid-elevation-control-evidence.yml',
-  'apps/www/src/content/docs/zh-cn/library-liquid-card-producer.browser.test.ts':
-    '.github/workflows/liquid-card-candidate-evidence.yml',
-  'apps/www/src/content/docs/zh-cn/site-search-production.browser.test.ts':
-    'apps/www/scripts/run-search-production-evidence.mjs',
-  'apps/www/src/content/docs/zh-cn/site-startup-theme.browser.test.ts':
-    '.github/workflows/site-startup-theme-evidence.yml',
-  'packages/prototypes/brutalist/test/switch-motion.browser.test.ts':
-    '.github/workflows/finf-representative-features-evidence.yml',
-  'packages/prototypes/shadcn/test/switch-motion.browser.test.ts':
-    '.github/workflows/finf-representative-features-evidence.yml',
-  'packages/adapters/base/test/resident-motion.browser.test.ts':
-    '.github/workflows/finf-representative-features-evidence.yml',
-  'packages/web-conformance/test/select-group.browser.test.ts':
-    '.github/workflows/select-target-alignment-evidence.yml',
-  'packages/web-conformance/test/select-target-alignment.browser.test.ts':
-    '.github/workflows/select-target-alignment-evidence.yml',
-});
+// Each production browser suite runs in the consolidated ci-production-suites
+// Nightly workflow (with production Search routed through its Pagefind runner).
+export const PRODUCTION_BROWSER_OWNERS = Object.freeze(
+  Object.fromEntries(
+    PRODUCTION_BROWSER_SUITES.map((suite) => [
+      suite,
+      suite === 'apps/www/src/content/docs/zh-cn/site-search-production.browser.test.ts'
+        ? 'apps/www/scripts/run-search-production-evidence.mjs'
+        : '.github/workflows/ci-production-suites.yml',
+    ])
+  )
+);
 
 // Bound each CI worker to a deterministic share of the complete development inventory.
 // The 44876125495 cycle disproved the former ten-shard estimate: an unmeasured

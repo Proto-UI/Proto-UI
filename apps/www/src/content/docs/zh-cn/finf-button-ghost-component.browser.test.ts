@@ -94,7 +94,6 @@ beforeAll(async () => {
     'apps/www/src/content/docs/zh-cn/finf-button-ghost-component.browser.test.ts',
     'apps/www/src/content/docs/zh-cn/ghost-paint-oracle.ts',
     'apps/www/src/content/docs/zh-cn/browser-harness.ts',
-    '.github/workflows/finf-button-ghost-component-evidence.yml',
   ])
     sourceHashes[file] = createHash('sha256')
       .update(await readFile(file))
