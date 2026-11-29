@@ -20,9 +20,13 @@ dependsOn:
     - C-PROPS-0001
     - C-LIFECYCLE-0008
 verifies:
-  tests: []
+  tests:
+    - T-BRUTALIST-SEARCH-MENU-EXTENSIONS-0001
 sources:
   - path: packages/prototypes/brutalist/src/combobox/
+  - path: packages/prototypes/brutalist/src/combobox/chips.proto.ts
+  - path: packages/prototypes/brutalist/src/combobox/chip.proto.ts
+  - path: packages/prototypes/brutalist/src/combobox/chip-remove.proto.ts
 openQuestions:
   - id: P-BRUTALIST-COMBOBOX-Q-ADMISSION
     question:

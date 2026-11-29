@@ -1,0 +1,33 @@
+import type { DemoSpec } from '@/components/PrototypePreviewer/demo-types';
+
+export default {
+  type: 'demo',
+  root: {
+    kind: 'box',
+    className: 'w-full max-w-md',
+    children: [
+      {
+        kind: 'proto',
+        prototypeId: 'duostrap-field-root',
+        props: {
+          disabled: true,
+        },
+        children: [
+          {
+            kind: 'proto',
+            prototypeId: 'duostrap-field-label',
+            children: ['Message'],
+          },
+          {
+            kind: 'proto',
+            prototypeId: 'duostrap-field-textarea',
+            props: {
+              placeholder: 'Type your message here.',
+              rows: 3,
+            },
+          },
+        ],
+      },
+    ],
+  },
+} satisfies DemoSpec;

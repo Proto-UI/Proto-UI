@@ -1,0 +1,152 @@
+---
+title: 'Resizable'
+description: '采用 Duostrap 经典灰阶渐变、斜切高光与 #52a8ec 焦点光晕的可调整分栏组件。'
+---
+
+import { PrototypePreviewer } from '@/components/PrototypePreviewer';
+import ApiPropsTable from '@/components/ApiPropsTable.astro';
+import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+
+基于 Base 语义构建的 Duostrap 扩展分栏组件：分隔柄采用经典 `#fff → #e6e6e6` 垂直渐变、内嵌高光边框、可选凹刻抓握柄与 `#52a8ec` 蓝色焦点光晕，完整支持多面板比例分配、折叠停靠、RTL 与嵌套布局。
+
+## 预览
+
+<PrototypePreviewer
+  demoId="demo-duostrap-resizable"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+## 安装
+
+将于 `0.3.0-rc.1` 及后续版本中提供。可直接从 `@proto.ui/prototypes-duostrap/resizable` 导入原型并适配到目标宿主：
+
+```ts
+import {
+  resizableRoot,
+  resizablePanel,
+  resizableHandle,
+} from '@proto.ui/prototypes-duostrap/resizable';
+```
+
+## 用法
+
+```tsx
+import {
+  DuostrapResizableRoot,
+  DuostrapResizablePanel,
+  DuostrapResizableHandle,
+} from '../proto-ui/components/react';
+
+export function Example() {
+  return (
+    <DuostrapResizableRoot
+      defaultSizes={[50, 50]}
+      className="h-56 w-full max-w-md rounded-[4px] border border-[#ccc] bg-background shadow-[0_1px_3px_rgb(0_0_0/5.5%)] overflow-hidden"
+    >
+      <DuostrapResizablePanel index={0}>One</DuostrapResizablePanel>
+      <DuostrapResizableHandle index={0} withHandle />
+      <DuostrapResizablePanel index={1}>Two</DuostrapResizablePanel>
+    </DuostrapResizableRoot>
+  );
+}
+```
+
+### 组合结构
+
+```text
+DuostrapResizableRoot
+├── DuostrapResizablePanel (index: 0)
+├── DuostrapResizableHandle (index: 0, withHandle?)
+└── DuostrapResizablePanel (index: 1)
+```
+
+- **多面板编号**：`N` 个 `Panel` 使用 `index: 0..N-1`，`N - 1` 个 `Handle` 使用 `index: 0..N-2`。每个分隔柄只调整相邻两个面板，并默认提供无障碍名称 `Resize panels`。
+- **视觉与交互**：分隔柄在水平/垂直布局下自动切换 `ew-resize` / `ns-resize` 光标；键盘聚焦时呈现 Duostrap 经典的 `#52a8ec` 外发光；禁用时切换为平铺 `#e6e6e6` 与 `opacity-65`。
+- **约束与受控**：通过 `constraints` 按索引配置 `min`、`max`、`collapsible` 与 `collapsedSize`；传入 `sizes` 进入受控模式并响应 `sizesChange` / `sizesCommit`。
+
+## 示例
+
+### 垂直分栏
+
+将 `orientation` 设为 `"vertical"` 以垂直调整上下两个面板。
+
+<PrototypePreviewer
+  demoId="demo-duostrap-resizable-vertical"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### 可见分隔柄
+
+在 `Handle` 上设置 `withHandle` 显示经典斜切抓握块，或省略以使用 6px 渐变分隔条。
+
+<PrototypePreviewer
+  demoId="demo-duostrap-resizable-handle"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### 从右到左（RTL）
+
+设置 `direction="rtl"` 以适配从右到左的布局和方向键语义。
+
+<PrototypePreviewer
+  demoId="demo-duostrap-resizable-rtl"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### 多面板与折叠
+
+组合三个面板并允许首个面板折叠；聚焦第一个分隔柄后按 `Enter` 可切换展开/折叠。
+
+<PrototypePreviewer
+  demoId="demo-duostrap-resizable-collapsible"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+## API
+
+### Root
+
+<ApiPropsTable
+  headers={{ name: '属性', type: '类型', default: '默认值' }}
+  rows={[
+    { name: 'sizes', type: 'readonly number[]', default: '—' },
+    { name: 'defaultSizes', type: 'readonly number[]', default: '—' },
+    { name: 'constraints', type: 'readonly ResizablePanelConstraint[]', default: '[]' },
+    { name: 'value', type: 'number', default: '—' },
+    { name: 'defaultValue', type: 'number', default: '50' },
+    { name: 'min', type: 'number', default: '10' },
+    { name: 'max', type: 'number', default: '90' },
+    { name: 'step', type: 'number', default: '1' },
+    { name: 'collapsible', type: 'boolean', default: 'false' },
+    { name: 'disabled', type: 'boolean', default: 'false' },
+    { name: 'readOnly', type: 'boolean', default: 'false' },
+    { name: 'orientation', type: "'horizontal' | 'vertical'", default: "'horizontal'" },
+    { name: 'direction', type: "'ltr' | 'rtl'", default: "'ltr'" },
+  ]}
+/>
+
+### Panel 与 Handle
+
+<ApiPropsTable
+  headers={{ name: '属性', type: '类型', default: '默认值' }}
+  rows={[
+    { name: 'Panel.index', type: 'number', default: '0' },
+    { name: 'Handle.index', type: 'number', default: '0' },
+    { name: 'Handle.withHandle', type: 'boolean', default: 'false' },
+  ]}
+/>
+
+- **暴露状态**：Root 暴露 `value`、`sizes`；Panel 暴露 `size`；Handle 暴露 `value`、`focusVisible`、`disabled`。
+- **事件与方法**：Root 触发 `sizesChange` / `sizesCommit` / `valueChange` / `valueCommit`，并暴露 `requestResize(index, next, commit?)`、`requestSizes(next, commit?)`、`requestValue(next, commit?)` 与 `cancelResize()`。
+
+## 参考
+
+<SpecEntityLinks
+  directory="spec/prototypes"
+  files={['P-DUOSTRAP-RESIZABLE.yaml', 'P-BASE-RESIZABLE.yaml']}
+/>

@@ -4,7 +4,7 @@ import test from 'node:test';
 import path from 'node:path';
 import { compile } from '@mdx-js/mdx';
 const root = process.cwd();
-const families = ['base', 'shadcn', 'brutalist', 'bootstrap-2-3-2', 'liquid-glass'];
+const families = ['base', 'shadcn', 'brutalist', 'duostrap', 'liquid-glass'];
 for (const locale of ['en', 'zh-cn'])
   for (const family of families)
     for (const kind of ['field', 'fieldset', 'checkbox-group']) {

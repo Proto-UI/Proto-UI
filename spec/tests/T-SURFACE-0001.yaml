@@ -19,7 +19,7 @@ cases:
         P-BASE-SURFACE-INPUTS,
         P-SHADCN-SURFACE-PROJECTION,
         P-BRUTALIST-SURFACE-PROJECTION,
-        P-BOOTSTRAP-2-3-2-SURFACE-PROJECTION,
+        P-DUOSTRAP-SURFACE-PROJECTION,
         P-LIQUID-GLASS-SURFACE-PROJECTION,
       ]
     expectation: Native content remains and the passive child has no role, tabindex or activation channel across updates.
@@ -30,7 +30,7 @@ cases:
         P-BASE-SURFACE-ENTRIES,
         P-SHADCN-SURFACE-ENTRIES,
         P-BRUTALIST-SURFACE-ENTRIES,
-        P-BOOTSTRAP-2-3-2-SURFACE-ENTRIES,
+        P-DUOSTRAP-SURFACE-ENTRIES,
         P-LIQUID-GLASS-SURFACE-ENTRIES,
       ]
     expectation: All declared tokens produce Web CSS, publishable entries generate each Web facade, private family source exports remain workspace-only and absent from public CLI choices, and unsupported target or token remains an explicit error or diagnostic.
@@ -87,7 +87,7 @@ implementations:
         P-BASE-SURFACE,
         P-SHADCN-SURFACE,
         P-BRUTALIST-SURFACE,
-        P-BOOTSTRAP-2-3-2-SURFACE,
+        P-DUOSTRAP-SURFACE,
         P-LIQUID-GLASS-SURFACE,
       ]
   - id: surface-real-adapters
@@ -101,7 +101,7 @@ implementations:
         P-BASE-SURFACE,
         P-SHADCN-SURFACE,
         P-BRUTALIST-SURFACE,
-        P-BOOTSTRAP-2-3-2-SURFACE,
+        P-DUOSTRAP-SURFACE,
         P-LIQUID-GLASS-SURFACE,
       ]
 verifies:
@@ -111,7 +111,7 @@ verifies:
       P-SHADCN-SURFACE,
       P-SHADCN-TEXT,
       P-BRUTALIST-SURFACE,
-      P-BOOTSTRAP-2-3-2-SURFACE,
+      P-DUOSTRAP-SURFACE,
       P-LIQUID-GLASS-SURFACE,
     ]
 exercises:
@@ -121,7 +121,7 @@ exercises:
       P-SHADCN-SURFACE,
       P-SHADCN-TEXT,
       P-BRUTALIST-SURFACE,
-      P-BOOTSTRAP-2-3-2-SURFACE,
+      P-DUOSTRAP-SURFACE,
       P-LIQUID-GLASS-SURFACE,
     ]
 revisions:

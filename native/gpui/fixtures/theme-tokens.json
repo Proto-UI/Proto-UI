@@ -3,7 +3,7 @@
   "sources": {
     "shadcn": "packages/cli/src/legacy/type.ts (SHADCN_THEME_CSS)",
     "brutalist": "packages/cli/src/generated/brutalist-theme.ts (BRUTALIST_THEME_CSS)",
-    "bootstrap-2-3-2": "packages/prototypes/bootstrap-2-3-2/src/theme.ts (renderThemeCss)",
+    "duostrap": "packages/prototypes/duostrap/src/theme.ts (renderThemeCss)",
     "liquid-glass": "packages/prototypes/liquid-glass/src/theme.ts (renderThemeCss)",
     "renderer": "packages/cli/src/services/proto-style-css.ts (renderPrefixedThemeCss)"
   },
@@ -16,7 +16,7 @@
       "light": 46,
       "dark": 46
     },
-    "bootstrap-2-3-2": {
+    "duostrap": {
       "light": 28,
       "dark": 28
     },
@@ -226,7 +226,7 @@
         "--pui-sky-foreground": "#000000"
       }
     },
-    "bootstrap-2-3-2": {
+    "duostrap": {
       "light": {
         "--pui-muted-foreground": "#666666",
         "--pui-font-sans": "\"Helvetica Neue\", Helvetica, Arial, sans-serif",

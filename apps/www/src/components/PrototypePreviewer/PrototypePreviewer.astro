@@ -129,9 +129,9 @@ const effectiveCode = formattedCodeMap
 function inferDemoControlFamily(
   demoId?: string,
   prototypeId?: string
-): 'shadcn' | 'brutalist' | 'bootstrap-2-3-2' | 'liquid-glass' | undefined {
+): 'shadcn' | 'brutalist' | 'duostrap' | 'liquid-glass' | undefined {
   const id = demoId || prototypeId || '';
-  if (/^(?:demo-)?bootstrap-2-3-2-/.test(id)) return 'bootstrap-2-3-2';
+  if (/^(?:demo-)?duostrap-/.test(id)) return 'duostrap';
   if (/^(?:demo-)?brutalist-/.test(id)) return 'brutalist';
   if (/^(?:demo-)?liquid-glass-/.test(id)) return 'liquid-glass';
   if (/^(?:demo-)?shadcn-/.test(id)) return 'shadcn';

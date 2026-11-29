@@ -1,0 +1,118 @@
+---
+title: 'Command'
+description: '保留经典 Duostrap 视觉语言的可搜索命令面板组件。'
+---
+
+import { PrototypePreviewer } from '@/components/PrototypePreviewer';
+import ApiPropsTable from '@/components/ApiPropsTable.astro';
+import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+
+Duostrap Command 在保留经典蓝色焦点光晕与渐变高亮菜单项的基础上，提供实时过滤、键盘导航与弹窗组合能力。
+
+## 预览
+
+<PrototypePreviewer
+  demoId="demo-duostrap-command"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+## 安装
+
+将于 `0.3.0-rc.1` 及后续版本中提供（`@proto.ui/prototypes-duostrap/command`）。
+
+## 用法
+
+```tsx
+import {
+  commandRoot,
+  commandInput,
+  commandContent,
+  commandItem,
+  commandEmpty,
+} from '@proto.ui/prototypes-duostrap/command';
+```
+
+### 部件组合结构
+
+```text
+CommandRoot
+├── CommandInput
+└── CommandContent
+    ├── CommandItem
+    └── CommandEmpty
+```
+
+- **视觉风格**：输入框延续 Duostrap 30px 高度与 `#52a8ec` 聚焦光晕；列表沿用 6px 圆角、柔和阴影与经典 `#08c -> #0077b3` 渐变选中态，并限定 `300px` 最大高度支持滚动。
+- **搜索与执行**：按 `textValue` 与 `keywords` 忽略大小写和重音过滤，也可设置 `filter={false}` 接入外部过滤；按 `Enter` 或点击命令项发出 `execute` 事件。
+- **键盘与输入法**：方向键移动高亮项时焦点保留在输入框内，IME 组合输入期间不触发执行，禁用项与重复值项不可提交。
+
+## 示例
+
+### 弹窗命令面板
+
+将命令面板嵌套在 Duostrap `Dialog` 模态框中使用。
+
+<PrototypePreviewer
+  demoId="demo-duostrap-command-dialog"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### 快捷键提示与关键词搜索
+
+在经典菜单项中展示右侧等宽快捷键提示，并支持关键词检索。
+
+<PrototypePreviewer
+  demoId="demo-duostrap-command-shortcuts"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### 可滚动长列表
+
+在 `300px` 限高的经典下拉列表容器内浏览和过滤多项命令。
+
+<PrototypePreviewer
+  demoId="demo-duostrap-command-scrollable"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+## API
+
+### Root
+
+传入 `value`、`inputValue` 或 `open` 可独立切换对应状态的受控模式。
+
+<ApiPropsTable
+  headers={{ name: '属性', type: '类型', default: '默认值' }}
+  rows={[
+    { name: 'value', type: 'string', default: '—' },
+    { name: 'defaultValue', type: 'string', default: "''" },
+    { name: 'inputValue', type: 'string', default: '—' },
+    { name: 'defaultInputValue', type: 'string', default: "''" },
+    { name: 'open', type: 'boolean', default: '—' },
+    { name: 'defaultOpen', type: 'boolean', default: 'true' },
+    { name: 'disabled', type: 'boolean', default: 'false' },
+    { name: 'readOnly', type: 'boolean', default: 'false' },
+    { name: 'filter', type: 'boolean', default: 'true' },
+    { name: 'loop', type: 'boolean', default: 'true' },
+    { name: 'a11yLabel', type: 'string', default: "''" },
+  ]}
+/>
+
+### 其他部件与事件
+
+- **Input**：`placeholder`、`a11yLabel`、`name` 均默认为 `''`。
+- **Content**：`side="bottom"`、`align="start"`、`sideOffset={4}`、`collisionPadding={8}`。
+- **Item**：`value`、`textValue`、`keywords` 均默认为 `''`，`disabled` 默认为 `false`。
+- **Empty**：无独立属性，无匹配命令时自动显示。
+- **事件**：`Root` 触发 `execute`、`valueChange`、`inputValueChange` 与 `openChange`。
+
+## 参考
+
+<SpecEntityLinks
+  directory="spec/prototypes"
+  files={['P-DUOSTRAP-COMMAND.yaml', 'P-BASE-COMMAND.yaml']}
+/>

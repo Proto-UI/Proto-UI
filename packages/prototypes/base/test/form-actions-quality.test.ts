@@ -6,9 +6,9 @@ import path from 'node:path';
 import * as base from '../src/form';
 import * as shadcn from '../../shadcn/src/form';
 import * as brutalist from '../../brutalist/src/form';
-import * as bootstrap from '../../bootstrap-2-3-2/src/form';
+import * as bootstrap from '../../duostrap/src/form';
 import * as liquid from '../../liquid-glass/src/form';
-const groups = { base, shadcn, brutalist, 'bootstrap-2-3-2': bootstrap, 'liquid-glass': liquid };
+const groups = { base, shadcn, brutalist, 'duostrap': bootstrap, 'liquid-glass': liquid };
 for (const group of Object.values(groups))
   for (const proto of Object.values(group))
     if (typeof proto === 'object' && proto && 'setup' in proto) AdaptToWebComponent(proto as any);
@@ -86,7 +86,7 @@ for (const family of Object.keys(groups))
       );
     }
   });
-for (const family of ['shadcn', 'brutalist', 'bootstrap-2-3-2', 'liquid-glass'])
+for (const family of ['shadcn', 'brutalist', 'duostrap', 'liquid-glass'])
   it(`${family} Form recipes reach the actual collector and physical CSS`, async () => {
     const tokens = (await collectProtoStyleTokens(
       path.resolve('packages/prototypes/' + family + '/src/form')
@@ -101,8 +101,8 @@ for (const family of ['shadcn', 'brutalist', 'bootstrap-2-3-2', 'liquid-glass'])
         tokens.some((x) => /^ring-\d/.test(x)),
         tokens.join('\n')
       ).toBe(true);
-    } else if (family === 'bootstrap-2-3-2') {
-      // Bootstrap 2.3.2 has no focus-ring recipes: the historical form surface
+    } else if (family === 'duostrap') {
+      // Duostrap has no focus-ring recipes: the historical form surface
       // keeps its literal invalid/error text recipes instead.
       expect(tokens).toContain('data-[invalid]:text-destructive');
     } else {
@@ -119,7 +119,7 @@ for (const family of ['shadcn', 'brutalist', 'bootstrap-2-3-2', 'liquid-glass'])
       // unresolvable states, including the shared press translation.
       expect(tokens).toContain('translate-y-px');
       expect(tokens.some((x) => x.startsWith('opacity-'))).toBe(true);
-    } else if (family === 'bootstrap-2-3-2') {
+    } else if (family === 'duostrap') {
       // The button paint behind setupButtonVisual is fully parameterized: the
       // collector resolves only the Field invalid rule emitted here. The
       // interactive recipes still exist at runtime (DOM evidence above).
@@ -144,12 +144,12 @@ for (const family of ['shadcn', 'brutalist', 'bootstrap-2-3-2', 'liquid-glass'])
   });
 import * as shadcnCheckbox from '../../shadcn/src/checkbox-group';
 import * as brutalistCheckbox from '../../brutalist/src/checkbox-group';
-import * as bootstrapCheckbox from '../../bootstrap-2-3-2/src/checkbox-group';
+import * as bootstrapCheckbox from '../../duostrap/src/checkbox-group';
 import * as liquidCheckbox from '../../liquid-glass/src/checkbox-group';
 for (const group of [shadcnCheckbox, brutalistCheckbox, bootstrapCheckbox, liquidCheckbox])
   for (const p of Object.values(group))
     if (typeof p === 'object' && p && 'setup' in p) AdaptToWebComponent(p as any);
-for (const family of ['shadcn', 'brutalist', 'bootstrap-2-3-2', 'liquid-glass'])
+for (const family of ['shadcn', 'brutalist', 'duostrap', 'liquid-glass'])
   it(`${family} Checkbox Group has passive checked/mixed glyphs and unchanged controlled ownership`, async () => {
     const root = document.createElement(family + '-checkbox-group-root') as any;
     const a = document.createElement(family + '-checkbox-group-item') as any,
@@ -186,7 +186,7 @@ for (const family of ['shadcn', 'brutalist', 'bootstrap-2-3-2', 'liquid-glass'])
       expect(glyphPaint(b)).toEqual(expect.arrayContaining(['bg-background', 'text-foreground']));
     }
     const checkedPath =
-      family === 'bootstrap-2-3-2'
+      family === 'duostrap'
         ? 'M5 12L10 17L19 7'
         : family === 'liquid-glass'
           ? 'M4.5 8 7 11 11.5 5'
@@ -194,7 +194,7 @@ for (const family of ['shadcn', 'brutalist', 'bootstrap-2-3-2', 'liquid-glass'])
     expect(glyph(a)).toBe(checkedPath);
     expect(glyph(b)).toBe(null);
     const mixedPath =
-      family === 'bootstrap-2-3-2' ? 'M5 12H19' : family === 'liquid-glass' ? 'M6 8h4' : 'M5 12h14';
+      family === 'duostrap' ? 'M5 12H19' : family === 'liquid-glass' ? 'M6 8h4' : 'M5 12h14';
     expect(glyph(all)).toBe(mixedPath);
     expect(svg(a).getAttribute('aria-hidden')).toBe('true');
     expect(svg(a).getAttribute('tabindex')).toBe(null);

@@ -6,7 +6,7 @@ import * as navigation from '../../src/navigation-menu';
 import * as shadcnContextMenu from '../../../shadcn/src/context-menu';
 import * as shadcnNavigation from '../../../shadcn/src/navigation-menu';
 import * as brutalistNavigation from '../../../brutalist/src/navigation-menu';
-import * as bootstrapNavigation from '../../../bootstrap-2-3-2/src/navigation-menu';
+import * as bootstrapNavigation from '../../../duostrap/src/navigation-menu';
 import * as liquidNavigation from '../../../liquid-glass/src/navigation-menu';
 
 const owned = new Set<HTMLElement>();
@@ -324,7 +324,7 @@ describe('menu pointer-focus handoff', () => {
       highlightToken: 'bg-main',
     },
     {
-      name: 'bootstrap-2-3-2',
+      name: 'duostrap',
       mod: bootstrapNavigation,
       triggerHighlightToken: 'bg-[#eee]',
       highlightToken: 'bg-[linear-gradient(#08c,#0077b3)]',

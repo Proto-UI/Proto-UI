@@ -4,7 +4,7 @@ import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-comp
 import * as base from '../../src/navigation-menu';
 import * as shadcn from '../../../shadcn/src/navigation-menu';
 import * as brutalist from '../../../brutalist/src/navigation-menu';
-import * as bootstrap from '../../../bootstrap-2-3-2/src/navigation-menu';
+import * as bootstrap from '../../../duostrap/src/navigation-menu';
 import * as liquid from '../../../liquid-glass/src/navigation-menu';
 const families = [base, shadcn, brutalist, bootstrap, liquid];
 const owned = new Set<HTMLElement>();

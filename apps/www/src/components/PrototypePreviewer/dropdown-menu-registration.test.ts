@@ -15,7 +15,7 @@ function prototypes(node: DemoChild): string[] {
   ];
 }
 
-// Dropdown menu is published for base, shadcn, brutalist, bootstrap-2-3-2, and
+// Dropdown menu is published for base, shadcn, brutalist, duostrap, and
 // liquid-glass. All declare initialRuntime="wc". base exposes a three-runtime
 // selector (no vue2); bootstrap and liquid-glass expose a four-runtime selector
 // (including vue2); shadcn renders three previews (menu, destructive, inset)
@@ -47,10 +47,10 @@ const DROPDOWN_MENU_FAMILIES = [
     manifestBound: true,
   },
   {
-    family: 'bootstrap-2-3-2',
+    family: 'duostrap',
     mdxPath: 'dropdown-menu.mdx',
     runtimes: "runtimes={['wc', 'react', 'vue', 'vue2']}",
-    slug: 'ui-libraries/bootstrap-2-3-2/dropdown-menu',
+    slug: 'ui-libraries/duostrap/dropdown-menu',
     manifestBound: false,
   },
   {

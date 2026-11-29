@@ -1,9 +1,10 @@
 id: P-BOOTSTRAP-2-3-2-SWITCH-THUMB
 type: prototype
 title: bootstrap-2-3-2 switch thumb over Base
-status: draft
+status: removed
 since: 0.3.0-alpha.1
-lifecycleRationale: Draft all-Base coverage increment. Source/unit availability is not release, browser paint, Compiler or native conformance admission.
+lifecycleRationale:
+  en: Rebranded from bootstrap-2-3-2 to duostrap to avoid Bootstrap trademark ambiguity while retaining upstream attribution in LICENSE-BOOTSTRAP and THIRD_PARTY_NOTICES.md; replaced by P-DUOSTRAP-SWITCH-THUMB.
 summary: A genuine asSwitchThumb projection; Base retains switch semantics and this part contributes only appearance.
 statement:
   en: The authored Prototype invokes asSwitchThumb once. A 20px wide, full-height light-gradient face with square seams that meets the housing edges. It is pointer-transparent; its placement is owned by the inherited percentage channel, so it travels within the root track and mirrors an explicit RTL direction. This is part of the Switch design-language extension, not a historical Bootstrap component.
@@ -24,9 +25,6 @@ criteria:
     text:
       en: The package is private and unreleased. Documentation and demos expose the real parts. Actual four-Web browser rendering, general Compiler and GPUI/Flutter/Qt conformance need separate collected evidence; source availability alone is insufficient.
 sources:
-  - path: packages/prototypes/bootstrap-2-3-2/src/switch/thumb.proto.ts
-  - path: packages/prototypes/bootstrap-2-3-2/src/theme.ts
-  - path: apps/www/src/content/docs/en/ui-libraries/bootstrap-2-3-2/switch.mdx
   - path: https://getbootstrap.com/2.3.2/base-css.html#buttons
   - path: https://github.com/Proto-UI/Proto-UI/issues/799
 dependsOn:
@@ -40,13 +38,19 @@ inherits:
     - id: P-BASE-SWITCH-THUMB
 verifies:
   tests:
-    - T-BOOTSTRAP-2-3-2-CONTROLS-0001
+    - id: T-BOOTSTRAP-2-3-2-CONTROLS-0001
+      until: 0.3.0
 revisions:
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Cataloged the bounded real Base-inheriting state/text part, with explicit browser/general Compiler/native evidence debt.
+  - version: 0.3.0
+    change: removed
+    summary: Rebranded from bootstrap-2-3-2 to duostrap; replaced by P-DUOSTRAP-SWITCH-THUMB.
 tags:
   - prototype
   - bootstrap-2-3-2
   - switch
   - draft
+removedSince: 0.3.0
+replacedBy: P-DUOSTRAP-SWITCH-THUMB

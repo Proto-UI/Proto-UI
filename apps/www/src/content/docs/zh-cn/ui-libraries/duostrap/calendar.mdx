@@ -1,0 +1,209 @@
+---
+title: 'Calendar'
+description: '支持单选、多选与日期范围选择的 Duostrap 风格公历日历组件，沿用经典 4px 边框面板、渐变按钮与表格视觉语言。'
+---
+
+import { PrototypePreviewer } from '@/components/PrototypePreviewer';
+import ApiPropsTable from '@/components/ApiPropsTable.astro';
+import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+
+Duostrap Calendar 是支持 `single`（默认）、`multiple` 与 `range` 三种模式的公历控件，作为基于 Duostrap 经典渐变按钮、面板边框与表格排版的家族扩展组件提供。
+
+## 预览
+
+<PrototypePreviewer
+  demoId="demo-duostrap-calendar"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+## 安装
+
+将于 `0.3.0-rc.1` 及后续版本中提供；可在工作区中直接从 `@proto.ui/prototypes-duostrap/calendar` 引入。
+
+## 用法
+
+```tsx
+import {
+  CalendarRoot,
+  CalendarCaption,
+  CalendarPrevious,
+  CalendarHeading,
+  CalendarNext,
+  CalendarGrid,
+  CalendarWeekdays,
+  CalendarWeekday,
+  CalendarRow,
+  CalendarDay,
+} from '@proto.ui/prototypes-duostrap/calendar';
+
+export function BootstrapCalendarExample() {
+  return (
+    <CalendarRoot mode="single" defaultMonth="2026-10" defaultValue="2026-10-12" today="2026-10-08">
+      <CalendarCaption>
+        <CalendarPrevious a11yLabel="Previous month" />
+        <CalendarHeading />
+        <CalendarNext a11yLabel="Next month" />
+      </CalendarCaption>
+      <CalendarGrid>
+        <CalendarWeekdays>
+          {Array.from({ length: 7 }, (_, offset) => (
+            <CalendarWeekday key={offset} offset={offset} />
+          ))}
+        </CalendarWeekdays>
+        {Array.from({ length: 6 }, (_, row) => (
+          <CalendarRow key={row} index={row}>
+            {Array.from({ length: 7 }, (_, col) => (
+              <CalendarDay key={col} offset={row * 7 + col} />
+            ))}
+          </CalendarRow>
+        ))}
+      </CalendarGrid>
+    </CalendarRoot>
+  );
+}
+```
+
+### 组合结构、时钟与年月选择
+
+- Calendar 由十个部件组成：`Root`、`Caption`、`Heading`、`Previous`、`Next`、`Grid`、`Weekdays`、`Weekday`、`Row` 与 `Day`。
+- 日期采用 `YYYY-MM-DD`，显示月份采用 `YYYY-MM`，两者可分别独立受控；默认渲染覆盖当月所需的 4–6 周，设置 `fixedWeeks={true}` 可固定显示 6 周。
+- 组件不读取系统时钟：请由宿主传入 `YYYY-MM-DD` 格式的 `today` 字符串标记“今天”（对应 `aria-current="date"`）。
+- `direction="rtl"` 自动镜像左右方向键；可通过 `bindCalendarCaption(source, { month, year })` 将两个同族 `Select` 与 Calendar 的 `month`、`disabled` 及 `requestMonth` 联动（退出时调用 `dispose()`）。
+
+### 选择模式
+
+| 模式       | 受控 / 初始值属性                                 | 变更事件                     |
+| ---------- | ------------------------------------------------- | ---------------------------- |
+| `single`   | `value` / `defaultValue`（`YYYY-MM-DD`）          | `onValueChange({ value })`   |
+| `multiple` | `values` / `defaultValues`（`readonly string[]`） | `onValuesChange({ values })` |
+| `range`    | `range` / `defaultRange`（`{ from?, to? }`）      | `onRangeChange({ range })`   |
+
+## 示例
+
+### 基础日历
+
+经典边框面板与 `.btn-primary` 选中态单日日历。
+
+<PrototypePreviewer
+  demoId="demo-duostrap-calendar-basic"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### 日期范围
+
+`mode="range"` 自动衔接首尾 4px 圆角端点与浅蓝中段区间。
+
+<PrototypePreviewer
+  demoId="demo-duostrap-calendar-range"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### 多选与范围约束
+
+结合 `min`、`max`、`unavailable`、`minNights`、`maxNights` 与 `maxSelected` 限制可选日期与跨度。
+
+<PrototypePreviewer
+  demoId="demo-duostrap-calendar-selection"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### 快捷预设
+
+配合受控 `value` / `month`、`fixedWeeks` 与同族 `Button` 快捷跳转日期。
+
+<PrototypePreviewer
+  demoId="demo-duostrap-calendar-presets"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### 已预订与不可用日期
+
+使用 `unavailable` 与 `min` / `max` 标记不可预订区间。
+
+<PrototypePreviewer
+  demoId="demo-duostrap-calendar-booked-dates"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### 从右到左（RTL）
+
+设置 `direction="rtl"`、`locale="ar-SA"` 与 `weekStartsOn={6}` 启用 RTL 布局与镜像键盘导航。
+
+<PrototypePreviewer
+  demoId="demo-duostrap-calendar-rtl"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+## API
+
+### Root
+
+<ApiPropsTable
+  headers={{ name: '属性', type: '类型', default: '默认值' }}
+  rows={[
+    { name: 'mode', type: "'single' | 'multiple' | 'range'", default: "'single'" },
+    { name: 'value', type: 'string', default: 'undefined' },
+    { name: 'defaultValue', type: 'string', default: "''" },
+    { name: 'values', type: 'readonly string[]', default: 'undefined' },
+    { name: 'defaultValues', type: 'readonly string[]', default: '[]' },
+    { name: 'range', type: 'CalendarRange', default: 'undefined' },
+    { name: 'defaultRange', type: 'CalendarRange', default: '{}' },
+    { name: 'minSelected', type: 'number', default: '0' },
+    { name: 'maxSelected', type: 'number', default: 'undefined' },
+    { name: 'minNights', type: 'number', default: '0' },
+    { name: 'maxNights', type: 'number', default: 'undefined' },
+    { name: 'month', type: 'string', default: 'undefined' },
+    { name: 'defaultMonth', type: 'string', default: 'undefined' },
+    { name: 'min', type: 'string', default: "''" },
+    { name: 'max', type: 'string', default: "''" },
+    { name: 'unavailable', type: 'readonly string[]', default: '[]' },
+    { name: 'disabled', type: 'boolean', default: 'false' },
+    { name: 'readOnly', type: 'boolean', default: 'false' },
+    { name: 'weekStartsOn', type: 'number', default: '0' },
+    { name: 'fixedWeeks', type: 'boolean', default: 'false' },
+    { name: 'a11yLabel', type: 'string', default: "'Calendar'" },
+    { name: 'today', type: 'string', default: "''" },
+    { name: 'locale', type: 'string', default: "'en-US'" },
+    { name: 'direction', type: "'ltr' | 'rtl'", default: "'ltr'" },
+  ]}
+/>
+
+### 子部件属性
+
+<ApiPropsTable
+  headers={{ name: '部件 / 属性', type: '类型', default: '默认值' }}
+  rows={[
+    { name: 'Day.date', type: 'string', default: "''" },
+    { name: 'Day.offset', type: 'number', default: '0' },
+    { name: 'Day.disabled', type: 'boolean', default: 'false' },
+    { name: 'Row.index', type: 'number', default: 'undefined' },
+    { name: 'Weekday.offset', type: 'number', default: '0' },
+    { name: 'Caption.a11yLabel', type: 'string', default: "'Calendar navigation'" },
+    {
+      name: 'Previous / Next.a11yLabel',
+      type: 'string',
+      default: "'Previous month' / 'Next month'",
+    },
+    { name: 'Previous / Next.disabled', type: 'boolean', default: 'false' },
+  ]}
+/>
+
+### 事件、方法与暴露状态
+
+- **事件（Root）**：`onValueChange({ value })`、`onValuesChange({ values })`、`onRangeChange({ range })`、`onMonthChange({ month })`。
+- **方法（Root）**：`requestValue(date)`、`requestValues(dates)`、`requestRange(range)`、`requestMonth(month)`、`getValues()`、`getRange()`。
+- **暴露状态**：Root 暴露 `value`、`mode`、`selectedCount`、`rangeComplete`、`month`、`weekCount`、`disabled`、`direction`；Day 暴露 `date`、`selected`、`rangeStart`、`rangeEnd`、`rangeMiddle`、`rangePending`、`today`、`outside`、`disabled`、`hidden`。
+
+## 参考
+
+<SpecEntityLinks
+  directory="spec/prototypes"
+  files={['P-DUOSTRAP-CALENDAR.yaml', 'P-BASE-CALENDAR.yaml']}
+/>

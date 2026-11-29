@@ -3,7 +3,7 @@ import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-comp
 import * as base from '../src/number-field';
 import * as shadcn from '../../shadcn/src/number-field';
 import * as brutalist from '../../brutalist/src/number-field';
-import * as bootstrap from '../../bootstrap-2-3-2/src/number-field';
+import * as bootstrap from '../../duostrap/src/number-field';
 import * as liquid from '../../liquid-glass/src/number-field';
 import { formRoot, formField } from '../src/form';
 import { fieldLabel } from '../src/field';
@@ -276,7 +276,7 @@ describe('Number Field nullable localized ownership', () => {
 });
 
 describe('Number Field real AxisInput routing', () => {
-  it.each(['base', 'shadcn', 'brutalist', 'bootstrap-2-3-2', 'liquid-glass'])(
+  it.each(['base', 'shadcn', 'brutalist', 'duostrap', 'liquid-glass'])(
     '%s inherits localized nullable values and continuous label scrub',
     async (family) => {
       const f = await fixture(

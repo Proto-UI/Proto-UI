@@ -32,8 +32,8 @@ const FAMILIES: Record<LabelExampleFamily, FamilyCodeConfig> = {
     secondaryToneAttr: '',
     secondaryToneProp: '',
   },
-  'bootstrap-2-3-2': {
-    wcPrefix: 'wc-bootstrap-2-3-2',
+  'duostrap': {
+    wcPrefix: 'wc-duostrap',
     compPrefix: 'Bootstrap',
     wcStyleAttr: '',
     jsxStyleProp: '',

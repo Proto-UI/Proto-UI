@@ -1,0 +1,189 @@
+---
+title: 'Select'
+description: '由十一个部件组成、支持分组、受控单选与锚定弹层的 Duostrap 下拉选择框。'
+---
+
+import { PrototypePreviewer } from '@/components/PrototypePreviewer';
+import ApiPropsTable from '@/components/ApiPropsTable.astro';
+import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+
+Duostrap Select 是基于 [Base Select](/zh-cn/ui-libraries/base/select/) 的经典设计语言实现，保留 Duostrap `.btn` 与 `.dropdown-menu` 的渐变、圆角、阴影与间距，并提供完整的分组、受控单选与碰撞避让弹层。
+
+## 预览
+
+<PrototypePreviewer
+  class="select-content-preview"
+  demoId="demo-duostrap-select"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+## 安装
+
+当前仅在源码工作区提供，可直接从 `@proto.ui/prototypes-duostrap/select` 导入全部十一个部件：
+
+```ts
+import {
+  selectRoot,
+  selectTrigger,
+  selectValue,
+  selectContent,
+  selectSurface,
+  selectViewport,
+  selectItem,
+  selectItemText,
+  selectGroup,
+  selectLabel,
+  selectSeparator,
+} from '@proto.ui/prototypes-duostrap/select';
+```
+
+## 用法
+
+```tsx
+import {
+  DuostrapSelectContent,
+  DuostrapSelectGroup,
+  DuostrapSelectItem,
+  DuostrapSelectItemText,
+  DuostrapSelectLabel,
+  DuostrapSelectRoot,
+  DuostrapSelectSurface,
+  DuostrapSelectTrigger,
+  DuostrapSelectValue,
+  DuostrapSelectViewport,
+} from '../proto-ui/components/react';
+
+export function FruitSelect() {
+  return (
+    <DuostrapSelectRoot defaultValue="apple">
+      <DuostrapSelectTrigger className="w-48" accessibleLabel="Fruit selector">
+        <DuostrapSelectValue placeholder="Select a fruit" />
+      </DuostrapSelectTrigger>
+      <DuostrapSelectContent>
+        <DuostrapSelectSurface>
+          <DuostrapSelectViewport>
+            <DuostrapSelectGroup>
+              <DuostrapSelectLabel>Fruits</DuostrapSelectLabel>
+              <DuostrapSelectItem value="apple" textValue="Apple">
+                <DuostrapSelectItemText>Apple</DuostrapSelectItemText>
+              </DuostrapSelectItem>
+              <DuostrapSelectItem value="banana" textValue="Banana">
+                <DuostrapSelectItemText>Banana</DuostrapSelectItemText>
+              </DuostrapSelectItem>
+            </DuostrapSelectGroup>
+          </DuostrapSelectViewport>
+        </DuostrapSelectSurface>
+      </DuostrapSelectContent>
+    </DuostrapSelectRoot>
+  );
+}
+```
+
+### 组合结构
+
+```text
+SelectRoot
+├── SelectTrigger
+│   └── SelectValue
+└── SelectContent
+    └── SelectSurface
+        └── SelectViewport
+            ├── SelectGroup
+            │   ├── SelectLabel
+            │   └── SelectItem
+            │       └── SelectItemText
+            └── SelectSeparator
+```
+
+- **经典样式细节**：触发器沿用 Duostrap `.btn` + 8×4 黑色三角指示器；弹层沿用 `.dropdown-menu` 6px 圆角、柔和外阴影、11px 大写分组标题（`.nav-header`）、双色分隔线（`.divider`）及蓝色渐变高亮项。
+- **键盘与无障碍**：支持 `Enter` / `Space` / 方向键展开与导航、类型预查、`Escape` 取消并返回焦点；长标签自动换行并遵循书写方向。
+
+## 示例
+
+### 可滚动长列表（Scrollable）
+
+在 `Viewport` 上约束高度以滚动浏览分组时区列表。
+
+<PrototypePreviewer
+  demoId="demo-duostrap-select-scrollable"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### 禁用态（Disabled）
+
+支持禁用整个选择器或禁用单个选项。
+
+<PrototypePreviewer
+  demoId="demo-duostrap-select-disabled"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### 从右到左排版（RTL）
+
+在 `dir="rtl"` 容器中，文本对齐与尾部选中标记自动随书写方向翻转。
+
+<PrototypePreviewer
+  demoId="demo-duostrap-select-rtl"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+## API
+
+### Root / Trigger / Value
+
+<ApiPropsTable
+  headers={{ name: '属性 / 事件', type: '类型', default: '默认值' }}
+  rows={[
+    { name: 'Root.open', type: 'boolean', default: 'undefined' },
+    { name: 'Root.defaultOpen', type: 'boolean', default: 'false' },
+    { name: 'Root.value', type: 'string', default: 'undefined' },
+    { name: 'Root.defaultValue', type: 'string', default: "''" },
+    { name: 'Root.disabled', type: 'boolean', default: 'false' },
+    { name: 'Root.readOnly', type: 'boolean', default: 'false' },
+    { name: 'Root.closeOnSelect', type: 'boolean', default: 'true' },
+    { name: 'Root.openChange', type: '(detail) => void', default: '—' },
+    { name: 'Root.valueChange', type: '(detail) => void', default: '—' },
+    { name: 'Trigger.disabled', type: 'boolean', default: 'false' },
+    { name: 'Trigger.accessibleLabel', type: 'string', default: "''" },
+    { name: 'Value.placeholder', type: 'string', default: "''" },
+  ]}
+/>
+
+### Content / Item
+
+<ApiPropsTable
+  headers={{ name: '属性 / 事件', type: '类型', default: '默认值' }}
+  rows={[
+    { name: 'Content.position', type: "'popper' | 'item-aligned'", default: "'popper'" },
+    { name: 'Content.side', type: "'top' | 'right' | 'bottom' | 'left'", default: "'bottom'" },
+    { name: 'Content.align', type: "'start' | 'center' | 'end'", default: "'start'" },
+    { name: 'Content.sideOffset', type: 'number', default: '2' },
+    { name: 'Content.alignOffset', type: 'number', default: '0' },
+    { name: 'Content.avoidCollisions', type: 'boolean', default: 'true' },
+    { name: 'Content.collisionPadding', type: 'number', default: '10' },
+    { name: 'Item.value', type: 'string', default: "''" },
+    { name: 'Item.textValue', type: 'string', default: "''" },
+    { name: 'Item.disabled', type: 'boolean', default: 'false' },
+    { name: 'Item.closeOnSelect', type: 'boolean', default: '继承 Root' },
+    { name: 'Item.select', type: '(detail) => void', default: '—' },
+  ]}
+/>
+
+`Surface`、`Viewport`、`ItemText`、`Group`、`Label` 与 `Separator` 为结构与分组部件，不额外声明组件属性。
+
+## 参考
+
+<SpecEntityLinks
+  directory="spec/prototypes"
+  files={[
+    'P-DUOSTRAP-SELECT.yaml',
+    'P-DUOSTRAP-SELECT-TRIGGER.yaml',
+    'P-DUOSTRAP-SELECT-CONTENT.yaml',
+    'P-DUOSTRAP-SELECT-ITEM.yaml',
+    'P-BASE-SELECT.yaml',
+  ]}
+/>

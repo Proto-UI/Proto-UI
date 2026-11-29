@@ -15,12 +15,12 @@ function prototypes(node: DemoChild): string[] {
   ];
 }
 
-// Surface is published for base, shadcn, brutalist, bootstrap-2-3-2, and
+// Surface is published for base, shadcn, brutalist, duostrap, and
 // liquid-glass. Every family declares initialRuntime="wc" and a four-runtime
 // selector (including vue2). base/shadcn/bootstrap/liquid-glass use
 // `surface.mdx`; brutalist publishes at `components/surface.mdx`. base and
 // brutalist have no manifest entry, so their id sets are asserted exactly
-// against the published atom role; shadcn, bootstrap-2-3-2, and liquid-glass
+// against the published atom role; shadcn, duostrap, and liquid-glass
 // are manifest-bound.
 //
 // No surface page appears in the docs navigation for any family, so
@@ -54,7 +54,7 @@ const SURFACE_FAMILIES = [
     expectedIds: ['brutalist-surface-root'],
   },
   {
-    family: 'bootstrap-2-3-2',
+    family: 'duostrap',
     mdxPath: 'surface.mdx',
     runtimes: ["runtimes={['wc', 'react', 'vue', 'vue2']}"],
     sidebarSlug: null,

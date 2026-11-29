@@ -1,6 +1,6 @@
 import type { DemoSpec, DemoNode } from '@/components/PrototypePreviewer/demo-types';
 
-export type AsyncRegionFamily = 'shadcn' | 'brutalist' | 'bootstrap-2-3-2' | 'liquid-glass';
+export type AsyncRegionFamily = 'shadcn' | 'brutalist' | 'duostrap' | 'liquid-glass';
 
 // ExposeState may arrive as a handle ({get}) or as { kind:'state', state }.
 const exposeGet = (handle: unknown): boolean => {
@@ -65,7 +65,7 @@ const FAMILY_CHROME: Record<AsyncRegionFamily, FamilyChrome> = {
     secondaryButtonProps: {},
     inlineButtonProps: {},
   },
-  'bootstrap-2-3-2': {
+  'duostrap': {
     outerClass:
       'grid w-full min-w-0 max-w-lg gap-3 rounded-[4px] border border-[#e3e3e3] bg-[#f5f5f5] p-4 text-[14px] leading-[20px] text-[#333333] shadow-[inset_0_1px_1px_rgba(0,0,0,0.05)]',
     cardClass: 'rounded-[4px] border border-[#dddddd] bg-white text-[#333333]',

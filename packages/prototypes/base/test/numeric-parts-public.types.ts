@@ -504,7 +504,7 @@ function f2inputotpSeparator(x: ProtoAdapterExposes<typeof f2inputotp.inputOtpSe
   // @ts-expect-error decorative separator has no focus command
   x.focusSelf();
 }
-import * as f3slider from '@proto.ui/prototypes-bootstrap-2-3-2/slider';
+import * as f3slider from '@proto.ui/prototypes-duostrap/slider';
 function f3sliderTrack(x: ProtoAdapterExposes<typeof f3slider.sliderTrack>) {
   // @ts-expect-error no arbitrary index-signature capabilities
   x.notARealExpose;
@@ -583,7 +583,7 @@ function f3sliderFieldThumb(x: ProtoAdapterExposes<typeof f3slider.sliderFieldTh
   const invalid: boolean = x.invalid.get();
   const required: boolean = x.fieldRequired.get();
 }
-import * as f3numberfield from '@proto.ui/prototypes-bootstrap-2-3-2/number-field';
+import * as f3numberfield from '@proto.ui/prototypes-duostrap/number-field';
 function f3numberfieldInput(x: ProtoAdapterExposes<typeof f3numberfield.numberFieldInput>) {
   const canonical: number | null = x.getValue();
   const empty: boolean = x.empty.get();
@@ -632,7 +632,7 @@ function f3numberfieldLabel(x: ProtoAdapterExposes<typeof f3numberfield.numberFi
   // @ts-expect-error passive label has no value owner
   x.value.get();
 }
-import * as f3inputotp from '@proto.ui/prototypes-bootstrap-2-3-2/input-otp';
+import * as f3inputotp from '@proto.ui/prototypes-duostrap/input-otp';
 function f3inputotpInput(x: ProtoAdapterExposes<typeof f3inputotp.inputOtpInput>) {
   // @ts-expect-error no arbitrary index-signature capabilities
   x.notARealExpose;

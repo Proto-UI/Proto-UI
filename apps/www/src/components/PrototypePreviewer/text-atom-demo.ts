@@ -2,7 +2,7 @@ import type { DemoSpec } from './demo-types';
 
 /** Consumer layout only. Typography comes from each real package Text prototype. */
 export function createTextAtomDemo(
-  family: 'base' | 'shadcn' | 'brutalist' | 'bootstrap-2-3-2' | 'liquid-glass'
+  family: 'base' | 'shadcn' | 'brutalist' | 'duostrap' | 'liquid-glass'
 ): DemoSpec {
   const prototypeId = `${family}-text-root`;
   return {

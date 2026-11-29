@@ -8,7 +8,7 @@ afterEach(async () => {
   for (const cleanup of cleanups.splice(0)) await cleanup();
   document.body.replaceChildren();
 });
-for (const family of ['shadcn', 'brutalist', 'bootstrap-2-3-2', 'liquid-glass'] as const)
+for (const family of ['shadcn', 'brutalist', 'duostrap', 'liquid-glass'] as const)
   it(`${family}: real projected controlled Tabs reject, lock, resume and ignore nested events`, async () => {
     const request = vi.fn();
     const composition = createProjectionComposition({

@@ -15,7 +15,7 @@ function prototypes(node: DemoChild): string[] {
   ];
 }
 
-// Button is published for base, shadcn, brutalist, bootstrap-2-3-2, and
+// Button is published for base, shadcn, brutalist, duostrap, and
 // liquid-glass. All declare initialRuntime="wc". Base and Bootstrap expose
 // four-runtime selectors (including Vue 2).
 // shadcn and liquid-glass each render four separate single-runtime preview blocks,
@@ -51,12 +51,12 @@ const BUTTON_FAMILIES = [
     mdxDemoId: 'demo-brutalist-button',
   },
   {
-    family: 'bootstrap-2-3-2',
+    family: 'duostrap',
     mdxPath: 'button.mdx',
     runtimes: "runtimes={['wc', 'react', 'vue', 'vue2']}",
-    slug: 'ui-libraries/bootstrap-2-3-2/button',
+    slug: 'ui-libraries/duostrap/button',
     manifestBound: true,
-    mdxDemoId: 'demo-bootstrap-2-3-2-button',
+    mdxDemoId: 'demo-duostrap-button',
   },
   {
     family: 'liquid-glass',

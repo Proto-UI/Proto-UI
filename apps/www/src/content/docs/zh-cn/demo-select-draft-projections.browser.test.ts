@@ -20,7 +20,7 @@ import {
   stopServer,
 } from './browser-harness';
 
-const allFamilies = ['bootstrap-2-3-2', 'liquid-glass'] as const;
+const allFamilies = ['duostrap', 'liquid-glass'] as const;
 // Liquid Glass selection paint is 0.4/WIP. Bootstrap cases in this file stay on the 0.3 path.
 // Unset does not register those cases: browser CI rejects status 'skipped'.
 const includeLiquidWip = process.env.PUI_LIQUID_GLASS_INCLUDE_WIP === '1';
@@ -238,7 +238,7 @@ async function selectTriggerGeometrySnapshot(page: Page, phase: string) {
           return { items, truncated: !!current };
         };
         const authoredRtl = document.querySelector(
-          '[data-demo-id="demo-bootstrap-2-3-2-select-rtl"]'
+          '[data-demo-id="demo-duostrap-select-rtl"]'
         );
         const previewer = authoredRtl ?? document.querySelector('[data-previewer-id]');
         const trigger = previewer?.querySelector<HTMLElement>(
@@ -339,7 +339,7 @@ async function selectTriggerPlatformFonts(page: Page) {
       if (expired) return expiredResult;
       const authoredRtl = await session.send('DOM.querySelector', {
         nodeId: root.nodeId,
-        selector: '[data-demo-id="demo-bootstrap-2-3-2-select-rtl"]',
+        selector: '[data-demo-id="demo-duostrap-select-rtl"]',
       });
       const previewer = authoredRtl.nodeId
         ? authoredRtl
@@ -392,7 +392,7 @@ async function waitReady(page: Page, family: string, runtime: string) {
         '[data-previewer-id] [data-projection-scope]'
       );
       const trigger = scope?.querySelector<HTMLElement>(
-        family === 'bootstrap-2-3-2'
+        family === 'duostrap'
           ? '[data-projection-content] [aria-label="Produce selector"]'
           : '[data-projection-content] [data-demo-ref="uncontrolledTrigger"]'
       );
@@ -400,7 +400,7 @@ async function waitReady(page: Page, family: string, runtime: string) {
         scope?.dataset.projectionState === 'ready' &&
         scope.dataset.projectionRuntime === runtime &&
         trigger?.dataset.projectionPrototype === `${family}-select-trigger` &&
-        trigger.textContent?.trim() === (family === 'bootstrap-2-3-2' ? 'Apple' : 'Alpha')
+        trigger.textContent?.trim() === (family === 'duostrap' ? 'Apple' : 'Alpha')
       );
     },
     { family, runtime }
@@ -441,9 +441,9 @@ describe.sequential('actual Bootstrap/Liquid Select input, layout and source-bou
             await choosePreviewRuntime(page, previewer, runtime);
             await waitReady(page, family, runtime);
             const demo = previewer.locator('[data-projection-content]');
-            const bootstrap = family === 'bootstrap-2-3-2';
+            const bootstrap = family === 'duostrap';
             const disabledPreview = bootstrap
-              ? page.locator('[data-demo-id="demo-bootstrap-2-3-2-select-disabled"]')
+              ? page.locator('[data-demo-id="demo-duostrap-select-disabled"]')
               : previewer;
             if (bootstrap)
               await selectRuntime(page, disabledPreview, runtime, '[role="combobox"]', 2);
@@ -697,10 +697,10 @@ describe.sequential('actual Bootstrap/Liquid Select input, layout and source-bou
               await previewer.screenshot({ path: path.join(captureDir, `${prefix}-desktop.png`) });
 
             const rtlPreview = bootstrap
-              ? page.locator('[data-demo-id="demo-bootstrap-2-3-2-select-rtl"]')
+              ? page.locator('[data-demo-id="demo-duostrap-select-rtl"]')
               : previewer;
             const scrollablePreview = bootstrap
-              ? page.locator('[data-demo-id="demo-bootstrap-2-3-2-select-scrollable"]')
+              ? page.locator('[data-demo-id="demo-duostrap-select-scrollable"]')
               : previewer;
             if (bootstrap) {
               for (const example of [rtlPreview, scrollablePreview])
@@ -941,26 +941,26 @@ describe.sequential('actual family Text selection and typography', () => {
         // Keep the original 3xl rem-scaling criterion bound to the authored
         // scale example; the current hero now demonstrates the 2xl exception.
         const previewer =
-          family === 'bootstrap-2-3-2'
-            ? page.locator('[data-demo-id="demo-bootstrap-2-3-2-text-scale"]')
+          family === 'duostrap'
+            ? page.locator('[data-demo-id="demo-duostrap-text-scale"]')
             : hero;
         try {
           await selectRuntime(
             page,
             previewer,
             runtime,
-            family === 'bootstrap-2-3-2'
+            family === 'duostrap'
               ? '[data-pui-root]'
               : `[data-projection-prototype="${family}-text-root"]`,
-            family === 'bootstrap-2-3-2' ? 7 : 4
+            family === 'duostrap' ? 7 : 4
           );
           const textNodes = previewer.locator(
-            family === 'bootstrap-2-3-2'
+            family === 'duostrap'
               ? '.host .pui-runtime-preview-surface [data-pui-root]'
               : `.host [data-projection-prototype="${family}-text-root"]`
           );
           const text =
-            family === 'bootstrap-2-3-2'
+            family === 'duostrap'
               ? textNodes.filter({ hasText: '3xl · Page Title' })
               : textNodes.first();
           await text.scrollIntoViewIfNeeded();
@@ -970,7 +970,7 @@ describe.sequential('actual family Text selection and typography', () => {
             clickCount: 3,
           });
           expect(await page.evaluate(() => getSelection()?.toString())).toContain(
-            family === 'bootstrap-2-3-2' ? '3xl · Page Title' : 'A reusable Text atom'
+            family === 'duostrap' ? '3xl · Page Title' : 'A reusable Text atom'
           );
           const readTypography = () =>
             text.evaluate((node) => {
@@ -984,7 +984,7 @@ describe.sequential('actual family Text selection and typography', () => {
               };
             });
           const normalTypography = await readTypography();
-          // P-BOOTSTRAP-2-3-2-TEXT-PROJECTION selects the standard rem size
+          // P-DUOSTRAP-TEXT-PROJECTION selects the standard rem size
           // except for the explicit 2xl recipe; both 3xl demos use text-3xl.
           expect(normalTypography.fontSize / normalTypography.rootFontSize).toBe(1.875);
           let enlargedTypography: Awaited<ReturnType<typeof readTypography>>;

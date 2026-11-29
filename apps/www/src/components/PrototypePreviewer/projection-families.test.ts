@@ -10,7 +10,7 @@ import {
 } from './projection-families';
 
 type FamilyId = keyof typeof PROJECTION_FAMILY_MANIFESTS;
-const familyIds: FamilyId[] = ['shadcn', 'brutalist', 'bootstrap-2-3-2', 'liquid-glass'];
+const familyIds: FamilyId[] = ['shadcn', 'brutalist', 'duostrap', 'liquid-glass'];
 
 function withoutFamily(manifest: ProjectionFamilyManifest, familyId: string): ProjectionFamilyManifest {
   const families = { ...manifest.families };

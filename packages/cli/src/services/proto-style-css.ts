@@ -673,7 +673,7 @@ const staticUtilities: Record<string, string[]> = {
   'ring-offset-0': ['--pui-ring-offset-width: 0px;'],
   'ring-offset-2': ['--pui-ring-offset-width: 2px;'],
   'ring-offset-background': ['--pui-ring-offset-color: var(--pui-background);'],
-  // Bootstrap 2.3.2 text-capable thumbnail and type scale.
+  // Duostrap text-capable thumbnail and type scale.
   'border-[#ddd]': ['border-color: #ddd;'],
   'shadow-[0_1px_3px_rgb(0_0_0/5.5%)]': [
     '--pui-shadow: 0 1px 3px rgb(0 0 0 / 0.055);',
@@ -883,7 +883,7 @@ const staticUtilities: Record<string, string[]> = {
     'border-bottom-color: rgb(0 0 0 / 0.25);',
     'border-left-color: rgb(0 0 0 / 0.1);',
   ],
-  // Bootstrap 2.3.2 dropdown option highlight and popup elevation.
+  // Duostrap dropdown option highlight and popup elevation.
   'bg-[linear-gradient(#0077b3,#005580)]': [
     'background-color: #006699;',
     'background-image: linear-gradient(to bottom, #0077b3, #005580);',

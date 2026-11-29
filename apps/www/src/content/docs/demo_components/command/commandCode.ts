@@ -239,8 +239,8 @@ const shadcnDialogVue = formatCode(`
 `);
 
 function makeSimpleFamilySnippets(
-  prefix: 'brutalist' | 'bootstrap-2-3-2' | 'liquid-glass',
-  pascal: 'Brutalist' | 'Bootstrap232' | 'LiquidGlass',
+  prefix: 'brutalist' | 'duostrap' | 'liquid-glass',
+  pascal: 'Brutalist' | 'Duostrap' | 'LiquidGlass',
   dialogContentTag: string,
   dialogContentPascal: string
 ) {
@@ -460,10 +460,10 @@ const brutalist = makeSimpleFamilySnippets(
   'BrutalistCommandDialogContent'
 );
 const bootstrap = makeSimpleFamilySnippets(
-  'bootstrap-2-3-2',
-  'Bootstrap232',
-  'bootstrap-2-3-2-dialog-content',
-  'Bootstrap232DialogContent'
+  'duostrap',
+  'Duostrap',
+  'duostrap-dialog-content',
+  'DuostrapDialogContent'
 );
 const liquidGlass = makeSimpleFamilySnippets(
   'liquid-glass',
@@ -564,10 +564,10 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
     'demo-brutalist-command-dialog': brutalist.dialogWc,
     'demo-brutalist-command-shortcuts': brutalist.shortcutsWc,
     'demo-brutalist-command-scrollable': brutalist.inlineWc,
-    'demo-bootstrap-2-3-2-command': bootstrap.inlineWc,
-    'demo-bootstrap-2-3-2-command-dialog': bootstrap.dialogWc,
-    'demo-bootstrap-2-3-2-command-shortcuts': bootstrap.shortcutsWc,
-    'demo-bootstrap-2-3-2-command-scrollable': bootstrap.inlineWc,
+    'demo-duostrap-command': bootstrap.inlineWc,
+    'demo-duostrap-command-dialog': bootstrap.dialogWc,
+    'demo-duostrap-command-shortcuts': bootstrap.shortcutsWc,
+    'demo-duostrap-command-scrollable': bootstrap.inlineWc,
     'demo-liquid-glass-command': liquidGlass.inlineWc,
     'demo-liquid-glass-command-dialog': liquidGlass.dialogWc,
     'demo-liquid-glass-command-shortcuts': liquidGlass.shortcutsWc,
@@ -583,10 +583,10 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
     'demo-brutalist-command-dialog': brutalist.dialogReact,
     'demo-brutalist-command-shortcuts': brutalist.shortcutsReact,
     'demo-brutalist-command-scrollable': brutalist.inlineReact,
-    'demo-bootstrap-2-3-2-command': bootstrap.inlineReact,
-    'demo-bootstrap-2-3-2-command-dialog': bootstrap.dialogReact,
-    'demo-bootstrap-2-3-2-command-shortcuts': bootstrap.shortcutsReact,
-    'demo-bootstrap-2-3-2-command-scrollable': bootstrap.inlineReact,
+    'demo-duostrap-command': bootstrap.inlineReact,
+    'demo-duostrap-command-dialog': bootstrap.dialogReact,
+    'demo-duostrap-command-shortcuts': bootstrap.shortcutsReact,
+    'demo-duostrap-command-scrollable': bootstrap.inlineReact,
     'demo-liquid-glass-command': liquidGlass.inlineReact,
     'demo-liquid-glass-command-dialog': liquidGlass.dialogReact,
     'demo-liquid-glass-command-shortcuts': liquidGlass.shortcutsReact,
@@ -602,10 +602,10 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
     'demo-brutalist-command-dialog': brutalist.dialogVue,
     'demo-brutalist-command-shortcuts': brutalist.shortcutsVue,
     'demo-brutalist-command-scrollable': brutalist.inlineVue,
-    'demo-bootstrap-2-3-2-command': bootstrap.inlineVue,
-    'demo-bootstrap-2-3-2-command-dialog': bootstrap.dialogVue,
-    'demo-bootstrap-2-3-2-command-shortcuts': bootstrap.shortcutsVue,
-    'demo-bootstrap-2-3-2-command-scrollable': bootstrap.inlineVue,
+    'demo-duostrap-command': bootstrap.inlineVue,
+    'demo-duostrap-command-dialog': bootstrap.dialogVue,
+    'demo-duostrap-command-shortcuts': bootstrap.shortcutsVue,
+    'demo-duostrap-command-scrollable': bootstrap.inlineVue,
     'demo-liquid-glass-command': liquidGlass.inlineVue,
     'demo-liquid-glass-command-dialog': liquidGlass.dialogVue,
     'demo-liquid-glass-command-shortcuts': liquidGlass.shortcutsVue,
@@ -621,10 +621,10 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
     'demo-brutalist-command-dialog': brutalist.dialogVue,
     'demo-brutalist-command-shortcuts': brutalist.shortcutsVue,
     'demo-brutalist-command-scrollable': brutalist.inlineVue,
-    'demo-bootstrap-2-3-2-command': bootstrap.inlineVue,
-    'demo-bootstrap-2-3-2-command-dialog': bootstrap.dialogVue,
-    'demo-bootstrap-2-3-2-command-shortcuts': bootstrap.shortcutsVue,
-    'demo-bootstrap-2-3-2-command-scrollable': bootstrap.inlineVue,
+    'demo-duostrap-command': bootstrap.inlineVue,
+    'demo-duostrap-command-dialog': bootstrap.dialogVue,
+    'demo-duostrap-command-shortcuts': bootstrap.shortcutsVue,
+    'demo-duostrap-command-scrollable': bootstrap.inlineVue,
     'demo-liquid-glass-command': liquidGlass.inlineVue,
     'demo-liquid-glass-command-dialog': liquidGlass.dialogVue,
     'demo-liquid-glass-command-shortcuts': liquidGlass.shortcutsVue,

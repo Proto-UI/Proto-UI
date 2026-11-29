@@ -312,7 +312,7 @@ f2carouselPrevious.focusSelf({ reason: 'invalid' });
 const f2carouselNextDisabled: boolean = f2carouselNext.disabled.get();
 // @ts-expect-error Focus reasons are constrained.
 f2carouselNext.focusSelf({ reason: 'invalid' });
-import * as f3resizable from '../../bootstrap-2-3-2/src/resizable';
+import * as f3resizable from '../../duostrap/src/resizable';
 type f3resizableRootProps = ProtoAdapterProps<typeof f3resizable.resizableRoot>;
 type f3resizableRootPropsNotAny = Assert<NotAny<f3resizableRootProps>>;
 declare const f3resizableRoot: ProtoAdapterExposes<typeof f3resizable.resizableRoot>;
@@ -360,7 +360,7 @@ f3resizableRoot.requestResize('1', 45);
 f3resizableRoot.requestValue('50', 'yes');
 const f3resizablePanelSize: number = f3resizablePanel.size.get();
 const f3resizableHandleFocus: boolean = f3resizableHandle.focusVisible.get();
-import * as f3carousel from '../../bootstrap-2-3-2/src/carousel';
+import * as f3carousel from '../../duostrap/src/carousel';
 type f3carouselRootProps = ProtoAdapterProps<typeof f3carousel.carouselRoot>;
 type f3carouselRootPropsNotAny = Assert<NotAny<f3carouselRootProps>>;
 declare const f3carouselRoot: ProtoAdapterExposes<typeof f3carousel.carouselRoot>;

@@ -5,7 +5,7 @@ import button, { asButton } from '../src/button';
 import shadcn from '../../shadcn/src/button';
 import brutalist from '../../brutalist/src/button';
 import liquidGlass from '../../liquid-glass/src/button';
-import bootstrap from '../../bootstrap-2-3-2/src/button';
+import bootstrap from '../../duostrap/src/button';
 
 const hook = definePrototype({
   name: 'test-button-selection-hook',

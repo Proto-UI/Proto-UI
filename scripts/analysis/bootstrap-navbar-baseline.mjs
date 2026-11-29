@@ -25,7 +25,7 @@ const VIEWPORTS = [
 const THEMES = ['light', 'dark'];
 const ENTRIES = [
   { name: 'home', route: '/en/' },
-  { name: 'docs', route: '/en/ui-libraries/bootstrap-2-3-2/button/' },
+  { name: 'docs', route: '/en/ui-libraries/duostrap/button/' },
 ];
 const expectedCases = ENTRIES.flatMap(({ name }) =>
   THEMES.flatMap((theme) => VIEWPORTS.map(({ width }) => `${name}-wc-${theme}-${width}`))
@@ -188,13 +188,13 @@ async function prepare(entry, theme) {
     await page
       .locator(`[id=${JSON.stringify(controlled)}]`)
       .getByRole('option', {
-        name: 'Bootstrap 2.3.2 · WIP',
+        name: 'Duostrap · WIP',
         exact: true,
       })
       .click();
     await page.waitForFunction(() => {
       const root = document.querySelector('[data-homepage-runtime]');
-      return root?.dataset.runtimeState === 'ready' && root.dataset.family === 'bootstrap-2-3-2';
+      return root?.dataset.runtimeState === 'ready' && root.dataset.family === 'duostrap';
     });
   } else {
     await page.locator('[data-docs-site-header][data-site-menu-ready]').waitFor();
@@ -202,7 +202,7 @@ async function prepare(entry, theme) {
   }
   assert.equal(
     await page.locator('html').getAttribute('data-site-library-family'),
-    'bootstrap-2-3-2'
+    'duostrap'
   );
   assert.equal(await page.locator('html').getAttribute('data-theme'), theme);
 }

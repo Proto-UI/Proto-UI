@@ -225,73 +225,73 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
   });
 </script>
     `),
-    'demo-bootstrap-2-3-2-drawer': formatCode(`
-<wc-bootstrap-2-3-2-drawer-root a11y-label="Workspace preferences">
-  <wc-bootstrap-2-3-2-drawer-trigger>Open Drawer</wc-bootstrap-2-3-2-drawer-trigger>
-  <wc-bootstrap-2-3-2-drawer-mask></wc-bootstrap-2-3-2-drawer-mask>
-  <wc-bootstrap-2-3-2-drawer-content side="bottom">
-    <wc-bootstrap-2-3-2-drawer-handle></wc-bootstrap-2-3-2-drawer-handle>
-    <wc-bootstrap-2-3-2-drawer-header>
-      <wc-bootstrap-2-3-2-drawer-title>Workspace Preferences</wc-bootstrap-2-3-2-drawer-title>
-      <wc-bootstrap-2-3-2-drawer-description>
+    'demo-duostrap-drawer': formatCode(`
+<wc-duostrap-drawer-root a11y-label="Workspace preferences">
+  <wc-duostrap-drawer-trigger>Open Drawer</wc-duostrap-drawer-trigger>
+  <wc-duostrap-drawer-mask></wc-duostrap-drawer-mask>
+  <wc-duostrap-drawer-content side="bottom">
+    <wc-duostrap-drawer-handle></wc-duostrap-drawer-handle>
+    <wc-duostrap-drawer-header>
+      <wc-duostrap-drawer-title>Workspace Preferences</wc-duostrap-drawer-title>
+      <wc-duostrap-drawer-description>
         Review default notification and digest rules for this project.
-      </wc-bootstrap-2-3-2-drawer-description>
-    </wc-bootstrap-2-3-2-drawer-header>
+      </wc-duostrap-drawer-description>
+    </wc-duostrap-drawer-header>
     <div class="p-[15px]">Daily digest: Enabled at 09:00 UTC</div>
-    <wc-bootstrap-2-3-2-drawer-footer>
-      <wc-bootstrap-2-3-2-drawer-close>Close</wc-bootstrap-2-3-2-drawer-close>
-    </wc-bootstrap-2-3-2-drawer-footer>
-  </wc-bootstrap-2-3-2-drawer-content>
-</wc-bootstrap-2-3-2-drawer-root>
+    <wc-duostrap-drawer-footer>
+      <wc-duostrap-drawer-close>Close</wc-duostrap-drawer-close>
+    </wc-duostrap-drawer-footer>
+  </wc-duostrap-drawer-content>
+</wc-duostrap-drawer-root>
     `),
-    'demo-bootstrap-2-3-2-drawer-sides': formatCode(`
-<wc-bootstrap-2-3-2-drawer-root a11y-label="Right Drawer">
-  <wc-bootstrap-2-3-2-drawer-trigger>Right</wc-bootstrap-2-3-2-drawer-trigger>
-  <wc-bootstrap-2-3-2-drawer-mask></wc-bootstrap-2-3-2-drawer-mask>
-  <wc-bootstrap-2-3-2-drawer-content side="right">
-    <wc-bootstrap-2-3-2-drawer-handle></wc-bootstrap-2-3-2-drawer-handle>
-    <wc-bootstrap-2-3-2-drawer-header>
-      <wc-bootstrap-2-3-2-drawer-title>Right Drawer</wc-bootstrap-2-3-2-drawer-title>
-      <wc-bootstrap-2-3-2-drawer-description>Slides in from the right edge.</wc-bootstrap-2-3-2-drawer-description>
-    </wc-bootstrap-2-3-2-drawer-header>
-    <wc-bootstrap-2-3-2-drawer-footer>
-      <wc-bootstrap-2-3-2-drawer-close>Close</wc-bootstrap-2-3-2-drawer-close>
-    </wc-bootstrap-2-3-2-drawer-footer>
-  </wc-bootstrap-2-3-2-drawer-content>
-</wc-bootstrap-2-3-2-drawer-root>
+    'demo-duostrap-drawer-sides': formatCode(`
+<wc-duostrap-drawer-root a11y-label="Right Drawer">
+  <wc-duostrap-drawer-trigger>Right</wc-duostrap-drawer-trigger>
+  <wc-duostrap-drawer-mask></wc-duostrap-drawer-mask>
+  <wc-duostrap-drawer-content side="right">
+    <wc-duostrap-drawer-handle></wc-duostrap-drawer-handle>
+    <wc-duostrap-drawer-header>
+      <wc-duostrap-drawer-title>Right Drawer</wc-duostrap-drawer-title>
+      <wc-duostrap-drawer-description>Slides in from the right edge.</wc-duostrap-drawer-description>
+    </wc-duostrap-drawer-header>
+    <wc-duostrap-drawer-footer>
+      <wc-duostrap-drawer-close>Close</wc-duostrap-drawer-close>
+    </wc-duostrap-drawer-footer>
+  </wc-duostrap-drawer-content>
+</wc-duostrap-drawer-root>
     `),
-    'demo-bootstrap-2-3-2-drawer-scroll': formatCode(`
-<wc-bootstrap-2-3-2-drawer-root a11y-label="System activity log">
-  <wc-bootstrap-2-3-2-drawer-trigger>Scrollable Content</wc-bootstrap-2-3-2-drawer-trigger>
-  <wc-bootstrap-2-3-2-drawer-mask></wc-bootstrap-2-3-2-drawer-mask>
-  <wc-bootstrap-2-3-2-drawer-content side="bottom">
-    <wc-bootstrap-2-3-2-drawer-handle></wc-bootstrap-2-3-2-drawer-handle>
-    <wc-bootstrap-2-3-2-drawer-header>
-      <wc-bootstrap-2-3-2-drawer-title>System Activity Log</wc-bootstrap-2-3-2-drawer-title>
-    </wc-bootstrap-2-3-2-drawer-header>
+    'demo-duostrap-drawer-scroll': formatCode(`
+<wc-duostrap-drawer-root a11y-label="System activity log">
+  <wc-duostrap-drawer-trigger>Scrollable Content</wc-duostrap-drawer-trigger>
+  <wc-duostrap-drawer-mask></wc-duostrap-drawer-mask>
+  <wc-duostrap-drawer-content side="bottom">
+    <wc-duostrap-drawer-handle></wc-duostrap-drawer-handle>
+    <wc-duostrap-drawer-header>
+      <wc-duostrap-drawer-title>System Activity Log</wc-duostrap-drawer-title>
+    </wc-duostrap-drawer-header>
     <div class="flex-1 overflow-y-auto p-[15px] space-y-2">
       <!-- Scrollable log entries -->
     </div>
-    <wc-bootstrap-2-3-2-drawer-footer>
-      <wc-bootstrap-2-3-2-drawer-close>Close</wc-bootstrap-2-3-2-drawer-close>
-    </wc-bootstrap-2-3-2-drawer-footer>
-  </wc-bootstrap-2-3-2-drawer-content>
-</wc-bootstrap-2-3-2-drawer-root>
+    <wc-duostrap-drawer-footer>
+      <wc-duostrap-drawer-close>Close</wc-duostrap-drawer-close>
+    </wc-duostrap-drawer-footer>
+  </wc-duostrap-drawer-content>
+</wc-duostrap-drawer-root>
     `),
-    'demo-bootstrap-2-3-2-drawer-snap': formatCode(`
-<wc-bootstrap-2-3-2-drawer-root a11y-label="Snap points drawer">
-  <wc-bootstrap-2-3-2-drawer-trigger>Open Snap Drawer</wc-bootstrap-2-3-2-drawer-trigger>
-  <wc-bootstrap-2-3-2-drawer-mask></wc-bootstrap-2-3-2-drawer-mask>
-  <wc-bootstrap-2-3-2-drawer-content id="bootstrap-snap-content" side="bottom">
-    <wc-bootstrap-2-3-2-drawer-handle a11y-label="Resize drawer height"></wc-bootstrap-2-3-2-drawer-handle>
-    <wc-bootstrap-2-3-2-drawer-header>
-      <wc-bootstrap-2-3-2-drawer-title>Snap Points</wc-bootstrap-2-3-2-drawer-title>
-    </wc-bootstrap-2-3-2-drawer-header>
-    <wc-bootstrap-2-3-2-drawer-footer>
-      <wc-bootstrap-2-3-2-drawer-close>Close</wc-bootstrap-2-3-2-drawer-close>
-    </wc-bootstrap-2-3-2-drawer-footer>
-  </wc-bootstrap-2-3-2-drawer-content>
-</wc-bootstrap-2-3-2-drawer-root>
+    'demo-duostrap-drawer-snap': formatCode(`
+<wc-duostrap-drawer-root a11y-label="Snap points drawer">
+  <wc-duostrap-drawer-trigger>Open Snap Drawer</wc-duostrap-drawer-trigger>
+  <wc-duostrap-drawer-mask></wc-duostrap-drawer-mask>
+  <wc-duostrap-drawer-content id="bootstrap-snap-content" side="bottom">
+    <wc-duostrap-drawer-handle a11y-label="Resize drawer height"></wc-duostrap-drawer-handle>
+    <wc-duostrap-drawer-header>
+      <wc-duostrap-drawer-title>Snap Points</wc-duostrap-drawer-title>
+    </wc-duostrap-drawer-header>
+    <wc-duostrap-drawer-footer>
+      <wc-duostrap-drawer-close>Close</wc-duostrap-drawer-close>
+    </wc-duostrap-drawer-footer>
+  </wc-duostrap-drawer-content>
+</wc-duostrap-drawer-root>
 <script type="module">
   import { setElementProps } from '@proto.ui/adapter-web-component';
   setElementProps(document.querySelector('#bootstrap-snap-content'), {
@@ -301,19 +301,19 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
   });
 </script>
     `),
-    'demo-bootstrap-2-3-2-drawer-sizing': formatCode(`
-<wc-bootstrap-2-3-2-drawer-root a11y-label="Custom sized drawer">
-  <wc-bootstrap-2-3-2-drawer-trigger>Custom Size &amp; Locked Drag</wc-bootstrap-2-3-2-drawer-trigger>
-  <wc-bootstrap-2-3-2-drawer-mask></wc-bootstrap-2-3-2-drawer-mask>
-  <wc-bootstrap-2-3-2-drawer-content id="bootstrap-sized-content" side="right">
-    <wc-bootstrap-2-3-2-drawer-header>
-      <wc-bootstrap-2-3-2-drawer-title>Inspector Panel</wc-bootstrap-2-3-2-drawer-title>
-    </wc-bootstrap-2-3-2-drawer-header>
-    <wc-bootstrap-2-3-2-drawer-footer>
-      <wc-bootstrap-2-3-2-drawer-close>Close</wc-bootstrap-2-3-2-drawer-close>
-    </wc-bootstrap-2-3-2-drawer-footer>
-  </wc-bootstrap-2-3-2-drawer-content>
-</wc-bootstrap-2-3-2-drawer-root>
+    'demo-duostrap-drawer-sizing': formatCode(`
+<wc-duostrap-drawer-root a11y-label="Custom sized drawer">
+  <wc-duostrap-drawer-trigger>Custom Size &amp; Locked Drag</wc-duostrap-drawer-trigger>
+  <wc-duostrap-drawer-mask></wc-duostrap-drawer-mask>
+  <wc-duostrap-drawer-content id="bootstrap-sized-content" side="right">
+    <wc-duostrap-drawer-header>
+      <wc-duostrap-drawer-title>Inspector Panel</wc-duostrap-drawer-title>
+    </wc-duostrap-drawer-header>
+    <wc-duostrap-drawer-footer>
+      <wc-duostrap-drawer-close>Close</wc-duostrap-drawer-close>
+    </wc-duostrap-drawer-footer>
+  </wc-duostrap-drawer-content>
+</wc-duostrap-drawer-root>
 <script type="module">
   import { setElementProps } from '@proto.ui/adapter-web-component';
   setElementProps(document.querySelector('#bootstrap-sized-content'), {
@@ -785,7 +785,7 @@ export function BrutalistDrawerSizingDemo() {
   );
 }
     `),
-    'demo-bootstrap-2-3-2-drawer': formatCode(`
+    'demo-duostrap-drawer': formatCode(`
 import {
   BootstrapDrawerRoot,
   BootstrapDrawerTrigger,
@@ -821,7 +821,7 @@ export function BootstrapDrawerDemo() {
   );
 }
     `),
-    'demo-bootstrap-2-3-2-drawer-sides': formatCode(`
+    'demo-duostrap-drawer-sides': formatCode(`
 import {
   BootstrapDrawerRoot,
   BootstrapDrawerTrigger,
@@ -852,7 +852,7 @@ export function BootstrapDrawerSidesDemo() {
   );
 }
     `),
-    'demo-bootstrap-2-3-2-drawer-scroll': formatCode(`
+    'demo-duostrap-drawer-scroll': formatCode(`
 import {
   BootstrapDrawerRoot,
   BootstrapDrawerTrigger,
@@ -884,7 +884,7 @@ export function BootstrapDrawerScrollDemo() {
   );
 }
     `),
-    'demo-bootstrap-2-3-2-drawer-snap': formatCode(`
+    'demo-duostrap-drawer-snap': formatCode(`
 import {
   BootstrapDrawerRoot,
   BootstrapDrawerTrigger,
@@ -915,7 +915,7 @@ export function BootstrapDrawerSnapDemo() {
   );
 }
     `),
-    'demo-bootstrap-2-3-2-drawer-sizing': formatCode(`
+    'demo-duostrap-drawer-sizing': formatCode(`
 import {
   BootstrapDrawerRoot,
   BootstrapDrawerTrigger,
@@ -1422,7 +1422,7 @@ import {
   </BrutalistDrawerRoot>
 </template>
     `),
-    'demo-bootstrap-2-3-2-drawer': formatCode(`
+    'demo-duostrap-drawer': formatCode(`
 <script setup lang="ts">
 import {
   BootstrapDrawerRoot,
@@ -1453,7 +1453,7 @@ import {
   </BootstrapDrawerRoot>
 </template>
     `),
-    'demo-bootstrap-2-3-2-drawer-sides': formatCode(`
+    'demo-duostrap-drawer-sides': formatCode(`
 <script setup lang="ts">
 import {
   BootstrapDrawerRoot,
@@ -1482,7 +1482,7 @@ import {
   </BootstrapDrawerRoot>
 </template>
     `),
-    'demo-bootstrap-2-3-2-drawer-scroll': formatCode(`
+    'demo-duostrap-drawer-scroll': formatCode(`
 <script setup lang="ts">
 import {
   BootstrapDrawerRoot,
@@ -1512,7 +1512,7 @@ import {
   </BootstrapDrawerRoot>
 </template>
     `),
-    'demo-bootstrap-2-3-2-drawer-snap': formatCode(`
+    'demo-duostrap-drawer-snap': formatCode(`
 <script setup lang="ts">
 import {
   BootstrapDrawerRoot,
@@ -1543,7 +1543,7 @@ import {
   </BootstrapDrawerRoot>
 </template>
     `),
-    'demo-bootstrap-2-3-2-drawer-sizing': formatCode(`
+    'demo-duostrap-drawer-sizing': formatCode(`
 <script setup lang="ts">
 import {
   BootstrapDrawerRoot,
@@ -2162,7 +2162,7 @@ export default {
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-drawer': formatCode(`
+    'demo-duostrap-drawer': formatCode(`
 <template>
   <BootstrapDrawerRoot a11yLabel="Workspace preferences">
     <BootstrapDrawerTrigger>Open Drawer</BootstrapDrawerTrigger>
@@ -2204,7 +2204,7 @@ export default {
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-drawer-sides': formatCode(`
+    'demo-duostrap-drawer-sides': formatCode(`
 <template>
   <BootstrapDrawerRoot a11yLabel="Right Drawer">
     <BootstrapDrawerTrigger>Right</BootstrapDrawerTrigger>
@@ -2246,7 +2246,7 @@ export default {
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-drawer-scroll': formatCode(`
+    'demo-duostrap-drawer-scroll': formatCode(`
 <template>
   <BootstrapDrawerRoot a11yLabel="System activity log">
     <BootstrapDrawerTrigger>Scrollable Content</BootstrapDrawerTrigger>
@@ -2289,7 +2289,7 @@ export default {
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-drawer-snap': formatCode(`
+    'demo-duostrap-drawer-snap': formatCode(`
 <template>
   <BootstrapDrawerRoot a11yLabel="Snap points drawer">
     <BootstrapDrawerTrigger>Open Snap Drawer</BootstrapDrawerTrigger>
@@ -2334,7 +2334,7 @@ export default {
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-drawer-sizing': formatCode(`
+    'demo-duostrap-drawer-sizing': formatCode(`
 <template>
   <BootstrapDrawerRoot a11yLabel="Custom sized drawer">
     <BootstrapDrawerTrigger>Custom Size &amp; Locked Drag</BootstrapDrawerTrigger>

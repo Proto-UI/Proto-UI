@@ -3,10 +3,10 @@ import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-comp
 import * as base from '../src/slider';
 import * as shadcn from '../../shadcn/src/slider';
 import * as brutalist from '../../brutalist/src/slider';
-import * as bootstrap from '../../bootstrap-2-3-2/src/slider';
+import * as bootstrap from '../../duostrap/src/slider';
 import * as glass from '../../liquid-glass/src/slider';
 import { fieldRoot } from '../src/field';
-const families = { base, shadcn, brutalist, 'bootstrap-2-3-2': bootstrap, 'liquid-glass': glass };
+const families = { base, shadcn, brutalist, 'duostrap': bootstrap, 'liquid-glass': glass };
 for (const group of Object.values(families))
   for (const p of Object.values(group))
     if (typeof p === 'object' && p && 'setup' in p) AdaptToWebComponent(p as any);

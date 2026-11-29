@@ -54,7 +54,7 @@ describe('site Shadcn control bridge', () => {
     expect(trigger.getAttribute('aria-labelledby')).toBe('runtime-label');
   });
 
-  it.each(['shadcn', 'bootstrap-2-3-2'])(
+  it.each(['shadcn', 'duostrap'])(
     'registers and seeds complete %s parts without overriding family placement',
     async (family) => {
       const root = document.createElement(`wc-${family}-select-root`) as SiteSelectRoot;
@@ -503,10 +503,10 @@ it('maps a legacy ghost alias to the existing public Brutalist surface variant',
 
 it('retains the Bootstrap theme command intent when its public size has normalized to default', async () => {
   document.body.innerHTML =
-    '<header data-site-header><wc-bootstrap-2-3-2-button data-site-button data-theme-toggle data-header-button-size="icon" data-variant="default" data-size="default">Theme</wc-bootstrap-2-3-2-button></header>';
+    '<header data-site-header><wc-duostrap-button data-site-button data-theme-toggle data-header-button-size="icon" data-variant="default" data-size="default">Theme</wc-duostrap-button></header>';
   initSiteShadcnControls(document);
   await settle();
-  const button = document.querySelector<HTMLElement>('wc-bootstrap-2-3-2-button')!;
+  const button = document.querySelector<HTMLElement>('wc-duostrap-button')!;
   const tokens = button.getAttribute('data-pui-style')!.split(' ');
   expect(button.getAttribute('role')).toBe('button');
   expect(tokens).toContain('bg-transparent');
@@ -516,7 +516,7 @@ it('retains the Bootstrap theme command intent when its public size has normaliz
   const identity = button;
   initSiteShadcnControls(document);
   await settle();
-  expect(document.querySelector('wc-bootstrap-2-3-2-button')).toBe(identity);
+  expect(document.querySelector('wc-duostrap-button')).toBe(identity);
   expect(button.getAttribute('data-pui-style')!.split(' ')).toEqual(tokens);
 });
 

@@ -2,9 +2,9 @@ import { afterEach, expect, it } from 'vitest';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import * as shadcn from '../../shadcn/src/calendar';
 import * as brutalist from '../../brutalist/src/calendar';
-import * as bootstrap from '../../bootstrap-2-3-2/src/calendar';
+import * as bootstrap from '../../duostrap/src/calendar';
 import * as liquid from '../../liquid-glass/src/calendar';
-const families = { shadcn, brutalist, 'bootstrap-2-3-2': bootstrap, 'liquid-glass': liquid };
+const families = { shadcn, brutalist, 'duostrap': bootstrap, 'liquid-glass': liquid };
 const roots: HTMLElement[] = [];
 const flush = async () => {
   for (let i = 0; i < 24; i++) await Promise.resolve();

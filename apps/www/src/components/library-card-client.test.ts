@@ -211,7 +211,7 @@ it('keeps the candidate native action recipe when projecting native facts', asyn
   await flush();
 });
 
-it.each(['shadcn', 'brutalist', 'bootstrap-2-3-2', 'liquid-glass'] as const)(
+it.each(['shadcn', 'brutalist', 'duostrap', 'liquid-glass'] as const)(
   'preserves the %s body/caption weight recipe through real WC enhancement',
   async (family) => {
     const owner = document.createElement('article');

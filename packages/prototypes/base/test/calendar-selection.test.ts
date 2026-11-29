@@ -6,8 +6,8 @@ import * as shadcn from '../../shadcn/src/calendar';
 import * as shadcnPicker from '../../shadcn/src/date-picker';
 import * as brutalist from '../../brutalist/src/calendar';
 import * as brutalistPicker from '../../brutalist/src/date-picker';
-import * as bootstrap from '../../bootstrap-2-3-2/src/calendar';
-import * as bootstrapPicker from '../../bootstrap-2-3-2/src/date-picker';
+import * as bootstrap from '../../duostrap/src/calendar';
+import * as bootstrapPicker from '../../duostrap/src/date-picker';
 import * as liquid from '../../liquid-glass/src/calendar';
 import * as liquidPicker from '../../liquid-glass/src/date-picker';
 import { calendarRangeNights, isCalendarRange, isCalendarValues } from '../src/calendar/selection';
@@ -16,7 +16,7 @@ const families = [
   { name: 'base', calendar: base, picker: basePicker },
   { name: 'shadcn', calendar: shadcn, picker: shadcnPicker },
   { name: 'brutalist', calendar: brutalist, picker: brutalistPicker },
-  { name: 'bootstrap-2-3-2', calendar: bootstrap, picker: bootstrapPicker },
+  { name: 'duostrap', calendar: bootstrap, picker: bootstrapPicker },
   { name: 'liquid-glass', calendar: liquid, picker: liquidPicker },
 ];
 for (const family of families) {

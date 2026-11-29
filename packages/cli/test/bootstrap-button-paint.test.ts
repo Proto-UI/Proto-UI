@@ -13,7 +13,7 @@ import {
   bootstrapButtonPressedFill,
   bootstrapButtonRaised,
   bootstrapButtonPressed,
-} from '../../prototypes/bootstrap-2-3-2/src/button/paint';
+} from '../../prototypes/duostrap/src/button/paint';
 
 // Independent fixed-source values: twbs/bootstrap v2.3.2 compiled CSS:3198-3559.
 const cases = [

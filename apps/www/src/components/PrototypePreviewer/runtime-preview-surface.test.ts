@@ -7,7 +7,7 @@ import { PROJECTION_FAMILY_MANIFESTS, type ProjectionFamilyManifest } from './pr
 import { registerPrototype } from './registry';
 import { renderDemo } from './demo-renderer';
 import { registerPreviewMaterialProvider } from './preview-material-provider';
-import bootstrapDialog from '../../content/docs/demo-bootstrap-2-3-2-dialog.demo';
+import bootstrapDialog from '../../content/docs/demo-duostrap-dialog.demo';
 import Toggle from '../../../../../packages/prototypes/shadcn/src/toggle/toggle.proto';
 
 // Exercise the real adapters with the repository's installed framework versions.
@@ -90,7 +90,7 @@ describe('RuntimeBox canvas composition', () => {
   });
 
   it('admits the authored Bootstrap Dialog with its complete runtime recipe', () => {
-    const family = 'bootstrap-2-3-2';
+    const family = 'duostrap';
     const surface = createRuntimePreviewSurface(bootstrapDialog, family);
     const recipe = runtimePreviewRecipe(family, 'dialog');
     assertProjectionRecipeClosure(surface.demo.root, recipe.prototypeIds, recipe.id);
@@ -123,7 +123,7 @@ describe('RuntimeBox canvas composition', () => {
     }
   });
 
-  for (const family of ['bootstrap-2-3-2', 'liquid-glass'] as const) {
+  for (const family of ['duostrap', 'liquid-glass'] as const) {
     for (const runtime of ['wc', 'react', 'vue', 'vue2'] as const) {
       it(`${family}/${runtime}: owns a neutral partial-family canvas without aliasing Shadcn or the demonstrated Button`, async () => {
         const prototype =
@@ -132,7 +132,7 @@ describe('RuntimeBox canvas composition', () => {
                 await import('../../../../../packages/prototypes/liquid-glass/src/button/button.proto')
               ).default
             : (
-                await import('../../../../../packages/prototypes/bootstrap-2-3-2/src/button/button.proto')
+                await import('../../../../../packages/prototypes/duostrap/src/button/button.proto')
               ).default;
         registerPrototype(`${family}-button`, prototype);
         let context!: DemoSetupContext;
@@ -203,7 +203,7 @@ describe('RuntimeBox canvas composition', () => {
           await vi.waitFor(() => expect(button.getAttribute('role')).toBe('button'));
           const tokens = frame.getAttribute('data-pui-style') ?? '';
           const paintTokens = tokens.split(/\s+/);
-          if (family === 'bootstrap-2-3-2') {
+          if (family === 'duostrap') {
             expect(paintTokens).toContain('border');
             expect(paintTokens).toContain('rounded-[4px]');
             expect(paintTokens).not.toContain('rounded-xl');

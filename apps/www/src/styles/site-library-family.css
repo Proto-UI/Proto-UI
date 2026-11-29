@@ -182,8 +182,8 @@
 
 /* The Bootstrap page uses its own explicit dark adaptation, independently of
    the preserved Shadcn bank used while staging another projection family. */
-:root[data-site-library-family='bootstrap-2-3-2'],
-[data-site-family-scope][data-site-library-family='bootstrap-2-3-2'] {
+:root[data-site-library-family='duostrap'],
+[data-site-family-scope][data-site-library-family='duostrap'] {
   --site-surface-radius: 4px;
   --site-surface-border-width: 1px;
   --docs-code-radius: 4px;
@@ -208,7 +208,7 @@
   --docs-code-radius: 0px;
 }
 
-[data-projection-family='bootstrap-2-3-2'] {
+[data-projection-family='duostrap'] {
   --site-surface-radius: 4px;
   --site-surface-border-width: 1px;
   --docs-code-radius: 4px;

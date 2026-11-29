@@ -113,50 +113,50 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
   <wc-brutalist-button>Send message</wc-brutalist-button>
 </div>
     `),
-    'demo-bootstrap-2-3-2-textarea': formatCode(`
-<wc-bootstrap-2-3-2-textarea-root
+    'demo-duostrap-textarea': formatCode(`
+<wc-duostrap-textarea-root
   placeholder="Type your message here."
   aria-label="Message"
   rows="4"
-></wc-bootstrap-2-3-2-textarea-root>
+></wc-duostrap-textarea-root>
     `),
-    'demo-bootstrap-2-3-2-textarea-field': formatCode(`
-<wc-bootstrap-2-3-2-field-root>
-  <wc-bootstrap-2-3-2-field-label>Message</wc-bootstrap-2-3-2-field-label>
-  <wc-bootstrap-2-3-2-field-textarea
+    'demo-duostrap-textarea-field': formatCode(`
+<wc-duostrap-field-root>
+  <wc-duostrap-field-label>Message</wc-duostrap-field-label>
+  <wc-duostrap-field-textarea
     placeholder="Type your message here."
     rows="4"
-  ></wc-bootstrap-2-3-2-field-textarea>
-  <wc-bootstrap-2-3-2-field-description>Enter your message below.</wc-bootstrap-2-3-2-field-description>
-</wc-bootstrap-2-3-2-field-root>
+  ></wc-duostrap-field-textarea>
+  <wc-duostrap-field-description>Enter your message below.</wc-duostrap-field-description>
+</wc-duostrap-field-root>
     `),
-    'demo-bootstrap-2-3-2-textarea-disabled': formatCode(`
-<wc-bootstrap-2-3-2-field-root disabled>
-  <wc-bootstrap-2-3-2-field-label>Message</wc-bootstrap-2-3-2-field-label>
-  <wc-bootstrap-2-3-2-field-textarea
+    'demo-duostrap-textarea-disabled': formatCode(`
+<wc-duostrap-field-root disabled>
+  <wc-duostrap-field-label>Message</wc-duostrap-field-label>
+  <wc-duostrap-field-textarea
     placeholder="Type your message here."
     rows="3"
-  ></wc-bootstrap-2-3-2-field-textarea>
-</wc-bootstrap-2-3-2-field-root>
+  ></wc-duostrap-field-textarea>
+</wc-duostrap-field-root>
     `),
-    'demo-bootstrap-2-3-2-textarea-invalid': formatCode(`
-<wc-bootstrap-2-3-2-field-root invalid>
-  <wc-bootstrap-2-3-2-field-label>Message</wc-bootstrap-2-3-2-field-label>
-  <wc-bootstrap-2-3-2-field-textarea
+    'demo-duostrap-textarea-invalid': formatCode(`
+<wc-duostrap-field-root invalid>
+  <wc-duostrap-field-label>Message</wc-duostrap-field-label>
+  <wc-duostrap-field-textarea
     placeholder="Type your message here."
     rows="3"
-  ></wc-bootstrap-2-3-2-field-textarea>
-  <wc-bootstrap-2-3-2-field-error></wc-bootstrap-2-3-2-field-error>
-</wc-bootstrap-2-3-2-field-root>
+  ></wc-duostrap-field-textarea>
+  <wc-duostrap-field-error></wc-duostrap-field-error>
+</wc-duostrap-field-root>
     `),
-    'demo-bootstrap-2-3-2-textarea-button': formatCode(`
+    'demo-duostrap-textarea-button': formatCode(`
 <div class="flex flex-col items-start gap-2">
-  <wc-bootstrap-2-3-2-textarea-root
+  <wc-duostrap-textarea-root
     placeholder="Type your message here."
     aria-label="Message"
     rows="3"
-  ></wc-bootstrap-2-3-2-textarea-root>
-  <wc-bootstrap-2-3-2-button>Send message</wc-bootstrap-2-3-2-button>
+  ></wc-duostrap-textarea-root>
+  <wc-duostrap-button>Send message</wc-duostrap-button>
 </div>
     `),
     'demo-liquid-glass-textarea': formatCode(`
@@ -418,12 +418,12 @@ export function BrutalistTextareaButtonDemo() {
   );
 }
     `),
-    'demo-bootstrap-2-3-2-textarea': formatCode(`
-import { Bootstrap232TextareaRoot } from '../proto-ui/components/react';
+    'demo-duostrap-textarea': formatCode(`
+import { DuostrapTextareaRoot } from '../proto-ui/components/react';
 
 export function BootstrapTextareaDemo() {
   return (
-    <Bootstrap232TextareaRoot
+    <DuostrapTextareaRoot
       placeholder="Type your message here."
       ariaLabel="Message"
       rows={4}
@@ -431,70 +431,70 @@ export function BootstrapTextareaDemo() {
   );
 }
     `),
-    'demo-bootstrap-2-3-2-textarea-field': formatCode(`
+    'demo-duostrap-textarea-field': formatCode(`
 import {
-  Bootstrap232FieldDescription,
-  Bootstrap232FieldLabel,
-  Bootstrap232FieldRoot,
-  Bootstrap232FieldTextarea,
+  DuostrapFieldDescription,
+  DuostrapFieldLabel,
+  DuostrapFieldRoot,
+  DuostrapFieldTextarea,
 } from '../proto-ui/components/react';
 
 export function BootstrapTextareaFieldDemo() {
   return (
-    <Bootstrap232FieldRoot>
-      <Bootstrap232FieldLabel>Message</Bootstrap232FieldLabel>
-      <Bootstrap232FieldTextarea placeholder="Type your message here." rows={4} />
-      <Bootstrap232FieldDescription>Enter your message below.</Bootstrap232FieldDescription>
-    </Bootstrap232FieldRoot>
+    <DuostrapFieldRoot>
+      <DuostrapFieldLabel>Message</DuostrapFieldLabel>
+      <DuostrapFieldTextarea placeholder="Type your message here." rows={4} />
+      <DuostrapFieldDescription>Enter your message below.</DuostrapFieldDescription>
+    </DuostrapFieldRoot>
   );
 }
     `),
-    'demo-bootstrap-2-3-2-textarea-disabled': formatCode(`
+    'demo-duostrap-textarea-disabled': formatCode(`
 import {
-  Bootstrap232FieldLabel,
-  Bootstrap232FieldRoot,
-  Bootstrap232FieldTextarea,
+  DuostrapFieldLabel,
+  DuostrapFieldRoot,
+  DuostrapFieldTextarea,
 } from '../proto-ui/components/react';
 
 export function BootstrapTextareaDisabledDemo() {
   return (
-    <Bootstrap232FieldRoot disabled>
-      <Bootstrap232FieldLabel>Message</Bootstrap232FieldLabel>
-      <Bootstrap232FieldTextarea placeholder="Type your message here." rows={3} />
-    </Bootstrap232FieldRoot>
+    <DuostrapFieldRoot disabled>
+      <DuostrapFieldLabel>Message</DuostrapFieldLabel>
+      <DuostrapFieldTextarea placeholder="Type your message here." rows={3} />
+    </DuostrapFieldRoot>
   );
 }
     `),
-    'demo-bootstrap-2-3-2-textarea-invalid': formatCode(`
+    'demo-duostrap-textarea-invalid': formatCode(`
 import {
-  Bootstrap232FieldError,
-  Bootstrap232FieldLabel,
-  Bootstrap232FieldRoot,
-  Bootstrap232FieldTextarea,
+  DuostrapFieldError,
+  DuostrapFieldLabel,
+  DuostrapFieldRoot,
+  DuostrapFieldTextarea,
 } from '../proto-ui/components/react';
 
 export function BootstrapTextareaInvalidDemo() {
   return (
-    <Bootstrap232FieldRoot invalid errors={['Please enter a valid message.']}>
-      <Bootstrap232FieldLabel>Message</Bootstrap232FieldLabel>
-      <Bootstrap232FieldTextarea placeholder="Type your message here." rows={3} />
-      <Bootstrap232FieldError />
-    </Bootstrap232FieldRoot>
+    <DuostrapFieldRoot invalid errors={['Please enter a valid message.']}>
+      <DuostrapFieldLabel>Message</DuostrapFieldLabel>
+      <DuostrapFieldTextarea placeholder="Type your message here." rows={3} />
+      <DuostrapFieldError />
+    </DuostrapFieldRoot>
   );
 }
     `),
-    'demo-bootstrap-2-3-2-textarea-button': formatCode(`
-import { Bootstrap232Button, Bootstrap232TextareaRoot } from '../proto-ui/components/react';
+    'demo-duostrap-textarea-button': formatCode(`
+import { DuostrapButton, DuostrapTextareaRoot } from '../proto-ui/components/react';
 
 export function BootstrapTextareaButtonDemo() {
   return (
     <div className="flex flex-col items-start gap-2">
-      <Bootstrap232TextareaRoot
+      <DuostrapTextareaRoot
         placeholder="Type your message here."
         ariaLabel="Message"
         rows={3}
       />
-      <Bootstrap232Button>Send message</Bootstrap232Button>
+      <DuostrapButton>Send message</DuostrapButton>
     </div>
   );
 }
@@ -791,84 +791,84 @@ import { BrutalistButton, BrutalistTextareaRoot } from '../proto-ui/components/v
   </div>
 </template>
     `),
-    'demo-bootstrap-2-3-2-textarea': formatCode(`
+    'demo-duostrap-textarea': formatCode(`
 <script setup lang="ts">
-import { Bootstrap232TextareaRoot } from '../proto-ui/components/vue';
+import { DuostrapTextareaRoot } from '../proto-ui/components/vue';
 </script>
 
 <template>
-  <Bootstrap232TextareaRoot
+  <DuostrapTextareaRoot
     placeholder="Type your message here."
     ariaLabel="Message"
     :rows="4"
   />
 </template>
     `),
-    'demo-bootstrap-2-3-2-textarea-field': formatCode(`
+    'demo-duostrap-textarea-field': formatCode(`
 <script setup lang="ts">
 import {
-  Bootstrap232FieldDescription,
-  Bootstrap232FieldLabel,
-  Bootstrap232FieldRoot,
-  Bootstrap232FieldTextarea,
+  DuostrapFieldDescription,
+  DuostrapFieldLabel,
+  DuostrapFieldRoot,
+  DuostrapFieldTextarea,
 } from '../proto-ui/components/vue';
 </script>
 
 <template>
-  <Bootstrap232FieldRoot>
-    <Bootstrap232FieldLabel>Message</Bootstrap232FieldLabel>
-    <Bootstrap232FieldTextarea placeholder="Type your message here." :rows="4" />
-    <Bootstrap232FieldDescription>Enter your message below.</Bootstrap232FieldDescription>
-  </Bootstrap232FieldRoot>
+  <DuostrapFieldRoot>
+    <DuostrapFieldLabel>Message</DuostrapFieldLabel>
+    <DuostrapFieldTextarea placeholder="Type your message here." :rows="4" />
+    <DuostrapFieldDescription>Enter your message below.</DuostrapFieldDescription>
+  </DuostrapFieldRoot>
 </template>
     `),
-    'demo-bootstrap-2-3-2-textarea-disabled': formatCode(`
+    'demo-duostrap-textarea-disabled': formatCode(`
 <script setup lang="ts">
 import {
-  Bootstrap232FieldLabel,
-  Bootstrap232FieldRoot,
-  Bootstrap232FieldTextarea,
+  DuostrapFieldLabel,
+  DuostrapFieldRoot,
+  DuostrapFieldTextarea,
 } from '../proto-ui/components/vue';
 </script>
 
 <template>
-  <Bootstrap232FieldRoot disabled>
-    <Bootstrap232FieldLabel>Message</Bootstrap232FieldLabel>
-    <Bootstrap232FieldTextarea placeholder="Type your message here." :rows="3" />
-  </Bootstrap232FieldRoot>
+  <DuostrapFieldRoot disabled>
+    <DuostrapFieldLabel>Message</DuostrapFieldLabel>
+    <DuostrapFieldTextarea placeholder="Type your message here." :rows="3" />
+  </DuostrapFieldRoot>
 </template>
     `),
-    'demo-bootstrap-2-3-2-textarea-invalid': formatCode(`
+    'demo-duostrap-textarea-invalid': formatCode(`
 <script setup lang="ts">
 import {
-  Bootstrap232FieldError,
-  Bootstrap232FieldLabel,
-  Bootstrap232FieldRoot,
-  Bootstrap232FieldTextarea,
+  DuostrapFieldError,
+  DuostrapFieldLabel,
+  DuostrapFieldRoot,
+  DuostrapFieldTextarea,
 } from '../proto-ui/components/vue';
 </script>
 
 <template>
-  <Bootstrap232FieldRoot invalid :errors="['Please enter a valid message.']">
-    <Bootstrap232FieldLabel>Message</Bootstrap232FieldLabel>
-    <Bootstrap232FieldTextarea placeholder="Type your message here." :rows="3" />
-    <Bootstrap232FieldError />
-  </Bootstrap232FieldRoot>
+  <DuostrapFieldRoot invalid :errors="['Please enter a valid message.']">
+    <DuostrapFieldLabel>Message</DuostrapFieldLabel>
+    <DuostrapFieldTextarea placeholder="Type your message here." :rows="3" />
+    <DuostrapFieldError />
+  </DuostrapFieldRoot>
 </template>
     `),
-    'demo-bootstrap-2-3-2-textarea-button': formatCode(`
+    'demo-duostrap-textarea-button': formatCode(`
 <script setup lang="ts">
-import { Bootstrap232Button, Bootstrap232TextareaRoot } from '../proto-ui/components/vue';
+import { DuostrapButton, DuostrapTextareaRoot } from '../proto-ui/components/vue';
 </script>
 
 <template>
   <div class="flex flex-col items-start gap-2">
-    <Bootstrap232TextareaRoot
+    <DuostrapTextareaRoot
       placeholder="Type your message here."
       ariaLabel="Message"
       :rows="3"
     />
-    <Bootstrap232Button>Send message</Bootstrap232Button>
+    <DuostrapButton>Send message</DuostrapButton>
   </div>
 </template>
     `),
@@ -1241,9 +1241,9 @@ export default {
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-textarea': formatCode(`
+    'demo-duostrap-textarea': formatCode(`
 <template>
-  <Bootstrap232TextareaRoot
+  <DuostrapTextareaRoot
     placeholder="Type your message here."
     ariaLabel="Message"
     :rows="4"
@@ -1251,108 +1251,108 @@ export default {
 </template>
 
 <script>
-import { Bootstrap232TextareaRoot } from '../proto-ui/components/vue2';
+import { DuostrapTextareaRoot } from '../proto-ui/components/vue2';
 
 export default {
-  components: { Bootstrap232TextareaRoot },
+  components: { DuostrapTextareaRoot },
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-textarea-field': formatCode(`
+    'demo-duostrap-textarea-field': formatCode(`
 <template>
-  <Bootstrap232FieldRoot>
-    <Bootstrap232FieldLabel>Message</Bootstrap232FieldLabel>
-    <Bootstrap232FieldTextarea placeholder="Type your message here." :rows="4" />
-    <Bootstrap232FieldDescription>Enter your message below.</Bootstrap232FieldDescription>
-  </Bootstrap232FieldRoot>
+  <DuostrapFieldRoot>
+    <DuostrapFieldLabel>Message</DuostrapFieldLabel>
+    <DuostrapFieldTextarea placeholder="Type your message here." :rows="4" />
+    <DuostrapFieldDescription>Enter your message below.</DuostrapFieldDescription>
+  </DuostrapFieldRoot>
 </template>
 
 <script>
 import {
-  Bootstrap232FieldDescription,
-  Bootstrap232FieldLabel,
-  Bootstrap232FieldRoot,
-  Bootstrap232FieldTextarea,
+  DuostrapFieldDescription,
+  DuostrapFieldLabel,
+  DuostrapFieldRoot,
+  DuostrapFieldTextarea,
 } from '../proto-ui/components/vue2';
 
 export default {
   components: {
-    Bootstrap232FieldDescription,
-    Bootstrap232FieldLabel,
-    Bootstrap232FieldRoot,
-    Bootstrap232FieldTextarea,
+    DuostrapFieldDescription,
+    DuostrapFieldLabel,
+    DuostrapFieldRoot,
+    DuostrapFieldTextarea,
   },
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-textarea-disabled': formatCode(`
+    'demo-duostrap-textarea-disabled': formatCode(`
 <template>
-  <Bootstrap232FieldRoot disabled>
-    <Bootstrap232FieldLabel>Message</Bootstrap232FieldLabel>
-    <Bootstrap232FieldTextarea placeholder="Type your message here." :rows="3" />
-  </Bootstrap232FieldRoot>
+  <DuostrapFieldRoot disabled>
+    <DuostrapFieldLabel>Message</DuostrapFieldLabel>
+    <DuostrapFieldTextarea placeholder="Type your message here." :rows="3" />
+  </DuostrapFieldRoot>
 </template>
 
 <script>
 import {
-  Bootstrap232FieldLabel,
-  Bootstrap232FieldRoot,
-  Bootstrap232FieldTextarea,
+  DuostrapFieldLabel,
+  DuostrapFieldRoot,
+  DuostrapFieldTextarea,
 } from '../proto-ui/components/vue2';
 
 export default {
   components: {
-    Bootstrap232FieldLabel,
-    Bootstrap232FieldRoot,
-    Bootstrap232FieldTextarea,
+    DuostrapFieldLabel,
+    DuostrapFieldRoot,
+    DuostrapFieldTextarea,
   },
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-textarea-invalid': formatCode(`
+    'demo-duostrap-textarea-invalid': formatCode(`
 <template>
-  <Bootstrap232FieldRoot invalid :errors="['Please enter a valid message.']">
-    <Bootstrap232FieldLabel>Message</Bootstrap232FieldLabel>
-    <Bootstrap232FieldTextarea placeholder="Type your message here." :rows="3" />
-    <Bootstrap232FieldError />
-  </Bootstrap232FieldRoot>
+  <DuostrapFieldRoot invalid :errors="['Please enter a valid message.']">
+    <DuostrapFieldLabel>Message</DuostrapFieldLabel>
+    <DuostrapFieldTextarea placeholder="Type your message here." :rows="3" />
+    <DuostrapFieldError />
+  </DuostrapFieldRoot>
 </template>
 
 <script>
 import {
-  Bootstrap232FieldError,
-  Bootstrap232FieldLabel,
-  Bootstrap232FieldRoot,
-  Bootstrap232FieldTextarea,
+  DuostrapFieldError,
+  DuostrapFieldLabel,
+  DuostrapFieldRoot,
+  DuostrapFieldTextarea,
 } from '../proto-ui/components/vue2';
 
 export default {
   components: {
-    Bootstrap232FieldError,
-    Bootstrap232FieldLabel,
-    Bootstrap232FieldRoot,
-    Bootstrap232FieldTextarea,
+    DuostrapFieldError,
+    DuostrapFieldLabel,
+    DuostrapFieldRoot,
+    DuostrapFieldTextarea,
   },
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-textarea-button': formatCode(`
+    'demo-duostrap-textarea-button': formatCode(`
 <template>
   <div class="flex flex-col items-start gap-2">
-    <Bootstrap232TextareaRoot
+    <DuostrapTextareaRoot
       placeholder="Type your message here."
       ariaLabel="Message"
       :rows="3"
     />
-    <Bootstrap232Button>Send message</Bootstrap232Button>
+    <DuostrapButton>Send message</DuostrapButton>
   </div>
 </template>
 
 <script>
-import { Bootstrap232Button, Bootstrap232TextareaRoot } from '../proto-ui/components/vue2';
+import { DuostrapButton, DuostrapTextareaRoot } from '../proto-ui/components/vue2';
 
 export default {
-  components: { Bootstrap232Button, Bootstrap232TextareaRoot },
+  components: { DuostrapButton, DuostrapTextareaRoot },
 };
 </script>
     `),

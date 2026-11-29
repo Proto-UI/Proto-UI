@@ -232,16 +232,16 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
   toast.addEventListener('openChange', (e) => setElementProps(toast, { open: e.detail.open }));
 </script>
     `),
-    'demo-bootstrap-2-3-2-toast': formatCode(`
-<proto-ui-bootstrap-2-3-2-button id="bs-toast-trigger">Show Toast</proto-ui-bootstrap-2-3-2-button>
-<proto-ui-bootstrap-2-3-2-toast-viewport>
-  <proto-ui-bootstrap-2-3-2-toast-root id="bs-toast-root">
-    <proto-ui-bootstrap-2-3-2-toast-close>×</proto-ui-bootstrap-2-3-2-toast-close>
-    <proto-ui-bootstrap-2-3-2-toast-title>Event has been created</proto-ui-bootstrap-2-3-2-toast-title>
-    <proto-ui-bootstrap-2-3-2-toast-description>Sunday, December 03, 2023 at 9:00 AM</proto-ui-bootstrap-2-3-2-toast-description>
-    <proto-ui-bootstrap-2-3-2-toast-action>Undo</proto-ui-bootstrap-2-3-2-toast-action>
-  </proto-ui-bootstrap-2-3-2-toast-root>
-</proto-ui-bootstrap-2-3-2-toast-viewport>
+    'demo-duostrap-toast': formatCode(`
+<proto-ui-duostrap-button id="bs-toast-trigger">Show Toast</proto-ui-duostrap-button>
+<proto-ui-duostrap-toast-viewport>
+  <proto-ui-duostrap-toast-root id="bs-toast-root">
+    <proto-ui-duostrap-toast-close>×</proto-ui-duostrap-toast-close>
+    <proto-ui-duostrap-toast-title>Event has been created</proto-ui-duostrap-toast-title>
+    <proto-ui-duostrap-toast-description>Sunday, December 03, 2023 at 9:00 AM</proto-ui-duostrap-toast-description>
+    <proto-ui-duostrap-toast-action>Undo</proto-ui-duostrap-toast-action>
+  </proto-ui-duostrap-toast-root>
+</proto-ui-duostrap-toast-viewport>
 <script type="module">
   import { setElementProps } from '@proto.ui/adapter-web-component';
   const root = document.querySelector('#bs-toast-root');
@@ -249,15 +249,15 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
   document.querySelector('#bs-toast-trigger').addEventListener('click', () => root.getExposes().openToast());
 </script>
     `),
-    'demo-bootstrap-2-3-2-toast-variants': formatCode(`
-<proto-ui-bootstrap-2-3-2-button id="bs-info-btn">Info</proto-ui-bootstrap-2-3-2-button>
-<proto-ui-bootstrap-2-3-2-toast-viewport>
-  <proto-ui-bootstrap-2-3-2-toast-root id="bs-info-toast">
-    <proto-ui-bootstrap-2-3-2-toast-close>×</proto-ui-bootstrap-2-3-2-toast-close>
-    <proto-ui-bootstrap-2-3-2-toast-title>Heads up!</proto-ui-bootstrap-2-3-2-toast-title>
-    <proto-ui-bootstrap-2-3-2-toast-description>Arrive 10 minutes before the session starts.</proto-ui-bootstrap-2-3-2-toast-description>
-  </proto-ui-bootstrap-2-3-2-toast-root>
-</proto-ui-bootstrap-2-3-2-toast-viewport>
+    'demo-duostrap-toast-variants': formatCode(`
+<proto-ui-duostrap-button id="bs-info-btn">Info</proto-ui-duostrap-button>
+<proto-ui-duostrap-toast-viewport>
+  <proto-ui-duostrap-toast-root id="bs-info-toast">
+    <proto-ui-duostrap-toast-close>×</proto-ui-duostrap-toast-close>
+    <proto-ui-duostrap-toast-title>Heads up!</proto-ui-duostrap-toast-title>
+    <proto-ui-duostrap-toast-description>Arrive 10 minutes before the session starts.</proto-ui-duostrap-toast-description>
+  </proto-ui-duostrap-toast-root>
+</proto-ui-duostrap-toast-viewport>
 <script type="module">
   import { setElementProps } from '@proto.ui/adapter-web-component';
   const toast = document.querySelector('#bs-info-toast');
@@ -265,16 +265,16 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
   document.querySelector('#bs-info-btn').addEventListener('click', () => toast.getExposes().openToast());
 </script>
     `),
-    'demo-bootstrap-2-3-2-toast-action': formatCode(`
-<proto-ui-bootstrap-2-3-2-button id="bs-schedule">Schedule Meeting</proto-ui-bootstrap-2-3-2-button>
-<proto-ui-bootstrap-2-3-2-toast-viewport>
-  <proto-ui-bootstrap-2-3-2-toast-root id="bs-scheduled">
-    <proto-ui-bootstrap-2-3-2-toast-close>×</proto-ui-bootstrap-2-3-2-toast-close>
-    <proto-ui-bootstrap-2-3-2-toast-title>Meeting scheduled</proto-ui-bootstrap-2-3-2-toast-title>
-    <proto-ui-bootstrap-2-3-2-toast-description>Design review set for Tuesday at 2:00 PM.</proto-ui-bootstrap-2-3-2-toast-description>
-    <proto-ui-bootstrap-2-3-2-toast-action>Undo</proto-ui-bootstrap-2-3-2-toast-action>
-  </proto-ui-bootstrap-2-3-2-toast-root>
-</proto-ui-bootstrap-2-3-2-toast-viewport>
+    'demo-duostrap-toast-action': formatCode(`
+<proto-ui-duostrap-button id="bs-schedule">Schedule Meeting</proto-ui-duostrap-button>
+<proto-ui-duostrap-toast-viewport>
+  <proto-ui-duostrap-toast-root id="bs-scheduled">
+    <proto-ui-duostrap-toast-close>×</proto-ui-duostrap-toast-close>
+    <proto-ui-duostrap-toast-title>Meeting scheduled</proto-ui-duostrap-toast-title>
+    <proto-ui-duostrap-toast-description>Design review set for Tuesday at 2:00 PM.</proto-ui-duostrap-toast-description>
+    <proto-ui-duostrap-toast-action>Undo</proto-ui-duostrap-toast-action>
+  </proto-ui-duostrap-toast-root>
+</proto-ui-duostrap-toast-viewport>
 <script type="module">
   import { setElementProps } from '@proto.ui/adapter-web-component';
   const toast = document.querySelector('#bs-scheduled');
@@ -282,15 +282,15 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
   document.querySelector('#bs-schedule').addEventListener('click', () => toast.getExposes().openToast());
 </script>
     `),
-    'demo-bootstrap-2-3-2-toast-persistent': formatCode(`
-<proto-ui-bootstrap-2-3-2-button id="bs-open">Show Persistent Toast</proto-ui-bootstrap-2-3-2-button>
-<proto-ui-bootstrap-2-3-2-toast-viewport>
-  <proto-ui-bootstrap-2-3-2-toast-root id="bs-persistent">
-    <proto-ui-bootstrap-2-3-2-toast-close>×</proto-ui-bootstrap-2-3-2-toast-close>
-    <proto-ui-bootstrap-2-3-2-toast-title>Connection lost</proto-ui-bootstrap-2-3-2-toast-title>
-    <proto-ui-bootstrap-2-3-2-toast-description>Changes are paused until you reconnect or dismiss this notice.</proto-ui-bootstrap-2-3-2-toast-description>
-  </proto-ui-bootstrap-2-3-2-toast-root>
-</proto-ui-bootstrap-2-3-2-toast-viewport>
+    'demo-duostrap-toast-persistent': formatCode(`
+<proto-ui-duostrap-button id="bs-open">Show Persistent Toast</proto-ui-duostrap-button>
+<proto-ui-duostrap-toast-viewport>
+  <proto-ui-duostrap-toast-root id="bs-persistent">
+    <proto-ui-duostrap-toast-close>×</proto-ui-duostrap-toast-close>
+    <proto-ui-duostrap-toast-title>Connection lost</proto-ui-duostrap-toast-title>
+    <proto-ui-duostrap-toast-description>Changes are paused until you reconnect or dismiss this notice.</proto-ui-duostrap-toast-description>
+  </proto-ui-duostrap-toast-root>
+</proto-ui-duostrap-toast-viewport>
 <script type="module">
   import { setElementProps } from '@proto.ui/adapter-web-component';
   const toast = document.querySelector('#bs-persistent');
@@ -745,16 +745,16 @@ export function BrutalistToastPersistentDemo() {
   );
 }
     `),
-    'demo-bootstrap-2-3-2-toast': formatCode(`
+    'demo-duostrap-toast': formatCode(`
 import { useState } from 'react';
 import {
-  Bootstrap232Button,
-  Bootstrap232ToastViewport,
-  Bootstrap232ToastRoot,
-  Bootstrap232ToastClose,
-  Bootstrap232ToastTitle,
-  Bootstrap232ToastDescription,
-  Bootstrap232ToastAction,
+  DuostrapButton,
+  DuostrapToastViewport,
+  DuostrapToastRoot,
+  DuostrapToastClose,
+  DuostrapToastTitle,
+  DuostrapToastDescription,
+  DuostrapToastAction,
 } from '../proto-ui/components/react';
 
 export function BootstrapToastDemo() {
@@ -762,28 +762,28 @@ export function BootstrapToastDemo() {
 
   return (
     <>
-      <Bootstrap232Button onClick={() => setOpen(true)}>Show Toast</Bootstrap232Button>
-      <Bootstrap232ToastViewport a11yLabel="Notifications">
-        <Bootstrap232ToastRoot open={open} duration={5000} onOpenChange={({ open: next }) => setOpen(next)}>
-          <Bootstrap232ToastClose>×</Bootstrap232ToastClose>
-          <Bootstrap232ToastTitle>Event has been created</Bootstrap232ToastTitle>
-          <Bootstrap232ToastDescription>Sunday, December 03, 2023 at 9:00 AM</Bootstrap232ToastDescription>
-          <Bootstrap232ToastAction>Undo</Bootstrap232ToastAction>
-        </Bootstrap232ToastRoot>
-      </Bootstrap232ToastViewport>
+      <DuostrapButton onClick={() => setOpen(true)}>Show Toast</DuostrapButton>
+      <DuostrapToastViewport a11yLabel="Notifications">
+        <DuostrapToastRoot open={open} duration={5000} onOpenChange={({ open: next }) => setOpen(next)}>
+          <DuostrapToastClose>×</DuostrapToastClose>
+          <DuostrapToastTitle>Event has been created</DuostrapToastTitle>
+          <DuostrapToastDescription>Sunday, December 03, 2023 at 9:00 AM</DuostrapToastDescription>
+          <DuostrapToastAction>Undo</DuostrapToastAction>
+        </DuostrapToastRoot>
+      </DuostrapToastViewport>
     </>
   );
 }
     `),
-    'demo-bootstrap-2-3-2-toast-variants': formatCode(`
+    'demo-duostrap-toast-variants': formatCode(`
 import { useState } from 'react';
 import {
-  Bootstrap232Button,
-  Bootstrap232ToastViewport,
-  Bootstrap232ToastRoot,
-  Bootstrap232ToastClose,
-  Bootstrap232ToastTitle,
-  Bootstrap232ToastDescription,
+  DuostrapButton,
+  DuostrapToastViewport,
+  DuostrapToastRoot,
+  DuostrapToastClose,
+  DuostrapToastTitle,
+  DuostrapToastDescription,
 } from '../proto-ui/components/react';
 
 export function BootstrapToastVariantsDemo() {
@@ -793,37 +793,37 @@ export function BootstrapToastVariantsDemo() {
     <>
       <div className="flex flex-wrap gap-2">
         {(['default', 'info', 'success', 'error'] as const).map((item) => (
-          <Bootstrap232Button key={item} onClick={() => setVariant(item)}>
+          <DuostrapButton key={item} onClick={() => setVariant(item)}>
             {item === 'default' ? 'Warning' : item[0].toUpperCase() + item.slice(1)}
-          </Bootstrap232Button>
+          </DuostrapButton>
         ))}
       </div>
-      <Bootstrap232ToastViewport a11yLabel="Alert notifications">
-        <Bootstrap232ToastRoot
+      <DuostrapToastViewport a11yLabel="Alert notifications">
+        <DuostrapToastRoot
           open={variant !== null}
           variant={variant ?? 'default'}
           politeness={variant === 'error' ? 'assertive' : 'polite'}
           onOpenChange={({ open }) => !open && setVariant(null)}
         >
-          <Bootstrap232ToastClose>×</Bootstrap232ToastClose>
-          <Bootstrap232ToastTitle>Alert notice</Bootstrap232ToastTitle>
-          <Bootstrap232ToastDescription>Bootstrap 2.3.2 variant: {variant ?? 'default'}</Bootstrap232ToastDescription>
-        </Bootstrap232ToastRoot>
-      </Bootstrap232ToastViewport>
+          <DuostrapToastClose>×</DuostrapToastClose>
+          <DuostrapToastTitle>Alert notice</DuostrapToastTitle>
+          <DuostrapToastDescription>Duostrap variant: {variant ?? 'default'}</DuostrapToastDescription>
+        </DuostrapToastRoot>
+      </DuostrapToastViewport>
     </>
   );
 }
     `),
-    'demo-bootstrap-2-3-2-toast-action': formatCode(`
+    'demo-duostrap-toast-action': formatCode(`
 import { useState } from 'react';
 import {
-  Bootstrap232Button,
-  Bootstrap232ToastViewport,
-  Bootstrap232ToastRoot,
-  Bootstrap232ToastClose,
-  Bootstrap232ToastTitle,
-  Bootstrap232ToastDescription,
-  Bootstrap232ToastAction,
+  DuostrapButton,
+  DuostrapToastViewport,
+  DuostrapToastRoot,
+  DuostrapToastClose,
+  DuostrapToastTitle,
+  DuostrapToastDescription,
+  DuostrapToastAction,
 } from '../proto-ui/components/react';
 
 export function BootstrapToastActionDemo() {
@@ -831,28 +831,28 @@ export function BootstrapToastActionDemo() {
 
   return (
     <>
-      <Bootstrap232Button onClick={() => setOpen(true)}>Schedule Meeting</Bootstrap232Button>
-      <Bootstrap232ToastViewport>
-        <Bootstrap232ToastRoot open={open} duration={6000} variant="info" onOpenChange={({ open: next }) => setOpen(next)}>
-          <Bootstrap232ToastClose>×</Bootstrap232ToastClose>
-          <Bootstrap232ToastTitle>Meeting scheduled</Bootstrap232ToastTitle>
-          <Bootstrap232ToastDescription>Design review set for Tuesday at 2:00 PM.</Bootstrap232ToastDescription>
-          <Bootstrap232ToastAction onAction={() => setOpen(false)}>Undo</Bootstrap232ToastAction>
-        </Bootstrap232ToastRoot>
-      </Bootstrap232ToastViewport>
+      <DuostrapButton onClick={() => setOpen(true)}>Schedule Meeting</DuostrapButton>
+      <DuostrapToastViewport>
+        <DuostrapToastRoot open={open} duration={6000} variant="info" onOpenChange={({ open: next }) => setOpen(next)}>
+          <DuostrapToastClose>×</DuostrapToastClose>
+          <DuostrapToastTitle>Meeting scheduled</DuostrapToastTitle>
+          <DuostrapToastDescription>Design review set for Tuesday at 2:00 PM.</DuostrapToastDescription>
+          <DuostrapToastAction onAction={() => setOpen(false)}>Undo</DuostrapToastAction>
+        </DuostrapToastRoot>
+      </DuostrapToastViewport>
     </>
   );
 }
     `),
-    'demo-bootstrap-2-3-2-toast-persistent': formatCode(`
+    'demo-duostrap-toast-persistent': formatCode(`
 import { useState } from 'react';
 import {
-  Bootstrap232Button,
-  Bootstrap232ToastViewport,
-  Bootstrap232ToastRoot,
-  Bootstrap232ToastClose,
-  Bootstrap232ToastTitle,
-  Bootstrap232ToastDescription,
+  DuostrapButton,
+  DuostrapToastViewport,
+  DuostrapToastRoot,
+  DuostrapToastClose,
+  DuostrapToastTitle,
+  DuostrapToastDescription,
 } from '../proto-ui/components/react';
 
 export function BootstrapToastPersistentDemo() {
@@ -860,20 +860,20 @@ export function BootstrapToastPersistentDemo() {
 
   return (
     <>
-      <Bootstrap232Button onClick={() => setOpen(true)}>Show Persistent Toast</Bootstrap232Button>
-      <Bootstrap232ToastViewport>
-        <Bootstrap232ToastRoot
+      <DuostrapButton onClick={() => setOpen(true)}>Show Persistent Toast</DuostrapButton>
+      <DuostrapToastViewport>
+        <DuostrapToastRoot
           open={open}
           duration={0}
           politeness="assertive"
           variant="error"
           onOpenChange={({ open: next }) => setOpen(next)}
         >
-          <Bootstrap232ToastClose>×</Bootstrap232ToastClose>
-          <Bootstrap232ToastTitle>Connection lost</Bootstrap232ToastTitle>
-          <Bootstrap232ToastDescription>Changes are paused until you reconnect or dismiss this notice.</Bootstrap232ToastDescription>
-        </Bootstrap232ToastRoot>
-      </Bootstrap232ToastViewport>
+          <DuostrapToastClose>×</DuostrapToastClose>
+          <DuostrapToastTitle>Connection lost</DuostrapToastTitle>
+          <DuostrapToastDescription>Changes are paused until you reconnect or dismiss this notice.</DuostrapToastDescription>
+        </DuostrapToastRoot>
+      </DuostrapToastViewport>
     </>
   );
 }
@@ -1320,44 +1320,44 @@ const open = ref(false);
   </BrutalistToastViewport>
 </template>
     `),
-    'demo-bootstrap-2-3-2-toast': formatCode(`
+    'demo-duostrap-toast': formatCode(`
 <script setup lang="ts">
 import { ref } from 'vue';
 import {
-  Bootstrap232Button,
-  Bootstrap232ToastViewport,
-  Bootstrap232ToastRoot,
-  Bootstrap232ToastClose,
-  Bootstrap232ToastTitle,
-  Bootstrap232ToastDescription,
-  Bootstrap232ToastAction,
+  DuostrapButton,
+  DuostrapToastViewport,
+  DuostrapToastRoot,
+  DuostrapToastClose,
+  DuostrapToastTitle,
+  DuostrapToastDescription,
+  DuostrapToastAction,
 } from '../proto-ui/components/vue';
 
 const open = ref(false);
 </script>
 
 <template>
-  <Bootstrap232Button @click="open = true">Show Toast</Bootstrap232Button>
-  <Bootstrap232ToastViewport>
-    <Bootstrap232ToastRoot :open="open" :duration="5000" @open-change="open = $event.open">
-      <Bootstrap232ToastClose>×</Bootstrap232ToastClose>
-      <Bootstrap232ToastTitle>Event has been created</Bootstrap232ToastTitle>
-      <Bootstrap232ToastDescription>Sunday, December 03, 2023 at 9:00 AM</Bootstrap232ToastDescription>
-      <Bootstrap232ToastAction>Undo</Bootstrap232ToastAction>
-    </Bootstrap232ToastRoot>
-  </Bootstrap232ToastViewport>
+  <DuostrapButton @click="open = true">Show Toast</DuostrapButton>
+  <DuostrapToastViewport>
+    <DuostrapToastRoot :open="open" :duration="5000" @open-change="open = $event.open">
+      <DuostrapToastClose>×</DuostrapToastClose>
+      <DuostrapToastTitle>Event has been created</DuostrapToastTitle>
+      <DuostrapToastDescription>Sunday, December 03, 2023 at 9:00 AM</DuostrapToastDescription>
+      <DuostrapToastAction>Undo</DuostrapToastAction>
+    </DuostrapToastRoot>
+  </DuostrapToastViewport>
 </template>
     `),
-    'demo-bootstrap-2-3-2-toast-variants': formatCode(`
+    'demo-duostrap-toast-variants': formatCode(`
 <script setup lang="ts">
 import { ref } from 'vue';
 import {
-  Bootstrap232Button,
-  Bootstrap232ToastViewport,
-  Bootstrap232ToastRoot,
-  Bootstrap232ToastClose,
-  Bootstrap232ToastTitle,
-  Bootstrap232ToastDescription,
+  DuostrapButton,
+  DuostrapToastViewport,
+  DuostrapToastRoot,
+  DuostrapToastClose,
+  DuostrapToastTitle,
+  DuostrapToastDescription,
 } from '../proto-ui/components/vue';
 
 const variant = ref<'default' | 'info' | 'success' | 'error' | null>(null);
@@ -1365,72 +1365,72 @@ const variant = ref<'default' | 'info' | 'success' | 'error' | null>(null);
 
 <template>
   <div class="flex flex-wrap gap-2">
-    <Bootstrap232Button @click="variant = 'default'">Warning</Bootstrap232Button>
-    <Bootstrap232Button @click="variant = 'info'">Info</Bootstrap232Button>
-    <Bootstrap232Button @click="variant = 'success'">Success</Bootstrap232Button>
-    <Bootstrap232Button @click="variant = 'error'">Error</Bootstrap232Button>
+    <DuostrapButton @click="variant = 'default'">Warning</DuostrapButton>
+    <DuostrapButton @click="variant = 'info'">Info</DuostrapButton>
+    <DuostrapButton @click="variant = 'success'">Success</DuostrapButton>
+    <DuostrapButton @click="variant = 'error'">Error</DuostrapButton>
   </div>
-  <Bootstrap232ToastViewport>
-    <Bootstrap232ToastRoot :open="variant !== null" :variant="variant ?? 'default'" @open-change="if (!$event.open) variant = null">
-      <Bootstrap232ToastClose>×</Bootstrap232ToastClose>
-      <Bootstrap232ToastTitle>Alert notice</Bootstrap232ToastTitle>
-      <Bootstrap232ToastDescription>Variant: {{ variant ?? 'default' }}</Bootstrap232ToastDescription>
-    </Bootstrap232ToastRoot>
-  </Bootstrap232ToastViewport>
+  <DuostrapToastViewport>
+    <DuostrapToastRoot :open="variant !== null" :variant="variant ?? 'default'" @open-change="if (!$event.open) variant = null">
+      <DuostrapToastClose>×</DuostrapToastClose>
+      <DuostrapToastTitle>Alert notice</DuostrapToastTitle>
+      <DuostrapToastDescription>Variant: {{ variant ?? 'default' }}</DuostrapToastDescription>
+    </DuostrapToastRoot>
+  </DuostrapToastViewport>
 </template>
     `),
-    'demo-bootstrap-2-3-2-toast-action': formatCode(`
+    'demo-duostrap-toast-action': formatCode(`
 <script setup lang="ts">
 import { ref } from 'vue';
 import {
-  Bootstrap232Button,
-  Bootstrap232ToastViewport,
-  Bootstrap232ToastRoot,
-  Bootstrap232ToastClose,
-  Bootstrap232ToastTitle,
-  Bootstrap232ToastDescription,
-  Bootstrap232ToastAction,
+  DuostrapButton,
+  DuostrapToastViewport,
+  DuostrapToastRoot,
+  DuostrapToastClose,
+  DuostrapToastTitle,
+  DuostrapToastDescription,
+  DuostrapToastAction,
 } from '../proto-ui/components/vue';
 
 const open = ref(false);
 </script>
 
 <template>
-  <Bootstrap232Button @click="open = true">Schedule Meeting</Bootstrap232Button>
-  <Bootstrap232ToastViewport>
-    <Bootstrap232ToastRoot :open="open" :duration="6000" variant="info" @open-change="open = $event.open">
-      <Bootstrap232ToastClose>×</Bootstrap232ToastClose>
-      <Bootstrap232ToastTitle>Meeting scheduled</Bootstrap232ToastTitle>
-      <Bootstrap232ToastDescription>Design review set for Tuesday at 2:00 PM.</Bootstrap232ToastDescription>
-      <Bootstrap232ToastAction @action="open = false">Undo</Bootstrap232ToastAction>
-    </Bootstrap232ToastRoot>
-  </Bootstrap232ToastViewport>
+  <DuostrapButton @click="open = true">Schedule Meeting</DuostrapButton>
+  <DuostrapToastViewport>
+    <DuostrapToastRoot :open="open" :duration="6000" variant="info" @open-change="open = $event.open">
+      <DuostrapToastClose>×</DuostrapToastClose>
+      <DuostrapToastTitle>Meeting scheduled</DuostrapToastTitle>
+      <DuostrapToastDescription>Design review set for Tuesday at 2:00 PM.</DuostrapToastDescription>
+      <DuostrapToastAction @action="open = false">Undo</DuostrapToastAction>
+    </DuostrapToastRoot>
+  </DuostrapToastViewport>
 </template>
     `),
-    'demo-bootstrap-2-3-2-toast-persistent': formatCode(`
+    'demo-duostrap-toast-persistent': formatCode(`
 <script setup lang="ts">
 import { ref } from 'vue';
 import {
-  Bootstrap232Button,
-  Bootstrap232ToastViewport,
-  Bootstrap232ToastRoot,
-  Bootstrap232ToastClose,
-  Bootstrap232ToastTitle,
-  Bootstrap232ToastDescription,
+  DuostrapButton,
+  DuostrapToastViewport,
+  DuostrapToastRoot,
+  DuostrapToastClose,
+  DuostrapToastTitle,
+  DuostrapToastDescription,
 } from '../proto-ui/components/vue';
 
 const open = ref(false);
 </script>
 
 <template>
-  <Bootstrap232Button @click="open = true">Show Persistent Toast</Bootstrap232Button>
-  <Bootstrap232ToastViewport>
-    <Bootstrap232ToastRoot :open="open" :duration="0" politeness="assertive" variant="error" @open-change="open = $event.open">
-      <Bootstrap232ToastClose>×</Bootstrap232ToastClose>
-      <Bootstrap232ToastTitle>Connection lost</Bootstrap232ToastTitle>
-      <Bootstrap232ToastDescription>Changes are paused until you reconnect or dismiss this notice.</Bootstrap232ToastDescription>
-    </Bootstrap232ToastRoot>
-  </Bootstrap232ToastViewport>
+  <DuostrapButton @click="open = true">Show Persistent Toast</DuostrapButton>
+  <DuostrapToastViewport>
+    <DuostrapToastRoot :open="open" :duration="0" politeness="assertive" variant="error" @open-change="open = $event.open">
+      <DuostrapToastClose>×</DuostrapToastClose>
+      <DuostrapToastTitle>Connection lost</DuostrapToastTitle>
+      <DuostrapToastDescription>Changes are paused until you reconnect or dismiss this notice.</DuostrapToastDescription>
+    </DuostrapToastRoot>
+  </DuostrapToastViewport>
 </template>
     `),
     'demo-liquid-glass-toast': formatCode(`
@@ -1968,41 +1968,41 @@ export default {
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-toast': formatCode(`
+    'demo-duostrap-toast': formatCode(`
 <template>
   <div>
-    <Bootstrap232Button @click="open = true">Show Toast</Bootstrap232Button>
-    <Bootstrap232ToastViewport>
-      <Bootstrap232ToastRoot :open="open" :duration="5000" @openChange="open = $event.open">
-        <Bootstrap232ToastClose>×</Bootstrap232ToastClose>
-        <Bootstrap232ToastTitle>Event has been created</Bootstrap232ToastTitle>
-        <Bootstrap232ToastDescription>Sunday, December 03, 2023 at 9:00 AM</Bootstrap232ToastDescription>
-        <Bootstrap232ToastAction>Undo</Bootstrap232ToastAction>
-      </Bootstrap232ToastRoot>
-    </Bootstrap232ToastViewport>
+    <DuostrapButton @click="open = true">Show Toast</DuostrapButton>
+    <DuostrapToastViewport>
+      <DuostrapToastRoot :open="open" :duration="5000" @openChange="open = $event.open">
+        <DuostrapToastClose>×</DuostrapToastClose>
+        <DuostrapToastTitle>Event has been created</DuostrapToastTitle>
+        <DuostrapToastDescription>Sunday, December 03, 2023 at 9:00 AM</DuostrapToastDescription>
+        <DuostrapToastAction>Undo</DuostrapToastAction>
+      </DuostrapToastRoot>
+    </DuostrapToastViewport>
   </div>
 </template>
 
 <script>
 import {
-  Bootstrap232Button,
-  Bootstrap232ToastViewport,
-  Bootstrap232ToastRoot,
-  Bootstrap232ToastClose,
-  Bootstrap232ToastTitle,
-  Bootstrap232ToastDescription,
-  Bootstrap232ToastAction,
+  DuostrapButton,
+  DuostrapToastViewport,
+  DuostrapToastRoot,
+  DuostrapToastClose,
+  DuostrapToastTitle,
+  DuostrapToastDescription,
+  DuostrapToastAction,
 } from '../proto-ui/components/vue2';
 
 export default {
   components: {
-    Bootstrap232Button,
-    Bootstrap232ToastViewport,
-    Bootstrap232ToastRoot,
-    Bootstrap232ToastClose,
-    Bootstrap232ToastTitle,
-    Bootstrap232ToastDescription,
-    Bootstrap232ToastAction,
+    DuostrapButton,
+    DuostrapToastViewport,
+    DuostrapToastRoot,
+    DuostrapToastClose,
+    DuostrapToastTitle,
+    DuostrapToastDescription,
+    DuostrapToastAction,
   },
   data() {
     return { open: false };
@@ -2010,38 +2010,38 @@ export default {
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-toast-variants': formatCode(`
+    'demo-duostrap-toast-variants': formatCode(`
 <template>
   <div>
-    <Bootstrap232Button @click="variant = 'info'">Info</Bootstrap232Button>
-    <Bootstrap232ToastViewport>
-      <Bootstrap232ToastRoot :open="variant !== null" :variant="variant || 'default'" @openChange="if (!$event.open) variant = null">
-        <Bootstrap232ToastClose>×</Bootstrap232ToastClose>
-        <Bootstrap232ToastTitle>Alert notice</Bootstrap232ToastTitle>
-        <Bootstrap232ToastDescription>Variant: {{ variant || 'default' }}</Bootstrap232ToastDescription>
-      </Bootstrap232ToastRoot>
-    </Bootstrap232ToastViewport>
+    <DuostrapButton @click="variant = 'info'">Info</DuostrapButton>
+    <DuostrapToastViewport>
+      <DuostrapToastRoot :open="variant !== null" :variant="variant || 'default'" @openChange="if (!$event.open) variant = null">
+        <DuostrapToastClose>×</DuostrapToastClose>
+        <DuostrapToastTitle>Alert notice</DuostrapToastTitle>
+        <DuostrapToastDescription>Variant: {{ variant || 'default' }}</DuostrapToastDescription>
+      </DuostrapToastRoot>
+    </DuostrapToastViewport>
   </div>
 </template>
 
 <script>
 import {
-  Bootstrap232Button,
-  Bootstrap232ToastViewport,
-  Bootstrap232ToastRoot,
-  Bootstrap232ToastClose,
-  Bootstrap232ToastTitle,
-  Bootstrap232ToastDescription,
+  DuostrapButton,
+  DuostrapToastViewport,
+  DuostrapToastRoot,
+  DuostrapToastClose,
+  DuostrapToastTitle,
+  DuostrapToastDescription,
 } from '../proto-ui/components/vue2';
 
 export default {
   components: {
-    Bootstrap232Button,
-    Bootstrap232ToastViewport,
-    Bootstrap232ToastRoot,
-    Bootstrap232ToastClose,
-    Bootstrap232ToastTitle,
-    Bootstrap232ToastDescription,
+    DuostrapButton,
+    DuostrapToastViewport,
+    DuostrapToastRoot,
+    DuostrapToastClose,
+    DuostrapToastTitle,
+    DuostrapToastDescription,
   },
   data() {
     return { variant: null };
@@ -2049,41 +2049,41 @@ export default {
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-toast-action': formatCode(`
+    'demo-duostrap-toast-action': formatCode(`
 <template>
   <div>
-    <Bootstrap232Button @click="open = true">Schedule Meeting</Bootstrap232Button>
-    <Bootstrap232ToastViewport>
-      <Bootstrap232ToastRoot :open="open" :duration="6000" variant="info" @openChange="open = $event.open">
-        <Bootstrap232ToastClose>×</Bootstrap232ToastClose>
-        <Bootstrap232ToastTitle>Meeting scheduled</Bootstrap232ToastTitle>
-        <Bootstrap232ToastDescription>Design review set for Tuesday at 2:00 PM.</Bootstrap232ToastDescription>
-        <Bootstrap232ToastAction @action="open = false">Undo</Bootstrap232ToastAction>
-      </Bootstrap232ToastRoot>
-    </Bootstrap232ToastViewport>
+    <DuostrapButton @click="open = true">Schedule Meeting</DuostrapButton>
+    <DuostrapToastViewport>
+      <DuostrapToastRoot :open="open" :duration="6000" variant="info" @openChange="open = $event.open">
+        <DuostrapToastClose>×</DuostrapToastClose>
+        <DuostrapToastTitle>Meeting scheduled</DuostrapToastTitle>
+        <DuostrapToastDescription>Design review set for Tuesday at 2:00 PM.</DuostrapToastDescription>
+        <DuostrapToastAction @action="open = false">Undo</DuostrapToastAction>
+      </DuostrapToastRoot>
+    </DuostrapToastViewport>
   </div>
 </template>
 
 <script>
 import {
-  Bootstrap232Button,
-  Bootstrap232ToastViewport,
-  Bootstrap232ToastRoot,
-  Bootstrap232ToastClose,
-  Bootstrap232ToastTitle,
-  Bootstrap232ToastDescription,
-  Bootstrap232ToastAction,
+  DuostrapButton,
+  DuostrapToastViewport,
+  DuostrapToastRoot,
+  DuostrapToastClose,
+  DuostrapToastTitle,
+  DuostrapToastDescription,
+  DuostrapToastAction,
 } from '../proto-ui/components/vue2';
 
 export default {
   components: {
-    Bootstrap232Button,
-    Bootstrap232ToastViewport,
-    Bootstrap232ToastRoot,
-    Bootstrap232ToastClose,
-    Bootstrap232ToastTitle,
-    Bootstrap232ToastDescription,
-    Bootstrap232ToastAction,
+    DuostrapButton,
+    DuostrapToastViewport,
+    DuostrapToastRoot,
+    DuostrapToastClose,
+    DuostrapToastTitle,
+    DuostrapToastDescription,
+    DuostrapToastAction,
   },
   data() {
     return { open: false };
@@ -2091,38 +2091,38 @@ export default {
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-toast-persistent': formatCode(`
+    'demo-duostrap-toast-persistent': formatCode(`
 <template>
   <div>
-    <Bootstrap232Button @click="open = true">Show Persistent Toast</Bootstrap232Button>
-    <Bootstrap232ToastViewport>
-      <Bootstrap232ToastRoot :open="open" :duration="0" politeness="assertive" variant="error" @openChange="open = $event.open">
-        <Bootstrap232ToastClose>×</Bootstrap232ToastClose>
-        <Bootstrap232ToastTitle>Connection lost</Bootstrap232ToastTitle>
-        <Bootstrap232ToastDescription>Changes are paused until you reconnect or dismiss this notice.</Bootstrap232ToastDescription>
-      </Bootstrap232ToastRoot>
-    </Bootstrap232ToastViewport>
+    <DuostrapButton @click="open = true">Show Persistent Toast</DuostrapButton>
+    <DuostrapToastViewport>
+      <DuostrapToastRoot :open="open" :duration="0" politeness="assertive" variant="error" @openChange="open = $event.open">
+        <DuostrapToastClose>×</DuostrapToastClose>
+        <DuostrapToastTitle>Connection lost</DuostrapToastTitle>
+        <DuostrapToastDescription>Changes are paused until you reconnect or dismiss this notice.</DuostrapToastDescription>
+      </DuostrapToastRoot>
+    </DuostrapToastViewport>
   </div>
 </template>
 
 <script>
 import {
-  Bootstrap232Button,
-  Bootstrap232ToastViewport,
-  Bootstrap232ToastRoot,
-  Bootstrap232ToastClose,
-  Bootstrap232ToastTitle,
-  Bootstrap232ToastDescription,
+  DuostrapButton,
+  DuostrapToastViewport,
+  DuostrapToastRoot,
+  DuostrapToastClose,
+  DuostrapToastTitle,
+  DuostrapToastDescription,
 } from '../proto-ui/components/vue2';
 
 export default {
   components: {
-    Bootstrap232Button,
-    Bootstrap232ToastViewport,
-    Bootstrap232ToastRoot,
-    Bootstrap232ToastClose,
-    Bootstrap232ToastTitle,
-    Bootstrap232ToastDescription,
+    DuostrapButton,
+    DuostrapToastViewport,
+    DuostrapToastRoot,
+    DuostrapToastClose,
+    DuostrapToastTitle,
+    DuostrapToastDescription,
   },
   data() {
     return { open: false };

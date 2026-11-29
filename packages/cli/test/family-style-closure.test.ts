@@ -20,11 +20,11 @@ describe('Bootstrap invalid-control entry closure', () => {
       // These are the supported grouped Prototype entries used by CLI generation.
       // This does not certify single-file extraction of optional Field bindings.
       const tokens = await collectProtoStyleTokens(
-        path.resolve('packages/prototypes/bootstrap-2-3-2/src', entry)
+        path.resolve('packages/prototypes/duostrap/src', entry)
       );
       for (const token of ['data-[invalid]:text-[#953b39]', 'data-[invalid]:border-[#953b39]']) {
         expect(tokens).toContain(token);
-        expect(DRAFT_FAMILY_STYLE_TOKENS['bootstrap-2-3-2']).toContain(token);
+        expect(DRAFT_FAMILY_STYLE_TOKENS['duostrap']).toContain(token);
       }
       for (const render of [renderProtoStyleTokenCss, renderProtoShadowStyleTokenCss]) {
         const css = render(tokens);

@@ -2,7 +2,7 @@ import { formatCode } from '../../../../utils/conversionUtils';
 import type { RuntimeId } from '@/components/PrototypePreviewer/runtimes/ids';
 
 type FamilyMeta = {
-  slug: 'shadcn' | 'brutalist' | 'bootstrap-2-3-2' | 'liquid-glass';
+  slug: 'shadcn' | 'brutalist' | 'duostrap' | 'liquid-glass';
   prefix: string;
   tagPrefix: string;
   pkg: string;
@@ -29,10 +29,10 @@ const FAMILIES: readonly FamilyMeta[] = [
     wcStyleScript: '',
   },
   {
-    slug: 'bootstrap-2-3-2',
-    prefix: 'Bootstrap232NavigationMenu',
-    tagPrefix: 'bootstrap-2-3-2-navigation-menu',
-    pkg: '@proto.ui/prototypes-bootstrap-2-3-2/navigation-menu',
+    slug: 'duostrap',
+    prefix: 'DuostrapNavigationMenu',
+    tagPrefix: 'duostrap-navigation-menu',
+    pkg: '@proto.ui/prototypes-duostrap/navigation-menu',
     rheaProp: '',
     wcStyleScript: '',
   },

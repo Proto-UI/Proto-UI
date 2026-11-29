@@ -65,66 +65,66 @@ export const codeMap: Partial<Record<RuntimeId, Record<string, string>>> = {
   </wc-brutalist-hover-card-root>
 </div>
     `),
-    'demo-bootstrap-2-3-2-hover-card': formatCode(`
-<wc-bootstrap-2-3-2-hover-card-root open-delay="150" close-delay="250">
-  <wc-bootstrap-2-3-2-hover-card-trigger>@proto-ui</wc-bootstrap-2-3-2-hover-card-trigger>
-  <wc-bootstrap-2-3-2-hover-card-content side="bottom" align="center" side-offset="6">
+    'demo-duostrap-hover-card': formatCode(`
+<wc-duostrap-hover-card-root open-delay="150" close-delay="250">
+  <wc-duostrap-hover-card-trigger>@proto-ui</wc-duostrap-hover-card-trigger>
+  <wc-duostrap-hover-card-content side="bottom" align="center" side-offset="6">
     <div class="font-bold text-sm">Proto UI</div>
-    <p class="text-sm">Host-neutral interaction protocols rendered with classic Bootstrap 2.3.2 popover chrome.</p>
+    <p class="text-sm">Host-neutral interaction protocols rendered with classic Duostrap popover chrome.</p>
     <span class="text-xs text-muted-foreground">Joined December 2024</span>
-  </wc-bootstrap-2-3-2-hover-card-content>
-</wc-bootstrap-2-3-2-hover-card-root>
+  </wc-duostrap-hover-card-content>
+</wc-duostrap-hover-card-root>
     `),
-    'demo-bootstrap-2-3-2-hover-card-sides': formatCode(`
+    'demo-duostrap-hover-card-sides': formatCode(`
 <div class="flex flex-wrap items-center justify-center gap-4">
-  <wc-bootstrap-2-3-2-hover-card-root open-delay="100" close-delay="150">
-    <wc-bootstrap-2-3-2-hover-card-trigger>Left</wc-bootstrap-2-3-2-hover-card-trigger>
-    <wc-bootstrap-2-3-2-hover-card-content side="left" align="center" side-offset="6">Opens on the left side.</wc-bootstrap-2-3-2-hover-card-content>
-  </wc-bootstrap-2-3-2-hover-card-root>
-  <wc-bootstrap-2-3-2-hover-card-root open-delay="100" close-delay="150">
-    <wc-bootstrap-2-3-2-hover-card-trigger>Top</wc-bootstrap-2-3-2-hover-card-trigger>
-    <wc-bootstrap-2-3-2-hover-card-content side="top" align="center" side-offset="6">Opens on the top side.</wc-bootstrap-2-3-2-hover-card-content>
-  </wc-bootstrap-2-3-2-hover-card-root>
-  <wc-bootstrap-2-3-2-hover-card-root open-delay="100" close-delay="150">
-    <wc-bootstrap-2-3-2-hover-card-trigger>Bottom</wc-bootstrap-2-3-2-hover-card-trigger>
-    <wc-bootstrap-2-3-2-hover-card-content side="bottom" align="center" side-offset="6">Opens on the bottom side.</wc-bootstrap-2-3-2-hover-card-content>
-  </wc-bootstrap-2-3-2-hover-card-root>
-  <wc-bootstrap-2-3-2-hover-card-root open-delay="100" close-delay="150">
-    <wc-bootstrap-2-3-2-hover-card-trigger>Right</wc-bootstrap-2-3-2-hover-card-trigger>
-    <wc-bootstrap-2-3-2-hover-card-content side="right" align="center" side-offset="6">Opens on the right side.</wc-bootstrap-2-3-2-hover-card-content>
-  </wc-bootstrap-2-3-2-hover-card-root>
+  <wc-duostrap-hover-card-root open-delay="100" close-delay="150">
+    <wc-duostrap-hover-card-trigger>Left</wc-duostrap-hover-card-trigger>
+    <wc-duostrap-hover-card-content side="left" align="center" side-offset="6">Opens on the left side.</wc-duostrap-hover-card-content>
+  </wc-duostrap-hover-card-root>
+  <wc-duostrap-hover-card-root open-delay="100" close-delay="150">
+    <wc-duostrap-hover-card-trigger>Top</wc-duostrap-hover-card-trigger>
+    <wc-duostrap-hover-card-content side="top" align="center" side-offset="6">Opens on the top side.</wc-duostrap-hover-card-content>
+  </wc-duostrap-hover-card-root>
+  <wc-duostrap-hover-card-root open-delay="100" close-delay="150">
+    <wc-duostrap-hover-card-trigger>Bottom</wc-duostrap-hover-card-trigger>
+    <wc-duostrap-hover-card-content side="bottom" align="center" side-offset="6">Opens on the bottom side.</wc-duostrap-hover-card-content>
+  </wc-duostrap-hover-card-root>
+  <wc-duostrap-hover-card-root open-delay="100" close-delay="150">
+    <wc-duostrap-hover-card-trigger>Right</wc-duostrap-hover-card-trigger>
+    <wc-duostrap-hover-card-content side="right" align="center" side-offset="6">Opens on the right side.</wc-duostrap-hover-card-content>
+  </wc-duostrap-hover-card-root>
 </div>
     `),
-    'demo-bootstrap-2-3-2-hover-card-delays': formatCode(`
+    'demo-duostrap-hover-card-delays': formatCode(`
 <div class="flex flex-wrap items-center justify-center gap-6">
-  <wc-bootstrap-2-3-2-hover-card-root open-delay="50" close-delay="100">
-    <wc-bootstrap-2-3-2-hover-card-trigger>Quick preview (50ms)</wc-bootstrap-2-3-2-hover-card-trigger>
-    <wc-bootstrap-2-3-2-hover-card-content side="bottom" align="center" side-offset="6">
+  <wc-duostrap-hover-card-root open-delay="50" close-delay="100">
+    <wc-duostrap-hover-card-trigger>Quick preview (50ms)</wc-duostrap-hover-card-trigger>
+    <wc-duostrap-hover-card-content side="bottom" align="center" side-offset="6">
       Appears after 50ms with the classic 150ms linear fade.
-    </wc-bootstrap-2-3-2-hover-card-content>
-  </wc-bootstrap-2-3-2-hover-card-root>
-  <wc-bootstrap-2-3-2-hover-card-root open-delay="450" close-delay="300">
-    <wc-bootstrap-2-3-2-hover-card-trigger>Standard preview (450ms)</wc-bootstrap-2-3-2-hover-card-trigger>
-    <wc-bootstrap-2-3-2-hover-card-content side="bottom" align="center" side-offset="6">
+    </wc-duostrap-hover-card-content>
+  </wc-duostrap-hover-card-root>
+  <wc-duostrap-hover-card-root open-delay="450" close-delay="300">
+    <wc-duostrap-hover-card-trigger>Standard preview (450ms)</wc-duostrap-hover-card-trigger>
+    <wc-duostrap-hover-card-content side="bottom" align="center" side-offset="6">
       Waits 450ms before opening and stays open while hovered.
-    </wc-bootstrap-2-3-2-hover-card-content>
-  </wc-bootstrap-2-3-2-hover-card-root>
+    </wc-duostrap-hover-card-content>
+  </wc-duostrap-hover-card-root>
 </div>
     `),
-    'demo-bootstrap-2-3-2-hover-card-disabled': formatCode(`
+    'demo-duostrap-hover-card-disabled': formatCode(`
 <div class="flex flex-wrap items-center justify-center gap-6">
-  <wc-bootstrap-2-3-2-hover-card-root open-delay="100" close-delay="150">
-    <wc-bootstrap-2-3-2-hover-card-trigger>Active link</wc-bootstrap-2-3-2-hover-card-trigger>
-    <wc-bootstrap-2-3-2-hover-card-content side="bottom" align="center" side-offset="6">
-      Hover or focus the link to show the Bootstrap 2.3.2 popover.
-    </wc-bootstrap-2-3-2-hover-card-content>
-  </wc-bootstrap-2-3-2-hover-card-root>
-  <wc-bootstrap-2-3-2-hover-card-root disabled open-delay="100" close-delay="150">
-    <wc-bootstrap-2-3-2-hover-card-trigger>Disabled link</wc-bootstrap-2-3-2-hover-card-trigger>
-    <wc-bootstrap-2-3-2-hover-card-content side="bottom" align="center" side-offset="6">
+  <wc-duostrap-hover-card-root open-delay="100" close-delay="150">
+    <wc-duostrap-hover-card-trigger>Active link</wc-duostrap-hover-card-trigger>
+    <wc-duostrap-hover-card-content side="bottom" align="center" side-offset="6">
+      Hover or focus the link to show the Duostrap popover.
+    </wc-duostrap-hover-card-content>
+  </wc-duostrap-hover-card-root>
+  <wc-duostrap-hover-card-root disabled open-delay="100" close-delay="150">
+    <wc-duostrap-hover-card-trigger>Disabled link</wc-duostrap-hover-card-trigger>
+    <wc-duostrap-hover-card-content side="bottom" align="center" side-offset="6">
       Disabled links do not open a hover card.
-    </wc-bootstrap-2-3-2-hover-card-content>
-  </wc-bootstrap-2-3-2-hover-card-root>
+    </wc-duostrap-hover-card-content>
+  </wc-duostrap-hover-card-root>
 </div>
     `),
     'demo-liquid-glass-hover-card': formatCode(`
@@ -298,7 +298,7 @@ export function BrutalistHoverCardDisabledDemo() {
   );
 }
     `),
-    'demo-bootstrap-2-3-2-hover-card': formatCode(`
+    'demo-duostrap-hover-card': formatCode(`
 import {
   BootstrapHoverCardRoot,
   BootstrapHoverCardTrigger,
@@ -312,7 +312,7 @@ export function BootstrapHoverCardDemo() {
       <BootstrapHoverCardContent side="bottom" align="center" sideOffset={6}>
         <div className="font-bold text-sm">Proto UI</div>
         <p className="text-sm">
-          Host-neutral interaction protocols rendered with classic Bootstrap 2.3.2 popover chrome.
+          Host-neutral interaction protocols rendered with classic Duostrap popover chrome.
         </p>
         <span className="text-xs text-muted-foreground">Joined December 2024</span>
       </BootstrapHoverCardContent>
@@ -320,7 +320,7 @@ export function BootstrapHoverCardDemo() {
   );
 }
     `),
-    'demo-bootstrap-2-3-2-hover-card-sides': formatCode(`
+    'demo-duostrap-hover-card-sides': formatCode(`
 import {
   BootstrapHoverCardRoot,
   BootstrapHoverCardTrigger,
@@ -345,7 +345,7 @@ export function BootstrapHoverCardSidesDemo() {
   );
 }
     `),
-    'demo-bootstrap-2-3-2-hover-card-delays': formatCode(`
+    'demo-duostrap-hover-card-delays': formatCode(`
 import {
   BootstrapHoverCardRoot,
   BootstrapHoverCardTrigger,
@@ -371,7 +371,7 @@ export function BootstrapHoverCardDelaysDemo() {
   );
 }
     `),
-    'demo-bootstrap-2-3-2-hover-card-disabled': formatCode(`
+    'demo-duostrap-hover-card-disabled': formatCode(`
 import {
   BootstrapHoverCardRoot,
   BootstrapHoverCardTrigger,
@@ -384,7 +384,7 @@ export function BootstrapHoverCardDisabledDemo() {
       <BootstrapHoverCardRoot openDelay={100} closeDelay={150}>
         <BootstrapHoverCardTrigger>Active link</BootstrapHoverCardTrigger>
         <BootstrapHoverCardContent side="bottom" align="center" sideOffset={6}>
-          Hover or focus the link to show the Bootstrap 2.3.2 popover.
+          Hover or focus the link to show the Duostrap popover.
         </BootstrapHoverCardContent>
       </BootstrapHoverCardRoot>
       <BootstrapHoverCardRoot disabled openDelay={100} closeDelay={150}>
@@ -601,7 +601,7 @@ import {
   </div>
 </template>
     `),
-    'demo-bootstrap-2-3-2-hover-card': formatCode(`
+    'demo-duostrap-hover-card': formatCode(`
 <script setup lang="ts">
 import {
   BootstrapHoverCardRoot,
@@ -615,13 +615,13 @@ import {
     <BootstrapHoverCardTrigger>@proto-ui</BootstrapHoverCardTrigger>
     <BootstrapHoverCardContent side="bottom" align="center" :side-offset="6">
       <div class="font-bold text-sm">Proto UI</div>
-      <p class="text-sm">Host-neutral interaction protocols rendered with classic Bootstrap 2.3.2 popover chrome.</p>
+      <p class="text-sm">Host-neutral interaction protocols rendered with classic Duostrap popover chrome.</p>
       <span class="text-xs text-muted-foreground">Joined December 2024</span>
     </BootstrapHoverCardContent>
   </BootstrapHoverCardRoot>
 </template>
     `),
-    'demo-bootstrap-2-3-2-hover-card-sides': formatCode(`
+    'demo-duostrap-hover-card-sides': formatCode(`
 <script setup lang="ts">
 import {
   BootstrapHoverCardRoot,
@@ -643,7 +643,7 @@ const sides = ['left', 'top', 'bottom', 'right'] as const;
   </div>
 </template>
     `),
-    'demo-bootstrap-2-3-2-hover-card-delays': formatCode(`
+    'demo-duostrap-hover-card-delays': formatCode(`
 <script setup lang="ts">
 import {
   BootstrapHoverCardRoot,
@@ -669,7 +669,7 @@ import {
   </div>
 </template>
     `),
-    'demo-bootstrap-2-3-2-hover-card-disabled': formatCode(`
+    'demo-duostrap-hover-card-disabled': formatCode(`
 <script setup lang="ts">
 import {
   BootstrapHoverCardRoot,
@@ -683,7 +683,7 @@ import {
     <BootstrapHoverCardRoot :open-delay="100" :close-delay="150">
       <BootstrapHoverCardTrigger>Active link</BootstrapHoverCardTrigger>
       <BootstrapHoverCardContent side="bottom" align="center" :side-offset="6">
-        Hover or focus the link to show the Bootstrap 2.3.2 popover.
+        Hover or focus the link to show the Duostrap popover.
       </BootstrapHoverCardContent>
     </BootstrapHoverCardRoot>
     <BootstrapHoverCardRoot disabled :open-delay="100" :close-delay="150">
@@ -926,13 +926,13 @@ export default {
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-hover-card': formatCode(`
+    'demo-duostrap-hover-card': formatCode(`
 <template>
   <BootstrapHoverCardRoot :open-delay="150" :close-delay="250">
     <BootstrapHoverCardTrigger>@proto-ui</BootstrapHoverCardTrigger>
     <BootstrapHoverCardContent side="bottom" align="center" :side-offset="6">
       <div class="font-bold text-sm">Proto UI</div>
-      <p class="text-sm">Host-neutral interaction protocols rendered with classic Bootstrap 2.3.2 popover chrome.</p>
+      <p class="text-sm">Host-neutral interaction protocols rendered with classic Duostrap popover chrome.</p>
       <span class="text-xs text-muted-foreground">Joined December 2024</span>
     </BootstrapHoverCardContent>
   </BootstrapHoverCardRoot>
@@ -954,7 +954,7 @@ export default {
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-hover-card-sides': formatCode(`
+    'demo-duostrap-hover-card-sides': formatCode(`
 <template>
   <div class="flex flex-wrap items-center justify-center gap-4">
     <BootstrapHoverCardRoot v-for="side in sides" :key="side" :open-delay="100" :close-delay="150">
@@ -985,7 +985,7 @@ export default {
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-hover-card-delays': formatCode(`
+    'demo-duostrap-hover-card-delays': formatCode(`
 <template>
   <div class="flex flex-wrap items-center justify-center gap-6">
     <BootstrapHoverCardRoot :open-delay="50" :close-delay="100">
@@ -1019,13 +1019,13 @@ export default {
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-hover-card-disabled': formatCode(`
+    'demo-duostrap-hover-card-disabled': formatCode(`
 <template>
   <div class="flex flex-wrap items-center justify-center gap-6">
     <BootstrapHoverCardRoot :open-delay="100" :close-delay="150">
       <BootstrapHoverCardTrigger>Active link</BootstrapHoverCardTrigger>
       <BootstrapHoverCardContent side="bottom" align="center" :side-offset="6">
-        Hover or focus the link to show the Bootstrap 2.3.2 popover.
+        Hover or focus the link to show the Duostrap popover.
       </BootstrapHoverCardContent>
     </BootstrapHoverCardRoot>
     <BootstrapHoverCardRoot disabled :open-delay="100" :close-delay="150">

@@ -65,7 +65,7 @@ export default {
 };
 
 const fieldSwitchSnippet = (
-  family: 'shadcn' | 'brutalist' | 'bootstrap-2-3-2' | 'liquid-glass',
+  family: 'shadcn' | 'brutalist' | 'duostrap' | 'liquid-glass',
   runtime: RuntimeId,
   options: {
     fieldProps?: string;
@@ -81,7 +81,7 @@ const fieldSwitchSnippet = (
       ? 'Shadcn'
       : family === 'brutalist'
         ? 'Brutalist'
-        : family === 'bootstrap-2-3-2'
+        : family === 'duostrap'
           ? 'Bootstrap'
           : 'LiquidGlass';
   const tagPrefix = `proto-ui-${family}`;
@@ -279,13 +279,13 @@ export default {
 };
 
 const heroRowSnippet = (
-  family: 'brutalist' | 'bootstrap-2-3-2' | 'liquid-glass',
+  family: 'brutalist' | 'duostrap' | 'liquid-glass',
   runtime: RuntimeId
 ) => {
   const prefix =
     family === 'brutalist'
       ? 'Brutalist'
-      : family === 'bootstrap-2-3-2'
+      : family === 'duostrap'
         ? 'Bootstrap'
         : 'LiquidGlass';
   const tagPrefix = `proto-ui-${family}`;
@@ -480,21 +480,21 @@ function buildRuntimeMap(runtime: RuntimeId): Record<string, string> {
     }),
     'demo-brutalist-switch-sizes': sizesSnippet('brutalist', runtime),
 
-    'demo-bootstrap-2-3-2-switch': heroRowSnippet('bootstrap-2-3-2', runtime),
-    'demo-bootstrap-2-3-2-switch-description': fieldSwitchSnippet('bootstrap-2-3-2', runtime, {
+    'demo-duostrap-switch': heroRowSnippet('duostrap', runtime),
+    'demo-duostrap-switch-description': fieldSwitchSnippet('duostrap', runtime, {
       label: 'Share across devices',
       description: 'Focus is shared across devices, and turns off when you leave the app.',
     }),
-    'demo-bootstrap-2-3-2-switch-disabled': fieldSwitchSnippet('bootstrap-2-3-2', runtime, {
+    'demo-duostrap-switch-disabled': fieldSwitchSnippet('duostrap', runtime, {
       fieldProps: 'disabled',
       label: 'Disabled (off)',
     }),
-    'demo-bootstrap-2-3-2-switch-invalid': fieldSwitchSnippet('bootstrap-2-3-2', runtime, {
+    'demo-duostrap-switch-invalid': fieldSwitchSnippet('duostrap', runtime, {
       fieldProps: 'invalid',
       label: 'Accept terms and conditions',
       description: 'You must accept the terms and conditions to continue.',
     }),
-    'demo-bootstrap-2-3-2-switch-rtl-drag': fieldSwitchSnippet('bootstrap-2-3-2', runtime, {
+    'demo-duostrap-switch-rtl-drag': fieldSwitchSnippet('duostrap', runtime, {
       dir: 'rtl',
       label: 'المشاركة عبر الأجهزة',
       description: 'يتم مشاركة التركيز عبر الأجهزة، ويتم إيقاف تشغيله عند مغادرة التطبيق.',

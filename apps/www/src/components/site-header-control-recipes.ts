@@ -49,7 +49,7 @@ export function headerResponsiveButtonFeedback(family?: SiteLibraryFamily): Reco
   // Bootstrap already limits its own transition to background-position. An
   // inline property list would override that family policy and its generated
   // reduced-motion rule, so this composition has nothing to narrow there.
-  if (family === 'bootstrap-2-3-2') return {};
+  if (family === 'duostrap') return {};
   return {
     transitionProperty:
       'color, background-color, border-color, outline-color, box-shadow, opacity, transform, translate, scale',

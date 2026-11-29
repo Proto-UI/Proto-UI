@@ -1,0 +1,134 @@
+---
+title: 'Duostrap Progress'
+description: 'A classic Duostrap progress bar supporting contextual gradient variants, determinate values, and indeterminate states.'
+---
+
+import { PrototypePreviewer } from '@/components/PrototypePreviewer';
+import ApiPropsTable from '@/components/ApiPropsTable.astro';
+import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+
+Duostrap Progress preserves the classic 20px bar height, 4px corners, inset track shadow, vertical linear gradients, and 600ms width transition while reusing shared Base Progress semantics.
+
+## Preview
+
+<PrototypePreviewer
+  demoId="demo-duostrap-progress"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+## Installation
+
+Available starting in `0.3.0-rc.1` and later releases. Import the parts from `@proto.ui/prototypes-duostrap/progress`:
+
+```ts
+import {
+  progressRoot,
+  progressLabel,
+  progressTrack,
+  progressIndicator,
+  progressValue,
+} from '@proto.ui/prototypes-duostrap/progress';
+```
+
+## Usage
+
+Compose `Root`, `Label`, `Track`, `Indicator`, and `Value`. Place `Label` and `Value` before `Track` for an inline header row above the bar:
+
+```tsx
+<DuostrapProgressRoot variant="success" value={60} valueText="60%" className="w-full max-w-sm">
+  <DuostrapProgressLabel>Upload progress</DuostrapProgressLabel>
+  <DuostrapProgressValue />
+  <DuostrapProgressTrack>
+    <DuostrapProgressIndicator />
+  </DuostrapProgressTrack>
+</DuostrapProgressRoot>
+```
+
+```text
+ProgressRoot
+├── ProgressLabel
+├── ProgressValue
+└── ProgressTrack
+    └── ProgressIndicator
+```
+
+- **Contextual variants**: `Root` and `Indicator` support `default`, `info`, `success`, `warning`, and `danger` classic Duostrap gradients with the 600ms CSS ease width transition (respecting reduced-motion preferences).
+- **Determinate and indeterminate**: `value` clamps to `[min, max]` (equal bounds evaluate to `0%`). Omitting `value` or setting `indeterminate={true}` enters indeterminate mode and omits `aria-valuenow`.
+- **Read-only display**: Progress adds no Tab stop, and every part exposes synchronized `value`, `percentage`, `indeterminate`, and `status` states.
+
+## Examples
+
+### Contextual Variants
+
+Classic Duostrap `default`, `info`, `success`, `warning`, and `danger` progress bar gradients.
+
+<PrototypePreviewer
+  demoId="demo-duostrap-progress-variants"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### Label
+
+Inline `ProgressLabel` and `ProgressValue` aligned above the 20px track.
+
+<PrototypePreviewer
+  demoId="demo-duostrap-progress-label"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### Controlled
+
+Control the progress bar interactively with a Slider to observe the 600ms width transition.
+
+<PrototypePreviewer
+  demoId="demo-duostrap-progress-controlled"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### Indeterminate
+
+Represent unknown progress with `indeterminate` and toggle back to a determinate percentage.
+
+<PrototypePreviewer
+  demoId="demo-duostrap-progress-indeterminate"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+## API
+
+### Root
+
+<ApiPropsTable
+  headers={{ name: 'Prop', type: 'Type', default: 'Default' }}
+  rows={[
+    { name: 'value', type: 'number | undefined', default: 'omitted (indeterminate)' },
+    { name: 'min', type: 'number', default: '0' },
+    { name: 'max', type: 'number', default: '100' },
+    { name: 'indeterminate', type: 'boolean', default: 'false' },
+    { name: 'ariaLabel', type: 'string', default: "''" },
+    { name: 'valueText', type: 'string', default: "''" },
+    {
+      name: 'variant',
+      type: "'default' | 'info' | 'success' | 'warning' | 'danger'",
+      default: "'default'",
+    },
+    { name: 'dir', type: "'ltr' | 'rtl' | undefined", default: 'inherited' },
+  ]}
+/>
+
+### Indicator and exposed states
+
+- `ProgressIndicator` accepts an optional `variant` override (`'default' | 'info' | 'success' | 'warning' | 'danger' | 'inherit'`, default `'inherit'`).
+- All parts expose synchronized read-only states: `value`, `percentage`, `indeterminate`, and `status`.
+
+## References
+
+<SpecEntityLinks
+  directory="spec/prototypes"
+  files={['P-DUOSTRAP-PROGRESS.yaml', 'P-BASE-PROGRESS.yaml']}
+/>

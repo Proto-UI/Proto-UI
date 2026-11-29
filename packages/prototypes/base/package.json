@@ -584,6 +584,7 @@
     "src/live-region/index.ts",
     "src/live-region/root.proto.ts",
     "src/live-region/types.ts",
+    "src/menu-primitives/extensions.ts",
     "src/menu-primitives/family.ts",
     "src/menu-primitives/types.ts",
     "src/menubar/index.ts",

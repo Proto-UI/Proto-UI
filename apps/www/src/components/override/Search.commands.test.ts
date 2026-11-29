@@ -260,7 +260,7 @@ function observeSuccessfulDestroy(owner: { destroy(): Promise<void> }) {
 }
 
 async function mount(
-  family: 'shadcn' | 'brutalist' | 'bootstrap-2-3-2',
+  family: 'shadcn' | 'brutalist' | 'duostrap',
   firstProbeOK = true,
   inHeader = false
 ) {
@@ -803,9 +803,9 @@ describe('public Search intent and resource lifetime', () => {
   });
 });
 it('retains the Bootstrap documentation family through opener, lazy Dialog and runtime replacement', async () => {
-  const f = await mount('bootstrap-2-3-2', true, true);
-  expect(f.root.dataset.searchFamily).toBe('bootstrap-2-3-2');
-  expect(f.trigger.dataset.siteControlFamily).toBe('bootstrap-2-3-2');
+  const f = await mount('duostrap', true, true);
+  expect(f.root.dataset.searchFamily).toBe('duostrap');
+  expect(f.trigger.dataset.siteControlFamily).toBe('duostrap');
   expect(f.trigger.getAttribute('data-pui-style')).toContain('linear-gradient(#fff,#e6e6e6)');
   f.trigger.focus();
   click(f.trigger);
@@ -820,17 +820,17 @@ it('retains the Bootstrap documentation family through opener, lazy Dialog and r
     await vi.waitFor(() =>
       expect(document.activeElement, `query focus after switching to ${runtime}`).toBe(f.input)
     );
-    expect(f.root.dataset.searchFamily).toBe('bootstrap-2-3-2');
-    expect(f.trigger.dataset.siteControlFamily).toBe('bootstrap-2-3-2');
+    expect(f.root.dataset.searchFamily).toBe('duostrap');
+    expect(f.trigger.dataset.siteControlFamily).toBe('duostrap');
     const scopes = [...(runtimeScopes.roots.get(f.root) ?? [])].filter(
       (scope) => scope.controller.getSnapshot().phase !== 'destroyed'
     );
     expect(scopes.map((scope) => scope.kind).sort()).toEqual(['command', 'dialog']);
     for (const scope of scopes) {
-      expect(scope.controller.getSnapshot().selection.projectionFamilyId).toBe('bootstrap-2-3-2');
+      expect(scope.controller.getSnapshot().selection.projectionFamilyId).toBe('duostrap');
       expect(
         scope.materializations.every(
-          (request) => request.selection.projectionFamilyId === 'bootstrap-2-3-2'
+          (request) => request.selection.projectionFamilyId === 'duostrap'
         )
       ).toBe(true);
     }
@@ -841,12 +841,12 @@ it('retains the Bootstrap documentation family through opener, lazy Dialog and r
 });
 
 it('uses declared Bootstrap action paint through failed preparation, retry and another result page', async () => {
-  const f = await mount('bootstrap-2-3-2', false, true);
+  const f = await mount('duostrap', false, true);
   click(f.trigger);
   await vi.waitFor(() => expect(f.retry).toBeDefined());
   const assertAction = () => {
     const action = f.retry!;
-    expect(action.localName).toContain('bootstrap-2-3-2');
+    expect(action.localName).toContain('duostrap');
     expect(getElementProps(action)?.variant).toBe('default');
     expect(action.getAttribute('data-pui-style')).toContain('linear-gradient(#fff,#e6e6e6)');
   };
@@ -875,7 +875,7 @@ it('uses declared Bootstrap action paint through failed preparation, retry and a
   click(f.retry!);
   await vi.waitFor(() => expect(f.ref('results')?.textContent).toContain('Result Bootstrap 22'));
   await vi.waitFor(() => expect(f.retry).toBeUndefined());
-  expect(f.root.dataset.searchFamily).toBe('bootstrap-2-3-2');
+  expect(f.root.dataset.searchFamily).toBe('duostrap');
   click(f.close);
   await vi.waitFor(() => expect(f.present).toBe(false));
 });

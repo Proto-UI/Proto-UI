@@ -45,11 +45,11 @@ Source code lives under `packages/prototypes/<library>/src/<family>`. The **Sour
 | [Tooltip](/en/ui-libraries/base/tooltip/) | `content`, `group`, `root`, `trigger` |
 | [Transition](/en/ui-libraries/base/transition/) | `as-transition`, `transition` |
 
-## bootstrap-2-3-2
+## duostrap
 
 | Family documentation                               | Source parts |
 | -------------------------------------------------- | ------------ |
-| [Button](/en/ui-libraries/bootstrap-2-3-2/button/) | `button`     |
+| [Button](/en/ui-libraries/duostrap/button/) | `button`     |
 
 ## brutalist
 
@@ -114,7 +114,7 @@ Reusable `Text` and `Surface` primitives are also available across libraries:
 - base: [Text](/en/ui-libraries/base/text/), [Surface](/en/ui-libraries/base/surface/)
 - shadcn: [Text](/en/ui-libraries/shadcn/text/), [Surface](/en/ui-libraries/shadcn/surface/)
 - brutalist: [Text](/en/ui-libraries/brutalist/components/text/), [Surface](/en/ui-libraries/brutalist/components/surface/)
-- bootstrap-2-3-2: [Surface](/en/ui-libraries/bootstrap-2-3-2/surface/)
+- duostrap: [Surface](/en/ui-libraries/duostrap/surface/)
 - liquid-glass: [Surface](/en/ui-libraries/liquid-glass/surface/)
 
 ## Keeping documentation in sync

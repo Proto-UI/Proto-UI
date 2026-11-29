@@ -6,15 +6,15 @@ import * as shadcnProgress from '../../shadcn/src/progress';
 import * as shadcnMeter from '../../shadcn/src/meter';
 import * as brutalistProgress from '../../brutalist/src/progress';
 import * as brutalistMeter from '../../brutalist/src/meter';
-import * as bootstrapProgress from '../../bootstrap-2-3-2/src/progress';
-import * as bootstrapMeter from '../../bootstrap-2-3-2/src/meter';
+import * as bootstrapProgress from '../../duostrap/src/progress';
+import * as bootstrapMeter from '../../duostrap/src/meter';
 import * as liquidProgress from '../../liquid-glass/src/progress';
 import * as liquidMeter from '../../liquid-glass/src/meter';
 const families = [
   ['base', baseProgress, baseMeter],
   ['shadcn', shadcnProgress, shadcnMeter],
   ['brutalist', brutalistProgress, brutalistMeter],
-  ['bootstrap-2-3-2', bootstrapProgress, bootstrapMeter],
+  ['duostrap', bootstrapProgress, bootstrapMeter],
   ['liquid-glass', liquidProgress, liquidMeter],
 ] as const;
 for (const [, progress, meter] of families)

@@ -9,7 +9,7 @@ import {
 import { PROJECTION_FAMILY_MANIFESTS } from './projection-families';
 import { loadPrototype } from './prototype-modules';
 import { getPrototype } from './registry';
-import bootstrap from '../../content/docs/demo-bootstrap-2-3-2-select.demo';
+import bootstrap from '../../content/docs/demo-duostrap-select.demo';
 import glass from '../../content/docs/demo-liquid-glass-select.demo';
 
 const authoredApis = vi.hoisted(() => new Map<string, DemoRuntimeApi>());
@@ -19,7 +19,7 @@ vi.mock('./demo-modules', async (original) => {
     ...actual,
     async loadDemo(id: string) {
       const demo = await actual.loadDemo(id);
-      if (!/^demo-(bootstrap-2-3-2|liquid-glass)-select$/.test(id)) return demo;
+      if (!/^demo-(duostrap|liquid-glass)-select$/.test(id)) return demo;
       return {
         ...demo,
         setup(context: DemoSetupContext) {
@@ -117,7 +117,7 @@ function expectRuntimeToolbar(root: Previewer, family: string, runtime: Runtime)
 }
 
 for (const [family, demo] of [
-  ['bootstrap-2-3-2', bootstrap],
+  ['duostrap', bootstrap],
   ['liquid-glass', glass],
 ] as const) {
   describe(`${family} complete Select recipe and family toolbar`, () => {

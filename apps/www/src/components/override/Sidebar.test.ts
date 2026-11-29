@@ -52,7 +52,7 @@ it('all actual authored groups have unique locale-safe identities, independent o
   expect(new Set(english).size).toBe(english.length);
   expect(chinese).toEqual(english);
 });
-for (const family of ['bootstrap-2-3-2', 'liquid-glass']) {
+for (const family of ['duostrap', 'liquid-glass']) {
   it(`keeps the ${family} Dropdown Menu sidebar link consistent with both article titles`, () => {
     const slug = `ui-libraries/${family}/dropdown-menu`;
     const links: ts.ObjectLiteralExpression[] = [];

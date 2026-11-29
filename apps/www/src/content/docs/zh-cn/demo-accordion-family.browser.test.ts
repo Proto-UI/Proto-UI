@@ -27,7 +27,7 @@ import {
   createAccordionActivationObservation,
 } from '../../../../test/helpers/accordion-activation-observation';
 let activation: ReturnType<typeof createAccordionActivationObservation> = null;
-const allFamilies = ['base', 'shadcn', 'brutalist', 'bootstrap-2-3-2', 'liquid-glass'];
+const allFamilies = ['base', 'shadcn', 'brutalist', 'duostrap', 'liquid-glass'];
 // Liquid Glass accordion journeys are 0.4/WIP. Base, Shadcn and Brutalist stay on the 0.3 gate.
 // Unset does not register those cases: browser CI rejects status 'skipped'.
 const includeLiquidWip = process.env.PUI_LIQUID_GLASS_INCLUDE_WIP === '1';
@@ -330,7 +330,7 @@ describe.sequential('Accordion five families / four native Web consumers', () =>
           await page.keyboard.press('Space');
           await expanded(second, false);
           expect(await page.evaluate(() => window.scrollY)).toBe(scrollY);
-          if (family === 'bootstrap-2-3-2') {
+          if (family === 'duostrap') {
             // C-DISCLOSURE-PRESENCE-0001 keeps Bootstrap's view and IDREFs
             // live throughout its 350ms exit. Observe actual L1 withdrawal
             // before the unchanged immediate relationship assertion.
@@ -376,7 +376,7 @@ describe.sequential('Accordion five families / four native Web consumers', () =>
           await ref(previewer, 'multiple-b-trigger').click();
           await required.click();
           await expanded(required, false);
-          if (family === 'bootstrap-2-3-2') {
+          if (family === 'duostrap') {
             // keepMounted retains this exact Content after the same exit.
             await expect
               .poll(() =>
@@ -388,7 +388,7 @@ describe.sequential('Accordion five families / four native Web consumers', () =>
           }
           expect(await required.getAttribute('aria-controls')).toBe(retainedId);
           expect(await ref(previewer, 'multiple-a-content').isVisible()).toBe(false);
-          if (family === 'shadcn' || family === 'bootstrap-2-3-2') {
+          if (family === 'shadcn' || family === 'duostrap') {
             // The family open-flow rule must not defeat retained Base hiding.
             expect(await ref(previewer, 'multiple-a-content').count()).toBe(1);
             expect(

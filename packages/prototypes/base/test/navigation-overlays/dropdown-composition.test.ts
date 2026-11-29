@@ -3,7 +3,7 @@ import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-comp
 import * as base from '../../src/dropdown';
 import * as shadcn from '../../../shadcn/src/dropdown';
 import * as brutalist from '../../../brutalist/src/dropdown';
-import * as bootstrap from '../../../bootstrap-2-3-2/src/dropdown';
+import * as bootstrap from '../../../duostrap/src/dropdown';
 import * as liquid from '../../../liquid-glass/src/dropdown';
 const families = [base, shadcn, brutalist, bootstrap, liquid];
 type Parts = Pick<
@@ -136,7 +136,7 @@ import {
   renderProtoStyleTokenCss,
   renderProtoShadowStyleTokenCss,
 } from '../../../../cli/src/services/proto-style-css';
-it.each(['shadcn', 'brutalist', 'bootstrap-2-3-2', 'liquid-glass'])(
+it.each(['shadcn', 'brutalist', 'duostrap', 'liquid-glass'])(
   'collects and lowers the complete %s composition CSS input',
   async (family) => {
     const collected = await collectProtoStyleTokens(

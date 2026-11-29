@@ -24,10 +24,10 @@ describe('website library family scope', () => {
     expect(resolveSiteLibraryFamily(path)).toBe('brutalist');
   });
 
-  it.each(['/ui-libraries/bootstrap-2-3-2/', '/en/ui-libraries/bootstrap-2-3-2/button/'])(
+  it.each(['/ui-libraries/duostrap/', '/en/ui-libraries/duostrap/button/'])(
     'resolves the Bootstrap library route %s',
     (path) => {
-      expect(resolveSiteLibraryFamily(path)).toBe('bootstrap-2-3-2');
+      expect(resolveSiteLibraryFamily(path)).toBe('duostrap');
     }
   );
 
@@ -143,7 +143,7 @@ describe('website library family scope', () => {
 it('admits only complete homepage family compositions', () => {
   expect(requireSiteLibraryFamily('shadcn')).toBe('shadcn');
   expect(requireSiteLibraryFamily('brutalist')).toBe('brutalist');
-  expect(requireSiteLibraryFamily('bootstrap-2-3-2')).toBe('bootstrap-2-3-2');
+  expect(requireSiteLibraryFamily('duostrap')).toBe('duostrap');
   for (const family of ['liquid-glass', 'unknown', undefined, null])
     expect(() => requireSiteLibraryFamily(family)).toThrow(/unsupported whole-site family/);
 });

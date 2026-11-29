@@ -15,7 +15,7 @@ import type { SurfaceRootProps } from '../../prototypes/base/src/surface';
 import type { Prototype } from '../../core/src';
 
 const TEXT = 'Preserved 文本, emphasis & link';
-import bootstrapSurface from '../../prototypes/bootstrap-2-3-2/src/surface';
+import bootstrapSurface from '../../prototypes/duostrap/src/surface';
 import liquidSurface from '../../prototypes/liquid-glass/src/surface';
 const families = {
   base: baseSurface,

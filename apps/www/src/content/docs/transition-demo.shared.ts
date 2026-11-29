@@ -6,7 +6,7 @@ import type {
   DemoSpec,
 } from '@/components/PrototypePreviewer/demo-types';
 
-export type TransitionDemoFamily = 'shadcn' | 'brutalist' | 'bootstrap-2-3-2' | 'liquid-glass';
+export type TransitionDemoFamily = 'shadcn' | 'brutalist' | 'duostrap' | 'liquid-glass';
 type TransitionPhase = 'closed' | 'preparing' | 'entering' | 'entered' | 'leaving';
 type ButtonTone = 'primary' | 'secondary' | 'outline';
 
@@ -110,7 +110,7 @@ const FAMILY_THEMES: Record<TransitionDemoFamily, FamilyTheme> = {
     manualOpacity: false,
     buttonProps: () => ({}),
   },
-  'bootstrap-2-3-2': {
+  'duostrap': {
     outerClass:
       'flex w-full min-w-0 max-w-full flex-col items-center gap-4 p-4 font-sans text-[14px] leading-[20px] sm:p-6',
     stageClass:

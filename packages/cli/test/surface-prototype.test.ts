@@ -8,7 +8,7 @@ import { renderProtoStyleTokenCss } from '../src/services/proto-style-css';
 import { COMPONENT_REGISTRY, listComponentChoices } from '../src/registry/components';
 
 describe('Surface public compiler consumption', () => {
-  it.each(['shadcn', 'brutalist', 'bootstrap-2-3-2', 'liquid-glass'])(
+  it.each(['shadcn', 'brutalist', 'duostrap', 'liquid-glass'])(
     'closes actual %s Surface tokens through the Web compiler',
     async (family) => {
       const tokens = (await collectProtoStyleTokens(
@@ -62,7 +62,7 @@ describe('Surface public compiler consumption', () => {
     }
   );
 
-  it.each(['bootstrap-2-3-2', 'liquid-glass'])(
+  it.each(['duostrap', 'liquid-glass'])(
     'keeps %s Surface source exports available only inside the workspace',
     (family) => {
       const manifest = JSON.parse(

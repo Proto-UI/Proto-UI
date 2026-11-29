@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
-import * as bootstrap from '@proto.ui/prototypes-bootstrap-2-3-2/tabs';
+import * as bootstrap from '@proto.ui/prototypes-duostrap/tabs';
 import * as liquid from '@proto.ui/prototypes-liquid-glass/tabs';
 import {
   WORKSPACE_COMPONENT_REGISTRY,
@@ -12,7 +12,7 @@ import { getPrototype } from './registry';
 import { collectPrototypeIds } from './demo-types';
 import { resolveProjectionRecipe, resolveProjectionPart } from './projection-families';
 for (const [family, exports] of [
-  ['bootstrap-2-3-2', bootstrap],
+  ['duostrap', bootstrap],
   ['liquid-glass', liquid],
 ] as const)
   it(`${family} registers exactly five real draft Tabs exports, demo parts and source-only CLI entry`, async () => {

@@ -1,11 +1,10 @@
 id: P-BOOTSTRAP-2-3-2-COLLAPSIBLE
 type: prototype
 title: bootstrap-2-3-2 Collapsible Root inherits Base disclosure semantics
-status: draft
+status: removed
 since: 0.3.0-alpha.1
 lifecycleRationale:
-  en: Draft implementation projection pending exact-source native browser evidence, independent review and explicit stable admission. Base draft dependencies remain draft.
-  zh-CN: 实现投影保留 draft，等待精确源码 native browser evidence、独立审查与明确稳定准入；Base draft 依赖仍是 draft。
+  en: Rebranded from bootstrap-2-3-2 to duostrap to avoid Bootstrap trademark ambiguity while retaining upstream attribution in LICENSE-BOOTSTRAP and THIRD_PARTY_NOTICES.md; replaced by P-DUOSTRAP-COLLAPSIBLE.
 summary: bootstrap-2-3-2 presentation over independent Base Collapsible root.
 statement:
   zh-CN: bootstrap-2-3-2 root 直接消费 asCollapsibleRoot，完整保留 Base root 协议。不复合第二个 Button、Toggle、Accordion 或 Overlay owner；只增加体系表现与公开源码入口。
@@ -31,9 +30,6 @@ openQuestions:
     blocks:
       - activation:P-BOOTSTRAP-2-3-2-COLLAPSIBLE
 sources:
-  - path: packages/prototypes/bootstrap-2-3-2/src/collapsible/root.proto.ts
-  - path: packages/prototypes/bootstrap-2-3-2/src/collapsible/types.ts
-  - path: packages/prototypes/bootstrap-2-3-2/src/collapsible/index.ts
   - path: https://github.com/twbs/bootstrap/blob/v2.3.2/less/accordion.less
     label: Design reference only; not Proto UI semantic authority or an implementation dependency
 dependsOn:
@@ -50,6 +46,9 @@ revisions:
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Introduced the direct family projection with complete Base inheritance, safe layout, source/package boundaries and explicitly unexecuted native/material evidence.
+  - version: 0.3.0
+    change: removed
+    summary: Rebranded from bootstrap-2-3-2 to duostrap; replaced by P-DUOSTRAP-COLLAPSIBLE.
 tags:
   - prototype
   - bootstrap-2-3-2
@@ -79,3 +78,5 @@ anatomy:
     - kind: contains
       parent: root
       child: content
+removedSince: 0.3.0
+replacedBy: P-DUOSTRAP-COLLAPSIBLE

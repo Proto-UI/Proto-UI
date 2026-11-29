@@ -1570,13 +1570,13 @@ describe.sequential('native links with app-owned Proto visual surfaces', () => {
   }, 60_000);
 
   it.each([
-    ['Bootstrap', '/zh-cn/ui-libraries/bootstrap-2-3-2/button/', 390, 100],
+    ['Bootstrap', '/zh-cn/ui-libraries/duostrap/button/', 390, 100],
     ['Shadcn', '/zh-cn/ui-libraries/shadcn/button/', 390, 100],
     ['Brutalist', '/zh-cn/ui-libraries/brutalist/components/button/', 390, 100],
-    ['Bootstrap desktop', '/en/ui-libraries/bootstrap-2-3-2/button/', 1280, 100],
+    ['Bootstrap desktop', '/en/ui-libraries/duostrap/button/', 1280, 100],
     ['Shadcn enlarged RTL', '/en/ui-libraries/shadcn/button/', 320, 200],
     ['Brutalist enlarged RTL', '/zh-cn/ui-libraries/brutalist/components/button/', 320, 200],
-    ['Bootstrap enlarged RTL', '/en/ui-libraries/bootstrap-2-3-2/button/', 320, 200],
+    ['Bootstrap enlarged RTL', '/en/ui-libraries/duostrap/button/', 320, 200],
   ] as const)(
     'keeps %s pagination height stable through native link enhancement',
     async (_family, route, width, textSize) => {

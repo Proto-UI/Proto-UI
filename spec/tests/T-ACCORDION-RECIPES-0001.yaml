@@ -16,7 +16,7 @@ cases:
       - P-BRUTALIST-ACCORDION-TRIGGER-STYLE
       - P-BRUTALIST-ACCORDION-ITEM-STYLE
       - P-BRUTALIST-ACCORDION-CONTENT-STYLE
-      - P-BOOTSTRAP-2-3-2-ACCORDION-TRIGGER-STYLE
+      - P-DUOSTRAP-ACCORDION-TRIGGER-STYLE
       - P-LIQUID-GLASS-ACCORDION-TRIGGER-STYLE
     expectation: Shadcn uses compact trigger/content spacing and a 3px focus ring; Neo retains main Trigger fill, rounded clipped Item and secondary small-text Content. Four family chevrons have a passive non-shrinking wrapper; Neo uses 20px, others 16px. Existing Base activation and disabled suppression remain single-owner. Token and synthetic-DOM checks do not establish native paint.
   - id: T-ACCORDION-RECIPES-0001-CASE-LIQUID-COMPOSITION
@@ -58,7 +58,7 @@ implementations:
       - P-BRUTALIST-ACCORDION-TRIGGER
       - P-BRUTALIST-ACCORDION-ITEM
       - P-BRUTALIST-ACCORDION-CONTENT
-      - P-BOOTSTRAP-2-3-2-ACCORDION-TRIGGER
+      - P-DUOSTRAP-ACCORDION-TRIGGER
       - P-LIQUID-GLASS-ACCORDION-TRIGGER
     notes:
       - Nine regressions fail against c2cbb8 before the repair. A source collector and CSS renderer are exercised without changing their semantics.
@@ -103,7 +103,7 @@ exercises:
     - P-BRUTALIST-ACCORDION-TRIGGER
     - P-BRUTALIST-ACCORDION-ITEM
     - P-BRUTALIST-ACCORDION-CONTENT
-    - P-BOOTSTRAP-2-3-2-ACCORDION-TRIGGER
+    - P-DUOSTRAP-ACCORDION-TRIGGER
     - P-LIQUID-GLASS-ACCORDION-TRIGGER
     - P-LIQUID-GLASS-ACCORDION-ITEM
     - P-LIQUID-GLASS-ACCORDION-CONTENT

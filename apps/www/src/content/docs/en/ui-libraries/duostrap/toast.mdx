@@ -1,0 +1,131 @@
+---
+title: 'Toast'
+description: 'A Duostrap timed notification with hover/focus pause, keyboard access, and action buttons.'
+---
+
+import { PrototypePreviewer } from '@/components/PrototypePreviewer';
+import ApiPropsTable from '@/components/ApiPropsTable.astro';
+import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+
+Toast displays brief, non-blocking notifications styled with Duostrap `.alert` surfaces, supporting auto-dismiss timers, hover or focus pause, a top-right `×` close control, and link actions.
+
+## Preview
+
+<PrototypePreviewer
+  demoId="demo-duostrap-toast"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+## Installation
+
+Available starting in `0.3.0-rc.1` and later releases. Import the prototypes directly from `@proto.ui/prototypes-duostrap/toast` and adapt them for your target runtime.
+
+```ts
+import {
+  toastViewport,
+  toastRoot,
+  toastTitle,
+  toastDescription,
+  toastAction,
+  toastClose,
+} from '@proto.ui/prototypes-duostrap/toast';
+```
+
+## Usage
+
+Follow Duostrap's `.alert` markup convention by placing `Close` (`×`) first inside `Root` so its float offsets align with the top-right corner:
+
+```tsx
+<DuostrapToastViewport a11yLabel="Notifications">
+  <DuostrapToastRoot defaultOpen={false} duration={5000}>
+    <DuostrapToastClose>×</DuostrapToastClose>
+    <DuostrapToastTitle>Event has been created</DuostrapToastTitle>
+    <DuostrapToastDescription>
+      Sunday, December 03, 2023 at 9:00 AM
+    </DuostrapToastDescription>
+    <DuostrapToastAction a11yLabel="Undo event creation">Undo</DuostrapToastAction>
+  </DuostrapToastRoot>
+</DuostrapToastViewport>
+```
+
+- **Timing and pause**: `Root` stays open for `5000ms` by default; pass `duration={0}` to keep it open indefinitely. Hovering over the toast or focusing `Action` / `Close` pauses the remaining timer.
+- **Actions and dismissal**: `Close`, pressing `Escape` while focused, and `Action` all request dismissal, while your application handles any side effects from `Action`. In controlled `open` mode, timeout emits a single dismissal request until the parent updates state.
+- **Shortcut**: `Viewport` binds `F8` to move keyboard focus to the notification region.
+
+## Examples
+
+### Alert Variants
+
+Use `variant` to switch between Duostrap `.alert` (`default`), `.alert-info` (`info`), `.alert-success` (`success`), and `.alert-error` (`error`).
+
+<PrototypePreviewer
+  demoId="demo-duostrap-toast-variants"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### Action
+
+Use `Action` to expose an inline link command alongside the toast message.
+
+<PrototypePreviewer
+  demoId="demo-duostrap-toast-action"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### Controlled & Persistent
+
+Pass controlled `open` with `duration={0}` to keep a critical alert visible until the user or application dismisses it.
+
+<PrototypePreviewer
+  demoId="demo-duostrap-toast-persistent"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+## API
+
+### Root
+
+<ApiPropsTable
+  headers={{ name: 'Prop', type: 'Type', default: 'Default' }}
+  rows={[
+    { name: 'open', type: 'boolean', default: '—' },
+    { name: 'defaultOpen', type: 'boolean', default: 'true' },
+    { name: 'duration', type: 'number', default: '5000' },
+    { name: 'paused', type: 'boolean', default: 'false' },
+    { name: 'politeness', type: "'polite' | 'assertive'", default: "'polite'" },
+    { name: 'variant', type: "'default' | 'info' | 'success' | 'error'", default: "'default'" },
+    { name: 'appear', type: 'boolean', default: 'false' },
+    { name: 'enterDuration', type: 'number', default: '0' },
+    { name: 'leaveDuration', type: 'number', default: '0' },
+    { name: 'interrupt', type: "'reverse' | 'wait' | 'immediate'", default: "'reverse'" },
+  ]}
+/>
+
+### Viewport, Action & Close
+
+<ApiPropsTable
+  headers={{ name: 'Prop', type: 'Type', default: 'Default' }}
+  rows={[
+    { name: 'Viewport.a11yLabel', type: 'string', default: "'Notifications'" },
+    { name: 'Viewport.hotkey', type: 'string', default: "'F8'" },
+    { name: 'Action.disabled', type: 'boolean', default: 'false' },
+    { name: 'Action.a11yLabel', type: 'string', default: '—' },
+    { name: 'Close.disabled', type: 'boolean', default: 'false' },
+  ]}
+/>
+
+Events and exposed methods:
+
+- **Events**: `Root` emits `openChange` (`{ open: boolean; reason: string }`); `Action` emits `action` (`void`).
+- **Methods**: `Root` exposes `openToast()`, `close(reason?)`, `pause()`, and `resume()`; `Viewport` exposes `focusFirst()`.
+
+## References
+
+<SpecEntityLinks
+  directory="spec/prototypes"
+  files={['P-DUOSTRAP-TOAST.yaml', 'P-BASE-TOAST.yaml']}
+/>

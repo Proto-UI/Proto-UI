@@ -16,8 +16,8 @@ import {
   BrutalistCardContent,
   BrutalistCardFooter,
 } from '@proto.ui/prototypes-brutalist/card';
-import BootstrapSurface from '@proto.ui/prototypes-bootstrap-2-3-2/surface';
-import BootstrapText from '@proto.ui/prototypes-bootstrap-2-3-2/text';
+import BootstrapSurface from '@proto.ui/prototypes-duostrap/surface';
+import BootstrapText from '@proto.ui/prototypes-duostrap/text';
 import LiquidSurface from '@proto.ui/prototypes-liquid-glass/surface';
 import LiquidText from '@proto.ui/prototypes-liquid-glass/text';
 
@@ -38,13 +38,13 @@ export const libraryCardPrototypes = {
   'brutalist-header': BrutalistCardHeader,
   'brutalist-content': BrutalistCardContent,
   'brutalist-footer': BrutalistCardFooter,
-  'bootstrap-2-3-2-surface': BootstrapSurface,
-  'bootstrap-2-3-2-text': BootstrapText,
+  'duostrap-surface': BootstrapSurface,
+  'duostrap-text': BootstrapText,
   'liquid-glass-surface': LiquidSurface,
   'liquid-glass-text': LiquidText,
 };
 export type LibraryPart = keyof typeof libraryCardPrototypes;
-export type LibraryFamily = 'base' | 'shadcn' | 'brutalist' | 'bootstrap-2-3-2' | 'liquid-glass';
+export type LibraryFamily = 'base' | 'shadcn' | 'brutalist' | 'duostrap' | 'liquid-glass';
 export const librarySurfaceProps = {
   variant: 'outline',
   radius: 'default',
@@ -81,7 +81,7 @@ export function libraryActionAppearanceForFamily(family: LibraryFamily) {
   return {
     surface: libraryActionProps,
     text:
-      family === 'bootstrap-2-3-2'
+      family === 'duostrap'
         ? bootstrapLibraryActionTextProps
         : ({ size: 'sm', weight: 'medium', tone: 'inherit' } as const),
     layout: undefined,
@@ -93,7 +93,7 @@ export function libraryActionAppearanceForFamily(family: LibraryFamily) {
 export function libraryBodyPropsForFamily(family: LibraryFamily) {
   if (family === 'shadcn') return { ...libraryBodyProps, tone: 'inherit' } as const;
   if (family === 'brutalist') return { ...libraryBodyProps, weight: 'medium' } as const;
-  return family === 'bootstrap-2-3-2' ? bootstrapLibraryBodyProps : libraryBodyProps;
+  return family === 'duostrap' ? bootstrapLibraryBodyProps : libraryBodyProps;
 }
 export function libraryCaptionPropsForFamily(family: LibraryFamily) {
   return family === 'brutalist'

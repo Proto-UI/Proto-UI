@@ -3,7 +3,7 @@ import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-comp
 import * as drawer from '../../src/drawer';
 import * as shadcn from '../../../shadcn/src/drawer';
 import * as brutalist from '../../../brutalist/src/drawer';
-import * as bootstrap from '../../../bootstrap-2-3-2/src/drawer';
+import * as bootstrap from '../../../duostrap/src/drawer';
 import * as liquid from '../../../liquid-glass/src/drawer';
 type DrawerFixtureFamily = Record<
   'drawerRoot' | 'drawerContent' | 'drawerHandle' | 'drawerTitle' | 'drawerClose',

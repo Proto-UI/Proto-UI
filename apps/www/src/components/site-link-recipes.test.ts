@@ -8,7 +8,7 @@ import {
 } from './site-link-recipes';
 const idle = { hovered: false, pressed: false, focusVisible: false, current: false, inView: false };
 
-it.each(['shadcn', 'brutalist', 'bootstrap-2-3-2'] as const)(
+it.each(['shadcn', 'brutalist', 'duostrap'] as const)(
   '%s leaves the Hero pill focus ring on its native outer anchor',
   (family) => {
     const focused = { ...idle, focusVisible: true };
@@ -333,7 +333,7 @@ it('matches ordinary reading TOC geometry without shrinking mobile variants or S
 
 it('uses each family ordinary Button appearance for native CTA links', () => {
   for (const emphasis of ['primary', 'secondary'] as const) {
-    const props = linkSurfaceProps('bootstrap-2-3-2', 'action', emphasis);
+    const props = linkSurfaceProps('duostrap', 'action', emphasis);
     expect(props).toMatchObject({
       actionProfile: 'button',
       radius: 'default',
@@ -341,13 +341,13 @@ it('uses each family ordinary Button appearance for native CTA links', () => {
       elevation: 'raised',
     });
     expect(props.variant).toBe(emphasis === 'primary' ? 'solid' : 'secondary');
-    expect(linkSurfaceLayout('bootstrap-2-3-2', 'action', emphasis)).toMatchObject({
+    expect(linkSurfaceLayout('duostrap', 'action', emphasis)).toMatchObject({
       minHeight: '30px',
       padding: '4px 12px',
       whiteSpace: 'normal',
       pointerEvents: 'none',
     });
-    expect(linkTextProps('action', idle, 'bootstrap-2-3-2')).toMatchObject({
+    expect(linkTextProps('action', idle, 'duostrap')).toMatchObject({
       size: 'base',
       leading: 'size',
       weight: 'normal',

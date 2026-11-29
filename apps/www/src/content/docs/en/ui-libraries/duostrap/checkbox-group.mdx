@@ -1,0 +1,137 @@
+---
+title: 'Duostrap Checkbox Group'
+description: 'A Duostrap checkbox group with select-all support, inline layout, and Field/Form validation.'
+---
+
+import { PrototypePreviewer } from '@/components/PrototypePreviewer';
+import ApiPropsTable from '@/components/ApiPropsTable.astro';
+import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+
+Duostrap Checkbox Group coordinates a set of checkboxes sharing a string-array value, preserving classic 14px/20px form proportions, inset borders, primary gradient fills, select-all/mixed state, and direct `Field` / `Form` integration.
+
+## Preview
+
+<PrototypePreviewer
+  demoId="demo-duostrap-checkbox-group"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+## Installation
+
+Available starting in `0.3.0-rc.1` and later releases.
+
+## Usage
+
+```tsx
+import {
+  DuostrapCheckboxGroupRoot,
+  DuostrapCheckboxGroupAll,
+  DuostrapCheckboxGroupItem,
+} from '../proto-ui/components/react';
+
+export function Example() {
+  return (
+    <DuostrapCheckboxGroupRoot defaultValue={['email']} ariaLabel="Notification channels">
+      <DuostrapCheckboxGroupAll>All notifications</DuostrapCheckboxGroupAll>
+      <DuostrapCheckboxGroupItem value="email">Email updates</DuostrapCheckboxGroupItem>
+      <DuostrapCheckboxGroupItem value="sms">SMS alerts</DuostrapCheckboxGroupItem>
+    </DuostrapCheckboxGroupRoot>
+  );
+}
+```
+
+### Anatomy and keyboard
+
+- **Root**: Manages a `string[]` value (`value` / `defaultValue`), `orientation` (`horizontal` maps to `.checkbox.inline` layout), `disabled`, `readOnly`, and `ariaLabel`.
+- **Item**: Individual option with a unique `value` and optional `disabled` flag. Each item has its own `Tab` stop and toggles with `Space` (`Enter` does not toggle).
+- **All**: Reflects checked, mixed (dash), or unchecked across enabled items and toggles only enabled items while preserving disabled selections.
+- **Forms**: Inside `Field` or `FormField`, `Root` participates in label activation, required validation, form serialization, and reset.
+
+## Examples
+
+### Basic
+
+<PrototypePreviewer
+  demoId="demo-duostrap-checkbox-group-basic"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### Horizontal
+
+<PrototypePreviewer
+  demoId="demo-duostrap-checkbox-group-horizontal"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### Disabled and Read-Only
+
+<PrototypePreviewer
+  demoId="demo-duostrap-checkbox-group-disabled"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### Controlled
+
+<PrototypePreviewer
+  demoId="demo-duostrap-checkbox-group-controlled"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### Form Validation
+
+<PrototypePreviewer
+  demoId="demo-duostrap-checkbox-group-form"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+## API
+
+### Root
+
+<ApiPropsTable
+  headers={{ name: 'Prop', type: 'Type', default: 'Default' }}
+  rows={[
+    { name: 'value', type: 'string[] | undefined', default: 'Uncontrolled' },
+    { name: 'defaultValue', type: 'string[]', default: '[]' },
+    { name: 'orientation', type: "'vertical' | 'horizontal'", default: "'vertical'" },
+    { name: 'disabled', type: 'boolean', default: 'false' },
+    { name: 'readOnly', type: 'boolean', default: 'false' },
+    { name: 'ariaLabel', type: 'string', default: "''" },
+  ]}
+/>
+
+### Item
+
+<ApiPropsTable
+  headers={{ name: 'Prop', type: 'Type', default: 'Default' }}
+  rows={[
+    { name: 'value', type: 'string', default: "''" },
+    { name: 'disabled', type: 'boolean', default: 'false' },
+  ]}
+/>
+
+### All
+
+<ApiPropsTable
+  headers={{ name: 'Prop', type: 'Type', default: 'Default' }}
+  rows={[{ name: 'disabled', type: 'boolean', default: 'false' }]}
+/>
+
+### Events, Methods, and States
+
+- **Root events**: `valueChange` (payload `{ value: string[] }`).
+- **Root methods**: `getValue(): string[]`, `resetValue(): boolean`, `focusSelf(): void`.
+- **Exposed states**: Root exposes `checked`, `indeterminate`, `disabled`, `readOnly`; Item and All expose `checked`, `indeterminate`, `disabled`, `readOnly`, `focused`, `focusVisible`.
+
+## References
+
+<SpecEntityLinks
+  directory="spec/prototypes"
+  files={['P-DUOSTRAP-CHECKBOX-GROUP.yaml', 'P-BASE-CHECKBOX-GROUP.yaml']}
+/>

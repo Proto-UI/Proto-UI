@@ -1,6 +1,6 @@
 import type { DemoNode, DemoSpec } from '../../../components/PrototypePreviewer/demo-types';
 
-type CalendarFamily = 'base' | 'shadcn' | 'brutalist' | 'bootstrap-2-3-2' | 'liquid-glass';
+type CalendarFamily = 'base' | 'shadcn' | 'brutalist' | 'duostrap' | 'liquid-glass';
 
 /** Real public atoms own selection, availability, keyboard input and popup completion. */
 export function createCalendarSelectionDemo(family: CalendarFamily, picker = false): DemoSpec {

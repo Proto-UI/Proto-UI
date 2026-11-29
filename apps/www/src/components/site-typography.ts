@@ -30,7 +30,7 @@ const PROTOTYPE_OWNED = '[data-pui-root],[data-pui-style]';
 const TYPOGRAPHY_SOURCE =
   '[data-typography-owner],[data-site-typography-carrier],[data-site-typography-slot]';
 const PASSIVE_HEADER_FRAME =
-  '.site-header-popup-surface:is([data-projection-prototype="shadcn-surface-root"],[data-projection-prototype="brutalist-surface-root"],[data-projection-prototype="bootstrap-2-3-2-surface-root"])';
+  '.site-header-popup-surface:is([data-projection-prototype="shadcn-surface-root"],[data-projection-prototype="brutalist-surface-root"],[data-projection-prototype="duostrap-surface-root"])';
 const MARKERS = [
   'data-typography-owner',
   'data-typography-runtime',
@@ -354,7 +354,7 @@ export function siteTypographyParticipant(
       const family = request.selection.projectionFamilyId;
       if (
         !isRuntimeId(runtime) ||
-        (family !== 'shadcn' && family !== 'brutalist' && family !== 'bootstrap-2-3-2')
+        (family !== 'shadcn' && family !== 'brutalist' && family !== 'duostrap')
       )
         throw new Error('[SiteTypography] Unsupported projection selection.');
       let selected = targets();
@@ -463,7 +463,7 @@ export function siteTypographyParticipant(
                     ...siteTextRecipe(role, family, isCompact, context, heroScale, heroLanguage),
                     // This native status sits on the Bootstrap navbar, whose
                     // ink must reach its real Text owner after passive refresh.
-                    ...(family === 'bootstrap-2-3-2' &&
+                    ...(family === 'duostrap' &&
                     native.matches('.site-header > output[data-homepage-runtime-status]')
                       ? { tone: 'inherit' as const }
                       : {}),

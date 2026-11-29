@@ -12,7 +12,7 @@ import {
   type DemoSpec,
 } from './demo-types';
 
-// Toast is published for base, shadcn, brutalist, bootstrap-2-3-2, and
+// Toast is published for base, shadcn, brutalist, duostrap, and
 // liquid-glass. Every family declares initialRuntime="wc" and a four-runtime
 // selector (including vue2). None of the families has a projection manifest
 // entry, so each demo's atom id set is asserted exactly against the published
@@ -34,9 +34,9 @@ const TOAST_FAMILIES = [
     slug: 'ui-libraries/brutalist/components/toast',
   },
   {
-    family: 'bootstrap-2-3-2',
+    family: 'duostrap',
     mdxPath: 'toast.mdx',
-    slug: 'ui-libraries/bootstrap-2-3-2/toast',
+    slug: 'ui-libraries/duostrap/toast',
   },
   {
     family: 'liquid-glass',
@@ -93,7 +93,7 @@ describe('Toast actual DemoSpec registration', () => {
       const ids = [...declaredIds].sort();
       const expected = TOAST_ROLES.map((role) => `${family}-${role}`);
       if (family === 'shadcn') expected.push('shadcn-style-scope');
-      if (family === 'bootstrap-2-3-2') expected.push('lucide-x-icon');
+      if (family === 'duostrap') expected.push('lucide-x-icon');
       expect(ids).toEqual(expected.sort());
       for (const id of ids) {
         await loadPrototype(id);

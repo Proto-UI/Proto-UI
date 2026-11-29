@@ -43,7 +43,7 @@ const required = {
 
 describe('Text public compiler consumption', () => {
   // T-TEXT-0001-CASE-COMPILER
-  it.each(['shadcn', 'brutalist', 'bootstrap-2-3-2', 'liquid-glass'])(
+  it.each(['shadcn', 'brutalist', 'duostrap', 'liquid-glass'])(
     'closes all %s Text tokens from actual source and emits owned Web CSS',
     async (family) => {
       const tokens = (await collectProtoStyleTokens(
@@ -56,9 +56,9 @@ describe('Text public compiler consumption', () => {
         familyRequired['leading-[1.1]'] = 'line-height: 1.1;';
         familyRequired['tracking-tighter'] = 'letter-spacing: -0.05em;';
       }
-      if (family === 'bootstrap-2-3-2') {
+      if (family === 'duostrap') {
         delete familyRequired['leading-normal'];
-        // P-BOOTSTRAP-2-3-2-TEXT-PROJECTION requires rem scaling, the
+        // P-DUOSTRAP-TEXT-PROJECTION requires rem scaling, the
         // archived 24.5px-at-16px-root 2xl size, 20/14 normal leading and
         // 40px-at-16px-root 2xl relaxed leading. Muted ink is theme-owned.
         delete familyRequired['text-2xl'];
@@ -80,20 +80,20 @@ describe('Text public compiler consumption', () => {
           'font-mono',
           'text-foreground',
           'text-muted-foreground',
-          ...(family === 'bootstrap-2-3-2' ? ['text-inherit'] : []),
+          ...(family === 'duostrap' ? ['text-inherit'] : []),
         ])
       );
       expect(css).toContain('var(--pui-font-heading');
       // Composite text-size line-height must yield to the explicit leading input.
       expect(
         css.indexOf(
-          family === 'bootstrap-2-3-2'
+          family === 'duostrap'
             ? 'data-pui-style~="leading-[2.5rem]"'
             : 'data-pui-style~="leading-normal"'
         )
       ).toBeGreaterThan(
         css.indexOf(
-          family === 'bootstrap-2-3-2'
+          family === 'duostrap'
             ? 'data-pui-style~="text-[1.53125rem]"'
             : 'data-pui-style~="text-5xl"'
         )
@@ -128,7 +128,7 @@ describe('Text public compiler consumption', () => {
     }
   );
 
-  it.each(['bootstrap-2-3-2', 'liquid-glass'])(
+  it.each(['duostrap', 'liquid-glass'])(
     'keeps %s Text source-only and generates complete four-Web facades only explicitly',
     (family) => {
       for (const runtime of ['wc', 'react', 'vue', 'vue2']) {

@@ -125,7 +125,7 @@ function f1MeterExposed(e: ProtoAdapterExposes<typeof f1Meter.meterRoot>) {
   return [numeric, state, invalid];
 }
 void f1MeterExposed;
-import * as f2Progress from '../../bootstrap-2-3-2/src/progress';
+import * as f2Progress from '../../duostrap/src/progress';
 type f2ProgressRootProps = Assert<
   Equal<Omit<PropsOf<typeof f2Progress.progressRoot>, 'variant' | 'dir'>, ProgressRootProps>
 >;
@@ -159,7 +159,7 @@ function f2ProgressExposed(e: ProtoAdapterExposes<typeof f2Progress.progressRoot
   return [numeric, state, invalid];
 }
 void f2ProgressExposed;
-import * as f2Meter from '../../bootstrap-2-3-2/src/meter';
+import * as f2Meter from '../../duostrap/src/meter';
 type f2MeterRootProps = Assert<Equal<PropsOf<typeof f2Meter.meterRoot>, MeterRootProps>>;
 const f2MeterGood: PropsOf<typeof f2Meter.meterRoot> = { value: 25, min: 0, max: 100 };
 void f2MeterGood;

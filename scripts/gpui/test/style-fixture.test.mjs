@@ -185,7 +185,7 @@ const sharedDraftVariables = [
   'secondary-foreground',
 ].map((name) => `--pui-${name}`);
 const requiredDraftVariables = {
-  'bootstrap-2-3-2': [
+  'duostrap': [
     ...sharedDraftVariables,
     '--pui-destructive',
     '--pui-navbar-border',
@@ -206,7 +206,7 @@ function assertDraftPaletteKeys(keys, family, label = family) {
 
 test('draft palette key contract rejects every omission and any unowned key', () => {
   const themes = JSON.parse(readFileSync(THEME, 'utf8')).themes;
-  for (const family of ['bootstrap-2-3-2', 'liquid-glass']) {
+  for (const family of ['duostrap', 'liquid-glass']) {
     for (const mode of ['light', 'dark']) {
       const keys = Object.keys(themes[family][mode]);
       assert.doesNotThrow(() => assertDraftPaletteKeys(keys, family, `${family}/${mode}`));
@@ -228,22 +228,22 @@ test('draft palette key contract rejects every omission and any unowned key', ()
 test('both draft family palettes come from source with exactly one variable prefix', () => {
   const themes = JSON.parse(readFileSync(THEME, 'utf8')).themes;
   assert.deepEqual(Object.keys(themes).sort(), [
-    'bootstrap-2-3-2',
+    'duostrap',
     'brutalist',
     'liquid-glass',
     'shadcn',
   ]);
-  assert.equal(themes['bootstrap-2-3-2'].light['--pui-primary'], '#0044cc');
-  assert.equal(themes['bootstrap-2-3-2'].dark['--pui-primary'], '#0044cc');
-  assert.equal(themes['bootstrap-2-3-2'].light['--pui-background'], '#ffffff');
-  assert.equal(themes['bootstrap-2-3-2'].dark['--pui-background'], '#161616');
-  assert.equal(themes['bootstrap-2-3-2'].light['--pui-navbar-top'], '#006dcc');
-  assert.equal(themes['bootstrap-2-3-2'].dark['--pui-navbar-top'], '#0055aa');
+  assert.equal(themes['duostrap'].light['--pui-primary'], '#0044cc');
+  assert.equal(themes['duostrap'].dark['--pui-primary'], '#0044cc');
+  assert.equal(themes['duostrap'].light['--pui-background'], '#ffffff');
+  assert.equal(themes['duostrap'].dark['--pui-background'], '#161616');
+  assert.equal(themes['duostrap'].light['--pui-navbar-top'], '#006dcc');
+  assert.equal(themes['duostrap'].dark['--pui-navbar-top'], '#0055aa');
   assert.equal(themes['liquid-glass'].light['--pui-secondary'], '#ffffff');
   assert.equal(themes['liquid-glass'].dark['--pui-secondary'], '#2c2c2e');
   assert.equal(themes['liquid-glass'].light['--pui-secondary-background'], '#e9e9eb');
   assert.equal(themes['liquid-glass'].dark['--pui-secondary-background'], '#333335');
-  for (const name of ['bootstrap-2-3-2', 'liquid-glass']) {
+  for (const name of ['duostrap', 'liquid-glass']) {
     for (const mode of ['light', 'dark']) {
       const keys = Object.keys(themes[name][mode]);
       assert.ok(keys.every((key) => key.startsWith('--pui-') && !key.startsWith('--pui-pui-')));

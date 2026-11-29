@@ -5,7 +5,7 @@ import type {
   DemoSpec,
 } from '@/components/PrototypePreviewer/demo-types';
 
-export type SliderDemoFamily = 'shadcn' | 'brutalist' | 'bootstrap-2-3-2' | 'liquid-glass';
+export type SliderDemoFamily = 'shadcn' | 'brutalist' | 'duostrap' | 'liquid-glass';
 
 const LIQUID_GLASS_BACKDROP =
   'w-full rounded-2xl bg-gradient-to-br from-sky-500/20 via-indigo-500/15 to-fuchsia-500/20 p-6';

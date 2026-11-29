@@ -45,7 +45,7 @@ export interface SiteSearchFocusRestore {
 type PrepareOpenerReturn = (panel: HTMLElement | undefined) => (() => void) | undefined;
 
 export function createSiteSearchComposition(options: {
-  family: 'shadcn' | 'brutalist' | 'bootstrap-2-3-2';
+  family: 'shadcn' | 'brutalist' | 'duostrap';
   shadcnStyle: 'luma' | 'rhea' | 'new-york-v4';
   session: SiteSearchSession;
   copy: SiteSearchCopy;
@@ -173,7 +173,7 @@ export function createSiteSearchComposition(options: {
           previewTheme: 'portal',
           props: { enterDuration: duration, leaveDuration: duration },
         }),
-        proto(family === 'bootstrap-2-3-2' ? 'dialog-content' : 'command-dialog-content', {
+        proto(family === 'duostrap' ? 'dialog-content' : 'command-dialog-content', {
           ref: 'panel',
           // One bounded inner Command shell; title/description are out of flow.
           surfaceStyle: { gridTemplateRows: 'minmax(0, 1fr)' },

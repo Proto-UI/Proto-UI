@@ -1,6 +1,6 @@
 import type { DemoChild, DemoNode, DemoSpec } from '@/components/PrototypePreviewer/demo-types';
 
-export type CheckboxGroupFamily = 'shadcn' | 'brutalist' | 'bootstrap-2-3-2' | 'liquid-glass';
+export type CheckboxGroupFamily = 'shadcn' | 'brutalist' | 'duostrap' | 'liquid-glass';
 export type CheckboxGroupExampleKind =
   | 'hero'
   | 'basic'

@@ -1,9 +1,10 @@
 id: T-BOOTSTRAP-2-3-2-BUTTON-0001
 type: test
 title: Bootstrap 2.3.2 Button evidence
-status: draft
+status: removed
 since: 0.3.0-alpha.1
-lifecycleRationale: Tests cover the bounded visual foundation; stable and cross-host admission are not implied.
+lifecycleRationale:
+  en: Rebranded from bootstrap-2-3-2 to duostrap to avoid Bootstrap trademark ambiguity while retaining upstream attribution in LICENSE-BOOTSTRAP and THIRD_PARTY_NOTICES.md; replaced by T-DUOSTRAP-BUTTON-0001.
 summary: Unit state/token closure plus a collected real-four-Web Button fixture; native/compiler remain outside this slice.
 cases:
   - id: T-BOOTSTRAP-2-3-2-BUTTON-0001-CASE-MOTION
@@ -90,8 +91,7 @@ cases:
 implementations:
   - id: bootstrap-2-3-2-button-motion-unit
     kind: module-test
-    status: passing
-    path: packages/prototypes/bootstrap-2-3-2/test/button.test.ts
+    status: missing
     required: true
     consumesCases:
       - T-BOOTSTRAP-2-3-2-BUTTON-0001-CASE-MOTION
@@ -111,8 +111,7 @@ implementations:
       - Runtime and theme changes do not infer extra hosts or full-family acceptance. Exact-source actual Actions artifacts and independent review are required before this implementation is accepted.
   - id: bootstrap-2-3-2-button-contract
     kind: module-test
-    status: passing
-    path: packages/prototypes/bootstrap-2-3-2/test/button.test.ts
+    status: missing
     required: true
     consumesCases:
       - T-BOOTSTRAP-2-3-2-BUTTON-0001-CASE-INHERITANCE
@@ -182,12 +181,8 @@ implementations:
       - Tests do not claim 100ms motion, browser zoom, real patch-API prop removal, contrast acceptance or native/compiler support. Explicit restoration and unit raw-prop removal remain distinct.
 exercises:
   prototypes:
-    - P-BOOTSTRAP-2-3-2-BUTTON
-sources:
-  - path: packages/prototypes/bootstrap-2-3-2/test/button.test.ts
-  - path: packages/cli/test/bootstrap-button-paint.test.ts
-  - path: apps/www/src/content/docs/zh-cn/bootstrap-button-motion-evidence.test.ts
-  - path: apps/www/src/content/docs/zh-cn/bootstrap-button-motion.browser.test.ts
+    - id: P-BOOTSTRAP-2-3-2-BUTTON
+      until: 0.3.0
 revisions:
   - version: 0.3.0-alpha.1
     change: introduced
@@ -207,7 +202,12 @@ revisions:
   - version: 0.3.0-alpha.2
     change: revised
     summary: Added the original 100ms entry-only motion contract, finite/reduced-motion CSS and negative trajectory controls, with independently planned actual four-Web interruption and restoration evidence.
+  - version: 0.3.0
+    change: removed
+    summary: Rebranded from bootstrap-2-3-2 to duostrap; replaced by T-DUOSTRAP-BUTTON-0001.
 tags:
   - test
   - bootstrap-2-3-2
   - button
+removedSince: 0.3.0
+replacedBy: T-DUOSTRAP-BUTTON-0001

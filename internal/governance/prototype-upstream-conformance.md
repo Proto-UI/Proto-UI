@@ -4,7 +4,7 @@ Every prototype and design family follows definition-first, prototype-first comp
 
 ## Scope & Limits
 
-- Applies to all Base prototypes and design-language projections (Shadcn, Brutalist, Bootstrap 2.3.2, Liquid Glass).
+- Applies to all Base prototypes and design-language projections (Shadcn, Brutalist, Duostrap, Liquid Glass).
 - Supplements `AGENTS.md` and `spec/**`; cataloged entities remain normative.
 - Screenshots, source exports, or isolated unit tests alone are not full completion; pair behavioral, accessibility, and visual checks as needed.
 

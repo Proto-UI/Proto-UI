@@ -273,98 +273,98 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
   </proto-ui-brutalist-accordion-item>
 </proto-ui-brutalist-accordion-root>
     `),
-    'demo-bootstrap-2-3-2-accordion': formatCode(`
-<proto-ui-bootstrap-2-3-2-accordion-root default-open-items='["overview"]'>
-  <proto-ui-bootstrap-2-3-2-accordion-item value="overview">
-    <proto-ui-bootstrap-2-3-2-accordion-heading level="3">
-      <proto-ui-bootstrap-2-3-2-accordion-trigger>What are your shipping options?</proto-ui-bootstrap-2-3-2-accordion-trigger>
-    </proto-ui-bootstrap-2-3-2-accordion-heading>
-    <proto-ui-bootstrap-2-3-2-accordion-content>
+    'demo-duostrap-accordion': formatCode(`
+<proto-ui-duostrap-accordion-root default-open-items='["overview"]'>
+  <proto-ui-duostrap-accordion-item value="overview">
+    <proto-ui-duostrap-accordion-heading level="3">
+      <proto-ui-duostrap-accordion-trigger>What are your shipping options?</proto-ui-duostrap-accordion-trigger>
+    </proto-ui-duostrap-accordion-heading>
+    <proto-ui-duostrap-accordion-content>
       We offer standard (5–7 days), express (2–3 days), and overnight shipping.
-    </proto-ui-bootstrap-2-3-2-accordion-content>
-  </proto-ui-bootstrap-2-3-2-accordion-item>
-  <proto-ui-bootstrap-2-3-2-accordion-item value="lifetime">
-    <proto-ui-bootstrap-2-3-2-accordion-heading level="3">
-      <proto-ui-bootstrap-2-3-2-accordion-trigger>What is your return policy?</proto-ui-bootstrap-2-3-2-accordion-trigger>
-    </proto-ui-bootstrap-2-3-2-accordion-heading>
-    <proto-ui-bootstrap-2-3-2-accordion-content>
+    </proto-ui-duostrap-accordion-content>
+  </proto-ui-duostrap-accordion-item>
+  <proto-ui-duostrap-accordion-item value="lifetime">
+    <proto-ui-duostrap-accordion-heading level="3">
+      <proto-ui-duostrap-accordion-trigger>What is your return policy?</proto-ui-duostrap-accordion-trigger>
+    </proto-ui-duostrap-accordion-heading>
+    <proto-ui-duostrap-accordion-content>
       Returns are accepted within 30 days for unused items in original packaging.
-    </proto-ui-bootstrap-2-3-2-accordion-content>
-  </proto-ui-bootstrap-2-3-2-accordion-item>
-</proto-ui-bootstrap-2-3-2-accordion-root>
+    </proto-ui-duostrap-accordion-content>
+  </proto-ui-duostrap-accordion-item>
+</proto-ui-duostrap-accordion-root>
     `),
-    'demo-bootstrap-2-3-2-accordion-basic': formatCode(`
-<proto-ui-bootstrap-2-3-2-accordion-root default-open-items='["item-1"]'>
-  <proto-ui-bootstrap-2-3-2-accordion-item value="item-1">
-    <proto-ui-bootstrap-2-3-2-accordion-heading level="3">
-      <proto-ui-bootstrap-2-3-2-accordion-trigger>Collapsible Group Item #1</proto-ui-bootstrap-2-3-2-accordion-trigger>
-    </proto-ui-bootstrap-2-3-2-accordion-heading>
-    <proto-ui-bootstrap-2-3-2-accordion-content>
-      Classic Bootstrap 2.3.2 collapsible panel with 350ms height transitions.
-    </proto-ui-bootstrap-2-3-2-accordion-content>
-  </proto-ui-bootstrap-2-3-2-accordion-item>
-  <proto-ui-bootstrap-2-3-2-accordion-item value="item-2">
-    <proto-ui-bootstrap-2-3-2-accordion-heading level="3">
-      <proto-ui-bootstrap-2-3-2-accordion-trigger>Collapsible Group Item #2</proto-ui-bootstrap-2-3-2-accordion-trigger>
-    </proto-ui-bootstrap-2-3-2-accordion-heading>
-    <proto-ui-bootstrap-2-3-2-accordion-content>
+    'demo-duostrap-accordion-basic': formatCode(`
+<proto-ui-duostrap-accordion-root default-open-items='["item-1"]'>
+  <proto-ui-duostrap-accordion-item value="item-1">
+    <proto-ui-duostrap-accordion-heading level="3">
+      <proto-ui-duostrap-accordion-trigger>Collapsible Group Item #1</proto-ui-duostrap-accordion-trigger>
+    </proto-ui-duostrap-accordion-heading>
+    <proto-ui-duostrap-accordion-content>
+      Classic Duostrap collapsible panel with 350ms height transitions.
+    </proto-ui-duostrap-accordion-content>
+  </proto-ui-duostrap-accordion-item>
+  <proto-ui-duostrap-accordion-item value="item-2">
+    <proto-ui-duostrap-accordion-heading level="3">
+      <proto-ui-duostrap-accordion-trigger>Collapsible Group Item #2</proto-ui-duostrap-accordion-trigger>
+    </proto-ui-duostrap-accordion-heading>
+    <proto-ui-duostrap-accordion-content>
       Opening this group automatically collapses the previous section in single mode.
-    </proto-ui-bootstrap-2-3-2-accordion-content>
-  </proto-ui-bootstrap-2-3-2-accordion-item>
-</proto-ui-bootstrap-2-3-2-accordion-root>
+    </proto-ui-duostrap-accordion-content>
+  </proto-ui-duostrap-accordion-item>
+</proto-ui-duostrap-accordion-root>
     `),
-    'demo-bootstrap-2-3-2-accordion-multiple': formatCode(`
-<proto-ui-bootstrap-2-3-2-accordion-root mode="multiple" default-open-items='["notifications"]'>
-  <proto-ui-bootstrap-2-3-2-accordion-item value="notifications">
-    <proto-ui-bootstrap-2-3-2-accordion-heading level="3">
-      <proto-ui-bootstrap-2-3-2-accordion-trigger>Notification Settings</proto-ui-bootstrap-2-3-2-accordion-trigger>
-    </proto-ui-bootstrap-2-3-2-accordion-heading>
-    <proto-ui-bootstrap-2-3-2-accordion-content>
+    'demo-duostrap-accordion-multiple': formatCode(`
+<proto-ui-duostrap-accordion-root mode="multiple" default-open-items='["notifications"]'>
+  <proto-ui-duostrap-accordion-item value="notifications">
+    <proto-ui-duostrap-accordion-heading level="3">
+      <proto-ui-duostrap-accordion-trigger>Notification Settings</proto-ui-duostrap-accordion-trigger>
+    </proto-ui-duostrap-accordion-heading>
+    <proto-ui-duostrap-accordion-content>
       Configure email digests, release announcements, and real-time webhook alerts.
-    </proto-ui-bootstrap-2-3-2-accordion-content>
-  </proto-ui-bootstrap-2-3-2-accordion-item>
-  <proto-ui-bootstrap-2-3-2-accordion-item value="privacy">
-    <proto-ui-bootstrap-2-3-2-accordion-heading level="3">
-      <proto-ui-bootstrap-2-3-2-accordion-trigger>Privacy &amp; Security</proto-ui-bootstrap-2-3-2-accordion-trigger>
-    </proto-ui-bootstrap-2-3-2-accordion-heading>
-    <proto-ui-bootstrap-2-3-2-accordion-content>
+    </proto-ui-duostrap-accordion-content>
+  </proto-ui-duostrap-accordion-item>
+  <proto-ui-duostrap-accordion-item value="privacy">
+    <proto-ui-duostrap-accordion-heading level="3">
+      <proto-ui-duostrap-accordion-trigger>Privacy &amp; Security</proto-ui-duostrap-accordion-trigger>
+    </proto-ui-duostrap-accordion-heading>
+    <proto-ui-duostrap-accordion-content>
       Review active API keys, session history, and two-factor authentication policies.
-    </proto-ui-bootstrap-2-3-2-accordion-content>
-  </proto-ui-bootstrap-2-3-2-accordion-item>
-</proto-ui-bootstrap-2-3-2-accordion-root>
+    </proto-ui-duostrap-accordion-content>
+  </proto-ui-duostrap-accordion-item>
+</proto-ui-duostrap-accordion-root>
     `),
-    'demo-bootstrap-2-3-2-accordion-disabled': formatCode(`
-<proto-ui-bootstrap-2-3-2-accordion-root>
-  <proto-ui-bootstrap-2-3-2-accordion-item value="item-1">
-    <proto-ui-bootstrap-2-3-2-accordion-heading level="3">
-      <proto-ui-bootstrap-2-3-2-accordion-trigger>Can I access my account history?</proto-ui-bootstrap-2-3-2-accordion-trigger>
-    </proto-ui-bootstrap-2-3-2-accordion-heading>
-    <proto-ui-bootstrap-2-3-2-accordion-content>
+    'demo-duostrap-accordion-disabled': formatCode(`
+<proto-ui-duostrap-accordion-root>
+  <proto-ui-duostrap-accordion-item value="item-1">
+    <proto-ui-duostrap-accordion-heading level="3">
+      <proto-ui-duostrap-accordion-trigger>Can I access my account history?</proto-ui-duostrap-accordion-trigger>
+    </proto-ui-duostrap-accordion-heading>
+    <proto-ui-duostrap-accordion-content>
       Yes, all billing statements and activity logs remain accessible from your dashboard.
-    </proto-ui-bootstrap-2-3-2-accordion-content>
-  </proto-ui-bootstrap-2-3-2-accordion-item>
-  <proto-ui-bootstrap-2-3-2-accordion-item value="item-2" disabled>
-    <proto-ui-bootstrap-2-3-2-accordion-heading level="3">
-      <proto-ui-bootstrap-2-3-2-accordion-trigger>Premium feature information</proto-ui-bootstrap-2-3-2-accordion-trigger>
-    </proto-ui-bootstrap-2-3-2-accordion-heading>
-    <proto-ui-bootstrap-2-3-2-accordion-content>
+    </proto-ui-duostrap-accordion-content>
+  </proto-ui-duostrap-accordion-item>
+  <proto-ui-duostrap-accordion-item value="item-2" disabled>
+    <proto-ui-duostrap-accordion-heading level="3">
+      <proto-ui-duostrap-accordion-trigger>Premium feature information</proto-ui-duostrap-accordion-trigger>
+    </proto-ui-duostrap-accordion-heading>
+    <proto-ui-duostrap-accordion-content>
       Upgrade your plan to unlock enterprise reporting.
-    </proto-ui-bootstrap-2-3-2-accordion-content>
-  </proto-ui-bootstrap-2-3-2-accordion-item>
-</proto-ui-bootstrap-2-3-2-accordion-root>
+    </proto-ui-duostrap-accordion-content>
+  </proto-ui-duostrap-accordion-item>
+</proto-ui-duostrap-accordion-root>
     `),
-    'demo-bootstrap-2-3-2-accordion-rtl': formatCode(`
+    'demo-duostrap-accordion-rtl': formatCode(`
 <div dir="rtl" class="max-w-md">
-  <proto-ui-bootstrap-2-3-2-accordion-root direction="rtl" default-open-items='["item-1"]'>
-    <proto-ui-bootstrap-2-3-2-accordion-item value="item-1">
-      <proto-ui-bootstrap-2-3-2-accordion-heading level="3">
-        <proto-ui-bootstrap-2-3-2-accordion-trigger>كيف يمكنني إعادة تعيين كلمة المرور؟</proto-ui-bootstrap-2-3-2-accordion-trigger>
-      </proto-ui-bootstrap-2-3-2-accordion-heading>
-      <proto-ui-bootstrap-2-3-2-accordion-content>
+  <proto-ui-duostrap-accordion-root direction="rtl" default-open-items='["item-1"]'>
+    <proto-ui-duostrap-accordion-item value="item-1">
+      <proto-ui-duostrap-accordion-heading level="3">
+        <proto-ui-duostrap-accordion-trigger>كيف يمكنني إعادة تعيين كلمة المرور؟</proto-ui-duostrap-accordion-trigger>
+      </proto-ui-duostrap-accordion-heading>
+      <proto-ui-duostrap-accordion-content>
         انقر على «نسيت كلمة المرور» في صفحة تسجيل الدخول وسنرسل لك رابطًا لإعادة تعيين كلمة المرور.
-      </proto-ui-bootstrap-2-3-2-accordion-content>
-    </proto-ui-bootstrap-2-3-2-accordion-item>
-  </proto-ui-bootstrap-2-3-2-accordion-root>
+      </proto-ui-duostrap-accordion-content>
+    </proto-ui-duostrap-accordion-item>
+  </proto-ui-duostrap-accordion-root>
 </div>
     `),
     'demo-liquid-glass-accordion': formatCode(`
@@ -884,156 +884,156 @@ export function BrutalistAccordionDisabled() {
   );
 }
     `),
-    'demo-bootstrap-2-3-2-accordion': formatCode(`
+    'demo-duostrap-accordion': formatCode(`
 import {
-  Bootstrap232AccordionRoot,
-  Bootstrap232AccordionItem,
-  Bootstrap232AccordionHeading,
-  Bootstrap232AccordionTrigger,
-  Bootstrap232AccordionContent,
+  DuostrapAccordionRoot,
+  DuostrapAccordionItem,
+  DuostrapAccordionHeading,
+  DuostrapAccordionTrigger,
+  DuostrapAccordionContent,
 } from '../proto-ui/components/react';
 
 export function BootstrapAccordionDemo() {
   return (
-    <Bootstrap232AccordionRoot defaultOpenItems={['overview']}>
-      <Bootstrap232AccordionItem value="overview">
-        <Bootstrap232AccordionHeading level={3}>
-          <Bootstrap232AccordionTrigger>What are your shipping options?</Bootstrap232AccordionTrigger>
-        </Bootstrap232AccordionHeading>
-        <Bootstrap232AccordionContent>
+    <DuostrapAccordionRoot defaultOpenItems={['overview']}>
+      <DuostrapAccordionItem value="overview">
+        <DuostrapAccordionHeading level={3}>
+          <DuostrapAccordionTrigger>What are your shipping options?</DuostrapAccordionTrigger>
+        </DuostrapAccordionHeading>
+        <DuostrapAccordionContent>
           We offer standard (5–7 days), express (2–3 days), and overnight shipping.
-        </Bootstrap232AccordionContent>
-      </Bootstrap232AccordionItem>
-      <Bootstrap232AccordionItem value="lifetime">
-        <Bootstrap232AccordionHeading level={3}>
-          <Bootstrap232AccordionTrigger>What is your return policy?</Bootstrap232AccordionTrigger>
-        </Bootstrap232AccordionHeading>
-        <Bootstrap232AccordionContent>
+        </DuostrapAccordionContent>
+      </DuostrapAccordionItem>
+      <DuostrapAccordionItem value="lifetime">
+        <DuostrapAccordionHeading level={3}>
+          <DuostrapAccordionTrigger>What is your return policy?</DuostrapAccordionTrigger>
+        </DuostrapAccordionHeading>
+        <DuostrapAccordionContent>
           Returns are accepted within 30 days for unused items in original packaging.
-        </Bootstrap232AccordionContent>
-      </Bootstrap232AccordionItem>
-    </Bootstrap232AccordionRoot>
+        </DuostrapAccordionContent>
+      </DuostrapAccordionItem>
+    </DuostrapAccordionRoot>
   );
 }
     `),
-    'demo-bootstrap-2-3-2-accordion-basic': formatCode(`
+    'demo-duostrap-accordion-basic': formatCode(`
 import {
-  Bootstrap232AccordionRoot,
-  Bootstrap232AccordionItem,
-  Bootstrap232AccordionHeading,
-  Bootstrap232AccordionTrigger,
-  Bootstrap232AccordionContent,
+  DuostrapAccordionRoot,
+  DuostrapAccordionItem,
+  DuostrapAccordionHeading,
+  DuostrapAccordionTrigger,
+  DuostrapAccordionContent,
 } from '../proto-ui/components/react';
 
 export function BootstrapAccordionBasic() {
   return (
-    <Bootstrap232AccordionRoot defaultOpenItems={['item-1']} className="max-w-lg">
-      <Bootstrap232AccordionItem value="item-1">
-        <Bootstrap232AccordionHeading level={3}>
-          <Bootstrap232AccordionTrigger>Collapsible Group Item #1</Bootstrap232AccordionTrigger>
-        </Bootstrap232AccordionHeading>
-        <Bootstrap232AccordionContent>
-          Classic Bootstrap 2.3.2 collapsible panel with smooth 350ms height transitions.
-        </Bootstrap232AccordionContent>
-      </Bootstrap232AccordionItem>
-      <Bootstrap232AccordionItem value="item-2">
-        <Bootstrap232AccordionHeading level={3}>
-          <Bootstrap232AccordionTrigger>Collapsible Group Item #2</Bootstrap232AccordionTrigger>
-        </Bootstrap232AccordionHeading>
-        <Bootstrap232AccordionContent>
+    <DuostrapAccordionRoot defaultOpenItems={['item-1']} className="max-w-lg">
+      <DuostrapAccordionItem value="item-1">
+        <DuostrapAccordionHeading level={3}>
+          <DuostrapAccordionTrigger>Collapsible Group Item #1</DuostrapAccordionTrigger>
+        </DuostrapAccordionHeading>
+        <DuostrapAccordionContent>
+          Classic Duostrap collapsible panel with smooth 350ms height transitions.
+        </DuostrapAccordionContent>
+      </DuostrapAccordionItem>
+      <DuostrapAccordionItem value="item-2">
+        <DuostrapAccordionHeading level={3}>
+          <DuostrapAccordionTrigger>Collapsible Group Item #2</DuostrapAccordionTrigger>
+        </DuostrapAccordionHeading>
+        <DuostrapAccordionContent>
           Opening this group automatically collapses the previous section in single mode.
-        </Bootstrap232AccordionContent>
-      </Bootstrap232AccordionItem>
-    </Bootstrap232AccordionRoot>
+        </DuostrapAccordionContent>
+      </DuostrapAccordionItem>
+    </DuostrapAccordionRoot>
   );
 }
     `),
-    'demo-bootstrap-2-3-2-accordion-multiple': formatCode(`
+    'demo-duostrap-accordion-multiple': formatCode(`
 import {
-  Bootstrap232AccordionRoot,
-  Bootstrap232AccordionItem,
-  Bootstrap232AccordionHeading,
-  Bootstrap232AccordionTrigger,
-  Bootstrap232AccordionContent,
+  DuostrapAccordionRoot,
+  DuostrapAccordionItem,
+  DuostrapAccordionHeading,
+  DuostrapAccordionTrigger,
+  DuostrapAccordionContent,
 } from '../proto-ui/components/react';
 
 export function BootstrapAccordionMultiple() {
   return (
-    <Bootstrap232AccordionRoot mode="multiple" defaultOpenItems={['notifications']} className="max-w-lg">
-      <Bootstrap232AccordionItem value="notifications">
-        <Bootstrap232AccordionHeading level={3}>
-          <Bootstrap232AccordionTrigger>Notification Settings</Bootstrap232AccordionTrigger>
-        </Bootstrap232AccordionHeading>
-        <Bootstrap232AccordionContent>
+    <DuostrapAccordionRoot mode="multiple" defaultOpenItems={['notifications']} className="max-w-lg">
+      <DuostrapAccordionItem value="notifications">
+        <DuostrapAccordionHeading level={3}>
+          <DuostrapAccordionTrigger>Notification Settings</DuostrapAccordionTrigger>
+        </DuostrapAccordionHeading>
+        <DuostrapAccordionContent>
           Configure email digests, release announcements, and real-time webhook alerts.
-        </Bootstrap232AccordionContent>
-      </Bootstrap232AccordionItem>
-      <Bootstrap232AccordionItem value="privacy">
-        <Bootstrap232AccordionHeading level={3}>
-          <Bootstrap232AccordionTrigger>Privacy &amp; Security</Bootstrap232AccordionTrigger>
-        </Bootstrap232AccordionHeading>
-        <Bootstrap232AccordionContent>
+        </DuostrapAccordionContent>
+      </DuostrapAccordionItem>
+      <DuostrapAccordionItem value="privacy">
+        <DuostrapAccordionHeading level={3}>
+          <DuostrapAccordionTrigger>Privacy &amp; Security</DuostrapAccordionTrigger>
+        </DuostrapAccordionHeading>
+        <DuostrapAccordionContent>
           Review active API keys, session history, and two-factor authentication policies.
-        </Bootstrap232AccordionContent>
-      </Bootstrap232AccordionItem>
-    </Bootstrap232AccordionRoot>
+        </DuostrapAccordionContent>
+      </DuostrapAccordionItem>
+    </DuostrapAccordionRoot>
   );
 }
     `),
-    'demo-bootstrap-2-3-2-accordion-disabled': formatCode(`
+    'demo-duostrap-accordion-disabled': formatCode(`
 import {
-  Bootstrap232AccordionRoot,
-  Bootstrap232AccordionItem,
-  Bootstrap232AccordionHeading,
-  Bootstrap232AccordionTrigger,
-  Bootstrap232AccordionContent,
+  DuostrapAccordionRoot,
+  DuostrapAccordionItem,
+  DuostrapAccordionHeading,
+  DuostrapAccordionTrigger,
+  DuostrapAccordionContent,
 } from '../proto-ui/components/react';
 
 export function BootstrapAccordionDisabled() {
   return (
-    <Bootstrap232AccordionRoot className="max-w-lg">
-      <Bootstrap232AccordionItem value="item-1">
-        <Bootstrap232AccordionHeading level={3}>
-          <Bootstrap232AccordionTrigger>Can I access my account history?</Bootstrap232AccordionTrigger>
-        </Bootstrap232AccordionHeading>
-        <Bootstrap232AccordionContent>
+    <DuostrapAccordionRoot className="max-w-lg">
+      <DuostrapAccordionItem value="item-1">
+        <DuostrapAccordionHeading level={3}>
+          <DuostrapAccordionTrigger>Can I access my account history?</DuostrapAccordionTrigger>
+        </DuostrapAccordionHeading>
+        <DuostrapAccordionContent>
           Yes, all billing statements and activity logs remain accessible from your dashboard.
-        </Bootstrap232AccordionContent>
-      </Bootstrap232AccordionItem>
-      <Bootstrap232AccordionItem value="item-2" disabled>
-        <Bootstrap232AccordionHeading level={3}>
-          <Bootstrap232AccordionTrigger>Premium feature information</Bootstrap232AccordionTrigger>
-        </Bootstrap232AccordionHeading>
-        <Bootstrap232AccordionContent>
+        </DuostrapAccordionContent>
+      </DuostrapAccordionItem>
+      <DuostrapAccordionItem value="item-2" disabled>
+        <DuostrapAccordionHeading level={3}>
+          <DuostrapAccordionTrigger>Premium feature information</DuostrapAccordionTrigger>
+        </DuostrapAccordionHeading>
+        <DuostrapAccordionContent>
           Upgrade your plan to unlock enterprise reporting.
-        </Bootstrap232AccordionContent>
-      </Bootstrap232AccordionItem>
-    </Bootstrap232AccordionRoot>
+        </DuostrapAccordionContent>
+      </DuostrapAccordionItem>
+    </DuostrapAccordionRoot>
   );
 }
     `),
-    'demo-bootstrap-2-3-2-accordion-rtl': formatCode(`
+    'demo-duostrap-accordion-rtl': formatCode(`
 import {
-  Bootstrap232AccordionRoot,
-  Bootstrap232AccordionItem,
-  Bootstrap232AccordionHeading,
-  Bootstrap232AccordionTrigger,
-  Bootstrap232AccordionContent,
+  DuostrapAccordionRoot,
+  DuostrapAccordionItem,
+  DuostrapAccordionHeading,
+  DuostrapAccordionTrigger,
+  DuostrapAccordionContent,
 } from '../proto-ui/components/react';
 
 export function BootstrapAccordionRtl() {
   return (
     <div dir="rtl" className="max-w-md">
-      <Bootstrap232AccordionRoot direction="rtl" defaultOpenItems={['item-1']}>
-        <Bootstrap232AccordionItem value="item-1">
-          <Bootstrap232AccordionHeading level={3}>
-            <Bootstrap232AccordionTrigger>كيف يمكنني إعادة تعيين كلمة المرور؟</Bootstrap232AccordionTrigger>
-          </Bootstrap232AccordionHeading>
-          <Bootstrap232AccordionContent>
+      <DuostrapAccordionRoot direction="rtl" defaultOpenItems={['item-1']}>
+        <DuostrapAccordionItem value="item-1">
+          <DuostrapAccordionHeading level={3}>
+            <DuostrapAccordionTrigger>كيف يمكنني إعادة تعيين كلمة المرور؟</DuostrapAccordionTrigger>
+          </DuostrapAccordionHeading>
+          <DuostrapAccordionContent>
             انقر على «نسيت كلمة المرور» في صفحة تسجيل الدخول وسنرسل لك رابطًا لإعادة التعيين.
-          </Bootstrap232AccordionContent>
-        </Bootstrap232AccordionItem>
-      </Bootstrap232AccordionRoot>
+          </DuostrapAccordionContent>
+        </DuostrapAccordionItem>
+      </DuostrapAccordionRoot>
     </div>
   );
 }
@@ -1549,133 +1549,133 @@ import {
   </BrutalistAccordionRoot>
 </template>
     `),
-    'demo-bootstrap-2-3-2-accordion': formatCode(`
+    'demo-duostrap-accordion': formatCode(`
 <script setup lang="ts">
 import {
-  Bootstrap232AccordionRoot,
-  Bootstrap232AccordionItem,
-  Bootstrap232AccordionHeading,
-  Bootstrap232AccordionTrigger,
-  Bootstrap232AccordionContent,
+  DuostrapAccordionRoot,
+  DuostrapAccordionItem,
+  DuostrapAccordionHeading,
+  DuostrapAccordionTrigger,
+  DuostrapAccordionContent,
 } from '../proto-ui/components/vue';
 </script>
 
 <template>
-  <Bootstrap232AccordionRoot :defaultOpenItems="['overview']">
-    <Bootstrap232AccordionItem value="overview">
-      <Bootstrap232AccordionHeading :level="3">
-        <Bootstrap232AccordionTrigger>What are your shipping options?</Bootstrap232AccordionTrigger>
-      </Bootstrap232AccordionHeading>
-      <Bootstrap232AccordionContent>
+  <DuostrapAccordionRoot :defaultOpenItems="['overview']">
+    <DuostrapAccordionItem value="overview">
+      <DuostrapAccordionHeading :level="3">
+        <DuostrapAccordionTrigger>What are your shipping options?</DuostrapAccordionTrigger>
+      </DuostrapAccordionHeading>
+      <DuostrapAccordionContent>
         We offer standard (5–7 days), express (2–3 days), and overnight shipping.
-      </Bootstrap232AccordionContent>
-    </Bootstrap232AccordionItem>
-  </Bootstrap232AccordionRoot>
+      </DuostrapAccordionContent>
+    </DuostrapAccordionItem>
+  </DuostrapAccordionRoot>
 </template>
     `),
-    'demo-bootstrap-2-3-2-accordion-basic': formatCode(`
+    'demo-duostrap-accordion-basic': formatCode(`
 <script setup lang="ts">
 import {
-  Bootstrap232AccordionRoot,
-  Bootstrap232AccordionItem,
-  Bootstrap232AccordionHeading,
-  Bootstrap232AccordionTrigger,
-  Bootstrap232AccordionContent,
+  DuostrapAccordionRoot,
+  DuostrapAccordionItem,
+  DuostrapAccordionHeading,
+  DuostrapAccordionTrigger,
+  DuostrapAccordionContent,
 } from '../proto-ui/components/vue';
 </script>
 
 <template>
-  <Bootstrap232AccordionRoot :defaultOpenItems="['item-1']" class="max-w-lg">
-    <Bootstrap232AccordionItem value="item-1">
-      <Bootstrap232AccordionHeading :level="3">
-        <Bootstrap232AccordionTrigger>Collapsible Group Item #1</Bootstrap232AccordionTrigger>
-      </Bootstrap232AccordionHeading>
-      <Bootstrap232AccordionContent>
-        Classic Bootstrap 2.3.2 collapsible panel with smooth 350ms height transitions.
-      </Bootstrap232AccordionContent>
-    </Bootstrap232AccordionItem>
-  </Bootstrap232AccordionRoot>
+  <DuostrapAccordionRoot :defaultOpenItems="['item-1']" class="max-w-lg">
+    <DuostrapAccordionItem value="item-1">
+      <DuostrapAccordionHeading :level="3">
+        <DuostrapAccordionTrigger>Collapsible Group Item #1</DuostrapAccordionTrigger>
+      </DuostrapAccordionHeading>
+      <DuostrapAccordionContent>
+        Classic Duostrap collapsible panel with smooth 350ms height transitions.
+      </DuostrapAccordionContent>
+    </DuostrapAccordionItem>
+  </DuostrapAccordionRoot>
 </template>
     `),
-    'demo-bootstrap-2-3-2-accordion-multiple': formatCode(`
+    'demo-duostrap-accordion-multiple': formatCode(`
 <script setup lang="ts">
 import {
-  Bootstrap232AccordionRoot,
-  Bootstrap232AccordionItem,
-  Bootstrap232AccordionHeading,
-  Bootstrap232AccordionTrigger,
-  Bootstrap232AccordionContent,
+  DuostrapAccordionRoot,
+  DuostrapAccordionItem,
+  DuostrapAccordionHeading,
+  DuostrapAccordionTrigger,
+  DuostrapAccordionContent,
 } from '../proto-ui/components/vue';
 </script>
 
 <template>
-  <Bootstrap232AccordionRoot mode="multiple" :defaultOpenItems="['notifications']" class="max-w-lg">
-    <Bootstrap232AccordionItem value="notifications">
-      <Bootstrap232AccordionHeading :level="3">
-        <Bootstrap232AccordionTrigger>Notification Settings</Bootstrap232AccordionTrigger>
-      </Bootstrap232AccordionHeading>
-      <Bootstrap232AccordionContent>
+  <DuostrapAccordionRoot mode="multiple" :defaultOpenItems="['notifications']" class="max-w-lg">
+    <DuostrapAccordionItem value="notifications">
+      <DuostrapAccordionHeading :level="3">
+        <DuostrapAccordionTrigger>Notification Settings</DuostrapAccordionTrigger>
+      </DuostrapAccordionHeading>
+      <DuostrapAccordionContent>
         Configure email digests, release announcements, and real-time webhook alerts.
-      </Bootstrap232AccordionContent>
-    </Bootstrap232AccordionItem>
-  </Bootstrap232AccordionRoot>
+      </DuostrapAccordionContent>
+    </DuostrapAccordionItem>
+  </DuostrapAccordionRoot>
 </template>
     `),
-    'demo-bootstrap-2-3-2-accordion-disabled': formatCode(`
+    'demo-duostrap-accordion-disabled': formatCode(`
 <script setup lang="ts">
 import {
-  Bootstrap232AccordionRoot,
-  Bootstrap232AccordionItem,
-  Bootstrap232AccordionHeading,
-  Bootstrap232AccordionTrigger,
-  Bootstrap232AccordionContent,
+  DuostrapAccordionRoot,
+  DuostrapAccordionItem,
+  DuostrapAccordionHeading,
+  DuostrapAccordionTrigger,
+  DuostrapAccordionContent,
 } from '../proto-ui/components/vue';
 </script>
 
 <template>
-  <Bootstrap232AccordionRoot class="max-w-lg">
-    <Bootstrap232AccordionItem value="item-1">
-      <Bootstrap232AccordionHeading :level="3">
-        <Bootstrap232AccordionTrigger>Can I access my account history?</Bootstrap232AccordionTrigger>
-      </Bootstrap232AccordionHeading>
-      <Bootstrap232AccordionContent>
+  <DuostrapAccordionRoot class="max-w-lg">
+    <DuostrapAccordionItem value="item-1">
+      <DuostrapAccordionHeading :level="3">
+        <DuostrapAccordionTrigger>Can I access my account history?</DuostrapAccordionTrigger>
+      </DuostrapAccordionHeading>
+      <DuostrapAccordionContent>
         Yes, all billing statements and activity logs remain accessible from your dashboard.
-      </Bootstrap232AccordionContent>
-    </Bootstrap232AccordionItem>
-    <Bootstrap232AccordionItem value="item-2" :disabled="true">
-      <Bootstrap232AccordionHeading :level="3">
-        <Bootstrap232AccordionTrigger>Premium feature information</Bootstrap232AccordionTrigger>
-      </Bootstrap232AccordionHeading>
-      <Bootstrap232AccordionContent>
+      </DuostrapAccordionContent>
+    </DuostrapAccordionItem>
+    <DuostrapAccordionItem value="item-2" :disabled="true">
+      <DuostrapAccordionHeading :level="3">
+        <DuostrapAccordionTrigger>Premium feature information</DuostrapAccordionTrigger>
+      </DuostrapAccordionHeading>
+      <DuostrapAccordionContent>
         Upgrade your plan to unlock enterprise reporting.
-      </Bootstrap232AccordionContent>
-    </Bootstrap232AccordionItem>
-  </Bootstrap232AccordionRoot>
+      </DuostrapAccordionContent>
+    </DuostrapAccordionItem>
+  </DuostrapAccordionRoot>
 </template>
     `),
-    'demo-bootstrap-2-3-2-accordion-rtl': formatCode(`
+    'demo-duostrap-accordion-rtl': formatCode(`
 <script setup lang="ts">
 import {
-  Bootstrap232AccordionRoot,
-  Bootstrap232AccordionItem,
-  Bootstrap232AccordionHeading,
-  Bootstrap232AccordionTrigger,
-  Bootstrap232AccordionContent,
+  DuostrapAccordionRoot,
+  DuostrapAccordionItem,
+  DuostrapAccordionHeading,
+  DuostrapAccordionTrigger,
+  DuostrapAccordionContent,
 } from '../proto-ui/components/vue';
 </script>
 
 <template>
   <div dir="rtl" class="max-w-md">
-    <Bootstrap232AccordionRoot direction="rtl" :defaultOpenItems="['item-1']">
-      <Bootstrap232AccordionItem value="item-1">
-        <Bootstrap232AccordionHeading :level="3">
-          <Bootstrap232AccordionTrigger>كيف يمكنني إعادة تعيين كلمة المرور؟</Bootstrap232AccordionTrigger>
-        </Bootstrap232AccordionHeading>
-        <Bootstrap232AccordionContent>
+    <DuostrapAccordionRoot direction="rtl" :defaultOpenItems="['item-1']">
+      <DuostrapAccordionItem value="item-1">
+        <DuostrapAccordionHeading :level="3">
+          <DuostrapAccordionTrigger>كيف يمكنني إعادة تعيين كلمة المرور؟</DuostrapAccordionTrigger>
+        </DuostrapAccordionHeading>
+        <DuostrapAccordionContent>
           انقر على «نسيت كلمة المرور» في صفحة تسجيل الدخول وسنرسل لك رابطًا لإعادة التعيين.
-        </Bootstrap232AccordionContent>
-      </Bootstrap232AccordionItem>
-    </Bootstrap232AccordionRoot>
+        </DuostrapAccordionContent>
+      </DuostrapAccordionItem>
+    </DuostrapAccordionRoot>
   </div>
 </template>
     `),
@@ -2241,182 +2241,182 @@ export default {
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-accordion': formatCode(`
+    'demo-duostrap-accordion': formatCode(`
 <template>
-  <Bootstrap232AccordionRoot :defaultOpenItems="['overview']">
-    <Bootstrap232AccordionItem value="overview">
-      <Bootstrap232AccordionHeading :level="3">
-        <Bootstrap232AccordionTrigger>What are your shipping options?</Bootstrap232AccordionTrigger>
-      </Bootstrap232AccordionHeading>
-      <Bootstrap232AccordionContent>
+  <DuostrapAccordionRoot :defaultOpenItems="['overview']">
+    <DuostrapAccordionItem value="overview">
+      <DuostrapAccordionHeading :level="3">
+        <DuostrapAccordionTrigger>What are your shipping options?</DuostrapAccordionTrigger>
+      </DuostrapAccordionHeading>
+      <DuostrapAccordionContent>
         We offer standard (5–7 days), express (2–3 days), and overnight shipping.
-      </Bootstrap232AccordionContent>
-    </Bootstrap232AccordionItem>
-  </Bootstrap232AccordionRoot>
+      </DuostrapAccordionContent>
+    </DuostrapAccordionItem>
+  </DuostrapAccordionRoot>
 </template>
 
 <script>
 import {
-  Bootstrap232AccordionRoot,
-  Bootstrap232AccordionItem,
-  Bootstrap232AccordionHeading,
-  Bootstrap232AccordionTrigger,
-  Bootstrap232AccordionContent,
+  DuostrapAccordionRoot,
+  DuostrapAccordionItem,
+  DuostrapAccordionHeading,
+  DuostrapAccordionTrigger,
+  DuostrapAccordionContent,
 } from '../proto-ui/components/vue2';
 
 export default {
   components: {
-    Bootstrap232AccordionRoot,
-    Bootstrap232AccordionItem,
-    Bootstrap232AccordionHeading,
-    Bootstrap232AccordionTrigger,
-    Bootstrap232AccordionContent,
+    DuostrapAccordionRoot,
+    DuostrapAccordionItem,
+    DuostrapAccordionHeading,
+    DuostrapAccordionTrigger,
+    DuostrapAccordionContent,
   },
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-accordion-basic': formatCode(`
+    'demo-duostrap-accordion-basic': formatCode(`
 <template>
-  <Bootstrap232AccordionRoot :defaultOpenItems="['item-1']" class="max-w-lg">
-    <Bootstrap232AccordionItem value="item-1">
-      <Bootstrap232AccordionHeading :level="3">
-        <Bootstrap232AccordionTrigger>Collapsible Group Item #1</Bootstrap232AccordionTrigger>
-      </Bootstrap232AccordionHeading>
-      <Bootstrap232AccordionContent>
-        Classic Bootstrap 2.3.2 collapsible panel with smooth 350ms height transitions.
-      </Bootstrap232AccordionContent>
-    </Bootstrap232AccordionItem>
-  </Bootstrap232AccordionRoot>
+  <DuostrapAccordionRoot :defaultOpenItems="['item-1']" class="max-w-lg">
+    <DuostrapAccordionItem value="item-1">
+      <DuostrapAccordionHeading :level="3">
+        <DuostrapAccordionTrigger>Collapsible Group Item #1</DuostrapAccordionTrigger>
+      </DuostrapAccordionHeading>
+      <DuostrapAccordionContent>
+        Classic Duostrap collapsible panel with smooth 350ms height transitions.
+      </DuostrapAccordionContent>
+    </DuostrapAccordionItem>
+  </DuostrapAccordionRoot>
 </template>
 
 <script>
 import {
-  Bootstrap232AccordionRoot,
-  Bootstrap232AccordionItem,
-  Bootstrap232AccordionHeading,
-  Bootstrap232AccordionTrigger,
-  Bootstrap232AccordionContent,
+  DuostrapAccordionRoot,
+  DuostrapAccordionItem,
+  DuostrapAccordionHeading,
+  DuostrapAccordionTrigger,
+  DuostrapAccordionContent,
 } from '../proto-ui/components/vue2';
 
 export default {
   components: {
-    Bootstrap232AccordionRoot,
-    Bootstrap232AccordionItem,
-    Bootstrap232AccordionHeading,
-    Bootstrap232AccordionTrigger,
-    Bootstrap232AccordionContent,
+    DuostrapAccordionRoot,
+    DuostrapAccordionItem,
+    DuostrapAccordionHeading,
+    DuostrapAccordionTrigger,
+    DuostrapAccordionContent,
   },
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-accordion-multiple': formatCode(`
+    'demo-duostrap-accordion-multiple': formatCode(`
 <template>
-  <Bootstrap232AccordionRoot mode="multiple" :defaultOpenItems="['notifications']" class="max-w-lg">
-    <Bootstrap232AccordionItem value="notifications">
-      <Bootstrap232AccordionHeading :level="3">
-        <Bootstrap232AccordionTrigger>Notification Settings</Bootstrap232AccordionTrigger>
-      </Bootstrap232AccordionHeading>
-      <Bootstrap232AccordionContent>
+  <DuostrapAccordionRoot mode="multiple" :defaultOpenItems="['notifications']" class="max-w-lg">
+    <DuostrapAccordionItem value="notifications">
+      <DuostrapAccordionHeading :level="3">
+        <DuostrapAccordionTrigger>Notification Settings</DuostrapAccordionTrigger>
+      </DuostrapAccordionHeading>
+      <DuostrapAccordionContent>
         Configure email digests, release announcements, and real-time webhook alerts.
-      </Bootstrap232AccordionContent>
-    </Bootstrap232AccordionItem>
-  </Bootstrap232AccordionRoot>
+      </DuostrapAccordionContent>
+    </DuostrapAccordionItem>
+  </DuostrapAccordionRoot>
 </template>
 
 <script>
 import {
-  Bootstrap232AccordionRoot,
-  Bootstrap232AccordionItem,
-  Bootstrap232AccordionHeading,
-  Bootstrap232AccordionTrigger,
-  Bootstrap232AccordionContent,
+  DuostrapAccordionRoot,
+  DuostrapAccordionItem,
+  DuostrapAccordionHeading,
+  DuostrapAccordionTrigger,
+  DuostrapAccordionContent,
 } from '../proto-ui/components/vue2';
 
 export default {
   components: {
-    Bootstrap232AccordionRoot,
-    Bootstrap232AccordionItem,
-    Bootstrap232AccordionHeading,
-    Bootstrap232AccordionTrigger,
-    Bootstrap232AccordionContent,
+    DuostrapAccordionRoot,
+    DuostrapAccordionItem,
+    DuostrapAccordionHeading,
+    DuostrapAccordionTrigger,
+    DuostrapAccordionContent,
   },
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-accordion-disabled': formatCode(`
+    'demo-duostrap-accordion-disabled': formatCode(`
 <template>
-  <Bootstrap232AccordionRoot class="max-w-lg">
-    <Bootstrap232AccordionItem value="item-1">
-      <Bootstrap232AccordionHeading :level="3">
-        <Bootstrap232AccordionTrigger>Can I access my account history?</Bootstrap232AccordionTrigger>
-      </Bootstrap232AccordionHeading>
-      <Bootstrap232AccordionContent>
+  <DuostrapAccordionRoot class="max-w-lg">
+    <DuostrapAccordionItem value="item-1">
+      <DuostrapAccordionHeading :level="3">
+        <DuostrapAccordionTrigger>Can I access my account history?</DuostrapAccordionTrigger>
+      </DuostrapAccordionHeading>
+      <DuostrapAccordionContent>
         Yes, all billing statements and activity logs remain accessible from your dashboard.
-      </Bootstrap232AccordionContent>
-    </Bootstrap232AccordionItem>
-    <Bootstrap232AccordionItem value="item-2" :disabled="true">
-      <Bootstrap232AccordionHeading :level="3">
-        <Bootstrap232AccordionTrigger>Premium feature information</Bootstrap232AccordionTrigger>
-      </Bootstrap232AccordionHeading>
-      <Bootstrap232AccordionContent>
+      </DuostrapAccordionContent>
+    </DuostrapAccordionItem>
+    <DuostrapAccordionItem value="item-2" :disabled="true">
+      <DuostrapAccordionHeading :level="3">
+        <DuostrapAccordionTrigger>Premium feature information</DuostrapAccordionTrigger>
+      </DuostrapAccordionHeading>
+      <DuostrapAccordionContent>
         Upgrade your plan to unlock enterprise reporting.
-      </Bootstrap232AccordionContent>
-    </Bootstrap232AccordionItem>
-  </Bootstrap232AccordionRoot>
+      </DuostrapAccordionContent>
+    </DuostrapAccordionItem>
+  </DuostrapAccordionRoot>
 </template>
 
 <script>
 import {
-  Bootstrap232AccordionRoot,
-  Bootstrap232AccordionItem,
-  Bootstrap232AccordionHeading,
-  Bootstrap232AccordionTrigger,
-  Bootstrap232AccordionContent,
+  DuostrapAccordionRoot,
+  DuostrapAccordionItem,
+  DuostrapAccordionHeading,
+  DuostrapAccordionTrigger,
+  DuostrapAccordionContent,
 } from '../proto-ui/components/vue2';
 
 export default {
   components: {
-    Bootstrap232AccordionRoot,
-    Bootstrap232AccordionItem,
-    Bootstrap232AccordionHeading,
-    Bootstrap232AccordionTrigger,
-    Bootstrap232AccordionContent,
+    DuostrapAccordionRoot,
+    DuostrapAccordionItem,
+    DuostrapAccordionHeading,
+    DuostrapAccordionTrigger,
+    DuostrapAccordionContent,
   },
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-accordion-rtl': formatCode(`
+    'demo-duostrap-accordion-rtl': formatCode(`
 <template>
   <div dir="rtl" class="max-w-md">
-    <Bootstrap232AccordionRoot direction="rtl" :defaultOpenItems="['item-1']">
-      <Bootstrap232AccordionItem value="item-1">
-        <Bootstrap232AccordionHeading :level="3">
-          <Bootstrap232AccordionTrigger>كيف يمكنني إعادة تعيين كلمة المرور؟</Bootstrap232AccordionTrigger>
-        </Bootstrap232AccordionHeading>
-        <Bootstrap232AccordionContent>
+    <DuostrapAccordionRoot direction="rtl" :defaultOpenItems="['item-1']">
+      <DuostrapAccordionItem value="item-1">
+        <DuostrapAccordionHeading :level="3">
+          <DuostrapAccordionTrigger>كيف يمكنني إعادة تعيين كلمة المرور؟</DuostrapAccordionTrigger>
+        </DuostrapAccordionHeading>
+        <DuostrapAccordionContent>
           انقر على «نسيت كلمة المرور» في صفحة تسجيل الدخول وسنرسل لك رابطًا لإعادة التعيين.
-        </Bootstrap232AccordionContent>
-      </Bootstrap232AccordionItem>
-    </Bootstrap232AccordionRoot>
+        </DuostrapAccordionContent>
+      </DuostrapAccordionItem>
+    </DuostrapAccordionRoot>
   </div>
 </template>
 
 <script>
 import {
-  Bootstrap232AccordionRoot,
-  Bootstrap232AccordionItem,
-  Bootstrap232AccordionHeading,
-  Bootstrap232AccordionTrigger,
-  Bootstrap232AccordionContent,
+  DuostrapAccordionRoot,
+  DuostrapAccordionItem,
+  DuostrapAccordionHeading,
+  DuostrapAccordionTrigger,
+  DuostrapAccordionContent,
 } from '../proto-ui/components/vue2';
 
 export default {
   components: {
-    Bootstrap232AccordionRoot,
-    Bootstrap232AccordionItem,
-    Bootstrap232AccordionHeading,
-    Bootstrap232AccordionTrigger,
-    Bootstrap232AccordionContent,
+    DuostrapAccordionRoot,
+    DuostrapAccordionItem,
+    DuostrapAccordionHeading,
+    DuostrapAccordionTrigger,
+    DuostrapAccordionContent,
   },
 };
 </script>

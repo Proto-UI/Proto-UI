@@ -1,12 +1,12 @@
 import * as baseField from '@proto.ui/prototypes-base/field';
 import * as shadcnField from '@proto.ui/prototypes-shadcn/field';
 import * as brutalistField from '@proto.ui/prototypes-brutalist/field';
-import * as bootstrapField from '@proto.ui/prototypes-bootstrap-2-3-2/field';
+import * as bootstrapField from '@proto.ui/prototypes-duostrap/field';
 import * as liquidField from '@proto.ui/prototypes-liquid-glass/field';
 import baseButton from '@proto.ui/prototypes-base/button';
 import shadcnButton from '@proto.ui/prototypes-shadcn/button';
 import brutalistButton from '@proto.ui/prototypes-brutalist/button';
-import bootstrapButton from '@proto.ui/prototypes-bootstrap-2-3-2/button';
+import bootstrapButton from '@proto.ui/prototypes-duostrap/button';
 import liquidButton from '@proto.ui/prototypes-liquid-glass/button';
 import { registerPrototype } from '../../src/components/PrototypePreviewer/registry';
 import { renderDemo } from '../../src/components/PrototypePreviewer/demo-renderer';
@@ -18,7 +18,7 @@ const families = {
   base: [baseField, baseButton],
   shadcn: [shadcnField, shadcnButton],
   brutalist: [brutalistField, brutalistButton],
-  'bootstrap-2-3-2': [bootstrapField, bootstrapButton],
+  'duostrap': [bootstrapField, bootstrapButton],
   'liquid-glass': [liquidField, liquidButton],
 } as const;
 const params = new URLSearchParams(location.search);

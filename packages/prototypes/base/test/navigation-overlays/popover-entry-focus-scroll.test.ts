@@ -39,7 +39,7 @@ import {
 import * as base from '../../src/popover';
 import * as shadcn from '../../../shadcn/src/popover';
 import * as brutalist from '../../../brutalist/src/popover';
-import * as bootstrap from '../../../bootstrap-2-3-2/src/popover';
+import * as bootstrap from '../../../duostrap/src/popover';
 import * as liquid from '../../../liquid-glass/src/popover';
 import * as datePicker from '../../src/date-picker';
 import type { PopoverRootProps } from '../../src/popover/types';

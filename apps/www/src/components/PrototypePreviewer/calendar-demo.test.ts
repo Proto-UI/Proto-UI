@@ -4,8 +4,8 @@ import * as library2 from '@proto.ui/prototypes-shadcn/calendar';
 import * as library3 from '@proto.ui/prototypes-shadcn/select';
 import * as library4 from '@proto.ui/prototypes-brutalist/calendar';
 import * as library5 from '@proto.ui/prototypes-brutalist/select';
-import * as library6 from '@proto.ui/prototypes-bootstrap-2-3-2/calendar';
-import * as library7 from '@proto.ui/prototypes-bootstrap-2-3-2/select';
+import * as library6 from '@proto.ui/prototypes-duostrap/calendar';
+import * as library7 from '@proto.ui/prototypes-duostrap/select';
 import * as library8 from '@proto.ui/prototypes-liquid-glass/calendar';
 import * as library9 from '@proto.ui/prototypes-liquid-glass/select';
 import * as library10 from '@proto.ui/prototypes-lucide/icons/chevron-left';
@@ -145,7 +145,7 @@ it('preserves the full Shadcn reference year range and identifies the other fami
     'base',
     'shadcn',
     'brutalist',
-    'bootstrap-2-3-2',
+    'duostrap',
     'liquid-glass',
   ] as const) {
     const demo = createCalendarDemo(family);
@@ -329,7 +329,7 @@ describe('Real family Calendar caption demos', () => {
     'base',
     'shadcn',
     'brutalist',
-    'bootstrap-2-3-2',
+    'duostrap',
     'liquid-glass',
   ] as const) {
     for (const runtime of ['wc', 'react', 'vue', 'vue2'] as const) {

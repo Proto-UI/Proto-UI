@@ -3,7 +3,7 @@ import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-comp
 import { renderProtoStyleTokenCss } from '../src/services/proto-style-css';
 import * as shadcn from '../../prototypes/shadcn/src/accordion';
 import * as brutalist from '../../prototypes/brutalist/src/accordion';
-import * as bootstrap from '../../prototypes/bootstrap-2-3-2/src/accordion';
+import * as bootstrap from '../../prototypes/duostrap/src/accordion';
 import * as liquid from '../../prototypes/liquid-glass/src/accordion';
 const flush = async () => {
   for (let i = 0; i < 8; i++) await Promise.resolve();
@@ -58,7 +58,7 @@ describe('Accordion source to Web compiler closure', () => {
       await flush();
       verify();
       expect(trigger.contains(label)).toBe(true);
-      // Pinned Bootstrap 2.3.2 accordion-group headings are plain text links
+      // Pinned Duostrap accordion-group headings are plain text links
       // with no chevron; the other families own the decorative disclosure icon.
       if (name !== 'bootstrap') {
         expect(trigger.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
@@ -81,9 +81,9 @@ import { listComponentChoices } from '../src/registry/components';
 import { collectProtoStyleTokens } from '../src/services/prototype-style-tokens';
 import path from 'node:path';
 describe('Accordion facade and complete source-token closure', () => {
-  for (const family of ['base', 'shadcn', 'brutalist', 'bootstrap-2-3-2', 'liquid-glass']) {
+  for (const family of ['base', 'shadcn', 'brutalist', 'duostrap', 'liquid-glass']) {
     it(`${family} generates five-atom facades and respects source-only admission`, async () => {
-      const privateSource = family === 'bootstrap-2-3-2' || family === 'liquid-glass';
+      const privateSource = family === 'duostrap' || family === 'liquid-glass';
       for (const host of ['react', 'vue', 'vue2', 'wc']) {
         if (privateSource)
           expect(() => renderHostIndex(host, [`${family}-accordion`])).toThrow(

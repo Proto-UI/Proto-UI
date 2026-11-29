@@ -1,0 +1,44 @@
+import {
+  asCommandGroup,
+  asCommandLabel,
+  asCommandSeparator,
+} from '@proto.ui/prototypes-base/command';
+import { createDuostrapSearchGrouping } from '../search-extensions';
+
+export { default as commandRoot } from './root.proto';
+export { default as commandInput } from './input.proto';
+export { default as commandContent } from './content.proto';
+export { default as commandItem } from './item.proto';
+export { default as commandEmpty } from './empty.proto';
+
+const grouping = createDuostrapSearchGrouping({
+  slug: 'command',
+  hooks: {
+    group: asCommandGroup,
+    label: asCommandLabel,
+    separator: asCommandSeparator,
+  },
+});
+export const commandGroup = grouping.group;
+export const commandLabel = grouping.label;
+export const commandSeparator = grouping.separator;
+
+export { default } from './root.proto';
+export type {
+  CommandRootProps,
+  CommandRootExposes,
+  CommandInputProps,
+  CommandInputExposes,
+  CommandContentProps,
+  CommandContentExposes,
+  CommandItemProps,
+  CommandItemExposes,
+  CommandEmptyProps,
+  CommandEmptyExposes,
+  CommandGroupProps,
+  CommandGroupExposes,
+  CommandLabelProps,
+  CommandLabelExposes,
+  CommandSeparatorProps,
+  CommandSeparatorExposes,
+} from '@proto.ui/prototypes-base/command';

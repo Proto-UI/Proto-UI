@@ -1,4 +1,4 @@
-import { renderThemeCss as renderBootstrapThemeCss } from '@proto.ui/prototypes-bootstrap-2-3-2/theme';
+import { renderThemeCss as renderBootstrapThemeCss } from '@proto.ui/prototypes-duostrap/theme';
 import { renderBrutalistThemeCss } from '@proto.ui/prototypes-brutalist/theme';
 import { SHADCN_TYPOGRAPHY } from '@proto.ui/prototypes-shadcn/text';
 

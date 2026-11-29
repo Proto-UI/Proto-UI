@@ -19,9 +19,9 @@ const FAMILIES = {
     tagPrefix: 'wc-brutalist',
     componentPrefix: 'Brutalist',
   },
-  'bootstrap-2-3-2': {
-    tagPrefix: 'wc-bootstrap-2-3-2',
-    componentPrefix: 'Bootstrap232',
+  'duostrap': {
+    tagPrefix: 'wc-duostrap',
+    componentPrefix: 'Duostrap',
   },
   'liquid-glass': {
     tagPrefix: 'wc-liquid-glass',
@@ -528,11 +528,11 @@ const brutalistLabel = labelSnippets(FAMILIES.brutalist);
 const brutalistControlled = controlledSnippets(FAMILIES.brutalist);
 const brutalistIndeterminate = indeterminateSnippets(FAMILIES.brutalist, 'Building assets…');
 
-const bootstrapHero = heroSnippets(FAMILIES['bootstrap-2-3-2']);
-const bootstrapLabel = labelSnippets(FAMILIES['bootstrap-2-3-2']);
-const bootstrapControlled = controlledSnippets(FAMILIES['bootstrap-2-3-2']);
+const bootstrapHero = heroSnippets(FAMILIES['duostrap']);
+const bootstrapLabel = labelSnippets(FAMILIES['duostrap']);
+const bootstrapControlled = controlledSnippets(FAMILIES['duostrap']);
 const bootstrapIndeterminate = indeterminateSnippets(
-  FAMILIES['bootstrap-2-3-2'],
+  FAMILIES['duostrap'],
   'Loading package…'
 );
 
@@ -560,39 +560,39 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
     'demo-brutalist-progress-label': brutalistLabel.wc,
     'demo-brutalist-progress-controlled': brutalistControlled.wc,
     'demo-brutalist-progress-indeterminate': brutalistIndeterminate.wc,
-    'demo-bootstrap-2-3-2-progress': bootstrapHero.wc,
-    'demo-bootstrap-2-3-2-progress-variants': formatCode(`
+    'demo-duostrap-progress': bootstrapHero.wc,
+    'demo-duostrap-progress-variants': formatCode(`
 <div class="w-full max-w-md">
-  <wc-bootstrap-2-3-2-progress-root variant="default" value="40" value-text="40%">
-    <wc-bootstrap-2-3-2-progress-label>Default</wc-bootstrap-2-3-2-progress-label>
-    <wc-bootstrap-2-3-2-progress-value></wc-bootstrap-2-3-2-progress-value>
-    <wc-bootstrap-2-3-2-progress-track><wc-bootstrap-2-3-2-progress-indicator></wc-bootstrap-2-3-2-progress-indicator></wc-bootstrap-2-3-2-progress-track>
-  </wc-bootstrap-2-3-2-progress-root>
-  <wc-bootstrap-2-3-2-progress-root variant="info" value="20" value-text="20%">
-    <wc-bootstrap-2-3-2-progress-label>Info</wc-bootstrap-2-3-2-progress-label>
-    <wc-bootstrap-2-3-2-progress-value></wc-bootstrap-2-3-2-progress-value>
-    <wc-bootstrap-2-3-2-progress-track><wc-bootstrap-2-3-2-progress-indicator></wc-bootstrap-2-3-2-progress-indicator></wc-bootstrap-2-3-2-progress-track>
-  </wc-bootstrap-2-3-2-progress-root>
-  <wc-bootstrap-2-3-2-progress-root variant="success" value="60" value-text="60%">
-    <wc-bootstrap-2-3-2-progress-label>Success</wc-bootstrap-2-3-2-progress-label>
-    <wc-bootstrap-2-3-2-progress-value></wc-bootstrap-2-3-2-progress-value>
-    <wc-bootstrap-2-3-2-progress-track><wc-bootstrap-2-3-2-progress-indicator></wc-bootstrap-2-3-2-progress-indicator></wc-bootstrap-2-3-2-progress-track>
-  </wc-bootstrap-2-3-2-progress-root>
-  <wc-bootstrap-2-3-2-progress-root variant="warning" value="80" value-text="80%">
-    <wc-bootstrap-2-3-2-progress-label>Warning</wc-bootstrap-2-3-2-progress-label>
-    <wc-bootstrap-2-3-2-progress-value></wc-bootstrap-2-3-2-progress-value>
-    <wc-bootstrap-2-3-2-progress-track><wc-bootstrap-2-3-2-progress-indicator></wc-bootstrap-2-3-2-progress-indicator></wc-bootstrap-2-3-2-progress-track>
-  </wc-bootstrap-2-3-2-progress-root>
-  <wc-bootstrap-2-3-2-progress-root variant="danger" value="90" value-text="90%">
-    <wc-bootstrap-2-3-2-progress-label>Danger</wc-bootstrap-2-3-2-progress-label>
-    <wc-bootstrap-2-3-2-progress-value></wc-bootstrap-2-3-2-progress-value>
-    <wc-bootstrap-2-3-2-progress-track><wc-bootstrap-2-3-2-progress-indicator></wc-bootstrap-2-3-2-progress-indicator></wc-bootstrap-2-3-2-progress-track>
-  </wc-bootstrap-2-3-2-progress-root>
+  <wc-duostrap-progress-root variant="default" value="40" value-text="40%">
+    <wc-duostrap-progress-label>Default</wc-duostrap-progress-label>
+    <wc-duostrap-progress-value></wc-duostrap-progress-value>
+    <wc-duostrap-progress-track><wc-duostrap-progress-indicator></wc-duostrap-progress-indicator></wc-duostrap-progress-track>
+  </wc-duostrap-progress-root>
+  <wc-duostrap-progress-root variant="info" value="20" value-text="20%">
+    <wc-duostrap-progress-label>Info</wc-duostrap-progress-label>
+    <wc-duostrap-progress-value></wc-duostrap-progress-value>
+    <wc-duostrap-progress-track><wc-duostrap-progress-indicator></wc-duostrap-progress-indicator></wc-duostrap-progress-track>
+  </wc-duostrap-progress-root>
+  <wc-duostrap-progress-root variant="success" value="60" value-text="60%">
+    <wc-duostrap-progress-label>Success</wc-duostrap-progress-label>
+    <wc-duostrap-progress-value></wc-duostrap-progress-value>
+    <wc-duostrap-progress-track><wc-duostrap-progress-indicator></wc-duostrap-progress-indicator></wc-duostrap-progress-track>
+  </wc-duostrap-progress-root>
+  <wc-duostrap-progress-root variant="warning" value="80" value-text="80%">
+    <wc-duostrap-progress-label>Warning</wc-duostrap-progress-label>
+    <wc-duostrap-progress-value></wc-duostrap-progress-value>
+    <wc-duostrap-progress-track><wc-duostrap-progress-indicator></wc-duostrap-progress-indicator></wc-duostrap-progress-track>
+  </wc-duostrap-progress-root>
+  <wc-duostrap-progress-root variant="danger" value="90" value-text="90%">
+    <wc-duostrap-progress-label>Danger</wc-duostrap-progress-label>
+    <wc-duostrap-progress-value></wc-duostrap-progress-value>
+    <wc-duostrap-progress-track><wc-duostrap-progress-indicator></wc-duostrap-progress-indicator></wc-duostrap-progress-track>
+  </wc-duostrap-progress-root>
 </div>
     `),
-    'demo-bootstrap-2-3-2-progress-label': bootstrapLabel.wc,
-    'demo-bootstrap-2-3-2-progress-controlled': bootstrapControlled.wc,
-    'demo-bootstrap-2-3-2-progress-indeterminate': bootstrapIndeterminate.wc,
+    'demo-duostrap-progress-label': bootstrapLabel.wc,
+    'demo-duostrap-progress-controlled': bootstrapControlled.wc,
+    'demo-duostrap-progress-indeterminate': bootstrapIndeterminate.wc,
     'demo-liquid-glass-progress': liquidHero.wc,
     'demo-liquid-glass-progress-label': liquidLabel.wc,
     'demo-liquid-glass-progress-prominence': formatCode(`
@@ -647,14 +647,14 @@ export function ProgressRtl() {
     'demo-brutalist-progress-label': brutalistLabel.react,
     'demo-brutalist-progress-controlled': brutalistControlled.react,
     'demo-brutalist-progress-indeterminate': brutalistIndeterminate.react,
-    'demo-bootstrap-2-3-2-progress': bootstrapHero.react,
-    'demo-bootstrap-2-3-2-progress-variants': formatCode(`
+    'demo-duostrap-progress': bootstrapHero.react,
+    'demo-duostrap-progress-variants': formatCode(`
 import {
-  Bootstrap232ProgressIndicator,
-  Bootstrap232ProgressLabel,
-  Bootstrap232ProgressRoot,
-  Bootstrap232ProgressTrack,
-  Bootstrap232ProgressValue,
+  DuostrapProgressIndicator,
+  DuostrapProgressLabel,
+  DuostrapProgressRoot,
+  DuostrapProgressTrack,
+  DuostrapProgressValue,
 } from '../proto-ui/components/react';
 
 const ITEMS = [
@@ -669,26 +669,26 @@ export function BootstrapProgressVariants() {
   return (
     <div className="w-full max-w-md">
       {ITEMS.map((item) => (
-        <Bootstrap232ProgressRoot
+        <DuostrapProgressRoot
           key={item.variant}
           variant={item.variant}
           value={item.value}
           valueText={\`\${item.value}%\`}
         >
-          <Bootstrap232ProgressLabel>{item.label}</Bootstrap232ProgressLabel>
-          <Bootstrap232ProgressValue />
-          <Bootstrap232ProgressTrack>
-            <Bootstrap232ProgressIndicator />
-          </Bootstrap232ProgressTrack>
-        </Bootstrap232ProgressRoot>
+          <DuostrapProgressLabel>{item.label}</DuostrapProgressLabel>
+          <DuostrapProgressValue />
+          <DuostrapProgressTrack>
+            <DuostrapProgressIndicator />
+          </DuostrapProgressTrack>
+        </DuostrapProgressRoot>
       ))}
     </div>
   );
 }
     `),
-    'demo-bootstrap-2-3-2-progress-label': bootstrapLabel.react,
-    'demo-bootstrap-2-3-2-progress-controlled': bootstrapControlled.react,
-    'demo-bootstrap-2-3-2-progress-indeterminate': bootstrapIndeterminate.react,
+    'demo-duostrap-progress-label': bootstrapLabel.react,
+    'demo-duostrap-progress-controlled': bootstrapControlled.react,
+    'demo-duostrap-progress-indeterminate': bootstrapIndeterminate.react,
     'demo-liquid-glass-progress': liquidHero.react,
     'demo-liquid-glass-progress-label': liquidLabel.react,
     'demo-liquid-glass-progress-prominence': formatCode(`
@@ -761,15 +761,15 @@ import {
     'demo-brutalist-progress-label': brutalistLabel.vue,
     'demo-brutalist-progress-controlled': brutalistControlled.vue,
     'demo-brutalist-progress-indeterminate': brutalistIndeterminate.vue,
-    'demo-bootstrap-2-3-2-progress': bootstrapHero.vue,
-    'demo-bootstrap-2-3-2-progress-variants': formatCode(`
+    'demo-duostrap-progress': bootstrapHero.vue,
+    'demo-duostrap-progress-variants': formatCode(`
 <script setup lang="ts">
 import {
-  Bootstrap232ProgressIndicator,
-  Bootstrap232ProgressLabel,
-  Bootstrap232ProgressRoot,
-  Bootstrap232ProgressTrack,
-  Bootstrap232ProgressValue,
+  DuostrapProgressIndicator,
+  DuostrapProgressLabel,
+  DuostrapProgressRoot,
+  DuostrapProgressTrack,
+  DuostrapProgressValue,
 } from '../proto-ui/components/vue';
 
 const items = [
@@ -783,25 +783,25 @@ const items = [
 
 <template>
   <div class="w-full max-w-md">
-    <Bootstrap232ProgressRoot
+    <DuostrapProgressRoot
       v-for="item in items"
       :key="item.variant"
       :variant="item.variant"
       :value="item.value"
       :valueText="\`\${item.value}%\`"
     >
-      <Bootstrap232ProgressLabel>{{ item.label }}</Bootstrap232ProgressLabel>
-      <Bootstrap232ProgressValue />
-      <Bootstrap232ProgressTrack>
-        <Bootstrap232ProgressIndicator />
-      </Bootstrap232ProgressTrack>
-    </Bootstrap232ProgressRoot>
+      <DuostrapProgressLabel>{{ item.label }}</DuostrapProgressLabel>
+      <DuostrapProgressValue />
+      <DuostrapProgressTrack>
+        <DuostrapProgressIndicator />
+      </DuostrapProgressTrack>
+    </DuostrapProgressRoot>
   </div>
 </template>
     `),
-    'demo-bootstrap-2-3-2-progress-label': bootstrapLabel.vue,
-    'demo-bootstrap-2-3-2-progress-controlled': bootstrapControlled.vue,
-    'demo-bootstrap-2-3-2-progress-indeterminate': bootstrapIndeterminate.vue,
+    'demo-duostrap-progress-label': bootstrapLabel.vue,
+    'demo-duostrap-progress-controlled': bootstrapControlled.vue,
+    'demo-duostrap-progress-indeterminate': bootstrapIndeterminate.vue,
     'demo-liquid-glass-progress': liquidHero.vue,
     'demo-liquid-glass-progress-label': liquidLabel.vue,
     'demo-liquid-glass-progress-prominence': formatCode(`
@@ -884,42 +884,42 @@ export default {
     'demo-brutalist-progress-label': brutalistLabel.vue2,
     'demo-brutalist-progress-controlled': brutalistControlled.vue2,
     'demo-brutalist-progress-indeterminate': brutalistIndeterminate.vue2,
-    'demo-bootstrap-2-3-2-progress': bootstrapHero.vue2,
-    'demo-bootstrap-2-3-2-progress-variants': formatCode(`
+    'demo-duostrap-progress': bootstrapHero.vue2,
+    'demo-duostrap-progress-variants': formatCode(`
 <template>
   <div class="w-full max-w-md">
-    <Bootstrap232ProgressRoot
+    <DuostrapProgressRoot
       v-for="item in items"
       :key="item.variant"
       :variant="item.variant"
       :value="item.value"
       :valueText="item.value + '%'"
     >
-      <Bootstrap232ProgressLabel>{{ item.label }}</Bootstrap232ProgressLabel>
-      <Bootstrap232ProgressValue />
-      <Bootstrap232ProgressTrack>
-        <Bootstrap232ProgressIndicator />
-      </Bootstrap232ProgressTrack>
-    </Bootstrap232ProgressRoot>
+      <DuostrapProgressLabel>{{ item.label }}</DuostrapProgressLabel>
+      <DuostrapProgressValue />
+      <DuostrapProgressTrack>
+        <DuostrapProgressIndicator />
+      </DuostrapProgressTrack>
+    </DuostrapProgressRoot>
   </div>
 </template>
 
 <script>
 import {
-  Bootstrap232ProgressIndicator,
-  Bootstrap232ProgressLabel,
-  Bootstrap232ProgressRoot,
-  Bootstrap232ProgressTrack,
-  Bootstrap232ProgressValue,
+  DuostrapProgressIndicator,
+  DuostrapProgressLabel,
+  DuostrapProgressRoot,
+  DuostrapProgressTrack,
+  DuostrapProgressValue,
 } from '../proto-ui/components/vue2';
 
 export default {
   components: {
-    Bootstrap232ProgressIndicator,
-    Bootstrap232ProgressLabel,
-    Bootstrap232ProgressRoot,
-    Bootstrap232ProgressTrack,
-    Bootstrap232ProgressValue,
+    DuostrapProgressIndicator,
+    DuostrapProgressLabel,
+    DuostrapProgressRoot,
+    DuostrapProgressTrack,
+    DuostrapProgressValue,
   },
   data() {
     return {
@@ -935,9 +935,9 @@ export default {
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-progress-label': bootstrapLabel.vue2,
-    'demo-bootstrap-2-3-2-progress-controlled': bootstrapControlled.vue2,
-    'demo-bootstrap-2-3-2-progress-indeterminate': bootstrapIndeterminate.vue2,
+    'demo-duostrap-progress-label': bootstrapLabel.vue2,
+    'demo-duostrap-progress-controlled': bootstrapControlled.vue2,
+    'demo-duostrap-progress-indeterminate': bootstrapIndeterminate.vue2,
     'demo-liquid-glass-progress': liquidHero.vue2,
     'demo-liquid-glass-progress-label': liquidLabel.vue2,
     'demo-liquid-glass-progress-prominence': formatCode(`

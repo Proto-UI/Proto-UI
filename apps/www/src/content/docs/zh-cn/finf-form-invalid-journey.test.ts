@@ -134,7 +134,7 @@ function fixture(family: string, fault?: Fault) {
   };
 }
 
-for (const family of ['shadcn', 'brutalist', 'bootstrap-2-3-2', 'liquid-glass'])
+for (const family of ['shadcn', 'brutalist', 'duostrap', 'liquid-glass'])
   it(`${family} retains invalid/corrected captures and the prior edit/reset/checkbox journey`, async () => {
     const current = fixture(family);
     await current.run();

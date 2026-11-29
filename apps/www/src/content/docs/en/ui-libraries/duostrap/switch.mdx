@@ -1,0 +1,104 @@
+---
+title: 'Duostrap Switch'
+description: 'A Duostrap design-language extension switch built over Base Switch, supporting field compositions, RTL, and dragging.'
+---
+
+import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreviewer.astro';
+import DraftProjectionStyle from '@/components/DraftProjectionStyle.astro';
+import ApiPropsTable from '@/components/ApiPropsTable.astro';
+import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+
+<DraftProjectionStyle />
+
+Duostrap Switch is a design-language extension that adapts classic beveled gradients and inset track depth into a `Root` / `Thumb` anatomy while inheriting Base Switch keyboard semantics, RTL mirroring, and optional pointer dragging.
+
+## Preview
+
+<PrototypePreviewer
+  demoId="demo-duostrap-switch"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+  toolbar={true}
+/>
+
+## Installation
+
+Currently available from workspace source via `@proto.ui/prototypes-duostrap/switch`. [Browse the implemented subset](../).
+
+## Usage
+
+```tsx
+import { switchRoot, switchThumb } from '@proto.ui/prototypes-duostrap/switch';
+```
+
+```html
+<proto-ui-duostrap-switch-root default-checked>
+  <proto-ui-duostrap-switch-thumb></proto-ui-duostrap-switch-thumb>
+  <span class="sr-only">Release alerts</span>
+</proto-ui-duostrap-switch-root>
+```
+
+- **Root manages the state**: Supports controlled `checked` and uncontrolled `defaultChecked`, click and keyboard activation, beveled hover/active feedback, focus, and disabled state.
+- **Derived Thumb**: Place inside `Root` to track on/off state, live drag percentage, and `direction`, with automatic `prefers-reduced-motion: reduce` suppression.
+
+## Examples
+
+### Description
+
+<PrototypePreviewer
+  demoId="demo-duostrap-switch-description"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### Disabled
+
+<PrototypePreviewer
+  demoId="demo-duostrap-switch-disabled"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### Invalid
+
+<PrototypePreviewer
+  demoId="demo-duostrap-switch-invalid"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### Draggable & RTL
+
+<PrototypePreviewer
+  demoId="demo-duostrap-switch-rtl-drag"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+## API
+
+The following props and events belong to `Root` (`Thumb` has no props):
+
+<ApiPropsTable
+  headers={{ name: 'Prop / Event', type: 'Type', default: 'Default' }}
+  rows={[
+    { name: 'checked', type: 'boolean | undefined', default: 'uncontrolled' },
+    { name: 'defaultChecked', type: 'boolean', default: 'false' },
+    { name: 'disabled', type: 'boolean', default: 'false' },
+    { name: 'draggable', type: 'boolean', default: 'false' },
+    { name: 'direction', type: "'ltr' | 'rtl'", default: "'ltr'" },
+    { name: 'checkedChange', type: 'event ({ checked: boolean })', default: '—' },
+    { name: 'focusSelf', type: 'method (options?: FocusRequestOptions) => void', default: '—' },
+  ]}
+/>
+
+## References
+
+<SpecEntityLinks
+  directory="spec/prototypes"
+  files={[
+    'P-DUOSTRAP-SWITCH.yaml',
+    'P-DUOSTRAP-SWITCH-THUMB.yaml',
+    'P-BASE-SWITCH.yaml',
+  ]}
+/>

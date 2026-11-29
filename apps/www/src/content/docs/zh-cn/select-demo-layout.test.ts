@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { compile } from 'tailwindcss';
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
-import bootstrap from '../demo-bootstrap-2-3-2-select.demo';
+import bootstrap from '../demo-duostrap-select.demo';
 import liquid from '../demo-liquid-glass-select.demo';
-import bootstrapDisabled from '../demo_components/select/demo-bootstrap-2-3-2-select-disabled.demo';
-import bootstrapRtl from '../demo_components/select/demo-bootstrap-2-3-2-select-rtl.demo';
-import bootstrapScrollable from '../demo_components/select/demo-bootstrap-2-3-2-select-scrollable.demo';
+import bootstrapDisabled from '../demo_components/select/demo-duostrap-select-disabled.demo';
+import bootstrapRtl from '../demo_components/select/demo-duostrap-select-rtl.demo';
+import bootstrapScrollable from '../demo_components/select/demo-duostrap-select-scrollable.demo';
 import liquidDisabled from '../demo_components/select/demo-liquid-glass-select-disabled.demo';
 import liquidRtl from '../demo_components/select/demo-liquid-glass-select-rtl.demo';
 import liquidScrollable from '../demo_components/select/demo-liquid-glass-select-scrollable.demo';
@@ -32,7 +32,7 @@ function text(node: DemoChild): string {
 }
 
 for (const [family, hero, disabled, rtl, scrollable] of [
-  ['bootstrap-2-3-2', bootstrap, bootstrapDisabled, bootstrapRtl, bootstrapScrollable],
+  ['duostrap', bootstrap, bootstrapDisabled, bootstrapRtl, bootstrapScrollable],
   ['liquid-glass', liquid, liquidDisabled, liquidRtl, liquidScrollable],
 ] as const) {
   const examples = [hero, disabled, rtl, scrollable];
@@ -128,7 +128,7 @@ for (const [family, hero, disabled, rtl, scrollable] of [
 
 it('binds the opt-in Select preview inset to all actual public example blocks', () => {
   for (const locale of ['en', 'zh-cn'])
-    for (const family of ['bootstrap-2-3-2', 'liquid-glass']) {
+    for (const family of ['duostrap', 'liquid-glass']) {
       const page = readFileSync(
         `apps/www/src/content/docs/${locale}/ui-libraries/${family}/select.mdx`,
         'utf8'

@@ -116,36 +116,36 @@ function f1Methods(
   return [result, value, values, invalid];
 }
 void f1Methods;
-import * as f2fieldset from '../../bootstrap-2-3-2/src/fieldset';
+import * as f2fieldset from '../../duostrap/src/fieldset';
 type f2fieldsetSurface = Assert<Equal<Surface<typeof f2fieldset>, Surface<typeof basefieldset>>>;
 // @ts-expect-error canonical Base prop domain is retained
 const f2fieldsetBad: PropsOf<typeof f2fieldset.fieldsetRoot> = { disabled: 'wrong' };
 void f2fieldsetBad;
-import * as f2form from '../../bootstrap-2-3-2/src/form';
+import * as f2form from '../../duostrap/src/form';
 type f2formSurface = Assert<Equal<Surface<typeof f2form>, Surface<typeof baseform>>>;
 // @ts-expect-error canonical Base prop domain is retained
 const f2formBad: PropsOf<typeof f2form.formRoot> = { disabled: 'wrong' };
 void f2formBad;
-import * as f2checkboxgroup from '../../bootstrap-2-3-2/src/checkbox-group';
+import * as f2checkboxgroup from '../../duostrap/src/checkbox-group';
 type f2checkboxgroupSurface = Assert<
   Equal<Surface<typeof f2checkboxgroup>, Surface<typeof basecheckboxgroup>>
 >;
 // @ts-expect-error canonical Base prop domain is retained
 const f2checkboxgroupBad: PropsOf<typeof f2checkboxgroup.checkboxGroupRoot> = { value: 1 };
 void f2checkboxgroupBad;
-import * as f2slider from '../../bootstrap-2-3-2/src/slider';
+import * as f2slider from '../../duostrap/src/slider';
 type f2sliderSurface = Assert<Equal<Surface<typeof f2slider>, Surface<typeof baseslider>>>;
 // @ts-expect-error canonical Base prop domain is retained
 const f2sliderBad: PropsOf<typeof f2slider.sliderRoot> = { value: 'wrong' };
 void f2sliderBad;
-import * as f2numberfield from '../../bootstrap-2-3-2/src/number-field';
+import * as f2numberfield from '../../duostrap/src/number-field';
 type f2numberfieldSurface = Assert<
   Equal<Surface<typeof f2numberfield>, Surface<typeof basenumberfield>>
 >;
 // @ts-expect-error canonical Base prop domain is retained
 const f2numberfieldBad: PropsOf<typeof f2numberfield.numberFieldRoot> = { value: 'wrong' };
 void f2numberfieldBad;
-import * as f2inputotp from '../../bootstrap-2-3-2/src/input-otp';
+import * as f2inputotp from '../../duostrap/src/input-otp';
 type f2inputotpSurface = Assert<Equal<Surface<typeof f2inputotp>, Surface<typeof baseinputotp>>>;
 // @ts-expect-error canonical Base prop domain is retained
 const f2inputotpBad: PropsOf<typeof f2inputotp.inputOtpRoot> = { value: 23 };

@@ -37,7 +37,7 @@ export function initDocumentationTypography(doc: Document = document) {
   let alive = true;
   const family = () => {
     const committed = root.dataset.siteLibraryFamily;
-    return committed === 'shadcn' || committed === 'brutalist' || committed === 'bootstrap-2-3-2'
+    return committed === 'shadcn' || committed === 'brutalist' || committed === 'duostrap'
       ? committed
       : resolveSiteLibraryFamily(view.location.pathname);
   };
@@ -48,7 +48,7 @@ export function initDocumentationTypography(doc: Document = document) {
       if (
         selectedFamily !== 'shadcn' &&
         selectedFamily !== 'brutalist' &&
-        selectedFamily !== 'bootstrap-2-3-2'
+        selectedFamily !== 'duostrap'
       )
         throw new Error('[SiteTypography] Unsupported documentation typography family.');
       const candidate = await participant.materialize(request);

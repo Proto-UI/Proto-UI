@@ -41,7 +41,7 @@ function contentNodes(node: DemoChild): Array<Extract<DemoChild, { kind: 'proto'
 
 describe('Nested Accordion terminal lifetime across real runtime hosts', () => {
   it('keeps the layout override in the Base recipe without replacing family-owned styling', () => {
-    for (const family of ['shadcn', 'brutalist', 'bootstrap-2-3-2', 'liquid-glass']) {
+    for (const family of ['shadcn', 'brutalist', 'duostrap', 'liquid-glass']) {
       const contents = contentNodes(createAccordionDemo(family).root);
       expect(contents.length).toBeGreaterThan(1);
       for (const content of contents) expect(content.className).toBeUndefined();

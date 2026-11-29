@@ -15,7 +15,7 @@ function prototypes(node: DemoChild): string[] {
   ];
 }
 
-// Tabs is published for base, shadcn, brutalist, bootstrap-2-3-2, and
+// Tabs is published for base, shadcn, brutalist, duostrap, and
 // liquid-glass. All declare initialRuntime="wc". base exposes a three-runtime
 // selector (no vue2); bootstrap and liquid-glass expose a four-runtime selector
 // (including vue2); shadcn also exposes the four-runtime selector; brutalist declares only initialRuntime.
@@ -24,7 +24,7 @@ function prototypes(node: DemoChild): string[] {
 // exactly against the published atom roles; the other four are manifest-bound.
 //
 // `sidebarSlug` is null for the families the docs navigation does not link
-// (bootstrap-2-3-2, liquid-glass): a published page is not required to appear
+// (duostrap, liquid-glass): a published page is not required to appear
 // in the sidebar — the merged accordion registration test asserts no sidebar
 // entry for any of its five published families either. Their MDX scope is still
 // asserted, so the page and its demo wiring stay covered.
@@ -60,7 +60,7 @@ const TABS_FAMILIES = [
     expectedIds: null,
   },
   {
-    family: 'bootstrap-2-3-2',
+    family: 'duostrap',
     mdxPath: 'tabs.mdx',
     runtimes: ["runtimes={['wc', 'react', 'vue', 'vue2']}"],
     sidebarSlug: null,

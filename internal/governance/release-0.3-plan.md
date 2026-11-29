@@ -31,7 +31,7 @@ The delivery surface also includes:
 
 A family being in 0.3 is a delivery obligation, not an automatic promotion of its draft spec entities. Review and resolve each actual lifecycle/evidence gap under the existing catalog rules.
 
-**Other UI libraries are WIP / Experimental and are not 0.3 release promises.** Preserve their source, documentation and valid historical evidence; clearly label their public entry points and metadata. Bootstrap 2.3.2, Liquid Glass and any other unlisted family must not be counted as stable 0.3 coverage. Do not silently delete their contribution history, change global package lockstep, or expand a publish set without the ordinary release controls.
+**Other UI libraries are WIP / Experimental and are not 0.3 release promises.** Preserve their source, documentation and valid historical evidence; clearly label their public entry points and metadata. Duostrap, Liquid Glass and any other unlisted family must not be counted as stable 0.3 coverage. Do not silently delete their contribution history, change global package lockstep, or expand a publish set without the ordinary release controls.
 
 ## Splitting Finf V2 without losing source criteria
 

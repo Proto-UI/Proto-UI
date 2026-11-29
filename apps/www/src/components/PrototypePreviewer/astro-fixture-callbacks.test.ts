@@ -55,7 +55,7 @@ function fixtureDemo(page: string, family: string, runtime: RuntimeId): DemoSpec
     CustomEvent,
     family,
     runtime,
-    family === 'bootstrap-2-3-2',
+    family === 'duostrap',
     `${family}-${runtime}`,
     new Map()
   );
@@ -71,7 +71,7 @@ const flush = async () => {
 };
 
 const cases = [
-  ['new-projection-families', 'bootstrap-2-3-2', 'default'],
+  ['new-projection-families', 'duostrap', 'default'],
   ['new-projection-families', 'liquid-glass', 'default'],
   ['liquid-glass-material', 'liquid-glass', 'regular'],
 ] as const;

@@ -5,7 +5,7 @@ import type {
   DemoSpec,
 } from '@/components/PrototypePreviewer/demo-types';
 
-export type InputOtpDemoFamily = 'shadcn' | 'brutalist' | 'bootstrap-2-3-2' | 'liquid-glass';
+export type InputOtpDemoFamily = 'shadcn' | 'brutalist' | 'duostrap' | 'liquid-glass';
 
 type DemoProtoNode = Extract<DemoNode, { kind: 'proto' }>;
 
@@ -66,7 +66,7 @@ function wrapStage(family: InputOtpDemoFamily, children: DemoChild[]): DemoNode 
 }
 
 function helperTextClass(family: InputOtpDemoFamily): string {
-  if (family === 'bootstrap-2-3-2') return 'text-[13px] leading-[18px] text-[#666]';
+  if (family === 'duostrap') return 'text-[13px] leading-[18px] text-[#666]';
   if (family === 'brutalist') return 'text-sm font-sans font-medium opacity-80';
   return 'text-sm text-muted-foreground';
 }

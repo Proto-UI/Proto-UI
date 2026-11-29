@@ -2,7 +2,7 @@ import { formatCode } from '../../../../utils/conversionUtils';
 import type { RuntimeId } from '@/components/PrototypePreviewer/runtimes/ids';
 
 function makeFamilySnippets(config: {
-  family: 'shadcn' | 'brutalist' | 'bootstrap-2-3-2' | 'liquid-glass';
+  family: 'shadcn' | 'brutalist' | 'duostrap' | 'liquid-glass';
   pkg: string;
   tagPrefix: string;
   componentPrefix: string;
@@ -819,11 +819,11 @@ const brutalist = makeFamilySnippets({
 });
 
 const bootstrap = makeFamilySnippets({
-  family: 'bootstrap-2-3-2',
-  pkg: '@proto.ui/prototypes-bootstrap-2-3-2',
-  tagPrefix: 'proto-ui-bootstrap-2-3-2',
+  family: 'duostrap',
+  pkg: '@proto.ui/prototypes-duostrap',
+  tagPrefix: 'proto-ui-duostrap',
   componentPrefix: 'Bootstrap',
-  buttonTag: 'proto-ui-bootstrap-2-3-2-button',
+  buttonTag: 'proto-ui-duostrap-button',
   buttonComp: 'BootstrapButton',
 });
 

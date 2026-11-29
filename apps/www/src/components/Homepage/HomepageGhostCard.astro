@@ -6,7 +6,7 @@ interface Props {
   tall?: boolean;
 }
 const { tall = false } = Astro.props;
-const families = ['shadcn', 'brutalist', 'bootstrap-2-3-2'] as const;
+const families = ['shadcn', 'brutalist', 'duostrap'] as const;
 const colorSchemes = ['light', 'dark'] as const;
 ---
 
@@ -85,8 +85,8 @@ const colorSchemes = ['light', 'dark'] as const;
   :global(html[data-site-library-family='shadcn']) .ghost-card__family[data-ghost-family='shadcn'],
   :global(html[data-site-library-family='brutalist'])
     .ghost-card__family[data-ghost-family='brutalist'],
-  :global(html[data-site-library-family='bootstrap-2-3-2'])
-    .ghost-card__family[data-ghost-family='bootstrap-2-3-2'] {
+  :global(html[data-site-library-family='duostrap'])
+    .ghost-card__family[data-ghost-family='duostrap'] {
     display: block;
   }
   /* Select complete public recipe endpoints even before JavaScript starts. */

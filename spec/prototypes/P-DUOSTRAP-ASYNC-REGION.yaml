@@ -1,0 +1,47 @@
+id: P-DUOSTRAP-ASYNC-REGION
+type: prototype
+title: Duostrap Async Region projection
+status: draft
+since: 0.3.0-alpha.1
+lifecycleRationale:
+    en: Draft catalog relation for an implemented family projection against the pinned Duostrap vocabulary. Stable admission requires real consumers, browser/native evidence and independent review; source presence and private package availability are not release or conformance admission.
+summary: Duostrap family projection of P-BASE-ASYNC-REGION.
+statement:
+    en: 'The Prototype invokes asAsyncRegionRoot() once, forwards modules and render, and preserves the exact Base protocol. Semantic-only: Base owns busy projection, descendants and focus; the family adds ordinary readable foreground with no loader widget or announcement owner.'
+criteria:
+  - id: P-DUOSTRAP-ASYNC-REGION-BASE
+    text:
+            en: Invoke asAsyncRegionRoot() exactly once and preserve every inherited owner, module, render result, props/exposes and lifecycle; no second semantic owner, cross-family alias, jQuery/plugin API or Base.setup call.
+  - id: P-DUOSTRAP-ASYNC-REGION-VISUAL
+    text:
+            en: 'Semantic-only: Base owns busy projection, descendants and focus; the family adds ordinary readable foreground with no loader widget or announcement owner.'
+  - id: P-DUOSTRAP-ASYNC-REGION-CLOSURE
+    text:
+            en: All family appearance is authored through feedback tokens and Rules with explicit finite physical translation; no website-only CSS, Glyphicons, upstream JavaScript or Adapter component-name dispatch may supply default intent.
+  - id: P-DUOSTRAP-ASYNC-REGION-BOUNDARY
+    text:
+            en: Exact-head browser, native, assistive-technology and Compiler evidence plus independent review remain open; the package is private and source-only. Catalog presence is a draft relation, not acceptance.
+dependsOn:
+  contracts:
+    - C-AS-HOOK-0001
+    - C-RULE-INTENT-FEEDBACK-STYLE-0001
+inherits:
+  prototypes:
+    - P-BASE-ASYNC-REGION
+verifies:
+  tests:
+    - T-DUOSTRAP-DRAFT-PASSIVE-0001
+sources:
+  - path: packages/prototypes/duostrap/src/async-region/root.proto.ts
+  - path: packages/prototypes/duostrap/src/async-region/index.ts
+  - path: https://getbootstrap.com/2.3.2/
+    label: Historical design reference only
+revisions:
+  - version: 0.3.0-alpha.1
+    change: introduced
+    summary: Duostrap Async Region projection cataloged as a draft family projection over the implemented source slice.
+tags:
+  - prototype
+  - duostrap
+  - async-region
+  - draft

@@ -1,0 +1,142 @@
+---
+title: 'Duostrap Form'
+description: 'A Duostrap form coordinator for field validation, structured submission, and reset.'
+---
+
+import { PrototypePreviewer } from '@/components/PrototypePreviewer';
+import ApiPropsTable from '@/components/ApiPropsTable.astro';
+import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+
+Duostrap Form coordinates synchronous and asynchronous validation across registered fields and emits form values keyed by field name on submit, preserving authentic Duostrap metrics, gradient buttons, and action-bar styling.
+
+## Preview
+
+<PrototypePreviewer
+  demoId="demo-duostrap-form"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+## Installation
+
+Available starting in `0.3.0-rc.1` and later releases via `@proto.ui/prototypes-duostrap/form`.
+
+## Usage
+
+```tsx
+import {
+  DuostrapFormRoot,
+  DuostrapFormField,
+  DuostrapFormSubmit,
+  DuostrapFormReset,
+  DuostrapFieldLabel,
+  DuostrapFieldControl,
+  DuostrapFieldError,
+} from '../proto-ui/components/react';
+
+export function ExampleBootstrapForm() {
+  return (
+    <DuostrapFormRoot ariaLabel="Profile form" onSubmit={({ values }) => console.log(values)}>
+      <DuostrapFormField name="username" required>
+        <DuostrapFieldLabel>Username</DuostrapFieldLabel>
+        <DuostrapFieldControl placeholder="ada_lovelace" />
+        <DuostrapFieldError />
+      </DuostrapFormField>
+      <div className="flex items-center gap-2 border-t border-border pt-3">
+        <DuostrapFormSubmit variant="primary">Save changes</DuostrapFormSubmit>
+        <DuostrapFormReset variant="default">Cancel</DuostrapFormReset>
+      </div>
+    </DuostrapFormRoot>
+  );
+}
+```
+
+### Anatomy & Behavior
+
+- **Validation and submission**: `Root` validates all registered `FormField` controls and emits `submit` with values keyed by field name once every enabled field passes. Disabled fields are excluded, and duplicate field names throw `FORM_DUPLICATE_NAME` during serialization. Async validations wait for the latest result and cancel stale submissions on edit, cancel, or unmount.
+- **Implicit Enter submit**: Pressing `Enter` inside a focused single-line `Field`, `Number Field`, or `Input OTP` submits the form (excluding IME composition, modifier keys, and key repeats).
+- **Disabled state and reset**: Setting `disabled` on `Root` cascades to contained fields and buttons. `FormReset` or `requestReset()` restores uncontrolled initial values, proposes resets to controlled fields, cancels pending edits/validation, and emits `reset`. Call `resetValidation()` to clear errors without touching values.
+- **Action buttons**: `FormSubmit` and `FormReset` apply Duostrap 4px radius, gradients, and inset shadows, supporting `variant` (`default`, `primary`, `danger`, `success`, `info`, `warning`, `inverse`).
+
+## Examples
+
+### Profile form
+
+Combines classic Duostrap field rhythm with a text input, multiline textarea, and bottom action row:
+
+<PrototypePreviewer
+  demoId="demo-duostrap-form-profile"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### Classic action bar variants
+
+Pair `primary`, `danger`, and `default` form actions inside a `.form-actions`-style footer bar:
+
+<PrototypePreviewer
+  demoId="demo-duostrap-form-actions"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### Async validation and nested fieldsets
+
+Demonstrates versioned external async validation requests, stale-result rejection, and nested `Fieldset` disabling:
+
+<PrototypePreviewer
+  demoId="demo-duostrap-form-validation"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+## API
+
+### FormRoot
+
+<ApiPropsTable
+  headers={{ name: 'Prop', type: 'Type', default: 'Default' }}
+  rows={[
+    { name: 'disabled', type: 'boolean', default: 'false' },
+    { name: 'ariaLabel', type: 'string', default: "''" },
+  ]}
+/>
+
+Exposed states: `disabled`, `pending`, `submitted`. Methods: `getValues()`, `requestSubmit()`, `requestReset()`, `resetValidation()`, `cancelSubmit()`. Events: `submit`, `invalid`, `reset`.
+
+### FormField
+
+<ApiPropsTable
+  headers={{ name: 'Prop', type: 'Type', default: 'Default' }}
+  rows={[
+    { name: 'name', type: 'string', default: "''" },
+    { name: 'required', type: 'boolean', default: 'false' },
+    { name: 'disabled', type: 'boolean', default: 'false' },
+    { name: 'readOnly', type: 'boolean', default: 'false' },
+    { name: 'validationMode', type: "'onSubmit' | 'onBlur' | 'onChange'", default: "'onSubmit'" },
+    { name: 'externalValidation', type: 'boolean', default: 'false' },
+  ]}
+/>
+
+### FormSubmit / FormReset
+
+<ApiPropsTable
+  headers={{ name: 'Prop', type: 'Type', default: 'Default' }}
+  rows={[
+    { name: 'disabled', type: 'boolean', default: 'false' },
+    {
+      name: 'variant',
+      type: "'default' | 'primary' | 'danger' | 'success' | 'info' | 'warning' | 'inverse'",
+      default: "'primary' / 'default'",
+    },
+  ]}
+/>
+
+Exposed states: `disabled`, `hovered`, `pressed`, `focused`, `focusVisible`. Methods: `focusSelf(options?)`.
+
+## References
+
+<SpecEntityLinks
+  directory="spec/prototypes"
+  files={['P-DUOSTRAP-FORM.yaml', 'P-BASE-FORM.yaml']}
+/>

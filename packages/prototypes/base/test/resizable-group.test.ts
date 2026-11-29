@@ -3,7 +3,7 @@ import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-comp
 import * as base from '../src/resizable';
 import * as shadcn from '../../shadcn/src/resizable';
 import * as brutalist from '../../brutalist/src/resizable';
-import * as bootstrap from '../../bootstrap-2-3-2/src/resizable';
+import * as bootstrap from '../../duostrap/src/resizable';
 import * as liquid from '../../liquid-glass/src/resizable';
 const { resizableConstraints, normalizeResizableSizes, resizeAdjacentPanels } = base;
 const flush = async () => {

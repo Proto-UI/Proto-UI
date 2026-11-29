@@ -33,7 +33,7 @@ const CONTROL_OPTION_LABELS = {
   family: {
     shadcn: 'Shadcn',
     brutalist: 'Brutalist',
-    'bootstrap-2-3-2': 'Bootstrap 2.3.2',
+    'duostrap': 'Duostrap',
   },
 } as const;
 
@@ -431,7 +431,7 @@ describe.sequential('Homepage Runtime demobox browser smoke', () => {
           [
             ['shadcn', 'Shadcn'],
             ['brutalist', 'Brutalist'],
-            ['bootstrap-2-3-2', 'Bootstrap'],
+            ['duostrap', 'Bootstrap'],
             ['liquid-glass', 'Glass'],
           ],
         ],
@@ -599,10 +599,10 @@ describe.sequential('Homepage Runtime demobox browser smoke', () => {
       await page.goto(`${baseUrl}${HOME_ROUTE}`, { waitUntil: 'networkidle' });
       const home = page.locator(HOME_SELECTOR);
       await chooseRuntime(page, home, 'wc');
-      await chooseProjectionControl(page, home, 'family', 'bootstrap-2-3-2');
+      await chooseProjectionControl(page, home, 'family', 'duostrap');
       await expect
         .poll(() => home.getAttribute('data-projection-family'), { timeout: 30_000 })
-        .toBe('bootstrap-2-3-2');
+        .toBe('duostrap');
       const choices = home.locator('[data-demo-ref="choice-product"]').locator('xpath=..');
       const control = choices.getByRole('checkbox', { name: '产品更新', exact: true });
       const label = choices.getByText('产品更新', { exact: true });
@@ -647,16 +647,16 @@ describe.sequential('Homepage Runtime demobox browser smoke', () => {
       await page.goto(`${baseUrl}${HOME_ROUTE}`, { waitUntil: 'networkidle' });
       const home = page.locator(HOME_SELECTOR);
       await chooseRuntime(page, home, 'wc');
-      await chooseProjectionControl(page, home, 'family', 'bootstrap-2-3-2');
+      await chooseProjectionControl(page, home, 'family', 'duostrap');
       await expect
         .poll(() => home.getAttribute('data-projection-family'), { timeout: 30_000 })
-        .toBe('bootstrap-2-3-2');
+        .toBe('duostrap');
       const editorCard = home.locator('[data-gallery-demo="editor"]');
       const edit = editorCard.getByRole('tab', { name: '编辑', exact: true });
       const preview = editorCard.getByRole('tab', { name: '预览', exact: true });
       await expect
         .poll(() =>
-          editorCard.locator('[data-projection-prototype="bootstrap-2-3-2-tabs-trigger"]').count()
+          editorCard.locator('[data-projection-prototype="duostrap-tabs-trigger"]').count()
         )
         .toBe(2);
 
@@ -1880,7 +1880,7 @@ describe.sequential('Homepage Runtime demobox browser smoke', () => {
 // C-CONTROL-LABEL-0001: real published documentation and real input. These
 // journeys supplement owner/host tests; they do not certify a screen reader.
 describe.sequential('Independent Label public documentation', () => {
-  for (const family of ['base', 'shadcn', 'brutalist', 'bootstrap-2-3-2', 'liquid-glass']) {
+  for (const family of ['base', 'shadcn', 'brutalist', 'duostrap', 'liquid-glass']) {
     it(`${family}: naming, activation and copyable content across four Web adapters`, async () => {
       const context = await browser.newContext({ viewport: { width: 1040, height: 900 } });
       const page = await context.newPage();

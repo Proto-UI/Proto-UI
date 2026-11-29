@@ -14,13 +14,13 @@ import * as f1c3 from '../../brutalist/src/message-scroller';
 import * as f1c4 from '../../brutalist/src/virtual-list';
 import * as f1c5 from '../../brutalist/src/date-picker';
 import * as f1c6 from '../../brutalist/src/data-table';
-import * as f2c0 from '../../bootstrap-2-3-2/src/tree';
-import * as f2c1 from '../../bootstrap-2-3-2/src/resizable';
-import * as f2c2 from '../../bootstrap-2-3-2/src/carousel';
-import * as f2c3 from '../../bootstrap-2-3-2/src/message-scroller';
-import * as f2c4 from '../../bootstrap-2-3-2/src/virtual-list';
-import * as f2c5 from '../../bootstrap-2-3-2/src/date-picker';
-import * as f2c6 from '../../bootstrap-2-3-2/src/data-table';
+import * as f2c0 from '../../duostrap/src/tree';
+import * as f2c1 from '../../duostrap/src/resizable';
+import * as f2c2 from '../../duostrap/src/carousel';
+import * as f2c3 from '../../duostrap/src/message-scroller';
+import * as f2c4 from '../../duostrap/src/virtual-list';
+import * as f2c5 from '../../duostrap/src/date-picker';
+import * as f2c6 from '../../duostrap/src/data-table';
 import * as f3c0 from '../../liquid-glass/src/tree';
 import * as f3c1 from '../../liquid-glass/src/resizable';
 import * as f3c2 from '../../liquid-glass/src/carousel';
@@ -50,7 +50,7 @@ const families = [
     data_table: f1c6,
   },
   {
-    name: 'bootstrap-2-3-2',
+    name: 'duostrap',
     tree: f2c0,
     resizable: f2c1,
     carousel: f2c2,

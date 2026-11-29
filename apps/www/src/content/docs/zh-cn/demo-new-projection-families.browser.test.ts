@@ -8,7 +8,7 @@ import { launchBrowser, startServer, stopServer, RUNTIMES } from './browser-harn
 import { isUnpaintedBootstrapBoxShadow } from './bootstrap-disabled-paint';
 
 const ROUTE = '/en/test/new-projection-families/';
-const FAMILIES = ['bootstrap-2-3-2', 'liquid-glass'] as const;
+const FAMILIES = ['duostrap', 'liquid-glass'] as const;
 const evidence = process.env.PROTO_UI_FAMILY_EVIDENCE_DIR;
 let browser: Browser;
 let context: BrowserContext;
@@ -59,7 +59,7 @@ afterAll(async () => {
             blob: 'b725064aab21e434d29209d259d3892478aa9536',
           },
           scope:
-            'Bootstrap 2.3.2 seven-color/four-size Button and Liquid Glass opaque fallback only. No native/Compiler/material parity.',
+            'Duostrap seven-color/four-size Button and Liquid Glass opaque fallback only. No native/Compiler/material parity.',
           observations,
         },
         null,
@@ -105,7 +105,7 @@ describe.sequential('draft family real Web host evidence', () => {
           expect(facts.lineHeight).toBe('20px');
           expect(facts.opacity).toBe('1');
           expect(facts.animation).toBe('none');
-          if (family === 'bootstrap-2-3-2') {
+          if (family === 'duostrap') {
             expect(facts.image).toContain('linear-gradient');
             expect(facts.radius).toBe('4px');
             expect(facts.padding).toBe('4px 12px');
@@ -122,7 +122,7 @@ describe.sequential('draft family real Web host evidence', () => {
           const disabled = host.getByRole('button', { name: 'Unavailable', exact: true });
           expect(await disabled.getAttribute('aria-disabled')).toBe('true');
           expect(await disabled.evaluate((el) => getComputedStyle(el).opacity)).toBe(
-            family === 'bootstrap-2-3-2' ? '0.65' : '1'
+            family === 'duostrap' ? '0.65' : '1'
           );
           if (family === 'liquid-glass') {
             // This neutral opaque fixture keeps its same-state palette when disabled.
@@ -146,7 +146,7 @@ describe.sequential('draft family real Web host evidence', () => {
               theme === 'light' ? 'rgb(255, 255, 255)' : 'rgb(44, 44, 46)'
             );
           }
-          if (family === 'bootstrap-2-3-2')
+          if (family === 'duostrap')
             expect(await disabled.evaluate((el) => getComputedStyle(el).backgroundImage)).toBe(
               'none'
             );
@@ -216,7 +216,7 @@ describe.sequential('draft family real Web host evidence', () => {
         await page.evaluate(
           ({ key, family }) => {
             (window as any).projectionFamilyFixture.setProps(key, 'primary', {
-              variant: family === 'bootstrap-2-3-2' ? 'primary' : 'prominent',
+              variant: family === 'duostrap' ? 'primary' : 'prominent',
               disabled: false,
             });
           },
@@ -225,7 +225,7 @@ describe.sequential('draft family real Web host evidence', () => {
         await expect
           .poll(() => primary.getAttribute('aria-disabled'), { message: `${key}/restored primary` })
           .toBe('false');
-        if (family === 'bootstrap-2-3-2') {
+        if (family === 'duostrap') {
           await button.hover();
           expect(await button.evaluate((el) => getComputedStyle(el).backgroundImage)).toContain(
             'linear-gradient'
@@ -257,7 +257,7 @@ describe.sequential('draft family real Web host evidence', () => {
       );
       await capture(`bootstrap-button-root${rootFont}-default-primary`);
       for (const runtime of RUNTIMES) {
-        const key = `bootstrap-2-3-2-${runtime}`;
+        const key = `duostrap-${runtime}`;
         const host = page.locator(`[data-runtime-host="${key}"]`);
         const output = page.locator(`[data-count="${key}"]`);
         const button = host.getByRole('button', { name: 'Back', exact: true });
@@ -338,7 +338,7 @@ describe.sequential('draft family real Web host evidence', () => {
       const counts = new Map<string, number>();
       const originalControls = new Map<string, ElementHandle<HTMLElement | SVGElement>>();
       for (const runtime of RUNTIMES) {
-        const key = `bootstrap-2-3-2-${runtime}`;
+        const key = `duostrap-${runtime}`;
         const host = page.locator(`[data-runtime-host="${key}"]`);
         for (const [ref, label] of [
           ['default', 'Back'],
@@ -355,7 +355,7 @@ describe.sequential('draft family real Web host evidence', () => {
       // explicitly restore default through the public patch API (not undefined).
       for (const size of ['large', 'mini', 'small', 'default'] as const) {
         for (const runtime of RUNTIMES) {
-          const key = `bootstrap-2-3-2-${runtime}`;
+          const key = `duostrap-${runtime}`;
           const host = page.locator(`[data-runtime-host="${key}"]`);
           const output = page.locator(`[data-count="${key}"]`);
           for (const [ref, label] of [
@@ -469,7 +469,7 @@ describe.sequential('draft family real Web host evidence', () => {
       await expect
         .poll(() => page.evaluate(() => getComputedStyle(document.documentElement).fontSize))
         .toBe(`${rootFont}px`);
-      const key = `bootstrap-2-3-2-${runtime}`;
+      const key = `duostrap-${runtime}`;
       const host = page.locator(`[data-runtime-host="${key}"]`);
       const control = host.getByRole('button', { name: 'Continue', exact: true });
       const previous = host.getByRole('button', { name: 'Back', exact: true });

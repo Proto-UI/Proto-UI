@@ -1,9 +1,10 @@
 id: T-BOOTSTRAP-2-3-2-CONTROLS-0001
 type: test
 title: bootstrap-2-3-2 state and text control evidence
-status: draft
+status: removed
 since: 0.3.0-alpha.1
-lifecycleRationale: Focused simulated-host behavior and source closure only. Actual browser paint and all-host admission remain pending.
+lifecycleRationale:
+  en: Rebranded from bootstrap-2-3-2 to duostrap to avoid Bootstrap trademark ambiguity while retaining upstream attribution in LICENSE-BOOTSTRAP and THIRD_PARTY_NOTICES.md; replaced by T-DUOSTRAP-CONTROLS-0001.
 summary: Eight authored parts, context-derived indicators, controlled values, singleton editors/IME, separator orientation and token closure.
 cases:
   - id: T-BOOTSTRAP-2-3-2-CONTROLS-0001-CASE-CHECKBOX
@@ -65,8 +66,7 @@ cases:
 implementations:
   - id: bootstrap-2-3-2-controls-unit
     kind: module-test
-    status: passing
-    path: packages/prototypes/bootstrap-2-3-2/test/controls.test.ts
+    status: missing
     required: true
     consumesCases:
       - T-BOOTSTRAP-2-3-2-CONTROLS-0001-CASE-CHECKBOX
@@ -81,21 +81,32 @@ implementations:
       - The suite executes Bootstrap 2.3.2 through a simulated WC host; it is not real four-browser or native/Compiler evidence.
 exercises:
   prototypes:
-    - P-BOOTSTRAP-2-3-2-CHECKBOX
-    - P-BOOTSTRAP-2-3-2-CHECKBOX-INDICATOR
-    - P-BOOTSTRAP-2-3-2-SWITCH
-    - P-BOOTSTRAP-2-3-2-SWITCH-THUMB
-    - P-BOOTSTRAP-2-3-2-TOGGLE
-    - P-BOOTSTRAP-2-3-2-INPUT
-    - P-BOOTSTRAP-2-3-2-TEXTAREA
-    - P-BOOTSTRAP-2-3-2-SEPARATOR
-sources:
-  - path: packages/prototypes/bootstrap-2-3-2/test/controls.test.ts
+    - id: P-BOOTSTRAP-2-3-2-CHECKBOX
+      until: 0.3.0
+    - id: P-BOOTSTRAP-2-3-2-CHECKBOX-INDICATOR
+      until: 0.3.0
+    - id: P-BOOTSTRAP-2-3-2-SWITCH
+      until: 0.3.0
+    - id: P-BOOTSTRAP-2-3-2-SWITCH-THUMB
+      until: 0.3.0
+    - id: P-BOOTSTRAP-2-3-2-TOGGLE
+      until: 0.3.0
+    - id: P-BOOTSTRAP-2-3-2-INPUT
+      until: 0.3.0
+    - id: P-BOOTSTRAP-2-3-2-TEXTAREA
+      until: 0.3.0
+    - id: P-BOOTSTRAP-2-3-2-SEPARATOR
+      until: 0.3.0
 revisions:
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Recorded bounded source/simulated-host tests; actual browser and general Compiler/native conformance remain separately evidenced.
+  - version: 0.3.0
+    change: removed
+    summary: Rebranded from bootstrap-2-3-2 to duostrap; replaced by T-DUOSTRAP-CONTROLS-0001.
 tags:
   - test
   - bootstrap-2-3-2
   - controls
+removedSince: 0.3.0
+replacedBy: T-DUOSTRAP-CONTROLS-0001

@@ -3,7 +3,7 @@ import { definePrototype, type Prototype } from '@proto.ui/core';
 import * as base from '../../../../prototypes/base/src/field';
 import * as shadcn from '../../../../prototypes/shadcn/src/field';
 import * as brutalist from '../../../../prototypes/brutalist/src/field';
-import * as bootstrap from '../../../../prototypes/bootstrap-2-3-2/src/field';
+import * as bootstrap from '../../../../prototypes/duostrap/src/field';
 import * as liquid from '../../../../prototypes/liquid-glass/src/field';
 import type { FieldValidationRequest } from '../../../../prototypes/base/src/field';
 export type FieldTree = {
@@ -20,7 +20,7 @@ export type FieldMount = {
   click(target: HTMLElement): Promise<void>;
   unmount(): Promise<void>;
 };
-const families = { base, shadcn, brutalist, 'bootstrap-2-3-2': bootstrap, 'liquid-glass': liquid };
+const families = { base, shadcn, brutalist, 'duostrap': bootstrap, 'liquid-glass': liquid };
 let sequence = 0;
 function recipe(
   family: Pick<

@@ -11,7 +11,7 @@ type FamilyCodeConfig = {
   profileAttrVue: string;
 };
 
-const FAMILIES: Record<'shadcn' | 'brutalist' | 'bootstrap-2-3-2' | 'liquid-glass', FamilyCodeConfig> = {
+const FAMILIES: Record<'shadcn' | 'brutalist' | 'duostrap' | 'liquid-glass', FamilyCodeConfig> = {
   shadcn: {
     wcPrefix: 'wc-shadcn-tooltip',
     componentPrefix: 'ShadcnTooltip',
@@ -32,8 +32,8 @@ const FAMILIES: Record<'shadcn' | 'brutalist' | 'bootstrap-2-3-2' | 'liquid-glas
     profilePropReact: '',
     profileAttrVue: '',
   },
-  'bootstrap-2-3-2': {
-    wcPrefix: 'wc-bootstrap-2-3-2-tooltip',
+  'duostrap': {
+    wcPrefix: 'wc-duostrap-tooltip',
     componentPrefix: 'BootstrapTooltip',
     importPathReact: '../proto-ui/components/react',
     importPathVue: '../proto-ui/components/vue',
@@ -479,10 +479,10 @@ const entries: Record<string, Record<'wc' | 'react' | 'vue' | 'vue2', string>> =
   'demo-brutalist-tooltip-sides': sidesExample('brutalist'),
   'demo-brutalist-tooltip-shortcut': shortcutExample('brutalist'),
   'demo-brutalist-tooltip-disabled': disabledExample('brutalist'),
-  'demo-bootstrap-2-3-2-tooltip': groupExample('bootstrap-2-3-2'),
-  'demo-bootstrap-2-3-2-tooltip-sides': sidesExample('bootstrap-2-3-2'),
-  'demo-bootstrap-2-3-2-tooltip-shortcut': shortcutExample('bootstrap-2-3-2'),
-  'demo-bootstrap-2-3-2-tooltip-disabled': disabledExample('bootstrap-2-3-2'),
+  'demo-duostrap-tooltip': groupExample('duostrap'),
+  'demo-duostrap-tooltip-sides': sidesExample('duostrap'),
+  'demo-duostrap-tooltip-shortcut': shortcutExample('duostrap'),
+  'demo-duostrap-tooltip-disabled': disabledExample('duostrap'),
   'demo-liquid-glass-tooltip': groupExample('liquid-glass'),
   'demo-liquid-glass-tooltip-sides': sidesExample('liquid-glass'),
   'demo-liquid-glass-tooltip-shortcut': shortcutExample('liquid-glass'),

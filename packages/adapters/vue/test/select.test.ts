@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as base from '../../../prototypes/base/src/select';
-import * as bootstrap from '../../../prototypes/bootstrap-2-3-2/src/select';
+import * as bootstrap from '../../../prototypes/duostrap/src/select';
 import * as glass from '../../../prototypes/liquid-glass/src/select';
 import { createVueAdapter } from '../src/adapt';
 import { flushVue, VueAny } from './utils/vue';
@@ -15,7 +15,7 @@ afterEach(() => vi.useRealTimers());
 
 for (const [family, projection] of [
   ['base', base],
-  ['bootstrap-2-3-2', bootstrap],
+  ['duostrap', bootstrap],
   ['liquid-glass', glass],
 ] as const) {
   const {

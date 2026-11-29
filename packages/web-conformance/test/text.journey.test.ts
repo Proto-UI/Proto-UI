@@ -11,7 +11,7 @@ import { AdaptToWebComponent, setElementProps } from '../../adapters/web-compone
 import baseText from '../../prototypes/base/src/text';
 import shadcnText from '../../prototypes/shadcn/src/text';
 import brutalistText from '../../prototypes/brutalist/src/text';
-import bootstrapText from '../../prototypes/bootstrap-2-3-2/src/text';
+import bootstrapText from '../../prototypes/duostrap/src/text';
 import liquidText from '../../prototypes/liquid-glass/src/text';
 import type { TextRootProps } from '../../prototypes/base/src/text';
 import type { Prototype } from '../../core/src';
@@ -21,7 +21,7 @@ const families = {
   base: baseText,
   shadcn: shadcnText,
   brutalist: brutalistText,
-  'bootstrap-2-3-2': bootstrapText,
+  'duostrap': bootstrapText,
   'liquid-glass': liquidText,
 };
 const wcClasses = new Map(
@@ -132,7 +132,7 @@ const bootstrapFamilyTokens: Record<string, string> = {
   'leading-normal': 'leading-[1.4285714285714286]',
 };
 const familyToken = (family: string, token: string) =>
-  family === 'bootstrap-2-3-2' ? (bootstrapFamilyTokens[token] ?? token) : token;
+  family === 'duostrap' ? (bootstrapFamilyTokens[token] ?? token) : token;
 const defaults = [
   'text-base',
   'text-foreground',

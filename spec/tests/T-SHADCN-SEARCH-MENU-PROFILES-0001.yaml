@@ -33,6 +33,8 @@ cases:
     expectation: opt-in-website-menu-not-registry-default-or-prefix-admission
 exercises:
   prototypes:
+    - P-SHADCN-AUTOCOMPLETE
+    - P-SHADCN-COMBOBOX
     - P-SHADCN-MENUBAR
     - P-SHADCN-COMMAND
 implementations:

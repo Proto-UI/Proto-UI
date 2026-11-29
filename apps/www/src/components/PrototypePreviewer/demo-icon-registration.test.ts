@@ -4,7 +4,7 @@ import { getPrototype } from './registry';
 import { assertDemoSpec, type DemoChild, type DemoSpec } from './demo-types';
 import navWithIconsShadcn from '../../content/docs/demo_components/navigation-menu/demo-shadcn-navigation-menu-with-icons.demo';
 import navWithIconsBrutalist from '../../content/docs/demo_components/navigation-menu/demo-brutalist-navigation-menu-with-icons.demo';
-import navWithIconsBootstrap from '../../content/docs/demo_components/navigation-menu/demo-bootstrap-2-3-2-navigation-menu-with-icons.demo';
+import navWithIconsBootstrap from '../../content/docs/demo_components/navigation-menu/demo-duostrap-navigation-menu-with-icons.demo';
 import navWithIconsLiquid from '../../content/docs/demo_components/navigation-menu/demo-liquid-glass-navigation-menu-with-icons.demo';
 import badgeWithIconBrutalist from '../../content/docs/demo_components/badge/demo-brutalist-badge-with-icon.demo';
 import comboboxShadcn from '../../content/docs/demo-shadcn-combobox.demo';
@@ -60,7 +60,7 @@ describe('demo Lucide icon registration', () => {
   it.each([
     ['shadcn-navigation-menu-with-icons', navWithIconsShadcn as DemoSpec],
     ['brutalist-navigation-menu-with-icons', navWithIconsBrutalist as DemoSpec],
-    ['bootstrap-2-3-2-navigation-menu-with-icons', navWithIconsBootstrap as DemoSpec],
+    ['duostrap-navigation-menu-with-icons', navWithIconsBootstrap as DemoSpec],
     ['liquid-glass-navigation-menu-with-icons', navWithIconsLiquid as DemoSpec],
     ['brutalist-badge-with-icon', badgeWithIconBrutalist as DemoSpec],
     ['shadcn-combobox', comboboxShadcn as DemoSpec],

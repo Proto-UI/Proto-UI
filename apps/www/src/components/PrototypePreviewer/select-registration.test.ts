@@ -15,7 +15,7 @@ function prototypes(node: DemoChild): string[] {
   ];
 }
 
-// Select is published for base, shadcn, brutalist, bootstrap-2-3-2, and
+// Select is published for base, shadcn, brutalist, duostrap, and
 // liquid-glass. All declare initialRuntime="wc". base, bootstrap and
 // liquid-glass expose a four-runtime selector (including vue2);
 // shadcn and brutalist declare only initialRuntime.
@@ -45,10 +45,10 @@ const SELECT_FAMILIES = [
     manifestBound: true,
   },
   {
-    family: 'bootstrap-2-3-2',
+    family: 'duostrap',
     mdxPath: 'select.mdx',
     runtimes: "runtimes={['wc', 'react', 'vue', 'vue2']}",
-    slug: 'ui-libraries/bootstrap-2-3-2/select',
+    slug: 'ui-libraries/duostrap/select',
     manifestBound: true,
   },
   {

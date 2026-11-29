@@ -24,29 +24,60 @@ for (const prototype of [
   inputShellControl,
   autocomplete.autocompleteRoot,
   autocomplete.autocompleteInput,
+  autocomplete.autocompleteTextarea,
   autocomplete.autocompleteTrigger,
   autocomplete.autocompleteContent,
+  autocomplete.autocompleteGroup,
+  autocomplete.autocompleteLabel,
+  autocomplete.autocompleteSeparator,
   autocomplete.autocompleteItem,
   autocomplete.autocompleteEmpty,
   combobox.comboboxRoot,
+  combobox.comboboxChips,
+  combobox.comboboxChip,
+  combobox.comboboxChipRemove,
   combobox.comboboxInput,
   combobox.comboboxTrigger,
   combobox.comboboxContent,
+  combobox.comboboxGroup,
+  combobox.comboboxLabel,
+  combobox.comboboxSeparator,
   combobox.comboboxItem,
   combobox.comboboxEmpty,
   command.commandRoot,
   command.commandInput,
   command.commandInputWrapper,
   command.commandContent,
+  command.commandGroup,
+  command.commandLabel,
+  command.commandSeparator,
   command.commandItem,
   command.commandEmpty,
   contextMenu.contextMenuRoot,
   contextMenu.contextMenuTrigger,
   contextMenu.contextMenuContent,
+  contextMenu.contextMenuGroup,
+  contextMenu.contextMenuLabel,
+  contextMenu.contextMenuSeparator,
+  contextMenu.contextMenuCheckboxItem,
+  contextMenu.contextMenuRadioGroup,
+  contextMenu.contextMenuRadioItem,
+  contextMenu.contextMenuSub,
+  contextMenu.contextMenuSubTrigger,
+  contextMenu.contextMenuSubContent,
   contextMenu.contextMenuItem,
   menubar.menubarRoot,
   menubar.menubarTrigger,
   menubar.menubarContent,
+  menubar.menubarGroup,
+  menubar.menubarLabel,
+  menubar.menubarSeparator,
+  menubar.menubarCheckboxItem,
+  menubar.menubarRadioGroup,
+  menubar.menubarRadioItem,
+  menubar.menubarSub,
+  menubar.menubarSubTrigger,
+  menubar.menubarSubContent,
   menubar.menubarItem,
   navigation.navigationMenuRoot,
   navigation.navigationMenuTrigger,
@@ -61,6 +92,12 @@ for (const prototype of [
   dropdown.dropdownLabel,
   dropdown.dropdownSeparator,
   dropdown.dropdownShortcut,
+  dropdown.dropdownCheckboxItem,
+  dropdown.dropdownRadioGroup,
+  dropdown.dropdownRadioItem,
+  dropdown.dropdownSub,
+  dropdown.dropdownSubTrigger,
+  dropdown.dropdownSubContent,
 ]) {
   // Heterogeneous public Exposes differ; constructor registration itself does
   // not consume them. The generic factory below retains each exact Exposes.
@@ -714,5 +751,86 @@ describe('source-bound search and menu profiles', () => {
     item.click();
     await flush();
     expect(open.get()).toBe(false);
+  });
+
+  it('projects search grouping/textarea/chips and menu checkbox/radio/submenu extensions with Shadcn tokens', async () => {
+    const scope = make(styleScope, { styleProfile: 'new-york-v4' });
+    const acRoot = make(autocomplete.autocompleteRoot, { defaultOpen: true });
+    const acTextarea = make(autocomplete.autocompleteTextarea, { placeholder: 'Note' });
+    const acContent = make(autocomplete.autocompleteContent);
+    const acGroup = make(autocomplete.autocompleteGroup);
+    const acLabel = make(autocomplete.autocompleteLabel);
+    acLabel.textContent = 'People';
+    const acSep = make(autocomplete.autocompleteSeparator);
+    acGroup.append(acLabel);
+    acContent.append(acGroup, acSep);
+    acRoot.append(acTextarea, acContent);
+
+    const cbRoot = make(combobox.comboboxRoot, { multiple: true, defaultValues: ['a'] });
+    const cbChips = make(combobox.comboboxChips);
+    const cbChip = make(combobox.comboboxChip, { value: 'a' });
+    const cbRemove = make(combobox.comboboxChipRemove);
+    cbChip.append(cbRemove);
+    cbChips.append(cbChip);
+    cbRoot.append(cbChips);
+
+    const cmdRoot = make(command.commandRoot);
+    const cmdContent = make(command.commandContent);
+    const cmdGroup = make(command.commandGroup);
+    const cmdLabel = make(command.commandLabel);
+    const cmdSep = make(command.commandSeparator);
+    cmdGroup.append(cmdLabel);
+    cmdContent.append(cmdGroup, cmdSep);
+    cmdRoot.append(cmdContent);
+
+    const ddRoot = make(dropdown.dropdownRoot, { defaultOpen: true });
+    const ddContent = make(dropdown.dropdownContent);
+    const ddCheck = make(dropdown.dropdownCheckboxItem, { defaultChecked: true });
+    const ddRadioGroup = make(dropdown.dropdownRadioGroup, { defaultValue: 'md' });
+    const ddRadioItem = make(dropdown.dropdownRadioItem, { value: 'md' });
+    const ddSub = make(dropdown.dropdownSub, { defaultOpen: true });
+    const ddSubTrigger = make(dropdown.dropdownSubTrigger);
+    const ddSubContent = make(dropdown.dropdownSubContent);
+    ddRadioGroup.append(ddRadioItem);
+    ddSub.append(ddSubTrigger, ddSubContent);
+    ddContent.append(ddCheck, ddRadioGroup, ddSub);
+    ddRoot.append(ddContent);
+
+    const mbRoot = make(menubar.menubarRoot, { defaultValue: 'file' });
+    const mbContent = make(menubar.menubarContent, { value: 'file' });
+    const mbGroup = make(menubar.menubarGroup);
+    const mbLabel = make(menubar.menubarLabel);
+    const mbCheck = make(menubar.menubarCheckboxItem, { defaultChecked: true });
+    mbGroup.append(mbLabel, mbCheck);
+    mbContent.append(mbGroup);
+    mbRoot.append(mbContent);
+
+    const ctxRoot = make(contextMenu.contextMenuRoot, { defaultOpen: true });
+    const ctxContent = make(contextMenu.contextMenuContent);
+    const ctxRadioGroup = make(contextMenu.contextMenuRadioGroup, { defaultValue: 'x' });
+    const ctxRadioItem = make(contextMenu.contextMenuRadioItem, { value: 'x' });
+    ctxRadioGroup.append(ctxRadioItem);
+    ctxContent.append(ctxRadioGroup);
+    ctxRoot.append(ctxContent);
+
+    scope.append(acRoot, cbRoot, cmdRoot, ddRoot, mbRoot, ctxRoot);
+    mount(scope);
+    await flush();
+
+    const nativeTextarea = acTextarea.querySelector('textarea');
+    expect(nativeTextarea).not.toBeNull();
+    expect(tokens(nativeTextarea!)).toContain('resize-y');
+    expect(acGroup.getAttribute('role')).toBe('group');
+    expect(tokens(acLabel)).toContain('text-muted-foreground');
+    expect(tokens(cbChips)).toContain('border-input');
+    expect(tokens(cbChip)).toContain('bg-muted');
+    expect(tokens(cmdLabel)).toContain('text-xs');
+    expect(ddCheck.getAttribute('role')).toBe('menuitemcheckbox');
+    expect(ddCheck.getAttribute('aria-checked')).toBe('true');
+    expect(ddRadioItem.getAttribute('role')).toBe('menuitemradio');
+    expect(ddRadioItem.getAttribute('aria-checked')).toBe('true');
+    expect(ddSubTrigger.getAttribute('aria-haspopup')).toBe('menu');
+    expect(mbCheck.getAttribute('role')).toBe('menuitemcheckbox');
+    expect(ctxRadioItem.getAttribute('role')).toBe('menuitemradio');
   });
 });

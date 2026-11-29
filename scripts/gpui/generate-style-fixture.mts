@@ -41,7 +41,7 @@ import { SHADCN_THEME_CSS } from '../../packages/cli/src/legacy/type';
 import { BRUTALIST_STYLE_TOKENS } from '../../packages/cli/src/generated/brutalist-style-tokens';
 import { SHADCN_STYLE_TOKENS } from '../../packages/cli/src/generated/shadcn-style-tokens';
 import { DRAFT_FAMILY_STYLE_TOKENS } from '../../packages/cli/src/generated/draft-family-style-tokens';
-import { renderThemeCss as renderBootstrapTheme } from '../../packages/prototypes/bootstrap-2-3-2/src/theme';
+import { renderThemeCss as renderBootstrapTheme } from '../../packages/prototypes/duostrap/src/theme';
 import { renderThemeCss as renderLiquidGlassTheme } from '../../packages/prototypes/liquid-glass/src/theme';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -223,7 +223,7 @@ function buildThemeFixture(): string {
   const themes = {
     shadcn: extractTheme(renderPrefixedThemeCss(SHADCN_THEME_CSS)),
     brutalist: extractTheme(renderPrefixedThemeCss(BRUTALIST_THEME_CSS)),
-    'bootstrap-2-3-2': extractTheme(renderPrefixedThemeCss(renderBootstrapTheme(familyOptions))),
+    'duostrap': extractTheme(renderPrefixedThemeCss(renderBootstrapTheme(familyOptions))),
     'liquid-glass': extractTheme(renderPrefixedThemeCss(renderLiquidGlassTheme(familyOptions))),
   };
   const fixture = {
@@ -231,7 +231,7 @@ function buildThemeFixture(): string {
     sources: {
       shadcn: 'packages/cli/src/legacy/type.ts (SHADCN_THEME_CSS)',
       brutalist: 'packages/cli/src/generated/brutalist-theme.ts (BRUTALIST_THEME_CSS)',
-      'bootstrap-2-3-2': 'packages/prototypes/bootstrap-2-3-2/src/theme.ts (renderThemeCss)',
+      'duostrap': 'packages/prototypes/duostrap/src/theme.ts (renderThemeCss)',
       'liquid-glass': 'packages/prototypes/liquid-glass/src/theme.ts (renderThemeCss)',
       renderer: 'packages/cli/src/services/proto-style-css.ts (renderPrefixedThemeCss)',
     },

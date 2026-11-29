@@ -76,5 +76,5 @@ Integration owner: current authorized release coordinator (existing topic claims
 
 ## 0.4 / WIP / Experimental
 
-- **Bootstrap 2.3.2 & Liquid Glass**: Source, docs, optics/performance, and family parity (#1148/#1149, Liquid criteria 13/14/49) move to 0.4 WIP/Experimental while keeping existing PRs and evidence reviewable. The user-requested Bootstrap homepage demo carries an explicit **WIP** label; Liquid Glass stays excluded from that selector.
+- **Duostrap & Liquid Glass**: Source, docs, optics/performance, and family parity (#1148/#1149, Liquid criteria 13/14/49) move to 0.4 WIP/Experimental while keeping existing PRs and evidence reviewable. The user-requested Bootstrap homepage demo carries an explicit **WIP** label; Liquid Glass stays excluded from that selector.
 - **Native targets & Harness**: Independent GPUI, Qt, Flutter, extra SSR/backend matrices, Agent Harness apps, and unrelated experiments belong to 0.4 unless required for a committed 0.3 Web consumer. The 20 deferred Issues above stay excluded from 0.3 prerequisites.

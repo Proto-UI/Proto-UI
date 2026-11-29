@@ -78,7 +78,7 @@ function mount(runtime: RuntimeId, locale = 'en') {
 }
 afterEach(() => document.body.replaceChildren());
 
-for (const family of ['shadcn', 'brutalist', 'bootstrap-2-3-2'] as const) {
+for (const family of ['shadcn', 'brutalist', 'duostrap'] as const) {
   it.each(['wc', 'react', 'vue', 'vue2'] as const)(
     `${family}/%s derives the final gallery recipe without unused Select parts`,
     (runtime) => {

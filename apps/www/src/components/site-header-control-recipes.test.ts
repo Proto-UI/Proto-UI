@@ -22,12 +22,12 @@ it('selects native Luma Button and Select recipes without redefining a library d
     minHeight: 'var(--site-control-height, 2.75rem)',
   });
   expect(headerButtonProps('brutalist')).toEqual({ variant: 'surface', size: 'icon' });
-  expect(headerButtonProps('bootstrap-2-3-2')).toEqual({
+  expect(headerButtonProps('duostrap')).toEqual({
     variant: 'default',
     size: 'default',
     colorContext: 'navbar',
   });
-  expect(headerButtonProps('bootstrap-2-3-2', 'default')).toEqual({
+  expect(headerButtonProps('duostrap', 'default')).toEqual({
     variant: 'default',
     size: 'default',
     colorContext: 'default',
@@ -69,7 +69,7 @@ it('keeps responsive geometry discrete while retaining family feedback transitio
     expect(properties).not.toContain(geometry);
   expect(layout).not.toHaveProperty('transitionDuration');
   expect(layout).not.toHaveProperty('transitionTimingFunction');
-  expect(headerResponsiveButtonFeedback('bootstrap-2-3-2')).toEqual({});
+  expect(headerResponsiveButtonFeedback('duostrap')).toEqual({});
   expect(headerResponsiveButtonFeedback('brutalist')).toEqual(layout);
   expect(headerResponsiveButtonFeedback('shadcn')).toEqual(layout);
 });

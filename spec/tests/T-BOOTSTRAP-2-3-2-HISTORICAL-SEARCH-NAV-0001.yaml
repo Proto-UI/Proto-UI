@@ -1,10 +1,10 @@
 id: T-BOOTSTRAP-2-3-2-HISTORICAL-SEARCH-NAV-0001
 type: test
 title: Bootstrap search and navigation coverage
-status: draft
+status: removed
 since: 0.3.0-alpha.1
 lifecycleRationale:
-  en: Authored focused consumer cases exist but have not been executed; local module coverage does not establish browser, native or independent acceptance.
+  en: Rebranded from bootstrap-2-3-2 to duostrap to avoid Bootstrap trademark ambiguity while retaining upstream attribution in LICENSE-BOOTSTRAP and THIRD_PARTY_NOTICES.md; replaced by T-DUOSTRAP-HISTORICAL-SEARCH-NAV-0001.
 summary: Autocomplete, Combobox, Command, Context Menu, Menubar, Navigation Menu, Dropdown, Toolbar and Toggle Group coverage.
 cases:
   - id: T-BOOTSTRAP-2-3-2-HISTORICAL-SEARCH-NAV-0001-CASE-SEARCH
@@ -25,8 +25,7 @@ cases:
 implementations:
   - id: bootstrap-historical-search-nav
     kind: module-test
-    status: planned
-    path: packages/prototypes/bootstrap-2-3-2/test/historical-search-nav-r91.test.ts
+    status: missing
     required: true
     consumesCases:
       - T-BOOTSTRAP-2-3-2-HISTORICAL-SEARCH-NAV-0001-CASE-SEARCH
@@ -43,3 +42,9 @@ implementations:
       - P-BOOTSTRAP-2-3-2-TOGGLE-GROUP
     notes:
       - Authored for this projection slice; not yet executed. Parent runs after shared integration.
+removedSince: 0.3.0
+replacedBy: T-DUOSTRAP-HISTORICAL-SEARCH-NAV-0001
+revisions:
+  - version: 0.3.0
+    change: removed
+    summary: Rebranded from bootstrap-2-3-2 to duostrap; replaced by T-DUOSTRAP-HISTORICAL-SEARCH-NAV-0001.

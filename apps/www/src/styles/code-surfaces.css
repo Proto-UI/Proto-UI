@@ -190,7 +190,7 @@
     box-shadow: inset 3px 0 0 var(--site-brutalist-border, #000);
     border-radius: 0;
   }
-  [data-site-library-family='bootstrap-2-3-2'] .proto-previewer__code .line[data-highlighted-line] {
+  [data-site-library-family='duostrap'] .proto-previewer__code .line[data-highlighted-line] {
     background: color-mix(in oklab, #08c 11%, transparent);
     box-shadow: inset 2px 0 0 #08c;
   }

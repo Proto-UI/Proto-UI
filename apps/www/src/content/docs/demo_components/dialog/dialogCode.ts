@@ -203,83 +203,83 @@ export const codeMap: Partial<Record<RuntimeId, Record<string, string>>> = {
   </wc-brutalist-dialog-content>
 </wc-brutalist-dialog-root>
     `),
-    'demo-bootstrap-2-3-2-dialog': formatCode(`
-<wc-bootstrap-2-3-2-dialog-root a11y-label="Edit profile">
-  <wc-bootstrap-2-3-2-dialog-trigger>Open Dialog</wc-bootstrap-2-3-2-dialog-trigger>
-  <wc-bootstrap-2-3-2-dialog-mask></wc-bootstrap-2-3-2-dialog-mask>
-  <wc-bootstrap-2-3-2-dialog-content>
-    <wc-bootstrap-2-3-2-dialog-header>
-      <wc-bootstrap-2-3-2-dialog-title>Edit profile</wc-bootstrap-2-3-2-dialog-title>
-    </wc-bootstrap-2-3-2-dialog-header>
+    'demo-duostrap-dialog': formatCode(`
+<wc-duostrap-dialog-root a11y-label="Edit profile">
+  <wc-duostrap-dialog-trigger>Open Dialog</wc-duostrap-dialog-trigger>
+  <wc-duostrap-dialog-mask></wc-duostrap-dialog-mask>
+  <wc-duostrap-dialog-content>
+    <wc-duostrap-dialog-header>
+      <wc-duostrap-dialog-title>Edit profile</wc-duostrap-dialog-title>
+    </wc-duostrap-dialog-header>
     <div class="px-[15px] py-[15px]">
-      <wc-bootstrap-2-3-2-dialog-description>
+      <wc-duostrap-dialog-description>
         Make changes to your profile here. Click save when you're done.
-      </wc-bootstrap-2-3-2-dialog-description>
+      </wc-duostrap-dialog-description>
     </div>
-    <wc-bootstrap-2-3-2-dialog-footer>
-      <wc-bootstrap-2-3-2-dialog-close>Close</wc-bootstrap-2-3-2-dialog-close>
-      <wc-bootstrap-2-3-2-dialog-close>Save changes</wc-bootstrap-2-3-2-dialog-close>
-    </wc-bootstrap-2-3-2-dialog-footer>
-    <wc-bootstrap-2-3-2-dialog-close-icon></wc-bootstrap-2-3-2-dialog-close-icon>
-  </wc-bootstrap-2-3-2-dialog-content>
-</wc-bootstrap-2-3-2-dialog-root>
+    <wc-duostrap-dialog-footer>
+      <wc-duostrap-dialog-close>Close</wc-duostrap-dialog-close>
+      <wc-duostrap-dialog-close>Save changes</wc-duostrap-dialog-close>
+    </wc-duostrap-dialog-footer>
+    <wc-duostrap-dialog-close-icon></wc-duostrap-dialog-close-icon>
+  </wc-duostrap-dialog-content>
+</wc-duostrap-dialog-root>
     `),
-    'demo-bootstrap-2-3-2-dialog-no-close': formatCode(`
-<wc-bootstrap-2-3-2-dialog-root a11y-label="No close button">
-  <wc-bootstrap-2-3-2-dialog-trigger>No Close Button</wc-bootstrap-2-3-2-dialog-trigger>
-  <wc-bootstrap-2-3-2-dialog-mask></wc-bootstrap-2-3-2-dialog-mask>
-  <wc-bootstrap-2-3-2-dialog-content>
-    <wc-bootstrap-2-3-2-dialog-header>
-      <wc-bootstrap-2-3-2-dialog-title>No Close Button</wc-bootstrap-2-3-2-dialog-title>
-    </wc-bootstrap-2-3-2-dialog-header>
+    'demo-duostrap-dialog-no-close': formatCode(`
+<wc-duostrap-dialog-root a11y-label="No close button">
+  <wc-duostrap-dialog-trigger>No Close Button</wc-duostrap-dialog-trigger>
+  <wc-duostrap-dialog-mask></wc-duostrap-dialog-mask>
+  <wc-duostrap-dialog-content>
+    <wc-duostrap-dialog-header>
+      <wc-duostrap-dialog-title>No Close Button</wc-duostrap-dialog-title>
+    </wc-duostrap-dialog-header>
     <div class="px-[15px] py-[15px]">
-      <wc-bootstrap-2-3-2-dialog-description>
+      <wc-duostrap-dialog-description>
         This modal omits the top-right close icon and delegates dismissal to Escape, backdrop click, or the footer button.
-      </wc-bootstrap-2-3-2-dialog-description>
+      </wc-duostrap-dialog-description>
     </div>
-    <wc-bootstrap-2-3-2-dialog-footer>
-      <wc-bootstrap-2-3-2-dialog-close>Close</wc-bootstrap-2-3-2-dialog-close>
-    </wc-bootstrap-2-3-2-dialog-footer>
-  </wc-bootstrap-2-3-2-dialog-content>
-</wc-bootstrap-2-3-2-dialog-root>
+    <wc-duostrap-dialog-footer>
+      <wc-duostrap-dialog-close>Close</wc-duostrap-dialog-close>
+    </wc-duostrap-dialog-footer>
+  </wc-duostrap-dialog-content>
+</wc-duostrap-dialog-root>
     `),
-    'demo-bootstrap-2-3-2-dialog-scrollable': formatCode(`
-<wc-bootstrap-2-3-2-dialog-root a11y-label="Scrollable content">
-  <wc-bootstrap-2-3-2-dialog-trigger>Scrollable Content</wc-bootstrap-2-3-2-dialog-trigger>
-  <wc-bootstrap-2-3-2-dialog-mask></wc-bootstrap-2-3-2-dialog-mask>
-  <wc-bootstrap-2-3-2-dialog-content>
-    <wc-bootstrap-2-3-2-dialog-header>
-      <wc-bootstrap-2-3-2-dialog-title>Scrollable Content</wc-bootstrap-2-3-2-dialog-title>
-    </wc-bootstrap-2-3-2-dialog-header>
+    'demo-duostrap-dialog-scrollable': formatCode(`
+<wc-duostrap-dialog-root a11y-label="Scrollable content">
+  <wc-duostrap-dialog-trigger>Scrollable Content</wc-duostrap-dialog-trigger>
+  <wc-duostrap-dialog-mask></wc-duostrap-dialog-mask>
+  <wc-duostrap-dialog-content>
+    <wc-duostrap-dialog-header>
+      <wc-duostrap-dialog-title>Scrollable Content</wc-duostrap-dialog-title>
+    </wc-duostrap-dialog-header>
     <div class="max-h-[45vh] overflow-y-auto px-[15px] py-[15px]">
-      <wc-bootstrap-2-3-2-dialog-description>
+      <wc-duostrap-dialog-description>
         Long body text scrolls cleanly inside the 560px classic modal frame.
-      </wc-bootstrap-2-3-2-dialog-description>
+      </wc-duostrap-dialog-description>
     </div>
-    <wc-bootstrap-2-3-2-dialog-close-icon></wc-bootstrap-2-3-2-dialog-close-icon>
-  </wc-bootstrap-2-3-2-dialog-content>
-</wc-bootstrap-2-3-2-dialog-root>
+    <wc-duostrap-dialog-close-icon></wc-duostrap-dialog-close-icon>
+  </wc-duostrap-dialog-content>
+</wc-duostrap-dialog-root>
     `),
-    'demo-bootstrap-2-3-2-dialog-sticky-footer': formatCode(`
-<wc-bootstrap-2-3-2-dialog-root a11y-label="Sticky footer">
-  <wc-bootstrap-2-3-2-dialog-trigger>Sticky Footer</wc-bootstrap-2-3-2-dialog-trigger>
-  <wc-bootstrap-2-3-2-dialog-mask></wc-bootstrap-2-3-2-dialog-mask>
-  <wc-bootstrap-2-3-2-dialog-content>
-    <wc-bootstrap-2-3-2-dialog-header>
-      <wc-bootstrap-2-3-2-dialog-title>Deployment checklist</wc-bootstrap-2-3-2-dialog-title>
-    </wc-bootstrap-2-3-2-dialog-header>
+    'demo-duostrap-dialog-sticky-footer': formatCode(`
+<wc-duostrap-dialog-root a11y-label="Sticky footer">
+  <wc-duostrap-dialog-trigger>Sticky Footer</wc-duostrap-dialog-trigger>
+  <wc-duostrap-dialog-mask></wc-duostrap-dialog-mask>
+  <wc-duostrap-dialog-content>
+    <wc-duostrap-dialog-header>
+      <wc-duostrap-dialog-title>Deployment checklist</wc-duostrap-dialog-title>
+    </wc-duostrap-dialog-header>
     <div class="max-h-[40vh] overflow-y-auto px-[15px] py-[15px]">
-      <wc-bootstrap-2-3-2-dialog-description>
+      <wc-duostrap-dialog-description>
         Review the checklist while the modal footer stays pinned below.
-      </wc-bootstrap-2-3-2-dialog-description>
+      </wc-duostrap-dialog-description>
     </div>
-    <wc-bootstrap-2-3-2-dialog-footer>
-      <wc-bootstrap-2-3-2-dialog-close>Cancel</wc-bootstrap-2-3-2-dialog-close>
-      <wc-bootstrap-2-3-2-dialog-close>Confirm</wc-bootstrap-2-3-2-dialog-close>
-    </wc-bootstrap-2-3-2-dialog-footer>
-    <wc-bootstrap-2-3-2-dialog-close-icon></wc-bootstrap-2-3-2-dialog-close-icon>
-  </wc-bootstrap-2-3-2-dialog-content>
-</wc-bootstrap-2-3-2-dialog-root>
+    <wc-duostrap-dialog-footer>
+      <wc-duostrap-dialog-close>Cancel</wc-duostrap-dialog-close>
+      <wc-duostrap-dialog-close>Confirm</wc-duostrap-dialog-close>
+    </wc-duostrap-dialog-footer>
+    <wc-duostrap-dialog-close-icon></wc-duostrap-dialog-close-icon>
+  </wc-duostrap-dialog-content>
+</wc-duostrap-dialog-root>
     `),
     'demo-liquid-glass-dialog': formatCode(`
 <wc-liquid-glass-dialog-root a11y-label="Edit profile">
@@ -676,7 +676,7 @@ export function BrutalistDialogStickyFooterDemo() {
   );
 }
     `),
-    'demo-bootstrap-2-3-2-dialog': formatCode(`
+    'demo-duostrap-dialog': formatCode(`
 import {
   BootstrapDialogClose,
   BootstrapDialogCloseIcon,
@@ -688,7 +688,7 @@ import {
   BootstrapDialogRoot,
   BootstrapDialogTitle,
   BootstrapDialogTrigger,
-} from '@/components/proto-ui/bootstrap-2-3-2';
+} from '@/components/proto-ui/duostrap';
 
 export function BootstrapDialogDemo() {
   return (
@@ -714,7 +714,7 @@ export function BootstrapDialogDemo() {
   );
 }
     `),
-    'demo-bootstrap-2-3-2-dialog-no-close': formatCode(`
+    'demo-duostrap-dialog-no-close': formatCode(`
 import {
   BootstrapDialogClose,
   BootstrapDialogContent,
@@ -725,7 +725,7 @@ import {
   BootstrapDialogRoot,
   BootstrapDialogTitle,
   BootstrapDialogTrigger,
-} from '@/components/proto-ui/bootstrap-2-3-2';
+} from '@/components/proto-ui/duostrap';
 
 export function BootstrapDialogNoCloseDemo() {
   return (
@@ -749,7 +749,7 @@ export function BootstrapDialogNoCloseDemo() {
   );
 }
     `),
-    'demo-bootstrap-2-3-2-dialog-scrollable': formatCode(`
+    'demo-duostrap-dialog-scrollable': formatCode(`
 import {
   BootstrapDialogCloseIcon,
   BootstrapDialogContent,
@@ -759,7 +759,7 @@ import {
   BootstrapDialogRoot,
   BootstrapDialogTitle,
   BootstrapDialogTrigger,
-} from '@/components/proto-ui/bootstrap-2-3-2';
+} from '@/components/proto-ui/duostrap';
 
 export function BootstrapDialogScrollableDemo() {
   return (
@@ -781,7 +781,7 @@ export function BootstrapDialogScrollableDemo() {
   );
 }
     `),
-    'demo-bootstrap-2-3-2-dialog-sticky-footer': formatCode(`
+    'demo-duostrap-dialog-sticky-footer': formatCode(`
 import {
   BootstrapDialogClose,
   BootstrapDialogCloseIcon,
@@ -793,7 +793,7 @@ import {
   BootstrapDialogRoot,
   BootstrapDialogTitle,
   BootstrapDialogTrigger,
-} from '@/components/proto-ui/bootstrap-2-3-2';
+} from '@/components/proto-ui/duostrap';
 
 export function BootstrapDialogStickyFooterDemo() {
   return (
@@ -1271,7 +1271,7 @@ import {
   </BrutalistDialogRoot>
 </template>
     `),
-    'demo-bootstrap-2-3-2-dialog': formatCode(`
+    'demo-duostrap-dialog': formatCode(`
 <script setup lang="ts">
 import {
   BootstrapDialogClose,
@@ -1284,7 +1284,7 @@ import {
   BootstrapDialogRoot,
   BootstrapDialogTitle,
   BootstrapDialogTrigger,
-} from '@/components/proto-ui/bootstrap-2-3-2';
+} from '@/components/proto-ui/duostrap';
 </script>
 
 <template>
@@ -1309,7 +1309,7 @@ import {
   </BootstrapDialogRoot>
 </template>
     `),
-    'demo-bootstrap-2-3-2-dialog-no-close': formatCode(`
+    'demo-duostrap-dialog-no-close': formatCode(`
 <script setup lang="ts">
 import {
   BootstrapDialogClose,
@@ -1321,7 +1321,7 @@ import {
   BootstrapDialogRoot,
   BootstrapDialogTitle,
   BootstrapDialogTrigger,
-} from '@/components/proto-ui/bootstrap-2-3-2';
+} from '@/components/proto-ui/duostrap';
 </script>
 
 <template>
@@ -1344,7 +1344,7 @@ import {
   </BootstrapDialogRoot>
 </template>
     `),
-    'demo-bootstrap-2-3-2-dialog-scrollable': formatCode(`
+    'demo-duostrap-dialog-scrollable': formatCode(`
 <script setup lang="ts">
 import {
   BootstrapDialogCloseIcon,
@@ -1355,7 +1355,7 @@ import {
   BootstrapDialogRoot,
   BootstrapDialogTitle,
   BootstrapDialogTrigger,
-} from '@/components/proto-ui/bootstrap-2-3-2';
+} from '@/components/proto-ui/duostrap';
 </script>
 
 <template>
@@ -1376,7 +1376,7 @@ import {
   </BootstrapDialogRoot>
 </template>
     `),
-    'demo-bootstrap-2-3-2-dialog-sticky-footer': formatCode(`
+    'demo-duostrap-dialog-sticky-footer': formatCode(`
 <script setup lang="ts">
 import {
   BootstrapDialogClose,
@@ -1389,7 +1389,7 @@ import {
   BootstrapDialogRoot,
   BootstrapDialogTitle,
   BootstrapDialogTrigger,
-} from '@/components/proto-ui/bootstrap-2-3-2';
+} from '@/components/proto-ui/duostrap';
 </script>
 
 <template>
@@ -1741,7 +1741,7 @@ import {
   </BrutalistDialogRoot>
 </template>
     `),
-    'demo-bootstrap-2-3-2-dialog': formatCode(`
+    'demo-duostrap-dialog': formatCode(`
 <template>
   <BootstrapDialogRoot a11y-label="Edit profile">
     <BootstrapDialogTrigger>Open Dialog</BootstrapDialogTrigger>
@@ -1764,7 +1764,7 @@ import {
   </BootstrapDialogRoot>
 </template>
     `),
-    'demo-bootstrap-2-3-2-dialog-no-close': formatCode(`
+    'demo-duostrap-dialog-no-close': formatCode(`
 <template>
   <BootstrapDialogRoot a11y-label="No close button">
     <BootstrapDialogTrigger>No Close Button</BootstrapDialogTrigger>
@@ -1785,7 +1785,7 @@ import {
   </BootstrapDialogRoot>
 </template>
     `),
-    'demo-bootstrap-2-3-2-dialog-scrollable': formatCode(`
+    'demo-duostrap-dialog-scrollable': formatCode(`
 <template>
   <BootstrapDialogRoot a11y-label="Scrollable content">
     <BootstrapDialogTrigger>Scrollable Content</BootstrapDialogTrigger>
@@ -1804,7 +1804,7 @@ import {
   </BootstrapDialogRoot>
 </template>
     `),
-    'demo-bootstrap-2-3-2-dialog-sticky-footer': formatCode(`
+    'demo-duostrap-dialog-sticky-footer': formatCode(`
 <template>
   <BootstrapDialogRoot a11y-label="Sticky footer">
     <BootstrapDialogTrigger>Sticky Footer</BootstrapDialogTrigger>

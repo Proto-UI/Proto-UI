@@ -304,21 +304,21 @@ describe('Homepage page-owned runtime', () => {
     await settle();
     const controls = fakes.materialize.mock.calls[0]![1].controls;
     expect(controls.family.options).toContainEqual({
-      value: 'bootstrap-2-3-2',
-      label: 'Bootstrap 2.3.2',
+      value: 'duostrap',
+      label: 'Duostrap',
     });
     const calls = fakes.materialize.mock.calls.length;
-    controls.family.onValueChange('bootstrap-2-3-2');
+    controls.family.onValueChange('duostrap');
     await settle();
-    expect(root.dataset.family).toBe('bootstrap-2-3-2');
+    expect(root.dataset.family).toBe('duostrap');
     expect(root.dataset.runtimeState).toBe('ready');
     const staged = fakes.materialize.mock.calls.slice(calls);
     expect(staged.map(([request]) => request.selection)).toEqual(
-      Array(3).fill({ runtimeId: 'wc', projectionFamilyId: 'bootstrap-2-3-2' })
+      Array(3).fill({ runtimeId: 'wc', projectionFamilyId: 'duostrap' })
     );
     const ids = new Set<string>();
     collectPrototypeIds(staged.at(-1)![1].content.demo.root, ids);
-    expect(ids.has('bootstrap-2-3-2-button')).toBe(true);
+    expect(ids.has('duostrap-button')).toBe(true);
     expect(ids.has('shadcn-button')).toBe(false);
   });
 

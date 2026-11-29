@@ -1353,7 +1353,7 @@ describe('proto style css renderer', () => {
     expect(css).toContain('--pui-translate-y: -0.5rem;');
     expect(css).not.toContain('Unsupported Proto UI style tokens');
   });
-  it('renders the Bootstrap 2.3.2 field inset and alignment without losing current shared tokens', () => {
+  it('renders the Duostrap field inset and alignment without losing current shared tokens', () => {
     const css = renderProtoStyleTokenCss([
       'justify-start',
       'font-sans',

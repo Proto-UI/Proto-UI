@@ -31,7 +31,7 @@ import {
   type FieldFocusSnapshot,
 } from './field-focus-observation';
 import { createFieldAsyncObservation } from './field-async-observation';
-const families = ['base', 'shadcn', 'brutalist', 'bootstrap-2-3-2', 'liquid-glass'];
+const families = ['base', 'shadcn', 'brutalist', 'duostrap', 'liquid-glass'];
 let browser: Browser,
   baseUrl = '';
 let companion: ViteDevServer;

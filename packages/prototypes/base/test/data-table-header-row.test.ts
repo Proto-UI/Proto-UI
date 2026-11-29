@@ -4,15 +4,15 @@ import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-comp
 import * as base from '../src/data-table';
 import * as shadcn from '../../shadcn/src/data-table';
 import * as brutalist from '../../brutalist/src/data-table';
-import * as bootstrap from '../../bootstrap-2-3-2/src/data-table';
+import * as bootstrap from '../../duostrap/src/data-table';
 import * as liquid from '../../liquid-glass/src/data-table';
 import { styleScope } from '../../shadcn/src/style-scope';
 import shadcnButton from '../../shadcn/src/button';
 import shadcnInput from '../../shadcn/src/input';
 import brutalistButton from '../../brutalist/src/button';
 import brutalistInput from '../../brutalist/src/input';
-import bootstrapButton from '../../bootstrap-2-3-2/src/button';
-import bootstrapInput from '../../bootstrap-2-3-2/src/input';
+import bootstrapButton from '../../duostrap/src/button';
+import bootstrapInput from '../../duostrap/src/input';
 import liquidButton from '../../liquid-glass/src/button';
 import liquidInput from '../../liquid-glass/src/input';
 import type { DemoChild } from '../../../../apps/www/src/components/PrototypePreviewer/demo-types';
@@ -285,7 +285,7 @@ it('retains legacy dynamic header policy and its diagnostic for two direct Trigg
 import baseDemo from '../../../../apps/www/src/content/docs/zh-cn/demo-base-data-table.demo';
 import shadcnDemo from '../../../../apps/www/src/content/docs/zh-cn/demo-shadcn-data-table.demo';
 import brutalistDemo from '../../../../apps/www/src/content/docs/zh-cn/demo-brutalist-data-table.demo';
-import bootstrapDemo from '../../../../apps/www/src/content/docs/zh-cn/demo-bootstrap-2-3-2-data-table.demo';
+import bootstrapDemo from '../../../../apps/www/src/content/docs/zh-cn/demo-duostrap-data-table.demo';
 import liquidDemo from '../../../../apps/www/src/content/docs/zh-cn/demo-liquid-glass-data-table.demo';
 const demos = [baseDemo, shadcnDemo, brutalistDemo, bootstrapDemo, liquidDemo];
 for (const [index, family] of Object.values(families).entries())

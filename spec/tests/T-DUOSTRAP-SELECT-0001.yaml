@@ -1,0 +1,43 @@
+id: T-DUOSTRAP-SELECT-0001
+type: test
+title: Bootstrap complete Select coverage
+status: draft
+since: 0.3.0-alpha.1
+lifecycleRationale:
+  en: Authored focused consumer cases exist but have not been executed; local module coverage does not establish browser, native or independent acceptance.
+summary: Eleven-part anatomy, item-aligned containment, group naming, contentless separator and Field trigger.
+cases:
+  - id: T-DUOSTRAP-SELECT-0001-CASE-ANATOMY
+    title: Twelve same-family entries and Content>Surface>Viewport>Item>ItemText containment
+    covers:
+      - P-DUOSTRAP-SELECT-ALIGNMENT-PARTS-INHERITANCE
+      - P-DUOSTRAP-SELECT-STRUCTURAL-PARTS-INHERITANCE
+    expectation: complete-item-aligned-anatomy
+  - id: T-DUOSTRAP-SELECT-0001-CASE-FIELD
+    title: Field-bound trigger relations, invalid paint and readOnly gating
+    covers:
+      - P-DUOSTRAP-FIELD-ALTERNATIVES
+    expectation: field-select-trigger-policy
+implementations:
+  - id: bootstrap-select-complete-projection
+    kind: module-test
+    status: planned
+    path: packages/prototypes/duostrap/test/select-complete-projection.test.ts
+    required: true
+    consumesCases:
+      - T-DUOSTRAP-SELECT-0001-CASE-ANATOMY
+      - T-DUOSTRAP-SELECT-0001-CASE-FIELD
+    exercises:
+      - P-DUOSTRAP-SELECT
+      - P-DUOSTRAP-SELECT-ALIGNMENT-PARTS
+      - P-DUOSTRAP-SELECT-STRUCTURAL-PARTS
+      - P-DUOSTRAP-FIELD
+    notes:
+      - Authored for this projection slice; not yet executed. Parent runs after shared integration.
+
+exercises:
+  prototypes:
+    - P-DUOSTRAP-FIELD
+    - P-DUOSTRAP-SELECT
+    - P-DUOSTRAP-SELECT-ALIGNMENT-PARTS
+    - P-DUOSTRAP-SELECT-STRUCTURAL-PARTS

@@ -574,12 +574,12 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
     'demo-brutalist-fieldset': wcAddressSnippet('brutalist'),
     'demo-brutalist-fieldset-checkbox-group': wcCheckboxGroupSnippet('brutalist', true),
     'demo-brutalist-fieldset-nested-disabled': wcNestedDisabledSnippet('brutalist'),
-    'demo-bootstrap-2-3-2-fieldset': wcAddressSnippet('bootstrap-2-3-2'),
-    'demo-bootstrap-2-3-2-fieldset-checkbox-group': wcCheckboxGroupSnippet(
-      'bootstrap-2-3-2',
+    'demo-duostrap-fieldset': wcAddressSnippet('duostrap'),
+    'demo-duostrap-fieldset-checkbox-group': wcCheckboxGroupSnippet(
+      'duostrap',
       false
     ),
-    'demo-bootstrap-2-3-2-fieldset-nested-disabled': wcNestedDisabledSnippet('bootstrap-2-3-2'),
+    'demo-duostrap-fieldset-nested-disabled': wcNestedDisabledSnippet('duostrap'),
     'demo-liquid-glass-fieldset': wcAddressSnippet('liquid-glass'),
     'demo-liquid-glass-fieldset-checkbox-group': wcCheckboxGroupSnippet('liquid-glass', true),
     'demo-liquid-glass-fieldset-nested-disabled': wcNestedDisabledSnippet('liquid-glass'),
@@ -675,13 +675,13 @@ export function MultiSectionFieldset() {
     'demo-brutalist-fieldset-nested-disabled': reactNestedDisabledSnippet(
       '@/components/brutalist/fieldset'
     ),
-    'demo-bootstrap-2-3-2-fieldset': reactAddressSnippet('@/components/bootstrap-2-3-2/fieldset'),
-    'demo-bootstrap-2-3-2-fieldset-checkbox-group': reactCheckboxGroupSnippet(
-      '@/components/bootstrap-2-3-2/fieldset',
+    'demo-duostrap-fieldset': reactAddressSnippet('@/components/duostrap/fieldset'),
+    'demo-duostrap-fieldset-checkbox-group': reactCheckboxGroupSnippet(
+      '@/components/duostrap/fieldset',
       false
     ),
-    'demo-bootstrap-2-3-2-fieldset-nested-disabled': reactNestedDisabledSnippet(
-      '@/components/bootstrap-2-3-2/fieldset'
+    'demo-duostrap-fieldset-nested-disabled': reactNestedDisabledSnippet(
+      '@/components/duostrap/fieldset'
     ),
     'demo-liquid-glass-fieldset': reactAddressSnippet('@/components/liquid-glass/fieldset'),
     'demo-liquid-glass-fieldset-checkbox-group': reactCheckboxGroupSnippet(
@@ -783,13 +783,13 @@ import {
     'demo-brutalist-fieldset-nested-disabled': vueNestedDisabledSnippet(
       '@/components/brutalist/fieldset'
     ),
-    'demo-bootstrap-2-3-2-fieldset': vueAddressSnippet('@/components/bootstrap-2-3-2/fieldset'),
-    'demo-bootstrap-2-3-2-fieldset-checkbox-group': vueCheckboxGroupSnippet(
-      '@/components/bootstrap-2-3-2/fieldset',
+    'demo-duostrap-fieldset': vueAddressSnippet('@/components/duostrap/fieldset'),
+    'demo-duostrap-fieldset-checkbox-group': vueCheckboxGroupSnippet(
+      '@/components/duostrap/fieldset',
       false
     ),
-    'demo-bootstrap-2-3-2-fieldset-nested-disabled': vueNestedDisabledSnippet(
-      '@/components/bootstrap-2-3-2/fieldset'
+    'demo-duostrap-fieldset-nested-disabled': vueNestedDisabledSnippet(
+      '@/components/duostrap/fieldset'
     ),
     'demo-liquid-glass-fieldset': vueAddressSnippet('@/components/liquid-glass/fieldset'),
     'demo-liquid-glass-fieldset-checkbox-group': vueCheckboxGroupSnippet(
@@ -915,13 +915,13 @@ export default {
     'demo-brutalist-fieldset-nested-disabled': vue2NestedDisabledSnippet(
       '@/components/brutalist/fieldset'
     ),
-    'demo-bootstrap-2-3-2-fieldset': vue2AddressSnippet('@/components/bootstrap-2-3-2/fieldset'),
-    'demo-bootstrap-2-3-2-fieldset-checkbox-group': vue2CheckboxGroupSnippet(
-      '@/components/bootstrap-2-3-2/fieldset',
+    'demo-duostrap-fieldset': vue2AddressSnippet('@/components/duostrap/fieldset'),
+    'demo-duostrap-fieldset-checkbox-group': vue2CheckboxGroupSnippet(
+      '@/components/duostrap/fieldset',
       false
     ),
-    'demo-bootstrap-2-3-2-fieldset-nested-disabled': vue2NestedDisabledSnippet(
-      '@/components/bootstrap-2-3-2/fieldset'
+    'demo-duostrap-fieldset-nested-disabled': vue2NestedDisabledSnippet(
+      '@/components/duostrap/fieldset'
     ),
     'demo-liquid-glass-fieldset': vue2AddressSnippet('@/components/liquid-glass/fieldset'),
     'demo-liquid-glass-fieldset-checkbox-group': vue2CheckboxGroupSnippet(

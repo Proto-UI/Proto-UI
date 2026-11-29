@@ -15,14 +15,14 @@ function prototypes(node: DemoChild): string[] {
   ];
 }
 
-// Text is published for base, shadcn, brutalist, bootstrap-2-3-2, and
+// Text is published for base, shadcn, brutalist, duostrap, and
 // liquid-glass. Every family declares initialRuntime="wc" and a four-runtime
 // selector (including vue2). base/shadcn/bootstrap/liquid-glass use `text.mdx`;
 // brutalist publishes at `components/text.mdx`. base, shadcn, and brutalist have
 // no manifest entry, so their id sets are asserted exactly against the
-// published atom role; bootstrap-2-3-2 and liquid-glass are manifest-bound.
+// published atom role; duostrap and liquid-glass are manifest-bound.
 //
-// The docs navigation links only the bootstrap-2-3-2 and liquid-glass text
+// The docs navigation links only the duostrap and liquid-glass text
 // pages, so `sidebarSlug` is null for the other three: a published page is not
 // required to appear in the sidebar — the merged accordion registration test
 // asserts no sidebar entry for any of its five published families either.
@@ -52,10 +52,10 @@ const TEXT_FAMILIES = [
     expectedIds: ['brutalist-text-root'],
   },
   {
-    family: 'bootstrap-2-3-2',
+    family: 'duostrap',
     mdxPath: 'text.mdx',
     runtimes: ["runtimes={['wc', 'react', 'vue', 'vue2']}"],
-    sidebarSlug: 'ui-libraries/bootstrap-2-3-2/text',
+    sidebarSlug: 'ui-libraries/duostrap/text',
     manifestBound: true,
     expectedIds: null,
   },

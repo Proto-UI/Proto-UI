@@ -1,0 +1,141 @@
+---
+title: 'Collapsible'
+description: 'A Duostrap disclosure component composed of Root, Trigger, and Content with authentic pixel metrics and a 350ms height collapse transition.'
+---
+
+import { PrototypePreviewer } from '@/components/PrototypePreviewer';
+import ApiPropsTable from '@/components/ApiPropsTable.astro';
+import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+
+Duostrap Collapsible expands and collapses a single content section, pairing authentic Duostrap pixel borders, link colors, and a 350ms height collapse transition with [Base Collapsible](/en/ui-libraries/base/collapsible/) disclosure semantics.
+
+## Preview
+
+<PrototypePreviewer
+  demoId="demo-duostrap-collapsible"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+  toolbar={true}
+/>
+
+## Installation
+
+Currently available from workspace source. Import the parts directly from `@proto.ui/prototypes-duostrap/collapsible`:
+
+```ts
+import {
+  collapsibleRoot,
+  collapsibleTrigger,
+  collapsibleContent,
+} from '@proto.ui/prototypes-duostrap/collapsible';
+```
+
+## Usage
+
+```tsx
+import {
+  DuostrapCollapsibleRoot,
+  DuostrapCollapsibleTrigger,
+  DuostrapCollapsibleContent,
+} from '@/components/ui/collapsible';
+
+export function Example() {
+  return (
+    <DuostrapCollapsibleRoot>
+      <DuostrapCollapsibleTrigger>Order #4189 — Product details</DuostrapCollapsibleTrigger>
+      <DuostrapCollapsibleContent>
+        Status: Shipped · 100 Market St, San Francisco · 2x Studio Headphones.
+      </DuostrapCollapsibleContent>
+    </DuostrapCollapsibleRoot>
+  );
+}
+```
+
+### Parts and Classic Metrics
+
+```text
+CollapsibleRoot
+├── CollapsibleTrigger
+└── CollapsibleContent
+```
+
+- **Fixed pixel proportions and link ink**: preserves Duostrap's `14px`/`20px` type scale, `4px` radius, `15px × 8px` trigger padding, `15px × 9px` inner body padding, and classic `#08c` link ink shifting to `#005580` underlined on hover/press (with readable dark-mode border and ink fallbacks).
+- **350ms height collapse**: `Content` binds `asTransition()` to animate `blockSize` smoothly while keeping inner border and padding on the child wrapper so closed height collapses cleanly to zero.
+- **Controlled and mount lifecycle**: pass `open` and handle `openChange` (`{ open, reason }`) for controlled state; `Content` unmounts when closed unless `keepMounted={true}` is set.
+
+## Examples
+
+### Basic Panel
+
+A classic Duostrap disclosure group paired with a primary action button.
+
+<PrototypePreviewer
+  demoId="demo-duostrap-collapsible-basic"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### Controlled
+
+Synchronize an external button with the collapsible trigger while animating the 350ms height collapse.
+
+<PrototypePreviewer
+  demoId="demo-duostrap-collapsible-controlled"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### Nested Groups
+
+Compose nested and sibling Duostrap collapsible panels with independent open state.
+
+<PrototypePreviewer
+  demoId="demo-duostrap-collapsible-file-tree"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+## API
+
+### Root
+
+<ApiPropsTable
+  headers={{ name: 'Prop', type: 'Type', default: 'Default' }}
+  rows={[
+    { name: 'open', type: 'boolean', default: 'undefined' },
+    { name: 'defaultOpen', type: 'boolean', default: 'false' },
+    { name: 'disabled', type: 'boolean', default: 'false' },
+  ]}
+/>
+
+### Trigger
+
+<ApiPropsTable
+  headers={{ name: 'Prop', type: 'Type', default: 'Default' }}
+  rows={[{ name: 'disabled', type: 'boolean', default: 'false' }]}
+/>
+
+### Content
+
+<ApiPropsTable
+  headers={{ name: 'Prop', type: 'Type', default: 'Default' }}
+  rows={[{ name: 'keepMounted', type: 'boolean', default: 'false' }]}
+/>
+
+### Events and Methods
+
+- **Root events**: `openChange` with payload `{ open, reason }`
+- **Root methods**: `openCollapsible(reason?)`, `close(reason?)`, `toggle(reason?)`
+- **Trigger method**: `focusSelf(options?)`
+
+## References
+
+<SpecEntityLinks
+  directory="spec/prototypes"
+  files={[
+    'P-DUOSTRAP-COLLAPSIBLE.yaml',
+    'P-DUOSTRAP-COLLAPSIBLE-TRIGGER.yaml',
+    'P-DUOSTRAP-COLLAPSIBLE-CONTENT.yaml',
+    'P-BASE-COLLAPSIBLE.yaml',
+  ]}
+/>

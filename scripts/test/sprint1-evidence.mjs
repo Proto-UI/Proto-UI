@@ -157,7 +157,7 @@ export function sprint1Plan(directory, sourceSha, repo = root) {
       timeoutMs: 300_000,
     },
     numberField('number-field-0.3', ['base', 'shadcn', 'brutalist'], 150),
-    numberField('number-field-experimental', ['bootstrap-2-3-2', 'liquid-glass'], 90),
+    numberField('number-field-experimental', ['duostrap', 'liquid-glass'], 90),
     vitest(
       'dialog-observer-native',
       [...SPRINT1_BROWSER_SUITES.slice(0, 2), ...SPRINT1_BROWSER_SUITES.slice(3)],

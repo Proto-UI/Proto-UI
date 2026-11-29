@@ -3,15 +3,15 @@ import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-comp
 import { styleContains } from '../style';
 import * as shadcn from '../../shadcn/src/collapsible';
 import * as brutalist from '../../brutalist/src/collapsible';
-import * as bootstrap from '../../bootstrap-2-3-2/src/collapsible';
+import * as bootstrap from '../../duostrap/src/collapsible';
 import * as glass from '../../liquid-glass/src/collapsible';
 
 const families = [
   ['shadcn', shadcn, 'rounded-md'],
   ['brutalist', brutalist, 'border-2'],
-  // bootstrap-2-3-2's pinned collapsible trigger is a link-styled toggle with
+  // duostrap's pinned collapsible trigger is a link-styled toggle with
   // no chrome; its historical link color is the family visual marker.
-  ['bootstrap-2-3-2', bootstrap, 'text-[#08c]'],
+  ['duostrap', bootstrap, 'text-[#08c]'],
   ['liquid-glass', glass, 'rounded-xl'],
 ] as const;
 async function flush() {
@@ -56,8 +56,8 @@ for (const [family, entries, visualToken] of families) {
           trigger,
           family === 'brutalist'
             ? 'text-main-foreground'
-            : family === 'bootstrap-2-3-2'
-              ? // Pinned Bootstrap 2.3.2 link ink on the bare collapsible
+            : family === 'duostrap'
+              ? // Pinned Duostrap link ink on the bare collapsible
                 // toggle; there is no theme-primary token in this family.
                 'text-[#08c]'
               : 'text-foreground'
@@ -71,7 +71,7 @@ for (const [family, entries, visualToken] of families) {
         expect(styleContains(content, 'font-sans')).toBe(true);
         expect(styleContains(content, 'font-medium')).toBe(true);
       }
-      if (family === 'bootstrap-2-3-2') {
+      if (family === 'duostrap') {
         // Historical padding belongs to the inner body. The height-animation
         // owner must have no padding that would keep a closed frame nonzero.
         expect(styleContains(trigger, 'px-[15px]')).toBe(true);
@@ -103,7 +103,7 @@ for (const [family, entries, visualToken] of families) {
               // compound material rules evaluate at runtime, so the quiet
               // paint materializes unprefixed while disabled is true.
               'shadow-none'
-            : family === 'bootstrap-2-3-2'
+            : family === 'duostrap'
               ? // Pinned Bootstrap link/button disabled opacity is 65%.
                 'data-[disabled]:opacity-65'
               : 'data-[disabled]:opacity-50'
@@ -137,7 +137,7 @@ for (const [family, entries, visualToken] of families) {
   });
 }
 
-it.each(['bootstrap-2-3-2', 'brutalist'])(
+it.each(['duostrap', 'brutalist'])(
   '%s keeps the disclosure open while its painted parts follow the live theme',
   async (family) => {
     const html = document.documentElement;
@@ -154,7 +154,7 @@ it.each(['bootstrap-2-3-2', 'brutalist'])(
       await flush();
       expect(trigger.getAttribute('aria-expanded')).toBe('true');
 
-      if (family === 'bootstrap-2-3-2') {
+      if (family === 'duostrap') {
         const body = content.querySelector('div')!;
         expect(body).not.toBeNull();
         expect(styleContains(root, 'border-[#e5e5e5]')).toBe(true);

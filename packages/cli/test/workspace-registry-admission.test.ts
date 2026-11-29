@@ -29,7 +29,7 @@ describe('public registry and explicit workspace admission stay disjoint', () =>
       expect(manifest.protoUi?.release?.scan, id).not.toBe(false);
     }
   });
-  for (const family of ['bootstrap-2-3-2', 'liquid-glass'])
+  for (const family of ['duostrap', 'liquid-glass'])
     it(`${family} Field, Select and Text require explicit workspace generation for every Web runtime`, () => {
       for (const component of ['field', 'select', 'text']) {
         const id = `${family}-${component}`;

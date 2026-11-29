@@ -5,7 +5,7 @@ import type {
   DemoSpec,
 } from '@/components/PrototypePreviewer/demo-types';
 
-export type LabelExampleFamily = 'shadcn' | 'brutalist' | 'bootstrap-2-3-2' | 'liquid-glass';
+export type LabelExampleFamily = 'shadcn' | 'brutalist' | 'duostrap' | 'liquid-glass';
 
 const LIQUID_GLASS_STAGE_CLASS = 'w-full max-w-md';
 const LIQUID_GLASS_OVERVIEW_STAGE_CLASS = 'w-full max-w-xl';

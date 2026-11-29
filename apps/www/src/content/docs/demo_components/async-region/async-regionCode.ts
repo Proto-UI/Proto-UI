@@ -12,7 +12,7 @@ interface FamilySnippetConfig {
 }
 
 const FAMILIES: Record<
-  'shadcn' | 'brutalist' | 'bootstrap-2-3-2' | 'liquid-glass',
+  'shadcn' | 'brutalist' | 'duostrap' | 'liquid-glass',
   FamilySnippetConfig
 > = {
   shadcn: {
@@ -33,9 +33,9 @@ const FAMILIES: Record<
     primaryVariantAttr: '',
     secondaryVariantAttr: '',
   },
-  'bootstrap-2-3-2': {
-    pkg: '@proto.ui/prototypes-bootstrap-2-3-2',
-    tagPrefix: 'bootstrap-2-3-2',
+  'duostrap': {
+    pkg: '@proto.ui/prototypes-duostrap',
+    tagPrefix: 'duostrap',
     componentPrefix: 'Bootstrap',
     styleProfileAttrWc: '',
     styleProfileAttrJsx: '',
@@ -614,9 +614,9 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
     'demo-brutalist-async-region': heroWc(FAMILIES.brutalist),
     'demo-brutalist-async-region-focus': focusWc(FAMILIES.brutalist),
     'demo-brutalist-async-region-live-region': liveRegionWc(FAMILIES.brutalist),
-    'demo-bootstrap-2-3-2-async-region': heroWc(FAMILIES['bootstrap-2-3-2']),
-    'demo-bootstrap-2-3-2-async-region-focus': focusWc(FAMILIES['bootstrap-2-3-2']),
-    'demo-bootstrap-2-3-2-async-region-live-region': liveRegionWc(FAMILIES['bootstrap-2-3-2']),
+    'demo-duostrap-async-region': heroWc(FAMILIES['duostrap']),
+    'demo-duostrap-async-region-focus': focusWc(FAMILIES['duostrap']),
+    'demo-duostrap-async-region-live-region': liveRegionWc(FAMILIES['duostrap']),
     'demo-liquid-glass-async-region': heroWc(FAMILIES['liquid-glass']),
     'demo-liquid-glass-async-region-focus': focusWc(FAMILIES['liquid-glass']),
     'demo-liquid-glass-async-region-live-region': liveRegionWc(FAMILIES['liquid-glass']),
@@ -629,9 +629,9 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
     'demo-brutalist-async-region': heroReact(FAMILIES.brutalist),
     'demo-brutalist-async-region-focus': focusReact(FAMILIES.brutalist),
     'demo-brutalist-async-region-live-region': liveRegionReact(FAMILIES.brutalist),
-    'demo-bootstrap-2-3-2-async-region': heroReact(FAMILIES['bootstrap-2-3-2']),
-    'demo-bootstrap-2-3-2-async-region-focus': focusReact(FAMILIES['bootstrap-2-3-2']),
-    'demo-bootstrap-2-3-2-async-region-live-region': liveRegionReact(FAMILIES['bootstrap-2-3-2']),
+    'demo-duostrap-async-region': heroReact(FAMILIES['duostrap']),
+    'demo-duostrap-async-region-focus': focusReact(FAMILIES['duostrap']),
+    'demo-duostrap-async-region-live-region': liveRegionReact(FAMILIES['duostrap']),
     'demo-liquid-glass-async-region': heroReact(FAMILIES['liquid-glass']),
     'demo-liquid-glass-async-region-focus': focusReact(FAMILIES['liquid-glass']),
     'demo-liquid-glass-async-region-live-region': liveRegionReact(FAMILIES['liquid-glass']),
@@ -644,9 +644,9 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
     'demo-brutalist-async-region': heroVue(FAMILIES.brutalist),
     'demo-brutalist-async-region-focus': focusVue(FAMILIES.brutalist),
     'demo-brutalist-async-region-live-region': liveRegionVue(FAMILIES.brutalist),
-    'demo-bootstrap-2-3-2-async-region': heroVue(FAMILIES['bootstrap-2-3-2']),
-    'demo-bootstrap-2-3-2-async-region-focus': focusVue(FAMILIES['bootstrap-2-3-2']),
-    'demo-bootstrap-2-3-2-async-region-live-region': liveRegionVue(FAMILIES['bootstrap-2-3-2']),
+    'demo-duostrap-async-region': heroVue(FAMILIES['duostrap']),
+    'demo-duostrap-async-region-focus': focusVue(FAMILIES['duostrap']),
+    'demo-duostrap-async-region-live-region': liveRegionVue(FAMILIES['duostrap']),
     'demo-liquid-glass-async-region': heroVue(FAMILIES['liquid-glass']),
     'demo-liquid-glass-async-region-focus': focusVue(FAMILIES['liquid-glass']),
     'demo-liquid-glass-async-region-live-region': liveRegionVue(FAMILIES['liquid-glass']),
@@ -659,9 +659,9 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
     'demo-brutalist-async-region': heroVue2(FAMILIES.brutalist),
     'demo-brutalist-async-region-focus': focusVue2(FAMILIES.brutalist),
     'demo-brutalist-async-region-live-region': liveRegionVue2(FAMILIES.brutalist),
-    'demo-bootstrap-2-3-2-async-region': heroVue2(FAMILIES['bootstrap-2-3-2']),
-    'demo-bootstrap-2-3-2-async-region-focus': focusVue2(FAMILIES['bootstrap-2-3-2']),
-    'demo-bootstrap-2-3-2-async-region-live-region': liveRegionVue2(FAMILIES['bootstrap-2-3-2']),
+    'demo-duostrap-async-region': heroVue2(FAMILIES['duostrap']),
+    'demo-duostrap-async-region-focus': focusVue2(FAMILIES['duostrap']),
+    'demo-duostrap-async-region-live-region': liveRegionVue2(FAMILIES['duostrap']),
     'demo-liquid-glass-async-region': heroVue2(FAMILIES['liquid-glass']),
     'demo-liquid-glass-async-region-focus': focusVue2(FAMILIES['liquid-glass']),
     'demo-liquid-glass-async-region-live-region': liveRegionVue2(FAMILIES['liquid-glass']),

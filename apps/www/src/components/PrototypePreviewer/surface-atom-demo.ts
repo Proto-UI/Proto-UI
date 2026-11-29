@@ -2,7 +2,7 @@ import type { DemoSpec } from './demo-types';
 
 /** Explicit external visual facts, never a replacement input/activation protocol. */
 export function createSurfaceAtomDemo(
-  family: 'base' | 'shadcn' | 'brutalist' | 'bootstrap-2-3-2' | 'liquid-glass'
+  family: 'base' | 'shadcn' | 'brutalist' | 'duostrap' | 'liquid-glass'
 ): DemoSpec {
   const prototypeId = `${family}-surface-root`;
   const cases: Array<{ label: string; props: Record<string, unknown> }> = [
@@ -32,7 +32,7 @@ export function createSurfaceAtomDemo(
           props,
           children: [{ kind: 'box' as const, className: 'p-4', children: [label] }],
         })),
-        ...(family === 'bootstrap-2-3-2'
+        ...(family === 'duostrap'
           ? [
               {
                 kind: 'box' as const,

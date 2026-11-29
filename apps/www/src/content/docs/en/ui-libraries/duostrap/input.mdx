@@ -1,0 +1,128 @@
+---
+title: 'Duostrap Input'
+description: 'A single-line text input styled with archived Duostrap field visuals over Base Input.'
+---
+
+import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreviewer.astro';
+import DraftProjectionStyle from '@/components/DraftProjectionStyle.astro';
+import ApiPropsTable from '@/components/ApiPropsTable.astro';
+import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+
+<DraftProjectionStyle />
+
+Duostrap Input applies classic `forms.less` field styling (4px radius, inset shadow, blue focus glow, and `#eee` disabled/read-only fill) to [Base Input](../../base/input/), while preserving the archived light control palette in dark hosts.
+
+## Preview
+
+<PrototypePreviewer
+  demoId="demo-duostrap-input"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+  toolbar={true}
+/>
+
+## Installation
+
+Available starting in `0.3.0-rc.1` and later releases; import from `@proto.ui/prototypes-duostrap/input`. [Browse the implemented subset](../).
+
+## Usage
+
+```tsx
+import { DuostrapInputRoot } from '@/components/ui/duostrap-input';
+
+export function Example() {
+  return <DuostrapInputRoot placeholder="Type something..." ariaLabel="Basic input" />;
+}
+```
+
+- **Values and events**: Supports controlled `value` and uncontrolled `defaultValue`, along with normalized editing and IME composition events.
+- **Read-only and disabled**: `readOnly` keeps the input focusable and selectable without editing; `disabled` prevents focus and edits, both styled with the classic `#eee` fill.
+- **Field composition**: Pair with Duostrap `Field` when you need labels, helper descriptions, or red validation highlights.
+
+## Examples
+
+### Basic
+
+A standalone Duostrap text input.
+
+<PrototypePreviewer
+  demoId="demo-duostrap-input-basic"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### Field
+
+Compose `Field`, `FieldLabel`, `FieldControl`, and `FieldDescription` for labeled form inputs.
+
+<PrototypePreviewer
+  demoId="demo-duostrap-input-field"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### Invalid
+
+Set `invalid` and `errors` on `Field` to display the classic `#953b39` error border and focus glow.
+
+<PrototypePreviewer
+  demoId="demo-duostrap-input-invalid"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### Inline
+
+Pair `Input` with Duostrap `Button` horizontally for a classic inline search bar.
+
+<PrototypePreviewer
+  demoId="demo-duostrap-input-inline"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+## API
+
+### Root Props
+
+<ApiPropsTable
+  headers={{ name: 'Prop', type: 'Type', default: 'Default' }}
+  rows={[
+    { name: 'value', type: 'string', default: 'undefined' },
+    { name: 'defaultValue', type: 'string', default: "''" },
+    { name: 'disabled', type: 'boolean', default: 'false' },
+    { name: 'readOnly', type: 'boolean', default: 'false' },
+    { name: 'placeholder', type: 'string', default: "''" },
+    { name: 'required', type: 'boolean', default: 'false' },
+    { name: 'name', type: 'string', default: "''" },
+    { name: 'autoComplete', type: 'string', default: "''" },
+    { name: 'minLength', type: 'number', default: '-1' },
+    { name: 'maxLength', type: 'number', default: '-1' },
+    {
+      name: 'inputMode',
+      type: "'none' | 'text' | 'tel' | 'url' | 'email' | 'numeric' | 'decimal' | 'search'",
+      default: 'undefined',
+    },
+    {
+      name: 'enterKeyHint',
+      type: "'enter' | 'done' | 'go' | 'next' | 'previous' | 'search' | 'send'",
+      default: 'undefined',
+    },
+    { name: 'ariaLabel', type: 'string', default: "''" },
+    { name: 'labelledBy', type: 'string', default: "''" },
+    { name: 'describedBy', type: 'string', default: "''" },
+  ]}
+/>
+
+### Exposed States, Methods, and Events
+
+- **States**: `value`, `disabled`, `readOnly`, `focused`, `focusVisible`, `composing`
+- **Methods**: `focusSelf(options?)`, `blurSelf()`, `resetValue(value?: string): boolean`
+- **Events**: `valueChange`, `change`, `compositionStart`, `compositionUpdate`, `compositionEnd`
+
+## References
+
+<SpecEntityLinks
+  directory="spec/prototypes"
+  files={['P-DUOSTRAP-INPUT.yaml', 'P-BASE-INPUT.yaml']}
+/>

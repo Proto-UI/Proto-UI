@@ -14,7 +14,7 @@ function prototypes(node: DemoChild): string[] {
   ];
 }
 
-// Fieldset is published for base, shadcn, brutalist, bootstrap-2-3-2, and
+// Fieldset is published for base, shadcn, brutalist, duostrap, and
 // liquid-glass. Every family declares initialRuntime="wc" and a four-runtime
 // selector (including vue2). None of the families has a projection manifest
 // entry, so each demo's atom id set is asserted exactly against the published
@@ -36,9 +36,9 @@ const FIELDSET_FAMILIES = [
     slug: 'ui-libraries/brutalist/fieldset',
   },
   {
-    family: 'bootstrap-2-3-2',
+    family: 'duostrap',
     mdxPath: 'fieldset.mdx',
-    slug: 'ui-libraries/bootstrap-2-3-2/fieldset',
+    slug: 'ui-libraries/duostrap/fieldset',
   },
   {
     family: 'liquid-glass',

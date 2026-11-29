@@ -60,7 +60,7 @@ const controls: ProjectionCompositionControls = {
   },
   family: {
     label: 'Family',
-    options: (['shadcn', 'brutalist', 'bootstrap-2-3-2', 'liquid-glass'] as const).map((value) => ({
+    options: (['shadcn', 'brutalist', 'duostrap', 'liquid-glass'] as const).map((value) => ({
       value,
       label: value,
     })),
@@ -78,7 +78,7 @@ const controls: ProjectionCompositionControls = {
 // and alignment-parts definitions; all remain draft, not stable guarantees.
 const FAMILY_SELECT_CONTRACTS = [
   { family: 'brutalist', surface: undefined, position: 'popper' },
-  { family: 'bootstrap-2-3-2', surface: 'bootstrap-2-3-2-select-surface', position: undefined },
+  { family: 'duostrap', surface: 'duostrap-select-surface', position: undefined },
   { family: 'liquid-glass', surface: 'liquid-glass-select-surface', position: undefined },
 ] as const;
 type FamilySelectContract = (typeof FAMILY_SELECT_CONTRACTS)[number];
@@ -129,7 +129,7 @@ function verifyFamilyControls(root: DemoChild, contract: FamilySelectContract) {
       expect(surfaces[0]!.children?.[0]).toBe(viewports[0]);
     }
   }
-  for (const candidate of ['brutalist', 'bootstrap-2-3-2', 'liquid-glass', 'shadcn']) {
+  for (const candidate of ['brutalist', 'duostrap', 'liquid-glass', 'shadcn']) {
     expect(parts(root, `${candidate}-select-surface`)).toHaveLength(
       surface === `${candidate}-select-surface` ? 3 : 0
     );

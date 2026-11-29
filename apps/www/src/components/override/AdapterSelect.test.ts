@@ -57,7 +57,7 @@ describe('documentation adapter selector', () => {
 });
 
 describe('family-independent adapter preference', () => {
-  it.each(['brutalist', 'bootstrap-2-3-2'])(
+  it.each(['brutalist', 'duostrap'])(
     'synchronizes actual %s controls without changing the document family',
     async (family) => {
       const { initSiteControls, registerSiteControls, selectValue } =

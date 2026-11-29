@@ -77,7 +77,7 @@ function copyButtonRecipe(
       glyphSize: 18,
     };
   }
-  if (family === 'bootstrap-2-3-2') {
+  if (family === 'duostrap') {
     return {
       props: { variant: 'default', size: 'small' },
       surfaceStyle: {

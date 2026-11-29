@@ -238,65 +238,65 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
   setElementProps(document.querySelector('#brutalist-nav-content'), { presentation: 'navigation' });
 </script>
     `),
-    'demo-bootstrap-2-3-2-popover': formatCode(`
-<bootstrap-2-3-2-popover-root>
-  <bootstrap-2-3-2-popover-trigger>Click to toggle popover</bootstrap-2-3-2-popover-trigger>
-  <bootstrap-2-3-2-popover-content>
-    <bootstrap-2-3-2-popover-title>Dimensions</bootstrap-2-3-2-popover-title>
-    <bootstrap-2-3-2-popover-description>Set the dimensions for the layer.</bootstrap-2-3-2-popover-description>
+    'demo-duostrap-popover': formatCode(`
+<duostrap-popover-root>
+  <duostrap-popover-trigger>Click to toggle popover</duostrap-popover-trigger>
+  <duostrap-popover-content>
+    <duostrap-popover-title>Dimensions</duostrap-popover-title>
+    <duostrap-popover-description>Set the dimensions for the layer.</duostrap-popover-description>
     <div class="grid gap-2 px-[14px] pb-[10px]">
       <label>Width <input value="100%" /></label>
       <label>Height <input value="25px" /></label>
-      <bootstrap-2-3-2-popover-close>Close</bootstrap-2-3-2-popover-close>
+      <duostrap-popover-close>Close</duostrap-popover-close>
     </div>
-  </bootstrap-2-3-2-popover-content>
-</bootstrap-2-3-2-popover-root>
+  </duostrap-popover-content>
+</duostrap-popover-root>
     `),
-    'demo-bootstrap-2-3-2-popover-basic': formatCode(`
-<bootstrap-2-3-2-popover-root>
-  <bootstrap-2-3-2-popover-trigger>Open Popover</bootstrap-2-3-2-popover-trigger>
-  <bootstrap-2-3-2-popover-content>
-    <bootstrap-2-3-2-popover-title>Popover title</bootstrap-2-3-2-popover-title>
-    <bootstrap-2-3-2-popover-description>
+    'demo-duostrap-popover-basic': formatCode(`
+<duostrap-popover-root>
+  <duostrap-popover-trigger>Open Popover</duostrap-popover-trigger>
+  <duostrap-popover-content>
+    <duostrap-popover-title>Popover title</duostrap-popover-title>
+    <duostrap-popover-description>
       And here is some helpful contextual information anchored to the right.
-    </bootstrap-2-3-2-popover-description>
-  </bootstrap-2-3-2-popover-content>
-</bootstrap-2-3-2-popover-root>
+    </duostrap-popover-description>
+  </duostrap-popover-content>
+</duostrap-popover-root>
     `),
-    'demo-bootstrap-2-3-2-popover-sides': formatCode(`
+    'demo-duostrap-popover-sides': formatCode(`
 <div id="bs2-sides" class="flex flex-wrap gap-3">
-  <bootstrap-2-3-2-popover-root>
-    <bootstrap-2-3-2-popover-trigger>Popover on top</bootstrap-2-3-2-popover-trigger>
-    <bootstrap-2-3-2-popover-content data-side="top">
-      <bootstrap-2-3-2-popover-title>Popover on top</bootstrap-2-3-2-popover-title>
-      <bootstrap-2-3-2-popover-description>Anchored to the top edge.</bootstrap-2-3-2-popover-description>
-    </bootstrap-2-3-2-popover-content>
-  </bootstrap-2-3-2-popover-root>
-  <bootstrap-2-3-2-popover-root>
-    <bootstrap-2-3-2-popover-trigger>Popover on right</bootstrap-2-3-2-popover-trigger>
-    <bootstrap-2-3-2-popover-content data-side="right">
-      <bootstrap-2-3-2-popover-title>Popover on right</bootstrap-2-3-2-popover-title>
-      <bootstrap-2-3-2-popover-description>Anchored to the right edge.</bootstrap-2-3-2-popover-description>
-    </bootstrap-2-3-2-popover-content>
-  </bootstrap-2-3-2-popover-root>
+  <duostrap-popover-root>
+    <duostrap-popover-trigger>Popover on top</duostrap-popover-trigger>
+    <duostrap-popover-content data-side="top">
+      <duostrap-popover-title>Popover on top</duostrap-popover-title>
+      <duostrap-popover-description>Anchored to the top edge.</duostrap-popover-description>
+    </duostrap-popover-content>
+  </duostrap-popover-root>
+  <duostrap-popover-root>
+    <duostrap-popover-trigger>Popover on right</duostrap-popover-trigger>
+    <duostrap-popover-content data-side="right">
+      <duostrap-popover-title>Popover on right</duostrap-popover-title>
+      <duostrap-popover-description>Anchored to the right edge.</duostrap-popover-description>
+    </duostrap-popover-content>
+  </duostrap-popover-root>
 </div>
 <script type="module">
   import { setElementProps } from '@proto.ui/adapter-web-component';
-  document.querySelectorAll('#bs2-sides bootstrap-2-3-2-popover-content').forEach((el) => {
+  document.querySelectorAll('#bs2-sides duostrap-popover-content').forEach((el) => {
     setElementProps(el, { side: el.getAttribute('data-side') });
   });
 </script>
     `),
-    'demo-bootstrap-2-3-2-popover-controlled': formatCode(`
-<bootstrap-2-3-2-popover-root id="bs2-ctrl-root">
-  <bootstrap-2-3-2-popover-trigger>Quick info</bootstrap-2-3-2-popover-trigger>
-  <bootstrap-2-3-2-popover-content>
-    <bootstrap-2-3-2-popover-title>Controlled state</bootstrap-2-3-2-popover-title>
-    <bootstrap-2-3-2-popover-description>Open and close state is owned by parent props.</bootstrap-2-3-2-popover-description>
-    <bootstrap-2-3-2-popover-close>Close</bootstrap-2-3-2-popover-close>
-  </bootstrap-2-3-2-popover-content>
-</bootstrap-2-3-2-popover-root>
-<bootstrap-2-3-2-button id="bs2-ctrl-open">Open externally</bootstrap-2-3-2-button>
+    'demo-duostrap-popover-controlled': formatCode(`
+<duostrap-popover-root id="bs2-ctrl-root">
+  <duostrap-popover-trigger>Quick info</duostrap-popover-trigger>
+  <duostrap-popover-content>
+    <duostrap-popover-title>Controlled state</duostrap-popover-title>
+    <duostrap-popover-description>Open and close state is owned by parent props.</duostrap-popover-description>
+    <duostrap-popover-close>Close</duostrap-popover-close>
+  </duostrap-popover-content>
+</duostrap-popover-root>
+<duostrap-button id="bs2-ctrl-open">Open externally</duostrap-button>
 <script type="module">
   import { setElementProps } from '@proto.ui/adapter-web-component';
   const root = document.querySelector('#bs2-ctrl-root');
@@ -662,7 +662,7 @@ export function BrutalistPopoverNavigationDemo() {
   );
 }
     `),
-    'demo-bootstrap-2-3-2-popover': formatCode(`
+    'demo-duostrap-popover': formatCode(`
 import { AdaptToReact } from '@proto.ui/adapter-react';
 import {
   popoverRoot,
@@ -671,7 +671,7 @@ import {
   popoverTitle,
   popoverDescription,
   popoverClose,
-} from '@proto.ui/prototypes-bootstrap-2-3-2/popover';
+} from '@proto.ui/prototypes-duostrap/popover';
 
 const Popover = AdaptToReact(popoverRoot);
 const PopoverTrigger = AdaptToReact(popoverTrigger);
@@ -693,7 +693,7 @@ export function BootstrapPopoverDemo() {
   );
 }
     `),
-    'demo-bootstrap-2-3-2-popover-basic': formatCode(`
+    'demo-duostrap-popover-basic': formatCode(`
 export function BootstrapPopoverBasicDemo() {
   return (
     <Popover>
@@ -708,7 +708,7 @@ export function BootstrapPopoverBasicDemo() {
   );
 }
     `),
-    'demo-bootstrap-2-3-2-popover-sides': formatCode(`
+    'demo-duostrap-popover-sides': formatCode(`
 const sides = ['top', 'right', 'bottom', 'left'] as const;
 
 export function BootstrapPopoverSidesDemo() {
@@ -727,7 +727,7 @@ export function BootstrapPopoverSidesDemo() {
   );
 }
     `),
-    'demo-bootstrap-2-3-2-popover-controlled': formatCode(`
+    'demo-duostrap-popover-controlled': formatCode(`
 import { useState } from 'react';
 
 export function BootstrapPopoverControlledDemo() {
@@ -1050,7 +1050,7 @@ const open = ref(false);
   </BrutalistPopover>
 </template>
     `),
-    'demo-bootstrap-2-3-2-popover': formatCode(`
+    'demo-duostrap-popover': formatCode(`
 <template>
   <BootstrapPopover a11yLabel="Dimensions">
     <BootstrapPopoverTrigger>Click to toggle popover</BootstrapPopoverTrigger>
@@ -1062,7 +1062,7 @@ const open = ref(false);
   </BootstrapPopover>
 </template>
     `),
-    'demo-bootstrap-2-3-2-popover-basic': formatCode(`
+    'demo-duostrap-popover-basic': formatCode(`
 <template>
   <BootstrapPopover>
     <BootstrapPopoverTrigger>Open Popover</BootstrapPopoverTrigger>
@@ -1075,7 +1075,7 @@ const open = ref(false);
   </BootstrapPopover>
 </template>
     `),
-    'demo-bootstrap-2-3-2-popover-sides': formatCode(`
+    'demo-duostrap-popover-sides': formatCode(`
 <template>
   <div class="flex flex-wrap gap-3">
     <BootstrapPopover v-for="side in ['top', 'right', 'bottom', 'left']" :key="side">
@@ -1088,7 +1088,7 @@ const open = ref(false);
   </div>
 </template>
     `),
-    'demo-bootstrap-2-3-2-popover-controlled': formatCode(`
+    'demo-duostrap-popover-controlled': formatCode(`
 <script setup lang="ts">
 import { ref } from 'vue';
 const open = ref(false);
@@ -1373,7 +1373,7 @@ export default {
   </BrutalistPopover>
 </template>
     `),
-    'demo-bootstrap-2-3-2-popover': formatCode(`
+    'demo-duostrap-popover': formatCode(`
 <template>
   <BootstrapPopover a11yLabel="Dimensions">
     <BootstrapPopoverTrigger>Click to toggle popover</BootstrapPopoverTrigger>
@@ -1385,7 +1385,7 @@ export default {
   </BootstrapPopover>
 </template>
     `),
-    'demo-bootstrap-2-3-2-popover-basic': formatCode(`
+    'demo-duostrap-popover-basic': formatCode(`
 <template>
   <BootstrapPopover>
     <BootstrapPopoverTrigger>Open Popover</BootstrapPopoverTrigger>
@@ -1398,7 +1398,7 @@ export default {
   </BootstrapPopover>
 </template>
     `),
-    'demo-bootstrap-2-3-2-popover-sides': formatCode(`
+    'demo-duostrap-popover-sides': formatCode(`
 <template>
   <div class="flex flex-wrap gap-3">
     <BootstrapPopover v-for="side in ['top', 'right', 'bottom', 'left']" :key="side">
@@ -1411,7 +1411,7 @@ export default {
   </div>
 </template>
     `),
-    'demo-bootstrap-2-3-2-popover-controlled': formatCode(`
+    'demo-duostrap-popover-controlled': formatCode(`
 <template>
   <div class="flex items-center gap-3">
     <BootstrapPopover :open="open" @openChange="open = $event.open">

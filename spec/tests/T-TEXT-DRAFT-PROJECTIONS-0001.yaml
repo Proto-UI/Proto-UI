@@ -10,9 +10,9 @@ cases:
   - id: T-TEXT-DRAFT-PROJECTIONS-0001-CASE-PASSIVE
     title: All finite axes and native owner boundaries
     covers:
-      - P-BOOTSTRAP-2-3-2-TEXT-INHERITANCE
-      - P-BOOTSTRAP-2-3-2-TEXT-PROJECTION
-      - P-BOOTSTRAP-2-3-2-TEXT-SELECTION
+      - P-DUOSTRAP-TEXT-INHERITANCE
+      - P-DUOSTRAP-TEXT-PROJECTION
+      - P-DUOSTRAP-TEXT-SELECTION
       - P-LIQUID-GLASS-TEXT-INHERITANCE
       - P-LIQUID-GLASS-TEXT-PROJECTION
       - P-LIQUID-GLASS-TEXT-SELECTION
@@ -20,7 +20,7 @@ cases:
   - id: T-TEXT-DRAFT-PROJECTIONS-0001-CASE-CONSUMPTION
     title: Source exports, finite CSS and workspace-only facades
     covers:
-      - P-BOOTSTRAP-2-3-2-TEXT-CONSUMPTION
+      - P-DUOSTRAP-TEXT-CONSUMPTION
       - P-LIQUID-GLASS-TEXT-CONSUMPTION
     expectation: Both source packages and each of four Web facades resolve only under explicit workspace mode; all typography tokens lower and every demo uses the exact family Text identity.
 implementations:
@@ -32,7 +32,7 @@ implementations:
     consumesCases:
       - T-TEXT-DRAFT-PROJECTIONS-0001-CASE-PASSIVE
     exercises: &a1
-      - P-BOOTSTRAP-2-3-2-TEXT
+      - P-DUOSTRAP-TEXT
       - P-LIQUID-GLASS-TEXT
   - id: text-source-compiler
     kind: module-test
@@ -58,7 +58,7 @@ implementations:
     consumesCases:
       - T-TEXT-DRAFT-PROJECTIONS-0001-CASE-PASSIVE
     exercises:
-      - P-BOOTSTRAP-2-3-2-TEXT
+      - P-DUOSTRAP-TEXT
       - P-LIQUID-GLASS-TEXT
 verifies:
   prototypes: *a1

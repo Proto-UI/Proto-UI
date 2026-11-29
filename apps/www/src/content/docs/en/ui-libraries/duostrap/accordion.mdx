@@ -1,0 +1,241 @@
+---
+title: Duostrap Accordion
+description: A collapsible panel group styled with classic Duostrap metrics and 350ms height transitions, supporting single or multiple expansion and full keyboard navigation.
+---
+
+import { PrototypePreviewer } from '@/components/PrototypePreviewer';
+import ApiPropsTable from '@/components/ApiPropsTable.astro';
+import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+
+Duostrap Accordion preserves classic `.accordion-group` visual styling (4px corners, link-styled blue headers, and 350ms height transitions) on top of Base Accordion state and accessibility semantics.
+
+## Preview
+
+<PrototypePreviewer
+  demoId="demo-duostrap-accordion"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+  toolbar={true}
+/>
+
+Use the preview toolbar's real family Select to switch between WC, React, Vue, and Vue 2. The page header runtime preference stays synchronized with your selection.
+
+## Installation
+
+Available from workspace source by importing the five prototypes from `@proto.ui/prototypes-duostrap/accordion`:
+
+```ts
+import {
+  accordionRoot,
+  accordionItem,
+  accordionHeading,
+  accordionTrigger,
+  accordionContent,
+} from '@proto.ui/prototypes-duostrap/accordion';
+```
+
+## Usage
+
+```tsx
+import {
+  DuostrapAccordionRoot,
+  DuostrapAccordionItem,
+  DuostrapAccordionHeading,
+  DuostrapAccordionTrigger,
+  DuostrapAccordionContent,
+} from '@/components/proto-ui/react';
+
+export function BootstrapAccordionUsage() {
+  return (
+    <DuostrapAccordionRoot defaultOpenItems={['item-1']}>
+      <DuostrapAccordionItem value="item-1">
+        <DuostrapAccordionHeading level={3}>
+          <DuostrapAccordionTrigger>Collapsible Group Item #1</DuostrapAccordionTrigger>
+        </DuostrapAccordionHeading>
+        <DuostrapAccordionContent>
+          Classic Duostrap collapsible panel with smooth 350ms height transitions.
+        </DuostrapAccordionContent>
+      </DuostrapAccordionItem>
+    </DuostrapAccordionRoot>
+  );
+}
+```
+
+### Anatomy
+
+```text
+AccordionRoot
+└── AccordionItem
+    ├── AccordionHeading
+    │   └── AccordionTrigger
+    └── AccordionContent
+```
+
+- **Root**: Manages open item keys and navigation axis; nested roots stay independent.
+- **Item**: Styled after `.accordion-group` (4px radius, `#e5e5e5` light border / dark-adapted border, themed background). Requires a unique non-empty `value`.
+- **Heading**: Declares heading level (default `3`) and wraps only its controlling `Trigger`.
+- **Trigger**: Classic link-styled header without a disclosure chevron (`#08c` resting, `#005580` underline hover, high-contrast link color in dark mode), with clear disabled and collapse-blocked cues.
+- **Content**: Binds `asTransition` for 350ms `blockSize` presence animation; unmounts when closed unless `keepMounted` is set.
+
+### Keyboard and accessibility
+
+- Enabled triggers and focusable elements inside open content remain in the natural `Tab` sequence; `Enter` and `Space` toggle the focused item.
+- `ArrowUp` / `ArrowDown` (vertical) or `ArrowLeft` / `ArrowRight` (horizontal, reversed in RTL) plus `Home` / `End` move focus between enabled headers without changing open state.
+- When `allowEmpty={false}`, the last remaining open header remains focusable with `aria-disabled` preventing collapse.
+
+## Examples
+
+### Basic
+
+Single-open accordion with classic 350ms Duostrap collapse transitions.
+
+<PrototypePreviewer
+  demoId="demo-duostrap-accordion-basic"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### Multiple
+
+Set `mode="multiple"` to expand several groups at once.
+
+<PrototypePreviewer
+  demoId="demo-duostrap-accordion-multiple"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### Disabled
+
+Disable individual items with `disabled` using classic 65% opacity and `not-allowed` cursor styling.
+
+<PrototypePreviewer
+  demoId="demo-duostrap-accordion-disabled"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### RTL
+
+Pair `dir="rtl"` with `direction="rtl"` for right-to-left typography and keyboard direction.
+
+<PrototypePreviewer
+  demoId="demo-duostrap-accordion-rtl"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+## API
+
+### Root
+
+<ApiPropsTable
+  headers={{ name: 'Prop', type: 'Type', default: 'Default', description: 'Description' }}
+  rows={[
+    {
+      name: 'mode',
+      type: "'single' | 'multiple'",
+      default: "'single'",
+      description: 'Allows one or multiple open items',
+    },
+    {
+      name: 'openItems',
+      type: 'string[]',
+      default: '—',
+      description: 'Controlled list of open item keys',
+    },
+    {
+      name: 'defaultOpenItems',
+      type: 'string[]',
+      default: '[]',
+      description: 'Initial open keys in uncontrolled mode',
+    },
+    {
+      name: 'allowEmpty',
+      type: 'boolean',
+      default: 'true',
+      description: 'Prevents closing the last open item when false',
+    },
+    {
+      name: 'disabled',
+      type: 'boolean',
+      default: 'false',
+      description: 'Disables interaction for the entire group',
+    },
+    {
+      name: 'orientation',
+      type: "'vertical' | 'horizontal'",
+      default: "'vertical'",
+      description: 'Layout axis and header arrow navigation axis',
+    },
+    {
+      name: 'direction',
+      type: "'ltr' | 'rtl'",
+      default: "'ltr'",
+      description: 'Reading direction and horizontal arrow reversal',
+    },
+    {
+      name: 'loop',
+      type: 'boolean',
+      default: 'true',
+      description: 'Wraps focus from the last header back to the first',
+    },
+  ]}
+/>
+
+### Item / Heading / Content
+
+<ApiPropsTable
+  headers={{ name: 'Prop', type: 'Type', default: 'Default', description: 'Description' }}
+  rows={[
+    {
+      name: 'Item.value',
+      type: 'string',
+      default: 'Required',
+      description: 'Unique non-empty key for this item',
+    },
+    {
+      name: 'Item.disabled',
+      type: 'boolean',
+      default: 'false',
+      description: 'Disables this individual item',
+    },
+    {
+      name: 'Heading.level',
+      type: '1 | 2 | 3 | 4 | 5 | 6',
+      default: '3',
+      description: 'Semantic heading level (aria-level)',
+    },
+    {
+      name: 'Content.keepMounted',
+      type: 'boolean',
+      default: 'false',
+      description: 'Keeps the hidden node mounted when closed',
+    },
+    {
+      name: 'Content.region',
+      type: 'boolean',
+      default: 'false',
+      description: 'Opts into an explicit landmark region role',
+    },
+  ]}
+/>
+
+### Methods and events (Root)
+
+- **Methods & properties**: `getOpenItems()` returns a copy of open keys; `openCount` reports open key count; `requestOpen(value, open, reason?)` requests an open or close change.
+- **Events**: `openChange` emits `{ openItems, value, open, reason }` (`reason` is `'pointer'`, `'keyboard'`, or `'programmatic'`).
+
+## References
+
+<SpecEntityLinks
+  directory="spec/prototypes"
+  files={[
+    'P-DUOSTRAP-ACCORDION.yaml',
+    'P-DUOSTRAP-ACCORDION-ITEM.yaml',
+    'P-DUOSTRAP-ACCORDION-HEADING.yaml',
+    'P-DUOSTRAP-ACCORDION-TRIGGER.yaml',
+    'P-DUOSTRAP-ACCORDION-CONTENT.yaml',
+    'P-BASE-ACCORDION.yaml',
+  ]}
+/>

@@ -1,0 +1,101 @@
+id: T-DUOSTRAP-CONTROLS-0001
+type: test
+title: duostrap state and text control evidence
+status: draft
+since: 0.3.0-alpha.1
+lifecycleRationale: Focused simulated-host behavior and source closure only. Actual browser paint and all-host admission remain pending.
+summary: Eight authored parts, context-derived indicators, controlled values, singleton editors/IME, separator orientation and token closure.
+cases:
+  - id: T-DUOSTRAP-CONTROLS-0001-CASE-CHECKBOX
+    title: checkbox/root source inheritance and actual Base ownership
+    covers:
+      - P-DUOSTRAP-CHECKBOX-BASE
+      - P-DUOSTRAP-CHECKBOX-API
+      - P-DUOSTRAP-CHECKBOX-CLOSURE
+    expectation: real-base-inheritance-context-editor-and-token-closure
+  - id: T-DUOSTRAP-CONTROLS-0001-CASE-CHECKBOX-INDICATOR
+    title: checkbox/indicator source inheritance and actual Base ownership
+    covers:
+      - P-DUOSTRAP-CHECKBOX-INDICATOR-BASE
+      - P-DUOSTRAP-CHECKBOX-INDICATOR-API
+      - P-DUOSTRAP-CHECKBOX-INDICATOR-CLOSURE
+    expectation: real-base-inheritance-context-editor-and-token-closure
+  - id: T-DUOSTRAP-CONTROLS-0001-CASE-SWITCH
+    title: switch/root source inheritance and actual Base ownership
+    covers:
+      - P-DUOSTRAP-SWITCH-BASE
+      - P-DUOSTRAP-SWITCH-API
+      - P-DUOSTRAP-SWITCH-CLOSURE
+    expectation: real-base-inheritance-context-editor-and-token-closure
+  - id: T-DUOSTRAP-CONTROLS-0001-CASE-SWITCH-THUMB
+    title: switch/thumb source inheritance and actual Base ownership
+    covers:
+      - P-DUOSTRAP-SWITCH-THUMB-BASE
+      - P-DUOSTRAP-SWITCH-THUMB-API
+      - P-DUOSTRAP-SWITCH-THUMB-CLOSURE
+    expectation: real-base-inheritance-context-editor-and-token-closure
+  - id: T-DUOSTRAP-CONTROLS-0001-CASE-TOGGLE
+    title: toggle/toggle source inheritance and actual Base ownership
+    covers:
+      - P-DUOSTRAP-TOGGLE-BASE
+      - P-DUOSTRAP-TOGGLE-API
+      - P-DUOSTRAP-TOGGLE-CLOSURE
+    expectation: real-base-inheritance-context-editor-and-token-closure
+  - id: T-DUOSTRAP-CONTROLS-0001-CASE-INPUT
+    title: input/root source inheritance and actual Base ownership
+    covers:
+      - P-DUOSTRAP-INPUT-BASE
+      - P-DUOSTRAP-INPUT-API
+      - P-DUOSTRAP-INPUT-CLOSURE
+    expectation: real-base-inheritance-context-editor-and-token-closure
+  - id: T-DUOSTRAP-CONTROLS-0001-CASE-TEXTAREA
+    title: textarea/root source inheritance and actual Base ownership
+    covers:
+      - P-DUOSTRAP-TEXTAREA-BASE
+      - P-DUOSTRAP-TEXTAREA-API
+      - P-DUOSTRAP-TEXTAREA-CLOSURE
+    expectation: real-base-inheritance-context-editor-and-token-closure
+  - id: T-DUOSTRAP-CONTROLS-0001-CASE-SEPARATOR
+    title: separator/root source inheritance and actual Base ownership
+    covers:
+      - P-DUOSTRAP-SEPARATOR-BASE
+      - P-DUOSTRAP-SEPARATOR-API
+      - P-DUOSTRAP-SEPARATOR-CLOSURE
+    expectation: real-base-inheritance-context-editor-and-token-closure
+implementations:
+  - id: duostrap-controls-unit
+    kind: module-test
+    status: passing
+    path: packages/prototypes/duostrap/test/controls.test.ts
+    required: true
+    consumesCases:
+      - T-DUOSTRAP-CONTROLS-0001-CASE-CHECKBOX
+      - T-DUOSTRAP-CONTROLS-0001-CASE-CHECKBOX-INDICATOR
+      - T-DUOSTRAP-CONTROLS-0001-CASE-SWITCH
+      - T-DUOSTRAP-CONTROLS-0001-CASE-SWITCH-THUMB
+      - T-DUOSTRAP-CONTROLS-0001-CASE-TOGGLE
+      - T-DUOSTRAP-CONTROLS-0001-CASE-INPUT
+      - T-DUOSTRAP-CONTROLS-0001-CASE-TEXTAREA
+      - T-DUOSTRAP-CONTROLS-0001-CASE-SEPARATOR
+    notes:
+      - The suite executes Duostrap through a simulated WC host; it is not real four-browser or native/Compiler evidence.
+exercises:
+  prototypes:
+    - P-DUOSTRAP-CHECKBOX
+    - P-DUOSTRAP-CHECKBOX-INDICATOR
+    - P-DUOSTRAP-SWITCH
+    - P-DUOSTRAP-SWITCH-THUMB
+    - P-DUOSTRAP-TOGGLE
+    - P-DUOSTRAP-INPUT
+    - P-DUOSTRAP-TEXTAREA
+    - P-DUOSTRAP-SEPARATOR
+sources:
+  - path: packages/prototypes/duostrap/test/controls.test.ts
+revisions:
+  - version: 0.3.0-alpha.1
+    change: introduced
+    summary: Recorded bounded source/simulated-host tests; actual browser and general Compiler/native conformance remain separately evidenced.
+tags:
+  - test
+  - duostrap
+  - controls

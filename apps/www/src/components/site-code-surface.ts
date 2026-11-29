@@ -139,7 +139,7 @@ function initPassiveSurface(root: HTMLElement, purpose: 'code' | 'note'): CodeSu
                         ? 'transparent'
                         : family === 'shadcn' || family === 'liquid-glass'
                           ? 'muted'
-                          : family === 'bootstrap-2-3-2'
+                          : family === 'duostrap'
                             ? 'secondary'
                             : 'outline',
                   radius:

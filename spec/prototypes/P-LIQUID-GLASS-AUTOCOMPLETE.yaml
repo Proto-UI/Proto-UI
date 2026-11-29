@@ -36,6 +36,7 @@ verifies:
 sources:
   - path: packages/prototypes/liquid-glass/src/autocomplete/
   - path: packages/prototypes/liquid-glass/src/autocomplete/index.ts
+  - path: packages/prototypes/liquid-glass/src/autocomplete/textarea.proto.ts
   - path: https://developer.apple.com/design/human-interface-guidelines/materials
     label: Apple HIG Materials design reference only
 revisions:

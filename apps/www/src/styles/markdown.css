@@ -259,25 +259,25 @@
   [data-site-library-family='brutalist'] main[data-pagefind-body] table th + th {
     border-left: 1px solid var(--site-brutalist-border, #000);
   }
-  [data-site-library-family='bootstrap-2-3-2'] main[data-pagefind-body] table {
+  [data-site-library-family='duostrap'] main[data-pagefind-body] table {
     border: 1px solid var(--site-bootstrap-border, #ddd);
     border-radius: 4px;
     overflow: hidden;
   }
-  [data-site-library-family='bootstrap-2-3-2'] main[data-pagefind-body] table th {
+  [data-site-library-family='duostrap'] main[data-pagefind-body] table th {
     background: var(--site-bootstrap-muted, #f5f5f5);
     color: var(--site-bootstrap-foreground);
     font-weight: 700;
   }
-  [data-site-library-family='bootstrap-2-3-2']
+  [data-site-library-family='duostrap']
     main[data-pagefind-body]
     table
     tbody
     tr:nth-child(odd) {
     background: color-mix(in oklab, var(--site-bootstrap-muted, #f9f9f9) 65%, transparent);
   }
-  [data-site-library-family='bootstrap-2-3-2'] main[data-pagefind-body] table td + td,
-  [data-site-library-family='bootstrap-2-3-2'] main[data-pagefind-body] table th + th {
+  [data-site-library-family='duostrap'] main[data-pagefind-body] table td + td,
+  [data-site-library-family='duostrap'] main[data-pagefind-body] table th + th {
     border-left: 1px solid var(--site-bootstrap-border, #ddd);
   }
 
@@ -298,7 +298,7 @@
     max-width: calc(50% - 0.25rem);
     margin-bottom: 1px;
   }
-  [data-site-library-family='bootstrap-2-3-2']
+  [data-site-library-family='duostrap']
     :is(footer, main[data-pagefind-body] footer)
     .pagination-links
     a:not([data-site-link-enhanced]) {
@@ -352,7 +352,7 @@
     font-size: 0.875rem;
     line-height: 1.5;
   }
-  [data-site-library-family='bootstrap-2-3-2']
+  [data-site-library-family='duostrap']
     :is(footer, main[data-pagefind-body] footer)
     .pagination-links
     a:not([data-site-link-enhanced])

@@ -1256,7 +1256,7 @@ fn bootstrap_gradient_keeps_the_mapped_fill_and_reports_the_missing_image() {
                 "rounded-[4px]",
                 "opacity-65",
             ],
-            "bootstrap-2-3-2",
+            "duostrap",
         ),
         LengthContext::default(),
     );

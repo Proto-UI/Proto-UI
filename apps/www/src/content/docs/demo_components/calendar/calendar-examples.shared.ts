@@ -4,7 +4,7 @@ import type {
   DemoSpec,
 } from '../../../../components/PrototypePreviewer/demo-types';
 
-export type CalendarExampleFamily = 'shadcn' | 'brutalist' | 'bootstrap-2-3-2' | 'liquid-glass';
+export type CalendarExampleFamily = 'shadcn' | 'brutalist' | 'duostrap' | 'liquid-glass';
 
 const LIQUID_GLASS_BACKDROP = 'inline-flex max-w-full items-center justify-center';
 

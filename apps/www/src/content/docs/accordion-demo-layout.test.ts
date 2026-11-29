@@ -41,7 +41,7 @@ function contentNodes(node: DemoChild): Array<Extract<DemoChild, { kind: 'proto'
 
 describe('Base Accordion content layout across runtime hosts', () => {
   it('keeps the layout override in the Base recipe without replacing family-owned styling', () => {
-    for (const family of ['shadcn', 'brutalist', 'bootstrap-2-3-2', 'liquid-glass']) {
+    for (const family of ['shadcn', 'brutalist', 'duostrap', 'liquid-glass']) {
       const contents = contentNodes(createAccordionDemo(family).root);
       expect(contents.length).toBeGreaterThan(1);
       for (const content of contents) expect(content.className).toBeUndefined();
@@ -112,7 +112,7 @@ describe('Base Accordion content layout across runtime hosts', () => {
 });
 
 describe('Accordion demo narrow-width ownership', () => {
-  for (const family of ['base', 'shadcn', 'brutalist', 'bootstrap-2-3-2', 'liquid-glass']) {
+  for (const family of ['base', 'shadcn', 'brutalist', 'duostrap', 'liquid-glass']) {
     it(`${family} constrains the recipe grid, preserves long content, and wraps its action label`, () => {
       const root = createAccordionDemo(family).root;
       expect(root.kind).toBe('box');
@@ -226,7 +226,7 @@ describe('Liquid Accordion bounded source ownership', () => {
   });
 
   it('keeps other families in their original unsegmented example order', () => {
-    for (const family of ['base', 'shadcn', 'brutalist', 'bootstrap-2-3-2']) {
+    for (const family of ['base', 'shadcn', 'brutalist', 'duostrap']) {
       const root = createAccordionDemo(family).root;
       expect(planMaterialStages(root)).toEqual([]);
       if (root.kind !== 'box') throw new Error('Expected recipe layout box');

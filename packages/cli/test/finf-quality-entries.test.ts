@@ -5,19 +5,19 @@ import { COMPONENT_REGISTRY } from '../src/registry/components';
 import * as baseCalendar from '../../prototypes/base/src/calendar';
 import * as shadcnCalendar from '../../prototypes/shadcn/src/calendar';
 import * as brutalistCalendar from '../../prototypes/brutalist/src/calendar';
-import * as bootstrapCalendar from '../../prototypes/bootstrap-2-3-2/src/calendar';
+import * as bootstrapCalendar from '../../prototypes/duostrap/src/calendar';
 import * as liquidCalendar from '../../prototypes/liquid-glass/src/calendar';
 import * as baseDropdown from '../../prototypes/base/src/dropdown';
 import * as shadcnDropdown from '../../prototypes/shadcn/src/dropdown';
 import * as brutalistDropdown from '../../prototypes/brutalist/src/dropdown';
-import * as bootstrapDropdown from '../../prototypes/bootstrap-2-3-2/src/dropdown';
+import * as bootstrapDropdown from '../../prototypes/duostrap/src/dropdown';
 import * as liquidDropdown from '../../prototypes/liquid-glass/src/dropdown';
 
 const families: [string, Record<string, unknown>, Record<string, unknown>][] = [
   ['base', baseCalendar, baseDropdown],
   ['shadcn', shadcnCalendar, shadcnDropdown],
   ['brutalist', brutalistCalendar, brutalistDropdown],
-  ['bootstrap-2-3-2', bootstrapCalendar, bootstrapDropdown],
+  ['duostrap', bootstrapCalendar, bootstrapDropdown],
   ['liquid-glass', liquidCalendar, liquidDropdown],
 ];
 const loaders = fs.readFileSync(

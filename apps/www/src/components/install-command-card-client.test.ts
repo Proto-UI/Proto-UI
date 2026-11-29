@@ -43,7 +43,7 @@ describe('InstallCommandCard navigation lifetime', () => {
     expect(first.dataset.installCommandInit).toBeUndefined();
   });
 
-  it.each(['wc-shadcn-button', 'wc-brutalist-button', 'wc-bootstrap-2-3-2-button'])(
+  it.each(['wc-shadcn-button', 'wc-brutalist-button', 'wc-duostrap-button'])(
     'accepts one outward activation from %s without consuming its native click',
     (tag) => {
       const card = fixture('projected', tag);
@@ -90,7 +90,7 @@ describe('InstallCommandCard navigation lifetime', () => {
     expect(command.hidden).toBe(true);
   });
 
-  it.each(['shadcn', 'brutalist', 'bootstrap-2-3-2', 'liquid-glass'] as const)(
+  it.each(['shadcn', 'brutalist', 'duostrap', 'liquid-glass'] as const)(
     'upgrades [data-install-managers] to real %s family Tabs without native scrollbar and tears down cleanly',
     async (family) => {
       const card = document.createElement('figure');

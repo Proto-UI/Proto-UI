@@ -749,10 +749,10 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
     'demo-brutalist-meter-thresholds': thresholdsWc('brutalist'),
     'demo-brutalist-meter-custom-range': customRangeWc('brutalist'),
     'demo-brutalist-meter-quota-card': quotaCardWc('brutalist'),
-    'demo-bootstrap-2-3-2-meter': heroWc('bootstrap-2-3-2'),
-    'demo-bootstrap-2-3-2-meter-thresholds': thresholdsWc('bootstrap-2-3-2'),
-    'demo-bootstrap-2-3-2-meter-custom-range': customRangeWc('bootstrap-2-3-2'),
-    'demo-bootstrap-2-3-2-meter-quota-card': quotaCardWc('bootstrap-2-3-2'),
+    'demo-duostrap-meter': heroWc('duostrap'),
+    'demo-duostrap-meter-thresholds': thresholdsWc('duostrap'),
+    'demo-duostrap-meter-custom-range': customRangeWc('duostrap'),
+    'demo-duostrap-meter-quota-card': quotaCardWc('duostrap'),
     'demo-liquid-glass-meter': heroWc('liquid-glass'),
     'demo-liquid-glass-meter-thresholds': thresholdsWc('liquid-glass'),
     'demo-liquid-glass-meter-custom-range': customRangeWc('liquid-glass'),
@@ -836,14 +836,14 @@ export function MeterProfilesDemo() {
     'demo-brutalist-meter-thresholds': thresholdsReact('@proto.ui/prototypes-brutalist'),
     'demo-brutalist-meter-custom-range': customRangeReact('@proto.ui/prototypes-brutalist'),
     'demo-brutalist-meter-quota-card': quotaCardReact('@proto.ui/prototypes-brutalist'),
-    'demo-bootstrap-2-3-2-meter': heroReact('@proto.ui/prototypes-bootstrap-2-3-2'),
-    'demo-bootstrap-2-3-2-meter-thresholds': thresholdsReact(
-      '@proto.ui/prototypes-bootstrap-2-3-2'
+    'demo-duostrap-meter': heroReact('@proto.ui/prototypes-duostrap'),
+    'demo-duostrap-meter-thresholds': thresholdsReact(
+      '@proto.ui/prototypes-duostrap'
     ),
-    'demo-bootstrap-2-3-2-meter-custom-range': customRangeReact(
-      '@proto.ui/prototypes-bootstrap-2-3-2'
+    'demo-duostrap-meter-custom-range': customRangeReact(
+      '@proto.ui/prototypes-duostrap'
     ),
-    'demo-bootstrap-2-3-2-meter-quota-card': quotaCardReact('@proto.ui/prototypes-bootstrap-2-3-2'),
+    'demo-duostrap-meter-quota-card': quotaCardReact('@proto.ui/prototypes-duostrap'),
     'demo-liquid-glass-meter': heroReact('@proto.ui/prototypes-liquid-glass'),
     'demo-liquid-glass-meter-thresholds': thresholdsReact('@proto.ui/prototypes-liquid-glass'),
     'demo-liquid-glass-meter-custom-range': customRangeReact('@proto.ui/prototypes-liquid-glass'),
@@ -931,17 +931,17 @@ const profiles = ['rhea', 'luma', 'lyra', 'sera'] as const;
     'demo-brutalist-meter-thresholds': thresholdsVue('@proto.ui/prototypes-brutalist', 3),
     'demo-brutalist-meter-custom-range': customRangeVue('@proto.ui/prototypes-brutalist', 3),
     'demo-brutalist-meter-quota-card': quotaCardVue('@proto.ui/prototypes-brutalist', 3),
-    'demo-bootstrap-2-3-2-meter': heroVue('@proto.ui/prototypes-bootstrap-2-3-2', 3),
-    'demo-bootstrap-2-3-2-meter-thresholds': thresholdsVue(
-      '@proto.ui/prototypes-bootstrap-2-3-2',
+    'demo-duostrap-meter': heroVue('@proto.ui/prototypes-duostrap', 3),
+    'demo-duostrap-meter-thresholds': thresholdsVue(
+      '@proto.ui/prototypes-duostrap',
       3
     ),
-    'demo-bootstrap-2-3-2-meter-custom-range': customRangeVue(
-      '@proto.ui/prototypes-bootstrap-2-3-2',
+    'demo-duostrap-meter-custom-range': customRangeVue(
+      '@proto.ui/prototypes-duostrap',
       3
     ),
-    'demo-bootstrap-2-3-2-meter-quota-card': quotaCardVue(
-      '@proto.ui/prototypes-bootstrap-2-3-2',
+    'demo-duostrap-meter-quota-card': quotaCardVue(
+      '@proto.ui/prototypes-duostrap',
       3
     ),
     'demo-liquid-glass-meter': heroVue('@proto.ui/prototypes-liquid-glass', 3),
@@ -1037,17 +1037,17 @@ export default {
     'demo-brutalist-meter-thresholds': thresholdsVue('@proto.ui/prototypes-brutalist', 2),
     'demo-brutalist-meter-custom-range': customRangeVue('@proto.ui/prototypes-brutalist', 2),
     'demo-brutalist-meter-quota-card': quotaCardVue('@proto.ui/prototypes-brutalist', 2),
-    'demo-bootstrap-2-3-2-meter': heroVue('@proto.ui/prototypes-bootstrap-2-3-2', 2),
-    'demo-bootstrap-2-3-2-meter-thresholds': thresholdsVue(
-      '@proto.ui/prototypes-bootstrap-2-3-2',
+    'demo-duostrap-meter': heroVue('@proto.ui/prototypes-duostrap', 2),
+    'demo-duostrap-meter-thresholds': thresholdsVue(
+      '@proto.ui/prototypes-duostrap',
       2
     ),
-    'demo-bootstrap-2-3-2-meter-custom-range': customRangeVue(
-      '@proto.ui/prototypes-bootstrap-2-3-2',
+    'demo-duostrap-meter-custom-range': customRangeVue(
+      '@proto.ui/prototypes-duostrap',
       2
     ),
-    'demo-bootstrap-2-3-2-meter-quota-card': quotaCardVue(
-      '@proto.ui/prototypes-bootstrap-2-3-2',
+    'demo-duostrap-meter-quota-card': quotaCardVue(
+      '@proto.ui/prototypes-duostrap',
       2
     ),
     'demo-liquid-glass-meter': heroVue('@proto.ui/prototypes-liquid-glass', 2),

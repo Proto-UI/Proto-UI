@@ -266,93 +266,93 @@ export const codeMap = {
     </brutalist-dropdown-content>
   </brutalist-dropdown-root>
 </div>`,
-    'demo-bootstrap-2-3-2-dropdown-menu': `<bootstrap-2-3-2-dropdown-root>
-  <bootstrap-2-3-2-dropdown-trigger>Open</bootstrap-2-3-2-dropdown-trigger>
-  <bootstrap-2-3-2-dropdown-content align="start" class="w-40">
-    <bootstrap-2-3-2-dropdown-group>
-      <bootstrap-2-3-2-dropdown-label>My Account</bootstrap-2-3-2-dropdown-label>
-      <bootstrap-2-3-2-dropdown-item value="profile" text-value="Profile">
+    'demo-duostrap-dropdown-menu': `<duostrap-dropdown-root>
+  <duostrap-dropdown-trigger>Open</duostrap-dropdown-trigger>
+  <duostrap-dropdown-content align="start" class="w-40">
+    <duostrap-dropdown-group>
+      <duostrap-dropdown-label>My Account</duostrap-dropdown-label>
+      <duostrap-dropdown-item value="profile" text-value="Profile">
         Profile
-        <bootstrap-2-3-2-dropdown-shortcut>⇧⌘P</bootstrap-2-3-2-dropdown-shortcut>
-      </bootstrap-2-3-2-dropdown-item>
-      <bootstrap-2-3-2-dropdown-item value="billing" text-value="Billing">
+        <duostrap-dropdown-shortcut>⇧⌘P</duostrap-dropdown-shortcut>
+      </duostrap-dropdown-item>
+      <duostrap-dropdown-item value="billing" text-value="Billing">
         Billing
-        <bootstrap-2-3-2-dropdown-shortcut>⌘B</bootstrap-2-3-2-dropdown-shortcut>
-      </bootstrap-2-3-2-dropdown-item>
-      <bootstrap-2-3-2-dropdown-item value="settings" text-value="Settings">
+        <duostrap-dropdown-shortcut>⌘B</duostrap-dropdown-shortcut>
+      </duostrap-dropdown-item>
+      <duostrap-dropdown-item value="settings" text-value="Settings">
         Settings
-        <bootstrap-2-3-2-dropdown-shortcut>⌘S</bootstrap-2-3-2-dropdown-shortcut>
-      </bootstrap-2-3-2-dropdown-item>
-    </bootstrap-2-3-2-dropdown-group>
-    <bootstrap-2-3-2-dropdown-separator></bootstrap-2-3-2-dropdown-separator>
-    <bootstrap-2-3-2-dropdown-group a11y-label="Team actions">
-      <bootstrap-2-3-2-dropdown-item value="team" text-value="Team">Team</bootstrap-2-3-2-dropdown-item>
-      <bootstrap-2-3-2-dropdown-item value="new-team" text-value="New Team">
+        <duostrap-dropdown-shortcut>⌘S</duostrap-dropdown-shortcut>
+      </duostrap-dropdown-item>
+    </duostrap-dropdown-group>
+    <duostrap-dropdown-separator></duostrap-dropdown-separator>
+    <duostrap-dropdown-group a11y-label="Team actions">
+      <duostrap-dropdown-item value="team" text-value="Team">Team</duostrap-dropdown-item>
+      <duostrap-dropdown-item value="new-team" text-value="New Team">
         New Team
-        <bootstrap-2-3-2-dropdown-shortcut>⌘+T</bootstrap-2-3-2-dropdown-shortcut>
-      </bootstrap-2-3-2-dropdown-item>
-    </bootstrap-2-3-2-dropdown-group>
-    <bootstrap-2-3-2-dropdown-separator></bootstrap-2-3-2-dropdown-separator>
-    <bootstrap-2-3-2-dropdown-group a11y-label="Resources">
-      <bootstrap-2-3-2-dropdown-item value="github" text-value="GitHub">GitHub</bootstrap-2-3-2-dropdown-item>
-      <bootstrap-2-3-2-dropdown-item value="support" text-value="Support">Support</bootstrap-2-3-2-dropdown-item>
-      <bootstrap-2-3-2-dropdown-item value="api" text-value="API" disabled>API</bootstrap-2-3-2-dropdown-item>
-    </bootstrap-2-3-2-dropdown-group>
-    <bootstrap-2-3-2-dropdown-separator></bootstrap-2-3-2-dropdown-separator>
-    <bootstrap-2-3-2-dropdown-item value="logout" text-value="Log out">
+        <duostrap-dropdown-shortcut>⌘+T</duostrap-dropdown-shortcut>
+      </duostrap-dropdown-item>
+    </duostrap-dropdown-group>
+    <duostrap-dropdown-separator></duostrap-dropdown-separator>
+    <duostrap-dropdown-group a11y-label="Resources">
+      <duostrap-dropdown-item value="github" text-value="GitHub">GitHub</duostrap-dropdown-item>
+      <duostrap-dropdown-item value="support" text-value="Support">Support</duostrap-dropdown-item>
+      <duostrap-dropdown-item value="api" text-value="API" disabled>API</duostrap-dropdown-item>
+    </duostrap-dropdown-group>
+    <duostrap-dropdown-separator></duostrap-dropdown-separator>
+    <duostrap-dropdown-item value="logout" text-value="Log out">
       Log out
-      <bootstrap-2-3-2-dropdown-shortcut>⇧⌘Q</bootstrap-2-3-2-dropdown-shortcut>
-    </bootstrap-2-3-2-dropdown-item>
-  </bootstrap-2-3-2-dropdown-content>
-</bootstrap-2-3-2-dropdown-root>`,
-    'demo-bootstrap-2-3-2-dropdown-menu-destructive': `<bootstrap-2-3-2-dropdown-root>
-  <bootstrap-2-3-2-dropdown-trigger>Actions</bootstrap-2-3-2-dropdown-trigger>
-  <bootstrap-2-3-2-dropdown-content align="start" class="w-44">
-    <bootstrap-2-3-2-dropdown-group>
-      <bootstrap-2-3-2-dropdown-item value="edit" text-value="Edit">
+      <duostrap-dropdown-shortcut>⇧⌘Q</duostrap-dropdown-shortcut>
+    </duostrap-dropdown-item>
+  </duostrap-dropdown-content>
+</duostrap-dropdown-root>`,
+    'demo-duostrap-dropdown-menu-destructive': `<duostrap-dropdown-root>
+  <duostrap-dropdown-trigger>Actions</duostrap-dropdown-trigger>
+  <duostrap-dropdown-content align="start" class="w-44">
+    <duostrap-dropdown-group>
+      <duostrap-dropdown-item value="edit" text-value="Edit">
         <lucide-pencil-icon size="14"></lucide-pencil-icon>
         Edit
-      </bootstrap-2-3-2-dropdown-item>
-      <bootstrap-2-3-2-dropdown-item value="share" text-value="Share">
+      </duostrap-dropdown-item>
+      <duostrap-dropdown-item value="share" text-value="Share">
         <lucide-share-icon size="14"></lucide-share-icon>
         Share
-      </bootstrap-2-3-2-dropdown-item>
-      <bootstrap-2-3-2-dropdown-item value="archive" text-value="Archive" disabled>
+      </duostrap-dropdown-item>
+      <duostrap-dropdown-item value="archive" text-value="Archive" disabled>
         <lucide-archive-icon size="14"></lucide-archive-icon>
         Archive
-      </bootstrap-2-3-2-dropdown-item>
-    </bootstrap-2-3-2-dropdown-group>
-    <bootstrap-2-3-2-dropdown-separator></bootstrap-2-3-2-dropdown-separator>
-    <bootstrap-2-3-2-dropdown-group>
-      <bootstrap-2-3-2-dropdown-item value="delete" text-value="Delete" variant="destructive">
+      </duostrap-dropdown-item>
+    </duostrap-dropdown-group>
+    <duostrap-dropdown-separator></duostrap-dropdown-separator>
+    <duostrap-dropdown-group>
+      <duostrap-dropdown-item value="delete" text-value="Delete" variant="destructive">
         <lucide-trash-icon size="14"></lucide-trash-icon>
         Delete
-      </bootstrap-2-3-2-dropdown-item>
-    </bootstrap-2-3-2-dropdown-group>
-  </bootstrap-2-3-2-dropdown-content>
-</bootstrap-2-3-2-dropdown-root>`,
-    'demo-bootstrap-2-3-2-dropdown-menu-inset': `<bootstrap-2-3-2-dropdown-root>
-  <bootstrap-2-3-2-dropdown-trigger>Edit</bootstrap-2-3-2-dropdown-trigger>
-  <bootstrap-2-3-2-dropdown-content align="start" class="w-44">
-    <bootstrap-2-3-2-dropdown-group>
-      <bootstrap-2-3-2-dropdown-label>Clipboard</bootstrap-2-3-2-dropdown-label>
-      <bootstrap-2-3-2-dropdown-item value="copy" text-value="Copy">
+      </duostrap-dropdown-item>
+    </duostrap-dropdown-group>
+  </duostrap-dropdown-content>
+</duostrap-dropdown-root>`,
+    'demo-duostrap-dropdown-menu-inset': `<duostrap-dropdown-root>
+  <duostrap-dropdown-trigger>Edit</duostrap-dropdown-trigger>
+  <duostrap-dropdown-content align="start" class="w-44">
+    <duostrap-dropdown-group>
+      <duostrap-dropdown-label>Clipboard</duostrap-dropdown-label>
+      <duostrap-dropdown-item value="copy" text-value="Copy">
         <lucide-copy-icon size="14"></lucide-copy-icon>
         Copy
-      </bootstrap-2-3-2-dropdown-item>
-      <bootstrap-2-3-2-dropdown-item value="cut" text-value="Cut">
+      </duostrap-dropdown-item>
+      <duostrap-dropdown-item value="cut" text-value="Cut">
         <lucide-scissors-icon size="14"></lucide-scissors-icon>
         Cut
-      </bootstrap-2-3-2-dropdown-item>
-      <bootstrap-2-3-2-dropdown-item value="paste" text-value="Paste" inset>Paste</bootstrap-2-3-2-dropdown-item>
-    </bootstrap-2-3-2-dropdown-group>
-    <bootstrap-2-3-2-dropdown-separator></bootstrap-2-3-2-dropdown-separator>
-    <bootstrap-2-3-2-dropdown-group>
-      <bootstrap-2-3-2-dropdown-label inset>More actions</bootstrap-2-3-2-dropdown-label>
-      <bootstrap-2-3-2-dropdown-item value="rename" text-value="Rename" inset>Rename</bootstrap-2-3-2-dropdown-item>
-    </bootstrap-2-3-2-dropdown-group>
-  </bootstrap-2-3-2-dropdown-content>
-</bootstrap-2-3-2-dropdown-root>`,
+      </duostrap-dropdown-item>
+      <duostrap-dropdown-item value="paste" text-value="Paste" inset>Paste</duostrap-dropdown-item>
+    </duostrap-dropdown-group>
+    <duostrap-dropdown-separator></duostrap-dropdown-separator>
+    <duostrap-dropdown-group>
+      <duostrap-dropdown-label inset>More actions</duostrap-dropdown-label>
+      <duostrap-dropdown-item value="rename" text-value="Rename" inset>Rename</duostrap-dropdown-item>
+    </duostrap-dropdown-group>
+  </duostrap-dropdown-content>
+</duostrap-dropdown-root>`,
     'demo-liquid-glass-dropdown-menu': `<liquid-glass-dropdown-root>
   <liquid-glass-dropdown-trigger>Open</liquid-glass-dropdown-trigger>
   <liquid-glass-dropdown-content align="start" class="w-44">
@@ -855,7 +855,7 @@ export function BrutalistDropdownIndicator() {
     </div>
   );
 }`,
-    'demo-bootstrap-2-3-2-dropdown-menu': `import {
+    'demo-duostrap-dropdown-menu': `import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
@@ -864,7 +864,7 @@ export function BrutalistDropdownIndicator() {
   DropdownMenuSeparator,
   DropdownMenuShortcut,
   DropdownMenuTrigger,
-} from '@/components/bootstrap-2-3-2/dropdown-menu';
+} from '@/components/duostrap/dropdown-menu';
 
 export function BootstrapDropdownDemo() {
   return (
@@ -894,7 +894,7 @@ export function BootstrapDropdownDemo() {
     </DropdownMenu>
   );
 }`,
-    'demo-bootstrap-2-3-2-dropdown-menu-destructive': `import { ArchiveIcon, PencilIcon, ShareIcon, TrashIcon } from 'lucide-react';
+    'demo-duostrap-dropdown-menu-destructive': `import { ArchiveIcon, PencilIcon, ShareIcon, TrashIcon } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -902,7 +902,7 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@/components/bootstrap-2-3-2/dropdown-menu';
+} from '@/components/duostrap/dropdown-menu';
 
 export function BootstrapDropdownDestructive() {
   return (
@@ -924,7 +924,7 @@ export function BootstrapDropdownDestructive() {
     </DropdownMenu>
   );
 }`,
-    'demo-bootstrap-2-3-2-dropdown-menu-inset': `import { CopyIcon, ScissorsIcon } from 'lucide-react';
+    'demo-duostrap-dropdown-menu-inset': `import { CopyIcon, ScissorsIcon } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -933,7 +933,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@/components/bootstrap-2-3-2/dropdown-menu';
+} from '@/components/duostrap/dropdown-menu';
 
 export function BootstrapDropdownInset() {
   return (
@@ -1304,7 +1304,7 @@ export function LiquidGlassDropdownOpaque() {
     </BrutalistDropdownRoot>
   </div>
 </template>`,
-    'demo-bootstrap-2-3-2-dropdown-menu': `<template>
+    'demo-duostrap-dropdown-menu': `<template>
   <BootstrapDropdownRoot>
     <BootstrapDropdownTrigger>Open</BootstrapDropdownTrigger>
     <BootstrapDropdownContent align="start" class="w-40">
@@ -1330,7 +1330,7 @@ export function LiquidGlassDropdownOpaque() {
     </BootstrapDropdownContent>
   </BootstrapDropdownRoot>
 </template>`,
-    'demo-bootstrap-2-3-2-dropdown-menu-destructive': `<template>
+    'demo-duostrap-dropdown-menu-destructive': `<template>
   <BootstrapDropdownRoot>
     <BootstrapDropdownTrigger>Actions</BootstrapDropdownTrigger>
     <BootstrapDropdownContent align="start" class="w-44">
@@ -1346,7 +1346,7 @@ export function LiquidGlassDropdownOpaque() {
     </BootstrapDropdownContent>
   </BootstrapDropdownRoot>
 </template>`,
-    'demo-bootstrap-2-3-2-dropdown-menu-inset': `<template>
+    'demo-duostrap-dropdown-menu-inset': `<template>
   <BootstrapDropdownRoot>
     <BootstrapDropdownTrigger>Edit</BootstrapDropdownTrigger>
     <BootstrapDropdownContent align="start" class="w-44">
@@ -1663,7 +1663,7 @@ export function LiquidGlassDropdownOpaque() {
     </BrutalistDropdownRoot>
   </div>
 </template>`,
-    'demo-bootstrap-2-3-2-dropdown-menu': `<template>
+    'demo-duostrap-dropdown-menu': `<template>
   <BootstrapDropdownRoot>
     <BootstrapDropdownTrigger>Open</BootstrapDropdownTrigger>
     <BootstrapDropdownContent align="start" class="w-40">
@@ -1689,7 +1689,7 @@ export function LiquidGlassDropdownOpaque() {
     </BootstrapDropdownContent>
   </BootstrapDropdownRoot>
 </template>`,
-    'demo-bootstrap-2-3-2-dropdown-menu-destructive': `<template>
+    'demo-duostrap-dropdown-menu-destructive': `<template>
   <BootstrapDropdownRoot>
     <BootstrapDropdownTrigger>Actions</BootstrapDropdownTrigger>
     <BootstrapDropdownContent align="start" class="w-44">
@@ -1705,7 +1705,7 @@ export function LiquidGlassDropdownOpaque() {
     </BootstrapDropdownContent>
   </BootstrapDropdownRoot>
 </template>`,
-    'demo-bootstrap-2-3-2-dropdown-menu-inset': `<template>
+    'demo-duostrap-dropdown-menu-inset': `<template>
   <BootstrapDropdownRoot>
     <BootstrapDropdownTrigger>Edit</BootstrapDropdownTrigger>
     <BootstrapDropdownContent align="start" class="w-44">

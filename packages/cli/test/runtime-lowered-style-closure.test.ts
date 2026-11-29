@@ -9,7 +9,7 @@ import {
 } from '../../../scripts/styles/runtime-style-closure';
 import * as shadcnPrototypes from '../../prototypes/shadcn/src/index';
 import * as brutalistPrototypes from '../../prototypes/brutalist/src/index';
-import * as bootstrapPrototypes from '../../prototypes/bootstrap-2-3-2/src/index';
+import * as bootstrapPrototypes from '../../prototypes/duostrap/src/index';
 import * as liquidGlassPrototypes from '../../prototypes/liquid-glass/src/index';
 import { SHADCN_STYLE_TOKENS } from '../src/generated/shadcn-style-tokens';
 import { BRUTALIST_STYLE_TOKENS } from '../src/generated/brutalist-style-tokens';
@@ -35,9 +35,9 @@ const FAMILIES: ReadonlyArray<{
     presetTokens: BRUTALIST_STYLE_TOKENS,
   },
   {
-    name: 'bootstrap-2-3-2',
+    name: 'duostrap',
     exports: bootstrapPrototypes,
-    presetTokens: DRAFT_FAMILY_STYLE_TOKENS['bootstrap-2-3-2'],
+    presetTokens: DRAFT_FAMILY_STYLE_TOKENS['duostrap'],
   },
   {
     name: 'liquid-glass',

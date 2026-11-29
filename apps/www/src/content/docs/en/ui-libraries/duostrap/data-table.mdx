@@ -1,0 +1,183 @@
+---
+title: 'Data Table'
+description: 'A Duostrap data table with stable sorting, global and column filtering, column visibility, pagination, and row selection.'
+---
+
+import { PrototypePreviewer } from '@/components/PrototypePreviewer';
+import ApiPropsTable from '@/components/ApiPropsTable.astro';
+import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+
+Data Table builds stable sorting, global and per-column filtering, column visibility, pagination, and row or page selection on top of semantic table structure with authentic Duostrap `8px` cell spacing, horizontal rules, `.info` selection tint, and classic gradient `.btn` pagination controls.
+
+## Preview
+
+<PrototypePreviewer
+  demoId="demo-duostrap-data-table"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+## Installation
+
+Available starting in `0.3.0-rc.1` and later releases.
+
+## Usage
+
+```tsx
+import {
+  DuostrapDataTableCaption,
+  DuostrapDataTableCell,
+  DuostrapDataTableHeader,
+  DuostrapDataTableHeaderRow,
+  DuostrapDataTableNext,
+  DuostrapDataTablePrevious,
+  DuostrapDataTableRoot,
+  DuostrapDataTableRow,
+} from '../proto-ui/components/react';
+
+const rows = [
+  { id: 'm5gr84i9', status: 'Success', email: 'ken99@example.com', amount: 316 },
+  { id: '3u1reuv4', status: 'Success', email: 'abe45@example.com', amount: 242 },
+];
+
+export function Example() {
+  return (
+    <DuostrapDataTableRoot rows={rows} pageSize={4}>
+      <DuostrapDataTableCaption>Recent payments.</DuostrapDataTableCaption>
+      <DuostrapDataTableHeaderRow>
+        <DuostrapDataTableHeader headerKey="status">Status</DuostrapDataTableHeader>
+        <DuostrapDataTableHeader headerKey="email">Email</DuostrapDataTableHeader>
+        <DuostrapDataTableHeader headerKey="amount" className="text-right">
+          Amount
+        </DuostrapDataTableHeader>
+      </DuostrapDataTableHeaderRow>
+      {[0, 1].map((index) => (
+        <DuostrapDataTableRow key={index} index={index}>
+          <DuostrapDataTableCell columnKey="status" headers={['status']} />
+          <DuostrapDataTableCell columnKey="email" headers={['email']} />
+          <DuostrapDataTableCell
+            columnKey="amount"
+            headers={['amount']}
+            className="text-right"
+          />
+        </DuostrapDataTableRow>
+      ))}
+      <div className="table-caption caption-bottom">
+        <div className="flex justify-end gap-2 pt-3">
+          <DuostrapDataTablePrevious>Previous</DuostrapDataTablePrevious>
+          <DuostrapDataTableNext>Next</DuostrapDataTableNext>
+        </div>
+      </div>
+    </DuostrapDataTableRoot>
+  );
+}
+```
+
+### Structure & Behavior
+
+- **Records and row slots**: Provide a unique `id` on every data row. Body rows (`DataTableRow`) map to the active page by `index`, and cells read their field via `columnKey`. Hidden columns and empty slots automatically withdraw `table-row` / `table-cell` display so hidden rows collapse cleanly.
+- **Sortable headers and hover feedback**: Place sortable column headers in `DataTableHeaderRow`. Interactive rows use Duostrap's `#f5f5f5` hover highlight and `.info` selection palette.
+
+## Examples
+
+### Basic Table & Sorting
+
+<PrototypePreviewer
+  demoId="demo-duostrap-data-table-basic"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### Filtering & Column Visibility
+
+<PrototypePreviewer
+  demoId="demo-duostrap-data-table-filtering"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### Pagination & Row Selection
+
+<PrototypePreviewer
+  demoId="demo-duostrap-data-table-pagination"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### Read-Only & Disabled States
+
+<PrototypePreviewer
+  demoId="demo-duostrap-data-table-states"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+## API
+
+### Root
+
+Passing `sortKey`, `sortDirection`, `page`, or `selectedKeys` controls the corresponding state independently.
+
+<ApiPropsTable
+  headers={{ name: 'Prop', type: 'Type', default: 'Default' }}
+  rows={[
+    { name: 'rows', type: 'readonly DataRecord[]', default: '[]' },
+    { name: 'sortKey', type: 'string', default: '— (controlled)' },
+    { name: 'defaultSortKey', type: 'string', default: "''" },
+    {
+      name: 'sortDirection',
+      type: "'none' | 'ascending' | 'descending'",
+      default: '— (controlled)',
+    },
+    {
+      name: 'defaultSortDirection',
+      type: "'none' | 'ascending' | 'descending'",
+      default: "'none'",
+    },
+    { name: 'filter', type: 'string', default: "''" },
+    { name: 'columnFilters', type: 'Readonly<Record<string, string>>', default: '{}' },
+    { name: 'columnVisibility', type: 'Readonly<Record<string, boolean>>', default: '{}' },
+    { name: 'page', type: 'number', default: '— (controlled)' },
+    { name: 'defaultPage', type: 'number', default: '0' },
+    { name: 'pageSize', type: 'number', default: '10' },
+    { name: 'selectedKeys', type: 'readonly string[]', default: '— (controlled)' },
+    { name: 'defaultSelectedKeys', type: 'readonly string[]', default: '[]' },
+    { name: 'disabled', type: 'boolean', default: 'false' },
+    { name: 'readOnly', type: 'boolean', default: 'false' },
+  ]}
+/>
+
+### Part Props
+
+<ApiPropsTable
+  headers={{ name: 'Part / Prop', type: 'Type', default: 'Default' }}
+  rows={[
+    { name: 'Row.index', type: 'number', default: '0' },
+    { name: 'Row.header', type: 'boolean', default: 'false' },
+    { name: 'Header.headerKey', type: 'string', default: "''" },
+    { name: 'Header.headerKind', type: "'column' | 'row'", default: "'column'" },
+    { name: 'Header.sortable', type: 'boolean', default: 'true' },
+    { name: 'Cell.columnKey', type: 'string', default: "''" },
+    { name: 'Cell.headers', type: 'readonly string[]', default: '[]' },
+    { name: 'Cell.renderValue', type: 'boolean', default: 'true' },
+    { name: 'Previous / Next', type: 'ButtonProps', default: 'classic .btn gradient style' },
+  ]}
+/>
+
+### Events, Methods & Exposed States
+
+- **Events (Root)**: `sortChange`, `pageChange`, `selectionChange`.
+- **Methods (Root)**: `getRows()`, `getRecord(id)`, `getSelectedKeys()`, `requestSort(key)`, `requestPage(next)`, `requestSelection(id)`, `requestPageSelection(selected?)`.
+- **Exposed States**: Root exposes `filteredCount` and `pageSelection`; Row exposes `rowKey`, `selected`, `focused`, and `focusVisible`; Header exposes `sort`; Cell exposes `displayValue`.
+
+## References
+
+<SpecEntityLinks
+  directory="spec/prototypes"
+  files={[
+    'P-DUOSTRAP-DATA-TABLE.yaml',
+    'P-DUOSTRAP-DATA-TABLE-HEADER-ROW.yaml',
+    'P-BASE-DATA-TABLE.yaml',
+    'P-BASE-DATA-TABLE-HEADER-ROW.yaml',
+  ]}
+/>

@@ -461,7 +461,7 @@ export function createHomepageGalleryParts(
       items: [
         { value: 'shadcn', label: 'Shadcn', glyph: 'nav-palette' },
         { value: 'brutalist', label: 'Brutalist', glyph: 'nav-sparkles' },
-        { value: 'bootstrap-2-3-2', label: 'Bootstrap', glyph: 'nav-wrench' },
+        { value: 'duostrap', label: 'Duostrap', glyph: 'nav-wrench' },
         { value: 'liquid-glass', label: 'Glass', glyph: 'nav-book' },
       ],
     },
@@ -659,7 +659,7 @@ export function createHomepageGalleryParts(
       p(part('dialog', 'content'), [
         p(part('dialog', 'header'), [
           p(part('dialog', 'title'), [zh ? '确认这次选择？' : 'Confirm this choice?']),
-          ...(family === 'bootstrap-2-3-2'
+          ...(family === 'duostrap'
             ? []
             : [
                 p(part('dialog', 'description'), [
@@ -668,7 +668,7 @@ export function createHomepageGalleryParts(
               ]),
         ]),
         // Bootstrap has a distinct modal-body between its title bar and footer.
-        ...(family === 'bootstrap-2-3-2'
+        ...(family === 'duostrap'
           ? [
               p(part('dialog', 'description'), [
                 zh ? '这是一个可操作的对话框示例。' : 'An interactive confirmation example.',

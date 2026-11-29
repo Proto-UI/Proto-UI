@@ -14,18 +14,18 @@ import {
 import { EVENT_ROOT_TARGET_CAP, EVENT_GLOBAL_TARGET_CAP } from '@proto.ui/module-event';
 import { fieldRoot as shadcnField } from '@proto.ui/prototypes-shadcn/field';
 import { fieldRoot as brutalistField } from '@proto.ui/prototypes-brutalist/field';
-import { fieldRoot as bootstrapField } from '@proto.ui/prototypes-bootstrap-2-3-2/field';
+import { fieldRoot as bootstrapField } from '@proto.ui/prototypes-duostrap/field';
 import { fieldRoot as liquidField } from '@proto.ui/prototypes-liquid-glass/field';
 import type { DemoNode } from '../../components/PrototypePreviewer/demo-types';
 import { createFieldDemo } from './field-demo.shared';
 
 const require = createRequire(new URL('../../../package.json', import.meta.url));
 const { compile } = require('tailwindcss') as typeof import('tailwindcss');
-const families = ['base', 'shadcn', 'brutalist', 'bootstrap-2-3-2', 'liquid-glass'];
+const families = ['base', 'shadcn', 'brutalist', 'duostrap', 'liquid-glass'];
 const fieldPrototypes: Record<string, Prototype<any>> = {
   shadcn: shadcnField,
   brutalist: brutalistField,
-  'bootstrap-2-3-2': bootstrapField,
+  'duostrap': bootstrapField,
   'liquid-glass': liquidField,
 };
 const children = (node: DemoNode): DemoNode[] =>
@@ -127,7 +127,7 @@ describe.each(families)(
       expect(css).toContain(
         family === 'base'
           ? 'display: grid'
-          : family === 'bootstrap-2-3-2'
+          : family === 'duostrap'
             ? 'display: block'
             : 'flex-direction: column'
       );

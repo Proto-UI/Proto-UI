@@ -1,0 +1,148 @@
+---
+title: 'Duostrap Input OTP'
+description: 'A Duostrap one-time passcode input with single-editor paste, classic blue focus glow, and Form integration.'
+---
+
+import { PrototypePreviewer } from '@/components/PrototypePreviewer';
+import ApiPropsTable from '@/components/ApiPropsTable.astro';
+import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+
+Duostrap Input OTP pairs one real text input with classic inset-shadow slots and Bootstrap's `#52a8ec` focus glow, preserving native paste, selection, deletion, and browser `one-time-code` autofill.
+
+## Preview
+
+<PrototypePreviewer
+  demoId="demo-duostrap-input-otp"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+## Installation
+
+Available starting in `0.3.0-rc.1` and later releases.
+
+## Usage
+
+```tsx
+import {
+  DuostrapInputOtpRoot,
+  DuostrapInputOtpInput,
+  DuostrapInputOtpSlot,
+  DuostrapInputOtpSeparator,
+} from '../proto-ui/components/react';
+
+export function BootstrapVerificationCode() {
+  return (
+    <DuostrapInputOtpRoot length={6}>
+      <DuostrapInputOtpInput placeholder="123456" />
+      <div className="inline-flex items-center gap-1.5">
+        <DuostrapInputOtpSlot index={0} />
+        <DuostrapInputOtpSlot index={1} />
+        <DuostrapInputOtpSlot index={2} />
+      </div>
+      <DuostrapInputOtpSeparator>–</DuostrapInputOtpSeparator>
+      <div className="inline-flex items-center gap-1.5">
+        <DuostrapInputOtpSlot index={3} />
+        <DuostrapInputOtpSlot index={4} />
+        <DuostrapInputOtpSlot index={5} />
+      </div>
+    </DuostrapInputOtpRoot>
+  );
+}
+```
+
+- **Single editor, visual slots**: Editing, selection, paste, and IME composition stay in one real input, sanitizing characters (`numeric` or `alphanumeric`) and clamping length to `1`–`32` (default `6`).
+- **Classic Duostrap states**: Rest slots keep 4px corners, 1px `#ccc` borders, and subtle inset shadows; active slots use the `#52a8ec` blue focus glow; disabled cells use `#eee`; invalid cells follow `.control-group.error` crimson styling.
+- **Form integration**: Swap `Input` for `Control` inside `Field` or `FormField` to bridge `FieldLabel`, validation, serialization, and reset.
+
+## Examples
+
+### Separator
+
+<PrototypePreviewer
+  demoId="demo-duostrap-input-otp-separator"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### Alphanumeric
+
+<PrototypePreviewer
+  demoId="demo-duostrap-input-otp-alphanumeric"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### Disabled
+
+<PrototypePreviewer
+  demoId="demo-duostrap-input-otp-disabled"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### Invalid
+
+<PrototypePreviewer
+  demoId="demo-duostrap-input-otp-invalid"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### Controlled
+
+<PrototypePreviewer
+  demoId="demo-duostrap-input-otp-controlled"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### Form & Four-Digit PIN
+
+<PrototypePreviewer
+  demoId="demo-duostrap-input-otp-form"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+## API
+
+### Root
+
+<ApiPropsTable
+  headers={{ name: 'Prop', type: 'Type', default: 'Default' }}
+  rows={[
+    { name: 'value', type: 'string', default: '—' },
+    { name: 'defaultValue', type: 'string', default: "''" },
+    { name: 'length', type: 'number', default: '6' },
+    { name: 'pattern', type: "'numeric' | 'alphanumeric'", default: "'numeric'" },
+    { name: 'disabled', type: 'boolean', default: 'false' },
+    { name: 'readOnly', type: 'boolean', default: 'false' },
+    { name: 'invalid', type: 'boolean', default: 'false' },
+    { name: 'name', type: 'string', default: "''" },
+    { name: 'ariaLabel', type: 'string', default: "'One-time code'" },
+  ]}
+/>
+
+### Input / Control & Slot
+
+<ApiPropsTable
+  headers={{ name: 'Prop', type: 'Type', default: 'Default' }}
+  rows={[
+    { name: 'Input / Control: placeholder', type: 'string', default: "''" },
+    { name: 'Slot: index', type: 'number', default: '0' },
+    { name: 'Slot: invalid', type: 'boolean', default: 'false' },
+  ]}
+/>
+
+### Events & Methods
+
+- **Root events**: `valueChange` (`{ value: string }`), `completed` (`{ value: string }`).
+- **Root states & methods**: states `value`, `complete`, `disabled`, `readOnly`, `focused`; methods `requestValue(value)`, `clear()`, `resetValue()`, `focusInput()`.
+
+## References
+
+<SpecEntityLinks
+  directory="spec/prototypes"
+  files={['P-DUOSTRAP-INPUT-OTP.yaml', 'P-BASE-INPUT-OTP.yaml']}
+/>

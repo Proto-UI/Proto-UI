@@ -1,0 +1,117 @@
+---
+title: 'Duostrap Toggle'
+description: 'A Duostrap toggle button built over Base Toggle with classic gradients, inset active styling, variants, and pixel sizes.'
+---
+
+import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreviewer.astro';
+import DraftProjectionStyle from '@/components/DraftProjectionStyle.astro';
+import ApiPropsTable from '@/components/ApiPropsTable.astro';
+import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+
+<DraftProjectionStyle />
+
+Duostrap Toggle pairs the classic Duostrap button gradient and inset pressed paint with Base Toggle's two-state protocol, keeping its archived palette readable across light and dark hosts.
+
+## Preview
+
+<PrototypePreviewer
+  demoId="demo-duostrap-toggle"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+## Installation
+
+Available starting in `0.3.0-rc.1` and later releases. [Browse the implemented subset](../).
+
+## Usage
+
+```tsx
+import { BootstrapToggle } from '../proto-ui/components/react';
+```
+
+```tsx
+<BootstrapToggle variant="primary" defaultActive>
+  Bold
+</BootstrapToggle>
+```
+
+- **Classic variants & sizes**: Supports all seven Duostrap color variants (`default`, `primary`, `success`, `info`, `warning`, `danger`, `inverse`) and four classic pixel sizes (`mini`, `small`, `default`, `large`).
+- **Controlled & uncontrolled**: Supports controlled `active` and uncontrolled `defaultActive`, pointer and `Enter` / `Space` activation, disabled suppression, and `aria-pressed` semantics.
+- **Grouped toggles**: For coordinated sets of toggle buttons, use [Toggle Group](/en/ui-libraries/duostrap/toggle-group/).
+
+## Examples
+
+### Variants
+
+Compare all seven classic Duostrap button color variants as toggle controls.
+
+<PrototypePreviewer
+  demoId="demo-duostrap-toggle-variants"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+  lazy={true}
+/>
+
+### With Text
+
+Combine icons and text labels with classic 4px button spacing.
+
+<PrototypePreviewer
+  demoId="demo-duostrap-toggle-with-text"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+  lazy={true}
+/>
+
+### Sizes
+
+Switch between `mini`, `small`, `default`, and `large` pixel sizes.
+
+<PrototypePreviewer
+  demoId="demo-duostrap-toggle-sizes"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+  lazy={true}
+/>
+
+### Disabled
+
+Disabled toggles flatten the gradient, drop elevation, and block activation while preserving any active state.
+
+<PrototypePreviewer
+  demoId="demo-duostrap-toggle-disabled"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+  lazy={true}
+/>
+
+## API
+
+The following props belong to `Root` (pass `active` for controlled mode):
+
+<ApiPropsTable
+  headers={{ name: 'Prop', type: 'Type', default: 'Default' }}
+  rows={[
+    { name: 'active', type: 'boolean | undefined', default: 'uncontrolled' },
+    { name: 'defaultActive', type: 'boolean', default: 'false' },
+    { name: 'disabled', type: 'boolean', default: 'false' },
+    {
+      name: 'variant',
+      type: "'default' | 'primary' | 'warning' | 'danger' | 'success' | 'info' | 'inverse'",
+      default: "'default'",
+    },
+    { name: 'size', type: "'default' | 'large' | 'small' | 'mini'", default: "'default'" },
+  ]}
+/>
+
+- **Events**: `activeChange` (payload `{ active: boolean }`).
+- **Methods**: `focusSelf(options?)` (no-op while disabled).
+- **Exposed states**: `active`, `disabled`, `hovered`, `focused`, `focusVisible`, `pressed`.
+
+## References
+
+<SpecEntityLinks
+  directory="spec/prototypes"
+  files={['P-DUOSTRAP-TOGGLE.yaml', 'P-BASE-TOGGLE.yaml']}
+/>

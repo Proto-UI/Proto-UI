@@ -1,0 +1,164 @@
+---
+title: 'Context Menu'
+description: '支持右键、触摸长按与键盘快捷键触发的 Duostrap 上下文命令菜单。'
+---
+
+import { PrototypePreviewer } from '@/components/PrototypePreviewer';
+import ApiPropsTable from '@/components/ApiPropsTable.astro';
+import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+
+Duostrap Context Menu 在右键点击、触摸/手写笔长按（600 ms）或按下 `ContextMenu` / `Shift+F10` 时打开经典 `dropdown-menu` 风格的上下文命令菜单（6px 圆角、半透明边框投影、经典蓝色渐变高亮），并内置键盘导航与首字母跳转。
+
+## 预览
+
+<PrototypePreviewer
+  demoId="demo-duostrap-context-menu"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+## 安装
+
+将于 `0.3.0-rc.1` 及后续版本中提供（当前可在源码工作区预览）。
+
+## 用法
+
+```tsx
+import {
+  BootstrapContextMenuContent,
+  BootstrapContextMenuItem,
+  BootstrapContextMenuRoot,
+  BootstrapContextMenuTrigger,
+} from '@/components/proto-ui';
+
+export function Example() {
+  return (
+    <BootstrapContextMenuRoot>
+      <BootstrapContextMenuTrigger className="flex h-36 w-72 items-center justify-center rounded border border-dashed border-border bg-secondary text-sm">
+        Right click here
+      </BootstrapContextMenuTrigger>
+      <BootstrapContextMenuContent>
+        <BootstrapContextMenuItem value="back">Back</BootstrapContextMenuItem>
+        <BootstrapContextMenuItem value="forward" disabled>
+          Forward
+        </BootstrapContextMenuItem>
+        <BootstrapContextMenuItem value="reload">Reload</BootstrapContextMenuItem>
+      </BootstrapContextMenuContent>
+    </BootstrapContextMenuRoot>
+  );
+}
+```
+
+### 部件结构
+
+```text
+ContextMenuRoot
+├── ContextMenuTrigger
+└── ContextMenuContent
+    ├── ContextMenuItem
+    └── ContextMenuItem
+```
+
+- **触发与定位**：右键与长按锚定在指针位置；`ContextMenu` / `Shift+F10` 或调用 `openContextMenu()` 时锚定在触发区域，并自动阻止原生右键菜单。
+- **经典视觉与受控模式**：保留 Duostrap 的零时长即时开关与蓝色线性渐变高亮；传入 `open` 进入受控模式，按 `Escape` 或选中命令后焦点自动回到触发区域。
+
+## 示例
+
+### 基础菜单
+
+<PrototypePreviewer
+  demoId="demo-duostrap-context-menu-basic"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### 危险操作
+
+通过 `variant="destructive"` 使用 Duostrap 经典的暗红警示色标注高风险操作。
+
+<PrototypePreviewer
+  demoId="demo-duostrap-context-menu-destructive"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### 弹出方向
+
+使用 `side` 与 `sideOffset` 控制菜单展开方向。
+
+<PrototypePreviewer
+  demoId="demo-duostrap-context-menu-sides"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+## API
+
+### Root
+
+传入 `open` 进入受控模式；暴露 `openChange` 事件以及 `openContextMenu()`、`close()`、`toggle()` 方法。
+
+<ApiPropsTable
+  headers={{ name: '属性', type: '类型', default: '默认值' }}
+  rows={[
+    { name: 'open', type: 'boolean', default: '—' },
+    { name: 'defaultOpen', type: 'boolean', default: 'false' },
+    { name: 'disabled', type: 'boolean', default: 'false' },
+    { name: 'closeOnItemCommit', type: 'boolean', default: 'true' },
+    {
+      name: 'openEntry',
+      type: "'active-or-first' | 'first' | 'last' | 'value-or-first'",
+      default: "'active-or-first'",
+    },
+    { name: 'openEntryValue', type: 'string', default: "''" },
+  ]}
+/>
+
+### Trigger
+
+<ApiPropsTable
+  headers={{ name: '属性', type: '类型', default: '默认值' }}
+  rows={[{ name: 'disabled', type: 'boolean', default: 'false' }]}
+/>
+
+### Content
+
+暴露 `focusFirst()`、`focusLast()`、`focusNext()`、`focusPrev()` 方法。
+
+<ApiPropsTable
+  headers={{ name: '属性', type: '类型', default: '默认值' }}
+  rows={[
+    { name: 'side', type: "'top' | 'right' | 'bottom' | 'left'", default: "'bottom'" },
+    { name: 'align', type: "'start' | 'center' | 'end'", default: "'start'" },
+    { name: 'sideOffset', type: 'number', default: '0' },
+    { name: 'alignOffset', type: 'number', default: '0' },
+    { name: 'avoidCollisions', type: 'boolean', default: 'true' },
+    { name: 'collisionPadding', type: 'number', default: '0' },
+    { name: 'excludeAnchorTranslation', type: 'boolean', default: 'false' },
+    { name: 'enterDuration', type: 'number', default: '0' },
+    { name: 'leaveDuration', type: 'number', default: '0' },
+  ]}
+/>
+
+### Item
+
+激活时触发 `select` 事件（payload：`{ value, reason }`）。
+
+<ApiPropsTable
+  headers={{ name: '属性', type: '类型', default: '默认值' }}
+  rows={[
+    { name: 'value', type: 'string', default: "''" },
+    { name: 'textValue', type: 'string', default: "''" },
+    { name: 'disabled', type: 'boolean', default: 'false' },
+    { name: 'closeOnCommit', type: 'boolean', default: '继承 Root' },
+    { name: 'inset', type: 'boolean', default: 'false' },
+    { name: 'variant', type: "'default' | 'destructive'", default: "'default'" },
+  ]}
+/>
+
+## 参考
+
+<SpecEntityLinks
+  directory="spec/prototypes"
+  files={['P-DUOSTRAP-CONTEXT-MENU.yaml', 'P-BASE-CONTEXT-MENU.yaml']}
+/>

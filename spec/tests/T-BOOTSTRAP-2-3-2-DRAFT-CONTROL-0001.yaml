@@ -1,10 +1,10 @@
 id: T-BOOTSTRAP-2-3-2-DRAFT-CONTROL-0001
 type: test
 title: Bootstrap control projections coverage
-status: draft
+status: removed
 since: 0.3.0-alpha.1
 lifecycleRationale:
-  en: Authored focused consumer cases exist but have not been executed; local module coverage does not establish browser, native or independent acceptance.
+  en: Rebranded from bootstrap-2-3-2 to duostrap to avoid Bootstrap trademark ambiguity while retaining upstream attribution in LICENSE-BOOTSTRAP and THIRD_PARTY_NOTICES.md; replaced by T-DUOSTRAP-DRAFT-CONTROL-0001.
 summary: Radio Group selection/duplicate/disabled, Field relations/labels and readOnly/disabled restore.
 cases:
   - id: T-BOOTSTRAP-2-3-2-DRAFT-CONTROL-0001-CASE-RADIO
@@ -22,8 +22,7 @@ cases:
 implementations:
   - id: bootstrap-draft-control-projections
     kind: module-test
-    status: planned
-    path: packages/prototypes/bootstrap-2-3-2/test/draft-control-projections.test.ts
+    status: missing
     required: true
     consumesCases:
       - T-BOOTSTRAP-2-3-2-DRAFT-CONTROL-0001-CASE-RADIO
@@ -35,10 +34,19 @@ implementations:
       - P-BOOTSTRAP-2-3-2-FIELD
     notes:
       - Authored for this projection slice; not yet executed. Parent runs after shared integration.
-
 exercises:
   prototypes:
-    - P-BOOTSTRAP-2-3-2-FIELD
-    - P-BOOTSTRAP-2-3-2-RADIO-GROUP
-    - P-BOOTSTRAP-2-3-2-RADIO-GROUP-INDICATOR
-    - P-BOOTSTRAP-2-3-2-RADIO-GROUP-ITEM
+    - id: P-BOOTSTRAP-2-3-2-FIELD
+      until: 0.3.0
+    - id: P-BOOTSTRAP-2-3-2-RADIO-GROUP
+      until: 0.3.0
+    - id: P-BOOTSTRAP-2-3-2-RADIO-GROUP-INDICATOR
+      until: 0.3.0
+    - id: P-BOOTSTRAP-2-3-2-RADIO-GROUP-ITEM
+      until: 0.3.0
+removedSince: 0.3.0
+replacedBy: T-DUOSTRAP-DRAFT-CONTROL-0001
+revisions:
+  - version: 0.3.0
+    change: removed
+    summary: Rebranded from bootstrap-2-3-2 to duostrap; replaced by T-DUOSTRAP-DRAFT-CONTROL-0001.

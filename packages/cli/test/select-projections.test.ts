@@ -7,7 +7,7 @@ import { collectProtoStyleTokens } from '../src/services/prototype-style-tokens'
 import { renderProtoStyleTokenCss } from '../src/services/proto-style-css';
 import { listComponentChoices } from '../src/registry/components';
 
-for (const family of ['bootstrap-2-3-2', 'liquid-glass']) {
+for (const family of ['duostrap', 'liquid-glass']) {
   describe(`${family} Select source-only compiler consumption`, () => {
     it('exports all five parts and retains the private-source publication boundary', () => {
       const manifest = JSON.parse(
@@ -42,7 +42,7 @@ for (const family of ['bootstrap-2-3-2', 'liquid-glass']) {
       expect(css).toContain('text-align: start');
       expect(css).toContain('overflow-wrap: anywhere');
       expect(css).toContain('outline: 2px solid transparent');
-      if (family === 'bootstrap-2-3-2') {
+      if (family === 'duostrap') {
         // Pinned 2.3.2 hover gradient: linkColor #08c darkened to #0077b3.
         expect(css).toContain('linear-gradient(to bottom, #08c, #0077b3)');
         expect(css).toContain('--pui-shadow: 0 5px 10px rgb(0 0 0 / 0.2)');

@@ -700,14 +700,14 @@ it('keeps Bootstrap Homepage Search available after selecting the WIP family', a
     await installSuccessfulEmptySearchData(page);
     expect((await page.goto(`${baseUrl}/zh-cn/`, { waitUntil: 'networkidle' }))?.ok()).toBe(true);
     await homeReady(page, 'shadcn', 'wc');
-    await choosePageControl(page, 'family', 'Bootstrap 2.3.2');
-    await homeReady(page, 'bootstrap-2-3-2', 'wc');
+    await choosePageControl(page, 'family', 'Duostrap');
+    await homeReady(page, 'duostrap', 'wc');
     await page
       .locator('site-search [data-projection-generation-state="active"] [data-open-modal]')
       .click();
     await expect.poll(async () => (await page.evaluate(readSearchPublicState)).open).toBe(true);
     expect(await (await searchPart(page, 'panel')).getAttribute('data-projection-family')).toBe(
-      'bootstrap-2-3-2'
+      'duostrap'
     );
     await page.keyboard.press('Escape');
     await expect.poll(async () => (await page.evaluate(readSearchPublicState)).open).toBe(false);

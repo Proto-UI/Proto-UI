@@ -365,37 +365,37 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
       '←',
       '→'
     ),
-    'demo-bootstrap-2-3-2-carousel': familyWc(
-      'bootstrap-2-3-2',
+    'demo-duostrap-carousel': familyWc(
+      'duostrap',
       'bootstrap-carousel-hero',
       "{ a11yLabel: 'Featured slides' }",
       '‹',
       '›'
     ),
-    'demo-bootstrap-2-3-2-carousel-sizes': familyWc(
-      'bootstrap-2-3-2',
+    'demo-duostrap-carousel-sizes': familyWc(
+      'duostrap',
       'bootstrap-carousel-sizes',
       '{ slidesPerView: 2, minSlideSize: 180 }',
       '‹',
       '›'
     ),
-    'demo-bootstrap-2-3-2-carousel-orientation': familyWc(
-      'bootstrap-2-3-2',
+    'demo-duostrap-carousel-orientation': familyWc(
+      'duostrap',
       'bootstrap-carousel-orientation',
       "{ orientation: 'vertical' }",
       '‹',
       '›',
       'h-56'
     ),
-    'demo-bootstrap-2-3-2-carousel-loop': familyWc(
-      'bootstrap-2-3-2',
+    'demo-duostrap-carousel-loop': familyWc(
+      'duostrap',
       'bootstrap-carousel-loop',
       '{ loop: true }',
       '‹',
       '›'
     ),
-    'demo-bootstrap-2-3-2-carousel-api': familyWc(
-      'bootstrap-2-3-2',
+    'demo-duostrap-carousel-api': familyWc(
+      'duostrap',
       'bootstrap-carousel-api',
       '{ defaultIndex: 0 }',
       '‹',
@@ -535,37 +535,37 @@ export function CarouselApiDemo() {
       '←',
       '→'
     ),
-    'demo-bootstrap-2-3-2-carousel': familyReact(
-      'Bootstrap232',
+    'demo-duostrap-carousel': familyReact(
+      'Duostrap',
       'BootstrapCarouselDemo',
       'a11yLabel="Featured slides"',
       '‹',
       '›'
     ),
-    'demo-bootstrap-2-3-2-carousel-sizes': familyReact(
-      'Bootstrap232',
+    'demo-duostrap-carousel-sizes': familyReact(
+      'Duostrap',
       'BootstrapCarouselSizesDemo',
       'slidesPerView={2} minSlideSize={180}',
       '‹',
       '›'
     ),
-    'demo-bootstrap-2-3-2-carousel-orientation': familyReact(
-      'Bootstrap232',
+    'demo-duostrap-carousel-orientation': familyReact(
+      'Duostrap',
       'BootstrapCarouselOrientationDemo',
       'orientation="vertical"',
       '‹',
       '›',
       'h-56'
     ),
-    'demo-bootstrap-2-3-2-carousel-loop': familyReact(
-      'Bootstrap232',
+    'demo-duostrap-carousel-loop': familyReact(
+      'Duostrap',
       'BootstrapCarouselLoopDemo',
       'loop',
       '‹',
       '›'
     ),
-    'demo-bootstrap-2-3-2-carousel-api': familyReact(
-      'Bootstrap232',
+    'demo-duostrap-carousel-api': familyReact(
+      'Duostrap',
       'BootstrapCarouselApiDemo',
       'defaultIndex={0}',
       '‹',
@@ -675,27 +675,27 @@ const current = ref(0);
     ),
     'demo-brutalist-carousel-loop': familyVue('Brutalist', ':loop="true"', '←', '→'),
     'demo-brutalist-carousel-api': familyVue('Brutalist', ':default-index="0"', '←', '→'),
-    'demo-bootstrap-2-3-2-carousel': familyVue(
-      'Bootstrap232',
+    'demo-duostrap-carousel': familyVue(
+      'Duostrap',
       'a11y-label="Featured slides"',
       '‹',
       '›'
     ),
-    'demo-bootstrap-2-3-2-carousel-sizes': familyVue(
-      'Bootstrap232',
+    'demo-duostrap-carousel-sizes': familyVue(
+      'Duostrap',
       ':slides-per-view="2" :min-slide-size="180"',
       '‹',
       '›'
     ),
-    'demo-bootstrap-2-3-2-carousel-orientation': familyVue(
-      'Bootstrap232',
+    'demo-duostrap-carousel-orientation': familyVue(
+      'Duostrap',
       'orientation="vertical"',
       '‹',
       '›',
       'h-56'
     ),
-    'demo-bootstrap-2-3-2-carousel-loop': familyVue('Bootstrap232', ':loop="true"', '‹', '›'),
-    'demo-bootstrap-2-3-2-carousel-api': familyVue('Bootstrap232', ':default-index="0"', '‹', '›'),
+    'demo-duostrap-carousel-loop': familyVue('Duostrap', ':loop="true"', '‹', '›'),
+    'demo-duostrap-carousel-api': familyVue('Duostrap', ':default-index="0"', '‹', '›'),
     'demo-liquid-glass-carousel': familyVue('LiquidGlass', 'a11y-label="Media gallery"', '‹', '›'),
     'demo-liquid-glass-carousel-sizes': familyVue(
       'LiquidGlass',
@@ -797,27 +797,27 @@ export default {
     ),
     'demo-brutalist-carousel-loop': familyVue2('Brutalist', ':loop="true"', '←', '→'),
     'demo-brutalist-carousel-api': familyVue2('Brutalist', ':default-index="0"', '←', '→'),
-    'demo-bootstrap-2-3-2-carousel': familyVue2(
-      'Bootstrap232',
+    'demo-duostrap-carousel': familyVue2(
+      'Duostrap',
       'a11y-label="Featured slides"',
       '‹',
       '›'
     ),
-    'demo-bootstrap-2-3-2-carousel-sizes': familyVue2(
-      'Bootstrap232',
+    'demo-duostrap-carousel-sizes': familyVue2(
+      'Duostrap',
       ':slides-per-view="2" :min-slide-size="180"',
       '‹',
       '›'
     ),
-    'demo-bootstrap-2-3-2-carousel-orientation': familyVue2(
-      'Bootstrap232',
+    'demo-duostrap-carousel-orientation': familyVue2(
+      'Duostrap',
       'orientation="vertical"',
       '‹',
       '›',
       'h-56'
     ),
-    'demo-bootstrap-2-3-2-carousel-loop': familyVue2('Bootstrap232', ':loop="true"', '‹', '›'),
-    'demo-bootstrap-2-3-2-carousel-api': familyVue2('Bootstrap232', ':default-index="0"', '‹', '›'),
+    'demo-duostrap-carousel-loop': familyVue2('Duostrap', ':loop="true"', '‹', '›'),
+    'demo-duostrap-carousel-api': familyVue2('Duostrap', ':default-index="0"', '‹', '›'),
     'demo-liquid-glass-carousel': familyVue2('LiquidGlass', 'a11y-label="Media gallery"', '‹', '›'),
     'demo-liquid-glass-carousel-sizes': familyVue2(
       'LiquidGlass',

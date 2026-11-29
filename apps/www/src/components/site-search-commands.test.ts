@@ -34,7 +34,7 @@ function candidate(): {
   made.push(value);
   return value;
 }
-function mount(family: 'shadcn' | 'brutalist' | 'bootstrap-2-3-2' = 'shadcn', inHeader = false) {
+function mount(family: 'shadcn' | 'brutalist' | 'duostrap' = 'shadcn', inHeader = false) {
   document.body.innerHTML =
     '<site-search data-search-initial-family="shadcn"><div data-search-command-mount="open"></div><dialog><div data-search-command-mount="close"></div><div data-search-command-mount="retry"></div></dialog></site-search>';
   const root = document.querySelector<HTMLElement>('site-search')!;
@@ -196,7 +196,7 @@ it('registers Search fixed glyph prototypes before starting any command generati
 it('passes only declared Bootstrap Button enums to header and legacy Search commands', async () => {
   for (const inHeader of [false, true]) {
     faults.materialize.mockClear();
-    const { handle } = mount('bootstrap-2-3-2', inHeader);
+    const { handle } = mount('duostrap', inHeader);
     await handle.ready;
     const props = faults.materialize.mock.calls.map(
       ([, options]) => options.content.demo.root.props

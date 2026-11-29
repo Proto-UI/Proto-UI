@@ -93,26 +93,26 @@ cases:
       - P-BRUTALIST-FIELDSET-DESCRIPTION-INHERITANCE
       - P-BRUTALIST-FIELDSET-DESCRIPTION-PRESENTATION
     expectation: Contribute passive descriptive content to the same Root through the scoped description relationship, mirror inherited disabled, and create no live region, editor or validation state. Consume asFieldsetDescription once and retain the inherited renderer, Props, exposes and modules; add no second policy or relationship owner. Small medium-weight foreground help text with wrapping, not a muted-color substitution. Full mapping is planned acceptance, not evidence supplied by a smoke or token check.
-  - id: T-BASE-FIELDSET-0001-CASE-BOOTSTRAP-2-3-2-ROOT
-    title: bootstrap-2-3-2 root semantic and presentation conformance
+  - id: T-BASE-FIELDSET-0001-CASE-DUOSTRAP-ROOT
+    title: duostrap root semantic and presentation conformance
     covers:
-      - P-BOOTSTRAP-2-3-2-FIELDSET-SEMANTICS
-      - P-BOOTSTRAP-2-3-2-FIELDSET-INHERITANCE
-      - P-BOOTSTRAP-2-3-2-FIELDSET-PRESENTATION
+      - P-DUOSTRAP-FIELDSET-SEMANTICS
+      - P-DUOSTRAP-FIELDSET-INHERITANCE
+      - P-DUOSTRAP-FIELDSET-PRESENTATION
     expectation: Own the passive group, local-or-ancestor disabled policy and group naming/description relations. Preserve slotted children without creating value, validation, submission or focus ownership. Consume asFieldsetRoot once and retain the inherited renderer, Props, exposes and modules; add no second policy or relationship owner. Block group with zero margin, padding and border; no card shell. Full mapping is planned acceptance, not evidence supplied by a smoke or token check.
-  - id: T-BASE-FIELDSET-0001-CASE-BOOTSTRAP-2-3-2-LEGEND
-    title: bootstrap-2-3-2 legend semantic and presentation conformance
+  - id: T-BASE-FIELDSET-0001-CASE-DUOSTRAP-LEGEND
+    title: duostrap legend semantic and presentation conformance
     covers:
-      - P-BOOTSTRAP-2-3-2-FIELDSET-LEGEND-SEMANTICS
-      - P-BOOTSTRAP-2-3-2-FIELDSET-LEGEND-INHERITANCE
-      - P-BOOTSTRAP-2-3-2-FIELDSET-LEGEND-PRESENTATION
+      - P-DUOSTRAP-FIELDSET-LEGEND-SEMANTICS
+      - P-DUOSTRAP-FIELDSET-LEGEND-INHERITANCE
+      - P-DUOSTRAP-FIELDSET-LEGEND-PRESENTATION
     expectation: Contribute the visible group name as the scoped legend part; mirror inherited disabled and render passive slot content. Do not install control-label activation or a first-Legend exception. Consume asFieldsetLegend once and retain the inherited renderer, Props, exposes and modules; add no second policy or relationship owner. Full-width normal-weight 1.3125rem legend with 2.5rem line height, bottom border and spacing. Full mapping is planned acceptance, not evidence supplied by a smoke or token check.
-  - id: T-BASE-FIELDSET-0001-CASE-BOOTSTRAP-2-3-2-DESCRIPTION
-    title: bootstrap-2-3-2 description semantic and presentation conformance
+  - id: T-BASE-FIELDSET-0001-CASE-DUOSTRAP-DESCRIPTION
+    title: duostrap description semantic and presentation conformance
     covers:
-      - P-BOOTSTRAP-2-3-2-FIELDSET-DESCRIPTION-SEMANTICS
-      - P-BOOTSTRAP-2-3-2-FIELDSET-DESCRIPTION-INHERITANCE
-      - P-BOOTSTRAP-2-3-2-FIELDSET-DESCRIPTION-PRESENTATION
+      - P-DUOSTRAP-FIELDSET-DESCRIPTION-SEMANTICS
+      - P-DUOSTRAP-FIELDSET-DESCRIPTION-INHERITANCE
+      - P-DUOSTRAP-FIELDSET-DESCRIPTION-PRESENTATION
     expectation: Contribute passive descriptive content to the same Root through the scoped description relationship, mirror inherited disabled, and create no live region, editor or validation state. Consume asFieldsetDescription once and retain the inherited renderer, Props, exposes and modules; add no second policy or relationship owner. Block small normal-weight muted help text with leading-5 and wrapping. Full mapping is planned acceptance, not evidence supplied by a smoke or token check.
   - id: T-BASE-FIELDSET-0001-CASE-LIQUID-GLASS-ROOT
     title: liquid-glass root semantic and presentation conformance
@@ -149,9 +149,9 @@ exercises:
     - P-BRUTALIST-FIELDSET
     - P-BRUTALIST-FIELDSET-LEGEND
     - P-BRUTALIST-FIELDSET-DESCRIPTION
-    - P-BOOTSTRAP-2-3-2-FIELDSET
-    - P-BOOTSTRAP-2-3-2-FIELDSET-LEGEND
-    - P-BOOTSTRAP-2-3-2-FIELDSET-DESCRIPTION
+    - P-DUOSTRAP-FIELDSET
+    - P-DUOSTRAP-FIELDSET-LEGEND
+    - P-DUOSTRAP-FIELDSET-DESCRIPTION
     - P-LIQUID-GLASS-FIELDSET
     - P-LIQUID-GLASS-FIELDSET-LEGEND
     - P-LIQUID-GLASS-FIELDSET-DESCRIPTION
@@ -310,34 +310,34 @@ implementations:
       - P-BRUTALIST-FIELDSET-DESCRIPTION
     notes:
       - Native browser and non-Web host acceptance remains unimplemented. No executable path or passing result is claimed for this planned acceptance.
-  - id: bootstrap-2-3-2-root-acceptance
+  - id: duostrap-root-acceptance
     kind: adapter-test
     status: planned
     required: true
     consumesCases:
-      - T-BASE-FIELDSET-0001-CASE-BOOTSTRAP-2-3-2-ROOT
+      - T-BASE-FIELDSET-0001-CASE-DUOSTRAP-ROOT
     exercises:
-      - P-BOOTSTRAP-2-3-2-FIELDSET
+      - P-DUOSTRAP-FIELDSET
     notes:
       - Native browser and non-Web host acceptance remains unimplemented. No executable path or passing result is claimed for this planned acceptance.
-  - id: bootstrap-2-3-2-legend-acceptance
+  - id: duostrap-legend-acceptance
     kind: adapter-test
     status: planned
     required: true
     consumesCases:
-      - T-BASE-FIELDSET-0001-CASE-BOOTSTRAP-2-3-2-LEGEND
+      - T-BASE-FIELDSET-0001-CASE-DUOSTRAP-LEGEND
     exercises:
-      - P-BOOTSTRAP-2-3-2-FIELDSET-LEGEND
+      - P-DUOSTRAP-FIELDSET-LEGEND
     notes:
       - Native browser and non-Web host acceptance remains unimplemented. No executable path or passing result is claimed for this planned acceptance.
-  - id: bootstrap-2-3-2-description-acceptance
+  - id: duostrap-description-acceptance
     kind: adapter-test
     status: planned
     required: true
     consumesCases:
-      - T-BASE-FIELDSET-0001-CASE-BOOTSTRAP-2-3-2-DESCRIPTION
+      - T-BASE-FIELDSET-0001-CASE-DUOSTRAP-DESCRIPTION
     exercises:
-      - P-BOOTSTRAP-2-3-2-FIELDSET-DESCRIPTION
+      - P-DUOSTRAP-FIELDSET-DESCRIPTION
     notes:
       - Native browser and non-Web host acceptance remains unimplemented. No executable path or passing result is claimed for this planned acceptance.
   - id: liquid-glass-root-acceptance

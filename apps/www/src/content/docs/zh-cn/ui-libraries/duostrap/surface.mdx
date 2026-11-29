@@ -1,0 +1,122 @@
+---
+title: 'Surface'
+description: '由调用方传入语义与交互状态的 Duostrap 被动视觉容器表面。'
+---
+
+import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreviewer.astro';
+import ApiPropsTable from '@/components/ApiPropsTable.astro';
+import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+
+Surface 是纯视觉展示表面组件，基于 [Base Surface](/zh-cn/ui-libraries/base/surface/) 提供 Duostrap 风格的 4px 圆角、缩略图边框、经典渐变按钮外观与蓝色导航栏上下文适配，所有交互与语义状态均由外层控件负责。
+
+## 预览
+
+<PrototypePreviewer
+  demoId="demo-duostrap-surface"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+## 安装
+
+当前通过源码工作区包 `@proto.ui/prototypes-duostrap/surface`（或包根）提供，暂未发布到公共 CLI 目录。
+
+## 用法
+
+```tsx
+import * as React from 'react';
+import { createReactAdapter } from '@proto.ui/adapter-react';
+import { surfaceRoot } from '@proto.ui/prototypes-duostrap/surface';
+
+const Surface = createReactAdapter(React)(surfaceRoot);
+
+export function Summary() {
+  return (
+    <Surface variant="outline" elevation="raised">
+      <div className="p-4">Saved locally</div>
+    </Surface>
+  );
+}
+```
+
+### 外观属性与组合原则
+
+- `hovered`、`focusVisible`、`pressed` 与 `current` 均由外层交互控件传入；Surface 不注册事件监听或无障碍角色。内部嵌套 `Text` 时可设置 `tone="inherit"` 继承文字色。
+- `actionProfile="button"` 启用被动 `.btn` / `.btn-primary` 渐变外观（`solid` 对应主色按钮，其余非透明变体对应默认按钮）。
+- `colorContext="navbar"` 仅在 `variant="transparent"` 且 `actionProfile="none"` 时生效，为蓝色导航栏提供白色文字、半透明悬停/按下反馈与白色焦点环。
+- 开启 `fade` 后，Surface 会将来自 [Transition](/zh-cn/ui-libraries/base/transition/) 的 `transitionState` 映射为透明度（`closed` / `leaving` 为 `0`，`entering` / `entered` 为 `1`），读取 `--pui-surface-transition-duration`（默认 `0ms`）。
+
+## 示例
+
+### 变体与缩略图抬升
+
+展示常规边框、缩略图（`outline` + `raised`）、柔和面板、信息提示底色、主色渐变与遮罩层。
+
+<PrototypePreviewer
+  demoId="demo-duostrap-surface-variants"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### 蓝色导航栏上下文
+
+在蓝色导航条中使用 `colorContext="navbar"` 展示静止、悬停、当前项、按压与键盘聚焦状态。
+
+<PrototypePreviewer
+  demoId="demo-duostrap-surface-navbar"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+### 被动按钮外观与淡入淡出
+
+对比 `actionProfile="button"` 在默认与主色按钮各状态下的表现，并演示配合 `fade` 的平滑显隐。
+
+<PrototypePreviewer
+  demoId="demo-duostrap-surface-action"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
+## API
+
+以下属性属于 `Root`（移除属性时恢复默认值）：
+
+<ApiPropsTable
+  headers={{ name: '属性', type: '类型', default: '默认值' }}
+  rows={[
+    {
+      name: 'variant',
+      type: "'transparent' | 'outline' | 'secondary' | 'muted' | 'accent' | 'solid' | 'scrim'",
+      default: 'outline',
+    },
+    {
+      name: 'radius',
+      type: "'default' | 'none' | 'sm' | 'md' | 'lg' | 'xl' | 'full'",
+      default: 'default',
+    },
+    { name: 'border', type: "'all' | 'bottom' | 'none'", default: 'all' },
+    { name: 'elevation', type: "'none' | 'raised'", default: 'none' },
+    { name: 'actionProfile', type: "'none' | 'button'", default: 'none' },
+    { name: 'colorContext', type: "'default' | 'navbar'", default: 'default' },
+    {
+      name: 'transitionState',
+      type: "'closed' | 'entering' | 'entered' | 'leaving'",
+      default: 'entered',
+    },
+    { name: 'fade', type: 'boolean', default: 'false' },
+    { name: 'hovered', type: 'boolean', default: 'false' },
+    { name: 'focusVisible', type: 'boolean', default: 'false' },
+    { name: 'pressed', type: 'boolean', default: 'false' },
+    { name: 'current', type: 'boolean', default: 'false' },
+  ]}
+/>
+
+`@proto.ui/prototypes-duostrap/surface` 同时导出 `DuostrapSurfaceRootProps`、`SurfaceRootProps`、`SurfaceRootExposes`，以及被动按钮外观辅助函数 `duostrapActionAppearance` 与 `DuostrapActionAppearanceOptions`。
+
+## 参考
+
+<SpecEntityLinks
+  directory="spec/prototypes"
+  files={['P-DUOSTRAP-SURFACE.yaml', 'P-BASE-SURFACE.yaml']}
+/>

@@ -4,9 +4,9 @@ import { AdaptToWebComponent } from '@proto.ui/adapter-web-component';
 import { asCarouselPrevious } from '@proto.ui/prototypes-base/carousel';
 import * as shadcn from '@proto.ui/prototypes-shadcn/carousel';
 import * as brutalist from '@proto.ui/prototypes-brutalist/carousel';
-import * as bootstrap from '@proto.ui/prototypes-bootstrap-2-3-2/carousel';
+import * as bootstrap from '@proto.ui/prototypes-duostrap/carousel';
 import * as liquid from '@proto.ui/prototypes-liquid-glass/carousel';
-const families = { shadcn, brutalist, 'bootstrap-2-3-2': bootstrap, 'liquid-glass': liquid };
+const families = { shadcn, brutalist, 'duostrap': bootstrap, 'liquid-glass': liquid };
 const flush = async () => {
   for (let i = 0; i < 24; i++) await Promise.resolve();
 };
@@ -36,7 +36,7 @@ for (const [family, atoms] of Object.entries(families)) {
       // the cursor; liquid withdraws material instead of whole-control opacity.
       family === 'liquid-glass'
         ? 'cursor-default'
-        : family === 'bootstrap-2-3-2'
+        : family === 'duostrap'
           ? 'data-[disabled]:cursor-default'
           : 'data-[disabled]:opacity-50'
     );

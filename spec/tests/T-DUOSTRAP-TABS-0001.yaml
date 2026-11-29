@@ -1,0 +1,45 @@
+id: T-DUOSTRAP-TABS-0001
+type: test
+title: Bootstrap Tabs draft projection coverage
+status: draft
+since: 0.3.0-alpha.1
+lifecycleRationale:
+  en: Authored focused consumer cases exist but have not been executed; local module coverage does not establish browser, native or independent acceptance.
+summary: Historical nav recipe reconciliation and passive Indicator facts.
+cases:
+  - id: T-DUOSTRAP-TABS-0001-CASE-RECIPE
+    title: Top-nav pixel units, palette and active/disabled paint preserve Base selection
+    covers:
+      - P-DUOSTRAP-TABS-BASE-INHERITANCE
+    expectation: historical-tabs-recipe
+  - id: T-DUOSTRAP-TABS-0001-CASE-INDICATOR
+    title: Semantic-only Indicator derives facts without owning selection or geometry
+    covers:
+      - P-DUOSTRAP-TABS-INDICATOR-BASE
+      - P-DUOSTRAP-TABS-INDICATOR-VISUAL
+    expectation: semantic-only-indicator
+implementations:
+  - id: bootstrap-tabs-draft-projection
+    kind: module-test
+    status: planned
+    path: packages/prototypes/duostrap/test/tabs-draft-projection.test.ts
+    required: true
+    consumesCases:
+      - T-DUOSTRAP-TABS-0001-CASE-RECIPE
+      - T-DUOSTRAP-TABS-0001-CASE-INDICATOR
+    exercises:
+      - P-DUOSTRAP-TABS
+      - P-DUOSTRAP-TABS-LIST
+      - P-DUOSTRAP-TABS-TRIGGER
+      - P-DUOSTRAP-TABS-CONTENT
+      - P-DUOSTRAP-TABS-INDICATOR
+    notes:
+      - Authored for this projection slice; not yet executed. Parent runs after shared integration.
+
+exercises:
+  prototypes:
+    - P-DUOSTRAP-TABS
+    - P-DUOSTRAP-TABS-CONTENT
+    - P-DUOSTRAP-TABS-INDICATOR
+    - P-DUOSTRAP-TABS-LIST
+    - P-DUOSTRAP-TABS-TRIGGER

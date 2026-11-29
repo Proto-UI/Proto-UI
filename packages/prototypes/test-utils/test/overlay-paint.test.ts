@@ -4,10 +4,10 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import * as shadcn from '../../shadcn/src/alert-dialog';
 import * as brutalist from '../../brutalist/src/alert-dialog';
-import * as bootstrap from '../../bootstrap-2-3-2/src/alert-dialog';
+import * as bootstrap from '../../duostrap/src/alert-dialog';
 import * as glass from '../../liquid-glass/src/alert-dialog';
 
-const families = { shadcn, brutalist, 'bootstrap-2-3-2': bootstrap, 'liquid-glass': glass };
+const families = { shadcn, brutalist, 'duostrap': bootstrap, 'liquid-glass': glass };
 const owned = new Set<HTMLElement>();
 const flush = async () => {
   for (let i = 0; i < 16; i++) await Promise.resolve();
@@ -56,14 +56,14 @@ for (const [family, entries] of Object.entries(families)) {
       const primary =
         family === 'brutalist'
           ? 'bg-main'
-          : family === 'bootstrap-2-3-2'
-            ? // Complete Bootstrap 2.3.2 button fill: color + gradient + repeat.
+          : family === 'duostrap'
+            ? // Complete Duostrap button fill: color + gradient + repeat.
               'bg-[#006dcc_linear-gradient(#08c,#04c)_0_0_repeat-x]'
             : 'bg-primary';
       const neutral =
         family === 'brutalist'
           ? 'bg-secondary-background'
-          : family === 'bootstrap-2-3-2'
+          : family === 'duostrap'
             ? // Base AlertDialog opens with focus on the least-destructive
               // cancel, so the interactive (hover-or-focused) fill is lawful
               // at rest; either neutral default fill satisfies distinction.
@@ -108,7 +108,7 @@ for (const [family, entries] of Object.entries(families)) {
         const hovered =
           family === 'brutalist'
             ? 'translate-x-1'
-            : family === 'bootstrap-2-3-2'
+            : family === 'duostrap'
               ? role === 'action'
                 ? 'bg-[#04c_linear-gradient(#08c,#04c)_0_-15px_repeat-x]'
                 : 'bg-[#e6e6e6_linear-gradient(#fff,#e6e6e6)_0_-15px_repeat-x]'
@@ -125,7 +125,7 @@ for (const [family, entries] of Object.entries(families)) {
         const pressed =
           family === 'brutalist'
             ? 'translate-x-1'
-            : family === 'bootstrap-2-3-2'
+            : family === 'duostrap'
               ? 'shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]'
               : family === 'liquid-glass'
                 ? 'shadow-xs'

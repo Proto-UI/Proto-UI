@@ -2,7 +2,7 @@ import { afterEach, expect, it } from 'vitest';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import * as shadcn from '../../shadcn/src/checkbox-group';
 import * as neo from '../../brutalist/src/checkbox-group';
-import * as bootstrap from '../../bootstrap-2-3-2/src/checkbox-group';
+import * as bootstrap from '../../duostrap/src/checkbox-group';
 for (const group of [shadcn, neo, bootstrap])
   for (const proto of Object.values(group))
     if (typeof proto === 'object' && proto && 'setup' in proto) AdaptToWebComponent(proto as any);
@@ -15,7 +15,7 @@ afterEach(async () => {
   document.body.replaceChildren();
   await flush();
 });
-for (const family of ['shadcn', 'brutalist', 'bootstrap-2-3-2']) {
+for (const family of ['shadcn', 'brutalist', 'duostrap']) {
   it(`${family} paints a passive box beside normal text, not a selected card`, async () => {
     const root = document.createElement(`${family}-checkbox-group-root`) as any;
     const all = document.createElement(`${family}-checkbox-group-all`) as any;
@@ -45,7 +45,7 @@ for (const family of ['shadcn', 'brutalist', 'bootstrap-2-3-2']) {
     const selected =
       family === 'brutalist'
         ? 'bg-main'
-        : family === 'bootstrap-2-3-2'
+        : family === 'duostrap'
           ? 'bg-[linear-gradient(#08c,#0077b3)]'
           : 'bg-primary';
     expect(tokens(box(a))).toContain(selected);
@@ -53,7 +53,7 @@ for (const family of ['shadcn', 'brutalist', 'bootstrap-2-3-2']) {
     expect(tokens(box(b))).not.toContain(selected);
     expect(svg(a)!.querySelector('path')).not.toBeNull();
     expect(svg(all)!.querySelector('path')!.getAttribute('d')).toBe(
-      family === 'bootstrap-2-3-2' ? 'M5 12H19' : 'M5 12h14'
+      family === 'duostrap' ? 'M5 12H19' : 'M5 12h14'
     );
     expect(svg(b)!.querySelector('path')).toBeNull();
     let proposals = 0;

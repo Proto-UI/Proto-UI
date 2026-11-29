@@ -20,4 +20,4 @@ corepack pnpm@10.32.1 coverage:matrices:check
 
 ## Release scope
 
-Current release scope follows the [0.3 delivery plan](../governance/release-0.3-plan.md). Committed 0.3 libraries are Base, Shadcn, Brutalist, and Lucide; Bootstrap 2.3.2 and Liquid Glass remain experimental for 0.4.
+Current release scope follows the [0.3 delivery plan](../governance/release-0.3-plan.md). Committed 0.3 libraries are Base, Shadcn, Brutalist, and Lucide; Duostrap and Liquid Glass remain experimental for 0.4.

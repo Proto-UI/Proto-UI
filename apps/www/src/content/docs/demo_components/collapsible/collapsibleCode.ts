@@ -237,29 +237,29 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
   setElementProps(document.querySelector('#brutalist-settings-trigger'), { variant: 'neutral' });
 </script>
     `),
-    'demo-bootstrap-2-3-2-collapsible': formatCode(`
-<proto-ui-bootstrap-2-3-2-collapsible-root>
-  <proto-ui-bootstrap-2-3-2-collapsible-trigger>Order #4189 — Shipping & delivery details</proto-ui-bootstrap-2-3-2-collapsible-trigger>
-  <proto-ui-bootstrap-2-3-2-collapsible-content>
+    'demo-duostrap-collapsible': formatCode(`
+<proto-ui-duostrap-collapsible-root>
+  <proto-ui-duostrap-collapsible-trigger>Order #4189 — Shipping & delivery details</proto-ui-duostrap-collapsible-trigger>
+  <proto-ui-duostrap-collapsible-content>
     100 Market St, San Francisco, CA · 2x Studio Headphones · Standard Express.
-  </proto-ui-bootstrap-2-3-2-collapsible-content>
-</proto-ui-bootstrap-2-3-2-collapsible-root>
+  </proto-ui-duostrap-collapsible-content>
+</proto-ui-duostrap-collapsible-root>
     `),
-    'demo-bootstrap-2-3-2-collapsible-basic': formatCode(`
-<proto-ui-bootstrap-2-3-2-collapsible-root>
-  <proto-ui-bootstrap-2-3-2-collapsible-trigger>Order #4189 — Product details</proto-ui-bootstrap-2-3-2-collapsible-trigger>
-  <proto-ui-bootstrap-2-3-2-collapsible-content>
+    'demo-duostrap-collapsible-basic': formatCode(`
+<proto-ui-duostrap-collapsible-root>
+  <proto-ui-duostrap-collapsible-trigger>Order #4189 — Product details</proto-ui-duostrap-collapsible-trigger>
+  <proto-ui-duostrap-collapsible-content>
     Status: Shipped · 100 Market St, San Francisco · 2x Studio Headphones.
-  </proto-ui-bootstrap-2-3-2-collapsible-content>
-</proto-ui-bootstrap-2-3-2-collapsible-root>
+  </proto-ui-duostrap-collapsible-content>
+</proto-ui-duostrap-collapsible-root>
     `),
-    'demo-bootstrap-2-3-2-collapsible-controlled': formatCode(`
-<proto-ui-bootstrap-2-3-2-collapsible-root id="bs-controlled">
-  <proto-ui-bootstrap-2-3-2-collapsible-trigger>Release notes — Bootstrap 2.3.2 collapse</proto-ui-bootstrap-2-3-2-collapsible-trigger>
-  <proto-ui-bootstrap-2-3-2-collapsible-content>
+    'demo-duostrap-collapsible-controlled': formatCode(`
+<proto-ui-duostrap-collapsible-root id="bs-controlled">
+  <proto-ui-duostrap-collapsible-trigger>Release notes — Duostrap collapse</proto-ui-duostrap-collapsible-trigger>
+  <proto-ui-duostrap-collapsible-content>
     Smooth 350ms height transition controlled by external state.
-  </proto-ui-bootstrap-2-3-2-collapsible-content>
-</proto-ui-bootstrap-2-3-2-collapsible-root>
+  </proto-ui-duostrap-collapsible-content>
+</proto-ui-duostrap-collapsible-root>
 <script type="module">
   import { setElementProps } from '@proto.ui/adapter-web-component';
   const root = document.querySelector('#bs-controlled');
@@ -267,16 +267,16 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
   sync(false);
 </script>
     `),
-    'demo-bootstrap-2-3-2-collapsible-file-tree': formatCode(`
-<proto-ui-bootstrap-2-3-2-collapsible-root id="bs-components">
-  <proto-ui-bootstrap-2-3-2-collapsible-trigger>components/</proto-ui-bootstrap-2-3-2-collapsible-trigger>
-  <proto-ui-bootstrap-2-3-2-collapsible-content>
-    <proto-ui-bootstrap-2-3-2-collapsible-root>
-      <proto-ui-bootstrap-2-3-2-collapsible-trigger>ui/</proto-ui-bootstrap-2-3-2-collapsible-trigger>
-      <proto-ui-bootstrap-2-3-2-collapsible-content>button.tsx · collapsible.tsx · dialog.tsx</proto-ui-bootstrap-2-3-2-collapsible-content>
-    </proto-ui-bootstrap-2-3-2-collapsible-root>
-  </proto-ui-bootstrap-2-3-2-collapsible-content>
-</proto-ui-bootstrap-2-3-2-collapsible-root>
+    'demo-duostrap-collapsible-file-tree': formatCode(`
+<proto-ui-duostrap-collapsible-root id="bs-components">
+  <proto-ui-duostrap-collapsible-trigger>components/</proto-ui-duostrap-collapsible-trigger>
+  <proto-ui-duostrap-collapsible-content>
+    <proto-ui-duostrap-collapsible-root>
+      <proto-ui-duostrap-collapsible-trigger>ui/</proto-ui-duostrap-collapsible-trigger>
+      <proto-ui-duostrap-collapsible-content>button.tsx · collapsible.tsx · dialog.tsx</proto-ui-duostrap-collapsible-content>
+    </proto-ui-duostrap-collapsible-root>
+  </proto-ui-duostrap-collapsible-content>
+</proto-ui-duostrap-collapsible-root>
 <script type="module">
   import { setElementProps } from '@proto.ui/adapter-web-component';
   setElementProps(document.querySelector('#bs-components'), { defaultOpen: true });
@@ -680,92 +680,92 @@ export function BrutalistSettingsDemo() {
   );
 }
     `),
-    'demo-bootstrap-2-3-2-collapsible': formatCode(`
+    'demo-duostrap-collapsible': formatCode(`
 import {
-  Bootstrap232CollapsibleRoot,
-  Bootstrap232CollapsibleTrigger,
-  Bootstrap232CollapsibleContent,
+  DuostrapCollapsibleRoot,
+  DuostrapCollapsibleTrigger,
+  DuostrapCollapsibleContent,
 } from '../proto-ui/components/react';
 
 export function BootstrapCollapsibleDemo() {
   return (
-    <Bootstrap232CollapsibleRoot>
-      <Bootstrap232CollapsibleTrigger>Order #4189 — Shipping & delivery details</Bootstrap232CollapsibleTrigger>
-      <Bootstrap232CollapsibleContent>
+    <DuostrapCollapsibleRoot>
+      <DuostrapCollapsibleTrigger>Order #4189 — Shipping & delivery details</DuostrapCollapsibleTrigger>
+      <DuostrapCollapsibleContent>
         100 Market St, San Francisco, CA · 2x Studio Headphones · Standard Express.
-      </Bootstrap232CollapsibleContent>
-    </Bootstrap232CollapsibleRoot>
+      </DuostrapCollapsibleContent>
+    </DuostrapCollapsibleRoot>
   );
 }
     `),
-    'demo-bootstrap-2-3-2-collapsible-basic': formatCode(`
+    'demo-duostrap-collapsible-basic': formatCode(`
 import {
-  Bootstrap232CollapsibleRoot,
-  Bootstrap232CollapsibleTrigger,
-  Bootstrap232CollapsibleContent,
-  Bootstrap232Button,
+  DuostrapCollapsibleRoot,
+  DuostrapCollapsibleTrigger,
+  DuostrapCollapsibleContent,
+  DuostrapButton,
 } from '../proto-ui/components/react';
 
 export function BootstrapBasicDemo() {
   return (
-    <Bootstrap232CollapsibleRoot>
-      <Bootstrap232CollapsibleTrigger>Order #4189 — Product details</Bootstrap232CollapsibleTrigger>
-      <Bootstrap232CollapsibleContent>
+    <DuostrapCollapsibleRoot>
+      <DuostrapCollapsibleTrigger>Order #4189 — Product details</DuostrapCollapsibleTrigger>
+      <DuostrapCollapsibleContent>
         <div className="grid gap-3">
           <p>Status: Shipped · 100 Market St, San Francisco · 2x Studio Headphones.</p>
-          <Bootstrap232Button variant="primary">View invoice</Bootstrap232Button>
+          <DuostrapButton variant="primary">View invoice</DuostrapButton>
         </div>
-      </Bootstrap232CollapsibleContent>
-    </Bootstrap232CollapsibleRoot>
+      </DuostrapCollapsibleContent>
+    </DuostrapCollapsibleRoot>
   );
 }
     `),
-    'demo-bootstrap-2-3-2-collapsible-controlled': formatCode(`
+    'demo-duostrap-collapsible-controlled': formatCode(`
 import { useState } from 'react';
 import {
-  Bootstrap232CollapsibleRoot,
-  Bootstrap232CollapsibleTrigger,
-  Bootstrap232CollapsibleContent,
-  Bootstrap232Button,
+  DuostrapCollapsibleRoot,
+  DuostrapCollapsibleTrigger,
+  DuostrapCollapsibleContent,
+  DuostrapButton,
 } from '../proto-ui/components/react';
 
 export function BootstrapControlledDemo() {
   const [open, setOpen] = useState(false);
   return (
     <div className="grid gap-3">
-      <Bootstrap232Button onClick={() => setOpen((prev) => !prev)}>
+      <DuostrapButton onClick={() => setOpen((prev) => !prev)}>
         {open ? 'Collapse panel' : 'Expand panel'}
-      </Bootstrap232Button>
-      <Bootstrap232CollapsibleRoot open={open} onOpenChange={(req) => setOpen(req.open)}>
-        <Bootstrap232CollapsibleTrigger>Release notes — Bootstrap 2.3.2 collapse</Bootstrap232CollapsibleTrigger>
-        <Bootstrap232CollapsibleContent>
+      </DuostrapButton>
+      <DuostrapCollapsibleRoot open={open} onOpenChange={(req) => setOpen(req.open)}>
+        <DuostrapCollapsibleTrigger>Release notes — Duostrap collapse</DuostrapCollapsibleTrigger>
+        <DuostrapCollapsibleContent>
           Smooth 350ms height transition controlled by external state.
-        </Bootstrap232CollapsibleContent>
-      </Bootstrap232CollapsibleRoot>
+        </DuostrapCollapsibleContent>
+      </DuostrapCollapsibleRoot>
     </div>
   );
 }
     `),
-    'demo-bootstrap-2-3-2-collapsible-file-tree': formatCode(`
+    'demo-duostrap-collapsible-file-tree': formatCode(`
 import {
-  Bootstrap232CollapsibleRoot,
-  Bootstrap232CollapsibleTrigger,
-  Bootstrap232CollapsibleContent,
+  DuostrapCollapsibleRoot,
+  DuostrapCollapsibleTrigger,
+  DuostrapCollapsibleContent,
 } from '../proto-ui/components/react';
 
 export function BootstrapFileTreeDemo() {
   return (
-    <Bootstrap232CollapsibleRoot defaultOpen>
-      <Bootstrap232CollapsibleTrigger>components/</Bootstrap232CollapsibleTrigger>
-      <Bootstrap232CollapsibleContent>
-        <Bootstrap232CollapsibleRoot>
-          <Bootstrap232CollapsibleTrigger>ui/</Bootstrap232CollapsibleTrigger>
-          <Bootstrap232CollapsibleContent>
+    <DuostrapCollapsibleRoot defaultOpen>
+      <DuostrapCollapsibleTrigger>components/</DuostrapCollapsibleTrigger>
+      <DuostrapCollapsibleContent>
+        <DuostrapCollapsibleRoot>
+          <DuostrapCollapsibleTrigger>ui/</DuostrapCollapsibleTrigger>
+          <DuostrapCollapsibleContent>
             button.tsx · collapsible.tsx · dialog.tsx
-          </Bootstrap232CollapsibleContent>
-        </Bootstrap232CollapsibleRoot>
-      </Bootstrap232CollapsibleContent>
-    </Bootstrap232CollapsibleRoot>
+          </DuostrapCollapsibleContent>
+        </DuostrapCollapsibleRoot>
+      </DuostrapCollapsibleContent>
+    </DuostrapCollapsibleRoot>
   );
 }
     `),
@@ -1108,76 +1108,76 @@ const open = ref(false);
   </BrutalistCollapsibleRoot>
 </template>
     `),
-    'demo-bootstrap-2-3-2-collapsible': formatCode(`
+    'demo-duostrap-collapsible': formatCode(`
 <script setup lang="ts">
 import {
-  Bootstrap232CollapsibleRoot,
-  Bootstrap232CollapsibleTrigger,
-  Bootstrap232CollapsibleContent,
+  DuostrapCollapsibleRoot,
+  DuostrapCollapsibleTrigger,
+  DuostrapCollapsibleContent,
 } from '../proto-ui/components/vue';
 </script>
 
 <template>
-  <Bootstrap232CollapsibleRoot>
-    <Bootstrap232CollapsibleTrigger>Order #4189 — Shipping & delivery details</Bootstrap232CollapsibleTrigger>
-    <Bootstrap232CollapsibleContent>100 Market St, San Francisco, CA · 2x Studio Headphones.</Bootstrap232CollapsibleContent>
-  </Bootstrap232CollapsibleRoot>
+  <DuostrapCollapsibleRoot>
+    <DuostrapCollapsibleTrigger>Order #4189 — Shipping & delivery details</DuostrapCollapsibleTrigger>
+    <DuostrapCollapsibleContent>100 Market St, San Francisco, CA · 2x Studio Headphones.</DuostrapCollapsibleContent>
+  </DuostrapCollapsibleRoot>
 </template>
     `),
-    'demo-bootstrap-2-3-2-collapsible-basic': formatCode(`
+    'demo-duostrap-collapsible-basic': formatCode(`
 <script setup lang="ts">
 import {
-  Bootstrap232CollapsibleRoot,
-  Bootstrap232CollapsibleTrigger,
-  Bootstrap232CollapsibleContent,
+  DuostrapCollapsibleRoot,
+  DuostrapCollapsibleTrigger,
+  DuostrapCollapsibleContent,
 } from '../proto-ui/components/vue';
 </script>
 
 <template>
-  <Bootstrap232CollapsibleRoot>
-    <Bootstrap232CollapsibleTrigger>Order #4189 — Product details</Bootstrap232CollapsibleTrigger>
-    <Bootstrap232CollapsibleContent>Status: Shipped · 2x Studio Headphones.</Bootstrap232CollapsibleContent>
-  </Bootstrap232CollapsibleRoot>
+  <DuostrapCollapsibleRoot>
+    <DuostrapCollapsibleTrigger>Order #4189 — Product details</DuostrapCollapsibleTrigger>
+    <DuostrapCollapsibleContent>Status: Shipped · 2x Studio Headphones.</DuostrapCollapsibleContent>
+  </DuostrapCollapsibleRoot>
 </template>
     `),
-    'demo-bootstrap-2-3-2-collapsible-controlled': formatCode(`
+    'demo-duostrap-collapsible-controlled': formatCode(`
 <script setup lang="ts">
 import { ref } from 'vue';
 import {
-  Bootstrap232CollapsibleRoot,
-  Bootstrap232CollapsibleTrigger,
-  Bootstrap232CollapsibleContent,
+  DuostrapCollapsibleRoot,
+  DuostrapCollapsibleTrigger,
+  DuostrapCollapsibleContent,
 } from '../proto-ui/components/vue';
 
 const open = ref(false);
 </script>
 
 <template>
-  <Bootstrap232CollapsibleRoot :open="open" @openChange="(req) => (open = req.open)">
-    <Bootstrap232CollapsibleTrigger>Release notes — Bootstrap 2.3.2 collapse</Bootstrap232CollapsibleTrigger>
-    <Bootstrap232CollapsibleContent>Smooth 350ms height transition.</Bootstrap232CollapsibleContent>
-  </Bootstrap232CollapsibleRoot>
+  <DuostrapCollapsibleRoot :open="open" @openChange="(req) => (open = req.open)">
+    <DuostrapCollapsibleTrigger>Release notes — Duostrap collapse</DuostrapCollapsibleTrigger>
+    <DuostrapCollapsibleContent>Smooth 350ms height transition.</DuostrapCollapsibleContent>
+  </DuostrapCollapsibleRoot>
 </template>
     `),
-    'demo-bootstrap-2-3-2-collapsible-file-tree': formatCode(`
+    'demo-duostrap-collapsible-file-tree': formatCode(`
 <script setup lang="ts">
 import {
-  Bootstrap232CollapsibleRoot,
-  Bootstrap232CollapsibleTrigger,
-  Bootstrap232CollapsibleContent,
+  DuostrapCollapsibleRoot,
+  DuostrapCollapsibleTrigger,
+  DuostrapCollapsibleContent,
 } from '../proto-ui/components/vue';
 </script>
 
 <template>
-  <Bootstrap232CollapsibleRoot :defaultOpen="true">
-    <Bootstrap232CollapsibleTrigger>components/</Bootstrap232CollapsibleTrigger>
-    <Bootstrap232CollapsibleContent>
-      <Bootstrap232CollapsibleRoot>
-        <Bootstrap232CollapsibleTrigger>ui/</Bootstrap232CollapsibleTrigger>
-        <Bootstrap232CollapsibleContent>button.tsx · collapsible.tsx</Bootstrap232CollapsibleContent>
-      </Bootstrap232CollapsibleRoot>
-    </Bootstrap232CollapsibleContent>
-  </Bootstrap232CollapsibleRoot>
+  <DuostrapCollapsibleRoot :defaultOpen="true">
+    <DuostrapCollapsibleTrigger>components/</DuostrapCollapsibleTrigger>
+    <DuostrapCollapsibleContent>
+      <DuostrapCollapsibleRoot>
+        <DuostrapCollapsibleTrigger>ui/</DuostrapCollapsibleTrigger>
+        <DuostrapCollapsibleContent>button.tsx · collapsible.tsx</DuostrapCollapsibleContent>
+      </DuostrapCollapsibleRoot>
+    </DuostrapCollapsibleContent>
+  </DuostrapCollapsibleRoot>
 </template>
     `),
     'demo-liquid-glass-collapsible': formatCode(`
@@ -1498,74 +1498,74 @@ export default {
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-collapsible': formatCode(`
+    'demo-duostrap-collapsible': formatCode(`
 <template>
-  <Bootstrap232CollapsibleRoot>
-    <Bootstrap232CollapsibleTrigger>Order #4189 — Shipping & delivery details</Bootstrap232CollapsibleTrigger>
-    <Bootstrap232CollapsibleContent>100 Market St, San Francisco, CA.</Bootstrap232CollapsibleContent>
-  </Bootstrap232CollapsibleRoot>
+  <DuostrapCollapsibleRoot>
+    <DuostrapCollapsibleTrigger>Order #4189 — Shipping & delivery details</DuostrapCollapsibleTrigger>
+    <DuostrapCollapsibleContent>100 Market St, San Francisco, CA.</DuostrapCollapsibleContent>
+  </DuostrapCollapsibleRoot>
 </template>
 
 <script>
 import {
-  Bootstrap232CollapsibleRoot,
-  Bootstrap232CollapsibleTrigger,
-  Bootstrap232CollapsibleContent,
+  DuostrapCollapsibleRoot,
+  DuostrapCollapsibleTrigger,
+  DuostrapCollapsibleContent,
 } from '../proto-ui/components/vue2';
 
 export default {
   components: {
-    Bootstrap232CollapsibleRoot,
-    Bootstrap232CollapsibleTrigger,
-    Bootstrap232CollapsibleContent,
+    DuostrapCollapsibleRoot,
+    DuostrapCollapsibleTrigger,
+    DuostrapCollapsibleContent,
   },
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-collapsible-basic': formatCode(`
+    'demo-duostrap-collapsible-basic': formatCode(`
 <template>
-  <Bootstrap232CollapsibleRoot>
-    <Bootstrap232CollapsibleTrigger>Order #4189 — Product details</Bootstrap232CollapsibleTrigger>
-    <Bootstrap232CollapsibleContent>Status: Shipped · 2x Studio Headphones.</Bootstrap232CollapsibleContent>
-  </Bootstrap232CollapsibleRoot>
+  <DuostrapCollapsibleRoot>
+    <DuostrapCollapsibleTrigger>Order #4189 — Product details</DuostrapCollapsibleTrigger>
+    <DuostrapCollapsibleContent>Status: Shipped · 2x Studio Headphones.</DuostrapCollapsibleContent>
+  </DuostrapCollapsibleRoot>
 </template>
 
 <script>
 import {
-  Bootstrap232CollapsibleRoot,
-  Bootstrap232CollapsibleTrigger,
-  Bootstrap232CollapsibleContent,
+  DuostrapCollapsibleRoot,
+  DuostrapCollapsibleTrigger,
+  DuostrapCollapsibleContent,
 } from '../proto-ui/components/vue2';
 
 export default {
   components: {
-    Bootstrap232CollapsibleRoot,
-    Bootstrap232CollapsibleTrigger,
-    Bootstrap232CollapsibleContent,
+    DuostrapCollapsibleRoot,
+    DuostrapCollapsibleTrigger,
+    DuostrapCollapsibleContent,
   },
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-collapsible-controlled': formatCode(`
+    'demo-duostrap-collapsible-controlled': formatCode(`
 <template>
-  <Bootstrap232CollapsibleRoot :open="open" @openChange="onOpenChange">
-    <Bootstrap232CollapsibleTrigger>Release notes — Bootstrap 2.3.2 collapse</Bootstrap232CollapsibleTrigger>
-    <Bootstrap232CollapsibleContent>Smooth 350ms height transition.</Bootstrap232CollapsibleContent>
-  </Bootstrap232CollapsibleRoot>
+  <DuostrapCollapsibleRoot :open="open" @openChange="onOpenChange">
+    <DuostrapCollapsibleTrigger>Release notes — Duostrap collapse</DuostrapCollapsibleTrigger>
+    <DuostrapCollapsibleContent>Smooth 350ms height transition.</DuostrapCollapsibleContent>
+  </DuostrapCollapsibleRoot>
 </template>
 
 <script>
 import {
-  Bootstrap232CollapsibleRoot,
-  Bootstrap232CollapsibleTrigger,
-  Bootstrap232CollapsibleContent,
+  DuostrapCollapsibleRoot,
+  DuostrapCollapsibleTrigger,
+  DuostrapCollapsibleContent,
 } from '../proto-ui/components/vue2';
 
 export default {
   components: {
-    Bootstrap232CollapsibleRoot,
-    Bootstrap232CollapsibleTrigger,
-    Bootstrap232CollapsibleContent,
+    DuostrapCollapsibleRoot,
+    DuostrapCollapsibleTrigger,
+    DuostrapCollapsibleContent,
   },
   data() {
     return { open: false };
@@ -1578,26 +1578,26 @@ export default {
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-collapsible-file-tree': formatCode(`
+    'demo-duostrap-collapsible-file-tree': formatCode(`
 <template>
-  <Bootstrap232CollapsibleRoot :defaultOpen="true">
-    <Bootstrap232CollapsibleTrigger>components/</Bootstrap232CollapsibleTrigger>
-    <Bootstrap232CollapsibleContent>ui/ · login-form.tsx</Bootstrap232CollapsibleContent>
-  </Bootstrap232CollapsibleRoot>
+  <DuostrapCollapsibleRoot :defaultOpen="true">
+    <DuostrapCollapsibleTrigger>components/</DuostrapCollapsibleTrigger>
+    <DuostrapCollapsibleContent>ui/ · login-form.tsx</DuostrapCollapsibleContent>
+  </DuostrapCollapsibleRoot>
 </template>
 
 <script>
 import {
-  Bootstrap232CollapsibleRoot,
-  Bootstrap232CollapsibleTrigger,
-  Bootstrap232CollapsibleContent,
+  DuostrapCollapsibleRoot,
+  DuostrapCollapsibleTrigger,
+  DuostrapCollapsibleContent,
 } from '../proto-ui/components/vue2';
 
 export default {
   components: {
-    Bootstrap232CollapsibleRoot,
-    Bootstrap232CollapsibleTrigger,
-    Bootstrap232CollapsibleContent,
+    DuostrapCollapsibleRoot,
+    DuostrapCollapsibleTrigger,
+    DuostrapCollapsibleContent,
   },
 };
 </script>

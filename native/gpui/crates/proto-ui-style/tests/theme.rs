@@ -8,7 +8,7 @@ fn records_all_source_design_languages_in_both_schemes() {
     let catalog = themes();
     assert_eq!(
         catalog.names(),
-        vec!["bootstrap-2-3-2", "brutalist", "liquid-glass", "shadcn"]
+        vec!["duostrap", "brutalist", "liquid-glass", "shadcn"]
     );
 
     for name in catalog.names() {
@@ -150,7 +150,7 @@ fn new_family_variables_preserve_the_source_policies() {
         (ColorScheme::Light, "#ffffff"),
         (ColorScheme::Dark, "#161616"),
     ] {
-        let bootstrap = catalog.get("bootstrap-2-3-2", scheme).unwrap();
+        let bootstrap = catalog.get("duostrap", scheme).unwrap();
         assert_eq!(bootstrap.variable("--pui-background"), Some(background));
         assert_eq!(bootstrap.variable("--pui-primary"), Some("#0044cc"));
         assert_eq!(bootstrap.variable("--pui-radius"), Some("4px"));

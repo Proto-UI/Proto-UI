@@ -136,41 +136,41 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
   </proto-ui-brutalist-message-scroller-root>
 </div>
     `),
-    'demo-bootstrap-2-3-2-message-scroller': formatCode(`
+    'demo-duostrap-message-scroller': formatCode(`
 <div class="h-72 w-full max-w-lg">
-  <proto-ui-bootstrap-2-3-2-message-scroller-root id="bs-chat">
-    <proto-ui-bootstrap-2-3-2-message-scroller-viewport>
+  <proto-ui-duostrap-message-scroller-root id="bs-chat">
+    <proto-ui-duostrap-message-scroller-viewport>
       <div class="flex flex-col pb-12">
         <div><strong>Alice</strong>: Database migration finished on staging.</div>
         <div><strong>Bob</strong>: Verified the read replicas caught up cleanly.</div>
       </div>
-    </proto-ui-bootstrap-2-3-2-message-scroller-viewport>
-    <proto-ui-bootstrap-2-3-2-message-scroller-jump>Jump to latest ↓</proto-ui-bootstrap-2-3-2-message-scroller-jump>
-  </proto-ui-bootstrap-2-3-2-message-scroller-root>
+    </proto-ui-duostrap-message-scroller-viewport>
+    <proto-ui-duostrap-message-scroller-jump>Jump to latest ↓</proto-ui-duostrap-message-scroller-jump>
+  </proto-ui-duostrap-message-scroller-root>
 </div>
     `),
-    'demo-bootstrap-2-3-2-message-scroller-live': formatCode(`
+    'demo-duostrap-message-scroller-live': formatCode(`
 <div class="h-64 w-full max-w-lg">
-  <proto-ui-bootstrap-2-3-2-message-scroller-root id="bs-live">
-    <proto-ui-bootstrap-2-3-2-message-scroller-viewport>
+  <proto-ui-duostrap-message-scroller-root id="bs-live">
+    <proto-ui-duostrap-message-scroller-viewport>
       <div id="bs-log" class="flex flex-col pb-12"></div>
-    </proto-ui-bootstrap-2-3-2-message-scroller-viewport>
-    <proto-ui-bootstrap-2-3-2-message-scroller-jump>Jump to latest ↓</proto-ui-bootstrap-2-3-2-message-scroller-jump>
-  </proto-ui-bootstrap-2-3-2-message-scroller-root>
+    </proto-ui-duostrap-message-scroller-viewport>
+    <proto-ui-duostrap-message-scroller-jump>Jump to latest ↓</proto-ui-duostrap-message-scroller-jump>
+  </proto-ui-duostrap-message-scroller-root>
 </div>
-<proto-ui-bootstrap-2-3-2-button id="bs-append">Append message</proto-ui-bootstrap-2-3-2-button>
+<proto-ui-duostrap-button id="bs-append">Append message</proto-ui-duostrap-button>
     `),
-    'demo-bootstrap-2-3-2-message-scroller-disabled': formatCode(`
+    'demo-duostrap-message-scroller-disabled': formatCode(`
 <div class="h-56 w-full max-w-lg">
-  <proto-ui-bootstrap-2-3-2-message-scroller-root id="bs-audit">
-    <proto-ui-bootstrap-2-3-2-message-scroller-viewport>
+  <proto-ui-duostrap-message-scroller-root id="bs-audit">
+    <proto-ui-duostrap-message-scroller-viewport>
       <div class="flex flex-col pb-12">
         <div>14:01 · Worker pool scaled to 6 instances</div>
         <div>14:11 · Metrics export resumed normally</div>
       </div>
-    </proto-ui-bootstrap-2-3-2-message-scroller-viewport>
-    <proto-ui-bootstrap-2-3-2-message-scroller-jump id="bs-jump">3 new entries ↓</proto-ui-bootstrap-2-3-2-message-scroller-jump>
-  </proto-ui-bootstrap-2-3-2-message-scroller-root>
+    </proto-ui-duostrap-message-scroller-viewport>
+    <proto-ui-duostrap-message-scroller-jump id="bs-jump">3 new entries ↓</proto-ui-duostrap-message-scroller-jump>
+  </proto-ui-duostrap-message-scroller-root>
 </div>
 <script type="module">
   import { setElementProps } from '@proto.ui/adapter-web-component';
@@ -446,36 +446,36 @@ export function BrutalistGroupDemo() {
   );
 }
     `),
-    'demo-bootstrap-2-3-2-message-scroller': formatCode(`
+    'demo-duostrap-message-scroller': formatCode(`
 import {
-  Bootstrap232MessageScrollerRoot,
-  Bootstrap232MessageScrollerViewport,
-  Bootstrap232MessageScrollerJump,
+  DuostrapMessageScrollerRoot,
+  DuostrapMessageScrollerViewport,
+  DuostrapMessageScrollerJump,
 } from '../proto-ui/components/react';
 
 export function BootstrapMessageScrollerDemo() {
   return (
     <div className="h-72 w-full max-w-lg">
-      <Bootstrap232MessageScrollerRoot a11yLabel="Release room messages">
-        <Bootstrap232MessageScrollerViewport>
+      <DuostrapMessageScrollerRoot a11yLabel="Release room messages">
+        <DuostrapMessageScrollerViewport>
           <div className="flex flex-col pb-12">
             <div><strong>Alice</strong>: Database migration finished on staging.</div>
             <div><strong>Bob</strong>: Verified the read replicas caught up cleanly.</div>
           </div>
-        </Bootstrap232MessageScrollerViewport>
-        <Bootstrap232MessageScrollerJump>Jump to latest ↓</Bootstrap232MessageScrollerJump>
-      </Bootstrap232MessageScrollerRoot>
+        </DuostrapMessageScrollerViewport>
+        <DuostrapMessageScrollerJump>Jump to latest ↓</DuostrapMessageScrollerJump>
+      </DuostrapMessageScrollerRoot>
     </div>
   );
 }
     `),
-    'demo-bootstrap-2-3-2-message-scroller-live': formatCode(`
+    'demo-duostrap-message-scroller-live': formatCode(`
 import { useState } from 'react';
 import {
-  Bootstrap232Button,
-  Bootstrap232MessageScrollerRoot,
-  Bootstrap232MessageScrollerViewport,
-  Bootstrap232MessageScrollerJump,
+  DuostrapButton,
+  DuostrapMessageScrollerRoot,
+  DuostrapMessageScrollerViewport,
+  DuostrapMessageScrollerJump,
 } from '../proto-ui/components/react';
 
 export function BootstrapLiveLogDemo() {
@@ -483,43 +483,43 @@ export function BootstrapLiveLogDemo() {
   return (
     <div className="flex w-full max-w-lg flex-col gap-3">
       <div className="h-64">
-        <Bootstrap232MessageScrollerRoot a11yLabel="Live operations log">
-          <Bootstrap232MessageScrollerViewport>
+        <DuostrapMessageScrollerRoot a11yLabel="Live operations log">
+          <DuostrapMessageScrollerViewport>
             <div className="flex flex-col pb-12">
               {logs.map((line, index) => (
                 <div key={index}>{line}</div>
               ))}
             </div>
-          </Bootstrap232MessageScrollerViewport>
-          <Bootstrap232MessageScrollerJump>Jump to latest ↓</Bootstrap232MessageScrollerJump>
-        </Bootstrap232MessageScrollerRoot>
+          </DuostrapMessageScrollerViewport>
+          <DuostrapMessageScrollerJump>Jump to latest ↓</DuostrapMessageScrollerJump>
+        </DuostrapMessageScrollerRoot>
       </div>
-      <Bootstrap232Button variant="primary" onClick={() => setLogs((prev) => [...prev, \`[CI] Check #\${prev.length + 1} passed.\`])}>
+      <DuostrapButton variant="primary" onClick={() => setLogs((prev) => [...prev, \`[CI] Check #\${prev.length + 1} passed.\`])}>
         Append message
-      </Bootstrap232Button>
+      </DuostrapButton>
     </div>
   );
 }
     `),
-    'demo-bootstrap-2-3-2-message-scroller-disabled': formatCode(`
+    'demo-duostrap-message-scroller-disabled': formatCode(`
 import {
-  Bootstrap232MessageScrollerRoot,
-  Bootstrap232MessageScrollerViewport,
-  Bootstrap232MessageScrollerJump,
+  DuostrapMessageScrollerRoot,
+  DuostrapMessageScrollerViewport,
+  DuostrapMessageScrollerJump,
 } from '../proto-ui/components/react';
 
 export function BootstrapDisabledJumpDemo() {
   return (
     <div className="h-56 w-full max-w-lg">
-      <Bootstrap232MessageScrollerRoot a11yLabel="Audit log" newContentCount={3}>
-        <Bootstrap232MessageScrollerViewport>
+      <DuostrapMessageScrollerRoot a11yLabel="Audit log" newContentCount={3}>
+        <DuostrapMessageScrollerViewport>
           <div className="flex flex-col pb-12">
             <div>14:01 · Worker pool scaled to 6 instances</div>
             <div>14:11 · Metrics export resumed normally</div>
           </div>
-        </Bootstrap232MessageScrollerViewport>
-        <Bootstrap232MessageScrollerJump disabled>3 new entries ↓</Bootstrap232MessageScrollerJump>
-      </Bootstrap232MessageScrollerRoot>
+        </DuostrapMessageScrollerViewport>
+        <DuostrapMessageScrollerJump disabled>3 new entries ↓</DuostrapMessageScrollerJump>
+      </DuostrapMessageScrollerRoot>
     </div>
   );
 }
@@ -810,37 +810,37 @@ import {
   </div>
 </template>
     `),
-    'demo-bootstrap-2-3-2-message-scroller': formatCode(`
+    'demo-duostrap-message-scroller': formatCode(`
 <script setup lang="ts">
 import {
-  Bootstrap232MessageScrollerRoot,
-  Bootstrap232MessageScrollerViewport,
-  Bootstrap232MessageScrollerJump,
+  DuostrapMessageScrollerRoot,
+  DuostrapMessageScrollerViewport,
+  DuostrapMessageScrollerJump,
 } from '../proto-ui/components/vue';
 </script>
 
 <template>
   <div class="h-72 w-full max-w-lg">
-    <Bootstrap232MessageScrollerRoot a11yLabel="Release room messages">
-      <Bootstrap232MessageScrollerViewport>
+    <DuostrapMessageScrollerRoot a11yLabel="Release room messages">
+      <DuostrapMessageScrollerViewport>
         <div class="flex flex-col pb-12">
           <div><strong>Alice</strong>: Database migration finished on staging.</div>
           <div><strong>Bob</strong>: Verified the read replicas caught up cleanly.</div>
         </div>
-      </Bootstrap232MessageScrollerViewport>
-      <Bootstrap232MessageScrollerJump>Jump to latest ↓</Bootstrap232MessageScrollerJump>
-    </Bootstrap232MessageScrollerRoot>
+      </DuostrapMessageScrollerViewport>
+      <DuostrapMessageScrollerJump>Jump to latest ↓</DuostrapMessageScrollerJump>
+    </DuostrapMessageScrollerRoot>
   </div>
 </template>
     `),
-    'demo-bootstrap-2-3-2-message-scroller-live': formatCode(`
+    'demo-duostrap-message-scroller-live': formatCode(`
 <script setup lang="ts">
 import { ref } from 'vue';
 import {
-  Bootstrap232Button,
-  Bootstrap232MessageScrollerRoot,
-  Bootstrap232MessageScrollerViewport,
-  Bootstrap232MessageScrollerJump,
+  DuostrapButton,
+  DuostrapMessageScrollerRoot,
+  DuostrapMessageScrollerViewport,
+  DuostrapMessageScrollerJump,
 } from '../proto-ui/components/vue';
 
 const logs = ref(['[Ops] Deployment window opened at 14:00 UTC.']);
@@ -849,41 +849,41 @@ const logs = ref(['[Ops] Deployment window opened at 14:00 UTC.']);
 <template>
   <div class="flex w-full max-w-lg flex-col gap-3">
     <div class="h-64">
-      <Bootstrap232MessageScrollerRoot a11yLabel="Live operations log">
-        <Bootstrap232MessageScrollerViewport>
+      <DuostrapMessageScrollerRoot a11yLabel="Live operations log">
+        <DuostrapMessageScrollerViewport>
           <div class="flex flex-col pb-12">
             <div v-for="(line, index) in logs" :key="index">{{ line }}</div>
           </div>
-        </Bootstrap232MessageScrollerViewport>
-        <Bootstrap232MessageScrollerJump>Jump to latest ↓</Bootstrap232MessageScrollerJump>
-      </Bootstrap232MessageScrollerRoot>
+        </DuostrapMessageScrollerViewport>
+        <DuostrapMessageScrollerJump>Jump to latest ↓</DuostrapMessageScrollerJump>
+      </DuostrapMessageScrollerRoot>
     </div>
-    <Bootstrap232Button variant="primary" @click="logs.push(\`[CI] Check #\${logs.length + 1} passed.\`)">
+    <DuostrapButton variant="primary" @click="logs.push(\`[CI] Check #\${logs.length + 1} passed.\`)">
       Append message
-    </Bootstrap232Button>
+    </DuostrapButton>
   </div>
 </template>
     `),
-    'demo-bootstrap-2-3-2-message-scroller-disabled': formatCode(`
+    'demo-duostrap-message-scroller-disabled': formatCode(`
 <script setup lang="ts">
 import {
-  Bootstrap232MessageScrollerRoot,
-  Bootstrap232MessageScrollerViewport,
-  Bootstrap232MessageScrollerJump,
+  DuostrapMessageScrollerRoot,
+  DuostrapMessageScrollerViewport,
+  DuostrapMessageScrollerJump,
 } from '../proto-ui/components/vue';
 </script>
 
 <template>
   <div class="h-56 w-full max-w-lg">
-    <Bootstrap232MessageScrollerRoot a11yLabel="Audit log" :newContentCount="3">
-      <Bootstrap232MessageScrollerViewport>
+    <DuostrapMessageScrollerRoot a11yLabel="Audit log" :newContentCount="3">
+      <DuostrapMessageScrollerViewport>
         <div class="flex flex-col pb-12">
           <div>14:01 · Worker pool scaled to 6 instances</div>
           <div>14:11 · Metrics export resumed normally</div>
         </div>
-      </Bootstrap232MessageScrollerViewport>
-      <Bootstrap232MessageScrollerJump :disabled="true">3 new entries ↓</Bootstrap232MessageScrollerJump>
-    </Bootstrap232MessageScrollerRoot>
+      </DuostrapMessageScrollerViewport>
+      <DuostrapMessageScrollerJump :disabled="true">3 new entries ↓</DuostrapMessageScrollerJump>
+    </DuostrapMessageScrollerRoot>
   </div>
 </template>
     `),
@@ -1231,68 +1231,68 @@ export default {
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-message-scroller': formatCode(`
+    'demo-duostrap-message-scroller': formatCode(`
 <template>
   <div class="h-72 w-full max-w-lg">
-    <Bootstrap232MessageScrollerRoot a11yLabel="Release room messages">
-      <Bootstrap232MessageScrollerViewport>
+    <DuostrapMessageScrollerRoot a11yLabel="Release room messages">
+      <DuostrapMessageScrollerViewport>
         <div class="flex flex-col pb-12">
           <div><strong>Alice</strong>: Database migration finished on staging.</div>
           <div><strong>Bob</strong>: Verified the read replicas caught up cleanly.</div>
         </div>
-      </Bootstrap232MessageScrollerViewport>
-      <Bootstrap232MessageScrollerJump>Jump to latest ↓</Bootstrap232MessageScrollerJump>
-    </Bootstrap232MessageScrollerRoot>
+      </DuostrapMessageScrollerViewport>
+      <DuostrapMessageScrollerJump>Jump to latest ↓</DuostrapMessageScrollerJump>
+    </DuostrapMessageScrollerRoot>
   </div>
 </template>
 
 <script>
 import {
-  Bootstrap232MessageScrollerRoot,
-  Bootstrap232MessageScrollerViewport,
-  Bootstrap232MessageScrollerJump,
+  DuostrapMessageScrollerRoot,
+  DuostrapMessageScrollerViewport,
+  DuostrapMessageScrollerJump,
 } from '../proto-ui/components/vue2';
 
 export default {
   components: {
-    Bootstrap232MessageScrollerRoot,
-    Bootstrap232MessageScrollerViewport,
-    Bootstrap232MessageScrollerJump,
+    DuostrapMessageScrollerRoot,
+    DuostrapMessageScrollerViewport,
+    DuostrapMessageScrollerJump,
   },
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-message-scroller-live': formatCode(`
+    'demo-duostrap-message-scroller-live': formatCode(`
 <template>
   <div class="flex w-full max-w-lg flex-col gap-3">
     <div class="h-64">
-      <Bootstrap232MessageScrollerRoot a11yLabel="Live operations log">
-        <Bootstrap232MessageScrollerViewport>
+      <DuostrapMessageScrollerRoot a11yLabel="Live operations log">
+        <DuostrapMessageScrollerViewport>
           <div class="flex flex-col pb-12">
             <div v-for="(line, index) in logs" :key="index">{{ line }}</div>
           </div>
-        </Bootstrap232MessageScrollerViewport>
-        <Bootstrap232MessageScrollerJump>Jump to latest ↓</Bootstrap232MessageScrollerJump>
-      </Bootstrap232MessageScrollerRoot>
+        </DuostrapMessageScrollerViewport>
+        <DuostrapMessageScrollerJump>Jump to latest ↓</DuostrapMessageScrollerJump>
+      </DuostrapMessageScrollerRoot>
     </div>
-    <Bootstrap232Button variant="primary" @click="append">Append message</Bootstrap232Button>
+    <DuostrapButton variant="primary" @click="append">Append message</DuostrapButton>
   </div>
 </template>
 
 <script>
 import {
-  Bootstrap232Button,
-  Bootstrap232MessageScrollerRoot,
-  Bootstrap232MessageScrollerViewport,
-  Bootstrap232MessageScrollerJump,
+  DuostrapButton,
+  DuostrapMessageScrollerRoot,
+  DuostrapMessageScrollerViewport,
+  DuostrapMessageScrollerJump,
 } from '../proto-ui/components/vue2';
 
 export default {
   components: {
-    Bootstrap232Button,
-    Bootstrap232MessageScrollerRoot,
-    Bootstrap232MessageScrollerViewport,
-    Bootstrap232MessageScrollerJump,
+    DuostrapButton,
+    DuostrapMessageScrollerRoot,
+    DuostrapMessageScrollerViewport,
+    DuostrapMessageScrollerJump,
   },
   data() {
     return { logs: ['[Ops] Deployment window opened at 14:00 UTC.'] };
@@ -1305,33 +1305,33 @@ export default {
 };
 </script>
     `),
-    'demo-bootstrap-2-3-2-message-scroller-disabled': formatCode(`
+    'demo-duostrap-message-scroller-disabled': formatCode(`
 <template>
   <div class="h-56 w-full max-w-lg">
-    <Bootstrap232MessageScrollerRoot a11yLabel="Audit log" :newContentCount="3">
-      <Bootstrap232MessageScrollerViewport>
+    <DuostrapMessageScrollerRoot a11yLabel="Audit log" :newContentCount="3">
+      <DuostrapMessageScrollerViewport>
         <div class="flex flex-col pb-12">
           <div>14:01 · Worker pool scaled to 6 instances</div>
           <div>14:11 · Metrics export resumed normally</div>
         </div>
-      </Bootstrap232MessageScrollerViewport>
-      <Bootstrap232MessageScrollerJump :disabled="true">3 new entries ↓</Bootstrap232MessageScrollerJump>
-    </Bootstrap232MessageScrollerRoot>
+      </DuostrapMessageScrollerViewport>
+      <DuostrapMessageScrollerJump :disabled="true">3 new entries ↓</DuostrapMessageScrollerJump>
+    </DuostrapMessageScrollerRoot>
   </div>
 </template>
 
 <script>
 import {
-  Bootstrap232MessageScrollerRoot,
-  Bootstrap232MessageScrollerViewport,
-  Bootstrap232MessageScrollerJump,
+  DuostrapMessageScrollerRoot,
+  DuostrapMessageScrollerViewport,
+  DuostrapMessageScrollerJump,
 } from '../proto-ui/components/vue2';
 
 export default {
   components: {
-    Bootstrap232MessageScrollerRoot,
-    Bootstrap232MessageScrollerViewport,
-    Bootstrap232MessageScrollerJump,
+    DuostrapMessageScrollerRoot,
+    DuostrapMessageScrollerViewport,
+    DuostrapMessageScrollerJump,
   },
 };
 </script>

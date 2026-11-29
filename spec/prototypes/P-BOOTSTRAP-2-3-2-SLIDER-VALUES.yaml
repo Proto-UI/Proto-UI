@@ -1,10 +1,10 @@
 id: P-BOOTSTRAP-2-3-2-SLIDER-VALUES
 type: prototype
 title: Bootstrap 2.3.2 Slider Values family projection
-status: draft
+status: removed
 since: 0.3.0-alpha.1
 lifecycleRationale:
-  en: Draft catalog relation for an implemented family projection against the pinned Bootstrap 2.3.2 vocabulary. Stable admission requires real consumers, browser/native evidence and independent review; source presence and private package availability are not release or conformance admission.
+  en: Rebranded from bootstrap-2-3-2 to duostrap to avoid Bootstrap trademark ambiguity while retaining upstream attribution in LICENSE-BOOTSTRAP and THIRD_PARTY_NOTICES.md; replaced by P-DUOSTRAP-SLIDER-VALUES.
 summary: Six indexed Slider Values parts as a separate multi-value family over the Base additive owner.
 statement:
   en: The Prototypes invoke asSliderValuesRoot, asSliderValuesTrack, asSliderValuesThumb, asSliderValuesIndicator, asSliderValuesLabel and asSliderValuesValue once each. Values Root remains the sole unwrapped owner; Thumbs select sorted display slots and Track inherits the shared-origin input consumer. The scalar family is untouched.
@@ -17,7 +17,7 @@ criteria:
       en: Values parts borrow the scalar track/indicator/thumb vocabulary where the family paint maps real derived facts; family paint never invents pointer capture or measurement ownership.
   - id: P-BOOTSTRAP-2-3-2-SLIDER-VALUES-BOUNDARY
     text:
-      en: 'Values Track and grouped Field behavior inherit the Base public contract. Native input and Compiler acceptance remain separate prerequisites recorded on P-BASE-SLIDER-VALUES; this experimental family has no new acceptance from shared implementation alone. Exact-head browser, native, assistive-technology and Compiler evidence plus independent review remain open; the package is private and source-only. Catalog presence is a draft relation, not acceptance.'
+      en: Values Track and grouped Field behavior inherit the Base public contract. Native input and Compiler acceptance remain separate prerequisites recorded on P-BASE-SLIDER-VALUES; this experimental family has no new acceptance from shared implementation alone. Exact-head browser, native, assistive-technology and Compiler evidence plus independent review remain open; the package is private and source-only. Catalog presence is a draft relation, not acceptance.
   - id: P-BOOTSTRAP-2-3-2-SLIDER-VALUES-CLOSURE
     text:
       en: All family appearance is authored through feedback tokens and Rules with explicit finite physical translation; no website-only CSS, Glyphicons, upstream JavaScript or Adapter component-name dispatch may supply default intent.
@@ -31,7 +31,8 @@ inherits:
     - P-BASE-SLIDER-VALUES
 verifies:
   tests:
-    - T-BOOTSTRAP-2-3-2-SLIDER-VALUES-0001
+    - id: T-BOOTSTRAP-2-3-2-SLIDER-VALUES-0001
+      until: 0.3.0
     - T-SLIDER-VALUES-RUNTIME-0001
 openQuestions:
   - id: P-BOOTSTRAP-2-3-2-SLIDER-VALUES-Q-POINTER
@@ -39,21 +40,18 @@ openQuestions:
       en: When do public pointer-origin/session association, grouped Field control and native/Compiler evidence admit the remaining Values scope?
     blocks:
       - activation:P-BOOTSTRAP-2-3-2-SLIDER-VALUES
-sources:
-  - path: packages/prototypes/bootstrap-2-3-2/src/slider/values-root.proto.ts
-  - path: packages/prototypes/bootstrap-2-3-2/src/slider/values-track.proto.ts
-  - path: packages/prototypes/bootstrap-2-3-2/src/slider/values-thumb.proto.ts
-  - path: packages/prototypes/bootstrap-2-3-2/src/slider/values-indicator.proto.ts
-  - path: packages/prototypes/bootstrap-2-3-2/src/slider/values-label.proto.ts
-  - path: packages/prototypes/bootstrap-2-3-2/src/slider/values-value.proto.ts
-  - path: packages/prototypes/bootstrap-2-3-2/src/slider/index.ts
 revisions:
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Bootstrap 2.3.2 Slider Values family projection cataloged as a draft family projection over the implemented source slice.
+  - version: 0.3.0
+    change: removed
+    summary: Rebranded from bootstrap-2-3-2 to duostrap; replaced by P-DUOSTRAP-SLIDER-VALUES.
 tags:
   - prototype
   - bootstrap-2-3-2
   - slider
   - values
   - draft
+removedSince: 0.3.0
+replacedBy: P-DUOSTRAP-SLIDER-VALUES

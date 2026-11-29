@@ -27,9 +27,9 @@ const FAMILIES: Record<string, FamilyCodeMeta> = {
     hasLastInSection: true,
     hasDestructiveItem: true,
   },
-  'bootstrap-2-3-2': {
-    prefix: 'bootstrap-2-3-2',
-    pkg: '@proto.ui/prototypes-bootstrap-2-3-2',
+  'duostrap': {
+    prefix: 'duostrap',
+    pkg: '@proto.ui/prototypes-duostrap',
     componentPrefix: 'Bootstrap',
   },
   'liquid-glass': {
@@ -603,34 +603,34 @@ ${scriptBlock}
 
 const bootstrapVariantsWc = formatCode(`
 <div class="w-full overflow-x-auto">
-  <bootstrap-2-3-2-table-root bordered>
-    <bootstrap-2-3-2-table-caption>Service health summary</bootstrap-2-3-2-table-caption>
-    <bootstrap-2-3-2-table-row section="header">
-      <bootstrap-2-3-2-table-header-cell header-key="service" header-kind="column" condensed>Service</bootstrap-2-3-2-table-header-cell>
-      <bootstrap-2-3-2-table-header-cell header-key="region" header-kind="column" condensed bordered>Region</bootstrap-2-3-2-table-header-cell>
-      <bootstrap-2-3-2-table-header-cell header-key="status" header-kind="column" condensed bordered>Status</bootstrap-2-3-2-table-header-cell>
-    </bootstrap-2-3-2-table-row>
-    <bootstrap-2-3-2-table-row hoverable tone="info">
-      <bootstrap-2-3-2-table-header-cell header-key="billing" header-kind="row" condensed>Billing</bootstrap-2-3-2-table-header-cell>
-      <bootstrap-2-3-2-table-cell condensed bordered>eu-west-1</bootstrap-2-3-2-table-cell>
-      <bootstrap-2-3-2-table-cell condensed bordered>Maintenance scheduled</bootstrap-2-3-2-table-cell>
-    </bootstrap-2-3-2-table-row>
-    <bootstrap-2-3-2-table-row hoverable tone="warning">
-      <bootstrap-2-3-2-table-header-cell header-key="webhooks" header-kind="row" condensed>Webhooks</bootstrap-2-3-2-table-header-cell>
-      <bootstrap-2-3-2-table-cell condensed bordered>us-west-2</bootstrap-2-3-2-table-cell>
-      <bootstrap-2-3-2-table-cell condensed bordered>Elevated latency</bootstrap-2-3-2-table-cell>
-    </bootstrap-2-3-2-table-row>
-    <bootstrap-2-3-2-table-row hoverable striped>
-      <bootstrap-2-3-2-table-header-cell header-key="archive" header-kind="row" condensed>Cold Archive</bootstrap-2-3-2-table-header-cell>
-      <bootstrap-2-3-2-table-cell condensed bordered>ap-east-1</bootstrap-2-3-2-table-cell>
-      <bootstrap-2-3-2-table-cell condensed bordered>Sync retrying</bootstrap-2-3-2-table-cell>
-    </bootstrap-2-3-2-table-row>
-    <bootstrap-2-3-2-table-row hoverable tone="error">
-      <bootstrap-2-3-2-table-header-cell header-key="smtp" header-kind="row" condensed>SMTP Relay</bootstrap-2-3-2-table-header-cell>
-      <bootstrap-2-3-2-table-cell condensed bordered>eu-central-1</bootstrap-2-3-2-table-cell>
-      <bootstrap-2-3-2-table-cell condensed bordered>Degraded delivery</bootstrap-2-3-2-table-cell>
-    </bootstrap-2-3-2-table-row>
-  </bootstrap-2-3-2-table-root>
+  <duostrap-table-root bordered>
+    <duostrap-table-caption>Service health summary</duostrap-table-caption>
+    <duostrap-table-row section="header">
+      <duostrap-table-header-cell header-key="service" header-kind="column" condensed>Service</duostrap-table-header-cell>
+      <duostrap-table-header-cell header-key="region" header-kind="column" condensed bordered>Region</duostrap-table-header-cell>
+      <duostrap-table-header-cell header-key="status" header-kind="column" condensed bordered>Status</duostrap-table-header-cell>
+    </duostrap-table-row>
+    <duostrap-table-row hoverable tone="info">
+      <duostrap-table-header-cell header-key="billing" header-kind="row" condensed>Billing</duostrap-table-header-cell>
+      <duostrap-table-cell condensed bordered>eu-west-1</duostrap-table-cell>
+      <duostrap-table-cell condensed bordered>Maintenance scheduled</duostrap-table-cell>
+    </duostrap-table-row>
+    <duostrap-table-row hoverable tone="warning">
+      <duostrap-table-header-cell header-key="webhooks" header-kind="row" condensed>Webhooks</duostrap-table-header-cell>
+      <duostrap-table-cell condensed bordered>us-west-2</duostrap-table-cell>
+      <duostrap-table-cell condensed bordered>Elevated latency</duostrap-table-cell>
+    </duostrap-table-row>
+    <duostrap-table-row hoverable striped>
+      <duostrap-table-header-cell header-key="archive" header-kind="row" condensed>Cold Archive</duostrap-table-header-cell>
+      <duostrap-table-cell condensed bordered>ap-east-1</duostrap-table-cell>
+      <duostrap-table-cell condensed bordered>Sync retrying</duostrap-table-cell>
+    </duostrap-table-row>
+    <duostrap-table-row hoverable tone="error">
+      <duostrap-table-header-cell header-key="smtp" header-kind="row" condensed>SMTP Relay</duostrap-table-header-cell>
+      <duostrap-table-cell condensed bordered>eu-central-1</duostrap-table-cell>
+      <duostrap-table-cell condensed bordered>Degraded delivery</duostrap-table-cell>
+    </duostrap-table-row>
+  </duostrap-table-root>
 </div>
 `);
 
@@ -758,10 +758,10 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
     'demo-brutalist-table-footer': invoiceWcSnippet(FAMILIES.brutalist, true),
     'demo-brutalist-table-actions': actionsWcSnippet(FAMILIES.brutalist),
 
-    'demo-bootstrap-2-3-2-table': invoiceWcSnippet(FAMILIES['bootstrap-2-3-2'], false),
-    'demo-bootstrap-2-3-2-table-footer': invoiceWcSnippet(FAMILIES['bootstrap-2-3-2'], true),
-    'demo-bootstrap-2-3-2-table-variants': bootstrapVariantsWc,
-    'demo-bootstrap-2-3-2-table-actions': actionsWcSnippet(FAMILIES['bootstrap-2-3-2']),
+    'demo-duostrap-table': invoiceWcSnippet(FAMILIES['duostrap'], false),
+    'demo-duostrap-table-footer': invoiceWcSnippet(FAMILIES['duostrap'], true),
+    'demo-duostrap-table-variants': bootstrapVariantsWc,
+    'demo-duostrap-table-actions': actionsWcSnippet(FAMILIES['duostrap']),
 
     'demo-liquid-glass-table': invoiceWcSnippet(FAMILIES['liquid-glass'], false),
     'demo-liquid-glass-table-footer': invoiceWcSnippet(FAMILIES['liquid-glass'], true),
@@ -778,10 +778,10 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
     'demo-brutalist-table-footer': invoiceReactSnippet(FAMILIES.brutalist, true),
     'demo-brutalist-table-actions': actionsReactSnippet(FAMILIES.brutalist),
 
-    'demo-bootstrap-2-3-2-table': invoiceReactSnippet(FAMILIES['bootstrap-2-3-2'], false),
-    'demo-bootstrap-2-3-2-table-footer': invoiceReactSnippet(FAMILIES['bootstrap-2-3-2'], true),
-    'demo-bootstrap-2-3-2-table-variants': bootstrapVariantsReact,
-    'demo-bootstrap-2-3-2-table-actions': actionsReactSnippet(FAMILIES['bootstrap-2-3-2']),
+    'demo-duostrap-table': invoiceReactSnippet(FAMILIES['duostrap'], false),
+    'demo-duostrap-table-footer': invoiceReactSnippet(FAMILIES['duostrap'], true),
+    'demo-duostrap-table-variants': bootstrapVariantsReact,
+    'demo-duostrap-table-actions': actionsReactSnippet(FAMILIES['duostrap']),
 
     'demo-liquid-glass-table': invoiceReactSnippet(FAMILIES['liquid-glass'], false),
     'demo-liquid-glass-table-footer': invoiceReactSnippet(FAMILIES['liquid-glass'], true),
@@ -798,14 +798,14 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
     'demo-brutalist-table-footer': invoiceVueSnippet(FAMILIES.brutalist, true, false),
     'demo-brutalist-table-actions': actionsVueSnippet(FAMILIES.brutalist, false),
 
-    'demo-bootstrap-2-3-2-table': invoiceVueSnippet(FAMILIES['bootstrap-2-3-2'], false, false),
-    'demo-bootstrap-2-3-2-table-footer': invoiceVueSnippet(
-      FAMILIES['bootstrap-2-3-2'],
+    'demo-duostrap-table': invoiceVueSnippet(FAMILIES['duostrap'], false, false),
+    'demo-duostrap-table-footer': invoiceVueSnippet(
+      FAMILIES['duostrap'],
       true,
       false
     ),
-    'demo-bootstrap-2-3-2-table-variants': bootstrapVariantsVue(false),
-    'demo-bootstrap-2-3-2-table-actions': actionsVueSnippet(FAMILIES['bootstrap-2-3-2'], false),
+    'demo-duostrap-table-variants': bootstrapVariantsVue(false),
+    'demo-duostrap-table-actions': actionsVueSnippet(FAMILIES['duostrap'], false),
 
     'demo-liquid-glass-table': invoiceVueSnippet(FAMILIES['liquid-glass'], false, false),
     'demo-liquid-glass-table-footer': invoiceVueSnippet(FAMILIES['liquid-glass'], true, false),
@@ -822,10 +822,10 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
     'demo-brutalist-table-footer': invoiceVueSnippet(FAMILIES.brutalist, true, true),
     'demo-brutalist-table-actions': actionsVueSnippet(FAMILIES.brutalist, true),
 
-    'demo-bootstrap-2-3-2-table': invoiceVueSnippet(FAMILIES['bootstrap-2-3-2'], false, true),
-    'demo-bootstrap-2-3-2-table-footer': invoiceVueSnippet(FAMILIES['bootstrap-2-3-2'], true, true),
-    'demo-bootstrap-2-3-2-table-variants': bootstrapVariantsVue(true),
-    'demo-bootstrap-2-3-2-table-actions': actionsVueSnippet(FAMILIES['bootstrap-2-3-2'], true),
+    'demo-duostrap-table': invoiceVueSnippet(FAMILIES['duostrap'], false, true),
+    'demo-duostrap-table-footer': invoiceVueSnippet(FAMILIES['duostrap'], true, true),
+    'demo-duostrap-table-variants': bootstrapVariantsVue(true),
+    'demo-duostrap-table-actions': actionsVueSnippet(FAMILIES['duostrap'], true),
 
     'demo-liquid-glass-table': invoiceVueSnippet(FAMILIES['liquid-glass'], false, true),
     'demo-liquid-glass-table-footer': invoiceVueSnippet(FAMILIES['liquid-glass'], true, true),

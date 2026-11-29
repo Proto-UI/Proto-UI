@@ -5,10 +5,10 @@ import { collectProtoStyleTokensFromFiles } from '../../../cli/src/services/prot
 import { renderProtoStyleTokenCss } from '../../../cli/src/services/proto-style-css';
 import * as shadcn from '../../shadcn/src/accordion';
 import * as brutalist from '../../brutalist/src/accordion';
-import * as bootstrap from '../../bootstrap-2-3-2/src/accordion';
+import * as bootstrap from '../../duostrap/src/accordion';
 import * as glass from '../../liquid-glass/src/accordion';
 
-const families = { shadcn, brutalist, 'bootstrap-2-3-2': bootstrap, 'liquid-glass': glass };
+const families = { shadcn, brutalist, 'duostrap': bootstrap, 'liquid-glass': glass };
 const flush = async () => {
   for (let i = 0; i < 12; i++) await Promise.resolve();
 };
@@ -169,10 +169,10 @@ describe('Accordion component-specific recipe source closure', () => {
       root.append(item);
       document.body.append(root);
       await flush();
-      // bootstrap-2-3-2 deliberately renders no chevron: the pinned recipe has
+      // duostrap deliberately renders no chevron: the pinned recipe has
       // no disclosure glyph, so the trigger must contain only caller content.
       const glyph = trigger.querySelector('svg');
-      if (family === 'bootstrap-2-3-2') {
+      if (family === 'duostrap') {
         expect(glyph).toBeNull();
       } else {
         expect(glyph!.getAttribute('width')).toBe(
@@ -201,10 +201,10 @@ describe('Accordion component-specific recipe source closure', () => {
         path.resolve(`packages/prototypes/${family}/src/accordion/trigger.proto.ts`),
       ]);
       // Per-family chevron and disabled-paint law: shadcn/brutalist keep a
-      // shrinking glyph frame and 50% disabled opacity; bootstrap-2-3-2 has no
+      // shrinking glyph frame and 50% disabled opacity; duostrap has no
       // chevron and uses the pinned 65% disabled opacity; liquid-glass
       // withdraws optical elevation instead of dimming the control.
-      if (family === 'bootstrap-2-3-2') {
+      if (family === 'duostrap') {
         expect(collected).not.toContain('shrink-0');
         expect(collected).toContain('data-[disabled]:opacity-65');
       } else if (family === 'liquid-glass') {

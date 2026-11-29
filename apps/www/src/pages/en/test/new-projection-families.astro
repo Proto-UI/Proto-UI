@@ -1,14 +1,14 @@
 ---
 import { renderProtoStyleTokenCss } from '../../../../../../packages/cli/src/services/proto-style-css';
 import { DRAFT_FAMILY_STYLE_TOKENS } from '../../../../../../packages/cli/src/generated/draft-family-style-tokens';
-import { renderThemeCss as bootstrapTheme } from '../../../../../../packages/prototypes/bootstrap-2-3-2/src/theme';
+import { renderThemeCss as bootstrapTheme } from '../../../../../../packages/prototypes/duostrap/src/theme';
 import { renderThemeCss as glassTheme } from '../../../../../../packages/prototypes/liquid-glass/src/theme';
-const families = ['bootstrap-2-3-2', 'liquid-glass'];
+const families = ['duostrap', 'liquid-glass'];
 const tokens = [...new Set(Object.values(DRAFT_FAMILY_STYLE_TOKENS).flat())];
 const themeCss =
   bootstrapTheme({
-    lightSelector: '[data-family="bootstrap-2-3-2"]',
-    darkSelector: '[data-theme="dark"] [data-family="bootstrap-2-3-2"]',
+    lightSelector: '[data-family="duostrap"]',
+    darkSelector: '[data-theme="dark"] [data-family="duostrap"]',
   }) +
   glassTheme({
     lightSelector: '[data-family="liquid-glass"]',
@@ -38,7 +38,7 @@ const themeCss =
           Real Base Button projections through four Web adapters. No website reset or component CSS.
         </p>
         <p class="scope">
-          Bootstrap 2.3.2: seven-color, four-size controls. Liquid Glass: opaque accessibility
+          Duostrap: seven-color, four-size controls. Liquid Glass: opaque accessibility
           fallback only; translucent material remains pending #793. Neither row establishes native
           or Prototype Compiler support.
         </p>
@@ -49,7 +49,7 @@ const themeCss =
             <h2>
               {family === 'liquid-glass'
                 ? 'Liquid Glass · opaque fallback'
-                : 'Bootstrap 2.3.2 · classic raised controls'}
+                : 'Duostrap · classic raised controls'}
             </h2>
             <div class="runtime-grid">
               {['wc', 'react', 'vue', 'vue2'].map((runtime) => (
@@ -75,7 +75,7 @@ const themeCss =
       }
     </main>
     <script>
-      import bootstrapButton from '@proto.ui/prototypes-bootstrap-2-3-2/button';
+      import bootstrapButton from '@proto.ui/prototypes-duostrap/button';
       import glassButton from '@proto.ui/prototypes-liquid-glass/button';
       import { registerPrototype } from '../../../components/PrototypePreviewer/registry';
       import { renderDemo } from '../../../components/PrototypePreviewer/demo-renderer';
@@ -99,15 +99,15 @@ const themeCss =
           updates.clear();
         },
       };
-      const families = ['bootstrap-2-3-2', 'liquid-glass'];
-      registerPrototype('bootstrap-2-3-2-button', bootstrapButton);
+      const families = ['duostrap', 'liquid-glass'];
+      registerPrototype('duostrap-button', bootstrapButton);
       registerPrototype('liquid-glass-button', glassButton);
       async function mount() {
         for (const family of families) {
           for (const runtime of ['wc', 'react', 'vue', 'vue2'] as RuntimeId[]) {
             const key = `${family}-${runtime}`;
             const host = document.querySelector<HTMLElement>(`[data-runtime-host="${key}"]`)!;
-            const isBootstrap = family === 'bootstrap-2-3-2';
+            const isBootstrap = family === 'duostrap';
             const demo: DemoSpec = {
               type: 'demo',
               root: {

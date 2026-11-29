@@ -36,6 +36,9 @@ verifies:
 sources:
   - path: packages/prototypes/liquid-glass/src/combobox/
   - path: packages/prototypes/liquid-glass/src/combobox/index.ts
+  - path: packages/prototypes/liquid-glass/src/combobox/chips.proto.ts
+  - path: packages/prototypes/liquid-glass/src/combobox/chip.proto.ts
+  - path: packages/prototypes/liquid-glass/src/combobox/chip-remove.proto.ts
   - path: https://developer.apple.com/design/human-interface-guidelines/materials
     label: Apple HIG Materials design reference only
 revisions:

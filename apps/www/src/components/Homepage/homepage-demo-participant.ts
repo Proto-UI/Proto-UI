@@ -91,8 +91,8 @@ export function homepageDemoParticipant(
         family: () =>
           root.dataset.projectionFamily === 'brutalist'
             ? 'brutalist'
-            : root.dataset.projectionFamily === 'bootstrap-2-3-2'
-              ? 'bootstrap-2-3-2'
+            : root.dataset.projectionFamily === 'duostrap'
+              ? 'duostrap'
               : 'shadcn',
         ...actions,
       })

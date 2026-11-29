@@ -16,7 +16,7 @@ afterEach(async () => {
 const POPOVER_DEMOS = [
   { demoId: 'demo-shadcn-popover', defaults: ['100%', '300px', '25px', 'none'] },
   { demoId: 'demo-brutalist-popover', defaults: ['100%', '300px', '25px', 'none'] },
-  { demoId: 'demo-bootstrap-2-3-2-popover', defaults: ['100%', '25px'] },
+  { demoId: 'demo-duostrap-popover', defaults: ['100%', '25px'] },
   { demoId: 'demo-liquid-glass-popover', defaults: ['100%', '300px', '25px'] },
 ] as const;
 

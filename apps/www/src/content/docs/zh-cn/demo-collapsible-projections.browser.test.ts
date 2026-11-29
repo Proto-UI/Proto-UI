@@ -22,7 +22,7 @@ import {
 } from './collapsible-focus-observation';
 import { probeCollapsibleFocusPaths } from './collapsible-focus-path-probe';
 
-const FAMILIES = ['shadcn', 'brutalist', 'bootstrap-2-3-2', 'liquid-glass'] as const;
+const FAMILIES = ['shadcn', 'brutalist', 'duostrap', 'liquid-glass'] as const;
 const route = (family: string, language = 'en') =>
   `/${language}/ui-libraries/${family}${family === 'brutalist' ? '/components' : ''}/collapsible/`;
 let browser: Browser;
@@ -801,8 +801,8 @@ for (const family of FAMILIES) {
             // Bootstrap animates a zero-padding Content host; the authored
             // inner body owns its 15px inset and 1px divider throughout motion.
             const contentBody =
-              family === 'bootstrap-2-3-2' ? contentHost.locator(':scope > div') : contentHost;
-            if (family === 'bootstrap-2-3-2') {
+              family === 'duostrap' ? contentHost.locator(':scope > div') : contentHost;
+            if (family === 'duostrap') {
               expect(await contentBody.count()).toBe(1);
               expect(await contentHost.evaluate((node) => getComputedStyle(node).padding)).toBe(
                 '0px'

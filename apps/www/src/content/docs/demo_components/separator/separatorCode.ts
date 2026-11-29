@@ -80,19 +80,19 @@ function buildFamilySnippets(cfg: FamilyCodeConfig) {
 
   const heroBoxClass = cfg.cardClass ?? 'flex w-full max-w-sm flex-col gap-4 text-sm';
   const verticalBoxClass =
-    cfg.prefix === 'demo-bootstrap-2-3-2-separator'
+    cfg.prefix === 'demo-duostrap-separator'
       ? 'flex h-9 items-center gap-4 rounded border border-[#e3e3e3] bg-[#f5f5f5] px-4 py-2 text-sm text-[#333333]'
       : cfg.prefix === 'demo-liquid-glass-separator'
         ? 'flex h-10 items-center gap-4 rounded-xl bg-background/75 px-4 py-2 text-sm shadow-sm ring-1 ring-border/50 backdrop-blur-md'
         : 'flex h-5 items-center gap-4 text-sm';
   const menuBoxClass =
-    cfg.prefix === 'demo-bootstrap-2-3-2-separator'
+    cfg.prefix === 'demo-duostrap-separator'
       ? 'flex items-center gap-3 rounded border border-[#e3e3e3] bg-[#f5f5f5] px-4 py-3 text-sm text-[#333333] md:gap-4'
       : cfg.prefix === 'demo-liquid-glass-separator'
         ? 'flex items-center gap-3 rounded-xl bg-background/75 px-4 py-3 text-sm shadow-sm ring-1 ring-border/50 backdrop-blur-md md:gap-4'
         : 'flex items-center gap-2 text-sm md:gap-4';
   const listBoxClass =
-    cfg.prefix === 'demo-bootstrap-2-3-2-separator'
+    cfg.prefix === 'demo-duostrap-separator'
       ? 'flex w-full max-w-sm flex-col gap-2.5 rounded border border-[#e3e3e3] bg-[#f5f5f5] p-4 text-sm text-[#333333]'
       : cfg.prefix === 'demo-liquid-glass-separator'
         ? 'flex flex-col gap-2.5 rounded-xl bg-background/75 p-4 text-sm shadow-sm ring-1 ring-border/50 backdrop-blur-md'
@@ -296,8 +296,8 @@ const brutalist = buildFamilySnippets({
 });
 
 const bootstrap = buildFamilySnippets({
-  prefix: 'demo-bootstrap-2-3-2-separator',
-  wcTag: 'wc-bootstrap-2-3-2-separator-root',
+  prefix: 'demo-duostrap-separator',
+  wcTag: 'wc-duostrap-separator-root',
   componentName: 'BootstrapSeparatorRoot',
   cardClass:
     'flex w-full max-w-sm flex-col gap-4 rounded border border-[#e3e3e3] bg-[#f5f5f5] p-4 text-sm text-[#333333]',

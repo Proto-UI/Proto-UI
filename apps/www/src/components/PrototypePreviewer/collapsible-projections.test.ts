@@ -5,7 +5,7 @@ import { loadPrototype } from './prototype-modules';
 import { getPrototype } from './registry';
 import shadcn from '../../content/docs/demo-shadcn-collapsible.demo';
 import brutalist from '../../content/docs/demo-brutalist-collapsible.demo';
-import bootstrap from '../../content/docs/demo-bootstrap-2-3-2-collapsible.demo';
+import bootstrap from '../../content/docs/demo-duostrap-collapsible.demo';
 import glass from '../../content/docs/demo-liquid-glass-collapsible.demo';
 
 it('keeps the Liquid disclosure demo in one track bounded by its actual preview width', () => {
@@ -18,7 +18,7 @@ it('keeps the Liquid disclosure demo in one track bounded by its actual preview 
 for (const [family, demo] of [
   ['shadcn', shadcn],
   ['brutalist', brutalist],
-  ['bootstrap-2-3-2', bootstrap],
+  ['duostrap', bootstrap],
   ['liquid-glass', glass],
 ] as const) {
   describe(`${family}: real Collapsible DemoSpec`, () => {

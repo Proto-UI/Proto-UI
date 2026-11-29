@@ -5,7 +5,7 @@ import type {
   DemoSurfaceStyle,
 } from '@/components/PrototypePreviewer/demo-types';
 
-type TableFamily = 'shadcn' | 'brutalist' | 'bootstrap-2-3-2' | 'liquid-glass';
+type TableFamily = 'shadcn' | 'brutalist' | 'duostrap' | 'liquid-glass';
 type TablePart = 'root' | 'caption' | 'row' | 'header-cell' | 'cell';
 
 interface InvoiceRecord {
@@ -123,7 +123,7 @@ function rowSectionProps(
   section: 'header' | 'body' | 'footer',
   lastInSection = false
 ): Record<string, unknown> {
-  if (family === 'bootstrap-2-3-2') {
+  if (family === 'duostrap') {
     return { section };
   }
   return { section, lastInSection };
@@ -360,9 +360,9 @@ export function createTableRtlDemo(family: TableFamily | string): DemoSpec {
   } satisfies DemoSpec;
 }
 
-/** Classic Bootstrap 2.3.2 bordered, striped, hoverable, condensed & contextual row variants. */
+/** Classic Duostrap bordered, striped, hoverable, condensed & contextual row variants. */
 export function createBootstrapTableVariantsDemo(): DemoSpec {
-  const family = 'bootstrap-2-3-2';
+  const family = 'duostrap';
   const rows: Array<{
     key: string;
     service: string;

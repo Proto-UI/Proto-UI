@@ -172,7 +172,7 @@ export function searchCommandParticipant(root: HTMLElement): SearchCommandPartic
     const isHeaderOpen = command === 'open' && !!root.closest('[data-site-header]');
     const props = isHeaderOpen
       ? headerButtonProps(family, 'default')
-      : family === 'bootstrap-2-3-2'
+      : family === 'duostrap'
         ? { variant: 'default', size: command === 'open' ? 'default' : 'small' }
         : {
             variant:
