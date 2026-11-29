@@ -139,14 +139,22 @@ function outgoingEdges(block: Block): OutgoingEdge[] {
   }
 }
 
+const VISIBLE_PARAM_SOURCE = '\0visible-param';
+const HIDDEN_PARAM_SOURCE = '\0hidden-param';
+const EMPTY_PARAM_SOURCES: ReadonlySet<string> = new Set();
+const VISIBLE_PARAM_SOURCES: ReadonlySet<string> = new Set([VISIBLE_PARAM_SOURCE]);
+const HIDDEN_PARAM_SOURCES: ReadonlySet<string> = new Set([HIDDEN_PARAM_SOURCE]);
+
 class BodyVerifier {
   readonly #body: ComponentBody;
   readonly #fns: ReadonlyMap<string, Behavior>;
   readonly #view: ViewFacts = { regions: [], activations: [], unconnected: [] };
   readonly #reachableBlocksCache = new Map<string, readonly Block[]>();
+  /** Per behavior, entry-reachable blocks that can commit their current segment (reach return or await without a must-fail invoke). */
+  readonly #committingBlocks = new Map<string, Set<string>>();
   /** Action and task behaviors reachable from live component entrypoints. */
   readonly #reachableBehaviors = new Set<string>();
-  /** Owned tasks that have at least one reachable `start` instruction. */
+  /** Owned tasks that have at least one reachable, committable `start` instruction. */
   readonly #startableTasks = new Set<string>();
   /** Read by a view region, public projection or Context provider: visible to the user or host. */
   readonly #visible = new Set<string>();
@@ -160,6 +168,7 @@ class BodyVerifier {
     this.#body = body;
     this.#fns = new Map(body.behaviors.map((fn) => [fn.binding.id, fn]));
     collectView(body.view, this.#view);
+    this.#computeCanCommit();
     this.#computeReachability();
     this.#settle();
   }
@@ -170,6 +179,14 @@ class BodyVerifier {
 
   #deps(id: string): readonly string[] {
     return this.#fns.get(id)?.dependencies ?? [];
+  }
+
+  #canCommitBlock(fnId: string, blockId: string): boolean {
+    return this.#committingBlocks.get(fnId)?.has(blockId) ?? false;
+  }
+
+  #isVisibleSource(id: string): boolean {
+    return id === VISIBLE_PARAM_SOURCE || this.#visible.has(id);
   }
 
   /** Entry-reachable CFG blocks of one behavior, following all terminator edges including await resume. */
@@ -198,13 +215,75 @@ class BodyVerifier {
     return order;
   }
 
-  /** Forward reachability from live action entrypoints to invoked helpers and startable tasks. */
+  /** Least fixed point of blocks whose current segment can commit rather than unconditionally rolling back via fail. */
+  #computeCanCommit(): void {
+    for (const fn of this.#body.behaviors) {
+      if (fn.phase === 'action' || fn.phase === 'task') {
+        this.#committingBlocks.set(fn.binding.id, new Set());
+      }
+    }
+    let changed = true;
+    while (changed) {
+      changed = false;
+      for (const fn of this.#body.behaviors) {
+        if (fn.phase !== 'action' && fn.phase !== 'task') continue;
+        const committing = this.#committingBlocks.get(fn.binding.id)!;
+        for (const block of this.#reachableBlocks(fn)) {
+          if (committing.has(block.id)) continue;
+          const blockedByMustFailInvoke = block.instructions.some((instruction) => {
+            if (instruction.kind !== 'invoke') return false;
+            const callee = this.#fns.get(instruction.fn);
+            return callee !== undefined && !this.#canCommitBlock(callee.binding.id, callee.entry);
+          });
+          if (blockedByMustFailInvoke) continue;
+          const commits =
+            block.end.kind === 'return' ||
+            block.end.kind === 'await' ||
+            (block.end.kind !== 'fail' &&
+              outgoingEdges(block).some((next) => committing.has(next.edge.block)));
+          if (commits) {
+            committing.add(block.id);
+            changed = true;
+          }
+        }
+      }
+    }
+  }
+
+  /** Forward reachability from live entrypoints to invoked helpers and committably startable tasks. */
   #computeReachability(): void {
-    const queue: string[] = [
+    const roots = [
       ...this.#body.created,
       ...this.#body.actions.map((item) => item.fn),
       ...this.#view.activations.map((element) => element.activate!),
     ];
+    // Pass 1: discover tasks reachable through segments that can commit (a start on a segment
+    // that always rolls back via fail never launches the task).
+    const committingBehaviors = new Set<string>(roots);
+    const commitQueue = [...roots];
+    for (let i = 0; i < commitQueue.length; i++) {
+      const fn = this.#fns.get(commitQueue[i]!);
+      if (!fn) continue;
+      for (const block of this.#reachableBlocks(fn)) {
+        if (!this.#canCommitBlock(fn.binding.id, block.id)) continue;
+        for (const instruction of block.instructions) {
+          if (instruction.kind === 'invoke') {
+            if (!committingBehaviors.has(instruction.fn)) {
+              committingBehaviors.add(instruction.fn);
+              commitQueue.push(instruction.fn);
+            }
+          } else if (instruction.kind === 'start') {
+            this.#startableTasks.add(instruction.task);
+            if (!committingBehaviors.has(instruction.task)) {
+              committingBehaviors.add(instruction.task);
+              commitQueue.push(instruction.task);
+            }
+          }
+        }
+      }
+    }
+    // Pass 2: all reachable actions/helpers and startable tasks.
+    const queue = [...roots, ...this.#startableTasks];
     for (const id of queue) this.#reachableBehaviors.add(id);
     for (let i = 0; i < queue.length; i++) {
       const fn = this.#fns.get(queue[i]!);
@@ -215,12 +294,6 @@ class BodyVerifier {
             if (!this.#reachableBehaviors.has(instruction.fn)) {
               this.#reachableBehaviors.add(instruction.fn);
               queue.push(instruction.fn);
-            }
-          } else if (instruction.kind === 'start') {
-            this.#startableTasks.add(instruction.task);
-            if (!this.#reachableBehaviors.has(instruction.task)) {
-              this.#reachableBehaviors.add(instruction.task);
-              queue.push(instruction.task);
             }
           }
         }
@@ -242,9 +315,9 @@ class BodyVerifier {
     // of an effective behavior. Iterate to a fixpoint over reachable blocks of
     // reachable actions and startable tasks.
     let changed = true;
-    const observe = (value: Value, fn: Behavior) => {
+    const observe = (value: Value, fn: Behavior, block: Block) => {
       const sources = new Set<string>();
-      this.#valueSources(value, fn, sources, new Set());
+      this.#valueSources(value, fn, block, undefined, sources, new Set());
       for (const id of sources) {
         if (!this.#observed.has(id)) {
           this.#observed.add(id);
@@ -265,22 +338,28 @@ class BodyVerifier {
               case 'write':
                 if (this.#observed.has(instruction.target)) {
                   acts = true;
-                  observe(instruction.value, fn);
+                  observe(instruction.value, fn, block);
                 }
                 break;
               case 'emit':
                 acts = true;
-                observe(instruction.value, fn);
+                observe(instruction.value, fn, block);
                 break;
               case 'start':
-              case 'invoke': {
-                const target = instruction.kind === 'start' ? instruction.task : instruction.fn;
-                if (this.#effective.has(target)) {
+                if (
+                  this.#canCommitBlock(fn.binding.id, block.id) &&
+                  this.#effective.has(instruction.task)
+                ) {
                   acts = true;
-                  for (const arg of instruction.args) observe(arg, fn);
+                  for (const arg of instruction.args) observe(arg, fn, block);
                 }
                 break;
-              }
+              case 'invoke':
+                if (this.#effective.has(instruction.fn)) {
+                  acts = true;
+                  for (const arg of instruction.args) observe(arg, fn, block);
+                }
+                break;
               case 'cancel':
                 if (
                   this.#startableTasks.has(instruction.task) &&
@@ -295,14 +374,14 @@ class BodyVerifier {
           }
           if (block.end.kind === 'await') {
             acts = true;
-            for (const arg of block.end.args) observe(arg, fn);
+            for (const arg of block.end.args) observe(arg, fn, block);
           } else if (block.end.kind === 'fail') {
             acts = true;
           }
         }
         if (!acts) continue;
         for (const block of blocks) {
-          for (const next of outgoingEdges(block)) if (next.guard) observe(next.guard, fn);
+          for (const next of outgoingEdges(block)) if (next.guard) observe(next.guard, fn, block);
         }
         if (!this.#effective.has(fn.binding.id)) {
           this.#effective.add(fn.binding.id);
@@ -312,14 +391,40 @@ class BodyVerifier {
     }
   }
 
-  #guardObservable(guard: Value | undefined, fn: Behavior): boolean {
+  #guardObservable(
+    guard: Value | undefined,
+    fn: Behavior,
+    block: Block,
+    paramSources: readonly ReadonlySet<string>[] | undefined
+  ): boolean {
     if (!guard) return false;
     const sources = new Set<string>();
-    this.#valueSources(guard, fn, sources, new Set());
-    return sources.size > 0 && [...sources].every((id) => this.#visible.has(id));
+    this.#valueSources(guard, fn, block, paramSources, sources, new Set());
+    return sources.size > 0 && [...sources].every((id) => this.#isVisibleSource(id));
   }
 
-  #valueSources(value: Value, fn: Behavior, into: Set<string>, seen: Set<string>): void {
+  #abstractArgSources(
+    arg: Value,
+    fn: Behavior,
+    block: Block,
+    paramSources: readonly ReadonlySet<string>[] | undefined
+  ): ReadonlySet<string> {
+    const sources = new Set<string>();
+    this.#valueSources(arg, fn, block, paramSources, sources, new Set());
+    if (sources.size === 0) return EMPTY_PARAM_SOURCES;
+    return [...sources].every((id) => this.#isVisibleSource(id))
+      ? VISIBLE_PARAM_SOURCES
+      : HIDDEN_PARAM_SOURCES;
+  }
+
+  #valueSources(
+    value: Value,
+    fn: Behavior,
+    block: Block,
+    paramSources: readonly ReadonlySet<string>[] | undefined,
+    into: Set<string>,
+    seen: Set<string>
+  ): void {
     switch (value.kind) {
       case 'prop':
       case 'state':
@@ -328,66 +433,78 @@ class BodyVerifier {
         into.add(value.id);
         return;
       case 'local': {
-        if (seen.has(value.id)) return;
-        seen.add(value.id);
-        const blocks = this.#reachableBlocks(fn);
-        for (const block of blocks) {
-          for (const instruction of block.instructions) {
-            if (instruction.kind === 'let' && instruction.binding.id === value.id) {
-              this.#valueSources(instruction.value, fn, into, seen);
-            }
+        const key = `${block.id}\0${value.id}`;
+        if (seen.has(key)) return;
+        seen.add(key);
+        // 1. Block-local `let` binding in this exact block.
+        for (const instruction of block.instructions) {
+          if (instruction.kind === 'let' && instruction.binding.id === value.id) {
+            this.#valueSources(instruction.value, fn, block, paramSources, into, seen);
+            return;
           }
-          block.params.forEach((param, index) => {
-            if (param.id !== value.id) return;
-            for (const source of blocks) {
-              for (const next of outgoingEdges(source)) {
-                if (next.edge.block !== block.id) continue;
-                // Follow the receiver's implicit-first-parameter convention: presence[present],
-                // match arms and await resume bind param[0] to the implicit edge payload and
-                // shift explicit edge.args by 1.
-                if (next.implicit) {
-                  if (index === 0) {
-                    if (next.implicit.kind === 'value') {
-                      this.#valueSources(next.implicit.value, fn, into, seen);
-                    } else {
-                      into.add(`await:${next.implicit.extern}`);
-                    }
+        }
+        // 2. Block parameter bound on incoming edges from entry-reachable predecessors.
+        const blockParamIndex = block.params.findIndex((param) => param.id === value.id);
+        if (blockParamIndex >= 0) {
+          for (const source of this.#reachableBlocks(fn)) {
+            for (const next of outgoingEdges(source)) {
+              if (next.edge.block !== block.id) continue;
+              // Follow the receiver's implicit-first-parameter convention: presence[present],
+              // match arms and await resume bind param[0] to the implicit edge payload and
+              // shift explicit edge.args by 1.
+              if (next.implicit) {
+                if (blockParamIndex === 0) {
+                  if (next.implicit.kind === 'value') {
+                    this.#valueSources(next.implicit.value, fn, source, paramSources, into, seen);
                   } else {
-                    const arg = next.edge.args[index - 1];
-                    if (arg) this.#valueSources(arg, fn, into, seen);
+                    into.add(`await:${next.implicit.extern}`);
                   }
                 } else {
-                  const arg = next.edge.args[index];
-                  if (arg) this.#valueSources(arg, fn, into, seen);
+                  const arg = next.edge.args[blockParamIndex - 1];
+                  if (arg) this.#valueSources(arg, fn, source, paramSources, into, seen);
                 }
+              } else {
+                const arg = next.edge.args[blockParamIndex];
+                if (arg) this.#valueSources(arg, fn, source, paramSources, into, seen);
               }
             }
-          });
+          }
+          return;
+        }
+        // 3. Behavior formal parameter bound by the caller's invoke/call context.
+        const fnParamIndex = fn.params.findIndex((param) => param.id === value.id);
+        if (fnParamIndex >= 0 && paramSources) {
+          const bound = paramSources[fnParamIndex];
+          if (bound) for (const id of bound) into.add(id);
         }
         return;
       }
       case 'call':
         for (const id of this.#deps(value.fn)) into.add(id);
-        for (const arg of value.args) this.#valueSources(arg, fn, into, seen);
+        for (const arg of value.args) {
+          this.#valueSources(arg, fn, block, paramSources, into, seen);
+        }
         return;
       case 'widen-text':
       case 'tag':
       case 'has-value':
       case 'not':
-        this.#valueSources(value.value, fn, into, seen);
+        this.#valueSources(value.value, fn, block, paramSources, into, seen);
         return;
       case 'member':
-        this.#valueSources(value.value, fn, into, seen);
+        this.#valueSources(value.value, fn, block, paramSources, into, seen);
         return;
       case 'tagged':
-        this.#valueSources(value.payload, fn, into, seen);
+        this.#valueSources(value.payload, fn, block, paramSources, into, seen);
         return;
       case 'record':
-        for (const field of value.fields) this.#valueSources(field.value, fn, into, seen);
+        for (const field of value.fields) {
+          this.#valueSources(field.value, fn, block, paramSources, into, seen);
+        }
         return;
       case 'binary':
-        this.#valueSources(value.left, fn, into, seen);
-        this.#valueSources(value.right, fn, into, seen);
+        this.#valueSources(value.left, fn, block, paramSources, into, seen);
+        this.#valueSources(value.right, fn, block, paramSources, into, seen);
         return;
       default:
         return;
@@ -395,26 +512,35 @@ class BodyVerifier {
   }
 
   /** Summarize both may-act and consequence-free paths over entry-reachable blocks of an action. */
-  #summarizeAction(fnId: string): ActionSummary {
-    const cached = this.#summaries.get(fnId);
+  #summarizeAction(fnId: string, paramSources?: readonly ReadonlySet<string>[]): ActionSummary {
+    const contextKey =
+      paramSources && paramSources.length > 0
+        ? `${fnId}(${paramSources
+            .map((set) =>
+              set === VISIBLE_PARAM_SOURCES ? 'V' : set === HIDDEN_PARAM_SOURCES ? 'H' : 'E'
+            )
+            .join(',')})`
+        : fnId;
+    const cached = this.#summaries.get(contextKey);
     if (cached) return cached;
-    if (this.#summarizing.has(fnId)) {
+    if (this.#summarizing.has(contextKey)) {
       return { mayAct: false, mayBeFree: true, unexplained: null };
     }
     const fn = this.#fns.get(fnId);
     if (!fn) return { mayAct: true, mayBeFree: false, unexplained: null };
-    this.#summarizing.add(fnId);
+    this.#summarizing.add(contextKey);
     try {
       const blocks = new Map(this.#reachableBlocks(fn).map((block) => [block.id, block]));
       if (!blocks.has(fn.entry)) {
         const empty: ActionSummary = { mayAct: false, mayBeFree: true, unexplained: null };
-        this.#summaries.set(fnId, empty);
+        this.#summaries.set(contextKey, empty);
         return empty;
       }
       interface BlockEffect {
         readonly mayAct: boolean;
         readonly mustAct: boolean;
-        readonly lastActingInvoke:
+        readonly anyActingInvoke: boolean;
+        readonly unexplainedInvoke:
           | { readonly fn: string; readonly summary: ActionSummary }
           | undefined;
       }
@@ -424,7 +550,8 @@ class BodyVerifier {
         if (known) return known;
         let mustAct = block.end.kind === 'await' || block.end.kind === 'fail';
         let mayAct = mustAct;
-        let lastActingInvoke: { readonly fn: string; readonly summary: ActionSummary } | undefined;
+        let anyActingInvoke = false;
+        let unexplainedInvoke: { readonly fn: string; readonly summary: ActionSummary } | undefined;
         for (const instruction of block.instructions) {
           switch (instruction.kind) {
             case 'emit':
@@ -438,7 +565,10 @@ class BodyVerifier {
               }
               break;
             case 'start':
-              if (this.#effective.has(instruction.task)) {
+              if (
+                this.#canCommitBlock(fn.binding.id, block.id) &&
+                this.#effective.has(instruction.task)
+              ) {
                 mayAct = true;
                 mustAct = true;
               }
@@ -453,10 +583,16 @@ class BodyVerifier {
               }
               break;
             case 'invoke': {
-              const summary = this.#summarizeAction(instruction.fn);
+              const callArgs = instruction.args.map((arg) =>
+                this.#abstractArgSources(arg, fn, block, paramSources)
+              );
+              const summary = this.#summarizeAction(instruction.fn, callArgs);
               if (summary.mayAct) {
                 mayAct = true;
-                lastActingInvoke = { fn: instruction.fn, summary };
+                anyActingInvoke = true;
+                if (summary.unexplained && !unexplainedInvoke) {
+                  unexplainedInvoke = { fn: instruction.fn, summary };
+                }
               }
               if (!summary.mayBeFree) mustAct = true;
               break;
@@ -465,7 +601,7 @@ class BodyVerifier {
               break;
           }
         }
-        const info: BlockEffect = { mayAct, mustAct, lastActingInvoke };
+        const info: BlockEffect = { mayAct, mustAct, anyActingInvoke, unexplainedInvoke };
         effectCache.set(block.id, info);
         return info;
       };
@@ -513,24 +649,22 @@ class BodyVerifier {
           const nexts = outgoingEdges(block);
           const afterMayAct = nexts.some((next) => mayAct(next.edge.block));
           if (!afterMayAct) {
-            if (info.lastActingInvoke) {
-              const callee = info.lastActingInvoke.summary;
-              if (callee.unexplained) {
-                const suffix = nexts.length
-                  ? [
-                      step(block, nexts[0]!.label, nexts[0]!.edge.block),
-                      ...toEnd(nexts[0]!.edge.block),
-                    ]
-                  : [
-                      `${this.#name(fn.binding.id)}:${block.id} ${block.end.kind} without consequence`,
-                    ];
-                result = [
-                  `${this.#name(fn.binding.id)}:${block.id} invoke ${JSON.stringify(this.#name(info.lastActingInvoke.fn))}`,
-                  ...callee.unexplained,
-                  ...suffix,
-                ];
-              }
-            } else {
+            if (info.unexplainedInvoke) {
+              const callee = info.unexplainedInvoke.summary;
+              const suffix = nexts.length
+                ? [
+                    step(block, nexts[0]!.label, nexts[0]!.edge.block),
+                    ...toEnd(nexts[0]!.edge.block),
+                  ]
+                : [
+                    `${this.#name(fn.binding.id)}:${block.id} ${block.end.kind} without consequence`,
+                  ];
+              result = [
+                `${this.#name(fn.binding.id)}:${block.id} invoke ${JSON.stringify(this.#name(info.unexplainedInvoke.fn))}`,
+                ...callee.unexplained!,
+                ...suffix,
+              ];
+            } else if (!info.anyActingInvoke) {
               result = toEnd(id);
             }
           } else {
@@ -539,7 +673,7 @@ class BodyVerifier {
               if (mayAct(next.edge.block)) {
                 const rest = unexplained(next.edge.block);
                 if (rest) result = [step(block, next.label, next.edge.block), ...rest];
-              } else if (!this.#guardObservable(next.guard, fn)) {
+              } else if (!this.#guardObservable(next.guard, fn, block, paramSources)) {
                 result = [step(block, next.label, next.edge.block), ...toEnd(next.edge.block)];
               }
             }
@@ -553,10 +687,10 @@ class BodyVerifier {
         mayBeFree: mayBeFree(fn.entry),
         unexplained: unexplained(fn.entry),
       };
-      this.#summaries.set(fnId, summary);
+      this.#summaries.set(contextKey, summary);
       return summary;
     } finally {
-      this.#summarizing.delete(fnId);
+      this.#summarizing.delete(contextKey);
     }
   }
 

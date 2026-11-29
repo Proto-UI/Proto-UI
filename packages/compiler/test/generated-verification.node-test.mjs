@@ -464,3 +464,400 @@ test('snapshot-read propagates provenance across chained unwritten initializers'
   assert.match(witness, /shown initialized from first/);
   assert.match(witness, /first initialized from /);
 });
+
+test('cross-block local ID collision does not conflate an unused await resume slot with a later block let', async (t) => {
+  const base = await produce(
+    t,
+    `
+    import { declareExtern, definePrototype, tw } from '@proto.ui/core/authoring';
+    const fetchText = declareExtern<[], string>({
+      name: 'demo.fetchText',
+      effect: 'after-state-commit',
+      lifetime: 'task',
+      async: true,
+      targets: ['react'],
+    });
+    export default definePrototype({ name: 'block-local-collision', setup(def) {
+      const pending = def.state.define<string>('pending', { initialize: () => 'init' });
+      const shown = def.state.define<string>('shown', { initialize: () => 'none' });
+      const worker = def.task<[], void>('worker', { policy: 'latest' }, async (task) => {
+        const saved = task.get(pending);
+        const remote = await task.await(fetchText);
+        task.set(shown, saved === remote ? saved : remote);
+      });
+      const boot = def.action('boot', (run) => { run.start(worker); });
+      def.lifecycle.onCreated(boot);
+      const stage = def.action('stage', (run) => { run.set(pending, 'next'); });
+      def.event.on('press.commit', stage);
+      return (renderer) => renderer.el('button', { style: tw('go') }, [renderer.get(shown)]);
+    } });`
+  );
+  const shownId = base.fields.find((f) => f.binding.name === 'shown').binding.id;
+  const pendingId = base.fields.find((f) => f.binding.name === 'pending').binding.id;
+  const taskId = base.tasks[0].fn;
+  const extId = base.externs[0].binding.id;
+  const span = base.behaviors.find((fn) => fn.binding.id === taskId).binding.source;
+
+  // Negative: `resume` carries `saved` from `pending` but never reads it; a separate `after`
+  // block defines an unrelated `let saved = 'always'` and writes it to `shown`.
+  const collidingIr = structuredClone(base);
+  const collidingTask = collidingIr.behaviors.find((fn) => fn.binding.id === taskId);
+  collidingTask.entry = 'entry';
+  collidingTask.blocks = [
+    {
+      id: 'entry',
+      params: [],
+      instructions: [
+        {
+          kind: 'let',
+          source: span,
+          binding: { id: 'saved', name: 'saved', type: 'text', source: span },
+          value: { kind: 'state', id: pendingId },
+        },
+      ],
+      end: {
+        kind: 'await',
+        source: span,
+        extern: extId,
+        args: [],
+        resume: { block: 'resume', args: [{ kind: 'local', id: 'saved' }] },
+      },
+    },
+    {
+      id: 'resume',
+      params: [
+        { id: 'remote', name: 'remote', type: 'text', source: span },
+        { id: 'saved', name: 'saved', type: 'text', source: span },
+      ],
+      instructions: [],
+      end: { kind: 'jump', source: span, to: { block: 'after', args: [] } },
+    },
+    {
+      id: 'after',
+      params: [],
+      instructions: [
+        {
+          kind: 'let',
+          source: span,
+          binding: { id: 'saved', name: 'saved', type: 'text', source: span },
+          value: { kind: 'text', value: 'always' },
+        },
+        { kind: 'write', source: span, target: shownId, value: { kind: 'local', id: 'saved' } },
+      ],
+      end: { kind: 'return', source: span },
+    },
+  ];
+  validateComponent(collidingIr);
+  const collidingResult = verifyGenerated(collidingIr);
+  assert.equal(collidingResult.rejected, true);
+  assert.deepEqual(summary(collidingResult), [
+    { kind: 'dead-control', severity: 'error' },
+    { kind: 'dead-store', severity: 'warning' },
+  ]);
+  assert.throws(
+    () => validateComponent(collidingIr, { verifyGenerated: true }),
+    GeneratedVerificationError
+  );
+
+  // Positive control: `resume` forwards its `saved` slot to `after` via edge args.
+  const forwardedIr = structuredClone(collidingIr);
+  const forwardedTask = forwardedIr.behaviors.find((fn) => fn.binding.id === taskId);
+  forwardedTask.blocks[1].end = {
+    kind: 'jump',
+    source: span,
+    to: { block: 'after', args: [{ kind: 'local', id: 'saved' }] },
+  };
+  forwardedTask.blocks[2] = {
+    id: 'after',
+    params: [{ id: 'saved', name: 'saved', type: 'text', source: span }],
+    instructions: [
+      { kind: 'write', source: span, target: shownId, value: { kind: 'local', id: 'saved' } },
+    ],
+    end: { kind: 'return', source: span },
+  };
+  validateComponent(forwardedIr);
+  assert.deepEqual(verifyGenerated(forwardedIr).findings, []);
+});
+
+test('invoke binds formal parameters to call-site argument sources for guard observability', async (t) => {
+  const base = await produce(
+    t,
+    `
+    import { definePrototype, tw } from '@proto.ui/core/authoring';
+    export default definePrototype({ name: 'invoke-arg-guard', setup(def) {
+      const props = def.props.define({ locked: { type: 'boolean', default: false } });
+      const hidden = def.state.define<boolean>('hidden', { initialize: () => false });
+      const shown = def.state.define<string>('shown', { initialize: () => 'idle' });
+      const press = def.action('press', (run) => {
+        if (run.get(props.locked)) return;
+        run.set(shown, 'done');
+      });
+      const toggleHidden = def.action('toggleHidden', (run) => {
+        run.set(hidden, !run.get(hidden));
+      });
+      def.expose.action('toggleHidden', toggleHidden);
+      def.event.on('press.commit', press);
+      return (renderer) =>
+        renderer.el('button', { style: tw('go'), disabled: renderer.get(props.locked) }, [
+          renderer.get(shown),
+        ]);
+    } });`
+  );
+  const lockedId = base.props.find((p) => p.name === 'locked').id;
+  const hiddenId = base.fields.find((f) => f.binding.name === 'hidden').binding.id;
+  const shownId = base.fields.find((f) => f.binding.name === 'shown').binding.id;
+  const pressId = base.view.activate;
+  const span = base.behaviors.find((fn) => fn.binding.id === pressId).binding.source;
+
+  const makeWithInvoke = (argValue, twoHop = false) => {
+    const ir = structuredClone(base);
+    const maybeWriteId = 'helper:maybeWrite';
+    const outerId = 'helper:outer';
+    ir.behaviors.push({
+      binding: { id: maybeWriteId, name: 'maybeWrite', type: 'unit', source: span },
+      phase: 'action',
+      params: [{ id: 'flag', name: 'flag', type: 'bool', source: span }],
+      dependencies: [],
+      entry: 'entry',
+      blocks: [
+        {
+          id: 'entry',
+          params: [],
+          instructions: [],
+          end: {
+            kind: 'branch',
+            source: span,
+            condition: { kind: 'local', id: 'flag' },
+            yes: { block: 'skip', args: [] },
+            no: { block: 'act', args: [] },
+          },
+        },
+        { id: 'skip', params: [], instructions: [], end: { kind: 'return', source: span } },
+        {
+          id: 'act',
+          params: [],
+          instructions: [
+            {
+              kind: 'write',
+              source: span,
+              target: shownId,
+              value: { kind: 'text', value: 'done' },
+            },
+          ],
+          end: { kind: 'return', source: span },
+        },
+      ],
+    });
+    if (twoHop) {
+      ir.behaviors.push({
+        binding: { id: outerId, name: 'outer', type: 'unit', source: span },
+        phase: 'action',
+        params: [{ id: 'f', name: 'f', type: 'bool', source: span }],
+        dependencies: [],
+        entry: 'entry',
+        blocks: [
+          {
+            id: 'entry',
+            params: [],
+            instructions: [
+              {
+                kind: 'invoke',
+                source: span,
+                fn: maybeWriteId,
+                args: [{ kind: 'local', id: 'f' }],
+              },
+            ],
+            end: { kind: 'return', source: span },
+          },
+        ],
+      });
+    }
+    const pressFn = ir.behaviors.find((fn) => fn.binding.id === pressId);
+    pressFn.dependencies = [argValue.id];
+    pressFn.entry = 'entry';
+    pressFn.blocks = [
+      {
+        id: 'entry',
+        params: [],
+        instructions: [
+          {
+            kind: 'invoke',
+            source: span,
+            fn: twoHop ? outerId : maybeWriteId,
+            args: [argValue],
+          },
+        ],
+        end: { kind: 'return', source: span },
+      },
+    ];
+    validateComponent(ir);
+    return ir;
+  };
+
+  // Passing visible props.locked explains maybeWrite's no-op branch (1-hop and 2-hop).
+  const visibleOneHop = makeWithInvoke({ kind: 'prop', id: lockedId }, false);
+  assert.deepEqual(
+    verifyGenerated(visibleOneHop).findings.filter((f) => f.kind !== 'dead-store'),
+    []
+  );
+  const visibleTwoHop = makeWithInvoke({ kind: 'prop', id: lockedId }, true);
+  assert.deepEqual(
+    verifyGenerated(visibleTwoHop).findings.filter((f) => f.kind !== 'dead-store'),
+    []
+  );
+
+  // Passing hidden state to the same helper still flags unobserved-branch.
+  const hiddenOneHop = makeWithInvoke({ kind: 'state', id: hiddenId }, false);
+  assert.deepEqual(summary(verifyGenerated(hiddenOneHop)), [
+    { kind: 'unobserved-branch', severity: 'warning' },
+  ]);
+
+  // Real authored source helper passing a projected visible prop through an action helper.
+  const authoredHelper = await produce(
+    t,
+    `
+    import { definePrototype, tw, type ActionContext, type StateHandle } from '@proto.ui/core/authoring';
+    function maybeWrite(run: ActionContext, flag: boolean, shown: StateHandle<string>): void {
+      if (flag) return;
+      run.set(shown, 'done');
+    }
+    export default definePrototype({ name: 'authored-invoke-guard', setup(def) {
+      const props = def.props.define({ locked: { type: 'boolean', default: false } });
+      const shown = def.state.define<string>('shown', { initialize: () => 'idle' });
+      const press = def.action('press', (run) => {
+        maybeWrite(run, run.get(props.locked), shown);
+      });
+      def.event.on('press.commit', press);
+      return (renderer) =>
+        renderer.el('button', { style: tw('go'), disabled: renderer.get(props.locked) }, [
+          renderer.get(shown),
+        ]);
+    } });`
+  );
+  assert.deepEqual(verifyGenerated(authoredHelper).findings, []);
+});
+
+test('cancel-only button is dead when the task is only started on a segment that always rolls back', async (t) => {
+  const base = await produce(
+    t,
+    `
+    import { declareExtern, definePrototype, tw } from '@proto.ui/core/authoring';
+    const fetchText = declareExtern<[], string>({
+      name: 'demo.fetchText',
+      effect: 'after-state-commit',
+      lifetime: 'task',
+      async: true,
+      targets: ['react'],
+    });
+    export default definePrototype({ name: 'rollback-start-cancel', setup(def) {
+      const shown = def.state.define<string>('shown', { initialize: () => 'idle' });
+      const worker = def.task<[], void>('worker', { policy: 'latest' }, async (task) => {
+        const text = await task.await(fetchText);
+        task.set(shown, text);
+      });
+      const startIt = def.action('startIt', (run) => { run.start(worker); });
+      const cancelIt = def.action('cancelIt', (run) => { run.cancel(worker); });
+      def.expose.action('startIt', startIt);
+      def.event.on('press.commit', cancelIt);
+      return (renderer) => renderer.el('button', { style: tw('stop') }, [renderer.get(shown)]);
+    } });`
+  );
+  const startId = base.actions.find((a) => a.name === 'startIt').fn;
+  const workerId = base.tasks[0].fn;
+  const span = base.behaviors.find((fn) => fn.binding.id === startId).binding.source;
+
+  // Direct fail on the only start segment -> task is never startable -> cancel button is dead.
+  const directRollback = structuredClone(base);
+  const directStart = directRollback.behaviors.find((fn) => fn.binding.id === startId);
+  directStart.entry = 'entry';
+  directStart.blocks = [
+    {
+      id: 'entry',
+      params: [],
+      instructions: [{ kind: 'start', source: span, task: workerId, args: [] }],
+      end: { kind: 'fail', source: span, reason: 'always-rollback' },
+    },
+  ];
+  validateComponent(directRollback);
+  assert.deepEqual(summary(verifyGenerated(directRollback)), [
+    { kind: 'dead-control', severity: 'error' },
+  ]);
+
+  // Helper starts task, but the only caller rolls back after invoking it -> cancel button is dead.
+  const callerRollback = structuredClone(base);
+  const startHelperId = 'helper:startWorker';
+  callerRollback.behaviors.push({
+    binding: { id: startHelperId, name: 'startWorker', type: 'unit', source: span },
+    phase: 'action',
+    params: [],
+    dependencies: [],
+    entry: 'entry',
+    blocks: [
+      {
+        id: 'entry',
+        params: [],
+        instructions: [{ kind: 'start', source: span, task: workerId, args: [] }],
+        end: { kind: 'return', source: span },
+      },
+    ],
+  });
+  const callerStart = callerRollback.behaviors.find((fn) => fn.binding.id === startId);
+  callerStart.entry = 'entry';
+  callerStart.blocks = [
+    {
+      id: 'entry',
+      params: [],
+      instructions: [{ kind: 'invoke', source: span, fn: startHelperId, args: [] }],
+      end: { kind: 'fail', source: span, reason: 'caller-rollback' },
+    },
+  ];
+  validateComponent(callerRollback);
+  assert.deepEqual(summary(verifyGenerated(callerRollback)), [
+    { kind: 'dead-control', severity: 'error' },
+  ]);
+
+  // Control: start commits before await even if the resume segment fails -> cancel button stays live.
+  const preAwaitCommit = structuredClone(base);
+  const extId = preAwaitCommit.externs[0].binding.id;
+  const launcherId = 'task:launcher';
+  preAwaitCommit.tasks.push({ fn: launcherId, policy: 'latest', source: span });
+  preAwaitCommit.behaviors.push({
+    binding: { id: launcherId, name: 'launcher', type: 'unit', source: span },
+    phase: 'task',
+    params: [],
+    dependencies: [],
+    entry: 'entry',
+    blocks: [
+      {
+        id: 'entry',
+        params: [],
+        instructions: [{ kind: 'start', source: span, task: workerId, args: [] }],
+        end: {
+          kind: 'await',
+          source: span,
+          extern: extId,
+          args: [],
+          resume: { block: 'resume', args: [] },
+        },
+      },
+      {
+        id: 'resume',
+        params: [{ id: 'res', name: 'res', type: 'text', source: span }],
+        instructions: [],
+        end: { kind: 'fail', source: span, reason: 'late-fail' },
+      },
+    ],
+  });
+  const bootStart = preAwaitCommit.behaviors.find((fn) => fn.binding.id === startId);
+  bootStart.entry = 'entry';
+  bootStart.blocks = [
+    {
+      id: 'entry',
+      params: [],
+      instructions: [{ kind: 'start', source: span, task: launcherId, args: [] }],
+      end: { kind: 'return', source: span },
+    },
+  ];
+  validateComponent(preAwaitCommit);
+  assert.deepEqual(verifyGenerated(preAwaitCommit).findings, []);
+});
