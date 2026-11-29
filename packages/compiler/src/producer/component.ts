@@ -34,6 +34,7 @@ import { componentView } from './component-view.ts';
 import {
   PERSISTENT_CAPTURE_RULE,
   persistentCaptureInStatement,
+  persistentCaptureMessage,
 } from '../frontend/value-semantics.ts';
 import type { SourceLinks } from './links.ts';
 import type { SourceContext } from './source.ts';
@@ -408,7 +409,7 @@ class ComponentProducer {
         return source.invalid(
           write,
           'PUI_PERSISTENT_CAPTURE',
-          'This setup binding outlives the writing invocation and is visible to later invocations. Declare it with def.state.define and write it through run.set or task.set.',
+          persistentCaptureMessage(source.checker, write),
           PERSISTENT_CAPTURE_RULE
         );
       }

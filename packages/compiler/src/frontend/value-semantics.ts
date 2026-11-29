@@ -831,3 +831,122 @@ export function compositeOperand(
   }
   return (type.flags & ts.TypeFlags.Object) !== 0 && !handle(type);
 }
+
+const AUTHORED_CLOSURES: Readonly<Record<string, string>> = {
+  action: 'action',
+  task: 'task',
+  derive: 'derivation',
+  provide: 'Context provider',
+};
+
+function functionName(fn: ts.Node): string | undefined {
+  const own = (fn as ts.FunctionLikeDeclaration).name;
+  if (own && (ts.isIdentifier(own) || ts.isStringLiteralLike(own))) return own.text;
+  const parent = fn.parent;
+  if (
+    (ts.isVariableDeclaration(parent) || ts.isPropertyAssignment(parent)) &&
+    parent.initializer === fn
+  ) {
+    const name = parent.name;
+    if (ts.isIdentifier(name) || ts.isStringLiteralLike(name)) return name.text;
+  }
+  return undefined;
+}
+
+/** A reader-facing name for the closure that owns a write or read. */
+function describeClosure(fn: ts.Node | undefined): string {
+  if (!fn) return 'module initialization';
+  const parent = fn.parent;
+  if (ts.isCallExpression(parent) && parent.arguments.some((argument) => argument === fn)) {
+    const callee = parent.expression;
+    const kind = ts.isPropertyAccessExpression(callee)
+      ? AUTHORED_CLOSURES[callee.name.text]
+      : undefined;
+    const label = parent.arguments[0];
+    if (kind) return label && ts.isStringLiteralLike(label) ? `${kind} "${label.text}"` : kind;
+  }
+  if (ts.isReturnStatement(parent)) {
+    const owner = enclosingFunction(parent);
+    if (owner && functionName(owner) === 'setup') return 'the view';
+  }
+  const name = functionName(fn);
+  if (name === 'setup') return 'setup';
+  if (name) return `function "${name}"`;
+  const { line } = fn.getSourceFile().getLineAndCharacterOfPosition(fn.getStart());
+  return `the closure on line ${line + 1}`;
+}
+
+/** True when `reference` only receives a value from a plain `=` assignment. */
+function isPlainAssignmentTarget(reference: ts.Identifier): boolean {
+  let outer: ts.Node = ts.isShorthandPropertyAssignment(reference.parent)
+    ? reference.parent
+    : reference;
+  for (;;) {
+    const parent: ts.Node = outer.parent;
+    if (
+      ts.isParenthesizedExpression(parent) ||
+      ts.isNonNullExpression(parent) ||
+      ts.isAsExpression(parent) ||
+      ts.isTypeAssertionExpression(parent) ||
+      ts.isSatisfiesExpression(parent) ||
+      ts.isObjectLiteralExpression(parent) ||
+      ts.isArrayLiteralExpression(parent) ||
+      (ts.isPropertyAssignment(parent) && parent.initializer === outer)
+    ) {
+      outer = parent;
+      continue;
+    }
+    return (
+      ts.isBinaryExpression(parent) &&
+      parent.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
+      parent.left === outer
+    );
+  }
+}
+
+/** Closures in the declaring file that read `symbol`, in source order. */
+function readingClosures(
+  checker: ts.TypeChecker,
+  symbol: ts.Symbol,
+  declaration: ts.Declaration
+): (ts.Node | undefined)[] {
+  const closures: (ts.Node | undefined)[] = [];
+  const name = (declaration as ts.VariableDeclaration).name;
+  const visit = (node: ts.Node): void => {
+    if (ts.isIdentifier(node) && node !== name && !isPlainAssignmentTarget(node)) {
+      if (writeTargetSymbol(checker, node) === symbol) closures.push(enclosingFunction(node));
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(declaration.getSourceFile());
+  return closures;
+}
+
+/**
+ * The PUI_PERSISTENT_CAPTURE message for a write found by `persistentCaptureWrite`. It names the
+ * binding, the closure that writes it and a later closure that reads it, then the migration, so
+ * lint and the producer report the same text.
+ */
+export function persistentCaptureMessage(checker: ts.TypeChecker, write: ts.Node): string {
+  const migration = 'Declare it with def.state.define and write it through run.set or task.set.';
+  for (const target of writtenTargets(write)) {
+    if (!ts.isIdentifier(target)) continue;
+    const symbol = writeTargetSymbol(checker, target);
+    const declaration = symbol?.valueDeclaration;
+    const list = declaration && variableDeclarationListOf(declaration);
+    if (!symbol || !declaration || !list || !(list.flags & ts.NodeFlags.Let)) continue;
+    const owner = enclosingFunction(declaration);
+    const writer = enclosingFunction(write);
+    const readers = readingClosures(checker, symbol, declaration);
+    const other = readers.find((reader) => reader !== writer && reader !== owner);
+    const reads =
+      other !== undefined
+        ? ` and read by ${describeClosure(other)}`
+        : readers.includes(writer)
+          ? ' and read by its next invocation'
+          : '';
+    const kind = owner ? 'Setup binding' : 'Module binding';
+    return `${kind} "${target.text}" is written by ${describeClosure(writer)}${reads}, so it outlives one synchronous segment. ${migration}`;
+  }
+  return `This binding outlives the writing invocation and is visible to later invocations. ${migration}`;
+}

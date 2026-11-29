@@ -2,6 +2,7 @@ import ts from 'typescript';
 import {
   PERSISTENT_CAPTURE_RULE,
   persistentCaptureInStatement,
+  persistentCaptureMessage,
 } from '../frontend/value-semantics.ts';
 import {
   argumentsIn,
@@ -417,7 +418,7 @@ export function checkModuleClosure(
         return source.invalid(
           write,
           'PUI_PERSISTENT_CAPTURE',
-          'This module binding outlives the writing invocation and is visible to later invocations. Declare it with def.state.define and write it through run.set or task.set.',
+          persistentCaptureMessage(source.checker, write),
           PERSISTENT_CAPTURE_RULE
         );
       }

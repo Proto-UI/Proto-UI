@@ -14,6 +14,7 @@ import {
   PERSISTENT_CAPTURE_RULE,
   compositeOperand,
   mutatedMember,
+  persistentCaptureMessage,
   persistentCaptureWrite,
   persistentScope,
   setupFunctionsInProgram,
@@ -335,7 +336,7 @@ export function analyzeProtoProgram(
           'PUI_PERSISTENT_CAPTURE',
           PERSISTENT_CAPTURE_RULE.ruleId,
           [...PERSISTENT_CAPTURE_RULE.criterion],
-          'This binding outlives the writing invocation and is visible to later invocations. Declare it with def.state.define and write it through run.set or task.set.',
+          persistentCaptureMessage(checker, write),
           write
         );
       }

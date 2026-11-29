@@ -7,7 +7,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import test from 'node:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { createProtoProgram } from '@proto.ui/compiler/frontend';
+import { analyzeProtoFiles, createProtoProgram } from '@proto.ui/compiler/frontend';
 import { AUTHORING_DECLARATIONS, produceComponentIR } from '@proto.ui/compiler/producer';
 import { emitReact } from '@proto.ui/compiler/targets/react';
 
@@ -29,6 +29,13 @@ async function project(t) {
   }
   return {
     write: (name, text) => writeFile(path.join(root, name), text),
+    lint() {
+      return analyzeProtoFiles({
+        currentDirectory: root,
+        rootNames: ['entry.ts'],
+        compilerOptions: { paths: { '@proto.ui/core/authoring': [AUTHORING_DECLARATIONS] } },
+      });
+    },
     produce() {
       const program = createProtoProgram({
         currentDirectory: root,
@@ -680,6 +687,148 @@ test('records with a __brand text field compare structurally in runtime equals a
     '<span>1,1</span>',
     '<span>0,0</span>',
   ]);
+});
+
+const VALUE_RULES = ['proto/persistent-capture-state', 'proto/composite-value-semantics'];
+const valueFindings = (diagnostics) =>
+  diagnostics
+    .filter((item) => VALUE_RULES.includes(item.ruleId))
+    .map(({ code, ruleId, category, criterion, message, location }) => ({
+      code,
+      ruleId,
+      category,
+      criterion,
+      message,
+      file: path.basename(location.file),
+      line: location.line,
+    }));
+
+// Lint and producer must agree on every value-rule finding for the same source.
+async function valueRuleParity(p, files) {
+  for (const [name, text] of Object.entries(files)) await p.write(name, text);
+  const linted = valueFindings(p.lint().diagnostics);
+  const produced = p.produce();
+  assert.deepEqual(valueFindings(produced.diagnostics ?? []), linted);
+  return linted;
+}
+
+test('persistent-capture findings name the binding, writer and reader, and survive renames and helper moves', async (t) => {
+  const p = await project(t);
+  const migration = 'Declare it with def.state.define and write it through run.set or task.set.';
+  const viewReader = await valueRuleParity(p, {
+    'entry.ts': `import { definePrototype } from '@proto.ui/core/authoring';
+export default definePrototype({ name: 'view-reader', setup(def) {
+  let label = 'ready';
+  const rename = def.action('rename', () => { label = 'renamed'; });
+  def.expose.action('rename', rename);
+  return (view) => view.el('span', {}, [label]);
+} });`,
+  });
+  assert.deepEqual(viewReader, [
+    {
+      code: 'PUI_PERSISTENT_CAPTURE',
+      ruleId: 'proto/persistent-capture-state',
+      category: 'source-invalid',
+      criterion: ['C-COMPILER-FOUNDATION-0001-CAPTURES'],
+      message: `Setup binding "label" is written by action "rename" and read by the view, so it outlives one synchronous segment. ${migration}`,
+      file: 'entry.ts',
+      line: 4,
+    },
+  ]);
+
+  const counter = (name) => `import { definePrototype } from '@proto.ui/core/authoring';
+export default definePrototype({ name: 'counter', setup(def) {
+  let ${name} = 0;
+  const bump = def.action('bump', () => { ${name} = ${name} + 1; });
+  def.expose.action('bump', bump);
+  return (view) => view.el('span', {}, ['counter']);
+} });`;
+  const clicks = await valueRuleParity(p, { 'entry.ts': counter('clicks') });
+  const taps = await valueRuleParity(p, { 'entry.ts': counter('taps') });
+  assert.equal(clicks.length, 1);
+  assert.match(
+    clicks[0].message,
+    /^Setup binding "clicks" is written by action "bump" and read by its next invocation/
+  );
+  assert.deepEqual(
+    taps,
+    clicks.map((item) => ({ ...item, message: item.message.replace('"clicks"', '"taps"') }))
+  );
+
+  // Moving the writer into an imported helper keeps the finding on the moved binding.
+  const moved = await valueRuleParity(p, {
+    'counter.ts': `let total = 0;
+export function add(): void { total = total + 1; }
+export function read(): number { return total; }`,
+    'entry.ts': `import { definePrototype } from '@proto.ui/core/authoring';
+import { add } from './counter.ts';
+export default definePrototype({ name: 'moved-writer', setup(def) {
+  const bump = def.action('bump', () => { add(); });
+  def.expose.action('bump', bump);
+  return (view) => view.el('span', {}, ['counter']);
+} });`,
+  });
+  assert.deepEqual(
+    moved.map(({ code, file, line, message }) => ({ code, file, line, message })),
+    [
+      {
+        code: 'PUI_PERSISTENT_CAPTURE',
+        file: 'counter.ts',
+        line: 2,
+        message: `Module binding "total" is written by function "add" and read by function "read", so it outlives one synchronous segment. ${migration}`,
+      },
+    ]
+  );
+});
+
+test('task-local bindings across awaits and handle operator equality pass both value rules', async (t) => {
+  const p = await project(t);
+  const taskLocal = await valueRuleParity(p, {
+    'entry.ts': `import { declareExtern, definePrototype } from '@proto.ui/core/authoring';
+const load = declareExtern<[id: string], string>({ name: 'fixture.load', effect: 'after-state-commit', lifetime: 'task', async: true, targets: ['react', 'gpui'] });
+export default definePrototype({ name: 'task-local', setup(def) {
+  const shown = def.state.define<string>('shown', { initialize: () => '' });
+  const read = def.task<[id: string], void>('read', { policy: 'latest' }, async (task, id) => {
+    let acc = 'start';
+    acc = acc + (await task.await(load, id));
+    acc = acc + (await task.await(load, id));
+    task.set(shown, acc);
+  });
+  const go = def.action('go', (run) => { run.start(read, 'a'); });
+  def.expose.action('go', go);
+  return (view) => view.el('span', {}, [view.get(shown)]);
+} });`,
+  });
+  assert.deepEqual(taskLocal, []);
+
+  const handles = await valueRuleParity(p, {
+    'entry.ts': `import { definePrototype } from '@proto.ui/core/authoring';
+type Pair = { readonly left: string };
+export default definePrototype({ name: 'handle-equality', setup(def) {
+  const props = def.props.define({ a: { type: 'number', default: 1 }, b: { type: 'string', default: 'x' } });
+  const first = def.state.define<number>('first', { initialize: () => 0 });
+  const second = def.state.define<number>('second', { initialize: () => 0 });
+  const sameHandle = first === second;
+  const scalars = def.derive<string>('scalars', (read) => (read.get(props.a) === 1 && read.get(props.b) === 'x' ? 'y' : 'n'));
+  const records = def.derive<string>('records', (read) => {
+    const x: Pair = { left: read.get(props.b) };
+    const y: Pair = { left: read.get(props.b) };
+    return x === y ? 'y' : 'n';
+  });
+  return (view) => view.el('span', {}, [view.get(scalars), view.get(records), sameHandle ? 's' : 'd']);
+} });`,
+  });
+  // Only the record comparison is a value-rule finding; handle and scalar === are not.
+  assert.deepEqual(
+    handles.map(({ code, line, criterion }) => ({ code, line, criterion })),
+    [
+      {
+        code: 'PUI_COMPOSITE_OPERATOR_EQUALITY',
+        line: 12,
+        criterion: ['C-COMPILER-FOUNDATION-0001-VALUES', 'C-COMPILER-FOUNDATION-0001-EQUALITY'],
+      },
+    ]
+  );
 });
 
 test('producer matches lint on aliased/cast sync helpers, non-null/as write wrappers, for-let, cross-file setup and non-Proto objects', async (t) => {
