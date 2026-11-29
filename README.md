@@ -6,7 +6,7 @@ A Proto UI _prototype_ describes the identity and interaction semantics of a com
 
 English | [中文](README.zh-CN.md)
 
-> **Status:** Proto UI is a v0 project. The exact `0.2.0` ecosystem release is available on npm under the stable `latest` channel. Stable publication on the 0.2 line does not imply a v1 compatibility promise; evaluate the current boundaries before production adoption.
+> **Status:** Proto UI is a v0 project. The exact `0.3.0-rc.1` ecosystem release candidate is the current onboarding target on npm `latest`. Publication on the 0.3 line does not imply a v1 compatibility promise; evaluate the current boundaries before production adoption.
 
 ## The core idea
 
@@ -26,11 +26,11 @@ The [0.4 compiler foundation](internal/compiler/README.md) defines a future sour
 Prototype protocol -> Compiler -> Host component code
 ```
 
-The stable `0.2.0` onboarding path is Adapter-based. The old private compiler is retired. The replacement specification targets React, GPUI, Vue 2, Vue 3 and Web Components; all five backends are currently unimplemented.
+The `0.3.0-rc.1` onboarding path is Adapter-based. The old private compiler is retired. The replacement specification targets React, GPUI, Vue 2, Vue 3 and Web Components; all five backends are currently unimplemented.
 
-## Start with stable 0.2.0
+## Start with 0.3.0-rc.1
 
-The public onboarding flow uses npm `latest`. For this release, `@latest` resolves to `0.2.0`, and the CLI installs Adapter and Prototype packages at its own exact version so the ecosystem stays on one release train:
+The public onboarding flow uses npm `latest`. For this release, `@latest` resolves to `0.3.0-rc.1`, and the CLI installs Adapter and Prototype packages at its own exact version so the ecosystem stays on one release train:
 
 ```sh
 npx @proto.ui/cli@latest --help
@@ -40,7 +40,7 @@ npx @proto.ui/cli@latest add react shadcn-button
 
 Run `init` and `add` from an existing application project. The CLI creates a local `proto-ui/` workspace, installs the matching official packages, writes style presets, and generates host-specific component facades.
 
-Follow the complete [Quick Start](https://proto-ui.com/en/start-here/quick-start/) for generated paths, style imports, typed component usage, multiple hosts, and the current limitations. See the [v0.2.0 release](https://github.com/Proto-UI/Proto-UI/releases/tag/v0.2.0) for release evidence.
+Follow the complete [Quick Start](https://proto-ui.com/en/start-here/quick-start/) for generated paths, style imports, typed component usage, multiple hosts, and the current limitations. See the [v0.3.0-rc.1 release](https://github.com/Proto-UI/Proto-UI/releases/tag/v0.3.0-rc.1) for release evidence.
 
 ## Published stable baseline
 
@@ -54,7 +54,7 @@ Follow the complete [Quick Start](https://proto-ui.com/en/start-here/quick-start
 
 ## Current boundaries
 
-- `0.2.0` is stable on the npm `latest` channel, but v0 APIs, generated structure, and protocol details may continue to evolve in later releases.
+- `0.3.0-rc.1` is the current release candidate on the npm `latest` channel, and v0 APIs, generated structure, and protocol details may continue to evolve in later releases.
 - The current CLI installs official Prototype packages and generates local component facades; it does not yet vendor styled prototype source into the application for direct editing.
 - Shadcn compatibility is intentional but incomplete. Proto UI deliberately does not expose Radix-style `asChild` in the current model.
 - The stable Adapter architecture carries a runtime. The compiler rebuild belongs to 0.4 scope and does not block 0.3 delivery.
@@ -85,7 +85,7 @@ For contributors and Agents:
 - [`packages/core/`](packages/core/): core protocol syntax and primitives.
 - [`packages/runtime/`](packages/runtime/): Adapter-era runtime and orchestration.
 - [`packages/modules/`](packages/modules/): reusable semantic modules.
-- [`packages/adapters/`](packages/adapters/): React, Vue 3, Vue 2, Web Component, and shared Adapter implementations. Vue 2 belongs to the 0.3 prerelease line, not stable 0.2.0.
+- [`packages/adapters/`](packages/adapters/): React, Vue 3, Vue 2, Web Component, and shared Adapter implementations. Vue 2 belongs to the 0.3 release line (`0.3.0-rc.1` and later).
 - [`packages/prototypes/`](packages/prototypes/): Base, Shadcn, Brutalist, and Lucide libraries, plus separately labeled experimental families.
 - [`packages/compiler/`](packages/compiler/README.md): private compiler availability boundary; the replacement contract and work sequence live in [`internal/compiler/`](internal/compiler/README.md).
 - [`packages/cli/`](packages/cli/): project initialization, facade generation, and style tooling.
@@ -114,7 +114,7 @@ corepack pnpm@10.32.1 test
 
 Repository development follows the [0.3 delivery plan](internal/governance/release-0.3-plan.md) and [source-bound delivery list](internal/governance/release-0.3-list.md). The committed libraries are Base, Shadcn, Brutalist and Lucide, together with their required website, CLI and shared implementation work. Other families remain WIP / Experimental. The plan owns dates, dependencies and acceptance boundaries.
 
-The workspace currently prepares `0.3.0` under [draft `V-PROTO-UI-0012`](spec/versions/V-PROTO-UI-0012.yaml); this does not change the stable `0.2.0` install path or prove 0.3.0 publication. Compiler rebuilding and native-host development have their own documented scope and implementation boundaries.
+The workspace currently prepares `0.3.0` under [draft `V-PROTO-UI-0012`](spec/versions/V-PROTO-UI-0012.yaml) alongside the `0.3.0-rc.1` candidate; this does not prove final 0.3.0 stable publication. Compiler rebuilding and native-host development have their own documented scope and implementation boundaries.
 
 Relevant dated records under [`internal/records/**`](internal/records/) explain engineering history and remaining work. Release commitments come from the governed plan, and stable guarantees from applicable spec entities and release evidence.
 

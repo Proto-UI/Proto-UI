@@ -6,6 +6,7 @@ export const publicDocPolicy = {
   },
   release: {
     versionEntities: 'spec/versions',
+    currentReleaseCandidate: '0.3.0-rc.1',
     additionalCurrentProjections: ['README.md', 'README.zh-CN.md'],
     archivedRoutes: [],
     pendingMarkers: [

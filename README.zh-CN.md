@@ -6,7 +6,7 @@ Proto UI 的“原型（Prototype）”描述组件的身份与交互语义，Ad
 
 中文 | [English](README.md)
 
-> **当前状态：** Proto UI 是一个 v0 项目。精确版本 `0.2.0` 已通过 npm 稳定 `latest` channel 发布。0.2 release line 的稳定发布不等于 v1 兼容性承诺；用于生产环境前，请先评估当前边界。
+> **当前状态：** Proto UI 是一个 v0 项目。精确版本 `0.3.0-rc.1` 是当前通过 npm `latest` channel 提供的生态候选版本。0.3 release line 的发布不等于 v1 兼容性承诺；用于生产环境前，请先评估当前边界。
 
 ## 核心思路
 
@@ -26,11 +26,11 @@ Prototype 负责可移植行为和语义身份，Adapter 负责将它翻译到�
 Prototype protocol -> Compiler -> Host component code
 ```
 
-稳定版 `0.2.0` 的接入路线基于 Adapter。旧的私有编译器已经退役；新规范要求 React、GPUI、Vue 2、Vue 3 与 Web Components 五个目标，目前均尚未实现。
+`0.3.0-rc.1` 的接入路线基于 Adapter。旧的私有编译器已经退役；新规范要求 React、GPUI、Vue 2、Vue 3 与 Web Components 五个目标，目前均尚未实现。
 
-## 从稳定版 0.2.0 开始
+## 从 0.3.0-rc.1 开始
 
-公开上手流程使用 npm `latest`。在本次发行中，`@latest` 解析到 `0.2.0`；CLI 会按自身精确版本安装 Adapter 与 Prototype package，使整个生态保持在同一条 release train：
+公开上手流程使用 npm `latest`。在本次发行中，`@latest` 解析到 `0.3.0-rc.1`；CLI 会按自身精确版本安装 Adapter 与 Prototype package，使整个生态保持在同一条 release train：
 
 ```sh
 npx @proto.ui/cli@latest --help
@@ -40,7 +40,7 @@ npx @proto.ui/cli@latest add react shadcn-button
 
 请在已有应用项目中执行 `init` 和 `add`。CLI 会创建本地 `proto-ui/` workspace，安装版本完全一致的官方 package，生成样式预设和宿主专用的 component facade。
 
-完整的生成路径、样式引入、带类型组件使用、多宿主方式和当前限制见[快速开始](https://proto-ui.com/zh-cn/start-here/quick-start/)。发行证据见 [v0.2.0 Release](https://github.com/Proto-UI/Proto-UI/releases/tag/v0.2.0)。
+完整的生成路径、样式引入、带类型组件使用、多宿主方式和当前限制见[快速开始](https://proto-ui.com/zh-cn/start-here/quick-start/)。发行证据见 [v0.3.0-rc.1 Release](https://github.com/Proto-UI/Proto-UI/releases/tag/v0.3.0-rc.1)。
 
 ## 已发布的稳定版基线
 
@@ -54,7 +54,7 @@ npx @proto.ui/cli@latest add react shadcn-button
 
 ## 当前边界
 
-- `0.2.0` 已稳定发布到 npm `latest` channel，但 v0 API、生成结构与协议细节仍可能在后续版本中继续演进。
+- `0.3.0-rc.1` 是 npm `latest` channel 上的当前候选版本，v0 API、生成结构与协议细节仍可能在后续版本中继续演进。
 - 当前 CLI 会安装官方 Prototype package 并生成本地 component facade；暂时还不会把 styled prototype 源码写入应用项目供直接编辑。
 - Shadcn 兼容是明确目标，但尚不完整；当前模型有意不提供 Radix 风格的 `asChild`。
 - 稳定版 Adapter 架构带有 Runtime。编译器重建属于 0.4 scope，不作为 0.3 交付的新增阻塞项。
@@ -85,7 +85,7 @@ Proto UI 以 [`spec/**`](spec/) 下的版本化实体作为机器治理的真理
 - [`packages/core/`](packages/core/)：核心协议语法与基础原语。
 - [`packages/runtime/`](packages/runtime/)：Adapter 阶段的 runtime 与编排。
 - [`packages/modules/`](packages/modules/)：可复用语义 Module。
-- [`packages/adapters/`](packages/adapters/)：React、Vue 3、Vue 2、Web Component 及共享 Adapter 实现。Vue 2 属于 0.3 预发布线，不属于稳定版 0.2.0。
+- [`packages/adapters/`](packages/adapters/)：React、Vue 3、Vue 2、Web Component 及共享 Adapter 实现。Vue 2 属于 0.3 发行线（`0.3.0-rc.1` 及后续版本）。
 - [`packages/prototypes/`](packages/prototypes/)：Base、Shadcn、Brutalist 与 Lucide library，以及单独标记的实验家族。
 - [`packages/compiler/`](packages/compiler/README.md)：私有编译器可用性边界；新合同与工作顺序见 [`internal/compiler/`](internal/compiler/README.md)。
 - [`packages/cli/`](packages/cli/)：项目初始化、facade 生成与样式工具。
@@ -114,7 +114,7 @@ corepack pnpm@10.32.1 test
 
 仓库开发遵循 [0.3 交付计划](internal/governance/release-0.3-plan.md)和[保留原始来源的交付清单](internal/governance/release-0.3-list.md)。承诺家族为 Base、Shadcn、Brutalist 与 Lucide，以及交付它们所需的官网、CLI 和共享实现。其他家族保持 WIP / Experimental；日期、依赖和验收边界以该计划为准。
 
-当前工作区在 [draft `V-PROTO-UI-0012`](spec/versions/V-PROTO-UI-0012.yaml) 下准备 `0.3.0`；这不改变稳定版 `0.2.0` 的安装路径，也不证明 0.3.0 已发布。私有 Compiler 和原生宿主开发分别记录各自的实现范围与证据边界。
+当前工作区在 [draft `V-PROTO-UI-0012`](spec/versions/V-PROTO-UI-0012.yaml) 下准备 `0.3.0` 与 `0.3.0-rc.1` 候选；这不证明最终 0.3.0 稳定版已发布。私有 Compiler 和原生宿主开发分别记录各自的实现范围与证据边界。
 
 [`internal/records/**`](internal/records/) 下的相关日期记录解释工程历史与未完成工作。发行承诺来自受治理的计划，稳定保证来自适用的 spec 实体与发布证据。
 
