@@ -62,6 +62,29 @@ test('an explicitly draft workspace train is not a current release claim', () =>
   assert.deepEqual(errors, []);
 });
 
+test('an explicitly configured newer release candidate is admitted while older prereleases still fail', () => {
+  const input = {
+    currentVersion: '0.2.0',
+    currentReleaseCandidate: '0.3.0-rc.1',
+    governedSource: 'spec/versions/V-STABLE.yaml',
+  };
+  assert.deepEqual(
+    findStaleReleaseClaims({
+      file: 'quick-start.mdx',
+      text: 'npx @proto.ui/cli@0.3.0-rc.1 init\nProto UI 0.3.0-rc.1 is the current release candidate.',
+      ...input,
+    }),
+    []
+  );
+  const olderErrors = findStaleReleaseClaims({
+    file: 'stale.mdx',
+    text: 'Install @proto.ui/cli@0.2.0-rc.7 for the current release.',
+    ...input,
+  });
+  assert.equal(olderErrors.length, 1);
+  assert.match(olderErrors[0], /0\.2\.0-rc\.7/);
+});
+
 test('an upcoming 0.3.0-rc.1+ availability notice is not a stale install claim', () => {
   for (const [file, text] of [
     [
