@@ -153,13 +153,10 @@ implementations:
     consumesCases:
       [T-COMPILER-LINT-0001-CASE-PERSISTENT-CAPTURE, T-COMPILER-LINT-0001-CASE-COMPOSITE-VALUE]
     notes:
-      [
-        Exercises setup-level persistent captures,
-        record operator equality,
-        equals on records and member assignment through the shared frontend and producer; helper moves,
-        module-level bindings,
-        rename stability and handle equality remain unexercised.,
-      ]
+      - Lint and producer report identical findings for setup-level and module-level captures, a writer moved into an imported helper and a renamed binding; each message names the binding, its writing closure and a later reading closure.
+      - A task body's local kept across awaits, same-segment helpers, and operator equality on numbers, text and two handles produce no finding.
+      - Record operator equality and member mutation are source-invalid. equals on records, Presence and Result matches the runtime equals in compiled React and in generated GPUI Rust (packages/compiler/test/gpui-target.node-test.mjs).
+      - This entry covers these two rules only; it does not mark the shared-analysis route passing.
   - id: editor-cli-parity
     kind: workspace-check
     status: missing

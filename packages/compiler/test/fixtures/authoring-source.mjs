@@ -54,3 +54,7 @@ export function authoredBadgeSource() {
   assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
   return result;
 }
+
+export function authoredEqualsSource() {
+  return compileSource(new URL('./authoring-equals/parity.proto.ts.txt', import.meta.url), 'EqualsParity', 'default');
+}
