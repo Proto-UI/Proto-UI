@@ -23,6 +23,7 @@ import {
 import { asTransition } from '../tools';
 import { declareNativeLink } from '@proto.ui/module-native-link';
 import { useTypeaheadNavigation } from '../behaviors';
+import { createMenuExtensions } from './extensions';
 import type * as T from './types';
 type Context = { id: string; value: string; current: string; disabled: boolean };
 let nextId = 0;
@@ -33,11 +34,24 @@ export function createMenuFamily(slug: string, navigation: boolean) {
       trigger: { cardinality: { min: 1, max: '*' } },
       content: { cardinality: { min: 0, max: '*' } },
       item: { cardinality: { min: 0, max: '*' } },
+      group: { cardinality: { min: 0, max: '*' } },
+      label: { cardinality: { min: 0, max: '*' } },
+      separator: { cardinality: { min: 0, max: '*' } },
+      radioGroup: { cardinality: { min: 0, max: '*' } },
+      sub: { cardinality: { min: 0, max: '*' } },
+      subTrigger: { cardinality: { min: 0, max: '*' } },
+      subContent: { cardinality: { min: 0, max: '*' } },
     },
     relations: [
       { kind: 'contains', parent: 'root', child: 'trigger' },
       { kind: 'contains', parent: 'root', child: 'content' },
       { kind: 'contains', parent: 'content', child: 'item' },
+      { kind: 'contains', parent: 'content', child: 'group' },
+      { kind: 'contains', parent: 'group', child: 'label' },
+      { kind: 'contains', parent: 'content', child: 'separator' },
+      { kind: 'contains', parent: 'content', child: 'radioGroup' },
+      { kind: 'contains', parent: 'content', child: 'sub' },
+      { kind: 'contains', parent: 'sub', child: 'subContent' },
     ],
   });
   const context = createContextKey<Context>('base-' + slug),
@@ -58,6 +72,19 @@ export function createMenuFamily(slug: string, navigation: boolean) {
       throw e;
     }
   };
+  const extensions = createMenuExtensions({
+    slug,
+    family,
+    parentContext: context,
+    panelContext: contentContext,
+    isParentOpen: (ctx, panel) => !ctx.disabled && !!panel?.open,
+    isParentDisabled: (ctx) => ctx.disabled,
+    requestParentClose: (run) => {
+      invoke(run, 'close');
+    },
+    useParentCollection: false,
+    focusableWhenDisabled: false,
+  });
   const triggers = (run: RunHandle<any>) =>
     run.anatomy.order.partsOf(family, 'trigger').flatMap((part) => {
       const raw = part.getExpose('__collectionItem');
@@ -470,14 +497,25 @@ export function createMenuFamily(slug: string, navigation: boolean) {
         const raw = part.getExpose('__menuItem');
         const meta = typeof raw === 'function' ? raw() : raw;
         return meta && typeof meta === 'object' && (meta as any).menuValue === run.props.get().value
-          ? [{ part, meta: meta as { disabled: boolean; text: string } }]
+          ? [
+              {
+                part,
+                meta: meta as {
+                  disabled: boolean;
+                  text: string;
+                  inSub?: boolean;
+                  isSubTrigger?: boolean;
+                },
+              },
+            ]
           : [];
       });
     const isFocused = (part: { getExpose(key: string): unknown }) =>
       !!(part.getExpose('focused') as { get?(): boolean } | undefined)?.get?.();
     useTypeaheadNavigation({
-      isEnabled: (run) => !navigation && open.get() && entries(run).some((e) => isFocused(e.part)),
-      getEntries: (run) => entries(run).filter((e) => !e.meta.disabled),
+      isEnabled: (run) =>
+        !navigation && open.get() && entries(run).some((e) => !e.meta.inSub && isFocused(e.part)),
+      getEntries: (run) => entries(run).filter((e) => !e.meta.inSub && !e.meta.disabled),
       getCurrentIndex: (_run, all) => all.findIndex((e) => isFocused(e.part)),
       getText: (e) => e.meta.text,
       onMatch: (_run, e) => {
@@ -529,8 +567,11 @@ export function createMenuFamily(slug: string, navigation: boolean) {
       if (runNow && open.get()) invoke(runNow, 'close');
     });
     def.event.onGlobal('key.down', (run, event) => {
-      if (!open.get() || !entries(run).some((e) => isFocused(e.part))) return;
+      const focusedEntry = entries(run).find((e) => isFocused(e.part));
+      if (!open.get() || !focusedEntry) return;
       if (!navigation && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
+        if (event.key === 'ArrowRight' && focusedEntry.meta.isSubTrigger) return;
+        if (event.key === 'ArrowLeft' && focusedEntry.meta.inSub) return;
         event.control.requestDefaultActionPrevention({
           reason: slug + '.adjacent-menu',
           source: 'base-' + slug + '-content',
@@ -568,22 +609,44 @@ export function createMenuFamily(slug: string, navigation: boolean) {
     });
     def.expose.event('select', { payload: 'json' });
     let currentRun: RunHandle<T.MenuItemProps> | null = null;
-    def.expose.method('__menuItem' as any, () => ({
-      menuValue: currentRun?.context.read(contentContext).value ?? '',
-      disabled: disabled.get(),
-      text: currentRun?.props.get().textValue || currentRun?.props.get().value || '',
-    }));
+    const readSub = (run: RunHandle<T.MenuItemProps>) => {
+      try {
+        return run.context.tryRead(extensions.subContext);
+      } catch (e) {
+        if ((e as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return null;
+        throw e;
+      }
+    };
+    const isLevelOpen = (run: RunHandle<T.MenuItemProps>) => {
+      const sub = readSub(run);
+      return sub ? sub.open && sub.parentOpen : run.context.read(contentContext).open;
+    };
+    def.expose.method('__menuItem' as any, () => {
+      const sub = currentRun ? readSub(currentRun) : null;
+      return {
+        menuValue: currentRun?.context.read(contentContext).value ?? '',
+        disabled: disabled.get(),
+        text: currentRun?.props.get().textValue || currentRun?.props.get().value || '',
+        inSub: !!sub?.subId,
+        isSubTrigger: false,
+      };
+    });
+    def.expose.method('__subOwnerId' as any, () =>
+      currentRun ? (readSub(currentRun)?.subId ?? '') : ''
+    );
     const sync = (run: RunHandle<T.MenuItemProps>) => {
       currentRun = run;
+      const sub = readSub(run);
       disabled.set(
-        !!run.props.get().disabled || run.context.read(context).disabled,
+        !!run.props.get().disabled || run.context.read(context).disabled || !!sub?.disabled,
         'reason: menu item disabled'
       );
       focus.setDisabled(disabled.get());
-      focus.setNavParticipation(run.context.read(contentContext).open ? 'auto' : 'none');
+      focus.setNavParticipation(isLevelOpen(run) ? 'auto' : 'none');
     };
     def.context.subscribe(context, (run) => sync(run));
     def.context.subscribe(contentContext, (run) => sync(run));
+    def.context.trySubscribe(extensions.subContext, (run) => sync(run));
     def.lifecycle.onCreated(sync);
     def.lifecycle.onMounted(sync);
     def.lifecycle.onUnmounted(() => {
@@ -598,7 +661,7 @@ export function createMenuFamily(slug: string, navigation: boolean) {
         });
     });
     const commit = (run: RunHandle<T.MenuItemProps>, native?: NativeLinkNavigate) => {
-      if (disabled.get() || !run.context.read(contentContext).open || (link && !native)) return;
+      if (disabled.get() || !isLevelOpen(run) || (link && !native)) return;
       run.expose.emit('select', {
         value: run.props.get().value ?? '',
         menuValue: run.context.read(contentContext).value,
@@ -613,7 +676,7 @@ export function createMenuFamily(slug: string, navigation: boolean) {
     };
     if (!link) def.event.on('press.commit', (run) => commit(run));
     def.event.on('pointer.move', (run, event) => {
-      if (disabled.get() || !run.context.read(contentContext).open) return;
+      if (disabled.get() || !isLevelOpen(run)) return;
       if (event.pointerType !== 'mouse' || event.pointerButtons !== 'none') return;
       focus.focusSelf({ reason: 'pointer', preventScroll: true });
     });
@@ -677,11 +740,23 @@ export function createMenuFamily(slug: string, navigation: boolean) {
   return {
     family,
     context,
+    groupScopeFamily: extensions.groupScopeFamily,
+    radioGroupFamily: extensions.radioGroupFamily,
+    subFamily: extensions.subFamily,
     rootHook,
     triggerHook,
     contentHook,
     itemHook,
     linkHook,
+    groupHook: extensions.groupHook,
+    labelHook: extensions.labelHook,
+    separatorHook: extensions.separatorHook,
+    checkboxItemHook: extensions.checkboxItemHook,
+    radioGroupHook: extensions.radioGroupHook,
+    radioItemHook: extensions.radioItemHook,
+    subHook: extensions.subHook,
+    subTriggerHook: extensions.subTriggerHook,
+    subContentHook: extensions.subContentHook,
     root: definePrototype({ name: `base-${slug}-root`, setup: rootSetup }),
     trigger: definePrototype({ name: `base-${slug}-trigger`, setup: triggerSetup }),
     content: definePrototype({ name: `base-${slug}-content`, setup: contentSetup }),
@@ -696,5 +771,14 @@ export function createMenuFamily(slug: string, navigation: boolean) {
       modules: linkHook.modules,
       setup: linkSetup,
     }),
+    group: extensions.group,
+    label: extensions.label,
+    separator: extensions.separator,
+    checkboxItem: extensions.checkboxItem,
+    radioGroup: extensions.radioGroup,
+    radioItem: extensions.radioItem,
+    sub: extensions.sub,
+    subTrigger: extensions.subTrigger,
+    subContent: extensions.subContent,
   };
 }

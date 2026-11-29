@@ -3,14 +3,14 @@ type: prototype
 title: Base Dropdown Menu is a root-owned action-menu protocol
 status: draft
 since: 0.2.0-rc.0
-summary: Base Dropdown Menu is a compound action-menu protocol whose Root owns visibility, request arbitration, collection order, entry policy, and shared menu context.
+summary: Base Dropdown Menu is a compound action-menu protocol whose Root owns visibility, request arbitration, collection order, entry policy, and shared menu context, extended with CheckboxItem, RadioGroup/RadioItem, and nested Submenu parts.
 statement:
   zh-CN: >-
-    Base Dropdown Menu 是由 Trigger 打开的 compound action-menu protocol。Root 持有 open、controlled ownership、disabled、collection order、open-entry policy 与 request arbitration；Trigger、Content 和 Item 通过同域 Root request entry 与 fact-oriented Context 协作。所有开合交互都必须进入 `openChange` request channel，只有 owner input 或非受控 Root 可以改变最终 open fact。瞬时 active item 只属于一次打开期间的键盘/指针导航，不得成为持久 selection。
+    Base Dropdown Menu 是由 Trigger 打开的 compound action-menu protocol。Root 持有 open、controlled ownership、disabled、collection order、open-entry policy 与 request arbitration；Trigger、Content 和 Item 通过同域 Root request entry 与 fact-oriented Context 协作。所有开合交互都必须进入 `openChange` request channel，只有 owner input 或非受控 Root 可以改变最终 open fact。瞬时 active item 只属于一次打开期间的键盘/指针导航，不得成为持久 selection。CheckboxItem、RadioGroup/RadioItem 与 Sub/SubTrigger/SubContent 作为 draft 扩展部件运行在同一 Base 协议上。
 
 
   en: >-
-    Base Dropdown Menu is a compound action-menu protocol opened by a Trigger. Root owns open state, controlled ownership, disabled state, collection order, open-entry policy, and request arbitration while Trigger, Content, and Item cooperate through a same-domain Root request entry and fact-oriented Context. Every visibility interaction must enter the `openChange` request channel, and only owner input or an uncontrolled Root may change the final open fact. The transient active item belongs only to navigation during one open session and must not become persistent selection.
+    Base Dropdown Menu is a compound action-menu protocol opened by a Trigger. Root owns open state, controlled ownership, disabled state, collection order, open-entry policy, and request arbitration while Trigger, Content, and Item cooperate through a same-domain Root request entry and fact-oriented Context. Every visibility interaction must enter the `openChange` request channel, and only owner input or an uncontrolled Root may change the final open fact. The transient active item belongs only to navigation during one open session and must not become persistent selection. CheckboxItem, RadioGroup/RadioItem, and Sub/SubTrigger/SubContent operate as draft extension parts on the same Base protocol.
 
 
 anatomy:
@@ -24,6 +24,10 @@ anatomy:
     label: { cardinality: { min: 0, max: 100 } }
     separator: { cardinality: { min: 0, max: 100 } }
     shortcut: { cardinality: { min: 0, max: 100 } }
+    radioGroup: { cardinality: { min: 0, max: 100 } }
+    sub: { cardinality: { min: 0, max: 100 } }
+    subTrigger: { cardinality: { min: 0, max: 100 } }
+    subContent: { cardinality: { min: 0, max: 100 } }
   relations:
     - { kind: contains, parent: root, child: trigger }
     - { kind: contains, parent: root, child: content }
@@ -32,6 +36,12 @@ anatomy:
     - { kind: contains, parent: group, child: label }
     - { kind: contains, parent: content, child: separator }
     - { kind: contains, parent: item, child: shortcut }
+    - { kind: contains, parent: content, child: radioGroup }
+    - { kind: contains, parent: radioGroup, child: item }
+    - { kind: contains, parent: content, child: sub }
+    - { kind: contains, parent: sub, child: subTrigger }
+    - { kind: contains, parent: sub, child: subContent }
+    - { kind: contains, parent: subContent, child: item }
 criteria:
   - id: P-BASE-DROPDOWN-MENU-ROLE-ACTION-MENU
     text:
@@ -75,11 +85,28 @@ criteria:
       en: Canonical Root, Trigger, Content, and Item roles, cardinalities, and contains relations must be defined by the top-level anatomy field.
   - id: P-BASE-DROPDOWN-MENU-DEFERRED-EXTENSIONS
     text:
-      zh-CN: CheckboxItem、RadioItem 与 Submenu 不属于当前 Base 保证；Group、Label、Separator 与 Shortcut 仅由各自新 draft P 定义承接；下游原型不得把缺失能力宣称为兼容。
-      en: CheckboxItem, RadioItem, and Submenu are not current Base guarantees; Group, Label, Separator, and Shortcut are governed only by their new draft P definitions; downstream prototypes must not claim compatibility for missing capabilities.
+      zh-CN: Group、Label、Separator、Shortcut、CheckboxItem、RadioGroup/RadioItem 与 Sub/SubTrigger/SubContent 当前处于 Base draft 阶段；下游设计家族视觉投影与原生浏览器/AT 验收仍是独立未决项，不得将 draft 实现宣称为稳定保证。
+      en: Group, Label, Separator, Shortcut, CheckboxItem, RadioGroup/RadioItem, and Sub/SubTrigger/SubContent are currently Base draft capabilities; downstream design-family visual projections and native browser/AT acceptance remain separate open gates and must not be claimed as stable guarantees.
+  - id: P-BASE-DROPDOWN-MENU-CHECKBOX-RADIO
+    text:
+      zh-CN: >-
+        Dropdown 必须导出 `dropdownCheckboxItem`、`dropdownRadioGroup`、`dropdownRadioItem` 及等效 `asHook`。`CheckboxItem` 声明 `role="menuitemcheckbox"` 与 `aria-checked`（支持 `checked`/`defaultChecked`/`indeterminate` 受控与非受控模式、`checkedChange` 与 `select` 事件，默认不关闭菜单除非显式设置 `closeOnCommit=true`）。`RadioGroup` 声明 `role="group"` 并持有 `value`/`defaultValue`/`requestValue`/`valueChange`（受控模式下不得在 owner 更新 prop 前改写选中值）；`RadioItem` 声明 `role="menuitemradio"` 与 `aria-checked`，激活时仅向所属 `RadioGroup` 发起单选请求。
+
+      en: >-
+        Dropdown must export `dropdownCheckboxItem`, `dropdownRadioGroup`, `dropdownRadioItem`, and equivalent `asHook` entries. `CheckboxItem` exposes `role="menuitemcheckbox"` and `aria-checked` (controlled/uncontrolled `checked`/`defaultChecked`/`indeterminate`, `checkedChange` and `select` events, keeping the menu open by default unless `closeOnCommit=true`). `RadioGroup` exposes `role="group"` and owns `value`/`defaultValue`/`requestValue`/`valueChange` (retaining owner-provided values in controlled mode until updated); `RadioItem` exposes `role="menuitemradio"` and `aria-checked` and submits radio selection requests only to its enclosing `RadioGroup`.
+
+  - id: P-BASE-DROPDOWN-MENU-SUBMENU
+    text:
+      zh-CN: >-
+        Dropdown 必须导出 `dropdownSub`、`dropdownSubTrigger`、`dropdownSubContent` 及等效 `asHook`。`Sub` 管理受控与非受控 `open`/`defaultOpen`/`openChange`，在父菜单关闭时自动级联关闭，并在同级打开新 `Sub` 时关闭同级其它打开的 `Sub`。`SubTrigger` 声明 `role="menuitem"`、`aria-haspopup="menu"`、`aria-expanded` 与 `aria-controls`，支持 `ArrowRight`/激活打开并聚焦子菜单首项以及指针悬停打开。`SubContent` 声明独立 `role="menu"` 浮层与纵向漫游焦点，支持 `ArrowLeft` / `Escape` 仅关闭当前子菜单并将焦点返还 `SubTrigger`，且子菜单内点击不得误触发父菜单外部关闭。
+
+      en: >-
+        Dropdown must export `dropdownSub`, `dropdownSubTrigger`, `dropdownSubContent`, and equivalent `asHook` entries. `Sub` owns controlled/uncontrolled `open`/`defaultOpen`/`openChange`, cascades closed when its parent menu closes, and closes sibling open submenus at the same level. `SubTrigger` exposes `role="menuitem"`, `aria-haspopup="menu"`, `aria-expanded`, and `aria-controls`, opening and entering on `ArrowRight`/activation and opening on pointer hover. `SubContent` exposes a nested `role="menu"` overlay with vertical roving focus, closes only itself on `ArrowLeft` or `Escape` while restoring focus to `SubTrigger`, and treats clicks inside the portaled submenu as inside the parent boundary.
+
 sources:
   - path: packages/prototypes/base/src/dropdown/root.proto.ts
   - path: packages/prototypes/base/src/dropdown/shared.ts
+  - path: packages/prototypes/base/src/menu-primitives/extensions.ts
   - path: packages/prototypes/base/test/dropdown.test.ts
   - path: https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/
     label: WAI-ARIA APG Menu Button Pattern
@@ -87,17 +114,30 @@ sources:
     label: Radix Primitives Dropdown Menu
 dependsOn:
   contracts:
-    [C-ANATOMY-0002, C-AS-COLLECTION-0001, C-CONTEXT-0001, C-EXPOSE-STATE-0001, C-EXPOSE-EVENT-0001]
+    [
+      C-ANATOMY-0002,
+      C-AS-COLLECTION-0001,
+      C-CONTEXT-0001,
+      C-EXPOSE-STATE-0001,
+      C-EXPOSE-EVENT-0001,
+      C-A11Y-0001,
+    ]
   decisions: [D-PROTOTYPE-ENTITY-NAMING-0001, D-BASE-PROTOTYPE-INDEPENDENCE-0001]
-verifies: { tests: [T-BASE-DROPDOWN-MENU-0001] }
+verifies:
+  tests:
+    - T-BASE-DROPDOWN-MENU-0001
+    - { id: T-BASE-DROPDOWN-EXTENSIONS-0001, since: 0.3.0 }
 revisions:
-  - version: 0.2.0-rc.0
-    change: introduced
-    summary: Cataloged the Base Dropdown Menu Root, request ownership, collection, entry policy, and current extension boundary.
-  - version: 0.2.0-rc.0
-    change: refined
-    summary: Replaced versioned Context request envelopes with a Root-owned same-domain request entry.
+  - version: 0.3.0
+    change: revised
+    summary: Added draft Base definitions for Dropdown CheckboxItem, RadioGroup/RadioItem, and nested Sub/SubTrigger/SubContent.
   - version: 0.3.0-alpha.1
     change: refined
     summary: User-requested passive composition is now separately draft-defined; submenu/check/radio and all final acceptance remain open.
-tags: [prototype, base, dropdown-menu, action-menu, compound]
+  - version: 0.2.0-rc.0
+    change: refined
+    summary: Replaced versioned Context request envelopes with a Root-owned same-domain request entry.
+  - version: 0.2.0-rc.0
+    change: introduced
+    summary: Cataloged the Base Dropdown Menu Root, request ownership, collection, entry policy, and current extension boundary.
+tags: [prototype, base, dropdown-menu, action-menu, compound, submenu, checkbox-radio]

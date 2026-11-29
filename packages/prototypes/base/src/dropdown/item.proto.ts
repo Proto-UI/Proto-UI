@@ -3,6 +3,7 @@ import { asAccessible, asCollectionItem } from '@proto.ui/hooks';
 import { setupDropdownCommand } from './command';
 import {
   DROPDOWN_CONTEXT,
+  DROPDOWN_EXTENSIONS,
   DROPDOWN_ITEM_CONTEXT,
   DROPDOWN_FAMILY,
   requestDropdownOpen,
@@ -45,9 +46,30 @@ function setupDropdownItem(def: DefHandle<DropdownItemProps, DropdownItemExposes
   def.expose.state('active', active);
   def.expose.event('select', { payload: 'json' });
 
+  let currentRun: any = null;
+  const readSub = (run: any) => {
+    try {
+      return run.context.tryRead(DROPDOWN_EXTENSIONS.subContext);
+    } catch (error) {
+      if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return null;
+      throw error;
+    }
+  };
+  (def.expose.method as (name: string, fn: () => string) => void)('__subOwnerId', () =>
+    currentRun ? (readSub(currentRun)?.subId ?? '') : ''
+  );
+
+  const isLevelOpen = (run: any, ctx: { open?: boolean }) => {
+    const subCtx = readSub(run);
+    return subCtx ? subCtx.open && subCtx.parentOpen : ctx.open !== false;
+  };
+
   const syncDisabled = (run: any) => {
+    currentRun = run;
     const ctx = run.context.read(DROPDOWN_CONTEXT);
-    command.syncDisabled(!!run.props.get().disabled || ctx.disabled);
+    const subCtx = readSub(run);
+    command.syncDisabled(!!run.props.get().disabled || ctx.disabled || !!subCtx?.disabled);
+    command.setNavParticipation(isLevelOpen(run, ctx) ? 'auto' : 'none');
   };
   const syncActive = (
     run: any,
@@ -55,7 +77,7 @@ function setupDropdownItem(def: DefHandle<DropdownItemProps, DropdownItemExposes
     ownValue: string
   ) => {
     const nextActive =
-      ctx.open !== false &&
+      isLevelOpen(run, ctx) &&
       (command.focused.get() || (!!ownValue && ownValue === (ctx.activeValue ?? '')));
     active.set(nextActive, 'reason: dropdown active sync');
     command.setRovingStatus({ active: nextActive });
@@ -68,6 +90,10 @@ function setupDropdownItem(def: DefHandle<DropdownItemProps, DropdownItemExposes
     syncDisabled(run);
     syncActive(run, next, run.props.get().value ?? '');
   });
+  def.context.trySubscribe(DROPDOWN_EXTENSIONS.subContext, (run) => {
+    syncDisabled(run);
+    syncActive(run, run.context.read(DROPDOWN_CONTEXT), run.props.get().value ?? '');
+  });
   def.lifecycle.onMounted((run) => {
     syncDisabled(run);
     const currentRun = run as any;
@@ -76,6 +102,9 @@ function setupDropdownItem(def: DefHandle<DropdownItemProps, DropdownItemExposes
       currentRun.context.read(DROPDOWN_CONTEXT),
       currentRun.props.get().value ?? ''
     );
+  });
+  def.lifecycle.onUnmounted(() => {
+    currentRun = null;
   });
   def.props.watch(['value', 'disabled'], (run, next) => {
     syncDisabled(run);
@@ -96,6 +125,7 @@ function setupDropdownItem(def: DefHandle<DropdownItemProps, DropdownItemExposes
     // P-BASE-DROPDOWN-MENU-ITEM-SELECT, P-BASE-DROPDOWN-MENU-ITEM-DISABLED
     if (command.disabled.get()) return;
     const ctx = run.context.read(DROPDOWN_CONTEXT);
+    if (!isLevelOpen(run, ctx)) return;
     const reason: DropdownFocusReason = ev?.key ? 'keyboard' : 'pointer';
     const value = run.props.get().value ?? '';
     updateActiveValue(run);
@@ -140,7 +170,13 @@ function setupDropdownItem(def: DefHandle<DropdownItemProps, DropdownItemExposes
   });
   def.event.on('pointer.move', (run, event) => {
     const ctx = run.context.read(DROPDOWN_CONTEXT);
-    if (!ctx.open || ctx.disabled || run.props.get().disabled || command.disabled.get()) return;
+    if (
+      !isLevelOpen(run, ctx) ||
+      ctx.disabled ||
+      run.props.get().disabled ||
+      command.disabled.get()
+    )
+      return;
     // P-BASE-DROPDOWN-MENU-ITEM-POINTER-FOCUS: let the existing Focus owner
     // hand off the old row, including its family paint and passive Shortcut.
     // Repeated movement also restores pointer navigation after a keyboard move.

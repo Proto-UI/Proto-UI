@@ -1,0 +1,84 @@
+id: T-BASE-CONTEXT-MENU-EXTENSIONS-0001
+type: test
+title: Base Context Menu grouping, checkbox/radio items, and nested submenu conformance
+status: draft
+since: 0.3.0
+lifecycleRationale:
+  zh-CN: 已覆盖 WC、React、Vue 3、Vue 2 运行时与类型契约证据；真实浏览器、辅助技术与家族视觉投影验收仍为独立未决项，故保持 draft。
+  en: Covers Web Component, React, Vue 3, and Vue 2 runtime integration plus contract type checks; native browser, assistive-technology, and design-family visual acceptance remain separate open gates, so this entity stays draft.
+summary: Verifies Base Context Menu Group/Label/Separator, CheckboxItem, RadioGroup/RadioItem, and nested Sub/SubTrigger/SubContent behavior across Web Components, React, Vue 3, Vue 2, and TypeScript contracts.
+cases:
+  - id: T-BASE-CONTEXT-MENU-EXTENSIONS-0001-CASE-GROUPING-CHECKBOX-RADIO
+    title: Context Menu Group/Label/Separator, CheckboxItem, and RadioGroup/RadioItem roles and controlled/uncontrolled state
+    covers:
+      - P-BASE-CONTEXT-MENU-GROUPING-CHECKBOX-RADIO
+    expectation: Group binds local Label via C-A11Y-PART-RELATIONSHIP-0001 and fails closed on duplicates; Separator exposes role=separator; CheckboxItem and RadioGroup/RadioItem project menuitemcheckbox/menuitemradio with aria-checked and preserve controlled ownership.
+  - id: T-BASE-CONTEXT-MENU-EXTENSIONS-0001-CASE-SUBMENU
+    title: Context Menu Submenu open/close cascade, keyboard ArrowRight/ArrowLeft/Escape, sibling exclusion, and inside clicks
+    covers:
+      - P-BASE-CONTEXT-MENU-SUBMENU
+    expectation: SubTrigger projects haspopup=menu, expanded, and controls, opens SubContent on ArrowRight/activation/pointer hover, closes sibling Submenus, closes only SubContent on ArrowLeft/Escape with focus return to SubTrigger, cascades closed when parent Context Menu closes, and keeps parent open on inside clicks.
+implementations:
+  - id: context-menu-extensions-wc
+    kind: runtime-test
+    status: passing
+    path: packages/prototypes/base/test/menu-extensions.test.ts
+    required: true
+    consumesCases:
+      - T-BASE-CONTEXT-MENU-EXTENSIONS-0001-CASE-GROUPING-CHECKBOX-RADIO
+      - T-BASE-CONTEXT-MENU-EXTENSIONS-0001-CASE-SUBMENU
+  - id: context-menu-extensions-types
+    kind: workspace-check
+    status: passing
+    path: internal/contracts/types/menu-extensions.type-test.ts
+    required: true
+    consumesCases:
+      - T-BASE-CONTEXT-MENU-EXTENSIONS-0001-CASE-GROUPING-CHECKBOX-RADIO
+      - T-BASE-CONTEXT-MENU-EXTENSIONS-0001-CASE-SUBMENU
+  - id: context-menu-extensions-react
+    kind: adapter-test
+    status: passing
+    path: packages/adapters/react/test/menu-extensions.integration.test.ts
+    required: true
+    consumesCases:
+      - T-BASE-CONTEXT-MENU-EXTENSIONS-0001-CASE-GROUPING-CHECKBOX-RADIO
+      - T-BASE-CONTEXT-MENU-EXTENSIONS-0001-CASE-SUBMENU
+  - id: context-menu-extensions-vue
+    kind: adapter-test
+    status: passing
+    path: packages/adapters/vue/test/menu-extensions.test.ts
+    required: true
+    consumesCases:
+      - T-BASE-CONTEXT-MENU-EXTENSIONS-0001-CASE-GROUPING-CHECKBOX-RADIO
+      - T-BASE-CONTEXT-MENU-EXTENSIONS-0001-CASE-SUBMENU
+  - id: context-menu-extensions-vue2
+    kind: adapter-test
+    status: passing
+    path: packages/adapters/vue2/test/menu-extensions.test.ts
+    required: true
+    consumesCases:
+      - T-BASE-CONTEXT-MENU-EXTENSIONS-0001-CASE-GROUPING-CHECKBOX-RADIO
+      - T-BASE-CONTEXT-MENU-EXTENSIONS-0001-CASE-SUBMENU
+  - id: context-menu-extensions-native-browser-at
+    kind: adapter-test
+    status: missing
+    required: true
+    consumesCases:
+      - T-BASE-CONTEXT-MENU-EXTENSIONS-0001-CASE-GROUPING-CHECKBOX-RADIO
+      - T-BASE-CONTEXT-MENU-EXTENSIONS-0001-CASE-SUBMENU
+verifies:
+  prototypes:
+    - P-BASE-CONTEXT-MENU
+exercises:
+  prototypes:
+    - P-BASE-CONTEXT-MENU
+revisions:
+  - version: 0.3.0
+    change: introduced
+    summary: Added Base Context Menu grouping, checkbox/radio, and submenu conformance cases across Web Component, React, Vue 3, Vue 2, and type checks, with explicit native browser/AT debt recorded.
+tags:
+  - context-menu
+  - base
+  - submenu
+  - checkbox-radio
+  - conformance
