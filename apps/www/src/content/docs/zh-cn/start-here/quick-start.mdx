@@ -1,6 +1,6 @@
 ---
 title: '快速开始'
-description: '通过 npm latest 稳定版本初始化 Proto UI 0.2.0 并添加组件'
+description: '通过 npm latest 初始化 Proto UI 0.3.0-rc.1 并添加组件'
 ---
 
 import StaticCodeBlock from '@/components/StaticCodeBlock.astro';
@@ -90,12 +90,12 @@ export const pendingButtonHosts = /** @type {const} */ ([
 ]);
 
 <DocStageNotice
-  title="Proto UI 0.2.0 已通过 npm latest 发布。"
-  body="这是当前稳定版上手路径。命令统一使用 @latest；在本次发行中，它解析到 0.2.0。"
+  title="Proto UI 0.3.0-rc.1 已通过 npm latest 发布。"
+  body="这是当前上手路径。命令统一使用 @latest；在本次发行中，它解析到 0.3.0-rc.1。"
 />
 
-<Aside type="note" title="稳定 package channel，v0 项目">
-  `0.2.0` 是 npm `latest` channel 上的稳定版本，但 Proto UI 仍处于 v0 阶段。稳定发布不等于 v1
+<Aside type="note" title="Release Candidate channel，v0 项目">
+  `0.3.0-rc.1` 是 npm `latest` channel 上的当前版本，但 Proto UI 仍处于 v0 阶段。发布不等于 v1
   兼容性承诺；在用于生产环境前，请先阅读下方的当前边界。
 </Aside>
 
@@ -105,7 +105,7 @@ export const pendingButtonHosts = /** @type {const} */ ([
 
 请在已有的 React、Vue 或 Web Components 应用中执行这些命令。下面以一个已经安装 `react` 的 React 应用为例。
 
-CLI 会按照自身精确版本安装所选 Adapter 与 Prototype package。使用当前 `@latest` 时，这条流程新增的全部公开 `@proto.ui/*` dependency 都解析为 `0.2.0`，不会混用不同 release train。
+CLI 会按照自身精确版本安装所选 Adapter 与 Prototype package。使用当前 `@latest` 时，这条流程新增的全部公开 `@proto.ui/*` dependency 都解析为 `0.3.0-rc.1`，不会混用不同 release train。
 
 <Steps>
 
@@ -122,7 +122,7 @@ CLI 会按照自身精确版本安装所选 Adapter 与 Prototype package。使�
   copyLabel="复制 CLI 帮助命令"
 />
 
-显式写出 `@latest` 是为了让稳定 channel 策略一目了然。如果需要永久可复现的固定版本或 CI 流程，可锁定精确版本号（如 `@0.2.0`）；0.3 新增能力将于 `0.3.0-rc.1` 及后续版本中提供。
+显式写出 `@latest` 是为了让 channel 策略一目了然。如果需要永久可复现的固定版本或 CI 流程，可锁定精确版本号（如 `@0.3.0-rc.1`）。
 
 </Step>
 
@@ -251,7 +251,7 @@ CLI 会按照自身精确版本安装所选 Adapter 与 Prototype package。使�
 
 ## 当前边界
 
-- `0.2.0` 是 0.2 release line 的稳定版本，但不等于 v1 兼容性承诺。
+- `0.3.0-rc.1` 是 0.3 release line 的候选版本，但不等于 v1 兼容性承诺。
 - Spec entity lifecycle 仍然有效：`active` entity 是当前保证；即使相关可执行 package 已发布，`draft` entity 仍属于推进中的工作。
 - CLI 会安装官方 Prototype package 并生成本地 component facade；它不会把 styled Prototype 源码复制到应用中供直接编辑。
 - 当前 Adapter 架构仍包含 runtime；Compiler 输出与零运行时交付属于未来方向。
@@ -260,7 +260,7 @@ CLI 会按照自身精确版本安装所选 Adapter 与 Prototype package。使�
 
 ## Release
 
-- [Proto UI 0.2.0 Release](https://github.com/Proto-UI/Proto-UI/releases/tag/v0.2.0)
+- [Proto UI 0.3.0-rc.1 Release](https://github.com/Proto-UI/Proto-UI/releases/tag/v0.3.0-rc.1)
 
 ## 下一步
 

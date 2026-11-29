@@ -168,6 +168,7 @@ export function findStaleReleaseClaims({
   file,
   text,
   currentVersion,
+  currentReleaseCandidate,
   governedSource,
   archived = false,
   pendingMarkers = [],
@@ -185,6 +186,13 @@ export function findStaleReleaseClaims({
   let lineOffset = 0;
   for (const line of text.split('\n')) {
     for (const match of line.matchAll(PRERELEASE_PATTERN)) {
+      if (
+        currentReleaseCandidate &&
+        match[0] === currentReleaseCandidate &&
+        compareSemver(match[0], currentVersion) > 0
+      ) {
+        continue;
+      }
       const unavailableArtifact =
         UNAVAILABLE_EXPORT_CONTEXT.test(line) && !CURRENT_CONTEXT.test(line);
       const installClaim =
@@ -676,6 +684,7 @@ export async function runPublicDocsCheck({ root = DEFAULT_ROOT, policy = publicD
         file: document.file,
         text: document.text,
         currentVersion: releaseTruth.stable.release.version,
+        currentReleaseCandidate: policy.release.currentReleaseCandidate,
         governedSource: releaseTruth.stable.__file,
         archived: archived.has(`${document.locale}:${document.slug}`),
         pendingMarkers: policy.release.pendingMarkers,
