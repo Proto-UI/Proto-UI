@@ -755,6 +755,30 @@ export default definePrototype({ name: 'counter', setup(def) {
     clicks.map((item) => ({ ...item, message: item.message.replace('"clicks"', '"taps"') }))
   );
 
+  // A destructuring write that also assigns an action-local names the captured binding.
+  for (const targets of ['[local, saved]', '[saved, local]']) {
+    const mixed = await valueRuleParity(p, {
+      'entry.ts': `import { definePrototype } from '@proto.ui/core/authoring';
+export default definePrototype({ name: 'mixed-destructuring', setup(def) {
+  let saved = 0;
+  const save = def.action('save', () => { let local = 0; ${targets} = [1, 2]; local = local + saved; });
+  def.expose.action('save', save);
+  return (view) => view.el('span', {}, ['saved']);
+} });`,
+    });
+    assert.deepEqual(
+      mixed.map(({ code, line, message }) => ({ code, line, message })),
+      [
+        {
+          code: 'PUI_PERSISTENT_CAPTURE',
+          line: 4,
+          message: `Setup binding "saved" is written by action "save" and read by its next invocation, so it outlives one synchronous segment. ${migration}`,
+        },
+      ],
+      targets
+    );
+  }
+
   // Moving the writer into an imported helper keeps the finding on the moved binding.
   const moved = await valueRuleParity(p, {
     'counter.ts': `let total = 0;

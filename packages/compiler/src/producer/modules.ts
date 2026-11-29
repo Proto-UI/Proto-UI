@@ -413,12 +413,12 @@ export function checkModuleClosure(
         }
         continue;
       }
-      const write = persistentCaptureInStatement(source.checker, statement, file);
-      if (write) {
+      const capture = persistentCaptureInStatement(source.checker, statement, file);
+      if (capture) {
         return source.invalid(
-          write,
+          capture.write,
           'PUI_PERSISTENT_CAPTURE',
-          persistentCaptureMessage(source.checker, write),
+          persistentCaptureMessage(source.checker, capture),
           PERSISTENT_CAPTURE_RULE
         );
       }
