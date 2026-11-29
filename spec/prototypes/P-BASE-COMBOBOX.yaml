@@ -6,23 +6,80 @@ since: 0.3.0-alpha.1
 lifecycleRationale:
   zh-CN: 'Draft 实现方向，稳定准入需要独立审查及浏览器/native 证据。'
   en: 'Draft implementation direction. Stable admission requires independent review and browser/native evidence.'
-summary: Base combobox protocol with shared Proto UI lifecycle and anatomy boundaries.
+summary: Base combobox protocol with shared Proto UI lifecycle, accessible grouping, optional multi-value chip selection, and anatomy boundaries.
 statement:
-  zh-CN: 独立编写的 Proto UI 协议，复用 Base 共享能力和 L1 lifecycle。
-  en: An independently authored Proto UI protocol reusing Base shared capabilities and L1 lifecycle.
+  zh-CN: 独立编写的 Proto UI 协议，复用 Base 共享能力与 L1 lifecycle，提供单选与可选多值/chips 组合、以及作用域化的无障碍分组结构。
+  en: An independently authored Proto UI protocol reusing Base shared capabilities and L1 lifecycle, providing single-value and opt-in multi-value/chip selection alongside scoped accessible grouping.
+anatomy:
+  family: base-combobox
+  roles:
+    root: { cardinality: { min: 1, max: 1 } }
+    input: { cardinality: { min: 1, max: 1 } }
+    trigger: { cardinality: { min: 0, max: 1 } }
+    content: { cardinality: { min: 1, max: 1 } }
+    group: { cardinality: { min: 0, max: '*' } }
+    label: { cardinality: { min: 0, max: '*' } }
+    separator: { cardinality: { min: 0, max: '*' } }
+    item: { cardinality: { min: 0, max: '*' } }
+    empty: { cardinality: { min: 0, max: 1 } }
+    chips: { cardinality: { min: 0, max: 1 } }
+    chip: { cardinality: { min: 0, max: '*' } }
+    chipRemove: { cardinality: { min: 0, max: '*' } }
+  relations:
+    - { kind: contains, parent: root, child: input }
+    - { kind: contains, parent: root, child: trigger }
+    - { kind: contains, parent: root, child: content }
+    - { kind: contains, parent: root, child: chips }
+    - { kind: contains, parent: chips, child: chip }
+    - { kind: contains, parent: chip, child: chipRemove }
+    - { kind: contains, parent: content, child: group }
+    - { kind: contains, parent: group, child: label }
+    - { kind: contains, parent: content, child: separator }
+    - { kind: contains, parent: content, child: item }
+    - { kind: contains, parent: content, child: empty }
 criteria:
   - id: P-BASE-COMBOBOX-ADMISSION
     text:
       zh-CN: Draft 准入需要精确 head 的浏览器/native 证据和独立审查。
       en: Draft admission requires exact-head browser/native evidence and independent review.
+  - id: P-BASE-COMBOBOX-GROUPING
+    text:
+      zh-CN: >-
+        Combobox Group、Label 与 Separator 必须复用 Base 局部作用域分组协议：每个 Group 声明 `role="group"` 并仅通过 `C-A11Y-PART-RELATIONSHIP-0001` 绑定所属 `base-combobox-group-scope` 内的唯一 Label；缺失或重复 Label 必须 fail-closed；嵌套 Combobox Root 必须同时隔离命名与可见性；当组内（含嵌套组）无可见匹配 Item 时 Group 必须同步在视觉与辅助技术树中隐藏；Separator 必须无内容、保持 `aria-hidden="true"` 且不参与焦点或集合导航；混合分组与非分组 Item 必须保留作者顺序。
+
+
+      en: >-
+        Combobox Group, Label, and Separator must follow the Base scoped grouping protocol: each Group exposes `role="group"` and binds `labelledBy` only to its unique local Label in `base-combobox-group-scope` via `C-A11Y-PART-RELATIONSHIP-0001`; missing or duplicate Labels must fail closed; nested Combobox Roots must isolate both naming and group visibility; empty filtered Groups (including nested Groups) must hide both visually and from the accessibility tree; Separator must remain contentless, `aria-hidden="true"`, and non-navigable; mixed grouped and ungrouped Items must preserve authored order.
+
+
+  - id: P-BASE-COMBOBOX-MULTI-VALUE
+    text:
+      zh-CN: >-
+        Combobox Root 必须支持可选多值选择（`multiple`、`values`、`defaultValues`、`selectedCount` state、`getValues` / `toggleValue` / `removeValue` / `clearValues` 方法与 `valuesChange` 事件）以及可组合的 `Chips` / `Chip` / `ChipRemove` 结构件。`multiple=false` 时保持既有单选 `value` 与提交关闭行为。`multiple=true` 时 Content listbox 必须投射 `aria-multiselectable="true"`；每个被选中的 Item 投射 `selected=true`；提交选项时切换其归属、保持弹层打开并聚焦输入框，非受控查询可重置以便继续筛选；受控 `values` 在发出 `valuesChange` 后必须保持 owner 提供的快照直到新 prop 到达；空输入框按 `Backspace`（非 IME、非禁用/只读）或激活 `ChipRemove` 必须移除对应值并保持输入框焦点。
+
+
+      en: >-
+        Combobox Root must support opt-in multi-value selection (`multiple`, `values`, `defaultValues`, `selectedCount` state, `getValues`/`toggleValue`/`removeValue`/`clearValues` methods, and `valuesChange` event) alongside composable `Chips`, `Chip`, and `ChipRemove` parts. When `multiple=false`, existing single-value `value` and close-on-select semantics remain unchanged. When `multiple=true`, Content listbox must project `aria-multiselectable="true"`; every selected Item projects `selected=true`; selecting an option toggles membership while keeping the popup open and input focused, resetting uncontrolled query for continued filtering; controlled `values` must retain the owner-provided array after emitting `valuesChange` until a new prop arrives; pressing `Backspace` on an empty input (outside IME, disabled, or readOnly) or activating `ChipRemove` must remove the corresponding value and retain input focus.
+
+
 dependsOn:
   contracts:
     - C-PROPS-0001
     - C-LIFECYCLE-0008
+    - C-ANATOMY-0002
+    - C-ANATOMY-0004
+    - C-ANATOMY-0005
+    - C-A11Y-0001
+    - C-A11Y-PART-RELATIONSHIP-0001
+    - C-AS-HOOK-0001
+    - C-TEXT-CONTROL-0001
 verifies:
-  tests: []
+  tests:
+    - { id: T-BASE-COMBOBOX-0001, since: 0.3.0 }
 sources:
-  - path: packages/prototypes/base/src/combobox/
+  - path: packages/prototypes/base/src/combobox/index.ts
+  - path: packages/prototypes/base/src/search-primitives/family.ts
+  - path: packages/prototypes/base/src/search-primitives/types.ts
 openQuestions:
   - id: P-BASE-COMBOBOX-Q-ADMISSION
     question:
@@ -31,6 +88,9 @@ openQuestions:
     blocks:
       - activation:P-BASE-COMBOBOX
 revisions:
+  - version: 0.3.0
+    change: revised
+    summary: Defined Base Combobox accessible grouping parts and opt-in multi-value/chips selection protocol.
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Cataloged the Base combobox family as draft.
@@ -38,3 +98,5 @@ tags:
   - prototype
   - base
   - combobox
+  - grouping
+  - multi-value

@@ -26,9 +26,11 @@ Available starting in `0.3.0-rc.1` and later releases.
 
 ### Anatomy
 
-Compose `Root`, `Input`, `Content`, `Item`, `Empty`, and `Trigger`:
+Compose `Root`, `Input`, `Content`, `Item`, `Empty`, `Trigger`, plus optional grouping parts (`Group`, `Label`, `Separator`) and multi-value chip parts (`Chips`, `Chip`, `ChipRemove`):
 
-- `Root` tracks the selected item key (`value`), editable query (`inputValue`), and popup state (`open`).
+- `Root` tracks the selected item key (`value` / multi-value `values`), editable query (`inputValue`), and popup state (`open`).
+- `Group` binds its local `Label` and hides both visually and from the accessibility tree when no descendant `Item` matches; `Separator` is a decorative contentless divider.
+- With `multiple={true}`, `Content` projects `aria-multiselectable="true"`, selecting toggles membership while keeping the popup open, and pressing `Backspace` on an empty input or activating `ChipRemove` removes the matching value and returns focus to `Input`.
 - Built-in filtering matches `textValue` and `keywords` case- and diacritic-insensitively. Set `filter={false}` to filter items in your application.
 - `Empty` reflects whether any items match; disabled and duplicate-valued options cannot be committed.
 
@@ -48,6 +50,9 @@ Pass `value`, `inputValue`, or `open` to control the corresponding state.
   rows={[
     { name: 'value', type: 'string', default: '—' },
     { name: 'defaultValue', type: 'string', default: "''" },
+    { name: 'multiple', type: 'boolean', default: 'false' },
+    { name: 'values', type: 'readonly string[]', default: '—' },
+    { name: 'defaultValues', type: 'readonly string[]', default: '[]' },
     { name: 'inputValue', type: 'string', default: '—' },
     { name: 'defaultInputValue', type: 'string', default: "''" },
     { name: 'open', type: 'boolean', default: '—' },
@@ -67,6 +72,8 @@ Pass `value`, `inputValue`, or `open` to control the corresponding state.
 - **Item**: `value`, `textValue`, and `keywords` default to `''`; `disabled` defaults to `false`.
 - **Empty**: no props.
 - **Trigger**: `disabled` defaults to `false`.
+- **Group / Label / Separator**: no extra props; `Group` exposes a `visible` state.
+- **Chips / Chip / ChipRemove**: `Chips` accepts `a11yLabel`; `Chip` accepts `value` and `disabled` and exposes `selected`, `disabled`, and `remove()`; `ChipRemove` accepts `a11yLabel` and `disabled`.
 
 ## References
 

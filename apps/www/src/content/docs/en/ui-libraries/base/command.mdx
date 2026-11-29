@@ -26,9 +26,11 @@ Available starting in `0.3.0-rc.1` and later releases.
 
 ### Anatomy
 
-Compose `Root`, `Input`, `Content`, `Item`, and `Empty`:
+Compose `Root`, `Input`, `Content`, `Item`, `Empty`, plus optional grouping parts (`Group`, `Label`, `Separator`):
 
 - The command list stays inline and open by default (`defaultOpen={true}`); typing filters items without executing them.
+- `Group` binds its local `Label` and hides both visually and from the accessibility tree when no descendant `Item` matches; `Separator` is a decorative contentless divider.
+- `Root` exposes controlled and uncontrolled active-item ownership via `activeValue`, `defaultActiveValue`, `setActiveValue()`, and `activeValueChange`.
 - Built-in filtering matches `textValue` and `keywords` case- and diacritic-insensitively. Set `filter={false}` to filter items yourself.
 - `Empty` reflects whether any items match; disabled and duplicate-valued items cannot execute.
 
@@ -48,6 +50,8 @@ Pass `value`, `inputValue`, or `open` to control the corresponding state.
   rows={[
     { name: 'value', type: 'string', default: '—' },
     { name: 'defaultValue', type: 'string', default: "''" },
+    { name: 'activeValue', type: 'string', default: '—' },
+    { name: 'defaultActiveValue', type: 'string', default: "''" },
     { name: 'inputValue', type: 'string', default: '—' },
     { name: 'defaultInputValue', type: 'string', default: "''" },
     { name: 'open', type: 'boolean', default: '—' },
@@ -66,6 +70,7 @@ Pass `value`, `inputValue`, or `open` to control the corresponding state.
 - **Content**: `side` defaults to `'bottom'`, `align` to `'start'`, `sideOffset` to `4`, and `collisionPadding` to `8`.
 - **Item**: `value`, `textValue`, and `keywords` default to `''`; `disabled` defaults to `false`.
 - **Empty**: no props.
+- **Group / Label / Separator**: no extra props; `Group` exposes a `visible` state.
 
 ## References
 

@@ -75,6 +75,86 @@ export type AutocompleteRootAsHookContract = {
   };
 };
 
+export type ComboboxValuesChangeDetail = {
+  values: readonly string[];
+  value: string;
+  action: 'add' | 'remove' | 'clear';
+  reason: string;
+};
+export interface ComboboxRootProps extends SearchRootProps {
+  multiple?: boolean;
+  values?: readonly string[];
+  defaultValues?: readonly string[];
+}
+export type ComboboxRootExposes = SearchRootExposes & {
+  selectedCount: ExposeState<number>;
+  getValues: ExposeMethod<() => readonly string[]>;
+  toggleValue: ExposeMethod<(value: string, reason?: string) => boolean>;
+  removeValue: ExposeMethod<(value: string, reason?: string) => boolean>;
+  clearValues: ExposeMethod<(reason?: string) => boolean>;
+  valuesChange: ExposeEvent<ComboboxValuesChangeDetail>;
+};
+export type ComboboxRootAsHookContract = {
+  state: SearchRootAsHookContract['state'] & {
+    selectedCount: State<number>;
+  };
+};
+
+export interface ComboboxChipsProps {
+  a11yLabel?: string;
+}
+export type ComboboxChipsExposes = {
+  count: ExposeState<number>;
+};
+export type ComboboxChipsAsHookContract = {
+  state: { count: State<number> };
+};
+
+export interface ComboboxChipProps {
+  value: string;
+  disabled?: boolean;
+}
+export type ComboboxChipExposes = {
+  selected: ExposeState<boolean>;
+  disabled: ExposeState<boolean>;
+  remove: ExposeMethod<() => boolean>;
+};
+export type ComboboxChipAsHookContract = {
+  state: { selected: State<boolean>; disabled: State<boolean> };
+};
+
+export interface ComboboxChipRemoveProps {
+  a11yLabel?: string;
+  disabled?: boolean;
+}
+export type ComboboxChipRemoveExposes = {
+  disabled: ExposeState<boolean>;
+  focused: ExposeState<boolean>;
+  focusVisible: ExposeState<boolean>;
+};
+export type ComboboxChipRemoveAsHookContract = {
+  state: {
+    disabled: State<boolean>;
+    focused: ObservedStateHandle<boolean, ComboboxChipRemoveProps>;
+    focusVisible: ObservedStateHandle<boolean, ComboboxChipRemoveProps>;
+  };
+};
+
+export interface CommandRootProps extends SearchRootProps {
+  activeValue?: string;
+  defaultActiveValue?: string;
+}
+export type CommandRootExposes = SearchRootExposes & {
+  activeValue: ExposeState<string>;
+  setActiveValue: ExposeMethod<(value: string, reason?: string) => boolean>;
+  activeValueChange: ExposeEvent<{ value: string; reason: string }>;
+};
+export type CommandRootAsHookContract = {
+  state: SearchRootAsHookContract['state'] & {
+    activeValue: State<string>;
+  };
+};
+
 export interface SearchInputProps {
   placeholder?: string;
   a11yLabel?: string;

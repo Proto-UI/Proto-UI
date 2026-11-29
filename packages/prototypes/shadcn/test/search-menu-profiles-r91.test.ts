@@ -74,12 +74,13 @@ const flush = async () => {
   for (let index = 0; index < 30; index++) await Promise.resolve();
   await vi.advanceTimersByTimeAsync(0);
 };
-const make = <P extends PropsBaseType, E>(prototype: Prototype<P, E>, props: Partial<P> = {}) => {
+const make = <T extends Prototype<any, any>>(
+  prototype: T,
+  props: Partial<T extends Prototype<infer P, any> ? P : PropsBaseType> = {}
+) => {
   // This exact Prototype registered the custom-element constructor above.
-  const node = document.createElement(prototype.name) as WebComponentAdapterElement<
-    Prototype<P, E>
-  >;
-  setElementProps(node, props);
+  const node = document.createElement(prototype.name) as WebComponentAdapterElement<T>;
+  setElementProps(node, props as any);
   return node;
 };
 const mount = (node: HTMLElement) => {
@@ -399,7 +400,16 @@ describe('source-bound search and menu profiles', () => {
       expect(before.select('beta')).toBe(true);
       await flush();
       const proposedValue = name === 'autocomplete' ? 'Beta' : 'beta';
-      expect(values).toEqual([{ value: proposedValue, textValue: 'Beta', reason: 'programmatic' }]);
+      expect(values).toEqual([
+        name === 'autocomplete'
+          ? {
+              value: proposedValue,
+              textValue: 'Beta',
+              completionText: 'Beta',
+              reason: 'programmatic',
+            }
+          : { value: proposedValue, textValue: 'Beta', reason: 'programmatic' },
+      ]);
       expect(opens).toEqual([{ open: false, reason: 'select' }]);
       expect(before.value.get()).toBe('alpha');
       expect(before.open.get()).toBe(true);

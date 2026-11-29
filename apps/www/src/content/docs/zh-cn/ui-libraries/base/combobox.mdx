@@ -26,9 +26,11 @@ Base Combobox 将单行搜索输入与下拉选项列表结合，其中已选选
 
 ### 组合结构
 
-组件由 `Root`、`Input`、`Content`、`Item`、`Empty` 和 `Trigger` 组成：
+组件由 `Root`、`Input`、`Content`、`Item`、`Empty`、`Trigger` 以及可选的分组部件（`Group`、`Label`、`Separator`）和多值标签部件（`Chips`、`Chip`、`ChipRemove`）组成：
 
-- `Root` 分别管理选中的选项键（`value`）、输入查询文本（`inputValue`）与弹层开关（`open`）。
+- `Root` 分别管理选中的选项键（`value` / 多值 `values`）、输入查询文本（`inputValue`）与弹层开关（`open`）。
+- `Group` 绑定局部 `Label` 并在组内无匹配 `Item` 时在视觉与辅助技术树中同步隐藏；`Separator` 为无内容装饰分隔线。
+- 启用 `multiple` 后，`Content` 投射 `aria-multiselectable="true"`，选择选项时切换归属并保持弹层打开；空输入框按 `Backspace` 或点击 `ChipRemove` 可移除对应值并将焦点返回 `Input`。
 - 内置过滤按 `Item` 的 `textValue` 和 `keywords` 匹配，忽略大小写与重音符号；设置 `filter={false}` 时可由应用自行过滤子项。
 - `Empty` 根据实际匹配项数量自动显隐；禁用项与重复值项不可提交。
 
@@ -48,6 +50,9 @@ Base Combobox 将单行搜索输入与下拉选项列表结合，其中已选选
   rows={[
     { name: 'value', type: 'string', default: '—' },
     { name: 'defaultValue', type: 'string', default: "''" },
+    { name: 'multiple', type: 'boolean', default: 'false' },
+    { name: 'values', type: 'readonly string[]', default: '—' },
+    { name: 'defaultValues', type: 'readonly string[]', default: '[]' },
     { name: 'inputValue', type: 'string', default: '—' },
     { name: 'defaultInputValue', type: 'string', default: "''" },
     { name: 'open', type: 'boolean', default: '—' },
@@ -67,6 +72,8 @@ Base Combobox 将单行搜索输入与下拉选项列表结合，其中已选选
 - **Item**：`value`、`textValue`、`keywords` 默认均为 `''`，`disabled` 默认 `false`。
 - **Empty**：无额外属性。
 - **Trigger**：`disabled` 默认 `false`。
+- **Group / Label / Separator**：无额外属性；`Group` 暴露 `visible` state。
+- **Chips / Chip / ChipRemove**：`Chips` 支持 `a11yLabel`；`Chip` 接受 `value` 与 `disabled` 并暴露 `selected`/`disabled`/`remove()`；`ChipRemove` 接受 `a11yLabel` 与 `disabled`。
 
 ## 参考
 
