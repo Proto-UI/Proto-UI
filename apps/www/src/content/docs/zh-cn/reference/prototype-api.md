@@ -6,7 +6,7 @@ description: '公开作者入口及其协议职责'
 
 本文把公开 TypeScript 作者 API 映射到 Proto UI 的协议表面。它是工程参考，不是独立规范；当 API 行为与 spec entity 冲突时，以适用实体为准。
 
-下列入口同时存在于已发布的 0.2.0 package 和当前工作区中。API 已经可用，不会自动把相关 `draft` 实体提升为 `active`；当前工作区还可能包含面向 draft 0.3.0-alpha.0 train 的变化。
+下列入口同时存在于已发布的 0.3.0-rc.1 package 和当前工作区中。API 已经可用，不会自动把相关 `draft` 实体提升为 `active`；当前工作区还可能包含面向 draft 0.3.0-alpha.0 train 的变化。
 
 ## Definition 结构
 
