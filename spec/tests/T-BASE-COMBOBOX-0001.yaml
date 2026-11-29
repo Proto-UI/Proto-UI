@@ -1,0 +1,84 @@
+id: T-BASE-COMBOBOX-0001
+type: test
+title: Base Combobox accessible grouping and multi-value chips conformance
+status: draft
+since: 0.3.0
+lifecycleRationale:
+  zh-CN: 已覆盖 WC、React、Vue 3、Vue 2 运行时与类型检查证据；真实浏览器、辅助技术与家族视觉投影验收仍为独立未决项，故保持 draft。
+  en: Covers Web Component, React, Vue 3, and Vue 2 runtime integration plus contract type checks; native browser, assistive-technology, and family visual projections remain separate open acceptance gates, so this entity stays draft.
+summary: Verifies Base Combobox scoped accessible grouping, filter-driven group visibility, nested isolation, opt-in multi-value selection, Backspace removal, and composable Chips/Chip/ChipRemove parts.
+cases:
+  - id: T-BASE-COMBOBOX-0001-CASE-GROUPING
+    title: Scoped grouping preserves collection order, group-local names, filter visibility, nested isolation, reparenting, and decorative separation
+    covers:
+      - P-BASE-COMBOBOX-GROUPING
+    expectation: Root remains sole collection and filter owner; Group binds only its unique in-scope Label via C-A11Y-PART-RELATIONSHIP-0001, fails closed on missing or duplicate labels, hides visually and from the A11y tree when no descendant item matches, isolates nested Roots, updates on reparenting, and Separator stays contentless and aria-hidden.
+  - id: T-BASE-COMBOBOX-0001-CASE-MULTI-VALUE
+    title: Multi-value selection, controlled values, Backspace removal, Chips/Chip/ChipRemove, and single-value compatibility
+    covers:
+      - P-BASE-COMBOBOX-MULTI-VALUE
+    expectation: multiple=true projects aria-multiselectable=true on Content listbox, toggles item membership while keeping the popup open and input focused, enforces controlled values ownership until owner props update, removes values via ChipRemove or empty-input Backspace with focus return, and leaves multiple=false single-value selection unchanged.
+implementations:
+  - id: combobox-grouping-multivalue-wc
+    kind: runtime-test
+    status: passing
+    path: packages/prototypes/base/test/combobox-grouping-multivalue.test.ts
+    required: true
+    consumesCases:
+      - T-BASE-COMBOBOX-0001-CASE-GROUPING
+      - T-BASE-COMBOBOX-0001-CASE-MULTI-VALUE
+  - id: combobox-grouping-multivalue-types
+    kind: workspace-check
+    status: passing
+    path: internal/contracts/types/combobox-command-extensions.type-test.ts
+    required: true
+    consumesCases:
+      - T-BASE-COMBOBOX-0001-CASE-GROUPING
+      - T-BASE-COMBOBOX-0001-CASE-MULTI-VALUE
+  - id: combobox-grouping-multivalue-react
+    kind: adapter-test
+    status: passing
+    path: packages/adapters/react/test/combobox-command-extensions.integration.test.ts
+    required: true
+    consumesCases:
+      - T-BASE-COMBOBOX-0001-CASE-GROUPING
+      - T-BASE-COMBOBOX-0001-CASE-MULTI-VALUE
+  - id: combobox-grouping-multivalue-vue
+    kind: adapter-test
+    status: passing
+    path: packages/adapters/vue/test/combobox-command-extensions.test.ts
+    required: true
+    consumesCases:
+      - T-BASE-COMBOBOX-0001-CASE-GROUPING
+      - T-BASE-COMBOBOX-0001-CASE-MULTI-VALUE
+  - id: combobox-grouping-multivalue-vue2
+    kind: adapter-test
+    status: passing
+    path: packages/adapters/vue2/test/combobox-command-extensions.test.ts
+    required: true
+    consumesCases:
+      - T-BASE-COMBOBOX-0001-CASE-GROUPING
+      - T-BASE-COMBOBOX-0001-CASE-MULTI-VALUE
+  - id: combobox-native-browser-at
+    kind: adapter-test
+    status: missing
+    required: true
+    consumesCases:
+      - T-BASE-COMBOBOX-0001-CASE-GROUPING
+      - T-BASE-COMBOBOX-0001-CASE-MULTI-VALUE
+verifies:
+  prototypes:
+    - P-BASE-COMBOBOX
+exercises:
+  prototypes:
+    - P-BASE-COMBOBOX
+revisions:
+  - version: 0.3.0
+    change: introduced
+    summary: Added Base Combobox grouping and multi-value chips conformance cases across Web Component, React, Vue 3, Vue 2, and type checks, with explicit native browser/AT debt recorded.
+tags:
+  - combobox
+  - base
+  - grouping
+  - multi-value
+  - conformance
