@@ -19,7 +19,7 @@ test('human-authored benchmark records pass with zero blocking errors', async ()
     'internal/records/2026-04-06-dialog-design.md',
     'internal/records/2026-04-03-prototype-library-quality-audit.md',
     'internal/records/2026-06-29-focus-logical-tree-model.zh-CN.md',
-    'internal/autonomous-maintenance/phase-0/AUDIT-2026-08-20.zh-CN.md',
+    'internal/records/AUDIT-2026-08-20.zh-CN.md',
     'internal/contracts/prototype-base/select.v0.md',
     'internal/contracts/prototype-base/dropdown.v0.md',
   ];

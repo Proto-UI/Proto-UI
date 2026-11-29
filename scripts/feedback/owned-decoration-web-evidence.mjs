@@ -64,7 +64,6 @@ await writeFile(
 );
 const hash = (b) => createHash('sha256').update(b).digest('hex');
 const boundSources = [
-  '.github/workflows/owned-decoration-web-evidence.yml',
   'pnpm-lock.yaml',
   'packages/adapters/base/src/platform/web-owned-decoration.ts',
   ...['react', 'vue', 'vue2'].flatMap((adapter) =>

@@ -11,8 +11,6 @@ Release identity comes from the applicable `V-*` entity and immutable release ev
 | CI | `.github/workflows/ci.yml` | Lightweight PR compile (`pr-typecheck`) and lint/planning checks; full heavy regression on Nightly/scheduled cycles or explicit dispatch |
 | Release Packages | `.github/workflows/release-packages.yml` | Manual release scan, stage rehearsal, or full-set publication |
 | Release Cadence | `.github/workflows/release-cadence.yml` | Periodic reminder based on the latest `v*` release tag |
-| Agent Operations Shadow | `.github/workflows/agent-operations-shadow.yml` | Read-only Issue and pull-request intake/reconciliation lane |
-| RepoSteward Portfolio Shadow Trial | `.github/workflows/reposteward-portfolio-shadow.yml` | Manual read-only external portfolio experiment |
 | Intranet preview build | `.github/workflows/intranet-preview-build.yml` | Secret-free exact-PR-head documentation artifact build |
 | Intranet preview checks | `.github/workflows/intranet-preview-checks.yml` | Focused artifact admission, publication and static-serving checks |
 
@@ -45,7 +43,7 @@ The release-level cadence policy — red-light rules, repair-only mode and resum
 
 ### Scheduled regression cycle
 
-`ci.yml` is the only workflow that owns the regression schedule. It runs the complete CI lane set — lockstep, package plan/build, types, Rust, the full `runtime-ci.mjs` suite plan (the complete registered browser-suite inventory; the plan fails closed on any unregistered or unassigned suite), release scan/stage, isolated consumers, and the coverage-governance and agent-operations fixture checks invoked as reusable jobs — against the default-branch head in three stable slots:
+`ci.yml` is the only workflow that owns the regression schedule. It runs the complete CI lane set — lockstep, package plan/build, types, Rust, the full `runtime-ci.mjs` suite plan, release scan/stage, isolated consumers, and production suites — against the default-branch head in three daily slots:
 
 | Cron         | Scheduled time (UTC) | Asia/Shanghai equivalent |
 | ------------ | -------------------- | ------------------------ |
@@ -99,23 +97,21 @@ Every workflow's event triggers were audited under the no-push policy. Retained 
 
 | Files | Triggers after change | Rationale |
 | --- | --- | --- |
-| `ci.yml` | `pull_request`, `workflow_dispatch`, `schedule` (3 slots) | Lightweight PR metadata; complete regression only on schedule or explicit exact-ref dispatch. Required check names and merge requirements are unchanged; skipped checks do not grant integration clearance |
-| `effect-graph-model.yml`, `shadcn-style-source.yml`, `intranet-preview-checks.yml`, `compiler-isolated-static-smoke.yml`, `compiler-wc-runner-preflight.yml` | `pull_request` (+ paths), `workflow_dispatch`, `workflow_call` | The lightweight platform-check allowlist: bounded node runs with no browser, no doc/package build, and no full workspace install. These are the only automatic PR triggers outside ci.yml |
-| `coverage-governance.yml`, `agent-operations-fixtures.yml`, `ci-production-suites.yml` | `workflow_dispatch`, `workflow_call` | Included by ci.yml on full cycles; cycle-report consumes their terminal outcomes |
-| `agent-operations-shadow.yml` | `schedule` (`17 * * * *`), `workflow_dispatch` | Read-only intake/reconciliation lane on an hourly timer; unrelated to regression execution |
+| `ci.yml` | `pull_request`, `workflow_dispatch`, `schedule` (3 slots) | Lightweight PR compile/lint; complete regression on schedule or explicit dispatch |
+| `effect-graph-model.yml`, `shadcn-style-source.yml`, `intranet-preview-checks.yml` | `pull_request` (+ paths), `workflow_dispatch`, `workflow_call` | Lightweight platform-check allowlist: fast Node checks with no browser or full docs/package build |
+| `ci-production-suites.yml` | `workflow_dispatch`, `workflow_call` | Included by `ci.yml` on full cycles; `cycle-report` records terminal outcomes |
 | `release-cadence.yml` | `schedule` (`7 10 * * 4`), `workflow_dispatch` | Weekly release reminder only |
-| `release-packages.yml`, `reposteward-portfolio-shadow.yml` | `workflow_dispatch` | Manual-only publication rehearsal/publication and read-only portfolio experiment; unchanged |
-| `intranet-preview-build.yml` | `workflow_dispatch` (+ required `pr_number`/`expected_head_sha` inputs), `workflow_call` | Explicit inputs bind the build to the stated open PR and exact head. The 30-minute builder has no automatic PR trigger |
-| All other evidence/diagnostic lanes | `workflow_dispatch`, `workflow_call` (+ guarded ref bindings) | Per-change evidence fan-out is off: shared suites are covered by the ci.yml cycle, and every dedicated lane stays callable for exact-ref diagnosis; no heavy lane owns an automatic trigger |
+| `release-packages.yml` | `workflow_dispatch` | Manual-only release scan, rehearsal, and publication |
+| `intranet-preview-build.yml` | `workflow_dispatch` (+ required `pr_number`/`expected_head_sha` inputs), `workflow_call` | Explicit inputs bind the build to an open PR head without automatic PR triggers |
+| Production browser lanes | `workflow_dispatch`, `workflow_call` | Called via `ci-production-suites.yml` on full cycles and manually dispatchable for diagnosis |
 
 The `pull_request` allowlist above is enforced by `scripts/ci/check-ci-schedule.mjs` (`pull-request-not-allowed`): adding an automatic PR trigger to any other file fails the `ci-config-audit` lane. The manual/callable lanes carry `github.event.pull_request.*` only behind `|| github.sha`-style fallbacks so they can never render empty refs.
 
 ### Event-context and provenance rules
 
-- Workflows that can run without a pull-request event must not read `github.event.pull_request.*` without a fallback; the source audit in `scripts/ci/check-ci-schedule.mjs` enforces this and is itself executed by the `ci-config-audit` job on every lane.
-- Scheduled and dispatched cycles check out `github.sha` exactly. `cycle-plan` binds the spec-authoring delta to the last successful scheduled source on the same branch, or to the policy-introduction parent before the first green cycle. It verifies that base is an ancestor. Checking only `HEAD^1` would miss earlier commits between daily cycles and is deliberately not used.
-- Coverage-matrix validation is a full source snapshot, not a changed-file delta: `collectCoverageMatrixIssues` iterates every matrix on every invocation. Scheduled/manual `COVERAGE_BASE_REVISION` and `COVERAGE_HEAD_REVISION` deliberately remain the exact checkout SHA, preserving the pre-policy main-lane behavior. These values provide evidence-promotion ancestry context; equal values do not skip matrices. Do not substitute the spec-authoring delta base or claim that a zero delta proves coverage.
-- The trusted CI evidence contract (`workflowNames: [CI]`, `workflowPaths: [.github/workflows/ci.yml]`, check names `lockstep-check`, `public_package_plan`, `type-check`, `test`, `release-scan` in `internal/agent-operations/capability-policy.yaml`) is unchanged; the DCO attribution gate is the external probot app configured in `.github/dco.yml` and is unchanged.
+- Workflows that can run without a pull-request event must not read `github.event.pull_request.*` without a fallback; `scripts/ci/check-ci-schedule.mjs` enforces this in `ci-config-audit`.
+- Scheduled and dispatched cycles check out `github.sha` and bind the spec-authoring delta to the last successful scheduled run on the same branch.
+- Core trusted CI check names (`lockstep-check`, `public_package_plan`, `type-check`, `test`, `release-scan`) are enforced by `scripts/ci/check-ci-schedule.mjs`; DCO attribution is enforced by `.github/dco.yml`.
 
 ### Protected lanes
 
@@ -128,7 +124,7 @@ The `pull_request` allowlist above is enforced by `scripts/ci/check-ci-schedule.
 Config-parse verification (runs in the `ci-config-audit` job on every CI lane):
 
 - `node scripts/ci/check-ci-schedule.mjs` audits every workflow file: no `push`/`merge_group`/`pull_request_target` triggers, exactly one regression-schedule owner with the three slots, no duplicate schedules, guarded `pull_request` context under non-PR events, declared permissions, trusted job names present in `ci.yml`, and reusable lanes intact.
-- `ci.yml` has no workflow-level token grant. The history-reading `cycle-plan` and `cycle-report` jobs carry explicit `contents: read` and `actions: read`; the callable coverage-governance job retains its declared read-only Issue/PR permissions. No cycle job receives a write grant.
+- `ci.yml` has no workflow-level token grant. The history-reading `cycle-plan` and `cycle-report` jobs carry explicit `contents: read` and `actions: read`. No cycle job receives a write grant.
 - `node --test scripts/ci/test/ci-scheduling-policy.test.mjs` covers the same rules against positive and negative fixture inventories plus the live tree.
 
 Obsolete source-text tests that pin per-PR evidence triggers, unconditional aggregate execution or cancelling shared evidence are removed, not re-pinned to new YAML strings. The scheduling audit exercises the replacement policy with positive and negative workflow inventories; the surviving contrast, homepage, startup, Dropdown, Code Scroll and Quickstart behavior checks and native evidence suites retain their existing assertions. Code Scroll executes its actual observer through syntax-bound extraction rather than whitespace-sensitive source delimiters; the native wheel oracle is unchanged.
@@ -141,14 +137,6 @@ Behavioral verification (performed by the parent on the first post-merge cycles)
 - Confirm a `workflow_dispatch` run produces the same receipt with `scheduledSlot: null` and that a queued duplicate cycle coalesces rather than cancelling the active run.
 - Confirm one `workflow_dispatch` invocation of a former push lane (e.g. `shadcn-style-source.yml`) completes without pull_request-context errors.
 - Confirm PR updates run only metadata lanes and DCO, with full checks explicitly skipped rather than reported successful; verify exact-ref dispatch supplies real full check outcomes before integration. `cycle-report` does not run on the PR lane.
-
-## Agent Operations Shadow workflow (`agent-operations-shadow.yml`)
-
-This Phase A intake and reconciliation lane runs hourly at minute 17 UTC or by maintainer manual dispatch. It collects a bounded snapshot of open Issues and pull requests, runs a read-only structured analysis when `OPENAI_API_KEY` is configured, validates the result, and uploads the input and report with 14-day retention. If the key is absent, the workflow preserves the bounded input snapshot. Hourly is the current automatic trigger; event-driven invocation is intended future architecture and is not deployed or evidenced by this repository state.
-
-The workflow has read-only `contents`, `issues`, and `pull-requests` permissions, disables persisted checkout credentials, and runs Codex with the `:read-only` permission profile and `drop-sudo`. Those controls confine this ingestion credential: the workflow observes and reconciles but does not itself post comments, change labels, create branches, submit reviews, or integrate a pull request. They are not a global ceiling on Contributor Agents or the local review/integration schedule.
-
-Ordinary Contributor Agents use the lazy skill registry under `internal/agent-operations/skills.yaml`; it is not part of the scheduled shadow workflow. `$pui-dev` routes ordinary development, while `$pui-maintain` routes the separate autonomous-maintenance protocol. Under the `pending-runtime-identity` standing authorizations, the scheduled lane remains read-only observation and reconciliation; human-assisted review or integration requires explicit current-user authorization, and any future standing activation still requires matching authorization, trusted evidence, a fresh canonical input, live credential permission, and agreement with review state and repository rules. Human decisions remain for unresolved product direction and privileged or irreversible operations.
 
 ## Intranet contributor preview workflows
 

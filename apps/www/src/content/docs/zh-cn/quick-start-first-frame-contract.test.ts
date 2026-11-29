@@ -6,9 +6,6 @@ const source = readFileSync(
 );
 describe('first-frame harness load-gate contract', () => {
   it('keeps exact coverage including delayed ownership without broad paint exceptions', () => {
-    const workflow = readFileSync('.github/workflows/quick-start-first-frame-evidence.yml', 'utf8');
-    expect(workflow).toContain('numTotalTests, 20');
-    expect(workflow).toContain('numPassedTests, 20');
     expect(source).toContain('nativeNodesPreserved');
     expect(source).toContain('selectionSame');
     expect(source).toContain('public disabled-to-ready opacity exception');

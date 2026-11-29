@@ -654,40 +654,6 @@ test('a symlink dist root is retained as an incomplete receipt without reading t
   assert.ok(manifest.errors.some((error) => error.includes('symlink root')));
 });
 
-test('runtime diagnostic retains same-build output only after the original runner and before always upload', () => {
-  const workflow = parse(
-    readFileSync(
-      new URL('../../../.github/workflows/search-runtime-diagnostic.yml', import.meta.url),
-      'utf8'
-    )
-  );
-  const job = workflow.jobs['production-runtime-profile'];
-  const ownerIndex = job.steps.findIndex((step) => step.id === 'production_profile');
-  const captureIndex = job.steps.findIndex((step) => step.run?.includes(' retain-build '));
-  const uploadIndex = job.steps.findIndex((step) =>
-    step.uses?.startsWith('actions/upload-artifact@')
-  );
-  assert.ok(ownerIndex >= 0 && captureIndex > ownerIndex && uploadIndex > captureIndex);
-  const owner = job.steps[ownerIndex];
-  const capture = job.steps[captureIndex];
-  assert.equal(job['timeout-minutes'], 15);
-  assert.equal(owner['timeout-minutes'], 10);
-  assert.equal(owner.env.PROTO_UI_SEARCH_RUNTIME_PROFILE, '1');
-  assert.equal(owner['continue-on-error'], undefined);
-  assert.match(owner.run, /node apps\/www\/scripts\/run-search-production-evidence\.mjs \\/);
-  assert.equal(capture.if, 'always()');
-  assert.equal(
-    capture.env.PROTO_UI_SEARCH_DIAGNOSTIC_RUNNER_OUTCOME,
-    '${{ steps.production_profile.outcome }}'
-  );
-  assert.equal(
-    capture.run.trim(),
-    'node apps/www/scripts/run-search-production-evidence.mjs retain-build \\\n  "$RUNNER_TEMP/homepage-evidence/search-production/same-build"'
-  );
-  assert.equal(job.steps[uploadIndex].if, 'always()');
-  assert.equal(job.steps[uploadIndex].with.path, '${{ runner.temp }}/homepage-evidence');
-});
-
 for (const scenario of ['output-parent', 'missing-output-parents', 'workspace-root-alias']) {
   test(`capture rejects physical dist overlap through ${scenario}`, async (t) => {
     const f = await syntheticBuild(t);

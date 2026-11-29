@@ -10,7 +10,6 @@ const main = readFileSync(
   'apps/www/src/content/docs/zh-cn/quick-start-first-frame.browser.test.ts',
   'utf8'
 );
-const workflow = readFileSync('.github/workflows/quick-start-first-frame-evidence.yml', 'utf8');
 
 describe('native fragment diagnostic evidence boundaries (source controls only)', () => {
   it('keeps native fragment navigation and completely disables application execution', () => {
@@ -48,14 +47,7 @@ describe('native fragment diagnostic evidence boundaries (source controls only)'
     expect(control).toContain('selection.focusNode === state.extent');
     expect(control).toContain('selection.focusOffset === state.extentOffset');
   });
-  it('runs after a failed original suite and cannot replace the split boundary and strict settled-runtime results', () => {
-    const original = workflow.indexOf('report.numPassedTests, 20');
-    const diagnostic = workflow.indexOf('name: Isolate native fragment focus');
-    const retain = workflow.indexOf('name: Retain exact-source');
-    expect(diagnostic).toBeGreaterThan(original);
-    expect(workflow.slice(diagnostic, retain)).toContain('if: always()');
-    expect(workflow.slice(diagnostic, retain)).toContain('report.numPassedTests, 4');
-    expect(workflow.slice(diagnostic, retain)).not.toContain('continue-on-error');
+  it('retains strict settled-runtime assertions in the main quick-start browser suite', () => {
     expect(main).toContain('focused: true');
     expect(main).toContain('await page.waitForFunction(quickStartOwnershipReady)');
     const plan = readFileSync('scripts/test/runtime-test-plan.mjs', 'utf8');

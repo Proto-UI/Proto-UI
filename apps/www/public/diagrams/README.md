@@ -21,7 +21,7 @@ The anatomy, conditional-consistency, and evolution SVGs reference system sans-s
 
 ## Review
 
-Follow the [documentation diagram method](../../../../internal/agent-operations/diagram-design.md) when changing an illustration. Source-grounded meaning and an actual localized, themed render are separate requirements. A hand-drawn treatment is allowed, not required; repeated boxes and sentences are not a substitute for clear relations.
+Follow the [documentation diagram method](../../../../internal/governance/diagram-design.md) when changing an illustration. Source-grounded meaning and an actual localized, themed render are separate requirements. A hand-drawn treatment is allowed, not required; repeated boxes and sentences are not a substitute for clear relations.
 
 The original [17-asset inventory and disposition record](../../../../internal/records/2026-11-22-whitepaper-diagram-dispositions.md) binds the original fifteen files and the two mobile variants to their exact source, Git blobs, licenses and all canonical or retained-draft page references. Keep decisions preserve the diagram's stated relationships; they do not replace visual or accessibility acceptance. Recompute a source inventory with `node apps/www/scripts/whitepaper-diagram-inventory.mjs <full-commit-sha>`. The command reads only that commit's Git objects, rejects missing or duplicate asset dispositions, and writes JSON to stdout. The current source inventory additionally includes the six responsive anatomy, Switch and consistency counterparts, for 23 assets total; it identifies each mobile generator entrypoint separately. Preserve dated receipts at their actual revision.
 

@@ -35,7 +35,6 @@ const boundPaths = [
   source,
   'scripts/feedback/view-operation-evidence.mjs',
   'scripts/feedback/view-operation-receipt.mjs',
-  '.github/workflows/owned-caller-relocation-evidence.yml',
   'pnpm-lock.yaml',
   'packages/core/src/handles.ts',
   'packages/runtime/src/instance/session.ts',

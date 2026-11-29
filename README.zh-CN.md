@@ -72,7 +72,6 @@ Proto UI 以 [`spec/**`](spec/) 下的版本化实体作为机器治理的真理
 面向贡献者与 Agent 的入口：
 
 - [Agent 仓库指引](AGENTS.md)
-- [可组合 Agent skills](internal/agent-operations/contributor-agents.md)
 - [Spec catalog 指引](spec/README.md)
 - 自动生成的项目理解：运行 `corepack pnpm@10.32.1 spec:docs:agent`，再按 [AGENTS.md](AGENTS.md) 说明阅读被 Git 忽略的本地文件
 - [贡献指南](CONTRIBUTING.md)
@@ -137,13 +136,7 @@ corepack pnpm@10.32.1 test
 - **Bluesky：** [@proto-ui.com](https://bsky.app/profile/proto-ui.com)
 - **邮箱：** guangliang2018@foxmail.com
 
-欢迎参与协议、测试、Adapter、Prototype library、文档和消费证据建设。
-
-将下面这一行交给你的 Agent，即可开始贡献流程：
-
-```text
-Read AGENTS.md and enter through $pui-dev. Treat my current request as the bounded working scope, select and load one registered leaf at a time, and continue ready work through implementation, evidence, review response, and exact-head integration while live permission and repository conditions stay current. Use the local assessment to calibrate unattended scope. Pause only for an unresolved product-direction choice or a privileged or irreversible operation, and return exact evidence and limitations.
-```
+欢迎参与协议、测试、Adapter、Prototype library、文档和消费证据建设。使用 coding agent 参与开发时请从 [AGENTS.md](AGENTS.md) 开始。
 
 ## License
 

@@ -7,10 +7,7 @@ DCO.md
 # Written by scripts/gpui/generate-*-fixture.mts and verified byte-for-byte by
 # their --check mode, so a formatter rewrite would make the check fail.
 native/gpui/fixtures/
-# Pinned MIT upstream artifacts; checksums bind their unmodified UTF-8 LF bytes.
-scripts/agent-operations/vendor/modeltrace/
-# Coverage views are generated and checked byte-for-byte by prototype-coverage.mjs
-# and render-consumer-matrices.mjs.
+# Consumer coverage views are generated and checked byte-for-byte by render-consumer-matrices.mjs.
 internal/coverage-matrices/prototype-coverage-matrix.json
 internal/coverage-matrices/prototype-coverage-matrix.md
 internal/coverage-matrices/finf-delivery-checklist.md
@@ -22,8 +19,6 @@ internal/coverage-matrices/snapshots/
 internal/compiler/website-demo-migrations.json
 # Immutable reviewed upstream bytes are checked by provenance.test.mjs.
 experiments/liquidgl-baseline/vendor/
-# Historical resolver profiles retain their exact reviewed source fingerprints.
-scripts/coverage-matrices/test/fixtures/promotion-resolver-original-*.txt
 # Exact audited shader bytes and legal text are emitted by the checked generator.
 packages/adapters/base/src/material/liquidgl-kernel.generated.ts
 # Pinned upstream schema/license bytes.
@@ -35,29 +30,3 @@ scripts/analysis/declarative-agent-ui/upstream/LICENSE
 scripts/analysis/dialog-conformance-study/fixture.ts
 scripts/analysis/dialog-conformance-study/oracle.test.ts
 scripts/analysis/dialog-conformance-study/plan.json
-# Historical JSON/MD records whose exact bytes are hash-bound by existing records.
-internal/records/2026-11-22-sprint-1-ci-intake.json
-internal/records/2026-11-22-sprint-1-integration-followup.md
-internal/records/2026-11-22-sprint3-application-consumers.json
-internal/records/2026-11-22-sprint3-audit-public-primaries.json
-internal/records/2026-11-22-sprint3-candidate-application-consumers.json
-internal/records/2026-11-22-sprint3-history-acceptance.json
-internal/records/2026-11-22-sprint3-scroll-observer-original-readback.json
-internal/records/2026-11-22-sprint3-shadcn-scroll-thumb.json
-internal/records/2026-11-22-sprint3-tooltip-public-consumers.json
-internal/records/2026-11-22-sprint3-website-readiness.json
-internal/records/2026-11-22-whitepaper-diagram-inventory.json
-internal/records/2026-11-22-sprint-6-coverage-source-bindings.json
-internal/records/2026-11-23-gpui-authored-input-atoms.md
-internal/records/2026-11-23-gpui-direct-control-label.md
-internal/records/2026-11-23-gpui-native-consumer-composition.md
-internal/records/2026-11-23-shadow-s4-paint-partial.md
-internal/records/2026-11-23-train-package-budget.json
-internal/records/2026-11-24-button-projection-comparison.md
-internal/records/2026-11-24-generated-button-consumption.md
-internal/records/2026-11-24-sprint7-dcbot-production-readback.md
-internal/records/2026-11-24-sprint7-idle-batch-review.md
-internal/records/2026-11-24-sprint7-knowledge-comparison.md
-internal/records/2026-11-24-sprint7-zero-marginal-cost-study.md
-internal/records/2026-11-24-sprint5-native-direction-acceptance.md
-internal/records/2026-11-24-sprint5-native-integration.md

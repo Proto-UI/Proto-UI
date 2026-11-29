@@ -135,7 +135,6 @@ openQuestions:
       - implementation:T-SHADCN-INPUT-SHELL-0001#derived-input-conformance
 sources:
   - path: internal/contracts/command/shadcn-input-shell.presentation.v0.md
-  - path: .github/workflows/shadcn-command-style.yml
   - path: scripts/prototypes/shadcn-command-evidence-oracle.ts
 revisions:
   - version: 0.3.0-alpha.1

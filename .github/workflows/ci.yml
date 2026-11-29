@@ -54,20 +54,9 @@ jobs:
 
   # Lightweight PR compile/lint checks run on pull_request so internal PRs can
   # merge linearly without waiting on multi-hour suites; heavy integration,
-  # full Astro/browser, Rust, coverage-matrix and release suites run on the
-  # scheduled Nightly/periodic cycles (or explicit dispatch) and are triaged
-  # and repaired asynchronously by the Agent loop.
-  coverage-governance:
-    if: ${{ github.event_name != 'pull_request' }}
-    uses: ./.github/workflows/coverage-governance.yml
-    permissions:
-      contents: read
-      issues: read
-      pull-requests: read
-
-  agent-operations-fixtures:
-    if: ${{ github.event_name != 'pull_request' }}
-    uses: ./.github/workflows/agent-operations-fixtures.yml
+  # full Astro/browser, Rust, and release suites run on the scheduled
+  # Nightly/periodic cycles (or explicit dispatch) and are triaged and repaired
+  # asynchronously.
 
   # The complete production-browser suite coverage. Dedicated evidence lanes
   # keep their own workflow_dispatch for targeted diagnosis; this aggregator
@@ -587,20 +576,6 @@ jobs:
         run: |
           corepack pnpm@"${PROTO_PNPM_VERSION}" --filter apps-www exec astro preferences disable devToolbar
           corepack pnpm@"${PROTO_PNPM_VERSION}" --filter apps-www exec astro preferences get devToolbar.enabled
-      - name: Install and identify the bounded video evidence toolchain
-        run: |
-          set -euo pipefail
-          /usr/bin/sudo /usr/bin/apt-get update
-          /usr/bin/sudo /usr/bin/apt-get install --no-install-recommends -y ffmpeg python3
-          /usr/bin/dpkg-query --show --showformat='${Package}=${Version}\n' ffmpeg python3
-          /usr/bin/python3 --version
-          /usr/bin/ffmpeg -version
-          /usr/bin/ffprobe -version
-          /usr/bin/ffmpeg -version | /usr/bin/grep -E '^ffmpeg version 6\.1\.'
-          /usr/bin/ffprobe -version | /usr/bin/grep -E '^ffprobe version 6\.1\.'
-          # Real fixture decoding proves fd seek/seal and codec capabilities;
-          # inventory or version strings alone do not satisfy this gate.
-          node --test scripts/coverage-matrices/test/decode-video-evidence.integration.mjs
 
       - name: Public documentation gate and governed repository checks
         env:
@@ -1050,8 +1025,6 @@ jobs:
       [
         ci-config-audit,
         cycle-plan,
-        coverage-governance,
-        agent-operations-fixtures,
         lockstep-check,
         public_package_plan,
         public_package_build,

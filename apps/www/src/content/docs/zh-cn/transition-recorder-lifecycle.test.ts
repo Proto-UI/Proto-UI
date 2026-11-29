@@ -362,22 +362,6 @@ it.each([undefined, 'all', 'drawer,select', '../drawer'])(
   }
 );
 
-it('isolates the closed scene set in independent fail-fast-disabled jobs with unique artifacts', async () => {
-  const workflow = YAML.parse(
-    await readFile(new URL('.github/workflows/transition-gif-evidence.yml', root), 'utf8')
-  );
-  const job = workflow.jobs['actual-frames'];
-  expect(job['timeout-minutes']).toBe(15);
-  expect(job.strategy['fail-fast']).toBe(false);
-  expect(job.strategy.matrix.scene).toEqual(['drawer', 'select', 'switch-default', 'switch-sm']);
-  const capture = job.steps.find((step: any) => step.env?.PUI_TRANSITION_SCENE);
-  expect(capture.env.PUI_TRANSITION_SCENE).toBe('${{ matrix.scene }}');
-  const upload = job.steps.find((step: any) => step.uses === 'actions/upload-artifact@v4');
-  expect(upload.if).toBe('always()');
-  expect(upload.with.name).toContain('${{ matrix.scene }}');
-  expect(upload.with.name).toContain('${{ env.CANDIDATE_SHA }}');
-});
-
 // The real harness permits three readiness attempts. The recorder must not race
 // only its first 120s and then tear down a retry loop that can still spawn.
 it('leaves bounded readiness retries owned by the shared server harness', async () => {

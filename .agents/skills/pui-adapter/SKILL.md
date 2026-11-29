@@ -1,19 +1,19 @@
 ---
 name: pui-adapter
-description: Implement one governed Proto UI Adapter-profile realization slice. Use when target and runtime range, supported or omitted Module role, Host Capability fidelity, lifecycle translation, failure behavior, compatibility boundary, and evidence scope are fixed by current authority. Use pui-adapter-assess for research or readiness assessment and pui-regression first for a governed failing behavior.
+description: Implement or update a Proto UI Adapter translation layer under packages/adapters/* or native/gpui.
 ---
 
-# Implement one Adapter realization
+# Implement an adapter change
 
-Apply `pui-dev`'s bounded-completion loop and the [current release stages](../../../internal/governance/release-0.3-plan.md). Keep each target/profile criterion addressable; complete and check an actually verified child independently of unrelated targets, while retaining every unverified host obligation. Continue through validation, independent review and authorized integration.
+1. Check the governing Adapter profile, Host Capability, and Module specs under `spec/**` before changing translation behavior.
+2. Preserve cross-adapter behavioral parity unless the applicable spec explicitly defines a host-specific difference.
+3. Keep physical host details (DOM/Shadow DOM, React/Vue reactivity, GPUI elements, event dispatch, teardown) inside the Adapter boundary—never leak host quirks back into portable prototypes.
+4. Add or update adapter conformance and lifecycle teardown tests.
+5. Validate:
 
-1. Require current `pui-orient` and `pui-trace` artifacts plus current-user or standing implementation authorization for the complete governed slice.
-2. Read the governing decision or assessment packet, target Adapter profile, related Module and Host Capability entities, tests, current realization, and exact exclusions.
-3. Confirm that identity, target and runtime range, support or omission role, capability fidelity, lifecycle ownership, failure behavior, compatibility, and evidence scope are fixed. When this transition is ineligible, identify the single appropriate registered leaf in the handoff without loading it.
-4. Implement only the governed host translation. Do not redefine portable semantics to match one host or infer support from package structure.
-5. Preserve uncataloged areas and explicit omissions outside the governed realization. Do not widen target support, dependencies, or public surface.
-6. Return the actual diff, affected translation paths, direct and indirect consumers, exclusions, required evidence, and residual risks as the candidate-change artifact.
+```sh
+corepack pnpm@10.32.1 check:types:packages
+corepack pnpm@10.32.1 exec vitest run <touched-adapter-tests>
+```
 
-Route new Adapter admission, portable semantics, capability identity, unresolved lifecycle or compatibility, and dependencies not decided by current authority to the smallest product-direction decision. Do not catalog, validate, or document a wider slice inside this transition.
-
-Follow the [shared handoff and exact-action trust contract](../../../internal/agent-operations/contributor-agents.md#handoff-and-exact-action-trust) and return exactly one handoff conforming to `internal/agent-operations/schemas/skill-handoff.schema.json`. Communicate with the user in the user's current language. Keep target and API identifiers canonical.
+For `native/gpui` edits, also run `cargo fmt --all --check`, `cargo clippy`, and `cargo test` in `native/gpui`.

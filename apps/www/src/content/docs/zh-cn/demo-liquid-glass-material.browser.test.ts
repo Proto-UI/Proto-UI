@@ -867,7 +867,6 @@ describe.sequential('V2 optical paint through four real Web Adapter runtimes', (
         'apps/www/src/pages/en/test/liquid-glass-material.astro',
         'apps/www/src/content/docs/zh-cn/browser-harness.ts',
         'apps/www/src/content/docs/zh-cn/demo-liquid-glass-material.browser.test.ts',
-        '.github/workflows/liquid-glass-frame-budget.yml',
       ];
       const identity = async () => ({
         head: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
@@ -1681,7 +1680,6 @@ if (includeLiquidWip)
         'apps/www/src/content/docs/zh-cn/browser-harness.ts',
         'apps/www/src/content/docs/zh-cn/material-paint-observation.ts',
         'apps/www/src/content/docs/zh-cn/demo-liquid-glass-material.browser.test.ts',
-        '.github/workflows/liquid-glass-frame-budget.yml',
       ];
       const identity = async () => ({
         head: execFileSync('git', ['rev-parse', 'HEAD'], {

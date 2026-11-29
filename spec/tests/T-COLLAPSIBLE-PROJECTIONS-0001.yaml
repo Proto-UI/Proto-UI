@@ -356,7 +356,6 @@ openQuestions:
 sources:
   - path: packages/adapters/base/test/fixtures/collapsible-conformance.ts
   - path: packages/adapters/base/test/fixtures/collapsible-projections.ts
-  - path: .github/workflows/collapsible-projections-evidence.yml
 revisions:
   - version: 0.3.0-alpha.1
     change: introduced

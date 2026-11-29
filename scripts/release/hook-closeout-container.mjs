@@ -585,15 +585,6 @@ async function runInside() {
             '/work/consumer'
           );
         });
-        await phase('check:agent-operations-with-real-git', () => {
-          command(
-            'git-dependent-agent-operations',
-            'corepack',
-            ['pnpm@10.32.1', '-s', 'check:agent-operations'],
-            repository,
-            900000
-          );
-        });
       }
       await phase('retained-package-and-index-readback', () => {
         report.retainedPackageAfter = retainedPackageReadback();
@@ -773,7 +764,7 @@ async function runInside() {
     }
     // Keep outcomes independent: a failed generic probe cannot hide projection debt.
     await phase('disposable-agent-projection-generation', () => pnpm('-s', 'spec:docs:agent'));
-    for (const script of ['check:public-docs', 'check:agent-doc', 'check:agent-operations']) {
+    for (const script of ['check:public-docs', 'check:agent-doc']) {
       await phase(script, () => pnpm('-s', script));
     }
     await phase('bilingual-mdx-types', () => pnpm('-s', 'check:types:docs'));

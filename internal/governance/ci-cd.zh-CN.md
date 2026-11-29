@@ -11,8 +11,6 @@
 | CI | `.github/workflows/ci.yml` | PR 轻量编译（`pr-typecheck`）与 lint/计划检查；定时 Nightly/周期或显式 dispatch 执行全量重型回归 |
 | Release Packages | `.github/workflows/release-packages.yml` | 手动执行 release scan、stage 彩排或全量发布 |
 | Release Cadence | `.github/workflows/release-cadence.yml` | 定期检查距最近 `v*` release 的时间并提醒维护者 |
-| Agent Operations Shadow | `.github/workflows/agent-operations-shadow.yml` | 只读的 Issue 与 PR intake/reconciliation lane |
-| RepoSteward Portfolio Shadow Trial | `.github/workflows/reposteward-portfolio-shadow.yml` | 手动触发的只读外部 portfolio 实验 |
 | Intranet preview build | `.github/workflows/intranet-preview-build.yml` | 无部署 secret 的 exact-PR-head 文档 artifact 构建 |
 | Intranet preview checks | `.github/workflows/intranet-preview-checks.yml` | artifact 准入、发布与静态服务的 focused checks |
 
@@ -45,7 +43,7 @@ release 层面的 cadence 策略——红灯规则、repair-only 模式与恢复
 
 ### 定时回归 cycle
 
-`.github/workflows/ci.yml` 是仓库内唯一拥有回归 schedule 的 workflow。它在每天三个固定 slot 对默认分支 head 运行完整 CI lane 集合——lockstep、package plan/build、types、Rust、`runtime-ci.mjs` 完整套件计划（已注册 browser suite 全量清单；plan 对未注册或未分配 suite 一律 fail closed）、release scan/stage、隔离 consumer，以及以 reusable job 形式并入的 coverage-governance 与 agent-operations fixture 检查：
+`.github/workflows/ci.yml` 是仓库内唯一拥有回归 schedule 的 workflow。它在每天三个固定 slot 对默认分支 head 运行完整 CI lane 集合——lockstep、package plan/build、types、Rust、`runtime-ci.mjs` 完整套件计划、release scan/stage、隔离 consumer 与生产浏览器套件：
 
 | Cron         | 计划时间（UTC） | 东八区（Asia/Shanghai）等价时间 |
 | ------------ | --------------- | ------------------------------- |
@@ -73,14 +71,13 @@ GitHub cron 只能尽力调度，可能延迟或被跳过；cycle 不承诺精�
 
 | 文件 | 变更后的触发 | 理由 |
 | --- | --- | --- |
-| `ci.yml` | `pull_request`、`workflow_dispatch`、`schedule`（3 个 slot） | PR 只自动执行轻量 metadata；全量回归在 schedule 或显式 exact-ref dispatch 执行。可信 check 名与合入要求不变，skipped 不能冒充集成许可 |
-| `effect-graph-model.yml`、`shadcn-style-source.yml`、`intranet-preview-checks.yml`、`compiler-isolated-static-smoke.yml`、`compiler-wc-runner-preflight.yml` | `pull_request`（带 paths）、`workflow_dispatch`、`workflow_call` | 轻量平台检查 allowlist：有界 node 运行——无浏览器、无 docs/package 构建、无全量 workspace install；ci.yml 之外仅存的自动 PR 触发 |
-| `coverage-governance.yml`、`agent-operations-fixtures.yml`、`ci-production-suites.yml` | `workflow_dispatch`、`workflow_call` | ci.yml 的全量 cycle 调用；cycle-report 保留终态结果 |
-| `agent-operations-shadow.yml` | `schedule`（`17 * * * *`）、`workflow_dispatch` | 只读 intake/reconciliation lane 的每小时定时；与回归执行无关 |
+| `ci.yml` | `pull_request`、`workflow_dispatch`、`schedule`（3 个 slot） | PR 只运行轻量编译与 lint；全量回归在定时或显式 dispatch 执行 |
+| `effect-graph-model.yml`、`shadcn-style-source.yml`、`intranet-preview-checks.yml` | `pull_request`（带 paths）、`workflow_dispatch`、`workflow_call` | 轻量平台检查 allowlist：纯快速 Node 检查，无浏览器与全量构建 |
+| `ci-production-suites.yml` | `workflow_dispatch`、`workflow_call` | 由 `ci.yml` 在全量 cycle 调用，`cycle-report` 汇总结果 |
 | `release-cadence.yml` | `schedule`（`7 10 * * 4`）、`workflow_dispatch` | 仅每周发布提醒 |
-| `release-packages.yml`、`reposteward-portfolio-shadow.yml` | `workflow_dispatch` | 手动发布彩排/发布与只读 portfolio 实验；不变 |
-| `intranet-preview-build.yml` | `workflow_dispatch`（必填 `pr_number`/`expected_head_sha` inputs）、`workflow_call` | 显式输入把构建绑定到指定开放 PR 与精确 head；30 分钟 builder 不持有自动 PR 触发器 |
-| 其余证据/诊断 lane | `workflow_dispatch`、`workflow_call`（带受保护 ref 绑定） | per-change 证据扇出已关闭：共享套件由 ci.yml cycle 覆盖，所有专用 lane 保留 exact-ref 诊断能力；重 lane 不持有任何自动触发 |
+| `release-packages.yml` | `workflow_dispatch` | 手动发布扫描、彩排与发布 |
+| `intranet-preview-build.yml` | `workflow_dispatch`（必填 `pr_number`/`expected_head_sha` inputs）、`workflow_call` | 按显式 PR head 构建预览产物，无自动 PR 触发 |
+| 生产浏览器套件 lane | `workflow_dispatch`、`workflow_call` | 由 `ci-production-suites.yml` 统一调用，支持手动定向诊断 |
 
 上述 `pull_request` allowlist 由 `scripts/ci/check-ci-schedule.mjs`（`pull-request-not-allowed`）强制：给其他任何文件新增自动 PR 触发会使 `ci-config-audit` lane fail。manual/callable lane 中 `github.event.pull_request.*` 仅出现在 `|| github.sha` 一类回退之后，因此永远不会渲染出空 ref。
 
@@ -88,7 +85,7 @@ GitHub cron 只能尽力调度，可能延迟或被跳过；cycle 不承诺精�
 
 - 能在无 pull_request 事件下运行的 workflow，不得无回退地读取 `github.event.pull_request.*`；`scripts/ci/check-ci-schedule.mjs` 的源码审计强制该规则，并由每条 lane 上的 `ci-config-audit` job 执行。
 - 定时与手动 cycle 按 `github.sha` 精确 checkout；`cycle-plan` 将 spec-authoring delta 绑定到同分支最近一次成功定时 cycle 的源码，首轮绿色之前则用策略引入提交的 parent，并验证 ancestor。不能只比较 `HEAD^1`，否则每天两轮之间较早的提交会漏检。
-- 可信 CI 证据契约（`workflowNames: [CI]`、`workflowPaths: [.github/workflows/ci.yml]`、check 名 `lockstep-check`、`public_package_plan`、`type-check`、`test`、`release-scan`，见 `internal/agent-operations/capability-policy.yaml`）不变；DCO 归属门禁是 `.github/dco.yml` 配置的外部 probot app，保持不变。
+- 核心 CI job 名（`lockstep-check`、`public_package_plan`、`type-check`、`test`、`release-scan`）由 `scripts/ci/check-ci-schedule.mjs` 校验；DCO 归属门禁由 `.github/dco.yml` 强制。
 
 ### 受保护的 lane
 
@@ -100,7 +97,7 @@ GitHub cron 只能尽力调度，可能延迟或被跳过；cycle 不承诺精�
 配置解析验证（在每条 CI lane 上的 `ci-config-audit` job 中执行）：
 
 - `node scripts/ci/check-ci-schedule.mjs` 审计每个 workflow 文件：无 `push`/`merge_group`/`pull_request_target` 触发、唯一回归 schedule 持有者与三个 slot、无重复 schedule、非 PR 事件下 `pull_request` context 均有回退、声明了 permissions、`ci.yml` 中 trusted job 名齐全、reusable lane 保持可用。
-- `ci.yml` 没有 workflow 层级 token grant。读取运行历史的 `cycle-plan` 与 `cycle-report` 显式声明 `contents: read`、`actions: read`；callable coverage-governance 保留已声明的只读 Issue/PR 权限。cycle 不授予写权限。
+- `ci.yml` 没有 workflow 层级 token grant。读取运行历史的 `cycle-plan` 与 `cycle-report` 显式声明 `contents: read`、`actions: read`。cycle 不授予写权限。
 - `node --test scripts/ci/test/ci-scheduling-policy.test.mjs` 用正反 fixture inventory 与真实仓库状态覆盖同一组规则。
 
 行为验证（由父代理在合入后的首个 cycle 上执行）：
@@ -109,14 +106,6 @@ GitHub cron 只能尽力调度，可能延迟或被跳过；cycle 不承诺精�
 - 确认一次 `workflow_dispatch` 运行产出 `scheduledSlot: null` 的同类 receipt，重复排队的 cycle 合并而不取消活动运行。
 - 确认对原 push lane（如 `shadcn-style-source.yml`）的一次 `workflow_dispatch` 在无 pull_request context 错误下完成。
 - 确认 PR 更新只运行 metadata lane 与 DCO，完整检查明确 skipped 而非伪造 success；集成前的 exact-ref dispatch 提供真实完整检查结果。PR lane 不运行 `cycle-report`。
-
-## Agent Operations Shadow 工作流（`agent-operations-shadow.yml`）
-
-这条 Phase A intake 与 reconciliation lane 当前在 UTC 每小时第 17 分钟自动运行，也可由维护者手动触发。它会采集有上限的开放 Issue 与 PR 快照；在配置了 `OPENAI_API_KEY` 时执行只读结构化分析、校验结果，并以 14 天保留期上传输入和报告。没有配置密钥时，工作流保留有边界的输入快照。hourly 是当前已部署的自动触发方式；event-driven invocation 是未来目标架构，当前仓库状态没有其部署证据。
-
-该工作流对 `contents`、`issues` 与 `pull-requests` 只有读取权限，禁用 checkout credential 持久化，并让 Codex 使用 `:read-only` permission profile 和 `drop-sudo`。这些控制约束的是本条 ingestion credential：工作流负责观察与 reconciliation，自身不发布评论、不修改 label、不创建分支、不提交 review，也不集成 PR。它们不是 Contributor Agent 或本地 review/integration schedule 的全局能力上限。
-
-普通 Contributor Agent 使用 `internal/agent-operations/skills.yaml` 下的懒加载 skill registry，不属于定时 shadow workflow。`$pui-dev` 负责普通开发，`$pui-maintain` 负责独立的自治维护协议。三个 scheduled scope 都是 `pending-runtime-identity`，在绑定 Poppy broker-verified workload identity 前只能进行只读观察与 reconciliation，不能提交 review 或集成 PR；有人协作时的 review 或 integration 需要 current-user 的明确授权，未来 standing scope 激活后仍必须匹配授权、可信证据、fresh canonical input、实时 credential 权限，并与 review state 和仓库规则一致。人类决策只保留给未决产品方向和特权或不可逆操作；扩大本工作流自身 token、变更访问或 secrets、publication 与 release 均属于这一边界。
 
 ## 内网贡献者预览工作流
 

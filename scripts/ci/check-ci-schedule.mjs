@@ -27,7 +27,6 @@ export const REGRESSION_CRONS = Object.freeze(['0 0 * * *', '0 8 * * *', '0 16 *
 // Scheduled lanes that existed before this policy and serve non-regression
 // duties; a regression-cycle schedule must never be added to them.
 export const LEGACY_SCHEDULE_OWNERS = Object.freeze({
-  '.github/workflows/agent-operations-shadow.yml': 'hourly intake/reconciliation lane',
   '.github/workflows/release-cadence.yml': 'weekly release reminder lane',
 });
 // The only workflows allowed to trigger automatically on pull_request. They
@@ -51,8 +50,7 @@ export const REUSABLE_LANES = Object.freeze([
   '.github/workflows/material-source-specializer.yml',
   '.github/workflows/shadcn-style-source.yml',
 ]);
-// The trusted CI evidence contract in
-// internal/agent-operations/capability-policy.yaml binds these job names.
+// Core CI job names that must remain present in ci.yml.
 export const TRUSTED_CI_JOBS = Object.freeze([
   'lockstep-check',
   'public_package_plan',

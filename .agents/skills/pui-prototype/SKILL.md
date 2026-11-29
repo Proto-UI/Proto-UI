@@ -1,21 +1,19 @@
 ---
 name: pui-prototype
-description: Maintain an existing Proto UI Prototype or implement a governed Base or design-language component slice. Use for governed component behavior, anatomy, inheritance, exports, CLI registration, style projection, demos, or public preview work. Do not use to admit a new semantic subject or invent Base ownership from a component name.
+description: Implement or maintain Base and design-language prototypes under packages/prototypes/*, plus CLI registration, styles, tests, and docs.
 ---
 
-# Work on a Prototype or component slice
+# Implement a prototype change
 
-Apply `pui-dev`'s bounded-completion loop and the [current release stages](../../../internal/governance/release-0.3-plan.md). Prioritize admitted 0.3 behavior and interaction repairs; keep other-family experiments separately tracked. Map each completed child criterion to its real consumer evidence and continue through review/integration/tracking, without claiming an unfinished family or lifecycle promotion.
+1. Follow `AGENTS.md` (Definition-first) and `internal/governance/prototype-upstream-conformance.md`.
+2. Trace the applicable `P-*` / `C-*` / `T-*` entities in `spec/**` first. Keep Base portable semantics in `packages/prototypes/base` and design-language styling/deltas in the owning family (`shadcn`, `brutalist`, `bootstrap-2-3-2`, `liquid-glass`).
+3. Do not add Web-only bypasses or compiler special cases to make a demo pass.
+4. Keep exports, `packages/cli` registry entries, generated style/component presets, tests, and `apps/www` bilingual docs/demos in sync in the same change.
+5. Validate:
 
-1. Require `pui-orient`, `pui-trace`, and implementation authorization from the current bounded request, governed work item, or active standing scope.
-2. Classify the work as maintenance, governed Base implementation, or governed design-language projection.
-3. For maintenance, preserve existing criteria and add failing-before evidence at the owning layer.
-4. For Base work, require current authority to fix the independent subject, information ownership, negative boundary, public surface, test graph, and host prerequisites.
-5. For design-language work, inherit Base semantics and own only the governed presentation, compatibility, anatomy, or style delta.
-6. Keep source, types, exports, CLI surfaces, spec graph, tests, and reachable public package previews coherent.
-7. Use the Prototype's public anatomy and behavior in demos. Do not simulate missing protocol in page code.
-8. Record evidence, documentation, and validation as separate eligible handoffs. Do not load them inside this transition.
-
-Route only criteria, ownership, public API, classification, compatibility, or dependency choices not decided by current authority to an attended product-direction decision. Keep raw host escapes and negative patches out of the implementation.
-
-Follow the [shared handoff and exact-action trust contract](../../../internal/agent-operations/contributor-agents.md#handoff-and-exact-action-trust) and return exactly one handoff conforming to `internal/agent-operations/schemas/skill-handoff.schema.json`. Communicate with the user in the user's current language. Keep public API names canonical.
+```sh
+corepack pnpm@10.32.1 check:prototype-catalog
+corepack pnpm@10.32.1 check:types:packages
+corepack pnpm@10.32.1 check:styles:preset
+corepack pnpm@10.32.1 exec vitest run <touched-prototype-tests>
+```
