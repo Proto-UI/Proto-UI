@@ -28,15 +28,17 @@ date: 2026-11-29
 | --- | --- | --- |
 | **Architecture & spec** | `spec/**` catalog, `check:prototype-catalog`, thin compiler rules, upstream prototype conformance. | 16 agent-operations schemas, handoff v2 envelopes, self-assessment exam CLI. |
 | **Coverage & website** | `render-consumer-matrices.mjs`, `check-website-production-bundle.mjs`, `website-markup-provenance.mjs`, browser tests. | `check-coverage-matrices.mjs`, `prototype-coverage.mjs`, 28 SHA-256 tombstones, `decode-video-evidence.*`, `coverage-governance.yml`. |
-| **CI workflows** | 27 active PR, Nightly, release, preview, and benchmark workflows. | 56 retired one-off evidence/diagnostic and idle agent workflows plus YAML-only tests. |
+| **CI workflows** | 13 active PR, Nightly, consolidated production-browser, release, preview, and benchmark workflows. | 70 retired one-off evidence/diagnostic and idle agent workflows plus YAML-only meta-tests. |
 | **Agent guidance** | Short `AGENTS.md` and 7 domain skills (spec, module, adapter, prototype, test, review, release-prep). | 34 routing/ceremony skills, `scripts/agent-operations/`, `scripts/autonomous-maintenance/`. |
 | **Internal records** | 205 cited design memos, ADRs, and benchmarks plus living docs in `internal/governance/`. | 1,377 unreferenced historical log/evidence files (-2,750 legacy doc-lint debt items). |
 
 ## Rules going forward
 
-Apply these heuristics before adding any new gate, skill, or internal document:
+Apply these heuristics before adding any new gate, skill, workflow, or internal document:
 
 - **Test behavior, not source hashes.** Verify runtime semantics, types, spec graph integrity, and built outputs. Never freeze source files with SHA-256 allowlists or keep tombstone manifests for deleted files.
+- **Keep PRs small (~50–400 lines) and feedback fast.** Merge focused vertical slices linearly once lightweight PR CI passes instead of letting multi-thousand-line branches rot into conflicts. Keep inner-loop checks in millisecond unit tests and leave full browser shards to Nightly CI.
+- **Ship early, pulled by real consumers.** Cut frequent releases when a useful slice works instead of holding publication for months waiting on all-platform theoretical completeness. Let real dogfood apps and user issues set priority.
 - **Delete cleanly instead of shimming.** When retiring an abstraction or workflow, remove the old path and its obsolete assertions in one change. Red intermediate refactor states are normal; follow errors forward.
 - **Treat gates as reversible.** Every workflow or lint rule needs an active defect class it still prevents. Delete checks whose maintenance cost exceeds the risk they catch.
 - **Keep skills domain-scoped.** Skills explain domain boundaries, not multi-step agent bureaucracy.

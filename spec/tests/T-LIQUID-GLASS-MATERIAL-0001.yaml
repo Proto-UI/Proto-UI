@@ -45,7 +45,7 @@ exercises:
     - P-LIQUID-GLASS-BUTTON
 sources:
   - path: packages/prototypes/liquid-glass/test/material.test.ts
-  - path: .github/workflows/liquid-material-evidence.yml
+  - path: .github/workflows/ci-production-suites.yml
 revisions:
   - version: 0.3.0-alpha.1
     change: revised

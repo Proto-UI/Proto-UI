@@ -85,7 +85,6 @@ beforeAll(async () => {
     'apps/www/src/content/docs/zh-cn/ghost-paint-oracle.ts',
     'apps/www/src/content/docs/zh-cn/browser-harness.ts',
     'apps/www/src/content/docs/zh-cn/site-header-browser.ts',
-    '.github/workflows/finf-button-ghost-evidence.yml',
   ])
     sourceHashes[file] = createHash('sha256')
       .update(await readFile(file))
