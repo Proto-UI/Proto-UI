@@ -1,14 +1,61 @@
-const HANDLE_IDENTITY = Symbol('@proto.ui/core/handle-identity');
+type HandleIdentityAuthority = Readonly<{
+  version: 1;
+  create<Fields extends object>(fields: Fields): Readonly<Fields>;
+  is(value: unknown): boolean;
+}>;
+
+let resolved: HandleIdentityAuthority | undefined;
 
 /**
- * Freezes a newly allocated Core handle and marks it as an identity value.
- *
- * The marker is a non-enumerable symbol key, so it adds no data field and no
- * string such as `__brand` can forge it. Authoring `equals` compares any object
- * with an own symbol key by reference, so a marked handle never compares by
- * structure.
+ * Compatible independently bundled Core copies share one handle registry, so a
+ * handle from one copy keeps identity in another copy's `equals`. Registration
+ * adds no property: `Object.keys`, `Reflect.ownKeys`, JSON and descriptor
+ * validators see only the handle's declared data fields. The authority only
+ * registers objects it allocates and never admits an arbitrary caller object.
+ * This interoperability ABI is not a security boundary.
  */
-export function freezeHandle<Handle extends object>(handle: Handle): Readonly<Handle> {
-  Object.defineProperty(handle, HANDLE_IDENTITY, { value: true });
-  return Object.freeze(handle);
+function handleAuthority(): HandleIdentityAuthority {
+  if (resolved) return resolved;
+  const key = Symbol.for('@proto.ui/core/handle-identity/v1');
+  const descriptor = Object.getOwnPropertyDescriptor(globalThis, key);
+  if (descriptor) {
+    const service = descriptor.value as HandleIdentityAuthority | undefined;
+    if (
+      descriptor.get ||
+      descriptor.set ||
+      descriptor.configurable ||
+      descriptor.writable ||
+      !service ||
+      !Object.isFrozen(service) ||
+      service.version !== 1 ||
+      typeof service.create !== 'function' ||
+      typeof service.is !== 'function'
+    )
+      throw new TypeError('[Core] incompatible same-realm handle identity ABI; expected v1');
+    return (resolved = service);
+  }
+  const handles = new WeakSet<object>();
+  const service: HandleIdentityAuthority = Object.freeze({
+    version: 1 as const,
+    create<Fields extends object>(fields: Fields): Readonly<Fields> {
+      const handle = Object.freeze({ ...fields });
+      handles.add(handle);
+      return handle;
+    },
+    is(value: unknown) {
+      return typeof value === 'object' && value !== null && handles.has(value);
+    },
+  });
+  Object.defineProperty(globalThis, key, { value: service });
+  return (resolved = service);
+}
+
+/**
+ * Allocates a frozen Core handle with exactly the given data fields. Authoring
+ * `equals` compares it by identity; a structurally identical plain record that
+ * was not created here, such as `{ __brand: 'ContextKey', debugName }`, stays
+ * ordinary data and compares by structure.
+ */
+export function createHandle<Fields extends object>(fields: Fields): Readonly<Fields> {
+  return handleAuthority().create(fields);
 }

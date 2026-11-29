@@ -199,7 +199,7 @@ export function constantModuleHasUnmodeledEffects(source: ts.SourceFile): boolea
       return node.arguments.every((argument) => immutableString(argument, node.getStart()));
     if (node.arguments.length !== 1) return false;
     if (node.expression.text === 'createContextKey')
-      // Core freezes only its newly allocated { __brand, debugName } object (plus a non-enumerable identity marker).
+      // Core freezes only its newly allocated { __brand, debugName } object (registered as a handle).
       return immutableString(node.arguments[0], node.getStart());
     return freshPrototype(node.arguments[0]);
   };

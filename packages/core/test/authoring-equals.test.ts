@@ -69,7 +69,7 @@ describe('@proto.ui/core/authoring equals', () => {
     expect(equals({ inner: [plainKey('a')] }, { inner: [plainKey('b')] })).toBe(false);
 
     const key = createContextKey<{ value: number }>('same');
-    expect(Object.keys(key)).toEqual(['__brand', 'debugName']);
+    expect(Reflect.ownKeys(key)).toEqual(['__brand', 'debugName']);
     expect(equals({ key, data: plainKey('same') }, { key, data: plainKey('same') })).toBe(true);
     expect(equals({ key, data: plainKey('same') }, { key, data: plainKey('other') })).toBe(false);
   });
@@ -91,7 +91,7 @@ describe('@proto.ui/core/authoring equals', () => {
     expect(equals(boxA, boxA)).toBe(true);
     expect(equals(boxA, boxB)).toBe(false);
 
-    // Core handle constructors attach a non-enumerable symbol marker, so these compare by identity.
+    // Core handle constructors register their results, so these compare by identity.
     const k1 = createContextKey<{ value: number }>('same');
     const k2 = createContextKey<{ value: number }>('same');
     expect(equals(k1, k1)).toBe(true);

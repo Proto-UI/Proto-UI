@@ -1,11 +1,34 @@
+type HandleRegistry = { readonly version?: unknown; is?(value: unknown): boolean };
+
+// Same-realm handle identity ABI owned by `./handle`. Reading it here keeps this
+// entry free of imports. Before any Core handle exists the registry is absent,
+// so no value is a registered handle.
+const HANDLE_IDENTITY = Symbol.for('@proto.ui/core/handle-identity/v1');
+let registry: HandleRegistry | undefined;
+
+function isCoreHandle(value: object): boolean {
+  if (!registry) {
+    const found = Object.getOwnPropertyDescriptor(globalThis, HANDLE_IDENTITY)?.value as
+      | HandleRegistry
+      | undefined;
+    if (found === undefined) return false;
+    if (found.version !== 1 || typeof found.is !== 'function')
+      throw new TypeError('[Core] incompatible same-realm handle identity ABI; expected v1');
+    registry = found;
+  }
+  return registry.is!(value);
+}
+
 /**
- * Plain data is an object whose prototype is `Object.prototype` or `null` and
- * which has no own symbol-keyed property. Everything else is an identity value.
- * String data fields, including `__brand`, never decide identity: Core handles
- * such as `createContextKey` and `createAnatomyFamily` results carry a
- * non-enumerable symbol marker instead (see `./handle`).
+ * Plain data is an object that Core did not allocate as a handle, whose
+ * prototype is `Object.prototype` or `null`, and which has no own symbol-keyed
+ * property. Everything else is an identity value. String data fields, including
+ * `__brand`, never decide identity: `createContextKey` and `createAnatomyFamily`
+ * results are registered handles (see `./handle`), while a record that merely
+ * carries the same fields stays ordinary data.
  */
 function isOpaqueIdentity(value: object): boolean {
+  if (isCoreHandle(value)) return true;
   const proto = Object.getPrototypeOf(value);
   if (proto !== Object.prototype && proto !== null) return true;
   return Object.getOwnPropertySymbols(value).length > 0;
