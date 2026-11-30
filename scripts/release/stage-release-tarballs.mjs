@@ -1,5 +1,6 @@
 import { Buffer } from 'node:buffer';
 import { createHash } from 'node:crypto';
+import { inspectPackedTarball } from './inspect-packed-tarball.mjs';
 
 const packageName = /^@proto\.ui\/[a-z0-9][a-z0-9.-]*$/;
 const versionPattern = /^\d+\.\d+\.\d+(?:-[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)*)?$/;
@@ -44,6 +45,15 @@ export async function stageReleaseTarballs({ manifest, expected, readTarball, re
     const bytes = Buffer.from(input);
     if (!bytes.length || integrityOf(bytes) !== integrity) {
       throw new Error('Pack manifest integrity mismatch for ' + name);
+    }
+    let embedded;
+    try {
+      embedded = inspectPackedTarball(bytes);
+    } catch (cause) {
+      throw new Error('Cannot inspect packed identity for ' + name, { cause });
+    }
+    if (embedded.name !== name || embedded.version !== version || embedded.integrity !== integrity) {
+      throw new Error('Packed identity mismatch for ' + name + '@' + version);
     }
     artifacts.push({ name, version, integrity, bytes });
   }
