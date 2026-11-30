@@ -254,6 +254,11 @@ export const PRODUCTION_BROWSER_SUITES = Object.freeze([
 export const PRODUCTION_BOOTSTRAP_NAVBAR_SUITE =
   'apps/www/src/content/docs/zh-cn/bootstrap-navbar.browser.test.ts';
 
+export const PRODUCTION_BUILT_NAVIGATION_SUITES = Object.freeze([
+  'apps/www/src/content/docs/zh-cn/site-startup-theme.browser.test.ts',
+  'apps/www/src/content/docs/zh-cn/language-select-navigation.browser.test.ts',
+]);
+
 // Each production browser suite runs in the consolidated ci-production-suites
 // Nightly workflow (with production Search routed through its Pagefind runner).
 export const PRODUCTION_BROWSER_OWNERS = Object.freeze(
@@ -264,7 +269,9 @@ export const PRODUCTION_BROWSER_OWNERS = Object.freeze(
         ? 'apps/www/scripts/run-search-production-evidence.mjs'
         : suite === PRODUCTION_BOOTSTRAP_NAVBAR_SUITE
           ? '.github/workflows/ci-bootstrap-navbar.yml'
-          : '.github/workflows/ci-production-suites.yml',
+          : PRODUCTION_BUILT_NAVIGATION_SUITES.includes(suite)
+            ? '.github/workflows/ci-built-navigation.yml'
+            : '.github/workflows/ci-production-suites.yml',
     ])
   )
 );

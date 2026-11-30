@@ -1899,13 +1899,19 @@ it('consolidated production-suites cycle owns every production browser suite cle
   const { selectProductionBrowserShard } = await import('./run-production-browser-shard.mjs');
   const sharded = [1, 2, 3, 4].flatMap((index) => selectProductionBrowserShard(index, 4));
   const searchSuite = 'apps/www/src/content/docs/zh-cn/site-search-production.browser.test.ts';
+  const navigation = ['site-startup-theme', 'language-select-navigation'].map(
+    (name) => `apps/www/src/content/docs/zh-cn/${name}.browser.test.ts`
+  );
   assert.deepEqual(
-    [...sharded, searchSuite, 'apps/www/src/content/docs/zh-cn/bootstrap-navbar.browser.test.ts'].sort(),
+    [...sharded, searchSuite, 'apps/www/src/content/docs/zh-cn/bootstrap-navbar.browser.test.ts', ...navigation].sort(),
     [...PRODUCTION_BROWSER_SUITES].sort()
   );
   const cycle = YAML.parse(readFileSync('.github/workflows/ci-production-suites.yml', 'utf8'));
   assert.ok(cycle.jobs['production-browser']);
   assert.ok(cycle.jobs['production-search']);
+  for (const suite of navigation)
+    assert.equal(PRODUCTION_BROWSER_OWNERS[suite], '.github/workflows/ci-built-navigation.yml');
+  assert.equal(cycle.jobs['production-built-navigation'].uses, './.github/workflows/ci-built-navigation.yml');
   const navbar = 'apps/www/src/content/docs/zh-cn/bootstrap-navbar.browser.test.ts';
   const owner = '.github/workflows/ci-bootstrap-navbar.yml';
   assert.equal(PRODUCTION_BROWSER_OWNERS[navbar], owner);

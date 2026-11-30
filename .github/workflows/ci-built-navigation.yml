@@ -1,0 +1,42 @@
+name: Production startup and language navigation evidence
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  navigation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      PROTO_UI_EXPECTED_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install locked workspace dependencies
+        run: corepack pnpm@10.32.1 install --frozen-lockfile --ignore-scripts
+      - name: Build the production documentation site
+        run: corepack pnpm@10.32.1 docs:build
+      - name: Verify Startup and Language on the owned built preview
+        env:
+          PROTO_UI_BUILT_NAVIGATION_EVIDENCE_DIR: ${{ runner.temp }}/built-navigation
+        run: |
+          set -euo pipefail
+          export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          test -x "$CHROME_PATH"
+          timeout --kill-after=15s 22m node apps/www/scripts/run-built-navigation-evidence.mjs
+      - name: Preserve built navigation evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: built-navigation-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/built-navigation
+          if-no-files-found: error
+          retention-days: 14
