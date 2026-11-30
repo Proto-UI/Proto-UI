@@ -12,29 +12,32 @@ const search = 'apps/www/src/content/docs/zh-cn/site-search-production.browser.t
 const representative =
   'apps/www/src/content/docs/zh-cn/finf-representative-features.browser.test.ts';
 const hover = 'apps/www/src/content/docs/zh-cn/demo-liquid-glass-hover.browser.test.ts';
-const ids = [1, 2, 3, 4, 5];
+const ids = [1, 2, 3, 4, 5, 6];
 
 test('the scheduled matrix runs the complete inventory exactly once', () => {
-  assert.match(workflow, /shard: \[1, 2, 3, 4, 5\]/);
-  assert.match(workflow, /--shard \$\{\{ matrix\.shard \}\}\/5/);
+  assert.match(workflow, /shard: \[1, 2, 3, 4, 5, 6\]/);
+  assert.match(workflow, /--shard \$\{\{ matrix\.shard \}\}\/6/);
   const actual = ids.flatMap((id) => selectProductionBrowserShard(id, ids.length));
   assert.deepEqual(actual.sort(), PRODUCTION_BROWSER_SUITES.filter((file) => file !== search).sort());
 });
 
-test('only Representative Features is moved, preserving native Liquid Hover on shard 2', () => {
-  assert.deepEqual(selectProductionBrowserShard(5, 5), [representative]);
+test('Representative Features and Liquid Hover own complete isolated jobs', () => {
+  assert.deepEqual(selectProductionBrowserShard(5, 6), [representative]);
+  assert.deepEqual(selectProductionBrowserShard(6, 6), [hover]);
   for (const id of ids.slice(0, 4)) {
     const original = selectProductionBrowserShard(id, 4);
     assert.deepEqual(
-      selectProductionBrowserShard(id, 5),
-      original.filter((file) => file !== representative)
+      selectProductionBrowserShard(id, 6),
+      original.filter((file) => file !== representative && file !== hover)
     );
   }
+  assert.deepEqual(selectProductionBrowserShard(5, 5), [representative]);
   assert.ok(selectProductionBrowserShard(2, 5).includes(hover));
   assert.ok(selectProductionBrowserShard(1, 1).includes(representative));
+  assert.ok(selectProductionBrowserShard(1, 1).includes(hover));
 });
 
 test('invalid matrix indexes do not select a suite', () => {
-  assert.throws(() => selectProductionBrowserShard(0, 5), /out of bounds/);
-  assert.throws(() => selectProductionBrowserShard(6, 5), /out of bounds/);
+  assert.throws(() => selectProductionBrowserShard(0, 6), /out of bounds/);
+  assert.throws(() => selectProductionBrowserShard(7, 6), /out of bounds/);
 });
