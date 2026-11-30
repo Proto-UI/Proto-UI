@@ -1900,12 +1900,19 @@ it('consolidated production-suites cycle owns every production browser suite cle
   const sharded = [1, 2, 3, 4].flatMap((index) => selectProductionBrowserShard(index, 4));
   const searchSuite = 'apps/www/src/content/docs/zh-cn/site-search-production.browser.test.ts';
   assert.deepEqual(
-    [...sharded, searchSuite].sort(),
+    [...sharded, searchSuite, 'apps/www/src/content/docs/zh-cn/bootstrap-navbar.browser.test.ts'].sort(),
     [...PRODUCTION_BROWSER_SUITES].sort()
   );
   const cycle = YAML.parse(readFileSync('.github/workflows/ci-production-suites.yml', 'utf8'));
   assert.ok(cycle.jobs['production-browser']);
   assert.ok(cycle.jobs['production-search']);
+  const navbar = 'apps/www/src/content/docs/zh-cn/bootstrap-navbar.browser.test.ts';
+  const owner = '.github/workflows/ci-bootstrap-navbar.yml';
+  assert.equal(PRODUCTION_BROWSER_OWNERS[navbar], owner);
+  assert.equal(cycle.jobs['production-bootstrap-navbar'].uses, './' + owner);
+  const workflow = YAML.parse(readFileSync(owner, 'utf8'));
+  const step = workflow.jobs.navbar.steps.find((item) => item.run?.includes(navbar));
+  assert.equal(step.env.PROTO_UI_BOOTSTRAP_NAVBAR_EVIDENCE, '1');
   const ci = YAML.parse(readFileSync('.github/workflows/ci.yml', 'utf8'));
   assert.equal(ci.jobs['production-suites'].uses, './.github/workflows/ci-production-suites.yml');
   assert.ok(Object.values(ci.jobs).some((job) => job.needs?.includes?.('production-suites')));
