@@ -1903,7 +1903,7 @@ it('default and opt-in owners route every production browser suite exactly once'
   const optIn = '.github/workflows/ci-prominent-tint.yml';
   assert.equal(PRODUCTION_BROWSER_OWNERS[prominentTint], optIn);
   const workflow = YAML.parse(readFileSync(optIn, 'utf8'));
-  assert.deepEqual(Object.keys(workflow.on), ['workflow_dispatch']);
+  assert.deepEqual(Object.keys(workflow.on), ['workflow_call', 'workflow_dispatch']);
   const testStep = workflow.jobs['prominent-tint'].steps.find((step) => step.run?.includes(prominentTint));
   assert.equal(testStep.env.PUI_LIQUID_GLASS_INCLUDE_WIP, '1');
   const controls = 'apps/www/src/content/docs/zh-cn/demo-liquid-glass-state-controls.browser.test.ts';
@@ -1912,6 +1912,16 @@ it('default and opt-in owners route every production browser suite exactly once'
   const controlsWorkflow = YAML.parse(readFileSync(controlsOwner, 'utf8'));
   assert.deepEqual(Object.keys(controlsWorkflow.on), ['workflow_dispatch']);
   const controlsJob = controlsWorkflow.jobs['state-controls'];
+  const target = controlsWorkflow.on.workflow_dispatch.inputs.target;
+  assert.equal(target.default, 'state-controls');
+  assert.deepEqual(target.options.slice(1), workflow.on.workflow_dispatch.inputs.runtime.options);
+  assert.equal(controlsJob.if, "inputs.target == '' || inputs.target == 'state-controls'");
+  const tintJob = controlsWorkflow.jobs['prominent-tint'];
+  assert.equal(tintJob.uses, './' + optIn);
+  assert.equal(tintJob.with.runtime, '${{ inputs.target }}');
+  const allowedHosts = JSON.parse(tintJob.if.match(/fromJSON\('(.+)'\)/)[1]);
+  assert.deepEqual(allowedHosts, target.options.slice(1));
+  assert.equal(workflow.on.workflow_call.inputs.runtime.required, true);
   assert.equal(Object.hasOwn(controlsJob.env, 'PROTO_UI_LIQUID_CONTROLS_EVIDENCE_DIR'), false);
   const [setup] = controlsJob.steps;
   assert.match(setup.run, /PROTO_UI_LIQUID_CONTROLS_EVIDENCE_DIR=\$RUNNER_TEMP\/liquid-state-controls/);
