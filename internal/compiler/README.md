@@ -21,8 +21,9 @@ These entities are draft because implementation and execution evidence are incom
 | TypeScript frontend | Reuse Program, checker, symbols and module resolution; add Proto phase, effect, capture, value-domain and ownership analysis. |
 | Component HIR | Preserve component structure, declarations, reactive dependencies, logical Context topology and lifecycle. |
 | Behavior IR | Lower typed control flow, captures, local transactions, effects and owned async tasks. |
-| Target AST | Generate ordinary components and calls to explicit host primitives using existing target tooling. |
-| Shared support | Provide reached transaction, task, resource and host primitives as real modules/crates. Do not execute declarations or compiler IR. |
+| Middle end | Run target-independent passes that own analysis and semantic elimination, then select a host realization from each target description. See [passes and target descriptions](middle-end.md). |
+| Target AST | Print the selected realization as ordinary host components using existing target tooling. |
+| Shared support | Carry only what a reached capability needs and the host lacks, as real modules/crates. Do not execute declarations or compiler IR. |
 
 TypeScript factory/printer facilities serve the JavaScript-family AST paths. Rust emission can use `syn`, `prettyplease` and local typed `quote` construction; whole source files and runtime bodies must not become raw string templates. API spellings and internal data layouts remain implementation choices under the contract. There is no LLVM dependency in the first source-compilation milestone.
 

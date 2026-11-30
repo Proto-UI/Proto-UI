@@ -86,11 +86,11 @@ criteria:
   - id: C-COMPILER-FOUNDATION-0001-IR
     text:
       zh-CN: >-
-        组件 HIR 保留 props/state schema、模板与动态区域、响应依赖、事件、Context、anatomy 和生命周期。 行为 IR 以有类型 CFG 表达值、控制流、函数、捕获环境、状态访问和有顺序的效果；目标 AST 表达实际目标语言的声明、表达式、控制流与组件调用。 层间验证引用、类型、阶段、效果顺序、捕获和目标实现等局部不变量；不重复运行一套前端类型系统。后端不得重新扫描作者文本猜测语义。
+        组件 HIR 保留 props/state schema、模板与动态区域、响应依赖、事件、Context、anatomy 和生命周期。 行为 IR 以有类型 CFG 表达值、控制流、函数、捕获环境、状态访问和有顺序的效果；目标 AST 表达实际目标语言的声明、表达式、控制流与组件调用。 层间验证引用、类型、阶段、效果顺序、捕获和目标实现等局部不变量；不重复运行一套前端类型系统。后端不得重新扫描作者文本猜测语义。 前端与后端之间与目标无关的 pass 负责分析与语义消解：可达性、读写集、效果、失败、重入、依赖和生命周期等事实只计算一次，行为被改写为结构化、已消解的形式，结果记录在 IR 中。 目标描述以数据形式说明宿主语言与框架机制；为每个已到达的能力选择实现是唯一与目标有关的决策。后端打印该结果，不重复这些分析。
 
 
       en: >-
-        Component HIR retains props/state schemas, templates and dynamic regions, reactive dependencies, events, Context, anatomy and lifecycle. Behavior IR uses typed CFGs for values, control flow, functions, capture environments, state access and ordered effects; target ASTs represent actual target declarations, expressions, control flow and component calls. Lowering validates local reference, type, phase, effect-order, capture and target invariants without repeating the frontend type system. Backends do not rediscover semantics by scanning author text.
+        Component HIR retains props/state schemas, templates and dynamic regions, reactive dependencies, events, Context, anatomy and lifecycle. Behavior IR uses typed CFGs for values, control flow, functions, capture environments, state access and ordered effects; target ASTs represent actual target declarations, expressions, control flow and component calls. Lowering validates local reference, type, phase, effect-order, capture and target invariants without repeating the frontend type system. Backends do not rediscover semantics by scanning author text. Target-independent passes between the frontend and the backends own analysis and semantic elimination: they compute reachability, read and write sets, effect, failure, reentry, dependency and lifetime facts once, and rewrite behaviors into structured, already-resolved forms whose results are recorded in the IR. A target description states the host language and framework mechanisms as data, and selecting a realization for each reached capability is the only target-dependent decision. Backends print that result and do not recompute these analyses.
 
 
   - id: C-COMPILER-FOUNDATION-0001-COMPLETE
@@ -126,41 +126,41 @@ criteria:
   - id: C-COMPILER-FOUNDATION-0001-CONTROLLED
     text:
       zh-CN: >-
-        受控值由声明的外部 owner 提供，组件动作表达变更请求，只有 owner 接受并发布的新输入才成为实际状态。 owner 拒绝、延迟或修正请求时，不得把请求值伪装成已提交成功；请求事件与实际值变化分别可观察。 非受控状态由实例自己依照动作事务更新。两种模式及其切换由 schema 明确表达，不通过是否存在某个临时 JS 属性猜测。
+        受控值由声明的外部 owner 提供，组件动作表达变更请求，只有 owner 接受并发布的新输入才成为实际状态。 owner 拒绝、延迟或修正请求时，不得把请求值伪装成已提交成功；请求事件与实际值变化分别可观察。 非受控状态由实例自己依照动作事务更新。两种模式及其切换由 schema 明确表达，不通过是否存在某个临时 JS 属性猜测。 各目标以宿主的受控值惯例表达这两种模式；输入缺省即该宿主视为缺失的形式。
 
 
       en: >-
-        A declared external owner supplies a controlled value. Component actions express change requests, and only new input accepted and published by that owner becomes actual state. Rejection, delay or correction cannot masquerade as a successfully committed requested value; requests and actual value changes are separately observable. Uncontrolled state is updated by the instance through action transactions. Schemas explicitly identify the modes and transitions rather than guessing from an incidental JS property.
+        A declared external owner supplies a controlled value. Component actions express change requests, and only new input accepted and published by that owner becomes actual state. Rejection, delay or correction cannot masquerade as a successfully committed requested value; requests and actual value changes are separately observable. Uncontrolled state is updated by the instance through action transactions. Schemas explicitly identify the modes and transitions rather than guessing from an incidental JS property. Each target expresses the two modes through its host's controlled-value convention, and an omitted input is whatever that host treats as absent.
 
 
   - id: C-COMPILER-FOUNDATION-0001-TRANSACTIONS
     text:
       zh-CN: >-
-        一个同步执行段是本地事务；含 await 或明确提交边界的动作由多个段组成，原子性按段成立。状态写入进入待发布写集，读取先见本段写集再见已发布值。 派生值也读取同一视图，相关写入后不得返回旧缓存。正常到达提交边界才发布写集；外部观察者看不到半完成状态。 未提交写入不触发观察者或绘制；提交后统一使受影响输出失效，宿主绘制可以合并，但不得改变约定的效果次序。 同一同步 UI 执行域内触及多个 Proto 实例的写入属于同一原子提交；跨执行域的通信作为消息在目标域产生新动作。 显式 snapshot 可冻结当时的值；普通读取不能被优化成永久保留的旧快照。
+        一个同步执行段是本地事务；含 await 或明确提交边界的动作由多个段组成，原子性按段成立。状态写入进入待发布写集，读取先见本段写集再见已发布值。 派生值也读取同一视图，相关写入后不得返回旧缓存。正常到达提交边界才发布写集；外部观察者看不到半完成状态。 未提交写入不触发观察者或绘制；提交后统一使受影响输出失效，宿主绘制可以合并，但不得改变约定的效果次序。 同一同步 UI 执行域内触及多个 Proto 实例的写入属于同一原子提交；跨执行域的通信作为消息在目标域产生新动作。 显式 snapshot 可冻结当时的值；普通读取不能被优化成永久保留的旧快照。 以上是可观察的保证，不是必须存在的运行期结构：编译器可以在编译期解析段内工作视图，并通过宿主自身的批处理发布，只要读取结果、发布点和对观察者的隔离保持不变。
 
 
       en: >-
-        A synchronous execution segment is a local transaction; an action containing an await or an explicit commit boundary consists of several segments, each atomic on its own. writes enter an unpublished write set and reads consult that set before committed values. Derived values use the same view and cannot return stale caches after relevant writes. The write set publishes only at successful commit boundaries; external observers do not see partial state. Uncommitted writes do not notify observers or render. Commit invalidates affected output together; host rendering may coalesce without changing specified effect order. Writes touching multiple Proto instances within one synchronous UI execution domain share one atomic commit; cross-domain messages create new actions in the destination domain. An explicit snapshot may retain values from its capture point; ordinary reads cannot be optimized into a permanently retained old snapshot.
+        A synchronous execution segment is a local transaction; an action containing an await or an explicit commit boundary consists of several segments, each atomic on its own. writes enter an unpublished write set and reads consult that set before committed values. Derived values use the same view and cannot return stale caches after relevant writes. The write set publishes only at successful commit boundaries; external observers do not see partial state. Uncommitted writes do not notify observers or render. Commit invalidates affected output together; host rendering may coalesce without changing specified effect order. Writes touching multiple Proto instances within one synchronous UI execution domain share one atomic commit; cross-domain messages create new actions in the destination domain. An explicit snapshot may retain values from its capture point; ordinary reads cannot be optimized into a permanently retained old snapshot. These are observable guarantees, not required runtime structures: a compiler may resolve a segment's working view at compile time and publish through the host's own batching, provided the same reads, publication points and observer isolation result.
 
 
   - id: C-COMPILER-FOUNDATION-0001-FAILURE
     text:
       zh-CN: >-
-        同步段中未处理的失败丢弃该段未发布状态和未执行效果；已发布段和已经发生的外部效果不被假装回滚。 本段明确处理的错误可继续执行并正常提交，普通错误处理不暗中创建回滚子事务。提交后效果失败以明确结果交给后续处理；补偿是新的行为。 业务失败、任务取消、实例销毁与实现不变量缺陷须保留区别，不能一概吞成成功或空值。
+        同步段中未处理的失败丢弃该段未发布状态和未执行效果；已发布段和已经发生的外部效果不被假装回滚。 本段明确处理的错误可继续执行并正常提交，普通错误处理不暗中创建回滚子事务。提交后效果失败以明确结果交给后续处理；补偿是新的行为。 业务失败、任务取消、实例销毁与实现不变量缺陷须保留区别，不能一概吞成成功或空值。 丢弃同样是可观察结果：不可能失败的段不需要回滚机制，可能失败的段只需在发布前退出。
 
 
       en: >-
-        An unhandled segment failure discards its unpublished state and unexecuted effects, without pretending to undo earlier published segments or external effects. Explicitly handled errors may continue and commit; ordinary error handling does not create a hidden rollback subtransaction. Post-commit effect failures produce explicit results for subsequent handling; compensation is another behavior. Preserve the distinction between business failure, cancellation, disposal and implementation invariant defects instead of swallowing them into success or empty values.
+        An unhandled segment failure discards its unpublished state and unexecuted effects, without pretending to undo earlier published segments or external effects. Explicitly handled errors may continue and commit; ordinary error handling does not create a hidden rollback subtransaction. Post-commit effect failures produce explicit results for subsequent handling; compensation is another behavior. Preserve the distinction between business failure, cancellation, disposal and implementation invariant defects instead of swallowing them into success or empty values. Discarding is likewise an observable result: a segment that cannot fail needs no rollback mechanism, and one that can fail may leave before publishing.
 
 
   - id: C-COMPILER-FOUNDATION-0001-REENTRY
     text:
       zh-CN: >-
-        普通同步辅助函数调用在当前段执行；由订阅、状态发布或宿主回调引发的隐式动作重入排到下一周期。 调度器不得在当前未发布写集之上执行其观察者，也不得在提交效果引出回调时递归进入尚未退出的动作栈。 排队顺序须保持同一实例可观察的提交顺序，不承诺跨独立宿主线程的任意全局顺序。 有宿主期限的输入响应采用 EFFECTS 规定的受限同步路径；它不执行排队动作，也不观察被打断段的未发布写集。
+        普通同步辅助函数调用在当前段执行；由订阅、状态发布或宿主回调引发的隐式动作重入作为后续的段执行，位于当前段发布且其余效果送达之后。 延迟队列只是这一次序的一种实现，仅当分析无法排除“当前段尚有未送达效果时发生重入”时才需要。 调度器不得在当前未发布写集之上执行其观察者，也不得在提交效果引出回调时递归进入尚未退出的动作栈。 排队顺序须保持同一实例可观察的提交顺序，不承诺跨独立宿主线程的任意全局顺序。 有宿主期限的输入响应采用 EFFECTS 规定的受限同步路径；它不执行排队动作，也不观察被打断段的未发布写集。
 
 
       en: >-
-        Ordinary synchronous helper calls remain in the current segment; implicit action reentry through subscriptions, publication or host callbacks queues for the next cycle. Observers do not execute over the current unpublished write set and callbacks caused by commit effects do not recursively reenter an unfinished action stack. Queues preserve observable commit order within an instance without promising arbitrary global ordering across independent host threads. Input-deadline responses use the restricted synchronous path defined by EFFECTS; they neither execute the queued action nor observe an interrupted segment's unpublished write set.
+        Ordinary synchronous helper calls remain in the current segment; implicit action reentry through subscriptions, publication or host callbacks runs as a later segment, after the current segment has published and its remaining effects have been delivered. A deferral queue is one realization of this order, required only where analysis cannot rule out reentry while effects of the current segment remain undelivered. Observers do not execute over the current unpublished write set and callbacks caused by commit effects do not recursively reenter an unfinished action stack. Queues preserve observable commit order within an instance without promising arbitrary global ordering across independent host threads. Input-deadline responses use the restricted synchronous path defined by EFFECTS; they neither execute the queued action nor observe an interrupted segment's unpublished write set.
 
 
   - id: C-COMPILER-FOUNDATION-0001-ASYNC
@@ -206,11 +206,11 @@ criteria:
   - id: C-COMPILER-FOUNDATION-0001-LIFETIME
     text:
       zh-CN: >-
-        稳定 keyed child 在同一逻辑身份下重排时保留实例、状态和有归属任务；真正移除该 child 则终结实例生命周期并撤销其资源与提交资格。 hide、临时物理 detach、逻辑 move 与 terminal dispose 是不同操作，不得用一个通用 unmount 混淆。 移动保持实例身份时必须重新计算适用的逻辑 Context 与宿主绑定；物理重挂载不自动重新执行实例初始化或重复建立资源。
+        稳定 keyed child 在同一逻辑身份下重排时保留实例、状态和有归属任务；真正移除该 child 则终结实例生命周期并撤销其资源与提交资格。 hide、临时物理 detach、逻辑 move 与 terminal dispose 是不同操作，不得用一个通用 unmount 混淆。 移动保持实例身份时必须重新计算适用的逻辑 Context 与宿主绑定；物理重挂载不自动重新执行实例初始化或重复建立资源。 实例身份即宿主的实例身份：实例与宿主保留它的时间等长，hide、detach 与 move 在宿主保留实例之处保留状态。无法区分其中某种情形的宿主版本，由其 profile 声明有界降级。
 
 
       en: >-
-        Reordering a stable keyed child under the same logical identity retains its instance, state and owned tasks; actual removal terminates the instance and withdraws resources and submission eligibility. Hide, temporary physical detach, logical move and terminal disposal are distinct operations rather than one undifferentiated unmount. Identity-preserving moves recompute applicable logical Context and host bindings; physical remount does not automatically rerun instance initialization or duplicate resources.
+        Reordering a stable keyed child under the same logical identity retains its instance, state and owned tasks; actual removal terminates the instance and withdraws resources and submission eligibility. Hide, temporary physical detach, logical move and terminal disposal are distinct operations rather than one undifferentiated unmount. Identity-preserving moves recompute applicable logical Context and host bindings; physical remount does not automatically rerun instance initialization or duplicate resources. Instance identity is the host's instance identity: an instance lives as long as its host keeps it, and hide, detach and move preserve state exactly where the host preserves the instance. A host version that cannot signal one of these distinctions declares a bounded degradation in its profile.
 
 
   - id: C-COMPILER-FOUNDATION-0001-EXTERNS
@@ -226,21 +226,21 @@ criteria:
   - id: C-COMPILER-FOUNDATION-0001-PUBLIC
     text:
       zh-CN: >-
-        仅显式公开的 props、状态投影、动作与事件形成宿主接口，使用稳定的语义名称和具体类型；位置编号、字符串查找和通用 JSON 不作为默认组件 API。 对外状态投影只读，改变状态通过已声明动作和约束。确有动态数据边界时可以声明相应数据类型，但不能把内部状态整体擦成 Json。
+        仅显式公开的 props、状态投影、动作与事件形成宿主接口，使用稳定的语义名称和具体类型；位置编号、字符串查找和通用 JSON 不作为默认组件 API。 对外状态投影只读，改变状态通过已声明动作和约束。确有动态数据边界时可以声明相应数据类型，但不能把内部状态整体擦成 Json。 各目标按 NATIVE 的要求以宿主惯例呈现该接口；语义名称和类型由源码确定，其宿主拼写由目标确定。
 
 
       en: >-
-        Only explicitly public props, state projections, actions and events form the host interface, using stable semantic names and concrete types rather than positional numbering, string lookup or universal JSON. Public state projections are readonly; changes go through declared actions and constraints. Explicit dynamic data boundaries may use appropriate data types without erasing all internal state to Json.
+        Only explicitly public props, state projections, actions and events form the host interface, using stable semantic names and concrete types rather than positional numbering, string lookup or universal JSON. Public state projections are readonly; changes go through declared actions and constraints. Explicit dynamic data boundaries may use appropriate data types without erasing all internal state to Json. Each target presents this interface in its host's conventions, as NATIVE requires; the source fixes the semantic names and types, and the target fixes their host spelling.
 
 
   - id: C-COMPILER-FOUNDATION-0001-STYLE
     text:
       zh-CN: >-
-        组件保持交互状态与转换的语义所有权，宿主通过类型化只读状态投影组合外观；pressed、hover、focus、selected 等不靠轮询内部 Json 或重造交互 owner 获得。 样式计算参与响应依赖但不修改组件状态，不因宿主外观定制产生第二条事件语义实现。
+        组件保持交互状态与转换的语义所有权，宿主通过类型化只读状态投影组合外观；pressed、hover、focus、selected 等不靠轮询内部 Json 或重造交互 owner 获得。 样式计算参与响应依赖但不修改组件状态，不因宿主外观定制产生第二条事件语义实现。 投影通过该宿主的样式惯例到达宿主，而不是编译器专用的回调。
 
 
       en: >-
-        Components own interaction states and transitions while hosts compose appearance through typed readonly state projections; pressed, hover, focus and selected do not require polling internal Json or creating another interaction owner. Style computation participates in reactive dependencies without mutating state or creating a second event-semantic implementation.
+        Components own interaction states and transitions while hosts compose appearance through typed readonly state projections; pressed, hover, focus and selected do not require polling internal Json or creating another interaction owner. Style computation participates in reactive dependencies without mutating state or creating a second event-semantic implementation. The projections reach the host through that host's styling conventions rather than a compiler-specific callback.
 
 
   - id: C-COMPILER-FOUNDATION-0001-EMISSION
@@ -256,11 +256,11 @@ criteria:
   - id: C-COMPILER-FOUNDATION-0001-SUPPORT
     text:
       zh-CN: >-
-        调度、事务、异步、资源管理和宿主操作所需支持作为真实模块或 crate 存在，组件只使用可达闭包中的能力。 编译产物的支持代码不解释原型声明或编译 IR（Adapter 执行同一份源属于 SOURCE-COMPATIBILITY 规定的另一条路径），不复制完整框架，也不把运行时源码倾倒进每个组件。 静态可消除的管理成本应消除；有事务、异步或资源语义的程序可以承担实现这些语义所必需的成本，不用删除语义换取零开销名义。
+        调度、事务、异步、资源管理和宿主操作所需支持作为真实模块或 crate 存在，组件只使用可达闭包中的能力。 编译产物的支持代码不解释原型声明或编译 IR（Adapter 执行同一份源属于 SOURCE-COMPATIBILITY 规定的另一条路径），不复制完整框架，也不把运行时源码倾倒进每个组件。 静态可消解的管理在编译期消除；运行期留下的只是已到达能力的语义所必需、而宿主未提供的部分。
 
 
       en: >-
-        Necessary scheduling, transaction, async, resource and host support resides in real modules or crates and is selected from the reached capability closure. Support for compiled output does not interpret prototype declarations or compiler IR (Adapter execution of the same source is the separate path governed by SOURCE-COMPATIBILITY), duplicate a framework or dump runtime source into each component. Eliminate statically unnecessary management costs; programs with transaction, async or resource semantics may pay their necessary implementation costs rather than deleting semantics to claim zero overhead.
+        Necessary scheduling, transaction, async, resource and host support resides in real modules or crates and is selected from the reached capability closure. Support for compiled output does not interpret prototype declarations or compiler IR (Adapter execution of the same source is the separate path governed by SOURCE-COMPATIBILITY), duplicate a framework or dump runtime source into each component. Statically resolvable management is eliminated at compile time. What remains at run time is what the semantics of the reached capabilities require and the host does not provide.
 
 
   - id: C-COMPILER-FOUNDATION-0001-DIAGNOSTICS
@@ -293,14 +293,24 @@ criteria:
         Official and registered consumer prototypes use the same authored source and transitive helper closure conforming to the selected Proto language version for Adapter execution and selected-target compilation; acceptance binds actual entrypoints, module-resolution configuration and per-file content digests. A necessary migration changes that common source, with verified upstream migration tooling for registered consumers. Afterwards there is no compiler-only prototype, substituted helper or implicit pre-compilation rewrite of consumer files. Declared host primitives and externs may have target implementations, but cannot wrap a whole prototype to bypass lowering. Adapter-executable JavaScript alone does not prove Proto validity or freeze legacy APIs or source bytes. Every source-valid construct has the same meaning when the unchanged source runs as JavaScript with the Adapter's runtime library; where Proto semantics differ from JavaScript execution, the language requires an explicit authoring operation or declared state, or makes the construct source-invalid. Both paths satisfy independent normative traces before their comparable behavior is checked differentially; agreement does not excuse shared defects. Legal unimplemented source remains implementation work in the full capability denominator, never an author error.
 
 
-  - id: C-COMPILER-FOUNDATION-0001-MEASUREMENT
+  - id: C-COMPILER-FOUNDATION-0001-NATIVE
     text:
       zh-CN: >-
-        先分别定义冷启动、共享程序热编译、编辑后的增量编译，以及单组件与整库、生成源码、共享支持、最终保留产物、初始化和交互成本的测量口径并取得基线，再制定预算。 产物和运行成本以实现等价语义、使用相同构建配置的手写宿主组件作为对照；不能拿省略事务、生命周期或其他必需行为的程序作零开销基准。 行数和源码字节不等于最终 bundle/binary 或运行成本。不能把成本藏入支持包、压成一行或省略语义来满足预算。
+        编译产物向目标宿主中最好的手写组件逼近。组件对未到达的能力不承担任何代码或依赖；已到达的能力，在保留体积、每次交互的分配和宿主更新次数上，不高于以惯用写法手写实现同一可观察行为的成本。 状态、批处理、派生、Context、生命周期、事件、组合与取消，凡宿主框架已提供所需行为的，后端直接使用该机制；支持代码只承载宿主确实缺少的部分，并按目标逐项登记为 translated 或 emulated 及其理由。 每个目标把信息通路投射到该宿主在输入、事件、命令式访问、环境值、组合与样式上的惯例；同一宿主的 Adapter profile 与编译目标呈现同一接口，使应用在两者之间切换时无需修改自身代码。 发射的源码读起来如同手写：结构化控制流、语义名称，发布的字符串中不含编译器簿记信息，对宿主类型系统已检查的输入不做运行期重复校验。 本条约束语义的实现方式，不放宽语义；宿主版本无法提供所需行为时，由其 profile 声明经授权的有界降级，而不在产物中携带探测手段。
 
 
       en: >-
-        Separately define and baseline cold compilation, shared-program warm compilation and post-edit incremental compilation, together with component and whole-library workloads, generated source, shared support, retained artifacts, initialization and interaction costs before assigning budgets. Compare artifact and runtime costs with handwritten host components providing equivalent semantics under the same build configuration; omitting transactions, lifetime or other required behavior does not establish a zero-overhead baseline. Source lines and bytes are not final bundle/binary size or execution cost. Do not hide costs in support packages, compress programs onto one line or omit semantics to meet budgets.
+        Generated output approaches the best handwritten component of the target host. A component pays nothing, in code or dependencies, for a capability it does not reach, and a reached capability costs no more than an idiomatic handwritten realization of the same observable behavior in retained size, allocation per interaction and host update count. Where the host framework already provides the required behavior for state, batching, derivation, Context, lifetime, events, composition or cancellation, the backend uses that mechanism; support code carries only what the host lacks, and each such residue is recorded per target as translated or emulated with its reason. Each target projects the information channels onto its host's conventions for inputs, events, imperative access, ambient values, composition and styling. A host's Adapter profile and its compiled target present the same surface, so an application switches between them without changing its own code. Emitted source reads as handwritten: structured control flow, semantic names, no compiler bookkeeping in shipped strings, and no runtime re-validation of inputs the host type system already checks. This criterion constrains how semantics are realized and never relaxes them; where a host version cannot provide a required behavior, its profile declares an authorized bounded degradation instead of shipping detection machinery.
+
+
+  - id: C-COMPILER-FOUNDATION-0001-MEASUREMENT
+    text:
+      zh-CN: >-
+        先分别定义冷启动、共享程序热编译、编辑后的增量编译，以及单组件与整库、生成源码、共享支持、最终保留产物、初始化和交互成本的测量口径并取得基线，再制定预算。 产物和运行成本以实现等价语义、使用相同构建配置的手写宿主组件作为对照；不能拿省略事务、生命周期或其他必需行为的程序作零开销基准。 这些手写组件保存在仓库中，作为各后端逼近的目标，每个目标至少一个真实 family；预算相对它们给出。 行数和源码字节不等于最终 bundle/binary 或运行成本。不能把成本藏入支持包、压成一行或省略语义来满足预算。
+
+
+      en: >-
+        Separately define and baseline cold compilation, shared-program warm compilation and post-edit incremental compilation, together with component and whole-library workloads, generated source, shared support, retained artifacts, initialization and interaction costs before assigning budgets. Compare artifact and runtime costs with handwritten host components providing equivalent semantics under the same build configuration; omitting transactions, lifetime or other required behavior does not establish a zero-overhead baseline. The handwritten components live in the repository as the target each backend approaches, at least one real family per target, and budgets are stated relative to them. Source lines and bytes are not final bundle/binary size or execution cost. Do not hide costs in support packages, compress programs onto one line or omit semantics to meet budgets.
 
 
 dependsOn:
@@ -336,4 +346,7 @@ revisions:
     change: revised
     breaking: true
     summary: Define == and != as valid only where both operand types share one scalar domain, where they mean === and !==, replacing the undefined notion of an admitted ==; state that null and undefined belong to no Proto value domain; reference the authoring contract as owner of the spellings EQUALITY and RESULTS rely on.
+  - version: 0.4.0
+    change: revised
+    summary: Add NATIVE, under which generated output approaches the best handwritten host component through host mechanisms and a host-conventional surface; assign analysis and semantic elimination to target-independent passes with a target description; restate TRANSACTIONS, FAILURE, REENTRY, CONTROLLED, PUBLIC, STYLE, LIFETIME and SUPPORT as observable results realized at compile time or through host mechanisms.
 tags: [compiler, language, foundation, reactivity, transaction, async, context, native-source]

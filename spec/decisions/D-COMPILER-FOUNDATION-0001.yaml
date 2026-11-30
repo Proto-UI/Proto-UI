@@ -38,6 +38,11 @@ criteria:
       Deliver named semantic capabilities through real generated consumers, beginning with React and GPUI and completing all five selected targets. A target-specific extern is an explicit engineering obligation, not a generic reason to stop existing prototype work; no known platform-specific extern obstruction has been established for the existing prototype inventory.
 
 
+  - id: D-COMPILER-FOUNDATION-0001-NATIVE-OUTPUT
+    text: >-
+      The compiler exists so that a prototype runs in the host language and framework with zero overhead and feels native there. Generated components approach the best handwritten practice of each host and fit the conventions a consuming project already follows. Reach this through optimization passes expressed in Proto UI's own concepts and shared by every target, with each host language and framework described as data, so one analysis serves all supported hosts. The Adapter is the general runtime path for the same source; compiled output does not embed a general runtime.
+
+
   - id: D-COMPILER-FOUNDATION-0001-EVIDENCE
     text: >-
       Report missing, failed and executed evidence directly. Define measurement inputs and collect baselines before setting budgets. Do not introduce arbitrary line-count thresholds, review rituals or additional user approval steps as substitutes for implementing the accepted semantics.
@@ -71,4 +76,7 @@ revisions:
   - version: 0.4.0
     change: revised
     summary: Name the authoring contract and its cases as the normative owner of 0.4 authoring spellings and their boundary behavior, with the foundation governing any disagreement.
+  - version: 0.4.0
+    change: revised
+    summary: Record why the compiler exists, zero-overhead native output that approaches each host's best handwritten practice, and that shared domain-level optimization passes with data-described hosts are the way to reach it.
 tags: [compiler, language, foundation, architecture]
