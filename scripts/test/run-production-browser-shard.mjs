@@ -4,10 +4,11 @@ import { corepackInvocation, PRODUCTION_BROWSER_SUITES } from './runtime-test-pl
 
 const SEARCH_PRODUCTION_SUITE =
   'apps/www/src/content/docs/zh-cn/site-search-production.browser.test.ts';
-const REPRESENTATIVE_FEATURES_SUITE =
-  'apps/www/src/content/docs/zh-cn/finf-representative-features.browser.test.ts';
 const PRODUCTION_BASE_SHARDS = 4;
-const PRODUCTION_ISOLATED_SHARD = PRODUCTION_BASE_SHARDS + 1;
+const ISOLATED_PRODUCTION_SUITES = [
+  'apps/www/src/content/docs/zh-cn/finf-representative-features.browser.test.ts',
+  'apps/www/src/content/docs/zh-cn/demo-liquid-glass-hover.browser.test.ts',
+];
 const FINF_TOGGLE_SUITE = 'apps/www/src/content/docs/zh-cn/finf-shadcn-toggle.browser.test.ts';
 
 export function selectProductionBrowserShard(shardIndex, shardTotal) {
@@ -17,12 +18,15 @@ export function selectProductionBrowserShard(shardIndex, shardTotal) {
   if (shardTotal < 1 || shardIndex < 1 || shardIndex > shardTotal) {
     throw new Error(`Shard index ${shardIndex} out of bounds for total ${shardTotal}`);
   }
-  // Retain the existing four assignments. Move only the measured slow suite
-  // so it no longer competes with Liquid Hover on shard 2.
-  if (shardTotal === PRODUCTION_ISOLATED_SHARD) {
-    if (shardIndex === PRODUCTION_ISOLATED_SHARD) return [REPRESENTATIVE_FEATURES_SUITE];
+  // Keep the existing four assignments apart from the measured long suites.
+  // Additional jobs own one complete suite each, without moving other files.
+  const isolatedCount = shardTotal - PRODUCTION_BASE_SHARDS;
+  if (isolatedCount > 0 && isolatedCount <= ISOLATED_PRODUCTION_SUITES.length) {
+    const isolated = ISOLATED_PRODUCTION_SUITES.slice(0, isolatedCount);
+    if (shardIndex > PRODUCTION_BASE_SHARDS)
+      return [isolated[shardIndex - PRODUCTION_BASE_SHARDS - 1]];
     return selectProductionBrowserShard(shardIndex, PRODUCTION_BASE_SHARDS).filter(
-      (suite) => suite !== REPRESENTATIVE_FEATURES_SUITE
+      (suite) => !isolated.includes(suite)
     );
   }
   const suites = PRODUCTION_BROWSER_SUITES.filter((suite) => suite !== SEARCH_PRODUCTION_SUITE);
