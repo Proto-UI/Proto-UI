@@ -1911,7 +1911,12 @@ it('default and opt-in owners route every production browser suite exactly once'
   assert.equal(PRODUCTION_BROWSER_OWNERS[controls], controlsOwner);
   const controlsWorkflow = YAML.parse(readFileSync(controlsOwner, 'utf8'));
   assert.deepEqual(Object.keys(controlsWorkflow.on), ['workflow_dispatch']);
-  const controlStep = controlsWorkflow.jobs['state-controls'].steps.find((step) => step.run?.includes(controls));
+  const controlsJob = controlsWorkflow.jobs['state-controls'];
+  assert.equal(Object.hasOwn(controlsJob.env, 'PROTO_UI_LIQUID_CONTROLS_EVIDENCE_DIR'), false);
+  const [setup] = controlsJob.steps;
+  assert.match(setup.run, /PROTO_UI_LIQUID_CONTROLS_EVIDENCE_DIR=\$RUNNER_TEMP\/liquid-state-controls/);
+  assert.match(setup.run, />> "\$GITHUB_ENV"/);
+  const controlStep = controlsJob.steps.find((step) => step.run?.includes(controls));
   assert.equal(controlStep.env.PUI_LIQUID_GLASS_INCLUDE_WIP, '1');
   assert.equal(controlStep.env.PROTO_UI_LIQUID_CONTROLS_BROWSER_EVIDENCE, '1');
   assert.deepEqual(
