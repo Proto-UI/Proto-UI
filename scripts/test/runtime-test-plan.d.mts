@@ -4,6 +4,7 @@ export const BROWSER_SUITES: readonly string[];
 export const SEARCH_BROWSER_SUITES: readonly string[];
 export const PRODUCTION_BROWSER_SUITES: readonly string[];
 export const PRODUCTION_BOOTSTRAP_NAVBAR_SUITE: string;
+export const PRODUCTION_BUILT_NAVIGATION_SUITES: readonly string[];
 export const PRODUCTION_BROWSER_OWNERS: Readonly<Record<string, string>>;
 export const BROWSER_SHARD_COUNT: number;
 export const BROWSER_SUITE_WEIGHT_SECONDS: Readonly<Record<string, number>>;

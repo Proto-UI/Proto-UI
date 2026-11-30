@@ -58,6 +58,9 @@ jobs:
   production-bootstrap-navbar:
     uses: ./.github/workflows/ci-bootstrap-navbar.yml
 
+  production-built-navigation:
+    uses: ./.github/workflows/ci-built-navigation.yml
+
   production-search:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
