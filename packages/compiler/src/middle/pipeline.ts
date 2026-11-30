@@ -1,5 +1,6 @@
 import type { ComponentIR, Value } from '../targets/component-ir.ts';
 import { validateComponent, type ReachedExtern } from '../targets/validate.ts';
+import { analyzeComponent, type BodyFacts } from './analyze.ts';
 import { dropUnreachedBehaviors, inlineExpressionCalls, simplifyControlFlow } from './normalize.ts';
 import { inlineExpression, structureBehavior, type StructuredBody } from './structure.ts';
 import type { TargetDescription } from './target.ts';
@@ -34,7 +35,9 @@ export interface Lowered {
   readonly ir: ComponentIR;
   /** Externs reached by the authored source, with their original call paths. */
   readonly reached: readonly ReachedExtern[];
-  /** Realization facts by component body ID, then by behavior ID. */
+  /** Reachability with read, write and effect sets of that IR, by component body ID. */
+  readonly facts: ReadonlyMap<string, BodyFacts>;
+  /** Realization forms by component body ID, then by behavior ID. */
   readonly behaviors: ReadonlyMap<string, ReadonlyMap<string, BehaviorRealization>>;
   /** Names of the passes that changed the IR, in order. */
   readonly applied: readonly string[];
@@ -61,7 +64,9 @@ export function lower(
   options: LowerOptions = {}
 ): Lowered {
   const reached = validateComponent(ir);
-  if (options.reference) return { target, ir, reached, behaviors: new Map(), applied: [] };
+  if (options.reference) {
+    return { target, ir, reached, facts: analyzeComponent(ir), behaviors: new Map(), applied: [] };
+  }
   const forms = new Set(options.forms);
   let current = ir;
   const applied: string[] = [];
@@ -93,5 +98,5 @@ export function lower(
     }
     behaviors.set(body.id, facts);
   }
-  return { target, ir: current, reached, behaviors, applied };
+  return { target, ir: current, reached, facts: analyzeComponent(current), behaviors, applied };
 }

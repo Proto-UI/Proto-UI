@@ -1,3 +1,4 @@
+export { analyzeBody, analyzeComponent, type BehaviorFacts, type BodyFacts } from './analyze.ts';
 export {
   lower,
   NORMALIZATION,

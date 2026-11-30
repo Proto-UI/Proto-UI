@@ -1,5 +1,6 @@
 import ts from 'typescript';
 import type { Behavior, Binding, Block, ComponentBody, InputBinding, LiteralValue, Value } from '../component-ir.ts';
+import type { BodyFacts } from '../../middle/analyze.ts';
 import type { BehaviorRealization } from '../../middle/pipeline.ts';
 import type { StructuredBody } from '../../middle/structure.ts';
 import { orderedBlocks, successors as edgesOf, visitValue } from '../../middle/walk.ts';
@@ -20,8 +21,10 @@ export interface FunctionPlan {
   fn: Behavior;
   name: string;
   blocks: Block[];
-  calls: Set<string>;
-  captures: Set<string>;
+  /** From the middle end: props, Context values, state and captures the behavior
+   * and its callees read, in the order they are passed. */
+  captures: ReadonlySet<string>;
+  /** From the middle end, each including what callees do. */
   inputs: boolean;
   fields: boolean;
   writes: boolean;
@@ -62,8 +65,8 @@ export class ReactProgram {
   readonly dispatchers = new Map<string, string>();
   readonly taskKeys = new Map<string, string>();
   readonly tasksType: string;
-  readonly written = new Set<string>();
-  constructor(unit: ReactUnit, ir: ComponentBody, realization: ReadonlyMap<string, BehaviorRealization> = new Map()) {
+  readonly written: ReadonlySet<string>;
+  constructor(unit: ReactUnit, ir: ComponentBody, facts: BodyFacts, realization: ReadonlyMap<string, BehaviorRealization> = new Map()) {
     this.unit = unit;
     this.ir = ir;
     this.names = unit.names;
@@ -118,17 +121,17 @@ export class ReactProgram {
       if (handleNames.has(action.name)) unsupportedHostName('react', action.name, byId.get(action.fn)!.binding.source, 'A projection already uses this handle member. Choose a distinct public action name.', [handleNames.get(action.name)!, action.fn]);
     }
 
-    const emitted = new Set<string>();
-    const reached = new Set([...this.viewBindings.map((b) => b.fn), ...ir.fields.map((field) => field.init), ...ir.projections.map((p) => p.fn), ...ir.actions.map((a) => a.fn), ...ir.provides.map((p) => p.fn), ...ir.created]);
-    for (const fnId of reached) {
+    this.written = facts.written;
+    for (const [fnId, known] of facts.behaviors) {
       const fn = byId.get(fnId)!;
       const plan: FunctionPlan = {
         fn, name: this.names.take(fn.binding.name), blocks: orderedBlocks(fn),
-        calls: new Set(), captures: new Set(), inputs: false, fields: false, writes: false, emits: false, tasks: false,
+        captures: known.reads, inputs: known.readsInputs, fields: known.touchesFields,
+        writes: known.writes, emits: known.emits, tasks: known.schedulesTasks,
       };
-      const facts = realization.get(fnId);
-      if (facts?.structured) plan.structured = facts.structured;
-      if (facts?.inline) plan.inline = inlineExpansion(this, plan, facts.inline);
+      const forms = realization.get(fnId);
+      if (forms?.structured) plan.structured = forms.structured;
+      if (forms?.inline) plan.inline = inlineExpansion(this, plan, forms.inline);
       if (fn.phase === 'task') {
         plan.taskView = this.names.take(`${plan.name}View`);
         plan.taskBlocks = new Map(plan.blocks.map((b, i) => [b.id, {
@@ -141,18 +144,14 @@ export class ReactProgram {
         ? new Map(fn.params.map(binding => [binding.id, binding])) : undefined;
       const readsByBlock = originals && new Map<string, Set<Binding>>();
       let originalReads: Set<Binding> | undefined;
+      // What stays here is the printer's own bookkeeping: module constants for
+      // literals, and which declared parameters a task continuation still needs.
       const inspect = (value: Value) => {
         if (value.kind === 'local' && originalReads) {
           const parameter = originals!.get(value.id);
           if (parameter) originalReads.add(parameter);
         }
-        if (value.kind === 'call') plan.calls.add(value.fn);
         if (value.kind === 'number' || value.kind === 'tokens') unit.reserveLiteral(value);
-        if (value.kind === 'prop' || value.kind === 'context' || value.kind === 'state' || value.kind === 'capture') {
-          plan.captures.add(value.id);
-          if (value.kind === 'prop' || value.kind === 'context') plan.inputs = true;
-          else plan.fields = true;
-        }
       };
       for (const b of plan.blocks) {
         if (readsByBlock && b.id !== fn.entry) {
@@ -160,27 +159,8 @@ export class ReactProgram {
           readsByBlock.set(b.id, originalReads);
         }
         for (const op of b.instructions) {
-          if (op.kind === 'invoke') {
-            plan.calls.add(op.fn);
-            for (const arg of op.args) visitValue(arg, inspect);
-          } else if (op.kind === 'start' || op.kind === 'cancel') {
-            plan.tasks = true;
-            if (op.kind === 'start') {
-              reached.add(op.task);
-              for (const arg of op.args) visitValue(arg, inspect);
-            }
-          } else {
-            visitValue(op.value, inspect);
-            if (op.kind === 'write') {
-              this.written.add(op.target);
-              plan.fields = true;
-              plan.writes = true;
-            }
-            if (op.kind === 'emit') {
-              emitted.add(op.target);
-              plan.emits = true;
-            }
-          }
+          if (op.kind === 'invoke' || op.kind === 'start') for (const arg of op.args) visitValue(arg, inspect);
+          else if (op.kind !== 'cancel') visitValue(op.value, inspect);
         }
         if (b.end.kind === 'branch') visitValue(b.end.condition, inspect);
         if (b.end.kind === 'presence' || b.end.kind === 'match') visitValue(b.end.value, inspect);
@@ -201,36 +181,6 @@ export class ReactProgram {
         }
       }
       this.functions.set(fnId, plan);
-      for (const callee of plan.calls) reached.add(callee);
-    }
-    // Dependencies may conservatively mention a field that has not been initialized.
-    // Pass only values actually read by the reached body and its compiled callees.
-    const callers = new Map<string, FunctionPlan[]>();
-    const remaining = new Map<string, number>();
-    const ready: FunctionPlan[] = [];
-    for (const plan of this.functions.values()) {
-      remaining.set(plan.fn.binding.id, plan.calls.size);
-      if (!plan.calls.size) ready.push(plan);
-      for (const callee of plan.calls) {
-        const parents = callers.get(callee);
-        if (parents) parents.push(plan);
-        else callers.set(callee, [plan]);
-      }
-    }
-    for (const callee of ready) {
-      const parents = callers.get(callee.fn.binding.id);
-      if (!parents) continue;
-      for (const caller of parents) {
-        for (const binding of callee.captures) caller.captures.add(binding);
-        caller.inputs ||= callee.inputs;
-        caller.fields ||= callee.fields;
-        caller.writes ||= callee.writes;
-        caller.emits ||= callee.emits;
-        caller.tasks ||= callee.tasks;
-        const refs = remaining.get(caller.fn.binding.id)! - 1;
-        remaining.set(caller.fn.binding.id, refs);
-        if (!refs) ready.push(caller);
-      }
     }
     // A reachable cancel of a declaration that can never start has no work to
     // withdraw. Its instruction still remains legal and in the authored CFG.
@@ -238,7 +188,7 @@ export class ReactProgram {
     const publicEntries = new Set([...ir.actions.map((action) => action.fn), ...ir.created]);
     for (const binding of this.viewBindings) if (binding.role === 'activate') publicEntries.add(binding.fn);
     for (const fn of publicEntries) this.dispatchers.set(fn, this.names.take(`dispatch_${this.functions.get(fn)!.fn.binding.name}`));
-    for (const signal of emitted) {
+    for (const signal of facts.emitted) {
       this.listeners.set(signal, this.names.take(`listener_${this.callbacks.get(signal)!}`));
     }
   }

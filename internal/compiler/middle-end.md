@@ -5,7 +5,7 @@ Generated output approaches the best handwritten host component through target-i
 ## Scope & Limits
 
 - The contract owns the obligations. This page owns the engineering shape and adds no language rule.
-- `packages/compiler/src/middle` holds the pass manager, the normalization passes, structuring and the target descriptions. Every other pass in the table is planned.
+- `packages/compiler/src/middle` holds the pass manager, the normalization passes, structuring, the reachability and read/write analysis, and the target descriptions. Every other pass in the table is planned.
 - The implemented passes change how output reads. Every backend still emits the store-and-queue support runtime, so shipped size barely moves until write-set scalarization and effect scheduling exist.
 - Structured bodies and inline expressions are side tables of `lower()`, and only the React printer reads them. They join the wire format when the Rust generator consumes them.
 - No selection code reads `TARGETS` yet. A test checks that the table is complete; each entry stays a claim until a printer realizes it.
@@ -42,7 +42,7 @@ Each pass is the Proto UI form of a familiar optimization. The middle four turn 
 | Effect scheduling | Staged effects become ordered slots; sink the commit above an effect when nothing later fails or writes | Code sinking | Signal queues | Planned |
 | Failure-path analysis | Find segments that can fail; they leave before the commit | nounwind analysis | Rollback protocol | Planned |
 | Reentry analysis | Find actions that can be re-entered with effects undelivered | Escape analysis | Deferral queues | Planned |
-| Dependency analysis | Exact read set of each derivation, projection and view binding | Use-def dataflow | Extra subscriptions, full refreshes | Planned |
+| Dependency analysis | Exact read set of each derivation, projection and view binding | Use-def dataflow | Extra subscriptions, full refreshes | Read sets run; no printer subscribes by them |
 | View partitioning | Hoist static subtrees; fold token choice over a finite domain into a table | LICM, partial evaluation | Per-render class joins, token lookup by string | Planned |
 | Ownership and lifetime analysis | Resources that outlive a segment; last use of each value | Liveness, ownership analysis | Unneeded lifecycle hooks, clones in Rust | Planned |
 | Task structuring | Rebuild await-segmented CFGs as structured async bodies | Coroutine lowering, reversed | One function per continuation | Planned |
@@ -69,6 +69,16 @@ Authored source is structured and has no loops, so recovery is expected to succe
 "Short" means at most six value nodes, for both the pass and the fact. It is a reading rule and has no speed model behind it: people repeat a short expression and name a long one, so an author's longer helper keeps its name however often it is called. Bundlers, JavaScript engines and rustc inline for speed after the compiler.
 
 These rewrites rely on one IR property: every value is total and free of effects, because the validator rejects a failing pure behavior. A value that can fail must first teach them to keep its evaluation.
+
+`lower` also returns one analysis per component body, taken from the IR it returns.
+
+| Fact | Meaning |
+| --- | --- |
+| Reached behaviors | What execution reaches from the view, field initializers, projections, actions, provides and the created hook. A declared task counts once a reached behavior starts it. |
+| Reads | The props, Context values, state and captures a behavior reads, itself and through its callees. |
+| Writes, emits, schedules tasks | Whether a behavior does so, itself or through a callee, and which fields and signals the body writes and emits at all. |
+
+The React printer takes parameter lists and instance storage from these facts. The Rust generator runs in another process and still derives the same facts in its own checker.
 
 ## Target descriptions
 
@@ -107,6 +117,6 @@ A description holds host facts only. A printer names the realization forms it co
 ## Order of work
 
 1. **Done.** Pass manager, target descriptions, normalization and structuring. They keep the semantic IR shape, so the Rust generator consumes the normalized IR unchanged and React prints structured bodies.
-2. **Next.** The capability manifest. The analyses now repeated in each backend move into the middle end.
-3. Realization IR with write-set scalarization and effect scheduling, and the React printer on host state. Each target gains a handwritten component per real family, and tests report retained size, allocations per interaction and host update count beside it.
+2. **Done for React.** Reachability with read, write and effect sets comes from the middle end. The Rust generator drops its own derivation once the facts travel on the wire.
+3. **Next.** Realization IR with write-set scalarization and effect scheduling, and the React printer on host state. Each target gains a handwritten component per real family, and tests report retained size, allocations per interaction and host update count beside it.
 4. The GPUI printer reads realization facts from the wire. Vue and Web Components printers start from the realization IR.

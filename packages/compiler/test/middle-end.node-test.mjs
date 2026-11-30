@@ -9,6 +9,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createProtoProgram } from '@proto.ui/compiler/frontend';
 import {
+  analyzeBody,
   CAPABILITIES,
   TARGETS,
   lower,
@@ -256,6 +257,32 @@ test('optimized React output renders like the reference lowering and reads as st
       await toggled.render(`toggle-reference-${index}.ts`, { reference: true }, props)
     );
   }
+});
+
+test('analysis reports what a behavior does through the helpers it calls', () => {
+  const ir = controlledSelection();
+  const facts = analyzeBody(ir);
+  const of = (name) => facts.behaviors.get(name);
+  // `activate` only branches and invokes `update`, which writes and emits.
+  assert.deepEqual([...of('activate').calls].sort(), ['locked', 'update']);
+  assert.equal(of('activate').writes, true);
+  assert.equal(of('activate').emits, true);
+  assert.equal(of('activate').schedulesTasks, false);
+  // Its own reads come first, then those of its callees.
+  assert.deepEqual([...of('activate').reads], ['candidate', 'disabled', 'controlled', 'editCount']);
+  // A pure chain reads what its callees read and touches no input it does not use.
+  assert.deepEqual([...of('label').reads], ['controlled', 'accepted', 'chosen', 'capturedPrefix']);
+  assert.equal(of('label').writes, false);
+  assert.equal(of('locked').touchesFields, false);
+  assert.deepEqual([...facts.written].sort(), ['chosen', 'editCount']);
+  assert.deepEqual([...facts.emitted], ['requested']);
+
+  // A task is reached once something starts it, and only then.
+  const tasks = resumedFailure();
+  const started = analyzeBody(tasks);
+  assert.ok(started.behaviors.has(tasks.tasks[0].fn));
+  const idle = analyzeBody({ ...tasks, actions: [], created: [] });
+  assert.ok(!idle.behaviors.has(tasks.tasks[0].fn));
 });
 
 test('every target realizes every capability and explains what its host lacks', () => {
