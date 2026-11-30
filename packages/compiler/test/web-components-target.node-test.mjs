@@ -170,7 +170,31 @@ test('ordinary zero-React Web Components consumer observes direct DOM, props, cl
   await page.evaluate(() => window.wcTrace.publish('C', true));
   assert.equal(await primary.innerText(), 'Old: C');
   assert.equal(await primary.isDisabled(), true);
-  assert.equal(await primary.evaluate((node) => getComputedStyle(node).borderTopWidth), '7px');
+  assert.deepEqual(
+    await primary.evaluate((node) => ({
+      inlineOpacity: node.style.opacity,
+      computedOpacity: getComputedStyle(node).opacity,
+      computedBorderTopWidth: getComputedStyle(node).borderTopWidth,
+    })),
+    {
+      inlineOpacity: '0.5',
+      computedOpacity: '0.5',
+      computedBorderTopWidth: '7px',
+    }
+  );
+  await page.evaluate(() => window.wcTrace.clearPrimaryAppearance());
+  assert.deepEqual(
+    await primary.evaluate((node) => ({
+      inlineOpacity: node.style.opacity,
+      computedOpacity: getComputedStyle(node).opacity,
+      inlineBorderTopWidth: node.style.borderTopWidth,
+    })),
+    {
+      inlineOpacity: '',
+      computedOpacity: '1',
+      inlineBorderTopWidth: '',
+    }
+  );
 
   await secondary.click();
   assert.equal(await secondary.innerText(), 'Local: U2');

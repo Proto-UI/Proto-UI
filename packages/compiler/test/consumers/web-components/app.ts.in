@@ -39,6 +39,8 @@ let accepted = 'A';
 let disabled = false;
 let prefix = 'Old: ';
 
+let clearAppearance = false;
+
 function makePrimaryProps() {
   return {
     controlled: true,
@@ -47,10 +49,12 @@ function makePrimaryProps() {
     initial: 'unused',
     disabled,
     prefix,
-    appearance: ({ selection }: { readonly selection: string }) => ({
-      borderTopWidth: selection === 'C' ? 7 : 2,
-      borderTopStyle: 'solid',
-    }),
+    appearance: ({ selection }: { readonly selection: string }) =>
+      clearAppearance
+        ? {}
+        : selection === 'C'
+          ? { borderTopWidth: 7, borderTopStyle: 'solid', opacity: 0.5 }
+          : { borderTopWidth: 2, borderTopStyle: 'solid' },
     onRequested: (value: string) => {
       requests.push([value, primary.selection, primary.attempts]);
       if (reenter) {
@@ -119,6 +123,11 @@ const trace = {
     accepted = value;
     disabled = locked;
     prefix = 'New: ';
+    clearAppearance = false;
+    primary.setProps(makePrimaryProps());
+  },
+  clearPrimaryAppearance: () => {
+    clearAppearance = true;
     primary.setProps(makePrimaryProps());
   },
   attemptModeSwitch: () => {
