@@ -323,6 +323,9 @@ references:
       note: Shared diagnostics, result-state reporting, source inventories and verified migration tooling implement the author-facing boundary without defining another language.
     - id: C-COMPILER-AUTHORING-0001
       note: Owns the 0.4 authoring spellings, including the explicit structural equality operation and the Option, Result and input-presence representations that EQUALITY and RESULTS rely on.
+  decisions:
+    - id: D-ADAPTER-PROFILE-0001
+      note: NATIVE records how each target realizes a capability in the native, translated or emulated vocabulary that Adapter profiles use for Host Capabilities.
   tests: [T-COMPILER-FOUNDATION-0001, T-COMPILER-LINT-0001]
 sources:
   - path: internal/compiler/README.md
