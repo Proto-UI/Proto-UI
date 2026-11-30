@@ -1,0 +1,66 @@
+name: Opt-in Liquid Glass state controls browser evidence
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  state-controls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      PROTO_UI_EXPECTED_HEAD_SHA: ${{ github.sha }}
+      PROTO_UI_LIQUID_CONTROLS_EVIDENCE_DIR: ${{ runner.temp }}/liquid-state-controls
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install locked workspace dependencies
+        run: corepack pnpm@10.32.1 install --frozen-lockfile --ignore-scripts
+      - name: Disable Astro dev toolbar for clean browser captures
+        run: corepack pnpm@10.32.1 --filter apps-www exec astro preferences disable devToolbar
+      - name: Run every native State Controls case on its own loopback server
+        env:
+          PROTO_UI_LIQUID_CONTROLS_BROWSER_EVIDENCE: '1'
+          PUI_LIQUID_GLASS_INCLUDE_WIP: '1'
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$PROTO_UI_EXPECTED_HEAD_SHA"
+          export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          test -x "$CHROME_PATH"
+          mkdir -p "$PROTO_UI_LIQUID_CONTROLS_EVIDENCE_DIR"
+          printf '%s\n' "$PROTO_UI_EXPECTED_HEAD_SHA" > "$PROTO_UI_LIQUID_CONTROLS_EVIDENCE_DIR/source-sha.txt"
+          corepack pnpm@10.32.1 exec vitest run --no-file-parallelism \
+            --reporter=default --reporter=json \
+            --outputFile.json="$PROTO_UI_LIQUID_CONTROLS_EVIDENCE_DIR/vitest.json" \
+            apps/www/src/content/docs/zh-cn/demo-liquid-glass-state-controls.browser.test.ts
+      - name: Require exact complete native coverage
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { readFileSync } from 'node:fs';
+          import { join } from 'node:path';
+          import { LIQUID_STATE_CONTROL_CASES } from './apps/www/src/content/docs/zh-cn/liquid-state-controls-evidence.ts';
+          const read = (name) => JSON.parse(readFileSync(join(process.env.PROTO_UI_LIQUID_CONTROLS_EVIDENCE_DIR, name)));
+          const report = read('vitest.json');
+          const manifest = read('manifest.json');
+          assert.equal(report.numPassedTests, LIQUID_STATE_CONTROL_CASES.length);
+          assert.equal(report.numTotalTests, LIQUID_STATE_CONTROL_CASES.length);
+          assert.equal(manifest.sourceSha, process.env.PROTO_UI_EXPECTED_HEAD_SHA);
+          assert.equal(manifest.terminal?.status, 'passed');
+          assert.equal(manifest.terminal.results.length, LIQUID_STATE_CONTROL_CASES.length);
+          JS
+      - name: Preserve diagnostic evidence without masking failed tests
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: liquid-state-controls-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/liquid-state-controls
+          if-no-files-found: error
+          retention-days: 14
