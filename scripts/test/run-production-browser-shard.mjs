@@ -4,6 +4,10 @@ import { corepackInvocation, PRODUCTION_BROWSER_SUITES } from './runtime-test-pl
 
 const SEARCH_PRODUCTION_SUITE =
   'apps/www/src/content/docs/zh-cn/site-search-production.browser.test.ts';
+const REPRESENTATIVE_FEATURES_SUITE =
+  'apps/www/src/content/docs/zh-cn/finf-representative-features.browser.test.ts';
+const PRODUCTION_BASE_SHARDS = 4;
+const PRODUCTION_ISOLATED_SHARD = PRODUCTION_BASE_SHARDS + 1;
 const FINF_TOGGLE_SUITE = 'apps/www/src/content/docs/zh-cn/finf-shadcn-toggle.browser.test.ts';
 
 export function selectProductionBrowserShard(shardIndex, shardTotal) {
@@ -12,6 +16,14 @@ export function selectProductionBrowserShard(shardIndex, shardTotal) {
   }
   if (shardTotal < 1 || shardIndex < 1 || shardIndex > shardTotal) {
     throw new Error(`Shard index ${shardIndex} out of bounds for total ${shardTotal}`);
+  }
+  // Retain the existing four assignments. Move only the measured slow suite
+  // so it no longer competes with Liquid Hover on shard 2.
+  if (shardTotal === PRODUCTION_ISOLATED_SHARD) {
+    if (shardIndex === PRODUCTION_ISOLATED_SHARD) return [REPRESENTATIVE_FEATURES_SUITE];
+    return selectProductionBrowserShard(shardIndex, PRODUCTION_BASE_SHARDS).filter(
+      (suite) => suite !== REPRESENTATIVE_FEATURES_SUITE
+    );
   }
   const suites = PRODUCTION_BROWSER_SUITES.filter((suite) => suite !== SEARCH_PRODUCTION_SUITE);
   return suites.filter((_, index) => index % shardTotal === shardIndex - 1);
