@@ -6,11 +6,16 @@ const bomDigest = (entries) => createHash('sha256').update(JSON.stringify(
 )).digest('hex');
 
 function identify({ sourceSha, version, channel, entries }) {
+  const parsedVersion = typeof version === 'string' && /^(\d+)\.(\d+)\.(\d+)(?:-([.a-zA-Z0-9-]+))?$/.exec(version);
   if (typeof sourceSha !== 'string' || !/^[a-f0-9]{40}$/.test(sourceSha) ||
-      typeof version !== 'string' || !/^\d+\.\d+\.\d+(?:-[.a-zA-Z0-9-]+)?$/.test(version) ||
+      !parsedVersion ||
       !['latest', 'next'].includes(channel) || !Array.isArray(entries) || entries.length === 0 ||
       entries.some((row) => row?.version !== version || typeof row.name !== 'string' ||
         typeof row.integrity !== 'string')) throw new Error('Invalid release identity');
+  const expectedChannel = parsedVersion[4] === undefined ? 'latest' : 'next';
+  if (channel !== expectedChannel) {
+    throw new Error(`VERSION ${version} requires consumer channel ${expectedChannel}`);
+  }
   const bom = [...entries].sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
   return {
     key: ['tag-promotion', 'v1', channel, version].join('/'),

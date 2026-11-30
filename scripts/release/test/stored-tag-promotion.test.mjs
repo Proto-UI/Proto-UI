@@ -82,3 +82,29 @@ test('another worker finishes without rewriting a completed tag', async () => {
   assert.deepEqual(f.writes, ['a', 'z']);
   assert.deepEqual(f.progress.at(-1).receipt, receipt);
 });
+
+test('wrong consumer channel stops both entry points before any registry or store access', async () => {
+  const rcVersion = '1.1.0-rc.1';
+  const rc = { ...release, version: rcVersion, entries: entries.map((row) => ({ ...row, version: rcVersion })) };
+  const blocked = new Proxy({}, { get() { assert.fail('unexpected registry or store access'); } });
+  for (const entryPoint of [initializeTagPromotion, runStoredTagPromotion]) {
+    await assert.rejects(entryPoint(rc, blocked, blocked), /requires consumer channel next/);
+    await assert.rejects(entryPoint({ ...release, channel: 'next' }, blocked, blocked), /requires consumer channel latest/);
+  }
+});
+
+test('a prerelease can advance next without touching latest', async () => {
+  const f = fixture();
+  const version = '1.1.0-rc.1';
+  const rc = { ...release, channel: 'next', version, entries: entries.map((row) => ({ ...row, version })) };
+  const registry = f.registry();
+  const scope = (call) => (name, ...args) => {
+    assert.equal(args.at(-1), 'next');
+    return call(name, ...args);
+  };
+  registry.readTag = scope(registry.readTag);
+  registry.setTag = scope(registry.setTag);
+  await initializeTagPromotion(rc, registry, f.store());
+  assert.equal((await runStoredTagPromotion(rc, registry, f.store())).phase, 'complete');
+  assert.deepEqual(f.writes, ['a', 'z']);
+});
