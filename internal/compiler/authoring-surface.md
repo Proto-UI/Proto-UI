@@ -138,6 +138,6 @@ Implement the authoring exports and their Adapter path together with the shared 
 
 Upstream owns delivering and verifying necessary official and registered-consumer migrations. Where a general autofix is not yet safe, upstream must finish the concrete migration and establish verified tooling/preconditions instead of transferring a permanent source fork to consumers. The safety boundary prohibits a guessed edit or an unsupported claim of semantic preservation; it does not waive the migration obligation.
 
-The [source/lint projection](source-compatibility-and-lint.md) covers undetermined source, missing implementation, safe migration and the full inventory. The [implementation sequence](atomic-lowering-completion.md) maps all 28 criteria into M1–M3 and the remaining three targets.
+The [source/lint projection](source-compatibility-and-lint.md) covers undetermined source, missing implementation, safe migration and the full inventory. The [implementation sequence](atomic-lowering-completion.md) maps all 29 criteria into M1–M3 and the remaining three targets.
 
 Badge, controlled Toggle and the selected async Tabs scenario have source-bound React/GPUI observations. Other primitives, Vue 2, Vue 3, Web Components and common-source Adapter execution still require implementation and consumer evidence.

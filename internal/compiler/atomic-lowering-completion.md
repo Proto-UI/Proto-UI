@@ -1,6 +1,6 @@
 # Compiler implementation sequence
 
-The [foundation contract](../../spec/contracts/C-COMPILER-FOUNDATION-0001.yaml) owns language and execution rules. This checklist projects all **28** criteria into implementation work; it adds no language rules or approval gates. The [decision](../../spec/decisions/D-COMPILER-FOUNDATION-0001.yaml) retires the former compiler implementation and compatibility-directed compiler work. It does not retire Adapter delivery. The [authoring contract](../../spec/contracts/C-COMPILER-AUTHORING-0001.yaml) and [complete input examples](authoring-surface.md) fix an explicit input before frontend and lowering work grows around guesses.
+The [foundation contract](../../spec/contracts/C-COMPILER-FOUNDATION-0001.yaml) owns language and execution rules. This checklist projects all **29** criteria into implementation work; it adds no language rules or approval gates. The [decision](../../spec/decisions/D-COMPILER-FOUNDATION-0001.yaml) retires the former compiler implementation and compatibility-directed compiler work. It does not retire Adapter delivery. The [authoring contract](../../spec/contracts/C-COMPILER-AUTHORING-0001.yaml) and [complete input examples](authoring-surface.md) fix an explicit input before frontend and lowering work grows around guesses.
 
 M1, M2 and M3 are engineering increments of the first React/GPUI delivery. **Owned async remains in this first delivery through M3.** None of these headings is evidence of completion, and a criterion that appears in M1 can still require additional traces in M2/M3. Later target work carries the same semantics to Vue 2, Vue 3 and Web Components.
 
@@ -92,6 +92,7 @@ All suffixes below refer to `C-COMPILER-FOUNDATION-0001-<suffix>`. The table ass
 | `DIAGNOSTICS` | Shared frontend, stable IDs, actual spans/call chains and three result dimensions | Expand semantic analysis and all missing/invalid/extern/host distinctions | Target facts identify the selected profile |
 | `CONFORMANCE` | Independent readonly/controlled traces for both targets and Adapter | M2 composition traces; M3 complete accepted foundation trace suite | Each backend passes independently, not by agreement alone |
 | `SOURCE-COMPATIBILITY` | Verified common entry/helper bytes and full destination inventory | M2/M3 expand verified migrations and delivered-capability regression gates | Same authored source with explicit target host bindings |
+| `NATIVE` | Pass manager, target descriptions, capability manifest; a handwritten Toggle per first target as the reference | M2 write-set scalarization and effect scheduling; M3 task structuring, with support reduced to what each host lacks | Printers start from the realization IR and the same pass results |
 | `MEASUREMENT` | Record cold/warm/incremental and first consumer baselines; do not set guessed budgets | M2 track composition cost; M3 complete equivalent-semantics baselines and budgets | Target-native comparisons with the same semantic scope |
 
 ## Vue 2, Vue 3 and Web Components
