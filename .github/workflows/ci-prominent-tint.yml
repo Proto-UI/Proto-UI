@@ -1,6 +1,12 @@
 name: Opt-in prominent tint browser evidence
 
 on:
+  workflow_call:
+    inputs:
+      runtime:
+        description: Native web host to verify
+        type: string
+        required: true
   workflow_dispatch:
     inputs:
       runtime:
@@ -36,6 +42,10 @@ jobs:
           PUI_LIQUID_GLASS_INCLUDE_WIP: '1'
         run: |
           set -euo pipefail
+          case "$PROTO_UI_PROMINENT_TINT_RUNTIME" in
+            wc|react|vue|vue2) ;;
+            *) echo "Expected exactly one supported native runtime" >&2; exit 1 ;;
+          esac
           test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
           export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
           test -x "$CHROME_PATH"

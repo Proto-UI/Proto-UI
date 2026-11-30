@@ -2,12 +2,19 @@ name: Opt-in Liquid Glass state controls browser evidence
 
 on:
   workflow_dispatch:
+    inputs:
+      target:
+        description: State Controls or the Prominent Tint runtime to verify
+        type: choice
+        default: state-controls
+        options: [state-controls, wc, react, vue, vue2]
 
 permissions:
   contents: read
 
 jobs:
   state-controls:
+    if: inputs.target == '' || inputs.target == 'state-controls'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
@@ -65,3 +72,9 @@ jobs:
           path: ${{ runner.temp }}/liquid-state-controls
           if-no-files-found: error
           retention-days: 14
+
+  prominent-tint:
+    if: contains(fromJSON('["wc","react","vue","vue2"]'), inputs.target)
+    uses: ./.github/workflows/ci-prominent-tint.yml
+    with:
+      runtime: ${{ inputs.target }}
