@@ -18,6 +18,7 @@ import {
 import { AUTHORING_DECLARATIONS, produceComponentIR } from '@proto.ui/compiler/producer';
 import { emitReact } from '@proto.ui/compiler/targets/react';
 import { validateComponent } from '@proto.ui/compiler/targets/validate';
+import { controlledSelection, readonlyBadge, resumedFailure } from './fixtures/backend-programs.ts';
 
 const require = createRequire(import.meta.url);
 const compiler = fileURLToPath(new URL('../', import.meta.url));
@@ -108,11 +109,35 @@ const toggle = `
     return view => view.el('button', {}, [view.get(active) ? 'On' : 'Off']);
   } });`;
 
+const banner = `
+  import { definePrototype } from '@proto.ui/core/authoring';
+  function banner(a: string, b: string, c: string): string {
+    return a + ' / ' + b + ' / ' + c + ' / ' + a;
+  }
+  function shout(a: string): string { return a + '!'; }
+  export default definePrototype({ name: 'banner', setup(def) {
+    const props = def.props.define({
+      first: { type: 'string', default: '' },
+      second: { type: 'string', default: '' },
+    });
+    const forward = def.derive('forward', read =>
+      banner(read.get(props.first), read.get(props.second), shout(read.get(props.first))));
+    const backward = def.derive('backward', read =>
+      banner(read.get(props.second), read.get(props.first), shout(read.get(props.second))));
+    return view => view.el('span', {}, [view.get(forward), view.get(backward)]);
+  } });`;
+
 const names = (body) => body.behaviors.map((fn) => fn.binding.name);
+const callsTo = (body, name) => {
+  const target = body.behaviors.find((fn) => fn.binding.name === name)?.binding.id;
+  return (
+    JSON.stringify(body.behaviors).split(`"kind":"call","fn":${JSON.stringify(target)}`).length - 1
+  );
+};
 
 test('normalization inlines a call chain and drops what nothing reaches, as valid IR for every backend', async (t) => {
   const { ir } = await produce(t, chip);
-  const authored = JSON.stringify(ir);
+  const snapshot = JSON.stringify(ir);
   // The Rust generator consumes only the normalized semantic IR.
   const lowered = lower(ir, TARGETS.gpui);
   assert.deepEqual(lowered.applied, ['inline-expression-calls', 'drop-unreached-behaviors']);
@@ -124,10 +149,19 @@ test('normalization inlines a call chain and drops what nothing reaches, as vali
   );
   assert.doesNotThrow(() => validateComponent(lowered.ir));
   // A pass returns new IR; the authored IR stays what the producer made.
-  assert.equal(JSON.stringify(ir), authored);
+  assert.equal(JSON.stringify(ir), snapshot);
   const reference = lower(ir, TARGETS.gpui, { reference: true });
   assert.deepEqual(reference.applied, []);
   assert.equal(reference.ir, ir);
+
+  // A short helper prints at its uses. A long one keeps the name its author gave
+  // it, however often it is called.
+  const authored = (await produce(t, banner)).ir;
+  assert.equal(callsTo(authored, 'banner'), 2);
+  const kept = lower(authored, TARGETS.gpui).ir;
+  assert.equal(callsTo(kept, 'banner'), 2);
+  assert.ok(names(authored).includes('shout'));
+  assert.ok(!names(kept).includes('shout'));
 });
 
 test('control-flow simplification folds a literal branch and merges the block it leaves behind', async (t) => {
@@ -170,6 +204,21 @@ test('structuring recovers early returns and a match, and removes copies that on
     Object.fromEntries(describe.statements[0].cases.map((arm) => [arm.tag, kinds(arm.body)])),
     { idle: ['return'], busy: ['return'] }
   );
+
+  // Falling back to the block form is silent in the output, so it is loud here:
+  // every behavior that does not suspend structures, and a suspending one waits
+  // for task structuring.
+  const forms = ['structured-bodies'];
+  for (const component of [ir, chipIr, controlledSelection(), readonlyBadge(), resumedFailure()]) {
+    const lowered = lower(component, TARGETS.react, { forms });
+    for (const body of [lowered.ir, ...lowered.ir.components]) {
+      for (const fn of body.behaviors) {
+        const suspends = fn.blocks.some((block) => block.end.kind === 'await');
+        const structured = lowered.behaviors.get(body.id).get(fn.binding.id).structured;
+        assert.equal(structured === undefined, suspends, `${component.name} ${fn.binding.name}`);
+      }
+    }
+  }
 });
 
 test('optimized React output renders like the reference lowering and reads as structured source', async (t) => {

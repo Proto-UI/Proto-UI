@@ -7,6 +7,7 @@ import type {
   Value,
 } from '../targets/component-ir.ts';
 import {
+  INLINE_VALUE_NODES,
   mapBehaviorValues,
   mapBodies,
   mapList,
@@ -14,17 +15,20 @@ import {
   orderedBlocks,
   reachedBehaviors,
   successors,
+  valueNodes,
   visitValue,
 } from './walk.ts';
 
-/** A pure behavior whose whole body is one returned expression. */
+/** A pure behavior whose whole body is one returned expression, short enough to
+ * repeat at its uses. A longer one keeps the name its author gave it. */
 function returnedExpression(fn: Behavior): Value | undefined {
   if (fn.phase !== 'pure' && fn.phase !== 'init') return undefined;
   const reached = orderedBlocks(fn);
   if (reached.length !== 1) return undefined;
   const [block] = reached;
   if (block!.instructions.length || block!.end.kind !== 'return') return undefined;
-  return block!.end.value;
+  const returned = block!.end.value;
+  return returned && valueNodes(returned) <= INLINE_VALUE_NODES ? returned : undefined;
 }
 
 const atoms = new Set<Value['kind']>([
@@ -41,9 +45,9 @@ const atoms = new Set<Value['kind']>([
 ]);
 
 /**
- * Behavior inlining: a call to a behavior that only returns an expression becomes
- * that expression. Every value is total and free of effects, so an argument may
- * be evaluated less often than the call did, and never more often.
+ * Behavior inlining: a call to a behavior that only returns a short expression
+ * becomes that expression. Every value is total and free of effects, so an
+ * argument may be evaluated less often than the call did, and never more often.
  */
 export function inlineExpressionCalls(ir: ComponentIR): ComponentIR {
   return mapBodies(ir, (body) => {

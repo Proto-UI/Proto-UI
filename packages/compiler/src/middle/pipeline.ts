@@ -40,6 +40,16 @@ export interface Lowered {
   readonly applied: readonly string[];
 }
 
+/** A realization form beyond the normalized IR. A printer names the forms it
+ * consumes, and the middle end derives no other. */
+export type RealizationForm = 'structured-bodies' | 'inline-expressions';
+
+export interface LowerOptions {
+  /** Run no pass. Differential tests compare this lowering with the optimized one. */
+  readonly reference?: boolean;
+  readonly forms?: readonly RealizationForm[];
+}
+
 /**
  * Run the middle end for one target. The input is validated as authored, so a
  * rejected source reports the same diagnostic it always did. The IR is validated
@@ -48,12 +58,11 @@ export interface Lowered {
 export function lower(
   ir: ComponentIR,
   target: TargetDescription,
-  options: { readonly reference?: boolean } = {}
+  options: LowerOptions = {}
 ): Lowered {
   const reached = validateComponent(ir);
-  // The reference lowering runs no pass. Differential tests compare it with the
-  // optimized output on the same behavior traces.
   if (options.reference) return { target, ir, reached, behaviors: new Map(), applied: [] };
+  const forms = new Set(options.forms);
   let current = ir;
   const applied: string[] = [];
   for (const pass of NORMALIZATION) {
@@ -71,12 +80,14 @@ export function lower(
   for (const body of bodies(current)) {
     const facts = new Map<string, BehaviorRealization>();
     for (const fn of body.behaviors) {
-      const structured = target.accepts.structuredBodies ? structureBehavior(fn) : undefined;
-      const inline = target.accepts.inlineExpressions
-        ? inlineExpression(fn, structured)
-        : undefined;
+      // An inline expression is read off the structured body.
+      const structured =
+        forms.has('structured-bodies') || forms.has('inline-expressions')
+          ? structureBehavior(fn)
+          : undefined;
+      const inline = forms.has('inline-expressions') ? inlineExpression(fn, structured) : undefined;
       facts.set(fn.binding.id, {
-        ...(structured && { structured }),
+        ...(structured && forms.has('structured-bodies') && { structured }),
         ...(inline && { inline }),
       });
     }
