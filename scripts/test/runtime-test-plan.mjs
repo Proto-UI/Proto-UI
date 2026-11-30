@@ -251,8 +251,12 @@ export const PRODUCTION_BROWSER_SUITES = Object.freeze([
   'packages/web-conformance/test/select-group.browser.test.ts',
 ]);
 
+export const LIQUID_ELEVATION_PRODUCTION_SUITE =
+  'apps/www/src/content/docs/zh-cn/liquid-elevation-control.browser.test.ts';
+
 // Each production browser suite runs in the consolidated ci-production-suites
-// Nightly workflow (with production Search routed through its Pagefind runner).
+// Nightly workflow. Search uses its Pagefind runner, and elevation has a job
+// for its isolated prebuilt experiment and evidence.
 export const PRODUCTION_BROWSER_OWNERS = Object.freeze(
   Object.fromEntries(
     PRODUCTION_BROWSER_SUITES.map((suite) => [

@@ -1899,13 +1899,25 @@ it('consolidated production-suites cycle owns every production browser suite cle
   const { selectProductionBrowserShard } = await import('./run-production-browser-shard.mjs');
   const sharded = [1, 2, 3, 4].flatMap((index) => selectProductionBrowserShard(index, 4));
   const searchSuite = 'apps/www/src/content/docs/zh-cn/site-search-production.browser.test.ts';
+  const elevation = 'apps/www/src/content/docs/zh-cn/liquid-elevation-control.browser.test.ts';
   assert.deepEqual(
-    [...sharded, searchSuite].sort(),
+    [...sharded, searchSuite, elevation].sort(),
     [...PRODUCTION_BROWSER_SUITES].sort()
   );
   const cycle = YAML.parse(readFileSync('.github/workflows/ci-production-suites.yml', 'utf8'));
   assert.ok(cycle.jobs['production-browser']);
   assert.ok(cycle.jobs['production-search']);
+  const experiment = cycle.jobs['production-liquid-elevation'];
+  const build = experiment.steps.find((step) => step.name?.startsWith('Build isolated'));
+  const run = experiment.steps.find((step) => step.name?.startsWith('Run six'));
+  const archive = experiment.steps.find((step) => step.uses?.startsWith('actions/upload-artifact'));
+  assert.ok(build.run.includes('experiments/liquid-elevation-control'));
+  assert.equal(run.env.PUI_LIQUID_CONTROL_DIST, build.env.PUI_LIQUID_CONTROL_DIST);
+  assert.ok(run.env.PUI_LIQUID_CONTROL_EVIDENCE_DIR.endsWith('/evidence'));
+  assert.ok(run.run.includes(elevation));
+  assert.ok(run.run.includes('assert.equal(report.numPassedTests, 6)'));
+  assert.equal(archive.if, 'always()');
+  assert.ok(archive.with.name.includes('CANDIDATE_SHA'));
   const ci = YAML.parse(readFileSync('.github/workflows/ci.yml', 'utf8'));
   assert.equal(ci.jobs['production-suites'].uses, './.github/workflows/ci-production-suites.yml');
   assert.ok(Object.values(ci.jobs).some((job) => job.needs?.includes?.('production-suites')));
