@@ -35,7 +35,7 @@ The frontend reads all three versioned authoring inputs and resolves compiler-ow
 
 1. Create the Program with `createProtoProgram` from `@proto.ui/compiler/frontend`.
 2. Select the default export with `produceComponentIR(program, { fileName, publicName })` from `@proto.ui/compiler/producer`. A produced result carries `component` and `sourceClosure`.
-3. Pass that component to `emitReact(component)` from `@proto.ui/compiler/targets/react` or `await emitGpui(component)` from `@proto.ui/compiler/targets/gpui`.
+3. Pass that component to `emitReact(component)` from `@proto.ui/compiler/targets/react` or `await emitGpui(component)` from `@proto.ui/compiler/targets/gpui`. Both run the [middle end](middle-end.md) before they print.
 
 The CLI provides `compile <path> --target react|gpui [--name ...] [--out ...]`. Public Core still lacks the authoring runtime export; common-source Adapter execution remains unverified. See the [authoring inputs](authoring-surface.md) and [package entry](../../packages/compiler/README.md).
 
