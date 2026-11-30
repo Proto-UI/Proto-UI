@@ -46,11 +46,11 @@ criteria:
   - id: C-COMPILER-FOUNDATION-0001-EQUALITY
     text:
       zh-CN: >-
-        语言数值相等遵循 IEEE 比较：正零与负零相等，NaN 与包括自身在内的数值均不相等；这不启用类型 coercion。 响应变化抑制使用另一种明确的值同一性：两个 NaN 视为相同，正零与负零不同。不得因数值相等而漏掉符号零变化及其可观察派生结果。 可比较的 record/list/Option/Result 以对应比较规则递归比较结构和值；handle 比较其显式身份，不能用结构共享或宿主对象地址替代。 运算符相等（===、!== 及被接受的 ==）用于 bool、number、text 和 handle；复合值的结构比较使用作者界面的显式结构相等操作，对复合值使用运算符相等属于源无效，因为同一份源由 Adapter 执行时会比较对象身份。 保守失效仍可多做纯重算，不能把相等比较、变化抑制或额外重算变成额外的可观察效果。
+        语言数值相等遵循 IEEE 比较：正零与负零相等，NaN 与包括自身在内的数值均不相等；这不启用类型 coercion。 响应变化抑制使用另一种明确的值同一性：两个 NaN 视为相同，正零与负零不同。不得因数值相等而漏掉符号零变化及其可观察派生结果。 可比较的 record/list/Option/Result 以对应比较规则递归比较结构和值；handle 比较其显式身份，不能用结构共享或宿主对象地址替代。 运算符相等用于 bool、number、text 和 handle：=== 与 !== 不做任何转换，不同标量域的值互不相等；== 与 != 仅在两个操作数的类型同属一个标量域时合法，此时含义与 === 和 !== 完全相同，其余情形属于源无效，因为同一份源由 Adapter 执行时 JavaScript 会转换类型不同的操作数。 复合值的结构比较使用作者界面的显式结构相等操作，对复合值使用运算符相等属于源无效，因为同一份源由 Adapter 执行时会比较对象身份。 保守失效仍可多做纯重算，不能把相等比较、变化抑制或额外重算变成额外的可观察效果。
 
 
       en: >-
-        Language numeric equality uses IEEE comparison: positive and negative zero compare equal, while NaN compares unequal to every number including itself, without enabling coercion. Reactive change suppression uses separate value sameness: two NaNs are the same and positive and negative zero differ. Numeric equality cannot hide a signed-zero change or its observable derived result. Equatable records, lists, Options and Results compare structure and values recursively with the corresponding rule; handles compare explicit identity, not storage sharing or host object addresses. Operator equality (===, !== and admitted ==) applies to bool, number, text and handles; composite values compare through the authoring surface's explicit structural equality operation, and operator equality on a composite value is source-invalid because the same source executed by the Adapter would compare object identity. Conservative invalidation may still perform extra pure recomputation, without turning comparison, suppression or recomputation into additional observable effects.
+        Language numeric equality uses IEEE comparison: positive and negative zero compare equal, while NaN compares unequal to every number including itself, without enabling coercion. Reactive change suppression uses separate value sameness: two NaNs are the same and positive and negative zero differ. Numeric equality cannot hide a signed-zero change or its observable derived result. Equatable records, lists, Options and Results compare structure and values recursively with the corresponding rule; handles compare explicit identity, not storage sharing or host object addresses. Operator equality applies to bool, number, text and handles. === and !== never convert, and values of different scalar domains are unequal. == and != are valid only where both operand types belong to one common scalar domain, where they mean exactly === and !==; elsewhere they are source-invalid because JavaScript would convert operands of different types when the Adapter executes the same source. Composite values compare through the authoring surface's explicit structural equality operation, and operator equality on a composite value is source-invalid because the same source executed by the Adapter would compare object identity. Conservative invalidation may still perform extra pure recomputation, without turning comparison, suppression or recomputation into additional observable effects.
 
 
   - id: C-COMPILER-FOUNDATION-0001-TEXT
@@ -66,11 +66,11 @@ criteria:
   - id: C-COMPILER-FOUNDATION-0001-RESULTS
     text:
       zh-CN: >-
-        缺值与失败通过 Option 和 Result 显式表达，按 schema 需要区分未传入 prop 与业务 none。 Err 是可检查和组合的普通结果，不因其存在自动中止事务；只有失败被传播到动作段边界且未被处理时才丢弃该段。 宿主异常在声明的边界转换为类型化失败，实现不变量缺陷保留为缺陷；不得使用 panic/unwind 模拟通用 JS throw。
+        缺值与失败通过 Option 和 Result 显式表达，按 schema 需要区分未传入 prop 与业务 none。 null 与 undefined 不属于任何 Proto 值域，不能作为值存储、传递、比较或返回；目标可以在宿主边界把 Option 与输入缺省投射为该宿主惯用的可选类型。 Err 是可检查和组合的普通结果，不因其存在自动中止事务；只有失败被传播到动作段边界且未被处理时才丢弃该段。 宿主异常在声明的边界转换为类型化失败，实现不变量缺陷保留为缺陷；不得使用 panic/unwind 模拟通用 JS throw。
 
 
       en: >-
-        Option and Result explicitly represent absence and failure, distinguishing omitted props from business none when the schema requires it. Err is an inspectable, composable result and does not itself abort a transaction; an unhandled failure propagated to the action-segment boundary discards that segment. Declared host boundaries convert host exceptions into typed failures while implementation invariant defects remain defects; panic/unwind does not simulate general JS throw.
+        Option and Result explicitly represent absence and failure, distinguishing omitted props from business none when the schema requires it. null and undefined belong to no Proto value domain and cannot be stored, passed, compared or returned as values; a target may project Option and input presence onto its host's idiomatic optional type at the host boundary. Err is an inspectable, composable result and does not itself abort a transaction; an unhandled failure propagated to the action-segment boundary discards that segment. Declared host boundaries convert host exceptions into typed failures while implementation invariant defects remain defects; panic/unwind does not simulate general JS throw.
 
 
   - id: C-COMPILER-FOUNDATION-0001-PHASES
@@ -311,6 +311,8 @@ references:
       note: The existing runtime/controller API keeps its own scope; its explicit-update rule is not imported into the new language.
     - id: C-COMPILER-LINT-0001
       note: Shared diagnostics, result-state reporting, source inventories and verified migration tooling implement the author-facing boundary without defining another language.
+    - id: C-COMPILER-AUTHORING-0001
+      note: Owns the 0.4 authoring spellings, including the explicit structural equality operation and the Option, Result and input-presence representations that EQUALITY and RESULTS rely on.
   tests: [T-COMPILER-FOUNDATION-0001, T-COMPILER-LINT-0001]
 sources:
   - path: internal/compiler/README.md
@@ -330,4 +332,8 @@ revisions:
     change: revised
     breaking: true
     summary: State that every source-valid construct means the same when the unchanged source runs under the Adapter; make composite operator equality and member or element assignment on composite values source-invalid, with structural comparison through an explicit authoring operation; list public events in PUBLIC and scope SUPPORT's no-interpretation rule to compiled output.
+  - version: 0.4.0
+    change: revised
+    breaking: true
+    summary: Define == and != as valid only where both operand types share one scalar domain, where they mean === and !==, replacing the undefined notion of an admitted ==; state that null and undefined belong to no Proto value domain; reference the authoring contract as owner of the spellings EQUALITY and RESULTS rely on.
 tags: [compiler, language, foundation, reactivity, transaction, async, context, native-source]

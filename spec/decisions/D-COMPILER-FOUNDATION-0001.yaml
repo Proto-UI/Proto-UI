@@ -25,7 +25,7 @@ statement:
 criteria:
   - id: D-COMPILER-FOUNDATION-0001-AUTHORITY
     text: >-
-      Keep language and compilation rules in C-COMPILER-FOUNDATION-0001 and independently derived cases in T-COMPILER-FOUNDATION-0001. C-COMPILER-LINT-0001 defines the shared diagnostic and migration interfaces, with independent cases in T-COMPILER-LINT-0001. Internal documents project these entities rather than creating another specification. Retain retired catalog identities and historical records without treating them as obligations of the new compiler.
+      Keep spelling-independent language and compilation rules in C-COMPILER-FOUNDATION-0001 and independently derived cases in T-COMPILER-FOUNDATION-0001. C-COMPILER-AUTHORING-0001 owns the 0.4 authoring spellings and the boundary behavior specific to them, with independent cases in T-COMPILER-AUTHORING-0001; the foundation governs if the two disagree. C-COMPILER-LINT-0001 defines the shared diagnostic and migration interfaces, with independent cases in T-COMPILER-LINT-0001. Internal documents project these entities rather than creating another specification. Retain retired catalog identities and historical records without treating them as obligations of the new compiler.
 
 
   - id: D-COMPILER-FOUNDATION-0001-INFRASTRUCTURE
@@ -54,8 +54,8 @@ criteria:
 
 
 explains:
-  contracts: [C-COMPILER-FOUNDATION-0001, C-COMPILER-LINT-0001]
-  tests: [T-COMPILER-FOUNDATION-0001, T-COMPILER-LINT-0001]
+  contracts: [C-COMPILER-FOUNDATION-0001, C-COMPILER-LINT-0001, C-COMPILER-AUTHORING-0001]
+  tests: [T-COMPILER-FOUNDATION-0001, T-COMPILER-LINT-0001, T-COMPILER-AUTHORING-0001]
 sources:
   - path: internal/compiler/README.md
   - path: https://github.com/Proto-UI/Proto-UI/issues/1809
@@ -68,4 +68,7 @@ revisions:
   - version: 0.4.0
     change: revised
     summary: Bind shared-source migration and versioned frontend diagnostics to the accepted language without restoring legacy compatibility or claiming implementation evidence.
+  - version: 0.4.0
+    change: revised
+    summary: Name the authoring contract and its cases as the normative owner of 0.4 authoring spellings and their boundary behavior, with the foundation governing any disagreement.
 tags: [compiler, language, foundation, architecture]
