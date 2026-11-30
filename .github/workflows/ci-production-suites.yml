@@ -60,7 +60,22 @@ jobs:
         run: corepack pnpm@10.32.1 --filter apps-www exec astro preferences disable devToolbar
 
       - name: Run production browser shard ${{ matrix.shard }}/4
-        run: node scripts/test/run-production-browser-shard.mjs --shard ${{ matrix.shard }}/4
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
+          export PROTO_UI_MATERIAL_EVIDENCE_DIR="$RUNNER_TEMP/production-browser-material"
+          mkdir -p "$PROTO_UI_MATERIAL_EVIDENCE_DIR"
+          printf '%s\n' "$CANDIDATE_SHA" > "$PROTO_UI_MATERIAL_EVIDENCE_DIR/source-sha.txt"
+          node scripts/test/run-production-browser-shard.mjs --shard ${{ matrix.shard }}/4
+
+      - name: Preserve exact-head native material evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: production-material-${{ github.run_id }}-shard-${{ matrix.shard }}-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/production-browser-material
+          if-no-files-found: error
+          retention-days: 14
 
   production-search:
     runs-on: ubuntu-24.04
