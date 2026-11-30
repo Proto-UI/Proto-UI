@@ -1,7 +1,8 @@
 import ts from 'typescript';
 import type { ComponentIR } from './component-ir.ts';
 import type { ReactExternBindings } from './extern-bindings.ts';
-import { validateComponent } from './validate.ts';
+import { lower } from '../middle/pipeline.ts';
+import { TARGETS } from '../middle/target.ts';
 import { emitBehavior } from './react/behavior.ts';
 import { checkReactChildTopology } from './react/child-topology.ts';
 import { component, dispatchers, taskViews } from './react/component.ts';
@@ -10,18 +11,27 @@ import { fieldStorage, inputReader, publicSurface } from './react/surface.ts';
 import { ReactUnit } from './react/unit.ts';
 
 /** Print an ordinary TypeScript React module from checked component and behavior IR. */
-export function emitReact(ir: ComponentIR, options: { readonly bindings?: ReactExternBindings } = {}): string {
-  const reached = validateComponent(ir);
+export function emitReact(
+  authored: ComponentIR,
+  options: {
+    readonly bindings?: ReactExternBindings;
+    /** Run no pass. Differential tests compare this output with the optimized one. */
+    readonly reference?: boolean;
+  } = {}
+): string {
+  const lowered = lower(authored, TARGETS.react, { reference: options.reference });
+  const { ir, reached } = lowered;
   checkReactChildTopology(ir);
   const unit = new ReactUnit(ir, reached, options.bindings);
-  const programs = [ir, ...ir.components].map(body => new ReactProgram(unit, body));
+  const programs = [ir, ...ir.components].map(body => new ReactProgram(unit, body, lowered.behaviors.get(body.id)));
   const channels = unit.channels();
   const declarations = programs.flatMap(program => [
     ...publicSurface(program),
     ...inputReader(program),
     ...fieldStorage(program),
     ...taskViews(program),
-    ...Array.from(program.functions.values()).flatMap(fn => fn.taskBlocks
+    // An inline behavior prints at its uses and needs no declaration.
+    ...Array.from(program.functions.values()).filter(fn => !fn.inline).flatMap(fn => fn.taskBlocks
       ? fn.blocks.map(block => emitBehavior(program, fn, block))
       : [emitBehavior(program, fn)]),
     ...dispatchers(program),

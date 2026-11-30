@@ -5,7 +5,9 @@ import { text } from 'node:stream/consumers';
 import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
 import type { ComponentIR } from './component-ir.ts';
-import { ComponentIRDiagnostic, validateComponent } from './validate.ts';
+import { lower } from '../middle/pipeline.ts';
+import { TARGETS } from '../middle/target.ts';
+import { ComponentIRDiagnostic } from './validate.ts';
 import { requireExternBinding, type GpuiExternBindings } from './extern-bindings.ts';
 export type { GpuiExternBindings } from './extern-bindings.ts';
 
@@ -46,10 +48,10 @@ function generatorError(status: number | string | null, diagnostic: string): Err
 /** Emit an ordinary Rust module. The generator binary belongs to the compiler
  * machine; generated applications never link the generator or receive its IR. */
 export async function emitGpui(
-  ir: ComponentIR,
+  authored: ComponentIR,
   options: { generator?: string; bindings?: GpuiExternBindings } = {}
 ): Promise<string> {
-  const reached = validateComponent(ir);
+  const { ir, reached } = lower(authored, TARGETS.gpui);
   const registrations: string[] = [];
   const registered = new Set<string>();
   for (const { extern, source, callPath } of reached) {

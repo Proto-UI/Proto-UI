@@ -37,6 +37,10 @@
       "types": "./src/producer/index.ts",
       "default": "./src/producer/index.ts"
     },
+    "./middle": {
+      "types": "./src/middle/index.ts",
+      "default": "./src/middle/index.ts"
+    },
     "./targets/ir": "./src/targets/component-ir.ts",
     "./targets/validate": "./src/targets/validate.ts",
     "./targets/react": "./src/targets/react.ts",
