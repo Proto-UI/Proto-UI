@@ -5,11 +5,11 @@ status: draft
 since: 0.4.0
 lifecycleRationale:
   zh-CN: >-
-    这些期望来自新合同，不来自旧实现或 Adapter 快照。所列必需实现路线目前均缺失，尚无新编译器执行结果； 保留独立 case 和 missing 记录以指导实现，不把文档或历史通过当作运行成功。
+    这些期望来自新合同，不来自旧实现或 Adapter 快照。所列必需实现路线尚未执行各自的完整用例清单，保持 missing； active 路线只记录其 notes 指明的子集。保留独立 case 和 missing 记录以指导实现，不把文档或历史通过当作运行成功。
 
 
   en: >-
-    Expectations derive from the new contract rather than old implementation or Adapter snapshots. The required implementation routes below are missing and no new compiler execution result exists. Addressable cases and missing records guide implementation without treating documentation or historical passes as execution success.
+    Expectations derive from the new contract rather than old implementation or Adapter snapshots. The required implementation routes below stay missing because none has executed its full case list; an active route records only the subset its notes name. Addressable cases and missing records guide implementation without treating documentation or historical passes as execution success.
 
 
 summary: Source-defined cases for language, lowering, transaction traces, owned async, Context and five native-source targets.
@@ -313,6 +313,17 @@ implementations:
     required: true
     consumesCases: *targetCases
     notes: [Required final target; not implemented or executed.]
+  - id: middle-end-passes
+    kind: module-test
+    status: active
+    path: packages/compiler/test/middle-end.node-test.mjs
+    required: false
+    consumesCases: [T-COMPILER-FOUNDATION-0001-CASE-NATIVE]
+    notes:
+      - The normalization passes inline an expression call chain, fold a literal branch and drop unreached behaviors. Their result validates as semantic IR, which the React and GPUI entries both consume.
+      - Structuring recovers early return, presence and match from the CFG. React output for an authored chip and a controlled toggle has no labeled block and renders the same markup as the reference lowering.
+      - Each of the five target descriptions realizes every capability and gives a reason exactly when a realization is not native.
+      - This entry covers these parts of CASE-NATIVE only. Host state, the size, allocation and update measurements and the handwritten baselines are not implemented, and no generated-consumer route is marked passing.
   - id: shared-source-consumers
     kind: workspace-check
     status: missing
@@ -351,4 +362,7 @@ revisions:
   - version: 0.4.0
     change: revised
     summary: Add CASE-NATIVE for output that approaches the handwritten host component through shared passes, consumed by every target route.
+  - version: 0.4.0
+    change: revised
+    summary: Register the middle-end pass tests as an active route for part of CASE-NATIVE and state that an active route records only the subset its notes name.
 tags: [compiler, language, foundation, conformance, transaction, async, context]
