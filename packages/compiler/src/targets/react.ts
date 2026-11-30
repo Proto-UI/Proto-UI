@@ -19,7 +19,10 @@ export function emitReact(
     readonly reference?: boolean;
   } = {}
 ): string {
-  const lowered = lower(authored, TARGETS.react, { reference: options.reference });
+  const lowered = lower(authored, TARGETS.react, {
+    reference: options.reference,
+    forms: ['structured-bodies', 'inline-expressions'],
+  });
   const { ir, reached } = lowered;
   checkReactChildTopology(ir);
   const unit = new ReactUnit(ir, reached, options.bindings);

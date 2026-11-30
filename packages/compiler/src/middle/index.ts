@@ -4,9 +4,12 @@ export {
   type BehaviorRealization,
   type IrPass,
   type Lowered,
+  type LowerOptions,
+  type RealizationForm,
 } from './pipeline.ts';
 export { dropUnreachedBehaviors, inlineExpressionCalls, simplifyControlFlow } from './normalize.ts';
 export { structureBehavior, type Statement, type StructuredBody } from './structure.ts';
+export { INLINE_VALUE_NODES } from './walk.ts';
 export {
   CAPABILITIES,
   TARGETS,
