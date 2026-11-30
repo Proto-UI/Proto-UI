@@ -34,6 +34,15 @@ export function createReleaseRegistryReader({
     if (metadata?.name !== name || !isRecord(metadata.versions) || !isRecord(metadata['dist-tags'])) {
       throw new Error(`Invalid registry metadata for ${name}`);
     }
+    // A dangling or mismatched tag is evidence that this response cannot
+    // establish absence, even if the caller only asked about version integrity.
+    for (const [tag, target] of Object.entries(metadata['dist-tags'])) {
+      const entry = typeof target === 'string' && Object.hasOwn(metadata.versions, target)
+        ? metadata.versions[target] : null;
+      if (entry?.name !== name || entry.version !== target) {
+        throw new Error(`Invalid registry tag ${tag} for ${name}`);
+      }
+    }
     return metadata;
   }
 
@@ -53,10 +62,10 @@ export function createReleaseRegistryReader({
     },
     async readTag(name, channel) {
       if (!['latest', 'next'].includes(channel)) throw new Error('Invalid consumer channel');
-      const { 'dist-tags': tags, versions } = await read(name);
+      const { 'dist-tags': tags } = await read(name);
       if (!Object.hasOwn(tags, channel)) return null;
       const target = tags[channel];
-      if (typeof target !== 'string' || !exactVersion.test(target) || !Object.hasOwn(versions, target)) {
+      if (!exactVersion.test(target)) {
         throw new Error(`Invalid registry tag ${channel} for ${name}`);
       }
       return target;
