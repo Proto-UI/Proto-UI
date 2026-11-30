@@ -12,8 +12,9 @@ jobs:
     timeout-minutes: 30
     env:
       PROTO_UI_EXPECTED_HEAD_SHA: ${{ github.sha }}
-      PROTO_UI_LIQUID_CONTROLS_EVIDENCE_DIR: ${{ runner.temp }}/liquid-state-controls
     steps:
+      - name: Set runner-local evidence directory
+        run: printf '%s\n' "PROTO_UI_LIQUID_CONTROLS_EVIDENCE_DIR=$RUNNER_TEMP/liquid-state-controls" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
