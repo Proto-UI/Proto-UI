@@ -82,6 +82,20 @@ export function visitValue(value: Value, visit: (value: Value) => void): void {
   }
 }
 
+/**
+ * The largest expression that prints where it is used instead of behind a name.
+ * It is a reading rule: people repeat a short expression and name a long one, and
+ * an author's helper keeps its name. Speed is not the concern; bundlers, engines
+ * and rustc already inline for that.
+ */
+export const INLINE_VALUE_NODES = 6;
+
+export function valueNodes(value: Value): number {
+  let count = 0;
+  visitValue(value, () => count++);
+  return count;
+}
+
 /** Rewrite bottom-up. An unchanged subtree keeps its identity, so a pass can
  * tell whether it changed anything. */
 export function mapValue(value: Value, map: (value: Value) => Value): Value {

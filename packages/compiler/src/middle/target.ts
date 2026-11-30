@@ -46,17 +46,13 @@ export interface FrameworkModel {
   readonly composition: 'children' | 'slots' | 'parent-element';
 }
 
+/** What a host is. Which realization forms a printer can already consume is the
+ * printer's own statement, made when it calls the middle end. */
 export interface TargetDescription {
   readonly name: ProtoTarget;
   readonly language: LanguageModel;
   readonly framework: FrameworkModel;
   readonly realizations: Readonly<Record<Capability, Realization>>;
-  /** Realization forms this target's printer consumes. A pass that produces a
-   * form runs only for targets that accept it. */
-  readonly accepts: {
-    readonly structuredBodies: boolean;
-    readonly inlineExpressions: boolean;
-  };
 }
 
 const typescript: LanguageModel = {
@@ -104,7 +100,6 @@ export const TARGETS: Readonly<Record<ProtoTarget, TargetDescription>> = {
       },
       absence: native('undefined'),
     },
-    accepts: { structuredBodies: true, inlineExpressions: true },
   },
   vue3: {
     name: 'vue3',
@@ -125,7 +120,6 @@ export const TARGETS: Readonly<Record<ProtoTarget, TargetDescription>> = {
       },
       absence: native('undefined'),
     },
-    accepts: { structuredBodies: false, inlineExpressions: false },
   },
   vue2: {
     name: 'vue2',
@@ -146,7 +140,6 @@ export const TARGETS: Readonly<Record<ProtoTarget, TargetDescription>> = {
       },
       absence: native('undefined'),
     },
-    accepts: { structuredBodies: false, inlineExpressions: false },
   },
   'web-components': {
     name: 'web-components',
@@ -183,7 +176,6 @@ export const TARGETS: Readonly<Record<ProtoTarget, TargetDescription>> = {
       },
       absence: native('missing attribute'),
     },
-    accepts: { structuredBodies: false, inlineExpressions: false },
   },
   gpui: {
     name: 'gpui',
@@ -204,6 +196,5 @@ export const TARGETS: Readonly<Record<ProtoTarget, TargetDescription>> = {
       'owned-task': native('held Task, cancelled on drop'),
       absence: native('Option<T>'),
     },
-    accepts: { structuredBodies: false, inlineExpressions: false },
   },
 };

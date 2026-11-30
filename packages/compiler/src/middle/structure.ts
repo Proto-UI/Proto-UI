@@ -1,5 +1,12 @@
 import type { Behavior, Binding, Block, Edge, SourceSpan, Value } from '../targets/component-ir.ts';
-import { mapValue, orderedBlocks, successors } from './walk.ts';
+import {
+  INLINE_VALUE_NODES,
+  mapValue,
+  orderedBlocks,
+  successors,
+  valueNodes,
+  visitValue,
+} from './walk.ts';
 
 /**
  * A behavior body as structured statements. The semantic IR keeps a CFG because
@@ -461,7 +468,7 @@ function prune(list: readonly Statement[]): Statement[] {
   return out;
 }
 
-/** A behavior that is one returned expression, cheap enough to print where it is used. */
+/** A behavior that is one short returned expression prints where it is used. */
 export function inlineExpression(
   fn: Behavior,
   body: StructuredBody | undefined
@@ -471,37 +478,11 @@ export function inlineExpression(
   const [only] = body.statements;
   if (only!.kind !== 'return' || only!.value === undefined) return undefined;
   const value = only!.value;
-  let size = 0;
+  if (valueNodes(value) > INLINE_VALUE_NODES) return undefined;
   const uses = new Map<string, number>();
-  (function count(node: Value): void {
-    size++;
-    switch (node.kind) {
-      case 'local':
-        uses.set(node.id, (uses.get(node.id) ?? 0) + 1);
-        break;
-      case 'not':
-      case 'has-value':
-      case 'member':
-      case 'widen-text':
-      case 'tag':
-        count(node.value);
-        break;
-      case 'tagged':
-        count(node.payload);
-        break;
-      case 'record':
-        for (const field of node.fields) count(field.value);
-        break;
-      case 'binary':
-        count(node.left);
-        count(node.right);
-        break;
-      case 'call':
-        for (const arg of node.args) count(arg);
-        break;
-    }
-  })(value);
-  if (size > 6) return undefined;
+  visitValue(value, (node) => {
+    if (node.kind === 'local') uses.set(node.id, (uses.get(node.id) ?? 0) + 1);
+  });
   for (const param of fn.params) if ((uses.get(param.id) ?? 0) > 1) return undefined;
   return value;
 }

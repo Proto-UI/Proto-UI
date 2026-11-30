@@ -8,6 +8,7 @@ Generated output approaches the best handwritten host component through target-i
 - `packages/compiler/src/middle` holds the pass manager, the normalization passes, structuring and the target descriptions. Every other pass in the table is planned.
 - The implemented passes change how output reads. Every backend still emits the store-and-queue support runtime, so shipped size barely moves until write-set scalarization and effect scheduling exist.
 - Structured bodies and inline expressions are side tables of `lower()`, and only the React printer reads them. They join the wire format when the Rust generator consumes them.
+- No selection code reads `TARGETS` yet. A test checks that the table is complete; each entry stays a claim until a printer realizes it.
 - The reference lowering runs no pass. It is the unoptimized reference for differential tests until the Adapter authoring runtime replaces it. Then the backends drop it.
 
 ## Pipeline
@@ -54,14 +55,18 @@ Every analysis runs once. A target reads the facts its model needs: Vue turns de
 
 | Pass name | Rule |
 | --- | --- |
-| `inline-expression-calls` | A call to a pure or init behavior whose body is one returned expression becomes that expression. An argument the body uses twice must be an atom. An initializer inlines only into an initializer. |
+| `inline-expression-calls` | A call to a pure or init behavior whose body is one short returned expression becomes that expression. An argument the body uses twice must be an atom. An initializer inlines only into an initializer. |
 | `simplify-control-flow` | Fold `not` over a literal and a branch on a literal, drop unreached blocks, and merge a block into its only predecessor. A segment ends at an await and never at a jump, so merging keeps every commit boundary. |
 | `drop-unreached-behaviors` | Keep what view bindings, field initializers, projections, actions, provides, the created hook and tasks reach. |
 
 Structuring then derives two facts per behavior, for a target whose printer accepts them.
 
-- **Structured body.** `if`, presence, `match` and early return recovered from the CFG, without the copies that only crossed a block. A behavior that suspends, or whose control does not nest, keeps the block form.
-- **Inline expression.** A pure behavior of one small expression prints at its uses and gets no declaration.
+- **Structured body.** `if`, presence, `match` and early return recovered from the CFG, without the copies that only crossed a block. A behavior that suspends keeps the block form until task structuring exists.
+- **Inline expression.** A pure behavior of one short expression prints at its uses and gets no declaration.
+
+Authored source is structured and has no loops, so recovery is expected to succeed for every behavior that does not suspend. A behavior whose control does not nest would fall back to the block form without any signal in the output. The middle-end test therefore fails when a non-suspending behavior of its fixtures stops structuring.
+
+"Short" means at most six value nodes, for both the pass and the fact. It is a reading rule and has no speed model behind it: people repeat a short expression and name a long one, so an author's longer helper keeps its name however often it is called. Bundlers, JavaScript engines and rustc inline for speed after the compiler.
 
 These rewrites rely on one IR property: every value is total and free of effects, because the validator rejects a failing pure behavior. A value that can fail must first teach them to keep its evaluation.
 
@@ -90,7 +95,7 @@ Selection picks one realization per reached capability and records it as native,
 
 A host version that cannot provide a behavior declares a bounded degradation in its profile. The output carries no detection code for it.
 
-A description also states which realization forms its printer accepts. A pass that produces a form runs only for those targets, so a printer adopts structured bodies or inline expressions when it is ready and no other target changes.
+A description holds host facts only. A printer names the realization forms it consumes when it calls `lower`, so the middle end derives structured bodies for the React printer and for no target that cannot print them yet.
 
 ## Correctness
 
