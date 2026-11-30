@@ -1906,8 +1906,16 @@ it('default and opt-in owners route every production browser suite exactly once'
   assert.deepEqual(Object.keys(workflow.on), ['workflow_dispatch']);
   const testStep = workflow.jobs['prominent-tint'].steps.find((step) => step.run?.includes(prominentTint));
   assert.equal(testStep.env.PUI_LIQUID_GLASS_INCLUDE_WIP, '1');
+  const controls = 'apps/www/src/content/docs/zh-cn/demo-liquid-glass-state-controls.browser.test.ts';
+  const controlsOwner = '.github/workflows/ci-liquid-state-controls.yml';
+  assert.equal(PRODUCTION_BROWSER_OWNERS[controls], controlsOwner);
+  const controlsWorkflow = YAML.parse(readFileSync(controlsOwner, 'utf8'));
+  assert.deepEqual(Object.keys(controlsWorkflow.on), ['workflow_dispatch']);
+  const controlStep = controlsWorkflow.jobs['state-controls'].steps.find((step) => step.run?.includes(controls));
+  assert.equal(controlStep.env.PUI_LIQUID_GLASS_INCLUDE_WIP, '1');
+  assert.equal(controlStep.env.PROTO_UI_LIQUID_CONTROLS_BROWSER_EVIDENCE, '1');
   assert.deepEqual(
-    [...sharded, searchSuite, prominentTint].sort(),
+    [...sharded, searchSuite, prominentTint, controls].sort(),
     [...PRODUCTION_BROWSER_SUITES].sort()
   );
   const cycle = YAML.parse(readFileSync('.github/workflows/ci-production-suites.yml', 'utf8'));

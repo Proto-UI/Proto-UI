@@ -252,6 +252,8 @@ export const PRODUCTION_BROWSER_SUITES = Object.freeze([
 ]);
 
 export const OPT_IN_PRODUCTION_BROWSER_OWNERS = Object.freeze({
+  'apps/www/src/content/docs/zh-cn/demo-liquid-glass-state-controls.browser.test.ts':
+    '.github/workflows/ci-liquid-state-controls.yml',
   'apps/www/src/content/docs/zh-cn/demo-liquid-glass-prominent-tint.browser.test.ts':
     '.github/workflows/ci-prominent-tint.yml',
 });
