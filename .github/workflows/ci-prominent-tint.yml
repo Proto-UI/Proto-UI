@@ -1,0 +1,53 @@
+name: Opt-in prominent tint browser evidence
+
+on:
+  workflow_dispatch:
+    inputs:
+      runtime:
+        description: Native web host to verify
+        type: choice
+        required: true
+        options: [wc, react, vue, vue2]
+
+permissions:
+  contents: read
+
+jobs:
+  prominent-tint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      CANDIDATE_SHA: ${{ github.sha }}
+      PROTO_UI_PROMINENT_TINT_RUNTIME: ${{ inputs.runtime }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install locked workspace dependencies
+        run: corepack pnpm@10.32.1 install --frozen-lockfile --ignore-scripts
+      - name: Disable Astro dev toolbar for clean browser captures
+        run: corepack pnpm@10.32.1 --filter apps-www exec astro preferences disable devToolbar
+      - name: Run one native runtime with its own loopback server
+        env:
+          PUI_LIQUID_GLASS_INCLUDE_WIP: '1'
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
+          export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          test -x "$CHROME_PATH"
+          export PROTO_UI_MATERIAL_EVIDENCE_DIR="$RUNNER_TEMP/prominent-tint"
+          mkdir -p "$PROTO_UI_MATERIAL_EVIDENCE_DIR"
+          printf '%s\n' "$CANDIDATE_SHA" > "$PROTO_UI_MATERIAL_EVIDENCE_DIR/source-sha.txt"
+          corepack pnpm@10.32.1 exec vitest run --no-file-parallelism apps/www/src/content/docs/zh-cn/demo-liquid-glass-prominent-tint.browser.test.ts
+      - name: Preserve native evidence on failure as well as success
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: prominent-tint-${{ inputs.runtime }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/prominent-tint
+          if-no-files-found: error
+          retention-days: 14

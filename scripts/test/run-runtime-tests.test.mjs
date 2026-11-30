@@ -1895,12 +1895,19 @@ it('excludes Liquid elevation control from general and shared-dev execution', ()
   assert.equal(plan[0].args[plan[0].args.indexOf(suite) - 1], '--exclude');
 });
 
-it('consolidated production-suites cycle owns every production browser suite cleanly', async () => {
+it('default and opt-in owners route every production browser suite exactly once', async () => {
   const { selectProductionBrowserShard } = await import('./run-production-browser-shard.mjs');
   const sharded = [1, 2, 3, 4].flatMap((index) => selectProductionBrowserShard(index, 4));
   const searchSuite = 'apps/www/src/content/docs/zh-cn/site-search-production.browser.test.ts';
+  const prominentTint = 'apps/www/src/content/docs/zh-cn/demo-liquid-glass-prominent-tint.browser.test.ts';
+  const optIn = '.github/workflows/ci-prominent-tint.yml';
+  assert.equal(PRODUCTION_BROWSER_OWNERS[prominentTint], optIn);
+  const workflow = YAML.parse(readFileSync(optIn, 'utf8'));
+  assert.deepEqual(Object.keys(workflow.on), ['workflow_dispatch']);
+  const testStep = workflow.jobs['prominent-tint'].steps.find((step) => step.run?.includes(prominentTint));
+  assert.equal(testStep.env.PUI_LIQUID_GLASS_INCLUDE_WIP, '1');
   assert.deepEqual(
-    [...sharded, searchSuite].sort(),
+    [...sharded, searchSuite, prominentTint].sort(),
     [...PRODUCTION_BROWSER_SUITES].sort()
   );
   const cycle = YAML.parse(readFileSync('.github/workflows/ci-production-suites.yml', 'utf8'));
