@@ -3,7 +3,6 @@ title: 'Duostrap Button'
 description: '沿用归档 Duostrap 渐变、固定像素尺寸、边框与内阴影风格的按钮组件。'
 ---
 
-import InstallCommandCard from '@/components/InstallCommandCard.astro';
 import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreviewer.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import DraftProjectionStyle from '@/components/DraftProjectionStyle.astro';
@@ -18,32 +17,15 @@ Duostrap Button 保留归档版本的线性渐变、文字阴影、边框与固�
 <PrototypePreviewer
   demoId="demo-duostrap-button"
   initialRuntime="wc"
+  codePanel={false}
   runtimes={['wc', 'react', 'vue', 'vue2']}
 />
 
-## 安装
+## 工作区源码
 
-当前以 Proto UI 工作区源码提供：
+此原型是工作区私有草案，未发布到 npm，安装版 Proto UI CLI 不支持为它生成封装。本页可交互预览直接使用工作区源码，不提供安装版可复制示例。
 
-<InstallCommandCard
-  commands={{
-    npm: 'npx @proto.ui/cli@latest add wc duostrap-button',
-    pnpm: 'pnpm dlx @proto.ui/cli@latest add wc duostrap-button',
-  }}
-  manager="npm"
-/>
-
-将命令中的 `wc` 替换为 `react`、`vue` 或 `vue2`，即可生成对应框架的组件封装。
-
-## 用法
-
-```tsx
-import { BootstrapButton } from '../proto-ui/components/react';
-
-export function Example() {
-  return <BootstrapButton variant="primary">Continue</BootstrapButton>;
-}
-```
+在工作区内使用 `@proto.ui/prototypes-duostrap/button` 入口；构建和主题配置见 [Duostrap README](https://github.com/Proto-UI/Proto-UI/tree/main/packages/prototypes/duostrap)。
 
 - **固定像素尺寸与配色**：完整沿用 Duostrap 的像素内边距、字号与圆角，不随根字号缩放，并在深色宿主中保持经典浅色按钮调色板。
 - **悬停渐变与无障碍**：悬停或聚焦进入时执行经典的 100ms 线性背景位移动画（离开立即复位，减弱动态偏好下自动关闭）；键盘激活、焦点环与禁用语义继承自 [Base Button](../base/button/)。
@@ -57,6 +39,7 @@ export function Example() {
 <PrototypePreviewer
   demoId="demo-duostrap-button-variants"
   initialRuntime="wc"
+  codePanel={false}
   runtimes={['wc', 'react', 'vue', 'vue2']}
 />
 
@@ -67,6 +50,7 @@ export function Example() {
 <PrototypePreviewer
   demoId="demo-duostrap-button-sizes"
   initialRuntime="wc"
+  codePanel={false}
   runtimes={['wc', 'react', 'vue', 'vue2']}
 />
 
@@ -77,6 +61,7 @@ export function Example() {
 <PrototypePreviewer
   demoId="demo-duostrap-button-navbar"
   initialRuntime="wc"
+  codePanel={false}
   runtimes={['wc', 'react', 'vue', 'vue2']}
 />
 
@@ -85,6 +70,7 @@ export function Example() {
 <PrototypePreviewer
   demoId="demo-duostrap-button-with-icon"
   initialRuntime="wc"
+  codePanel={false}
   runtimes={['wc', 'react', 'vue', 'vue2']}
 />
 
@@ -95,6 +81,7 @@ export function Example() {
 <PrototypePreviewer
   demoId="demo-duostrap-button-wrap"
   initialRuntime="wc"
+  codePanel={false}
   runtimes={['wc', 'react', 'vue', 'vue2']}
 />
 
@@ -105,6 +92,7 @@ export function Example() {
 <PrototypePreviewer
   demoId="demo-duostrap-button-disabled"
   initialRuntime="wc"
+  codePanel={false}
   runtimes={['wc', 'react', 'vue', 'vue2']}
 />
 

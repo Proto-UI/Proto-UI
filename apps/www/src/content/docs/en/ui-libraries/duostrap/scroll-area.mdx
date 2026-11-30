@@ -4,7 +4,6 @@ description: 'A scrollable container styled with classic Duostrap 4px borders, r
 ---
 
 import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreviewer.astro';
-import InstallCommandCard from '@/components/InstallCommandCard.astro';
 import DraftProjectionStyle from '@/components/DraftProjectionStyle.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
@@ -18,43 +17,17 @@ Duostrap Scroll Area extends Base's host-owned scroll domain with a classic 4px 
 <PrototypePreviewer
   demoId="demo-duostrap-scroll-area"
   initialRuntime="wc"
+  codePanel={false}
   runtimes={['wc', 'react', 'vue', 'vue2']}
 />
 
-## Installation
+## Workspace source
 
-Available from the workspace source tree and CLI registry:
+This private draft projection is not published on npm, and the installed Proto UI CLI cannot generate its facade. The interactive previews run from workspace source; there is no installed-consumer snippet to copy.
 
-<InstallCommandCard
-  command="npx @proto.ui/cli@latest add wc duostrap-scroll-area"
-  manager="npm"
-/>
+Inside the workspace, use the `@proto.ui/prototypes-duostrap/scroll-area` entry. See the [Duostrap README](https://github.com/Proto-UI/Proto-UI/tree/main/packages/prototypes/duostrap) for local build and theme setup.
 
-Replace `wc` with `react`, `vue`, or `vue2` to generate wrappers for your framework.
-
-## Usage
-
-```ts
-import {
-  BootstrapScrollAreaRoot,
-  BootstrapScrollAreaViewport,
-  BootstrapScrollAreaScrollbar,
-  BootstrapScrollAreaThumb,
-} from '@proto.ui/prototypes-duostrap/scroll-area';
-```
-
-```html
-<duostrap-scroll-area-root class="h-48 w-full max-w-80">
-  <duostrap-scroll-area-viewport>
-    <div class="p-3">Scrollable content here.</div>
-  </duostrap-scroll-area-viewport>
-  <duostrap-scroll-area-scrollbar orientation="vertical">
-    <duostrap-scroll-area-thumb></duostrap-scroll-area-thumb>
-  </duostrap-scroll-area-scrollbar>
-</duostrap-scroll-area-root>
-```
-
-### Composition & Styling
+## Composition & Styling
 
 ```text
 Root
@@ -76,6 +49,7 @@ Mount a vertical scrollbar for compact release lists and archive panels.
 <PrototypePreviewer
   demoId="demo-duostrap-scroll-area-tags"
   initialRuntime="wc"
+  codePanel={false}
   runtimes={['wc', 'react', 'vue', 'vue2']}
 />
 
@@ -86,6 +60,7 @@ Use `orientation="horizontal"` to scroll classic Duostrap thumbnail cards horizo
 <PrototypePreviewer
   demoId="demo-duostrap-scroll-area-horizontal"
   initialRuntime="wc"
+  codePanel={false}
   runtimes={['wc', 'react', 'vue', 'vue2']}
 />
 

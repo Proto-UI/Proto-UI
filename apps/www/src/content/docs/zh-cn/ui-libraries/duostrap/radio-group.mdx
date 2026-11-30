@@ -4,7 +4,6 @@ description: '沿用经典 Duostrap 立体渐变与蓝色焦点光晕的单选�
 ---
 
 import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreviewer.astro';
-import InstallCommandCard from '@/components/InstallCommandCard.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 import DraftProjectionStyle from '@/components/DraftProjectionStyle.astro';
@@ -18,55 +17,15 @@ Duostrap Radio Group 以归档 Duostrap 的内凹浅灰选框、经典蓝渐变�
 <PrototypePreviewer
   demoId="demo-duostrap-radio-group"
   initialRuntime="wc"
+  codePanel={false}
   runtimes={['wc', 'react', 'vue', 'vue2']}
 />
 
-## 安装
+## 工作区源码
 
-将于 `0.3.0-rc.1` 及后续版本中提供。
+此原型是工作区私有草案，未发布到 npm，安装版 Proto UI CLI 不支持为它生成封装。本页可交互预览直接使用工作区源码，不提供安装版可复制示例。
 
-<InstallCommandCard
-  command="npx @proto.ui/cli@latest add wc duostrap-radio-group"
-  manager="npm"
-/>
-
-将命令中的 `wc` 替换为 `react`、`vue` 或 `vue2`，即可生成对应框架的组件代码，或从 `@proto.ui/prototypes-duostrap/radio-group` 导入原型。
-
-## 用法
-
-```tsx
-import {
-  BootstrapLabelRoot,
-  BootstrapRadioGroupIndicator,
-  BootstrapRadioGroupItem,
-  BootstrapRadioGroupRoot,
-} from '../proto-ui/components/react';
-
-export function RadioGroupUsage() {
-  return (
-    <BootstrapRadioGroupRoot defaultValue="comfortable" a11yLabel="Display density">
-      <div className="flex items-center gap-2">
-        <BootstrapRadioGroupItem value="default">
-          <BootstrapRadioGroupIndicator />
-        </BootstrapRadioGroupItem>
-        <BootstrapLabelRoot>Default</BootstrapLabelRoot>
-      </div>
-      <div className="flex items-center gap-2">
-        <BootstrapRadioGroupItem value="comfortable">
-          <BootstrapRadioGroupIndicator />
-        </BootstrapRadioGroupItem>
-        <BootstrapLabelRoot>Comfortable</BootstrapLabelRoot>
-      </div>
-      <div className="flex items-center gap-2">
-        <BootstrapRadioGroupItem value="compact">
-          <BootstrapRadioGroupIndicator />
-        </BootstrapRadioGroupItem>
-        <BootstrapLabelRoot>Compact</BootstrapLabelRoot>
-      </div>
-    </BootstrapRadioGroupRoot>
-  );
-}
-```
+在工作区内使用 `@proto.ui/prototypes-duostrap/radio-group` 入口；构建和主题配置见 [Duostrap README](https://github.com/Proto-UI/Proto-UI/tree/main/packages/prototypes/duostrap)。
 
 ### 样式与无障碍
 
@@ -83,6 +42,7 @@ export function RadioGroupUsage() {
 <PrototypePreviewer
   demoId="demo-duostrap-radio-group-description"
   initialRuntime="wc"
+  codePanel={false}
   runtimes={['wc', 'react', 'vue', 'vue2']}
 />
 
@@ -93,6 +53,7 @@ export function RadioGroupUsage() {
 <PrototypePreviewer
   demoId="demo-duostrap-radio-group-choice-card"
   initialRuntime="wc"
+  codePanel={false}
   runtimes={['wc', 'react', 'vue', 'vue2']}
 />
 
@@ -103,6 +64,7 @@ export function RadioGroupUsage() {
 <PrototypePreviewer
   demoId="demo-duostrap-radio-group-fieldset"
   initialRuntime="wc"
+  codePanel={false}
   runtimes={['wc', 'react', 'vue', 'vue2']}
 />
 
@@ -113,6 +75,7 @@ export function RadioGroupUsage() {
 <PrototypePreviewer
   demoId="demo-duostrap-radio-group-disabled"
   initialRuntime="wc"
+  codePanel={false}
   runtimes={['wc', 'react', 'vue', 'vue2']}
 />
 
@@ -123,6 +86,7 @@ export function RadioGroupUsage() {
 <PrototypePreviewer
   demoId="demo-duostrap-radio-group-invalid"
   initialRuntime="wc"
+  codePanel={false}
   runtimes={['wc', 'react', 'vue', 'vue2']}
 />
 

@@ -3,7 +3,6 @@ title: 'Duostrap Button'
 description: 'A button styled with archived Duostrap gradients, pixel metrics, borders, and inset shadows.'
 ---
 
-import InstallCommandCard from '@/components/InstallCommandCard.astro';
 import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreviewer.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import DraftProjectionStyle from '@/components/DraftProjectionStyle.astro';
@@ -18,32 +17,15 @@ Duostrap Button preserves the archived linear gradients, text shadows, borders, 
 <PrototypePreviewer
   demoId="demo-duostrap-button"
   initialRuntime="wc"
+  codePanel={false}
   runtimes={['wc', 'react', 'vue', 'vue2']}
 />
 
-## Installation
+## Workspace source
 
-Currently available from workspace source:
+This private draft projection is not published on npm, and the installed Proto UI CLI cannot generate its facade. The interactive previews run from workspace source; there is no installed-consumer snippet to copy.
 
-<InstallCommandCard
-  commands={{
-    npm: 'npx @proto.ui/cli@latest add wc duostrap-button',
-    pnpm: 'pnpm dlx @proto.ui/cli@latest add wc duostrap-button',
-  }}
-  manager="npm"
-/>
-
-Replace `wc` with `react`, `vue`, or `vue2` to generate the facade for your framework.
-
-## Usage
-
-```tsx
-import { BootstrapButton } from '../proto-ui/components/react';
-
-export function Example() {
-  return <BootstrapButton variant="primary">Continue</BootstrapButton>;
-}
-```
+Inside the workspace, use the `@proto.ui/prototypes-duostrap/button` entry. See the [Duostrap README](https://github.com/Proto-UI/Proto-UI/tree/main/packages/prototypes/duostrap) for local build and theme setup.
 
 - **Fixed pixel metrics & palette**: Preserves Duostrap pixel padding, font sizes, and border radii independent of root font scaling, keeping its classic light palette even in dark hosts.
 - **Hover motion & accessibility**: Applies the classic 100ms linear `background-position` entry transition on hover or focus (resetting immediately on leave and respecting reduced motion). Keyboard activation, focus-visible rings, and disabled semantics come from [Base Button](../base/button/).
@@ -57,6 +39,7 @@ All seven classic Duostrap variants: `default`, `primary`, `info`, `success`, `w
 <PrototypePreviewer
   demoId="demo-duostrap-button-variants"
   initialRuntime="wc"
+  codePanel={false}
   runtimes={['wc', 'react', 'vue', 'vue2']}
 />
 
@@ -67,6 +50,7 @@ Four fixed-pixel sizes (`large`, `default`, `small`, and `mini`), each retaining
 <PrototypePreviewer
   demoId="demo-duostrap-button-sizes"
   initialRuntime="wc"
+  codePanel={false}
   runtimes={['wc', 'react', 'vue', 'vue2']}
 />
 
@@ -77,6 +61,7 @@ Set `colorContext="navbar"` for transparent resting commands over a blue or dark
 <PrototypePreviewer
   demoId="demo-duostrap-button-navbar"
   initialRuntime="wc"
+  codePanel={false}
   runtimes={['wc', 'react', 'vue', 'vue2']}
 />
 
@@ -85,6 +70,7 @@ Set `colorContext="navbar"` for transparent resting commands over a blue or dark
 <PrototypePreviewer
   demoId="demo-duostrap-button-with-icon"
   initialRuntime="wc"
+  codePanel={false}
   runtimes={['wc', 'react', 'vue', 'vue2']}
 />
 
@@ -95,6 +81,7 @@ Enable `wrap` so long labels grow vertically within narrow containers instead of
 <PrototypePreviewer
   demoId="demo-duostrap-button-wrap"
   initialRuntime="wc"
+  codePanel={false}
   runtimes={['wc', 'react', 'vue', 'vue2']}
 />
 
@@ -105,6 +92,7 @@ Disabled buttons flatten the gradient, drop opacity to `0.65`, and suppress poin
 <PrototypePreviewer
   demoId="demo-duostrap-button-disabled"
   initialRuntime="wc"
+  codePanel={false}
   runtimes={['wc', 'react', 'vue', 'vue2']}
 />
 
