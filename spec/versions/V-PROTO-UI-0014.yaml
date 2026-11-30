@@ -1,7 +1,7 @@
 id: V-PROTO-UI-0014
 type: version
 title: Proto UI 0.3.0-rc.1
-status: draft
+status: active
 since: 0.3.0-rc.1
 summary: First numbered release candidate on the 0.3 line, shipping all 47 public @proto.ui packages with Vue 2 support, expanded Base search/menu capabilities, four-family visual projections, and the Duostrap rebrand.
 statement:
@@ -14,6 +14,9 @@ release:
   npmDistTag: next
   packageVersionPolicy: exact
   packageScope: public-@proto.ui
+  publishedAt: 2026-11-30T01:15:43Z
+  commit: f88635bedfae3b476b1db9cd9f2b61cf47af0d7a
+  specSnapshotDigest: sha256:fcb8c2d8456f4fa61b38fd7dd85ae6ad41b4b20d5ea1a3aae814e2fe65021b34
 dependsOn:
   decisions:
     - D-GLOBAL-RELEASE-VERSION-0001
@@ -47,6 +50,9 @@ revisions:
   - version: 0.3.0-rc.1
     change: introduced
     summary: Prepared Proto UI 0.3.0-rc.1 release candidate identity across all 47 public packages after merging all 6 Base search/menu capability slices and 4-family visual projections.
+  - version: 0.3.0-rc.1
+    change: updated
+    summary: Activated after publishing all 47 public packages at 0.3.0-rc.1 on npm next, tagging v0.3.0-rc.1 on f88635be, and verifying the GitHub prerelease and immutable spec snapshot.
 tags:
   - release
   - prerelease
