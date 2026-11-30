@@ -323,6 +323,7 @@ implementations:
       - The normalization passes inline an expression call chain, fold a literal branch and drop unreached behaviors. Their result validates as semantic IR, which the React and GPUI entries both consume.
       - Structuring recovers early return, presence and match from the CFG. React output for an authored chip and a controlled toggle has no labeled block and renders the same markup as the reference lowering.
       - Each of the five target descriptions realizes every capability and gives a reason exactly when a realization is not native.
+      - One analysis reports reached behaviors with their read, write and effect sets through callees. The React printer reads it; the Rust generator still derives the same facts itself.
       - This entry covers these parts of CASE-NATIVE only. Host state, the size, allocation and update measurements and the handwritten baselines are not implemented, and no generated-consumer route is marked passing.
   - id: shared-source-consumers
     kind: workspace-check

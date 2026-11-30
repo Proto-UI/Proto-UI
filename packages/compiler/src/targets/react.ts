@@ -26,7 +26,7 @@ export function emitReact(
   const { ir, reached } = lowered;
   checkReactChildTopology(ir);
   const unit = new ReactUnit(ir, reached, options.bindings);
-  const programs = [ir, ...ir.components].map(body => new ReactProgram(unit, body, lowered.behaviors.get(body.id)));
+  const programs = [ir, ...ir.components].map(body => new ReactProgram(unit, body, lowered.facts.get(body.id)!, lowered.behaviors.get(body.id)));
   const channels = unit.channels();
   const declarations = programs.flatMap(program => [
     ...publicSurface(program),
