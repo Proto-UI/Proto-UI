@@ -15,11 +15,11 @@ lifecycleRationale:
 summary: Map explicit declarations, instance initialization, pure reads, actions, Context and owned tasks onto the accepted foundation without changing its semantics.
 statement:
   zh-CN: >-
-    @proto.ui/core/authoring 是本合同选定、尚未实现的 0.4 导出面，不改变现有 @proto.ui/core 的历史 Runtime/Adapter 含义。源码通过真实绑定解析获得语义；API 拼写不许可只认某种语法外形。作者输入、Adapter 与 compiler 共同迁移，不能以仅有声明的 .d.ts、伪运行时或内部文档代替实现。本合同仅将 foundation 中既定语义映射为可审查的输入，不开放第二套语言语义。
+    @proto.ui/core/authoring 是本合同选定、尚未实现的 0.4 导出面，不改变现有 @proto.ui/core 的历史 Runtime/Adapter 含义。源码通过真实绑定解析获得语义；API 拼写不许可只认某种语法外形。作者输入、Adapter 与 compiler 共同迁移，不能以仅有声明的 .d.ts、伪运行时或内部文档代替实现。本合同是 0.4 作者拼写及其专属边界行为的规范来源；与拼写无关的语义由 foundation 决定，两者不一致时以 foundation 为准。
 
 
   en: >-
-    @proto.ui/core/authoring is the selected, not-yet-implemented 0.4 export surface. It does not change the historical Runtime/Adapter meaning of @proto.ui/core. Resolved bindings determine semantics; these API spellings do not authorize syntax-shape-only recognition. Source, Adapter and compiler migrate together, and declaration-only .d.ts files, a mock runtime or internal prose cannot substitute for implementation. This contract maps the accepted foundation into reviewable input rather than introducing a second language semantics.
+    @proto.ui/core/authoring is the selected, not-yet-implemented 0.4 export surface. It does not change the historical Runtime/Adapter meaning of @proto.ui/core. Resolved bindings determine semantics; these API spellings do not authorize syntax-shape-only recognition. Source, Adapter and compiler migrate together, and declaration-only .d.ts files, a mock runtime or internal prose cannot substitute for implementation. This contract is the normative owner of the 0.4 authoring spellings and of the boundary behavior specific to them. Spelling-independent semantics belong to the foundation, which governs if the two disagree.
 
 
 criteria:
@@ -30,7 +30,7 @@ criteria:
 
   - id: C-COMPILER-AUTHORING-0001-PROPS
     text: >-
-      def.props.define(schema) returns a record of typed readonly prop handles. In this surface a field declares its type, any default, or optional:true; optional fields expose Presence<T> as { kind: 'omitted' } or { kind: 'present', value: T }, distinct from a business Option value. A controlled optional field may declare controlMode:'fixed-instance': presence at instance creation selects the declared mode, later values may change within that mode, and a presence change is rejected at the typed input boundary rather than silently switching owner. A new instance may choose another mode. This is the examples' explicit schema policy, not a ban on other separately declared transition policies. Runtime handle reads use the current phase view, never incidental JavaScript object-property presence.
+      def.props.define(schema) returns a record of typed readonly prop handles. In this surface a field declares its type, any default, or optional:true; optional fields expose Presence<T> as { kind: 'omitted' } or { kind: 'present', value: T }, distinct from a business Option<T>, which is { kind: 'none' } or { kind: 'some', value: T }. null and undefined are not values in this surface. A controlled optional field may declare controlMode:'fixed-instance': presence at instance creation selects the declared mode, later values may change within that mode, and a presence change is rejected at the typed input boundary rather than silently switching owner. A new instance may choose another mode. This is the examples' explicit schema policy, not a ban on other separately declared transition policies. Runtime handle reads use the current phase view, never incidental JavaScript object-property presence.
 
 
   - id: C-COMPILER-AUTHORING-0001-INIT
@@ -40,7 +40,7 @@ criteria:
 
   - id: C-COMPILER-AUTHORING-0001-DERIVE
     text: >-
-      def.derive(name, read => value) declares a readonly derived handle. read.get handles props, state, other derived values and consumed Context under the current consistent view. Reads through helpers contribute dependencies; conservative invalidation may repeat pure computation without introducing actions, host commands or task starts. Derived reads within an action observe that segment's pending writes. A string literal must be well-formed Unicode, so a literal containing an unpaired surrogate escape is source-invalid; text operations, conversions, comparisons and assertions retain their foundation rules, with no blanket prohibition on all as or == spellings. equals(left, right) from @proto.ui/core/authoring is the explicit structural comparison for records, lists, Presence and Result values; operator equality remains the spelling for bool, number, text and handles. Handle identity comes from the declaration or constructor that created the handle, such as createContextKey, never from a data field; a record with a field named __brand is ordinary record data and compares structurally.
+      def.derive(name, read => value) declares a readonly derived handle. read.get handles props, state, other derived values and consumed Context under the current consistent view. Reads through helpers contribute dependencies; conservative invalidation may repeat pure computation without introducing actions, host commands or task starts. Derived reads within an action observe that segment's pending writes. A string literal must be well-formed Unicode, so a literal containing an unpaired surrogate escape is source-invalid; text operations, conversions, comparisons and assertions retain their foundation rules; as and == are judged by their operand types and origins, never by spelling. equals(left, right) from @proto.ui/core/authoring is the explicit structural comparison for records, lists, Option, Presence and Result values. Operator equality is the spelling for bool, number, text and handles: ===, !==, and == or != between operands of one common scalar type, as the foundation's EQUALITY criterion defines. Handle identity comes from the declaration or constructor that created the handle, such as createContextKey, never from a data field; a record with a field named __brand is ordinary record data and compares structurally.
 
 
   - id: C-COMPILER-AUTHORING-0001-ACTIONS
@@ -95,4 +95,7 @@ revisions:
   - version: 0.4.0
     change: revised
     summary: Add equals(left, right) as the explicit structural comparison for composite values, and state that handle identity comes from creation rather than a __brand data field, and that string literals with unpaired surrogates are source-invalid rather than asserting every literal is well-formed.
+  - version: 0.4.0
+    change: revised
+    summary: State that this contract normatively owns the authoring spellings and their boundary behavior, define the Option<T> representation and its coverage by equals, and bind == and != to the foundation's operand rule.
 tags: [compiler, authoring, language, migration, controlled, context, async]
