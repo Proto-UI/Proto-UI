@@ -418,6 +418,7 @@ implementations:
       - State is private fields, an input is an accessor pair, a public action is a method, a signal leaves as a CustomEvent, and one microtask after a commit patches the DOM once.
       - A prop, projection or action that would replace a member of HTMLElement is refused with a host-name diagnostic, and so is a body with a task, Context, a created hook or a child component.
       - The synchronous lifecycle cases exercise the authored Toggle and Badge plus direct-IR projections. Chromium preserves a same-turn move and pre-connection state, retires actions and projections after the latest disconnect checkpoint, and starts fresh state on reconnect. Old DOM listeners and queued patches stay with the withdrawn view.
+      - A CLI-generated Badge adopts writable input properties assigned before automatic connected upgrade or explicit detached upgrade. Subsequent writes update the same view through the generated accessors.
       - A native case checks two ordered CustomEvents. Both listeners observe the committed fields, reentry from the first waits for the second, and a failed action publishes neither fields nor events.
       - This entry provides bounded synchronous segment and element lifetime evidence. The full web-component-generated-consumer route remains missing.
   - id: shared-source-consumers

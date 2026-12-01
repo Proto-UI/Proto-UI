@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { copyFile, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -38,8 +39,24 @@ test('Web Components print resolved segments on private fields and observe the s
   // The authored Toggle prints and type-checks too.
   const toggle = authoredSource('controlled-toggle.proto.ts.txt', 'ControlledToggle');
   await writeFile(path.join(directory, 'ControlledToggle.ts'), emitWebComponents(toggle.component));
-  const badge = authoredSource('readonly-badge.proto.ts.txt', 'AuthoringBadge');
-  await writeFile(path.join(directory, 'AuthoringBadge.ts'), emitWebComponents(badge.component));
+  const badge = spawnSync(
+    process.execPath,
+    [
+      fileURLToPath(new URL('../src/cli-entry.mjs', import.meta.url)),
+      'compile',
+      fileURLToPath(
+        new URL('../../../internal/compiler/examples/readonly-badge.proto.ts.txt', import.meta.url)
+      ),
+      '--target',
+      'web-components',
+      '--name',
+      'Reflect',
+      '--out',
+      path.join(directory, 'AuthoringBadge.ts'),
+    ],
+    { encoding: 'utf8' }
+  );
+  assert.equal(badge.status, 0, badge.stderr);
   // An element shares its namespace with the platform. `prefix` is already a
   // member of every Element, so a prop of that name is refused, not overwritten.
   assert.throws(
@@ -113,6 +130,23 @@ test('Web Components print resolved segments on private fields and observe the s
   await t.test('ordered signals observe committed state before a queued reentry', () =>
     assertOrderedLedger(page)
   );
+  await t.test('CLI-generated Web Components keep typed inputs across native upgrade', async () => {
+    const { detachedOwn, first, later } = await page.evaluate(() =>
+      window.ledgerTrace.propertyUpgrade()
+    );
+    assert.equal(detachedOwn, false);
+    assert.deepEqual(first, [
+      { own: false, text: 'before definition', color: 'red' },
+      { own: false, text: 'before explicit upgrade', color: '' },
+      { own: false, text: 'after definition', color: 'red' },
+    ]);
+    assert.deepEqual(later, [
+      { own: false, text: 'updated after definition', color: 'red' },
+      { own: false, text: 'updated after explicit upgrade', color: '' },
+      { own: false, text: 'updated control', color: 'red' },
+    ]);
+    assert.deepEqual(errors, []);
+  });
   assert.deepEqual(errors, []);
 
   await t.test(
