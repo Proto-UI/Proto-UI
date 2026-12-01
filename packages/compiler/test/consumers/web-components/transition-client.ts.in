@@ -1,0 +1,94 @@
+import { DisposedInstanceError } from '@proto.ui/compiler/support/actions';
+import { AuthoringTransition } from './AuthoringTransition';
+import {
+  enqueueTimerCancellable,
+  observeTimerAbort,
+  settleTimer,
+  timerHistory,
+} from './transition-timer';
+
+customElements.define('proto-transition', AuthoringTransition);
+const first = document.createElement('section');
+const second = document.createElement('section');
+document.body.append(first, second);
+const checkpoint = () => new Promise<void>((resolve) => queueMicrotask(resolve));
+
+let current: AuthoringTransition;
+let saved: AuthoringTransition;
+let reconnectOnAbort = false;
+let retired: ReturnType<typeof probe> | undefined;
+const starts: { generation: number; phase: string; text: string | null; timers: number }[] = [];
+
+function probe(element: AuthoringTransition) {
+  let readPhase: string;
+  try {
+    readPhase = element.phase;
+  } catch (error) {
+    if (!(error instanceof DisposedInstanceError)) throw error;
+    readPhase = 'disposed';
+  }
+  return { enter: element.enter().status, readPhase };
+}
+
+observeTimerAbort(() => {
+  if (!reconnectOnAbort) return;
+  reconnectOnAbort = false;
+  retired = probe(current);
+  second.append(current);
+});
+
+async function mount(appear: boolean, _key: string) {
+  current?.remove();
+  await checkpoint();
+  const element = document.createElement('proto-transition') as AuthoringTransition;
+  element.appear = appear;
+  element.addEventListener('beforeenter', (event) => {
+    starts.push({
+      generation: (event as CustomEvent<{ generation: number }>).detail.generation,
+      phase: element.phase,
+      text: element.firstElementChild?.textContent ?? null,
+      timers: timerHistory().length,
+    });
+  });
+  current = element;
+  first.append(current);
+  await checkpoint();
+}
+
+Object.assign(window, {
+  transitionTrace: {
+    mount,
+    replace: (key: string, appear: boolean) => mount(appear, key),
+    enter: () => current.enter().status,
+    remember: () => {
+      saved = current;
+    },
+    callSaved: () => probe(saved),
+    snapshot: () => ({
+      phase: current.phase,
+      generation: current.generation,
+      text: current.firstElementChild?.textContent,
+    }),
+    enqueueTimer: enqueueTimerCancellable,
+    settleTimer,
+    timers: timerHistory,
+    starts: () => starts,
+    async move() {
+      const root = current.firstElementChild;
+      second.append(current);
+      await checkpoint();
+      return current.firstElementChild === root;
+    },
+    async retireAndReconnect() {
+      const root = current.firstElementChild;
+      reconnectOnAbort = true;
+      current.remove();
+      await checkpoint();
+      return {
+        retired,
+        connected: current.isConnected,
+        newView: current.firstElementChild !== root,
+      };
+    },
+  },
+});
