@@ -1,9 +1,89 @@
 import type { Prototype } from '@proto.ui/core';
 import { registerPrototype } from './registry';
 
+const menuParts = {
+  root: 'Root',
+  trigger: 'Trigger',
+  content: 'Content',
+  item: 'Item',
+  group: 'Group',
+  label: 'Label',
+  separator: 'Separator',
+  'checkbox-item': 'CheckboxItem',
+  'radio-group': 'RadioGroup',
+  'radio-item': 'RadioItem',
+  sub: 'Sub',
+  'sub-trigger': 'SubTrigger',
+  'sub-content': 'SubContent',
+} as const;
+
+type MenuPrefix = 'menubar' | 'contextMenu';
+type MenuSuffix = (typeof menuParts)[keyof typeof menuParts];
+
+function menuLoaders<P extends MenuPrefix>(
+  id: string,
+  prefix: P,
+  load: () => Promise<Record<`${P}${MenuSuffix}`, Prototype<any, any>>>
+): Record<string, () => Promise<void>> {
+  return Object.fromEntries(
+    Object.entries(menuParts).map(([part, suffix]) => {
+      const key = `${id}-${part}`;
+      return [
+        key,
+        async () => {
+          const module = await load();
+          registerExactPrototype(key, module[`${prefix}${suffix}`]);
+        },
+      ];
+    })
+  );
+}
+
 // Explicit source slices. This registry does not confer catalog or release admission.
 // Runtime-selected preview loaders keep unselected source families out of eager initialization.
 export const finfPrototypeModules: Record<string, () => Promise<void>> = {
+  ...menuLoaders('base-menubar', 'menubar', () => import('@proto.ui/prototypes-base/menubar')),
+  ...menuLoaders('shadcn-menubar', 'menubar', () => import('@proto.ui/prototypes-shadcn/menubar')),
+  ...menuLoaders(
+    'brutalist-menubar',
+    'menubar',
+    () => import('@proto.ui/prototypes-brutalist/menubar')
+  ),
+  ...menuLoaders(
+    'duostrap-menubar',
+    'menubar',
+    () => import('@proto.ui/prototypes-duostrap/menubar')
+  ),
+  ...menuLoaders(
+    'liquid-glass-menubar',
+    'menubar',
+    () => import('@proto.ui/prototypes-liquid-glass/menubar')
+  ),
+  ...menuLoaders(
+    'base-context-menu',
+    'contextMenu',
+    () => import('@proto.ui/prototypes-base/context-menu')
+  ),
+  ...menuLoaders(
+    'shadcn-context-menu',
+    'contextMenu',
+    () => import('@proto.ui/prototypes-shadcn/context-menu')
+  ),
+  ...menuLoaders(
+    'brutalist-context-menu',
+    'contextMenu',
+    () => import('@proto.ui/prototypes-brutalist/context-menu')
+  ),
+  ...menuLoaders(
+    'duostrap-context-menu',
+    'contextMenu',
+    () => import('@proto.ui/prototypes-duostrap/context-menu')
+  ),
+  ...menuLoaders(
+    'liquid-glass-context-menu',
+    'contextMenu',
+    () => import('@proto.ui/prototypes-liquid-glass/context-menu')
+  ),
   'brutalist-slider-values-root': async () => {
     const module = await import('@proto.ui/prototypes-brutalist/slider');
     registerExactPrototype('brutalist-slider-values-root', module.sliderValuesRoot);
@@ -1655,86 +1735,6 @@ export const finfPrototypeModules: Record<string, () => Promise<void>> = {
     const module = await import('@proto.ui/prototypes-liquid-glass/command');
     registerExactPrototype('liquid-glass-command-empty', module.commandEmpty);
   },
-  'base-menubar-root': async () => {
-    const module = await import('@proto.ui/prototypes-base/menubar');
-    registerExactPrototype('base-menubar-root', module.menubarRoot);
-  },
-  'base-menubar-trigger': async () => {
-    const module = await import('@proto.ui/prototypes-base/menubar');
-    registerExactPrototype('base-menubar-trigger', module.menubarTrigger);
-  },
-  'base-menubar-content': async () => {
-    const module = await import('@proto.ui/prototypes-base/menubar');
-    registerExactPrototype('base-menubar-content', module.menubarContent);
-  },
-  'base-menubar-item': async () => {
-    const module = await import('@proto.ui/prototypes-base/menubar');
-    registerExactPrototype('base-menubar-item', module.menubarItem);
-  },
-  'shadcn-menubar-root': async () => {
-    const module = await import('@proto.ui/prototypes-shadcn/menubar');
-    registerExactPrototype('shadcn-menubar-root', module.menubarRoot);
-  },
-  'shadcn-menubar-trigger': async () => {
-    const module = await import('@proto.ui/prototypes-shadcn/menubar');
-    registerExactPrototype('shadcn-menubar-trigger', module.menubarTrigger);
-  },
-  'shadcn-menubar-content': async () => {
-    const module = await import('@proto.ui/prototypes-shadcn/menubar');
-    registerExactPrototype('shadcn-menubar-content', module.menubarContent);
-  },
-  'shadcn-menubar-item': async () => {
-    const module = await import('@proto.ui/prototypes-shadcn/menubar');
-    registerExactPrototype('shadcn-menubar-item', module.menubarItem);
-  },
-  'brutalist-menubar-root': async () => {
-    const module = await import('@proto.ui/prototypes-brutalist/menubar');
-    registerExactPrototype('brutalist-menubar-root', module.menubarRoot);
-  },
-  'brutalist-menubar-trigger': async () => {
-    const module = await import('@proto.ui/prototypes-brutalist/menubar');
-    registerExactPrototype('brutalist-menubar-trigger', module.menubarTrigger);
-  },
-  'brutalist-menubar-content': async () => {
-    const module = await import('@proto.ui/prototypes-brutalist/menubar');
-    registerExactPrototype('brutalist-menubar-content', module.menubarContent);
-  },
-  'brutalist-menubar-item': async () => {
-    const module = await import('@proto.ui/prototypes-brutalist/menubar');
-    registerExactPrototype('brutalist-menubar-item', module.menubarItem);
-  },
-  'duostrap-menubar-root': async () => {
-    const module = await import('@proto.ui/prototypes-duostrap/menubar');
-    registerExactPrototype('duostrap-menubar-root', module.menubarRoot);
-  },
-  'duostrap-menubar-trigger': async () => {
-    const module = await import('@proto.ui/prototypes-duostrap/menubar');
-    registerExactPrototype('duostrap-menubar-trigger', module.menubarTrigger);
-  },
-  'duostrap-menubar-content': async () => {
-    const module = await import('@proto.ui/prototypes-duostrap/menubar');
-    registerExactPrototype('duostrap-menubar-content', module.menubarContent);
-  },
-  'duostrap-menubar-item': async () => {
-    const module = await import('@proto.ui/prototypes-duostrap/menubar');
-    registerExactPrototype('duostrap-menubar-item', module.menubarItem);
-  },
-  'liquid-glass-menubar-root': async () => {
-    const module = await import('@proto.ui/prototypes-liquid-glass/menubar');
-    registerExactPrototype('liquid-glass-menubar-root', module.menubarRoot);
-  },
-  'liquid-glass-menubar-trigger': async () => {
-    const module = await import('@proto.ui/prototypes-liquid-glass/menubar');
-    registerExactPrototype('liquid-glass-menubar-trigger', module.menubarTrigger);
-  },
-  'liquid-glass-menubar-content': async () => {
-    const module = await import('@proto.ui/prototypes-liquid-glass/menubar');
-    registerExactPrototype('liquid-glass-menubar-content', module.menubarContent);
-  },
-  'liquid-glass-menubar-item': async () => {
-    const module = await import('@proto.ui/prototypes-liquid-glass/menubar');
-    registerExactPrototype('liquid-glass-menubar-item', module.menubarItem);
-  },
   'base-navigation-menu-root': async () => {
     const module = await import('@proto.ui/prototypes-base/navigation-menu');
     registerExactPrototype('base-navigation-menu-root', module.navigationMenuRoot);
@@ -1834,86 +1834,6 @@ export const finfPrototypeModules: Record<string, () => Promise<void>> = {
   'liquid-glass-navigation-menu-link': async () => {
     const module = await import('@proto.ui/prototypes-liquid-glass/navigation-menu');
     registerExactPrototype('liquid-glass-navigation-menu-link', module.navigationMenuLink);
-  },
-  'base-context-menu-root': async () => {
-    const module = await import('@proto.ui/prototypes-base/context-menu');
-    registerExactPrototype('base-context-menu-root', module.contextMenuRoot);
-  },
-  'base-context-menu-trigger': async () => {
-    const module = await import('@proto.ui/prototypes-base/context-menu');
-    registerExactPrototype('base-context-menu-trigger', module.contextMenuTrigger);
-  },
-  'base-context-menu-content': async () => {
-    const module = await import('@proto.ui/prototypes-base/context-menu');
-    registerExactPrototype('base-context-menu-content', module.contextMenuContent);
-  },
-  'base-context-menu-item': async () => {
-    const module = await import('@proto.ui/prototypes-base/context-menu');
-    registerExactPrototype('base-context-menu-item', module.contextMenuItem);
-  },
-  'shadcn-context-menu-root': async () => {
-    const module = await import('@proto.ui/prototypes-shadcn/context-menu');
-    registerExactPrototype('shadcn-context-menu-root', module.contextMenuRoot);
-  },
-  'shadcn-context-menu-trigger': async () => {
-    const module = await import('@proto.ui/prototypes-shadcn/context-menu');
-    registerExactPrototype('shadcn-context-menu-trigger', module.contextMenuTrigger);
-  },
-  'shadcn-context-menu-content': async () => {
-    const module = await import('@proto.ui/prototypes-shadcn/context-menu');
-    registerExactPrototype('shadcn-context-menu-content', module.contextMenuContent);
-  },
-  'shadcn-context-menu-item': async () => {
-    const module = await import('@proto.ui/prototypes-shadcn/context-menu');
-    registerExactPrototype('shadcn-context-menu-item', module.contextMenuItem);
-  },
-  'brutalist-context-menu-root': async () => {
-    const module = await import('@proto.ui/prototypes-brutalist/context-menu');
-    registerExactPrototype('brutalist-context-menu-root', module.contextMenuRoot);
-  },
-  'brutalist-context-menu-trigger': async () => {
-    const module = await import('@proto.ui/prototypes-brutalist/context-menu');
-    registerExactPrototype('brutalist-context-menu-trigger', module.contextMenuTrigger);
-  },
-  'brutalist-context-menu-content': async () => {
-    const module = await import('@proto.ui/prototypes-brutalist/context-menu');
-    registerExactPrototype('brutalist-context-menu-content', module.contextMenuContent);
-  },
-  'brutalist-context-menu-item': async () => {
-    const module = await import('@proto.ui/prototypes-brutalist/context-menu');
-    registerExactPrototype('brutalist-context-menu-item', module.contextMenuItem);
-  },
-  'duostrap-context-menu-root': async () => {
-    const module = await import('@proto.ui/prototypes-duostrap/context-menu');
-    registerExactPrototype('duostrap-context-menu-root', module.contextMenuRoot);
-  },
-  'duostrap-context-menu-trigger': async () => {
-    const module = await import('@proto.ui/prototypes-duostrap/context-menu');
-    registerExactPrototype('duostrap-context-menu-trigger', module.contextMenuTrigger);
-  },
-  'duostrap-context-menu-content': async () => {
-    const module = await import('@proto.ui/prototypes-duostrap/context-menu');
-    registerExactPrototype('duostrap-context-menu-content', module.contextMenuContent);
-  },
-  'duostrap-context-menu-item': async () => {
-    const module = await import('@proto.ui/prototypes-duostrap/context-menu');
-    registerExactPrototype('duostrap-context-menu-item', module.contextMenuItem);
-  },
-  'liquid-glass-context-menu-root': async () => {
-    const module = await import('@proto.ui/prototypes-liquid-glass/context-menu');
-    registerExactPrototype('liquid-glass-context-menu-root', module.contextMenuRoot);
-  },
-  'liquid-glass-context-menu-trigger': async () => {
-    const module = await import('@proto.ui/prototypes-liquid-glass/context-menu');
-    registerExactPrototype('liquid-glass-context-menu-trigger', module.contextMenuTrigger);
-  },
-  'liquid-glass-context-menu-content': async () => {
-    const module = await import('@proto.ui/prototypes-liquid-glass/context-menu');
-    registerExactPrototype('liquid-glass-context-menu-content', module.contextMenuContent);
-  },
-  'liquid-glass-context-menu-item': async () => {
-    const module = await import('@proto.ui/prototypes-liquid-glass/context-menu');
-    registerExactPrototype('liquid-glass-context-menu-item', module.contextMenuItem);
   },
   'base-progress-root': async () => {
     const module = await import('@proto.ui/prototypes-base/progress');
