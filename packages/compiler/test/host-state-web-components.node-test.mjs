@@ -33,6 +33,8 @@ test('Web Components print resolved segments on private fields and observe the s
   // The authored Toggle prints and type-checks too.
   const toggle = authoredSource('controlled-toggle.proto.ts.txt', 'ControlledToggle');
   await writeFile(path.join(directory, 'ControlledToggle.ts'), emitWebComponents(toggle.component));
+  const badge = authoredSource('readonly-badge.proto.ts.txt', 'AuthoringBadge');
+  await writeFile(path.join(directory, 'AuthoringBadge.ts'), emitWebComponents(badge.component));
   // An element shares its namespace with the platform. `prefix` is already a
   // member of every Element, so a prop of that name is refused, not overwritten.
   assert.throws(
@@ -103,6 +105,45 @@ test('Web Components print resolved segments on private fields and observe the s
   }
   assert.deepEqual(JSON.parse(JSON.stringify(seen)), trace.expected);
   assert.deepEqual(errors, []);
+
+  await t.test(
+    'Web Components retain a synchronous move and retire only the current disconnect',
+    async () => {
+      assert.deepEqual(await page.evaluate(() => window.ledgerTrace.toggleLifetime()), {
+        staleConnection: { rendered: false, paints: [] },
+        beforeFirstConnection: true,
+        firstConnection: {
+          action: 'committed',
+          active: true,
+          connections: [false, true],
+          paints: [true],
+        },
+        moved: { active: true, sameButton: true, changes: [true] },
+        checkpointAction: 'committed',
+        retiredAction: 'disposed',
+        retiredActive: 'disposed',
+        retiredChanges: [true, false],
+        detachedPatches: 0,
+        reconnected: { active: true, newButton: true },
+        active: false,
+        controlledReconnect: true,
+        changes: [true, false, false],
+      });
+      assert.deepEqual(errors, []);
+    }
+  );
+
+  await t.test(
+    'Web Components revoke projected reads even without an input read or action lease',
+    async () => {
+      const actual = await page.evaluate(() => window.ledgerTrace.projectionRetirement());
+      assert.ok(actual.before.count > 0);
+      assert.equal(actual.before.label, 'working');
+      assert.deepEqual(actual.retired, { count: 'disposed', label: 'disposed' });
+      assert.deepEqual(actual.reconnected, { count: 0, label: 'reconnected' });
+      assert.deepEqual(errors, []);
+    }
+  );
 
   // A body this target does not cover yet is refused with its reason.
   assert.throws(
