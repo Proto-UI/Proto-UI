@@ -5,6 +5,7 @@ import { unsupportedHostName } from '../validation/diagnostic.ts';
 import { Names, arrow, atSource, block, call, constDecl, f, id, key, member, object, param, property, semanticExport, signature, str, typeRef, valueType } from '../typescript/ast.ts';
 import { emitValueBehavior, invoke, type Environment } from '../typescript/behavior.ts';
 import { hostEvent, type SegmentTarget } from '../typescript/module.ts';
+import { nativeTaskDeclarations, nativeTaskGroups, NATIVE_TASK_LOCALS, retireNativeTasks } from '../typescript/native-tasks.ts';
 import type { TsProgram } from '../typescript/program.ts';
 import { printSegment, type SegmentHost } from '../typescript/segments.ts';
 import { fixedCheck, hasInputs, readAppearanceInput, readHostInput } from '../typescript/surface.ts';
@@ -35,13 +36,14 @@ function elementHost(): TsHost {
     target: 'web-components',
     label: 'custom element',
     modules: {
-      '@proto.ui/compiler/support/actions': ['ActionDispatch', 'ActionFailure', 'DisposedInstanceError', 'InputLease', 'LiveInputs', 'dispatchAction', 'observeNativeAction', 'sendSignals'],
+      '@proto.ui/compiler/support/actions': ['ActionDispatch', 'ActionFailure', 'DisposedInstanceError', 'InputLease', 'LiveInputs', 'dispatchAction', 'finishAction', 'observeNativeAction', 'sendSignals'],
+      '@proto.ui/compiler/support/owned-tasks': ['OwnedTaskGroup', 'TaskControl', 'TaskExit', 'checkTaskResult', 'observeNativeTask'],
       '@proto.ui/compiler/support/values': [
         'HostValueError', 'InputPresence', 'acceptedInputs', 'missingInput', 'numberFromBits', 'omittedInput', 'ownMember', 'presentInput',
         'readBool', 'readCallback', 'readNumber', 'readObject', 'readText', 'readTokens', 'readUnit', 'sameTokens',
       ],
     },
-    locals: ['$inputs', '$before', '$after', 'Reflect'],
+    locals: ['$inputs', '$before', '$after', 'Reflect', ...NATIVE_TASK_LOCALS],
     reservedProps: [...htmlElementMembers(), 'appearance', 'connectedCallback', 'disconnectedCallback', 'attributeChangedCallback', 'adoptedCallback'],
   };
 }
@@ -77,6 +79,8 @@ function planElement(program: TsProgram, segments: ReadonlyMap<string, ResolvedS
     }
   }
   const names = new Names(['owner', 'created', 'stale', 'appearance', 'read', 'create', 'invalidate', 'render', 'disconnectVersion', 'newOwner', 'retired', 'activation']);
+  if (program.taskKeys.size) { names.take('tasks'); names.take('newTasks'); }
+  if (ir.created.length) names.take('activated');
   const privates = new Map<string, string>();
   for (const prop of ir.props) privates.set(prop.id, names.take(prop.name));
   for (const { binding } of ir.fields) privates.set(binding.id, names.take(binding.name));
@@ -128,7 +132,7 @@ function hasSnapshot(program: TsProgram): boolean {
 
 /** Actions and inputs fixed per instance belong to the current owner. */
 function hasLease(plan: ElementPlan): boolean {
-  return plan.segments.size !== 0 || plan.program.fixed.length !== 0;
+  return plan.segments.size !== 0 || plan.program.fixed.length !== 0 || plan.program.taskKeys.size !== 0;
 }
 
 function readInputs(plan: ElementPlan): ts.Expression {
@@ -170,6 +174,7 @@ function segmentHost(plan: ElementPlan): SegmentHost {
       return [statement(notify(signal, value)), f.createReturnStatement()];
     },
     orderedSignal: notify,
+    taskGroup: name => member(secret('tasks'), name),
   };
 }
 
@@ -315,6 +320,8 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
   const { program } = plan;
   const { ir } = program;
   const members: ts.ClassElement[] = [...upgradeProperties(plan)];
+  const tasks = program.taskKeys.size !== 0;
+  const created = ir.created.length !== 0;
   const snapshot = hasSnapshot(program);
   const lease = hasLease(plan);
   const trackRetirement = !lease && (ir.fields.length !== 0 || ir.projections.length !== 0);
@@ -334,6 +341,7 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
     members.push(atSource(field(plan.privates.get(binding.id)!, program.data.type(binding.type), undefined, true), binding.source));
   }
   if (ir.fields.length) members.push(field('created', valueType('bool'), f.createFalse()));
+  if (created) members.push(field('activated', valueType('bool'), f.createFalse()));
   members.push(field('stale', valueType('bool'), f.createFalse()));
   members.push(field('disconnectVersion', f.createKeywordTypeNode(ts.SyntaxKind.NumberKeyword), f.createNumericLiteral(0)));
   if (trackRetirement) members.push(field('retired', valueType('bool'), f.createFalse()));
@@ -351,6 +359,14 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
     members.push(f.createPropertyDeclaration(undefined, f.createPrivateIdentifier('#owner'), undefined, undefined, invokeSecret('newOwner')));
     members.push(method(f.createPrivateIdentifier('#newOwner'), [], undefined, [
       f.createReturnStatement(f.createNewExpression(program.use('LiveInputs'), [leaseArgument], [published])),
+    ]));
+  }
+  if (tasks) {
+    members.push(field('tasks', typeRef(program.tasksType), invokeSecret('newTasks')));
+    const owner = program.names.take('owner');
+    members.push(method(f.createPrivateIdentifier('#newTasks'), [], typeRef(program.tasksType), [
+      constDecl(owner, secret('owner')),
+      f.createReturnStatement(nativeTaskGroups(program, host, id(owner))),
     ]));
   }
 
@@ -427,12 +443,26 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
       ? statement(f.createAssignment(secret('owner'), invokeSecret('newOwner')))
       : statement(f.createAssignment(secret('retired'), f.createFalse()));
     const initialize = ir.fields.length ? [statement(f.createAssignment(secret('created'), f.createFalse()))] : [];
+    if (tasks) initialize.push(statement(f.createAssignment(secret('tasks'), invokeSecret('newTasks'))));
+    if (created) initialize.push(statement(f.createAssignment(secret('activated'), f.createFalse())));
     resume.push(f.createIfStatement(retired, block([reset, ...initialize])));
   }
   const build = activation ? [
     statement(f.createAssignment(secret('activation'), f.createNewExpression(id('AbortController'), undefined, []))),
     ...mounted.build,
   ] : mounted.build;
+  const activate = created ? [f.createIfStatement(f.createBinaryExpression(
+    f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, secret('activated')),
+    ts.SyntaxKind.AmpersandAmpersandToken,
+    member(self(), 'isConnected'),
+  ), block([
+    statement(f.createAssignment(secret('activated'), f.createTrue())),
+    ...ir.created.map(fn => {
+      const exposed = publicNames.get(fn);
+      const dispatch = exposed === undefined ? invokeSecret(hidden.get(fn)!) : call(member(self(), exposed));
+      return statement(call(program.use('observeNativeAction'), dispatch));
+    }),
+  ]))] : [];
   members.push(method('connectedCallback', [], voidType(), [
     // An ancestor's reaction can remove this element before its queued connect runs.
     f.createIfStatement(f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, member(self(), 'isConnected')), f.createReturnStatement()),
@@ -440,8 +470,10 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
     ...create(plan),
     f.createIfStatement(f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, secret(mounted.root)), block(build)),
     statement(invokeSecret('render')),
+    ...activate,
   ]));
   const release = [
+    ...(tasks ? [constDecl('$tasks', secret('tasks'))] : []),
     ...(lease ? [statement(call(member(secret('owner'), 'release')))] : []),
     ...(trackRetirement ? [statement(f.createAssignment(secret('retired'), f.createTrue()))] : []),
     ...(activation ? [
@@ -452,6 +484,8 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
     ...mounted.release,
     statement(f.createAssignment(secret('stale'), f.createFalse())),
     statement(f.createCallChain(f.createPropertyAccessChain(id('root'), f.createToken(ts.SyntaxKind.QuestionDotToken), 'remove'), undefined, undefined, [])),
+    // An abort listener can synchronously reconnect this element.
+    ...retireNativeTasks(program, id('$tasks')),
   ];
   // A same-turn move preserves the owner. A superseded checkpoint cannot retire a later disconnect.
   members.push(method('disconnectedCallback', [], voidType(), [
@@ -495,7 +529,8 @@ function printElement(plan: ElementPlan): ts.Statement[] {
   return [
     ...publicTypes(plan),
     // An inline behavior prints at its uses, and every action is a method of the element.
-    ...Array.from(program.functions.values()).filter(fn => !fn.inline && fn.fn.phase !== 'action').map(fn => emitValueBehavior(program, fn)),
+    ...nativeTaskDeclarations(program),
+    ...Array.from(program.functions.values()).filter(fn => !fn.inline && fn.fn.phase !== 'action' && fn.fn.phase !== 'task').map(fn => emitValueBehavior(program, fn)),
     ...elementClass(plan),
   ];
 }
@@ -505,8 +540,8 @@ export function webComponents(): SegmentTarget {
   return {
     host: elementHost(),
     name: 'Web Components',
-    uncovered: ir => ir.created.length ? 'it runs an action when it is created'
-      : hasChild(ir.view) ? 'it composes a child component' : undefined,
+    nativeTasks: true,
+    uncovered: ir => hasChild(ir.view) ? 'it composes a child component' : undefined,
     print: (program, segments) => printElement(planElement(program, segments)),
   };
 }
