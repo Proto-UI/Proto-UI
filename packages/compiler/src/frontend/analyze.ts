@@ -654,10 +654,7 @@ export function analyzeProtoProgram(
       criterion: [foundation('EMISSION'), foundation('COMPLETE')],
       category: 'backend-missing',
       severity: 'info',
-      message:
-        target === 'react' || target === 'gpui'
-          ? `Lint did not compile a selected export for ${target}. The bounded source compiler checks its reached operations separately.`
-          : `The ${target} backend is not implemented; no artifact was generated.`,
+      message: `Lint did not compile a selected export for ${target}. The bounded source compiler checks its reached operations separately.`,
       capabilityKey: `backend/${target}`,
       trackingRef: TRACKING_REF,
       targetProfile: target,

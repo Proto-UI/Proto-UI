@@ -166,6 +166,43 @@ fn a_panel_can_name_its_tab_as_a_semantic_object(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+fn a_group_takes_its_name_from_the_current_roleless_label(cx: &mut TestAppContext) {
+    let mut view = Tabs::open(cx);
+    view.receive([snapshot(
+        PANEL,
+        json!({
+            "semanticObjectId": "group-object",
+            "role": "group",
+            "states": {},
+            "actions": {},
+            "relations": { "labelledBy": ["group-label"] },
+        }),
+    )]);
+    let group = view.reported(PANEL).expect("the group is reported");
+    assert_eq!(group.role, Role::Group);
+    assert_eq!(group.label, None);
+    assert!(!group.activatable);
+
+    view.receive([snapshot(
+        TAB,
+        json!({
+            "semanticObjectId": "group-label",
+            "states": {},
+            "actions": {},
+            "relations": {},
+        }),
+    )]);
+    assert!(view.reported(TAB).is_none());
+    let group = view.reported(PANEL).expect("the group is reported");
+    assert_eq!(group.label.as_deref(), Some("Overview"));
+
+    view.receive([ended(TAB)]);
+    let group = view.reported(PANEL).expect("the group is still reported");
+    assert_eq!(group.role, Role::Group);
+    assert_eq!(group.label, None);
+}
+
+#[gpui::test]
 fn a_tab_with_a_name_of_its_own_labels_the_panel_with_it(cx: &mut TestAppContext) {
     let mut tabs = Tabs::open(cx);
     let mut named = tab();

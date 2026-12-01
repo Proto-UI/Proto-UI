@@ -1,18 +1,18 @@
 # Proto language compiler foundation
 
-The package compiles a bounded 0.4 authoring surface through a shared TypeScript Program and checked component and behavior IR. The versioned Badge, controlled Toggle and owned async Tabs run in ordinary React and GPUI applications. The package also provides partial Proto lint and an editor analysis API.
+The package compiles a bounded 0.4 authoring surface through a shared TypeScript Program and checked component and behavior IR. The versioned Badge, controlled Toggle and owned async Tabs run in ordinary React and GPUI applications. Vue 3, Vue 2.6 and Web Components print components whose actions settle synchronously. The package also provides partial Proto lint and an editor analysis API.
 
 | Target         | Replacement implementation |
 | -------------- | -------------------------- |
 | React          | Authored Badge, Toggle and Tabs with typed public state, requests and a loopback loader in Chromium |
 | GPUI           | The same authored inputs and IR with native paint, pointer input and a file-backed Tabs loader |
-| Vue 2          | Not implemented            |
-| Vue 3          | Not implemented            |
-| Web Components | Not implemented            |
+| Vue 3          | Partial: synchronous action segments as `defineComponent` with a render function; a direct-IR ledger replays the shared trace in Chromium |
+| Vue 2          | Partial: the same segments in the Options API against vue 2.6.14, with the same trace |
+| Web Components | Partial: the same segments as a custom element class with no framework, with the same trace |
 
 ## Direction
 
-The replacement is a Proto language based on TypeScript syntax and compiler infrastructure. Its explicit `schema`, `init`, `derive`, `action` and `lifecycle` declarations lower through a typed semantic IR into target ASTs. Target-independent passes rewrite that IR before a backend prints it. React and GPUI are the first implementation targets; Vue 2, Vue 3 and Web Components remain required targets. The middle end is Proto UI's own, and LLVM stays reserved for a future machine-code or WebAssembly backend.
+The replacement is a Proto language based on TypeScript syntax and compiler infrastructure. Its explicit `schema`, `init`, `derive`, `action` and `lifecycle` declarations lower through a typed semantic IR into target ASTs. Target-independent passes rewrite that IR before a backend prints it. React and GPUI are the first complete paths. Vue 2, Vue 3 and Web Components print from the middle end's resolved segments and remain required targets for everything else. The middle end is Proto UI's own, and LLVM stays reserved for a future machine-code or WebAssembly backend.
 
 The [compiler design entry](../../internal/compiler/README.md), [foundation contract](../../spec/contracts/C-COMPILER-FOUNDATION-0001.yaml) and [lint contract](../../spec/contracts/C-COMPILER-LINT-0001.yaml) define the replacement. Complete phase, effect, capture and ownership coverage remains in development.
 
@@ -62,7 +62,9 @@ Calling an ordinary synchronous helper from an owned task shares the current tra
 
 Import `ComponentIR` from `@proto.ui/compiler/targets/ir`. `emitReact(ir)` from `@proto.ui/compiler/targets/react` returns TypeScript. `await emitGpui(ir)` from `@proto.ui/compiler/targets/gpui` returns Rust. The GPUI entry invokes its locked Cargo generator by default and accepts `{ generator: pathToBinary }`. Generated components import reached support from `@proto.ui/compiler/support/react` or the crate in `support/gpui`.
 
-Both entries run the middle end first. `lower(ir, target, { forms })` from `@proto.ui/compiler/middle` validates the IR, applies the normalization passes and derives the realization forms the calling printer names. `TARGETS` describes each host as data. A React component whose synchronous action segments all resolve prints on React's own state, with no draft, effect queue or store; a component that uses tasks or Context keeps the general lowering. `emitReact(ir, { reference: true })` runs no pass and prints the unoptimized lowering that differential tests compare against. See [passes and target descriptions](../../internal/compiler/middle-end.md).
+`emitVue3(ir)`, `emitVue2(ir)` and `emitWebComponents(ir)` from `@proto.ui/compiler/targets/vue3`, `/vue2` and `/web-components` return TypeScript too. They print components whose action segments all resolve and refuse any other with the reason. Their output imports reached support from `@proto.ui/compiler/support/actions` and `/support/values`, which depend on no framework.
+
+Every entry runs the middle end first. `lower(ir, target, { forms })` from `@proto.ui/compiler/middle` validates the IR, applies the normalization passes and derives the realization forms the calling printer names. `TARGETS` describes each host as data. A React component whose synchronous action segments all resolve prints on React's own state, with no draft, effect queue or store; a component that uses tasks or Context keeps the general lowering. `emitReact(ir, { reference: true })` runs no pass and prints the unoptimized lowering that differential tests compare against. See [passes and target descriptions](../../internal/compiler/middle-end.md).
 
 The host suites compile the versioned sources and import the generated components. They exercise Badge's text and nested styles, Toggle's native press and public requests, fixed-mode input rejection and owner updates. Additional direct-IR controls exercise instance captures, rollback, queued reentry and disposal. `PUI_CHROMIUM_EXECUTABLE` selects a system Chromium. `PROTO_UI_REACT_CONSUMER_DIR` and `PROTO_UI_GPUI_CONSUMER_DIR` retain generated modules and their source closure. The native crate also retains its SDK lockfile.
 

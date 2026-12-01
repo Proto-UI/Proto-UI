@@ -1,0 +1,265 @@
+import ts from 'typescript';
+import type { ResolvedSegment } from '../../middle/segments.ts';
+import type { ElementView } from '../component-ir.ts';
+import { Names, arrow, atSource, atViewSource, block, call, constDecl, f, id, key, member, object, param, property, semanticExport, signature, str, typeRef } from '../typescript/ast.ts';
+import { emitValueBehavior, invoke, type Environment } from '../typescript/behavior.ts';
+import { hostEvent, type SegmentTarget } from '../typescript/module.ts';
+import type { TsProgram } from '../typescript/program.ts';
+import { declareSegmentAction, type SegmentHost } from '../typescript/segments.ts';
+import { hasInputs, publicParameters, readAppearanceInput, readHostInput } from '../typescript/surface.ts';
+import type { TsHost } from '../typescript/unit.ts';
+import { inputsType, propOptions, publicTypes, type StyleType } from '../vue/common.ts';
+
+const HOST: TsHost = {
+  target: 'vue3',
+  label: 'Vue',
+  modules: {
+    vue: ['CSSProperties', 'PropType', 'ShallowRef', 'defineComponent', 'h', 'onUnmounted', 'shallowRef'],
+    '@proto.ui/compiler/support/actions': ['ActionDispatch', 'ActionFailure', 'InputLease', 'LiveInputs', 'dispatchAction', 'observeNativeAction', 'sendSignal'],
+    '@proto.ui/compiler/support/values': [
+      'HostValueError', 'InputPresence', 'acceptedInputs', 'missingInput', 'numberFromBits', 'omittedInput', 'ownMember', 'presentInput',
+      'readBool', 'readCallback', 'readNumber', 'readObject', 'readText', 'readTokens', 'readUnit', 'sameTokens',
+    ],
+  },
+  locals: ['$props', '$self', '$inputs', '$emit', '$expose', '$read', '$published', '$owner', '$handle', '$before', '$after'],
+  reservedProps: ['key', 'ref', 'ref_for', 'ref_key', 'class', 'style', 'is', 'slot'],
+};
+
+/**
+ * Vue keeps state in refs, which are readable where they are written, and keeps
+ * props current itself. So an instance is its refs and a lease over the live
+ * props, with no second copy of anything.
+ */
+export interface VuePlan {
+  readonly program: TsProgram;
+  readonly segments: ReadonlyMap<string, ResolvedSegment>;
+  readonly instanceType: string;
+  /** Instance member that holds the published inputs. */
+  readonly lease: string;
+  /** Instance member of each field. */
+  readonly members: ReadonlyMap<string, string>;
+}
+
+const self = () => id('$self');
+const cssProperties: StyleType = program => program.useType('CSSProperties');
+
+function planVue(program: TsProgram, segments: ReadonlyMap<string, ResolvedSegment>): VuePlan {
+  const names = new Names();
+  const members = new Map<string, string>();
+  for (const { binding } of program.ir.fields) members.set(binding.id, names.take(program.fieldKeys.get(binding.id)!));
+  return { program, segments, members, instanceType: program.names.take(`${program.component}Instance`), lease: names.take('inputs') };
+}
+
+function needsInstance(plan: VuePlan): boolean {
+  return plan.program.hasHandle || plan.segments.size !== 0;
+}
+
+function leaseType(program: TsProgram): ts.TypeNode {
+  return program.useType('InputLease', hasInputs(program) ? typeRef(program.inputsType) : f.createKeywordTypeNode(ts.SyntaxKind.UndefinedKeyword));
+}
+
+function instanceType(plan: VuePlan): ts.Statement[] {
+  const { program } = plan;
+  if (!needsInstance(plan)) return [];
+  const members: ts.TypeElement[] = [signature(plan.lease, leaseType(program))];
+  for (const { binding } of program.ir.fields) {
+    const type = program.data.type(binding.type);
+    const held = program.written.has(binding.id) ? program.useType('ShallowRef', type) : type;
+    members.push(atSource(signature(plan.members.get(binding.id)!, held), binding.source));
+  }
+  return [f.createInterfaceDeclaration(undefined, plan.instanceType, undefined, undefined, members)];
+}
+
+function fieldOf(plan: VuePlan, holder: ts.Expression, field: string): ts.Expression {
+  const held = member(holder, plan.members.get(field)!);
+  return plan.program.written.has(field) ? member(held, 'value') : held;
+}
+
+/** Reads of published state from an instance record. */
+function published(plan: VuePlan): Environment {
+  const { program } = plan;
+  return {
+    inputs: id('$inputs'),
+    read(binding) {
+      const prop = program.props.get(binding);
+      return prop ? member(id('$inputs'), prop.name) : fieldOf(plan, self(), binding);
+    },
+  };
+}
+
+function segmentHost(plan: VuePlan): SegmentHost {
+  const { program } = plan;
+  return {
+    field: field => fieldOf(plan, self(), field),
+    // Vue compares a ref's value by Object.is and notifies its readers.
+    notifies: () => true,
+    write: (field, value) => [f.createExpressionStatement(f.createAssignment(fieldOf(plan, self(), field), value))],
+    emit(signal, value) {
+      const listener = member(id('$inputs'), program.callbacks.get(signal)!);
+      return [f.createReturnStatement(call(program.use('sendSignal'), listener, value))];
+    },
+  };
+}
+
+function readInputs(plan: VuePlan, emitters: ReadonlyMap<string, string>): ts.Expression {
+  const { program } = plan;
+  const items: ts.ObjectLiteralElementLike[] = program.ir.props.map(prop => {
+    const raw = member(id('$props'), prop.name);
+    return property(prop.name, readHostInput(program, prop, raw));
+  });
+  for (const signal of program.ir.signals) {
+    const name = program.callbacks.get(signal.id)!;
+    const local = emitters.get(signal.id)!;
+    items.push(name === local ? f.createShorthandPropertyAssignment(name) : property(name, id(local)));
+  }
+  if (program.ir.projections.length) items.push(property('appearance', readAppearanceInput(program, member(id('$props'), 'appearance'))));
+  return f.createArrowFunction(undefined, undefined, [], typeRef(program.inputsType), undefined, f.createParenthesizedExpression(object(items)));
+}
+
+function dispatch(plan: VuePlan, fn: string, args: ts.Expression[]): ts.Expression {
+  return call(id(plan.program.functions.get(fn)!.name), self(), ...args);
+}
+
+function view(plan: VuePlan, element: ElementView, environment: Environment): ts.Expression {
+  const { program } = plan;
+  const attributes: ts.PropertyAssignment[] = [];
+  if (element.tag === 'button') attributes.push(property('type', str('button')));
+  // Vue joins a list of class names itself.
+  if (element.style !== undefined) attributes.push(property('class', invoke(program.functions.get(element.style)!, [], environment)));
+  if (element.disabled !== undefined) attributes.push(property('disabled', invoke(program.functions.get(element.disabled)!, [], environment)));
+  if (element.activate !== undefined) {
+    const body: ts.Statement[] = [];
+    if (element.disabled !== undefined) {
+      const guard = program.functions.get(element.disabled)!;
+      if (guard.inputs) body.push(constDecl('$inputs', call(id('$published'))));
+      body.push(f.createIfStatement(invoke(guard, [], published(plan)), f.createReturnStatement()));
+    }
+    body.push(f.createExpressionStatement(call(program.use('observeNativeAction'), dispatch(plan, element.activate, []))));
+    attributes.push(property('onClick', arrow([], block(body))));
+  }
+  if (element === program.ir.view && program.ir.projections.length) {
+    const projection = object(program.ir.projections.map(({ name, fn }) => property(name, invoke(program.functions.get(fn)!, [], environment))));
+    const appearance = f.createCallChain(member(id('$inputs'), 'appearance'), f.createToken(ts.SyntaxKind.QuestionDotToken), undefined, [call(member(id('Object'), 'freeze'), projection)]);
+    attributes.push(property('style', appearance));
+  }
+  const children = element.children.map(child => {
+    if (child.kind === 'element') return view(plan, child, environment);
+    if (child.kind === 'text') return atViewSource(invoke(program.functions.get(child.value)!, [], environment), child.source);
+    const props = [property('key', invoke(program.functions.get(child.key)!, [], environment))];
+    for (const prop of child.props) props.push(atSource(property(prop.name, invoke(program.functions.get(prop.fn)!, [], environment)), prop.source));
+    return atViewSource(call(program.use('h'), id(program.unit.bodies.get(child.component)!.component), object(props)), child.source);
+  });
+  const node = call(program.use('h'), str(element.tag), attributes.length ? object(attributes) : f.createNull(), f.createArrayLiteralExpression(children));
+  return atViewSource(node, element.source);
+}
+
+function component(plan: VuePlan): ts.Statement[] {
+  const { program } = plan;
+  const { ir } = program;
+  const setup: ts.Statement[] = [];
+  const inputs = hasInputs(program);
+  const names = program.names.scope();
+  if (inputs) {
+    // A signal leaves through Vue's own emit, which finds the listener at that moment.
+    const emitters = new Map<string, string>();
+    for (const signal of ir.signals) {
+      const local = names.take(program.callbacks.get(signal.id)!);
+      emitters.set(signal.id, local);
+      const value = param('value', program.data.type(signal.type));
+      setup.push(constDecl(local, arrow([value], call(id('$emit'), str(hostEvent(program, signal.id)), id('value')))));
+    }
+    setup.push(constDecl('$read', readInputs(plan, emitters)));
+    setup.push(constDecl('$published', program.fixed.length ? call(program.use('acceptedInputs'), id('$read'), id(program.checkFixed)) : id('$read')));
+    // A field initializer reads the first inputs and the fields declared before it.
+    if (ir.fields.some(field => program.functions.get(field.init)!.inputs)) setup.push(constDecl('$inputs', call(id('$published'))));
+  }
+  const locals = new Map<string, string>();
+  const local = (field: string): ts.Expression => program.written.has(field) ? member(id(locals.get(field)!), 'value') : id(locals.get(field)!);
+  const environment: Environment = {
+    read(dep) {
+      const prop = program.props.get(dep);
+      return prop ? member(id('$inputs'), prop.name) : local(dep);
+    },
+  };
+  const instance: ts.ObjectLiteralElementLike[] = [];
+  for (const { binding, init } of ir.fields) {
+    const initial = invoke(program.functions.get(init)!, [], environment);
+    const name = names.take(binding.name);
+    setup.push(atSource(constDecl(name, program.written.has(binding.id) ? call(program.use('shallowRef'), initial) : initial), binding.source));
+    locals.set(binding.id, name);
+    const held = plan.members.get(binding.id)!;
+    instance.push(held === name ? f.createShorthandPropertyAssignment(name) : property(held, id(name)));
+  }
+  if (needsInstance(plan)) {
+    const read = inputs ? id('$published') : arrow([], id('undefined'));
+    setup.push(constDecl('$owner', f.createNewExpression(program.use('LiveInputs'), undefined, [read])));
+    setup.push(f.createExpressionStatement(call(program.use('onUnmounted'), arrow([], call(member(id('$owner'), 'release'))))));
+    const record = object([property(plan.lease, id('$owner')), ...instance]);
+    setup.push(f.createVariableStatement(undefined, f.createVariableDeclarationList([f.createVariableDeclaration('$self', undefined, typeRef(plan.instanceType), record)], ts.NodeFlags.Const)));
+  }
+  if (program.hasHandle) {
+    const members: ts.ObjectLiteralElementLike[] = [];
+    for (const { name, fn } of ir.projections) {
+      const projection = program.functions.get(fn)!;
+      // Reading the lease also rejects a released instance.
+      const read = call(member(member(self(), plan.lease), 'read'));
+      const body: ts.Statement[] = [projection.inputs ? constDecl('$inputs', read) : f.createExpressionStatement(read)];
+      body.push(f.createReturnStatement(invoke(projection, [], published(plan))));
+      members.push(f.createGetAccessorDeclaration(undefined, key(name), [], undefined, block(body)));
+    }
+    for (const { name, fn } of ir.actions) {
+      const params = publicParameters(program, program.functions.get(fn)!.fn.params);
+      const args = params.map(p => p.name as ts.Identifier);
+      members.push(f.createMethodDeclaration(undefined, undefined, key(name), undefined, undefined, params, undefined, block([f.createReturnStatement(dispatch(plan, fn, args))])));
+    }
+    setup.push(f.createVariableStatement(undefined, f.createVariableDeclarationList([f.createVariableDeclaration('$handle', undefined, typeRef(program.handleType), object(members))], ts.NodeFlags.Const)));
+    setup.push(f.createExpressionStatement(call(id('$expose'), id('$handle'))));
+  }
+  const render: ts.Statement[] = [];
+  if (inputs) render.push(constDecl('$inputs', call(id('$published'))));
+  render.push(f.createReturnStatement(view(plan, ir.view, environment)));
+  setup.push(f.createReturnStatement(arrow([], block(render))));
+
+  const options: ts.ObjectLiteralElementLike[] = [property('name', str(ir.name))];
+  const props = propOptions(program, cssProperties);
+  if (props.length) options.push(property('props', object(props)));
+  if (ir.signals.length) {
+    const emits = ir.signals.map(signal => {
+      const accepts = signal.type === 'unit' ? [] : [param('_value', program.data.type(signal.type))];
+      return atSource(f.createPropertyAssignment(key(hostEvent(program, signal.id)), arrow(accepts, f.createTrue())), signal.source);
+    });
+    options.push(property('emits', object(emits)));
+  }
+  const context: ts.BindingElement[] = [];
+  if (ir.signals.length) context.push(f.createBindingElement(undefined, 'emit', '$emit'));
+  if (program.hasHandle) context.push(f.createBindingElement(undefined, 'expose', '$expose'));
+  const parameters = [param(inputs ? '$props' : '_props')];
+  if (context.length) parameters.push(f.createParameterDeclaration(undefined, undefined, f.createObjectBindingPattern(context)));
+  options.push(f.createMethodDeclaration(undefined, undefined, 'setup', undefined, undefined, parameters, undefined, block(setup)));
+  const declared = atSource(constDecl(program.component, call(program.use('defineComponent'), object(options))), ir.source);
+  const exports = [semanticExport(program.component, ir.name)];
+  if (ir.projections.length) exports.push(semanticExport(program.projectionType, `${ir.name}Projection`, true));
+  if (program.hasHandle) exports.push(semanticExport(program.handleType, `${ir.name}Handle`, true));
+  return [declared, f.createExportDeclaration(undefined, false, f.createNamedExports(exports))];
+}
+
+function printVue(plan: VuePlan): ts.Statement[] {
+  const { program } = plan;
+  const host = segmentHost(plan);
+  const lease = member(self(), plan.lease);
+  return [
+    ...publicTypes(program),
+    ...inputsType(program, cssProperties, true),
+    ...instanceType(plan),
+    // An inline behavior prints at its uses, and every action is an entry or was resolved into one.
+    ...Array.from(program.functions.values()).filter(fn => !fn.inline && fn.fn.phase !== 'action').map(fn => emitValueBehavior(program, fn)),
+    ...Array.from(plan.segments, ([fn, segment]) => declareSegmentAction(program, fn, segment, host, plan.instanceType, lease)),
+    ...component(plan),
+  ];
+}
+
+export const VUE3: SegmentTarget = {
+  host: HOST,
+  name: 'Vue 3',
+  print: (program, segments) => printVue(planVue(program, segments)),
+};

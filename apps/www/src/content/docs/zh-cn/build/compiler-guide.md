@@ -1,30 +1,125 @@
 ---
 title: 'Compiler 指南'
-desp: '0.4 Proto 语言编译器的基础规范与实现状态'
-description: '0.4 Proto 语言编译器的基础规范与实现状态'
+desp: '0.4 Proto 语言编译器怎么写：流水线、写 pass 与接宿主的方法，以及已经踩过的坑'
+description: '0.4 Proto 语言编译器怎么写：流水线、写 pass 与接宿主的方法，以及已经踩过的坑'
 ---
 
-旧的私有编译器已经退役。**0.4** 新编译器可以把仓库中的只读 Badge 和受控 Toggle 源码编译成 TypeScript React 组件和原生 Rust GPUI 组件。两个目标使用共享 TypeScript Program 生成的同一份已检查组件 IR。开发入口见 [Compiler 基础文档](https://github.com/Proto-UI/Proto-UI/blob/main/internal/compiler/README.md)。
+Adapter 已经能在运行时执行任何合法的 Prototype。编译器存在的理由只有一个：去掉这份通用性的开销，让产物像目标宿主里最好的手写组件。产物里如果还带着一套通用运行时，那只是把 Adapter 又造了一遍。
 
-现有应用继续使用 [Runtime](/zh-cn/build/runtime-architecture/) 与 [Adapter](/zh-cn/build/adapter-guide/)。真实运行的示例、组件 facade 与样式工具沿用各自版本边界。新编译器重建不会成为 0.3 发布的新增验收条件。
+私有 **0.4** 编译器把仓库里的 Badge、受控 Toggle 和带异步任务的 Tabs 编译成 React（TypeScript）与 GPUI（Rust）组件。Vue 3、Vue 2.6 与 Web Components 目前能编译动作同步完成的组件。开发入口见 [Compiler 基础文档](https://github.com/Proto-UI/Proto-UI/blob/main/internal/compiler/README.md)。
 
-## 已有编译器消费方如何迁移
+现有应用继续使用 [Runtime](/zh-cn/build/runtime-architecture/) 与 [Adapter](/zh-cn/build/adapter-guide/)。新编译器不是 0.3 发布的验收条件。
 
-本次退役改动以 [`67fd94f58372cf35fa929f24ef731416b5817e31`](https://github.com/Proto-UI/Proto-UI/tree/67fd94f58372cf35fa929f24ef731416b5817e31) 为直接基线，该版本仍保留旧编译器。依赖旧私有编译器构建的应用，应在完成迁移前保留自己已经验证过的较早 pin。这个基线标识退役边界，并不证明应用在该版本上已经通过构建。
+## 产物的标准
 
-将依赖 pin 升过这一边界后，旧的 `compileFile`、`writeCompilation`、`formatCompilerDiagnostics` 等导出会消失。已有导入或消费方的导出检查可能在调用编译器函数之前就失败；新编译器不承诺保留这些 API。
+产物向宿主里最好的手写组件逼近。这是合同 `C-COMPILER-FOUNDATION-0001` 里的 NATIVE 准则：
 
-应用可以主动把受影响的组件迁到现有 Runtime / Adapter 路径，并按该路径的版本化合同验证行为，也可以等待所需的新编译能力。这是消费方的迁移选择；编译器不会自动回退到 Adapter，也不会把旧源码静默解释为新语言。
+- 没有到达的能力，不付任何代码和依赖。
+- 到达的能力，保留体积、每次交互的分配和宿主更新次数都不高于惯用的手写实现。
+- 状态、批处理、派生、Context、生命周期、事件、组合与取消，宿主已经提供的就直接用。支持代码只承载宿主确实没有的部分，并逐项登记为 translated 或 emulated，写明理由。
+- 源码读起来像手写：结构化的控制流，语义化的名字。
 
-## 以什么为准
+这条准则只约束语义怎样实现，从不放宽语义。2026-11-30 第一次对照时，生成的 React Toggle 压缩后是 6,953 字节，等价的手写组件是 735 字节。差距不在某一行代码里：每个后端都把事务、队列和回滚照字面实现了一遍，放在框架旁边。
 
-新编译器不承担旧解析器、API、生成代码或测试的兼容义务。行为由 spec catalog 定义：
+## 流水线
 
-- [C-COMPILER-FOUNDATION-0001](https://github.com/Proto-UI/Proto-UI/blob/main/spec/contracts/C-COMPILER-FOUNDATION-0001.yaml)：语言与执行合同。
-- [D-COMPILER-FOUNDATION-0001](https://github.com/Proto-UI/Proto-UI/blob/main/spec/decisions/D-COMPILER-FOUNDATION-0001.yaml)：架构与工程决策。
-- [T-COMPILER-FOUNDATION-0001](https://github.com/Proto-UI/Proto-UI/blob/main/spec/tests/T-COMPILER-FOUNDATION-0001.yaml)：必须观察的语义场景与尚缺的实现证据。
+```text
+作者源码 → 前端 / producer → 语义 IR      声明 + 行为 CFG
+                               │  中端：IR → IR 的 pass，每个 pass 之后重新校验
+                               ▼
+                          实现形式         结构化的函数体、已定序的片段、事实表
+                               │  选择：读目标描述
+                               ▼
+                          打印器           React / Vue / Web Components（TS AST），GPUI（Rust syn）
+```
 
-这些实体描述新编译器。draft 状态表示实现与验证尚未完成，不表示旧编译器的行为可以自动成为默认规则。
+三条不变式撑住这个形状：
+
+- **后端只打印。** 打印器需要的每一个事实都由 pass 算好、记在数据里。GPUI 的生成器在另一个进程、另一种语言里运行，留在某个 TypeScript 对象里的事实到不了它那里。
+- **目标是数据加打印器。** 接一个宿主，是写它的描述和它的打印器，不是把分析再推导一遍。
+- **领域构造保持声明。** 受控值、规则、hook 以自己的身份到达选择阶段。pass 不从降低后的代码里把它们猜回来。
+
+执行原型源码、嵌入动态 JavaScript VM、在运行时解释 Proto IR、包装现有 Runtime / Adapter，都不算编译成功的兜底。组件名和源码路径不得决定专用的降低逻辑。
+
+## 写一个 pass
+
+每个 pass 都是一个熟悉的优化在 Proto UI 里的说法。动手之前先回答四个问题：
+
+1. **它删掉哪个运行时结构？** 草稿、信号队列、回滚协议、多余的订阅。说不出来的 pass 不属于这里；通用的提速留给打包器、JavaScript 引擎和 rustc。
+2. **它依赖 IR 的哪条性质？** 现有的重写都依赖"值是全函数、没有效果"。哪天值可以失败，这些 pass 必须先学会保留求值。
+3. **结果变了吗？** pass 可以改变结果怎样产生，不能改变结果。合同里通路级的轨迹就是期望。
+4. **谁读它的产出？** 分析只算一次，每个宿主读自己的模型需要的那部分事实。
+
+工程上的规矩只有几条。IR 进、IR 出。流水线在每个改动了 IR 的 pass 之后重新校验，失败时报出 pass 的名字。分析和变换分开。每个 pass 配一个改写前后的小测试。
+
+### 一个例子：把事务变成编译期事实
+
+合同规定了一个片段让别人看到什么：它的写入一起出现，然后是它的效果；失败时什么都不出现。照字面实现需要草稿、效果队列和回滚。`resolveSegment` 在编译期决定这些事各自发生在哪里：
+
+1. 被调用的辅助动作并入调用者的片段；
+2. 只有失败路径才会经过的写入和效果，直接从片段里删掉；
+3. 检查每条路径：先写入，再至多一个效果，效果之后没有失败；
+4. 失败不可能跟在写入之后时就地发布，否则写进工作副本，在效果或成功出口之前一次提交。
+
+打印器拿到的只有 `publish`、`stage`、`commit`、`emit`、`fail` 五种语句。顺序已经定好，草稿、队列和回滚就从产物里消失了。不在这些形状里的片段带着原因返回 blocked。
+
+## 接一个宿主
+
+1. **把宿主写成数据。** 语言是一条轴：内存模型、空值、失败、和类型、异步、命名、类型系统。框架是另一条轴：拉还是推，状态、批处理、派生和生命周期各用什么，输入、事件、命令式访问、环境值、组合与样式的惯例。每项能力标 native、translated 或 emulated，不是 native 的写明理由。
+2. **按宿主的惯例定表面。** 输入、事件、命令式访问各用什么，查这个宿主的文档和它自己的组件怎么做，把理由记进决策说明。同一宿主的 Adapter 与编译目标要呈现同一个表面。
+3. **写打印器。** 一张宿主表、一个组件外壳，再加四个词：读一个字段、发布它、写入是否通知宿主、送出一个信号。分析、结构化、片段定序、值和语句的打印都是共享的。
+4. **回放同一条轨迹。** `packages/compiler/test/fixtures/ledger-trace.json` 写明 19 步操作和每一步必须观察到的结果。每个宿主回放它，逐项相等。
+5. **没覆盖的就拒绝，并说出原因。** 新宿主不带第二套通用降低。片段定序每扩展一次，所有这样的宿主一起变宽。
+6. **让宿主的工具说话。** 产物交给宿主自己的 formatter 和 analyzer 接受或拒绝。
+
+Vue 3、Vue 2.6 和 Web Components 的打印器目前是 267、242 和 410 行。目标集合之外，Flutter（Dart）和 Qt Quick（QML）各做了一个探针，打印器是 235 和 211 行，分析一行没改。探针只验证这套形式能不能承载别的语言和更新模型，还不是可以选择的编译目标。
+
+## 已经踩过的坑
+
+| 坑 | 表现 | 现在的做法 |
+| --- | --- | --- |
+| 把机制写进合同 | 合同写"写集、重入队列、回滚"，每个后端就在框架旁边照字面实现一遍 | 合同只写可观察的结果，实现选最便宜的忠实做法 |
+| 每个后端自己做分析 | 四个 JavaScript 目标收敛成同一套 store 加队列的运行时，外面套一层框架壳 | 分析放进共享 pass，后端只打印 |
+| 在后端手改输出 | 一个宿主变好了，别的宿主不动，同样的分析还得各写一遍 | 改进写成 pass，对每个宿主生效 |
+| 两个实现一致地错 | 只做差分测试时，优化版和参考版可以错在同一处 | 轨迹单独写明期望，每个宿主都对它 |
+| 静默回退 | 结构化失败时悄悄退回块形式，输出变差却没人知道 | 测试守住"不挂起的行为都能结构化"，被拒的片段带原因 |
+| 重构时输出漂移 | 改共享层时顺手改了产物 | 重构期间逐字节对比所有 fixture 的输出 |
+| 公开名撞上宿主载体 | `prefix` 是每个元素的成员，`activate` 是 Flutter `State` 的生命周期方法，`state`、`enabled`、`update` 属于每个 Qt `Item` | 目前逐宿主拒绝并报 `host-name`；长期方案是描述里的保留名表，或在每个有载体的宿主上用独立的句柄对象 |
+| 受控值其实是三个声明 | 输入、实际值、变更请求在 IR 里互不相关，Vue 的 `v-model` 和 QML 的单一属性都映射不出来 | 在 IR 里把这一组声明成一个构造，不从名字反推 |
+| 事件名怎么拼是宿主事实 | Vue 2 按名字精确匹配，模板里的监听器还会被转成小写；DOM 事件类型是小写 | 拼写写在目标描述里，打印器读它 |
+| 状态什么时候读得到 | React 只把 state 交给 render，监听器和同一 tick 里的第二个动作读到的还是旧值 | React 多留一份已发布值的记录；能就地读到状态的宿主不需要 |
+| 断开不等于销毁 | 自定义元素被移动时也会断开，之后还能重新连接 | 编译目标要对齐 Adapter 已有的规则：断开后过一个微任务仍未重连才回收。目前编译出的元素还不回收 |
+| 没有批处理的宿主 | Qt Quick 每次属性写入都立刻通知绑定，一次提交的两次写入之间处理器可以插进来 | 尚未决定：用单一记录属性，或授权一项有界降级 |
+| 视图是 Web 词汇 | 标签和 class token 对 Flutter、Qt、GPUI 没有意义 | 标签在编译期映射成宿主部件，token 由应用提供的主题来解释 |
+| 引擎不等于语言 | Qt 6.12 的 QML 引擎里，`return` 进入的 `finally` 中执行过 `try`/`catch` 后会提前结束 | 共享支持代码避开这种形状；同一种语言换一个引擎也要回放轨迹 |
+| 重复校验 | TypeScript 的类型在运行时消失，产物逐项校验输入；Dart 的类型是可靠的，不需要 | 校验是按宿主做的决定，不属于语义 |
+| 按速度估算内联 | 没有速度模型，却按调用次数决定内联，十七个节点的辅助函数被复制 | 内联是阅读规则：不超过六个值节点。提速留给下游工具 |
+| 把打印器的进度写进宿主描述 | 描述里混进"这个打印器已经能吃什么" | 描述只放宿主事实，打印器调用中端时自己声明要哪些形式 |
+
+## 现在走到哪
+
+| 目标 | 状态 |
+| --- | --- |
+| React | Badge、Toggle、Tabs 在 Chromium 里运行；动作全部同步的组件直接用 React 自己的 state，其余保留通用降低 |
+| GPUI | 同一份源码和 IR，原生绘制、指针输入和文件加载器 |
+| Vue 3 | 部分：同步片段，`defineComponent` 加 render 函数 |
+| Vue 2.6 | 部分：同步片段，Options API |
+| Web Components | 部分：同步片段，自定义元素类，不带任何框架 |
+| Flutter、Qt Quick | 探针：账本组件回放同一条轨迹，CLI 还不能选择它们 |
+
+异步 Tabs 为每个目标显式绑定 `authoring.load-tab`：React 使用本机回环 HTTP 加载器，GPUI 读取本地文件。消费方测试覆盖带 `key` 的子组件保留、恢复执行后读取 Context、业务错误、取消与请求被取代。
+
+Vue 3、Vue 2.6 和 Web Components 遇到任务、Context 或创建时动作会拒绝编译并给出原因。应用专属的 extern 可以只声明一部分目标，缺少绑定时必须明确失败；这不豁免官方可移植原型库在五个目标上的实现义务。
+
+```sh
+node packages/compiler/src/cli-entry.mjs --status
+node packages/compiler/src/cli-entry.mjs compile internal/compiler/examples/readonly-badge.proto.ts.txt --target react --name AuthoringBadge --out AuthoringBadge.ts
+node packages/compiler/src/cli-entry.mjs compile internal/compiler/examples/readonly-badge.proto.ts.txt --target web-components --name AuthoringBadge --out AuthoringBadge.element.ts
+node packages/compiler/src/cli-entry.mjs compile internal/compiler/examples/controlled-toggle.proto.ts.txt --target gpui --name ControlledToggle --out controlled_toggle.rs
+node packages/compiler/src/cli-entry.mjs lint path/to/component.proto.ts --target react --json
+```
+
+`--target` 接受 `react`、`gpui`、`vue3`、`vue2` 和 `web-components`。`compile` 默认从输入文件所在目录向上查找最近的 `tsconfig.json`，也可以用 `--project <path>` 指定。`lint` 报告里 `analysisComplete` 仍为 `false`；发现确定的违规时 `sourceValid` 为 `false`，否则为 `null`。退出码 `1` 表示源码无效，`2` 表示分析未完成或目标不可用。
 
 ## 书写与执行
 
@@ -36,44 +131,18 @@ Proto 使用合法的 TypeScript 语法及其编译器基础设施，独立定�
 
 异步任务具有所有者、取消与过期结果规则。Context 的值和 provider 身份均可响应。只有显式公开的状态与动作成为宿主 API；类型化、只读的状态投影让宿主自行组合外观。
 
-## 编译架构
+## 以什么为准
 
-编译器必须分析作者行为，经有类型的语义 IR 降低到结构化目标 AST，并复用成熟的解析、类型检查与打印基础设施。React、GPUI 是第一批源码后端；LLVM 不作为前置条件。
+新编译器不承担旧解析器、API、生成代码或测试的兼容义务。行为由 spec catalog 定义：
 
-生成组件必须能够进入普通宿主应用。执行原型源码、嵌入动态 JavaScript VM、在运行时解释 Proto IR、包装现有 Runtime / Adapter，都不算编译成功的兜底。组件名与源码路径不得决定专用降低逻辑。
+- [C-COMPILER-FOUNDATION-0001](https://github.com/Proto-UI/Proto-UI/blob/main/spec/contracts/C-COMPILER-FOUNDATION-0001.yaml)：语言与执行合同。
+- [D-COMPILER-FOUNDATION-0001](https://github.com/Proto-UI/Proto-UI/blob/main/spec/decisions/D-COMPILER-FOUNDATION-0001.yaml)：架构与工程决策，[决策说明](https://github.com/Proto-UI/Proto-UI/blob/main/spec/decisions/D-COMPILER-FOUNDATION-0001.md)记录每个选择的理由。
+- [T-COMPILER-FOUNDATION-0001](https://github.com/Proto-UI/Proto-UI/blob/main/spec/tests/T-COMPILER-FOUNDATION-0001.yaml)：必须观察的语义场景与尚缺的实现证据。
 
-| 源码目标       | 从作者源码得到的验证结果 |
-| -------------- | ------------------------ |
-| React          | Chromium 验证了 Badge 的 DOM 文本、计算后的颜色、子圆点宽度和只读投影。四个 Toggle 用例覆盖浏览器点击、固定模式下拒绝无效更新、本地状态保留，以及首次输入无效。 |
-| GPUI           | 原生无头宿主验证了 Badge 的标签、底色、子圆点绘制结果和只读投影。三个 Toggle 用例覆盖指针请求、重新挂接后的本地状态，以及信号订阅者排队接受请求。 |
-| Vue 2          | 源码后端尚待实现。 |
-| Vue 3          | 源码后端尚待实现。 |
-| Web Components | 源码后端尚待实现。 |
+这些实体处于 draft：实现与验证尚未完成，方向已经确定。pass 清单、目标描述和探针的结论见[中端](https://github.com/Proto-UI/Proto-UI/blob/main/internal/compiler/middle-end.md)与[宿主探针](https://github.com/Proto-UI/Proto-UI/blob/main/internal/compiler/host-probes.md)。
 
-两个宿主都验证了 Badge 的在线状态外观，也验证了传入未知 tone 时保留基础样式。另有一组用例直接以经过检查的 IR 为输入，独立检验目标端行为。
+## 已有编译器消费方如何迁移
 
-应用专属 extern 可以声明有限的目标集合，缺少绑定时必须明确失败。这不豁免官方可移植原型库在五个后端上的实现义务。
+旧的私有编译器已经退役。退役改动以 [`67fd94f58372cf35fa929f24ef731416b5817e31`](https://github.com/Proto-UI/Proto-UI/tree/67fd94f58372cf35fa929f24ef731416b5817e31) 为直接基线，该版本仍保留旧编译器。依赖旧编译器构建的应用，应在完成迁移前保留自己已经验证过的较早 pin。
 
-## 这份基础交付了什么
-
-仓库现已记录新合同、独立的语义测试场景、实现顺序与旧实现退役边界。旧编译器、生成物 fixture、编译器专属 runner 与浏览器编译面板已移除。Git 历史保留旧实现和当时的观察记录，它们不构成新编译器的正确性证据。
-
-私有包提供 `compile <path> --target react|gpui [--name ...] [--out ...]` 命令。`compile` 默认从输入文件所在目录向上查找最近的 `tsconfig.json`。下面两个示例均使用 `internal/compiler/examples/tsconfig.json`，其中的路径映射让作者 API 的导入指向编译器自带的类型声明。也可以通过 `--project <path>` 显式指定项目配置。`lint` 默认从当前工作目录查找配置。
-
-```sh
-node packages/compiler/src/cli-entry.mjs --status
-node packages/compiler/src/cli-entry.mjs compile internal/compiler/examples/readonly-badge.proto.ts.txt --target react --name AuthoringBadge --out AuthoringBadge.ts
-node packages/compiler/src/cli-entry.mjs compile internal/compiler/examples/readonly-badge.proto.ts.txt --target gpui --name AuthoringBadge --out authoring_badge.rs
-node packages/compiler/src/cli-entry.mjs compile internal/compiler/examples/controlled-toggle.proto.ts.txt --target react --name ControlledToggle --out ControlledToggle.ts
-node packages/compiler/src/cli-entry.mjs compile internal/compiler/examples/controlled-toggle.proto.ts.txt --target gpui --name ControlledToggle --out controlled_toggle.rs
-```
-
-前端从磁盘读取仓库中的三个作者输入，通过编译器自带的有类型内建声明解析作者操作。公开的 Core 运行时尚未导出 `@proto.ui/core/authoring`。Adapter 执行这些源码以及消费方迁到共用源码的路径仍待验证。
-
-显式传入 `active: false` 后，在按钮可用时连续按两次，每次都发出了 `{ active: true }` 请求，按钮仍显示 `Off`。宿主传入 `active: true` 后，公开状态变为 `true`，按钮显示 `On`。省略 `active` 时，组件从 `defaultActive` 初始化一次，此后自行维护状态。禁用时按下按钮没有产生请求。同一实例增删 `active` 会拒绝整次属性更新，新实例可以重新选择模式。两个宿主运行的组件均来自同一份 Toggle 源码和已检查的 IR。
-
-通用 lint 和编辑器共用 TypeScript Program 与 checker 检查已实现的布尔条件、隐式转换和文本规则，全程无需执行作者模块。可用 `node packages/compiler/src/cli-entry.mjs lint path/to/component.proto.ts --target react --json` 分析项目中的组件。报告记录源码、依赖和配置的摘要。`analysisComplete` 仍为 `false`。发现确定的违规时 `sourceValid` 为 `false`，否则为 `null`。退出码 `1` 表示源码无效，`2` 表示分析未完成或请求的目标不可用。编译 Tabs 源码还需要按 `key` 保留子组件身份、按逻辑层级提供和读取 Context，以及在面板拥有的任务中调用真实的加载器绑定。
-
-后续按能力集交付，每批通过普通目标构建与真实行为验证完整场景。语言不合法、编译器尚未实现、后端尚未降低、extern 缺少绑定应能分别诊断。性能工作先固定冷、热、增量、共享成本与单组件成本的测量方法，再制定硬预算。
-
-当前应用开发请继续阅读 [Runtime 架构](/zh-cn/build/runtime-architecture/)和 [Adapter 指南](/zh-cn/build/adapter-guide/)；编译器开发从[基础文档与工作顺序](https://github.com/Proto-UI/Proto-UI/blob/main/internal/compiler/README.md)开始。
+将依赖 pin 升过这一边界后，旧的 `compileFile`、`writeCompilation`、`formatCompilerDiagnostics` 等导出会消失，已有的导入可能在调用编译器函数之前就失败。应用可以把受影响的组件迁到现有 Runtime / Adapter 路径，也可以等待所需的新编译能力。编译器不会自动回退到 Adapter，也不会把旧源码静默解释为新语言。

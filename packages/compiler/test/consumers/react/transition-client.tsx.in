@@ -1,0 +1,187 @@
+import { createRef } from 'react';
+import { flushSync } from 'react-dom';
+import { createRoot } from 'react-dom/client';
+import { DisposedInstanceError } from '@proto.ui/compiler/support/react';
+import {
+  AuthoringTransition,
+  type AuthoringTransitionHandle,
+  type AuthoringTransitionProps,
+} from './AuthoringTransition';
+import {
+  enqueueTimerCancellable,
+  settleTimer,
+  timerHistory,
+  type TimerCallRecord,
+} from './transition-timer';
+
+const host = document.getElementById('app')!;
+const root = createRoot(host);
+const ref = createRef<AuthoringTransitionHandle>();
+
+let currentKey = 'initial';
+let currentAppear = false;
+let reenterOnAfterLeave = false;
+let savedHandle: AuthoringTransitionHandle | undefined;
+const events: Array<{ name: string; generation: number; phase: string; present: boolean }> = [];
+const queuedReentries: Array<{ status: string }> = [];
+
+function propsFor(): AuthoringTransitionProps {
+  return {
+    appear: currentAppear,
+    onBeforeEnter(payload) {
+      events.push({
+        name: 'beforeEnter',
+        generation: payload.generation,
+        phase: ref.current?.phase ?? 'unmounted',
+        present: ref.current?.present ?? false,
+      });
+    },
+    onAfterEnter(payload) {
+      events.push({
+        name: 'afterEnter',
+        generation: payload.generation,
+        phase: ref.current?.phase ?? 'unmounted',
+        present: ref.current?.present ?? false,
+      });
+    },
+    onBeforeLeave(payload) {
+      events.push({
+        name: 'beforeLeave',
+        generation: payload.generation,
+        phase: ref.current?.phase ?? 'unmounted',
+        present: ref.current?.present ?? false,
+      });
+    },
+    onAfterLeave(payload) {
+      events.push({
+        name: 'afterLeave',
+        generation: payload.generation,
+        phase: ref.current?.phase ?? 'unmounted',
+        present: ref.current?.present ?? false,
+      });
+      if (reenterOnAfterLeave && ref.current) {
+        reenterOnAfterLeave = false;
+        const dispatch = ref.current.enter();
+        queuedReentries.push({ status: dispatch.status });
+      }
+    },
+  };
+}
+
+function render(mounted = true): void {
+  flushSync(() =>
+    root.render(
+      mounted ? <AuthoringTransition key={currentKey} {...propsFor()} ref={ref} /> : null
+    )
+  );
+}
+
+function requireHandle(): AuthoringTransitionHandle {
+  if (!ref.current) throw new Error('No mounted AuthoringTransition handle.');
+  return ref.current;
+}
+
+declare global {
+  interface Window {
+    transitionTrace: {
+      mount(appear?: boolean, key?: string): void;
+      unmount(): void;
+      replace(key: string, appear?: boolean): void;
+      remember(): void;
+      callSaved(): {
+        enter: string;
+        leave: string;
+        complete: string;
+        readPhase: string;
+      };
+      setReenterOnAfterLeave(enabled: boolean): void;
+      enqueueTimer(cancellable: boolean): void;
+      settleTimer(id: number): boolean;
+      timers(): TimerCallRecord[];
+      enter(): string;
+      leave(): string;
+      complete(token: number): string;
+      snapshot(): {
+        phase: string;
+        present: boolean;
+        generation: number;
+        text: string;
+        className: string;
+      };
+      events(): typeof events;
+      queuedReentries(): typeof queuedReentries;
+    };
+  }
+}
+
+window.transitionTrace = {
+  mount(appear = false, key = 'initial') {
+    currentAppear = appear;
+    currentKey = key;
+    render(true);
+  },
+  unmount() {
+    render(false);
+  },
+  replace(key: string, appear = false) {
+    currentKey = key;
+    currentAppear = appear;
+    render(true);
+  },
+  remember() {
+    savedHandle = requireHandle();
+  },
+  callSaved() {
+    if (!savedHandle) throw new Error('No saved handle.');
+    let readPhase: string;
+    try {
+      readPhase = savedHandle.phase;
+    } catch (error) {
+      readPhase = error instanceof DisposedInstanceError ? 'disposed' : String(error);
+    }
+    return {
+      enter: savedHandle.enter().status,
+      leave: savedHandle.leave().status,
+      complete: savedHandle.complete(1).status,
+      readPhase,
+    };
+  },
+  setReenterOnAfterLeave(enabled: boolean) {
+    reenterOnAfterLeave = enabled;
+  },
+  enqueueTimer(cancellable: boolean) {
+    enqueueTimerCancellable(cancellable);
+  },
+  settleTimer(id: number) {
+    return settleTimer(id);
+  },
+  timers() {
+    return timerHistory();
+  },
+  enter() {
+    return requireHandle().enter().status;
+  },
+  leave() {
+    return requireHandle().leave().status;
+  },
+  complete(token: number) {
+    return requireHandle().complete(token).status;
+  },
+  snapshot() {
+    const handle = requireHandle();
+    const el = host.firstElementChild as HTMLElement | null;
+    return {
+      phase: handle.phase,
+      present: handle.present,
+      generation: handle.generation,
+      text: el?.textContent ?? '',
+      className: el?.className ?? '',
+    };
+  },
+  events() {
+    return events.map((entry) => ({ ...entry }));
+  },
+  queuedReentries() {
+    return queuedReentries.map((entry) => ({ ...entry }));
+  },
+};
