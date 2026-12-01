@@ -250,7 +250,7 @@ test('generated React component preserves language numeric equality, Object.is r
   const app = path.join(directory, 'client.tsx');
   await writeFile(
     app,
-    `import { createRef } from 'react';
+    `import { createRef, type CSSProperties } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { NumericEqualityProbe, type NumericEqualityProbeHandle } from './NumericEqualityProbe';
@@ -260,8 +260,6 @@ const host = document.getElementById('app')!;
 const root = createRoot(host);
 const numRef = createRef<NumericEqualityProbeHandle>();
 const textRef = createRef<TextProbeHandle>();
-let renders = 0;
-let lastReciprocal = Infinity;
 
 function mount(label: string) {
   flushSync(() =>
@@ -269,11 +267,7 @@ function mount(label: string) {
       <div>
         <NumericEqualityProbe
           ref={numRef}
-          appearance={(obs) => {
-            renders++;
-            lastReciprocal = 1 / obs.value;
-            return {};
-          }}
+          appearance={(obs) => ({ '--reciprocal': String(1 / obs.value) }) as CSSProperties}
         />
         <TextProbe ref={textRef} label={label} />
       </div>
@@ -291,9 +285,10 @@ declare global {
         isNegZero: boolean;
         isNaN: boolean;
         reciprocalIsNegInf: boolean;
+        reciprocal: string;
+        dom: string;
         equalsZero: boolean;
         equalsSelf: boolean;
-        renders: number;
       };
       text(): {
         projection: string;
@@ -318,14 +313,17 @@ window.probe = {
   },
   numeric() {
     const h = numRef.current!;
+    const span = host.querySelector('span')!;
+    const reciprocal = span.style.getPropertyValue('--reciprocal');
     return {
       isPosZero: Object.is(h.value, 0),
       isNegZero: Object.is(h.value, -0),
       isNaN: Number.isNaN(h.value),
-      reciprocalIsNegInf: lastReciprocal === -Infinity,
+      reciprocalIsNegInf: reciprocal === '-Infinity',
+      reciprocal,
+      dom: span.textContent ?? '',
       equalsZero: h.equalsZero,
       equalsSelf: h.equalsSelf,
-      renders,
     };
   },
   text() {
@@ -391,9 +389,10 @@ window.probe = {
     isNegZero: false,
     isNaN: false,
     reciprocalIsNegInf: false,
+    reciprocal: 'Infinity',
+    dom: 'number',
     equalsZero: true,
     equalsSelf: true,
-    renders: 1,
   });
 
   // +0 -> -0 MUST invalidate reactive derivation (1/x flips +Infinity -> -Infinity),
@@ -405,14 +404,16 @@ window.probe = {
     isNegZero: true,
     isNaN: false,
     reciprocalIsNegInf: true,
+    reciprocal: '-Infinity',
+    dom: 'number',
     equalsZero: true,
     equalsSelf: true,
-    renders: 2,
   });
 
-  // -0 -> -0 is unchanged (no re-render)
+  // EQUALITY allows extra pure recomputation. A repeated value must preserve
+  // the committed projection and DOM, regardless of React's render attempts.
   assert.equal(await page.evaluate(() => window.probe.setValue('neg-zero')), 'committed');
-  assert.equal((await page.evaluate(() => window.probe.numeric())).renders, 2);
+  assert.deepEqual(await page.evaluate(() => window.probe.numeric()), negZero);
 
   // -0 -> NaN invalidates; language equality NaN === NaN is false
   assert.equal(await page.evaluate(() => window.probe.setValue('nan')), 'committed');
@@ -422,14 +423,15 @@ window.probe = {
     isNegZero: false,
     isNaN: true,
     reciprocalIsNegInf: false,
+    reciprocal: 'NaN',
+    dom: 'nan',
     equalsZero: false,
     equalsSelf: false,
-    renders: 3,
   });
 
   // NaN -> NaN is treated as unchanged by reactive sameness (Object.is(NaN, NaN) === true)
   assert.equal(await page.evaluate(() => window.probe.setValue('nan')), 'committed');
-  assert.equal((await page.evaluate(() => window.probe.numeric())).renders, 3);
+  assert.deepEqual(await page.evaluate(() => window.probe.numeric()), firstNaN);
 
   assert.deepEqual(pageErrors, []);
 });

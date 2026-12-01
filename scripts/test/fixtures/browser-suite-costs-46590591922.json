@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "runId": 46590591922,
+  "headSha": "87a8fc03ed7e34c397b83ff941d7c42be9399d04",
+  "purpose": "Scheduling costs from the four terminal files in shard 7. The worker reached the unchanged 900-second deadline. The other selected files have no terminal duration.",
+  "capturedJobs": [142447299850],
+  "selectedWithoutTerminal": [
+    {
+      "suite": "apps/www/src/content/docs/zh-cn/contrast-tooltip-warm-handoff.browser.test.ts",
+      "jobId": 142447299850,
+      "reason": "900-second worker SIGTERM; no terminal file duration"
+    },
+    {
+      "suite": "apps/www/src/content/docs/zh-cn/demo-ring-offset-default.browser.test.ts",
+      "jobId": 142447299850,
+      "reason": "900-second worker SIGTERM; no terminal file duration"
+    }
+  ],
+  "observations": [
+    {
+      "suite": "apps/www/src/content/docs/zh-cn/button-boundaries.browser.test.ts",
+      "summary": "16 tests",
+      "durationMs": 91313,
+      "fileOutcome": "passed",
+      "jobId": 142447299850,
+      "jobCompletedVitest": false,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/46590591922/job/142447299850",
+      "logSha256": "8bac77847337aa69d2a2af8ccb0171b11d0b7899112ae3ec89e4294f4289f620"
+    },
+    {
+      "suite": "apps/www/src/content/docs/zh-cn/demo-brutalist-spinner.browser.test.ts",
+      "summary": "11 tests",
+      "durationMs": 52647,
+      "fileOutcome": "passed",
+      "jobId": 142447299850,
+      "jobCompletedVitest": false,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/46590591922/job/142447299850",
+      "logSha256": "8bac77847337aa69d2a2af8ccb0171b11d0b7899112ae3ec89e4294f4289f620"
+    },
+    {
+      "suite": "apps/www/src/content/docs/zh-cn/demo-shadcn-tooltip.browser.test.ts",
+      "summary": "2 tests",
+      "durationMs": 20324,
+      "fileOutcome": "passed",
+      "jobId": 142447299850,
+      "jobCompletedVitest": false,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/46590591922/job/142447299850",
+      "logSha256": "8bac77847337aa69d2a2af8ccb0171b11d0b7899112ae3ec89e4294f4289f620"
+    },
+    {
+      "suite": "apps/www/src/content/docs/zh-cn/site-search-activation.browser.test.ts",
+      "summary": "37 tests",
+      "durationMs": 480066,
+      "fileOutcome": "passed",
+      "jobId": 142447299850,
+      "jobCompletedVitest": false,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/46590591922/job/142447299850",
+      "logSha256": "8bac77847337aa69d2a2af8ccb0171b11d0b7899112ae3ec89e4294f4289f620"
+    }
+  ]
+}

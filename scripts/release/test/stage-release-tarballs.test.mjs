@@ -4,8 +4,11 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
+import { once } from 'node:events';
+import { createServer } from 'node:http';
 import test from 'node:test';
 import { stageReleaseTarballs } from '../stage-release-tarballs.mjs';
+import { createReleaseRegistryReader } from '../registry-readback.mjs';
 
 const version = '1.2.0-rc.2';
 const names = ['@proto.ui/a', '@proto.ui/b', '@proto.ui/c'];
@@ -159,4 +162,31 @@ test('wrong embedded version in the final real tarball fails before any registry
   }), /Packed identity mismatch.*c/);
   assert.equal(f.events.some((e) => e.startsWith('registry:') || e.startsWith('upload:')), false);
   f.consumerTagsUnchanged();
+});
+
+test('a dangling registry tag blocks staging even after an earlier package looks absent', async (t) => {
+  const f = fixture();
+  const previous = '1.1.0';
+  const server = createServer((request, response) => {
+    const name = decodeURIComponent(request.url.slice(1));
+    response.writeHead(200, { 'content-type': 'application/json' });
+    response.end(JSON.stringify({
+      name,
+      versions: { [previous]: { name, version: previous } },
+      'dist-tags': { latest: previous, ...(name === names[1] && { next: version }) },
+    }));
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(async () => {
+    const closed = new Promise((resolve) => server.close(resolve));
+    server.closeAllConnections();
+    await closed;
+  });
+  const reader = createReleaseRegistryReader({ registry: 'http://127.0.0.1:' + server.address().port });
+  await assert.rejects(stageReleaseTarballs({
+    ...f.request,
+    registry: { ...f.registry, ...reader },
+  }), /Invalid registry tag next for @proto\.ui\/b/);
+  assert.deepEqual(f.events.filter((event) => event.startsWith('upload:')), []);
 });

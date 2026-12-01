@@ -76,6 +76,7 @@ export type A11ySnapshotWire = {
   readonly states: { readonly [key: string]: WireValue };
   readonly actions: { readonly [key: string]: { readonly event?: string } };
   readonly relations: { readonly [key: string]: string | null | readonly SemanticObjectId[] };
+  readonly tree?: { readonly hidden: boolean };
   readonly level?: number;
 };
 
