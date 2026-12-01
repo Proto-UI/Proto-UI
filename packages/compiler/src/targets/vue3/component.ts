@@ -14,7 +14,7 @@ const HOST: TsHost = {
   target: 'vue3',
   label: 'Vue',
   modules: {
-    vue: ['CSSProperties', 'PropType', 'ShallowRef', 'defineComponent', 'h', 'onUnmounted', 'shallowRef'],
+    vue: ['CSSProperties', 'PropType', 'ShallowRef', 'defineComponent', 'h', 'onMounted', 'onUnmounted', 'shallowRef'],
     '@proto.ui/compiler/support/actions': ['ActionDispatch', 'ActionFailure', 'InputLease', 'LiveInputs', 'dispatchAction', 'observeNativeAction', 'sendSignal'],
     '@proto.ui/compiler/support/values': [
       'HostValueError', 'InputPresence', 'acceptedInputs', 'missingInput', 'numberFromBits', 'omittedInput', 'ownMember', 'presentInput',
@@ -214,6 +214,11 @@ function component(plan: VuePlan): ts.Statement[] {
     }
     setup.push(f.createVariableStatement(undefined, f.createVariableDeclarationList([f.createVariableDeclaration('$handle', undefined, typeRef(program.handleType), object(members))], ts.NodeFlags.Const)));
     setup.push(f.createExpressionStatement(call(id('$expose'), id('$handle'))));
+  }
+  if (ir.created.length) {
+    const created = ir.created.map(fn => call(program.use('observeNativeAction'), dispatch(plan, fn, [])));
+    const run = created.length === 1 ? created[0]! : block(created.map(step => f.createExpressionStatement(step)));
+    setup.push(f.createExpressionStatement(call(program.use('onMounted'), arrow([], run))));
   }
   const render: ts.Statement[] = [];
   if (inputs) render.push(constDecl('$inputs', call(id('$published'))));

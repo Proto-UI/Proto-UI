@@ -46,7 +46,6 @@ export function emitSegmentModule(authored: ComponentIR, target: SegmentTarget, 
   for (const body of bodies) {
     const reason = body.tasks.length ? 'it declares a task'
       : body.consumes.length || body.provides.length ? 'it uses Context'
-      : body.created.length ? 'it runs an action when it is created'
       : target.uncovered?.(body);
     if (reason !== undefined) refuseLowering(target.name, body, reason);
     // Two signals can share one event name once the host's spelling is applied.
