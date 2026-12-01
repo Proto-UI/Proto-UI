@@ -665,6 +665,7 @@ impl Render for ProtoHostView {
         self.bridge.borrow_mut().index(&self.surfaces);
         let (down, up) = (self.bridge.clone(), self.bridge.clone());
         let mouse = self.bridge.clone();
+        let tree_visibility = self.a11y_tree_visibility();
 
         div()
             .id("proto-host")
@@ -698,7 +699,7 @@ impl Render for ProtoHostView {
             .children(
                 self.surfaces
                     .iter()
-                    .map(|surface| render_surface(surface, &self.bridge)),
+                    .map(|surface| render_surface(surface, &self.bridge, &tree_visibility, false)),
             )
     }
 }
@@ -724,7 +725,16 @@ fn register_mouse_listeners(bridge: &Rc<RefCell<InputBridge>>, window: &mut Wind
     listen::<MouseExitEvent>(bridge, window, InputBridge::mouse_exit);
 }
 
-fn render_surface(surface: &SurfaceNode, bridge: &Rc<RefCell<InputBridge>>) -> AnyElement {
+fn render_surface(
+    surface: &SurfaceNode,
+    bridge: &Rc<RefCell<InputBridge>>,
+    tree_visibility: &HashMap<(&str, &str), bool>,
+    ancestor_hidden: bool,
+) -> AnyElement {
+    // Roleless surfaces do not create AccessKit nodes. Carry their tree flag
+    // to existing nodes in the placed subtree, including text.
+    let tree_hidden = ancestor_hidden
+        || tree_visibility.get(&(surface.session.as_str(), surface.id.as_str())) == Some(&true);
     let collector = || {
         let bridge = bridge.clone();
         let id = surface.id.clone();
@@ -774,20 +784,24 @@ fn render_surface(surface: &SurfaceNode, bridge: &Rc<RefCell<InputBridge>>) -> A
     }
     let element = element.children(surface.children.iter().enumerate().map(|(index, child)| {
         match child {
-            SurfaceChild::Surface(surface) => render_surface(surface, bridge),
+            SurfaceChild::Surface(surface) => {
+                render_surface(surface, bridge, tree_visibility, tree_hidden)
+            }
             SurfaceChild::Text(text) => {
                 let label = bridge
                     .borrow()
                     .label_input
                     .route_for_session(&surface.session);
                 if let Some(route) = label {
-                    native_label_text(index, text, route, bridge)
+                    render_text(native_label_text(index, text, route, bridge), tree_hidden)
                 } else {
-                    Text::new(
-                        ElementId::NamedInteger("text".into(), index as u64),
-                        text.clone(),
+                    render_text(
+                        Text::new(
+                            ElementId::NamedInteger("text".into(), index as u64),
+                            text.clone(),
+                        ),
+                        tree_hidden,
                     )
-                    .into_any_element()
                 }
             }
             // Only a session with nothing to show yet is still a placeholder.
@@ -795,12 +809,18 @@ fn render_surface(surface: &SurfaceNode, bridge: &Rc<RefCell<InputBridge>>) -> A
         }
     }));
     let element = match &surface.a11y {
-        Some(a11y) if a11y.disabled || a11y.read_only.is_some() || a11y.required.is_some() => {
+        Some(a11y)
+            if tree_hidden
+                || a11y.disabled
+                || a11y.read_only.is_some()
+                || a11y.required.is_some() =>
+        {
             AccessibilityFlags {
                 element,
                 disabled: a11y.disabled,
                 read_only: a11y.read_only,
                 required: a11y.required,
+                tree_hidden,
             }
             .into_any_element()
         }
@@ -812,19 +832,35 @@ fn render_surface(surface: &SurfaceNode, bridge: &Rc<RefCell<InputBridge>>) -> A
     }
 }
 
-/// Accessibility state flags not exposed by the pinned GPUI builders.
+fn render_text<E: Element>(element: E, tree_hidden: bool) -> AnyElement {
+    if tree_hidden {
+        AccessibilityFlags {
+            element,
+            disabled: false,
+            read_only: None,
+            required: None,
+            tree_hidden,
+        }
+        .into_any_element()
+    } else {
+        element.into_any()
+    }
+}
+
+/// Accessibility flags not exposed by the pinned GPUI builders.
 ///
 /// This wrapper projects the current snapshot into the actual AccessKit node.
 /// Layout, input and action policy remain the surface's own. Read-only is not
 /// disabled: the Prototype decides whether an activation changes its value.
-struct AccessibilityFlags {
-    element: Stateful<Div>,
+struct AccessibilityFlags<E = Stateful<Div>> {
+    element: E,
     disabled: bool,
     read_only: Option<bool>,
     required: Option<bool>,
+    tree_hidden: bool,
 }
 
-impl IntoElement for AccessibilityFlags {
+impl<E: Element> IntoElement for AccessibilityFlags<E> {
     type Element = Self;
 
     fn into_element(self) -> Self::Element {
@@ -832,9 +868,9 @@ impl IntoElement for AccessibilityFlags {
     }
 }
 
-impl Element for AccessibilityFlags {
-    type RequestLayoutState = <Stateful<Div> as Element>::RequestLayoutState;
-    type PrepaintState = <Stateful<Div> as Element>::PrepaintState;
+impl<E: Element> Element for AccessibilityFlags<E> {
+    type RequestLayoutState = E::RequestLayoutState;
+    type PrepaintState = E::PrepaintState;
 
     fn id(&self) -> Option<ElementId> {
         Element::id(&self.element)
@@ -902,6 +938,9 @@ impl Element for AccessibilityFlags {
 
     fn write_a11y_info(&self, node: &mut accesskit::Node) {
         Element::write_a11y_info(&self.element, node);
+        if self.tree_hidden {
+            node.set_hidden();
+        }
         if self.disabled {
             node.set_disabled();
         }
@@ -939,6 +978,7 @@ mod accessibility_flags_tests {
                     disabled: false,
                     read_only: None,
                     required,
+                    tree_hidden: false,
                 };
                 let mut node = accesskit::Node::new(accesskit::Role::CheckBox);
                 if previous {
@@ -964,6 +1004,7 @@ mod accessibility_flags_tests {
                     disabled,
                     read_only,
                     required: None,
+                    tree_hidden: false,
                 };
                 let mut node = accesskit::Node::new(element.a11y_role().unwrap());
                 // Explicit false must clear an earlier contribution; absence
@@ -989,7 +1030,7 @@ fn native_label_text(
     text: &SharedString,
     route: LabelRoute,
     bridge: &Rc<RefCell<InputBridge>>,
-) -> AnyElement {
+) -> NativeLabelText {
     let action_bridge = bridge.clone();
     NativeLabelText(
         div()
@@ -1001,7 +1042,6 @@ fn native_label_text(
             .child(text.clone()),
         text.clone(),
     )
-    .into_any_element()
 }
 
 struct NativeLabelText(Stateful<Div>, SharedString);
@@ -1119,6 +1159,80 @@ mod a11y_state_tests {
     }
 
     #[test]
+    fn tree_visibility_marks_the_bound_surface_without_changing_its_role_or_actions() {
+        let surface = surface(json!({
+            "semanticObjectId": "button",
+            "role": "button",
+            "name": { "kind": "text", "value": "Save" },
+            "states": { "readOnly": false },
+            "actions": { "activate": { "event": "click" } },
+            "relations": {},
+        }));
+        let bridge = Rc::new(RefCell::new(InputBridge::new()));
+        let root = (surface.session.as_str(), surface.id.as_str());
+        for (tree_visibility, ancestor_hidden, hidden) in [
+            (HashMap::new(), false, false),
+            (HashMap::from([(root, false)]), false, false),
+            (HashMap::from([(root, true)]), false, true),
+            (
+                HashMap::from([(("other-session", root.1), true)]),
+                false,
+                false,
+            ),
+            (HashMap::from([(root, false)]), true, true),
+        ] {
+            let mut rendered = render_surface(&surface, &bridge, &tree_visibility, ancestor_hidden);
+            let element = rendered
+                .downcast_mut::<AccessibilityFlags>()
+                .expect("the existing accessibility wrapper");
+            let role = Element::a11y_role(element).expect("the authored role");
+            assert_eq!(role, accesskit::Role::Button);
+            let mut node = accesskit::Node::new(role);
+            Element::write_a11y_info(element, &mut node);
+            assert_eq!(node.is_hidden(), hidden);
+            assert_eq!(node.label(), Some("Save"));
+            assert!(node.supports_action(accesskit::Action::Click));
+        }
+    }
+
+    #[test]
+    fn tree_visibility_marks_existing_text_nodes_without_adding_a_roleless_root_node() {
+        let text = |id| Text::new(ElementId::NamedInteger("text".into(), id), "Caption".into());
+        let mut hidden = render_text(text(1), true);
+        let element = hidden
+            .downcast_mut::<AccessibilityFlags<Text>>()
+            .expect("the text's accessibility wrapper");
+        let role = Element::a11y_role(element).expect("the existing text role");
+        assert_eq!(role, accesskit::Role::Label);
+        let mut node = accesskit::Node::new(role);
+        Element::write_a11y_info(element, &mut node);
+        assert!(node.is_hidden());
+        assert_eq!(node.value(), Some("Caption"));
+        assert_eq!(
+            Element::id(element),
+            Some(ElementId::NamedInteger("text".into(), 1))
+        );
+        let mut visible = render_text(text(1), false);
+        assert!(visible.downcast_mut::<Text>().is_some());
+
+        let surface = SurfaceNode {
+            id: "root".into(),
+            session: "session".into(),
+            style: StyleRefinement::default(),
+            focus: None,
+            a11y: None,
+            children: vec![SurfaceChild::Text("Caption".into())],
+        };
+        let bridge = Rc::new(RefCell::new(InputBridge::new()));
+        let tree_visibility = HashMap::from([(("session", "root"), true)]);
+        let mut rendered = render_surface(&surface, &bridge, &tree_visibility, false);
+        let element = rendered
+            .downcast_mut::<Stateful<Div>>()
+            .expect("the roleless surface remains a div");
+        assert_eq!(Element::a11y_role(element), None);
+    }
+
+    #[test]
     fn rendered_required_fact_reaches_the_accesskit_node_without_changing_activation() {
         for required in [false, true] {
             let surface = surface(json!({
@@ -1129,7 +1243,7 @@ mod a11y_state_tests {
                 "relations": {},
             }));
             let bridge = Rc::new(RefCell::new(InputBridge::new()));
-            let mut rendered = render_surface(&surface, &bridge);
+            let mut rendered = render_surface(&surface, &bridge, &HashMap::new(), false);
             let element = rendered
                 .downcast_mut::<AccessibilityFlags>()
                 .expect("required alone reaches the production accessibility wrapper");
@@ -1169,7 +1283,8 @@ mod a11y_state_tests {
                             "relations": {},
                         }));
                         let bridge = Rc::new(RefCell::new(InputBridge::new()));
-                        let mut rendered = render_surface(&surface, &bridge);
+                        let mut rendered =
+                            render_surface(&surface, &bridge, &HashMap::new(), false);
                         let element = rendered
                             .downcast_mut::<AccessibilityFlags>()
                             .expect("the production renderer carries declared states");
@@ -1208,7 +1323,7 @@ mod a11y_state_tests {
             "relations": {},
         }));
         let bridge = Rc::new(RefCell::new(InputBridge::new()));
-        let mut rendered = render_surface(&surface, &bridge);
+        let mut rendered = render_surface(&surface, &bridge, &HashMap::new(), false);
         let element = rendered
             .downcast_mut::<AccessibilityFlags>()
             .expect("the existing disabled projection remains wrapped");

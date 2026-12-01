@@ -23,6 +23,7 @@ const categories = {
   'component-cycle': 'compiler-missing',
   'numeric-child-key': 'compiler-missing',
   'host-name': 'backend-missing',
+  'host-lowering': 'backend-missing',
   'child-parent-topology': 'backend-missing',
 } as const;
 
@@ -69,7 +70,7 @@ export function reject(
 }
 
 export function unsupportedHostName(
-  target: 'react' | 'gpui',
+  target: string,
   name: string,
   source: SourceSpan,
   constraint: string,

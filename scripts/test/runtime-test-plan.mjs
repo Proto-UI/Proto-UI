@@ -104,6 +104,7 @@ export const BROWSER_SUITES = Object.freeze([
   'apps/www/src/content/docs/zh-cn/demo-shadcn-switch-compositions.browser.test.ts',
   'packages/adapters/web-component/test/view-operation-withdrawal.browser.test.ts',
   'apps/www/src/content/docs/zh-cn/demo-shadcn-menubar.browser.test.ts',
+  'packages/web-conformance/test/menubar-submenu.browser.test.ts',
   'packages/adapters/web-component/test/native-text-width.browser.test.ts',
   'packages/prototypes/shadcn/test/drawer-presence.browser.test.ts',
   'packages/prototypes/shadcn/test/toast-stack.browser.test.ts',
@@ -258,6 +259,11 @@ export const LIQUID_ELEVATION_PRODUCTION_SUITE =
 export const PRODUCTION_BOOTSTRAP_NAVBAR_SUITE =
   'apps/www/src/content/docs/zh-cn/bootstrap-navbar.browser.test.ts';
 
+export const PRODUCTION_BUILT_NAVIGATION_SUITES = Object.freeze([
+  'apps/www/src/content/docs/zh-cn/site-startup-theme.browser.test.ts',
+  'apps/www/src/content/docs/zh-cn/language-select-navigation.browser.test.ts',
+]);
+
 export const OPT_IN_PRODUCTION_BROWSER_OWNERS = Object.freeze({
   'apps/www/src/content/docs/zh-cn/demo-liquid-glass-state-controls.browser.test.ts':
     '.github/workflows/ci-liquid-state-controls.yml',
@@ -275,8 +281,10 @@ export const PRODUCTION_BROWSER_OWNERS = Object.freeze(
         ? 'apps/www/scripts/run-search-production-evidence.mjs'
         : suite === PRODUCTION_BOOTSTRAP_NAVBAR_SUITE
           ? '.github/workflows/ci-bootstrap-navbar.yml'
-          : (OPT_IN_PRODUCTION_BROWSER_OWNERS[suite] ??
-            '.github/workflows/ci-production-suites.yml'),
+          : PRODUCTION_BUILT_NAVIGATION_SUITES.includes(suite)
+            ? '.github/workflows/ci-built-navigation.yml'
+            : (OPT_IN_PRODUCTION_BROWSER_OWNERS[suite] ??
+              '.github/workflows/ci-production-suites.yml'),
     ])
   )
 );
@@ -290,9 +298,10 @@ export const PRODUCTION_BROWSER_OWNERS = Object.freeze(
 // eighteen workers' capacity, even with a measured local planning estimate.
 // Run 46161223435 then measured 541.603s for native links. All nineteen
 // completed workers raise the retained total to 14,094s, beyond 19 * 720s.
-// Add one independent bounded worker; retain every historical maximum, the
-// 180s setup reserve, 900s execution cap and unchanged CI concurrency.
-export const BROWSER_SHARD_COUNT = 20;
+// The native Dropdown and Menubar suites plus the latest terminal costs bring
+// the total to 14,426s, beyond twenty workers' 14,400s capacity. Add one worker;
+// retain all cost floors, the 180s setup reserve, 900s cap and CI concurrency.
+export const BROWSER_SHARD_COUNT = 21;
 export const BROWSER_EXECUTION_BUDGET_SECONDS = 900;
 export const BROWSER_SETUP_RESERVE_SECONDS = 180;
 export const BROWSER_MAX_ESTIMATED_SECONDS =
@@ -436,6 +445,7 @@ for (const file of [
   './fixtures/browser-suite-costs-45537881490.json',
   './fixtures/browser-suite-costs-46120142554.json',
   './fixtures/browser-suite-costs-46161223435.json',
+  './fixtures/browser-suite-costs-46590591922.json',
 ]) {
   const evidence = validateBrowserCostEvidence(
     JSON.parse(readFileSync(new URL(file, import.meta.url), 'utf8'))

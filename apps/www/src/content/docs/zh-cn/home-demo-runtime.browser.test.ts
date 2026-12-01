@@ -431,7 +431,7 @@ describe.sequential('Homepage Runtime demobox browser smoke', () => {
           [
             ['shadcn', 'Shadcn'],
             ['brutalist', 'Brutalist'],
-            ['duostrap', 'Bootstrap'],
+            ['duostrap', 'Duostrap'],
             ['liquid-glass', 'Glass'],
           ],
         ],

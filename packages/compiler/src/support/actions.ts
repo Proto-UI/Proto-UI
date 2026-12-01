@@ -1,4 +1,64 @@
-import { DisposedInstanceError, type InputLease } from './lifetime.ts';
+/**
+ * Action dispatch, outcomes and published inputs for every JavaScript host.
+ * Nothing here depends on a framework.
+ */
+export class DisposedInstanceError extends Error {
+  readonly code = 'disposed';
+
+  constructor() {
+    super('This component handle has been released.');
+    this.name = 'DisposedInstanceError';
+  }
+}
+
+export interface InputLease<Inputs> {
+  active(): boolean;
+  read(): Inputs;
+}
+
+export class PublishedInputs<Inputs> implements InputLease<Inputs> {
+  #snapshot: { inputs: Inputs } | undefined;
+
+  active(): boolean {
+    return this.#snapshot !== undefined;
+  }
+
+  read(): Inputs {
+    if (!this.#snapshot) throw new DisposedInstanceError();
+    return this.#snapshot.inputs;
+  }
+
+  publish(inputs: Inputs): void {
+    if (this.#snapshot) this.#snapshot.inputs = inputs;
+    else this.#snapshot = { inputs };
+  }
+
+  release(): void {
+    this.#snapshot = undefined;
+  }
+}
+
+/** A lease over inputs the host keeps current itself, such as a reactive props object. */
+export class LiveInputs<Inputs> implements InputLease<Inputs> {
+  #read: (() => Inputs) | undefined;
+
+  constructor(read: () => Inputs) {
+    this.#read = read;
+  }
+
+  active(): boolean {
+    return this.#read !== undefined;
+  }
+
+  read(): Inputs {
+    if (!this.#read) throw new DisposedInstanceError();
+    return this.#read();
+  }
+
+  release(): void {
+    this.#read = undefined;
+  }
+}
 
 export interface ActionSource {
   readonly file: string;
@@ -161,6 +221,27 @@ let running = false;
 let first: PendingAction | undefined;
 let last: PendingAction | undefined;
 
+/** Run what queued behind the action that just finished. It is a function of its
+ * own because the QML engine of Qt 6.12 leaves a `finally` block early once a
+ * `try`/`catch` has run inside one that a `return` entered. */
+function runQueued(): void {
+  try {
+    // Detach each completed job so a chain of reentries retains only pending work.
+    while (first) {
+      const job: PendingAction = first;
+      first = job.next;
+      if (!first) last = undefined;
+      try {
+        job.resolve(job.execute());
+      } catch (error) {
+        job.reject(error);
+      }
+    }
+  } finally {
+    running = false;
+  }
+}
+
 export function dispatchAction<Inputs>(
   lease: InputLease<Inputs>,
   action: (inputs: Inputs) => ActionResult | void
@@ -189,21 +270,7 @@ export function dispatchAction<Inputs>(
   try {
     return execute();
   } finally {
-    try {
-      // Detach each completed job so a chain of reentries retains only pending work.
-      while (first) {
-        const job: PendingAction = first;
-        first = job.next;
-        if (!first) last = undefined;
-        try {
-          job.resolve(job.execute());
-        } catch (error) {
-          job.reject(error);
-        }
-      }
-    } finally {
-      running = false;
-    }
+    runQueued();
   }
 }
 

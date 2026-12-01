@@ -1,0 +1,75 @@
+import Vue, { type CreateElement } from 'vue';
+import { Ledger, type LedgerHandle } from './Ledger';
+
+type Action = 'apply' | 'bump' | 'reset' | 'silent' | 'guarded';
+declare const LEDGER_PROPS: { allowed: string; next: string; locked: boolean; initial: string };
+const events: unknown[][] = [];
+let reenter = false;
+
+const root = new Vue({
+  data: () => ({ props: LEDGER_PROPS }),
+  render(h: CreateElement) {
+    return h('section', { attrs: { id: 'subject' } }, [
+      h(Ledger, {
+        ref: 'ledger',
+        props: this.props,
+        on: {
+          changed: (value: string) => {
+            const current = handle();
+            // A listener reads what the segment published, before Vue renders.
+            events.push(['changed', value, current.value, current.count]);
+            if (!reenter) return;
+            reenter = false;
+            const nested = current.silent();
+            events.push(['nested', nested.status, current.count]);
+          },
+        },
+      }),
+    ]);
+  },
+});
+// Vue 2 has no `expose`: the component gathers projections and actions in `handle`.
+const handle = (): LedgerHandle => (root.$refs.ledger as InstanceType<typeof Ledger>).handle;
+root.$mount(document.querySelector('#app')!.appendChild(document.createElement('div')));
+
+function observe(result?: unknown[]) {
+  const current = handle();
+  const button = document.querySelector<HTMLButtonElement>('#subject button')!;
+  return {
+    result,
+    value: current.value,
+    count: current.count,
+    text: button.textContent,
+    tone: button.className,
+    disabled: button.disabled,
+    events: events.map((event) => [...event]),
+  };
+}
+
+const trace = {
+  snapshot: () => observe(),
+  async props(change: Partial<typeof LEDGER_PROPS>) {
+    root.props = { ...root.props, ...change };
+    await Vue.nextTick();
+    return null;
+  },
+  reenter() {
+    reenter = true;
+    return null;
+  },
+  async call(action: Action | 'rename', label?: string) {
+    const current = handle();
+    const outcome = action === 'rename' ? current.rename(label!) : current[action]();
+    const result = outcome.status === 'failed' ? [outcome.status, outcome.reason] : [outcome.status];
+    await Vue.nextTick();
+    return observe(result);
+  },
+  async click() {
+    document.querySelector<HTMLButtonElement>('#subject button')!.click();
+    await Vue.nextTick();
+    return observe();
+  },
+};
+
+declare global { interface Window { ledgerTrace: typeof trace } }
+window.ledgerTrace = trace;

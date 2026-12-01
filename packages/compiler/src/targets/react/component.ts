@@ -1,17 +1,18 @@
 import ts from 'typescript';
 import type { ElementView } from '../component-ir.ts';
-import { arrow, atSource, atViewSource, block, call, constDecl, declaration, f, id, key, member, object, param, property, semanticExport, signature, str, typeRef } from './ast.ts';
-import { fieldsAndProps, hasEffects, invoke, type Environment } from './behavior.ts';
-import { needsSnapshot } from './data.ts';
-import { origin, type FunctionPlan, type ReactProgram } from './program.ts';
-import { appearanceInput, hasInputs, initializerInputs, publicParameters } from './surface.ts';
+import { arrow, atSource, atViewSource, block, call, constDecl, declaration, f, id, key, member, object, param, property, semanticExport, signature, str, typeRef } from '../typescript/ast.ts';
+import { hasEffects, invoke, type Environment } from '../typescript/behavior.ts';
+import { fieldsAndProps } from './behavior.ts';
+import { needsSnapshot } from '../typescript/data.ts';
+import { origin, type FunctionPlan, type TsProgram } from '../typescript/program.ts';
+import { appearanceInput, hasInputs, initializerInputs, publicParameters, readProp } from './surface.ts';
 
 function snapshot(): ts.CallExpression { return call(member(id('$store'), 'snapshot')); }
 function publishedInputs(): ts.CallExpression { return call(member(id('$lease'), 'read')); }
-function fieldArgument(program: ReactProgram): ts.Identifier { return id(program.written.size ? '$store' : '$fields'); }
+function fieldArgument(program: TsProgram): ts.Identifier { return id(program.written.size ? '$store' : '$fields'); }
 function argumentNames(params: ts.ParameterDeclaration[]): ts.Identifier[] { return params.map((p) => p.name as ts.Identifier); }
 
-function prepareSegment(program: ReactProgram, plan: FunctionPlan, effects: boolean, statements: ts.Statement[]): ts.Expression {
+function prepareSegment(program: TsProgram, plan: FunctionPlan, effects: boolean, statements: ts.Statement[]): ts.Expression {
   let fields: ts.Expression = id('$fields');
   if (plan.fields && program.written.size) {
     if (plan.writes) {
@@ -28,14 +29,14 @@ function prepareSegment(program: ReactProgram, plan: FunctionPlan, effects: bool
   return fields;
 }
 
-function finishSegment(program: ReactProgram, plan: FunctionPlan, effects: boolean, lease: ts.Expression): ts.ReturnStatement {
+function finishSegment(program: TsProgram, plan: FunctionPlan, effects: boolean, lease: ts.Expression): ts.ReturnStatement {
   const args = [lease];
   if (effects || plan.writes) args.push(id(effects ? '$signals' : 'undefined'));
   if (plan.writes) args.push(id('$store'), member(id('$draft'), 'current'), id(program.sameFields));
   return f.createReturnStatement(call(program.use('finishAction'), ...args));
 }
 
-function dispatchCall(program: ReactProgram, fn: string, args: ts.Expression[], inputLease: ts.Expression): ts.CallExpression {
+function dispatchCall(program: TsProgram, fn: string, args: ts.Expression[], inputLease: ts.Expression): ts.CallExpression {
   args.push(inputLease);
   const plan = program.functions.get(fn)!;
   if (plan.fields) args.push(fieldArgument(program));
@@ -43,7 +44,7 @@ function dispatchCall(program: ReactProgram, fn: string, args: ts.Expression[], 
   return call(id(program.dispatchers.get(fn)!), ...args);
 }
 
-export function dispatchers(program: ReactProgram): ts.Statement[] {
+export function dispatchers(program: TsProgram): ts.Statement[] {
   return Array.from(program.dispatchers, ([fn, name]) => {
     const plan = program.functions.get(fn)!;
     const params = publicParameters(program, plan.fn.params);
@@ -79,7 +80,7 @@ export function dispatchers(program: ReactProgram): ts.Statement[] {
   });
 }
 
-export function taskViews(program: ReactProgram): ts.Statement[] {
+export function taskViews(program: TsProgram): ts.Statement[] {
   if (!program.taskKeys.size) return [];
   const statements: ts.Statement[] = [];
   const groups: ts.TypeElement[] = [];
@@ -98,7 +99,7 @@ export function taskViews(program: ReactProgram): ts.Statement[] {
   return statements;
 }
 
-function taskState(program: ReactProgram): ts.Statement[] {
+function taskState(program: TsProgram): ts.Statement[] {
   const groups: ts.PropertyAssignment[] = [];
   const retire: ts.Statement[] = [];
   for (const task of program.ir.tasks) {
@@ -131,7 +132,7 @@ function taskState(program: ReactProgram): ts.Statement[] {
   ];
 }
 
-function retainedView(program: ReactProgram, view: ts.Expression): ts.Statement[] {
+function retainedView(program: TsProgram, view: ts.Expression): ts.Statement[] {
   const members: ts.ObjectLiteralElementLike[] = [];
   const dependencies = [id('$owner')];
   let readsFields = false;
@@ -165,7 +166,7 @@ function retainedView(program: ReactProgram, view: ts.Expression): ts.Statement[
   return [constDecl('$handle', handle), f.createReturnStatement(retained)];
 }
 
-function nativeClick(program: ReactProgram, { activate, disabled }: ElementView): ts.ArrowFunction {
+function nativeClick(program: TsProgram, { activate, disabled }: ElementView): ts.ArrowFunction {
   const body: ts.Statement[] = [constDecl('$lease', id('$owner'))];
   if (disabled !== undefined) {
     const plan = program.functions.get(disabled)!;
@@ -179,7 +180,7 @@ function nativeClick(program: ReactProgram, { activate, disabled }: ElementView)
 }
 
 /** Print the view. `click` supplies the handler of an element that activates an action. */
-export function output(program: ReactProgram, view: ElementView, env: Environment, click: (view: ElementView) => ts.Expression = view => nativeClick(program, view)): ts.Expression {
+export function output(program: TsProgram, view: ElementView, env: Environment, click: (view: ElementView) => ts.Expression = view => nativeClick(program, view)): ts.Expression {
   const attributes: ts.PropertyAssignment[] = [];
   if (view.tag === 'button') attributes.push(property('type', str('button')));
   if (view.style !== undefined) {
@@ -206,12 +207,12 @@ export function output(program: ReactProgram, view: ElementView, env: Environmen
   return atViewSource(element, view.source);
 }
 
-export function firstState(name: string, program: ReactProgram, initializer: ts.Expression, type?: ts.TypeNode): ts.VariableStatement {
+export function firstState(name: string, program: TsProgram, initializer: ts.Expression, type?: ts.TypeNode): ts.VariableStatement {
   const first = f.createArrayBindingPattern([f.createBindingElement(undefined, undefined, name)]);
   return constDecl(first, f.createCallExpression(program.use('useState'), type ? [type] : undefined, [arrow([], initializer)]));
 }
 
-export function component(program: ReactProgram): ts.Statement[] {
+export function component(program: TsProgram): ts.Statement[] {
   const { ir } = program;
   const statements: ts.Statement[] = [];
   const renderRoots = [...program.viewBindings.filter(b => b.role !== 'activate').map(b => b.fn), ...ir.projections.map(p => p.fn), ...ir.provides.map(p => p.fn)];
@@ -249,7 +250,7 @@ export function component(program: ReactProgram): ts.Statement[] {
     const reads = new Set<string>();
     for (const plan of program.functions.values()) for (const capture of plan.captures) reads.add(capture);
     for (const binding of ir.props) {
-      const checked = program.readProp(binding, id('$props'));
+      const checked = readProp(program, binding, id('$props'));
       if (reads.has(binding.id)) {
         const name = names.take(binding.name);
         locals.set(binding.id, name);
@@ -312,7 +313,7 @@ export function component(program: ReactProgram): ts.Statement[] {
 }
 
 /** Wrap a render body as the exported component with its public types. */
-export function declareComponent(program: ReactProgram, statements: ts.Statement[]): ts.Statement[] {
+export function declareComponent(program: TsProgram, statements: ts.Statement[]): ts.Statement[] {
   const { ir } = program;
   let component: ts.Statement;
   if (program.hasHandle) {
