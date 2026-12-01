@@ -338,11 +338,22 @@ describe('complete Matrix activation keeps the original inited deadline', () => 
   it('does not count a viewport visit as initialization when no intersection is delivered', async () => {
     const { load } = fixture(true);
     deliverIntersections = false;
+    const progress = vi.spyOn(console, 'debug').mockImplementation(() => {});
     const now = Date.now();
-    const receipt = await activateMatrixPreviews({ startedAt: now, deadline: now + 60_000 });
+    const receipt = await activateMatrixPreviews({
+      startedAt: now,
+      deadline: now + 60_000,
+      progressEvery: 4,
+    });
     expect(receipt.status).toBe('covered');
     expect(receipt.visited).toHaveLength(8);
     expect(receipt.missingAtTraversalEnd).toHaveLength(8);
+    expect(
+      progress.mock.calls.map(([line]) => JSON.parse(line.slice('[demo-matrix-progress] '.length)))
+    ).toEqual([
+      expect.objectContaining({ visited: 4, initialized: 0, targets: 8 }),
+      expect.objectContaining({ visited: 8, initialized: 0, targets: 8 }),
+    ]);
     expect(matrixPreviewersInitialized(4)).toBe(false);
     expect(load).not.toHaveBeenCalled();
   });
