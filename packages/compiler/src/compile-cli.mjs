@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { lstatSync, statSync } from 'node:fs';
 import { open, readFile, rename, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { createProtoProgram, PROTO_TARGETS } from './frontend/index.ts';
@@ -128,6 +129,24 @@ async function publishFile(destination, source) {
   }
 }
 
+function assertSeparateOutput(destination, closure, bindingsFile) {
+  const options = { bigint: true, throwIfNoEntry: false };
+  const output = lstatSync(destination, options);
+  if (!output) return;
+
+  const inputs = new Set(closure.rootNames);
+  for (const file of [...closure.files, ...closure.resolutionFiles]) inputs.add(file.path);
+  if (bindingsFile) inputs.add(bindingsFile);
+  // Rename replaces a destination symlink itself. Inputs can read through one.
+  const inputStat = output.isSymbolicLink() ? lstatSync : statSync;
+  for (const input of inputs) {
+    const current = inputStat(input, options);
+    if (current?.dev === output.dev && current.ino === output.ino) {
+      throw new Error(`Compilation output would overwrite input file: ${input}`);
+    }
+  }
+}
+
 export async function runCompileCli(args, io = process) {
   if (args.length === 1 && (args[0] === '--help' || args[0] === '-h')) {
     io.stdout.write(usage);
@@ -164,8 +183,12 @@ export async function runCompileCli(args, io = process) {
       return result.diagnostics.some((item) => item.category === 'source-invalid') ? 1 : 2;
     }
     const source = await emit(result.component, bindings);
-    if (options.out) await publishFile(path.resolve(cwd, options.out), source);
-    else io.stdout.write(source);
+    if (options.out) {
+      const destination = path.resolve(cwd, options.out);
+      const bindingsFile = options.bindings ? path.resolve(cwd, options.bindings) : undefined;
+      assertSeparateOutput(destination, result.sourceClosure, bindingsFile);
+      await publishFile(destination, source);
+    } else io.stdout.write(source);
     return 0;
   } catch (error) {
     if (error instanceof ProtoProjectError) {
