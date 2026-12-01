@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -784,6 +784,37 @@ function constructVue2(ir, options) {
   );
   return new module.exports.Panel(options);
 }
+
+test('Vue 2 forwards a normalized child input through its native VNode', async (t) => {
+  const badge = await readFile(
+    new URL('../../../internal/compiler/examples/readonly-badge.proto.ts.txt', import.meta.url),
+    'utf8'
+  );
+  const child = badge
+    .replace('export default definePrototype', 'export const ChildBadge = definePrototype')
+    .replace(
+      "label: { type: 'string', default: '' }",
+      "'label-1': { type: 'string', default: 'fallback' }"
+    )
+    .replace(/\bprops\.label\b/g, "props['label-1']");
+  const { ir } = await produce(
+    t,
+    `${child}
+    export default definePrototype({ name: 'nested-badge', setup(def) {
+      const props = def.props.define({ text: { type: 'string', default: 'initial' } });
+      return view => view.el('div', {}, [
+        view.child(ChildBadge, { key: 'badge', props: { 'label-1': view.get(props.text) } }),
+      ]);
+    } });
+  `
+  );
+  const vm = constructVue2(ir, { propsData: { text: 'initial' } });
+  t.after(() => vm.$destroy());
+  const read = () => vm._render().children[0].componentOptions.propsData.label1;
+  assert.equal(read(), 'initial');
+  vm.text = 'changed';
+  assert.equal(read(), 'changed');
+});
 
 test('Vue 2 action aliases stay on the handle without replacing native events', async (t) => {
   for (const alias of ['shadow', '$emit']) {
