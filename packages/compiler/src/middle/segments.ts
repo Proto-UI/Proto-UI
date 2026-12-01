@@ -310,8 +310,17 @@ function live(
       case 'write':
       case 'emit':
       case 'start':
-      case 'cancel':
         if (after) out.unshift(item);
+        break;
+      case 'cancel':
+        if (after) {
+          // Cancellation has no operands to capture and runs after commit.
+          // Leave other effects and branches in their authored order.
+          const boundary = out.findIndex(
+            (next) => next.kind !== 'let' && next.kind !== 'assign' && next.kind !== 'write'
+          );
+          out.splice(boundary < 0 ? out.length : boundary, 0, item);
+        }
         break;
       default:
         out.unshift(item);

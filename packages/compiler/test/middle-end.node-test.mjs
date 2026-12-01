@@ -566,7 +566,7 @@ test('native signal payloads retain bindings used only in a prepared batch', asy
   }
 });
 
-test('the authored Transition has an ordered terminal signal and task start', () => {
+test('the authored Transition publishes before ordered task starts and cancellations', () => {
   const source = authoredTransitionSource();
   assert.equal(source.status, 'produced', JSON.stringify(source.diagnostics));
   const ir = source.component;
@@ -595,13 +595,63 @@ test('the authored Transition has an ordered terminal signal and task start', ()
     assert.equal(task.task, ir.tasks[0].fn);
     assert.deepEqual(task.args, [signal.value.fields[0].value, { kind: 'text', value: direction }]);
   }
-  assert.deepEqual(
-    [resolution('complete').kind, resolution('complete').reason],
-    ['blocked', 'a write follows an effect of the same segment']
-  );
+  const complete = resolution('complete');
+  assert.equal(complete.kind, 'ordered-effects');
+  assert.equal(complete.taskEffects, true);
+  assert.deepEqual(complete.segment.staged, [phase]);
+  const completionGroups = (statements) =>
+    statements.flatMap((statement, index) => {
+      if (statement.kind === 'if') {
+        return [...completionGroups(statement.then), ...completionGroups(statement.else)];
+      }
+      return statement.kind === 'post-commit' ? [[statements[index - 1], statement]] : [];
+    });
+  const groups = completionGroups(complete.segment.statements);
+  assert.equal(groups.length, 2);
+  const completions = [
+    ['entered', 'afterEnter'],
+    ['closed', 'afterLeave'],
+  ];
+  for (const [index, [write, group]] of groups.entries()) {
+    const [phaseValue, event] = completions[index];
+    assert.equal(write.kind, 'stage');
+    assert.equal(write.target, phase);
+    assert.deepEqual(write.value, { kind: 'text', value: phaseValue });
+    assert.deepEqual(group.fields, [phase]);
+    assert.deepEqual(
+      group.effects.map((effect) => effect.kind),
+      ['cancel', 'emit']
+    );
+    assert.equal(group.effects[0].task, ir.tasks[0].fn);
+    assert.equal(group.effects[1].target, ir.signals.find((binding) => binding.name === event).id);
+  }
   assert.throws(
     () => emitVue3(ir),
     (error) => error.category === 'backend-missing' && /it declares a task/.test(error.message)
+  );
+});
+
+test('a signal before a later write still requires capturing its original payload', async (t) => {
+  const { ir } = await produce(
+    t,
+    `
+    import { definePrototype } from '@proto.ui/core/authoring';
+    export default definePrototype({ name: 'signal-before-write', setup(def) {
+      const count = def.state.define<number>('count', { initialize: () => 0 });
+      const observed = def.expose.event<number>('observed');
+      const update = def.action('update', run => {
+        run.emit(observed, run.get(count));
+        run.set(count, 1);
+      });
+      def.expose.action('update', update);
+      return view => view.el('span', {}, ['signal before write']);
+    } });`
+  );
+  const lowered = lower(ir, TARGETS.vue3, { forms: ['resolved-segments'] });
+  const plan = lowered.segments.get(ir.id).get(ir.actions[0].fn);
+  assert.deepEqual(
+    [plan.kind, plan.reason],
+    ['blocked', 'a write follows an effect of the same segment']
   );
 });
 
