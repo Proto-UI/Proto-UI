@@ -25,6 +25,73 @@ const toggle = new URL(
 );
 const authoring = fileURLToPath(new URL('../prelude/authoring.d.ts', import.meta.url));
 
+test('Web Components protect the native constructor and allocate valid private names', (t) => {
+  const cwd = mkdtempSync(path.join(tmpdir(), 'proto-wc-constructor-'));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  writeFileSync(
+    path.join(cwd, 'tsconfig.json'),
+    JSON.stringify({
+      compilerOptions: { paths: { '@proto.ui/core/authoring': [authoring] } },
+    })
+  );
+  const source = readFileSync(
+    new URL('../../../internal/compiler/examples/controlled-toggle.proto.ts.txt', import.meta.url),
+    'utf8'
+  );
+  const file = 'toggle.proto.ts';
+  const compile = (target, authored) => {
+    writeFileSync(path.join(cwd, file), authored);
+    return spawnSync(process.execPath, [cli, 'compile', file, '--target', target], {
+      cwd,
+      encoding: 'utf8',
+    });
+  };
+  const action = source.replace("expose.action('activate'", "expose.action('constructor'");
+  const projection = source.replace("expose.state('active'", "expose.state('constructor'");
+  const prop = source
+    .replace('defaultActive:', 'constructor:')
+    .replace('props.defaultActive', 'props.constructor');
+  for (const authored of [action, projection, prop]) {
+    const refused = compile('web-components', authored);
+    assert.equal(refused.status, 2, refused.stderr);
+    assert.match(refused.stderr, /\[host-name\].*cannot expose "constructor"/);
+    assert.equal(refused.stdout, '');
+  }
+  for (const authored of [action, projection]) {
+    const vue = compile('vue3', authored);
+    assert.equal(vue.status, 0, vue.stderr);
+  }
+
+  const safe = compile(
+    'web-components',
+    source
+      .replace("define<boolean>('localActive'", "define<boolean>('constructor'")
+      .replace("expose.action('activate'", "expose.action('Constructor'")
+  );
+  assert.equal(safe.status, 0, safe.stderr);
+  assert.match(safe.stdout, /Constructor\(\): ActionDispatch/);
+  assert.doesNotMatch(safe.stdout, /#constructor\b/);
+  const generated = path.join(cwd, 'generated.ts');
+  writeFileSync(generated, safe.stdout);
+  const nativeSources = fileURLToPath(new URL('../src/*', import.meta.url));
+  const diagnostics = ts.getPreEmitDiagnostics(
+    ts.createProgram([generated], {
+      target: ts.ScriptTarget.ES2022,
+      module: ts.ModuleKind.ESNext,
+      moduleResolution: ts.ModuleResolutionKind.Bundler,
+      strict: true,
+      noEmit: true,
+      allowImportingTsExtensions: true,
+      types: [],
+      paths: { '@proto.ui/compiler/*': [nativeSources] },
+    })
+  );
+  assert.deepEqual(
+    diagnostics.map((diagnostic) => ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n')),
+    []
+  );
+});
+
 test('compile emits the selected disk source and preserves published output on unavailable paths', (t) => {
   const cwd = mkdtempSync(path.join(tmpdir(), 'proto-source-cli-'));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));

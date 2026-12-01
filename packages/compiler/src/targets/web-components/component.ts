@@ -22,8 +22,8 @@ const customElementCallbacks = [
   'attributeChangedCallback',
 ];
 
-/** Names every HTMLElement already carries, read from TypeScript's own DOM
- * library. A public binding of the same name would replace the platform's member. */
+/** Names an HTMLElement already carries. The DOM library describes the
+ * instance members but does not list the inherited constructor. */
 export function htmlElementMembers(): readonly string[] {
   if (elementMembers) return elementMembers;
   const options: ts.CompilerOptions = { lib: ['lib.dom.d.ts', 'lib.es2022.d.ts'], types: [], noEmit: true };
@@ -36,7 +36,10 @@ export function htmlElementMembers(): readonly string[] {
   const [statement] = program.getSourceFile(probe)!.statements;
   const declared = (statement as ts.VariableStatement).declarationList.declarations[0]!;
   const checker = program.getTypeChecker();
-  elementMembers = checker.getPropertiesOfType(checker.getTypeAtLocation(declared.name)).map(symbol => symbol.name);
+  elementMembers = [
+    'constructor',
+    ...checker.getPropertiesOfType(checker.getTypeAtLocation(declared.name)).map(symbol => symbol.name),
+  ];
   return elementMembers;
 }
 
@@ -93,7 +96,7 @@ function planElement(program: TsProgram, segments: ReadonlyMap<string, ResolvedS
       );
     }
   }
-  const names = new Names(['owner', 'created', 'stale', 'appearance', 'read', 'create', 'invalidate', 'render', 'disconnectVersion', 'newOwner', 'retired', 'activation']);
+  const names = new Names(['constructor', 'owner', 'created', 'stale', 'appearance', 'read', 'create', 'invalidate', 'render', 'disconnectVersion', 'newOwner', 'retired', 'activation']);
   if (program.taskKeys.size) { names.take('tasks'); names.take('newTasks'); }
   if (ir.created.length) names.take('activated');
   const privates = new Map<string, string>();
