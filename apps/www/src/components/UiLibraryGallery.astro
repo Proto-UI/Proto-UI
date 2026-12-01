@@ -505,6 +505,10 @@ const themeCss = Object.entries(familyThemes)
   .library-card header {
     min-width: 0;
   }
+  /* Keep the Base title column from shrinking to the localized caption. */
+  .library-card[data-library='base'] header {
+    flex-grow: 1;
+  }
   .library-card h2,
   .library-card p {
     margin: 0;
