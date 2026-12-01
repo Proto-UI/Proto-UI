@@ -13,6 +13,7 @@ import {
 } from './lib.mjs';
 import { collectLaunchGovernanceDiagnostics, loadLaunchPackageGovernance } from './governance.mjs';
 import { readVersion } from './version-utils.mjs';
+import { checkReleaseTag } from './check-release-tag.mjs';
 
 function printHelp() {
   console.log(`Usage: node scripts/release/publish.mjs [options]
@@ -249,4 +250,5 @@ function assertPublishSource() {
       `Real publication requires valid global release governance\n${governance.stderr || governance.stdout}`
     );
   }
+  checkReleaseTag(ROOT_DIR);
 }
