@@ -403,3 +403,23 @@ fn under_manual_activation_arrow_keys_only_move_focus(cx: &mut TestAppContext) {
     assert_eq!(after(&mut fixture, "right"), (vec![BETA], vec![ALPHA]));
     assert_eq!(after(&mut fixture, "end"), (vec![GAMMA], vec![ALPHA]));
 }
+
+#[gpui::test]
+#[ignore = "starts the Node peer; needs `pnpm install`, run with --ignored"]
+fn vertical_tabs_follow_placed_order_and_ignore_horizontal_arrows(cx: &mut TestAppContext) {
+    let mut fixture = start_shuffled(
+        cx,
+        json!({ "defaultValue": "alpha", "activationMode": "manual", "orientation": "vertical" }),
+    );
+    let list = fixture
+        .with_view(|view| view.reported_a11y(LIST))
+        .expect("the list is reported");
+    assert_eq!(list.role, Role::TabList);
+    assert_eq!(list.orientation, Some(Orientation::Vertical));
+
+    assert_eq!(after(&mut fixture, "right"), (vec![ALPHA], vec![ALPHA]));
+    // Beta is the next placed surface, even though Gamma opened first.
+    assert_eq!(after(&mut fixture, "down"), (vec![BETA], vec![ALPHA]));
+    assert_eq!(after(&mut fixture, "left"), (vec![BETA], vec![ALPHA]));
+    assert_eq!(after(&mut fixture, "up"), (vec![ALPHA], vec![ALPHA]));
+}
