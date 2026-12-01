@@ -170,6 +170,27 @@ test('normalization inlines a call chain and drops what nothing reaches, as vali
   assert.ok(!names(kept).includes('shout'));
 });
 
+test('inlining a call chain keeps a computed argument that the chain would repeat', async (t) => {
+  const { ir, render } = await produce(
+    t,
+    `
+    import { definePrototype } from '@proto.ui/core/authoring';
+    function echo(label: string): string { return label + label; }
+    function forward(label: string): string { return echo(label); }
+    export default definePrototype({ name: 'label', setup(def) {
+      const props = def.props.define({ label: { type: 'string', default: 'Hi' } });
+      const text = def.derive('text', read => forward(read.get(props.label) + '!'));
+      const repeated = def.derive('repeated', read => forward(read.get(props.label)));
+      return view => view.el('span', {}, [view.get(text), view.get(repeated)]);
+    } });`
+  );
+
+  const lowered = lower(ir, TARGETS.react).ir;
+  assert.equal(callsTo(lowered, 'forward'), 1);
+  assert.ok(!names(lowered).includes('echo'));
+  assert.equal(await render('optimized.ts'), '<span>Hi!Hi!HiHi</span>');
+});
+
 test('control-flow simplification folds a literal branch and merges the block it leaves behind', async (t) => {
   const { ir } = await produce(t, chip);
   const index = ir.behaviors.findIndex((fn) => fn.binding.name === 'chipStyle');
