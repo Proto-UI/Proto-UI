@@ -894,10 +894,12 @@ function createPartRuntimeFixture() {
   const make = (
     role: 'root' | 'source' | 'target',
     parent: object | null,
-    initialKey = 'exact+key'
+    initialKey = 'exact+key',
+    options?: { element?: HTMLElement; id?: string }
   ) => {
     const token = {};
-    const element = document.createElement(role === 'source' ? 'button' : 'div');
+    const element =
+      options?.element ?? document.createElement(role === 'source' ? 'button' : 'div');
     document.body.append(element);
     physical.set(token, element);
     parents.set(token, parent);
@@ -922,6 +924,7 @@ function createPartRuntimeFixture() {
         const accessible = asAccessible();
         accessible.part(family, { key });
         accessible.role(role === 'source' ? 'button' : 'region');
+        if (options?.id) accessible.id(options.id);
         accessible.relation(role === 'source' ? 'controls' : 'labelledBy', {
           target: { kind: 'part', family, role: role === 'source' ? 'target' : 'source', key },
         });
@@ -991,6 +994,55 @@ function createPartRuntimeFixture() {
 }
 
 describe('runtime contract: same-domain A11y part relationships', () => {
+  it('retires an observed target when withdrawing its IDREF invokes a host callback', async () => {
+    const fixture = createPartRuntimeFixture();
+    let retireTarget: (() => void) | undefined;
+    class SourceElement extends HTMLElement {
+      static observedAttributes = ['aria-controls'];
+      attributeChangedCallback(_name: string, previous: string | null, current: string | null) {
+        if (previous === 'authored-part-target' && current === null) retireTarget?.();
+      }
+    }
+    customElements.define('x-a11y-retire-on-unlink', SourceElement);
+    try {
+      const root = fixture.make('root', null);
+      await root.session.mount();
+      const source = fixture.make('source', root.token, 'label', {
+        element: document.createElement('x-a11y-retire-on-unlink'),
+      });
+      await source.session.mount();
+      const target = fixture.make('target', root.token, 'label', { id: 'authored-part-target' });
+      await target.session.mount();
+      const flush = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+      await flush();
+      expect(target.port.getSnapshot().viewEpoch).toBe(1);
+      expect(source.element.getAttribute('aria-controls')).toBe('authored-part-target');
+
+      let retirement: Promise<void> | undefined;
+      retireTarget = () => {
+        retireTarget = undefined;
+        target.element.remove();
+        retirement = target.session.dispose();
+      };
+      target.element.id = 'host-renamed-part-target';
+      await flush();
+      expect(retirement).toBeDefined();
+      await retirement;
+      expect(target.element.isConnected).toBe(false);
+      expect(target.element.id).toBe('host-renamed-part-target');
+      expect(source.element.getAttribute('aria-controls')).toBeNull();
+
+      const replacement = fixture.make('target', root.token, 'label', {
+        id: 'replacement-part-target',
+      });
+      await replacement.session.mount();
+      expect(source.element.getAttribute('aria-controls')).toBe(replacement.element.id);
+    } finally {
+      retireTarget = undefined;
+      await fixture.dispose();
+    }
+  });
+
   it('T-A11Y-PART-RELATIONSHIP-0001-CASE-STRUCTURED-CARRIER: derives structural identity and exact keys without host IDs in State', async () => {
     const f = createPartRuntimeFixture();
     try {
