@@ -1651,7 +1651,9 @@ async function renderDemoVue2(
   function initProps(node: DemoChild) {
     if (typeof node === 'string' || node.kind === 'text') return;
     if (node.kind === 'proto' && node.ref) {
-      setReactive(propsMap, node.ref, { ...(node.props ?? {}) });
+      // Vue 2 observes props recursively in place. Keep the cached demo data
+      // available for later preview owners without reactive accessors.
+      setReactive(propsMap, node.ref, node.props ? structuredClone(node.props) : {});
     }
     for (const child of node.children ?? []) initProps(child);
   }

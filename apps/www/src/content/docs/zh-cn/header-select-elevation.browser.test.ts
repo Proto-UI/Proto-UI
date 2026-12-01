@@ -4,6 +4,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Browser, Locator, Page } from 'playwright-core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { sitePrimaryNavigation } from '../../../components/site-navigation';
 import { launchBrowser, RUNTIMES, startServer, stopServer } from './browser-harness';
 import { revealHeaderPreferences } from './site-header-browser';
 import {
@@ -15,6 +16,7 @@ import {
   popupOptionContrast,
 } from './header-popup-evidence';
 import { measureHeaderPreferenceFocusRing } from './site-header-breakpoint-evidence';
+import { localizedShellHref } from './site-native-links-locale';
 
 const LABELS = { wc: 'Web Components', react: 'React', vue: 'Vue', vue2: 'Vue 2' } as const;
 const appearance = process.env.PROTO_UI_HEADER_SELECT_APPEARANCE ?? 'family';
@@ -420,10 +422,17 @@ async function headerLinkPaint(link: Locator) {
     const surface = anchor.querySelector<HTMLElement>('[data-pui-root]')!;
     const text = surface.querySelector<HTMLElement>('[data-pui-root]')!;
     const paint = getComputedStyle(surface);
+    const bounds = surface.getBoundingClientRect();
+    const hit = document.elementFromPoint(
+      bounds.x + bounds.width / 2,
+      bounds.y + bounds.height / 2
+    );
     return {
-      bounds: surface.getBoundingClientRect().toJSON(),
+      bounds: bounds.toJSON(),
       tag: anchor.localName,
+      name: anchor.textContent?.trim(),
       href: anchor.getAttribute('href'),
+      hitIsAnchor: hit === anchor,
       surface: surface.getAttribute('data-projection-prototype'),
       tokens: surface.getAttribute('data-pui-style'),
       textTokens: text.getAttribute('data-pui-style'),
@@ -500,12 +509,22 @@ export function registerHeaderSelectElevationSuite(options: {
                 await ready(page, runtime);
               }
               if (appearance === 'family' && family === 'brutalist') {
-                const links = page.locator(
-                  '#home-brand [data-projection-generation-state="active"] a, #home-navigation-desktop [data-projection-generation-state="active"] a'
-                );
-                expect(await links.count()).toBe(4);
-                const restingLinks = await Promise.all(
-                  [0, 1, 2, 3].map((index) => headerLinkPaint(links.nth(index)))
+                const links = await page
+                  .locator(
+                    '#home-brand [data-projection-generation-state="active"] a, #home-navigation-desktop [data-projection-generation-state="active"] a'
+                  )
+                  .all();
+                const restingLinks = await Promise.all(links.map(headerLinkPaint));
+                const [brand, ...navigation] = restingLinks;
+                expect(brand).toMatchObject({
+                  name: 'Proto UI',
+                  href: expect.stringMatching(/^\/zh-cn\/?$/),
+                });
+                expect(navigation.map(({ name, href }) => ({ name, href }))).toEqual(
+                  sitePrimaryNavigation('zh-cn').map(({ path, label }) => ({
+                    name: label,
+                    href: localizedShellHref(path, 'zh-cn'),
+                  }))
                 );
                 const gaps = restingLinks
                   .slice(1)
@@ -514,12 +533,11 @@ export function registerHeaderSelectElevationSuite(options: {
                 // leaving the same 12px visible gap at each neighbouring control.
                 for (const gap of gaps) expect(gap).toBeCloseTo(16, 0);
                 measurements.push({ stage: 'header-link-spacing', gaps, restingLinks });
-                for (let index = 0; index < 4; index++) {
-                  const link = links.nth(index);
+                for (const [index, link] of links.entries()) {
                   await page.mouse.move(0, 900);
                   const rest = await headerLinkPaint(link);
                   expect(rest.tag).toBe('a');
-                  expect(rest.href).toBeTruthy();
+                  expect(rest.hitIsAnchor).toBe(true);
                   expect(rest.surface).toBe('brutalist-surface-root');
                   expect(rest.textTokens).toContain('font-sans');
                   expect(rest.border).toBe('2px');
