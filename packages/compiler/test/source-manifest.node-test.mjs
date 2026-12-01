@@ -16,8 +16,7 @@ import {
 
 const REVISION = 'a'.repeat(40);
 
-function fixture(t, input = {}) {
-  const directory = mkdtempSync(path.join(tmpdir(), 'proto-manifest-'));
+function fixture(t, input = {}, directory = mkdtempSync(path.join(tmpdir(), 'proto-manifest-'))) {
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const contents = {
     'entry.proto.ts': 'import { label } from "./helper.proto.ts"; export const component = label;',
@@ -397,6 +396,29 @@ test('invalid paths, shortened revisions, duplicated files and target omissions 
   const cyclic = structuredClone(f.manifest);
   cyclic.provenance = { cycle: cyclic };
   assert.throws(() => parseSourceManifest(cyclic), /acyclic/);
+});
+
+test('a directory snapshot maps the frontend root alias while it names the selected directory', (t) => {
+  const parent = mkdtempSync(path.join(tmpdir(), 'proto-manifest-alias-'));
+  t.after(() => rmSync(parent, { recursive: true, force: true }));
+  const source = path.join(parent, 'source');
+  const alias = path.join(parent, 'alias');
+  mkdirSync(source);
+  symlinkSync(source, alias, 'dir');
+
+  const f = fixture(t, {}, alias);
+  const before = f.verify();
+  assert.equal(before.status, 'matched', JSON.stringify(before.issues));
+
+  const replacement = path.join(parent, 'replacement');
+  mkdirSync(replacement);
+  rmSync(alias);
+  symlinkSync(replacement, alias, 'dir');
+
+  const after = f.verify({ previousEvidence: before });
+  assert.ok(after.files.every((file) => file.status === 'matched'));
+  assert.equal(after.sharedAnalysis.boundToManifest, false);
+  assert.equal(after.priorInputEvidenceReusable, false);
 });
 
 test('a directory reader refuses a symlink escaping the selected source snapshot', (t) => {

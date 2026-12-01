@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync, existsSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, realpathSync, rmSync, writeFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -9,7 +9,7 @@ import test from 'node:test';
 const cli = fileURLToPath(new URL('../src/cli-entry.mjs', import.meta.url));
 
 function fixture(run) {
-  const cwd = mkdtempSync(path.join(tmpdir(), 'proto-lint-cli-'));
+  const cwd = mkdtempSync(path.join(realpathSync(tmpdir()), 'proto-lint-cli-'));
   try {
     return run(cwd, (args) =>
       spawnSync(process.execPath, [cli, 'lint', ...args], { cwd, encoding: 'utf8' })
