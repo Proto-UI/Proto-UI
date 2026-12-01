@@ -57,7 +57,9 @@ function elementHost(): TsHost {
     },
     locals: [
       '$inputs', '$before', '$after', 'Reflect', 'HTMLElement', 'document', 'CustomEvent',
-      'queueMicrotask', 'AbortController', ...NATIVE_TASK_LOCALS,
+      'queueMicrotask', 'AbortController',
+      'Text', 'HTMLSpanElement', 'HTMLDivElement', 'HTMLButtonElement', 'CSSStyleDeclaration', 'Partial',
+      ...NATIVE_TASK_LOCALS,
     ],
     reservedProps: [...htmlElementMembers(), 'appearance', ...customElementCallbacks],
   };
