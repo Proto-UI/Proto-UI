@@ -7,7 +7,7 @@ description: 'Proto UI 当前所处阶段，以及 v0 到 v1 的主要演进方�
 
 Proto UI 当前处于 v0 阶段，**0.2** release line 已于 2026 年 8 月 13 日随 [Proto UI 0.2.0](https://github.com/Proto-UI/Proto-UI/releases/tag/v0.2.0) 完成稳定发布。当前开发遵循 [0.3 交付计划](https://github.com/Proto-UI/Proto-UI/blob/main/internal/governance/release-0.3-plan.md)，其中记录承诺范围、目标日期、功能冻结与验收阶段。目标日期不豁免未完成的验收条件，也不代表已经发布。
 
-工作区版本由 [`VERSION`](https://github.com/Proto-UI/Proto-UI/blob/main/VERSION) 和对应[版本实体](https://github.com/Proto-UI/Proto-UI/tree/main/spec/versions)标识；开发计划不代表已经发布。旧的私有编译器已经退役。[0.4 新编译器基础文档](https://github.com/Proto-UI/Proto-UI/blob/main/internal/compiler/README.md)定义后续合同；五个后端均尚未实现，重建不作为 0.3 交付的新增阻塞项。
+工作区版本由 [`VERSION`](https://github.com/Proto-UI/Proto-UI/blob/main/VERSION) 和对应[版本实体](https://github.com/Proto-UI/Proto-UI/tree/main/spec/versions)标识，开发计划与发布状态分开记录。旧的私有编译器已经退役。[0.4 编译器](https://github.com/Proto-UI/Proto-UI/blob/main/internal/compiler/README.md)生成的 Badge、Toggle 和 Tabs 用例已在 React 和 GPUI 宿主中运行。Vue 2、Vue 3 和 Web Components 的后端已部分实现，可生成同步 action segment。0.3 交付继续使用 Adapter。
 
 这一阶段的重点不是尽快扩张功能表面，而是先完成协议层的基础闭环：让核心信息通路、执行语义与跨宿主翻译关系具备稳定、可验证的基础。
 
