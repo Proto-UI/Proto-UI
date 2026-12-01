@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import {
+import fs, {
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -11,6 +11,7 @@ import {
   symlinkSync,
   writeFileSync,
 } from 'node:fs';
+import { syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { captureRehearsalSource, runRehearsal } from '../rehearsal-receipt.mjs';
@@ -146,6 +147,39 @@ test('a second invocation cannot overwrite prior evidence or write within its so
     () => runRehearsal({ ...options, artifactDir: join(f.rootDir, 'logs') }),
     /outside/
   );
+});
+
+test('concurrent openers of the same empty directory preserve the winning receipt', (t) => {
+  const f = fixture(t);
+  mkdirSync(f.artifactDir);
+  const destination = fs.realpathSync(f.artifactDir);
+  const readDirectory = fs.readdirSync;
+  let first;
+  let competing = false;
+  let collision;
+  // Let another rehearsal acquire the directory after this opener has read it.
+  fs.readdirSync = (path, ...options) => {
+    const entries = readDirectory(path, ...options);
+    if (path === destination && !competing) {
+      competing = true;
+      first = runRehearsal({ ...f, steps: [step('first owner', 'console.log("first output")')] });
+    }
+    return entries;
+  };
+  syncBuiltinESMExports();
+  try {
+    runRehearsal({ ...f, steps: [step('second owner', 'console.log("second output")')] });
+  } catch (error) {
+    collision = error;
+  } finally {
+    fs.readdirSync = readDirectory;
+    syncBuiltinESMExports();
+  }
+  assert.equal(first?.status, 'passed');
+  assert.equal(readReceipt(f.artifactDir).steps[0].label, 'first owner');
+  assert.deepEqual(readReceipt(f.artifactDir), first);
+  assert.equal(readFileSync(join(f.artifactDir, 'step-01.log'), 'utf8'), 'first output\n');
+  assert.equal(collision?.code, 'EEXIST');
 });
 
 test(

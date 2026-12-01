@@ -119,6 +119,8 @@ export function runRehearsal({ rootDir, artifactDir, steps, packageManager, step
     throw new Error('Rehearsal artifact directory must be empty; preserve earlier receipts.');
   }
   mkdirSync(resolvedArtifacts, { recursive: true });
+  // Claim the directory before creating any receipt or log files.
+  writeFileSync(join(resolvedArtifacts, '.release-rehearsal'), '', { flag: 'wx' });
   const receipt = {
     schemaVersion: 1,
     kind: 'proto-ui.release-rehearsal',
