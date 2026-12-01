@@ -19,7 +19,6 @@ type Condition =
 
 type Candidate = {
   id: number;
-  order: number;
   conditions: Condition[];
   tokens: string[];
 };
@@ -214,7 +213,6 @@ class RuleExposeStateWebImpl extends ModuleBase {
   private collectCandidates(): Candidate[] {
     const ir = this.rulePort.exportIR();
     const out: Candidate[] = [];
-    let order = 0;
 
     for (const r of ir) {
       if (!isStateMetaDeps(r)) continue;
@@ -240,7 +238,7 @@ class RuleExposeStateWebImpl extends ModuleBase {
       if (!ok || tokens.length === 0) continue;
       if (this.feedbackPort.shouldRetainStyleRule?.(tokens)) continue;
 
-      out.push({ id: (r as any).id, order: order++, conditions, tokens });
+      out.push({ id: (r as any).id, conditions, tokens });
     }
 
     return out;
