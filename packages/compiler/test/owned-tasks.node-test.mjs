@@ -9,7 +9,7 @@ import {
   SignalQueue,
   dispatchAction,
   finishAction,
-} from '../src/support/react/transaction.ts';
+} from '../src/support/actions.ts';
 
 const source = Object.freeze({ file: 'await-trace.proto.ts', start: 41, end: 53 });
 const sameCount = (left, right) => Object.is(left.count, right.count);

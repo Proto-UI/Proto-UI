@@ -1,5 +1,5 @@
 import type { TaskInvocation } from '../owned-tasks.ts';
-import { ActionFailure } from './transaction.ts';
+import { ActionFailure } from '../actions.ts';
 
 /** Immediate foreign values are checked at return. Thenables are assimilated
  * before their fulfillment is admitted to the next authored segment. */

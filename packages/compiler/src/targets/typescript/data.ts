@@ -1,7 +1,7 @@
 import ts from 'typescript';
 import { lookupDataType, type DataRef, type DataType, type ScalarType, type ValueType } from '../component-ir.ts';
 import { atSource, call, constDecl, declaration, f, frozenRecord, id, member, param, property, signature, str, typeRef, valueType } from './ast.ts';
-import type { ReactUnit } from './unit.ts';
+import type { TsUnit } from './unit.ts';
 
 const guards: Record<ScalarType, string> = { bool: 'readBool', number: 'readNumber', text: 'readText', unit: 'readUnit', tokens: 'readTokens' };
 const strictEqual = (a: ts.Expression, b: ts.Expression) => f.createBinaryExpression(a, ts.SyntaxKind.EqualsEqualsEqualsToken, b);
@@ -22,11 +22,11 @@ interface UsedType {
 
 /** Only emitted declaration names live here. Generated guards and comparisons
  * have one statically typed expression per authored field and carry no schema. */
-export class ReactData {
-  readonly #program: ReactUnit;
+export class TsData {
+  readonly #program: TsUnit;
   readonly #used = new Map<DataRef, UsedType>();
 
-  constructor(program: ReactUnit) {
+  constructor(program: TsUnit) {
     this.#program = program;
     // Reserve module bindings before any authored parameters or block locals can
     // shadow them. Only operations reached below acquire emitted declarations.

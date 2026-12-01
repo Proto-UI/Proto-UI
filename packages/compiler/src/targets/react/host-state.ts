@@ -1,11 +1,11 @@
 import ts from 'typescript';
 import type { ResolvedSegment, SegmentResolution } from '../../middle/segments.ts';
 import type { Binding, ElementView } from '../component-ir.ts';
-import { Names, arrow, atSource, block, call, constDecl, declaration, f, id, key, member, object, param, property, signature, typeRef } from './ast.ts';
-import { invoke, printStructured, type Environment, type LocalBinding } from './behavior.ts';
+import { Names, arrow, atSource, block, call, constDecl, f, id, key, member, object, param, property, signature, typeRef } from '../typescript/ast.ts';
+import { invoke, type Environment } from '../typescript/behavior.ts';
 import { declareComponent, firstState, output } from './component.ts';
-import { isData, needsSnapshot } from './data.ts';
-import type { ReactProgram } from './program.ts';
+import { declareSegmentAction, type SegmentHost } from '../typescript/segments.ts';
+import type { TsProgram } from '../typescript/program.ts';
 import { hasInputs, publicParameters } from './surface.ts';
 
 /**
@@ -15,7 +15,7 @@ import { hasInputs, publicParameters } from './surface.ts';
  * instance also keeps the published values, and an action writes both.
  */
 export interface HostPlan {
-  readonly program: ReactProgram;
+  readonly program: TsProgram;
   /** The resolved segment of every action entry. */
   readonly segments: ReadonlyMap<string, ResolvedSegment>;
   readonly instanceType: string;
@@ -31,7 +31,7 @@ const self = () => id('$self');
 
 /** A body prints on host state when every action entry resolved and it uses no
  * capability this lowering does not cover yet. */
-export function planHost(program: ReactProgram, segments: ReadonlyMap<string, SegmentResolution> | undefined): HostPlan | undefined {
+export function planHost(program: TsProgram, segments: ReadonlyMap<string, SegmentResolution> | undefined): HostPlan | undefined {
   const { ir } = program;
   if (!segments || !program.dispatchers.size) return undefined;
   if (ir.tasks.length || ir.consumes.length || ir.provides.length || ir.created.length) return undefined;
@@ -60,7 +60,7 @@ export function planHost(program: ReactProgram, segments: ReadonlyMap<string, Se
   };
 }
 
-function fieldType(program: ReactProgram, binding: Binding): ts.TypeNode {
+function fieldType(program: TsProgram, binding: Binding): ts.TypeNode {
   return program.data.type(binding.type);
 }
 
@@ -81,97 +81,44 @@ export function hostStorage(plan: HostPlan): ts.Statement[] {
 }
 
 /** Reads of the published view: inputs from the lease snapshot, fields from the instance. */
-function published(plan: HostPlan, staged: ReadonlyMap<string, string> = new Map()): Environment {
+function published(plan: HostPlan): Environment {
   const { program } = plan;
   return {
     inputs: id('$inputs'),
     read(binding) {
       const prop = program.props.get(binding);
-      if (prop) return member(id('$inputs'), prop.name);
-      const working = staged.get(binding);
-      return working === undefined ? member(self(), plan.members.get(binding)!) : id(working);
+      return prop ? member(id('$inputs'), prop.name) : member(self(), plan.members.get(binding)!);
     },
   };
 }
 
-/** Publish one field: the instance first, then React when the view reads it. */
-function publish(plan: HostPlan, field: string, next: ts.Expression, within: Names): ts.Statement[] {
+/** React's terms for a segment: the record holds what was published, and React's
+ * state follows it for every field the view reads. */
+function segmentHost(plan: HostPlan): SegmentHost {
   const { program } = plan;
-  const { type } = program.fields.get(field)!;
-  const current = member(self(), plan.members.get(field)!);
-  const setter = plan.setters.get(field);
-  const write = (value: ts.Expression): ts.Statement[] => {
-    const statements = [f.createExpressionStatement(f.createAssignment(current, value))];
-    if (setter !== undefined) statements.push(f.createExpressionStatement(call(member(self(), setter), ts.isIdentifier(value) ? value : current)));
-    return statements;
+  const field = (id: string) => member(self(), plan.members.get(id)!);
+  return {
+    field,
+    notifies: id => plan.setters.has(id),
+    write(id, value) {
+      const statements = [f.createExpressionStatement(f.createAssignment(field(id), value))];
+      const setter = plan.setters.get(id);
+      if (setter !== undefined) statements.push(f.createExpressionStatement(call(member(self(), setter), ts.isIdentifier(value) ? value : field(id))));
+      return statements;
+    },
+    emit(signal, value) {
+      const listener = member(id('$inputs'), program.callbacks.get(signal)!);
+      return [f.createReturnStatement(call(program.use('sendSignal'), listener, value))];
+    },
   };
-  // React compares state by Object.is, which is Proto's reactive sameness for a
-  // scalar. A composite value needs its own comparison to spare the render.
-  const same = setter !== undefined && (isData(type) || type === 'tokens') ? program.data.compare(type, current, id('$next'), true) : undefined;
-  if (!same || ts.isBinaryExpression(same)) return write(next);
-  const held = ts.isIdentifier(next) ? next : id(within.take('next'));
-  const statements: ts.Statement[] = ts.isIdentifier(next) ? [] : [constDecl(held.text, next)];
-  const changed = f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, program.data.compare(type, current, held, true));
-  statements.push(f.createIfStatement(changed, block(write(held))));
-  return statements;
 }
 
 /** One function per action entry. The segment's writes and its effect stand
  * where the middle end placed them; the dispatch keeps reentry order. */
 export function hostActions(plan: HostPlan): ts.Statement[] {
-  const { program } = plan;
-  return Array.from(plan.segments, ([fn, segment]) => {
-    const action = program.functions.get(fn)!;
-    const scope = program.names.scope();
-    const parameters = new Map<string, LocalBinding>();
-    const publicParams = segment.params.map(binding => {
-      const name = scope.take(binding.name);
-      parameters.set(binding.id, { binding, name });
-      return param(name, program.data.type(binding.type));
-    });
-    const staged = new Map<string, string>();
-    const body: ts.Statement[] = [];
-    for (const field of segment.staged) {
-      const binding = program.fields.get(field)!;
-      const name = scope.take(binding.name);
-      staged.set(field, name);
-      const declared = f.createVariableDeclaration(name, undefined, undefined, member(self(), plan.members.get(field)!));
-      body.push(f.createVariableStatement(undefined, f.createVariableDeclarationList([declared], ts.NodeFlags.Let)));
-    }
-    const environment = published(plan, staged);
-    let emits = false;
-    body.push(...printStructured(program, environment, scope, parameters, segment, (item, value, within) => {
-      switch (item.kind) {
-        case 'publish':
-          return publish(plan, item.target, value(item.value), within);
-        case 'stage':
-          return [f.createExpressionStatement(f.createAssignment(id(staged.get(item.target)!), value(item.value)))];
-        case 'commit':
-          return item.fields.flatMap(field => publish(plan, field, id(staged.get(field)!), within));
-        case 'emit': {
-          emits = true;
-          const listener = member(id('$inputs'), program.callbacks.get(item.target)!);
-          return [f.createReturnStatement(call(program.use('sendSignal'), listener, value(item.value)))];
-        }
-        default:
-          throw new Error(`A resolved segment holds no ${item.kind}.`);
-      }
-    }));
-    const lease = member(self(), plan.lease);
-    const segmentBody = arrow(action.inputs || emits ? [param('$inputs')] : [], block(body));
-    const entry: ts.Statement[] = [];
-    // A reentrant caller can mutate its host argument as soon as this dispatch returns.
-    // Retain the checked snapshot before placing the action on the queue.
-    const checks = segment.params.map(binding => {
-      const argument = id(parameters.get(binding.id)!.name);
-      const checked = program.guard(binding, argument);
-      return f.createExpressionStatement(needsSnapshot(binding.type) ? f.createAssignment(argument, checked) : checked);
-    });
-    if (checks.length) entry.push(f.createIfStatement(call(member(lease, 'active')), block(checks)));
-    entry.push(f.createReturnStatement(call(program.use('dispatchAction'), lease, segmentBody)));
-    const params = [param('$self', typeRef(plan.instanceType)), ...publicParams];
-    return atSource(declaration(action.name, params, program.useType('ActionDispatch'), entry), action.fn.binding.source);
-  });
+  const host = segmentHost(plan);
+  const lease = member(self(), plan.lease);
+  return Array.from(plan.segments, ([fn, segment]) => declareSegmentAction(plan.program, fn, segment, host, plan.instanceType, lease));
 }
 
 function dispatch(plan: HostPlan, fn: string, args: ts.Expression[]): ts.Expression {

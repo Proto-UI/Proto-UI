@@ -1856,7 +1856,6 @@ export default defineConfig({
               label: 'Overview',
               translations: { en: 'Overview', 'zh-CN': '概览' },
               slug: 'build',
-              badge: inProgressBadge,
             },
             {
               label: 'Prototypes',
@@ -1929,6 +1928,11 @@ export default defineConfig({
                   slug: 'build/prototypes/checklist',
                 },
                 {
+                  label: 'Portability Traps',
+                  translations: { en: 'Portability Traps', 'zh-CN': '跨宿主避坑' },
+                  slug: 'build/prototypes/portability',
+                },
+                {
                   label: 'Reference Patterns',
                   translations: { en: 'Reference Patterns', 'zh-CN': '参考实现应该怎么看' },
                   slug: 'build/prototypes/reference-patterns',
@@ -1944,7 +1948,6 @@ export default defineConfig({
               label: 'Adapter Guide',
               translations: { en: 'Adapter Guide', 'zh-CN': 'Adapter 指南' },
               slug: 'build/adapter-guide',
-              badge: inProgressBadge,
             },
             {
               label: 'Compiler Guide',

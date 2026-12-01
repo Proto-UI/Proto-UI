@@ -14,12 +14,8 @@ const variant = (Component: typeof Reference) => ({
 });
 const variants = { reference: variant(Reference), optimized: variant(Optimized) };
 type Name = keyof typeof variants;
-let props: Omit<LedgerProps, 'ref' | 'onChanged' | 'appearance'> = {
-  allowed: 'b',
-  next: 'b',
-  locked: false,
-  initial: 'a',
-};
+declare const LEDGER_PROPS: Omit<LedgerProps, 'ref' | 'onChanged' | 'appearance'>;
+let props = LEDGER_PROPS;
 const root = createRoot(document.getElementById('app')!);
 
 function render() {

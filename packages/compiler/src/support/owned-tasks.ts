@@ -1,4 +1,4 @@
-import type { ActionDispatch, ActionResult } from './react/transaction.ts';
+import type { ActionDispatch, ActionResult } from './actions.ts';
 
 export type TaskPolicy = 'latest' | 'parallel' | 'serial';
 export type PostCommit = (effect: () => void) => void;
