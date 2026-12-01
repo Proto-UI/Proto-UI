@@ -326,25 +326,51 @@ export function ensureCleanDir(dir) {
 }
 
 export function stagePackage(pkg, options) {
-  const {
-    outDir,
-    version,
-    access = 'public',
-    pack = false,
-    publish = false,
-    dryRun = false,
-    tag = 'latest',
-    registry,
-    otp,
-    publishDelayMs = 0,
-    maxPublishRetries = 2,
-    retryDelayMs = 15000,
-    publishSequenceIndex = 0,
-    packageVersions = new Map(),
-    resumePublished = false,
-  } = options;
-  const stageDir = join(outDir, sanitizePackageName(pkg.name));
+  return stagePackages([pkg], options)[0];
+}
+
+export function stagePackages(packages, options) {
   const npmCacheDir = join(tmpdir(), 'proto-ui-npm-cache');
+  const results = packages.map((pkg) => preparePackage(pkg, options, npmCacheDir));
+  if (!options.publish && !options.dryRun) return results;
+
+  // Check the entire batch before the first npm publish can change the registry.
+  const recoveries =
+    options.publish && options.resumePublished
+      ? packages.map((pkg, index) =>
+          inspectPublishedTarball(pkg, results[index].stageDir, npmCacheDir, options.registry)
+        )
+      : [];
+  for (const [index, pkg] of packages.entries()) {
+    const result = results[index];
+    const recovery = recoveries[index];
+    if (recovery?.published) {
+      console.log(`[${pkg.name}] recovery: registry tarball integrity matches staged package`);
+      result.publishResult = {
+        code: 0,
+        stdout: '',
+        stderr: '',
+        errors: [],
+        attempt: 0,
+        maxAttempts: 0,
+        rateLimited: false,
+        alreadyPublished: true,
+        resumed: true,
+        integrity: recovery.integrity,
+      };
+    } else {
+      result.publishResult = publishPreparedPackage(pkg, result.stageDir, npmCacheDir, {
+        ...options,
+        publishSequenceIndex: (options.publishSequenceIndex ?? 0) + index,
+      });
+    }
+  }
+  return results;
+}
+
+function preparePackage(pkg, options, npmCacheDir) {
+  const { outDir, version, access = 'public', pack = false, packageVersions = new Map() } = options;
+  const stageDir = join(outDir, sanitizePackageName(pkg.name));
   ensureCleanDir(stageDir);
   mkdirSync(npmCacheDir, { recursive: true });
 
@@ -455,97 +481,92 @@ export function stagePackage(pkg, options) {
     };
   }
 
-  let publishResult = null;
-  if (publish || dryRun) {
-    if (publish && publishSequenceIndex > 0 && publishDelayMs > 0) {
-      sleepMs(publishDelayMs);
-    }
-
-    const publishArgs = ['publish', '--access', access, '--tag', tag];
-    if (dryRun) publishArgs.push('--dry-run');
-    if (otp) publishArgs.push('--otp', otp);
-    if (registry) publishArgs.push('--registry', registry);
-
-    if (publish && resumePublished) {
-      const recovery = inspectPublishedTarball(pkg, stageDir, npmCacheDir, registry);
-      if (recovery.published) {
-        console.log(`[${pkg.name}] recovery: registry tarball integrity matches staged package`);
-        publishResult = {
-          code: 0,
-          stdout: '',
-          stderr: '',
-          errors: [],
-          attempt: 0,
-          maxAttempts: 0,
-          rateLimited: false,
-          alreadyPublished: true,
-          resumed: true,
-          integrity: recovery.integrity,
-        };
-      }
-    }
-
-    const maxAttempts = Math.max(1, Number(maxPublishRetries) + 1);
-    for (let attempt = 1; publishResult?.code !== 0 && attempt <= maxAttempts; attempt += 1) {
-      const result = spawnSync('npm', publishArgs, {
-        cwd: stageDir,
-        encoding: 'utf8',
-        shell: IS_WINDOWS,
-        env: {
-          ...process.env,
-          npm_config_cache: npmCacheDir,
-        },
-      });
-      const errors = collectNonEmptyLines(`${result.stdout ?? ''}\n${result.stderr ?? ''}`);
-      if (result.error || result.signal || result.status === null) {
-        if (result.error) errors.push(result.error.message);
-        if (result.signal) errors.push(`Process terminated by signal ${result.signal}`);
-        throw new Error(`npm publish did not exit normally for ${pkg.name}\n${errors.join('\n')}`);
-      }
-      const rawCode = result.status;
-      const rateLimited = isRateLimitedPublishError(errors);
-      // dry-run is meant to validate that the staged tarball is publishable,
-      // not that the version slot is empty on the registry. once a version
-      // is published on npm, every subsequent dry-run for that same VERSION
-      // reports "cannot publish over the previously published versions" — so
-      // any PR that runs after a release would otherwise fail this check
-      // forever. treat that case as a green dry-run signal. real publishes
-      // (which omit --dry-run) still fail loudly because we only collapse
-      // the exit code when dryRun is true.
-      const alreadyPublished = dryRun && rawCode !== 0 && isAlreadyPublishedError(errors);
-      if (alreadyPublished) {
-        console.log(`[${pkg.name}] dry-run: ${pkg.version} already published, treating as ok`);
-      }
-      const code = alreadyPublished ? 0 : rawCode;
-      publishResult = {
-        code,
-        stdout: result.stdout,
-        stderr: result.stderr,
-        errors,
-        attempt,
-        maxAttempts,
-        rateLimited,
-        alreadyPublished,
-      };
-      if (code === 0) break;
-      if (!rateLimited || attempt >= maxAttempts) {
-        throw new Error(`npm publish failed for ${pkg.name}\n${result.stderr || result.stdout}`);
-      }
-
-      if (retryDelayMs > 0) {
-        sleepMs(retryDelayMs * attempt);
-      }
-    }
-  }
-
   return {
     name: pkg.name,
     stageDir,
     buildCode: buildResult.status ?? 0,
     buildErrors,
     packResult,
-    publishResult,
+    publishResult: null,
   };
+}
+
+function publishPreparedPackage(pkg, stageDir, npmCacheDir, options) {
+  const {
+    access = 'public',
+    publish = false,
+    dryRun = false,
+    tag = 'latest',
+    registry,
+    otp,
+    publishDelayMs = 0,
+    maxPublishRetries = 2,
+    retryDelayMs = 15000,
+    publishSequenceIndex,
+  } = options;
+
+  if (publish && publishSequenceIndex > 0 && publishDelayMs > 0) {
+    sleepMs(publishDelayMs);
+  }
+
+  const publishArgs = ['publish', '--access', access, '--tag', tag];
+  if (dryRun) publishArgs.push('--dry-run');
+  if (otp) publishArgs.push('--otp', otp);
+  if (registry) publishArgs.push('--registry', registry);
+
+  let publishResult = null;
+  const maxAttempts = Math.max(1, Number(maxPublishRetries) + 1);
+  for (let attempt = 1; publishResult?.code !== 0 && attempt <= maxAttempts; attempt += 1) {
+    const result = spawnSync('npm', publishArgs, {
+      cwd: stageDir,
+      encoding: 'utf8',
+      shell: IS_WINDOWS,
+      env: {
+        ...process.env,
+        npm_config_cache: npmCacheDir,
+      },
+    });
+    const errors = collectNonEmptyLines(`${result.stdout ?? ''}\n${result.stderr ?? ''}`);
+    if (result.error || result.signal || result.status === null) {
+      if (result.error) errors.push(result.error.message);
+      if (result.signal) errors.push(`Process terminated by signal ${result.signal}`);
+      throw new Error(`npm publish did not exit normally for ${pkg.name}\n${errors.join('\n')}`);
+    }
+    const rawCode = result.status;
+    const rateLimited = isRateLimitedPublishError(errors);
+    // dry-run is meant to validate that the staged tarball is publishable,
+    // not that the version slot is empty on the registry. once a version
+    // is published on npm, every subsequent dry-run for that same VERSION
+    // reports "cannot publish over the previously published versions" — so
+    // any PR that runs after a release would otherwise fail this check
+    // forever. treat that case as a green dry-run signal. real publishes
+    // (which omit --dry-run) still fail loudly because we only collapse
+    // the exit code when dryRun is true.
+    const alreadyPublished = dryRun && rawCode !== 0 && isAlreadyPublishedError(errors);
+    if (alreadyPublished) {
+      console.log(`[${pkg.name}] dry-run: ${pkg.version} already published, treating as ok`);
+    }
+    const code = alreadyPublished ? 0 : rawCode;
+    publishResult = {
+      code,
+      stdout: result.stdout,
+      stderr: result.stderr,
+      errors,
+      attempt,
+      maxAttempts,
+      rateLimited,
+      alreadyPublished,
+    };
+    if (code === 0) break;
+    if (!rateLimited || attempt >= maxAttempts) {
+      throw new Error(`npm publish failed for ${pkg.name}\n${result.stderr || result.stdout}`);
+    }
+
+    if (retryDelayMs > 0) {
+      sleepMs(retryDelayMs * attempt);
+    }
+  }
+  return publishResult;
 }
 
 function inspectPublishedTarball(pkg, stageDir, npmCacheDir, registry) {
