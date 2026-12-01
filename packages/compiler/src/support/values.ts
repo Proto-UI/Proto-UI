@@ -98,3 +98,11 @@ export function numberFromBits(high: number, low: number): number {
   bits.setUint32(4, low);
   return bits.getFloat64(0);
 }
+
+export type InputPresence<T> =
+  | { readonly kind: 'omitted' }
+  | { readonly kind: 'present'; readonly value: T };
+export const omittedInput = Object.freeze({ kind: 'omitted' } as const);
+export function presentInput<T>(value: T) {
+  return Object.freeze({ kind: 'present' as const, value });
+}

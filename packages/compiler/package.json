@@ -47,6 +47,8 @@
     "./targets/gpui": "./src/targets/gpui.ts",
     "./support/react": "./src/support/react/index.ts",
     "./support/react/retained": "./src/support/react/retained.ts",
+    "./support/actions": "./src/support/actions.ts",
+    "./support/values": "./src/support/values.ts",
     "./support/owned-tasks": "./src/support/owned-tasks.ts"
   },
   "scripts": {
