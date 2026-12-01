@@ -1,40 +1,5 @@
 import { useEffect, useInsertionEffect, useLayoutEffect, useState, version } from 'react';
-
-export class DisposedInstanceError extends Error {
-  readonly code = 'disposed';
-
-  constructor() {
-    super('This React component handle has been released.');
-    this.name = 'DisposedInstanceError';
-  }
-}
-
-export interface InputLease<Inputs> {
-  active(): boolean;
-  read(): Inputs;
-}
-
-export class PublishedInputs<Inputs> implements InputLease<Inputs> {
-  #snapshot: { inputs: Inputs } | undefined;
-
-  active(): boolean {
-    return this.#snapshot !== undefined;
-  }
-
-  read(): Inputs {
-    if (!this.#snapshot) throw new DisposedInstanceError();
-    return this.#snapshot.inputs;
-  }
-
-  publish(inputs: Inputs): void {
-    if (this.#snapshot) this.#snapshot.inputs = inputs;
-    else this.#snapshot = { inputs };
-  }
-
-  release(): void {
-    this.#snapshot = undefined;
-  }
-}
+import { PublishedInputs, type InputLease } from '../actions.ts';
 
 function useCommittedInputs<Inputs, Owner extends PublishedInputs<Inputs>>(
   inputs: Inputs,

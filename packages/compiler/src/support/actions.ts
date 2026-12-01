@@ -1,4 +1,42 @@
-import { DisposedInstanceError, type InputLease } from './lifetime.ts';
+/**
+ * Action dispatch, outcomes and published inputs for every JavaScript host.
+ * Nothing here depends on a framework.
+ */
+export class DisposedInstanceError extends Error {
+  readonly code = 'disposed';
+
+  constructor() {
+    super('This component handle has been released.');
+    this.name = 'DisposedInstanceError';
+  }
+}
+
+export interface InputLease<Inputs> {
+  active(): boolean;
+  read(): Inputs;
+}
+
+export class PublishedInputs<Inputs> implements InputLease<Inputs> {
+  #snapshot: { inputs: Inputs } | undefined;
+
+  active(): boolean {
+    return this.#snapshot !== undefined;
+  }
+
+  read(): Inputs {
+    if (!this.#snapshot) throw new DisposedInstanceError();
+    return this.#snapshot.inputs;
+  }
+
+  publish(inputs: Inputs): void {
+    if (this.#snapshot) this.#snapshot.inputs = inputs;
+    else this.#snapshot = { inputs };
+  }
+
+  release(): void {
+    this.#snapshot = undefined;
+  }
+}
 
 export interface ActionSource {
   readonly file: string;
