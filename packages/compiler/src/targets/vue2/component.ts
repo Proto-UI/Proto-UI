@@ -227,6 +227,12 @@ function component(plan: OptionsPlan): ts.Statement[] {
     methods.push(atSource(method(plan.members.get(fn)!, printed.parameters, program.useType('ActionDispatch'), body), action.fn.binding.source));
   }
   if (methods.length) options.push(property('methods', object(methods)));
+  if (ir.created.length) {
+    const created = ir.created.map(fn =>
+      statement(call(program.use('observeNativeAction'), call(member(self(), plan.members.get(fn)!))))
+    );
+    options.push(method('mounted', [], undefined, created));
+  }
   options.push(method('beforeDestroy', [], undefined, [statement(call(member(member(self(), plan.owner), 'release')))]));
 
   const render: ts.Statement[] = [];

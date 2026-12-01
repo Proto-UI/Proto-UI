@@ -58,3 +58,11 @@ export function authoredBadgeSource() {
 export function authoredEqualsSource() {
   return compileSource(new URL('./authoring-equals/parity.proto.ts.txt', import.meta.url), 'EqualsParity', 'default');
 }
+
+export function authoredCreatedSource() {
+  return compileSource(
+    new URL('./authoring-created/created.proto.ts.txt', import.meta.url),
+    'SynchronousCreated',
+    'default'
+  );
+}
