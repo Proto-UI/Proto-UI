@@ -88,6 +88,26 @@ describe('passive shell ancestor boundary ownership', () => {
   });
 });
 
+describe('selection replaced during a native content move', () => {
+  it.each(['replace', 'clear'])('respects a callback request to %s the range', (action) => {
+    const { link, source, move } = fixture(true);
+    const other = document.createTextNode('Another author selection');
+    document.body.append(other);
+    const selection = document.getSelection()!;
+    const text = source.firstChild!;
+    selection.setBaseAndExtent(text, 0, text, 8);
+
+    withNativeContentLease(link, () => {
+      move();
+      if (action === 'replace') selection.setBaseAndExtent(other, 0, other, 7);
+      else selection.removeAllRanges();
+    });
+
+    expect(selection.anchorNode).toBe(action === 'replace' ? other : null);
+    expect(selection.rangeCount).toBe(action === 'replace' ? 1 : 0);
+  });
+});
+
 describe('native text control selection', () => {
   for (const tag of ['input', 'textarea'] as const)
     for (const direction of ['forward', 'backward'] as const)
