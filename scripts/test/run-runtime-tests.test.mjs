@@ -1901,6 +1901,9 @@ it('default and opt-in owners route every production browser suite exactly once'
   const shardIds = cycle.jobs['production-browser'].strategy.matrix.shard;
   const sharded = shardIds.flatMap((index) => selectProductionBrowserShard(index, shardIds.length));
   const searchSuite = 'apps/www/src/content/docs/zh-cn/site-search-production.browser.test.ts';
+  const navigation = ['site-startup-theme', 'language-select-navigation'].map(
+    (name) => `apps/www/src/content/docs/zh-cn/${name}.browser.test.ts`
+  );
   const elevation = 'apps/www/src/content/docs/zh-cn/liquid-elevation-control.browser.test.ts';
   const prominentTint =
     'apps/www/src/content/docs/zh-cn/demo-liquid-glass-prominent-tint.browser.test.ts';
@@ -1946,12 +1949,19 @@ it('default and opt-in owners route every production browser suite exactly once'
       prominentTint,
       controls,
       elevation,
+      ...navigation,
       'apps/www/src/content/docs/zh-cn/bootstrap-navbar.browser.test.ts',
     ].sort(),
     [...PRODUCTION_BROWSER_SUITES].sort()
   );
   assert.ok(cycle.jobs['production-browser']);
   assert.ok(cycle.jobs['production-search']);
+  for (const suite of navigation)
+    assert.equal(PRODUCTION_BROWSER_OWNERS[suite], '.github/workflows/ci-built-navigation.yml');
+  assert.equal(
+    cycle.jobs['production-built-navigation'].uses,
+    './.github/workflows/ci-built-navigation.yml'
+  );
   const experiment = cycle.jobs['production-liquid-elevation'];
   const build = experiment.steps.find((step) => step.name?.startsWith('Build isolated'));
   const run = experiment.steps.find((step) => step.name?.startsWith('Run six'));
