@@ -301,14 +301,14 @@ implementations:
     required: true
     consumesCases: *targetCases
     notes:
-      - Required final target. The partial printer covers synchronous segments and one creation action under vue2-host-state. Tasks, Context, multiple creation actions and the remaining target cases are pending.
+      - Required final target. The partial printer covers synchronous segments and ordered creation actions under vue2-host-state. Tasks, Context and the remaining target cases are pending.
   - id: vue3-generated-consumer
     kind: runtime-test
     status: missing
     required: true
     consumesCases: *targetCases
     notes:
-      - Required final target. The partial printer covers synchronous segments and one creation action under vue3-host-state. Tasks, Context, multiple creation actions and the remaining target cases are pending.
+      - Required final target. The partial printer covers synchronous segments and ordered creation actions under vue3-host-state. Tasks, Context and the remaining target cases are pending.
   - id: web-component-generated-consumer
     kind: runtime-test
     status: missing
@@ -351,8 +351,8 @@ implementations:
     status: active
     path: packages/compiler/test/host-state-vue3.node-test.mjs
     required: false
-    consumesCases: &hostStateCases
-      [
+    consumesCases:
+      &hostStateCases [
         T-COMPILER-FOUNDATION-0001-CASE-NATIVE,
         T-COMPILER-FOUNDATION-0001-CASE-COMMIT,
         T-COMPILER-FOUNDATION-0001-CASE-REENTRY,
@@ -360,7 +360,7 @@ implementations:
     notes:
       - The Vue 3 printer prints the ledger from resolved segments as defineComponent with a render function, and the output replays the shared ledger trace in Chromium with the stated observations.
       - State is one shallowRef per written field, a signal leaves through emit, and the handle is exposed. The bundle holds no React and no draft, effect queue or store.
-      - The authored controlled toggle prints and type-checks. The native onMounted callback executes one authored creation action, publishes its state before the signal listener, and repeats only for a replacement instance. Tasks, Context and multiple creation actions receive diagnostics.
+      - The authored controlled toggle prints and type-checks. The native onMounted callback executes authored creation actions in registration order. Signal listeners and the next action see the published state, and only a replacement instance repeats the sequence. Tasks and Context receive diagnostics.
       - The native consumer retains the same saved handle and button across hide and reveal. After app.unmount, a saved projection throws DisposedInstanceError and a saved action reports disposed.
       - This entry covers synchronous segments of one direct-IR component. It does not mark the vue3-generated-consumer route passing.
   - id: vue2-host-state
@@ -372,7 +372,7 @@ implementations:
     notes:
       - The Vue 2 printer prints the ledger from the same resolved segments in the Options API, and the output replays the shared ledger trace in Chromium against vue 2.6.14 with the stated observations.
       - State is data, an action is a method, a signal leaves through $emit, and projections and public actions are gathered in a computed handle.
-      - The authored controlled toggle prints and type-checks. The native mounted callback executes one authored creation action, publishes its state before the signal listener, and repeats only for a replacement instance. Tasks, Context and multiple creation actions receive diagnostics.
+      - The authored controlled toggle prints and type-checks. The native mounted callback executes authored creation actions in registration order. Signal listeners and the next action see the published state, and only a replacement instance repeats the sequence. Tasks and Context receive diagnostics.
       - The native consumer retains the same saved handle and button across hide and reveal. Calling the Vue 2 instance's $destroy retires saved projections and actions before the fixture removes the DOM.
       - This entry covers synchronous segments of one direct-IR component. It does not mark the vue2-generated-consumer route passing.
   - id: web-components-host-state

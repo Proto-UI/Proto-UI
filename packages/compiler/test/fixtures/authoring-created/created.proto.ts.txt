@@ -11,7 +11,13 @@ export default definePrototype({
       run.set(phase, 'ready');
       run.emit(ready, { before, after: run.get(phase) });
     });
+    const settle = def.action('settle', run => {
+      const before = run.get(phase);
+      run.set(phase, 'settled');
+      run.emit(ready, { before, after: run.get(phase) });
+    });
     def.lifecycle.onCreated(boot);
+    def.lifecycle.onCreated(settle);
     def.expose.state('phase', phase);
     return renderer => renderer.el('div', {}, [renderer.get(phase)]);
   },

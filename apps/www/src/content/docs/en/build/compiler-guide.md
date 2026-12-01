@@ -109,7 +109,7 @@ The Vue 3, Vue 2.6 and Web Components printers are 267, 242 and 410 lines today.
 
 Async Tabs binds `authoring.load-tab` explicitly for each target: React uses a loopback HTTP loader, and GPUI reads local files. Its consumer tests cover keyed child retention, Context reads after resumption, business errors, cancellation and supersession.
 
-Vue 3 and Vue 2.6 run one synchronous creation action through the native mounted hook. Multiple creation actions, Context and tasks still receive a lowering diagnostic. Web Components also reports creation actions as unavailable. The official portable library retains all five target obligations. An application-specific extern can declare a subset, with a diagnostic when its target binding is missing.
+Vue 3 and Vue 2.6 run synchronous creation actions in registration order through the native mounted hook. Each action commits before the next runs. Context and tasks still receive a lowering diagnostic. Web Components also reports creation actions as unavailable. The official portable library retains all five target obligations. An application-specific extern can declare a subset, with a diagnostic when its target binding is missing.
 
 ```sh
 node packages/compiler/src/cli-entry.mjs --status

@@ -51,16 +51,8 @@ test('Vue 2 prints resolved segments in the Options API and observes the shared 
   );
   const created = authoredCreatedSource();
   assert.equal(created.status, 'produced', JSON.stringify(created.diagnostics));
+  assert.equal(created.component.created.length, 2);
   await writeFile(path.join(directory, 'SynchronousCreated.ts'), emitVue2(created.component));
-  assert.throws(
-    () =>
-      emitVue2({
-        ...created.component,
-        created: [...created.component.created, ...created.component.created],
-      }),
-    (error) =>
-      error.category === 'backend-missing' && /more than one creation action/.test(error.message)
-  );
   // The other synchronous fixtures print and type-check too.
   const toggle = authoredSource('controlled-toggle.proto.ts.txt', 'ControlledToggle');
   await writeFile(path.join(directory, 'ControlledToggle.ts'), emitVue2(toggle.component));
@@ -125,7 +117,7 @@ test('Vue 2 prints resolved segments in the Options API and observes the shared 
   await t.test('Vue 2 separates authored Toggle requests from owner and local commits', () =>
     assertAuthoredToggle(page)
   );
-  await t.test('Vue 2 dispatches one authored creation action per mounted owner', () =>
+  await t.test('Vue 2 dispatches authored creation actions in order per mounted owner', () =>
     assertAuthoredCreated(page)
   );
   const seen = [];

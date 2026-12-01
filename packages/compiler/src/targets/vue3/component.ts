@@ -215,9 +215,9 @@ function component(plan: VuePlan): ts.Statement[] {
     setup.push(f.createVariableStatement(undefined, f.createVariableDeclarationList([f.createVariableDeclaration('$handle', undefined, typeRef(program.handleType), object(members))], ts.NodeFlags.Const)));
     setup.push(f.createExpressionStatement(call(id('$expose'), id('$handle'))));
   }
-  const [created] = ir.created;
-  if (created !== undefined) {
-    const run = call(program.use('observeNativeAction'), dispatch(plan, created, []));
+  if (ir.created.length) {
+    const created = ir.created.map(fn => call(program.use('observeNativeAction'), dispatch(plan, fn, [])));
+    const run = created.length === 1 ? created[0]! : block(created.map(step => f.createExpressionStatement(step)));
     setup.push(f.createExpressionStatement(call(program.use('onMounted'), arrow([], run))));
   }
   const render: ts.Statement[] = [];
@@ -266,6 +266,5 @@ function printVue(plan: VuePlan): ts.Statement[] {
 export const VUE3: SegmentTarget = {
   host: HOST,
   name: 'Vue 3',
-  uncovered: ir => ir.created.length > 1 ? 'it registers more than one creation action' : undefined,
   print: (program, segments) => printVue(planVue(program, segments)),
 };

@@ -52,16 +52,8 @@ test('Vue 3 prints resolved segments on refs and observes the shared ledger trac
   );
   const created = authoredCreatedSource();
   assert.equal(created.status, 'produced', JSON.stringify(created.diagnostics));
+  assert.equal(created.component.created.length, 2);
   await writeFile(path.join(directory, 'SynchronousCreated.ts'), emitVue3(created.component));
-  assert.throws(
-    () =>
-      emitVue3({
-        ...created.component,
-        created: [...created.component.created, ...created.component.created],
-      }),
-    (error) =>
-      error.category === 'backend-missing' && /more than one creation action/.test(error.message)
-  );
   assert.throws(
     () => emitWebComponents(created.component),
     (error) =>
@@ -135,7 +127,7 @@ test('Vue 3 prints resolved segments on refs and observes the shared ledger trac
   await t.test('Vue 3 separates authored Toggle requests from owner and local commits', () =>
     assertAuthoredToggle(page)
   );
-  await t.test('Vue 3 dispatches one authored creation action per mounted owner', () =>
+  await t.test('Vue 3 dispatches authored creation actions in order per mounted owner', () =>
     assertAuthoredCreated(page)
   );
   const seen = [];
