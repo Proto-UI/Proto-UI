@@ -2,13 +2,42 @@ import ts from 'typescript';
 import type { ResolvedSegment } from '../../middle/segments.ts';
 import type { ElementView, InputBinding } from '../component-ir.ts';
 import { unsupportedHostName } from '../validation/diagnostic.ts';
-import { Names, arrow, atSource, block, call, constDecl, f, id, key, member, object, param, property, semanticExport, signature, str, typeRef, valueType } from '../typescript/ast.ts';
+import {
+  Names,
+  arrow,
+  atSource,
+  block,
+  call,
+  constDecl,
+  f,
+  id,
+  key,
+  member,
+  object,
+  param,
+  property,
+  semanticExport,
+  signature,
+  str,
+  typeRef,
+  valueType,
+} from '../typescript/ast.ts';
 import { emitValueBehavior, invoke, type Environment } from '../typescript/behavior.ts';
 import { hostEvent, type SegmentTarget } from '../typescript/module.ts';
-import { nativeTaskDeclarations, nativeTaskGroups, NATIVE_TASK_LOCALS, retireNativeTasks } from '../typescript/native-tasks.ts';
+import {
+  nativeTaskDeclarations,
+  nativeTaskGroups,
+  NATIVE_TASK_LOCALS,
+  retireNativeTasks,
+} from '../typescript/native-tasks.ts';
 import type { TsProgram } from '../typescript/program.ts';
 import { printSegment, type SegmentHost } from '../typescript/segments.ts';
-import { fixedCheck, hasInputs, readAppearanceInput, readHostInput } from '../typescript/surface.ts';
+import {
+  fixedCheck,
+  hasInputs,
+  readAppearanceInput,
+  readHostInput,
+} from '../typescript/surface.ts';
 import type { TsHost } from '../typescript/unit.ts';
 
 let elementMembers: readonly string[] | undefined;
@@ -26,19 +55,27 @@ const customElementCallbacks = [
  * instance members but does not list the inherited constructor. */
 export function htmlElementMembers(): readonly string[] {
   if (elementMembers) return elementMembers;
-  const options: ts.CompilerOptions = { lib: ['lib.dom.d.ts', 'lib.es2022.d.ts'], types: [], noEmit: true };
+  const options: ts.CompilerOptions = {
+    lib: ['lib.dom.d.ts', 'lib.es2022.d.ts'],
+    types: [],
+    noEmit: true,
+  };
   const host = ts.createCompilerHost(options);
   const probe = 'element-members.ts';
   const read = host.getSourceFile.bind(host);
   host.getSourceFile = (name, ...rest) =>
-    name === probe ? ts.createSourceFile(probe, 'declare const element: HTMLElement;', ts.ScriptTarget.ES2022) : read(name, ...rest);
+    name === probe
+      ? ts.createSourceFile(probe, 'declare const element: HTMLElement;', ts.ScriptTarget.ES2022)
+      : read(name, ...rest);
   const program = ts.createProgram([probe], options, host);
   const [statement] = program.getSourceFile(probe)!.statements;
   const declared = (statement as ts.VariableStatement).declarationList.declarations[0]!;
   const checker = program.getTypeChecker();
   elementMembers = [
     'constructor',
-    ...checker.getPropertiesOfType(checker.getTypeAtLocation(declared.name)).map(symbol => symbol.name),
+    ...checker
+      .getPropertiesOfType(checker.getTypeAtLocation(declared.name))
+      .map((symbol) => symbol.name),
   ];
   return elementMembers;
 }
@@ -48,16 +85,60 @@ function elementHost(): TsHost {
     target: 'web-components',
     label: 'custom element',
     modules: {
-      '@proto.ui/compiler/support/actions': ['ActionDispatch', 'ActionFailure', 'DisposedInstanceError', 'InputLease', 'LiveInputs', 'dispatchAction', 'finishAction', 'observeNativeAction', 'sendSignals'],
-      '@proto.ui/compiler/support/owned-tasks': ['OwnedTaskGroup', 'TaskControl', 'TaskExit', 'checkTaskResult', 'observeNativeTask'],
+      '@proto.ui/compiler/support/actions': [
+        'ActionDispatch',
+        'ActionFailure',
+        'DisposedInstanceError',
+        'InputLease',
+        'LiveInputs',
+        'dispatchAction',
+        'finishAction',
+        'observeNativeAction',
+        'sendSignals',
+      ],
+      '@proto.ui/compiler/support/owned-tasks': [
+        'OwnedTaskGroup',
+        'TaskControl',
+        'TaskExit',
+        'checkTaskResult',
+        'observeNativeTask',
+      ],
       '@proto.ui/compiler/support/values': [
-        'HostValueError', 'InputPresence', 'acceptedInputs', 'missingInput', 'numberFromBits', 'omittedInput', 'ownMember', 'presentInput',
-        'readBool', 'readCallback', 'readNumber', 'readObject', 'readText', 'readTokens', 'readUnit', 'sameTokens',
+        'HostValueError',
+        'InputPresence',
+        'acceptedInputs',
+        'missingInput',
+        'numberFromBits',
+        'omittedInput',
+        'ownMember',
+        'presentInput',
+        'readBool',
+        'readCallback',
+        'readNumber',
+        'readObject',
+        'readText',
+        'readTokens',
+        'readUnit',
+        'sameTokens',
       ],
     },
     locals: [
-      '$inputs', '$before', '$after', 'Reflect', 'HTMLElement', 'document', 'CustomEvent',
-      'queueMicrotask', 'AbortController', ...NATIVE_TASK_LOCALS,
+      '$inputs',
+      '$before',
+      '$after',
+      'Reflect',
+      'HTMLElement',
+      'document',
+      'CustomEvent',
+      'queueMicrotask',
+      'AbortController',
+      'Text',
+      'HTMLSpanElement',
+      'HTMLDivElement',
+      'HTMLButtonElement',
+      'CSSStyleDeclaration',
+      'Partial',
+      ...NATIVE_TASK_LOCALS,
     ],
     reservedProps: [...htmlElementMembers(), 'appearance', ...customElementCallbacks],
   };
@@ -80,16 +161,24 @@ export interface ElementPlan {
 }
 
 function hasChild(view: ElementView): boolean {
-  return view.children.some(child => child.kind === 'child' || (child.kind === 'element' && hasChild(child)));
+  return view.children.some(
+    (child) => child.kind === 'child' || (child.kind === 'element' && hasChild(child))
+  );
 }
 
-function planElement(program: TsProgram, segments: ReadonlyMap<string, ResolvedSegment>): ElementPlan {
+function planElement(
+  program: TsProgram,
+  segments: ReadonlyMap<string, ResolvedSegment>
+): ElementPlan {
   const { ir } = program;
-  const props = new Set(ir.props.map(prop => prop.name));
+  const props = new Set(ir.props.map((prop) => prop.name));
   const members = new Set([...htmlElementMembers(), ...customElementCallbacks]);
   for (const { name, fn } of [...ir.projections, ...ir.actions]) {
     // A projection may share its name with the input it reports, as `value` does on an input element.
-    if (members.has(name) || (props.has(name) && !ir.projections.some(projection => projection.name === name))) {
+    if (
+      members.has(name) ||
+      (props.has(name) && !ir.projections.some((projection) => projection.name === name))
+    ) {
       unsupportedHostName(
         'web-components',
         name,
@@ -99,20 +188,43 @@ function planElement(program: TsProgram, segments: ReadonlyMap<string, ResolvedS
       );
     }
   }
-  const names = new Names(['constructor', 'owner', 'created', 'stale', 'appearance', 'read', 'create', 'invalidate', 'render', 'disconnectVersion', 'newOwner', 'retired', 'activation']);
-  if (program.taskKeys.size) { names.take('tasks'); names.take('newTasks'); }
+  const names = new Names([
+    'constructor',
+    'owner',
+    'created',
+    'stale',
+    'appearance',
+    'read',
+    'create',
+    'invalidate',
+    'render',
+    'disconnectVersion',
+    'newOwner',
+    'retired',
+    'activation',
+  ]);
+  if (program.taskKeys.size) {
+    names.take('tasks');
+    names.take('newTasks');
+  }
   if (ir.created.length) names.take('activated');
   const privates = new Map<string, string>();
   for (const prop of ir.props) privates.set(prop.id, names.take(prop.name));
   for (const { binding } of ir.fields) privates.set(binding.id, names.take(binding.name));
   const rendered = new Set<string>();
-  const roots = [...program.viewBindings.filter(binding => binding.role !== 'activate').map(binding => binding.fn), ...ir.projections.map(projection => projection.fn)];
+  const roots = [
+    ...program.viewBindings
+      .filter((binding) => binding.role !== 'activate')
+      .map((binding) => binding.fn),
+    ...ir.projections.map((projection) => projection.fn),
+  ];
   for (const fn of roots) for (const dep of program.functions.get(fn)!.captures) rendered.add(dep);
   return { program, segments, privates, rendered, names };
 }
 
 const self = () => f.createThis();
-const secret = (name: string) => f.createPropertyAccessExpression(self(), f.createPrivateIdentifier(`#${name}`));
+const secret = (name: string) =>
+  f.createPropertyAccessExpression(self(), f.createPrivateIdentifier(`#${name}`));
 const invokeSecret = (name: string, ...args: ts.Expression[]) => call(secret(name), ...args);
 const statement = (expression: ts.Expression) => f.createExpressionStatement(expression);
 const undefinedType = () => f.createKeywordTypeNode(ts.SyntaxKind.UndefinedKeyword);
@@ -120,7 +232,11 @@ const voidType = () => f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword);
 
 function appearanceType(program: TsProgram): ts.TypeNode {
   const style = typeRef('Partial', typeRef('CSSStyleDeclaration'));
-  return f.createFunctionTypeNode(undefined, [param('projection', typeRef(program.projectionType))], style);
+  return f.createFunctionTypeNode(
+    undefined,
+    [param('projection', typeRef(program.projectionType))],
+    style
+  );
 }
 
 function hostType(program: TsProgram, prop: InputBinding): ts.TypeNode {
@@ -136,12 +252,27 @@ function publicTypes(plan: ElementPlan): ts.Statement[] {
       const { binding } = program.functions.get(fn)!.fn;
       return atSource(signature(name, program.data.type(binding.type)), binding.source);
     });
-    statements.push(f.createInterfaceDeclaration(undefined, program.projectionType, undefined, undefined, projected));
+    statements.push(
+      f.createInterfaceDeclaration(
+        undefined,
+        program.projectionType,
+        undefined,
+        undefined,
+        projected
+      )
+    );
   }
   if (hasInputs(program) || ir.projections.length) {
-    const members = ir.props.map(prop => atSource(signature(prop.name, program.data.type(prop.type)), prop.source));
-    if (ir.projections.length) members.push(signature('appearance', f.createUnionTypeNode([appearanceType(program), undefinedType()])));
-    statements.push(f.createInterfaceDeclaration(undefined, program.inputsType, undefined, undefined, members));
+    const members = ir.props.map((prop) =>
+      atSource(signature(prop.name, program.data.type(prop.type)), prop.source)
+    );
+    if (ir.projections.length)
+      members.push(
+        signature('appearance', f.createUnionTypeNode([appearanceType(program), undefinedType()]))
+      );
+    statements.push(
+      f.createInterfaceDeclaration(undefined, program.inputsType, undefined, undefined, members)
+    );
     if (program.fixed.length) statements.push(fixedCheck(program, typeRef(program.inputsType)));
   }
   return statements;
@@ -261,7 +392,9 @@ function hasSnapshot(program: TsProgram): boolean {
 
 /** Actions and inputs fixed per instance belong to the current owner. */
 function hasLease(plan: ElementPlan): boolean {
-  return plan.segments.size !== 0 || plan.program.fixed.length !== 0 || plan.program.taskKeys.size !== 0;
+  return (
+    plan.segments.size !== 0 || plan.program.fixed.length !== 0 || plan.program.taskKeys.size !== 0
+  );
 }
 
 function readInputs(plan: ElementPlan): ts.Expression {
@@ -287,12 +420,15 @@ function inside(plan: ElementPlan): Environment {
 
 function segmentHost(plan: ElementPlan): SegmentHost {
   const notify = (signal: string, value: ts.Expression) => {
-    const event = f.createNewExpression(id('CustomEvent'), undefined, [str(hostEvent(plan.program, signal)), object([property('detail', value)])]);
+    const event = f.createNewExpression(id('CustomEvent'), undefined, [
+      str(hostEvent(plan.program, signal)),
+      object([property('detail', value)]),
+    ]);
     return call(member(self(), 'dispatchEvent'), event);
   };
   return {
-    field: field => secret(plan.privates.get(field)!),
-    notifies: field => plan.rendered.has(field),
+    field: (field) => secret(plan.privates.get(field)!),
+    notifies: (field) => plan.rendered.has(field),
     write(field, value) {
       const statements = [statement(f.createAssignment(secret(plan.privates.get(field)!), value))];
       if (plan.rendered.has(field)) statements.push(statement(invokeSecret('invalidate')));
@@ -303,16 +439,41 @@ function segmentHost(plan: ElementPlan): SegmentHost {
       return [statement(notify(signal, value)), f.createReturnStatement()];
     },
     orderedSignal: notify,
-    taskGroup: name => member(secret('tasks'), name),
+    taskGroup: (name) => member(secret('tasks'), name),
   };
 }
 
-function method(name: string | ts.PrivateIdentifier, parameters: ts.ParameterDeclaration[], result: ts.TypeNode | undefined, body: ts.Statement[]): ts.MethodDeclaration {
-  return f.createMethodDeclaration(undefined, undefined, typeof name === 'string' ? key(name) : name, undefined, undefined, parameters, result, block(body));
+function method(
+  name: string | ts.PrivateIdentifier,
+  parameters: ts.ParameterDeclaration[],
+  result: ts.TypeNode | undefined,
+  body: ts.Statement[]
+): ts.MethodDeclaration {
+  return f.createMethodDeclaration(
+    undefined,
+    undefined,
+    typeof name === 'string' ? key(name) : name,
+    undefined,
+    undefined,
+    parameters,
+    result,
+    block(body)
+  );
 }
 
-function field(name: string, type: ts.TypeNode, initializer?: ts.Expression, definite = false): ts.PropertyDeclaration {
-  return f.createPropertyDeclaration(undefined, f.createPrivateIdentifier(`#${name}`), definite ? f.createToken(ts.SyntaxKind.ExclamationToken) : undefined, type, initializer);
+function field(
+  name: string,
+  type: ts.TypeNode,
+  initializer?: ts.Expression,
+  definite = false
+): ts.PropertyDeclaration {
+  return f.createPropertyDeclaration(
+    undefined,
+    f.createPrivateIdentifier(`#${name}`),
+    definite ? f.createToken(ts.SyntaxKind.ExclamationToken) : undefined,
+    type,
+    initializer
+  );
 }
 
 function upgradeProperties(plan: ElementPlan): ts.ConstructorDeclaration[] {
@@ -371,7 +532,13 @@ function mount(plan: ElementPlan, hidden: ReadonlyMap<string, string>): Mounted 
   const build: ts.Statement[] = [];
   const patch: ts.Statement[] = [];
   const release: ts.Statement[] = [];
-  const elementTypes: Record<ElementView['tag'], string> = { span: 'HTMLSpanElement', i: 'HTMLElement', section: 'HTMLElement', div: 'HTMLDivElement', button: 'HTMLButtonElement' };
+  const elementTypes: Record<ElementView['tag'], string> = {
+    span: 'HTMLSpanElement',
+    i: 'HTMLElement',
+    section: 'HTMLElement',
+    div: 'HTMLDivElement',
+    button: 'HTMLButtonElement',
+  };
 
   const retain = (name: string, type: string) => {
     declarations.push(field(name, f.createUnionTypeNode([typeRef(type), undefinedType()])));
@@ -387,10 +554,14 @@ function mount(plan: ElementPlan, hidden: ReadonlyMap<string, string>): Mounted 
 
   function visit(element: ElementView, parent: ts.Expression | undefined): void {
     const isRoot = element === program.ir.view;
-    const patched = !fixed(element.style) || !fixed(element.disabled) || (isRoot && program.ir.projections.length !== 0);
+    const patched =
+      !fixed(element.style) ||
+      !fixed(element.disabled) ||
+      (isRoot && program.ir.projections.length !== 0);
     const local = isRoot ? rootName : names.take(element.tag);
     build.push(constDecl(local, call(member(id('document'), 'createElement'), str(element.tag))));
-    if (element.tag === 'button') build.push(statement(f.createAssignment(member(id(local), 'type'), str('button'))));
+    if (element.tag === 'button')
+      build.push(statement(f.createAssignment(member(id(local), 'type'), str('button'))));
     // Only an element a patch touches is kept.
     if (patched || isRoot) {
       retain(local, elementTypes[element.tag]);
@@ -399,11 +570,15 @@ function mount(plan: ElementPlan, hidden: ReadonlyMap<string, string>): Mounted 
     const node = () => f.createNonNullExpression(secret(local));
     const set = (fn: string, name: string, value: (printed: ts.Expression) => ts.Expression) => {
       const once = fixed(fn);
-      const assigned = f.createAssignment(member(once ? id(local) : node(), name), value(invoke(program.functions.get(fn)!, [], environment)));
+      const assigned = f.createAssignment(
+        member(once ? id(local) : node(), name),
+        value(invoke(program.functions.get(fn)!, [], environment))
+      );
       (once ? build : patch).push(atSource(statement(assigned), element.source));
     };
-    if (element.style !== undefined) set(element.style, 'className', tokens => call(member(tokens, 'join'), str(' ')));
-    if (element.disabled !== undefined) set(element.disabled, 'disabled', value => value);
+    if (element.style !== undefined)
+      set(element.style, 'className', (tokens) => call(member(tokens, 'join'), str(' ')));
+    if (element.disabled !== undefined) set(element.disabled, 'disabled', (value) => value);
     if (element.activate !== undefined) {
       const body: ts.Statement[] = [];
       if (element.disabled !== undefined) {
@@ -411,15 +586,35 @@ function mount(plan: ElementPlan, hidden: ReadonlyMap<string, string>): Mounted 
         if (guard.inputs) body.push(constDecl('$inputs', readInputs(plan)));
         body.push(f.createIfStatement(invoke(guard, [], environment), f.createReturnStatement()));
       }
-      const action = program.ir.actions.find(candidate => candidate.fn === element.activate);
-      const dispatched = action ? call(member(self(), action.name)) : invokeSecret(hidden.get(element.activate)!);
+      const action = program.ir.actions.find((candidate) => candidate.fn === element.activate);
+      const dispatched = action
+        ? call(member(self(), action.name))
+        : invokeSecret(hidden.get(element.activate)!);
       body.push(statement(call(program.use('observeNativeAction'), dispatched)));
       const signal = member(f.createNonNullExpression(secret('activation')), 'signal');
-      build.push(statement(call(member(id(local), 'addEventListener'), str('click'), arrow([], block(body)), object([property('signal', signal)]))));
+      build.push(
+        statement(
+          call(
+            member(id(local), 'addEventListener'),
+            str('click'),
+            arrow([], block(body)),
+            object([property('signal', signal)])
+          )
+        )
+      );
     }
     if (element === program.ir.view && program.ir.projections.length) {
-      const projection = object(program.ir.projections.map(({ name, fn }) => property(name, invoke(program.functions.get(fn)!, [], environment))));
-      const styled = f.createCallChain(member(id('$inputs'), 'appearance'), f.createToken(ts.SyntaxKind.QuestionDotToken), undefined, [call(member(id('Object'), 'freeze'), projection)]);
+      const projection = object(
+        program.ir.projections.map(({ name, fn }) =>
+          property(name, invoke(program.functions.get(fn)!, [], environment))
+        )
+      );
+      const styled = f.createCallChain(
+        member(id('$inputs'), 'appearance'),
+        f.createToken(ts.SyntaxKind.QuestionDotToken),
+        undefined,
+        [call(member(id('Object'), 'freeze'), projection)]
+      );
       patch.push(statement(call(member(node(), 'removeAttribute'), str('style'))));
       patch.push(statement(call(member(id('Object'), 'assign'), member(node(), 'style'), styled)));
     }
@@ -434,9 +629,25 @@ function mount(plan: ElementPlan, hidden: ReadonlyMap<string, string>): Mounted 
         }
         const text = names.take('text');
         retain(text, 'Text');
-        build.push(statement(f.createAssignment(secret(text), call(member(id('document'), 'createTextNode'), str('')))));
-        build.push(statement(call(member(id(local), 'append'), f.createNonNullExpression(secret(text)))));
-        patch.push(atSource(statement(f.createAssignment(member(f.createNonNullExpression(secret(text)), 'data'), value)), child.source));
+        build.push(
+          statement(
+            f.createAssignment(
+              secret(text),
+              call(member(id('document'), 'createTextNode'), str(''))
+            )
+          )
+        );
+        build.push(
+          statement(call(member(id(local), 'append'), f.createNonNullExpression(secret(text))))
+        );
+        patch.push(
+          atSource(
+            statement(
+              f.createAssignment(member(f.createNonNullExpression(secret(text)), 'data'), value)
+            ),
+            child.source
+          )
+        );
       }
     }
     build.push(statement(call(member(parent ?? self(), 'append'), id(local))));
@@ -455,57 +666,114 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
   const lease = hasLease(plan);
   const trackRetirement = !lease && (ir.fields.length !== 0 || ir.projections.length !== 0);
   const retired = lease
-    ? f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, call(member(secret('owner'), 'active')))
-    : trackRetirement ? secret('retired') : undefined;
-  const activation = program.viewBindings.some(binding => binding.role === 'activate');
+    ? f.createPrefixUnaryExpression(
+        ts.SyntaxKind.ExclamationToken,
+        call(member(secret('owner'), 'active'))
+      )
+    : trackRetirement
+      ? secret('retired')
+      : undefined;
+  const activation = program.viewBindings.some((binding) => binding.role === 'activate');
   const environment = inside(plan);
   const host = segmentHost(plan);
 
   // What the host sets, kept as given until an action or a patch reads the inputs.
   for (const prop of ir.props) {
-    members.push(atSource(field(plan.privates.get(prop.id)!, f.createUnionTypeNode([hostType(program, prop), undefinedType()])), prop.source));
+    members.push(
+      atSource(
+        field(
+          plan.privates.get(prop.id)!,
+          f.createUnionTypeNode([hostType(program, prop), undefinedType()])
+        ),
+        prop.source
+      )
+    );
   }
-  if (ir.projections.length) members.push(field('appearance', f.createUnionTypeNode([appearanceType(program), undefinedType()])));
+  if (ir.projections.length)
+    members.push(
+      field('appearance', f.createUnionTypeNode([appearanceType(program), undefinedType()]))
+    );
   for (const { binding } of ir.fields) {
-    members.push(atSource(field(plan.privates.get(binding.id)!, program.data.type(binding.type), undefined, true), binding.source));
+    members.push(
+      atSource(
+        field(plan.privates.get(binding.id)!, program.data.type(binding.type), undefined, true),
+        binding.source
+      )
+    );
   }
   if (ir.fields.length) members.push(field('created', valueType('bool'), f.createFalse()));
   if (created) members.push(field('activated', valueType('bool'), f.createFalse()));
   members.push(field('stale', valueType('bool'), f.createFalse()));
-  members.push(field('disconnectVersion', f.createKeywordTypeNode(ts.SyntaxKind.NumberKeyword), f.createNumericLiteral(0)));
+  members.push(
+    field(
+      'disconnectVersion',
+      f.createKeywordTypeNode(ts.SyntaxKind.NumberKeyword),
+      f.createNumericLiteral(0)
+    )
+  );
   if (trackRetirement) members.push(field('retired', valueType('bool'), f.createFalse()));
-  if (activation) members.push(field('activation', f.createUnionTypeNode([typeRef('AbortController'), undefinedType()])));
+  if (activation)
+    members.push(
+      field('activation', f.createUnionTypeNode([typeRef('AbortController'), undefinedType()]))
+    );
   // An action only the view starts is a private method.
-  const publicNames = new Map(ir.actions.map(action => [action.fn, action.name]));
+  const publicNames = new Map(ir.actions.map((action) => [action.fn, action.name]));
   const hidden = new Map<string, string>();
-  for (const fn of plan.segments.keys()) if (!publicNames.has(fn)) hidden.set(fn, plan.names.take(program.functions.get(fn)!.name));
+  for (const fn of plan.segments.keys())
+    if (!publicNames.has(fn)) hidden.set(fn, plan.names.take(program.functions.get(fn)!.name));
   const mounted = mount(plan, hidden);
   members.push(...mounted.declarations);
   if (lease) {
     const read = arrow([], invokeSecret('read'));
-    const published = snapshot && program.fixed.length ? call(program.use('acceptedInputs'), read, id(program.checkFixed)) : snapshot ? read : arrow([], id('undefined'));
+    const published =
+      snapshot && program.fixed.length
+        ? call(program.use('acceptedInputs'), read, id(program.checkFixed))
+        : snapshot
+          ? read
+          : arrow([], id('undefined'));
     const leaseArgument = snapshot ? typeRef(program.inputsType) : undefinedType();
-    members.push(f.createPropertyDeclaration(undefined, f.createPrivateIdentifier('#owner'), undefined, undefined, invokeSecret('newOwner')));
-    members.push(method(f.createPrivateIdentifier('#newOwner'), [], undefined, [
-      f.createReturnStatement(f.createNewExpression(program.use('LiveInputs'), [leaseArgument], [published])),
-    ]));
+    members.push(
+      f.createPropertyDeclaration(
+        undefined,
+        f.createPrivateIdentifier('#owner'),
+        undefined,
+        undefined,
+        invokeSecret('newOwner')
+      )
+    );
+    members.push(
+      method(f.createPrivateIdentifier('#newOwner'), [], undefined, [
+        f.createReturnStatement(
+          f.createNewExpression(program.use('LiveInputs'), [leaseArgument], [published])
+        ),
+      ])
+    );
   }
   if (tasks) {
     members.push(field('tasks', typeRef(program.tasksType), invokeSecret('newTasks')));
     const owner = program.names.take('owner');
-    members.push(method(f.createPrivateIdentifier('#newTasks'), [], typeRef(program.tasksType), [
-      constDecl(owner, secret('owner')),
-      f.createReturnStatement(nativeTaskGroups(program, host, id(owner))),
-    ]));
+    members.push(
+      method(f.createPrivateIdentifier('#newTasks'), [], typeRef(program.tasksType), [
+        constDecl(owner, secret('owner')),
+        f.createReturnStatement(nativeTaskGroups(program, host, id(owner))),
+      ])
+    );
   }
 
-  const projections = new Map(ir.projections.map(projection => [projection.name, projection.fn]));
+  const projections = new Map(ir.projections.map((projection) => [projection.name, projection.fn]));
   const projected = (fn: string): ts.Statement[] => {
     const behavior = program.functions.get(fn)!;
     const body: ts.Statement[] = [];
     // Reading inputs through a lease already rejects reads from its retired owner.
     if (retired && !(lease && behavior.inputs)) {
-      body.push(f.createIfStatement(retired, f.createThrowStatement(f.createNewExpression(program.use('DisposedInstanceError'), undefined, []))));
+      body.push(
+        f.createIfStatement(
+          retired,
+          f.createThrowStatement(
+            f.createNewExpression(program.use('DisposedInstanceError'), undefined, [])
+          )
+        )
+      );
     }
     body.push(...create(plan));
     if (behavior.inputs) body.push(constDecl('$inputs', readInputs(plan)));
@@ -517,20 +785,63 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
     const type = f.createUnionTypeNode([hostType(program, prop), undefinedType()]);
     const projection = projections.get(prop.name);
     // Reading the property reports the actual value where the component projects one.
-    members.push(f.createGetAccessorDeclaration(undefined, key(prop.name), [], projection === undefined ? type : program.data.type(program.functions.get(projection)!.fn.binding.type),
-      block(projection === undefined ? [f.createReturnStatement(held)] : projected(projection))));
-    members.push(f.createSetAccessorDeclaration(undefined, key(prop.name), [param('value', type)],
-      block([statement(f.createAssignment(held, id('value'))), statement(invokeSecret('invalidate'))])));
+    members.push(
+      f.createGetAccessorDeclaration(
+        undefined,
+        key(prop.name),
+        [],
+        projection === undefined
+          ? type
+          : program.data.type(program.functions.get(projection)!.fn.binding.type),
+        block(projection === undefined ? [f.createReturnStatement(held)] : projected(projection))
+      )
+    );
+    members.push(
+      f.createSetAccessorDeclaration(
+        undefined,
+        key(prop.name),
+        [param('value', type)],
+        block([
+          statement(f.createAssignment(held, id('value'))),
+          statement(invokeSecret('invalidate')),
+        ])
+      )
+    );
     projections.delete(prop.name);
   }
   if (ir.projections.length) {
     const type = f.createUnionTypeNode([appearanceType(program), undefinedType()]);
-    members.push(f.createGetAccessorDeclaration(undefined, 'appearance', [], type, block([f.createReturnStatement(secret('appearance'))])));
-    members.push(f.createSetAccessorDeclaration(undefined, 'appearance', [param('value', type)],
-      block([statement(f.createAssignment(secret('appearance'), id('value'))), statement(invokeSecret('invalidate'))])));
+    members.push(
+      f.createGetAccessorDeclaration(
+        undefined,
+        'appearance',
+        [],
+        type,
+        block([f.createReturnStatement(secret('appearance'))])
+      )
+    );
+    members.push(
+      f.createSetAccessorDeclaration(
+        undefined,
+        'appearance',
+        [param('value', type)],
+        block([
+          statement(f.createAssignment(secret('appearance'), id('value'))),
+          statement(invokeSecret('invalidate')),
+        ])
+      )
+    );
   }
   for (const [name, fn] of projections) {
-    members.push(f.createGetAccessorDeclaration(undefined, key(name), [], program.data.type(program.functions.get(fn)!.fn.binding.type), block(projected(fn))));
+    members.push(
+      f.createGetAccessorDeclaration(
+        undefined,
+        key(name),
+        [],
+        program.data.type(program.functions.get(fn)!.fn.binding.type),
+        block(projected(fn))
+      )
+    );
   }
 
   // One method per action entry. A public action is a method of the element.
@@ -541,16 +852,31 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
     const run = arrow(printed.readsInputs ? [param('$inputs')] : [], block(printed.body));
     body.push(f.createReturnStatement(call(program.use('dispatchAction'), secret('owner'), run)));
     const exposed = publicNames.get(fn);
-    members.push(atSource(method(exposed ?? f.createPrivateIdentifier(`#${hidden.get(fn)!}`), printed.parameters, program.useType('ActionDispatch'), body), action.fn.binding.source));
+    members.push(
+      atSource(
+        method(
+          exposed ?? f.createPrivateIdentifier(`#${hidden.get(fn)!}`),
+          printed.parameters,
+          program.useType('ActionDispatch'),
+          body
+        ),
+        action.fn.binding.source
+      )
+    );
   }
 
   if (snapshot) {
-    const items: ts.ObjectLiteralElementLike[] = ir.props.map(prop => {
+    const items: ts.ObjectLiteralElementLike[] = ir.props.map((prop) => {
       const held = secret(plan.privates.get(prop.id)!);
       return property(prop.name, readHostInput(program, prop, held));
     });
-    if (ir.projections.length) items.push(property('appearance', readAppearanceInput(program, secret('appearance'))));
-    members.push(method(f.createPrivateIdentifier('#read'), [], typeRef(program.inputsType), [f.createReturnStatement(object(items))]));
+    if (ir.projections.length)
+      items.push(property('appearance', readAppearanceInput(program, secret('appearance'))));
+    members.push(
+      method(f.createPrivateIdentifier('#read'), [], typeRef(program.inputsType), [
+        f.createReturnStatement(object(items)),
+      ])
+    );
   }
 
   if (ir.fields.length) {
@@ -558,9 +884,20 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
     const start: ts.Statement[] = [
       f.createIfStatement(secret('created'), f.createReturnStatement()),
     ];
-    if (ir.fields.some(({ init }) => program.functions.get(init)!.inputs)) start.push(constDecl('$inputs', readInputs(plan)));
+    if (ir.fields.some(({ init }) => program.functions.get(init)!.inputs))
+      start.push(constDecl('$inputs', readInputs(plan)));
     for (const { binding, init } of ir.fields) {
-      start.push(atSource(statement(f.createAssignment(secret(plan.privates.get(binding.id)!), invoke(program.functions.get(init)!, [], environment))), binding.source));
+      start.push(
+        atSource(
+          statement(
+            f.createAssignment(
+              secret(plan.privates.get(binding.id)!),
+              invoke(program.functions.get(init)!, [], environment)
+            )
+          ),
+          binding.source
+        )
+      );
     }
     start.push(statement(f.createAssignment(secret('created'), f.createTrue())));
     members.push(method(f.createPrivateIdentifier('#create'), [], voidType(), start));
@@ -571,96 +908,214 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
     const reset = lease
       ? statement(f.createAssignment(secret('owner'), invokeSecret('newOwner')))
       : statement(f.createAssignment(secret('retired'), f.createFalse()));
-    const initialize = ir.fields.length ? [statement(f.createAssignment(secret('created'), f.createFalse()))] : [];
-    if (tasks) initialize.push(statement(f.createAssignment(secret('tasks'), invokeSecret('newTasks'))));
-    if (created) initialize.push(statement(f.createAssignment(secret('activated'), f.createFalse())));
+    const initialize = ir.fields.length
+      ? [statement(f.createAssignment(secret('created'), f.createFalse()))]
+      : [];
+    if (tasks)
+      initialize.push(statement(f.createAssignment(secret('tasks'), invokeSecret('newTasks'))));
+    if (created)
+      initialize.push(statement(f.createAssignment(secret('activated'), f.createFalse())));
     resume.push(f.createIfStatement(retired, block([reset, ...initialize])));
   }
-  const build = activation ? [
-    statement(f.createAssignment(secret('activation'), f.createNewExpression(id('AbortController'), undefined, []))),
-    ...mounted.build,
-  ] : mounted.build;
-  const activate = created ? [f.createIfStatement(f.createBinaryExpression(
-    f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, secret('activated')),
-    ts.SyntaxKind.AmpersandAmpersandToken,
-    member(self(), 'isConnected'),
-  ), block([
-    statement(f.createAssignment(secret('activated'), f.createTrue())),
-    ...ir.created.map(fn => {
-      const exposed = publicNames.get(fn);
-      const dispatch = exposed === undefined ? invokeSecret(hidden.get(fn)!) : call(member(self(), exposed));
-      return statement(call(program.use('observeNativeAction'), dispatch));
-    }),
-  ]))] : [];
+  const build = activation
+    ? [
+        statement(
+          f.createAssignment(
+            secret('activation'),
+            f.createNewExpression(id('AbortController'), undefined, [])
+          )
+        ),
+        ...mounted.build,
+      ]
+    : mounted.build;
+  const activate = created
+    ? [
+        f.createIfStatement(
+          f.createBinaryExpression(
+            f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, secret('activated')),
+            ts.SyntaxKind.AmpersandAmpersandToken,
+            member(self(), 'isConnected')
+          ),
+          block([
+            statement(f.createAssignment(secret('activated'), f.createTrue())),
+            ...ir.created.map((fn) => {
+              const exposed = publicNames.get(fn);
+              const dispatch =
+                exposed === undefined
+                  ? invokeSecret(hidden.get(fn)!)
+                  : call(member(self(), exposed));
+              return statement(call(program.use('observeNativeAction'), dispatch));
+            }),
+          ])
+        ),
+      ]
+    : [];
   // A pending first creation still needs to observe the patched connected view.
   const keepPendingPatch = created
-    ? f.createBinaryExpression(secret('stale'), ts.SyntaxKind.AmpersandAmpersandToken, secret('activated'))
+    ? f.createBinaryExpression(
+        secret('stale'),
+        ts.SyntaxKind.AmpersandAmpersandToken,
+        secret('activated')
+      )
     : secret('stale');
-  members.push(method('connectedCallback', [], voidType(), [
-    // An ancestor's reaction can remove this element before its queued connect runs.
-    f.createIfStatement(f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, member(self(), 'isConnected')), f.createReturnStatement()),
-    ...resume,
-    ...create(plan),
-    // A retained view keeps any patch already queued for it.
-    f.createIfStatement(
-      f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, secret(mounted.root)),
-      block([...build, statement(invokeSecret('render'))]),
+  members.push(
+    method('connectedCallback', [], voidType(), [
+      // An ancestor's reaction can remove this element before its queued connect runs.
       f.createIfStatement(
-        f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, keepPendingPatch),
-        statement(invokeSecret('render')),
+        f.createPrefixUnaryExpression(
+          ts.SyntaxKind.ExclamationToken,
+          member(self(), 'isConnected')
+        ),
+        f.createReturnStatement()
       ),
-    ),
-    ...activate,
-  ]));
+      ...resume,
+      ...create(plan),
+      // A retained view keeps any patch already queued for it.
+      f.createIfStatement(
+        f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, secret(mounted.root)),
+        block([...build, statement(invokeSecret('render'))]),
+        f.createIfStatement(
+          f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, keepPendingPatch),
+          statement(invokeSecret('render'))
+        )
+      ),
+      ...activate,
+    ])
+  );
   const release = [
     ...(tasks ? [constDecl('$tasks', secret('tasks'))] : []),
     ...(lease ? [statement(call(member(secret('owner'), 'release')))] : []),
     ...(trackRetirement ? [statement(f.createAssignment(secret('retired'), f.createTrue()))] : []),
-    ...(activation ? [
-      statement(f.createCallChain(f.createPropertyAccessChain(secret('activation'), f.createToken(ts.SyntaxKind.QuestionDotToken), 'abort'), undefined, undefined, [])),
-      statement(f.createAssignment(secret('activation'), id('undefined'))),
-    ] : []),
+    ...(activation
+      ? [
+          statement(
+            f.createCallChain(
+              f.createPropertyAccessChain(
+                secret('activation'),
+                f.createToken(ts.SyntaxKind.QuestionDotToken),
+                'abort'
+              ),
+              undefined,
+              undefined,
+              []
+            )
+          ),
+          statement(f.createAssignment(secret('activation'), id('undefined'))),
+        ]
+      : []),
     constDecl('root', secret(mounted.root)),
     ...mounted.release,
     statement(f.createAssignment(secret('stale'), f.createFalse())),
-    statement(f.createCallChain(f.createPropertyAccessChain(id('root'), f.createToken(ts.SyntaxKind.QuestionDotToken), 'remove'), undefined, undefined, [])),
+    statement(
+      f.createCallChain(
+        f.createPropertyAccessChain(
+          id('root'),
+          f.createToken(ts.SyntaxKind.QuestionDotToken),
+          'remove'
+        ),
+        undefined,
+        undefined,
+        []
+      )
+    ),
     // An abort listener can synchronously reconnect this element.
     ...retireNativeTasks(program, id('$tasks')),
   ];
   // A same-turn move preserves the owner. A superseded checkpoint cannot retire a later disconnect.
-  members.push(method('disconnectedCallback', [], voidType(), [
-    f.createIfStatement(f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, secret(mounted.root)), f.createReturnStatement()),
-    constDecl('version', f.createPrefixUnaryExpression(ts.SyntaxKind.PlusPlusToken, secret('disconnectVersion'))),
-    statement(call(id('queueMicrotask'), arrow([], block([
-      f.createIfStatement(f.createBinaryExpression(
-        f.createBinaryExpression(id('version'), ts.SyntaxKind.ExclamationEqualsEqualsToken, secret('disconnectVersion')),
-        ts.SyntaxKind.BarBarToken,
-        member(self(), 'isConnected'),
-      ), f.createReturnStatement()),
-      ...release,
-    ])))),
-  ]));
+  members.push(
+    method('disconnectedCallback', [], voidType(), [
+      f.createIfStatement(
+        f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, secret(mounted.root)),
+        f.createReturnStatement()
+      ),
+      constDecl(
+        'version',
+        f.createPrefixUnaryExpression(ts.SyntaxKind.PlusPlusToken, secret('disconnectVersion'))
+      ),
+      statement(
+        call(
+          id('queueMicrotask'),
+          arrow(
+            [],
+            block([
+              f.createIfStatement(
+                f.createBinaryExpression(
+                  f.createBinaryExpression(
+                    id('version'),
+                    ts.SyntaxKind.ExclamationEqualsEqualsToken,
+                    secret('disconnectVersion')
+                  ),
+                  ts.SyntaxKind.BarBarToken,
+                  member(self(), 'isConnected')
+                ),
+                f.createReturnStatement()
+              ),
+              ...release,
+            ])
+          )
+        )
+      ),
+    ])
+  );
   // A commit patches the DOM once, however many fields and inputs it changed.
-  members.push(method(f.createPrivateIdentifier('#invalidate'), [], voidType(), [
-    f.createIfStatement(f.createBinaryExpression(secret('stale'), ts.SyntaxKind.BarBarToken, f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, secret(mounted.root))), f.createReturnStatement()),
-    statement(f.createAssignment(secret('stale'), f.createTrue())),
-    constDecl('root', secret(mounted.root)),
-    statement(call(id('queueMicrotask'), arrow([], block([
-      f.createIfStatement(f.createBinaryExpression(id('root'), ts.SyntaxKind.ExclamationEqualsEqualsToken, secret(mounted.root)), f.createReturnStatement()),
-      statement(f.createAssignment(secret('stale'), f.createFalse())),
-      statement(invokeSecret('render')),
-    ])))),
-  ]));
+  members.push(
+    method(f.createPrivateIdentifier('#invalidate'), [], voidType(), [
+      f.createIfStatement(
+        f.createBinaryExpression(
+          secret('stale'),
+          ts.SyntaxKind.BarBarToken,
+          f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, secret(mounted.root))
+        ),
+        f.createReturnStatement()
+      ),
+      statement(f.createAssignment(secret('stale'), f.createTrue())),
+      constDecl('root', secret(mounted.root)),
+      statement(
+        call(
+          id('queueMicrotask'),
+          arrow(
+            [],
+            block([
+              f.createIfStatement(
+                f.createBinaryExpression(
+                  id('root'),
+                  ts.SyntaxKind.ExclamationEqualsEqualsToken,
+                  secret(mounted.root)
+                ),
+                f.createReturnStatement()
+              ),
+              statement(f.createAssignment(secret('stale'), f.createFalse())),
+              statement(invokeSecret('render')),
+            ])
+          )
+        )
+      ),
+    ])
+  );
   const patch = [...mounted.patch];
-  if (snapshot && (ir.projections.length || program.viewBindings.some(binding => binding.role !== 'activate' && program.functions.get(binding.fn)!.inputs))) {
+  if (
+    snapshot &&
+    (ir.projections.length ||
+      program.viewBindings.some(
+        (binding) => binding.role !== 'activate' && program.functions.get(binding.fn)!.inputs
+      ))
+  ) {
     patch.unshift(constDecl('$inputs', readInputs(plan)));
   }
   members.push(method(f.createPrivateIdentifier('#render'), [], voidType(), patch));
 
-  const heritage = [f.createHeritageClause(ts.SyntaxKind.ExtendsKeyword, [f.createExpressionWithTypeArguments(id('HTMLElement'), undefined)])];
-  const declared = atSource(f.createClassDeclaration(undefined, program.component, undefined, heritage, members), ir.source);
+  const heritage = [
+    f.createHeritageClause(ts.SyntaxKind.ExtendsKeyword, [
+      f.createExpressionWithTypeArguments(id('HTMLElement'), undefined),
+    ]),
+  ];
+  const declared = atSource(
+    f.createClassDeclaration(undefined, program.component, undefined, heritage, members),
+    ir.source
+  );
   const exports = [semanticExport(program.component, ir.name)];
-  if (ir.projections.length) exports.push(semanticExport(program.projectionType, `${ir.name}Projection`, true));
+  if (ir.projections.length)
+    exports.push(semanticExport(program.projectionType, `${ir.name}Projection`, true));
   return [declared, f.createExportDeclaration(undefined, false, f.createNamedExports(exports))];
 }
 
@@ -670,7 +1125,9 @@ function printElement(plan: ElementPlan): ts.Statement[] {
     ...publicTypes(plan),
     // An inline behavior prints at its uses, and every action is a method of the element.
     ...nativeTaskDeclarations(program),
-    ...Array.from(program.functions.values()).filter(fn => !fn.inline && fn.fn.phase !== 'action' && fn.fn.phase !== 'task').map(fn => emitValueBehavior(program, fn)),
+    ...Array.from(program.functions.values())
+      .filter((fn) => !fn.inline && fn.fn.phase !== 'action' && fn.fn.phase !== 'task')
+      .map((fn) => emitValueBehavior(program, fn)),
     ...elementClass(plan),
     ...eventTypes(program),
   ];
@@ -682,7 +1139,7 @@ export function webComponents(): SegmentTarget {
     host: elementHost(),
     name: 'Web Components',
     nativeTasks: true,
-    uncovered: ir => hasChild(ir.view) ? 'it composes a child component' : undefined,
+    uncovered: (ir) => (hasChild(ir.view) ? 'it composes a child component' : undefined),
     print: (program, segments) => printElement(planElement(program, segments)),
   };
 }
