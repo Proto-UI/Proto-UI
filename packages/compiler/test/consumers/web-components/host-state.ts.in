@@ -3,7 +3,7 @@ import { ControlledToggle } from './ControlledToggle';
 import { AuthoringBadge } from './AuthoringBadge';
 import { DisposedInstanceError } from '@proto.ui/compiler/support/actions';
 
-type Action = 'apply' | 'bump' | 'reset' | 'silent' | 'guarded';
+type Action = 'apply' | 'bump' | 'reset' | 'silent' | 'guarded' | 'ordered';
 declare const LEDGER_PROPS: { allowed: string; next: string; locked: boolean; initial: string };
 // The consumer chooses the tag.
 customElements.define('proto-ledger', Ledger);
@@ -17,6 +17,9 @@ element.addEventListener('changed', (event) => {
   reenter = false;
   const nested = element.silent();
   events.push(['nested', nested.status, element.count]);
+});
+element.addEventListener('audit', (event) => {
+  events.push(['audit', (event as CustomEvent<number>).detail, element.value, element.count]);
 });
 Object.assign(element, LEDGER_PROPS);
 document.querySelector('#app')!.append(element);

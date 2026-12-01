@@ -21,8 +21,11 @@ import { emitReact } from '@proto.ui/compiler/targets/react';
 import { emitVue2 } from '@proto.ui/compiler/targets/vue2';
 import { emitVue3 } from '@proto.ui/compiler/targets/vue3';
 import { emitWebComponents } from '@proto.ui/compiler/targets/web-components';
+import { emitFlutter } from '../src/probes/flutter.ts';
 import { PROBES } from '../src/probes/hosts.ts';
+import { emitQtQuick } from '../src/probes/qt-quick.ts';
 import { validateComponent } from '@proto.ui/compiler/targets/validate';
+import { authoredTransitionSource } from './fixtures/authoring-source.mjs';
 import {
   controlledSelection,
   readonlyBadge,
@@ -448,19 +451,208 @@ test('a segment settles its writes and its effect at compile time, or says why i
   };
   const source = settledLedger().source;
   const emit = { kind: 'emit', target: 'changed', value: { kind: 'text', value: 'x' }, source };
+  const followingWrite = reshaped((write) => [emit, write]);
   assert.deepEqual(
-    [reshaped((write) => [emit, write]), reshaped(() => [emit, emit])].map((r) => [
-      r.kind,
-      r.reason,
-    ]),
-    [
-      ['blocked', 'a write follows an effect of the same segment'],
-      ['blocked', 'a path delivers more than one effect'],
-    ]
+    [followingWrite.kind, followingWrite.reason],
+    ['blocked', 'a write follows an effect of the same segment']
   );
   const tasks = resumedFailure();
   const begin = resolve(tasks)(tasks.actions[0].fn);
-  assert.deepEqual([begin.kind, begin.reason], ['blocked', 'the segment schedules a task']);
+  assert.equal(begin.kind, 'ordered-effects');
+  assert.deepEqual(
+    begin.segment.statements.at(-1).effects.map((effect) => effect.kind),
+    ['start']
+  );
+});
+
+test('terminal signal groups retain their payloads and commit only on the successful path', () => {
+  const ledger = settledLedger();
+  const behaviors = ledger.behaviors.map((fn) => {
+    if (fn.binding.id !== 'apply') return fn;
+    const blocks = fn.blocks.map((block) => ({
+      ...block,
+      instructions: block.instructions.flatMap((instruction) =>
+        instruction.kind === 'emit'
+          ? [instruction, { ...instruction, value: { kind: 'text', value: 'second' } }]
+          : [instruction]
+      ),
+    }));
+    return { ...fn, blocks };
+  });
+  const source = { ...ledger, behaviors };
+  const lowered = lower(source, TARGETS.vue3, { forms: ['resolved-segments'] });
+  const resolution = lowered.segments.get(source.id).get('apply');
+  assert.equal(resolution.kind, 'ordered-effects');
+  assert.equal(resolution.taskEffects, false);
+  assert.deepEqual(resolution.segment.staged, ['value', 'count']);
+  const [valueWrite, countWrite, success, failure] = resolution.segment.statements;
+  assert.deepEqual(
+    [valueWrite.kind, countWrite.kind, success.kind, failure.kind],
+    ['stage', 'stage', 'if', 'fail']
+  );
+  const [group] = success.then;
+  assert.equal(group.kind, 'post-commit');
+  assert.deepEqual(group.fields, ['value', 'count']);
+  assert.deepEqual(
+    group.effects.map((effect) => effect.kind),
+    ['emit', 'emit']
+  );
+  assert.deepEqual(group.effects[1].value, { kind: 'text', value: 'second' });
+  assert.deepEqual(success.else, []);
+  for (const emit of [emitVue2, emitVue3, emitWebComponents]) {
+    const generated = emit(source);
+    assert.match(generated, /return sendSignals\(/);
+    assert.doesNotMatch(generated, /FieldDraft|SignalQueue/);
+  }
+  for (const emit of [emitFlutter, emitQtQuick]) {
+    assert.throws(
+      () => emit(source),
+      (error) =>
+        error.category === 'backend-missing' && /ordered post-commit effects/.test(error.message)
+    );
+  }
+  assert.match(emitReact(source), /SignalQueue/);
+});
+
+test('an early return between two effects keeps delivery in the general lowering', async (t) => {
+  const { ir } = await produce(
+    t,
+    `
+    import { definePrototype } from '@proto.ui/core/authoring';
+    export default definePrototype({ name: 'split-delivery', setup(def) {
+      const props = def.props.define({ stop: { type: 'boolean', default: false } });
+      const first = def.expose.event<string>('first');
+      const second = def.expose.event<string>('second');
+      const publish = def.action('publish', run => {
+        run.emit(first, 'first');
+        if (run.get(props.stop)) return;
+        run.emit(second, 'second');
+      });
+      def.expose.action('publish', publish);
+      return view => view.el('span', {}, ['split delivery']);
+    } });`
+  );
+  const lowered = lower(ir, TARGETS.vue3, { forms: ['resolved-segments'] });
+  const plan = lowered.segments.get(ir.id).get(ir.actions[0].fn);
+  assert.deepEqual([plan.kind, plan.reason], ['blocked', 'a path has separate effect groups']);
+});
+
+test('native signal payloads retain bindings used only in a prepared batch', async (t) => {
+  const { ir } = await produce(
+    t,
+    `
+    import { definePrototype } from '@proto.ui/core/authoring';
+    export default definePrototype({ name: 'captured-delivery', setup(def) {
+      const props = def.props.define({ text: { type: 'string', optional: true } });
+      const first = def.expose.event<string>('first');
+      const second = def.expose.event<string>('second');
+      const publish = def.action('publish', run => {
+        const current = run.get(props.text);
+        if (current.kind === 'present') {
+          run.emit(first, 'ready');
+          run.emit(second, current.value);
+        }
+      });
+      def.expose.action('publish', publish);
+      return view => view.el('span', {}, ['captured delivery']);
+    } });`
+  );
+  for (const emit of [emitVue2, emitVue3, emitWebComponents]) {
+    const printed = emit(ir).replace(/^\s*\/\/.*\n/gm, '');
+    assert.match(
+      printed,
+      /const (\w+) = \w+\.value;\n\s+const \w+ = "ready";\n\s+const \w+ = \1;\n\s+return sendSignals\(/
+    );
+  }
+});
+
+test('the authored Transition publishes before ordered task starts and cancellations', () => {
+  const source = authoredTransitionSource();
+  assert.equal(source.status, 'produced', JSON.stringify(source.diagnostics));
+  const ir = source.component;
+  const lowered = lower(ir, TARGETS.vue3, { forms: ['resolved-segments'] });
+  const resolution = (name) =>
+    lowered.segments
+      .get(ir.id)
+      .get(ir.behaviors.find((fn) => fn.phase === 'action' && fn.binding.name === name).binding.id);
+  const generation = ir.fields.find((field) => field.binding.name === 'generation').binding.id;
+  const phase = ir.fields.find((field) => field.binding.name === 'phase').binding.id;
+  for (const [name, target, direction, fields] of [
+    ['bootstrap', 'beforeEnter', 'enter', []],
+    ['enter', 'beforeEnter', 'enter', [generation, phase]],
+    ['leave', 'beforeLeave', 'leave', [generation, phase]],
+  ]) {
+    const plan = resolution(name);
+    assert.equal(plan.kind, 'ordered-effects');
+    assert.equal(plan.taskEffects, true);
+    const group = plan.segment.statements.at(-1);
+    assert.equal(group.kind, 'post-commit');
+    assert.deepEqual(group.fields, fields);
+    const [signal, task] = group.effects;
+    assert.equal(signal.kind, 'emit');
+    assert.equal(signal.target, ir.signals.find((binding) => binding.name === target).id);
+    assert.equal(task.kind, 'start');
+    assert.equal(task.task, ir.tasks[0].fn);
+    assert.deepEqual(task.args, [signal.value.fields[0].value, { kind: 'text', value: direction }]);
+  }
+  const complete = resolution('complete');
+  assert.equal(complete.kind, 'ordered-effects');
+  assert.equal(complete.taskEffects, true);
+  assert.deepEqual(complete.segment.staged, [phase]);
+  const completionGroups = (statements) =>
+    statements.flatMap((statement, index) => {
+      if (statement.kind === 'if') {
+        return [...completionGroups(statement.then), ...completionGroups(statement.else)];
+      }
+      return statement.kind === 'post-commit' ? [[statements[index - 1], statement]] : [];
+    });
+  const groups = completionGroups(complete.segment.statements);
+  assert.equal(groups.length, 2);
+  const completions = [
+    ['entered', 'afterEnter'],
+    ['closed', 'afterLeave'],
+  ];
+  for (const [index, [write, group]] of groups.entries()) {
+    const [phaseValue, event] = completions[index];
+    assert.equal(write.kind, 'stage');
+    assert.equal(write.target, phase);
+    assert.deepEqual(write.value, { kind: 'text', value: phaseValue });
+    assert.deepEqual(group.fields, [phase]);
+    assert.deepEqual(
+      group.effects.map((effect) => effect.kind),
+      ['cancel', 'emit']
+    );
+    assert.equal(group.effects[0].task, ir.tasks[0].fn);
+    assert.equal(group.effects[1].target, ir.signals.find((binding) => binding.name === event).id);
+  }
+  assert.throws(
+    () => emitWebComponents(ir),
+    (error) => error.category === 'backend-missing' && /it declares a task/.test(error.message)
+  );
+});
+
+test('a signal before a later write still requires capturing its original payload', async (t) => {
+  const { ir } = await produce(
+    t,
+    `
+    import { definePrototype } from '@proto.ui/core/authoring';
+    export default definePrototype({ name: 'signal-before-write', setup(def) {
+      const count = def.state.define<number>('count', { initialize: () => 0 });
+      const observed = def.expose.event<number>('observed');
+      const update = def.action('update', run => {
+        run.emit(observed, run.get(count));
+        run.set(count, 1);
+      });
+      def.expose.action('update', update);
+      return view => view.el('span', {}, ['signal before write']);
+    } });`
+  );
+  const lowered = lower(ir, TARGETS.vue3, { forms: ['resolved-segments'] });
+  const plan = lowered.segments.get(ir.id).get(ir.actions[0].fn);
+  assert.deepEqual(
+    [plan.kind, plan.reason],
+    ['blocked', 'a write follows an effect of the same segment']
+  );
 });
 
 test('every target realizes every capability and explains what its host lacks', () => {

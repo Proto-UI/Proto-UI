@@ -349,6 +349,30 @@ export function settledLedger(): ComponentIR {
   };
 }
 
+/** Use the ledger's existing success and rollback paths with two distinct signals. */
+export function orderedSignalLedger(): ComponentIR {
+  const ledger = settledLedger();
+  const apply = ledger.behaviors.find(fn => fn.binding.id === 'apply')!;
+  const ordered = {
+    ...apply,
+    binding: bind('ordered', 'unit'),
+    blocks: apply.blocks.map(block => ({
+      ...block,
+      instructions: block.instructions.flatMap((instruction): Instruction[] =>
+        instruction.kind === 'emit'
+          ? [instruction, { kind: 'emit', target: 'audit', value: ref('state', 'count'), source }]
+          : [instruction]
+      ),
+    })),
+  };
+  return {
+    ...ledger,
+    signals: [...ledger.signals, bind('audit', 'number')],
+    actions: [...ledger.actions, { name: 'ordered', fn: 'ordered' }],
+    behaviors: [...ledger.behaviors, ordered],
+  };
+}
+
 /** Exercises failures during a read and in actions that request a task start or cancellation. */
 export function resumedFailure(): ComponentIR {
   const expected: Value = { kind: 'context', id: 'expected' };

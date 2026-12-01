@@ -35,7 +35,7 @@ function elementHost(): TsHost {
     target: 'web-components',
     label: 'custom element',
     modules: {
-      '@proto.ui/compiler/support/actions': ['ActionDispatch', 'ActionFailure', 'DisposedInstanceError', 'InputLease', 'LiveInputs', 'dispatchAction', 'observeNativeAction'],
+      '@proto.ui/compiler/support/actions': ['ActionDispatch', 'ActionFailure', 'DisposedInstanceError', 'InputLease', 'LiveInputs', 'dispatchAction', 'observeNativeAction', 'sendSignals'],
       '@proto.ui/compiler/support/values': [
         'HostValueError', 'InputPresence', 'acceptedInputs', 'missingInput', 'numberFromBits', 'omittedInput', 'ownMember', 'presentInput',
         'readBool', 'readCallback', 'readNumber', 'readObject', 'readText', 'readTokens', 'readUnit', 'sameTokens',
@@ -153,6 +153,10 @@ function inside(plan: ElementPlan): Environment {
 }
 
 function segmentHost(plan: ElementPlan): SegmentHost {
+  const notify = (signal: string, value: ts.Expression) => {
+    const event = f.createNewExpression(id('CustomEvent'), undefined, [str(hostEvent(plan.program, signal)), object([property('detail', value)])]);
+    return call(member(self(), 'dispatchEvent'), event);
+  };
   return {
     field: field => secret(plan.privates.get(field)!),
     notifies: field => plan.rendered.has(field),
@@ -163,9 +167,9 @@ function segmentHost(plan: ElementPlan): SegmentHost {
     },
     // The platform reports a listener's failure itself and returns to the dispatcher.
     emit(signal, value) {
-      const event = f.createNewExpression(id('CustomEvent'), undefined, [str(hostEvent(plan.program, signal)), object([property('detail', value)])]);
-      return [statement(call(member(self(), 'dispatchEvent'), event)), f.createReturnStatement()];
+      return [statement(notify(signal, value)), f.createReturnStatement()];
     },
+    orderedSignal: notify,
   };
 }
 
@@ -350,7 +354,7 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
   // One method per action entry. A public action is a method of the element.
   for (const [fn, segment] of plan.segments) {
     const action = program.functions.get(fn)!;
-    const printed = printSegment(program, segment, host, action.inputs);
+    const printed = printSegment(program, segment, host, action.inputs, secret('owner'));
     const body: ts.Statement[] = [...create(plan), ...printed.checks];
     const run = arrow(printed.readsInputs ? [param('$inputs')] : [], block(printed.body));
     body.push(f.createReturnStatement(call(program.use('dispatchAction'), secret('owner'), run)));

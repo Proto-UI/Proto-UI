@@ -66,7 +66,7 @@ export function emitQtQuick(authored: ComponentIR, options: { readonly support?:
   const realizations = lowered.behaviors.get(ir.id)!;
   const segments = new Map<string, ResolvedSegment>();
   for (const [fn, segment] of lowered.segments.get(ir.id) ?? []) {
-    if (segment.kind === 'blocked') refuse(ir, segment.reason, segment.source);
+    if (segment.kind !== 'resolved') refuse(ir, segment.reason, segment.source);
     segments.set(fn, segment.segment);
   }
   const behaviors = new Map(ir.behaviors.map(fn => [fn.binding.id, fn]));

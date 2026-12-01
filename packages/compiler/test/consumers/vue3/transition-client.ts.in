@@ -1,0 +1,29 @@
+import { createApp, defineComponent, h, nextTick, shallowRef } from 'vue';
+import { AuthoringTransition, type AuthoringTransitionHandle } from './AuthoringTransition';
+import { transitionTrace } from './transition-trace';
+
+const input = shallowRef<{ appear: boolean; key: string } | null>(null);
+const handle = shallowRef<AuthoringTransitionHandle | null>(null);
+const effects: string[][] = [];
+createApp(
+  defineComponent({
+    setup() {
+      return () =>
+      input.value ? h(AuthoringTransition, {
+        ref: handle,
+        ...input.value,
+        onAfterEnter: () => effects.push(['afterEnter', handle.value!.phase]),
+      }) : h('div');
+    },
+  })
+).mount('#app');
+Object.assign(window, {
+  transitionTrace: transitionTrace(
+    async (appear, key) => {
+      input.value = { appear, key };
+      await nextTick();
+    },
+    () => handle.value!,
+    effects
+  ),
+});

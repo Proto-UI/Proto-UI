@@ -2,7 +2,7 @@ import type { ComponentIR } from './component-ir.ts';
 import type { ReactExternBindings } from './extern-bindings.ts';
 import { lower } from '../middle/pipeline.ts';
 import { TARGETS } from '../middle/target.ts';
-import { emitBehavior } from './react/behavior.ts';
+import { emitBehavior } from './typescript/block-behavior.ts';
 import { checkReactChildTopology } from './react/child-topology.ts';
 import { component, dispatchers, taskViews } from './react/component.ts';
 import { hostActions, hostComponent, hostStorage, planHost } from './react/host-state.ts';

@@ -1,0 +1,29 @@
+import Vue, { type CreateElement } from 'vue';
+import { AuthoringTransition } from './AuthoringTransition';
+import { transitionTrace } from './transition-trace';
+
+const effects: string[][] = [];
+const app = new Vue({
+  data: () => ({ input: null as { appear: boolean; key: string } | null }),
+  render(h: CreateElement) {
+    if (!this.input) return h('div');
+    return h(AuthoringTransition, {
+      ref: 'transition',
+      key: this.input.key,
+      props: { appear: this.input.appear },
+      on: { 'after-enter': () => effects.push(['afterEnter', read().phase]) },
+    });
+  },
+});
+const read = () => (app.$refs.transition as InstanceType<typeof AuthoringTransition>).handle;
+app.$mount(document.querySelector('#app')!.appendChild(document.createElement('div')));
+Object.assign(window, {
+  transitionTrace: transitionTrace(
+    async (appear, key) => {
+      app.input = { appear, key };
+      await Vue.nextTick();
+    },
+    read,
+    effects
+  ),
+});

@@ -2,7 +2,7 @@ import ts from 'typescript';
 import type { ElementView } from '../component-ir.ts';
 import { arrow, atSource, atViewSource, block, call, constDecl, declaration, f, id, key, member, object, param, property, semanticExport, signature, str, typeRef } from '../typescript/ast.ts';
 import { hasEffects, invoke, type Environment } from '../typescript/behavior.ts';
-import { fieldsAndProps } from './behavior.ts';
+import { fieldsAndProps } from '../typescript/block-behavior.ts';
 import { needsSnapshot } from '../typescript/data.ts';
 import { origin, type FunctionPlan, type TsProgram } from '../typescript/program.ts';
 import { appearanceInput, hasInputs, initializerInputs, publicParameters, readProp } from './surface.ts';

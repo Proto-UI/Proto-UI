@@ -1,4 +1,5 @@
 import type { ActionDispatch, ActionResult } from './actions.ts';
+export { checkTaskResult, observeNativeTask } from './task.ts';
 
 export type TaskPolicy = 'latest' | 'parallel' | 'serial';
 export type PostCommit = (effect: () => void) => void;

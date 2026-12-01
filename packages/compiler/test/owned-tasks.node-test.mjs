@@ -4,12 +4,40 @@ import { setImmediate as nextTurn } from 'node:timers/promises';
 import { OwnedTaskGroup } from '@proto.ui/compiler/support/owned-tasks';
 import {
   ActionFailure,
+  DisposedInstanceError,
   FieldDraft,
   FieldStore,
+  PublishedInputs,
   SignalQueue,
   dispatchAction,
   finishAction,
+  sendSignals,
 } from '../src/support/actions.ts';
+
+test('prepared signals use live inputs, collect failures, and stop when their owner ends', () => {
+  const owner = new PublishedInputs();
+  owner.publish('first inputs');
+  const seen = [];
+  const failure = new Error('first listener');
+  const result = sendSignals(
+    owner,
+    (inputs) => {
+      seen.push(inputs);
+      owner.publish('updated inputs');
+      throw failure;
+    },
+    (inputs) => {
+      seen.push(inputs);
+      owner.release();
+    },
+    () => seen.push('retired')
+  );
+  assert.deepEqual(seen, ['first inputs', 'updated inputs']);
+  assert.equal(result.status, 'effect-failed');
+  assert.equal(result.errors.length, 2);
+  assert.equal(result.errors[0], failure);
+  assert.ok(result.errors[1] instanceof DisposedInstanceError);
+});
 
 const source = Object.freeze({ file: 'await-trace.proto.ts', start: 41, end: 53 });
 const sameCount = (left, right) => Object.is(left.count, right.count);
