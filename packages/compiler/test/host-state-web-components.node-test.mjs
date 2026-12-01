@@ -8,7 +8,8 @@ import { build } from 'esbuild';
 import { chromium } from 'playwright-core';
 import ts from 'typescript';
 import { emitWebComponents } from '@proto.ui/compiler/targets/web-components';
-import { authoredSource } from './fixtures/authoring-source.mjs';
+import { authoredSource, authoredTransitionSource } from './fixtures/authoring-source.mjs';
+import { assertTransitionTaskLifetime } from './fixtures/authored-transition-task-host.mjs';
 import {
   controlledSelection,
   orderedSignalLedger,
@@ -32,7 +33,7 @@ test('Web Components print resolved segments on private fields and observe the s
   assert.match(ledger, /class Ledger extends HTMLElement/);
   assert.doesNotMatch(
     ledger,
-    /FieldStore|FieldDraft|SignalQueue|from "react"|from "vue"|support\/react/
+    /FieldStore|FieldDraft|SignalQueue|support\/owned-tasks|from "react"|from "vue"|support\/react/
   );
   await writeFile(path.join(directory, 'Ledger.ts'), ledger);
   // The authored Toggle prints and type-checks too.
@@ -40,6 +41,25 @@ test('Web Components print resolved segments on private fields and observe the s
   await writeFile(path.join(directory, 'ControlledToggle.ts'), emitWebComponents(toggle.component));
   const badge = authoredSource('readonly-badge.proto.ts.txt', 'AuthoringBadge');
   await writeFile(path.join(directory, 'AuthoringBadge.ts'), emitWebComponents(badge.component));
+  const transition = authoredTransitionSource();
+  assert.equal(transition.status, 'produced', JSON.stringify(transition.diagnostics));
+  await writeFile(
+    path.join(directory, 'AuthoringTransition.ts'),
+    emitWebComponents(transition.component, {
+      bindings: {
+        'fixture.transition-timer': { module: './transition-timer', export: 'waitTransitionTimer' },
+      },
+    })
+  );
+  for (const [source, destination] of [
+    ['web-components/transition-client.ts.in', 'transition-client.ts'],
+    ['react/transition-timer.ts.in', 'transition-timer.ts'],
+  ]) {
+    await copyFile(
+      new URL(`./consumers/${source}`, import.meta.url),
+      path.join(directory, destination)
+    );
+  }
   // An element shares its namespace with the platform. `prefix` is already a
   // member of every Element, so a prop of that name is refused, not overwritten.
   assert.throws(
@@ -154,11 +174,63 @@ test('Web Components print resolved segments on private fields and observe the s
     }
   );
 
+  await t.test(
+    'authored Transition retains and retires task ownership with the element',
+    async () => {
+      await assertTransitionTaskLifetime(page);
+      assert.deepEqual(await page.evaluate(() => window.transitionTrace.starts()[0]), {
+        generation: 1,
+        phase: 'entering',
+        text: 'entering',
+        timers: 0,
+      });
+      const moved = await page.evaluate(async () => {
+        const trace = window.transitionTrace;
+        trace.enqueueTimer(false);
+        await trace.mount(true, 'moving');
+        const original = trace.timers().at(-1);
+        const sameView = await trace.move();
+        return { original, sameView, current: trace.timers().at(-1), view: trace.snapshot() };
+      });
+      assert.equal(moved.sameView, true);
+      assert.deepEqual(moved.current, moved.original);
+      assert.equal(moved.original.aborted, false);
+      assert.deepEqual(moved.view, { phase: 'entering', generation: 1, text: 'entering' });
+
+      const reconnect = await page.evaluate(async () => {
+        const trace = window.transitionTrace;
+        const owner = await trace.retireAndReconnect();
+        return { owner, timers: trace.timers().slice(-2), view: trace.snapshot() };
+      });
+      assert.deepEqual(reconnect.owner, {
+        retired: { enter: 'disposed', readPhase: 'disposed' },
+        connected: true,
+        newView: true,
+      });
+      assert.deepEqual(reconnect.timers[0].reason, { status: 'owner-ended' });
+      assert.equal(reconnect.timers[0].generation, reconnect.timers[1].generation);
+      assert.equal(reconnect.timers[1].aborted, false);
+      assert.deepEqual(reconnect.view, { phase: 'entering', generation: 1, text: 'entering' });
+      const settle = async (id) => {
+        assert.equal(await page.evaluate((id) => window.transitionTrace.settleTimer(id), id), true);
+        await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+        return page.evaluate(() => window.transitionTrace.snapshot());
+      };
+      assert.deepEqual(await settle(reconnect.timers[0].id), reconnect.view);
+      assert.deepEqual(await settle(reconnect.timers[1].id), {
+        phase: 'entered',
+        generation: 1,
+        text: 'entered',
+      });
+      assert.deepEqual(errors, []);
+    }
+  );
+
   // A body this target does not cover yet is refused with its reason.
   assert.throws(
     () => emitWebComponents(resumedFailure()),
     (error) =>
       error.category === 'backend-missing' &&
-      /does not lower .* yet: it declares a task/.test(error.message)
+      /does not lower .* yet: it uses Context/.test(error.message)
   );
 });

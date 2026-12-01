@@ -2,6 +2,7 @@ import { Ledger } from './Ledger';
 import { ControlledToggle } from './ControlledToggle';
 import { AuthoringBadge } from './AuthoringBadge';
 import { DisposedInstanceError } from '@proto.ui/compiler/support/actions';
+import './transition-client';
 
 type Action = 'apply' | 'bump' | 'reset' | 'silent' | 'guarded' | 'ordered';
 declare const LEDGER_PROPS: { allowed: string; next: string; locked: boolean; initial: string };

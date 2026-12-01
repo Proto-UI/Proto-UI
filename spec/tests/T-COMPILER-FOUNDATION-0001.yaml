@@ -315,7 +315,7 @@ implementations:
     required: true
     consumesCases: *targetCases
     notes:
-      - Required final target. A partial printer covers synchronous segments and is recorded under web-components-host-state. Tasks, Context, the created hook, child components, attributes and the remaining target cases are not implemented or executed.
+      - Required final target. Bounded synchronous evidence runs under web-components-host-state. Creation actions and owned latest tasks run under web-components-native-task-owner. Context, child components, attributes, and the remaining task cases are pending.
   - id: middle-end-passes
     kind: module-test
     status: active
@@ -406,10 +406,21 @@ implementations:
     notes:
       - The Web Components printer prints the ledger from the same resolved segments as a custom element class, and the output replays the shared ledger trace in Chromium with the stated observations and no framework in the bundle.
       - State is private fields, an input is an accessor pair, a public action is a method, a signal leaves as a CustomEvent, and one microtask after a commit patches the DOM once.
-      - A prop, projection or action that would replace a member of HTMLElement is refused with a host-name diagnostic, and so is a body with a task, Context, a created hook or a child component.
+      - A prop, projection or action that would replace a member of HTMLElement receives a host-name diagnostic. A body requiring Context or a child component receives a missing-backend diagnostic.
       - The synchronous lifecycle cases exercise the authored Toggle and Badge plus direct-IR projections. Chromium preserves a same-turn move and pre-connection state, retires actions and projections after the latest disconnect checkpoint, and starts fresh state on reconnect. Old DOM listeners and queued patches stay with the withdrawn view.
       - A native case checks two ordered CustomEvents. Both listeners observe the committed fields, reentry from the first waits for the second, and a failed action publishes neither fields nor events.
       - This entry provides bounded synchronous segment and element lifetime evidence. The full web-component-generated-consumer route remains missing.
+  - id: web-components-native-task-owner
+    kind: runtime-test
+    status: active
+    path: packages/compiler/test/host-state-web-components.node-test.mjs
+    required: false
+    consumesCases:
+      - T-COMPILER-FOUNDATION-0001-CASE-AWAIT-TRACE
+      - T-COMPILER-FOUNDATION-0001-CASE-TASKS
+    notes:
+      - Chromium observes the authored Transition creation event after the first view is available and before the timer starts. A same-turn move retains that view and task.
+      - The disconnect checkpoint ends the owner. An abort callback can reconnect the same element, while a late uncancellable result from the old owner leaves the replacement unchanged. This entry covers a latest task with a native timer binding.
   - id: shared-source-consumers
     kind: workspace-check
     status: missing
