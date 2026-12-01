@@ -171,6 +171,7 @@ export function assertRequiredProtoUiRelease({
 }): string[] {
   const issues: string[] = [];
   const affected = new Set<string>();
+  const undeclaredPackages: string[] = [];
   const uninstalledDeclarations: string[] = [];
 
   for (const packageName of new Set(requiredPackages)) {
@@ -181,8 +182,10 @@ export function assertRequiredProtoUiRelease({
         ? [{ field, value: values[packageName] }]
         : [];
     });
-    // A missing declaration remains add's ordinary exact-install/no-install path.
-    if (!declarations.length) continue;
+    if (!declarations.length) {
+      if (afterInstall) undeclaredPackages.push(packageName);
+      continue;
+    }
 
     const report = (detail: string) => {
       affected.add(packageName);
@@ -250,6 +253,11 @@ export function assertRequiredProtoUiRelease({
         `\nAlign required packages with "${command}" and remove conflicting declarations from other dependency sections before retrying.` +
         '\nLocal sources and npm aliases must already resolve to the expected official package name and exact version.' +
         (afterInstall ? '' : ' No project files were changed.')
+    );
+  }
+  if (undeclaredPackages.length > 0) {
+    throw new Error(
+      `Required Proto UI packages were not declared in package.json after ${packageManager} install: ${undeclaredPackages.join(', ')}.`
     );
   }
   if (afterInstall && uninstalledDeclarations.length > 0) {

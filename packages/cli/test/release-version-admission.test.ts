@@ -39,6 +39,22 @@ function project(manifest: Record<string, unknown>) {
   };
 }
 
+function initializedProject(manifest: Record<string, unknown>) {
+  const fixture = project(manifest);
+  const configPath = path.join(fixture.cwd, 'proto-ui/config.json');
+  const config = JSON.stringify({
+    version: 1,
+    rootDir: 'proto-ui',
+    stylesDir: 'src/styles',
+    styles: { enabled: false, preset: null },
+    adapters: {},
+    components: {},
+  });
+  fs.mkdirSync(path.dirname(configPath));
+  fs.writeFileSync(configPath, config);
+  return { ...fixture, configPath, config };
+}
+
 afterEach(() => {
   for (const root of roots.splice(0)) fs.rmSync(root, { recursive: true, force: true });
 });
@@ -73,18 +89,7 @@ it.each(['missing', 'installed'] as const)(
   async (before) => {
     const webAdapter = '@proto.ui/adapter-web-component';
     const manifest = { devDependencies: { [webAdapter]: CLI_RELEASE_VERSION } };
-    const fixture = project(manifest);
-    const configPath = path.join(fixture.cwd, 'proto-ui/config.json');
-    const config = JSON.stringify({
-      version: 1,
-      rootDir: 'proto-ui',
-      stylesDir: 'src/styles',
-      styles: { enabled: false, preset: null },
-      adapters: {},
-      components: {},
-    });
-    fs.mkdirSync(path.dirname(configPath));
-    fs.writeFileSync(configPath, config);
+    const fixture = initializedProject(manifest);
     if (before === 'installed') {
       fixture.install(webAdapter, { name: webAdapter, version: CLI_RELEASE_VERSION });
     }
@@ -112,7 +117,45 @@ it.each(['missing', 'installed'] as const)(
       await expect(runAddCommand(['wc', 'shadcn-button'])).rejects.toThrow(
         `still missing after npm install: ${webAdapter}`
       );
-      expect(fs.readFileSync(configPath, 'utf8')).toBe(config);
+      expect(fs.readFileSync(fixture.configPath, 'utf8')).toBe(fixture.config);
+      expect(fs.existsSync(path.join(fixture.cwd, 'proto-ui/components/index.js'))).toBe(false);
+    } finally {
+      cwd.mockRestore();
+    }
+  }
+);
+
+it.each([
+  ['dry-run', 'were not declared in package.json after npm install'],
+  ['package-lock-only', 'are still missing after npm install'],
+] as const)(
+  'rejects a successful exact npm add in %s mode before generating',
+  async (mode, error) => {
+    const webAdapter = '@proto.ui/adapter-web-component';
+    const fixture = initializedProject({});
+    vi.mocked(spawnSync).mockImplementationOnce((command, args) => {
+      expect(command).toBe('npm');
+      expect(args).toEqual([
+        'install',
+        '--save',
+        '--save-exact',
+        `${webAdapter}@${CLI_RELEASE_VERSION}`,
+        `${prototype}@${CLI_RELEASE_VERSION}`,
+      ]);
+      if (mode === 'package-lock-only') {
+        fs.writeFileSync(
+          path.join(fixture.cwd, 'package.json'),
+          JSON.stringify({
+            dependencies: { [webAdapter]: CLI_RELEASE_VERSION, [prototype]: CLI_RELEASE_VERSION },
+          })
+        );
+      }
+      return { pid: 0, status: 0, signal: null, output: [], stdout: '', stderr: '' };
+    });
+    const cwd = vi.spyOn(process, 'cwd').mockReturnValue(fixture.cwd);
+    try {
+      await expect(runAddCommand(['wc', 'shadcn-button'])).rejects.toThrow(error);
+      expect(fs.readFileSync(fixture.configPath, 'utf8')).toBe(fixture.config);
       expect(fs.existsSync(path.join(fixture.cwd, 'proto-ui/components/index.js'))).toBe(false);
     } finally {
       cwd.mockRestore();
@@ -121,6 +164,21 @@ it.each(['missing', 'installed'] as const)(
 );
 
 describe('required official package release admission', () => {
+  it('requires durable declarations for installed official packages after an add', () => {
+    const fixture = project({});
+    fixture.install(adapter, { name: adapter, version: CLI_RELEASE_VERSION });
+    fixture.install(prototype, { name: prototype, version: CLI_RELEASE_VERSION });
+    expect(() =>
+      assertRequiredProtoUiRelease({
+        cwd: fixture.cwd,
+        projectPkg: {},
+        requiredPackages: [adapter, prototype],
+        packageManager: 'pnpm',
+        afterInstall: true,
+      })
+    ).toThrow(`were not declared in package.json after pnpm install: ${adapter}, ${prototype}`);
+  });
+
   it('preserves exact declarations before first install and missing-package planning', () => {
     const fixture = project({ dependencies: { [adapter]: CLI_RELEASE_VERSION, react: '^19' } });
     const before = fs.readFileSync(path.join(fixture.cwd, 'package.json'), 'utf8');
