@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import {
+  copyFileSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -11,9 +12,9 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
-import { buildPrerequisitePackages, ROOT_DIR, stagePackage } from '../lib.mjs';
+import { buildPrerequisitePackages, ROOT_DIR, stagePackage, stagePackages } from '../lib.mjs';
 
 const posixOnly = { skip: process.platform === 'win32' };
 
@@ -78,6 +79,62 @@ test('missing prerequisite executable fails before release staging', posixOnly, 
   assert.equal(result.status, 1);
   assert.match(result.stderr, /ENOENT/);
   assert.equal(existsSync(outDir), false);
+});
+
+test('the release command stages all packages before launching npm publish', posixOnly, (t) => {
+  const fixture = nativeFixture(t);
+  for (const path of [
+    'scripts/release/publish.mjs',
+    'scripts/release/lib.mjs',
+    'scripts/release/governance.mjs',
+    'scripts/release/version-utils.mjs',
+    'scripts/release/check-release-tag.mjs',
+    'scripts/build/proto-source.mjs',
+  ]) {
+    const target = join(fixture.root, path);
+    mkdirSync(dirname(target), { recursive: true });
+    copyFileSync(join(ROOT_DIR, path), target);
+  }
+  writeFileSync(join(fixture.root, 'package.json'), '{"packageManager":"pnpm@10.32.1"}');
+  writeFileSync(join(fixture.root, 'VERSION'), '1.0.0\n');
+  for (const name of ['first', 'second']) {
+    const dir = join(fixture.root, 'packages', name);
+    mkdirSync(join(dir, 'dist'), { recursive: true });
+    writeFileSync(join(dir, 'dist/index.js'), 'export const value = 42;\n');
+    writeFileSync(
+      join(dir, 'package.json'),
+      JSON.stringify({
+        name: `@proto.ui/${name}`,
+        version: '1.0.0',
+        type: 'module',
+        license: 'MIT',
+        exports: { '.': name === 'first' ? './dist/index.js' : './dist/late.js' },
+      })
+    );
+  }
+
+  const attempts = join(fixture.root, 'attempts');
+  fixture.command(
+    'npm',
+    `import { appendFileSync, readFileSync } from 'node:fs';
+appendFileSync(${JSON.stringify(attempts)}, JSON.parse(readFileSync('package.json')).name + '\\n');`
+  );
+  const run = () =>
+    spawnSync(process.execPath, ['scripts/release/publish.mjs', '--dry-run'], {
+      cwd: fixture.root,
+      encoding: 'utf8',
+      timeout: 10000,
+    });
+
+  const failed = run();
+  assert.equal(failed.status, 1);
+  assert.match(failed.stderr, /Stage export validation failed for @proto\.ui\/second/);
+  assert.equal(existsSync(attempts), false);
+
+  writeFileSync(join(fixture.root, 'packages/second/dist/late.js'), 'export {};\n');
+  const ready = run();
+  assert.equal(ready.status, 0, ready.stderr);
+  assert.equal(readFileSync(attempts, 'utf8'), '@proto.ui/first\n@proto.ui/second\n');
 });
 
 test('a terminated prerequisite cannot report a successful build', posixOnly, (t) => {
@@ -244,6 +301,84 @@ process.exit(1);`
   );
   assert.equal(readFileSync(attempts, 'utf8'), 'publish\npublish\npublish\n');
 });
+
+for (const metadata of ['unavailable', 'present', 'absent']) {
+  test(`recovery checks package versions after an ambiguous E404: ${metadata}`, posixOnly, (t) => {
+    const fixture = nativeFixture(t);
+    const attempts = join(fixture.root, 'attempts');
+    fixture.command(
+      'npm',
+      `import { appendFileSync } from 'node:fs';
+const [command, , field] = process.argv.slice(2);
+appendFileSync(${JSON.stringify(attempts)}, (command === 'view' ? field : command) + '\\n');
+if (field === 'dist.integrity' || (field === 'versions' && '${metadata}' === 'unavailable')) {
+  console.error('npm error code E404');
+  process.exit(1);
+}
+if (field === 'versions') {
+  console.log(JSON.stringify(['${metadata === 'present' ? fixture.pkg.version : '0.0.0-bootstrap.0'}']));
+}`
+    );
+    const options = { ...fixture.options, dryRun: false, publish: true, resumePublished: true };
+
+    if (metadata === 'absent') {
+      assert.equal(stagePackage(fixture.pkg, options).publishResult.code, 0);
+      assert.equal(readFileSync(attempts, 'utf8'), 'dist.integrity\nversions\npublish\n');
+    } else {
+      assert.throws(() => stagePackage(fixture.pkg, options), /Cannot inspect .* for recovery/);
+      assert.equal(readFileSync(attempts, 'utf8'), 'dist.integrity\nversions\n');
+    }
+  });
+}
+
+test(
+  'recovery checks a later integrity mismatch before publishing a missing package',
+  posixOnly,
+  (t) => {
+    const fixture = nativeFixture(t);
+    const attempts = join(fixture.root, 'attempts');
+    const laterName = '@proto.ui/later-release-fixture';
+    const later = {
+      ...fixture.pkg,
+      name: laterName,
+      manifest: { ...fixture.pkg.manifest, name: laterName },
+    };
+    fixture.command(
+      'npm',
+      `import { appendFileSync } from 'node:fs';
+const [command, spec, field] = process.argv.slice(2);
+appendFileSync(${JSON.stringify(attempts)}, (command === 'view' ? spec + ' ' + field : command) + '\\n');
+if (field === 'versions') {
+  console.log('["0.0.0-bootstrap.0"]');
+} else if (field === 'dist.integrity') {
+  if (spec.startsWith('${fixture.pkg.name}@')) {
+    console.error('npm error code E404');
+    process.exit(1);
+  }
+  console.log('"sha512-registry"');
+} else if (command === 'pack') {
+  console.log('[{"integrity":"sha512-staged"}]');
+}`
+    );
+
+    assert.throws(
+      () =>
+        stagePackages([fixture.pkg, later], {
+          ...fixture.options,
+          dryRun: false,
+          publish: true,
+          resumePublished: true,
+        }),
+      /Recovery integrity mismatch for @proto\.ui\/later-release-fixture/
+    );
+    assert.deepEqual(readFileSync(attempts, 'utf8').trim().split('\n'), [
+      `${fixture.pkg.name}@${fixture.pkg.version} dist.integrity`,
+      `${fixture.pkg.name} versions`,
+      `${laterName}@${later.version} dist.integrity`,
+      'pack',
+    ]);
+  }
+);
 
 for (const { args, error } of [
   { args: ['--publish', '--profile', 'launch'], error: /requires --profile workspace/ },

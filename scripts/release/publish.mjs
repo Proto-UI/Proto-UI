@@ -8,11 +8,12 @@ import {
   getAllPackages,
   parseArgs,
   selectPackages,
-  stagePackage,
+  stagePackages,
   topoSortPackages,
 } from './lib.mjs';
 import { collectLaunchGovernanceDiagnostics, loadLaunchPackageGovernance } from './governance.mjs';
 import { readVersion } from './version-utils.mjs';
+import { checkReleaseTag } from './check-release-tag.mjs';
 
 function printHelp() {
   console.log(`Usage: node scripts/release/publish.mjs [options]
@@ -131,15 +132,7 @@ if (failedPrerequisites.length > 0) {
 mkdirSync(args.outDir, { recursive: true });
 ensureCleanDir(args.outDir);
 
-const results = [];
-for (const [index, pkg] of ordered.entries()) {
-  const result = stagePackage(pkg, {
-    ...args,
-    packageVersions,
-    publishSequenceIndex: index,
-  });
-  results.push(result);
-}
+const results = stagePackages(ordered, { ...args, packageVersions });
 
 if (args.pack) {
   const manifestPath = join(args.outDir, 'pack-manifest.json');
@@ -249,4 +242,5 @@ function assertPublishSource() {
       `Real publication requires valid global release governance\n${governance.stderr || governance.stdout}`
     );
   }
+  checkReleaseTag(ROOT_DIR);
 }
