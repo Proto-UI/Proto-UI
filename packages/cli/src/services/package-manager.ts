@@ -77,9 +77,14 @@ export function installProjectDependencies(pm: PackageManager, cwd: string): voi
 
 export function canRestoreProjectDependencies(pm: PackageManager, cwd: string): boolean {
   if (process.versions.pnp) return false;
-  if (pm !== 'pnpm') return pm === 'npm';
+  if (pm === 'npm') return true;
 
   // Release admission reads installed metadata from the usual node_modules paths.
+  if (pm === 'yarn') {
+    // Berry emits a JSON string; Classic emits a log record for config values.
+    const linker = runPackageManager(pm, cwd, ['config', 'get', 'nodeLinker', '--json'], true);
+    return linker === '"node-modules"' || linker === '"pnpm"';
+  }
   const get = (key: string) => runPackageManager(pm, cwd, ['config', 'get', key], true);
   if (
     get('node-linker') === 'pnp' ||

@@ -1,9 +1,16 @@
 // @vitest-environment node
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
-import { assertRequiredProtoUiRelease, CLI_RELEASE_VERSION } from '../src/services/package-manager';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  assertRequiredProtoUiRelease,
+  canRestoreProjectDependencies,
+  CLI_RELEASE_VERSION,
+} from '../src/services/package-manager';
+
+vi.mock('node:child_process', () => ({ spawnSync: vi.fn() }));
 
 const adapter = '@proto.ui/adapter-react';
 const prototype = '@proto.ui/prototypes-shadcn';
@@ -33,6 +40,31 @@ function project(manifest: Record<string, unknown>) {
 
 afterEach(() => {
   for (const root of roots.splice(0)) fs.rmSync(root, { recursive: true, force: true });
+});
+
+it.each([
+  ['"node-modules"', true],
+  ['"pnpm"', true],
+  ['"pnp"', false],
+  ['{"type":"log","data":"undefined"}', false],
+  ['{"type":"log","data":"node-modules"}', false],
+] as const)('checks Yarn nodeLinker output %s before restoring packages', (linker, expected) => {
+  const cwd = project({}).cwd;
+  const stdout = `${linker}\n`;
+  vi.mocked(spawnSync).mockReturnValueOnce({
+    pid: 0,
+    status: 0,
+    signal: null,
+    output: [null, stdout, null],
+    stdout,
+    stderr: '',
+  });
+  expect(canRestoreProjectDependencies('yarn', cwd)).toBe(expected);
+  expect(spawnSync).toHaveBeenLastCalledWith(
+    'yarn',
+    ['config', 'get', 'nodeLinker', '--json'],
+    expect.objectContaining({ cwd })
+  );
 });
 
 describe('required official package release admission', () => {
