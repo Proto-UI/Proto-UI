@@ -49,13 +49,9 @@ The [consumer intake](consumers/README.md) records exact revisions, source hashe
 | Vue 2 | The same Badge observations on Vue 2.6.14. |
 | Web Components | Chromium checks detach and reinsertion. |
 
-The foundation PR supplied definitions and retired the former implementation. Direct IR fixtures exercise the emitters independently of source lowering. The version 3 IR represents optional presence, the `fixed-instance` policy and closed records. In the authored Toggle, `active` has a boolean payload when present, and `activeChange` carries the readonly record `{ active: boolean }`.
+Direct IR fixtures exercise the emitters independently of source lowering. Version 3 models optional presence, `fixed-instance` and closed records. Toggle exposes optional `active` and emits `{ active: boolean }`.
 
-React and GPUI consumed the same Toggle source, checked IR and source closure.
-
-- Four Chromium cases covered trusted clicks, same-key rejection, retained initialization and invalid first input.
-- Three native controlled-source cases covered pointer requests awaiting owner publication, retained local state and queued owner acceptance.
-- The focused run passed 17 Node and 22 native tests with no skips. Repeat its checks from the repository root:
+React and GPUI consume the same Toggle source. The checks cover trusted pointer requests, owner acceptance and rejection, retained state and invalid first input.
 
 ```sh
 node --test packages/compiler/test/composite-ir.node-test.mjs
@@ -74,5 +70,7 @@ The version 5 unit preserves tagged state/result payloads, exact text literals, 
 - Source inventory, common-source Adapter execution and the remaining three targets retain separate acceptance criteria.
 
 Source cases: [React](../../packages/compiler/test/tabs-source-react.node-test.mjs) and [GPUI](../../packages/compiler/test/consumers/gpui/tests/tabs_source/mod.rs).
+
+Vue 2.6.14 and Vue 3 run authored task fixtures in Chromium. The traces cover supersession, explicit cancellation, serial admission with current props, parallel completion order, fresh props across two awaits and owner retirement. [Transition tests](../../packages/compiler/test/authored-transition-vue.node-test.mjs) · [Task policy tests](../../packages/compiler/test/authored-task-policies-vue.node-test.mjs)
 
 Use [the implementation checklist](atomic-lowering-completion.md) to connect work to exact contract criteria, and [application consumers](application-consumers.md) to select meaningful interactions. Collect comparable cost baselines before assigning budgets; source lines, support size, retained output and runtime cost are separate measurements.

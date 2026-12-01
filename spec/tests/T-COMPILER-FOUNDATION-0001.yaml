@@ -301,14 +301,14 @@ implementations:
     required: true
     consumesCases: *targetCases
     notes:
-      - Required final target. Bounded synchronous evidence runs under vue2-host-state and the owned Transition under vue-native-task-owner. Context and full task coverage are pending.
+      - Required final target. Bounded synchronous evidence runs under vue2-host-state. The owned Transition and task policies run under vue-native-task-owner and vue-native-task-policies. Context and full task coverage are pending.
   - id: vue3-generated-consumer
     kind: runtime-test
     status: missing
     required: true
     consumesCases: *targetCases
     notes:
-      - Required final target. Bounded synchronous evidence runs under vue3-host-state and the owned Transition under vue-native-task-owner. Context and full task coverage are pending.
+      - Required final target. Bounded synchronous evidence runs under vue3-host-state. The owned Transition and task policies run under vue-native-task-owner and vue-native-task-policies. Context and full task coverage are pending.
   - id: web-component-generated-consumer
     kind: runtime-test
     status: missing
