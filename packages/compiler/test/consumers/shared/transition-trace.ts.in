@@ -1,0 +1,52 @@
+import { DisposedInstanceError } from '@proto.ui/compiler/support/actions';
+import type { AuthoringTransitionHandle } from './AuthoringTransition';
+import { enqueueTimerCancellable, observeTimerAbort, settleTimer, timerHistory } from './transition-timer';
+
+export function transitionTrace(
+  publish: (appear: boolean, key: string) => Promise<void>,
+  read: () => AuthoringTransitionHandle,
+  effects: string[][]
+) {
+  let saved: AuthoringTransitionHandle | undefined;
+  let completing = false;
+  observeTimerAbort(() => {
+    if (completing) effects.push(['abort', read().phase]);
+  });
+  return {
+    mount: publish,
+    replace: (key: string, appear: boolean) => publish(appear, key),
+    enter: () => read().enter().status,
+    complete(generation: number) {
+      completing = true;
+      try {
+        return read().complete(generation).status;
+      } finally {
+        completing = false;
+      }
+    },
+    effects: () => effects,
+    remember() {
+      saved = read();
+    },
+    callSaved() {
+      let readPhase: string;
+      try {
+        readPhase = saved!.phase;
+      } catch (error) {
+        readPhase = error instanceof DisposedInstanceError ? 'disposed' : String(error);
+      }
+      return { enter: saved!.enter().status, readPhase };
+    },
+    snapshot() {
+      const current = read();
+      return {
+        phase: current.phase,
+        generation: current.generation,
+        text: document.querySelector('#app > div')?.textContent,
+      };
+    },
+    enqueueTimer: enqueueTimerCancellable,
+    settleTimer,
+    timers: timerHistory,
+  };
+}

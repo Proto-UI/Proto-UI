@@ -1,13 +1,13 @@
 # Proto language compiler foundation
 
-The package compiles a bounded 0.4 authoring surface through a shared TypeScript Program and checked component and behavior IR. The versioned Badge, controlled Toggle and owned async Tabs run in ordinary React and GPUI applications. Vue 3, Vue 2.6 and Web Components print components whose actions settle synchronously. The package also provides partial Proto lint and an editor analysis API.
+The package compiles a bounded 0.4 authoring surface through a shared TypeScript Program and checked component and behavior IR. The versioned Badge, controlled Toggle and owned async Tabs run in ordinary React and GPUI applications. Vue 3, Vue 2.6 and Web Components print synchronous action segments. Both Vue targets also run the authored Transition with an owned timer. The package provides partial Proto lint and an editor analysis API.
 
-| Target         | Replacement implementation |
-| -------------- | -------------------------- |
-| React          | Authored Badge, Toggle and Tabs with typed public state, requests and a loopback loader in Chromium |
-| GPUI           | The same authored inputs and IR with native paint, pointer input and a file-backed Tabs loader |
-| Vue 3          | Partial: synchronous action segments as `defineComponent` with a render function; a direct-IR ledger replays the shared trace in Chromium |
-| Vue 2          | Partial: the same segments in the Options API against vue 2.6.14, with the same trace |
+| Target | Replacement implementation |
+| --- | --- |
+| React | Authored Badge, Toggle and Tabs with typed public state, requests and a loopback loader in Chromium |
+| GPUI | The same authored inputs and IR with native paint, pointer input and a file-backed Tabs loader |
+| Vue 3 | Partial: synchronous segments and Transition's owned timer in a generated `defineComponent` |
+| Vue 2 | Partial: the same synchronous and Transition cases in the Options API against vue 2.6.14 |
 | Web Components | Partial: the same segments as a custom element class with no framework, with the same trace |
 
 ## Direction

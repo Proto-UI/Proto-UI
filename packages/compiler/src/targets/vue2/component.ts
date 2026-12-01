@@ -4,6 +4,7 @@ import type { ElementView } from '../component-ir.ts';
 import { Names, arrow, atSource, atViewSource, block, call, constDecl, f, id, key, member, object, param, property, semanticExport, str, typeRef } from '../typescript/ast.ts';
 import { emitValueBehavior, invoke, type Environment } from '../typescript/behavior.ts';
 import { hostEvent, refuseLowering, type SegmentTarget } from '../typescript/module.ts';
+import { nativeTaskDeclarations, nativeTaskGroups, NATIVE_TASK_LOCALS, retireNativeTasks } from '../typescript/native-tasks.ts';
 import type { TsProgram } from '../typescript/program.ts';
 import { printSegment, type SegmentHost } from '../typescript/segments.ts';
 import { hasInputs, publicParameters, readAppearanceInput, readHostInput } from '../typescript/surface.ts';
@@ -15,14 +16,15 @@ const HOST: TsHost = {
   label: 'Vue',
   modules: {
     vue: ['CreateElement', 'PropType', 'VNode'],
-    '@proto.ui/compiler/support/actions': ['ActionDispatch', 'ActionFailure', 'LiveInputs', 'dispatchAction', 'observeNativeAction'],
+    '@proto.ui/compiler/support/actions': ['ActionDispatch', 'ActionFailure', 'LiveInputs', 'dispatchAction', 'finishAction', 'observeNativeAction', 'sendSignals'],
+    '@proto.ui/compiler/support/owned-tasks': ['OwnedTaskGroup', 'TaskControl', 'TaskExit', 'checkTaskResult', 'observeNativeTask'],
     '@proto.ui/compiler/support/values': [
       'HostValueError', 'InputPresence', 'acceptedInputs', 'missingInput', 'numberFromBits', 'omittedInput', 'ownMember', 'presentInput',
       'readBool', 'readCallback', 'readNumber', 'readObject', 'readText', 'readTokens', 'readUnit', 'sameTokens',
     ],
   },
   defaults: { vue: 'Vue' },
-  locals: ['$self', '$inputs', '$before', '$after'],
+  locals: ['$self', '$inputs', '$before', '$after', ...NATIVE_TASK_LOCALS],
   reservedProps: ['key', 'ref', 'slot', 'slot-scope', 'is', 'class', 'style', 'handle'],
 };
 
@@ -38,6 +40,7 @@ export interface OptionsPlan {
   /** Instance member of each field and of each action entry. */
   readonly members: ReadonlyMap<string, string>;
   readonly owner: string;
+  readonly tasks: string;
 }
 
 function planOptions(program: TsProgram, segments: ReadonlyMap<string, ResolvedSegment>): OptionsPlan {
@@ -55,7 +58,7 @@ function planOptions(program: TsProgram, segments: ReadonlyMap<string, ResolvedS
   }
   for (const fn of segments.keys()) if (!members.has(fn)) members.set(fn, names.take(program.functions.get(fn)!.name));
   for (const { binding } of ir.fields) members.set(binding.id, names.take(binding.name));
-  return { program, segments, members, owner: names.take('owner') };
+  return { program, segments, members, owner: names.take('owner'), tasks: names.take('taskGroups') };
 }
 
 const TARGET_NAME = 'Vue 2';
@@ -88,6 +91,8 @@ function onInstance(plan: OptionsPlan, instance: () => ts.Expression = self): En
 }
 
 function segmentHost(plan: OptionsPlan): SegmentHost {
+  const notify = (signal: string, value: ts.Expression) =>
+    call(member(self(), '$emit'), str(hostEvent(plan.program, signal)), value);
   return {
     field: field => fieldValue(plan, field),
     // Vue compares a data property by identity and notifies its readers.
@@ -102,8 +107,10 @@ function segmentHost(plan: OptionsPlan): SegmentHost {
     },
     // Vue reports a listener's failure through its own error handler.
     emit(signal, value) {
-      return [statement(call(member(self(), '$emit'), str(hostEvent(plan.program, signal)), value)), f.createReturnStatement()];
+      return [statement(notify(signal, value)), f.createReturnStatement()];
     },
+    orderedSignal: notify,
+    taskGroup: name => member(f.createNonNullExpression(member(self(), plan.tasks)), name),
   };
 }
 
@@ -190,6 +197,10 @@ function component(plan: OptionsPlan): ts.Statement[] {
       ? property(name, call(member(id('Object'), 'freeze'), object([property('value', f.createAsExpression(id(local), program.data.type(binding.type)))])))
       : name === local ? f.createShorthandPropertyAssignment(local) : property(name, id(local)));
   }
+  if (program.taskKeys.size) {
+    const taskSlot = f.createUnionTypeNode([typeRef(program.tasksType), f.createKeywordTypeNode(ts.SyntaxKind.UndefinedKeyword)]);
+    held.push(property(plan.tasks, f.createAsExpression(id('undefined'), taskSlot)));
+  }
   data.push(f.createReturnStatement(object(held)));
   options.push(method('data', [], undefined, data));
 
@@ -217,9 +228,13 @@ function component(plan: OptionsPlan): ts.Statement[] {
 
   const methods: ts.ObjectLiteralElementLike[] = [];
   const host = segmentHost(plan);
+  if (program.taskKeys.size) {
+    const groups = call(member(id('Object'), 'freeze'), nativeTaskGroups(program, host, member(self(), plan.owner)));
+    options.push(method('created', [], undefined, [statement(f.createAssignment(member(self(), plan.tasks), groups))]));
+  }
   for (const [fn, segment] of plan.segments) {
     const action = program.functions.get(fn)!;
-    const printed = printSegment(program, segment, host, action.inputs);
+    const printed = printSegment(program, segment, host, action.inputs, member(self(), plan.owner));
     const run = arrow(printed.readsInputs ? [param('$inputs')] : [], block(printed.body));
     const body: ts.Statement[] = [];
     if (printed.checks.length) body.push(f.createIfStatement(call(member(member(self(), plan.owner), 'active')), block(printed.checks)));
@@ -233,7 +248,10 @@ function component(plan: OptionsPlan): ts.Statement[] {
     );
     options.push(method('mounted', [], undefined, created));
   }
-  options.push(method('beforeDestroy', [], undefined, [statement(call(member(member(self(), plan.owner), 'release')))]));
+  options.push(method('beforeDestroy', [], undefined, [
+    statement(call(member(member(self(), plan.owner), 'release'))),
+    ...retireNativeTasks(program, f.createNonNullExpression(member(self(), plan.tasks))),
+  ]));
 
   const render: ts.Statement[] = [];
   if (snapshot) render.push(constDecl('$inputs', leaseRead(plan)));
@@ -254,7 +272,8 @@ function printOptions(plan: OptionsPlan): ts.Statement[] {
     // A signal leaves through `$emit`, so the inputs are the props alone.
     ...(hasInputs(program) || program.ir.projections.length ? inputsType(program, styleObject, false) : []),
     // An inline behavior prints at its uses, and every action is a method.
-    ...Array.from(program.functions.values()).filter(fn => !fn.inline && fn.fn.phase !== 'action').map(fn => emitValueBehavior(program, fn)),
+    ...nativeTaskDeclarations(program),
+    ...Array.from(program.functions.values()).filter(fn => !fn.inline && fn.fn.phase !== 'action' && fn.fn.phase !== 'task').map(fn => emitValueBehavior(program, fn)),
     ...component(plan),
   ];
 }
@@ -262,5 +281,6 @@ function printOptions(plan: OptionsPlan): ts.Statement[] {
 export const VUE2: SegmentTarget = {
   host: HOST,
   name: TARGET_NAME,
+  nativeTasks: true,
   print: (program, segments) => printOptions(planOptions(program, segments)),
 };

@@ -18,7 +18,12 @@ import {
   authoredCreatedSource,
   authoredSource,
 } from './fixtures/authoring-source.mjs';
-import { controlledSelection, resumedFailure, settledLedger } from './fixtures/backend-programs.ts';
+import {
+  controlledSelection,
+  orderedSignalLedger,
+  resumedFailure,
+} from './fixtures/backend-programs.ts';
+import { assertOrderedLedger } from './fixtures/ordered-ledger-host.mjs';
 
 const require = createRequire(import.meta.url);
 const compiler = fileURLToPath(new URL('../', import.meta.url));
@@ -37,7 +42,7 @@ test('Vue 3 prints resolved segments on refs and observes the shared ledger trac
     await mkdir(path.dirname(destination), { recursive: true });
     await symlink(source, destination, 'dir');
   }
-  const ledger = emitVue3(settledLedger());
+  const ledger = emitVue3(orderedSignalLedger());
   // State lives in refs, which are readable where they are written: no record of
   // published values, no draft, no effect queue and nothing from React.
   assert.match(ledger, /shallowRef/);
@@ -147,6 +152,10 @@ test('Vue 3 prints resolved segments on refs and observes the shared ledger trac
   }
   assert.deepEqual(JSON.parse(JSON.stringify(seen)), trace.expected);
   assert.deepEqual(errors, []);
+  await t.test('ordered signals observe committed state before a queued reentry', () =>
+    assertOrderedLedger(page)
+  );
+  assert.deepEqual(errors, []);
 
   await t.test(
     'Vue 3 retains saved handles through native hide and retires them on unmount',
@@ -172,6 +181,6 @@ test('Vue 3 prints resolved segments on refs and observes the shared ledger trac
     () => emitVue3(resumedFailure()),
     (error) =>
       error.category === 'backend-missing' &&
-      /does not lower .* yet: it declares a task/.test(error.message)
+      /does not lower .* yet: it uses Context/.test(error.message)
   );
 });

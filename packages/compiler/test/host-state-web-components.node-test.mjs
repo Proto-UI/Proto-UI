@@ -9,7 +9,12 @@ import { chromium } from 'playwright-core';
 import ts from 'typescript';
 import { emitWebComponents } from '@proto.ui/compiler/targets/web-components';
 import { authoredSource } from './fixtures/authoring-source.mjs';
-import { controlledSelection, resumedFailure, settledLedger } from './fixtures/backend-programs.ts';
+import {
+  controlledSelection,
+  orderedSignalLedger,
+  resumedFailure,
+} from './fixtures/backend-programs.ts';
+import { assertOrderedLedger } from './fixtures/ordered-ledger-host.mjs';
 
 const compiler = fileURLToPath(new URL('../', import.meta.url));
 const trace = JSON.parse(
@@ -22,7 +27,7 @@ test('Web Components print resolved segments on private fields and observe the s
   const linked = path.join(directory, 'node_modules/@proto.ui/compiler');
   await mkdir(path.dirname(linked), { recursive: true });
   await symlink(compiler, linked, 'dir');
-  const ledger = emitWebComponents(settledLedger());
+  const ledger = emitWebComponents(orderedSignalLedger());
   // A custom element class with private state and no framework at all.
   assert.match(ledger, /class Ledger extends HTMLElement/);
   assert.doesNotMatch(
@@ -104,6 +109,10 @@ test('Web Components print resolved segments on private fields and observe the s
     );
   }
   assert.deepEqual(JSON.parse(JSON.stringify(seen)), trace.expected);
+  assert.deepEqual(errors, []);
+  await t.test('ordered signals observe committed state before a queued reentry', () =>
+    assertOrderedLedger(page)
+  );
   assert.deepEqual(errors, []);
 
   await t.test(

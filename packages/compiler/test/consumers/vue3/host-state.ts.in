@@ -5,7 +5,7 @@ import { ControlledToggle, type ControlledToggleHandle } from './ControlledToggl
 import { Ledger, type LedgerHandle } from './Ledger';
 import { SynchronousCreated, type SynchronousCreatedHandle } from './SynchronousCreated';
 
-type Action = 'apply' | 'bump' | 'reset' | 'silent' | 'guarded';
+type Action = 'apply' | 'bump' | 'reset' | 'silent' | 'guarded' | 'ordered';
 declare const LEDGER_PROPS: { allowed: string; next: string; locked: boolean; initial: string };
 const props = shallowRef(LEDGER_PROPS);
 const handle = ref<LedgerHandle | null>(null);
@@ -42,6 +42,10 @@ const App = defineComponent({
             reenter = false;
             const nested = current.silent();
             events.push(['nested', nested.status, current.count]);
+          },
+          onAudit: (value: number) => {
+            const current = handle.value!;
+            events.push(['audit', value, current.value, current.count]);
           },
         }),
         h('section', { id: 'controlled-toggle' }, [
