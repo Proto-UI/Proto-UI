@@ -84,6 +84,7 @@ export function createMenuFamily(slug: string, navigation: boolean) {
     },
     useParentCollection: false,
     focusableWhenDisabled: false,
+    parentHandlesSubmenuArrowRight: !navigation,
   });
   const triggers = (run: RunHandle<any>) =>
     run.anatomy.order.partsOf(family, 'trigger').flatMap((part) => {
@@ -570,7 +571,19 @@ export function createMenuFamily(slug: string, navigation: boolean) {
       const focusedEntry = entries(run).find((e) => isFocused(e.part));
       if (!open.get() || !focusedEntry) return;
       if (!navigation && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
-        if (event.key === 'ArrowRight' && focusedEntry.meta.isSubTrigger) return;
+        if (event.key === 'ArrowRight' && focusedEntry.meta.isSubTrigger) {
+          if (focusedEntry.meta.disabled) return;
+          // Enter here so the same key cannot also switch panels after focus moves.
+          const enterSubmenu = focusedEntry.part.getExpose('__enterSubmenu');
+          if (typeof enterSubmenu === 'function') {
+            event.control.requestDefaultActionPrevention({
+              reason: slug + '.sub-trigger-open',
+              source: 'base-' + slug + '-sub-trigger',
+            });
+            enterSubmenu();
+          }
+          return;
+        }
         if (event.key === 'ArrowLeft' && focusedEntry.meta.inSub) return;
         event.control.requestDefaultActionPrevention({
           reason: slug + '.adjacent-menu',

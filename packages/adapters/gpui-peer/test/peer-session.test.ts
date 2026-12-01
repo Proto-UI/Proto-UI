@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { definePrototype, tw } from '@proto.ui/core';
+import { asAccessible } from '@proto.ui/hooks';
 import type { PeerToHostMessage, WireRecord } from '@proto.ui/host-protocol';
 import button from '@proto.ui/prototypes-base/button';
 import toggle from '@proto.ui/prototypes-base/toggle';
@@ -121,6 +122,35 @@ describe('gpui peer: projection cycle', () => {
     );
 
     await harness.peer.dispose();
+  });
+
+  it('preserves explicit false when accessibility tree visibility changes after install', async () => {
+    const prototype = definePrototype<{ hidden?: boolean }>({
+      name: 'test-a11y-tree',
+      setup(def) {
+        const hidden = def.state.bool('hidden', true);
+        asAccessible().tree({ hidden });
+        def.props.define({ hidden: { type: 'boolean', empty: 'fallback' } });
+        def.props.setDefaults({ hidden: true });
+        def.props.watch(['hidden'], (_run, next) => {
+          hidden.set(next.hidden ?? true, 'reason: test tree visibility update');
+        });
+      },
+    });
+    const { host, peer } = createHarness({}, {}, prototype);
+    try {
+      await peer.mount();
+      expect(host.last('projection.install')?.transaction.a11y?.tree).toEqual({ hidden: true });
+
+      host.clear();
+      peer.setProps({ hidden: false });
+      expect(host.last('a11y.snapshot')).toMatchObject({
+        viewEpoch: 1,
+        snapshot: { tree: { hidden: false } },
+      });
+    } finally {
+      await peer.dispose();
+    }
   });
 });
 
