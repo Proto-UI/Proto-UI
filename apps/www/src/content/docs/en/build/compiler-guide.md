@@ -4,7 +4,7 @@ desp: 'The 0.4 Proto language compiler foundation and implementation status'
 description: 'The 0.4 Proto language compiler foundation and implementation status'
 ---
 
-The old private compiler has been retired. Its **0.4** replacement compiles the versioned readonly Badge and controlled Toggle into TypeScript React components and native Rust GPUI components. Both targets consume the same checked component IR from the shared TypeScript Program. The [compiler foundation](https://github.com/Proto-UI/Proto-UI/blob/main/internal/compiler/README.md) is the implementation entry point.
+The old private compiler has been retired. Its private **0.4** replacement compiles the versioned readonly Badge, controlled Toggle, and async Tabs into TypeScript React components and native Rust GPUI components. Both targets consume the same checked component IR from the shared TypeScript Program. The [compiler foundation](https://github.com/Proto-UI/Proto-UI/blob/main/internal/compiler/README.md) is the implementation entry point.
 
 Existing applications continue to use [Runtime](/en/build/runtime-architecture/) and [Adapters](/en/build/adapter-guide/). Their working examples, component facades and style tooling remain supported within their own release boundaries. The compiler rebuild does not add an acceptance condition to the 0.3 release.
 
@@ -38,7 +38,7 @@ Async tasks have owners, cancellation and stale-result rules. Context values and
 
 ## Compilation architecture
 
-The compiler must analyze authored behavior and lower it through typed semantic IR into structured target ASTs. It reuses mature parsing, type checking and printing infrastructure. React and GPUI are the first source backends; LLVM is not a prerequisite.
+The compiler reuses TypeScript infrastructure to analyze authored behavior and produce typed semantic IR. A shared middle end validates and normalizes the IR before the target printers emit structured source through their ASTs. The current workspace provides partial React and GPUI source backends. Both run without LLVM.
 
 Generated components must integrate with ordinary host applications. Executing the original prototype, embedding a dynamic JavaScript VM, interpreting Proto IR at runtime, or wrapping the existing Runtime/Adapter is not a successful compilation fallback. Component names and source paths must not select bespoke lowering behavior.
 
@@ -72,7 +72,9 @@ The frontend reads all three versioned authoring examples from disk. Compiler-ow
 
 With `active: false`, two enabled presses each requested `{ active: true }` while the button stayed `Off`. When the host published `active: true`, the public value became `true` and the button displayed `On`. Omitting `active` selected local ownership and initialized it once from `defaultActive`. Disabled input produced no request. A same-instance change in the presence of `active` was rejected as a whole, and a new instance could select a different mode. Both hosts ran components generated from the same Toggle source and checked IR.
 
-General lint and the editor use the shared TypeScript Program and checker to check implemented boolean, coercion and text rules without executing author modules. To analyze a component in your project, run `node packages/compiler/src/cli-entry.mjs lint path/to/component.proto.ts --target react --json`. Reports bind source and dependency bytes and configuration. `analysisComplete` remains `false`. `sourceValid` is `false` for a proven violation and `null` otherwise. Lint exits with status `1` for invalid source or `2` for incomplete analysis or an unavailable target. The Tabs source still needs a keyed child, a logical Context provider and consumer, and an owned task with a real loader binding.
+The async Tabs owner and panel compile with an explicit target binding for `authoring.load-tab`. The React consumer uses a loopback HTTP loader, and the GPUI consumer reads local files. The tests cover keyed child retention, loading, Context reads after resumption, business errors, cancellation, and supersession.
+
+General lint and the editor use the shared TypeScript Program and checker to check implemented boolean, coercion and text rules without executing author modules. To analyze a component in your project, run `node packages/compiler/src/cli-entry.mjs lint path/to/component.proto.ts --target react --json`. Reports bind source and dependency bytes and configuration. `analysisComplete` remains `false`. `sourceValid` is `false` for a proven violation and `null` otherwise. Lint exits with status `1` for invalid source or `2` for incomplete analysis or an unavailable target.
 
 Each implementation batch must demonstrate its complete scenario through ordinary target builds and observed behavior. Unsupported language features, missing compiler work, missing backend lowering and unbound externs must remain distinguishable. Performance work starts with reproducible cold, warm, incremental, shared and per-component measurements before adopting hard budgets.
 

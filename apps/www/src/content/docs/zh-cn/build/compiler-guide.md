@@ -4,7 +4,7 @@ desp: '0.4 Proto 语言编译器的基础规范与实现状态'
 description: '0.4 Proto 语言编译器的基础规范与实现状态'
 ---
 
-旧的私有编译器已经退役。**0.4** 新编译器可以把仓库中的只读 Badge 和受控 Toggle 源码编译成 TypeScript React 组件和原生 Rust GPUI 组件。两个目标使用共享 TypeScript Program 生成的同一份已检查组件 IR。开发入口见 [Compiler 基础文档](https://github.com/Proto-UI/Proto-UI/blob/main/internal/compiler/README.md)。
+旧的私有编译器已经退役。私有 **0.4** 新编译器可以把仓库中的只读 Badge、受控 Toggle 和异步 Tabs 源码编译成 TypeScript React 组件和原生 Rust GPUI 组件。两个目标使用共享 TypeScript Program 生成的同一份已检查组件 IR。开发入口见 [Compiler 基础文档](https://github.com/Proto-UI/Proto-UI/blob/main/internal/compiler/README.md)。
 
 现有应用继续使用 [Runtime](/zh-cn/build/runtime-architecture/) 与 [Adapter](/zh-cn/build/adapter-guide/)。真实运行的示例、组件 facade 与样式工具沿用各自版本边界。新编译器重建不会成为 0.3 发布的新增验收条件。
 
@@ -38,7 +38,7 @@ Proto 使用合法的 TypeScript 语法及其编译器基础设施，独立定�
 
 ## 编译架构
 
-编译器必须分析作者行为，经有类型的语义 IR 降低到结构化目标 AST，并复用成熟的解析、类型检查与打印基础设施。React、GPUI 是第一批源码后端；LLVM 不作为前置条件。
+编译器复用 TypeScript 基础设施分析作者行为，并生成有类型的语义 IR。共享的中间层验证和规范化 IR，随后目标打印器通过各自的 AST 输出结构化源码。当前工作区已部分实现 React 和 GPUI 源码后端，两者均无需 LLVM。
 
 生成组件必须能够进入普通宿主应用。执行原型源码、嵌入动态 JavaScript VM、在运行时解释 Proto IR、包装现有 Runtime / Adapter，都不算编译成功的兜底。组件名与源码路径不得决定专用降低逻辑。
 
@@ -72,7 +72,9 @@ node packages/compiler/src/cli-entry.mjs compile internal/compiler/examples/cont
 
 显式传入 `active: false` 后，在按钮可用时连续按两次，每次都发出了 `{ active: true }` 请求，按钮仍显示 `Off`。宿主传入 `active: true` 后，公开状态变为 `true`，按钮显示 `On`。省略 `active` 时，组件从 `defaultActive` 初始化一次，此后自行维护状态。禁用时按下按钮没有产生请求。同一实例增删 `active` 会拒绝整次属性更新，新实例可以重新选择模式。两个宿主运行的组件均来自同一份 Toggle 源码和已检查的 IR。
 
-通用 lint 和编辑器共用 TypeScript Program 与 checker 检查已实现的布尔条件、隐式转换和文本规则，全程无需执行作者模块。可用 `node packages/compiler/src/cli-entry.mjs lint path/to/component.proto.ts --target react --json` 分析项目中的组件。报告记录源码、依赖和配置的摘要。`analysisComplete` 仍为 `false`。发现确定的违规时 `sourceValid` 为 `false`，否则为 `null`。退出码 `1` 表示源码无效，`2` 表示分析未完成或请求的目标不可用。编译 Tabs 源码还需要按 `key` 保留子组件身份、按逻辑层级提供和读取 Context，以及在面板拥有的任务中调用真实的加载器绑定。
+异步 Tabs 的 owner 和 panel 通过显式配置目标端的 `authoring.load-tab` 绑定完成编译。React 消费方通过本机回环 HTTP 加载，GPUI 消费方读取本地文件。测试覆盖带 `key` 的子组件保留、加载、恢复执行后读取 Context、业务错误、取消和请求被取代。
+
+通用 lint 和编辑器共用 TypeScript Program 与 checker 检查已实现的布尔条件、隐式转换和文本规则，全程无需执行作者模块。可用 `node packages/compiler/src/cli-entry.mjs lint path/to/component.proto.ts --target react --json` 分析项目中的组件。报告记录源码、依赖和配置的摘要。`analysisComplete` 仍为 `false`。发现确定的违规时 `sourceValid` 为 `false`，否则为 `null`。退出码 `1` 表示源码无效，`2` 表示分析未完成或请求的目标不可用。
 
 后续按能力集交付，每批通过普通目标构建与真实行为验证完整场景。语言不合法、编译器尚未实现、后端尚未降低、extern 缺少绑定应能分别诊断。性能工作先固定冷、热、增量、共享成本与单组件成本的测量方法，再制定硬预算。
 
