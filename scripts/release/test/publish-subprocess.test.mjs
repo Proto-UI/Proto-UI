@@ -245,6 +245,35 @@ process.exit(1);`
   assert.equal(readFileSync(attempts, 'utf8'), 'publish\npublish\npublish\n');
 });
 
+for (const metadata of ['unavailable', 'present', 'absent']) {
+  test(`recovery checks package versions after an ambiguous E404: ${metadata}`, posixOnly, (t) => {
+    const fixture = nativeFixture(t);
+    const attempts = join(fixture.root, 'attempts');
+    fixture.command(
+      'npm',
+      `import { appendFileSync } from 'node:fs';
+const [command, , field] = process.argv.slice(2);
+appendFileSync(${JSON.stringify(attempts)}, (command === 'view' ? field : command) + '\\n');
+if (field === 'dist.integrity' || (field === 'versions' && '${metadata}' === 'unavailable')) {
+  console.error('npm error code E404');
+  process.exit(1);
+}
+if (field === 'versions') {
+  console.log(JSON.stringify(['${metadata === 'present' ? fixture.pkg.version : '0.0.0-bootstrap.0'}']));
+}`
+    );
+    const options = { ...fixture.options, dryRun: false, publish: true, resumePublished: true };
+
+    if (metadata === 'absent') {
+      assert.equal(stagePackage(fixture.pkg, options).publishResult.code, 0);
+      assert.equal(readFileSync(attempts, 'utf8'), 'dist.integrity\nversions\npublish\n');
+    } else {
+      assert.throws(() => stagePackage(fixture.pkg, options), /Cannot inspect .* for recovery/);
+      assert.equal(readFileSync(attempts, 'utf8'), 'dist.integrity\nversions\n');
+    }
+  });
+}
+
 for (const { args, error } of [
   { args: ['--publish', '--profile', 'launch'], error: /requires --profile workspace/ },
   { args: ['--publish', '--only', '@proto.ui/core'], error: /does not allow package-local/ },

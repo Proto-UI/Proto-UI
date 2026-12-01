@@ -550,18 +550,39 @@ export function stagePackage(pkg, options) {
 
 function inspectPublishedTarball(pkg, stageDir, npmCacheDir, registry) {
   const packageSpec = `${pkg.name}@${pkg.version}`;
-  const viewArgs = ['view', packageSpec, 'dist.integrity', '--json'];
-  if (registry) viewArgs.push('--registry', registry);
-  const viewResult = spawnSync('npm', viewArgs, {
-    cwd: stageDir,
-    encoding: 'utf8',
-    shell: IS_WINDOWS,
-    env: { ...process.env, npm_config_cache: npmCacheDir },
-  });
+  const view = (spec, field) => {
+    const args = ['view', spec, field, '--json', '--prefer-online'];
+    if (registry) args.push('--registry', registry);
+    return spawnSync('npm', args, {
+      cwd: stageDir,
+      encoding: 'utf8',
+      shell: IS_WINDOWS,
+      env: { ...process.env, npm_config_cache: npmCacheDir },
+    });
+  };
+  const viewResult = view(packageSpec, 'dist.integrity');
   const viewOutput = `${viewResult.stdout}\n${viewResult.stderr}`;
   if (viewResult.status !== 0) {
-    if (/\bE404\b|404 Not Found|is not in this registry/i.test(viewOutput)) {
-      return { published: false };
+    // npm also reports E404 when the package itself is inaccessible.
+    if (
+      viewResult.status !== null &&
+      /\bE404\b|404 Not Found|is not in this registry/i.test(viewOutput)
+    ) {
+      const packageResult = view(pkg.name, 'versions');
+      if (packageResult.status !== 0) {
+        throw new Error(
+          `Cannot inspect ${packageSpec} for recovery\n${packageResult.stderr || packageResult.stdout}`
+        );
+      }
+      const versions = JSON.parse(packageResult.stdout || 'null');
+      if (
+        Array.isArray(versions) &&
+        versions.length > 0 &&
+        versions.every((version) => typeof version === 'string') &&
+        !versions.includes(pkg.version)
+      ) {
+        return { published: false };
+      }
     }
     throw new Error(`Cannot inspect ${packageSpec} for recovery\n${viewOutput.trim()}`);
   }
