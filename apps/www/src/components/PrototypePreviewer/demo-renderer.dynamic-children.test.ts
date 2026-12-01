@@ -150,9 +150,10 @@ async function mount(runtime: 'wc' | 'react' | 'vue' | 'vue2') {
 describe.each(['wc', 'react', 'vue', 'vue2'] as const)(
   '%s public dynamic composition',
   (runtime) => {
-    async function mountStaticPortal(host = document.createElement('div')) {
+    async function mountStaticPortal(host = document.createElement('div'), initialOpen = false) {
       if (!host.isConnected) document.body.append(host);
       let ctx!: DemoSetupContext;
+      let initialPortal: HTMLElement | undefined;
       const view = await renderDemo({
         runtime,
         host,
@@ -166,7 +167,7 @@ describe.each(['wc', 'react', 'vue', 'vue2'] as const)(
                 kind: 'proto',
                 prototypeId: dialogRoot.name,
                 ref: 'dialog',
-                props: { open: false },
+                props: { open: initialOpen },
                 children: [
                   {
                     kind: 'proto',
@@ -188,6 +189,7 @@ describe.each(['wc', 'react', 'vue', 'vue2'] as const)(
           },
           setup(context) {
             ctx = context;
+            initialPortal = context.refs.portal;
           },
         },
       });
@@ -210,8 +212,31 @@ describe.each(['wc', 'react', 'vue', 'vue2'] as const)(
           }
         });
       };
-      return { host, ctx, view, setOpen };
+      return { host, ctx, view, setOpen, initialPortal };
     }
+
+    it('collects the initially open portal and local refs with one owner query', async () => {
+      const host = document.createElement('div');
+      const localQueries = vi.spyOn(host, 'querySelectorAll');
+      const documentQueries = vi.spyOn(document, 'querySelectorAll');
+      const ownerQueries = (calls: Array<[string]>) =>
+        calls.filter(
+          ([selector]) => selector.includes('data-demo-ref') && selector.includes('data-demo-owner')
+        );
+      try {
+        const { ctx, initialPortal } = await mountStaticPortal(host, true);
+        expect(initialPortal).toBeDefined();
+        expect(ctx.refs.portal).toBe(initialPortal);
+        expect(initialPortal!.contains(ctx.refs.action)).toBe(true);
+        expect(host.contains(ctx.refs.shell)).toBe(true);
+        expect(host.contains(initialPortal!)).toBe(false);
+        expect(ownerQueries(documentQueries.mock.calls)).toHaveLength(1);
+        expect(ownerQueries(localQueries.mock.calls)).toHaveLength(0);
+      } finally {
+        localQueries.mockRestore();
+        documentQueries.mockRestore();
+      }
+    });
 
     it('refreshes static no-slot portal refs through close/reopen without borrowing another owner', async () => {
       const first = await mountStaticPortal();

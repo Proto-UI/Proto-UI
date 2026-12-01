@@ -3,11 +3,18 @@ function demoOwnedRefSelector(owner: string): string {
 }
 export function collectOwnedDemoRefs(host: HTMLElement, owner: string) {
   const selector = demoOwnedRefSelector(owner);
-  const nodes = new Set([
-    ...host.querySelectorAll<HTMLElement>(selector),
-    ...host.ownerDocument.querySelectorAll<HTMLElement>(selector),
-  ]);
-  if (host.matches(selector)) nodes.add(host);
+  const doc = host.ownerDocument;
+  const inDocument = host.getRootNode() === doc;
+  const nodes = new Set<HTMLElement>(inDocument ? undefined : host.querySelectorAll(selector));
+  const external: HTMLElement[] = [];
+  for (const node of doc.querySelectorAll<HTMLElement>(selector)) {
+    // The document query already finds light-DOM descendants. Keep their
+    // precedence before the remaining document matches, including the host.
+    if (!inDocument || (node !== host && host.contains(node))) nodes.add(node);
+    else external.push(node);
+  }
+  for (const node of external) nodes.add(node);
+  if (!inDocument && host.matches(selector)) nodes.add(host);
   const refs: Record<string, HTMLElement> = Object.create(null);
   for (const node of nodes) {
     const ref = node.getAttribute('data-demo-ref');
