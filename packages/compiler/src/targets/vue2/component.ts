@@ -234,7 +234,10 @@ function view(plan: OptionsPlan, element: ElementView, environment: Environment)
     data.push(property('style', f.createCallChain(member(id('$inputs'), 'appearance'), f.createToken(ts.SyntaxKind.QuestionDotToken), undefined, [call(member(id('Object'), 'freeze'), projection)])));
   }
   if (element.activate !== undefined) {
-    const body: ts.Statement[] = [];
+    const active = call(member(member(self(), plan.owner), 'active'));
+    const body: ts.Statement[] = [
+      f.createIfStatement(f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, active), f.createReturnStatement()),
+    ];
     if (element.disabled !== undefined) {
       const guard = program.functions.get(element.disabled)!;
       if (guard.inputs) body.push(constDecl('$inputs', leaseRead(plan)));
