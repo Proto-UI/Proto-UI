@@ -864,8 +864,7 @@ export function createWebA11yProjectionRegistry(
           nextScalars,
           bindingReplaced ? undefined : releasedIdRefs
         );
-        // Registry ownership already released old values; skip stateless snapshot cleanup.
-        applySnapshot(nextTarget, snapshot, undefined, attributes, false);
+        applyScalarAttributes(nextTarget, attributes);
         if (attributes.has('id')) rememberIdWrite(nextTarget);
       }
       // Transfer a retained logical reservation before the Module retires the
@@ -1280,21 +1279,7 @@ function projectedAttributeValue(value: unknown): string | undefined {
   return typeof value === 'boolean' ? (value ? 'true' : 'false') : String(value);
 }
 
-export function applyWebA11ySnapshot(
-  el: HTMLElement,
-  snapshot: A11ySemanticObjectSnapshot,
-  previousSnapshot?: A11ySemanticObjectSnapshot
-): void {
-  applySnapshot(el, snapshot, previousSnapshot, projectedScalarAttributes(snapshot));
-}
-
-function applySnapshot(
-  el: HTMLElement,
-  snapshot: A11ySemanticObjectSnapshot,
-  previousSnapshot: A11ySemanticObjectSnapshot | undefined,
-  attributes: ScalarAttributes,
-  includeRelations = true
-): void {
+function applyScalarAttributes(el: HTMLElement, attributes: ScalarAttributes): void {
   for (const [attr, value] of attributes) {
     // ID projection participates in the registry's own-write bookkeeping.
     // Matching non-ID values can retain ownership without a DOM mutation.
@@ -1302,6 +1287,15 @@ function applySnapshot(
     if (value === undefined) el.removeAttribute(attr);
     else el.setAttribute(attr, value);
   }
+}
+
+export function applyWebA11ySnapshot(
+  el: HTMLElement,
+  snapshot: A11ySemanticObjectSnapshot,
+  previousSnapshot?: A11ySemanticObjectSnapshot
+): void {
+  const attributes = projectedScalarAttributes(snapshot);
+  applyScalarAttributes(el, attributes);
   if (
     !attributes.has('aria-level') &&
     previousSnapshot &&
@@ -1309,7 +1303,6 @@ function applySnapshot(
   ) {
     el.removeAttribute('aria-level');
   }
-  if (!includeRelations) return;
   for (const [key, attr] of ARIA_RELATION_ATTRS) {
     if (
       Object.prototype.hasOwnProperty.call(snapshot.relations, key) &&
