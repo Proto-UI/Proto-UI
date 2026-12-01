@@ -1899,14 +1899,18 @@ it('default and opt-in owners route every production browser suite exactly once'
   const { selectProductionBrowserShard } = await import('./run-production-browser-shard.mjs');
   const sharded = [1, 2, 3, 4].flatMap((index) => selectProductionBrowserShard(index, 4));
   const searchSuite = 'apps/www/src/content/docs/zh-cn/site-search-production.browser.test.ts';
-  const prominentTint = 'apps/www/src/content/docs/zh-cn/demo-liquid-glass-prominent-tint.browser.test.ts';
+  const prominentTint =
+    'apps/www/src/content/docs/zh-cn/demo-liquid-glass-prominent-tint.browser.test.ts';
   const optIn = '.github/workflows/ci-prominent-tint.yml';
   assert.equal(PRODUCTION_BROWSER_OWNERS[prominentTint], optIn);
   const workflow = YAML.parse(readFileSync(optIn, 'utf8'));
   assert.deepEqual(Object.keys(workflow.on), ['workflow_call', 'workflow_dispatch']);
-  const testStep = workflow.jobs['prominent-tint'].steps.find((step) => step.run?.includes(prominentTint));
+  const testStep = workflow.jobs['prominent-tint'].steps.find((step) =>
+    step.run?.includes(prominentTint)
+  );
   assert.equal(testStep.env.PUI_LIQUID_GLASS_INCLUDE_WIP, '1');
-  const controls = 'apps/www/src/content/docs/zh-cn/demo-liquid-glass-state-controls.browser.test.ts';
+  const controls =
+    'apps/www/src/content/docs/zh-cn/demo-liquid-glass-state-controls.browser.test.ts';
   const controlsOwner = '.github/workflows/ci-liquid-state-controls.yml';
   assert.equal(PRODUCTION_BROWSER_OWNERS[controls], controlsOwner);
   const controlsWorkflow = YAML.parse(readFileSync(controlsOwner, 'utf8'));
@@ -1924,18 +1928,34 @@ it('default and opt-in owners route every production browser suite exactly once'
   assert.equal(workflow.on.workflow_call.inputs.runtime.required, true);
   assert.equal(Object.hasOwn(controlsJob.env, 'PROTO_UI_LIQUID_CONTROLS_EVIDENCE_DIR'), false);
   const [setup] = controlsJob.steps;
-  assert.match(setup.run, /PROTO_UI_LIQUID_CONTROLS_EVIDENCE_DIR=\$RUNNER_TEMP\/liquid-state-controls/);
+  assert.match(
+    setup.run,
+    /PROTO_UI_LIQUID_CONTROLS_EVIDENCE_DIR=\$RUNNER_TEMP\/liquid-state-controls/
+  );
   assert.match(setup.run, />> "\$GITHUB_ENV"/);
   const controlStep = controlsJob.steps.find((step) => step.run?.includes(controls));
   assert.equal(controlStep.env.PUI_LIQUID_GLASS_INCLUDE_WIP, '1');
   assert.equal(controlStep.env.PROTO_UI_LIQUID_CONTROLS_BROWSER_EVIDENCE, '1');
   assert.deepEqual(
-    [...sharded, searchSuite, prominentTint, controls].sort(),
+    [
+      ...sharded,
+      searchSuite,
+      prominentTint,
+      controls,
+      'apps/www/src/content/docs/zh-cn/bootstrap-navbar.browser.test.ts',
+    ].sort(),
     [...PRODUCTION_BROWSER_SUITES].sort()
   );
   const cycle = YAML.parse(readFileSync('.github/workflows/ci-production-suites.yml', 'utf8'));
   assert.ok(cycle.jobs['production-browser']);
   assert.ok(cycle.jobs['production-search']);
+  const navbar = 'apps/www/src/content/docs/zh-cn/bootstrap-navbar.browser.test.ts';
+  const owner = '.github/workflows/ci-bootstrap-navbar.yml';
+  assert.equal(PRODUCTION_BROWSER_OWNERS[navbar], owner);
+  assert.equal(cycle.jobs['production-bootstrap-navbar'].uses, './' + owner);
+  const navbarWorkflow = YAML.parse(readFileSync(owner, 'utf8'));
+  const step = navbarWorkflow.jobs.navbar.steps.find((item) => item.run?.includes(navbar));
+  assert.equal(step.env.PROTO_UI_BOOTSTRAP_NAVBAR_EVIDENCE, '1');
   const ci = YAML.parse(readFileSync('.github/workflows/ci.yml', 'utf8'));
   assert.equal(ci.jobs['production-suites'].uses, './.github/workflows/ci-production-suites.yml');
   assert.ok(Object.values(ci.jobs).some((job) => job.needs?.includes?.('production-suites')));

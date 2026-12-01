@@ -62,6 +62,9 @@ jobs:
       - name: Run production browser shard ${{ matrix.shard }}/4
         run: node scripts/test/run-production-browser-shard.mjs --shard ${{ matrix.shard }}/4
 
+  production-bootstrap-navbar:
+    uses: ./.github/workflows/ci-bootstrap-navbar.yml
+
   production-search:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
