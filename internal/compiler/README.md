@@ -45,8 +45,8 @@ The [consumer intake](consumers/README.md) records exact revisions, source hashe
 | --- | --- |
 | React | Chromium mounts the generated TypeScript component. It observes DOM text, computed color, nested dot width and public `label` and `tone` values after prop updates. |
 | GPUI | A native headless host mounts the generated Rust component. It observes painted text, chip and nested dot and reads `label` and `tone` as each input changes. |
-| Vue 3 | The CLI prints it as `defineComponent`; no host mounts it yet. A direct-IR ledger replays the [shared trace](middle-end.md#correctness) in Chromium. |
-| Vue 2 | The same as `Vue.extend`, against vue 2.6.14. |
+| Vue 3 | Chromium verifies native text, color, dot size, and public projections. |
+| Vue 2 | The same Badge observations on Vue 2.6.14. |
 | Web Components | Chromium checks detach and reinsertion. |
 
 The foundation PR supplied definitions and retired the former implementation. Direct IR fixtures exercise the emitters independently of source lowering. The version 3 IR represents optional presence, the `fixed-instance` policy and closed records. In the authored Toggle, `active` has a boolean payload when present, and `activeChange` carries the readonly record `{ active: boolean }`.

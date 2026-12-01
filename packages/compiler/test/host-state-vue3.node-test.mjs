@@ -9,7 +9,9 @@ import { build } from 'esbuild';
 import { chromium } from 'playwright-core';
 import ts from 'typescript';
 import { emitVue3 } from '@proto.ui/compiler/targets/vue3';
-import { authoredSource } from './fixtures/authoring-source.mjs';
+import { assertAuthoredBadge } from './fixtures/authored-badge-host.mjs';
+import { assertAuthoredToggle } from './fixtures/authored-toggle-host.mjs';
+import { authoredBadgeSource, authoredSource } from './fixtures/authoring-source.mjs';
 import { controlledSelection, resumedFailure, settledLedger } from './fixtures/backend-programs.ts';
 
 const require = createRequire(import.meta.url);
@@ -38,6 +40,10 @@ test('Vue 3 prints resolved segments on refs and observes the shared ledger trac
     /FieldStore|FieldDraft|SignalQueue|useState|from "react"|support\/react/
   );
   await writeFile(path.join(directory, 'Ledger.ts'), ledger);
+  await writeFile(
+    path.join(directory, 'AuthoringBadge.ts'),
+    emitVue3(authoredBadgeSource().component)
+  );
   // The other synchronous fixtures print and type-check too.
   const toggle = authoredSource('controlled-toggle.proto.ts.txt', 'ControlledToggle');
   await writeFile(path.join(directory, 'ControlledToggle.ts'), emitVue3(toggle.component));
@@ -99,6 +105,12 @@ test('Vue 3 prints resolved segments on refs and observes the shared ledger trac
   });
   await page.setContent('<main id="app"></main>');
   await page.addScriptTag({ content: bundle.outputFiles[0].text });
+  await t.test('Vue 3 renders the authored Badge and exposes reactive projections', () =>
+    assertAuthoredBadge(page)
+  );
+  await t.test('Vue 3 separates authored Toggle requests from owner and local commits', () =>
+    assertAuthoredToggle(page)
+  );
   const seen = [];
   for (const [kind, argument, extra] of trace.steps) {
     seen.push(
@@ -116,6 +128,25 @@ test('Vue 3 prints resolved segments on refs and observes the shared ledger trac
   }
   assert.deepEqual(JSON.parse(JSON.stringify(seen)), trace.expected);
   assert.deepEqual(errors, []);
+
+  await t.test(
+    'Vue 3 retains saved handles through native hide and retires them on unmount',
+    async () => {
+      assert.deepEqual(await page.evaluate(() => window.ledgerTrace.lifetime()), {
+        whileHidden: {
+          hidden: true,
+          sameHandle: true,
+          action: 'committed',
+          value: 'Hidden update',
+        },
+        revealed: { visible: true, sameButton: true, text: 'Hidden update' },
+        readDisposed: true,
+        action: 'disposed',
+      });
+      assert.equal(await page.locator('#app').innerHTML(), '');
+      assert.deepEqual(errors, []);
+    }
+  );
 
   // A body this target does not cover yet is refused with its reason.
   assert.throws(
