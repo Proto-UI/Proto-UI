@@ -247,7 +247,9 @@ function view(plan: OptionsPlan, element: ElementView, environment: Environment)
     if (child.kind === 'element') return view(plan, child, environment);
     if (child.kind === 'text') return atViewSource(invoke(program.functions.get(child.value)!, [], environment), child.source);
     const props = child.props.map(prop => atSource(property(vuePropName(prop.name), invoke(program.functions.get(prop.fn)!, [], environment)), prop.source));
-    const options = object([property('key', invoke(program.functions.get(child.key)!, [], environment)), property('props', object(props))]);
+    // Vue 2 indexes keys in a plain object. Prefixing every text key keeps the mapping distinct.
+    const key = f.createBinaryExpression(str(':'), ts.SyntaxKind.PlusToken, invoke(program.functions.get(child.key)!, [], environment));
+    const options = object([property('key', key), property('props', object(props))]);
     return atViewSource(call(id('h'), id(program.unit.bodies.get(child.component)!.component), options), child.source);
   });
   return atViewSource(call(id('h'), str(element.tag), object(data), f.createArrayLiteralExpression(children)), element.source);
