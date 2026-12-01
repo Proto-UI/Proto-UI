@@ -14,6 +14,7 @@ import {
   mapValue,
   orderedBlocks,
   reachedBehaviors,
+  separateBlockBindings,
   successors,
   valueNodes,
   visitValue,
@@ -104,7 +105,7 @@ function foldConstants(fn: Behavior): Behavior {
  * await, never at a jump, so merging keeps every commit boundary.
  */
 function simplifyBehavior(input: Behavior): Behavior {
-  let fn = foldConstants(input);
+  let fn = foldConstants(separateBlockBindings(input));
   const folded = mapList(fn.blocks, (block) => {
     const end = block.end;
     if (end.kind !== 'branch' || end.condition.kind !== 'bool') return block;
