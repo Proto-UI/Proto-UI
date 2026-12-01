@@ -56,12 +56,12 @@ The engineering rules are few. IR in, IR out. The pipeline validates again after
 
 The contract fixes what a segment lets others observe: its writes together, then its effects, or nothing when it fails. A literal implementation needs a draft, an effect queue and a rollback. `resolveSegment` decides at compile time where each of those happens:
 
-1. a helper action joins the segment of its caller;
-2. a write or an effect that only failing paths follow leaves the segment;
-3. every path is checked: writes, then at most one effect, and no failure after the effect;
-4. a write publishes in place when no failure can follow it; otherwise it goes to a working copy, and one commit sits before the effect or the successful exit.
+1. A helper action joins the segment of its caller.
+2. A write or an effect reached only on failing paths leaves the segment.
+3. A path can end with a single effect or a contiguous group after its writes and failure checks.
+4. Writes use working copies when a later failure is possible or a group needs its operands prepared before publication.
 
-A printer receives five statements: `publish`, `stage`, `commit`, `emit` and `fail`. The order is settled, so the draft, the queue and the rollback are gone from the output. A segment outside these shapes comes back blocked, with its reason.
+For a terminal signal group, `post-commit` tells the printer to prepare payloads from the current working state, publish the fields and deliver signals in order. Vue 2.6, Vue 3 and Web Components print these groups. Task groups still need target lowering. A segment outside the supported shapes returns a lowering diagnostic.
 
 ## Adding a host
 
@@ -72,7 +72,7 @@ A printer receives five statements: `publish`, `stage`, `commit`, `emit` and `fa
 5. **Refuse what is not covered, and say why.** A new host gets no second general lowering. Each extension of segment resolution then widens every such host at once.
 6. **Let the host's tools judge.** The host's own formatter and analyzer accept or reject the output.
 
-The Vue 3, Vue 2.6 and Web Components printers are 267, 242 and 410 lines today. Outside the target set, Flutter (Dart) and Qt Quick (QML) each have a probe, with printers of 235 and 211 lines and no change to any analysis. A probe checks that the forms carry another language and another update model; the CLI cannot select it yet.
+The Vue 3, Vue 2.6 and Web Components printers are 271, 269 and 475 lines today. Outside the target set, Flutter (Dart) and Qt Quick (QML) each have a probe, with printers of 235 and 211 lines and no change to any analysis. A probe checks that the forms carry another language and another update model; the CLI cannot select it yet.
 
 ## Traps already hit
 

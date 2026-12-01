@@ -60,7 +60,8 @@ export function emitSegmentModule(authored: ComponentIR, target: SegmentTarget, 
     }
     const entries = new Map<string, ResolvedSegment>();
     for (const [fn, segment] of lowered.segments.get(body.id) ?? []) {
-      if (segment.kind === 'blocked') refuseLowering(target.name, body, segment.reason, segment.source);
+      if (segment.kind === 'blocked' || (segment.kind === 'ordered-effects' && segment.taskEffects))
+        refuseLowering(target.name, body, segment.reason, segment.source);
       entries.set(fn, segment.segment);
     }
     resolved.set(body.id, entries);

@@ -6,7 +6,8 @@ Generated output approaches the best handwritten host component through target-i
 
 - The contract owns the obligations. This page owns the engineering shape and adds no language rule.
 - `packages/compiler/src/middle` holds the pass manager, normalization, structuring, the reachability and read/write analysis, segment resolution and the target descriptions. Passes marked planned in the table do not exist.
-- Segment resolution covers a synchronous action segment with at most one effect on a path. On React and GPUI, a segment that schedules a task, and a component that uses Context, tasks or a created hook, keep the general store-and-queue lowering.
+- Segment resolution covers single effects and contiguous terminal effect groups. Vue 2, Vue 3 and Web Components prepare group payloads, publish writes and deliver signals in order.
+- Groups that include a task still require task lowering. React and GPUI use their general lowering for task scheduling. React also uses it for ordered effects.
 - Vue 3, Vue 2.6 and Web Components print resolved segments only. They refuse what resolution does not cover, with the reason. Web Components also refuses a child component and maps no attribute to an input.
 - The four TypeScript printers read structured bodies, inline expressions and resolved segments. They are side tables of `lower()` and join the wire format when the Rust generator consumes them.
 - Every TypeScript host still dispatches through the shared action queue, reads inputs through a lease and validates them at run time. Each of those is a separate decision.
@@ -42,7 +43,7 @@ Each pass is the Proto UI form of a familiar optimization. The middle four turn 
 | CFG simplification and structuring | Recover `if`, `match` and early return | simplifycfg, structurizer | Labeled blocks, one function per block | Runs |
 | Dead capability elimination | Unreached behaviors, state, signals, types | DCE | Anything unused | Runs for behaviors |
 | Write-set scalarization | Pending writes become SSA values with one commit per segment | mem2reg, store-to-load forwarding | Runtime drafts | Runs for synchronous segments |
-| Effect scheduling | Staged effects become ordered slots; sink the commit above an effect when nothing later fails or writes | Code sinking | Signal queues | Runs for one effect on a path |
+| Effect scheduling | Prepare effect operands, publish the pending writes and deliver effects in order | Code sinking | Signal queues | Single effects and contiguous terminal groups |
 | Failure-path analysis | Find segments that can fail; they leave before the commit | nounwind analysis | Rollback protocol | Runs for synchronous segments |
 | Reentry analysis | Find actions that can be re-entered with effects undelivered | Escape analysis | Deferral queues | Planned |
 | Dependency analysis | Exact read set of each derivation, projection and view binding | Use-def dataflow | Extra subscriptions, full refreshes | Read sets run; no printer subscribes by them |
@@ -89,8 +90,8 @@ The contract fixes what a segment lets others observe: its writes together, then
 
 1. **Join helpers.** A helper an action invokes shares its segment, so its statements join the caller's. A helper that returns early is joined only at the caller's end.
 2. **Drop what a failure discards.** A write or an effect that only failing paths follow is never published or delivered. It leaves the segment.
-3. **Check the order.** Along every path: writes, then at most one effect, and no failure after the effect.
-4. **Place publication.** If no failure can follow a write, each write publishes where it stands. Otherwise writes go to working copies, and a commit sits before the effect or the successful exit of each path.
+3. **Check the order.** A path may end with a single effect or a contiguous group. Writes and failure must precede the effects.
+4. **Place publication.** Writes go to working copies when a later failure is possible or an effect group must prepare operands. Otherwise writes publish in place. A commit publishes the copies before an effect or successful exit.
 
 | Statement | Meaning for a printer |
 | --- | --- |
@@ -98,6 +99,7 @@ The contract fixes what a segment lets others observe: its writes together, then
 | `stage` | Set the field's working copy. Reads of that field use the copy for the whole segment. |
 | `commit` | Publish the working copies of the listed fields together. |
 | `emit` | Deliver the effect and leave the segment. |
+| `post-commit` | Prepare the group's operands, publish its working copies, then deliver its ordered effects. |
 | `fail` | Leave without publishing. |
 
 A segment outside these shapes is returned as blocked with its reason. React keeps the general lowering for that component. A host without one refuses the component and prints the reason.

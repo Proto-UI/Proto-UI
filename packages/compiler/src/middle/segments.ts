@@ -2,6 +2,8 @@ import type { Behavior, Binding, SourceSpan, Value } from '../targets/component-
 import type { Statement, StructuredBody } from './structure.ts';
 import { mapValue, visitValue } from './walk.ts';
 
+type PostCommitEffect = Extract<Statement, { readonly kind: 'emit' | 'start' | 'cancel' }>;
+
 /**
  * A synchronous action segment whose transaction is settled at compile time.
  * The contract fixes what a segment lets others observe: its writes together,
@@ -19,6 +21,13 @@ export type SegmentStatement = { readonly source: SourceSpan } & (
   | { readonly kind: 'commit'; readonly fields: readonly string[] }
   /** Deliver the effect and leave: nothing after it writes, fails or delivers. */
   | { readonly kind: 'emit'; readonly target: string; readonly value: Value }
+  /** Evaluate all operands against the working view, publish these fields,
+   * then deliver the effects in order and leave the segment. */
+  | {
+      readonly kind: 'post-commit';
+      readonly fields: readonly string[];
+      readonly effects: readonly PostCommitEffect[];
+    }
   | {
       readonly kind: 'if';
       readonly condition: Value;
@@ -55,6 +64,14 @@ export interface ResolvedSegment {
 
 export type SegmentResolution =
   | { readonly kind: 'resolved'; readonly segment: ResolvedSegment }
+  /** The schedule is explicit. A host needs a printer for this form to use it. */
+  | {
+      readonly kind: 'ordered-effects';
+      readonly segment: ResolvedSegment;
+      readonly taskEffects: boolean;
+      readonly reason: string;
+      readonly source: SourceSpan;
+    }
   /** The segment keeps the general lowering, for the stated reason. */
   | { readonly kind: 'blocked'; readonly reason: string; readonly source: SourceSpan };
 
@@ -217,9 +234,9 @@ export function resolveSegment(
     }
 
     const whole = live(inline(entry.body.statements, true), true).list;
-    const facts = { failsAfterWrite: false, written: new Set<string>() };
+    const facts: SegmentFacts = { failsAfterWrite: false, written: new Set(), taskEffects: false };
     scan(whole, { wrote: false, effected: false }, facts);
-    const staged = facts.failsAfterWrite ? [...facts.written] : [];
+    const staged = facts.failsAfterWrite || facts.postCommit ? [...facts.written] : [];
     const placed = place(whole, new Set(), staged.length > 0);
     const statements = [...placed.list];
     if (placed.falls && placed.dirty.size)
@@ -228,10 +245,16 @@ export function resolveSegment(
         source: entry.fn.binding.source,
         fields: [...placed.dirty],
       });
-    return {
-      kind: 'resolved',
-      segment: { params: entry.fn.params, joins, staged, statements: tidy(statements) },
-    };
+    const segment = { params: entry.fn.params, joins, staged, statements: tidy(statements) };
+    if (facts.postCommit)
+      return {
+        kind: 'ordered-effects',
+        segment,
+        taskEffects: facts.taskEffects,
+        reason: 'the segment needs ordered post-commit effects',
+        source: facts.postCommit,
+      };
+    return { kind: 'resolved', segment };
   } catch (error) {
     if (error instanceof Blocked)
       return { kind: 'blocked', reason: error.message, source: error.source };
@@ -302,17 +325,29 @@ interface Seen {
   effected: boolean;
 }
 
+interface SegmentFacts {
+  failsAfterWrite: boolean;
+  written: Set<string>;
+  taskEffects: boolean;
+  postCommit?: SourceSpan;
+}
+
+function effectGroup(list: readonly Statement[], start: number): PostCommitEffect[] {
+  const effects: PostCommitEffect[] = [];
+  for (let index = start; index < list.length; index++) {
+    const item = list[index]!;
+    if (item.kind !== 'emit' && item.kind !== 'start' && item.kind !== 'cancel') break;
+    effects.push(item);
+  }
+  return effects;
+}
+
 /**
  * Check the order this form relies on along every path: writes, then at most
- * one effect, with no failure once an effect is delivered. Also note whether a
- * failure can follow a write, which decides between publishing in place and a
- * working copy.
+ * one contiguous effect group, with no failure after it. A group needs a
+ * working copy so all its operands can be prepared before publication.
  */
-function scan(
-  list: readonly Statement[],
-  seen: Seen,
-  facts: { failsAfterWrite: boolean; written: Set<string> }
-): Seen | undefined {
+function scan(list: readonly Statement[], seen: Seen, facts: SegmentFacts): Seen | undefined {
   let current = seen;
   const merge = (arms: readonly (Seen | undefined)[]): Seen | undefined => {
     const falling = arms.filter((arm): arm is Seen => arm !== undefined);
@@ -322,7 +357,8 @@ function scan(
       effected: falling.some((arm) => arm.effected),
     };
   };
-  for (const item of list) {
+  for (let index = 0; index < list.length; index++) {
+    const item = list[index]!;
     switch (item.kind) {
       case 'write':
         if (current.effected)
@@ -331,13 +367,16 @@ function scan(
         current = { ...current, wrote: true };
         break;
       case 'emit':
-        if (current.effected)
-          throw new Blocked('a path delivers more than one effect', item.source);
+      case 'start':
+      case 'cancel': {
+        if (current.effected) throw new Blocked('a path has separate effect groups', item.source);
+        const effects = effectGroup(list, index);
+        facts.taskEffects ||= effects.some((effect) => effect.kind !== 'emit');
+        if (effects.length > 1 || item.kind !== 'emit') facts.postCommit ??= item.source;
+        index += effects.length - 1;
         current = { ...current, effected: true };
         break;
-      case 'start':
-      case 'cancel':
-        throw new Blocked('the segment schedules a task', item.source);
+      }
       case 'invoke':
         throw new Blocked('an invoked helper was not resolved', item.source);
       case 'fail':
@@ -383,10 +422,8 @@ interface Placed {
 }
 
 /**
- * Write-set scalarization and effect scheduling. Without a later failure a write
- * publishes where it stands. With one, writes go to working copies, and a commit
- * sits before the effect or the successful exit of every path that staged any.
- * An effect ends its path, so no path reaches a join with its effect delivered.
+ * Scalarize the write set and place commits at successful exits. A terminal
+ * group holds its commit together with the effects it prepares before it.
  */
 function place(list: readonly Statement[], start: ReadonlySet<string>, staging: boolean): Placed {
   const out: SegmentStatement[] = [];
@@ -398,7 +435,7 @@ function place(list: readonly Statement[], start: ReadonlySet<string>, staging: 
     const falling = arms.filter((arm) => arm.falls);
     return falling.length ? new Set(falling.flatMap((arm) => [...arm.dirty])) : undefined;
   };
-  for (const item of list) {
+  for (const [index, item] of list.entries()) {
     switch (item.kind) {
       case 'let':
       case 'assign':
@@ -418,10 +455,17 @@ function place(list: readonly Statement[], start: ReadonlySet<string>, staging: 
         }
         break;
       case 'emit':
-        commit(item.source);
-        out.push({ kind: 'emit', source: item.source, target: item.target, value: item.value });
-        // What the source wrote after its effect is pure and unused.
+      case 'start':
+      case 'cancel': {
+        const effects = effectGroup(list, index);
+        if (effects.length === 1 && item.kind === 'emit') {
+          commit(item.source);
+          out.push(item);
+        } else {
+          out.push({ kind: 'post-commit', source: item.source, fields: [...dirty], effects });
+        }
         return { list: out, dirty: new Set(), falls: false };
+      }
       case 'return':
         commit(item.source);
         out.push({ kind: 'return', source: item.source });
@@ -476,6 +520,12 @@ function uses(list: readonly SegmentStatement[], used: Set<string>): void {
       case 'stage':
       case 'emit':
         note(item.value);
+        break;
+      case 'post-commit':
+        for (const effect of item.effects) {
+          if (effect.kind === 'emit') note(effect.value);
+          if (effect.kind === 'start') effect.args.forEach(note);
+        }
         break;
       case 'if':
         note(item.condition);

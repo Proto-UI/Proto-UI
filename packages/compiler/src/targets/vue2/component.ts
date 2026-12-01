@@ -15,7 +15,7 @@ const HOST: TsHost = {
   label: 'Vue',
   modules: {
     vue: ['CreateElement', 'PropType', 'VNode'],
-    '@proto.ui/compiler/support/actions': ['ActionDispatch', 'ActionFailure', 'LiveInputs', 'dispatchAction', 'observeNativeAction'],
+    '@proto.ui/compiler/support/actions': ['ActionDispatch', 'ActionFailure', 'LiveInputs', 'dispatchAction', 'observeNativeAction', 'sendSignals'],
     '@proto.ui/compiler/support/values': [
       'HostValueError', 'InputPresence', 'acceptedInputs', 'missingInput', 'numberFromBits', 'omittedInput', 'ownMember', 'presentInput',
       'readBool', 'readCallback', 'readNumber', 'readObject', 'readText', 'readTokens', 'readUnit', 'sameTokens',
@@ -88,6 +88,8 @@ function onInstance(plan: OptionsPlan, instance: () => ts.Expression = self): En
 }
 
 function segmentHost(plan: OptionsPlan): SegmentHost {
+  const notify = (signal: string, value: ts.Expression) =>
+    call(member(self(), '$emit'), str(hostEvent(plan.program, signal)), value);
   return {
     field: field => fieldValue(plan, field),
     // Vue compares a data property by identity and notifies its readers.
@@ -102,8 +104,9 @@ function segmentHost(plan: OptionsPlan): SegmentHost {
     },
     // Vue reports a listener's failure through its own error handler.
     emit(signal, value) {
-      return [statement(call(member(self(), '$emit'), str(hostEvent(plan.program, signal)), value)), f.createReturnStatement()];
+      return [statement(notify(signal, value)), f.createReturnStatement()];
     },
+    orderedSignal: notify,
   };
 }
 
@@ -219,7 +222,7 @@ function component(plan: OptionsPlan): ts.Statement[] {
   const host = segmentHost(plan);
   for (const [fn, segment] of plan.segments) {
     const action = program.functions.get(fn)!;
-    const printed = printSegment(program, segment, host, action.inputs);
+    const printed = printSegment(program, segment, host, action.inputs, member(self(), plan.owner));
     const run = arrow(printed.readsInputs ? [param('$inputs')] : [], block(printed.body));
     const body: ts.Statement[] = [];
     if (printed.checks.length) body.push(f.createIfStatement(call(member(member(self(), plan.owner), 'active')), block(printed.checks)));

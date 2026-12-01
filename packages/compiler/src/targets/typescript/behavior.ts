@@ -131,7 +131,7 @@ export function inlineExpansion(program: TsProgram, plan: FunctionPlan, expr: Va
 /** A statement of a structured body or of a resolved segment. The two forms share
  * their control constructs and differ in the statements that touch state and effects. */
 export type Printable = Statement | SegmentStatement;
-export type LeafStatement = Extract<Printable, { kind: 'write' | 'emit' | 'invoke' | 'start' | 'cancel' | 'publish' | 'stage' | 'commit' }>;
+export type LeafStatement = Extract<Printable, { kind: 'write' | 'emit' | 'invoke' | 'start' | 'cancel' | 'publish' | 'stage' | 'commit' | 'post-commit' }>;
 
 export function actionFailure(program: TsProgram, reason: string, source: SourceSpan): ts.Statement {
   return f.createThrowStatement(f.createNewExpression(program.use('ActionFailure'), undefined, [str(reason), sourceObject(source)]));
@@ -172,6 +172,12 @@ export function printStructured(
       switch (item.kind) {
         case 'let': case 'assign': case 'write': case 'emit': case 'publish': case 'stage': note(item.value); break;
         case 'invoke': case 'start': for (const arg of item.args) note(arg); break;
+        case 'post-commit':
+          for (const effect of item.effects) {
+            if (effect.kind === 'emit') note(effect.value);
+            if (effect.kind === 'start') effect.args.forEach(note);
+          }
+          break;
         case 'if': note(item.condition); scan(item.then); scan(item.else); break;
         case 'presence': note(item.value); scan(item.present); scan(item.omitted); break;
         case 'match': note(item.value); for (const arm of item.cases) scan(arm.body); break;
@@ -198,7 +204,7 @@ export function printStructured(
         case 'assign':
           out.push(atSource(f.createExpressionStatement(f.createAssignment(id(lookup(item.target.id).name), value(item.value))), item.source));
           break;
-        case 'write': case 'emit': case 'invoke': case 'start': case 'cancel': case 'publish': case 'stage': case 'commit': {
+        case 'write': case 'emit': case 'invoke': case 'start': case 'cancel': case 'publish': case 'stage': case 'commit': case 'post-commit': {
           const printed = leaf(item, value, within);
           if (printed.length) atSource(printed[0]!, item.source);
           out.push(...printed);

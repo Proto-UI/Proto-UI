@@ -15,7 +15,7 @@ const HOST: TsHost = {
   label: 'Vue',
   modules: {
     vue: ['CSSProperties', 'PropType', 'ShallowRef', 'defineComponent', 'h', 'onMounted', 'onUnmounted', 'shallowRef'],
-    '@proto.ui/compiler/support/actions': ['ActionDispatch', 'ActionFailure', 'InputLease', 'LiveInputs', 'dispatchAction', 'observeNativeAction', 'sendSignal'],
+    '@proto.ui/compiler/support/actions': ['ActionDispatch', 'ActionFailure', 'InputLease', 'LiveInputs', 'dispatchAction', 'observeNativeAction', 'sendSignal', 'sendSignals'],
     '@proto.ui/compiler/support/values': [
       'HostValueError', 'InputPresence', 'acceptedInputs', 'missingInput', 'numberFromBits', 'omittedInput', 'ownMember', 'presentInput',
       'readBool', 'readCallback', 'readNumber', 'readObject', 'readText', 'readTokens', 'readUnit', 'sameTokens',
@@ -89,15 +89,16 @@ function published(plan: VuePlan): Environment {
 
 function segmentHost(plan: VuePlan): SegmentHost {
   const { program } = plan;
+  const listener = (signal: string) => member(id('$inputs'), program.callbacks.get(signal)!);
   return {
     field: field => fieldOf(plan, self(), field),
     // Vue compares a ref's value by Object.is and notifies its readers.
     notifies: () => true,
     write: (field, value) => [f.createExpressionStatement(f.createAssignment(fieldOf(plan, self(), field), value))],
     emit(signal, value) {
-      const listener = member(id('$inputs'), program.callbacks.get(signal)!);
-      return [f.createReturnStatement(call(program.use('sendSignal'), listener, value))];
+      return [f.createReturnStatement(call(program.use('sendSignal'), listener(signal), value))];
     },
+    orderedSignal: (signal, value) => call(listener(signal), value),
   };
 }
 

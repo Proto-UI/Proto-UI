@@ -17,7 +17,12 @@ import {
   authoredCreatedSource,
   authoredSource,
 } from './fixtures/authoring-source.mjs';
-import { controlledSelection, resumedFailure, settledLedger } from './fixtures/backend-programs.ts';
+import {
+  controlledSelection,
+  orderedSignalLedger,
+  resumedFailure,
+} from './fixtures/backend-programs.ts';
+import { assertOrderedLedger } from './fixtures/ordered-ledger-host.mjs';
 
 const require = createRequire(import.meta.url);
 const compiler = fileURLToPath(new URL('../', import.meta.url));
@@ -36,7 +41,7 @@ test('Vue 2 prints resolved segments in the Options API and observes the shared 
     await mkdir(path.dirname(destination), { recursive: true });
     await symlink(source, destination, 'dir');
   }
-  const ledger = emitVue2(settledLedger());
+  const ledger = emitVue2(orderedSignalLedger());
   // State is `data`, an action is a method, and nothing comes from React or the
   // Composition API, which Vue 2.6 does not have.
   assert.match(ledger, /Vue\.extend/);
@@ -136,6 +141,10 @@ test('Vue 2 prints resolved segments in the Options API and observes the shared 
     );
   }
   assert.deepEqual(JSON.parse(JSON.stringify(seen)), trace.expected);
+  assert.deepEqual(errors, []);
+  await t.test('ordered signals observe committed state before a queued reentry', () =>
+    assertOrderedLedger(page)
+  );
   assert.deepEqual(errors, []);
 
   await t.test(

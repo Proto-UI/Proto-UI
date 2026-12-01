@@ -5,7 +5,7 @@ import { ControlledToggle } from './ControlledToggle';
 import { Ledger, type LedgerHandle } from './Ledger';
 import { SynchronousCreated } from './SynchronousCreated';
 
-type Action = 'apply' | 'bump' | 'reset' | 'silent' | 'guarded';
+type Action = 'apply' | 'bump' | 'reset' | 'silent' | 'guarded' | 'ordered';
 declare const LEDGER_PROPS: { allowed: string; next: string; locked: boolean; initial: string };
 const events: unknown[][] = [];
 const controlledRequests: Array<[boolean, boolean]> = [];
@@ -39,6 +39,10 @@ const root = new Vue({
             reenter = false;
             const nested = current.silent();
             events.push(['nested', nested.status, current.count]);
+          },
+          audit: (value: number) => {
+            const current = handle();
+            events.push(['audit', value, current.value, current.count]);
           },
         },
       }),

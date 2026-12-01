@@ -19,6 +19,8 @@ export interface SegmentHost {
   notifies(id: string): boolean;
   /** Deliver a signal and return the action's result. */
   emit(signal: string, value: ts.Expression): ts.Statement[];
+  /** Deliver a prepared signal using the current live inputs. */
+  orderedSignal?(signal: string, value: ts.Expression): ts.Expression;
 }
 
 export interface PrintedSegment {
@@ -45,7 +47,7 @@ function publish(program: TsProgram, host: SegmentHost, field: string, next: ts.
 }
 
 /** Print the statements of one resolved action segment. Inputs are read from `$inputs`. */
-export function printSegment(program: TsProgram, segment: ResolvedSegment, host: SegmentHost, readsInputs: boolean): PrintedSegment {
+export function printSegment(program: TsProgram, segment: ResolvedSegment, host: SegmentHost, readsInputs: boolean, lease: ts.Expression): PrintedSegment {
   const scope = program.names.scope();
   const names = new Map<string, LocalBinding>();
   const parameters = segment.params.map(binding => {
@@ -82,6 +84,23 @@ export function printSegment(program: TsProgram, segment: ResolvedSegment, host:
       case 'emit':
         emits = true;
         return host.emit(item.target, value(item.value));
+      case 'post-commit': {
+        const prepared: ts.Statement[] = [];
+        const orderedSignal = host.orderedSignal;
+        if (!orderedSignal) throw new Error('The host does not print ordered signals.');
+        const signals = item.effects.map(effect => {
+          if (effect.kind !== 'emit') throw new Error('The host does not print task effects.');
+          const payload = within.take('payload');
+          const capture = constDecl(payload, value(effect.value));
+          prepared.push(prepared.length ? atSource(capture, effect.source) : capture);
+          return arrow([param('$inputs')], orderedSignal(effect.target, id(payload)));
+        });
+        return [
+          ...prepared,
+          ...item.fields.flatMap(field => publish(program, host, field, id(staged.get(field)!), within)),
+          f.createReturnStatement(call(program.use('sendSignals'), lease, ...signals)),
+        ];
+      }
       default:
         throw new Error(`A resolved segment holds no ${item.kind}.`);
     }
@@ -109,7 +128,7 @@ export function declareSegmentAction(
   lease: ts.Expression,
 ): ts.Statement {
   const action = program.functions.get(fn)!;
-  const printed = printSegment(program, segment, host, action.inputs);
+  const printed = printSegment(program, segment, host, action.inputs, lease);
   const entry: ts.Statement[] = [];
   if (printed.checks.length) entry.push(f.createIfStatement(call(member(lease, 'active')), block(printed.checks)));
   const run = arrow(printed.readsInputs ? [param('$inputs')] : [], block(printed.body));

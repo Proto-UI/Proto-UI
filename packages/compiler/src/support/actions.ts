@@ -156,20 +156,36 @@ export class SignalQueue<Inputs> {
   }
 
   deliver(lease: InputLease<Inputs>, errors: unknown[] | undefined): unknown[] | undefined {
-    if (!this.#effects) return errors;
-    for (const effect of this.#effects) {
-      if (!lease.active()) {
-        (errors ??= []).push(new DisposedInstanceError());
-        break;
-      }
-      try {
-        effect(lease.read());
-      } catch (error) {
-        (errors ??= []).push(error);
-      }
-    }
-    return errors;
+    return this.#effects ? deliverEffects(lease, this.#effects, errors) : errors;
   }
+}
+
+function deliverEffects<Inputs>(
+  lease: InputLease<Inputs>,
+  effects: readonly ((inputs: Inputs) => void)[],
+  errors: unknown[] | undefined
+): unknown[] | undefined {
+  for (const effect of effects) {
+    if (!lease.active()) {
+      (errors ??= []).push(new DisposedInstanceError());
+      break;
+    }
+    try {
+      effect(lease.read());
+    } catch (error) {
+      (errors ??= []).push(error);
+    }
+  }
+  return errors;
+}
+
+/** The printer has already captured the payloads and published the writes. */
+export function sendSignals<Inputs>(
+  lease: InputLease<Inputs>,
+  ...signals: readonly ((inputs: Inputs) => void)[]
+): ActionResult {
+  const errors = deliverEffects(lease, signals, undefined);
+  return errors ? { status: 'effect-failed', errors } : committed;
 }
 
 /** Deliver the one effect of a segment whose writes are already published. A
