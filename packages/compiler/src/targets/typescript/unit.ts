@@ -16,6 +16,7 @@ export interface TsHost {
   readonly defaults?: Readonly<Record<string, string>>;
   readonly locals: readonly string[];
   readonly reservedProps: readonly string[];
+  readonly propName?: (name: string) => string;
 }
 
 interface BodyNames { component: string; propsType: string; projectionType: string; handleType: string }

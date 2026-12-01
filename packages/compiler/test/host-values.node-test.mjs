@@ -76,10 +76,14 @@ function numericProbe() {
   };
 }
 
-function boundaryProbe() {
+function boundaryProbe(label) {
   return {
     ...component('Boundary'),
-    props: [binding('label', 'text'), binding('flag', 'bool'), binding('tokens', 'tokens')],
+    props: [
+      { ...binding('label', 'text'), name: label },
+      binding('flag', 'bool'),
+      binding('tokens', 'tokens'),
+    ],
     fields: [{ kind: 'state', binding: binding('captured', 'tokens'), init: 'captureTokens' }],
     projections: [
       { name: 'label', fn: 'caption' },
@@ -152,11 +156,11 @@ const probe = `
     numeric.dispose();
     const invalid = [];
     for (const props of [
-      { label: 'bad\\uD800', flag: true, tokens: ['a'] },
-      { label: 1, flag: true, tokens: ['a'] },
-      { label: 'valid', flag: '', tokens: ['a'] },
-      { label: 'valid', flag: true, tokens: ['has space'] },
-      { label: null, flag: true, tokens: ['a'] },
+      { [labelProp]: 'bad\\uD800', flag: true, tokens: ['a'] },
+      { [labelProp]: 1, flag: true, tokens: ['a'] },
+      { [labelProp]: 'valid', flag: '', tokens: ['a'] },
+      { [labelProp]: 'valid', flag: true, tokens: ['has space'] },
+      { [labelProp]: null, flag: true, tokens: ['a'] },
     ]) {
       let mounted;
       try { mounted = mount(Boundary, props); void mounted.handle.label; invalid.push('accepted'); }
@@ -164,7 +168,7 @@ const probe = `
       finally { mounted?.dispose(); }
     }
     const tokens = ['a'];
-    const valid = mount(Boundary, { label: 'A\\u{1f642}e\\u0301', flag: true, tokens });
+    const valid = mount(Boundary, { [labelProp]: 'A\\u{1f642}e\\u0301', flag: true, tokens });
     const captured = valid.handle.tokens;
     tokens.push('b');
     const snapshot = { label: valid.handle.label, tokens: [...valid.handle.tokens], frozen: Object.isFrozen(captured) };
@@ -196,7 +200,10 @@ test('native segment hosts preserve value domains, signed zero and owned snapsho
       }
       const files = ['Numeric.ts', 'Boundary.ts'].map((name) => path.join(hostDirectory, name));
       await writeFile(files[0], emit(numericProbe()));
-      await writeFile(files[1], emit(boundaryProbe()));
+      await writeFile(
+        files[1],
+        emit(boundaryProbe(target === 'web-components' ? 'label' : 'visible-label'))
+      );
       const diagnostics = ts.getPreEmitDiagnostics(
         ts.createProgram(files, {
           target: ts.ScriptTarget.ES2022,
@@ -215,9 +222,12 @@ test('native segment hosts preserve value domains, signed zero and owned snapsho
         []
       );
       const app = path.join(hostDirectory, 'app.ts');
+      const labelProp = { vue2: 'visibleLabel', vue3: 'visible-label', 'web-components': 'label' }[
+        target
+      ];
       await writeFile(
         app,
-        `import { Numeric } from './Numeric'; import { Boundary } from './Boundary';\n${hostSetup[target]}\n${probe}`
+        `import { Numeric } from './Numeric'; import { Boundary } from './Boundary';\nconst labelProp = ${JSON.stringify(labelProp)};\n${hostSetup[target]}\n${probe}`
       );
       const bundled = await build({
         entryPoints: [app],

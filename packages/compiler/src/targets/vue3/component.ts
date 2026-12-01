@@ -9,7 +9,8 @@ import type { TsProgram } from '../typescript/program.ts';
 import { declareSegmentAction, type SegmentHost } from '../typescript/segments.ts';
 import { hasInputs, publicParameters, readAppearanceInput, readHostInput } from '../typescript/surface.ts';
 import type { TsHost } from '../typescript/unit.ts';
-import { inputsType, propOptions, publicTypes, type StyleType } from '../vue/common.ts';
+import { unsupportedHostName } from '../validation/diagnostic.ts';
+import { inputsType, propOptions, publicTypes, vuePropName, type StyleType } from '../vue/common.ts';
 
 const HOST: TsHost = {
   target: 'vue3',
@@ -24,7 +25,8 @@ const HOST: TsHost = {
     ],
   },
   locals: ['$props', '$self', '$inputs', '$emit', '$expose', '$read', '$published', '$owner', '$handle', '$before', '$after', ...NATIVE_TASK_LOCALS],
-  reservedProps: ['key', 'ref', 'ref_for', 'ref_key', 'class', 'style', 'is', 'slot'],
+  reservedProps: ['key', 'ref', 'ref_for', 'ref_key', 'class', 'style', 'is', 'slot', 'onVnodeBeforeMount', 'onVnodeMounted', 'onVnodeBeforeUpdate', 'onVnodeUpdated', 'onVnodeBeforeUnmount', 'onVnodeUnmounted'],
+  propName: vuePropName,
 };
 
 /**
@@ -47,6 +49,11 @@ const self = () => id('$self');
 const cssProperties: StyleType = program => program.useType('CSSProperties');
 
 function planVue(program: TsProgram, segments: ReadonlyMap<string, ResolvedSegment>): VuePlan {
+  for (const prop of program.ir.props) {
+    if (prop.name.startsWith('$')) {
+      unsupportedHostName(HOST.target, prop.name, prop.source, 'Vue 3 reserves $-prefixed prop names.', [prop.id]);
+    }
+  }
   const names = new Names();
   const members = new Map<string, string>();
   for (const { binding } of program.ir.fields) members.set(binding.id, names.take(program.fieldKeys.get(binding.id)!));
@@ -110,7 +117,7 @@ function segmentHost(plan: VuePlan): SegmentHost {
 function readInputs(plan: VuePlan, emitters: ReadonlyMap<string, string>): ts.Expression {
   const { program } = plan;
   const items: ts.ObjectLiteralElementLike[] = program.ir.props.map(prop => {
-    const raw = member(id('$props'), prop.name);
+    const raw = member(id('$props'), vuePropName(prop.name));
     return property(prop.name, readHostInput(program, prop, raw));
   });
   for (const signal of program.ir.signals) {

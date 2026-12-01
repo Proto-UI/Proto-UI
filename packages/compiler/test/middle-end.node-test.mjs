@@ -700,7 +700,54 @@ test('a signal takes the event spelling of its host, and two signals cannot shar
   );
 });
 
-function constructVue2(ir) {
+test('Vue prop diagnostics use the spelling that the host actually reads', async (t) => {
+  const component = (props) => `
+    import { definePrototype } from '@proto.ui/core/authoring';
+    export default definePrototype({ name: 'panel', setup(def) {
+      def.props.define(${props});
+      return view => view.el('span', {}, []);
+    } });
+  `;
+  const duplicate = await produce(
+    t,
+    component(`{ 'visible-label': { type: 'string' }, visibleLabel: { type: 'string' } }`)
+  );
+  for (const emit of [emitVue2, emitVue3]) {
+    assert.throws(
+      () => emit(duplicate.ir),
+      (error) =>
+        error.code === 'host-name' &&
+        error.source.file.endsWith('entry.ts') &&
+        error.bindings.length === 2
+    );
+  }
+
+  const reserved = await produce(t, component(`{ '$label': { type: 'string' } }`));
+  assert.throws(
+    () => emitVue3(reserved.ir),
+    (error) =>
+      error.code === 'host-name' &&
+      error.source.file.endsWith('entry.ts') &&
+      /\$label/.test(error.message)
+  );
+  assert.doesNotThrow(() => emitVue2(reserved.ir));
+
+  const hook = await produce(t, component(`{ 'on-vnode-mounted': { type: 'string' } }`));
+  assert.throws(() => emitVue3(hook.ir), {
+    code: 'host-name',
+    source: hook.ir.props[0].source,
+  });
+
+  const unstable = await produce(t, component(`{ 'visible--label': { type: 'string' } }`));
+  for (const emit of [emitVue2, emitVue3]) {
+    assert.throws(() => emit(unstable.ir), {
+      code: 'host-name',
+      source: unstable.ir.props[0].source,
+    });
+  }
+});
+
+function constructVue2(ir, options) {
   const { outputText } = ts.transpileModule(emitVue2(ir), {
     compilerOptions: {
       target: ts.ScriptTarget.ES2022,
@@ -714,7 +761,7 @@ function constructVue2(ir) {
     module,
     module.exports
   );
-  return new module.exports.Panel();
+  return new module.exports.Panel(options);
 }
 
 test('Vue 2 action aliases stay on the handle without replacing native events', async (t) => {
@@ -788,4 +835,49 @@ test('Vue 2 proxies reserved state names and runs a hidden creation action witho
   vm.$mount();
   assert.equal(vm.handle.ready, true);
   assert.equal(vm.handle.count, 1);
+});
+
+test('Vue 2 refuses props that would replace native instance members', async (t) => {
+  const protectedNames = ['$emit', '_data', '$destroy', '-_data'];
+  for (const name of [...protectedNames, 'text', '$name', '_name', 'some-prop']) {
+    await t.test(name, async (t) => {
+      const prop = JSON.stringify(name);
+      const { ir } = await produce(
+        t,
+        `
+        import { definePrototype } from '@proto.ui/core/authoring';
+        export default definePrototype({ name: 'panel', setup(def) {
+          const props = def.props.define({ ${prop}: { type: 'string', default: 'authored default' } });
+          const state = def.state.define<string>('someProp', { initialize: () => 'own state' });
+          const requested = def.expose.event<string>('requested');
+          const publish = def.action('publish', run => { run.emit(requested, run.get(props[${prop}])); });
+          def.expose.action('publish', publish);
+          def.expose.state('input', props[${prop}]);
+          def.expose.state('state', state);
+          return view => view.el('span', {}, []);
+        } });
+      `
+      );
+      const [binding] = ir.props;
+      assert.equal(binding.name, name);
+      if (protectedNames.includes(name)) {
+        assert.throws(() => emitVue2(ir), {
+          code: 'host-name',
+          category: 'backend-missing',
+          source: binding.source,
+          bindings: [binding.id],
+        });
+        return;
+      }
+      const hostName = name === 'some-prop' ? 'someProp' : name;
+      const vm = constructVue2(ir, { propsData: { [hostName]: 'consumer input' } });
+      t.after(() => vm.$destroy());
+      const signals = [];
+      vm.$on('requested', (value) => signals.push(value));
+      assert.equal(vm.handle.input, 'consumer input');
+      assert.equal(vm.handle.state, 'own state');
+      assert.equal(vm.handle.publish().status, 'committed');
+      assert.deepEqual(signals, ['consumer input']);
+    });
+  }
 });

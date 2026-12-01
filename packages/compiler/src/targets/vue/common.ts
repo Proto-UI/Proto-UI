@@ -1,11 +1,16 @@
 import ts from 'typescript';
 import type { InputBinding } from '../component-ir.ts';
+import { unsupportedHostName } from '../validation/diagnostic.ts';
 import { arrow, atSource, f, id, object, param, property, signature, typeRef, valueType } from '../typescript/ast.ts';
 import type { TsProgram } from '../typescript/program.ts';
 import { fixedCheck, hasInputs, publicParameters } from '../typescript/surface.ts';
 
 /** What the appearance callback returns on this version of Vue. */
 export type StyleType = (program: TsProgram) => ts.TypeNode;
+
+export function vuePropName(name: string): string {
+  return name.replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase());
+}
 
 /** The public types a consumer names: the projection and the exposed handle. */
 export function publicTypes(program: TsProgram): ts.Statement[] {
@@ -72,7 +77,13 @@ function propOption(program: TsProgram, prop: InputBinding): ts.Expression {
 
 /** The `props` option: every declared prop, and the appearance callback where the component projects state. */
 export function propOptions(program: TsProgram, style: StyleType): ts.PropertyAssignment[] {
-  const props = program.ir.props.map(prop => atSource(property(prop.name, propOption(program, prop)), prop.source));
+  const props = program.ir.props.map(prop => {
+    const name = vuePropName(prop.name);
+    if (vuePropName(name) !== name) {
+      unsupportedHostName(program.unit.host.target, prop.name, prop.source, 'Vue would normalize this name again. Give the public input a stable prop name.', [prop.id]);
+    }
+    return atSource(property(name, propOption(program, prop)), prop.source);
+  });
   if (program.ir.projections.length) {
     const type = f.createAsExpression(id('Function'), program.useType('PropType', appearanceType(program, style)));
     props.push(property('appearance', object([property('type', type), property('default', id('undefined'))])));
