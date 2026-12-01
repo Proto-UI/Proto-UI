@@ -324,7 +324,24 @@ implementations:
       - Structuring recovers early return, presence and match from the CFG. React output for an authored chip and a controlled toggle has no labeled block and renders the same markup as the reference lowering.
       - Each of the five target descriptions realizes every capability and gives a reason exactly when a realization is not native.
       - One analysis reports reached behaviors with their read, write and effect sets through callees. The React printer reads it; the Rust generator still derives the same facts itself.
+      - Segment resolution settles a synchronous action segment at compile time. It uses working copies when a failure can follow a write and publishes in place otherwise, places one effect after the commit, and gives a reason for a segment it does not cover.
       - This entry covers these parts of CASE-NATIVE only. Host state, the size, allocation and update measurements and the handwritten baselines are not implemented, and no generated-consumer route is marked passing.
+  - id: react-host-state
+    kind: runtime-test
+    status: active
+    path: packages/compiler/test/host-state-react.node-test.mjs
+    required: false
+    consumesCases:
+      [
+        T-COMPILER-FOUNDATION-0001-CASE-NATIVE,
+        T-COMPILER-FOUNDATION-0001-CASE-COMMIT,
+        T-COMPILER-FOUNDATION-0001-CASE-REENTRY,
+      ]
+    notes:
+      - One action trace runs against the host-state lowering and the reference lowering in Chromium. Results, published values read inside a listener, delivered events and the DOM are equal, and the trace is also stated on its own.
+      - It covers writes published together before the event, a failure that discards the writes before it, a helper sharing its caller's segment, a segment that always fails, a write without an effect, an early return and a dispatch issued from a listener.
+      - The generated module keeps state in React and holds no draft, effect queue or store. It still dispatches through the shared action queue, reads inputs through the lease and validates them at run time, so CASE-NATIVE is met in part.
+      - This entry covers one direct-IR component on React. It does not mark the react-generated-consumer route passing.
   - id: shared-source-consumers
     kind: workspace-check
     status: missing
@@ -366,4 +383,7 @@ revisions:
   - version: 0.4.0
     change: revised
     summary: Register the middle-end pass tests as an active route for part of CASE-NATIVE and state that an active route records only the subset its notes name.
+  - version: 0.4.0
+    change: revised
+    summary: Register the React host-state trace test as an active route for parts of CASE-NATIVE, CASE-COMMIT and CASE-REENTRY.
 tags: [compiler, language, foundation, conformance, transaction, async, context]

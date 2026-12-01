@@ -1,0 +1,84 @@
+import { createRef, StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { flushSync } from 'react-dom';
+import { Ledger as Reference, type LedgerHandle, type LedgerProps } from './LedgerReference';
+import { Ledger as Optimized } from './LedgerOptimized';
+
+type Action = 'apply' | 'bump' | 'reset' | 'silent' | 'guarded';
+type Outcome = ReturnType<LedgerHandle['silent']>;
+const variant = (Component: typeof Reference) => ({
+  Component,
+  handle: createRef<LedgerHandle>(),
+  events: [] as unknown[][],
+  reenter: false,
+});
+const variants = { reference: variant(Reference), optimized: variant(Optimized) };
+type Name = keyof typeof variants;
+let props: Omit<LedgerProps, 'ref' | 'onChanged' | 'appearance'> = {
+  allowed: 'b',
+  next: 'b',
+  locked: false,
+  initial: 'a',
+};
+const root = createRoot(document.getElementById('app')!);
+
+function render() {
+  flushSync(() => root.render(
+    <StrictMode>
+      {(Object.keys(variants) as Name[]).map((name) => {
+        const current = variants[name];
+        return (
+          <section id={name} key={name}>
+            <current.Component ref={current.handle} {...props} onChanged={(value) => {
+              const handle = current.handle.current!;
+              // A listener reads what the segment published, before React renders.
+              current.events.push(['changed', value, handle.value, handle.count]);
+              if (!current.reenter) return;
+              current.reenter = false;
+              const nested = handle.silent();
+              current.events.push(['nested', nested.status, handle.count]);
+            }} />
+          </section>
+        );
+      })}
+    </StrictMode>
+  ));
+}
+
+function observe(name: Name, result?: unknown[]) {
+  const current = variants[name];
+  const handle = current.handle.current!;
+  const button = document.querySelector<HTMLButtonElement>(`#${name} button`)!;
+  return {
+    result,
+    value: handle.value,
+    count: handle.count,
+    text: button.textContent,
+    tone: button.className,
+    disabled: button.disabled,
+    events: current.events.map((event) => [...event]),
+  };
+}
+
+const trace = {
+  snapshot: (name: Name) => observe(name),
+  props(change: Partial<typeof props>) { props = { ...props, ...change }; render(); },
+  reenter(name: Name) { variants[name].reenter = true; },
+  call(name: Name, action: Action | 'rename', label?: string) {
+    let result: unknown[] = [];
+    flushSync(() => {
+      const handle = variants[name].handle.current!;
+      const outcome: Outcome = action === 'rename' ? handle.rename(label!) : handle[action]();
+      result = outcome.status === 'failed' ? [outcome.status, outcome.reason] : [outcome.status];
+    });
+    return observe(name, result);
+  },
+  click(name: Name) {
+    flushSync(() => document.querySelector<HTMLButtonElement>(`#${name} button`)!.click());
+    return observe(name);
+  },
+};
+
+declare global { interface Window { ledgerTrace: typeof trace } }
+window.ledgerTrace = trace;
+render();
