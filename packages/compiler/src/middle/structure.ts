@@ -3,6 +3,7 @@ import {
   INLINE_VALUE_NODES,
   mapValue,
   orderedBlocks,
+  separateBlockBindings,
   successors,
   valueNodes,
   visitValue,
@@ -65,7 +66,7 @@ function negate(condition: Value): Value {
  * keeps the block form. Every reached block is emitted exactly once.
  */
 export function structureBehavior(fn: Behavior): StructuredBody | undefined {
-  const order = orderedBlocks(fn);
+  const order = orderedBlocks(separateBlockBindings(fn));
   if (order.some((block) => block.end.kind === 'await')) return undefined;
   const byId = new Map(order.map((block) => [block.id, block]));
   const position = new Map(order.map((block, index) => [block.id, index]));

@@ -56,9 +56,9 @@ async function produce(t, source) {
   assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
   return {
     ir: result.component,
-    async render(name, options, props) {
+    async render(name, options, props, ir = result.component) {
       const target = path.join(root, name);
-      await writeFile(target, emitReact(result.component, options));
+      await writeFile(target, emitReact(ir, options));
       const { Panel } = await import(pathToFileURL(target).href);
       return renderToStaticMarkup(createElement(Panel, props));
     },
@@ -215,6 +215,86 @@ test('control-flow simplification folds a literal branch and merges the block it
   assert.equal(result.blocks.length, 1);
   assert.equal(result.blocks[0].end.kind, 'return');
   assert.doesNotThrow(() => validateComponent(simplified));
+});
+
+test('block-local bindings survive both jump merging and branch structuring', async (t) => {
+  const { ir, render } = await produce(
+    t,
+    `
+    import { definePrototype } from '@proto.ui/core/authoring';
+    export default definePrototype({ name: 'label', setup(def) {
+      const props = def.props.define({ preferred: { type: 'boolean', default: false } });
+      const text = def.derive('text', () => 'unused');
+      return view => view.el('span', {}, [view.get(text)]);
+    } });`
+  );
+  const textId = ir.view.children[0].value;
+  const original = ir.behaviors.find((fn) => fn.binding.id === textId);
+  const source = original.binding.source;
+  const binding = (id) => ({ id, name: id, type: 'text', source });
+  const local = (id) => ({ kind: 'local', id });
+  const text = (value) => ({ kind: 'text', value });
+  const letValue = (id, value) => ({ kind: 'let', source, binding: binding(id), value });
+  const block = (id, end, instructions = [], params = []) => ({ id, end, instructions, params });
+  const ret = (value) => ({ kind: 'return', source, value });
+  const withBlocks = (blocks, dependencies = []) => ({
+    ...ir,
+    behaviors: ir.behaviors.map((fn) =>
+      fn === original ? { ...fn, entry: 'entry', dependencies, blocks } : fn
+    ),
+  });
+  const jump = withBlocks([
+    block('entry', { kind: 'jump', source, to: { block: 'next', args: [local('label')] } }, [
+      letValue('label', text('first')),
+    ]),
+    block(
+      'next',
+      ret({ kind: 'binary', op: 'concat', left: local('label#0'), right: local('label') }),
+      [letValue('label', text(' second'))],
+      [binding('label#0')]
+    ),
+  ]);
+  const preferred = ir.props.find((prop) => prop.name === 'preferred').id;
+  const branch = withBlocks(
+    [
+      block('entry', {
+        kind: 'branch',
+        source,
+        condition: { kind: 'prop', id: preferred },
+        yes: { block: 'yes', args: [] },
+        no: { block: 'no', args: [] },
+      }),
+      block('yes', ret(local('label')), [
+        letValue('first', text('yes')),
+        letValue('label', local('first')),
+      ]),
+      block('no', ret(local('label')), [
+        letValue('second', text('no')),
+        letValue('label', local('second')),
+      ]),
+    ],
+    [preferred]
+  );
+  const cases = [
+    ['jump', jump, {}, 'first second'],
+    ['yes branch', branch, { preferred: true }, 'yes'],
+    ['no branch', branch, { preferred: false }, 'no'],
+  ];
+  for (const [index, [name, component, props, expected]] of cases.entries()) {
+    await t.test(name, async () => {
+      assert.doesNotThrow(() => validateComponent(component));
+      assert.equal(
+        await render(`local-reference-${index}.ts`, { reference: true }, props, component),
+        `<span>${expected}</span>`
+      );
+      assert.equal(
+        await render(`local-optimized-${index}.ts`, {}, props, component),
+        `<span>${expected}</span>`
+      );
+    });
+  }
+  const merged = lower(jump, TARGETS.gpui).ir.behaviors.find((fn) => fn.binding.id === textId);
+  assert.equal(merged.blocks.length, 1);
 });
 
 test('structuring recovers early returns and a match, and removes copies that only crossed a block', async (t) => {

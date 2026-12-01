@@ -1,5 +1,6 @@
 import type {
   Behavior,
+  Binding,
   Block,
   ComponentBody,
   ComponentIR,
@@ -225,6 +226,60 @@ export function mapBehaviorValues(fn: Behavior, map: (value: Value) => Value): B
       : { ...block, instructions, end };
   });
   return blocks === fn.blocks ? fn : { ...fn, blocks };
+}
+
+/** The CFG scopes locals to their block. Give distinct bindings distinct IDs
+ * before a pass merges blocks or emits them into one structured body. */
+export function separateBlockBindings(fn: Behavior): Behavior {
+  const occupied = new Set(fn.params.map((binding) => binding.id));
+  let repeated = false;
+  const reserve = ({ id }: Binding) => {
+    if (occupied.has(id)) repeated = true;
+    occupied.add(id);
+  };
+  for (const block of fn.blocks) {
+    for (const param of block.params) reserve(param);
+    for (const op of block.instructions) if (op.kind === 'let') reserve(op.binding);
+  }
+  if (!repeated) return fn;
+
+  const seen = new Set(fn.params.map((binding) => binding.id));
+  let suffix = 0;
+  const blocks = fn.blocks.map((block) => {
+    const renamed = new Map<string, string>();
+    const rename = (binding: Binding): Binding => {
+      if (!seen.has(binding.id)) {
+        seen.add(binding.id);
+        return binding;
+      }
+      let id: string;
+      do {
+        id = `${binding.id}#${suffix++}`;
+      } while (occupied.has(id));
+      occupied.add(id);
+      renamed.set(binding.id, id);
+      return { ...binding, id };
+    };
+    const params = mapList(block.params, rename);
+    const instructions = mapList(block.instructions, (op) => {
+      if (op.kind !== 'let') return op;
+      const binding = rename(op.binding);
+      return binding === op.binding ? op : { ...op, binding };
+    });
+    if (!renamed.size) return block;
+
+    const local = (value: Value): Value => {
+      const id = value.kind === 'local' ? renamed.get(value.id) : undefined;
+      return id === undefined ? value : { kind: 'local', id };
+    };
+    return {
+      ...block,
+      params,
+      instructions: mapList(instructions, (op) => mapInstruction(op, local)),
+      end: mapTerminator(block.end, local),
+    };
+  });
+  return { ...fn, blocks };
 }
 
 /** Apply one rewrite to every component body of a unit. */
