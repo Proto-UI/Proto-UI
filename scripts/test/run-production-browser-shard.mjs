@@ -1,6 +1,11 @@
 import { spawnSync } from 'node:child_process';
 import process from 'node:process';
-import { corepackInvocation, PRODUCTION_BOOTSTRAP_NAVBAR_SUITE, PRODUCTION_BROWSER_SUITES } from './runtime-test-plan.mjs';
+import {
+  corepackInvocation,
+  OPT_IN_PRODUCTION_BROWSER_OWNERS,
+  PRODUCTION_BOOTSTRAP_NAVBAR_SUITE,
+  PRODUCTION_BROWSER_SUITES,
+} from './runtime-test-plan.mjs';
 
 const SEARCH_PRODUCTION_SUITE =
   'apps/www/src/content/docs/zh-cn/site-search-production.browser.test.ts';
@@ -14,7 +19,10 @@ export function selectProductionBrowserShard(shardIndex, shardTotal) {
   }
   const suites = PRODUCTION_BROWSER_SUITES.filter((suite) => suite !== SEARCH_PRODUCTION_SUITE);
   return suites.filter(
-    (suite, index) => index % shardTotal === shardIndex - 1 && suite !== PRODUCTION_BOOTSTRAP_NAVBAR_SUITE
+    (suite, index) =>
+      index % shardTotal === shardIndex - 1 &&
+      suite !== PRODUCTION_BOOTSTRAP_NAVBAR_SUITE &&
+      !Object.hasOwn(OPT_IN_PRODUCTION_BROWSER_OWNERS, suite)
   );
 }
 
