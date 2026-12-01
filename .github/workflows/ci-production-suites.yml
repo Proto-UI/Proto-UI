@@ -21,7 +21,6 @@ jobs:
             ref: acf4f7b8c3dbdddcabf412c08794499ae6d2b303
     env:
       CANDIDATE_SHA: ${{ matrix.case.ref }}
-      PUI_LIQUID_CARD_EVIDENCE_DIR: ${{ runner.temp }}/base-gallery
     steps:
       - uses: actions/checkout@v4
         with:
@@ -39,6 +38,7 @@ jobs:
           test -x "$chrome"
           "$chrome" --version
           echo "CHROME_PATH=$chrome" >> "$GITHUB_ENV"
+          echo "PUI_LIQUID_CARD_EVIDENCE_DIR=$RUNNER_TEMP/base-gallery" >> "$GITHUB_ENV"
           echo 'Installed system font matches for Chinese:'
           fc-list :lang=zh family | sort -u
       - name: Prepare locked workspace
