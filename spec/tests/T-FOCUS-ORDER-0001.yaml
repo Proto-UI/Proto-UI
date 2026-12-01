@@ -4,8 +4,8 @@ title: Focus navigation order from the host
 status: draft
 since: 0.3.0-alpha.1
 lifecycleRationale:
-  en: 'Draft with HC-FOCUS-ORDER-0001: module and four-Web evidence is joined by bounded GPUI peer, host and horizontal T0 Tabs cases. Cross-tree Web order and broader non-Web/profile admission remain open.'
-  zh-CN: '与 HC-FOCUS-ORDER-0001 同为 draft：在模块和四个 Web Adapter 证据之外，补充有界 GPUI peer、宿主和横向 T0 Tabs 用例。跨树的 Web 顺序与更广的非 Web/profile 准入仍待定。'
+  en: 'The draft follows HC-FOCUS-ORDER-0001. Module and four-Web evidence is joined by bounded GPUI peer and host cases, horizontal T0 Tabs and vertical T0 Tabs in manual activation mode. Cross-tree Web order and broader non-Web evidence and profile admission remain open.'
+  zh-CN: '本测试与 HC-FOCUS-ORDER-0001 同为 draft。在模块和四个 Web Adapter 证据之外，覆盖有界 GPUI peer、宿主顺序发布、横向 T0 Tabs 和手动激活模式下的竖向 T0 Tabs。跨树的 Web 顺序、更广的非 Web 证据与 profile 准入仍待定。'
 summary: Module, four-Web and bounded GPUI/T0 evidence for whole host order and registration fallback.
 cases:
   - id: T-FOCUS-ORDER-0001-CASE-HOST-ORDER
@@ -28,6 +28,17 @@ cases:
     title: Horizontal GPUI Tabs roving follows the delivered surface-tree order when registration order differs
     covers: [M-FOCUS-0001-F, HC-FOCUS-ORDER-0001-A, HC-FOCUS-ORDER-0001-D]
     expectation: gpui-horizontal-roving-follows-delivered-whole-session-order
+  - id: T-FOCUS-ORDER-0001-CASE-GPUI-VERTICAL-KEYS
+    title: Vertical GPUI Tabs in manual mode follow placed surface order on Up and Down while keeping selection and ignoring Left and Right
+    covers:
+      - M-FOCUS-0001-F
+      - HC-FOCUS-ORDER-0001-A
+      - HC-FOCUS-ORDER-0001-D
+      - P-BASE-TABS-LIST-ORIENTATION-KEYS
+      - P-BASE-TABS-LIST-A11Y-ROLE
+      - P-BASE-TABS-LIST-A11Y-ORIENTATION
+      - P-BASE-TABS-TRIGGER-MANUAL-FOCUS-STABLE
+    expectation: gpui-vertical-manual-tabs-keep-selection-and-follow-placed-order-on-up-down
   - id: T-FOCUS-ORDER-0001-CASE-GPUI-REGISTRATION-FALLBACK
     title: A GPUI peer snapshot missing one roving member leaves the whole navigation in registration order
     covers: [M-FOCUS-0001-F, HC-FOCUS-ORDER-0001-C]
@@ -101,10 +112,16 @@ implementations:
     status: passing
     path: native/gpui/crates/proto-ui-gpui/tests/tabs_t0.rs
     required: true
-    consumesCases: [T-FOCUS-ORDER-0001-CASE-GPUI-ROVING-ORDER]
+    consumesCases:
+      - T-FOCUS-ORDER-0001-CASE-GPUI-ROVING-ORDER
+      - T-FOCUS-ORDER-0001-CASE-GPUI-VERTICAL-KEYS
+    exercises: [P-BASE-TABS-LIST, P-BASE-TABS-TRIGGER]
     notes:
-      - Explicitly run cargo test --locked -p proto-ui-gpui --test tabs_t0 -- --ignored; a default workspace run skips these real Node-peer tests.
-      - Covers horizontal ArrowRight, Home and End with automatic/manual activation; no vertical-key, GPUI scope, VoiceOver, Windows/Linux or WASM conformance is claimed.
+      - Run cargo test --locked -p proto-ui-gpui --test tabs_t0 -- --ignored to exercise the real Node peer.
+      - Horizontal ArrowRight, Home and End have bounded T0 evidence with automatic and manual activation. The vertical manual case verifies reported vertical tablist orientation and confirms that Down moves Alpha to Beta even though Gamma was registered before Beta. Left and Right leave focus unchanged. Up returns focus to Alpha and selection remains Alpha throughout.
+      - 横向 T0 用例在自动和手动激活模式下验证 ArrowRight、Home 和 End。竖向手动用例验证 tablist 报告竖向语义。虽然 Gamma 比 Beta 更早注册，Down 仍按放置顺序从 Alpha 移到 Beta。Left 和 Right 不移动焦点，Up 回到 Alpha，整个过程选中的标签保持为 Alpha。
+      - The real Node peer runs with the GPUI TestAppContext on macOS. Scope navigation, OS-level accessibility and assistive technology, other platforms, WASM and official GPUI profile admission remain open.
+      - 真实 Node peer 与 macOS 上的 GPUI TestAppContext 一起运行。Scope 导航、操作系统无障碍树与辅助技术、其他平台、WASM 及正式 GPUI profile 准入仍待验证。
 verifies:
   modules: [M-FOCUS-0001]
   hostCaps: [HC-FOCUS-ORDER-0001]

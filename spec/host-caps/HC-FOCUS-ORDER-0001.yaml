@@ -4,8 +4,8 @@ title: Host orders the targets of one Focus navigation
 status: draft
 since: 0.3.0-alpha.1
 lifecycleRationale:
-  en: 'Draft: the maintainers chose a host-supplied total order for the ordering half of M-FOCUS-0001-Q-PORTABILITY (#721). The four Web Adapters provide it, and the bounded GPUI/T0 experiment has host-publication and horizontal Tabs evidence. Cross-tree Web order, broader non-Web evidence and official GPUI profile admission remain open.'
-  zh-CN: 'Draft：维护者为 M-FOCUS-0001-Q-PORTABILITY 的排序部分选择了由宿主提供全序（#721）。四个 Web Adapter 提供该能力，有界 GPUI/T0 实验已有宿主发布和横向 Tabs 证据。跨树的 Web 顺序、更广的非 Web 证据与正式 GPUI profile 准入仍待定。'
+  en: 'The draft records the host-supplied total order chosen for the ordering half of M-FOCUS-0001-Q-PORTABILITY (#721). The four Web Adapters provide it. Bounded GPUI/T0 evidence covers host publication, horizontal Tabs and vertical Tabs in manual activation mode. Cross-tree Web order, broader non-Web evidence and official GPUI profile admission remain open.'
+  zh-CN: '该 draft 记录维护者为 M-FOCUS-0001-Q-PORTABILITY 的排序部分选定的宿主全序（#721）。四个 Web Adapter 提供该能力。有界 GPUI/T0 证据覆盖宿主顺序发布、横向 Tabs 和手动激活模式下的竖向 Tabs。跨树的 Web 顺序、更广的非 Web 证据与正式 GPUI profile 准入仍待定。'
 summary: For one navigation, the host orders the member targets as one total order or reports that it cannot, and Focus otherwise keeps registration order for the whole navigation.
 statement:
   en: A Focus navigation over scope or roving members asks the host of the entry that owns it to order all member targets at once. The host answers with one total order or with none; Focus never combines host answers and registration order pair by pair.
@@ -58,8 +58,8 @@ openQuestions:
       en: What non-Web evidence and profile boundaries remain beyond the bounded GPUI/T0 realization?
       zh-CN: 有界 GPUI/T0 realization 之外，还需要哪些非 Web 证据和 profile 边界？
     context:
-      en: 'The GPUI/T0 experiment in #687/#822 publishes deduplicated whole-session snapshots with projection.order when its rendered surface forest changes, including public set_surfaces replacement. The peer answers synchronously from its latest delivered snapshot and returns no order when a member is absent. Horizontal Tabs, whole-set fallback and host replacement have bounded evidence; GPUI scope and vertical-key journeys, other platforms, assistive technology, WASM and official Adapter admission are not established. This is surface-tree document order, not geometric or visual order.'
-      zh-CN: '#687/#822 的 GPUI/T0 实验在渲染表面树变化时通过 projection.order 发布去重的全量会话快照，包括公开 set_surfaces 的替换。peer 从最近收到的快照同步回答；有成员缺失时不给出顺序。横向 Tabs、整组回退与宿主替换已有有界证据；GPUI scope 和纵向按键旅程、其他平台、辅助技术、WASM 与正式 Adapter 准入尚未建立。这是表面树的文档顺序，不是几何或视觉顺序。'
+      en: 'The GPUI/T0 experiment in #687/#822 publishes deduplicated whole-session snapshots with projection.order when its rendered surface forest changes, including public set_surfaces replacement. The peer answers synchronously from its latest delivered snapshot and returns no order when a member is absent. Horizontal Tabs, whole-set fallback and host replacement have bounded evidence. A macOS GPUI TestAppContext with the real Node peer also verifies vertical Tabs in manual activation mode. Up and Down follow placed surface-tree order when it differs from registration order. Left and Right leave focus unchanged. The selected tab stays the same and the host reports vertical tablist orientation. The order comes from the rendered surface tree regardless of visual or geometric placement. GPUI scope navigation, other platforms, assistive technology, WASM and official Adapter profile admission remain open.'
+      zh-CN: '#687/#822 的 GPUI/T0 实验在渲染表面树变化时通过 projection.order 发布去重的全量会话快照，包括公开 set_surfaces 的替换。peer 从最近收到的快照同步回答，有成员缺失时不给出顺序。横向 Tabs、整组回退与宿主替换已有有界证据。macOS 上的 GPUI TestAppContext 与真实 Node peer 也验证了手动激活模式下的竖向 Tabs。放置顺序与注册顺序不同时，Up 和 Down 按放置后的表面树顺序移动焦点。Left 和 Right 保持焦点不变，选中的标签保持不变，宿主报告竖向 tablist 语义。顺序由渲染表面树决定，不受视觉或几何位置影响。GPUI scope 导航、其他平台、辅助技术、WASM 与正式 Adapter profile 准入仍待验证。'
     blocks: ['activation:HC-FOCUS-ORDER-0001']
 revisions:
   - version: 0.3.0-alpha.1
