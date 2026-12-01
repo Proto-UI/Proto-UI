@@ -1627,6 +1627,65 @@ export const finfPrototypeModules: Record<string, () => Promise<void>> = {
     const module = await import('@proto.ui/prototypes-liquid-glass/combobox');
     registerExactPrototype('liquid-glass-combobox-trigger', module.comboboxTrigger);
   },
+  ...collectionLoaders(
+    'base',
+    'autocomplete',
+    () => import('@proto.ui/prototypes-base/autocomplete')
+  ),
+  ...collectionLoaders(
+    'shadcn',
+    'autocomplete',
+    () => import('@proto.ui/prototypes-shadcn/autocomplete')
+  ),
+  ...collectionLoaders(
+    'brutalist',
+    'autocomplete',
+    () => import('@proto.ui/prototypes-brutalist/autocomplete')
+  ),
+  ...collectionLoaders(
+    'duostrap',
+    'autocomplete',
+    () => import('@proto.ui/prototypes-duostrap/autocomplete')
+  ),
+  ...collectionLoaders(
+    'liquid-glass',
+    'autocomplete',
+    () => import('@proto.ui/prototypes-liquid-glass/autocomplete')
+  ),
+  ...collectionLoaders('base', 'combobox', () => import('@proto.ui/prototypes-base/combobox')),
+  ...collectionLoaders('shadcn', 'combobox', () => import('@proto.ui/prototypes-shadcn/combobox')),
+  ...collectionLoaders(
+    'brutalist',
+    'combobox',
+    () => import('@proto.ui/prototypes-brutalist/combobox')
+  ),
+  ...collectionLoaders(
+    'duostrap',
+    'combobox',
+    () => import('@proto.ui/prototypes-duostrap/combobox')
+  ),
+  ...collectionLoaders(
+    'liquid-glass',
+    'combobox',
+    () => import('@proto.ui/prototypes-liquid-glass/combobox')
+  ),
+  ...collectionLoaders('base', 'command', () => import('@proto.ui/prototypes-base/command')),
+  ...collectionLoaders('shadcn', 'command', () => import('@proto.ui/prototypes-shadcn/command')),
+  ...collectionLoaders(
+    'brutalist',
+    'command',
+    () => import('@proto.ui/prototypes-brutalist/command')
+  ),
+  ...collectionLoaders(
+    'duostrap',
+    'command',
+    () => import('@proto.ui/prototypes-duostrap/command')
+  ),
+  ...collectionLoaders(
+    'liquid-glass',
+    'command',
+    () => import('@proto.ui/prototypes-liquid-glass/command')
+  ),
   'base-command-root': async () => {
     const module = await import('@proto.ui/prototypes-base/command');
     registerExactPrototype('base-command-root', module.commandRoot);
@@ -3601,4 +3660,41 @@ function dropdownExtensionLoaders(
 function registerExactPrototype(id: string, prototype: Prototype<any, any>): void {
   if (prototype.name !== id) throw new Error(`[Finf] source identity mismatch for ${id}`);
   registerPrototype(id, prototype);
+}
+
+type CollectionPrefix = 'autocomplete' | 'combobox' | 'command';
+
+type CollectionSuffixes = {
+  autocomplete: 'Textarea';
+  combobox: 'Chips' | 'Chip' | 'ChipRemove';
+  command: never;
+};
+type CollectionExport<P extends CollectionPrefix> =
+  `${P}${'Group' | 'Label' | 'Separator' | CollectionSuffixes[P]}`;
+
+function collectionLoaders<P extends CollectionPrefix>(
+  family: string,
+  prefix: P,
+  load: () => Promise<Record<CollectionExport<P>, Prototype<any, any>>>
+): Record<string, () => Promise<void>> {
+  const extraParts = {
+    autocomplete: { textarea: 'Textarea' },
+    combobox: { chips: 'Chips', chip: 'Chip', 'chip-remove': 'ChipRemove' },
+    command: {},
+  } as const satisfies {
+    [K in CollectionPrefix]: Readonly<Record<string, CollectionSuffixes[K]>>;
+  };
+  const parts = {
+    group: 'Group',
+    label: 'Label',
+    separator: 'Separator',
+    ...extraParts[prefix],
+  } as const;
+  return Object.fromEntries(
+    Object.entries(parts).map(([part, suffix]) => {
+      const id = `${family}-${prefix}-${part}`;
+      const exportName = `${prefix}${suffix}` as CollectionExport<P>;
+      return [id, async () => registerExactPrototype(id, (await load())[exportName])];
+    })
+  );
 }
