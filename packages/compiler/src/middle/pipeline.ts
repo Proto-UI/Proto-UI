@@ -32,7 +32,7 @@ export interface BehaviorRealization {
 }
 
 export interface Lowered {
-  readonly target: TargetDescription;
+  readonly target: TargetDescription<string>;
   /** The normalized semantic IR. Every printer can consume it. */
   readonly ir: ComponentIR;
   /** Externs reached by the authored source, with their original call paths. */
@@ -65,7 +65,7 @@ export interface LowerOptions {
  */
 export function lower(
   ir: ComponentIR,
-  target: TargetDescription,
+  target: TargetDescription<string>,
   options: LowerOptions = {}
 ): Lowered {
   const reached = validateComponent(ir);

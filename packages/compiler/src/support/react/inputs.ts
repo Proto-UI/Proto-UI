@@ -1,13 +1,5 @@
 import { createContext, useContext, useInsertionEffect, useLayoutEffect, useRef } from 'react';
-import { HostValueError } from './values.ts';
-
-export type InputPresence<T> =
-  | { readonly kind: 'omitted' }
-  | { readonly kind: 'present'; readonly value: T };
-export const omittedInput = Object.freeze({ kind: 'omitted' } as const);
-export function presentInput<T>(value: T) {
-  return Object.freeze({ kind: 'present' as const, value });
-}
+import { HostValueError } from '../values.ts';
 
 /** React host diagnostics are scoped to a subtree, independently of authored props and events. */
 export const InputRejectionContext = /* @__PURE__ */ createContext<(error: HostValueError) => void>(

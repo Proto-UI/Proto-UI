@@ -111,13 +111,14 @@ type OrderComparisonStep = {
   result: number;
   epoch: number;
 };
+type OrderComparisonTrace = (OrderComparisonStep | undefined)[];
 type OrderNotificationReads = {
   comparisons: OrderComparisons;
   domains: Map<AnatomyParentGetter, NotificationDomains>;
   compare: (left: ClaimRecord, right: ClaimRecord) => number;
-  traces: Map<readonly ClaimRecord[], (OrderComparisonStep | undefined)[]>;
+  traces: Map<readonly ClaimRecord[], Map<string | undefined, OrderComparisonTrace>>;
   comparisonEpoch: number;
-  activeTrace?: (OrderComparisonStep | undefined)[];
+  activeTrace?: OrderComparisonTrace;
   traceIndex: number;
 };
 
@@ -1124,13 +1125,11 @@ export class AnatomyModuleImpl extends ModuleBase {
       role === undefined ? claims.slice() : claims.filter((claim) => claim.role === role);
     if (!reads) return ordered.sort(AnatomyModuleImpl.compareClaims);
 
-    // Reuse the notification's comparator while binding each sort to its
-    // own trace cursor. Scoped sorts have a different comparison path.
-    let trace: OrderNotificationReads['activeTrace'];
-    if (role === undefined) {
-      trace = reads.traces.get(claims);
-      if (!trace) reads.traces.set(claims, (trace = []));
-    }
+    // Each role can have a different comparison path through the same domain.
+    let byRole = reads.traces.get(claims);
+    if (!byRole) reads.traces.set(claims, (byRole = new Map()));
+    let trace = byRole.get(role);
+    if (!trace) byRole.set(role, (trace = []));
     const previousTrace = reads.activeTrace;
     const previousIndex = reads.traceIndex;
     reads.activeTrace = trace;
@@ -1138,7 +1137,7 @@ export class AnatomyModuleImpl extends ModuleBase {
     try {
       return ordered.sort(reads.compare);
     } finally {
-      if (trace) trace.length = reads.traceIndex;
+      trace.length = reads.traceIndex;
       reads.activeTrace = previousTrace;
       reads.traceIndex = previousIndex;
     }
@@ -1148,7 +1147,7 @@ export class AnatomyModuleImpl extends ModuleBase {
     a: ClaimRecord,
     b: ClaimRecord,
     reads?: OrderNotificationReads,
-    trace?: (OrderComparisonStep | undefined)[],
+    trace?: OrderComparisonTrace,
     index = 0
   ): number {
     const aTarget = a.getRootTarget(a.instance);

@@ -35,19 +35,19 @@ The frontend reads all three versioned authoring inputs and resolves compiler-ow
 
 1. Create the Program with `createProtoProgram` from `@proto.ui/compiler/frontend`.
 2. Select the default export with `produceComponentIR(program, { fileName, publicName })` from `@proto.ui/compiler/producer`. A produced result carries `component` and `sourceClosure`.
-3. Pass that component to `emitReact(component)` from `@proto.ui/compiler/targets/react` or `await emitGpui(component)` from `@proto.ui/compiler/targets/gpui`. Both run the [middle end](middle-end.md) before they print.
+3. Pass that component to `emitReact(component)` from `@proto.ui/compiler/targets/react` or `await emitGpui(component)` from `@proto.ui/compiler/targets/gpui`. `emitVue3`, `emitVue2` and `emitWebComponents` take the same input. All run the [middle end](middle-end.md) before they print.
 
-The CLI provides `compile <path> --target react|gpui [--name ...] [--out ...]`. Public Core still lacks the authoring runtime export; common-source Adapter execution remains unverified. See the [authoring inputs](authoring-surface.md) and [package entry](../../packages/compiler/README.md).
+The CLI provides `compile <path> --target react|gpui|vue3|vue2|web-components [--name ...] [--out ...]`. Public Core still lacks the authoring runtime export; common-source Adapter execution remains unverified. See the [authoring inputs](authoring-surface.md) and [package entry](../../packages/compiler/README.md).
 
 The [consumer intake](consumers/README.md) records exact revisions, source hashes, explicit entrypoints and unresolved inventory. Its verifier reuses that shared frontend closure; matching input bytes does not establish language validity, compilation or behavioral conformance.
 
-| Target         | Evidence for the versioned readonly Badge |
-| -------------- | ----------------------------------------- |
-| React          | Chromium mounts the generated TypeScript component. It observes DOM text, computed color, nested dot width and public `label` and `tone` values after prop updates. |
-| GPUI           | A native headless host mounts the generated Rust component. It observes painted text, chip and nested dot and reads `label` and `tone` as each input changes. |
-| Vue 2          | Source backend still missing. |
-| Vue 3          | Source backend still missing. |
-| Web Components | Source backend still missing. |
+| Target | Evidence for the versioned readonly Badge |
+| --- | --- |
+| React | Chromium mounts the generated TypeScript component. It observes DOM text, computed color, nested dot width and public `label` and `tone` values after prop updates. |
+| GPUI | A native headless host mounts the generated Rust component. It observes painted text, chip and nested dot and reads `label` and `tone` as each input changes. |
+| Vue 3 | The CLI prints it as `defineComponent`; no host mounts it yet. A direct-IR ledger replays the [shared trace](middle-end.md#correctness) in Chromium. |
+| Vue 2 | The same as `Vue.extend`, against vue 2.6.14. |
+| Web Components | The same as a custom element class that imports nothing. |
 
 The foundation PR supplied definitions and retired the former implementation. Direct IR fixtures exercise the emitters independently of source lowering. The version 3 IR represents optional presence, the `fixed-instance` policy and closed records. In the authored Toggle, `active` has a boolean payload when present, and `activeChange` carries the readonly record `{ active: boolean }`.
 

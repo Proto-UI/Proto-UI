@@ -48,12 +48,17 @@ test('compile emits the selected disk source and preserves published output on u
   assert.equal(written.stdout, '');
   assert.equal(readFileSync(output, 'utf8'), printed.stdout);
 
-  for (const target of ['vue2', 'vue3', 'web-components']) {
-    const missing = compile('--target', target, '--out', output);
-    assert.equal(missing.status, 2, missing.stderr);
-    assert.match(missing.stderr, /backend-missing/);
-    assert.ok(missing.stderr.includes(target));
-    assert.equal(missing.stdout, '');
+  // Every target prints the same source in its own host's terms.
+  const hosts = {
+    vue2: /Vue\.extend\(/,
+    vue3: /defineComponent\(/,
+    'web-components': /class TransportBadge extends HTMLElement/,
+  };
+  for (const [target, native] of Object.entries(hosts)) {
+    const other = compile('--target', target, ...selected);
+    assert.equal(other.status, 0, other.stderr);
+    assert.equal(other.stderr, '');
+    assert.match(other.stdout, native);
     assert.equal(readFileSync(output, 'utf8'), printed.stdout);
   }
 

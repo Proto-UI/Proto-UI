@@ -18,6 +18,10 @@ import {
 } from '@proto.ui/compiler/middle';
 import { AUTHORING_DECLARATIONS, produceComponentIR } from '@proto.ui/compiler/producer';
 import { emitReact } from '@proto.ui/compiler/targets/react';
+import { emitVue2 } from '@proto.ui/compiler/targets/vue2';
+import { emitVue3 } from '@proto.ui/compiler/targets/vue3';
+import { emitWebComponents } from '@proto.ui/compiler/targets/web-components';
+import { PROBES } from '../src/probes/hosts.ts';
 import { validateComponent } from '@proto.ui/compiler/targets/validate';
 import {
   controlledSelection,
@@ -168,6 +172,27 @@ test('normalization inlines a call chain and drops what nothing reaches, as vali
   assert.equal(callsTo(kept, 'banner'), 2);
   assert.ok(names(authored).includes('shout'));
   assert.ok(!names(kept).includes('shout'));
+});
+
+test('inlining a call chain keeps a computed argument that the chain would repeat', async (t) => {
+  const { ir, render } = await produce(
+    t,
+    `
+    import { definePrototype } from '@proto.ui/core/authoring';
+    function echo(label: string): string { return label + label; }
+    function forward(label: string): string { return echo(label); }
+    export default definePrototype({ name: 'label', setup(def) {
+      const props = def.props.define({ label: { type: 'string', default: 'Hi' } });
+      const text = def.derive('text', read => forward(read.get(props.label) + '!'));
+      const repeated = def.derive('repeated', read => forward(read.get(props.label)));
+      return view => view.el('span', {}, [view.get(text), view.get(repeated)]);
+    } });`
+  );
+
+  const lowered = lower(ir, TARGETS.react).ir;
+  assert.equal(callsTo(lowered, 'forward'), 1);
+  assert.ok(!names(lowered).includes('echo'));
+  assert.equal(await render('optimized.ts'), '<span>Hi!Hi!HiHi</span>');
 });
 
 test('control-flow simplification folds a literal branch and merges the block it leaves behind', async (t) => {
@@ -359,7 +384,8 @@ test('a segment settles its writes and its effect at compile time, or says why i
 });
 
 test('every target realizes every capability and explains what its host lacks', () => {
-  for (const target of Object.values(TARGETS)) {
+  // A probe host is described by the same rule as a target.
+  for (const target of [...Object.values(TARGETS), ...Object.values(PROBES)]) {
     assert.deepEqual(
       Object.keys(target.realizations).sort(),
       [...CAPABILITIES].sort(),
@@ -376,4 +402,26 @@ test('every target realizes every capability and explains what its host lacks', 
   }
   assert.equal(TARGETS.gpui.language.memory, 'ownership');
   assert.equal(TARGETS.vue3.framework.update, 'push');
+});
+
+test('a signal takes the event spelling of its host, and two signals cannot share one', () => {
+  const named = (...names) => {
+    const ledger = settledLedger();
+    const [changed] = ledger.signals;
+    const signals = names.map((name, index) => ({
+      ...changed,
+      id: index ? `extra_${index}` : changed.id,
+      name,
+    }));
+    return { ...ledger, signals };
+  };
+  // The description says how a host spells an event; a printer does not decide it.
+  const one = named('valueChanged');
+  assert.match(emitVue3(one), /\$emit\("valueChanged"/);
+  assert.match(emitVue2(one), /\$emit\("value-changed"/);
+  assert.match(emitWebComponents(one), /new CustomEvent\("valuechanged"/);
+  assert.throws(
+    () => emitWebComponents(named('valueChanged', 'valuechanged')),
+    (error) => error.code === 'host-name' && /event name "valuechanged"/.test(error.message)
+  );
 });
