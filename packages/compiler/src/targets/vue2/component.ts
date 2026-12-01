@@ -43,22 +43,47 @@ export interface OptionsPlan {
   readonly tasks: string;
 }
 
-function planOptions(program: TsProgram, segments: ReadonlyMap<string, ResolvedSegment>): OptionsPlan {
+function planOptions(
+  program: TsProgram,
+  segments: ReadonlyMap<string, ResolvedSegment>
+): OptionsPlan {
   const { ir } = program;
-  // Public names keep their spelling: props, then public actions. State and
-  // helpers take what is left.
-  const names = new Names(['handle', ...ir.props.map(prop => prop.name), ...(ir.projections.length ? ['appearance'] : [])]);
-  const members = new Map<string, string>();
-  for (const action of ir.actions) {
-    const name = names.take(action.name);
-    if (name !== action.name) {
-      refuseLowering(TARGET_NAME, ir, `the public action ${JSON.stringify(action.name)} shares its name with a prop`, program.functions.get(action.fn)!.fn.binding.source);
+  const inputs = new Set([
+    'handle',
+    ...ir.props.map((prop) => prop.name),
+    ...(ir.projections.length ? ['appearance'] : []),
+  ]);
+  const names = new Names(inputs);
+  // Claim the ordinary action names before allocating backing names. Vue
+  // reserves $ and _ on the instance, but the handle keeps its public spelling.
+  const actions = ir.actions.map((action) => {
+    if (inputs.has(action.name)) {
+      refuseLowering(
+        TARGET_NAME,
+        ir,
+        `the public action ${JSON.stringify(action.name)} shares its name with a prop`,
+        program.functions.get(action.fn)!.fn.binding.source
+      );
     }
-    members.set(action.fn, name);
-  }
-  for (const fn of segments.keys()) if (!members.has(fn)) members.set(fn, names.take(program.functions.get(fn)!.name));
-  for (const { binding } of ir.fields) members.set(binding.id, names.take(binding.name));
-  return { program, segments, members, owner: names.take('owner'), tasks: names.take('taskGroups') };
+    return { fn: action.fn, name: names.take(action.name) };
+  });
+  const instanceName = (name: string) =>
+    /^[$_]/.test(name) || Object.hasOwn(Object.prototype, name)
+      ? names.take(`member_${name}`)
+      : name;
+  const members = new Map(actions.map(({ fn, name }) => [fn, instanceName(name)]));
+  for (const fn of segments.keys())
+    if (!members.has(fn))
+      members.set(fn, instanceName(names.take(program.functions.get(fn)!.name)));
+  for (const { binding } of ir.fields)
+    members.set(binding.id, instanceName(names.take(binding.name)));
+  return {
+    program,
+    segments,
+    members,
+    owner: names.take('owner'),
+    tasks: names.take('taskGroups'),
+  };
 }
 
 const TARGET_NAME = 'Vue 2';
