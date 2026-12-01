@@ -1493,6 +1493,67 @@ describe('@proto.ui/cli', () => {
     }
   );
 
+  it('rejects an unwritable parent of absent preset outputs before creating the workspace', async ({
+    skip,
+  }) => {
+    const cwd = await createTempProject('pui-cli-missing-style-parent', {
+      name: 'pui-cli-missing-style-parent',
+      private: true,
+    });
+    const parent = path.join(cwd, 'src');
+    await fs.mkdir(parent);
+    try {
+      await fs.chmod(parent, 0o555);
+      const writable = await fs.access(parent, fs.constants.W_OK).then(
+        () => true,
+        () => false
+      );
+      if (writable) {
+        skip();
+        return;
+      }
+
+      const result = runCli(cwd, ['init', '--no-interactive']);
+      expect(result.status).toBe(1);
+      await expect(fs.stat(path.join(cwd, 'proto-ui'))).rejects.toMatchObject({ code: 'ENOENT' });
+      await expect(fs.stat(path.join(parent, 'styles'))).rejects.toMatchObject({ code: 'ENOENT' });
+      expect(result.stderr).toContain('EACCES');
+    } finally {
+      await fs.chmod(parent, 0o755);
+      await fs.rm(cwd, { recursive: true, force: true });
+    }
+  });
+
+  it.skipIf(process.platform === 'win32')(
+    'keeps an existing dangling preset output link in an unwritable source directory',
+    async () => {
+      const cwd = await createTempProject('pui-cli-dangling-style-link', {
+        name: 'pui-cli-dangling-style-link',
+        private: true,
+      });
+      const stylesDir = path.join(cwd, 'src/styles');
+      await fs.mkdir(stylesDir, { recursive: true });
+      try {
+        const targetDirectory = path.join(cwd, 'owned-css');
+        await fs.mkdir(targetDirectory);
+        const target = path.join(targetDirectory, 'preset.css');
+        const entry = path.join(stylesDir, 'proto-ui-style.css');
+        await fs.writeFile(path.join(stylesDir, 'proto-ui-tokens.generated.css'), '');
+        await fs.writeFile(path.join(stylesDir, 'shadcn-theme.css'), '');
+        await fs.symlink(target, entry);
+        await fs.chmod(stylesDir, 0o555);
+
+        const result = runCli(cwd, ['init', '--no-interactive']);
+        expect(result.status, result.stderr).toBe(0);
+        expect((await fs.lstat(entry)).isSymbolicLink()).toBe(true);
+        expect(await fs.readFile(target, 'utf8')).toContain('shadcn-theme.css');
+      } finally {
+        await fs.chmod(stylesDir, 0o755);
+        await fs.rm(cwd, { recursive: true, force: true });
+      }
+    }
+  );
+
   it('allows Brutalist add with styles disabled and emits an actionable ownership note', async () => {
     const cwd = await createTempProject('pui-cli-brutalist-styles-disabled', {
       name: 'pui-cli-brutalist-styles-disabled',

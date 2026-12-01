@@ -395,6 +395,25 @@ export async function preflightPresetOutputs(themeName, args) {
       await fs.access(outputFile, fs.constants.W_OK);
     } catch (error) {
       if (error.code !== 'ENOENT') throw error;
+      await preflightMissingPresetOutput(outputFile);
+    }
+  }
+}
+
+async function preflightMissingPresetOutput(outputFile) {
+  try {
+    // A dangling output link can write through to a different parent.
+    await fs.lstat(outputFile);
+    return;
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+  }
+  for (let directory = path.dirname(outputFile); ; directory = path.dirname(directory)) {
+    try {
+      await fs.access(directory, fs.constants.W_OK | fs.constants.X_OK);
+      return;
+    } catch (error) {
+      if (error.code !== 'ENOENT' || path.dirname(directory) === directory) throw error;
     }
   }
 }
