@@ -195,7 +195,6 @@ type LateAttachShadowSubscriber = {
 const lateAttachShadowWatches = new WeakMap<
   Window,
   {
-    count: number;
     original: Element['attachShadow'];
     patched: Element['attachShadow'];
     subscribers: Set<LateAttachShadowSubscriber>;
@@ -228,27 +227,22 @@ function watchLateAttachShadow(
       return root;
     };
     ElementCtor.prototype.attachShadow = patched as typeof original;
-    watch = { count: 0, original, patched: patched as typeof original, subscribers };
+    watch = { original, patched, subscribers };
     lateAttachShadowWatches.set(view as Window, watch);
   }
   const subscriber: LateAttachShadowSubscriber = { contains, onLateRoot };
   watch.subscribers.add(subscriber);
-  watch.count += 1;
   return () => {
     const current = lateAttachShadowWatches.get(view as Window);
-    if (!current) return;
-    current.subscribers.delete(subscriber);
-    current.count -= 1;
-    if (current.count === 0) {
-      // Ownership-safe restore: page code or an independently bundled copy may
-      // have wrapped attachShadow after this watch. Never clobber a method
-      // installed after ours; in that case our empty pass-through wrapper
-      // stays in the chain rather than silently deleting the newer patch.
-      if (ElementCtor.prototype.attachShadow === current.patched) {
-        ElementCtor.prototype.attachShadow = current.original;
-      }
-      lateAttachShadowWatches.delete(view as Window);
+    if (!current?.subscribers.delete(subscriber) || current.subscribers.size) return;
+    // Ownership-safe restore: page code or an independently bundled copy may
+    // have wrapped attachShadow after this watch. Never clobber a method
+    // installed after ours; in that case our empty pass-through wrapper
+    // stays in the chain rather than silently deleting the newer patch.
+    if (ElementCtor.prototype.attachShadow === current.patched) {
+      ElementCtor.prototype.attachShadow = current.original;
     }
+    lateAttachShadowWatches.delete(view as Window);
   };
 }
 
@@ -678,15 +672,15 @@ function scopedEntryRelationalSubject(selector: string) {
     selector.indexOf(':has(', hasStart + 1) !== -1
   )
     return null;
-  const close = matchingSelectorParen(selector, start + 4);
-  const relativeOpen = negative ? start + 9 : start + 4;
-  const relativeClose = negative ? close - 1 : close;
+  const relativeOpen = hasStart + 4;
+  const relativeClose = matchingSelectorParen(selector, relativeOpen);
   if (
-    close < 0 ||
-    matchingSelectorParen(selector, relativeOpen) !== relativeClose ||
+    relativeClose < 0 ||
+    (negative && selector[relativeClose + 1] !== ')') ||
     /[,+~]/.test(selector.slice(relativeOpen + 1, relativeClose))
   )
     return null;
+  const close = negative ? relativeClose + 1 : relativeClose;
   let depth = 0;
   let prefix = '';
   let prefixStart = 0;
@@ -931,7 +925,6 @@ function collectEntryStyleDependencies(
         ...(root as HTMLElement | ShadowRoot).querySelectorAll('*'),
       ]),
     ]);
-  const getPositionalCandidates = getCandidates;
   const collectMedia = (media: MediaList | null | undefined) => {
     const query = media?.mediaText;
     if (query) queries.add(query);
@@ -990,7 +983,7 @@ function collectEntryStyleDependencies(
             let possible = true;
             if (probe !== null) {
               try {
-                possible = getPositionalCandidates().some((candidate) => candidate.matches(probe));
+                possible = getCandidates().some((candidate) => candidate.matches(probe));
               } catch {
                 // CSSOM may accept a selector that matches() cannot resolve,
                 // such as a stylesheet namespace prefix. Keep the root watch.
@@ -1032,7 +1025,7 @@ function collectEntryStyleDependencies(
             positional &&
             (!foundPositionParent || filteredEntryPositionCondition.test(selector))
           ) {
-            const possible = getPositionalCandidates();
+            const possible = getCandidates();
             for (const {
               probe: subject,
               filtered,
@@ -1134,17 +1127,17 @@ function watchEntryStyleInvalidation(
   if (!watch) {
     const subscribers = new Set<(inlineOnly: boolean) => void>();
     const inlineSubscribers = new Set<(inlineOnly: boolean) => void>();
-    let pending: 'inline' | 'stylesheet' | null = null;
+    let pendingInlineOnly: boolean | undefined;
     const schedule = (inlineOnly: boolean) => {
       if (inlineOnly && !inlineSubscribers.size) return;
-      if (pending) {
-        if (!inlineOnly) pending = 'stylesheet';
+      if (pendingInlineOnly !== undefined) {
+        pendingInlineOnly &&= inlineOnly;
         return;
       }
-      pending = inlineOnly ? 'inline' : 'stylesheet';
+      pendingInlineOnly = inlineOnly;
       queueMicrotask(() => {
-        const inlineOnly = pending === 'inline';
-        pending = null;
+        const inlineOnly = pendingInlineOnly === true;
+        pendingInlineOnly = undefined;
         for (const subscriber of inlineOnly ? inlineSubscribers : subscribers)
           subscriber(inlineOnly);
       });
@@ -2039,8 +2032,7 @@ export function createWebComponentModules<Props extends PropsBaseType>(args: {
                   else projectCurrent();
                 });
               let hasArea = false;
-              let hasSlottedEntryContent = false;
-              const entrySlots = new Set<HTMLSlotElement>();
+              const externalSlots = new Set<HTMLSlotElement>();
               const radioTrees = new Set<Document | ShadowRoot>();
               const mediaRoots = new Set<Document | ShadowRoot>([target.ownerDocument]);
               const radioNames = new Set<string>();
@@ -2124,19 +2116,16 @@ export function createWebComponentModules<Props extends PropsBaseType>(args: {
               const observe = (root: HTMLElement | ShadowRoot) => {
                 if (observedRoots.has(root)) return;
                 observedRoots.add(root);
+                const element = root.nodeType === 1 ? (root as HTMLElement) : null;
                 if (root.nodeType === 11) mediaRoots.add(root as ShadowRoot);
                 entryObserver?.observe(root, options);
-                if (root.nodeType === 1) entryResizeObserver?.observe(root as HTMLElement);
-                hasArea ||=
-                  (root.nodeType === 1 && (root as Element).localName === 'area') ||
-                  !!root.querySelector('area');
+                if (element) entryResizeObserver?.observe(element);
+                hasArea ||= element?.localName === 'area' || !!root.querySelector('area');
                 const slots = [...root.querySelectorAll<HTMLSlotElement>('slot')];
-                if (root.nodeType === 1 && (root as Element).localName === 'slot')
-                  slots.push(root as HTMLSlotElement);
+                if (element?.localName === 'slot') slots.push(element as HTMLSlotElement);
                 for (const slot of slots) {
-                  if (slot.namespaceURI !== 'http://www.w3.org/1999/xhtml') continue;
-                  hasSlottedEntryContent = true;
-                  entrySlots.add(slot);
+                  if (slot.namespaceURI !== XHTML_NS) continue;
+                  externalSlots.add(slot);
                   // Reuse the resolver's exact logical assignment, including
                   // owned projections and the first same-name slot. Observe
                   // assigned branches before proving a static rule unrelated.
@@ -2162,8 +2151,8 @@ export function createWebComponentModules<Props extends PropsBaseType>(args: {
                 const radios = [
                   ...root.querySelectorAll<HTMLInputElement>('input[type="radio"][name]'),
                 ];
-                if (root.nodeType === 1 && (root as Element).matches('input[type="radio"][name]'))
-                  radios.push(root as HTMLInputElement);
+                if (element?.matches('input[type="radio"][name]'))
+                  radios.push(element as HTMLInputElement);
                 for (const radio of radios) {
                   radioNames.add(radio.name);
                   const formId = radio.getAttribute('form') || radio.form?.id;
@@ -2172,8 +2161,7 @@ export function createWebComponentModules<Props extends PropsBaseType>(args: {
                   if (tree.nodeType === 9 || (tree.nodeType === 11 && !!(tree as ShadowRoot).host))
                     radioTrees.add(tree as Document | ShadowRoot);
                 }
-                if (root.nodeType === 1 && (root as HTMLElement).shadowRoot)
-                  observe((root as HTMLElement).shadowRoot!);
+                if (element?.shadowRoot) observe(element.shadowRoot);
                 for (const descendant of root.querySelectorAll<HTMLElement>('*')) {
                   entryResizeObserver?.observe(descendant);
                   if (descendant.shadowRoot) observe(descendant.shadowRoot);
@@ -2181,50 +2169,42 @@ export function createWebComponentModules<Props extends PropsBaseType>(args: {
                 }
               };
               observe(target);
+              const hasSlottedEntryContent = externalSlots.size > 0;
               // Named radio peers and image-map images can depend on inline
               // style outside the entry's observed DOM, including ancestors.
               hasExternalStyleInputs = hasArea || radioTrees.size > 0;
               entryStyleWatch?.observeInline(hasExternalStyleInputs);
               entryExternalStyleObserver ??= new Observer((records) => {
                 if (!isCurrentEntryObservation()) return;
-                const unchangedAttribute = (record: MutationRecord) =>
-                  record.type === 'attributes' &&
-                  record.oldValue ===
-                    (record.target as Element).getAttributeNS(
-                      record.attributeNamespace,
-                      record.attributeName!
-                    );
-                // Narrowed selector subjects can gain a new match through an
-                // arbitrary local attribute. Rebuild before relying on the
-                // old subject graph, including when an external record is
-                // earlier in this same observer delivery.
-                if (
-                  observeLocalSelectorInputs &&
-                  records.some(
-                    (record) =>
-                      !unchangedAttribute(record) && belongsToObservedEntryTree(record.target)
+                let needsSample = false;
+                for (const record of records) {
+                  // Keep each record's old value so an A -> B -> A delivery
+                  // still invalidates the entry.
+                  if (
+                    record.type === 'attributes' &&
+                    record.oldValue ===
+                      (record.target as Element).getAttributeNS(
+                        record.attributeNamespace,
+                        record.attributeName!
+                      )
                   )
-                ) {
-                  scheduleEntrySample(true);
-                  return;
+                    continue;
+                  const inEntryTree = belongsToObservedEntryTree(record.target);
+                  // Rebuilding a narrowed subject graph takes priority over
+                  // sampling, even if an external record arrived first.
+                  if (inEntryTree && observeLocalSelectorInputs) {
+                    scheduleEntrySample(true);
+                    return;
+                  }
+                  needsSample ||= !inEntryTree || invalidatesEntryStyles(record);
+                  if (needsSample) continue;
+                  for (const subject of entryRelationalSubjects) {
+                    if (!subject.contains(record.target)) continue;
+                    needsSample = true;
+                    break;
+                  }
                 }
-                if (
-                  records.some((record) => {
-                    // A same-valued external attribute cannot change selector
-                    // eligibility. Keep each record's old value so A -> B -> A
-                    // and author-callback mutations still invalidate the entry.
-                    if (unchangedAttribute(record)) return false;
-                    if (
-                      !belongsToObservedEntryTree(record.target) ||
-                      invalidatesEntryStyles(record)
-                    )
-                      return true;
-                    for (const subject of entryRelationalSubjects)
-                      if (subject.contains(record.target)) return true;
-                    return false;
-                  })
-                )
-                  scheduleEntrySample(false);
+                if (needsSample) scheduleEntrySample(false);
               });
               // The entry region can itself be slotted or nested below
               // selector-bearing ancestors outside its owned subtree. Their
@@ -2232,7 +2212,6 @@ export function createWebComponentModules<Props extends PropsBaseType>(args: {
               // selectors, so observe every attribute on only this bounded
               // composed chain instead of guessing a global allowlist.
               const externalAncestors = ancestors.slice(1);
-              const externalSlots = new Set<HTMLSlotElement>(entrySlots);
               const externalStyleRoots = new Set<ShadowRoot>();
               const motionTargets = new Set(ancestors);
               const shadowAnimationTargets = new Set<EventTarget>(
@@ -2270,7 +2249,7 @@ export function createWebComponentModules<Props extends PropsBaseType>(args: {
                   mediaRoots.add(externalRoot as ShadowRoot);
                 }
                 if (
-                  externalAncestor.namespaceURI === 'http://www.w3.org/1999/xhtml' &&
+                  externalAncestor.namespaceURI === XHTML_NS &&
                   externalAncestor.localName === 'slot'
                 )
                   externalSlots.add(externalAncestor as HTMLSlotElement);
