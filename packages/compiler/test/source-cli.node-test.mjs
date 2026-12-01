@@ -272,6 +272,54 @@ test('Web Components protect the native constructor and allocate valid private n
   );
 });
 
+test('Web Components keep declared event names independent of input properties', (t) => {
+  const cwd = mkdtempSync(path.join(tmpdir(), 'proto-wc-declared-events-'));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  const entry = 'created.proto.ts';
+  const source = readFileSync(
+    new URL('./fixtures/authoring-created/created.proto.ts.txt', import.meta.url),
+    'utf8'
+  );
+  writeFileSync(
+    path.join(cwd, 'tsconfig.json'),
+    JSON.stringify({ compilerOptions: { paths: { '@proto.ui/core/authoring': [authoring] } } })
+  );
+  writeFileSync(
+    path.join(cwd, entry),
+    source
+      .replace(
+        "seed: { type: 'string', default: 'unconfigured' }",
+        "onReady: { type: 'string', default: 'unconfigured' }"
+      )
+      .replace('props.seed', 'props.onReady')
+      .replace(
+        '    const boot =',
+        "    const settled = def.expose.event<{ before: string; after: string }>('Ready');\n    const boot ="
+      )
+      .replace(
+        "run.set(phase, 'settled');\n      run.emit(ready,",
+        "run.set(phase, 'settled');\n      run.emit(settled,"
+      )
+  );
+  const compile = (target) =>
+    spawnSync(process.execPath, [cli, 'compile', entry, '--target', target], {
+      cwd,
+      encoding: 'utf8',
+    });
+
+  const native = compile('web-components');
+  assert.equal(native.status, 0, native.stderr);
+  assert.match(native.stdout, /get onReady\(/);
+  assert.match(native.stdout, /new CustomEvent\("ready",/);
+  assert.match(native.stdout, /new CustomEvent\("Ready",/);
+
+  for (const target of ['react', 'vue3']) {
+    const result = compile(target);
+    assert.equal(result.status, 2, result.stderr);
+    assert.match(result.stderr, /\[host-name\].*cannot expose "onReady"/);
+  }
+});
+
 test('compile emits the selected disk source and preserves published output on unavailable paths', (t) => {
   const cwd = mkdtempSync(path.join(tmpdir(), 'proto-source-cli-'));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
