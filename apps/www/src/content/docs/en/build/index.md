@@ -79,8 +79,8 @@ Nothing below has evidence yet. Each item is inferred from the traps above, with
 | A host without a tree cannot carry Context | Context relies on a logical tree. GPUI and Qt Quick have no ambient value that a subtree provides and overrides, so an emulation has to define provider identity and update order itself | Replay the provider-replacement trace on both hosts |
 | Accessibility gets lost in translation, silently | The DOM gives a `button` its role for free. Flutter needs `Semantics` and Qt needs `Accessible`. A printer can produce a working, inaccessible component with no test turning red | Add accessibility observations to the shared trace |
 | A commit will be acknowledged late | A host that renders on its own frame clock or across a process boundary does not report a commit synchronously. The rules for `done()` and epochs have to hold under real latency, and a controlled value may flicker | Run the lifecycle contract tests on a host that acknowledges commits after a delay |
-| Measuring one component overstates support code | One Toggle carries about 1.8 KB of shared support, and fifty components carry it once | Measure shared cost apart from per-component cost before setting budgets |
-| Host versions behave differently | It has happened twice: older React DOM could not detect removal, and the Qt 6.12 engine ended a `finally` early | Replay the trace at both ends of the declared version range. Where a version cannot comply, its profile declares a bounded degradation and the output carries no detection code |
+| Measuring one component overstates support code | On Vue and Web Components one Toggle carries about 1.8 KB of shared support, and fifty components carry it once | Measure shared cost apart from per-component cost before setting budgets |
+| Host versions behave differently | It has happened twice: older React DOM needed a marker element to notice that a component was removed, and the Qt 6.12 engine ends a `finally` early | Replay the trace at both ends of the declared version range. Where a version cannot comply, its profile declares a bounded degradation and the output carries no detection code |
 
 ## Where to start
 
