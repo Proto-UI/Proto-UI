@@ -14,7 +14,7 @@ const HOST: TsHost = {
   target: 'vue3',
   label: 'Vue',
   modules: {
-    vue: ['CSSProperties', 'PropType', 'ShallowRef', 'defineComponent', 'h', 'onUnmounted', 'shallowRef'],
+    vue: ['CSSProperties', 'PropType', 'ShallowRef', 'defineComponent', 'h', 'onMounted', 'onUnmounted', 'shallowRef'],
     '@proto.ui/compiler/support/actions': ['ActionDispatch', 'ActionFailure', 'InputLease', 'LiveInputs', 'dispatchAction', 'observeNativeAction', 'sendSignal'],
     '@proto.ui/compiler/support/values': [
       'HostValueError', 'InputPresence', 'acceptedInputs', 'missingInput', 'numberFromBits', 'omittedInput', 'ownMember', 'presentInput',
@@ -215,6 +215,11 @@ function component(plan: VuePlan): ts.Statement[] {
     setup.push(f.createVariableStatement(undefined, f.createVariableDeclarationList([f.createVariableDeclaration('$handle', undefined, typeRef(program.handleType), object(members))], ts.NodeFlags.Const)));
     setup.push(f.createExpressionStatement(call(id('$expose'), id('$handle'))));
   }
+  const [created] = ir.created;
+  if (created !== undefined) {
+    const run = call(program.use('observeNativeAction'), dispatch(plan, created, []));
+    setup.push(f.createExpressionStatement(call(program.use('onMounted'), arrow([], run))));
+  }
   const render: ts.Statement[] = [];
   if (inputs) render.push(constDecl('$inputs', call(id('$published'))));
   render.push(f.createReturnStatement(view(plan, ir.view, environment)));
@@ -261,5 +266,6 @@ function printVue(plan: VuePlan): ts.Statement[] {
 export const VUE3: SegmentTarget = {
   host: HOST,
   name: 'Vue 3',
+  uncovered: ir => ir.created.length > 1 ? 'it registers more than one creation action' : undefined,
   print: (program, segments) => printVue(planVue(program, segments)),
 };

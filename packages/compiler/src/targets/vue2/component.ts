@@ -227,6 +227,11 @@ function component(plan: OptionsPlan): ts.Statement[] {
     methods.push(atSource(method(plan.members.get(fn)!, printed.parameters, program.useType('ActionDispatch'), body), action.fn.binding.source));
   }
   if (methods.length) options.push(property('methods', object(methods)));
+  const [created] = ir.created;
+  if (created !== undefined) {
+    const run = call(program.use('observeNativeAction'), call(member(self(), plan.members.get(created)!)));
+    options.push(method('mounted', [], undefined, [statement(run)]));
+  }
   options.push(method('beforeDestroy', [], undefined, [statement(call(member(member(self(), plan.owner), 'release')))]));
 
   const render: ts.Statement[] = [];
@@ -256,5 +261,6 @@ function printOptions(plan: OptionsPlan): ts.Statement[] {
 export const VUE2: SegmentTarget = {
   host: HOST,
   name: TARGET_NAME,
+  uncovered: ir => ir.created.length > 1 ? 'it registers more than one creation action' : undefined,
   print: (program, segments) => printOptions(planOptions(program, segments)),
 };

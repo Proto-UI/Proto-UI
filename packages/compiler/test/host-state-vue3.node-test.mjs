@@ -9,9 +9,15 @@ import { build } from 'esbuild';
 import { chromium } from 'playwright-core';
 import ts from 'typescript';
 import { emitVue3 } from '@proto.ui/compiler/targets/vue3';
+import { emitWebComponents } from '@proto.ui/compiler/targets/web-components';
 import { assertAuthoredBadge } from './fixtures/authored-badge-host.mjs';
+import { assertAuthoredCreated } from './fixtures/authored-created-host.mjs';
 import { assertAuthoredToggle } from './fixtures/authored-toggle-host.mjs';
-import { authoredBadgeSource, authoredSource } from './fixtures/authoring-source.mjs';
+import {
+  authoredBadgeSource,
+  authoredCreatedSource,
+  authoredSource,
+} from './fixtures/authoring-source.mjs';
 import { controlledSelection, resumedFailure, settledLedger } from './fixtures/backend-programs.ts';
 
 const require = createRequire(import.meta.url);
@@ -43,6 +49,24 @@ test('Vue 3 prints resolved segments on refs and observes the shared ledger trac
   await writeFile(
     path.join(directory, 'AuthoringBadge.ts'),
     emitVue3(authoredBadgeSource().component)
+  );
+  const created = authoredCreatedSource();
+  assert.equal(created.status, 'produced', JSON.stringify(created.diagnostics));
+  await writeFile(path.join(directory, 'SynchronousCreated.ts'), emitVue3(created.component));
+  assert.throws(
+    () =>
+      emitVue3({
+        ...created.component,
+        created: [...created.component.created, ...created.component.created],
+      }),
+    (error) =>
+      error.category === 'backend-missing' && /more than one creation action/.test(error.message)
+  );
+  assert.throws(
+    () => emitWebComponents(created.component),
+    (error) =>
+      error.category === 'backend-missing' &&
+      /it runs an action when it is created/.test(error.message)
   );
   // The other synchronous fixtures print and type-check too.
   const toggle = authoredSource('controlled-toggle.proto.ts.txt', 'ControlledToggle');
@@ -110,6 +134,9 @@ test('Vue 3 prints resolved segments on refs and observes the shared ledger trac
   );
   await t.test('Vue 3 separates authored Toggle requests from owner and local commits', () =>
     assertAuthoredToggle(page)
+  );
+  await t.test('Vue 3 dispatches one authored creation action per mounted owner', () =>
+    assertAuthoredCreated(page)
   );
   const seen = [];
   for (const [kind, argument, extra] of trace.steps) {

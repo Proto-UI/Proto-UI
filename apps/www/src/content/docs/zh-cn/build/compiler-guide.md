@@ -109,7 +109,7 @@ Vue 3、Vue 2.6 和 Web Components 的打印器目前是 267、242 和 410 行�
 
 异步 Tabs 为每个目标显式绑定 `authoring.load-tab`：React 使用本机回环 HTTP 加载器，GPUI 读取本地文件。消费方测试覆盖带 `key` 的子组件保留、恢复执行后读取 Context、业务错误、取消与请求被取代。
 
-Vue 3、Vue 2.6 和 Web Components 遇到任务、Context 或创建时动作会拒绝编译并给出原因。应用专属的 extern 可以只声明一部分目标，缺少绑定时必须明确失败；这不豁免官方可移植原型库在五个目标上的实现义务。
+Vue 3 和 Vue 2.6 通过原生 mounted hook 执行一个同步创建动作。多个创建动作、Context 和任务仍会收到降低诊断。Web Components 的创建动作也仍待支持。官方可移植原型库仍须在五个目标上实现。应用专属 extern 可以只声明部分目标，缺少绑定时会给出诊断。
 
 ```sh
 node packages/compiler/src/cli-entry.mjs --status
