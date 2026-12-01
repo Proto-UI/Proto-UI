@@ -4,6 +4,7 @@ import { searchPart, searchInput, readSearchPublicState } from './site-search-pu
 import { expect, it } from 'vitest';
 import path from 'node:path';
 import type { Locator } from 'playwright-core';
+import { sitePrimaryNavigation } from '../../../components/site-navigation';
 import {
   browser,
   baseUrl,
@@ -216,7 +217,11 @@ for (const viewport of headerTriggerViewports) {
         assertMenuGeometry(geometry);
         const results = await searchPart(page, 'results');
         await expect.poll(() => results.getAttribute('aria-label')).toBe('页面');
-        await expect.poll(() => results.getByRole('option').count()).toBe(4);
+        await expect
+          .poll(async () =>
+            (await results.getByRole('option').allTextContents()).map((title) => title.trim())
+          )
+          .toEqual(['首页', ...sitePrimaryNavigation('zh-cn').map(({ label }) => label)]);
         const keyboardHint = await searchPart(page, 'keyboard-hint');
         await expect.poll(() => keyboardHint.textContent()).toContain('打开页面');
         await page.keyboard.press('ArrowDown');
