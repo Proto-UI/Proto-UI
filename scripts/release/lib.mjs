@@ -9,6 +9,7 @@ import {
   writeFileSync,
   copyFileSync,
 } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -17,6 +18,7 @@ import { getLaunchProfilePackageNames, loadLaunchPackageGovernance } from './gov
 import { protoSourceFiles, writeProtoSourceFiles } from '../build/proto-source.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
+const require = createRequire(import.meta.url);
 export const ROOT_DIR = resolve(__dirname, '..', '..');
 const PACKAGES_DIR = join(ROOT_DIR, 'packages');
 const ROOT_LICENSE = join(ROOT_DIR, 'LICENSE');
@@ -369,6 +371,35 @@ export function stagePackages(packages, options) {
   return results;
 }
 
+function isSelfReferencingStub(filename, content) {
+  const ts = require('typescript');
+  const source = ts.createSourceFile(
+    filename,
+    content,
+    ts.ScriptTarget.Latest,
+    false,
+    ts.ScriptKind.JS
+  );
+  const statements = source.statements.filter(
+    (statement) =>
+      !ts.isEmptyStatement(statement) &&
+      !(ts.isExpressionStatement(statement) && ts.isStringLiteral(statement.expression))
+  );
+  const entry = pathToFileURL(filename);
+  return (
+    statements.length > 0 &&
+    statements.every((statement) => {
+      if (!ts.isExportDeclaration(statement) || !statement.moduleSpecifier) return false;
+      const specifier = statement.moduleSpecifier;
+      return (
+        ts.isStringLiteral(specifier) &&
+        (specifier.text.startsWith('./') || specifier.text.startsWith('../')) &&
+        new URL(specifier.text, entry).pathname === entry.pathname
+      );
+    })
+  );
+}
+
 function preparePackage(pkg, options, npmCacheDir) {
   const { outDir, version, access = 'public', pack = false, packageVersions = new Map() } = options;
   const stageDir = join(outDir, sanitizePackageName(pkg.name));
@@ -410,11 +441,7 @@ function preparePackage(pkg, options, npmCacheDir) {
   const smokeEntry = join(distDir, 'index.js');
   if (existsSync(smokeEntry)) {
     const content = readFileSync(smokeEntry, 'utf8');
-    const nonCommentLines = content
-      .split('\n')
-      .map((l) => l.trim())
-      .filter((l) => l.length > 0 && !l.startsWith('//'));
-    if (nonCommentLines.length === 1 && nonCommentLines[0].includes("from './index.js'")) {
+    if (isSelfReferencingStub(smokeEntry, content)) {
       throw new Error(
         `Stage smoke test failed for ${pkg.name}: dist/index.js is a self-referencing stub`
       );
