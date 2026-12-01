@@ -1,4 +1,5 @@
 import Vue, { type CreateElement } from 'vue';
+import { DisposedInstanceError } from '@proto.ui/compiler/support/actions';
 import { Ledger, type LedgerHandle } from './Ledger';
 
 type Action = 'apply' | 'bump' | 'reset' | 'silent' | 'guarded';
@@ -7,9 +8,9 @@ const events: unknown[][] = [];
 let reenter = false;
 
 const root = new Vue({
-  data: () => ({ props: LEDGER_PROPS }),
+  data: () => ({ props: LEDGER_PROPS, hidden: false }),
   render(h: CreateElement) {
-    return h('section', { attrs: { id: 'subject' } }, [
+    return h('section', { attrs: { id: 'subject' }, style: { display: this.hidden ? 'none' : '' } }, [
       h(Ledger, {
         ref: 'ledger',
         props: this.props,
@@ -32,6 +33,38 @@ const root = new Vue({
 const handle = (): LedgerHandle => (root.$refs.ledger as InstanceType<typeof Ledger>).handle;
 root.$mount(document.querySelector('#app')!.appendChild(document.createElement('div')));
 
+async function lifetime() {
+  const saved = handle();
+  const subject = document.querySelector('#subject')!;
+  const button = subject.querySelector('button')!;
+  root.hidden = true;
+  await Vue.nextTick();
+  const whileHidden = {
+    hidden: getComputedStyle(subject).display === 'none',
+    sameHandle: handle() === saved,
+    action: saved.rename('Hidden update').status,
+    value: saved.value,
+  };
+  root.hidden = false;
+  await Vue.nextTick();
+  const revealed = {
+    visible: getComputedStyle(subject).display !== 'none',
+    sameButton: subject.querySelector('button') === button,
+    text: button.textContent,
+  };
+  root.$destroy();
+  let readDisposed = false;
+  try {
+    void saved.count;
+  } catch (error) {
+    if (!(error instanceof DisposedInstanceError)) throw error;
+    readDisposed = true;
+  }
+  const action = saved.rename('After destroy').status;
+  root.$el.remove();
+  return { whileHidden, revealed, readDisposed, action };
+}
+
 function observe(result?: unknown[]) {
   const current = handle();
   const button = document.querySelector<HTMLButtonElement>('#subject button')!;
@@ -47,6 +80,7 @@ function observe(result?: unknown[]) {
 }
 
 const trace = {
+  lifetime,
   snapshot: () => observe(),
   async props(change: Partial<typeof LEDGER_PROPS>) {
     root.props = { ...root.props, ...change };

@@ -1,17 +1,19 @@
 import { createApp, defineComponent, h, nextTick, ref, shallowRef } from 'vue';
+import { DisposedInstanceError } from '@proto.ui/compiler/support/actions';
 import { Ledger, type LedgerHandle } from './Ledger';
 
 type Action = 'apply' | 'bump' | 'reset' | 'silent' | 'guarded';
 declare const LEDGER_PROPS: { allowed: string; next: string; locked: boolean; initial: string };
 const props = shallowRef(LEDGER_PROPS);
 const handle = ref<LedgerHandle | null>(null);
+const hidden = ref(false);
 const events: unknown[][] = [];
 let reenter = false;
 
 const App = defineComponent({
   setup() {
     return () =>
-      h('section', { id: 'subject' }, [
+      h('section', { id: 'subject', style: { display: hidden.value ? 'none' : '' } }, [
         h(Ledger, {
           ref: handle,
           ...props.value,
@@ -28,7 +30,38 @@ const App = defineComponent({
       ]);
   },
 });
-createApp(App).mount('#app');
+const app = createApp(App);
+app.mount('#app');
+
+async function lifetime() {
+  const saved = handle.value!;
+  const subject = document.querySelector('#subject')!;
+  const button = subject.querySelector('button')!;
+  hidden.value = true;
+  await nextTick();
+  const whileHidden = {
+    hidden: getComputedStyle(subject).display === 'none',
+    sameHandle: handle.value === saved,
+    action: saved.rename('Hidden update').status,
+    value: saved.value,
+  };
+  hidden.value = false;
+  await nextTick();
+  const revealed = {
+    visible: getComputedStyle(subject).display !== 'none',
+    sameButton: subject.querySelector('button') === button,
+    text: button.textContent,
+  };
+  app.unmount();
+  let readDisposed = false;
+  try {
+    void saved.count;
+  } catch (error) {
+    if (!(error instanceof DisposedInstanceError)) throw error;
+    readDisposed = true;
+  }
+  return { whileHidden, revealed, readDisposed, action: saved.rename('After unmount').status };
+}
 
 function observe(result?: unknown[]) {
   const current = handle.value!;
@@ -45,6 +78,7 @@ function observe(result?: unknown[]) {
 }
 
 const trace = {
+  lifetime,
   snapshot: () => observe(),
   async props(change: Partial<typeof LEDGER_PROPS>) {
     props.value = { ...props.value, ...change };

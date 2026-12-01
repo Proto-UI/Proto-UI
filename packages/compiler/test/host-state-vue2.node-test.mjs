@@ -114,6 +114,25 @@ test('Vue 2 prints resolved segments in the Options API and observes the shared 
   assert.deepEqual(JSON.parse(JSON.stringify(seen)), trace.expected);
   assert.deepEqual(errors, []);
 
+  await t.test(
+    'Vue 2 retains saved handles through native hide and retires them on destroy',
+    async () => {
+      assert.deepEqual(await page.evaluate(() => window.ledgerTrace.lifetime()), {
+        whileHidden: {
+          hidden: true,
+          sameHandle: true,
+          action: 'committed',
+          value: 'Hidden update',
+        },
+        revealed: { visible: true, sameButton: true, text: 'Hidden update' },
+        readDisposed: true,
+        action: 'disposed',
+      });
+      assert.equal(await page.locator('#app').innerHTML(), '');
+      assert.deepEqual(errors, []);
+    }
+  );
+
   // A body this target does not cover yet is refused with its reason.
   assert.throws(
     () => emitVue2(resumedFailure()),
