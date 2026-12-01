@@ -123,7 +123,7 @@ Each of these hosts reads state where an action wrote it, so none keeps React's 
 - **Vue 2 gathers projections and actions in `handle`.** Props, state and methods share the instance, and a projection may carry the name of the prop it reports.
 - **A custom element shares its namespace with the platform.** The printer reads the member names of `HTMLElement` from TypeScript's DOM library. It refuses a prop, projection or action that would replace one.
 - **A custom element patches once per commit.** A write the view reads schedules one patch in a microtask. A view value that reads nothing is set when the view is built.
-- **A custom element is never released.** The platform has no disposal signal, so an element that is disconnected and kept can still act. The consumer registers the tag.
+- **A custom element is not released yet.** Disconnection also happens on a move. The Web Components Adapter retires an element one microtask after it disconnects unless it is connected again, and the compiled element still has to adopt that rule. The consumer registers the tag.
 - **The description spells the event.** Vue 3 emits the declared camelCase name, Vue 2 its kebab-case form and a custom element its lowercase form. Two signals that meet under one spelling are refused.
 
 ## Target descriptions
