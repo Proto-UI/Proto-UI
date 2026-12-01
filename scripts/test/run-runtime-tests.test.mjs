@@ -1897,7 +1897,9 @@ it('excludes Liquid elevation control from general and shared-dev execution', ()
 
 it('default and opt-in owners route every production browser suite exactly once', async () => {
   const { selectProductionBrowserShard } = await import('./run-production-browser-shard.mjs');
-  const sharded = [1, 2, 3, 4].flatMap((index) => selectProductionBrowserShard(index, 4));
+  const cycle = YAML.parse(readFileSync('.github/workflows/ci-production-suites.yml', 'utf8'));
+  const shardIds = cycle.jobs['production-browser'].strategy.matrix.shard;
+  const sharded = shardIds.flatMap((index) => selectProductionBrowserShard(index, shardIds.length));
   const searchSuite = 'apps/www/src/content/docs/zh-cn/site-search-production.browser.test.ts';
   const elevation = 'apps/www/src/content/docs/zh-cn/liquid-elevation-control.browser.test.ts';
   const prominentTint =
@@ -1948,7 +1950,6 @@ it('default and opt-in owners route every production browser suite exactly once'
     ].sort(),
     [...PRODUCTION_BROWSER_SUITES].sort()
   );
-  const cycle = YAML.parse(readFileSync('.github/workflows/ci-production-suites.yml', 'utf8'));
   assert.ok(cycle.jobs['production-browser']);
   assert.ok(cycle.jobs['production-search']);
   const experiment = cycle.jobs['production-liquid-elevation'];
