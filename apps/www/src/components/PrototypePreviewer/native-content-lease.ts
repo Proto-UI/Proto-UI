@@ -111,7 +111,7 @@ export function withNativeContentLease(scope: HTMLElement, move: () => void): vo
     settleBlur();
     // Move and focus callbacks may replace the value or select a newer range.
     const input =
-      !focusRevoked && ownedFocus && activeElement(document) === focused
+      !focusRevoked && ownedSelection && ownedFocus && activeElement(document) === focused
         ? (focused as HTMLInputElement | HTMLTextAreaElement)
         : null;
     const inputSelection =
