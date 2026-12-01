@@ -11,6 +11,8 @@ import { mountNativeFocusIntentReact } from '../../../react/test/fixtures/focus-
 import { createMountedVueAdapter, flushVue } from '../../../vue/test/utils/vue';
 import { createMountedVue2Adapter, flushVue2 } from '../../../vue2/test/utils/vue2';
 import { AdaptToWebComponent } from '../../../web-component/src';
+import { createWebProtoEventRouter } from '../../src/events/web-event-router';
+import { createInstanceTreeMarkers } from '../../src/platform/instance-tree';
 
 export type Runtime = 'react' | 'vue' | 'vue2' | 'wc';
 type Kind = 'programmatic' | 'native' | 'entry';
@@ -578,4 +580,74 @@ export function observeDelegatedShadowFocus() {
   } finally {
     host.remove();
   }
+}
+
+export function mountLateTriggerClick(timing: 'before-click' | 'during-capture') {
+  const tree = createInstanceTreeMarkers('@proto.ui/adapter-web-component/__proto_instance');
+  const proto = definePrototype({ name: 'late-trigger-click', setup() {} });
+  const anchor = document.createElement('div');
+  const surface = document.createElement('button');
+  const portal = document.createElement('button');
+  surface.textContent = 'Trigger surface';
+  portal.textContent = 'Trigger Portal';
+  document.body.append(anchor, surface, portal);
+  const anchorToken = tree.markProtoInstance(anchor, proto);
+  const surfaceToken = tree.markProtoInstance(surface, proto);
+  tree.mergeLogicalTriggerGroup(anchorToken, anchorToken);
+
+  const initiallyUnmatched = tree.resolveLogicalTriggerEventRouteForTarget(surface) === null;
+  const routers = [anchor, surface].map((rootEl) => {
+    const instanceToken = rootEl === anchor ? anchorToken : surfaceToken;
+    const router = createWebProtoEventRouter({
+      rootEl,
+      instanceToken,
+      rootRegistrations: {
+        hasRootRegistration: (type) => rootEl === anchor && type === 'press.commit',
+      },
+      resolveSemanticEventRoute: tree.resolveLogicalTriggerEventRouteForTarget,
+      isSemanticEventRouteCandidate: tree.isLogicalEventRouteCandidate,
+      isEnabled: () => true,
+    });
+    tree.bindLogicalEventTarget(instanceToken, router.rootTarget);
+    return router;
+  });
+  const clicks: Array<{ kind: 'capture' | 'semantic' | 'raw'; target: string; trusted: boolean }> =
+    [];
+  const record = (kind: (typeof clicks)[number]['kind'], event: Event) => {
+    const target =
+      event.target === surface ? 'surface' : event.target === portal ? 'portal' : 'other';
+    clicks.push({ kind, target, trusted: event.isTrusted });
+  };
+  tree.getLogicalEventTarget(anchorToken).addEventListener('press.commit', (event) => {
+    record('semantic', (event as CustomEvent<{ nativeEvent: Event }>).detail.nativeEvent);
+  });
+  routers[1]!.rootTarget.addEventListener('host:click', (event) => record('raw', event));
+
+  const rebind = () => {
+    tree.bindLogicalParent(surfaceToken, anchorToken, { authority: 'owner' });
+    tree.mergeLogicalTriggerGroup(surfaceToken, anchorToken);
+    tree.setProtoParent(portal, surface);
+  };
+  if (timing === 'before-click') rebind();
+  else {
+    surface.addEventListener(
+      'click',
+      (event) => {
+        record('capture', event);
+        rebind();
+      },
+      { capture: true, once: true }
+    );
+  }
+
+  return {
+    initiallyUnmatched,
+    read() {
+      const route = tree.resolveLogicalTriggerEventRouteForTarget(surface);
+      return { accepted: route?.accepted === true && route.surface === surfaceToken, clicks };
+    },
+    dispose() {
+      routers.forEach((router) => router.dispose());
+    },
+  };
 }
