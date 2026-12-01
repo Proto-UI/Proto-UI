@@ -100,14 +100,16 @@ export class TsProgram {
       this.fieldKeys.set(binding.id, fieldNames.take(binding.name));
     }
     const byId = new Map(ir.behaviors.map((fn) => [fn.binding.id, fn]));
-    const propNames = new Map<string, string | null>(unit.host.reservedProps.map((key) => [key, null]));
+    const propName = unit.host.propName ?? ((name: string) => name);
+    const propNames = new Map<string, string | null>(unit.host.reservedProps.map((key) => [propName(key), null]));
     if (ir.projections.length) propNames.set('appearance', null);
     const claimProp = (name: string, binding: Binding) => {
-      if (propNames.has(name)) {
-        const other = propNames.get(name);
+      const key = propName(name);
+      if (propNames.has(key)) {
+        const other = propNames.get(key);
         unsupportedHostName(unit.host.target, name, binding.source, `This spelling collides with another prop, a ${unit.host.label} carrier, or the projected appearance callback. Give the public binding a distinct name.`, other == null ? [binding.id] : [other, binding.id]);
       }
-      propNames.set(name, binding.id);
+      propNames.set(key, binding.id);
     };
     for (const prop of ir.props) {
       claimProp(prop.name, prop);

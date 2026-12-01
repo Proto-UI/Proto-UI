@@ -9,7 +9,7 @@ import type { TsProgram } from '../typescript/program.ts';
 import { printSegment, type SegmentHost } from '../typescript/segments.ts';
 import { hasInputs, publicParameters, readAppearanceInput, readHostInput } from '../typescript/surface.ts';
 import type { TsHost } from '../typescript/unit.ts';
-import { inputsType, propOptions, publicTypes, type StyleType } from '../vue/common.ts';
+import { inputsType, propOptions, publicTypes, vuePropName, type StyleType } from '../vue/common.ts';
 
 const HOST: TsHost = {
   target: 'vue2',
@@ -25,7 +25,80 @@ const HOST: TsHost = {
   },
   defaults: { vue: 'Vue' },
   locals: ['$self', '$inputs', '$before', '$after', ...NATIVE_TASK_LOCALS],
-  reservedProps: ['key', 'ref', 'slot', 'slot-scope', 'is', 'class', 'style', 'handle'],
+  reservedProps: [
+    'key', 'ref', 'slot', 'slot-scope', 'is', 'class', 'style', 'handle',
+    // Vue.extend proxies props onto Vue 2.6's own and inherited instance members.
+    ...Object.getOwnPropertyNames(Object.prototype),
+    '$attrs',
+    '$children',
+    '$createElement',
+    '$data',
+    '$delete',
+    '$destroy',
+    '$el',
+    '$emit',
+    '$forceUpdate',
+    '$isServer',
+    '$listeners',
+    '$mount',
+    '$nextTick',
+    '$off',
+    '$on',
+    '$once',
+    '$options',
+    '$parent',
+    '$props',
+    '$refs',
+    '$root',
+    '$scopedSlots',
+    '$set',
+    '$slots',
+    '$ssrContext',
+    '$vnode',
+    '$watch',
+    '__patch__',
+    '_b',
+    '_c',
+    '_computedWatchers',
+    '_d',
+    '_data',
+    '_directInactive',
+    '_e',
+    '_events',
+    '_f',
+    '_g',
+    '_hasHookEvent',
+    '_i',
+    '_inactive',
+    '_init',
+    '_isBeingDestroyed',
+    '_isDestroyed',
+    '_isMounted',
+    '_isVue',
+    '_k',
+    '_l',
+    '_m',
+    '_n',
+    '_o',
+    '_p',
+    '_props',
+    '_provided',
+    '_q',
+    '_render',
+    '_renderProxy',
+    '_s',
+    '_self',
+    '_staticTrees',
+    '_t',
+    '_u',
+    '_uid',
+    '_update',
+    '_v',
+    '_vnode',
+    '_watcher',
+    '_watchers',
+  ],
+  propName: vuePropName,
 };
 
 /**
@@ -53,7 +126,7 @@ function planOptions(
     ...ir.props.map((prop) => prop.name),
     ...(ir.projections.length ? ['appearance'] : []),
   ]);
-  const names = new Names(inputs);
+  const names = new Names([...inputs].map(vuePropName));
   // Claim the ordinary action names before allocating backing names. Vue
   // reserves $ and _ on the instance, but the handle keeps its public spelling.
   const actions = ir.actions.map((action) => {
@@ -201,7 +274,7 @@ function component(plan: OptionsPlan): ts.Statement[] {
   const data: ts.Statement[] = [];
   // Inside `data` Vue types `this` as the props alone, which is all the snapshot reads.
   const items: ts.ObjectLiteralElementLike[] = ir.props.map(prop => {
-    const raw = member(self(), prop.name);
+    const raw = member(self(), vuePropName(prop.name));
     return property(prop.name, readHostInput(program, prop, raw));
   });
   if (ir.projections.length) items.push(property('appearance', readAppearanceInput(program, member(self(), 'appearance'))));

@@ -328,6 +328,7 @@ implementations:
       - Each of the five target descriptions realizes every capability and gives a reason exactly when a realization is not native.
       - A signal takes its host's event spelling from the target description, and two signals that meet under one spelling are refused.
       - Vue 2.6.14 invokes an authored $emit action through the handle, delivers the native event, and reads and updates state with Vue-reserved instance names.
+      - The Vue printers report source-bound diagnostics for prop aliases sharing a native spelling and for names reserved by the selected Vue host. Vue 2.6.14 still accepts ordinary dollar- and underscore-prefixed props.
       - One analysis reports reached behaviors with their read, write and effect sets through callees. The TypeScript printers read it; the Rust generator still derives the same facts itself.
       - Segment resolution settles synchronous actions at compile time. It stages writes when failure or ordered operand preparation requires working copies, and places single effects or contiguous terminal groups after publication.
       - This entry covers these parts of CASE-NATIVE only. Host state, the size, allocation and update measurements and the handwritten baselines are not implemented, and no generated-consumer route is marked passing.
@@ -376,6 +377,14 @@ implementations:
       - The authored controlled toggle prints and type-checks. The native mounted callback executes authored creation actions in registration order. Signal listeners and the next action see the published state, and only a replacement instance repeats the sequence.
       - The native consumer retains the same saved handle and button across hide and reveal. Calling the Vue 2 instance's $destroy retires saved projections and actions before the fixture removes the DOM.
       - A native case checks two ordered signals. Both listeners observe the committed fields, reentry from the first waits for the second, and a failed action publishes neither fields nor signals. Full generated-consumer coverage remains pending.
+  - id: vue-prop-spelling
+    kind: runtime-test
+    status: active
+    path: packages/compiler/test/host-values.node-test.mjs
+    required: false
+    consumesCases: [T-COMPILER-FOUNDATION-0001-CASE-NATIVE]
+    notes:
+      - Vue 2 and Vue 3 read the same authored dashed input under the host's normalized spelling, type-check the generated component, and observe the supplied value and invalid-input diagnostics in Chromium.
   - id: vue-native-task-owner
     kind: runtime-test
     status: active
