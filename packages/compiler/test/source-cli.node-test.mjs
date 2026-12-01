@@ -210,3 +210,73 @@ test('Web Components refuse to expose authored actions and projections as native
   assert.equal(vue.status, 0, vue.stderr);
   assert.match(vue.stdout, /adoptedCallback\(/);
 });
+
+test('Web Components keep native globals visible with same-named public exports and helpers', (t) => {
+  const cwd = mkdtempSync(path.join(tmpdir(), 'proto-wc-native-names-'));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  writeFileSync(
+    path.join(cwd, 'tsconfig.json'),
+    JSON.stringify({
+      compilerOptions: { paths: { '@proto.ui/core/authoring': [authoring] } },
+    })
+  );
+  const toggle = fileURLToPath(
+    new URL('../../../internal/compiler/examples/controlled-toggle.proto.ts.txt', import.meta.url)
+  );
+  const compile = (entry, name) => {
+    const output = path.join(cwd, `${name}.ts`);
+    const emitted = spawnSync(
+      process.execPath,
+      [cli, 'compile', entry, '--target', 'web-components', '--name', name, '--out', output],
+      { cwd, encoding: 'utf8' }
+    );
+    assert.equal(emitted.status, 0, emitted.stderr);
+  };
+
+  const names = [
+    'HTMLElement',
+    'document',
+    'CustomEvent',
+    'queueMicrotask',
+    'AbortController',
+    'OrdinaryToggle',
+  ];
+  for (const name of names) compile(toggle, name);
+
+  const helper = path.join(cwd, 'helper.proto.ts');
+  const source = readFileSync(badge, 'utf8');
+  assert.match(source, /function badgeStyle\(/);
+  writeFileSync(helper, source.replace(/\bbadgeStyle\b/g, 'document'));
+  compile(helper, 'HelperBadge');
+  names.push('HelperBadge');
+
+  const consumer = path.join(cwd, 'consumer.ts');
+  const bindings = names.map((_, index) => `Component${index}`);
+  const imports = names.map(
+    (name, index) => `import { ${name} as ${bindings[index]} } from './${name}';`
+  );
+  writeFileSync(
+    consumer,
+    [
+      ...imports,
+      `export const components: (typeof HTMLElement)[] = [${bindings.join(', ')}];`,
+    ].join('\n')
+  );
+  const nativeSources = fileURLToPath(new URL('../src/*', import.meta.url));
+  const diagnostics = ts.getPreEmitDiagnostics(
+    ts.createProgram([consumer], {
+      target: ts.ScriptTarget.ES2022,
+      module: ts.ModuleKind.ESNext,
+      moduleResolution: ts.ModuleResolutionKind.Bundler,
+      strict: true,
+      noEmit: true,
+      allowImportingTsExtensions: true,
+      types: [],
+      paths: { '@proto.ui/compiler/*': [nativeSources] },
+    })
+  );
+  assert.deepEqual(
+    diagnostics.map((diagnostic) => ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n')),
+    []
+  );
+});

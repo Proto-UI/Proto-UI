@@ -55,7 +55,10 @@ function elementHost(): TsHost {
         'readBool', 'readCallback', 'readNumber', 'readObject', 'readText', 'readTokens', 'readUnit', 'sameTokens',
       ],
     },
-    locals: ['$inputs', '$before', '$after', 'Reflect', ...NATIVE_TASK_LOCALS],
+    locals: [
+      '$inputs', '$before', '$after', 'Reflect', 'HTMLElement', 'document', 'CustomEvent',
+      'queueMicrotask', 'AbortController', ...NATIVE_TASK_LOCALS,
+    ],
     reservedProps: [...htmlElementMembers(), 'appearance', ...customElementCallbacks],
   };
 }
