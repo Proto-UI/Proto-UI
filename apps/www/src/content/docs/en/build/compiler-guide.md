@@ -1,79 +1,146 @@
 ---
 title: 'Compiler Guide'
-desp: 'The 0.4 Proto language compiler foundation and implementation status'
-description: 'The 0.4 Proto language compiler foundation and implementation status'
+desp: 'How the 0.4 Proto language compiler is built: the pipeline, how to write a pass or add a host, and the traps already hit'
+description: 'How the 0.4 Proto language compiler is built: the pipeline, how to write a pass or add a host, and the traps already hit'
 ---
 
-The old private compiler has been retired. Its **0.4** replacement compiles the versioned readonly Badge and controlled Toggle into TypeScript React components and native Rust GPUI components. Both targets consume the same checked component IR from the shared TypeScript Program. The [compiler foundation](https://github.com/Proto-UI/Proto-UI/blob/main/internal/compiler/README.md) is the implementation entry point.
+An Adapter already runs any valid Prototype at run time. The compiler has one reason to exist: remove the cost of that generality, so the output looks like the best handwritten component of its host. Output that still carries a general runtime is the Adapter built a second time.
 
-Existing applications continue to use [Runtime](/en/build/runtime-architecture/) and [Adapters](/en/build/adapter-guide/). Their working examples, component facades and style tooling remain supported within their own release boundaries. The compiler rebuild does not add an acceptance condition to the 0.3 release.
+The **0.4** compiler turns the versioned Badge, controlled Toggle and async Tabs into React (TypeScript) and GPUI (Rust) components. Vue 3, Vue 2.6 and Web Components compile components whose actions finish synchronously. Development starts at the [compiler foundation](https://github.com/Proto-UI/Proto-UI/blob/main/internal/compiler/README.md).
 
-## Existing compiler consumers
+Existing applications continue to use the [Runtime](/en/build/runtime-architecture/) and [Adapters](/en/build/adapter-guide/). The compiler is not an acceptance condition of the 0.3 release.
 
-The retirement change is based on [`67fd94f58372cf35fa929f24ef731416b5817e31`](https://github.com/Proto-UI/Proto-UI/tree/67fd94f58372cf35fa929f24ef731416b5817e31), the revision immediately before this change. Applications that build with the old private compiler should retain an already-validated earlier pin until they migrate. This baseline identifies the retirement boundary; it does not certify an application's build at that revision.
+## The bar for output
 
-Moving a dependency pin across this boundary removes old exports such as `compileFile`, `writeCompilation` and `formatCompilerDiagnostics`. Existing imports or consumer export checks can fail before any compiler function is called. The replacement does not preserve those APIs.
+Output approaches the best handwritten component of the host. This is the NATIVE criterion of contract `C-COMPILER-FOUNDATION-0001`:
 
-An application can explicitly migrate its affected components to the existing Runtime/Adapter path and validate them against that path's versioned contracts, or wait for the required new compiler capability. This is a consumer migration choice. The compiler does not automatically fall back to an Adapter or reinterpret old sources as the new language.
+- A capability the component does not reach costs nothing, in code or dependencies.
+- A reached capability costs no more than an idiomatic handwritten version in retained size, allocations per interaction and host updates.
+- Where the host already provides state, batching, derivation, Context, lifetime, events, composition or cancellation, the output uses it. Support code carries only what the host lacks, and each residue is recorded as translated or emulated with its reason.
+- The source reads as handwritten: structured control flow and semantic names.
 
-## Source of truth
+The criterion constrains how semantics are realized and never relaxes them. In the first comparison, on 2026-11-30, the generated React Toggle was 6,953 bytes minified and the equivalent handwritten component was 735. No single line caused the gap: every backend had implemented transactions, queues and rollback literally, beside the framework.
 
-The new compiler has no compatibility obligation to the retired parser, APIs, generated output or tests. Its behavior is defined by the spec catalog:
+## Pipeline
 
-- [C-COMPILER-FOUNDATION-0001](https://github.com/Proto-UI/Proto-UI/blob/main/spec/contracts/C-COMPILER-FOUNDATION-0001.yaml): language and execution contract.
-- [D-COMPILER-FOUNDATION-0001](https://github.com/Proto-UI/Proto-UI/blob/main/spec/decisions/D-COMPILER-FOUNDATION-0001.yaml): architecture and engineering decisions.
-- [T-COMPILER-FOUNDATION-0001](https://github.com/Proto-UI/Proto-UI/blob/main/spec/tests/T-COMPILER-FOUNDATION-0001.yaml): required observations and missing implementation evidence.
+```text
+authored source → frontend / producer → semantic IR     declarations + behavior CFGs
+                                          │  middle end: IR → IR passes, validated after each
+                                          ▼
+                                     realization forms   structured bodies, resolved segments, facts
+                                          │  selection: reads the target description
+                                          ▼
+                                     printers            React / Vue / Web Components (TS AST), GPUI (Rust syn)
+```
 
-These entities describe the intended compiler. Their draft lifecycle reflects unfinished implementation and validation; it does not turn old compiler behavior into a default.
+Three invariants hold the shape together:
 
-## Authoring and execution
+- **Backends print.** A pass computes every fact a printer needs and records it as data. The GPUI generator runs in another process and another language, so a fact kept in a TypeScript object never reaches it.
+- **A target is data plus a printer.** Adding a host means writing its description and its printer, not deriving the analyses again.
+- **Domain constructs stay declared.** A controlled value, a rule or a hook reaches selection as itself. No pass recovers it from lowered code.
 
-Proto uses legal TypeScript syntax and TypeScript compiler infrastructure, with its own portable value, phase, ownership and effect rules. A TypeScript type check alone does not establish Proto validity. Schema, initialization, reactive derivation, actions and lifecycle have explicit roles. Existing `.proto.ts` sources will migrate through a planned 0.4 work item, rather than being silently reinterpreted.
+Executing the original prototype, embedding a dynamic JavaScript VM, interpreting Proto IR at run time and wrapping the existing Runtime or Adapter are not compilation fallbacks. A component name or a source path never selects a bespoke lowering.
 
-Dependencies are determined statically. When exact dependencies cannot be proven, the compiler may conservatively widen the dependency set for a pure derivation; an unmodelable program receives a diagnostic. Broader dependency sets must not duplicate effects.
+## Writing a pass
 
-Within an action, reads observe that action's writes, including derived values. A synchronous segment publishes its state at the action boundary. Each `await` ends a segment; resumption starts another. Failure discards only the current unpublished writes and unexecuted queued effects. Already committed state and completed external effects are not rolled back.
+Each pass is the Proto UI form of a familiar optimization. Answer four questions before you write one:
 
-Async tasks have owners, cancellation and stale-result rules. Context values and provider identity are reactive. Only explicitly exposed actions and state become host APIs; typed, read-only state projections let the host compose appearance.
+1. **Which runtime structure does it remove?** A draft, a signal queue, a rollback protocol, an extra subscription. A pass that cannot name one does not belong here; general speed is the work of bundlers, JavaScript engines and rustc.
+2. **Which IR property does it rely on?** Today's rewrites rely on values being total and free of effects. A value that can fail must first teach them to keep its evaluation.
+3. **Does the result change?** A pass may change how a result is produced, never the result. The contract's channel-level traces are the expectation.
+4. **Who reads its output?** An analysis runs once, and each host reads the facts its model needs.
 
-## Compilation architecture
+The engineering rules are few. IR in, IR out. The pipeline validates again after every pass that changed the IR, and a failure names the pass. Analyses stay apart from transforms. Each pass has a small before-and-after test.
 
-The compiler must analyze authored behavior and lower it through typed semantic IR into structured target ASTs. It reuses mature parsing, type checking and printing infrastructure. React and GPUI are the first source backends; LLVM is not a prerequisite.
+### An example: turning a transaction into compile-time facts
 
-Generated components must integrate with ordinary host applications. Executing the original prototype, embedding a dynamic JavaScript VM, interpreting Proto IR at runtime, or wrapping the existing Runtime/Adapter is not a successful compilation fallback. Component names and source paths must not select bespoke lowering behavior.
+The contract fixes what a segment lets others observe: its writes together, then its effects, or nothing when it fails. A literal implementation needs a draft, an effect queue and a rollback. `resolveSegment` decides at compile time where each of those happens:
 
-| Source target  | Evidence from authored source |
-| -------------- | ----------------------------- |
-| React          | Chromium observed the Badge's DOM text, computed color, nested dot width and readonly projections. Four Toggle cases exercised trusted clicks, fixed-mode input rejection, retained local state and invalid initial input. |
-| GPUI           | A native headless host observed the Badge's painted label, chip, nested dot and readonly projections. Three Toggle cases exercised pointer requests, local state across reattachment and queued acceptance by a signal subscriber. |
-| Vue 2          | Source backend still missing. |
-| Vue 3          | Source backend still missing. |
-| Web Components | Source backend still missing. |
+1. a helper action joins the segment of its caller;
+2. a write or an effect that only failing paths follow leaves the segment;
+3. every path is checked: writes, then at most one effect, and no failure after the effect;
+4. a write publishes in place when no failure can follow it; otherwise it goes to a working copy, and one commit sits before the effect or the successful exit.
 
-Both Badge hosts observed the online appearance and the common chip appearance for an unknown tone. Separate fixtures start directly from checked IR to exercise target behavior independently of the authoring frontend.
+A printer receives five statements: `publish`, `stage`, `commit`, `emit` and `fail`. The order is settled, so the draft, the queue and the rollback are gone from the output. A segment outside these shapes comes back blocked, with its reason.
 
-Application-specific externs may declare a limited target set and must fail clearly when a binding is missing. This does not waive any of the five backend obligations for the official portable library.
+## Adding a host
 
-## What this foundation delivers
+1. **Describe the host as data.** The language is one axis: memory model, absence, failure, sum types, async model, naming and type system. The framework is the other: pull or push updates, its primitives for state, batching, derivation and lifetime, and its conventions for inputs, events, imperative access, ambient values, composition and styling. Mark each capability native, translated or emulated, and give the reason when it is not native.
+2. **Take the surface from the host's own conventions.** Check the host's documentation and its own components for inputs, events and imperative access, and record the reason in the decision notes. A host's Adapter and its compiled target present one surface.
+3. **Write the printer.** A host table, a component shell and four terms: read a field, publish it, whether a write notifies the host, and deliver a signal. Analyses, structuring, segment resolution and the value and statement printers are shared.
+4. **Replay the same trace.** `packages/compiler/test/fixtures/ledger-trace.json` states 19 steps and what each must let you observe. Every host replays it and must match it exactly.
+5. **Refuse what is not covered, and say why.** A new host gets no second general lowering. Each extension of segment resolution then widens every such host at once.
+6. **Let the host's tools judge.** The host's own formatter and analyzer accept or reject the output.
 
-The repository now records the new contract, independent semantic test scenarios, implementation order and the retirement boundary. The old compiler, generated fixtures, compiler-specific runners and browser compilation panel are removed. Git history retains the old implementation and dated observations; they are not evidence for the replacement.
+The Vue 3, Vue 2.6 and Web Components printers are 267, 242 and 410 lines today. Outside the target set, Flutter (Dart) and Qt Quick (QML) each have a probe, with printers of 235 and 211 lines and no change to any analysis. A probe checks that the forms carry another language and another update model; the CLI cannot select it yet.
 
-The private package accepts `compile <path> --target react|gpui [--name ...] [--out ...]`. By default, `compile` finds the nearest `tsconfig.json` starting at the input file's directory. For both examples below, `internal/compiler/examples/tsconfig.json` maps the authoring import to the compiler's typed declarations. Use `--project <path>` to select a project explicitly. The `lint` command starts its default project search in the working directory.
+## Traps already hit
+
+| Trap | What it looked like | Current practice |
+| --- | --- | --- |
+| Mechanism in the contract | The contract named a write set, a reentry queue and a rollback, so every backend built them literally beside the framework | The contract states observable results, and the implementation picks the cheapest faithful realization |
+| Analysis in every backend | Four JavaScript targets converged on one store-and-queue runtime behind a framework shell | Analyses live in shared passes and backends print |
+| Editing one backend's output by hand | One host improved, the others stayed, and each needed the same analysis again | An improvement is a pass and reaches every host |
+| Two implementations agreeing on a wrong answer | With differential tests alone, the optimized and reference lowerings can fail in the same place | The trace states its expectation on its own, and every host must match it |
+| Silent fallback | A body that failed to structure fell back to the block form, and the output got worse unnoticed | A test holds that every non-suspending behavior structures, and a refused segment carries its reason |
+| Output drift during a refactor | A change to a shared layer also changed what was printed | During a refactor, compare the output of every fixture byte for byte |
+| Public names meet the host's carrier | `prefix` belongs to every element, `activate` is a lifecycle method of Flutter's `State`, and `state`, `enabled` and `update` belong to every Qt `Item` | Each host refuses the name with a `host-name` diagnostic today. The lasting answer is a reserved-name list in the description, or a handle object on every host that has a carrier |
+| A controlled value is three declarations | The input, the actual value and the change request are unrelated in the IR, so Vue's `v-model` and QML's single property cannot be derived | Declare the group as one construct in the IR, and never recover it from names |
+| Event spelling is a host fact | Vue 2 matches a name exactly and a template lowercases the listener; DOM event types are lowercase | The description states the spelling and the printer reads it |
+| When state can be read | React hands state to a render only, so a listener and a second action in the same tick read the old value | React also keeps a record of published values; a host that reads state where it was written needs none |
+| Disconnection is not disposal | A custom element also disconnects when it moves, and can be connected again | The compiled target has to match the Adapter's rule: retire one microtask after disconnection unless connected again. The compiled element does not release yet |
+| A host without a batch | Qt Quick notifies bindings on every property write, so a handler can run between two writes of one commit | Undecided: one record property, or an authorized bounded degradation |
+| The view is Web vocabulary | Tags and class tokens mean nothing to Flutter, Qt or GPUI | A tag maps to a host widget at compile time, and the application's theme gives tokens their meaning |
+| An engine is not its language | In Qt 6.12's QML engine, a `finally` block that a `return` entered ends early once a `try`/`catch` has run inside it | Shared support avoids that shape, and the same language on another engine still replays the trace |
+| Validating twice | TypeScript types vanish at run time, so the output validates each input; Dart's types are sound, so it validates nothing | Validation is a per-host decision, not part of the semantics |
+| Inlining by guessed speed | With no speed model, inlining by call count duplicated a seventeen-node helper | Inlining is a reading rule: at most six value nodes. Speed belongs to downstream tools |
+| Printer progress in the host description | The description recorded what a printer could already consume | A description holds host facts only, and a printer names the forms it wants when it calls the middle end |
+
+## Where it stands
+
+| Target | Status |
+| --- | --- |
+| React | Badge, Toggle and Tabs run in Chromium. A component whose actions are all synchronous prints on React's own state; the rest keep the general lowering |
+| GPUI | The same source and IR, with native paint, pointer input and a file-backed loader |
+| Vue 3 | Partial: synchronous segments, `defineComponent` with a render function |
+| Vue 2.6 | Partial: synchronous segments, Options API |
+| Web Components | Partial: synchronous segments, a custom element class with no framework |
+| Flutter, Qt Quick | Probes: the ledger replays the same trace, and the CLI cannot select them yet |
+
+Vue 3, Vue 2.6 and Web Components refuse a task, Context or an action that runs at creation, and give the reason. An application-specific extern may declare a limited target set and must fail clearly when a binding is missing; that does not waive any of the five target obligations of the official portable library.
 
 ```sh
 node packages/compiler/src/cli-entry.mjs --status
 node packages/compiler/src/cli-entry.mjs compile internal/compiler/examples/readonly-badge.proto.ts.txt --target react --name AuthoringBadge --out AuthoringBadge.ts
-node packages/compiler/src/cli-entry.mjs compile internal/compiler/examples/readonly-badge.proto.ts.txt --target gpui --name AuthoringBadge --out authoring_badge.rs
-node packages/compiler/src/cli-entry.mjs compile internal/compiler/examples/controlled-toggle.proto.ts.txt --target react --name ControlledToggle --out ControlledToggle.ts
+node packages/compiler/src/cli-entry.mjs compile internal/compiler/examples/readonly-badge.proto.ts.txt --target web-components --name AuthoringBadge --out AuthoringBadge.element.ts
 node packages/compiler/src/cli-entry.mjs compile internal/compiler/examples/controlled-toggle.proto.ts.txt --target gpui --name ControlledToggle --out controlled_toggle.rs
+node packages/compiler/src/cli-entry.mjs lint path/to/component.proto.ts --target react --json
 ```
 
-The frontend reads all three versioned authoring examples from disk. Compiler-owned typed intrinsic declarations resolve the authoring operations. The public Core runtime has yet to export `@proto.ui/core/authoring`. Adapter execution and migration of a consumer to common source remain unverified.
+`--target` accepts `react`, `gpui`, `vue3`, `vue2` and `web-components`. `compile` finds the nearest `tsconfig.json` from the input file's directory upward, or takes `--project <path>`. In a `lint` report `analysisComplete` is still `false`; `sourceValid` is `false` for a proven violation and `null` otherwise. Exit status `1` means invalid source, and `2` means incomplete analysis or an unavailable target.
 
-With `active: false`, two enabled presses each requested `{ active: true }` while the button stayed `Off`. When the host published `active: true`, the public value became `true` and the button displayed `On`. Omitting `active` selected local ownership and initialized it once from `defaultActive`. Disabled input produced no request. A same-instance change in the presence of `active` was rejected as a whole, and a new instance could select a different mode. Both hosts ran components generated from the same Toggle source and checked IR.
+## Authoring and execution
 
-General lint and the editor use the shared TypeScript Program and checker to check implemented boolean, coercion and text rules without executing author modules. To analyze a component in your project, run `node packages/compiler/src/cli-entry.mjs lint path/to/component.proto.ts --target react --json`. Reports bind source and dependency bytes and configuration. `analysisComplete` remains `false`. `sourceValid` is `false` for a proven violation and `null` otherwise. Lint exits with status `1` for invalid source or `2` for incomplete analysis or an unavailable target. The Tabs source still needs a keyed child, a logical Context provider and consumer, and an owned task with a real loader binding.
+Proto uses valid TypeScript syntax and compiler infrastructure while defining its own portable value, phase, ownership and effect rules. Passing the TypeScript type checker does not establish Proto conformance. Schema, initialization, reactive computation, actions and lifecycle are explicit regions. Existing `.proto.ts` files migrate through planned 0.4 work and never silently acquire the new semantics.
 
-Each implementation batch must demonstrate its complete scenario through ordinary target builds and observed behavior. Unsupported language features, missing compiler work, missing backend lowering and unbound externs must remain distinguishable. Performance work starts with reproducible cold, warm, incremental, shared and per-component measurements before adopting hard budgets.
+Reactive dependencies are determined at compile time. Where an exact proof is unavailable, the compiler may safely widen the dependency set of a pure computation; a program it cannot model is rejected with a diagnostic. Widening never causes an extra event, request or other effect.
 
-For ongoing application work, use the [Runtime architecture](/en/build/runtime-architecture/) and [Adapter guide](/en/build/adapter-guide/). For compiler development, start with the [foundation and work sequence](https://github.com/Proto-UI/Proto-UI/blob/main/internal/compiler/README.md).
+A read inside an action sees that action's own writes, and derived values follow the same rule. A synchronous segment publishes state at the action boundary. Each `await` ends the current segment, and execution resumes in a new one. A failure discards only the unpublished writes and queued effects of the current segment; committed state and external effects that already happened are not undone.
+
+Async tasks have an owner, cancellation and stale-result rules. Context values and provider identity are both reactive. Only explicitly exposed state and actions become host API, and a typed readonly projection of state lets the host compose appearance.
+
+## Source of truth
+
+The compiler owes no compatibility to the old parser, API, generated code or tests. The spec catalog defines its behavior:
+
+- [C-COMPILER-FOUNDATION-0001](https://github.com/Proto-UI/Proto-UI/blob/main/spec/contracts/C-COMPILER-FOUNDATION-0001.yaml): the language and execution contract.
+- [D-COMPILER-FOUNDATION-0001](https://github.com/Proto-UI/Proto-UI/blob/main/spec/decisions/D-COMPILER-FOUNDATION-0001.yaml): architecture and engineering decisions. Its [notes](https://github.com/Proto-UI/Proto-UI/blob/main/spec/decisions/D-COMPILER-FOUNDATION-0001.md) record the reason for each choice.
+- [T-COMPILER-FOUNDATION-0001](https://github.com/Proto-UI/Proto-UI/blob/main/spec/tests/T-COMPILER-FOUNDATION-0001.yaml): the semantic scenarios to observe and the implementation evidence still missing.
+
+These entities are draft: implementation and verification are incomplete, and the direction is settled. The pass list, the target descriptions and what the probes found are in [the middle end](https://github.com/Proto-UI/Proto-UI/blob/main/internal/compiler/middle-end.md) and [the host probes](https://github.com/Proto-UI/Proto-UI/blob/main/internal/compiler/host-probes.md).
+
+## Existing compiler consumers
+
+The old private compiler is retired. The retirement change has [`67fd94f58372cf35fa929f24ef731416b5817e31`](https://github.com/Proto-UI/Proto-UI/tree/67fd94f58372cf35fa929f24ef731416b5817e31) as its direct baseline, which still contains the old compiler. An application built with the old compiler keeps its own verified earlier pin until it has migrated.
+
+Past that boundary the old exports such as `compileFile`, `writeCompilation` and `formatCompilerDiagnostics` are gone, and an existing import can fail before it calls a compiler function. An application can move the affected components to the Runtime and Adapter path, or wait for the compiler capability it needs. The compiler never falls back to an Adapter and never reads old source as the new language.
