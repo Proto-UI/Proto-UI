@@ -95,6 +95,20 @@ test('Web Components type declared events and preserve native listener types', (
     toggle.addEventListener('click', event => event.pointerId satisfies number);
     const native: HTMLElement = toggle;
     native.addEventListener('focus', event => event.relatedTarget);
+    const focusObject = { handleEvent(event: FocusEvent) { event.relatedTarget; } };
+    native.addEventListener('focus', focusObject);
+    toggle.addEventListener('focus', focusObject);
+    const extension = { handleEvent(event: CustomEvent<{ ready: boolean }>) { event.detail.ready; } };
+    native.addEventListener('extension-ready', extension);
+    toggle.addEventListener('extension-ready', extension);
+    toggle.removeEventListener('extension-ready', extension);
+    function forward<K extends string>(name: K, listener: EventListenerObject) {
+      native.addEventListener(name, listener);
+      toggle.addEventListener(name, listener, { once: true, signal: new AbortController().signal });
+      toggle.removeEventListener(name, listener, { capture: true });
+      toggle.addEventListener(name, null);
+      toggle.removeEventListener(name, null);
+    }
     const unknownName: string = 'another-event';
     toggle.addEventListener(unknownName, event => event.type);
     new GlobalToggle().addEventListener('activeChange', event => event.detail.active satisfies boolean);

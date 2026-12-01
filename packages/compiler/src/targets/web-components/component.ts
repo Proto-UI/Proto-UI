@@ -210,6 +210,13 @@ function eventTypes(program: TsProgram): ts.Statement[] {
     globalType('EventListenerOrEventListenerObject'),
     empty,
   ]);
+  // A generic name may be declared. Its fallback listener must accept any Event.
+  const nativeListener = globalType('EventListener');
+  const generalListener = f.createUnionTypeNode([
+    nativeListener,
+    f.createTypeLiteralNode([signature('handleEvent', nativeListener)]),
+    empty,
+  ]);
   const methods = (name: string, options: string) => {
     const option = f.createParameterDeclaration(
       undefined,
@@ -218,18 +225,23 @@ function eventTypes(program: TsProgram): ts.Statement[] {
       f.createToken(ts.SyntaxKind.QuestionToken),
       f.createUnionTypeNode([valueType('bool'), globalType(options)])
     );
-    const signature = (constraint: ts.TypeNode, type: ts.TypeNode, callback: ts.TypeNode) =>
+    const signature = (
+      type: ts.TypeNode,
+      callback: ts.TypeNode,
+      parameters?: ts.TypeParameterDeclaration[]
+    ) =>
       f.createMethodSignature(
         undefined,
         name,
         undefined,
-        [keyParameter(constraint)],
+        parameters,
         [param('type', type), param('listener', callback), option],
         voidType()
       );
     return [
-      signature(known, keyType, typeRef(listener, keyType)),
-      signature(string, otherName, otherListener),
+      signature(keyType, typeRef(listener, keyType), [keyParameter(known)]),
+      signature(otherName, otherListener, [keyParameter(string)]),
+      signature(string, generalListener),
     ];
   };
   return [
