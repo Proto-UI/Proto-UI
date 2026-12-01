@@ -36,6 +36,12 @@ export type Presence<Value> =
   | { readonly kind: 'omitted' }
   | { readonly kind: 'present'; readonly value: Value };
 
+// Business absence. null and undefined belong to no Proto value domain; a target
+// may project this type onto its own idiomatic optional at the host boundary.
+export type Option<Value> =
+  | { readonly kind: 'none' }
+  | { readonly kind: 'some'; readonly value: ReadValue<Value> };
+
 export type Result<Value, Failure> =
   | { readonly kind: 'ok'; readonly value: ReadValue<Value> }
   | { readonly kind: 'err'; readonly error: ReadValue<Failure> };

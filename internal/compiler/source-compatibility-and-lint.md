@@ -50,13 +50,18 @@ Upstream still owns completing and verifying every required official and registe
 
 Version the language, rules and compiler separately. A published rule-set change that narrows accepted source is breaking and carries migration notes. Implementing an already legal capability improves coverage without redefining the source language. Correcting detection of an existing violation retains that distinction and records newly surfaced diagnostics.
 
-Rule set `0.4.0-draft.2` (compiler `0.4.0-frontend.2`) narrows the draft language with two rules. Migrate as follows:
+The current rule set is `0.4.0-draft.3` (compiler `0.4.0-frontend.3`). Each draft below narrowed the language. Migrate as follows:
 
-| Rule | Before | After |
-| --- | --- | --- |
-| `proto/persistent-capture-state` | A setup or module `let` written from an action, task or callback | Declare it with `def.state.define` and write it through `run.set` or `task.set` |
-| `proto/composite-value-semantics` | `===` between records, lists, `Presence` or `Result` | Import `equals` from `@proto.ui/core/authoring` and call `equals(left, right)` |
-| `proto/composite-value-semantics` | Assigning, `++`/`--` or `delete` on a member or element | Construct a new value and write it to state |
+| Rule set | Rule | Before | After |
+| --- | --- | --- | --- |
+| `draft.2` | `proto/persistent-capture-state` | A setup or module `let` written from an action, task or callback | Declare it with `def.state.define` and write it through `run.set` or `task.set` |
+| `draft.2` | `proto/composite-value-semantics` | `===` between records, lists, `Option`, `Presence` or `Result` | Import `equals` from `@proto.ui/core/authoring` and call `equals(left, right)` |
+| `draft.2` | `proto/composite-value-semantics` | Assigning, `++`/`--` or `delete` on a member or element | Construct a new value and write it to state |
+| `draft.3` | `proto/no-implicit-coercion` | `==` or `!=` between operands whose types can differ, such as two `string \| number` values or a comparison with `null` | Give both operands one scalar type, or write `===` / `!==` when different types should compare unequal |
+
+`==` and `!=` between two operands of one scalar type stay valid and mean `===` and `!==`. There is no automatic rewrite, because the loose and strict operators differ exactly where the rule fires.
+
+`draft.3` also states that `null` and `undefined` are not Proto values. Express business absence with `Option<T>` from `@proto.ui/core/authoring`. General lint does not detect every such use yet.
 
 ## Generated-composition verification
 

@@ -330,6 +330,35 @@ for (const annotation of ['', ': number']) {
   });
 }
 
+test('Option carries business absence as tagged data and compares through equals', async (t) => {
+  const p = await project(t);
+  await p.write(
+    'entry.ts',
+    `
+  import { definePrototype, equals } from '@proto.ui/core/authoring';
+  import type { Option } from '@proto.ui/core/authoring';
+  function choose(text: string): Option<string> {
+    if (text === '') return { kind: 'none' };
+    return { kind: 'some', value: text };
+  }
+  function describe(selected: Option<string>, empty: Option<string>): string {
+    if (equals(selected, empty)) return 'unset';
+    if (selected.kind === 'some') return selected.value;
+    return 'none';
+  }
+  export default definePrototype({ name: 'option-panel', setup(def) {
+    const props = def.props.define({ pick: { type: 'string', default: '' } });
+    const selected = def.state.define<Option<string>>('selected', { initialize: read => choose(read.get(props.pick)) });
+    const empty = def.state.define<Option<string>>('empty', { initialize: () => ({ kind: 'none' }) });
+    const label = def.derive('label', read => describe(read.get(selected), read.get(empty)));
+    return view => view.el('span', {}, [view.get(label)]);
+  } });`
+  );
+  const compiled = p.produce();
+  assert.equal(await p.render(compiled, 'none.ts', {}), '<span>unset</span>');
+  assert.equal(await p.render(compiled, 'some.ts', { pick: 'beta' }), '<span>beta</span>');
+});
+
 const pairSource = (comparison) => `
   import { definePrototype, equals } from '@proto.ui/core/authoring';
   type Pair = { left: string; right: string };

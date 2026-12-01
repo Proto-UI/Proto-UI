@@ -429,9 +429,10 @@ export function analyzeProtoProgram(
           );
         }
       } else if (equalityTokens.has(op)) {
-        // Equality is a Proto value operation, not a spelling-based ban on ==.
-        // Mixed/structural domain admission needs its own implemented proof;
-        // TypeScript's no-overlap heuristic is not that language definition.
+        // == and != are admitted where both operands have one common scalar type,
+        // where they mean === and !==. Elsewhere JavaScript would convert operands,
+        // so the same source could not mean the same thing under the Adapter.
+        // Strict equality across types is defined (unequal) but not yet lowered.
         const composite =
           compositeOperand(checker.getTypeAtLocation(node.left), (type) =>
             authoringHandle(type, checker)
@@ -456,13 +457,28 @@ export function analyzeProtoProgram(
             !left.has('object')
           )
         ) {
-          missing(
-            'frontend/equality-domain-compatibility',
-            'Complete typed equality/structural comparability is not implemented for these operand domains; no JavaScript coercion is assumed.',
-            node,
-            'proto/no-implicit-coercion',
-            [foundation('VALUES'), foundation('EQUALITY')]
-          );
+          const loose =
+            op === ts.SyntaxKind.EqualsEqualsToken || op === ts.SyntaxKind.ExclamationEqualsToken;
+          const scalars =
+            !isUnknown(left) && !isUnknown(right) && !left.has('object') && !right.has('object');
+          if (loose && scalars) {
+            const strict = op === ts.SyntaxKind.EqualsEqualsToken ? '===' : '!==';
+            invalid(
+              'PUI_IMPLICIT_COERCION',
+              'proto/no-implicit-coercion',
+              [foundation('VALUES'), foundation('EQUALITY')],
+              `${ts.tokenToString(op)} converts operands of different types when this source runs as JavaScript; resolved operand types are ${typeName(node.left)} and ${typeName(node.right)}. Give both operands one common scalar type, or use ${strict} to treat different types as unequal. No autofix is applied because the two operators differ for such operands.`,
+              node
+            );
+          } else {
+            missing(
+              'frontend/equality-domain-compatibility',
+              'Complete typed equality/structural comparability is not implemented for these operand domains; no JavaScript coercion is assumed.',
+              node,
+              'proto/no-implicit-coercion',
+              [foundation('VALUES'), foundation('EQUALITY')]
+            );
+          }
         }
       }
     }
