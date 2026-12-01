@@ -16,7 +16,7 @@ const HOST: TsHost = {
   target: 'vue3',
   label: 'Vue',
   modules: {
-    vue: ['CSSProperties', 'PropType', 'ShallowRef', 'defineComponent', 'h', 'onMounted', 'onUnmounted', 'shallowRef'],
+    vue: ['CSSProperties', 'PropType', 'ShallowRef', 'defineComponent', 'h', 'onBeforeUnmount', 'onMounted', 'shallowRef'],
     '@proto.ui/compiler/support/actions': ['ActionDispatch', 'ActionFailure', 'InputLease', 'LiveInputs', 'dispatchAction', 'finishAction', 'observeNativeAction', 'sendSignal', 'sendSignals'],
     '@proto.ui/compiler/support/owned-tasks': ['OwnedTaskGroup', 'TaskControl', 'TaskExit', 'checkTaskResult', 'observeNativeTask'],
     '@proto.ui/compiler/support/values': [
@@ -206,6 +206,7 @@ function component(plan: VuePlan): ts.Statement[] {
   if (needsInstance(plan)) {
     const read = inputs ? id('$published') : arrow([], id('undefined'));
     setup.push(constDecl('$owner', f.createNewExpression(program.use('LiveInputs'), undefined, [read])));
+    // Suspense can discard post-render hooks when it replaces a pending branch.
     const release = call(member(id('$owner'), 'release'));
     if (program.taskKeys.size) {
       const groups = nativeTaskGroups(program, segmentHost(plan), id('$owner'));
@@ -213,12 +214,12 @@ function component(plan: VuePlan): ts.Statement[] {
         f.createVariableDeclaration('$tasks', undefined, typeRef(program.tasksType), groups),
       ], ts.NodeFlags.Const)));
       instance.push(property(plan.tasks, id('$tasks')));
-      setup.push(f.createExpressionStatement(call(program.use('onUnmounted'), arrow([], block([
+      setup.push(f.createExpressionStatement(call(program.use('onBeforeUnmount'), arrow([], block([
         f.createExpressionStatement(release),
         ...retireNativeTasks(program, id('$tasks')),
       ])))));
     } else {
-      setup.push(f.createExpressionStatement(call(program.use('onUnmounted'), arrow([], release))));
+      setup.push(f.createExpressionStatement(call(program.use('onBeforeUnmount'), arrow([], release))));
     }
     const record = object([property(plan.lease, id('$owner')), ...instance]);
     setup.push(f.createVariableStatement(undefined, f.createVariableDeclarationList([f.createVariableDeclaration('$self', undefined, typeRef(plan.instanceType), record)], ts.NodeFlags.Const)));
