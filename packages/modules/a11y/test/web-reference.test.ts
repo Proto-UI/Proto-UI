@@ -385,6 +385,82 @@ describe('Web A11y opaque semantic-object references', () => {
     }
   });
 
+  it.each(['replace', 'detach', 'dispose', 'refresh', 'rebind'] as const)(
+    'keeps the current source projection when a generated target ID triggers %s',
+    (action) => {
+      // C-A11Y-0001-O/P: the generated ID can reenter the source projection.
+      const registry = createWebA11yProjectionRegistry();
+      const source = document.createElement('button');
+      const otherDocument = document.implementation.createHTMLDocument();
+      const replacement = otherDocument.createElement('button');
+      const slot = targetSlot(source);
+      const nextTarget = document.createElement('span');
+      const sourceRef = createA11ySemanticObjectRef();
+      const originalRef = createA11ySemanticObjectRef();
+      const nextRef = createA11ySemanticObjectRef();
+      const sourceProjector = createWebA11yProjector(slot.get, slot.subscribe, registry);
+      const nextProjector = createWebA11yProjector(nextTarget, undefined, registry);
+      const original = semanticSnapshot(sourceRef, { labelledBy: [originalRef] });
+      const tag = `pui-reentrant-target-${action}`;
+      const react = vi.fn(() => {
+        if (action === 'replace') {
+          sourceProjector(semanticSnapshot(sourceRef, { labelledBy: [nextRef] }));
+        } else if (action === 'detach') {
+          sourceProjector.detach?.();
+        } else if (action === 'dispose') {
+          sourceProjector.dispose?.();
+        } else if (action === 'rebind') {
+          slot.set(replacement);
+        } else {
+          sourceProjector({ ...original, role: 'button' });
+        }
+      });
+      class OriginalTarget extends HTMLElement {
+        static observedAttributes = ['id'];
+        attributeChangedCallback(_name: string, _previous: string | null, next: string | null) {
+          if (next) react();
+        }
+      }
+      customElements.define(tag, OriginalTarget);
+      const originalTarget = document.createElement(tag);
+      const originalProjector = createWebA11yProjector(originalTarget, undefined, registry);
+      nextTarget.id = 'pui-reentrant-replacement';
+      source.setAttribute('aria-labelledby', 'consumer-label');
+      replacement.setAttribute('aria-labelledby', 'replacement-label');
+      document.body.append(source, originalTarget, nextTarget);
+      otherDocument.body.append(replacement);
+
+      try {
+        originalProjector(semanticSnapshot(originalRef));
+        nextProjector(semanticSnapshot(nextRef));
+        sourceProjector(semanticSnapshot(sourceRef));
+
+        sourceProjector(original);
+
+        expect(react).toHaveBeenCalledOnce();
+        expect(originalTarget.id).toBeTruthy();
+        const expected =
+          action === 'replace'
+            ? nextTarget.id
+            : action === 'refresh'
+              ? originalTarget.id
+              : 'consumer-label';
+        expect(source.getAttribute('aria-labelledby')).toBe(expected);
+        expect(replacement.getAttribute('aria-labelledby')).toBe('replacement-label');
+        expect(slot.listenerCount).toBe(action === 'detach' || action === 'dispose' ? 0 : 1);
+        if (action === 'refresh') expect(source.getAttribute('role')).toBe('button');
+      } finally {
+        sourceProjector.dispose?.();
+        originalProjector.dispose?.();
+        nextProjector.dispose?.();
+        source.remove();
+        replacement.remove();
+        originalTarget.remove();
+        nextTarget.remove();
+      }
+    }
+  );
+
   it.each(['author-target', 'author:target[0]'])(
     'preserves the native relation when another element already owns %s',
     (id) => {

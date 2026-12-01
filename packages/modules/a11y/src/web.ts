@@ -75,7 +75,6 @@ type WebProjectorRecord = {
   reservedId: string | null;
   reservedDocument: Document | null;
   ownedIdTarget: HTMLElement | null;
-  ownedIdBaseline: string | null;
   generatedIdLease: GeneratedIdLease | null;
   observedDocument: Document | null;
   lastTargetId: string | null;
@@ -371,7 +370,6 @@ export function createWebA11yProjectionRegistry(
     const target = record.ownedIdTarget;
     const lease = record.generatedIdLease;
     record.ownedIdTarget = null;
-    record.ownedIdBaseline = null;
     record.generatedIdLease = null;
     const before = target?.getAttribute('id');
     lease?.dispose();
@@ -572,7 +570,6 @@ export function createWebA11yProjectionRegistry(
       return false;
     }
     record.generatedIdLease = lease;
-    record.ownedIdBaseline = baseline;
     record.ownedIdTarget = target;
     rememberIdWrite(target);
     return true;
@@ -731,6 +728,7 @@ export function createWebA11yProjectionRegistry(
   };
 
   const reconcileSource = (record: WebProjectorRecord) => {
+    const dependencyRefs = record.dependencyRefs;
     const active = new Set<string>();
     if (record.target && record.snapshot) {
       for (const [key, attr] of ARIA_RELATION_ATTRS) {
@@ -739,6 +737,8 @@ export function createWebA11yProjectionRegistry(
         active.add(key);
         const refs = relation.filter(isA11ySemanticObjectRef);
         const tokens = refs.length === relation.length ? resolveTargets(record, refs, key) : null;
+        // Reentry can replace the source's dependencies while generating an ID.
+        if (record.dependencyRefs !== dependencyRefs) return;
         applyRelationProjection(
           record,
           key,
@@ -983,7 +983,6 @@ export function createWebA11yProjectionRegistry(
         reservedId: null,
         reservedDocument: null,
         ownedIdTarget: null,
-        ownedIdBaseline: null,
         generatedIdLease: null,
         observedDocument: null,
         lastTargetId: null,
@@ -1022,11 +1021,11 @@ export function createWebA11yProjectionRegistry(
         }
       };
       const projector: A11yProjector = (snapshot) => {
-        if (record.disposed || record.detached) return;
+        if (record.detached) return;
         const replay = needsReplay;
         needsReplay = false;
         update(record, snapshot, replay, replay);
-        if (!unsubscribe) unsubscribe = subscribeTargetChange?.(onTargetChange);
+        if (!unsubscribe && !record.detached) unsubscribe = subscribeTargetChange?.(onTargetChange);
       };
       projector.detach = detach;
       projector.isBound = () => !record.disposed && !record.detached && record.target !== null;
