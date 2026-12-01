@@ -31,6 +31,44 @@ describe('adapter-vue2: focus wiring', () => {
     mounted.unmount();
   });
 
+  it('writes tabindex only when the host value needs correction', async () => {
+    let focusable!: FocusableHandle;
+    const proto = definePrototype({
+      name: 'vue2-focus-projection',
+      setup() {
+        focusable = asFocusable();
+        return (r) => [r.el('div', 'ok')];
+      },
+    });
+    const mounted = createMountedVue2Adapter(proto);
+    await flushVue2();
+    const target = mounted.root!;
+    const observer = new MutationObserver(() => {});
+    observer.observe(target, { attributes: true, attributeFilter: ['tabindex'] });
+    try {
+      expect(target.getAttribute('tabindex')).toBe('0');
+      focusable.setDisabled(false);
+      expect(observer.takeRecords()).toHaveLength(0);
+
+      target.setAttribute('tabindex', '7');
+      observer.takeRecords();
+      focusable.setDisabled(false);
+      expect(target.getAttribute('tabindex')).toBe('0');
+      expect(observer.takeRecords()).toHaveLength(1);
+
+      focusable.setNavParticipation('none');
+      expect(target.getAttribute('tabindex')).toBe('-1');
+      expect(observer.takeRecords()).toHaveLength(1);
+      focusable.setNavParticipation('none');
+      expect(observer.takeRecords()).toHaveLength(0);
+      focusable.focus();
+      expect(document.activeElement).toBe(target);
+    } finally {
+      observer.disconnect();
+      mounted.unmount();
+    }
+  });
+
   it('stops retrying focus when the target never accepts focus', async () => {
     let focusable!: FocusableHandle;
     const frames: Array<FrameRequestCallback> = [];
