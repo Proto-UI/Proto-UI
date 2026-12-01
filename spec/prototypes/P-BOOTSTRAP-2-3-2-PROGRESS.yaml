@@ -41,12 +41,12 @@ sources:
   - path: https://github.com/twbs/bootstrap/blob/b4c4072679943773a7582daa63f545ba818fa627/less/progress-bars.less
     label: Pinned historical design reference
 revisions:
-  - version: 0.3.0-alpha.2
-    change: expanded
-    summary: Bind the 600ms width recipe to the shared typed resident-motion declaration; retain stripe, real host, native and Compiler evidence debt.
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Bootstrap 2.3.2 Progress projection cataloged as a draft family projection over the implemented source slice.
+  - version: 0.3.0-alpha.2
+    change: expanded
+    summary: Bind the 600ms width recipe to the shared typed resident-motion declaration; retain stripe, real host, native and Compiler evidence debt.
   - version: 0.3.0
     change: removed
     summary: Rebranded from bootstrap-2-3-2 to duostrap; replaced by P-DUOSTRAP-PROGRESS.

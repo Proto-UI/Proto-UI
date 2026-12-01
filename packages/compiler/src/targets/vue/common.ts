@@ -1,7 +1,6 @@
 import ts from 'typescript';
-import type { InputBinding, ValueType } from '../component-ir.ts';
+import type { InputBinding } from '../component-ir.ts';
 import { arrow, atSource, f, id, object, param, property, signature, typeRef, valueType } from '../typescript/ast.ts';
-import { isData } from '../typescript/data.ts';
 import type { TsProgram } from '../typescript/program.ts';
 import { fixedCheck, hasInputs, publicParameters } from '../typescript/surface.ts';
 
@@ -52,20 +51,12 @@ export function inputsType(program: TsProgram, style: StyleType, signalsAreInput
   return statements;
 }
 
-const constructors: Record<string, string> = { bool: 'Boolean', number: 'Number', text: 'String', tokens: 'Array' };
-
-/** Vue checks a prop's runtime type by constructor in development builds. */
-function constructorOf(program: TsProgram, type: ValueType): string {
-  if (!isData(type)) return constructors[type] ?? 'Object';
-  const definition = program.data.definition(type);
-  if (definition.kind === 'presence') return constructorOf(program, definition.value);
-  return definition.kind === 'text-literal' ? 'String' : 'Object';
-}
-
 function propOption(program: TsProgram, prop: InputBinding): ts.Expression {
   const payload = program.data.presence(prop.type);
   const declared = program.data.type(payload ?? prop.type);
-  const type = f.createAsExpression(id(constructorOf(program, prop.type)), program.useType('PropType', declared));
+  // The shared input reader validates the actual Proto domain. A native Boolean
+  // constructor would first coerce an empty host string to true and lose it.
+  const type = f.createAsExpression(f.createAsExpression(f.createNull(), f.createKeywordTypeNode(ts.SyntaxKind.UnknownKeyword)), program.useType('PropType', declared));
   const options = [property('type', type)];
   // An omitted prop arrives as undefined. Stating that default also keeps Vue from
   // casting an absent boolean to false.

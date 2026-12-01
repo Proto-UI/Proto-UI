@@ -5,9 +5,9 @@ import { unsupportedHostName } from '../validation/diagnostic.ts';
 import { Names, arrow, atSource, block, call, constDecl, f, id, key, member, object, param, property, semanticExport, signature, str, typeRef, valueType } from '../typescript/ast.ts';
 import { emitValueBehavior, invoke, type Environment } from '../typescript/behavior.ts';
 import { hostEvent, type SegmentTarget } from '../typescript/module.ts';
-import { origin, type TsProgram } from '../typescript/program.ts';
+import type { TsProgram } from '../typescript/program.ts';
 import { printSegment, type SegmentHost } from '../typescript/segments.ts';
-import { fixedCheck, hasInputs } from '../typescript/surface.ts';
+import { fixedCheck, hasInputs, readAppearanceInput, readHostInput } from '../typescript/surface.ts';
 import type { TsHost } from '../typescript/unit.ts';
 
 let elementMembers: readonly string[] | undefined;
@@ -338,14 +338,9 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
   if (snapshot) {
     const items: ts.ObjectLiteralElementLike[] = ir.props.map(prop => {
       const held = secret(plan.privates.get(prop.id)!);
-      if (program.data.presence(prop.type) !== undefined) {
-        const absent = f.createBinaryExpression(held, ts.SyntaxKind.EqualsEqualsEqualsToken, id('undefined'));
-        return property(prop.name, f.createConditionalExpression(absent, undefined, program.use('omittedInput'), undefined, call(program.use('presentInput'), held)));
-      }
-      const fallback = prop.default ? program.literal(prop.default) : call(program.use('missingInput'), origin(prop));
-      return property(prop.name, f.createBinaryExpression(held, ts.SyntaxKind.QuestionQuestionToken, fallback));
+      return property(prop.name, readHostInput(program, prop, held));
     });
-    if (ir.projections.length) items.push(property('appearance', secret('appearance')));
+    if (ir.projections.length) items.push(property('appearance', readAppearanceInput(program, secret('appearance'))));
     members.push(method(f.createPrivateIdentifier('#read'), [], typeRef(program.inputsType), [f.createReturnStatement(object(items))]));
   }
 
@@ -353,12 +348,12 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
     // State starts once, from the inputs the element has when it is first needed.
     const start: ts.Statement[] = [
       f.createIfStatement(secret('created'), f.createReturnStatement()),
-      statement(f.createAssignment(secret('created'), f.createTrue())),
     ];
     if (ir.fields.some(({ init }) => program.functions.get(init)!.inputs)) start.push(constDecl('$inputs', readInputs(plan)));
     for (const { binding, init } of ir.fields) {
       start.push(atSource(statement(f.createAssignment(secret(plan.privates.get(binding.id)!), invoke(program.functions.get(init)!, [], environment))), binding.source));
     }
+    start.push(statement(f.createAssignment(secret('created'), f.createTrue())));
     members.push(method(f.createPrivateIdentifier('#create'), [], voidType(), start));
   }
 

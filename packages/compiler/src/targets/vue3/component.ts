@@ -6,7 +6,7 @@ import { emitValueBehavior, invoke, type Environment } from '../typescript/behav
 import { hostEvent, type SegmentTarget } from '../typescript/module.ts';
 import type { TsProgram } from '../typescript/program.ts';
 import { declareSegmentAction, type SegmentHost } from '../typescript/segments.ts';
-import { hasInputs, publicParameters } from '../typescript/surface.ts';
+import { hasInputs, publicParameters, readAppearanceInput, readHostInput } from '../typescript/surface.ts';
 import type { TsHost } from '../typescript/unit.ts';
 import { inputsType, propOptions, publicTypes, type StyleType } from '../vue/common.ts';
 
@@ -105,16 +105,14 @@ function readInputs(plan: VuePlan, emitters: ReadonlyMap<string, string>): ts.Ex
   const { program } = plan;
   const items: ts.ObjectLiteralElementLike[] = program.ir.props.map(prop => {
     const raw = member(id('$props'), prop.name);
-    if (program.data.presence(prop.type) === undefined) return property(prop.name, raw);
-    const absent = f.createBinaryExpression(raw, ts.SyntaxKind.EqualsEqualsEqualsToken, id('undefined'));
-    return property(prop.name, f.createConditionalExpression(absent, undefined, program.use('omittedInput'), undefined, call(program.use('presentInput'), raw)));
+    return property(prop.name, readHostInput(program, prop, raw));
   });
   for (const signal of program.ir.signals) {
     const name = program.callbacks.get(signal.id)!;
     const local = emitters.get(signal.id)!;
     items.push(name === local ? f.createShorthandPropertyAssignment(name) : property(name, id(local)));
   }
-  if (program.ir.projections.length) items.push(property('appearance', member(id('$props'), 'appearance')));
+  if (program.ir.projections.length) items.push(property('appearance', readAppearanceInput(program, member(id('$props'), 'appearance'))));
   return f.createArrowFunction(undefined, undefined, [], typeRef(program.inputsType), undefined, f.createParenthesizedExpression(object(items)));
 }
 

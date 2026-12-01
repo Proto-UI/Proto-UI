@@ -6,7 +6,7 @@ description: 'How the 0.4 Proto language compiler is built: the pipeline, how to
 
 An Adapter already runs any valid Prototype at run time. The compiler has one reason to exist: remove the cost of that generality, so the output looks like the best handwritten component of its host. Output that still carries a general runtime is the Adapter built a second time.
 
-The **0.4** compiler turns the versioned Badge, controlled Toggle and async Tabs into React (TypeScript) and GPUI (Rust) components. Vue 3, Vue 2.6 and Web Components compile components whose actions finish synchronously. Development starts at the [compiler foundation](https://github.com/Proto-UI/Proto-UI/blob/main/internal/compiler/README.md).
+The private **0.4** compiler turns the versioned Badge, controlled Toggle and async Tabs into React (TypeScript) and GPUI (Rust) components. Vue 3, Vue 2.6 and Web Components compile components whose actions finish synchronously. Development starts at the [compiler foundation](https://github.com/Proto-UI/Proto-UI/blob/main/internal/compiler/README.md).
 
 Existing applications continue to use the [Runtime](/en/build/runtime-architecture/) and [Adapters](/en/build/adapter-guide/). The compiler is not an acceptance condition of the 0.3 release.
 
@@ -106,6 +106,8 @@ The Vue 3, Vue 2.6 and Web Components printers are 267, 242 and 410 lines today.
 | Vue 2.6 | Partial: synchronous segments, Options API |
 | Web Components | Partial: synchronous segments, a custom element class with no framework |
 | Flutter, Qt Quick | Probes: the ledger replays the same trace, and the CLI cannot select them yet |
+
+Async Tabs binds `authoring.load-tab` explicitly for each target: React uses a loopback HTTP loader, and GPUI reads local files. Its consumer tests cover keyed child retention, Context reads after resumption, business errors, cancellation and supersession.
 
 Vue 3, Vue 2.6 and Web Components refuse a task, Context or an action that runs at creation, and give the reason. An application-specific extern may declare a limited target set and must fail clearly when a binding is missing; that does not waive any of the five target obligations of the official portable library.
 

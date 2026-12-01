@@ -14,8 +14,7 @@ let resolved: HandleIdentityAuthority | undefined;
  * registers objects it allocates and never admits an arbitrary caller object.
  * This interoperability ABI is not a security boundary.
  */
-function handleAuthority(): HandleIdentityAuthority {
-  if (resolved) return resolved;
+function resolveHandleAuthority(): HandleIdentityAuthority {
   const key = Symbol.for('@proto.ui/core/handle-identity/v1');
   const descriptor = Object.getOwnPropertyDescriptor(globalThis, key);
   if (descriptor) {
@@ -32,7 +31,7 @@ function handleAuthority(): HandleIdentityAuthority {
       typeof service.is !== 'function'
     )
       throw new TypeError('[Core] incompatible same-realm handle identity ABI; expected v1');
-    return (resolved = service);
+    return service;
   }
   const handles = new WeakSet<object>();
   const service: HandleIdentityAuthority = Object.freeze({
@@ -47,7 +46,7 @@ function handleAuthority(): HandleIdentityAuthority {
     },
   });
   Object.defineProperty(globalThis, key, { value: service });
-  return (resolved = service);
+  return service;
 }
 
 /**
@@ -57,5 +56,5 @@ function handleAuthority(): HandleIdentityAuthority {
  * ordinary data and compares by structure.
  */
 export function createHandle<Fields extends object>(fields: Fields): Readonly<Fields> {
-  return handleAuthority().create(fields);
+  return (resolved ??= resolveHandleAuthority()).create(fields);
 }

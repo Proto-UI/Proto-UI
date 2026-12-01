@@ -8,7 +8,7 @@ fn records_all_source_design_languages_in_both_schemes() {
     let catalog = themes();
     assert_eq!(
         catalog.names(),
-        vec!["duostrap", "brutalist", "liquid-glass", "shadcn"]
+        vec!["brutalist", "duostrap", "liquid-glass", "shadcn"]
     );
 
     for name in catalog.names() {

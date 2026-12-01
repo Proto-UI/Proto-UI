@@ -185,7 +185,7 @@ pub fn themes() -> &'static ThemeCatalog {
 }
 
 impl ThemeCatalog {
-    /// Design languages present in the recorded catalog.
+    /// Design languages present in the recorded catalog, in lexicographic order.
     pub fn names(&self) -> Vec<&str> {
         self.themes.keys().map(String::as_str).collect()
     }

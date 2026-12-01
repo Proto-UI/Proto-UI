@@ -139,7 +139,11 @@ export const TARGETS: Readonly<Record<ProtoTarget, TargetDescription>> = {
     // Vue 2 matches an event name exactly, and a DOM template lowercases a listener.
     framework: { update: 'push', eventNames: 'kebab-case', composition: 'slots' },
     realizations: {
-      'local-state': native('data'),
+      'local-state': {
+        kind: 'translated',
+        mechanism: 'data, with a frozen value cell for mutable numbers',
+        reason: 'Vue 2 compares primitive assignments with ===, so a numeric cell preserves signed-zero changes.',
+      },
       derivation: native('expression in the render function'),
       'atomic-publication': native('scheduler flush'),
       'published-read': native('instance property'),

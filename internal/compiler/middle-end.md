@@ -121,6 +121,7 @@ Vue 3, Vue 2.6 and Web Components have no general lowering. `emitSegmentModule` 
 Each of these hosts reads state where an action wrote it, so none keeps React's record. The host decides the rest.
 
 - **Vue 2 gathers projections and actions in `handle`.** Props, state and methods share the instance, and a projection may carry the name of the prop it reports.
+- **Native inputs still enter through Proto value readers.** The readers reject invalid domains and Unicode and retain immutable composite snapshots. Vue 2 stores mutable numbers in frozen value cells inside `data`, because its primitive setter otherwise loses a signed-zero change.
 - **A custom element shares its namespace with the platform.** The printer reads the member names of `HTMLElement` from TypeScript's DOM library. It refuses a prop, projection or action that would replace one.
 - **A custom element patches once per commit.** A write the view reads schedules one patch in a microtask. A view value that reads nothing is set when the view is built.
 - **A custom element is not released yet.** Disconnection also happens on a move. The Web Components Adapter retires an element one microtask after it disconnects unless it is connected again, and the compiled element still has to adopt that rule. The consumer registers the tag.
@@ -163,6 +164,29 @@ Vue prints a derivation as an expression in its render function. `computed` pays
 - `test/middle-end.node-test.mjs` renders the optimized output and the reference lowering from the same inputs and compares the markup. The behavior suites drive actions, tasks and Context against the optimized output.
 - `test/fixtures/ledger-trace.json` states one action trace and every observation it must produce: results, published values read inside a listener, events and the DOM. Two lowerings that agree on a wrong answer therefore fail.
 - React's two lowerings, Vue 3, Vue 2.6 and Web Components each replay that trace in Chromium through `test/host-state-*.node-test.mjs` and must match it exactly.
+
+### Native consumer scenarios still to migrate
+
+The segment printers replace the implementation path proposed in [#2050](https://github.com/Proto-UI/Proto-UI/pull/2050), [#2051](https://github.com/Proto-UI/Proto-UI/pull/2051) and [#2052](https://github.com/Proto-UI/Proto-UI/pull/2052). The consumer scenarios below still require migration and verification. Preserve the earlier tests and fixtures as source-bound migration references:
+
+| Host | Historical test | Historical consumer and loader |
+| --- | --- | --- |
+| Web Components | [web-components-target.node-test.mjs](https://github.com/Proto-UI/Proto-UI/blob/294913dd7783ea13072bafb590de5ec459b4e567/packages/compiler/test/web-components-target.node-test.mjs) | [app.ts.in and tabs-loader.ts.in](https://github.com/Proto-UI/Proto-UI/tree/294913dd7783ea13072bafb590de5ec459b4e567/packages/compiler/test/consumers/web-components) |
+| Vue 3 | [vue3-target.node-test.mjs](https://github.com/Proto-UI/Proto-UI/blob/c0228ad52281ee1045e7fb44ac0d957f371f4cc1/packages/compiler/test/vue3-target.node-test.mjs) | [app.ts.in and tabs-loader.ts.in](https://github.com/Proto-UI/Proto-UI/tree/c0228ad52281ee1045e7fb44ac0d957f371f4cc1/packages/compiler/test/consumers/vue3) |
+| Vue 2 | [vue2-target.node-test.mjs](https://github.com/Proto-UI/Proto-UI/blob/36fecc274a9f45527f2c7acbbd12493ec3cb613a/packages/compiler/test/vue2-target.node-test.mjs) | [app.ts.in and tabs-loader.ts.in](https://github.com/Proto-UI/Proto-UI/tree/36fecc274a9f45527f2c7acbbd12493ec3cb613a/packages/compiler/test/consumers/vue2) |
+
+The next consumer-test changes should port observable assertions into the current `host-state-*.node-test.mjs` suites and host fixtures, without restoring the per-host store runtimes:
+
+- Preserve authored Badge projections, native text and CSS; readonly Badge appearance and Unicode; and controlled/uncontrolled selection through native clicks, disabled inputs and hidden instances with retained handles. The shared ledger already supplies atomicity, rollback and reentry observations, but does not execute these view and retention scenarios.
+- Replay Vue unmount/destroy assertions against saved handles. The Vue printers already release their input leases, but the current ledger trace does not test those lifecycle observations.
+- Keep Context, owned tasks and the created hook explicitly pending for all three new targets. The historical Tabs cases require those capabilities; Web Components also requires component-child composition. Do not count rejected Tabs inputs or skipped cases as accepted consumer coverage.
+- Preserve the Web Components Tabs sequence that supersedes beta with gamma, rejects the stale beta result, and aborts pending delta work on disposal. The historical Vue tests only resolve alpha before unmount/destroy; their presence does not establish equivalent supersession or pending-task cancellation coverage.
+- Complete Web Components retirement before migrating its disposal trace: distinguish a same-turn DOM move from permanent disconnection, defer retirement by one microtask, and prevent retained handles or late tasks from acting after retirement. The old fixture's immediate-disconnection expectation must change.
+- The old Web Components fixture's `SelectionControl.prefix` input collides with `HTMLElement.prefix`. Port that scenario with an explicit source mapping and preserve the platform-name diagnostic.
+
+These are implementation and conformance gaps under the existing foundation and authoring contracts, not new source restrictions. The linked proposal tests are historical references, not evidence that the current printers execute their full scope.
+
+The bilingual compiler guides incorporate [#2077](https://github.com/Proto-UI/Proto-UI/pull/2077)'s private 0.4 scope and React/GPUI delivery facts, including explicit target bindings and the existing Tabs consumer coverage.
 
 ## Order of work
 
