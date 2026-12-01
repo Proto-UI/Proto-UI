@@ -733,6 +733,7 @@ export function createWebA11yProjectionRegistry(
         if (Array.isArray(relation) && relation.includes(objectRef)) clearProjection(source, key);
       }
     }
+    if (record.detached || record.target !== target || record.snapshot !== snapshot) return;
     if (snapshot.id !== undefined) {
       logicalIdentities.get(objectRef)!.supersededId = snapshot.id;
       if (record.scalarAttributes.has('id')) releaseScalarAttribute(record, 'id');
