@@ -30,9 +30,11 @@ export type MatrixActivationReceipt = {
 export async function activateMatrixPreviews({
   startedAt,
   deadline,
+  progressEvery,
 }: {
   startedAt: number;
   deadline: number;
+  progressEvery?: number;
 }): Promise<MatrixActivationReceipt> {
   type Root = HTMLElement & { __previewer__?: unknown };
   const roots = Array.from(document.querySelectorAll<Root>('[data-previewer-id]'));
@@ -61,6 +63,26 @@ export async function activateMatrixPreviews({
   (
     view as typeof window & { __puiMatrixActivation?: MatrixActivationReceipt }
   ).__puiMatrixActivation = receipt;
+  const visit = (root: Root, via: 'initialized' | 'viewport') => {
+    const lastVisited = { ...target(root), via };
+    const visited = receipt.visited.push(lastVisited);
+    if (!progressEvery || visited % progressEvery !== 0) return;
+    const initialized = roots.reduce(
+      (count, root) => count + Number(root.dataset.inited === '1'),
+      0
+    );
+    console.debug(
+      `[demo-matrix-progress] ${JSON.stringify({
+        elapsedMs: Date.now() - startedAt,
+        targets: receipt.targets,
+        visited,
+        initialized,
+        scrolls: receipt.scrolls,
+        layoutRevisits: receipt.layoutRevisits,
+        lastVisited,
+      })}`
+    );
+  };
   const owners = new Map<Root, unknown>();
   const rememberOwner = (root: Root) => {
     if (root.__previewer__ && !owners.has(root)) owners.set(root, root.__previewer__);
@@ -123,7 +145,7 @@ export async function activateMatrixPreviews({
         throw new Error(`Matrix previewer disconnected: ${root.dataset.previewerId}`);
       if (root.dataset.inited === '1') {
         rememberOwner(root);
-        receipt.visited.push({ ...target(root), via: 'initialized' });
+        visit(root, 'initialized');
         index++;
         continue;
       }
@@ -146,7 +168,7 @@ export async function activateMatrixPreviews({
         const initialized = visible.dataset.inited === '1';
         if (!initialized && !inViewport(visible)) break;
         rememberOwner(visible);
-        receipt.visited.push({ ...target(visible), via: initialized ? 'initialized' : 'viewport' });
+        visit(visible, initialized ? 'initialized' : 'viewport');
         index++;
       }
       // Earlier asynchronous mounts can change row heights between scrolling
@@ -198,13 +220,18 @@ export async function activateMatrixPreviews({
 export async function waitForMatrixInitialization(
   page: Pick<Page, 'evaluate' | 'waitForFunction'>,
   runtimeCount: number,
-  timeoutMs = 60_000
+  timeoutMs = 60_000,
+  progressEvery?: number
 ): Promise<void> {
   const startedAt = Date.now();
   const deadline = startedAt + timeoutMs;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const work = (async () => {
-    const receipt = await page.evaluate(activateMatrixPreviews, { startedAt, deadline });
+    const receipt = await page.evaluate(activateMatrixPreviews, {
+      startedAt,
+      deadline,
+      progressEvery,
+    });
     if (receipt.status !== 'covered') throw new Error(receipt.error ?? 'Matrix activation failed');
     const remaining = deadline - Date.now();
     if (remaining <= 0)

@@ -179,6 +179,21 @@ async function openMatrixRoute(viewport: { width: number; height: number }) {
     pageErrors: [],
   };
   matrixDiagnostics.set(page, state);
+  // Forward browser-side milestones as they happen. After a timeout the
+  // renderer may be too busy to return a new diagnostic snapshot.
+  const progressPrefix = '[demo-matrix-progress] ';
+  page.on('console', (message) => {
+    const line = message.text();
+    if (!line.startsWith(progressPrefix)) return;
+    console.log(
+      `${progressPrefix}${JSON.stringify({
+        sourceSha: diagnosticSourceSha,
+        caseName: state.caseName,
+        viewport: page.viewportSize(),
+        ...JSON.parse(line.slice(progressPrefix.length)),
+      })}`
+    );
+  });
   page.on('pageerror', (error) => {
     const entry = {
       name: error.name,
@@ -257,7 +272,7 @@ async function openMatrixRoute(viewport: { width: number; height: number }) {
 
 async function waitForMatrix(page: Page): Promise<void> {
   await observeMatrixWait(page, 'inited-count', () =>
-    waitForMatrixInitialization(page, RUNTIMES.length, 180_000)
+    waitForMatrixInitialization(page, RUNTIMES.length, 180_000, 250)
   );
 
   // A connected skeleton or laid-out staging generation is not a completed
