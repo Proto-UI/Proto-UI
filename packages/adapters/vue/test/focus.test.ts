@@ -32,6 +32,44 @@ describe('adapter-vue: focus wiring', () => {
     mounted.unmount();
   });
 
+  it('writes tabindex only when the host value needs correction', async () => {
+    let focusable!: FocusableHandle;
+    const proto = definePrototype({
+      name: 'vue-focus-projection',
+      setup() {
+        focusable = asFocusable();
+        return (r) => [r.el('div', 'ok')];
+      },
+    });
+    const mounted = createMountedVueAdapter(proto);
+    await flushVue();
+    const target = mounted.root!;
+    const observer = new MutationObserver(() => {});
+    observer.observe(target, { attributes: true, attributeFilter: ['tabindex'] });
+    try {
+      expect(target.getAttribute('tabindex')).toBe('0');
+      focusable.setDisabled(false);
+      expect(observer.takeRecords()).toHaveLength(0);
+
+      target.setAttribute('tabindex', '7');
+      observer.takeRecords();
+      focusable.setDisabled(false);
+      expect(target.getAttribute('tabindex')).toBe('0');
+      expect(observer.takeRecords()).toHaveLength(1);
+
+      focusable.setNavParticipation('none');
+      expect(target.getAttribute('tabindex')).toBe('-1');
+      expect(observer.takeRecords()).toHaveLength(1);
+      focusable.setNavParticipation('none');
+      expect(observer.takeRecords()).toHaveLength(0);
+      focusable.focus();
+      expect(document.activeElement).toBe(target);
+    } finally {
+      observer.disconnect();
+      mounted.unmount();
+    }
+  });
+
   it('does not make focus-scope-only host focusable', async () => {
     const proto = definePrototype({
       name: 'vue-focus-scope-only',
