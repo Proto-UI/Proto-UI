@@ -1,4 +1,3 @@
-import ts from 'typescript';
 import type { ComponentIR } from './component-ir.ts';
 import type { ReactExternBindings } from './extern-bindings.ts';
 import { lower } from '../middle/pipeline.ts';
@@ -59,15 +58,7 @@ export function emitReact(
       ...component(program),
     ];
   });
-  const constants = unit.constants();
-  const externs = unit.externResults();
-  const data = unit.data.declarations();
-  const source = ts.factory.createSourceFile(
-    [...unit.imports(), ...data, ...externs, ...constants, ...contexts, ...declarations],
-    ts.factory.createToken(ts.SyntaxKind.EndOfFileToken),
-    ts.NodeFlags.None
-  );
-  return ts.createPrinter({ newLine: ts.NewLineKind.LineFeed }).printFile(source);
+  return unit.print([...contexts, ...declarations]);
 }
 
 export type { ReactExternBindings } from './extern-bindings.ts';

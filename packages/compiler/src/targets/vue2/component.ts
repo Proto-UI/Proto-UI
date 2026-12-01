@@ -1,0 +1,243 @@
+import ts from 'typescript';
+import type { ResolvedSegment } from '../../middle/segments.ts';
+import type { ElementView } from '../component-ir.ts';
+import { Names, arrow, atSource, atViewSource, block, call, constDecl, f, id, key, member, object, param, property, semanticExport, str, typeRef } from '../typescript/ast.ts';
+import { emitValueBehavior, invoke, type Environment } from '../typescript/behavior.ts';
+import { refuseLowering, type SegmentTarget } from '../typescript/module.ts';
+import type { TsProgram } from '../typescript/program.ts';
+import { printSegment, type SegmentHost } from '../typescript/segments.ts';
+import { hasInputs, publicParameters } from '../typescript/surface.ts';
+import type { TsHost } from '../typescript/unit.ts';
+import { inputsType, propOptions, publicTypes, type StyleType } from '../vue/common.ts';
+
+const HOST: TsHost = {
+  target: 'vue2',
+  label: 'Vue',
+  modules: {
+    vue: ['CreateElement', 'PropType', 'VNode'],
+    '@proto.ui/compiler/support/actions': ['ActionDispatch', 'ActionFailure', 'LiveInputs', 'dispatchAction', 'observeNativeAction'],
+    '@proto.ui/compiler/support/values': [
+      'HostValueError', 'InputPresence', 'acceptedInputs', 'missingInput', 'numberFromBits', 'omittedInput', 'ownMember', 'presentInput',
+      'readBool', 'readCallback', 'readNumber', 'readObject', 'readText', 'readTokens', 'readUnit', 'sameTokens',
+    ],
+  },
+  defaults: { vue: 'Vue' },
+  locals: ['$self', '$inputs', '$before', '$after'],
+  reservedProps: ['key', 'ref', 'slot', 'slot-scope', 'is', 'class', 'style', 'handle'],
+};
+
+/**
+ * Vue 2.6 has the Options API only. Props, state and methods share the
+ * instance, so the instance is the record: state is `data`, which is readable
+ * where it is written, and an action is a method. A projection may share its
+ * name with a prop, so projections and actions are also gathered in `handle`.
+ */
+export interface OptionsPlan {
+  readonly program: TsProgram;
+  readonly segments: ReadonlyMap<string, ResolvedSegment>;
+  /** Instance member of each field and of each action entry. */
+  readonly members: ReadonlyMap<string, string>;
+  readonly owner: string;
+}
+
+function planOptions(program: TsProgram, segments: ReadonlyMap<string, ResolvedSegment>): OptionsPlan {
+  const { ir } = program;
+  // Public names keep their spelling: props, then public actions. State and
+  // helpers take what is left.
+  const names = new Names(['handle', ...ir.props.map(prop => prop.name), ...(ir.projections.length ? ['appearance'] : [])]);
+  const members = new Map<string, string>();
+  for (const action of ir.actions) {
+    const name = names.take(action.name);
+    if (name !== action.name) {
+      refuseLowering(TARGET_NAME, ir, `the public action ${JSON.stringify(action.name)} shares its name with a prop`, program.functions.get(action.fn)!.fn.binding.source);
+    }
+    members.set(action.fn, name);
+  }
+  for (const fn of segments.keys()) if (!members.has(fn)) members.set(fn, names.take(program.functions.get(fn)!.name));
+  for (const { binding } of ir.fields) members.set(binding.id, names.take(binding.name));
+  return { program, segments, members, owner: names.take('owner') };
+}
+
+const TARGET_NAME = 'Vue 2';
+const self = () => f.createThis();
+const statement = (expression: ts.Expression) => f.createExpressionStatement(expression);
+// Vue 2 takes a style object of CSS property names.
+const styleObject: StyleType = () => typeRef('Partial', typeRef('CSSStyleDeclaration'));
+
+/** Reads on the instance: inputs from the accepted snapshot, state from `data`. */
+function onInstance(plan: OptionsPlan, instance: () => ts.Expression = self): Environment {
+  const { program } = plan;
+  return {
+    inputs: id('$inputs'),
+    read(binding) {
+      const prop = program.props.get(binding);
+      return prop ? member(id('$inputs'), prop.name) : member(instance(), plan.members.get(binding)!);
+    },
+  };
+}
+
+function segmentHost(plan: OptionsPlan): SegmentHost {
+  return {
+    field: field => member(self(), plan.members.get(field)!),
+    // Vue compares a data property by identity and notifies its readers.
+    notifies: () => true,
+    write: (field, value) => [statement(f.createAssignment(member(self(), plan.members.get(field)!), value))],
+    // Vue reports a listener's failure through its own error handler.
+    emit(signal, value) {
+      const { name } = plan.program.ir.signals.find(candidate => candidate.id === signal)!;
+      return [statement(call(member(self(), '$emit'), str(name), value)), f.createReturnStatement()];
+    },
+  };
+}
+
+function method(name: string, parameters: ts.ParameterDeclaration[], result: ts.TypeNode | undefined, body: ts.Statement[]): ts.MethodDeclaration {
+  return f.createMethodDeclaration(undefined, undefined, key(name), undefined, undefined, parameters, result, block(body));
+}
+
+function leaseRead(plan: OptionsPlan, instance: () => ts.Expression = self): ts.Expression {
+  return call(member(member(instance(), plan.owner), 'read'));
+}
+
+function view(plan: OptionsPlan, element: ElementView, environment: Environment): ts.Expression {
+  const { program } = plan;
+  const data: ts.PropertyAssignment[] = [];
+  const attrs: ts.PropertyAssignment[] = [];
+  if (element.tag === 'button') attrs.push(property('type', str('button')));
+  if (element.disabled !== undefined) attrs.push(property('disabled', invoke(program.functions.get(element.disabled)!, [], environment)));
+  if (attrs.length) data.push(property('attrs', object(attrs)));
+  // Vue joins a list of class names itself.
+  if (element.style !== undefined) data.push(property('class', invoke(program.functions.get(element.style)!, [], environment)));
+  if (element === program.ir.view && program.ir.projections.length) {
+    const projection = object(program.ir.projections.map(({ name, fn }) => property(name, invoke(program.functions.get(fn)!, [], environment))));
+    data.push(property('style', f.createCallChain(member(id('$inputs'), 'appearance'), f.createToken(ts.SyntaxKind.QuestionDotToken), undefined, [call(member(id('Object'), 'freeze'), projection)])));
+  }
+  if (element.activate !== undefined) {
+    const body: ts.Statement[] = [];
+    if (element.disabled !== undefined) {
+      const guard = program.functions.get(element.disabled)!;
+      if (guard.inputs) body.push(constDecl('$inputs', leaseRead(plan)));
+      body.push(f.createIfStatement(invoke(guard, [], environment), f.createReturnStatement()));
+    }
+    body.push(statement(call(program.use('observeNativeAction'), call(member(self(), plan.members.get(element.activate)!)))));
+    data.push(property('on', object([property('click', arrow([], block(body)))])));
+  }
+  const children = element.children.map(child => {
+    if (child.kind === 'element') return view(plan, child, environment);
+    if (child.kind === 'text') return atViewSource(invoke(program.functions.get(child.value)!, [], environment), child.source);
+    const props = child.props.map(prop => atSource(property(prop.name, invoke(program.functions.get(prop.fn)!, [], environment)), prop.source));
+    const options = object([property('key', invoke(program.functions.get(child.key)!, [], environment)), property('props', object(props))]);
+    return atViewSource(call(id('h'), id(program.unit.bodies.get(child.component)!.component), options), child.source);
+  });
+  return atViewSource(call(id('h'), str(element.tag), object(data), f.createArrayLiteralExpression(children)), element.source);
+}
+
+function component(plan: OptionsPlan): ts.Statement[] {
+  const { program } = plan;
+  const { ir } = program;
+  const snapshot = hasInputs(program) || ir.projections.length !== 0;
+  const environment = onInstance(plan);
+  const options: ts.ObjectLiteralElementLike[] = [property('name', str(ir.name))];
+  const props = propOptions(program, styleObject);
+  if (props.length) options.push(property('props', object(props)));
+
+  // State starts once, from the first inputs and the fields declared before it.
+  const names = program.names.scope();
+  const locals = new Map<string, string>();
+  const initial: Environment = {
+    read(dep) {
+      const prop = program.props.get(dep);
+      return prop ? member(id('$inputs'), prop.name) : id(locals.get(dep)!);
+    },
+  };
+  const data: ts.Statement[] = [];
+  // Inside `data` Vue types `this` as the props alone, which is all the snapshot reads.
+  const items: ts.ObjectLiteralElementLike[] = ir.props.map(prop => {
+    const raw = member(self(), prop.name);
+    if (program.data.presence(prop.type) === undefined) return property(prop.name, raw);
+    const absent = f.createBinaryExpression(raw, ts.SyntaxKind.EqualsEqualsEqualsToken, id('undefined'));
+    return property(prop.name, f.createConditionalExpression(absent, undefined, program.use('omittedInput'), undefined, call(program.use('presentInput'), raw)));
+  });
+  if (ir.projections.length) items.push(property('appearance', member(self(), 'appearance')));
+  const read = f.createArrowFunction(undefined, undefined, [], snapshot ? typeRef(program.inputsType) : undefined, undefined, f.createParenthesizedExpression(object(items)));
+  const published = !snapshot ? arrow([], id('undefined')) : program.fixed.length ? call(program.use('acceptedInputs'), read, id(program.checkFixed)) : read;
+  const lease = f.createNewExpression(program.use('LiveInputs'), [snapshot ? typeRef(program.inputsType) : f.createKeywordTypeNode(ts.SyntaxKind.UndefinedKeyword)], [published]);
+  // Frozen, so Vue does not walk it to make it reactive.
+  const ownerLocal = names.take(plan.owner);
+  data.push(constDecl(ownerLocal, call(member(id('Object'), 'freeze'), lease)));
+  if (ir.fields.some(({ init }) => program.functions.get(init)!.inputs)) data.push(constDecl('$inputs', call(member(id(ownerLocal), 'read'))));
+  const held: ts.ObjectLiteralElementLike[] = [plan.owner === ownerLocal ? f.createShorthandPropertyAssignment(ownerLocal) : property(plan.owner, id(ownerLocal))];
+  for (const { binding, init } of ir.fields) {
+    const local = names.take(binding.name);
+    data.push(atSource(constDecl(local, invoke(program.functions.get(init)!, [], initial)), binding.source));
+    locals.set(binding.id, local);
+    const name = plan.members.get(binding.id)!;
+    held.push(name === local ? f.createShorthandPropertyAssignment(local) : property(name, id(local)));
+  }
+  data.push(f.createReturnStatement(object(held)));
+  options.push(method('data', [], undefined, data));
+
+  if (program.hasHandle) {
+    const members: ts.ObjectLiteralElementLike[] = [];
+    const instance = () => id('$self');
+    const onSelf = onInstance(plan, instance);
+    for (const { name, fn } of ir.projections) {
+      const projection = program.functions.get(fn)!;
+      // Reading the lease also rejects a released instance.
+      const body: ts.Statement[] = [projection.inputs ? constDecl('$inputs', leaseRead(plan, instance)) : statement(leaseRead(plan, instance))];
+      body.push(f.createReturnStatement(invoke(projection, [], onSelf)));
+      members.push(f.createGetAccessorDeclaration(undefined, key(name), [], undefined, block(body)));
+    }
+    for (const { name, fn } of ir.actions) {
+      const params = publicParameters(program, program.functions.get(fn)!.fn.params);
+      const args = params.map(p => p.name as ts.Identifier);
+      members.push(f.createMethodDeclaration(undefined, undefined, key(name), undefined, undefined, params, undefined,
+        block([f.createReturnStatement(call(member(instance(), plan.members.get(fn)!), ...args))])));
+    }
+    // No dependency is read while the handle is built, so Vue builds it once per instance.
+    const handle = method('handle', [], typeRef(program.handleType), [constDecl('$self', self()), f.createReturnStatement(object(members))]);
+    options.push(property('computed', object([handle])));
+  }
+
+  const methods: ts.ObjectLiteralElementLike[] = [];
+  const host = segmentHost(plan);
+  for (const [fn, segment] of plan.segments) {
+    const action = program.functions.get(fn)!;
+    const printed = printSegment(program, segment, host, action.inputs);
+    const run = arrow(printed.readsInputs ? [param('$inputs')] : [], block(printed.body));
+    const body: ts.Statement[] = [];
+    if (printed.checks.length) body.push(f.createIfStatement(call(member(member(self(), plan.owner), 'active')), block(printed.checks)));
+    body.push(f.createReturnStatement(call(program.use('dispatchAction'), member(self(), plan.owner), run)));
+    methods.push(atSource(method(plan.members.get(fn)!, printed.parameters, program.useType('ActionDispatch'), body), action.fn.binding.source));
+  }
+  if (methods.length) options.push(property('methods', object(methods)));
+  options.push(method('beforeDestroy', [], undefined, [statement(call(member(member(self(), plan.owner), 'release')))]));
+
+  const render: ts.Statement[] = [];
+  if (snapshot) render.push(constDecl('$inputs', leaseRead(plan)));
+  render.push(f.createReturnStatement(view(plan, ir.view, environment)));
+  options.push(method('render', [param('h', program.useType('CreateElement'))], program.useType('VNode'), render));
+
+  const declared = atSource(constDecl(program.component, call(member(program.use('Vue'), 'extend'), object(options))), ir.source);
+  const exports = [semanticExport(program.component, ir.name)];
+  if (ir.projections.length) exports.push(semanticExport(program.projectionType, `${ir.name}Projection`, true));
+  if (program.hasHandle) exports.push(semanticExport(program.handleType, `${ir.name}Handle`, true));
+  return [declared, f.createExportDeclaration(undefined, false, f.createNamedExports(exports))];
+}
+
+function printOptions(plan: OptionsPlan): ts.Statement[] {
+  const { program } = plan;
+  return [
+    ...publicTypes(program),
+    // A signal leaves through `$emit`, so the inputs are the props alone.
+    ...(hasInputs(program) || program.ir.projections.length ? inputsType(program, styleObject, false) : []),
+    // An inline behavior prints at its uses, and every action is a method.
+    ...Array.from(program.functions.values()).filter(fn => !fn.inline && fn.fn.phase !== 'action').map(fn => emitValueBehavior(program, fn)),
+    ...component(plan),
+  ];
+}
+
+export const VUE2: SegmentTarget = {
+  host: HOST,
+  name: TARGET_NAME,
+  print: (program, segments) => printOptions(planOptions(program, segments)),
+};
