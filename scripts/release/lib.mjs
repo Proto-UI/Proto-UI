@@ -2,6 +2,7 @@ import {
   cpSync,
   existsSync,
   mkdirSync,
+  mkdtempSync,
   readdirSync,
   readFileSync,
   rmSync,
@@ -48,7 +49,7 @@ export function parseArgs(argv) {
     tag: undefined,
     access: 'public',
     otp: undefined,
-    outDir: join(tmpdir(), 'proto-ui-npm-release'),
+    outDir: undefined,
     only: [],
     profile: 'workspace',
     includeApprovedCandidates: false,
@@ -613,29 +614,32 @@ function inspectPublishedTarball(pkg, stageDir, npmCacheDir, registry) {
     throw new Error(`Registry returned no sha512 integrity for ${packageSpec}`);
   }
 
-  const packDir = join(npmCacheDir, 'recovery-pack');
-  ensureCleanDir(packDir);
-  const packArgs = ['pack', '--json', '--pack-destination', packDir];
-  const packResult = spawnSync('npm', packArgs, {
-    cwd: stageDir,
-    encoding: 'utf8',
-    shell: IS_WINDOWS,
-    env: { ...process.env, npm_config_cache: npmCacheDir },
-  });
-  if (packResult.status !== 0) {
-    throw new Error(
-      `Cannot pack ${packageSpec} for recovery\n${packResult.stderr || packResult.stdout}`
-    );
-  }
+  const packDir = mkdtempSync(join(npmCacheDir, 'recovery-pack-'));
+  try {
+    const packArgs = ['pack', '--json', '--pack-destination', packDir];
+    const packResult = spawnSync('npm', packArgs, {
+      cwd: stageDir,
+      encoding: 'utf8',
+      shell: IS_WINDOWS,
+      env: { ...process.env, npm_config_cache: npmCacheDir },
+    });
+    if (packResult.status !== 0) {
+      throw new Error(
+        `Cannot pack ${packageSpec} for recovery\n${packResult.stderr || packResult.stdout}`
+      );
+    }
 
-  const packed = JSON.parse(packResult.stdout || '[]');
-  const stagedIntegrity = packed[0]?.integrity;
-  if (stagedIntegrity !== registryIntegrity) {
-    throw new Error(
-      `Recovery integrity mismatch for ${packageSpec}: registry=${registryIntegrity}, staged=${stagedIntegrity ?? '<missing>'}`
-    );
+    const packed = JSON.parse(packResult.stdout || '[]');
+    const stagedIntegrity = packed[0]?.integrity;
+    if (stagedIntegrity !== registryIntegrity) {
+      throw new Error(
+        `Recovery integrity mismatch for ${packageSpec}: registry=${registryIntegrity}, staged=${stagedIntegrity ?? '<missing>'}`
+      );
+    }
+    return { published: true, integrity: registryIntegrity };
+  } finally {
+    rmSync(packDir, { recursive: true, force: true });
   }
-  return { published: true, integrity: registryIntegrity };
 }
 
 export function createPublishManifest(pkg, options) {
