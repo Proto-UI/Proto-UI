@@ -1,0 +1,74 @@
+export interface TimerCallRecord {
+  readonly id: number;
+  readonly generation: number;
+  readonly kind: string;
+  readonly cancellable: boolean;
+  state: 'pending' | 'resolved' | 'rejected';
+  aborted: boolean;
+  reason: unknown;
+}
+
+interface PendingTimer {
+  readonly record: TimerCallRecord;
+  readonly resolve: (value: string) => void;
+  readonly reject: (reason: unknown) => void;
+}
+
+const history: TimerCallRecord[] = [];
+const pending = new Map<number, PendingTimer>();
+const cancellableQueue: boolean[] = [];
+let nextId = 1;
+
+export function enqueueTimerCancellable(cancellable: boolean): void {
+  cancellableQueue.push(cancellable);
+}
+
+export function timerHistory(): TimerCallRecord[] {
+  return history.map((entry) => ({ ...entry }));
+}
+
+export function settleTimer(id: number): boolean {
+  const entry = pending.get(id);
+  if (!entry) return false;
+  pending.delete(id);
+  entry.record.state = 'resolved';
+  entry.resolve(`${entry.record.kind}:${entry.record.generation}`);
+  return true;
+}
+
+export function waitTransitionTimer(
+  generation: number,
+  kind: string,
+  signal: AbortSignal
+): Promise<string> {
+  const id = nextId++;
+  const cancellable = cancellableQueue.length > 0 ? cancellableQueue.shift()! : true;
+  const record: TimerCallRecord = {
+    id,
+    generation,
+    kind,
+    cancellable,
+    state: 'pending',
+    aborted: signal.aborted,
+    reason: signal.aborted ? signal.reason : null,
+  };
+  history.push(record);
+  return new Promise<string>((resolve, reject) => {
+    const onAbort = () => {
+      record.aborted = true;
+      record.reason = signal.reason;
+      if (cancellable) {
+        pending.delete(id);
+        record.state = 'rejected';
+        reject(signal.reason);
+      }
+    };
+    if (signal.aborted) {
+      onAbort();
+      if (cancellable) return;
+    } else {
+      signal.addEventListener('abort', onAbort, { once: true });
+    }
+    pending.set(id, { record, resolve, reject });
+  });
+}
