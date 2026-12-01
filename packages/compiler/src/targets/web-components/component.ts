@@ -13,8 +13,17 @@ import type { TsHost } from '../typescript/unit.ts';
 
 let elementMembers: readonly string[] | undefined;
 
-/** Names every HTMLElement already carries, read from TypeScript's own DOM
- * library. A public binding of the same name would replace the platform's member. */
+// The browser reads these methods when defining every custom element.
+const customElementCallbacks = [
+  'connectedCallback',
+  'disconnectedCallback',
+  'connectedMoveCallback',
+  'adoptedCallback',
+  'attributeChangedCallback',
+];
+
+/** Names an HTMLElement already carries. The DOM library describes the
+ * instance members but does not list the inherited constructor. */
 export function htmlElementMembers(): readonly string[] {
   if (elementMembers) return elementMembers;
   const options: ts.CompilerOptions = { lib: ['lib.dom.d.ts', 'lib.es2022.d.ts'], types: [], noEmit: true };
@@ -27,7 +36,10 @@ export function htmlElementMembers(): readonly string[] {
   const [statement] = program.getSourceFile(probe)!.statements;
   const declared = (statement as ts.VariableStatement).declarationList.declarations[0]!;
   const checker = program.getTypeChecker();
-  elementMembers = checker.getPropertiesOfType(checker.getTypeAtLocation(declared.name)).map(symbol => symbol.name);
+  elementMembers = [
+    'constructor',
+    ...checker.getPropertiesOfType(checker.getTypeAtLocation(declared.name)).map(symbol => symbol.name),
+  ];
   return elementMembers;
 }
 
@@ -43,8 +55,11 @@ function elementHost(): TsHost {
         'readBool', 'readCallback', 'readNumber', 'readObject', 'readText', 'readTokens', 'readUnit', 'sameTokens',
       ],
     },
-    locals: ['$inputs', '$before', '$after', 'Reflect', ...NATIVE_TASK_LOCALS],
-    reservedProps: [...htmlElementMembers(), 'appearance', 'connectedCallback', 'disconnectedCallback', 'attributeChangedCallback', 'adoptedCallback'],
+    locals: [
+      '$inputs', '$before', '$after', 'Reflect', 'HTMLElement', 'document', 'CustomEvent',
+      'queueMicrotask', 'AbortController', ...NATIVE_TASK_LOCALS,
+    ],
+    reservedProps: [...htmlElementMembers(), 'appearance', ...customElementCallbacks],
   };
 }
 
@@ -71,14 +86,20 @@ function hasChild(view: ElementView): boolean {
 function planElement(program: TsProgram, segments: ReadonlyMap<string, ResolvedSegment>): ElementPlan {
   const { ir } = program;
   const props = new Set(ir.props.map(prop => prop.name));
-  const members = new Set([...htmlElementMembers(), 'disconnectedCallback']);
+  const members = new Set([...htmlElementMembers(), ...customElementCallbacks]);
   for (const { name, fn } of [...ir.projections, ...ir.actions]) {
     // A projection may share its name with the input it reports, as `value` does on an input element.
     if (members.has(name) || (props.has(name) && !ir.projections.some(projection => projection.name === name))) {
-      unsupportedHostName('web-components', name, program.functions.get(fn)!.fn.binding.source, 'An HTMLElement member or an input already uses this name. Choose a distinct public name.', [fn]);
+      unsupportedHostName(
+        'web-components',
+        name,
+        program.functions.get(fn)!.fn.binding.source,
+        'An HTMLElement member, custom element lifecycle callback, or input already uses this name. Choose a distinct public name.',
+        [fn]
+      );
     }
   }
-  const names = new Names(['owner', 'created', 'stale', 'appearance', 'read', 'create', 'invalidate', 'render', 'disconnectVersion', 'newOwner', 'retired', 'activation']);
+  const names = new Names(['constructor', 'owner', 'created', 'stale', 'appearance', 'read', 'create', 'invalidate', 'render', 'disconnectVersion', 'newOwner', 'retired', 'activation']);
   if (program.taskKeys.size) { names.take('tasks'); names.take('newTasks'); }
   if (ir.created.length) names.take('activated');
   const privates = new Map<string, string>();
