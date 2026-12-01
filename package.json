@@ -46,6 +46,7 @@
     "build:packages": "node scripts/build/public-packages.mjs",
     "sync:package-manifests": "node scripts/build/sync-public-manifests.mjs",
     "check:package-manifests": "node scripts/build/sync-public-manifests.mjs --check",
+    "check:pr-base-and-reverts": "node scripts/ci/check-pr-base-and-reverts.mjs",
     "check:package-budgets": "node scripts/analysis/package-budgets.mjs",
     "check:package-budgets:development": "node scripts/analysis/package-budgets.mjs --finf-development",
     "check:package-budgets:strict": "node scripts/analysis/package-budgets.mjs",
