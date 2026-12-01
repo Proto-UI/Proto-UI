@@ -45,6 +45,7 @@
     "./targets/validate": "./src/targets/validate.ts",
     "./targets/react": "./src/targets/react.ts",
     "./targets/gpui": "./src/targets/gpui.ts",
+    "./targets/vue3": "./src/targets/vue3.ts",
     "./support/react": "./src/support/react/index.ts",
     "./support/react/retained": "./src/support/react/retained.ts",
     "./support/actions": "./src/support/actions.ts",
@@ -79,6 +80,7 @@
     "esbuild": "0.25.12",
     "playwright-core": "1.58.2",
     "react": "19.2.6",
-    "react-dom": "19.2.6"
+    "react-dom": "19.2.6",
+    "vue": "3.5.31"
   }
 }

@@ -1,0 +1,73 @@
+import { createApp, defineComponent, h, nextTick, ref, shallowRef } from 'vue';
+import { Ledger, type LedgerHandle } from './Ledger';
+
+type Action = 'apply' | 'bump' | 'reset' | 'silent' | 'guarded';
+declare const LEDGER_PROPS: { allowed: string; next: string; locked: boolean; initial: string };
+const props = shallowRef(LEDGER_PROPS);
+const handle = ref<LedgerHandle | null>(null);
+const events: unknown[][] = [];
+let reenter = false;
+
+const App = defineComponent({
+  setup() {
+    return () =>
+      h('section', { id: 'subject' }, [
+        h(Ledger, {
+          ref: handle,
+          ...props.value,
+          onChanged: (value: string) => {
+            const current = handle.value!;
+            // A listener reads what the segment published, before Vue renders.
+            events.push(['changed', value, current.value, current.count]);
+            if (!reenter) return;
+            reenter = false;
+            const nested = current.silent();
+            events.push(['nested', nested.status, current.count]);
+          },
+        }),
+      ]);
+  },
+});
+createApp(App).mount('#app');
+
+function observe(result?: unknown[]) {
+  const current = handle.value!;
+  const button = document.querySelector<HTMLButtonElement>('#subject button')!;
+  return {
+    result,
+    value: current.value,
+    count: current.count,
+    text: button.textContent,
+    tone: button.className,
+    disabled: button.disabled,
+    events: events.map((event) => [...event]),
+  };
+}
+
+const trace = {
+  snapshot: () => observe(),
+  async props(change: Partial<typeof LEDGER_PROPS>) {
+    props.value = { ...props.value, ...change };
+    await nextTick();
+    return null;
+  },
+  reenter() {
+    reenter = true;
+    return null;
+  },
+  async call(action: Action | 'rename', label?: string) {
+    const current = handle.value!;
+    const outcome = action === 'rename' ? current.rename(label!) : current[action]();
+    const result = outcome.status === 'failed' ? [outcome.status, outcome.reason] : [outcome.status];
+    await nextTick();
+    return observe(result);
+  },
+  async click() {
+    document.querySelector<HTMLButtonElement>('#subject button')!.click();
+    await nextTick();
+    return observe();
+  },
+};
+
+declare global { interface Window { ledgerTrace: typeof trace } }
+window.ledgerTrace = trace;

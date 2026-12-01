@@ -3,6 +3,9 @@ import type { Binding, InputBinding } from '../component-ir.ts';
 import { atSource, call, constDecl, declaration, f, id, key, member, object, param, property, signature, str, typeRef, valueType } from '../typescript/ast.ts';
 import { invoke } from '../typescript/behavior.ts';
 import { origin, type TsProgram } from '../typescript/program.ts';
+import { fixedCheck, hasInputs, publicParameters } from '../typescript/surface.ts';
+
+export { hasInputs, publicParameters };
 
 /** React passes absence as a missing own property, and every value is checked on entry. */
 export function readProp(program: TsProgram, binding: InputBinding, props: ts.Expression): ts.Expression {
@@ -15,11 +18,6 @@ export function readProp(program: TsProgram, binding: InputBinding, props: ts.Ex
   const whenPresent = program.guard(binding, raw);
   const whenOmitted = binding.default ? program.literal(binding.default) : call(program.use('missingInput'), origin(binding));
   return f.createConditionalExpression(present, undefined, whenPresent, undefined, whenOmitted);
-}
-
-export function publicParameters(program: TsProgram, bindings: readonly Binding[]): ts.ParameterDeclaration[] {
-  const names = program.names.scope();
-  return bindings.map((binding) => param(names.take(binding.name), program.data.type(binding.type)));
 }
 
 export function publicSurface(program: TsProgram): ts.Statement[] {
@@ -56,10 +54,6 @@ export function publicSurface(program: TsProgram): ts.Statement[] {
   return statements;
 }
 
-export function hasInputs(program: TsProgram): boolean {
-  return program.ir.props.length + program.ir.signals.length > 0;
-}
-
 export function appearanceInput(program: TsProgram): ts.Expression {
   const { file, start, end } = program.ir.source;
   return call(program.use('readCallback'), member(id('$props'), 'appearance'), str(`${file}:${start}-${end} (appearance)`));
@@ -92,16 +86,7 @@ export function inputReader(program: TsProgram): ts.Statement[] {
     }
     statements.push(f.createTypeAliasDeclaration(undefined, program.inputsType, undefined, inputType));
   }
-  if (program.fixed.length) {
-    const checks = program.fixed.map(binding => {
-      const kind = (input: string) => member(member(id(input), binding.name), 'kind');
-      const changed = f.createBinaryExpression(kind('$before'), ts.SyntaxKind.ExclamationEqualsEqualsToken, kind('$after'));
-      const error = f.createNewExpression(program.use('HostValueError'), undefined, [str('the same input presence for this instance'), origin(binding)]);
-      return atSource(f.createIfStatement(changed, f.createThrowStatement(error)), binding.source);
-    });
-    const checkedType = program.contexts.size ? hostType : typeRef(program.inputsType);
-    statements.push(declaration(program.checkFixed, [param('$before', checkedType), param('$after', checkedType)], valueType('unit'), checks));
-  }
+  if (program.fixed.length) statements.push(fixedCheck(program, program.contexts.size ? hostType : typeRef(program.inputsType)));
   // The host-state lowering calls the published callback directly.
   for (const signal of program.host ? [] : program.ir.signals) {
     const listener = program.listeners.get(signal.id);

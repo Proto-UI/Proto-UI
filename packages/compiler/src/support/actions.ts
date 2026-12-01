@@ -38,6 +38,28 @@ export class PublishedInputs<Inputs> implements InputLease<Inputs> {
   }
 }
 
+/** A lease over inputs the host keeps current itself, such as a reactive props object. */
+export class LiveInputs<Inputs> implements InputLease<Inputs> {
+  #read: (() => Inputs) | undefined;
+
+  constructor(read: () => Inputs) {
+    this.#read = read;
+  }
+
+  active(): boolean {
+    return this.#read !== undefined;
+  }
+
+  read(): Inputs {
+    if (!this.#read) throw new DisposedInstanceError();
+    return this.#read();
+  }
+
+  release(): void {
+    this.#read = undefined;
+  }
+}
+
 export interface ActionSource {
   readonly file: string;
   readonly start: number;
