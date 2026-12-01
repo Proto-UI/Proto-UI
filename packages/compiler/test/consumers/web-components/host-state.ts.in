@@ -158,6 +158,31 @@ async function projectionRetirement() {
   return { before, retired, reconnected: { count: element.count, label: badge.label } };
 }
 
+async function moveWithPendingPatch() {
+  customElements.define('proto-pending-patch-badge', class extends AuthoringBadge {});
+  const badge = document.createElement('proto-pending-patch-badge') as AuthoringBadge;
+  const first = document.createElement('div');
+  const second = document.createElement('div');
+  document.body.append(first, second);
+  const patches: string[] = [];
+  badge.appearance = ({ label }) => {
+    patches.push(label);
+    return {};
+  };
+  badge.label = 'before';
+  first.append(badge);
+  const original = badge.firstElementChild;
+  badge.label = 'after';
+  second.append(badge);
+  const beforePatch = { label: badge.label, text: badge.textContent, patches: patches.slice() };
+  await settled();
+  const afterPatch = { text: badge.textContent, sameView: badge.firstElementChild === original, patches: patches.slice() };
+  first.remove();
+  second.remove();
+  await settled();
+  return { beforePatch, afterPatch };
+}
+
 async function propertyUpgrade() {
   const host = document.createElement('section');
   document.body.append(host);
@@ -239,6 +264,7 @@ function observe(result?: unknown[]) {
 const trace = {
   toggleLifetime,
   projectionRetirement,
+  moveWithPendingPatch,
   propertyUpgrade,
   creationActions,
   snapshot: () => observe(),
