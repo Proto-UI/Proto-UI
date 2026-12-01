@@ -161,7 +161,10 @@ export function createWebA11yProjectionRegistry(
   };
 
   const observe = (record: WebProjectorRecord) => {
-    if (record.snapshot?.viewEpoch === undefined) return;
+    if (record.snapshot?.viewEpoch === undefined && !record.dependencyRefs.size) {
+      unobserve(record);
+      return;
+    }
     const document = record.target?.ownerDocument;
     if (!document || record.observedDocument === document) return;
     unobserve(record);
@@ -187,8 +190,9 @@ export function createWebA11yProjectionRegistry(
           pendingIdWrites.delete(target);
         }
         const refs = new Set<A11ySemanticObjectRef>();
-        for (const owner of [...records]) {
-          if (!owner.snapshot || owner.disposed || owner.detached) continue;
+        const observed = [...records];
+        for (const owner of observed) {
+          if (owner.snapshot?.viewEpoch === undefined || owner.disposed || owner.detached) continue;
           // Host ID writes and duplicate IDs outside the relationship are
           // host facts, not protocol State changes. Recheck before the next paint.
           if (
@@ -198,7 +202,24 @@ export function createWebA11yProjectionRegistry(
             reconcile = true;
           if (owner.objectRef) refs.add(owner.objectRef);
         }
-        if (reconcile) reconcileDependents(refs);
+        if (!reconcile) return;
+        // Plain direct relations observe on behalf of their currently referenced targets.
+        for (const source of observed) {
+          if (source.observedDocument !== document) continue;
+          for (const ref of [...source.dependencyRefs]) {
+            if (refs.has(ref)) continue;
+            refs.add(ref);
+            for (const target of [...(recordsByRef.get(ref) ?? [])]) {
+              if (
+                target.snapshot?.viewEpoch === undefined &&
+                !target.detached &&
+                target.target?.ownerDocument === document
+              )
+                reconcileIdentityChange(target, ownedWrites);
+            }
+          }
+        }
+        reconcileDependents(refs);
       });
       observer.observe(document, {
         subtree: true,
@@ -431,17 +452,19 @@ export function createWebA11yProjectionRegistry(
   };
 
   const removeDependencies = (record: WebProjectorRecord) => {
-    for (const ref of record.dependencyRefs) {
+    const previous = record.dependencyRefs;
+    for (const ref of previous) {
       const sources = dependentSourcesByRef.get(ref);
       if (!sources) continue;
       sources.delete(record);
       if (sources.size === 0) dependentSourcesByRef.delete(ref);
     }
-    record.dependencyRefs.clear();
+    record.dependencyRefs = new Set();
+    return previous;
   };
 
   const updateDependencies = (record: WebProjectorRecord, snapshot: A11ySemanticObjectSnapshot) => {
-    removeDependencies(record);
+    const previous = removeDependencies(record);
     for (const [key] of ARIA_RELATION_ATTRS) {
       const relation = snapshot.relations[key];
       if (!Array.isArray(relation)) continue;
@@ -449,6 +472,18 @@ export function createWebA11yProjectionRegistry(
         if (!isA11ySemanticObjectRef(ref) || record.dependencyRefs.has(ref)) continue;
         record.dependencyRefs.add(ref);
         const sources = dependentSourcesByRef.get(ref) ?? new Set<WebProjectorRecord>();
+        if (!sources.size && !previous.has(ref)) {
+          // A plain view may have renamed its reserved ID while nobody observed it.
+          for (const target of [...(recordsByRef.get(ref) ?? [])]) {
+            if (
+              target.reservedId &&
+              target.snapshot?.viewEpoch === undefined &&
+              !target.detached &&
+              target.target?.ownerDocument === record.target?.ownerDocument
+            )
+              reconcileIdentityChange(target, pendingIdWrites);
+          }
+        }
         sources.add(record);
         dependentSourcesByRef.set(ref, sources);
       }
