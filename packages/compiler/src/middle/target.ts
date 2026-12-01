@@ -29,13 +29,13 @@ export type Capability = (typeof CAPABILITIES)[number];
 
 /** Facts about the target language that decide how values and control print. */
 export interface LanguageModel {
-  readonly name: 'typescript' | 'rust';
+  readonly name: 'typescript' | 'rust' | 'dart' | 'javascript';
   readonly memory: 'gc' | 'ownership';
-  readonly absence: 'undefined' | 'option';
+  readonly absence: 'undefined' | 'option' | 'nullable';
   readonly failure: 'union' | 'result';
-  readonly sums: 'discriminated-union' | 'enum';
+  readonly sums: 'discriminated-union' | 'enum' | 'sealed-class';
   readonly async: 'promise' | 'future';
-  readonly types: 'structural' | 'nominal';
+  readonly types: 'structural' | 'nominal' | 'dynamic';
   readonly valueNames: 'camelCase' | 'snake_case';
 }
 
@@ -52,8 +52,8 @@ export interface FrameworkModel {
 
 /** What a host is. Which realization forms a printer can already consume is the
  * printer's own statement, made when it calls the middle end. */
-export interface TargetDescription {
-  readonly name: ProtoTarget;
+export interface TargetDescription<Name extends string = ProtoTarget> {
+  readonly name: Name;
   readonly language: LanguageModel;
   readonly framework: FrameworkModel;
   readonly realizations: Readonly<Record<Capability, Realization>>;
