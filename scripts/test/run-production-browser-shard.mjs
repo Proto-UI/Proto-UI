@@ -10,6 +10,7 @@ import {
 
 const SEARCH_PRODUCTION_SUITE =
   'apps/www/src/content/docs/zh-cn/site-search-production.browser.test.ts';
+const FINF_TOGGLE_SUITE = 'apps/www/src/content/docs/zh-cn/finf-shadcn-toggle.browser.test.ts';
 
 export function selectProductionBrowserShard(shardIndex, shardTotal) {
   if (!Number.isInteger(shardIndex) || !Number.isInteger(shardTotal)) {
@@ -45,10 +46,21 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   }
   console.log(`[production-browser] shard ${index}/${total}: running ${suites.length} suites`);
   const { executable, shell } = corepackInvocation();
-  const result = spawnSync(
-    executable,
-    ['pnpm@10.32.1', 'exec', 'vitest', 'run', '--no-file-parallelism', ...suites],
-    { stdio: 'inherit', shell }
-  );
-  process.exit(result.status ?? 1);
+  const run = (files, env = process.env) =>
+    spawnSync(
+      executable,
+      ['pnpm@10.32.1', 'exec', 'vitest', 'run', '--no-file-parallelism', ...files],
+      { env, stdio: 'inherit', shell }
+    ).status ?? 1;
+  const toggleEvidence = process.env.PROTO_UI_PRODUCTION_FINF_TOGGLE_EVIDENCE_DIR;
+  if (!toggleEvidence || !suites.includes(FINF_TOGGLE_SUITE)) process.exit(run(suites));
+
+  // The native Toggle owns its server and its evidence; don't redirect other Finf producers.
+  const toggleStatus = run([FINF_TOGGLE_SUITE], {
+    ...process.env,
+    PUI_FINF_FEATURE_EVIDENCE_DIR: toggleEvidence,
+  });
+  const remaining = suites.filter((suite) => suite !== FINF_TOGGLE_SUITE);
+  const remainingStatus = remaining.length ? run(remaining) : 0;
+  process.exit(toggleStatus || remainingStatus);
 }

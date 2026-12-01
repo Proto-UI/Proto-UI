@@ -291,9 +291,10 @@ export const PRODUCTION_BROWSER_OWNERS = Object.freeze(
 // eighteen workers' capacity, even with a measured local planning estimate.
 // Run 46161223435 then measured 541.603s for native links. All nineteen
 // completed workers raise the retained total to 14,094s, beyond 19 * 720s.
-// Add one independent bounded worker; retain every historical maximum, the
-// 180s setup reserve, 900s execution cap and unchanged CI concurrency.
-export const BROWSER_SHARD_COUNT = 20;
+// The native Dropdown and Menubar suites plus the latest terminal costs bring
+// the total to 14,426s, beyond twenty workers' 14,400s capacity. Add one worker;
+// retain all cost floors, the 180s setup reserve, 900s cap and CI concurrency.
+export const BROWSER_SHARD_COUNT = 21;
 export const BROWSER_EXECUTION_BUDGET_SECONDS = 900;
 export const BROWSER_SETUP_RESERVE_SECONDS = 180;
 export const BROWSER_MAX_ESTIMATED_SECONDS =
