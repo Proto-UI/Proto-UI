@@ -9,8 +9,6 @@ export type StateId = number;
 type Subscriber<V> = (e: StateEvent<V>) => void;
 
 type StateRecord<V> = {
-  id: StateId;
-  name: string;
   semantic: string;
   spec: StateSpec;
   value: V;
@@ -35,8 +33,6 @@ export class StateKernel {
     if (spec.kind === 'number.list') spec = Object.freeze({ kind: 'number.list' });
     const id = this.nextId++;
     const rec: StateRecord<V> = {
-      id,
-      name,
       semantic: name,
       spec,
       value,
