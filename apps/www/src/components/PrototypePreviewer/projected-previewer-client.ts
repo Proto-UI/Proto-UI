@@ -526,7 +526,7 @@ export function initProjectedPreviewer(options: ProjectedPreviewerOptions): void
     return destroyPromise;
   };
 
-  const stopWatchingRemoval = observePreviewerRemoval(root.ownerDocument.body, () => {
+  const stopWatchingRemoval = observePreviewerRemoval(root.ownerDocument.body, root, () => {
     if (!root.isConnected) void destroy();
   });
 

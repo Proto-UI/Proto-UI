@@ -611,7 +611,7 @@ export function initPreviewer(options: PreviewerOptions) {
   };
 
   // 组件卸载守护（如果父层会移除节点）
-  const stopWatchingRemoval = observePreviewerRemoval(document.body, () => {
+  const stopWatchingRemoval = observePreviewerRemoval(document.body, root, () => {
     if (!document.body.contains(root)) {
       (root as any).__previewer__?.destroy?.();
       stopWatchingRemoval();

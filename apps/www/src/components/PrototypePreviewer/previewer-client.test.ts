@@ -141,7 +141,7 @@ describe('PrototypePreviewer adapter preference synchronization', () => {
     const check = vi.fn(() => {
       if (!document.body.contains(preview)) destroy();
     });
-    const stop = observePreviewerRemoval(document.body, check);
+    const stop = observePreviewerRemoval(document.body, preview, check);
     try {
       container.appendChild(document.createElement('span'));
       await new Promise((resolve) => setTimeout(resolve, 0));
@@ -158,6 +158,128 @@ describe('PrototypePreviewer adapter preference synchronization', () => {
     } finally {
       stop();
       container.remove();
+    }
+  });
+
+  it('checks only owners at or below removed elements', async () => {
+    const container = document.body.appendChild(document.createElement('section'));
+    const unrelated = document.body.appendChild(document.createElement('div'));
+    const owners = Array.from({ length: 512 }, () => {
+      const wrapper = container.appendChild(document.createElement('div'));
+      const root = wrapper.appendChild(document.createElement('div'));
+      const check = vi.fn();
+      return { wrapper, root, check, stop: observePreviewerRemoval(document.body, root, check) };
+    });
+    const first = owners[0]!;
+    try {
+      const status = first.root.appendChild(document.createElement('span'));
+      unrelated.remove();
+      status.remove();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(owners.reduce((calls, { check }) => calls + check.mock.calls.length, 0)).toBe(0);
+
+      first.wrapper.remove();
+      await vi.waitFor(() => expect(first.check).toHaveBeenCalledOnce());
+      expect(owners.slice(1).some(({ check }) => check.mock.calls.length > 0)).toBe(false);
+    } finally {
+      for (const owner of owners) owner.stop();
+      container.remove();
+    }
+  });
+
+  it('checks affected owners in registration order across a removal batch', async () => {
+    const second = document.body.appendChild(document.createElement('div'));
+    const first = document.body.appendChild(document.createElement('div'));
+    const checked: string[] = [];
+    const stopFirst = observePreviewerRemoval(document.body, first, () => checked.push('first'));
+    const stopSecond = observePreviewerRemoval(document.body, second, () => checked.push('second'));
+    try {
+      second.remove();
+      first.remove();
+      await vi.waitFor(() => expect(checked).toEqual(['first', 'second']));
+    } finally {
+      stopFirst();
+      stopSecond();
+    }
+  });
+
+  it('checks a root removed during cleanup on the next observer delivery', async () => {
+    const first = document.body.appendChild(document.createElement('div'));
+    const next = document.body.appendChild(document.createElement('div'));
+    const checked: string[] = [];
+    const stopFirst = observePreviewerRemoval(document.body, first, () => {
+      checked.push('first');
+      stopFirst();
+      queueMicrotask(() => checked.push('between deliveries'));
+      next.remove();
+    });
+    const stopNext = observePreviewerRemoval(document.body, next, () => {
+      checked.push('next');
+      stopNext();
+    });
+    try {
+      first.remove();
+      await vi.waitFor(() => expect(checked).toEqual(['first', 'between deliveries', 'next']));
+    } finally {
+      stopFirst();
+      stopNext();
+      first.remove();
+      next.remove();
+    }
+  });
+
+  it('keeps a connected shadow owner until its host is detached', async () => {
+    const host = document.body.appendChild(document.createElement('div'));
+    const shadow = host.attachShadow({ mode: 'closed' });
+    const preview = document.body.appendChild(document.createElement('div'));
+    const destroy = vi.fn();
+    const check = vi.fn(() => {
+      if (!preview.isConnected) destroy();
+    });
+    const stop = observePreviewerRemoval(document.body, preview, check);
+    try {
+      shadow.appendChild(preview);
+      await vi.waitFor(() => expect(check).toHaveBeenCalledOnce());
+      expect(destroy).not.toHaveBeenCalled();
+
+      host.remove();
+      await vi.waitFor(() => expect(destroy).toHaveBeenCalledOnce());
+    } finally {
+      stop();
+      host.remove();
+      preview.remove();
+    }
+  });
+
+  it('delivers other affected owners when a removal check throws', async () => {
+    const container = document.body.appendChild(document.createElement('section'));
+    const first = container.appendChild(document.createElement('div'));
+    const second = container.appendChild(document.createElement('div'));
+    const failure = new Error('preview cleanup failed');
+    const errors: unknown[] = [];
+    const enqueue = globalThis.queueMicrotask;
+    const queue = vi.spyOn(globalThis, 'queueMicrotask').mockImplementation((callback) =>
+      enqueue(() => {
+        try {
+          callback();
+        } catch (error) {
+          errors.push(error);
+        }
+      })
+    );
+    const stopFirst = observePreviewerRemoval(document.body, first, () => {
+      throw failure;
+    });
+    const check = vi.fn();
+    const stopSecond = observePreviewerRemoval(document.body, second, check);
+    try {
+      container.remove();
+      await vi.waitFor(() => expect(errors).toEqual([failure]));
+      expect(check).toHaveBeenCalledOnce();
+    } finally {
+      stopFirst();
+      stopSecond();
+      queue.mockRestore();
     }
   });
 
