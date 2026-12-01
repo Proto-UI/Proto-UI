@@ -7,7 +7,7 @@ import {
 import { DEFAULT_ROOT_DIR, DEFAULT_STYLES_DIR, DEFAULT_STYLE_PRESET } from '../config/defaults.js';
 import { getComponentEntry } from '../registry/components.js';
 import { promptForStylesEnabled } from '../services/interactive.js';
-import { runLegacyStyleCommand } from '../services/legacy-styles.js';
+import { preflightLegacyStylePreset, runLegacyStyleCommand } from '../services/legacy-styles.js';
 import { ensureDir, relativeToCwd } from '../utils/fs.js';
 import { isInteractiveDisabled, parseArgv, resolveBooleanOption } from '../utils/args.js';
 
@@ -53,6 +53,7 @@ export async function runInitCommand(argv: string[]): Promise<void> {
   if (stylesEnabled) nextConfig.styles.preset = stylePreset;
 
   const mergedConfig = existingConfig ? mergeConfig(existingConfig, nextConfig) : nextConfig;
+  const styleArgs = ['--styles-dir', stylesDir];
   if (stylesEnabled) {
     for (const componentId of Object.values(mergedConfig.components).flat()) {
       const requiredPreset = getComponentEntry(componentId)?.stylePreset;
@@ -62,6 +63,7 @@ export async function runInitCommand(argv: string[]): Promise<void> {
         );
       }
     }
+    await preflightLegacyStylePreset(stylePreset, styleArgs);
   }
 
   await ensureDir(paths.rootAbs);
@@ -76,7 +78,7 @@ export async function runInitCommand(argv: string[]): Promise<void> {
   );
 
   if (stylesEnabled) {
-    await runLegacyStyleCommand([stylePreset, '--styles-dir', stylesDir]);
+    await runLegacyStyleCommand([stylePreset, ...styleArgs]);
   } else {
     console.log('[proto-ui] init: skipped style preset generation');
   }
