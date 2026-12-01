@@ -428,7 +428,7 @@ export function directorySourceSnapshot(input: {
     repositoryId: input.repositoryId,
     revision: input.revision,
     directory,
-    ...(alias !== directory && { [snapshotDirectoryAlias]: alias }),
+    ...(path.relative(directory, alias) !== '' && { [snapshotDirectoryAlias]: alias }),
     readFile(filePath) {
       const actual = containedPath(filePath);
       if (!actual || !statSync(actual).isFile()) return undefined;
