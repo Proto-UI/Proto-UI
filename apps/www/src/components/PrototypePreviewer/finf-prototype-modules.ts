@@ -3385,6 +3385,14 @@ export const finfPrototypeModules: Record<string, () => Promise<void>> = {
     const module = await import('@proto.ui/prototypes-liquid-glass/data-table');
     registerExactPrototype('liquid-glass-data-table-next', module.dataTableNext);
   },
+  ...dropdownExtensionLoaders('base', () => import('@proto.ui/prototypes-base/dropdown')),
+  ...dropdownExtensionLoaders('shadcn', () => import('@proto.ui/prototypes-shadcn/dropdown')),
+  ...dropdownExtensionLoaders('brutalist', () => import('@proto.ui/prototypes-brutalist/dropdown')),
+  ...dropdownExtensionLoaders('duostrap', () => import('@proto.ui/prototypes-duostrap/dropdown')),
+  ...dropdownExtensionLoaders(
+    'liquid-glass',
+    () => import('@proto.ui/prototypes-liquid-glass/dropdown')
+  ),
   'base-dropdown-group': async () => {
     const module = await import('@proto.ui/prototypes-base/dropdown');
     registerExactPrototype('base-dropdown-group', module.dropdownGroup);
@@ -3558,6 +3566,37 @@ export const finfPrototypeModules: Record<string, () => Promise<void>> = {
     registerExactPrototype('liquid-glass-calendar-weekday', module.calendarWeekday);
   },
 };
+
+function dropdownExtensionLoaders(
+  family: string,
+  load: () => Promise<
+    Record<
+      `dropdown${'CheckboxItem' | 'RadioGroup' | 'RadioItem' | 'Sub' | 'SubTrigger' | 'SubContent'}`,
+      Prototype<any, any>
+    >
+  >
+): Record<string, () => Promise<void>> {
+  const dropdownExtensionParts = {
+    'checkbox-item': 'dropdownCheckboxItem',
+    'radio-group': 'dropdownRadioGroup',
+    'radio-item': 'dropdownRadioItem',
+    sub: 'dropdownSub',
+    'sub-trigger': 'dropdownSubTrigger',
+    'sub-content': 'dropdownSubContent',
+  } as const;
+  return Object.fromEntries(
+    Object.entries(dropdownExtensionParts).map(([part, exportName]) => {
+      const id = `${family}-dropdown-${part}`;
+      return [
+        id,
+        async () => {
+          const module = await load();
+          registerExactPrototype(id, module[exportName]);
+        },
+      ];
+    })
+  );
+}
 
 function registerExactPrototype(id: string, prototype: Prototype<any, any>): void {
   if (prototype.name !== id) throw new Error(`[Finf] source identity mismatch for ${id}`);
