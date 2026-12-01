@@ -12,6 +12,8 @@ export interface TsHost {
   /** Shown in a diagnostic, as in "a React carrier". */
   readonly label: string;
   readonly modules: Readonly<Record<string, readonly string[]>>;
+  /** A module's default export and the local name it takes, where the host has one. */
+  readonly defaults?: Readonly<Record<string, string>>;
   readonly locals: readonly string[];
   readonly reservedProps: readonly string[];
 }
@@ -36,7 +38,7 @@ export class TsUnit {
   constructor(ir: ComponentIR, reached: readonly ReachedExtern[], bindings: EsmExternBindings | undefined, host: TsHost) {
     this.ir = ir;
     this.host = host;
-    this.names = new Names([...Object.values(host.modules).flat(), ...host.locals, 'AbortSignal', 'Error', 'Object', 'Number', 'Promise', 'PromiseLike', 'ReturnType', 'Symbol', 'undefined', 'exports', 'module', 'require', '__filename', '__dirname']);
+    this.names = new Names([...Object.values(host.modules).flat(), ...Object.values(host.defaults ?? {}), ...host.locals, 'AbortSignal', 'Error', 'Object', 'Number', 'Promise', 'PromiseLike', 'ReturnType', 'Symbol', 'undefined', 'exports', 'module', 'require', '__filename', '__dirname']);
     const exports = new Map<string, string>();
     const usedKeys = new Set<string>();
     const claim = (name: string, owner: string, source: SourceSpan) => {
@@ -91,9 +93,11 @@ export class TsUnit {
     const result: ts.ImportDeclaration[] = [];
     for (const [module, choices] of Object.entries(this.host.modules)) {
       const names = choices.filter(name => this.#imports.has(name));
-      if (!names.length) continue;
+      const standard = this.host.defaults?.[module];
+      const whole = standard !== undefined && this.#imports.has(standard) ? id(standard) : undefined;
+      if (!names.length && !whole) continue;
       const items = names.map(name => f.createImportSpecifier(this.#imports.get(name)!, undefined, id(name)));
-      result.push(f.createImportDeclaration(undefined, f.createImportClause(false, undefined, f.createNamedImports(items)), str(module)));
+      result.push(f.createImportDeclaration(undefined, f.createImportClause(false, whole, names.length ? f.createNamedImports(items) : undefined), str(module)));
     }
     const native = new Map<string, ts.ImportSpecifier[]>();
     for (const { module, exportName, name } of this.externs.values()) {
@@ -158,5 +162,16 @@ export class TsUnit {
       statements.push(constDecl(name, call(member(id('Object'), 'freeze'), f.createArrayLiteralExpression(values.map(str)))));
     }
     return statements;
+  }
+
+  /** Print the module: what the unit shares, then the declarations of its bodies. */
+  print(declarations: readonly ts.Statement[]): string {
+    // A constant, an extern result and a data type can each add an import, so imports are read last.
+    const constants = this.constants();
+    const externs = this.externResults();
+    const data = this.data.declarations();
+    const statements = [...this.imports(), ...data, ...externs, ...constants, ...declarations];
+    const source = f.createSourceFile(statements, f.createToken(ts.SyntaxKind.EndOfFileToken), ts.NodeFlags.None);
+    return ts.createPrinter({ newLine: ts.NewLineKind.LineFeed }).printFile(source);
   }
 }

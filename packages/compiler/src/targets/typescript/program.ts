@@ -6,7 +6,7 @@ import type { StructuredBody } from '../../middle/structure.ts';
 import { orderedBlocks, successors as edgesOf, visitValue } from '../../middle/walk.ts';
 import { unsupportedHostName } from '../validate.ts';
 import { viewBindings, type ViewBinding } from '../view.ts';
-import { Names, call, id, member, str } from './ast.ts';
+import { Names, member, str } from './ast.ts';
 import { inlineExpansion, type Environment } from './behavior.ts';
 import type { TsData } from './data.ts';
 import type { TsUnit } from './unit.ts';

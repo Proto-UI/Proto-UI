@@ -1,16 +1,16 @@
 import ts from 'typescript';
-import type { ResolvedSegment, SegmentResolution } from '../../middle/segments.ts';
-import type { ComponentBody, ElementView, InputBinding, SourceSpan, ValueType } from '../component-ir.ts';
-import { reject } from '../validation/diagnostic.ts';
-import { Names, arrow, atSource, atViewSource, block, call, constDecl, f, id, key, member, object, param, property, semanticExport, signature, str, typeRef, valueType } from '../typescript/ast.ts';
+import type { ResolvedSegment } from '../../middle/segments.ts';
+import type { ElementView } from '../component-ir.ts';
+import { Names, arrow, atSource, atViewSource, block, call, constDecl, f, id, key, member, object, param, property, semanticExport, signature, str, typeRef } from '../typescript/ast.ts';
 import { emitValueBehavior, invoke, type Environment } from '../typescript/behavior.ts';
-import { isData } from '../typescript/data.ts';
+import type { SegmentTarget } from '../typescript/module.ts';
 import type { TsProgram } from '../typescript/program.ts';
 import { declareSegmentAction, type SegmentHost } from '../typescript/segments.ts';
-import { fixedCheck, hasInputs, publicParameters } from '../typescript/surface.ts';
+import { hasInputs, publicParameters } from '../typescript/surface.ts';
 import type { TsHost } from '../typescript/unit.ts';
+import { inputsType, propOptions, publicTypes, type StyleType } from '../vue/common.ts';
 
-export const VUE3: TsHost = {
+const HOST: TsHost = {
   target: 'vue3',
   label: 'Vue',
   modules: {
@@ -41,81 +41,17 @@ export interface VuePlan {
 }
 
 const self = () => id('$self');
+const cssProperties: StyleType = program => program.useType('CSSProperties');
 
-function refuse(ir: ComponentBody, what: string, source: SourceSpan = ir.source): never {
-  return reject('host-lowering', source, `The Vue 3 target does not lower ${JSON.stringify(ir.name)} yet: ${what}.`, [ir.id]);
-}
-
-/** Every body this printer covers is settled at compile time. One that is not
- * has no other lowering on this target, so it is refused with the reason. This
- * runs before anything else, so the reason is not hidden behind an unbound extern. */
-export function requireCovered(ir: ComponentBody): void {
-  if (ir.tasks.length) refuse(ir, 'it declares a task');
-  if (ir.consumes.length || ir.provides.length) refuse(ir, 'it uses Context');
-  if (ir.created.length) refuse(ir, 'it runs an action when it is created');
-}
-
-export function planVue(program: TsProgram, segments: ReadonlyMap<string, SegmentResolution> | undefined): VuePlan {
-  const { ir } = program;
-  const resolved = new Map<string, ResolvedSegment>();
-  for (const fn of program.dispatchers.keys()) {
-    const segment = segments?.get(fn);
-    if (segment?.kind !== 'resolved') refuse(ir, segment?.reason ?? 'an action entry was not resolved', segment?.source);
-    else resolved.set(fn, segment.segment);
-  }
+function planVue(program: TsProgram, segments: ReadonlyMap<string, ResolvedSegment>): VuePlan {
   const names = new Names();
   const members = new Map<string, string>();
-  for (const { binding } of ir.fields) members.set(binding.id, names.take(program.fieldKeys.get(binding.id)!));
-  return { program, segments: resolved, members, instanceType: program.names.take(`${program.component}Instance`), lease: names.take('inputs') };
+  for (const { binding } of program.ir.fields) members.set(binding.id, names.take(program.fieldKeys.get(binding.id)!));
+  return { program, segments, members, instanceType: program.names.take(`${program.component}Instance`), lease: names.take('inputs') };
 }
 
 function needsInstance(plan: VuePlan): boolean {
   return plan.program.hasHandle || plan.segments.size !== 0;
-}
-
-/** The public types a consumer names: the projection and the exposed handle. */
-function publicTypes(plan: VuePlan): ts.Statement[] {
-  const { program } = plan;
-  const { ir } = program;
-  const statements: ts.Statement[] = [];
-  if (ir.projections.length) {
-    const projected = ir.projections.map(({ name, fn }) => {
-      const { binding } = program.functions.get(fn)!.fn;
-      return atSource(signature(name, program.data.type(binding.type)), binding.source);
-    });
-    statements.push(f.createInterfaceDeclaration(undefined, program.projectionType, undefined, undefined, projected));
-  }
-  if (program.hasHandle) {
-    const projection = ir.projections.length ? [f.createHeritageClause(ts.SyntaxKind.ExtendsKeyword, [f.createExpressionWithTypeArguments(id(program.projectionType), undefined)])] : undefined;
-    const actions = ir.actions.map(({ name, fn }) => {
-      const behavior = program.functions.get(fn)!.fn;
-      const type = f.createFunctionTypeNode(undefined, publicParameters(program, behavior.params), program.useType('ActionDispatch'));
-      return atSource(signature(name, type), behavior.binding.source);
-    });
-    statements.push(f.createInterfaceDeclaration(undefined, program.handleType, undefined, projection, actions));
-  }
-  return statements;
-}
-
-function appearanceType(program: TsProgram): ts.TypeNode {
-  return f.createFunctionTypeNode(undefined, [param('projection', typeRef(program.projectionType))], program.useType('CSSProperties'));
-}
-
-/** The inputs an action and the view read: props with their declared presence,
- * and one listener per signal. */
-function inputsType(plan: VuePlan): ts.Statement[] {
-  const { program } = plan;
-  const { ir } = program;
-  if (!hasInputs(program)) return [];
-  const members = ir.props.map(prop => atSource(signature(prop.name, program.data.type(prop.type)), prop.source));
-  for (const signal of ir.signals) {
-    const listener = f.createFunctionTypeNode(undefined, [param('value', program.data.type(signal.type))], valueType('unit'));
-    members.push(atSource(signature(program.callbacks.get(signal.id)!, listener), signal.source));
-  }
-  if (ir.projections.length) members.push(signature('appearance', f.createUnionTypeNode([appearanceType(program), f.createKeywordTypeNode(ts.SyntaxKind.UndefinedKeyword)])));
-  const statements: ts.Statement[] = [f.createInterfaceDeclaration(undefined, program.inputsType, undefined, undefined, members)];
-  if (program.fixed.length) statements.push(fixedCheck(program, typeRef(program.inputsType)));
-  return statements;
 }
 
 function leaseType(program: TsProgram): ts.TypeNode {
@@ -163,32 +99,6 @@ function segmentHost(plan: VuePlan): SegmentHost {
       return [f.createReturnStatement(call(program.use('sendSignal'), listener, value))];
     },
   };
-}
-
-const constructors: Record<string, string> = { bool: 'Boolean', number: 'Number', text: 'String', tokens: 'Array' };
-
-/** Vue checks a prop's runtime type by constructor in development builds. */
-function constructorOf(program: TsProgram, type: ValueType): string {
-  if (!isData(type)) return constructors[type] ?? 'Object';
-  const definition = program.data.definition(type);
-  if (definition.kind === 'presence') return constructorOf(program, definition.value);
-  return definition.kind === 'text-literal' ? 'String' : 'Object';
-}
-
-function propOption(program: TsProgram, prop: InputBinding): ts.Expression {
-  const payload = program.data.presence(prop.type);
-  const declared = program.data.type(payload ?? prop.type);
-  const type = f.createAsExpression(id(constructorOf(program, prop.type)), program.useType('PropType', declared));
-  const options = [property('type', type)];
-  // An omitted prop arrives as undefined. Stating that default also keeps Vue from
-  // casting an absent boolean to false.
-  if (payload !== undefined) options.push(property('default', id('undefined')));
-  else if (!prop.default) options.push(property('required', f.createTrue()));
-  else {
-    const literal = program.literal(prop.default);
-    options.push(property('default', prop.default.kind === 'tokens' ? arrow([], literal) : literal));
-  }
-  return object(options);
 }
 
 function readInputs(plan: VuePlan, emitters: ReadonlyMap<string, string>): ts.Expression {
@@ -313,11 +223,7 @@ function component(plan: VuePlan): ts.Statement[] {
   setup.push(f.createReturnStatement(arrow([], block(render))));
 
   const options: ts.ObjectLiteralElementLike[] = [property('name', str(ir.name))];
-  const props = ir.props.map(prop => atSource(property(prop.name, propOption(program, prop)), prop.source));
-  if (ir.projections.length) {
-    const type = f.createAsExpression(id('Function'), program.useType('PropType', appearanceType(program)));
-    props.push(property('appearance', object([property('type', type), property('default', id('undefined'))])));
-  }
+  const props = propOptions(program, cssProperties);
   if (props.length) options.push(property('props', object(props)));
   if (ir.signals.length) {
     const emits = ir.signals.map(signal => {
@@ -339,14 +245,13 @@ function component(plan: VuePlan): ts.Statement[] {
   return [declared, f.createExportDeclaration(undefined, false, f.createNamedExports(exports))];
 }
 
-/** Everything one component body declares, in reading order. */
-export function printVue(plan: VuePlan): ts.Statement[] {
+function printVue(plan: VuePlan): ts.Statement[] {
   const { program } = plan;
   const host = segmentHost(plan);
   const lease = member(self(), plan.lease);
   return [
-    ...publicTypes(plan),
-    ...inputsType(plan),
+    ...publicTypes(program),
+    ...inputsType(program, cssProperties, true),
     ...instanceType(plan),
     // An inline behavior prints at its uses, and every action is an entry or was resolved into one.
     ...Array.from(program.functions.values()).filter(fn => !fn.inline && fn.fn.phase !== 'action').map(fn => emitValueBehavior(program, fn)),
@@ -354,3 +259,9 @@ export function printVue(plan: VuePlan): ts.Statement[] {
     ...component(plan),
   ];
 }
+
+export const VUE3: SegmentTarget = {
+  host: HOST,
+  name: 'Vue 3',
+  print: (program, segments) => printVue(planVue(program, segments)),
+};

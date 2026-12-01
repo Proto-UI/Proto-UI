@@ -45,6 +45,7 @@
     "./targets/validate": "./src/targets/validate.ts",
     "./targets/react": "./src/targets/react.ts",
     "./targets/gpui": "./src/targets/gpui.ts",
+    "./targets/vue2": "./src/targets/vue2.ts",
     "./targets/vue3": "./src/targets/vue3.ts",
     "./targets/web-components": "./src/targets/web-components.ts",
     "./support/react": "./src/support/react/index.ts",
@@ -82,6 +83,7 @@
     "playwright-core": "1.58.2",
     "react": "19.2.6",
     "react-dom": "19.2.6",
-    "vue": "3.5.31"
+    "vue": "3.5.31",
+    "vue2": "npm:vue@2.6.14"
   }
 }

@@ -759,6 +759,9 @@ importers:
       vue:
         specifier: 3.5.31
         version: 3.5.31(typescript@5.9.3)
+      vue2:
+        specifier: npm:vue@2.6.14
+        version: vue@2.6.14
 
   packages/compositions/chatui:
     dependencies:

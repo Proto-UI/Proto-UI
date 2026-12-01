@@ -1,7 +1,7 @@
 import ts from 'typescript';
 import type { ResolvedSegment, SegmentResolution } from '../../middle/segments.ts';
 import type { Binding, ElementView } from '../component-ir.ts';
-import { Names, arrow, atSource, block, call, constDecl, declaration, f, id, key, member, object, param, property, signature, typeRef } from '../typescript/ast.ts';
+import { Names, arrow, atSource, block, call, constDecl, f, id, key, member, object, param, property, signature, typeRef } from '../typescript/ast.ts';
 import { invoke, type Environment } from '../typescript/behavior.ts';
 import { declareComponent, firstState, output } from './component.ts';
 import { declareSegmentAction, type SegmentHost } from '../typescript/segments.ts';

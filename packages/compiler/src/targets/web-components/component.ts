@@ -1,9 +1,10 @@
 import ts from 'typescript';
-import type { ResolvedSegment, SegmentResolution } from '../../middle/segments.ts';
-import type { ComponentBody, ElementView, InputBinding, SourceSpan } from '../component-ir.ts';
-import { reject, unsupportedHostName } from '../validation/diagnostic.ts';
+import type { ResolvedSegment } from '../../middle/segments.ts';
+import type { ElementView, InputBinding } from '../component-ir.ts';
+import { unsupportedHostName } from '../validation/diagnostic.ts';
 import { Names, arrow, atSource, block, call, constDecl, f, id, key, member, object, param, property, semanticExport, signature, str, typeRef, valueType } from '../typescript/ast.ts';
 import { emitValueBehavior, invoke, type Environment } from '../typescript/behavior.ts';
+import type { SegmentTarget } from '../typescript/module.ts';
 import { origin, type TsProgram } from '../typescript/program.ts';
 import { printSegment, type SegmentHost } from '../typescript/segments.ts';
 import { fixedCheck, hasInputs } from '../typescript/surface.ts';
@@ -29,7 +30,7 @@ export function htmlElementMembers(): readonly string[] {
   return elementMembers;
 }
 
-export function webComponentsHost(): TsHost {
+function elementHost(): TsHost {
   return {
     target: 'web-components',
     label: 'custom element',
@@ -61,30 +62,12 @@ export interface ElementPlan {
   readonly rendered: ReadonlySet<string>;
 }
 
-function refuse(ir: ComponentBody, what: string, source: SourceSpan = ir.source): never {
-  return reject('host-lowering', source, `The Web Components target does not lower ${JSON.stringify(ir.name)} yet: ${what}.`, [ir.id]);
-}
-
 function hasChild(view: ElementView): boolean {
   return view.children.some(child => child.kind === 'child' || (child.kind === 'element' && hasChild(child)));
 }
 
-/** Runs before anything else, so the reason is not hidden behind an unbound extern. */
-export function requireCovered(ir: ComponentBody): void {
-  if (ir.tasks.length) refuse(ir, 'it declares a task');
-  if (ir.consumes.length || ir.provides.length) refuse(ir, 'it uses Context');
-  if (ir.created.length) refuse(ir, 'it runs an action when it is created');
-  if (hasChild(ir.view)) refuse(ir, 'it composes a child component');
-}
-
-export function planElement(program: TsProgram, segments: ReadonlyMap<string, SegmentResolution> | undefined): ElementPlan {
+function planElement(program: TsProgram, segments: ReadonlyMap<string, ResolvedSegment>): ElementPlan {
   const { ir } = program;
-  const resolved = new Map<string, ResolvedSegment>();
-  for (const fn of program.dispatchers.keys()) {
-    const segment = segments?.get(fn);
-    if (segment?.kind !== 'resolved') refuse(ir, segment?.reason ?? 'an action entry was not resolved', segment?.source);
-    else resolved.set(fn, segment.segment);
-  }
   const props = new Set(ir.props.map(prop => prop.name));
   const members = new Set(htmlElementMembers());
   for (const { name, fn } of [...ir.projections, ...ir.actions]) {
@@ -107,7 +90,7 @@ export function planElement(program: TsProgram, segments: ReadonlyMap<string, Se
   const rendered = new Set<string>();
   const roots = [...program.viewBindings.filter(binding => binding.role !== 'activate').map(binding => binding.fn), ...ir.projections.map(projection => projection.fn)];
   for (const fn of roots) for (const dep of program.functions.get(fn)!.captures) rendered.add(dep);
-  return { program, segments: resolved, privates, rendered, names };
+  return { program, segments, privates, rendered, names };
 }
 
 const self = () => f.createThis();
@@ -148,6 +131,21 @@ function publicTypes(plan: ElementPlan): ts.Statement[] {
 
 function hasSnapshot(program: TsProgram): boolean {
   return hasInputs(program) || program.ir.projections.length !== 0;
+}
+
+/** An element is never released, so the lease only serves the action queue and
+ * the check of inputs that are fixed per instance. */
+function hasLease(plan: ElementPlan): boolean {
+  return plan.segments.size !== 0 || plan.program.fixed.length !== 0;
+}
+
+function readInputs(plan: ElementPlan): ts.Expression {
+  return hasLease(plan) ? call(member(secret('owner'), 'read')) : invokeSecret('read');
+}
+
+/** State starts on first need, which only a component with state has. */
+function create(plan: ElementPlan): ts.Statement[] {
+  return plan.program.ir.fields.length ? [statement(invokeSecret('create'))] : [];
 }
 
 /** Reads inside the element: inputs from the accepted snapshot, state from private fields. */
@@ -207,30 +205,37 @@ function mount(plan: ElementPlan, hidden: ReadonlyMap<string, string>): Mounted 
   const patch: ts.Statement[] = [];
   const elementTypes: Record<ElementView['tag'], string> = { span: 'HTMLSpanElement', i: 'HTMLElement', section: 'HTMLElement', div: 'HTMLDivElement', button: 'HTMLButtonElement' };
 
+  // A value that reads nothing is set once when the view is built.
+  const fixed = (fn: string | undefined): boolean => {
+    if (fn === undefined) return true;
+    const behavior = program.functions.get(fn)!;
+    return behavior.captures.size === 0 && !behavior.inputs;
+  };
+
   function visit(element: ElementView, parent: ts.Expression | undefined): void {
-    const dynamic = element.style !== undefined || element.disabled !== undefined || (element === program.ir.view && program.ir.projections.length !== 0);
-    const local = element === program.ir.view ? rootName : names.take(element.tag);
+    const isRoot = element === program.ir.view;
+    const patched = !fixed(element.style) || !fixed(element.disabled) || (isRoot && program.ir.projections.length !== 0);
+    const local = isRoot ? rootName : names.take(element.tag);
     build.push(constDecl(local, call(member(id('document'), 'createElement'), str(element.tag))));
     if (element.tag === 'button') build.push(statement(f.createAssignment(member(id(local), 'type'), str('button'))));
     // Only an element a patch touches is kept.
-    const kept = dynamic || element === program.ir.view;
-    if (kept) {
+    if (patched || isRoot) {
       declarations.push(field(local, f.createUnionTypeNode([typeRef(elementTypes[element.tag]), undefinedType()])));
       build.push(statement(f.createAssignment(secret(local), id(local))));
     }
     const node = () => f.createNonNullExpression(secret(local));
-    if (element.style !== undefined) {
-      const tokens = invoke(program.functions.get(element.style)!, [], environment);
-      patch.push(atSource(statement(f.createAssignment(member(node(), 'className'), call(member(tokens, 'join'), str(' ')))), element.source));
-    }
-    if (element.disabled !== undefined) {
-      patch.push(statement(f.createAssignment(member(node(), 'disabled'), invoke(program.functions.get(element.disabled)!, [], environment))));
-    }
+    const set = (fn: string, name: string, value: (printed: ts.Expression) => ts.Expression) => {
+      const once = fixed(fn);
+      const assigned = f.createAssignment(member(once ? id(local) : node(), name), value(invoke(program.functions.get(fn)!, [], environment)));
+      (once ? build : patch).push(atSource(statement(assigned), element.source));
+    };
+    if (element.style !== undefined) set(element.style, 'className', tokens => call(member(tokens, 'join'), str(' ')));
+    if (element.disabled !== undefined) set(element.disabled, 'disabled', value => value);
     if (element.activate !== undefined) {
       const body: ts.Statement[] = [];
       if (element.disabled !== undefined) {
         const guard = program.functions.get(element.disabled)!;
-        if (guard.inputs) body.push(constDecl('$inputs', call(member(secret('owner'), 'read'))));
+        if (guard.inputs) body.push(constDecl('$inputs', readInputs(plan)));
         body.push(f.createIfStatement(invoke(guard, [], environment), f.createReturnStatement()));
       }
       const action = program.ir.actions.find(candidate => candidate.fn === element.activate);
@@ -248,11 +253,16 @@ function mount(plan: ElementPlan, hidden: ReadonlyMap<string, string>): Mounted 
       if (child.kind === 'element') {
         visit(child, id(local));
       } else if (child.kind === 'text') {
+        const value = invoke(program.functions.get(child.value)!, [], environment);
+        if (fixed(child.value)) {
+          build.push(atSource(statement(call(member(id(local), 'append'), value)), child.source));
+          continue;
+        }
         const text = names.take('text');
         declarations.push(field(text, f.createUnionTypeNode([typeRef('Text'), undefinedType()])));
         build.push(statement(f.createAssignment(secret(text), call(member(id('document'), 'createTextNode'), str('')))));
         build.push(statement(call(member(id(local), 'append'), f.createNonNullExpression(secret(text)))));
-        patch.push(atSource(statement(f.createAssignment(member(f.createNonNullExpression(secret(text)), 'data'), invoke(program.functions.get(child.value)!, [], environment))), child.source));
+        patch.push(atSource(statement(f.createAssignment(member(f.createNonNullExpression(secret(text)), 'data'), value)), child.source));
       }
     }
     build.push(statement(call(member(parent ?? self(), 'append'), id(local))));
@@ -277,24 +287,27 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
   for (const { binding } of ir.fields) {
     members.push(atSource(field(plan.privates.get(binding.id)!, program.data.type(binding.type), undefined, true), binding.source));
   }
-  members.push(field('created', valueType('bool'), f.createFalse()), field('stale', valueType('bool'), f.createFalse()));
+  if (ir.fields.length) members.push(field('created', valueType('bool'), f.createFalse()));
+  members.push(field('stale', valueType('bool'), f.createFalse()));
   // An action only the view starts is a private method.
   const publicNames = new Map(ir.actions.map(action => [action.fn, action.name]));
   const hidden = new Map<string, string>();
   for (const fn of plan.segments.keys()) if (!publicNames.has(fn)) hidden.set(fn, plan.names.take(program.functions.get(fn)!.name));
   const mounted = mount(plan, hidden);
   members.push(...mounted.declarations);
-  const read = arrow([], invokeSecret('read'));
-  const published = snapshot && program.fixed.length ? call(program.use('acceptedInputs'), read, id(program.checkFixed)) : snapshot ? read : arrow([], id('undefined'));
-  const leaseArgument = snapshot ? typeRef(program.inputsType) : undefinedType();
-  members.push(f.createPropertyDeclaration([f.createModifier(ts.SyntaxKind.ReadonlyKeyword)], f.createPrivateIdentifier('#owner'), undefined, undefined,
-    f.createNewExpression(program.use('LiveInputs'), [leaseArgument], [published])));
+  if (hasLease(plan)) {
+    const read = arrow([], invokeSecret('read'));
+    const published = snapshot && program.fixed.length ? call(program.use('acceptedInputs'), read, id(program.checkFixed)) : snapshot ? read : arrow([], id('undefined'));
+    const leaseArgument = snapshot ? typeRef(program.inputsType) : undefinedType();
+    members.push(f.createPropertyDeclaration([f.createModifier(ts.SyntaxKind.ReadonlyKeyword)], f.createPrivateIdentifier('#owner'), undefined, undefined,
+      f.createNewExpression(program.use('LiveInputs'), [leaseArgument], [published])));
+  }
 
   const projections = new Map(ir.projections.map(projection => [projection.name, projection.fn]));
   const projected = (fn: string): ts.Statement[] => {
     const behavior = program.functions.get(fn)!;
-    const body: ts.Statement[] = [statement(invokeSecret('create'))];
-    if (behavior.inputs) body.push(constDecl('$inputs', call(member(secret('owner'), 'read'))));
+    const body = create(plan);
+    if (behavior.inputs) body.push(constDecl('$inputs', readInputs(plan)));
     body.push(f.createReturnStatement(invoke(behavior, [], environment)));
     return body;
   };
@@ -323,7 +336,7 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
   for (const [fn, segment] of plan.segments) {
     const action = program.functions.get(fn)!;
     const printed = printSegment(program, segment, host, action.inputs);
-    const body: ts.Statement[] = [statement(invokeSecret('create')), ...printed.checks];
+    const body: ts.Statement[] = [...create(plan), ...printed.checks];
     const run = arrow(printed.readsInputs ? [param('$inputs')] : [], block(printed.body));
     body.push(f.createReturnStatement(call(program.use('dispatchAction'), secret('owner'), run)));
     const exposed = publicNames.get(fn);
@@ -344,19 +357,21 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
     members.push(method(f.createPrivateIdentifier('#read'), [], typeRef(program.inputsType), [f.createReturnStatement(object(items))]));
   }
 
-  // State starts once, from the inputs the element has when it is first needed.
-  const create: ts.Statement[] = [
-    f.createIfStatement(secret('created'), f.createReturnStatement()),
-    statement(f.createAssignment(secret('created'), f.createTrue())),
-  ];
-  if (ir.fields.some(({ init }) => program.functions.get(init)!.inputs)) create.push(constDecl('$inputs', call(member(secret('owner'), 'read'))));
-  for (const { binding, init } of ir.fields) {
-    create.push(atSource(statement(f.createAssignment(secret(plan.privates.get(binding.id)!), invoke(program.functions.get(init)!, [], environment))), binding.source));
+  if (ir.fields.length) {
+    // State starts once, from the inputs the element has when it is first needed.
+    const start: ts.Statement[] = [
+      f.createIfStatement(secret('created'), f.createReturnStatement()),
+      statement(f.createAssignment(secret('created'), f.createTrue())),
+    ];
+    if (ir.fields.some(({ init }) => program.functions.get(init)!.inputs)) start.push(constDecl('$inputs', readInputs(plan)));
+    for (const { binding, init } of ir.fields) {
+      start.push(atSource(statement(f.createAssignment(secret(plan.privates.get(binding.id)!), invoke(program.functions.get(init)!, [], environment))), binding.source));
+    }
+    members.push(method(f.createPrivateIdentifier('#create'), [], voidType(), start));
   }
-  members.push(method(f.createPrivateIdentifier('#create'), [], voidType(), create));
 
   members.push(method('connectedCallback', [], voidType(), [
-    statement(invokeSecret('create')),
+    ...create(plan),
     f.createIfStatement(f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, secret(mounted.root)), block(mounted.build)),
     statement(invokeSecret('render')),
   ]));
@@ -371,7 +386,7 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
   ]));
   const patch = [...mounted.patch];
   if (snapshot && (ir.projections.length || program.viewBindings.some(binding => binding.role !== 'activate' && program.functions.get(binding.fn)!.inputs))) {
-    patch.unshift(constDecl('$inputs', call(member(secret('owner'), 'read'))));
+    patch.unshift(constDecl('$inputs', readInputs(plan)));
   }
   members.push(method(f.createPrivateIdentifier('#render'), [], voidType(), patch));
 
@@ -382,8 +397,7 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
   return [declared, f.createExportDeclaration(undefined, false, f.createNamedExports(exports))];
 }
 
-/** Everything one component body declares, in reading order. */
-export function printElement(plan: ElementPlan): ts.Statement[] {
+function printElement(plan: ElementPlan): ts.Statement[] {
   const { program } = plan;
   return [
     ...publicTypes(plan),
@@ -391,4 +405,14 @@ export function printElement(plan: ElementPlan): ts.Statement[] {
     ...Array.from(program.functions.values()).filter(fn => !fn.inline && fn.fn.phase !== 'action').map(fn => emitValueBehavior(program, fn)),
     ...elementClass(plan),
   ];
+}
+
+/** Built on first use, because the element's member names are read from TypeScript's DOM library. */
+export function webComponents(): SegmentTarget {
+  return {
+    host: elementHost(),
+    name: 'Web Components',
+    uncovered: ir => (hasChild(ir.view) ? 'it composes a child component' : undefined),
+    print: (program, segments) => printElement(planElement(program, segments)),
+  };
 }
