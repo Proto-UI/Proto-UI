@@ -1,6 +1,15 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { lstatSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readlinkSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -61,3 +70,59 @@ test('compile preserves its entry, helpers, project configuration, and bindings'
   assert.equal(generated.status, 0, generated.stderr);
   assert.match(readFileSync(path.join(cwd, 'generated.ts'), 'utf8'), /export \{/);
 });
+
+test(
+  'compile protects intermediate input symlinks and replaces unrelated output symlinks',
+  { skip: process.platform === 'win32' },
+  (t) => {
+    const cwd = mkdtempSync(path.join(tmpdir(), 'proto-output-alias-'));
+    t.after(() => rmSync(cwd, { recursive: true, force: true }));
+    const source = readFileSync(badge, 'utf8');
+    writeFileSync(path.join(cwd, 'tsconfig.json'), '{}');
+    mkdirSync(path.join(cwd, 'real', 'nested'), { recursive: true });
+    const realSource = path.join(cwd, 'real', 'badge.ts');
+    writeFileSync(realSource, source);
+    symlinkSync(realSource, path.join(cwd, 'file-link.ts'));
+    symlinkSync('file-link.ts', path.join(cwd, 'entry.ts'));
+    symlinkSync(cwd, path.join(cwd, 'output-directory-alias'));
+    symlinkSync('real/nested', path.join(cwd, 'directory-link'));
+    symlinkSync('directory-link/../badge.ts', path.join(cwd, 'entry-with-parent.ts'));
+    symlinkSync(path.join(cwd, 'directory-link'), path.join(cwd, 'directory-entry'));
+    writeFileSync(path.join(cwd, 'real', 'nested', 'badge.ts'), source);
+
+    const compile = (entry, out) =>
+      spawnSync(
+        process.execPath,
+        [cli, 'compile', entry, '--target', 'web-components', '--out', out],
+        { cwd, encoding: 'utf8' }
+      );
+    for (const [entry, out, target] of [
+      ['entry.ts', 'file-link.ts', realSource],
+      ['entry.ts', 'output-directory-alias/file-link.ts', realSource],
+      ['entry-with-parent.ts', 'directory-link', 'real/nested'],
+      ['directory-entry/badge.ts', 'directory-link', 'real/nested'],
+    ]) {
+      const refused = compile(entry, out);
+      assert.equal(refused.status, 1, refused.stderr);
+      assert.match(refused.stderr, /Compilation output would overwrite input file/);
+      assert.equal(refused.stdout, '');
+      assert.equal(readFileSync(path.join(cwd, entry), 'utf8'), source);
+      assert.equal(readlinkSync(path.join(cwd, out)), target);
+    }
+
+    // The output could even point to the same file, as long as the input never traverses it.
+    for (const [entry, out, target] of [
+      ['entry.ts', 'unused-output.ts', realSource],
+      ['directory-entry/badge.ts', 'unused-directory', 'real/nested'],
+    ]) {
+      const unused = path.join(cwd, out);
+      symlinkSync(target, unused);
+      const generated = compile(entry, unused);
+      assert.equal(generated.status, 0, generated.stderr);
+      assert.equal(lstatSync(unused).isSymbolicLink(), false);
+      assert.match(readFileSync(unused, 'utf8'), /extends HTMLElement/);
+      assert.equal(readFileSync(path.join(cwd, entry), 'utf8'), source);
+    }
+    assert.equal(readFileSync(realSource, 'utf8'), source);
+  }
+);
