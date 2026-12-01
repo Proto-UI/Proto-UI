@@ -373,6 +373,21 @@ test('Web Components keep native globals visible with same-named public exports 
   ];
   for (const name of names) compile(toggle, name);
 
+  const created = fileURLToPath(
+    new URL('./fixtures/authoring-created/created.proto.ts.txt', import.meta.url)
+  );
+  for (const [entry, name] of [
+    [badge, 'Text'],
+    [badge, 'HTMLSpanElement'],
+    [badge, 'CSSStyleDeclaration'],
+    [badge, 'Partial'],
+    [toggle, 'HTMLButtonElement'],
+    [created, 'HTMLDivElement'],
+  ]) {
+    compile(entry, name);
+    names.push(name);
+  }
+
   const helper = path.join(cwd, 'helper.proto.ts');
   const source = readFileSync(badge, 'utf8');
   assert.match(source, /function badgeStyle\(/);
@@ -390,6 +405,7 @@ test('Web Components keep native globals visible with same-named public exports 
     [
       ...imports,
       `export const components: (typeof HTMLElement)[] = [${bindings.join(', ')}];`,
+      `new ${bindings[names.indexOf('CSSStyleDeclaration')]}().appearance = () => ({ color: 'red' });`,
     ].join('\n')
   );
   const nativeSources = fileURLToPath(new URL('../src/*', import.meta.url));
