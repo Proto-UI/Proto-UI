@@ -1,15 +1,29 @@
 import Vue, { type CreateElement } from 'vue';
+import { DisposedInstanceError } from '@proto.ui/compiler/support/actions';
+import { AuthoringBadge } from './AuthoringBadge';
+import { ControlledToggle } from './ControlledToggle';
 import { Ledger, type LedgerHandle } from './Ledger';
 
 type Action = 'apply' | 'bump' | 'reset' | 'silent' | 'guarded';
 declare const LEDGER_PROPS: { allowed: string; next: string; locked: boolean; initial: string };
 const events: unknown[][] = [];
+const controlledRequests: Array<[boolean, boolean]> = [];
+const localRequests: Array<[boolean, boolean]> = [];
 let reenter = false;
 
 const root = new Vue({
-  data: () => ({ props: LEDGER_PROPS }),
+  data: () => ({
+    props: LEDGER_PROPS,
+    hidden: false,
+    badgeProps: {} as { label?: string; tone?: string },
+    controlledInputs: { active: false, disabled: false },
+    defaultActive: true,
+  }),
   render(h: CreateElement) {
-    return h('section', { attrs: { id: 'subject' } }, [
+    return h('section', { attrs: { id: 'subject' }, style: { display: this.hidden ? 'none' : '' } }, [
+      h('section', { attrs: { id: 'authored-badge' } }, [
+        h(AuthoringBadge, { ref: 'badge', props: this.badgeProps }),
+      ]),
       h(Ledger, {
         ref: 'ledger',
         props: this.props,
@@ -25,12 +39,68 @@ const root = new Vue({
           },
         },
       }),
+      h('section', { attrs: { id: 'controlled-toggle' } }, [
+        h(ControlledToggle, {
+          ref: 'controlledToggle',
+          props: this.controlledInputs,
+          on: {
+            'active-change': ({ active }: { readonly active: boolean }) => {
+              controlledRequests.push([active, toggleHandle('controlledToggle').active]);
+            },
+          },
+        }),
+      ]),
+      h('section', { attrs: { id: 'local-toggle' } }, [
+        h(ControlledToggle, {
+          ref: 'localToggle',
+          props: { defaultActive: this.defaultActive },
+          on: {
+            'active-change': ({ active }: { readonly active: boolean }) => {
+              localRequests.push([active, toggleHandle('localToggle').active]);
+            },
+          },
+        }),
+      ]),
     ]);
   },
 });
 // Vue 2 has no `expose`: the component gathers projections and actions in `handle`.
 const handle = (): LedgerHandle => (root.$refs.ledger as InstanceType<typeof Ledger>).handle;
+const toggleHandle = (name: 'controlledToggle' | 'localToggle') =>
+  (root.$refs[name] as InstanceType<typeof ControlledToggle>).handle;
 root.$mount(document.querySelector('#app')!.appendChild(document.createElement('div')));
+
+async function lifetime() {
+  const saved = handle();
+  const subject = document.querySelector('#subject')!;
+  const button = subject.querySelector('button')!;
+  root.hidden = true;
+  await Vue.nextTick();
+  const whileHidden = {
+    hidden: getComputedStyle(subject).display === 'none',
+    sameHandle: handle() === saved,
+    action: saved.rename('Hidden update').status,
+    value: saved.value,
+  };
+  root.hidden = false;
+  await Vue.nextTick();
+  const revealed = {
+    visible: getComputedStyle(subject).display !== 'none',
+    sameButton: subject.querySelector('button') === button,
+    text: button.textContent,
+  };
+  root.$destroy();
+  let readDisposed = false;
+  try {
+    void saved.count;
+  } catch (error) {
+    if (!(error instanceof DisposedInstanceError)) throw error;
+    readDisposed = true;
+  }
+  const action = saved.rename('After destroy').status;
+  root.$el.remove();
+  return { whileHidden, revealed, readDisposed, action };
+}
 
 function observe(result?: unknown[]) {
   const current = handle();
@@ -47,6 +117,32 @@ function observe(result?: unknown[]) {
 }
 
 const trace = {
+  toggle: {
+    async publishControlled(active: boolean, disabled: boolean) {
+      root.controlledInputs = { active, disabled };
+      await Vue.nextTick();
+    },
+    async publishDefault(value: boolean) {
+      root.defaultActive = value;
+      await Vue.nextTick();
+    },
+    snapshot() {
+      const { active, disabled } = toggleHandle('controlledToggle');
+      return {
+        controlled: { active, disabled, requests: controlledRequests },
+        local: { active: toggleHandle('localToggle').active, requests: localRequests },
+      };
+    },
+  },
+  lifetime,
+  authoredBadgeProjection() {
+    const badge = (root.$refs.badge as InstanceType<typeof AuthoringBadge>).handle;
+    return [badge.label, badge.tone];
+  },
+  async updateAuthoredBadge(label: string, tone: string) {
+    root.badgeProps = { label, tone };
+    await Vue.nextTick();
+  },
   snapshot: () => observe(),
   async props(change: Partial<typeof LEDGER_PROPS>) {
     root.props = { ...root.props, ...change };
