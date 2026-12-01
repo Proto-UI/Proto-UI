@@ -4,8 +4,8 @@ title: Base Menubar grouping, checkbox/radio items, and nested submenu conforman
 status: draft
 since: 0.3.0
 lifecycleRationale:
-  zh-CN: 已覆盖 WC、React、Vue 3、Vue 2 运行时与类型契约证据；真实浏览器、辅助技术与家族视觉投影验收仍为独立未决项，故保持 draft。
-  en: Covers Web Component, React, Vue 3, and Vue 2 runtime integration plus contract type checks; native browser, assistive-technology, and design-family visual acceptance remain separate open gates, so this entity stays draft.
+  zh-CN: 已覆盖 WC、React、Vue 3、Vue 2 运行时与类型契约证据；已有部分原生键盘浏览器证据，完整浏览器、辅助技术与家族视觉验收仍为独立未决项，故保持 draft。
+  en: Covers Web Component, React, Vue 3, and Vue 2 runtime integration plus contract type checks; bounded native keyboard evidence is available, but complete browser, assistive-technology, and design-family visual acceptance remain open, so this entity stays draft.
 summary: Verifies Base Menubar Group/Label/Separator, CheckboxItem, RadioGroup/RadioItem, and nested Sub/SubTrigger/SubContent with Menubar horizontal-navigation arbitration across Web Components, React, Vue 3, Vue 2, and TypeScript contracts.
 cases:
   - id: T-BASE-MENUBAR-EXTENSIONS-0001-CASE-GROUPING-CHECKBOX-RADIO
@@ -18,6 +18,11 @@ cases:
     covers:
       - P-BASE-MENUBAR-SUBMENU
     expectation: ArrowRight on SubTrigger opens its SubContent instead of switching Menubar panels; ArrowLeft or Escape inside SubContent closes only the submenu and restores focus to SubTrigger; switching or closing the enclosing Menubar panel closes descendant submenus.
+  - id: T-BASE-MENUBAR-EXTENSIONS-0001-CASE-NATIVE-KEYBOARD-SUBMENU
+    title: Native Chromium keyboard arbitration and focus return
+    covers:
+      - P-BASE-MENUBAR-SUBMENU
+    expectation: ArrowRight opens the submenu before stepping to the adjacent panel. ArrowLeft and Escape restore the submenu trigger, and top-level panel navigation closes the prior cascade.
 implementations:
   - id: menubar-extensions-wc
     kind: runtime-test
@@ -59,6 +64,15 @@ implementations:
     consumesCases:
       - T-BASE-MENUBAR-EXTENSIONS-0001-CASE-GROUPING-CHECKBOX-RADIO
       - T-BASE-MENUBAR-EXTENSIONS-0001-CASE-SUBMENU
+  - id: menubar-extensions-native-keyboard
+    kind: adapter-test
+    status: passing
+    path: packages/web-conformance/test/menubar-submenu.browser.test.ts
+    required: false
+    consumesCases:
+      - T-BASE-MENUBAR-EXTENSIONS-0001-CASE-NATIVE-KEYBOARD-SUBMENU
+    notes:
+      - Native Chromium with the Web Component adapter only. Does not verify an actual assistive technology, all browsers, or a fixed-source consumer recipe.
   - id: menubar-extensions-native-browser-at
     kind: adapter-test
     status: missing
