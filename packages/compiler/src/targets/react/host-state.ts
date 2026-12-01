@@ -1,11 +1,11 @@
 import ts from 'typescript';
 import type { ResolvedSegment, SegmentResolution } from '../../middle/segments.ts';
 import type { Binding, ElementView } from '../component-ir.ts';
-import { Names, arrow, atSource, block, call, constDecl, declaration, f, id, key, member, object, param, property, signature, typeRef } from './ast.ts';
-import { invoke, printStructured, type Environment, type LocalBinding } from './behavior.ts';
+import { Names, arrow, atSource, block, call, constDecl, declaration, f, id, key, member, object, param, property, signature, typeRef } from '../typescript/ast.ts';
+import { invoke, printStructured, type Environment, type LocalBinding } from '../typescript/behavior.ts';
 import { declareComponent, firstState, output } from './component.ts';
-import { isData, needsSnapshot } from './data.ts';
-import type { ReactProgram } from './program.ts';
+import { isData, needsSnapshot } from '../typescript/data.ts';
+import type { TsProgram } from '../typescript/program.ts';
 import { hasInputs, publicParameters } from './surface.ts';
 
 /**
@@ -15,7 +15,7 @@ import { hasInputs, publicParameters } from './surface.ts';
  * instance also keeps the published values, and an action writes both.
  */
 export interface HostPlan {
-  readonly program: ReactProgram;
+  readonly program: TsProgram;
   /** The resolved segment of every action entry. */
   readonly segments: ReadonlyMap<string, ResolvedSegment>;
   readonly instanceType: string;
@@ -31,7 +31,7 @@ const self = () => id('$self');
 
 /** A body prints on host state when every action entry resolved and it uses no
  * capability this lowering does not cover yet. */
-export function planHost(program: ReactProgram, segments: ReadonlyMap<string, SegmentResolution> | undefined): HostPlan | undefined {
+export function planHost(program: TsProgram, segments: ReadonlyMap<string, SegmentResolution> | undefined): HostPlan | undefined {
   const { ir } = program;
   if (!segments || !program.dispatchers.size) return undefined;
   if (ir.tasks.length || ir.consumes.length || ir.provides.length || ir.created.length) return undefined;
@@ -60,7 +60,7 @@ export function planHost(program: ReactProgram, segments: ReadonlyMap<string, Se
   };
 }
 
-function fieldType(program: ReactProgram, binding: Binding): ts.TypeNode {
+function fieldType(program: TsProgram, binding: Binding): ts.TypeNode {
   return program.data.type(binding.type);
 }
 
