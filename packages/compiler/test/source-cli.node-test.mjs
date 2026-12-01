@@ -25,6 +25,56 @@ const toggle = new URL(
 );
 const authoring = fileURLToPath(new URL('../prelude/authoring.d.ts', import.meta.url));
 
+test('Web Components keep every public name of one authored action', (t) => {
+  const cwd = mkdtempSync(path.join(tmpdir(), 'proto-wc-action-aliases-'));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  const entry = 'toggle.proto.ts';
+  const exposure = "def.expose.action('activate', activate);";
+  const source = readFileSync(toggle, 'utf8');
+  assert.ok(source.includes(exposure));
+  writeFileSync(
+    path.join(cwd, entry),
+    source.replace(exposure, `${exposure}\n    def.expose.action('toggle', activate);`)
+  );
+  writeFileSync(
+    path.join(cwd, 'tsconfig.json'),
+    JSON.stringify({ compilerOptions: { paths: { '@proto.ui/core/authoring': [authoring] } } })
+  );
+  const compiled = spawnSync(
+    process.execPath,
+    [cli, 'compile', entry, '--target', 'web-components', '--name', 'Toggle', '--out', 'Toggle.ts'],
+    { cwd, encoding: 'utf8' }
+  );
+  assert.equal(compiled.status, 0, compiled.stderr);
+
+  const consumer = path.join(cwd, 'consumer.ts');
+  writeFileSync(
+    consumer,
+    `
+    import { Toggle } from './Toggle';
+    const toggle = new Toggle();
+    toggle.activate().status;
+    toggle.toggle().status;
+  `
+  );
+  const diagnostics = ts.getPreEmitDiagnostics(
+    ts.createProgram([consumer], {
+      target: ts.ScriptTarget.ES2022,
+      module: ts.ModuleKind.ESNext,
+      moduleResolution: ts.ModuleResolutionKind.Bundler,
+      strict: true,
+      noEmit: true,
+      allowImportingTsExtensions: true,
+      types: [],
+      paths: { '@proto.ui/compiler/*': [fileURLToPath(new URL('../src/*', import.meta.url))] },
+    })
+  );
+  assert.deepEqual(
+    diagnostics.map((diagnostic) => ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n')),
+    []
+  );
+});
+
 test('Web Components type declared events and preserve native listener types', (t) => {
   const cwd = mkdtempSync(path.join(tmpdir(), 'proto-wc-event-types-'));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
