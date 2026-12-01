@@ -3,7 +3,7 @@ import { copyFile, mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promis
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import test from 'node:test';
+import test, { after } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { chromium } from 'playwright-core';
@@ -17,6 +17,12 @@ import { openTabsServer } from './consumers/react/tabs-server.mjs';
 
 const require = createRequire(import.meta.url);
 const compiler = fileURLToPath(new URL('../', import.meta.url));
+let browserLaunch;
+
+after(async () => {
+  const browser = await browserLaunch?.catch(() => undefined);
+  await browser?.close();
+});
 
 async function openConsumer(t, loadInput, client, record) {
   const retained = process.env.PROTO_UI_REACT_CONSUMER_DIR;
@@ -56,9 +62,10 @@ async function openConsumer(t, loadInput, client, record) {
   });
   if (retained) t.diagnostic(`Generated ${component.name} React consumer: ${directory}`);
   const server = await openTabsServer(t);
-  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
-  t.after(() => browser.close());
-  const page = await browser.newPage();
+  browserLaunch ??= chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  const context = await (await browserLaunch).newContext();
+  t.after(() => context.close());
+  const page = await context.newPage();
   page.setDefaultTimeout(15_000);
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
