@@ -3,6 +3,8 @@ import process from 'node:process';
 import {
   corepackInvocation,
   LIQUID_ELEVATION_PRODUCTION_SUITE,
+  OPT_IN_PRODUCTION_BROWSER_OWNERS,
+  PRODUCTION_BOOTSTRAP_NAVBAR_SUITE,
   PRODUCTION_BROWSER_SUITES,
 } from './runtime-test-plan.mjs';
 
@@ -17,10 +19,12 @@ export function selectProductionBrowserShard(shardIndex, shardTotal) {
     throw new Error(`Shard index ${shardIndex} out of bounds for total ${shardTotal}`);
   }
   const suites = PRODUCTION_BROWSER_SUITES.filter((suite) => suite !== SEARCH_PRODUCTION_SUITE);
-  // Route elevation out after sharding so unrelated slots do not move.
   return suites.filter(
     (suite, index) =>
-      index % shardTotal === shardIndex - 1 && suite !== LIQUID_ELEVATION_PRODUCTION_SUITE
+      index % shardTotal === shardIndex - 1 &&
+      suite !== PRODUCTION_BOOTSTRAP_NAVBAR_SUITE &&
+      suite !== LIQUID_ELEVATION_PRODUCTION_SUITE &&
+      !Object.hasOwn(OPT_IN_PRODUCTION_BROWSER_OWNERS, suite)
   );
 }
 
