@@ -105,9 +105,11 @@ export function emitFlutter(authored: ComponentIR, options: { readonly support?:
   const members = new Map<string, string>();
   for (const { binding } of ir.fields) members.set(binding.id, `_${privates.take(binding.name)}`);
   for (const action of ir.actions) members.set(action.fn, action.name);
-  for (const fn of facts.behaviors.keys()) {
+  for (const fn of [...facts.behaviors.keys(), ...segments.keys()]) {
     const inline = realizations.get(fn)?.inline !== undefined;
-    if (!members.has(fn) && !inline) members.set(fn, `_${privates.take(behaviors.get(fn)!.binding.name)}`);
+    // A helper action joined its caller's segment and has no body of its own.
+    const joined = behaviors.get(fn)!.phase === 'action' && !segments.has(fn);
+    if (!members.has(fn) && !inline && !joined) members.set(fn, `_${privates.take(behaviors.get(fn)!.binding.name)}`);
   }
   const locals = () => new Names([...DART_WORDS, ...STATE_MEMBERS, ...SUPPORT, ...members.values()]);
 
@@ -199,8 +201,6 @@ export function emitFlutter(authored: ComponentIR, options: { readonly support?:
       behavior: callee,
       terms,
     }, names);
-    // An action only the view starts is private.
-    if (!members.has(fn)) members.set(fn, `_${privates.take(behaviors.get(fn)!.binding.name)}`);
     const signature = printed.params.map(({ binding, name }) => `${dartType(binding.type, binding.source)} ${name}`).join(', ');
     out.push('', `ActionDispatch ${members.get(fn)!}(${signature}) {`, 'return dispatchAction(this, () {', ...printed.body, '});', '}');
   }

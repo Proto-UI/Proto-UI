@@ -21,6 +21,7 @@ import { emitReact } from '@proto.ui/compiler/targets/react';
 import { emitVue2 } from '@proto.ui/compiler/targets/vue2';
 import { emitVue3 } from '@proto.ui/compiler/targets/vue3';
 import { emitWebComponents } from '@proto.ui/compiler/targets/web-components';
+import { PROBES } from '../src/probes/hosts.ts';
 import { validateComponent } from '@proto.ui/compiler/targets/validate';
 import {
   controlledSelection,
@@ -362,7 +363,8 @@ test('a segment settles its writes and its effect at compile time, or says why i
 });
 
 test('every target realizes every capability and explains what its host lacks', () => {
-  for (const target of Object.values(TARGETS)) {
+  // A probe host is described by the same rule as a target.
+  for (const target of [...Object.values(TARGETS), ...Object.values(PROBES)]) {
     assert.deepEqual(
       Object.keys(target.realizations).sort(),
       [...CAPABILITIES].sort(),
