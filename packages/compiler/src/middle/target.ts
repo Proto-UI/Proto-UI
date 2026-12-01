@@ -39,7 +39,7 @@ export interface LanguageModel {
   readonly valueNames: 'camelCase' | 'snake_case';
 }
 
-export type EventNames = 'onCamelCase' | 'camelCase' | 'kebab-case' | 'lowercase' | 'PascalCase';
+export type EventNames = 'onCamelCase' | 'camelCase' | 'kebab-case' | 'declared' | 'PascalCase';
 
 /** Facts about the host framework that decide which realization fits. */
 export interface FrameworkModel {
@@ -167,7 +167,7 @@ export const TARGETS: Readonly<Record<ProtoTarget, TargetDescription>> = {
   'web-components': {
     name: 'web-components',
     language: typescript,
-    framework: { update: 'push', eventNames: 'lowercase', composition: 'slots' },
+    framework: { update: 'push', eventNames: 'declared', composition: 'slots' },
     realizations: {
       'local-state': {
         kind: 'translated',
@@ -230,13 +230,12 @@ export function eventName(convention: EventNames, name: string): string {
   const rest = name.slice(first.length);
   switch (convention) {
     case 'camelCase':
+    case 'declared':
       return name;
     case 'onCamelCase':
       return `on${first.toUpperCase()}${rest}`;
     case 'PascalCase':
       return `${first.toUpperCase()}${rest}`;
-    case 'lowercase':
-      return name.toLowerCase();
     case 'kebab-case':
       return name.replace(/\B(\p{Lu})/gu, '-$1').toLowerCase();
   }

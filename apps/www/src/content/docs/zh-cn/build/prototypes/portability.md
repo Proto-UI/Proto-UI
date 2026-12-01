@@ -29,7 +29,7 @@ Adapter 把它们收在 `getExposes()` 后面，所以不会和载体相撞。�
 
 ### 事件
 
-事件在每个宿主上的拼法不同：React 是 `onXxx` 回调，Vue 2 习惯连字符，自定义元素的事件类型是小写。用 camelCase 命名，并保证两个事件不只差大小写或连字符，`valueChange` 和 `valuechange` 在自定义元素上是同一个事件。
+React 使用 `onXxx` 回调，Vue 2 使用连字符写法，Web Components 发出的 `CustomEvent` 保留声明的事件名和大小写。可移植的事件名使用 camelCase，并避免两个名字在某个目标上被转换为同一个名字。在 Vue 2 中，`valueChange` 和 `value-change` 都会变成 `value-change`。
 
 ## 受控值要成组出现
 

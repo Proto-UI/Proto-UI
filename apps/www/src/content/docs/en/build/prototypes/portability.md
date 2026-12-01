@@ -29,7 +29,7 @@ Existing public names need no change for this. The translation layer reports a c
 
 ### Events
 
-Each host spells an event its own way: React uses an `onXxx` callback, Vue 2 expects hyphens, and a custom element's event type is lowercase. Name events in camelCase, and make sure no two differ only by case or hyphens: `valueChange` and `valuechange` are one event on a custom element.
+React uses an `onXxx` callback, Vue 2 uses kebab-case, and Web Components dispatch a `CustomEvent` with the declared name, preserving its case. Use camelCase for portable event names and avoid pairs that normalize to the same spelling on a target. In Vue 2, `valueChange` and `value-change` both become `value-change`.
 
 ## A controlled value comes as a group
 

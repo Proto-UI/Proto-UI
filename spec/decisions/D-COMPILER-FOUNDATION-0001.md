@@ -32,7 +32,7 @@ The 0.4 compiler starts from its own language definition and lowers authored pro
 
 **When a custom element retires.** The Adapter and compiled synchronous elements check the latest disconnection in a microtask. A connection before that checkpoint preserves the instance and its view. An element still disconnected at that checkpoint releases its actions, listeners and generated view. A later insertion creates a fresh instance on the same element. Member calls on the element address its current instance. Queued actions keep the lease that admitted them, and native listeners are removed with their owner.
 
-**Why the description spells an event.** Vue 3 matches a camelCase event to a listener in either spelling. Vue 2 matches the name exactly and a DOM template lowercases the listener, so its convention is kebab-case. DOM event types are lowercase. These are host facts, so the description states them and no printer decides them.
+**Why the description spells an event.** Vue 3 matches a camelCase event to a listener in either spelling. Vue 2 matches the name exactly and a DOM template lowercases the listener, so its convention is kebab-case. CustomEvent listeners match the event type exactly, so the Web Components target keeps the declared name to match the Adapter. The target description records each convention and the printer uses it.
 
 **What the IR does not say yet.** A controlled prop and the signal that requests its change are two unrelated declarations in IR v5. Vue's `v-model` and the `model` option need the pair. A printer must not recover it from names, so the controlled-value entries of the realization table stay claims until the IR declares the pair.
 
