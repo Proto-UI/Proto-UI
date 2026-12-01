@@ -178,6 +178,28 @@ export async function readProjectPackageJson(cwd: string): Promise<Record<string
   return readJsonFile(packageJsonPath) as Promise<Record<string, unknown>>;
 }
 
+export function readInstalledPackageMetadata(
+  cwd: string,
+  packageName: string
+): { name?: unknown; version?: unknown } | null {
+  // Follow consumer node_modules ancestors, including hoisted/symlinked
+  // packages, without executing exports or using global CommonJS lookup paths.
+  for (let directory = path.resolve(cwd); ; directory = path.dirname(directory)) {
+    try {
+      const manifest: unknown = JSON.parse(
+        readFileSync(path.join(directory, 'node_modules', packageName, 'package.json'), 'utf8')
+      );
+      if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest)) {
+        throw new Error('Invalid package metadata');
+      }
+      return manifest;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+    }
+    if (path.dirname(directory) === directory) return null;
+  }
+}
+
 export function hasPackage(
   projectPkg: Record<string, unknown> | null,
   packageName: string
@@ -256,26 +278,8 @@ export function assertRequiredProtoUiRelease({
       report(`${field} declares ${JSON.stringify(value)}; expected ${CLI_RELEASE_VERSION}`);
     }
 
-    let installed: { name?: unknown; version?: unknown } | null = null;
     try {
-      // Follow consumer node_modules ancestors, including hoisted/symlinked
-      // packages, without executing exports. NODE_PATH/global CommonJS lookup
-      // paths do not prove installation for the generated ESM consumer.
-      for (let directory = path.resolve(cwd); ; directory = path.dirname(directory)) {
-        try {
-          const manifest: unknown = JSON.parse(
-            readFileSync(path.join(directory, 'node_modules', packageName, 'package.json'), 'utf8')
-          );
-          if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest)) {
-            throw new Error('Invalid package metadata');
-          }
-          installed = manifest;
-          break;
-        } catch (error) {
-          if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
-        }
-        if (path.dirname(directory) === directory) break;
-      }
+      const installed = readInstalledPackageMetadata(cwd, packageName);
       if (installed) {
         if (installed.name !== packageName || installed.version !== CLI_RELEASE_VERSION) {
           report(

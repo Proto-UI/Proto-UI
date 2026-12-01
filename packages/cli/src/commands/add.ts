@@ -18,7 +18,7 @@ import {
   readProjectPackageJson,
   toExactProtoUiInstallSpec,
 } from '../services/package-manager.js';
-import { ensureRuntimePackages } from '../services/runtime-check.js';
+import { ensureInstalledVueRuntime, ensureRuntimePackages } from '../services/runtime-check.js';
 import { isInteractiveDisabled, parseArgv } from '../utils/args.js';
 import { relativeToCwd } from '../utils/fs.js';
 
@@ -129,6 +129,8 @@ export async function runAddCommand(argv: string[]): Promise<void> {
       console.log(`  ${formatInstallCommand(packageManager, [spec], { exact: true })}`);
     }
   }
+
+  if (!noInstall && host === 'vue') ensureInstalledVueRuntime(cwd, adapter, packageManager);
 
   const nextConfig = addComponentToConfig(config, host, componentEntry.id, adapter.packageName);
   await saveCliConfig(cwd, nextConfig);
