@@ -65,6 +65,48 @@ async function pair(
   return { ref, control, label, exposes: control.getExposes() };
 }
 describe('Web Component independent Control Label association', () => {
+  it('keeps one document focus history as Control Label binds and releases on a mounted view', async () => {
+    const add = vi.spyOn(document, 'addEventListener');
+    const remove = vi.spyOn(document, 'removeEventListener');
+    const activeFocusListeners = () => {
+      const active = new Set(
+        add.mock.calls
+          .filter(([type, , capture]) => type === 'focusin' && capture === true)
+          .map(([, callback]) => callback)
+      );
+      for (const [type, callback, capture] of remove.mock.calls) {
+        if (type === 'focusin' && capture === true) active.delete(callback);
+      }
+      return active.size;
+    };
+    const control = document.createElement('base-input-root');
+    try {
+      document.body.append(control);
+      await flush();
+      const editor = control.querySelector('input');
+      expect(editor).not.toBeNull();
+      expect(activeFocusListeners()).toBe(1);
+
+      setElementAssociations(control, { controlLabel: createControlLabelRef() });
+      await flush();
+      expect(activeFocusListeners()).toBe(1);
+
+      setElementAssociations(control, {});
+      await flush();
+      expect(control.querySelector('input')).toBe(editor);
+      expect(activeFocusListeners()).toBe(1);
+
+      control.remove();
+      await flush();
+      expect(activeFocusListeners()).toBe(0);
+    } finally {
+      control.remove();
+      await flush();
+      add.mockRestore();
+      remove.mockRestore();
+    }
+  });
+
   it.each(['base-input-root', 'base-textarea-root'])(
     'labels and focuses %s without changing its editor value',
     async (target) => {

@@ -1733,10 +1733,12 @@ export function createWebComponentModules<Props extends PropsBaseType>(args: {
   };
   const subscribeControlLabelSurface = (listener: () => void) => {
     const offSurface = args.surfaceProjection.subscribeSurfaceTarget(listener);
-    const offReady = subscribeFocusTarget(listener);
+    const offReady = args.subscribeTargetReady(() => listener());
+    const offTrigger = subscribeFocusSurfaceReady(instanceToken, listener);
     return () => {
       offSurface();
       offReady();
+      offTrigger();
     };
   };
   // Keep canonical instance-facing state markers on the custom-element
