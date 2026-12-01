@@ -1,5 +1,6 @@
 import ts from 'typescript';
 import type { ResolvedSegment } from '../../middle/segments.ts';
+import type { Value } from '../component-ir.ts';
 import { Names, arrow, atSource, block, call, constDecl, declaration, f, id, member, param, typeRef } from './ast.ts';
 import { printStructured, type Environment, type LocalBinding } from './behavior.ts';
 import { isData, needsSnapshot } from './data.ts';
@@ -21,6 +22,8 @@ export interface SegmentHost {
   emit(signal: string, value: ts.Expression): ts.Statement[];
   /** Deliver a prepared signal using the current live inputs. */
   orderedSignal?(signal: string, value: ts.Expression): ts.Expression;
+  /** This instance's scheduler for one reached task declaration. */
+  taskGroup?(name: string): ts.Expression;
 }
 
 export interface PrintedSegment {
@@ -86,19 +89,39 @@ export function printSegment(program: TsProgram, segment: ResolvedSegment, host:
         return host.emit(item.target, value(item.value));
       case 'post-commit': {
         const prepared: ts.Statement[] = [];
-        const orderedSignal = host.orderedSignal;
-        if (!orderedSignal) throw new Error('The host does not print ordered signals.');
-        const signals = item.effects.map(effect => {
-          if (effect.kind !== 'emit') throw new Error('The host does not print task effects.');
-          const payload = within.take('payload');
-          const capture = constDecl(payload, value(effect.value));
-          prepared.push(prepared.length ? atSource(capture, effect.source) : capture);
-          return arrow([param('$inputs')], orderedSignal(effect.target, id(payload)));
-        });
+        const capture = (operand: Value, source: typeof item.source, hint: string) => {
+          const name = within.take(hint);
+          const statement = constDecl(name, value(operand));
+          prepared.push(prepared.length ? atSource(statement, source) : statement);
+          return id(name);
+        };
+        const effects: ts.ArrowFunction[] = [];
+        for (const effect of item.effects) {
+          if (effect.kind === 'emit') {
+            if (!host.orderedSignal) throw new Error('The host does not print ordered signals.');
+            const payload = capture(effect.value, effect.source, 'payload');
+            effects.push(arrow([param('$inputs')], host.orderedSignal(effect.target, payload)));
+            continue;
+          }
+          const name = program.taskKeys.get(effect.task);
+          if (name === undefined) continue;
+          if (!host.taskGroup) throw new Error('The host does not print task effects.');
+          const group = host.taskGroup(name);
+          const args: ts.Expression[] = [arrow([param('$effect')], call(id('$effect')))];
+          if (effect.kind === 'start') {
+            const task = program.functions.get(effect.task)!;
+            const captured = effect.args.map(arg => capture(arg, effect.source, 'argument'));
+            args.push(
+              arrow([param('$view'), param('$task')], call(id(task.name), id('$view'), id('$task'), ...captured)),
+              program.use('observeNativeTask')
+            );
+          }
+          effects.push(arrow([], call(member(group, effect.kind), ...args)));
+        }
         return [
           ...prepared,
           ...item.fields.flatMap(field => publish(program, host, field, id(staged.get(field)!), within)),
-          f.createReturnStatement(call(program.use('sendSignals'), lease, ...signals)),
+          f.createReturnStatement(effects.length ? call(program.use('sendSignals'), lease, ...effects) : undefined),
         ];
       }
       default:

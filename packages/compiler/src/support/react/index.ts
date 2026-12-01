@@ -4,7 +4,7 @@ export { HostValueError, missingInput, numberFromBits, omittedInput, ownMember, 
 export { InputRejectionContext, useFixedInputs } from './inputs.ts';
 export { MissingProviderError, createNativeContext, useContextSnapshot, useProvidedContext, useRequiredContext, type ContextValue, type NativeContext } from './context.ts';
 export { usePublishedInputs } from './lifetime.ts';
-export { checkTaskResult, observeNativeTask } from './task.ts';
+export { checkTaskResult, observeNativeTask } from '../task.ts';
 export {
   ActionFailure,
   DisposedInstanceError,

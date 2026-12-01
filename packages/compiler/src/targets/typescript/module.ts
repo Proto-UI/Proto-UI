@@ -13,6 +13,8 @@ export interface SegmentTarget {
   readonly host: TsHost;
   /** Named in a refusal, as in "The Vue 3 target does not lower …". */
   readonly name: string;
+  /** Host owns reached tasks and prints their checked resumable steps. */
+  readonly nativeTasks?: boolean;
   /** Why this host cannot print a body that segment printers otherwise cover. */
   readonly uncovered?: (ir: ComponentBody) => string | undefined;
   /** Everything one component body declares, in reading order. */
@@ -44,10 +46,20 @@ export function emitSegmentModule(authored: ComponentIR, target: SegmentTarget, 
   const bodies = [ir, ...ir.components];
   const resolved = new Map<string, Map<string, ResolvedSegment>>();
   for (const body of bodies) {
-    const reason = body.tasks.length ? 'it declares a task'
+    const reason = body.tasks.length && !target.nativeTasks ? 'it declares a task'
       : body.consumes.length || body.provides.length ? 'it uses Context'
       : target.uncovered?.(body);
     if (reason !== undefined) refuseLowering(target.name, body, reason);
+    if (target.nativeTasks && body.tasks.length) {
+      const facts = lowered.facts.get(body.id)!;
+      for (const fn of body.behaviors) {
+        if (fn.phase !== 'task') continue;
+        const task = facts.behaviors.get(fn.binding.id);
+        if (!task) continue;
+        if (task.emits || task.schedulesTasks || fn.blocks.some(block => block.instructions.some(op => op.kind === 'invoke')))
+          refuseLowering(target.name, body, 'a task segment delivers effects or calls an action helper', fn.binding.source);
+      }
+    }
     // Two signals can share one event name once the host's spelling is applied.
     const events = new Map<string, string>();
     for (const signal of body.signals) {
@@ -60,7 +72,7 @@ export function emitSegmentModule(authored: ComponentIR, target: SegmentTarget, 
     }
     const entries = new Map<string, ResolvedSegment>();
     for (const [fn, segment] of lowered.segments.get(body.id) ?? []) {
-      if (segment.kind === 'blocked' || (segment.kind === 'ordered-effects' && segment.taskEffects))
+      if (segment.kind === 'blocked' || (segment.kind === 'ordered-effects' && segment.taskEffects && !target.nativeTasks))
         refuseLowering(target.name, body, segment.reason, segment.source);
       entries.set(fn, segment.segment);
     }

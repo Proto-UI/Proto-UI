@@ -6,7 +6,7 @@ description: 'How the 0.4 Proto language compiler is built: the pipeline, how to
 
 An Adapter already runs any valid Prototype at run time. The compiler has one reason to exist: remove the cost of that generality, so the output looks like the best handwritten component of its host. Output that still carries a general runtime is the Adapter built a second time.
 
-The private **0.4** compiler turns the versioned Badge, controlled Toggle and async Tabs into React (TypeScript) and GPUI (Rust) components. Vue 3, Vue 2.6 and Web Components compile components whose actions finish synchronously. Development starts at the [compiler foundation](https://github.com/Proto-UI/Proto-UI/blob/main/internal/compiler/README.md).
+The private **0.4** compiler turns the versioned Badge, controlled Toggle and async Tabs into React (TypeScript) and GPUI (Rust) components. Vue 3, Vue 2.6 and Web Components compile synchronous action segments. Both Vue targets also compile and run the authored Transition's owned timer. Development starts at the [compiler foundation](https://github.com/Proto-UI/Proto-UI/blob/main/internal/compiler/README.md).
 
 Existing applications continue to use the [Runtime](/en/build/runtime-architecture/) and [Adapters](/en/build/adapter-guide/). The compiler is not an acceptance condition of the 0.3 release.
 
@@ -61,7 +61,7 @@ The contract fixes what a segment lets others observe: its writes together, then
 3. A path can end with a single effect or a contiguous group after its writes and failure checks.
 4. Writes use working copies when a later failure is possible or a group needs its operands prepared before publication.
 
-For a terminal signal group, `post-commit` tells the printer to prepare payloads from the current working state, publish the fields and deliver signals in order. Vue 2.6, Vue 3 and Web Components print these groups. Task groups still need target lowering. A segment outside the supported shapes returns a lowering diagnostic.
+For a terminal signal group, `post-commit` tells the printer to prepare payloads from the current working state, publish the fields and deliver signals in order. Vue 2.6, Vue 3 and Web Components print these groups. Both Vue targets also deliver task start and cancel effects from actions in that order. A segment outside the supported shapes returns a lowering diagnostic.
 
 ## Adding a host
 
@@ -72,7 +72,7 @@ For a terminal signal group, `post-commit` tells the printer to prepare payloads
 5. **Refuse what is not covered, and say why.** A new host gets no second general lowering. Each extension of segment resolution then widens every such host at once.
 6. **Let the host's tools judge.** The host's own formatter and analyzer accept or reject the output.
 
-The Vue 3, Vue 2.6 and Web Components printers are 271, 269 and 475 lines today. Outside the target set, Flutter (Dart) and Qt Quick (QML) each have a probe, with printers of 235 and 211 lines and no change to any analysis. A probe checks that the forms carry another language and another update model; the CLI cannot select it yet.
+The Vue 3, Vue 2.6 and Web Components printers are 291, 286 and 475 lines today. Outside the target set, Flutter (Dart) and Qt Quick (QML) each have a probe, with printers of 235 and 211 lines and no change to any analysis. A probe checks that the forms carry another language and another update model; the CLI cannot select it yet.
 
 ## Traps already hit
 
@@ -109,7 +109,7 @@ The Vue 3, Vue 2.6 and Web Components printers are 271, 269 and 475 lines today.
 
 Async Tabs binds `authoring.load-tab` explicitly for each target: React uses a loopback HTTP loader, and GPUI reads local files. Its consumer tests cover keyed child retention, Context reads after resumption, business errors, cancellation and supersession.
 
-Vue 3 and Vue 2.6 run synchronous creation actions in registration order through the native mounted hook. Each action commits before the next runs. Context and tasks still receive a lowering diagnostic. Web Components also reports creation actions as unavailable. The official portable library retains all five target obligations. An application-specific extern can declare a subset, with a diagnostic when its target binding is missing.
+Vue 3 and Vue 2.6 run synchronous creation actions through the native mounted hook in registration order. Each action commits before the next runs. Their bounded task lowering supports typed awaits and state publication. Context, task-body effects and action helpers invoked within tasks still receive lowering diagnostics. Web Components currently supports synchronous segments and retains a creation-action diagnostic. The official portable library retains all five target obligations. An application-specific extern can declare a subset, with a diagnostic when its target binding is missing.
 
 ```sh
 node packages/compiler/src/cli-entry.mjs --status

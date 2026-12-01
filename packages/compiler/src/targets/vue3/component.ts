@@ -4,6 +4,7 @@ import type { ElementView } from '../component-ir.ts';
 import { Names, arrow, atSource, atViewSource, block, call, constDecl, f, id, key, member, object, param, property, semanticExport, signature, str, typeRef } from '../typescript/ast.ts';
 import { emitValueBehavior, invoke, type Environment } from '../typescript/behavior.ts';
 import { hostEvent, type SegmentTarget } from '../typescript/module.ts';
+import { nativeTaskDeclarations, nativeTaskGroups, NATIVE_TASK_LOCALS, retireNativeTasks } from '../typescript/native-tasks.ts';
 import type { TsProgram } from '../typescript/program.ts';
 import { declareSegmentAction, type SegmentHost } from '../typescript/segments.ts';
 import { hasInputs, publicParameters, readAppearanceInput, readHostInput } from '../typescript/surface.ts';
@@ -15,13 +16,14 @@ const HOST: TsHost = {
   label: 'Vue',
   modules: {
     vue: ['CSSProperties', 'PropType', 'ShallowRef', 'defineComponent', 'h', 'onMounted', 'onUnmounted', 'shallowRef'],
-    '@proto.ui/compiler/support/actions': ['ActionDispatch', 'ActionFailure', 'InputLease', 'LiveInputs', 'dispatchAction', 'observeNativeAction', 'sendSignal', 'sendSignals'],
+    '@proto.ui/compiler/support/actions': ['ActionDispatch', 'ActionFailure', 'InputLease', 'LiveInputs', 'dispatchAction', 'finishAction', 'observeNativeAction', 'sendSignal', 'sendSignals'],
+    '@proto.ui/compiler/support/owned-tasks': ['OwnedTaskGroup', 'TaskControl', 'TaskExit', 'checkTaskResult', 'observeNativeTask'],
     '@proto.ui/compiler/support/values': [
       'HostValueError', 'InputPresence', 'acceptedInputs', 'missingInput', 'numberFromBits', 'omittedInput', 'ownMember', 'presentInput',
       'readBool', 'readCallback', 'readNumber', 'readObject', 'readText', 'readTokens', 'readUnit', 'sameTokens',
     ],
   },
-  locals: ['$props', '$self', '$inputs', '$emit', '$expose', '$read', '$published', '$owner', '$handle', '$before', '$after'],
+  locals: ['$props', '$self', '$inputs', '$emit', '$expose', '$read', '$published', '$owner', '$handle', '$before', '$after', ...NATIVE_TASK_LOCALS],
   reservedProps: ['key', 'ref', 'ref_for', 'ref_key', 'class', 'style', 'is', 'slot'],
 };
 
@@ -36,6 +38,7 @@ export interface VuePlan {
   readonly instanceType: string;
   /** Instance member that holds the published inputs. */
   readonly lease: string;
+  readonly tasks: string;
   /** Instance member of each field. */
   readonly members: ReadonlyMap<string, string>;
 }
@@ -47,11 +50,11 @@ function planVue(program: TsProgram, segments: ReadonlyMap<string, ResolvedSegme
   const names = new Names();
   const members = new Map<string, string>();
   for (const { binding } of program.ir.fields) members.set(binding.id, names.take(program.fieldKeys.get(binding.id)!));
-  return { program, segments, members, instanceType: program.names.take(`${program.component}Instance`), lease: names.take('inputs') };
+  return { program, segments, members, instanceType: program.names.take(`${program.component}Instance`), lease: names.take('inputs'), tasks: names.take('taskGroups') };
 }
 
 function needsInstance(plan: VuePlan): boolean {
-  return plan.program.hasHandle || plan.segments.size !== 0;
+  return plan.program.hasHandle || plan.segments.size !== 0 || plan.program.taskKeys.size !== 0;
 }
 
 function leaseType(program: TsProgram): ts.TypeNode {
@@ -62,6 +65,7 @@ function instanceType(plan: VuePlan): ts.Statement[] {
   const { program } = plan;
   if (!needsInstance(plan)) return [];
   const members: ts.TypeElement[] = [signature(plan.lease, leaseType(program))];
+  if (program.taskKeys.size) members.push(signature(plan.tasks, typeRef(program.tasksType)));
   for (const { binding } of program.ir.fields) {
     const type = program.data.type(binding.type);
     const held = program.written.has(binding.id) ? program.useType('ShallowRef', type) : type;
@@ -99,6 +103,7 @@ function segmentHost(plan: VuePlan): SegmentHost {
       return [f.createReturnStatement(call(program.use('sendSignal'), listener(signal), value))];
     },
     orderedSignal: (signal, value) => call(listener(signal), value),
+    taskGroup: name => member(member(self(), plan.tasks), name),
   };
 }
 
@@ -194,7 +199,20 @@ function component(plan: VuePlan): ts.Statement[] {
   if (needsInstance(plan)) {
     const read = inputs ? id('$published') : arrow([], id('undefined'));
     setup.push(constDecl('$owner', f.createNewExpression(program.use('LiveInputs'), undefined, [read])));
-    setup.push(f.createExpressionStatement(call(program.use('onUnmounted'), arrow([], call(member(id('$owner'), 'release'))))));
+    const release = call(member(id('$owner'), 'release'));
+    if (program.taskKeys.size) {
+      const groups = nativeTaskGroups(program, segmentHost(plan), id('$owner'));
+      setup.push(f.createVariableStatement(undefined, f.createVariableDeclarationList([
+        f.createVariableDeclaration('$tasks', undefined, typeRef(program.tasksType), groups),
+      ], ts.NodeFlags.Const)));
+      instance.push(property(plan.tasks, id('$tasks')));
+      setup.push(f.createExpressionStatement(call(program.use('onUnmounted'), arrow([], block([
+        f.createExpressionStatement(release),
+        ...retireNativeTasks(program, id('$tasks')),
+      ])))));
+    } else {
+      setup.push(f.createExpressionStatement(call(program.use('onUnmounted'), arrow([], release))));
+    }
     const record = object([property(plan.lease, id('$owner')), ...instance]);
     setup.push(f.createVariableStatement(undefined, f.createVariableDeclarationList([f.createVariableDeclaration('$self', undefined, typeRef(plan.instanceType), record)], ts.NodeFlags.Const)));
   }
@@ -258,7 +276,8 @@ function printVue(plan: VuePlan): ts.Statement[] {
     ...inputsType(program, cssProperties, true),
     ...instanceType(plan),
     // An inline behavior prints at its uses, and every action is an entry or was resolved into one.
-    ...Array.from(program.functions.values()).filter(fn => !fn.inline && fn.fn.phase !== 'action').map(fn => emitValueBehavior(program, fn)),
+    ...nativeTaskDeclarations(program),
+    ...Array.from(program.functions.values()).filter(fn => !fn.inline && fn.fn.phase !== 'action' && fn.fn.phase !== 'task').map(fn => emitValueBehavior(program, fn)),
     ...Array.from(plan.segments, ([fn, segment]) => declareSegmentAction(program, fn, segment, host, plan.instanceType, lease)),
     ...component(plan),
   ];
@@ -267,5 +286,6 @@ function printVue(plan: VuePlan): ts.Statement[] {
 export const VUE3: SegmentTarget = {
   host: HOST,
   name: 'Vue 3',
+  nativeTasks: true,
   print: (program, segments) => printVue(planVue(program, segments)),
 };

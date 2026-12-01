@@ -18,6 +18,11 @@ const history: TimerCallRecord[] = [];
 const pending = new Map<number, PendingTimer>();
 const cancellableQueue: boolean[] = [];
 let nextId = 1;
+let onAbortObserved: (() => void) | undefined;
+
+export function observeTimerAbort(listener: () => void): void {
+  onAbortObserved = listener;
+}
 
 export function enqueueTimerCancellable(cancellable: boolean): void {
   cancellableQueue.push(cancellable);
@@ -57,6 +62,7 @@ export function waitTransitionTimer(
     const onAbort = () => {
       record.aborted = true;
       record.reason = signal.reason;
+      onAbortObserved?.();
       if (cancellable) {
         pending.delete(id);
         record.state = 'rejected';

@@ -1,0 +1,88 @@
+import ts from 'typescript';
+import {
+  arrow, atSource, block, call, constDecl, f, id, key, member, object, param, property, signature, str, typeRef,
+} from './ast.ts';
+import { emitBehavior } from './block-behavior.ts';
+import type { FunctionPlan, TsProgram } from './program.ts';
+import type { SegmentHost } from './segments.ts';
+
+export const NATIVE_TASK_LOCALS = ['$tasks', '$view', '$task', '$enter', '$body', '$signal', '$outcome', '$effect'];
+
+function taskFields(program: TsProgram, task: FunctionPlan) {
+  const writes = new Set<string>();
+  for (const block of task.blocks) {
+    for (const operation of block.instructions) {
+      if (operation.kind === 'write') writes.add(operation.target);
+    }
+  }
+  const fields = new Set([...task.captures].filter(id => program.fields.has(id)));
+  for (const id of writes) fields.add(id);
+  return { fields, writes };
+}
+
+/** Declare one checked view and one native function per task CFG block. */
+export function nativeTaskDeclarations(program: TsProgram): ts.Statement[] {
+  if (!program.taskKeys.size) return [];
+  const statements: ts.Statement[] = [];
+  const groups: ts.TypeElement[] = [];
+  for (const [fn, name] of program.taskKeys) {
+    const task = program.functions.get(fn)!;
+    const { fields } = taskFields(program, task);
+    const members = task.inputs ? [signature('inputs', typeRef(program.inputsType))] : [];
+    if (fields.size) {
+      members.push(signature('fields', f.createTypeLiteralNode([...fields].map(id =>
+        f.createPropertySignature(undefined, key(program.fieldKeys.get(id)!), undefined, program.data.type(program.fields.get(id)!.type))
+      ))));
+    }
+    const view = task.taskView!;
+    statements.push(f.createInterfaceDeclaration(undefined, view, undefined, undefined, members));
+    for (const step of task.blocks) statements.push(emitBehavior(program, task, step, true));
+    groups.push(signature(name, program.useType('OwnedTaskGroup', typeRef(view), program.data.type(task.fn.binding.type))));
+  }
+  statements.push(f.createInterfaceDeclaration(undefined, program.tasksType, undefined, undefined, groups));
+  return statements;
+}
+
+/** Each resume gets a fresh typed view of native state. Only a successful
+ * block chain publishes its scalar copies through the ordinary host setters. */
+export function nativeTaskGroups(program: TsProgram, host: SegmentHost, lease: ts.Expression): ts.Expression {
+  const groups: ts.PropertyAssignment[] = [];
+  for (const declaration of program.ir.tasks) {
+    const name = program.taskKeys.get(declaration.fn);
+    if (name === undefined) continue;
+    const task = program.functions.get(declaration.fn)!;
+    const { fields, writes } = taskFields(program, task);
+    const view = task.inputs ? [property('inputs', id('$inputs'))] : [];
+    if (fields.size) {
+      view.push(property('fields', object([...fields].map(field =>
+        property(program.fieldKeys.get(field)!, host.field(field))
+      ))));
+    }
+    const body = [
+      constDecl('$view', object(view)),
+      f.createExpressionStatement(call(id('$body'), id('$view'))),
+      ...[...writes].map(field => {
+        const pending = member(member(id('$view'), 'fields'), program.fieldKeys.get(field)!);
+        const same = program.data.compare(program.fields.get(field)!.type, host.field(field), pending, true);
+        const changed = f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, same);
+        return f.createIfStatement(changed, block(host.write(field, pending)));
+      }),
+      f.createReturnStatement(call(program.use('finishAction'), lease)),
+    ];
+    const enter = call(id('$enter'), arrow([param('$body')], block(body)));
+    const dispatch = call(program.use('dispatchAction'), lease, arrow(task.inputs ? [param('$inputs')] : [], enter));
+    const group = f.createNewExpression(
+      program.use('OwnedTaskGroup'),
+      [typeRef(task.taskView!), program.data.type(task.fn.binding.type)],
+      [str(declaration.policy), arrow([param('$enter')], dispatch)]
+    );
+    groups.push(atSource(property(name, group), declaration.source));
+  }
+  return object(groups);
+}
+
+export function retireNativeTasks(program: TsProgram, groups: ts.Expression): ts.Statement[] {
+  return [...program.taskKeys.values()].map(name =>
+    f.createExpressionStatement(call(member(member(groups, name), 'dispose')))
+  );
+}

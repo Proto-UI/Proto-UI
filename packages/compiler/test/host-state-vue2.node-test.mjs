@@ -171,6 +171,6 @@ test('Vue 2 prints resolved segments in the Options API and observes the shared 
     () => emitVue2(resumedFailure()),
     (error) =>
       error.category === 'backend-missing' &&
-      /does not lower .* yet: it declares a task/.test(error.message)
+      /does not lower .* yet: it uses Context/.test(error.message)
   );
 });

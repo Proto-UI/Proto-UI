@@ -6,7 +6,7 @@ description: '0.4 Proto 语言编译器怎么写：流水线、写 pass 与接�
 
 Adapter 已经能在运行时执行任何合法的 Prototype。编译器存在的理由只有一个：去掉这份通用性的开销，让产物像目标宿主里最好的手写组件。产物里如果还带着一套通用运行时，那只是把 Adapter 又造了一遍。
 
-私有 **0.4** 编译器把仓库里的 Badge、受控 Toggle 和带异步任务的 Tabs 编译成 React（TypeScript）与 GPUI（Rust）组件。Vue 3、Vue 2.6 与 Web Components 目前能编译动作同步完成的组件。开发入口见 [Compiler 基础文档](https://github.com/Proto-UI/Proto-UI/blob/main/internal/compiler/README.md)。
+私有 **0.4** 编译器把仓库里的 Badge、受控 Toggle 和带异步任务的 Tabs 编译成 React（TypeScript）与 GPUI（Rust）组件。Vue 3、Vue 2.6 与 Web Components 能编译同步动作片段。两个 Vue 目标也能编译并运行作者版 Transition 的有归属定时器。开发入口见 [Compiler 基础文档](https://github.com/Proto-UI/Proto-UI/blob/main/internal/compiler/README.md)。
 
 现有应用继续使用 [Runtime](/zh-cn/build/runtime-architecture/) 与 [Adapter](/zh-cn/build/adapter-guide/)。新编译器不是 0.3 发布的验收条件。
 
@@ -61,7 +61,7 @@ Adapter 已经能在运行时执行任何合法的 Prototype。编译器存在�
 3. 每条路径可在写入和失败检查之后，以单个效果或一组连续效果结束。
 4. 后续仍可能失败，或效果组需要先准备参数时，写入暂存在工作副本中。
 
-片段末尾连续发出多个信号时，`post-commit` 让打印器先从工作状态准备全部参数，再发布字段，最后按原顺序交付信号。Vue 2.6、Vue 3 和 Web Components 已支持这条路径。包含任务的效果组仍需目标端降低。超出支持形状的片段会给出降低诊断。
+片段末尾连续发出多个信号时，`post-commit` 让打印器先从工作状态准备全部参数，再发布字段，最后按原顺序交付信号。Vue 2.6、Vue 3 和 Web Components 已支持这条路径。两个 Vue 目标还按原顺序交付动作中的任务启动和取消效果。超出支持形状的片段会给出降低诊断。
 
 ## 接一个宿主
 
@@ -72,7 +72,7 @@ Adapter 已经能在运行时执行任何合法的 Prototype。编译器存在�
 5. **没覆盖的就拒绝，并说出原因。** 新宿主不带第二套通用降低。片段定序每扩展一次，所有这样的宿主一起变宽。
 6. **让宿主的工具说话。** 产物交给宿主自己的 formatter 和 analyzer 接受或拒绝。
 
-Vue 3、Vue 2.6 和 Web Components 的打印器目前是 271、269 和 475 行。目标集合之外，Flutter（Dart）和 Qt Quick（QML）各做了一个探针，打印器是 235 和 211 行，分析一行没改。探针只验证这套形式能不能承载别的语言和更新模型，还不是可以选择的编译目标。
+Vue 3、Vue 2.6 和 Web Components 的打印器目前是 291、286 和 475 行。目标集合之外，Flutter（Dart）和 Qt Quick（QML）各做了一个探针，打印器是 235 和 211 行，分析一行没改。探针只验证这套形式能不能承载别的语言和更新模型，还不是可以选择的编译目标。
 
 ## 已经踩过的坑
 
@@ -109,7 +109,7 @@ Vue 3、Vue 2.6 和 Web Components 的打印器目前是 271、269 和 475 行�
 
 异步 Tabs 为每个目标显式绑定 `authoring.load-tab`：React 使用本机回环 HTTP 加载器，GPUI 读取本地文件。消费方测试覆盖带 `key` 的子组件保留、恢复执行后读取 Context、业务错误、取消与请求被取代。
 
-Vue 3 和 Vue 2.6 通过原生 mounted hook 按注册顺序执行同步创建动作，每个动作提交后才执行下一个。Context 和任务仍会收到降低诊断。Web Components 的创建动作也仍待支持。官方可移植原型库仍须在五个目标上实现。应用专属 extern 可以只声明部分目标，缺少绑定时会给出诊断。
+Vue 3 和 Vue 2.6 通过原生 mounted hook 按注册顺序执行同步创建动作，每个动作提交后才执行下一个。当前的任务降低支持有类型的等待和状态发布。Context、任务内的效果以及从任务调用动作辅助函数仍会给出降低诊断。Web Components 当前支持同步片段，创建动作仍待支持。官方可移植原型库仍须在五个目标上实现。应用专属 extern 可以只声明部分目标，缺少绑定时会给出诊断。
 
 ```sh
 node packages/compiler/src/cli-entry.mjs --status

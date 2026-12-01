@@ -181,6 +181,6 @@ test('Vue 3 prints resolved segments on refs and observes the shared ledger trac
     () => emitVue3(resumedFailure()),
     (error) =>
       error.category === 'backend-missing' &&
-      /does not lower .* yet: it declares a task/.test(error.message)
+      /does not lower .* yet: it uses Context/.test(error.message)
   );
 });

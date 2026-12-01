@@ -301,14 +301,14 @@ implementations:
     required: true
     consumesCases: *targetCases
     notes:
-      - Required final target. The partial printer covers synchronous segments and ordered creation actions under vue2-host-state. Tasks, Context and the remaining target cases are pending.
+      - Required final target. Bounded synchronous evidence runs under vue2-host-state and the owned Transition under vue-native-task-owner. Context and full task coverage are pending.
   - id: vue3-generated-consumer
     kind: runtime-test
     status: missing
     required: true
     consumesCases: *targetCases
     notes:
-      - Required final target. The partial printer covers synchronous segments and ordered creation actions under vue3-host-state. Tasks, Context and the remaining target cases are pending.
+      - Required final target. Bounded synchronous evidence runs under vue3-host-state and the owned Transition under vue-native-task-owner. Context and full task coverage are pending.
   - id: web-component-generated-consumer
     kind: runtime-test
     status: missing
@@ -360,7 +360,7 @@ implementations:
     notes:
       - The Vue 3 printer prints the ledger from resolved segments as defineComponent with a render function, and the output replays the shared ledger trace in Chromium with the stated observations.
       - State is one shallowRef per written field, a signal leaves through emit, and the handle is exposed. The bundle holds no React and no draft, effect queue or store.
-      - The authored controlled toggle prints and type-checks. The native onMounted callback executes authored creation actions in registration order. Signal listeners and the next action see the published state, and only a replacement instance repeats the sequence. Tasks and Context receive diagnostics.
+      - The authored controlled toggle prints and type-checks. The native onMounted callback executes authored creation actions in registration order. Signal listeners and the next action see the published state, and only a replacement instance repeats the sequence.
       - The native consumer retains the same saved handle and button across hide and reveal. After app.unmount, a saved projection throws DisposedInstanceError and a saved action reports disposed.
       - A native case checks two ordered signals. Both listeners observe the committed fields, reentry from the first waits for the second, and a failed action publishes neither fields nor signals. Full generated-consumer coverage remains pending.
   - id: vue2-host-state
@@ -372,9 +372,20 @@ implementations:
     notes:
       - The Vue 2 printer prints the ledger from the same resolved segments in the Options API, and the output replays the shared ledger trace in Chromium against vue 2.6.14 with the stated observations.
       - State is data, an action is a method, a signal leaves through $emit, and projections and public actions are gathered in a computed handle.
-      - The authored controlled toggle prints and type-checks. The native mounted callback executes authored creation actions in registration order. Signal listeners and the next action see the published state, and only a replacement instance repeats the sequence. Tasks and Context receive diagnostics.
+      - The authored controlled toggle prints and type-checks. The native mounted callback executes authored creation actions in registration order. Signal listeners and the next action see the published state, and only a replacement instance repeats the sequence.
       - The native consumer retains the same saved handle and button across hide and reveal. Calling the Vue 2 instance's $destroy retires saved projections and actions before the fixture removes the DOM.
       - A native case checks two ordered signals. Both listeners observe the committed fields, reentry from the first waits for the second, and a failed action publishes neither fields nor signals. Full generated-consumer coverage remains pending.
+  - id: vue-native-task-owner
+    kind: runtime-test
+    status: active
+    path: packages/compiler/test/authored-transition-vue.node-test.mjs
+    required: false
+    consumesCases:
+      - T-COMPILER-FOUNDATION-0001-CASE-AWAIT-TRACE
+      - T-COMPILER-FOUNDATION-0001-CASE-TASKS
+    notes:
+      - Vue 2 and Vue 3 run the same authored Transition in Chromium. The timer resumes a checked segment, a new invocation supersedes its predecessor, and late results from a retired owner leave the replacement waiting.
+      - Explicit cancellation publishes the entered phase before abort and sends the completion signal after abort. This suite covers one latest task through native lifetime paths.
   - id: web-components-host-state
     kind: runtime-test
     status: active

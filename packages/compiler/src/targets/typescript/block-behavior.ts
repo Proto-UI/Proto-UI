@@ -3,14 +3,14 @@ import type { Binding, Block, Edge, Instruction, SourceSpan, Value } from '../co
 import {
   arrow, atSource, block, call, constDecl, declaration, f, frozenRecord, id, member, param, property, quotedCommentText,
   str, typeRef, type Names,
-} from '../typescript/ast.ts';
+} from './ast.ts';
 import {
   actionFailure, emitValueBehavior, hasEffects, invoke, printStructured, valuePrinter,
   type Environment, type LocalBinding,
-} from '../typescript/behavior.ts';
-import type { FunctionPlan, TsProgram } from '../typescript/program.ts';
+} from './behavior.ts';
+import type { FunctionPlan, TsProgram } from './program.ts';
 
-/** The general lowering: a draft, an effect queue and one function per task continuation. */
+/** Read the inputs and fields of one behavior invocation. */
 export function fieldsAndProps(program: TsProgram, inputs: ts.Expression, fields: ts.Expression, render = false): Environment {
   return {
     inputs, fields,
@@ -24,7 +24,7 @@ export function fieldsAndProps(program: TsProgram, inputs: ts.Expression, fields
   };
 }
 
-export function emitBehavior(program: TsProgram, plan: FunctionPlan, taskBlock?: Block): ts.FunctionDeclaration {
+export function emitBehavior(program: TsProgram, plan: FunctionPlan, taskBlock?: Block, nativeFields = false): ts.FunctionDeclaration {
   const { fn } = plan;
   if (plan.structured && fn.phase !== 'action' && fn.phase !== 'task') return emitValueBehavior(program, plan);
   const scope = program.names.scope();
@@ -43,8 +43,8 @@ export function emitBehavior(program: TsProgram, plan: FunctionPlan, taskBlock?:
   if (taskBlock) {
     parameters.unshift(param('$view', taskTypes![0]), param('$task', program.useType('TaskControl', ...taskTypes!)));
     const view = (name: string) => member(id('$view'), name);
-    const draft = view('draft');
-    const fields = plan.writes ? member(draft, 'current') : view('fields');
+    const draft = nativeFields ? undefined : view('draft');
+    const fields = plan.writes && draft ? member(draft, 'current') : view('fields');
     environment = {
       ...fieldsAndProps(program, view('inputs'), fields), draft, signals: view('signals'),
       ...(tasks && { tasks: view('tasks') }),
@@ -74,7 +74,8 @@ export function emitBehavior(program: TsProgram, plan: FunctionPlan, taskBlock?:
   function effect(op: Exclude<Instruction, { kind: 'let' }>, value: (expr: Value) => ts.Expression): ts.Statement | undefined {
     switch (op.kind) {
       case 'write': {
-        const target = member(call(member(environment.draft!, 'edit')), program.fieldKeys.get(op.target)!);
+        const writable = environment.draft ? call(member(environment.draft, 'edit')) : environment.fields!;
+        const target = member(writable, program.fieldKeys.get(op.target)!);
         return f.createExpressionStatement(f.createAssignment(target, value(op.value)));
       }
       case 'emit': {

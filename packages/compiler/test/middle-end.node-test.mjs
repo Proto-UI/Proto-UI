@@ -626,7 +626,7 @@ test('the authored Transition publishes before ordered task starts and cancellat
     assert.equal(group.effects[1].target, ir.signals.find((binding) => binding.name === event).id);
   }
   assert.throws(
-    () => emitVue3(ir),
+    () => emitWebComponents(ir),
     (error) => error.category === 'backend-missing' && /it declares a task/.test(error.message)
   );
 });
