@@ -1,7 +1,15 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -40,7 +48,7 @@ export function caption(label: Label): string { return ${JSON.stringify(prefix +
 }
 
 function fixture(t) {
-  const cwd = mkdtempSync(path.join(tmpdir(), 'proto-input-profile-'));
+  const cwd = mkdtempSync(path.join(realpathSync(tmpdir()), 'proto-input-profile-'));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
   function write(name, contents) {
     const file = path.join(cwd, name);
