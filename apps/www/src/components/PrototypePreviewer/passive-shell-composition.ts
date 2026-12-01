@@ -95,10 +95,16 @@ export function createPassiveShellComposition(options: {
     // Restore only our own declaration; the content owner may have edited it.
     if (hasOwnedDisplay()) restoreDisplay(original);
   };
-  const move = (parent: Node, before: Node | null = null) =>
+  const move = (parent: Node, before: Node | null = null) => {
+    if (
+      content.parentNode === parent &&
+      content.nextSibling === (before?.parentNode === parent ? before : null)
+    )
+      return;
     withNativeContentLease(content, () => {
       parent.insertBefore(content, before?.parentNode === parent ? before : null);
     });
+  };
   const controller = createProjectionScopeController({
     initialSelection: { runtimeId: options.runtime, projectionFamilyId: options.family },
     async materialize(request) {

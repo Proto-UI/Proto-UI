@@ -501,7 +501,9 @@ it('a render completing after destroy leaves the returned subtree and newer auth
   // The real setup ran, but this candidate has not published or borrowed styles.
   expectReturned(fixture);
   expect(fixture.content.style.display).toBe('grid');
+  const insert = vi.spyOn(fixture.home, 'insertBefore');
   const destroyed = fixture.shell.destroy();
+  expect(insert).not.toHaveBeenCalled();
   fixture.content.style.setProperty('display', 'inline-flex', 'important');
   gate.resolve();
   await Promise.all([fixture.shell.ready, destroyed]);
