@@ -1,0 +1,24 @@
+import { definePrototype } from '@proto.ui/core/authoring';
+
+export default definePrototype({
+  name: 'synchronous-created',
+  setup(def) {
+    const props = def.props.define({ seed: { type: 'string', default: 'unconfigured' } });
+    const phase = def.state.define<string>('phase', { initialize: read => read.get(props.seed) });
+    const ready = def.expose.event<{ before: string; after: string }>('ready');
+    const boot = def.action('boot', run => {
+      const before = run.get(phase);
+      run.set(phase, 'ready');
+      run.emit(ready, { before, after: run.get(phase) });
+    });
+    const settle = def.action('settle', run => {
+      const before = run.get(phase);
+      run.set(phase, 'settled');
+      run.emit(ready, { before, after: run.get(phase) });
+    });
+    def.lifecycle.onCreated(boot);
+    def.lifecycle.onCreated(settle);
+    def.expose.state('phase', phase);
+    return renderer => renderer.el('div', {}, [renderer.get(phase)]);
+  },
+});

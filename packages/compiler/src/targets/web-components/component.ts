@@ -464,7 +464,8 @@ export function webComponents(): SegmentTarget {
   return {
     host: elementHost(),
     name: 'Web Components',
-    uncovered: ir => (hasChild(ir.view) ? 'it composes a child component' : undefined),
+    uncovered: ir => ir.created.length ? 'it runs an action when it is created'
+      : hasChild(ir.view) ? 'it composes a child component' : undefined,
     print: (program, segments) => printElement(planElement(program, segments)),
   };
 }

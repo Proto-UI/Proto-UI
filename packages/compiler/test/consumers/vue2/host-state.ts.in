@@ -3,12 +3,14 @@ import { DisposedInstanceError } from '@proto.ui/compiler/support/actions';
 import { AuthoringBadge } from './AuthoringBadge';
 import { ControlledToggle } from './ControlledToggle';
 import { Ledger, type LedgerHandle } from './Ledger';
+import { SynchronousCreated } from './SynchronousCreated';
 
 type Action = 'apply' | 'bump' | 'reset' | 'silent' | 'guarded';
 declare const LEDGER_PROPS: { allowed: string; next: string; locked: boolean; initial: string };
 const events: unknown[][] = [];
 const controlledRequests: Array<[boolean, boolean]> = [];
 const localRequests: Array<[boolean, boolean]> = [];
+const creations: Array<{ before: string; after: string; phase?: string; view?: string | null }> = [];
 let reenter = false;
 
 const root = new Vue({
@@ -18,6 +20,7 @@ const root = new Vue({
     badgeProps: {} as { label?: string; tone?: string },
     controlledInputs: { active: false, disabled: false },
     defaultActive: true,
+    creationInputs: { seed: 'first input', key: 1, hidden: false },
   }),
   render(h: CreateElement) {
     return h('section', { attrs: { id: 'subject' }, style: { display: this.hidden ? 'none' : '' } }, [
@@ -61,6 +64,18 @@ const root = new Vue({
           },
         }),
       ]),
+      h('section', { attrs: { id: 'created-instance' }, style: { display: this.creationInputs.hidden ? 'none' : '' } }, [
+        h(SynchronousCreated, {
+          ref: 'created',
+          key: this.creationInputs.key,
+          props: { seed: this.creationInputs.seed },
+          on: {
+            ready: (value: { readonly before: string; readonly after: string }) => {
+              creations.push({ ...value, phase: created()?.phase, view: document.querySelector('#created-instance > div')?.textContent });
+            },
+          },
+        }),
+      ]),
     ]);
   },
 });
@@ -68,6 +83,7 @@ const root = new Vue({
 const handle = (): LedgerHandle => (root.$refs.ledger as InstanceType<typeof Ledger>).handle;
 const toggleHandle = (name: 'controlledToggle' | 'localToggle') =>
   (root.$refs[name] as InstanceType<typeof ControlledToggle>).handle;
+const created = () => (root.$refs.created as InstanceType<typeof SynchronousCreated> | undefined)?.handle;
 root.$mount(document.querySelector('#app')!.appendChild(document.createElement('div')));
 
 async function lifetime() {
@@ -142,6 +158,13 @@ const trace = {
   async updateAuthoredBadge(label: string, tone: string) {
     root.badgeProps = { label, tone };
     await Vue.nextTick();
+  },
+  creation: {
+    async publish(seed: string, key: number, hidden: boolean) {
+      root.creationInputs = { seed, key, hidden };
+      await Vue.nextTick();
+    },
+    snapshot: () => ({ phase: created()!.phase, events: creations }),
   },
   snapshot: () => observe(),
   async props(change: Partial<typeof LEDGER_PROPS>) {

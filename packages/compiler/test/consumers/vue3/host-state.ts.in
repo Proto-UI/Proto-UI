@@ -3,6 +3,7 @@ import { DisposedInstanceError } from '@proto.ui/compiler/support/actions';
 import { AuthoringBadge, type AuthoringBadgeHandle } from './AuthoringBadge';
 import { ControlledToggle, type ControlledToggleHandle } from './ControlledToggle';
 import { Ledger, type LedgerHandle } from './Ledger';
+import { SynchronousCreated, type SynchronousCreatedHandle } from './SynchronousCreated';
 
 type Action = 'apply' | 'bump' | 'reset' | 'silent' | 'guarded';
 declare const LEDGER_PROPS: { allowed: string; next: string; locked: boolean; initial: string };
@@ -17,6 +18,9 @@ const controlledInputs = shallowRef({ active: false, disabled: false });
 const defaultActive = ref(true);
 const controlledRequests: Array<[boolean, boolean]> = [];
 const localRequests: Array<[boolean, boolean]> = [];
+const created = ref<SynchronousCreatedHandle | null>(null);
+const creationInputs = shallowRef({ seed: 'first input', key: 1, hidden: false });
+const creations: Array<{ before: string; after: string; phase?: string; view?: string | null }> = [];
 const events: unknown[][] = [];
 let reenter = false;
 
@@ -55,6 +59,16 @@ const App = defineComponent({
             defaultActive: defaultActive.value,
             onActiveChange: ({ active }: { readonly active: boolean }) => {
               localRequests.push([active, localToggle.value!.active]);
+            },
+          }),
+        ]),
+        h('section', { id: 'created-instance', style: { display: creationInputs.value.hidden ? 'none' : '' } }, [
+          h(SynchronousCreated, {
+            ref: created,
+            seed: creationInputs.value.seed,
+            key: creationInputs.value.key,
+            onReady: (value: { readonly before: string; readonly after: string }) => {
+              creations.push({ ...value, phase: created.value?.phase, view: document.querySelector('#created-instance > div')?.textContent });
             },
           }),
         ]),
@@ -131,6 +145,13 @@ const trace = {
   async updateAuthoredBadge(label: string, tone: string) {
     badgeProps.value = { label, tone };
     await nextTick();
+  },
+  creation: {
+    async publish(seed: string, key: number, hidden: boolean) {
+      creationInputs.value = { seed, key, hidden };
+      await nextTick();
+    },
+    snapshot: () => ({ phase: created.value!.phase, events: creations }),
   },
   snapshot: () => observe(),
   async props(change: Partial<typeof LEDGER_PROPS>) {

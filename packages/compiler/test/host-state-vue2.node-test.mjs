@@ -10,8 +10,13 @@ import { chromium } from 'playwright-core';
 import ts from 'typescript';
 import { emitVue2 } from '@proto.ui/compiler/targets/vue2';
 import { assertAuthoredBadge } from './fixtures/authored-badge-host.mjs';
+import { assertAuthoredCreated } from './fixtures/authored-created-host.mjs';
 import { assertAuthoredToggle } from './fixtures/authored-toggle-host.mjs';
-import { authoredBadgeSource, authoredSource } from './fixtures/authoring-source.mjs';
+import {
+  authoredBadgeSource,
+  authoredCreatedSource,
+  authoredSource,
+} from './fixtures/authoring-source.mjs';
 import { controlledSelection, resumedFailure, settledLedger } from './fixtures/backend-programs.ts';
 
 const require = createRequire(import.meta.url);
@@ -44,6 +49,10 @@ test('Vue 2 prints resolved segments in the Options API and observes the shared 
     path.join(directory, 'AuthoringBadge.ts'),
     emitVue2(authoredBadgeSource().component)
   );
+  const created = authoredCreatedSource();
+  assert.equal(created.status, 'produced', JSON.stringify(created.diagnostics));
+  assert.equal(created.component.created.length, 2);
+  await writeFile(path.join(directory, 'SynchronousCreated.ts'), emitVue2(created.component));
   // The other synchronous fixtures print and type-check too.
   const toggle = authoredSource('controlled-toggle.proto.ts.txt', 'ControlledToggle');
   await writeFile(path.join(directory, 'ControlledToggle.ts'), emitVue2(toggle.component));
@@ -107,6 +116,9 @@ test('Vue 2 prints resolved segments in the Options API and observes the shared 
   );
   await t.test('Vue 2 separates authored Toggle requests from owner and local commits', () =>
     assertAuthoredToggle(page)
+  );
+  await t.test('Vue 2 dispatches authored creation actions in order per mounted owner', () =>
+    assertAuthoredCreated(page)
   );
   const seen = [];
   for (const [kind, argument, extra] of trace.steps) {
