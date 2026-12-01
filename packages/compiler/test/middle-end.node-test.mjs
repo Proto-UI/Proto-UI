@@ -629,7 +629,26 @@ test('the authored Transition publishes before ordered task starts and cancellat
   }
   assert.throws(
     () => emitWebComponents(ir),
-    (error) => error.category === 'backend-missing' && /it declares a task/.test(error.message)
+    (error) =>
+      error.category === 'extern-unbound' && /fixture\.transition-timer/.test(error.message)
+  );
+  const emitted = emitWebComponents(ir, {
+    bindings: {
+      'fixture.transition-timer': { module: './transition-timer', export: 'waitTransitionTimer' },
+    },
+  });
+  const { statements } = ts.createSourceFile('transition.ts', emitted, ts.ScriptTarget.ES2022);
+  const timerImport = statements.find(
+    (statement) =>
+      ts.isImportDeclaration(statement) &&
+      ts.isStringLiteral(statement.moduleSpecifier) &&
+      statement.moduleSpecifier.text === './transition-timer'
+  );
+  const names = timerImport?.importClause?.namedBindings;
+  assert.ok(names && ts.isNamedImports(names));
+  assert.deepEqual(
+    names.elements.map(({ name, propertyName }) => (propertyName ?? name).text),
+    ['waitTransitionTimer']
   );
 });
 
