@@ -6,7 +6,7 @@ Proto UI 的“原型（Prototype）”描述组件的身份与交互语义，Ad
 
 中文 | [English](README.md)
 
-> **当前状态：** Proto UI 是一个 v0 项目。精确版本 `0.3.0-rc.1` 是当前通过 npm `latest` channel 提供的生态候选版本。0.3 release line 的发布不等于 v1 兼容性承诺；用于生产环境前，请先评估当前边界。
+> **当前状态：** Proto UI 是一个 v0 项目。稳定版上手流程使用 npm `latest`（当前为 `0.2.0`）。候选版 `0.3.0-rc.1` 已发布到 npm `next`。0.3 release line 的发布不等于 v1 兼容性承诺；用于生产环境前，请先评估当前边界。
 
 ## 核心思路
 
@@ -28,9 +28,9 @@ Prototype protocol -> Compiler -> Host component code
 
 `0.3.0-rc.1` 的接入路线基于 Adapter。旧的私有编译器已经退役；新规范要求 React、GPUI、Vue 2、Vue 3 与 Web Components 五个目标，目前均尚未实现。
 
-## 从 0.3.0-rc.1 开始
+## 快速上手
 
-公开上手流程使用 npm `latest`。在本次发行中，`@latest` 解析到 `0.3.0-rc.1`；CLI 会按自身精确版本安装 Adapter 与 Prototype package，使整个生态保持在同一条 release train：
+以下命令使用 npm 的稳定版渠道 `latest`。CLI 会按自身精确版本安装 Adapter 与 Prototype package。
 
 ```sh
 npx @proto.ui/cli@latest --help
@@ -40,7 +40,7 @@ npx @proto.ui/cli@latest add react shadcn-button
 
 请在已有应用项目中执行 `init` 和 `add`。CLI 会创建本地 `proto-ui/` workspace，安装版本完全一致的官方 package，生成样式预设和宿主专用的 component facade。
 
-完整的生成路径、样式引入、带类型组件使用、多宿主方式和当前限制见[快速开始](https://proto-ui.com/zh-cn/start-here/quick-start/)。发行证据见 [v0.3.0-rc.1 Release](https://github.com/Proto-UI/Proto-UI/releases/tag/v0.3.0-rc.1)。
+完整的生成路径、样式引入、带类型组件使用、多宿主方式和当前限制见[快速开始](https://proto-ui.com/zh-cn/start-here/quick-start/)。要体验预发行版，请参阅 [0.3.0-rc.1 试用指南](apps/www/src/content/docs/zh-cn/start-here/try-release-candidate.md)。
 
 ## 已发布的稳定版基线
 
@@ -54,7 +54,7 @@ npx @proto.ui/cli@latest add react shadcn-button
 
 ## 当前边界
 
-- `0.3.0-rc.1` 是 npm `latest` channel 上的当前候选版本，v0 API、生成结构与协议细节仍可能在后续版本中继续演进。
+- v0 API、生成结构与协议细节仍可能在后续版本中继续演进。
 - 当前 CLI 会安装官方 Prototype package 并生成本地 component facade；暂时还不会把 styled prototype 源码写入应用项目供直接编辑。
 - Shadcn 兼容是明确目标，但尚不完整；当前模型有意不提供 Radix 风格的 `asChild`。
 - 稳定版 Adapter 架构带有 Runtime。编译器重建属于 0.4 scope，不作为 0.3 交付的新增阻塞项。

@@ -27,8 +27,8 @@ const shortName = (filePath: string) => filePath.split('/').at(-1) ?? filePath;
   <p>
     {
       zh
-        ? `以下目录与文件内容由本站构建时实际运行本仓 CLI ${output.cli.version} 生成，供 0.3.0-rc.1 上手参考。空目录表示 init 尚未添加组件。`
-        : `The following paths and file contents are generated during this site build by running the repository CLI ${output.cli.version} as a 0.3.0-rc.1 onboarding reference. Empty directories mean init has not added components yet.`
+        ? `以下目录与文件内容由本站构建时实际运行本仓 CLI ${output.cli.version} 生成。空目录表示 init 尚未添加组件。`
+        : `The following paths and file contents are generated during this site build by running the repository CLI ${output.cli.version}. Empty directories mean init has not added components yet.`
     }
   </p>
 
