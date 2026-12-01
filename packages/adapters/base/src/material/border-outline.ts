@@ -16,6 +16,8 @@ export type BorderOutline =
     }
   | { status: 'unsupported' };
 
+type BorderOutlineBounds = BorderOutline | { status: 'clear' };
+
 const transparent = (color: string) =>
   color === 'transparent' ||
   /^rgba\([^)]*,\s*0\)$/.test(color) ||
@@ -39,8 +41,11 @@ function radius(value: string): Corner | null {
  * Read ordinary border paint only. Percent radii, border images, shadows and
  * outlines stay unavailable; a computed percentage is not a used pixel radius.
  * CSS's overlapping-radius scale is applied before deriving the inner curve.
+ * Callers that only need bounds can accept a clear result without a signature.
  */
-export function readBorderOutline(element: Element): BorderOutline {
+export function readBorderOutline(element: Element): BorderOutline;
+export function readBorderOutline(element: Element, boundsOnly: true): BorderOutlineBounds;
+export function readBorderOutline(element: Element, boundsOnly?: true): BorderOutlineBounds {
   const win = element.ownerDocument.defaultView;
   if (!win) return { status: 'unsupported' };
   const css = win.getComputedStyle(element);
@@ -60,6 +65,7 @@ export function readBorderOutline(element: Element): BorderOutline {
     return { status: 'unsupported' };
   const sides = ['top', 'right', 'bottom', 'left'] as const;
   const widths = sides.map((side) => px(css.getPropertyValue(`border-${side}-width`)));
+  if (boundsOnly && widths.every((width) => width === 0)) return { status: 'clear' };
   const styles = sides.map((side) => css.getPropertyValue(`border-${side}-style`));
   const colors = sides.map((side) => css.getPropertyValue(`border-${side}-color`));
   if (widths.some((width) => width === null)) return { status: 'unsupported' };

@@ -322,14 +322,20 @@ describe('expanded contact paint source admission', () => {
       reason: 'source-painted-ancestor-pseudo',
     });
   });
-  it('does not omit an ancestor rounded border intersecting only the expanded corners', () => {
+  it('skips zero-width border paint reads and remeasures a newly painted rounded border', () => {
     const { host, lease, scope } = fixture();
     const panel = document.createElement('div');
     panel.style.cssText =
-      'border-width:1px;border-style:solid;border-color:#222;border-radius:16px';
+      'border-width:0px;border-style:solid;border-color:#222;border-radius:16px';
     scope.append(panel);
     panel.append(host);
     vi.spyOn(panel, 'getBoundingClientRect').mockReturnValue(rect(30, 20, 120, 80));
+    const readProperty = vi.spyOn(window.getComputedStyle(panel), 'getPropertyValue');
+    expect(inspectCanvasBackdrop(host, lease.current(), 9).valid).toBe(true);
+    expect(readProperty).not.toHaveBeenCalledWith('border-top-style');
+    expect(readProperty).not.toHaveBeenCalledWith('border-top-color');
+
+    panel.style.borderWidth = '1px';
     expect(inspectCanvasBackdrop(host, lease.current(), 9)).toMatchObject({
       valid: false,
       reason: 'source-painted-ancestor-border',
