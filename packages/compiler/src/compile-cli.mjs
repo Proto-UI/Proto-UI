@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { lstatSync, statSync } from 'node:fs';
+import { lstatSync, readlinkSync, statSync } from 'node:fs';
 import { open, readFile, rename, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { createProtoProgram, PROTO_TARGETS } from './frontend/index.ts';
@@ -129,6 +129,34 @@ async function publishFile(destination, source) {
   }
 }
 
+function* inputSymlinks(input, directory, options, pending = new Set()) {
+  const { root } = path.parse(input);
+  if (root) directory = path.resolve(directory, root);
+  const separator = path.sep === '\\' ? /[\\/]/ : '/';
+  for (const part of input.slice(root.length).split(separator)) {
+    if (!part || part === '.') continue;
+    if (part === '..') {
+      directory = path.dirname(directory);
+      continue;
+    }
+    const entryPath = path.join(directory, part);
+    const entry = lstatSync(entryPath, options);
+    if (!entry) return;
+    if (!entry.isSymbolicLink()) {
+      directory = entryPath;
+      continue;
+    }
+    yield entry;
+    if (pending.has(entryPath)) return;
+    pending.add(entryPath);
+    // Resolve the target before applying any following path components, including '..'.
+    directory = yield* inputSymlinks(readlinkSync(entryPath), directory, options, pending);
+    pending.delete(entryPath);
+    if (!directory) return;
+  }
+  return directory;
+}
+
 function assertSeparateOutput(destination, closure, bindingsFile) {
   const options = { bigint: true, throwIfNoEntry: false };
   const output = lstatSync(destination, options);
@@ -137,12 +165,15 @@ function assertSeparateOutput(destination, closure, bindingsFile) {
   const inputs = new Set(closure.rootNames);
   for (const file of [...closure.files, ...closure.resolutionFiles]) inputs.add(file.path);
   if (bindingsFile) inputs.add(bindingsFile);
-  // Rename replaces a destination symlink itself. Inputs can read through one.
-  const inputStat = output.isSymbolicLink() ? lstatSync : statSync;
+  // Rename replaces a destination symlink itself. Only protect links the input traverses.
+  const outputIsLink = output.isSymbolicLink();
+  const directory = process.cwd();
   for (const input of inputs) {
-    const current = inputStat(input, options);
-    if (current?.dev === output.dev && current.ino === output.ino) {
-      throw new Error(`Compilation output would overwrite input file: ${input}`);
+    const entries = outputIsLink ? inputSymlinks(input, directory, options) : [statSync(input, options)];
+    for (const entry of entries) {
+      if (entry?.dev === output.dev && entry.ino === output.ino) {
+        throw new Error(`Compilation output would overwrite input file: ${input}`);
+      }
     }
   }
 }
