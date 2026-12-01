@@ -26,7 +26,7 @@ Prototype 负责可移植行为和语义身份，Adapter 负责将它翻译到�
 Prototype protocol -> Compiler -> Host component code
 ```
 
-`0.3.0-rc.1` 的接入路线基于 Adapter。旧的私有编译器已经退役；新规范要求 React、GPUI、Vue 2、Vue 3 与 Web Components 五个目标，目前均尚未实现。
+`0.3.0-rc.1` 的接入路线基于 Adapter。旧的私有编译器已经退役。0.4 编译器生成的 Badge、Toggle 和 Tabs 用例已在 React 和 GPUI 宿主中运行。Vue 2、Vue 3 和 Web Components 的后端已部分实现，可生成同步 action segment。
 
 ## 快速上手
 
