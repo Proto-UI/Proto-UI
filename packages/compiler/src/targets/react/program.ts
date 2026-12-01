@@ -1,57 +1,19 @@
 import ts from 'typescript';
-import type { Behavior, Binding, Block, ComponentBody, Edge, InputBinding, LiteralValue, Value } from '../component-ir.ts';
+import type { Behavior, Binding, Block, ComponentBody, InputBinding, LiteralValue, Value } from '../component-ir.ts';
+import type { BehaviorRealization } from '../../middle/pipeline.ts';
+import type { StructuredBody } from '../../middle/structure.ts';
+import { orderedBlocks, successors as edgesOf, visitValue } from '../../middle/walk.ts';
 import { unsupportedHostName } from '../validate.ts';
 import { viewBindings, type ViewBinding } from '../view.ts';
 import { Names, call, f, id, member, str } from './ast.ts';
+import { inlineExpansion, type Environment } from './behavior.ts';
 import type { ReactData } from './data.ts';
 import type { ReactUnit } from './unit.ts';
+
+const successors = (block: Block) => edgesOf(block.end);
 export function origin(binding: Binding): ts.StringLiteral {
   const { file, start, end } = binding.source;
   return str(`${file}:${start}-${end} (${binding.name})`);
-}
-
-function successors(block: Block): readonly Edge[] {
-  switch (block.end.kind) {
-    case 'jump': return [block.end.to];
-    case 'branch': return [block.end.yes, block.end.no];
-    case 'presence': return [block.end.present, block.end.omitted];
-    case 'match': return block.end.cases.map(c => c.to);
-    case 'await': return [block.end.resume];
-    default: return [];
-  }
-}
-
-/** Topological order permits native forward breaks with a single copy of each block. */
-function orderedBlocks(fn: Behavior): Block[] {
-  const byId = new Map(fn.blocks.map((b) => [b.id, b]));
-  const reached = new Set([fn.entry]);
-  const incoming = new Map<string, number>();
-  for (const from of reached) {
-    for (const edge of successors(byId.get(from)!)) {
-      reached.add(edge.block);
-      incoming.set(edge.block, (incoming.get(edge.block) ?? 0) + 1);
-    }
-  }
-  const order = [byId.get(fn.entry)!];
-  for (let i = 0; i < order.length; i++) {
-    for (const edge of successors(order[i])) {
-      const count = incoming.get(edge.block)! - 1;
-      incoming.set(edge.block, count);
-      if (!count) order.push(byId.get(edge.block)!);
-    }
-  }
-  return order;
-}
-
-function visitValue(value: Value, visit: (value: Value) => void): void {
-  visit(value);
-  switch (value.kind) {
-    case 'not': case 'has-value': case 'member': case 'widen-text': case 'tag': visitValue(value.value, visit); break;
-    case 'tagged': visitValue(value.payload, visit); break;
-    case 'record': for (const field of value.fields) visitValue(field.value, visit); break;
-    case 'binary': visitValue(value.left, visit); visitValue(value.right, visit); break;
-    case 'call': for (const arg of value.args) visitValue(arg, visit); break;
-  }
 }
 
 export interface FunctionPlan {
@@ -67,6 +29,10 @@ export interface FunctionPlan {
   tasks: boolean;
   taskBlocks?: ReadonlyMap<string, { block: Block; name: string; originalParams: readonly Binding[] }>;
   taskView?: string;
+  /** From the middle end: the body as nested statements, when control nests. */
+  structured?: StructuredBody;
+  /** From the middle end: print this behavior as an expression at each use. */
+  inline?: (args: ts.Expression[], env: Environment) => ts.Expression;
 }
 
 export class ReactProgram {
@@ -97,7 +63,7 @@ export class ReactProgram {
   readonly taskKeys = new Map<string, string>();
   readonly tasksType: string;
   readonly written = new Set<string>();
-  constructor(unit: ReactUnit, ir: ComponentBody) {
+  constructor(unit: ReactUnit, ir: ComponentBody, realization: ReadonlyMap<string, BehaviorRealization> = new Map()) {
     this.unit = unit;
     this.ir = ir;
     this.names = unit.names;
@@ -160,6 +126,9 @@ export class ReactProgram {
         fn, name: this.names.take(fn.binding.name), blocks: orderedBlocks(fn),
         calls: new Set(), captures: new Set(), inputs: false, fields: false, writes: false, emits: false, tasks: false,
       };
+      const facts = realization.get(fnId);
+      if (facts?.structured) plan.structured = facts.structured;
+      if (facts?.inline) plan.inline = inlineExpansion(this, plan, facts.inline);
       if (fn.phase === 'task') {
         plan.taskView = this.names.take(`${plan.name}View`);
         plan.taskBlocks = new Map(plan.blocks.map((b, i) => [b.id, {

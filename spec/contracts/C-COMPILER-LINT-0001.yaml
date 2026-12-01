@@ -84,7 +84,7 @@ criteria:
           anchors: [C-COMPILER-FOUNDATION-0001-VALUES]
   - id: C-COMPILER-LINT-0001-RULE-COERCION
     text: >-
-      proto/no-implicit-coercion implements the VALUES and EQUALITY criteria by checking resolved operand domains and the selected language's operation, not merely an operator's spelling. Defined numeric addition and equality on compatible numeric operands are positive examples; a number implicitly converted by mixed number/string addition is negative. The message identifies the operation, operand types and required explicit conversion. Whether a particular equality spelling is admitted follows the authoring definition; lint cannot ban all == uses without such a rule.
+      proto/no-implicit-coercion implements the VALUES and EQUALITY criteria by checking resolved operand domains and the selected language's operation, not merely an operator's spelling. Defined numeric addition, and == or != between two operands of one scalar type, are positive examples; a number implicitly converted by mixed number/string addition, and == or != between operands whose types can differ, are negative. The message identifies the operation, the operand types and the required explicit conversion or strict operator. == and != follow the EQUALITY criterion's operand rule, so the diagnostic depends on resolved operand types and never on the spelling alone. No automatic rewrite to === is claimed, because the two operators differ for such operands.
 
 
     references:
@@ -163,4 +163,8 @@ revisions:
     change: revised
     breaking: true
     summary: Add proto/composite-value-semantics for composite operator equality and member or element assignment.
+  - version: 0.4.0
+    change: revised
+    breaking: true
+    summary: Bind proto/no-implicit-coercion to the foundation's == and != operand rule instead of an undefined authoring admission, so == or != between operands whose types can differ is source-invalid.
 tags: [compiler, lint, diagnostics, language, source-compatibility, migration]
