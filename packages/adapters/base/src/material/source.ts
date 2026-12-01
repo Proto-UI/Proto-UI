@@ -222,7 +222,7 @@ export function inspectCanvasBackdrop(
       return fail('source-painted-ancestor');
     if (current !== host) {
       if (hasAuthoredPseudoPaint(current, true)) return fail('source-painted-ancestor-pseudo');
-      const outline = readBorderOutline(current);
+      const outline = readBorderOutline(current, true);
       if (outline.status === 'unsupported') return fail('source-ancestor-outline-unsupported');
       if (outline.status === 'border' && !rectangleInsideBorder(paint, outline.border))
         return fail('source-painted-ancestor-border');
@@ -245,7 +245,7 @@ export function inspectCanvasBackdrop(
     const css = win.getComputedStyle(ancestor);
     if (!neutral(css)) return fail('source-ancestor-compositing-unavailable');
     if (hasAuthoredPseudoPaint(ancestor, true)) return fail('source-painted-ancestor-pseudo');
-    const outline = readBorderOutline(ancestor);
+    const outline = readBorderOutline(ancestor, true);
     if (outline.status === 'unsupported') return fail('source-ancestor-outline-unsupported');
     if (outline.status === 'border' && !rectangleInsideBorder(paint, outline.border))
       return fail('source-painted-ancestor-border');
