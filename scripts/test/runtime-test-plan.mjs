@@ -251,6 +251,9 @@ export const PRODUCTION_BROWSER_SUITES = Object.freeze([
   'packages/web-conformance/test/select-group.browser.test.ts',
 ]);
 
+export const PRODUCTION_BOOTSTRAP_NAVBAR_SUITE =
+  'apps/www/src/content/docs/zh-cn/bootstrap-navbar.browser.test.ts';
+
 export const OPT_IN_PRODUCTION_BROWSER_OWNERS = Object.freeze({
   'apps/www/src/content/docs/zh-cn/demo-liquid-glass-state-controls.browser.test.ts':
     '.github/workflows/ci-liquid-state-controls.yml',
@@ -266,7 +269,10 @@ export const PRODUCTION_BROWSER_OWNERS = Object.freeze(
       suite,
       suite === 'apps/www/src/content/docs/zh-cn/site-search-production.browser.test.ts'
         ? 'apps/www/scripts/run-search-production-evidence.mjs'
-        : (OPT_IN_PRODUCTION_BROWSER_OWNERS[suite] ?? '.github/workflows/ci-production-suites.yml'),
+        : suite === PRODUCTION_BOOTSTRAP_NAVBAR_SUITE
+          ? '.github/workflows/ci-bootstrap-navbar.yml'
+          : (OPT_IN_PRODUCTION_BROWSER_OWNERS[suite] ??
+            '.github/workflows/ci-production-suites.yml'),
     ])
   )
 );
