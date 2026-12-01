@@ -742,7 +742,8 @@ function resolveRelationTarget(
 ): A11ySemanticObjectSnapshot['relations'][string] {
   if (isState(target)) return target.get() as string | null | undefined;
   if (isA11ySemanticObjectRef(target)) return Object.freeze([target]);
-  if (Array.isArray(target)) return Object.freeze([...target]);
+  // Registered ref lists are already frozen by normalizeRelationSpec.
+  if (Array.isArray(target)) return Object.isFrozen(target) ? target : Object.freeze([...target]);
   if (isPartTarget(target)) return [];
   return target;
 }

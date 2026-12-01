@@ -683,6 +683,7 @@ describe('runtime contract: a11y (v0)', () => {
     port?.setRelation('headers', { target: second });
     expect(port?.getSnapshot().relations.headers).toEqual([second]);
     expect(projected.at(-1)?.relations.headers).toEqual([second]);
+    expect(initial?.relations.headers).toEqual([first, second]);
 
     port?.removeRelation('headers');
     expect(port?.getSnapshot().relations).not.toHaveProperty('headers');
