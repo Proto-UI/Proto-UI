@@ -5,9 +5,10 @@ Generated output approaches the best handwritten host component through target-i
 ## Scope & Limits
 
 - The contract owns the obligations. This page owns the engineering shape and adds no language rule.
-- `packages/compiler/src/middle` holds the pass manager, the normalization passes, structuring, the reachability and read/write analysis, and the target descriptions. Every other pass in the table is planned.
-- The implemented passes change how output reads. Every backend still emits the store-and-queue support runtime, so shipped size barely moves until write-set scalarization and effect scheduling exist.
-- Structured bodies and inline expressions are side tables of `lower()`, and only the React printer reads them. They join the wire format when the Rust generator consumes them.
+- `packages/compiler/src/middle` holds the pass manager, normalization, structuring, the reachability and read/write analysis, segment resolution and the target descriptions. Passes marked planned in the table do not exist.
+- Segment resolution covers a synchronous action segment with at most one effect on a path. A segment that schedules a task, and a component that uses Context, tasks or a created hook, keep the general store-and-queue lowering.
+- The React printer is the only one that reads structured bodies, inline expressions and resolved segments. They are side tables of `lower()` and join the wire format when the Rust generator consumes them.
+- Host state on React still dispatches through the shared action queue, reads inputs through the lease and validates them at run time. Each of those is a separate decision.
 - No selection code reads `TARGETS` yet. A test checks that the table is complete; each entry stays a claim until a printer realizes it.
 - The reference lowering runs no pass. It is the unoptimized reference for differential tests until the Adapter authoring runtime replaces it. Then the backends drop it.
 
@@ -38,9 +39,9 @@ Each pass is the Proto UI form of a familiar optimization. The middle four turn 
 | Behavior inlining and folding | Identity projections, call chains, constant tokens | Inlining, constant folding | Wrapper functions | Runs for expression behaviors |
 | CFG simplification and structuring | Recover `if`, `match` and early return | simplifycfg, structurizer | Labeled blocks, one function per block | Runs |
 | Dead capability elimination | Unreached behaviors, state, signals, types | DCE | Anything unused | Runs for behaviors |
-| Write-set scalarization | Pending writes become SSA values with one commit per segment | mem2reg, store-to-load forwarding | Runtime drafts | Planned |
-| Effect scheduling | Staged effects become ordered slots; sink the commit above an effect when nothing later fails or writes | Code sinking | Signal queues | Planned |
-| Failure-path analysis | Find segments that can fail; they leave before the commit | nounwind analysis | Rollback protocol | Planned |
+| Write-set scalarization | Pending writes become SSA values with one commit per segment | mem2reg, store-to-load forwarding | Runtime drafts | Runs for synchronous segments |
+| Effect scheduling | Staged effects become ordered slots; sink the commit above an effect when nothing later fails or writes | Code sinking | Signal queues | Runs for one effect on a path |
+| Failure-path analysis | Find segments that can fail; they leave before the commit | nounwind analysis | Rollback protocol | Runs for synchronous segments |
 | Reentry analysis | Find actions that can be re-entered with effects undelivered | Escape analysis | Deferral queues | Planned |
 | Dependency analysis | Exact read set of each derivation, projection and view binding | Use-def dataflow | Extra subscriptions, full refreshes | Read sets run; no printer subscribes by them |
 | View partitioning | Hoist static subtrees; fold token choice over a finite domain into a table | LICM, partial evaluation | Per-render class joins, token lookup by string | Planned |
@@ -80,6 +81,31 @@ These rewrites rely on one IR property: every value is total and free of effects
 
 The React printer takes parameter lists and instance storage from these facts. The Rust generator runs in another process and still derives the same facts in its own checker.
 
+### Resolved segments
+
+The contract fixes what a segment lets others observe: its writes together, then its effects, or nothing when it fails. `resolveSegment` decides at compile time where each of those happens, so a printer needs no draft, no effect queue and no rollback. It works on the structured body of an action entry in four steps.
+
+1. **Join helpers.** A helper an action invokes shares its segment, so its statements join the caller's. A helper that returns early is joined only at the caller's end.
+2. **Drop what a failure discards.** A write or an effect that only failing paths follow is never published or delivered. It leaves the segment.
+3. **Check the order.** Along every path: writes, then at most one effect, and no failure after the effect.
+4. **Place publication.** If no failure can follow a write, each write publishes where it stands. Otherwise writes go to working copies, and a commit sits before the effect or the successful exit of each path.
+
+| Statement | Meaning for a printer |
+| --- | --- |
+| `publish` | Publish one field here. |
+| `stage` | Set the field's working copy. Reads of that field use the copy for the whole segment. |
+| `commit` | Publish the working copies of the listed fields together. |
+| `emit` | Deliver the effect and leave the segment. |
+| `fail` | Leave without publishing. |
+
+A segment outside these shapes is returned as blocked with its reason, and its component keeps the general lowering. Nothing prints the reason yet.
+
+### Host state on React
+
+A component whose action entries all resolve prints on React's own state. Each field the view reads is one `useState`. An action is one function: it reads published inputs, publishes in place or commits its working copies, and calls the listener.
+
+React hands state to a render only. A handle getter, a listener and a second action in the same tick read what the last segment published, before React renders. So each instance also keeps the published values in a record, and an action writes both. A field no render reads lives in the record alone and causes no render.
+
 ## Target descriptions
 
 A description is data on two axes.
@@ -96,6 +122,7 @@ Selection picks one realization per reached capability and records it as native,
 | Local state | `useState` | `shallowRef` | `data` | Private field, targeted update | Struct field, `notify` |
 | Derivation | Expression in render | `computed` | `computed` | Recompute at commit | Expression in `render` |
 | Atomic publication | Automatic batching | Scheduler | Scheduler | One patch call | One `notify` |
+| Published read | Instance record written at commit (translated) | Ref value | Instance property | Private field | Entity field |
 | Outgoing event | Callback prop | `emits` | `$emit` | `CustomEvent` | `EventEmitter` |
 | Controlled value | `value`, `defaultValue`, `onChange` | `v-model` | `model` option | Property and event | Builder and subscription |
 | Imperative action | `useImperativeHandle` | `expose` | Methods | Element methods | `Entity::update` |
@@ -112,11 +139,12 @@ A description holds host facts only. A printer names the realization forms it co
 - Each pass maps valid IR to valid IR, and the pipeline validates after every pass.
 - The contract's channel-level traces are the expected results. A pass may change how a result is produced, never the result.
 - `test/middle-end.node-test.mjs` renders the optimized output and the reference lowering from the same inputs and compares the markup. The behavior suites drive actions, tasks and Context against the optimized output.
-- A pass that changes how a segment commits needs more: the same action traces run against both lowerings. That harness arrives with write-set scalarization.
+- `test/host-state-react.node-test.mjs` runs one action trace against both lowerings in Chromium and compares results, published values read inside a listener, events and the DOM. It also states the trace, so two lowerings that agree on a wrong answer fail.
 
 ## Order of work
 
 1. **Done.** Pass manager, target descriptions, normalization and structuring. They keep the semantic IR shape, so the Rust generator consumes the normalized IR unchanged and React prints structured bodies.
 2. **Done for React.** Reachability with read, write and effect sets comes from the middle end. The Rust generator drops its own derivation once the facts travel on the wire.
-3. **Next.** Realization IR with write-set scalarization and effect scheduling, and the React printer on host state. Each target gains a handwritten component per real family, and tests report retained size, allocations per interaction and host update count beside it.
-4. The GPUI printer reads realization facts from the wire. Vue and Web Components printers start from the realization IR.
+3. **Done for synchronous segments on React.** Failure-path analysis, write-set scalarization and effect scheduling resolve a segment, and eligible components print on host state.
+4. **Next on React.** Several effects on a path and task-scheduling segments; then the pieces host state still carries: the action queue, the input lease, run-time input validation and source paths in shipped strings. Each target gains a handwritten component per real family, with retained size, allocations per interaction and host update count reported beside it.
+5. The GPUI printer reads resolved segments from the wire. Vue and Web Components printers start from the same form.

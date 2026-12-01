@@ -89,7 +89,8 @@ export function inputReader(program: ReactProgram): ts.Statement[] {
     const checkedType = program.contexts.size ? hostType : typeRef(program.inputsType);
     statements.push(declaration(program.checkFixed, [param('$before', checkedType), param('$after', checkedType)], valueType('unit'), checks));
   }
-  for (const signal of program.ir.signals) {
+  // The host-state lowering calls the published callback directly.
+  for (const signal of program.host ? [] : program.ir.signals) {
     const listener = program.listeners.get(signal.id);
     if (listener === undefined) continue;
     const callback = member(program.hostInputs(id('$inputs')), program.callbacks.get(signal.id)!);

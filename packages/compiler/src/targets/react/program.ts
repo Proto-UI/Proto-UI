@@ -66,6 +66,8 @@ export class ReactProgram {
   readonly taskKeys = new Map<string, string>();
   readonly tasksType: string;
   readonly written: ReadonlySet<string>;
+  /** Set once the body is known to print on host state. */
+  host = false;
   constructor(unit: ReactUnit, ir: ComponentBody, facts: BodyFacts, realization: ReadonlyMap<string, BehaviorRealization> = new Map()) {
     this.unit = unit;
     this.ir = ir;
@@ -124,12 +126,13 @@ export class ReactProgram {
     this.written = facts.written;
     for (const [fnId, known] of facts.behaviors) {
       const fn = byId.get(fnId)!;
+      const forms = realization.get(fnId);
       const plan: FunctionPlan = {
-        fn, name: this.names.take(fn.binding.name), blocks: orderedBlocks(fn),
+        // A behavior that prints at its uses declares nothing, so it claims no module name.
+        fn, name: forms?.inline ? fn.binding.name : this.names.take(fn.binding.name), blocks: orderedBlocks(fn),
         captures: known.reads, inputs: known.readsInputs, fields: known.touchesFields,
         writes: known.writes, emits: known.emits, tasks: known.schedulesTasks,
       };
-      const forms = realization.get(fnId);
       if (forms?.structured) plan.structured = forms.structured;
       if (forms?.inline) plan.inline = inlineExpansion(this, plan, forms.inline);
       if (fn.phase === 'task') {
