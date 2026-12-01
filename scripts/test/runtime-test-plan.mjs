@@ -437,6 +437,7 @@ for (const file of [
   './fixtures/browser-suite-costs-45537881490.json',
   './fixtures/browser-suite-costs-46120142554.json',
   './fixtures/browser-suite-costs-46161223435.json',
+  './fixtures/browser-suite-costs-46590591922.json',
 ]) {
   const evidence = validateBrowserCostEvidence(
     JSON.parse(readFileSync(new URL(file, import.meta.url), 'utf8'))
