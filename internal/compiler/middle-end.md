@@ -10,6 +10,7 @@ Generated output approaches the best handwritten host component through target-i
 - Vue 3, Vue 2.6 and Web Components print resolved segments only. They refuse what resolution does not cover, with the reason. Web Components also refuses a child component and maps no attribute to an input.
 - The four TypeScript printers read structured bodies, inline expressions and resolved segments. They are side tables of `lower()` and join the wire format when the Rust generator consumes them.
 - Every TypeScript host still dispatches through the shared action queue, reads inputs through a lease and validates them at run time. Each of those is a separate decision.
+- `src/probes` prints Flutter and Qt Quick from the same forms. They are [host probes](host-probes.md), not targets.
 - Printers read one fact from `TARGETS`: the event spelling. Capability selection reads nothing yet, and a realization no printer prints stays a claim. Controlled value is one: the IR does not link a controlled prop to its request signal, so no printer derives `v-model`.
 - The reference lowering runs no pass. It is the unoptimized reference for differential tests until the Adapter authoring runtime replaces it. Then the backends drop it.
 
@@ -131,7 +132,7 @@ A description is data on two axes.
 
 | Axis | Fields |
 | --- | --- |
-| Language | Memory model (GC or ownership), absence (`undefined` or `Option`), failure (union or `Result`), sum types, async model, naming convention, structural or nominal types |
+| Language | Memory model (GC or ownership), absence (`undefined`, `Option` or a nullable type), failure (union or `Result`), sum types, async model, naming convention, structural, nominal or dynamic types |
 | Framework | Update model (pull or push), primitives for state, batching, derivation and lifetime, conventions for inputs, events, imperative access, ambient values, composition and styling, instance identity and retention |
 
 Selection picks one realization per reached capability and records it as native, translated or emulated. `TARGETS` in `packages/compiler/src/middle/target.ts` is the canonical data, and anything that is not native carries its reason there. The table is its reader view.
@@ -171,4 +172,4 @@ Vue prints a derivation as an expression in its render function. `computed` pays
 4. **Next.** Several effects on a path, task-scheduling segments and Context. Each widens four printers at once.
 5. Then the pieces every TypeScript host still carries: the action queue, the input lease, run-time input validation and source paths in shipped strings.
 6. Each target gains a handwritten component per real family, with retained size, allocations per interaction and host update count reported beside it.
-7. The GPUI printer reads resolved segments from the wire.
+7. The GPUI printer reads resolved segments from the wire. A host in another language starts from the same wire form; the [host probes](host-probes.md) list what Flutter and Qt Quick still need decided.

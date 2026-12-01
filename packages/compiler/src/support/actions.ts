@@ -221,6 +221,27 @@ let running = false;
 let first: PendingAction | undefined;
 let last: PendingAction | undefined;
 
+/** Run what queued behind the action that just finished. It is a function of its
+ * own because the QML engine of Qt 6.12 leaves a `finally` block early once a
+ * `try`/`catch` has run inside one that a `return` entered. */
+function runQueued(): void {
+  try {
+    // Detach each completed job so a chain of reentries retains only pending work.
+    while (first) {
+      const job: PendingAction = first;
+      first = job.next;
+      if (!first) last = undefined;
+      try {
+        job.resolve(job.execute());
+      } catch (error) {
+        job.reject(error);
+      }
+    }
+  } finally {
+    running = false;
+  }
+}
+
 export function dispatchAction<Inputs>(
   lease: InputLease<Inputs>,
   action: (inputs: Inputs) => ActionResult | void
@@ -249,21 +270,7 @@ export function dispatchAction<Inputs>(
   try {
     return execute();
   } finally {
-    try {
-      // Detach each completed job so a chain of reentries retains only pending work.
-      while (first) {
-        const job: PendingAction = first;
-        first = job.next;
-        if (!first) last = undefined;
-        try {
-          job.resolve(job.execute());
-        } catch (error) {
-          job.reject(error);
-        }
-      }
-    } finally {
-      running = false;
-    }
+    runQueued();
   }
 }
 

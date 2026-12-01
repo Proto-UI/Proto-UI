@@ -24,7 +24,7 @@ The 0.4 compiler starts from its own language definition and lowers authored pro
 
 **Why a new host prints from segments only.** The general store-and-queue lowering is the runtime this work removes. Copying it into each new host is how three in-flight targets came to about 2,700 lines apiece. A host without that lowering gets a printer over what the middle end settles and refuses the rest with its reason. Each extension of segment resolution then reaches every such host at once.
 
-**What three more hosts showed.** On 2026-12-01 Vue 3, Vue 2.6 and Web Components printed the ledger from the segments React prints, and each replayed one 19-step trace in Chromium with the observations of both React lowerings. No analysis changed for them. Their printers are 267, 242 and 410 lines: a host table, a component shell and four terms for a field and a signal. The minified Toggle was 3,346 bytes on Vue 3, 3,252 on Vue 2 and 3,524 as a custom element, against 5,787 on React. About 1,800 bytes of each are the action queue and the input readers that every TypeScript host still carries.
+**What three more hosts showed.** On 2026-12-01 Vue 3, Vue 2.6 and Web Components printed the ledger from the segments React prints, and each replayed one 19-step trace in Chromium with the observations of both React lowerings. No analysis changed for them. Their printers are 267, 242 and 410 lines: a host table, a component shell and four terms for a field and a signal. The minified Toggle was 3,363 bytes on Vue 3, 3,269 on Vue 2 and 3,541 as a custom element, against 5,806 on React. About 1,800 bytes of each are the action queue and the input readers that every TypeScript host still carries.
 
 **Why Vue 2 has a `handle`.** Vue 2.6 has the Options API only, where props, state, computed values and methods share the instance. A projection often carries the name of the prop it reports, such as `value`, and cannot be a second member of that name. Projections and public actions are therefore gathered in one computed `handle`, which reads like the handle of every other host.
 
@@ -35,6 +35,12 @@ The 0.4 compiler starts from its own language definition and lowers authored pro
 **Why the description spells an event.** Vue 3 matches a camelCase event to a listener in either spelling. Vue 2 matches the name exactly and a DOM template lowercases the listener, so its convention is kebab-case. DOM event types are lowercase. These are host facts, so the description states them and no printer decides them.
 
 **What the IR does not say yet.** A controlled prop and the signal that requests its change are two unrelated declarations in IR v5. Vue's `v-model` and the `model` option need the pair. A printer must not recover it from names, so the controlled-value entries of the realization table stay claims until the IR declares the pair.
+
+**What two hosts outside the target set showed.** Four of the five targets print TypeScript, so on 2026-12-01 two probes printed the same ledger for Flutter in Dart and for Qt Quick in QML. Both replayed the shared trace exactly, from printers of 235 and 211 lines over unchanged analyses. A pull host and a push host read different facts from one analysis, and Dart's sound types removed run-time input validation. The probes are evidence for the shape of the middle end and add no target.
+
+**Why public names need a rule of their own.** Four of seven hosts give a component a carrier that already has members: the Vue 2 instance, `HTMLElement`, Flutter's `State` and Qt's `Item`. The authored Toggle's `activate` is a `State` lifecycle method, and `state`, `enabled` and `update` belong to every `Item`. Each printer refuses such a name today. A reserved-name list in the description, or a handle object on every host that has a carrier, would settle it once.
+
+**Why the probes print text.** EMISSION asks for the host's AST and its mature printer. Dart's and QML's tooling runs in their own languages, as Rust's does, so a delivery target needs a generator in the host language that reads the forms from the wire. A probe prints lines without layout and lets the host's formatter and analyzer accept or reject them, which is enough to test the forms and too little to ship.
 
 ## Rejected Alternatives
 
