@@ -1,0 +1,74 @@
+name: Production Bootstrap Navbar evidence
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  navbar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      PROTO_UI_EXPECTED_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Bind evidence to the exact checked-out source
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$PROTO_UI_EXPECTED_HEAD_SHA"
+          dir="$RUNNER_TEMP/bootstrap-navbar"
+          mkdir -p "$dir"
+          printf '%s\n' "$PROTO_UI_EXPECTED_HEAD_SHA" > "$dir/source-sha.txt"
+          printf '%s\n' "PROTO_UI_BOOTSTRAP_NAVBAR_EVIDENCE_DIR=$dir" >> "$GITHUB_ENV"
+      - name: Install locked workspace dependencies
+        run: corepack pnpm@10.32.1 install --frozen-lockfile --ignore-scripts
+      - name: Disable Astro dev toolbar for clean browser captures
+        run: corepack pnpm@10.32.1 --filter apps-www exec astro preferences disable devToolbar
+      - name: Run Bootstrap Navbar on its own loopback server
+        env:
+          PROTO_UI_BOOTSTRAP_NAVBAR_EVIDENCE: '1'
+        run: |
+          set -euo pipefail
+          export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          test -x "$CHROME_PATH"
+          corepack pnpm@10.32.1 exec vitest run --no-file-parallelism \
+            --reporter=default --reporter=json \
+            --outputFile.json="$PROTO_UI_BOOTSTRAP_NAVBAR_EVIDENCE_DIR/vitest.json" \
+            apps/www/src/content/docs/zh-cn/bootstrap-navbar.browser.test.ts
+      - name: Require complete exact-head evidence
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { readFileSync } from 'node:fs';
+          import { join } from 'node:path';
+          const dir = process.env.PROTO_UI_BOOTSTRAP_NAVBAR_EVIDENCE_DIR;
+          const read = (name) => JSON.parse(readFileSync(join(dir, name)));
+          const manifest = read('manifest.json');
+          const report = read('vitest.json');
+          assert.equal(manifest.sourceSha, process.env.PROTO_UI_EXPECTED_HEAD_SHA);
+          assert.equal(manifest.expectedSha, process.env.PROTO_UI_EXPECTED_HEAD_SHA);
+          assert.equal(manifest.status, 'passed');
+          assert.equal(report.numTotalTests, 12);
+          assert.equal(report.numPassedTests, 12);
+          assert.equal(manifest.results.length, 12);
+          assert.ok(manifest.results.every((result) => result.status === 'pass'));
+          assert.equal(new Set(manifest.cases.map((cell) => cell.name)).size, 38);
+          assert.equal(manifest.cases.length, 38);
+          assert.ok(manifest.cases.every((cell) => cell.status === 'passed'));
+          JS
+      - name: Preserve diagnostics for passed and failed runs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bootstrap-navbar-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/bootstrap-navbar
+          if-no-files-found: error
+          retention-days: 14

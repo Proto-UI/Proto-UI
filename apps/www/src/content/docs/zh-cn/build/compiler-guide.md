@@ -6,7 +6,7 @@ description: '0.4 Proto 语言编译器怎么写：流水线、写 pass 与接�
 
 Adapter 已经能在运行时执行任何合法的 Prototype。编译器存在的理由只有一个：去掉这份通用性的开销，让产物像目标宿主里最好的手写组件。产物里如果还带着一套通用运行时，那只是把 Adapter 又造了一遍。
 
-**0.4** 编译器把仓库里的 Badge、受控 Toggle 和带异步任务的 Tabs 编译成 React（TypeScript）与 GPUI（Rust）组件。Vue 3、Vue 2.6 与 Web Components 目前能编译动作同步完成的组件。开发入口见 [Compiler 基础文档](https://github.com/Proto-UI/Proto-UI/blob/main/internal/compiler/README.md)。
+私有 **0.4** 编译器把仓库里的 Badge、受控 Toggle 和带异步任务的 Tabs 编译成 React（TypeScript）与 GPUI（Rust）组件。Vue 3、Vue 2.6 与 Web Components 目前能编译动作同步完成的组件。开发入口见 [Compiler 基础文档](https://github.com/Proto-UI/Proto-UI/blob/main/internal/compiler/README.md)。
 
 现有应用继续使用 [Runtime](/zh-cn/build/runtime-architecture/) 与 [Adapter](/zh-cn/build/adapter-guide/)。新编译器不是 0.3 发布的验收条件。
 
@@ -106,6 +106,8 @@ Vue 3、Vue 2.6 和 Web Components 的打印器目前是 267、242 和 410 行�
 | Vue 2.6 | 部分：同步片段，Options API |
 | Web Components | 部分：同步片段，自定义元素类，不带任何框架 |
 | Flutter、Qt Quick | 探针：账本组件回放同一条轨迹，CLI 还不能选择它们 |
+
+异步 Tabs 为每个目标显式绑定 `authoring.load-tab`：React 使用本机回环 HTTP 加载器，GPUI 读取本地文件。消费方测试覆盖带 `key` 的子组件保留、恢复执行后读取 Context、业务错误、取消与请求被取代。
 
 Vue 3、Vue 2.6 和 Web Components 遇到任务、Context 或创建时动作会拒绝编译并给出原因。应用专属的 extern 可以只声明一部分目标，缺少绑定时必须明确失败；这不豁免官方可移植原型库在五个目标上的实现义务。
 

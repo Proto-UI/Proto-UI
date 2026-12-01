@@ -6,7 +6,7 @@ import { emitValueBehavior, invoke, type Environment } from '../typescript/behav
 import { hostEvent, refuseLowering, type SegmentTarget } from '../typescript/module.ts';
 import type { TsProgram } from '../typescript/program.ts';
 import { printSegment, type SegmentHost } from '../typescript/segments.ts';
-import { hasInputs, publicParameters } from '../typescript/surface.ts';
+import { hasInputs, publicParameters, readAppearanceInput, readHostInput } from '../typescript/surface.ts';
 import type { TsHost } from '../typescript/unit.ts';
 import { inputsType, propOptions, publicTypes, type StyleType } from '../vue/common.ts';
 
@@ -64,6 +64,17 @@ const statement = (expression: ts.Expression) => f.createExpressionStatement(exp
 // Vue 2 takes a style object of CSS property names.
 const styleObject: StyleType = () => typeRef('Partial', typeRef('CSSStyleDeclaration'));
 
+/** Vue 2's primitive setter uses ===, which would drop a +0/-0 transition.
+ * Only written numeric fields need a frozen carrier in native reactive data. */
+function numericCell(plan: OptionsPlan, field: string): boolean {
+  return plan.program.written.has(field) && plan.program.fields.get(field)!.type === 'number';
+}
+
+function fieldValue(plan: OptionsPlan, field: string, instance: () => ts.Expression = self): ts.Expression {
+  const value = member(instance(), plan.members.get(field)!);
+  return numericCell(plan, field) ? member(value, 'value') : value;
+}
+
 /** Reads on the instance: inputs from the accepted snapshot, state from `data`. */
 function onInstance(plan: OptionsPlan, instance: () => ts.Expression = self): Environment {
   const { program } = plan;
@@ -71,17 +82,24 @@ function onInstance(plan: OptionsPlan, instance: () => ts.Expression = self): En
     inputs: id('$inputs'),
     read(binding) {
       const prop = program.props.get(binding);
-      return prop ? member(id('$inputs'), prop.name) : member(instance(), plan.members.get(binding)!);
+      return prop ? member(id('$inputs'), prop.name) : fieldValue(plan, binding, instance);
     },
   };
 }
 
 function segmentHost(plan: OptionsPlan): SegmentHost {
   return {
-    field: field => member(self(), plan.members.get(field)!),
+    field: field => fieldValue(plan, field),
     // Vue compares a data property by identity and notifies its readers.
     notifies: () => true,
-    write: (field, value) => [statement(f.createAssignment(member(self(), plan.members.get(field)!), value))],
+    write(field, value) {
+      const target = member(self(), plan.members.get(field)!);
+      if (!numericCell(plan, field)) return [statement(f.createAssignment(target, value))];
+      const next = id(plan.program.names.take('nextValue'));
+      const changed = f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, call(member(id('Object'), 'is'), fieldValue(plan, field), next));
+      const cell = call(member(id('Object'), 'freeze'), object([property('value', next)]));
+      return [constDecl(next.text, value), f.createIfStatement(changed, statement(f.createAssignment(target, cell)))];
+    },
     // Vue reports a listener's failure through its own error handler.
     emit(signal, value) {
       return [statement(call(member(self(), '$emit'), str(hostEvent(plan.program, signal)), value)), f.createReturnStatement()];
@@ -152,11 +170,9 @@ function component(plan: OptionsPlan): ts.Statement[] {
   // Inside `data` Vue types `this` as the props alone, which is all the snapshot reads.
   const items: ts.ObjectLiteralElementLike[] = ir.props.map(prop => {
     const raw = member(self(), prop.name);
-    if (program.data.presence(prop.type) === undefined) return property(prop.name, raw);
-    const absent = f.createBinaryExpression(raw, ts.SyntaxKind.EqualsEqualsEqualsToken, id('undefined'));
-    return property(prop.name, f.createConditionalExpression(absent, undefined, program.use('omittedInput'), undefined, call(program.use('presentInput'), raw)));
+    return property(prop.name, readHostInput(program, prop, raw));
   });
-  if (ir.projections.length) items.push(property('appearance', member(self(), 'appearance')));
+  if (ir.projections.length) items.push(property('appearance', readAppearanceInput(program, member(self(), 'appearance'))));
   const read = f.createArrowFunction(undefined, undefined, [], snapshot ? typeRef(program.inputsType) : undefined, undefined, f.createParenthesizedExpression(object(items)));
   const published = !snapshot ? arrow([], id('undefined')) : program.fixed.length ? call(program.use('acceptedInputs'), read, id(program.checkFixed)) : read;
   const lease = f.createNewExpression(program.use('LiveInputs'), [snapshot ? typeRef(program.inputsType) : f.createKeywordTypeNode(ts.SyntaxKind.UndefinedKeyword)], [published]);
@@ -170,7 +186,9 @@ function component(plan: OptionsPlan): ts.Statement[] {
     data.push(atSource(constDecl(local, invoke(program.functions.get(init)!, [], initial)), binding.source));
     locals.set(binding.id, local);
     const name = plan.members.get(binding.id)!;
-    held.push(name === local ? f.createShorthandPropertyAssignment(local) : property(name, id(local)));
+    held.push(numericCell(plan, binding.id)
+      ? property(name, call(member(id('Object'), 'freeze'), object([property('value', f.createAsExpression(id(local), program.data.type(binding.type)))])))
+      : name === local ? f.createShorthandPropertyAssignment(local) : property(name, id(local)));
   }
   data.push(f.createReturnStatement(object(held)));
   options.push(method('data', [], undefined, data));
