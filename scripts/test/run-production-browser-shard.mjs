@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import process from 'node:process';
 import {
   corepackInvocation,
+  LIQUID_ELEVATION_PRODUCTION_SUITE,
   OPT_IN_PRODUCTION_BROWSER_OWNERS,
   PRODUCTION_BOOTSTRAP_NAVBAR_SUITE,
   PRODUCTION_BROWSER_SUITES,
@@ -22,6 +23,7 @@ export function selectProductionBrowserShard(shardIndex, shardTotal) {
     (suite, index) =>
       index % shardTotal === shardIndex - 1 &&
       suite !== PRODUCTION_BOOTSTRAP_NAVBAR_SUITE &&
+      suite !== LIQUID_ELEVATION_PRODUCTION_SUITE &&
       !Object.hasOwn(OPT_IN_PRODUCTION_BROWSER_OWNERS, suite)
   );
 }

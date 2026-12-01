@@ -251,6 +251,9 @@ export const PRODUCTION_BROWSER_SUITES = Object.freeze([
   'packages/web-conformance/test/select-group.browser.test.ts',
 ]);
 
+export const LIQUID_ELEVATION_PRODUCTION_SUITE =
+  'apps/www/src/content/docs/zh-cn/liquid-elevation-control.browser.test.ts';
+
 export const PRODUCTION_BOOTSTRAP_NAVBAR_SUITE =
   'apps/www/src/content/docs/zh-cn/bootstrap-navbar.browser.test.ts';
 

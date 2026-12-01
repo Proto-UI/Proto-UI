@@ -1899,6 +1899,7 @@ it('default and opt-in owners route every production browser suite exactly once'
   const { selectProductionBrowserShard } = await import('./run-production-browser-shard.mjs');
   const sharded = [1, 2, 3, 4].flatMap((index) => selectProductionBrowserShard(index, 4));
   const searchSuite = 'apps/www/src/content/docs/zh-cn/site-search-production.browser.test.ts';
+  const elevation = 'apps/www/src/content/docs/zh-cn/liquid-elevation-control.browser.test.ts';
   const prominentTint =
     'apps/www/src/content/docs/zh-cn/demo-liquid-glass-prominent-tint.browser.test.ts';
   const optIn = '.github/workflows/ci-prominent-tint.yml';
@@ -1942,6 +1943,7 @@ it('default and opt-in owners route every production browser suite exactly once'
       searchSuite,
       prominentTint,
       controls,
+      elevation,
       'apps/www/src/content/docs/zh-cn/bootstrap-navbar.browser.test.ts',
     ].sort(),
     [...PRODUCTION_BROWSER_SUITES].sort()
@@ -1949,6 +1951,17 @@ it('default and opt-in owners route every production browser suite exactly once'
   const cycle = YAML.parse(readFileSync('.github/workflows/ci-production-suites.yml', 'utf8'));
   assert.ok(cycle.jobs['production-browser']);
   assert.ok(cycle.jobs['production-search']);
+  const experiment = cycle.jobs['production-liquid-elevation'];
+  const build = experiment.steps.find((step) => step.name?.startsWith('Build isolated'));
+  const run = experiment.steps.find((step) => step.name?.startsWith('Run six'));
+  const archive = experiment.steps.find((step) => step.uses?.startsWith('actions/upload-artifact'));
+  assert.ok(build.run.includes('experiments/liquid-elevation-control'));
+  assert.equal(run.env.PUI_LIQUID_CONTROL_DIST, build.env.PUI_LIQUID_CONTROL_DIST);
+  assert.ok(run.env.PUI_LIQUID_CONTROL_EVIDENCE_DIR.endsWith('/evidence'));
+  assert.ok(run.run.includes(elevation));
+  assert.ok(run.run.includes('assert.equal(report.numPassedTests, 6)'));
+  assert.equal(archive.if, 'always()');
+  assert.ok(archive.with.name.includes('CANDIDATE_SHA'));
   const navbar = 'apps/www/src/content/docs/zh-cn/bootstrap-navbar.browser.test.ts';
   const owner = '.github/workflows/ci-bootstrap-navbar.yml';
   assert.equal(PRODUCTION_BROWSER_OWNERS[navbar], owner);
