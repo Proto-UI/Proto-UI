@@ -109,10 +109,9 @@ export async function loadCliConfig(
   return { config, paths };
 }
 
-export async function saveCliConfig(cwd: string, config: CliConfig): Promise<ConfigPaths> {
-  const paths = resolveConfigPaths(cwd, config.rootDir ?? DEFAULT_ROOT_DIR);
+export async function saveCliConfig(paths: ConfigPaths, config: CliConfig): Promise<ConfigPaths> {
   await ensureDir(paths.rootAbs);
-  await writeJsonFile(paths.configPath, config);
+  await writeJsonFile(paths.configPath, { ...config, rootDir: paths.rootDir });
   return paths;
 }
 

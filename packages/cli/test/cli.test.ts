@@ -1368,6 +1368,81 @@ describe('@proto.ui/cli', () => {
     }
   });
 
+  it('appends facades in the explicitly selected workspace after copying its config', async () => {
+    const cwd = await createTempProject('pui-cli-copied-workspace', {
+      name: 'pui-cli-copied-workspace',
+      private: true,
+    });
+    try {
+      const stylesDir = 'custom/styles';
+      expect(
+        runCli(cwd, ['init', '--no-interactive', '--no-styles', '--styles-dir', stylesDir]).status
+      ).toBe(0);
+      const add = (component: string, ...args: string[]) =>
+        runCli(cwd, ['add', 'wc', component, '--no-install', ...args]);
+      expect(add('shadcn-button').status).toBe(0);
+
+      const originalRoot = path.join(cwd, 'proto-ui');
+      const rootDir = './generated/../custom-kit';
+      const selectedRoot = path.resolve(cwd, rootDir);
+      await fs.cp(originalRoot, selectedRoot, { recursive: true });
+      const original = ['config.json', 'components/index.js', 'components/wc/index.js'];
+      const readOriginal = () =>
+        Promise.all(original.map((file) => fs.readFile(path.join(originalRoot, file), 'utf8')));
+      const before = await readOriginal();
+      const stylePath = path.join(cwd, stylesDir, 'app.css');
+      await fs.mkdir(path.dirname(stylePath), { recursive: true });
+      await fs.writeFile(stylePath, '/* application stylesheet */\n');
+
+      expect(add('shadcn-switch', '--root-dir', rootDir).status).toBe(0);
+      expect(add('shadcn-card', '--root-dir', rootDir).status).toBe(0);
+
+      await expect(readOriginal()).resolves.toEqual(before);
+      const config = JSON.parse(await fs.readFile(path.join(selectedRoot, 'config.json'), 'utf8'));
+      expect(config).toMatchObject({
+        rootDir,
+        stylesDir,
+        styles: { enabled: false, preset: null },
+        components: { wc: ['shadcn-button', 'shadcn-card', 'shadcn-switch'] },
+      });
+      const facade = await fs.readFile(path.join(selectedRoot, 'components/index.js'), 'utf8');
+      expect(facade).toContain('ShadcnSwitchRootElement');
+      expect(facade).toContain('ShadcnCardRootElement');
+      await expect(fs.readFile(stylePath, 'utf8')).resolves.toBe('/* application stylesheet */\n');
+      await expect(fs.stat(path.join(selectedRoot, stylesDir))).rejects.toMatchObject({
+        code: 'ENOENT',
+      });
+    } finally {
+      await fs.rm(cwd, { recursive: true, force: true });
+    }
+  });
+
+  it.each([null, undefined])(
+    'persists the default workspace when rootDir is %s',
+    async (rootDir) => {
+      const cwd = await createTempProject('pui-cli-default-workspace', {
+        name: 'pui-cli-default-workspace',
+        private: true,
+      });
+      try {
+        expect(runCli(cwd, ['init', '--no-interactive', '--no-styles']).status).toBe(0);
+        const configPath = path.join(cwd, 'proto-ui/config.json');
+        const config = JSON.parse(await fs.readFile(configPath, 'utf8'));
+        await fs.writeFile(configPath, JSON.stringify({ ...config, rootDir }));
+        expect(runCli(cwd, ['add', 'wc', 'shadcn-button', '--no-install']).status).toBe(0);
+        expect(JSON.parse(await fs.readFile(configPath, 'utf8'))).toMatchObject({
+          rootDir: './proto-ui',
+          components: { wc: ['shadcn-button'] },
+        });
+        await expect(fs.stat(path.join(cwd, 'config.json'))).rejects.toMatchObject({
+          code: 'ENOENT',
+        });
+      } finally {
+        await fs.rm(cwd, { recursive: true, force: true });
+      }
+    }
+  );
+
   it('allows Brutalist add with styles disabled and emits an actionable ownership note', async () => {
     const cwd = await createTempProject('pui-cli-brutalist-styles-disabled', {
       name: 'pui-cli-brutalist-styles-disabled',

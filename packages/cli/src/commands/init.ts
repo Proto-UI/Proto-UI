@@ -68,7 +68,7 @@ export async function runInitCommand(argv: string[]): Promise<void> {
   await ensureDir(paths.componentsDir);
   await ensureDir(paths.adaptersDir);
   await ensureDir(paths.prototypesDir);
-  await saveCliConfig(cwd, mergedConfig);
+  await saveCliConfig(paths, mergedConfig);
 
   console.log(`[proto-ui] init: wrote ${relativeToCwd(paths.configPath, cwd)}`);
   console.log(
