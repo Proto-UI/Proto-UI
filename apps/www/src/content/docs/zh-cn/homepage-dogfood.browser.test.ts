@@ -361,6 +361,7 @@ describe.sequential('Homepage end-to-end dogfood boundary', () => {
                 y: bounds.y,
                 width: bounds.width,
                 height: bounds.height,
+                layoutHeight: Number.parseFloat(getComputedStyle(control).height),
                 bottom: bounds.bottom,
                 fullValueVisible: value.scrollWidth <= value.clientWidth + 1,
               };
@@ -393,7 +394,9 @@ describe.sequential('Homepage end-to-end dogfood boundary', () => {
           expect(await control.getAttribute('aria-expanded')).toBe('false');
         }
         for (const preference of geometry.preferences) {
-          expect(preference.height).toBeGreaterThanOrEqual(44);
+          expect(preference.layoutHeight).toBeGreaterThanOrEqual(44);
+          // The translated panel can leave floating-point residue in the DOMRect.
+          expect(preference.height).toBeGreaterThanOrEqual(44 - 0.0005);
           expect(preference.width, 'minimum native touch target').toBeGreaterThanOrEqual(44);
           expect(preference.fullValueVisible).toBe(true);
           expect(preference.bottom).toBeLessThanOrEqual(geometry.panel.bottom + 1);
