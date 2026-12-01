@@ -1,0 +1,98 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ledger_probe/ledger.dart';
+import 'package:ledger_probe/proto_support.dart';
+
+void main() {
+  testWidgets('the generated ledger replays the shared trace', (tester) async {
+    final trace =
+        jsonDecode(File('test/ledger_trace.json').readAsStringSync())
+            as Map<String, dynamic>;
+    var props = Map<String, dynamic>.from(trace['props'] as Map);
+    final key = GlobalKey<LedgerState>();
+    final events = <List<Object?>>[];
+    var reenter = false;
+
+    Widget host() => Directionality(
+      textDirection: TextDirection.ltr,
+      child: Ledger(
+        key: key,
+        allowed: props['allowed'] as String,
+        next: props['next'] as String,
+        locked: props['locked'] as bool,
+        initial: props['initial'] as String,
+        onChanged: (value) {
+          final current = key.currentState!;
+          // A listener reads what the segment published, before Flutter builds.
+          events.add(['changed', value, current.value, current.count]);
+          if (!reenter) return;
+          reenter = false;
+          final nested = current.silent();
+          events.add(['nested', nested.status, current.count]);
+        },
+      ),
+    );
+
+    Map<String, Object?> observe([List<Object?>? result]) {
+      final current = key.currentState!;
+      final press = tester.widget<GestureDetector>(find.byType(GestureDetector));
+      return {
+        if (result != null) 'result': result,
+        'value': current.value,
+        'count': current.count,
+        'text': tester.widget<Text>(find.byType(Text)).data,
+        'tone': tester
+            .widget<TokenStyle>(find.byType(TokenStyle))
+            .tokens
+            .join(' '),
+        'disabled': press.onTap == null,
+        'events': [
+          for (final event in events) [...event],
+        ],
+      };
+    }
+
+    await tester.pumpWidget(host());
+    final seen = <Object?>[];
+    for (final step in trace['steps'] as List) {
+      final [kind as String, ...rest] = step as List;
+      switch (kind) {
+        case 'snapshot':
+          seen.add(observe());
+        case 'props':
+          props = {...props, ...(rest[0] as Map<String, dynamic>)};
+          await tester.pumpWidget(host());
+          seen.add(null);
+        case 'reenter':
+          reenter = true;
+          seen.add(null);
+        case 'click':
+          await tester.tap(find.byType(GestureDetector), warnIfMissed: false);
+          await tester.pump();
+          seen.add(observe());
+        case 'call':
+          final current = key.currentState!;
+          final outcome = switch (rest[0] as String) {
+            'apply' => current.apply(),
+            'bump' => current.bump(),
+            'reset' => current.reset(),
+            'silent' => current.silent(),
+            'guarded' => current.guarded(),
+            'rename' => current.rename(rest[1] as String),
+            final other => throw ArgumentError(other),
+          };
+          final result = outcome is ActionFailed
+              ? [outcome.status, outcome.reason]
+              : [outcome.status];
+          await tester.pump();
+          seen.add(observe(result));
+        default:
+          throw ArgumentError(kind);
+      }
+    }
+    File('test/ledger_seen.json').writeAsStringSync(jsonEncode(seen));
+  });
+}

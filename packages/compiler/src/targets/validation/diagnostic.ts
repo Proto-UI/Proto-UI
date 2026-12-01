@@ -1,5 +1,4 @@
 import type { SourceSpan, ValueType } from '../component-ir.ts';
-import type { ProtoTarget } from '../../frontend/types.ts';
 
 const categories = {
   'extern-unbound': 'extern-unbound',
@@ -71,7 +70,7 @@ export function reject(
 }
 
 export function unsupportedHostName(
-  target: ProtoTarget,
+  target: string,
   name: string,
   source: SourceSpan,
   constraint: string,
