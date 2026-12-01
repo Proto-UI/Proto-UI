@@ -56,15 +56,20 @@ describe('source-aligned Brutalist style closure', () => {
     const root = path.resolve('packages/prototypes/brutalist/src');
     const ordinary: string[] = [];
     // Each collection owns a complete source graph. Keep only one graph live
-    // while preserving every family directory and the original assertions.
+    // as each family is checked.
     for (const entry of readdirSync(root, { withFileTypes: true })) {
-      if (entry.isDirectory() && entry.name !== 'text')
-        ordinary.push(...(await collectProtoStyleTokens(path.join(root, entry.name))));
+      if (!entry.isDirectory() || entry.name === 'text') continue;
+      const tokens = await collectProtoStyleTokens(path.join(root, entry.name));
+      if (entry.name === 'progress' || entry.name === 'meter')
+        expect(tokens, entry.name).not.toContain('uppercase');
+      if (['autocomplete', 'combobox', 'command'].includes(entry.name))
+        expect(tokens, entry.name).toContain('uppercase');
+      ordinary.push(...tokens);
     }
     expect(ordinary).not.toContain('font-mono');
-    // Current Progress and Meter labels preserve consumer-authored casing.
-    expect(ordinary).not.toContain('uppercase');
-    expect(BRUTALIST_STYLE_TOKENS).not.toContain('uppercase');
+    expect(renderProtoStyleTokenCss(BRUTALIST_STYLE_TOKENS)).toContain(
+      ':where([data-pui-style~="uppercase"]) {\n    text-transform: uppercase;\n  }'
+    );
     expect(BRUTALIST_THEME.light.main).toBe('#5294ff');
     // Per-directory source scans across the whole family exceed the 5s
     // default since the multi-profile sources landed.

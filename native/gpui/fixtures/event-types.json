@@ -42,6 +42,7 @@
     "ArrowLeft",
     "ArrowRight",
     "ArrowUp",
+    "Backspace",
     "ContextMenu",
     "End",
     "Enter",
@@ -79,6 +80,6 @@
     "optional": 13,
     "accepted": 12,
     "rejected": 5,
-    "comparedKeys": 15
+    "comparedKeys": 16
   }
 }

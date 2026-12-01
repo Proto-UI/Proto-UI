@@ -339,6 +339,7 @@ export function createPeerSession(args: PeerSessionArgs): PeerSession {
           } as const)
         : ({ kind: 'content' } as const)
       : undefined;
+    const hidden = snapshot.tree?.hidden;
     return {
       semanticObjectId: a11yIdOf(snapshot.objectRef),
       // Relations name their targets by this id; an empty one names nothing.
@@ -353,6 +354,7 @@ export function createPeerSession(args: PeerSessionArgs): PeerSession {
         ])
       ),
       relations,
+      ...(hidden !== undefined ? { tree: { hidden } } : {}),
       ...(snapshot.level !== undefined ? { level: snapshot.level } : {}),
     };
   };

@@ -10,6 +10,9 @@ import brutalistButton from '@proto.ui/prototypes-brutalist/button';
 import { styleScope } from '@proto.ui/prototypes-shadcn/style-scope';
 import type { Prototype } from '@proto.ui/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import basicInvoiceDemo from '../../content/docs/demo_components/data-table/demo-shadcn-data-table-basic.demo';
+import filteringInvoiceDemo from '../../content/docs/demo_components/data-table/demo-shadcn-data-table-filtering.demo';
+import paginationInvoiceDemo from '../../content/docs/demo_components/data-table/demo-shadcn-data-table-pagination.demo';
 import baseDemo from '../../content/docs/zh-cn/demo-base-data-table-recipes.demo';
 import shadcnDemo from '../../content/docs/zh-cn/demo-shadcn-data-table-recipes.demo';
 import brutalistDemo from '../../content/docs/zh-cn/demo-brutalist-data-table-recipes.demo';
@@ -63,6 +66,20 @@ const cleanups: Array<() => void | Promise<void>> = [];
 afterEach(async () => {
   for (const cleanup of cleanups.splice(0).reverse()) await cleanup();
   document.body.replaceChildren();
+});
+
+it('keeps shared invoice recipes renderable after opening the Vue 2 filtering preview', async () => {
+  for (const [runtime, demo] of [
+    ['vue2', filteringInvoiceDemo],
+    ['wc', basicInvoiceDemo],
+    ['wc', paginationInvoiceDemo],
+  ] as const) {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const view = await renderDemo({ runtime, host, demo });
+    cleanups.push(() => view.destroy());
+    await vi.waitFor(() => expect(host.textContent).toContain('INV001'));
+  }
 });
 for (const [family, demo] of Object.entries({
   base: baseDemo,
