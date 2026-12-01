@@ -9,7 +9,11 @@ import { build } from 'esbuild';
 import { chromium } from 'playwright-core';
 import ts from 'typescript';
 import { emitWebComponents } from '@proto.ui/compiler/targets/web-components';
-import { authoredSource, authoredTransitionSource } from './fixtures/authoring-source.mjs';
+import {
+  authoredCreatedSource,
+  authoredSource,
+  authoredTransitionSource,
+} from './fixtures/authoring-source.mjs';
 import { assertTransitionTaskLifetime } from './fixtures/authored-transition-task-host.mjs';
 import {
   controlledSelection,
@@ -58,6 +62,12 @@ test('Web Components print resolved segments on private fields and observe the s
     { encoding: 'utf8' }
   );
   assert.equal(reflectBadge.status, 0, reflectBadge.stderr);
+  const created = authoredCreatedSource();
+  assert.equal(created.status, 'produced', JSON.stringify(created.diagnostics));
+  await writeFile(
+    path.join(directory, 'SynchronousCreated.ts'),
+    emitWebComponents(created.component)
+  );
   const transition = authoredTransitionSource();
   assert.equal(transition.status, 'produced', JSON.stringify(transition.diagnostics));
   await writeFile(
@@ -150,6 +160,24 @@ test('Web Components print resolved segments on private fields and observe the s
   await t.test('ordered signals observe committed state before a queued reentry', () =>
     assertOrderedLedger(page)
   );
+  await t.test('Web Components run authored creation actions in order per owner', async () => {
+    const actual = await page.evaluate(() => window.ledgerTrace.creationActions());
+    const events = (seed) => [
+      { before: seed, after: 'ready', phase: 'ready', view: seed },
+      { before: 'ready', after: 'settled', phase: 'settled', view: seed },
+    ];
+    const first = { phase: 'settled', view: 'settled', events: events('first input') };
+    assert.deepEqual(actual, {
+      first,
+      moved: first,
+      reconnected: {
+        phase: 'settled',
+        view: 'settled',
+        events: [...first.events, ...events('replacement input')],
+      },
+    });
+    assert.deepEqual(errors, []);
+  });
   await t.test('CLI-generated Web Components keep typed inputs across native upgrade', async () => {
     const { detachedOwn, first, later } = await page.evaluate(() =>
       window.ledgerTrace.propertyUpgrade()
