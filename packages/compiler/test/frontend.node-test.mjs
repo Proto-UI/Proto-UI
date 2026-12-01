@@ -198,10 +198,40 @@ test('number arithmetic and same-domain equality are distinct from implicit conv
   assert.equal(result.sourceValid, false);
 });
 
-test('overlapping union equality is not prohibited solely because it uses ==', (t) => {
+test('== and != are admitted only where both operands have one common scalar type', (t) => {
+  const f = fixture(t, {
+    'entry.ts': `
+      declare const n: number; declare const text: string; declare const flag: boolean;
+      declare const a: string | number; declare const b: string | number;
+      export const sameNumber = n == n;
+      export const differentText = text != 'x';
+      export const sameFlag = flag == true;
+      export const overlapping = a == b;
+      export const mixed = a != n;
+      export const absent = text == null;
+    `,
+  });
+  const result = f.analyze();
+  const coercions = errors(result, 'proto/no-implicit-coercion');
+  assert.deepEqual(
+    coercions.map((item) => item.location.line),
+    [7, 8, 9]
+  );
+  for (const diagnostic of coercions) {
+    assert.equal(diagnostic.code, 'PUI_IMPLICIT_COERCION');
+    assert.deepEqual(diagnostic.criterion, [
+      'C-COMPILER-FOUNDATION-0001-VALUES',
+      'C-COMPILER-FOUNDATION-0001-EQUALITY',
+    ]);
+    assert.match(diagnostic.message, /one common scalar type/);
+  }
+  assert.equal(result.sourceValid, false);
+});
+
+test('strict equality across scalar types is defined and awaits lowering instead of being rejected', (t) => {
   const f = fixture(t, {
     'entry.ts':
-      'declare const a: string | number; declare const b: string | number; export const same = a == b;',
+      'declare const a: string | number; declare const b: string | number; export const same = a === b;',
   });
   const result = f.analyze();
   assert.deepEqual(errors(result, 'proto/no-implicit-coercion'), []);

@@ -51,7 +51,7 @@ cases:
     title: Diagnose implicit conversions without a spelling-only equality ban
     covers: [C-COMPILER-LINT-0001-RULE-COERCION, C-COMPILER-LINT-0001-LANGUAGE-AUTHORITY]
     expectation: >-
-      Numeric addition and a language-defined equality operation on compatible numeric operands are accepted by this rule. Mixed number/string addition that depends on implicit conversion produces proto/no-implicit-coercion with both operand types and the governing VALUES criterion. An equality spelling admitted by the selected authoring definition is lowered to its Proto semantics rather than rejected solely for containing == or emitted with JavaScript coercion.
+      Numeric addition, and == or != between two operands of one scalar type, are accepted by this rule and mean === and !==. Mixed number/string addition that depends on implicit conversion produces proto/no-implicit-coercion with both operand types and the governing VALUES criterion. == between two operands typed string | number, and == between text and null, produce the same rule with the EQUALITY criterion and both operand types, because JavaScript would convert them under the Adapter; the diagnostic names the strict operator without rewriting the source. === between operands of different scalar types is not reported by this rule.
 
 
   - id: T-COMPILER-LINT-0001-CASE-TEXT
@@ -189,4 +189,8 @@ revisions:
   - version: 0.4.0
     change: revised
     summary: Add the persistent-capture case for proto/persistent-capture-state and the composite-value case for proto/composite-value-semantics.
+  - version: 0.4.0
+    change: revised
+    breaking: true
+    summary: Replace the admitted-equality expectation in CASE-COERCION with the foundation's == and != operand rule.
 tags: [compiler, lint, diagnostics, migration, conformance]

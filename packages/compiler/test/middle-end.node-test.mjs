@@ -1,0 +1,279 @@
+import assert from 'node:assert/strict';
+import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import test from 'node:test';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { createProtoProgram } from '@proto.ui/compiler/frontend';
+import {
+  CAPABILITIES,
+  TARGETS,
+  lower,
+  simplifyControlFlow,
+  structureBehavior,
+} from '@proto.ui/compiler/middle';
+import { AUTHORING_DECLARATIONS, produceComponentIR } from '@proto.ui/compiler/producer';
+import { emitReact } from '@proto.ui/compiler/targets/react';
+import { validateComponent } from '@proto.ui/compiler/targets/validate';
+import { controlledSelection, readonlyBadge, resumedFailure } from './fixtures/backend-programs.ts';
+
+const require = createRequire(import.meta.url);
+const compiler = fileURLToPath(new URL('../', import.meta.url));
+
+async function produce(t, source) {
+  const root = await mkdtemp(path.join(tmpdir(), 'proto-middle-end-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await writeFile(path.join(root, 'package.json'), JSON.stringify({ type: 'module' }));
+  await mkdir(path.join(root, 'node_modules/@proto.ui'), { recursive: true });
+  await symlink(compiler, path.join(root, 'node_modules/@proto.ui/compiler'), 'dir');
+  for (const name of ['react', 'react-dom']) {
+    await symlink(
+      path.dirname(require.resolve(`${name}/package.json`)),
+      path.join(root, 'node_modules', name),
+      'dir'
+    );
+  }
+  await writeFile(path.join(root, 'entry.ts'), source);
+  const program = createProtoProgram({
+    currentDirectory: root,
+    rootNames: ['entry.ts'],
+    compilerOptions: { paths: { '@proto.ui/core/authoring': [AUTHORING_DECLARATIONS] } },
+  });
+  const result = produceComponentIR(program, { fileName: 'entry.ts', publicName: 'Panel' });
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  return {
+    ir: result.component,
+    async render(name, options, props) {
+      const target = path.join(root, name);
+      await writeFile(target, emitReact(result.component, options));
+      const { Panel } = await import(pathToFileURL(target).href);
+      return renderToStaticMarkup(createElement(Panel, props));
+    },
+  };
+}
+
+const chip = `
+  import { definePrototype, tw } from '@proto.ui/core/authoring';
+  type Level = { kind: 'idle' } | { kind: 'busy'; label: string };
+  function chipStyle(tone: string) {
+    if (tone === 'online') return tw('chip chip-online');
+    if (tone === 'away') return tw('chip chip-away');
+    return tw('chip');
+  }
+  function levelOf(label: string): Level {
+    if (label === '') return { kind: 'idle' };
+    return { kind: 'busy', label };
+  }
+  function describe(level: Level, fallback: string): string {
+    switch (level.kind) {
+      case 'idle': return fallback;
+      case 'busy': return level.label;
+    }
+  }
+  export default definePrototype({ name: 'chip', setup(def) {
+    const props = def.props.define({
+      label: { type: 'string', default: '' },
+      tone: { type: 'string', default: 'offline' },
+      fallback: { type: 'string', default: 'Idle' },
+    });
+    const style = def.derive('style', read => chipStyle(read.get(props.tone)));
+    const text = def.derive('text', read => describe(levelOf(read.get(props.label)), read.get(props.fallback)));
+    return view => view.el('span', { style: view.get(style) }, [view.get(text)]);
+  } });`;
+
+const toggle = `
+  import { definePrototype } from '@proto.ui/core/authoring';
+  export default definePrototype({ name: 'toggle', setup(def) {
+    const props = def.props.define({
+      active: { type: 'boolean', optional: true, controlMode: 'fixed-instance' },
+      defaultActive: { type: 'boolean', default: false },
+      disabled: { type: 'boolean', default: false },
+    });
+    const local = def.state.define<boolean>('local', { initialize: read => read.get(props.defaultActive) });
+    const active = def.derive('active', read => {
+      const input = read.get(props.active);
+      return input.kind === 'present' ? input.value : read.get(local);
+    });
+    const change = def.expose.event<{ active: boolean }>('activeChange');
+    const activate = def.action('activate', run => {
+      if (run.get(props.disabled)) return;
+      const next = !run.get(active);
+      if (run.get(props.active).kind === 'omitted') run.set(local, next);
+      run.emit(change, { active: next });
+    });
+    def.expose.action('activate', activate);
+    def.event.on('press.commit', activate);
+    return view => view.el('button', {}, [view.get(active) ? 'On' : 'Off']);
+  } });`;
+
+const banner = `
+  import { definePrototype } from '@proto.ui/core/authoring';
+  function banner(a: string, b: string, c: string): string {
+    return a + ' / ' + b + ' / ' + c + ' / ' + a;
+  }
+  function shout(a: string): string { return a + '!'; }
+  export default definePrototype({ name: 'banner', setup(def) {
+    const props = def.props.define({
+      first: { type: 'string', default: '' },
+      second: { type: 'string', default: '' },
+    });
+    const forward = def.derive('forward', read =>
+      banner(read.get(props.first), read.get(props.second), shout(read.get(props.first))));
+    const backward = def.derive('backward', read =>
+      banner(read.get(props.second), read.get(props.first), shout(read.get(props.second))));
+    return view => view.el('span', {}, [view.get(forward), view.get(backward)]);
+  } });`;
+
+const names = (body) => body.behaviors.map((fn) => fn.binding.name);
+const callsTo = (body, name) => {
+  const target = body.behaviors.find((fn) => fn.binding.name === name)?.binding.id;
+  return (
+    JSON.stringify(body.behaviors).split(`"kind":"call","fn":${JSON.stringify(target)}`).length - 1
+  );
+};
+
+test('normalization inlines a call chain and drops what nothing reaches, as valid IR for every backend', async (t) => {
+  const { ir } = await produce(t, chip);
+  const snapshot = JSON.stringify(ir);
+  // The Rust generator consumes only the normalized semantic IR.
+  const lowered = lower(ir, TARGETS.gpui);
+  assert.deepEqual(lowered.applied, ['inline-expression-calls', 'drop-unreached-behaviors']);
+  assert.ok(lowered.ir.behaviors.length < ir.behaviors.length);
+  assert.equal(names(lowered.ir).filter((name) => name === 'chipStyle').length, 1);
+  assert.equal(
+    lowered.behaviors.get(ir.id).get(lowered.ir.behaviors[0].binding.id).structured,
+    undefined
+  );
+  assert.doesNotThrow(() => validateComponent(lowered.ir));
+  // A pass returns new IR; the authored IR stays what the producer made.
+  assert.equal(JSON.stringify(ir), snapshot);
+  const reference = lower(ir, TARGETS.gpui, { reference: true });
+  assert.deepEqual(reference.applied, []);
+  assert.equal(reference.ir, ir);
+
+  // A short helper prints at its uses. A long one keeps the name its author gave
+  // it, however often it is called.
+  const authored = (await produce(t, banner)).ir;
+  assert.equal(callsTo(authored, 'banner'), 2);
+  const kept = lower(authored, TARGETS.gpui).ir;
+  assert.equal(callsTo(kept, 'banner'), 2);
+  assert.ok(names(authored).includes('shout'));
+  assert.ok(!names(kept).includes('shout'));
+});
+
+test('control-flow simplification folds a literal branch and merges the block it leaves behind', async (t) => {
+  const { ir } = await produce(t, chip);
+  const index = ir.behaviors.findIndex((fn) => fn.binding.name === 'chipStyle');
+  const original = ir.behaviors[index];
+  const entry = original.blocks.find((block) => block.id === original.entry);
+  assert.equal(entry.end.kind, 'branch');
+  const forced = {
+    ...original,
+    blocks: original.blocks.map((block) =>
+      block === entry
+        ? { ...block, end: { ...entry.end, condition: { kind: 'bool', value: true } } }
+        : block
+    ),
+  };
+  const behaviors = ir.behaviors.map((fn, i) => (i === index ? forced : fn));
+  const simplified = simplifyControlFlow({ ...ir, behaviors });
+  const result = simplified.behaviors[index];
+  assert.equal(result.blocks.length, 1);
+  assert.equal(result.blocks[0].end.kind, 'return');
+  assert.doesNotThrow(() => validateComponent(simplified));
+});
+
+test('structuring recovers early returns and a match, and removes copies that only crossed a block', async (t) => {
+  const { ir } = await produce(t, toggle);
+  const kinds = (statements) => statements.map((item) => item.kind);
+  const activate = structureBehavior(ir.behaviors.find((fn) => fn.phase === 'action'));
+  assert.deepEqual(activate.joins, []);
+  assert.deepEqual(kinds(activate.statements), ['if', 'let', 'if', 'emit']);
+  assert.deepEqual(kinds(activate.statements[0].then), ['return']);
+  assert.deepEqual(kinds(activate.statements[2].then), ['write']);
+  assert.deepEqual(activate.statements[2].else, []);
+
+  const chipIr = (await produce(t, chip)).ir;
+  const describe = structureBehavior(chipIr.behaviors.find((fn) => fn.binding.name === 'describe'));
+  assert.deepEqual(kinds(describe.statements), ['match']);
+  // Arms keep the order of the IR's match, which is canonical and not the author's.
+  assert.deepEqual(
+    Object.fromEntries(describe.statements[0].cases.map((arm) => [arm.tag, kinds(arm.body)])),
+    { idle: ['return'], busy: ['return'] }
+  );
+
+  // Falling back to the block form is silent in the output, so it is loud here:
+  // every behavior that does not suspend structures, and a suspending one waits
+  // for task structuring.
+  const forms = ['structured-bodies'];
+  for (const component of [ir, chipIr, controlledSelection(), readonlyBadge(), resumedFailure()]) {
+    const lowered = lower(component, TARGETS.react, { forms });
+    for (const body of [lowered.ir, ...lowered.ir.components]) {
+      for (const fn of body.behaviors) {
+        const suspends = fn.blocks.some((block) => block.end.kind === 'await');
+        const structured = lowered.behaviors.get(body.id).get(fn.binding.id).structured;
+        assert.equal(structured === undefined, suspends, `${component.name} ${fn.binding.name}`);
+      }
+    }
+  }
+});
+
+test('optimized React output renders like the reference lowering and reads as structured source', async (t) => {
+  const component = await produce(t, chip);
+  const inputs = [
+    {},
+    { label: 'Ada', tone: 'online' },
+    { label: '', tone: 'away', fallback: 'Nobody' },
+    { label: '新🙂', tone: 'unknown' },
+  ];
+  for (const [index, props] of inputs.entries()) {
+    const reference = await component.render(`reference-${index}.ts`, { reference: true }, props);
+    const optimized = await component.render(`optimized-${index}.ts`, {}, props);
+    assert.equal(optimized, reference);
+  }
+  const labeled = /^\s*[\w$]+:\s*\{$/m;
+  const reference = emitReact(component.ir, { reference: true });
+  const optimized = emitReact(component.ir);
+  assert.match(reference, labeled);
+  assert.doesNotMatch(optimized, labeled);
+  assert.match(optimized, /if \(tone(_\d+)? === "online"\) \{/);
+  const declared = (source) => source.match(/^function /gm).length;
+  assert.ok(declared(optimized) < declared(reference));
+
+  const toggled = await produce(t, toggle);
+  const presences = [
+    {},
+    { defaultActive: true },
+    { active: true },
+    { active: false, defaultActive: true },
+  ];
+  for (const [index, props] of presences.entries()) {
+    assert.equal(
+      await toggled.render(`toggle-optimized-${index}.ts`, {}, props),
+      await toggled.render(`toggle-reference-${index}.ts`, { reference: true }, props)
+    );
+  }
+});
+
+test('every target realizes every capability and explains what its host lacks', () => {
+  for (const target of Object.values(TARGETS)) {
+    assert.deepEqual(
+      Object.keys(target.realizations).sort(),
+      [...CAPABILITIES].sort(),
+      target.name
+    );
+    for (const [capability, realization] of Object.entries(target.realizations)) {
+      assert.ok(realization.mechanism, `${target.name} ${capability}`);
+      assert.equal(
+        realization.kind === 'native',
+        realization.reason === undefined,
+        `${target.name} ${capability} must give a reason exactly when it is not native`
+      );
+    }
+  }
+  assert.equal(TARGETS.gpui.language.memory, 'ownership');
+  assert.equal(TARGETS.vue3.framework.update, 'push');
+});
