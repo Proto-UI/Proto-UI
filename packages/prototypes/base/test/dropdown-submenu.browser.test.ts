@@ -16,10 +16,18 @@ beforeAll(async () => {
           dropdownSub, dropdownSubTrigger, dropdownSubContent,
           dropdownRadioGroup, dropdownRadioItem,
         } from './packages/prototypes/base/src/dropdown';
-        // Set uncontrolled defaults before custom element upgrade.
+        // Apply owner inputs before custom element upgrade.
         if (document.getElementById('theme')) {
           setElementProps(document.getElementById('theme'), { defaultValue: 'light' });
-          setElementProps(document.getElementById('density'), { defaultValue: 'compact' });
+          const density = document.getElementById('density');
+          setElementProps(density, { value: 'compact' });
+          density.addEventListener('valueChange', (event) => {
+            density.dataset.requested = event.detail.value;
+            density.dataset.requestCount = String(Number(density.dataset.requestCount ?? 0) + 1);
+          });
+          density.addEventListener('acceptDensity', () => {
+            setElementProps(density, { value: density.dataset.requested });
+          });
           for (const id of ['light', 'dark', 'compact', 'comfortable']) {
             setElementProps(document.getElementById(id), { value: id });
           }
@@ -111,7 +119,7 @@ it('opens a native Dropdown submenu and restores focus on ArrowLeft and Escape',
   }
 }, 20_000);
 
-it('selects a native Dropdown radio item without affecting the sibling group', async () => {
+it('isolates native Dropdown radio groups and waits for controlled owner acceptance', async () => {
   const page = await browser.newPage();
   try {
     await page.setContent(`
@@ -153,6 +161,25 @@ it('selects a native Dropdown radio item without affecting the sibling group', a
     expect(await light.getAttribute('aria-checked')).toBe('false');
     expect(await compact.getAttribute('aria-checked')).toBe('true');
     expect(await comfortable.getAttribute('aria-checked')).toBe('false');
+    expect(await trigger.getAttribute('aria-expanded')).toBe('true');
+
+    const density = page.locator('#density');
+    expect(await density.getAttribute('data-request-count')).toBeNull();
+    await page.keyboard.press('ArrowDown');
+    await expect.poll(activeId).toBe('compact');
+    await page.keyboard.press('ArrowDown');
+    await expect.poll(activeId).toBe('comfortable');
+    await page.keyboard.press('Space');
+    await expect.poll(() => density.getAttribute('data-requested')).toBe('comfortable');
+    expect(await density.getAttribute('data-request-count')).toBe('1');
+    expect(await compact.getAttribute('aria-checked')).toBe('true');
+    expect(await comfortable.getAttribute('aria-checked')).toBe('false');
+
+    await density.dispatchEvent('acceptDensity');
+    await expect.poll(() => comfortable.getAttribute('aria-checked')).toBe('true');
+    expect(await compact.getAttribute('aria-checked')).toBe('false');
+    expect(await dark.getAttribute('aria-checked')).toBe('true');
+    expect(await density.getAttribute('data-request-count')).toBe('1');
     expect(await trigger.getAttribute('aria-expanded')).toBe('true');
 
     await page.keyboard.press('Escape');
