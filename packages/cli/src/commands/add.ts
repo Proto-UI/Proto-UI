@@ -133,7 +133,7 @@ export async function runAddCommand(argv: string[]): Promise<void> {
   if (!noInstall && host === 'vue') ensureInstalledVueRuntime(cwd, adapter, packageManager);
 
   const nextConfig = addComponentToConfig(config, host, componentEntry.id, adapter.packageName);
-  await saveCliConfig(cwd, nextConfig);
+  await saveCliConfig(paths, nextConfig);
   await writeGeneratedIndexes(paths, nextConfig, generatedLanguage.language);
 
   console.log(
