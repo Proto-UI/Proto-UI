@@ -785,6 +785,47 @@ function constructVue2(ir, options) {
   return new module.exports.Panel(options);
 }
 
+test('Vue 2 keeps distinct text keys in its native child lookup', async (t) => {
+  const badge = await readFile(
+    new URL('../../../internal/compiler/examples/readonly-badge.proto.ts.txt', import.meta.url),
+    'utf8'
+  );
+  const child = badge.replace(
+    'export default definePrototype',
+    'export const ChildBadge = definePrototype'
+  );
+  const { ir } = await produce(
+    t,
+    `${child}
+    export default definePrototype({ name: 'keyed-badges', setup(def) {
+      const props = def.props.define({
+        first: { type: 'string', default: '__proto__' },
+        second: { type: 'string', default: ':__proto__' },
+      });
+      return view => view.el('div', {}, [
+        view.child(ChildBadge, { key: view.get(props.first), props: { label: view.get(props.first) } }),
+        view.child(ChildBadge, { key: view.get(props.second), props: { label: view.get(props.second) } }),
+      ]);
+    } });
+  `
+  );
+  const vm = constructVue2(ir);
+  t.after(() => vm.$destroy());
+  const read = () => vm._render().children.map((vnode) => vnode.key);
+  const initial = read();
+  const index = {};
+  initial.forEach((key, position) => {
+    index[key] = position;
+  });
+  assert.deepEqual(
+    initial.map((key) => index[key]),
+    [0, 1]
+  );
+  vm.first = ':__proto__';
+  vm.second = '__proto__';
+  assert.deepEqual(read(), [initial[1], initial[0]]);
+});
+
 test('Vue 2 forwards a normalized child input through its native VNode', async (t) => {
   const badge = await readFile(
     new URL('../../../internal/compiler/examples/readonly-badge.proto.ts.txt', import.meta.url),
