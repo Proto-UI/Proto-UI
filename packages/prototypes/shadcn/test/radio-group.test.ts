@@ -4,6 +4,9 @@ import type * as BaseRadioGroup from '@proto.ui/prototypes-base/radio-group';
 import { styleContains } from '../../test-utils/style';
 import { renderProtoStyleTokenCss } from '../../../cli/src/services/proto-style-css';
 import * as ShadcnPackage from '../src';
+import { contextMenuRadioGroup } from '../src/context-menu';
+import { dropdownRadioGroup } from '../src/dropdown';
+import { menubarRadioGroup } from '../src/menubar';
 import * as radioGroupFamily from '../src/radio-group';
 import { fieldRadioGroup, shadcnFieldRadioGroup } from '../src/field';
 
@@ -96,7 +99,14 @@ describe('prototypes/shadcn: radio group', () => {
       // not add an anatomy part to the exact ./radio-group entry above.
       fieldRadioGroup,
       shadcnFieldRadioGroup,
+      // These three menu compositions are not standalone radio-group parts.
+      contextMenuRadioGroup,
+      dropdownRadioGroup,
+      menubarRadioGroup,
     });
+    expect(ShadcnPackage.contextMenuRadioGroup).toBe(contextMenuRadioGroup);
+    expect(ShadcnPackage.dropdownRadioGroup).toBe(dropdownRadioGroup);
+    expect(ShadcnPackage.menubarRadioGroup).toBe(menubarRadioGroup);
     expect([
       ShadcnRadioGroupRoot.name,
       ShadcnRadioGroupItem.name,
