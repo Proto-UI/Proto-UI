@@ -58,7 +58,9 @@ export const createPreviewMaterialSink: PreviewMaterialFactory = (host, effects)
   let rebinding = false;
   let attempted = false;
   let dirty = false;
+  let ordinaryPublications = 0;
   const ordinary = (frame: VisualFeedbackFrame) => {
+    ordinaryPublications++;
     effects.queueStyle({ ...frame.style, tokens: [...frame.style.tokens] });
     effects.requestFlush();
   };
@@ -147,9 +149,12 @@ export const createPreviewMaterialSink: PreviewMaterialFactory = (host, effects)
         return;
       current = frame;
       const previous = sink;
+      const previousOrdinaryPublications = ordinaryPublications;
       refresh();
-      if (!retired && sink && sink === previous) sink.commit(frame);
-      else if (!retired && !sink && attempted) ordinary(frame);
+      if (retired || current !== frame) return;
+      if (sink && sink === previous) sink.commit(frame);
+      else if (!sink && attempted && ordinaryPublications === previousOrdinaryPublications)
+        ordinary(frame);
     },
     release(view) {
       if (retired || (current && current.view !== view)) return;
