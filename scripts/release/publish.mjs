@@ -1,10 +1,17 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import {
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  realpathSync,
+  writeFileSync,
+} from 'node:fs';
 import { spawnSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import {
   buildPrerequisitePackages,
   ROOT_DIR,
-  ensureCleanDir,
   getAllPackages,
   parseArgs,
   selectPackages,
@@ -36,7 +43,7 @@ Options:
   --include-legacy              Include packages under packages/legacy (workspace profile only)
   --include-test                Include test-only packages such as module-test-sys
   --only <list>                 Comma-separated package names or package paths
-  --out-dir <path>              Staging directory, defaults to .codex/npm-release
+  --out-dir <path>              New or empty staging directory, defaults to a fresh temporary directory
 `);
 }
 
@@ -129,8 +136,7 @@ if (failedPrerequisites.length > 0) {
   process.exit(1);
 }
 
-mkdirSync(args.outDir, { recursive: true });
-ensureCleanDir(args.outDir);
+args.outDir = reserveStageDirectory(args.outDir);
 
 const results = stagePackages(ordered, { ...args, packageVersions });
 
@@ -208,6 +214,18 @@ if (failedBuilds.length > 0) {
 
 console.log('');
 console.log(`Next step from repo root: cd ${ROOT_DIR}`);
+
+function reserveStageDirectory(directory) {
+  if (!directory) return realpathSync(mkdtempSync(join(tmpdir(), 'proto-ui-npm-release-')));
+  mkdirSync(directory, { recursive: true });
+  if (!lstatSync(directory).isDirectory() || readdirSync(directory).length > 0) {
+    throw new Error(`Release staging directory must be empty: ${directory}`);
+  }
+  const output = realpathSync(directory);
+  // Reserve an empty explicit directory before another invocation can use it.
+  writeFileSync(join(output, '.release-stage'), '', { flag: 'wx' });
+  return output;
+}
 
 function assertPublishSource() {
   const currentBranch =

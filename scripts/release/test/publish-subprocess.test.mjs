@@ -81,7 +81,7 @@ test('missing prerequisite executable fails before release staging', posixOnly, 
   assert.equal(existsSync(outDir), false);
 });
 
-test('the release command stages all packages before launching npm publish', posixOnly, (t) => {
+test('the release command validates the batch and preserves earlier staging', posixOnly, (t) => {
   const fixture = nativeFixture(t);
   for (const path of [
     'scripts/release/publish.mjs',
@@ -119,21 +119,31 @@ test('the release command stages all packages before launching npm publish', pos
     `import { appendFileSync, readFileSync } from 'node:fs';
 appendFileSync(${JSON.stringify(attempts)}, JSON.parse(readFileSync('package.json')).name + '\\n');`
   );
-  const run = () =>
-    spawnSync(process.execPath, ['scripts/release/publish.mjs', '--dry-run'], {
+  const run = (outDir) =>
+    spawnSync(process.execPath, ['scripts/release/publish.mjs', '--dry-run', '--out-dir', outDir], {
       cwd: fixture.root,
       encoding: 'utf8',
       timeout: 10000,
     });
 
-  const failed = run();
+  const failed = run(join(fixture.root, 'failed'));
   assert.equal(failed.status, 1);
   assert.match(failed.stderr, /Stage export validation failed for @proto\.ui\/second/);
   assert.equal(existsSync(attempts), false);
 
   writeFileSync(join(fixture.root, 'packages/second/dist/late.js'), 'export {};\n');
-  const ready = run();
+  const retained = join(fixture.root, 'retained');
+  mkdirSync(retained);
+  const ready = run(retained);
   assert.equal(ready.status, 0, ready.stderr);
+  assert.equal(readFileSync(attempts, 'utf8'), '@proto.ui/first\n@proto.ui/second\n');
+
+  const receipt = join(retained, 'previous-receipt.json');
+  writeFileSync(receipt, '{"stage":"earlier"}\n');
+  const refused = run(retained);
+  assert.equal(refused.status, 1);
+  assert.match(refused.stderr, /Release staging directory must be empty/);
+  assert.equal(readFileSync(receipt, 'utf8'), '{"stage":"earlier"}\n');
   assert.equal(readFileSync(attempts, 'utf8'), '@proto.ui/first\n@proto.ui/second\n');
 });
 
@@ -337,6 +347,7 @@ test(
   (t) => {
     const fixture = nativeFixture(t);
     const attempts = join(fixture.root, 'attempts');
+    const packDestination = join(fixture.root, 'pack-destination');
     const laterName = '@proto.ui/later-release-fixture';
     const later = {
       ...fixture.pkg,
@@ -345,8 +356,8 @@ test(
     };
     fixture.command(
       'npm',
-      `import { appendFileSync } from 'node:fs';
-const [command, spec, field] = process.argv.slice(2);
+      `import { appendFileSync, writeFileSync } from 'node:fs';
+const [command, spec, field, destination] = process.argv.slice(2);
 appendFileSync(${JSON.stringify(attempts)}, (command === 'view' ? spec + ' ' + field : command) + '\\n');
 if (field === 'versions') {
   console.log('["0.0.0-bootstrap.0"]');
@@ -357,6 +368,7 @@ if (field === 'versions') {
   }
   console.log('"sha512-registry"');
 } else if (command === 'pack') {
+  writeFileSync(${JSON.stringify(packDestination)}, destination);
   console.log('[{"integrity":"sha512-staged"}]');
 }`
     );
@@ -377,6 +389,9 @@ if (field === 'versions') {
       `${laterName}@${later.version} dist.integrity`,
       'pack',
     ]);
+    const scratch = readFileSync(packDestination, 'utf8');
+    assert.match(scratch, /\/recovery-pack-[a-zA-Z0-9]+$/);
+    assert.equal(existsSync(scratch), false);
   }
 );
 
