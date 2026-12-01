@@ -64,9 +64,13 @@ afterAll(async () => {
 const focused = (target: Locator) => target.evaluate((node) => node === document.activeElement);
 
 // Web Component keyboard evidence for T-BASE-MENUBAR-EXTENSIONS-0001-CASE-SUBMENU.
-it.each(['parent item', 'submenu leaf'] as const)(
-  'arbitrates native horizontal keys before switching panels from a %s',
-  async (exitFrom) => {
+it.each([
+  ['ArrowLeft', 'parent item'],
+  ['Escape', 'parent item'],
+  [null, 'submenu leaf'],
+] as const)(
+  'arbitrates native submenu keys (%s) before switching panels from a %s',
+  async (closeKey, exitFrom) => {
     const page = await browser.newPage();
     const errors: Error[] = [];
     page.on('pageerror', (error) => errors.push(error));
@@ -90,8 +94,8 @@ it.each(['parent item', 'submenu leaf'] as const)(
       expect(await edit.getAttribute('aria-expanded')).toBe('false');
       expect(await submenu.isVisible()).toBe(true);
 
-      if (exitFrom === 'parent item') {
-        await page.keyboard.press('ArrowLeft');
+      if (closeKey) {
+        await page.keyboard.press(closeKey);
         await expect.poll(() => recent.getAttribute('aria-expanded')).toBe('false');
         await expect.poll(() => focused(recent)).toBe(true);
         await expect.poll(() => submenu.isVisible()).toBe(false);
