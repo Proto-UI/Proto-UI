@@ -1,0 +1,228 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import {
+  createA11ySemanticObjectRef,
+  type A11ySemanticObjectRef,
+  type A11ySemanticObjectSnapshot,
+} from '@proto.ui/core';
+import { createWebA11yProjectionRegistry } from '../src/web';
+
+const attr = 'aria-labelledby';
+
+class ReentrantRelationSource extends HTMLElement {
+  static observedAttributes = [attr];
+  readonly values: Array<string | null> = [];
+  next: ((value: string | null) => void) | undefined;
+
+  attributeChangedCallback(_name: string, _previous: string | null, value: string | null) {
+    this.values.push(value);
+    const handler = this.next;
+    if (!handler) return;
+    this.next = undefined;
+    handler(value);
+  }
+}
+customElements.define('test-authored-id-relation-source', ReentrantRelationSource);
+
+const semantic = (
+  ref: A11ySemanticObjectRef,
+  relation?: A11ySemanticObjectRef
+): A11ySemanticObjectSnapshot =>
+  relation
+    ? {
+        objectRef: ref,
+        states: {},
+        actions: {},
+        relations: { labelledBy: [relation] },
+        relationModes: { labelledBy: 'append' },
+      }
+    : { objectRef: ref, states: {}, actions: {}, relations: {} };
+
+afterEach(() => document.body.replaceChildren());
+
+function setup() {
+  const registry = createWebA11yProjectionRegistry({ idPrefix: 'only-authored-id-expected' });
+  const source = document.createElement(
+    'test-authored-id-relation-source'
+  ) as ReentrantRelationSource;
+  source.setAttribute(attr, 'host-label');
+  const label = (id: string) => {
+    const ref = createA11ySemanticObjectRef();
+    const target = document.createElement('span');
+    target.id = id;
+    document.body.append(target);
+    const project = registry.createProjector(() => target);
+    project(semantic(ref));
+    return { ref, target, project };
+  };
+  const peer = label('peer-label');
+  const first = label('first-label');
+  const last = label('last-label');
+  document.body.append(source);
+  const peerRef = createA11ySemanticObjectRef();
+  const ownerRef = createA11ySemanticObjectRef();
+  const peerOwner = registry.createProjector(() => source);
+  const sourceOwner = registry.createProjector(() => source);
+  peerOwner(semantic(peerRef, peer.ref));
+  expect(source.getAttribute(attr)).toBe('host-label peer-label');
+  source.values.length = 0;
+  return { source, peer, first, last, sourceOwner, peerOwner, ownerRef };
+}
+
+describe('synchronous source relation changes while writing an authored target', () => {
+  it.each(['swap', 'detach', 'host-write'] as const)(
+    'does not leak ownership after reentrant %s',
+    (mode) => {
+      const f = setup();
+      const edits: Array<string | null> = [];
+      f.source.next = (value) => {
+        edits.push(value);
+        if (mode === 'swap') f.sourceOwner(semantic(f.ownerRef, f.last.ref));
+        if (mode === 'detach') f.sourceOwner.detach?.();
+        if (mode === 'host-write') f.source.setAttribute(attr, 'new-author-label');
+      };
+      f.sourceOwner(semantic(f.ownerRef, f.first.ref));
+      const immediately = f.source.getAttribute(attr);
+      f.sourceOwner.dispose?.();
+      const withPeer = f.source.getAttribute(attr);
+      f.peerOwner.dispose?.();
+      const afterBoth = f.source.getAttribute(attr);
+      const authoredIds = [f.peer.target.id, f.first.target.id, f.last.target.id];
+      for (const record of [f.peer, f.first, f.last]) record.project.dispose?.();
+      const afterTargetCleanup = f.source.getAttribute(attr);
+      expect(edits).toEqual(['host-label peer-label first-label']);
+      expect(authoredIds).toEqual(['peer-label', 'first-label', 'last-label']);
+      expect({
+        immediately,
+        withPeer,
+        afterBoth,
+        afterTargetCleanup,
+      }).toEqual({
+        immediately:
+          mode === 'swap'
+            ? 'host-label peer-label last-label'
+            : mode === 'detach'
+              ? 'host-label peer-label'
+              : 'new-author-label',
+        withPeer: mode === 'host-write' ? 'new-author-label' : 'host-label peer-label',
+        afterBoth: mode === 'host-write' ? 'new-author-label' : 'host-label',
+        afterTargetCleanup: mode === 'host-write' ? 'new-author-label' : 'host-label',
+      });
+    }
+  );
+});
+
+it('keeps a relation reintroduced inside the native clearance callback', () => {
+  const f = setup();
+  f.sourceOwner(semantic(f.ownerRef, f.first.ref));
+  expect(f.source.getAttribute(attr)).toBe('host-label peer-label first-label');
+  f.source.values.length = 0;
+  const edits: Array<string | null> = [];
+  f.source.next = (value) => {
+    edits.push(value);
+    f.sourceOwner(semantic(f.ownerRef, f.first.ref));
+  };
+  f.sourceOwner(semantic(f.ownerRef, f.last.ref));
+  const immediately = f.source.getAttribute(attr);
+  f.sourceOwner.dispose?.();
+  const withPeer = f.source.getAttribute(attr);
+  f.peerOwner.dispose?.();
+  const afterBoth = f.source.getAttribute(attr);
+  for (const target of [f.peer, f.first, f.last]) target.project.dispose?.();
+  expect(edits).toEqual(['host-label peer-label']);
+  expect(immediately).toBe('host-label peer-label first-label');
+  expect(withPeer).toBe('host-label peer-label');
+  expect(afterBoth).toBe('host-label');
+});
+
+it('does not overwrite the latest projection from an update pre-clear callback', () => {
+  const f = setup();
+  f.sourceOwner(semantic(f.ownerRef, f.first.ref));
+  expect(f.source.getAttribute(attr)).toBe('host-label peer-label first-label');
+  f.source.values.length = 0;
+  const edits: Array<string | null> = [];
+  f.source.next = (value) => {
+    edits.push(value);
+    f.sourceOwner(semantic(f.ownerRef, f.last.ref));
+  };
+  f.sourceOwner(semantic(f.ownerRef));
+  const immediately = f.source.getAttribute(attr);
+  f.sourceOwner.dispose?.();
+  const withPeer = f.source.getAttribute(attr);
+  f.peerOwner.dispose?.();
+  const afterBoth = f.source.getAttribute(attr);
+  for (const target of [f.peer, f.first, f.last]) target.project.dispose?.();
+  const afterTargetCleanup = f.source.getAttribute(attr);
+  expect(edits).toEqual(['host-label peer-label']);
+  expect({ immediately, withPeer, afterBoth, afterTargetCleanup }).toEqual({
+    immediately: 'host-label peer-label last-label',
+    withPeer: 'host-label peer-label',
+    afterBoth: 'host-label',
+    afterTargetCleanup: 'host-label',
+  });
+});
+
+it.each(['update-pre-clear', 'apply-before-replace'] as const)(
+  'restores unchanged ordered relation refs after a scalar-only publication in %s',
+  (phase) => {
+    const f = setup();
+    const initial = semantic(f.ownerRef, f.first.ref);
+    const ordered = (first: A11ySemanticObjectRef, last: A11ySemanticObjectRef) => ({
+      ...initial,
+      relations: { labelledBy: [first, last] },
+    });
+    const previous = ordered(f.first.ref, f.last.ref);
+    const next = ordered(f.last.ref, f.first.ref);
+    const nested = {
+      ...(phase === 'update-pre-clear' ? previous : next),
+      states: { busy: true },
+    };
+    f.sourceOwner(previous);
+    expect(f.source.getAttribute(attr)).toBe('host-label peer-label first-label last-label');
+    f.source.values.length = 0;
+    f.source.next = () => f.sourceOwner(nested);
+    f.sourceOwner(phase === 'update-pre-clear' ? semantic(f.ownerRef) : next);
+    const immediately = f.source.getAttribute(attr);
+    const busy = f.source.getAttribute('aria-busy');
+    const valuesAtReturn = f.source.values.slice();
+    f.sourceOwner.dispose?.();
+    expect(f.source.getAttribute('aria-busy')).toBeNull();
+    const withPeer = f.source.getAttribute(attr);
+    f.peerOwner.dispose?.();
+    const afterBoth = f.source.getAttribute(attr);
+    for (const target of [f.peer, f.first, f.last]) target.project.dispose?.();
+    const afterTargetCleanup = f.source.getAttribute(attr);
+    const expected =
+      phase === 'update-pre-clear'
+        ? 'host-label peer-label first-label last-label'
+        : 'host-label peer-label last-label first-label';
+    expect({ immediately, busy, valuesAtReturn, withPeer, afterBoth, afterTargetCleanup }).toEqual({
+      immediately: expected,
+      busy: 'true',
+      valuesAtReturn: ['host-label peer-label', expected],
+      withPeer: 'host-label peer-label',
+      afterBoth: 'host-label',
+      afterTargetCleanup: 'host-label',
+    });
+  }
+);
+
+it('preserves an earlier relation key added during the last relation write', () => {
+  const f = setup();
+  const labelledBy = semantic(f.ownerRef, f.first.ref);
+  f.source.next = () =>
+    f.sourceOwner({
+      ...labelledBy,
+      relations: { ...labelledBy.relations, controls: [f.last.ref] },
+    });
+  f.sourceOwner(labelledBy);
+  const immediateLabel = f.source.getAttribute(attr);
+  const immediateControls = f.source.getAttribute('aria-controls');
+  f.sourceOwner.dispose?.();
+  expect(f.source.getAttribute('aria-controls')).toBeNull();
+  expect(f.source.getAttribute(attr)).toBe('host-label peer-label');
+  f.peerOwner.dispose?.();
+  expect(f.source.getAttribute(attr)).toBe('host-label');
+  for (const target of [f.peer, f.first, f.last]) target.project.dispose?.();
+  expect(immediateLabel).toBe('host-label peer-label first-label');
+  expect(immediateControls).toBe('last-label');
+});
