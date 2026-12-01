@@ -227,12 +227,7 @@ test('draft palette key contract rejects every omission and any unowned key', ()
 
 test('both draft family palettes come from source with exactly one variable prefix', () => {
   const themes = JSON.parse(readFileSync(THEME, 'utf8')).themes;
-  assert.deepEqual(Object.keys(themes).sort(), [
-    'duostrap',
-    'brutalist',
-    'liquid-glass',
-    'shadcn',
-  ]);
+  assert.deepEqual(Object.keys(themes).sort(), ['brutalist', 'duostrap', 'liquid-glass', 'shadcn']);
   assert.equal(themes['duostrap'].light['--pui-primary'], '#0044cc');
   assert.equal(themes['duostrap'].dark['--pui-primary'], '#0044cc');
   assert.equal(themes['duostrap'].light['--pui-background'], '#ffffff');
