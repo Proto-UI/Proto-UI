@@ -205,8 +205,5 @@ jobs:
           "$CHROME" --version
           echo "CHROME_PATH=$CHROME" >> "$GITHUB_ENV"
 
-      - name: Build production documentation site with Pagefind index
-        run: corepack pnpm@10.32.1 docs:build
-
-      - name: Verify production Search with real Pagefind
+      - name: Build and verify production Search with real Pagefind
         run: node apps/www/scripts/run-search-production-evidence.mjs
