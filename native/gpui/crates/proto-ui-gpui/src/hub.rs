@@ -910,6 +910,18 @@ impl ProtoHostView {
         self.hub.session(session_id)?.a11y.as_ref()
     }
 
+    /// The current installed snapshots bind tree visibility to their own roots.
+    pub(crate) fn a11y_tree_visibility(&self) -> HashMap<(&str, &str), bool> {
+        self.hub
+            .sessions
+            .iter()
+            .filter_map(|(id, session)| {
+                let tree = session.a11y.as_ref()?.tree.as_ref()?;
+                Some(((id.as_str(), session.root_id.as_str()), tree.hidden))
+            })
+            .collect()
+    }
+
     /// Whether the focus plan lets the host focus a session's root on request.
     /// Surfaces the application renders without a session have no plan, and
     /// nothing withholds their focus.
