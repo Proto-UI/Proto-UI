@@ -271,6 +271,49 @@ describe('Anatomy family subscriber notification', () => {
     expect(identityReads).toBe(0);
   });
 
+  it('reuses scoped comparison lookups while reacquiring live host targets', () => {
+    type Target = { rank: number; compareDocumentPosition(other: Target): number };
+    const targets = new Map<unknown, Target>();
+    const readTarget = vi.fn((instance: unknown) => targets.get(instance) ?? null);
+    const f = fixture(readTarget);
+    for (const [index, rank] of [4, 8, 1, 7, 3, 2, 6, 5].entries()) {
+      const owner = f.make(index % 2 === 0 ? 'item' : 'decoration');
+      targets.set(owner.port.resolveSelfInstance(), {
+        rank,
+        compareDocumentPosition(other) {
+          return this.rank < other.rank ? 4 : 2;
+        },
+      });
+    }
+    const subscribe = () => {
+      const owner = f.make();
+      owner.port.subscribeOrder(f.family, vi.fn(), 'item');
+      owner.port.subscribeOrder(f.family, vi.fn(), 'decoration');
+    };
+    const measure = () => {
+      readTarget.mockClear();
+      const actualTargets = new Set(targets.values());
+      const get = vi.spyOn(Map.prototype, 'get');
+      try {
+        f.notify();
+        return {
+          lookups: get.mock.calls.filter(([key]) => actualTargets.has(key)).length,
+          reads: readTarget.mock.calls.length,
+        };
+      } finally {
+        get.mockRestore();
+      }
+    };
+
+    subscribe();
+    const single = measure();
+    for (let index = 0; index < 3; index++) subscribe();
+    const many = measure();
+    expect(single.lookups).toBeGreaterThan(0);
+    expect(many.lookups).toBe(single.lookups);
+    expect(many.reads).toBe(single.reads * 4);
+  });
+
   it('sorts the already filtered role members without copying that array again', () => {
     const f = fixture();
     f.make('item');
