@@ -178,6 +178,10 @@ jobs:
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The base/revert guard needs a real merge base and main's history;
+          # a shallow checkout makes its verdict unreliable rather than wrong.
+          fetch-depth: 0
 
       - uses: actions/setup-node@v4
         with:
@@ -185,6 +189,14 @@ jobs:
 
       - name: Install locked dependencies without lifecycle scripts
         run: corepack pnpm@10.32.1 install --frozen-lockfile --ignore-scripts
+
+      - name: Reject a stacked base or a silent revert of main
+        env:
+          PR_BASE_REF: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.ref || '' }}
+          PR_HEAD_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || '' }}
+          PR_TARGET_REF: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || '' }}
+          PR_LABELS: ${{ github.event_name == 'pull_request' && join(github.event.pull_request.labels.*.name, ',') || '' }}
+        run: corepack pnpm@10.32.1 -s check:pr-base-and-reverts
 
       - name: Type check workspace TypeScript packages
         run: corepack pnpm@10.32.1 -s check:types:packages
