@@ -4,7 +4,7 @@ import type { ElementView, InputBinding } from '../component-ir.ts';
 import { unsupportedHostName } from '../validation/diagnostic.ts';
 import { Names, arrow, atSource, block, call, constDecl, f, id, key, member, object, param, property, semanticExport, signature, str, typeRef, valueType } from '../typescript/ast.ts';
 import { emitValueBehavior, invoke, type Environment } from '../typescript/behavior.ts';
-import type { SegmentTarget } from '../typescript/module.ts';
+import { hostEvent, type SegmentTarget } from '../typescript/module.ts';
 import { origin, type TsProgram } from '../typescript/program.ts';
 import { printSegment, type SegmentHost } from '../typescript/segments.ts';
 import { fixedCheck, hasInputs } from '../typescript/surface.ts';
@@ -75,13 +75,6 @@ function planElement(program: TsProgram, segments: ReadonlyMap<string, ResolvedS
     if (members.has(name) || (props.has(name) && !ir.projections.some(projection => projection.name === name))) {
       unsupportedHostName('web-components', name, program.functions.get(fn)!.fn.binding.source, 'An HTMLElement member or an input already uses this name. Choose a distinct public name.', [fn]);
     }
-  }
-  const events = new Map<string, string>();
-  for (const signal of ir.signals) {
-    const type = signal.name.toLowerCase();
-    const other = events.get(type);
-    if (other !== undefined) unsupportedHostName('web-components', signal.name, signal.source, 'Event types are lowercase, and another signal already has this one.', [other, signal.id]);
-    events.set(type, signal.id);
   }
   const names = new Names(['owner', 'created', 'stale', 'appearance', 'read', 'create', 'invalidate', 'render']);
   const privates = new Map<string, string>();
@@ -171,8 +164,7 @@ function segmentHost(plan: ElementPlan): SegmentHost {
     },
     // The platform reports a listener's failure itself and returns to the dispatcher.
     emit(signal, value) {
-      const { name } = plan.program.ir.signals.find(candidate => candidate.id === signal)!;
-      const event = f.createNewExpression(id('CustomEvent'), undefined, [str(name.toLowerCase()), object([property('detail', value)])]);
+      const event = f.createNewExpression(id('CustomEvent'), undefined, [str(hostEvent(plan.program, signal)), object([property('detail', value)])]);
       return [statement(call(member(self(), 'dispatchEvent'), event)), f.createReturnStatement()];
     },
   };

@@ -3,7 +3,7 @@ import type { ResolvedSegment } from '../../middle/segments.ts';
 import type { ElementView } from '../component-ir.ts';
 import { Names, arrow, atSource, atViewSource, block, call, constDecl, f, id, key, member, object, param, property, semanticExport, str, typeRef } from '../typescript/ast.ts';
 import { emitValueBehavior, invoke, type Environment } from '../typescript/behavior.ts';
-import { refuseLowering, type SegmentTarget } from '../typescript/module.ts';
+import { hostEvent, refuseLowering, type SegmentTarget } from '../typescript/module.ts';
 import type { TsProgram } from '../typescript/program.ts';
 import { printSegment, type SegmentHost } from '../typescript/segments.ts';
 import { hasInputs, publicParameters } from '../typescript/surface.ts';
@@ -84,8 +84,7 @@ function segmentHost(plan: OptionsPlan): SegmentHost {
     write: (field, value) => [statement(f.createAssignment(member(self(), plan.members.get(field)!), value))],
     // Vue reports a listener's failure through its own error handler.
     emit(signal, value) {
-      const { name } = plan.program.ir.signals.find(candidate => candidate.id === signal)!;
-      return [statement(call(member(self(), '$emit'), str(name), value)), f.createReturnStatement()];
+      return [statement(call(member(self(), '$emit'), str(hostEvent(plan.program, signal)), value)), f.createReturnStatement()];
     },
   };
 }

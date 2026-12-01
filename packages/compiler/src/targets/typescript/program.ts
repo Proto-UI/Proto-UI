@@ -3,6 +3,7 @@ import type { Behavior, Binding, Block, ComponentBody, InputBinding, LiteralValu
 import type { BodyFacts } from '../../middle/analyze.ts';
 import type { BehaviorRealization } from '../../middle/pipeline.ts';
 import type { StructuredBody } from '../../middle/structure.ts';
+import { eventName } from '../../middle/target.ts';
 import { orderedBlocks, successors as edgesOf, visitValue } from '../../middle/walk.ts';
 import { unsupportedHostName } from '../validate.ts';
 import { viewBindings, type ViewBinding } from '../view.ts';
@@ -113,8 +114,7 @@ export class TsProgram {
       if (prop.default) unit.reserveLiteral(prop.default);
     }
     for (const signal of ir.signals) {
-      const first = String.fromCodePoint(signal.name.codePointAt(0)!);
-      const callback = `on${first.toUpperCase()}${signal.name.slice(first.length)}`;
+      const callback = eventName('onCamelCase', signal.name);
       claimProp(callback, signal);
       this.callbacks.set(signal.id, callback);
     }

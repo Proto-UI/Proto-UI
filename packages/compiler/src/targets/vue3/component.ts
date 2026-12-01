@@ -3,7 +3,7 @@ import type { ResolvedSegment } from '../../middle/segments.ts';
 import type { ElementView } from '../component-ir.ts';
 import { Names, arrow, atSource, atViewSource, block, call, constDecl, f, id, key, member, object, param, property, semanticExport, signature, str, typeRef } from '../typescript/ast.ts';
 import { emitValueBehavior, invoke, type Environment } from '../typescript/behavior.ts';
-import type { SegmentTarget } from '../typescript/module.ts';
+import { hostEvent, type SegmentTarget } from '../typescript/module.ts';
 import type { TsProgram } from '../typescript/program.ts';
 import { declareSegmentAction, type SegmentHost } from '../typescript/segments.ts';
 import { hasInputs, publicParameters } from '../typescript/surface.ts';
@@ -168,7 +168,7 @@ function component(plan: VuePlan): ts.Statement[] {
       const local = names.take(program.callbacks.get(signal.id)!);
       emitters.set(signal.id, local);
       const value = param('value', program.data.type(signal.type));
-      setup.push(constDecl(local, arrow([value], call(id('$emit'), str(signal.name), id('value')))));
+      setup.push(constDecl(local, arrow([value], call(id('$emit'), str(hostEvent(program, signal.id)), id('value')))));
     }
     setup.push(constDecl('$read', readInputs(plan, emitters)));
     setup.push(constDecl('$published', program.fixed.length ? call(program.use('acceptedInputs'), id('$read'), id(program.checkFixed)) : id('$read')));
@@ -228,7 +228,7 @@ function component(plan: VuePlan): ts.Statement[] {
   if (ir.signals.length) {
     const emits = ir.signals.map(signal => {
       const accepts = signal.type === 'unit' ? [] : [param('_value', program.data.type(signal.type))];
-      return atSource(f.createPropertyAssignment(key(signal.name), arrow(accepts, f.createTrue())), signal.source);
+      return atSource(f.createPropertyAssignment(key(hostEvent(program, signal.id)), arrow(accepts, f.createTrue())), signal.source);
     });
     options.push(property('emits', object(emits)));
   }
