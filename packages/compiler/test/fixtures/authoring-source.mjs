@@ -41,6 +41,14 @@ export function authoredTaskPolicySource() {
   return compileSource(new URL('./authoring-task-policies/owner.proto.ts.txt', import.meta.url), 'PolicyReader', 'default');
 }
 
+export function authoredVueTaskPolicySource() {
+  return compileSource(
+    new URL('./authoring-vue-task-policies/owner.proto.ts.txt', import.meta.url),
+    'PropTaskPolicies',
+    'default'
+  );
+}
+
 export function authoredPairSource() {
   return compileSource(new URL('./authoring-pair/owner.proto.ts.txt', import.meta.url), 'PairReader', 'default');
 }

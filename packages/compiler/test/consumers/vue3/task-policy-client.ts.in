@@ -1,0 +1,22 @@
+import { createApp, defineComponent, h, nextTick, shallowRef } from 'vue';
+import { PropTaskPolicies, type PropTaskPoliciesHandle } from './PropTaskPolicies';
+import { taskPolicyTrace } from './task-policy-trace';
+
+const input = shallowRef({ stamp: 'one', key: 0 });
+const handle = shallowRef<PropTaskPoliciesHandle | null>(null);
+createApp(
+  defineComponent({
+    setup() {
+      return () => h(PropTaskPolicies, { ref: handle, ...input.value });
+    },
+  })
+).mount('#app');
+Object.assign(window, {
+  taskPolicyTrace: taskPolicyTrace(
+    async (stamp, key) => {
+      input.value = { stamp, key };
+      await nextTick();
+    },
+    () => handle.value!
+  ),
+});

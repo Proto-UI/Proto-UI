@@ -1,0 +1,73 @@
+import { declareExtern, definePrototype } from '@proto.ui/core/authoring';
+
+const loadItem = declareExtern<[id: string], string>({
+  name: 'fixture.load-keyed-item',
+  effect: 'after-state-commit',
+  lifetime: 'task',
+  async: true,
+  targets: ['vue2', 'vue3'],
+});
+
+export default definePrototype({
+  name: 'prop-task-policies',
+  setup(def) {
+    const props = def.props.define({ stamp: { type: 'string', default: 'one' } });
+    const serialLog = def.state.define<string>('serialLog', { initialize: () => '' });
+    const parallelLog = def.state.define<string>('parallelLog', { initialize: () => '' });
+
+    const serial = def.task<[id: string], void>(
+      'serial',
+      { policy: 'serial' },
+      async (task, id) => {
+        const start = task.get(props.stamp);
+        task.set(serialLog, task.get(serialLog) + id + ':start@' + start + ';');
+        const first = await task.await(loadItem, id + '-head');
+        const middle = task.get(props.stamp);
+        task.set(
+          serialLog,
+          task.get(serialLog) + id + ':head@' + start + '>' + middle + '=' + first + ';'
+        );
+        const second = await task.await(loadItem, id + '-tail');
+        task.set(
+          serialLog,
+          task.get(serialLog) +
+            id +
+            ':end@' +
+            start +
+            '>' +
+            middle +
+            '>' +
+            task.get(props.stamp) +
+            '=' +
+            first +
+            '/' +
+            second +
+            ';'
+        );
+      }
+    );
+    const parallel = def.task<[id: string], void>(
+      'parallel',
+      { policy: 'parallel' },
+      async (task, id) => {
+        const start = task.get(props.stamp);
+        const text = await task.await(loadItem, id);
+        task.set(
+          parallelLog,
+          task.get(parallelLog) + id + '@' + start + '>' + task.get(props.stamp) + '=' + text + ';'
+        );
+      }
+    );
+    const queue = def.action<[id: string], void>('queue', (run, id) => {
+      run.start(serial, id);
+    });
+    const submit = def.action<[id: string], void>('submit', (run, id) => {
+      run.start(parallel, id);
+    });
+    def.expose.action('queue', queue);
+    def.expose.action('submit', submit);
+    def.expose.state('serialLog', serialLog);
+    def.expose.state('parallelLog', parallelLog);
+    return (view) => view.el('div', {}, [view.get(serialLog), ' | ', view.get(parallelLog)]);
+  },
+});
