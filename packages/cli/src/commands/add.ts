@@ -128,7 +128,7 @@ function assertStylePresetCompatible(
   const configuredPreset = config.styles?.preset ?? null;
   if (configuredPreset !== requiredPreset) {
     throw new Error(
-      `${componentId} requires the ${requiredPreset} style preset, but proto-ui/config.json enables ${configuredPreset ?? 'no preset'}. Proto UI config v1 supports one project-wide preset; migrate explicitly with "proto-ui init --prototypes ${requiredPreset}" or choose a component compatible with ${configuredPreset ?? 'the configured styling mode'}.`
+      `${componentId} requires the ${requiredPreset} style preset, but proto-ui/config.json enables ${configuredPreset ?? 'no preset'}. Proto UI config v1 supports one project-wide preset. Choose a compatible component, or re-run "proto-ui init" for this config with --no-styles and provide the required style tokens.`
     );
   }
 }
