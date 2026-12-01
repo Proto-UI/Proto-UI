@@ -1,0 +1,62 @@
+import { Ledger } from './Ledger';
+
+type Action = 'apply' | 'bump' | 'reset' | 'silent' | 'guarded';
+declare const LEDGER_PROPS: { allowed: string; next: string; locked: boolean; initial: string };
+// The consumer chooses the tag.
+customElements.define('proto-ledger', Ledger);
+const element = document.createElement('proto-ledger') as Ledger;
+const events: unknown[][] = [];
+let reenter = false;
+element.addEventListener('changed', (event) => {
+  // A listener reads what the segment published, before the DOM is patched.
+  events.push(['changed', (event as CustomEvent<string>).detail, element.value, element.count]);
+  if (!reenter) return;
+  reenter = false;
+  const nested = element.silent();
+  events.push(['nested', nested.status, element.count]);
+});
+Object.assign(element, LEDGER_PROPS);
+document.querySelector('#app')!.append(element);
+
+// One microtask after a commit the element has patched its DOM.
+const settled = () => new Promise<void>((resolve) => queueMicrotask(resolve));
+
+function observe(result?: unknown[]) {
+  const button = element.querySelector('button')!;
+  return {
+    result,
+    value: element.value,
+    count: element.count,
+    text: button.textContent,
+    tone: button.className,
+    disabled: button.disabled,
+    events: events.map((event) => [...event]),
+  };
+}
+
+const trace = {
+  snapshot: () => observe(),
+  async props(change: Partial<typeof LEDGER_PROPS>) {
+    Object.assign(element, change);
+    await settled();
+    return null;
+  },
+  reenter() {
+    reenter = true;
+    return null;
+  },
+  async call(action: Action | 'rename', label?: string) {
+    const outcome = action === 'rename' ? element.rename(label!) : element[action]();
+    const result = outcome.status === 'failed' ? [outcome.status, outcome.reason] : [outcome.status];
+    await settled();
+    return observe(result);
+  },
+  async click() {
+    element.querySelector('button')!.click();
+    await settled();
+    return observe();
+  },
+};
+
+declare global { interface Window { ledgerTrace: typeof trace } }
+window.ledgerTrace = trace;
