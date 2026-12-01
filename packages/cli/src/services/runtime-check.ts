@@ -1,4 +1,10 @@
-import { formatInstallCommand, type PackageManager } from './package-manager.js';
+import semver from 'semver';
+import {
+  canRestoreProjectDependencies,
+  formatInstallCommand,
+  readInstalledPackageMetadata,
+  type PackageManager,
+} from './package-manager.js';
 import type { Adapter } from '../registry/adapters.js';
 
 export function ensureRuntimePackages({
@@ -47,6 +53,34 @@ export function ensureRuntimePackages({
   }
 }
 
+export function ensureInstalledVueRuntime(
+  cwd: string,
+  adapter: Adapter,
+  packageManager: PackageManager
+): void {
+  const runtime = adapter.runtimePackages.find((entry) => entry.name === 'vue');
+  if (!runtime?.versionRange || process.versions.pnp) return;
+
+  let installed;
+  try {
+    installed = readInstalledPackageMetadata(cwd, runtime.name);
+  } catch {
+    return;
+  }
+  if (installed?.name !== runtime.name || typeof installed.version !== 'string') return;
+  const version = semver.valid(installed.version);
+  if (
+    version &&
+    !semver.satisfies(version, runtime.versionRange) &&
+    canRestoreProjectDependencies(packageManager, cwd)
+  ) {
+    throw new Error(
+      `[proto-ui] ${adapter.label} runtime must satisfy ${runtime.versionRange}; ` +
+        `the installed package is ${runtime.name}@${installed.version}.`
+    );
+  }
+}
+
 function hasProjectPackage(
   projectPkg: Record<string, unknown> | null,
   packageName: string
@@ -73,21 +107,19 @@ function getProjectPackageRange(
   return null;
 }
 
-/**
- * The CLI intentionally accepts only bounded Vue 2.6 forms it can verify from
- * package.json. A caret range rooted at 2.6 can resolve through <3.0.0, so it
- * is not a subset of the governed <2.7 upper bound. Fail closed rather than
- * generating a Vue 2 facade against an arbitrary range (notably Vue 2.7/3).
- */
 function isCompatibleRuntimeRange(declaredRange: string, requiredRange: string): boolean {
-  if (requiredRange !== '>=2.6.0 <2.7') return false;
   const normalized = declaredRange.replace(/^npm:vue@/, '').trim();
-  return (
-    /^(?:v)?2\.6(?:\.\d+)?$/.test(normalized) ||
-    /^~2\.6(?:\.\d+)?$/.test(normalized) ||
-    /^2\.6(?:\.x|\.\*)?$/.test(normalized) ||
-    /^>=\s*2\.6(?:\.0)?\s+<\s*2\.7(?:\.0)?$/.test(normalized)
-  );
+  if (requiredRange === '>=2.6.0 <2.7') {
+    // Vue 2 admission stays limited to the supported 2.6 declaration forms.
+    return (
+      /^(?:v)?2\.6(?:\.\d+)?$/.test(normalized) ||
+      /^~2\.6(?:\.\d+)?$/.test(normalized) ||
+      /^2\.6(?:\.x|\.\*)?$/.test(normalized) ||
+      /^>=\s*2\.6(?:\.0)?\s+<\s*2\.7(?:\.0)?$/.test(normalized)
+    );
+  }
+  const range = semver.validRange(normalized);
+  return range === null || semver.intersects(range, requiredRange);
 }
 
 function runtimeInstallHint(adapterId: string, missing: string[]): string[] {
