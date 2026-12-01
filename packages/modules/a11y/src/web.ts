@@ -611,13 +611,20 @@ export function createWebA11yProjectionRegistry(
     for (const ref of refs) {
       if (seen.has(ref)) continue;
       seen.add(ref);
-      const candidates = [...(recordsByRef.get(ref) ?? [])].filter(
-        (record) =>
+      // Keep the bound snapshot and visit it fully; host reads can reenter.
+      let candidate: WebProjectorRecord | undefined;
+      let matches = 0;
+      for (const record of [...(recordsByRef.get(ref) ?? [])]) {
+        if (
           record.target?.ownerDocument === source.target?.ownerDocument &&
           (!lease || (lease.target === ref && lease.targetEpoch === record.snapshot?.viewEpoch))
-      );
-      if (candidates.length !== 1) return null;
-      const id = ensureTargetId(candidates[0]!);
+        ) {
+          candidate = record;
+          matches++;
+        }
+      }
+      if (matches !== 1) return null;
+      const id = ensureTargetId(candidate!);
       if (!id) return null;
       ids.push(id);
     }

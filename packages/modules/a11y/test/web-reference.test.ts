@@ -352,6 +352,39 @@ describe('Web A11y opaque semantic-object references', () => {
     expect(source.getAttribute('aria-labelledby')).toBe('host-label');
   });
 
+  it('checks the full bound target snapshot before declining an ambiguous relation', () => {
+    const doc = document.implementation.createHTMLDocument('duplicate-binding-reentry');
+    const registry = createWebA11yProjectionRegistry();
+    const targetRef = createA11ySemanticObjectRef();
+    const source = doc.createElement('button');
+    const targets = Array.from({ length: 3 }, () => doc.createElement('span'));
+    const unrelated = doc.createElement('div');
+    doc.body.append(source, ...targets, unrelated);
+    const bindings = targets.map((target) => createWebA11yProjector(target, undefined, registry));
+    const dependent = createWebA11yProjector(source, undefined, registry);
+    const retire = createWebA11yProjector(unrelated, undefined, registry);
+    try {
+      for (const binding of bindings) binding(semanticSnapshot(targetRef));
+      retire({ ...semanticSnapshot(createA11ySemanticObjectRef()), role: 'button' });
+      expect(unrelated.getAttribute('role')).toBe('button');
+      Object.defineProperty(targets[2], 'ownerDocument', {
+        get() {
+          retire.dispose?.();
+          return doc;
+        },
+      });
+
+      dependent(semanticSnapshot(createA11ySemanticObjectRef(), { controls: [targetRef] }));
+      expect(source.getAttribute('aria-controls')).toBeNull();
+      expect(unrelated.getAttribute('role')).toBeNull();
+      for (const target of targets) expect(target.hasAttribute('id')).toBe(false);
+    } finally {
+      dependent.dispose?.();
+      for (const binding of bindings) binding.dispose?.();
+      retire.dispose?.();
+    }
+  });
+
   it.each(['author-target', 'author:target[0]'])(
     'preserves the native relation when another element already owns %s',
     (id) => {
