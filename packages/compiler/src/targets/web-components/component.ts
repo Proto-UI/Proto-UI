@@ -484,13 +484,24 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
       return statement(call(program.use('observeNativeAction'), dispatch));
     }),
   ]))] : [];
+  // A pending first creation still needs to observe the patched connected view.
+  const keepPendingPatch = created
+    ? f.createBinaryExpression(secret('stale'), ts.SyntaxKind.AmpersandAmpersandToken, secret('activated'))
+    : secret('stale');
   members.push(method('connectedCallback', [], voidType(), [
     // An ancestor's reaction can remove this element before its queued connect runs.
     f.createIfStatement(f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, member(self(), 'isConnected')), f.createReturnStatement()),
     ...resume,
     ...create(plan),
-    f.createIfStatement(f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, secret(mounted.root)), block(build)),
-    statement(invokeSecret('render')),
+    // A retained view keeps any patch already queued for it.
+    f.createIfStatement(
+      f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, secret(mounted.root)),
+      block([...build, statement(invokeSecret('render'))]),
+      f.createIfStatement(
+        f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, keepPendingPatch),
+        statement(invokeSecret('render')),
+      ),
+    ),
     ...activate,
   ]));
   const release = [

@@ -73,6 +73,27 @@ Object.assign(window, {
     settleTimer,
     timers: timerHistory,
     starts: () => starts,
+    async reconnectBeforeActivation() {
+      const element = document.createElement('proto-transition') as AuthoringTransition;
+      const colors: string[] = [];
+      element.appear = true;
+      element.appearance = () => {
+        element.appearance = () => ({ color: 'red' });
+        element.remove();
+        return { color: 'blue' };
+      };
+      element.addEventListener('beforeenter', () => {
+        colors.push((element.firstElementChild as HTMLElement).style.color);
+      });
+      first.append(element);
+      const beforeReconnect = colors.slice();
+      second.append(element);
+      const afterReconnect = colors.slice();
+      await checkpoint();
+      element.remove();
+      await checkpoint();
+      return { beforeReconnect, afterReconnect, colors };
+    },
     async move() {
       const root = current.firstElementChild;
       second.append(current);

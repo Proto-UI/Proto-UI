@@ -224,6 +224,21 @@ test('Web Components print resolved segments on private fields and observe the s
     }
   );
 
+  await t.test('a same-turn move retains one pending Web Components patch', async () => {
+    const observed = await page.evaluate(() => window.ledgerTrace.moveWithPendingPatch());
+    assert.deepEqual(observed.beforePatch, {
+      label: 'after',
+      text: 'before',
+      patches: ['before'],
+    });
+    assert.deepEqual(observed.afterPatch, {
+      text: 'after',
+      sameView: true,
+      patches: ['before', 'after'],
+    });
+    assert.deepEqual(errors, []);
+  });
+
   await t.test(
     'Web Components revoke projected reads even without an input read or action lease',
     async () => {
@@ -287,6 +302,12 @@ test('Web Components print resolved segments on private fields and observe the s
       assert.deepEqual(errors, []);
     }
   );
+
+  await t.test('an authored creation observes the latest view after reconnecting', async () => {
+    const observed = await page.evaluate(() => window.transitionTrace.reconnectBeforeActivation());
+    assert.deepEqual(observed, { beforeReconnect: [], afterReconnect: ['red'], colors: ['red'] });
+    assert.deepEqual(errors, []);
+  });
 
   // A body this target does not cover yet is refused with its reason.
   assert.throws(
