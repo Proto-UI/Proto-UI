@@ -29,28 +29,31 @@ export type Capability = (typeof CAPABILITIES)[number];
 
 /** Facts about the target language that decide how values and control print. */
 export interface LanguageModel {
-  readonly name: 'typescript' | 'rust';
+  readonly name: 'typescript' | 'rust' | 'dart' | 'javascript';
   readonly memory: 'gc' | 'ownership';
-  readonly absence: 'undefined' | 'option';
+  readonly absence: 'undefined' | 'option' | 'nullable';
   readonly failure: 'union' | 'result';
-  readonly sums: 'discriminated-union' | 'enum';
+  readonly sums: 'discriminated-union' | 'enum' | 'sealed-class';
   readonly async: 'promise' | 'future';
-  readonly types: 'structural' | 'nominal';
+  readonly types: 'structural' | 'nominal' | 'dynamic';
   readonly valueNames: 'camelCase' | 'snake_case';
 }
+
+export type EventNames = 'onCamelCase' | 'camelCase' | 'kebab-case' | 'lowercase' | 'PascalCase';
 
 /** Facts about the host framework that decide which realization fits. */
 export interface FrameworkModel {
   /** `pull` hosts rerun a render function; `push` hosts update what a change reaches. */
   readonly update: 'pull' | 'push';
-  readonly eventNames: 'onCamelCase' | 'kebab-case' | 'lowercase' | 'PascalCase';
+  /** How the host spells the name a listener attaches to. */
+  readonly eventNames: EventNames;
   readonly composition: 'children' | 'slots' | 'parent-element';
 }
 
 /** What a host is. Which realization forms a printer can already consume is the
  * printer's own statement, made when it calls the middle end. */
-export interface TargetDescription {
-  readonly name: ProtoTarget;
+export interface TargetDescription<Name extends string = ProtoTarget> {
+  readonly name: Name;
   readonly language: LanguageModel;
   readonly framework: FrameworkModel;
   readonly realizations: Readonly<Record<Capability, Realization>>;
@@ -111,10 +114,11 @@ export const TARGETS: Readonly<Record<ProtoTarget, TargetDescription>> = {
   vue3: {
     name: 'vue3',
     language: typescript,
-    framework: { update: 'push', eventNames: 'kebab-case', composition: 'slots' },
+    // Vue 3 matches a camelCase event to a listener spelled either way.
+    framework: { update: 'push', eventNames: 'camelCase', composition: 'slots' },
     realizations: {
       'local-state': native('shallowRef'),
-      derivation: native('computed'),
+      derivation: native('expression in the render function'),
       'atomic-publication': native('scheduler flush'),
       'published-read': native('ref value'),
       'outgoing-event': native('emits'),
@@ -132,15 +136,25 @@ export const TARGETS: Readonly<Record<ProtoTarget, TargetDescription>> = {
   vue2: {
     name: 'vue2',
     language: typescript,
+    // Vue 2 matches an event name exactly, and a DOM template lowercases a listener.
     framework: { update: 'push', eventNames: 'kebab-case', composition: 'slots' },
     realizations: {
-      'local-state': native('data'),
-      derivation: native('computed'),
+      'local-state': {
+        kind: 'translated',
+        mechanism: 'data, with a frozen value cell for mutable numbers',
+        reason: 'Vue 2 compares primitive assignments with ===, so a numeric cell preserves signed-zero changes.',
+      },
+      derivation: native('expression in the render function'),
       'atomic-publication': native('scheduler flush'),
       'published-read': native('instance property'),
       'outgoing-event': native('$emit'),
       'controlled-value': native('model option'),
-      'imperative-action': native('methods'),
+      'imperative-action': {
+        kind: 'translated',
+        mechanism: 'methods, gathered with the projections in a computed handle',
+        reason:
+          'Props, state and methods share the instance, so a projection named like a prop needs an object of its own.',
+      },
       context: native('provide and inject'),
       'owned-task': {
         kind: 'translated',
@@ -157,18 +171,18 @@ export const TARGETS: Readonly<Record<ProtoTarget, TargetDescription>> = {
     realizations: {
       'local-state': {
         kind: 'translated',
-        mechanism: 'private field with targeted DOM updates',
-        reason: 'A custom element has no state primitive; the dependency sets drive the updates.',
+        mechanism: 'private field and a patch of the bound nodes',
+        reason: 'A custom element has no state primitive; a write the view reads schedules the patch.',
       },
       derivation: {
         kind: 'translated',
-        mechanism: 'recompute at commit',
+        mechanism: 'recompute in the patch',
         reason: 'A custom element has no derived-value primitive.',
       },
       'atomic-publication': {
         kind: 'translated',
-        mechanism: 'one patch call per commit',
-        reason: 'The DOM applies each mutation at once; one patch call publishes a segment.',
+        mechanism: 'one patch in the microtask after a commit',
+        reason: 'The DOM applies each mutation at once; one deferred patch shows a segment whole.',
       },
       'published-read': native('private field'),
       'outgoing-event': native('CustomEvent'),
@@ -184,7 +198,7 @@ export const TARGETS: Readonly<Record<ProtoTarget, TargetDescription>> = {
         mechanism: `${cancellation} with disconnectedCallback`,
         reason: 'The platform ties cleanup to connection, not to a task.',
       },
-      absence: native('missing attribute'),
+      absence: native('undefined property'),
     },
   },
   gpui: {
@@ -209,3 +223,21 @@ export const TARGETS: Readonly<Record<ProtoTarget, TargetDescription>> = {
     },
   },
 };
+
+/** A signal's public name in the spelling a host's listeners use. */
+export function eventName(convention: EventNames, name: string): string {
+  const first = String.fromCodePoint(name.codePointAt(0)!);
+  const rest = name.slice(first.length);
+  switch (convention) {
+    case 'camelCase':
+      return name;
+    case 'onCamelCase':
+      return `on${first.toUpperCase()}${rest}`;
+    case 'PascalCase':
+      return `${first.toUpperCase()}${rest}`;
+    case 'lowercase':
+      return name.toLowerCase();
+    case 'kebab-case':
+      return name.replace(/\B(\p{Lu})/gu, '-$1').toLowerCase();
+  }
+}

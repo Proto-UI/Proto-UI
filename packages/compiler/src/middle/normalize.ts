@@ -63,8 +63,11 @@ export function inlineExpressionCalls(ir: ComponentIR): ComponentIR {
         if (callee.phase === 'init' && caller.phase !== 'init') return node;
         const returned = returnedExpression(callee);
         if (!returned) return node;
+        expanding.add(node.fn);
+        const body = expand(returned, callee);
+        expanding.delete(node.fn);
         const uses = new Map<string, number>();
-        visitValue(returned, (inner) => {
+        visitValue(body, (inner) => {
           if (inner.kind === 'local') uses.set(inner.id, (uses.get(inner.id) ?? 0) + 1);
         });
         const args = new Map<string, Value>();
@@ -73,9 +76,6 @@ export function inlineExpressionCalls(ir: ComponentIR): ComponentIR {
           if ((uses.get(param.id) ?? 0) > 1 && !atoms.has(arg.kind)) return node;
           args.set(param.id, arg);
         }
-        expanding.add(node.fn);
-        const body = expand(returned, callee);
-        expanding.delete(node.fn);
         return mapValue(body, (inner) =>
           inner.kind === 'local' && args.has(inner.id) ? args.get(inner.id)! : inner
         );

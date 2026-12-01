@@ -1,45 +1,49 @@
 import ts from 'typescript';
 import type { ComponentBody, ComponentIR, ContextKeyIR, ExternIR, LiteralValue, SourceSpan } from '../component-ir.ts';
-import { requireExternBinding, type ReactExternBindings } from '../extern-bindings.ts';
+import { requireExternBinding, type EsmExternBindings, type EsmTarget } from '../extern-bindings.ts';
 import { unsupportedHostName, type ReachedExtern } from '../validate.ts';
-import { Names, arrow, atSource, call, constDecl, f, id, identifierText, member, param, semanticExport, str, typeRef } from './ast.ts';
-import { ReactData } from './data.ts';
+import { Names, atSource, call, constDecl, f, id, identifierText, member, semanticExport, str, typeRef } from './ast.ts';
+import { TsData } from './data.ts';
 
-const modules = {
-  react: ['CSSProperties', 'Ref', 'createElement', 'forwardRef', 'useRef', 'useState', 'useSyncExternalStore'],
-  '@proto.ui/compiler/support/react': [
-    'ActionDispatch', 'ActionFailure', 'ContextValue', 'FieldDraft', 'FieldStore', 'HostValueError', 'InputLease', 'InputPresence', 'SignalQueue',
-    'checkTaskResult', 'createNativeContext', 'dispatchAction', 'finishAction', 'missingInput', 'numberFromBits', 'observeNativeAction', 'observeNativeTask', 'omittedInput', 'ownMember', 'presentInput', 'readBool',
-    'readCallback', 'readNumber', 'readObject', 'readText', 'readTokens', 'readUnit', 'sameTokens', 'sendSignal', 'useContextSnapshot', 'useFixedInputs', 'useProvidedContext', 'usePublishedInputs', 'useRequiredContext',
-  ],
-  '@proto.ui/compiler/support/react/retained': ['useRetainedHandle', 'useRetainedInputs', 'useRetainedView', 'useCreatedActions', 'useTaskLifetime'],
-  '@proto.ui/compiler/support/owned-tasks': ['OwnedTaskGroup', 'PostCommit', 'TaskControl', 'TaskExit'],
-};
-const hostLocals = ['$props', '$self', '$inputs', '$checked', '$fields', '$draft', '$signals', '$owner', '$lease', '$store', '$ref', '$handle', '$before', '$after', '$view', '$task', '$tasks', '$enter', '$body', '$retireTasks', '$signal', '$outcome', '$group', '$afterCommit'];
+/** What a TypeScript host brings to a module: what its printer may import, the
+ * locals it declares itself, and the carriers a public prop cannot be named after. */
+export interface TsHost {
+  readonly target: EsmTarget;
+  /** Shown in a diagnostic, as in "a React carrier". */
+  readonly label: string;
+  readonly modules: Readonly<Record<string, readonly string[]>>;
+  /** A module's default export and the local name it takes, where the host has one. */
+  readonly defaults?: Readonly<Record<string, string>>;
+  readonly locals: readonly string[];
+  readonly reservedProps: readonly string[];
+}
 
 interface BodyNames { component: string; propsType: string; projectionType: string; handleType: string }
 
 /** The normal exported components of a unit share exactly one module namespace,
- * pool of constants, native type table and set of nominal React contexts. */
-export class ReactUnit {
+ * pool of constants, native type table and set of nominal Context keys. */
+export class TsUnit {
   readonly ir: ComponentIR;
-  readonly names = new Names([...Object.values(modules).flat(), ...hostLocals, 'AbortSignal', 'Error', 'Object', 'Number', 'Promise', 'PromiseLike', 'ReturnType', 'Symbol', 'undefined', 'exports', 'module', 'require', '__filename', '__dirname']);
+  readonly host: TsHost;
+  readonly names: Names;
   readonly bodies = new Map<string, BodyNames>();
   readonly keys = new Map<string, { key: ContextKeyIR; name: string; identity: string }>();
-  readonly data: ReactData;
+  readonly data: TsData;
   readonly externs = new Map<string, { extern: ExternIR; name: string; result: string; localResult: string; module: string; exportName: string }>();
   readonly #imports = new Map<string, boolean>();
   readonly #numbers = new Map<string, { value: number; constant?: string }>();
   readonly #tokens = new Map<string, { name: string; values: readonly string[] }>();
   readonly #bits = new DataView(new ArrayBuffer(8));
 
-  constructor(ir: ComponentIR, reached: readonly ReachedExtern[], bindings: ReactExternBindings | undefined) {
+  constructor(ir: ComponentIR, reached: readonly ReachedExtern[], bindings: EsmExternBindings | undefined, host: TsHost) {
     this.ir = ir;
+    this.host = host;
+    this.names = new Names([...Object.values(host.modules).flat(), ...Object.values(host.defaults ?? {}), ...host.locals, 'AbortSignal', 'Error', 'Object', 'Number', 'Promise', 'PromiseLike', 'ReturnType', 'Symbol', 'undefined', 'exports', 'module', 'require', '__filename', '__dirname']);
     const exports = new Map<string, string>();
     const usedKeys = new Set<string>();
     const claim = (name: string, owner: string, source: SourceSpan) => {
       const prior = exports.get(name);
-      if (prior !== undefined) unsupportedHostName('react', name, source, 'Two native exports require this module binding.', [prior, owner]);
+      if (prior !== undefined) unsupportedHostName(host.target, name, source, 'Two native exports require this module binding.', [prior, owner]);
       exports.set(name, owner);
     };
     const bindBody = (body: ComponentBody) => {
@@ -64,9 +68,9 @@ export class ReactUnit {
       this.keys.set(key.binding.id, { key, name, identity: this.names.take(`${name}Identity`) });
     }
     for (const { extern, source, callPath } of reached) {
-      const binding = requireExternBinding(extern, 'react', bindings, source, callPath);
+      const binding = requireExternBinding(extern, host.target, bindings, source, callPath);
       if (typeof binding.export !== 'string' || !identifierText(binding.export) || typeof binding.module !== 'string' || !binding.module.trim() || /[\u0000-\u001f\u007f]/u.test(binding.module)) {
-        unsupportedHostName('react', extern.name, source, 'Use a nonempty module specifier and a native export identifier.', callPath);
+        unsupportedHostName(host.target, extern.name, source, 'Use a nonempty module specifier and a native export identifier.', callPath);
       }
       const first = String.fromCodePoint(extern.binding.name.codePointAt(0)!);
       const result = `${first.toUpperCase()}${extern.binding.name.slice(first.length)}Result`;
@@ -76,7 +80,7 @@ export class ReactUnit {
         localResult: this.names.take(result), module: binding.module, exportName: binding.export,
       });
     }
-    this.data = new ReactData(this);
+    this.data = new TsData(this);
   }
 
   use(name: string): ts.Identifier { this.#imports.set(name, false); return id(name); }
@@ -87,11 +91,13 @@ export class ReactUnit {
 
   imports(): ts.ImportDeclaration[] {
     const result: ts.ImportDeclaration[] = [];
-    for (const [module, choices] of Object.entries(modules)) {
+    for (const [module, choices] of Object.entries(this.host.modules)) {
       const names = choices.filter(name => this.#imports.has(name));
-      if (!names.length) continue;
+      const standard = this.host.defaults?.[module];
+      const whole = standard !== undefined && this.#imports.has(standard) ? id(standard) : undefined;
+      if (!names.length && !whole) continue;
       const items = names.map(name => f.createImportSpecifier(this.#imports.get(name)!, undefined, id(name)));
-      result.push(f.createImportDeclaration(undefined, f.createImportClause(false, undefined, f.createNamedImports(items)), str(module)));
+      result.push(f.createImportDeclaration(undefined, f.createImportClause(false, whole, names.length ? f.createNamedImports(items) : undefined), str(module)));
     }
     const native = new Map<string, ts.ImportSpecifier[]>();
     for (const { module, exportName, name } of this.externs.values()) {
@@ -112,24 +118,6 @@ export class ReactUnit {
       declarations.push(atSource(f.createTypeAliasDeclaration(undefined, localResult, undefined, this.data.type(extern.binding.type)), extern.binding.source));
       declarations.push(f.createExportDeclaration(undefined, false, f.createNamedExports([semanticExport(localResult, result, true)])));
     }
-    return declarations;
-  }
-
-  channels(): ts.Statement[] {
-    const declarations: ts.Statement[] = [];
-    const exports: ts.ExportSpecifier[] = [];
-    for (const { key, name, identity } of this.keys.values()) {
-      const { type, source } = key.binding;
-      const origin = str(`${source.file}:${source.start}-${source.end} (${key.binding.name})`);
-      const check = arrow([param('$value')], this.data.read(type, id('$value'), origin));
-      const same = arrow([param('$before'), param('$after')], this.data.compare(type, id('$before'), id('$after'), true));
-      declarations.push(atSource(constDecl(identity, call(id('Symbol'))), source));
-      const domain = [this.data.type(type), f.createTypeQueryNode(id(identity))];
-      const channel = f.createCallExpression(this.use('createNativeContext'), domain, [id(identity), str(key.debugName), check, same]);
-      declarations.push(atSource(constDecl(name, channel), source));
-      if (key.exportName !== undefined) exports.push(semanticExport(name, key.exportName));
-    }
-    if (exports.length) declarations.push(f.createExportDeclaration(undefined, false, f.createNamedExports(exports)));
     return declarations;
   }
 
@@ -174,5 +162,16 @@ export class ReactUnit {
       statements.push(constDecl(name, call(member(id('Object'), 'freeze'), f.createArrayLiteralExpression(values.map(str)))));
     }
     return statements;
+  }
+
+  /** Print the module: what the unit shares, then the declarations of its bodies. */
+  print(declarations: readonly ts.Statement[]): string {
+    // A constant, an extern result and a data type can each add an import, so imports are read last.
+    const constants = this.constants();
+    const externs = this.externResults();
+    const data = this.data.declarations();
+    const statements = [...this.imports(), ...data, ...externs, ...constants, ...declarations];
+    const source = f.createSourceFile(statements, f.createToken(ts.SyntaxKind.EndOfFileToken), ts.NodeFlags.None);
+    return ts.createPrinter({ newLine: ts.NewLineKind.LineFeed }).printFile(source);
   }
 }
