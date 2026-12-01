@@ -2,12 +2,12 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { openTabsServer } from './consumers/react/tabs-server.mjs';
 import { authoredVueTaskPolicySource } from './fixtures/authoring-source.mjs';
-import { openVueConsumer } from './fixtures/open-vue-consumer.mjs';
+import { openGeneratedConsumer } from './fixtures/open-vue-consumer.mjs';
 
-for (const runtime of ['vue2', 'vue3']) {
+for (const runtime of ['vue2', 'vue3', 'web-components']) {
   test(`${runtime} authored serial and parallel tasks read fresh props at native await boundaries`, async (t) => {
     const server = await openTabsServer(t);
-    const { page, errors } = await openVueConsumer(t, runtime, {
+    const { page, errors } = await openGeneratedConsumer(t, runtime, {
       source: authoredVueTaskPolicySource(),
       bindings: {
         'fixture.load-keyed-item': { module: './keyed-loader', export: 'loadKeyedItem' },

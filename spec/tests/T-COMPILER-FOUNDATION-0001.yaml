@@ -315,7 +315,7 @@ implementations:
     required: true
     consumesCases: *targetCases
     notes:
-      - Required final target. Bounded synchronous evidence runs under web-components-host-state. Creation actions and owned latest tasks run under web-components-native-task-owner. Context, child components, attributes, and the remaining task cases are pending.
+      - Required final target. Bounded synchronous evidence runs under web-components-host-state. Creation actions and owned latest tasks run under web-components-native-task-owner. Serial and parallel task evidence runs under web-components-native-task-policies. Context, child components, attributes, and full target evidence remain pending.
   - id: middle-end-passes
     kind: module-test
     status: active
@@ -421,6 +421,17 @@ implementations:
     notes:
       - Chromium observes the authored Transition creation event after the first view is available and before the timer starts. A same-turn move retains that view and task.
       - The disconnect checkpoint ends the owner. An abort callback can reconnect the same element, while a late uncancellable result from the old owner leaves the replacement unchanged. This entry covers a latest task with a native timer binding.
+  - id: web-components-native-task-policies
+    kind: runtime-test
+    status: active
+    path: packages/compiler/test/authored-task-policies-vue.node-test.mjs
+    required: false
+    consumesCases:
+      - T-COMPILER-FOUNDATION-0001-CASE-AWAIT-TRACE
+      - T-COMPILER-FOUNDATION-0001-CASE-TASKS
+    notes:
+      - The generated custom element runs the same authored loopback fixture as Vue 2 and Vue 3. A queued serial task reads the current property when it starts, parallel tasks complete out of submission order, and a serial task reads fresh properties at each of two awaits while retaining the earlier capture and result.
+      - The disconnect checkpoint aborts the active serial task's signal and withdraws queued work. Releasing the uncancellable old request cannot update the replacement, which starts and completes a fresh task.
   - id: shared-source-consumers
     kind: workspace-check
     status: missing

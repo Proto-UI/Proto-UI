@@ -9,13 +9,22 @@ import { chromium } from 'playwright-core';
 import ts from 'typescript';
 import { emitVue2 } from '@proto.ui/compiler/targets/vue2';
 import { emitVue3 } from '@proto.ui/compiler/targets/vue3';
+import { emitWebComponents } from '@proto.ui/compiler/targets/web-components';
 
 const require = createRequire(import.meta.url);
 const compiler = fileURLToPath(new URL('../../', import.meta.url));
+const hosts = {
+  vue2: { emit: emitVue2, vue: 'vue2' },
+  vue3: { emit: emitVue3, vue: 'vue' },
+  'web-components': { emit: emitWebComponents },
+};
 
-export async function openVueConsumer(t, runtime, { source, bindings, files, client, origin }) {
-  const emit = runtime === 'vue2' ? emitVue2 : emitVue3;
-  const dependency = runtime === 'vue2' ? 'vue2' : 'vue';
+export async function openGeneratedConsumer(
+  t,
+  runtime,
+  { source, bindings, files, client, origin }
+) {
+  const { emit, vue } = hosts[runtime];
   assert.equal(source.status, 'produced', JSON.stringify(source.diagnostics));
   const generated = emit(source.component, { bindings });
   const directory = await mkdtemp(path.join(tmpdir(), `proto-generated-${runtime}-`));
@@ -23,11 +32,13 @@ export async function openVueConsumer(t, runtime, { source, bindings, files, cli
   const modules = path.join(directory, 'node_modules');
   await mkdir(path.join(modules, '@proto.ui'), { recursive: true });
   await symlink(compiler, path.join(modules, '@proto.ui/compiler'), 'dir');
-  await symlink(
-    path.dirname(require.resolve(`${dependency}/package.json`)),
-    path.join(modules, 'vue'),
-    'dir'
-  );
+  if (vue) {
+    await symlink(
+      path.dirname(require.resolve(`${vue}/package.json`)),
+      path.join(modules, 'vue'),
+      'dir'
+    );
+  }
   await writeFile(path.join(directory, `${source.component.name}.ts`), generated);
   for (const [fixture, name] of files) {
     await copyFile(new URL(`../consumers/${fixture}`, import.meta.url), path.join(directory, name));

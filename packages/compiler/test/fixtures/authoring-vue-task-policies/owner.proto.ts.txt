@@ -5,7 +5,7 @@ const loadItem = declareExtern<[id: string], string>({
   effect: 'after-state-commit',
   lifetime: 'task',
   async: true,
-  targets: ['vue2', 'vue3'],
+  targets: ['vue2', 'vue3', 'web-components'],
 });
 
 export default definePrototype({

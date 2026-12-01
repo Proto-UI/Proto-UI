@@ -2,11 +2,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { assertTransitionTaskLifetime } from './fixtures/authored-transition-task-host.mjs';
 import { authoredTransitionSource } from './fixtures/authoring-source.mjs';
-import { openVueConsumer } from './fixtures/open-vue-consumer.mjs';
+import { openGeneratedConsumer } from './fixtures/open-vue-consumer.mjs';
 
 for (const runtime of ['vue2', 'vue3']) {
   test(`${runtime} authored Transition retires superseded and ended native timers`, async (t) => {
-    const { page, errors } = await openVueConsumer(t, runtime, {
+    const { page, errors } = await openGeneratedConsumer(t, runtime, {
       source: authoredTransitionSource(),
       bindings: {
         'fixture.transition-timer': { module: './transition-timer', export: 'waitTransitionTimer' },

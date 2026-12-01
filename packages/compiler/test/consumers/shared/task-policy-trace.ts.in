@@ -1,12 +1,20 @@
-import type { PropTaskPoliciesHandle } from './PropTaskPolicies';
+import type { ActionDispatch } from '@proto.ui/compiler/support/actions';
 import { enqueue, loadHistory } from './keyed-loader';
+
+interface TaskPolicyHandle {
+  readonly serialLog: string;
+  readonly parallelLog: string;
+  queue(id: string): ActionDispatch;
+  submit(id: string): ActionDispatch;
+}
 
 export function taskPolicyTrace(
   publish: (stamp: string, key: number) => Promise<void>,
-  read: () => PropTaskPoliciesHandle
+  read: () => TaskPolicyHandle,
+  text: () => string | null | undefined = () => document.querySelector('#app > div')?.textContent
 ) {
   let key = 0;
-  let retired: PropTaskPoliciesHandle | undefined;
+  let retired: TaskPolicyHandle | undefined;
   return {
     enqueue,
     history: loadHistory,
@@ -23,7 +31,7 @@ export function taskPolicyTrace(
       return {
         serial: handle.serialLog,
         parallel: handle.parallelLog,
-        text: document.querySelector('#app > div')?.textContent,
+        text: text(),
       };
     },
   };

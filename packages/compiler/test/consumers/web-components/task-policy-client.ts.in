@@ -1,0 +1,29 @@
+import { PropTaskPolicies } from './PropTaskPolicies';
+import { taskPolicyTrace } from './task-policy-trace';
+
+customElements.define('proto-task-policies', PropTaskPolicies);
+const app = document.querySelector('#app')!;
+
+function mount(stamp: string) {
+  const element = document.createElement('proto-task-policies') as PropTaskPolicies;
+  element.stamp = stamp;
+  app.replaceChildren(element);
+  return element;
+}
+
+let current = mount('one');
+let owner = 0;
+Object.assign(window, {
+  taskPolicyTrace: taskPolicyTrace(
+    (stamp, key) => {
+      if (key === owner) current.stamp = stamp;
+      else {
+        current = mount(stamp);
+        owner = key;
+      }
+      return new Promise<void>((resolve) => queueMicrotask(resolve));
+    },
+    () => current,
+    () => current.firstElementChild?.textContent
+  ),
+});
