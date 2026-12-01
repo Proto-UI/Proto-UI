@@ -35,10 +35,11 @@ function createDocumentSource(doc: Document) {
   type Observed = { entries: Query[]; value: string; onChange: () => void };
   const listeners = new Set<Listener>();
   const observed = new Map<WebPreferenceKey, Observed>();
+  let demand = new Set<WebPreferenceKey>();
   let generation = 0;
   let pending = false;
-  function reconcileQueries() {
-    const needed = new Set([...listeners].flatMap((listener) => [...listener.keys]));
+  function reconcileQueries(needed: Set<WebPreferenceKey>) {
+    demand = needed;
     for (const [key, state] of observed) {
       if (needed.has(key)) continue;
       observed.delete(key);
@@ -106,14 +107,16 @@ function createDocumentSource(doc: Document) {
         invalidate,
       };
       listeners.add(listener);
-      reconcileQueries();
+      // New keys append in listener order. Keep each reconciliation's snapshot
+      // stable if a host media operation synchronously changes the subscribers.
+      reconcileQueries(new Set([...demand, ...listener.keys]));
       return () => {
         if (!listeners.delete(listener)) return;
         if (listeners.size === 0) {
           ++generation;
           pending = false;
         }
-        reconcileQueries();
+        reconcileQueries(new Set([...listeners].flatMap((listener) => listener.keys)));
       };
     },
   };
