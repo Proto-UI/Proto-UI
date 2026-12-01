@@ -121,6 +121,50 @@ function observeMutationDelivery() {
 }
 
 describe('Website owner ref observation, using real MutationObserver delivery', () => {
+  it('collects connected light-DOM refs once and keeps local matches before external matches', () => {
+    const owner = 'demo-initial';
+    const host = marked(owner, 'host');
+    const first = marked(owner, 'item');
+    const second = marked(owner, 'item', 'class');
+    const outside = marked(owner, 'item');
+    host.append(first, second);
+    document.body.append(outside, host);
+    const localQueries = vi.spyOn(host, 'querySelectorAll');
+    const documentQueries = vi.spyOn(document, 'querySelectorAll');
+    const membership = vi.spyOn(host, 'contains');
+
+    const { refs, nodes } = collectOwnedDemoRefs(host, owner);
+    expect([...nodes]).toEqual([first, second, outside, host]);
+    expect(refs.item).toBe(outside);
+    expect(refs.host).toBe(host);
+    expect(documentQueries).toHaveBeenCalledTimes(1);
+    expect(localQueries).not.toHaveBeenCalled();
+    expect(membership).toHaveBeenCalledTimes(3);
+  });
+
+  it.each(['detached', 'closed shadow'] as const)(
+    'collects local and document refs for a %s host',
+    (kind) => {
+      const owner = 'demo-outside-document';
+      const host = marked(owner, 'item');
+      const inside = marked(owner, 'item', 'class');
+      const outside = marked(owner, 'item');
+      host.append(inside);
+      document.body.append(outside);
+      if (kind === 'closed shadow') {
+        const parent = document.body.appendChild(document.createElement('div'));
+        const shadow = parent.attachShadow({ mode: 'closed' });
+        shadow.append(host, marked(owner, 'secret'));
+        expect(host.isConnected).toBe(true);
+      }
+
+      const { refs, nodes } = collectOwnedDemoRefs(host, owner);
+      expect([...nodes]).toEqual([inside, outside, host]);
+      expect(refs.item).toBe(host);
+      expect(refs.secret).toBeUndefined();
+    }
+  );
+
   it('shares one document subscription and disconnects it only after the last owner', async () => {
     const observe = vi.spyOn(MutationObserver.prototype, 'observe');
     const disconnect = vi.spyOn(MutationObserver.prototype, 'disconnect');
