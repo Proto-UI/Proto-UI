@@ -13,6 +13,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 import { buildPrerequisitePackages, ROOT_DIR, stagePackage, stagePackages } from '../lib.mjs';
 
@@ -57,6 +58,28 @@ function nativeFixture(t) {
   };
 }
 
+test('staging rejects an entry consisting only of self re-exports', posixOnly, (t) => {
+  const { pkg, options } = nativeFixture(t);
+  for (const entry of [
+    'export * from "./index.js";\n',
+    '"use strict";\n/* generated barrel */\nexport *\n  from "./nested/../index.js";\n',
+  ]) {
+    writeFileSync(join(pkg.dir, 'dist/index.js'), entry);
+    assert.throws(() => stagePackage(pkg, { ...options, dryRun: false }), /self-referencing stub/);
+  }
+});
+
+test('staging retains useful exports beside a redundant self re-export', posixOnly, async (t) => {
+  const { pkg, options } = nativeFixture(t);
+  writeFileSync(
+    join(pkg.dir, 'dist/index.js'),
+    "export * from './index.js'; export const value = 42;\n"
+  );
+  const staged = stagePackage(pkg, { ...options, dryRun: false });
+  const entry = await import(pathToFileURL(join(staged.stageDir, 'dist/index.js')).href);
+  assert.equal(entry.value, 42);
+});
+
 test('missing prerequisite executable fails before release staging', posixOnly, (t) => {
   const fixture = nativeFixture(t);
   const [build] = buildPrerequisitePackages([fixture.pkg]);
@@ -97,6 +120,9 @@ test('the release command validates the batch and preserves earlier staging', po
   }
   writeFileSync(join(fixture.root, 'package.json'), '{"packageManager":"pnpm@10.32.1"}');
   writeFileSync(join(fixture.root, 'VERSION'), '1.0.0\n');
+  const modules = join(fixture.root, 'node_modules');
+  mkdirSync(modules);
+  symlinkSync(join(ROOT_DIR, 'node_modules/typescript'), join(modules, 'typescript'), 'dir');
   for (const name of ['first', 'second']) {
     const dir = join(fixture.root, 'packages', name);
     mkdirSync(join(dir, 'dist'), { recursive: true });
