@@ -1,6 +1,6 @@
 import { Ledger } from './Ledger';
 import { ControlledToggle } from './ControlledToggle';
-import { AuthoringBadge } from './AuthoringBadge';
+import { Reflect as AuthoringBadge } from './AuthoringBadge';
 import { DisposedInstanceError } from '@proto.ui/compiler/support/actions';
 
 type Action = 'apply' | 'bump' | 'reset' | 'silent' | 'guarded' | 'ordered';
@@ -156,6 +156,41 @@ async function projectionRetirement() {
   return { before, retired, reconnected: { count: element.count, label: badge.label } };
 }
 
+async function propertyUpgrade() {
+  const host = document.createElement('section');
+  document.body.append(host);
+  const attached = document.createElement('proto-late-badge') as AuthoringBadge;
+  attached.label = 'before definition';
+  attached.appearance = () => ({ color: 'red' });
+  host.append(attached);
+  const detached = document.createElement('proto-late-badge') as AuthoringBadge;
+  detached.label = 'before explicit upgrade';
+
+  customElements.define('proto-late-badge', class extends AuthoringBadge {});
+  customElements.upgrade(detached);
+  const detachedOwn = Object.hasOwn(detached, 'label');
+  host.append(detached);
+  const control = document.createElement('proto-late-badge') as AuthoringBadge;
+  control.label = 'after definition';
+  control.appearance = () => ({ color: 'red' });
+  host.append(control);
+
+  const badges = [attached, detached, control];
+  const read = () => badges.map(badge => ({
+    own: Object.hasOwn(badge, 'label'),
+    text: badge.textContent,
+    color: badge.querySelector('span')?.style.color,
+  }));
+  const first = read();
+  attached.label = 'updated after definition';
+  detached.label = 'updated after explicit upgrade';
+  control.label = 'updated control';
+  await settled();
+  const later = read();
+  host.remove();
+  return { detachedOwn, first, later };
+}
+
 function observe(result?: unknown[]) {
   const button = element.querySelector('button')!;
   return {
@@ -172,6 +207,7 @@ function observe(result?: unknown[]) {
 const trace = {
   toggleLifetime,
   projectionRetirement,
+  propertyUpgrade,
   snapshot: () => observe(),
   async props(change: Partial<typeof LEDGER_PROPS>) {
     Object.assign(element, change);

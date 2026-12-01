@@ -41,7 +41,7 @@ function elementHost(): TsHost {
         'readBool', 'readCallback', 'readNumber', 'readObject', 'readText', 'readTokens', 'readUnit', 'sameTokens',
       ],
     },
-    locals: ['$inputs', '$before', '$after'],
+    locals: ['$inputs', '$before', '$after', 'Reflect'],
     reservedProps: [...htmlElementMembers(), 'appearance', 'connectedCallback', 'disconnectedCallback', 'attributeChangedCallback', 'adoptedCallback'],
   };
 }
@@ -181,6 +181,43 @@ function field(name: string, type: ts.TypeNode, initializer?: ts.Expression, def
   return f.createPropertyDeclaration(undefined, f.createPrivateIdentifier(`#${name}`), definite ? f.createToken(ts.SyntaxKind.ExclamationToken) : undefined, type, initializer);
 }
 
+function upgradeProperties(plan: ElementPlan): ts.ConstructorDeclaration[] {
+  const { program } = plan;
+  const inputs = program.ir.props.map((prop) => [prop.name, plan.privates.get(prop.id)!] as const);
+  if (program.ir.projections.length) inputs.push(['appearance', 'appearance']);
+  if (!inputs.length) return [];
+
+  // Assignments before definition are own properties that hide the generated accessors.
+  const names = program.names.scope();
+  const body: ts.Statement[] = [statement(call(f.createSuper()))];
+  for (const [name, field] of inputs) {
+    const saved = id(names.take(`${name}Property`));
+    const property = str(name);
+    body.push(
+      constDecl(
+        saved.text,
+        call(member(id('Object'), 'getOwnPropertyDescriptor'), self(), property)
+      )
+    );
+    const configurable = f.createPropertyAccessChain(
+      saved,
+      f.createToken(ts.SyntaxKind.QuestionDotToken),
+      'configurable'
+    );
+    const isData = f.createBinaryExpression(str('value'), ts.SyntaxKind.InKeyword, saved);
+    body.push(
+      f.createIfStatement(
+        f.createBinaryExpression(configurable, ts.SyntaxKind.AmpersandAmpersandToken, isData),
+        block([
+          statement(call(member(id('Reflect'), 'deleteProperty'), self(), property)),
+          statement(f.createAssignment(secret(field), member(saved, 'value'))),
+        ])
+      )
+    );
+  }
+  return [f.createConstructorDeclaration(undefined, [], block(body))];
+}
+
 interface Mounted {
   readonly declarations: ts.PropertyDeclaration[];
   readonly build: ts.Statement[];
@@ -277,7 +314,7 @@ function mount(plan: ElementPlan, hidden: ReadonlyMap<string, string>): Mounted 
 function elementClass(plan: ElementPlan): ts.Statement[] {
   const { program } = plan;
   const { ir } = program;
-  const members: ts.ClassElement[] = [];
+  const members: ts.ClassElement[] = [...upgradeProperties(plan)];
   const snapshot = hasSnapshot(program);
   const lease = hasLease(plan);
   const trackRetirement = !lease && (ir.fields.length !== 0 || ir.projections.length !== 0);
