@@ -13,14 +13,14 @@ import {
 
 const cli = fileURLToPath(new URL('../src/cli-entry.mjs', import.meta.url));
 
-test('availability identifies the two partial native targets and the remaining targets', () => {
+test('availability reports every target as a partial native printer', () => {
   assert.equal(COMPILER_STATUS.legacyImplementation, 'retired');
   assert.deepEqual(COMPILER_STATUS.targets, {
     react: 'partial',
     gpui: 'partial',
-    vue2: 'not-implemented',
-    vue3: 'not-implemented',
-    'web-components': 'not-implemented',
+    vue2: 'partial',
+    vue3: 'partial',
+    'web-components': 'partial',
   });
   assert.ok(Object.isFrozen(COMPILER_STATUS));
   assert.ok(Object.isFrozen(COMPILER_STATUS.targets));

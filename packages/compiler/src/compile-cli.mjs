@@ -12,9 +12,10 @@ Generate one component from its selected source export. Output defaults to stdou
 By default, find the nearest tsconfig.json from the source file's directory upward.
 An explicit --project path is resolved from the working directory.
 The --bindings path is also relative to the working directory. Its JSON object
-can contain react and gpui tables keyed by declared extern name.
-React entries have string fields "module" and "export". GPUI entries have a string "path".
-Only the selected target's table is used. React module specifiers are emitted as supplied.
+can contain one table per target, keyed by declared extern name.
+A react, vue3, vue2 or web-components entry has string fields "module" and "export".
+A gpui entry has a string "path".
+Only the selected target's table is used. Module specifiers are emitted as supplied.
 Targets: ${PROTO_TARGETS.join(', ')}
 Exit status: 0 for generated source, 1 for invalid source or a compilation error,
              2 for unavailable compilation, 64 for an invalid invocation.
@@ -26,8 +27,16 @@ const emitters = {
     (await import('./targets/react.ts')).emitReact(component, { bindings }),
   gpui: async (component, bindings) =>
     (await import('./targets/gpui.ts')).emitGpui(component, { bindings }),
+  vue2: async (component, bindings) =>
+    (await import('./targets/vue2.ts')).emitVue2(component, { bindings }),
+  vue3: async (component, bindings) =>
+    (await import('./targets/vue3.ts')).emitVue3(component, { bindings }),
+  'web-components': async (component, bindings) =>
+    (await import('./targets/web-components.ts')).emitWebComponents(component, { bindings }),
 };
-const bindingFields = { react: ['module', 'export'], gpui: ['path'] };
+// A JavaScript host binds an extern to an export of an ES module.
+const esm = ['module', 'export'];
+const bindingFields = { react: esm, gpui: ['path'], vue2: esm, vue3: esm, 'web-components': esm };
 
 function isRecord(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -44,7 +53,9 @@ async function readBindings(file, cwd, target) {
     });
   }
   if (!isRecord(document) || Object.keys(document).some((key) => !Object.hasOwn(bindingFields, key))) {
-    throw new Error('--bindings requires a JSON object with optional react and gpui tables.');
+    throw new Error(
+      `--bindings requires a JSON object with optional tables named ${Object.keys(bindingFields).join(', ')}.`
+    );
   }
   if (!Object.hasOwn(document, target)) return undefined;
   const table = document[target];
@@ -143,11 +154,6 @@ export async function runCompileCli(args, io = process) {
       currentDirectory: cwd,
       project: options.project,
     });
-    if (!emit) {
-      io.stderr.write(
-        `[PUI_BACKEND_MISSING] (backend-missing) No source emitter for ${options.target}.\n`
-      );
-    }
     const result = produceComponentIR(program, {
       fileName: options.file,
       exportName: options.export,
@@ -157,8 +163,6 @@ export async function runCompileCli(args, io = process) {
       for (const diagnostic of result.diagnostics) showDiagnostic(io.stderr, diagnostic);
       return result.diagnostics.some((item) => item.category === 'source-invalid') ? 1 : 2;
     }
-    if (!emit) return 2;
-
     const source = await emit(result.component, bindings);
     if (options.out) await publishFile(path.resolve(cwd, options.out), source);
     else io.stdout.write(source);
