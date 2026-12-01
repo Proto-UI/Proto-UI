@@ -386,6 +386,17 @@ implementations:
     notes:
       - Vue 2 and Vue 3 run the same authored Transition in Chromium. The timer resumes a checked segment, a new invocation supersedes its predecessor, and late results from a retired owner leave the replacement waiting.
       - Explicit cancellation publishes the entered phase before abort and sends the completion signal after abort. This suite covers one latest task through native lifetime paths.
+  - id: vue-native-task-policies
+    kind: runtime-test
+    status: active
+    path: packages/compiler/test/authored-task-policies-vue.node-test.mjs
+    required: false
+    consumesCases:
+      - T-COMPILER-FOUNDATION-0001-CASE-AWAIT-TRACE
+      - T-COMPILER-FOUNDATION-0001-CASE-TASKS
+    notes:
+      - Both native Vue consumers observe serial admission and parallel completion through the same authored loopback loader. The queued serial invocation reads current props when it enters.
+      - Two awaits retain the earlier capture and result while reading current props on resume. Unmount aborts active work, withdraws queued work and prevents a retired result from updating a replacement.
   - id: web-components-host-state
     kind: runtime-test
     status: active

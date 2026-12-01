@@ -1,0 +1,30 @@
+import type { PropTaskPoliciesHandle } from './PropTaskPolicies';
+import { enqueue, loadHistory } from './keyed-loader';
+
+export function taskPolicyTrace(
+  publish: (stamp: string, key: number) => Promise<void>,
+  read: () => PropTaskPoliciesHandle
+) {
+  let key = 0;
+  let retired: PropTaskPoliciesHandle | undefined;
+  return {
+    enqueue,
+    history: loadHistory,
+    publish: (stamp: string) => publish(stamp, key),
+    replace(stamp: string) {
+      retired = read();
+      return publish(stamp, ++key);
+    },
+    queue: (id: string) => read().queue(id).status,
+    submit: (id: string) => read().submit(id).status,
+    retiredStatus: () => retired!.queue('disposed').status,
+    snapshot() {
+      const handle = read();
+      return {
+        serial: handle.serialLog,
+        parallel: handle.parallelLog,
+        text: document.querySelector('#app > div')?.textContent,
+      };
+    },
+  };
+}
