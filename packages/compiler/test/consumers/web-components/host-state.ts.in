@@ -1,4 +1,7 @@
 import { Ledger } from './Ledger';
+import { ControlledToggle } from './ControlledToggle';
+import { AuthoringBadge } from './AuthoringBadge';
+import { DisposedInstanceError } from '@proto.ui/compiler/support/actions';
 
 type Action = 'apply' | 'bump' | 'reset' | 'silent' | 'guarded';
 declare const LEDGER_PROPS: { allowed: string; next: string; locked: boolean; initial: string };
@@ -21,6 +24,135 @@ document.querySelector('#app')!.append(element);
 // One microtask after a commit the element has patched its DOM.
 const settled = () => new Promise<void>((resolve) => queueMicrotask(resolve));
 
+function readProjection(read: () => unknown) {
+  try {
+    return read();
+  } catch (error) {
+    if (!(error instanceof DisposedInstanceError)) throw error;
+    return error.code;
+  }
+}
+
+async function toggleLifetime() {
+  customElements.define('proto-lifetime-toggle', ControlledToggle);
+  const toggle = document.createElement('proto-lifetime-toggle') as ControlledToggle;
+  const left = document.createElement('div');
+  const right = document.createElement('div');
+  const app = document.querySelector('#app')!;
+  app.append(left, right);
+  const connections: boolean[] = [];
+  const paints: boolean[] = [];
+  customElements.define('proto-stale-toggle', class extends ControlledToggle {
+    connectedCallback() {
+      connections.push(this.isConnected);
+      super.connectedCallback();
+    }
+  });
+  customElements.define('proto-removing-parent', class extends HTMLElement {
+    connectedCallback() {
+      this.firstElementChild?.remove();
+    }
+  });
+  const cold = document.createElement('proto-stale-toggle') as ControlledToggle;
+  cold.appearance = () => {
+    paints.push(cold.isConnected);
+    return {};
+  };
+  const coldAction = cold.activate().status;
+  const parent = document.createElement('proto-removing-parent');
+  parent.append(cold);
+  app.append(parent);
+  const staleConnection = { rendered: cold.querySelector('button') !== null, paints: [...paints] };
+  await settled();
+  const beforeFirstConnection = readProjection(() => cold.active);
+  left.append(cold);
+  const firstConnection = { action: coldAction, active: cold.active, connections, paints };
+  const changes: boolean[] = [];
+  let detachedPatches = 0;
+  toggle.appearance = () => {
+    if (!toggle.isConnected) detachedPatches += 1;
+    return {};
+  };
+  toggle.addEventListener('activechange', (event) => {
+    changes.push((event as CustomEvent<{ active: boolean }>).detail.active);
+  });
+  left.append(toggle);
+  const button = toggle.querySelector('button')!;
+  const activate = toggle.activate.bind(toggle);
+  button.click();
+  await settled();
+
+  right.append(toggle);
+  await settled();
+  const moved = {
+    active: toggle.active,
+    sameButton: toggle.querySelector('button') === button,
+    changes: [...changes],
+  };
+
+  // Observe between the superseded and current disconnect checkpoints.
+  toggle.remove();
+  right.append(toggle);
+  const betweenCheckpoints = Promise.resolve().then(() => activate().status);
+  toggle.remove();
+  toggle.defaultActive = true;
+  const checkpointAction = await betweenCheckpoints;
+  await settled();
+  const retiredAction = activate().status;
+  const retiredActive = readProjection(() => toggle.active);
+  button.click();
+  await settled();
+  const retiredChanges = [...changes];
+
+  left.append(toggle);
+  await settled();
+  const newButton = toggle.querySelector('button')!;
+  const reconnected = { active: toggle.active, newButton: newButton !== button };
+  button.click();
+  newButton.click();
+  await settled();
+  const active = toggle.active;
+  toggle.remove();
+  await settled();
+  toggle.active = true;
+  left.append(toggle);
+  await settled();
+  return {
+    staleConnection,
+    beforeFirstConnection,
+    firstConnection,
+    moved,
+    checkpointAction,
+    retiredAction,
+    retiredActive,
+    retiredChanges,
+    detachedPatches,
+    reconnected,
+    active,
+    controlledReconnect: toggle.active,
+    changes,
+  };
+}
+
+async function projectionRetirement() {
+  customElements.define('proto-readonly-badge', AuthoringBadge);
+  const badge = document.createElement('proto-readonly-badge') as AuthoringBadge;
+  badge.label = 'working';
+  document.querySelector('#app')!.append(badge);
+  const before = { count: element.count, label: badge.label };
+  element.remove();
+  badge.remove();
+  await settled();
+  const retired = {
+    count: readProjection(() => element.count),
+    label: readProjection(() => badge.label),
+  };
+  badge.label = 'reconnected';
+  document.querySelector('#app')!.append(element, badge);
+  await settled();
+  return { before, retired, reconnected: { count: element.count, label: badge.label } };
+}
+
 function observe(result?: unknown[]) {
   const button = element.querySelector('button')!;
   return {
@@ -35,6 +167,8 @@ function observe(result?: unknown[]) {
 }
 
 const trace = {
+  toggleLifetime,
+  projectionRetirement,
   snapshot: () => observe(),
   async props(change: Partial<typeof LEDGER_PROPS>) {
     Object.assign(element, change);

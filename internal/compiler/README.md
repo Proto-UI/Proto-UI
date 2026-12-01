@@ -47,7 +47,7 @@ The [consumer intake](consumers/README.md) records exact revisions, source hashe
 | GPUI | A native headless host mounts the generated Rust component. It observes painted text, chip and nested dot and reads `label` and `tone` as each input changes. |
 | Vue 3 | The CLI prints it as `defineComponent`; no host mounts it yet. A direct-IR ledger replays the [shared trace](middle-end.md#correctness) in Chromium. |
 | Vue 2 | The same as `Vue.extend`, against vue 2.6.14. |
-| Web Components | The same as a custom element class that imports nothing. |
+| Web Components | The CLI emits a native custom element. Chromium checks the authored Badge projection through terminal detachment and reinsertion. |
 
 The foundation PR supplied definitions and retired the former implementation. Direct IR fixtures exercise the emitters independently of source lowering. The version 3 IR represents optional presence, the `fixed-instance` policy and closed records. In the authored Toggle, `active` has a boolean payload when present, and `activeChange` carries the readonly record `{ active: boolean }`.
 

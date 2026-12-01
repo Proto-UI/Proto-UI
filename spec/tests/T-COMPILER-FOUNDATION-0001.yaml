@@ -383,7 +383,8 @@ implementations:
       - The Web Components printer prints the ledger from the same resolved segments as a custom element class, and the output replays the shared ledger trace in Chromium with the stated observations and no framework in the bundle.
       - State is private fields, an input is an accessor pair, a public action is a method, a signal leaves as a CustomEvent, and one microtask after a commit patches the DOM once.
       - A prop, projection or action that would replace a member of HTMLElement is refused with a host-name diagnostic, and so is a body with a task, Context, a created hook or a child component.
-      - This entry covers synchronous segments of one direct-IR component. It does not mark the web-component-generated-consumer route passing.
+      - The synchronous lifecycle cases exercise the authored Toggle and Badge plus direct-IR projections. Chromium preserves a same-turn move and pre-connection state, retires actions and projections after the latest disconnect checkpoint, and starts fresh state on reconnect. Old DOM listeners and queued patches stay with the withdrawn view.
+      - This entry provides bounded synchronous segment and element lifetime evidence. The full web-component-generated-consumer route remains missing.
   - id: shared-source-consumers
     kind: workspace-check
     status: missing
