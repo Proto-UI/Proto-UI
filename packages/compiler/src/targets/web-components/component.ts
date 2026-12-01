@@ -126,8 +126,8 @@ function hasSnapshot(program: TsProgram): boolean {
   return hasInputs(program) || program.ir.projections.length !== 0;
 }
 
-/** An element is never released, so the lease only serves the action queue and
- * the check of inputs that are fixed per instance. */
+/** This printer releases no element yet, so the lease only serves the action
+ * queue and the check of inputs that are fixed per instance. */
 function hasLease(plan: ElementPlan): boolean {
   return plan.segments.size !== 0 || plan.program.fixed.length !== 0;
 }

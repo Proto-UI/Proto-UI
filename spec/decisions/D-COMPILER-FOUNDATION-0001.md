@@ -30,7 +30,7 @@ The 0.4 compiler starts from its own language definition and lowers authored pro
 
 **Why a custom element refuses a platform name.** An element's public members share one namespace with `HTMLElement`. A prop named `prefix` or `title` would replace the platform's member for every consumer, and renaming it would give one component a different surface on one host. Refusing leaves the name with the author. A projection may share its name with the input it reports, as `value` does on an input element.
 
-**Why a custom element is never released.** The platform reports disconnection, which also happens when an element moves, and a disconnected element can be connected again. Treating it as disposal would end an instance its host still holds.
+**Why a custom element is not released yet.** The platform reports disconnection, which also happens when an element moves, so disconnection alone cannot end an instance its host still holds. The Web Components Adapter already has a rule for this: it retires an element one microtask after it disconnects, unless the element is connected again by then. The compiled element releases nothing today, so the two differ for an element that is removed and inserted again later. NATIVE asks a host's Adapter profile and its compiled target for one surface, so the compiled element adopts the Adapter's rule before this target is complete.
 
 **Why the description spells an event.** Vue 3 matches a camelCase event to a listener in either spelling. Vue 2 matches the name exactly and a DOM template lowercases the listener, so its convention is kebab-case. DOM event types are lowercase. These are host facts, so the description states them and no printer decides them.
 
