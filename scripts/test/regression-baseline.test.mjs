@@ -43,16 +43,17 @@ test('Search splitting preserves the complete retained inventory and fixed worke
     'apps/www/src/content/docs/zh-cn/site-search-layout.browser.test.ts',
     'apps/www/src/content/docs/zh-cn/site-search-menu.browser.test.ts',
   ]);
-  assert.equal(BROWSER_SHARD_COUNT, 20);
+  assert.equal(BROWSER_SHARD_COUNT, 21);
   assert.equal(BROWSER_EXECUTION_BUDGET_SECONDS, 900);
   assert.equal(BROWSER_SETUP_RESERVE_SECONDS, 180);
   const shards = browserShards();
-  assert.equal(shards.length, 20);
+  assert.equal(shards.length, 21);
   assert.deepEqual([...shards.flat()].sort(), [...BROWSER_SUITES].sort());
   assert.equal(new Set(shards.flat()).size, BROWSER_SUITES.length);
   assert.ok(
     shards.every(
-      (shard) => shard.length > 0 && shard.length <= Math.ceil(BROWSER_SUITES.length / 20)
+      (shard) =>
+        shard.length > 0 && shard.length <= Math.ceil(BROWSER_SUITES.length / BROWSER_SHARD_COUNT)
     )
   );
   assert.deepEqual(browserShards([...BROWSER_SUITES].reverse()), shards);
@@ -127,7 +128,7 @@ test('the retained browser cost fixture validates and satisfies current shard ca
   assert.equal(evidence.observations.length, 98);
   assert.equal(new Set(evidence.observations.map((row) => row.suite)).size, 98);
   assert.equal(evidence.observations.filter((row) => row.fileOutcome === 'failed').length, 15);
-  assert.equal(BROWSER_SHARD_COUNT, 20);
+  assert.equal(BROWSER_SHARD_COUNT, 21);
   assert.doesNotThrow(() => assertBrowserShardCapacity());
 });
 
@@ -200,11 +201,11 @@ test('new terminal costs reject the interrupted shard allocation without inventi
   );
 });
 
-test('the actual new cost floor cannot fit nineteen workers with the original setup reserve', () => {
+test('the complete browser cost floor cannot fit twenty workers with the original setup reserve', () => {
   const total = BROWSER_SUITES.reduce((sum, suite) => sum + browserSuiteWeightSeconds(suite), 0);
   const workerCapacity = BROWSER_EXECUTION_BUDGET_SECONDS - BROWSER_SETUP_RESERVE_SECONDS;
-  assert.ok(total > 19 * workerCapacity);
-  assert.throws(() => assertBrowserShardCapacity(browserShards(BROWSER_SUITES, 19)), /beyond 900s/);
+  assert.ok(total > 20 * workerCapacity);
+  assert.throws(() => assertBrowserShardCapacity(browserShards(BROWSER_SUITES, 20)), /beyond 900s/);
   assert.doesNotThrow(() => assertBrowserShardCapacity());
 });
 

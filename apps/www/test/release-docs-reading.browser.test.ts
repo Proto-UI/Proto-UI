@@ -31,6 +31,7 @@ const profiles = [
   { id: '1280-light', width: 1280, colorScheme: 'light' },
 ] as const;
 const hostNames = { wc: 'Web Components', react: 'React', vue: 'Vue', vue2: 'Vue 2' };
+const releaseCandidateCli = '@proto.ui/cli@0.3.0-rc.1';
 const routeFor = (locale: string, family: 'button' | 'dialog') =>
   `/${locale}/ui-libraries/${family === 'button' ? 'base/button' : 'shadcn/dialog'}/`;
 const ids = locales.flatMap((locale) => [
@@ -242,7 +243,7 @@ async function manager(page: Page, name: 'npm' | 'pnpm') {
   const panel = card.locator(`[data-command-panel="${name}"]`);
   expect(await panel.isVisible()).toBe(true);
   expect(await card.locator('[data-command-panel]:visible').count()).toBe(1);
-  expect(await panel.textContent()).toContain('@proto.ui/cli@0.2.0');
+  expect(await panel.textContent()).toContain(releaseCandidateCli);
   return (await panel.textContent())!.trim();
 }
 
@@ -279,12 +280,12 @@ describe.sequential('current-source release documentation reading', () => {
                   expect(facts.commands).toEqual([
                     {
                       manager: 'npm',
-                      text: 'npx @proto.ui/cli@0.2.0 add wc base-button',
+                      text: `npx ${releaseCandidateCli} add wc base-button`,
                       visible: true,
                     },
                     {
                       manager: 'pnpm',
-                      text: 'pnpm dlx @proto.ui/cli@0.2.0 add wc base-button',
+                      text: `pnpm dlx ${releaseCandidateCli} add wc base-button`,
                       visible: true,
                     },
                   ]);
