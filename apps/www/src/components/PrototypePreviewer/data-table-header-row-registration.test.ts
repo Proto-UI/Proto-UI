@@ -6,15 +6,14 @@ import * as shadcnRoot from '@proto.ui/prototypes-shadcn';
 import * as shadcn from '@proto.ui/prototypes-shadcn/data-table';
 import * as brutalistRoot from '@proto.ui/prototypes-brutalist';
 import * as brutalist from '@proto.ui/prototypes-brutalist/data-table';
-import * as bootstrapRoot from '@proto.ui/prototypes-duostrap';
-import * as bootstrap from '@proto.ui/prototypes-duostrap/data-table';
+import * as duostrapRoot from '@proto.ui/prototypes-duostrap';
+import * as duostrap from '@proto.ui/prototypes-duostrap/data-table';
 import * as liquidRoot from '@proto.ui/prototypes-liquid-glass';
 import * as liquid from '@proto.ui/prototypes-liquid-glass/data-table';
 import {
   COMPONENT_REGISTRY,
   WORKSPACE_COMPONENT_REGISTRY,
 } from '../../../../../packages/cli/src/registry/components';
-import headerRowIntegration from '../../../../../internal/records/2026-10-10-data-table-header-row-manifest.json';
 import { collectPrototypeIds } from './demo-types';
 import { getDemoSourcePath, loadDemo } from './demo-modules';
 import { renderDemo } from './demo-renderer';
@@ -25,7 +24,7 @@ const families = [
   ['base', baseRoot, base],
   ['shadcn', shadcnRoot, shadcn],
   ['brutalist', brutalistRoot, brutalist],
-  ['duostrap', bootstrapRoot, bootstrap],
+  ['duostrap', duostrapRoot, duostrap],
   ['liquid-glass', liquidRoot, liquid],
 ] as const;
 const cleanup: Array<() => void | Promise<void>> = [];
@@ -59,9 +58,7 @@ describe('DataTable HeaderRow actual website and static entry closure', () => {
 
     it(`${family}: real DemoSpec loads its current sorting headers, retains table structure and remounts`, async () => {
       const demoId = `demo-${family}-data-table`;
-      const declared = headerRowIntegration.families.find((item) => item.family === family);
-      expect(declared).toBeDefined();
-      expect(getDemoSourcePath(demoId)).toBe(declared!.demo);
+      expect(getDemoSourcePath(demoId)).toBe(`apps/www/src/content/docs/zh-cn/${demoId}.demo.ts`);
       const demo = await loadDemo(demoId);
       const ids = new Set<string>();
       collectPrototypeIds(demo.root, ids);

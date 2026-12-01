@@ -126,6 +126,11 @@ pub enum A11yNameWire {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct A11yTreeWire {
+    pub hidden: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct A11ySnapshotWire {
     pub semantic_object_id: SemanticObjectId,
@@ -143,6 +148,8 @@ pub struct A11ySnapshotWire {
     /// accessibility actions; without the field they were dropped on read.
     pub actions: std::collections::BTreeMap<String, A11yActionWire>,
     pub relations: serde_json::Map<String, Value>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tree: Option<A11yTreeWire>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub level: Option<u8>,
 }

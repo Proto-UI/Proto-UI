@@ -293,19 +293,27 @@ export function getModuleDeclaration<Config>(
     | undefined;
 }
 
+function validateDefinition(
+  proto: { name: string; setup: unknown },
+  owner: 'Prototype' | 'AsHook' | 'Hook',
+  define: 'definePrototype()' | 'define'
+) {
+  if (!proto || typeof proto !== 'object') {
+    throw new Error(`[${owner}] ${define} expects an object.`);
+  }
+  if (!proto.name || typeof proto.name !== 'string') {
+    throw new Error(`[${owner}] illegal name.`);
+  }
+  if (typeof proto.setup !== 'function') {
+    throw new Error(`[${owner}] setup must be a function.`);
+  }
+}
+
 /** Thin wrapper: stabilize author-facing entry & improve inference */
 export function definePrototype<P extends PropsBaseType, E = Record<string, unknown>>(
   proto: Prototype<P, E>
 ): Prototype<P, E> {
-  if (!proto || typeof proto !== 'object') {
-    throw new Error(`[Prototype] definePrototype() expects an object.`);
-  }
-  if (!proto.name || typeof proto.name !== 'string') {
-    throw new Error(`[Prototype] illegal name.`);
-  }
-  if (typeof proto.setup !== 'function') {
-    throw new Error(`[Prototype] setup must be a function.`);
-  }
+  validateDefinition(proto, 'Prototype', 'definePrototype()');
   proto.modules = freezeModuleDeclarations(proto.modules, 'Prototype');
   return proto;
 }
@@ -348,15 +356,7 @@ function createHookCaller<P extends PropsBaseType, E = Record<string, unknown>, 
   proto: AsHookPrototype<P, E, C, unknown> | HookPrototype<P, E, C, O>,
   kind: 'asHook' | 'hook'
 ) {
-  if (!proto || typeof proto !== 'object') {
-    throw new Error(`[${kind === 'hook' ? 'Hook' : 'AsHook'}] define expects an object.`);
-  }
-  if (!proto.name || typeof proto.name !== 'string') {
-    throw new Error(`[${kind === 'hook' ? 'Hook' : 'AsHook'}] illegal name.`);
-  }
-  if (typeof proto.setup !== 'function') {
-    throw new Error(`[${kind === 'hook' ? 'Hook' : 'AsHook'}] setup must be a function.`);
-  }
+  validateDefinition(proto, kind === 'hook' ? 'Hook' : 'AsHook', 'define');
   const staticModules =
     kind === 'asHook'
       ? freezeModuleDeclarations((proto as AsHookPrototype<P, E, C, unknown>).modules, 'AsHook')
