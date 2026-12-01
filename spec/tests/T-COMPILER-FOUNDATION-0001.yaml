@@ -5,11 +5,11 @@ status: draft
 since: 0.4.0
 lifecycleRationale:
   zh-CN: >-
-    这些期望来自新合同，不来自旧实现或 Adapter 快照。所列必需实现路线目前均缺失，尚无新编译器执行结果； 保留独立 case 和 missing 记录以指导实现，不把文档或历史通过当作运行成功。
+    这些期望来自新合同，不来自旧实现或 Adapter 快照。所列必需实现路线尚未执行各自的完整用例清单，保持 missing； active 路线只记录其 notes 指明的子集。保留独立 case 和 missing 记录以指导实现，不把文档或历史通过当作运行成功。
 
 
   en: >-
-    Expectations derive from the new contract rather than old implementation or Adapter snapshots. The required implementation routes below are missing and no new compiler execution result exists. Addressable cases and missing records guide implementation without treating documentation or historical passes as execution success.
+    Expectations derive from the new contract rather than old implementation or Adapter snapshots. The required implementation routes below stay missing because none has executed its full case list; an active route records only the subset its notes name. Addressable cases and missing records guide implementation without treating documentation or historical passes as execution success.
 
 
 summary: Source-defined cases for language, lowering, transaction traces, owned async, Context and five native-source targets.
@@ -36,7 +36,7 @@ cases:
         C-COMPILER-FOUNDATION-0001-RESULTS,
       ]
     expectation: >-
-      Binary64 calculations retain their specified values; fractional, out-of-range and unrepresentable integer-boundary inputs fail instead of truncating. A number cannot act as a bool or become text through implicit coercion. A captured list/record state value remains unchanged after a later state replacement; sharing its storage does not create observable mutable aliasing. Explicit handles retain identity. Omitted props and business none remain distinguishable where declared. Language numeric equality considers positive and negative zero equal and NaN unequal to itself. Reactive sameness treats repeated NaN as unchanged, but replacing positive zero with negative zero invalidates a reciprocal derivation from positive infinity to negative infinity. These respective comparison rules recurse through equatable composite values compared with the explicit structural equality operation, without relying on shared storage identity; operator equality on two records and assignment to a record member are rejected as source-invalid.
+      Binary64 calculations retain their specified values; fractional, out-of-range and unrepresentable integer-boundary inputs fail instead of truncating. A number cannot act as a bool or become text through implicit coercion. A captured list/record state value remains unchanged after a later state replacement; sharing its storage does not create observable mutable aliasing. Explicit handles retain identity. Omitted props and business none remain distinguishable where declared. Language numeric equality considers positive and negative zero equal and NaN unequal to itself. Reactive sameness treats repeated NaN as unchanged, but replacing positive zero with negative zero invalidates a reciprocal derivation from positive infinity to negative infinity. These respective comparison rules recurse through equatable composite values compared with the explicit structural equality operation, without relying on shared storage identity; operator equality on two records and assignment to a record member are rejected as source-invalid. == between two numbers gives the same result as ===, while == between operands whose types can differ is rejected as source-invalid. A business Option holding none compares equal to another none and unequal to some value through the structural equality operation, and null or undefined used as a value is rejected as source-invalid.
 
 
   - id: T-COMPILER-FOUNDATION-0001-CASE-TEXT
@@ -197,6 +197,19 @@ cases:
       Ordinary target imports mount generated components and native children, update inputs and release resources. Outputs type-check and format through the target toolchain and contain only reached support imports, not per-component runtime source or an IR interpreter. Changing a component/export/source name does not select different behavior. A declared target-specific extern missing on the selected target produces a useful diagnostic, while the delivery inventory retains all five target obligations instead of treating the diagnostic as success.
 
 
+  - id: T-COMPILER-FOUNDATION-0001-CASE-NATIVE
+    title: Approach the handwritten host component through shared passes
+    covers:
+      [
+        C-COMPILER-FOUNDATION-0001-NATIVE,
+        C-COMPILER-FOUNDATION-0001-IR,
+        C-COMPILER-FOUNDATION-0001-SUPPORT,
+        C-COMPILER-FOUNDATION-0001-MEASUREMENT,
+      ]
+    expectation: >-
+      A component with no state, action, task or Context compiles to a host component that imports no support module. A controlled toggle keeps its state in the host's state primitive, publishes through the host's batching and delivers its request through the host's event convention, with no write-set, queue or store object at run time; an omitted controlled input is the host's own absent value. Its retained size, allocations per activation and host update count are reported beside a handwritten idiomatic component with the same observable behavior kept in the repository. Emitted control flow is structured and uses the source's semantic names, and shipped strings carry no source paths. A fact computed by a pass is read by every selected backend and recomputed by none. A capability the host lacks appears in that target's realization table as translated or emulated with its reason, and a behavior a host version cannot provide appears as a declared bounded degradation rather than as detection code in the output.
+
+
   - id: T-COMPILER-FOUNDATION-0001-CASE-EVIDENCE
     title: Report independent execution and comparable cost measurements
     covers: [C-COMPILER-FOUNDATION-0001-CONFORMANCE, C-COMPILER-FOUNDATION-0001-MEASUREMENT]
@@ -270,6 +283,7 @@ implementations:
       - T-COMPILER-FOUNDATION-0001-CASE-KEYED-LIFETIME
       - T-COMPILER-FOUNDATION-0001-CASE-HOST-API
       - T-COMPILER-FOUNDATION-0001-CASE-OUTPUT
+      - T-COMPILER-FOUNDATION-0001-CASE-NATIVE
       - T-COMPILER-FOUNDATION-0001-CASE-EVIDENCE
     notes: [First delivery target; no generated consumer has been implemented or run.]
   - id: gpui-generated-consumer
@@ -299,6 +313,17 @@ implementations:
     required: true
     consumesCases: *targetCases
     notes: [Required final target; not implemented or executed.]
+  - id: middle-end-passes
+    kind: module-test
+    status: active
+    path: packages/compiler/test/middle-end.node-test.mjs
+    required: false
+    consumesCases: [T-COMPILER-FOUNDATION-0001-CASE-NATIVE]
+    notes:
+      - The normalization passes inline an expression call chain, fold a literal branch and drop unreached behaviors. Their result validates as semantic IR, which the React and GPUI entries both consume.
+      - Structuring recovers early return, presence and match from the CFG. React output for an authored chip and a controlled toggle has no labeled block and renders the same markup as the reference lowering.
+      - Each of the five target descriptions realizes every capability and gives a reason exactly when a realization is not native.
+      - This entry covers these parts of CASE-NATIVE only. Host state, the size, allocation and update measurements and the handwritten baselines are not implemented, and no generated-consumer route is marked passing.
   - id: shared-source-consumers
     kind: workspace-check
     status: missing
@@ -330,4 +355,14 @@ revisions:
     change: revised
     breaking: true
     summary: Compare composite values through the explicit structural equality operation and reject composite operator equality and member assignment.
+  - version: 0.4.0
+    change: revised
+    breaking: true
+    summary: Add the == and != operand rule, Option comparison and the exclusion of null and undefined to CASE-VALUES.
+  - version: 0.4.0
+    change: revised
+    summary: Add CASE-NATIVE for output that approaches the handwritten host component through shared passes, consumed by every target route.
+  - version: 0.4.0
+    change: revised
+    summary: Register the middle-end pass tests as an active route for part of CASE-NATIVE and state that an active route records only the subset its notes name.
 tags: [compiler, language, foundation, conformance, transaction, async, context]

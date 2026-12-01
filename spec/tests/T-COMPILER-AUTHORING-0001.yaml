@@ -18,7 +18,7 @@ cases:
     title: Entry spelling does not replace binding and reached-body analysis
     covers: [C-COMPILER-AUTHORING-0001-ENTRY, C-COMPILER-AUTHORING-0001-DERIVE]
     expectation: >-
-      Rename the definePrototype import, move the pure badgeStyle helper to a normally imported source file and route setup through a legal helper. Resolved declarations, dependencies and outcomes remain equivalent, and every reached helper body belongs to the source closure. No author module or setup is imported or executed by compilation. A transitive state write reached from def.derive is diagnosed as a phase violation with its call chain; merely using a helper, as or an admitted equality spelling is not a violation.
+      Rename the definePrototype import, move the pure badgeStyle helper to a normally imported source file and route setup through a legal helper. Resolved declarations, dependencies and outcomes remain equivalent, and every reached helper body belongs to the source closure. No author module or setup is imported or executed by compilation. A transitive state write reached from def.derive is diagnosed as a phase violation with its call chain; merely using a helper, as, or == between operands of one scalar type is not a violation.
 
 
   - id: T-COMPILER-AUTHORING-0001-CASE-BADGE
@@ -184,4 +184,7 @@ revisions:
     change: revised
     breaking: true
     summary: Align CASE-ACTION-VIEW with the revised CAPTURES rule requiring def.state.define for persistent mutable bindings instead of transactional writable captures.
+  - version: 0.4.0
+    change: revised
+    summary: State CASE-BINDINGS in terms of the foundation's == operand rule instead of an undefined admitted spelling.
 tags: [compiler, authoring, conformance, controlled, context, async]

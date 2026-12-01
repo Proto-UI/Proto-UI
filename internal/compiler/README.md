@@ -10,7 +10,7 @@ The catalog is the sole normative source:
 - [Compiler and language contract](../../spec/contracts/C-COMPILER-FOUNDATION-0001.yaml) defines the language, execution model and lowering obligations.
 - [Independent conformance cases](../../spec/tests/T-COMPILER-FOUNDATION-0001.yaml) define the expected traces for each implementation.
 - [Shared-source and lint contract](../../spec/contracts/C-COMPILER-LINT-0001.yaml) separates source validity, analysis completeness and target compilability; [its implementation notes](source-compatibility-and-lint.md) explain migration and the complete consumer inventory.
-- [Authoring contract](../../spec/contracts/C-COMPILER-AUTHORING-0001.yaml) and [three complete design inputs](authoring-surface.md) select explicit 0.4 APIs without pretending their declarations implement the Adapter or compiler.
+- [Authoring contract](../../spec/contracts/C-COMPILER-AUTHORING-0001.yaml) owns the explicit 0.4 API spellings and their boundary behavior. Its [three complete design inputs](authoring-surface.md) do not by themselves implement the Adapter or compiler.
 
 These entities are draft because implementation and execution evidence are incomplete. The accepted direction is settled; draft does not request another round of approval. This page explains how to implement that direction and cannot add another set of language rules.
 
@@ -21,8 +21,9 @@ These entities are draft because implementation and execution evidence are incom
 | TypeScript frontend | Reuse Program, checker, symbols and module resolution; add Proto phase, effect, capture, value-domain and ownership analysis. |
 | Component HIR | Preserve component structure, declarations, reactive dependencies, logical Context topology and lifecycle. |
 | Behavior IR | Lower typed control flow, captures, local transactions, effects and owned async tasks. |
-| Target AST | Generate ordinary components and calls to explicit host primitives using existing target tooling. |
-| Shared support | Provide reached transaction, task, resource and host primitives as real modules/crates. Do not execute declarations or compiler IR. |
+| Middle end | Run target-independent passes that own analysis and semantic elimination, then select a host realization from each target description. See [passes and target descriptions](middle-end.md). |
+| Target AST | Print the selected realization as ordinary host components using existing target tooling. |
+| Shared support | Carry only what a reached capability needs and the host lacks, as real modules/crates. Do not execute declarations or compiler IR. |
 
 TypeScript factory/printer facilities serve the JavaScript-family AST paths. Rust emission can use `syn`, `prettyplease` and local typed `quote` construction; whole source files and runtime bodies must not become raw string templates. API spellings and internal data layouts remain implementation choices under the contract. There is no LLVM dependency in the first source-compilation milestone.
 
@@ -34,7 +35,7 @@ The frontend reads all three versioned authoring inputs and resolves compiler-ow
 
 1. Create the Program with `createProtoProgram` from `@proto.ui/compiler/frontend`.
 2. Select the default export with `produceComponentIR(program, { fileName, publicName })` from `@proto.ui/compiler/producer`. A produced result carries `component` and `sourceClosure`.
-3. Pass that component to `emitReact(component)` from `@proto.ui/compiler/targets/react` or `await emitGpui(component)` from `@proto.ui/compiler/targets/gpui`.
+3. Pass that component to `emitReact(component)` from `@proto.ui/compiler/targets/react` or `await emitGpui(component)` from `@proto.ui/compiler/targets/gpui`. Both run the [middle end](middle-end.md) before they print.
 
 The CLI provides `compile <path> --target react|gpui [--name ...] [--out ...]`. Public Core still lacks the authoring runtime export; common-source Adapter execution remains unverified. See the [authoring inputs](authoring-surface.md) and [package entry](../../packages/compiler/README.md).
 

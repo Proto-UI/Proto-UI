@@ -62,7 +62,11 @@ export function createSourceData(
   const tokenSymbol = authoring.get('StyleTokens');
   const presenceSymbol = authoring.get('Presence');
   const presenceDeclaration = presenceSymbol?.declarations?.find(ts.isTypeAliasDeclaration);
-  const resultDeclaration = authoring.get('Result')?.declarations?.find(ts.isTypeAliasDeclaration);
+  const taggedDeclarations = new Set(
+    ['Result', 'Option'].map((name) =>
+      authoring.get(name)?.declarations?.find(ts.isTypeAliasDeclaration)
+    )
+  );
   const prelude = presenceDeclaration?.getSourceFile();
   const readValue = prelude?.statements.find(
     (statement): statement is ts.TypeAliasDeclaration =>
@@ -236,10 +240,15 @@ export function createSourceData(
     return declaration;
   }
 
-  // Only the actual Result arms contribute prelude-owned data fields. Other authoring
-  // declarations may carry capabilities that a structural record cannot transport.
+  // Only the actual Result and Option arms contribute prelude-owned data fields. Other
+  // authoring declarations may carry capabilities that a structural record cannot transport.
   function isResultArm(node: ts.Node): boolean {
-    return ts.isTypeLiteralNode(node) && ts.isUnionTypeNode(node.parent) && node.parent.parent === resultDeclaration;
+    return (
+      ts.isTypeLiteralNode(node) &&
+      ts.isUnionTypeNode(node.parent) &&
+      ts.isTypeAliasDeclaration(node.parent.parent) &&
+      taggedDeclarations.has(node.parent.parent)
+    );
   }
 
   function recordType(type: ts.Type, node: ts.Node, exclude?: string): DataRef {
