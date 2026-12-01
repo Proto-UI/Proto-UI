@@ -9,6 +9,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createProtoProgram } from '@proto.ui/compiler/frontend';
 import {
+  analyzeBody,
   CAPABILITIES,
   TARGETS,
   lower,
@@ -18,7 +19,12 @@ import {
 import { AUTHORING_DECLARATIONS, produceComponentIR } from '@proto.ui/compiler/producer';
 import { emitReact } from '@proto.ui/compiler/targets/react';
 import { validateComponent } from '@proto.ui/compiler/targets/validate';
-import { controlledSelection, readonlyBadge, resumedFailure } from './fixtures/backend-programs.ts';
+import {
+  controlledSelection,
+  readonlyBadge,
+  resumedFailure,
+  settledLedger,
+} from './fixtures/backend-programs.ts';
 
 const require = createRequire(import.meta.url);
 const compiler = fileURLToPath(new URL('../', import.meta.url));
@@ -256,6 +262,100 @@ test('optimized React output renders like the reference lowering and reads as st
       await toggled.render(`toggle-reference-${index}.ts`, { reference: true }, props)
     );
   }
+});
+
+test('analysis reports what a behavior does through the helpers it calls', () => {
+  const ir = controlledSelection();
+  const facts = analyzeBody(ir);
+  const of = (name) => facts.behaviors.get(name);
+  // `activate` only branches and invokes `update`, which writes and emits.
+  assert.deepEqual([...of('activate').calls].sort(), ['locked', 'update']);
+  assert.equal(of('activate').writes, true);
+  assert.equal(of('activate').emits, true);
+  assert.equal(of('activate').schedulesTasks, false);
+  // Its own reads come first, then those of its callees.
+  assert.deepEqual([...of('activate').reads], ['candidate', 'disabled', 'controlled', 'editCount']);
+  // A pure chain reads what its callees read and touches no input it does not use.
+  assert.deepEqual([...of('label').reads], ['controlled', 'accepted', 'chosen', 'capturedPrefix']);
+  assert.equal(of('label').writes, false);
+  assert.equal(of('locked').touchesFields, false);
+  assert.deepEqual([...facts.written].sort(), ['chosen', 'editCount']);
+  assert.deepEqual([...facts.emitted], ['requested']);
+
+  // A task is reached once something starts it, and only then.
+  const tasks = resumedFailure();
+  const started = analyzeBody(tasks);
+  assert.ok(started.behaviors.has(tasks.tasks[0].fn));
+  const idle = analyzeBody({ ...tasks, actions: [], created: [] });
+  assert.ok(!idle.behaviors.has(tasks.tasks[0].fn));
+});
+
+test('a segment settles its writes and its effect at compile time, or says why it cannot', () => {
+  const kinds = (list) =>
+    list.map((item) =>
+      item.kind === 'if' ? ['if', kinds(item.then), kinds(item.else)] : item.kind
+    );
+  const resolve = (ir) => {
+    const lowered = lower(ir, TARGETS.react, { forms: ['resolved-segments'] });
+    return (name) => lowered.segments.get(ir.id).get(name);
+  };
+  const ledger = resolve(settledLedger());
+
+  // A failure can follow both writes, so they stay in working copies until the
+  // path that succeeds publishes them together, before its effect.
+  const apply = ledger('apply').segment;
+  assert.deepEqual(apply.staged, ['value', 'count']);
+  assert.deepEqual(kinds(apply.statements), [
+    'stage',
+    'stage',
+    ['if', ['commit', 'emit'], []],
+    'fail',
+  ]);
+  assert.deepEqual(apply.statements[2].then[0].fields, ['value', 'count']);
+
+  // Nothing can fail after these writes, so each publishes where it stands. The
+  // helper shares the segment, so its statements join the caller's.
+  const bump = ledger('bump').segment;
+  assert.deepEqual(bump.staged, []);
+  assert.deepEqual(kinds(bump.statements), ['let', 'publish', 'publish', 'emit']);
+
+  // A write that only a failure follows is never published, so it is not there.
+  assert.deepEqual(kinds(ledger('reset').segment.statements), ['fail']);
+  assert.deepEqual(kinds(ledger('silent').segment.statements), ['publish']);
+  assert.deepEqual(kinds(ledger('guarded').segment.statements), [
+    ['if', ['return'], []],
+    'publish',
+    'emit',
+  ]);
+
+  // Orders this form does not cover keep the general lowering, with the reason.
+  const reshaped = (instructions) => {
+    const ir = settledLedger();
+    const behaviors = ir.behaviors.map((fn) =>
+      fn.binding.id === 'silent'
+        ? {
+            ...fn,
+            blocks: [{ ...fn.blocks[0], instructions: instructions(fn.blocks[0].instructions[0]) }],
+          }
+        : fn
+    );
+    return resolve({ ...ir, behaviors })('silent');
+  };
+  const source = settledLedger().source;
+  const emit = { kind: 'emit', target: 'changed', value: { kind: 'text', value: 'x' }, source };
+  assert.deepEqual(
+    [reshaped((write) => [emit, write]), reshaped(() => [emit, emit])].map((r) => [
+      r.kind,
+      r.reason,
+    ]),
+    [
+      ['blocked', 'a write follows an effect of the same segment'],
+      ['blocked', 'a path delivers more than one effect'],
+    ]
+  );
+  const tasks = resumedFailure();
+  const begin = resolve(tasks)(tasks.actions[0].fn);
+  assert.deepEqual([begin.kind, begin.reason], ['blocked', 'the segment schedules a task']);
 });
 
 test('every target realizes every capability and explains what its host lacks', () => {

@@ -231,6 +231,7 @@ describe.each(groups)('$slug registered-option admission', ({ slug }) => {
       {
         value: slug === 'autocomplete' ? 'Pear' : 'pear',
         textValue: 'Pear',
+        ...(slug === 'autocomplete' ? { completionText: 'Pear' } : {}),
         reason: 'programmatic',
       },
     ]);
@@ -243,6 +244,13 @@ describe.each(groups)('$slug registered-option admission', ({ slug }) => {
       ['shared', 'Beta'],
       ['unique', 'Unique'],
     ]);
+    if (slug === 'autocomplete') {
+      setElementProps(p.items[2], {
+        value: 'unique',
+        textValue: 'Unique',
+        completionText: 'inserted',
+      });
+    }
     await flush();
     expect(p.root.getExposes().visibleCount.get()).toBe(1);
     const events: unknown[] = [];
@@ -257,8 +265,9 @@ describe.each(groups)('$slug registered-option admission', ({ slug }) => {
     expect(p.root.getExposes().select('unique')).toBe(true);
     expect(events).toEqual([
       {
-        value: slug === 'autocomplete' ? 'Unique' : 'unique',
+        value: slug === 'autocomplete' ? 'inserted' : 'unique',
         textValue: 'Unique',
+        ...(slug === 'autocomplete' ? { completionText: 'inserted' } : {}),
         reason: 'programmatic',
       },
     ]);

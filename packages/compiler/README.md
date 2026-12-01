@@ -62,7 +62,7 @@ Calling an ordinary synchronous helper from an owned task shares the current tra
 
 Import `ComponentIR` from `@proto.ui/compiler/targets/ir`. `emitReact(ir)` from `@proto.ui/compiler/targets/react` returns TypeScript. `await emitGpui(ir)` from `@proto.ui/compiler/targets/gpui` returns Rust. The GPUI entry invokes its locked Cargo generator by default and accepts `{ generator: pathToBinary }`. Generated components import reached support from `@proto.ui/compiler/support/react` or the crate in `support/gpui`.
 
-Both entries run the middle end first. `lower(ir, target, { forms })` from `@proto.ui/compiler/middle` validates the IR, applies the normalization passes and derives the realization forms the calling printer names. `TARGETS` describes each host as data. `emitReact(ir, { reference: true })` runs no pass and prints the unoptimized lowering that differential tests compare against. See [passes and target descriptions](../../internal/compiler/middle-end.md).
+Both entries run the middle end first. `lower(ir, target, { forms })` from `@proto.ui/compiler/middle` validates the IR, applies the normalization passes and derives the realization forms the calling printer names. `TARGETS` describes each host as data. A React component whose synchronous action segments all resolve prints on React's own state, with no draft, effect queue or store; a component that uses tasks or Context keeps the general lowering. `emitReact(ir, { reference: true })` runs no pass and prints the unoptimized lowering that differential tests compare against. See [passes and target descriptions](../../internal/compiler/middle-end.md).
 
 The host suites compile the versioned sources and import the generated components. They exercise Badge's text and nested styles, Toggle's native press and public requests, fixed-mode input rejection and owner updates. Additional direct-IR controls exercise instance captures, rollback, queued reentry and disposal. `PUI_CHROMIUM_EXECUTABLE` selects a system Chromium. `PROTO_UI_REACT_CONSUMER_DIR` and `PROTO_UI_GPUI_CONSUMER_DIR` retain generated modules and their source closure. The native crate also retains its SDK lockfile.
 
@@ -76,6 +76,7 @@ When updating the GPUI support crate, regenerate older Rust modules that access 
 
 ```sh
 node --test packages/compiler/test/middle-end.node-test.mjs
+node --test packages/compiler/test/host-state-react.node-test.mjs
 node --test packages/compiler/test/react-target.node-test.mjs
 node --test packages/compiler/test/controlled-source-react.node-test.mjs
 node --test packages/compiler/test/context-source-react.node-test.mjs

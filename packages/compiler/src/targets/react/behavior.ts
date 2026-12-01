@@ -1,5 +1,6 @@
 import ts from 'typescript';
 import type { Binding, Block, Edge, Instruction, SourceSpan, Value, ValueType } from '../component-ir.ts';
+import type { SegmentStatement } from '../../middle/segments.ts';
 import type { Statement } from '../../middle/structure.ts';
 import {
   arrow, atSource, block, call, constDecl, declaration, f, frozenRecord, id, member, param, property, quotedCommentText,
@@ -56,7 +57,7 @@ const binaryOperators = {
   concat: ts.SyntaxKind.PlusToken,
 } as const;
 
-interface LocalBinding {
+export interface LocalBinding {
   binding: Binding;
   name: string;
 }
@@ -140,6 +141,146 @@ export function inlineExpansion(program: ReactProgram, plan: FunctionPlan, expr:
   }).value(expr);
 }
 
+/** A statement of a structured body or of a resolved segment. The two forms share
+ * their control constructs and differ in the statements that touch state and effects. */
+export type Printable = Statement | SegmentStatement;
+export type LeafStatement = Extract<Printable, { kind: 'write' | 'emit' | 'invoke' | 'start' | 'cancel' | 'publish' | 'stage' | 'commit' }>;
+
+export function actionFailure(program: ReactProgram, reason: string, source: SourceSpan): ts.Statement {
+  return f.createThrowStatement(f.createNewExpression(program.use('ActionFailure'), undefined, [str(reason), sourceObject(source)]));
+}
+
+/**
+ * Print nested statements as an author would write them. `leaf` prints the
+ * statements that touch state and effects, which is where the general lowering
+ * and the host-state lowering differ.
+ */
+export function printStructured(
+  program: ReactProgram,
+  environment: Environment,
+  scope: Names,
+  parameters: ReadonlyMap<string, LocalBinding>,
+  body: { readonly joins: readonly Binding[]; readonly statements: readonly Printable[] },
+  leaf: (item: LeafStatement, value: (expr: Value) => ts.Expression, within: Names) => readonly ts.Statement[],
+): ts.Statement[] {
+  const bound = new Map<string, LocalBinding>();
+  const lookup = (key: string) => bound.get(key) ?? parameters.get(key)!;
+  const { typeOf, value } = valuePrinter(program, environment, {
+    expression: key => id(lookup(key).name),
+    type: key => lookup(key).binding.type,
+  });
+  const used = new Set<string>();
+  const note = (expr: Value): void => {
+    switch (expr.kind) {
+      case 'local': used.add(expr.id); break;
+      case 'not': case 'has-value': case 'member': case 'widen-text': case 'tag': note(expr.value); break;
+      case 'tagged': note(expr.payload); break;
+      case 'record': for (const field of expr.fields) note(field.value); break;
+      case 'binary': note(expr.left); note(expr.right); break;
+      case 'call': for (const arg of expr.args) note(arg); break;
+    }
+  };
+  const scan = (list: readonly Printable[]): void => {
+    for (const item of list) {
+      switch (item.kind) {
+        case 'let': case 'assign': case 'write': case 'emit': case 'publish': case 'stage': note(item.value); break;
+        case 'invoke': case 'start': for (const arg of item.args) note(arg); break;
+        case 'if': note(item.condition); scan(item.then); scan(item.else); break;
+        case 'presence': note(item.value); scan(item.present); scan(item.omitted); break;
+        case 'match': note(item.value); for (const arm of item.cases) scan(arm.body); break;
+        case 'return': if ('value' in item && item.value) note(item.value); break;
+      }
+    }
+  };
+  scan(body.statements);
+  const declare = (binding: Binding, within: Names): string => {
+    const name = within.take(binding.name);
+    bound.set(binding.id, { binding, name });
+    return name;
+  };
+  const atom = (expr: Value) => expr.kind === 'prop' || expr.kind === 'state' || expr.kind === 'capture' || expr.kind === 'context' || expr.kind === 'local';
+  const print = (list: readonly Printable[], within: Names): ts.Statement[] => {
+    const out: ts.Statement[] = [];
+    for (const item of list) {
+      switch (item.kind) {
+        case 'let': {
+          const init = value(item.value);
+          out.push(atSource(constDecl(declare(item.binding, within), init), item.source));
+          break;
+        }
+        case 'assign':
+          out.push(atSource(f.createExpressionStatement(f.createAssignment(id(lookup(item.target.id).name), value(item.value))), item.source));
+          break;
+        case 'write': case 'emit': case 'invoke': case 'start': case 'cancel': case 'publish': case 'stage': case 'commit': {
+          const printed = leaf(item, value, within);
+          if (printed.length) atSource(printed[0]!, item.source);
+          out.push(...printed);
+          break;
+        }
+        case 'if': {
+          const condition = value(item.condition);
+          const then = block(print(item.then, within.scope()));
+          // A lone nested condition reads as `else if`.
+          const otherwise = item.else.length === 1 && item.else[0]!.kind === 'if'
+            ? print(item.else, within)[0]
+            : item.else.length ? block(print(item.else, within.scope())) : undefined;
+          out.push(atSource(f.createIfStatement(condition, then, otherwise), item.source));
+          break;
+        }
+        case 'presence': {
+          let subject = value(item.value);
+          if (!atom(item.value)) {
+            const held = within.take('matched');
+            out.push(constDecl(held, subject));
+            subject = id(held);
+          }
+          const inner = within.scope();
+          const present: ts.Statement[] = [];
+          if (used.has(item.payload.id)) present.push(constDecl(declare(item.payload, inner), member(subject, 'value')));
+          present.push(...print(item.present, inner));
+          const condition = f.createBinaryExpression(member(subject, 'kind'), ts.SyntaxKind.EqualsEqualsEqualsToken, str('present'));
+          const omitted = item.omitted.length ? block(print(item.omitted, within.scope())) : undefined;
+          out.push(atSource(f.createIfStatement(condition, block(present), omitted), item.source));
+          break;
+        }
+        case 'match': {
+          const type = typeOf(item.value);
+          const { discriminant, cases } = program.data.tagged(type);
+          const held = within.take('matched');
+          out.push(constDecl(held, f.createAsExpression(value(item.value), program.data.type(type))));
+          let select: ts.Statement = f.createThrowStatement(f.createNewExpression(id('Error'), undefined, [str('Unreachable checked match case.')]));
+          for (const arm of [...item.cases].reverse()) {
+            const fields = program.data.record(cases.find(c => c.tag === arm.tag)!.payload).fields;
+            const inner = within.scope();
+            const statements: ts.Statement[] = [];
+            if (used.has(arm.payload.id)) {
+              const payload = frozenRecord(fields.map(field => property(field.name, member(id(held), field.name))));
+              statements.push(constDecl(declare(arm.payload, inner), payload));
+            }
+            statements.push(...print(arm.body, inner));
+            const condition = f.createBinaryExpression(member(id(held), discriminant), ts.SyntaxKind.EqualsEqualsEqualsToken, str(arm.tag));
+            select = f.createIfStatement(condition, block(statements), select);
+          }
+          out.push(atSource(select, item.source));
+          break;
+        }
+        case 'return':
+          out.push(atSource(f.createReturnStatement('value' in item && item.value ? value(item.value) : undefined), item.source));
+          break;
+        case 'fail':
+          out.push(atSource(actionFailure(program, item.reason, item.source), item.source));
+          break;
+      }
+    }
+    return out;
+  };
+  const joins = body.joins.map(binding =>
+    f.createVariableDeclaration(declare(binding, scope), f.createToken(ts.SyntaxKind.ExclamationToken), program.data.type(binding.type)));
+  const statements = print(body.statements, scope);
+  if (joins.length) statements.unshift(f.createVariableStatement(undefined, f.createVariableDeclarationList(joins, ts.NodeFlags.Let)));
+  return statements;
+}
+
 export function emitBehavior(program: ReactProgram, plan: FunctionPlan, taskBlock?: Block): ts.FunctionDeclaration {
   const { fn } = plan;
   const scope = program.names.scope();
@@ -220,127 +361,15 @@ export function emitBehavior(program: ReactProgram, plan: FunctionPlan, taskBloc
       }
     }
   }
-  const failure = (reason: string, source: SourceSpan) =>
-    f.createThrowStatement(f.createNewExpression(program.use('ActionFailure'), undefined, [str(reason), sourceObject(source)]));
+  const failure = (reason: string, source: SourceSpan) => actionFailure(program, reason, source);
 
   // Structured bodies print as an author would write them: nested conditions,
   // early returns and block-scoped names, with no labels.
   if (!taskBlock && plan.structured) {
-    const body = plan.structured;
-    const bound = new Map<string, LocalBinding>();
-    const lookup = (key: string) => bound.get(key) ?? argumentsById.get(key)!;
-    const { typeOf, value } = valuePrinter(program, environment, {
-      expression: key => id(lookup(key).name),
-      type: key => lookup(key).binding.type,
+    const statements = printStructured(program, environment, scope, argumentsById, plan.structured, (item, value) => {
+      const printed = effect(item as Exclude<Instruction, { kind: 'let' }>, value);
+      return printed ? [printed] : [];
     });
-    const used = new Set<string>();
-    const note = (expr: Value): void => {
-      switch (expr.kind) {
-        case 'local': used.add(expr.id); break;
-        case 'not': case 'has-value': case 'member': case 'widen-text': case 'tag': note(expr.value); break;
-        case 'tagged': note(expr.payload); break;
-        case 'record': for (const field of expr.fields) note(field.value); break;
-        case 'binary': note(expr.left); note(expr.right); break;
-        case 'call': for (const arg of expr.args) note(arg); break;
-      }
-    };
-    const scan = (list: readonly Statement[]): void => {
-      for (const item of list) {
-        switch (item.kind) {
-          case 'let': case 'assign': case 'write': case 'emit': note(item.value); break;
-          case 'invoke': case 'start': for (const arg of item.args) note(arg); break;
-          case 'if': note(item.condition); scan(item.then); scan(item.else); break;
-          case 'presence': note(item.value); scan(item.present); scan(item.omitted); break;
-          case 'match': note(item.value); for (const arm of item.cases) scan(arm.body); break;
-          case 'return': if (item.value) note(item.value); break;
-        }
-      }
-    };
-    scan(body.statements);
-    const declare = (binding: Binding, within: Names): string => {
-      const name = within.take(binding.name);
-      bound.set(binding.id, { binding, name });
-      return name;
-    };
-    const atom = (expr: Value) => expr.kind === 'prop' || expr.kind === 'state' || expr.kind === 'capture' || expr.kind === 'context' || expr.kind === 'local';
-    const print = (list: readonly Statement[], within: Names): ts.Statement[] => {
-      const out: ts.Statement[] = [];
-      for (const item of list) {
-        switch (item.kind) {
-          case 'let': {
-            const init = value(item.value);
-            out.push(atSource(constDecl(declare(item.binding, within), init), item.source));
-            break;
-          }
-          case 'assign':
-            out.push(atSource(f.createExpressionStatement(f.createAssignment(id(lookup(item.target.id).name), value(item.value))), item.source));
-            break;
-          case 'write': case 'emit': case 'invoke': case 'start': case 'cancel': {
-            const printed = effect(item, value);
-            if (printed) out.push(atSource(printed, item.source));
-            break;
-          }
-          case 'if': {
-            const condition = value(item.condition);
-            const then = block(print(item.then, within.scope()));
-            // A lone nested condition reads as `else if`.
-            const otherwise = item.else.length === 1 && item.else[0]!.kind === 'if'
-              ? print(item.else, within)[0]
-              : item.else.length ? block(print(item.else, within.scope())) : undefined;
-            out.push(atSource(f.createIfStatement(condition, then, otherwise), item.source));
-            break;
-          }
-          case 'presence': {
-            let subject = value(item.value);
-            if (!atom(item.value)) {
-              const held = within.take('matched');
-              out.push(constDecl(held, subject));
-              subject = id(held);
-            }
-            const inner = within.scope();
-            const present: ts.Statement[] = [];
-            if (used.has(item.payload.id)) present.push(constDecl(declare(item.payload, inner), member(subject, 'value')));
-            present.push(...print(item.present, inner));
-            const condition = f.createBinaryExpression(member(subject, 'kind'), ts.SyntaxKind.EqualsEqualsEqualsToken, str('present'));
-            const omitted = item.omitted.length ? block(print(item.omitted, within.scope())) : undefined;
-            out.push(atSource(f.createIfStatement(condition, block(present), omitted), item.source));
-            break;
-          }
-          case 'match': {
-            const type = typeOf(item.value);
-            const { discriminant, cases } = program.data.tagged(type);
-            const held = within.take('matched');
-            out.push(constDecl(held, f.createAsExpression(value(item.value), program.data.type(type))));
-            let select: ts.Statement = f.createThrowStatement(f.createNewExpression(id('Error'), undefined, [str('Unreachable checked match case.')]));
-            for (const arm of [...item.cases].reverse()) {
-              const fields = program.data.record(cases.find(c => c.tag === arm.tag)!.payload).fields;
-              const inner = within.scope();
-              const statements: ts.Statement[] = [];
-              if (used.has(arm.payload.id)) {
-                const payload = frozenRecord(fields.map(field => property(field.name, member(id(held), field.name))));
-                statements.push(constDecl(declare(arm.payload, inner), payload));
-              }
-              statements.push(...print(arm.body, inner));
-              const condition = f.createBinaryExpression(member(id(held), discriminant), ts.SyntaxKind.EqualsEqualsEqualsToken, str(arm.tag));
-              select = f.createIfStatement(condition, block(statements), select);
-            }
-            out.push(atSource(select, item.source));
-            break;
-          }
-          case 'return':
-            out.push(atSource(f.createReturnStatement(item.value && value(item.value)), item.source));
-            break;
-          case 'fail':
-            out.push(atSource(failure(item.reason, item.source), item.source));
-            break;
-        }
-      }
-      return out;
-    };
-    const joins = body.joins.map(binding =>
-      f.createVariableDeclaration(declare(binding, scope), f.createToken(ts.SyntaxKind.ExclamationToken), program.data.type(binding.type)));
-    const statements = print(body.statements, scope);
-    if (joins.length) statements.unshift(f.createVariableStatement(undefined, f.createVariableDeclarationList(joins, ts.NodeFlags.Let)));
     return atSource(declaration(plan.name, parameters, result, statements), fn.binding.source);
   }
 
