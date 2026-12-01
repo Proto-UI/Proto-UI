@@ -1,15 +1,28 @@
 import ts from 'typescript';
-import type { Binding } from '../component-ir.ts';
-import { atSource, call, constDecl, declaration, f, id, key, member, object, param, property, signature, str, typeRef, valueType } from './ast.ts';
-import { invoke } from './behavior.ts';
-import { origin, type ReactProgram } from './program.ts';
+import type { Binding, InputBinding } from '../component-ir.ts';
+import { atSource, call, constDecl, declaration, f, id, key, member, object, param, property, signature, str, typeRef, valueType } from '../typescript/ast.ts';
+import { invoke } from '../typescript/behavior.ts';
+import { origin, type TsProgram } from '../typescript/program.ts';
 
-export function publicParameters(program: ReactProgram, bindings: readonly Binding[]): ts.ParameterDeclaration[] {
+/** React passes absence as a missing own property, and every value is checked on entry. */
+export function readProp(program: TsProgram, binding: InputBinding, props: ts.Expression): ts.Expression {
+  const present = call(member(id('Object'), 'hasOwn'), props, str(binding.name));
+  const raw = member(props, binding.name);
+  const payload = program.data.presence(binding.type);
+  if (payload !== undefined) {
+    return f.createConditionalExpression(present, undefined, call(program.use('presentInput'), program.data.read(payload, raw, origin(binding))), undefined, program.use('omittedInput'));
+  }
+  const whenPresent = program.guard(binding, raw);
+  const whenOmitted = binding.default ? program.literal(binding.default) : call(program.use('missingInput'), origin(binding));
+  return f.createConditionalExpression(present, undefined, whenPresent, undefined, whenOmitted);
+}
+
+export function publicParameters(program: TsProgram, bindings: readonly Binding[]): ts.ParameterDeclaration[] {
   const names = program.names.scope();
   return bindings.map((binding) => param(names.take(binding.name), program.data.type(binding.type)));
 }
 
-export function publicSurface(program: ReactProgram): ts.Statement[] {
+export function publicSurface(program: TsProgram): ts.Statement[] {
   const { ir } = program;
   const statements: ts.Statement[] = [];
   const props = ir.props.map((p) => {
@@ -43,22 +56,22 @@ export function publicSurface(program: ReactProgram): ts.Statement[] {
   return statements;
 }
 
-export function hasInputs(program: ReactProgram): boolean {
+export function hasInputs(program: TsProgram): boolean {
   return program.ir.props.length + program.ir.signals.length > 0;
 }
 
-export function appearanceInput(program: ReactProgram): ts.Expression {
+export function appearanceInput(program: TsProgram): ts.Expression {
   const { file, start, end } = program.ir.source;
   return call(program.use('readCallback'), member(id('$props'), 'appearance'), str(`${file}:${start}-${end} (appearance)`));
 }
 
 /** Snapshot host values once on entry. A published handle never reads mutable host getters. */
-export function inputReader(program: ReactProgram): ts.Statement[] {
+export function inputReader(program: TsProgram): ts.Statement[] {
   if (!program.groupsInputs) return [];
   const statements: ts.Statement[] = [];
   let hostType: ts.TypeNode = f.createKeywordTypeNode(ts.SyntaxKind.UndefinedKeyword);
   if (hasInputs(program)) {
-    const items = program.ir.props.map((p) => property(p.name, program.readProp(p, id('$props'))));
+    const items = program.ir.props.map((p) => property(p.name, readProp(program, p, id('$props'))));
     for (const signal of program.ir.signals) {
       const { file, start, end } = signal.source;
       const name = program.callbacks.get(signal.id)!;
@@ -100,7 +113,7 @@ export function inputReader(program: ReactProgram): ts.Statement[] {
   return statements;
 }
 
-export function initializerInputs(program: ReactProgram): Binding[] {
+export function initializerInputs(program: TsProgram): Binding[] {
   const inputs = new Set<string>();
   for (const { init } of program.ir.fields) {
     for (const binding of program.functions.get(init)!.captures) if (program.props.has(binding) || program.contexts.has(binding)) inputs.add(binding);
@@ -108,7 +121,7 @@ export function initializerInputs(program: ReactProgram): Binding[] {
   return Array.from(inputs, binding => program.binding(binding));
 }
 
-export function fieldStorage(program: ReactProgram): ts.Statement[] {
+export function fieldStorage(program: TsProgram): ts.Statement[] {
   if (!program.ir.fields.length) return [];
   const { fields } = program.ir;
   const names = program.names.scope();

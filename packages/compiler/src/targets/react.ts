@@ -6,10 +6,11 @@ import { TARGETS } from '../middle/target.ts';
 import { emitBehavior } from './react/behavior.ts';
 import { checkReactChildTopology } from './react/child-topology.ts';
 import { component, dispatchers, taskViews } from './react/component.ts';
-import { hostActions, hostComponent, hostStorage, planHost } from './react/host.ts';
-import { ReactProgram } from './react/program.ts';
+import { hostActions, hostComponent, hostStorage, planHost } from './react/host-state.ts';
+import { TsProgram } from './typescript/program.ts';
 import { fieldStorage, inputReader, publicSurface } from './react/surface.ts';
-import { ReactUnit } from './react/unit.ts';
+import { TsUnit } from './typescript/unit.ts';
+import { REACT, channels } from './react/tables.ts';
 
 /** Print an ordinary TypeScript React module from checked component and behavior IR. */
 export function emitReact(
@@ -26,9 +27,9 @@ export function emitReact(
   });
   const { ir, reached } = lowered;
   checkReactChildTopology(ir);
-  const unit = new ReactUnit(ir, reached, options.bindings);
-  const programs = [ir, ...ir.components].map(body => new ReactProgram(unit, body, lowered.facts.get(body.id)!, lowered.behaviors.get(body.id)));
-  const channels = unit.channels();
+  const unit = new TsUnit(ir, reached, options.bindings, REACT);
+  const programs = [ir, ...ir.components].map(body => new TsProgram(unit, body, lowered.facts.get(body.id)!, lowered.behaviors.get(body.id)));
+  const contexts = channels(unit);
   const hosts = new Map(programs.map(program => [program, planHost(program, lowered.segments.get(program.ir.id))]));
   for (const [program, host] of hosts) program.host = host !== undefined;
   const declarations = programs.flatMap(program => {
@@ -62,7 +63,7 @@ export function emitReact(
   const externs = unit.externResults();
   const data = unit.data.declarations();
   const source = ts.factory.createSourceFile(
-    [...unit.imports(), ...data, ...externs, ...constants, ...channels, ...declarations],
+    [...unit.imports(), ...data, ...externs, ...constants, ...contexts, ...declarations],
     ts.factory.createToken(ts.SyntaxKind.EndOfFileToken),
     ts.NodeFlags.None
   );
