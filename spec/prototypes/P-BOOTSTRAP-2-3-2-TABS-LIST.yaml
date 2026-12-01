@@ -45,12 +45,12 @@ verifies:
   tests:
     - T-RUNTIME-TABS-APPEARANCE-0001
 revisions:
-  - version: 0.3.0
-    change: refined
-    summary: Add variant=default|line with private family list-to-trigger context for dogfood RuntimeBox Tabs while keeping appearance=underline compatibility.
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Catalog inherited Base responsibilities and family appearance independently from source realization; retain draft evidence gates.
+  - version: 0.3.0
+    change: refined
+    summary: Add variant=default|line with private family list-to-trigger context for dogfood RuntimeBox Tabs while keeping appearance=underline compatibility.
   - version: 0.3.0
     change: removed
     summary: Rebranded from bootstrap-2-3-2 to duostrap; replaced by P-DUOSTRAP-TABS-LIST.
