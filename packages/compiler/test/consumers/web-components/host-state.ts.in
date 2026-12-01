@@ -1,6 +1,7 @@
 import { Ledger } from './Ledger';
 import { ControlledToggle } from './ControlledToggle';
 import { Reflect as AuthoringBadge } from './AuthoringBadge';
+import { SynchronousCreated } from './SynchronousCreated';
 import { DisposedInstanceError } from '@proto.ui/compiler/support/actions';
 import './transition-client';
 
@@ -192,6 +193,36 @@ async function propertyUpgrade() {
   return { detachedOwn, first, later };
 }
 
+async function creationActions() {
+  customElements.define('proto-synchronous-created', SynchronousCreated);
+  const created = document.createElement('proto-synchronous-created') as SynchronousCreated;
+  const left = document.createElement('div');
+  const right = document.createElement('div');
+  document.querySelector('#app')!.append(left, right);
+  const events: { before: string; after: string; phase: string; view: string | null }[] = [];
+  created.addEventListener('ready', (event) => {
+    const { before, after } = (event as CustomEvent<{ before: string; after: string }>).detail;
+    events.push({ before, after, phase: created.phase, view: created.textContent });
+  });
+  const read = () => ({ phase: created.phase, view: created.textContent, events: [...events] });
+  created.seed = 'first input';
+  left.append(created);
+  await settled();
+  const first = read();
+  right.append(created);
+  await settled();
+  const moved = read();
+  created.remove();
+  await settled();
+  created.seed = 'replacement input';
+  left.append(created);
+  await settled();
+  const reconnected = read();
+  left.remove();
+  right.remove();
+  return { first, moved, reconnected };
+}
+
 function observe(result?: unknown[]) {
   const button = element.querySelector('button')!;
   return {
@@ -209,6 +240,7 @@ const trace = {
   toggleLifetime,
   projectionRetirement,
   propertyUpgrade,
+  creationActions,
   snapshot: () => observe(),
   async props(change: Partial<typeof LEDGER_PROPS>) {
     Object.assign(element, change);

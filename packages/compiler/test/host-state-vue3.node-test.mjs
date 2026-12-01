@@ -9,7 +9,6 @@ import { build } from 'esbuild';
 import { chromium } from 'playwright-core';
 import ts from 'typescript';
 import { emitVue3 } from '@proto.ui/compiler/targets/vue3';
-import { emitWebComponents } from '@proto.ui/compiler/targets/web-components';
 import { assertAuthoredBadge } from './fixtures/authored-badge-host.mjs';
 import { assertAuthoredCreated } from './fixtures/authored-created-host.mjs';
 import { assertAuthoredToggle } from './fixtures/authored-toggle-host.mjs';
@@ -59,12 +58,6 @@ test('Vue 3 prints resolved segments on refs and observes the shared ledger trac
   assert.equal(created.status, 'produced', JSON.stringify(created.diagnostics));
   assert.equal(created.component.created.length, 2);
   await writeFile(path.join(directory, 'SynchronousCreated.ts'), emitVue3(created.component));
-  assert.throws(
-    () => emitWebComponents(created.component),
-    (error) =>
-      error.category === 'backend-missing' &&
-      /it runs an action when it is created/.test(error.message)
-  );
   // The other synchronous fixtures print and type-check too.
   const toggle = authoredSource('controlled-toggle.proto.ts.txt', 'ControlledToggle');
   await writeFile(path.join(directory, 'ControlledToggle.ts'), emitVue3(toggle.component));
