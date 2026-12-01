@@ -19,9 +19,32 @@ if (typeof cliReleaseVersion !== 'string' || cliReleaseVersion.length === 0) {
 export const CLI_RELEASE_VERSION = cliReleaseVersion;
 
 export async function detectPackageManager(cwd: string): Promise<PackageManager> {
-  if (await fileExists(path.join(cwd, 'pnpm-lock.yaml'))) return 'pnpm';
-  if (await fileExists(path.join(cwd, 'yarn.lock'))) return 'yarn';
-  return 'npm';
+  const app = path.resolve(cwd);
+  for (let directory = app; ; directory = path.dirname(directory)) {
+    if (directory === app && (await fileExists(path.join(directory, 'pnpm-lock.yaml')))) {
+      return 'pnpm';
+    }
+    if (await fileExists(path.join(directory, 'yarn.lock'))) {
+      return directory === app ? 'yarn' : 'npm';
+    }
+    if (
+      (await fileExists(path.join(directory, 'package-lock.json'))) ||
+      (await fileExists(path.join(directory, 'npm-shrinkwrap.json')))
+    ) {
+      return 'npm';
+    }
+    if (await fileExists(path.join(directory, 'pnpm-workspace.yaml'))) {
+      // Corepack uses the nearest explicit package manager, even before a lockfile exists.
+      for (let project = app; ; project = path.dirname(project)) {
+        const manager = (await readProjectPackageJson(project))?.packageManager;
+        if (typeof manager === 'string' && manager.length > 0) {
+          return manager.startsWith('pnpm@') ? 'pnpm' : 'npm';
+        }
+        if (project === directory) return 'pnpm';
+      }
+    }
+    if (path.dirname(directory) === directory) return 'npm';
+  }
 }
 
 export function formatInstallCommand(
@@ -55,13 +78,10 @@ export function installPackages(
 ): void {
   if (packages.length === 0) return;
 
-  let cmd = 'npm';
   let args: string[];
   if (pm === 'pnpm') {
-    cmd = 'pnpm';
     args = ['add', ...(dev ? ['-D'] : []), ...(exact ? ['--save-exact'] : []), ...packages];
   } else if (pm === 'yarn') {
-    cmd = 'yarn';
     args = ['add', ...(dev ? ['-D'] : []), ...(exact ? ['--exact'] : []), ...packages];
   } else {
     args = [
@@ -71,19 +91,57 @@ export function installPackages(
       ...packages,
     ];
   }
+  runPackageManager(pm, cwd, args);
+}
 
+export function installProjectDependencies(pm: PackageManager, cwd: string): void {
+  runPackageManager(pm, cwd, ['install']);
+}
+
+export function canRestoreProjectDependencies(pm: PackageManager, cwd: string): boolean {
+  if (process.versions.pnp) return false;
+  if (pm === 'npm') return true;
+
+  // Release admission reads installed metadata from the usual node_modules paths.
+  if (pm === 'yarn') {
+    // Berry emits a JSON string; Classic emits a log record for config values.
+    const linker = runPackageManager(pm, cwd, ['config', 'get', 'nodeLinker', '--json'], true);
+    return linker === '"node-modules"' || linker === '"pnpm"';
+  }
+  const get = (key: string) => runPackageManager(pm, cwd, ['config', 'get', key], true);
+  if (
+    get('node-linker') === 'pnp' ||
+    get('symlink') === 'false' ||
+    get('enable-modules-dir') === 'false'
+  ) {
+    return false;
+  }
+  const modulesDir = get('modules-dir');
+  return (
+    modulesDir === 'undefined' || path.resolve(cwd, modulesDir) === path.join(cwd, 'node_modules')
+  );
+}
+
+function runPackageManager(
+  pm: PackageManager,
+  cwd: string,
+  args: string[],
+  capture = false
+): string {
   // Windows: spawnSync needs shell:true to resolve npm/yarn/pnpm via .cmd shims.
   // Node 18.20+ blocks .cmd/.bat under shell:false (CVE-2024-27980 mitigation).
   const isWindows = process.platform === 'win32';
-  const result = spawnSync(cmd, args, {
+  const result = spawnSync(pm, args, {
     cwd,
-    stdio: 'inherit',
+    stdio: capture ? ['ignore', 'pipe', 'inherit'] : 'inherit',
+    encoding: 'utf8',
     shell: isWindows,
   });
   if (result.error) throw result.error;
   if (result.status !== 0) {
-    throw new Error(`${cmd} ${args.join(' ')} exited with code ${result.status ?? 'unknown'}`);
+    throw new Error(`${pm} ${args.join(' ')} exited with code ${result.status ?? 'unknown'}`);
   }
+  return result.stdout?.trim() ?? '';
 }
 
 export async function readProjectPackageJson(cwd: string): Promise<Record<string, unknown> | null> {
@@ -116,7 +174,7 @@ const dependencyFields = [
   'optionalDependencies',
 ] as const;
 
-/** Read-only admission before add installs packages or changes project files.
+/** Read-only release admission for add. The initial check returns declared packages still missing.
  * Exact declarations may precede the project's first install. Local sources and
  * npm aliases additionally need installed identity; their spec alone cannot
  * prove that the package under the official name belongs to this release.
@@ -126,14 +184,18 @@ export function assertRequiredProtoUiRelease({
   projectPkg,
   requiredPackages,
   packageManager,
+  afterInstall = false,
 }: {
   cwd: string;
   projectPkg: Record<string, unknown>;
   requiredPackages: readonly string[];
   packageManager: PackageManager;
-}): void {
+  afterInstall?: boolean;
+}): string[] {
   const issues: string[] = [];
   const affected = new Set<string>();
+  const undeclaredPackages: string[] = [];
+  const uninstalledDeclarations: string[] = [];
 
   for (const packageName of new Set(requiredPackages)) {
     if (!packageName.startsWith('@proto.ui/')) continue;
@@ -143,8 +205,10 @@ export function assertRequiredProtoUiRelease({
         ? [{ field, value: values[packageName] }]
         : [];
     });
-    // A missing declaration remains add's ordinary exact-install/no-install path.
-    if (!declarations.length) continue;
+    if (!declarations.length) {
+      if (afterInstall) undeclaredPackages.push(packageName);
+      continue;
+    }
 
     const report = (detail: string) => {
       affected.add(packageName);
@@ -192,6 +256,8 @@ export function assertRequiredProtoUiRelease({
         }
       } else if (requiresInstalledIdentity) {
         report('local source or npm alias has no installed package identity to verify');
+      } else {
+        uninstalledDeclarations.push(packageName);
       }
     } catch {
       report('installed package metadata is unreadable or invalid');
@@ -208,7 +274,19 @@ export function assertRequiredProtoUiRelease({
       `Proto UI release mismatch: this CLI requires ${CLI_RELEASE_VERSION}.\n` +
         issues.map((issue) => `  - ${issue}`).join('\n') +
         `\nAlign required packages with "${command}" and remove conflicting declarations from other dependency sections before retrying.` +
-        '\nLocal sources and npm aliases must already resolve to the expected official package name and exact version. No project files were changed.'
+        '\nLocal sources and npm aliases must already resolve to the expected official package name and exact version.' +
+        (afterInstall ? '' : ' No project files were changed.')
     );
   }
+  if (undeclaredPackages.length > 0) {
+    throw new Error(
+      `Required Proto UI packages were not declared in package.json after ${packageManager} install: ${undeclaredPackages.join(', ')}.`
+    );
+  }
+  if (afterInstall && uninstalledDeclarations.length > 0) {
+    throw new Error(
+      `Required Proto UI packages are still missing after ${packageManager} install: ${uninstalledDeclarations.join(', ')}.`
+    );
+  }
+  return uninstalledDeclarations;
 }
