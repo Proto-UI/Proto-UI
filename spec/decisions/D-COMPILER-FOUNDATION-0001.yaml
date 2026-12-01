@@ -25,17 +25,22 @@ statement:
 criteria:
   - id: D-COMPILER-FOUNDATION-0001-AUTHORITY
     text: >-
-      Keep language and compilation rules in C-COMPILER-FOUNDATION-0001 and independently derived cases in T-COMPILER-FOUNDATION-0001. C-COMPILER-LINT-0001 defines the shared diagnostic and migration interfaces, with independent cases in T-COMPILER-LINT-0001. Internal documents project these entities rather than creating another specification. Retain retired catalog identities and historical records without treating them as obligations of the new compiler.
+      Keep spelling-independent language and compilation rules in C-COMPILER-FOUNDATION-0001 and independently derived cases in T-COMPILER-FOUNDATION-0001. C-COMPILER-AUTHORING-0001 owns the 0.4 authoring spellings and the boundary behavior specific to them, with independent cases in T-COMPILER-AUTHORING-0001; the foundation governs if the two disagree. C-COMPILER-LINT-0001 defines the shared diagnostic and migration interfaces, with independent cases in T-COMPILER-LINT-0001. Internal documents project these entities rather than creating another specification. Retain retired catalog identities and historical records without treating them as obligations of the new compiler.
 
 
   - id: D-COMPILER-FOUNDATION-0001-INFRASTRUCTURE
     text: >-
-      Reuse mature TypeScript frontend and target-language AST/printing infrastructure. Do not rebuild those facilities, generate complete source units by string templates, or require LLVM in the first source-compilation milestone. High-level typed or SSA representations do not require LLVM.
+      Reuse mature TypeScript frontend and target-language AST/printing infrastructure. Do not rebuild those facilities or generate complete source units by string templates. The middle end is Proto UI's own: its passes work on domain concepts that no general optimizer models, and it borrows the structure of mature compilers, a pass manager, analyses apart from transforms and verification after each pass, rather than their code. Generic low-level optimization stays with the host toolchains that already process the output, such as bundlers, JavaScript engines and rustc with LLVM. LLVM or a comparable backend remains available for a future target whose output is machine code or WebAssembly; it does not replace the middle end.
 
 
   - id: D-COMPILER-FOUNDATION-0001-DELIVERY
     text: >-
       Deliver named semantic capabilities through real generated consumers, beginning with React and GPUI and completing all five selected targets. A target-specific extern is an explicit engineering obligation, not a generic reason to stop existing prototype work; no known platform-specific extern obstruction has been established for the existing prototype inventory.
+
+
+  - id: D-COMPILER-FOUNDATION-0001-NATIVE-OUTPUT
+    text: >-
+      The compiler exists so that a prototype runs in the host language and framework with zero overhead and feels native there. Generated components approach the best handwritten practice of each host and fit the conventions a consuming project already follows. Reach this through optimization passes expressed in Proto UI's own concepts and shared by every target, with each host language and framework described as data, so one analysis serves all supported hosts. The Adapter is the general runtime path for the same source; compiled output does not embed a general runtime.
 
 
   - id: D-COMPILER-FOUNDATION-0001-EVIDENCE
@@ -54,10 +59,12 @@ criteria:
 
 
 explains:
-  contracts: [C-COMPILER-FOUNDATION-0001, C-COMPILER-LINT-0001]
-  tests: [T-COMPILER-FOUNDATION-0001, T-COMPILER-LINT-0001]
+  contracts: [C-COMPILER-FOUNDATION-0001, C-COMPILER-LINT-0001, C-COMPILER-AUTHORING-0001]
+  tests: [T-COMPILER-FOUNDATION-0001, T-COMPILER-LINT-0001, T-COMPILER-AUTHORING-0001]
+notes: ./D-COMPILER-FOUNDATION-0001.md
 sources:
   - path: internal/compiler/README.md
+  - path: internal/compiler/middle-end.md
   - path: https://github.com/Proto-UI/Proto-UI/issues/1809
   - path: https://github.com/Proto-UI/Proto-UI/pull/1915#issuecomment-7170144913
 revisions:
@@ -68,4 +75,16 @@ revisions:
   - version: 0.4.0
     change: revised
     summary: Bind shared-source migration and versioned frontend diagnostics to the accepted language without restoring legacy compatibility or claiming implementation evidence.
+  - version: 0.4.0
+    change: revised
+    summary: Name the authoring contract and its cases as the normative owner of 0.4 authoring spellings and their boundary behavior, with the foundation governing any disagreement.
+  - version: 0.4.0
+    change: revised
+    summary: Record why the compiler exists, zero-overhead native output that approaches each host's best handwritten practice, and that shared domain-level optimization passes with data-described hosts are the way to reach it.
+  - version: 0.4.0
+    change: revised
+    summary: State that the middle end is Proto UI's own and leaves generic low-level optimization to host toolchains, with LLVM reserved for a future machine-code or WebAssembly backend; attach the rationale and rejected alternatives as notes.
+  - version: 0.4.0
+    change: revised
+    summary: Note why host state on React keeps a per-instance record of published values and why the action queue is a separate decision.
 tags: [compiler, language, foundation, architecture]

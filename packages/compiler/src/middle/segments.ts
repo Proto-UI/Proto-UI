@@ -1,0 +1,545 @@
+import type { Behavior, Binding, SourceSpan, Value } from '../targets/component-ir.ts';
+import type { Statement, StructuredBody } from './structure.ts';
+import { mapValue, visitValue } from './walk.ts';
+
+/**
+ * A synchronous action segment whose transaction is settled at compile time.
+ * The contract fixes what a segment lets others observe: its writes together,
+ * then its effects, or nothing at all when it fails. This form says where each
+ * of those happens, so a printer needs no draft, no effect queue and no rollback.
+ */
+export type SegmentStatement = { readonly source: SourceSpan } & (
+  | { readonly kind: 'let'; readonly binding: Binding; readonly value: Value }
+  | { readonly kind: 'assign'; readonly target: Binding; readonly value: Value }
+  /** Publish one field here. Nothing later in the segment can fail. */
+  | { readonly kind: 'publish'; readonly target: string; readonly value: Value }
+  /** Set a field's working copy. A later failure discards it. */
+  | { readonly kind: 'stage'; readonly target: string; readonly value: Value }
+  /** Publish the working copies of these fields together. */
+  | { readonly kind: 'commit'; readonly fields: readonly string[] }
+  /** Deliver the effect and leave: nothing after it writes, fails or delivers. */
+  | { readonly kind: 'emit'; readonly target: string; readonly value: Value }
+  | {
+      readonly kind: 'if';
+      readonly condition: Value;
+      readonly then: readonly SegmentStatement[];
+      readonly else: readonly SegmentStatement[];
+    }
+  | {
+      readonly kind: 'presence';
+      readonly value: Value;
+      readonly payload: Binding;
+      readonly present: readonly SegmentStatement[];
+      readonly omitted: readonly SegmentStatement[];
+    }
+  | {
+      readonly kind: 'match';
+      readonly value: Value;
+      readonly cases: readonly {
+        readonly tag: string;
+        readonly payload: Binding;
+        readonly body: readonly SegmentStatement[];
+      }[];
+    }
+  | { readonly kind: 'return' }
+  | { readonly kind: 'fail'; readonly reason: string }
+);
+
+export interface ResolvedSegment {
+  readonly params: readonly Binding[];
+  readonly joins: readonly Binding[];
+  /** Fields read and written through a working copy for the whole segment. */
+  readonly staged: readonly string[];
+  readonly statements: readonly SegmentStatement[];
+}
+
+export type SegmentResolution =
+  | { readonly kind: 'resolved'; readonly segment: ResolvedSegment }
+  /** The segment keeps the general lowering, for the stated reason. */
+  | { readonly kind: 'blocked'; readonly reason: string; readonly source: SourceSpan };
+
+class Blocked extends Error {
+  readonly source: SourceSpan;
+  constructor(reason: string, source: SourceSpan) {
+    super(reason);
+    this.source = source;
+  }
+}
+
+export interface StructuredBehavior {
+  readonly fn: Behavior;
+  readonly body: StructuredBody;
+}
+
+function hasReturn(list: readonly Statement[]): boolean {
+  return list.some((item) => {
+    if (item.kind === 'return') return true;
+    if (item.kind === 'if') return hasReturn(item.then) || hasReturn(item.else);
+    if (item.kind === 'presence') return hasReturn(item.present) || hasReturn(item.omitted);
+    if (item.kind === 'match') return item.cases.some((arm) => hasReturn(arm.body));
+    return false;
+  });
+}
+
+/**
+ * Resolve one action entry. A helper it invokes shares its segment, so the
+ * helper's statements join the caller's before anything else is decided.
+ */
+export function resolveSegment(
+  entry: StructuredBehavior,
+  structured: (fn: string) => StructuredBehavior | undefined
+): SegmentResolution {
+  try {
+    const joins = [...entry.body.joins];
+    let copies = 0;
+
+    /** A copy of a helper's body with its own bindings, behind its arguments. */
+    function instantiate(callee: StructuredBehavior, args: readonly Value[], source: SourceSpan) {
+      const suffix = `@${copies++}`;
+      const renamed = new Map<string, Binding>();
+      const fresh = (binding: Binding): Binding => {
+        const next = { ...binding, id: `${binding.id}${suffix}` };
+        renamed.set(binding.id, next);
+        return next;
+      };
+      const value = (expr: Value): Value =>
+        mapValue(expr, (node) =>
+          node.kind === 'local' && renamed.has(node.id)
+            ? { kind: 'local', id: renamed.get(node.id)!.id }
+            : node
+        );
+      const copy = (list: readonly Statement[]): Statement[] =>
+        list.map((item): Statement => {
+          switch (item.kind) {
+            case 'let': {
+              const bound = value(item.value);
+              return { ...item, binding: fresh(item.binding), value: bound };
+            }
+            case 'assign':
+              return {
+                ...item,
+                target: renamed.get(item.target.id) ?? item.target,
+                value: value(item.value),
+              };
+            case 'write':
+            case 'emit':
+              return { ...item, value: value(item.value) };
+            case 'invoke':
+            case 'start':
+              return { ...item, args: item.args.map(value) };
+            case 'if':
+              return {
+                ...item,
+                condition: value(item.condition),
+                then: copy(item.then),
+                else: copy(item.else),
+              };
+            case 'presence': {
+              const subject = value(item.value);
+              const payload = fresh(item.payload);
+              return {
+                ...item,
+                value: subject,
+                payload,
+                present: copy(item.present),
+                omitted: copy(item.omitted),
+              };
+            }
+            case 'match': {
+              const subject = value(item.value);
+              return {
+                ...item,
+                value: subject,
+                cases: item.cases.map((arm) => {
+                  const payload = fresh(arm.payload);
+                  return { ...arm, payload, body: copy(arm.body) };
+                }),
+              };
+            }
+            case 'return':
+              return item.value === undefined ? item : { ...item, value: value(item.value) };
+            default:
+              return item;
+          }
+        });
+      const bound: Statement[] = callee.fn.params.map((param, index) => ({
+        kind: 'let',
+        source,
+        binding: fresh(param),
+        value: args[index]!,
+      }));
+      for (const join of callee.body.joins) joins.push(fresh(join));
+      return [...bound, ...copy(callee.body.statements)];
+    }
+
+    /** `tail` is true where leaving the list leaves the whole segment. */
+    function inline(list: readonly Statement[], tail: boolean): Statement[] {
+      const out: Statement[] = [];
+      for (const [index, item] of list.entries()) {
+        const next = list[index + 1];
+        const last =
+          tail &&
+          (next === undefined ||
+            (index === list.length - 2 && next.kind === 'return' && next.value === undefined));
+        switch (item.kind) {
+          case 'invoke': {
+            const callee = structured(item.fn);
+            if (!callee) throw new Blocked('an invoked helper keeps the block form', item.source);
+            const body = { ...callee.body, statements: inline(callee.body.statements, true) };
+            // The helper's `return` leaves the helper. Spliced into its caller it
+            // would leave the caller, which is the same only at the caller's end.
+            if (!last && hasReturn(body.statements))
+              throw new Blocked('a helper returns early while its caller continues', item.source);
+            out.push(...instantiate({ fn: callee.fn, body }, item.args, item.source));
+            break;
+          }
+          case 'if':
+            out.push({ ...item, then: inline(item.then, last), else: inline(item.else, last) });
+            break;
+          case 'presence':
+            out.push({
+              ...item,
+              present: inline(item.present, last),
+              omitted: inline(item.omitted, last),
+            });
+            break;
+          case 'match':
+            out.push({
+              ...item,
+              cases: item.cases.map((arm) => ({ ...arm, body: inline(arm.body, last) })),
+            });
+            break;
+          default:
+            out.push(item);
+        }
+      }
+      return out;
+    }
+
+    const whole = live(inline(entry.body.statements, true), true).list;
+    const facts = { failsAfterWrite: false, written: new Set<string>() };
+    scan(whole, { wrote: false, effected: false }, facts);
+    const staged = facts.failsAfterWrite ? [...facts.written] : [];
+    const placed = place(whole, new Set(), staged.length > 0);
+    const statements = [...placed.list];
+    if (placed.falls && placed.dirty.size)
+      statements.push({
+        kind: 'commit',
+        source: entry.fn.binding.source,
+        fields: [...placed.dirty],
+      });
+    return {
+      kind: 'resolved',
+      segment: { params: entry.fn.params, joins, staged, statements: tidy(statements) },
+    };
+  } catch (error) {
+    if (error instanceof Blocked)
+      return { kind: 'blocked', reason: error.message, source: error.source };
+    throw error;
+  }
+}
+
+/**
+ * Failure-path analysis. A write or an effect that only failing paths follow is
+ * never published or delivered, so it is not part of the segment at all.
+ * `completes` says whether some path after the list reaches a successful exit.
+ */
+function live(
+  list: readonly Statement[],
+  completes: boolean
+): { list: Statement[]; completes: boolean } {
+  const out: Statement[] = [];
+  let after = completes;
+  for (let index = list.length - 1; index >= 0; index--) {
+    const item = list[index]!;
+    switch (item.kind) {
+      case 'return':
+        after = true;
+        out.unshift(item);
+        break;
+      case 'fail':
+        after = false;
+        out.unshift(item);
+        break;
+      case 'if': {
+        const then = live(item.then, after);
+        const otherwise = live(item.else, after);
+        out.unshift({ ...item, then: then.list, else: otherwise.list });
+        after = then.completes || otherwise.completes;
+        break;
+      }
+      case 'presence': {
+        const present = live(item.present, after);
+        const omitted = live(item.omitted, after);
+        out.unshift({ ...item, present: present.list, omitted: omitted.list });
+        after = present.completes || omitted.completes;
+        break;
+      }
+      case 'match': {
+        const cases = item.cases.map((arm) => ({ arm, result: live(arm.body, after) }));
+        out.unshift({
+          ...item,
+          cases: cases.map(({ arm, result }) => ({ ...arm, body: result.list })),
+        });
+        after = cases.some(({ result }) => result.completes);
+        break;
+      }
+      case 'write':
+      case 'emit':
+      case 'start':
+      case 'cancel':
+        if (after) out.unshift(item);
+        break;
+      default:
+        out.unshift(item);
+    }
+  }
+  return { list: out, completes: after };
+}
+
+interface Seen {
+  wrote: boolean;
+  effected: boolean;
+}
+
+/**
+ * Check the order this form relies on along every path: writes, then at most
+ * one effect, with no failure once an effect is delivered. Also note whether a
+ * failure can follow a write, which decides between publishing in place and a
+ * working copy.
+ */
+function scan(
+  list: readonly Statement[],
+  seen: Seen,
+  facts: { failsAfterWrite: boolean; written: Set<string> }
+): Seen | undefined {
+  let current = seen;
+  const merge = (arms: readonly (Seen | undefined)[]): Seen | undefined => {
+    const falling = arms.filter((arm): arm is Seen => arm !== undefined);
+    if (!falling.length) return undefined;
+    return {
+      wrote: falling.some((arm) => arm.wrote),
+      effected: falling.some((arm) => arm.effected),
+    };
+  };
+  for (const item of list) {
+    switch (item.kind) {
+      case 'write':
+        if (current.effected)
+          throw new Blocked('a write follows an effect of the same segment', item.source);
+        facts.written.add(item.target);
+        current = { ...current, wrote: true };
+        break;
+      case 'emit':
+        if (current.effected)
+          throw new Blocked('a path delivers more than one effect', item.source);
+        current = { ...current, effected: true };
+        break;
+      case 'start':
+      case 'cancel':
+        throw new Blocked('the segment schedules a task', item.source);
+      case 'invoke':
+        throw new Blocked('an invoked helper was not resolved', item.source);
+      case 'fail':
+        if (current.effected)
+          throw new Blocked('a failure follows an effect of the same segment', item.source);
+        if (current.wrote) facts.failsAfterWrite = true;
+        return undefined;
+      case 'return':
+        if (item.value !== undefined) throw new Blocked('an action returns a value', item.source);
+        return undefined;
+      case 'if': {
+        const merged = merge([scan(item.then, current, facts), scan(item.else, current, facts)]);
+        if (!merged) return undefined;
+        current = merged;
+        break;
+      }
+      case 'presence': {
+        const merged = merge([
+          scan(item.present, current, facts),
+          scan(item.omitted, current, facts),
+        ]);
+        if (!merged) return undefined;
+        current = merged;
+        break;
+      }
+      case 'match': {
+        const merged = merge(item.cases.map((arm) => scan(arm.body, current, facts)));
+        if (!merged) return undefined;
+        current = merged;
+        break;
+      }
+    }
+  }
+  return current;
+}
+
+interface Placed {
+  readonly list: SegmentStatement[];
+  /** Fields staged and not yet published on some path that reaches the end. */
+  readonly dirty: ReadonlySet<string>;
+  /** Whether control can run off the end of the list. */
+  readonly falls: boolean;
+}
+
+/**
+ * Write-set scalarization and effect scheduling. Without a later failure a write
+ * publishes where it stands. With one, writes go to working copies, and a commit
+ * sits before the effect or the successful exit of every path that staged any.
+ * An effect ends its path, so no path reaches a join with its effect delivered.
+ */
+function place(list: readonly Statement[], start: ReadonlySet<string>, staging: boolean): Placed {
+  const out: SegmentStatement[] = [];
+  let dirty = start;
+  const commit = (source: SourceSpan): void => {
+    if (dirty.size) out.push({ kind: 'commit', source, fields: [...dirty] });
+  };
+  const join = (arms: readonly Placed[]): ReadonlySet<string> | undefined => {
+    const falling = arms.filter((arm) => arm.falls);
+    return falling.length ? new Set(falling.flatMap((arm) => [...arm.dirty])) : undefined;
+  };
+  for (const item of list) {
+    switch (item.kind) {
+      case 'let':
+      case 'assign':
+        out.push(item);
+        break;
+      case 'write':
+        if (staging) {
+          out.push({ kind: 'stage', source: item.source, target: item.target, value: item.value });
+          dirty = new Set([...dirty, item.target]);
+        } else {
+          out.push({
+            kind: 'publish',
+            source: item.source,
+            target: item.target,
+            value: item.value,
+          });
+        }
+        break;
+      case 'emit':
+        commit(item.source);
+        out.push({ kind: 'emit', source: item.source, target: item.target, value: item.value });
+        // What the source wrote after its effect is pure and unused.
+        return { list: out, dirty: new Set(), falls: false };
+      case 'return':
+        commit(item.source);
+        out.push({ kind: 'return', source: item.source });
+        return { list: out, dirty: new Set(), falls: false };
+      case 'fail':
+        out.push({ kind: 'fail', source: item.source, reason: item.reason });
+        return { list: out, dirty: new Set(), falls: false };
+      case 'if': {
+        const then = place(item.then, dirty, staging);
+        const otherwise = place(item.else, dirty, staging);
+        out.push({ ...item, then: then.list, else: otherwise.list });
+        const joined = join([then, otherwise]);
+        if (!joined) return { list: out, dirty: new Set(), falls: false };
+        dirty = joined;
+        break;
+      }
+      case 'presence': {
+        const present = place(item.present, dirty, staging);
+        const omitted = place(item.omitted, dirty, staging);
+        out.push({ ...item, present: present.list, omitted: omitted.list });
+        const joined = join([present, omitted]);
+        if (!joined) return { list: out, dirty: new Set(), falls: false };
+        dirty = joined;
+        break;
+      }
+      case 'match': {
+        const arms = item.cases.map((arm) => place(arm.body, dirty, staging));
+        out.push({
+          ...item,
+          cases: item.cases.map((arm, index) => ({ ...arm, body: arms[index]!.list })),
+        });
+        const joined = join(arms);
+        if (!joined) return { list: out, dirty: new Set(), falls: false };
+        dirty = joined;
+        break;
+      }
+    }
+  }
+  return { list: out, dirty, falls: true };
+}
+
+function uses(list: readonly SegmentStatement[], used: Set<string>): void {
+  const note = (value: Value): void =>
+    visitValue(value, (node) => {
+      if (node.kind === 'local') used.add(node.id);
+    });
+  for (const item of list) {
+    switch (item.kind) {
+      case 'let':
+      case 'assign':
+      case 'publish':
+      case 'stage':
+      case 'emit':
+        note(item.value);
+        break;
+      case 'if':
+        note(item.condition);
+        uses(item.then, used);
+        uses(item.else, used);
+        break;
+      case 'presence':
+        note(item.value);
+        uses(item.present, used);
+        uses(item.omitted, used);
+        break;
+      case 'match':
+        note(item.value);
+        for (const arm of item.cases) uses(arm.body, used);
+        break;
+    }
+  }
+}
+
+/** Drop names nothing reads any more, conditions left empty and a closing bare return. */
+function tidy(statements: readonly SegmentStatement[]): SegmentStatement[] {
+  let current = [...statements];
+  for (;;) {
+    const used = new Set<string>();
+    uses(current, used);
+    let changed = false;
+    const sweep = (list: readonly SegmentStatement[]): SegmentStatement[] => {
+      const out: SegmentStatement[] = [];
+      for (const item of list) {
+        if (item.kind === 'let' && !used.has(item.binding.id)) {
+          changed = true;
+        } else if (item.kind === 'if') {
+          const then = sweep(item.then);
+          const otherwise = sweep(item.else);
+          if (!then.length && !otherwise.length) changed = true;
+          else if (then.length) out.push({ ...item, then, else: otherwise });
+          else
+            out.push({
+              ...item,
+              condition:
+                item.condition.kind === 'not'
+                  ? item.condition.value
+                  : { kind: 'not', value: item.condition },
+              then: otherwise,
+              else: [],
+            });
+        } else if (item.kind === 'presence') {
+          const present = sweep(item.present);
+          const omitted = sweep(item.omitted);
+          if (!present.length && !omitted.length) changed = true;
+          else out.push({ ...item, present, omitted });
+        } else if (item.kind === 'match') {
+          const cases = item.cases.map((arm) => ({ ...arm, body: sweep(arm.body) }));
+          if (cases.some((arm) => arm.body.length)) out.push({ ...item, cases });
+          else changed = true;
+        } else {
+          out.push(item);
+        }
+      }
+      return out;
+    };
+    current = sweep(current);
+    if (!changed) break;
+  }
+  if (current[current.length - 1]?.kind === 'return') current.pop();
+  return current;
+}

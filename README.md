@@ -6,7 +6,7 @@ A Proto UI _prototype_ describes the identity and interaction semantics of a com
 
 English | [中文](README.zh-CN.md)
 
-> **Status:** Proto UI is a v0 project. The exact `0.3.0-rc.1` ecosystem release candidate is the current onboarding target on npm `latest`. Publication on the 0.3 line does not imply a v1 compatibility promise; evaluate the current boundaries before production adoption.
+> **Status:** Proto UI is a v0 project. The stable onboarding channel is npm `latest` (currently `0.2.0`). The `0.3.0-rc.1` release candidate is on npm `next`. Publication on the 0.3 line does not imply a v1 compatibility promise; evaluate the current boundaries before production adoption.
 
 ## The core idea
 
@@ -28,9 +28,9 @@ Prototype protocol -> Compiler -> Host component code
 
 The `0.3.0-rc.1` onboarding path is Adapter-based. The old private compiler is retired. The replacement specification targets React, GPUI, Vue 2, Vue 3 and Web Components; all five backends are currently unimplemented.
 
-## Start with 0.3.0-rc.1
+## Get started
 
-The public onboarding flow uses npm `latest`. For this release, `@latest` resolves to `0.3.0-rc.1`, and the CLI installs Adapter and Prototype packages at its own exact version so the ecosystem stays on one release train:
+The commands below use npm’s stable `latest` channel. The CLI installs Adapter and Prototype packages at its own exact version.
 
 ```sh
 npx @proto.ui/cli@latest --help
@@ -40,7 +40,7 @@ npx @proto.ui/cli@latest add react shadcn-button
 
 Run `init` and `add` from an existing application project. The CLI creates a local `proto-ui/` workspace, installs the matching official packages, writes style presets, and generates host-specific component facades.
 
-Follow the complete [Quick Start](https://proto-ui.com/en/start-here/quick-start/) for generated paths, style imports, typed component usage, multiple hosts, and the current limitations. See the [v0.3.0-rc.1 release](https://github.com/Proto-UI/Proto-UI/releases/tag/v0.3.0-rc.1) for release evidence.
+Follow the complete [Quick Start](https://proto-ui.com/en/start-here/quick-start/) for generated paths, style imports, typed component usage, multiple hosts, and the current limitations. To try the prerelease, follow the [0.3.0-rc.1 trial](apps/www/src/content/docs/en/start-here/try-release-candidate.md).
 
 ## Published stable baseline
 
@@ -54,7 +54,7 @@ Follow the complete [Quick Start](https://proto-ui.com/en/start-here/quick-start
 
 ## Current boundaries
 
-- `0.3.0-rc.1` is the current release candidate on the npm `latest` channel, and v0 APIs, generated structure, and protocol details may continue to evolve in later releases.
+- v0 APIs, generated structure, and protocol details may continue to evolve in later releases.
 - The current CLI installs official Prototype packages and generates local component facades; it does not yet vendor styled prototype source into the application for direct editing.
 - Shadcn compatibility is intentional but incomplete. Proto UI deliberately does not expose Radix-style `asChild` in the current model.
 - The stable Adapter architecture carries a runtime. The compiler rebuild belongs to 0.4 scope and does not block 0.3 delivery.

@@ -21,7 +21,9 @@ import {
   measureHeaderPreferenceFocusRing,
 } from './site-header-breakpoint-evidence';
 import type { Browser, ElementHandle, JSHandle, Page } from 'playwright-core';
+import { sitePrimaryNavigation } from '../../../components/site-navigation';
 import type * as SidebarCurrentVisibility from '../../../components/site-sidebar-current-visibility';
+import { localizedShellHref } from './site-native-links-locale';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { launchBrowser, RUNTIMES, startServer, stopServer } from './browser-harness';
 const LABELS = { wc: 'Web Components', react: 'React', vue: 'Vue', vue2: 'Vue 2' } as const;
@@ -361,6 +363,7 @@ describe.sequential('Homepage end-to-end dogfood boundary', () => {
                 y: bounds.y,
                 width: bounds.width,
                 height: bounds.height,
+                layoutHeight: Number.parseFloat(getComputedStyle(control).height),
                 bottom: bounds.bottom,
                 fullValueVisible: value.scrollWidth <= value.clientWidth + 1,
               };
@@ -393,7 +396,9 @@ describe.sequential('Homepage end-to-end dogfood boundary', () => {
           expect(await control.getAttribute('aria-expanded')).toBe('false');
         }
         for (const preference of geometry.preferences) {
-          expect(preference.height).toBeGreaterThanOrEqual(44);
+          expect(preference.layoutHeight).toBeGreaterThanOrEqual(44);
+          // The translated panel can leave floating-point residue in the DOMRect.
+          expect(preference.height).toBeGreaterThanOrEqual(44 - 0.0005);
           expect(preference.width, 'minimum native touch target').toBeGreaterThanOrEqual(44);
           expect(preference.fullValueVisible).toBe(true);
           expect(preference.bottom).toBeLessThanOrEqual(geometry.panel.bottom + 1);
@@ -2581,14 +2586,25 @@ for (const family of ['shadcn', 'brutalist'] as const) {
         await page.setViewportSize({ width: 320, height: 300 });
         await menu.focus();
         await page.keyboard.press('Enter');
-        const firstLink = page
-          .locator('#home-navigation-mobile [data-homepage-mount] a[href]')
-          .first();
+        const navigationLinks = page.locator(
+          '#home-navigation-mobile [data-projection-generation-state="active"] a[href]'
+        );
         await expect
-          .poll(() => firstLink.evaluate((node) => node === document.activeElement))
+          .poll(() => navigationLinks.first().evaluate((node) => node === document.activeElement))
           .toBe(true);
+        expect(
+          await navigationLinks.evaluateAll((links) =>
+            links.map((link) => link.getAttribute('href'))
+          )
+        ).toEqual(
+          sitePrimaryNavigation('zh-cn').map(({ path }) => localizedShellHref(path, 'zh-cn'))
+        );
         const unfocused = await handles.get('runtime')!.evaluate(measureHeaderPreferenceFocusRing);
-        for (let index = 0; index < 3; index++) await page.keyboard.press('Tab');
+        for (const link of (await navigationLinks.all()).slice(1)) {
+          await page.keyboard.press('Tab');
+          expect(await link.evaluate((node) => node === document.activeElement)).toBe(true);
+        }
+        await page.keyboard.press('Tab');
         for (const control of ['runtime', 'family'] as const) {
           stage = `${runtime}-${control}-narrow-focus-ring`;
           const trigger = handles.get(control)!;

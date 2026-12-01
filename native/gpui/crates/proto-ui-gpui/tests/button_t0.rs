@@ -59,6 +59,28 @@ fn a_peer_that_keeps_talking_cannot_hold_a_wait_past_its_deadline() {
 
 #[gpui::test]
 #[ignore = "starts the Node peer; needs `pnpm install`, run with --ignored"]
+fn tab_skips_base_text_and_reaches_the_button(cx: &mut TestAppContext) {
+    const TEXT: &str = "t0-text";
+    let mut fixture = Fixture::start_all(
+        cx,
+        vec![
+            Session::labelled(TEXT, "base-text-root", "Instructions", WireRecord::new()),
+            button(),
+        ],
+    );
+
+    assert_eq!(
+        fixture.with_view(|view| view.rendered_sessions()),
+        [TEXT, SESSION]
+    );
+    assert!(fixture.with_view(|view| view.reported_a11y(TEXT).is_none()));
+
+    fixture.cx.simulate_keystrokes("tab");
+    fixture.session_state_becomes(SESSION, "focused", json!(true));
+}
+
+#[gpui::test]
+#[ignore = "starts the Node peer; needs `pnpm install`, run with --ignored"]
 fn hovering_the_rendered_button_is_what_the_peer_sees(cx: &mut TestAppContext) {
     let mut fixture = Fixture::start(cx, button());
 
