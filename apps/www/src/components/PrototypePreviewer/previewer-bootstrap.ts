@@ -1,12 +1,14 @@
 import type { RuntimeId } from './runtimes/ids';
 import type { ProjectionComponentId, ProjectionFamilyId } from './projection-families';
 import { PREVIEW_ERROR_MARKER } from './preview-error-surface';
+import { previewerStartupTask } from './previewer-startup-task';
 import {
   deferUntilDocsHeaderPrepared,
   hasPendingDocsHeaderPreparation,
 } from '../docs-header-preparation';
 type PreviewerRoot = HTMLElement & { __previewer__?: { destroy(): unknown } };
 type Client = typeof import('./previewer-client');
+const importPreviewerClient = () => import('./previewer-client');
 type Matrix = HTMLElement & {
   warmDemoModules?: () => Promise<{ delivered: number; registered: number } | null>;
 };
@@ -21,7 +23,7 @@ const documents = new WeakMap<Document, () => void>();
  * to own its runtime generations; removal and Astro swaps revoke both scopes. */
 export function initPreviewerBootstrap(
   document: Document,
-  loadClient: () => Promise<Pick<Client, 'initPreviewer'>> = () => import('./previewer-client')
+  loadClient: () => Promise<Pick<Client, 'initPreviewer'>> = importPreviewerClient
 ): () => void {
   const existing = documents.get(document);
   if (existing) return existing;
@@ -33,6 +35,7 @@ export function initPreviewerBootstrap(
   const nonDocumentRoots = new Set<PreviewerRoot>();
   let disposed = false;
   let matrix: Matrix | null = null;
+  let matrixClient: Pick<Client, 'initPreviewer'> | undefined;
   let intersection: IntersectionObserver | undefined;
   // One eager init per macrotask. A background postTask per matrix cell never
   // drains inside the Shadow split budgets, and running every init in one turn
@@ -103,8 +106,17 @@ export function initPreviewerBootstrap(
     )
       return;
     root.dataset.mounting = '1';
+    const matrixOwner =
+      loadClient === importPreviewerClient && root.dataset.lazy === 'true' && matrix?.contains(root)
+        ? matrix.warmDemoModules
+        : undefined;
     try {
-      const { initPreviewer } = await loadClient();
+      let client = matrixOwner ? matrixClient : undefined;
+      // Keep an independent browser task for each warmed previewer so a
+      // preference change or Astro swap can run between initializations.
+      if (client) await previewerStartupTask(root, entry.owner.signal, 'user-visible');
+      else client = await loadClient();
+      const { initPreviewer } = client;
       if (root.dataset.lazy !== 'true') {
         if (hasPendingDocsHeaderPreparation(document)) {
           await new Promise<void>((resolve, reject) => {
@@ -154,6 +166,15 @@ export function initPreviewerBootstrap(
           | undefined,
         projectionToolbar: root.dataset.projectionToolbar !== 'false',
       });
+      if (
+        matrixOwner &&
+        !matrixClient &&
+        !entry.owner.signal.aborted &&
+        root.isConnected &&
+        matrix?.warmDemoModules === matrixOwner &&
+        matrix.contains(root)
+      )
+        matrixClient = client;
     } catch (error) {
       if (disposed || entry.owner.signal.aborted || !root.isConnected) return;
       const fallback = root.querySelector<HTMLElement>('.proto-previewer__skeleton');
@@ -188,6 +209,7 @@ export function initPreviewerBootstrap(
     if (matrix !== nextMatrix) {
       if (matrix) delete matrix.warmDemoModules;
       matrix = nextMatrix;
+      matrixClient = undefined;
       if (nextMatrix) {
         // The Matrix asks the existing Previewer client to deliver its modules
         // before initialization is measured.
@@ -240,6 +262,7 @@ export function initPreviewerBootstrap(
   const clear = () => {
     if (matrix) delete matrix.warmDemoModules;
     matrix = null;
+    matrixClient = undefined;
     visibility.disconnect();
     intersection?.disconnect();
     intersection = undefined;

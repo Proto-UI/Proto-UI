@@ -71,6 +71,93 @@ describe('Matrix delivery owner after asynchronous module warmup', () => {
     return matrix;
   }
 
+  it('schedules warmed Matrix roots independently and forgets the client after a swap', async () => {
+    const tasks: Array<{ run(): void; signal: AbortSignal }> = [];
+    const postTask = vi.fn(
+      (callback: () => void, { signal }: { signal: AbortSignal }) =>
+        new Promise<void>((resolve, reject) => {
+          tasks.push({
+            signal,
+            run() {
+              if (signal.aborted) reject(signal.reason);
+              else resolve(callback());
+            },
+          });
+        })
+    );
+    vi.stubGlobal('scheduler', { postTask });
+    const matrix = matrixRoot();
+    const first = root();
+    const second = root();
+    const third = root();
+    matrix.append(first, second, third);
+    dispose = initPreviewerBootstrap(document);
+    document.dispatchEvent(new Event('astro:page-load'));
+
+    deliver(first, true);
+    await vi.waitFor(() => expect(matrixClient.initPreviewer).toHaveBeenCalledTimes(1));
+    expect(postTask).not.toHaveBeenCalled();
+
+    const time = performance.now();
+    callbacks[0]!([
+      { target: second, isIntersecting: true, time },
+      { target: third, isIntersecting: true, time },
+    ]);
+    await vi.waitFor(() => expect(tasks).toHaveLength(2));
+    expect(postTask.mock.calls.map(([, options]) => options)).toEqual([
+      expect.objectContaining({ priority: 'user-visible' }),
+      expect.objectContaining({ priority: 'user-visible' }),
+    ]);
+    tasks[0]!.run();
+    await vi.waitFor(() => expect(matrixClient.initPreviewer).toHaveBeenCalledTimes(2));
+    expect(matrixClient.initPreviewer).toHaveBeenLastCalledWith(
+      expect.objectContaining({ root: second })
+    );
+
+    document.dispatchEvent(new Event('astro:before-swap'));
+    expect(tasks[1]!.signal.aborted).toBe(true);
+    tasks[1]!.run();
+    await flush();
+    expect(matrixClient.initPreviewer).toHaveBeenCalledTimes(2);
+
+    const replacement = root();
+    matrix.replaceChildren(replacement);
+    document.dispatchEvent(new Event('astro:page-load'));
+    deliver(replacement, true, callbacks.length - 1);
+    await vi.waitFor(() => expect(matrixClient.initPreviewer).toHaveBeenCalledTimes(3));
+    expect(matrixClient.initPreviewer).toHaveBeenLastCalledWith(
+      expect.objectContaining({ root: replacement })
+    );
+    expect(tasks).toHaveLength(2);
+  });
+
+  it('does not warm Matrix from an initializing root that moved out of it', async () => {
+    const postTask = vi.fn(async (callback: () => void) => callback());
+    vi.stubGlobal('scheduler', { postTask });
+    const matrix = matrixRoot();
+    const moved = root();
+    const stayed = root();
+    const next = root();
+    matrix.append(moved, stayed, next);
+    dispose = initPreviewerBootstrap(document);
+    document.dispatchEvent(new Event('astro:page-load'));
+
+    deliver(moved, true);
+    document.body.append(moved);
+    await vi.waitFor(() => expect(matrixClient.initPreviewer).toHaveBeenCalledTimes(1));
+    expect(matrixClient.initPreviewer).toHaveBeenLastCalledWith(
+      expect.objectContaining({ root: moved })
+    );
+
+    deliver(stayed, true);
+    await vi.waitFor(() => expect(matrixClient.initPreviewer).toHaveBeenCalledTimes(2));
+    expect(postTask).not.toHaveBeenCalled();
+
+    deliver(next, true);
+    await vi.waitFor(() => expect(matrixClient.initPreviewer).toHaveBeenCalledTimes(3));
+    expect(postTask).toHaveBeenCalledOnce();
+  });
+
   for (const retirement of [
     'page swap',
     'disconnection',
