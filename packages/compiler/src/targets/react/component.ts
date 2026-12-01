@@ -178,7 +178,8 @@ function nativeClick(program: ReactProgram, { activate, disabled }: ElementView)
   return arrow([], block(body));
 }
 
-function output(program: ReactProgram, view: ElementView, env: Environment): ts.Expression {
+/** Print the view. `click` supplies the handler of an element that activates an action. */
+export function output(program: ReactProgram, view: ElementView, env: Environment, click: (view: ElementView) => ts.Expression = view => nativeClick(program, view)): ts.Expression {
   const attributes: ts.PropertyAssignment[] = [];
   if (view.tag === 'button') attributes.push(property('type', str('button')));
   if (view.style !== undefined) {
@@ -186,7 +187,7 @@ function output(program: ReactProgram, view: ElementView, env: Environment): ts.
     attributes.push(property('className', call(member(tokens, 'join'), str(' '))));
   }
   if (view.disabled !== undefined) attributes.push(property('disabled', invoke(program.functions.get(view.disabled)!, [], env)));
-  if (view.activate !== undefined) attributes.push(property('onClick', nativeClick(program, view)));
+  if (view.activate !== undefined) attributes.push(property('onClick', click(view)));
   if (view === program.ir.view && program.ir.projections.length) {
     const callback = program.fixed.length ? member(program.hostInputs(id('$inputs')), 'appearance') : appearanceInput(program);
     const projection = object(program.ir.projections.map(({ name, fn }) => property(name, invoke(program.functions.get(fn)!, [], env))));
@@ -194,7 +195,7 @@ function output(program: ReactProgram, view: ElementView, env: Environment): ts.
     attributes.push(property('style', appearance));
   }
   const children = view.children.map(child => {
-    if (child.kind === 'element') return output(program, child, env);
+    if (child.kind === 'element') return output(program, child, env, click);
     if (child.kind === 'text') return atViewSource(invoke(program.functions.get(child.value)!, [], env), child.source);
     const attributes = [property('key', invoke(program.functions.get(child.key)!, [], env))];
     for (const prop of child.props) attributes.push(atSource(property(prop.name, invoke(program.functions.get(prop.fn)!, [], env)), prop.source));
@@ -205,7 +206,7 @@ function output(program: ReactProgram, view: ElementView, env: Environment): ts.
   return atViewSource(element, view.source);
 }
 
-function firstState(name: string, program: ReactProgram, initializer: ts.Expression, type?: ts.TypeNode): ts.VariableStatement {
+export function firstState(name: string, program: ReactProgram, initializer: ts.Expression, type?: ts.TypeNode): ts.VariableStatement {
   const first = f.createArrayBindingPattern([f.createBindingElement(undefined, undefined, name)]);
   return constDecl(first, f.createCallExpression(program.use('useState'), type ? [type] : undefined, [arrow([], initializer)]));
 }
@@ -307,7 +308,12 @@ export function component(program: ReactProgram): ts.Statement[] {
   if (program.hasHandle) statements.push(...retainedView(program, view));
   else if (program.taskKeys.size) statements.push(f.createReturnStatement(call(program.use('useRetainedView'), id('$owner'), view)));
   else statements.push(f.createReturnStatement(view));
+  return declareComponent(program, statements);
+}
 
+/** Wrap a render body as the exported component with its public types. */
+export function declareComponent(program: ReactProgram, statements: ts.Statement[]): ts.Statement[] {
+  const { ir } = program;
   let component: ts.Statement;
   if (program.hasHandle) {
     const render = f.createFunctionExpression(undefined, undefined, program.component, undefined, [param('$props'), param('$ref')], undefined, block(statements));
