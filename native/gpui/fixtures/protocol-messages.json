@@ -371,7 +371,10 @@
           "semanticObjectId": "button-1",
           "states": {},
           "actions": {},
-          "relations": {}
+          "relations": {},
+          "tree": {
+            "hidden": false
+          }
         }
       }
     },
@@ -554,7 +557,10 @@
         },
         "states": {},
         "actions": {},
-        "relations": {}
+        "relations": {},
+        "tree": {
+          "hidden": true
+        }
       }
     },
     {
