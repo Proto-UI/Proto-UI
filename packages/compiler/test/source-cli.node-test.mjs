@@ -25,6 +25,122 @@ const toggle = new URL(
 );
 const authoring = fileURLToPath(new URL('../prelude/authoring.d.ts', import.meta.url));
 
+test('Web Components type declared events and preserve native listener types', (t) => {
+  const cwd = mkdtempSync(path.join(tmpdir(), 'proto-wc-event-types-'));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  const example = fileURLToPath(
+    new URL('../../../internal/compiler/examples/controlled-toggle.proto.ts.txt', import.meta.url)
+  );
+  const source = readFileSync(example, 'utf8');
+  const collision = path.join(cwd, 'click.proto.ts');
+  const unit = path.join(cwd, 'unit.proto.ts');
+  writeFileSync(
+    path.join(cwd, 'tsconfig.json'),
+    JSON.stringify({
+      compilerOptions: { paths: { '@proto.ui/core/authoring': [authoring] } },
+    })
+  );
+  writeFileSync(
+    collision,
+    source.replace(
+      "event<{ active: boolean }>('activeChange')",
+      "event<{ active: boolean }>('click')"
+    )
+  );
+  writeFileSync(
+    unit,
+    `
+    import { definePrototype } from '@proto.ui/core/authoring';
+    export default definePrototype({ name: 'unit-event', setup(def) {
+      def.expose.event<void>('empty');
+      return view => view.el('span', {}, ['unit']);
+    } });
+  `
+  );
+  for (const [entry, name] of [
+    [example, 'Toggle'],
+    [collision, 'ClickToggle'],
+    [example, 'globalThis'],
+    [unit, 'UnitEvent'],
+  ]) {
+    const compiled = spawnSync(
+      process.execPath,
+      [cli, 'compile', entry, '--target', 'web-components', '--name', name, '--out', `${name}.ts`],
+      { cwd, encoding: 'utf8' }
+    );
+    assert.equal(compiled.status, 0, compiled.stderr);
+  }
+
+  const consumer = path.join(cwd, 'consumer.ts');
+  writeFileSync(
+    consumer,
+    `
+    import { Toggle } from './Toggle';
+    import { ClickToggle } from './ClickToggle';
+    import { globalThis as GlobalToggle } from './globalThis';
+    import { UnitEvent } from './UnitEvent';
+
+    const toggle = new Toggle();
+    toggle.addEventListener('activeChange', function (event) {
+      this satisfies Toggle;
+      event.detail.active satisfies boolean;
+      // @ts-expect-error The authored payload has no enabled field.
+      event.detail.enabled;
+    });
+    const listener = (event: CustomEvent<{ readonly active: boolean }>) => event.detail.active;
+    toggle.addEventListener('activeChange', listener, { once: true });
+    toggle.removeEventListener('activeChange', listener, { capture: true });
+    toggle.addEventListener('activeChange', { handleEvent(event) { event.detail.active satisfies boolean; } });
+    toggle.removeEventListener('activeChange', { handleEvent(event) { event.detail.active satisfies boolean; } });
+    toggle.addEventListener('click', event => event.pointerId satisfies number);
+    const native: HTMLElement = toggle;
+    native.addEventListener('focus', event => event.relatedTarget);
+    const unknownName: string = 'another-event';
+    toggle.addEventListener(unknownName, event => event.type);
+    new GlobalToggle().addEventListener('activeChange', event => event.detail.active satisfies boolean);
+    new UnitEvent().addEventListener('empty', event => event.detail satisfies null);
+
+    const collision = new ClickToggle();
+    const target: EventTarget = collision;
+    const nativeCollision: HTMLElement = collision;
+    customElements.define('test-click-toggle', ClickToggle);
+    collision.addEventListener('click', event => {
+      if (event instanceof CustomEvent) event.detail.active satisfies boolean;
+      else event.pointerId satisfies number;
+      // @ts-expect-error The collision may be a CustomEvent.
+      event.pointerId;
+    });
+    const unionListener = (event: PointerEvent | CustomEvent<{ readonly active: boolean }>) => event.type;
+    collision.addEventListener('click', unionListener);
+    collision.removeEventListener('click', unionListener);
+    const nativeOnly = (event: PointerEvent) => event.pointerId;
+    // @ts-expect-error A native-only callback cannot receive the custom event.
+    collision.addEventListener('click', nativeOnly);
+    // @ts-expect-error A custom-only callback cannot receive the native event.
+    collision.removeEventListener('click', listener);
+    // @ts-expect-error Listener objects must also accept both events.
+    collision.addEventListener('click', { handleEvent(event: PointerEvent) { event.pointerId; } });
+  `
+  );
+  const nativeSources = fileURLToPath(new URL('../src/*', import.meta.url));
+  const diagnostics = ts.getPreEmitDiagnostics(
+    ts.createProgram([consumer], {
+      target: ts.ScriptTarget.ES2022,
+      module: ts.ModuleKind.ESNext,
+      moduleResolution: ts.ModuleResolutionKind.Bundler,
+      strict: true,
+      noEmit: true,
+      allowImportingTsExtensions: true,
+      types: [],
+      paths: { '@proto.ui/compiler/*': [nativeSources] },
+    })
+  );
+  assert.deepEqual(
+    diagnostics.map((diagnostic) => ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n')),
+    []
+  );
+});
+
 test('Web Components protect the native constructor and allocate valid private names', (t) => {
   const cwd = mkdtempSync(path.join(tmpdir(), 'proto-wc-constructor-'));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
