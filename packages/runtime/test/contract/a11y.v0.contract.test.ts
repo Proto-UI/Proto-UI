@@ -22,6 +22,7 @@ import { asAccessible, asScrollSurface } from '@proto.ui/hooks';
 import { createInstanceTreeMarkers } from '@proto.ui/adapter-base';
 import {
   A11Y_PROJECT_CAP,
+  createWebA11yProjectionRegistry,
   createWebA11yProjector,
   type A11yPort,
   type A11yProjector,
@@ -695,6 +696,146 @@ describe('runtime contract: a11y (v0)', () => {
     expect(dispose).toHaveBeenCalledOnce();
   });
 
+  it.each(['ordinary', 'part-aware'] as const)(
+    'keeps a replacement direct ref current when its labelled-by callback renames the target (%s)',
+    async (sourceKind) => {
+      const registry = createWebA11yProjectionRegistry();
+      const previous = document.createElement('span');
+      const target = document.createElement('span');
+      previous.id = 'old-direct-ref-id';
+      previous.textContent = 'Previous label';
+      target.id = 'next-direct-ref-id';
+      target.textContent = 'New label';
+      const callbackIds: string[] = [];
+      class SourceElement extends HTMLElement {
+        static observedAttributes = ['aria-labelledby'];
+        attributeChangedCallback(_name: string, _previous: string | null, current: string | null) {
+          if (current === 'next-direct-ref-id') {
+            callbackIds.push(target.id);
+            target.id = 'reentrant-direct-ref-id';
+          }
+        }
+      }
+      const tag = `x-a11y-ref-reentry-${sourceKind}`;
+      customElements.define(tag, SourceElement);
+      const source = document.createElement(tag);
+      document.body.append(previous, target);
+
+      const mount = (proto: Prototype, element: HTMLElement) => {
+        const { host } = createHost();
+        const projector = createWebA11yProjector(element, undefined, registry);
+        host.onRuntimeReady = (wiring) => wiring.attach('a11y', [[A11Y_PROJECT_CAP, projector]]);
+        return createRuntimeSession(proto, host);
+      };
+      const label = definePrototype({
+        name: 'x-a11y-ref-reentry-label',
+        setup() {
+          asAccessible().nameFromContent();
+        },
+      });
+      const previousSession = mount(label, previous);
+      const targetSession = mount(label, target);
+      const previousRef = previousSession.caps.getPort<A11yPort>('a11y')!.getObjectRef();
+      const targetPort = targetSession.caps.getPort<A11yPort>('a11y')!;
+      const targetRef = targetPort.getObjectRef();
+      const parts = sourceKind === 'part-aware' ? createPartRuntimeFixture(registry) : undefined;
+      const root = parts?.make('root', null);
+      const partSource =
+        root && parts?.make('source', root.token, 'part-link', { element: source });
+      const partTarget = root && parts?.make('target', root.token, 'part-link');
+      if (!partSource) document.body.append(source);
+      const sourceSession =
+        partSource?.session ??
+        mount(
+          definePrototype({
+            name: 'x-a11y-ref-reentry-prototype',
+            setup() {
+              const accessible = asAccessible();
+              accessible.role('button');
+              accessible.relation('labelledBy', { target: previousRef });
+            },
+          }),
+          source
+        );
+      try {
+        await previousSession.mount();
+        await targetSession.mount();
+        await root?.session.mount();
+        await partTarget?.session.mount();
+        await sourceSession.mount();
+        const sourcePort = sourceSession.caps.getPort<A11yPort>('a11y')!;
+        if (partSource) {
+          sourceSession.invokeInCallbackScope(() =>
+            sourcePort.setRelation('labelledBy', { target: previousRef })
+          );
+        }
+        expect(targetPort.getSnapshot().viewEpoch).toBeUndefined();
+        expect(sourcePort.getSnapshot().viewEpoch).toBe(partSource ? 1 : undefined);
+        expect(source.getAttribute('aria-controls')).toBe(partTarget?.element.id ?? null);
+        expect(source.getAttribute('aria-labelledby')).toBe(previous.id);
+
+        sourceSession.invokeInCallbackScope(() =>
+          sourcePort.setRelation('labelledBy', { target: targetRef })
+        );
+        const flush = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+        await flush();
+        const settled = source.getAttribute('aria-labelledby');
+        expect(callbackIds).toEqual(['next-direct-ref-id']);
+        expect(sourcePort.getSnapshot().relations.labelledBy).toEqual([targetRef]);
+        expect(document.getElementById('next-direct-ref-id')).toBeNull();
+        expect(document.getElementById(target.id)).toBe(target);
+        expect(settled).toBe(target.id);
+
+        sourceSession.invokeInCallbackScope(() => sourcePort.removeRelation('labelledBy'));
+        const query = document.querySelectorAll.bind(document);
+        let selecting = false;
+        const selectors = vi.spyOn(document, 'querySelectorAll').mockImplementation((selector) => {
+          selecting = true;
+          try {
+            return query(selector);
+          } finally {
+            selecting = false;
+          }
+        });
+        const nativeId = Object.getOwnPropertyDescriptor(Element.prototype, 'id')!;
+        let unlinkedReads = 0;
+        Object.defineProperty(target, 'id', {
+          configurable: true,
+          get() {
+            if (!selecting) unlinkedReads++;
+            return nativeId.get!.call(target);
+          },
+          set: nativeId.set,
+        });
+        try {
+          target.setAttribute('id', 'unlinked-direct-ref-id');
+          await flush();
+          expect(unlinkedReads).toBe(0);
+          expect(selectors).not.toHaveBeenCalledWith('#unlinked-direct-ref-id');
+          expect(source.getAttribute('aria-labelledby')).toBeNull();
+          expect(source.getAttribute('aria-controls')).toBe(partTarget?.element.id ?? null);
+        } finally {
+          selectors.mockRestore();
+          Reflect.deleteProperty(target, 'id');
+        }
+
+        sourceSession.invokeInCallbackScope(() =>
+          sourcePort.setRelation('labelledBy', { target: targetRef })
+        );
+        await flush();
+        expect(source.getAttribute('aria-labelledby')).toBe('unlinked-direct-ref-id');
+      } finally {
+        if (parts) await parts.dispose();
+        else await sourceSession.dispose();
+        await targetSession.dispose();
+        await previousSession.dispose();
+        source.remove();
+        target.remove();
+        previous.remove();
+      }
+    }
+  );
+
   it('A11Y-0152: retires a replaced view projector after the replacement applies', async () => {
     // T-A11Y-0001-CASE-OPAQUE-RELATIONS
     const target = document.createElement('div');
@@ -879,7 +1020,7 @@ describe('runtime contract: a11y (v0)', () => {
   });
 });
 
-function createPartRuntimeFixture() {
+function createPartRuntimeFixture(registry?: ReturnType<typeof createWebA11yProjectionRegistry>) {
   const family = createAnatomyFamily('runtime-part-relationship', {
     roles: {
       root: { cardinality: { min: 1, max: 1 } },
@@ -913,7 +1054,8 @@ function createPartRuntimeFixture() {
       (listener) => {
         targetListeners.add(listener);
         return () => targetListeners.delete(listener);
-      }
+      },
+      registry
     );
     const proto = definePrototype({
       name: `runtime-part-${role}`,
