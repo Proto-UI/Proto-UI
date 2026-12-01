@@ -370,6 +370,35 @@ function formatPmInstallLine(pm, pkg, dev) {
   return dev ? `npm install --save-dev ${pkg}` : `npm install --save ${pkg}`;
 }
 
+function presetOutputPaths(themeName, options) {
+  const stylesDir = options['styles-dir'] ?? './src/styles';
+  return {
+    stylesDir,
+    tokensOut: path.join(stylesDir, options['tokens-file'] ?? 'proto-ui-tokens.generated.css'),
+    themeOut: path.join(stylesDir, options['theme-file'] ?? `${themeName}-theme.css`),
+    styleOut: path.join(
+      stylesDir,
+      options['style-file'] ?? options['tailwind-file'] ?? 'proto-ui-style.css'
+    ),
+  };
+}
+
+export async function preflightPresetOutputs(themeName, args) {
+  const { tokensOut, themeOut, styleOut } = presetOutputPaths(themeName, parseOptions(args));
+  for (const output of [tokensOut, themeOut, styleOut]) {
+    const outputFile = path.resolve(output);
+    try {
+      // Ordinary style writes follow symlinks to writable regular files.
+      if (!(await fs.stat(outputFile)).isFile()) {
+        throw new Error(`Preset style output must be a regular file: ${outputFile}`);
+      }
+      await fs.access(outputFile, fs.constants.W_OK);
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+    }
+  }
+}
+
 async function runPreset(themeName, args) {
   const shadowPath = shadowOutputPath(args);
   const options = parseOptions(args);
@@ -379,14 +408,7 @@ async function runPreset(themeName, args) {
       `unsupported theme "${themeName}". currently supported: ${DEFAULT_THEME_NAME}, brutalist.`
     );
   }
-  const stylesDir = options['styles-dir'] ?? './src/styles';
-  const tokensFileName = options['tokens-file'] ?? 'proto-ui-tokens.generated.css';
-  const styleFileName = options['style-file'] ?? options['tailwind-file'] ?? 'proto-ui-style.css';
-  const themeFileName = options['theme-file'] ?? `${normalizedTheme}-theme.css`;
-
-  const tokensOut = path.join(stylesDir, tokensFileName);
-  const themeOut = path.join(stylesDir, themeFileName);
-  const styleOut = path.join(stylesDir, styleFileName);
+  const { stylesDir, tokensOut, themeOut, styleOut } = presetOutputPaths(normalizedTheme, options);
 
   const tokensOutputFile = path.resolve(process.cwd(), tokensOut);
   const presetTokens =

@@ -1443,6 +1443,56 @@ describe('@proto.ui/cli', () => {
     }
   );
 
+  it.each(['directory', 'directory symlink'])(
+    'rejects a preset CSS entry that is a %s before re-init writes',
+    async (type) => {
+      const cwd = await createTempProject('pui-cli-blocked-preset', {
+        name: 'pui-cli-blocked-preset',
+        private: true,
+      });
+      try {
+        const init = (...args: string[]) =>
+          runCli(cwd, ['init', '--root-dir', 'ui', '--no-interactive', ...args]);
+        expect(init('--styles-dir', 'working/styles', '--no-styles').status).toBe(0);
+        expect(
+          runCli(cwd, ['add', 'wc', 'shadcn-button', '--root-dir', 'ui', '--no-install']).status
+        ).toBe(0);
+
+        const stylesDir = 'replacement/styles';
+        await fs.mkdir(path.join(cwd, stylesDir), { recursive: true });
+        const tokens = `${stylesDir}/proto-ui-tokens.generated.css`;
+        const theme = `${stylesDir}/shadcn-theme.css`;
+        await fs.writeFile(path.join(cwd, tokens), '/* existing tokens */\n');
+        await fs.writeFile(path.join(cwd, theme), '/* existing theme */\n');
+        const entry = path.join(cwd, stylesDir, 'proto-ui-style.css');
+        if (type === 'directory') {
+          await fs.mkdir(entry);
+        } else {
+          const target = path.join(cwd, 'owned-directory');
+          await fs.mkdir(target);
+          await fs.symlink(target, entry, 'junction');
+        }
+        const files = [
+          'package.json',
+          'ui/config.json',
+          'ui/components/index.js',
+          'ui/components/wc/index.js',
+          tokens,
+          theme,
+        ];
+        const snapshot = () => Promise.all(files.map((file) => fs.readFile(path.join(cwd, file))));
+        const before = await snapshot();
+
+        const result = init('--styles', '--styles-dir', stylesDir);
+        expect(result.status).toBe(1);
+        await expect(snapshot()).resolves.toEqual(before);
+        expect(result.stderr).toContain('Preset style output must be a regular file');
+      } finally {
+        await fs.rm(cwd, { recursive: true, force: true });
+      }
+    }
+  );
+
   it('allows Brutalist add with styles disabled and emits an actionable ownership note', async () => {
     const cwd = await createTempProject('pui-cli-brutalist-styles-disabled', {
       name: 'pui-cli-brutalist-styles-disabled',
