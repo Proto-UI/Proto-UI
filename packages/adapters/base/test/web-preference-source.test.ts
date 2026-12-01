@@ -112,6 +112,29 @@ describe('bounded Web preference source', () => {
     second.off();
     expect(h.count()).toBe(0);
   });
+  it('extends shared query demand without rescanning existing subscriptions', async () => {
+    const h = host();
+    const notified: string[] = [];
+    const first = bind(
+      h,
+      [KEY],
+      vi.fn(() => notified.push('first'))
+    );
+    const scan = vi.spyOn(Array.prototype, 'flatMap');
+    let scans: number;
+    try {
+      const off = first.source.subscribe([KEY], () => notified.push('second'));
+      cleanups.push(off);
+      scans = scan.mock.calls.length;
+    } finally {
+      scan.mockRestore();
+    }
+    expect(scans).toBe(0);
+    expect(h.count()).toBe(2);
+    h.set('prefers-reduced-transparency', 'reduce');
+    await Promise.resolve();
+    expect(notified).toEqual(['first', 'second']);
+  });
   it('notifies only changed consumed keys and coalesces final effective snapshots', async () => {
     const h = host();
     h.initial('prefers-reduced-transparency', 'no-preference');
