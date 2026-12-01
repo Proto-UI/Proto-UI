@@ -147,6 +147,102 @@ function publicTypes(plan: ElementPlan): ts.Statement[] {
   return statements;
 }
 
+/** Merge the typed event surface into the class without replacing its DOM methods. */
+function eventTypes(program: TsProgram): ts.Statement[] {
+  if (!program.ir.signals.length) return [];
+  const declared = program.names.take(`${program.component}Events`);
+  const event = program.names.take(`${program.component}Event`);
+  const listener = program.names.take(`${program.component}Listener`);
+  const keyName = program.names.scope().take('EventName');
+  const keyType = typeRef(keyName);
+  const globalType = (name: string, ...args: ts.TypeNode[]) =>
+    f.createTypeReferenceNode(f.createQualifiedName(id('globalThis'), name), args);
+  const keys = (map: ts.TypeNode) => f.createTypeOperatorNode(ts.SyntaxKind.KeyOfKeyword, map);
+  const declaredMap = typeRef(declared);
+  const nativeMap = globalType('HTMLElementEventMap');
+  const known = f.createUnionTypeNode([keys(declaredMap), keys(nativeMap)]);
+  const keyParameter = (constraint: ts.TypeNode) =>
+    f.createTypeParameterDeclaration(undefined, keyName, constraint);
+  const never = f.createKeywordTypeNode(ts.SyntaxKind.NeverKeyword);
+  const string = f.createKeywordTypeNode(ts.SyntaxKind.StringKeyword);
+  const empty = f.createLiteralTypeNode(f.createNull());
+
+  const signals = program.ir.signals.map((signal) =>
+    atSource(
+      signature(
+        hostEvent(program, signal.id),
+        globalType('CustomEvent', signal.type === 'unit' ? empty : program.data.type(signal.type))
+      ),
+      signal.source
+    )
+  );
+  const from = (map: ts.TypeNode) =>
+    f.createConditionalTypeNode(
+      keyType,
+      keys(map),
+      f.createIndexedAccessTypeNode(map, keyType),
+      never
+    );
+  const received = f.createUnionTypeNode([from(declaredMap), from(nativeMap)]);
+  const eventParameter = param('event', typeRef(event, keyType));
+  const callbacks = f.createUnionTypeNode([
+    f.createFunctionTypeNode(
+      undefined,
+      [param('this', typeRef(program.component)), eventParameter],
+      voidType()
+    ),
+    f.createTypeLiteralNode([
+      signature('handleEvent', f.createFunctionTypeNode(undefined, [eventParameter], voidType())),
+    ]),
+    empty,
+  ]);
+  // A declared collision must use the union, even for an explicitly typed listener.
+  const otherName = f.createIntersectionTypeNode([
+    keyType,
+    f.createConditionalTypeNode(
+      keyType,
+      keys(declaredMap),
+      never,
+      f.createKeywordTypeNode(ts.SyntaxKind.UnknownKeyword)
+    ),
+  ]);
+  const otherListener = f.createUnionTypeNode([
+    globalType('EventListenerOrEventListenerObject'),
+    empty,
+  ]);
+  const methods = (name: string, options: string) => {
+    const option = f.createParameterDeclaration(
+      undefined,
+      undefined,
+      'options',
+      f.createToken(ts.SyntaxKind.QuestionToken),
+      f.createUnionTypeNode([valueType('bool'), globalType(options)])
+    );
+    const signature = (constraint: ts.TypeNode, type: ts.TypeNode, callback: ts.TypeNode) =>
+      f.createMethodSignature(
+        undefined,
+        name,
+        undefined,
+        [keyParameter(constraint)],
+        [param('type', type), param('listener', callback), option],
+        voidType()
+      );
+    return [
+      signature(known, keyType, typeRef(listener, keyType)),
+      signature(string, otherName, otherListener),
+    ];
+  };
+  return [
+    f.createInterfaceDeclaration(undefined, declared, undefined, undefined, signals),
+    f.createTypeAliasDeclaration(undefined, event, [keyParameter(known)], received),
+    f.createTypeAliasDeclaration(undefined, listener, [keyParameter(known)], callbacks),
+    f.createInterfaceDeclaration(undefined, program.component, undefined, undefined, [
+      ...methods('addEventListener', 'AddEventListenerOptions'),
+      ...methods('removeEventListener', 'EventListenerOptions'),
+    ]),
+  ];
+}
+
 function hasSnapshot(program: TsProgram): boolean {
   return hasInputs(program) || program.ir.projections.length !== 0;
 }
@@ -564,6 +660,7 @@ function printElement(plan: ElementPlan): ts.Statement[] {
     ...nativeTaskDeclarations(program),
     ...Array.from(program.functions.values()).filter(fn => !fn.inline && fn.fn.phase !== 'action' && fn.fn.phase !== 'task').map(fn => emitValueBehavior(program, fn)),
     ...elementClass(plan),
+    ...eventTypes(program),
   ];
 }
 
