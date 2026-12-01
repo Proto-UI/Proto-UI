@@ -78,7 +78,7 @@ async function toggleLifetime() {
     if (!toggle.isConnected) detachedPatches += 1;
     return {};
   };
-  toggle.addEventListener('activechange', (event) => {
+  toggle.addEventListener('activeChange', (event) => {
     changes.push((event as CustomEvent<{ active: boolean }>).detail.active);
   });
   left.append(toggle);

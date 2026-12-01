@@ -42,7 +42,7 @@ async function mount(appear: boolean, _key: string) {
   await checkpoint();
   const element = document.createElement('proto-transition') as AuthoringTransition;
   element.appear = appear;
-  element.addEventListener('beforeenter', (event) => {
+  element.addEventListener('beforeEnter', (event) => {
     starts.push({
       generation: (event as CustomEvent<{ generation: number }>).detail.generation,
       phase: element.phase,
@@ -82,7 +82,7 @@ Object.assign(window, {
         element.remove();
         return { color: 'blue' };
       };
-      element.addEventListener('beforeenter', () => {
+      element.addEventListener('beforeEnter', () => {
         colors.push((element.firstElementChild as HTMLElement).style.color);
       });
       first.append(element);
