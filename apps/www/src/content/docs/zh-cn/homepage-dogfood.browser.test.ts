@@ -21,7 +21,9 @@ import {
   measureHeaderPreferenceFocusRing,
 } from './site-header-breakpoint-evidence';
 import type { Browser, ElementHandle, JSHandle, Page } from 'playwright-core';
+import { sitePrimaryNavigation } from '../../../components/site-navigation';
 import type * as SidebarCurrentVisibility from '../../../components/site-sidebar-current-visibility';
+import { localizedShellHref } from './site-native-links-locale';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { launchBrowser, RUNTIMES, startServer, stopServer } from './browser-harness';
 const LABELS = { wc: 'Web Components', react: 'React', vue: 'Vue', vue2: 'Vue 2' } as const;
@@ -2584,14 +2586,25 @@ for (const family of ['shadcn', 'brutalist'] as const) {
         await page.setViewportSize({ width: 320, height: 300 });
         await menu.focus();
         await page.keyboard.press('Enter');
-        const firstLink = page
-          .locator('#home-navigation-mobile [data-homepage-mount] a[href]')
-          .first();
+        const navigationLinks = page.locator(
+          '#home-navigation-mobile [data-projection-generation-state="active"] a[href]'
+        );
         await expect
-          .poll(() => firstLink.evaluate((node) => node === document.activeElement))
+          .poll(() => navigationLinks.first().evaluate((node) => node === document.activeElement))
           .toBe(true);
+        expect(
+          await navigationLinks.evaluateAll((links) =>
+            links.map((link) => link.getAttribute('href'))
+          )
+        ).toEqual(
+          sitePrimaryNavigation('zh-cn').map(({ path }) => localizedShellHref(path, 'zh-cn'))
+        );
         const unfocused = await handles.get('runtime')!.evaluate(measureHeaderPreferenceFocusRing);
-        for (let index = 0; index < 3; index++) await page.keyboard.press('Tab');
+        for (const link of (await navigationLinks.all()).slice(1)) {
+          await page.keyboard.press('Tab');
+          expect(await link.evaluate((node) => node === document.activeElement)).toBe(true);
+        }
+        await page.keyboard.press('Tab');
         for (const control of ['runtime', 'family'] as const) {
           stage = `${runtime}-${control}-narrow-focus-ring`;
           const trigger = handles.get(control)!;
