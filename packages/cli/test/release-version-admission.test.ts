@@ -9,6 +9,7 @@ import {
   assertRequiredProtoUiRelease,
   canRestoreProjectDependencies,
   CLI_RELEASE_VERSION,
+  detectPackageManager,
 } from '../src/services/package-manager';
 
 vi.mock('node:child_process', () => ({ spawnSync: vi.fn() }));
@@ -57,6 +58,53 @@ function initializedProject(manifest: Record<string, unknown>) {
 
 afterEach(() => {
   for (const root of roots.splice(0)) fs.rmSync(root, { recursive: true, force: true });
+});
+
+describe('package manager detection', () => {
+  it('inherits pnpm from a workspace when the app has no local lockfile', async () => {
+    const { cwd } = project({});
+    const app = path.join(cwd, 'apps/site');
+    fs.mkdirSync(app, { recursive: true });
+    fs.writeFileSync(path.join(cwd, 'pnpm-workspace.yaml'), "packages:\n  - 'apps/*'\n");
+    fs.writeFileSync(path.join(cwd, 'pnpm-lock.yaml'), "lockfileVersion: '9.0'\n");
+    expect(await detectPackageManager(app)).toBe('pnpm');
+  });
+
+  it('keeps npm when only an unrelated parent pnpm lockfile exists', async () => {
+    const { cwd } = project({});
+    const app = path.join(cwd, 'app');
+    fs.mkdirSync(app);
+    fs.writeFileSync(path.join(cwd, 'pnpm-lock.yaml'), "lockfileVersion: '9.0'\n");
+    expect(await detectPackageManager(app)).toBe('npm');
+  });
+
+  it.each(['package-lock.json', 'npm-shrinkwrap.json', 'yarn.lock'])(
+    'stops pnpm inheritance at a nearer %s',
+    async (lockfile) => {
+      const { cwd } = project({});
+      const nearer = path.join(cwd, 'other');
+      const app = path.join(nearer, 'site');
+      fs.mkdirSync(app, { recursive: true });
+      fs.writeFileSync(path.join(cwd, 'pnpm-workspace.yaml'), "packages:\n  - 'apps/*'\n");
+      fs.writeFileSync(path.join(nearer, lockfile), '');
+      expect(await detectPackageManager(nearer)).toBe(lockfile === 'yarn.lock' ? 'yarn' : 'npm');
+      expect(await detectPackageManager(app)).toBe('npm');
+    }
+  );
+
+  it('keeps a nearer explicit npm project independent before it has a lockfile', async () => {
+    const { cwd } = project({});
+    const nearer = path.join(cwd, 'other');
+    const app = path.join(nearer, 'site');
+    fs.mkdirSync(app, { recursive: true });
+    fs.writeFileSync(path.join(cwd, 'pnpm-workspace.yaml'), "packages:\n  - 'apps/*'\n");
+    fs.writeFileSync(
+      path.join(nearer, 'package.json'),
+      JSON.stringify({ packageManager: 'npm@11.19.0' })
+    );
+    expect(await detectPackageManager(nearer)).toBe('npm');
+    expect(await detectPackageManager(app)).toBe('npm');
+  });
 });
 
 it.each([

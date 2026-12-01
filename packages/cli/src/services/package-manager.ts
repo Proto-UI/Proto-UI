@@ -19,9 +19,32 @@ if (typeof cliReleaseVersion !== 'string' || cliReleaseVersion.length === 0) {
 export const CLI_RELEASE_VERSION = cliReleaseVersion;
 
 export async function detectPackageManager(cwd: string): Promise<PackageManager> {
-  if (await fileExists(path.join(cwd, 'pnpm-lock.yaml'))) return 'pnpm';
-  if (await fileExists(path.join(cwd, 'yarn.lock'))) return 'yarn';
-  return 'npm';
+  const app = path.resolve(cwd);
+  for (let directory = app; ; directory = path.dirname(directory)) {
+    if (directory === app && (await fileExists(path.join(directory, 'pnpm-lock.yaml')))) {
+      return 'pnpm';
+    }
+    if (await fileExists(path.join(directory, 'yarn.lock'))) {
+      return directory === app ? 'yarn' : 'npm';
+    }
+    if (
+      (await fileExists(path.join(directory, 'package-lock.json'))) ||
+      (await fileExists(path.join(directory, 'npm-shrinkwrap.json')))
+    ) {
+      return 'npm';
+    }
+    if (await fileExists(path.join(directory, 'pnpm-workspace.yaml'))) {
+      // Corepack uses the nearest explicit package manager, even before a lockfile exists.
+      for (let project = app; ; project = path.dirname(project)) {
+        const manager = (await readProjectPackageJson(project))?.packageManager;
+        if (typeof manager === 'string' && manager.length > 0) {
+          return manager.startsWith('pnpm@') ? 'pnpm' : 'npm';
+        }
+        if (project === directory) return 'pnpm';
+      }
+    }
+    if (path.dirname(directory) === directory) return 'npm';
+  }
 }
 
 export function formatInstallCommand(
