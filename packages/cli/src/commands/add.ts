@@ -9,10 +9,12 @@ import {
 } from '../services/project-language.js';
 import {
   assertRequiredProtoUiRelease,
+  canRestoreProjectDependencies,
   detectPackageManager,
   formatInstallCommand,
   hasPackage,
   installPackages,
+  installProjectDependencies,
   readProjectPackageJson,
   toExactProtoUiInstallSpec,
 } from '../services/package-manager.js';
@@ -83,17 +85,43 @@ export async function runAddCommand(argv: string[]): Promise<void> {
   const requiredPackages = [adapter.packageName, componentEntry.packageName].filter(
     (pkg, index, list) => list.indexOf(pkg) === index
   );
-  assertRequiredProtoUiRelease({ cwd, projectPkg, requiredPackages, packageManager });
+  const requiredRelease = {
+    cwd,
+    projectPkg,
+    requiredPackages,
+    packageManager,
+  };
+  const uninstalledDeclarations = assertRequiredProtoUiRelease(requiredRelease);
   ensureRuntimePackages({ adapter, projectPkg, packageManager });
 
   const noInstall = options.install === false || options['no-install'] === true;
   const missingPackages = requiredPackages.filter((pkg) => !hasPackage(projectPkg, pkg));
   const missingInstallSpecs = missingPackages.map((pkg) => toExactProtoUiInstallSpec(pkg));
+  const verifyInstalledRelease = async () => {
+    assertRequiredProtoUiRelease({
+      ...requiredRelease,
+      projectPkg: (await readProjectPackageJson(cwd)) ?? {},
+      afterInstall: true,
+    });
+  };
 
   if (!noInstall && missingPackages.length > 0) {
     installPackages(packageManager, cwd, missingInstallSpecs, { exact: true });
+    if (canRestoreProjectDependencies(packageManager, cwd)) {
+      await verifyInstalledRelease();
+    }
     console.log(
       `[proto-ui] add: installed ${missingInstallSpecs.join(', ')} via ${packageManager}`
+    );
+  } else if (
+    !noInstall &&
+    uninstalledDeclarations.length > 0 &&
+    canRestoreProjectDependencies(packageManager, cwd)
+  ) {
+    installProjectDependencies(packageManager, cwd);
+    await verifyInstalledRelease();
+    console.log(
+      `[proto-ui] add: restored ${uninstalledDeclarations.join(', ')} via ${packageManager} install`
     );
   } else if (noInstall && missingPackages.length > 0) {
     console.log('[proto-ui] add: required Proto UI packages are not installed yet:');
