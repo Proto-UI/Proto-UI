@@ -118,7 +118,8 @@ export function validateWorkflowSteps(steps) {
 }
 
 export function validateNodeEvents(events, files, root) {
-  const relative = (file) => path.relative(root, file).replaceAll('\\', '/');
+  const realRoot = realpathSync(root);
+  const relative = (file) => path.relative(realRoot, file).replaceAll('\\', '/');
   const summaries = events.filter((event) => event.type === 'test:summary');
   const complete = summaries.filter((event) => !event.data.file);
   assert.equal(complete.length, 1, 'Require one complete Node terminal summary');
@@ -546,9 +547,10 @@ function finalize(root, evidence) {
   if (problems.length) process.exitCode = 1;
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === reporter) {
+const commandFile = process.argv[1];
+if (commandFile && existsSync(commandFile) && realpathSync(commandFile) === reporter) {
   const [command, candidateRoot, evidenceRoot, ...args] = process.argv.slice(2);
-  const root = path.resolve(candidateRoot);
+  const root = realpathSync(candidateRoot);
   const evidence = path.resolve(evidenceRoot);
   if (command === 'prepare') prepare(root, evidence, ...args);
   else if (command === 'environment') environment(root, evidence);

@@ -54,6 +54,35 @@ test('actual Node terminal events account for both original selected files', (t)
   assert.equal(result.files.length, 2);
 });
 
+test('Node terminal events resolve the selected root alias and reject outside files', (t) => {
+  const second = "import test from 'node:test'; test('second actual case', () => {});\n";
+  const observation = nodeObservation(t, second);
+  const alias = path.join(temporary(t), 'selected-root');
+  symlinkSync(observation.root, alias, 'dir');
+  assert.equal(observation.exitCode, 0);
+  const result = validateNodeEvents(observation.events, observation.files, alias);
+  assert.equal(result.counts.passed, 2);
+
+  const outside = nodeObservation(t, second);
+  assert.equal(outside.exitCode, 0);
+  assert.throws(
+    () => validateNodeEvents(outside.events, observation.files, alias),
+    /Every selected file must report exactly once/
+  );
+});
+
+test('the hosted command dispatches when launched through a script alias', (t) => {
+  const root = temporary(t);
+  const script = path.join(root, 'driver.mjs');
+  symlinkSync(reporter, script, 'file');
+  const outcome = spawnSync(process.execPath, [script, 'unknown', root, root], {
+    encoding: 'utf8',
+  });
+  assert.ifError(outcome.error);
+  assert.equal(outcome.status, 1);
+  assert.match(outcome.stderr, /Unknown command: unknown/);
+});
+
 test('an actual skipped case cannot pass even when Node exits zero', (t) => {
   const observation = nodeObservation(
     t,
