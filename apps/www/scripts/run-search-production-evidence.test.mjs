@@ -425,12 +425,17 @@ test('required Actions and real cross-path navigation cannot be replaced by skip
       'utf8'
     )
   );
-  const step = workflow.jobs['production-search'].steps.find((entry) =>
+  const steps = workflow.jobs['production-search'].steps;
+  const step = steps.find((entry) =>
     entry.run?.includes('apps/www/scripts/run-search-production-evidence.mjs')
   );
   assert.ok(step);
   assert.notEqual(step['continue-on-error'], true);
   assert.match(step.run, /node apps\/www\/scripts\/run-search-production-evidence.mjs/);
+  assert.ok(
+    steps.every((entry) => !entry.run?.includes('docs:build')),
+    'the production Search runner owns the Pagefind build'
+  );
   const suite = readFileSync(
     new URL('../src/content/docs/zh-cn/site-search-production.browser.test.ts', import.meta.url),
     'utf8'
