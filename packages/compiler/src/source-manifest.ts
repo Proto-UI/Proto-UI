@@ -80,6 +80,8 @@ export interface SourceManifest extends Omit<SourceManifestRequest, 'files'> {
   files: ManifestSourceFile[];
 }
 
+const snapshotDirectoryAlias = Symbol('snapshot directory alias');
+
 /**
  * A caller-selected exact snapshot. The reader must return original bytes and
  * must not run author code. Identity is supplied by the snapshot provider;
@@ -89,6 +91,7 @@ export interface SourceSnapshot {
   repositoryId: string;
   revision: string;
   directory?: string;
+  [snapshotDirectoryAlias]?: string;
   readFile(relativePath: string): Uint8Array | undefined;
   /** Current existence proof; '.' names the snapshot root. Undefined is unavailable. */
   probePath?(relativePath: string, kind: 'file' | 'directory'): boolean | undefined;
@@ -403,7 +406,8 @@ export function directorySourceSnapshot(input: {
 }): SourceSnapshot {
   if (!gitRevision.test(input.revision))
     throw new TypeError('A directory snapshot requires a full selected revision.');
-  const directory = realpathSync(input.directory);
+  const alias = path.resolve(input.directory);
+  const directory = realpathSync(alias);
   const containedPath = (filePath: string, allowRoot = false): string | undefined => {
     if (!allowRoot || filePath !== '.') relativeSourcePath(filePath);
     const candidate = path.resolve(directory, filePath);
@@ -424,6 +428,7 @@ export function directorySourceSnapshot(input: {
     repositoryId: input.repositoryId,
     revision: input.revision,
     directory,
+    ...(alias !== directory && { [snapshotDirectoryAlias]: alias }),
     readFile(filePath) {
       const actual = containedPath(filePath);
       if (!actual || !statSync(actual).isFile()) return undefined;
@@ -647,19 +652,31 @@ export function verifySourceManifest(
         'Shared frontend reports an incomplete transitive source closure.'
       );
     const fileResults = new Map(files.map((file) => [fileKey(file), file]));
+    const locations = options.snapshots.flatMap((snapshot) => {
+      const { directory, repositoryId, [snapshotDirectoryAlias]: alias } = snapshot;
+      if (!directory) return [];
+      const roots = [{ repositoryId, directory }];
+      if (alias) {
+        try {
+          if (realpathSync(alias) === directory) roots.push({ repositoryId, directory: alias });
+        } catch {
+          // A withdrawn alias can no longer locate frontend evidence.
+        }
+      }
+      return roots;
+    });
     const locate = (absolute: string): { repositoryId: string; path: string } | undefined => {
-      const candidates = options.snapshots
-        .filter((snapshot) => snapshot.directory)
-        .flatMap((snapshot) => {
-          const relative = path.relative(snapshot.directory!, absolute);
+      const candidates = locations
+        .flatMap(({ directory, repositoryId }) => {
+          const relative = path.relative(directory, absolute);
           return relative !== '..' &&
             !relative.startsWith(`..${path.sep}`) &&
             !path.isAbsolute(relative)
             ? [
                 {
-                  repositoryId: snapshot.repositoryId,
+                  repositoryId,
                   path: relative ? relative.split(path.sep).join('/') : '.',
-                  length: snapshot.directory!.length,
+                  length: directory.length,
                 },
               ]
             : [];
