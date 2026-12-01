@@ -9,7 +9,8 @@ import { build } from 'esbuild';
 import { chromium } from 'playwright-core';
 import ts from 'typescript';
 import { emitVue2 } from '@proto.ui/compiler/targets/vue2';
-import { authoredSource } from './fixtures/authoring-source.mjs';
+import { assertAuthoredBadge } from './fixtures/authored-badge-host.mjs';
+import { authoredBadgeSource, authoredSource } from './fixtures/authoring-source.mjs';
 import { controlledSelection, resumedFailure, settledLedger } from './fixtures/backend-programs.ts';
 
 const require = createRequire(import.meta.url);
@@ -38,6 +39,10 @@ test('Vue 2 prints resolved segments in the Options API and observes the shared 
     /FieldStore|FieldDraft|SignalQueue|shallowRef|from "react"|support\/react/
   );
   await writeFile(path.join(directory, 'Ledger.ts'), ledger);
+  await writeFile(
+    path.join(directory, 'AuthoringBadge.ts'),
+    emitVue2(authoredBadgeSource().component)
+  );
   // The other synchronous fixtures print and type-check too.
   const toggle = authoredSource('controlled-toggle.proto.ts.txt', 'ControlledToggle');
   await writeFile(path.join(directory, 'ControlledToggle.ts'), emitVue2(toggle.component));
@@ -96,6 +101,9 @@ test('Vue 2 prints resolved segments in the Options API and observes the shared 
   });
   await page.setContent('<main id="app"></main>');
   await page.addScriptTag({ content: bundle.outputFiles[0].text });
+  await t.test('Vue 2 renders the authored Badge and exposes reactive projections', () =>
+    assertAuthoredBadge(page)
+  );
   const seen = [];
   for (const [kind, argument, extra] of trace.steps) {
     seen.push(

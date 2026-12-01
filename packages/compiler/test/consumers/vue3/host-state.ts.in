@@ -1,5 +1,6 @@
 import { createApp, defineComponent, h, nextTick, ref, shallowRef } from 'vue';
 import { DisposedInstanceError } from '@proto.ui/compiler/support/actions';
+import { AuthoringBadge, type AuthoringBadgeHandle } from './AuthoringBadge';
 import { Ledger, type LedgerHandle } from './Ledger';
 
 type Action = 'apply' | 'bump' | 'reset' | 'silent' | 'guarded';
@@ -7,6 +8,8 @@ declare const LEDGER_PROPS: { allowed: string; next: string; locked: boolean; in
 const props = shallowRef(LEDGER_PROPS);
 const handle = ref<LedgerHandle | null>(null);
 const hidden = ref(false);
+const badge = ref<AuthoringBadgeHandle | null>(null);
+const badgeProps = shallowRef<{ label?: string; tone?: string }>({});
 const events: unknown[][] = [];
 let reenter = false;
 
@@ -14,6 +17,9 @@ const App = defineComponent({
   setup() {
     return () =>
       h('section', { id: 'subject', style: { display: hidden.value ? 'none' : '' } }, [
+        h('section', { id: 'authored-badge' }, [
+          h(AuthoringBadge, { ref: badge, ...badgeProps.value }),
+        ]),
         h(Ledger, {
           ref: handle,
           ...props.value,
@@ -79,6 +85,11 @@ function observe(result?: unknown[]) {
 
 const trace = {
   lifetime,
+  authoredBadgeProjection: () => [badge.value!.label, badge.value!.tone],
+  async updateAuthoredBadge(label: string, tone: string) {
+    badgeProps.value = { label, tone };
+    await nextTick();
+  },
   snapshot: () => observe(),
   async props(change: Partial<typeof LEDGER_PROPS>) {
     props.value = { ...props.value, ...change };

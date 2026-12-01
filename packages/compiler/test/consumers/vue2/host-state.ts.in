@@ -1,5 +1,6 @@
 import Vue, { type CreateElement } from 'vue';
 import { DisposedInstanceError } from '@proto.ui/compiler/support/actions';
+import { AuthoringBadge } from './AuthoringBadge';
 import { Ledger, type LedgerHandle } from './Ledger';
 
 type Action = 'apply' | 'bump' | 'reset' | 'silent' | 'guarded';
@@ -8,9 +9,16 @@ const events: unknown[][] = [];
 let reenter = false;
 
 const root = new Vue({
-  data: () => ({ props: LEDGER_PROPS, hidden: false }),
+  data: () => ({
+    props: LEDGER_PROPS,
+    hidden: false,
+    badgeProps: {} as { label?: string; tone?: string },
+  }),
   render(h: CreateElement) {
     return h('section', { attrs: { id: 'subject' }, style: { display: this.hidden ? 'none' : '' } }, [
+      h('section', { attrs: { id: 'authored-badge' } }, [
+        h(AuthoringBadge, { ref: 'badge', props: this.badgeProps }),
+      ]),
       h(Ledger, {
         ref: 'ledger',
         props: this.props,
@@ -81,6 +89,14 @@ function observe(result?: unknown[]) {
 
 const trace = {
   lifetime,
+  authoredBadgeProjection() {
+    const badge = (root.$refs.badge as InstanceType<typeof AuthoringBadge>).handle;
+    return [badge.label, badge.tone];
+  },
+  async updateAuthoredBadge(label: string, tone: string) {
+    root.badgeProps = { label, tone };
+    await Vue.nextTick();
+  },
   snapshot: () => observe(),
   async props(change: Partial<typeof LEDGER_PROPS>) {
     root.props = { ...root.props, ...change };
