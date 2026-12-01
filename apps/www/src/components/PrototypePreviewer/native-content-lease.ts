@@ -41,6 +41,14 @@ function activeElement(document: Document): HTMLElement | null {
   while (active?.shadowRoot?.activeElement) active = active.shadowRoot.activeElement as HTMLElement;
   return active;
 }
+function readDocumentRange(selection: Selection): Range | undefined {
+  try {
+    return selection.getRangeAt(0);
+  } catch {
+    // Empty selections and boundaries outside the document tree may not expose a Range.
+    return undefined;
+  }
+}
 /** Preserve browser-owned focus and directional Selection around a physical
  * composition move. Source nodes are retained, never cloned or serialized. */
 export function withNativeContentLease(scope: HTMLElement, move: () => void): void {
@@ -75,6 +83,9 @@ export function withNativeContentLease(scope: HTMLElement, move: () => void): vo
     move();
     return;
   }
+  // A DOM move adjusts the active Range in place. When no focus is being
+  // restored, a replaced or cleared Range belongs to the move callback.
+  const previousRange = ownedSelection && !ownedFocus ? readDocumentRange(selection!) : undefined;
   let focusRevoked = false;
   const removals = ownedFocus ? new MutationObserver(() => {}) : null;
   let blurPath: Set<EventTarget> | null = null;
@@ -122,7 +133,11 @@ export function withNativeContentLease(scope: HTMLElement, move: () => void): vo
             input.selectionDirection ?? undefined,
           ] as const)
         : null;
-    if (!focusRevoked && ownedSelection) {
+    if (
+      !focusRevoked &&
+      ownedSelection &&
+      (!previousRange || readDocumentRange(selection!) === previousRange)
+    ) {
       const nextAnchor = resolve(anchor),
         nextExtent = resolve(extent);
       if (nextAnchor && nextExtent) {
