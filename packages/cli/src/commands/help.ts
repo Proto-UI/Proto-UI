@@ -2,7 +2,7 @@ const HELP_TEXT = `proto-ui
 
 Usage:
   proto-ui [--help|-h|help]
-  proto-ui init [--prototypes <shadcn|brutalist>] [--root-dir <dir>] [--styles-dir <dir>] [--no-styles] [--no-interactive] [--yes|-y]
+  proto-ui init [--prototypes <shadcn|brutalist>] [--root-dir <dir>] [--styles-dir <dir>] [--styles|--no-styles] [--no-interactive] [--yes|-y]
   proto-ui add <host> <component> [--root-dir <dir>] [--language <js|ts>] [--no-install] [--no-interactive]
 
 Core commands:
@@ -34,20 +34,22 @@ const COMMAND_HELP: Record<string, string> = {
   init: `proto-ui init
 
 Usage:
-  proto-ui init [--prototypes <shadcn|brutalist>] [--root-dir <dir>] [--styles-dir <dir>] [--no-styles] [--no-tailwind] [--no-interactive] [--yes|-y]
+  proto-ui init [--prototypes <shadcn|brutalist>] [--root-dir <dir>] [--styles-dir <dir>] [--styles|--no-styles] [--no-tailwind] [--no-interactive] [--yes|-y]
 
 Behavior:
   - creates ./proto-ui by default
   - writes proto-ui/config.json
   - creates proto-ui/components, proto-ui/adapters, proto-ui/prototypes
   - generates style preset files unless disabled
-  - configures one project-wide style preset (default: shadcn)
+  - keeps configured style settings on noninteractive re-init unless explicitly changed
+  - checks retained components before enabling a project-wide preset
 
 Options:
   --root-dir <dir>        Custom Proto UI workspace root (default: ./proto-ui)
-  --styles-dir <dir>      Where style preset files are written (default: ./src/styles)
-  --prototypes <preset>   Project-wide style preset: shadcn or brutalist
-  --no-styles             Skip style preset generation
+  --styles-dir <dir>      Style output directory (existing value or ./src/styles by default)
+  --prototypes <preset>   Project-wide preset (existing value or shadcn by default)
+  --styles                Enable style preset generation
+  --no-styles             Keep styles under consumer ownership
   --no-tailwind           Alias of --no-styles
   --no-interactive        Never prompt
   --yes, -y               Accept defaults without prompting
