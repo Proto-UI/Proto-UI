@@ -13,6 +13,15 @@ import type { TsHost } from '../typescript/unit.ts';
 
 let elementMembers: readonly string[] | undefined;
 
+// The browser reads these methods when defining every custom element.
+const customElementCallbacks = [
+  'connectedCallback',
+  'disconnectedCallback',
+  'connectedMoveCallback',
+  'adoptedCallback',
+  'attributeChangedCallback',
+];
+
 /** Names every HTMLElement already carries, read from TypeScript's own DOM
  * library. A public binding of the same name would replace the platform's member. */
 export function htmlElementMembers(): readonly string[] {
@@ -44,7 +53,7 @@ function elementHost(): TsHost {
       ],
     },
     locals: ['$inputs', '$before', '$after', 'Reflect', ...NATIVE_TASK_LOCALS],
-    reservedProps: [...htmlElementMembers(), 'appearance', 'connectedCallback', 'disconnectedCallback', 'attributeChangedCallback', 'adoptedCallback'],
+    reservedProps: [...htmlElementMembers(), 'appearance', ...customElementCallbacks],
   };
 }
 
@@ -71,11 +80,17 @@ function hasChild(view: ElementView): boolean {
 function planElement(program: TsProgram, segments: ReadonlyMap<string, ResolvedSegment>): ElementPlan {
   const { ir } = program;
   const props = new Set(ir.props.map(prop => prop.name));
-  const members = new Set([...htmlElementMembers(), 'disconnectedCallback']);
+  const members = new Set([...htmlElementMembers(), ...customElementCallbacks]);
   for (const { name, fn } of [...ir.projections, ...ir.actions]) {
     // A projection may share its name with the input it reports, as `value` does on an input element.
     if (members.has(name) || (props.has(name) && !ir.projections.some(projection => projection.name === name))) {
-      unsupportedHostName('web-components', name, program.functions.get(fn)!.fn.binding.source, 'An HTMLElement member or an input already uses this name. Choose a distinct public name.', [fn]);
+      unsupportedHostName(
+        'web-components',
+        name,
+        program.functions.get(fn)!.fn.binding.source,
+        'An HTMLElement member, custom element lifecycle callback, or input already uses this name. Choose a distinct public name.',
+        [fn]
+      );
     }
   }
   const names = new Names(['owner', 'created', 'stale', 'appearance', 'read', 'create', 'invalidate', 'render', 'disconnectVersion', 'newOwner', 'retired', 'activation']);

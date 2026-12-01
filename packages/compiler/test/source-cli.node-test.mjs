@@ -19,6 +19,10 @@ const cli = fileURLToPath(new URL('../src/cli-entry.mjs', import.meta.url));
 const badge = fileURLToPath(
   new URL('../../../internal/compiler/examples/readonly-badge.proto.ts.txt', import.meta.url)
 );
+const toggle = new URL(
+  '../../../internal/compiler/examples/controlled-toggle.proto.ts.txt',
+  import.meta.url
+);
 const authoring = fileURLToPath(new URL('../prelude/authoring.d.ts', import.meta.url));
 
 test('compile emits the selected disk source and preserves published output on unavailable paths', (t) => {
@@ -94,4 +98,48 @@ test('compile emits the selected disk source and preserves published output on u
   assert.equal(rejectedWrite.stdout, '');
   assert.deepEqual(readdirSync(cwd).sort(), before);
   assert.equal(readFileSync(output, 'utf8'), printed.stdout);
+});
+
+test('Web Components refuse to expose authored actions and projections as native lifecycle callbacks', (t) => {
+  const cwd = mkdtempSync(path.join(tmpdir(), 'proto-wc-callbacks-'));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  writeFileSync(
+    path.join(cwd, 'tsconfig.json'),
+    JSON.stringify({
+      compilerOptions: { paths: { '@proto.ui/core/authoring': [authoring] } },
+    })
+  );
+  const file = 'toggle.proto.ts';
+  const source = readFileSync(toggle, 'utf8');
+  const compile = (target) =>
+    spawnSync(process.execPath, [cli, 'compile', file, '--target', target], {
+      cwd,
+      encoding: 'utf8',
+    });
+  for (const [name, declaration, replacement] of [
+    ['adoptedCallback', "expose.action('activate'", "expose.action('adoptedCallback'"],
+    ['connectedCallback', "expose.action('activate'", "expose.action('connectedCallback'"],
+    ['connectedMoveCallback', "expose.action('activate'", "expose.action('connectedMoveCallback'"],
+    [
+      'attributeChangedCallback',
+      "expose.state('active'",
+      "expose.state('attributeChangedCallback'",
+    ],
+  ]) {
+    assert.ok(source.includes(declaration));
+    writeFileSync(path.join(cwd, file), source.replace(declaration, replacement));
+    const unavailable = compile('web-components');
+    assert.equal(unavailable.status, 2, unavailable.stderr);
+    assert.match(unavailable.stderr, /backend-missing/);
+    assert.ok(unavailable.stderr.includes(`cannot expose ${JSON.stringify(name)}`));
+    assert.equal(unavailable.stdout, '');
+  }
+
+  writeFileSync(
+    path.join(cwd, file),
+    source.replace("expose.action('activate'", "expose.action('adoptedCallback'")
+  );
+  const vue = compile('vue3');
+  assert.equal(vue.status, 0, vue.stderr);
+  assert.match(vue.stdout, /adoptedCallback\(/);
 });
