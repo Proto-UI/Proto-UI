@@ -9,12 +9,12 @@ import {
 import type { A11yProjector } from './caps';
 import { ownGeneratedId, retainGeneratedId, type GeneratedIdLease } from './generated-id';
 
-const ariaAttrMap = (keys: string): Record<string, string> =>
-  Object.fromEntries(
-    keys.split(' ').map((key) => [key, `aria-${key.replace(/^column/, 'col').toLowerCase()}`])
-  );
+const ariaAttrEntries = (keys: string) =>
+  keys
+    .split(' ')
+    .map((key) => [key, `aria-${key.replace(/^column/, 'col').toLowerCase()}`] as const);
 
-const ARIA_STATE_ATTRS = ariaAttrMap(
+const ARIA_STATE_ATTRS = ariaAttrEntries(
   'atomic autocomplete current sort busy checked disabled expanded hasPopup invalid live orientation pressed rowCount columnCount rowIndex columnIndex rowSpan columnSpan readOnly required selected modal multiSelectable valueMin valueMax valueNow valueText level posInSet setSize'
 );
 
@@ -28,7 +28,7 @@ const POSITIVE_INTEGER_STATE_KEYS = new Set([
   'posInSet',
 ]);
 
-const ARIA_RELATION_ATTRS = ariaAttrMap(
+const ARIA_RELATION_ATTRS = ariaAttrEntries(
   'activeDescendant controls describedBy errorMessage labelledBy'
 );
 
@@ -442,7 +442,7 @@ export function createWebA11yProjectionRegistry(
 
   const updateDependencies = (record: WebProjectorRecord, snapshot: A11ySemanticObjectSnapshot) => {
     removeDependencies(record);
-    for (const key of Object.keys(ARIA_RELATION_ATTRS)) {
+    for (const [key] of ARIA_RELATION_ATTRS) {
       const relation = snapshot.relations[key];
       if (!Array.isArray(relation)) continue;
       for (const ref of relation) {
@@ -464,7 +464,7 @@ export function createWebA11yProjectionRegistry(
       previous?.partRelationships !== next.partRelationships
     )
       return true;
-    for (const key of Object.keys(ARIA_RELATION_ATTRS)) {
+    for (const [key] of ARIA_RELATION_ATTRS) {
       const previousRelation = previous?.relations[key];
       const nextRelation = next.relations[key];
       const previousIsStructured = Array.isArray(previousRelation);
@@ -691,7 +691,7 @@ export function createWebA11yProjectionRegistry(
   const reconcileSource = (record: WebProjectorRecord) => {
     const active = new Set<string>();
     if (record.target && record.snapshot) {
-      for (const [key, attr] of Object.entries(ARIA_RELATION_ATTRS)) {
+      for (const [key, attr] of ARIA_RELATION_ATTRS) {
         const relation = record.snapshot.relations[key];
         if (!Array.isArray(relation)) continue;
         active.add(key);
@@ -871,7 +871,7 @@ export function createWebA11yProjectionRegistry(
         ensureTargetId(record);
       }
       observe(record);
-      for (const [key, attr] of Object.entries(ARIA_RELATION_ATTRS)) {
+      for (const [key, attr] of ARIA_RELATION_ATTRS) {
         if (!Object.prototype.hasOwnProperty.call(snapshot.relations, key)) continue;
         const relation = snapshot.relations[key];
         if (Array.isArray(relation)) continue;
@@ -1153,7 +1153,7 @@ function projectedScalarAttributes(
         : undefined
     );
   }
-  for (const [key, attr] of Object.entries(ARIA_STATE_ATTRS)) {
+  for (const [key, attr] of ARIA_STATE_ATTRS) {
     if (!Object.prototype.hasOwnProperty.call(snapshot.states, key)) continue;
     // The existing explicit heading-level declaration wins when supplied.
     if (key === 'level' && snapshot.level !== undefined) continue;
@@ -1164,7 +1164,7 @@ function projectedScalarAttributes(
     attrs.set('hidden', snapshot.states.hidden === true ? '' : undefined);
   }
   if (includeRelations) {
-    for (const [key, attr] of Object.entries(ARIA_RELATION_ATTRS)) {
+    for (const [key, attr] of ARIA_RELATION_ATTRS) {
       if (!Object.prototype.hasOwnProperty.call(snapshot.relations, key)) continue;
       const relation = snapshot.relations[key];
       if (!Array.isArray(relation) && snapshot.relationModes?.[key] !== 'append') {
@@ -1195,14 +1195,14 @@ export function clearWebA11ySnapshot(el: HTMLElement, snapshot: A11ySemanticObje
   if (snapshot.name?.kind === 'text') el.removeAttribute('aria-label');
   if (snapshot.description) el.removeAttribute('aria-description');
 
-  for (const [key, attr] of Object.entries(ARIA_STATE_ATTRS)) {
+  for (const [key, attr] of ARIA_STATE_ATTRS) {
     if (Object.prototype.hasOwnProperty.call(snapshot.states, key)) el.removeAttribute(attr);
   }
   if (Object.prototype.hasOwnProperty.call(snapshot.states, 'hidden')) {
     el.removeAttribute('aria-hidden');
     el.removeAttribute('hidden');
   }
-  for (const [key, attr] of Object.entries(ARIA_RELATION_ATTRS)) {
+  for (const [key, attr] of ARIA_RELATION_ATTRS) {
     if (!Object.prototype.hasOwnProperty.call(snapshot.relations, key)) continue;
     if (Array.isArray(snapshot.relations[key])) continue;
     if (snapshot.relationModes?.[key] === 'append') {
@@ -1302,7 +1302,7 @@ function applySnapshot(
     el.removeAttribute('aria-level');
   }
   if (!includeRelations) return;
-  for (const [key, attr] of Object.entries(ARIA_RELATION_ATTRS)) {
+  for (const [key, attr] of ARIA_RELATION_ATTRS) {
     if (
       Object.prototype.hasOwnProperty.call(snapshot.relations, key) &&
       !Array.isArray(snapshot.relations[key]) &&
