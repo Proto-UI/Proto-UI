@@ -18,14 +18,22 @@ if (typeof cliReleaseVersion !== 'string' || cliReleaseVersion.length === 0) {
 
 export const CLI_RELEASE_VERSION = cliReleaseVersion;
 
-export async function detectPackageManager(cwd: string): Promise<PackageManager> {
+export async function detectPackageManager(
+  cwd: string,
+  { noInstall = false }: { noInstall?: boolean } = {}
+): Promise<PackageManager> {
   const app = path.resolve(cwd);
   for (let directory = app; ; directory = path.dirname(directory)) {
     if (directory === app && (await fileExists(path.join(directory, 'pnpm-lock.yaml')))) {
       return 'pnpm';
     }
     if (await fileExists(path.join(directory, 'yarn.lock'))) {
-      return directory === app ? 'yarn' : 'npm';
+      if (directory === app) return 'yarn';
+      const manager = await findWorkspacePackageManager(app, directory);
+      const version = /^yarn@(\d+)\./.exec(manager ?? '');
+      return version && Number(version[1]) >= 2 && isYarnWorkspaceMember(directory, app, noInstall)
+        ? 'yarn'
+        : 'npm';
     }
     if (
       (await fileExists(path.join(directory, 'package-lock.json'))) ||
@@ -34,16 +42,36 @@ export async function detectPackageManager(cwd: string): Promise<PackageManager>
       return 'npm';
     }
     if (await fileExists(path.join(directory, 'pnpm-workspace.yaml'))) {
-      // Corepack uses the nearest explicit package manager, even before a lockfile exists.
-      for (let project = app; ; project = path.dirname(project)) {
-        const manager = (await readProjectPackageJson(project))?.packageManager;
-        if (typeof manager === 'string' && manager.length > 0) {
-          return manager.startsWith('pnpm@') ? 'pnpm' : 'npm';
-        }
-        if (project === directory) return 'pnpm';
-      }
+      const manager = await findWorkspacePackageManager(app, directory);
+      return !manager || manager.startsWith('pnpm@') ? 'pnpm' : 'npm';
     }
     if (path.dirname(directory) === directory) return 'npm';
+  }
+}
+
+async function findWorkspacePackageManager(app: string, root: string): Promise<string | undefined> {
+  // Corepack uses the nearest explicit package manager, even before a lockfile exists.
+  for (let project = app; ; project = path.dirname(project)) {
+    const manager = (await readProjectPackageJson(project))?.packageManager;
+    if (typeof manager === 'string' && manager.length > 0) return manager;
+    if (project === root) return undefined;
+  }
+}
+
+function isYarnWorkspaceMember(root: string, app: string, noInstall: boolean): boolean {
+  try {
+    const workspaces = runPackageManager('yarn', root, ['workspaces', 'list', '--json'], true);
+    return workspaces.split('\n').some((line) => {
+      const workspace = JSON.parse(line) as { location?: unknown };
+      return (
+        typeof workspace.location === 'string' && path.resolve(root, workspace.location) === app
+      );
+    });
+  } catch (error) {
+    if (noInstall) return false;
+    throw new Error(`Could not verify Yarn workspace membership for ${app} in ${root}.`, {
+      cause: error,
+    });
   }
 }
 

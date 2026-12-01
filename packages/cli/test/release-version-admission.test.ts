@@ -105,6 +105,69 @@ describe('package manager detection', () => {
     expect(await detectPackageManager(nearer)).toBe('npm');
     expect(await detectPackageManager(app)).toBe('npm');
   });
+
+  it.each([
+    ['apps/site', 'yarn'],
+    ['tools/independent', 'npm'],
+  ] as const)('checks Yarn workspace membership for %s', async (location, expected) => {
+    const { cwd } = project({ packageManager: 'yarn@4.9.4', workspaces: ['apps/*'] });
+    const app = path.join(cwd, location);
+    fs.mkdirSync(app, { recursive: true });
+    fs.writeFileSync(path.join(cwd, 'yarn.lock'), '');
+    const stdout = '{"location":".","name":"root"}\n{"location":"apps/site","name":"site"}\n';
+    vi.mocked(spawnSync).mockReturnValueOnce({
+      pid: 0,
+      status: 0,
+      signal: null,
+      output: [null, stdout, null],
+      stdout,
+      stderr: '',
+    });
+    expect(await detectPackageManager(app)).toBe(expected);
+    expect(spawnSync).toHaveBeenLastCalledWith(
+      'yarn',
+      ['workspaces', 'list', '--json'],
+      expect.objectContaining({ cwd })
+    );
+  });
+
+  it('does not query Yarn across a nearer explicit npm declaration', async () => {
+    const { cwd } = project({ packageManager: 'yarn@4.9.4', workspaces: ['apps/*'] });
+    const app = path.join(cwd, 'apps/site');
+    fs.mkdirSync(app, { recursive: true });
+    fs.writeFileSync(path.join(cwd, 'yarn.lock'), '');
+    fs.writeFileSync(
+      path.join(app, 'package.json'),
+      JSON.stringify({ packageManager: 'npm@11.19.0' })
+    );
+    const before = vi.mocked(spawnSync).mock.calls.length;
+    expect(await detectPackageManager(app)).toBe('npm');
+    expect(spawnSync).toHaveBeenCalledTimes(before);
+  });
+
+  it.each([false, true])(
+    'preserves generation-only behavior when a Yarn membership query fails (noInstall=%s)',
+    async (noInstall) => {
+      const { cwd } = project({ packageManager: 'yarn@4.9.4', workspaces: ['apps/*'] });
+      const app = path.join(cwd, 'apps/site');
+      fs.mkdirSync(app, { recursive: true });
+      fs.writeFileSync(path.join(cwd, 'yarn.lock'), '');
+      vi.mocked(spawnSync).mockReturnValueOnce({
+        pid: 0,
+        status: 1,
+        signal: null,
+        output: [],
+        stdout: '',
+        stderr: '',
+      });
+      const detection = detectPackageManager(app, { noInstall });
+      if (noInstall) {
+        await expect(detection).resolves.toBe('npm');
+      } else {
+        await expect(detection).rejects.toThrow('Could not verify Yarn workspace membership');
+      }
+    }
+  );
 });
 
 it.each([
