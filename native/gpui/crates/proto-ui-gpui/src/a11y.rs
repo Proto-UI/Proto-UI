@@ -210,6 +210,7 @@ fn role(name: &str) -> Option<Role> {
         "tab" => Some(Role::Tab),
         "tabpanel" => Some(Role::TabPanel),
         "checkbox" => Some(Role::CheckBox),
+        "group" => Some(Role::Group),
         _ => None,
     }
 }
