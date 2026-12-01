@@ -1294,6 +1294,44 @@ describe('part-relationship host observation', () => {
   });
 });
 
+it('shares observation of direct-ref targets until the last source releases the relation', () => {
+  const doc = document.implementation.createHTMLDocument('direct-ref-observer-lifetime');
+  const target = doc.createElement('div');
+  const first = doc.createElement('button');
+  const second = doc.createElement('button');
+  doc.body.append(target, first, second);
+  const registry = createWebA11yProjectionRegistry();
+  const targetRef = createA11ySemanticObjectRef();
+  const firstRef = createA11ySemanticObjectRef();
+  const secondRef = createA11ySemanticObjectRef();
+  const targetProjector = createWebA11yProjector(target, undefined, registry);
+  const firstProjector = createWebA11yProjector(first, undefined, registry);
+  const secondProjector = createWebA11yProjector(second, undefined, registry);
+  const observe = vi.spyOn(MutationObserver.prototype, 'observe');
+  const disconnect = vi.spyOn(MutationObserver.prototype, 'disconnect');
+  try {
+    targetProjector(semanticSnapshot(targetRef));
+    expect(observe).not.toHaveBeenCalled();
+    firstProjector(semanticSnapshot(firstRef, { labelledBy: [targetRef] }));
+    expect(observe).toHaveBeenCalledOnce();
+    firstProjector(
+      semanticSnapshot(firstRef, { labelledBy: [targetRef] }, { labelledBy: 'append' })
+    );
+    secondProjector(semanticSnapshot(secondRef, { labelledBy: [targetRef] }));
+    expect(observe).toHaveBeenCalledOnce();
+    firstProjector.detach?.();
+    expect(disconnect).not.toHaveBeenCalled();
+    secondProjector(semanticSnapshot(secondRef));
+    expect(disconnect).toHaveBeenCalledOnce();
+  } finally {
+    firstProjector.dispose?.();
+    secondProjector.dispose?.();
+    targetProjector.dispose?.();
+    observe.mockRestore();
+    disconnect.mockRestore();
+  }
+});
+
 describe('part-relationship identity observation ownership', () => {
   const flush = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
