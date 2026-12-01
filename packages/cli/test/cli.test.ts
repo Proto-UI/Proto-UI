@@ -1165,6 +1165,69 @@ describe('@proto.ui/cli', () => {
     expect(theme).toContain('--pui-radius-sm: 3px');
   });
 
+  it('preserves retained facades and style settings when reinitializing a project', async () => {
+    const cwd = await createTempProject('pui-cli-reinit-preset', {
+      name: 'pui-cli-reinit-preset',
+      private: true,
+    });
+    try {
+      const init = (...args: string[]) => runCli(cwd, ['init', '--no-interactive', ...args]);
+      const stylesDir = 'custom/styles';
+      const configPath = 'proto-ui/config.json';
+      const styleFiles = [
+        `${stylesDir}/brutalist-theme.css`,
+        `${stylesDir}/proto-ui-tokens.generated.css`,
+      ];
+      const artifacts = [
+        'package.json',
+        configPath,
+        'proto-ui/components/index.js',
+        'proto-ui/components/wc/index.js',
+        ...styleFiles,
+      ];
+      const readArtifacts = async () =>
+        Object.fromEntries(
+          await Promise.all(
+            artifacts.map(async (file) => [file, await fs.readFile(path.join(cwd, file), 'utf8')])
+          )
+        );
+
+      expect(init('--prototypes', 'brutalist', '--styles-dir', stylesDir).status).toBe(0);
+      expect(runCli(cwd, ['add', 'wc', 'brutalist-button', '--no-install']).status).toBe(0);
+      const before = await readArtifacts();
+
+      const changed = init('--prototypes', 'shadcn', '--styles-dir', 'custom/other-styles');
+      expect(changed.status).toBe(1);
+      expect(changed.stderr).toContain('brutalist-button requires the brutalist style preset');
+      expect(changed.stderr).toContain('--no-styles');
+      await expect(readArtifacts()).resolves.toEqual(before);
+      await expect(fs.stat(path.join(cwd, 'custom/other-styles'))).rejects.toMatchObject({
+        code: 'ENOENT',
+      });
+
+      expect(init().status).toBe(0);
+      await expect(readArtifacts()).resolves.toEqual(before);
+      await expect(fs.stat(path.join(cwd, 'src/styles'))).rejects.toMatchObject({ code: 'ENOENT' });
+
+      expect(init('--no-styles').status).toBe(0);
+      const added = runCli(cwd, ['add', 'wc', 'shadcn-button', '--no-install']);
+      expect(added.status).toBe(0);
+      expect(added.stdout).toContain('styles are disabled');
+      const disabled = await readArtifacts();
+      expect(JSON.parse(disabled[configPath]!).styles).toEqual({ enabled: false, preset: null });
+      for (const file of styleFiles) expect(disabled[file]).toBe(before[file]);
+
+      expect(init().status).toBe(0);
+      await expect(readArtifacts()).resolves.toEqual(disabled);
+      const enabled = init('--styles', '--prototypes', 'shadcn');
+      expect(enabled.status).toBe(1);
+      expect(enabled.stderr).toContain('brutalist-button requires the brutalist style preset');
+      await expect(readArtifacts()).resolves.toEqual(disabled);
+    } finally {
+      await fs.rm(cwd, { recursive: true, force: true });
+    }
+  });
+
   it('allows Brutalist add with styles disabled and emits an actionable ownership note', async () => {
     const cwd = await createTempProject('pui-cli-brutalist-styles-disabled', {
       name: 'pui-cli-brutalist-styles-disabled',

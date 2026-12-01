@@ -4,7 +4,8 @@ import {
   mergeConfig,
   saveCliConfig,
 } from '../config/project-config.js';
-import { DEFAULT_ROOT_DIR, DEFAULT_STYLES_DIR } from '../config/defaults.js';
+import { DEFAULT_ROOT_DIR, DEFAULT_STYLES_DIR, DEFAULT_STYLE_PRESET } from '../config/defaults.js';
+import { getComponentEntry } from '../registry/components.js';
 import { promptForStylesEnabled } from '../services/interactive.js';
 import { runLegacyStyleCommand } from '../services/legacy-styles.js';
 import { ensureDir, relativeToCwd } from '../utils/fs.js';
@@ -14,8 +15,16 @@ export async function runInitCommand(argv: string[]): Promise<void> {
   const { options } = parseArgv(argv);
   const cwd = process.cwd();
   const rootDir = (options['root-dir'] as string | undefined) ?? DEFAULT_ROOT_DIR;
-  const stylesDir = (options['styles-dir'] as string | undefined) ?? DEFAULT_STYLES_DIR;
-  const stylePreset = ((options.prototypes as string | undefined) ?? 'shadcn').toLowerCase();
+  const { config: existingConfig, paths } = await loadCliConfig(cwd, rootDir);
+  const stylesDir =
+    (options['styles-dir'] as string | undefined) ??
+    existingConfig?.stylesDir ??
+    DEFAULT_STYLES_DIR;
+  const stylePreset = (
+    (options.prototypes as string | undefined) ??
+    existingConfig?.styles?.preset ??
+    DEFAULT_STYLE_PRESET
+  ).toLowerCase();
   if (!['shadcn', 'brutalist'].includes(stylePreset)) {
     throw new Error(`unknown prototypes "${stylePreset}". supported: shadcn, brutalist`);
   }
@@ -26,17 +35,14 @@ export async function runInitCommand(argv: string[]): Promise<void> {
     options.y !== true &&
     options.yes !== true;
 
-  let stylesEnabled = !(
-    resolveBooleanOption(options, 'styles', true) === false ||
-    resolveBooleanOption(options, 'tailwind', true) === false
-  );
+  const hasStyleOption = options.styles !== undefined || options.tailwind !== undefined;
+  let stylesEnabled = hasStyleOption
+    ? resolveBooleanOption(options, 'styles', true) &&
+      resolveBooleanOption(options, 'tailwind', true)
+    : (existingConfig?.styles?.enabled ?? true);
 
-  if (
-    interactive &&
-    typeof options.styles === 'undefined' &&
-    typeof options.tailwind === 'undefined'
-  ) {
-    stylesEnabled = await promptForStylesEnabled(true);
+  if (interactive && !hasStyleOption) {
+    stylesEnabled = await promptForStylesEnabled(stylesEnabled);
   }
 
   const nextConfig = createDefaultConfig({
@@ -46,8 +52,17 @@ export async function runInitCommand(argv: string[]): Promise<void> {
   });
   if (stylesEnabled) nextConfig.styles.preset = stylePreset;
 
-  const { config: existingConfig, paths } = await loadCliConfig(cwd, rootDir);
   const mergedConfig = existingConfig ? mergeConfig(existingConfig, nextConfig) : nextConfig;
+  if (stylesEnabled) {
+    for (const componentId of Object.values(mergedConfig.components).flat()) {
+      const requiredPreset = getComponentEntry(componentId)?.stylePreset;
+      if (requiredPreset && requiredPreset !== stylePreset) {
+        throw new Error(
+          `${componentId} requires the ${requiredPreset} style preset, conflicting with the requested ${stylePreset} preset for ${relativeToCwd(paths.configPath, cwd)}. Keep a compatible preset, or re-run "proto-ui init" for this config with --no-styles and provide the required style tokens.`
+        );
+      }
+    }
+  }
 
   await ensureDir(paths.rootAbs);
   await ensureDir(paths.componentsDir);
