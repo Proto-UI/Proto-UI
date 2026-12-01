@@ -21,7 +21,7 @@ async function flush() {
 // No Rust renderer, native accessible tree or OS assistive-technology acceptance.
 for (const [family, prototypes] of Object.entries({ base, shadcn })) {
   describe(`GPUI peer ${family} Select structural transport`, () => {
-    it('carries isolated semantic-object labelledBy leases and withdraws stale targets', async () => {
+    it('carries isolated group names and decorative tree visibility', async () => {
       const nativeScope = createNativeScopeLedger();
       const nativeA11yId = createNativeA11yLedger();
       const sessions: PeerSession[] = [];
@@ -62,6 +62,7 @@ for (const [family, prototypes] of Object.entries({ base, shadcn })) {
         const separator = await open('selectSeparator', root.peer);
         const names = (group: typeof first) => group.host.lastA11y()?.relations.labelledBy ?? [];
         expect(first.host.lastA11y()?.role).toBe('group');
+        expect(first.host.lastA11y()).not.toHaveProperty('tree');
         const labelId = label.host.lastA11y()!.semanticObjectId;
         expect(names(first)).toEqual([labelId]);
         expect(names(second)).toEqual([secondLabel.host.lastA11y()!.semanticObjectId]);
@@ -70,7 +71,9 @@ for (const [family, prototypes] of Object.entries({ base, shadcn })) {
         expect(nestedRoot.host.lastA11y()?.role).not.toBe('group');
         expect(label.host.lastA11y()?.id).toBeUndefined();
         expect(separator.host.lastA11y()?.role).not.toBe('separator');
-        // Tree-hidden transport is independently checked below; it is not a state.
+        expect(separator.host.last('projection.install')?.transaction.a11y?.tree).toEqual({
+          hidden: true,
+        });
         const duplicate = await open('selectLabel', first.peer);
         expect(names(first)).toEqual([]);
         await duplicate.peer.dispose();
@@ -129,12 +132,5 @@ for (const [family, prototypes] of Object.entries({ base, shadcn })) {
         await runtime.invokeUnmounted();
       }
     });
-    // Existing gap: host-protocol/src/wire.ts A11ySnapshotWire has no tree;
-    // gpui-peer/src/session.ts serializeA11y omits snapshot.tree. The original
-    // failing transport probe is preserved in local evidence. Prototype intent
-    // and passing relationship transport above do not prove native hiding.
-    it.todo(
-      'transports decorative tree.hidden through GPUI peer after its owning capability is implemented'
-    );
   });
 }
