@@ -151,7 +151,7 @@ const dependencyFields = [
   'optionalDependencies',
 ] as const;
 
-/** Read-only release admission for add. Returns declared packages still missing.
+/** Read-only release admission for add. The initial check returns declared packages still missing.
  * Exact declarations may precede the project's first install. Local sources and
  * npm aliases additionally need installed identity; their spec alone cannot
  * prove that the package under the official name belongs to this release.
@@ -250,6 +250,11 @@ export function assertRequiredProtoUiRelease({
         `\nAlign required packages with "${command}" and remove conflicting declarations from other dependency sections before retrying.` +
         '\nLocal sources and npm aliases must already resolve to the expected official package name and exact version.' +
         (afterInstall ? '' : ' No project files were changed.')
+    );
+  }
+  if (afterInstall && uninstalledDeclarations.length > 0) {
+    throw new Error(
+      `Required Proto UI packages are still missing after ${packageManager} install: ${uninstalledDeclarations.join(', ')}.`
     );
   }
   return uninstalledDeclarations;

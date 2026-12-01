@@ -100,6 +100,12 @@ export async function runAddCommand(argv: string[]): Promise<void> {
 
   if (!noInstall && missingPackages.length > 0) {
     installPackages(packageManager, cwd, missingInstallSpecs, { exact: true });
+    if (
+      missingPackages.length < requiredPackages.length &&
+      canRestoreProjectDependencies(packageManager, cwd)
+    ) {
+      assertRequiredProtoUiRelease({ ...requiredRelease, afterInstall: true });
+    }
     console.log(
       `[proto-ui] add: installed ${missingInstallSpecs.join(', ')} via ${packageManager}`
     );
@@ -109,12 +115,7 @@ export async function runAddCommand(argv: string[]): Promise<void> {
     canRestoreProjectDependencies(packageManager, cwd)
   ) {
     installProjectDependencies(packageManager, cwd);
-    const unresolved = assertRequiredProtoUiRelease({ ...requiredRelease, afterInstall: true });
-    if (unresolved.length > 0) {
-      throw new Error(
-        `Required Proto UI packages are still missing after ${packageManager} install: ${unresolved.join(', ')}.`
-      );
-    }
+    assertRequiredProtoUiRelease({ ...requiredRelease, afterInstall: true });
     console.log(
       `[proto-ui] add: restored ${uninstalledDeclarations.join(', ')} via ${packageManager} install`
     );

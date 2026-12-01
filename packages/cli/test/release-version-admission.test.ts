@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { runAddCommand } from '../src/commands/add';
 import {
   assertRequiredProtoUiRelease,
   canRestoreProjectDependencies,
@@ -66,6 +67,58 @@ it.each([
     expect.objectContaining({ cwd })
   );
 });
+
+it.each(['missing', 'installed'] as const)(
+  'rejects a successful exact add if a previously %s required package is omitted',
+  async (before) => {
+    const webAdapter = '@proto.ui/adapter-web-component';
+    const manifest = { devDependencies: { [webAdapter]: CLI_RELEASE_VERSION } };
+    const fixture = project(manifest);
+    const configPath = path.join(fixture.cwd, 'proto-ui/config.json');
+    const config = JSON.stringify({
+      version: 1,
+      rootDir: 'proto-ui',
+      stylesDir: 'src/styles',
+      styles: { enabled: false, preset: null },
+      adapters: {},
+      components: {},
+    });
+    fs.mkdirSync(path.dirname(configPath));
+    fs.writeFileSync(configPath, config);
+    if (before === 'installed') {
+      fixture.install(webAdapter, { name: webAdapter, version: CLI_RELEASE_VERSION });
+    }
+    vi.mocked(spawnSync).mockImplementationOnce((command, args) => {
+      expect(command).toBe('npm');
+      expect(args).toEqual([
+        'install',
+        '--save',
+        '--save-exact',
+        `${prototype}@${CLI_RELEASE_VERSION}`,
+      ]);
+      fs.rmSync(path.join(fixture.cwd, 'node_modules', webAdapter), {
+        recursive: true,
+        force: true,
+      });
+      fixture.install(prototype, { name: prototype, version: CLI_RELEASE_VERSION });
+      fs.writeFileSync(
+        path.join(fixture.cwd, 'package.json'),
+        JSON.stringify({ ...manifest, dependencies: { [prototype]: CLI_RELEASE_VERSION } })
+      );
+      return { pid: 0, status: 0, signal: null, output: [], stdout: '', stderr: '' };
+    });
+    const cwd = vi.spyOn(process, 'cwd').mockReturnValue(fixture.cwd);
+    try {
+      await expect(runAddCommand(['wc', 'shadcn-button'])).rejects.toThrow(
+        `still missing after npm install: ${webAdapter}`
+      );
+      expect(fs.readFileSync(configPath, 'utf8')).toBe(config);
+      expect(fs.existsSync(path.join(fixture.cwd, 'proto-ui/components/index.js'))).toBe(false);
+    } finally {
+      cwd.mockRestore();
+    }
+  }
+);
 
 describe('required official package release admission', () => {
   it('preserves exact declarations before first install and missing-package planning', () => {
