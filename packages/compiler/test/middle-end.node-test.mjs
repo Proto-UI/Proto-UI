@@ -712,10 +712,12 @@ test('a signal takes the event spelling of its host, and two signals cannot shar
   const one = named('valueChanged');
   assert.match(emitVue3(one), /\$emit\("valueChanged"/);
   assert.match(emitVue2(one), /\$emit\("value-changed"/);
-  assert.match(emitWebComponents(one), /new CustomEvent\("valuechanged"/);
+  assert.match(emitWebComponents(one), /new CustomEvent\("valueChanged"/);
+  assert.match(emitWebComponents(named('valuechanged')), /new CustomEvent\("valuechanged"/);
+  assert.doesNotThrow(() => emitWebComponents(named('valueChanged', 'valuechanged')));
   assert.throws(
-    () => emitWebComponents(named('valueChanged', 'valuechanged')),
-    (error) => error.code === 'host-name' && /event name "valuechanged"/.test(error.message)
+    () => emitVue2(named('valueChanged', 'value-changed')),
+    (error) => error.code === 'host-name' && /event name "value-changed"/.test(error.message)
   );
 });
 
