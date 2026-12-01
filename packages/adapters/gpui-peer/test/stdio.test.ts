@@ -37,6 +37,7 @@ describe('gpui peer: stdio process', () => {
     expect(hello.peer.name).toBe(PEER_NAME);
     expect(hello.bundle.entries).toEqual([
       'base-label-root',
+      'base-text-root',
       'base-button',
       'base-toggle',
       'base-switch-root',
@@ -60,6 +61,42 @@ describe('gpui peer: stdio process', () => {
     expect(kinds().indexOf('session.opened')).toBeLessThan(kinds().indexOf('projection.install'));
     const opened = received.find((message) => message.kind === 'session.opened');
     expect(opened).toMatchObject({ sessionId: 's-1', status: 'ok' });
+  });
+
+  it('installs Base Text as a passive default slot', async () => {
+    const { peer, send, received } = harness();
+    send({
+      ...OPEN,
+      instanceId: 'text-1',
+      prototypeKey: 'base-text-root',
+      props: { size: 'lg', tone: 'muted' },
+    });
+    await peer.idle();
+
+    expect(received.find((message) => message.kind === 'session.opened')).toEqual({
+      kind: 'session.opened',
+      sessionId: 's-1',
+      status: 'ok',
+      diagnostics: [],
+    });
+    const install = received.find((message) => message.kind === 'projection.install');
+    expect(install?.transaction).toMatchObject({
+      template: { kind: 'root', children: [{ kind: 'slot', ref: 'slot-default' }] },
+      slots: { slots: ['slot-default'] },
+      events: { registrations: [] },
+      style: [],
+    });
+    expect(
+      install?.transaction.focus.targets.filter(
+        (target) => target.sequential || target.programmatic
+      )
+    ).toEqual([]);
+    expect(install?.transaction.a11y).toEqual({
+      semanticObjectId: expect.any(String),
+      states: {},
+      actions: {},
+      relations: {},
+    });
   });
 
   it('refuses a prototype the bundle does not carry', async () => {
