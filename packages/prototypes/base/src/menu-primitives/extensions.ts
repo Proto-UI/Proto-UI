@@ -223,6 +223,7 @@ export type MenuExtensionsConfig<ParentCtx extends Record<string, any>> = {
   ) => void;
   useParentCollection?: boolean;
   focusableWhenDisabled?: boolean;
+  parentHandlesSubmenuArrowRight?: boolean;
 };
 
 export type MenuExtensionsProtocol = {
@@ -289,6 +290,7 @@ export function createMenuExtensions<ParentCtx extends Record<string, any>>(
     requestParentClose,
     useParentCollection = false,
     focusableWhenDisabled = true,
+    parentHandlesSubmenuArrowRight = false,
   } = config;
 
   const groupScopeFamily = createAnatomyFamily(`base-${slug}-group-scope`, {
@@ -1018,6 +1020,12 @@ export function createMenuExtensions<ParentCtx extends Record<string, any>>(
     (def.expose.method as (name: string, fn: () => string) => void)('__subOwnerId', () =>
       currentRun ? (readSub(currentRun)?.parentSubId ?? '') : ''
     );
+    if (parentHandlesSubmenuArrowRight) {
+      (def.expose.method as (name: string, fn: () => void) => void)('__enterSubmenu', () => {
+        if (currentRun && focus.focused.get() && !disabled.get())
+          requestSubOpen(currentRun, true, 'arrow-right', 'keyboard', 'first');
+      });
+    }
 
     const sync = (run: RunHandle<MenuSubTriggerProps>) => {
       currentRun = run;
@@ -1067,7 +1075,7 @@ export function createMenuExtensions<ParentCtx extends Record<string, any>>(
           source: `base-${slug}-sub-trigger`,
         });
       }
-      if (event.key === 'ArrowRight') {
+      if (event.key === 'ArrowRight' && !parentHandlesSubmenuArrowRight) {
         event.control.requestDefaultActionPrevention({
           reason: `${slug}.sub-trigger-open`,
           source: `base-${slug}-sub-trigger`,
