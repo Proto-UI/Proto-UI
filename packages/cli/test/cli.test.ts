@@ -853,7 +853,7 @@ describe('@proto.ui/cli', () => {
     expect(config.components.react).toEqual(['shadcn-button']);
   });
 
-  it('restores already-declared exact packages before a default add', async () => {
+  it.each(['npm', 'pnpm'])('restores declared exact packages with %s', async (manager) => {
     const adapter = '@proto.ui/adapter-web-component';
     const prototype = '@proto.ui/prototypes-shadcn';
     const manifest = {
@@ -861,6 +861,7 @@ describe('@proto.ui/cli', () => {
       version: '0.0.0',
       private: true,
       type: 'module',
+      ...(manager === 'pnpm' ? { packageManager: 'pnpm@10.32.1' } : {}),
       dependencies: { [adapter]: cliVersion },
       devDependencies: { [prototype]: cliVersion },
     };
@@ -884,7 +885,7 @@ describe('@proto.ui/cli', () => {
       }
       await fs.writeFile(
         path.join(cwd, '.npmrc'),
-        'offline=true\nignore-scripts=true\naudit=false\nfund=false\n'
+        'offline=true\nignore-scripts=true\naudit=false\nfund=false\nfrozen-lockfile=true\n'
       );
       const packed = spawnSync('npm', ['pack', './adapter', './prototype', '--json'], {
         cwd,
@@ -892,24 +893,56 @@ describe('@proto.ui/cli', () => {
         shell: process.platform === 'win32',
       });
       expect(packed.status, packed.stderr).toBe(0);
-      const packages: Record<string, unknown> = { '': manifest };
-      for (const { name, filename, integrity } of JSON.parse(packed.stdout)) {
-        packages[`node_modules/${name}`] = {
-          version: cliVersion,
-          resolved: `file:${filename}`,
-          integrity,
-          ...(name === prototype ? { dev: true } : {}),
-        };
+      const tarballs = JSON.parse(packed.stdout) as {
+        name: string;
+        filename: string;
+        integrity: string;
+      }[];
+      if (manager === 'pnpm') {
+        const version = { specifier: cliVersion, version: cliVersion };
+        await fs.writeFile(
+          path.join(cwd, 'pnpm-lock.yaml'),
+          JSON.stringify({
+            lockfileVersion: '9.0',
+            settings: { autoInstallPeers: true, excludeLinksFromLockfile: false },
+            importers: {
+              '.': {
+                dependencies: { [adapter]: version },
+                devDependencies: { [prototype]: version },
+              },
+            },
+            packages: Object.fromEntries(
+              tarballs.map(({ name, filename, integrity }) => [
+                `${name}@${cliVersion}`,
+                { resolution: { integrity, tarball: `file:${filename}` } },
+              ])
+            ),
+            snapshots: {
+              [`${adapter}@${cliVersion}`]: {},
+              [`${prototype}@${cliVersion}`]: {},
+            },
+          })
+        );
+      } else {
+        const packages: Record<string, unknown> = { '': manifest };
+        for (const { name, filename, integrity } of tarballs) {
+          packages[`node_modules/${name}`] = {
+            version: cliVersion,
+            resolved: `file:${filename}`,
+            integrity,
+            ...(name === prototype ? { dev: true } : {}),
+          };
+        }
+        await fs.writeFile(
+          path.join(cwd, 'package-lock.json'),
+          JSON.stringify({
+            name: manifest.name,
+            version: manifest.version,
+            lockfileVersion: 3,
+            packages,
+          })
+        );
       }
-      await fs.writeFile(
-        path.join(cwd, 'package-lock.json'),
-        JSON.stringify({
-          name: manifest.name,
-          version: manifest.version,
-          lockfileVersion: 3,
-          packages,
-        })
-      );
       const originalPackage = await fs.readFile(path.join(cwd, 'package.json'), 'utf8');
       expect(runCli(cwd, ['init', '--no-interactive', '--no-styles']).status).toBe(0);
       expect(runCli(cwd, ['add', 'wc', 'shadcn-button', '--no-install']).status).toBe(0);
@@ -930,14 +963,31 @@ describe('@proto.ui/cli', () => {
       expect(consumer.status, consumer.stderr).toBe(0);
       expect(consumer.stdout.trim()).toBe('Button');
 
-      const configPath = path.join(cwd, 'proto-ui/config.json');
-      const config = await fs.readFile(configPath, 'utf8');
       await fs.rm(path.join(cwd, 'node_modules'), { recursive: true });
-      await fs.appendFile(path.join(cwd, '.npmrc'), 'omit=dev\n');
-      const omitted = runCli(cwd, ['add', 'wc', 'shadcn-switch']);
-      expect(omitted.status).toBe(1);
-      expect(omitted.stderr).toContain(`still missing after npm install: ${prototype}`);
-      expect(await fs.readFile(configPath, 'utf8')).toBe(config);
+      if (manager === 'pnpm') {
+        await fs.appendFile(path.join(cwd, '.npmrc'), 'node-linker=pnp\nsymlink=false\n');
+        const installed = spawnSync('pnpm', ['install'], {
+          cwd,
+          encoding: 'utf8',
+          shell: process.platform === 'win32',
+        });
+        expect(installed.status, installed.stderr).toBe(0);
+        await fs.access(path.join(cwd, '.pnp.cjs'));
+        await expect(
+          fs.access(path.join(cwd, 'node_modules', adapter, 'package.json'))
+        ).rejects.toThrow();
+        const result = runCli(cwd, ['add', 'wc', 'shadcn-button']);
+        expect(result.status, result.stderr).toBe(0);
+        expect(result.stdout).not.toContain('restored');
+      } else {
+        const configPath = path.join(cwd, 'proto-ui/config.json');
+        const config = await fs.readFile(configPath, 'utf8');
+        await fs.appendFile(path.join(cwd, '.npmrc'), 'omit=dev\n');
+        const omitted = runCli(cwd, ['add', 'wc', 'shadcn-switch']);
+        expect(omitted.status).toBe(1);
+        expect(omitted.stderr).toContain(`still missing after npm install: ${prototype}`);
+        expect(await fs.readFile(configPath, 'utf8')).toBe(config);
+      }
     } finally {
       await fs.rm(cwd, { recursive: true, force: true });
     }

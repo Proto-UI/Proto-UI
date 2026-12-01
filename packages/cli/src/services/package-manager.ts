@@ -75,19 +75,45 @@ export function installProjectDependencies(pm: PackageManager, cwd: string): voi
   runPackageManager(pm, cwd, ['install']);
 }
 
-function runPackageManager(pm: PackageManager, cwd: string, args: string[]): void {
+export function canRestoreProjectDependencies(pm: PackageManager, cwd: string): boolean {
+  if (process.versions.pnp) return false;
+  if (pm !== 'pnpm') return pm === 'npm';
+
+  // Release admission reads installed metadata from the usual node_modules paths.
+  const get = (key: string) => runPackageManager(pm, cwd, ['config', 'get', key], true);
+  if (
+    get('node-linker') === 'pnp' ||
+    get('symlink') === 'false' ||
+    get('enable-modules-dir') === 'false'
+  ) {
+    return false;
+  }
+  const modulesDir = get('modules-dir');
+  return (
+    modulesDir === 'undefined' || path.resolve(cwd, modulesDir) === path.join(cwd, 'node_modules')
+  );
+}
+
+function runPackageManager(
+  pm: PackageManager,
+  cwd: string,
+  args: string[],
+  capture = false
+): string {
   // Windows: spawnSync needs shell:true to resolve npm/yarn/pnpm via .cmd shims.
   // Node 18.20+ blocks .cmd/.bat under shell:false (CVE-2024-27980 mitigation).
   const isWindows = process.platform === 'win32';
   const result = spawnSync(pm, args, {
     cwd,
-    stdio: 'inherit',
+    stdio: capture ? ['ignore', 'pipe', 'inherit'] : 'inherit',
+    encoding: 'utf8',
     shell: isWindows,
   });
   if (result.error) throw result.error;
   if (result.status !== 0) {
     throw new Error(`${pm} ${args.join(' ')} exited with code ${result.status ?? 'unknown'}`);
   }
+  return result.stdout?.trim() ?? '';
 }
 
 export async function readProjectPackageJson(cwd: string): Promise<Record<string, unknown> | null> {

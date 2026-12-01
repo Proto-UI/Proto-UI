@@ -9,6 +9,7 @@ import {
 } from '../services/project-language.js';
 import {
   assertRequiredProtoUiRelease,
+  canRestoreProjectDependencies,
   detectPackageManager,
   formatInstallCommand,
   hasPackage,
@@ -104,18 +105,19 @@ export async function runAddCommand(argv: string[]): Promise<void> {
     );
   } else if (
     !noInstall &&
-    packageManager === 'npm' &&
-    !process.versions.pnp &&
-    uninstalledDeclarations.length > 0
+    uninstalledDeclarations.length > 0 &&
+    canRestoreProjectDependencies(packageManager, cwd)
   ) {
     installProjectDependencies(packageManager, cwd);
     const unresolved = assertRequiredProtoUiRelease({ ...requiredRelease, afterInstall: true });
     if (unresolved.length > 0) {
       throw new Error(
-        `Required Proto UI packages are still missing after npm install: ${unresolved.join(', ')}.`
+        `Required Proto UI packages are still missing after ${packageManager} install: ${unresolved.join(', ')}.`
       );
     }
-    console.log(`[proto-ui] add: restored ${uninstalledDeclarations.join(', ')} via npm install`);
+    console.log(
+      `[proto-ui] add: restored ${uninstalledDeclarations.join(', ')} via ${packageManager} install`
+    );
   } else if (noInstall && missingPackages.length > 0) {
     console.log('[proto-ui] add: required Proto UI packages are not installed yet:');
     for (const spec of missingInstallSpecs) {
