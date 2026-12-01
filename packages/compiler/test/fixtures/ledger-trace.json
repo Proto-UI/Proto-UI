@@ -1,0 +1,214 @@
+{
+  "about": "One action trace for the settled ledger. Every target runs these steps and must observe exactly this.",
+  "props": {
+    "allowed": "b",
+    "next": "b",
+    "locked": false,
+    "initial": "a"
+  },
+  "steps": [
+    ["snapshot"],
+    ["call", "apply"],
+    [
+      "props",
+      {
+        "next": "z"
+      }
+    ],
+    ["call", "apply"],
+    ["call", "reset"],
+    ["call", "silent"],
+    [
+      "props",
+      {
+        "next": "n"
+      }
+    ],
+    ["call", "bump"],
+    [
+      "props",
+      {
+        "locked": true
+      }
+    ],
+    ["click"],
+    ["call", "guarded"],
+    [
+      "props",
+      {
+        "locked": false,
+        "next": "g"
+      }
+    ],
+    ["click"],
+    [
+      "props",
+      {
+        "next": "h"
+      }
+    ],
+    ["reenter"],
+    ["call", "guarded"],
+    ["snapshot"],
+    ["call", "rename", "r"],
+    ["call", "rename", "r"]
+  ],
+  "expected": [
+    {
+      "value": "a",
+      "count": 0,
+      "text": "a",
+      "tone": "ledger ledger-idle",
+      "disabled": false,
+      "events": []
+    },
+    {
+      "result": ["committed"],
+      "value": "b",
+      "count": 1,
+      "text": "b",
+      "tone": "ledger ledger-idle",
+      "disabled": false,
+      "events": [["changed", "b", "b", 1]]
+    },
+    null,
+    {
+      "result": ["failed", "not-allowed"],
+      "value": "b",
+      "count": 1,
+      "text": "b",
+      "tone": "ledger ledger-idle",
+      "disabled": false,
+      "events": [["changed", "b", "b", 1]]
+    },
+    {
+      "result": ["failed", "never"],
+      "value": "b",
+      "count": 1,
+      "text": "b",
+      "tone": "ledger ledger-idle",
+      "disabled": false,
+      "events": [["changed", "b", "b", 1]]
+    },
+    {
+      "result": ["committed"],
+      "value": "b",
+      "count": 2,
+      "text": "b",
+      "tone": "ledger ledger-idle",
+      "disabled": false,
+      "events": [["changed", "b", "b", 1]]
+    },
+    null,
+    {
+      "result": ["committed"],
+      "value": "b",
+      "count": 3,
+      "text": "b",
+      "tone": "ledger ledger-idle",
+      "disabled": false,
+      "events": [
+        ["changed", "b", "b", 1],
+        ["changed", "n", "b", 3]
+      ]
+    },
+    null,
+    {
+      "value": "b",
+      "count": 3,
+      "text": "b",
+      "tone": "ledger ledger-idle",
+      "disabled": true,
+      "events": [
+        ["changed", "b", "b", 1],
+        ["changed", "n", "b", 3]
+      ]
+    },
+    {
+      "result": ["committed"],
+      "value": "b",
+      "count": 3,
+      "text": "b",
+      "tone": "ledger ledger-idle",
+      "disabled": true,
+      "events": [
+        ["changed", "b", "b", 1],
+        ["changed", "n", "b", 3]
+      ]
+    },
+    null,
+    {
+      "value": "g",
+      "count": 3,
+      "text": "g",
+      "tone": "ledger ledger-idle",
+      "disabled": false,
+      "events": [
+        ["changed", "b", "b", 1],
+        ["changed", "n", "b", 3],
+        ["changed", "g", "g", 3]
+      ]
+    },
+    null,
+    null,
+    {
+      "result": ["committed"],
+      "value": "h",
+      "count": 4,
+      "text": "h",
+      "tone": "ledger ledger-idle",
+      "disabled": false,
+      "events": [
+        ["changed", "b", "b", 1],
+        ["changed", "n", "b", 3],
+        ["changed", "g", "g", 3],
+        ["changed", "h", "h", 3],
+        ["nested", "queued", 3]
+      ]
+    },
+    {
+      "value": "h",
+      "count": 4,
+      "text": "h",
+      "tone": "ledger ledger-idle",
+      "disabled": false,
+      "events": [
+        ["changed", "b", "b", 1],
+        ["changed", "n", "b", 3],
+        ["changed", "g", "g", 3],
+        ["changed", "h", "h", 3],
+        ["nested", "queued", 3]
+      ]
+    },
+    {
+      "result": ["committed"],
+      "value": "r",
+      "count": 4,
+      "text": "r",
+      "tone": "ledger ledger-renamed",
+      "disabled": false,
+      "events": [
+        ["changed", "b", "b", 1],
+        ["changed", "n", "b", 3],
+        ["changed", "g", "g", 3],
+        ["changed", "h", "h", 3],
+        ["nested", "queued", 3]
+      ]
+    },
+    {
+      "result": ["committed"],
+      "value": "r",
+      "count": 4,
+      "text": "r",
+      "tone": "ledger ledger-renamed",
+      "disabled": false,
+      "events": [
+        ["changed", "b", "b", 1],
+        ["changed", "n", "b", 3],
+        ["changed", "g", "g", 3],
+        ["changed", "h", "h", 3],
+        ["nested", "queued", 3]
+      ]
+    }
+  ]
+}

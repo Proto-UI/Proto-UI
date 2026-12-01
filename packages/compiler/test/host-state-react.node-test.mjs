@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { copyFile, mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -10,6 +10,10 @@ import { chromium } from 'playwright-core';
 import ts from 'typescript';
 import { emitReact } from '@proto.ui/compiler/targets/react';
 import { settledLedger } from './fixtures/backend-programs.ts';
+
+const trace = JSON.parse(
+  await readFile(new URL('./fixtures/ledger-trace.json', import.meta.url), 'utf8')
+);
 
 const require = createRequire(import.meta.url);
 const compiler = fileURLToPath(new URL('../', import.meta.url));
@@ -64,7 +68,7 @@ test('host-state segments publish, fail and deliver like the reference lowering 
     bundle: true,
     write: false,
     jsx: 'automatic',
-    define: { 'process.env.NODE_ENV': '"development"' },
+    define: { 'process.env.NODE_ENV': '"development"', LEDGER_PROPS: JSON.stringify(trace.props) },
   });
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
@@ -74,30 +78,9 @@ test('host-state segments publish, fail and deliver like the reference lowering 
   await page.setContent('<main id="app"></main>');
   await page.addScriptTag({ content: bundle.outputFiles[0].text });
 
-  const steps = [
-    ['snapshot'],
-    ['call', 'apply'], // both writes publish, then the event reads them
-    ['props', { next: 'z' }],
-    ['call', 'apply'], // the failure discards both writes
-    ['call', 'reset'], // always fails
-    ['call', 'silent'], // a write without an effect
-    ['props', { next: 'n' }],
-    ['call', 'bump'], // the caller emits what its helper wrote
-    ['props', { locked: true }],
-    ['click'], // a disabled control dispatches nothing
-    ['call', 'guarded'], // early return
-    ['props', { locked: false, next: 'g' }],
-    ['click'],
-    ['props', { next: 'h' }],
-    ['reenter'],
-    ['call', 'guarded'], // a listener dispatches again while the effect is delivered
-    ['snapshot'],
-    ['call', 'rename', 'r'], // a host argument and a composite field
-    ['call', 'rename', 'r'], // the same value again
-  ];
   const run = async (name) => {
     const seen = [];
-    for (const [kind, argument, extra] of steps) {
+    for (const [kind, argument, extra] of trace.steps) {
       seen.push(
         await page.evaluate(
           ([name, kind, argument, extra]) => {
@@ -111,7 +94,8 @@ test('host-state segments publish, fail and deliver like the reference lowering 
         )
       );
     }
-    return seen;
+    // Every target reports its observations as JSON, which has no undefined.
+    return JSON.parse(JSON.stringify(seen));
   };
   // Props are shared, so each lowering runs the whole trace from a fresh page.
   const optimizedTrace = await run('optimized');
@@ -119,31 +103,9 @@ test('host-state segments publish, fail and deliver like the reference lowering 
   await page.setContent('<main id="app"></main>');
   await page.addScriptTag({ content: bundle.outputFiles[0].text });
   const referenceTrace = await run('reference');
-  assert.deepEqual(optimizedTrace, referenceTrace);
-
-  // The trace itself, so two lowerings that agree on a wrong answer still fail.
-  const at = (index) => optimizedTrace[index];
-  assert.deepEqual([at(0).value, at(0).count, at(0).text], ['a', 0, 'a']);
-  assert.deepEqual(at(1).result, ['committed']);
-  assert.deepEqual(at(1).events, [['changed', 'b', 'b', 1]]);
-  assert.deepEqual(at(3).result, ['failed', 'not-allowed']);
-  assert.deepEqual([at(3).value, at(3).count, at(3).events.length], ['b', 1, 1]);
-  assert.deepEqual(at(4).result, ['failed', 'never']);
-  assert.deepEqual([at(5).result, at(5).count], [['committed'], 2]);
-  assert.deepEqual(at(7).events[1], ['changed', 'n', 'b', 3]);
-  assert.deepEqual([at(9).value, at(9).disabled, at(9).events.length], ['b', true, 2]);
-  assert.deepEqual(at(10).result, ['committed']);
-  assert.deepEqual([at(12).value, at(12).text], ['g', 'g']);
-  // The nested action waits for the effect being delivered, then publishes.
-  assert.deepEqual(at(15).events.slice(-2), [
-    ['changed', 'h', 'h', 3],
-    ['nested', 'queued', 3],
-  ]);
-  assert.deepEqual([at(16).value, at(16).count, at(16).tone], ['h', 4, 'ledger ledger-idle']);
-  assert.deepEqual(
-    [at(17).result, at(17).text, at(17).tone],
-    [['committed'], 'r', 'ledger ledger-renamed']
-  );
-  assert.deepEqual(at(18), at(17));
+  // The stated trace is shared by every target, so two lowerings that agree on a
+  // wrong answer still fail.
+  assert.deepEqual(referenceTrace, trace.expected);
+  assert.deepEqual(optimizedTrace, trace.expected);
   assert.deepEqual(errors, []);
 });
