@@ -1,0 +1,25 @@
+import Vue, { type CreateElement } from 'vue';
+import { PropTaskPolicies } from './PropTaskPolicies';
+import { taskPolicyTrace } from './task-policy-trace';
+
+const app = new Vue({
+  data: () => ({ stamp: 'one', key: 0 }),
+  render(h: CreateElement) {
+    return h(PropTaskPolicies, {
+      ref: 'policy',
+      key: this.key,
+      props: { stamp: this.stamp },
+    });
+  },
+});
+app.$mount(document.querySelector('#app')!.appendChild(document.createElement('div')));
+Object.assign(window, {
+  taskPolicyTrace: taskPolicyTrace(
+    async (stamp, key) => {
+      app.stamp = stamp;
+      app.key = key;
+      await Vue.nextTick();
+    },
+    () => (app.$refs.policy as InstanceType<typeof PropTaskPolicies>).handle
+  ),
+});
