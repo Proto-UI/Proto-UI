@@ -21,13 +21,11 @@ import {
 import { createExposeStateWebNameMap } from './utils';
 
 type Binding = {
-  key: string;
   source: ExposeStateExternalHandle<unknown>;
   off?: () => void;
   attr?: string;
   cssVar?: string;
   kind?: StateSpec['kind'];
-  stateId?: string;
 };
 
 type ProjectionValue = { value: string | null; priority: string };
@@ -129,9 +127,7 @@ export class ExposeStateWebModuleImpl extends ModuleBase {
       if (!this.isCurrent(generation)) return;
 
       const binding: Binding = {
-        key,
         source: value,
-        stateId,
         kind: spec.kind,
         attr: this.allowAttrForKind(spec.kind, mode) ? mapping.dataAttr : undefined,
         cssVar: spec.kind === 'number.list' ? undefined : mapping.cssVar,

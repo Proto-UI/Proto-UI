@@ -63,7 +63,6 @@ type Tracker = {
 };
 type Lease = {
   target: HTMLElement;
-  connection: AvailableSpaceHostConnection;
   tracker: Tracker;
   disposed: boolean;
   revision: number;
@@ -197,7 +196,6 @@ export function createWebAvailableSpaceHost(
       let targetObserver: ResizeObserver | null = null;
       const lease: Lease = {
         target,
-        connection,
         original,
         layout: createWebAvailableLayout(target),
         layoutFrame: connection.layout,
