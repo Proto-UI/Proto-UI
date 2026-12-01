@@ -11,6 +11,7 @@ export {
   dispatchAction,
   finishAction,
   observeNativeAction,
+  sendSignal,
   type ActionDispatch,
   type ActionResult,
   type ActionSource,

@@ -21,6 +21,7 @@ const source: SourceSpan = {
 const bind = (id: string, type: ValueType, name = id): Binding => ({ id, name, type, source });
 const text = (value: string): Value => ({ kind: 'text', value });
 const number = (bits: string): Value => ({ kind: 'number', bits });
+const tokens = (...values: string[]): Value => ({ kind: 'tokens', values });
 const ref = (kind: 'prop' | 'state' | 'capture' | 'local', id: string): Value => ({ kind, id });
 const call = (fn: string, ...args: Value[]): Value => ({ kind: 'call', fn, args });
 const binary = (op: 'add' | 'multiply' | 'concat' | 'equal', left: Value, right: Value): Value => ({
@@ -240,6 +241,111 @@ export function controlledSelection(): ComponentIR {
       ),
     ],
     view: { ...textView('button', 'label'), disabled: 'locked', activate: 'activate' },
+  };
+}
+
+/**
+ * Synchronous segments in the shapes a compile-time transaction has to settle:
+ * a failure that can follow writes, a helper that shares its caller's segment,
+ * a segment that always fails, one that only writes, and an early return.
+ * `shadow` is written and read by actions and never displayed.
+ */
+export function settledLedger(): ComponentIR {
+  const one = number('3ff0000000000000');
+  const write = (target: string, value: Value): Instruction => ({ kind: 'write', target, value, source });
+  const emit = (value: Value): Instruction => ({ kind: 'emit', target: 'changed', value, source });
+  const counted = write('count', binary('add', call('currentCount'), one));
+  return {
+    version: 5,
+    id: 'settled-ledger',
+    externs: [],
+    created: [],
+    tasks: [],
+    keys: [],
+    consumes: [],
+    provides: [],
+    components: [],
+    types: [],
+    name: 'Ledger',
+    source,
+    props: [bind('allowed', 'text'), bind('next', 'text'), bind('locked', 'bool'), bind('initial', 'text')],
+    fields: [
+      { kind: 'state', binding: bind('value', 'text'), init: 'initialValue' },
+      { kind: 'state', binding: bind('count', 'number'), init: 'zero' },
+      { kind: 'state', binding: bind('shadow', 'text'), init: 'emptyShadow' },
+      { kind: 'state', binding: bind('tone', 'tokens'), init: 'idleTone' },
+    ],
+    signals: [bind('changed', 'text')],
+    projections: [
+      { name: 'value', fn: 'currentValue' },
+      { name: 'count', fn: 'currentCount' },
+    ],
+    actions: [
+      { name: 'apply', fn: 'apply' },
+      { name: 'bump', fn: 'bump' },
+      { name: 'reset', fn: 'reset' },
+      { name: 'silent', fn: 'silent' },
+      { name: 'guarded', fn: 'guarded' },
+      { name: 'rename', fn: 'rename' },
+    ],
+    behaviors: [
+      read('idleTone', 'tokens', [], tokens('ledger', 'ledger-idle'), 'init'),
+      read('currentTone', 'tokens', ['tone'], ref('state', 'tone')),
+      // A host argument enters the segment, and a composite field is published.
+      behavior(
+        'rename',
+        'unit',
+        'action',
+        [],
+        [
+          block('entry', ret(), [
+            write('value', ref('local', 'label')),
+            write('tone', tokens('ledger', 'ledger-renamed')),
+          ]),
+        ],
+        [bind('label', 'text')]
+      ),
+      read('initialValue', 'text', ['initial'], ref('prop', 'initial'), 'init'),
+      read('zero', 'number', [], number('0000000000000000'), 'init'),
+      read('emptyShadow', 'text', [], text(''), 'init'),
+      read('currentValue', 'text', ['value'], ref('state', 'value')),
+      read('currentCount', 'number', ['count'], ref('state', 'count')),
+      read('isLocked', 'bool', ['locked'], ref('prop', 'locked')),
+      // The failure follows both writes, so neither may be published before it is ruled out.
+      behavior('apply', 'unit', 'action', ['next', 'allowed', 'value', 'count'], [
+        block('entry', branch(binary('equal', ref('prop', 'next'), ref('prop', 'allowed')), 'ok', 'reject'), [
+          write('value', ref('prop', 'next')),
+          counted,
+        ]),
+        block('ok', ret(), [emit(call('currentValue'))]),
+        block('reject', { kind: 'fail', reason: 'not-allowed', source }),
+      ]),
+      behavior('note', 'unit', 'action', ['count'], [block('entry', ret(), [write('shadow', ref('local', 'noted')), counted])], [
+        bind('noted', 'text'),
+      ]),
+      // The caller reads what its helper wrote in the same segment.
+      behavior('bump', 'unit', 'action', ['next', 'count', 'shadow'], [
+        block('entry', ret(), [
+          { kind: 'invoke', fn: 'note', args: [ref('prop', 'next')], source },
+          emit(ref('state', 'shadow')),
+        ]),
+      ]),
+      behavior('reset', 'unit', 'action', [], [
+        block('entry', { kind: 'fail', reason: 'never', source }, [write('value', text('never'))]),
+      ]),
+      behavior('silent', 'unit', 'action', ['count'], [block('entry', ret(), [counted])]),
+      behavior('guarded', 'unit', 'action', ['locked', 'next'], [
+        block('entry', branch(call('isLocked'), 'skip', 'go')),
+        block('skip', ret()),
+        block('go', ret(), [write('value', ref('prop', 'next')), emit(ref('prop', 'next'))]),
+      ]),
+    ],
+    view: {
+      ...textView('button', 'currentValue'),
+      style: 'currentTone',
+      disabled: 'isLocked',
+      activate: 'guarded',
+    },
   };
 }
 
