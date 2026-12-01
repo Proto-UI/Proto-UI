@@ -327,6 +327,7 @@ implementations:
       - Structuring recovers early return, presence and match from the CFG. React output for an authored chip and a controlled toggle has no labeled block and renders the same markup as the reference lowering.
       - Each of the five target descriptions realizes every capability and gives a reason exactly when a realization is not native.
       - A signal takes its host's event spelling from the target description, and two signals that meet under one spelling are refused.
+      - Vue 2.6.14 invokes an authored $emit action through the handle, delivers the native event, and reads and updates state with Vue-reserved instance names.
       - One analysis reports reached behaviors with their read, write and effect sets through callees. The TypeScript printers read it; the Rust generator still derives the same facts itself.
       - Segment resolution settles synchronous actions at compile time. It stages writes when failure or ordered operand preparation requires working copies, and places single effects or contiguous terminal groups after publication.
       - This entry covers these parts of CASE-NATIVE only. Host state, the size, allocation and update measurements and the handwritten baselines are not implemented, and no generated-consumer route is marked passing.

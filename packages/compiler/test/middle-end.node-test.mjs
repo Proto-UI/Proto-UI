@@ -7,6 +7,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import test from 'node:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import ts from 'typescript';
+import Vue2 from 'vue2';
 import { createProtoProgram } from '@proto.ui/compiler/frontend';
 import {
   analyzeBody,
@@ -696,4 +698,94 @@ test('a signal takes the event spelling of its host, and two signals cannot shar
     () => emitWebComponents(named('valueChanged', 'valuechanged')),
     (error) => error.code === 'host-name' && /event name "valuechanged"/.test(error.message)
   );
+});
+
+function constructVue2(ir) {
+  const { outputText } = ts.transpileModule(emitVue2(ir), {
+    compilerOptions: {
+      target: ts.ScriptTarget.ES2022,
+      module: ts.ModuleKind.CommonJS,
+      esModuleInterop: true,
+    },
+  });
+  const module = { exports: {} };
+  new Function('require', 'module', 'exports', outputText)(
+    (name) => (name === 'vue' ? Vue2 : require(name)),
+    module,
+    module.exports
+  );
+  return new module.exports.Panel();
+}
+
+test('Vue 2 action aliases stay on the handle without replacing native events', async (t) => {
+  for (const alias of ['shadow', '$emit']) {
+    await t.test(alias, async (t) => {
+      const { ir } = await produce(
+        t,
+        `
+        import { definePrototype } from '@proto.ui/core/authoring';
+        export default definePrototype({ name: 'panel', setup(def) {
+          const shadowed = def.state.define<boolean>('shadowed', { initialize: () => false });
+          const normal = def.state.define<boolean>('normal', { initialize: () => false });
+          const requested = def.expose.event<string>('requested');
+          const trap = def.action('trap', run => { run.set(shadowed, true); });
+          const ordinary = def.action('ordinary', run => { run.set(normal, true); });
+          const publish = def.action('publish', run => { run.emit(requested, 'native request'); });
+          def.expose.action(${JSON.stringify(alias)}, trap);
+          def.expose.action('member_$emit', ordinary);
+          def.expose.action('publish', publish);
+          def.expose.state('shadowed', shadowed);
+          def.expose.state('normal', normal);
+          return view => view.el('span', {}, []);
+        } });
+      `
+      );
+      assert.equal(Vue2.version, '2.6.14');
+      const vm = constructVue2(ir);
+      t.after(() => vm.$destroy());
+      const events = [];
+      vm.$on('requested', (value) => events.push(value));
+      assert.equal(vm.handle.publish().status, 'committed');
+      assert.deepEqual(events, ['native request']);
+      assert.equal(vm.$emit, Vue2.prototype.$emit);
+      assert.equal(vm.handle.shadowed, false);
+      assert.equal(vm.member_$emit().status, 'committed');
+      assert.equal(vm.handle.normal, true);
+      assert.equal(vm.handle[alias]().status, 'committed');
+      assert.equal(vm.handle.shadowed, true);
+    });
+  }
+});
+
+test('Vue 2 proxies reserved state names and runs a hidden creation action without taking its native name', async (t) => {
+  const { ir } = await produce(
+    t,
+    `
+    import { definePrototype } from '@proto.ui/core/authoring';
+    export default definePrototype({ name: 'panel', setup(def) {
+      const ready = def.state.define<boolean>('_watchers', { initialize: () => false });
+      const count = def.state.define<number>('$count', { initialize: () => 0 });
+      const label = def.state.define<string>('constructor', { initialize: () => 'ready' });
+      const created = def.action('$off', run => {
+        run.set(ready, true);
+        run.set(count, 1);
+      });
+      def.lifecycle.onCreated(created);
+      def.expose.state('ready', ready);
+      def.expose.state('count', count);
+      def.expose.state('label', label);
+      return view => view.el('span', {}, []);
+    } });
+  `
+  );
+  const vm = constructVue2(ir);
+  t.after(() => vm.$destroy());
+  assert.equal(vm.$off, Vue2.prototype.$off);
+  assert.equal(vm.constructor, Object.getPrototypeOf(vm).constructor);
+  assert.equal(vm.handle.ready, false);
+  assert.equal(vm.handle.count, 0);
+  assert.equal(vm.handle.label, 'ready');
+  vm.$mount();
+  assert.equal(vm.handle.ready, true);
+  assert.equal(vm.handle.count, 1);
 });
