@@ -254,16 +254,28 @@ export const PRODUCTION_BROWSER_SUITES = Object.freeze([
 export const LIQUID_ELEVATION_PRODUCTION_SUITE =
   'apps/www/src/content/docs/zh-cn/liquid-elevation-control.browser.test.ts';
 
-// Each production browser suite runs in the consolidated ci-production-suites
-// Nightly workflow. Search uses its Pagefind runner, and elevation has a job
-// for its isolated prebuilt experiment and evidence.
+export const PRODUCTION_BOOTSTRAP_NAVBAR_SUITE =
+  'apps/www/src/content/docs/zh-cn/bootstrap-navbar.browser.test.ts';
+
+export const OPT_IN_PRODUCTION_BROWSER_OWNERS = Object.freeze({
+  'apps/www/src/content/docs/zh-cn/demo-liquid-glass-state-controls.browser.test.ts':
+    '.github/workflows/ci-liquid-state-controls.yml',
+  'apps/www/src/content/docs/zh-cn/demo-liquid-glass-prominent-tint.browser.test.ts':
+    '.github/workflows/ci-prominent-tint.yml',
+});
+
+// Production suites are owned by the default cycle, the Search runner, or an
+// explicit opt-in workflow. All remain excluded from the shared-dev inventory.
 export const PRODUCTION_BROWSER_OWNERS = Object.freeze(
   Object.fromEntries(
     PRODUCTION_BROWSER_SUITES.map((suite) => [
       suite,
       suite === 'apps/www/src/content/docs/zh-cn/site-search-production.browser.test.ts'
         ? 'apps/www/scripts/run-search-production-evidence.mjs'
-        : '.github/workflows/ci-production-suites.yml',
+        : suite === PRODUCTION_BOOTSTRAP_NAVBAR_SUITE
+          ? '.github/workflows/ci-bootstrap-navbar.yml'
+          : (OPT_IN_PRODUCTION_BROWSER_OWNERS[suite] ??
+            '.github/workflows/ci-production-suites.yml'),
     ])
   )
 );

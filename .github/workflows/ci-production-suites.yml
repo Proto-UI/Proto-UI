@@ -49,6 +49,13 @@ jobs:
       - name: Install locked workspace dependencies
         run: corepack pnpm@10.32.1 install --frozen-lockfile --ignore-scripts
 
+      - name: Select runner-provided Chrome
+        run: |
+          CHROME=$(command -v google-chrome || command -v chromium || command -v chromium-browser)
+          test -x "$CHROME"
+          "$CHROME" --version
+          echo "CHROME_PATH=$CHROME" >> "$GITHUB_ENV"
+
       - name: Disable Astro dev toolbar for clean browser captures
         run: corepack pnpm@10.32.1 --filter apps-www exec astro preferences disable devToolbar
 
@@ -123,6 +130,9 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+  production-bootstrap-navbar:
+    uses: ./.github/workflows/ci-bootstrap-navbar.yml
+
   production-search:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -138,6 +148,13 @@ jobs:
 
       - name: Install locked workspace dependencies
         run: corepack pnpm@10.32.1 install --frozen-lockfile --ignore-scripts
+
+      - name: Select runner-provided Chrome
+        run: |
+          CHROME=$(command -v google-chrome || command -v chromium || command -v chromium-browser)
+          test -x "$CHROME"
+          "$CHROME" --version
+          echo "CHROME_PATH=$CHROME" >> "$GITHUB_ENV"
 
       - name: Build production documentation site with Pagefind index
         run: corepack pnpm@10.32.1 docs:build
