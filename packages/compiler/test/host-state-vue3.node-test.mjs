@@ -10,6 +10,7 @@ import { chromium } from 'playwright-core';
 import ts from 'typescript';
 import { emitVue3 } from '@proto.ui/compiler/targets/vue3';
 import { assertAuthoredBadge } from './fixtures/authored-badge-host.mjs';
+import { assertAuthoredToggle } from './fixtures/authored-toggle-host.mjs';
 import { authoredBadgeSource, authoredSource } from './fixtures/authoring-source.mjs';
 import { controlledSelection, resumedFailure, settledLedger } from './fixtures/backend-programs.ts';
 
@@ -106,6 +107,9 @@ test('Vue 3 prints resolved segments on refs and observes the shared ledger trac
   await page.addScriptTag({ content: bundle.outputFiles[0].text });
   await t.test('Vue 3 renders the authored Badge and exposes reactive projections', () =>
     assertAuthoredBadge(page)
+  );
+  await t.test('Vue 3 separates authored Toggle requests from owner and local commits', () =>
+    assertAuthoredToggle(page)
   );
   const seen = [];
   for (const [kind, argument, extra] of trace.steps) {

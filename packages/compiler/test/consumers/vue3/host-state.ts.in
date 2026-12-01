@@ -1,6 +1,7 @@
 import { createApp, defineComponent, h, nextTick, ref, shallowRef } from 'vue';
 import { DisposedInstanceError } from '@proto.ui/compiler/support/actions';
 import { AuthoringBadge, type AuthoringBadgeHandle } from './AuthoringBadge';
+import { ControlledToggle, type ControlledToggleHandle } from './ControlledToggle';
 import { Ledger, type LedgerHandle } from './Ledger';
 
 type Action = 'apply' | 'bump' | 'reset' | 'silent' | 'guarded';
@@ -10,6 +11,12 @@ const handle = ref<LedgerHandle | null>(null);
 const hidden = ref(false);
 const badge = ref<AuthoringBadgeHandle | null>(null);
 const badgeProps = shallowRef<{ label?: string; tone?: string }>({});
+const controlledToggle = ref<ControlledToggleHandle | null>(null);
+const localToggle = ref<ControlledToggleHandle | null>(null);
+const controlledInputs = shallowRef({ active: false, disabled: false });
+const defaultActive = ref(true);
+const controlledRequests: Array<[boolean, boolean]> = [];
+const localRequests: Array<[boolean, boolean]> = [];
 const events: unknown[][] = [];
 let reenter = false;
 
@@ -33,6 +40,24 @@ const App = defineComponent({
             events.push(['nested', nested.status, current.count]);
           },
         }),
+        h('section', { id: 'controlled-toggle' }, [
+          h(ControlledToggle, {
+            ref: controlledToggle,
+            ...controlledInputs.value,
+            onActiveChange: ({ active }: { readonly active: boolean }) => {
+              controlledRequests.push([active, controlledToggle.value!.active]);
+            },
+          }),
+        ]),
+        h('section', { id: 'local-toggle' }, [
+          h(ControlledToggle, {
+            ref: localToggle,
+            defaultActive: defaultActive.value,
+            onActiveChange: ({ active }: { readonly active: boolean }) => {
+              localRequests.push([active, localToggle.value!.active]);
+            },
+          }),
+        ]),
       ]);
   },
 });
@@ -84,6 +109,23 @@ function observe(result?: unknown[]) {
 }
 
 const trace = {
+  toggle: {
+    async publishControlled(active: boolean, disabled: boolean) {
+      controlledInputs.value = { active, disabled };
+      await nextTick();
+    },
+    async publishDefault(value: boolean) {
+      defaultActive.value = value;
+      await nextTick();
+    },
+    snapshot() {
+      const { active, disabled } = controlledToggle.value!;
+      return {
+        controlled: { active, disabled, requests: controlledRequests },
+        local: { active: localToggle.value!.active, requests: localRequests },
+      };
+    },
+  },
   lifetime,
   authoredBadgeProjection: () => [badge.value!.label, badge.value!.tone],
   async updateAuthoredBadge(label: string, tone: string) {
