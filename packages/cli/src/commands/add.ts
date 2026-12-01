@@ -81,7 +81,8 @@ export async function runAddCommand(argv: string[]): Promise<void> {
     requestedLanguage: options.language,
   });
 
-  const packageManager = await detectPackageManager(cwd);
+  const noInstall = options.install === false || options['no-install'] === true;
+  const packageManager = await detectPackageManager(cwd, { noInstall });
   const requiredPackages = [adapter.packageName, componentEntry.packageName].filter(
     (pkg, index, list) => list.indexOf(pkg) === index
   );
@@ -94,7 +95,6 @@ export async function runAddCommand(argv: string[]): Promise<void> {
   const uninstalledDeclarations = assertRequiredProtoUiRelease(requiredRelease);
   ensureRuntimePackages({ adapter, projectPkg, packageManager });
 
-  const noInstall = options.install === false || options['no-install'] === true;
   const missingPackages = requiredPackages.filter((pkg) => !hasPackage(projectPkg, pkg));
   const missingInstallSpecs = missingPackages.map((pkg) => toExactProtoUiInstallSpec(pkg));
   const verifyInstalledRelease = async () => {
