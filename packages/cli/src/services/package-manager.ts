@@ -55,13 +55,10 @@ export function installPackages(
 ): void {
   if (packages.length === 0) return;
 
-  let cmd = 'npm';
   let args: string[];
   if (pm === 'pnpm') {
-    cmd = 'pnpm';
     args = ['add', ...(dev ? ['-D'] : []), ...(exact ? ['--save-exact'] : []), ...packages];
   } else if (pm === 'yarn') {
-    cmd = 'yarn';
     args = ['add', ...(dev ? ['-D'] : []), ...(exact ? ['--exact'] : []), ...packages];
   } else {
     args = [
@@ -71,18 +68,25 @@ export function installPackages(
       ...packages,
     ];
   }
+  runPackageManager(pm, cwd, args);
+}
 
+export function installProjectDependencies(pm: PackageManager, cwd: string): void {
+  runPackageManager(pm, cwd, ['install']);
+}
+
+function runPackageManager(pm: PackageManager, cwd: string, args: string[]): void {
   // Windows: spawnSync needs shell:true to resolve npm/yarn/pnpm via .cmd shims.
   // Node 18.20+ blocks .cmd/.bat under shell:false (CVE-2024-27980 mitigation).
   const isWindows = process.platform === 'win32';
-  const result = spawnSync(cmd, args, {
+  const result = spawnSync(pm, args, {
     cwd,
     stdio: 'inherit',
     shell: isWindows,
   });
   if (result.error) throw result.error;
   if (result.status !== 0) {
-    throw new Error(`${cmd} ${args.join(' ')} exited with code ${result.status ?? 'unknown'}`);
+    throw new Error(`${pm} ${args.join(' ')} exited with code ${result.status ?? 'unknown'}`);
   }
 }
 
@@ -116,7 +120,7 @@ const dependencyFields = [
   'optionalDependencies',
 ] as const;
 
-/** Read-only admission before add installs packages or changes project files.
+/** Read-only release admission for add. Returns declared packages still missing.
  * Exact declarations may precede the project's first install. Local sources and
  * npm aliases additionally need installed identity; their spec alone cannot
  * prove that the package under the official name belongs to this release.
@@ -126,14 +130,17 @@ export function assertRequiredProtoUiRelease({
   projectPkg,
   requiredPackages,
   packageManager,
+  afterInstall = false,
 }: {
   cwd: string;
   projectPkg: Record<string, unknown>;
   requiredPackages: readonly string[];
   packageManager: PackageManager;
-}): void {
+  afterInstall?: boolean;
+}): string[] {
   const issues: string[] = [];
   const affected = new Set<string>();
+  const uninstalledDeclarations: string[] = [];
 
   for (const packageName of new Set(requiredPackages)) {
     if (!packageName.startsWith('@proto.ui/')) continue;
@@ -192,6 +199,8 @@ export function assertRequiredProtoUiRelease({
         }
       } else if (requiresInstalledIdentity) {
         report('local source or npm alias has no installed package identity to verify');
+      } else {
+        uninstalledDeclarations.push(packageName);
       }
     } catch {
       report('installed package metadata is unreadable or invalid');
@@ -208,7 +217,9 @@ export function assertRequiredProtoUiRelease({
       `Proto UI release mismatch: this CLI requires ${CLI_RELEASE_VERSION}.\n` +
         issues.map((issue) => `  - ${issue}`).join('\n') +
         `\nAlign required packages with "${command}" and remove conflicting declarations from other dependency sections before retrying.` +
-        '\nLocal sources and npm aliases must already resolve to the expected official package name and exact version. No project files were changed.'
+        '\nLocal sources and npm aliases must already resolve to the expected official package name and exact version.' +
+        (afterInstall ? '' : ' No project files were changed.')
     );
   }
+  return uninstalledDeclarations;
 }

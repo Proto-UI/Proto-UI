@@ -853,6 +853,96 @@ describe('@proto.ui/cli', () => {
     expect(config.components.react).toEqual(['shadcn-button']);
   });
 
+  it('restores already-declared exact packages before a default add', async () => {
+    const adapter = '@proto.ui/adapter-web-component';
+    const prototype = '@proto.ui/prototypes-shadcn';
+    const manifest = {
+      name: 'pui-cli-add-exact',
+      version: '0.0.0',
+      private: true,
+      type: 'module',
+      dependencies: { [adapter]: cliVersion },
+      devDependencies: { [prototype]: cliVersion },
+    };
+    const cwd = await createTempProject(manifest.name, manifest);
+    try {
+      for (const [dir, name, exports, source] of [
+        ['adapter', adapter, './index.js', 'export const AdaptToWebComponent = (value) => value;'],
+        [
+          'prototype',
+          prototype,
+          { './button': './index.js' },
+          'export const shadcnButton = "Button";',
+        ],
+      ] as const) {
+        await fs.mkdir(path.join(cwd, dir));
+        await fs.writeFile(path.join(cwd, dir, 'index.js'), source);
+        await fs.writeFile(
+          path.join(cwd, dir, 'package.json'),
+          JSON.stringify({ name, version: cliVersion, type: 'module', exports })
+        );
+      }
+      await fs.writeFile(
+        path.join(cwd, '.npmrc'),
+        'offline=true\nignore-scripts=true\naudit=false\nfund=false\n'
+      );
+      const packed = spawnSync('npm', ['pack', './adapter', './prototype', '--json'], {
+        cwd,
+        encoding: 'utf8',
+        shell: process.platform === 'win32',
+      });
+      expect(packed.status, packed.stderr).toBe(0);
+      const packages: Record<string, unknown> = { '': manifest };
+      for (const { name, filename, integrity } of JSON.parse(packed.stdout)) {
+        packages[`node_modules/${name}`] = {
+          version: cliVersion,
+          resolved: `file:${filename}`,
+          integrity,
+          ...(name === prototype ? { dev: true } : {}),
+        };
+      }
+      await fs.writeFile(
+        path.join(cwd, 'package-lock.json'),
+        JSON.stringify({
+          name: manifest.name,
+          version: manifest.version,
+          lockfileVersion: 3,
+          packages,
+        })
+      );
+      const originalPackage = await fs.readFile(path.join(cwd, 'package.json'), 'utf8');
+      expect(runCli(cwd, ['init', '--no-interactive', '--no-styles']).status).toBe(0);
+      expect(runCli(cwd, ['add', 'wc', 'shadcn-button', '--no-install']).status).toBe(0);
+      await expect(fs.access(path.join(cwd, 'node_modules'))).rejects.toThrow();
+
+      const result = runCli(cwd, ['add', 'wc', 'shadcn-button']);
+      expect(result.status, result.stderr).toBe(0);
+      expect(await fs.readFile(path.join(cwd, 'package.json'), 'utf8')).toBe(originalPackage);
+      const consumer = spawnSync(
+        'node',
+        [
+          '--input-type=module',
+          '--eval',
+          "import { ShadcnButtonElement } from './proto-ui/components/index.js'; console.log(ShadcnButtonElement);",
+        ],
+        { cwd, encoding: 'utf8' }
+      );
+      expect(consumer.status, consumer.stderr).toBe(0);
+      expect(consumer.stdout.trim()).toBe('Button');
+
+      const configPath = path.join(cwd, 'proto-ui/config.json');
+      const config = await fs.readFile(configPath, 'utf8');
+      await fs.rm(path.join(cwd, 'node_modules'), { recursive: true });
+      await fs.appendFile(path.join(cwd, '.npmrc'), 'omit=dev\n');
+      const omitted = runCli(cwd, ['add', 'wc', 'shadcn-switch']);
+      expect(omitted.status).toBe(1);
+      expect(omitted.stderr).toContain(`still missing after npm install: ${prototype}`);
+      expect(await fs.readFile(configPath, 'utf8')).toBe(config);
+    } finally {
+      await fs.rm(cwd, { recursive: true, force: true });
+    }
+  });
+
   it.each([{ flags: [] }, { flags: ['--no-install'] }])(
     'rejects an existing conflicting release before any consumer mutation with flags $flags',
     async ({ flags }) => {

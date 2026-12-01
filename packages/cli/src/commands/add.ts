@@ -13,6 +13,7 @@ import {
   formatInstallCommand,
   hasPackage,
   installPackages,
+  installProjectDependencies,
   readProjectPackageJson,
   toExactProtoUiInstallSpec,
 } from '../services/package-manager.js';
@@ -83,7 +84,13 @@ export async function runAddCommand(argv: string[]): Promise<void> {
   const requiredPackages = [adapter.packageName, componentEntry.packageName].filter(
     (pkg, index, list) => list.indexOf(pkg) === index
   );
-  assertRequiredProtoUiRelease({ cwd, projectPkg, requiredPackages, packageManager });
+  const requiredRelease = {
+    cwd,
+    projectPkg,
+    requiredPackages,
+    packageManager,
+  };
+  const uninstalledDeclarations = assertRequiredProtoUiRelease(requiredRelease);
   ensureRuntimePackages({ adapter, projectPkg, packageManager });
 
   const noInstall = options.install === false || options['no-install'] === true;
@@ -95,6 +102,20 @@ export async function runAddCommand(argv: string[]): Promise<void> {
     console.log(
       `[proto-ui] add: installed ${missingInstallSpecs.join(', ')} via ${packageManager}`
     );
+  } else if (
+    !noInstall &&
+    packageManager === 'npm' &&
+    !process.versions.pnp &&
+    uninstalledDeclarations.length > 0
+  ) {
+    installProjectDependencies(packageManager, cwd);
+    const unresolved = assertRequiredProtoUiRelease({ ...requiredRelease, afterInstall: true });
+    if (unresolved.length > 0) {
+      throw new Error(
+        `Required Proto UI packages are still missing after npm install: ${unresolved.join(', ')}.`
+      );
+    }
+    console.log(`[proto-ui] add: restored ${uninstalledDeclarations.join(', ')} via npm install`);
   } else if (noInstall && missingPackages.length > 0) {
     console.log('[proto-ui] add: required Proto UI packages are not installed yet:');
     for (const spec of missingInstallSpecs) {
