@@ -239,11 +239,12 @@ jobs:
           set -euo pipefail
           VERSION_VALUE=$(cat VERSION)
           TAG_NAME="v${VERSION_VALUE}"
-          if git ls-remote --exit-code --tags origin "refs/tags/${TAG_NAME}" >/dev/null 2>&1; then
-            echo "Tag ${TAG_NAME} already exists on origin."
-          else
+          TAG_STATE=$(node scripts/release/check-release-tag.mjs)
+          if [[ "${TAG_STATE}" == 'missing' ]]; then
             git tag "${TAG_NAME}"
-            git push origin "${TAG_NAME}"
+            git push origin "refs/tags/${TAG_NAME}"
+          else
+            echo "Tag ${TAG_NAME} already points to this checkout on origin."
           fi
 
       - name: Create GitHub release with spec evidence
