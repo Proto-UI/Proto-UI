@@ -18,10 +18,9 @@ const frame = (revision = 0) =>
     style: { tokens: [], provenance: [] },
     material: { slot: null, candidates: [] },
   }) as unknown as VisualFeedbackFrame;
-function fixture() {
+function fixture(host = document.createElement('div')) {
   const a = document.createElement('div'),
-    b = document.createElement('div'),
-    host = document.createElement('div');
+    b = document.createElement('div');
   document.body.append(a, b, host);
   const effects = { queueStyle: vi.fn(), requestFlush: vi.fn() } as EffectsPort;
   const sink = createPreviewMaterialSink(host, effects)!;
@@ -98,6 +97,53 @@ it('a provider withdrawn in place is released and ordinary style restored', () =
   expect(provider.release).toHaveBeenCalledOnce();
   expect(f.effects.queueStyle).toHaveBeenCalled();
 });
+it.each([false, true])(
+  'publishes ordinary style once across a provider exit (reentry=%s)',
+  (reentry) => {
+    const writes: string[] = [];
+    let onWrite: (value: string) => void = () => {};
+    class ExitHost extends HTMLElement {
+      static observedAttributes = ['data-pui-style'];
+      attributeChangedCallback(_name: string, _before: string | null, value: string | null) {
+        if (value === null) return;
+        writes.push(value);
+        onWrite(value);
+      }
+    }
+    const tag = `test-preview-material-exit-${reentry}`;
+    customElements.define(tag, ExitHost);
+    const f = fixture(document.createElement(tag));
+    const provider = { commit: vi.fn(), release: vi.fn() };
+    const styleFrame = (revision: number, token: string): VisualFeedbackFrame => {
+      const next = frame(revision);
+      return { ...next, style: { ...next.style, tokens: [token] } };
+    };
+    vi.mocked(f.effects.requestFlush).mockImplementation(() => {
+      const style = vi.mocked(f.effects.queueStyle).mock.lastCall![0];
+      f.host.setAttribute('data-pui-style', style.tokens.join(' '));
+    });
+    f.a.append(f.host);
+    releases.push(registerPreviewMaterialProvider(f.a, () => provider));
+    f.sink.commit(styleFrame(1, 'p-1'));
+    expect(provider.commit).toHaveBeenCalledOnce();
+    if (reentry) {
+      onWrite = (value) => {
+        if (value !== 'p-2') return;
+        onWrite = () => {};
+        f.sink.commit(styleFrame(3, 'p-3'));
+      };
+    }
+    f.b.append(f.host);
+    f.sink.commit(styleFrame(2, 'p-2'));
+    expect(provider.release).toHaveBeenCalledOnce();
+    expect(writes).toEqual(reentry ? ['p-2', 'p-3'] : ['p-2']);
+    const visible = reentry ? 'p-3' : 'p-2';
+    expect(f.host.getAttribute('data-pui-style')).toBe(visible);
+
+    f.sink.commit(styleFrame(4, visible));
+    expect(writes).toEqual(reentry ? ['p-2', 'p-3', 'p-3'] : ['p-2', 'p-2']);
+  }
+);
 it('retirement during allocation releases the returned sink without committing', () => {
   const f = fixture();
   const provider = { commit: vi.fn(), release: vi.fn() };
