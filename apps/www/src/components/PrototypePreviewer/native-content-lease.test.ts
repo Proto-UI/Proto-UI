@@ -334,6 +334,7 @@ describe('synchronous owner-to-owner Selection freshness', () => {
     const selection = document.getSelection()!;
     selection.removeAllRanges();
     const anchor = vi.spyOn(selection, 'anchorNode', 'get');
+    const setSelection = vi.spyOn(input, 'setSelectionRange');
     withNativeContentLease(source, () => {
       source.remove();
       input.blur();
@@ -347,6 +348,7 @@ describe('synchronous owner-to-owner Selection freshness', () => {
       'backward',
     ]);
     expect(anchor).not.toHaveBeenCalled();
+    expect(setSelection).not.toHaveBeenCalled();
   });
 
   it('reads a Selection created by the preceding owner move before leasing the next owner', () => {
