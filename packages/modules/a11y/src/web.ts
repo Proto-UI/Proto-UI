@@ -1,7 +1,6 @@
 import {
   createA11ySemanticObjectRef,
   isA11ySemanticObjectRef,
-  type A11yRelationMode,
   type A11ySemanticObjectRef,
   type A11ySemanticObjectSnapshot,
 } from '@proto.ui/core';
@@ -35,7 +34,7 @@ const ARIA_RELATION_ATTRS = ariaAttrEntries(
 type RelationProjection = {
   target: HTMLElement;
   attr: string;
-  mode: A11yRelationMode;
+  append: boolean;
   tokens: readonly string[];
   // Preserve authored string serialization; undefined denotes a structured relation.
   value?: string;
@@ -43,7 +42,6 @@ type RelationProjection = {
 
 type RelationOwnership = {
   baseline: Set<string>;
-  counts: Map<string, number>;
   projections: Set<RelationProjection>;
   // undefined invalidates restoration after a host rewrite; null is an owned removal.
   projectedValue: string | null | undefined;
@@ -80,6 +78,7 @@ type WebProjectorRecord = {
   lastTargetId: string | null;
   dependencyRefs: Set<A11ySemanticObjectRef>;
   projections: Map<string, RelationProjection>;
+  relationClearRevision: number;
   // Released before record.target changes, including an A -> null -> A transition.
   scalarAttributes: ScalarAttributes;
   detached: boolean;
@@ -399,50 +398,47 @@ export function createWebA11yProjectionRegistry(
   const clearProjection = (record: WebProjectorRecord, key: string) => {
     const projection = record.projections.get(key);
     if (!projection) return;
-    const { target, attr, tokens } = projection;
+    const { target, attr } = projection;
     // Each recorded projection keeps its shared attribute ledger alive.
     const byAttribute = relationOwnerships.get(target)!;
     const ownership = byAttribute.get(attr)!;
     const currentValue = target.getAttribute(attr);
-    const canRestore =
-      ownership.projectedValue !== undefined && currentValue === ownership.projectedValue;
-    for (const token of tokens) {
-      const count = ownership.counts.get(token)! - 1;
-      if (count) ownership.counts.set(token, count);
-      else ownership.counts.delete(token);
-    }
+    const canRestore = currentValue === ownership.projectedValue;
     ownership.projections.delete(projection);
+    record.projections.delete(key);
+    if (ownership.projections.size === 0) {
+      byAttribute.delete(attr);
+      if (byAttribute.size === 0) relationOwnerships.delete(target);
+    }
     if (canRestore) {
       const visible = [...ownership.baseline];
       let value: string | undefined;
       for (const owner of ownership.projections) {
-        if (owner.mode === 'replace') {
+        if (!owner.append) {
           visible.length = 0;
           value = owner.value;
         } else value = undefined;
         visible.push(...owner.tokens);
       }
-      if (value !== undefined) setOptionalAttr(target, attr, value);
-      else setTokenListAttr(target, attr, visible);
-      ownership.projectedValue = target.getAttribute(attr);
+      // A native clearance can synchronously publish a newer snapshot while
+      // this relation is temporarily absent, even when its refs are unchanged.
+      const previousRevision = record.relationClearRevision;
+      const revision = previousRevision || 1;
+      record.relationClearRevision = revision;
+      try {
+        writeRelationAttribute(ownership, target, attr, value ?? tokenListValue(visible));
+        return record.relationClearRevision !== revision;
+      } finally {
+        if (!previousRevision) record.relationClearRevision = 0;
+      }
     } else {
       // A host rewrite supersedes the recorded projection, so the complete
       // current token list is host-authoritative: rebaseline from it instead of
       // replaying ownership from the stale baseline. This preserves a host-kept
       // token even when it is textually equal to the released contribution.
-      const previousBaseline = ownership.baseline;
-      ownership.baseline = new Set(
-        readTokens(currentValue).filter(
-          (token) => !ownership.counts.has(token) || previousBaseline.has(token)
-        )
-      );
+      rebaseRelationOwnership(ownership, readTokens(currentValue));
       ownership.projectedValue = undefined;
     }
-    if (ownership.projections.size === 0) {
-      byAttribute.delete(attr);
-      if (byAttribute.size === 0) relationOwnerships.delete(target);
-    }
-    record.projections.delete(key);
   };
 
   const clearProjections = (record: WebProjectorRecord) => {
@@ -667,7 +663,7 @@ export function createWebA11yProjectionRegistry(
     record: WebProjectorRecord,
     key: string,
     attr: string,
-    mode: A11yRelationMode,
+    append: boolean,
     tokens: readonly string[] | null,
     value?: string
   ) => {
@@ -675,18 +671,22 @@ export function createWebA11yProjectionRegistry(
     if (
       current &&
       current.target === record.target &&
-      current.mode === mode &&
+      current.append === append &&
       current.value === value &&
       tokens &&
       current.tokens.length === tokens.length &&
       current.tokens.every((token, index) => token === tokens[index])
     )
       return;
-    clearProjection(record, key);
+    const snapshot = record.snapshot;
+    const superseded = clearProjection(record, key);
     if (
+      superseded ||
+      record.snapshot !== snapshot ||
+      record.detached ||
       !record.target ||
       !tokens ||
-      (tokens.length === 0 && (value === undefined || mode === 'append'))
+      (tokens.length === 0 && (value === undefined || append))
     )
       return;
 
@@ -702,7 +702,6 @@ export function createWebA11yProjectionRegistry(
     if (!ownership) {
       ownership = {
         baseline: new Set(),
-        counts: new Map(),
         projections: new Set(),
         projectedValue: undefined,
       };
@@ -710,21 +709,18 @@ export function createWebA11yProjectionRegistry(
     }
     if (previousValue !== ownership.projectedValue) {
       // Another live owner's token is never a newly discovered host baseline.
-      const previousBaseline = ownership.baseline;
-      ownership.baseline = new Set(
-        previousTokens.filter(
-          (token) => !ownership.counts.has(token) || previousBaseline.has(token)
-        )
-      );
+      rebaseRelationOwnership(ownership, previousTokens);
     }
-    const projection: RelationProjection = { target, attr, mode, tokens, value };
-    for (const token of tokens) ownership.counts.set(token, (ownership.counts.get(token) ?? 0) + 1);
+    const projection: RelationProjection = { target, attr, append, tokens, value };
     ownership.projections.add(projection);
-    if (mode === 'replace' && value !== undefined) setOptionalAttr(target, attr, value);
-    else
-      setTokenListAttr(target, attr, mode === 'append' ? [...previousTokens, ...tokens] : tokens);
-    ownership.projectedValue = target.getAttribute(attr);
     record.projections.set(key, projection);
+    writeRelationAttribute(
+      ownership,
+      target,
+      attr,
+      (append ? undefined : value) ??
+        tokenListValue(append ? [...previousTokens, ...tokens] : tokens)
+    );
   };
 
   const reconcileSource = (record: WebProjectorRecord) => {
@@ -743,9 +739,10 @@ export function createWebA11yProjectionRegistry(
           record,
           key,
           attr,
-          record.snapshot.relationModes?.[key] ?? 'replace',
+          record.snapshot.relationModes?.[key] === 'append',
           tokens
         );
+        if (record.dependencyRefs !== dependencyRefs) return;
       }
     }
     for (const [key, projection] of record.projections) {
@@ -816,6 +813,8 @@ export function createWebA11yProjectionRegistry(
       snapshot.viewEpoch < record.snapshot.viewEpoch
     )
       return;
+    const replayClearedRelation = record.relationClearRevision !== 0;
+    if (replayClearedRelation) record.relationClearRevision++;
     const nextTarget = record.getTarget();
     const nextDocument = nextTarget?.ownerDocument ?? record.targetDocument;
     const targetChanged = nextTarget !== record.target;
@@ -866,7 +865,11 @@ export function createWebA11yProjectionRegistry(
       if (documentChanged || refChanged) releaseReservation(record);
     } else {
       for (const key of [...record.projections.keys()]) {
-        if (!Array.isArray(snapshot.relations[key])) clearProjection(record, key);
+        if (
+          !Array.isArray(snapshot.relations[key]) &&
+          (clearProjection(record, key) || record.detached)
+        )
+          return;
       }
     }
 
@@ -922,7 +925,7 @@ export function createWebA11yProjectionRegistry(
           record,
           key,
           attr,
-          snapshot.relationModes?.[key] ?? 'replace',
+          snapshot.relationModes?.[key] === 'append',
           readTokens(value),
           value
         );
@@ -955,7 +958,8 @@ export function createWebA11yProjectionRegistry(
       currentTargetId !== previousTargetId ||
       previousSnapshot?.viewEpoch !== snapshot.viewEpoch;
     record.lastTargetId = currentTargetId;
-    if (structuredChanged) reconcileSource(record);
+    const reconcileRelations = structuredChanged || replayClearedRelation;
+    if (reconcileRelations) reconcileSource(record);
     const currentIdRefs =
       record.scalarAttributes.has('id') && nextTarget
         ? scalarAttributeRefs.get(nextTarget)?.get('id')?.affectedIdRefs
@@ -967,7 +971,7 @@ export function createWebA11yProjectionRegistry(
       }
       if (previousRef) affectedRefs.add(previousRef);
       affectedRefs.add(snapshot.objectRef);
-      reconcileDependents(affectedRefs, structuredChanged ? record : undefined);
+      reconcileDependents(affectedRefs, reconcileRelations ? record : undefined);
     }
   };
 
@@ -989,6 +993,7 @@ export function createWebA11yProjectionRegistry(
         scalarAttributes: new Map(),
         dependencyRefs: new Set(),
         projections: new Map(),
+        relationClearRevision: 0,
         detached: false,
         disposed: false,
       };
@@ -1361,7 +1366,7 @@ function relationTokens(snapshot: A11ySemanticObjectSnapshot, key: string): stri
 
 function readTokens(value: unknown): string[] {
   if (typeof value !== 'string') return [];
-  return [...new Set(value.trim().split(/\s+/).filter(Boolean))];
+  return [...new Set(value.split(/\s+/).filter(Boolean))];
 }
 
 function withoutTokens(current: string[], removed: string[]): string[] {
@@ -1369,8 +1374,31 @@ function withoutTokens(current: string[], removed: string[]): string[] {
   return current.filter((token) => !removal.has(token));
 }
 
+function tokenListValue(tokens: readonly string[]): string {
+  return [...new Set(tokens)].join(' ');
+}
+
+function rebaseRelationOwnership(ownership: RelationOwnership, tokens: readonly string[]): void {
+  const projected = new Set([...ownership.projections].flatMap((projection) => projection.tokens));
+  ownership.baseline = new Set(
+    tokens.filter((token) => !projected.has(token) || ownership.baseline.has(token))
+  );
+}
+
 function setTokenListAttr(el: HTMLElement, attr: string, tokens: readonly string[]): void {
-  setOptionalAttr(el, attr, [...new Set(tokens)].join(' '));
+  setOptionalAttr(el, attr, tokenListValue(tokens));
+}
+
+function writeRelationAttribute(
+  ownership: RelationOwnership,
+  target: HTMLElement,
+  attr: string,
+  value: string
+): void {
+  // A synchronous attribute callback can replace the projection or author its
+  // own value. Publish the expected write before that callback runs.
+  ownership.projectedValue = value || null;
+  setOptionalAttr(target, attr, value);
 }
 
 function setOptionalAttr(el: HTMLElement, attr: string, value: string | undefined): void {
