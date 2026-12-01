@@ -10,6 +10,9 @@ import {
   brutalistRadioGroupRoot,
 } from '../src/radio-group';
 import * as BrutalistPackage from '../src';
+import { contextMenuRadioGroup } from '../src/context-menu';
+import { dropdownRadioGroup } from '../src/dropdown';
+import { menubarRadioGroup } from '../src/menubar';
 import * as RadioGroupEntry from '../src/radio-group';
 import type { BrutalistRadioGroupRootProps } from '../src/radio-group';
 
@@ -95,7 +98,10 @@ const EXPECTED_RADIO_GROUP_EXPORTS = {
   brutalistRadioGroupIndicator: 'brutalist-radio-group-indicator',
   brutalistRadioGroupItem: 'brutalist-radio-group-item',
   brutalistRadioGroupRoot: 'brutalist-radio-group-root',
+  contextMenuRadioGroup: 'brutalist-context-menu-radio-group',
+  dropdownRadioGroup: 'brutalist-dropdown-radio-group',
   fieldRadioGroup: 'brutalist-field-radio-group',
+  menubarRadioGroup: 'brutalist-menubar-radio-group',
 };
 
 function radioGroupExports(entry: Record<string, unknown>) {
@@ -124,6 +130,10 @@ describe('prototypes/brutalist: radio-group', () => {
     expect(BrutalistRadioGroupItem.name).toBe('brutalist-radio-group-item');
     expect(BrutalistRadioGroupIndicator.name).toBe('brutalist-radio-group-indicator');
     expect(radioGroupExports(BrutalistPackage)).toEqual(EXPECTED_RADIO_GROUP_EXPORTS);
+    // Menu compositions belong to their menu entries, not this standalone anatomy.
+    expect(BrutalistPackage.contextMenuRadioGroup).toBe(contextMenuRadioGroup);
+    expect(BrutalistPackage.dropdownRadioGroup).toBe(dropdownRadioGroup);
+    expect(BrutalistPackage.menubarRadioGroup).toBe(menubarRadioGroup);
     expect(Object.keys(RadioGroupEntry).sort()).toEqual([
       'BrutalistRadioGroupIndicator',
       'BrutalistRadioGroupItem',
