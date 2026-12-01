@@ -242,9 +242,14 @@ export const PEER_TO_HOST_EXAMPLES: ExamplesByKind<PeerToHostMessage> = {
           trigger: { anchor: 's-1' },
         },
         focus: { targets: [{ ref: 'focus-root', sequential: true, programmatic: true }] },
-        // Optional snapshot fields absent here and present in `a11y.snapshot`.
         style: ['inline-flex', 'items-center', 'rounded-md'],
-        a11y: { semanticObjectId: 'button-1', states: {}, actions: {}, relations: {} },
+        a11y: {
+          semanticObjectId: 'button-1',
+          states: {},
+          actions: {},
+          relations: {},
+          tree: { hidden: false },
+        },
       },
     },
     {
@@ -360,6 +365,7 @@ export const PEER_TO_HOST_EXAMPLES: ExamplesByKind<PeerToHostMessage> = {
         states: {},
         actions: {},
         relations: {},
+        tree: { hidden: true },
       },
     },
     { kind: 'a11y.snapshot', sessionId: 's-1', viewEpoch: 2, snapshot: null },

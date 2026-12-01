@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -197,19 +197,18 @@ test('reached capability closure scales strictly with authored features and is i
     assert.equal(badgeSymbols.has(unreached), false, `Badge must not import ${unreached}`);
   }
 
-  // Controlled toggle: reaches state + action + fixed inputs, but NOT Context or owned tasks.
+  // Controlled toggle: native host state needs action dispatch and fixed inputs,
+  // without the reference lowering's store or transaction support.
   const toggleCode = emitReact(produce(toggleSource, 'ControlledToggle'));
   const toggleSymbols = allImportedSupportSymbols(toggleCode);
-  for (const needed of [
-    'FieldStore',
-    'FieldDraft',
-    'dispatchAction',
-    'finishAction',
-    'useFixedInputs',
-  ]) {
+  for (const needed of ['dispatchAction', 'useFixedInputs']) {
     assert.equal(toggleSymbols.has(needed), true, `Toggle must import ${needed}`);
   }
   for (const unreached of [
+    'FieldStore',
+    'FieldDraft',
+    'SignalQueue',
+    'finishAction',
     'createNativeContext',
     'useRequiredContext',
     'OwnedTaskGroup',
@@ -268,22 +267,20 @@ test('negative control: removing a genuinely reached support export fails bundli
   const dir = await mkdtemp(path.join(tmpdir(), 'proto-cap-neg-'));
   t.after(() => rm(dir, { force: true, recursive: true }));
 
-  // Build a stripped support stub missing FieldStore and verify esbuild rejects ControlledToggle.
-  const reactSupport = await readFile(
-    path.join(compilerRoot, 'src/support/react/index.ts'),
-    'utf8'
-  );
-  const stripped = reactSupport.replace(/\bFieldStore,\s*/g, '');
-  assert.notEqual(stripped, reactSupport);
+  // Remove an export the current generated component actually imports. Resolve
+  // its owning module so moving shared support does not revive obsolete stores.
+  const removed = 'useFixedInputs';
+  const reached = [...parseSupportImports(toggleCode)].find(([, names]) => names.includes(removed));
+  assert.ok(reached, `Toggle must reach ${removed}`);
+  const [supportModule, names] = reached;
+  const retained = names.filter((name) => name !== removed);
+  const stripped = `export { ${retained.join(', ')} } from ${JSON.stringify(require.resolve(supportModule))};\n`;
 
   await writeFile(
     path.join(dir, 'Toggle.tsx'),
-    toggleCode.replace('"@proto.ui/compiler/support/react"', '"./stripped-support.ts"')
+    toggleCode.replace(JSON.stringify(supportModule), '"./stripped-support.ts"')
   );
-  await writeFile(
-    path.join(dir, 'stripped-support.ts'),
-    stripped.replaceAll('./', `${path.join(compilerRoot, 'src/support/react')}/`)
-  );
+  await writeFile(path.join(dir, 'stripped-support.ts'), stripped);
   const link = async (name, target) => {
     const dest = path.join(dir, 'node_modules', name);
     await mkdir(path.dirname(dest), { recursive: true });
@@ -304,6 +301,6 @@ test('negative control: removing a genuinely reached support export fails bundli
         external: ['react', 'react-dom'],
         jsx: 'automatic',
       }),
-    /No matching export.*FieldStore/
+    /No matching export.*useFixedInputs/
   );
 });

@@ -10,12 +10,12 @@ const modules = {
   '@proto.ui/compiler/support/react': [
     'ActionDispatch', 'ActionFailure', 'ContextValue', 'FieldDraft', 'FieldStore', 'HostValueError', 'InputLease', 'InputPresence', 'SignalQueue',
     'checkTaskResult', 'createNativeContext', 'dispatchAction', 'finishAction', 'missingInput', 'numberFromBits', 'observeNativeAction', 'observeNativeTask', 'omittedInput', 'ownMember', 'presentInput', 'readBool',
-    'readCallback', 'readNumber', 'readObject', 'readText', 'readTokens', 'readUnit', 'sameTokens', 'useContextSnapshot', 'useFixedInputs', 'useProvidedContext', 'usePublishedInputs', 'useRequiredContext',
+    'readCallback', 'readNumber', 'readObject', 'readText', 'readTokens', 'readUnit', 'sameTokens', 'sendSignal', 'useContextSnapshot', 'useFixedInputs', 'useProvidedContext', 'usePublishedInputs', 'useRequiredContext',
   ],
   '@proto.ui/compiler/support/react/retained': ['useRetainedHandle', 'useRetainedInputs', 'useRetainedView', 'useCreatedActions', 'useTaskLifetime'],
   '@proto.ui/compiler/support/owned-tasks': ['OwnedTaskGroup', 'PostCommit', 'TaskControl', 'TaskExit'],
 };
-const hostLocals = ['$props', '$inputs', '$checked', '$fields', '$draft', '$signals', '$owner', '$lease', '$store', '$ref', '$handle', '$before', '$after', '$view', '$task', '$tasks', '$enter', '$body', '$retireTasks', '$signal', '$outcome', '$group', '$afterCommit'];
+const hostLocals = ['$props', '$self', '$inputs', '$checked', '$fields', '$draft', '$signals', '$owner', '$lease', '$store', '$ref', '$handle', '$before', '$after', '$view', '$task', '$tasks', '$enter', '$body', '$retireTasks', '$signal', '$outcome', '$group', '$afterCommit'];
 
 interface BodyNames { component: string; propsType: string; projectionType: string; handleType: string }
 

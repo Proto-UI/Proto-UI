@@ -112,6 +112,17 @@ export class SignalQueue<Inputs> {
   }
 }
 
+/** Deliver the one effect of a segment whose writes are already published. A
+ * listener's failure is the action's result and cannot undo the publication. */
+export function sendSignal<T>(listener: ((value: T) => void) | undefined, value: T): ActionResult {
+  try {
+    listener?.(value);
+  } catch (error) {
+    return { status: 'effect-failed', errors: [error] };
+  }
+  return committed;
+}
+
 /** Publication precedes every signal. A callback failure cannot roll back publication. */
 export function finishAction<Inputs>(lease: InputLease<Inputs>): ActionResult;
 export function finishAction<Inputs>(

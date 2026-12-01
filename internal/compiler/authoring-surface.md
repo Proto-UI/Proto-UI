@@ -34,7 +34,7 @@ The entry remains `definePrototype({ name, setup(def) })`. Existing `@proto.ui/c
 | `return renderer => renderer.el(...)` | Declare pure portable view structure and dynamic values | `IR`, `DEPENDENCIES`, `EMISSION` |
 | `renderer.child(prototype, { key, props })` | Declare a real typed child invocation with logical key identity | `IR`, `LIFETIME`, `PUBLIC` |
 | `tw(...)` selected through pure helpers | Produce style tokens without a second interaction-state owner | `STYLE`, `DEPENDENCIES` |
-| `equals(left, right)` from `@proto.ui/core/authoring` | Explicit structural equality for records, lists, `Presence` and `Result` (IEEE numeric comparison, handle identity) | `VALUES`, `EQUALITY` |
+| `equals(left, right)` from `@proto.ui/core/authoring` | Explicit structural equality for records, lists, `Option`, `Presence` and `Result` (IEEE numeric comparison, handle identity) | `VALUES`, `EQUALITY` |
 | `createContextKey<T>(name)` | Declare nominal typed key identity; a shared module key is one legal pattern | `CONTEXT` |
 | `def.context.provide(key, read => value)` / `def.context.consume(key)` | Declare a pure provider projection and a required logical subscription | `CONTEXT`, `LIFETIME` |
 | `def.task(name, { policy }, async (task, ...args) => body)` | Declare a task owned by the instance, with `latest`, `parallel` or `serial` policy | `ASYNC`, `CAPTURES`, `LIFETIME` |
@@ -45,9 +45,10 @@ The entry remains `definePrototype({ name, setup(def) })`. Existing `@proto.ui/c
 
 Every legal `await` commits and resumes in a fresh scheduled segment, even for an already-ready value. `task.await` is the examples' explicit operation form; it is not a new ban on other valid owned await expressions. The task capability follows the current segment internally; it never exposes a writable transaction reference that can be held across suspension.
 
-- `Presence<T>` is `omitted` or `present(value)`, separate from a business `Option<T>`.
+- `Presence<T>` is `omitted` or `present(value)`, separate from a business `Option<T>`, which is `none` or `some(value)`. `null` and `undefined` are not Proto values.
 - `Result<T, E>` is the typed `ok(value)` / `err(error)` result. Discriminated records carry `kind` and either `value` or `error`; a handled error is data.
 - Explicit cancellation, latest supersession and owner termination are distinct scheduler outcomes, not fabricated business failures or successes.
+- `==` and `!=` are valid between two operands of one scalar type, where they mean `===` and `!==`. Between operands whose types can differ they are source-invalid.
 
 The table is not a complete implementation inventory. The foundation also requires checked integers, Unicode scalar operations, typed conversion failure, all effect classes, real view-commit acknowledgements and the remaining independent traces. A frontend can report those missing capabilities without inventing source restrictions. Neither `as` nor `==` is rejected just for its spelling; actual types, origins and defined operations govern admission.
 
@@ -137,6 +138,6 @@ Implement the authoring exports and their Adapter path together with the shared 
 
 Upstream owns delivering and verifying necessary official and registered-consumer migrations. Where a general autofix is not yet safe, upstream must finish the concrete migration and establish verified tooling/preconditions instead of transferring a permanent source fork to consumers. The safety boundary prohibits a guessed edit or an unsupported claim of semantic preservation; it does not waive the migration obligation.
 
-The [source/lint projection](source-compatibility-and-lint.md) covers undetermined source, missing implementation, safe migration and the full inventory. The [implementation sequence](atomic-lowering-completion.md) maps all 28 criteria into M1–M3 and the remaining three targets.
+The [source/lint projection](source-compatibility-and-lint.md) covers undetermined source, missing implementation, safe migration and the full inventory. The [implementation sequence](atomic-lowering-completion.md) maps all 29 criteria into M1–M3 and the remaining three targets.
 
 Badge, controlled Toggle and the selected async Tabs scenario have source-bound React/GPUI observations. Other primitives, Vue 2, Vue 3, Web Components and common-source Adapter execution still require implementation and consumer evidence.
