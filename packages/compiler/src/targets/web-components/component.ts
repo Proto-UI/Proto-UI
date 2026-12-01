@@ -521,6 +521,17 @@ interface Mounted {
   readonly root: string;
 }
 
+function invokeEntry(
+  plan: ElementPlan,
+  hidden: ReadonlyMap<string, string>,
+  fn: string
+): ts.CallExpression {
+  const privateName = hidden.get(fn);
+  if (privateName !== undefined) return invokeSecret(privateName);
+  const action = plan.program.ir.actions.find((candidate) => candidate.fn === fn)!;
+  return call(member(self(), action.name));
+}
+
 /** Build the view once and record what each later patch has to set. */
 function mount(plan: ElementPlan, hidden: ReadonlyMap<string, string>): Mounted {
   const { program } = plan;
@@ -586,11 +597,11 @@ function mount(plan: ElementPlan, hidden: ReadonlyMap<string, string>): Mounted 
         if (guard.inputs) body.push(constDecl('$inputs', readInputs(plan)));
         body.push(f.createIfStatement(invoke(guard, [], environment), f.createReturnStatement()));
       }
-      const action = program.ir.actions.find((candidate) => candidate.fn === element.activate);
-      const dispatched = action
-        ? call(member(self(), action.name))
-        : invokeSecret(hidden.get(element.activate)!);
-      body.push(statement(call(program.use('observeNativeAction'), dispatched)));
+      body.push(
+        statement(
+          call(program.use('observeNativeAction'), invokeEntry(plan, hidden, element.activate))
+        )
+      );
       const signal = member(f.createNonNullExpression(secret('activation')), 'signal');
       build.push(
         statement(
@@ -716,11 +727,18 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
     members.push(
       field('activation', f.createUnionTypeNode([typeRef('AbortController'), undefinedType()]))
     );
-  // An action only the view starts is a private method.
-  const publicNames = new Map(ir.actions.map((action) => [action.fn, action.name]));
+  const publicNames = new Map<string, string[]>();
+  for (const { fn, name } of ir.actions) {
+    const aliases = publicNames.get(fn);
+    if (aliases) aliases.push(name);
+    else publicNames.set(fn, [name]);
+  }
+  // Unexposed actions and actions with several public names have a private entry.
   const hidden = new Map<string, string>();
-  for (const fn of plan.segments.keys())
-    if (!publicNames.has(fn)) hidden.set(fn, plan.names.take(program.functions.get(fn)!.name));
+  for (const fn of plan.segments.keys()) {
+    if (publicNames.get(fn)?.length !== 1)
+      hidden.set(fn, plan.names.take(program.functions.get(fn)!.name));
+  }
   const mounted = mount(plan, hidden);
   members.push(...mounted.declarations);
   if (lease) {
@@ -844,25 +862,30 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
     );
   }
 
-  // One method per action entry. A public action is a method of the element.
+  // Each action has one body. Public aliases forward to its private entry.
   for (const [fn, segment] of plan.segments) {
     const action = program.functions.get(fn)!;
     const printed = printSegment(program, segment, host, action.inputs, secret('owner'));
     const body: ts.Statement[] = [...create(plan), ...printed.checks];
     const run = arrow(printed.readsInputs ? [param('$inputs')] : [], block(printed.body));
     body.push(f.createReturnStatement(call(program.use('dispatchAction'), secret('owner'), run)));
-    const exposed = publicNames.get(fn);
+    const exposed = publicNames.get(fn) ?? [];
+    const privateName = hidden.get(fn);
+    const entry =
+      privateName === undefined ? exposed[0]! : f.createPrivateIdentifier(`#${privateName}`);
+    const returns = program.useType('ActionDispatch');
     members.push(
-      atSource(
-        method(
-          exposed ?? f.createPrivateIdentifier(`#${hidden.get(fn)!}`),
-          printed.parameters,
-          program.useType('ActionDispatch'),
-          body
-        ),
-        action.fn.binding.source
-      )
+      atSource(method(entry, printed.parameters, returns, body), action.fn.binding.source)
     );
+    if (privateName !== undefined) {
+      const args = printed.parameters.map((parameter) => parameter.name as ts.Identifier);
+      for (const alias of exposed) {
+        const dispatch = f.createReturnStatement(invokeSecret(privateName, ...args));
+        members.push(
+          atSource(method(alias, printed.parameters, returns, [dispatch]), action.fn.binding.source)
+        );
+      }
+    }
   }
 
   if (snapshot) {
@@ -938,14 +961,9 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
           ),
           block([
             statement(f.createAssignment(secret('activated'), f.createTrue())),
-            ...ir.created.map((fn) => {
-              const exposed = publicNames.get(fn);
-              const dispatch =
-                exposed === undefined
-                  ? invokeSecret(hidden.get(fn)!)
-                  : call(member(self(), exposed));
-              return statement(call(program.use('observeNativeAction'), dispatch));
-            }),
+            ...ir.created.map((fn) =>
+              statement(call(program.use('observeNativeAction'), invokeEntry(plan, hidden, fn)))
+            ),
           ])
         ),
       ]
