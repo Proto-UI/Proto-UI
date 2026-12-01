@@ -8,6 +8,7 @@ import type * as Fixture from './fixtures/focus-intent-native';
 declare global {
   interface Window {
     focusIntentNative: typeof Fixture;
+    lateTriggerClick: ReturnType<typeof Fixture.mountLateTriggerClick>;
   }
 }
 let browser: Awaited<ReturnType<typeof launchBrowser>>;
@@ -278,3 +279,42 @@ it('native delegatesFocus keeps sibling, blur and detached ownership distinct', 
     await context.close();
   }
 });
+
+it.each(['before-click', 'during-capture'] as const)(
+  'native Trigger delivers a late-bound click %s and its Portal',
+  async (timing) => {
+    const context = await browser.newContext();
+    try {
+      const page = await context.newPage();
+      await page.setContent('<!doctype html><body></body>');
+      await page.addScriptTag({ content: bundle });
+      expect(
+        await page.evaluate((timing) => {
+          window.lateTriggerClick = window.focusIntentNative.mountLateTriggerClick(timing);
+          return window.lateTriggerClick.initiallyUnmatched;
+        }, timing)
+      ).toBe(true);
+      await page.getByRole('button', { name: 'Trigger surface' }).click();
+      await page.getByRole('button', { name: 'Trigger Portal' }).click();
+      const observed = await page.evaluate(() => {
+        const fixture = window.lateTriggerClick;
+        const result = fixture.read();
+        fixture.dispose();
+        return result;
+      });
+      expect(observed).toEqual({
+        accepted: true,
+        clicks: [
+          ...(timing === 'during-capture'
+            ? [{ kind: 'capture', target: 'surface', trusted: true }]
+            : []),
+          { kind: 'semantic', target: 'surface', trusted: true },
+          { kind: 'raw', target: 'surface', trusted: true },
+          { kind: 'semantic', target: 'portal', trusted: true },
+        ],
+      });
+    } finally {
+      await context.close();
+    }
+  }
+);
