@@ -9,6 +9,9 @@ import {
   brutalistCheckboxRoot,
 } from '../src/checkbox';
 import * as BrutalistPackage from '../src';
+import { contextMenuCheckboxItem } from '../src/context-menu';
+import { dropdownCheckboxItem } from '../src/dropdown';
+import { menubarCheckboxItem } from '../src/menubar';
 import * as CheckboxEntry from '../src/checkbox';
 import * as CheckboxGroupEntry from '../src/checkbox-group';
 import type { BrutalistCheckboxRootProps } from '../src/checkbox';
@@ -91,7 +94,10 @@ const EXPECTED_CHECKBOX_EXPORTS = {
   checkboxGroupAll: 'brutalist-checkbox-group-all',
   checkboxGroupItem: 'brutalist-checkbox-group-item',
   checkboxGroupRoot: 'brutalist-checkbox-group-root',
+  contextMenuCheckboxItem: 'brutalist-context-menu-checkbox-item',
+  dropdownCheckboxItem: 'brutalist-dropdown-checkbox-item',
   fieldCheckbox: 'brutalist-field-checkbox',
+  menubarCheckboxItem: 'brutalist-menubar-checkbox-item',
 };
 
 function checkboxExports(entry: Record<string, unknown>) {
@@ -118,6 +124,10 @@ describe('prototypes/brutalist: checkbox', () => {
     expect(BrutalistCheckboxRoot.name).toBe('brutalist-checkbox-root');
     expect(BrutalistCheckboxIndicator.name).toBe('brutalist-checkbox-indicator');
     expect(checkboxExports(BrutalistPackage)).toEqual(EXPECTED_CHECKBOX_EXPORTS);
+    // Menu compositions belong to their menu entries, not this standalone anatomy.
+    expect(BrutalistPackage.contextMenuCheckboxItem).toBe(contextMenuCheckboxItem);
+    expect(BrutalistPackage.dropdownCheckboxItem).toBe(dropdownCheckboxItem);
+    expect(BrutalistPackage.menubarCheckboxItem).toBe(menubarCheckboxItem);
     expect(Object.keys(CheckboxEntry).sort()).toEqual([
       'BrutalistCheckboxIndicator',
       'BrutalistCheckboxRoot',

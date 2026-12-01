@@ -84,4 +84,7 @@ revisions:
   - version: 0.4.0
     change: revised
     summary: State that the middle end is Proto UI's own and leaves generic low-level optimization to host toolchains, with LLVM reserved for a future machine-code or WebAssembly backend; attach the rationale and rejected alternatives as notes.
+  - version: 0.4.0
+    change: revised
+    summary: Note why host state on React keeps a per-instance record of published values and why the action queue is a separate decision.
 tags: [compiler, language, foundation, architecture]

@@ -16,6 +16,10 @@ The 0.4 compiler starts from its own language definition and lowers authored pro
 
 **Why instance identity is the host's.** A component that outlives its host instance needs retention machinery outside the framework. On 2026-11-30 the React output placed a marker element through a portal into a detached fragment to detect removal on older React DOM releases. A profile that declares a bounded degradation for such a version is honest and costs nothing at run time.
 
+**What stays at run time on React, and why.** React hands state to a render only. The existing traces let a listener read a projection the moment an event arrives, and let a second action in the same tick continue from what the first published. `useState` alone cannot serve either read, so each instance keeps the published values in a record that an action writes together with React's state. Vue refs, element fields and GPUI entity fields are readable where they are written and need no such record. The record is the only residue of local state; a draft, a signal queue and a store are gone because the segment's order is settled at compile time.
+
+**Why the action queue stays for now.** Whether a dispatch issued from a listener runs at once or waits changes what that dispatch returns and what the listener reads next. That answer has to be the same on every target and in the general lowering, so it is its own decision and not a side effect of moving state onto the host.
+
 **What the gap looked like.** On 2026-11-30 the generated React Toggle was 6,953 bytes minified, with its state in an external store that React subscribed to. A handwritten component with the same handle and the same request and acceptance behavior was 735 bytes and imported only React.
 
 ## Rejected Alternatives
