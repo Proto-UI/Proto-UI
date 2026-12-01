@@ -12,12 +12,8 @@ import {
   type Ref,
 } from 'react';
 import { createPortal, version as rendererVersion } from 'react-dom';
-import {
-  PublishedInputs,
-  useEarlierReactInputs,
-  usePublishedInputs,
-  type InputLease,
-} from './lifetime.ts';
+import { PublishedInputs, type InputLease } from '../actions.ts';
+import { useEarlierReactInputs, usePublishedInputs } from './lifetime.ts';
 
 // Older React DOM can skip insertion cleanup for an already-hidden Suspense
 // subtree (react/react#30954). It still removes each portal's host children in

@@ -3,13 +3,14 @@ import type { Behavior, Binding, Block, ComponentBody, InputBinding, LiteralValu
 import type { BodyFacts } from '../../middle/analyze.ts';
 import type { BehaviorRealization } from '../../middle/pipeline.ts';
 import type { StructuredBody } from '../../middle/structure.ts';
+import { eventName } from '../../middle/target.ts';
 import { orderedBlocks, successors as edgesOf, visitValue } from '../../middle/walk.ts';
 import { unsupportedHostName } from '../validate.ts';
 import { viewBindings, type ViewBinding } from '../view.ts';
-import { Names, call, f, id, member, str } from './ast.ts';
+import { Names, member, str } from './ast.ts';
 import { inlineExpansion, type Environment } from './behavior.ts';
-import type { ReactData } from './data.ts';
-import type { ReactUnit } from './unit.ts';
+import type { TsData } from './data.ts';
+import type { TsUnit } from './unit.ts';
 
 const successors = (block: Block) => edgesOf(block.end);
 export function origin(binding: Binding): ts.StringLiteral {
@@ -38,9 +39,9 @@ export interface FunctionPlan {
   inline?: (args: ts.Expression[], env: Environment) => ts.Expression;
 }
 
-export class ReactProgram {
+export class TsProgram {
   readonly ir: ComponentBody;
-  readonly unit: ReactUnit;
+  readonly unit: TsUnit;
   readonly names: Names;
   readonly component: string;
   readonly propsType: string;
@@ -50,7 +51,7 @@ export class ReactProgram {
   readonly readInputs: string;
   readonly checkFixed: string;
   readonly fixed: readonly InputBinding[];
-  readonly data: ReactData;
+  readonly data: TsData;
   readonly fieldsType: string;
   readonly initFields: string;
   readonly sameFields: string;
@@ -68,7 +69,7 @@ export class ReactProgram {
   readonly written: ReadonlySet<string>;
   /** Set once the body is known to print on host state. */
   host = false;
-  constructor(unit: ReactUnit, ir: ComponentBody, facts: BodyFacts, realization: ReadonlyMap<string, BehaviorRealization> = new Map()) {
+  constructor(unit: TsUnit, ir: ComponentBody, facts: BodyFacts, realization: ReadonlyMap<string, BehaviorRealization> = new Map()) {
     this.unit = unit;
     this.ir = ir;
     this.names = unit.names;
@@ -99,12 +100,12 @@ export class ReactProgram {
       this.fieldKeys.set(binding.id, fieldNames.take(binding.name));
     }
     const byId = new Map(ir.behaviors.map((fn) => [fn.binding.id, fn]));
-    const propNames = new Map<string, string | null>(['key', 'ref', '__self', '__source', '__proto__'].map((key) => [key, null]));
+    const propNames = new Map<string, string | null>(unit.host.reservedProps.map((key) => [key, null]));
     if (ir.projections.length) propNames.set('appearance', null);
     const claimProp = (name: string, binding: Binding) => {
       if (propNames.has(name)) {
         const other = propNames.get(name);
-        unsupportedHostName('react', name, binding.source, 'This spelling collides with another prop, a React carrier, or the projected appearance callback. Give the public binding a distinct name.', other == null ? [binding.id] : [other, binding.id]);
+        unsupportedHostName(unit.host.target, name, binding.source, `This spelling collides with another prop, a ${unit.host.label} carrier, or the projected appearance callback. Give the public binding a distinct name.`, other == null ? [binding.id] : [other, binding.id]);
       }
       propNames.set(name, binding.id);
     };
@@ -113,14 +114,13 @@ export class ReactProgram {
       if (prop.default) unit.reserveLiteral(prop.default);
     }
     for (const signal of ir.signals) {
-      const first = String.fromCodePoint(signal.name.codePointAt(0)!);
-      const callback = `on${first.toUpperCase()}${signal.name.slice(first.length)}`;
+      const callback = eventName('onCamelCase', signal.name);
       claimProp(callback, signal);
       this.callbacks.set(signal.id, callback);
     }
     const handleNames = new Map(ir.projections.map((p) => [p.name, p.fn]));
     for (const action of ir.actions) {
-      if (handleNames.has(action.name)) unsupportedHostName('react', action.name, byId.get(action.fn)!.binding.source, 'A projection already uses this handle member. Choose a distinct public action name.', [handleNames.get(action.name)!, action.fn]);
+      if (handleNames.has(action.name)) unsupportedHostName(unit.host.target, action.name, byId.get(action.fn)!.binding.source, 'A projection already uses this handle member. Choose a distinct public action name.', [handleNames.get(action.name)!, action.fn]);
     }
 
     this.written = facts.written;
@@ -215,17 +215,4 @@ export class ReactProgram {
   guard(binding: Binding, value: ts.Expression): ts.Expression {
     return this.data.read(binding.type, value, origin(binding));
   }
-
-  readProp(binding: InputBinding, props: ts.Expression): ts.Expression {
-    const present = call(member(id('Object'), 'hasOwn'), props, str(binding.name));
-    const raw = member(props, binding.name);
-    const payload = this.data.presence(binding.type);
-    if (payload !== undefined) {
-      return f.createConditionalExpression(present, undefined, call(this.use('presentInput'), this.data.read(payload, raw, origin(binding))), undefined, this.use('omittedInput'));
-    }
-    const whenPresent = this.guard(binding, raw);
-    const whenOmitted = binding.default ? this.literal(binding.default) : call(this.use('missingInput'), origin(binding));
-    return f.createConditionalExpression(present, undefined, whenPresent, undefined, whenOmitted);
-  }
-
 }

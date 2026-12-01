@@ -18,6 +18,10 @@ import {
 } from '@proto.ui/compiler/middle';
 import { AUTHORING_DECLARATIONS, produceComponentIR } from '@proto.ui/compiler/producer';
 import { emitReact } from '@proto.ui/compiler/targets/react';
+import { emitVue2 } from '@proto.ui/compiler/targets/vue2';
+import { emitVue3 } from '@proto.ui/compiler/targets/vue3';
+import { emitWebComponents } from '@proto.ui/compiler/targets/web-components';
+import { PROBES } from '../src/probes/hosts.ts';
 import { validateComponent } from '@proto.ui/compiler/targets/validate';
 import {
   controlledSelection,
@@ -380,7 +384,8 @@ test('a segment settles its writes and its effect at compile time, or says why i
 });
 
 test('every target realizes every capability and explains what its host lacks', () => {
-  for (const target of Object.values(TARGETS)) {
+  // A probe host is described by the same rule as a target.
+  for (const target of [...Object.values(TARGETS), ...Object.values(PROBES)]) {
     assert.deepEqual(
       Object.keys(target.realizations).sort(),
       [...CAPABILITIES].sort(),
@@ -397,4 +402,26 @@ test('every target realizes every capability and explains what its host lacks', 
   }
   assert.equal(TARGETS.gpui.language.memory, 'ownership');
   assert.equal(TARGETS.vue3.framework.update, 'push');
+});
+
+test('a signal takes the event spelling of its host, and two signals cannot share one', () => {
+  const named = (...names) => {
+    const ledger = settledLedger();
+    const [changed] = ledger.signals;
+    const signals = names.map((name, index) => ({
+      ...changed,
+      id: index ? `extra_${index}` : changed.id,
+      name,
+    }));
+    return { ...ledger, signals };
+  };
+  // The description says how a host spells an event; a printer does not decide it.
+  const one = named('valueChanged');
+  assert.match(emitVue3(one), /\$emit\("valueChanged"/);
+  assert.match(emitVue2(one), /\$emit\("value-changed"/);
+  assert.match(emitWebComponents(one), /new CustomEvent\("valuechanged"/);
+  assert.throws(
+    () => emitWebComponents(named('valueChanged', 'valuechanged')),
+    (error) => error.code === 'host-name' && /event name "valuechanged"/.test(error.message)
+  );
 });

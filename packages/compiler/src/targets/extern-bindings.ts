@@ -1,12 +1,30 @@
 import type { ExternIR, SourceSpan } from './component-ir.ts';
 import { reject } from './validation/diagnostic.ts';
 
+/** A JavaScript host binds an extern to an export of an ES module. */
+interface EsmBinding {
+  readonly module: string;
+  readonly export: string;
+}
+
 interface TargetBinding {
-  react: { readonly module: string; readonly export: string };
+  react: EsmBinding;
+  vue3: EsmBinding;
+  vue2: EsmBinding;
+  'web-components': EsmBinding;
   gpui: { readonly path: string };
 }
 
-const requiredFields = { react: ['module', 'export'], gpui: ['path'] } as const;
+const esm = ['module', 'export'] as const;
+const requiredFields = {
+  react: esm,
+  vue3: esm,
+  vue2: esm,
+  'web-components': esm,
+  gpui: ['path'],
+} as const;
+export type EsmTarget = Exclude<keyof TargetBinding, 'gpui'>;
+export type EsmExternBindings = Readonly<Record<string, EsmBinding>>;
 
 type BindingTable<Target extends keyof TargetBinding> = Readonly<
   Record<string, TargetBinding[Target]>
