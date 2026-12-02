@@ -16,12 +16,13 @@ interface TargetBinding {
 }
 
 const esm = ['module', 'export'] as const;
+// In the order of PROTO_TARGETS, which a message lists.
 const requiredFields = {
   react: esm,
-  vue3: esm,
-  vue2: esm,
-  'web-components': esm,
   gpui: ['path'],
+  vue2: esm,
+  vue3: esm,
+  'web-components': esm,
 } as const;
 export type EsmTarget = Exclude<keyof TargetBinding, 'gpui'>;
 export type EsmExternBindings = Readonly<Record<string, EsmBinding>>;

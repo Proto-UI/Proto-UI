@@ -15,7 +15,7 @@ lifecycleRationale:
 summary: Proto UI ships an application layer, package @proto.ui/app and command pui, that takes a project from Prototype sources to a running host application without changing the Component-level protocol.
 statement:
   zh-CN: >-
-    Proto UI 提供应用层（包 @proto.ui/app，命令 `pui`），负责一个项目从 Prototype 源码到可运行宿主应用的整条路径：先是清单、构建与监听，然后是脚手架和应用结构。应用层建立在协议和编译器之上，按设计就是原生的：对每个目标，它把该宿主的普通源码写入应用自己的目录。它不提供虚拟机、解释器或共享的 UI 运行时；移除它之后，留下的仍是一个可以工作的宿主项目。
+    Proto UI 提供应用层（包 @proto.ui/app，命令 `pui`），负责一个项目从 Prototype 源码到可运行宿主应用的整条路径：先是清单、构建与监听，然后是脚手架和应用结构。应用层建立在协议和编译器之上，从设计上就是原生的：对每个目标，它把该宿主的普通源码写入应用自己的目录。它不提供虚拟机、解释器或共享的 UI 运行时；移除它之后，留下的仍是一个可以工作的宿主项目。
 
 
   en: >-
@@ -26,7 +26,7 @@ criteria:
   - id: D-APP-LAYER-0001-BOUNDARY
     text:
       zh-CN: >-
-        Component 层的协议保持白皮书第 3 章和第 7 章所述的边界。任何 contract、prototype、module、host-capability 或 adapter 实体都不依赖应用层；应用层只消费它们。删除 packages/app 之后，协议、Adapter 和编译器的全部检查仍然通过。路由、数据加载、表单状态等应用层便利不经由本层进入 Prototype 或 contract。
+        Component 层的协议保持白皮书第 3 章和第 7 章所述的边界。任何 contract、prototype、module、host-capability 或 adapter 实体都不依赖应用层；应用层只消费它们。删除 packages/app 之后，协议、Adapter 和编译器的全部检查仍然通过。路由、数据加载、表单状态等应用层的便利能力不经由本层进入 Prototype 或 contract。
 
 
       en: >-
@@ -70,7 +70,7 @@ criteria:
   - id: D-APP-LAYER-0001-ORDER
     text:
       zh-CN: >-
-        各步骤按以下顺序交付：（1）清单、构建与监听；（2）`pui create` 模板，使新应用从当前最佳实践起步；（3）`pui dev` 同时运行宿主自己的开发进程（如 Vite 服务器或 `cargo run`），一条命令即得到热更新；（4）随着 0.4 语言覆盖到两个起因应用所用的能力，它们把各自的编译单元迁入清单；（5）语言中的应用结构：界面、导航和列表；（6）更多原生宿主。
+        各步骤按以下顺序交付：（1）清单、构建与监听；（2）`pui create` 模板，使新应用从当前最佳实践起步；（3）`pui dev` 同时运行宿主自己的开发进程（如 Vite 服务器或 `cargo run`），一条命令即得到热更新；（4）随着 0.4 语言覆盖到这两个应用所用的能力，它们把各自的编译单元迁入清单；（5）语言中的应用结构：界面、导航和列表；（6）更多原生宿主。
 
 
       en: >-
@@ -90,7 +90,6 @@ sources:
   - path: internal/compiler/application-consumers.md
   - path: apps/www/src/content/docs/en/whitepaper/3-component-boundary.md
   - path: apps/www/src/content/docs/en/whitepaper/7-evolving-within-boundaries.md
-  - path: packages/app/src/index.ts
 revisions:
   - version: 0.4.0
     change: introduced
