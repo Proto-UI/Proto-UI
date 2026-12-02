@@ -16,10 +16,13 @@ const FAMILIES = ['shadcn', 'brutalist'] as const;
 const LABELS = { wc: 'Web Components', react: 'React', vue: 'Vue', vue2: 'Vue 2' };
 const COPY = 'Alpha original emphasis 中文可以选择与复制 native link';
 const SLOGANS = {
-  'zh-cn': ['组件可以独立于框架或设计体系', '而不是在不同框架中被反复实现'],
+  'zh-cn': [
+    '用 TypeScript 定义可运行的组件原型，跨框架直出原生组件，视觉风格自由切换。',
+    '状态流转、键盘焦点与无障碍细节一次到位。从 React、Vue、Web Components 到 Flutter 与 GPUI，直接编译出媲美手写的代码。没有黑盒封装，换技术栈、换设计体系都无需重写。',
+  ],
   en: [
-    'Components should not depend on frameworks or designs.',
-    'Defined once — not rebuilt per framework.',
+    'Write one executable component prototype in TypeScript. Compile to native host components, swap styles freely.',
+    'Solve state, keyboard focus, and accessibility once. From React, Vue, and Web Components to Flutter and GPUI, compile straight into clean code that feels hand-written—no black-box wrapper, zero rewrites.',
   ],
 };
 const output =
