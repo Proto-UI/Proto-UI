@@ -31,6 +31,54 @@ type BindingTable<Target extends keyof TargetBinding> = Readonly<
 >;
 export type ReactExternBindings = BindingTable<'react'>;
 export type GpuiExternBindings = BindingTable<'gpui'>;
+export type ExternBindingTarget = keyof TargetBinding;
+/** A host binding document: one optional table per target, keyed by declared extern name. */
+export type ExternBindingDocument = {
+  readonly [Target in ExternBindingTarget]?: BindingTable<Target>;
+};
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+/** Check a host binding document and return the selected target's table. Only that
+ * table is checked. `subject` names the document in a message, such as `--bindings`. */
+export function selectExternBindings<Target extends ExternBindingTarget>(
+  document: unknown,
+  target: Target,
+  subject: string
+): BindingTable<Target> | undefined {
+  if (
+    !isRecord(document) ||
+    Object.keys(document).some((key) => !Object.hasOwn(requiredFields, key))
+  ) {
+    throw new Error(
+      `${subject} requires an object with optional tables named ${Object.keys(requiredFields).join(', ')}.`
+    );
+  }
+  if (!Object.hasOwn(document, target)) return undefined;
+  const table = document[target];
+  if (!isRecord(table)) {
+    throw new Error(`The ${target} binding table must be an object keyed by extern name.`);
+  }
+  const fields: readonly string[] = requiredFields[target];
+  for (const [name, entry] of Object.entries(table)) {
+    if (!name) throw new Error(`The ${target} binding table contains an empty extern name.`);
+    if (
+      !isRecord(entry) ||
+      Object.keys(entry).length !== fields.length ||
+      !fields.every((key) => {
+        const value = Object.hasOwn(entry, key) ? entry[key] : undefined;
+        return typeof value === 'string' && value.length > 0;
+      })
+    ) {
+      throw new Error(
+        `The ${target} binding for ${JSON.stringify(name)} requires exactly the nonempty string fields ${fields.join(', ')}.`
+      );
+    }
+  }
+  return table as BindingTable<Target>;
+}
 
 /** Resolve a reached extern by its declared public name in the selected target's table. */
 export function requireExternBinding<Target extends keyof TargetBinding>(

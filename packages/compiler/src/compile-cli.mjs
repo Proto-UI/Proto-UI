@@ -2,9 +2,9 @@ import { randomUUID } from 'node:crypto';
 import { lstatSync, readlinkSync, statSync } from 'node:fs';
 import { open, readFile, rename, rm } from 'node:fs/promises';
 import path from 'node:path';
-import { createProtoProgram, PROTO_TARGETS } from './frontend/index.ts';
-import { ProtoProjectError } from './frontend/input-profile.ts';
+import { createProtoProgram, PROTO_TARGETS, ProtoProjectError } from './frontend/index.ts';
 import { produceComponentIR } from './producer/index.ts';
+import { selectExternBindings } from './targets/extern-bindings.ts';
 import { ComponentIRDiagnostic } from './targets/validation/diagnostic.ts';
 
 const usage = `Usage: proto-compiler compile <file> --target TARGET [--project tsconfig.json] [--bindings bindings.json] [--export name] [--name PublicBinding] [--out file]
@@ -35,13 +35,6 @@ const emitters = {
   'web-components': async (component, bindings) =>
     (await import('./targets/web-components.ts')).emitWebComponents(component, { bindings }),
 };
-// A JavaScript host binds an extern to an export of an ES module.
-const esm = ['module', 'export'];
-const bindingFields = { react: esm, gpui: ['path'], vue2: esm, vue3: esm, 'web-components': esm };
-
-function isRecord(value) {
-  return value !== null && typeof value === 'object' && !Array.isArray(value);
-}
 
 async function readBindings(file, cwd, target) {
   let document;
@@ -53,30 +46,7 @@ async function readBindings(file, cwd, target) {
       cause: error,
     });
   }
-  if (!isRecord(document) || Object.keys(document).some((key) => !Object.hasOwn(bindingFields, key))) {
-    throw new Error(
-      `--bindings requires a JSON object with optional tables named ${Object.keys(bindingFields).join(', ')}.`
-    );
-  }
-  if (!Object.hasOwn(document, target)) return undefined;
-  const table = document[target];
-  if (!isRecord(table)) {
-    throw new Error(`The ${target} binding table must be an object keyed by extern name.`);
-  }
-  const fields = bindingFields[target];
-  for (const [name, entry] of Object.entries(table)) {
-    if (!name) throw new Error(`The ${target} binding table contains an empty extern name.`);
-    if (
-      !isRecord(entry) ||
-      Object.keys(entry).length !== fields.length ||
-      !fields.every((key) => Object.hasOwn(entry, key) && typeof entry[key] === 'string' && entry[key].length > 0)
-    ) {
-      throw new Error(
-        `The ${target} binding for ${JSON.stringify(name)} requires exactly the nonempty string fields ${fields.join(', ')}.`
-      );
-    }
-  }
-  return table;
+  return selectExternBindings(document, target, '--bindings');
 }
 
 function parseArguments(args) {
@@ -169,7 +139,9 @@ function assertSeparateOutput(destination, closure, bindingsFile) {
   const outputIsLink = output.isSymbolicLink();
   const directory = process.cwd();
   for (const input of inputs) {
-    const entries = outputIsLink ? inputSymlinks(input, directory, options) : [statSync(input, options)];
+    const entries = outputIsLink
+      ? inputSymlinks(input, directory, options)
+      : [statSync(input, options)];
     for (const entry of entries) {
       if (entry?.dev === output.dev && entry.ino === output.ino) {
         throw new Error(`Compilation output would overwrite input file: ${input}`);
