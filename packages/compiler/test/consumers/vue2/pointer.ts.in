@@ -1,0 +1,16 @@
+import Vue, { type CreateElement } from 'vue';
+import { Pressable } from './Pressable';
+
+const root = new Vue({ render: (h: CreateElement) => h(Pressable, { ref: 'pressable' }) });
+root.$mount(document.querySelector('#app')!.appendChild(document.createElement('div')));
+// Vue 2 has no `expose`: the component gathers its projections in `handle`.
+const handle = () => (root.$refs.pressable as InstanceType<typeof Pressable>).handle;
+
+declare global { interface Window { pointerTrace: { snapshot(): unknown } } }
+window.pointerTrace = {
+  // The projections come through the handle; the label is what Vue rendered.
+  snapshot() {
+    const { hovered, pressed, moves, leaves, commits } = handle();
+    return { hovered, pressed, moves, leaves, commits, text: document.querySelector('#app button')!.textContent };
+  },
+};
