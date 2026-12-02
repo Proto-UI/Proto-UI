@@ -742,7 +742,9 @@ function resolveRelationTarget(
 ): A11ySemanticObjectSnapshot['relations'][string] {
   if (isState(target)) return target.get() as string | null | undefined;
   if (isA11ySemanticObjectRef(target)) return Object.freeze([target]);
-  if (Array.isArray(target)) return Object.freeze([...target]);
+  // commitRelation stores only normalizeRelationSpec output, which freezes a
+  // fresh list, so a stored ref list is never the caller's mutable array.
+  if (Array.isArray(target)) return target;
   if (isPartTarget(target)) return [];
   return target;
 }
