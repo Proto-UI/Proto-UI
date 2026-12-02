@@ -67,7 +67,10 @@ function parseArguments(args: readonly string[], cwd: string): Invocation {
   return {
     command,
     root: path.resolve(cwd, options.root ?? '.'),
-    config: options.config === undefined ? undefined : path.resolve(cwd, options.config),
+    // `loadProject` resolves a relative config path against the project root.
+    // Keeping it relative here makes `--root elsewhere --config local.config.ts`
+    // name the file in that root rather than in the caller's working directory.
+    config: options.config,
   };
 }
 

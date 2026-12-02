@@ -62,8 +62,12 @@ export function scanSources(
     let entries;
     try {
       entries = readdirSync(directory, { withFileTypes: true });
-    } catch {
-      return;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return;
+      throw new ConfigError(
+        `Cannot read source directory ${directory}: ${error instanceof Error ? error.message : String(error)}`,
+        { cause: error }
+      );
     }
     directories.push(directory);
     for (const entry of entries.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))) {

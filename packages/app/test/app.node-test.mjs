@@ -457,6 +457,53 @@ test('an invalid manifest or invocation exits 64, names the key and writes nothi
   assert.match((await pui(root, 'deploy')).stderr, /^Unknown command: deploy\nUsage: pui /);
 });
 
+test('pui resolves a relative --config against --root, not the caller working directory', async (t) => {
+  const { root, put, at } = createProject(t, `{ target: 'react' }`, {
+    'src/badge.proto.ts': badge,
+  });
+  put(
+    'custom.config.ts',
+    `import { defineConfig } from '@proto.ui/app';\n\nexport default defineConfig({ target: 'react', components: ['src/badge.proto.ts'] });\n`
+  );
+  let stderr = '';
+  const status = await runCli(['build', '--root', root, '--config', 'custom.config.ts'], {
+    cwd: tmpdir(),
+    stdout: { write: () => {} },
+    stderr: { write: (text) => void (stderr += text) },
+  });
+  assert.equal(status, 0, stderr);
+  assert.equal(existsSync(at('src/generated/Badge.ts')), true);
+});
+
+test('a source root that is not a directory is a configuration error, not an empty project', async (t) => {
+  const { root } = createProject(t, `{ target: 'react' }`, { src: 'not a directory\n' });
+  await assert.rejects(loadProject(root), /Cannot read source directory/);
+  const result = await pui(root, 'build');
+  assert.equal(result.status, 64, result.stderr);
+  assert.match(result.stderr, /Cannot read source directory/);
+});
+
+test('a failed output deletion stays recorded so a later build can retry it', async (t) => {
+  const { root, at } = createProject(t, `{ target: 'react' }`, { 'src/badge.proto.ts': badge });
+  assert.equal((await build(await loadProject(root))).ok, true);
+  rmSync(at('src/badge.proto.ts'));
+  rmSync(at('src/generated/Badge.ts'));
+  mkdirSync(at('src/generated/Badge.ts'));
+  writeFileSync(at('src/generated/Badge.ts/keep'), 'keep\n');
+
+  const refused = await build(await loadProject(root));
+  assert.deepEqual(refused.removed, [{ source: at('src/badge.proto.ts'), output: null }]);
+  const record = JSON.parse(readFileSync(at('src/generated/.pui-outputs.json'), 'utf8'));
+  assert.equal(record.outputs.length, 1);
+
+  rmSync(at('src/generated/Badge.ts'), { recursive: true, force: true });
+  const retried = await build(await loadProject(root));
+  assert.deepEqual(retried.removed, [
+    { source: at('src/badge.proto.ts'), output: at('src/generated/Badge.ts') },
+  ]);
+  assert.equal(existsSync(at('src/generated/.pui-outputs.json')), false);
+});
+
 test('two units that would write one file are a manifest error that names both sources, and watch builds the one that remains', async (t) => {
   const { root, put, read, at } = createProject(t, `{ target: 'react' }`, {
     'src/settings/toggle.proto.ts': toggle,

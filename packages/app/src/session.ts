@@ -120,8 +120,9 @@ export class Session {
     return path.join(this.project.outDir, entry.file);
   }
 
-  #owned(file: string): boolean {
-    for (const entry of this.#record.values()) if (fold(entry.file) === fold(file)) return true;
+  #owned(file: string, except?: string): boolean {
+    for (const [key, entry] of this.#record)
+      if (key !== except && fold(entry.file) === fold(file)) return true;
     return false;
   }
 
@@ -312,12 +313,15 @@ export class Session {
     const removed: Array<RemovedOutput & { key: string }> = [];
     for (const [key, entry] of [...this.#record]) {
       if (this.#units.has(key)) continue;
-      this.#record.delete(key);
-      const deleted = !this.#owned(entry.file) && (await this.#remove(entry.file));
+      // Another unit may already own the same file after a rename. Otherwise
+      // keep the record when deletion fails so a later batch can retry it.
+      const ownedElsewhere = this.#owned(entry.file, key);
+      const released = ownedElsewhere || (await this.#remove(entry.file));
+      if (released) this.#record.delete(key);
       removed.push({
         key,
         source: path.resolve(this.project.root, entry.source),
-        output: deleted ? this.#output(entry) : null,
+        output: released && !ownedElsewhere ? this.#output(entry) : null,
       });
     }
     if (removed.length) await writeRecord(this.project.outDir, [...this.#record.values()]);
