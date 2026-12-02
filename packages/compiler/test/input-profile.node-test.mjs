@@ -323,3 +323,33 @@ test('multi-entry lint requires one discovered project or an explicit project in
     );
   }
 });
+
+test('a host project with JSX and helper settings still compiles a Proto source', (t) => {
+  const cwd = mkdtempSync(path.join(realpathSync(tmpdir()), 'proto-input-profile-'));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  const source = path.join(cwd, 'label.proto.ts');
+  writeFileSync(
+    source,
+    `import { definePrototype } from '${authoring}';
+export default definePrototype({ name: 'host-label', setup(owner) {
+  const props = owner.props.define({ label: { type: 'string', default: '' } });
+  return view => view.el('span', {}, [view.get(props.label)]);
+} });
+`
+  );
+  // Either setting makes TypeScript add an import to every module: the JSX runtime or tslib.
+  writeFileSync(
+    path.join(cwd, 'tsconfig.json'),
+    JSON.stringify({
+      compilerOptions: { jsx: 'react-jsx', jsxImportSource: 'react', importHelpers: true },
+    })
+  );
+  const program = createProtoProgram({ rootNames: [source], currentDirectory: cwd });
+  const result = produceComponentIR(program, { fileName: source, publicName: 'HostLabel' });
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  assert.deepEqual(result.sourceClosure.files.map((file) => path.basename(file.path)).sort(), [
+    'authoring.d.ts',
+    'label.proto.ts',
+    'proto.d.ts',
+  ]);
+});

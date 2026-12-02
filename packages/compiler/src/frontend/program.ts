@@ -201,8 +201,14 @@ export function createProtoProgram(input: ProtoProgramOptions): ts.Program {
     allowImportingTsExtensions: true,
     incremental: false,
     composite: false,
+    importHelpers: false,
   };
   delete options.lib;
+  // A host project's JSX setting makes TypeScript import the JSX runtime's declarations
+  // into every module, and `importHelpers` does the same with tslib. A Proto source has
+  // no JSX and emits nothing, so neither setting may reach its Program.
+  delete options.jsx;
+  delete options.jsxImportSource;
   delete options.configFile;
   if (options.baseUrl) options.baseUrl = absolute(options.baseUrl);
   // Without baseUrl, TS uses the paths-defining config's pathsBasePath and then
