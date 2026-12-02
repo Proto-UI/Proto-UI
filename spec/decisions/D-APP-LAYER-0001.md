@@ -20,6 +20,8 @@ Proto UI ships an application layer, package `@proto.ui/app` with the command `p
 
 **Why a file the record does not list is not replaced.** A unit whose output path holds such a file is refused. Overwriting the file would make it the tool's own, and removing the unit later would delete it. A file that already holds the bytes the unit would write is adopted, which keeps a project working after its record is lost.
 
+**Why case is folded between units and not against the disk.** Two units whose names differ only in case are refused as one file, because the default macOS and Windows volumes hold one file for both names. Whether a file on disk is the tool's own is decided by the name the file has there. On a volume that tells case apart, `badge.ts` beside a recorded `Badge.ts` is another file, and folding its name would hand the application's file to the tool.
+
 **Why a failing unit keeps its last output.** The host application keeps compiling and running while a source is broken, and the failure is reported with its position. Deleting or truncating the output would turn one author error into a broken host build and a second, unrelated error message.
 
 **Why a write is one rename and is skipped for equal bytes.** A host's file watcher then fires only for a real change and never reads half a file. This is what lets the host's own hot reload serve as the reload channel.

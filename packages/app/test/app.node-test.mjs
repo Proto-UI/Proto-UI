@@ -72,13 +72,15 @@ function createProject(t, manifest, sources) {
     mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
     renameSync(staged, path.join(root, file));
   };
-  put(
-    'proto.config.ts',
-    `import { defineConfig } from '@proto.ui/app';\n\nexport default defineConfig(${manifest});\n`
-  );
+  const configure = (value) =>
+    put(
+      'proto.config.ts',
+      `import { defineConfig } from '@proto.ui/app';\n\nexport default defineConfig(${value});\n`
+    );
+  configure(manifest);
   for (const [file, text] of Object.entries(sources)) put(file, text);
   const read = (file) => readFileSync(path.join(root, file), 'utf8');
-  return { root, put, read, at: (file) => path.join(root, file) };
+  return { root, put, configure, read, at: (file) => path.join(root, file) };
 }
 
 function produce(root, file, options = {}) {
@@ -313,7 +315,7 @@ test('watch recompiles only the unit whose closure changed, keeps its output thr
 
 test('a removed unit loses its recorded output, in watch and in build, and a file the tool did not write is neither replaced nor deleted', async (t) => {
   const handwritten = 'export const handwritten = true;\n';
-  const { root, put, read, at } = createProject(t, `{ target: 'react' }`, {
+  const { root, put, configure, read, at } = createProject(t, `{ target: 'react' }`, {
     'src/prototypes/badge.proto.ts': badge,
     'src/generated/notes.ts': handwritten,
     'src/generated/Toggle.ts': handwritten,
@@ -359,6 +361,27 @@ test('a removed unit loses its recorded output, in watch and in build, and a fil
     ],
   });
   assert.deepEqual(generated(), ['Extra.ts', 'notes.ts']);
+
+  // Where the volume tells case apart, badge.ts is not the recorded Badge.ts: a file
+  // written by hand under that name is not the tool's either.
+  put('src/prototypes/badge.proto.ts', badge);
+  assert.equal((await build(await loadProject(root))).ok, true);
+  configure(
+    `{ target: 'react', components: [{ source: 'src/prototypes/badge.proto.ts', name: 'badge' }] }`
+  );
+  if (!existsSync(at('src/generated/badge.ts'))) {
+    put('src/generated/badge.ts', handwritten);
+    const kept = await build(await loadProject(root));
+    assert.match(
+      kept.units[0].diagnostics[0].message,
+      /^src\/generated\/badge\.ts exists and \.pui-outputs\.json does not list it/
+    );
+    assert.equal(read('src/generated/badge.ts'), handwritten);
+    rmSync(at('src/generated/badge.ts'));
+  }
+  // The unit's own file takes the new spelling, whether the volume holds one file or two.
+  assert.equal((await build(await loadProject(root))).ok, true);
+  assert.deepEqual(generated(), ['.pui-outputs.json', 'Extra.ts', 'badge.ts', 'notes.ts']);
 });
 
 test('pui dev stays up with nothing to watch and after a failing unit, builds the unit once it is fixed and exits 0 on SIGINT', async (t) => {

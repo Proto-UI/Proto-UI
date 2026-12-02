@@ -1,4 +1,4 @@
-import { realpath, rm } from 'node:fs/promises';
+import { lstat, readdir, realpath, rm } from 'node:fs/promises';
 import path from 'node:path';
 import {
   compileUnit,
@@ -67,6 +67,18 @@ async function real(file: string): Promise<string> {
   }
 }
 
+/** The name under which `directory` holds what is at the path of `file`: `file` itself, or
+ * another spelling of it on a volume that ignores case. Nothing when no file is there. */
+async function spelling(directory: string, file: string): Promise<string | undefined> {
+  try {
+    await lstat(path.join(directory, file));
+    const names = await readdir(directory);
+    return names.includes(file) ? file : (names.find((name) => fold(name) === fold(file)) ?? file);
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === 'ENOENT' ? undefined : file;
+  }
+}
+
 /** The units of one project, what each was compiled from, and the record of what was written. */
 export class Session {
   readonly project: Project;
@@ -120,18 +132,25 @@ export class Session {
     return path.join(this.project.outDir, entry.file);
   }
 
-  #owned(file: string, except?: string): boolean {
-    for (const [key, entry] of this.#record)
-      if (key !== except && fold(entry.file) === fold(file)) return true;
+  /** True when the record lists exactly this file name. Whether two units would write one
+   * file is decided with case folded. Whether a file on disk is the tool's is not. */
+  #lists(file: string, except?: string): boolean {
+    for (const [key, entry] of this.#record) if (key !== except && entry.file === file) return true;
     return false;
   }
 
-  async #remove(file: string): Promise<boolean> {
+  /** Delete a file that the record listed, unless an entry still lists it. On a volume that
+   * ignores case its path can reach a file under another spelling, which is another unit's
+   * or the application's, and that file stays. */
+  async #discard(file: string, except?: string): Promise<'deleted' | 'kept' | 'failed'> {
+    if (this.#lists(file, except)) return 'kept';
     try {
+      const there = await spelling(this.project.outDir, file);
+      if (there !== undefined && there !== file) return 'kept';
       await rm(path.join(this.project.outDir, file), { force: true });
-      return true;
+      return 'deleted';
     } catch {
-      return false;
+      return 'failed';
     }
   }
 
@@ -205,6 +224,8 @@ export class Session {
     }
     const realOutDir = await real(outDir);
     const sources = await this.#sources();
+    /** The tool's file under another spelling of a unit's file name, on a volume that ignores case. */
+    const respelled = new Map<string, string>();
     for (const { unit, dependencies } of batch) {
       const result = compiled.get(unit.key)!;
       const file = files.get(unit.key);
@@ -233,15 +254,20 @@ export class Session {
         continue;
       }
       // A file the record does not list is the application's, unless it already holds
-      // these bytes: then the record was lost and the file is adopted.
-      if (!this.#owned(file) && (await occupied(output, result.text))) {
+      // these bytes: then the record was lost and the file is adopted. The record has to
+      // list the file by the name it has on disk: where a volume tells case apart,
+      // badge.ts is not the recorded Badge.ts.
+      const there = await spelling(outDir, file);
+      if (there === undefined) continue;
+      const held = path.join(outDir, there);
+      if (!this.#lists(there) && (await occupied(output, result.text))) {
         refuse(
           unit,
-          `${projectPath(root, output)} exists and ${RECORD_FILE} does not list it, so it is not replaced. Move or delete it, or give ${describe(root, unit)} a "name" in the manifest.`
+          `${projectPath(root, held)} exists and ${RECORD_FILE} does not list it, so it is not replaced. Move or delete it, or give ${describe(root, unit)} a "name" in the manifest.`
         );
         // The file can leave while no source changes.
-        dependencies.set(output, {});
-      }
+        dependencies.set(held, {});
+      } else if (there !== file) respelled.set(unit.key, held);
     }
 
     const results: UnitResult[] = [];
@@ -263,7 +289,7 @@ export class Session {
       const file = files.get(unit.key);
       if (!failure && result.ok && file !== undefined) {
         try {
-          status = await publish(path.join(outDir, file), result.text);
+          status = await publish(path.join(outDir, file), result.text, respelled.get(unit.key));
         } catch (error) {
           failure = {
             failure: 'compile',
@@ -302,7 +328,7 @@ export class Session {
       }
       results.push({ ...base, output: path.join(outDir, file), status, diagnostics: [], ms });
     }
-    for (const file of replaced) if (!this.#owned(file)) await this.#remove(file);
+    for (const file of replaced) await this.#discard(file);
     if (recordChanged) await writeRecord(outDir, [...this.#record.values()]);
     return results;
   }
@@ -315,13 +341,12 @@ export class Session {
       if (this.#units.has(key)) continue;
       // Another unit may already own the same file after a rename. Otherwise
       // keep the record when deletion fails so a later batch can retry it.
-      const ownedElsewhere = this.#owned(entry.file, key);
-      const released = ownedElsewhere || (await this.#remove(entry.file));
-      if (released) this.#record.delete(key);
+      const outcome = await this.#discard(entry.file, key);
+      if (outcome !== 'failed') this.#record.delete(key);
       removed.push({
         key,
         source: path.resolve(this.project.root, entry.source),
-        output: released && !ownedElsewhere ? this.#output(entry) : null,
+        output: outcome === 'deleted' ? this.#output(entry) : null,
       });
     }
     if (removed.length) await writeRecord(this.project.outDir, [...this.#record.values()]);
