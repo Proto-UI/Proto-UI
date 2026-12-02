@@ -26,7 +26,6 @@ export interface Unit {
 /** A manifest resolved against its project root. Paths are absolute. */
 export interface Project {
   root: string;
-  configFile: string;
   outDir: string;
   /** The manifest's `project`. The compiler finds the nearest tsconfig.json otherwise. */
   tsconfig: string | undefined;
@@ -174,7 +173,6 @@ export async function loadProject(
   const base = { root: projectRoot, outDir, target: config.target };
   return {
     ...base,
-    configFile,
     tsconfig,
     bindings: config.bindings,
     discover: config.components === undefined,

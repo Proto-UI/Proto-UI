@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import {
   existsSync,
@@ -42,11 +42,19 @@ const splitBadge = (helper) =>
 const badgeHelper = `import { tw } from '@proto.ui/core/authoring';\n\nexport ${badge.slice(badge.indexOf('function badgeStyle'), helperEnd)}`;
 assert.ok(helperStart > 0 && helperEnd > helperStart && badgeHelper.includes('return tw('));
 
+/** What still writes into a test's projects. It stops before the projects are removed, so
+ * that a batch in flight cannot create a project's files again. */
+const writers = new WeakMap();
+const stopFirst = (t, stop) => writers.set(t, [...(writers.get(t) ?? []), stop]);
+
 /** A project under the system temporary directory that resolves both packages as an
  * installed application would. `staging` holds a file until one rename publishes it. */
 function createProject(t, manifest, sources) {
   const directory = realpathSync(mkdtempSync(path.join(tmpdir(), 'pui-app-')));
-  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  t.after(async () => {
+    for (const stop of writers.get(t) ?? []) await stop();
+    rmSync(directory, { recursive: true, force: true });
+  });
   const root = path.join(directory, 'app');
   const staging = path.join(directory, 'staging');
   mkdirSync(path.join(root, 'node_modules/@proto.ui'), { recursive: true });
@@ -197,8 +205,11 @@ test('pui build exits 1 for a unit that fails, reports file:line:column and keep
   const lastGood = read('src/generated/Toggle.ts');
 
   const statement = 'const next = !run.get(active);';
+  const broken = toggle.replace(statement, 'const next = !run.get(active;');
   const line = toggle.slice(0, toggle.indexOf(statement)).split('\n').length;
-  put('src/prototypes/toggle.proto.ts', toggle.replace(statement, 'const next = !run.get(active;'));
+  // The parser expects `)` at the statement's semicolon.
+  const column = broken.split('\n')[line - 1].indexOf(';') + 1;
+  put('src/prototypes/toggle.proto.ts', broken);
   const failed = run();
   assert.equal(failed.status, 1, failed.stderr);
   assert.match(failed.stderr, /^failed src\/prototypes\/toggle\.proto\.ts \(react, \d+ ms\)$/m);
@@ -207,14 +218,14 @@ test('pui build exits 1 for a unit that fails, reports file:line:column and keep
       failed.stderr
     );
   assert.ok(located, failed.stderr);
-  assert.equal(Number(located[1]), line);
+  assert.deepEqual([Number(located[1]), Number(located[2])], [line, column]);
   assert.match(failed.stderr, /^ {2}kept src\/generated\/Toggle\.ts$/m);
   assert.equal(read('src/generated/Toggle.ts'), lastGood);
   // The other unit still builds.
   assert.match(failed.stdout, /^built {2}src\/prototypes\/badge\.proto\.ts -> .* unchanged\)$/m);
 });
 
-test('watch recompiles only the unit whose closure changed, keeps its output through a broken edit, recovers and releases its watchers', async (t) => {
+test('watch recompiles only the unit whose closure changed, keeps its output through a broken edit, recovers, follows a directory that is created again and releases its watchers', async (t) => {
   const { root, put, read, at } = createProject(t, `{ target: 'react' }`, {
     'src/prototypes/badge.proto.ts': splitBadge('tone.ts'),
     'src/prototypes/tone.ts': badgeHelper,
@@ -226,10 +237,10 @@ test('watch recompiles only the unit whose closure changed, keeps its output thr
     onEvent(event) {
       events.push(event);
       // The last expected event closes the watcher from inside its batch, as a signal can.
-      if (events.items.length === 7) closing = watcher.close();
+      if (events.items.length === 9) closing = watcher.close();
     },
   });
-  t.after(() => watcher.close());
+  stopFirst(t, () => watcher.close());
   assert.deepEqual(events.items.map(brief), [
     'built badge.proto.ts',
     'built toggle.proto.ts',
@@ -237,11 +248,25 @@ test('watch recompiles only the unit whose closure changed, keeps its output thr
   ]);
   await events.next((event) => event.type === 'ready');
 
-  // tone.ts is no unit. Only the Badge reaches it.
-  put('src/prototypes/tone.ts', badgeHelper.replace('shenko-status-online', 'app-online'));
+  // tone.ts is no unit. Only the Badge reaches it. This save writes in place, as most
+  // editors do: the file is truncated and then written, which is two file events and one batch.
+  const inode = () => statSync(at('src/generated/Badge.ts')).ino;
+  const lastInode = inode();
+  writeFileSync(
+    at('src/prototypes/tone.ts'),
+    badgeHelper.replace('shenko-status-online', 'app-online')
+  );
   const edited = await events.next();
   assert.equal(edited.unit.status, 'written');
   assert.ok(read('src/generated/Badge.ts').includes('app-online'));
+  // The output arrived by one rename: a host never reads half a file. The temporary file
+  // exists beside the old output, so the published one has another inode.
+  assert.notEqual(inode(), lastInode);
+  assert.deepEqual(readdirSync(at('src/generated')).sort(), [
+    '.pui-outputs.json',
+    'Badge.ts',
+    'Toggle.ts',
+  ]);
 
   put('src/prototypes/tone.ts', badgeHelper.replace('return tw(', 'return tw(('));
   const broken = await events.next();
@@ -255,13 +280,26 @@ test('watch recompiles only the unit whose closure changed, keeps its output thr
   assert.equal((await events.next()).unit.status, 'written');
   assert.ok(read('src/generated/Badge.ts').includes('app-live'));
 
-  // Events arrive in order, so a Toggle recompile caused by tone.ts would precede this one.
+  // A checkout or a stash removes a directory and creates it again with the same files. That
+  // is another directory, and the watch has to move to it to see the edit that follows.
+  const files = ['badge.proto.ts', 'tone.ts', 'toggle.proto.ts'].map((name) => [
+    `src/prototypes/${name}`,
+    read(`src/prototypes/${name}`),
+  ]);
+  rmSync(at('src/prototypes'), { recursive: true });
+  for (const [file, text] of files) put(file, text);
+  assert.equal((await events.next()).unit.status, 'unchanged');
+  assert.equal((await events.next()).unit.status, 'unchanged');
+
+  // Events arrive in order, so a Toggle recompile caused by tone.ts would stand among the first three.
   put('src/prototypes/toggle.proto.ts', toggle.replace("'On'", "'Active'"));
-  await events.next();
+  assert.equal((await events.next()).unit.status, 'written');
   assert.deepEqual(events.items.slice(3).map(brief), [
     'built badge.proto.ts',
     'failed badge.proto.ts',
     'built badge.proto.ts',
+    'built badge.proto.ts',
+    'built toggle.proto.ts',
     'built toggle.proto.ts',
   ]);
 
@@ -273,19 +311,32 @@ test('watch recompiles only the unit whose closure changed, keeps its output thr
   assert.equal(process.getActiveResourcesInfo().includes('FSEventWrap'), false);
 });
 
-test('a removed unit loses its recorded output, in watch and in build, and other files in outDir stay', async (t) => {
-  const { root, put, at } = createProject(t, `{ target: 'react' }`, {
+test('a removed unit loses its recorded output, in watch and in build, and a file the tool did not write is neither replaced nor deleted', async (t) => {
+  const handwritten = 'export const handwritten = true;\n';
+  const { root, put, read, at } = createProject(t, `{ target: 'react' }`, {
     'src/prototypes/badge.proto.ts': badge,
-    'src/generated/notes.ts': 'export const handwritten = true;\n',
+    'src/generated/notes.ts': handwritten,
+    'src/generated/Toggle.ts': handwritten,
   });
   const generated = () => readdirSync(at('src/generated')).sort();
   const events = inbox();
   const watcher = await watch(await loadProject(root), { onEvent: events.push });
-  t.after(() => watcher.close());
+  stopFirst(t, () => watcher.close());
   await events.next((event) => event.type === 'ready');
-  assert.deepEqual(generated(), ['.pui-outputs.json', 'Badge.ts', 'notes.ts']);
+  assert.deepEqual(generated(), ['.pui-outputs.json', 'Badge.ts', 'Toggle.ts', 'notes.ts']);
 
+  // The new unit's output path holds a file that the record does not list.
   put('src/prototypes/toggle.proto.ts', toggle);
+  const refused = await events.next();
+  assert.equal(brief(refused), 'failed toggle.proto.ts');
+  assert.equal(refused.unit.failure, 'configuration');
+  assert.match(
+    refused.unit.diagnostics[0].message,
+    /^src\/generated\/Toggle\.ts exists and \.pui-outputs\.json does not list it/
+  );
+  assert.equal(read('src/generated/Toggle.ts'), handwritten);
+  // Moving the file away is enough. No source changes.
+  renameSync(at('src/generated/Toggle.ts'), at('toggle-by-hand.ts'));
   assert.equal(brief(await events.next()), 'built toggle.proto.ts');
 
   rmSync(at('src/prototypes/badge.proto.ts'));
@@ -310,33 +361,64 @@ test('a removed unit loses its recorded output, in watch and in build, and other
   assert.deepEqual(generated(), ['Extra.ts', 'notes.ts']);
 });
 
-test('pui dev stays up after a failing unit, builds it once it is fixed and exits 0 when stopped', async (t) => {
+test('pui dev stays up with nothing to watch and after a failing unit, builds the unit once it is fixed and exits 0 on SIGINT', async (t) => {
+  /** `pui dev` as a process: its output line by line, and its exit status after SIGINT. */
+  const dev = (root) => {
+    const lines = inbox();
+    const child = spawn(process.execPath, [cli, 'dev'], { cwd: root });
+    const exit = new Promise((resolve) => {
+      child.on('exit', (status, signal) => {
+        lines.push(`exited ${status ?? signal}`);
+        resolve(status ?? signal);
+      });
+    });
+    stopFirst(t, () => (child.kill('SIGKILL'), exit));
+    for (const stream of [child.stdout, child.stderr]) {
+      let rest = '';
+      stream.setEncoding('utf8').on('data', (chunk) => {
+        const parts = `${rest}${chunk}`.split('\n');
+        rest = parts.pop();
+        for (const part of parts) lines.push(part);
+      });
+    }
+    return {
+      async line(start) {
+        const text = await lines.next(
+          (item) => item.startsWith(start) || item.startsWith('exited')
+        );
+        assert.ok(
+          text.startsWith(start),
+          `Expected "${start}". Received: ${lines.items.join(' | ')}`
+        );
+      },
+      stop() {
+        child.kill('SIGINT');
+        return exit;
+      },
+    };
+  };
+
+  // An empty manifest leaves no directory to watch. The command still waits for its signal.
+  const empty = dev(createProject(t, `{ target: 'react', components: [] }`, {}).root);
+  await empty.line('ready  watching 0 units');
+  assert.equal(await empty.stop(), 0);
+
+  // This project has no src directory yet. Its first source arrives with the directory.
   const statement = 'const next = !run.get(active);';
-  const { root, put, read } = createProject(t, `{ target: 'react' }`, {
-    'src/prototypes/toggle.proto.ts': toggle.replace(statement, 'const next = !run.get(active;'),
-  });
-  const lines = inbox();
-  let stop;
-  const exit = runCli(['dev', '--root', root], {
-    cwd: repository,
-    stdout: { write: (text) => lines.push(text) },
-    stderr: { write: (text) => lines.push(text) },
-    stop: new Promise((resolve) => (stop = resolve)),
-  });
-  t.after(() => stop());
-  await lines.next((text) => text.startsWith('failed src/prototypes/toggle.proto.ts'));
-  await lines.next((text) => text.startsWith('ready  watching 1 unit'));
+  const { root, put, read } = createProject(t, `{ target: 'react' }`, {});
+  const running = dev(root);
+  await running.line('ready  watching 0 units');
+
+  put('src/prototypes/toggle.proto.ts', toggle.replace(statement, 'const next = !run.get(active;'));
+  await running.line('failed src/prototypes/toggle.proto.ts');
 
   put('src/prototypes/toggle.proto.ts', toggle);
-  await lines.next((text) =>
-    text.startsWith('built  src/prototypes/toggle.proto.ts -> src/generated/Toggle.ts')
-  );
+  await running.line('built  src/prototypes/toggle.proto.ts -> src/generated/Toggle.ts');
   assert.equal(
     read('src/generated/Toggle.ts'),
     emitReact(produce(root, 'src/prototypes/toggle.proto.ts'))
   );
-  stop();
-  assert.equal(await exit, 0);
+  assert.equal(await running.stop(), 0);
 });
 
 test('an invalid manifest or invocation exits 64, names the key and writes nothing', async (t) => {
@@ -375,8 +457,8 @@ test('an invalid manifest or invocation exits 64, names the key and writes nothi
   assert.match((await pui(root, 'deploy')).stderr, /^Unknown command: deploy\nUsage: pui /);
 });
 
-test('two units that would write one file are a manifest error that names both sources', async (t) => {
-  const { root, at } = createProject(t, `{ target: 'react' }`, {
+test('two units that would write one file are a manifest error that names both sources, and watch builds the one that remains', async (t) => {
+  const { root, put, read, at } = createProject(t, `{ target: 'react' }`, {
     'src/settings/toggle.proto.ts': toggle,
     'src/toolbar/toggle.proto.ts': toggle,
   });
@@ -391,6 +473,39 @@ test('two units that would write one file are a manifest error that names both s
     );
   }
   assert.equal(existsSync(at('src/generated')), false);
+
+  // A refused unit is built when the other one leaves, although its own source did not
+  // change. A unit that holds the file keeps it against one that arrives.
+  const events = inbox();
+  const watcher = await watch(await loadProject(root), { onEvent: events.push });
+  stopFirst(t, () => watcher.close());
+  const outcome = async () => {
+    const event = await events.next();
+    return [event.type, path.relative(root, event.unit?.source ?? event.source)];
+  };
+  await events.next((event) => event.type === 'ready');
+  assert.deepEqual(events.items.map(brief), [
+    'failed toggle.proto.ts',
+    'failed toggle.proto.ts',
+    'ready',
+  ]);
+
+  rmSync(at('src/toolbar/toggle.proto.ts'));
+  assert.deepEqual(await outcome(), ['built', 'src/settings/toggle.proto.ts']);
+  assert.deepEqual(await outcome(), ['removed', 'src/toolbar/toggle.proto.ts']);
+  const held = read('src/generated/Toggle.ts');
+
+  put('src/toolbar/toggle.proto.ts', toggle.replace("'On'", "'Active'"));
+  assert.deepEqual(await outcome(), ['failed', 'src/toolbar/toggle.proto.ts']);
+  assert.equal(read('src/generated/Toggle.ts'), held);
+  put('src/settings/toggle.proto.ts', toggle.replace("'On'", "'Enabled'"));
+  assert.deepEqual(await outcome(), ['built', 'src/settings/toggle.proto.ts']);
+  assert.match(read('src/generated/Toggle.ts'), /Enabled/);
+
+  rmSync(at('src/settings/toggle.proto.ts'));
+  assert.deepEqual(await outcome(), ['built', 'src/toolbar/toggle.proto.ts']);
+  assert.deepEqual(await outcome(), ['removed', 'src/settings/toggle.proto.ts']);
+  assert.match(read('src/generated/Toggle.ts'), /Active/);
 });
 
 test('an output path that is a file of a source closure is refused and the source stays', async (t) => {
@@ -420,9 +535,15 @@ test('an unbound extern exits 2 with its position, and the manifest binding tabl
   });
   const refused = await pui(unbound.root, 'build');
   assert.equal(refused.status, 2, refused.stderr);
-  assert.match(
-    refused.stderr,
-    /^ {2}src\/tabs\.proto\.ts:\d+:\d+: \[extern-unbound\] \(extern-unbound\) Register extern "authoring\.load-tab"/m
+  // The diagnostic points at the call that reaches the extern.
+  const use = 'await task.await(loadTab, requested)';
+  const line = tabs.slice(0, tabs.indexOf(use)).split('\n').length;
+  const column = tabs.split('\n')[line - 1].indexOf(use) + 1;
+  assert.ok(
+    refused.stderr.includes(
+      `\n  src/tabs.proto.ts:${line}:${column}: [extern-unbound] (extern-unbound) Register extern "authoring.load-tab"`
+    ),
+    refused.stderr
   );
   assert.equal(existsSync(unbound.at('src/generated')), false);
 

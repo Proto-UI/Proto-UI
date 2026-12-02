@@ -18,6 +18,8 @@ Proto UI ships an application layer, package `@proto.ui/app` with the command `p
 
 **Why the tool records what it wrote.** `outDir` belongs to the application, which may keep its own files there. The record `.pui-outputs.json` lists the tool's files, so a unit that leaves the project loses exactly its own output. A file the record does not list is never deleted.
 
+**Why a file the record does not list is not replaced.** A unit whose output path holds such a file is refused. Overwriting the file would make it the tool's own, and removing the unit later would delete it. A file that already holds the bytes the unit would write is adopted, which keeps a project working after its record is lost.
+
 **Why a failing unit keeps its last output.** The host application keeps compiling and running while a source is broken, and the failure is reported with its position. Deleting or truncating the output would turn one author error into a broken host build and a second, unrelated error message.
 
 **Why a write is one rename and is skipped for equal bytes.** A host's file watcher then fires only for a real change and never reads half a file. This is what lets the host's own hot reload serve as the reload channel.
