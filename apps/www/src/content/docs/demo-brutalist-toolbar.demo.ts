@@ -18,6 +18,7 @@ export default {
         kind: 'proto',
         prototypeId: 'brutalist-toolbar-root',
         ref: 'root',
+        className: 'min-w-0 max-w-full overflow-x-auto',
         props: {
           a11yLabel: 'Document actions',
         },
