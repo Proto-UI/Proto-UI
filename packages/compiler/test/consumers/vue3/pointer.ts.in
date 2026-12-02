@@ -1,0 +1,14 @@
+import { createApp, defineComponent, h, ref } from 'vue';
+import { Pressable, type PressableHandle } from './Pressable';
+
+const handle = ref<PressableHandle | null>(null);
+createApp(defineComponent({ setup: () => () => h(Pressable, { ref: handle }) })).mount('#app');
+
+declare global { interface Window { pointerTrace: { snapshot(): unknown } } }
+window.pointerTrace = {
+  // The projections come through the exposed handle; the label is what Vue rendered.
+  snapshot() {
+    const { hovered, pressed, moves, leaves, commits } = handle.value!;
+    return { hovered, pressed, moves, leaves, commits, text: document.querySelector('#app button')!.textContent };
+  },
+};
