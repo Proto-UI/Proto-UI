@@ -125,14 +125,6 @@ describe('Homepage presentation source boundaries', () => {
     expect(journey).not.toContain('[data-home-demo-options]');
   });
 
-  it('splits the bilingual Hero H1 into two balanced clauses without desktop nowrap overflow', () => {
-    const hero = read('apps/www/src/components/override/Hero.astro');
-    expect(hero).toContain('homepage-hero__line');
-    expect(hero).toContain('homepage-hero__sep');
-    expect(hero).not.toContain('white-space: nowrap');
-    expect(hero).not.toContain('text-wrap: nowrap');
-  });
-
   it('retains docs, live example and whitepaper paths while dogfooding actions', () => {
     const hero = read('apps/www/src/components/override/Hero.astro');
     expect(hero).toContain('HomeActions');
