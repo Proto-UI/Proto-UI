@@ -11,14 +11,14 @@ describe('app-private semantic typography style closure', () => {
     );
     const en = readFileSync(new NodeURL('../content/docs/en/index.mdx', import.meta.url), 'utf8');
     for (const copy of [
-      '组件可以独立于框架或设计体系',
-      '而不是在不同框架中被反复实现',
+      '用 TypeScript 定义可运行的组件原型，跨框架直出原生组件，视觉风格自由切换。',
+      '状态流转、键盘焦点与无障碍细节一次到位。从 React、Vue、Web Components 到 GPUI，直接编译出媲美手写的代码，并规划拓展 Flutter 支持。没有黑盒封装，换技术栈、换设计体系都无需重写。',
       '试试 Demo',
     ])
       expect(zh).toContain(copy);
     for (const copy of [
-      'Components should not depend on frameworks or designs.',
-      'Defined once — not rebuilt per framework.',
+      'Write one executable component prototype in TypeScript. Compile to native host components, swap styles freely.',
+      'Solve state, keyboard focus, and accessibility once. From React, Vue, and Web Components to GPUI, compile straight into clean code that feels hand-written, with Flutter support planned—no black-box wrapper, zero rewrites.',
     ])
       expect(en).toContain(copy);
   });
