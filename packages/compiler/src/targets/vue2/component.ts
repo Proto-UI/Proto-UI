@@ -1,33 +1,103 @@
 import ts from 'typescript';
 import type { ResolvedSegment } from '../../middle/segments.ts';
 import type { ElementView } from '../component-ir.ts';
-import { Names, arrow, atSource, atViewSource, block, call, constDecl, f, id, key, member, object, param, property, semanticExport, str, typeRef } from '../typescript/ast.ts';
+import {
+  Names,
+  arrow,
+  atSource,
+  atViewSource,
+  block,
+  call,
+  constDecl,
+  f,
+  id,
+  key,
+  member,
+  object,
+  param,
+  property,
+  semanticExport,
+  str,
+  typeRef,
+} from '../typescript/ast.ts';
 import { emitValueBehavior, invoke, type Environment } from '../typescript/behavior.ts';
 import { DOM_POINTER_EVENTS, rootConnections } from '../typescript/events.ts';
-import { hostEvent, refuseLowering, type SegmentTarget } from '../typescript/module.ts';
-import { nativeTaskDeclarations, nativeTaskGroups, NATIVE_TASK_LOCALS, retireNativeTasks } from '../typescript/native-tasks.ts';
+import { hostEvent, type SegmentTarget } from '../typescript/module.ts';
+import {
+  nativeTaskDeclarations,
+  nativeTaskGroups,
+  NATIVE_TASK_LOCALS,
+  retireNativeTasks,
+} from '../typescript/native-tasks.ts';
 import type { TsProgram } from '../typescript/program.ts';
 import { printSegment, type SegmentHost } from '../typescript/segments.ts';
-import { hasInputs, publicParameters, readAppearanceInput, readHostInput } from '../typescript/surface.ts';
+import {
+  hasInputs,
+  publicParameters,
+  readAppearanceInput,
+  readHostInput,
+} from '../typescript/surface.ts';
 import type { TsHost } from '../typescript/unit.ts';
-import { inputsType, propOptions, publicTypes, vuePropName, type StyleType } from '../vue/common.ts';
+import {
+  inputsType,
+  propOptions,
+  publicTypes,
+  vuePropName,
+  type StyleType,
+} from '../vue/common.ts';
 
 const HOST: TsHost = {
   target: 'vue2',
   label: 'Vue',
   modules: {
     vue: ['CreateElement', 'PropType', 'VNode'],
-    '@proto.ui/compiler/support/actions': ['ActionDispatch', 'ActionFailure', 'LiveInputs', 'dispatchAction', 'finishAction', 'observeNativeAction', 'observeNativeActions', 'sendSignals'],
-    '@proto.ui/compiler/support/owned-tasks': ['OwnedTaskGroup', 'TaskControl', 'TaskExit', 'checkTaskResult', 'observeNativeTask'],
+    '@proto.ui/compiler/support/actions': [
+      'ActionDispatch',
+      'ActionFailure',
+      'LiveInputs',
+      'dispatchAction',
+      'finishAction',
+      'observeNativeAction',
+      'observeNativeActions',
+      'sendSignals',
+    ],
+    '@proto.ui/compiler/support/owned-tasks': [
+      'OwnedTaskGroup',
+      'TaskControl',
+      'TaskExit',
+      'checkTaskResult',
+      'observeNativeTask',
+    ],
     '@proto.ui/compiler/support/values': [
-      'HostValueError', 'InputPresence', 'acceptedInputs', 'missingInput', 'numberFromBits', 'omittedInput', 'ownMember', 'presentInput',
-      'readBool', 'readCallback', 'readNumber', 'readObject', 'readText', 'readTokens', 'readUnit', 'sameTokens',
+      'HostValueError',
+      'InputPresence',
+      'acceptedInputs',
+      'missingInput',
+      'numberFromBits',
+      'omittedInput',
+      'ownMember',
+      'presentInput',
+      'readBool',
+      'readCallback',
+      'readNumber',
+      'readObject',
+      'readText',
+      'readTokens',
+      'readUnit',
+      'sameTokens',
     ],
   },
   defaults: { vue: 'Vue' },
   locals: ['$self', '$inputs', '$before', '$after', ...NATIVE_TASK_LOCALS],
   reservedProps: [
-    'key', 'ref', 'slot', 'slot-scope', 'is', 'class', 'style', 'handle',
+    'key',
+    'ref',
+    'slot',
+    'slot-scope',
+    'is',
+    'class',
+    'style',
+    'handle',
     // Vue.extend proxies props onto Vue 2.6's own and inherited instance members.
     ...Object.getOwnPropertyNames(Object.prototype),
     '$attrs',
@@ -130,19 +200,15 @@ function planOptions(
     ...(ir.projections.length ? ['appearance'] : []),
   ]);
   const names = new Names([...inputs].map(vuePropName));
-  // Claim the ordinary action names before allocating backing names. Vue
-  // reserves $ and _ on the instance, but the handle keeps its public spelling.
-  const actions = ir.actions.map((action) => {
-    if (inputs.has(action.name)) {
-      refuseLowering(
-        TARGET_NAME,
-        ir,
-        `the public action ${JSON.stringify(action.name)} shares its name with a prop`,
-        program.functions.get(action.fn)!.fn.binding.source
-      );
-    }
-    return { fn: action.fn, name: names.take(action.name) };
-  });
+  // Claim ordinary action names first, while keeping backing method names clear
+  // of props, `handle`, `appearance` and Vue's reserved `$`/`_` instance members.
+  const actions: Array<{ fn: string; name: string }> = [];
+  const claimedActions = new Set<string>();
+  for (const action of ir.actions) {
+    if (claimedActions.has(action.fn)) continue;
+    claimedActions.add(action.fn);
+    actions.push({ fn: action.fn, name: names.take(action.name) });
+  }
   const instanceName = (name: string) =>
     /^[$_]/.test(name) || Object.hasOwn(Object.prototype, name)
       ? names.take(`member_${name}`)
@@ -159,8 +225,11 @@ function planOptions(
     members,
     owner: names.take('owner'),
     tasks: names.take('taskGroups'),
-    viewActive: program.viewBindings.some(binding => binding.role === 'activate') || program.ir.connections?.length
-      ? names.take('viewActive') : undefined,
+    viewActive:
+      program.viewBindings.some((binding) => binding.role === 'activate') ||
+      program.ir.connections?.length
+        ? names.take('viewActive')
+        : undefined,
   };
 }
 
@@ -176,7 +245,11 @@ function numericCell(plan: OptionsPlan, field: string): boolean {
   return plan.program.written.has(field) && plan.program.fields.get(field)!.type === 'number';
 }
 
-function fieldValue(plan: OptionsPlan, field: string, instance: () => ts.Expression = self): ts.Expression {
+function fieldValue(
+  plan: OptionsPlan,
+  field: string,
+  instance: () => ts.Expression = self
+): ts.Expression {
   const value = member(instance(), plan.members.get(field)!);
   return numericCell(plan, field) ? member(value, 'value') : value;
 }
@@ -197,28 +270,48 @@ function segmentHost(plan: OptionsPlan): SegmentHost {
   const notify = (signal: string, value: ts.Expression) =>
     call(member(self(), '$emit'), str(hostEvent(plan.program, signal)), value);
   return {
-    field: field => fieldValue(plan, field),
+    field: (field) => fieldValue(plan, field),
     // Vue compares a data property by identity and notifies its readers.
     notifies: () => true,
     write(field, value) {
       const target = member(self(), plan.members.get(field)!);
       if (!numericCell(plan, field)) return [statement(f.createAssignment(target, value))];
       const next = id(plan.program.names.take('nextValue'));
-      const changed = f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, call(member(id('Object'), 'is'), fieldValue(plan, field), next));
+      const changed = f.createPrefixUnaryExpression(
+        ts.SyntaxKind.ExclamationToken,
+        call(member(id('Object'), 'is'), fieldValue(plan, field), next)
+      );
       const cell = call(member(id('Object'), 'freeze'), object([property('value', next)]));
-      return [constDecl(next.text, value), f.createIfStatement(changed, statement(f.createAssignment(target, cell)))];
+      return [
+        constDecl(next.text, value),
+        f.createIfStatement(changed, statement(f.createAssignment(target, cell))),
+      ];
     },
     // Vue reports a listener's failure through its own error handler.
     emit(signal, value) {
       return [statement(notify(signal, value)), f.createReturnStatement()];
     },
     orderedSignal: notify,
-    taskGroup: name => member(f.createNonNullExpression(member(self(), plan.tasks)), name),
+    taskGroup: (name) => member(f.createNonNullExpression(member(self(), plan.tasks)), name),
   };
 }
 
-function method(name: string, parameters: ts.ParameterDeclaration[], result: ts.TypeNode | undefined, body: ts.Statement[]): ts.MethodDeclaration {
-  return f.createMethodDeclaration(undefined, undefined, key(name), undefined, undefined, parameters, result, block(body));
+function method(
+  name: string,
+  parameters: ts.ParameterDeclaration[],
+  result: ts.TypeNode | undefined,
+  body: ts.Statement[]
+): ts.MethodDeclaration {
+  return f.createMethodDeclaration(
+    undefined,
+    undefined,
+    key(name),
+    undefined,
+    undefined,
+    parameters,
+    result,
+    block(body)
+  );
 }
 
 function leaseRead(plan: OptionsPlan, instance: () => ts.Expression = self): ts.Expression {
@@ -231,51 +324,125 @@ function view(plan: OptionsPlan, element: ElementView, environment: Environment)
   const attrs: ts.PropertyAssignment[] = [];
   const on: ts.PropertyAssignment[] = [];
   if (element.tag === 'button') attrs.push(property('type', str('button')));
-  if (element.disabled !== undefined) attrs.push(property('disabled', invoke(program.functions.get(element.disabled)!, [], environment)));
+  if (element.disabled !== undefined)
+    attrs.push(
+      property('disabled', invoke(program.functions.get(element.disabled)!, [], environment))
+    );
   if (attrs.length) data.push(property('attrs', object(attrs)));
   // Vue joins a list of class names itself.
-  if (element.style !== undefined) data.push(property('class', invoke(program.functions.get(element.style)!, [], environment)));
+  if (element.style !== undefined)
+    data.push(property('class', invoke(program.functions.get(element.style)!, [], environment)));
   if (element === program.ir.view && program.ir.projections.length) {
-    const projection = object(program.ir.projections.map(({ name, fn }) => property(name, invoke(program.functions.get(fn)!, [], environment))));
-    data.push(property('style', f.createCallChain(member(id('$inputs'), 'appearance'), f.createToken(ts.SyntaxKind.QuestionDotToken), undefined, [call(member(id('Object'), 'freeze'), projection)])));
+    const projection = object(
+      program.ir.projections.map(({ name, fn }) =>
+        property(name, invoke(program.functions.get(fn)!, [], environment))
+      )
+    );
+    data.push(
+      property(
+        'style',
+        f.createCallChain(
+          member(id('$inputs'), 'appearance'),
+          f.createToken(ts.SyntaxKind.QuestionDotToken),
+          undefined,
+          [call(member(id('Object'), 'freeze'), projection)]
+        )
+      )
+    );
   }
   if (element.activate !== undefined) {
     const active = call(member(member(self(), plan.owner), 'active'));
     const body: ts.Statement[] = [
-      f.createIfStatement(f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, active), f.createReturnStatement()),
+      f.createIfStatement(
+        f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, active),
+        f.createReturnStatement()
+      ),
     ];
     if (element.disabled !== undefined) {
       const guard = program.functions.get(element.disabled)!;
       if (guard.inputs) body.push(constDecl('$inputs', leaseRead(plan)));
       body.push(f.createIfStatement(invoke(guard, [], environment), f.createReturnStatement()));
     }
-    body.push(statement(call(program.use('observeNativeAction'), call(member(self(), plan.members.get(element.activate)!)))));
+    body.push(
+      statement(
+        call(
+          program.use('observeNativeAction'),
+          call(member(self(), plan.members.get(element.activate)!))
+        )
+      )
+    );
     const viewActive = member(self(), plan.viewActive!);
-    const viewGuard = f.createIfStatement(f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, viewActive), f.createReturnStatement());
+    const viewGuard = f.createIfStatement(
+      f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, viewActive),
+      f.createReturnStatement()
+    );
     on.push(property('click', arrow([], block([viewGuard, ...body]))));
   }
   if (element === program.ir.view) {
     // One listener runs every registration, behind the click handler's guards.
     for (const [event, fns] of rootConnections(program.ir)) {
-      const outcomes = fns.map(fn => call(member(self(), plan.members.get(fn)!)));
-      on.push(property(DOM_POINTER_EVENTS[event], arrow([], block([
-        f.createIfStatement(f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, member(self(), plan.viewActive!)), f.createReturnStatement()),
-        f.createIfStatement(f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, call(member(member(self(), plan.owner), 'active'))), f.createReturnStatement()),
-        statement(outcomes.length === 1 ? call(program.use('observeNativeAction'), outcomes[0]!) : call(program.use('observeNativeActions'), ...outcomes)),
-      ]))));
+      const outcomes = fns.map((fn) => call(member(self(), plan.members.get(fn)!)));
+      on.push(
+        property(
+          DOM_POINTER_EVENTS[event],
+          arrow(
+            [],
+            block([
+              f.createIfStatement(
+                f.createPrefixUnaryExpression(
+                  ts.SyntaxKind.ExclamationToken,
+                  member(self(), plan.viewActive!)
+                ),
+                f.createReturnStatement()
+              ),
+              f.createIfStatement(
+                f.createPrefixUnaryExpression(
+                  ts.SyntaxKind.ExclamationToken,
+                  call(member(member(self(), plan.owner), 'active'))
+                ),
+                f.createReturnStatement()
+              ),
+              statement(
+                outcomes.length === 1
+                  ? call(program.use('observeNativeAction'), outcomes[0]!)
+                  : call(program.use('observeNativeActions'), ...outcomes)
+              ),
+            ])
+          )
+        )
+      );
     }
   }
   if (on.length) data.push(property('on', object(on)));
-  const children = element.children.map(child => {
+  const children = element.children.map((child) => {
     if (child.kind === 'element') return view(plan, child, environment);
-    if (child.kind === 'text') return atViewSource(invoke(program.functions.get(child.value)!, [], environment), child.source);
-    const props = child.props.map(prop => atSource(property(vuePropName(prop.name), invoke(program.functions.get(prop.fn)!, [], environment)), prop.source));
+    if (child.kind === 'text')
+      return atViewSource(
+        invoke(program.functions.get(child.value)!, [], environment),
+        child.source
+      );
+    const props = child.props.map((prop) =>
+      atSource(
+        property(vuePropName(prop.name), invoke(program.functions.get(prop.fn)!, [], environment)),
+        prop.source
+      )
+    );
     // Vue 2 indexes keys in a plain object. Prefixing every text key keeps the mapping distinct.
-    const key = f.createBinaryExpression(str(':'), ts.SyntaxKind.PlusToken, invoke(program.functions.get(child.key)!, [], environment));
+    const key = f.createBinaryExpression(
+      str(':'),
+      ts.SyntaxKind.PlusToken,
+      invoke(program.functions.get(child.key)!, [], environment)
+    );
     const options = object([property('key', key), property('props', object(props))]);
-    return atViewSource(call(id('h'), id(program.unit.bodies.get(child.component)!.component), options), child.source);
+    return atViewSource(
+      call(id('h'), id(program.unit.bodies.get(child.component)!.component), options),
+      child.source
+    );
   });
-  return atViewSource(call(id('h'), str(element.tag), object(data), f.createArrayLiteralExpression(children)), element.source);
+  return atViewSource(
+    call(id('h'), str(element.tag), object(data), f.createArrayLiteralExpression(children)),
+    element.source
+  );
 }
 
 function component(plan: OptionsPlan): ts.Statement[] {
@@ -284,6 +451,22 @@ function component(plan: OptionsPlan): ts.Statement[] {
   const snapshot = hasInputs(program) || ir.projections.length !== 0;
   const environment = onInstance(plan);
   const options: ts.ObjectLiteralElementLike[] = [property('name', str(ir.name))];
+  if (ir.controlled?.length) {
+    const [pair] = ir.controlled;
+    const prop = program.props.get(pair!.prop)!;
+    options.push(
+      atSource(
+        property(
+          'model',
+          object([
+            property('prop', str(vuePropName(prop.name))),
+            property('event', str(hostEvent(program, pair!.signal))),
+          ])
+        ),
+        pair!.source
+      )
+    );
+  }
   const props = propOptions(program, styleObject);
   if (props.length) options.push(property('props', object(props)));
 
@@ -298,37 +481,83 @@ function component(plan: OptionsPlan): ts.Statement[] {
   };
   const data: ts.Statement[] = [];
   // Inside `data` Vue types `this` as the props alone, which is all the snapshot reads.
-  const items: ts.ObjectLiteralElementLike[] = ir.props.map(prop => {
+  const items: ts.ObjectLiteralElementLike[] = ir.props.map((prop) => {
     const raw = member(self(), vuePropName(prop.name));
     return property(prop.name, readHostInput(program, prop, raw));
   });
-  if (ir.projections.length) items.push(property('appearance', readAppearanceInput(program, member(self(), 'appearance'))));
-  const read = f.createArrowFunction(undefined, undefined, [], snapshot ? typeRef(program.inputsType) : undefined, undefined, f.createParenthesizedExpression(object(items)));
-  const published = !snapshot ? arrow([], id('undefined')) : program.fixed.length ? call(program.use('acceptedInputs'), read, id(program.checkFixed)) : read;
-  const lease = f.createNewExpression(program.use('LiveInputs'), [snapshot ? typeRef(program.inputsType) : f.createKeywordTypeNode(ts.SyntaxKind.UndefinedKeyword)], [published]);
+  if (ir.projections.length)
+    items.push(property('appearance', readAppearanceInput(program, member(self(), 'appearance'))));
+  const read = f.createArrowFunction(
+    undefined,
+    undefined,
+    [],
+    snapshot ? typeRef(program.inputsType) : undefined,
+    undefined,
+    f.createParenthesizedExpression(object(items))
+  );
+  const published = !snapshot
+    ? arrow([], id('undefined'))
+    : program.fixed.length
+      ? call(program.use('acceptedInputs'), read, id(program.checkFixed))
+      : read;
+  const lease = f.createNewExpression(
+    program.use('LiveInputs'),
+    [
+      snapshot
+        ? typeRef(program.inputsType)
+        : f.createKeywordTypeNode(ts.SyntaxKind.UndefinedKeyword),
+    ],
+    [published]
+  );
   // Frozen, so Vue does not walk it to make it reactive.
   const ownerLocal = names.take(plan.owner);
   data.push(constDecl(ownerLocal, call(member(id('Object'), 'freeze'), lease)));
-  if (ir.fields.some(({ init }) => program.functions.get(init)!.inputs)) data.push(constDecl('$inputs', call(member(id(ownerLocal), 'read'))));
-  const held: ts.ObjectLiteralElementLike[] = [plan.owner === ownerLocal ? f.createShorthandPropertyAssignment(ownerLocal) : property(plan.owner, id(ownerLocal))];
+  if (ir.fields.some(({ init }) => program.functions.get(init)!.inputs))
+    data.push(constDecl('$inputs', call(member(id(ownerLocal), 'read'))));
+  const held: ts.ObjectLiteralElementLike[] = [
+    plan.owner === ownerLocal
+      ? f.createShorthandPropertyAssignment(ownerLocal)
+      : property(plan.owner, id(ownerLocal)),
+  ];
   for (const { binding, init } of ir.fields) {
     const local = names.take(binding.name);
-    data.push(atSource(constDecl(local, invoke(program.functions.get(init)!, [], initial)), binding.source));
+    data.push(
+      atSource(constDecl(local, invoke(program.functions.get(init)!, [], initial)), binding.source)
+    );
     locals.set(binding.id, local);
     const name = plan.members.get(binding.id)!;
-    held.push(numericCell(plan, binding.id)
-      ? property(name, call(member(id('Object'), 'freeze'), object([property('value', f.createAsExpression(id(local), program.data.type(binding.type)))])))
-      : name === local ? f.createShorthandPropertyAssignment(local) : property(name, id(local)));
+    held.push(
+      numericCell(plan, binding.id)
+        ? property(
+            name,
+            call(
+              member(id('Object'), 'freeze'),
+              object([
+                property('value', f.createAsExpression(id(local), program.data.type(binding.type))),
+              ])
+            )
+          )
+        : name === local
+          ? f.createShorthandPropertyAssignment(local)
+          : property(name, id(local))
+    );
   }
   if (program.taskKeys.size) {
-    const taskSlot = f.createUnionTypeNode([typeRef(program.tasksType), f.createKeywordTypeNode(ts.SyntaxKind.UndefinedKeyword)]);
+    const taskSlot = f.createUnionTypeNode([
+      typeRef(program.tasksType),
+      f.createKeywordTypeNode(ts.SyntaxKind.UndefinedKeyword),
+    ]);
     held.push(property(plan.tasks, f.createAsExpression(id('undefined'), taskSlot)));
   }
   if (plan.viewActive !== undefined) {
     held.push(property(plan.viewActive, f.createTrue()));
     const active = member(self(), plan.viewActive);
-    options.push(method('activated', [], undefined, [statement(f.createAssignment(active, f.createTrue()))]));
-    options.push(method('deactivated', [], undefined, [statement(f.createAssignment(active, f.createFalse()))]));
+    options.push(
+      method('activated', [], undefined, [statement(f.createAssignment(active, f.createTrue()))])
+    );
+    options.push(
+      method('deactivated', [], undefined, [statement(f.createAssignment(active, f.createFalse()))])
+    );
   }
   data.push(f.createReturnStatement(object(held)));
   options.push(method('data', [], undefined, data));
@@ -340,56 +569,110 @@ function component(plan: OptionsPlan): ts.Statement[] {
     for (const { name, fn } of ir.projections) {
       const projection = program.functions.get(fn)!;
       // Reading the lease also rejects a released instance.
-      const body: ts.Statement[] = [projection.inputs ? constDecl('$inputs', leaseRead(plan, instance)) : statement(leaseRead(plan, instance))];
+      const body: ts.Statement[] = [
+        projection.inputs
+          ? constDecl('$inputs', leaseRead(plan, instance))
+          : statement(leaseRead(plan, instance)),
+      ];
       body.push(f.createReturnStatement(invoke(projection, [], onSelf)));
-      members.push(f.createGetAccessorDeclaration(undefined, key(name), [], undefined, block(body)));
+      members.push(
+        f.createGetAccessorDeclaration(undefined, key(name), [], undefined, block(body))
+      );
     }
     for (const { name, fn } of ir.actions) {
       const params = publicParameters(program, program.functions.get(fn)!.fn.params);
-      const args = params.map(p => p.name as ts.Identifier);
-      members.push(f.createMethodDeclaration(undefined, undefined, key(name), undefined, undefined, params, undefined,
-        block([f.createReturnStatement(call(member(instance(), plan.members.get(fn)!), ...args))])));
+      const args = params.map((p) => p.name as ts.Identifier);
+      members.push(
+        f.createMethodDeclaration(
+          undefined,
+          undefined,
+          key(name),
+          undefined,
+          undefined,
+          params,
+          undefined,
+          block([f.createReturnStatement(call(member(instance(), plan.members.get(fn)!), ...args))])
+        )
+      );
     }
     // No dependency is read while the handle is built, so Vue builds it once per instance.
-    const handle = method('handle', [], typeRef(program.handleType), [constDecl('$self', self()), f.createReturnStatement(object(members))]);
+    const handle = method('handle', [], typeRef(program.handleType), [
+      constDecl('$self', self()),
+      f.createReturnStatement(object(members)),
+    ]);
     options.push(property('computed', object([handle])));
   }
 
   const methods: ts.ObjectLiteralElementLike[] = [];
   const host = segmentHost(plan);
   if (program.taskKeys.size) {
-    const groups = call(member(id('Object'), 'freeze'), nativeTaskGroups(program, host, member(self(), plan.owner)));
-    options.push(method('created', [], undefined, [statement(f.createAssignment(member(self(), plan.tasks), groups))]));
+    const groups = call(
+      member(id('Object'), 'freeze'),
+      nativeTaskGroups(program, host, member(self(), plan.owner))
+    );
+    options.push(
+      method('created', [], undefined, [
+        statement(f.createAssignment(member(self(), plan.tasks), groups)),
+      ])
+    );
   }
   for (const [fn, segment] of plan.segments) {
     const action = program.functions.get(fn)!;
     const printed = printSegment(program, segment, host, action.inputs, member(self(), plan.owner));
     const run = arrow(printed.readsInputs ? [param('$inputs')] : [], block(printed.body));
     const body: ts.Statement[] = [];
-    if (printed.checks.length) body.push(f.createIfStatement(call(member(member(self(), plan.owner), 'active')), block(printed.checks)));
-    body.push(f.createReturnStatement(call(program.use('dispatchAction'), member(self(), plan.owner), run)));
-    methods.push(atSource(method(plan.members.get(fn)!, printed.parameters, program.useType('ActionDispatch'), body), action.fn.binding.source));
+    if (printed.checks.length)
+      body.push(
+        f.createIfStatement(
+          call(member(member(self(), plan.owner), 'active')),
+          block(printed.checks)
+        )
+      );
+    body.push(
+      f.createReturnStatement(call(program.use('dispatchAction'), member(self(), plan.owner), run))
+    );
+    methods.push(
+      atSource(
+        method(plan.members.get(fn)!, printed.parameters, program.useType('ActionDispatch'), body),
+        action.fn.binding.source
+      )
+    );
   }
   if (methods.length) options.push(property('methods', object(methods)));
   if (ir.created.length) {
-    const created = ir.created.map(fn =>
-      statement(call(program.use('observeNativeAction'), call(member(self(), plan.members.get(fn)!))))
+    const created = ir.created.map((fn) =>
+      statement(
+        call(program.use('observeNativeAction'), call(member(self(), plan.members.get(fn)!)))
+      )
     );
     options.push(method('mounted', [], undefined, created));
   }
-  options.push(method('beforeDestroy', [], undefined, [
-    statement(call(member(member(self(), plan.owner), 'release'))),
-    ...retireNativeTasks(program, f.createNonNullExpression(member(self(), plan.tasks))),
-  ]));
+  options.push(
+    method('beforeDestroy', [], undefined, [
+      statement(call(member(member(self(), plan.owner), 'release'))),
+      ...retireNativeTasks(program, f.createNonNullExpression(member(self(), plan.tasks))),
+    ])
+  );
 
   const render: ts.Statement[] = [];
   if (snapshot) render.push(constDecl('$inputs', leaseRead(plan)));
   render.push(f.createReturnStatement(view(plan, ir.view, environment)));
-  options.push(method('render', [param('h', program.useType('CreateElement'))], program.useType('VNode'), render));
+  options.push(
+    method(
+      'render',
+      [param('h', program.useType('CreateElement'))],
+      program.useType('VNode'),
+      render
+    )
+  );
 
-  const declared = atSource(constDecl(program.component, call(member(program.use('Vue'), 'extend'), object(options))), ir.source);
+  const declared = atSource(
+    constDecl(program.component, call(member(program.use('Vue'), 'extend'), object(options))),
+    ir.source
+  );
   const exports = [semanticExport(program.component, ir.name)];
-  if (ir.projections.length) exports.push(semanticExport(program.projectionType, `${ir.name}Projection`, true));
+  if (ir.projections.length)
+    exports.push(semanticExport(program.projectionType, `${ir.name}Projection`, true));
   if (program.hasHandle) exports.push(semanticExport(program.handleType, `${ir.name}Handle`, true));
   return [declared, f.createExportDeclaration(undefined, false, f.createNamedExports(exports))];
 }
@@ -399,10 +682,14 @@ function printOptions(plan: OptionsPlan): ts.Statement[] {
   return [
     ...publicTypes(program),
     // A signal leaves through `$emit`, so the inputs are the props alone.
-    ...(hasInputs(program) || program.ir.projections.length ? inputsType(program, styleObject, false) : []),
+    ...(hasInputs(program) || program.ir.projections.length
+      ? inputsType(program, styleObject, false)
+      : []),
     // An inline behavior prints at its uses, and every action is a method.
     ...nativeTaskDeclarations(program),
-    ...Array.from(program.functions.values()).filter(fn => !fn.inline && fn.fn.phase !== 'action' && fn.fn.phase !== 'task').map(fn => emitValueBehavior(program, fn)),
+    ...Array.from(program.functions.values())
+      .filter((fn) => !fn.inline && fn.fn.phase !== 'action' && fn.fn.phase !== 'task')
+      .map((fn) => emitValueBehavior(program, fn)),
     ...component(plan),
   ];
 }
@@ -411,5 +698,9 @@ export const VUE2: SegmentTarget = {
   host: HOST,
   name: TARGET_NAME,
   nativeTasks: true,
+  uncovered: (ir) =>
+    (ir.controlled?.length ?? 0) > 1
+      ? 'it pairs more than one controlled prop, and Vue 2 has a single model option'
+      : undefined,
   print: (program, segments) => printOptions(planOptions(program, segments)),
 };

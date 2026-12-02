@@ -190,6 +190,7 @@ export interface ExposeDefinition {
     action: ActionHandle<Args, Outcome>
   ): void;
   event<Payload>(publicName: string): EventHandle<Payload>;
+  controlled<Value>(prop: PropHandle<Presence<Value>>, request: EventHandle<Value>): void;
 }
 
 export interface EventDefinition {

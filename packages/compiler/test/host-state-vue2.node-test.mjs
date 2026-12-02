@@ -11,9 +11,11 @@ import ts from 'typescript';
 import { emitVue2 } from '@proto.ui/compiler/targets/vue2';
 import { assertAuthoredBadge } from './fixtures/authored-badge-host.mjs';
 import { assertAuthoredCreated } from './fixtures/authored-created-host.mjs';
+import { assertAuthoredModelSwitch } from './fixtures/authored-model-switch-host.mjs';
 import { assertAuthoredToggle } from './fixtures/authored-toggle-host.mjs';
 import {
   authoredBadgeSource,
+  authoredControlledSwitchSource,
   authoredCreatedSource,
   authoredSource,
 } from './fixtures/authoring-source.mjs';
@@ -61,6 +63,11 @@ test('Vue 2 prints resolved segments in the Options API and observes the shared 
   // The other synchronous fixtures print and type-check too.
   const toggle = authoredSource('controlled-toggle.proto.ts.txt', 'ControlledToggle');
   await writeFile(path.join(directory, 'ControlledToggle.ts'), emitVue2(toggle.component));
+  const controlledSwitch = authoredControlledSwitchSource();
+  await writeFile(
+    path.join(directory, 'ControlledSwitch.ts'),
+    emitVue2(controlledSwitch.component)
+  );
   await writeFile(path.join(directory, 'SelectionControl.ts'), emitVue2(controlledSelection()));
   const app = path.join(directory, 'host-state.ts');
   await copyFile(new URL('./consumers/vue2/host-state.ts.in', import.meta.url), app);
@@ -69,6 +76,7 @@ test('Vue 2 prints resolved segments in the Options API and observes the shared 
       [
         app,
         path.join(directory, 'ControlledToggle.ts'),
+        path.join(directory, 'ControlledSwitch.ts'),
         path.join(directory, 'SelectionControl.ts'),
       ],
       {
@@ -121,6 +129,9 @@ test('Vue 2 prints resolved segments in the Options API and observes the shared 
   );
   await t.test('Vue 2 separates authored Toggle requests from owner and local commits', () =>
     assertAuthoredToggle(page)
+  );
+  await t.test('Vue 2 binds controlled prop-signal pairs to the native model option', () =>
+    assertAuthoredModelSwitch(page)
   );
   await t.test('Vue 2 dispatches authored creation actions in order per mounted owner', () =>
     assertAuthoredCreated(page)

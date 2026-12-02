@@ -1,9 +1,20 @@
 import Vue, { type CreateElement } from 'vue';
 import { DisposedInstanceError } from '@proto.ui/compiler/support/actions';
 import { AuthoringBadge } from './AuthoringBadge';
+import { ControlledSwitch, type ControlledSwitchHandle } from './ControlledSwitch';
 import { ControlledToggle, type ControlledToggleHandle } from './ControlledToggle';
 import { Ledger, type LedgerHandle } from './Ledger';
 import { SynchronousCreated } from './SynchronousCreated';
+
+declare module 'vue/types/vnode' {
+  interface VNodeData {
+    model?: {
+      value: unknown;
+      callback: (value: boolean) => void;
+      expression: string;
+    };
+  }
+}
 
 type Action = 'apply' | 'bump' | 'reset' | 'silent' | 'guarded' | 'ordered';
 declare const LEDGER_PROPS: { allowed: string; next: string; locked: boolean; initial: string };
@@ -11,6 +22,8 @@ const events: unknown[][] = [];
 const controlledRequests: Array<[boolean, boolean]> = [];
 const localRequests: Array<[boolean, boolean]> = [];
 let cachedToggle: ControlledToggleHandle | undefined;
+const modelControlledUpdates: Array<[boolean, boolean]> = [];
+const modelBoundUpdates: Array<[boolean, boolean]> = [];
 const creations: Array<{ before: string; after: string; phase?: string; view?: string | null }> = [];
 let reenter = false;
 
@@ -22,6 +35,8 @@ const root = new Vue({
     controlledInputs: { active: false, disabled: false },
     defaultActive: true,
     localShown: true,
+    modelControlledInputs: { active: false, disabled: false },
+    modelBoundActive: true,
     creationInputs: { seed: 'first input', key: 1, hidden: false },
   }),
   render(h: CreateElement) {
@@ -70,6 +85,32 @@ const root = new Vue({
           },
         }) : null]),
       ]),
+      h('section', { attrs: { id: 'model-switch-controlled' } }, [
+        h(ControlledSwitch, {
+          ref: 'modelSwitchControlled',
+          props: { disabled: this.modelControlledInputs.disabled },
+          model: {
+            value: this.modelControlledInputs.active,
+            callback: (next: boolean) => {
+              modelControlledUpdates.push([next, switchHandle('modelSwitchControlled').active]);
+            },
+            expression: 'modelControlledInputs.active',
+          },
+        }),
+      ]),
+      h('section', { attrs: { id: 'model-switch-bound' } }, [
+        h(ControlledSwitch, {
+          ref: 'modelSwitchBound',
+          model: {
+            value: this.modelBoundActive,
+            callback: (next: boolean) => {
+              modelBoundUpdates.push([next, switchHandle('modelSwitchBound').active]);
+              this.modelBoundActive = next;
+            },
+            expression: 'modelBoundActive',
+          },
+        }),
+      ]),
       h('section', { attrs: { id: 'created-instance' }, style: { display: this.creationInputs.hidden ? 'none' : '' } }, [
         h(SynchronousCreated, {
           ref: 'created',
@@ -89,6 +130,8 @@ const root = new Vue({
 const handle = (): LedgerHandle => (root.$refs.ledger as InstanceType<typeof Ledger>).handle;
 const toggleHandle = (name: 'controlledToggle' | 'localToggle') =>
   (root.$refs[name] as InstanceType<typeof ControlledToggle>).handle;
+const switchHandle = (name: 'modelSwitchControlled' | 'modelSwitchBound'): ControlledSwitchHandle =>
+  (root.$refs[name] as InstanceType<typeof ControlledSwitch>).handle;
 const created = () => (root.$refs.created as InstanceType<typeof SynchronousCreated> | undefined)?.handle;
 root.$mount(document.querySelector('#app')!.appendChild(document.createElement('div')));
 
@@ -169,6 +212,25 @@ const trace = {
       return {
         controlled: { active, disabled, requests: controlledRequests },
         local: { active: toggleHandle('localToggle').active, requests: localRequests },
+      };
+    },
+  },
+  modelSwitch: {
+    async publishControlled(active: boolean, disabled: boolean) {
+      root.modelControlledInputs = { active, disabled };
+      await Vue.nextTick();
+    },
+    async activateControlled() {
+      const status = switchHandle('modelSwitchControlled').activate().status;
+      await Vue.nextTick();
+      return status;
+    },
+    snapshot() {
+      const controlled = switchHandle('modelSwitchControlled');
+      const bound = switchHandle('modelSwitchBound');
+      return {
+        controlled: { active: controlled.active, disabled: controlled.disabled, updates: modelControlledUpdates },
+        bound: { owner: root.modelBoundActive, active: bound.active, updates: modelBoundUpdates },
       };
     },
   },

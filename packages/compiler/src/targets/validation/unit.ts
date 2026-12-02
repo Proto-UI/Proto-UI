@@ -1,13 +1,34 @@
 import { PROTO_TARGETS } from '../../frontend/types.ts';
 import {
-  POINTER_EVENTS, lookupDataType, type Behavior, type Binding, type ComponentBody, type ComponentIR,
-  type ContextKeyIR, type DataType, type ExternIR, type InputBinding, type SourceSpan,
+  POINTER_EVENTS,
+  lookupDataType,
+  type Behavior,
+  type Binding,
+  type ComponentBody,
+  type ComponentIR,
+  type ContextKeyIR,
+  type DataType,
+  type ExternIR,
+  type InputBinding,
+  type SourceSpan,
 } from '../component-ir.ts';
 import { checkSignature } from './behavior.ts';
 import { reject, requireType } from './diagnostic.ts';
 import {
-  checkBinding, checkDataTypes, declarePublicName, id, list, literalType, location, member, name,
-  resolve, shape, text, unique, type DataDeclarations,
+  checkBinding,
+  checkDataTypes,
+  declarePublicName,
+  id,
+  list,
+  literalType,
+  location,
+  member,
+  name,
+  resolve,
+  shape,
+  text,
+  unique,
+  type DataDeclarations,
 } from './structure.ts';
 import type { Declarations, ReadableField } from './value.ts';
 
@@ -21,20 +42,44 @@ export interface UnitDeclarations {
   readonly bodies: ReadonlyMap<string, BodyDeclarations>;
 }
 
-const bodyLists = ['props', 'consumes', 'provides', 'fields', 'signals', 'behaviors', 'tasks', 'created', 'projections', 'actions'] as const;
+const bodyLists = [
+  'props',
+  'consumes',
+  'provides',
+  'fields',
+  'signals',
+  'behaviors',
+  'tasks',
+  'created',
+  'projections',
+  'actions',
+] as const;
 const bodyMembers = ['id', 'name', 'source', 'view', ...bodyLists];
 const unitMembers = ['version', 'types', 'keys', 'externs', 'components', ...bodyMembers];
 
 function checkBodyShape(body: ComponentBody, root: boolean, parent?: SourceSpan): void {
   const source = location(body, 'component', parent);
-  shape(body, root ? 'compilation unit' : 'linked component', source, root ? unitMembers : bodyMembers, ['prototypeName', 'connections']);
+  shape(
+    body,
+    root ? 'compilation unit' : 'linked component',
+    source,
+    root ? unitMembers : bodyMembers,
+    ['prototypeName', 'connections', 'controlled']
+  );
   id(body.id, 'component ID', source);
   name(body.name, 'component name', source, [body.id]);
-  if (Object.hasOwn(body, 'prototypeName')) name(body.prototypeName, 'prototype metadata name', source, [body.id]);
+  if (Object.hasOwn(body, 'prototypeName'))
+    name(body.prototypeName, 'prototype metadata name', source, [body.id]);
   for (const key of bodyLists) list(body[key], key, source);
   if (Object.hasOwn(body, 'connections')) {
     list(body.connections, 'connections', source);
-    if (!body.connections!.length) reject('ir-shape', source, 'Omit connections when a component has none.', [body.id]);
+    if (!body.connections!.length)
+      reject('ir-shape', source, 'Omit connections when a component has none.', [body.id]);
+  }
+  if (Object.hasOwn(body, 'controlled')) {
+    list(body.controlled, 'controlled', source);
+    if (!body.controlled!.length)
+      reject('ir-shape', source, 'Omit controlled when a component has none.', [body.id]);
   }
 }
 
@@ -45,17 +90,44 @@ function indexExterns(ir: ComponentIR): ReadonlyMap<string, ExternIR> {
     const binding = member(entry, 'binding') as Binding;
     checkBinding(binding, ir.source, ir.types);
     const source = binding.source;
-    shape(entry, 'extern declaration', source, ['binding', 'name', 'params', 'effect', 'lifetime', 'async', 'targets']);
+    shape(entry, 'extern declaration', source, [
+      'binding',
+      'name',
+      'params',
+      'effect',
+      'lifetime',
+      'async',
+      'targets',
+    ]);
     name(entry.name, 'extern registration name', source, [binding.id]);
-    if (externs.has(binding.id)) reject('duplicate-binding', source, `Extern ID ${JSON.stringify(binding.id)} is declared twice.`, [binding.id]);
-    if (entry.effect !== 'after-state-commit' || entry.lifetime !== 'task' || entry.async !== true) {
-      reject('ir-shape', source, 'An async task extern requires the after-state-commit effect, task lifetime and async: true.', [binding.id]);
+    if (externs.has(binding.id))
+      reject(
+        'duplicate-binding',
+        source,
+        `Extern ID ${JSON.stringify(binding.id)} is declared twice.`,
+        [binding.id]
+      );
+    if (
+      entry.effect !== 'after-state-commit' ||
+      entry.lifetime !== 'task' ||
+      entry.async !== true
+    ) {
+      reject(
+        'ir-shape',
+        source,
+        'An async task extern requires the after-state-commit effect, task lifetime and async: true.',
+        [binding.id]
+      );
     }
     list(entry.targets, 'extern targets', source);
     const targets = new Set<string>();
     for (const target of entry.targets) {
-      if (!PROTO_TARGETS.includes(target)) reject('ir-shape', source, 'The extern declares an unknown target.', [binding.id]);
-      if (targets.has(target)) reject('duplicate-name', source, `The extern repeats target ${JSON.stringify(target)}.`, [binding.id]);
+      if (!PROTO_TARGETS.includes(target))
+        reject('ir-shape', source, 'The extern declares an unknown target.', [binding.id]);
+      if (targets.has(target))
+        reject('duplicate-name', source, `The extern repeats target ${JSON.stringify(target)}.`, [
+          binding.id,
+        ]);
       targets.add(target);
     }
     list(entry.params, 'extern parameters', source);
@@ -70,12 +142,16 @@ function indexExterns(ir: ComponentIR): ReadonlyMap<string, ExternIR> {
 }
 
 function indexBody(
-  body: ComponentBody, types: readonly DataType[], data: DataDeclarations,
-  keys: ReadonlyMap<string, ContextKeyIR>, externs: ReadonlyMap<string, ExternIR>
+  body: ComponentBody,
+  types: readonly DataType[],
+  data: DataDeclarations,
+  keys: ReadonlyMap<string, ContextKeyIR>,
+  externs: ReadonlyMap<string, ExternIR>
 ): BodyDeclarations {
   const { source } = body;
   const ids = new Set<string>();
   const props = new Map<string, InputBinding>();
+  const propsById = new Map<string, InputBinding>();
   const signalNames = new Map<string, Binding>();
   const values = new Map<string, ReadableField>();
   const signals = new Map<string, Binding>();
@@ -86,15 +162,36 @@ function indexBody(
   for (const prop of body.props) {
     checkBinding(prop, source, types, true);
     const optional = lookupDataType(types, prop.type)?.kind === 'presence';
-    if (Object.hasOwn(prop, 'controlMode') && (prop.controlMode !== 'fixed-instance' || !optional)) {
-      reject('ir-shape', prop.source, 'Only an optional presence input can declare the fixed-instance control mode.', [prop.id]);
+    if (
+      Object.hasOwn(prop, 'controlMode') &&
+      (prop.controlMode !== 'fixed-instance' || !optional)
+    ) {
+      reject(
+        'ir-shape',
+        prop.source,
+        'Only an optional presence input can declare the fixed-instance control mode.',
+        [prop.id]
+      );
     }
     if (Object.hasOwn(prop, 'default')) {
-      if (optional) reject('ir-shape', prop.source, 'An optional presence input cannot declare a schema default.', [prop.id]);
-      requireType(literalType(prop.default!, prop.source, [prop.id]), prop.type, 'Prop default', prop.source, [prop.id]);
+      if (optional)
+        reject(
+          'ir-shape',
+          prop.source,
+          'An optional presence input cannot declare a schema default.',
+          [prop.id]
+        );
+      requireType(
+        literalType(prop.default!, prop.source, [prop.id]),
+        prop.type,
+        'Prop default',
+        prop.source,
+        [prop.id]
+      );
     }
     declare(prop);
     declarePublicName(props, prop.name, prop, 'Public prop');
+    propsById.set(prop.id, prop);
     values.set(prop.id, { kind: 'prop', binding: prop });
   }
   for (const read of body.consumes) {
@@ -102,7 +199,10 @@ function indexBody(
     checkBinding(binding, source, types);
     shape(read, 'consumed Context', binding.source, ['key', 'binding']);
     const key = resolve(keys, read.key, 'Consumed Context key', binding.source, body.id);
-    requireType(binding.type, key.binding.type, 'Consumed Context binding', binding.source, [binding.id, read.key]);
+    requireType(binding.type, key.binding.type, 'Consumed Context binding', binding.source, [
+      binding.id,
+      read.key,
+    ]);
     declare(binding);
     values.set(binding.id, { kind: 'context', binding });
   }
@@ -111,7 +211,12 @@ function indexBody(
     checkBinding(binding, source, types);
     shape(field, 'instance field', binding.source, ['kind', 'binding', 'init']);
     if (field.kind !== 'state' && field.kind !== 'capture') {
-      reject('ir-shape', binding.source, 'An instance field must declare state or capture storage.', [binding.id]);
+      reject(
+        'ir-shape',
+        binding.source,
+        'An instance field must declare state or capture storage.',
+        [binding.id]
+      );
     }
     declare(binding);
     id(field.init, 'field initializer', binding.source);
@@ -123,6 +228,44 @@ function indexBody(
     declarePublicName(signalNames, signal.name, signal, 'Public signal');
     signals.set(signal.id, signal);
   }
+  const pairedProps = new Set<string>();
+  const pairedSignals = new Set<string>();
+  for (const pair of body.controlled ?? []) {
+    const at = location(pair, 'controlled pair', source);
+    shape(pair, 'controlled pair', at, ['prop', 'signal', 'source'], [], [body.id]);
+    const prop = resolve(propsById, pair.prop, 'Controlled prop', at, body.id);
+    const presence = lookupDataType(types, prop.type);
+    if (presence?.kind !== 'presence') {
+      reject('ir-shape', at, 'A controlled pair requires an optional presence input.', [
+        body.id,
+        prop.id,
+      ]);
+    }
+    const signal = resolve(signals, pair.signal, 'Controlled request signal', at, body.id);
+    requireType(signal.type, presence.value, 'Controlled request signal payload', at, [
+      body.id,
+      prop.id,
+      signal.id,
+    ]);
+    if (pairedProps.has(prop.id)) {
+      reject(
+        'duplicate-binding',
+        at,
+        `Controlled prop ${JSON.stringify(prop.id)} is already paired with a request signal.`,
+        [body.id, prop.id]
+      );
+    }
+    if (pairedSignals.has(signal.id)) {
+      reject(
+        'duplicate-binding',
+        at,
+        `Request signal ${JSON.stringify(signal.id)} is already paired with a controlled prop.`,
+        [body.id, signal.id]
+      );
+    }
+    pairedProps.add(prop.id);
+    pairedSignals.add(signal.id);
+  }
   for (const fn of body.behaviors) {
     checkSignature(fn, source, types);
     declare(fn.binding);
@@ -133,32 +276,75 @@ function indexBody(
     const at = location(task, 'owned task', source);
     shape(task, 'owned task', at, ['fn', 'policy', 'source']);
     const fn = resolve(functions, task.fn, 'Owned task behavior', at, body.id);
-    if (fn.phase !== 'task') reject('invalid-phase', at, `Owned task ${JSON.stringify(task.fn)} requires a task-phase behavior.`, [body.id, task.fn]);
+    if (fn.phase !== 'task')
+      reject(
+        'invalid-phase',
+        at,
+        `Owned task ${JSON.stringify(task.fn)} requires a task-phase behavior.`,
+        [body.id, task.fn]
+      );
     if (task.policy !== 'latest' && task.policy !== 'parallel' && task.policy !== 'serial') {
-      reject('ir-shape', at, 'An owned task needs a latest, parallel or serial policy.', [body.id, task.fn]);
+      reject('ir-shape', at, 'An owned task needs a latest, parallel or serial policy.', [
+        body.id,
+        task.fn,
+      ]);
     }
-    if (tasks.has(task.fn)) reject('duplicate-binding', at, `Owned task ${JSON.stringify(task.fn)} is registered twice.`, [body.id, task.fn]);
+    if (tasks.has(task.fn))
+      reject(
+        'duplicate-binding',
+        at,
+        `Owned task ${JSON.stringify(task.fn)} is registered twice.`,
+        [body.id, task.fn]
+      );
     tasks.set(task.fn, fn);
   }
   for (const fn of functions.values()) {
     if (fn.phase === 'task' && !tasks.has(fn.binding.id)) {
-      reject('unknown-binding', fn.binding.source, 'A task-phase behavior needs an owned task declaration and scheduling policy.', [body.id, fn.binding.id]);
+      reject(
+        'unknown-binding',
+        fn.binding.source,
+        'A task-phase behavior needs an owned task declaration and scheduling policy.',
+        [body.id, fn.binding.id]
+      );
     }
   }
   for (const key of body.created) {
     const fn = resolve(functions, key, 'Created action', source, body.id);
-    if (fn.phase !== 'action') reject('invalid-phase', fn.binding.source, 'A created entry must reference an action.', [body.id, key]);
-    if (fn.params.length) reject('wrong-arity', fn.binding.source, 'A created action must take no arguments.', [body.id, key]);
+    if (fn.phase !== 'action')
+      reject('invalid-phase', fn.binding.source, 'A created entry must reference an action.', [
+        body.id,
+        key,
+      ]);
+    if (fn.params.length)
+      reject('wrong-arity', fn.binding.source, 'A created action must take no arguments.', [
+        body.id,
+        key,
+      ]);
   }
   for (const connection of body.connections ?? []) {
     const at = location(connection, 'event connection', source);
     shape(connection, 'event connection', at, ['event', 'fn', 'source'], [], [body.id]);
     if (!POINTER_EVENTS.some((event) => event === connection.event)) {
-      reject('ir-shape', at, `An event connection names one of ${POINTER_EVENTS.join(', ')}. Press completion is the root element's activate.`, [body.id]);
+      reject(
+        'ir-shape',
+        at,
+        `An event connection names one of ${POINTER_EVENTS.join(', ')}. Press completion is the root element's activate.`,
+        [body.id]
+      );
     }
     const fn = resolve(functions, connection.fn, 'Connected action', at, body.id);
-    if (fn.phase !== 'action') reject('invalid-phase', at, 'An event connection must reference an action.', [body.id, connection.fn]);
-    if (fn.params.length) reject('wrong-arity', at, 'A connected action takes no arguments: pointer facts have no IR form yet.', [body.id, connection.fn]);
+    if (fn.phase !== 'action')
+      reject('invalid-phase', at, 'An event connection must reference an action.', [
+        body.id,
+        connection.fn,
+      ]);
+    if (fn.params.length)
+      reject(
+        'wrong-arity',
+        at,
+        'A connected action takes no arguments: pointer facts have no IR form yet.',
+        [body.id, connection.fn]
+      );
     requireType(fn.binding.type, 'unit', 'Connected action outcome', at, [body.id, connection.fn]);
   }
   return { body, types, ...data, props, values, signals, functions, tasks, externs };
@@ -168,7 +354,8 @@ function indexBody(
 export function indexUnit(ir: ComponentIR): UnitDeclarations {
   checkBodyShape(ir, true);
   const { source, types } = ir;
-  if (ir.version !== 5) reject('ir-shape', source, 'This component IR receiver requires version 5.');
+  if (ir.version !== 5)
+    reject('ir-shape', source, 'This component IR receiver requires version 5.');
   const data = checkDataTypes(types, source);
   const externs = indexExterns(ir);
   list(ir.keys, 'Context keys', source);
@@ -180,7 +367,13 @@ export function indexUnit(ir: ComponentIR): UnitDeclarations {
     checkBinding(binding, source, types);
     shape(key, 'Context key declaration', binding.source, ['binding', 'debugName'], ['exportName']);
     text(key.debugName, 'Context key debug name', binding.source, [binding.id]);
-    if (keys.has(binding.id)) reject('duplicate-binding', binding.source, `Context key ${JSON.stringify(binding.id)} is declared twice.`, [binding.id]);
+    if (keys.has(binding.id))
+      reject(
+        'duplicate-binding',
+        binding.source,
+        `Context key ${JSON.stringify(binding.id)} is declared twice.`,
+        [binding.id]
+      );
     keys.set(binding.id, key);
     if (Object.hasOwn(key, 'exportName')) {
       name(key.exportName, 'Context key export name', binding.source, [binding.id]);
@@ -189,7 +382,13 @@ export function indexUnit(ir: ComponentIR): UnitDeclarations {
   }
   const bodies = new Map<string, BodyDeclarations>();
   function addBody(body: ComponentBody): void {
-    if (bodies.has(body.id)) reject('duplicate-binding', body.source, `Component ID ${JSON.stringify(body.id)} is declared twice.`, [body.id]);
+    if (bodies.has(body.id))
+      reject(
+        'duplicate-binding',
+        body.source,
+        `Component ID ${JSON.stringify(body.id)} is declared twice.`,
+        [body.id]
+      );
     declarePublicName(exports, body.name, body, 'Compilation unit export');
     bodies.set(body.id, indexBody(body, types, data, keys, externs));
   }
