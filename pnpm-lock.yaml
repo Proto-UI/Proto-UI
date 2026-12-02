@@ -716,6 +716,12 @@ importers:
         specifier: workspace:*
         version: link:../../types
 
+  packages/app:
+    dependencies:
+      '@proto.ui/compiler':
+        specifier: workspace:*
+        version: link:../compiler
+
   packages/cli:
     dependencies:
       prompts:
