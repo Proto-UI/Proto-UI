@@ -1,5 +1,6 @@
 /// What a Flutter component printed by the Proto UI compiler probe needs and
-/// Flutter lacks: the order of reentrant actions, and a theme for style tokens.
+/// Flutter lacks: the order of reentrant actions, token equality, and a theme
+/// for style tokens.
 library;
 
 import 'dart:async';
@@ -118,6 +119,18 @@ ActionResult sendEvent(VoidCallback? listener) {
     return ActionEffectFailed([error]);
   }
   return const ActionCommitted();
+}
+
+/// Element-by-element equality for style token lists and optional token lists.
+bool sameTokens(List<String>? left, List<String>? right) {
+  if (identical(left, right)) return true;
+  if (left == null || right == null || left.length != right.length) {
+    return false;
+  }
+  for (var index = 0; index < left.length; index++) {
+    if (left[index] != right[index]) return false;
+  }
+  return true;
 }
 
 /// A press has no return channel, so a failure goes to the host's error path.

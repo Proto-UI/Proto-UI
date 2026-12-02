@@ -3,7 +3,9 @@ import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ledger_probe/composite_probe.dart';
 import 'package:ledger_probe/controlled_switch.dart';
+import 'package:ledger_probe/controlled_toggle.dart';
 import 'package:ledger_probe/ledger.dart';
 import 'package:ledger_probe/proto_support.dart';
 
@@ -130,5 +132,173 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     expect(() => saved.active, throwsStateError);
     expect(saved.activate().status, 'disposed');
+  });
+
+  testWidgets('controlled toggle emits typed record requests and guards fixed-instance presence', (tester) async {
+    final controlledKey = GlobalKey<ControlledToggleState>();
+    final controlledRequests = <ControlledToggleData1>[];
+    bool? ownerActive = false;
+
+    Widget controlledHost() => Directionality(
+      textDirection: TextDirection.ltr,
+      child: ControlledToggle(
+        key: controlledKey,
+        active: ownerActive,
+        onActiveChange: controlledRequests.add,
+      ),
+    );
+
+    await tester.pumpWidget(controlledHost());
+    final handle = controlledKey.currentState!.handle;
+    expect(handle.active, isFalse);
+    expect(tester.widget<Text>(find.byType(Text)).data, 'Off');
+
+    expect(handle.activate().status, 'committed');
+    await tester.pump();
+    expect(controlledRequests, [const ControlledToggleData1(active: true)]);
+    expect(
+      controlledRequests.single.hashCode,
+      const ControlledToggleData1(active: true).hashCode,
+    );
+    expect(handle.active, isFalse);
+    expect(tester.widget<Text>(find.byType(Text)).data, 'Off');
+
+    ownerActive = true;
+    await tester.pumpWidget(controlledHost());
+    expect(handle.active, isTrue);
+    expect(tester.widget<Text>(find.byType(Text)).data, 'On');
+
+    ownerActive = null;
+    await tester.pumpWidget(controlledHost());
+    expect(tester.takeException(), isArgumentError);
+    expect(handle.active, isTrue);
+
+    final uncontrolledKey = GlobalKey<ControlledToggleState>();
+    final uncontrolledRequests = <ControlledToggleData1>[];
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: ControlledToggle(
+          key: uncontrolledKey,
+          onActiveChange: uncontrolledRequests.add,
+        ),
+      ),
+    );
+    await tester.tap(find.byType(GestureDetector), warnIfMissed: false);
+    await tester.pump();
+    expect(uncontrolledKey.currentState!.handle.active, isTrue);
+    expect(tester.widget<Text>(find.byType(Text)).data, 'On');
+    expect(uncontrolledRequests, [const ControlledToggleData1(active: true)]);
+  });
+
+  testWidgets('composite records, sealed sums, unmodifiable tokens, and structural equals match runtime semantics', (tester) async {
+    final sourceTokens = ['alpha', 'beta'];
+    final chip = CompositeProbeData3(
+      version: 'v1',
+      score: 0.0,
+      label: 'custom',
+      tokens: sourceTokens,
+    );
+    sourceTokens.add('mutated');
+    expect(chip.tokens, ['alpha', 'beta']);
+    expect(() => chip.tokens.add('illegal'), throwsUnsupportedError);
+
+    final negZeroChip = CompositeProbeData3(
+      version: 'v1',
+      score: -0.0,
+      label: 'custom',
+      tokens: ['alpha', 'beta'],
+    );
+    expect(chip == negZeroChip, isTrue);
+    expect(chip.hashCode, negZeroChip.hashCode);
+
+    final key = GlobalKey<CompositeProbeState>();
+    final deliveries = <CompositeProbeData12>[];
+    String? gate = 'open';
+    var leftNum = 0.0;
+    var rightNum = -0.0;
+    var leftText = 'item';
+    var rightText = 'item';
+    String? optA;
+    String? optB;
+    var ok = true;
+
+    Widget host() => Directionality(
+      textDirection: TextDirection.ltr,
+      child: CompositeProbe(
+        key: key,
+        gate: gate,
+        leftNum: leftNum,
+        rightNum: rightNum,
+        leftText: leftText,
+        rightText: rightText,
+        optA: optA,
+        optB: optB,
+        ok: ok,
+        onChanged: deliveries.add,
+      ),
+    );
+
+    await tester.pumpWidget(host());
+    final handle = key.currentState!.handle;
+    expect(handle.banner, 'v1:idle:item');
+    expect(handle.summary.phase.status, 'idle');
+    expect(handle.sameChip, isTrue);
+    expect(handle.sameSelf, isTrue);
+    expect(handle.samePresence, isTrue);
+    expect(handle.sameOutcome, isTrue);
+
+    leftNum = double.nan;
+    rightNum = double.nan;
+    optA = 'p';
+    optB = null;
+    await tester.pumpWidget(host());
+    expect(handle.sameChip, isFalse);
+    expect(handle.sameSelf, isFalse);
+    expect(handle.samePresence, isFalse);
+    expect(handle.sameOutcome, isFalse);
+
+    leftNum = 2.0;
+    rightNum = 2.0;
+    optA = 'p';
+    optB = 'p';
+    ok = false;
+    await tester.pumpWidget(host());
+    expect(handle.sameChip, isTrue);
+    expect(handle.sameSelf, isTrue);
+    expect(handle.samePresence, isTrue);
+    expect(handle.sameOutcome, isFalse);
+
+    expect(
+      handle.apply(CompositeProbeData13_ok(CompositeProbeData4(value: chip))).status,
+      'committed',
+    );
+    await tester.pump();
+    expect(handle.banner, 'v1:ready:custom');
+    expect(deliveries.last.phase, isA<CompositeProbeData11_ready>());
+
+    expect(
+      handle.apply(const CompositeProbeData13_err(CompositeProbeData6(error: 'boom'))).status,
+      'committed',
+    );
+    await tester.pump();
+    expect(handle.banner, 'v1:failed:boom');
+    expect(deliveries.last.phase, isA<CompositeProbeData11_failed>());
+
+    // Verify eager fixed-instance snapshot on a separate instance whose `gate` prop was never read.
+    final gateKey = GlobalKey<CompositeProbeState>();
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: CompositeProbe(key: gateKey, gate: 'open'),
+      ),
+    );
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: CompositeProbe(key: gateKey, gate: null),
+      ),
+    );
+    expect(tester.takeException(), isArgumentError);
   });
 }
