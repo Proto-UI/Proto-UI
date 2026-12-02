@@ -198,7 +198,7 @@ export function observeEach(program: TsProgram, outcomes: ts.Expression[]): ts.S
 function general(program: TsProgram): Interaction {
   return {
     click: view => nativeClick(program, view),
-    dispatch: fns => [constDecl('$lease', id('$owner')), observeEach(program, fns.map(fn => dispatchCall(program, fn, [], id('$lease'))))],
+    dispatch: fns => [observeEach(program, fns.map(fn => dispatchCall(program, fn, [], id('$owner'))))],
   };
 }
 

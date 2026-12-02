@@ -292,20 +292,24 @@ export function dispatchAction<Inputs>(
 
 /**
  * Several registrations of one host event, for a host that takes one handler
- * per event. Each action has already run, in registration order; every failure
- * is then reported, as separate listeners would report it.
+ * per event. Each action has already run, in registration order. Each failure
+ * is then reported on its own and keeps its type, as separate listeners would
+ * report it: the first through the handler, the others as uncaught errors.
  */
 export function observeNativeActions(...outcomes: ActionDispatch[]): void {
-  const errors: unknown[] = [];
+  let first: { error: unknown } | undefined;
   for (const outcome of outcomes) {
     try {
       observeNativeAction(outcome);
     } catch (error) {
-      errors.push(error);
+      if (!first) first = { error };
+      else
+        queueMicrotask(() => {
+          throw error;
+        });
     }
   }
-  if (errors.length === 1) throw errors[0];
-  if (errors.length) throw new AggregateError(errors, 'Several connected actions failed.');
+  if (first) throw first.error;
 }
 
 /** Native clicks have no return channel. Surface failures through the host error path. */

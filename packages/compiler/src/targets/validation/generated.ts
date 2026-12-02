@@ -708,7 +708,7 @@ class BodyVerifier {
               component: body.id,
               source: element.source,
               message:
-                'The root button has no press connection, so pressing it has no consequence. Connect an action with def.event.on.',
+                'The root button has no press.commit connection, so activating it, by pointer or keyboard, has no consequence. Connect an action with def.event.on("press.commit", action).',
               witness: ['button has no activation connection'],
             }
           : {
