@@ -28,6 +28,16 @@ Proto UI ships an application layer, package `@proto.ui/app` with the command `p
 
 **Why each unit has its own compiler Program.** A unit's closure and its failure stay its own: one broken source does not make the other units unavailable. The price is that the shared declarations are parsed once per unit.
 
+**Why `pui dev` runs the host's own command.** An author wants one command that gives a running application. The command comes from the manifest and runs as a package script would, so `pui` knows nothing about Vite or Cargo and any host fits. It starts after the first build because a host that starts first reports the missing generated source as its own error.
+
+**Why hot reload is left to the host.** The host already watches its source tree and knows how to replace a module. A file that changes in one rename, and only when its bytes change, is all it needs. A reload channel in `pui` would be a second mechanism to keep correct for every host.
+
+**Why a template is a directory of real files.** A template that can be opened, run and checked as it stands is checked the same way an application is: the test creates a project from it, builds it, type-checks it and edits a Prototype in a browser. The exact versions it names are the ones that test ran with.
+
+**Why `pui create` installs and compiles nothing.** Installing belongs to the package manager the author chose, and a compile needs the installed compiler. The project's own `dev` script does both jobs in order.
+
+**Why a new project links the checkout.** Neither package is published, so a version in the project's manifest could not be installed. The link is honest about that, and it is replaced by versions when the packages are published.
+
 ## Rejected Alternatives
 
 **Extending the public `proto-ui` CLI now.** That package is published in the release lockstep, and the compiler it would call is private. The dependency would either publish the compiler early or ship a command that cannot run.

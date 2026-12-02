@@ -5,11 +5,11 @@ status: draft
 since: 0.4.0
 lifecycleRationale:
   zh-CN: >-
-    维护者已于 2026-12-02 决定提供应用层并确定其边界。目前只交付了第一步：清单、构建与监听。脚手架、宿主开发进程、真实应用的迁移和应用结构尚未实现，也没有真实应用的执行证据，因此保持 draft。draft 不表示该方向需要再次批准。
+    维护者已于 2026-12-02 决定提供应用层并确定其边界。各步骤逐个交付，internal/app/README.md 记录哪些已经存在。真实应用尚未迁入清单，也没有真实应用的执行证据，因此保持 draft。draft 不表示该方向需要再次批准。
 
 
   en: >-
-    The maintainer decided on 2026-12-02 to ship the application layer and fixed its boundary. Only the first step exists: manifest, build and watch. Scaffolding, the host development process, migration of the real applications and application structure are not implemented, and no real application has produced execution evidence, so the entity stays draft. Draft does not ask for the direction to be approved again.
+    The maintainer decided on 2026-12-02 to ship the application layer and fixed its boundary. The steps land one at a time, and internal/app/README.md records which exist. No real application has moved onto the manifest or produced execution evidence, so the entity stays draft. Draft does not ask for the direction to be approved again.
 
 
 summary: Proto UI ships an application layer, package @proto.ui/app and command pui, that takes a project from Prototype sources to a running host application without changing the Component-level protocol.
@@ -87,11 +87,12 @@ references:
 notes: ./D-APP-LAYER-0001.md
 sources:
   - path: internal/app/README.md
+  - path: internal/app/new-application.md
   - path: internal/compiler/application-consumers.md
   - path: apps/www/src/content/docs/en/whitepaper/3-component-boundary.md
   - path: apps/www/src/content/docs/en/whitepaper/7-evolving-within-boundaries.md
 revisions:
   - version: 0.4.0
     change: introduced
-    summary: Record the application layer, its boundary with the Component-level protocol and the order of its steps. The first step, manifest, build and watch, is implemented.
+    summary: Record the application layer, its boundary with the Component-level protocol and the order of its steps.
 tags: [application, cli, compiler, architecture]
