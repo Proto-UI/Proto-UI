@@ -197,6 +197,26 @@ test('Web Components print resolved segments on private fields and observe the s
   });
   assert.deepEqual(errors, []);
 
+  await t.test('the authored Toggle bubbles outward signals without undoing a commit', async () => {
+    assert.deepEqual(await page.evaluate(() => window.ledgerTrace.toggleDelegation()), {
+      action: 'committed',
+      active: true,
+      text: 'On',
+      events: [
+        { active: true, committed: true },
+        {
+          owner: true,
+          active: true,
+          bubbles: true,
+          cancelable: true,
+          composed: false,
+          defaultPrevented: true,
+        },
+      ],
+    });
+    assert.deepEqual(errors, []);
+  });
+
   await t.test(
     'Web Components retain a synchronous move and retire only the current disconnect',
     async () => {
