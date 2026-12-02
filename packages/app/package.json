@@ -1,0 +1,30 @@
+{
+  "name": "@proto.ui/app",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "description": "Proto UI application layer: one manifest, build and watch for every compiler target.",
+  "engines": {
+    "node": ">=24"
+  },
+  "protoUi": {
+    "release": {
+      "scan": false
+    }
+  },
+  "bin": {
+    "pui": "./src/cli-entry.mjs"
+  },
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "test": "node --test test/*.node-test.mjs"
+  },
+  "dependencies": {
+    "@proto.ui/compiler": "workspace:*"
+  }
+}

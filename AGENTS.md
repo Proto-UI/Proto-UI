@@ -67,6 +67,7 @@ Optional focused engineering guides under `.agents/skills/`:
 - `packages/adapters/**`, `native/gpui/**` — React, Vue 3, Vue 2, Web Components, and GPUI host layers.
 - `packages/prototypes/**` — Base, Shadcn, Brutalist, Lucide, and experimental families.
 - `packages/compiler/**`, `packages/cli/**` — 0.4 compiler work and CLI facade generator.
+- `packages/app/**` — application layer (`pui`): one manifest, build and watch for every compiler target; see `internal/app/README.md`.
 - `apps/www/**`, `apps/workspace/**` — public docs/demos site and internal spec workspace.
 - `internal/governance/**`, `internal/contracts/**`, `internal/releases/**` — release/doc governance, legacy contract prose, release notes/BOMs.
 
