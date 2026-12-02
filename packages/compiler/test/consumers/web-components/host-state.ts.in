@@ -38,6 +38,37 @@ function readProjection(read: () => unknown) {
   }
 }
 
+async function toggleDelegation() {
+  customElements.define('proto-delegated-toggle', class extends ControlledToggle {});
+  const toggle = document.createElement('proto-delegated-toggle') as ControlledToggle;
+  const parent = document.createElement('div');
+  const events: unknown[] = [];
+  toggle.addEventListener('activeChange', (event) => {
+    events.push({ active: event.detail.active, committed: toggle.active });
+  });
+  parent.addEventListener('activeChange', (event) => {
+    const signal = event as CustomEvent<{ active: boolean }>;
+    signal.preventDefault();
+    events.push({
+      owner: signal.target === toggle,
+      active: signal.detail.active,
+      bubbles: signal.bubbles,
+      cancelable: signal.cancelable,
+      composed: signal.composed,
+      defaultPrevented: signal.defaultPrevented,
+    });
+  });
+  parent.append(toggle);
+  document.querySelector('#app')!.append(parent);
+  try {
+    const action = toggle.activate().status;
+    await settled();
+    return { action, active: toggle.active, text: toggle.textContent, events };
+  } finally {
+    parent.remove();
+  }
+}
+
 async function toggleLifetime() {
   customElements.define('proto-lifetime-toggle', ControlledToggle);
   const toggle = document.createElement('proto-lifetime-toggle') as ControlledToggle;
@@ -262,6 +293,7 @@ function observe(result?: unknown[]) {
 }
 
 const trace = {
+  toggleDelegation,
   toggleLifetime,
   projectionRetirement,
   moveWithPendingPatch,

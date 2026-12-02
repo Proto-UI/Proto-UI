@@ -422,7 +422,11 @@ function segmentHost(plan: ElementPlan): SegmentHost {
   const notify = (signal: string, value: ts.Expression) => {
     const event = f.createNewExpression(id('CustomEvent'), undefined, [
       str(hostEvent(plan.program, signal)),
-      object([property('detail', value)]),
+      object([
+        property('detail', value),
+        property('bubbles', f.createTrue()),
+        property('cancelable', f.createTrue()),
+      ]),
     ]);
     return call(member(self(), 'dispatchEvent'), event);
   };
