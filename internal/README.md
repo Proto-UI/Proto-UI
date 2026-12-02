@@ -10,6 +10,7 @@ This tree contains contributor guidance, readable contract explanations, enginee
 | [releases/](releases/README.md) | Version-specific preparation and source-bound publication evidence. |
 | [coverage-matrices/](coverage-matrices/README.md) | Source inventories, current portfolio navigation, and generated coverage views. |
 | [compiler/](compiler/README.md) | 0.4 compiler foundation, normative spec links, retirement scope and implementation sequence. |
+| [app/](app/README.md) | Application layer: the `pui` manifest, build and watch, their limits and the next steps. |
 | [website/](website/) | Website ownership, design and consumer-delivery records; public content lives in `apps/www/`. |
 | [agent-harness/](agent-harness/) | Harness consumer coverage and development material. Internal fixtures do not replace acceptance in a real application. |
 | [baselines/](baselines/) and [models/](models/) | Retained baselines and engineering models; follow their source and measurement boundaries. |

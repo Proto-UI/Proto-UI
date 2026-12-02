@@ -43,6 +43,7 @@
     },
     "./targets/ir": "./src/targets/component-ir.ts",
     "./targets/validate": "./src/targets/validate.ts",
+    "./targets/extern-bindings": "./src/targets/extern-bindings.ts",
     "./targets/react": "./src/targets/react.ts",
     "./targets/gpui": "./src/targets/gpui.ts",
     "./targets/vue2": "./src/targets/vue2.ts",

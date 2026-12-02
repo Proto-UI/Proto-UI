@@ -1,0 +1,217 @@
+import path from 'node:path';
+import {
+  createProtoProgram,
+  ProtoProjectError,
+  type ProtoDiagnostic,
+  type ProtoSourceClosure,
+} from '@proto.ui/compiler/frontend';
+import { produceComponentIR, type ComponentProduction } from '@proto.ui/compiler/producer';
+import { ComponentIRDiagnostic } from '@proto.ui/compiler/targets/validate';
+import type { ExternBindingDocument, ProtoTarget } from './config.ts';
+import type { Project, Unit } from './project.ts';
+
+/** What a failure means for the command's exit status: 1, 2 or 64. */
+export type FailureKind = 'compile' | 'unavailable' | 'configuration';
+
+export interface UnitDiagnostic {
+  code: string;
+  category: string;
+  message: string;
+  /** One-based position in an absolute source file. */
+  location?: { file: string; line: number; column: number };
+  callChain?: string[];
+  capabilityKey?: string;
+}
+
+/** What a compile saw at one path: the SHA-256 of a file it read, and whether a looked-up
+ * file or directory was there. Empty when the path was not read. */
+export interface Seen {
+  sha256?: string;
+  file?: boolean;
+  directory?: boolean;
+}
+
+export type Compilation = {
+  /** Existing files the unit was compiled from. An output may not replace one of them. */
+  inputs: string[];
+  /** Every path whose change can alter the result, including lookups that found nothing,
+   * with what the compile saw there. */
+  dependencies: Map<string, Seen>;
+} & (
+  | { ok: true; name: string; text: string }
+  | { ok: false; failure: FailureKind; diagnostics: UnitDiagnostic[] }
+);
+
+/** The extension of the host source each target prints. */
+export const OUTPUT_EXTENSIONS: Record<ProtoTarget, string> = {
+  react: 'ts',
+  vue3: 'ts',
+  vue2: 'ts',
+  'web-components': 'ts',
+  gpui: 'rs',
+};
+
+type Component = Extract<ComponentProduction, { status: 'produced' }>['component'];
+
+const emitters: {
+  [Target in ProtoTarget]: (
+    component: Component,
+    bindings: ExternBindingDocument
+  ) => Promise<string>;
+} = {
+  react: async (component, bindings) =>
+    (await import('@proto.ui/compiler/targets/react')).emitReact(component, {
+      bindings: bindings.react,
+    }),
+  vue3: async (component, bindings) =>
+    (await import('@proto.ui/compiler/targets/vue3')).emitVue3(component, {
+      bindings: bindings.vue3,
+    }),
+  vue2: async (component, bindings) =>
+    (await import('@proto.ui/compiler/targets/vue2')).emitVue2(component, {
+      bindings: bindings.vue2,
+    }),
+  'web-components': async (component, bindings) =>
+    (await import('@proto.ui/compiler/targets/web-components')).emitWebComponents(component, {
+      bindings: bindings['web-components'],
+    }),
+  // The Rust generator runs through Cargo unless the environment names a built one.
+  gpui: async (component, bindings) =>
+    (await import('@proto.ui/compiler/targets/gpui')).emitGpui(component, {
+      bindings: bindings.gpui,
+      generator: process.env.PROTO_UI_GPUI_GENERATOR || undefined,
+    }),
+};
+
+function fromFrontend(diagnostic: ProtoDiagnostic): UnitDiagnostic {
+  const at = diagnostic.location;
+  return {
+    code: diagnostic.code,
+    category: diagnostic.category,
+    message: diagnostic.message,
+    ...(at ? { location: { file: at.file, line: at.line, column: at.column } } : {}),
+    ...(diagnostic.callChain?.length ? { callChain: [...diagnostic.callChain] } : {}),
+    ...(diagnostic.capabilityKey ? { capabilityKey: diagnostic.capabilityKey } : {}),
+  };
+}
+
+function closurePaths(closure: ProtoSourceClosure): Pick<Compilation, 'inputs' | 'dependencies'> {
+  const inputs = new Set<string>(closure.rootNames);
+  const dependencies = new Map<string, Seen>();
+  const at = (file: string): Seen => {
+    const seen = dependencies.get(file) ?? {};
+    dependencies.set(file, seen);
+    return seen;
+  };
+  for (const file of closure.rootNames) at(file);
+  for (const file of [...closure.files, ...closure.resolutionFiles]) {
+    inputs.add(file.path);
+    at(file.path).sha256 = file.sha256;
+  }
+  for (const probe of closure.resolutionProbes) at(probe.path)[probe.kind] = probe.exists;
+  return { inputs: [...inputs], dependencies };
+}
+
+/** Without a Program there is no closure: the source and the configurations above it decide. */
+function fallbackPaths(project: Project, unit: Unit): Pick<Compilation, 'inputs' | 'dependencies'> {
+  const dependencies = [unit.source];
+  if (project.tsconfig) dependencies.push(project.tsconfig);
+  else {
+    for (let directory = path.dirname(unit.source); ; directory = path.dirname(directory)) {
+      dependencies.push(path.join(directory, 'tsconfig.json'));
+      if (directory === project.root || directory === path.dirname(directory)) break;
+    }
+  }
+  return { inputs: [unit.source], dependencies: new Map(dependencies.map((file) => [file, {}])) };
+}
+
+/** Compile one unit in memory. Nothing is written here. */
+export async function compileUnit(project: Project, unit: Unit): Promise<Compilation> {
+  let paths = fallbackPaths(project, unit);
+  let program: ReturnType<typeof createProtoProgram> | undefined;
+  try {
+    program = createProtoProgram({
+      rootNames: [unit.source],
+      currentDirectory: project.root,
+      project: project.tsconfig,
+    });
+    const result = produceComponentIR(program, {
+      fileName: unit.source,
+      exportName: unit.exportName,
+      publicName: unit.name,
+    });
+    paths = closurePaths(result.sourceClosure);
+    if (result.status === 'unavailable') {
+      const diagnostics = result.diagnostics.map(fromFrontend);
+      if (!diagnostics.length) {
+        diagnostics.push({
+          code: 'PUI_COMPILER_MISSING',
+          category: 'compiler-missing',
+          message: `The source closure is incomplete. ${result.sourceClosure.missing.map((item) => item.reason).join(' ')}`,
+        });
+      }
+      const invalid = diagnostics.some((item) => item.category === 'source-invalid');
+      return { ...paths, ok: false, failure: invalid ? 'compile' : 'unavailable', diagnostics };
+    }
+    const text = await emitters[unit.target](result.component, project.bindings);
+    return { ...paths, ok: true, name: result.component.name, text };
+  } catch (error) {
+    if (error instanceof ProtoProjectError) {
+      return {
+        ...paths,
+        ok: false,
+        failure: 'configuration',
+        diagnostics: [{ code: 'project', category: 'configuration', message: error.message }],
+      };
+    }
+    if (error instanceof ComponentIRDiagnostic) {
+      const span = error.source;
+      const file = span && path.resolve(project.root, span.file);
+      const at =
+        file && span && program?.getSourceFile(file)?.getLineAndCharacterOfPosition(span.start);
+      // The class prefixes its message with the span in offsets. A position replaces that here.
+      const prefix = span ? `${span.file}:${span.start}-${span.end}: ` : '';
+      const unavailable =
+        error.category === 'extern-unbound' || error.category === 'backend-missing';
+      return {
+        ...paths,
+        ok: false,
+        failure: unavailable ? 'unavailable' : 'compile',
+        diagnostics: [
+          {
+            code: error.code,
+            category: error.category,
+            message: error.message.startsWith(prefix)
+              ? error.message.slice(prefix.length)
+              : error.message,
+            ...(file && at
+              ? { location: { file, line: at.line + 1, column: at.character + 1 } }
+              : {}),
+            ...(error.bindings.length ? { callChain: [...error.bindings] } : {}),
+          },
+        ],
+      };
+    }
+    const missingCargo =
+      unit.target === 'gpui' && (error as NodeJS.ErrnoException | undefined)?.code === 'ENOENT';
+    return {
+      ...paths,
+      ok: false,
+      failure: missingCargo ? 'unavailable' : 'compile',
+      diagnostics: [
+        missingCargo
+          ? {
+              code: 'generator',
+              category: 'host-unavailable',
+              message:
+                'The gpui target runs the Rust generator. Install Cargo or set PROTO_UI_GPUI_GENERATOR to a built generator.',
+            }
+          : {
+              code: 'internal',
+              category: 'internal',
+              message: error instanceof Error ? error.message : String(error),
+            },
+      ],
+    };
+  }
+}

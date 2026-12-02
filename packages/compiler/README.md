@@ -39,7 +39,7 @@ The [keyed task owner](test/fixtures/authoring-keyed-tasks/owner.proto.ts.txt) d
 
 `PairReader` issues two loads in one task. Its public `stage` records the Context at entry, after the first response and after the second response. React task continuations keep original function parameters that a reachable block reads, including parameters first used beyond another suspension. [Author source](test/fixtures/authoring-pair/owner.proto.ts.txt)
 
-The versioned Tabs owner and `AsyncTabPanel` both reach the declared extern `authoring.load-tab`. Pass `--bindings host-bindings.json` to `compile` when emitting either export. The path is relative to the working directory. In this example the React entry names an ESM export and the GPUI entry names a Rust function in the consuming crate.
+The versioned Tabs owner and `AsyncTabPanel` both reach the declared extern `authoring.load-tab`. Pass `--bindings host-bindings.json` to `compile` when emitting either export. The path is relative to the working directory. In this example the React entry names an ESM export and the GPUI entry names a Rust function in the consuming crate. `selectExternBindings` from `@proto.ui/compiler/targets/extern-bindings` checks this document. `compile` calls it, and any other caller can.
 
 ```json
 {
