@@ -23,6 +23,7 @@ import {
   valueType,
 } from '../typescript/ast.ts';
 import { emitValueBehavior, invoke, type Environment } from '../typescript/behavior.ts';
+import { DOM_POINTER_EVENTS } from '../typescript/events.ts';
 import { hostEvent, type SegmentTarget } from '../typescript/module.ts';
 import {
   nativeTaskDeclarations,
@@ -618,6 +619,29 @@ function mount(plan: ElementPlan, hidden: ReadonlyMap<string, string>): Mounted 
         )
       );
     }
+    if (element === program.ir.view) {
+      // Each registration is its own listener, as the Adapter registers it.
+      for (const { event, fn } of program.ir.connections ?? []) {
+        const signal = member(f.createNonNullExpression(secret('activation')), 'signal');
+        const listener = arrow(
+          [],
+          call(program.use('observeNativeAction'), invokeEntry(plan, hidden, fn))
+        );
+        build.push(
+          atSource(
+            statement(
+              call(
+                member(id(local), 'addEventListener'),
+                str(DOM_POINTER_EVENTS[event]),
+                listener,
+                object([property('signal', signal)])
+              )
+            ),
+            element.source
+          )
+        );
+      }
+    }
     if (element === program.ir.view && program.ir.projections.length) {
       const projection = object(
         program.ir.projections.map(({ name, fn }) =>
@@ -688,7 +712,10 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
     : trackRetirement
       ? secret('retired')
       : undefined;
-  const activation = program.viewBindings.some((binding) => binding.role === 'activate');
+  // One controller releases every listener the view registers.
+  const activation =
+    program.viewBindings.some((binding) => binding.role === 'activate') ||
+    (program.ir.connections?.length ?? 0) !== 0;
   const environment = inside(plan);
   const host = segmentHost(plan);
 

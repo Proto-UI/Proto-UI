@@ -254,6 +254,7 @@ class BodyVerifier {
   #computeReachability(): void {
     const roots = [
       ...this.#body.created,
+      ...(this.#body.connections ?? []).map((connection) => connection.fn),
       ...this.#body.actions.map((item) => item.fn),
       ...this.#view.activations.map((element) => element.activate!),
     ];

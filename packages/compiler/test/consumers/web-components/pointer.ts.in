@@ -1,0 +1,15 @@
+import { Pressable } from './Pressable';
+
+// The consumer chooses the tag.
+customElements.define('proto-pressable', Pressable);
+const element = document.createElement('proto-pressable') as Pressable;
+document.querySelector('#app')!.append(element);
+
+declare global { interface Window { pointerTrace: { snapshot(): unknown } } }
+window.pointerTrace = {
+  // The projections are the element's getters; the label is what it patched.
+  snapshot() {
+    const { hovered, pressed, moves, leaves, commits } = element;
+    return { hovered, pressed, moves, leaves, commits, text: element.querySelector('button')!.textContent };
+  },
+};

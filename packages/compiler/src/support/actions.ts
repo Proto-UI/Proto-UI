@@ -290,6 +290,24 @@ export function dispatchAction<Inputs>(
   }
 }
 
+/**
+ * Several registrations of one host event, for a host that takes one handler
+ * per event. Each action has already run, in registration order; every failure
+ * is then reported, as separate listeners would report it.
+ */
+export function observeNativeActions(...outcomes: ActionDispatch[]): void {
+  const errors: unknown[] = [];
+  for (const outcome of outcomes) {
+    try {
+      observeNativeAction(outcome);
+    } catch (error) {
+      errors.push(error);
+    }
+  }
+  if (errors.length === 1) throw errors[0];
+  if (errors.length) throw new AggregateError(errors, 'Several connected actions failed.');
+}
+
 /** Native clicks have no return channel. Surface failures through the host error path. */
 export function observeNativeAction(outcome: ActionDispatch): void {
   switch (outcome.status) {

@@ -125,6 +125,7 @@ export function lower(
         .filter((binding) => binding.role === 'activate')
         .map((binding) => binding.fn),
       ...body.created,
+      ...(body.connections ?? []).map((connection) => connection.fn),
     ]);
     const resolved = new Map<string, SegmentResolution>();
     for (const id of entries) {

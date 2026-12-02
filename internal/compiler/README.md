@@ -75,4 +75,4 @@ The version 5 unit preserves tagged state/result payloads, exact text literals, 
 
 Source cases: [React](../../packages/compiler/test/tabs-source-react.node-test.mjs) and [GPUI](../../packages/compiler/test/consumers/gpui/tests/tabs_source/mod.rs).
 
-Use [the implementation checklist](atomic-lowering-completion.md) to connect work to exact contract criteria, and [application consumers](application-consumers.md) to select meaningful interactions. Collect comparable cost baselines before assigning budgets; source lines, support size, retained output and runtime cost are separate measurements.
+Use [the implementation checklist](atomic-lowering-completion.md) to connect work to exact contract criteria, [library coverage](library-coverage.md) to follow the official prototypes slice by slice, and [application consumers](application-consumers.md) to select meaningful interactions. Collect comparable cost baselines before assigning budgets; source lines, support size, retained output and runtime cost are separate measurements.

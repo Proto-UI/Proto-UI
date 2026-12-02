@@ -1,0 +1,19 @@
+import { createRef, StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { Pressable, type PressableHandle } from './Pressable';
+
+const handle = createRef<PressableHandle>();
+createRoot(document.getElementById('app')!).render(
+  <StrictMode>
+    <Pressable ref={handle} />
+  </StrictMode>
+);
+
+declare global { interface Window { pointerTrace: { snapshot(): unknown } } }
+window.pointerTrace = {
+  // The projections come through the ref; the label is what React rendered.
+  snapshot() {
+    const { hovered, pressed, moves, leaves, commits } = handle.current!;
+    return { hovered, pressed, moves, leaves, commits, text: document.querySelector('#app button')!.textContent };
+  },
+};
