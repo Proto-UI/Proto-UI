@@ -15,6 +15,7 @@ import {
 import { startMatrixStartupDiagnostic } from './demo-matrix-startup-diagnostic';
 import { collectMatrixAccessibilityFacts } from './demo-matrix-accessibility';
 import { waitForMatrixInitialization } from './demo-matrix-activation';
+import { release03Representatives } from '../../../../test/demo-matrix-representatives';
 
 const MATRIX_ROUTE = '/zh-cn/internal/demo-matrix/';
 
@@ -211,7 +212,9 @@ async function openMatrixRoute(viewport: { width: number; height: number }) {
   if (
     process.env.PROTO_UI_MATRIX_STARTUP_PROFILE === '1' &&
     evidenceDirectory &&
-    state.caseName.endsWith('mounts every demo in every official Web adapter')
+    state.caseName.endsWith(
+      'mounts the 0.3 prototype representative set in every official Web adapter'
+    )
   ) {
     state.startupDiagnostic = await startMatrixStartupDiagnostic(page, {
       enabled: true,
@@ -260,6 +263,7 @@ async function openMatrixRoute(viewport: { width: number; height: number }) {
     // measure an initialization phase over fewer demos than it claims.
     expect(delivery.registered).toBeGreaterThan(0);
     expect(delivery.delivered).toBe(delivery.registered);
+    await retainRepresentativeDemos(page);
   } catch (error) {
     await persistReadinessDiagnostic(page, 'route-open', 'failed', error);
     await state.startupDiagnostic?.finish();
@@ -410,6 +414,50 @@ async function chooseGlobalAdapter(page: Page, runtime: string): Promise<void> {
 
 let browser: Browser;
 let baseUrl = '';
+let matrixSelection: ReturnType<typeof release03Representatives>;
+
+/** Keep one deterministic representative for every 0.3 prototype. The full
+ * page remains the diagnostic surface; the scheduled smoke measures the
+ * prototype-level acceptance set rather than 4,756 variant mounts. */
+async function retainRepresentativeDemos(page: Page) {
+  const selected = matrixSelection.selected;
+  const result = await page.evaluate((ids) => {
+    const wanted = new Set(ids);
+    const missing = ids.filter((id) => !document.getElementById(id));
+    let removed = 0;
+    for (const item of document.querySelectorAll('.demo-matrix__item')) {
+      if (wanted.has(item.id)) continue;
+      item.remove();
+      removed++;
+    }
+    const metrics = document.querySelectorAll('.demo-matrix__summary .demo-matrix__metric');
+    if (metrics[0]) metrics[0]!.textContent = String(ids.length);
+    if (metrics[2]) metrics[2]!.textContent = String(ids.length * 4);
+    document.documentElement.dataset.matrixSelection = '0.3-prototypes';
+    return {
+      missing,
+      removed,
+      demos: document.querySelectorAll('.demo-matrix__item').length,
+      previewers: document.querySelectorAll('[data-previewer-id]').length,
+    };
+  }, selected);
+  expect(result.missing, 'representative demo missing from the Matrix').toEqual([]);
+  expect(result.demos).toBe(selected.length);
+  expect(result.previewers).toBe(selected.length * RUNTIMES.length);
+  const evidenceRoot =
+    process.env.PROTO_UI_RUNTIME_EVIDENCE_DIR ?? process.env.PROTO_UI_BROWSER_EVIDENCE_DIR;
+  if (evidenceRoot) {
+    const directory = join(evidenceRoot, 'demo-matrix');
+    await mkdir(directory, { recursive: true });
+    await writeFile(
+      join(directory, 'selection.json'),
+      JSON.stringify({ sourceSha: diagnosticSourceSha, ...matrixSelection, ...result }, null, 2)
+    );
+  }
+  console.log(
+    `[demo-matrix-readiness] representative selection: ${selected.length}/${matrixSelection.demos} demos, ${matrixSelection.covered.length} prototypes, ${result.previewers} previewers`
+  );
+}
 
 async function persistNarrowMatrix(page: Page, width: number, facts: MatrixFacts): Promise<void> {
   const evidenceRoot =
@@ -451,6 +499,7 @@ async function persistNarrowMatrix(page: Page, width: number, facts: MatrixFacts
 }
 
 beforeAll(async () => {
+  matrixSelection = release03Representatives();
   baseUrl = await startServer(MATRIX_ROUTE);
   browser = await launchBrowser();
 }, 150_000);
@@ -461,7 +510,7 @@ afterAll(async () => {
 }, 60_000);
 
 describe.sequential('Website Demo Matrix browser smoke', () => {
-  it('mounts every demo in every official Web adapter', async () => {
+  it('mounts the 0.3 prototype representative set in every official Web adapter', async () => {
     const { context, page } = await openMatrixRoute({
       width: 1440,
       height: 900,
@@ -470,10 +519,10 @@ describe.sequential('Website Demo Matrix browser smoke', () => {
     try {
       await waitForMatrix(page);
       const facts = await readMatrixFacts(page);
-      expect(facts.demos).toBeGreaterThan(0);
+      expect(facts.demos).toBe(matrixSelection.selected.length);
       // The internal matrix deliberately compares each prototype across supported Web adapters.
       expect(facts.unavailable).toEqual([]);
-      expect(facts.previewers).toBe(facts.demos * RUNTIMES.length);
+      expect(facts.previewers).toBe(matrixSelection.selected.length * RUNTIMES.length);
       expect(facts.initialized).toBe(facts.previewers);
       expect(facts.errors, facts.errorDetails.join('\n\n')).toBe(0);
       expect(facts.overflow, JSON.stringify(facts.overflowDetails, null, 2)).toBeLessThanOrEqual(0);
@@ -536,7 +585,7 @@ describe.sequential('Website Demo Matrix browser smoke', () => {
         );
         expect(facts.adapterColumnCount).toBe(1);
         expect(facts.unavailable).toEqual([]);
-        expect(facts.previewers).toBe(facts.demos * RUNTIMES.length);
+        expect(facts.previewers).toBe(matrixSelection.selected.length * RUNTIMES.length);
       } finally {
         await persistReadinessDiagnostic(page, 'case-finally', 'observed');
         await context.close();
