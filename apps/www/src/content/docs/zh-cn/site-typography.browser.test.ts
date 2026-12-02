@@ -18,11 +18,11 @@ const COPY = 'Alpha original emphasis 中文可以选择与复制 native link';
 const SLOGANS = {
   'zh-cn': [
     '用 TypeScript 定义可运行的组件原型，跨框架直出原生组件，视觉风格自由切换。',
-    '状态流转、键盘焦点与无障碍细节一次到位。从 React、Vue、Web Components 到 Flutter 与 GPUI，直接编译出媲美手写的代码。没有黑盒封装，换技术栈、换设计体系都无需重写。',
+    '状态流转、键盘焦点与无障碍细节一次到位。从 React、Vue、Web Components 到 GPUI，直接编译出媲美手写的代码，并规划拓展 Flutter 支持。没有黑盒封装，换技术栈、换设计体系都无需重写。',
   ],
   en: [
     'Write one executable component prototype in TypeScript. Compile to native host components, swap styles freely.',
-    'Solve state, keyboard focus, and accessibility once. From React, Vue, and Web Components to Flutter and GPUI, compile straight into clean code that feels hand-written—no black-box wrapper, zero rewrites.',
+    'Solve state, keyboard focus, and accessibility once. From React, Vue, and Web Components to GPUI, compile straight into clean code that feels hand-written, with Flutter support planned—no black-box wrapper, zero rewrites.',
   ],
 };
 const output =
@@ -306,13 +306,22 @@ function assertSourceIntegrity(measured: Awaited<ReturnType<typeof sourceIntegri
     expect(node.nestedFocusable).toBe(0);
   }
 }
-function narrowHomepageHeading(
+function expectedHomepageHeading(
   family: 'shadcn' | 'brutalist',
   locale: keyof typeof SLOGANS,
+  width: number,
   textPercent: number
 ) {
   const scale = textPercent / 100;
   const shadcn = family === 'shadcn';
+  if (width >= 1280) {
+    const leading = shadcn ? (locale === 'zh-cn' ? 60 : 52.8) : 45;
+    return {
+      token: shadcn ? 'text-5xl' : 'text-4xl',
+      size: (shadcn ? 48 : 36) * scale,
+      lineHeight: `${leading * scale}px`,
+    };
+  }
   const leading = shadcn ? (locale === 'zh-cn' ? 37.5 : 33) : 30;
   return {
     token: shadcn ? 'text-3xl' : 'text-2xl',
@@ -613,18 +622,24 @@ describe.sequential('native SiteTypography rendered evidence', () => {
               const measurements: unknown[] = [];
               record.states = measurements;
               const failures: string[] = [];
-              // Four explicit independent observations per runtime/family. A narrow
-              // assertion failure retains its frame and does not suppress later sizes.
-              for (const width of [320, 390])
+              // Six explicit independent observations per runtime/family across mobile
+              // and 1280px desktop viewports. An assertion failure retains its frame
+              // and does not suppress later sizes.
+              for (const width of [320, 390, 1280])
                 for (const textPercent of [100, 200]) {
                   const state: Record<string, unknown> = { runtime, family, width, textPercent };
                   measurements.push(state);
                   try {
-                    await page.setViewportSize({ width, height: 844 });
+                    await page.setViewportSize({ width, height: width >= 1280 ? 900 : 844 });
                     await page.evaluate((percent) => {
                       document.documentElement.style.fontSize = `${percent}%`;
                     }, textPercent);
-                    const expectedHeading = narrowHomepageHeading(family, locale, textPercent);
+                    const expectedHeading = expectedHomepageHeading(
+                      family,
+                      locale,
+                      width,
+                      textPercent
+                    );
                     const headingSamples: unknown[] = [];
                     state.expectedHeading = expectedHeading;
                     state.headingSamples = headingSamples;
@@ -770,6 +785,36 @@ describe.sequential('native SiteTypography rendered evidence', () => {
                     expect(generation.text).toBe(generation.page);
                     expect(geometry.documentWidth).toBeLessThanOrEqual(geometry.viewport + 1);
                     expect(geometry.bodyWidth).toBeLessThanOrEqual(geometry.viewport + 1);
+                    const heroBox = await page
+                      .locator('[data-site-typography="slogan"]')
+                      .evaluate((h1) => {
+                        const box = h1.getBoundingClientRect();
+                        const lines = [...h1.querySelectorAll('.homepage-hero__line')].map(
+                          (span) => {
+                            const range = document.createRange();
+                            range.selectNodeContents(span);
+                            const rects = [...range.getClientRects()].filter(
+                              (rect) => rect.width > 0 && rect.height > 0
+                            );
+                            return {
+                              rectCount: rects.length,
+                              top: rects[0]?.top ?? 0,
+                              left: Math.min(...rects.map((rect) => rect.left)),
+                              right: Math.max(...rects.map((rect) => rect.right)),
+                            };
+                          }
+                        );
+                        return { left: box.left, right: box.right, lines };
+                      });
+                    state.heroBox = heroBox;
+                    expect(heroBox.left).toBeGreaterThanOrEqual(-1);
+                    expect(heroBox.right).toBeLessThanOrEqual(geometry.viewport + 1);
+                    if (width === 1280 && textPercent === 100) {
+                      expect(heroBox.lines).toHaveLength(2);
+                      expect(heroBox.lines[0]!.rectCount).toBe(1);
+                      expect(heroBox.lines[1]!.rectCount).toBe(1);
+                      expect(heroBox.lines[1]!.top).toBeGreaterThan(heroBox.lines[0]!.top);
+                    }
                     state.outcome = 'passed';
                   } catch (error) {
                     state.outcome = 'failed';
@@ -945,7 +990,10 @@ describe.sequential('native SiteTypography rendered evidence', () => {
               expect(new URL(page.url()).hash).toBe('#native-target');
             }
             record.blockedRequests = blocked;
-            record.geometry = await overflow(page);
+            const noJsGeometry = await overflow(page);
+            record.geometry = noJsGeometry;
+            expect(noJsGeometry.documentWidth).toBeLessThanOrEqual(noJsGeometry.viewport + 1);
+            expect(noJsGeometry.bodyWidth).toBeLessThanOrEqual(noJsGeometry.viewport + 1);
             await page.evaluate(() => scrollTo(0, 0));
             await capture(page, record, `${target}-${mode}`);
           },
@@ -1018,6 +1066,77 @@ describe.sequential('document reading native fallback', () => {
             );
           }
           await capture(page, record, `reading-fallback-${name}`);
+        },
+        { noJS: true }
+      );
+    }, 90_000);
+  }
+
+  for (const locale of ['zh-cn', 'en'] as const) {
+    it(`homepage/${locale}: keeps balanced two-line 1280px heading and zero horizontal overflow across viewports and library families without JavaScript`, async () => {
+      await runCase(
+        `reading-fallback-homepage-overflow-${locale}`,
+        async (page, _context, record) => {
+          await page.setViewportSize({ width: 1280, height: 900 });
+          await page.goto(`${baseUrl}/${locale}/`, { waitUntil: 'networkidle' });
+          const observations: unknown[] = [];
+          record.observations = observations;
+          for (const family of ['shadcn', 'brutalist', 'duostrap', 'liquid-glass'] as const) {
+            await page.evaluate((fam) => {
+              document.documentElement.dataset.siteLibraryFamily = fam;
+              document.querySelectorAll('[data-site-family-scope]').forEach((scope) => {
+                scope.setAttribute('data-site-library-family', fam);
+              });
+            }, family);
+            for (const width of [320, 375, 390, 1280]) {
+              await page.setViewportSize({ width, height: width >= 1280 ? 900 : 844 });
+              const geometry = await overflow(page);
+              const heading = await page
+                .locator('h1[data-site-typography="slogan"]')
+                .evaluate((h1) => {
+                  const style = getComputedStyle(h1);
+                  const box = h1.getBoundingClientRect();
+                  const lines = [...h1.querySelectorAll('.homepage-hero__line')].map((span) => {
+                    const range = document.createRange();
+                    range.selectNodeContents(span);
+                    const rects = [...range.getClientRects()].filter(
+                      (rect) => rect.width > 0 && rect.height > 0
+                    );
+                    return {
+                      rectCount: rects.length,
+                      top: rects[0]?.top ?? 0,
+                      left: Math.min(...rects.map((rect) => rect.left)),
+                      right: Math.max(...rects.map((rect) => rect.right)),
+                    };
+                  });
+                  return {
+                    text: h1.textContent,
+                    fontSize: style.fontSize,
+                    lineHeight: style.lineHeight,
+                    left: box.left,
+                    right: box.right,
+                    lines,
+                  };
+                });
+              observations.push({ family, width, geometry, heading });
+              expect(heading.text).toBe(SLOGANS[locale][0]);
+              expect(geometry.documentWidth).toBeLessThanOrEqual(geometry.viewport + 1);
+              expect(geometry.bodyWidth).toBeLessThanOrEqual(geometry.viewport + 1);
+              expect(heading.left).toBeGreaterThanOrEqual(-1);
+              expect(heading.right).toBeLessThanOrEqual(geometry.viewport + 1);
+              if (width === 1280) {
+                if (family === 'shadcn') {
+                  expect(heading.fontSize).toBe('48px');
+                  expect(heading.lineHeight).toBe(locale === 'zh-cn' ? '60px' : '52.8px');
+                }
+                expect(heading.lines).toHaveLength(2);
+                expect(heading.lines[0]!.rectCount).toBe(1);
+                expect(heading.lines[1]!.rectCount).toBe(1);
+                expect(heading.lines[1]!.top).toBeGreaterThan(heading.lines[0]!.top);
+              }
+            }
+          }
+          await capture(page, record, `reading-fallback-homepage-overflow-${locale}`);
         },
         { noJS: true }
       );
