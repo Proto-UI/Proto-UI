@@ -902,13 +902,19 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
     );
   }
 
+  const readsInitialInputs = ir.fields.some(({ init }) => program.functions.get(init)!.inputs);
+  const readsRenderInputs =
+    snapshot &&
+    (ir.projections.length !== 0 ||
+      program.viewBindings.some(
+        (binding) => binding.role !== 'activate' && program.functions.get(binding.fn)!.inputs
+      ));
   if (ir.fields.length) {
     // State starts once, from the inputs the element has when it is first needed.
     const start: ts.Statement[] = [
       f.createIfStatement(secret('created'), f.createReturnStatement()),
     ];
-    if (ir.fields.some(({ init }) => program.functions.get(init)!.inputs))
-      start.push(constDecl('$inputs', readInputs(plan)));
+    if (readsInitialInputs) start.push(constDecl('$inputs', readInputs(plan)));
     for (const { binding, init } of ir.fields) {
       start.push(
         atSource(
@@ -951,6 +957,9 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
         ...mounted.build,
       ]
     : mounted.build;
+  // Fix input presence even when initialization and rendering do not read it.
+  if (program.fixed.length && !readsInitialInputs && !readsRenderInputs)
+    build.unshift(statement(readInputs(plan)));
   const activate = created
     ? [
         f.createIfStatement(
@@ -1111,15 +1120,7 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
     ])
   );
   const patch = [...mounted.patch];
-  if (
-    snapshot &&
-    (ir.projections.length ||
-      program.viewBindings.some(
-        (binding) => binding.role !== 'activate' && program.functions.get(binding.fn)!.inputs
-      ))
-  ) {
-    patch.unshift(constDecl('$inputs', readInputs(plan)));
-  }
+  if (readsRenderInputs) patch.unshift(constDecl('$inputs', readInputs(plan)));
   members.push(method(f.createPrivateIdentifier('#render'), [], voidType(), patch));
 
   const heritage = [
