@@ -1,0 +1,30 @@
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+
+// A press on the knob is the knob's input. The Adapter does not deliver it to
+// the panel's root-scoped pointer.down, and a native listener on the panel would.
+export const Knob = definePrototype({
+  name: 'authoring-knob',
+  setup(def) {
+    const presses = def.state.define<number>('presses', { initialize: () => 0 });
+    const press = def.action('press', run => {
+      run.set(presses, run.get(presses) + 1);
+    });
+    def.event.on('press.commit', press);
+    def.expose.state('presses', presses);
+    return renderer => renderer.el('button', { style: tw('knob') }, ['knob']);
+  },
+});
+
+export default definePrototype({
+  name: 'authoring-panel',
+  setup(def) {
+    const downs = def.state.define<number>('downs', { initialize: () => 0 });
+    const down = def.action('down', run => {
+      run.set(downs, run.get(downs) + 1);
+    });
+    def.event.on('pointer.down', down);
+    def.expose.state('downs', downs);
+    return renderer =>
+      renderer.el('div', { style: tw('panel') }, [renderer.child(Knob, { key: 'knob', props: {} })]);
+  },
+});

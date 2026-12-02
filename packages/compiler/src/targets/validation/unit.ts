@@ -32,7 +32,10 @@ function checkBodyShape(body: ComponentBody, root: boolean, parent?: SourceSpan)
   name(body.name, 'component name', source, [body.id]);
   if (Object.hasOwn(body, 'prototypeName')) name(body.prototypeName, 'prototype metadata name', source, [body.id]);
   for (const key of bodyLists) list(body[key], key, source);
-  if (Object.hasOwn(body, 'connections')) list(body.connections, 'connections', source);
+  if (Object.hasOwn(body, 'connections')) {
+    list(body.connections, 'connections', source);
+    if (!body.connections!.length) reject('ir-shape', source, 'Omit connections when a component has none.', [body.id]);
+  }
 }
 
 function indexExterns(ir: ComponentIR): ReadonlyMap<string, ExternIR> {

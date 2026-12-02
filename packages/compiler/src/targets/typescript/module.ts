@@ -5,6 +5,7 @@ import { TARGETS, eventName } from '../../middle/target.ts';
 import type { ComponentBody, ComponentIR, SourceSpan } from '../component-ir.ts';
 import type { EsmExternBindings } from '../extern-bindings.ts';
 import { reject, unsupportedHostName } from '../validation/diagnostic.ts';
+import { requireOwnedPointerDown } from './events.ts';
 import { TsProgram } from './program.ts';
 import { TsUnit, type TsHost } from './unit.ts';
 
@@ -50,6 +51,7 @@ export function emitSegmentModule(authored: ComponentIR, target: SegmentTarget, 
       : body.consumes.length || body.provides.length ? 'it uses Context'
       : target.uncovered?.(body);
     if (reason !== undefined) refuseLowering(target.name, body, reason);
+    requireOwnedPointerDown(target.name, body);
     if (target.nativeTasks && body.tasks.length) {
       const facts = lowered.facts.get(body.id)!;
       for (const fn of body.behaviors) {

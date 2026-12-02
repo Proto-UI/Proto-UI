@@ -1,0 +1,74 @@
+import Vue, { type CreateElement } from 'vue';
+import { Pressable, type PressableHandle } from './Pressable';
+
+// Each leave transition waits for a `done` that never comes, so a button Vue has
+// let go of stays in the document under the pointer. Vue 2 takes over the data
+// object of a component's vnode, so each transition gets its own.
+const held = () => ({
+  props: { css: false },
+  on: { leave: (_element: Element, _done: () => void) => {} },
+});
+let cached: PressableHandle | undefined;
+let leftThrows = 0;
+const root = new Vue({
+  data: () => ({ keptShown: true, releasedShown: true }),
+  render(h: CreateElement) {
+    return h('div', [
+      // KeepAlive deactivates this view and keeps its instance; its `left` listener throws.
+      h('section', { attrs: { id: 'kept' } }, [
+        h('transition', held(), [
+          h('keep-alive', [
+            this.keptShown
+              ? h(Pressable, {
+                  ref: 'kept',
+                  on: {
+                    left: () => {
+                      leftThrows += 1;
+                      throw new Error('left listener failed');
+                    },
+                  },
+                })
+              : null,
+          ]),
+        ]),
+      ]),
+      // This view's instance is released.
+      h('section', { attrs: { id: 'released' } }, [
+        h('transition', held(), [this.releasedShown ? h(Pressable) : null]),
+      ]),
+    ]);
+  },
+});
+root.$mount(document.querySelector('#app')!.appendChild(document.createElement('div')));
+// Vue 2 has no `expose`: the component gathers its projections in `handle`.
+const kept = () => (root.$refs.kept as InstanceType<typeof Pressable>).handle;
+
+// What Vue rendered for a view, and whether its button is still in the document.
+function rendered(view: string) {
+  const button = document.querySelector(`#${view} button`)!;
+  return { text: button.textContent, connected: button.isConnected };
+}
+declare global {
+  interface Window {
+    pointerLifetime: typeof lifetime;
+  }
+}
+const lifetime = {
+  hideKept() {
+    // Vue drops the ref when KeepAlive deactivates the view.
+    cached = kept();
+    root.keptShown = false;
+  },
+  release() {
+    root.releasedShown = false;
+  },
+  // The kept view's projections come through its handle; a released handle can no longer be read.
+  snapshot() {
+    const { hovered, pressed, moves, leaves, commits } = cached ?? kept();
+    return {
+      kept: { hovered, pressed, moves, leaves, commits, leftThrows, ...rendered('kept') },
+      released: rendered('released'),
+    };
+  },
+};
+window.pointerLifetime = lifetime;

@@ -292,20 +292,29 @@ export function dispatchAction<Inputs>(
 
 /**
  * Several registrations of one host event, for a host that takes one handler
- * per event. Each action has already run, in registration order; every failure
- * is then reported, as separate listeners would report it.
+ * per event. Each action has already run, in registration order. Each failure
+ * is then reported on its own and keeps its type, as separate listeners would
+ * report it: the first through the handler, the others as uncaught errors.
  */
 export function observeNativeActions(...outcomes: ActionDispatch[]): void {
-  const errors: unknown[] = [];
-  for (const outcome of outcomes) {
+  let first: { error: unknown } | undefined;
+  for (let i = 0; i < outcomes.length; i++) {
+    const outcome = outcomes[i]!;
+    // An earlier registration's listener can retire the instance mid-event; later
+    // registrations then stop quietly as unbound DOM listeners do, while an already
+    // released view (i === 0) still throws DisposedInstanceError.
+    if (i > 0 && outcome.status === 'disposed') continue;
     try {
       observeNativeAction(outcome);
     } catch (error) {
-      errors.push(error);
+      if (!first) first = { error };
+      else
+        queueMicrotask(() => {
+          throw error;
+        });
     }
   }
-  if (errors.length === 1) throw errors[0];
-  if (errors.length) throw new AggregateError(errors, 'Several connected actions failed.');
+  if (first) throw first.error;
 }
 
 /** Native clicks have no return channel. Surface failures through the host error path. */
