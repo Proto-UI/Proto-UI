@@ -17,6 +17,9 @@ export interface TsHost {
   readonly locals: readonly string[];
   readonly reservedProps: readonly string[];
   readonly propName?: (name: string) => string;
+  /** The host takes one prop per signal rather than a DOM event listener. A
+   * DOM-event host has no listener prop, so `onReady` never collides there. */
+  readonly signalListenerProps: boolean;
 }
 
 interface BodyNames { component: string; propsType: string; projectionType: string; handleType: string }
