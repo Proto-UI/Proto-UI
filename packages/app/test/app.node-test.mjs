@@ -506,8 +506,10 @@ test('a source root that is not a directory is a configuration error, not an emp
   assert.match(result.stderr, /Cannot read source directory/);
 });
 
-test('a failed output deletion stays recorded so a later build can retry it', async (t) => {
-  const { root, at } = createProject(t, `{ target: 'react' }`, { 'src/badge.proto.ts': badge });
+test('a failed output deletion stays recorded so a later build can retry it, and a watch that could not write the record writes it with its next batch', async (t) => {
+  const { root, put, at } = createProject(t, `{ target: 'react' }`, {
+    'src/badge.proto.ts': badge,
+  });
   assert.equal((await build(await loadProject(root))).ok, true);
   rmSync(at('src/badge.proto.ts'));
   rmSync(at('src/generated/Badge.ts'));
@@ -525,6 +527,23 @@ test('a failed output deletion stays recorded so a later build can retry it', as
     { source: at('src/badge.proto.ts'), output: at('src/generated/Badge.ts') },
   ]);
   assert.equal(existsSync(at('src/generated/.pui-outputs.json')), false);
+
+  // The record itself can be what fails. Without it a later run would not know its files.
+  const recordFile = at('src/generated/.pui-outputs.json');
+  const events = inbox();
+  const watcher = await watch(await loadProject(root), { onEvent: events.push });
+  stopFirst(t, () => watcher.close());
+  await events.next((event) => event.type === 'ready');
+  mkdirSync(recordFile);
+  put('src/badge.proto.ts', badge);
+  assert.equal((await events.next()).type, 'error');
+  rmSync(recordFile, { recursive: true });
+  put('src/badge.proto.ts', badge.replace('shenko-status-online', 'app-online'));
+  assert.equal(brief(await events.next()), 'built badge.proto.ts');
+  assert.deepEqual(
+    JSON.parse(readFileSync(recordFile, 'utf8')).outputs.map((entry) => entry.file),
+    ['Badge.ts']
+  );
 });
 
 test('two units that would write one file are a manifest error that names both sources, watch builds the one that remains, and a unit keeps its file until its new one is written', async (t) => {

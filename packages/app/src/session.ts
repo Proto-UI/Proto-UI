@@ -87,6 +87,9 @@ export class Session {
   /** Units that compiled and were refused their output file. Every later batch plans each
    * again with the result it already has, because what stood in its way may be gone. */
   readonly #refused = new Map<string, { result: Compiled; reason: string }>();
+  /** The record differs from the file on disk. A write that fails is tried again by the
+   * next batch, or a later run would not know the files this one wrote. */
+  #unsaved = false;
 
   private constructor(project: Project, record: Map<string, RecordEntry>) {
     this.project = project;
@@ -130,6 +133,12 @@ export class Session {
 
   #output(entry: RecordEntry): string {
     return path.join(this.project.outDir, entry.file);
+  }
+
+  async #save(): Promise<void> {
+    if (!this.#unsaved) return;
+    await writeRecord(this.project.outDir, [...this.#record.values()]);
+    this.#unsaved = false;
   }
 
   /** True when the record lists exactly this file name. Whether two units would write one
@@ -291,7 +300,6 @@ export class Session {
 
     const results = new Map<string, UnitResult>();
     const replaced: string[] = [];
-    let recordChanged = false;
     for (const { unit } of order) {
       const result = compiled.get(unit.key)!;
       const file = files.get(unit.key);
@@ -357,7 +365,7 @@ export class Session {
           export: unit.exportName,
           target: unit.target,
         });
-        recordChanged = true;
+        this.#unsaved = true;
       }
       results.set(unit.key, {
         ...base,
@@ -368,7 +376,7 @@ export class Session {
       });
     }
     for (const file of replaced) await this.#discard(file);
-    if (recordChanged) await writeRecord(outDir, [...this.#record.values()]);
+    await this.#save();
     return batch.flatMap(({ unit }) => results.get(unit.key) ?? []);
   }
 
@@ -381,14 +389,17 @@ export class Session {
       // Another unit may already own the same file after a rename. Otherwise
       // keep the record when deletion fails so a later batch can retry it.
       const outcome = await this.#discard(entry.file, key);
-      if (outcome !== 'failed') this.#record.delete(key);
+      if (outcome !== 'failed') {
+        this.#record.delete(key);
+        this.#unsaved = true;
+      }
       removed.push({
         key,
         source: path.resolve(this.project.root, entry.source),
         output: outcome === 'deleted' ? this.#output(entry) : null,
       });
     }
-    if (removed.length) await writeRecord(this.project.outDir, [...this.#record.values()]);
+    await this.#save();
     return removed;
   }
 }
