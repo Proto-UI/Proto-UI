@@ -18,7 +18,7 @@ const frame = (revision = 0) =>
     style: { tokens: [], provenance: [] },
     material: { slot: null, candidates: [] },
   }) as unknown as VisualFeedbackFrame;
-function fixture(host = document.createElement('div')) {
+function fixture(host: HTMLElement = document.createElement('div')) {
   const a = document.createElement('div'),
     b = document.createElement('div');
   document.body.append(a, b, host);
