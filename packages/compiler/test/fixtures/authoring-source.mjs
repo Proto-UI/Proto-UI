@@ -116,3 +116,13 @@ export function authoredControlledSwitchSource() {
   assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
   return result;
 }
+
+export function authoredFlutterCompositeSource() {
+  const result = compileSource(
+    new URL('./authoring-flutter-composite/composite.proto.ts.txt', import.meta.url),
+    'CompositeProbe',
+    'default'
+  );
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  return result;
+}
