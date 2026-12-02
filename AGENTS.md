@@ -31,6 +31,7 @@ Entity lifecycle in `spec/**` matters:
 - `deprecated` / `removed`: follow `deprecatedSince`, `replacedBy`, and `removedSince`.
 
 Precedence when sources disagree:
+
 1. Applicable `spec/**` entity over `internal/contracts/**`, records, code, tests, and docs.
 2. `internal/contracts/**` fills uncataloged gaps only; it never overrides `spec/**`.
 3. `internal/records/**` is non-normative engineering history.
@@ -49,15 +50,15 @@ Precedence when sources disagree:
 
 Optional focused engineering guides under `.agents/skills/`:
 
-| Skill | Scope |
-| --- | --- |
-| `pui-spec` | Author or revise `spec/**` entities |
-| `pui-module` | `packages/core`, `packages/runtime`, `packages/modules`, Host Capabilities |
-| `pui-adapter` | `packages/adapters/*` and `native/gpui` |
-| `pui-prototype` | `packages/prototypes/*`, CLI registry, presets, demos |
-| `pui-test` | Focused unit, conformance, browser, and docs tests |
-| `pui-review` | Independent PR/diff review |
-| `pui-release-prep` | Global exact-version release preparation and rehearsal |
+| Skill              | Scope                                                                      |
+| ------------------ | -------------------------------------------------------------------------- |
+| `pui-spec`         | Author or revise `spec/**` entities                                        |
+| `pui-module`       | `packages/core`, `packages/runtime`, `packages/modules`, Host Capabilities |
+| `pui-adapter`      | `packages/adapters/*` and `native/gpui`                                    |
+| `pui-prototype`    | `packages/prototypes/*`, CLI registry, presets, demos                      |
+| `pui-test`         | Focused unit, conformance, browser, and docs tests                         |
+| `pui-review`       | Independent PR/diff review                                                 |
+| `pui-release-prep` | Global exact-version release preparation and rehearsal                     |
 
 ## Repository map
 
@@ -67,6 +68,7 @@ Optional focused engineering guides under `.agents/skills/`:
 - `packages/adapters/**`, `native/gpui/**` — React, Vue 3, Vue 2, Web Components, and GPUI host layers.
 - `packages/prototypes/**` — Base, Shadcn, Brutalist, Lucide, and experimental families.
 - `packages/compiler/**`, `packages/cli/**` — 0.4 compiler work and CLI facade generator.
+- `packages/app/**` — application layer (`pui`): one manifest, build and watch for every compiler target; see `internal/app/README.md`.
 - `apps/www/**`, `apps/workspace/**` — public docs/demos site and internal spec workspace.
 - `internal/governance/**`, `internal/contracts/**`, `internal/releases/**` — release/doc governance, legacy contract prose, release notes/BOMs.
 
