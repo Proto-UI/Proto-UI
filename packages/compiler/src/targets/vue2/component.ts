@@ -3,6 +3,7 @@ import type { ResolvedSegment } from '../../middle/segments.ts';
 import type { ElementView } from '../component-ir.ts';
 import { Names, arrow, atSource, atViewSource, block, call, constDecl, f, id, key, member, object, param, property, semanticExport, str, typeRef } from '../typescript/ast.ts';
 import { emitValueBehavior, invoke, type Environment } from '../typescript/behavior.ts';
+import { DOM_POINTER_EVENTS, rootConnections } from '../typescript/events.ts';
 import { hostEvent, refuseLowering, type SegmentTarget } from '../typescript/module.ts';
 import { nativeTaskDeclarations, nativeTaskGroups, NATIVE_TASK_LOCALS, retireNativeTasks } from '../typescript/native-tasks.ts';
 import type { TsProgram } from '../typescript/program.ts';
@@ -227,6 +228,7 @@ function view(plan: OptionsPlan, element: ElementView, environment: Environment)
   const { program } = plan;
   const data: ts.PropertyAssignment[] = [];
   const attrs: ts.PropertyAssignment[] = [];
+  const on: ts.PropertyAssignment[] = [];
   if (element.tag === 'button') attrs.push(property('type', str('button')));
   if (element.disabled !== undefined) attrs.push(property('disabled', invoke(program.functions.get(element.disabled)!, [], environment)));
   if (attrs.length) data.push(property('attrs', object(attrs)));
@@ -248,9 +250,16 @@ function view(plan: OptionsPlan, element: ElementView, environment: Environment)
     }
     body.push(statement(call(program.use('observeNativeAction'), call(member(self(), plan.members.get(element.activate)!)))));
     const viewActive = member(self(), plan.viewActive!);
-    const guard = f.createIfStatement(f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, viewActive), f.createReturnStatement());
-    data.push(property('on', object([property('click', arrow([], block([guard, ...body])))])));
+    const viewGuard = f.createIfStatement(f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, viewActive), f.createReturnStatement());
+    on.push(property('click', arrow([], block([viewGuard, ...body]))));
   }
+  if (element === program.ir.view) {
+    for (const [event, fns] of rootConnections(program.ir)) {
+      const listeners = fns.map(fn => arrow([], call(program.use('observeNativeAction'), call(member(self(), plan.members.get(fn)!)))));
+      on.push(property(DOM_POINTER_EVENTS[event], listeners.length === 1 ? listeners[0]! : f.createArrayLiteralExpression(listeners)));
+    }
+  }
+  if (on.length) data.push(property('on', object(on)));
   const children = element.children.map(child => {
     if (child.kind === 'element') return view(plan, child, environment);
     if (child.kind === 'text') return atViewSource(invoke(program.functions.get(child.value)!, [], environment), child.source);

@@ -81,6 +81,7 @@ export function emitFlutter(authored: ComponentIR, options: { readonly support?:
   if (ir.tasks.length) refuse(ir, 'it declares a task');
   if (ir.consumes.length || ir.provides.length) refuse(ir, 'it uses Context');
   if (ir.created.length) refuse(ir, 'it runs an action when it is created');
+  if (ir.connections?.length) refuse(ir, 'it connects pointer events', ir.connections[0]!.source);
   const facts = lowered.facts.get(ir.id)!;
   const realizations = lowered.behaviors.get(ir.id)!;
   const segments = new Map<string, ResolvedSegment>();

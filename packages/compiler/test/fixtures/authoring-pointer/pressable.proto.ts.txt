@@ -1,0 +1,70 @@
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+
+// The transient interaction states of the Base Button, from pointer medium events.
+function label(hovered: boolean, pressed: boolean): string {
+  if (pressed) return 'pressed';
+  if (hovered) return 'hovered';
+  return 'resting';
+}
+
+export default definePrototype({
+  name: 'authoring-pressable',
+  setup(def) {
+    const props = def.props.define({ disabled: { type: 'boolean', default: false } });
+    const hovered = def.state.define<boolean>('hovered', { initialize: () => false });
+    const pressed = def.state.define<boolean>('pressed', { initialize: () => false });
+    const moves = def.state.define<number>('moves', { initialize: () => 0 });
+    const leaves = def.state.define<number>('leaves', { initialize: () => 0 });
+    const commits = def.state.define<number>('commits', { initialize: () => 0 });
+
+    const enter = def.action('enter', run => {
+      if (run.get(props.disabled)) return;
+      run.set(hovered, true);
+    });
+    const leave = def.action('leave', run => {
+      run.set(hovered, false);
+      run.set(pressed, false);
+    });
+    const countLeave = def.action('countLeave', run => {
+      run.set(leaves, run.get(leaves) + 1);
+    });
+    const down = def.action('down', run => {
+      if (run.get(props.disabled)) return;
+      run.set(pressed, true);
+    });
+    const up = def.action('up', run => {
+      run.set(pressed, false);
+    });
+    const move = def.action('move', run => {
+      run.set(moves, run.get(moves) + 1);
+    });
+    const cancel = def.action('cancel', run => {
+      run.set(hovered, false);
+      run.set(pressed, false);
+    });
+    const commit = def.action('commit', run => {
+      run.set(pressed, false);
+      run.set(commits, run.get(commits) + 1);
+    });
+
+    def.event.on('pointer.enter', enter);
+    def.event.on('pointer.leave', leave);
+    // A second registration of one event is its own connection, run after the first.
+    def.event.on('pointer.leave', countLeave);
+    def.event.on('pointer.down', down);
+    def.event.on('pointer.up', up);
+    def.event.on('pointer.move', move);
+    def.event.on('pointer.cancel', cancel);
+    def.event.on('press.commit', commit);
+
+    def.expose.state('hovered', hovered);
+    def.expose.state('pressed', pressed);
+    def.expose.state('moves', moves);
+    def.expose.state('leaves', leaves);
+    def.expose.state('commits', commits);
+
+    const shown = def.derive('shown', read => label(read.get(hovered), read.get(pressed)));
+    return renderer =>
+      renderer.el('button', { style: tw('pressable') }, [renderer.get(shown)]);
+  },
+});

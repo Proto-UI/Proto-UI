@@ -321,6 +321,7 @@ export function reachedBehaviors(body: ComponentBody): Set<string> {
     ...body.actions.map((item) => item.fn),
     ...body.provides.map((item) => item.fn),
     ...body.created,
+    ...(body.connections ?? []).map((connection) => connection.fn),
     ...body.tasks.map((task) => task.fn),
   ]);
   for (const key of reached) {

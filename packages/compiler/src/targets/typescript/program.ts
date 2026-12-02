@@ -190,7 +190,7 @@ export class TsProgram {
     // A reachable cancel of a declaration that can never start has no work to
     // withdraw. Its instruction still remains legal and in the authored CFG.
     for (const fn of this.taskKeys.keys()) if (!this.functions.has(fn)) this.taskKeys.delete(fn);
-    const publicEntries = new Set([...ir.actions.map((action) => action.fn), ...ir.created]);
+    const publicEntries = new Set([...ir.actions.map((action) => action.fn), ...ir.created, ...(ir.connections ?? []).map((connection) => connection.fn)]);
     for (const binding of this.viewBindings) if (binding.role === 'activate') publicEntries.add(binding.fn);
     for (const fn of publicEntries) this.dispatchers.set(fn, this.names.take(`dispatch_${this.functions.get(fn)!.fn.binding.name}`));
     for (const signal of facts.emitted) {

@@ -3,6 +3,7 @@ import type { ResolvedSegment } from '../../middle/segments.ts';
 import type { ElementView } from '../component-ir.ts';
 import { Names, arrow, atSource, atViewSource, block, call, constDecl, f, id, key, member, object, param, property, semanticExport, signature, str, typeRef } from '../typescript/ast.ts';
 import { emitValueBehavior, invoke, type Environment } from '../typescript/behavior.ts';
+import { DOM_POINTER_EVENTS, rootConnections } from '../typescript/events.ts';
 import { hostEvent, type SegmentTarget } from '../typescript/module.ts';
 import { nativeTaskDeclarations, nativeTaskGroups, NATIVE_TASK_LOCALS, retireNativeTasks } from '../typescript/native-tasks.ts';
 import type { TsProgram } from '../typescript/program.ts';
@@ -153,6 +154,14 @@ function view(plan: VuePlan, element: ElementView, environment: Environment): ts
     body.push(f.createExpressionStatement(call(program.use('observeNativeAction'), dispatch(plan, element.activate, []))));
     const guard = f.createIfStatement(f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, id('$viewActive')), f.createReturnStatement());
     attributes.push(property('onClick', arrow([], block([guard, ...body]))));
+  }
+  if (element === program.ir.view) {
+    // Vue reads `onPointerdown` as a listener for `pointerdown`, and calls an array of listeners in order.
+    for (const [event, fns] of rootConnections(program.ir)) {
+      const listeners = fns.map(fn => arrow([], call(program.use('observeNativeAction'), dispatch(plan, fn, []))));
+      const name = DOM_POINTER_EVENTS[event];
+      attributes.push(property(`on${name[0]!.toUpperCase()}${name.slice(1)}`, listeners.length === 1 ? listeners[0]! : f.createArrayLiteralExpression(listeners)));
+    }
   }
   if (element === program.ir.view && program.ir.projections.length) {
     const projection = object(program.ir.projections.map(({ name, fn }) => property(name, invoke(program.functions.get(fn)!, [], environment))));
