@@ -17,30 +17,59 @@ import { authoredSource } from './fixtures/authoring-source.mjs';
 const require = createRequire(import.meta.url);
 const compiler = fileURLToPath(new URL('../', import.meta.url));
 const fixture = new URL('./fixtures/authoring-pointer/pressable.proto.ts.txt', import.meta.url);
-const located = (name, from = name) => [name, path.dirname(require.resolve(`${from}/package.json`))];
+const located = (name, from = name) => [
+  name,
+  path.dirname(require.resolve(`${from}/package.json`)),
+];
 
 // Each host links its own framework as `vue` or `react` and bundles its own consumer.
 const hosts = {
   react: {
     emit: emitReact,
     consumer: 'react/pointer.tsx.in',
-    modules: [located('react'), located('react-dom'), located('@types/react'), located('@types/react-dom')],
+    modules: [
+      located('react'),
+      located('react-dom'),
+      located('@types/react'),
+      located('@types/react-dom'),
+    ],
     define: {},
   },
   vue3: {
     emit: emitVue3,
     consumer: 'vue3/pointer.ts.in',
     modules: [located('vue')],
-    define: { __VUE_OPTIONS_API__: 'false', __VUE_PROD_DEVTOOLS__: 'false', __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: 'false' },
+    define: {
+      __VUE_OPTIONS_API__: 'false',
+      __VUE_PROD_DEVTOOLS__: 'false',
+      __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: 'false',
+    },
   },
-  vue2: { emit: emitVue2, consumer: 'vue2/pointer.ts.in', modules: [located('vue', 'vue2')], define: {} },
-  'web-components': { emit: emitWebComponents, consumer: 'web-components/pointer.ts.in', modules: [], define: {} },
+  vue2: {
+    emit: emitVue2,
+    consumer: 'vue2/pointer.ts.in',
+    modules: [located('vue', 'vue2')],
+    define: {},
+  },
+  'web-components': {
+    emit: emitWebComponents,
+    consumer: 'web-components/pointer.ts.in',
+    modules: [],
+    define: {},
+  },
 };
 
 // One trace of trusted mouse input, replayed on every host. Each step names the
 // connections it should start, then the projections and label that follow.
 const outside = { x: 640, y: 600 };
-const resting = { hovered: false, pressed: false, moves: 0, leaves: 0, commits: 0, text: 'resting' };
+const resting = {
+  hovered: false,
+  pressed: false,
+  moves: 0,
+  leaves: 0,
+  commits: 0,
+  text: 'resting',
+};
 const trace = [
   ['rest outside: nothing', ({ mouse }) => mouse.move(outside.x, outside.y), resting],
   [
@@ -48,8 +77,16 @@ const trace = [
     ({ mouse }, centre) => mouse.move(centre.x, centre.y),
     { ...resting, hovered: true, moves: 1, text: 'hovered' },
   ],
-  ['down: pointer.down', ({ mouse }) => mouse.down(), { ...resting, hovered: true, pressed: true, moves: 1, text: 'pressed' }],
-  ['up: pointer.up, press.commit', ({ mouse }) => mouse.up(), { ...resting, hovered: true, moves: 1, commits: 1, text: 'hovered' }],
+  [
+    'down: pointer.down',
+    ({ mouse }) => mouse.down(),
+    { ...resting, hovered: true, pressed: true, moves: 1, text: 'pressed' },
+  ],
+  [
+    'up: pointer.up, press.commit',
+    ({ mouse }) => mouse.up(),
+    { ...resting, hovered: true, moves: 1, commits: 1, text: 'hovered' },
+  ],
   [
     'far outside: pointer.leave runs leave, then countLeave',
     ({ mouse }) => mouse.move(outside.x, outside.y),
@@ -63,7 +100,15 @@ test('compiled pointer connections follow one trusted mouse trace alike on React
   // Every registration is its own connection, both pointer.leave ones included.
   assert.deepEqual(
     result.component.connections.map(({ event }) => event),
-    ['pointer.enter', 'pointer.leave', 'pointer.leave', 'pointer.down', 'pointer.up', 'pointer.move', 'pointer.cancel']
+    [
+      'pointer.enter',
+      'pointer.leave',
+      'pointer.leave',
+      'pointer.down',
+      'pointer.up',
+      'pointer.move',
+      'pointer.cancel',
+    ]
   );
   const directory = await mkdtemp(path.join(tmpdir(), 'proto-pointer-connections-'));
   t.after(() => rm(directory, { force: true, recursive: true }));
@@ -115,7 +160,8 @@ test('compiled pointer connections follow one trusted mouse trace alike on React
     errors[host] = [];
     page.on('pageerror', (error) => errors[host].push(error.message));
     page.on('console', (message) => {
-      if (message.type() === 'warning' || message.type() === 'error') errors[host].push(message.text());
+      if (message.type() === 'warning' || message.type() === 'error')
+        errors[host].push(message.text());
     });
     await page.setContent('<main id="app"></main>');
     await page.addScriptTag({ content: bundle.outputFiles[0].text });
@@ -138,6 +184,9 @@ test('compiled pointer connections follow one trusted mouse trace alike on React
 
   // The trace is stated once, so hosts that agree on a wrong answer still fail.
   const expected = trace.map(([step, , snapshot]) => [step, snapshot]);
-  assert.deepEqual(observed, Object.fromEntries(Object.keys(hosts).map((host) => [host, expected])));
+  assert.deepEqual(
+    observed,
+    Object.fromEntries(Object.keys(hosts).map((host) => [host, expected]))
+  );
   assert.deepEqual(errors, Object.fromEntries(Object.keys(hosts).map((host) => [host, []])));
 });
