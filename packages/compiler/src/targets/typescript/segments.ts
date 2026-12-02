@@ -1,7 +1,20 @@
 import ts from 'typescript';
 import type { ResolvedSegment } from '../../middle/segments.ts';
 import type { Value } from '../component-ir.ts';
-import { Names, arrow, atSource, block, call, constDecl, declaration, f, id, member, param, typeRef } from './ast.ts';
+import {
+  Names,
+  arrow,
+  atSource,
+  block,
+  call,
+  constDecl,
+  declaration,
+  f,
+  id,
+  member,
+  param,
+  typeRef,
+} from './ast.ts';
 import { printStructured, type Environment, type LocalBinding } from './behavior.ts';
 import { isData, needsSnapshot } from './data.ts';
 import type { TsProgram } from './program.ts';
@@ -36,24 +49,43 @@ export interface PrintedSegment {
   readonly readsInputs: boolean;
 }
 
-function publish(program: TsProgram, host: SegmentHost, field: string, next: ts.Expression, within: Names): ts.Statement[] {
+function publish(
+  program: TsProgram,
+  host: SegmentHost,
+  field: string,
+  next: ts.Expression,
+  within: Names
+): ts.Statement[] {
   const { type } = program.fields.get(field)!;
   // A host compares a scalar itself, by the rule that is Proto's reactive sameness.
   // A composite value needs its own comparison to spare the update.
   const composite = host.notifies(field) && (isData(type) || type === 'tokens');
-  if (!composite || ts.isBinaryExpression(program.data.compare(type, host.field(field), id('$next'), true))) return host.write(field, next);
+  if (
+    !composite ||
+    ts.isBinaryExpression(program.data.compare(type, host.field(field), id('$next'), true))
+  )
+    return host.write(field, next);
   const held = ts.isIdentifier(next) ? next : id(within.take('next'));
   const statements: ts.Statement[] = ts.isIdentifier(next) ? [] : [constDecl(held.text, next)];
-  const changed = f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, program.data.compare(type, host.field(field), held, true));
+  const changed = f.createPrefixUnaryExpression(
+    ts.SyntaxKind.ExclamationToken,
+    program.data.compare(type, host.field(field), held, true)
+  );
   statements.push(f.createIfStatement(changed, block(host.write(field, held))));
   return statements;
 }
 
 /** Print the statements of one resolved action segment. Inputs are read from `$inputs`. */
-export function printSegment(program: TsProgram, segment: ResolvedSegment, host: SegmentHost, readsInputs: boolean, lease: ts.Expression): PrintedSegment {
+export function printSegment(
+  program: TsProgram,
+  segment: ResolvedSegment,
+  host: SegmentHost,
+  readsInputs: boolean,
+  lease: ts.Expression
+): PrintedSegment {
   const scope = program.names.scope();
   const names = new Map<string, LocalBinding>();
-  const parameters = segment.params.map(binding => {
+  const parameters = segment.params.map((binding) => {
     const name = scope.take(binding.name);
     names.set(binding.id, { binding, name });
     return param(name, program.data.type(binding.type));
@@ -64,7 +96,12 @@ export function printSegment(program: TsProgram, segment: ResolvedSegment, host:
     const name = scope.take(program.fields.get(field)!.name);
     staged.set(field, name);
     const declared = f.createVariableDeclaration(name, undefined, undefined, host.field(field));
-    body.push(f.createVariableStatement(undefined, f.createVariableDeclarationList([declared], ts.NodeFlags.Let)));
+    body.push(
+      f.createVariableStatement(
+        undefined,
+        f.createVariableDeclarationList([declared], ts.NodeFlags.Let)
+      )
+    );
   }
   const environment: Environment = {
     inputs: id('$inputs'),
@@ -76,64 +113,81 @@ export function printSegment(program: TsProgram, segment: ResolvedSegment, host:
     },
   };
   let emits = false;
-  body.push(...printStructured(program, environment, scope, names, segment, (item, value, within) => {
-    switch (item.kind) {
-      case 'publish':
-        return publish(program, host, item.target, value(item.value), within);
-      case 'stage':
-        return [f.createExpressionStatement(f.createAssignment(id(staged.get(item.target)!), value(item.value)))];
-      case 'commit':
-        return item.fields.flatMap(field => publish(program, host, field, id(staged.get(field)!), within));
-      case 'emit':
-        emits = true;
-        return host.emit(item.target, value(item.value));
-      case 'post-commit': {
-        const prepared: ts.Statement[] = [];
-        const capture = (operand: Value, source: typeof item.source, hint: string) => {
-          const name = within.take(hint);
-          const statement = constDecl(name, value(operand));
-          prepared.push(prepared.length ? atSource(statement, source) : statement);
-          return id(name);
-        };
-        const effects: ts.ArrowFunction[] = [];
-        for (const effect of item.effects) {
-          if (effect.kind === 'emit') {
-            if (!host.orderedSignal) throw new Error('The host does not print ordered signals.');
-            const payload = capture(effect.value, effect.source, 'payload');
-            effects.push(arrow([param('$inputs')], host.orderedSignal(effect.target, payload)));
-            continue;
+  body.push(
+    ...printStructured(program, environment, scope, names, segment, (item, value, within) => {
+      switch (item.kind) {
+        case 'publish':
+          return publish(program, host, item.target, value(item.value), within);
+        case 'stage':
+          return [
+            f.createExpressionStatement(
+              f.createAssignment(id(staged.get(item.target)!), value(item.value))
+            ),
+          ];
+        case 'commit':
+          return item.fields.flatMap((field) =>
+            publish(program, host, field, id(staged.get(field)!), within)
+          );
+        case 'emit':
+          emits = true;
+          return host.emit(item.target, value(item.value));
+        case 'post-commit': {
+          const prepared: ts.Statement[] = [];
+          const capture = (operand: Value, source: typeof item.source, hint: string) => {
+            const name = within.take(hint);
+            const statement = constDecl(name, value(operand));
+            prepared.push(prepared.length ? atSource(statement, source) : statement);
+            return id(name);
+          };
+          const effects: ts.ArrowFunction[] = [];
+          for (const effect of item.effects) {
+            if (effect.kind === 'emit') {
+              if (!host.orderedSignal) throw new Error('The host does not print ordered signals.');
+              const payload = capture(effect.value, effect.source, 'payload');
+              effects.push(arrow([param('$inputs')], host.orderedSignal(effect.target, payload)));
+              continue;
+            }
+            const name = program.taskKeys.get(effect.task);
+            if (name === undefined) continue;
+            if (!host.taskGroup) throw new Error('The host does not print task effects.');
+            const group = host.taskGroup(name);
+            const args: ts.Expression[] = [arrow([param('$effect')], call(id('$effect')))];
+            if (effect.kind === 'start') {
+              const task = program.functions.get(effect.task)!;
+              const captured = effect.args.map((arg) => capture(arg, effect.source, 'argument'));
+              args.push(
+                arrow(
+                  [param('$view'), param('$task')],
+                  call(id(task.name), id('$view'), id('$task'), ...captured)
+                ),
+                program.use('observeNativeTask')
+              );
+            }
+            effects.push(arrow([], call(member(group, effect.kind), ...args)));
           }
-          const name = program.taskKeys.get(effect.task);
-          if (name === undefined) continue;
-          if (!host.taskGroup) throw new Error('The host does not print task effects.');
-          const group = host.taskGroup(name);
-          const args: ts.Expression[] = [arrow([param('$effect')], call(id('$effect')))];
-          if (effect.kind === 'start') {
-            const task = program.functions.get(effect.task)!;
-            const captured = effect.args.map(arg => capture(arg, effect.source, 'argument'));
-            args.push(
-              arrow([param('$view'), param('$task')], call(id(task.name), id('$view'), id('$task'), ...captured)),
-              program.use('observeNativeTask')
-            );
-          }
-          effects.push(arrow([], call(member(group, effect.kind), ...args)));
+          return [
+            ...prepared,
+            ...item.fields.flatMap((field) =>
+              publish(program, host, field, id(staged.get(field)!), within)
+            ),
+            f.createReturnStatement(
+              effects.length ? call(program.use('sendSignals'), lease, ...effects) : undefined
+            ),
+          ];
         }
-        return [
-          ...prepared,
-          ...item.fields.flatMap(field => publish(program, host, field, id(staged.get(field)!), within)),
-          f.createReturnStatement(effects.length ? call(program.use('sendSignals'), lease, ...effects) : undefined),
-        ];
+        default:
+          throw new Error(`A resolved segment holds no ${item.kind}.`);
       }
-      default:
-        throw new Error(`A resolved segment holds no ${item.kind}.`);
-    }
-  }));
+    })
+  );
   // A reentrant caller can mutate its host argument as soon as the dispatch returns.
   // Retain the checked snapshot before the action is queued.
-  const checks = segment.params.map(binding => {
+  const checks = segment.params.map((binding) => {
     const argument = id(names.get(binding.id)!.name);
     const checked = program.guard(binding, argument);
-    return f.createExpressionStatement(needsSnapshot(binding.type) ? f.createAssignment(argument, checked) : checked);
+    return f.createExpressionStatement(
+      needsSnapshot(binding.type) ? f.createAssignment(argument, checked) : checked
+    );
   });
   return { parameters, checks, body, readsInputs: readsInputs || emits };
 }
@@ -148,14 +202,18 @@ export function declareSegmentAction(
   segment: ResolvedSegment,
   host: SegmentHost,
   instanceType: string,
-  lease: ts.Expression,
+  lease: ts.Expression
 ): ts.Statement {
   const action = program.functions.get(fn)!;
   const printed = printSegment(program, segment, host, action.inputs, lease);
   const entry: ts.Statement[] = [];
-  if (printed.checks.length) entry.push(f.createIfStatement(call(member(lease, 'active')), block(printed.checks)));
+  if (printed.checks.length)
+    entry.push(f.createIfStatement(call(member(lease, 'active')), block(printed.checks)));
   const run = arrow(printed.readsInputs ? [param('$inputs')] : [], block(printed.body));
   entry.push(f.createReturnStatement(call(program.use('dispatchAction'), lease, run)));
   const parameters = [param('$self', typeRef(instanceType)), ...printed.parameters];
-  return atSource(declaration(action.name, parameters, program.useType('ActionDispatch'), entry), action.fn.binding.source);
+  return atSource(
+    declaration(action.name, parameters, program.useType('ActionDispatch'), entry),
+    action.fn.binding.source
+  );
 }
