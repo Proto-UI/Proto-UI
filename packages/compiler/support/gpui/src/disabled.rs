@@ -16,6 +16,10 @@ struct ButtonAvailability<E> {
     disabled: bool,
 }
 
+// Upstream GPUI has no blanket `IntoElement` implementation for `Element`, so a
+// wrapper must forward it. Forks that add `impl<T: Element> IntoElement for T`
+// enable the feature instead; implementing both would conflict.
+#[cfg(not(feature = "gpui-blanket-into-element"))]
 impl<E: Element> IntoElement for ButtonAvailability<E> {
     type Element = Self;
     fn into_element(self) -> Self { self }
