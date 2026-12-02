@@ -4,5 +4,5 @@
       "@proto.ui/core/authoring": ["../../../prelude/authoring.d.ts"]
     }
   },
-  "files": ["pressable.proto.ts.txt"]
+  "files": ["pressable.proto.ts.txt", "panel.proto.ts.txt"]
 }

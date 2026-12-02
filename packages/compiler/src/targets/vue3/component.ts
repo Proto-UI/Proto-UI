@@ -18,7 +18,7 @@ const HOST: TsHost = {
   label: 'Vue',
   modules: {
     vue: ['CSSProperties', 'PropType', 'ShallowRef', 'defineComponent', 'h', 'onActivated', 'onBeforeUnmount', 'onDeactivated', 'onMounted', 'shallowRef'],
-    '@proto.ui/compiler/support/actions': ['ActionDispatch', 'ActionFailure', 'InputLease', 'LiveInputs', 'dispatchAction', 'finishAction', 'observeNativeAction', 'sendSignal', 'sendSignals'],
+    '@proto.ui/compiler/support/actions': ['ActionDispatch', 'ActionFailure', 'InputLease', 'LiveInputs', 'dispatchAction', 'finishAction', 'observeNativeAction', 'observeNativeActions', 'sendSignal', 'sendSignals'],
     '@proto.ui/compiler/support/owned-tasks': ['OwnedTaskGroup', 'TaskControl', 'TaskExit', 'checkTaskResult', 'observeNativeTask'],
     '@proto.ui/compiler/support/values': [
       'HostValueError', 'InputPresence', 'acceptedInputs', 'missingInput', 'numberFromBits', 'omittedInput', 'ownMember', 'presentInput',
@@ -157,11 +157,17 @@ function view(plan: VuePlan, element: ElementView, environment: Environment): ts
     attributes.push(property('onClick', arrow([], block([guard, ...body]))));
   }
   if (element === program.ir.view) {
-    // Vue reads `onPointerdown` as a listener for `pointerdown`, and calls an array of listeners in order.
+    // Vue reads `onPointerdown` as a listener for `pointerdown`. A listener array
+    // would stop at the first failure, so one listener runs every registration.
+    // Like a click, input is ignored while the view is cached or after release.
     for (const [event, fns] of rootConnections(program.ir)) {
-      const listeners = fns.map(fn => arrow([], call(program.use('observeNativeAction'), dispatch(plan, fn, []))));
+      const outcomes = fns.map(fn => dispatch(plan, fn, []));
       const name = DOM_POINTER_EVENTS[event];
-      attributes.push(property(`on${name[0]!.toUpperCase()}${name.slice(1)}`, listeners.length === 1 ? listeners[0]! : f.createArrayLiteralExpression(listeners)));
+      attributes.push(property(`on${name[0]!.toUpperCase()}${name.slice(1)}`, arrow([], block([
+        f.createIfStatement(f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, id('$viewActive')), f.createReturnStatement()),
+        f.createIfStatement(f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, call(member(member(self(), plan.lease), 'active'))), f.createReturnStatement()),
+        f.createExpressionStatement(outcomes.length === 1 ? call(program.use('observeNativeAction'), outcomes[0]!) : call(program.use('observeNativeActions'), ...outcomes)),
+      ]))));
     }
   }
   if (element === program.ir.view && program.ir.projections.length) {
@@ -184,7 +190,7 @@ function component(plan: VuePlan): ts.Statement[] {
   const { program } = plan;
   const { ir } = program;
   const setup: ts.Statement[] = [];
-  if (program.viewBindings.some(binding => binding.role === 'activate')) {
+  if (program.viewBindings.some(binding => binding.role === 'activate') || program.ir.connections?.length) {
     const active = id('$viewActive');
     setup.push(f.createVariableStatement(undefined, f.createVariableDeclarationList([
       f.createVariableDeclaration(active, undefined, undefined, f.createTrue()),

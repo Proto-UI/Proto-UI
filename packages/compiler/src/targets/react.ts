@@ -6,6 +6,7 @@ import { emitBehavior } from './typescript/block-behavior.ts';
 import { checkReactChildTopology } from './react/child-topology.ts';
 import { component, dispatchers, taskViews } from './react/component.ts';
 import { hostActions, hostComponent, hostStorage, planHost } from './react/host-state.ts';
+import { requireOwnedPointerDown } from './typescript/events.ts';
 import { TsProgram } from './typescript/program.ts';
 import { fieldStorage, inputReader, publicSurface } from './react/surface.ts';
 import { TsUnit } from './typescript/unit.ts';
@@ -26,6 +27,7 @@ export function emitReact(
   });
   const { ir, reached } = lowered;
   checkReactChildTopology(ir);
+  for (const body of [ir, ...ir.components]) requireOwnedPointerDown('React', body);
   const unit = new TsUnit(ir, reached, options.bindings, REACT);
   const programs = [ir, ...ir.components].map(body => new TsProgram(unit, body, lowered.facts.get(body.id)!, lowered.behaviors.get(body.id)));
   const contexts = channels(unit);
