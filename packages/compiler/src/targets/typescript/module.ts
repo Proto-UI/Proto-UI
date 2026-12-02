@@ -19,17 +19,30 @@ export interface SegmentTarget {
   /** Why this host cannot print a body that segment printers otherwise cover. */
   readonly uncovered?: (ir: ComponentBody) => string | undefined;
   /** Everything one component body declares, in reading order. */
-  readonly print: (program: TsProgram, segments: ReadonlyMap<string, ResolvedSegment>) => ts.Statement[];
+  readonly print: (
+    program: TsProgram,
+    segments: ReadonlyMap<string, ResolvedSegment>
+  ) => ts.Statement[];
 }
 
 /** A signal's event name in the spelling this host's listeners use. */
 export function hostEvent(program: TsProgram, signal: string): string {
-  const { name } = program.ir.signals.find(candidate => candidate.id === signal)!;
+  const { name } = program.ir.signals.find((candidate) => candidate.id === signal)!;
   return eventName(TARGETS[program.unit.host.target].framework.eventNames, name);
 }
 
-export function refuseLowering(target: string, ir: ComponentBody, what: string, source: SourceSpan = ir.source): never {
-  return reject('host-lowering', source, `The ${target} target does not lower ${JSON.stringify(ir.name)} yet: ${what}.`, [ir.id]);
+export function refuseLowering(
+  target: string,
+  ir: ComponentBody,
+  what: string,
+  source: SourceSpan = ir.source
+): never {
+  return reject(
+    'host-lowering',
+    source,
+    `The ${target} target does not lower ${JSON.stringify(ir.name)} yet: ${what}.`,
+    [ir.id]
+  );
 }
 
 /**
@@ -38,7 +51,11 @@ export function refuseLowering(target: string, ir: ComponentBody, what: string, 
  * with the reason. The refusal runs before anything else, so the reason is not
  * hidden behind an unbound extern.
  */
-export function emitSegmentModule(authored: ComponentIR, target: SegmentTarget, bindings: EsmExternBindings | undefined): string {
+export function emitSegmentModule(
+  authored: ComponentIR,
+  target: SegmentTarget,
+  bindings: EsmExternBindings | undefined
+): string {
   const description = TARGETS[target.host.target];
   const lowered = lower(authored, description, {
     forms: ['structured-bodies', 'inline-expressions', 'resolved-segments'],
@@ -47,9 +64,12 @@ export function emitSegmentModule(authored: ComponentIR, target: SegmentTarget, 
   const bodies = [ir, ...ir.components];
   const resolved = new Map<string, Map<string, ResolvedSegment>>();
   for (const body of bodies) {
-    const reason = body.tasks.length && !target.nativeTasks ? 'it declares a task'
-      : body.consumes.length || body.provides.length ? 'it uses Context'
-      : target.uncovered?.(body);
+    const reason =
+      body.tasks.length && !target.nativeTasks
+        ? 'it declares a task'
+        : body.consumes.length || body.provides.length
+          ? 'it uses Context'
+          : target.uncovered?.(body);
     if (reason !== undefined) refuseLowering(target.name, body, reason);
     requireOwnedPointerDown(target.name, body);
     if (target.nativeTasks && body.tasks.length) {
@@ -58,8 +78,17 @@ export function emitSegmentModule(authored: ComponentIR, target: SegmentTarget, 
         if (fn.phase !== 'task') continue;
         const task = facts.behaviors.get(fn.binding.id);
         if (!task) continue;
-        if (task.emits || task.schedulesTasks || fn.blocks.some(block => block.instructions.some(op => op.kind === 'invoke')))
-          refuseLowering(target.name, body, 'a task segment delivers effects or calls an action helper', fn.binding.source);
+        if (
+          task.emits ||
+          task.schedulesTasks ||
+          fn.blocks.some((block) => block.instructions.some((op) => op.kind === 'invoke'))
+        )
+          refuseLowering(
+            target.name,
+            body,
+            'a task segment delivers effects or calls an action helper',
+            fn.binding.source
+          );
       }
     }
     // Two signals can share one event name once the host's spelling is applied.
@@ -68,19 +97,32 @@ export function emitSegmentModule(authored: ComponentIR, target: SegmentTarget, 
       const event = eventName(description.framework.eventNames, signal.name);
       const other = events.get(event);
       if (other !== undefined) {
-        unsupportedHostName(target.host.target, signal.name, signal.source, `Another signal already has the event name ${JSON.stringify(event)} on this host.`, [other, signal.id]);
+        unsupportedHostName(
+          target.host.target,
+          signal.name,
+          signal.source,
+          `Another signal already has the event name ${JSON.stringify(event)} on this host.`,
+          [other, signal.id]
+        );
       }
       events.set(event, signal.id);
     }
     const entries = new Map<string, ResolvedSegment>();
     for (const [fn, segment] of lowered.segments.get(body.id) ?? []) {
-      if (segment.kind === 'blocked' || (segment.kind === 'ordered-effects' && segment.taskEffects && !target.nativeTasks))
+      if (
+        segment.kind === 'blocked' ||
+        (segment.kind === 'ordered-effects' && segment.taskEffects && !target.nativeTasks)
+      )
         refuseLowering(target.name, body, segment.reason, segment.source);
       entries.set(fn, segment.segment);
     }
     resolved.set(body.id, entries);
   }
   const unit = new TsUnit(ir, reached, bindings, target.host);
-  const programs = bodies.map(body => new TsProgram(unit, body, lowered.facts.get(body.id)!, lowered.behaviors.get(body.id)));
-  return unit.print(programs.flatMap(program => target.print(program, resolved.get(program.ir.id)!)));
+  const programs = bodies.map(
+    (body) => new TsProgram(unit, body, lowered.facts.get(body.id)!, lowered.behaviors.get(body.id))
+  );
+  return unit.print(
+    programs.flatMap((program) => target.print(program, resolved.get(program.ir.id)!))
+  );
 }
