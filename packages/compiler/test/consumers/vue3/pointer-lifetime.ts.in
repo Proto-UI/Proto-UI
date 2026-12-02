@@ -1,0 +1,66 @@
+import { createApp, defineComponent, h, KeepAlive, ref, shallowRef, Transition } from 'vue';
+import { Pressable, type PressableHandle } from './Pressable';
+
+// Each leave transition waits for a `done` that never comes, so a button Vue has
+// let go of stays in the document under the pointer.
+const held = { css: false, onLeave: (_element: Element, _done: () => void) => {} };
+// Under a Transition, KeepAlive switches to an empty view: Vue's update fails
+// when it switches to nothing.
+const Empty = defineComponent({ setup: () => () => null });
+const kept = shallowRef<PressableHandle | null>(null);
+const keptShown = ref(true);
+const releasedShown = ref(true);
+let cached: PressableHandle | undefined;
+let leftThrows = 0;
+createApp(
+  defineComponent({
+    setup: () => () => [
+      // KeepAlive deactivates this view and keeps its instance; its `left` listener throws.
+      h('section', { id: 'kept' }, [
+        h(Transition, held, () =>
+          h(KeepAlive, null, () =>
+            keptShown.value
+              ? h(Pressable, {
+                  ref: kept,
+                  onLeft: () => {
+                    leftThrows += 1;
+                    throw new Error('left listener failed');
+                  },
+                })
+              : h(Empty)
+          )
+        ),
+      ]),
+      // This view's instance is released.
+      h('section', { id: 'released' }, [
+        h(Transition, held, () => (releasedShown.value ? h(Pressable) : null)),
+      ]),
+    ],
+  })
+).mount('#app');
+
+// What Vue rendered for a view, and whether its button is still in the document.
+function rendered(view: string) {
+  const button = document.querySelector(`#${view} button`)!;
+  return { text: button.textContent, connected: button.isConnected };
+}
+declare global { interface Window { pointerLifetime: typeof lifetime } }
+const lifetime = {
+  hideKept() {
+    // Vue clears the ref when KeepAlive deactivates the view.
+    cached = kept.value!;
+    keptShown.value = false;
+  },
+  release() {
+    releasedShown.value = false;
+  },
+  // The kept view's projections come through its handle; a released handle can no longer be read.
+  snapshot() {
+    const { hovered, pressed, moves, leaves, commits } = cached ?? kept.value!;
+    return {
+      kept: { hovered, pressed, moves, leaves, commits, leftThrows, ...rendered('kept') },
+      released: rendered('released'),
+    };
+  },
+};
+window.pointerLifetime = lifetime;
