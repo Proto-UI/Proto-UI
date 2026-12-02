@@ -1,0 +1,23 @@
+{
+  "name": "__NAME__",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "pui dev",
+    "build": "pui build && vite build",
+    "check": "pui build && tsc --noEmit"
+  },
+  "dependencies": {
+    "@proto.ui/compiler": "__COMPILER__",
+    "react": "19.2.6",
+    "react-dom": "19.2.6"
+  },
+  "devDependencies": {
+    "@proto.ui/app": "__APP__",
+    "@types/react": "19.2.14",
+    "@types/react-dom": "19.2.3",
+    "@vitejs/plugin-react": "6.3.1",
+    "typescript": "5.9.3",
+    "vite": "8.4.1"
+  }
+}
