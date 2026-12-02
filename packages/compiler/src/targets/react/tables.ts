@@ -20,6 +20,7 @@ export const REACT: TsHost = {
   modules,
   locals: hostLocals,
   reservedProps: ['key', 'ref', '__self', '__source', '__proto__'],
+  signalListenerProps: true,
 };
 
 /** One nominal React context per Context key the unit uses. */
