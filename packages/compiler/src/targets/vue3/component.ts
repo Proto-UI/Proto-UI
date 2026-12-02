@@ -141,7 +141,10 @@ function view(plan: VuePlan, element: ElementView, environment: Environment): ts
   if (element.style !== undefined) attributes.push(property('class', invoke(program.functions.get(element.style)!, [], environment)));
   if (element.disabled !== undefined) attributes.push(property('disabled', invoke(program.functions.get(element.disabled)!, [], environment)));
   if (element.activate !== undefined) {
-    const body: ts.Statement[] = [];
+    const active = call(member(member(self(), plan.lease), 'active'));
+    const body: ts.Statement[] = [
+      f.createIfStatement(f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, active), f.createReturnStatement()),
+    ];
     if (element.disabled !== undefined) {
       const guard = program.functions.get(element.disabled)!;
       if (guard.inputs) body.push(constDecl('$inputs', call(id('$published'))));
