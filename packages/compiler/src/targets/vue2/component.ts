@@ -99,6 +99,7 @@ const HOST: TsHost = {
     '_watcher',
     '_watchers',
   ],
+  signalListenerProps: true,
   propName: vuePropName,
 };
 

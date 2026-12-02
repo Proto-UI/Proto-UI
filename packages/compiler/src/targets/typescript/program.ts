@@ -117,8 +117,8 @@ export class TsProgram {
     }
     for (const signal of ir.signals) {
       const callback = eventName('onCamelCase', signal.name);
-      // Custom elements dispatch DOM events without a listener prop.
-      if (unit.host.target !== 'web-components') claimProp(callback, signal);
+      // A host with listener props spells one per signal; a DOM-event host does not.
+      if (unit.host.signalListenerProps) claimProp(callback, signal);
       this.callbacks.set(signal.id, callback);
     }
     const handleNames = new Map(ir.projections.map((p) => [p.name, p.fn]));
