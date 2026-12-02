@@ -68,6 +68,10 @@ Every entry runs the middle end first. `lower(ir, target, { forms })` from `@pro
 
 The host suites compile the versioned sources and import the generated components. They exercise Badge's text and nested styles, Toggle's native press and public requests, fixed-mode input rejection and owner updates. Additional direct-IR controls exercise instance captures, rollback, queued reentry and disposal. `PUI_CHROMIUM_EXECUTABLE` selects a system Chromium. `PROTO_UI_REACT_CONSUMER_DIR` and `PROTO_UI_GPUI_CONSUMER_DIR` retain generated modules and their source closure. The native crate also retains its SDK lockfile.
 
+The support crate targets the pinned upstream GPUI by default. A host that swaps in a GPUI fork adding the blanket `impl<T: Element> IntoElement for T` enables the `gpui-blanket-into-element` feature on `proto-ui-gpui-support`; without it the crate forwards `IntoElement` for its `ButtonAvailability` wrapper itself, and with it the host blanket implementation supplies that conversion. The feature describes the host ABI, not a fork name.
+
+A consumer keeps one shared support crate for all generated components; support source is not copied into each generated component, per the [support criterion](../../spec/contracts/C-COMPILER-FOUNDATION-0001.yaml). The generated component's package manifest remains consumer-owned.
+
 In GPUI, a host may retain a child's `Entity` while its view is hidden or physically detached. Its public actions and Context subscriptions remain active until the logical parent releases it or removes its key. An action on the retired entity returns `ActionOutcome::Disposed`. Creating a new child with the same key gives it its own state and subscriptions.
 
 A scoped GPUI component withdraws or replaces its host bindings during the update. When generated code releases the last reference to an appearance callback or a style resolver, it runs its destructor on a later turn of the live foreground loop. A Rust resource captured by that callback can read a still-live entity through `AsyncApp` in `Drop`. Removing a key revokes the old instance’s actions immediately, including while its host resources await destruction.

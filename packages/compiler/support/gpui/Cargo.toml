@@ -5,5 +5,10 @@ edition = "2021"
 license = "MIT"
 publish = false
 
+[features]
+# Hosts that provide `impl<T: Element> IntoElement for T` must enable this so the
+# support crate does not also hand-write the same implementation.
+gpui-blanket-into-element = []
+
 [dependencies]
 gpui = { git = "https://github.com/zed-industries/zed", rev = "62e5991dd0f0c8a3af8d5e7e9c4652490d468db8", default-features = false }
