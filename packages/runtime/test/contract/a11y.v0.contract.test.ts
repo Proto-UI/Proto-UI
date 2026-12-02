@@ -679,6 +679,9 @@ describe('runtime contract: a11y (v0)', () => {
     expect(initial?.objectRef).toBe(objectRef);
     expect(initial?.relations.headers).toEqual([first, second]);
     expect(Object.isFrozen(initial?.relations.headers)).toBe(true);
+    // Reusing the stored list is only sound while it is the frozen list that
+    // normalizeRelationSpec produced; an unfrozen alias would be published here.
+    expect(initial?.relations.headers).not.toBe(authored);
 
     port?.setRelation('headers', { target: second });
     expect(port?.getSnapshot().relations.headers).toEqual([second]);
