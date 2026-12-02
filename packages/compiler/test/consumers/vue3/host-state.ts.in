@@ -1,6 +1,7 @@
 import { createApp, defineComponent, h, KeepAlive, nextTick, ref, shallowRef } from 'vue';
 import { DisposedInstanceError } from '@proto.ui/compiler/support/actions';
 import { AuthoringBadge, type AuthoringBadgeHandle } from './AuthoringBadge';
+import { ControlledSwitch, type ControlledSwitchHandle } from './ControlledSwitch';
 import { ControlledToggle, type ControlledToggleHandle } from './ControlledToggle';
 import { Ledger, type LedgerHandle } from './Ledger';
 import { SynchronousCreated, type SynchronousCreatedHandle } from './SynchronousCreated';
@@ -20,6 +21,12 @@ const localShown = ref(true);
 const controlledRequests: Array<[boolean, boolean]> = [];
 const localRequests: Array<[boolean, boolean]> = [];
 let cachedToggle: ControlledToggleHandle | undefined;
+const modelSwitchControlled = ref<ControlledSwitchHandle | null>(null);
+const modelSwitchBound = ref<ControlledSwitchHandle | null>(null);
+const modelControlledInputs = shallowRef({ active: false, disabled: false });
+const modelBoundActive = ref(true);
+const modelControlledUpdates: Array<[boolean, boolean]> = [];
+const modelBoundUpdates: Array<[boolean, boolean]> = [];
 const created = ref<SynchronousCreatedHandle | null>(null);
 const creationInputs = shallowRef({ seed: 'first input', key: 1, hidden: false });
 const creations: Array<{ before: string; after: string; phase?: string; view?: string | null }> = [];
@@ -67,6 +74,25 @@ const App = defineComponent({
               localRequests.push([active, (localToggle.value ?? cachedToggle)!.active]);
             },
           }) : null),
+        ]),
+        h('section', { id: 'model-switch-controlled' }, [
+          h(ControlledSwitch, {
+            ref: modelSwitchControlled,
+            ...modelControlledInputs.value,
+            'onUpdate:active': (next: boolean) => {
+              modelControlledUpdates.push([next, modelSwitchControlled.value!.active]);
+            },
+          }),
+        ]),
+        h('section', { id: 'model-switch-bound' }, [
+          h(ControlledSwitch, {
+            ref: modelSwitchBound,
+            active: modelBoundActive.value,
+            'onUpdate:active': (next: boolean) => {
+              modelBoundUpdates.push([next, modelSwitchBound.value!.active]);
+              modelBoundActive.value = next;
+            },
+          }),
         ]),
         h('section', { id: 'created-instance', style: { display: creationInputs.value.hidden ? 'none' : '' } }, [
           h(SynchronousCreated, {
@@ -159,6 +185,25 @@ const trace = {
       return {
         controlled: { active, disabled, requests: controlledRequests },
         local: { active: localToggle.value!.active, requests: localRequests },
+      };
+    },
+  },
+  modelSwitch: {
+    async publishControlled(active: boolean, disabled: boolean) {
+      modelControlledInputs.value = { active, disabled };
+      await nextTick();
+    },
+    async activateControlled() {
+      const status = modelSwitchControlled.value!.activate().status;
+      await nextTick();
+      return status;
+    },
+    snapshot() {
+      const controlled = modelSwitchControlled.value!;
+      const bound = modelSwitchBound.value!;
+      return {
+        controlled: { active: controlled.active, disabled: controlled.disabled, updates: modelControlledUpdates },
+        bound: { owner: modelBoundActive.value, active: bound.active, updates: modelBoundUpdates },
       };
     },
   },

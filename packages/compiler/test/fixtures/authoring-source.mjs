@@ -30,15 +30,27 @@ export function authoredSource(fileName, publicName, exportName = 'default') {
 }
 
 export function authoredContextSource() {
-  return compileSource(new URL('./authoring-context/owner.proto.ts.txt', import.meta.url), 'LevelOwner', 'default');
+  return compileSource(
+    new URL('./authoring-context/owner.proto.ts.txt', import.meta.url),
+    'LevelOwner',
+    'default'
+  );
 }
 
 export function authoredKeyedTaskSource() {
-  return compileSource(new URL('./authoring-keyed-tasks/owner.proto.ts.txt', import.meta.url), 'KeyedTaskOwner', 'default');
+  return compileSource(
+    new URL('./authoring-keyed-tasks/owner.proto.ts.txt', import.meta.url),
+    'KeyedTaskOwner',
+    'default'
+  );
 }
 
 export function authoredTaskPolicySource() {
-  return compileSource(new URL('./authoring-task-policies/owner.proto.ts.txt', import.meta.url), 'PolicyReader', 'default');
+  return compileSource(
+    new URL('./authoring-task-policies/owner.proto.ts.txt', import.meta.url),
+    'PolicyReader',
+    'default'
+  );
 }
 
 export function authoredVueTaskPolicySource() {
@@ -50,11 +62,19 @@ export function authoredVueTaskPolicySource() {
 }
 
 export function authoredPairSource() {
-  return compileSource(new URL('./authoring-pair/owner.proto.ts.txt', import.meta.url), 'PairReader', 'default');
+  return compileSource(
+    new URL('./authoring-pair/owner.proto.ts.txt', import.meta.url),
+    'PairReader',
+    'default'
+  );
 }
 
 export function authoredSyncRetirementSource() {
-  return compileSource(new URL('./authoring-sync-retirement/owner.proto.ts.txt', import.meta.url), 'SyncTree', 'default');
+  return compileSource(
+    new URL('./authoring-sync-retirement/owner.proto.ts.txt', import.meta.url),
+    'SyncTree',
+    'default'
+  );
 }
 
 export function authoredBadgeSource() {
@@ -64,7 +84,11 @@ export function authoredBadgeSource() {
 }
 
 export function authoredEqualsSource() {
-  return compileSource(new URL('./authoring-equals/parity.proto.ts.txt', import.meta.url), 'EqualsParity', 'default');
+  return compileSource(
+    new URL('./authoring-equals/parity.proto.ts.txt', import.meta.url),
+    'EqualsParity',
+    'default'
+  );
 }
 
 export function authoredTransitionSource() {
@@ -81,4 +105,14 @@ export function authoredCreatedSource() {
     'SynchronousCreated',
     'default'
   );
+}
+
+export function authoredControlledSwitchSource() {
+  const result = compileSource(
+    new URL('./authoring-controlled-switch/switch.proto.ts.txt', import.meta.url),
+    'ControlledSwitch',
+    'default'
+  );
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  return result;
 }

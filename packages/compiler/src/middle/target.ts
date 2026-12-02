@@ -41,6 +41,12 @@ export interface LanguageModel {
 
 export type EventNames = 'onCamelCase' | 'camelCase' | 'kebab-case' | 'declared' | 'PascalCase';
 
+/** Where projections and public actions live relative to any host carrier:
+ * `exposed` hands the consumer the handle itself, `carrier-handle` isolates them
+ * on a dedicated `handle` member of the host carrier, and `carrier` places them
+ * on the host carrier directly. */
+export type HandleSurface = 'exposed' | 'carrier-handle' | 'carrier';
+
 /** Facts about the host framework that decide which realization fits. */
 export interface FrameworkModel {
   /** `pull` hosts rerun a render function; `push` hosts update what a change reaches. */
@@ -48,6 +54,7 @@ export interface FrameworkModel {
   /** How the host spells the name a listener attaches to. */
   readonly eventNames: EventNames;
   readonly composition: 'children' | 'slots' | 'parent-element';
+  readonly handle: HandleSurface;
 }
 
 /** What a host is. Which realization forms a printer can already consume is the
@@ -88,7 +95,12 @@ export const TARGETS: Readonly<Record<ProtoTarget, TargetDescription>> = {
   react: {
     name: 'react',
     language: typescript,
-    framework: { update: 'pull', eventNames: 'onCamelCase', composition: 'children' },
+    framework: {
+      update: 'pull',
+      eventNames: 'onCamelCase',
+      composition: 'children',
+      handle: 'exposed',
+    },
     realizations: {
       'local-state': native('useState'),
       derivation: native('expression in render'),
@@ -115,7 +127,7 @@ export const TARGETS: Readonly<Record<ProtoTarget, TargetDescription>> = {
     name: 'vue3',
     language: typescript,
     // Vue 3 matches a camelCase event to a listener spelled either way.
-    framework: { update: 'push', eventNames: 'camelCase', composition: 'slots' },
+    framework: { update: 'push', eventNames: 'camelCase', composition: 'slots', handle: 'exposed' },
     realizations: {
       'local-state': native('shallowRef'),
       derivation: native('expression in the render function'),
@@ -137,12 +149,18 @@ export const TARGETS: Readonly<Record<ProtoTarget, TargetDescription>> = {
     name: 'vue2',
     language: typescript,
     // Vue 2 matches an event name exactly, and a DOM template lowercases a listener.
-    framework: { update: 'push', eventNames: 'kebab-case', composition: 'slots' },
+    framework: {
+      update: 'push',
+      eventNames: 'kebab-case',
+      composition: 'slots',
+      handle: 'carrier-handle',
+    },
     realizations: {
       'local-state': {
         kind: 'translated',
         mechanism: 'data, with a frozen value cell for mutable numbers',
-        reason: 'Vue 2 compares primitive assignments with ===, so a numeric cell preserves signed-zero changes.',
+        reason:
+          'Vue 2 compares primitive assignments with ===, so a numeric cell preserves signed-zero changes.',
       },
       derivation: native('expression in the render function'),
       'atomic-publication': native('scheduler flush'),
@@ -153,7 +171,7 @@ export const TARGETS: Readonly<Record<ProtoTarget, TargetDescription>> = {
         kind: 'translated',
         mechanism: 'methods, gathered with the projections in a computed handle',
         reason:
-          'Props, state and methods share the instance, so a projection named like a prop needs an object of its own.',
+          'Props, state, methods and Vue internals share the instance, so projections and public actions live on instance.handle.',
       },
       context: native('provide and inject'),
       'owned-task': {
@@ -167,12 +185,13 @@ export const TARGETS: Readonly<Record<ProtoTarget, TargetDescription>> = {
   'web-components': {
     name: 'web-components',
     language: typescript,
-    framework: { update: 'push', eventNames: 'declared', composition: 'slots' },
+    framework: { update: 'push', eventNames: 'declared', composition: 'slots', handle: 'carrier' },
     realizations: {
       'local-state': {
         kind: 'translated',
         mechanism: 'private field and a patch of the bound nodes',
-        reason: 'A custom element has no state primitive; a write the view reads schedules the patch.',
+        reason:
+          'A custom element has no state primitive; a write the view reads schedules the patch.',
       },
       derivation: {
         kind: 'translated',
@@ -204,7 +223,12 @@ export const TARGETS: Readonly<Record<ProtoTarget, TargetDescription>> = {
   gpui: {
     name: 'gpui',
     language: rust,
-    framework: { update: 'pull', eventNames: 'PascalCase', composition: 'parent-element' },
+    framework: {
+      update: 'pull',
+      eventNames: 'PascalCase',
+      composition: 'parent-element',
+      handle: 'exposed',
+    },
     realizations: {
       'local-state': native('struct field with cx.notify'),
       derivation: native('expression in render'),

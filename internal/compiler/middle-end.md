@@ -12,7 +12,7 @@ Generated output approaches the best handwritten host component through target-i
 - The four TypeScript printers read structured bodies, inline expressions and resolved segments. They are side tables of `lower()` and join the wire format when the Rust generator consumes them.
 - Every TypeScript host still dispatches through the shared action queue, reads inputs through a lease and validates them at run time. Each of those is a separate decision.
 - `src/probes` prints Flutter and Qt Quick from the same forms. They are [host probes](host-probes.md), not targets.
-- Printers read one fact from `TARGETS`: the event spelling. Capability selection reads nothing yet, and a realization no printer prints stays a claim. Controlled value is one: the IR does not link a controlled prop to its request signal, so no printer derives `v-model`.
+- Printers read event spelling and handle placement from `TARGETS`. Controlled prop-signal pairs in `ComponentIR.controlled` drive Vue 3 `v-model` (`update:<prop>`) and Vue 2's `model` option without guessing from names.
 - The reference lowering runs no pass. It is the unoptimized reference for differential tests until the Adapter authoring runtime replaces it. Then the backends drop it.
 
 ## Pipeline
@@ -122,7 +122,7 @@ Vue 3, Vue 2.6 and Web Components have no general lowering. `emitSegmentModule` 
 
 Each of these hosts reads state where an action wrote it, so none keeps React's record. The host decides the rest.
 
-- **Vue 2 gathers projections and actions in `handle`.** Props, state and methods share the instance, and a projection may carry the name of the prop it reports.
+- **Vue 2 isolates projections and public actions on `handle`.** Props, state, backing methods and Vue internals share the instance, so projections and public actions keep their declared names on `instance.handle` even when they match a prop, `appearance` or `handle`.
 - **Native inputs still enter through Proto value readers.** The readers reject invalid domains and Unicode and retain immutable composite snapshots. Vue 2 stores mutable numbers in frozen value cells inside `data`, because its primitive setter otherwise loses a signed-zero change.
 - **A custom element shares its namespace with the platform.** The printer reads the member names of `HTMLElement` from TypeScript's DOM library. It refuses a prop, projection or action that would replace one.
 - **A custom element patches once per commit.** A write the view reads schedules one patch in a microtask. A view value that reads nothing is set when the view is built.
