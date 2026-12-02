@@ -527,8 +527,8 @@ test('a failed output deletion stays recorded so a later build can retry it', as
   assert.equal(existsSync(at('src/generated/.pui-outputs.json')), false);
 });
 
-test('two units that would write one file are a manifest error that names both sources, and watch builds the one that remains', async (t) => {
-  const { root, put, read, at } = createProject(t, `{ target: 'react' }`, {
+test('two units that would write one file are a manifest error that names both sources, watch builds the one that remains, and a unit keeps its file until its new one is written', async (t) => {
+  const { root, put, configure, read, at } = createProject(t, `{ target: 'react' }`, {
     'src/settings/toggle.proto.ts': toggle,
     'src/toolbar/toggle.proto.ts': toggle,
   });
@@ -576,6 +576,57 @@ test('two units that would write one file are a manifest error that names both s
   assert.deepEqual(await outcome(), ['built', 'src/toolbar/toggle.proto.ts']);
   assert.deepEqual(await outcome(), ['removed', 'src/settings/toggle.proto.ts']);
   assert.match(read('src/generated/Toggle.ts'), /Active/);
+  await watcher.close();
+
+  // A unit keeps the file it wrote until its file under a new name is written. Here a file
+  // the tool did not write holds the new name, so the unit that asks for the old name is
+  // refused as well and the old file keeps its bytes.
+  const named = (toolbar, settings) =>
+    configure(`{
+      target: 'react',
+      components: [
+        { source: 'src/toolbar/toggle.proto.ts', name: '${toolbar}' },
+        { source: 'src/settings/toggle.proto.ts', name: '${settings}' },
+      ],
+    }`);
+  const attempt = async () => {
+    const { units } = await build(await loadProject(root));
+    return Object.fromEntries(
+      units.map((unit) => [
+        path.basename(path.dirname(unit.source)),
+        unit.diagnostics[0]?.message ?? unit.status,
+      ])
+    );
+  };
+  const stillOutput = (file) =>
+    new RegExp(
+      `^src/generated/${file}\\.ts is still the output of src/toolbar/toggle\\.proto\\.ts`
+    );
+  put('src/settings/toggle.proto.ts', toggle);
+  put('src/generated/Panel.ts', 'export const handwritten = true;\n');
+  named('Panel', 'Toggle');
+  const blocked = await attempt();
+  assert.match(
+    blocked.toolbar,
+    /^src\/generated\/Panel\.ts exists and \.pui-outputs\.json does not/
+  );
+  assert.match(blocked.settings, stillOutput('Toggle'));
+  assert.match(read('src/generated/Toggle.ts'), /Active/);
+
+  // The other file leaves and both units are written, the one that frees a file first.
+  rmSync(at('src/generated/Panel.ts'));
+  assert.deepEqual(await attempt(), { settings: 'written', toolbar: 'written' });
+  assert.match(read('src/generated/Panel.ts'), /Active/);
+
+  // The same holds when the new file cannot be written. The units swap names, and a
+  // directory stands at one of the two paths.
+  rmSync(at('src/generated/Toggle.ts'));
+  mkdirSync(at('src/generated/Toggle.ts/kept'), { recursive: true });
+  named('Toggle', 'Panel');
+  const unwritable = await attempt();
+  assert.match(unwritable.toolbar, /^Cannot write src\/generated\/Toggle\.ts: /);
+  assert.match(unwritable.settings, stillOutput('Panel'));
+  assert.match(read('src/generated/Panel.ts'), /Active/);
 });
 
 test('an output path that is a file of a source closure is refused and the source stays', async (t) => {
