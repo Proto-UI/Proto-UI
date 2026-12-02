@@ -194,12 +194,6 @@ export class Session {
       elapsed.set(state.unit.key, performance.now() - started);
     }
 
-    // A recorded output stays owned by a unit outside this batch, or by one that failed in it.
-    const claims = new Map<string, Unit>();
-    for (const [key, entry] of this.#record) {
-      const state = this.#units.get(key);
-      if (state && !compiled.get(key)?.ok) claims.set(fold(entry.file), state.unit);
-    }
     const planned = new Map<string, Unit[]>();
     const files = new Map<string, string>();
     const failures = new Map<string, Failure>();
@@ -208,6 +202,11 @@ export class Session {
         failure: 'configuration',
         diagnostics: [{ code: 'output', category: 'configuration', message }],
       });
+    const contested = (unit: Unit, other: Unit, file: string) =>
+      refuse(
+        unit,
+        `${describe(root, unit)} and ${describe(root, other)} would both write ${projectPath(root, path.join(outDir, file))}. Give one of them a "name" in the manifest.`
+      );
     for (const { unit } of batch) {
       const result = compiled.get(unit.key)!;
       if (!result.ok) continue;
@@ -235,14 +234,11 @@ export class Session {
       const holds = (candidate: Unit) =>
         fold(this.#record.get(candidate.key)?.file ?? '') === fold(file);
       const rivals = planned.get(fold(file))!;
-      const other =
-        (holds(unit) ? rivals.filter(holds) : rivals).find((candidate) => candidate !== unit) ??
-        claims.get(fold(file));
-      if (other) {
-        refuse(
-          unit,
-          `${describe(root, unit)} and ${describe(root, other)} would both write ${projectPath(root, output)}. Give one of them a "name" in the manifest.`
-        );
+      const rival = (holds(unit) ? rivals.filter(holds) : rivals).find(
+        (candidate) => candidate !== unit
+      );
+      if (rival) {
+        contested(unit, rival, file);
         continue;
       }
       const source = sources.get(fold(output)) ?? sources.get(fold(path.join(realOutDir, file)));
@@ -270,11 +266,48 @@ export class Session {
       } else if (there !== file) respelled.set(unit.key, held);
     }
 
-    const results: UnitResult[] = [];
+    /** The other unit that the record lists for a file. None when the unit itself is listed. */
+    const holder = (unit: Unit, file: string): Unit | undefined => {
+      let other: Unit | undefined;
+      for (const [key, entry] of this.#record) {
+        if (fold(entry.file) !== fold(file)) continue;
+        if (key === unit.key) return undefined;
+        other ??= this.#units.get(key)?.unit;
+      }
+      return other;
+    };
+    // A unit that takes the file of another unit in the batch is written after it.
+    const order: UnitState[] = [];
+    const visited = new Set<UnitState>();
+    const visit = (state: UnitState) => {
+      if (visited.has(state)) return;
+      visited.add(state);
+      const file = files.get(state.unit.key);
+      const first = file === undefined ? undefined : holder(state.unit, file);
+      if (first && compiled.has(first.key)) visit(this.#units.get(first.key)!);
+      order.push(state);
+    };
+    for (const state of batch) visit(state);
+
+    const results = new Map<string, UnitResult>();
     const replaced: string[] = [];
     let recordChanged = false;
-    for (const { unit } of batch) {
+    for (const { unit } of order) {
       const result = compiled.get(unit.key)!;
+      const file = files.get(unit.key);
+      // A recorded output stays its unit's until that unit has written its own file under
+      // another name. It does not move while the unit is outside the batch, fails or is
+      // refused. Two units that take each other's file are both written.
+      const keeper = file === undefined || failures.has(unit.key) ? undefined : holder(unit, file);
+      if (keeper && file !== undefined) {
+        if (!files.has(keeper.key)) contested(unit, keeper, file);
+        else if (failures.has(keeper.key)) {
+          refuse(
+            unit,
+            `${projectPath(root, path.join(outDir, file))} is still the output of ${describe(root, keeper)}, whose new file was not written. ${describe(root, unit)} is built once it is.`
+          );
+        }
+      }
       const refusal = failures.get(unit.key);
       const reason = refusal?.diagnostics[0]?.message;
       const earlier = this.#refused.get(unit.key)?.reason;
@@ -286,7 +319,6 @@ export class Session {
       let failure = refusal ?? (result.ok ? undefined : result);
       let status: 'written' | 'unchanged' | undefined;
       const started = performance.now();
-      const file = files.get(unit.key);
       if (!failure && result.ok && file !== undefined) {
         try {
           status = await publish(path.join(outDir, file), result.text, respelled.get(unit.key));
@@ -301,12 +333,13 @@ export class Session {
               },
             ],
           };
+          failures.set(unit.key, failure);
         }
       }
       const ms = Math.round(elapsed.get(unit.key)! + performance.now() - started);
       const previous = this.#record.get(unit.key);
       if (status === undefined || file === undefined) {
-        results.push({
+        results.set(unit.key, {
           ...base,
           output: previous ? this.#output(previous) : null,
           status: 'failed',
@@ -326,11 +359,17 @@ export class Session {
         });
         recordChanged = true;
       }
-      results.push({ ...base, output: path.join(outDir, file), status, diagnostics: [], ms });
+      results.set(unit.key, {
+        ...base,
+        output: path.join(outDir, file),
+        status,
+        diagnostics: [],
+        ms,
+      });
     }
     for (const file of replaced) await this.#discard(file);
     if (recordChanged) await writeRecord(outDir, [...this.#record.values()]);
-    return results;
+    return batch.flatMap(({ unit }) => results.get(unit.key) ?? []);
   }
 
   /** Delete the recorded output of every unit that left the project. A file the record
