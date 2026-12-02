@@ -48,4 +48,15 @@ export async function assertAuthoredToggle(page) {
     ],
   });
   assert.equal(await local.innerText(), 'On');
+  assert.deepEqual(await page.evaluate(() => window.ledgerTrace.toggle.keepAlive()), {
+    hidden: { connected: false, active: true, requests: [] },
+    explicit: 'committed',
+    sameHandle: true,
+    connected: true,
+    active: true,
+    requests: [
+      [false, false],
+      [true, true],
+    ],
+  });
 }

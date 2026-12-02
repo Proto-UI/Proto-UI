@@ -114,6 +114,7 @@ export interface OptionsPlan {
   readonly members: ReadonlyMap<string, string>;
   readonly owner: string;
   readonly tasks: string;
+  readonly viewActive?: string;
 }
 
 function planOptions(
@@ -156,6 +157,8 @@ function planOptions(
     members,
     owner: names.take('owner'),
     tasks: names.take('taskGroups'),
+    viewActive: program.viewBindings.some(binding => binding.role === 'activate')
+      ? names.take('viewActive') : undefined,
   };
 }
 
@@ -241,7 +244,9 @@ function view(plan: OptionsPlan, element: ElementView, environment: Environment)
       body.push(f.createIfStatement(invoke(guard, [], environment), f.createReturnStatement()));
     }
     body.push(statement(call(program.use('observeNativeAction'), call(member(self(), plan.members.get(element.activate)!)))));
-    data.push(property('on', object([property('click', arrow([], block(body)))])));
+    const viewActive = member(self(), plan.viewActive!);
+    const guard = f.createIfStatement(f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, viewActive), f.createReturnStatement());
+    data.push(property('on', object([property('click', arrow([], block([guard, ...body])))])));
   }
   const children = element.children.map(child => {
     if (child.kind === 'element') return view(plan, child, environment);
@@ -300,6 +305,12 @@ function component(plan: OptionsPlan): ts.Statement[] {
   if (program.taskKeys.size) {
     const taskSlot = f.createUnionTypeNode([typeRef(program.tasksType), f.createKeywordTypeNode(ts.SyntaxKind.UndefinedKeyword)]);
     held.push(property(plan.tasks, f.createAsExpression(id('undefined'), taskSlot)));
+  }
+  if (plan.viewActive !== undefined) {
+    held.push(property(plan.viewActive, f.createTrue()));
+    const active = member(self(), plan.viewActive);
+    options.push(method('activated', [], undefined, [statement(f.createAssignment(active, f.createTrue()))]));
+    options.push(method('deactivated', [], undefined, [statement(f.createAssignment(active, f.createFalse()))]));
   }
   data.push(f.createReturnStatement(object(held)));
   options.push(method('data', [], undefined, data));

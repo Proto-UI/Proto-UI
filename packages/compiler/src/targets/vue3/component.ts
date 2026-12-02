@@ -16,7 +16,7 @@ const HOST: TsHost = {
   target: 'vue3',
   label: 'Vue',
   modules: {
-    vue: ['CSSProperties', 'PropType', 'ShallowRef', 'defineComponent', 'h', 'onBeforeUnmount', 'onMounted', 'shallowRef'],
+    vue: ['CSSProperties', 'PropType', 'ShallowRef', 'defineComponent', 'h', 'onActivated', 'onBeforeUnmount', 'onDeactivated', 'onMounted', 'shallowRef'],
     '@proto.ui/compiler/support/actions': ['ActionDispatch', 'ActionFailure', 'InputLease', 'LiveInputs', 'dispatchAction', 'finishAction', 'observeNativeAction', 'sendSignal', 'sendSignals'],
     '@proto.ui/compiler/support/owned-tasks': ['OwnedTaskGroup', 'TaskControl', 'TaskExit', 'checkTaskResult', 'observeNativeTask'],
     '@proto.ui/compiler/support/values': [
@@ -24,7 +24,7 @@ const HOST: TsHost = {
       'readBool', 'readCallback', 'readNumber', 'readObject', 'readText', 'readTokens', 'readUnit', 'sameTokens',
     ],
   },
-  locals: ['$props', '$self', '$inputs', '$emit', '$expose', '$read', '$published', '$owner', '$handle', '$before', '$after', ...NATIVE_TASK_LOCALS],
+  locals: ['$props', '$self', '$inputs', '$emit', '$expose', '$read', '$published', '$owner', '$handle', '$before', '$after', '$viewActive', ...NATIVE_TASK_LOCALS],
   reservedProps: ['key', 'ref', 'ref_for', 'ref_key', 'class', 'style', 'is', 'slot', 'onVnodeBeforeMount', 'onVnodeMounted', 'onVnodeBeforeUpdate', 'onVnodeUpdated', 'onVnodeBeforeUnmount', 'onVnodeUnmounted'],
   propName: vuePropName,
 };
@@ -148,7 +148,8 @@ function view(plan: VuePlan, element: ElementView, environment: Environment): ts
       body.push(f.createIfStatement(invoke(guard, [], published(plan)), f.createReturnStatement()));
     }
     body.push(f.createExpressionStatement(call(program.use('observeNativeAction'), dispatch(plan, element.activate, []))));
-    attributes.push(property('onClick', arrow([], block(body))));
+    const guard = f.createIfStatement(f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, id('$viewActive')), f.createReturnStatement());
+    attributes.push(property('onClick', arrow([], block([guard, ...body]))));
   }
   if (element === program.ir.view && program.ir.projections.length) {
     const projection = object(program.ir.projections.map(({ name, fn }) => property(name, invoke(program.functions.get(fn)!, [], environment))));
@@ -170,6 +171,14 @@ function component(plan: VuePlan): ts.Statement[] {
   const { program } = plan;
   const { ir } = program;
   const setup: ts.Statement[] = [];
+  if (program.viewBindings.some(binding => binding.role === 'activate')) {
+    const active = id('$viewActive');
+    setup.push(f.createVariableStatement(undefined, f.createVariableDeclarationList([
+      f.createVariableDeclaration(active, undefined, undefined, f.createTrue()),
+    ], ts.NodeFlags.Let)));
+    setup.push(f.createExpressionStatement(call(program.use('onActivated'), arrow([], f.createAssignment(active, f.createTrue())))));
+    setup.push(f.createExpressionStatement(call(program.use('onDeactivated'), arrow([], f.createAssignment(active, f.createFalse())))));
+  }
   const inputs = hasInputs(program);
   const names = program.names.scope();
   if (inputs) {

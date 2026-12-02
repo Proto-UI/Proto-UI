@@ -1,7 +1,7 @@
 import Vue, { type CreateElement } from 'vue';
 import { DisposedInstanceError } from '@proto.ui/compiler/support/actions';
 import { AuthoringBadge } from './AuthoringBadge';
-import { ControlledToggle } from './ControlledToggle';
+import { ControlledToggle, type ControlledToggleHandle } from './ControlledToggle';
 import { Ledger, type LedgerHandle } from './Ledger';
 import { SynchronousCreated } from './SynchronousCreated';
 
@@ -10,6 +10,7 @@ declare const LEDGER_PROPS: { allowed: string; next: string; locked: boolean; in
 const events: unknown[][] = [];
 const controlledRequests: Array<[boolean, boolean]> = [];
 const localRequests: Array<[boolean, boolean]> = [];
+let cachedToggle: ControlledToggleHandle | undefined;
 const creations: Array<{ before: string; after: string; phase?: string; view?: string | null }> = [];
 let reenter = false;
 
@@ -20,6 +21,7 @@ const root = new Vue({
     badgeProps: {} as { label?: string; tone?: string },
     controlledInputs: { active: false, disabled: false },
     defaultActive: true,
+    localShown: true,
     creationInputs: { seed: 'first input', key: 1, hidden: false },
   }),
   render(h: CreateElement) {
@@ -58,15 +60,15 @@ const root = new Vue({
         }),
       ]),
       h('section', { attrs: { id: 'local-toggle' } }, [
-        h(ControlledToggle, {
+        h('keep-alive', [this.localShown ? h(ControlledToggle, {
           ref: 'localToggle',
           props: { defaultActive: this.defaultActive },
           on: {
             'active-change': ({ active }: { readonly active: boolean }) => {
-              localRequests.push([active, toggleHandle('localToggle').active]);
+              localRequests.push([active, (cachedToggle ?? toggleHandle('localToggle')).active]);
             },
           },
-        }),
+        }) : null]),
       ]),
       h('section', { attrs: { id: 'created-instance' }, style: { display: this.creationInputs.hidden ? 'none' : '' } }, [
         h(SynchronousCreated, {
@@ -145,6 +147,22 @@ const trace = {
     async publishDefault(value: boolean) {
       root.defaultActive = value;
       await Vue.nextTick();
+    },
+    async keepAlive() {
+      const saved = toggleHandle('localToggle');
+      const button = document.querySelector<HTMLButtonElement>('#local-toggle button')!;
+      const start = localRequests.length;
+      cachedToggle = saved;
+      root.localShown = false;
+      await Vue.nextTick();
+      button.click();
+      const hidden = { connected: button.isConnected, active: saved.active, requests: localRequests.slice(start) };
+      const explicit = saved.activate().status;
+      root.localShown = true;
+      await Vue.nextTick();
+      cachedToggle = undefined;
+      button.click();
+      return { hidden, explicit, sameHandle: toggleHandle('localToggle') === saved, connected: button.isConnected, active: saved.active, requests: localRequests.slice(start) };
     },
     snapshot() {
       const { active, disabled } = toggleHandle('controlledToggle');
