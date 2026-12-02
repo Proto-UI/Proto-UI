@@ -3,7 +3,7 @@ import type { ResolvedSegment, SegmentResolution } from '../../middle/segments.t
 import type { Binding, ElementView } from '../component-ir.ts';
 import { Names, arrow, atSource, block, call, constDecl, f, id, key, member, object, param, property, signature, typeRef } from '../typescript/ast.ts';
 import { invoke, type Environment } from '../typescript/behavior.ts';
-import { declareComponent, firstState, output } from './component.ts';
+import { declareComponent, firstState, observeEach, output } from './component.ts';
 import { declareSegmentAction, type SegmentHost } from '../typescript/segments.ts';
 import type { TsProgram } from '../typescript/program.ts';
 import { hasInputs, publicParameters } from './surface.ts';
@@ -203,7 +203,10 @@ export function hostComponent(plan: HostPlan): ts.Statement[] {
     statements.push(atSource(constDecl(f.createArrayBindingPattern(elements), call(program.use('useState'), value)), binding.source));
   }
   statements.push(firstState('$self', program, object(initial), typeRef(plan.instanceType)));
-  const view = output(program, ir.view, environment, element => nativeClick(plan, element));
+  const view = output(program, ir.view, environment, {
+    click: element => nativeClick(plan, element),
+    dispatch: fns => [observeEach(program, fns.map(fn => dispatch(plan, fn, [])))],
+  });
   if (program.hasHandle) statements.push(...handle(plan, view));
   else statements.push(f.createReturnStatement(view));
   return declareComponent(program, statements);

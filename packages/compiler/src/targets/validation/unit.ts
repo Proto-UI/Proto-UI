@@ -1,6 +1,6 @@
 import { PROTO_TARGETS } from '../../frontend/types.ts';
 import {
-  lookupDataType, type Behavior, type Binding, type ComponentBody, type ComponentIR,
+  POINTER_EVENTS, lookupDataType, type Behavior, type Binding, type ComponentBody, type ComponentIR,
   type ContextKeyIR, type DataType, type ExternIR, type InputBinding, type SourceSpan,
 } from '../component-ir.ts';
 import { checkSignature } from './behavior.ts';
@@ -27,11 +27,12 @@ const unitMembers = ['version', 'types', 'keys', 'externs', 'components', ...bod
 
 function checkBodyShape(body: ComponentBody, root: boolean, parent?: SourceSpan): void {
   const source = location(body, 'component', parent);
-  shape(body, root ? 'compilation unit' : 'linked component', source, root ? unitMembers : bodyMembers, ['prototypeName']);
+  shape(body, root ? 'compilation unit' : 'linked component', source, root ? unitMembers : bodyMembers, ['prototypeName', 'connections']);
   id(body.id, 'component ID', source);
   name(body.name, 'component name', source, [body.id]);
   if (Object.hasOwn(body, 'prototypeName')) name(body.prototypeName, 'prototype metadata name', source, [body.id]);
   for (const key of bodyLists) list(body[key], key, source);
+  if (Object.hasOwn(body, 'connections')) list(body.connections, 'connections', source);
 }
 
 function indexExterns(ir: ComponentIR): ReadonlyMap<string, ExternIR> {
@@ -145,6 +146,17 @@ function indexBody(
     const fn = resolve(functions, key, 'Created action', source, body.id);
     if (fn.phase !== 'action') reject('invalid-phase', fn.binding.source, 'A created entry must reference an action.', [body.id, key]);
     if (fn.params.length) reject('wrong-arity', fn.binding.source, 'A created action must take no arguments.', [body.id, key]);
+  }
+  for (const connection of body.connections ?? []) {
+    const at = location(connection, 'event connection', source);
+    shape(connection, 'event connection', at, ['event', 'fn', 'source'], [], [body.id]);
+    if (!POINTER_EVENTS.some((event) => event === connection.event)) {
+      reject('ir-shape', at, `An event connection names one of ${POINTER_EVENTS.join(', ')}. Press completion is the root element's activate.`, [body.id]);
+    }
+    const fn = resolve(functions, connection.fn, 'Connected action', at, body.id);
+    if (fn.phase !== 'action') reject('invalid-phase', at, 'An event connection must reference an action.', [body.id, connection.fn]);
+    if (fn.params.length) reject('wrong-arity', at, 'A connected action takes no arguments: pointer facts have no IR form yet.', [body.id, connection.fn]);
+    requireType(fn.binding.type, 'unit', 'Connected action outcome', at, [body.id, connection.fn]);
   }
   return { body, types, ...data, props, values, signals, functions, tasks, externs };
 }

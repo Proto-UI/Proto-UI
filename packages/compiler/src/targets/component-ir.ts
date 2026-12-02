@@ -221,6 +221,20 @@ export interface ElementView {
   readonly activate?: string;
 }
 
+/** The pointer medium events of the Event contract. Each reports one sample
+ * at the component's root interaction target. */
+export const POINTER_EVENTS = ['pointer.down', 'pointer.move', 'pointer.up', 'pointer.cancel', 'pointer.enter', 'pointer.leave'] as const;
+export type PointerEventType = (typeof POINTER_EVENTS)[number];
+
+/** An action the root interaction target starts when a semantic event arrives.
+ * The event is a contract event, never a host event name. */
+export interface EventConnection {
+  readonly event: PointerEventType;
+  /** A zero-argument action with a unit outcome. */
+  readonly fn: string;
+  readonly source: SourceSpan;
+}
+
 export interface ComponentBody {
   /** Resolved definition ID in the compilation unit. */
   readonly id: string;
@@ -237,6 +251,10 @@ export interface ComponentBody {
   readonly behaviors: readonly Behavior[];
   readonly tasks: readonly TaskIR[];
   readonly created: readonly string[];
+  /** Root-scoped connections in registration order; absent means none. One
+   * event may have several, and equal registrations are not merged. Press
+   * completion is still the root element's `activate`. */
+  readonly connections?: readonly EventConnection[];
   readonly projections: readonly NamedBehavior[];
   readonly actions: readonly NamedBehavior[];
   readonly view: ElementView;
