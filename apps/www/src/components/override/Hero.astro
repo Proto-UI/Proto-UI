@@ -11,6 +11,36 @@ const whitepaperLabel =
   locale === 'zh-cn'
     ? '我们还要发明多少次 Button？'
     : 'How many more times must we reinvent the Button?';
+
+const escapeHtml = (value: string) =>
+  value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
+
+function formatHeroTitle(rawTitle: string | undefined, currentLocale: string | undefined) {
+  if (!rawTitle || /<[^>]+>/.test(rawTitle)) return rawTitle;
+  if (currentLocale === 'zh-cn') {
+    const commaIndex = rawTitle.indexOf('，');
+    if (commaIndex > 0 && commaIndex < rawTitle.length - 1) {
+      const first = escapeHtml(rawTitle.slice(0, commaIndex));
+      const second = escapeHtml(rawTitle.slice(commaIndex + 1));
+      return `<span class="homepage-hero__line">${first}</span><span class="homepage-hero__sep">，</span><span class="homepage-hero__line">${second}</span>`;
+    }
+  } else {
+    const match = /^([^.]+\.)(\s+)(.+)$/.exec(rawTitle);
+    if (match) {
+      const first = escapeHtml(match[1]!);
+      const sep = escapeHtml(match[2]!);
+      const second = escapeHtml(match[3]!);
+      return `<span class="homepage-hero__line">${first}</span><span class="homepage-hero__sep">${sep}</span><span class="homepage-hero__line">${second}</span>`;
+    }
+  }
+  return rawTitle;
+}
+
+const heroTitleHtml = formatHeroTitle(title, locale);
 ---
 
 <section class="homepage-hero" aria-labelledby={PAGE_TITLE_ID}>
@@ -22,7 +52,7 @@ const whitepaperLabel =
       { text: whitepaperLabel, link: whitepaperHref, variant: 'minimal', icon: 'arrow-right' },
     ]}
   />
-  <h1 id={PAGE_TITLE_ID} data-page-title data-site-typography="slogan" set:html={title} />
+  <h1 id={PAGE_TITLE_ID} data-page-title data-site-typography="slogan" set:html={heroTitleHtml} />
   {
     tagline && (
       <p data-site-typography="tagline" class="homepage-hero__tagline" set:html={tagline} />
@@ -45,8 +75,9 @@ const whitepaperLabel =
     display: flex;
     flex-direction: column;
     align-items: center;
+    box-sizing: border-box;
     width: 100%;
-    max-width: 56rem;
+    max-width: 77rem;
     margin-inline: auto;
     padding: 1.5rem 0 0.75rem;
     text-align: center;
@@ -137,24 +168,32 @@ const whitepaperLabel =
   .homepage-hero h1 {
     max-width: 100%;
     margin: 0;
+    overflow-wrap: break-word;
     text-wrap: balance;
   }
-  .homepage-hero h1:lang(zh) {
-    max-width: 18em;
+  .homepage-hero h1 :global(.homepage-hero__line),
+  .homepage-hero h1 :global(.homepage-hero__sep) {
+    display: inline;
   }
-  /* Wide Chinese slogan is one line. The 18em cap uses the h1's own em, which
-     collapses once Text enhancement moves the 5xl size onto a child, so the
-     same 14 glyphs wrap only on the wide viewport. */
-  @media (min-width: 80rem) {
-    .homepage-hero h1:lang(zh) {
-      max-width: none;
-      white-space: nowrap;
-      text-wrap: nowrap;
+  /* Stack the two authored Hero clauses on desktop while allowing normal
+     wrapping under root text enlargement or constrained viewports. */
+  @media (min-width: 48rem) {
+    .homepage-hero h1:lang(zh) :global(.homepage-hero__line) {
+      display: block;
+    }
+    .homepage-hero h1:lang(zh) :global(.homepage-hero__sep) {
+      display: none;
+    }
+  }
+  @media (min-width: 64rem) {
+    .homepage-hero h1 :global(.homepage-hero__line) {
+      display: block;
     }
   }
   .homepage-hero__tagline {
-    max-width: 56rem;
+    max-width: min(100%, 56rem);
     margin: 0.5rem 0 0;
+    overflow-wrap: break-word;
     text-wrap: balance;
   }
   .homepage-hero :global(.homepage-hero__actions) {
