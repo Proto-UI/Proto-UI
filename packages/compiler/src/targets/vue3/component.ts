@@ -27,6 +27,7 @@ const HOST: TsHost = {
   },
   locals: ['$props', '$self', '$inputs', '$emit', '$expose', '$read', '$published', '$owner', '$handle', '$before', '$after', '$viewActive', ...NATIVE_TASK_LOCALS],
   reservedProps: ['key', 'ref', 'ref_for', 'ref_key', 'class', 'style', 'is', 'slot', 'onVnodeBeforeMount', 'onVnodeMounted', 'onVnodeBeforeUpdate', 'onVnodeUpdated', 'onVnodeBeforeUnmount', 'onVnodeUnmounted'],
+  signalListenerProps: true,
   propName: vuePropName,
 };
 

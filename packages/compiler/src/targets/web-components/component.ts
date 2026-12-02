@@ -142,6 +142,7 @@ function elementHost(): TsHost {
       ...NATIVE_TASK_LOCALS,
     ],
     reservedProps: [...htmlElementMembers(), 'appearance', ...customElementCallbacks],
+    signalListenerProps: false,
   };
 }
 
