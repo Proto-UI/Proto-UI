@@ -946,15 +946,18 @@ for (const family of ['shadcn', 'brutalist'] as const) {
         const panel = await searchPart(page, 'panel');
         const revealFrames: unknown[] = [];
         const settlePanel = async () => {
-          await expect
-            .poll(() =>
-              panel.evaluate((node) =>
-                node
-                  .getAnimations()
-                  .some((animation) => animation.pending || animation.playState === 'running')
-              )
-            )
-            .toBe(false);
+          // Observe the short transition in-page; a Node round-trip poll can
+          // straddle the entire 100ms animation under 200% text layout.
+          const node = await panel.elementHandle();
+          if (!node) throw new Error('Search panel is not attached.');
+          await page.waitForFunction(
+            (element) =>
+              !element
+                .getAnimations()
+                .some((animation) => animation.pending || animation.playState === 'running'),
+            node,
+            { timeout: 1_000 }
+          );
         };
         const readReveal = (key: 'End' | 'Home') =>
           list.evaluate((node, key) => {
