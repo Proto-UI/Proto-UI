@@ -219,3 +219,131 @@ test('a target refuses the connections it cannot deliver as the Adapter does', (
     (error) => error.code === 'ir-shape' && /Omit connections/.test(error.message)
   );
 });
+
+// Vue lets go of a view while its button stays under the pointer: KeepAlive
+// deactivates it, or a leave transition outlives its released instance. Like a
+// click, pointer input on that button then changes nothing and reports nothing.
+const kept = {
+  hovered: false,
+  pressed: false,
+  moves: 0,
+  leaves: 0,
+  commits: 0,
+  leftThrows: 0,
+  text: 'resting',
+  connected: true,
+};
+const released = { text: 'resting', connected: true };
+const afterLeave = { kept: { ...kept, moves: 1, leaves: 1, leftThrows: 1 }, released };
+async function pointAt(page, view) {
+  const box = await page.locator(`#${view} button`).boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+}
+const pressAcross = (view) => async (page) => {
+  await pointAt(page, view);
+  await page.mouse.down();
+  await page.mouse.up();
+  await page.mouse.move(outside.x, outside.y);
+};
+// A step marked 'reported' expects the listener's failure on the host's error path,
+// which each Vue words its own way. Every other step reports nothing.
+const lifetime = [
+  ['rest outside: nothing', ({ mouse }) => mouse.move(outside.x, outside.y), { kept, released }],
+  [
+    'onto the kept view: pointer.enter, pointer.move',
+    (page) => pointAt(page, 'kept'),
+    { kept: { ...kept, hovered: true, moves: 1, text: 'hovered' }, released },
+  ],
+  [
+    'off it: pointer.leave runs leave, whose left listener throws, then still countLeave',
+    ({ mouse }) => mouse.move(outside.x, outside.y),
+    afterLeave,
+    'reported',
+  ],
+  [
+    'KeepAlive deactivates the kept view; its leave holds the button',
+    (page) => page.evaluate(() => window.pointerLifetime.hideKept()),
+    afterLeave,
+  ],
+  ['press across the deactivated button: nothing', pressAcross('kept'), afterLeave],
+  [
+    'the other view is released; its leave holds the button',
+    (page) => page.evaluate(() => window.pointerLifetime.release()),
+    afterLeave,
+  ],
+  ['press across the released button: nothing', pressAcross('released'), afterLeave],
+];
+
+test('Vue 3 and Vue 2 run every pointer registration, and none on a deactivated or released view', async (t) => {
+  const result = authoredSource(fixture, 'Pressable');
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  const directory = await mkdtemp(path.join(tmpdir(), 'proto-pointer-lifetime-'));
+  t.after(() => rm(directory, { force: true, recursive: true }));
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+
+  const observed = {};
+  for (const host of ['vue3', 'vue2']) {
+    const { emit, modules, define } = hosts[host];
+    const root = path.join(directory, host);
+    for (const [name, source] of [['@proto.ui/compiler', compiler], ...modules]) {
+      const destination = path.join(root, 'node_modules', name);
+      await mkdir(path.dirname(destination), { recursive: true });
+      await symlink(source, destination, 'dir');
+    }
+    await writeFile(path.join(root, 'Pressable.ts'), emit(result.component));
+    const app = path.join(root, 'pointer-lifetime.ts');
+    await copyFile(new URL(`./consumers/${host}/pointer-lifetime.ts.in`, import.meta.url), app);
+    const diagnostics = ts.getPreEmitDiagnostics(
+      ts.createProgram([app], {
+        target: ts.ScriptTarget.ES2022,
+        module: ts.ModuleKind.ESNext,
+        moduleResolution: ts.ModuleResolutionKind.Bundler,
+        types: [],
+        allowImportingTsExtensions: true,
+        strict: true,
+        noEmit: true,
+      })
+    );
+    assert.equal(
+      diagnostics.length,
+      0,
+      ts.formatDiagnostics(diagnostics, {
+        getCanonicalFileName: (file) => file,
+        getCurrentDirectory: () => root,
+        getNewLine: () => '\n',
+      })
+    );
+    const bundle = await build({
+      entryPoints: [app],
+      bundle: true,
+      write: false,
+      define: { 'process.env.NODE_ENV': '"development"', ...define },
+    });
+
+    const page = await browser.newPage();
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(String(error)));
+    page.on('console', (message) => {
+      if (message.type() === 'warning' || message.type() === 'error') errors.push(message.text());
+    });
+    await page.setContent('<main id="app"></main>');
+    await page.addScriptTag({ content: bundle.outputFiles[0].text });
+    await page.locator('#released button').waitFor();
+    observed[host] = [];
+    for (const [step, input, , reported] of lifetime) {
+      const before = errors.length;
+      await input(page);
+      await page.evaluate(
+        () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      );
+      const during = errors.slice(before);
+      const snapshot = await page.evaluate(() => window.pointerLifetime.snapshot());
+      observed[host].push([step, snapshot, reported && during.length ? reported : during]);
+    }
+    await page.close();
+  }
+
+  const expected = lifetime.map(([step, , snapshot, reported]) => [step, snapshot, reported ?? []]);
+  assert.deepEqual(observed, { vue3: expected, vue2: expected });
+});

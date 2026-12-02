@@ -21,9 +21,13 @@ export default definePrototype({
       if (run.get(props.disabled)) return;
       run.set(hovered, true);
     });
+    // A listener hears whether the pointer left in the middle of a press.
+    const left = def.expose.event<{ pressed: boolean }>('left');
     const leave = def.action('leave', run => {
+      const abandoned = run.get(pressed);
       run.set(hovered, false);
       run.set(pressed, false);
+      run.emit(left, { pressed: abandoned });
     });
     const countLeave = def.action('countLeave', run => {
       run.set(leaves, run.get(leaves) + 1);
