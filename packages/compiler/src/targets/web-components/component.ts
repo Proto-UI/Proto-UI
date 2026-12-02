@@ -622,8 +622,13 @@ function mount(plan: ElementPlan, hidden: ReadonlyMap<string, string>): Mounted 
     }
     if (element === program.ir.view) {
       // Each registration is its own listener, as the Adapter registers it.
-      for (const { event, fn } of program.ir.connections ?? []) {
-        const signal = member(f.createNonNullExpression(secret('activation')), 'signal');
+      const connections = program.ir.connections ?? [];
+      const signal = id(names.take('signal'));
+      if (connections.length)
+        build.push(
+          constDecl(signal.text, member(f.createNonNullExpression(secret('activation')), 'signal'))
+        );
+      for (const { event, fn, source } of connections) {
         const listener = arrow(
           [],
           call(program.use('observeNativeAction'), invokeEntry(plan, hidden, fn))
@@ -635,10 +640,10 @@ function mount(plan: ElementPlan, hidden: ReadonlyMap<string, string>): Mounted 
                 member(id(local), 'addEventListener'),
                 str(DOM_POINTER_EVENTS[event]),
                 listener,
-                object([property('signal', signal)])
+                object([f.createShorthandPropertyAssignment(signal)])
               )
             ),
-            element.source
+            source
           )
         );
       }

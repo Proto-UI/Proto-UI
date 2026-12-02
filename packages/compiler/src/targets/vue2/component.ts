@@ -17,7 +17,7 @@ const HOST: TsHost = {
   label: 'Vue',
   modules: {
     vue: ['CreateElement', 'PropType', 'VNode'],
-    '@proto.ui/compiler/support/actions': ['ActionDispatch', 'ActionFailure', 'LiveInputs', 'dispatchAction', 'finishAction', 'observeNativeAction', 'sendSignals'],
+    '@proto.ui/compiler/support/actions': ['ActionDispatch', 'ActionFailure', 'LiveInputs', 'dispatchAction', 'finishAction', 'observeNativeAction', 'observeNativeActions', 'sendSignals'],
     '@proto.ui/compiler/support/owned-tasks': ['OwnedTaskGroup', 'TaskControl', 'TaskExit', 'checkTaskResult', 'observeNativeTask'],
     '@proto.ui/compiler/support/values': [
       'HostValueError', 'InputPresence', 'acceptedInputs', 'missingInput', 'numberFromBits', 'omittedInput', 'ownMember', 'presentInput',
@@ -159,7 +159,7 @@ function planOptions(
     members,
     owner: names.take('owner'),
     tasks: names.take('taskGroups'),
-    viewActive: program.viewBindings.some(binding => binding.role === 'activate')
+    viewActive: program.viewBindings.some(binding => binding.role === 'activate') || program.ir.connections?.length
       ? names.take('viewActive') : undefined,
   };
 }
@@ -255,9 +255,14 @@ function view(plan: OptionsPlan, element: ElementView, environment: Environment)
     on.push(property('click', arrow([], block([viewGuard, ...body]))));
   }
   if (element === program.ir.view) {
+    // One listener runs every registration, behind the click handler's guards.
     for (const [event, fns] of rootConnections(program.ir)) {
-      const listeners = fns.map(fn => arrow([], call(program.use('observeNativeAction'), call(member(self(), plan.members.get(fn)!)))));
-      on.push(property(DOM_POINTER_EVENTS[event], listeners.length === 1 ? listeners[0]! : f.createArrayLiteralExpression(listeners)));
+      const outcomes = fns.map(fn => call(member(self(), plan.members.get(fn)!)));
+      on.push(property(DOM_POINTER_EVENTS[event], arrow([], block([
+        f.createIfStatement(f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, member(self(), plan.viewActive!)), f.createReturnStatement()),
+        f.createIfStatement(f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, call(member(member(self(), plan.owner), 'active'))), f.createReturnStatement()),
+        statement(outcomes.length === 1 ? call(program.use('observeNativeAction'), outcomes[0]!) : call(program.use('observeNativeActions'), ...outcomes)),
+      ]))));
     }
   }
   if (on.length) data.push(property('on', object(on)));
