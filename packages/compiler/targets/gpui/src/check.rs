@@ -343,6 +343,24 @@ impl<'a> Checked<'a> {
         for (i, f) in ir.fields.iter().enumerate() { checked.places.insert(&f.binding.id, Place::Field(i)); }
         for (i, c) in ir.consumes.iter().enumerate() { checked.places.insert(&c.binding.id, Place::Context(i)); }
         for (i, b) in ir.signals.iter().enumerate() { checked.signals.insert(&b.id, i); }
+        if let Some(pairs) = &ir.controlled {
+            if pairs.is_empty() { return Err(error(&ir.source, "omit controlled when a component has none")); }
+            let mut paired_props = HashSet::with_capacity(pairs.len());
+            let mut paired_signals = HashSet::with_capacity(pairs.len());
+            for pair in pairs {
+                source(&pair.source)?;
+                let Place::Prop(p) = lookup(&checked.places, &pair.prop, &pair.source, "controlled prop")? else {
+                    return Err(error(&pair.source, format_args!("controlled prop {:?} must reference a prop", pair.prop)));
+                };
+                let Some(value_ty) = checked.payload(ir.props[p].binding.ty) else {
+                    return Err(error(&pair.source, format_args!("controlled prop {:?} requires an optional presence type", pair.prop)));
+                };
+                let s = lookup(&checked.signals, &pair.signal, &pair.source, "controlled signal")?;
+                expect(ir.signals[s].ty, value_ty, &pair.source, "controlled signal payload")?;
+                if !paired_props.insert(p) { return Err(error(&pair.source, format_args!("duplicate controlled prop {:?}", pair.prop))); }
+                if !paired_signals.insert(s) { return Err(error(&pair.source, format_args!("duplicate controlled signal {:?}", pair.signal))); }
+            }
+        }
         for (i, f) in ir.behaviors.iter().enumerate() { checked.functions.insert(&f.binding.id, i); }
         let mut declared_tasks = HashSet::with_capacity(ir.tasks.len());
         for task in &ir.tasks {

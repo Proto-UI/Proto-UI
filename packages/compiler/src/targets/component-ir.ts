@@ -28,12 +28,22 @@ export type DataType =
   | { readonly kind: 'presence'; readonly value: ValueType; readonly source: SourceSpan }
   | { readonly kind: 'record'; readonly fields: readonly DataField[]; readonly source: SourceSpan }
   | { readonly kind: 'text-literal'; readonly value: string; readonly source: SourceSpan }
-  | { readonly kind: 'tagged'; readonly discriminant: string; readonly cases: readonly TaggedCase[]; readonly source: SourceSpan };
+  | {
+      readonly kind: 'tagged';
+      readonly discriminant: string;
+      readonly cases: readonly TaggedCase[];
+      readonly source: SourceSpan;
+    };
 
 /** Resolve a canonical data reference below the exclusive declaration bound. */
-export function lookupDataType(types: readonly DataType[], type: ValueType, before = types.length): DataType | undefined {
+export function lookupDataType(
+  types: readonly DataType[],
+  type: ValueType,
+  before = types.length
+): DataType | undefined {
   const prefix = 'data:';
-  if (typeof type !== 'string' || !type.startsWith(prefix) || type.length === prefix.length) return undefined;
+  if (typeof type !== 'string' || !type.startsWith(prefix) || type.length === prefix.length)
+    return undefined;
   if (type[prefix.length] === '0' && type.length !== prefix.length + 1) return undefined;
   if (!Number.isSafeInteger(before) || before <= 0) return undefined;
   const bound = Math.min(types.length, before);
@@ -91,7 +101,12 @@ export type Value =
   | { readonly kind: 'context'; readonly id: string }
   | { readonly kind: 'literal-text'; readonly type: DataRef }
   | { readonly kind: 'widen-text'; readonly value: Value }
-  | { readonly kind: 'tagged'; readonly type: DataRef; readonly tag: string; readonly payload: Value }
+  | {
+      readonly kind: 'tagged';
+      readonly type: DataRef;
+      readonly tag: string;
+      readonly payload: Value;
+    }
   | { readonly kind: 'tag'; readonly value: Value }
   | {
       readonly kind: 'record';
@@ -133,9 +148,19 @@ export type Terminator = { readonly source: SourceSpan } & (
   | { readonly kind: 'jump'; readonly to: Edge }
   | { readonly kind: 'branch'; readonly condition: Value; readonly yes: Edge; readonly no: Edge }
   /** The present edge supplies the proven payload before its explicit arguments. */
-  | { readonly kind: 'presence'; readonly value: Value; readonly present: Edge; readonly omitted: Edge }
+  | {
+      readonly kind: 'presence';
+      readonly value: Value;
+      readonly present: Edge;
+      readonly omitted: Edge;
+    }
   | { readonly kind: 'match'; readonly value: Value; readonly cases: readonly MatchCase[] }
-  | { readonly kind: 'await'; readonly extern: string; readonly args: readonly Value[]; readonly resume: Edge }
+  | {
+      readonly kind: 'await';
+      readonly extern: string;
+      readonly args: readonly Value[];
+      readonly resume: Edge;
+    }
   | { readonly kind: 'fail'; readonly reason: string }
 );
 
@@ -223,7 +248,14 @@ export interface ElementView {
 
 /** The pointer medium events of the Event contract. Each reports one sample
  * at the component's root interaction target. */
-export const POINTER_EVENTS = ['pointer.down', 'pointer.move', 'pointer.up', 'pointer.cancel', 'pointer.enter', 'pointer.leave'] as const;
+export const POINTER_EVENTS = [
+  'pointer.down',
+  'pointer.move',
+  'pointer.up',
+  'pointer.cancel',
+  'pointer.enter',
+  'pointer.leave',
+] as const;
 export type PointerEventType = (typeof POINTER_EVENTS)[number];
 
 /** An action the root interaction target starts when a semantic event arrives.
@@ -232,6 +264,14 @@ export interface EventConnection {
   readonly event: PointerEventType;
   /** A zero-argument action with a unit outcome. */
   readonly fn: string;
+  readonly source: SourceSpan;
+}
+
+/** Links an optional controlled input to the signal that requests its next value.
+ * Neither spelling selects the other; a host binds `v-model` or `model` from this pair. */
+export interface ControlledPair {
+  readonly prop: string;
+  readonly signal: string;
   readonly source: SourceSpan;
 }
 
@@ -248,6 +288,9 @@ export interface ComponentBody {
   readonly provides: readonly ContextProvide[];
   readonly fields: readonly InitialField[];
   readonly signals: readonly Binding[];
+  /** Controlled prop-signal pairs in registration order; absent means none.
+   * Each pair links an optional presence input to a signal of that value domain. */
+  readonly controlled?: readonly ControlledPair[];
   readonly behaviors: readonly Behavior[];
   readonly tasks: readonly TaskIR[];
   readonly created: readonly string[];

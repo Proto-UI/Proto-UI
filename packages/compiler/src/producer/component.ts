@@ -5,6 +5,7 @@ import {
   type ComponentBody,
   type ContextProvide,
   type ContextRead,
+  type ControlledPair,
   type InitialField,
   type InputBinding,
   type NamedBehavior,
@@ -99,6 +100,7 @@ class ComponentProducer {
   private readonly provides: ContextProvide[] = [];
   private readonly projections: NamedBehavior[] = [];
   private readonly actions: NamedBehavior[] = [];
+  private readonly controlled: ControlledPair[] = [];
   private readonly tasks: TaskIR[] = [];
   private readonly created: string[] = [];
   private readonly publicNames = {
@@ -256,6 +258,7 @@ class ComponentProducer {
       props: this.props,
       fields: this.fields,
       signals: this.signals,
+      ...(this.controlled.length && { controlled: this.controlled }),
       consumes: this.consumes,
       provides: this.provides,
       behaviors,
@@ -596,6 +599,7 @@ class ComponentProducer {
         break;
       case 'ExposeDefinition':
         if (member.key === 'event') return this.eventDeclaration(call);
+        if (member.key === 'controlled') return this.controlledExposure(call);
         if (member.key === 'action' || member.key === 'state')
           return this.exposure(call, member.key);
         break;
@@ -1060,6 +1064,64 @@ class ComponentProducer {
       const binding = source.binding(call, 'public-projection', name, handle.binding.type);
       this.projections.push({ name, fn: this.behaviors.read(binding, handle) });
     }
+    return null;
+  }
+
+  private controlledExposure(call: ts.CallExpression): null {
+    const source = this.source;
+    argumentsIn(source, call, 2, 2, 'controlled-exposure');
+    const propTarget = call.arguments[0]!;
+    const prop = this.setupResult(propTarget, false).value;
+    if (prop?.kind !== 'prop') {
+      return source.missing(
+        propTarget,
+        'controlled-prop-origin',
+        'The controlled pair needs an owned prop handle declared on this setup.'
+      );
+    }
+    const presence = source.data.get(prop.binding.type);
+    if (presence?.kind !== 'presence') {
+      return source.invalid(
+        propTarget,
+        'PUI_CONTROLLED_PROP_PRESENCE',
+        'A controlled prop-signal pair requires an optional prop whose presence selects external ownership.'
+      );
+    }
+    const signalTarget = call.arguments[1]!;
+    const signal = this.setupResult(signalTarget, false).value;
+    if (signal?.kind !== 'signal') {
+      return source.missing(
+        signalTarget,
+        'controlled-signal-origin',
+        'The controlled pair needs a declared event handle from this setup.'
+      );
+    }
+    if (signal.binding.type !== presence.value) {
+      return source.invalid(
+        call,
+        'PUI_CONTROLLED_SIGNAL_TYPE',
+        'The controlled request event payload must match the controlled prop value domain.'
+      );
+    }
+    if (this.controlled.some((entry) => entry.prop === prop.binding.id)) {
+      return source.invalid(
+        propTarget,
+        'PUI_DUPLICATE_CONTROLLED_PROP',
+        `Prop ${JSON.stringify(prop.binding.name)} is already paired with a request event.`
+      );
+    }
+    if (this.controlled.some((entry) => entry.signal === signal.binding.id)) {
+      return source.invalid(
+        signalTarget,
+        'PUI_DUPLICATE_CONTROLLED_SIGNAL',
+        `Event ${JSON.stringify(signal.binding.name)} is already paired with a controlled prop.`
+      );
+    }
+    this.controlled.push({
+      prop: prop.binding.id,
+      signal: signal.binding.id,
+      source: source.span(call),
+    });
     return null;
   }
 

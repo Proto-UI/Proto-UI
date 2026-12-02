@@ -20,6 +20,7 @@ import {
 } from '@proto.ui/compiler/middle';
 import { AUTHORING_DECLARATIONS, produceComponentIR } from '@proto.ui/compiler/producer';
 import { emitReact } from '@proto.ui/compiler/targets/react';
+import { emitGpui } from '@proto.ui/compiler/targets/gpui';
 import { emitVue2 } from '@proto.ui/compiler/targets/vue2';
 import { emitVue3 } from '@proto.ui/compiler/targets/vue3';
 import { emitWebComponents } from '@proto.ui/compiler/targets/web-components';
@@ -974,3 +975,186 @@ test('Vue 2 refuses props that would replace native instance members', async (t)
     });
   }
 });
+
+test('target descriptions classify carrier handle isolation across all hosts and probes', () => {
+  assert.equal(TARGETS.react.framework.handle, 'exposed');
+  assert.equal(TARGETS.vue3.framework.handle, 'exposed');
+  assert.equal(TARGETS.gpui.framework.handle, 'exposed');
+  assert.equal(TARGETS.vue2.framework.handle, 'carrier-handle');
+  assert.equal(PROBES.flutter.framework.handle, 'carrier-handle');
+  assert.equal(TARGETS['web-components'].framework.handle, 'carrier');
+  assert.equal(PROBES['qt-quick'].framework.handle, 'carrier');
+});
+
+test('Vue 2 isolates public actions on instance.handle even when named after a prop, appearance or handle', async (t) => {
+  const { ir } = await produce(
+    t,
+    `
+    import { definePrototype } from '@proto.ui/core/authoring';
+    export default definePrototype({ name: 'panel', setup(def) {
+      const props = def.props.define({ open: { type: 'boolean', default: false } });
+      const calls = def.state.define<number>('calls', { initialize: () => 0 });
+      const openAction = def.action('open', run => { run.set(calls, run.get(calls) + 1); });
+      const handleAction = def.action('handle', run => { run.set(calls, run.get(calls) + 10); });
+      const appearanceAction = def.action('appearance', run => { run.set(calls, run.get(calls) + 100); });
+      def.expose.state('isOpen', props.open);
+      def.expose.state('calls', calls);
+      def.expose.action('open', openAction);
+      def.expose.action('handle', handleAction);
+      def.expose.action('appearance', appearanceAction);
+      return view => view.el('span', {}, []);
+    } });
+  `
+  );
+  const vm = constructVue2(ir, { propsData: { open: true } });
+  t.after(() => vm.$destroy());
+  assert.equal(vm.open, true);
+  assert.equal(vm.handle.isOpen, true);
+  assert.equal(vm.handle.calls, 0);
+  assert.equal(vm.handle.open().status, 'committed');
+  assert.equal(vm.handle.handle().status, 'committed');
+  assert.equal(vm.handle.appearance().status, 'committed');
+  assert.equal(vm.open, true);
+  assert.equal(vm.handle.calls, 111);
+});
+
+test('controlled prop-signal pairs validate in IR and print v-model / model realizations on Vue 3 and Vue 2', async (t) => {
+  const { ir } = await produce(
+    t,
+    `
+    import { definePrototype } from '@proto.ui/core/authoring';
+    export default definePrototype({ name: 'switch', setup(def) {
+      const props = def.props.define({
+        active: { type: 'boolean', optional: true, controlMode: 'fixed-instance' },
+        defaultActive: { type: 'boolean', default: false },
+      });
+      const local = def.state.define<boolean>('local', { initialize: read => read.get(props.defaultActive) });
+      const current = def.derive('active', read => {
+        const input = read.get(props.active);
+        return input.kind === 'present' ? input.value : read.get(local);
+      });
+      const change = def.expose.event<boolean>('activeChange');
+      const toggle = def.action('activate', run => {
+        const next = !run.get(current);
+        if (run.get(props.active).kind === 'omitted') run.set(local, next);
+        run.emit(change, next);
+      });
+      def.expose.controlled(props.active, change);
+      def.expose.state('active', current);
+      def.expose.action('activate', toggle);
+      return view => view.el('button', {}, [view.get(current) ? 'On' : 'Off']);
+    } });
+  `
+  );
+  assert.equal(ir.controlled?.length, 1);
+  assert.equal(ir.controlled[0].prop, ir.props.find((p) => p.name === 'active').id);
+  assert.equal(ir.controlled[0].signal, ir.signals[0].id);
+
+  // Vue 3 emits both the declared request event and `update:active` for `v-model:active`.
+  const vue3Code = emitVue3(ir);
+  assert.match(vue3Code, /activeChange: \(_value: boolean\) => true/);
+  assert.match(vue3Code, /"update:active": \(_value: boolean\) => true/);
+  assert.match(vue3Code, /\$emit\("activeChange", value\)/);
+  assert.match(vue3Code, /\$emit\("update:active", value\)/);
+
+  // Vue 2 emits `model: { prop: "active", event: "active-change" }` and binds native VNode `model`.
+  const vue2Code = emitVue2(ir);
+  assert.match(vue2Code, /model: \{\s*prop: "active",\s*event: "active-change"\s*\}/);
+
+  let ownerAccepts = false;
+  const requests = [];
+  const Switch = constructVue2Component(vue2Code);
+  const child = new Switch({ propsData: { active: false } });
+  t.after(() => child.$destroy());
+  const root = new Vue2({
+    data: () => ({ active: false }),
+    render(h) {
+      return h(Switch, {
+        model: {
+          value: this.active,
+          callback: (next) => {
+            requests.push([next, child.handle.active]);
+            if (ownerAccepts) this.active = next;
+          },
+          expression: 'active',
+        },
+      });
+    },
+  });
+  t.after(() => root.$destroy());
+  // Vue 2's `transformModel` maps `model` onto the declared prop and event on the VNode.
+  const vnode = root._render();
+  assert.equal(vnode.componentOptions.propsData.active, false);
+  assert.equal(typeof vnode.componentOptions.listeners['active-change'], 'function');
+  child.$on('active-change', vnode.componentOptions.listeners['active-change']);
+  assert.equal(child.handle.active, false);
+  assert.equal(child.handle.activate().status, 'committed');
+  assert.deepEqual(requests, [[true, false]]);
+  assert.equal(child.handle.active, false);
+  ownerAccepts = true;
+  assert.equal(child.handle.activate().status, 'committed');
+  assert.equal(root.active, true);
+  assert.equal(root._render().componentOptions.propsData.active, true);
+
+  // The GPUI Rust wire decoder and checker accept and validate `controlled` pairs too.
+  const gpuiRust = await emitGpui(ir);
+  assert.match(gpuiRust, /pub struct Panel/);
+
+  // IR validation rejects empty `controlled`, non-presence props, payload mismatches and duplicates.
+  assert.throws(
+    () => validateComponent({ ...ir, controlled: [] }),
+    /Omit controlled when a component has none/
+  );
+  const defaultProp = ir.props.find((p) => p.name === 'defaultActive').id;
+  assert.throws(
+    () => validateComponent({ ...ir, controlled: [{ ...ir.controlled[0], prop: defaultProp }] }),
+    /optional presence input/
+  );
+  assert.throws(
+    () => validateComponent({ ...ir, controlled: [ir.controlled[0], ir.controlled[0]] }),
+    /already paired/
+  );
+
+  // Vue 3 supports multiple controlled pairs (`v-model:open` and `v-model:value`), while Vue 2's single `model` option refuses more than one.
+  const multi = await produce(
+    t,
+    `
+    import { definePrototype } from '@proto.ui/core/authoring';
+    export default definePrototype({ name: 'combo', setup(def) {
+      const props = def.props.define({
+        open: { type: 'boolean', optional: true },
+        value: { type: 'string', optional: true },
+      });
+      const openChange = def.expose.event<boolean>('openChange');
+      const valueChange = def.expose.event<string>('valueChange');
+      def.expose.controlled(props.open, openChange);
+      def.expose.controlled(props.value, valueChange);
+      return view => view.el('div', {}, []);
+    } });
+  `
+  );
+  const multiVue3 = emitVue3(multi.ir);
+  assert.match(multiVue3, /"update:open": \(_value: boolean\) => true/);
+  assert.match(multiVue3, /"update:value": \(_value: string\) => true/);
+  assert.throws(
+    () => emitVue2(multi.ir),
+    (error) => error.category === 'backend-missing' && /single model option/.test(error.message)
+  );
+});
+
+function constructVue2Component(sourceText) {
+  const { outputText } = ts.transpileModule(sourceText, {
+    compilerOptions: {
+      target: ts.ScriptTarget.ES2022,
+      module: ts.ModuleKind.CommonJS,
+      esModuleInterop: true,
+    },
+  });
+  const module = { exports: {} };
+  new Function('require', 'module', 'exports', outputText)(
+    (name) => (name === 'vue' ? Vue2 : require(name)),
+    module,
+    module.exports
+  );
+  return module.exports.Panel;
+}

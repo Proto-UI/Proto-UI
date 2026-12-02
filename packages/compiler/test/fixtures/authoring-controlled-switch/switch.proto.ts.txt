@@ -1,0 +1,40 @@
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+
+export default definePrototype({
+  name: 'controlled-switch',
+  setup(def) {
+    const props = def.props.define({
+      active: { type: 'boolean', optional: true, controlMode: 'fixed-instance' },
+      defaultActive: { type: 'boolean', default: false },
+      disabled: { type: 'boolean', default: false },
+    });
+    const localActive = def.state.define<boolean>('localActive', {
+      initialize: (read) => read.get(props.defaultActive),
+    });
+    const active = def.derive('active', (read) => {
+      const input = read.get(props.active);
+      return input.kind === 'present' ? input.value : read.get(localActive);
+    });
+    const activeChange = def.expose.event<boolean>('activeChange');
+
+    const activate = def.action('activate', (run) => {
+      if (run.get(props.disabled)) return;
+      const next = !run.get(active);
+      if (run.get(props.active).kind === 'omitted') run.set(localActive, next);
+      run.emit(activeChange, next);
+    });
+
+    def.expose.controlled(props.active, activeChange);
+    def.expose.state('active', active);
+    def.expose.state('disabled', props.disabled);
+    def.expose.action('activate', activate);
+    def.event.on('press.commit', activate);
+
+    return (renderer) =>
+      renderer.el(
+        'button',
+        { style: tw('controlled-switch'), disabled: renderer.get(props.disabled) },
+        [renderer.get(active) ? 'On' : 'Off']
+      );
+  },
+});

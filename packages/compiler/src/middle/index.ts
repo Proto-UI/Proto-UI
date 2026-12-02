@@ -22,6 +22,7 @@ export {
   TARGETS,
   type Capability,
   type FrameworkModel,
+  type HandleSurface,
   type LanguageModel,
   type Realization,
   type RealizationKind,

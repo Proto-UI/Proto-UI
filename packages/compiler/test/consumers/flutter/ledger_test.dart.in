@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ledger_probe/controlled_switch.dart';
 import 'package:ledger_probe/ledger.dart';
 import 'package:ledger_probe/proto_support.dart';
 
@@ -25,7 +26,7 @@ void main() {
         locked: props['locked'] as bool,
         initial: props['initial'] as String,
         onChanged: (value) {
-          final current = key.currentState!;
+          final current = key.currentState!.handle;
           // A listener reads what the segment published, before Flutter builds.
           events.add(['changed', value, current.value, current.count]);
           if (!reenter) return;
@@ -37,7 +38,7 @@ void main() {
     );
 
     Map<String, Object?> observe([List<Object?>? result]) {
-      final current = key.currentState!;
+      final current = key.currentState!.handle;
       final press = tester.widget<GestureDetector>(find.byType(GestureDetector));
       return {
         if (result != null) 'result': result,
@@ -74,7 +75,7 @@ void main() {
           await tester.pump();
           seen.add(observe());
         case 'call':
-          final current = key.currentState!;
+          final current = key.currentState!.handle;
           final outcome = switch (rest[0] as String) {
             'apply' => current.apply(),
             'bump' => current.bump(),
@@ -94,5 +95,40 @@ void main() {
       }
     }
     File('test/ledger_seen.json').writeAsStringSync(jsonEncode(seen));
+  });
+
+  testWidgets('controlled switch isolates activate on state.handle and separates requests from owner commits', (tester) async {
+    final key = GlobalKey<ControlledSwitchState>();
+    final requests = <List<bool>>[];
+    bool? ownerActive = false;
+
+    Widget host() => Directionality(
+      textDirection: TextDirection.ltr,
+      child: ControlledSwitch(
+        key: key,
+        active: ownerActive,
+        onActiveChange: (next) {
+          requests.add([next, key.currentState!.handle.active]);
+        },
+      ),
+    );
+
+    await tester.pumpWidget(host());
+    final saved = key.currentState!.handle;
+    expect(saved.active, isFalse);
+    expect(saved.activate().status, 'committed');
+    await tester.pump();
+    expect(requests, [
+      [true, false],
+    ]);
+    expect(saved.active, isFalse);
+
+    ownerActive = true;
+    await tester.pumpWidget(host());
+    expect(saved.active, isTrue);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    expect(() => saved.active, throwsStateError);
+    expect(saved.activate().status, 'disposed');
   });
 }

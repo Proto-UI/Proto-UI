@@ -36,7 +36,12 @@ export const PROBES: Readonly<Record<ProbeHost, TargetDescription<ProbeHost>>> =
   flutter: {
     name: 'flutter',
     language: dart,
-    framework: { update: 'pull', eventNames: 'onCamelCase', composition: 'children' },
+    framework: {
+      update: 'pull',
+      eventNames: 'onCamelCase',
+      composition: 'children',
+      handle: 'carrier-handle',
+    },
     realizations: {
       'local-state': native('State field set inside setState'),
       derivation: native('expression in build'),
@@ -44,7 +49,12 @@ export const PROBES: Readonly<Record<ProbeHost, TargetDescription<ProbeHost>>> =
       'published-read': native('State field'),
       'outgoing-event': native('callback field'),
       'controlled-value': native('value and onChanged fields'),
-      'imperative-action': native('State methods reached through a GlobalKey'),
+      'imperative-action': {
+        kind: 'translated',
+        mechanism: 'typed handle on State reached through a GlobalKey',
+        reason:
+          'State already owns lifecycle members such as activate, build and dispose, so projections and actions live on state.handle.',
+      },
       context: native('InheritedWidget'),
       'owned-task': {
         kind: 'translated',
@@ -58,7 +68,12 @@ export const PROBES: Readonly<Record<ProbeHost, TargetDescription<ProbeHost>>> =
     name: 'qt-quick',
     language: javascript,
     // A signal is declared in camelCase; its handler is spelled by the engine.
-    framework: { update: 'push', eventNames: 'camelCase', composition: 'children' },
+    framework: {
+      update: 'push',
+      eventNames: 'camelCase',
+      composition: 'children',
+      handle: 'carrier',
+    },
     realizations: {
       'local-state': native('property of a private QtObject'),
       derivation: native('property binding'),
@@ -75,7 +90,8 @@ export const PROBES: Readonly<Record<ProbeHost, TargetDescription<ProbeHost>>> =
       context: {
         kind: 'emulated',
         mechanism: 'explicit context object',
-        reason: 'QML resolves names through component scope and has no value a subtree provides and overrides.',
+        reason:
+          'QML resolves names through component scope and has no value a subtree provides and overrides.',
       },
       'owned-task': {
         kind: 'translated',
