@@ -31,7 +31,6 @@ Entity lifecycle in `spec/**` matters:
 - `deprecated` / `removed`: follow `deprecatedSince`, `replacedBy`, and `removedSince`.
 
 Precedence when sources disagree:
-
 1. Applicable `spec/**` entity over `internal/contracts/**`, records, code, tests, and docs.
 2. `internal/contracts/**` fills uncataloged gaps only; it never overrides `spec/**`.
 3. `internal/records/**` is non-normative engineering history.
@@ -50,15 +49,15 @@ Precedence when sources disagree:
 
 Optional focused engineering guides under `.agents/skills/`:
 
-| Skill              | Scope                                                                      |
-| ------------------ | -------------------------------------------------------------------------- |
-| `pui-spec`         | Author or revise `spec/**` entities                                        |
-| `pui-module`       | `packages/core`, `packages/runtime`, `packages/modules`, Host Capabilities |
-| `pui-adapter`      | `packages/adapters/*` and `native/gpui`                                    |
-| `pui-prototype`    | `packages/prototypes/*`, CLI registry, presets, demos                      |
-| `pui-test`         | Focused unit, conformance, browser, and docs tests                         |
-| `pui-review`       | Independent PR/diff review                                                 |
-| `pui-release-prep` | Global exact-version release preparation and rehearsal                     |
+| Skill | Scope |
+| --- | --- |
+| `pui-spec` | Author or revise `spec/**` entities |
+| `pui-module` | `packages/core`, `packages/runtime`, `packages/modules`, Host Capabilities |
+| `pui-adapter` | `packages/adapters/*` and `native/gpui` |
+| `pui-prototype` | `packages/prototypes/*`, CLI registry, presets, demos |
+| `pui-test` | Focused unit, conformance, browser, and docs tests |
+| `pui-review` | Independent PR/diff review |
+| `pui-release-prep` | Global exact-version release preparation and rehearsal |
 
 ## Repository map
 
