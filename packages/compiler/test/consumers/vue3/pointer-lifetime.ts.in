@@ -44,7 +44,11 @@ function rendered(view: string) {
   const button = document.querySelector(`#${view} button`)!;
   return { text: button.textContent, connected: button.isConnected };
 }
-declare global { interface Window { pointerLifetime: typeof lifetime } }
+declare global {
+  interface Window {
+    pointerLifetime: typeof lifetime;
+  }
+}
 const lifetime = {
   hideKept() {
     // Vue clears the ref when KeepAlive deactivates the view.

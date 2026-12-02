@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { chromium } from 'playwright-core';
 import ts from 'typescript';
+import { DisposedInstanceError, observeNativeActions } from '@proto.ui/compiler/support/actions';
 import { emitReact } from '@proto.ui/compiler/targets/react';
 import { emitVue2 } from '@proto.ui/compiler/targets/vue2';
 import { emitVue3 } from '@proto.ui/compiler/targets/vue3';
@@ -217,6 +218,12 @@ test('a target refuses the connections it cannot deliver as the Adapter does', (
   assert.throws(
     () => validateComponent({ ...pressable, connections: [] }),
     (error) => error.code === 'ir-shape' && /Omit connections/.test(error.message)
+  );
+  // Mid-event retirement stops later registrations quietly; an already-released view still throws.
+  assert.doesNotThrow(() => observeNativeActions({ status: 'committed' }, { status: 'disposed' }));
+  assert.throws(
+    () => observeNativeActions({ status: 'disposed' }, { status: 'committed' }),
+    (error) => error instanceof DisposedInstanceError
   );
 });
 
