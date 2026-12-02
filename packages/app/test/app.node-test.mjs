@@ -214,14 +214,21 @@ test('pui build exits 1 for a unit that fails, reports file:line:column and keep
   assert.match(failed.stdout, /^built {2}src\/prototypes\/badge\.proto\.ts -> .* unchanged\)$/m);
 });
 
-test('watch recompiles only the unit whose closure changed, keeps its output through a broken edit and recovers', async (t) => {
+test('watch recompiles only the unit whose closure changed, keeps its output through a broken edit, recovers and releases its watchers', async (t) => {
   const { root, put, read, at } = createProject(t, `{ target: 'react' }`, {
     'src/prototypes/badge.proto.ts': splitBadge('tone.ts'),
     'src/prototypes/tone.ts': badgeHelper,
     'src/prototypes/toggle.proto.ts': toggle,
   });
   const events = inbox();
-  const watcher = await watch(await loadProject(root), { onEvent: events.push });
+  let closing;
+  const watcher = await watch(await loadProject(root), {
+    onEvent(event) {
+      events.push(event);
+      // The last expected event closes the watcher from inside its batch, as a signal can.
+      if (events.items.length === 7) closing = watcher.close();
+    },
+  });
   t.after(() => watcher.close());
   assert.deepEqual(events.items.map(brief), [
     'built badge.proto.ts',
@@ -257,6 +264,13 @@ test('watch recompiles only the unit whose closure changed, keeps its output thr
     'built badge.proto.ts',
     'built toggle.proto.ts',
   ]);
+
+  // No watch handle may outlive close(), or `pui dev` could not exit. A handle is
+  // released at the end of a loop turn.
+  await closing;
+  await new Promise(setImmediate);
+  await new Promise(setImmediate);
+  assert.equal(process.getActiveResourcesInfo().includes('FSEventWrap'), false);
 });
 
 test('a removed unit loses its recorded output, in watch and in build, and other files in outDir stay', async (t) => {

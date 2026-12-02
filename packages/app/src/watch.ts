@@ -84,6 +84,8 @@ export async function watch(project: Project, options: WatchOptions = {}): Promi
 
   /** Watch directories, not files: an editor that saves by rename replaces the file. */
   const sync = () => {
+    // A batch that was running when close() was called must not watch again.
+    if (closed) return;
     const wanted = new Set<string>();
     if (project.discover) {
       sourceDirectories = new Set(scanSources(project.root, project.outDir).directories);
