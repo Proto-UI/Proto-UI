@@ -1,0 +1,166 @@
+import { PROTO_TARGETS, type ProtoTarget } from '@proto.ui/compiler/frontend';
+import {
+  selectExternBindings,
+  type ExternBindingDocument,
+} from '@proto.ui/compiler/targets/extern-bindings';
+
+export type { ExternBindingDocument, ProtoTarget };
+
+/** One compile unit named by the manifest. */
+export interface ComponentConfig {
+  /** Source file, relative to the project root. */
+  source: string;
+  /** Export to compile. Default: `default`. */
+  export?: string;
+  /** Public component name, which is also the output file name. Default: the compiler's name. */
+  name?: string;
+  /** Target for this unit. Default: the manifest's `target`. */
+  target?: ProtoTarget;
+}
+
+/** The default export of `proto.config.ts`. */
+export interface ProtoConfig {
+  /** Target of every unit that does not name its own. */
+  target: ProtoTarget;
+  /** Directory that receives generated source, relative to the project root. Default: `src/generated`. */
+  outDir?: string;
+  /** A tsconfig path, relative to the project root. Default: the nearest tsconfig.json of each source. */
+  project?: string;
+  /** Compile units. Default: every `*.proto.ts` under `src`. */
+  components?: ReadonlyArray<string | ComponentConfig>;
+  /** Extern binding tables per target, as `proto-compiler compile --bindings` reads them. */
+  bindings?: ExternBindingDocument;
+}
+
+/** Identity helper that types a manifest. */
+export function defineConfig(config: ProtoConfig): ProtoConfig {
+  return config;
+}
+
+/** An invalid manifest or project layout. The command line reports it with exit status 64. */
+export class ConfigError extends Error {
+  constructor(message: string, options?: ErrorOptions) {
+    super(message, options);
+    this.name = 'ConfigError';
+  }
+}
+
+export interface ResolvedComponent {
+  source: string;
+  exportName: string;
+  name: string | undefined;
+  target: ProtoTarget;
+}
+
+export interface ResolvedConfig {
+  target: ProtoTarget;
+  outDir: string;
+  project: string | undefined;
+  /** `undefined` selects every `*.proto.ts` under `src`. */
+  components: ResolvedComponent[] | undefined;
+  bindings: ExternBindingDocument;
+}
+
+const configKeys = ['target', 'outDir', 'project', 'components', 'bindings'];
+const componentKeys = ['source', 'export', 'name', 'target'];
+const identifier = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function show(value: unknown): string {
+  return typeof value === 'string'
+    ? JSON.stringify(value)
+    : Array.isArray(value)
+      ? 'an array'
+      : value === null
+        ? 'null'
+        : typeof value;
+}
+
+/** Check a manifest value. Every message names the key at fault. */
+export function parseConfig(value: unknown, label: string): ResolvedConfig {
+  const fail = (message: string): never => {
+    throw new ConfigError(`${label}: ${message}`);
+  };
+  const known = (record: Record<string, unknown>, keys: readonly string[], prefix: string) => {
+    for (const key of Object.keys(record)) {
+      if (!keys.includes(key)) {
+        fail(`unknown key ${JSON.stringify(prefix + key)}. Known keys: ${keys.join(', ')}.`);
+      }
+    }
+  };
+  const text = (input: unknown, key: string): string => {
+    if (typeof input !== 'string' || input.length === 0) {
+      fail(`${JSON.stringify(key)} must be a nonempty string; received ${show(input)}.`);
+    }
+    return input as string;
+  };
+  const target = (input: unknown, key: string): ProtoTarget => {
+    if (!PROTO_TARGETS.includes(input as ProtoTarget)) {
+      fail(
+        `${JSON.stringify(key)} must be one of ${PROTO_TARGETS.join(', ')}; received ${show(input)}.`
+      );
+    }
+    return input as ProtoTarget;
+  };
+
+  if (!isRecord(value)) {
+    return fail(`the default export must be a manifest object; received ${show(value)}.`);
+  }
+  known(value, configKeys, '');
+  const defaultTarget = target(value.target, 'target');
+  const outDir = value.outDir === undefined ? 'src/generated' : text(value.outDir, 'outDir');
+  const project = value.project === undefined ? undefined : text(value.project, 'project');
+
+  let components: ResolvedComponent[] | undefined;
+  if (value.components !== undefined) {
+    if (!Array.isArray(value.components)) {
+      fail(`"components" must be an array; received ${show(value.components)}.`);
+    }
+    components = (value.components as unknown[]).map((entry, index) => {
+      const at = `components[${index}]`;
+      if (typeof entry === 'string') {
+        return {
+          source: text(entry, at),
+          exportName: 'default',
+          name: undefined,
+          target: defaultTarget,
+        };
+      }
+      if (!isRecord(entry)) {
+        return fail(
+          `${JSON.stringify(at)} must be a source path or an object; received ${show(entry)}.`
+        );
+      }
+      known(entry, componentKeys, `${at}.`);
+      const name = entry.name === undefined ? undefined : text(entry.name, `${at}.name`);
+      if (name !== undefined && !identifier.test(name)) {
+        fail(
+          `${JSON.stringify(`${at}.name`)} must be an identifier such as StatusBadge; received ${show(name)}.`
+        );
+      }
+      return {
+        source: text(entry.source, `${at}.source`),
+        exportName: entry.export === undefined ? 'default' : text(entry.export, `${at}.export`),
+        name,
+        target: entry.target === undefined ? defaultTarget : target(entry.target, `${at}.target`),
+      };
+    });
+  }
+
+  const bindings = value.bindings === undefined ? {} : value.bindings;
+  try {
+    for (const name of PROTO_TARGETS) selectExternBindings(bindings, name, 'The binding document');
+  } catch (error) {
+    fail(`"bindings" is invalid. ${error instanceof Error ? error.message : String(error)}`);
+  }
+  return {
+    target: defaultTarget,
+    outDir,
+    project,
+    components,
+    bindings: bindings as ExternBindingDocument,
+  };
+}
