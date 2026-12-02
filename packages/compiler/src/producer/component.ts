@@ -1,15 +1,17 @@
 import ts from 'typescript';
-import type {
-  Binding,
-  ComponentBody,
-  ContextProvide,
-  ContextRead,
-  InitialField,
-  InputBinding,
-  NamedBehavior,
-  ScalarType,
-  TaskIR,
-  ValueType,
+import {
+  POINTER_EVENTS,
+  type Binding,
+  type ComponentBody,
+  type ContextProvide,
+  type ContextRead,
+  type InitialField,
+  type InputBinding,
+  type NamedBehavior,
+  type ScalarType,
+  type TaskIR,
+  type ValueType,
+  type EventConnection,
 } from '../targets/component-ir.ts';
 import { BehaviorProducer } from './behavior.ts';
 import type { Readable, TaskReference } from './behavior-types.ts';
@@ -106,6 +108,7 @@ class ComponentProducer {
     action: new Set<string>(),
   };
   private press?: { call: ts.CallExpression; target: Action };
+  private readonly connections: EventConnection[] = [];
 
   constructor(source: SourceContext, links: SourceLinks) {
     this.links = links;
@@ -260,6 +263,7 @@ class ComponentProducer {
       actions: this.actions,
       tasks: this.tasks,
       created: this.created,
+      ...(this.connections.length && { connections: this.connections }),
       view,
     };
   }
@@ -1063,7 +1067,8 @@ class ComponentProducer {
     const source = this.source;
     argumentsIn(source, call, 2, 2, 'event-connection');
     const event = sourceName(source, call.arguments[0]!, 'semantic-event');
-    if (event !== 'press.commit')
+    const pointer = POINTER_EVENTS.find((name) => name === event);
+    if (event !== 'press.commit' && pointer === undefined)
       return source.missing(
         call.arguments[0]!,
         'semantic-event',
@@ -1074,14 +1079,21 @@ class ComponentProducer {
       return source.missing(
         call.arguments[1]!,
         'event-action-origin',
-        'The press connection needs its resolved owned action.'
+        'The event connection needs its resolved owned action.'
       );
     if (target.params.length || target.binding.type !== 'unit')
       return source.missing(
         call,
-        'press-signature',
-        'The receiving press connection dispatches a zero-argument action with unit outcome.'
+        pointer ? 'pointer-signature' : 'press-signature',
+        pointer
+          ? 'The receiving pointer connection dispatches a zero-argument action with unit outcome; pointer facts have no IR form yet.'
+          : 'The receiving press connection dispatches a zero-argument action with unit outcome.'
       );
+    // Each registration is its own connection, in the order the setup makes them.
+    if (pointer) {
+      this.connections.push({ event: pointer, fn: target.binding.id, source: source.span(call) });
+      return null;
+    }
     if (this.press)
       return source.missing(
         call,

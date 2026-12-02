@@ -57,6 +57,7 @@ export function analyzeBody(body: ComponentBody): BodyFacts {
     ...body.actions.map((item) => item.fn),
     ...body.provides.map((item) => item.fn),
     ...body.created,
+    ...(body.connections ?? []).map((connection) => connection.fn),
   ]);
   for (const id of reached) {
     const fn = byId.get(id)!;

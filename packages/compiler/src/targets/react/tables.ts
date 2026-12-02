@@ -6,7 +6,7 @@ const modules = {
   react: ['CSSProperties', 'Ref', 'createElement', 'forwardRef', 'useRef', 'useState', 'useSyncExternalStore'],
   '@proto.ui/compiler/support/react': [
     'ActionDispatch', 'ActionFailure', 'ContextValue', 'FieldDraft', 'FieldStore', 'HostValueError', 'InputLease', 'InputPresence', 'SignalQueue',
-    'checkTaskResult', 'createNativeContext', 'dispatchAction', 'finishAction', 'missingInput', 'numberFromBits', 'observeNativeAction', 'observeNativeTask', 'omittedInput', 'ownMember', 'presentInput', 'readBool',
+    'checkTaskResult', 'createNativeContext', 'dispatchAction', 'finishAction', 'missingInput', 'numberFromBits', 'observeNativeAction', 'observeNativeActions', 'observeNativeTask', 'omittedInput', 'ownMember', 'presentInput', 'readBool',
     'readCallback', 'readNumber', 'readObject', 'readText', 'readTokens', 'readUnit', 'sameTokens', 'sendSignal', 'useContextSnapshot', 'useFixedInputs', 'useProvidedContext', 'usePublishedInputs', 'useRequiredContext',
   ],
   '@proto.ui/compiler/support/react/retained': ['useRetainedHandle', 'useRetainedInputs', 'useRetainedView', 'useCreatedActions', 'useTaskLifetime'],
