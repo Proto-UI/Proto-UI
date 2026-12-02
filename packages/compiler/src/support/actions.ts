@@ -298,7 +298,12 @@ export function dispatchAction<Inputs>(
  */
 export function observeNativeActions(...outcomes: ActionDispatch[]): void {
   let first: { error: unknown } | undefined;
-  for (const outcome of outcomes) {
+  for (let i = 0; i < outcomes.length; i++) {
+    const outcome = outcomes[i]!;
+    // An earlier registration's listener can retire the instance mid-event; later
+    // registrations then stop quietly as unbound DOM listeners do, while an already
+    // released view (i === 0) still throws DisposedInstanceError.
+    if (i > 0 && outcome.status === 'disposed') continue;
     try {
       observeNativeAction(outcome);
     } catch (error) {
