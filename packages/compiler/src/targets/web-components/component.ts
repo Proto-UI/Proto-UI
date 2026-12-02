@@ -866,7 +866,11 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
   for (const [fn, segment] of plan.segments) {
     const action = program.functions.get(fn)!;
     const printed = printSegment(program, segment, host, action.inputs, secret('owner'));
-    const body: ts.Statement[] = [...create(plan), ...printed.checks];
+    const body: ts.Statement[] = [...create(plan)];
+    if (printed.checks.length)
+      body.push(
+        f.createIfStatement(call(member(secret('owner'), 'active')), block(printed.checks))
+      );
     const run = arrow(printed.readsInputs ? [param('$inputs')] : [], block(printed.body));
     body.push(f.createReturnStatement(call(program.use('dispatchAction'), secret('owner'), run)));
     const exposed = publicNames.get(fn) ?? [];
