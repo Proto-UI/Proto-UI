@@ -1,0 +1,124 @@
+# The application layer
+
+`@proto.ui/app` gives an application one manifest and one command, `pui`, for every compiler target. Its first step is in place: `pui build` and `pui dev` compile Prototype sources into ordinary host source in the application's tree. [D-APP-LAYER-0001](../../spec/decisions/D-APP-LAYER-0001.yaml) owns the direction and the boundary, and its [notes](../../spec/decisions/D-APP-LAYER-0001.md) hold the reasons.
+
+## Scope & Limits
+
+- Today the layer is the private package [`packages/app`](../../packages/app/README.md): the manifest `proto.config.ts`, the commands `pui build` and `pui dev`, and the API `loadProject`, `build` and `watch`. Status is the checkout on 2026-12-02.
+- The compiler is private and unpublished. Generated TypeScript imports `@proto.ui/compiler/support/*`, so a project needs this monorepo: link `@proto.ui/app` and `@proto.ui/compiler` into its `node_modules`.
+- The 0.4 language covers what the [library coverage](../compiler/library-coverage.md) lists. A source beyond it fails with the compiler's diagnostic.
+- `pui create`, a host process under `pui dev` and a Vite plugin do not exist yet.
+- `pui dev` reads the manifest once. Restart it after editing `proto.config.ts`.
+- The gpui target runs the compiler's Rust generator through Cargo, or the built generator that `PROTO_UI_GPUI_GENERATOR` names.
+
+## Manifest
+
+A project has `proto.config.ts` at its root. Node loads it directly, so it uses erasable TypeScript only.
+
+```ts
+import { defineConfig } from '@proto.ui/app';
+
+export default defineConfig({
+  target: 'react',
+  components: [
+    'src/prototypes/toggle.proto.ts',
+    { source: 'src/prototypes/tabs.proto.ts', export: 'AsyncTabPanel', name: 'TabPanel' },
+  ],
+  bindings: {
+    react: { 'app.load-tab': { module: './tabs-loader', export: 'loadTab' } },
+  },
+});
+```
+
+| Key | Value | Default |
+| --- | --- | --- |
+| `target` | `react`, `gpui`, `vue2`, `vue3` or `web-components` | Required |
+| `outDir` | Directory inside the project root that receives generated source | `src/generated` |
+| `project` | A tsconfig path | The nearest `tsconfig.json` of each source, as the compiler finds it |
+| `components` | Source paths, or `{ source, export?, name?, target? }` | Every `*.proto.ts` under `src`, outside `node_modules`, dot-directories and `outDir` |
+| `bindings` | Extern binding tables per target, in the shape `proto-compiler compile --bindings` reads | None |
+
+A unit is one export of one source for one target. It compiles to one file, `<outDir>/<Component>.ts`, or `.rs` for gpui. The component name is `name`, else a named export's own name, else the compiler's name for the file: `status-badge.proto.ts` gives `StatusBadge`.
+
+`pui` rejects an unknown key or a wrong type and names the key. It also rejects two units that would write one file, and names both sources: give one of them a `name`.
+
+### Resolving `@proto.ui/core/authoring`
+
+The compiler supplies its own declarations for `@proto.ui/core/authoring` when no tsconfig path mapping matches that specifier. A project writes no mapping for `pui build` or `pui dev`.
+
+An editor that type-checks `.proto.ts` files with the project's tsconfig needs one entry:
+
+```json
+{
+  "compilerOptions": {
+    "paths": {
+      "@proto.ui/core/authoring": ["./node_modules/@proto.ui/compiler/prelude/authoring.d.ts"]
+    }
+  }
+}
+```
+
+A tsconfig in scope that already maps the specifier, exactly or through a wildcard such as `@proto.ui/*`, owns its resolution. The mapping then has to lead to that same file, or the compiler reports the unit as unavailable.
+
+## Commands
+
+```sh
+pui build [--root <dir>] [--config <file>]
+pui dev   [--root <dir>] [--config <file>]
+```
+
+`--root` defaults to the working directory and `--config` to `proto.config.ts` in the root. In this repository the command is `node packages/app/src/cli-entry.mjs`.
+
+`pui build` compiles every unit once and prints one line per unit:
+
+```text
+built  src/prototypes/toggle.proto.ts -> src/generated/Toggle.ts (react, 182 ms)
+```
+
+`pui dev` builds, then recompiles the units whose source closure contains a changed file. A host's own watcher sees the regenerated file and reloads. In discovery mode a new `*.proto.ts` becomes a unit and a deleted one loses its output. `pui dev` stays up when a unit fails and stops on SIGINT or SIGTERM.
+
+| Exit status | Meaning |
+| --- | --- |
+| 0 | Every unit compiled |
+| 1 | A unit failed to compile |
+| 2 | Compilation is unavailable: the compiler or a target does not cover the source yet, or an extern has no binding |
+| 64 | Invalid invocation or manifest, including two units that claim one file |
+
+With several failures the status is 64 before 1 before 2.
+
+## What a build guarantees
+
+| Guarantee | How |
+| --- | --- |
+| A host watcher fires only for a real change | A write is one rename of a temporary file in the same directory, and equal bytes are left alone |
+| A failure is loud and leaves the application running | The unit keeps its last output; the diagnostic carries `file:line:column` |
+| The tool deletes only its own files | `<outDir>/.pui-outputs.json` records what it wrote; a stale output is deleted only when the record lists it |
+| A source is never overwritten | Every file is written directly in `outDir`, and a path that is a file of a unit's source closure is refused |
+
+Commit `.pui-outputs.json` together with the generated source when the project commits that source. An existing file at a unit's output path is replaced.
+
+## API
+
+```ts
+import { build, loadProject, watch } from '@proto.ui/app';
+
+const project = await loadProject(root);
+const { ok, units } = await build(project);
+const watcher = await watch(project, { onEvent: (event) => console.log(event.type) });
+await watcher.close();
+```
+
+`build` returns `ok` and one result per unit with its status, output, diagnostics and time. `watch` resolves after the first build and reports each recompile, failure and removal as a plain event object, so a caller awaits events and never polls. The command line is a thin shell over these three functions, and the exported types in [`src/index.ts`](../../packages/app/src/index.ts) are the reference.
+
+On the development container of 2026-12-02 one watch recompile of the React Toggle took a median of 32 ms. The event followed the edit by 76 ms, which includes the 40 ms quiet time that ends a burst of file events. The gpui Toggle took 141 ms because each compile starts the Rust generator.
+
+## Next steps
+
+1. **Manifest, build and watch.** Done in this package.
+2. **`pui create` templates**, so a new application starts from current best practice.
+3. **The host's own development process under `pui dev`**, such as a Vite server or `cargo run`, so one command gives hot reload.
+4. **The motivating applications move their units onto the manifest** as the 0.4 language reaches what they use. The [application scenarios](../compiler/application-consumers.md) name them.
+5. **Application structure in the language**: screens, navigation and lists.
+6. **Further native hosts.**
+
+Run the package's checks with `corepack pnpm@10.32.1 test:app`.
