@@ -23,11 +23,20 @@ export interface UnitDiagnostic {
   capabilityKey?: string;
 }
 
+/** What a compile saw at one path: the SHA-256 of a file it read, and whether a looked-up
+ * file or directory was there. Empty when the path was not read. */
+export interface Seen {
+  sha256?: string;
+  file?: boolean;
+  directory?: boolean;
+}
+
 export type Compilation = {
   /** Existing files the unit was compiled from. An output may not replace one of them. */
   inputs: string[];
-  /** Every path whose change can alter the result, including lookups that found nothing. */
-  dependencies: string[];
+  /** Every path whose change can alter the result, including lookups that found nothing,
+   * with what the compile saw there. */
+  dependencies: Map<string, Seen>;
 } & (
   | { ok: true; name: string; text: string }
   | { ok: false; failure: FailureKind; diagnostics: UnitDiagnostic[] }
@@ -88,11 +97,19 @@ function fromFrontend(diagnostic: ProtoDiagnostic): UnitDiagnostic {
 
 function closurePaths(closure: ProtoSourceClosure): Pick<Compilation, 'inputs' | 'dependencies'> {
   const inputs = new Set<string>(closure.rootNames);
-  for (const file of closure.files) inputs.add(file.path);
-  for (const file of closure.resolutionFiles) inputs.add(file.path);
-  const dependencies = new Set(inputs);
-  for (const probe of closure.resolutionProbes) dependencies.add(probe.path);
-  return { inputs: [...inputs], dependencies: [...dependencies] };
+  const dependencies = new Map<string, Seen>();
+  const at = (file: string): Seen => {
+    const seen = dependencies.get(file) ?? {};
+    dependencies.set(file, seen);
+    return seen;
+  };
+  for (const file of closure.rootNames) at(file);
+  for (const file of [...closure.files, ...closure.resolutionFiles]) {
+    inputs.add(file.path);
+    at(file.path).sha256 = file.sha256;
+  }
+  for (const probe of closure.resolutionProbes) at(probe.path)[probe.kind] = probe.exists;
+  return { inputs: [...inputs], dependencies };
 }
 
 /** Without a Program there is no closure: the source and the configurations above it decide. */
@@ -105,7 +122,7 @@ function fallbackPaths(project: Project, unit: Unit): Pick<Compilation, 'inputs'
       if (directory === project.root || directory === path.dirname(directory)) break;
     }
   }
-  return { inputs: [unit.source], dependencies };
+  return { inputs: [unit.source], dependencies: new Map(dependencies.map((file) => [file, {}])) };
 }
 
 /** Compile one unit in memory. Nothing is written here. */

@@ -24,8 +24,6 @@ export interface CliIO {
   stdout: { write(text: string): unknown };
   stderr: { write(text: string): unknown };
   cwd: string;
-  /** Resolves when \`pui dev\` should stop. Default: the first SIGINT or SIGTERM. */
-  stop?: Promise<void>;
 }
 
 interface Invocation {
@@ -165,7 +163,7 @@ export async function runCli(
         `error  ${event.error instanceof Error ? event.error.message : String(event.error)}\n`
       );
   };
-  const stop = io.stop ?? untilSignal();
+  const stop = untilSignal();
   const watcher = await watch(project, { onEvent });
   await stop;
   await watcher.close();

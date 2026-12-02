@@ -46,6 +46,15 @@ export async function publish(destination: string, text: string): Promise<'writt
   return 'written';
 }
 
+/** True when something other than these bytes is at `destination`. */
+export async function occupied(destination: string, text: string): Promise<boolean> {
+  try {
+    return !(await readFile(destination)).equals(Buffer.from(text, 'utf8'));
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code !== 'ENOENT';
+  }
+}
+
 function isEntry(value: unknown): value is RecordEntry {
   if (value === null || typeof value !== 'object') return false;
   const entry = value as Record<string, unknown>;

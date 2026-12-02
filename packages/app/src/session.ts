@@ -5,10 +5,18 @@ import {
   OUTPUT_EXTENSIONS,
   type Compilation,
   type FailureKind,
+  type Seen,
   type UnitDiagnostic,
 } from './compile.ts';
 import type { ProtoTarget } from './config.ts';
-import { publish, readRecord, writeRecord, type RecordEntry } from './outputs.ts';
+import {
+  occupied,
+  publish,
+  readRecord,
+  RECORD_FILE,
+  writeRecord,
+  type RecordEntry,
+} from './outputs.ts';
 import { projectPath, type Project, type Unit } from './project.ts';
 
 export interface UnitResult {
@@ -34,11 +42,14 @@ export interface RemovedOutput {
 
 export interface UnitState {
   unit: Unit;
+  /** Existing files the unit was last compiled from. */
   inputs: Set<string>;
-  dependencies: Set<string>;
+  /** Every path whose change can alter the unit's result, with what the last compile saw there. */
+  dependencies: Map<string, Seen>;
 }
 
 type Failure = { failure: FailureKind; diagnostics: UnitDiagnostic[] };
+type Compiled = Extract<Compilation, { ok: true }>;
 
 /** File names that differ only in case are one file on the default macOS and Windows volumes. */
 const fold = (file: string) => file.toLowerCase();
@@ -61,6 +72,9 @@ export class Session {
   readonly project: Project;
   readonly #units = new Map<string, UnitState>();
   readonly #record: Map<string, RecordEntry>;
+  /** Units that compiled and were refused their output file. Every later batch plans each
+   * again with the result it already has, because what stood in its way may be gone. */
+  readonly #refused = new Map<string, { result: Compiled; reason: string }>();
 
   private constructor(project: Project, record: Map<string, RecordEntry>) {
     this.project = project;
@@ -93,12 +107,13 @@ export class Session {
         this.#units.get(unit.key) ?? {
           unit,
           inputs: new Set([unit.source]),
-          dependencies: new Set([unit.source]),
+          dependencies: new Map([[unit.source, {}]]),
         }
       );
     }
     this.#units.clear();
     for (const [key, state] of next) this.#units.set(key, state);
+    for (const key of [...this.#refused.keys()]) if (!next.has(key)) this.#refused.delete(key);
   }
 
   #output(entry: RecordEntry): string {
@@ -132,10 +147,12 @@ export class Session {
   }
 
   /** Compile the named units, then write the outputs that are safe to write. A unit that
-   * fails keeps its recorded output. */
+   * fails keeps its recorded output. A unit that an earlier batch refused is reported again
+   * when it is written or refused for another reason. */
   async run(keys: Iterable<string>): Promise<UnitResult[]> {
     const { root, outDir } = this.project;
-    const batch = [...new Set(keys)]
+    const requested = new Set(keys);
+    const batch = [...new Set([...requested, ...this.#refused.keys()])]
       .map((key) => this.#units.get(key))
       .filter((state): state is UnitState => state !== undefined)
       .sort((a, b) => (a.unit.key < b.unit.key ? -1 : a.unit.key > b.unit.key ? 1 : 0));
@@ -143,10 +160,16 @@ export class Session {
     const compiled = new Map<string, Compilation>();
     const elapsed = new Map<string, number>();
     for (const state of batch) {
+      const kept = requested.has(state.unit.key) ? undefined : this.#refused.get(state.unit.key);
+      if (kept) {
+        compiled.set(state.unit.key, kept.result);
+        elapsed.set(state.unit.key, 0);
+        continue;
+      }
       const started = performance.now();
       const result = await compileUnit(this.project, state.unit);
       state.inputs = new Set(result.inputs);
-      state.dependencies = new Set(result.dependencies);
+      state.dependencies = result.dependencies;
       compiled.set(state.unit.key, result);
       elapsed.set(state.unit.key, performance.now() - started);
     }
@@ -181,12 +204,18 @@ export class Session {
     }
     const realOutDir = await real(outDir);
     const sources = await this.#sources();
-    for (const { unit } of batch) {
+    for (const { unit, dependencies } of batch) {
+      const result = compiled.get(unit.key)!;
       const file = files.get(unit.key);
-      if (file === undefined) continue;
+      if (file === undefined || !result.ok) continue;
       const output = path.join(outDir, file);
+      // Among units that plan one file, the one whose record already lists it keeps it.
+      const holds = (candidate: Unit) =>
+        fold(this.#record.get(candidate.key)?.file ?? '') === fold(file);
+      const rivals = planned.get(fold(file))!;
       const other =
-        planned.get(fold(file))!.find((candidate) => candidate !== unit) ?? claims.get(fold(file));
+        (holds(unit) ? rivals.filter(holds) : rivals).find((candidate) => candidate !== unit) ??
+        claims.get(fold(file));
       if (other) {
         refuse(
           unit,
@@ -200,6 +229,17 @@ export class Session {
           unit,
           `${projectPath(root, output)} is a source file of ${describe(root, source)}. Change "outDir" or the unit's "name" so that generated source does not replace it.`
         );
+        continue;
+      }
+      // A file the record does not list is the application's, unless it already holds
+      // these bytes: then the record was lost and the file is adopted.
+      if (!this.#owned(file) && (await occupied(output, result.text))) {
+        refuse(
+          unit,
+          `${projectPath(root, output)} exists and ${RECORD_FILE} does not list it, so it is not replaced. Move or delete it, or give ${describe(root, unit)} a "name" in the manifest.`
+        );
+        // The file can leave while no source changes.
+        dependencies.set(output, {});
       }
     }
 
@@ -208,8 +248,15 @@ export class Session {
     let recordChanged = false;
     for (const { unit } of batch) {
       const result = compiled.get(unit.key)!;
+      const refusal = failures.get(unit.key);
+      const reason = refusal?.diagnostics[0]?.message;
+      const earlier = this.#refused.get(unit.key)?.reason;
+      if (result.ok && reason !== undefined) this.#refused.set(unit.key, { result, reason });
+      else this.#refused.delete(unit.key);
+      // Still refused for the reason that was reported.
+      if (reason !== undefined && reason === earlier && !requested.has(unit.key)) continue;
       const base = { source: unit.source, exportName: unit.exportName, target: unit.target };
-      let failure = failures.get(unit.key) ?? (result.ok ? undefined : result);
+      let failure = refusal ?? (result.ok ? undefined : result);
       let status: 'written' | 'unchanged' | undefined;
       const started = performance.now();
       const file = files.get(unit.key);

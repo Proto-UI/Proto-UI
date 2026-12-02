@@ -40,7 +40,9 @@ export default defineConfig({
 
 A unit is one export of one source for one target. It compiles to one file, `<outDir>/<Component>.ts`, or `.rs` for gpui. The component name is `name`, else a named export's own name, else the compiler's name for the file: `status-badge.proto.ts` gives `StatusBadge`.
 
-`pui` rejects an unknown key or a wrong type and names the key. It also rejects two units that would write one file, and names both sources: give one of them a `name`.
+`pui` rejects an unknown key or a wrong type and names the key. It also rejects two units that would write one file, and names both sources: give one of them a `name`. When the record already lists the file for one of the two, that unit keeps building and only the other is refused.
+
+`outDir` is checked as it is written in the manifest. A symbolic link at that path is followed, so a project can link its generated directory to another place.
 
 ### Resolving `@proto.ui/core/authoring`
 
@@ -77,12 +79,14 @@ built  src/prototypes/toggle.proto.ts -> src/generated/Toggle.ts (react, 182 ms)
 
 `pui dev` builds, then recompiles the units whose source closure contains a changed file. A host's own watcher sees the regenerated file and reloads. In discovery mode a new `*.proto.ts` becomes a unit and a deleted one loses its output. `pui dev` stays up when a unit fails and stops on SIGINT or SIGTERM.
 
+`pui dev` also waits while the project has nothing to watch, and it picks up a directory that appears or is created again later. A unit that was refused its output file is built as soon as the other unit or the other file is gone, with no edit to its source. When the system refuses a watch, for example at the watch limit, `pui dev` prints `error  Cannot watch <directory>` with the reason and keeps running.
+
 | Exit status | Meaning |
 | --- | --- |
 | 0 | Every unit compiled |
 | 1 | A unit failed to compile |
 | 2 | Compilation is unavailable: the compiler or a target does not cover the source yet, or an extern has no binding |
-| 64 | Invalid invocation or manifest, including two units that claim one file |
+| 64 | Invalid invocation or manifest, including two units that claim one file and an output path that holds a file the tool did not write |
 
 With several failures the status is 64 before 1 before 2.
 
@@ -92,10 +96,10 @@ With several failures the status is 64 before 1 before 2.
 | --- | --- |
 | A host watcher fires only for a real change | A write is one rename of a temporary file in the same directory, and equal bytes are left alone |
 | A failure is loud and leaves the application running | The unit keeps its last output; the diagnostic carries `file:line:column` |
-| The tool deletes only its own files | `<outDir>/.pui-outputs.json` records what it wrote; a stale output is deleted only when the record lists it |
+| The tool replaces and deletes only its own files | `<outDir>/.pui-outputs.json` records what it wrote. A stale output is deleted only when the record lists it, and a unit is refused when its output path holds a file the record does not list |
 | A source is never overwritten | Every file is written directly in `outDir`, and a path that is a file of a unit's source closure is refused |
 
-Commit `.pui-outputs.json` together with the generated source when the project commits that source. An existing file at a unit's output path is replaced.
+Commit `.pui-outputs.json` together with the generated source when the project commits that source. Without the record the tool adopts a file that already holds the bytes its unit would write. A file with any other content stays as it is and the unit is refused: move or delete the file, or give the unit a `name`.
 
 ## API
 
@@ -110,7 +114,7 @@ await watcher.close();
 
 `build` returns `ok` and one result per unit with its status, output, diagnostics and time. `watch` resolves after the first build and reports each recompile, failure and removal as a plain event object, so a caller awaits events and never polls. The command line is a thin shell over these three functions, and the exported types in [`src/index.ts`](../../packages/app/src/index.ts) are the reference.
 
-On the development container of 2026-12-02 one watch recompile of the React Toggle took a median of 32 ms. The event followed the edit by 76 ms, which includes the 40 ms quiet time that ends a burst of file events. The gpui Toggle took 141 ms because each compile starts the Rust generator.
+A watch recompile costs one compiler Program for the unit, after the 40 ms quiet time that ends a burst of file events. The gpui target also starts the Rust generator for each compile.
 
 ## Next steps
 
