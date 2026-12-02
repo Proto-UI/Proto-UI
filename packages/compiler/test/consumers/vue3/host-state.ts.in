@@ -1,4 +1,4 @@
-import { createApp, defineComponent, h, nextTick, ref, shallowRef } from 'vue';
+import { createApp, defineComponent, h, KeepAlive, nextTick, ref, shallowRef } from 'vue';
 import { DisposedInstanceError } from '@proto.ui/compiler/support/actions';
 import { AuthoringBadge, type AuthoringBadgeHandle } from './AuthoringBadge';
 import { ControlledToggle, type ControlledToggleHandle } from './ControlledToggle';
@@ -16,8 +16,10 @@ const controlledToggle = ref<ControlledToggleHandle | null>(null);
 const localToggle = ref<ControlledToggleHandle | null>(null);
 const controlledInputs = shallowRef({ active: false, disabled: false });
 const defaultActive = ref(true);
+const localShown = ref(true);
 const controlledRequests: Array<[boolean, boolean]> = [];
 const localRequests: Array<[boolean, boolean]> = [];
+let cachedToggle: ControlledToggleHandle | undefined;
 const created = ref<SynchronousCreatedHandle | null>(null);
 const creationInputs = shallowRef({ seed: 'first input', key: 1, hidden: false });
 const creations: Array<{ before: string; after: string; phase?: string; view?: string | null }> = [];
@@ -58,13 +60,13 @@ const App = defineComponent({
           }),
         ]),
         h('section', { id: 'local-toggle' }, [
-          h(ControlledToggle, {
+          h(KeepAlive, null, () => localShown.value ? h(ControlledToggle, {
             ref: localToggle,
             defaultActive: defaultActive.value,
             onActiveChange: ({ active }: { readonly active: boolean }) => {
-              localRequests.push([active, localToggle.value!.active]);
+              localRequests.push([active, (localToggle.value ?? cachedToggle)!.active]);
             },
-          }),
+          }) : null),
         ]),
         h('section', { id: 'created-instance', style: { display: creationInputs.value.hidden ? 'none' : '' } }, [
           h(SynchronousCreated, {
@@ -135,6 +137,22 @@ const trace = {
     async publishDefault(value: boolean) {
       defaultActive.value = value;
       await nextTick();
+    },
+    async keepAlive() {
+      const saved = localToggle.value!;
+      const button = document.querySelector<HTMLButtonElement>('#local-toggle button')!;
+      const start = localRequests.length;
+      cachedToggle = saved;
+      localShown.value = false;
+      await nextTick();
+      button.click();
+      const hidden = { connected: button.isConnected, active: saved.active, requests: localRequests.slice(start) };
+      const explicit = saved.activate().status;
+      localShown.value = true;
+      await nextTick();
+      cachedToggle = undefined;
+      button.click();
+      return { hidden, explicit, sameHandle: localToggle.value === saved, connected: button.isConnected, active: saved.active, requests: localRequests.slice(start) };
     },
     snapshot() {
       const { active, disabled } = controlledToggle.value!;
