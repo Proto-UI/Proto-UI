@@ -158,6 +158,14 @@ test('the Flutter probe lowers composite records, sealed sums, presence, and str
     printedComposite,
     /switch \(phase\) \{\ncase CompositeProbeData11_failed\(:final payload\):/
   );
+  assert.match(
+    printedComposite,
+    /case CompositeProbeData8_err\(:final payload\):\nresult_2 = CompositeProbeData11_failed\(CompositeProbeData9\(reason: payload\.error\)\);\nbreak;\ncase CompositeProbeData8_ok\(\):/
+  );
+  assert.match(
+    printedComposite,
+    /case CompositeProbeData5_none\(\):\nresult = CompositeProbeData11_idle\(CompositeProbeData1\(\)\);\nbreak;\ncase CompositeProbeData5_some\(\):/
+  );
   assert.doesNotMatch(printedComposite, /\bdefault:/);
   assert.match(
     printedComposite,

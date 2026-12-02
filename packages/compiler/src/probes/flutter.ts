@@ -481,7 +481,12 @@ class DartData {
   match(
     subject: string,
     type: DataRef,
-    arms: readonly { readonly tag: string; readonly payload?: string; readonly body: string[] }[],
+    arms: readonly {
+      readonly tag: string;
+      readonly payload?: string;
+      readonly body: string[];
+      readonly fallsThrough: boolean;
+    }[],
     source: SourceSpan
   ): string[] {
     this.#use(type, source);
@@ -495,7 +500,8 @@ class DartData {
           : arm.payload === meta.payloadField
             ? `${variantClass}(:final ${arm.payload})`
             : `${variantClass}(${meta.payloadField}: final ${arm.payload})`;
-      out.push(`case ${pattern}:`, ...(arm.body.length ? arm.body : ['break;']));
+      out.push(`case ${pattern}:`, ...arm.body);
+      if (arm.fallsThrough) out.push('break;');
     }
     out.push('}');
     return out;

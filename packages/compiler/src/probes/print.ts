@@ -58,7 +58,13 @@ export interface Dialect {
   match?(
     subject: string,
     type: DataRef,
-    arms: readonly { readonly tag: string; readonly payload?: string; readonly body: string[] }[],
+    arms: readonly {
+      readonly tag: string;
+      readonly payload?: string;
+      readonly body: string[];
+      /** The host must end this case explicitly when control continues after the match. */
+      readonly fallsThrough: boolean;
+    }[],
     source: SourceSpan
   ): string[];
 }
@@ -414,7 +420,7 @@ export class Printer {
               armLocals.set(arm.payload.id, { printed: atom(payload), type: arm.payload.type });
             }
             const body = this.statements(arm.body, scope, armLocals, terms, staged);
-            return { tag: arm.tag, payload, body };
+            return { tag: arm.tag, payload, body, fallsThrough: !leaves(arm.body) };
           });
           out.push(
             ...this.dialect.match(subject.printed.text, subject.type as DataRef, arms, item.source)
