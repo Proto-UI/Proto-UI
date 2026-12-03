@@ -1,5 +1,5 @@
 import { readFileSync, statSync } from 'node:fs';
-import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, open, readdir, readFile, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ConfigError } from './config.ts';
@@ -81,12 +81,6 @@ export async function create(
     );
   }
   const root = path.resolve(directory);
-  const existing = statSync(root, { throwIfNoEntry: false });
-  if (existing && (!existing.isDirectory() || (await readdir(root)).length > 0)) {
-    throw new ConfigError(
-      `${root} exists and is not an empty directory. \`pui create\` writes a new project only.`
-    );
-  }
   // Neither package is published, so a new project links the ones that created it.
   const linked = {
     '@proto.ui/app': packageDirectory,
@@ -97,19 +91,48 @@ export async function create(
     __APP__: `link:${linked['@proto.ui/app']}`,
     __COMPILER__: `link:${linked['@proto.ui/compiler']}`,
   };
+  const fill = (text: string) => text.replace(/__(?:NAME|APP|COMPILER)__/g, (key) => values[key]!);
+  const filled = (_key: string, value: unknown) =>
+    typeof value === 'string' ? fill(value) : value;
   const source = path.join(packageDirectory, 'templates', template);
   const files: string[] = [];
-  for (const stored of await templateFiles(source)) {
-    const name = path.basename(stored);
-    const relative = path.posix.join(path.posix.dirname(stored), storedNames[name] ?? name);
-    const text = (await readFile(path.join(source, stored), 'utf8')).replace(
-      /__(?:NAME|APP|COMPILER)__/g,
-      (key) => values[key]!
+  const made: string[] = [];
+  try {
+    const existing = statSync(root, { throwIfNoEntry: false });
+    if (existing && (!existing.isDirectory() || (await readdir(root)).length > 0)) {
+      throw new ConfigError(
+        `${root} exists and is not an empty directory. \`pui create\` writes a new project only.`
+      );
+    }
+    for (const stored of await templateFiles(source)) {
+      const name = path.basename(stored);
+      const relative = path.posix.join(path.posix.dirname(stored), storedNames[name] ?? name);
+      const raw = await readFile(path.join(source, stored), 'utf8');
+      // A path is data in the manifest: as text it could end a string or start an escape.
+      const text =
+        relative === 'package.json' ? `${JSON.stringify(JSON.parse(raw), filled, 2)}\n` : fill(raw);
+      const destination = path.join(root, relative);
+      const first = await mkdir(path.dirname(destination), { recursive: true });
+      if (first) made.push(first);
+      const file = await open(destination, 'wx');
+      files.push(relative);
+      try {
+        await file.writeFile(text);
+      } finally {
+        await file.close();
+      }
+    }
+  } catch (error) {
+    if (error instanceof ConfigError) throw error;
+    // Half a project would make the next attempt refuse the directory. What this run
+    // wrote goes: its files, and the directories that were not there before it.
+    for (const file of files) await rm(path.join(root, file), { force: true }).catch(() => {});
+    for (const directory of made.reverse()) {
+      await rm(directory, { recursive: true, force: true }).catch(() => {});
+    }
+    throw new ConfigError(
+      `Cannot write the project to ${root}: ${error instanceof Error ? error.message : String(error)}`
     );
-    const destination = path.join(root, relative);
-    await mkdir(path.dirname(destination), { recursive: true });
-    await writeFile(destination, text, { flag: 'wx' });
-    files.push(relative);
   }
   return { root, template, files: files.sort(), linked };
 }

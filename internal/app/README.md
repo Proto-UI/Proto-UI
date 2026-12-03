@@ -79,7 +79,7 @@ pui create <dir> [--template <name>]
 built  src/prototypes/toggle.proto.ts -> src/generated/Toggle.ts (react, 182 ms)
 ```
 
-`pui dev` builds, then recompiles the units whose source closure contains a changed file. A host's own watcher sees the regenerated file and reloads. In discovery mode a new `*.proto.ts` becomes a unit and a deleted one loses its output. `pui dev` stays up when a unit fails and stops on SIGINT or SIGTERM.
+`pui dev` builds, then recompiles the units whose source closure contains a changed file. A host's own watcher sees the regenerated file and reloads. In discovery mode a new `*.proto.ts` becomes a unit and a deleted one loses its output. `pui dev` stays up when a unit fails and stops on SIGINT, SIGTERM or SIGHUP.
 
 `pui dev` also waits while the project has nothing to watch, and it picks up a directory that appears later. A unit that was refused its output file is built as soon as the other unit or the other file is gone, with no edit to its source. When the system refuses a watch, `pui dev` prints `error  Cannot watch <directory>` with the reason and keeps running.
 

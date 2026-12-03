@@ -132,11 +132,32 @@ function exitStatus(units: readonly UnitResult[]): number {
         : 0;
 }
 
-function untilSignal(): Promise<void> {
-  return new Promise((resolve) => {
-    process.once('SIGINT', resolve);
-    process.once('SIGTERM', resolve);
-  });
+/** A path as one word of a shell command line. */
+function shellWord(text: string): string {
+  if (/^[\w@%+=:,./-]+$/.test(text)) return text;
+  return process.platform === 'win32' ? `"${text}"` : `'${text.replaceAll("'", `'\\''`)}'`;
+}
+
+/** The requests to stop that reach this process as a signal. `first` settles with the
+ * first one and `again` with the next. The handlers stay until `release`, so a repeated
+ * signal cannot end this process ahead of the host it runs. */
+function stopRequests() {
+  let first!: () => void;
+  let again!: () => void;
+  const signals = ['SIGINT', 'SIGTERM', 'SIGHUP'] as const;
+  const requests = {
+    asked: false,
+    first: new Promise<void>((resolve) => (first = resolve)),
+    again: new Promise<void>((resolve) => (again = resolve)),
+    release: () => signals.forEach((signal) => process.off(signal, handle)),
+  };
+  const handle = () => {
+    if (requests.asked) again();
+    requests.asked = true;
+    first();
+  };
+  signals.forEach((signal) => process.on(signal, handle));
+  return requests;
 }
 
 /** Run one \`pui\` command and return its exit status. */
@@ -161,7 +182,7 @@ export async function runCli(
             .map(([name, directory]) => `linked  ${name} -> ${directory}\n`)
             .join('') +
           `\nThe two packages are not published yet, so the project links this checkout.\n` +
-          `Next:\n  cd ${shown}\n  pnpm install\n  pnpm dev\n`
+          `Next:\n${shown === '.' ? '' : `  cd ${shellWord(shown)}\n`}  pnpm install\n  pnpm dev\n`
       );
       return 0;
     }
@@ -198,30 +219,38 @@ export async function runCli(
         `error  ${event.error instanceof Error ? event.error.message : String(event.error)}\n`
       );
   };
-  const stop = untilSignal();
-  const watcher = await watch(project, { onEvent });
-  const command = project.host.dev;
-  if (command === undefined) {
-    await stop;
+  const stop = stopRequests();
+  try {
+    const watcher = await watch(project, { onEvent });
+    const command = project.host.dev;
+    // A stop that arrived during the first build leaves the host unstarted.
+    if (command === undefined || stop.asked) {
+      await stop.first;
+      await watcher.close();
+      return 0;
+    }
+    // The host starts after the first build, so that it finds the generated source.
+    io.stdout.write(`host   ${command}\n`);
+    const host = startHost(command, project.root);
+    const end = await Promise.race([stop.first.then(() => undefined), host.ended]);
+    // A second signal stops the wait for a host that takes its time to close.
+    void stop.again.then(() => host.stop(true));
+    await host.stop();
     await watcher.close();
-    return 0;
+    // A terminal interrupt reaches the host too, and it may end before this process
+    // notices. Its shell reports a signal as 128 plus the signal's number.
+    const interrupted =
+      end === undefined ||
+      end.signal === 'SIGINT' ||
+      end.signal === 'SIGTERM' ||
+      end.status === 130 ||
+      end.status === 143;
+    if (interrupted || end.status === 0) return 0;
+    io.stderr.write(
+      `error  ${JSON.stringify(command)} ended with ${end.signal ?? `status ${end.status}`}\n`
+    );
+    return 1;
+  } finally {
+    stop.release();
   }
-  // The host starts after the first build, so that it finds the generated source.
-  io.stdout.write(`host   ${command}\n`);
-  const host = startHost(command, project.root);
-  const end = await Promise.race([stop.then(() => undefined), host.ended]);
-  await host.stop();
-  await watcher.close();
-  // A terminal interrupt reaches the host too, and it may end before this process notices.
-  const interrupted =
-    end === undefined ||
-    end.signal === 'SIGINT' ||
-    end.signal === 'SIGTERM' ||
-    end.status === 130 ||
-    end.status === 143;
-  if (interrupted || end.status === 0) return 0;
-  io.stderr.write(
-    `error  ${JSON.stringify(command)} ended with ${end.signal ?? `status ${end.status}`}\n`
-  );
-  return 1;
 }
