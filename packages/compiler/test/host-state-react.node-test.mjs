@@ -9,7 +9,8 @@ import { build } from 'esbuild';
 import { chromium } from 'playwright-core';
 import ts from 'typescript';
 import { emitReact } from '@proto.ui/compiler/targets/react';
-import { settledLedger } from './fixtures/backend-programs.ts';
+import { orderedSignalLedger } from './fixtures/backend-programs.ts';
+import { assertOrderedLedger } from './fixtures/ordered-ledger-host.mjs';
 
 const trace = JSON.parse(
   await readFile(new URL('./fixtures/ledger-trace.json', import.meta.url), 'utf8')
@@ -32,9 +33,11 @@ test('host-state segments publish, fail and deliver like the reference lowering 
     await mkdir(path.dirname(destination), { recursive: true });
     await symlink(source, destination, 'dir');
   }
-  const optimized = emitReact(settledLedger());
-  const reference = emitReact(settledLedger(), { reference: true });
-  // The optimized module keeps state in React and holds no draft, queue or store.
+  const optimized = emitReact(orderedSignalLedger());
+  const reference = emitReact(orderedSignalLedger(), { reference: true });
+  // The optimized module keeps state in React and holds no draft, queue or store, also
+  // for the action that delivers two effects in order.
+  assert.match(optimized, /sendSignals\(/);
   assert.match(optimized, /useState/);
   assert.doesNotMatch(optimized, /FieldStore|FieldDraft|SignalQueue|useSyncExternalStore/);
   assert.match(reference, /FieldStore/);
@@ -97,12 +100,19 @@ test('host-state segments publish, fail and deliver like the reference lowering 
     // Every target reports its observations as JSON, which has no undefined.
     return JSON.parse(JSON.stringify(seen));
   };
+  const ordered = (name) =>
+    t.test(`${name}: ordered signals observe committed state before a queued reentry`, async () => {
+      await page.evaluate((name) => window.ledgerOnly(name), name);
+      await assertOrderedLedger(page);
+    });
   // Props are shared, so each lowering runs the whole trace from a fresh page.
   const optimizedTrace = await run('optimized');
+  await ordered('optimized');
   await page.reload();
   await page.setContent('<main id="app"></main>');
   await page.addScriptTag({ content: bundle.outputFiles[0].text });
   const referenceTrace = await run('reference');
+  await ordered('reference');
   // The stated trace is shared by every target, so two lowerings that agree on a
   // wrong answer still fail.
   assert.deepEqual(referenceTrace, trace.expected);

@@ -1,18 +1,105 @@
 import ts from 'typescript';
-import { arrow, atSource, call, constDecl, f, id, param, semanticExport, str } from '../typescript/ast.ts';
+import {
+  arrow,
+  atSource,
+  call,
+  constDecl,
+  f,
+  id,
+  param,
+  semanticExport,
+  str,
+} from '../typescript/ast.ts';
 import type { TsHost, TsUnit } from '../typescript/unit.ts';
 
 const modules = {
-  react: ['CSSProperties', 'Ref', 'createElement', 'forwardRef', 'useRef', 'useState', 'useSyncExternalStore'],
-  '@proto.ui/compiler/support/react': [
-    'ActionDispatch', 'ActionFailure', 'ContextValue', 'FieldDraft', 'FieldStore', 'HostValueError', 'InputLease', 'InputPresence', 'SignalQueue',
-    'checkTaskResult', 'createNativeContext', 'dispatchAction', 'finishAction', 'missingInput', 'numberFromBits', 'observeNativeAction', 'observeNativeActions', 'observeNativeTask', 'omittedInput', 'ownMember', 'presentInput', 'readBool',
-    'readCallback', 'readNumber', 'readObject', 'readText', 'readTokens', 'readUnit', 'sameTokens', 'sendSignal', 'useContextSnapshot', 'useFixedInputs', 'useProvidedContext', 'usePublishedInputs', 'useRequiredContext',
+  react: [
+    'CSSProperties',
+    'Ref',
+    'createElement',
+    'forwardRef',
+    'useRef',
+    'useState',
+    'useSyncExternalStore',
   ],
-  '@proto.ui/compiler/support/react/retained': ['useRetainedHandle', 'useRetainedInputs', 'useRetainedView', 'useCreatedActions', 'useTaskLifetime'],
-  '@proto.ui/compiler/support/owned-tasks': ['OwnedTaskGroup', 'PostCommit', 'TaskControl', 'TaskExit'],
+  '@proto.ui/compiler/support/react': [
+    'ActionDispatch',
+    'ActionFailure',
+    'ContextValue',
+    'FieldDraft',
+    'FieldStore',
+    'HostValueError',
+    'InputLease',
+    'InputPresence',
+    'SignalQueue',
+    'checkTaskResult',
+    'createNativeContext',
+    'dispatchAction',
+    'finishAction',
+    'missingInput',
+    'numberFromBits',
+    'observeNativeAction',
+    'observeNativeActions',
+    'observeNativeTask',
+    'omittedInput',
+    'ownMember',
+    'presentInput',
+    'readBool',
+    'readCallback',
+    'readNumber',
+    'readObject',
+    'readText',
+    'readTokens',
+    'readUnit',
+    'sameTokens',
+    'sendSignal',
+    'sendSignals',
+    'useContextSnapshot',
+    'useFixedInputs',
+    'useProvidedContext',
+    'usePublishedInputs',
+    'useRequiredContext',
+  ],
+  '@proto.ui/compiler/support/react/retained': [
+    'useRetainedHandle',
+    'useRetainedInputs',
+    'useRetainedView',
+    'useCreatedActions',
+    'useTaskLifetime',
+  ],
+  '@proto.ui/compiler/support/owned-tasks': [
+    'OwnedTaskGroup',
+    'PostCommit',
+    'TaskControl',
+    'TaskExit',
+  ],
 };
-const hostLocals = ['$props', '$self', '$inputs', '$checked', '$fields', '$draft', '$signals', '$owner', '$lease', '$store', '$ref', '$handle', '$before', '$after', '$view', '$task', '$tasks', '$enter', '$body', '$retireTasks', '$signal', '$outcome', '$group', '$afterCommit'];
+const hostLocals = [
+  '$props',
+  '$self',
+  '$inputs',
+  '$checked',
+  '$fields',
+  '$draft',
+  '$signals',
+  '$owner',
+  '$lease',
+  '$store',
+  '$ref',
+  '$handle',
+  '$before',
+  '$after',
+  '$view',
+  '$task',
+  '$tasks',
+  '$enter',
+  '$body',
+  '$retireTasks',
+  '$signal',
+  '$outcome',
+  '$group',
+  '$afterCommit',
+];
 
 export const REACT: TsHost = {
   target: 'react',
@@ -31,13 +118,22 @@ export function channels(unit: TsUnit): ts.Statement[] {
     const { type, source } = key.binding;
     const origin = str(`${source.file}:${source.start}-${source.end} (${key.binding.name})`);
     const check = arrow([param('$value')], unit.data.read(type, id('$value'), origin));
-    const same = arrow([param('$before'), param('$after')], unit.data.compare(type, id('$before'), id('$after'), true));
+    const same = arrow(
+      [param('$before'), param('$after')],
+      unit.data.compare(type, id('$before'), id('$after'), true)
+    );
     declarations.push(atSource(constDecl(identity, call(id('Symbol'))), source));
     const domain = [unit.data.type(type), f.createTypeQueryNode(id(identity))];
-    const channel = f.createCallExpression(unit.use('createNativeContext'), domain, [id(identity), str(key.debugName), check, same]);
+    const channel = f.createCallExpression(unit.use('createNativeContext'), domain, [
+      id(identity),
+      str(key.debugName),
+      check,
+      same,
+    ]);
     declarations.push(atSource(constDecl(name, channel), source));
     if (key.exportName !== undefined) exports.push(semanticExport(name, key.exportName));
   }
-  if (exports.length) declarations.push(f.createExportDeclaration(undefined, false, f.createNamedExports(exports)));
+  if (exports.length)
+    declarations.push(f.createExportDeclaration(undefined, false, f.createNamedExports(exports)));
   return declarations;
 }
