@@ -49,6 +49,7 @@ import {
   propOptions,
   publicTypes,
   publishCells,
+  readsProps,
   vuePropName,
   type StyleType,
   type VueCell,
@@ -435,7 +436,7 @@ function view(plan: VuePlan, element: ElementView, environment: Environment): ts
     ];
     if (element.disabled !== undefined) {
       const guard = program.functions.get(element.disabled)!;
-      if (guard.inputs) body.push(constDecl('$inputs', call(id('$published'))));
+      if (readsProps(program, guard)) body.push(constDecl('$inputs', call(id('$published'))));
       body.push(f.createIfStatement(invoke(guard, [], published(plan)), f.createReturnStatement()));
     }
     body.push(
@@ -590,7 +591,7 @@ function component(plan: VuePlan): ts.Statement[] {
       )
     );
     // A field initializer reads the first inputs and the fields declared before it.
-    if (ir.fields.some((field) => program.functions.get(field.init)!.inputs))
+    if (ir.fields.some((field) => readsProps(program, program.functions.get(field.init)!)))
       setup.push(constDecl('$inputs', call(id('$published'))));
   }
   const locals = new Map<string, string>();
@@ -738,10 +739,10 @@ function component(plan: VuePlan): ts.Statement[] {
       const projection = program.functions.get(fn)!;
       // Reading the lease also rejects a released instance.
       const read = call(member(member(self(), plan.lease), 'read'));
-      // A Context value comes from its provider, so only a prop needs the inputs.
-      const readsProps = [...projection.captures].some((dep) => program.props.has(dep));
       const body: ts.Statement[] = [
-        readsProps ? constDecl('$inputs', read) : f.createExpressionStatement(read),
+        readsProps(program, projection)
+          ? constDecl('$inputs', read)
+          : f.createExpressionStatement(read),
       ];
       body.push(f.createReturnStatement(invoke(projection, [], published(plan))));
       members.push(
@@ -796,7 +797,7 @@ function component(plan: VuePlan): ts.Statement[] {
     const projection = program.functions.get(provider.fn)!;
     const value = invoke(projection, [], environment);
     const read =
-      inputs && projection.inputs
+      inputs && readsProps(program, projection)
         ? arrow(
             [],
             block([constDecl('$inputs', call(id('$published'))), f.createReturnStatement(value)])

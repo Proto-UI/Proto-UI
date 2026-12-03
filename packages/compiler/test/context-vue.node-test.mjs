@@ -44,3 +44,29 @@ test('a Vue 3 consumer never reads a provided value between two writes of one co
   });
   assert.deepEqual(errors, []);
 });
+
+test('Vue 2.6 prints Context as provide and inject options, and a consumer follows its provider', async (t) => {
+  const { page, errors } = await openVueConsumer(t, 'vue2', {
+    source: authoredContextSource(),
+    also: [authoredContextCommitSource()],
+    client: 'context-client.ts',
+    files: [['vue2/context-client.ts.in', 'context-client.ts']],
+  });
+  await page.waitForFunction(() => window.contextTrace !== undefined);
+  const missing = ['missing-provider', 'level'];
+  assert.deepEqual(await page.evaluate(() => window.contextTrace), {
+    initial: 'first / first',
+    select: 'committed',
+    selected: 'first / second',
+    provided: 'outer / outer',
+    handle: 'next',
+    watched: ['next'],
+    followed: 'outer / next',
+    missing,
+    mislabeled: missing,
+    move: 'committed',
+    seen: ['b..b'],
+    moved: 'b..b',
+  });
+  assert.deepEqual(errors, []);
+});
