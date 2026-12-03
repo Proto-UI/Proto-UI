@@ -1,9 +1,30 @@
 import ts from 'typescript';
 import type { ResolvedSegment, SegmentResolution } from '../../middle/segments.ts';
 import type { Binding, ElementView } from '../component-ir.ts';
-import { Names, arrow, atSource, block, call, constDecl, f, id, key, member, object, param, property, signature, typeRef } from '../typescript/ast.ts';
+import {
+  Names,
+  arrow,
+  atSource,
+  block,
+  call,
+  constDecl,
+  f,
+  id,
+  key,
+  member,
+  object,
+  param,
+  property,
+  signature,
+  typeRef,
+} from '../typescript/ast.ts';
 import { invoke, type Environment } from '../typescript/behavior.ts';
 import { declareComponent, firstState, observeEach, output } from './component.ts';
+import {
+  nativeTaskCovers,
+  nativeTaskGroups,
+  retireNativeTasks,
+} from '../typescript/native-tasks.ts';
 import { declareSegmentAction, type SegmentHost } from '../typescript/segments.ts';
 import type { TsProgram } from '../typescript/program.ts';
 import { hasInputs, publicParameters } from './surface.ts';
@@ -25,28 +46,46 @@ export interface HostPlan {
   readonly members: ReadonlyMap<string, string>;
   /** Instance member that sets the React state of a written field the view reads. */
   readonly setters: ReadonlyMap<string, string>;
+  /** Instance member that holds the task groups. */
+  readonly tasks: string;
 }
 
 const self = () => id('$self');
 
 /** A body prints on host state when every action entry resolved and it uses no
  * capability this lowering does not cover yet. */
-export function planHost(program: TsProgram, segments: ReadonlyMap<string, SegmentResolution> | undefined): HostPlan | undefined {
+export function planHost(
+  program: TsProgram,
+  segments: ReadonlyMap<string, SegmentResolution> | undefined
+): HostPlan | undefined {
   const { ir } = program;
   if (!segments || !program.dispatchers.size) return undefined;
-  if (ir.tasks.length || ir.consumes.length || ir.provides.length || ir.created.length) return undefined;
+  if (ir.consumes.length || ir.provides.length) return undefined;
+  // A task prints here when its steps only read and write state, as on the other hosts.
+  for (const fn of program.taskKeys.keys()) {
+    const task = program.functions.get(fn)!;
+    if (!nativeTaskCovers(task.fn, { emits: task.emits, schedulesTasks: task.tasks }))
+      return undefined;
+  }
   const resolved = new Map<string, ResolvedSegment>();
   for (const fn of program.dispatchers.keys()) {
     const segment = segments.get(fn);
-    if (segment?.kind !== 'resolved') return undefined;
+    // A group of ordered effects prints here too, with the tasks it starts or cancels.
+    if (!segment || segment.kind === 'blocked') return undefined;
     resolved.set(fn, segment.segment);
   }
   const rendered = new Set<string>();
-  const roots = [...program.viewBindings.filter(binding => binding.role !== 'activate').map(binding => binding.fn), ...ir.projections.map(projection => projection.fn)];
+  const roots = [
+    ...program.viewBindings
+      .filter((binding) => binding.role !== 'activate')
+      .map((binding) => binding.fn),
+    ...ir.projections.map((projection) => projection.fn),
+  ];
   for (const fn of roots) for (const dep of program.functions.get(fn)!.captures) rendered.add(dep);
   const names = new Names();
   const members = new Map<string, string>();
-  for (const { binding } of ir.fields) members.set(binding.id, names.take(program.fieldKeys.get(binding.id)!));
+  for (const { binding } of ir.fields)
+    members.set(binding.id, names.take(program.fieldKeys.get(binding.id)!));
   const setters = new Map<string, string>();
   for (const { binding } of ir.fields) {
     if (!program.written.has(binding.id) || !rendered.has(binding.id)) continue;
@@ -54,9 +93,13 @@ export function planHost(program: TsProgram, segments: ReadonlyMap<string, Segme
     setters.set(binding.id, names.take(`set${member.charAt(0).toUpperCase()}${member.slice(1)}`));
   }
   return {
-    program, segments: resolved, members, setters,
+    program,
+    segments: resolved,
+    members,
+    setters,
     instanceType: program.names.take(`${program.component}Instance`),
     lease: names.take('inputs'),
+    tasks: names.take('tasks'),
   };
 }
 
@@ -67,17 +110,42 @@ function fieldType(program: TsProgram, binding: Binding): ts.TypeNode {
 /** What one instance holds beside React's own state. */
 export function hostStorage(plan: HostPlan): ts.Statement[] {
   const { program } = plan;
-  const lease = program.useType('InputLease', hasInputs(program) ? typeRef(program.inputsType) : f.createKeywordTypeNode(ts.SyntaxKind.UndefinedKeyword));
+  const lease = program.useType(
+    'InputLease',
+    hasInputs(program)
+      ? typeRef(program.inputsType)
+      : f.createKeywordTypeNode(ts.SyntaxKind.UndefinedKeyword)
+  );
   const members: ts.TypeElement[] = [signature(plan.lease, lease)];
   for (const { binding } of program.ir.fields) {
     const name = plan.members.get(binding.id)!;
     const type = fieldType(program, binding);
     // A written field holds the published value between a commit and the next render.
-    members.push(atSource(program.written.has(binding.id) ? f.createPropertySignature(undefined, key(name), undefined, type) : signature(name, type), binding.source));
+    members.push(
+      atSource(
+        program.written.has(binding.id)
+          ? f.createPropertySignature(undefined, key(name), undefined, type)
+          : signature(name, type),
+        binding.source
+      )
+    );
     const setter = plan.setters.get(binding.id);
-    if (setter !== undefined) members.push(signature(setter, f.createFunctionTypeNode(undefined, [param('value', type)], f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword))));
+    if (setter !== undefined)
+      members.push(
+        signature(
+          setter,
+          f.createFunctionTypeNode(
+            undefined,
+            [param('value', type)],
+            f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword)
+          )
+        )
+      );
   }
-  return [f.createInterfaceDeclaration(undefined, plan.instanceType, undefined, undefined, members)];
+  if (program.taskKeys.size) members.push(signature(plan.tasks, typeRef(program.tasksType)));
+  return [
+    f.createInterfaceDeclaration(undefined, plan.instanceType, undefined, undefined, members),
+  ];
 }
 
 /** Reads of the published view: inputs from the lease snapshot, fields from the instance. */
@@ -99,17 +167,32 @@ function segmentHost(plan: HostPlan): SegmentHost {
   const field = (id: string) => member(self(), plan.members.get(id)!);
   return {
     field,
-    notifies: id => plan.setters.has(id),
+    notifies: (id) => plan.setters.has(id),
     write(id, value) {
       const statements = [f.createExpressionStatement(f.createAssignment(field(id), value))];
       const setter = plan.setters.get(id);
-      if (setter !== undefined) statements.push(f.createExpressionStatement(call(member(self(), setter), ts.isIdentifier(value) ? value : field(id))));
+      if (setter !== undefined)
+        statements.push(
+          f.createExpressionStatement(
+            call(member(self(), setter), ts.isIdentifier(value) ? value : field(id))
+          )
+        );
       return statements;
     },
     emit(signal, value) {
       const listener = member(id('$inputs'), program.callbacks.get(signal)!);
       return [f.createReturnStatement(call(program.use('sendSignal'), listener, value))];
     },
+    // Each effect of a group reads the listener that is current when its turn comes.
+    // A listener prop is optional.
+    orderedSignal: (signal, value) =>
+      f.createCallChain(
+        member(id('$inputs'), program.callbacks.get(signal)!),
+        f.createToken(ts.SyntaxKind.QuestionDotToken),
+        undefined,
+        [value]
+      ),
+    taskGroup: (name) => member(member(self(), plan.tasks), name),
   };
 }
 
@@ -118,7 +201,9 @@ function segmentHost(plan: HostPlan): SegmentHost {
 export function hostActions(plan: HostPlan): ts.Statement[] {
   const host = segmentHost(plan);
   const lease = member(self(), plan.lease);
-  return Array.from(plan.segments, ([fn, segment]) => declareSegmentAction(plan.program, fn, segment, host, plan.instanceType, lease));
+  return Array.from(plan.segments, ([fn, segment]) =>
+    declareSegmentAction(plan.program, fn, segment, host, plan.instanceType, lease)
+  );
 }
 
 function dispatch(plan: HostPlan, fn: string, args: ts.Expression[]): ts.Expression {
@@ -137,7 +222,11 @@ function nativeClick(plan: HostPlan, { activate, disabled }: ElementView): ts.Ar
     if (guard.inputs) body.push(constDecl('$inputs', readLease(plan)));
     body.push(f.createIfStatement(invoke(guard, [], published(plan)), f.createReturnStatement()));
   }
-  body.push(f.createExpressionStatement(call(program.use('observeNativeAction'), dispatch(plan, activate!, []))));
+  body.push(
+    f.createExpressionStatement(
+      call(program.use('observeNativeAction'), dispatch(plan, activate!, []))
+    )
+  );
   return arrow([], block(body));
 }
 
@@ -147,21 +236,46 @@ function handle(plan: HostPlan, view: ts.Expression): ts.Statement[] {
   for (const { name, fn } of program.ir.projections) {
     const projection = program.functions.get(fn)!;
     // Reading the lease also rejects a released instance.
-    const body: ts.Statement[] = [projection.inputs ? constDecl('$inputs', readLease(plan)) : f.createExpressionStatement(readLease(plan))];
+    const body: ts.Statement[] = [
+      projection.inputs
+        ? constDecl('$inputs', readLease(plan))
+        : f.createExpressionStatement(readLease(plan)),
+    ];
     body.push(f.createReturnStatement(invoke(projection, [], published(plan))));
     members.push(f.createGetAccessorDeclaration(undefined, key(name), [], undefined, block(body)));
   }
   for (const { name, fn } of program.ir.actions) {
     const params = publicParameters(program, program.functions.get(fn)!.fn.params);
-    const args = params.map(p => p.name as ts.Identifier);
-    members.push(f.createMethodDeclaration(undefined, undefined, key(name), undefined, undefined, params, undefined, block([f.createReturnStatement(dispatch(plan, fn, args))])));
+    const args = params.map((p) => p.name as ts.Identifier);
+    members.push(
+      f.createMethodDeclaration(
+        undefined,
+        undefined,
+        key(name),
+        undefined,
+        undefined,
+        params,
+        undefined,
+        block([f.createReturnStatement(dispatch(plan, fn, args))])
+      )
+    );
   }
-  const handleType = f.createUnionTypeNode([typeRef(program.handleType), f.createLiteralTypeNode(f.createNull())]);
+  const handleType = f.createUnionTypeNode([
+    typeRef(program.handleType),
+    f.createLiteralTypeNode(f.createNull()),
+  ]);
   const held = f.createCallExpression(program.use('useRef'), [handleType], [f.createNull()]);
   const frozen = call(member(id('Object'), 'freeze'), object(members));
-  const once = f.createBinaryExpression(member(id('$handle'), 'current'), ts.SyntaxKind.QuestionQuestionEqualsToken, frozen);
+  const once = f.createBinaryExpression(
+    member(id('$handle'), 'current'),
+    ts.SyntaxKind.QuestionQuestionEqualsToken,
+    frozen
+  );
   const dependencies = f.createArrayLiteralExpression([id('$owner'), self()]);
-  const retained = call(program.use('useRetainedHandle'), id('$owner'), id('$ref'), arrow([], once), dependencies, view);
+  const args = [id('$owner'), id('$ref'), arrow([], once), dependencies, view];
+  // An instance with tasks keeps its view while a hidden tree holds it.
+  if (program.taskKeys.size) args.push(f.createTrue());
+  const retained = call(program.use('useRetainedHandle'), ...args);
   return [constDecl('$handle', held), f.createReturnStatement(retained)];
 }
 
@@ -172,11 +286,26 @@ export function hostComponent(plan: HostPlan): ts.Statement[] {
   const inputs = hasInputs(program) ? id('$inputs') : id('undefined');
   if (hasInputs(program)) {
     const candidate = program.fixed.length
-      ? call(program.use('useFixedInputs'), id('$props'), id(program.readInputs), id(program.checkFixed))
+      ? call(
+          program.use('useFixedInputs'),
+          id('$props'),
+          id(program.readInputs),
+          id(program.checkFixed)
+        )
       : call(id(program.readInputs), id('$props'));
     statements.push(constDecl('$inputs', candidate));
   }
-  statements.push(constDecl('$owner', call(program.use(program.hasHandle ? 'useRetainedInputs' : 'usePublishedInputs'), inputs)));
+  statements.push(
+    constDecl(
+      '$owner',
+      call(
+        program.use(
+          program.hasHandle || program.taskKeys.size ? 'useRetainedInputs' : 'usePublishedInputs'
+        ),
+        inputs
+      )
+    )
+  );
   // Each render reads React's state. An initializer reads props and earlier fields.
   const names = program.names.scope();
   const locals = new Map<string, string>();
@@ -186,7 +315,8 @@ export function hostComponent(plan: HostPlan): ts.Statement[] {
       return prop ? member(inputs, prop.name) : id(locals.get(dep)!);
     },
   };
-  const held = (name: string, local: string) => name === local ? f.createShorthandPropertyAssignment(local) : property(name, id(local));
+  const held = (name: string, local: string) =>
+    name === local ? f.createShorthandPropertyAssignment(local) : property(name, id(local));
   const initial: ts.ObjectLiteralElementLike[] = [property(plan.lease, id('$owner'))];
   for (const { binding, init } of ir.fields) {
     const value = arrow([], invoke(program.functions.get(init)!, [], environment));
@@ -200,14 +330,48 @@ export function hostComponent(plan: HostPlan): ts.Statement[] {
       elements.push(f.createBindingElement(undefined, undefined, setLocal));
       initial.push(held(setter, setLocal));
     }
-    statements.push(atSource(constDecl(f.createArrayBindingPattern(elements), call(program.use('useState'), value)), binding.source));
+    statements.push(
+      atSource(
+        constDecl(f.createArrayBindingPattern(elements), call(program.use('useState'), value)),
+        binding.source
+      )
+    );
   }
+  // A task group runs after this record exists, so its steps can name the record.
+  if (program.taskKeys.size)
+    initial.push(property(plan.tasks, nativeTaskGroups(program, segmentHost(plan), id('$owner'))));
   statements.push(firstState('$self', program, object(initial), typeRef(plan.instanceType)));
+  if (program.taskKeys.size) {
+    const retire = retireNativeTasks(program, member(self(), plan.tasks));
+    statements.push(
+      firstState('$retireTasks', program, arrow([], block(retire))),
+      f.createExpressionStatement(call(program.use('useTaskLifetime'), id('$retireTasks')))
+    );
+  }
+  if (ir.created.length) {
+    const created = ir.created.map((fn) =>
+      f.createExpressionStatement(call(program.use('observeNativeAction'), dispatch(plan, fn, [])))
+    );
+    statements.push(
+      f.createExpressionStatement(
+        call(program.use('useCreatedActions'), id('$owner'), arrow([], block(created)))
+      )
+    );
+  }
   const view = output(program, ir.view, environment, {
-    click: element => nativeClick(plan, element),
-    dispatch: fns => [observeEach(program, fns.map(fn => dispatch(plan, fn, [])))],
+    click: (element) => nativeClick(plan, element),
+    dispatch: (fns) => [
+      observeEach(
+        program,
+        fns.map((fn) => dispatch(plan, fn, []))
+      ),
+    ],
   });
   if (program.hasHandle) statements.push(...handle(plan, view));
+  else if (program.taskKeys.size)
+    statements.push(
+      f.createReturnStatement(call(program.use('useRetainedView'), id('$owner'), view))
+    );
   else statements.push(f.createReturnStatement(view));
   return declareComponent(program, statements);
 }

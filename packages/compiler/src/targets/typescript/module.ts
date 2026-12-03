@@ -6,6 +6,7 @@ import type { ComponentBody, ComponentIR, SourceSpan } from '../component-ir.ts'
 import type { EsmExternBindings } from '../extern-bindings.ts';
 import { reject, unsupportedHostName } from '../validation/diagnostic.ts';
 import { requireOwnedPointerDown } from './events.ts';
+import { nativeTaskCovers } from './native-tasks.ts';
 import { TsProgram } from './program.ts';
 import { TsUnit, type TsHost } from './unit.ts';
 
@@ -80,11 +81,7 @@ export function emitSegmentModule(
         if (fn.phase !== 'task') continue;
         const task = facts.behaviors.get(fn.binding.id);
         if (!task) continue;
-        if (
-          task.emits ||
-          task.schedulesTasks ||
-          fn.blocks.some((block) => block.instructions.some((op) => op.kind === 'invoke'))
-        )
+        if (!nativeTaskCovers(fn, task))
           refuseLowering(
             target.name,
             body,

@@ -1,8 +1,32 @@
 // React's support surface. Dispatch, outcomes and value readers are the same for
 // every JavaScript host and live one level up.
-export { HostValueError, missingInput, numberFromBits, omittedInput, ownMember, presentInput, readBool, readCallback, readNumber, readObject, readText, readTokens, readUnit, sameTokens, type InputPresence } from '../values.ts';
+export {
+  HostValueError,
+  missingInput,
+  numberFromBits,
+  omittedInput,
+  ownMember,
+  presentInput,
+  readBool,
+  readCallback,
+  readNumber,
+  readObject,
+  readText,
+  readTokens,
+  readUnit,
+  sameTokens,
+  type InputPresence,
+} from '../values.ts';
 export { InputRejectionContext, useFixedInputs } from './inputs.ts';
-export { MissingProviderError, createNativeContext, useContextSnapshot, useProvidedContext, useRequiredContext, type ContextValue, type NativeContext } from './context.ts';
+export {
+  MissingProviderError,
+  createNativeContext,
+  useContextSnapshot,
+  useProvidedContext,
+  useRequiredContext,
+  type ContextValue,
+  type NativeContext,
+} from './context.ts';
 export { usePublishedInputs } from './lifetime.ts';
 export { checkTaskResult, observeNativeTask } from '../task.ts';
 export {
@@ -16,6 +40,7 @@ export {
   observeNativeAction,
   observeNativeActions,
   sendSignal,
+  sendSignals,
   type ActionDispatch,
   type ActionResult,
   type ActionSource,
