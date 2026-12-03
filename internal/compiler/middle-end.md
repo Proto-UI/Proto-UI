@@ -144,6 +144,8 @@ A synchronous watcher on a consumer's handle runs at each write, so it could rea
 
 A custom element has no Context, so Web Components uses the community `context-request` event protocol. A consumer dispatches a request at each connection, so a move finds its new provider. The nearest provider answers with a function that reads its current value, and a write that value reads tells each subscriber to patch. Until a provider answers, the read raises `MissingProviderError`.
 
+A value provided from a consumed one publishes when that one changes. An element that fails before its view is built gives up its subscriptions when it is removed.
+
 React host state reads Context through React's own `createContext`, which already resolves the nearest provider through a portal. A provider hands down a frame from `useProvidedContext`, and the frame's `getSnapshot` reads the instance record, so a consumer's handle, listener and action see what the provider's action published before React renders.
 
 The consumer subscribes with `useContextSnapshot`, and `useRequiredContext` raises `MissingProviderError` for a missing provider. A component with a task that reads inputs while it consumes Context keeps the general lowering.

@@ -8,7 +8,11 @@ import { build } from 'esbuild';
 import { chromium } from 'playwright-core';
 import ts from 'typescript';
 import { emitWebComponents } from '@proto.ui/compiler/targets/web-components';
-import { authoredContextNoteSource, authoredContextSource } from './fixtures/authoring-source.mjs';
+import {
+  authoredContextNoteSource,
+  authoredContextRelaySource,
+  authoredContextSource,
+} from './fixtures/authoring-source.mjs';
 
 const compiler = fileURLToPath(new URL('../', import.meta.url));
 
@@ -25,6 +29,9 @@ test('custom elements hand Context down through context-request events and read 
   const note = authoredContextNoteSource();
   assert.equal(note.status, 'produced', JSON.stringify(note.diagnostics));
   await writeFile(path.join(directory, 'NoteOwner.ts'), emitWebComponents(note.component));
+  const relay = authoredContextRelaySource();
+  assert.equal(relay.status, 'produced', JSON.stringify(relay.diagnostics));
+  await writeFile(path.join(directory, 'RelayOwner.ts'), emitWebComponents(relay.component));
   const app = path.join(directory, 'context-client.ts');
   await copyFile(new URL('./consumers/web-components/context-client.ts.in', import.meta.url), app);
   const diagnostics = ts.getPreEmitDiagnostics(
@@ -63,6 +70,7 @@ test('custom elements hand Context down through context-request events and read 
     updated: 'first / second',
     before: 'a..a',
     noted: 'b..b',
+    relayed: ['[first]', '[second]'],
     unconnected: 'missing-provider',
     missingProvider: { code: 'missing-provider', debugName: 'level' },
   });

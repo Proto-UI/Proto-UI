@@ -1,11 +1,15 @@
 import { MissingProviderError } from '@proto.ui/compiler/support/context';
 import { LevelOwner, LevelReader } from './LevelOwner.ts';
 import { NoteOwner, NoteReader } from './NoteOwner.ts';
+import { LabelReader, LevelRelay, RelayOwner } from './RelayOwner.ts';
 
 customElements.define('proto-level-owner', LevelOwner);
 customElements.define('proto-level-reader', LevelReader);
 customElements.define('proto-note-owner', NoteOwner);
 customElements.define('proto-note-reader', NoteReader);
+customElements.define('proto-relay-owner', RelayOwner);
+customElements.define('proto-level-relay', LevelRelay);
+customElements.define('proto-label-reader', LabelReader);
 
 const app = document.getElementById('app')!;
 const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
@@ -35,6 +39,16 @@ async function trace() {
   await settle();
   const noted = noteReader.textContent;
 
+  // A provider that reads what its element consumes publishes when that changes.
+  const relay = new RelayOwner();
+  app.append(relay);
+  await settle();
+  const label = relay.querySelector('proto-label-reader')!;
+  const relayed = [label.textContent];
+  relay.select('second');
+  await settle();
+  relayed.push(label.textContent);
+
   // Before it connects, and without a provider, a read raises the contract's error.
   let unconnected: unknown;
   try {
@@ -54,7 +68,17 @@ async function trace() {
     missing instanceof MissingProviderError
       ? { code: missing.code, debugName: missing.debugName }
       : String(missing);
-  return { rendered, current, initial, updated, before, noted, unconnected, missingProvider };
+  return {
+    rendered,
+    current,
+    initial,
+    updated,
+    before,
+    noted,
+    relayed,
+    unconnected,
+    missingProvider,
+  };
 }
 
 declare global {

@@ -457,6 +457,13 @@ function readInputs(plan: ElementPlan): ts.Expression {
   return hasLease(plan) ? call(member(secret('owner'), 'read')) : invokeSecret('read');
 }
 
+/** Whether a behavior reads a prop. A consumed Context value is read from its
+ * provider, not from the inputs, so an element without props has no `#read`. */
+function readsProps(plan: ElementPlan, fn: string): boolean {
+  const { program } = plan;
+  return [...program.functions.get(fn)!.captures].some((binding) => program.props.has(binding));
+}
+
 /** State starts on first need, which only a component with state has. */
 function create(plan: ElementPlan): ts.Statement[] {
   return plan.program.ir.fields.length ? [statement(invokeSecret('create'))] : [];
@@ -540,6 +547,8 @@ function request(plan: ElementPlan): ts.Statement[] {
       block([
         statement(f.createAssignment(secret(read), id('read'))),
         statement(invokeSecret('invalidate')),
+        // A value this element provides from the one it consumes changes with it.
+        ...publish(plan, binding.id),
       ])
     );
     statements.push(leave(source));
@@ -998,7 +1007,7 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
   for (const { name, key, fn } of plan.provided) {
     const projection = program.functions.get(fn)!;
     const body = [...create(plan)];
-    if (projection.inputs) body.push(constDecl('$inputs', readInputs(plan)));
+    if (readsProps(plan, fn)) body.push(constDecl('$inputs', readInputs(plan)));
     body.push(f.createReturnStatement(invoke(projection, [], environment)));
     const provider = f.createNewExpression(program.use('ElementProvider'), undefined, [
       self(),
@@ -1213,7 +1222,7 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
     );
   }
 
-  const readsInitialInputs = ir.fields.some(({ init }) => program.functions.get(init)!.inputs);
+  const readsInitialInputs = ir.fields.some(({ init }) => readsProps(plan, init));
   const readsRenderInputs =
     snapshot &&
     (ir.projections.length !== 0 ||
@@ -1321,11 +1330,12 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
       ...activate,
     ])
   );
+  const subscriptions = Array.from(plan.consumed.values(), ({ source }) => leave(source));
   const release = [
     ...(tasks ? [constDecl('$tasks', secret('tasks'))] : []),
     ...(lease ? [statement(call(member(secret('owner'), 'release')))] : []),
     ...(trackRetirement ? [statement(f.createAssignment(secret('retired'), f.createTrue()))] : []),
-    ...Array.from(plan.consumed.values(), ({ source }) => leave(source)),
+    ...subscriptions,
     ...(activation
       ? [
           statement(
@@ -1364,9 +1374,12 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
   // A same-turn move preserves the owner. A superseded checkpoint cannot retire a later disconnect.
   members.push(
     method('disconnectedCallback', [], voidType(), [
+      // A connect that failed before its view was built holds only its subscriptions.
       f.createIfStatement(
         f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, secret(mounted.root)),
-        f.createReturnStatement()
+        subscriptions.length
+          ? block([...subscriptions, f.createReturnStatement()])
+          : f.createReturnStatement()
       ),
       constDecl(
         'version',
