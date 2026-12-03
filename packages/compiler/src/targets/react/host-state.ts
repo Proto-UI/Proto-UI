@@ -26,7 +26,7 @@ import {
   retireNativeTasks,
 } from '../typescript/native-tasks.ts';
 import { declareSegmentAction, type SegmentHost } from '../typescript/segments.ts';
-import type { TsProgram } from '../typescript/program.ts';
+import { origin, type TsProgram } from '../typescript/program.ts';
 import { hasInputs, publicParameters } from './surface.ts';
 
 /**
@@ -60,10 +60,11 @@ export function planHost(
 ): HostPlan | undefined {
   const { ir } = program;
   if (!segments || !program.dispatchers.size) return undefined;
-  if (ir.consumes.length || ir.provides.length) return undefined;
   // A task prints here when its steps only read and write state, as on the other hosts.
   for (const fn of program.taskKeys.keys()) {
     const task = program.functions.get(fn)!;
+    // A task step's view holds the props alone, so Context stays with the general lowering.
+    if (program.contexts.size && task.inputs) return undefined;
     if (!nativeTaskCovers(task.fn, { emits: task.emits, schedulesTasks: task.tasks }))
       return undefined;
   }
@@ -80,6 +81,7 @@ export function planHost(
       .filter((binding) => binding.role !== 'activate')
       .map((binding) => binding.fn),
     ...ir.projections.map((projection) => projection.fn),
+    ...ir.provides.map((provider) => provider.fn),
   ];
   for (const fn of roots) for (const dep of program.functions.get(fn)!.captures) rendered.add(dep);
   const names = new Names();
@@ -112,7 +114,7 @@ export function hostStorage(plan: HostPlan): ts.Statement[] {
   const { program } = plan;
   const lease = program.useType(
     'InputLease',
-    hasInputs(program)
+    hasInputs(program) || program.contexts.size
       ? typeRef(program.inputsType)
       : f.createKeywordTypeNode(ts.SyntaxKind.UndefinedKeyword)
   );
@@ -155,9 +157,18 @@ function published(plan: HostPlan): Environment {
     inputs: id('$inputs'),
     read(binding) {
       const prop = program.props.get(binding);
-      return prop ? member(id('$inputs'), prop.name) : member(self(), plan.members.get(binding)!);
+      if (prop) return member(program.hostInputs(id('$inputs')), prop.name);
+      return consumed(program, binding) ?? member(self(), plan.members.get(binding)!);
     },
   };
+}
+
+/** A published read of a consumed Context value: the provider's current value,
+ * through the source this instance last committed. */
+function consumed(program: TsProgram, binding: string): ts.Expression | undefined {
+  const context = program.contexts.get(binding);
+  if (context === undefined) return undefined;
+  return call(member(member(id('$inputs'), context.sourceName), 'getSnapshot'));
 }
 
 /** React's terms for a segment: the record holds what was published, and React's
@@ -167,6 +178,10 @@ function segmentHost(plan: HostPlan): SegmentHost {
   const field = (id: string) => member(self(), plan.members.get(id)!);
   return {
     field,
+    ...(program.contexts.size && {
+      props: program.hostInputs(id('$inputs')),
+      input: (binding: string) => consumed(program, binding),
+    }),
     notifies: (id) => plan.setters.has(id),
     write(id, value) {
       const statements = [f.createExpressionStatement(f.createAssignment(field(id), value))];
@@ -180,14 +195,14 @@ function segmentHost(plan: HostPlan): SegmentHost {
       return statements;
     },
     emit(signal, value) {
-      const listener = member(id('$inputs'), program.callbacks.get(signal)!);
+      const listener = member(program.hostInputs(id('$inputs')), program.callbacks.get(signal)!);
       return [f.createReturnStatement(call(program.use('sendSignal'), listener, value))];
     },
     // Each effect of a group reads the listener that is current when its turn comes.
     // A listener prop is optional.
     orderedSignal: (signal, value) =>
       f.createCallChain(
-        member(id('$inputs'), program.callbacks.get(signal)!),
+        member(program.hostInputs(id('$inputs')), program.callbacks.get(signal)!),
         f.createToken(ts.SyntaxKind.QuestionDotToken),
         undefined,
         [value]
@@ -283,7 +298,10 @@ export function hostComponent(plan: HostPlan): ts.Statement[] {
   const { program } = plan;
   const { ir } = program;
   const statements: ts.Statement[] = [];
-  const inputs = hasInputs(program) ? id('$inputs') : id('undefined');
+  const contexts = program.contexts.size !== 0;
+  // With Context the published inputs also hold each consumed source, as `host` beside them.
+  const checked = id(contexts ? '$checked' : '$inputs');
+  const inputs = hasInputs(program) || contexts ? id('$inputs') : id('undefined');
   if (hasInputs(program)) {
     const candidate = program.fixed.length
       ? call(
@@ -293,7 +311,34 @@ export function hostComponent(plan: HostPlan): ts.Statement[] {
           id(program.checkFixed)
         )
       : call(id(program.readInputs), id('$props'));
-    statements.push(constDecl('$inputs', candidate));
+    statements.push(constDecl(checked.text, candidate));
+  }
+  // React resolves the nearest provider in the logical tree, through a portal too.
+  const rendered = new Set<string>();
+  for (const fn of [
+    ...program.viewBindings.filter((b) => b.role !== 'activate').map((b) => b.fn),
+    ...ir.projections.map((p) => p.fn),
+    ...ir.provides.map((p) => p.fn),
+    ...ir.fields.map((field) => field.init),
+  ])
+    for (const dep of program.functions.get(fn)!.captures) rendered.add(dep);
+  for (const { binding, key: channel, sourceName, valueName } of program.contexts.values()) {
+    const source = call(program.use('useRequiredContext'), id(channel), origin(binding));
+    statements.push(atSource(constDecl(sourceName, source), binding.source));
+    const snapshot = call(program.use('useContextSnapshot'), id(sourceName));
+    statements.push(
+      rendered.has(binding.id)
+        ? constDecl(valueName, snapshot)
+        : f.createExpressionStatement(snapshot)
+    );
+  }
+  if (contexts) {
+    const members: ts.ObjectLiteralElementLike[] = hasInputs(program)
+      ? [property('host', checked)]
+      : [];
+    for (const { sourceName } of program.contexts.values())
+      members.push(f.createShorthandPropertyAssignment(sourceName));
+    statements.push(constDecl('$inputs', object(members)));
   }
   statements.push(
     constDecl(
@@ -312,7 +357,9 @@ export function hostComponent(plan: HostPlan): ts.Statement[] {
   const environment: Environment = {
     read(dep) {
       const prop = program.props.get(dep);
-      return prop ? member(inputs, prop.name) : id(locals.get(dep)!);
+      if (prop) return member(checked, prop.name);
+      const context = program.contexts.get(dep);
+      return id(context ? context.valueName : locals.get(dep)!);
     },
   };
   const held = (name: string, local: string) =>
@@ -358,7 +405,7 @@ export function hostComponent(plan: HostPlan): ts.Statement[] {
       )
     );
   }
-  const view = output(program, ir.view, environment, {
+  let view = output(program, ir.view, environment, {
     click: (element) => nativeClick(plan, element),
     dispatch: (fns) => [
       observeEach(
@@ -367,6 +414,27 @@ export function hostComponent(plan: HostPlan): ts.Statement[] {
       ),
     ],
   });
+  // A provider hands down this render's value, and a fresh read through the record.
+  const providers = ir.provides.map((provider) => {
+    const channel = program.unit.keys.get(provider.key)!.name;
+    const projection = program.functions.get(provider.fn)!;
+    const frame = call(
+      program.use('useProvidedContext'),
+      id(channel),
+      invoke(projection, [], environment),
+      arrow([], invoke(projection, [], published(plan)))
+    );
+    const source = names.take(`provide_${channel}`);
+    statements.push(atSource(constDecl(source, frame), provider.source));
+    return { channel, source };
+  });
+  for (const { channel, source } of providers.reverse())
+    view = call(
+      program.use('createElement'),
+      member(id(channel), 'Provider'),
+      object([property('value', id(source))]),
+      view
+    );
   if (program.hasHandle) statements.push(...handle(plan, view));
   else if (program.taskKeys.size)
     statements.push(
