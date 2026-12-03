@@ -1,0 +1,9 @@
+import Vue, { type CreateElement } from 'vue';
+import { LevelTaskOwner } from './LevelTaskOwner';
+import { traceContextTask } from './context-task-trace';
+
+const app = new Vue({
+  render: (h: CreateElement) => h(LevelTaskOwner, { ref: 'owner' }),
+}).$mount(document.getElementById('app')!.appendChild(document.createElement('div')));
+const owner = app.$refs.owner as InstanceType<typeof LevelTaskOwner>;
+void traceContextTask(app.$el, (next) => owner.handle.select(next));

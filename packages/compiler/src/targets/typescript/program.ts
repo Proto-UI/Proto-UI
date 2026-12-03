@@ -69,7 +69,7 @@ export class TsProgram {
   readonly props: Map<string, InputBinding>;
   readonly contexts = new Map<
     string,
-    { binding: Binding; key: string; sourceName: string; valueName: string }
+    { binding: Binding; key: string; sourceName: string; valueName: string; viewKey: string }
   >();
   readonly viewBindings: readonly ViewBinding[];
   readonly fields = new Map<string, Binding>();
@@ -110,12 +110,14 @@ export class TsProgram {
     for (const task of ir.tasks) this.taskKeys.set(task.fn, taskNames.take(task.fn));
     this.props = new Map(ir.props.map((b) => [b.id, b]));
     this.viewBindings = viewBindings(ir.view);
+    const contextKeys = new Names();
     for (const { binding, key } of ir.consumes) {
       this.contexts.set(binding.id, {
         binding,
         key: unit.keys.get(key)!.name,
         sourceName: this.names.take(`source_${binding.name}`),
         valueName: this.names.take(`context_${binding.name}`),
+        viewKey: contextKeys.take(binding.name),
       });
     }
     const fieldNames = new Names();
