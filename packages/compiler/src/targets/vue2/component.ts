@@ -627,9 +627,12 @@ function component(plan: OptionsPlan): ts.Statement[] {
   ];
   for (const { binding, init } of ir.fields) {
     const local = names.take(binding.name);
-    data.push(
-      atSource(constDecl(local, invoke(program.functions.get(init)!, [], initial)), binding.source)
+    // The field's own type: an annotation alone would narrow a union to its initial member.
+    const value = f.createAsExpression(
+      invoke(program.functions.get(init)!, [], initial),
+      program.data.type(binding.type)
     );
+    data.push(atSource(constDecl(local, value), binding.source));
     locals.set(binding.id, local);
     const cell = plan.cells.get(binding.id);
     if (cell) {
