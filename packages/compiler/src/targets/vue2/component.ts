@@ -39,11 +39,16 @@ import {
 } from '../typescript/surface.ts';
 import type { TsHost } from '../typescript/unit.ts';
 import {
+  cellRecord,
+  cellTypes,
   inputsType,
+  planCells,
   propOptions,
   publicTypes,
+  publishCells,
   vuePropName,
   type StyleType,
+  type VueCell,
 } from '../vue/common.ts';
 
 const HOST: TsHost = {
@@ -182,8 +187,10 @@ const HOST: TsHost = {
 export interface OptionsPlan {
   readonly program: TsProgram;
   readonly segments: ReadonlyMap<string, ResolvedSegment>;
-  /** Instance member of each field and of each action entry. */
+  /** Instance member of each field that is held on its own and of each action entry. */
   readonly members: ReadonlyMap<string, string>;
+  /** The publication cell of each field that is held in one, as one data property of a frozen record. */
+  readonly cells: ReadonlyMap<string, VueCell>;
   readonly owner: string;
   readonly tasks: string;
   readonly viewActive?: string;
@@ -191,7 +198,8 @@ export interface OptionsPlan {
 
 function planOptions(
   program: TsProgram,
-  segments: ReadonlyMap<string, ResolvedSegment>
+  segments: ReadonlyMap<string, ResolvedSegment>,
+  grouped: readonly (readonly string[])[]
 ): OptionsPlan {
   const { ir } = program;
   const inputs = new Set([
@@ -217,8 +225,9 @@ function planOptions(
   for (const fn of segments.keys())
     if (!members.has(fn))
       members.set(fn, instanceName(names.take(program.functions.get(fn)!.name)));
+  const inCell = new Set(grouped.flat());
   for (const { binding } of ir.fields)
-    members.set(binding.id, instanceName(names.take(binding.name)));
+    if (!inCell.has(binding.id)) members.set(binding.id, instanceName(names.take(binding.name)));
   return {
     program,
     segments,
@@ -230,6 +239,7 @@ function planOptions(
       program.ir.connections?.length
         ? names.take('viewActive')
         : undefined,
+    cells: planCells(program, grouped, names),
   };
 }
 
@@ -240,9 +250,15 @@ const statement = (expression: ts.Expression) => f.createExpressionStatement(exp
 const styleObject: StyleType = () => typeRef('Partial', typeRef('CSSStyleDeclaration'));
 
 /** Vue 2's primitive setter uses ===, which would drop a +0/-0 transition.
- * Only written numeric fields need a frozen carrier in native reactive data. */
+ * Only written numeric fields need a frozen carrier in native reactive data.
+ * A field of a publication cell needs none: its commit compares the field
+ * itself and stores a new record, which always notifies. */
 function numericCell(plan: OptionsPlan, field: string): boolean {
-  return plan.program.written.has(field) && plan.program.fields.get(field)!.type === 'number';
+  return (
+    !plan.cells.has(field) &&
+    plan.program.written.has(field) &&
+    plan.program.fields.get(field)!.type === 'number'
+  );
 }
 
 function fieldValue(
@@ -250,6 +266,8 @@ function fieldValue(
   field: string,
   instance: () => ts.Expression = self
 ): ts.Expression {
+  const cell = plan.cells.get(field);
+  if (cell) return member(member(instance(), cell.member), plan.program.fieldKeys.get(field)!);
   const value = member(instance(), plan.members.get(field)!);
   return numericCell(plan, field) ? member(value, 'value') : value;
 }
@@ -287,6 +305,18 @@ function segmentHost(plan: OptionsPlan): SegmentHost {
         f.createIfStatement(changed, statement(f.createAssignment(target, cell))),
       ];
     },
+    // A sync watcher runs inside a data write, so a cell changes in one write.
+    ...(plan.cells.size && {
+      publish: (writes, single, within) =>
+        publishCells(
+          plan.program,
+          plan.cells,
+          (cell) => member(self(), cell.member),
+          writes,
+          single,
+          within
+        ),
+    }),
     // Vue reports a listener's failure through its own error handler.
     emit(signal, value) {
       return [statement(notify(signal, value)), f.createReturnStatement()];
@@ -525,6 +555,18 @@ function component(plan: OptionsPlan): ts.Statement[] {
       atSource(constDecl(local, invoke(program.functions.get(init)!, [], initial)), binding.source)
     );
     locals.set(binding.id, local);
+    const cell = plan.cells.get(binding.id);
+    if (cell) {
+      // The record exists once its last field has its initial value.
+      if (cell.fields.every((field) => locals.has(field))) {
+        const record = cellRecord(
+          program,
+          cell.fields.map((field) => ({ field, value: id(locals.get(field)!) }))
+        );
+        held.push(property(cell.member, f.createAsExpression(record, typeRef(cell.type))));
+      }
+      continue;
+    }
     const name = plan.members.get(binding.id)!;
     held.push(
       numericCell(plan, binding.id)
@@ -685,6 +727,7 @@ function printOptions(plan: OptionsPlan): ts.Statement[] {
     ...(hasInputs(program) || program.ir.projections.length
       ? inputsType(program, styleObject, false)
       : []),
+    ...cellTypes(program, plan.cells),
     // An inline behavior prints at its uses, and every action is a method.
     ...nativeTaskDeclarations(program),
     ...Array.from(program.functions.values())
@@ -702,5 +745,5 @@ export const VUE2: SegmentTarget = {
     (ir.controlled?.length ?? 0) > 1
       ? 'it pairs more than one controlled prop, and Vue 2 has a single model option'
       : undefined,
-  print: (program, segments) => printOptions(planOptions(program, segments)),
+  print: (program, segments, cells) => printOptions(planOptions(program, segments, cells)),
 };
