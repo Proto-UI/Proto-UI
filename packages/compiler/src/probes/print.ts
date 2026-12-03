@@ -75,17 +75,26 @@ export type Callee =
   | { readonly call: (args: readonly string[]) => string; readonly type: ValueType };
 
 export interface Environment {
-  /** A prop, a field or a capture, by binding ID. */
+  /** A prop, a field, a capture or a consumed Context, by binding ID. */
   read(id: string): string;
   typeOf(id: string): ValueType;
   behavior(fn: string): Callee;
 }
+
+export type PreparedPostCommitEffect =
+  | { readonly kind: 'emit'; readonly signal: string; readonly value?: string }
+  | { readonly kind: 'start'; readonly task: string; readonly args: readonly string[] }
+  | { readonly kind: 'cancel'; readonly task: string };
 
 /** What a host does where a resolved segment publishes, delivers and leaves. */
 export interface Terms {
   /** Publish these fields in order. */
   publish(writes: readonly { readonly field: string; readonly value: string }[]): string[];
   emit(signal: string, value: string): string[];
+  postCommit?(
+    writes: readonly { readonly field: string; readonly value: string }[],
+    effects: readonly PreparedPostCommitEffect[]
+  ): string[];
   fail(reason: string): string[];
   /** Leave a value behavior with its result, or a segment as committed. */
   leave(value?: string): string[];
@@ -94,7 +103,7 @@ export interface Terms {
 }
 
 type AnyStatement = Statement | SegmentStatement;
-interface TypedLocal {
+export interface TypedLocal {
   readonly printed: Printed;
   readonly type: ValueType;
 }
@@ -106,7 +115,14 @@ interface Evaluated {
 function leaves(list: readonly AnyStatement[]): boolean {
   const last = list.at(-1);
   if (!last) return false;
-  if (last.kind === 'return' || last.kind === 'fail' || last.kind === 'emit') return true;
+  if (
+    last.kind === 'return' ||
+    last.kind === 'fail' ||
+    last.kind === 'emit' ||
+    last.kind === 'post-commit'
+  ) {
+    return true;
+  }
   if (last.kind === 'if') return leaves(last.then) && leaves(last.else);
   if (last.kind === 'presence') return leaves(last.present) && leaves(last.omitted);
   return last.kind === 'match' && last.cases.every((arm) => leaves(arm.body));
@@ -230,6 +246,7 @@ export class Printer {
       case 'prop':
       case 'state':
       case 'capture':
+      case 'context':
         return {
           printed: atom(this.#environment.read(value.id)),
           type: this.#environment.typeOf(value.id),
@@ -331,8 +348,12 @@ export class Printer {
         return this.#eval(callee.inline, bound, source);
       }
       default:
-        return this.refuse(`a ${value.kind} value`, source);
+        return this.refuse(`a ${(value as { readonly kind: string }).kind} value`, source);
     }
+  }
+
+  eval(value: Value, locals: ReadonlyMap<string, TypedLocal>, source: SourceSpan): Evaluated {
+    return this.#eval(value, locals, source);
   }
 
   value(value: Value, locals: ReadonlyMap<string, TypedLocal>, source: SourceSpan): string {
@@ -383,6 +404,39 @@ export class Printer {
         case 'emit':
           out.push(...terms.emit(item.target, text(item.value)));
           break;
+        case 'post-commit': {
+          if (!terms.postCommit) return this.refuse('a post-commit statement', item.source);
+          const effects: PreparedPostCommitEffect[] = [];
+          for (const effect of item.effects) {
+            if (effect.kind === 'emit') {
+              const evaluated = this.#eval(effect.value, locals, effect.source);
+              if (evaluated.type === 'unit') {
+                out.push(`${evaluated.printed.text};`);
+                effects.push({ kind: 'emit', signal: effect.target });
+              } else {
+                const payload = names.take('payload');
+                out.push(this.dialect.local(payload, evaluated.printed.text));
+                effects.push({ kind: 'emit', signal: effect.target, value: payload });
+              }
+            } else if (effect.kind === 'start') {
+              const args = effect.args.map((arg) => {
+                const argName = names.take('arg');
+                out.push(this.dialect.local(argName, this.value(arg, locals, effect.source)));
+                return argName;
+              });
+              effects.push({ kind: 'start', task: effect.task, args });
+            } else {
+              effects.push({ kind: 'cancel', task: effect.task });
+            }
+          }
+          out.push(
+            ...terms.postCommit(
+              item.fields.map((field) => ({ field, value: staged.get(field)! })),
+              effects
+            )
+          );
+          break;
+        }
         case 'if': {
           out.push(`if (${text(item.condition)}) {`, ...nested(item.then));
           let rest = item.else;
@@ -471,7 +525,7 @@ export interface SegmentHost {
   fieldName(id: string): string;
   typeOf(id: string): ValueType;
   behavior(fn: string): Callee;
-  /** A prop, or a capture, which no segment writes. */
+  /** A prop, a capture, or a consumed Context, which no segment writes. */
   input(id: string): string | undefined;
   readonly terms: Terms;
 }
