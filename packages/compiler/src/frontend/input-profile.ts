@@ -54,10 +54,11 @@ function mapsAuthoring(pattern: string): boolean {
   const star = pattern.indexOf('*');
   // TypeScript path keys can contain one wildcard. An existing mapping also
   // owns a failed resolution; adding a more specific fallback would hide it.
-  // A catch-all such as `*` maps the application's own modules and owns nothing here.
+  // The bare catch-all `*` is the exception: it maps the application's own modules, every
+  // import matches it, and it would leave no project with the compiler's declarations.
   return (
     star >= 0 &&
-    pattern.startsWith('@proto.ui/') &&
+    pattern !== '*' &&
     star === pattern.lastIndexOf('*') &&
     authoring.length >= pattern.length - 1 &&
     authoring.startsWith(pattern.slice(0, star)) &&

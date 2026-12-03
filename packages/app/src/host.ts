@@ -1,4 +1,5 @@
 import { spawn, spawnSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -27,38 +28,76 @@ const POLL_MS = 25;
 /** Linux lists processes as files. Elsewhere `ps` and a null signal answer instead. */
 const listed = existsSync('/proc/self/stat');
 
-/** The state letter and the parent of a listed process, or nothing when it is gone. */
-function stat(pid: number | string): { state: string; parent: number } | undefined {
+interface Listed {
+  state: string;
+  parent: number;
+  session: number;
+}
+
+/** The state letter, the parent and the session of a listed process, or nothing when it
+ * is gone. */
+function stat(pid: number | string): Listed | undefined {
   try {
-    // Both follow the command name, which can hold spaces and brackets itself.
+    // They follow the command name, which can hold spaces and brackets itself.
     const text = readFileSync(`/proc/${pid}/stat`, 'utf8');
-    const [state, parent] = text.slice(text.lastIndexOf(')') + 2).split(' ');
-    return { state: state!, parent: Number(parent) };
+    const [state, parent, , session] = text.slice(text.lastIndexOf(')') + 2).split(' ');
+    return { state: state!, parent: Number(parent), session: Number(session) };
   } catch {
     return undefined;
   }
 }
 
-/** `pid` and every process that descends from it. */
-function family(pid: number): number[] {
+function ps(...args: string[]): string[] {
+  return (spawnSync('ps', args, { encoding: 'utf8' }).stdout ?? '').split('\n');
+}
+
+/** The host's processes that are there now: every process that descends from `shell`,
+ * while it runs, and every process whose environment holds `mark`. The mark finds the ones a shell left
+ * behind when it ended first, which no longer lead back to it. A process in another
+ * session than this one is left out: the host detached it, as a development server
+ * detaches the browser it opens, and what a host detaches is the host's to end. */
+function family(shell: number | undefined, mark: string): number[] {
   const children = new Map<number, number[]>();
-  const add = (child: number, parent: number) =>
-    children.set(parent, [...(children.get(parent) ?? []), child]);
+  const sessions = new Map<number, number>();
+  const found = shell === undefined ? [] : [shell];
+  const add = (pid: number, parent: number, session: number) => {
+    children.set(parent, [...(children.get(parent) ?? []), pid]);
+    sessions.set(pid, session);
+  };
   if (listed) {
     for (const name of readdirSync('/proc')) {
-      const parent = /^\d+$/.test(name) ? stat(name)?.parent : undefined;
-      if (parent) add(Number(name), parent);
+      const entry = /^\d+$/.test(name) ? stat(name) : undefined;
+      if (entry) add(Number(name), entry.parent, entry.session);
     }
   } else {
-    const all = spawnSync('ps', ['-A', '-o', 'pid=,ppid='], { encoding: 'utf8' }).stdout ?? '';
-    for (const line of all.split('\n')) {
-      const [child, parent] = line.trim().split(/\s+/).map(Number);
-      if (child && parent) add(child, parent);
+    for (const line of ps('-A', '-o', 'pid=,ppid=,sess=')) {
+      const [pid, parent, session] = line.trim().split(/\s+/);
+      // Some systems print the session as an address. Only equality matters here.
+      if (pid && parent && session) add(Number(pid), Number(parent), parseInt(session, 16));
     }
   }
-  const found = [pid];
   for (const parent of found) found.push(...(children.get(parent) ?? []));
-  return found;
+  const own = sessions.get(process.pid);
+  const marked = (pid: number): boolean => {
+    try {
+      return readFileSync(`/proc/${pid}/environ`, 'utf8').includes(mark);
+    } catch {
+      return false;
+    }
+  };
+  const known = new Set(found);
+  if (listed) {
+    for (const [pid, session] of sessions) {
+      if (session === own && !known.has(pid) && marked(pid)) found.push(pid);
+    }
+  } else {
+    // `e` prints each process's environment after its command.
+    for (const line of ps('axeww', '-o', 'pid=,command=')) {
+      const pid = Number.parseInt(line, 10);
+      if (pid && !known.has(pid) && line.includes(mark)) found.push(pid);
+    }
+  }
+  return found.filter((pid) => pid !== process.pid && sessions.get(pid) === own);
 }
 
 /** Signal each process and return the ones that were there to take it. */
@@ -89,6 +128,9 @@ export function startHost(command: string, root: string, grace = STOP_GRACE_MS):
   env[key] = [path.join(root, 'node_modules', '.bin'), env[key]]
     .filter(Boolean)
     .join(path.delimiter);
+  // Every process the host starts inherits this, so a later look finds them by it.
+  env.PUI_HOST = randomUUID();
+  const mark = `PUI_HOST=${env.PUI_HOST}`;
   const child = spawn(command, { cwd: root, env, shell: true, stdio: 'inherit' });
   const ended = new Promise<HostEnd>((resolve) => {
     child.once('error', () => resolve({ status: 127, signal: null }));
@@ -98,16 +140,18 @@ export function startHost(command: string, root: string, grace = STOP_GRACE_MS):
   let hurried = false;
   let stopped: Promise<void> | undefined;
   const stop = async (): Promise<void> => {
-    // A shell that has ended no longer leads to the processes it started.
-    if (child.pid === undefined || child.exitCode !== null || child.signalCode !== null) return;
+    if (child.pid === undefined) return;
     if (process.platform === 'win32') {
-      child.kill();
+      if (child.exitCode === null && child.signalCode === null) child.kill();
       await ended;
       return;
     }
     // The shell stands between this process and the command, and the command may have
-    // children of its own. A signal to the shell alone would leave them running.
-    let left = signal(family(child.pid), 'SIGTERM');
+    // children of its own. A signal to the shell alone would leave them running. A shell
+    // that has already ended, as after an interrupt typed in the terminal, can have left
+    // some behind as well.
+    const shell = child.exitCode === null && child.signalCode === null ? child.pid : undefined;
+    let left = signal(family(shell, mark), 'SIGTERM');
     const patience = Date.now() + grace;
     while ((left = running(left)).length && !hurried && Date.now() < patience) {
       await delay(POLL_MS);

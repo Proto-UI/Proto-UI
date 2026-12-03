@@ -250,13 +250,21 @@ test('pui dev ends every process of its host when it alone is asked to stop, and
   // A host that serves until it ends, so that a request tells whether it still runs.
   writeFileSync(
     path.join(root, 'host.mjs'),
-    `import { createServer } from 'node:http';
+    `import { spawn } from 'node:child_process';
+import { createServer } from 'node:http';
 const [mode] = process.argv.slice(2);
 if (mode === 'exit') process.exit(Number(process.env.STATUS));
 if (mode === 'stay') process.on('SIGTERM', () => console.log('asked'));
-createServer((request, response) => response.end('up')).listen(0, '127.0.0.1', function () {
-  console.log('up http://127.0.0.1:' + this.address().port);
-});
+if (mode === 'deaf') process.on('SIGINT', () => {});
+// A wrapper ends at an interrupt, and the server it started does not.
+if (mode === 'wrap') {
+  spawn(process.execPath, ['host.mjs', 'deaf'], { stdio: 'inherit' });
+  console.log('wrapper ' + process.pid);
+} else {
+  createServer((request, response) => response.end('up')).listen(0, '127.0.0.1', function () {
+    console.log('up http://127.0.0.1:' + this.address().port);
+  });
+}
 `
   );
   const config = path.join(root, 'proto.config.ts');
@@ -270,12 +278,18 @@ createServer((request, response) => response.end('up')).listen(0, '127.0.0.1', f
     ['node host.mjs | cat', 'SIGTERM'],
     ['true && node host.mjs stay', 'SIGINT', 'SIGINT'],
     ['node host.mjs', 'SIGHUP'],
+    // An interrupt typed in the terminal ends the command, and a server that ignores it
+    // stays behind and no longer leads back to the command. Here the command alone is
+    // interrupted, so that it has certainly ended when \`pui dev\` looks for its processes.
+    ['node host.mjs wrap', 'WRAPPER'],
   ]) {
     host(command);
     const run = startDev(root, first);
     const url = await run.printed(/^up (\S+)$/m);
     assert.equal(await (await fetch(url)).text(), 'up');
-    run.dev.kill(signals[0]);
+    if (signals[0] === 'WRAPPER') {
+      process.kill(Number(await run.printed(/^wrapper (\d+)$/m)), 'SIGINT');
+    } else run.dev.kill(signals[0]);
     if (signals[1]) {
       await run.printed(/^(asked)$/m);
       run.dev.kill(signals[1]);
