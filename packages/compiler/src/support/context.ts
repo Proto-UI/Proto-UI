@@ -24,3 +24,11 @@ export function requireProvider<Source>(
   if (source === undefined) throw new MissingProviderError({ debugName }, origin);
   return source;
 }
+
+/** What a consumer holds where its host found no provider: a read that raises.
+ * For a host that resolves providers before any code of the consumer runs. */
+export function missingProvider(debugName: string, origin: string): () => never {
+  return () => {
+    throw new MissingProviderError({ debugName }, origin);
+  };
+}

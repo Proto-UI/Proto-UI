@@ -48,7 +48,7 @@ The 0.4 compiler starts from its own language definition and lowers authored pro
 
 **Why each registration stays its own connection.** `C-EVENT-0005` makes equal registrations distinct. A host that takes one handler per event, such as a React prop, runs every registered action in order and then reports every failure, as separate listeners would; Vue's listener arrays and a custom element's separate listeners do this natively.
 
-**Why a Vue provider hands down a function.** Vue's `provide` and `inject` already find the nearest provider in the component tree, through a `Teleport` too, and its reactivity already follows whatever a function reads. A function that reads the provider's state therefore gives a consumer the current value and its updates with nothing between them. A provided ref would need a watcher to keep it current, and a store with subscriptions is the runtime this work removes. Vue answers a missing provider with `undefined`, where the contract requires an error, so one support function raises it.
+**Why a Vue provider hands down a function.** Vue's `provide` and `inject` already find the nearest provider in the component tree, through a `Teleport` too, and its reactivity already follows whatever a function reads. A function that reads the provider's state therefore gives a consumer the current value and its updates with nothing between them. A provided ref would need a watcher to keep it current, and a store with subscriptions is the runtime this work removes. Vue answers a missing provider with `undefined`, where the contract requires an error, so one support function per Vue version raises it.
 
 ## Rejected Alternatives
 
