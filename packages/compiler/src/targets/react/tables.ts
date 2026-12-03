@@ -99,6 +99,7 @@ const hostLocals = [
   '$outcome',
   '$group',
   '$afterCommit',
+  '$effect',
 ];
 
 export const REACT: TsHost = {

@@ -20,6 +20,11 @@ import {
 } from '../typescript/ast.ts';
 import { invoke, type Environment } from '../typescript/behavior.ts';
 import { declareComponent, firstState, observeEach, output } from './component.ts';
+import {
+  nativeTaskCovers,
+  nativeTaskGroups,
+  retireNativeTasks,
+} from '../typescript/native-tasks.ts';
 import { declareSegmentAction, type SegmentHost } from '../typescript/segments.ts';
 import type { TsProgram } from '../typescript/program.ts';
 import { hasInputs, publicParameters } from './surface.ts';
@@ -41,6 +46,8 @@ export interface HostPlan {
   readonly members: ReadonlyMap<string, string>;
   /** Instance member that sets the React state of a written field the view reads. */
   readonly setters: ReadonlyMap<string, string>;
+  /** Instance member that holds the task groups. */
+  readonly tasks: string;
 }
 
 const self = () => id('$self');
@@ -53,19 +60,18 @@ export function planHost(
 ): HostPlan | undefined {
   const { ir } = program;
   if (!segments || !program.dispatchers.size) return undefined;
-  if (ir.tasks.length || ir.consumes.length || ir.provides.length || ir.created.length)
-    return undefined;
+  if (ir.consumes.length || ir.provides.length) return undefined;
+  // A task prints here when its steps only read and write state, as on the other hosts.
+  for (const fn of program.taskKeys.keys()) {
+    const task = program.functions.get(fn)!;
+    if (!nativeTaskCovers(task.fn, { emits: task.emits, schedulesTasks: task.tasks }))
+      return undefined;
+  }
   const resolved = new Map<string, ResolvedSegment>();
   for (const fn of program.dispatchers.keys()) {
     const segment = segments.get(fn);
-    // A group of ordered effects prints here too. One that starts or cancels a task does
-    // not: a component with tasks is not planned on host state yet.
-    if (
-      !segment ||
-      segment.kind === 'blocked' ||
-      (segment.kind === 'ordered-effects' && segment.taskEffects)
-    )
-      return undefined;
+    // A group of ordered effects prints here too, with the tasks it starts or cancels.
+    if (!segment || segment.kind === 'blocked') return undefined;
     resolved.set(fn, segment.segment);
   }
   const rendered = new Set<string>();
@@ -93,6 +99,7 @@ export function planHost(
     setters,
     instanceType: program.names.take(`${program.component}Instance`),
     lease: names.take('inputs'),
+    tasks: names.take('tasks'),
   };
 }
 
@@ -135,6 +142,7 @@ export function hostStorage(plan: HostPlan): ts.Statement[] {
         )
       );
   }
+  if (program.taskKeys.size) members.push(signature(plan.tasks, typeRef(program.tasksType)));
   return [
     f.createInterfaceDeclaration(undefined, plan.instanceType, undefined, undefined, members),
   ];
@@ -184,6 +192,7 @@ function segmentHost(plan: HostPlan): SegmentHost {
         undefined,
         [value]
       ),
+    taskGroup: (name) => member(member(self(), plan.tasks), name),
   };
 }
 
@@ -263,14 +272,10 @@ function handle(plan: HostPlan, view: ts.Expression): ts.Statement[] {
     frozen
   );
   const dependencies = f.createArrayLiteralExpression([id('$owner'), self()]);
-  const retained = call(
-    program.use('useRetainedHandle'),
-    id('$owner'),
-    id('$ref'),
-    arrow([], once),
-    dependencies,
-    view
-  );
+  const args = [id('$owner'), id('$ref'), arrow([], once), dependencies, view];
+  // An instance with tasks keeps its view while a hidden tree holds it.
+  if (program.taskKeys.size) args.push(f.createTrue());
+  const retained = call(program.use('useRetainedHandle'), ...args);
   return [constDecl('$handle', held), f.createReturnStatement(retained)];
 }
 
@@ -293,7 +298,12 @@ export function hostComponent(plan: HostPlan): ts.Statement[] {
   statements.push(
     constDecl(
       '$owner',
-      call(program.use(program.hasHandle ? 'useRetainedInputs' : 'usePublishedInputs'), inputs)
+      call(
+        program.use(
+          program.hasHandle || program.taskKeys.size ? 'useRetainedInputs' : 'usePublishedInputs'
+        ),
+        inputs
+      )
     )
   );
   // Each render reads React's state. An initializer reads props and earlier fields.
@@ -327,7 +337,27 @@ export function hostComponent(plan: HostPlan): ts.Statement[] {
       )
     );
   }
+  // A task group runs after this record exists, so its steps can name the record.
+  if (program.taskKeys.size)
+    initial.push(property(plan.tasks, nativeTaskGroups(program, segmentHost(plan), id('$owner'))));
   statements.push(firstState('$self', program, object(initial), typeRef(plan.instanceType)));
+  if (program.taskKeys.size) {
+    const retire = retireNativeTasks(program, member(self(), plan.tasks));
+    statements.push(
+      firstState('$retireTasks', program, arrow([], block(retire))),
+      f.createExpressionStatement(call(program.use('useTaskLifetime'), id('$retireTasks')))
+    );
+  }
+  if (ir.created.length) {
+    const created = ir.created.map((fn) =>
+      f.createExpressionStatement(call(program.use('observeNativeAction'), dispatch(plan, fn, [])))
+    );
+    statements.push(
+      f.createExpressionStatement(
+        call(program.use('useCreatedActions'), id('$owner'), arrow([], block(created)))
+      )
+    );
+  }
   const view = output(program, ir.view, environment, {
     click: (element) => nativeClick(plan, element),
     dispatch: (fns) => [
@@ -338,6 +368,10 @@ export function hostComponent(plan: HostPlan): ts.Statement[] {
     ],
   });
   if (program.hasHandle) statements.push(...handle(plan, view));
+  else if (program.taskKeys.size)
+    statements.push(
+      f.createReturnStatement(call(program.use('useRetainedView'), id('$owner'), view))
+    );
   else statements.push(f.createReturnStatement(view));
   return declareComponent(program, statements);
 }
