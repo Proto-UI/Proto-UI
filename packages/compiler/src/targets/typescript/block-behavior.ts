@@ -83,12 +83,20 @@ export function emitBehavior(
     const view = (name: string) => member(id('$view'), name);
     const draft = nativeFields ? undefined : view('draft');
     const fields = plan.writes && draft ? member(draft, 'current') : view('fields');
+    const read = fieldsAndProps(program, view('inputs'), fields);
     environment = {
-      ...fieldsAndProps(program, view('inputs'), fields),
+      ...read,
       draft,
       signals: view('signals'),
       ...(tasks && { tasks: view('tasks') }),
     };
+    // A native step reads each Context value the host read for this resume.
+    if (nativeFields) {
+      environment.read = (binding) => {
+        const consumed = program.contexts.get(binding);
+        return consumed ? member(view('contexts'), consumed.viewKey) : read.read(binding);
+      };
+    }
   } else if (fn.phase === 'action') {
     const fields = plan.writes ? member(id('$draft'), 'current') : id('$fields');
     environment = {

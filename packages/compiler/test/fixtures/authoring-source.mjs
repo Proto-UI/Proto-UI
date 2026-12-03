@@ -160,3 +160,11 @@ export function authoredContextRelaySource() {
     'default'
   );
 }
+
+export function authoredContextTaskSource() {
+  return compileSource(
+    new URL('./authoring-context-task/owner.proto.ts.txt', import.meta.url),
+    'LevelTaskOwner',
+    'default'
+  );
+}

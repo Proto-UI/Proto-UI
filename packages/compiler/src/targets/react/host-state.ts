@@ -63,8 +63,6 @@ export function planHost(
   // A task prints here when its steps only read and write state, as on the other hosts.
   for (const fn of program.taskKeys.keys()) {
     const task = program.functions.get(fn)!;
-    // A task step's view holds the props alone, so Context stays with the general lowering.
-    if (program.contexts.size && task.inputs) return undefined;
     if (!nativeTaskCovers(task.fn, { emits: task.emits, schedulesTasks: task.tasks }))
       return undefined;
   }
@@ -379,7 +377,15 @@ export function hostComponent(plan: HostPlan): ts.Statement[] {
     }
     statements.push(
       atSource(
-        constDecl(f.createArrayBindingPattern(elements), call(program.use('useState'), value)),
+        // The field's own type, so a union is not narrowed to its initial member.
+        constDecl(
+          f.createArrayBindingPattern(elements),
+          f.createCallExpression(
+            program.use('useState'),
+            [program.data.type(binding.type)],
+            [value]
+          )
+        ),
         binding.source
       )
     );
