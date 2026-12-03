@@ -95,7 +95,9 @@ function fromFrontend(diagnostic: ProtoDiagnostic): UnitDiagnostic {
   };
 }
 
-function closurePaths(closure: ProtoSourceClosure): Pick<Compilation, 'inputs' | 'dependencies'> {
+function closurePaths(
+  closure: Pick<ProtoSourceClosure, 'rootNames' | 'files' | 'resolutionFiles' | 'resolutionProbes'>
+): Pick<Compilation, 'inputs' | 'dependencies'> {
   const inputs = new Set<string>(closure.rootNames);
   const dependencies = new Map<string, Seen>();
   const at = (file: string): Seen => {
@@ -112,7 +114,8 @@ function closurePaths(closure: ProtoSourceClosure): Pick<Compilation, 'inputs' |
   return { inputs: [...inputs], dependencies };
 }
 
-/** Without a Program there is no closure: the source and the configurations above it decide. */
+/** Without a Program there is no closure: the source and the configurations above it decide,
+ * until a project error names what its lookup read. */
 function fallbackPaths(project: Project, unit: Unit): Pick<Compilation, 'inputs' | 'dependencies'> {
   const dependencies = [unit.source];
   if (project.tsconfig) dependencies.push(project.tsconfig);
@@ -158,7 +161,14 @@ export async function compileUnit(project: Project, unit: Unit): Promise<Compila
   } catch (error) {
     if (error instanceof ProtoProjectError) {
       return {
-        ...paths,
+        // The configurations that were read, wherever `extends` led, decide when the
+        // project is whole again.
+        ...closurePaths({
+          rootNames: [unit.source],
+          files: [],
+          resolutionFiles: error.resolutionFiles,
+          resolutionProbes: error.resolutionProbes,
+        }),
         ok: false,
         failure: 'configuration',
         diagnostics: [{ code: 'project', category: 'configuration', message: error.message }],

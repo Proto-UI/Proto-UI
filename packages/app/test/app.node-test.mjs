@@ -384,7 +384,7 @@ test('a removed unit loses its recorded output, in watch and in build, and a fil
   assert.deepEqual(generated(), ['.pui-outputs.json', 'Extra.ts', 'badge.ts', 'notes.ts']);
 });
 
-test('pui dev stays up with nothing to watch and after a failing unit, builds the unit once it is fixed and exits 0 on SIGINT', async (t) => {
+test('pui dev stays up with nothing to watch and after a failing unit, builds the unit once it or an inherited tsconfig is fixed and exits 0 on SIGINT', async (t) => {
   /** `pui dev` as a process: its output line by line, and its exit status after SIGINT. */
   const dev = (root) => {
     const lines = inbox();
@@ -428,7 +428,12 @@ test('pui dev stays up with nothing to watch and after a failing unit, builds th
 
   // This project has no src directory yet. Its first source arrives with the directory.
   const statement = 'const next = !run.get(active);';
-  const { root, put, read } = createProject(t, `{ target: 'react' }`, {});
+  // Its tsconfig extends a file one directory above the root, as in a monorepo.
+  const base = '{ "compilerOptions": { "strict": true } }\n';
+  const { root, put, read } = createProject(t, `{ target: 'react' }`, {
+    'tsconfig.json': '{ "extends": "../tsconfig.base.json" }\n',
+    '../tsconfig.base.json': base,
+  });
   const running = dev(root);
   await running.line('ready  watching 0 units');
 
@@ -441,6 +446,13 @@ test('pui dev stays up with nothing to watch and after a failing unit, builds th
     read('src/generated/Toggle.ts'),
     emitReact(produce(root, 'src/prototypes/toggle.proto.ts'))
   );
+
+  // A broken base fails the project before the compiler has a source closure. The base is
+  // still what the unit waits for.
+  put('../tsconfig.base.json', base.replace('"strict": true', '"module": "nonsense"'));
+  await running.line('failed src/prototypes/toggle.proto.ts');
+  put('../tsconfig.base.json', base);
+  await running.line('built  src/prototypes/toggle.proto.ts -> src/generated/Toggle.ts');
   assert.equal(await running.stop(), 0);
 });
 

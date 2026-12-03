@@ -1,14 +1,19 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
-import type { ProtoProgramOptions } from './types.ts';
+import type { ProtoClosureFile, ProtoProgramOptions, ProtoResolutionProbe } from './types.ts';
 
 const authoring = '@proto.ui/core/authoring';
 export const AUTHORING_DECLARATIONS = fileURLToPath(
   new URL('../../prelude/authoring.d.ts', import.meta.url)
 );
 
-export class ProtoProjectError extends Error {}
+/** The project configuration cannot be used. The lists hold what its lookup read and probed
+ * before it failed, as a source closure does: a change at one of those paths can repair it. */
+export class ProtoProjectError extends Error {
+  resolutionFiles: Omit<ProtoClosureFile, 'role'>[] = [];
+  resolutionProbes: ProtoResolutionProbe[] = [];
+}
 
 function selectProject(
   roots: readonly string[],

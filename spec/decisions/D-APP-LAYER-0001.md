@@ -26,7 +26,7 @@ Proto UI ships an application layer, package `@proto.ui/app` with the command `p
 
 **Why a write is one rename and is skipped for equal bytes.** A host's file watcher then fires only for a real change and never reads half a file. This is what lets the host's own hot reload serve as the reload channel.
 
-**Why watch follows the source closure.** The compiler reports every file a unit was compiled from and every lookup that found nothing. Using that list recompiles a unit when a helper, a configuration or a newly created file changes its result, and leaves the other units alone. A rule derived from import syntax would miss configuration and resolution changes.
+**Why watch follows the source closure.** The compiler reports every file a unit was compiled from and every lookup that found nothing. Using that list recompiles a unit when a helper, a configuration or a newly created file changes its result, and leaves the other units alone. A rule derived from import syntax would miss configuration and resolution changes. A project whose configuration cannot be used fails before there is a closure, so the compiler's project error carries the files its lookup read and the lookups it made. The unit depends on those and is rebuilt when a tsconfig reached through `extends` is repaired.
 
 **Why each unit has its own compiler Program.** A unit's closure and its failure stay its own: one broken source does not make the other units unavailable. The price is that the shared declarations are parsed once per unit.
 
