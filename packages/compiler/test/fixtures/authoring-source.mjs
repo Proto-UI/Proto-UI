@@ -45,6 +45,14 @@ export function authoredContextCommitSource() {
   );
 }
 
+export function authoredContextNoteSource() {
+  return compileSource(
+    new URL('./authoring-context-note/owner.proto.ts.txt', import.meta.url),
+    'NoteOwner',
+    'default'
+  );
+}
+
 export function authoredKeyedTaskSource() {
   return compileSource(
     new URL('./authoring-keyed-tasks/owner.proto.ts.txt', import.meta.url),
