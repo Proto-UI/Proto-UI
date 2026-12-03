@@ -561,7 +561,7 @@ test('terminal signal groups retain their payloads and commit only on the succes
   );
   assert.deepEqual(group.effects[1].value, { kind: 'text', value: 'second' });
   assert.deepEqual(success.else, []);
-  for (const emit of [emitVue2, emitVue3, emitWebComponents]) {
+  for (const emit of [emitVue2, emitVue3, emitWebComponents, emitReact]) {
     const generated = emit(source);
     assert.match(generated, /return sendSignals\(/);
     assert.doesNotMatch(generated, /FieldDraft|SignalQueue/);
@@ -573,7 +573,6 @@ test('terminal signal groups retain their payloads and commit only on the succes
         error.category === 'backend-missing' && /ordered post-commit effects/.test(error.message)
     );
   }
-  assert.match(emitReact(source), /SignalQueue/);
 });
 
 test('an early return between two effects keeps delivery in the general lowering', async (t) => {
