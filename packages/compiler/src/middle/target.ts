@@ -55,6 +55,8 @@ export interface FrameworkModel {
   readonly eventNames: EventNames;
   readonly composition: 'children' | 'slots' | 'parent-element';
   readonly handle: HandleSurface;
+  /** `synchronous`: the host runs a watcher inside the write that reaches it. */
+  readonly notification: 'synchronous' | 'deferred';
 }
 
 /** What a host is. Which realization forms a printer can already consume is the
@@ -100,6 +102,7 @@ export const TARGETS: Readonly<Record<ProtoTarget, TargetDescription>> = {
       eventNames: 'onCamelCase',
       composition: 'children',
       handle: 'exposed',
+      notification: 'deferred',
     },
     realizations: {
       'local-state': native('useState'),
@@ -127,11 +130,22 @@ export const TARGETS: Readonly<Record<ProtoTarget, TargetDescription>> = {
     name: 'vue3',
     language: typescript,
     // Vue 3 matches a camelCase event to a listener spelled either way.
-    framework: { update: 'push', eventNames: 'camelCase', composition: 'slots', handle: 'exposed' },
+    framework: {
+      update: 'push',
+      eventNames: 'camelCase',
+      composition: 'slots',
+      handle: 'exposed',
+      notification: 'synchronous',
+    },
     realizations: {
       'local-state': native('shallowRef'),
       derivation: native('expression in the render function'),
-      'atomic-publication': native('scheduler flush'),
+      'atomic-publication': {
+        kind: 'translated',
+        mechanism: 'one shallowRef of a frozen record per publication cell',
+        reason:
+          'The scheduler batches renders, but a flush: "sync" watcher runs inside each ref write. Fields that publish together share one ref, so one write shows the commit whole.',
+      },
       'published-read': native('ref value'),
       'outgoing-event': native('emits'),
       'controlled-value': native('v-model'),
@@ -154,6 +168,7 @@ export const TARGETS: Readonly<Record<ProtoTarget, TargetDescription>> = {
       eventNames: 'kebab-case',
       composition: 'slots',
       handle: 'carrier-handle',
+      notification: 'synchronous',
     },
     realizations: {
       'local-state': {
@@ -163,7 +178,12 @@ export const TARGETS: Readonly<Record<ProtoTarget, TargetDescription>> = {
           'Vue 2 compares primitive assignments with ===, so a numeric cell preserves signed-zero changes.',
       },
       derivation: native('expression in the render function'),
-      'atomic-publication': native('scheduler flush'),
+      'atomic-publication': {
+        kind: 'translated',
+        mechanism: 'one data property of a frozen record per publication cell',
+        reason:
+          'The scheduler batches renders, but a sync: true watcher runs inside each data write. Fields that publish together share one property, so one write shows the commit whole.',
+      },
       'published-read': native('instance property'),
       'outgoing-event': native('$emit'),
       'controlled-value': native('model option'),
@@ -185,7 +205,13 @@ export const TARGETS: Readonly<Record<ProtoTarget, TargetDescription>> = {
   'web-components': {
     name: 'web-components',
     language: typescript,
-    framework: { update: 'push', eventNames: 'declared', composition: 'slots', handle: 'carrier' },
+    framework: {
+      update: 'push',
+      eventNames: 'declared',
+      composition: 'slots',
+      handle: 'carrier',
+      notification: 'deferred',
+    },
     realizations: {
       'local-state': {
         kind: 'translated',
@@ -228,6 +254,7 @@ export const TARGETS: Readonly<Record<ProtoTarget, TargetDescription>> = {
       eventNames: 'PascalCase',
       composition: 'parent-element',
       handle: 'exposed',
+      notification: 'deferred',
     },
     realizations: {
       'local-state': native('struct field with cx.notify'),

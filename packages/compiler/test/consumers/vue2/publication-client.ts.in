@@ -1,0 +1,25 @@
+import Vue, { type CreateElement, type WatchOptions } from 'vue';
+import { AuthoringTransition } from './AuthoringTransition';
+
+declare global {
+  interface Window {
+    publications?: string[];
+  }
+}
+
+const app = new Vue({
+  render: (h: CreateElement) =>
+    h(AuthoringTransition, { ref: 'transition', props: { appear: false } }),
+});
+app.$mount(document.querySelector('#app')!.appendChild(document.createElement('div')));
+
+const handle = () => (app.$refs.transition as InstanceType<typeof AuthoringTransition>).handle;
+const read = () => `${handle().generation}:${handle().phase}`;
+const seen = [read()];
+// A sync watcher runs inside the write that reaches it, before the action returns.
+// Vue 2 honors the option at run time and leaves it out of its option type.
+const inside: WatchOptions & { sync: boolean } = { sync: true };
+app.$watch(read, (value: string) => seen.push(value), inside);
+handle().enter();
+handle().leave();
+window.publications = seen;

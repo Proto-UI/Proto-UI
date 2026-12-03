@@ -104,6 +104,21 @@ The contract fixes what a segment lets others observe: its writes together, then
 
 A segment outside these shapes is returned as blocked with its reason. React keeps the general lowering for that component. A host without one refuses the component and prints the reason.
 
+### Publication cells
+
+A segment's writes are observed together. Where a host notifies observers after the action returns, field by field publication keeps that. Vue runs a `flush: 'sync'` watcher (`sync: true` in Vue 2) inside the write that reaches it. A parent watching two projections of a handle then saw the first write without the second, a state no action committed.
+
+The description's `notification` says which kind a host is: `synchronous` for Vue 3, Vue 2 and the Qt Quick probe, `deferred` for React, Web Components, GPUI and the Flutter probe. A deferred host gets none of what follows, and its output is unchanged.
+
+| Step | Rule |
+| --- | --- |
+| Observed fields | The fields a projection reads, directly or through a derivation. The view, a listener and a task read after the commit, so only a projection can be read inside one. |
+| Cells | Observed fields that one entry segment or task publishes together, closed over segments that share a field. A cell has two or more fields. |
+| Staging | A segment whose path writes observed fields more than once is staged, so each exit publishes at one point. |
+| Printing | A printer holds a cell as one frozen record in one `shallowRef` or `data` property. A commit stores a new record once, and only when a field changed by Proto sameness. |
+
+A field outside a cell prints as before. The record costs one allocation per commit that changes it, which is the price of one notification per commit on these hosts. A Vue 2 number inside a cell needs no value cell of its own: the commit compares the field itself, and a new record always notifies.
+
 ### Host state on React
 
 A component whose action entries all resolve prints on React's own state. Each field the view reads is one `useState`. An action is one function: it reads published inputs, publishes in place or commits its working copies, and calls the listener.
@@ -116,8 +131,8 @@ Vue 3, Vue 2.6 and Web Components have no general lowering. `emitSegmentModule` 
 
 | Host | Shell | State | Signal | Imperative surface |
 | --- | --- | --- | --- | --- |
-| Vue 3 | `defineComponent` and a render function | `shallowRef` | `emit` | `expose` |
-| Vue 2.6 | `Vue.extend` in the Options API | `data` | `$emit` | Methods and a computed `handle` |
+| Vue 3 | `defineComponent` and a render function | `shallowRef`, one per field or [cell](#publication-cells) | `emit` | `expose` |
+| Vue 2.6 | `Vue.extend` in the Options API | `data`, one property per field or cell | `$emit` | Methods and a computed `handle` |
 | Web Components | Custom element class, light DOM | Private fields | `CustomEvent` | Accessors and methods |
 
 Each of these hosts reads state where an action wrote it, so none keeps React's record. The host decides the rest.
