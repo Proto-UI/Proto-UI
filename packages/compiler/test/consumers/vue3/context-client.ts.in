@@ -1,0 +1,110 @@
+import {
+  Teleport,
+  createApp,
+  defineComponent,
+  h,
+  nextTick,
+  provide,
+  shallowRef,
+  watch,
+  type Component,
+} from 'vue';
+import { MissingProviderError } from '@proto.ui/compiler/support/context';
+import {
+  LEVEL,
+  OTHER,
+  LevelOwner,
+  LevelReader,
+  type LevelOwnerHandle,
+  type LevelReaderHandle,
+} from './LevelOwner';
+
+declare global {
+  interface Window {
+    contextTrace?: Record<string, unknown>;
+  }
+}
+
+function place(id: string): HTMLElement {
+  const element = document.body.appendChild(document.createElement('div'));
+  element.id = id;
+  return element;
+}
+const text = (selector: string) => document.querySelector(selector)?.textContent ?? null;
+
+/** Mount a root that must fail, and report what its setup threw. */
+function failure(root: Component): unknown[] {
+  const failures: unknown[] = [];
+  const app = createApp(root);
+  app.config.errorHandler = (error) => failures.push(error);
+  app.config.warnHandler = () => {};
+  app.mount(document.createElement('div'));
+  return failures.map((error) =>
+    error instanceof MissingProviderError ? [error.code, error.debugName] : String(error)
+  );
+}
+
+async function run(): Promise<Record<string, unknown>> {
+  const trace: Record<string, unknown> = {};
+
+  // The compiled owner provides two keys with one label. Its compiled child reads LEVEL.
+  const owner = shallowRef<LevelOwnerHandle | null>(null);
+  createApp(defineComponent({ setup: () => () => h(LevelOwner, { ref: owner }) })).mount(
+    place('owner')
+  );
+  await nextTick();
+  trace.initial = text('#owner span');
+  trace.select = owner.value!.select('second').status;
+  await nextTick();
+  trace.selected = text('#owner span');
+
+  // A handwritten provider uses the exported key. The reader is mounted elsewhere
+  // through a Teleport and still follows its logical ancestor.
+  const level = shallowRef('outer');
+  const reader = shallowRef<LevelReaderHandle | null>(null);
+  place('elsewhere');
+  const Provider = defineComponent({
+    setup(_props, { slots }) {
+      provide(LEVEL, () => level.value);
+      return () => slots.default?.();
+    },
+  });
+  createApp(
+    defineComponent({
+      setup: () => () =>
+        h(Provider, null, {
+          default: () => h(Teleport, { to: '#elsewhere' }, [h(LevelReader, { ref: reader })]),
+        }),
+    })
+  ).mount(place('provider'));
+  await nextTick();
+  trace.teleported = text('#elsewhere span');
+  const watched: string[] = [];
+  watch(
+    () => reader.value!.current,
+    (value) => watched.push(value),
+    { flush: 'sync' }
+  );
+  level.value = 'next';
+  // The handle reads the provider's value where it was written, before any render.
+  trace.handle = reader.value!.current;
+  trace.watched = watched;
+  await nextTick();
+  trace.followed = text('#elsewhere span');
+
+  trace.missing = failure(LevelReader);
+  // Another key with the same label is not this key.
+  trace.mislabeled = failure(
+    defineComponent({
+      setup() {
+        provide(OTHER, () => 'other');
+        return () => h(LevelReader);
+      },
+    })
+  );
+  return trace;
+}
+
+void run().then((trace) => {
+  window.contextTrace = trace;
+});

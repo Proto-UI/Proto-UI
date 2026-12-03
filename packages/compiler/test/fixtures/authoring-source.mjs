@@ -37,6 +37,14 @@ export function authoredContextSource() {
   );
 }
 
+export function authoredContextCommitSource() {
+  return compileSource(
+    new URL('./authoring-context-commit/owner.proto.ts.txt', import.meta.url),
+    'SpanOwner',
+    'default'
+  );
+}
+
 export function authoredKeyedTaskSource() {
   return compileSource(
     new URL('./authoring-keyed-tasks/owner.proto.ts.txt', import.meta.url),

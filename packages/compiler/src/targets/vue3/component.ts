@@ -31,7 +31,7 @@ import {
   NATIVE_TASK_LOCALS,
   retireNativeTasks,
 } from '../typescript/native-tasks.ts';
-import type { TsProgram } from '../typescript/program.ts';
+import { origin, type TsProgram } from '../typescript/program.ts';
 import { declareSegmentAction, type SegmentHost } from '../typescript/segments.ts';
 import {
   hasInputs,
@@ -39,7 +39,7 @@ import {
   readAppearanceInput,
   readHostInput,
 } from '../typescript/surface.ts';
-import type { TsHost } from '../typescript/unit.ts';
+import type { TsHost, TsUnit } from '../typescript/unit.ts';
 import { unsupportedHostName } from '../validation/diagnostic.ts';
 import {
   cellRecord,
@@ -60,16 +60,20 @@ const HOST: TsHost = {
   modules: {
     vue: [
       'CSSProperties',
+      'InjectionKey',
       'PropType',
       'ShallowRef',
       'defineComponent',
       'h',
+      'inject',
       'onActivated',
       'onBeforeUnmount',
       'onDeactivated',
       'onMounted',
+      'provide',
       'shallowRef',
     ],
+    '@proto.ui/compiler/support/context': ['requireProvider'],
     '@proto.ui/compiler/support/actions': [
       'ActionDispatch',
       'ActionFailure',
@@ -166,6 +170,8 @@ export interface VuePlan {
   readonly members: ReadonlyMap<string, string>;
   /** The publication cell of each field that is held in one, as one ref of a frozen record. */
   readonly cells: ReadonlyMap<string, VueCell>;
+  /** Instance member that reads each consumed Context value from its provider. */
+  readonly consumed: ReadonlyMap<string, string>;
 }
 
 const self = () => id('$self');
@@ -229,6 +235,8 @@ function planVue(
   const instanceType = program.names.take(`${program.component}Instance`);
   const lease = names.take('inputs');
   const tasks = names.take('taskGroups');
+  const consumed = new Map<string, string>();
+  for (const { binding } of program.ir.consumes) consumed.set(binding.id, names.take(binding.name));
   return {
     program,
     segments,
@@ -238,11 +246,49 @@ function planVue(
     lease,
     tasks,
     cells: planCells(program, grouped, names),
+    consumed,
   };
 }
 
 function needsInstance(plan: VuePlan): boolean {
   return plan.program.hasHandle || plan.segments.size !== 0 || plan.program.taskKeys.size !== 0;
+}
+
+/** A provider hands down a function that reads its current value. Vue tracks what
+ * the function reads, so a consumer's render follows the provider's state. */
+function providedType(
+  program: TsProgram,
+  type: Parameters<TsProgram['data']['type']>[0]
+): ts.TypeNode {
+  return f.createFunctionTypeNode(undefined, [], program.data.type(type));
+}
+
+/** One injection key per nominal Context key: a symbol, so equal labels stay apart. */
+function contextKeys(unit: TsUnit): ts.Statement[] {
+  const declarations: ts.Statement[] = [];
+  const exports: ts.ExportSpecifier[] = [];
+  for (const { key, name } of unit.keys.values()) {
+    const provided = f.createFunctionTypeNode(undefined, [], unit.data.type(key.binding.type));
+    const declared = f.createVariableDeclaration(
+      name,
+      undefined,
+      unit.useType('InjectionKey', provided),
+      call(id('Symbol'), str(key.debugName))
+    );
+    declarations.push(
+      atSource(
+        f.createVariableStatement(
+          undefined,
+          f.createVariableDeclarationList([declared], ts.NodeFlags.Const)
+        ),
+        key.binding.source
+      )
+    );
+    if (key.exportName !== undefined) exports.push(semanticExport(name, key.exportName));
+  }
+  if (exports.length)
+    declarations.push(f.createExportDeclaration(undefined, false, f.createNamedExports(exports)));
+  return declarations;
 }
 
 function leaseType(program: TsProgram): ts.TypeNode {
@@ -259,6 +305,13 @@ function instanceType(plan: VuePlan): ts.Statement[] {
   if (!needsInstance(plan)) return [];
   const members: ts.TypeElement[] = [signature(plan.lease, leaseType(program))];
   if (program.taskKeys.size) members.push(signature(plan.tasks, typeRef(program.tasksType)));
+  for (const { binding } of program.ir.consumes)
+    members.push(
+      atSource(
+        signature(plan.consumed.get(binding.id)!, providedType(program, binding.type)),
+        binding.source
+      )
+    );
   const declared = new Set<VueCell>();
   for (const { binding } of program.ir.fields) {
     const cell = plan.cells.get(binding.id);
@@ -284,6 +337,9 @@ function recordOf(holder: ts.Expression, cell: VueCell): ts.Expression {
 }
 
 function fieldOf(plan: VuePlan, holder: ts.Expression, field: string): ts.Expression {
+  // A consumed Context value is read from its provider each time.
+  const consumed = plan.consumed.get(field);
+  if (consumed !== undefined) return call(member(holder, consumed));
   const cell = plan.cells.get(field);
   if (cell) return member(recordOf(holder, cell), plan.program.fieldKeys.get(field)!);
   const held = member(holder, plan.members.get(field)!);
@@ -559,10 +615,29 @@ function component(plan: VuePlan): ts.Statement[] {
   const environment: Environment = {
     read(dep) {
       const prop = program.props.get(dep);
-      return prop ? member(id('$inputs'), prop.name) : local(dep);
+      if (prop) return member(id('$inputs'), prop.name);
+      return plan.consumed.has(dep) ? call(id(locals.get(dep)!)) : local(dep);
     },
   };
   const instance: ts.ObjectLiteralElementLike[] = [];
+  // Vue resolves the nearest provider in the logical tree, through a Teleport too.
+  for (const { binding, key: keyId } of ir.consumes) {
+    const { key, name: channel } = program.unit.keys.get(keyId)!;
+    const name = names.take(binding.name);
+    const found = call(program.use('inject'), id(channel), id('undefined'));
+    const required = call(
+      program.use('requireProvider'),
+      found,
+      str(key.debugName),
+      origin(binding)
+    );
+    setup.push(atSource(constDecl(name, required), binding.source));
+    locals.set(binding.id, name);
+    const held = plan.consumed.get(binding.id)!;
+    instance.push(
+      held === name ? f.createShorthandPropertyAssignment(name) : property(held, id(name))
+    );
+  }
   for (const { binding, init } of ir.fields) {
     const initial = invoke(program.functions.get(init)!, [], environment);
     const cell = plan.cells.get(binding.id);
@@ -663,8 +738,10 @@ function component(plan: VuePlan): ts.Statement[] {
       const projection = program.functions.get(fn)!;
       // Reading the lease also rejects a released instance.
       const read = call(member(member(self(), plan.lease), 'read'));
+      // A Context value comes from its provider, so only a prop needs the inputs.
+      const readsProps = [...projection.captures].some((dep) => program.props.has(dep));
       const body: ts.Statement[] = [
-        projection.inputs ? constDecl('$inputs', read) : f.createExpressionStatement(read),
+        readsProps ? constDecl('$inputs', read) : f.createExpressionStatement(read),
       ];
       body.push(f.createReturnStatement(invoke(projection, [], published(plan))));
       members.push(
@@ -714,6 +791,24 @@ function component(plan: VuePlan): ts.Statement[] {
         ? created[0]!
         : block(created.map((step) => f.createExpressionStatement(step)));
     setup.push(f.createExpressionStatement(call(program.use('onMounted'), arrow([], run))));
+  }
+  for (const provider of ir.provides) {
+    const projection = program.functions.get(provider.fn)!;
+    const value = invoke(projection, [], environment);
+    const read =
+      inputs && projection.inputs
+        ? arrow(
+            [],
+            block([constDecl('$inputs', call(id('$published'))), f.createReturnStatement(value)])
+          )
+        : arrow([], value);
+    const channel = program.unit.keys.get(provider.key)!.name;
+    setup.push(
+      atSource(
+        f.createExpressionStatement(call(program.use('provide'), id(channel), read)),
+        provider.source
+      )
+    );
   }
   const render: ts.Statement[] = [];
   if (inputs) render.push(constDecl('$inputs', call(id('$published'))));
@@ -802,5 +897,6 @@ export const VUE3: SegmentTarget = {
   host: HOST,
   name: 'Vue 3',
   nativeTasks: true,
+  contexts: contextKeys,
   print: (program, segments, cells) => printVue(planVue(program, segments, cells)),
 };
