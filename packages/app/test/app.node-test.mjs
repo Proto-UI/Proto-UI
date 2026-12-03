@@ -396,8 +396,10 @@ test('an output that takes a new spelling is current under the old one when the 
   assert.equal(readFileSync(wanted, 'utf8'), 'new');
 
   // The new name cannot be taken. The file stays under the old one, with the new bytes.
+  // Only a volume that tells case apart can hold a directory under the other spelling.
   rmSync(wanted);
   writeFileSync(held, 'old');
+  if (existsSync(wanted)) return;
   mkdirSync(path.join(wanted, 'occupied'), { recursive: true });
   await assert.rejects(publish(wanted, 'newer', held));
   assert.deepEqual(readdirSync(directory).sort(), ['Badge.ts', 'badge.ts']);
