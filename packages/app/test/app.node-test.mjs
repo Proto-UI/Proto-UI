@@ -72,13 +72,15 @@ function createProject(t, manifest, sources) {
     mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
     renameSync(staged, path.join(root, file));
   };
-  put(
-    'proto.config.ts',
-    `import { defineConfig } from '@proto.ui/app';\n\nexport default defineConfig(${manifest});\n`
-  );
+  const configure = (value) =>
+    put(
+      'proto.config.ts',
+      `import { defineConfig } from '@proto.ui/app';\n\nexport default defineConfig(${value});\n`
+    );
+  configure(manifest);
   for (const [file, text] of Object.entries(sources)) put(file, text);
   const read = (file) => readFileSync(path.join(root, file), 'utf8');
-  return { root, put, read, at: (file) => path.join(root, file) };
+  return { root, put, configure, read, at: (file) => path.join(root, file) };
 }
 
 function produce(root, file, options = {}) {
@@ -313,7 +315,7 @@ test('watch recompiles only the unit whose closure changed, keeps its output thr
 
 test('a removed unit loses its recorded output, in watch and in build, and a file the tool did not write is neither replaced nor deleted', async (t) => {
   const handwritten = 'export const handwritten = true;\n';
-  const { root, put, read, at } = createProject(t, `{ target: 'react' }`, {
+  const { root, put, configure, read, at } = createProject(t, `{ target: 'react' }`, {
     'src/prototypes/badge.proto.ts': badge,
     'src/generated/notes.ts': handwritten,
     'src/generated/Toggle.ts': handwritten,
@@ -359,9 +361,30 @@ test('a removed unit loses its recorded output, in watch and in build, and a fil
     ],
   });
   assert.deepEqual(generated(), ['Extra.ts', 'notes.ts']);
+
+  // Where the volume tells case apart, badge.ts is not the recorded Badge.ts: a file
+  // written by hand under that name is not the tool's either.
+  put('src/prototypes/badge.proto.ts', badge);
+  assert.equal((await build(await loadProject(root))).ok, true);
+  configure(
+    `{ target: 'react', components: [{ source: 'src/prototypes/badge.proto.ts', name: 'badge' }] }`
+  );
+  if (!existsSync(at('src/generated/badge.ts'))) {
+    put('src/generated/badge.ts', handwritten);
+    const kept = await build(await loadProject(root));
+    assert.match(
+      kept.units[0].diagnostics[0].message,
+      /^src\/generated\/badge\.ts exists and \.pui-outputs\.json does not list it/
+    );
+    assert.equal(read('src/generated/badge.ts'), handwritten);
+    rmSync(at('src/generated/badge.ts'));
+  }
+  // The unit's own file takes the new spelling, whether the volume holds one file or two.
+  assert.equal((await build(await loadProject(root))).ok, true);
+  assert.deepEqual(generated(), ['.pui-outputs.json', 'Extra.ts', 'badge.ts', 'notes.ts']);
 });
 
-test('pui dev stays up with nothing to watch and after a failing unit, builds the unit once it is fixed and exits 0 on SIGINT', async (t) => {
+test('pui dev stays up with nothing to watch and after a failing unit, builds the unit once it or an inherited tsconfig is fixed and exits 0 on SIGINT', async (t) => {
   /** `pui dev` as a process: its output line by line, and its exit status after SIGINT. */
   const dev = (root) => {
     const lines = inbox();
@@ -405,7 +428,12 @@ test('pui dev stays up with nothing to watch and after a failing unit, builds th
 
   // This project has no src directory yet. Its first source arrives with the directory.
   const statement = 'const next = !run.get(active);';
-  const { root, put, read } = createProject(t, `{ target: 'react' }`, {});
+  // Its tsconfig extends a file one directory above the root, as in a monorepo.
+  const base = '{ "compilerOptions": { "strict": true } }\n';
+  const { root, put, read } = createProject(t, `{ target: 'react' }`, {
+    'tsconfig.json': '{ "extends": "../tsconfig.base.json" }\n',
+    '../tsconfig.base.json': base,
+  });
   const running = dev(root);
   await running.line('ready  watching 0 units');
 
@@ -418,6 +446,13 @@ test('pui dev stays up with nothing to watch and after a failing unit, builds th
     read('src/generated/Toggle.ts'),
     emitReact(produce(root, 'src/prototypes/toggle.proto.ts'))
   );
+
+  // A broken base fails the project before the compiler has a source closure. The base is
+  // still what the unit waits for.
+  put('../tsconfig.base.json', base.replace('"strict": true', '"module": "nonsense"'));
+  await running.line('failed src/prototypes/toggle.proto.ts');
+  put('../tsconfig.base.json', base);
+  await running.line('built  src/prototypes/toggle.proto.ts -> src/generated/Toggle.ts');
   assert.equal(await running.stop(), 0);
 });
 
@@ -483,8 +518,10 @@ test('a source root that is not a directory is a configuration error, not an emp
   assert.match(result.stderr, /Cannot read source directory/);
 });
 
-test('a failed output deletion stays recorded so a later build can retry it', async (t) => {
-  const { root, at } = createProject(t, `{ target: 'react' }`, { 'src/badge.proto.ts': badge });
+test('a failed output deletion stays recorded so a later build can retry it, and a watch that could not write the record writes it with its next batch', async (t) => {
+  const { root, put, at } = createProject(t, `{ target: 'react' }`, {
+    'src/badge.proto.ts': badge,
+  });
   assert.equal((await build(await loadProject(root))).ok, true);
   rmSync(at('src/badge.proto.ts'));
   rmSync(at('src/generated/Badge.ts'));
@@ -502,10 +539,27 @@ test('a failed output deletion stays recorded so a later build can retry it', as
     { source: at('src/badge.proto.ts'), output: at('src/generated/Badge.ts') },
   ]);
   assert.equal(existsSync(at('src/generated/.pui-outputs.json')), false);
+
+  // The record itself can be what fails. Without it a later run would not know its files.
+  const recordFile = at('src/generated/.pui-outputs.json');
+  const events = inbox();
+  const watcher = await watch(await loadProject(root), { onEvent: events.push });
+  stopFirst(t, () => watcher.close());
+  await events.next((event) => event.type === 'ready');
+  mkdirSync(recordFile);
+  put('src/badge.proto.ts', badge);
+  assert.equal((await events.next()).type, 'error');
+  rmSync(recordFile, { recursive: true });
+  put('src/badge.proto.ts', badge.replace('shenko-status-online', 'app-online'));
+  assert.equal(brief(await events.next()), 'built badge.proto.ts');
+  assert.deepEqual(
+    JSON.parse(readFileSync(recordFile, 'utf8')).outputs.map((entry) => entry.file),
+    ['Badge.ts']
+  );
 });
 
-test('two units that would write one file are a manifest error that names both sources, and watch builds the one that remains', async (t) => {
-  const { root, put, read, at } = createProject(t, `{ target: 'react' }`, {
+test('two units that would write one file are a manifest error that names both sources, watch builds the one that remains, and a unit keeps its file until its new one is written', async (t) => {
+  const { root, put, configure, read, at } = createProject(t, `{ target: 'react' }`, {
     'src/settings/toggle.proto.ts': toggle,
     'src/toolbar/toggle.proto.ts': toggle,
   });
@@ -553,6 +607,57 @@ test('two units that would write one file are a manifest error that names both s
   assert.deepEqual(await outcome(), ['built', 'src/toolbar/toggle.proto.ts']);
   assert.deepEqual(await outcome(), ['removed', 'src/settings/toggle.proto.ts']);
   assert.match(read('src/generated/Toggle.ts'), /Active/);
+  await watcher.close();
+
+  // A unit keeps the file it wrote until its file under a new name is written. Here a file
+  // the tool did not write holds the new name, so the unit that asks for the old name is
+  // refused as well and the old file keeps its bytes.
+  const named = (toolbar, settings) =>
+    configure(`{
+      target: 'react',
+      components: [
+        { source: 'src/toolbar/toggle.proto.ts', name: '${toolbar}' },
+        { source: 'src/settings/toggle.proto.ts', name: '${settings}' },
+      ],
+    }`);
+  const attempt = async () => {
+    const { units } = await build(await loadProject(root));
+    return Object.fromEntries(
+      units.map((unit) => [
+        path.basename(path.dirname(unit.source)),
+        unit.diagnostics[0]?.message ?? unit.status,
+      ])
+    );
+  };
+  const stillOutput = (file) =>
+    new RegExp(
+      `^src/generated/${file}\\.ts is still the output of src/toolbar/toggle\\.proto\\.ts`
+    );
+  put('src/settings/toggle.proto.ts', toggle);
+  put('src/generated/Panel.ts', 'export const handwritten = true;\n');
+  named('Panel', 'Toggle');
+  const blocked = await attempt();
+  assert.match(
+    blocked.toolbar,
+    /^src\/generated\/Panel\.ts exists and \.pui-outputs\.json does not/
+  );
+  assert.match(blocked.settings, stillOutput('Toggle'));
+  assert.match(read('src/generated/Toggle.ts'), /Active/);
+
+  // The other file leaves and both units are written, the one that frees a file first.
+  rmSync(at('src/generated/Panel.ts'));
+  assert.deepEqual(await attempt(), { settings: 'written', toolbar: 'written' });
+  assert.match(read('src/generated/Panel.ts'), /Active/);
+
+  // The same holds when the new file cannot be written. The units swap names, and a
+  // directory stands at one of the two paths.
+  rmSync(at('src/generated/Toggle.ts'));
+  mkdirSync(at('src/generated/Toggle.ts/kept'), { recursive: true });
+  named('Toggle', 'Panel');
+  const unwritable = await attempt();
+  assert.match(unwritable.toolbar, /^Cannot write src\/generated\/Toggle\.ts: /);
+  assert.match(unwritable.settings, stillOutput('Panel'));
+  assert.match(read('src/generated/Panel.ts'), /Active/);
 });
 
 test('an output path that is a file of a source closure is refused and the source stays', async (t) => {
