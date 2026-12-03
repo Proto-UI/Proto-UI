@@ -25,6 +25,7 @@ import { emitGpui } from '@proto.ui/compiler/targets/gpui';
 import { emitReact } from '@proto.ui/compiler/targets/react';
 import { emitWebComponents } from '@proto.ui/compiler/targets/web-components';
 import { runCli } from '../src/cli.ts';
+import { publish } from '../src/outputs.ts';
 
 const repository = fileURLToPath(new URL('../../../', import.meta.url));
 const cli = fileURLToPath(new URL('../src/cli-entry.mjs', import.meta.url));
@@ -382,6 +383,25 @@ test('a removed unit loses its recorded output, in watch and in build, and a fil
   // The unit's own file takes the new spelling, whether the volume holds one file or two.
   assert.equal((await build(await loadProject(root))).ok, true);
   assert.deepEqual(generated(), ['.pui-outputs.json', 'Extra.ts', 'badge.ts', 'notes.ts']);
+});
+
+test('an output that takes a new spelling is current under the old one when the new name cannot be taken', async (t) => {
+  const directory = mkdtempSync(path.join(tmpdir(), 'pui-respell-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const held = path.join(directory, 'badge.ts');
+  const wanted = path.join(directory, 'Badge.ts');
+  writeFileSync(held, 'old');
+  assert.equal(await publish(wanted, 'new', held), 'written');
+  assert.deepEqual(readdirSync(directory), ['Badge.ts']);
+  assert.equal(readFileSync(wanted, 'utf8'), 'new');
+
+  // The new name cannot be taken. The file stays under the old one, with the new bytes.
+  rmSync(wanted);
+  writeFileSync(held, 'old');
+  mkdirSync(path.join(wanted, 'occupied'), { recursive: true });
+  await assert.rejects(publish(wanted, 'newer', held));
+  assert.deepEqual(readdirSync(directory).sort(), ['Badge.ts', 'badge.ts']);
+  assert.equal(readFileSync(held, 'utf8'), 'newer');
 });
 
 test('pui dev stays up with nothing to watch and after a failing unit, builds the unit once it or an inherited tsconfig is fixed and exits 0 on SIGINT', async (t) => {
