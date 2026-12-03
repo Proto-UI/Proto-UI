@@ -1,0 +1,35 @@
+import { createApp, defineComponent, h, shallowRef } from 'vue';
+import { AsyncTabsOwner, type AsyncTabsOwnerHandle } from './AsyncTabsOwner';
+import { loader } from './tabs-loader';
+
+const owner = shallowRef<AsyncTabsOwnerHandle | null>(null);
+const mounted = shallowRef<{ key: number; defaultValue?: string; attach: boolean } | null>(null);
+createApp(
+  defineComponent({
+    setup: () => () => {
+      const current = mounted.value;
+      if (!current) return null;
+      const props = current.defaultValue === undefined ? {} : { defaultValue: current.defaultValue };
+      return h(AsyncTabsOwner, { key: current.key, ...props, ...(current.attach && { ref: owner }) });
+    },
+  })
+).mount(document.getElementById('app')!);
+
+let instance = 0;
+const trace = {
+  enqueue: loader.enqueue,
+  calls: loader.calls,
+  unexpectedCalls: loader.unexpectedCalls,
+  mountOwner(defaultValue?: string, attach = true) {
+    mounted.value = { key: ++instance, defaultValue, attach };
+  },
+  value: () => owner.value!.value,
+  select: (value: string) => owner.value!.select(value).status,
+};
+
+declare global {
+  interface Window {
+    tabsTrace: typeof trace;
+  }
+}
+window.tabsTrace = trace;
