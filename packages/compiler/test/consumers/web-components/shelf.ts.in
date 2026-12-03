@@ -1,7 +1,19 @@
+import { UnregisteredChildError } from '@proto.ui/compiler/support/elements';
 import { Shelf, Tally } from './Shelf.ts';
 
-customElements.define('proto-tally', Tally);
+// A subclass registered in place of the child's own class is a different class.
+customElements.define('proto-tally-subclass', class extends Tally {});
 customElements.define('proto-shelf', Shelf);
+let unregistered: unknown;
+const report = (event: ErrorEvent) => {
+  unregistered = event.error;
+  event.preventDefault();
+};
+window.addEventListener('error', report);
+document.getElementById('app')!.append(new Shelf());
+window.removeEventListener('error', report);
+document.getElementById('app')!.replaceChildren();
+customElements.define('proto-tally', Tally);
 
 const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 const tallies = (shelf: Shelf) => Array.from(shelf.querySelectorAll('proto-tally')) as Tally[];
@@ -14,9 +26,11 @@ async function trace() {
   await settle();
   const initial = texts(shelf);
   const [a, b] = tallies(shelf);
-  a!.querySelector('button')!.click();
+  (a!.firstElementChild as HTMLElement).click();
   await settle();
-  const flipped = { texts: texts(shelf), on: a!.on };
+  const flipped = { texts: texts(shelf), on: a!.on, shelf: shelf.pressed };
+  (shelf.firstElementChild!.children[1] as HTMLElement).click();
+  const pressed = shelf.pressed;
   // Swapped keys move both children, each across the static span.
   shelf.first = 'b';
   shelf.second = 'a';
@@ -34,7 +48,8 @@ async function trace() {
     removed: !b!.isConnected,
     released: b!.childElementCount,
   };
-  return { initial, flipped, swapped, replaced };
+  const missing = unregistered instanceof UnregisteredChildError ? unregistered.code : String(unregistered);
+  return { missing, initial, flipped, pressed, swapped, replaced };
 }
 
 declare global {

@@ -20,7 +20,7 @@ test('a custom element composes keyed children, moves them with their state and 
   await symlink(compiler, linked, 'dir');
   const shelf = emitWebComponents(authoredShelfSource().component);
   // The parent builds each child with its own constructor, whatever tag the consumer chose.
-  assert.match(shelf, /new KeyedChildren\(\(\) => new Tally\(\)\)/);
+  assert.match(shelf, /new KeyedChildren\(\(\) => createChild\(Tally, "Tally"\)\)/);
   await writeFile(path.join(directory, 'Shelf.ts'), shelf);
   const app = path.join(directory, 'shelf-client.ts');
   await copyFile(new URL('./consumers/web-components/shelf.ts.in', import.meta.url), app);
@@ -54,8 +54,10 @@ test('a custom element composes keyed children, moves them with their state and 
   await page.setContent('<main id="app"></main>');
   await page.addScriptTag({ content: bundle.outputFiles[0].text });
   assert.deepEqual(await page.evaluate(() => window.shelfTrace), {
+    missing: 'unregistered-child',
     initial: ['a-', '|', 'b-'],
-    flipped: { texts: ['a+', '|', 'b-'], on: true },
+    flipped: { texts: ['a+', '|', 'b-'], on: true, shelf: false },
+    pressed: true,
     swapped: { texts: ['b-', '|', 'a+'], kept: true, on: true },
     replaced: { texts: ['c-', '|', 'a+'], fresh: true, kept: true, removed: true, released: 0 },
   });
