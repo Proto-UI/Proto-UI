@@ -1,0 +1,100 @@
+import Vue, { type CreateElement, type WatchOptions } from 'vue';
+import { MissingProviderError } from '@proto.ui/compiler/support/context';
+import { LEVEL, OTHER, LevelOwner, LevelReader } from './LevelOwner';
+import { SpanOwner, SpanReader } from './SpanOwner';
+
+declare global {
+  interface Window {
+    contextTrace?: Record<string, unknown>;
+  }
+}
+
+type Reader = InstanceType<typeof LevelReader>;
+type Span = InstanceType<typeof SpanReader>;
+// No ref reaches a compiled child. A global mixin does, as a devtool or a library would.
+const readers: Reader[] = [];
+const spans: Span[] = [];
+Vue.mixin({
+  created(this: Vue) {
+    if (this.$options.name === 'LevelReader') readers.push(this as Reader);
+    if (this.$options.name === 'SpanReader') spans.push(this as Span);
+  },
+});
+// A sync watcher runs inside the write that reaches it.
+// Vue 2 honors the option at run time and leaves it out of its option type.
+const inside: WatchOptions & { sync: boolean } = { sync: true };
+
+function place(): Element {
+  return document.querySelector('#app')!.appendChild(document.createElement('div'));
+}
+
+/** Mount a root that must fail, and report what its consumer threw first. */
+function failure(provide: (() => object) | undefined): unknown {
+  const failures: unknown[] = [];
+  const previous = Vue.config.errorHandler;
+  Vue.config.errorHandler = (error) => failures.push(error);
+  const app = new Vue({
+    provide,
+    render: (h: CreateElement) => h('section', [h(LevelReader)]),
+  }).$mount(place());
+  Vue.config.errorHandler = previous;
+  app.$destroy();
+  const [first] = failures;
+  return first instanceof MissingProviderError ? [first.code, first.debugName] : String(first);
+}
+
+async function run(): Promise<Record<string, unknown>> {
+  const trace: Record<string, unknown> = {};
+
+  // The compiled owner provides two keys with one label. Its compiled child reads LEVEL.
+  const owner = new Vue({
+    render: (h: CreateElement) => h(LevelOwner, { ref: 'owner', attrs: { id: 'owner' } }),
+  }).$mount(place());
+  await Vue.nextTick();
+  trace.initial = owner.$el.textContent;
+  trace.select = (owner.$refs.owner as InstanceType<typeof LevelOwner>).handle.select('second')
+    .status;
+  await Vue.nextTick();
+  trace.selected = owner.$el.textContent;
+
+  // A handwritten provider uses the exported key.
+  const provider = new Vue({
+    data: () => ({ level: 'outer' }),
+    provide(this: { level: string }) {
+      return { [LEVEL]: () => this.level };
+    },
+    render: (h: CreateElement) => h('section', [h(LevelReader)]),
+  }).$mount(place());
+  await Vue.nextTick();
+  trace.provided = provider.$el.textContent;
+  const reader = readers[readers.length - 1]!;
+  const watched: string[] = [];
+  provider.$watch(() => reader.handle.current, (value: string) => watched.push(value), inside);
+  provider.level = 'next';
+  // The handle reads the provider's value where it was written, before any render.
+  trace.handle = reader.handle.current;
+  trace.watched = watched;
+  await Vue.nextTick();
+  trace.followed = provider.$el.textContent;
+
+  trace.missing = failure(undefined);
+  // Another key with the same label is not this key.
+  trace.mislabeled = failure(() => ({ [OTHER]: () => 'other' }));
+
+  // One action moves both ends of the provided value.
+  const span = new Vue({
+    render: (h: CreateElement) => h(SpanOwner, { ref: 'span' }),
+  }).$mount(place());
+  await Vue.nextTick();
+  const seen: string[] = [];
+  span.$watch(() => spans[0]!.handle.current, (value: string) => seen.push(value), inside);
+  trace.move = (span.$refs.span as InstanceType<typeof SpanOwner>).handle.move('b').status;
+  trace.seen = seen;
+  await Vue.nextTick();
+  trace.moved = span.$el.textContent;
+  return trace;
+}
+
+void run().then((trace) => {
+  window.contextTrace = trace;
+});
