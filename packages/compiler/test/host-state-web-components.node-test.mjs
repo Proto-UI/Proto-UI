@@ -334,6 +334,6 @@ test('Web Components print resolved segments on private fields and observe the s
     () => emitWebComponents(resumedFailure()),
     (error) =>
       error.category === 'backend-missing' &&
-      /does not lower .* yet: it uses Context/.test(error.message)
+      /does not lower "FailureReader" yet: a task reads Context/.test(error.message)
   );
 });
