@@ -561,18 +561,16 @@ test('terminal signal groups retain their payloads and commit only on the succes
   );
   assert.deepEqual(group.effects[1].value, { kind: 'text', value: 'second' });
   assert.deepEqual(success.else, []);
-  for (const emit of [emitVue2, emitVue3, emitWebComponents]) {
+  for (const emit of [emitVue2, emitVue3, emitWebComponents, emitFlutter]) {
     const generated = emit(source);
     assert.match(generated, /return sendSignals\(/);
     assert.doesNotMatch(generated, /FieldDraft|SignalQueue/);
   }
-  for (const emit of [emitFlutter, emitQtQuick]) {
-    assert.throws(
-      () => emit(source),
-      (error) =>
-        error.category === 'backend-missing' && /ordered post-commit effects/.test(error.message)
-    );
-  }
+  assert.throws(
+    () => emitQtQuick(source),
+    (error) =>
+      error.category === 'backend-missing' && /ordered post-commit effects/.test(error.message)
+  );
   assert.match(emitReact(source), /SignalQueue/);
 });
 

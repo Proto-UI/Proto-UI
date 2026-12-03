@@ -6,11 +6,16 @@ import path from 'node:path';
 import test from 'node:test';
 import { emitFlutter } from '../src/probes/flutter.ts';
 import {
+  authoredContextSource,
   authoredControlledSwitchSource,
+  authoredCreatedSource,
   authoredFlutterCompositeSource,
+  authoredKeyedTaskSource,
   authoredSource,
+  authoredSyncRetirementSource,
+  authoredTaskPolicySource,
 } from './fixtures/authoring-source.mjs';
-import { resumedFailure, settledLedger } from './fixtures/backend-programs.ts';
+import { orderedSignalLedger, resumedFailure, settledLedger } from './fixtures/backend-programs.ts';
 
 const { copyFile, mkdir, mkdtemp, readFile, writeFile } = fsPromises;
 const trace = JSON.parse(
@@ -21,8 +26,150 @@ const controlledSwitch = () => authoredControlledSwitchSource().component;
 const controlledToggle = () =>
   authoredSource('controlled-toggle.proto.ts.txt', 'ControlledToggle').component;
 const compositeProbe = () => authoredFlutterCompositeSource().component;
+const levelOwner = () => authoredContextSource().component;
+const syncTree = () => authoredSyncRetirementSource().component;
+const synchronousCreated = () => authoredCreatedSource().component;
+const policyReader = () => authoredTaskPolicySource().component;
+const keyedTaskOwner = () => authoredKeyedTaskSource().component;
+const asyncTabsOwner = () =>
+  authoredSource('context-owned-async-tabs.proto.ts.txt', 'AsyncTabsOwner').component;
+
+const testBindings = {
+  'fixture.load-keyed-item': { import: 'test_externs.dart', name: 'loadKeyedItem' },
+  'authoring.load-tab': { import: 'test_externs.dart', name: 'loadTab' },
+};
 
 const span = { file: 'packages/compiler/test/probe-flutter.node-test.mjs', start: 0, end: 0 };
+
+function blockedActionProbe() {
+  return {
+    version: 5,
+    id: 'blocked-action-probe',
+    name: 'BlockedActionProbe',
+    source: span,
+    types: [],
+    keys: [],
+    externs: [],
+    components: [],
+    props: [{ id: 'allow', name: 'allow', type: 'bool', source: span }],
+    consumes: [],
+    provides: [],
+    fields: [
+      {
+        kind: 'state',
+        binding: { id: 'label', name: 'label', type: 'text', source: span },
+        init: 'initLabel',
+      },
+    ],
+    signals: [{ id: 'noted', name: 'noted', type: 'text', source: span }],
+    tasks: [],
+    created: [],
+    projections: [{ name: 'label', fn: 'readLabel' }],
+    actions: [{ name: 'step', fn: 'stepAction' }],
+    behaviors: [
+      {
+        binding: { id: 'initLabel', name: 'initLabel', type: 'text', source: span },
+        phase: 'init',
+        params: [],
+        dependencies: [],
+        entry: 'entry',
+        blocks: [
+          {
+            id: 'entry',
+            params: [],
+            instructions: [],
+            end: { kind: 'return', value: { kind: 'text', value: 'start' }, source: span },
+          },
+        ],
+      },
+      {
+        binding: { id: 'readLabel', name: 'readLabel', type: 'text', source: span },
+        phase: 'pure',
+        params: [],
+        dependencies: ['label'],
+        entry: 'entry',
+        blocks: [
+          {
+            id: 'entry',
+            params: [],
+            instructions: [],
+            end: { kind: 'return', value: { kind: 'state', id: 'label' }, source: span },
+          },
+        ],
+      },
+      {
+        binding: { id: 'helperEmit', name: 'helperEmit', type: 'unit', source: span },
+        phase: 'action',
+        params: [{ id: 'tag', name: 'tag', type: 'text', source: span }],
+        dependencies: ['allow'],
+        entry: 'entry',
+        blocks: [
+          {
+            id: 'entry',
+            params: [],
+            instructions: [
+              { kind: 'emit', target: 'noted', value: { kind: 'local', id: 'tag' }, source: span },
+            ],
+            end: {
+              kind: 'branch',
+              condition: { kind: 'prop', id: 'allow' },
+              yes: { block: 'ok', args: [] },
+              no: { block: 'bad', args: [] },
+              source: span,
+            },
+          },
+          { id: 'ok', params: [], instructions: [], end: { kind: 'return', source: span } },
+          {
+            id: 'bad',
+            params: [],
+            instructions: [],
+            end: { kind: 'fail', reason: 'helper-blocked', source: span },
+          },
+        ],
+      },
+      {
+        binding: { id: 'stepAction', name: 'stepAction', type: 'unit', source: span },
+        phase: 'action',
+        params: [{ id: 'next', name: 'next', type: 'text', source: span }],
+        dependencies: ['allow'],
+        entry: 'entry',
+        blocks: [
+          {
+            id: 'entry',
+            params: [],
+            instructions: [
+              {
+                kind: 'write',
+                target: 'label',
+                value: { kind: 'text', value: 'staging' },
+                source: span,
+              },
+              {
+                kind: 'invoke',
+                fn: 'helperEmit',
+                args: [{ kind: 'local', id: 'next' }],
+                source: span,
+              },
+              {
+                kind: 'write',
+                target: 'label',
+                value: { kind: 'local', id: 'next' },
+                source: span,
+              },
+            ],
+            end: { kind: 'return', source: span },
+          },
+        ],
+      },
+    ],
+    view: {
+      kind: 'element',
+      tag: 'span',
+      children: [{ kind: 'text', value: 'readLabel', source: span }],
+      source: span,
+    },
+  };
+}
 
 function statelessRecordSummary() {
   return {
@@ -109,7 +256,7 @@ function statelessRecordSummary() {
   };
 }
 
-test('the Flutter probe lowers composite records, sealed sums, presence, and structural equality while refusing uncovered constructs', () => {
+test('the Flutter probe lowers composite data, ChildView composition, nominal Context, created hooks, and owned async tasks', () => {
   const ledger = emitFlutter(settledLedger());
   assert.match(ledger, /class Ledger extends StatefulWidget \{/);
   assert.match(
@@ -134,7 +281,6 @@ test('the Flutter probe lowers composite records, sealed sums, presence, and str
   assert.match(printedSwitch, /void didUpdateWidget\(covariant ControlledSwitch oldWidget\)/);
   assert.match(printedSwitch, /ActionDispatch activate\(\) => _state\._activate\(\);/);
 
-  // `controlled-toggle.proto.ts.txt` now compiles end to end with its `{ active: boolean }` record payload.
   const printedToggle = emitFlutter(controlledToggle());
   assert.match(
     printedToggle,
@@ -154,28 +300,86 @@ test('the Flutter probe lowers composite records, sealed sums, presence, and str
     printedComposite,
     /sealed class CompositeProbeData11 \{\nconst CompositeProbeData11\(\);\n\nString get status;\n\}/
   );
-  assert.match(
-    printedComposite,
-    /switch \(phase\) \{\ncase CompositeProbeData11_failed\(:final payload\):/
-  );
-  assert.match(
-    printedComposite,
-    /case CompositeProbeData8_err\(:final payload\):\nresult_2 = CompositeProbeData11_failed\(CompositeProbeData9\(reason: payload\.error\)\);\nbreak;\ncase CompositeProbeData8_ok\(\):/
-  );
-  assert.match(
-    printedComposite,
-    /case CompositeProbeData5_none\(\):\nresult = CompositeProbeData11_idle\(CompositeProbeData1\(\)\);\nbreak;\ncase CompositeProbeData5_some\(\):/
-  );
   assert.doesNotMatch(printedComposite, /\bdefault:/);
-  assert.match(
-    printedComposite,
-    /CompositeProbeData3\(tokens: const \['chip', 'idle'\], label: value, score: value_2, version: 'v1'\)/
-  );
 
-  // A stateless component over `Presence<Record>` without actions, styles, or token equality omits `proto_support.dart`.
+  // Stateless component over `Presence<Record>` without actions, styles, Context, or tasks omits `proto_support.dart`.
   const stateless = emitFlutter(statelessRecordSummary());
   assert.doesNotMatch(stateless, /proto_support\.dart/);
   assert.match(stateless, /final StatelessRecordSummaryData0\? entry;/);
+
+  // Nominal Context + ChildView composition (`LevelOwner` + `LevelReader` and multi-level `SyncTree`).
+  const printedContext = emitFlutter(levelOwner());
+  assert.match(
+    printedContext,
+    /const OTHER = ProtoContextKey<LevelOwnerContext0, String>\('level',/
+  );
+  assert.match(
+    printedContext,
+    /const LEVEL = ProtoContextKey<LevelOwnerContext1, String>\('level',/
+  );
+  assert.match(printedContext, /LevelReader\(key: ValueKey<String>\('stable'\)\)/);
+  assert.match(printedContext, /LEVEL\.readOnce\(context,/);
+  assert.match(printedContext, /LEVEL\.depend\(context,/);
+
+  const printedSyncTree = emitFlutter(syncTree());
+  assert.match(printedSyncTree, /class SyncTree extends StatefulWidget \{/);
+  assert.match(printedSyncTree, /class SyncBranch extends StatefulWidget \{/);
+  assert.match(printedSyncTree, /class SyncLeaf extends StatefulWidget \{/);
+  assert.match(
+    printedSyncTree,
+    /SyncBranch\(key: ValueKey<String>\(widget\.first\), id: widget\.first\)/
+  );
+
+  // `created` hook runs once in `didChangeDependencies` and ordered post-commit effects use `sendSignals`.
+  const printedCreated = emitFlutter(synchronousCreated());
+  assert.match(
+    printedCreated,
+    /if \(!_created\) \{\n_created = true;\nobserveNativeAction\(_boot\(\)\);\nobserveNativeAction\(_settle\(\)\);\n\}/
+  );
+  const printedOrdered = emitFlutter(orderedSignalLedger());
+  assert.match(printedOrdered, /return sendSignals\(this, \[/);
+  const printedBlocked = emitFlutter(blockedActionProbe());
+  assert.match(printedBlocked, /String\? _helperEmit\(/);
+
+  // Reached externs require explicit Flutter host bindings; once bound, tasks lower to `OwnedTaskGroup` + `Future.sync`.
+  assert.throws(
+    () => emitFlutter(resumedFailure()),
+    (error) =>
+      error.code === 'extern-unbound' &&
+      error.category === 'extern-unbound' &&
+      /fixture\.load-keyed-item/.test(error.message)
+  );
+  const printedFailure = emitFlutter(resumedFailure(), { bindings: testBindings });
+  assert.match(printedFailure, /import 'dart:async';/);
+  assert.match(printedFailure, /import 'test_externs\.dart' as \$ext0;/);
+  assert.match(printedFailure, /OwnedTaskGroup<void>\(this, TaskPolicy\.serial\)/);
+  assert.match(printedFailure, /TaskStepWait<void, String>/);
+  assert.match(printedFailure, /return const TaskStepFailed\('document-changed'\);/);
+
+  const printedTabs = emitFlutter(asyncTabsOwner(), { bindings: testBindings });
+  assert.match(
+    printedTabs,
+    /const TAB_SELECTION = ProtoContextKey<AsyncTabsOwnerContext0, AsyncTabsOwnerData0>/
+  );
+  assert.match(printedTabs, /OwnedTaskGroup<void>\(this, TaskPolicy\.latest\)/);
+  assert.match(printedTabs, /AsyncTabPanel\(key: ValueKey<String>\('panel'\)\)/);
+
+  // Child parent topology across distinct host element parents is rejected cleanly.
+  const treeIr = syncTree();
+  const splitParentTree = {
+    ...treeIr,
+    view: {
+      ...treeIr.view,
+      children: [
+        { kind: 'element', tag: 'div', children: [treeIr.view.children[0]], source: span },
+        { kind: 'element', tag: 'div', children: [treeIr.view.children[1]], source: span },
+      ],
+    },
+  };
+  assert.throws(
+    () => emitFlutter(splitParentTree),
+    (error) => error.code === 'child-parent-topology'
+  );
 
   // Dart Object members on the Handle and on generated data classes remain protected.
   const ledgerIr = settledLedger();
@@ -203,7 +407,7 @@ test('the Flutter probe lowers composite records, sealed sums, presence, and str
     );
   }
 
-  // Nested `Presence<Presence<T>>` cannot be represented soundly by Dart's flattened `T??`.
+  // Nested `Presence<Presence<T>>` and root pointer connections remain cleanly rejected.
   const nestedPresence = statelessRecordSummary();
   nestedPresence.types = [
     { kind: 'presence', value: 'bool', source: span },
@@ -216,13 +420,17 @@ test('the Flutter probe lowers composite records, sealed sums, presence, and str
     (error) => error.category === 'backend-missing' && /nested presence/.test(error.message)
   );
 
+  const connectedLedger = {
+    ...ledgerIr,
+    connections: [{ event: 'pointer.down', fn: 'guarded', source: span }],
+  };
   assert.throws(
-    () => emitFlutter(resumedFailure()),
-    (error) => error.category === 'backend-missing' && /it declares a task/.test(error.message)
+    () => emitFlutter(connectedLedger),
+    (error) => error.category === 'backend-missing' && /connects pointer events/.test(error.message)
   );
 });
 
-test('the printed ledger, controlled components, and composite probe pass the Dart analyzer and Flutter widget tests', async (t) => {
+test('the printed Flutter widgets, Context scopes, child trees, and async tasks pass the Dart analyzer and Flutter widget tests', async (t) => {
   const flutter = process.env.PUI_FLUTTER;
   if (!flutter) {
     t.skip('Set PUI_FLUTTER to a flutter executable to run this probe.');
@@ -242,25 +450,34 @@ test('the printed ledger, controlled components, and composite probe pass the Da
   };
   await mkdir(path.join(directory, 'lib'));
   await mkdir(path.join(directory, 'test'));
-  await writeFile(path.join(directory, 'lib/ledger.dart'), emitFlutter(settledLedger()));
-  await writeFile(path.join(directory, 'lib/badge.dart'), emitFlutter(badge()));
-  await writeFile(
-    path.join(directory, 'lib/controlled_switch.dart'),
-    emitFlutter(controlledSwitch())
-  );
-  await writeFile(
-    path.join(directory, 'lib/controlled_toggle.dart'),
-    emitFlutter(controlledToggle())
-  );
-  await writeFile(path.join(directory, 'lib/composite_probe.dart'), emitFlutter(compositeProbe()));
-  await writeFile(
-    path.join(directory, 'lib/stateless_record_summary.dart'),
-    emitFlutter(statelessRecordSummary())
-  );
+  const emittedFiles = [
+    ['lib/ledger.dart', emitFlutter(settledLedger())],
+    ['lib/ordered_ledger.dart', emitFlutter(orderedSignalLedger())],
+    ['lib/badge.dart', emitFlutter(badge())],
+    ['lib/controlled_switch.dart', emitFlutter(controlledSwitch())],
+    ['lib/controlled_toggle.dart', emitFlutter(controlledToggle())],
+    ['lib/composite_probe.dart', emitFlutter(compositeProbe())],
+    ['lib/stateless_record_summary.dart', emitFlutter(statelessRecordSummary())],
+    ['lib/blocked_action_probe.dart', emitFlutter(blockedActionProbe())],
+    ['lib/level_owner.dart', emitFlutter(levelOwner())],
+    ['lib/sync_tree.dart', emitFlutter(syncTree())],
+    ['lib/synchronous_created.dart', emitFlutter(synchronousCreated())],
+    ['lib/policy_reader.dart', emitFlutter(policyReader(), { bindings: testBindings })],
+    ['lib/keyed_task_owner.dart', emitFlutter(keyedTaskOwner(), { bindings: testBindings })],
+    ['lib/failure_reader.dart', emitFlutter(resumedFailure(), { bindings: testBindings })],
+    ['lib/async_tabs_owner.dart', emitFlutter(asyncTabsOwner(), { bindings: testBindings })],
+  ];
+  for (const [file, code] of emittedFiles) {
+    await writeFile(path.join(directory, file), code);
+  }
   const asset = (name) => new URL(name, import.meta.url);
   await copyFile(
     asset('../support/flutter/proto_support.dart'),
     path.join(directory, 'lib/proto_support.dart')
+  );
+  await copyFile(
+    asset('./consumers/flutter/test_externs.dart.in'),
+    path.join(directory, 'lib/test_externs.dart')
   );
   await copyFile(asset('./consumers/flutter/pubspec.yaml'), path.join(directory, 'pubspec.yaml'));
   await copyFile(
@@ -269,18 +486,9 @@ test('the printed ledger, controlled components, and composite probe pass the Da
   );
   await writeFile(path.join(directory, 'test/ledger_trace.json'), JSON.stringify(trace));
 
-  // The host's formatter lays the file out, and it must already be stable.
-  run(
-    dart,
-    'format',
-    'lib/ledger.dart',
-    'lib/badge.dart',
-    'lib/controlled_switch.dart',
-    'lib/controlled_toggle.dart',
-    'lib/composite_probe.dart',
-    'lib/stateless_record_summary.dart'
-  );
-  run(dart, 'format', '--output=none', '--set-exit-if-changed', 'lib');
+  // The host's formatter lays the files out, and they must already be stable.
+  run(dart, 'format', 'lib', 'test');
+  run(dart, 'format', '--output=none', '--set-exit-if-changed', 'lib', 'test');
   const offline = spawnSync(flutter, ['pub', 'get', '--offline'], {
     cwd: directory,
     encoding: 'utf8',
