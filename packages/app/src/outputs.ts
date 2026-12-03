@@ -24,10 +24,16 @@ async function existing(file: string): Promise<Buffer | undefined> {
 }
 
 /** Replace `destination` in one rename, and leave it alone when the bytes already match:
- * a host's file watcher then fires only for a real change and never reads half a file. */
-export async function publish(destination: string, text: string): Promise<'written' | 'unchanged'> {
+ * a host's file watcher then fires only for a real change and never reads half a file.
+ * `respelled` is the same file under another spelling, on a volume that ignores case. It
+ * leaves when the new bytes are ready, so that the file is created under this name. */
+export async function publish(
+  destination: string,
+  text: string,
+  respelled?: string
+): Promise<'written' | 'unchanged'> {
   const bytes = Buffer.from(text, 'utf8');
-  if ((await existing(destination))?.equals(bytes)) return 'unchanged';
+  if (respelled === undefined && (await existing(destination))?.equals(bytes)) return 'unchanged';
   const directory = path.dirname(destination);
   await mkdir(directory, { recursive: true });
   const temporary = path.join(directory, `.pui-${randomUUID()}.tmp`);
@@ -38,6 +44,7 @@ export async function publish(destination: string, text: string): Promise<'writt
     } finally {
       await file.close();
     }
+    if (respelled !== undefined) await rm(respelled);
     await rename(temporary, destination);
   } catch (error) {
     await rm(temporary, { force: true });

@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
-import { prepareProtoOptions } from './input-profile.ts';
+import { prepareProtoOptions, ProtoProjectError } from './input-profile.ts';
 import type {
   ProtoClosureFile,
   ProtoMissingSource,
@@ -203,7 +203,16 @@ export function createProtoProgram(input: ProtoProgramOptions): ts.Program {
     throw new TypeError('The controlled Proto prelude cannot be replaced by a source override.');
   }
   const access = snapshotAccess(currentDirectory, overrides);
-  const project = prepareProtoOptions(input, roots, currentDirectory, access.host);
+  let project: ReturnType<typeof prepareProtoOptions>;
+  try {
+    project = prepareProtoOptions(input, roots, currentDirectory, access.host);
+  } catch (error) {
+    if (error instanceof ProtoProjectError) {
+      error.resolutionFiles = [...access.files.values()].map(({ text: _text, ...file }) => file);
+      error.resolutionProbes = [...access.resolutionProbes.values()];
+    }
+    throw error;
+  }
   let options: ts.CompilerOptions = {
     target: ts.ScriptTarget.ESNext,
     module: ts.ModuleKind.ESNext,
