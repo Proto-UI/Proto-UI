@@ -1,0 +1,60 @@
+import { UnregisteredChildError } from '@proto.ui/compiler/support/elements';
+import { Shelf, Tally } from './Shelf.ts';
+
+// A subclass registered in place of the child's own class is a different class.
+customElements.define('proto-tally-subclass', class extends Tally {});
+customElements.define('proto-shelf', Shelf);
+let unregistered: unknown;
+const report = (event: ErrorEvent) => {
+  unregistered = event.error;
+  event.preventDefault();
+};
+window.addEventListener('error', report);
+document.getElementById('app')!.append(new Shelf());
+window.removeEventListener('error', report);
+document.getElementById('app')!.replaceChildren();
+customElements.define('proto-tally', Tally);
+
+const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+const tallies = (shelf: Shelf) => Array.from(shelf.querySelectorAll('proto-tally')) as Tally[];
+const texts = (shelf: Shelf) =>
+  Array.from(shelf.firstElementChild!.children, (node) => node.textContent);
+
+async function trace() {
+  const shelf = new Shelf();
+  document.getElementById('app')!.append(shelf);
+  await settle();
+  const initial = texts(shelf);
+  const [a, b] = tallies(shelf);
+  (a!.firstElementChild as HTMLElement).click();
+  await settle();
+  const flipped = { texts: texts(shelf), on: a!.on, shelf: shelf.pressed };
+  (shelf.firstElementChild!.children[1] as HTMLElement).click();
+  const pressed = shelf.pressed;
+  // Swapped keys move both children, each across the static span.
+  shelf.first = 'b';
+  shelf.second = 'a';
+  await settle();
+  const [afterB, afterA] = tallies(shelf);
+  const swapped = { texts: texts(shelf), kept: afterB === b && afterA === a, on: afterA!.on };
+  // A key no longer rendered removes its child; a new key builds a fresh one.
+  shelf.first = 'c';
+  await settle();
+  const [c, last] = tallies(shelf);
+  const replaced = {
+    texts: texts(shelf),
+    fresh: c !== b && c !== a,
+    kept: last === a,
+    removed: !b!.isConnected,
+    released: b!.childElementCount,
+  };
+  const missing = unregistered instanceof UnregisteredChildError ? unregistered.code : String(unregistered);
+  return { missing, initial, flipped, pressed, swapped, replaced };
+}
+
+declare global {
+  interface Window {
+    shelfTrace: ReturnType<typeof trace>;
+  }
+}
+window.shelfTrace = trace();

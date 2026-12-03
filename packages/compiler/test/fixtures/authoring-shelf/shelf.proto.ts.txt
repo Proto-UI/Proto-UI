@@ -1,0 +1,33 @@
+import { definePrototype } from '@proto.ui/core/authoring';
+
+export const Tally = definePrototype({
+  name: 'tally',
+  setup(def) {
+    const props = def.props.define({ label: { type: 'string', default: '' } });
+    const on = def.state.define<boolean>('on', { initialize: () => false });
+    const flip = def.action('flip', run => { run.set(on, !run.get(on)); });
+    def.expose.state('on', on);
+    def.event.on('press.commit', flip);
+    return view => view.el('button', {}, [view.get(props.label), view.get(on) ? '+' : '-']);
+  },
+});
+
+export default definePrototype({
+  name: 'shelf',
+  setup(def) {
+    const props = def.props.define({
+      first: { type: 'string', default: 'a' },
+      second: { type: 'string', default: 'b' },
+    });
+    // A press inside a composed Tally belongs to that Tally, not to the shelf.
+    const presses = def.state.define<boolean>('pressed', { initialize: () => false });
+    const press = def.action('press', run => { run.set(presses, true); });
+    def.expose.state('pressed', presses);
+    def.event.on('press.commit', press);
+    return view => view.el('button', {}, [
+      view.child(Tally, { key: view.get(props.first), props: { label: view.get(props.first) } }),
+      view.el('span', {}, ['|']),
+      view.child(Tally, { key: view.get(props.second), props: { label: view.get(props.second) } }),
+    ]);
+  },
+});
