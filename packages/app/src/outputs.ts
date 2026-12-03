@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { mkdir, open, readFile, rename, rm } from 'node:fs/promises';
+import { mkdir, open, readFile, readdir, rename, rm } from 'node:fs/promises';
 import path from 'node:path';
 
 /** The file in `outDir` that lists what the tool wrote there. */
@@ -25,8 +25,7 @@ async function existing(file: string): Promise<Buffer | undefined> {
 
 /** Replace `destination` in one rename, and leave it alone when the bytes already match:
  * a host's file watcher then fires only for a real change and never reads half a file.
- * `respelled` is the same file under another spelling, on a volume that ignores case. It
- * leaves when the new bytes are ready, so that the file is created under this name. */
+ * `respelled` is the same file under another spelling, on a volume that ignores case. */
 export async function publish(
   destination: string,
   text: string,
@@ -44,13 +43,33 @@ export async function publish(
     } finally {
       await file.close();
     }
-    if (respelled !== undefined) await rm(respelled);
-    await rename(temporary, destination);
+    await rename(temporary, respelled ?? destination);
   } catch (error) {
     await rm(temporary, { force: true });
     throw error;
   }
+  if (respelled !== undefined) await respell(respelled, destination);
   return 'written';
+}
+
+/** Give the file at `held` the spelling of `destination`. The new bytes are already
+ * there, so a failure leaves a current file under the old name and loses nothing. */
+async function respell(held: string, destination: string): Promise<void> {
+  const directory = path.dirname(destination);
+  const wanted = path.basename(destination);
+  // macOS and Windows change the spelling in this one rename, and the file never leaves.
+  await rename(held, destination);
+  if ((await readdir(directory)).includes(wanted)) return;
+  // A volume that takes the two spellings for one name did nothing. There the file has
+  // to leave its name for a moment, and it goes back if the new name cannot be taken.
+  const aside = path.join(directory, `.pui-${randomUUID()}.tmp`);
+  await rename(held, aside);
+  try {
+    await rename(aside, destination);
+  } catch (error) {
+    await rename(aside, held);
+    throw error;
+  }
 }
 
 /** True when something other than these bytes is at `destination`. */
