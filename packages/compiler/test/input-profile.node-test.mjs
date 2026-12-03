@@ -81,6 +81,8 @@ function fixture(t) {
   for (const [name, pattern] of [
     ['tsconfig.json', authoring],
     ['wildcard.json', '@proto.ui/*'],
+    // A wildcard above the package's own scope matches the specifier as well.
+    ['namespace.json', '@proto.*'],
   ]) {
     config(name, {
       compilerOptions: { paths: { [helper]: ['./caption.ts'], [pattern]: ['./shadow.d.ts'] } },
@@ -278,7 +280,7 @@ test('lint, editor, producer and emitted React select the entry project and the 
 test('exact and wildcard project mappings retain their declaration identity across clients', (t) => {
   const cwd = fixture(t);
   const shadow = path.join(cwd, 'shadow.d.ts');
-  for (const project of ['tsconfig.json', 'wildcard.json']) {
+  for (const project of ['tsconfig.json', 'wildcard.json', 'namespace.json']) {
     const result = compareSources(cwd, project);
     assertResolution(result.sourceClosure, path.join(cwd, entry), authoring, shadow);
     assertDiskFile(result.sourceClosure.files, shadow);

@@ -8,7 +8,7 @@
 - `@proto.ui/app` and `@proto.ui/compiler` are not published. A new project links the checkout that created it by absolute path, so it runs on that machine only. It installs with pnpm: npm rejects the `link:` protocol.
 - `pui` runs its TypeScript source directly and asks for Node 24, as this repository does. The checks here ran on Node 22.23.5.
 - Linux ran the checks. macOS and Windows did not. Without `/proc` the host's processes are found through `ps`, which ran on Linux only, and on Windows stopping `pui dev` may leave the host command running.
-- A process the host detached from itself, such as a daemon, is not found and stays.
+- A process the host moved to a session of its own stays, such as a daemon or the browser a development server opens. Ending it is the host's part.
 - The regenerated component is mounted anew after an edit, so its own state starts over. State the application holds stays.
 - `proto.config.ts` stays outside the application's options files. Both packages ship TypeScript source, and including the manifest would check the compiler with the application's options.
 - The generated source and the compiler support files it imports are checked with the application's options. They need `strictNullChecks`, `allowImportingTsExtensions`, a library of ES2022 or later with DOM, and a resolution mode that reads package exports.
@@ -54,7 +54,8 @@ A first build that fails starts the host too. An application that has generated 
 | `pui dev` receives SIGINT, SIGTERM or SIGHUP | It asks the shell, the command and every process they started to end, kills the ones still running after five seconds, then stops watching and exits 0 |
 | A second signal while it waits | It kills those processes at once and exits 0 |
 | A signal during the first build | The host is not started, and `pui dev` exits 0 after the build |
-| The host ends by itself | `pui dev` stops watching and exits 0 when the host's status was 0 or the host was interrupted. Otherwise it prints the status and exits 1 |
+| The host ends by itself | `pui dev` ends what the command left running, stops watching and exits 0 when the host's status was 0 or the host was interrupted. Otherwise it prints the status and exits 1 |
+| How the host's processes are found | By descent from the shell, and by a `PUI_HOST` variable that every process the host starts inherits. The variable finds a server whose command ended first, as a wrapper does at an interrupt |
 
 An interrupt typed in the terminal reaches the host directly as well as through `pui dev`, so a host can receive SIGINT and then SIGTERM.
 
@@ -78,6 +79,6 @@ A Prototype compiles with the options file the manifest names as `project`, and 
 | Lint rules, optional type modes such as `exactOptionalPropertyTypes`, module modes such as `verbatimModuleSyntax` | Removes them. They are the host's rules for its own source |
 | `preserveSymlinks`, `moduleSuffixes`, `traceResolution` | Removes them |
 | An option the compiler's TypeScript does not know | Ignores it, so a host on a newer TypeScript still compiles |
-| A catch-all path key such as `*` | Leaves the authoring declarations to the compiler |
+| The catch-all path key `*` | Leaves the authoring declarations to the compiler. Any other key that matches the specifier owns it |
 
 Run the checks with `PUI_CHROMIUM_EXECUTABLE=<chromium> corepack pnpm@10.32.1 test:app`.
