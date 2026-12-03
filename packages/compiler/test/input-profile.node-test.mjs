@@ -324,24 +324,37 @@ test('multi-entry lint requires one discovered project or an explicit project in
   }
 });
 
-test('a host project with JSX and helper settings still compiles a Proto source', (t) => {
+test("a host project's own settings do not reach a Proto source", (t) => {
   const cwd = mkdtempSync(path.join(realpathSync(tmpdir()), 'proto-input-profile-'));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
   const source = path.join(cwd, 'label.proto.ts');
   writeFileSync(
     source,
-    `import { definePrototype } from '${authoring}';
+    `import { definePrototype, StateHandle } from '${authoring}';
 export default definePrototype({ name: 'host-label', setup(owner) {
   const props = owner.props.define({ label: { type: 'string', default: '' } });
-  return view => view.el('span', {}, [view.get(props.label)]);
+  const on: StateHandle<boolean> = owner.state.define<boolean>('on', { initialize: (read) => false });
+  return view => view.el('span', {}, [view.get(props.label), view.get(on) ? 'On' : 'Off']);
 } });
 `
   );
-  // Either setting makes TypeScript add an import to every module: the JSX runtime or tslib.
   writeFileSync(
     path.join(cwd, 'tsconfig.json'),
     JSON.stringify({
-      compilerOptions: { jsx: 'react-jsx', jsxImportSource: 'react', importHelpers: true },
+      compilerOptions: {
+        // Each makes TypeScript add an import to every module: the JSX runtime or tslib.
+        jsx: 'react-jsx',
+        jsxImportSource: 'react',
+        importHelpers: true,
+        // The source has an unused parameter and names a type in a plain import.
+        noUnusedParameters: true,
+        verbatimModuleSyntax: true,
+        // Each would lead the authoring import away from the package's declarations.
+        moduleSuffixes: ['.web'],
+        paths: { '*': ['./types/*'] },
+        // A name from a TypeScript newer than the compiler's.
+        optionOfALaterTypeScript: true,
+      },
     })
   );
   const program = createProtoProgram({ rootNames: [source], currentDirectory: cwd });
