@@ -4,12 +4,12 @@
 
 ## Scope & Limits
 
-- One template exists: `react-vite`, a React application served by Vite. Status is the checkout on 2026-12-02.
+- Two templates exist: `react-vite` and `vue-vite`, a React and a Vue 3 application served by Vite. Status is the checkout on 2026-12-03.
 - `@proto.ui/app` and `@proto.ui/compiler` are not published. A new project links the checkout that created it by absolute path, so it runs on that machine only. It installs with pnpm: npm rejects the `link:` protocol.
 - `pui` runs its TypeScript source directly and asks for Node 24, as this repository does. The checks here ran on Node 22.23.5.
 - Linux ran the checks. macOS and Windows did not. Without `/proc` the host's processes are found through `ps`, which ran on Linux only, and on Windows stopping `pui dev` may leave the host command running.
 - A process the host moved to a session of its own stays, such as a daemon or the browser a development server opens. Ending it is the host's part.
-- The regenerated component is mounted anew after an edit, so its own state starts over. State the application holds stays.
+- The regenerated component is mounted anew after an edit, so its own state starts over. In React the application's state stays. Vue also creates the component that imports the generated file anew: state that component holds starts over, and state above it or in a store stays.
 - `proto.config.ts` stays outside the application's options files. Both packages ship TypeScript source, and including the manifest would check the compiler with the application's options.
 - The generated source and the compiler support files it imports are checked with the application's options. They need `strictNullChecks`, `allowImportingTsExtensions`, a library of ES2022 or later with DOM, and a resolution mode that reads package exports.
 - The compiler has no accessibility declarations yet. The template's Toggle therefore carries its label and its state in the button's text, and the generated button has no pressed state.
@@ -23,24 +23,26 @@ pnpm install
 pnpm dev
 ```
 
-`pui create <dir> [--template react-vite]` writes into a new or empty directory and refuses any other with exit status 64. A directory it cannot write also gives 64, and what the attempt wrote is removed. It installs nothing and compiles nothing. `pnpm dev` runs `pui dev`, which makes the first build and then starts Vite.
+`pui create <dir> [--template <name>]` writes `react-vite`, or `vue-vite` when named, into a new or empty directory and refuses any other with exit status 64. A directory it cannot write also gives 64, and what the attempt wrote is removed. It installs nothing and compiles nothing. `pnpm dev` runs `pui dev`, which makes the first build and then starts Vite.
 
 | File | Role |
 | --- | --- |
-| `proto.config.ts` | Manifest: target `react`, `project: 'tsconfig.app.json'` and `host.dev: 'vite'` |
+| `proto.config.ts` | Manifest: target `react` or `vue3`, `project: 'tsconfig.app.json'` and `host.dev: 'vite'` |
 | `src/prototypes/toggle.proto.ts` | A Prototype with a controlled and an uncontrolled mode |
 | `src/generated/` | Host source that `pui` writes. Commit it with `.pui-outputs.json` |
-| `src/App.tsx`, `src/main.tsx`, `src/app.css` | The application. It imports `./generated/Toggle.ts` and styles the class the Prototype names |
+| `src/App.tsx` and `src/main.tsx`, or `src/App.vue` and `src/main.ts`, with `src/app.css` | The application. It imports `./generated/Toggle.ts` and styles the class the Prototype names |
 | `tsconfig.app.json` | Options for `src`, and the path that gives an editor the authoring declarations |
 | `tsconfig.node.json` | Options for `vite.config.ts`, with Node's types |
-| `tsconfig.json` | References the two files above, so `tsc -b` checks both |
+| `tsconfig.json` | References the two files above, so `tsc -b`, or `vue-tsc -b` for Vue, checks both |
 | `package.json` | Scripts `dev`, `build`, `check` and `preview`, with the exact versions the template was checked with |
 
-The `check` script runs `pui build` and then `tsc -b`. The `build` script runs both and then `vite build`.
+The `check` script runs `pui build` and then the type check. The `build` script runs both and then `vite build`. The two templates hold the same Prototype source.
 
-The options files follow the ones Vite's own React template generates: `verbatimModuleSyntax`, `moduleDetection`, the unused-code rules and `erasableSyntaxOnly`. `strict` is written out because TypeScript 5.9 does not default to it. React 19.2.6 and TypeScript 5.9.3 are the versions this repository's own checks run with; newer releases of both exist.
+The options files follow the ones Vite's own React template generates: `verbatimModuleSyntax`, `moduleDetection`, the unused-code rules and `erasableSyntaxOnly`. `strict` is written out because TypeScript 5.9 does not default to it. The Vue template's `tsconfig.app.json` extends `@vue/tsconfig/tsconfig.dom.json`, as Vite's Vue template does.
 
-`vite.config.ts` resolves `react` and `react-dom` to the project's own copies. The generated source imports support files from the linked compiler, and without that setting a production bundle would hold the checkout's React next to the project's and fail in the page.
+React 19.2.6, Vue 3.5.31 and TypeScript 5.9.3 are the versions this repository's own checks run with; newer releases exist.
+
+`vite.config.ts` resolves `react` and `react-dom` to the project's own copies. The generated source imports support files from the linked compiler, and without that setting a production bundle would hold the checkout's React next to the project's and fail in the page. The Vue template needs no such setting: the support files its generated source imports do not import Vue.
 
 ## The host process
 
