@@ -1,0 +1,29 @@
+import { AsyncTabPanel, AsyncTabsOwner } from './AsyncTabsOwner';
+import { loader } from './tabs-loader';
+
+customElements.define('proto-async-tabs-owner', AsyncTabsOwner);
+customElements.define('proto-async-tab-panel', AsyncTabPanel);
+const app = document.getElementById('app')!;
+let owner: AsyncTabsOwner | null = null;
+
+const trace = {
+  enqueue: loader.enqueue,
+  calls: loader.calls,
+  unexpectedCalls: loader.unexpectedCalls,
+  mountOwner(defaultValue?: string) {
+    // Removing the previous owner retires it once the turn ends.
+    owner?.remove();
+    owner = new AsyncTabsOwner();
+    if (defaultValue !== undefined) owner.defaultValue = defaultValue;
+    app.append(owner);
+  },
+  value: () => owner!.value,
+  select: (value: string) => owner!.select(value).status,
+};
+
+declare global {
+  interface Window {
+    tabsTrace: typeof trace;
+  }
+}
+window.tabsTrace = trace;
