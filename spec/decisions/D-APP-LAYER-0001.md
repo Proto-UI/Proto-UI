@@ -44,6 +44,8 @@ Proto UI ships an application layer, package `@proto.ui/app` with the command `p
 
 **Why a template is a directory of real files.** `pui create` copies ordinary files, with two renames and three substitutions, so a template is read and edited as the application it becomes. The test checks a project created from it the way an application is checked: it builds it, type-checks it, bundles it and edits a Prototype in a browser. The exact versions the template names are the ones that test ran with.
 
+**Why the Vue template is what Vite's own Vue template is, with the same Prototype as the React one.** An author who knows Vue finds single-file components, `vue-tsc` and `@vue/tsconfig` where they expect them, and the generated component is imported like any other. The Prototype source is the same file in both templates, because one source for every host is what the layer is for. After an edit Vue creates the importing component anew, where React replaces the generated one alone. That is each host's own rule for a changed module. `pui` adds no reload channel, so it does not change that rule; only a host plugin could.
+
 **Why `pui create` installs and compiles nothing.** Installing belongs to the package manager, and a compile needs the installed compiler. The author installs, and the project's `dev` script then compiles and starts the host. While the two packages are unpublished the project links a checkout, which pnpm installs and npm refuses.
 
 **Why a new project links the checkout.** Neither package is published, so a version in the project's manifest could not be installed. The link is honest about that, and it is replaced by versions when the packages are published.
