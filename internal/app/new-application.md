@@ -6,7 +6,8 @@
 
 - One template exists: `react-vite`, a React application served by Vite. Status is the checkout on 2026-12-02.
 - `@proto.ui/app` and `@proto.ui/compiler` are not published. A new project links the checkout that created it by absolute path, so it runs on that machine only.
-- Linux ran the checks. macOS and Windows did not, and on Windows stopping `pui dev` may leave the host command running.
+- Linux ran the checks. macOS and Windows did not. Without `/proc` the host's processes are found through `ps`, which ran on Linux only, and on Windows stopping `pui dev` may leave the host command running.
+- A process the host detached from itself, such as a daemon, is not found and stays.
 - The regenerated component is mounted anew after an edit, so its own state starts over. State the application holds stays.
 - `proto.config.ts` stays outside the application's `tsconfig.json`. Both packages ship TypeScript source, and including the manifest would check the compiler with the application's options.
 
@@ -19,7 +20,7 @@ pnpm install
 pnpm dev
 ```
 
-`pui create <dir> [--template react-vite]` writes into a new or empty directory and refuses any other with exit status 64. It installs nothing and compiles nothing. `pnpm dev` runs `pui dev`, which makes the first build and then starts Vite.
+`pui create <dir> [--template react-vite]` writes into a new or empty directory and refuses any other with exit status 64. A directory it cannot write also gives 64, and what the attempt wrote is removed. It installs nothing and compiles nothing. `pnpm dev` runs `pui dev`, which makes the first build and then starts Vite.
 
 | File | Role |
 | --- | --- |
@@ -32,16 +33,23 @@ pnpm dev
 
 The `build` script runs `pui build` and then `vite build`. The `check` script runs `pui build` and then `tsc --noEmit`.
 
+`vite.config.ts` resolves `react` and `react-dom` to the project's own copies. The generated source imports support files from the linked compiler, and without that setting a production bundle would hold the checkout's React next to the project's and fail in the page.
+
 ## The host process
 
 `host.dev` in the manifest names the host's own development command. `pui dev` starts it after the first build, so the host finds the generated source.
 
+A first build that fails starts the host too. An application that has generated source from an earlier build runs on it. One that has none shows the host's own error for the missing file until the source compiles, and then recovers without a restart.
+
 | Rule | Behavior |
 | --- | --- |
-| How the command runs | Through the shell in the project root, with `node_modules/.bin` first on the path, as a package script runs. It shares the terminal of `pui dev` |
-| A command without shell syntax | Replaces its shell, so a signal reaches the command itself. A command with shell syntax, such as `a && b`, keeps the shell between `pui dev` and the command |
-| `pui dev` receives SIGINT or SIGTERM | It asks the host to end, kills it after five seconds without an answer, then stops watching and exits 0 |
+| How the command runs | Through the shell in the project root, with `node_modules/.bin` first on the path, as a package script runs. It shares the terminal and the process group of `pui dev` |
+| `pui dev` receives SIGINT, SIGTERM or SIGHUP | It asks the shell, the command and every process they started to end, kills the ones still running after five seconds, then stops watching and exits 0 |
+| A second signal while it waits | It kills those processes at once and exits 0 |
+| A signal during the first build | The host is not started, and `pui dev` exits 0 after the build |
 | The host ends by itself | `pui dev` stops watching and exits 0 when the host's status was 0 or the host was interrupted. Otherwise it prints the status and exits 1 |
+
+An interrupt typed in the terminal reaches the host directly as well as through `pui dev`, so a host can receive SIGINT and then SIGTERM.
 
 ## Hot reload
 

@@ -28,7 +28,11 @@ Proto UI ships an application layer, package `@proto.ui/app` with the command `p
 
 **Why each unit has its own compiler Program.** A unit's closure and its failure stay its own: one broken source does not make the other units unavailable. The price is that the shared declarations are parsed once per unit.
 
-**Why `pui dev` runs the host's own command.** An author wants one command that gives a running application. The command comes from the manifest and runs as a package script would, so `pui` knows nothing about Vite or Cargo and any host fits. It starts after the first build because a host that starts first reports the missing generated source as its own error.
+**Why `pui dev` runs the host's own command.** An author wants one command that gives a running application. The command comes from the manifest and runs as a package script would, so `pui` knows nothing about Vite or Cargo and any host fits. It starts after the first build because a host that starts first reports the missing generated source as its own error. A first build that fails does not hold the host back: a failing unit keeps its last output, and an application that has one should start while a source is broken.
+
+**Why stopping `pui dev` ends the host's whole process tree.** The command runs through a shell, as a package script does, and a host has children of its own. A signal to the shell alone leaves them running with the port taken whenever the stop reaches `pui dev` alone: `kill`, a supervisor, an editor's stop button. `pui dev` therefore signals every process that descends from the shell and waits for them.
+
+**Why the host stays in the process group of `pui dev`.** A group of its own would make the stop one call. But a tool that starts a development command and ends it by killing the command's process group, as a browser test runner does with its web server command, would then leave the host behind. Sharing the group also keeps the terminal's own signals reaching the host.
 
 **Why hot reload is left to the host.** The host already watches its source tree and knows how to replace a module. A file that changes in one rename, and only when its bytes change, is all it needs. A reload channel in `pui` would be a second mechanism to keep correct for every host.
 
