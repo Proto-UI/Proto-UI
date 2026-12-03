@@ -3,16 +3,16 @@ import type { BodyFacts } from './analyze.ts';
 import { segmentEntries } from './walk.ts';
 
 /**
- * State an observer outside the component reads through a projection, directly
- * or through a derivation. The view, a listener and a task read published state
- * after a commit; a projection can be read while a commit is still writing.
+ * State an observer outside the component reads through a projection or a
+ * provided Context value, directly or through a derivation. The view, a listener
+ * and a task read published state after a commit; a projection, or a consumer
+ * reading a provided value, can read while a commit is still writing.
  */
 export function observedFields(body: ComponentBody, facts: BodyFacts): ReadonlySet<string> {
   const fields = new Set(body.fields.map((field) => field.binding.id));
   const observed = new Set<string>();
-  for (const projection of body.projections) {
-    for (const id of facts.behaviors.get(projection.fn)!.reads)
-      if (fields.has(id)) observed.add(id);
+  for (const { fn } of [...body.projections, ...body.provides]) {
+    for (const id of facts.behaviors.get(fn)!.reads) if (fields.has(id)) observed.add(id);
   }
   return observed;
 }

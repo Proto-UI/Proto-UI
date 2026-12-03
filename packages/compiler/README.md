@@ -6,7 +6,7 @@ The package compiles a bounded 0.4 authoring surface through a shared TypeScript
 | --- | --- |
 | React | Authored Badge, Toggle and Tabs with typed public state, requests and a loopback loader in Chromium |
 | GPUI | The same authored inputs and IR with native paint, pointer input and a file-backed Tabs loader |
-| Vue 3 | Partial: synchronous segments and Transition's owned timer in a generated `defineComponent` |
+| Vue 3 | Partial: synchronous segments, Transition's owned timer and Context as `provide` and `inject` in a generated `defineComponent` |
 | Vue 2 | Partial: the same synchronous and Transition cases in the Options API against vue 2.6.14 |
 | Web Components | Partial: the same synchronous segments and Transition cases in a native custom element |
 

@@ -17,6 +17,8 @@ export interface SegmentTarget {
   readonly name: string;
   /** Host owns reached tasks and prints their checked resumable steps. */
   readonly nativeTasks?: boolean;
+  /** The unit's Context keys in the host's own mechanism. A host without it prints no Context. */
+  readonly contexts?: (unit: TsUnit) => ts.Statement[];
   /** Why this host cannot print a body that segment printers otherwise cover. */
   readonly uncovered?: (ir: ComponentBody) => string | undefined;
   /** Everything one component body declares, in reading order. */
@@ -70,7 +72,7 @@ export function emitSegmentModule(
     const reason =
       body.tasks.length && !target.nativeTasks
         ? 'it declares a task'
-        : body.consumes.length || body.provides.length
+        : (body.consumes.length || body.provides.length) && !target.contexts
           ? 'it uses Context'
           : target.uncovered?.(body);
     if (reason !== undefined) refuseLowering(target.name, body, reason);
@@ -81,6 +83,9 @@ export function emitSegmentModule(
         if (fn.phase !== 'task') continue;
         const task = facts.behaviors.get(fn.binding.id);
         if (!task) continue;
+        // A task step gets a view of inputs and fields. A Context value is in neither yet.
+        if (body.consumes.some((read) => task.reads.has(read.binding.id)))
+          refuseLowering(target.name, body, 'a task reads Context', fn.binding.source);
         if (!nativeTaskCovers(fn, task))
           refuseLowering(
             target.name,
@@ -121,9 +126,10 @@ export function emitSegmentModule(
   const programs = bodies.map(
     (body) => new TsProgram(unit, body, lowered.facts.get(body.id)!, lowered.behaviors.get(body.id))
   );
-  return unit.print(
-    programs.flatMap((program) =>
+  return unit.print([
+    ...(target.contexts?.(unit) ?? []),
+    ...programs.flatMap((program) =>
       target.print(program, resolved.get(program.ir.id)!, lowered.cells.get(program.ir.id) ?? [])
-    )
-  );
+    ),
+  ]);
 }
