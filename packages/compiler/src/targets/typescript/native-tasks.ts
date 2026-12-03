@@ -18,7 +18,7 @@ import {
 } from './ast.ts';
 import { emitBehavior } from './block-behavior.ts';
 import type { FunctionPlan, TsProgram } from './program.ts';
-import type { SegmentHost } from './segments.ts';
+import type { FieldWrite, SegmentHost } from './segments.ts';
 
 export const NATIVE_TASK_LOCALS = [
   '$tasks',
@@ -109,20 +109,26 @@ export function nativeTaskGroups(
         )
       );
     }
+    const pending: FieldWrite[] = [...writes].map((field) => ({
+      field,
+      value: member(member(id('$view'), 'fields'), program.fieldKeys.get(field)!),
+    }));
+    const single = ({ field, value }: FieldWrite): ts.Statement[] => {
+      const same = program.data.compare(
+        program.fields.get(field)!.type,
+        host.field(field),
+        value,
+        true
+      );
+      const changed = f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, same);
+      return [f.createIfStatement(changed, block(host.write(field, value)))];
+    };
     const body = [
       constDecl('$view', object(view)),
       f.createExpressionStatement(call(id('$body'), id('$view'))),
-      ...[...writes].map((field) => {
-        const pending = member(member(id('$view'), 'fields'), program.fieldKeys.get(field)!);
-        const same = program.data.compare(
-          program.fields.get(field)!.type,
-          host.field(field),
-          pending,
-          true
-        );
-        const changed = f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, same);
-        return f.createIfStatement(changed, block(host.write(field, pending)));
-      }),
+      ...(host.publish
+        ? host.publish(pending, single, program.names.scope())
+        : pending.flatMap(single)),
       f.createReturnStatement(call(program.use('finishAction'), lease)),
     ];
     const enter = call(id('$enter'), arrow([param('$body')], block(body)));

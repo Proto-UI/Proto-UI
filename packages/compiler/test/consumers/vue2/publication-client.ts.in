@@ -1,0 +1,23 @@
+import Vue, { type CreateElement } from 'vue';
+import { AuthoringTransition } from './AuthoringTransition';
+
+declare global {
+  interface Window {
+    publications?: string[];
+  }
+}
+
+const app = new Vue({
+  render: (h: CreateElement) =>
+    h(AuthoringTransition, { ref: 'transition', props: { appear: false } }),
+});
+app.$mount(document.querySelector('#app')!.appendChild(document.createElement('div')));
+
+const handle = () => (app.$refs.transition as InstanceType<typeof AuthoringTransition>).handle;
+const read = () => `${handle().generation}:${handle().phase}`;
+const seen = [read()];
+// A sync watcher runs inside the write that reaches it, before the action returns.
+app.$watch(read, (value: string) => seen.push(value), { sync: true });
+handle().enter();
+handle().leave();
+window.publications = seen;

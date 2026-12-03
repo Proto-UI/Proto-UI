@@ -21,7 +21,9 @@ export interface SegmentTarget {
   /** Everything one component body declares, in reading order. */
   readonly print: (
     program: TsProgram,
-    segments: ReadonlyMap<string, ResolvedSegment>
+    segments: ReadonlyMap<string, ResolvedSegment>,
+    /** Publication cells of the body, each a list of field IDs. */
+    cells: readonly (readonly string[])[]
   ) => ts.Statement[];
 }
 
@@ -123,6 +125,8 @@ export function emitSegmentModule(
     (body) => new TsProgram(unit, body, lowered.facts.get(body.id)!, lowered.behaviors.get(body.id))
   );
   return unit.print(
-    programs.flatMap((program) => target.print(program, resolved.get(program.ir.id)!))
+    programs.flatMap((program) =>
+      target.print(program, resolved.get(program.ir.id)!, lowered.cells.get(program.ir.id) ?? [])
+    )
   );
 }
