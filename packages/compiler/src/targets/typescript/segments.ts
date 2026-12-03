@@ -53,6 +53,10 @@ export interface SegmentHost {
   orderedSignal?(signal: string, value: ts.Expression): ts.Expression;
   /** This instance's scheduler for one reached task declaration. */
   taskGroup?(name: string): ts.Expression;
+  /** A value the published inputs hold besides props: a consumed Context value. */
+  input?(binding: string): ts.Expression | undefined;
+  /** Where the published inputs hold the props. */
+  props?: ts.Expression;
 }
 
 export interface PrintedSegment {
@@ -134,7 +138,9 @@ export function printSegment(
     inputs: id('$inputs'),
     read(binding) {
       const prop = program.props.get(binding);
-      if (prop) return member(id('$inputs'), prop.name);
+      if (prop) return member(host.props ?? id('$inputs'), prop.name);
+      const input = host.input?.(binding);
+      if (input !== undefined) return input;
       const working = staged.get(binding);
       return working === undefined ? host.field(binding) : id(working);
     },

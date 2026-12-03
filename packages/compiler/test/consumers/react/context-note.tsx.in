@@ -1,0 +1,23 @@
+import { createRef } from 'react';
+import { flushSync } from 'react-dom';
+import { createRoot } from 'react-dom/client';
+import { NoteOwner, type NoteOwnerHandle } from './NoteOwner';
+
+declare global {
+  interface Window {
+    noteTrace?: Record<string, unknown>;
+  }
+}
+
+const owner = createRef<NoteOwnerHandle>();
+const app = document.getElementById('app')!;
+flushSync(() => createRoot(app).render(<NoteOwner ref={owner} />));
+const trace: Record<string, unknown> = { initial: app.textContent };
+trace.move = owner.current!.move('b').status;
+// The press runs before React renders the move, and reads the provider's published value.
+app.querySelector('button')!.click();
+trace.rendered = app.textContent;
+setTimeout(() => {
+  trace.noted = app.textContent;
+  window.noteTrace = trace;
+});

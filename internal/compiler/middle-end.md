@@ -129,7 +129,7 @@ An authored task can only read, write and await, so the native task printer cove
 
 React hands state to a render only. A handle getter, a listener and a second action in the same tick read what the last segment published, before React renders. So each instance also keeps the published values in a record, and an action writes both. A field no render reads lives in the record alone and causes no render.
 
-### Context on Vue
+### Native Context
 
 Vue 3 and Vue 2.6 print Context as their own `provide` and `inject`. Each nominal key is one symbol, typed as an `InjectionKey` on Vue 3 and exported when the source exports the key. Two keys with one label are two symbols, so neither answers for the other.
 
@@ -141,7 +141,11 @@ A synchronous watcher on a consumer's handle runs at each write, so it could rea
 
 - A task step reads a view of inputs and fields, and a Context value is in neither, so both refuse a task that reads Context for now.
 - Vue 2.6 has no `Teleport`, so its tests cover no portal.
-- React keeps the general lowering for a component that uses Context. Web Components refuses it.
+- Web Components refuses Context until it composes child components.
+
+React host state reads Context through React's own `createContext`, which already resolves the nearest provider through a portal. A provider hands down a frame from `useProvidedContext`, and the frame's `getSnapshot` reads the instance record, so a consumer's handle, listener and action see what the provider's action published before React renders.
+
+The consumer subscribes with `useContextSnapshot`, and `useRequiredContext` raises `MissingProviderError` for a missing provider. A component with a task that reads inputs while it consumes Context keeps the general lowering.
 
 ### Segment printers
 
@@ -209,7 +213,7 @@ The bilingual compiler guides incorporate [#2077](https://github.com/Proto-UI/Pr
 1. **Done.** Pass manager, target descriptions, normalization and structuring. They keep the semantic IR shape, so the Rust generator consumes the normalized IR unchanged and React prints structured bodies.
 2. **Done for the TypeScript printers.** Reachability, read sets and the write, emit and task flags come from the middle end. The Rust generator drops its own derivation once the facts travel on the wire.
 3. **Done for synchronous segments.** Failure-path analysis, write-set scalarization and effect scheduling resolve a segment. React prints eligible components on host state. Vue 3, Vue 2.6 and Web Components print from segments alone.
-4. **Partly done.** Ordered effect groups and task scheduling print on the four TypeScript hosts, and Context on Vue 3 and Vue 2.6. What remains: separate effect groups on one path, and Context on Web Components, on React host state and inside a task. Each widens four printers at once.
+4. **Partly done.** Ordered effect groups and task scheduling print on the four TypeScript hosts, and Context on Vue 3, Vue 2.6 and React host state. What remains: separate effect groups on one path, and Context on Web Components and inside a task. Each widens four printers at once.
 5. Then the pieces every TypeScript host still carries: the action queue, the input lease, run-time input validation and source paths in shipped strings.
 6. Each target gains a handwritten component per real family, with retained size, allocations per interaction and host update count reported beside it.
 7. The GPUI printer reads resolved segments from the wire. A host in another language starts from the same wire form; the [host probes](host-probes.md) list what Flutter and Qt Quick still need decided.

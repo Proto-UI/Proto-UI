@@ -1,0 +1,32 @@
+import { createContextKey, definePrototype } from '@proto.ui/core/authoring';
+
+export const SPAN = createContextKey<string>('span');
+
+// A consumer with an action: a press notes the provided value it reads then.
+export const NoteReader = definePrototype({
+  name: 'note-reader',
+  setup(def) {
+    const span = def.context.consume(SPAN);
+    const noted = def.state.define<string>('noted', { initialize: read => read.get(span) });
+    const note = def.action('note', run => {
+      run.set(noted, run.get(span));
+    });
+    def.event.on('press.commit', note);
+    return view => view.el('button', {}, [view.get(noted)]);
+  },
+});
+
+export default definePrototype({
+  name: 'note-owner',
+  setup(def) {
+    const from = def.state.define<string>('from', { initialize: () => 'a' });
+    const to = def.state.define<string>('to', { initialize: () => 'a' });
+    const move = def.action('move', (run, next: string) => {
+      run.set(from, next);
+      run.set(to, next);
+    });
+    def.context.provide(SPAN, read => read.get(from) + '..' + read.get(to));
+    def.expose.action('move', move);
+    return view => view.el('div', {}, [view.child(NoteReader, { key: 'reader', props: {} })]);
+  },
+});
