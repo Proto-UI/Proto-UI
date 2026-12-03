@@ -1,0 +1,45 @@
+import { Shelf, Tally } from './Shelf.ts';
+
+customElements.define('proto-tally', Tally);
+customElements.define('proto-shelf', Shelf);
+
+const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+const tallies = (shelf: Shelf) => Array.from(shelf.querySelectorAll('proto-tally')) as Tally[];
+const texts = (shelf: Shelf) =>
+  Array.from(shelf.firstElementChild!.children, (node) => node.textContent);
+
+async function trace() {
+  const shelf = new Shelf();
+  document.getElementById('app')!.append(shelf);
+  await settle();
+  const initial = texts(shelf);
+  const [a, b] = tallies(shelf);
+  a!.querySelector('button')!.click();
+  await settle();
+  const flipped = { texts: texts(shelf), on: a!.on };
+  // Swapped keys move both children, each across the static span.
+  shelf.first = 'b';
+  shelf.second = 'a';
+  await settle();
+  const [afterB, afterA] = tallies(shelf);
+  const swapped = { texts: texts(shelf), kept: afterB === b && afterA === a, on: afterA!.on };
+  // A key no longer rendered removes its child; a new key builds a fresh one.
+  shelf.first = 'c';
+  await settle();
+  const [c, last] = tallies(shelf);
+  const replaced = {
+    texts: texts(shelf),
+    fresh: c !== b && c !== a,
+    kept: last === a,
+    removed: !b!.isConnected,
+    released: b!.childElementCount,
+  };
+  return { initial, flipped, swapped, replaced };
+}
+
+declare global {
+  interface Window {
+    shelfTrace: ReturnType<typeof trace>;
+  }
+}
+window.shelfTrace = trace();
