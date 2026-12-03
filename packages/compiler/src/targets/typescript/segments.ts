@@ -19,6 +19,12 @@ import { printStructured, type Environment, type LocalBinding } from './behavior
 import { isData, needsSnapshot } from './data.ts';
 import type { TsProgram } from './program.ts';
 
+/** One field and the value a publication gives it. */
+export interface FieldWrite {
+  readonly field: string;
+  readonly value: ts.Expression;
+}
+
 /**
  * How one host holds instance state. A resolved segment already says where a
  * field is published and where the effect is delivered; a host only says what
@@ -31,6 +37,16 @@ export interface SegmentHost {
   write(id: string, value: ts.Expression): ts.Statement[];
   /** Whether a write notifies the host, which makes an unchanged composite value worth skipping. */
   notifies(id: string): boolean;
+  /**
+   * Publish the fields of one publication point. A host that holds several
+   * fields as one value writes that value once; `single` publishes a field the
+   * host holds on its own. Without it, each field is published on its own.
+   */
+  publish?(
+    writes: readonly FieldWrite[],
+    single: (write: FieldWrite) => ts.Statement[],
+    within: Names
+  ): ts.Statement[];
   /** Deliver a signal and return the action's result. */
   emit(signal: string, value: ts.Expression): ts.Statement[];
   /** Deliver a prepared signal using the current live inputs. */
@@ -75,6 +91,17 @@ function publish(
   return statements;
 }
 
+/** Everything one publication point writes, in the host's own grouping. */
+function publishAll(
+  program: TsProgram,
+  host: SegmentHost,
+  writes: readonly FieldWrite[],
+  within: Names
+): ts.Statement[] {
+  const single = (write: FieldWrite) => publish(program, host, write.field, write.value, within);
+  return host.publish ? host.publish(writes, single, within) : writes.flatMap(single);
+}
+
 /** Print the statements of one resolved action segment. Inputs are read from `$inputs`. */
 export function printSegment(
   program: TsProgram,
@@ -112,12 +139,19 @@ export function printSegment(
       return working === undefined ? host.field(binding) : id(working);
     },
   };
+  const working = (fields: readonly string[]): FieldWrite[] =>
+    fields.map((field) => ({ field, value: id(staged.get(field)!) }));
   let emits = false;
   body.push(
     ...printStructured(program, environment, scope, names, segment, (item, value, within) => {
       switch (item.kind) {
         case 'publish':
-          return publish(program, host, item.target, value(item.value), within);
+          return publishAll(
+            program,
+            host,
+            [{ field: item.target, value: value(item.value) }],
+            within
+          );
         case 'stage':
           return [
             f.createExpressionStatement(
@@ -125,9 +159,7 @@ export function printSegment(
             ),
           ];
         case 'commit':
-          return item.fields.flatMap((field) =>
-            publish(program, host, field, id(staged.get(field)!), within)
-          );
+          return publishAll(program, host, working(item.fields), within);
         case 'emit':
           emits = true;
           return host.emit(item.target, value(item.value));
@@ -167,9 +199,7 @@ export function printSegment(
           }
           return [
             ...prepared,
-            ...item.fields.flatMap((field) =>
-              publish(program, host, field, id(staged.get(field)!), within)
-            ),
+            ...publishAll(program, host, working(item.fields), within),
             f.createReturnStatement(
               effects.length ? call(program.use('sendSignals'), lease, ...effects) : undefined
             ),
