@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { ConfigError } from './config.ts';
 
 /** The templates `pui create` can write. The first is the default. */
-export const TEMPLATES = ['react-vite'] as const;
+export const TEMPLATES = ['react-vite', 'vue-vite'] as const;
 export type TemplateName = (typeof TEMPLATES)[number];
 
 export interface Created {

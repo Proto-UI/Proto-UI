@@ -1,0 +1,28 @@
+{
+  "name": "__NAME__",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.32.1",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "pui dev",
+    "build": "pui build && vue-tsc -b && vite build",
+    "check": "pui build && vue-tsc -b",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@proto.ui/compiler": "__COMPILER__",
+    "vue": "3.5.31"
+  },
+  "devDependencies": {
+    "@proto.ui/app": "__APP__",
+    "@types/node": "25.6.2",
+    "@vitejs/plugin-vue": "6.1.1",
+    "@vue/tsconfig": "0.9.1",
+    "typescript": "5.9.3",
+    "vite": "8.4.1",
+    "vue-tsc": "3.3.14"
+  }
+}
