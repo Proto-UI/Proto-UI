@@ -83,9 +83,6 @@ export function emitSegmentModule(
         if (fn.phase !== 'task') continue;
         const task = facts.behaviors.get(fn.binding.id);
         if (!task) continue;
-        // A task step gets a view of inputs and fields. A Context value is in neither yet.
-        if (body.consumes.some((read) => task.reads.has(read.binding.id)))
-          refuseLowering(target.name, body, 'a task reads Context', fn.binding.source);
         if (!nativeTaskCovers(fn, task))
           refuseLowering(
             target.name,

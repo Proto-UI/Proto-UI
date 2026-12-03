@@ -1,0 +1,44 @@
+import { createContextKey, declareExtern, definePrototype } from '@proto.ui/core/authoring';
+
+export const LEVEL = createContextKey<string>('level');
+
+const waitTurn = declareExtern<[seen: string], string>({
+  name: 'fixture.context-turn',
+  effect: 'after-state-commit',
+  lifetime: 'task',
+  async: true,
+  targets: ['react', 'vue2', 'vue3', 'web-components'],
+});
+
+export const LevelTask = definePrototype({
+  name: 'level-task',
+  setup(def) {
+    const level = def.context.consume(LEVEL);
+    const log = def.state.define<string>('log', { initialize: () => '' });
+    const check = def.task<[], void>('check', { policy: 'serial' }, async (task) => {
+      const before = task.get(level);
+      const turn = await task.await(waitTurn, before);
+      task.set(log, before + '>' + task.get(level) + '=' + turn);
+    });
+    const start = def.action<[], void>('start', (run) => {
+      run.start(check);
+    });
+    def.expose.action('start', start);
+    def.expose.state('log', log);
+    def.event.on('press.commit', start);
+    return (view) => view.el('button', {}, [view.get(log)]);
+  },
+});
+
+export default definePrototype({
+  name: 'level-task-owner',
+  setup(def) {
+    const value = def.state.define<string>('value', { initialize: () => 'first' });
+    const select = def.action('select', (run, next: string) => {
+      run.set(value, next);
+    });
+    def.context.provide(LEVEL, (read) => read.get(value));
+    def.expose.action('select', select);
+    return (view) => view.el('div', {}, [view.child(LevelTask, { key: 'stable', props: {} })]);
+  },
+});

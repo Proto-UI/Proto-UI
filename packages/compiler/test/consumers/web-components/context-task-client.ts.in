@@ -1,0 +1,8 @@
+import { LevelTask, LevelTaskOwner } from './LevelTaskOwner';
+import { traceContextTask } from './context-task-trace';
+
+customElements.define('proto-level-task-owner', LevelTaskOwner);
+customElements.define('proto-level-task', LevelTask);
+const owner = new LevelTaskOwner();
+document.getElementById('app')!.append(owner);
+void traceContextTask(owner, (next) => owner.select(next));
