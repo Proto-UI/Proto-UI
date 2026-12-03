@@ -1,4 +1,5 @@
 export { analyzeBody, analyzeComponent, type BehaviorFacts, type BodyFacts } from './analyze.ts';
+export { observedFields, publicationCells } from './cells.ts';
 export {
   lower,
   NORMALIZATION,

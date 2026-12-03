@@ -41,6 +41,7 @@ export const PROBES: Readonly<Record<ProbeHost, TargetDescription<ProbeHost>>> =
       eventNames: 'onCamelCase',
       composition: 'children',
       handle: 'carrier-handle',
+      notification: 'deferred',
     },
     realizations: {
       'local-state': native('State field set inside setState'),
@@ -73,6 +74,7 @@ export const PROBES: Readonly<Record<ProbeHost, TargetDescription<ProbeHost>>> =
       eventNames: 'camelCase',
       composition: 'children',
       handle: 'carrier',
+      notification: 'synchronous',
     },
     realizations: {
       'local-state': native('property of a private QtObject'),
@@ -81,7 +83,7 @@ export const PROBES: Readonly<Record<ProbeHost, TargetDescription<ProbeHost>>> =
         kind: 'translated',
         mechanism: 'property writes in one function',
         reason:
-          'Qt Quick notifies on each property write and has no batch. A frame shows a commit whole, but a change handler can run between two of its writes.',
+          'Qt Quick notifies on each property write and has no batch. A frame shows a commit whole, but a change handler can run between two of its writes. One record property would not close this: each projection is its own binding, and the engine updates them one at a time.',
       },
       'published-read': native('property'),
       'outgoing-event': native('signal'),

@@ -311,6 +311,18 @@ export function visitBehaviorValues(fn: Behavior, visit: (value: Value) => void)
   }
 }
 
+/** Where the host or the instance enters an action. Each entry starts a segment. */
+export function segmentEntries(body: ComponentBody): Set<string> {
+  return new Set([
+    ...body.actions.map((action) => action.fn),
+    ...viewBindings(body.view)
+      .filter((binding) => binding.role === 'activate')
+      .map((binding) => binding.fn),
+    ...body.created,
+    ...(body.connections ?? []).map((connection) => connection.fn),
+  ]);
+}
+
 /** Behaviors a body can reach from its declared roots, in discovery order. */
 export function reachedBehaviors(body: ComponentBody): Set<string> {
   const byId = new Map(body.behaviors.map((fn) => [fn.binding.id, fn]));
