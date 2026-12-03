@@ -125,7 +125,7 @@ A component whose action entries all resolve prints on React's own state, ordere
 
 A task whose steps only read and write state prints here as on the other segment hosts. The instance record holds one task group per declaration. An action starts or cancels it among its ordered effects, and the component retires it. A created hook dispatches its action after the first commit.
 
-React keeps the general lowering for a component that uses Context, and for one whose task step delivers an effect or calls an action helper. That lowering is what lets React accept such a component today, where a segment host refuses it.
+React keeps the general lowering for a component that uses Context, where a segment host refuses it. An authored task can only read, write and await, so the native task printer covers every task the language allows.
 
 React hands state to a render only. A handle getter, a listener and a second action in the same tick read what the last segment published, before React renders. So each instance also keeps the published values in a record, and an action writes both. A field no render reads lives in the record alone and causes no render.
 
@@ -215,7 +215,7 @@ The bilingual compiler guides incorporate [#2077](https://github.com/Proto-UI/Pr
 1. **Done.** Pass manager, target descriptions, normalization and structuring. They keep the semantic IR shape, so the Rust generator consumes the normalized IR unchanged and React prints structured bodies.
 2. **Done for the TypeScript printers.** Reachability, read sets and the write, emit and task flags come from the middle end. The Rust generator drops its own derivation once the facts travel on the wire.
 3. **Done for synchronous segments.** Failure-path analysis, write-set scalarization and effect scheduling resolve a segment. React prints eligible components on host state. Vue 3, Vue 2.6 and Web Components print from segments alone.
-4. **Partly done.** Ordered effect groups and task scheduling print on the four TypeScript hosts. What remains: separate effect groups on one path, a task step that delivers an effect, and Context. Each widens four printers at once.
+4. **Partly done.** Ordered effect groups and task scheduling print on the four TypeScript hosts. What remains: separate effect groups on one path, and Context. Each widens four printers at once.
 5. Then the pieces every TypeScript host still carries: the action queue, the input lease, run-time input validation and source paths in shipped strings.
 6. Each target gains a handwritten component per real family, with retained size, allocations per interaction and host update count reported beside it.
 7. The GPUI printer reads resolved segments from the wire. A host in another language starts from the same wire form; the [host probes](host-probes.md) list what Flutter and Qt Quick still need decided.
