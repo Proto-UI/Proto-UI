@@ -1,0 +1,26 @@
+import { release, seen } from './context-turn';
+
+declare global {
+  interface Window {
+    contextTaskTrace?: Record<string, unknown>;
+  }
+}
+
+const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+
+/** A task reads LEVEL, waits, and reads it again after its provider changed it. */
+export async function traceContextTask(
+  root: Element,
+  select: (next: string) => { readonly status: string }
+): Promise<void> {
+  while (!root.querySelector('button')) await settle();
+  const button = root.querySelector('button')!;
+  button.click();
+  await settle();
+  const before = [...seen];
+  const selected = select('second').status;
+  await settle();
+  release('go');
+  while (!button.textContent) await settle();
+  window.contextTaskTrace = { before, selected, logged: button.textContent };
+}

@@ -19,11 +19,7 @@ import {
   authoredCreatedSource,
   authoredSource,
 } from './fixtures/authoring-source.mjs';
-import {
-  controlledSelection,
-  orderedSignalLedger,
-  resumedFailure,
-} from './fixtures/backend-programs.ts';
+import { controlledSelection, orderedSignalLedger } from './fixtures/backend-programs.ts';
 import { assertOrderedLedger } from './fixtures/ordered-ledger-host.mjs';
 
 const require = createRequire(import.meta.url);
@@ -175,13 +171,5 @@ test('Vue 2 prints resolved segments in the Options API and observes the shared 
       assert.equal(await page.locator('#app').innerHTML(), '');
       assert.deepEqual(errors, []);
     }
-  );
-
-  // A body this target does not cover yet is refused with its reason.
-  assert.throws(
-    () => emitVue2(resumedFailure()),
-    (error) =>
-      error.category === 'backend-missing' &&
-      /does not lower "FailureReader" yet: a task reads Context/.test(error.message)
   );
 });
