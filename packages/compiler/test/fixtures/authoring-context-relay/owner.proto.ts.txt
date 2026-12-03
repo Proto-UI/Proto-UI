@@ -1,0 +1,35 @@
+import { createContextKey, definePrototype } from '@proto.ui/core/authoring';
+
+export const LEVEL = createContextKey<string>('level');
+export const LABEL = createContextKey<string>('label');
+
+export const LabelReader = definePrototype({
+  name: 'label-reader',
+  setup(def) {
+    const label = def.context.consume(LABEL);
+    return (view) => view.el('span', {}, [view.get(label)]);
+  },
+});
+
+// Consumes one key and provides another from it.
+export const LevelRelay = definePrototype({
+  name: 'level-relay',
+  setup(def) {
+    const level = def.context.consume(LEVEL);
+    def.context.provide(LABEL, (read) => '[' + read.get(level) + ']');
+    return (view) => view.el('div', {}, [view.child(LabelReader, { key: 'stable', props: {} })]);
+  },
+});
+
+export default definePrototype({
+  name: 'relay-owner',
+  setup(def) {
+    const value = def.state.define<string>('value', { initialize: () => 'first' });
+    const select = def.action('select', (run, next: string) => {
+      run.set(value, next);
+    });
+    def.context.provide(LEVEL, (read) => read.get(value));
+    def.expose.action('select', select);
+    return (view) => view.el('div', {}, [view.child(LevelRelay, { key: 'stable', props: {} })]);
+  },
+});
