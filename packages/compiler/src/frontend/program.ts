@@ -155,6 +155,41 @@ function snapshotAccess(currentDirectory: string, overrides: ReadonlyMap<string,
  * Build one controlled, non-executing TS Program. Inputs are read as immutable
  * snapshots; no author module is imported, evaluated or passed to a JS VM.
  */
+/**
+ * Settings a host project makes for its own source. A Proto source compiles with the
+ * project's configuration for the sake of its resolution, and none of these may follow:
+ * each is removed, which leaves TypeScript's default.
+ *
+ * - The JSX settings make TypeScript import the JSX runtime's declarations into every
+ *   module, as `importHelpers` does with tslib. A Proto source has no JSX and emits nothing.
+ * - Lint rules, optional type modes and module modes would report valid Proto source as an
+ *   error, or give it another type, depending on the application that builds it.
+ * - The resolution switches change which file an import finds, and with it whether the
+ *   authoring declarations are the package's own.
+ */
+const HOST_ONLY_OPTIONS = [
+  'jsx',
+  'jsxImportSource',
+  'noUnusedLocals',
+  'noUnusedParameters',
+  'noImplicitReturns',
+  'noFallthroughCasesInSwitch',
+  'noImplicitOverride',
+  'noPropertyAccessFromIndexSignature',
+  'noUncheckedIndexedAccess',
+  'noUncheckedSideEffectImports',
+  'exactOptionalPropertyTypes',
+  'allowUnreachableCode',
+  'allowUnusedLabels',
+  'verbatimModuleSyntax',
+  'isolatedModules',
+  'isolatedDeclarations',
+  'erasableSyntaxOnly',
+  'preserveSymlinks',
+  'moduleSuffixes',
+  'traceResolution',
+] as const satisfies readonly (keyof ts.CompilerOptions)[];
+
 export function createProtoProgram(input: ProtoProgramOptions): ts.Program {
   const currentDirectory = path.resolve(input.currentDirectory ?? process.cwd());
   const absolute = (name: string) => path.resolve(currentDirectory, name);
@@ -201,8 +236,10 @@ export function createProtoProgram(input: ProtoProgramOptions): ts.Program {
     allowImportingTsExtensions: true,
     incremental: false,
     composite: false,
+    importHelpers: false,
   };
   delete options.lib;
+  for (const name of HOST_ONLY_OPTIONS) delete options[name];
   delete options.configFile;
   if (options.baseUrl) options.baseUrl = absolute(options.baseUrl);
   // Without baseUrl, TS uses the paths-defining config's pathsBasePath and then

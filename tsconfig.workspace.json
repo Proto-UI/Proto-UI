@@ -7,6 +7,7 @@
     "apps/www",
     "node_modules",
     "dist",
+    "packages/app/templates",
     "packages/compiler/prelude",
     "scripts/analysis/declarative-agent-ui",
     "scripts/release/consumer-smoke"

@@ -30,6 +30,14 @@ export interface ProtoConfig {
   components?: ReadonlyArray<string | ComponentConfig>;
   /** Extern binding tables per target, as `proto-compiler compile --bindings` reads them. */
   bindings?: ExternBindingDocument;
+  /** The host's own commands, run from the project root with `node_modules/.bin` on the path. */
+  host?: HostConfig;
+}
+
+export interface HostConfig {
+  /** The host's development command, such as `vite`. `pui dev` starts it after the first
+   * build and ends when it does. */
+  dev?: string;
 }
 
 /** Identity helper that types a manifest. */
@@ -59,9 +67,11 @@ export interface ResolvedConfig {
   /** `undefined` selects every `*.proto.ts` under `src`. */
   components: ResolvedComponent[] | undefined;
   bindings: ExternBindingDocument;
+  host: { dev: string | undefined };
 }
 
-const configKeys = ['target', 'outDir', 'project', 'components', 'bindings'];
+const configKeys = ['target', 'outDir', 'project', 'components', 'bindings', 'host'];
+const hostKeys = ['dev'];
 const componentKeys = ['source', 'export', 'name', 'target'];
 const identifier = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 
@@ -156,11 +166,17 @@ export function parseConfig(value: unknown, label: string): ResolvedConfig {
   } catch (error) {
     fail(`"bindings" is invalid. ${error instanceof Error ? error.message : String(error)}`);
   }
+  const host = value.host === undefined ? {} : value.host;
+  if (!isRecord(host)) {
+    return fail(`"host" must be an object; received ${show(host)}.`);
+  }
+  known(host, hostKeys, 'host.');
   return {
     target: defaultTarget,
     outDir,
     project,
     components,
     bindings: bindings as ExternBindingDocument,
+    host: { dev: host.dev === undefined ? undefined : text(host.dev, 'host.dev') },
   };
 }
