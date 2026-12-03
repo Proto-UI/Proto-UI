@@ -86,3 +86,78 @@ export function placeChildren(
     next = child;
   }
 }
+
+declare const provided: unique symbol;
+
+/** A nominal Context key on custom elements. The key object is the identity,
+ * so two keys with one label stay apart. A provider hands down a read. */
+export interface ElementContext<T> {
+  readonly debugName: string;
+  readonly [provided]?: () => T;
+}
+
+export function createElementContext<T>(debugName: string): ElementContext<T> {
+  return Object.freeze({ debugName });
+}
+
+type Receive<T> = (read: () => T, unsubscribe?: () => void) => void;
+
+/** The request of the community context protocol: a consumer asks its
+ * ancestors, nearest first, for the value of one key. */
+export class ContextRequestEvent<T> extends Event {
+  readonly context: ElementContext<T>;
+  readonly contextTarget: Element;
+  readonly callback: Receive<T>;
+  readonly subscribe: boolean;
+
+  constructor(context: ElementContext<T>, contextTarget: Element, callback: Receive<T>) {
+    super('context-request', { bubbles: true, composed: true });
+    this.context = context;
+    this.contextTarget = contextTarget;
+    this.callback = callback;
+    this.subscribe = true;
+  }
+}
+
+/** What one element provides for one key. It answers each request from a
+ * descendant with a read of its current value, and tells each subscriber when
+ * a write may have changed it. */
+export class ElementProvider<T> {
+  readonly #read: () => T;
+  readonly #subscribers = new Map<Receive<T>, () => void>();
+
+  constructor(host: Element, context: ElementContext<T>, read: () => T) {
+    this.#read = read;
+    host.addEventListener('context-request', (event) => {
+      const request = event as ContextRequestEvent<T>;
+      // An element is not its own provider, even when it provides the key it reads.
+      if (request.context !== context || request.contextTarget === host) return;
+      event.stopPropagation();
+      if (!request.subscribe) return request.callback(read);
+      const unsubscribe = () => void this.#subscribers.delete(request.callback);
+      this.#subscribers.set(request.callback, unsubscribe);
+      request.callback(read, unsubscribe);
+    });
+  }
+
+  publish(): void {
+    for (const [receive, unsubscribe] of [...this.#subscribers]) receive(this.#read, unsubscribe);
+  }
+}
+
+/** Asks the nearest provider of a key above `host` and subscribes to it.
+ * Returns how to unsubscribe, or `undefined` where no provider answered. */
+export function requestContext<T>(
+  host: Element,
+  context: ElementContext<T>,
+  receive: (read: () => T) => void
+): (() => void) | undefined {
+  let answered: (() => void) | undefined;
+  host.dispatchEvent(
+    new ContextRequestEvent(context, host, (read, unsubscribe) => {
+      answered ??= unsubscribe ?? (() => {});
+      receive(read);
+    })
+  );
+  return answered;
+}

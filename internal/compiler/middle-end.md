@@ -139,9 +139,10 @@ Vue 3's `inject` returns `undefined` where no provider exists, and `requireProvi
 
 A synchronous watcher on a consumer's handle runs at each write, so it could read a provided value while the provider's commit is still writing. A field a provided value reads therefore counts as observed and joins a publication cell.
 
-- A task step reads a view of inputs and fields, and a Context value is in neither, so both refuse a task that reads Context for now.
+- A task step reads a view of inputs and fields, and a Context value is in neither, so the segment hosts refuse a task that reads Context for now.
 - Vue 2.6 has no `Teleport`, so its tests cover no portal.
-- Web Components composes child components but does not print Context yet.
+
+A custom element has no Context, so Web Components uses the community `context-request` event protocol. A consumer dispatches a request at each connection, so a move finds its new provider. The nearest provider answers with a function that reads its current value, and a write that value reads tells each subscriber to patch. Until a provider answers, the read raises `MissingProviderError`.
 
 React host state reads Context through React's own `createContext`, which already resolves the nearest provider through a portal. A provider hands down a frame from `useProvidedContext`, and the frame's `getSnapshot` reads the instance record, so a consumer's handle, listener and action see what the provider's action published before React renders.
 
@@ -216,7 +217,7 @@ The bilingual compiler guides incorporate [#2077](https://github.com/Proto-UI/Pr
 1. **Done.** Pass manager, target descriptions, normalization and structuring. They keep the semantic IR shape, so the Rust generator consumes the normalized IR unchanged and React prints structured bodies.
 2. **Done for the TypeScript printers.** Reachability, read sets and the write, emit and task flags come from the middle end. The Rust generator drops its own derivation once the facts travel on the wire.
 3. **Done for synchronous segments.** Failure-path analysis, write-set scalarization and effect scheduling resolve a segment. React prints eligible components on host state. Vue 3, Vue 2.6 and Web Components print from segments alone.
-4. **Partly done.** Ordered effect groups and task scheduling print on the four TypeScript hosts, and Context on Vue 3, Vue 2.6 and React host state. What remains: separate effect groups on one path, and Context on Web Components and inside a task. Each widens four printers at once.
+4. **Partly done.** Ordered effect groups and task scheduling print on the four TypeScript hosts, and Context on all four. What remains: separate effect groups on one path, and Context inside a task. Each widens four printers at once.
 5. Then the pieces every TypeScript host still carries: the action queue, the input lease, run-time input validation and source paths in shipped strings.
 6. Each target gains a handwritten component per real family, with retained size, allocations per interaction and host update count reported beside it.
 7. The GPUI printer reads resolved segments from the wire. A host in another language starts from the same wire form; the [host probes](host-probes.md) list what Flutter and Qt Quick still need decided.

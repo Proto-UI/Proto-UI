@@ -1,0 +1,65 @@
+import { MissingProviderError } from '@proto.ui/compiler/support/context';
+import { LevelOwner, LevelReader } from './LevelOwner.ts';
+import { NoteOwner, NoteReader } from './NoteOwner.ts';
+
+customElements.define('proto-level-owner', LevelOwner);
+customElements.define('proto-level-reader', LevelReader);
+customElements.define('proto-note-owner', NoteOwner);
+customElements.define('proto-note-reader', NoteReader);
+
+const app = document.getElementById('app')!;
+const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+
+async function trace() {
+  // The reader finds the nearest LEVEL provider, not the same-label OTHER key.
+  const owner = new LevelOwner();
+  app.append(owner);
+  await settle();
+  const reader = owner.querySelector('proto-level-reader') as LevelReader;
+  const rendered = reader.textContent;
+  owner.select('second');
+  // A handle reads what the provider just committed, before any patch.
+  const current = reader.current;
+  const initial = reader.initial;
+  await settle();
+  const updated = reader.textContent;
+
+  // A consumer's action in the same tick as the provider's commit reads the new value.
+  const note = new NoteOwner();
+  app.append(note);
+  await settle();
+  const noteReader = note.querySelector('proto-note-reader') as NoteReader;
+  const before = noteReader.textContent;
+  note.move('b');
+  noteReader.querySelector('button')!.click();
+  await settle();
+  const noted = noteReader.textContent;
+
+  // Before it connects, and without a provider, a read raises the contract's error.
+  let unconnected: unknown;
+  try {
+    void new LevelReader().current;
+  } catch (error) {
+    unconnected = error instanceof MissingProviderError ? error.code : String(error);
+  }
+  let missing: unknown;
+  const report = (event: ErrorEvent) => {
+    missing = event.error;
+    event.preventDefault();
+  };
+  window.addEventListener('error', report);
+  app.append(new LevelReader());
+  window.removeEventListener('error', report);
+  const missingProvider =
+    missing instanceof MissingProviderError
+      ? { code: missing.code, debugName: missing.debugName }
+      : String(missing);
+  return { rendered, current, initial, updated, before, noted, unconnected, missingProvider };
+}
+
+declare global {
+  interface Window {
+    contextTrace: ReturnType<typeof trace>;
+  }
+}
+window.contextTrace = trace();
