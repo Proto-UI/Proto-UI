@@ -109,7 +109,7 @@ Vue 3、Vue 2.6 和 Web Components 的打印器目前是 291、286 和 475 行�
 
 异步 Tabs 为每个目标显式绑定 `authoring.load-tab`：React 使用本机回环 HTTP 加载器，GPUI 读取本地文件。消费方测试覆盖带 `key` 的子组件保留、恢复执行后读取 Context、业务错误、取消与请求被取代。
 
-Vue 3 和 Vue 2.6 通过原生 mounted hook 按注册顺序执行同步创建动作，每个动作提交后才执行下一个。当前的任务降低支持有类型的等待和状态发布。Vue 3 和 Vue 2.6 用各自的 `provide` 和 `inject` 打印 Context。React 宿主状态用 React 自己的 `createContext` 打印 Context，消费方的动作在 React 渲染前就能读到提供方最后发布的值。Web Components 上的 Context，以及读取 Context 的任务，仍会给出降低诊断。Web Components 在自定义元素中打印同样的片段、创建动作和自有任务，仍不支持子组件。官方可移植原型库仍须在五个目标上实现。应用专属 extern 可以只声明部分目标，缺少绑定时会给出诊断。
+Vue 3 和 Vue 2.6 通过原生 mounted hook 按注册顺序执行同步创建动作，每个动作提交后才执行下一个。当前的任务降低支持有类型的等待和状态发布。Vue 3 和 Vue 2.6 用各自的 `provide` 和 `inject` 打印 Context。React 宿主状态用 React 自己的 `createContext` 打印 Context，消费方的动作在 React 渲染前就能读到提供方最后发布的值。Web Components 上的 Context，以及读取 Context 的任务，仍会给出降低诊断。Web Components 在自定义元素中打印同样的片段、创建动作和自有任务，并用子组件自己的构造器创建每个带 key 的子组件。官方可移植原型库仍须在五个目标上实现。应用专属 extern 可以只声明部分目标，缺少绑定时会给出诊断。
 
 ```sh
 node packages/compiler/src/cli-entry.mjs --status

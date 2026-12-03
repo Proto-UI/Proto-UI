@@ -1,6 +1,6 @@
 import ts from 'typescript';
 import type { ResolvedSegment } from '../../middle/segments.ts';
-import type { ElementView, InputBinding } from '../component-ir.ts';
+import type { ChildView, ElementView, InputBinding } from '../component-ir.ts';
 import { unsupportedHostName } from '../validation/diagnostic.ts';
 import {
   Names,
@@ -97,6 +97,12 @@ function elementHost(): TsHost {
         'observeNativeAction',
         'sendSignals',
       ],
+      '@proto.ui/compiler/support/elements': [
+        'KeyedChildren',
+        'createChild',
+        'ownsInput',
+        'placeChildren',
+      ],
       '@proto.ui/compiler/support/owned-tasks': [
         'OwnedTaskGroup',
         'TaskControl',
@@ -125,6 +131,7 @@ function elementHost(): TsHost {
     },
     locals: [
       '$inputs',
+      '$event',
       '$before',
       '$after',
       'Reflect',
@@ -162,10 +169,30 @@ export interface ElementPlan {
   readonly rendered: ReadonlySet<string>;
 }
 
-function hasChild(view: ElementView): boolean {
-  return view.children.some(
-    (child) => child.kind === 'child' || (child.kind === 'element' && hasChild(child))
+function composesChild(element: ElementView): boolean {
+  return element.children.some(
+    (child) => child.kind === 'child' || (child.kind === 'element' && composesChild(child))
   );
+}
+
+/** The first child component composed under two host elements. A key keeps a
+ * child's identity among one host element's children only. */
+function splitChild(view: ElementView): string | undefined {
+  const parents = new Map<string, ElementView>();
+  const visit = (element: ElementView): string | undefined => {
+    for (const child of element.children) {
+      if (child.kind === 'element') {
+        const split = visit(child);
+        if (split !== undefined) return split;
+      } else if (child.kind === 'child') {
+        const parent = parents.get(child.component);
+        if (parent !== undefined && parent !== element) return child.component;
+        parents.set(child.component, element);
+      }
+    }
+    return undefined;
+  };
+  return visit(view);
 }
 
 function planElement(
@@ -557,8 +584,9 @@ function mount(plan: ElementPlan, hidden: ReadonlyMap<string, string>): Mounted 
     button: 'HTMLButtonElement',
   };
 
-  const retain = (name: string, type: string) => {
-    declarations.push(field(name, f.createUnionTypeNode([typeRef(type), undefinedType()])));
+  const retain = (name: string, type: string | ts.TypeNode) => {
+    const held = typeof type === 'string' ? typeRef(type) : type;
+    declarations.push(field(name, f.createUnionTypeNode([held, undefinedType()])));
     release.push(statement(f.createAssignment(secret(name), id('undefined'))));
   };
 
@@ -569,18 +597,33 @@ function mount(plan: ElementPlan, hidden: ReadonlyMap<string, string>): Mounted 
     return behavior.captures.size === 0 && !behavior.inputs;
   };
 
-  function visit(element: ElementView, parent: ts.Expression | undefined): void {
+  /** Builds an element and returns its local. A patch reaches it through a private
+   * field when it changes, composes children or anchors them. */
+  function visit(element: ElementView, parent: ts.Expression | undefined, kept = false): string {
     const isRoot = element === program.ir.view;
+    // A run of composed children sits directly before the static node that follows it.
+    const runs: { children: ChildView[]; anchor: number | undefined }[] = [];
+    element.children.forEach((child, index) => {
+      const last = runs.at(-1);
+      if (child.kind === 'child') {
+        if (last && last.anchor === undefined && last.children.length) last.children.push(child);
+        else runs.push({ children: [child], anchor: undefined });
+      } else if (last && last.anchor === undefined) {
+        last.anchor = index;
+      }
+    });
+    const anchors = new Set(runs.flatMap(({ anchor }) => (anchor === undefined ? [] : [anchor])));
     const patched =
       !fixed(element.style) ||
       !fixed(element.disabled) ||
-      (isRoot && program.ir.projections.length !== 0);
+      (isRoot && program.ir.projections.length !== 0) ||
+      runs.length !== 0;
     const local = isRoot ? rootName : names.take(element.tag);
     build.push(constDecl(local, call(member(id('document'), 'createElement'), str(element.tag))));
     if (element.tag === 'button')
       build.push(statement(f.createAssignment(member(id(local), 'type'), str('button'))));
     // Only an element a patch touches is kept.
-    if (patched || isRoot) {
+    if (patched || isRoot || kept) {
       retain(local, elementTypes[element.tag]);
       build.push(statement(f.createAssignment(secret(local), id(local))));
     }
@@ -598,6 +641,15 @@ function mount(plan: ElementPlan, hidden: ReadonlyMap<string, string>): Mounted 
     if (element.disabled !== undefined) set(element.disabled, 'disabled', (value) => value);
     if (element.activate !== undefined) {
       const body: ts.Statement[] = [];
+      // A press inside a composed child belongs to that child.
+      const owned = composesChild(element);
+      if (owned)
+        body.push(
+          f.createIfStatement(
+            f.createLogicalNot(call(program.use('ownsInput'), self(), id('$event'))),
+            f.createReturnStatement()
+          )
+        );
       if (element.disabled !== undefined) {
         const guard = program.functions.get(element.disabled)!;
         if (guard.inputs) body.push(constDecl('$inputs', readInputs(plan)));
@@ -614,7 +666,7 @@ function mount(plan: ElementPlan, hidden: ReadonlyMap<string, string>): Mounted 
           call(
             member(id(local), 'addEventListener'),
             str('click'),
-            arrow([], block(body)),
+            arrow(owned ? [param('$event')] : [], block(body)),
             object([property('signal', signal)])
           )
         )
@@ -663,28 +715,38 @@ function mount(plan: ElementPlan, hidden: ReadonlyMap<string, string>): Mounted 
       patch.push(statement(call(member(node(), 'removeAttribute'), str('style'))));
       patch.push(statement(call(member(id('Object'), 'assign'), member(node(), 'style'), styled)));
     }
-    for (const child of element.children) {
+    // The private field of each static node that anchors a run of children.
+    const anchored = new Map<number, string>();
+    element.children.forEach((child, index) => {
+      const anchor = anchors.has(index);
       if (child.kind === 'element') {
-        visit(child, id(local));
+        const built = visit(child, id(local), anchor);
+        if (anchor) anchored.set(index, built);
       } else if (child.kind === 'text') {
         const value = invoke(program.functions.get(child.value)!, [], environment);
-        if (fixed(child.value)) {
+        if (fixed(child.value) && !anchor) {
           build.push(atSource(statement(call(member(id(local), 'append'), value)), child.source));
-          continue;
+          return;
         }
         const text = names.take('text');
         retain(text, 'Text');
+        if (anchor) anchored.set(index, text);
+        const initial = fixed(child.value) ? value : str('');
         build.push(
-          statement(
-            f.createAssignment(
-              secret(text),
-              call(member(id('document'), 'createTextNode'), str(''))
-            )
+          atSource(
+            statement(
+              f.createAssignment(
+                secret(text),
+                call(member(id('document'), 'createTextNode'), initial)
+              )
+            ),
+            child.source
           )
         );
         build.push(
           statement(call(member(id(local), 'append'), f.createNonNullExpression(secret(text))))
         );
+        if (fixed(child.value)) return;
         patch.push(
           atSource(
             statement(
@@ -694,8 +756,69 @@ function mount(plan: ElementPlan, hidden: ReadonlyMap<string, string>): Mounted 
           )
         );
       }
-    }
+    });
+    if (runs.length) compose(node(), runs, anchored);
     build.push(statement(call(member(parent ?? self(), 'append'), id(local))));
+    return local;
+  }
+
+  /** Each patch claims the child of every key, sets its props, removes what no key
+   * claimed and then places the rest, so a new child connects with its props set. */
+  function compose(
+    parent: ts.Expression,
+    runs: readonly { children: readonly ChildView[]; anchor: number | undefined }[],
+    anchored: ReadonlyMap<number, string>
+  ): void {
+    const groups = new Map<string, string>();
+    for (const { children } of runs) {
+      for (const { component } of children) {
+        if (groups.has(component)) continue;
+        const { component: name } = program.unit.bodies.get(component)!;
+        const group = names.take(`${name[0]!.toLowerCase()}${name.slice(1)}Children`);
+        groups.set(component, group);
+        retain(group, program.useType('KeyedChildren', typeRef(name)));
+        const create = arrow([], call(program.use('createChild'), id(name), str(name)));
+        build.push(
+          statement(
+            f.createAssignment(
+              secret(group),
+              f.createNewExpression(program.use('KeyedChildren'), undefined, [create])
+            )
+          )
+        );
+      }
+    }
+    const placed = runs.map(({ children, anchor }) => {
+      const locals = children.map((child) => {
+        const claimed = names.take('child');
+        const key = invoke(program.functions.get(child.key)!, [], environment);
+        const group = f.createNonNullExpression(secret(groups.get(child.component)!));
+        patch.push(atSource(constDecl(claimed, call(member(group, 'claim'), key)), child.source));
+        for (const prop of child.props) {
+          const value = invoke(program.functions.get(prop.fn)!, [], environment);
+          patch.push(
+            atSource(
+              statement(f.createAssignment(member(id(claimed), prop.name), value)),
+              prop.source
+            )
+          );
+        }
+        return id(claimed);
+      });
+      const before =
+        anchor === undefined
+          ? f.createNull()
+          : f.createNonNullExpression(secret(anchored.get(anchor)!));
+      return { locals, before };
+    });
+    for (const group of groups.values())
+      patch.push(statement(call(member(f.createNonNullExpression(secret(group)), 'settle'))));
+    for (const { locals, before } of placed)
+      patch.push(
+        statement(
+          call(program.use('placeChildren'), parent, before, f.createArrayLiteralExpression(locals))
+        )
+      );
   }
   visit(program.ir.view, undefined);
   return { declarations, build, patch, release, root: rootName };
@@ -1199,7 +1322,12 @@ export function webComponents(): SegmentTarget {
     host: elementHost(),
     name: 'Web Components',
     nativeTasks: true,
-    uncovered: (ir) => (hasChild(ir.view) ? 'it composes a child component' : undefined),
+    uncovered: (ir) => {
+      const split = splitChild(ir.view);
+      return split === undefined
+        ? undefined
+        : `it composes ${JSON.stringify(split)} under two host elements`;
+    },
     print: (program, segments) => printElement(planElement(program, segments)),
   };
 }
