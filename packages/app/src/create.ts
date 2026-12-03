@@ -68,8 +68,8 @@ function packageName(directory: string): string {
 }
 
 /** Write a new project from a template into `directory`, which is new or empty. Nothing
- * is installed and nothing is compiled: the project's own `dev` script does both jobs
- * after its dependencies are installed. */
+ * is installed and nothing is compiled: the author installs, and the project's own `dev`
+ * script then compiles and starts the host. */
 export async function create(
   directory: string,
   options: { template?: string } = {}

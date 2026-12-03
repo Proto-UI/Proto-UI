@@ -8,6 +8,7 @@ export default definePrototype({
       active: { type: 'boolean', optional: true, controlMode: 'fixed-instance' },
       defaultActive: { type: 'boolean', default: false },
       disabled: { type: 'boolean', default: false },
+      label: { type: 'string', default: '' },
     });
     const localActive = def.state.define<boolean>('localActive', {
       initialize: (read) => read.get(props.defaultActive),
@@ -31,7 +32,12 @@ export default definePrototype({
     def.expose.action('activate', activate);
     def.event.on('press.commit', activate);
 
+    // The button's text carries its name and its state, so both reach assistive technology.
     return (renderer) =>
-      renderer.el('button', { style: tw('toggle') }, [renderer.get(active) ? 'On' : 'Off']);
+      renderer.el('button', { style: tw('toggle') }, [
+        renderer.get(props.label),
+        ' ',
+        renderer.get(active) ? 'On' : 'Off',
+      ]);
   },
 });

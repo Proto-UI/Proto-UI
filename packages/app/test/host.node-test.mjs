@@ -133,12 +133,15 @@ test('pui create writes a project that builds, type-checks and bundles, and only
 
   const created = await pui(['create', 'My App'], directory);
   assert.equal(created.status, 0, created.stderr);
-  assert.match(created.stdout, /^created My App \(react-vite, 10 files\)\n/);
+  assert.match(created.stdout, /^created My App \(react-vite, 12 files\)\n/);
   assert.match(created.stdout, /\n {2}cd 'My App'\n {2}pnpm install\n/);
   const project = install(root);
   assert.equal(project.name, 'my-app');
   assert.equal(project.dependencies['@proto.ui/compiler'], `link:${compiler.replace(/\/$/, '')}`);
-  assert.equal(readFileSync(path.join(root, '.gitignore'), 'utf8'), 'node_modules\ndist\n');
+  assert.equal(
+    readFileSync(path.join(root, '.gitignore'), 'utf8'),
+    'node_modules\ndist\n*.local\n'
+  );
   assert.match(readFileSync(path.join(root, 'index.html'), 'utf8'), /<title>my-app<\/title>/);
 
   // The second attempt changes nothing in the project that is there.
@@ -167,7 +170,7 @@ test('pui create writes a project that builds, type-checks and bundles, and only
       cwd: root,
       encoding: 'utf8',
     });
-  const checked = node('typescript/bin/tsc', '--noEmit');
+  const checked = node('typescript/bin/tsc', '-b');
   assert.equal(checked.status, 0, checked.stdout + checked.stderr);
 
   // The production bundle runs: it holds one React, the project's own.
@@ -188,7 +191,8 @@ test('pui create writes a project that builds, type-checks and bundles, and only
   await Promise.race([page.locator('button.toggle').first().click(), failed]);
   assert.deepEqual(
     [await page.locator('button.toggle').allTextContents(), errors],
-    [['On', 'On'], []]
+    // A button names what it switches and its state in its own text.
+    [['Uncontrolled On', 'Controlled On'], []]
   );
 });
 
@@ -214,7 +218,7 @@ test('pui dev runs the host: a Prototype edit reaches the page without a reload,
   await page.goto(url);
   const labels = () => page.locator('button.toggle').allTextContents();
   await page.locator('button.toggle').first().click();
-  assert.deepEqual(await labels(), ['On', 'On']);
+  assert.deepEqual(await labels(), ['Uncontrolled On', 'Controlled On']);
   await page.evaluate(() => void (window.loadedOnce = true));
 
   const source = path.join(root, 'src/prototypes/toggle.proto.ts');
@@ -224,12 +228,12 @@ test('pui dev runs the host: a Prototype edit reaches the page without a reload,
   );
   await page.waitForFunction(() =>
     [...document.querySelectorAll('button.toggle')].every((button) =>
-      ['Active', 'Idle'].includes(button.textContent)
+      /(Active|Idle)$/.test(button.textContent)
     )
   );
   // The page was not loaded again: the application's state, which the controlled Toggle
   // shows, lived through the update. The regenerated component itself was mounted anew.
-  assert.deepEqual(await labels(), ['Idle', 'Active']);
+  assert.deepEqual(await labels(), ['Uncontrolled Idle', 'Controlled Active']);
   assert.equal(await page.evaluate(() => window.loadedOnce), true);
   assert.deepEqual(errors, []);
 
