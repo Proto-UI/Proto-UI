@@ -31,7 +31,7 @@ import {
   NATIVE_TASK_LOCALS,
   retireNativeTasks,
 } from '../typescript/native-tasks.ts';
-import type { TsProgram } from '../typescript/program.ts';
+import { origin, type TsProgram } from '../typescript/program.ts';
 import { printSegment, type SegmentHost } from '../typescript/segments.ts';
 import {
   fixedCheck,
@@ -39,7 +39,7 @@ import {
   readAppearanceInput,
   readHostInput,
 } from '../typescript/surface.ts';
-import type { TsHost } from '../typescript/unit.ts';
+import type { TsHost, TsUnit } from '../typescript/unit.ts';
 
 let elementMembers: readonly string[] | undefined;
 
@@ -97,11 +97,16 @@ function elementHost(): TsHost {
         'observeNativeAction',
         'sendSignals',
       ],
+      '@proto.ui/compiler/support/context': ['missingProvider'],
       '@proto.ui/compiler/support/elements': [
+        'ElementContext',
+        'ElementProvider',
         'KeyedChildren',
         'createChild',
+        'createElementContext',
         'ownsInput',
         'placeChildren',
+        'requestContext',
       ],
       '@proto.ui/compiler/support/owned-tasks': [
         'OwnedTaskGroup',
@@ -167,6 +172,16 @@ export interface ElementPlan {
   readonly names: Names;
   /** Fields the view or a projection reads; a write to one schedules a patch. */
   readonly rendered: ReadonlySet<string>;
+  /** Per consumed Context value, the private read the provider handed down and
+   * the private unsubscribe from that provider. */
+  readonly consumed: ReadonlyMap<string, { readonly read: string; readonly source: string }>;
+  /** Per provided key, its private provider and the fields its value reads. */
+  readonly provided: readonly {
+    readonly name: string;
+    readonly key: string;
+    readonly fn: string;
+    readonly reads: ReadonlySet<string>;
+  }[];
 }
 
 function composesChild(element: ElementView): boolean {
@@ -248,7 +263,19 @@ function planElement(
     ...ir.projections.map((projection) => projection.fn),
   ];
   for (const fn of roots) for (const dep of program.functions.get(fn)!.captures) rendered.add(dep);
-  return { program, segments, privates, rendered, names };
+  const consumed = new Map<string, { read: string; source: string }>();
+  for (const { binding } of ir.consumes)
+    consumed.set(binding.id, {
+      read: names.take(binding.name),
+      source: names.take(`${binding.name}Source`),
+    });
+  const provided = ir.provides.map(({ key, fn }) => ({
+    name: names.take(`${program.unit.keys.get(key)!.name.toLowerCase()}Provider`),
+    key: program.unit.keys.get(key)!.name,
+    fn,
+    reads: program.functions.get(fn)!.captures,
+  }));
+  return { program, segments, privates, rendered, names, consumed, provided };
 }
 
 const self = () => f.createThis();
@@ -430,6 +457,13 @@ function readInputs(plan: ElementPlan): ts.Expression {
   return hasLease(plan) ? call(member(secret('owner'), 'read')) : invokeSecret('read');
 }
 
+/** Whether a behavior reads a prop. A consumed Context value is read from its
+ * provider, not from the inputs, so an element without props has no `#read`. */
+function readsProps(plan: ElementPlan, fn: string): boolean {
+  const { program } = plan;
+  return [...program.functions.get(fn)!.captures].some((binding) => program.props.has(binding));
+}
+
 /** State starts on first need, which only a component with state has. */
 function create(plan: ElementPlan): ts.Statement[] {
   return plan.program.ir.fields.length ? [statement(invokeSecret('create'))] : [];
@@ -442,7 +476,9 @@ function inside(plan: ElementPlan): Environment {
     inputs: id('$inputs'),
     read(binding) {
       const prop = program.props.get(binding);
-      return prop ? member(id('$inputs'), prop.name) : secret(plan.privates.get(binding)!);
+      if (prop) return member(id('$inputs'), prop.name);
+      const consumed = plan.consumed.get(binding);
+      return consumed ? invokeSecret(consumed.read) : secret(plan.privates.get(binding)!);
     },
   };
 }
@@ -461,10 +497,17 @@ function segmentHost(plan: ElementPlan): SegmentHost {
   };
   return {
     field: (field) => secret(plan.privates.get(field)!),
+    input: (binding) => {
+      const consumed = plan.consumed.get(binding);
+      return consumed && invokeSecret(consumed.read);
+    },
     notifies: (field) => plan.rendered.has(field),
     write(field, value) {
-      const statements = [statement(f.createAssignment(secret(plan.privates.get(field)!), value))];
+      const statements: ts.Statement[] = [
+        statement(f.createAssignment(secret(plan.privates.get(field)!), value)),
+      ];
       if (plan.rendered.has(field)) statements.push(statement(invokeSecret('invalidate')));
+      statements.push(...publish(plan, field));
       return statements;
     },
     // The platform reports a listener's failure itself and returns to the dispatcher.
@@ -474,6 +517,85 @@ function segmentHost(plan: ElementPlan): SegmentHost {
     orderedSignal: notify,
     taskGroup: (name) => member(secret('tasks'), name),
   };
+}
+
+function leave(source: string): ts.Statement {
+  return statement(
+    f.createCallChain(secret(source), f.createToken(ts.SyntaxKind.QuestionDotToken), undefined, [])
+  );
+}
+
+function missing(plan: ElementPlan, consumed: string): ts.Expression {
+  const { program } = plan;
+  const { binding, key: keyId } = program.ir.consumes.find(
+    ({ binding }) => binding.id === consumed
+  )!;
+  const { key } = program.unit.keys.get(keyId)!;
+  return call(program.use('missingProvider'), str(key.debugName), origin(binding));
+}
+
+/** Each connection asks the nearest provider again, so a move finds the new one.
+ * Where none answers, the read raises the contract's missing-provider error. */
+function request(plan: ElementPlan): ts.Statement[] {
+  const { program } = plan;
+  const statements: ts.Statement[] = [];
+  for (const { binding, key: keyId } of program.ir.consumes) {
+    const { read, source } = plan.consumed.get(binding.id)!;
+    const { name } = program.unit.keys.get(keyId)!;
+    const receive = arrow(
+      [param('read')],
+      block([
+        statement(f.createAssignment(secret(read), id('read'))),
+        statement(invokeSecret('invalidate')),
+        // A value this element provides from the one it consumes changes with it.
+        ...publish(plan, binding.id),
+      ])
+    );
+    statements.push(leave(source));
+    statements.push(
+      atSource(
+        statement(
+          f.createAssignment(
+            secret(source),
+            call(program.use('requestContext'), self(), id(name), receive)
+          )
+        ),
+        binding.source
+      )
+    );
+    statements.push(
+      f.createIfStatement(
+        f.createStrictEquality(secret(source), id('undefined')),
+        statement(f.createAssignment(secret(read), missing(plan, binding.id)))
+      )
+    );
+  }
+  return statements;
+}
+
+/** One key object per nominal Context key, exported where the source exports the key. */
+function elementContexts(unit: TsUnit): ts.Statement[] {
+  const declarations: ts.Statement[] = [];
+  const exports: ts.ExportSpecifier[] = [];
+  for (const { key, name } of unit.keys.values()) {
+    const created = f.createCallExpression(
+      unit.use('createElementContext'),
+      [unit.data.type(key.binding.type)],
+      [str(key.debugName)]
+    );
+    declarations.push(atSource(constDecl(name, created), key.binding.source));
+    if (key.exportName !== undefined) exports.push(semanticExport(name, key.exportName));
+  }
+  if (exports.length)
+    declarations.push(f.createExportDeclaration(undefined, false, f.createNamedExports(exports)));
+  return declarations;
+}
+
+/** A write a provided value reads tells that provider's subscribers. */
+function publish(plan: ElementPlan, field: string): ts.Statement[] {
+  return plan.provided
+    .filter(({ reads }) => reads.has(field))
+    .map(({ name }) => statement(call(member(secret(name), 'publish'))));
 }
 
 function method(
@@ -872,6 +994,39 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
       )
     );
   }
+  // What the nearest provider handed down, and how to leave it. Until a provider
+  // answers, a read raises the contract's missing-provider error.
+  for (const { binding } of ir.consumes) {
+    const { read, source } = plan.consumed.get(binding.id)!;
+    const reader = f.createFunctionTypeNode(undefined, [], program.data.type(binding.type));
+    members.push(atSource(field(read, reader, missing(plan, binding.id)), binding.source));
+    const leave = f.createFunctionTypeNode(undefined, [], voidType());
+    members.push(field(source, f.createUnionTypeNode([leave, undefinedType()])));
+  }
+  // A provider answers its descendants' requests with a read of its current value.
+  for (const { name, key, fn } of plan.provided) {
+    const projection = program.functions.get(fn)!;
+    const body = [...create(plan)];
+    if (readsProps(plan, fn)) body.push(constDecl('$inputs', readInputs(plan)));
+    body.push(f.createReturnStatement(invoke(projection, [], environment)));
+    const provider = f.createNewExpression(program.use('ElementProvider'), undefined, [
+      self(),
+      id(key),
+      arrow([], block(body)),
+    ]);
+    members.push(
+      atSource(
+        f.createPropertyDeclaration(
+          [f.createModifier(ts.SyntaxKind.ReadonlyKeyword)],
+          f.createPrivateIdentifier(`#${name}`),
+          undefined,
+          undefined,
+          provider
+        ),
+        projection.fn.binding.source
+      )
+    );
+  }
   if (ir.fields.length) members.push(field('created', valueType('bool'), f.createFalse()));
   if (created) members.push(field('activated', valueType('bool'), f.createFalse()));
   members.push(field('stale', valueType('bool'), f.createFalse()));
@@ -982,6 +1137,7 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
         block([
           statement(f.createAssignment(held, id('value'))),
           statement(invokeSecret('invalidate')),
+          ...publish(plan, prop.id),
         ])
       )
     );
@@ -1066,7 +1222,7 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
     );
   }
 
-  const readsInitialInputs = ir.fields.some(({ init }) => program.functions.get(init)!.inputs);
+  const readsInitialInputs = ir.fields.some(({ init }) => readsProps(plan, init));
   const readsRenderInputs =
     snapshot &&
     (ir.projections.length !== 0 ||
@@ -1160,6 +1316,7 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
         f.createReturnStatement()
       ),
       ...resume,
+      ...request(plan),
       ...create(plan),
       // A retained view keeps any patch already queued for it.
       f.createIfStatement(
@@ -1173,10 +1330,12 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
       ...activate,
     ])
   );
+  const subscriptions = Array.from(plan.consumed.values(), ({ source }) => leave(source));
   const release = [
     ...(tasks ? [constDecl('$tasks', secret('tasks'))] : []),
     ...(lease ? [statement(call(member(secret('owner'), 'release')))] : []),
     ...(trackRetirement ? [statement(f.createAssignment(secret('retired'), f.createTrue()))] : []),
+    ...subscriptions,
     ...(activation
       ? [
           statement(
@@ -1215,9 +1374,12 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
   // A same-turn move preserves the owner. A superseded checkpoint cannot retire a later disconnect.
   members.push(
     method('disconnectedCallback', [], voidType(), [
+      // A connect that failed before its view was built holds only its subscriptions.
       f.createIfStatement(
         f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, secret(mounted.root)),
-        f.createReturnStatement()
+        subscriptions.length
+          ? block([...subscriptions, f.createReturnStatement()])
+          : f.createReturnStatement()
       ),
       constDecl(
         'version',
@@ -1322,6 +1484,7 @@ export function webComponents(): SegmentTarget {
     host: elementHost(),
     name: 'Web Components',
     nativeTasks: true,
+    contexts: elementContexts,
     uncovered: (ir) => {
       const split = splitChild(ir.view);
       return split === undefined

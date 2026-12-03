@@ -152,3 +152,11 @@ export function authoredFlutterCompositeSource() {
   assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
   return result;
 }
+
+export function authoredContextRelaySource() {
+  return compileSource(
+    new URL('./authoring-context-relay/owner.proto.ts.txt', import.meta.url),
+    'RelayOwner',
+    'default'
+  );
+}
