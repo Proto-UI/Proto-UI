@@ -1,4 +1,5 @@
 import ts from 'typescript';
+import type { Behavior } from '../component-ir.ts';
 import {
   arrow,
   atSource,
@@ -30,6 +31,19 @@ export const NATIVE_TASK_LOCALS = [
   '$outcome',
   '$effect',
 ];
+
+/** A native task step reads and writes state. One that delivers a signal, schedules
+ * a task or calls an action helper needs effect delivery this printer does not have. */
+export function nativeTaskCovers(
+  fn: Behavior,
+  facts: { readonly emits: boolean; readonly schedulesTasks: boolean }
+): boolean {
+  return (
+    !facts.emits &&
+    !facts.schedulesTasks &&
+    !fn.blocks.some((block) => block.instructions.some((op) => op.kind === 'invoke'))
+  );
+}
 
 function taskFields(program: TsProgram, task: FunctionPlan) {
   const writes = new Set<string>();
