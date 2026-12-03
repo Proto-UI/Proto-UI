@@ -1,12 +1,12 @@
 import type { ComponentIR, Value } from '../targets/component-ir.ts';
 import { validateComponent, type ReachedExtern } from '../targets/validate.ts';
 import { analyzeComponent, type BodyFacts } from './analyze.ts';
+import { observedFields, publicationCells } from './cells.ts';
 import { dropUnreachedBehaviors, inlineExpressionCalls, simplifyControlFlow } from './normalize.ts';
 import { resolveSegment, type SegmentResolution } from './segments.ts';
 import { inlineExpression, structureBehavior, type StructuredBody } from './structure.ts';
 import type { TargetDescription } from './target.ts';
-import { viewBindings } from '../targets/view.ts';
-import { bodies } from './walk.ts';
+import { bodies, segmentEntries } from './walk.ts';
 
 /** A target-independent rewrite of the semantic IR. It returns its input when
  * it changes nothing, and its output is valid semantic IR. */
@@ -44,6 +44,9 @@ export interface Lowered {
   /** With `resolved-segments`: every action entry by component body ID, then by
    * behavior ID, resolved or blocked with its reason. */
   readonly segments: ReadonlyMap<string, ReadonlyMap<string, SegmentResolution>>;
+  /** For a target that notifies inside a write: the publication cells of each
+   * component body, by body ID. Another target has none. */
+  readonly cells: ReadonlyMap<string, readonly (readonly string[])[]>;
   /** Names of the passes that changed the IR, in order. */
   readonly applied: readonly string[];
 }
@@ -78,6 +81,7 @@ export function lower(
       facts: analyzeComponent(ir),
       behaviors: none,
       segments: none,
+      cells: none,
       applied: [],
     };
   }
@@ -95,10 +99,17 @@ export function lower(
     current = next;
     applied.push(pass.name);
   }
+  const analysis = analyzeComponent(current);
   const behaviors = new Map<string, Map<string, BehaviorRealization>>();
   const segments = new Map<string, Map<string, SegmentResolution>>();
+  const cells = new Map<string, readonly (readonly string[])[]>();
   const structures = forms.size > 0;
+  // A watcher that runs inside a write can read a projection between two writes.
+  const synchronous = target.framework.notification === 'synchronous';
   for (const body of bodies(current)) {
+    const known = analysis.get(body.id)!;
+    const observed = synchronous ? observedFields(body, known) : undefined;
+    if (observed) cells.set(body.id, publicationCells(body, known, observed));
     const facts = new Map<string, BehaviorRealization>();
     const structured = new Map<string, StructuredBody | undefined>();
     for (const fn of body.behaviors) {
@@ -118,22 +129,13 @@ export function lower(
       const nested = structured.get(id);
       return nested && { fn: byId.get(id)!, body: nested };
     };
-    // An action starts a segment where the host or the instance enters it.
-    const entries = new Set([
-      ...body.actions.map((action) => action.fn),
-      ...viewBindings(body.view)
-        .filter((binding) => binding.role === 'activate')
-        .map((binding) => binding.fn),
-      ...body.created,
-      ...(body.connections ?? []).map((connection) => connection.fn),
-    ]);
     const resolved = new Map<string, SegmentResolution>();
-    for (const id of entries) {
+    for (const id of segmentEntries(body)) {
       const entry = find(id);
       resolved.set(
         id,
         entry
-          ? resolveSegment(entry, find)
+          ? resolveSegment(entry, find, observed)
           : {
               kind: 'blocked',
               reason: 'the entry keeps the block form',
@@ -147,9 +149,10 @@ export function lower(
     target,
     ir: current,
     reached,
-    facts: analyzeComponent(current),
+    facts: analysis,
     behaviors,
     segments,
+    cells,
     applied,
   };
 }

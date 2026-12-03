@@ -468,6 +468,65 @@ test('a segment settles its writes and its effect at compile time, or says why i
   );
 });
 
+test('a host that notifies inside a write gets publication cells and one publication per path', async (t) => {
+  const { ir } = await produce(
+    t,
+    `
+    import { definePrototype } from '@proto.ui/core/authoring';
+    export default definePrototype({ name: 'publication-cells', setup(def) {
+      const low = def.state.define<number>('low', { initialize: () => 0 });
+      const high = def.state.define<number>('high', { initialize: () => 0 });
+      const lone = def.state.define<number>('lone', { initialize: () => 0 });
+      const hidden = def.state.define<number>('hidden', { initialize: () => 0 });
+      const span = def.derive('span', read => read.get(high) + read.get(low));
+      const widen = def.action('widen', run => {
+        run.set(low, 1);
+        run.set(hidden, 2);
+        run.set(high, 3);
+      });
+      const settle = def.action('settle', run => {
+        run.set(lone, run.get(lone) + 1);
+        run.set(lone, run.get(lone) + 1);
+      });
+      const touch = def.action('touch', run => {
+        run.set(lone, 4);
+        run.set(hidden, 5);
+      });
+      def.expose.state('span', span);
+      def.expose.state('lone', lone);
+      def.expose.action('widen', widen);
+      def.expose.action('settle', settle);
+      def.expose.action('touch', touch);
+      return view => view.el('span', {}, ['publication cells']);
+    } });`
+  );
+  const name = (id) => ir.fields.find((field) => field.binding.id === id).binding.name;
+  const staged = (lowered, action) => {
+    const { fn } = ir.actions.find((candidate) => candidate.name === action);
+    return lowered.segments.get(ir.id).get(fn).segment.staged.map(name);
+  };
+  for (const target of [TARGETS.vue3, TARGETS.vue2]) {
+    const lowered = lower(ir, target, { forms: ['resolved-segments'] });
+    // One action writes both fields the projection reads through its derivation.
+    // No projection reads `hidden`, and no segment writes `lone` beside another.
+    assert.deepEqual(
+      lowered.cells.get(ir.id).map((cell) => cell.map(name)),
+      [['low', 'high']]
+    );
+    // Published in place, the second write would show a state nothing committed.
+    assert.deepEqual(staged(lowered, 'widen'), ['low', 'hidden', 'high']);
+    assert.deepEqual(staged(lowered, 'settle'), ['lone']);
+    assert.deepEqual(staged(lowered, 'touch'), []);
+  }
+  // A host that defers its observers has nothing to group and nothing more to stage.
+  for (const target of [TARGETS.react, TARGETS['web-components'], TARGETS.gpui, PROBES.flutter]) {
+    const lowered = lower(ir, target, { forms: ['resolved-segments'] });
+    assert.equal(lowered.cells.size, 0, target.name);
+    for (const action of ['widen', 'settle', 'touch'])
+      assert.deepEqual(staged(lowered, action), [], target.name);
+  }
+});
+
 test('terminal signal groups retain their payloads and commit only on the successful path', () => {
   const ledger = settledLedger();
   const behaviors = ledger.behaviors.map((fn) => {

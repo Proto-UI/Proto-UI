@@ -42,11 +42,16 @@ import {
 import type { TsHost } from '../typescript/unit.ts';
 import { unsupportedHostName } from '../validation/diagnostic.ts';
 import {
+  cellRecord,
+  cellTypes,
   inputsType,
+  planCells,
   propOptions,
   publicTypes,
+  publishCells,
   vuePropName,
   type StyleType,
+  type VueCell,
 } from '../vue/common.ts';
 
 const HOST: TsHost = {
@@ -157,14 +162,20 @@ export interface VuePlan {
   /** Instance member that holds the published inputs. */
   readonly lease: string;
   readonly tasks: string;
-  /** Instance member of each field. */
+  /** Instance member of each field that is held on its own. */
   readonly members: ReadonlyMap<string, string>;
+  /** The publication cell of each field that is held in one, as one ref of a frozen record. */
+  readonly cells: ReadonlyMap<string, VueCell>;
 }
 
 const self = () => id('$self');
 const cssProperties: StyleType = (program) => program.useType('CSSProperties');
 
-function planVue(program: TsProgram, segments: ReadonlyMap<string, ResolvedSegment>): VuePlan {
+function planVue(
+  program: TsProgram,
+  segments: ReadonlyMap<string, ResolvedSegment>,
+  grouped: readonly (readonly string[])[]
+): VuePlan {
   for (const prop of program.ir.props) {
     if (prop.name.startsWith('$')) {
       unsupportedHostName(
@@ -211,16 +222,22 @@ function planVue(program: TsProgram, segments: ReadonlyMap<string, ResolvedSegme
   }
   const names = new Names();
   const members = new Map<string, string>();
+  const inCell = new Set(grouped.flat());
   for (const { binding } of program.ir.fields)
-    members.set(binding.id, names.take(program.fieldKeys.get(binding.id)!));
+    if (!inCell.has(binding.id))
+      members.set(binding.id, names.take(program.fieldKeys.get(binding.id)!));
+  const instanceType = program.names.take(`${program.component}Instance`);
+  const lease = names.take('inputs');
+  const tasks = names.take('taskGroups');
   return {
     program,
     segments,
     controlled,
     members,
-    instanceType: program.names.take(`${program.component}Instance`),
-    lease: names.take('inputs'),
-    tasks: names.take('taskGroups'),
+    instanceType,
+    lease,
+    tasks,
+    cells: planCells(program, grouped, names),
   };
 }
 
@@ -242,17 +259,33 @@ function instanceType(plan: VuePlan): ts.Statement[] {
   if (!needsInstance(plan)) return [];
   const members: ts.TypeElement[] = [signature(plan.lease, leaseType(program))];
   if (program.taskKeys.size) members.push(signature(plan.tasks, typeRef(program.tasksType)));
+  const declared = new Set<VueCell>();
   for (const { binding } of program.ir.fields) {
+    const cell = plan.cells.get(binding.id);
+    if (cell) {
+      if (declared.has(cell)) continue;
+      declared.add(cell);
+      members.push(signature(cell.member, program.useType('ShallowRef', typeRef(cell.type))));
+      continue;
+    }
     const type = program.data.type(binding.type);
     const held = program.written.has(binding.id) ? program.useType('ShallowRef', type) : type;
     members.push(atSource(signature(plan.members.get(binding.id)!, held), binding.source));
   }
   return [
+    ...cellTypes(program, plan.cells),
     f.createInterfaceDeclaration(undefined, plan.instanceType, undefined, undefined, members),
   ];
 }
 
+/** The record a cell holds now. */
+function recordOf(holder: ts.Expression, cell: VueCell): ts.Expression {
+  return member(member(holder, cell.member), 'value');
+}
+
 function fieldOf(plan: VuePlan, holder: ts.Expression, field: string): ts.Expression {
+  const cell = plan.cells.get(field);
+  if (cell) return member(recordOf(holder, cell), plan.program.fieldKeys.get(field)!);
   const held = member(holder, plan.members.get(field)!);
   return plan.program.written.has(field) ? member(held, 'value') : held;
 }
@@ -279,6 +312,11 @@ function segmentHost(plan: VuePlan): SegmentHost {
     write: (field, value) => [
       f.createExpressionStatement(f.createAssignment(fieldOf(plan, self(), field), value)),
     ],
+    // A sync watcher runs inside a ref write, so a cell changes in one write.
+    ...(plan.cells.size && {
+      publish: (writes, single, within) =>
+        publishCells(program, plan.cells, (cell) => recordOf(self(), cell), writes, single, within),
+    }),
     emit(signal, value) {
       return [f.createReturnStatement(call(program.use('sendSignal'), listener(signal), value))];
     },
@@ -500,8 +538,24 @@ function component(plan: VuePlan): ts.Statement[] {
       setup.push(constDecl('$inputs', call(id('$published'))));
   }
   const locals = new Map<string, string>();
-  const local = (field: string): ts.Expression =>
-    program.written.has(field) ? member(id(locals.get(field)!), 'value') : id(locals.get(field)!);
+  const cellLocals = new Map<VueCell, string>();
+  // A cell exists once its last field is initialized. Until then an initializer
+  // that reads one of its fields reads the constant that holds the initial value.
+  const initials = new Map<string, ts.Expression>();
+  const local = (field: string): ts.Expression => {
+    const cell = plan.cells.get(field);
+    if (!cell)
+      return program.written.has(field)
+        ? member(id(locals.get(field)!), 'value')
+        : id(locals.get(field)!);
+    const built = cellLocals.get(cell);
+    return built
+      ? member(member(id(built), 'value'), program.fieldKeys.get(field)!)
+      : initials.get(field)!;
+  };
+  const readByInitializer = new Set(
+    ir.fields.flatMap((field) => [...program.functions.get(field.init)!.captures])
+  );
   const environment: Environment = {
     read(dep) {
       const prop = program.props.get(dep);
@@ -511,6 +565,33 @@ function component(plan: VuePlan): ts.Statement[] {
   const instance: ts.ObjectLiteralElementLike[] = [];
   for (const { binding, init } of ir.fields) {
     const initial = invoke(program.functions.get(init)!, [], environment);
+    const cell = plan.cells.get(binding.id);
+    if (cell) {
+      if (readByInitializer.has(binding.id)) {
+        const held = names.take(binding.name);
+        setup.push(atSource(constDecl(held, initial), binding.source));
+        initials.set(binding.id, id(held));
+      } else initials.set(binding.id, initial);
+      if (!cell.fields.every((field) => initials.has(field))) continue;
+      const name = names.take(cell.member);
+      const record = cellRecord(
+        program,
+        cell.fields.map((field) => ({ field, value: initials.get(field)! }))
+      );
+      setup.push(
+        constDecl(
+          name,
+          f.createCallExpression(program.use('shallowRef'), [typeRef(cell.type)], [record])
+        )
+      );
+      cellLocals.set(cell, name);
+      instance.push(
+        cell.member === name
+          ? f.createShorthandPropertyAssignment(name)
+          : property(cell.member, id(name))
+      );
+      continue;
+    }
     const name = names.take(binding.name);
     setup.push(
       atSource(
@@ -721,5 +802,5 @@ export const VUE3: SegmentTarget = {
   host: HOST,
   name: 'Vue 3',
   nativeTasks: true,
-  print: (program, segments) => printVue(planVue(program, segments)),
+  print: (program, segments, cells) => printVue(planVue(program, segments, cells)),
 };

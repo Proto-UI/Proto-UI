@@ -285,7 +285,9 @@ export function emitQtQuick(
   const invoke = (fn: string, source: SourceSpan) =>
     printer.value({ kind: 'call', fn, args: [] }, new Map(), source);
   const terms: Terms = {
-    // Qt Quick has no batch: each write notifies its bindings at once.
+    // Qt Quick has no batch: each write notifies its bindings at once. Holding a
+    // publication cell in one property would not hide a commit's middle, because
+    // every projection is a binding of its own that the engine updates in turn.
     publish: (writes) => writes.map((write) => `${members.get(write.field)!} = ${write.value};`),
     // The engine reports a handler's failure itself and returns to the emitter.
     emit(signal, value) {

@@ -1,0 +1,25 @@
+import { createApp, defineComponent, h, nextTick, shallowRef, watch } from 'vue';
+import { AuthoringTransition, type AuthoringTransitionHandle } from './AuthoringTransition';
+
+declare global {
+  interface Window {
+    publications?: string[];
+  }
+}
+
+const handle = shallowRef<AuthoringTransitionHandle | null>(null);
+createApp(
+  defineComponent({
+    setup: () => () => h(AuthoringTransition, { ref: handle, appear: false }),
+  })
+).mount('#app');
+
+void nextTick().then(() => {
+  const read = () => `${handle.value!.generation}:${handle.value!.phase}`;
+  const seen = [read()];
+  // A sync watcher runs inside the write that reaches it, before the action returns.
+  watch(read, (value) => seen.push(value), { flush: 'sync' });
+  handle.value!.enter();
+  handle.value!.leave();
+  window.publications = seen;
+});

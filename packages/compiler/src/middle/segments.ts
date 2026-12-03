@@ -101,10 +101,14 @@ function hasReturn(list: readonly Statement[]): boolean {
 /**
  * Resolve one action entry. A helper it invokes shares its segment, so the
  * helper's statements join the caller's before anything else is decided.
+ * `observed` names the fields an outside observer reads while the segment runs,
+ * on a host that notifies inside a write. A path that writes them twice would
+ * show a state the segment never commits, so such a segment stages its writes.
  */
 export function resolveSegment(
   entry: StructuredBehavior,
-  structured: (fn: string) => StructuredBehavior | undefined
+  structured: (fn: string) => StructuredBehavior | undefined,
+  observed: ReadonlySet<string> = new Set()
 ): SegmentResolution {
   try {
     const joins = [...entry.body.joins];
@@ -234,9 +238,16 @@ export function resolveSegment(
     }
 
     const whole = live(inline(entry.body.statements, true), true).list;
-    const facts: SegmentFacts = { failsAfterWrite: false, written: new Set(), taskEffects: false };
-    scan(whole, { wrote: false, effected: false }, facts);
-    const staged = facts.failsAfterWrite || facts.postCommit ? [...facts.written] : [];
+    const facts: SegmentFacts = {
+      observed,
+      failsAfterWrite: false,
+      rewritesObserved: false,
+      written: new Set(),
+      taskEffects: false,
+    };
+    scan(whole, { wrote: false, wroteObserved: false, effected: false }, facts);
+    const staged =
+      facts.failsAfterWrite || facts.postCommit || facts.rewritesObserved ? [...facts.written] : [];
     const placed = place(whole, new Set(), staged.length > 0);
     const statements = [...placed.list];
     if (placed.falls && placed.dirty.size)
@@ -331,11 +342,16 @@ function live(
 
 interface Seen {
   wrote: boolean;
+  /** The path wrote a field an outside observer reads. */
+  wroteObserved: boolean;
   effected: boolean;
 }
 
 interface SegmentFacts {
+  readonly observed: ReadonlySet<string>;
   failsAfterWrite: boolean;
+  /** Some path writes observed fields twice. */
+  rewritesObserved: boolean;
   written: Set<string>;
   taskEffects: boolean;
   postCommit?: SourceSpan;
@@ -363,6 +379,7 @@ function scan(list: readonly Statement[], seen: Seen, facts: SegmentFacts): Seen
     if (!falling.length) return undefined;
     return {
       wrote: falling.some((arm) => arm.wrote),
+      wroteObserved: falling.some((arm) => arm.wroteObserved),
       effected: falling.some((arm) => arm.effected),
     };
   };
@@ -373,6 +390,10 @@ function scan(list: readonly Statement[], seen: Seen, facts: SegmentFacts): Seen
         if (current.effected)
           throw new Blocked('a write follows an effect of the same segment', item.source);
         facts.written.add(item.target);
+        if (facts.observed.has(item.target)) {
+          if (current.wroteObserved) facts.rewritesObserved = true;
+          current = { ...current, wroteObserved: true };
+        }
         current = { ...current, wrote: true };
         break;
       case 'emit':
