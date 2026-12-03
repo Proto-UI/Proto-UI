@@ -36,14 +36,11 @@ function readProject(config: string, host: ts.ParseConfigHost): ts.CompilerOptio
   }
   // Callers supply the exact entries. Only configuration, including inherited
   // resolution settings, is needed from tsconfig's project-file selection.
-  const parsed = ts.parseJsonConfigFileContent(
-    read.config,
-    host,
-    path.dirname(config),
-    {},
-    config
-  );
-  const errors = parsed.errors.filter((error) => error.code !== 18003);
+  const parsed = ts.parseJsonConfigFileContent(read.config, host, path.dirname(config), {}, config);
+  // 18003: no input files, which the caller supplies. 5023 and 5025: an option this
+  // TypeScript does not know. A host on a newer TypeScript may name one; it cannot reach
+  // the Program, and the host's own compiler reports a misspelt name.
+  const errors = parsed.errors.filter((error) => ![18003, 5023, 5025].includes(error.code));
   if (errors.length) {
     throw new ProtoProjectError(
       errors.map((error) => ts.flattenDiagnosticMessageText(error.messageText, '\n')).join('\n')
@@ -57,8 +54,10 @@ function mapsAuthoring(pattern: string): boolean {
   const star = pattern.indexOf('*');
   // TypeScript path keys can contain one wildcard. An existing mapping also
   // owns a failed resolution; adding a more specific fallback would hide it.
+  // A catch-all such as `*` maps the application's own modules and owns nothing here.
   return (
     star >= 0 &&
+    pattern.startsWith('@proto.ui/') &&
     star === pattern.lastIndexOf('*') &&
     authoring.length >= pattern.length - 1 &&
     authoring.startsWith(pattern.slice(0, star)) &&
