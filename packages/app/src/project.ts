@@ -31,6 +31,8 @@ export interface Project {
   tsconfig: string | undefined;
   target: ProtoTarget;
   bindings: ExternBindingDocument;
+  /** The host's own commands from the manifest. */
+  host: { dev: string | undefined };
   /** True when the manifest lists no components: units follow `*.proto.ts` under `src`. */
   discover: boolean;
   units: readonly Unit[];
@@ -179,6 +181,7 @@ export async function loadProject(
     ...base,
     tsconfig,
     bindings: config.bindings,
+    host: config.host,
     discover: config.components === undefined,
     units:
       config.components === undefined

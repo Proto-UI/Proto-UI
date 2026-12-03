@@ -28,6 +28,20 @@ Proto UI ships an application layer, package `@proto.ui/app` with the command `p
 
 **Why each unit has its own compiler Program.** A unit's closure and its failure stay its own: one broken source does not make the other units unavailable. The price is that the shared declarations are parsed once per unit.
 
+**Why `pui dev` runs the host's own command.** An author wants one command that gives a running application. The command comes from the manifest and runs as a package script would, so `pui dev` knows nothing about the host's own tool and any host command fits. It starts after the first build because a host that starts first reports the missing generated source as its own error. A first build that fails does not hold the host back: a failing unit keeps its last output, and an application that has one should start while a source is broken.
+
+**Why stopping `pui dev` ends the host's whole process tree.** The command runs through a shell, as a package script does, and a host has children of its own. A signal to the shell alone leaves them running with the port taken whenever the stop reaches `pui dev` alone: `kill`, a supervisor, an editor's stop button. `pui dev` therefore signals every process that descends from the shell and waits for them. Descent is not enough: at an interrupt typed in the terminal a wrapper ends at once, and a server it started that handles the interrupt slowly, or ignores it, no longer leads back to the command. The host's environment carries a `PUI_HOST` value that its processes inherit, and `pui dev` finds them by it as well. A process in another session is left alone. The host put it there, as a development server does with the browser it opens, and closing an author's browser because a server stopped would be wrong.
+
+**Why the host stays in the process group of `pui dev`.** A group of its own would make the stop one call. But a tool that starts a development command and ends it by killing the command's process group, as a browser test runner does with its web server command, would then leave the host behind. Sharing the group also keeps the terminal's own signals reaching the host.
+
+**Why hot reload is left to the host.** The host already watches its source tree and knows how to replace a module. A file that changes in one rename, and only when its bytes change, is all it needs. A reload channel in `pui` would be a second mechanism to keep correct for every host.
+
+**Why a template is a directory of real files.** `pui create` copies ordinary files, with two renames and three substitutions, so a template is read and edited as the application it becomes. The test checks a project created from it the way an application is checked: it builds it, type-checks it, bundles it and edits a Prototype in a browser. The exact versions the template names are the ones that test ran with.
+
+**Why `pui create` installs and compiles nothing.** Installing belongs to the package manager, and a compile needs the installed compiler. The author installs, and the project's `dev` script then compiles and starts the host. While the two packages are unpublished the project links a checkout, which pnpm installs and npm refuses.
+
+**Why a new project links the checkout.** Neither package is published, so a version in the project's manifest could not be installed. The link is honest about that, and it is replaced by versions when the packages are published.
+
 ## Rejected Alternatives
 
 **Extending the public `proto-ui` CLI now.** That package is published in the release lockstep, and the compiler it would call is private. The dependency would either publish the compiler early or ship a command that cannot run.

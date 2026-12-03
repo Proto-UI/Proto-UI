@@ -10,3 +10,7 @@ packageExtensions:
   'vue-server-renderer@2.6.14':
     peerDependencies:
       vue: '2.6.14'
+overrides:
+  # The website builds with the Vite its framework brings. Without this, the plugin's peer
+  # resolves to the newest Vite in the workspace, which is the application template's.
+  '@tailwindcss/vite>vite': 6.4.1

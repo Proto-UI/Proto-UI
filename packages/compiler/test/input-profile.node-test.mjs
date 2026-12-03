@@ -81,6 +81,8 @@ function fixture(t) {
   for (const [name, pattern] of [
     ['tsconfig.json', authoring],
     ['wildcard.json', '@proto.ui/*'],
+    // A wildcard above the package's own scope matches the specifier as well.
+    ['namespace.json', '@proto.*'],
   ]) {
     config(name, {
       compilerOptions: { paths: { [helper]: ['./caption.ts'], [pattern]: ['./shadow.d.ts'] } },
@@ -278,7 +280,7 @@ test('lint, editor, producer and emitted React select the entry project and the 
 test('exact and wildcard project mappings retain their declaration identity across clients', (t) => {
   const cwd = fixture(t);
   const shadow = path.join(cwd, 'shadow.d.ts');
-  for (const project of ['tsconfig.json', 'wildcard.json']) {
+  for (const project of ['tsconfig.json', 'wildcard.json', 'namespace.json']) {
     const result = compareSources(cwd, project);
     assertResolution(result.sourceClosure, path.join(cwd, entry), authoring, shadow);
     assertDiskFile(result.sourceClosure.files, shadow);
@@ -322,4 +324,47 @@ test('multi-entry lint requires one discovered project or an explicit project in
       path.join(cwd, 'profiles/shared/caption.ts')
     );
   }
+});
+
+test("a host project's own settings do not reach a Proto source", (t) => {
+  const cwd = mkdtempSync(path.join(realpathSync(tmpdir()), 'proto-input-profile-'));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  const source = path.join(cwd, 'label.proto.ts');
+  writeFileSync(
+    source,
+    `import { definePrototype, StateHandle } from '${authoring}';
+export default definePrototype({ name: 'host-label', setup(owner) {
+  const props = owner.props.define({ label: { type: 'string', default: '' } });
+  const on: StateHandle<boolean> = owner.state.define<boolean>('on', { initialize: (read) => false });
+  return view => view.el('span', {}, [view.get(props.label), view.get(on) ? 'On' : 'Off']);
+} });
+`
+  );
+  writeFileSync(
+    path.join(cwd, 'tsconfig.json'),
+    JSON.stringify({
+      compilerOptions: {
+        // Each makes TypeScript add an import to every module: the JSX runtime or tslib.
+        jsx: 'react-jsx',
+        jsxImportSource: 'react',
+        importHelpers: true,
+        // The source has an unused parameter and names a type in a plain import.
+        noUnusedParameters: true,
+        verbatimModuleSyntax: true,
+        // Each would lead the authoring import away from the package's declarations.
+        moduleSuffixes: ['.web'],
+        paths: { '*': ['./types/*'] },
+        // A name from a TypeScript newer than the compiler's.
+        optionOfALaterTypeScript: true,
+      },
+    })
+  );
+  const program = createProtoProgram({ rootNames: [source], currentDirectory: cwd });
+  const result = produceComponentIR(program, { fileName: source, publicName: 'HostLabel' });
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  assert.deepEqual(result.sourceClosure.files.map((file) => path.basename(file.path)).sort(), [
+    'authoring.d.ts',
+    'label.proto.ts',
+    'proto.d.ts',
+  ]);
 });

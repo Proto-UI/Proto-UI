@@ -1,0 +1,24 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color-scheme: light dark;
+}
+
+main {
+  display: grid;
+  gap: 1rem;
+  max-width: 32rem;
+  margin: 4rem auto;
+  padding: 0 1rem;
+}
+
+/* The Prototype names this class with tw('toggle'). The application owns its look. */
+.toggle {
+  justify-self: start;
+  padding: 0.375rem 0.75rem;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
