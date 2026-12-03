@@ -97,7 +97,12 @@ function elementHost(): TsHost {
         'observeNativeAction',
         'sendSignals',
       ],
-      '@proto.ui/compiler/support/elements': ['KeyedChildren', 'placeChildren'],
+      '@proto.ui/compiler/support/elements': [
+        'KeyedChildren',
+        'createChild',
+        'ownsInput',
+        'placeChildren',
+      ],
       '@proto.ui/compiler/support/owned-tasks': [
         'OwnedTaskGroup',
         'TaskControl',
@@ -126,6 +131,7 @@ function elementHost(): TsHost {
     },
     locals: [
       '$inputs',
+      '$event',
       '$before',
       '$after',
       'Reflect',
@@ -161,6 +167,12 @@ export interface ElementPlan {
   readonly names: Names;
   /** Fields the view or a projection reads; a write to one schedules a patch. */
   readonly rendered: ReadonlySet<string>;
+}
+
+function composesChild(element: ElementView): boolean {
+  return element.children.some(
+    (child) => child.kind === 'child' || (child.kind === 'element' && composesChild(child))
+  );
 }
 
 /** The first child component composed under two host elements. A key keeps a
@@ -629,6 +641,15 @@ function mount(plan: ElementPlan, hidden: ReadonlyMap<string, string>): Mounted 
     if (element.disabled !== undefined) set(element.disabled, 'disabled', (value) => value);
     if (element.activate !== undefined) {
       const body: ts.Statement[] = [];
+      // A press inside a composed child belongs to that child.
+      const owned = composesChild(element);
+      if (owned)
+        body.push(
+          f.createIfStatement(
+            f.createLogicalNot(call(program.use('ownsInput'), self(), id('$event'))),
+            f.createReturnStatement()
+          )
+        );
       if (element.disabled !== undefined) {
         const guard = program.functions.get(element.disabled)!;
         if (guard.inputs) body.push(constDecl('$inputs', readInputs(plan)));
@@ -645,7 +666,7 @@ function mount(plan: ElementPlan, hidden: ReadonlyMap<string, string>): Mounted 
           call(
             member(id(local), 'addEventListener'),
             str('click'),
-            arrow([], block(body)),
+            arrow(owned ? [param('$event')] : [], block(body)),
             object([property('signal', signal)])
           )
         )
@@ -756,7 +777,7 @@ function mount(plan: ElementPlan, hidden: ReadonlyMap<string, string>): Mounted 
         const group = names.take(`${name[0]!.toLowerCase()}${name.slice(1)}Children`);
         groups.set(component, group);
         retain(group, program.useType('KeyedChildren', typeRef(name)));
-        const create = arrow([], f.createNewExpression(id(name), undefined, []));
+        const create = arrow([], call(program.use('createChild'), id(name), str(name)));
         build.push(
           statement(
             f.createAssignment(

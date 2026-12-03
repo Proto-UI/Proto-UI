@@ -164,7 +164,8 @@ Each of these hosts reads state where an action wrote it, so none keeps React's 
 - **A custom element shares its namespace with the platform.** The printer reads the member names of `HTMLElement` from TypeScript's DOM library. It refuses a prop, projection or action that would replace one.
 - **A custom element patches once per commit.** A write the view reads schedules one patch in a microtask. A view value that reads nothing is set when the view is built.
 - **A custom element retires at the disconnect checkpoint.** The Adapter and compiled synchronous elements retain a same-turn move. A mounted element still disconnected at the latest microtask checkpoint releases its action lease, listeners and generated view. Later insertion initializes the new view and state. The consumer registers the tag.
-- **A custom element builds a child with its constructor.** The parent calls `new` on the child's class, so the consumer's tag stands.
+- **A custom element builds a child with its constructor.** The parent calls `new` on the child's class, so the consumer's tag stands. The child's own class must be registered; otherwise the parent raises `UnregisteredChildError`.
+- **A press inside a composed child is the child's.** The parent's press listener skips an input whose event path reaches a composed child before the parent, as the Adapter routes it.
 - **A key keeps a child among one host element's children.** Each patch claims the child of every key, sets its props, removes what no key claimed and moves the rest into place in the same turn, which retains them. A component composed under two host elements is refused.
 - **The description spells the event.** Vue 3 emits the declared camelCase name, Vue 2 its kebab-case form and a custom element its lowercase form. Two signals that meet under one spelling are refused.
 

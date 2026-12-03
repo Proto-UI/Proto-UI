@@ -1,3 +1,39 @@
+/** Every child element a generated parent composed. Input inside one belongs to it. */
+const composed = new WeakSet<Element>();
+
+/** A composed child's class is not registered under any tag. */
+export class UnregisteredChildError extends Error {
+  readonly code = 'unregistered-child';
+
+  constructor(component: string) {
+    super(
+      `${component} is composed by another element, so its own class must be registered with customElements.define before that element renders. A subclass registered in its place is a different class.`
+    );
+    this.name = 'UnregisteredChildError';
+  }
+}
+
+/** Builds a child with its own constructor, so the consumer's tag stands. */
+export function createChild<Child extends HTMLElement>(
+  type: new () => Child,
+  component: string
+): Child {
+  if (customElements.getName(type) === null) throw new UnregisteredChildError(component);
+  const child = new type();
+  composed.add(child);
+  return child;
+}
+
+/** Whether an input that reached `host` belongs to it: it does not when a child
+ * element composed between its target and `host` owns it, as the Adapter routes it. */
+export function ownsInput(host: Element, event: Event): boolean {
+  for (const target of event.composedPath()) {
+    if (target === host) return true;
+    if (composed.has(target as Element)) return false;
+  }
+  return true;
+}
+
 /**
  * The DOM has no keyed children. A custom element that composes child
  * components keeps, per host parent and child component, the child element of
