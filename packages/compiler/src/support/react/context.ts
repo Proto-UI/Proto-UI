@@ -1,4 +1,13 @@
-import { createContext, useContext, useInsertionEffect, useRef, useState, useSyncExternalStore, type Context } from 'react';
+import {
+  createContext,
+  useContext,
+  useInsertionEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type Context,
+} from 'react';
+import { MissingProviderError } from '../context.ts';
 import { usePublishedInputs } from './lifetime.ts';
 
 const channel = /* @__PURE__ */ Symbol('Proto UI Context channel');
@@ -19,29 +28,24 @@ interface ExternalProvider<T, Identity extends symbol> extends ContextValue<T, I
   readonly publish: (value: T) => void;
 }
 
-export interface NativeContext<T, Identity extends symbol> extends Context<ContextValue<T, Identity> | null> {
+export interface NativeContext<T, Identity extends symbol> extends Context<ContextValue<
+  T,
+  Identity
+> | null> {
   readonly [channel]: Identity;
   readonly debugName: string;
   readonly createProvider: (initial: T) => ExternalProvider<T, Identity>;
   readonly same: (left: T, right: T) => boolean;
 }
 
-export class MissingProviderError extends Error {
-  readonly code = 'missing-provider';
-  readonly key: { readonly debugName: string };
-  readonly debugName: string;
-  readonly origin: string;
+export { MissingProviderError };
 
-  constructor(key: { readonly debugName: string }, origin: string) {
-    super(`${origin}: required Context ${JSON.stringify(key.debugName)} has no matching provider.`);
-    this.name = 'MissingProviderError';
-    this.key = key;
-    this.debugName = key.debugName;
-    this.origin = origin;
-  }
-}
-
-export function createNativeContext<T, Identity extends symbol>(identity: Identity, debugName: string, check: (value: unknown) => T, same: (left: T, right: T) => boolean): NativeContext<T, Identity> {
+export function createNativeContext<T, Identity extends symbol>(
+  identity: Identity,
+  debugName: string,
+  check: (value: unknown) => T,
+  same: (left: T, right: T) => boolean
+): NativeContext<T, Identity> {
   const context = createContext<ContextValue<T, Identity> | null>(null);
   context.displayName = debugName;
   function createProvider(initial: T): ExternalProvider<T, Identity> {
@@ -57,7 +61,9 @@ export function createNativeContext<T, Identity extends symbol>(identity: Identi
     }
     const getSnapshot = () => value;
     return {
-      [channel]: identity, [renderSnapshot]: getSnapshot, getSnapshot,
+      [channel]: identity,
+      [renderSnapshot]: getSnapshot,
+      getSnapshot,
       subscribe(notify) {
         const registration: Registration = { notify };
         writableListeners().add(registration);
@@ -72,12 +78,15 @@ export function createNativeContext<T, Identity extends symbol>(identity: Identi
         if (same(value, next)) return;
         value = next;
         const previous = delivering;
-        const batch = delivering = listeners;
+        const batch = (delivering = listeners);
         let errors: unknown[] | undefined;
         try {
           for (const registration of batch) {
-            try { registration.notify?.(); }
-            catch (error) { (errors ??= []).push(error); }
+            try {
+              registration.notify?.();
+            } catch (error) {
+              (errors ??= []).push(error);
+            }
           }
         } finally {
           delivering = previous;
@@ -90,7 +99,10 @@ export function createNativeContext<T, Identity extends symbol>(identity: Identi
   return Object.assign(context, { [channel]: identity, debugName, createProvider, same });
 }
 
-export function useRequiredContext<T, Identity extends symbol>(key: NativeContext<T, Identity>, origin: string): ContextValue<T, Identity> {
+export function useRequiredContext<T, Identity extends symbol>(
+  key: NativeContext<T, Identity>,
+  origin: string
+): ContextValue<T, Identity> {
   const source = useContext(key);
   if (!source || source[channel] !== key[channel]) throw new MissingProviderError(key, origin);
   return source;
@@ -135,13 +147,24 @@ export function useContextSnapshot<T>(source: ContextValue<T>): T {
 /** A compiled provider publishes a React Context frame for each distinct
  * render value. Only committed projections can supply imperative fresh reads.
  * Descendants receive the render frame directly, including during SSR. */
-export function useProvidedContext<T, Identity extends symbol>(key: NativeContext<T, Identity>, value: T, read: () => T): ContextValue<T, Identity> {
+export function useProvidedContext<T, Identity extends symbol>(
+  key: NativeContext<T, Identity>,
+  value: T,
+  read: () => T
+): ContextValue<T, Identity> {
   const owner = usePublishedInputs(read);
   const previous = useRef<ContextValue<T, Identity> | undefined>(undefined);
   const old = previous.current;
-  const frame: ContextValue<T, Identity> = old && old[channel] === key[channel] && key.same(old[renderSnapshot](), value)
-    ? old
-    : { [channel]: key[channel], [renderSnapshot]: () => value, getSnapshot: () => owner.read()() };
-  useInsertionEffect(() => { previous.current = frame; }, [frame]);
+  const frame: ContextValue<T, Identity> =
+    old && old[channel] === key[channel] && key.same(old[renderSnapshot](), value)
+      ? old
+      : {
+          [channel]: key[channel],
+          [renderSnapshot]: () => value,
+          getSnapshot: () => owner.read()(),
+        };
+  useInsertionEffect(() => {
+    previous.current = frame;
+  }, [frame]);
   return frame;
 }
