@@ -29,7 +29,7 @@ import {
   NATIVE_TASK_LOCALS,
   retireNativeTasks,
 } from '../typescript/native-tasks.ts';
-import type { TsProgram } from '../typescript/program.ts';
+import { origin, type TsProgram } from '../typescript/program.ts';
 import { printSegment, type SegmentHost } from '../typescript/segments.ts';
 import {
   hasInputs,
@@ -37,7 +37,7 @@ import {
   readAppearanceInput,
   readHostInput,
 } from '../typescript/surface.ts';
-import type { TsHost } from '../typescript/unit.ts';
+import type { TsHost, TsUnit } from '../typescript/unit.ts';
 import {
   cellRecord,
   cellTypes,
@@ -46,6 +46,7 @@ import {
   propOptions,
   publicTypes,
   publishCells,
+  readsProps,
   vuePropName,
   type StyleType,
   type VueCell,
@@ -55,7 +56,8 @@ const HOST: TsHost = {
   target: 'vue2',
   label: 'Vue',
   modules: {
-    vue: ['CreateElement', 'PropType', 'VNode'],
+    vue: ['CreateElement', 'PropType', 'VNode', 'VueConstructor'],
+    '@proto.ui/compiler/support/context': ['missingProvider'],
     '@proto.ui/compiler/support/actions': [
       'ActionDispatch',
       'ActionFailure',
@@ -191,6 +193,8 @@ export interface OptionsPlan {
   readonly members: ReadonlyMap<string, string>;
   /** The publication cell of each field that is held in one, as one data property of a frozen record. */
   readonly cells: ReadonlyMap<string, VueCell>;
+  /** Injected member that reads each consumed Context value from its provider. */
+  readonly consumed: ReadonlyMap<string, string>;
   readonly owner: string;
   readonly tasks: string;
   readonly viewActive?: string;
@@ -228,10 +232,14 @@ function planOptions(
   const inCell = new Set(grouped.flat());
   for (const { binding } of ir.fields)
     if (!inCell.has(binding.id)) members.set(binding.id, instanceName(names.take(binding.name)));
+  const consumed = new Map<string, string>();
+  for (const { binding } of ir.consumes)
+    consumed.set(binding.id, instanceName(names.take(binding.name)));
   return {
     program,
     segments,
     members,
+    consumed,
     owner: names.take('owner'),
     tasks: names.take('taskGroups'),
     viewActive:
@@ -266,6 +274,9 @@ function fieldValue(
   field: string,
   instance: () => ts.Expression = self
 ): ts.Expression {
+  // A consumed Context value is read from its provider each time.
+  const consumed = plan.consumed.get(field);
+  if (consumed !== undefined) return call(member(instance(), consumed));
   const cell = plan.cells.get(field);
   if (cell) return member(member(instance(), cell.member), plan.program.fieldKeys.get(field)!);
   const value = member(instance(), plan.members.get(field)!);
@@ -324,6 +335,25 @@ function segmentHost(plan: OptionsPlan): SegmentHost {
     orderedSignal: notify,
     taskGroup: (name) => member(f.createNonNullExpression(member(self(), plan.tasks)), name),
   };
+}
+
+/** One symbol per nominal Context key, so equal labels stay apart. Vue 2.6 keys
+ * carry no type: a provider and a consumer each state it where they use the key. */
+function contextKeys(unit: TsUnit): ts.Statement[] {
+  const declarations: ts.Statement[] = [];
+  const exports: ts.ExportSpecifier[] = [];
+  for (const { key: declared, name } of unit.keys.values()) {
+    declarations.push(
+      atSource(
+        constDecl(name, call(id('Symbol'), str(declared.debugName))),
+        declared.binding.source
+      )
+    );
+    if (declared.exportName !== undefined) exports.push(semanticExport(name, declared.exportName));
+  }
+  if (exports.length)
+    declarations.push(f.createExportDeclaration(undefined, false, f.createNamedExports(exports)));
+  return declarations;
 }
 
 function method(
@@ -390,7 +420,7 @@ function view(plan: OptionsPlan, element: ElementView, environment: Environment)
     ];
     if (element.disabled !== undefined) {
       const guard = program.functions.get(element.disabled)!;
-      if (guard.inputs) body.push(constDecl('$inputs', leaseRead(plan)));
+      if (readsProps(program, guard)) body.push(constDecl('$inputs', leaseRead(plan)));
       body.push(f.createIfStatement(invoke(guard, [], environment), f.createReturnStatement()));
     }
     body.push(
@@ -500,13 +530,59 @@ function component(plan: OptionsPlan): ts.Statement[] {
   const props = propOptions(program, styleObject);
   if (props.length) options.push(property('props', object(props)));
 
+  if (ir.consumes.length) {
+    // Vue 2.6 walks `$parent` to the nearest provider. A function `default` is a
+    // factory, so a consumer without a provider holds a read that raises.
+    const injected = ir.consumes.map(({ binding, key: keyId }) => {
+      const { key: declared, name: channel } = program.unit.keys.get(keyId)!;
+      const missing = call(
+        program.use('missingProvider'),
+        str(declared.debugName),
+        origin(binding)
+      );
+      return atSource(
+        property(
+          plan.consumed.get(binding.id)!,
+          object([property('from', id(channel)), property('default', arrow([], missing))])
+        ),
+        binding.source
+      );
+    });
+    options.push(property('inject', object(injected)));
+  }
+  if (ir.provides.length) {
+    // A provider hands down a function, and Vue tracks the data it reads.
+    const provided = ir.provides.map((provider) => {
+      const projection = program.functions.get(provider.fn)!;
+      const value = invoke(projection, [], environment);
+      const read =
+        snapshot && readsProps(program, projection)
+          ? arrow(
+              [],
+              block([constDecl('$inputs', leaseRead(plan)), f.createReturnStatement(value)])
+            )
+          : arrow([], value);
+      return atSource(
+        f.createPropertyAssignment(
+          f.createComputedPropertyName(id(program.unit.keys.get(provider.key)!.name)),
+          read
+        ),
+        provider.source
+      );
+    });
+    options.push(method('provide', [], undefined, [f.createReturnStatement(object(provided))]));
+  }
+
   // State starts once, from the first inputs and the fields declared before it.
   const names = program.names.scope();
   const locals = new Map<string, string>();
   const initial: Environment = {
     read(dep) {
       const prop = program.props.get(dep);
-      return prop ? member(id('$inputs'), prop.name) : id(locals.get(dep)!);
+      if (prop) return member(id('$inputs'), prop.name);
+      // Vue resolves injections before `data`, so an initial value can read one.
+      const consumed = plan.consumed.get(dep);
+      return consumed !== undefined ? call(member(self(), consumed)) : id(locals.get(dep)!);
     },
   };
   const data: ts.Statement[] = [];
@@ -542,7 +618,7 @@ function component(plan: OptionsPlan): ts.Statement[] {
   // Frozen, so Vue does not walk it to make it reactive.
   const ownerLocal = names.take(plan.owner);
   data.push(constDecl(ownerLocal, call(member(id('Object'), 'freeze'), lease)));
-  if (ir.fields.some(({ init }) => program.functions.get(init)!.inputs))
+  if (ir.fields.some(({ init }) => readsProps(program, program.functions.get(init)!)))
     data.push(constDecl('$inputs', call(member(id(ownerLocal), 'read'))));
   const held: ts.ObjectLiteralElementLike[] = [
     plan.owner === ownerLocal
@@ -612,7 +688,7 @@ function component(plan: OptionsPlan): ts.Statement[] {
       const projection = program.functions.get(fn)!;
       // Reading the lease also rejects a released instance.
       const body: ts.Statement[] = [
-        projection.inputs
+        readsProps(program, projection)
           ? constDecl('$inputs', leaseRead(plan, instance))
           : statement(leaseRead(plan, instance)),
       ];
@@ -708,8 +784,32 @@ function component(plan: OptionsPlan): ts.Statement[] {
     )
   );
 
+  // Vue 2.6 types no injected member, so the constructor states them.
+  const vue = ir.consumes.length
+    ? f.createParenthesizedExpression(
+        f.createAsExpression(
+          program.use('Vue'),
+          program.useType(
+            'VueConstructor',
+            f.createIntersectionTypeNode([
+              typeRef('Vue'),
+              f.createTypeLiteralNode(
+                ir.consumes.map(({ binding }) =>
+                  f.createPropertySignature(
+                    undefined,
+                    plan.consumed.get(binding.id)!,
+                    undefined,
+                    f.createFunctionTypeNode(undefined, [], program.data.type(binding.type))
+                  )
+                )
+              ),
+            ])
+          )
+        )
+      )
+    : program.use('Vue');
   const declared = atSource(
-    constDecl(program.component, call(member(program.use('Vue'), 'extend'), object(options))),
+    constDecl(program.component, call(member(vue, 'extend'), object(options))),
     ir.source
   );
   const exports = [semanticExport(program.component, ir.name)];
@@ -741,6 +841,7 @@ export const VUE2: SegmentTarget = {
   host: HOST,
   name: TARGET_NAME,
   nativeTasks: true,
+  contexts: contextKeys,
   uncovered: (ir) =>
     (ir.controlled?.length ?? 0) > 1
       ? 'it pairs more than one controlled prop, and Vue 2 has a single model option'
