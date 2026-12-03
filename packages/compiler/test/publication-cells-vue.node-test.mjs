@@ -4,7 +4,7 @@ import { authoredTransitionSource } from './fixtures/authoring-source.mjs';
 import { openVueConsumer } from './fixtures/open-vue-consumer.mjs';
 
 test('a synchronous Vue watcher on the handle sees only committed states', async (t) => {
-  for (const runtime of ['vue3']) {
+  for (const runtime of ['vue3', 'vue2']) {
     const { page, errors } = await openVueConsumer(t, runtime, {
       source: authoredTransitionSource(),
       bindings: {
