@@ -1,4 +1,4 @@
-import { lstat, readdir, realpath, rm } from 'node:fs/promises';
+import { lstat, readdir, realpath, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
 import {
   compileUnit,
@@ -270,8 +270,13 @@ export class Session {
           unit,
           `${projectPath(root, held)} exists and ${RECORD_FILE} does not list it, so it is not replaced. Move or delete it, or give ${describe(root, unit)} a "name" in the manifest.`
         );
-        // The file can leave while no source changes.
-        dependencies.set(held, {});
+        // The file can leave while no source changes, and before its directory is watched:
+        // what stands there now is what the watch compares with.
+        const now = await stat(held).catch(() => undefined);
+        dependencies.set(held, {
+          file: now?.isFile() ?? false,
+          directory: now?.isDirectory() ?? false,
+        });
       } else if (there !== file) respelled.set(unit.key, held);
     }
 
