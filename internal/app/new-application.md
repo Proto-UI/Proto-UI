@@ -5,11 +5,14 @@
 ## Scope & Limits
 
 - One template exists: `react-vite`, a React application served by Vite. Status is the checkout on 2026-12-02.
-- `@proto.ui/app` and `@proto.ui/compiler` are not published. A new project links the checkout that created it by absolute path, so it runs on that machine only.
+- `@proto.ui/app` and `@proto.ui/compiler` are not published. A new project links the checkout that created it by absolute path, so it runs on that machine only. It installs with pnpm: npm rejects the `link:` protocol.
+- `pui` runs its TypeScript source directly and asks for Node 24, as this repository does. The checks here ran on Node 22.23.5.
 - Linux ran the checks. macOS and Windows did not. Without `/proc` the host's processes are found through `ps`, which ran on Linux only, and on Windows stopping `pui dev` may leave the host command running.
 - A process the host detached from itself, such as a daemon, is not found and stays.
 - The regenerated component is mounted anew after an edit, so its own state starts over. State the application holds stays.
-- `proto.config.ts` stays outside the application's `tsconfig.json`. Both packages ship TypeScript source, and including the manifest would check the compiler with the application's options.
+- `proto.config.ts` stays outside the application's options files. Both packages ship TypeScript source, and including the manifest would check the compiler with the application's options.
+- The generated source and the compiler support files it imports are checked with the application's options. They need `strictNullChecks`, `allowImportingTsExtensions`, a library of ES2022 or later with DOM, and a resolution mode that reads package exports.
+- The compiler has no accessibility declarations yet. The template's Toggle therefore carries its label and its state in the button's text, and the generated button has no pressed state.
 
 ## Start
 
@@ -24,14 +27,18 @@ pnpm dev
 
 | File | Role |
 | --- | --- |
-| `proto.config.ts` | Manifest: target `react` and `host.dev: 'vite'` |
+| `proto.config.ts` | Manifest: target `react`, `project: 'tsconfig.app.json'` and `host.dev: 'vite'` |
 | `src/prototypes/toggle.proto.ts` | A Prototype with a controlled and an uncontrolled mode |
 | `src/generated/` | Host source that `pui` writes. Commit it with `.pui-outputs.json` |
 | `src/App.tsx`, `src/main.tsx`, `src/app.css` | The application. It imports `./generated/Toggle.ts` and styles the class the Prototype names |
-| `tsconfig.json` | The application's options, and the path that gives an editor the authoring declarations |
-| `package.json` | Scripts `dev`, `build` and `check`, with the exact versions the template was checked with |
+| `tsconfig.app.json` | Options for `src`, and the path that gives an editor the authoring declarations |
+| `tsconfig.node.json` | Options for `vite.config.ts`, with Node's types |
+| `tsconfig.json` | References the two files above, so `tsc -b` checks both |
+| `package.json` | Scripts `dev`, `build`, `check` and `preview`, with the exact versions the template was checked with |
 
-The `build` script runs `pui build` and then `vite build`. The `check` script runs `pui build` and then `tsc --noEmit`.
+The `check` script runs `pui build` and then `tsc -b`. The `build` script runs both and then `vite build`.
+
+The options files follow the ones Vite's own React template generates: `verbatimModuleSyntax`, `moduleDetection`, the unused-code rules and `erasableSyntaxOnly`. `strict` is written out because TypeScript 5.9 does not default to it. React 19.2.6 and TypeScript 5.9.3 are the versions this repository's own checks run with; newer releases of both exist.
 
 `vite.config.ts` resolves `react` and `react-dom` to the project's own copies. The generated source imports support files from the linked compiler, and without that setting a production bundle would hold the checkout's React next to the project's and fail in the page.
 
@@ -61,6 +68,16 @@ The uncontrolled Toggle starts over. Vite accepts the update at the module that 
 
 ## Project settings and the Prototype compile
 
-A Prototype compiles with the nearest `tsconfig.json`, which in an application is the host's. The compiler takes `paths` and other resolution settings from it and fixes everything that would change what a Prototype means: no standard library beyond its prelude, no ambient types, strict checks, and no JSX or helper imports. A host's `"jsx": "react-jsx"` therefore does not reach the compile.
+A Prototype compiles with the options file the manifest names as `project`, and without one with the nearest `tsconfig.json`. In an application that file is the host's. The template names `tsconfig.app.json`, so a Prototype resolves an import the way the editor does.
+
+| In the options file | What the compiler does |
+| --- | --- |
+| `paths` and the other resolution settings | Uses them |
+| Library, ambient types and strictness | Fixes them: its own prelude, no ambient types, strict checks |
+| JSX and helper imports | Removes them. A Prototype has no JSX and emits nothing |
+| Lint rules, optional type modes such as `exactOptionalPropertyTypes`, module modes such as `verbatimModuleSyntax` | Removes them. They are the host's rules for its own source |
+| `preserveSymlinks`, `moduleSuffixes`, `traceResolution` | Removes them |
+| An option the compiler's TypeScript does not know | Ignores it, so a host on a newer TypeScript still compiles |
+| A catch-all path key such as `*` | Leaves the authoring declarations to the compiler |
 
 Run the checks with `PUI_CHROMIUM_EXECUTABLE=<chromium> corepack pnpm@10.32.1 test:app`.

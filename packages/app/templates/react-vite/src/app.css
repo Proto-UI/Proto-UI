@@ -11,15 +11,9 @@ main {
   padding: 0 1rem;
 }
 
-label {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
 /* The Prototype names this class with tw('toggle'). The application owns its look. */
 .toggle {
-  min-width: 4rem;
+  justify-self: start;
   padding: 0.375rem 0.75rem;
   border: 1px solid currentColor;
   border-radius: 999px;

@@ -7,12 +7,12 @@ export function App() {
   return (
     <main>
       <h1>Proto UI</h1>
-      <label>
-        Uncontrolled <Toggle defaultActive={false} />
-      </label>
-      <label>
-        Controlled <Toggle active={notify} onActiveChange={({ active }) => setNotify(active)} />
-      </label>
+      <Toggle label="Uncontrolled" defaultActive={false} />
+      <Toggle
+        label="Controlled"
+        active={notify}
+        onActiveChange={({ active }) => setNotify(active)}
+      />
       <p>
         Edit <code>src/prototypes/toggle.proto.ts</code> and save. <code>pui dev</code> regenerates{' '}
         <code>src/generated/Toggle.ts</code> and the page updates.
