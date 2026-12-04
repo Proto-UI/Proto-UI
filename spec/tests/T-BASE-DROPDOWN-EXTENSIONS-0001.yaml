@@ -17,7 +17,7 @@ cases:
     title: Nested Submenu open/close cascade, keyboard ArrowRight/ArrowLeft/Escape, sibling exclusion, and controlled Sub
     covers:
       - P-BASE-DROPDOWN-MENU-SUBMENU
-    expectation: SubTrigger projects haspopup=menu, expanded, and controls, opens SubContent on ArrowRight/activation/pointer hover, closes sibling Submenus, closes only SubContent on ArrowLeft/Escape with focus return to SubTrigger, cascades closed when parent Dropdown closes, and keeps parent open on inside clicks.
+    expectation: SubTrigger projects haspopup=menu, expanded, and controls, opens SubContent on ArrowRight/activation/pointer hover, closes sibling Submenus, closes only SubContent on ArrowLeft/Escape with focus return to SubTrigger, cascades closed when parent Dropdown closes, keeps parent open on inside clicks, and lets one genuine outside press dismiss the parent Dropdown together with its open Submenu.
   - id: T-BASE-DROPDOWN-EXTENSIONS-0001-CASE-NATIVE-KEYBOARD-SUBMENU
     title: Native Chromium keyboard submenu and focused checkbox
     covers:

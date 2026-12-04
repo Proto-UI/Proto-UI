@@ -105,6 +105,7 @@ export const BROWSER_SUITES = Object.freeze([
   'packages/adapters/web-component/test/view-operation-withdrawal.browser.test.ts',
   'apps/www/src/content/docs/zh-cn/demo-shadcn-menubar.browser.test.ts',
   'packages/web-conformance/test/menubar-submenu.browser.test.ts',
+  'packages/web-conformance/test/menu-extensions-family.browser.test.ts',
   'packages/adapters/web-component/test/native-text-width.browser.test.ts',
   'packages/prototypes/shadcn/test/drawer-presence.browser.test.ts',
   'packages/prototypes/shadcn/test/toast-stack.browser.test.ts',
