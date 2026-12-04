@@ -43,7 +43,7 @@ pub fn generated_types(bodies: &[Checked<'_>]) -> HashSet<String> {
         generated.extend([format!("{n}Props"), format!("{n}Projection")]);
         if !b.ir.signals.is_empty() { generated.insert(format!("{n}Signal")); }
         if !b.ir.actions.is_empty() { generated.insert(format!("{n}Actions")); }
-        if crate::component::transactional(b) { generated.insert(format!("{n}Command")); }
+        if b.lowering.reentry.needs_queue { generated.insert(format!("{n}Command")); }
         if !b.tasks.is_empty() { generated.extend([format!("{n}Tasks"), format!("{n}CommittedEffect")]); }
         if b.ir.props.iter().any(|p| p.control_mode.is_some()) { generated.insert(format!("{n}InputError")); }
     }
@@ -175,3 +175,4 @@ pub fn local(n: usize) -> Ident { format_ident!("local_{n}") }
 pub fn pending(n: usize) -> Ident { format_ident!("pending_{n}") }
 pub fn block(f: usize, b: usize) -> Ident { format_ident!("__pui_f{f}_b{b}") }
 pub fn command(n: usize) -> Ident { format_ident!("Action{n}") }
+pub fn action(n: usize) -> Ident { format_ident!("__pui_action_{n}") }

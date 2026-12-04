@@ -9,7 +9,7 @@ Generated output approaches the best handwritten host component through target-i
 - Segment resolution covers single effects and contiguous terminal effect groups. Vue 2, Vue 3 and Web Components prepare group payloads, publish writes and deliver signals in order.
 - Vue 2 and Vue 3 deliver task start and cancel effects from actions. Their task blocks await typed externs and publish fields through the native host setters. React does the same on host state, where it also prints a group of ordered signals and a created hook. GPUI uses its general lowering for task scheduling.
 - Vue 3, Vue 2.6 and Web Components print synchronous actions from resolved segments. Each target reports a reason when it cannot lower a segment. Web Components maps no attribute to an input.
-- The four TypeScript printers read structured bodies, inline expressions and resolved segments. They are side tables of `lower()` and join the wire format when the Rust generator consumes them.
+- All five printers read structured bodies, inline expressions and resolved segments. GPUI sends them to Rust with per-body facts and reentry decisions in wire version 1.
 - Every TypeScript host still dispatches through the shared action queue, reads inputs through a lease and validates them at run time. Each of those is a separate decision.
 - `src/probes` prints Flutter and Qt Quick from the same forms. They are [host probes](host-probes.md), not targets.
 - Printers read event spelling and handle placement from `TARGETS`. Controlled prop-signal pairs in `ComponentIR.controlled` drive Vue 3 `v-model` (`update:<prop>`) and Vue 2's `model` option without guessing from names.
@@ -45,7 +45,7 @@ Each pass is the Proto UI form of a familiar optimization. The middle four turn 
 | Write-set scalarization | Pending writes become SSA values with one commit per segment | mem2reg, store-to-load forwarding | Runtime drafts | Runs for synchronous segments |
 | Effect scheduling | Prepare effect operands, publish the pending writes and deliver effects in order | Code sinking | Signal queues | Single effects and contiguous terminal groups |
 | Failure-path analysis | Find segments that can fail; they leave before the commit | nounwind analysis | Rollback protocol | Runs for synchronous segments |
-| Reentry analysis | Identify entries that may call the host before returning | Escape analysis | Deferral queues | Resolved TypeScript segments run directly when safe and honor an enclosing dispatch |
+| Reentry analysis | Identify entries that may call the host | Escape analysis | Deferral queues | TypeScript and GPUI run safe segments directly and defer calls during effect delivery |
 | Dependency analysis | Exact read set of each derivation, projection and view binding | Use-def dataflow | Extra subscriptions, full refreshes | Read sets run; no printer subscribes by them |
 | View partitioning | Hoist static subtrees; fold token choice over a finite domain into a table | LICM, partial evaluation | Per-render class joins, token lookup by string | Planned |
 | Ownership and lifetime analysis | Resources that outlive a segment; last use of each value | Liveness, ownership analysis | Unneeded lifecycle hooks, clones in Rust | Planned |
@@ -82,7 +82,7 @@ These rewrites rely on one IR property: every value is total and free of effects
 | Reads | The props, Context values, state and captures a behavior reads, itself and through its callees. |
 | Writes, emits, schedules tasks | Whether a behavior does so, itself or through a callee, and which fields and signals the body writes and emits at all. |
 
-The TypeScript printers take parameter lists and instance storage from these facts. The Rust generator runs in another process and still derives the same facts in its own checker.
+The TypeScript and Rust printers use these facts to choose behavior parameters and instance storage.
 
 ### Resolved segments
 
@@ -102,7 +102,7 @@ The contract fixes what a segment lets others observe: its writes together, then
 | `post-commit` | Prepare the group's operands, publish its working copies, then deliver its ordered effects. |
 | `fail` | Leave without publishing. |
 
-A segment outside these shapes is returned as blocked with its reason. React keeps the general lowering for that component. A host without one refuses the component and prints the reason.
+A blocked segment carries its reason. React uses the general lowering for that component. GPUI uses it per entry for blocked segments and ordered effect groups, and for task steps. A host without a fallback reports the reason.
 
 ### Publication cells
 
@@ -208,7 +208,7 @@ Vue prints a derivation as an expression in its render function. `computed` pays
 - The contract's channel-level traces are the expected results. A pass may change how a result is produced, never the result.
 - `test/middle-end.node-test.mjs` renders the optimized output and the reference lowering from the same inputs and compares the markup. The behavior suites drive actions, tasks and Context against the optimized output.
 - `test/fixtures/ledger-trace.json` states one action trace and every observation it must produce: results, published values read inside a listener, events and the DOM. Two lowerings that agree on a wrong answer therefore fail.
-- React's two lowerings, Vue 3, Vue 2.6 and Web Components each replay that trace in Chromium through `test/host-state-*.node-test.mjs` and must match it exactly.
+- React's two lowerings, Vue 3, Vue 2.6 and Web Components replay the trace in Chromium through `test/host-state-*.node-test.mjs`. `test/gpui-segments.node-test.mjs` replays it in a native GPUI consumer.
 
 Consumer scenarios the printers have not replayed yet are listed in [the migration backlog](consumer-scenarios.md).
 
@@ -216,10 +216,10 @@ The bilingual compiler guides incorporate [#2077](https://github.com/Proto-UI/Pr
 
 ## Order of work
 
-1. **Done.** Pass manager, target descriptions, normalization and structuring. They keep the semantic IR shape, so the Rust generator consumes the normalized IR unchanged and React prints structured bodies.
-2. **Done for the TypeScript printers.** Reachability, read sets and the write, emit and task flags come from the middle end. The Rust generator drops its own derivation once the facts travel on the wire.
+1. **Done.** The pass manager normalizes the semantic IR and structures behavior bodies for the printers.
+2. **Done.** Reachability, read sets, writes, signals and task flags come from the middle end on all five targets.
 3. **Done for synchronous segments.** Failure-path analysis, write-set scalarization and effect scheduling resolve a segment. React prints eligible components on host state. Vue 3, Vue 2.6 and Web Components print from segments alone.
 4. **Partly done.** Ordered effect groups and task scheduling print on the four TypeScript hosts, and Context on all four. What remains: separate effect groups on one path. Each widens four printers at once.
 5. Then the pieces every TypeScript host still carries: the action queue, the input lease, run-time input validation and source paths in shipped strings.
 6. Each target gains a handwritten component per real family, with retained size, allocations per interaction and host update count reported beside it.
-7. The GPUI printer reads resolved segments from the wire. A host in another language starts from the same wire form; the [host probes](host-probes.md) list what Flutter and Qt Quick still need decided.
+7. **Done for GPUI.** Rust reads resolved segments and reentry facts from the wire. Other languages can consume the same form. The [host probes](host-probes.md) list the open Flutter and Qt Quick decisions.

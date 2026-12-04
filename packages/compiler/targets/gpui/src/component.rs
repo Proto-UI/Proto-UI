@@ -1,28 +1,34 @@
-use crate::behavior::{self, entry_call};
+use crate::behavior;
 use crate::check::{Checked, Place, Result};
 use crate::ir::{Phase, Type};
 use crate::names::{self, Names};
 use proc_macro2::TokenStream;
 use quote::quote;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 #[path = "logical.rs"] mod logical;
 #[path = "tasks.rs"] mod tasks;
 
-struct Component<'c, 'a> {
-    checked: &'c Checked<'a>,
-    names: Names,
+pub(crate) struct Component<'c, 'a> {
+    pub(crate) checked: &'c Checked<'a>,
+    pub(crate) names: Names,
     observed: BTreeSet<Place>,
+    actions: BTreeMap<usize, behavior::PrintedAction>,
     items: Vec<syn::Item>,
     methods: Vec<TokenStream>,
 }
 
-pub fn transactional(c: &Checked<'_>) -> bool { !c.actions.is_empty() || !c.tasks.is_empty() }
+pub fn publish_action(effects: TokenStream) -> TokenStream {
+    quote!(::proto_ui_gpui_support::publish_action(cx, |cx| { #effects &mut self.publication }, Self::__pui_resume);)
+}
 
 pub fn generate(checked: &Checked<'_>) -> Result<syn::File> {
     let names = Names::new(checked)?;
     let observed = checked.derived.iter().flat_map(|&f| checked.bodies[f].facts.reads.iter().copied()).collect();
     let methods = behavior::methods(checked, &names);
-    let mut builder = Component { checked, names, observed, items: Vec::new(), methods };
+    let mut builder = Component { checked, names, observed, items: Vec::new(), methods, actions: BTreeMap::new() };
+    for &f in &checked.actions {
+        builder.actions.insert(f, builder.action_body(f));
+    }
     if checked.index == 0 { builder.items.extend(crate::native_data::declarations(checked, &builder.names)?); }
     builder.data_types()?;
     builder.view_type()?;
@@ -30,16 +36,41 @@ pub fn generate(checked: &Checked<'_>) -> Result<syn::File> {
     builder.props_update()?;
     builder.signal_type()?;
     builder.task_api()?;
-    if transactional(checked) { builder.actions()?; }
+    if !checked.actions.is_empty() || checked.lowering.reentry.needs_queue { builder.actions()?; }
     let owner = &builder.names.component;
     let methods = &builder.methods;
     builder.item(quote!(#[allow(non_snake_case)] impl #owner { #(#methods)* }))?;
-    let render = crate::view::render(checked, &builder.names, |id, receiver| builder.pure(id, receiver));
+    let render = crate::view::render(&builder);
     builder.item(render)?;
     Ok(syn::File { shebang: None, attrs: vec![], items: builder.items })
 }
 
 impl Component<'_, '_> {
+    fn dispatch(&self, f: usize, owner: TokenStream, cx: TokenStream, args: &[proc_macro2::Ident]) -> TokenStream {
+        let formals: Vec<_> = (0..args.len()).map(names::argument).collect();
+        let mut guards = Vec::new();
+        if self.checked.links.scoped { guards.push(quote!(!#owner.retired)); }
+        let run = if self.checked.lowering.reentry.needs_queue {
+            guards.push(quote!(!#owner.publication.is_publishing()));
+            let command = &self.names.command;
+            let variant = names::command(f);
+            quote!(view.__pui_submit(#command::#variant(#(#formals),*), cx))
+        } else {
+            let method = names::action(f);
+            quote!(view.#method(cx, #(#formals),*))
+        };
+        let defer = if guards.is_empty() { quote!(true) } else { quote!(#(#guards)&&*) };
+        let report = if self.actions[&f].fails { quote!(|failure, cx| cx.emit(failure)) } else { quote!(|_, _| {}) };
+        quote!(::proto_ui_gpui_support::dispatch_action(#defer, #owner, #cx, (#(#args,)*), |view, cx, (#(#formals,)*)| #run, #report))
+    }
+
+    pub(crate) fn host_action(&self, f: usize, owner: TokenStream) -> TokenStream {
+        let call = self.dispatch(f, owner.clone(), quote!(cx), &[]);
+        if !self.actions[&f].fails { return quote!(#call;); }
+        let marker = self.checked.lowering.reentry.needs_queue.then(|| quote!(#owner.publication.after_effects(cx, Self::__pui_resume);));
+        quote!(if let ::proto_ui_gpui_support::ActionOutcome::Failed(failure) = #call { cx.emit(failure); #marker })
+    }
+
     fn item(&mut self, tokens: TokenStream) -> Result<()> {
         self.items.push(syn::parse2(tokens).map_err(|e| format!("{}: GPUI target AST construction failed: {e}", self.checked.ir.source))?);
         Ok(())
@@ -53,9 +84,9 @@ impl Component<'_, '_> {
         }
     }
 
-    fn pure(&self, id: &str, receiver: TokenStream) -> TokenStream {
+    pub(crate) fn pure(&self, id: &str, receiver: TokenStream) -> TokenStream {
         let f = self.checked.functions[id];
-        entry_call(self.checked, f, vec![], |p| self.published(p, &receiver), |_| unreachable!("checked pure behavior"), TokenStream::new())
+        behavior::pure_call(self.checked, &self.names, f, vec![], &|p| self.published(p, &receiver))
     }
 
     fn data_types(&mut self) -> Result<()> {
@@ -130,11 +161,11 @@ impl Component<'_, '_> {
             let ty = self.names.ty(field.binding.ty);
             fields.push(quote!(#n: #ty));
             let f = self.checked.functions[field.init.as_str()];
-            let init = entry_call(self.checked, f, vec![], |p| self.initial_input(p), |_| unreachable!("checked initializer"), TokenStream::new());
+            let init = behavior::pure_call(self.checked, &self.names, f, vec![], &|p| self.initial_input(p));
             initializers.push(quote!(let #n = #init;));
             initialized.push(quote!(#n));
         }
-        if transactional(self.checked) {
+        if self.checked.lowering.reentry.needs_queue {
             fields.push(quote!(publication: ::proto_ui_gpui_support::PublicationQueue<#command>));
             initialized.push(quote!(publication: ::core::default::Default::default()));
         }
@@ -244,9 +275,9 @@ impl Component<'_, '_> {
         let mut linked_input_error = None;
         if self.checked.links.scoped {
             let reject = fixed.then(|| quote!(if let ::core::result::Result::Err(error) = self.__pui_check_input(&props) { cx.emit(error); return; }));
-            let transactional = transactional(self.checked);
-            let enqueue = transactional.then(|| quote!(self.publication.after_effects(cx, Self::__pui_resume);));
-            let submit = if transactional { quote!(self.__pui_submit(#command::Link(props, scope.clone()), cx);) } else { quote!(self.__pui_link_now(props, scope, cx);) };
+            let queued = self.checked.lowering.reentry.needs_queue;
+            let enqueue = queued.then(|| quote!(self.publication.after_effects(cx, Self::__pui_resume);));
+            let submit = if queued { quote!(self.__pui_submit(#command::Link(props, scope.clone()), cx);) } else { quote!(self.__pui_link_now(props, scope, cx);) };
             self.methods.push(quote! {
                 fn __pui_link(&mut self, props: #props, scope: &ContextScope, cx: &mut ::gpui::Context<Self>) { #reject #submit }
                 fn __pui_link_now(&mut self, props: #props, scope: &ContextScope, cx: &mut ::gpui::Context<Self>) {
@@ -260,10 +291,14 @@ impl Component<'_, '_> {
             if fixed { linked_input_error = Some(quote!(impl ::gpui::EventEmitter<#input_error> for #owner {})); }
         }
         let outcome = quote!(::proto_ui_gpui_support::ActionOutcome);
-        if !transactional(self.checked) {
-            let ret = fixed.then(|| quote!(-> ::core::result::Result<#outcome, #input_error>));
-            let success = fixed.then(|| quote!(::core::result::Result::Ok(#outcome::Committed)));
-            let disposed_result = fixed.then(|| quote!(::core::result::Result::Ok(#outcome::Disposed)));
+        if !self.checked.lowering.reentry.needs_queue {
+            let returns_outcome = !self.checked.actions.is_empty();
+            let ret = if fixed { quote!(-> ::core::result::Result<#outcome, #input_error>) }
+                else if returns_outcome { quote!(-> #outcome) } else { TokenStream::new() };
+            let result = |value| if fixed { quote!(::core::result::Result::Ok(#value)) }
+                else if returns_outcome { value } else { TokenStream::new() };
+            let success = result(quote!(#outcome::Committed));
+            let disposed_result = result(quote!(#outcome::Disposed));
             let disposed = self.checked.links.scoped.then(|| quote!(if self.retired { return #disposed_result; }));
             self.methods.push(quote! {
                 pub fn set_props(&mut self, props: #props, cx: &mut ::gpui::Context<Self>) #ret {
@@ -315,7 +350,7 @@ impl Component<'_, '_> {
             self.item(decl)?;
             self.item(emitter)?;
         }
-        if self.checked.actions.iter().any(|&f| self.checked.bodies[f].facts.fallible) {
+        if self.actions.values().any(|action| action.fails) {
             let owner = &self.names.component;
             self.item(quote!(impl ::gpui::EventEmitter<::proto_ui_gpui_support::SegmentFailure> for #owner {}))?;
         }
@@ -323,7 +358,7 @@ impl Component<'_, '_> {
     }
 
     fn actions(&mut self) -> Result<()> {
-        let command = &self.names.command;
+        let command = self.names.command.clone();
         let props = &self.names.props_type;
         let owner = &self.names.component;
         let actions = &self.names.actions_type;
@@ -353,9 +388,15 @@ impl Component<'_, '_> {
             let b = &self.checked.ir.behaviors[f];
             let params: Vec<_> = b.params.iter().map(|p| self.names.ty(p.ty)).collect();
             let args: Vec<_> = (0..params.len()).map(names::argument).collect();
-            variants.push(quote!(#variant(#(#params),*)));
-            let body = self.action_body(f);
-            arms.push(quote!(#command::#variant(#(#args),*) => { #body }));
+            let body = &self.actions[&f].code;
+            if self.checked.lowering.reentry.needs_queue {
+                variants.push(quote!(#variant(#(#params),*)));
+                arms.push(quote!(#command::#variant(#(#args),*) => { #body }));
+            } else {
+                let method = names::action(f);
+                let disposed = self.checked.links.scoped.then(|| quote!(if self.retired { return #outcome::Disposed; }));
+                self.methods.push(quote!(fn #method(&mut self, cx: &mut ::gpui::Context<Self>, #(#args: #params),*) -> #outcome { #disposed #body }));
+            }
         }
         let decl = quote!(#[allow(non_camel_case_types)] enum #command { #(#variants),* });
         let mut facade = None;
@@ -364,14 +405,14 @@ impl Component<'_, '_> {
             for (a, n) in self.checked.ir.actions.iter().zip(&self.names.actions) {
                 let f = self.checked.functions[a.function.as_str()];
                 let b = &self.checked.ir.behaviors[f];
-                let variant = names::command(f);
                 let args = names::formal_names(b.params.iter());
                 let params = b.params.iter().zip(&args).map(|(p, n)| { let ty = self.names.ty(p.ty); quote!(#n: #ty) });
                 let doc = names::source_doc(&a.name, &b.binding.source);
+                let call = self.dispatch(f, quote!(self.owner), quote!(self.cx), &args);
                 entries.push(quote! {
                     #[doc = #doc]
                     pub fn #n(&mut self, #(#params),*) -> #outcome {
-                        self.owner.__pui_submit(#command::#variant(#(#args),*), self.cx)
+                        #call
                     }
                 });
             }
@@ -385,7 +426,9 @@ impl Component<'_, '_> {
                 }
             });
         }
-        let consume = if self.checked.actions.iter().any(|&f| self.checked.bodies[f].facts.fallible) {
+        if let Some((decl, methods)) = facade { self.item(decl)?; self.item(methods)?; }
+        if !self.checked.lowering.reentry.needs_queue { return Ok(()); }
+        let consume = if self.actions.values().any(|action| action.fails) {
             quote! {
                 if let #outcome::Failed(failure) = self.__pui_run(command, cx) {
                     cx.emit(failure);
@@ -414,17 +457,18 @@ impl Component<'_, '_> {
                 match command { #(#arms),* }
             }
         });
-        self.item(decl)?;
-        if let Some((decl, methods)) = facade { self.item(decl)?; self.item(methods)?; }
-        Ok(())
+        self.item(decl)
     }
 
-    fn action_body(&self, f: usize) -> TokenStream {
+    fn action_body(&self, f: usize) -> behavior::PrintedAction {
+        if let Some(segment) = self.checked.bodies[f].segment {
+            return behavior::resolved_action(self.checked, &self.names, f, segment, &self.observed, &|p| self.published(p, &quote!(self)));
+        }
         let args = self.checked.ir.behaviors[f].params.iter().enumerate().map(|(i, p)| {
             let n = names::argument(i);
             names::as_input(p.ty, quote!(#n))
         }).collect();
-        self.transaction(f, self.checked.bodies[f].entry, args)
+        behavior::PrintedAction { code: self.transaction(f, self.checked.bodies[f].entry, args), fails: true }
     }
 
     fn transaction(&self, f: usize, b: usize, args: Vec<TokenStream>) -> TokenStream {
@@ -453,7 +497,7 @@ impl Component<'_, '_> {
         if signals { stage.push(quote!(let mut signals = ::std::vec::Vec::new();)); }
         let call = behavior::block_call(self.checked, f, b, args, |p| self.published(p, &quote!(self)), |i| { let n = names::pending(i); quote!(&mut #n) }, quote!(&mut signals));
         let run = if is_task { quote!(let next_step = #call?;) }
-            else if facts.fallible { quote!(if let ::core::result::Result::Err(failure) = #call { return #outcome::Failed(failure); }) } else { quote!(#call;) };
+            else { quote!(if let ::core::result::Result::Err(failure) = #call { return #outcome::Failed(failure); }) };
         let track = changes_view.then(|| quote!(let mut changed = false;));
         let sync = self.checked.links.scoped.then(|| quote!(self.__pui_refresh(false, cx);));
         let notify = changes_view.then(|| quote!(if changed { #sync cx.notify(); }));
@@ -464,8 +508,9 @@ impl Component<'_, '_> {
             (true, false) => Some(quote!(changed)), (false, true) => Some(quote!(!signals.is_empty())),
             (false, false) => None,
         };
-        let publish = effects.map(|active| quote! {
-            if #active { #notify #emit self.publication.after_effects(cx, Self::__pui_resume); }
+        let publish = effects.map(|active| {
+            let batch = publish_action(quote!(#notify #emit));
+            quote!(if #active { #batch })
         });
         let done = if is_task { quote!(::core::result::Result::Ok(next_step)) } else { quote!(#outcome::Committed) };
         quote! { #(#stage)* #run #track #(#commit)* #publish #done }

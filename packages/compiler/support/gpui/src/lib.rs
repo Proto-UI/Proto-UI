@@ -71,6 +71,43 @@ pub fn with_owner<T: 'static>(
     }
 }
 
+#[derive(Default)]
+struct ActionDelivery(usize);
+impl gpui::Global for ActionDelivery {}
+
+/// GPUI delivers a batch after the entity update. Mark that interval on the App so
+/// a listener calling a separately compiled receiver observes the same boundary.
+pub fn publish_action<'a, T: 'static, A: 'a>(
+    cx: &mut Context<T>,
+    effects: impl FnOnce(&mut Context<T>) -> &'a mut PublicationQueue<A>,
+    resume: fn(&mut T, &mut Context<T>),
+) {
+    cx.defer(|app| app.default_global::<ActionDelivery>().0 += 1);
+    let queue = effects(cx);
+    queue.mark(cx, resume, |app| app.global_mut::<ActionDelivery>().0 -= 1);
+}
+
+/// A receiver with its own pending batch admits the call through its local queue.
+/// Other receivers defer only during delivery, using GPUI's existing effect queue.
+pub fn dispatch_action<T: 'static, A: 'static>(
+    defer: bool, owner: &mut T, cx: &mut Context<T>, args: A,
+    run: fn(&mut T, &mut Context<T>, A) -> ActionOutcome,
+    report: fn(SegmentFailure, &mut Context<T>),
+) -> ActionOutcome {
+    if !defer || !cx.try_global::<ActionDelivery>().is_some_and(|depth| depth.0 > 0) {
+        return run(owner, cx, args);
+    }
+    let owner = cx.weak_entity();
+    cx.defer(move |app| {
+        if let Some(owner) = owner.upgrade() {
+            owner.update(app, |owner, cx| {
+                if let ActionOutcome::Failed(failure) = run(owner, cx, args) { report(failure, cx); }
+            });
+        }
+    });
+    ActionOutcome::Queued
+}
+
 /// A native notification and all signals from one commit finish before the next queued action.
 #[derive(Debug)]
 pub struct PublicationQueue<A> {
@@ -85,6 +122,8 @@ impl<A> Default for PublicationQueue<A> {
 }
 
 impl<A> PublicationQueue<A> {
+    pub fn is_publishing(&self) -> bool { self.publishing }
+
     pub fn retire(&mut self) { self.waiting.clear(); }
 
     /// A queued scope can be the final owner of a native host callback.
@@ -110,9 +149,14 @@ impl<A> PublicationQueue<A> {
         cx: &mut Context<T>,
         resume: fn(&mut T, &mut Context<T>),
     ) {
+        self.mark(cx, resume, |_| {});
+    }
+
+    fn mark<T: 'static>(&mut self, cx: &mut Context<T>, resume: fn(&mut T, &mut Context<T>), end: fn(&mut App)) {
         self.publishing = true;
         let owner = cx.weak_entity();
         cx.defer(move |app| {
+            end(app);
             if let Some(owner) = owner.upgrade() {
                 owner.update(app, resume);
             }
