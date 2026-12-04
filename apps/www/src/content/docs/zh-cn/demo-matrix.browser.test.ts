@@ -376,6 +376,37 @@ async function readMatrixFacts(page: Page): Promise<MatrixFacts> {
 }
 
 /**
+ * Failure-only facts for one demo whose accessible controls disagree across
+ * runtimes. The control list alone cannot tell an unrendered host from a host
+ * that rendered different controls.
+ */
+async function readInteractiveDiagnostic(page: Page, demoId: string) {
+  return page.evaluate((id) => {
+    const item = document.getElementById(id);
+    return [...(item?.querySelectorAll<HTMLElement>('.demo-matrix__adapter') ?? [])].map(
+      (adapter) => {
+        const previewer = adapter.querySelector<HTMLElement>('[data-previewer-id]');
+        const root = adapter.querySelector<HTMLElement>('[data-pui-root]');
+        return {
+          adapter: adapter.getAttribute('aria-label'),
+          previewerDataset: previewer ? { ...previewer.dataset } : null,
+          rootPresent: Boolean(root),
+          rootTag: root?.tagName.toLowerCase() ?? null,
+          rootDescendants: root ? root.querySelectorAll('*').length : 0,
+          rootControls: [...(root ?? adapter).querySelectorAll('button,[role="button"],a[href]')]
+            .slice(0, 12)
+            .map(
+              (element) =>
+                `${element.tagName.toLowerCase()}|${element.getAttribute('aria-label') ?? element.textContent?.trim() ?? ''}`
+            ),
+          html: (root?.outerHTML ?? adapter.innerHTML).slice(0, 1200),
+        };
+      }
+    );
+  }, demoId);
+}
+
+/**
  * Read only rendered, non-zero-sized controls. Portaled dialog/menu parts are
  * present in the document while closed, but are not part of the visible
  * matrix surface until the corresponding trigger opens them.
@@ -536,14 +567,21 @@ describe.sequential('Website Demo Matrix browser smoke', () => {
         const signatures = adapters.map((controls) =>
           controls.map(({ role, name }) => `${role}|${name}`)
         );
-        expect(
-          signatures.flat().every((signature) => signature.endsWith('|') === false),
-          `${demoId} has an unnamed visible interactive control`
-        ).toBe(true);
-        expect(
-          new Set(signatures.map((signature) => JSON.stringify(signature))).size,
-          `${demoId} accessible controls differ across runtimes: ${JSON.stringify(Object.fromEntries(RUNTIMES.map((runtime, index) => [runtime, signatures[index]])))}`
-        ).toBeLessThanOrEqual(1);
+        try {
+          expect(
+            signatures.flat().every((signature) => signature.endsWith('|') === false),
+            `${demoId} has an unnamed visible interactive control`
+          ).toBe(true);
+          expect(
+            new Set(signatures.map((signature) => JSON.stringify(signature))).size,
+            `${demoId} accessible controls differ across runtimes: ${JSON.stringify(Object.fromEntries(RUNTIMES.map((runtime, index) => [runtime, signatures[index]])))}`
+          ).toBeLessThanOrEqual(1);
+        } catch (error) {
+          console.log(
+            `[demo-matrix-interactive-diagnostic] ${JSON.stringify(await readInteractiveDiagnostic(page, demoId))}`
+          );
+          throw error;
+        }
       }
 
       const waitForAdapterBroadcast = () =>

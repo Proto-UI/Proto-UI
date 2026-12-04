@@ -238,6 +238,8 @@ describe('#1488 E native Search controller retirement', () => {
         const context = await browser.newContext({ viewport: { width: 1280, height: 960 } });
         const page = await context.newPage();
         const observations: unknown[] = [];
+        const pageErrors: string[] = [];
+        page.on('pageerror', (error) => pageErrors.push(error.message));
         let failure: string | undefined;
         try {
           await page.route('**/pagefind/pagefind.js', (request) =>
@@ -263,7 +265,25 @@ describe('#1488 E native Search controller retirement', () => {
           expect(initial.scopeListeners).toHaveLength(2);
           if (state !== 'unstarted') {
             await page.evaluate(() => (window as any).__searchDisposal.open());
-            await expect.poll(async () => (await observe(page)).dialogs.length).toBe(1);
+            // Retain the last observed snapshot, so a wait that never reaches
+            // the dialog records what the page actually held.
+            let latest: unknown;
+            try {
+              await expect
+                .poll(async () => {
+                  latest = await observe(page);
+                  return (latest as { dialogs: unknown[] }).dialogs.length;
+                })
+                .toBe(1);
+            } catch (error) {
+              observations.push({
+                step: 'open-wait-failed',
+                error: String(error),
+                state: latest,
+                pageErrors,
+              });
+              throw error;
+            }
             if (state === 'active')
               await expect.poll(async () => (await observe(page)).panelEntered).toBe(true);
           }
