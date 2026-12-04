@@ -1,57 +1,41 @@
 # Compiling the official library, one slice at a time
 
-The 0.4 language reaches the official library in dependency order. The protocol contracts already own every semantic below; a slice adds the authoring spelling, the IR construct and each target's realization. Slice 1 is the Base Button and Toggle. Its first step, pointer events on the component root, is in place.
+Start with Base Button and Toggle. Their input deadline, change observers, controlled ownership and portable traits have a lowering decision. The next implementation step is typed event facts. [Foundation decision](../../spec/decisions/D-COMPILER-FOUNDATION-0001.yaml) · [All families and waves](prototype-03-gap-map.md)
 
 ## Scope & Limits
 
-- The protocol contracts (`C-EVENT-*`, `C-FOCUS-*`, `C-A11Y-*` and the rest) own the semantics. This page maps them onto the compiler and adds no rule.
-- Status is the checkout on 2026-12-02. "Missing" means legal source the compiler does not lower yet, which `SOURCE-COMPATIBILITY` counts as implementation work, never as an author error.
-- The Base Switch is a compound of root and thumb that share Context and anatomy, so it moves to slice 2.
+The protocol contracts own Component behavior. The [authoring contract](../../spec/contracts/C-COMPILER-AUTHORING-0001.yaml) owns exact 0.4 spellings. The tables distinguish the current implementation from the planned lowering. Legal source with missing lowering stays in the compiler backlog.
 
-## Order
-
-| Slice | Prototypes | What it adds to the language |
+| Slice | First consumers | Shared capability |
 | --- | --- | --- |
-| 1 | Button, Toggle | Interaction events, change triggers, accessibility, focus, trigger groups, control labels |
-| 2 | Switch, Tabs, Collapsible | Anatomy and compound families, Context between parts, slots |
-| 3 | Dialog, Popover | Overlay, focus scopes, anchored positioning |
+| 1 | Button, Toggle | Typed input, observation, focus, accessibility, triggers and labels |
+| 2 | Switch, Tabs, Collapsible | Anatomy, slots, logical Context and ordered parts |
+| 3 | Dialog, Popover | Overlay, focus scopes and anchored positioning |
 
-## Slice 1: what Button and Toggle use
+## What Button and Toggle reach
 
-| Surface in Base | Governing contracts | 0.4 spelling | Realization | Status |
-| --- | --- | --- | --- | --- |
-| `press.commit` | `C-EVENT-TYPE-0002` | `def.event.on('press.commit', action)` | Root `button` element's `activate` | Done, button root only |
-| `pointer.*` for hover and press | `C-EVENT-TYPE-0003`, `C-EVENT-0003`, `C-EVENT-0005` | `def.event.on('pointer.enter', action)` and the other five | Ordered root `connections`; DOM pointer events on the four Web targets | Done; GPUI and the probes refuse it |
-| Pointer facts (`pointerType`, `pointerButtons`) | `C-EVENT-TYPE-0003-F`, `-G` | An action parameter | Event payload in the IR | Missing |
-| `press.cancel`, `press.start`, `press.end` | `C-EVENT-TYPE-0002` | `def.event.on('press.cancel', action)` | A press state machine per host, as the Adapter synthesizes it from pointer and keyboard | Missing |
-| `key.down` on the global target | `C-EVENT-0003-B`, `C-EVENT-TYPE-0002-F` | `def.event.onGlobal('key.down', action)` with typed key facts | Global interaction target per host | Missing |
-| Preventing Space's default action | `HC-DEFAULT-ACTION-0001`, `EFFECTS` | Undefined | A synchronous response inside the host callback | Needs a spec decision |
-| `props.watch` to sync `disabled` | `C-PROPS-0002` | None | A declared change trigger, or a derived value | Needs a spec decision |
-| `run.props.isProvided` on every change | `C-PROPS-0004`, `CONTROLLED` | `optional: true` with `controlMode: 'fixed-instance'` | Another declared transition policy | Partial: fixed-instance only |
-| `lifecycle.onUnmounted` | `C-LIFECYCLE-0002`, `C-LIFECYCLE-0006` | None | A connection to the end of a view epoch | Missing |
-| `asFocusable`: focused, focusVisible, focusSelf | `C-FOCUS-0001`, `M-FOCUS-0001` | None | Host focus facts and a post-commit focus command | Missing |
-| `asTrigger` | `C-AS-TRIGGER-0001`, `M-AS-TRIGGER-0001` | None | One activation route through nested triggers | Missing |
-| `asAccessible`: role, name, states, actions | `C-A11Y-0001`, `M-A11Y-0001` | None | ARIA on Web hosts, the GPUI equivalent | Missing |
-| `asControlLabel` | `C-CONTROL-LABEL-0001` | None | Instance associations outside Props | Missing |
-| `def.expose.method('focusSelf')` | `C-EXPOSE-0007` | `def.expose.action` | Handle method | Partial: needs focus |
-| `def.feedback.style.use(tw(...))` | `C-FEEDBACK-0001` | `style: tw(...)` on an element | Class tokens | Done for static tokens |
-
-## Next steps in slice 1
-
-1. **Press lifecycle and global keys.** Add `press.start`, `press.end`, `press.cancel` and `key.down`/`key.up`, and give an event a typed payload in the IR so keys and pointer facts can reach an action.
-2. **The input-deadline response.** `EFFECTS` says that preventing a default action completes inside the host callback, reads only committed state and event facts, and that "the authoring form that makes this boundary visible in source is not yet defined". Define that form before implementing it.
-3. **Change triggers and the view epoch.** Base syncs `disabled` from a prop watch and clears transient state on unmount. Decide whether 0.4 expresses these as declared triggers or as derived values, then lower them.
-4. **Accessibility.** A typed declaration of role, name source, state projections and actions, realized as ARIA on the Web targets.
-5. **Focus.** Facts the host owns (`focused`, `focusVisible`) and a post-commit command (`focusSelf`).
-6. **Trigger groups and control labels**, which depend on focus and accessibility.
-
-## Decisions this slice needs
-
-| Question | Why it is open | Owner |
+| Base surface | Governing criterion or contract | Current 0.4 support |
 | --- | --- | --- |
-| The source form of an input-deadline response | `EFFECTS` names the boundary and leaves its spelling undefined | `C-COMPILER-FOUNDATION-0001`, `C-COMPILER-AUTHORING-0001` |
-| Change triggers in 0.4 | 0.3 uses callbacks; 0.4 computes dependencies and has no trigger yet | `C-COMPILER-AUTHORING-0001` |
-| Controlled transition policies beyond fixed-instance | Base Toggle re-reads presence on every change | `CONTROLLED` and the authoring `PROPS` criterion |
-| How host-capability hooks enter the language | `asFocusable`, `asTrigger` and `asAccessible` call Modules backed by Host Caps | `C-COMPILER-AUTHORING-0001`, with the Module contracts |
+| `press.commit` | `C-EVENT-TYPE-0002` | Button root activation |
+| Six root `pointer.*` connections | `C-EVENT-TYPE-0003`, `C-EVENT-0003`, `C-EVENT-0005` | Ordered on all four Web targets. GPUI and the probes refuse them. |
+| Pointer facts and global key events | `C-EVENT-TYPE-0003`, `C-EVENT-0003-B` | Missing typed payloads and global registration |
+| `press.start`, `press.end`, `press.cancel` | `C-EVENT-TYPE-0002` | Missing host press lifecycle |
+| Space default-action prevention | `HC-DEFAULT-ACTION-0001`, `EFFECTS`, `REENTRY` | Missing event-scoped response |
+| `props.watch`, view unmount cleanup | `C-PROPS-0002`, `C-LIFECYCLE-0002`, `C-LIFECYCLE-0006` | Pure `def.derive` and creation actions exist. Change observers and view-epoch connections remain. |
+| `run.props.isProvided('active')` | `C-PROPS-0004`, `CONTROLLED` | Optional presence and `fixed-instance` work. Dynamic ownership remains. |
+| `asFocusable`, exposed `focusSelf` | `C-FOCUS-0001`, `C-EXPOSE-0007` | Public actions exist. Host focus facts and commands remain. |
+| `asAccessible`, `asTrigger`, `asControlLabel` | `C-A11Y-0001`, `C-AS-TRIGGER-0001`, `C-CONTROL-LABEL-0001` | Missing accessibility projections, nested activation routing and label associations |
+| `defineAsHook`, `def.rule`, `tw` | `C-AS-HOOK-0001`, `C-RULE-INTENT-FEEDBACK-STYLE-0001` | Element styles accept static tokens. Hook composition and feedback rules remain. |
 
-The design reasons for the pointer step are in the [decision notes](../../spec/decisions/D-COMPILER-FOUNDATION-0001.md).
+[Button source](../../packages/prototypes/base/src/button/button.proto.ts) · [Toggle source](../../packages/prototypes/base/src/toggle/toggle.proto.ts) · [Web pointer trace](../../packages/compiler/test/pointer-connections.node-test.mjs)
+
+## Four lowering decisions and their proving cases
+
+| Decision | What to implement | Observation in a generated consumer |
+| --- | --- | --- |
+| Input response | Declare a synchronous response alongside the event's state action. It reads event facts and entry-committed state and can only respond to that input. Reject await, Proto writes and arbitrary host commands there. | A nested Space event is cancelled before its callback returns. Its state action runs after the interrupted segment delivers its remaining effects. |
+| Change observer | Use `def.derive` for pure values and a declarative watch for work. Analyze dependencies at compile time. Queue an observer action after the publishing segment's effects. | An observer sees both values from one commit. A discarded write or a second pure computation adds no callback. |
+| Controlled policy | IR distinguishes fixed and dynamic ownership. Only the dynamic policy emits its declared host-input transitions. | A fixed instance rejects a presence flip. Dynamic Toggle accepts an owner value, requests the next value, and resumes from the last accepted value on release. |
+| Portable traits | Lower `@proto.ui/core/authoring` hooks, composed `defineAsHook` bodies and rule styles through middle-end IR. Select the target capability or its profile's authorized degradation. | A labelled, nested styled Button activates once and paints from the same focus owner. A missing required realization produces a target diagnostic. |
+
+Implement the event payload first, then press and global keys with their response. Bind view cleanup and change observers to their owners. Focus and accessibility supply the facts that trigger groups, label associations and styled borrowers share. [Decision rationale](../../spec/decisions/D-COMPILER-FOUNDATION-0001.md) · [Independent foundation cases](../../spec/tests/T-COMPILER-FOUNDATION-0001.yaml)

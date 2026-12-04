@@ -1,12 +1,11 @@
 # The application layer
 
-`@proto.ui/app` gives an application one manifest and one command, `pui`, for every compiler target. `pui build` and `pui dev` compile Prototype sources into ordinary host source in the application's tree. [`pui create`](new-application.md) writes a new application, and its `pui dev` also runs the host. [D-APP-LAYER-0001](../../spec/decisions/D-APP-LAYER-0001.yaml) owns the direction and the boundary, and its [notes](../../spec/decisions/D-APP-LAYER-0001.md) hold the reasons.
+`@proto.ui/app` uses one manifest and the `pui` command to compile Prototype sources into ordinary host components. The host runs the application. [`pui create`](new-application.md) scaffolds it. [Application-layer decision](../../spec/decisions/D-APP-LAYER-0001.yaml) · [Rationale](../../spec/decisions/D-APP-LAYER-0001.md)
 
 ## Scope & Limits
 
-- Today the layer is the private package [`packages/app`](../../packages/app/README.md): the manifest `proto.config.ts`, the commands `pui build`, `pui dev` and `pui create`, and their API. Status is the checkout on 2026-12-02.
-- The compiler is private and unpublished. Generated TypeScript imports `@proto.ui/compiler/support/*`, so a project needs this monorepo: link `@proto.ui/app` and `@proto.ui/compiler` into its `node_modules`.
-- The 0.4 language covers what the [library coverage](../compiler/library-coverage.md) lists. A source beyond it fails with the compiler's diagnostic.
+- The private [app package](../../packages/app/README.md) owns `proto.config.ts` and the CLI. Its unpublished compiler emits TypeScript that imports `@proto.ui/compiler/support/*`. Link both packages into the project's `node_modules`.
+- In 0.4, portable behavior grows through the compiler. `pui` reports missing capabilities and ships native output without a second UI runtime. [Library coverage](../compiler/library-coverage.md)
 - Templates: React and Vue 3 with Vite. No Vite plugin exists.
 - `pui dev` reads the manifest once: restart it after editing `proto.config.ts`. Outside the root it follows only files a unit read, so a file that first appears there can need a restart.
 - The gpui target runs the compiler's Rust generator through Cargo, or the built generator that `PROTO_UI_GPUI_GENERATOR` names.
@@ -123,8 +122,8 @@ A watch recompile costs one compiler Program for the unit, after the 40 ms quiet
 1. **Manifest, build and watch.** Done.
 2. **`pui create` templates.** Done for React and Vue 3 with Vite. GPUI follows.
 3. **The host's own development process under `pui dev`.** Done through `host.dev`.
-4. **The motivating applications move their units onto the manifest** as the 0.4 language reaches what they use. The [application scenarios](../compiler/application-consumers.md) name them.
-5. **Application structure in the language**: screens, navigation and lists.
+4. **Migrate Shenko and Verdant.** The decision stays draft until both use the manifest and run the generated components. [Consumer scenarios](../compiler/application-consumers.md)
+5. **Compile keyed lists and Smart Blocks** through shared authoring and IR. Hosts own screens, navigation, routing, query fetching and caching. A block calls host operations through `declareExtern` and manifest `bindings`.
 6. **Further native hosts.**
 
 Run the checks with `corepack pnpm@10.32.1 test:app`.

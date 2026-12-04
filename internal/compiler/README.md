@@ -1,6 +1,6 @@
 # New Proto compiler
 
-The 0.4 compiler starts from independently defined language semantics. The old private implementation and its implementation-shaped tests have been retired; their behavior and artifacts are not compatibility obligations or correctness oracles for this compiler.
+The 0.4 compiler lowers portable component behavior to native host source. The [0.3 gap map](prototype-03-gap-map.md) inventories every official family and orders the missing capabilities.
 
 ## Specification
 
@@ -12,7 +12,7 @@ The catalog is the sole normative source:
 - [Shared-source and lint contract](../../spec/contracts/C-COMPILER-LINT-0001.yaml) separates source validity, analysis completeness and target compilability; [its implementation notes](source-compatibility-and-lint.md) explain migration and the complete consumer inventory.
 - [Authoring contract](../../spec/contracts/C-COMPILER-AUTHORING-0001.yaml) owns the explicit 0.4 API spellings and their boundary behavior. Its [three complete design inputs](authoring-surface.md) do not by themselves implement the Adapter or compiler.
 
-These entities are draft because implementation and execution evidence are incomplete. The accepted direction is settled; draft does not request another round of approval. This page explains how to implement that direction and cannot add another set of language rules.
+These decisions and contracts stay draft while implementation and consumer evidence are incomplete.
 
 ## Implementation map
 
@@ -25,7 +25,7 @@ These entities are draft because implementation and execution evidence are incom
 | Target AST | Print the selected realization as ordinary host components using existing target tooling. |
 | Shared support | Carry only what a reached capability needs and the host lacks, as real modules/crates. Do not execute declarations or compiler IR. |
 
-TypeScript factory/printer facilities serve the JavaScript-family AST paths. Rust emission can use `syn`, `prettyplease` and local typed `quote` construction; whole source files and runtime bodies must not become raw string templates. API spellings and internal data layouts remain implementation choices under the contract. There is no LLVM dependency in the first source-compilation milestone.
+TypeScript factories and printers serve the JavaScript-family targets. Rust emission uses `syn`, `prettyplease` and typed `quote` construction. The authoring contract fixes public spellings; internal layouts belong to the compiler. Source emission does not require LLVM.
 
 ## Scope & Limits: current delivery
 
@@ -37,7 +37,7 @@ The frontend reads all three versioned authoring inputs and resolves compiler-ow
 2. Select the default export with `produceComponentIR(program, { fileName, publicName })` from `@proto.ui/compiler/producer`. A produced result carries `component` and `sourceClosure`.
 3. Pass that component to `emitReact(component)` from `@proto.ui/compiler/targets/react` or `await emitGpui(component)` from `@proto.ui/compiler/targets/gpui`. `emitVue3`, `emitVue2` and `emitWebComponents` take the same input. All run the [middle end](middle-end.md) before they print.
 
-The CLI provides `compile <path> --target react|gpui|vue3|vue2|web-components [--name ...] [--out ...]`. Public Core still lacks the authoring runtime export; common-source Adapter execution remains unverified. See the [authoring inputs](authoring-surface.md) and [package entry](../../packages/compiler/README.md).
+The CLI provides `compile <path> --target react|gpui|vue3|vue2|web-components [--name ...] [--out ...]`. Core exports `equals` from `@proto.ui/core/authoring`. Common-source Adapter execution of the full authoring surface still lacks evidence. [Authoring inputs](authoring-surface.md) · [Package entry](../../packages/compiler/README.md)
 
 The [consumer intake](consumers/README.md) records exact revisions, source hashes, explicit entrypoints and unresolved inventory. Its verifier reuses that shared frontend closure; matching input bytes does not establish language validity, compilation or behavioral conformance.
 
@@ -75,4 +75,4 @@ The version 5 unit preserves tagged state/result payloads, exact text literals, 
 
 Source cases: [React](../../packages/compiler/test/tabs-source-react.node-test.mjs) and [GPUI](../../packages/compiler/test/consumers/gpui/tests/tabs_source/mod.rs).
 
-Use [the implementation checklist](atomic-lowering-completion.md) to connect work to exact contract criteria, [library coverage](library-coverage.md) to follow the official prototypes slice by slice, and [application consumers](application-consumers.md) to select meaningful interactions. Collect comparable cost baselines before assigning budgets; source lines, support size, retained output and runtime cost are separate measurements.
+[Slice 1](library-coverage.md) adds restricted event responses, post-commit observers, static or dynamic control policy in IR, and portable traits with target-specific realizations. The [implementation checklist](atomic-lowering-completion.md) maps these to contract criteria. [Application scenarios](application-consumers.md) guide consumer tests and cost comparisons with handwritten hosts.

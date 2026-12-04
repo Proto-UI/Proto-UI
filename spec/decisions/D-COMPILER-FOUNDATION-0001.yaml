@@ -49,10 +49,71 @@ criteria:
 
 
   - id: D-COMPILER-FOUNDATION-0001-SINGLE-SOURCE
-    text: >-
-      Official and registered consumer prototypes use one governed source and helper closure for Adapter execution and compilation. Necessary language migration updates that common source; it does not create a second compiler-specific prototype or restore legacy API compatibility as a language constraint. Upstream supplies verified migration tooling for registered consumer changes. Both execution paths must satisfy independent semantic expectations; neither makes arbitrary Adapter-executable JavaScript valid Proto.
+    text:
+      zh-CN: >-
+        全部官方 0.3 原型默认由编译器扩展能力来支持。仅在现有写法违反静态语言约束时才迁移写法，同时保留可观察行为。Adapter 与编译器使用同一份作者源码及其 helper 闭包，各自满足独立的语义轨迹。上游为已登记消费方提供经过验证的迁移工具。
 
 
+      en: >-
+        Support every official 0.3 prototype by extending compiler capabilities by default. Adapt an idiom only when it violates the static language, preserving its observable behavior. Adapter execution and compilation use one governed source and helper closure and each satisfies independent semantic traces. Upstream supplies verified migration tooling for registered consumers.
+
+
+  - id: D-COMPILER-FOUNDATION-0001-INPUT-RESPONSE
+    text:
+      zh-CN: >-
+        事件注册可显式声明受限的同步输入响应。它在宿主回调内读取事件事实与进入时已提交的状态，只能操作本次输入的响应能力，禁止 await、写 Proto 状态和调用任意宿主命令。关联状态动作按 REENTRY 排序。
+
+
+      en: >-
+        An event registration can declare a restricted synchronous input response. Inside the host callback it reads event facts and entry-committed state and can use only that input's response capability. Await, Proto state writes and arbitrary host commands are invalid there. REENTRY orders the associated state action.
+
+
+    references:
+      contracts:
+        - id: C-COMPILER-FOUNDATION-0001
+          anchors: [C-COMPILER-FOUNDATION-0001-EFFECTS, C-COMPILER-FOUNDATION-0001-REENTRY]
+  - id: D-COMPILER-FOUNDATION-0001-CHANGE-OBSERVERS
+    text:
+      zh-CN: >-
+        `def.derive` 表达纯派生值。声明式观察者指定要观察的值和变化时触发的动作。编译器分析依赖，无需运行时隐式脏检查。值发生已提交变化时，观察者动作在该次提交的效果送达后以有序的新段运行。
+
+
+      en: >-
+        Use `def.derive` for pure values. A declarative observer names the watched value and the action a change triggers. Compile-time dependencies avoid implicit runtime dirty-checking. A committed change schedules the observer action in an ordered later segment after the publishing segment's effects drain.
+
+
+    references:
+      contracts:
+        - id: C-COMPILER-FOUNDATION-0001
+          anchors: [C-COMPILER-FOUNDATION-0001-DEPENDENCIES, C-COMPILER-FOUNDATION-0001-REENTRY]
+  - id: D-COMPILER-FOUNDATION-0001-CONTROL-POLICY
+    text:
+      zh-CN: >-
+        IR 为受控 prop 记录静态或动态策略。`fixed-instance` 在实例创建时选择模式，输入边界拒绝后续模式切换，无需生成切换分支。只有动态策略才生成切换逻辑：由宿主绑定在 owner 发布或撤回 prop 时按声明移交所有权。受控请求须等待 owner 发布。
+
+
+      en: >-
+        Record static or dynamic controlledness in IR metadata. `fixed-instance` selects its mode at creation and rejects later presence changes at the input boundary, so it emits no mode-switching code. Only a dynamic policy generates transitions: the host binding transfers ownership as declared when the owner supplies or withdraws the prop. A controlled request awaits owner publication.
+
+
+    references:
+      contracts:
+        - id: C-COMPILER-FOUNDATION-0001
+          anchors: [C-COMPILER-FOUNDATION-0001-CONTROLLED]
+  - id: D-COMPILER-FOUNDATION-0001-TRAITS
+    text:
+      zh-CN: >-
+        在 `@proto.ui/core/authoring` 中将 `asFocusable`、`asAccessible`、`asTrigger`、`asControlLabel`、可组合的 `defineAsHook` 和规则样式建模为一等可移植声明。中端 IR 保留能力、状态归属和规则依赖。目标选择原生、翻译或模拟实现。缺失能力只能采用 profile 明示的有界降级，否则在编译时报告缺失的目标实现。
+
+
+      en: >-
+        Model `asFocusable`, `asAccessible`, `asTrigger`, `asControlLabel`, composable `defineAsHook` and rule styles as first-class portable declarations in `@proto.ui/core/authoring`. Middle-end IR retains capability requirements, state ownership and rule dependencies. Each target selects a native, translated or emulated realization. A missing capability requires a profile-authorized bounded degradation or a target diagnostic.
+
+
+    references:
+      contracts:
+        - id: C-COMPILER-FOUNDATION-0001
+          anchors: [C-COMPILER-FOUNDATION-0001-IR, C-COMPILER-FOUNDATION-0001-NATIVE]
   - id: D-COMPILER-FOUNDATION-0001-AUTHOR-TOOLING
     text: >-
       Compiler, lint CLI and editor diagnostics share the frontend's analysis and versioned rule metadata. Stable rules distinguish source violations from incomplete analysis and missing implementation, retain the complete declared source/target inventory, and never disguise unimplemented capability as an author restriction. The accepted language direction remains settled; source migration, diagnostic tooling and their executed evidence remain implementation work.
@@ -65,6 +126,8 @@ notes: ./D-COMPILER-FOUNDATION-0001.md
 sources:
   - path: internal/compiler/README.md
   - path: internal/compiler/middle-end.md
+  - path: internal/compiler/library-coverage.md
+  - path: internal/compiler/prototype-03-gap-map.md
   - path: https://github.com/Proto-UI/Proto-UI/issues/1809
   - path: https://github.com/Proto-UI/Proto-UI/pull/1915#issuecomment-7170144913
 revisions:
@@ -87,4 +150,7 @@ revisions:
   - version: 0.4.0
     change: revised
     summary: Note why host state on React keeps a per-instance record of published values and why the action queue is a separate decision.
+  - version: 0.4.0
+    change: revised
+    summary: Select event-scoped responses, declared observers, controlledness policy metadata and portable traits for the official library.
 tags: [compiler, language, foundation, architecture]
