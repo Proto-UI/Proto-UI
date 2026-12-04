@@ -49,6 +49,13 @@ vi.mock('./runtimes/vue2-runtime', async (original) => {
 });
 
 const views: Array<{ destroy(): void | Promise<void> }> = [];
+// These cases render real runtimes and wait on their own timers. The default
+// 1s poll budget was exceeded by the Drawer reopen on the bounded two-worker
+// general phase, and the default 5s case budget by a first render that took
+// 14s on a loaded machine, with no assertion differing. Budgets only bound how
+// long a condition may take to become true.
+vi.setConfig({ testTimeout: 30_000 });
+const SETTLE = { timeout: 10_000 };
 beforeAll(() => {
   for (const prototype of [
     button,
@@ -715,17 +722,19 @@ describe('actual Drawer command disabled surfaces', () => {
           };
           const waitForPanel = async () => {
             await expect
-              .poll(() =>
-                Boolean(
-                  api.getPublicInstance?.('close-action') &&
-                  refs['close-action']?.isConnected &&
-                  refs['focus-probe']?.isConnected &&
-                  refs.panel &&
-                  !refs.panel.hasAttribute('data-pui-view-detached')
-                )
+              .poll(
+                () =>
+                  Boolean(
+                    api.getPublicInstance?.('close-action') &&
+                    refs['close-action']?.isConnected &&
+                    refs['focus-probe']?.isConnected &&
+                    refs.panel &&
+                    !refs.panel.hasAttribute('data-pui-view-detached')
+                  ),
+                SETTLE
               )
               .toBe(true);
-            await expect.poll(() => state('panel', 'isPresent')).toBe(true);
+            await expect.poll(() => state('panel', 'isPresent'), SETTLE).toBe(true);
           };
           const assertDisabled = async (trigger: boolean, close: boolean) => {
             await expect
@@ -748,7 +757,7 @@ describe('actual Drawer command disabled surfaces', () => {
                   else expect(refs[ref].tabIndex).toBe(0);
                 }
                 return true;
-              })
+              }, SETTLE)
               .toBe(true);
           };
           const assertSuppressed = async () => {
@@ -795,8 +804,8 @@ describe('actual Drawer command disabled surfaces', () => {
           expect(state('root', 'open')).toBe(true); // The controlled owner refuses.
 
           api.setProps('root', { open: false });
-          await expect.poll(() => state('root', 'open')).toBe(false);
-          await expect.poll(() => state('panel', 'isPresent')).toBe(false);
+          await expect.poll(() => state('root', 'open'), SETTLE).toBe(false);
+          await expect.poll(() => state('panel', 'isPresent'), SETTLE).toBe(false);
           // C-HOST-VIEW-ATTACHMENT-0001: detached views retain authored
           // children; DOM connectivity is not the close-completion oracle.
           await expect
@@ -805,12 +814,14 @@ describe('actual Drawer command disabled surfaces', () => {
                 | { get(): unknown }
                 | undefined;
               return transition?.get();
-            })
+            }, SETTLE)
             .toBe('closed');
           // WC retains the connected owner and authored descendants. Observe
           // its governed detached marker instead of demanding DOM removal.
           if (runtime === 'wc')
-            await expect.poll(() => refs.panel?.hasAttribute('data-pui-view-detached')).toBe(true);
+            await expect
+              .poll(() => refs.panel?.hasAttribute('data-pui-view-detached'), SETTLE)
+              .toBe(true);
           api.setProps('root', { disabled: true });
           api.setProps('root', { open: true });
           await waitForPanel();
