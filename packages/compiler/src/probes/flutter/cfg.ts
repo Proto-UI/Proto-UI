@@ -129,13 +129,13 @@ function emitSynchronousStep(
     const pName = names.take(param.name);
     origParamNames.push(pName);
     paramLocals.set(param.id, { printed: atom(pName), type: param.type });
-    signatureParts.push(`${data.valueType(param.type, param.source)} ${pName}`);
+    signatureParts.push(`${data.slotType(param.type, param.source)} ${pName}`);
   }
   if (startBlock.id !== behavior.entry) {
     for (const param of startBlock.params) {
       const pName = names.take(param.name);
       paramLocals.set(param.id, { printed: atom(pName), type: param.type });
-      signatureParts.push(`${data.valueType(param.type, param.source)} ${pName}`);
+      signatureParts.push(`${data.slotType(param.type, param.source)} ${pName}`);
     }
   }
   let effectsVar: string | undefined;
@@ -168,7 +168,7 @@ function emitSynchronousStep(
     for (const block of stepBlocks.slice(1)) {
       const slots = block.params.map((param) => {
         const slot = names.take(param.name);
-        body.push(`late ${data.valueType(param.type, param.source)} ${slot};`);
+        body.push(`late ${data.slotType(param.type, param.source)} ${slot};`);
         return slot;
       });
       blockParamSlots.set(block.id, slots);
@@ -388,7 +388,10 @@ function emitSynchronousStep(
         }
         const ext = ctx.externs.get(end.extern)!;
         ctx.usedExternPrefixes.add(ext.prefix);
-        const extRetDart = data.valueType(ext.extern.binding.type, ext.extern.binding.source);
+        const unitOutcome = ext.extern.binding.type === 'unit';
+        const extRetDart = unitOutcome
+          ? 'Null'
+          : data.valueType(ext.extern.binding.type, ext.extern.binding.source);
         const extArgs = end.args.map((arg) => {
           const aName = scope.take('extArg');
           lines.push(`final ${aName} = ${printer.value(arg, blockLocals, end.source)};`);
@@ -411,10 +414,14 @@ function emitSynchronousStep(
         }
         const outcomeName = scope.take('$outcome');
         const resumeMethod = stepMethods.get(end.resume.block)!;
-        const resumeCallArgs = [...origParamNames, outcomeName, ...resArgs].join(', ');
+        const outcomeValue = unitOutcome ? 'null' : outcomeName;
+        const resumeCallArgs = [...origParamNames, outcomeValue, ...resArgs].join(', ');
+        const futureCall = unitOutcome
+          ? `{ ${ext.prefix}.${ext.callName}(${extArgs.join(', ')}); return null; }`
+          : `${ext.prefix}.${ext.callName}(${extArgs.join(', ')})`;
         lines.push(
           `return TaskStepWait<${taskRetDart}, ${extRetDart}>(`,
-          `() => Future<${extRetDart}>.sync(() => ${ext.prefix}.${ext.callName}(${extArgs.join(', ')})),`,
+          `() => Future<${extRetDart}>.sync(() => ${futureCall}),`,
           `(${outcomeName}) => ${resumeMethod}(${resumeCallArgs}),`,
           ');'
         );

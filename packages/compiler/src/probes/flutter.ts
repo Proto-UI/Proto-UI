@@ -145,8 +145,15 @@ export function emitFlutter(authored: ComponentIR, options: EmitFlutterOptions =
 
   for (const ir of allBodies) {
     claimPublicTop(ir.name, 'Another component', ir.source, [ir.id]);
-    claimedTopNames.set(`${ir.name}State`, `The State class of ${JSON.stringify(ir.name)}`);
-    claimedTopNames.set(`${ir.name}Handle`, `The Handle class of ${JSON.stringify(ir.name)}`);
+    claimPublicTop(`${ir.name}State`, `The State class of ${JSON.stringify(ir.name)}`, ir.source, [
+      ir.id,
+    ]);
+    claimPublicTop(
+      `${ir.name}Handle`,
+      `The Handle class of ${JSON.stringify(ir.name)}`,
+      ir.source,
+      [ir.id]
+    );
   }
   for (const key of unit.keys) {
     if (key.exportName !== undefined) {

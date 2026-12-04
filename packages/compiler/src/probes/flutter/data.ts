@@ -197,6 +197,12 @@ export class DartData {
     return type === 'unit' ? 'void' : this.valueType(type, source);
   }
 
+  /** A unit await result is a control token, not a Dart value. `Null` gives the
+   * generated resume slot a concrete type while preserving its emptiness. */
+  slotType(type: ValueType, source?: SourceSpan): string {
+    return type === 'unit' ? 'Null' : this.valueType(type, source);
+  }
+
   taggedMeta(type: DataRef, source?: SourceSpan): TaggedMeta {
     this.#use(type, source);
     return this.#tagged.get(type)!;

@@ -356,6 +356,18 @@ test('the Flutter probe lowers composite data, ChildView composition, nominal Co
   assert.match(printedFailure, /TaskStepWait<void, String>/);
   assert.match(printedFailure, /return const TaskStepFailed\('document-changed'\);/);
 
+  const voidExtern = resumedFailure();
+  voidExtern.externs[0].binding.type = 'unit';
+  const voidTask = voidExtern.behaviors.find((behavior) => behavior.phase === 'task');
+  const voidResume = voidTask.blocks.find((block) => block.id === 'resume');
+  voidResume.params[0].type = 'unit';
+  voidResume.instructions = [];
+  voidResume.end = { kind: 'return', source: voidResume.end.source };
+  const printedVoidExtern = emitFlutter(voidExtern, { bindings: testBindings });
+  assert.match(printedVoidExtern, /TaskStepWait<void, Null>/);
+  assert.match(printedVoidExtern, /Future<Null>\.sync/);
+  assert.match(printedVoidExtern, /return null;/);
+
   const printedTabs = emitFlutter(asyncTabsOwner(), { bindings: testBindings });
   assert.match(
     printedTabs,
@@ -380,6 +392,25 @@ test('the Flutter probe lowers composite data, ChildView composition, nominal Co
     () => emitFlutter(splitParentTree),
     (error) => error.code === 'child-parent-topology'
   );
+
+  for (const names of [
+    ['FooState', 'Foo', 'Other'],
+    ['Foo', 'FooState', 'Other'],
+  ]) {
+    const collision = syncTree();
+    collision.name = names[0];
+    collision.components[0].name = names[1];
+    collision.components[1].name = names[2];
+    assert.throws(
+      () => emitFlutter(collision),
+      (error) =>
+        error.code === 'host-name' &&
+        /FooState.*already uses this top-level Dart name|already uses this top-level Dart name.*FooState/.test(
+          error.message
+        ),
+      `generated State/Handle names must collide independently of component order: ${names.join(', ')}`
+    );
+  }
 
   // Dart Object members on the Handle and on generated data classes remain protected.
   const ledgerIr = settledLedger();
