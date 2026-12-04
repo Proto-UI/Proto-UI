@@ -1049,6 +1049,40 @@ describe.sequential('native links with app-owned Proto visual surfaces', () => {
             expect(fact.rel).toBe('noreferrer');
             expect(fact.href).toMatch(/^https:\/\//);
             expect(fact.tabStops).toBe(0);
+            if (fact.width < 44 || fact.height < 44) {
+              // Record what produced a sub-floor target before the assertion
+              // stops the journey: the measured chain, not only the number.
+              console.log(
+                `[native-link-target-diagnostic] ${JSON.stringify(
+                  await links.nth(index).evaluate((anchor) => {
+                    const surface = anchor.querySelector<HTMLElement>('[data-pui-root]')!;
+                    const style = getComputedStyle(surface);
+                    const chain: { tag: string; transform: string; zoom: string }[] = [];
+                    for (let node: HTMLElement | null = surface; node; node = node.parentElement) {
+                      const computed = getComputedStyle(node);
+                      chain.push({
+                        tag: node.tagName.toLowerCase(),
+                        transform: computed.transform,
+                        zoom: (computed as unknown as { zoom?: string }).zoom ?? '',
+                      });
+                    }
+                    return {
+                      name: anchor.getAttribute('aria-label'),
+                      rect: surface.getBoundingClientRect().toJSON(),
+                      anchorRect: anchor.getBoundingClientRect().toJSON(),
+                      height: style.height,
+                      minHeight: style.minHeight,
+                      boxSizing: style.boxSizing,
+                      border: `${style.borderTopWidth} ${style.borderBottomWidth}`,
+                      rootFontSize: getComputedStyle(document.documentElement).fontSize,
+                      devicePixelRatio: window.devicePixelRatio,
+                      animations: surface.getAnimations().length,
+                      chain,
+                    };
+                  })
+                )}`
+              );
+            }
             expect(fact.width).toBeGreaterThanOrEqual(44);
             expect(fact.height).toBeGreaterThanOrEqual(44);
             expect(fact.nativeCoversSurface).toBe(true);
