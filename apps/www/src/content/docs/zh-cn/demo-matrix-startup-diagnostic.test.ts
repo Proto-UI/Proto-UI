@@ -490,92 +490,179 @@ describe('explicit opt-in Demo Matrix native startup diagnostics', () => {
   );
 });
 
+const REPRESENTATIVE_CASE =
+  'mounts the 0.3 prototype representative set in every official Web adapter';
+
+/** Case titles the browser suite actually declares, with template spans open. */
+function declaredCaseTitles(source: ts.SourceFile): RegExp[] {
+  const titles: RegExp[] = [];
+  const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const visit = (node: ts.Node) => {
+    if (
+      ts.isCallExpression(node) &&
+      ts.isIdentifier(node.expression) &&
+      node.expression.text === 'it' &&
+      node.arguments.length > 0
+    ) {
+      const [title] = node.arguments;
+      if (ts.isStringLiteralLike(title)) titles.push(new RegExp(`^${escape(title.text)}$`));
+      else if (ts.isTemplateExpression(title)) {
+        const pattern = [
+          escape(title.head.text),
+          ...title.templateSpans.map((span) => `.+${escape(span.literal.text)}`),
+        ].join('');
+        titles.push(new RegExp(`^${pattern}$`));
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+  return titles;
+}
+
+/**
+ * Evaluate the real route opener and its retention collaborator from the
+ * browser suite. The control follows the route source instead of a copy, so a
+ * new collaborator in openMatrixRoute has to appear here as well.
+ */
+function matrixRouteRun({
+  browser,
+  start,
+  readDiagnostic,
+  env,
+  name,
+  selection,
+  runtimes,
+}: {
+  browser: unknown;
+  start: unknown;
+  readDiagnostic: unknown;
+  env: Record<string, string | undefined>;
+  name: string;
+  selection: { selected: string[]; demos: number; covered: string[] };
+  runtimes: string[];
+}) {
+  const source = ts.createSourceFile(
+    'matrix.ts',
+    readFileSync(new URL('./demo-matrix.browser.test.ts', import.meta.url), 'utf8'),
+    ts.ScriptTarget.Latest,
+    true
+  );
+  const declared = (declaredName: string) => {
+    const node = source.statements.find(
+      (statement) => ts.isFunctionDeclaration(statement) && statement.name?.text === declaredName
+    );
+    if (!node) throw new Error(`demo-matrix.browser.test.ts no longer declares ${declaredName}`);
+    return node.getText(source);
+  };
+  if (!declaredCaseTitles(source).some((title) => title.test(name)))
+    throw new Error(
+      `demo-matrix.browser.test.ts no longer declares the case ${JSON.stringify(name)}`
+    );
+  return vm.runInNewContext(
+    transformSync(
+      `${declared('openMatrixRoute')}\n${declared('retainRepresentativeDemos')}\nopenMatrixRoute;`,
+      { loader: 'ts', target: 'es2022' }
+    ).code,
+    {
+      browser,
+      expect: Object.assign((value: unknown) => expect(value), {
+        getState: () => ({ currentTestName: `Website Demo Matrix browser smoke > ${name}` }),
+      }),
+      matrixDiagnostics: new WeakMap(),
+      diagnosticSourceSha: options().sourceSha,
+      console,
+      Date,
+      URL,
+      process: { env },
+      baseUrl: 'http://127.0.0.1:4321',
+      MATRIX_ROUTE: '/zh-cn/internal/demo-matrix/',
+      startMatrixStartupDiagnostic: start,
+      persistReadinessDiagnostic: readDiagnostic,
+      matrixSelection: selection,
+      RUNTIMES: runtimes,
+      join,
+      mkdir: vi.fn(),
+      writeFile: vi.fn(),
+    }
+  );
+}
+
 it.each([
   {
     flag: undefined,
     evidence: '/evidence',
-    name: 'mounts every demo in every official Web adapter',
+    name: REPRESENTATIVE_CASE,
     expected: 0,
   },
   {
     flag: '0',
     evidence: '/evidence',
-    name: 'mounts every demo in every official Web adapter',
+    name: REPRESENTATIVE_CASE,
     expected: 0,
   },
   {
     flag: '1',
     evidence: undefined,
-    name: 'mounts every demo in every official Web adapter',
+    name: REPRESENTATIVE_CASE,
     expected: 0,
   },
   { flag: '1', evidence: '/evidence', name: 'keeps the matrix readable at 320px', expected: 0 },
   {
     flag: '1',
     evidence: '/evidence',
-    name: 'mounts every demo in every official Web adapter',
+    name: REPRESENTATIVE_CASE,
     expected: 1,
   },
   {
     flag: '0',
     browserFlag: '1',
     evidence: '/evidence',
-    name: 'mounts every demo in every official Web adapter',
+    name: REPRESENTATIVE_CASE,
     expected: 0,
   },
   {
     flag: '1',
     browserFlag: '1',
     evidence: '/evidence',
-    name: 'mounts every demo in every official Web adapter',
+    name: REPRESENTATIVE_CASE,
     expected: 1,
   },
 ])(
   'actual route opens unchanged with startup profile gate $flag/$name/$evidence',
   async ({ flag, browserFlag, evidence, name, expected }) => {
-    const source = ts.createSourceFile(
-      'matrix.ts',
-      readFileSync(new URL('./demo-matrix.browser.test.ts', import.meta.url), 'utf8'),
-      ts.ScriptTarget.Latest,
-      true
-    );
-    const open = source.statements.find(
-      (node) => ts.isFunctionDeclaration(node) && node.name?.text === 'openMatrixRoute'
-    )!;
+    const selection = {
+      selected: ['demo-base-button'],
+      demos: 2,
+      covered: ['base-button'],
+    };
+    const runtimes = ['wc', 'react', 'vue', 'vue2'];
     const { page } = fixture();
-    page.evaluate.mockResolvedValue({ delivered: 7, registered: 7 });
+    page.evaluate.mockResolvedValueOnce({ delivered: 7, registered: 7 }).mockResolvedValueOnce({
+      missing: [],
+      removed: 5,
+      demos: selection.selected.length,
+      previewers: selection.selected.length * runtimes.length,
+    });
     const waitFor = vi.fn(async () => {});
     Object.assign(page, { locator: () => ({ first: () => ({ waitFor }) }) });
     const context = { newPage: async () => page, close: vi.fn(async () => {}) };
     const browser = { newContext: async () => context };
     const start = vi.fn(async () => ({ finish: async () => {} }));
     const readDiagnostic = vi.fn(async () => {});
-    const run = vm.runInNewContext(
-      transformSync(`${open.getText(source)}\nopenMatrixRoute;`, { loader: 'ts', target: 'es2022' })
-        .code,
-      {
-        browser,
-        expect: Object.assign((value: unknown) => expect(value), {
-          getState: () => ({ currentTestName: `Website Demo Matrix browser smoke > ${name}` }),
-        }),
-        matrixDiagnostics: new WeakMap(),
-        diagnosticSourceSha: options().sourceSha,
-        console,
-        Date,
-        URL,
-        process: {
-          env: {
-            PROTO_UI_MATRIX_STARTUP_PROFILE: flag,
-            PROTO_UI_MATRIX_BROWSER_DIAGNOSTIC: browserFlag,
-            PROTO_UI_RUNTIME_EVIDENCE_DIR: evidence,
-          },
-        },
-        baseUrl: 'http://127.0.0.1:4321',
-        MATRIX_ROUTE: '/zh-cn/internal/demo-matrix/',
-        startMatrixStartupDiagnostic: start,
-        persistReadinessDiagnostic: readDiagnostic,
-      }
-    );
+    const run = matrixRouteRun({
+      browser,
+      start,
+      readDiagnostic,
+      env: {
+        PROTO_UI_MATRIX_STARTUP_PROFILE: flag,
+        PROTO_UI_MATRIX_BROWSER_DIAGNOSTIC: browserFlag,
+        PROTO_UI_RUNTIME_EVIDENCE_DIR: evidence,
+      },
+      name,
+      selection,
+      runtimes,
+    });
     await run({ width: 1440, height: 900 });
     expect(start).toHaveBeenCalledTimes(expected);
     if (expected)
@@ -586,7 +673,10 @@ it.each([
       waitUntil: 'networkidle',
     });
     expect(waitFor).toHaveBeenCalledWith({ state: 'visible' });
-    expect(page.evaluate).toHaveBeenCalledOnce();
+    // Module delivery first, then the representative retention the route now
+    // performs before it reports a passed route-open.
+    expect(page.evaluate).toHaveBeenCalledTimes(2);
+    expect(page.evaluate.mock.calls[1][1]).toEqual(selection.selected);
     expect(readDiagnostic.mock.calls.map((call) => (call as unknown[]).slice(1))).toEqual([
       ['route-open', 'started'],
       ['route-open', 'passed'],
@@ -595,15 +685,6 @@ it.each([
 );
 
 it('rejects incomplete demo module delivery and records route-open failure without a passed phase', async () => {
-  const source = ts.createSourceFile(
-    'matrix.ts',
-    readFileSync(new URL('./demo-matrix.browser.test.ts', import.meta.url), 'utf8'),
-    ts.ScriptTarget.Latest,
-    true
-  );
-  const open = source.statements.find(
-    (node) => ts.isFunctionDeclaration(node) && node.name?.text === 'openMatrixRoute'
-  )!;
   const { page } = fixture();
   page.evaluate.mockResolvedValue({ delivered: 1, registered: 2 });
   const waitFor = vi.fn(async () => {});
@@ -612,31 +693,19 @@ it('rejects incomplete demo module delivery and records route-open failure witho
   const browser = { newContext: async () => context };
   const start = vi.fn(async () => ({ finish: async () => {} }));
   const readDiagnostic = vi.fn(async () => {});
-  const run = vm.runInNewContext(
-    transformSync(`${open.getText(source)}\nopenMatrixRoute;`, { loader: 'ts', target: 'es2022' })
-      .code,
-    {
-      browser,
-      expect: Object.assign((value: unknown) => expect(value), {
-        getState: () => ({
-          currentTestName:
-            'Website Demo Matrix browser smoke > mounts every demo in every official Web adapter',
-        }),
-      }),
-      matrixDiagnostics: new WeakMap(),
-      diagnosticSourceSha: options().sourceSha,
-      console,
-      Date,
-      URL,
-      process: { env: {} },
-      baseUrl: 'http://127.0.0.1:4321',
-      MATRIX_ROUTE: '/zh-cn/internal/demo-matrix/',
-      startMatrixStartupDiagnostic: start,
-      persistReadinessDiagnostic: readDiagnostic,
-    }
-  );
+  const run = matrixRouteRun({
+    browser,
+    start,
+    readDiagnostic,
+    env: {},
+    name: REPRESENTATIVE_CASE,
+    selection: { selected: ['demo-base-button'], demos: 2, covered: ['base-button'] },
+    runtimes: ['wc', 'react', 'vue', 'vue2'],
+  });
   await expect(run({ width: 1440, height: 900 })).rejects.toThrow();
   expect(context.close).toHaveBeenCalledTimes(1);
+  // The incomplete delivery rejects before the route retains representatives.
+  expect(page.evaluate).toHaveBeenCalledOnce();
   expect(readDiagnostic.mock.calls.map((call) => (call as unknown[]).slice(1, 3))).toEqual([
     ['route-open', 'started'],
     ['route-open', 'failed'],
