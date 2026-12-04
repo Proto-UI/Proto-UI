@@ -5,6 +5,7 @@
 ```sh
 node packages/app/src/cli-entry.mjs create <directory>
 node packages/app/src/cli-entry.mjs build --root <project>
+node packages/app/src/cli-entry.mjs check --root <project> --audit --json
 node packages/app/src/cli-entry.mjs dev --root <project>
 corepack pnpm@10.32.1 -w test:app
 ```

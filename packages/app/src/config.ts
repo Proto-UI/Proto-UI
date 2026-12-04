@@ -16,12 +16,14 @@ export interface ComponentConfig {
   name?: string;
   /** Target for this unit. Default: the manifest's `target`. */
   target?: ProtoTarget;
+  trustedHostTypes?: boolean;
 }
 
 /** The default export of `proto.config.ts`. */
 export interface ProtoConfig {
   /** Target of every unit that does not name its own. */
   target: ProtoTarget;
+  trustedHostTypes?: boolean;
   /** Directory that receives generated source, relative to the project root. Default: `src/generated`. */
   outDir?: string;
   /** A tsconfig path, relative to the project root. Default: the nearest tsconfig.json of each source. */
@@ -58,10 +60,12 @@ export interface ResolvedComponent {
   exportName: string;
   name: string | undefined;
   target: ProtoTarget;
+  trustedHostTypes: boolean;
 }
 
 export interface ResolvedConfig {
   target: ProtoTarget;
+  trustedHostTypes: boolean;
   outDir: string;
   project: string | undefined;
   /** `undefined` selects every `*.proto.ts` under `src`. */
@@ -70,9 +74,17 @@ export interface ResolvedConfig {
   host: { dev: string | undefined };
 }
 
-const configKeys = ['target', 'outDir', 'project', 'components', 'bindings', 'host'];
+const configKeys = [
+  'target',
+  'trustedHostTypes',
+  'outDir',
+  'project',
+  'components',
+  'bindings',
+  'host',
+];
 const hostKeys = ['dev'];
-const componentKeys = ['source', 'export', 'name', 'target'];
+const componentKeys = ['source', 'export', 'name', 'target', 'trustedHostTypes'];
 const identifier = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -121,6 +133,17 @@ export function parseConfig(value: unknown, label: string): ResolvedConfig {
   }
   known(value, configKeys, '');
   const defaultTarget = target(value.target, 'target');
+  const trust = (input: unknown, key: string, fallback: boolean): boolean => {
+    if (input === undefined) return fallback;
+    if (typeof input === 'boolean') return input;
+    return fail(`${JSON.stringify(key)} must be a boolean; received ${show(input)}.`);
+  };
+  const trustedHostTypes = trust(value.trustedHostTypes, 'trustedHostTypes', false);
+  const checkTarget = (selected: ProtoTarget, trusted: boolean, key: string) => {
+    if (trusted && selected === 'gpui') {
+      fail(`${JSON.stringify(key)} requires a TypeScript target; received "gpui".`);
+    }
+  };
   const outDir = value.outDir === undefined ? 'src/generated' : text(value.outDir, 'outDir');
   const project = value.project === undefined ? undefined : text(value.project, 'project');
 
@@ -129,16 +152,9 @@ export function parseConfig(value: unknown, label: string): ResolvedConfig {
     if (!Array.isArray(value.components)) {
       fail(`"components" must be an array; received ${show(value.components)}.`);
     }
-    components = (value.components as unknown[]).map((entry, index) => {
+    components = (value.components as unknown[]).map((item, index) => {
       const at = `components[${index}]`;
-      if (typeof entry === 'string') {
-        return {
-          source: text(entry, at),
-          exportName: 'default',
-          name: undefined,
-          target: defaultTarget,
-        };
-      }
+      const entry = typeof item === 'string' ? { source: text(item, at) } : item;
       if (!isRecord(entry)) {
         return fail(
           `${JSON.stringify(at)} must be a source path or an object; received ${show(entry)}.`
@@ -151,14 +167,21 @@ export function parseConfig(value: unknown, label: string): ResolvedConfig {
           `${JSON.stringify(`${at}.name`)} must be an identifier such as StatusBadge; received ${show(name)}.`
         );
       }
+      const selected =
+        entry.target === undefined ? defaultTarget : target(entry.target, `${at}.target`);
+      const key = `${at}.trustedHostTypes`;
+      const trusted = trust(entry.trustedHostTypes, key, trustedHostTypes);
+      checkTarget(selected, trusted, key);
       return {
         source: text(entry.source, `${at}.source`),
         exportName: entry.export === undefined ? 'default' : text(entry.export, `${at}.export`),
         name,
-        target: entry.target === undefined ? defaultTarget : target(entry.target, `${at}.target`),
+        target: selected,
+        trustedHostTypes: trusted,
       };
     });
   }
+  if (!components?.length) checkTarget(defaultTarget, trustedHostTypes, 'trustedHostTypes');
 
   const bindings = value.bindings === undefined ? {} : value.bindings;
   try {
@@ -173,6 +196,7 @@ export function parseConfig(value: unknown, label: string): ResolvedConfig {
   known(host, hostKeys, 'host.');
   return {
     target: defaultTarget,
+    trustedHostTypes,
     outDir,
     project,
     components,
