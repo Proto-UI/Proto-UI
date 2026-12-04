@@ -125,6 +125,22 @@ async function openSettings(page: Page) {
     '[data-homepage-menu-label] [role="button"], [data-site-menu-button]'
   );
   if ((await button.getAttribute('aria-expanded')) !== 'true') await button.click();
+  // The popup surface enters with a 180ms transform transition whose eased tail
+  // spends tens of milliseconds within a tenth of a pixel of its endpoint. A
+  // social surface measured in that tail is mapped through a fractional
+  // translateY, where Chromium's float geometry can report a 44px box as
+  // 44 - 2^-16 (run 47373557039: `matrix(1, 0, 0, 1, 0, -0.0826702)` on the
+  // popup surface, computed height still 44px). Measure only once the panel
+  // has reached its entered phase and nothing on that surface is animating.
+  await page.waitForFunction(() => {
+    const header = document.querySelector<HTMLElement>('.site-header');
+    const surface = document.querySelector<HTMLElement>('.site-header-popup-surface');
+    if (!surface || !header?.hasAttribute('data-site-menu-ready')) return true;
+    return (
+      header.dataset.siteMenuTransition === 'entered' &&
+      surface.getAnimations().every((animation) => animation.playState !== 'running')
+    );
+  });
 }
 
 async function installNativeTrace(page: Page, currentDocument = false) {
