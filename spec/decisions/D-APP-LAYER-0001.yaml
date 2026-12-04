@@ -7,16 +7,20 @@ lifecycleRationale:
   zh-CN: >-
     维护者已于 2026-12-02 确定应用层方向。此决策保持 draft，直至 Shenko（React）和 Verdant（GPUI）将编译单元迁入清单，并在各自的宿主应用中运行生成的组件。
 
+
   en: >-
     The maintainer chose the application layer on 2026-12-02. The decision stays draft until Shenko (React) and Verdant (GPUI) move their compile units onto the manifest and run the generated components in their host applications.
+
 
 summary: Proto is a compiler-first meta-language for Components and Smart Blocks. The pui command orchestrates native output for host applications.
 statement:
   zh-CN: >-
     0.4 采用编译器优先的上位框架边界。作者在 Proto 中定义 Component 和 Smart Block（可复用的组件组合）。@proto.ui/app 通过 `pui` 为这些定义提供清单、构建、监听与脚手架，把普通宿主源码写入应用目录。宿主框架负责运行应用。
 
+
   en: >-
     In 0.4 Proto serves as a compiler-first meta-language for Components and Smart Blocks (reusable compositions of Components). Through `pui`, @proto.ui/app supplies their manifest, build, watch and scaffolding. It writes ordinary source into the application's tree. The host framework runs the application.
+
 
 criteria:
   - id: D-APP-LAYER-0001-BOUNDARY
@@ -24,16 +28,20 @@ criteria:
       zh-CN: >-
         Component 的独立交互关系沿用白皮书第 3、7 章的边界。宿主负责应用界面、导航、路由、应用级表单状态、查询取数与缓存。组件通过 Props 和 Expose 与宿主组合，需要调用宿主操作时使用有类型的 `declareExtern` 和目标绑定。协议实体独立于应用层。移除 packages/app 后，协议、Adapter 和编译器的检查仍可通过。
 
+
       en: >-
         Whitepaper chapters 3 and 7 place independent interaction relations at the Component boundary. The host owns screens, navigation, routing, application form state, query fetching and caching. It composes Components through Props and Expose and binds any host operation a Component calls through a typed `declareExtern`. Protocol entities are independent of the application layer. Protocol, Adapter and compiler checks pass with packages/app removed.
+
 
   - id: D-APP-LAYER-0001-NATIVE-BY-DESIGN
     text:
       zh-CN: >-
         可移植能力经共享编译器 IR 降低为普通宿主源码。缺失的语义在语言与编译器中补齐，宿主绑定仅实现声明的原子操作。产物遵循 NATIVE，不引入第二套 JavaScript 或宿主 UI 运行时。
 
+
       en: >-
         Portable capabilities lower through shared compiler IR to ordinary host source. Missing portable semantics extend the language and compiler. Host bindings implement declared atomic operations. Output meets NATIVE without a second JavaScript or host UI runtime.
+
 
     references:
       contracts:
@@ -44,24 +52,30 @@ criteria:
       zh-CN: >-
         一个工具负责全部编译目标的清单、构建与监听。宿主自己的热更新观察重新生成的文件；工具不另建热更新通道。
 
+
       en: >-
         One tool owns manifest, build and watch for every compiler target. A host's own hot reload observes the regenerated files; the tool adds no reload channel of its own.
+
 
   - id: D-APP-LAYER-0001-CONSUMER-DRIVEN
     text:
       zh-CN: >-
         每一步都由真实应用的需要拉动。internal/compiler/application-consumers.md 列出的两个应用优先。
 
+
       en: >-
         Each step is pulled by a real application. The two applications named in internal/compiler/application-consumers.md come first.
+
 
   - id: D-APP-LAYER-0001-ORDER
     text:
       zh-CN: >-
         （1）提供清单、构建和监听。（2）提供 `pui create` 项目模板。（3）由 `pui dev` 启动宿主自己的开发进程与热更新。（4）语言覆盖所需能力后，Shenko 和 Verdant 将各自的编译单元迁入清单。（5）作者语言与 IR 表达键控列表、集合和 Smart Block。应用界面、导航、路由与查询取数、缓存由宿主负责，按需通过 extern 绑定调用。（6）扩展至更多原生宿主。
 
+
       en: >-
         (1) Deliver manifest, build and watch. (2) Scaffold projects with `pui create`. (3) Run the host's development process and hot reload under `pui dev`. (4) Move Shenko and Verdant units onto the manifest as the language covers their needs. (5) Express keyed lists, collections and Smart Blocks in the authoring language and IR. Hosts own screens, navigation, routing, query fetching and caching, with extern bindings for operations the block calls. (6) Add further native hosts.
+
 
 relates:
   decisions: [D-COMPILER-FOUNDATION-0001]

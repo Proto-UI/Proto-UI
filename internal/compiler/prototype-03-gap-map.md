@@ -87,11 +87,12 @@ Switch starts with Root and Thumb in wave 2. Its draggable path needs axis geome
 
 ## Shared-source adaptations
 
-The foundation's `CAPTURES`, `VALUES` and `ASYNC` criteria license these narrow changes. An unimplemented legal operation stays compiler work. [Foundation contract](../../spec/contracts/C-COMPILER-FOUNDATION-0001.yaml)
+These idioms keep mutable data or a write capability beyond its declared lifetime. Change the storage or binding in the shared source, not the interaction. [Foundation: CAPTURES, VALUES and ASYNC](../../spec/contracts/C-COMPILER-FOUNDATION-0001.yaml)
 
 | 0.3 idiom | Why this form needs a change | Portable expression |
 | --- | --- | --- |
 | `setupToggle` mutates its captured `controlled` flag in `def.props.watch` and reads it in later activations. [Toggle](../../packages/prototypes/base/src/toggle/toggle.proto.ts) | A writable capture shared across segments has no Proto publication or rollback boundary. | Declare dynamic control policy. Owner publication sets the value and release retains the last accepted value. |
+| `createWindowedCollection` closes over mutable `keys`, `revision` and `generation` shared by its returned methods. [Model](../../packages/prototypes/base/src/virtual-list/model.ts) | A failed action could leave those captures changed without publishing state. | Declare the collection state on its owner. Keep the same key order, revision checks and single materializer lease. |
 | `RADIO_GROUP_COORDINATORS` stores callbacks under JS object keys in a module `WeakMap`. [RadioGroup](../../packages/prototypes/base/src/radio-group/shared.ts) | The table hides registration lifetime and identity behind object references outside the owning instance. | Register a typed action on the logical owner and retire the binding with that owner. Preserve item order and focus. |
 | `setupSwitchRoot` keeps `currentRun` for a later `delay(0)` field report. [Switch](../../packages/prototypes/base/src/switch/root.proto.ts) | An action's writable view expires at the segment boundary. A later callback cannot safely reuse it. | Keep the owner's typed handle, cancel on view retirement and read current state in a fresh task segment. |
 
