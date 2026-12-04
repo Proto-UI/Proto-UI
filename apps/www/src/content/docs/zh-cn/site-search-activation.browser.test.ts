@@ -110,7 +110,12 @@ describe.sequential('Search family Button commands', () => {
               })
             ).toBe(`wc-${family}-button`);
             expect(await trigger.getAttribute('role')).toBe('button');
-            await expect.poll(() => page.locator('html').getAttribute('data-theme')).toBe(theme);
+            // The theme attribute is written while the document is parsed, so
+            // it is either `theme` or it is wrong. A wall-clock cap on reading
+            // it measures how busy the page's main thread is, not the theme:
+            // run 47360471626 failed here with `theme: dark` already on the
+            // page and the 1000ms default exhausted by the round trip.
+            expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe(theme);
             // Each Header consumes its public family Button presentation.
             const triggerTokens = await trigger.getAttribute('data-pui-style');
             expect(triggerTokens).toContain(
