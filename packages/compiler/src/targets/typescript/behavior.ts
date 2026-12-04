@@ -149,6 +149,7 @@ export function printStructured(
   parameters: ReadonlyMap<string, LocalBinding>,
   body: { readonly joins: readonly Binding[]; readonly statements: readonly Printable[] },
   leaf: (item: LeafStatement, value: (expr: Value) => ts.Expression, within: Names) => readonly ts.Statement[],
+  fail = (reason: string, source: SourceSpan) => actionFailure(program, reason, source),
 ): ts.Statement[] {
   const bound = new Map<string, LocalBinding>();
   const lookup = (key: string) => bound.get(key) ?? parameters.get(key)!;
@@ -261,7 +262,7 @@ export function printStructured(
           out.push(atSource(f.createReturnStatement('value' in item && item.value ? value(item.value) : undefined), item.source));
           break;
         case 'fail':
-          out.push(atSource(actionFailure(program, item.reason, item.source), item.source));
+          out.push(atSource(fail(item.reason, item.source), item.source));
           break;
       }
     }

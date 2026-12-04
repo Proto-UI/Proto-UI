@@ -91,8 +91,8 @@ export type ActionDispatch =
       readonly completion: Promise<ActionResult>;
     };
 
-const committed = Object.freeze({ status: 'committed' } as const);
-const disposed = Object.freeze({ status: 'disposed' } as const);
+export const committed = Object.freeze({ status: 'committed' } as const);
+export const disposed = Object.freeze({ status: 'disposed' } as const);
 
 /** Field values are immutable, including token sequences. Copy on the first write. */
 export class FieldDraft<Fields extends object> {
@@ -233,7 +233,8 @@ interface PendingAction {
   next?: PendingAction;
 }
 
-let running = false;
+// 仅在可能回调宿主的动作期间设置。独立打包的直接动作只引用这个入口。
+export let deferAction: typeof dispatchAction | undefined;
 let first: PendingAction | undefined;
 let last: PendingAction | undefined;
 
@@ -254,7 +255,7 @@ function runQueued(): void {
       }
     }
   } finally {
-    running = false;
+    deferAction = undefined;
   }
 }
 
@@ -272,7 +273,7 @@ export function dispatchAction<Inputs>(
       return { status: 'failed', reason: error.reason, source: error.source };
     }
   }
-  if (running) {
+  if (deferAction) {
     // The public support module also type-checks in ES2022 React consumers.
     const completion = new Promise<ActionResult>((resolve, reject) => {
       const job: PendingAction = { execute, resolve, reject };
@@ -282,7 +283,7 @@ export function dispatchAction<Inputs>(
     });
     return { status: 'queued', completion };
   }
-  running = true;
+  deferAction = dispatchAction;
   try {
     return execute();
   } finally {

@@ -62,7 +62,10 @@ const HOST: TsHost = {
       'ActionDispatch',
       'ActionFailure',
       'LiveInputs',
+      'committed',
+      'deferAction',
       'dispatchAction',
+      'disposed',
       'finishAction',
       'observeNativeAction',
       'observeNativeActions',
@@ -739,22 +742,10 @@ function component(plan: OptionsPlan): ts.Statement[] {
   }
   for (const [fn, segment] of plan.segments) {
     const action = program.functions.get(fn)!;
-    const printed = printSegment(program, segment, host, action.inputs, member(self(), plan.owner));
-    const run = arrow(printed.readsInputs ? [param('$inputs')] : [], block(printed.body));
-    const body: ts.Statement[] = [];
-    if (printed.checks.length)
-      body.push(
-        f.createIfStatement(
-          call(member(member(self(), plan.owner), 'active')),
-          block(printed.checks)
-        )
-      );
-    body.push(
-      f.createReturnStatement(call(program.use('dispatchAction'), member(self(), plan.owner), run))
-    );
+    const printed = printSegment(program, fn, segment, host, member(self(), plan.owner));
     methods.push(
       atSource(
-        method(plan.members.get(fn)!, printed.parameters, program.useType('ActionDispatch'), body),
+        method(plan.members.get(fn)!, printed.parameters, program.useType('ActionDispatch'), printed.body),
         action.fn.binding.source
       )
     );

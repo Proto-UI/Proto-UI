@@ -20,6 +20,8 @@ export interface TsHost {
   /** The host takes one prop per signal rather than a DOM event listener. A
    * DOM-event host has no listener prop, so `onReady` never collides there. */
   readonly signalListenerProps: boolean;
+  /** 构造后才逐项赋值的宿主，类型无法保证首次读取时必填属性已存在。 */
+  readonly lateProps?: boolean;
 }
 
 interface BodyNames { component: string; propsType: string; projectionType: string; handleType: string }
@@ -39,10 +41,13 @@ export class TsUnit {
   readonly #tokens = new Map<string, { name: string; values: readonly string[] }>();
   readonly #bits = new DataView(new ArrayBuffer(8));
 
-  constructor(ir: ComponentIR, reached: readonly ReachedExtern[], bindings: EsmExternBindings | undefined, host: TsHost) {
+  readonly trustedHostTypes: boolean;
+
+  constructor(ir: ComponentIR, reached: readonly ReachedExtern[], bindings: EsmExternBindings | undefined, host: TsHost, trustedHostTypes = false) {
+    this.trustedHostTypes = trustedHostTypes;
     this.ir = ir;
     this.host = host;
-    this.names = new Names([...Object.values(host.modules).flat(), ...Object.values(host.defaults ?? {}), ...host.locals, 'AbortSignal', 'Error', 'Object', 'Number', 'Promise', 'PromiseLike', 'ReturnType', 'Symbol', 'undefined', 'exports', 'module', 'require', '__filename', '__dirname']);
+    this.names = new Names([...Object.values(host.modules).flat(), ...Object.values(host.defaults ?? {}), ...host.locals, '$run', 'AbortSignal', 'Error', 'Object', 'Number', 'Promise', 'PromiseLike', 'ReturnType', 'Symbol', 'undefined', 'exports', 'module', 'require', '__filename', '__dirname']);
     const exports = new Map<string, string>();
     const usedKeys = new Set<string>();
     const claim = (name: string, owner: string, source: SourceSpan) => {

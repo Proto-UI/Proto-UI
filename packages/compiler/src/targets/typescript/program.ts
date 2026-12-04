@@ -10,6 +10,7 @@ import type {
 } from '../component-ir.ts';
 import type { BodyFacts } from '../../middle/analyze.ts';
 import type { BehaviorRealization } from '../../middle/pipeline.ts';
+import type { ReentryFacts } from '../../middle/reentry.ts';
 import type { StructuredBody } from '../../middle/structure.ts';
 import { eventName } from '../../middle/target.ts';
 import { orderedBlocks, successors as edgesOf, visitValue } from '../../middle/walk.ts';
@@ -83,12 +84,15 @@ export class TsProgram {
   readonly written: ReadonlySet<string>;
   /** Set once the body is known to print on host state. */
   host = false;
+  readonly reentry?: ReentryFacts;
   constructor(
     unit: TsUnit,
     ir: ComponentBody,
     facts: BodyFacts,
-    realization: ReadonlyMap<string, BehaviorRealization> = new Map()
+    realization: ReadonlyMap<string, BehaviorRealization> = new Map(),
+    reentry?: ReentryFacts
   ) {
+    this.reentry = reentry;
     this.unit = unit;
     this.ir = ir;
     this.names = unit.names;
