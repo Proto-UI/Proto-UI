@@ -19,6 +19,7 @@ export default withShadcnRheaDemo({
         kind: 'proto',
         prototypeId: 'shadcn-toolbar-root',
         ref: 'root',
+        className: 'min-w-0 max-w-full overflow-x-auto',
         props: {
           a11yLabel: 'Document actions',
         },
