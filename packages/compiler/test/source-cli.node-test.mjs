@@ -331,6 +331,15 @@ test('compile emits the selected disk source and preserves published output on u
   const printed = compile('--target', 'react', ...selected);
   assert.equal(printed.status, 0, printed.stderr);
   assert.equal(printed.stderr, '');
+  for (const target of ['react', 'vue3', 'vue2', 'web-components']) {
+    const trusted = compile('--trusted-host-types', '--target', target, ...selected);
+    assert.equal(trusted.status, 0, trusted.stderr);
+    assert.doesNotMatch(trusted.stdout, /\breadCallback\b/);
+    assert.match(trusted.stdout, /\breadText\b/);
+  }
+  assert.match(printed.stdout, /\breadCallback\b/);
+  assert.equal(compile('--target', 'gpui', '--trusted-host-types').status, 64);
+  assert.equal(compile('--target', 'react', '--trusted-host-types', '--trusted-host-types').status, 64);
   const module = ts.createSourceFile(output, printed.stdout, ts.ScriptTarget.ESNext, true);
   const publicNames = module.statements
     .filter(ts.isExportDeclaration)

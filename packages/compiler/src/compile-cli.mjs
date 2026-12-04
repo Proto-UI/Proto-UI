@@ -7,7 +7,7 @@ import { produceComponentIR } from './producer/index.ts';
 import { selectExternBindings } from './targets/extern-bindings.ts';
 import { ComponentIRDiagnostic } from './targets/validation/diagnostic.ts';
 
-const usage = `Usage: proto-compiler compile <file> --target TARGET [--project tsconfig.json] [--bindings bindings.json] [--export name] [--name PublicBinding] [--out file]
+const usage = `Usage: proto-compiler compile <file> --target TARGET [--project tsconfig.json] [--bindings bindings.json] [--trusted-host-types] [--export name] [--name PublicBinding] [--out file]
 
 Generate one component from its selected source export. Output defaults to stdout.
 By default, find the nearest tsconfig.json from the source file's directory upward.
@@ -17,6 +17,7 @@ can contain one table per target, keyed by declared extern name.
 A react, vue3, vue2 or web-components entry has string fields "module" and "export".
 A gpui entry has a string "path".
 Only the selected target's table is used. Module specifiers are emitted as supplied.
+--trusted-host-types trusts typed TypeScript props while preserving Proto value domains and presence.
 Targets: ${PROTO_TARGETS.join(', ')}
 Exit status: 0 for generated source, 1 for invalid source or a compilation error,
              2 for unavailable compilation, 64 for an invalid invocation.
@@ -24,16 +25,12 @@ Exit status: 0 for generated source, 1 for invalid source or a compilation error
 
 const flags = new Set(['--target', '--project', '--bindings', '--export', '--name', '--out']);
 const emitters = {
-  react: async (component, bindings) =>
-    (await import('./targets/react.ts')).emitReact(component, { bindings }),
-  gpui: async (component, bindings) =>
-    (await import('./targets/gpui.ts')).emitGpui(component, { bindings }),
-  vue2: async (component, bindings) =>
-    (await import('./targets/vue2.ts')).emitVue2(component, { bindings }),
-  vue3: async (component, bindings) =>
-    (await import('./targets/vue3.ts')).emitVue3(component, { bindings }),
-  'web-components': async (component, bindings) =>
-    (await import('./targets/web-components.ts')).emitWebComponents(component, { bindings }),
+  react: async (component, options) => (await import('./targets/react.ts')).emitReact(component, options),
+  gpui: async (component, options) => (await import('./targets/gpui.ts')).emitGpui(component, options),
+  vue2: async (component, options) => (await import('./targets/vue2.ts')).emitVue2(component, options),
+  vue3: async (component, options) => (await import('./targets/vue3.ts')).emitVue3(component, options),
+  'web-components': async (component, options) =>
+    (await import('./targets/web-components.ts')).emitWebComponents(component, options),
 };
 
 async function readBindings(file, cwd, target) {
@@ -53,7 +50,10 @@ function parseArguments(args) {
   const options = {};
   for (let index = 0; index < args.length; index++) {
     const argument = args[index];
-    if (flags.has(argument)) {
+    if (argument === '--trusted-host-types') {
+      if (options.trustedHostTypes) throw new Error(`${argument} must be supplied once.`);
+      options.trustedHostTypes = true;
+    } else if (flags.has(argument)) {
       const key = argument.slice(2);
       if (Object.hasOwn(options, key)) throw new Error(`${argument} must be supplied once.`);
       const value = args[++index];
@@ -70,6 +70,8 @@ function parseArguments(args) {
   if (!options.file) throw new Error('A source entry is required.');
   if (!options.target) throw new Error('--target is required.');
   if (!PROTO_TARGETS.includes(options.target)) throw new Error(`Unknown target: ${options.target}`);
+  if (options.trustedHostTypes && options.target === 'gpui')
+    throw new Error('--trusted-host-types requires a TypeScript target.');
   return options;
 }
 
@@ -185,7 +187,7 @@ export async function runCompileCli(args, io = process) {
       for (const diagnostic of result.diagnostics) showDiagnostic(io.stderr, diagnostic);
       return result.diagnostics.some((item) => item.category === 'source-invalid') ? 1 : 2;
     }
-    const source = await emit(result.component, bindings);
+    const source = await emit(result.component, { bindings, trustedHostTypes: options.trustedHostTypes });
     if (options.out) {
       const destination = path.resolve(cwd, options.out);
       const bindingsFile = options.bindings ? path.resolve(cwd, options.bindings) : undefined;

@@ -158,7 +158,7 @@ const probe = `
     for (const props of [
       { [labelProp]: 'bad\\uD800', flag: true, tokens: ['a'] },
       { [labelProp]: 1, flag: true, tokens: ['a'] },
-      { [labelProp]: 'valid', flag: '', tokens: ['a'] },
+      ...(TRUSTED_HOST_TYPES ? [] : [{ [labelProp]: 'valid', flag: '', tokens: ['a'] }]),
       { [labelProp]: 'valid', flag: true, tokens: ['has space'] },
       { [labelProp]: null, flag: true, tokens: ['a'] },
     ]) {
@@ -188,8 +188,8 @@ test('native segment hosts preserve value domains, signed zero and owned snapsho
     vue3: emitVue3,
     'web-components': emitWebComponents,
   })) {
-    await t.test(target, async () => {
-      const hostDirectory = path.join(directory, target);
+    for (const trustedHostTypes of [false, true]) await t.test(`${target} trusted=${trustedHostTypes}`, async () => {
+      const hostDirectory = path.join(directory, `${target}-${trustedHostTypes}`);
       await mkdir(path.join(hostDirectory, 'node_modules'), { recursive: true });
       if (target !== 'web-components') {
         await symlink(
@@ -199,11 +199,8 @@ test('native segment hosts preserve value domains, signed zero and owned snapsho
         );
       }
       const files = ['Numeric.ts', 'Boundary.ts'].map((name) => path.join(hostDirectory, name));
-      await writeFile(files[0], emit(numericProbe()));
-      await writeFile(
-        files[1],
-        emit(boundaryProbe(target === 'web-components' ? 'label' : 'visible-label'))
-      );
+      await writeFile(files[0], emit(numericProbe(), { trustedHostTypes }));
+      await writeFile(files[1], emit(boundaryProbe(target === 'web-components' ? 'label' : 'visible-label'), { trustedHostTypes }));
       const diagnostics = ts.getPreEmitDiagnostics(
         ts.createProgram(files, {
           target: ts.ScriptTarget.ES2022,
@@ -234,6 +231,7 @@ test('native segment hosts preserve value domains, signed zero and owned snapsho
         bundle: true,
         write: false,
         define: {
+          TRUSTED_HOST_TYPES: JSON.stringify(trustedHostTypes),
           'process.env.NODE_ENV': '"production"',
           __VUE_OPTIONS_API__: 'false',
           __VUE_PROD_DEVTOOLS__: 'false',
@@ -251,7 +249,7 @@ test('native segment hosts preserve value domains, signed zero and owned snapsho
           ['committed', false, true],
           ['committed', false, true],
         ]);
-        assert.deepEqual(observed.invalid, Array(5).fill('invalid-host-value'));
+        assert.deepEqual(observed.invalid, Array(trustedHostTypes ? 4 : 5).fill('invalid-host-value'));
         assert.deepEqual(observed.snapshot, {
           label: 'A\u{1f642}e\u0301',
           tokens: ['a'],

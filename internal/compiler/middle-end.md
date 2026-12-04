@@ -45,7 +45,7 @@ Each pass is the Proto UI form of a familiar optimization. The middle four turn 
 | Write-set scalarization | Pending writes become SSA values with one commit per segment | mem2reg, store-to-load forwarding | Runtime drafts | Runs for synchronous segments |
 | Effect scheduling | Prepare effect operands, publish the pending writes and deliver effects in order | Code sinking | Signal queues | Single effects and contiguous terminal groups |
 | Failure-path analysis | Find segments that can fail; they leave before the commit | nounwind analysis | Rollback protocol | Runs for synchronous segments |
-| Reentry analysis | Find actions that can be re-entered with effects undelivered | Escape analysis | Deferral queues | Planned |
+| Reentry analysis | Identify entries that may call the host before returning | Escape analysis | Deferral queues | Resolved TypeScript segments run directly when safe and honor an enclosing dispatch |
 | Dependency analysis | Exact read set of each derivation, projection and view binding | Use-def dataflow | Extra subscriptions, full refreshes | Read sets run; no printer subscribes by them |
 | View partitioning | Hoist static subtrees; fold token choice over a finite domain into a table | LICM, partial evaluation | Per-render class joins, token lookup by string | Planned |
 | Ownership and lifetime analysis | Resources that outlive a segment; last use of each value | Liveness, ownership analysis | Unneeded lifecycle hooks, clones in Rust | Planned |

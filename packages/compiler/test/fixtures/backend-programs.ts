@@ -349,6 +349,41 @@ export function settledLedger(): ComponentIR {
   };
 }
 
+export function localCounter(): ComponentIR {
+  return {
+    version: 5, id: 'local-counter', name: 'LocalCounter', source,
+    types: [], externs: [], keys: [], consumes: [], provides: [], components: [],
+    tasks: [], created: [], signals: [],
+    props: [{ ...bind('initial', 'number'), default: { kind: 'number', bits: '0000000000000000' } }],
+    fields: [{ kind: 'state', binding: bind('count', 'number'), init: 'initialCount' }],
+    projections: [{ name: 'count', fn: 'currentCount' }],
+    actions: [{ name: 'increment', fn: 'increment' }],
+    view: { kind: 'element', tag: 'span', children: [], source },
+    behaviors: [
+      read('initialCount', 'number', ['initial'], ref('prop', 'initial'), 'init'),
+      read('currentCount', 'number', ['count'], ref('state', 'count')),
+      behavior('increment', 'unit', 'action', ['count'], [block('entry', ret(), [{
+        kind: 'write', target: 'count', value: binary('add', ref('state', 'count'), number('3ff0000000000000')), source,
+      }])]),
+    ],
+  };
+}
+
+// 将初值锁存为实例状态，verify 检查调用方是否仍持有同一版本。
+export function latchedVersion(): ComponentIR {
+  const counter = localCounter();
+  return {
+    ...counter, id: 'latched-version', name: 'LatchedVersion',
+    actions: [{ name: 'verify', fn: 'verify' }],
+    behaviors: [...counter.behaviors.filter(fn => fn.binding.id !== 'increment'),
+      behavior('verify', 'unit', 'action', ['count'], [
+        block('entry', branch(binary('equal', ref('state', 'count'), ref('local', 'expected')), 'ok', 'stale')),
+        block('ok', ret()), block('stale', { kind: 'fail', reason: 'stale', source }),
+      ], [bind('expected', 'number')]),
+    ],
+  };
+}
+
 /** Use the ledger's existing success and rollback paths with two distinct signals. */
 export function orderedSignalLedger(): ComponentIR {
   const ledger = settledLedger();

@@ -10,6 +10,12 @@ import { nativeTaskCovers } from './native-tasks.ts';
 import { TsProgram } from './program.ts';
 import { TsUnit, type TsHost } from './unit.ts';
 
+export interface TsEmitterOptions {
+  readonly bindings?: EsmExternBindings;
+  /** 接受宿主声明已保证的输入类型，仍检查 Proto 特有的值域。 */
+  readonly trustedHostTypes?: boolean;
+}
+
 /** A host whose only lowering is the resolved segments. */
 export interface SegmentTarget {
   readonly host: TsHost;
@@ -59,7 +65,7 @@ export function refuseLowering(
 export function emitSegmentModule(
   authored: ComponentIR,
   target: SegmentTarget,
-  bindings: EsmExternBindings | undefined
+  options: TsEmitterOptions
 ): string {
   const description = TARGETS[target.host.target];
   const lowered = lower(authored, description, {
@@ -119,10 +125,14 @@ export function emitSegmentModule(
     }
     resolved.set(body.id, entries);
   }
-  const unit = new TsUnit(ir, reached, bindings, target.host);
-  const programs = bodies.map(
-    (body) => new TsProgram(unit, body, lowered.facts.get(body.id)!, lowered.behaviors.get(body.id))
-  );
+  const unit = new TsUnit(ir, reached, options.bindings, target.host, options.trustedHostTypes);
+  const programs = bodies.map((body) => new TsProgram(
+    unit,
+    body,
+    lowered.facts.get(body.id)!,
+    lowered.behaviors.get(body.id),
+    lowered.reentry.get(body.id)
+  ));
   return unit.print([
     ...(target.contexts?.(unit) ?? []),
     ...programs.flatMap((program) =>

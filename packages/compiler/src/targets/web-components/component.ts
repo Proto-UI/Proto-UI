@@ -92,7 +92,10 @@ function elementHost(): TsHost {
         'DisposedInstanceError',
         'InputLease',
         'LiveInputs',
+        'committed',
+        'deferAction',
         'dispatchAction',
+        'disposed',
         'finishAction',
         'observeNativeAction',
         'sendSignals',
@@ -155,6 +158,7 @@ function elementHost(): TsHost {
     ],
     reservedProps: [...htmlElementMembers(), 'appearance', ...customElementCallbacks],
     signalListenerProps: false,
+    lateProps: true,
   };
 }
 
@@ -1181,14 +1185,8 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
   // Each action has one body. Public aliases forward to its private entry.
   for (const [fn, segment] of plan.segments) {
     const action = program.functions.get(fn)!;
-    const printed = printSegment(program, segment, host, action.inputs, secret('owner'));
-    const body: ts.Statement[] = [...create(plan)];
-    if (printed.checks.length)
-      body.push(
-        f.createIfStatement(call(member(secret('owner'), 'active')), block(printed.checks))
-      );
-    const run = arrow(printed.readsInputs ? [param('$inputs')] : [], block(printed.body));
-    body.push(f.createReturnStatement(call(program.use('dispatchAction'), secret('owner'), run)));
+    const printed = printSegment(program, fn, segment, host, secret('owner'));
+    const body = [...create(plan), ...printed.body];
     const exposed = publicNames.get(fn) ?? [];
     const privateName = hidden.get(fn);
     const entry =

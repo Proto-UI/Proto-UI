@@ -1,0 +1,57 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { build } from 'esbuild';
+import { emitReact } from '@proto.ui/compiler/targets/react';
+import { emitVue2 } from '@proto.ui/compiler/targets/vue2';
+import { emitVue3 } from '@proto.ui/compiler/targets/vue3';
+import { emitWebComponents } from '@proto.ui/compiler/targets/web-components';
+import { authoredBadgeSource, authoredSource } from './fixtures/authoring-source.mjs';
+import { latchedVersion, localCounter } from './fixtures/backend-programs.ts';
+
+const compiler = fileURLToPath(new URL('../', import.meta.url));
+const targets = { react: emitReact, vue3: emitVue3, vue2: emitVue2, 'web-components': emitWebComponents };
+
+// 614422cd6，在相同输入和下方 esbuild 配置下实测。保留支持库，只外置宿主框架。
+const before = {
+  Badge: { react: 3663, vue3: 2112, vue2: 2140, 'web-components': 3004 },
+  LatchedVersion: { react: 3910, vue3: 2307, vue2: 2369, 'web-components': 3208 },
+  LocalCounter: { react: 3753, vue3: 2162, vue2: 2291, 'web-components': 3033 },
+  Toggle: { react: 5806, vue3: 4011, vue2: 3946, 'web-components': 5160 },
+};
+const handwrittenReactToggle = 735; // D-COMPILER-FOUNDATION-0001
+
+async function bytes(contents) {
+  const bundle = await build({
+    stdin: { contents, loader: 'ts', resolveDir: compiler, sourcefile: 'component.ts' },
+    bundle: true, minify: true, format: 'esm', target: 'es2022', write: false,
+    external: ['react', 'react-dom', 'vue'],
+  });
+  return bundle.outputFiles[0].contents.byteLength;
+}
+
+test('minified component bytes include retained compiler support on all four TypeScript hosts', async (t) => {
+  const toggle = authoredSource('controlled-toggle.proto.ts.txt', 'ControlledToggle');
+  assert.equal(toggle.status, 'produced');
+  const cases = {
+    Badge: authoredBadgeSource().component,
+    LatchedVersion: latchedVersion(),
+    LocalCounter: localCounter(),
+    Toggle: toggle.component,
+  };
+  for (const [name, component] of Object.entries(cases)) {
+    for (const [target, emit] of Object.entries(targets)) {
+      const checked = await bytes(emit(component));
+      const trusted = await bytes(emit(component, { trustedHostTypes: true }));
+      const baseline = before[name][target];
+      t.diagnostic(`${name} ${target}: before=${baseline} checked=${checked} trusted=${trusted} B`);
+      assert.ok(checked <= baseline, `${name}/${target}: checked=${checked}, baseline=${baseline}`);
+      assert.ok(trusted <= checked - 100, `${name}/${target}: trusted=${trusted}, checked=${checked}`);
+      const directCounter = name === 'LocalCounter' && (target === 'react' || target === 'web-components');
+      if (name === 'LatchedVersion' || directCounter)
+        assert.ok(checked <= baseline - 400, `${name}/${target}: direct=${checked}, baseline=${baseline}`);
+      if (name === 'Toggle' && target === 'react')
+        t.diagnostic(`React Toggle handwritten=${handwrittenReactToggle} B, trusted overhead=${trusted - handwrittenReactToggle} B`);
+    }
+  }
+});

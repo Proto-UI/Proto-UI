@@ -1,6 +1,7 @@
 import ts from 'typescript';
 import type { Binding, InputBinding } from '../component-ir.ts';
 import { atSource, call, declaration, f, id, member, param, str, valueType } from './ast.ts';
+import { isData } from './data.ts';
 import { origin, type TsProgram } from './program.ts';
 
 export function publicParameters(program: TsProgram, bindings: readonly Binding[]): ts.ParameterDeclaration[] {
@@ -12,20 +13,33 @@ export function hasInputs(program: TsProgram): boolean {
   return program.ir.props.length + program.ir.signals.length + program.ir.projections.length > 0;
 }
 
-/** A native host's prop option does not establish a Proto value domain or own
- * a composite snapshot. Check every value at the boundary before it enters IR. */
-export function readHostInput(program: TsProgram, prop: InputBinding, raw: ts.Expression): ts.Expression {
-  const absent = f.createBinaryExpression(raw, ts.SyntaxKind.EqualsEqualsEqualsToken, id('undefined'));
+/** React 以自身属性表示传入，Vue 和自定义元素以 undefined 表示缺省。 */
+export function readHostInput(
+  program: TsProgram,
+  prop: InputBinding,
+  raw: ts.Expression,
+  own?: ts.Expression
+): ts.Expression {
   const payload = program.data.presence(prop.type);
-  const present = payload === undefined
-    ? program.guard(prop, raw)
-    : call(program.use('presentInput'), program.data.read(payload, raw, origin(prop)));
-  const omitted = payload !== undefined ? program.use('omittedInput')
-    : prop.default ? program.literal(prop.default) : call(program.use('missingInput'), origin(prop));
+  const type = payload ?? prop.type;
+  const trusted = program.unit.trustedHostTypes;
+  const scalar = type === 'bool' || type === 'number' ||
+    (isData(type) && program.data.definition(type).kind === 'text-literal');
+  let value = trusted && scalar ? raw : program.data.read(type, raw, origin(prop));
+  // Vue 已经应用声明的默认值。自定义元素即使声明了 setter，挂载时也可能尚未赋值。
+  if (trusted && payload === undefined && !program.unit.host.lateProps && (!own || !prop.default)) return value;
+  const missing = () => call(program.use('missingInput'), origin(prop));
+  // React 允许显式传入 undefined；它与省略可选属性具有不同的语义。
+  if (own && trusted && scalar) value = f.createBinaryExpression(raw, ts.SyntaxKind.QuestionQuestionToken, missing());
+  const present = payload === undefined ? value : call(program.use('presentInput'), value);
+  const omitted = payload !== undefined ? program.use('omittedInput') : prop.default ? program.literal(prop.default) : missing();
+  if (own) return f.createConditionalExpression(own, undefined, present, undefined, omitted);
+  const absent = f.createStrictEquality(raw, id('undefined'));
   return f.createConditionalExpression(absent, undefined, omitted, undefined, present);
 }
 
 export function readAppearanceInput(program: TsProgram, raw: ts.Expression): ts.Expression {
+  if (program.unit.trustedHostTypes) return raw;
   const { file, start, end } = program.ir.source;
   return call(program.use('readCallback'), raw, str(`${file}:${start}-${end} (appearance)`));
 }

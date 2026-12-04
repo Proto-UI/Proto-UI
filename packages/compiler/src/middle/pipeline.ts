@@ -3,6 +3,7 @@ import { validateComponent, type ReachedExtern } from '../targets/validate.ts';
 import { analyzeComponent, type BodyFacts } from './analyze.ts';
 import { observedFields, publicationCells } from './cells.ts';
 import { dropUnreachedBehaviors, inlineExpressionCalls, simplifyControlFlow } from './normalize.ts';
+import { analyzeReentry, type ReentryFacts } from './reentry.ts';
 import { resolveSegment, type SegmentResolution } from './segments.ts';
 import { inlineExpression, structureBehavior, type StructuredBody } from './structure.ts';
 import type { TargetDescription } from './target.ts';
@@ -44,6 +45,7 @@ export interface Lowered {
   /** With `resolved-segments`: every action entry by component body ID, then by
    * behavior ID, resolved or blocked with its reason. */
   readonly segments: ReadonlyMap<string, ReadonlyMap<string, SegmentResolution>>;
+  readonly reentry: ReadonlyMap<string, ReentryFacts>;
   /** For a target that notifies inside a write: the publication cells of each
    * component body, by body ID. Another target has none. */
   readonly cells: ReadonlyMap<string, readonly (readonly string[])[]>;
@@ -81,6 +83,7 @@ export function lower(
       facts: analyzeComponent(ir),
       behaviors: none,
       segments: none,
+      reentry: none,
       cells: none,
       applied: [],
     };
@@ -102,6 +105,7 @@ export function lower(
   const analysis = analyzeComponent(current);
   const behaviors = new Map<string, Map<string, BehaviorRealization>>();
   const segments = new Map<string, Map<string, SegmentResolution>>();
+  const reentry = new Map<string, ReentryFacts>();
   const cells = new Map<string, readonly (readonly string[])[]>();
   const structures = forms.size > 0;
   // A watcher that runs inside a write can read a projection between two writes.
@@ -144,6 +148,7 @@ export function lower(
       );
     }
     segments.set(body.id, resolved);
+    reentry.set(body.id, analyzeReentry(body, current.types, known, resolved, target.framework));
   }
   return {
     target,
@@ -152,6 +157,7 @@ export function lower(
     facts: analysis,
     behaviors,
     segments,
+    reentry,
     cells,
     applied,
   };

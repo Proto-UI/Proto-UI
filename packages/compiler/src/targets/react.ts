@@ -1,5 +1,5 @@
 import type { ComponentIR } from './component-ir.ts';
-import type { ReactExternBindings } from './extern-bindings.ts';
+import type { TsEmitterOptions } from './typescript/module.ts';
 import { lower } from '../middle/pipeline.ts';
 import { TARGETS } from '../middle/target.ts';
 import { emitBehavior } from './typescript/block-behavior.ts';
@@ -16,8 +16,7 @@ import { REACT, channels } from './react/tables.ts';
 /** Print an ordinary TypeScript React module from checked component and behavior IR. */
 export function emitReact(
   authored: ComponentIR,
-  options: {
-    readonly bindings?: ReactExternBindings;
+  options: TsEmitterOptions & {
     /** Run no pass. Differential tests compare this output with the optimized one. */
     readonly reference?: boolean;
   } = {}
@@ -29,10 +28,14 @@ export function emitReact(
   const { ir, reached } = lowered;
   checkReactChildTopology(ir);
   for (const body of [ir, ...ir.components]) requireOwnedPointerDown('React', body);
-  const unit = new TsUnit(ir, reached, options.bindings, REACT);
-  const programs = [ir, ...ir.components].map(
-    (body) => new TsProgram(unit, body, lowered.facts.get(body.id)!, lowered.behaviors.get(body.id))
-  );
+  const unit = new TsUnit(ir, reached, options.bindings, REACT, options.trustedHostTypes);
+  const programs = [ir, ...ir.components].map((body) => new TsProgram(
+    unit,
+    body,
+    lowered.facts.get(body.id)!,
+    lowered.behaviors.get(body.id),
+    lowered.reentry.get(body.id)
+  ));
   const contexts = channels(unit);
   const hosts = new Map(
     programs.map((program) => [program, planHost(program, lowered.segments.get(program.ir.id))])

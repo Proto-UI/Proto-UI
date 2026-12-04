@@ -2,22 +2,15 @@ import ts from 'typescript';
 import type { Binding, InputBinding } from '../component-ir.ts';
 import { atSource, call, constDecl, declaration, f, id, key, member, object, param, property, signature, str, typeRef, valueType } from '../typescript/ast.ts';
 import { invoke } from '../typescript/behavior.ts';
-import { origin, type TsProgram } from '../typescript/program.ts';
-import { fixedCheck, hasInputs, publicParameters } from '../typescript/surface.ts';
+import type { TsProgram } from '../typescript/program.ts';
+import { fixedCheck, hasInputs, publicParameters, readAppearanceInput, readHostInput } from '../typescript/surface.ts';
 
 export { hasInputs, publicParameters };
 
-/** React passes absence as a missing own property, and every value is checked on entry. */
+/** React 以自身属性是否存在区分省略与显式传入。 */
 export function readProp(program: TsProgram, binding: InputBinding, props: ts.Expression): ts.Expression {
   const present = call(member(id('Object'), 'hasOwn'), props, str(binding.name));
-  const raw = member(props, binding.name);
-  const payload = program.data.presence(binding.type);
-  if (payload !== undefined) {
-    return f.createConditionalExpression(present, undefined, call(program.use('presentInput'), program.data.read(payload, raw, origin(binding))), undefined, program.use('omittedInput'));
-  }
-  const whenPresent = program.guard(binding, raw);
-  const whenOmitted = binding.default ? program.literal(binding.default) : call(program.use('missingInput'), origin(binding));
-  return f.createConditionalExpression(present, undefined, whenPresent, undefined, whenOmitted);
+  return readHostInput(program, binding, member(props, binding.name), present);
 }
 
 export function publicSurface(program: TsProgram): ts.Statement[] {
@@ -55,8 +48,7 @@ export function publicSurface(program: TsProgram): ts.Statement[] {
 }
 
 export function appearanceInput(program: TsProgram): ts.Expression {
-  const { file, start, end } = program.ir.source;
-  return call(program.use('readCallback'), member(id('$props'), 'appearance'), str(`${file}:${start}-${end} (appearance)`));
+  return readAppearanceInput(program, member(id('$props'), 'appearance'));
 }
 
 /** Snapshot host values once on entry. A published handle never reads mutable host getters. */
@@ -69,7 +61,8 @@ export function inputReader(program: TsProgram): ts.Statement[] {
     for (const signal of program.ir.signals) {
       const { file, start, end } = signal.source;
       const name = program.callbacks.get(signal.id)!;
-      items.push(property(name, call(program.use('readCallback'), member(id('$props'), name), str(`${file}:${start}-${end} (${name})`))));
+      const listener = member(id('$props'), name);
+      items.push(property(name, program.unit.trustedHostTypes ? listener : call(program.use('readCallback'), listener, str(`${file}:${start}-${end} (${name})`))));
     }
     if (program.fixed.length && program.ir.projections.length) items.push(property('appearance', appearanceInput(program)));
     statements.push(declaration(program.readInputs, [param('$props', typeRef(program.propsType))], undefined, [f.createReturnStatement(object(items))]));
