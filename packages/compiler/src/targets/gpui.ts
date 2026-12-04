@@ -5,7 +5,8 @@ import { text } from 'node:stream/consumers';
 import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
 import type { ComponentIR } from './component-ir.ts';
-import { lower } from '../middle/pipeline.ts';
+import { lower, type Lowered } from '../middle/pipeline.ts';
+import { bodies, orderedBlocks } from '../middle/walk.ts';
 import { TARGETS } from '../middle/target.ts';
 import { ComponentIRDiagnostic } from './validate.ts';
 import { reject } from './validation/diagnostic.ts';
@@ -13,6 +14,35 @@ import { requireExternBinding, type GpuiExternBindings } from './extern-bindings
 export type { GpuiExternBindings } from './extern-bindings.ts';
 
 const manifest = fileURLToPath(new URL('../../targets/gpui/Cargo.toml', import.meta.url));
+
+/** The generator protocol is versioned independently of the semantic IR. */
+function generatorInput(lowered: Lowered) {
+  const { ir } = lowered;
+  const tables = bodies(ir).map((body) => {
+    const facts = lowered.facts.get(body.id)!;
+    const reentry = lowered.reentry.get(body.id)!;
+    const forms = lowered.behaviors.get(body.id)!;
+    const behaviors = Object.fromEntries(body.behaviors.map((fn) => {
+      const form = forms.get(fn.binding.id)!;
+      // Suspensions and non-nesting control keep native block functions.
+      const blocks = fn.phase === 'task' || !form.structured ? orderedBlocks(fn).map((b) => b.id) : undefined;
+      return [fn.binding.id, { ...form, blocks }] as const;
+    }));
+    return [body.id, {
+      behaviors,
+      segments: Object.fromEntries(lowered.segments.get(body.id)!),
+      facts: {
+        behaviors: Object.fromEntries(Array.from(facts.behaviors, ([id, fact]) => [
+          id, { ...fact, reads: [...fact.reads], calls: [...fact.calls] },
+        ] as const)),
+        written: [...facts.written],
+        emitted: [...facts.emitted],
+      },
+      reentry: { mayReenter: [...reentry.mayReenter], needsQueue: reentry.needsQueue },
+    }] as const;
+  });
+  return { wireVersion: 1, ir, bodies: Object.fromEntries(tables) };
+}
 
 function generatorError(status: number | string | null, diagnostic: string): Error {
   const raw = diagnostic.trim();
@@ -52,7 +82,10 @@ export async function emitGpui(
   authored: ComponentIR,
   options: { generator?: string; bindings?: GpuiExternBindings } = {}
 ): Promise<string> {
-  const { ir, reached } = lower(authored, TARGETS.gpui);
+  const lowered = lower(authored, TARGETS.gpui, {
+    forms: ['structured-bodies', 'inline-expressions', 'resolved-segments'],
+  });
+  const { ir, reached } = lowered;
   // The Rust generator reads no event connection yet. Refuse it here, with its source,
   // rather than let the generator reject an unknown member or drop the listener.
   for (const body of [ir, ...ir.components]) {
@@ -79,7 +112,7 @@ export async function emitGpui(
       ? ['run', '--quiet', '--locked', '--manifest-path', manifest, ...(registrations.length ? ['--', ...registrations] : [])]
       : registrations;
   const child = spawn(command, args, { stdio: ['pipe', 'pipe', 'pipe'] });
-  const input = pipeline(Readable.from([JSON.stringify(ir)]), child.stdin);
+  const input = pipeline(Readable.from([JSON.stringify(generatorInput(lowered))]), child.stdin);
   const [completion, output, diagnostic, written] = await Promise.allSettled([
     once(child, 'close'),
     text(child.stdout),

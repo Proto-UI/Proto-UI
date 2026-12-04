@@ -27,7 +27,7 @@ impl Component<'_, '_> {
         initialized.push(quote!(scope: scope.clone()));
         fields.push(quote!(retired: ::core::primitive::bool));
         initialized.push(quote!(retired: false));
-        let transactional = super::transactional(self.checked);
+        let queued = self.checked.lowering.reentry.needs_queue;
         let mut retire = self.task_storage(fields, initialized);
         let mut subscriptions = BTreeSet::new();
         for (i, read) in self.checked.ir.consumes.iter().enumerate() {
@@ -36,7 +36,7 @@ impl Component<'_, '_> {
             let tag = context::marker(k);
             let source = context::channel(k);
             let slot = self.consumed(i);
-            let dispatch = if transactional {
+            let dispatch = if queued {
                 let command = &self.names.command;
                 let variant = context::notification(k);
                 quote!(owner.__pui_submit(#command::#variant(provider), cx);)
@@ -55,7 +55,7 @@ impl Component<'_, '_> {
             let tag = context::marker(k);
             let slot = context::channel(k);
             let f = self.checked.functions[projection.function.as_str()];
-            let first = behavior::entry_call(self.checked, f, vec![], |p| self.initial_input(p), |_| unreachable!("pure provider"), TokenStream::new());
+            let first = behavior::pure_call(self.checked, &self.names, f, vec![], &|p| self.initial_input(p));
             let next = self.pure(&projection.function, quote!(self));
             fields.push(quote!(#slot: ::core::option::Option<::gpui::Entity<::proto_ui_gpui_support::context::Provider<#tag>>>));
             creation.push(quote! { let #slot = { let first = #first; cx.new(|_| #tag::KEY.provider(first)) }; });
@@ -83,7 +83,7 @@ impl Component<'_, '_> {
                 child.update(app, |owner, cx| owner.__pui_retire(cx));
             }
         });
-        let clear = transactional.then(|| {
+        let clear = queued.then(|| {
             if self.checked.links.styled { quote!(self.publication.retire_after_update(app);) }
             else { quote!(self.publication.retire();) }
         });
@@ -114,8 +114,8 @@ impl Component<'_, '_> {
         let props = &self.names.props_type;
         let needs = context::preflight(self.checked);
         let created = self.created();
-        let enqueue = transactional.then(|| quote!(self.publication.after_effects(cx, Self::__pui_resume);));
-        let move_scope = if transactional {
+        let enqueue = queued.then(|| quote!(self.publication.after_effects(cx, Self::__pui_resume);));
+        let move_scope = if queued {
             let cmd = &self.names.command;
             quote!(self.__pui_submit(#cmd::Rebind(scope.clone()), cx);)
         } else { quote!(self.__pui_move(scope, cx);) };

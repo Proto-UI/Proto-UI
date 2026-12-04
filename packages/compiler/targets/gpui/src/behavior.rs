@@ -5,6 +5,9 @@ use proc_macro2::{Ident, Span, TokenStream};
 use quote::{format_ident, quote};
 use std::collections::{BTreeSet, HashMap};
 
+#[path = "structured.rs"] mod structured;
+pub use structured::{resolved_action, PrintedAction};
+
 pub fn data(p: Place) -> Ident {
     match p { Place::Prop(i) => format_ident!("input_p{i}"), Place::Field(i) => format_ident!("input_f{i}"), Place::Context(i) => format_ident!("input_c{i}") }
 }
@@ -21,6 +24,15 @@ fn environment(
     args.extend(facts.writes.iter().copied().map(write));
     if effects(checked, facts) { args.push(signals); }
     args
+}
+
+pub fn pure_call(checked: &Checked<'_>, names: &Names, f: usize, args: Vec<TokenStream>, read: &dyn Fn(Place) -> TokenStream) -> TokenStream {
+    if let Some(value) = &checked.bodies[f].form.inline {
+        let locals = checked.ir.behaviors[f].params.iter().zip(args).map(|(p, arg)| (p.id.as_str(), (arg, p.ty, false))).collect();
+        let mut lower = Lower { checked, names, f, layout: &[], locals, read_override: Some(read), uses: HashMap::new(), consumed: Vec::new() };
+        return lower.value(value).owned();
+    }
+    entry_call(checked, f, args, read, |_| unreachable!("pure behavior"), TokenStream::new())
 }
 
 pub fn entry_call(
@@ -119,7 +131,8 @@ fn count_uses<'a>(block: &'a Block) -> HashMap<&'a str, usize> {
 struct Lower<'c, 'a> {
     checked: &'c Checked<'a>, names: &'c Names, f: usize,
     layout: &'c [Vec<usize>],
-    locals: HashMap<&'a str, (Ident, Type, bool)>, uses: HashMap<&'a str, usize>,
+    read_override: Option<&'c dyn Fn(Place) -> TokenStream>,
+    locals: HashMap<&'a str, (TokenStream, Type, bool)>, uses: HashMap<&'a str, usize>,
     consumed: Vec<&'a str>,
 }
 
@@ -131,6 +144,7 @@ impl<'c, 'a> Lower<'c, 'a> {
     }
 
     fn read(&self, p: Place) -> TokenStream {
+        if let Some(read) = self.read_override { return read(p); }
         if let Place::Field(i) = p {
             if self.checked.bodies[self.f].facts.writes.contains(&i) {
                 let slot = names::pending(i);
@@ -222,7 +236,7 @@ impl<'c, 'a> Lower<'c, 'a> {
             Value::Call { function, args } => {
                 let f = self.checked.functions[function.as_str()];
                 let args = args.iter().map(|v| self.value(v).argument()).collect();
-                let code = self.call(f, args);
+                let code = pure_call(self.checked, self.names, f, args, &|p| self.read(p));
                 let ty = self.checked.ir.behaviors[f].binding.ty;
                 (code, ty, matches!(ty, Type::Text | Type::Tokens | Type::Data(_)))
             }
@@ -264,7 +278,7 @@ impl<'c, 'a> Lower<'c, 'a> {
                 let expr = self.value(value).owned();
                 let n = names::local(index);
                 let ty = self.names.ty(binding.ty);
-                self.locals.insert(&binding.id, (n.clone(), binding.ty, true));
+                self.locals.insert(&binding.id, (quote!(#n), binding.ty, true));
                 quote!(let #n: #ty = #expr;)
             }
             Instruction::Write { target, value, .. } => {
@@ -314,8 +328,7 @@ impl<'c, 'a> Lower<'c, 'a> {
                     } else { actuals.push(value.argument()); }
                 }
                 let call = self.call(callee, actuals);
-                let propagate = self.checked.bodies[callee].facts.fallible.then(|| quote!(?));
-                quote!({ #(#snapshots)* let _ = #call #propagate; })
+                quote!({ #(#snapshots)* let _ = #call?; })
             }
         }
     }
@@ -326,7 +339,7 @@ impl<'c, 'a> Lower<'c, 'a> {
                 let value = value.as_ref().map(|v| self.value(v).owned()).unwrap_or_else(|| quote!(()));
                 if self.checked.ir.behaviors[self.f].phase == Phase::Task {
                     quote!(::core::result::Result::Ok(::proto_ui_gpui_support::owned_tasks::TaskStep::complete(#value)))
-                } else if self.checked.bodies[self.f].facts.fallible { quote!(::core::result::Result::Ok(#value)) } else { value }
+                } else if self.checked.ir.behaviors[self.f].phase == Phase::Action { quote!(::core::result::Result::Ok(#value)) } else { value }
             }
             End::Fail { reason, source } => {
                 let Source { file, start, end } = source;
@@ -399,7 +412,7 @@ impl<'c, 'a> Lower<'c, 'a> {
 }
 
 pub fn effect_type(n: &Names) -> Ident { format_ident!("{}CommittedEffect", n.component) }
-pub fn effects(c: &Checked<'_>, facts: &Facts) -> bool { !facts.signals.is_empty() || (facts.task_effects && !c.tasks.is_empty()) }
+pub fn effects(c: &Checked<'_>, facts: &Facts) -> bool { facts.emits || (facts.task_effects && !c.tasks.is_empty()) }
 pub fn start(f: usize) -> Ident { format_ident!("Start{f}") }
 pub fn cancel(f: usize) -> Ident { format_ident!("Cancel{f}") }
 pub fn segment(f: usize, b: usize) -> Ident { format_ident!("__pui_segment_{f}_{b}") }
@@ -432,12 +445,27 @@ pub fn formals(checked: &Checked<'_>, f: usize) -> Vec<Vec<usize>> {
     layout
 }
 
+fn signature(checked: &Checked<'_>, names: &Names, facts: &Facts) -> Vec<TokenStream> {
+    let signal = if checked.tasks.is_empty() { names.signal.clone() } else { effect_type(names) };
+    environment(checked, facts, |p| { let n = data(p); let ty = names.ty(checked.binding(p).ty); quote!(#n: &#ty) },
+                |i| { let n = names::pending(i); let ty = names.ty(checked.ir.fields[i].binding.ty); quote!(#n: &mut ::proto_ui_gpui_support::PendingWrite<'_, #ty>) },
+                quote!(signals: &mut ::std::vec::Vec<#signal>))
+}
+
 pub fn methods(checked: &Checked<'_>, names: &Names) -> Vec<TokenStream> {
     let mut methods = Vec::new();
     for &f in &checked.reached {
         let behavior = &checked.ir.behaviors[f];
         let body = &checked.bodies[f];
         let facts = &body.facts;
+        if behavior.phase == Phase::Action && !checked.general_actions.contains(&f) { continue; }
+        if body.form.inline.is_some() { continue; }
+        if behavior.phase != Phase::Task {
+            if let Some(form) = &body.form.structured {
+                methods.push(structured::method(checked, names, f, form));
+                continue;
+            }
+        }
         let layout = formals(checked, f);
         for &b in &body.live_blocks {
             let block = &behavior.blocks[b];
@@ -449,26 +477,23 @@ pub fn methods(checked: &Checked<'_>, names: &Names) -> Vec<TokenStream> {
                     for &i in &layout[body.blocks[edge.block.as_str()]] { *uses.entry(behavior.params[i].id.as_str()).or_insert(0) += 1; }
                 });
             }
-            let mut lower = Lower { checked, names, f, layout: &layout, locals: HashMap::new(), uses, consumed: Vec::new() };
+            let mut lower = Lower { checked, names, f, read_override: None, layout: &layout, locals: HashMap::new(), uses, consumed: Vec::new() };
             let mut params = Vec::new();
             for &i in &layout[b] {
                 let p = &behavior.params[i];
                 let n = names::argument(i);
                 let ty = if task { names.ty(p.ty) } else { names.input_ty(p.ty) };
                 params.push(quote!(#n: #ty));
-                lower.locals.insert(&p.id, (n, p.ty, task));
+                lower.locals.insert(&p.id, (quote!(#n), p.ty, task));
             }
             for (i, p) in block.params.iter().enumerate() {
                 let n = names::parameter(i);
                 let pure = matches!(behavior.phase, Phase::Pure | Phase::Init);
                 let ty = if pure { names.input_ty(p.ty) } else { names.ty(p.ty) };
                 params.push(quote!(#n: #ty));
-                lower.locals.insert(&p.id, (n, p.ty, !pure));
+                lower.locals.insert(&p.id, (quote!(#n), p.ty, !pure));
             }
-            let signal = if checked.tasks.is_empty() { names.signal.clone() } else { effect_type(names) };
-            params.extend(environment(checked, facts, |p| { let n = data(p); let ty = names.ty(checked.binding(p).ty); quote!(#n: &#ty) },
-                |i| { let n = names::pending(i); let ty = names.ty(checked.ir.fields[i].binding.ty); quote!(#n: &mut ::proto_ui_gpui_support::PendingWrite<'_, #ty>) },
-                quote!(signals: &mut ::std::vec::Vec<#signal>)));
+            params.extend(signature(checked, names, facts));
             let mut steps = Vec::new();
             for (index, instruction) in block.instructions.iter().enumerate() {
                 steps.push(lower.instruction(index, instruction));
@@ -476,7 +501,7 @@ pub fn methods(checked: &Checked<'_>, names: &Names) -> Vec<TokenStream> {
             }
             let end = lower.end(&block.end);
             let ty = names.ty(behavior.binding.ty);
-            let result = if behavior.phase == Phase::Task { task_result(ty) } else if facts.fallible { quote!(::core::result::Result<#ty, ::proto_ui_gpui_support::SegmentFailure>) } else { ty };
+            let result = if behavior.phase == Phase::Task { task_result(ty) } else if behavior.phase == Phase::Action { quote!(::core::result::Result<#ty, ::proto_ui_gpui_support::SegmentFailure>) } else { ty };
             let doc = names::source_doc(&behavior.binding.name, block.end.source());
             methods.push(quote! {
                 #[doc = #doc]
