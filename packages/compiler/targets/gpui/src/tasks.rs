@@ -24,16 +24,8 @@ impl Component<'_, '_> {
 
     pub(super) fn created(&self) -> TokenStream {
         if self.checked.ir.created.is_empty() { return TokenStream::new(); }
-        let cmd = &self.names.command;
         let actions = self.checked.ir.created.iter().map(|id| {
-            let f = self.checked.functions[id.as_str()];
-            let action = names::command(f);
-            let dispatch = quote!(owner.__pui_submit(#cmd::#action(), cx));
-            if self.checked.bodies[f].facts.fallible { quote! {
-                if let ::proto_ui_gpui_support::ActionOutcome::Failed(failure) = #dispatch {
-                    cx.emit(failure); owner.publication.after_effects(cx, Self::__pui_resume);
-                }
-            } } else { quote!(#dispatch;) }
+            self.host_action(self.checked.functions[id.as_str()], quote!(owner))
         });
         quote! {
             let weak = cx.weak_entity();
@@ -56,22 +48,13 @@ impl Component<'_, '_> {
         let mut variants = Vec::new();
         let mut arms = Vec::new();
         let mut names_used = HashSet::new();
-        let mut starts = BTreeSet::new();
         let mut cancels = BTreeSet::new();
-        let mut emits = false;
-        for &f in &c.reached {
-            for &b in &c.bodies[f].live_blocks {
-                for op in &c.ir.behaviors[f].blocks[b].instructions {
-                    match op {
-                        Instruction::Start { task, .. } => { starts.insert(c.functions[task.as_str()]); },
-                        Instruction::Cancel { task, .. } => { cancels.insert(c.functions[task.as_str()]); },
-                        Instruction::Emit { .. } => emits = true,
-                        _ => {},
-                    }
-                }
+        for &f in c.general_actions.iter().chain(&c.tasks) {
+            for op in c.ir.behaviors[f].blocks.iter().flat_map(|block| &block.instructions) {
+                if let Instruction::Cancel { task, .. } = op { cancels.insert(c.functions[task.as_str()]); }
             }
         }
-        if emits {
+        if !c.lowering.facts.emitted.is_empty() {
             let ty = &self.names.signal;
             variants.push(quote!(Signal(#ty)));
             arms.push(quote!(#effect::Signal(signal) => cx.emit(signal)));
@@ -90,7 +73,7 @@ impl Component<'_, '_> {
                 pub fn #public(&self) -> ::core::option::Option<::proto_ui_gpui_support::owned_tasks::TaskHandle<#owner, #ty, #failure>> { self.owner.#var.latest() }
             });
             let layout = behavior::formals(c, f);
-            if starts.contains(&f) {
+            {
                 let variant = behavior::start(f);
                 let params: Vec<_> = fun.params.iter().map(|p| self.names.ty(p.ty)).collect();
                 let args: Vec<_> = (0..params.len()).map(names::argument).collect();

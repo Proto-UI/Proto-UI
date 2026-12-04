@@ -45,23 +45,14 @@ pub enum Place { Prop(usize), Field(usize), Context(usize) }
 
 #[derive(Default)]
 pub struct Facts {
-    pub reads: BTreeSet<Place>,
+    pub reads: Vec<Place>,
     pub writes: BTreeSet<usize>,
-    pub signals: BTreeSet<usize>,
-    pub calls: BTreeSet<usize>,
-    starts: BTreeSet<usize>,
+    pub calls: Vec<usize>,
+    pub emits: bool,
     pub task_effects: bool,
-    pub fallible: bool,
 }
 
 impl Facts {
-    fn include_effects(&mut self, other: &Facts) {
-        self.writes.extend(&other.writes);
-        self.signals.extend(&other.signals);
-        self.task_effects |= other.task_effects;
-        self.fallible |= other.fallible;
-    }
-
     pub fn inputs(&self) -> impl Iterator<Item = Place> + '_ {
         self.reads.iter().copied().filter(|p| !matches!(p, Place::Field(i) if self.writes.contains(i)))
     }
@@ -72,12 +63,15 @@ pub struct Function<'a> {
     pub entry: usize,
     pub live_blocks: Vec<usize>,
     pub facts: Facts,
-    missing: Option<String>,
+    pub form: &'a BehaviorForm,
+    pub segment: Option<&'a ResolvedSegment>,
 }
 
 pub struct Checked<'a> {
     pub ir: &'a Component,
     pub unit: &'a Unit,
+    pub lowering: &'a BodyLowering,
+    pub general_actions: BTreeSet<usize>,
     pub links: &'a Links<'a>,
     pub index: usize,
     pub places: HashMap<&'a str, Place>,
@@ -109,24 +103,12 @@ struct Walk {
     cycle: Option<Vec<usize>>,
 }
 
-// Visit the whole closure even for an unsupported loop. Its read dependencies
-// are still part of the wire contract, including on an unused behavior.
+// Children precede their parents when propagating linked host requirements.
 fn postorder(roots: impl IntoIterator<Item = usize>, edges: &[Vec<usize>]) -> Walk {
-    scheduled_postorder(roots, edges, |_, _| {})
-}
-
-// A committed start adds another root. It does not put the task on the caller's
-// synchronous stack or propagate its reads, writes, or failures into the caller.
-fn scheduled_postorder(
-    roots: impl IntoIterator<Item = usize>, edges: &[Vec<usize>],
-    mut schedule: impl FnMut(usize, &mut Vec<usize>),
-) -> Walk {
     let mut marks = vec![0; edges.len()];
     let mut order = Vec::new();
     let mut cycle = None;
-    let mut roots = roots.into_iter();
-    let mut scheduled = Vec::new();
-    while let Some(root) = roots.next().or_else(|| scheduled.pop()) {
+    for root in roots {
         if marks[root] != 0 { continue; }
         marks[root] = 1;
         let mut path = vec![(root, 0)];
@@ -144,45 +126,12 @@ fn scheduled_postorder(
                 }
             } else {
                 marks[*id] = 2;
-                schedule(*id, &mut scheduled);
                 order.push(*id);
                 path.pop();
             }
         }
     }
     Walk { order, cycle }
-}
-
-// A helper reached by a projection may recurse without the projection being
-// cyclic itself. Conversely, a separate helper cycle must not hide a genuine
-// circular public derivation. Search for a return edge to the named root.
-fn cycle_through(root: usize, edges: &[Vec<usize>]) -> Option<Vec<usize>> {
-    let mut parents = vec![None; edges.len()];
-    let mut nodes = vec![root];
-    parents[root] = Some(root);
-    let mut next = 0;
-    while next < nodes.len() {
-        let caller = nodes[next];
-        next += 1;
-        for &callee in &edges[caller] {
-            if callee == root {
-                let mut cycle = vec![root];
-                let mut node = caller;
-                while node != root {
-                    cycle.push(node);
-                    node = parents[node]?;
-                }
-                cycle.push(root);
-                cycle.reverse();
-                return Some(cycle);
-            }
-            if parents[callee].is_none() {
-                parents[callee] = Some(caller);
-                nodes.push(callee);
-            }
-        }
-    }
-    None
 }
 
 impl<'a> Links<'a> {
@@ -323,9 +272,9 @@ impl<'a> Links<'a> {
 }
 
 impl<'a> Checked<'a> {
-    pub fn new(unit: &'a Unit, links: &'a Links<'a>, index: usize) -> Result<Self> {
+    pub fn new(unit: &'a Unit, links: &'a Links<'a>, index: usize, lowering: &'a BodyLowering) -> Result<Self> {
         let ir = &unit.bodies[index];
-        let mut checked = Self { ir, unit, links, index, places: HashMap::new(), signals: HashMap::new(), functions: HashMap::new(), bodies: Vec::new(), reached: Vec::new(), derived: BTreeSet::new(), actions: BTreeSet::new(), tasks: BTreeSet::new(), has_styles: false, members: &links.members };
+        let mut checked = Self { ir, unit, links, index, lowering, general_actions: BTreeSet::new(), places: HashMap::new(), signals: HashMap::new(), functions: HashMap::new(), bodies: Vec::new(), reached: Vec::new(), derived: BTreeSet::new(), actions: BTreeSet::new(), tasks: BTreeSet::new(), has_styles: false, members: &links.members };
         let mut global = HashSet::new();
         for b in ir.props.iter().map(|p| &p.binding).chain(ir.fields.iter().map(|f| &f.binding)).chain(ir.consumes.iter().map(|c| &c.binding)).chain(&ir.signals).chain(ir.behaviors.iter().map(|f| &f.binding)) {
             binding(b, unit.types.len())?;
@@ -362,26 +311,35 @@ impl<'a> Checked<'a> {
             }
         }
         for (i, f) in ir.behaviors.iter().enumerate() { checked.functions.insert(&f.binding.id, i); }
-        let mut declared_tasks = HashSet::with_capacity(ir.tasks.len());
-        for task in &ir.tasks {
-            source(&task.source)?;
-            let f = checked.endpoint(&task.function, Phase::Task, None, false, &task.source)?;
-            if !declared_tasks.insert(f) { return Err(error(&task.source, format_args!("duplicate registration for task {:?}", task.function))); }
-        }
+        let written = lowering.facts.written.iter().map(|id| match lookup(&checked.places, id, &ir.source, "written field")? {
+            Place::Field(i) => Ok(i), _ => Err(error(&ir.source, "only a field can be written")),
+        }).collect::<Result<BTreeSet<_>>>()?;
         for (i, f) in ir.behaviors.iter().enumerate() {
-            if f.phase == Phase::Task && !declared_tasks.contains(&i) {
-                return Err(error(&f.binding.source, format_args!("task {:?} needs an owned declaration and scheduling policy", f.binding.id)));
+            let id = &f.binding.id;
+            let at = &f.binding.source;
+            let form = lowering.behaviors.get(id).ok_or_else(|| error(at, format_args!("missing behavior form for {id:?}")))?;
+            let blocks: HashMap<_, _> = f.blocks.iter().enumerate().map(|(b, block)| (block.id.as_str(), b)).collect();
+            let entry = lookup(&blocks, &f.entry, at, "entry block")?;
+            let live_blocks = form.blocks.iter().flatten().rev().map(|id| lookup(&blocks, id, at, "ordered block")).collect::<Result<_>>()?;
+            let mut facts = Facts::default();
+            if let Some(known) = lowering.facts.behaviors.get(id) {
+                checked.reached.push(i);
+                if f.phase == Phase::Task { checked.tasks.insert(i); }
+                facts.reads = known.reads.iter().map(|id| lookup(&checked.places, id, at, "read")).collect::<Result<_>>()?;
+                facts.calls = known.calls.iter().map(|id| lookup(&checked.functions, id, at, "callee")).collect::<Result<_>>()?;
+                // A general transaction shares the body's writable locations with its helpers.
+                if known.writes { facts.writes.clone_from(&written); }
+                facts.emits = known.emits;
+                facts.task_effects = known.schedules_tasks;
             }
-            let body = checked.body(f)?;
-            checked.bodies.push(body);
+            let segment = match lowering.segments.get(id) {
+                Some(SegmentResolution::Resolved { segment }) => Some(segment), _ => None,
+            };
+            checked.bodies.push(Function { blocks, entry, live_blocks, facts, form, segment });
         }
-        let mut roots = Vec::new();
         for p in &ir.provides {
             let ty = unit.keys[links.keys[p.key.as_str()]].binding.ty;
             checked.derived.insert(checked.endpoint(&p.function, Phase::Pure, Some(ty), true, &p.source)?);
-        }
-        for field in &ir.fields {
-            roots.push(checked.endpoint(&field.init, Phase::Init, Some(field.binding.ty), true, &field.binding.source)?);
         }
         for projection in &ir.projections {
             let f = checked.endpoint(&projection.function, Phase::Pure, None, true, &ir.source)?;
@@ -401,79 +359,24 @@ impl<'a> Checked<'a> {
             checked.actions.insert(f);
         }
         checked.view(&ir.view)?;
-        roots.extend(&checked.derived);
-        roots.extend(&checked.actions);
-        let graph: Vec<_> = checked.bodies.iter().map(|f| f.facts.calls.iter().copied().collect()).collect();
-        let Walk { order, cycle } = scheduled_postorder(roots, &graph, |f, pending| {
-            for &task in &checked.bodies[f].facts.starts {
-                if checked.tasks.insert(task) { pending.push(task); }
-            }
-        });
-        let mut recursive_helper = None;
-        if let Some(first) = cycle {
-            if first.iter().any(|node| checked.derived.contains(node)) {
-                return Err(checked.cycle_error(&first, "source-invalid [derived-cycle]"));
-            }
-            if let Some(witness) = checked.derived.iter().find_map(|&root| cycle_through(root, &graph)) {
-                return Err(checked.cycle_error(&witness, "source-invalid [derived-cycle]"));
-            }
-            recursive_helper = Some(first);
+        // A blocked entry can invoke a resolved entry as an ordinary helper. Emit its
+        // shared-transaction function only along these fallback call paths.
+        let mut helpers: Vec<_> = checked.actions.iter().copied().filter(|&f| checked.bodies[f].segment.is_none()).collect();
+        for &f in &checked.actions {
+            let id = &ir.behaviors[f].binding.id;
+            if !lowering.segments.contains_key(id) { return Err(error(&ir.source, format_args!("missing segment for {id:?}"))); }
         }
-        checked.check_read_dependencies(&graph)?;
-        if let Some(witness) = recursive_helper {
-            return Err(checked.cycle_error(&witness, "backend-missing [recursive-helper]"));
-        }
-        checked.reached = order;
-        for &i in &checked.reached {
-            if let Some(missing) = checked.bodies[i].missing.take() { return Err(missing); }
-            let mut facts = std::mem::take(&mut checked.bodies[i].facts);
-            for &callee in &graph[i] { facts.include_effects(&checked.bodies[callee].facts); }
-            checked.bodies[i].facts = facts;
-        }
-        for (i, field) in ir.fields.iter().enumerate() {
-            let f = checked.functions[field.init.as_str()];
-            for &read in &checked.bodies[f].facts.reads {
-                if matches!(read, Place::Field(j) if j >= i) { return Err(format!("{}: source-invalid [initialization-order]: {:?} reads {:?} before initialization", field.binding.source, field.binding.id, checked.binding(read).id)); }
+        while let Some(f) = helpers.pop() {
+            if checked.general_actions.insert(f) {
+                helpers.extend(checked.bodies[f].facts.calls.iter().copied().filter(|&i| ir.behaviors[i].phase == Phase::Action));
             }
         }
         Ok(checked)
     }
 
-    fn cycle_error(&self, path: &[usize], category: &str) -> String {
-        let names: Vec<_> = path.iter().map(|&i| {
-            let binding = &self.ir.behaviors[i].binding;
-            if binding.id == binding.name { format!("{:?}", binding.id) }
-            else { format!("{:?} ({:?})", binding.name, binding.id) }
-        }).collect();
-        format!("{}: {category}: {}", self.ir.behaviors[path[0]].binding.source, names.join(" -> "))
-    }
-
-    fn check_read_dependencies(&mut self, graph: &[Vec<usize>]) -> Result<()> {
-        let mut callers = vec![Vec::new(); graph.len()];
-        let mut pending = Vec::new();
-        let mut declared = Vec::new();
-        for (f, callees) in graph.iter().enumerate() {
-            for &callee in callees { callers[callee].push(f); }
-            pending.extend(self.bodies[f].facts.reads.iter().map(|&place| (f, place)));
-            declared.push(self.ir.behaviors[f].dependencies.iter()
-                .map(|id| self.places[id.as_str()]).collect::<BTreeSet<_>>());
-        }
-        // A (behavior, location) enters the worklist only once. This also checks
-        // metadata for recursive, unexposed helpers without needing to emit them.
-        while let Some((f, place)) = pending.pop() {
-            if !declared[f].contains(&place) {
-                let owner = &self.ir.behaviors[f].binding;
-                let value = self.binding(place);
-                return Err(error(&owner.source, format_args!(
-                    "[dependency-missing] {:?} omits read dependency {:?}; include the binding in its dependency summary",
-                    owner.id, value.id,
-                )));
-            }
-            for &caller in &callers[f] {
-                if self.bodies[caller].facts.reads.insert(place) { pending.push((caller, place)); }
-            }
-        }
-        Ok(())
+    pub fn field(&self, id: &str) -> usize {
+        let Place::Field(i) = self.places[id] else { unreachable!("validated field") };
+        i
     }
 
     pub fn binding(&self, p: Place) -> &'a Binding {
@@ -483,21 +386,6 @@ impl<'a> Checked<'a> {
     pub fn payload(&self, ty: Type) -> Option<Type> {
         let Type::Data(i) = ty else { return None; };
         match self.unit.types.get(i)? { Data::Presence { value, .. } => Some(*value), _ => None }
-    }
-
-    pub fn record(&self, ty: Type, at: &Source) -> Result<(usize, &'a [DataField])> {
-        if let Type::Data(i) = ty { if let Some(Data::Record { fields, .. }) = self.unit.types.get(i) { return Ok((i, fields)); } }
-        Err(error(at, format_args!("expected a declared record, received {ty:?}")))
-    }
-
-    fn tagged(&self, ty: Type, at: &Source) -> Result<(usize, &'a [TagCase])> {
-        if let Type::Data(i) = ty { if let Some(Data::Tagged { cases, .. }) = self.unit.types.get(i) { return Ok((i, cases)); } }
-        Err(error(at, format_args!("expected a declared tagged type, received {ty:?}")))
-    }
-
-    fn text_literal(&self, ty: Type, at: &Source) -> Result<()> {
-        if let Type::Data(i) = ty { if matches!(self.unit.types.get(i), Some(Data::TextLiteral { .. })) { return Ok(()); } }
-        Err(error(at, format_args!("expected a declared singleton text type, received {ty:?}")))
     }
 
     fn view(&mut self, root: &View) -> Result<()> {
@@ -554,230 +442,5 @@ impl<'a> Checked<'a> {
         if f.phase != phase || (no_args && !f.params.is_empty()) { return Err(error(at, format_args!("invalid signature of {id:?}: expected phase {phase:?}{}", if no_args { " and zero arguments" } else { "" }))); }
         if let Some(ty) = ty { expect(f.binding.ty, ty, at, id)?; }
         Ok(i)
-    }
-
-    fn body(&self, f: &'a Behavior) -> Result<Function<'a>> {
-        let at = &f.binding.source;
-        let mut deps = HashSet::new();
-        for id in &f.dependencies {
-            lookup(&self.places, id, at, "dependency")?;
-            if !deps.insert(id) { return Err(error(at, format_args!("duplicate dependency {id:?}"))); }
-        }
-        let mut params = HashMap::new();
-        for p in &f.params { binding(p, self.unit.types.len())?; insert(&mut params, &p.id, p.ty, &p.source, "parameter")?; }
-        let mut blocks = HashMap::new();
-        for (i, b) in f.blocks.iter().enumerate() { insert(&mut blocks, &b.id, i, b.end.source(), "block")?; }
-        let entry = lookup(&blocks, &f.entry, at, "entry block")?;
-        if !f.blocks[entry].params.is_empty() { return Err(error(at, "entry block cannot declare incoming edge parameters")); }
-        let mut graph = Vec::new();
-        let mut per_block = Vec::new();
-        for b in &f.blocks {
-            let mut block = BlockCheck { checked: self, function: f, locals: params.clone(), facts: Facts::default() };
-            for p in &b.params { binding(p, self.unit.types.len())?; insert(&mut block.locals, &p.id, p.ty, &p.source, "block parameter")?; }
-            for instruction in &b.instructions { block.instruction(instruction)?; }
-            let at = b.end.source();
-            source(at)?;
-            let mut edges = Vec::new();
-            match &b.end {
-                End::Return { value, .. } => {
-                    let ty = match value { Some(v) => block.value(v, at)?, None => Type::Unit };
-                    expect(ty, f.binding.ty, at, "return")?;
-                }
-                End::Fail { .. } => block.facts.fallible = true,
-                End::Jump { to, .. } => edges.push(block.edge(to, None, &blocks, at)?),
-                End::Branch { condition, yes, no, .. } => {
-                    expect(block.value(condition, at)?, Type::Bool, at, "branch condition")?;
-                    edges.push(block.edge(yes, None, &blocks, at)?);
-                    edges.push(block.edge(no, None, &blocks, at)?);
-                }
-                End::Presence { value, present, omitted, .. } => {
-                    let ty = block.value(value, at)?;
-                    let payload = self.payload(ty).ok_or_else(|| error(at, "presence terminator requires a presence value"))?;
-                    edges.push(block.edge(present, Some((payload, "present")), &blocks, at)?);
-                    edges.push(block.edge(omitted, None, &blocks, at)?);
-                }
-                End::Match { value, cases, .. } => {
-                    let ty = block.value(value, at)?;
-                    let (i, declared) = self.tagged(ty, at)?;
-                    let mut covered = vec![false; declared.len()];
-                    for arm in cases {
-                        let j = lookup(&self.members[i], &arm.tag, at, "match tag")?;
-                        if std::mem::replace(&mut covered[j], true) { return Err(error(at, format_args!("match repeats tag {:?}", arm.tag))); }
-                        edges.push(block.edge(&arm.to, Some((declared[j].payload, "matched")), &blocks, at)?);
-                    }
-                    if let Some(j) = covered.iter().position(|&present| !present) {
-                        return Err(error(at, format_args!("match omits declared tag {:?}", declared[j].tag)));
-                    }
-                }
-                End::Await { external, args, resume, .. } => {
-                    if f.phase != Phase::Task { return Err(error(at, "only an owned task can await an extern")); }
-                    let i = lookup(&self.links.externs, external, at, "awaited extern")?;
-                    let operation = &self.unit.externs[i];
-                    block.arguments(args, &operation.params, at, external)?;
-                    edges.push(block.edge(resume, Some((operation.binding.ty, "resume")), &blocks, at)?);
-                }
-            }
-            graph.push(edges);
-            per_block.push(block.facts);
-        }
-        let Walk { order: live_blocks, cycle } = postorder([entry], &graph);
-        let mut missing = cycle.map(|cycle| {
-            let names: Vec<_> = cycle.iter().map(|&i| f.blocks[i].id.as_str()).collect();
-            format!("{}: backend-missing [cyclic-cfg]: {:?} requires loop lowering for {}", f.blocks[cycle[0]].end.source(), f.binding.id, names.join(" -> "))
-        });
-        let mut facts = Facts::default();
-        for &i in &live_blocks {
-            if per_block[i].fallible && !matches!(f.phase, Phase::Action | Phase::Task) {
-                missing = Some(format!("{}: backend-missing [failing-value]: {:?} needs a typed failure transport for its {:?} result", f.blocks[i].end.source(), f.binding.id, f.phase));
-            }
-            facts.reads.extend(&per_block[i].reads);
-            facts.include_effects(&per_block[i]);
-            facts.calls.extend(&per_block[i].calls);
-            facts.starts.extend(&per_block[i].starts);
-        }
-        Ok(Function { blocks, entry, live_blocks, facts, missing })
-    }
-}
-
-struct BlockCheck<'c, 'a> {
-    checked: &'c Checked<'a>, function: &'a Behavior,
-    locals: HashMap<&'a str, Type>, facts: Facts,
-}
-
-impl<'a> BlockCheck<'_, 'a> {
-    fn edge(&mut self, edge: &Edge, implicit: Option<(Type, &str)>, blocks: &HashMap<&str, usize>, at: &Source) -> Result<usize> {
-        let dest = lookup(blocks, &edge.block, at, "successor block")?;
-        let mut params = self.function.blocks[dest].params.as_slice();
-        if let Some((payload, role)) = implicit {
-            let (first, rest) = params.split_first().ok_or_else(|| error(at, format_args!("the {role} successor must declare a first payload parameter")))?;
-            expect(payload, first.ty, at, &first.name)?;
-            params = rest;
-        }
-        self.arguments(&edge.args, params, at, &edge.block)?;
-        Ok(dest)
-    }
-
-    fn arguments(&mut self, args: &[Value], params: &[Binding], at: &Source, target: &str) -> Result<()> {
-        if args.len() != params.len() { return Err(error(at, format_args!("{target:?} expects {} arguments, received {}", params.len(), args.len()))); }
-        for (arg, p) in args.iter().zip(params) { expect(self.value(arg, at)?, p.ty, at, &p.name)?; }
-        Ok(())
-    }
-
-    fn call(&mut self, id: &str, args: &[Value], at: &Source, invoke: bool) -> Result<Type> {
-        let i = lookup(&self.checked.functions, id, at, "behavior")?;
-        let f = &self.checked.ir.behaviors[i];
-        if f.phase == Phase::Task { return Err(error(at, format_args!("task {id:?} cannot be called synchronously; use a start instruction"))); }
-        if invoke != (f.phase == Phase::Action) || (f.phase == Phase::Action && self.function.phase != Phase::Action) || (f.phase == Phase::Init && self.function.phase != Phase::Init) {
-            return Err(error(at, format_args!("{:?} cannot call {id:?} ({:?}) in this position", self.function.binding.id, f.phase)));
-        }
-        self.arguments(args, &f.params, at, id)?;
-        self.facts.calls.insert(i);
-        Ok(f.binding.ty)
-    }
-
-    fn value(&mut self, v: &Value, at: &Source) -> Result<Type> {
-        Ok(match v {
-            Value::Bool { .. } | Value::Number { .. } | Value::Text { .. } | Value::Tokens { .. } => literal_type(v, at)?.expect("literal variant"),
-            Value::LiteralText { ty } => { self.checked.text_literal(*ty, at)?; *ty }
-            Value::WidenText { value } => {
-                let ty = self.value(value, at)?;
-                self.checked.text_literal(ty, at)?;
-                Type::Text
-            }
-            Value::Tagged { ty, tag, payload } => {
-                let (i, cases) = self.checked.tagged(*ty, at)?;
-                let j = lookup(&self.checked.members[i], tag, at, "constructed tag")?;
-                expect(self.value(payload, at)?, cases[j].payload, at, tag)?;
-                *ty
-            }
-            Value::Tag { value } => {
-                let ty = self.value(value, at)?;
-                self.checked.tagged(ty, at)?;
-                Type::Text
-            }
-            Value::Record { ty, fields } => {
-                let (i, declared) = self.checked.record(*ty, at)?;
-                if fields.len() != declared.len() { return Err(error(at, format_args!("data:{i} requires exactly its declared fields"))); }
-                let mut seen = HashSet::new();
-                for field in fields {
-                    let j = lookup(&self.checked.members[i], &field.name, at, "record field")?;
-                    if !seen.insert(j) { return Err(error(at, format_args!("duplicate record field {:?}", field.name))); }
-                    expect(self.value(&field.value, at)?, declared[j].ty, at, &field.name)?;
-                }
-                *ty
-            }
-            Value::Member { value, field } => {
-                let ty = self.value(value, at)?;
-                let (i, fields) = self.checked.record(ty, at)?;
-                fields[lookup(&self.checked.members[i], field, at, "record field")?].ty
-            }
-            Value::HasValue { value } => {
-                let ty = self.value(value, at)?;
-                self.checked.payload(ty).ok_or_else(|| error(at, "has-value requires a presence value"))?;
-                Type::Bool
-            }
-            Value::Local { id } => lookup(&self.locals, id, at, "local in this block")?,
-            Value::Prop { id } | Value::State { id } | Value::Capture { id } | Value::Context { id } => {
-                let p = lookup(&self.checked.places, id, at, "value")?;
-                let correct = match (p, v) {
-                    (Place::Prop(_), Value::Prop { .. }) => true,
-                    (Place::Context(_), Value::Context { .. }) => true,
-                    (Place::Field(i), Value::State { .. }) => self.checked.ir.fields[i].kind == FieldKind::State,
-                    (Place::Field(i), Value::Capture { .. }) => self.checked.ir.fields[i].kind == FieldKind::Capture,
-                    _ => false,
-                };
-                if !correct { return Err(error(at, format_args!("reference kind does not match {id:?}"))); }
-                self.facts.reads.insert(p);
-                self.checked.binding(p).ty
-            }
-            Value::Not { value } => { expect(self.value(value, at)?, Type::Bool, at, "not")?; Type::Bool }
-            Value::Binary { op, left, right } => {
-                let lhs = self.value(left, at)?;
-                let rhs = self.value(right, at)?;
-                expect(rhs, lhs, at, "binary operands")?;
-                match op {
-                    Op::Equal => Type::Bool,
-                    Op::Add | Op::Multiply => { expect(lhs, Type::Number, at, "arithmetic")?; Type::Number }
-                    Op::Concat => { expect(lhs, Type::Text, at, "concat")?; Type::Text }
-                }
-            }
-            Value::Call { function, args } => self.call(function, args, at, false)?,
-        })
-    }
-
-    fn instruction(&mut self, op: &'a Instruction) -> Result<()> {
-        let at = op.source();
-        source(at)?;
-        match op {
-            Instruction::Let { binding: b, value, .. } => {
-                binding(b, self.checked.unit.types.len())?;
-                expect(self.value(value, at)?, b.ty, at, &b.name)?;
-                insert(&mut self.locals, &b.id, b.ty, &b.source, "local")?;
-            }
-            Instruction::Write { target, value, .. } => {
-                let p = lookup(&self.checked.places, target, at, "write target")?;
-                let Place::Field(i) = p else { return Err(error(at, format_args!("only owned state can be written: {target:?}"))); };
-                if !matches!(self.function.phase, Phase::Action | Phase::Task) || self.checked.ir.fields[i].kind != FieldKind::State { return Err(error(at, format_args!("only action and task segments can write mutable state: {target:?}"))); }
-                expect(self.value(value, at)?, self.checked.binding(p).ty, at, target)?;
-                self.facts.writes.insert(i);
-            }
-            Instruction::Emit { target, value, .. } => {
-                let i = lookup(&self.checked.signals, target, at, "signal")?;
-                if self.function.phase != Phase::Action { return Err(error(at, "signals are post-commit effects and require an action")); }
-                expect(self.value(value, at)?, self.checked.ir.signals[i].ty, at, target)?;
-                self.facts.signals.insert(i);
-            }
-            Instruction::Invoke { function, args, .. } => { self.call(function, args, at, true)?; }
-            Instruction::Start { task, .. } | Instruction::Cancel { task, .. } => {
-                if !matches!(self.function.phase, Phase::Action | Phase::Task) { return Err(error(at, "task commands require an action or task segment")); }
-                let f = self.checked.endpoint(task, Phase::Task, None, false, at)?;
-                if let Instruction::Start { args, .. } = op {
-                    self.arguments(args, &self.checked.ir.behaviors[f].params, at, task)?;
-                    self.facts.starts.insert(f);
-                }
-                self.facts.task_effects = true;
-            }
-        }
-        Ok(())
     }
 }

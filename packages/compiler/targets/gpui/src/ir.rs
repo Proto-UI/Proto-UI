@@ -1,6 +1,88 @@
 use serde::{Deserialize, Deserializer};
 use serde::de::{DeserializeSeed, MapAccess, Visitor, value::{BorrowedStrDeserializer, MapAccessDeserializer, StrDeserializer}};
-use std::fmt;
+use std::{collections::{HashMap, HashSet}, fmt};
+
+#[derive(Deserialize)]
+#[serde(remote = "Self", rename_all = "camelCase", deny_unknown_fields)]
+pub struct Envelope {
+    pub wire_version: u32,
+    pub ir: Unit,
+    pub bodies: HashMap<String, BodyLowering>,
+}
+
+#[derive(Deserialize)]
+#[serde(remote = "Self", deny_unknown_fields)]
+pub struct BodyLowering {
+    pub facts: BodyFacts,
+    pub behaviors: HashMap<String, BehaviorForm>,
+    pub segments: HashMap<String, SegmentResolution>,
+    pub reentry: ReentryFacts,
+}
+
+#[derive(Deserialize)]
+#[serde(remote = "Self", rename_all = "camelCase", deny_unknown_fields)]
+pub struct ReentryFacts { pub may_reenter: HashSet<String>, pub needs_queue: bool }
+
+#[derive(Deserialize)]
+#[serde(remote = "Self", deny_unknown_fields)]
+pub struct BodyFacts {
+    pub behaviors: HashMap<String, BehaviorFacts>,
+    pub written: Vec<String>,
+    pub emitted: Vec<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(remote = "Self", rename_all = "camelCase", deny_unknown_fields)]
+pub struct BehaviorFacts {
+    pub reads: Vec<String>, pub calls: Vec<String>, pub writes: bool, pub emits: bool,
+    pub reads_inputs: bool, pub touches_fields: bool, pub schedules_tasks: bool,
+}
+
+#[derive(Deserialize)]
+#[serde(remote = "Self", deny_unknown_fields)]
+pub struct BehaviorForm {
+    #[serde(default, deserialize_with = "present")] pub structured: Option<StructuredBody>,
+    #[serde(default, deserialize_with = "present")] pub inline: Option<Value>,
+    #[serde(default, deserialize_with = "present")] pub blocks: Option<Vec<String>>,
+}
+
+#[derive(Deserialize)]
+#[serde(remote = "Self", tag = "kind", rename_all = "kebab-case", deny_unknown_fields)]
+pub enum SegmentResolution {
+    Resolved { segment: ResolvedSegment },
+    OrderedEffects { segment: ResolvedSegment, #[serde(rename = "taskEffects")] task_effects: bool, reason: String, source: Source },
+    Blocked { reason: String, source: Source },
+}
+
+#[derive(Deserialize)]
+#[serde(remote = "Self", deny_unknown_fields)]
+pub struct ResolvedSegment {
+    pub params: Vec<Binding>, pub joins: Vec<Binding>, pub staged: Vec<String>, pub statements: Vec<Statement>,
+}
+
+#[derive(Deserialize)]
+#[serde(remote = "Self", deny_unknown_fields)]
+pub struct StructuredBody { pub joins: Vec<Binding>, pub statements: Vec<Statement> }
+
+#[derive(Deserialize)]
+#[serde(remote = "Self", deny_unknown_fields)]
+pub struct Arm { pub tag: String, pub payload: Binding, pub body: Vec<Statement> }
+
+#[derive(Deserialize)]
+#[serde(remote = "Self", tag = "kind", rename_all = "kebab-case", deny_unknown_fields)]
+pub enum Statement {
+    Assign { target: Binding, value: Value, source: Source },
+    If { condition: Value, then: Vec<Statement>, #[serde(rename = "else")] otherwise: Vec<Statement>, source: Source },
+    Presence { value: Value, payload: Binding, present: Vec<Statement>, omitted: Vec<Statement>, source: Source },
+    Match { value: Value, cases: Vec<Arm>, source: Source },
+    Return { #[serde(default, deserialize_with = "present")] value: Option<Value>, source: Source },
+    Fail { reason: String, source: Source },
+    Publish { target: String, value: Value, source: Source },
+    Stage { target: String, value: Value, source: Source },
+    Commit { fields: Vec<String>, source: Source },
+    PostCommit { fields: Vec<String>, effects: Vec<Instruction>, source: Source },
+    #[serde(untagged)] Op(Instruction),
+}
 
 // Internally tagged enum derives buffer nested values. Serde's buffered
 // identifier reader accepts integer variant indices, which this wire forbids.
@@ -63,6 +145,7 @@ macro_rules! object_only {
     )+ };
 }
 
+object_only!(Envelope, BodyLowering, BodyFacts, BehaviorFacts, ReentryFacts, BehaviorForm, SegmentResolution, ResolvedSegment, StructuredBody, Arm, Statement);
 object_only!(Source, DataField, Data, TagCase, RecordValue, Binding, InputFields, Controlled, Value, Instruction, Edge, MatchCase, End, Block, Behavior, Named, Field, View, ChildProp, Component, RootFields, Key, Consume, Provide, Extern, TaskDef);
 
 // An externally tagged Serde unit variant normally also accepts {"tag":null}.
@@ -228,15 +311,6 @@ pub enum Instruction {
     Cancel { task: String, source: Source },
 }
 
-impl Instruction {
-    pub fn source(&self) -> &Source {
-        match self {
-            Self::Let { source, .. } | Self::Write { source, .. } | Self::Emit { source, .. }
-            | Self::Invoke { source, .. } | Self::Start { source, .. } | Self::Cancel { source, .. } => source,
-        }
-    }
-}
-
 #[derive(Deserialize)]
 #[serde(remote = "Self", deny_unknown_fields)]
 pub struct Edge { pub block: String, pub args: Vec<Value> }
@@ -394,5 +468,26 @@ impl<'de> Deserialize<'de> for Unit {
         bodies.push(Component { id, name, prototype_name, source, props, fields, signals, controlled, behaviors, projections, actions, consumes, provides, tasks, created, view });
         bodies.extend(components);
         Ok(Self { version, types, keys, externs, bodies })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Instruction, Statement};
+    use serde_json::{from_value, json};
+
+    #[test]
+    fn segment_steps_and_shared_instructions_keep_strict_wire_shapes() {
+        let source = json!({"file": "trace.proto.ts", "start": 3, "end": 9});
+        let commit = json!({"kind": "commit", "fields": ["count"], "source": source});
+        let emit = json!({"kind": "emit", "target": "changed", "value": {"kind": "bool", "value": true}, "source": source});
+        assert!(matches!(from_value::<Statement>(commit.clone()), Ok(Statement::Commit { .. })));
+        assert!(matches!(from_value::<Statement>(emit.clone()), Ok(Statement::Op(Instruction::Emit { .. }))));
+        for mut step in [commit, emit] {
+            step["extra"] = json!(1);
+            assert!(from_value::<Statement>(step).is_err());
+        }
+        assert!(from_value::<Statement>(json!({"kind": 0, "fields": [], "source": source})).is_err());
+        assert!(from_value::<Statement>(json!(["commit", [], source])).is_err());
     }
 }

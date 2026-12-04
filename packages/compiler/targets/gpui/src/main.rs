@@ -13,10 +13,15 @@ use std::io::{self, Read, Write};
 use std::process::ExitCode;
 
 fn compile(input: &[u8], registrations: &std::collections::BTreeMap<String, String>) -> Result<String, String> {
-    let program: ir::Unit = serde_json::from_slice(input)
+    let wire: ir::Envelope = serde_json::from_slice(input)
         .map_err(|error| wire_error::diagnostic(input, error))?;
-    let links = check::Links::new(&program)?;
-    let bodies = (0..program.bodies.len()).map(|i| check::Checked::new(&program, &links, i))
+    if wire.wire_version != 1 { return Err(format!("unsupported GPUI wire version {}, expected 1", wire.wire_version)); }
+    let program = &wire.ir;
+    let links = check::Links::new(program)?;
+    let bodies = program.bodies.iter().enumerate().map(|(i, body)| {
+        let lowering = wire.bodies.get(&body.id).ok_or_else(|| format!("{}: missing lowering for {:?}", body.source, body.id))?;
+        check::Checked::new(program, &links, i, lowering)
+    })
         .collect::<Result<Vec<_>, _>>()?;
     let (reached, natives) = externs::bindings(&bodies, registrations)?;
     let mut ast = syn::File { shebang: None, attrs: Vec::new(), items: Vec::new() };

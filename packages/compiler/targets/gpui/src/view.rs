@@ -1,17 +1,15 @@
-use crate::check::Checked;
+use crate::component::Component;
 use crate::ir::{Tag, View};
-use crate::names::{self, Names};
+use crate::names;
 use proc_macro2::{Ident, TokenStream};
 use quote::{format_ident, quote};
 
-pub fn render(
-    checked: &Checked<'_>, names: &Names, pure: impl Fn(&str, TokenStream) -> TokenStream,
-) -> TokenStream {
-    let mut tree = Tree { checked, names, pure, next_node: 0, next_child: 0, texts: Vec::new() };
+pub(crate) fn render(component: &Component<'_, '_>) -> TokenStream {
+    let mut tree = Tree { component, next_node: 0, next_child: 0, texts: Vec::new() };
     let mut label = Vec::new();
-    let root = tree.node(&checked.ir.view, false, &mut label);
+    let root = tree.node(&component.checked.ir.view, false, &mut label);
     let texts = tree.texts;
-    let owner = &names.component;
+    let owner = &component.names.component;
     quote! {
         impl ::gpui::Render for #owner {
             #[allow(unused_variables, unused_mut, unused_imports)]
@@ -24,18 +22,16 @@ pub fn render(
     }
 }
 
-struct Tree<'c, 'ir, F> {
-    checked: &'c Checked<'ir>,
-    names: &'c Names,
-    pure: F,
+struct Tree<'c, 'check, 'ir> {
+    component: &'c Component<'check, 'ir>,
     next_node: usize,
     next_child: usize,
     texts: Vec<TokenStream>,
 }
 
-impl<F: Fn(&str, TokenStream) -> TokenStream> Tree<'_, '_, F> {
+impl Tree<'_, '_, '_> {
     fn element_id(&self, index: usize) -> String {
-        let component = &self.checked.ir.name;
+        let component = &self.component.checked.ir.name;
         if index == 0 { component.clone() } else { format!("{component}/{index}") }
     }
 
@@ -51,7 +47,7 @@ impl<F: Fn(&str, TokenStream) -> TokenStream> Tree<'_, '_, F> {
             }
             View::Text { value, source } => {
                 let name = format_ident!("text_{index}");
-                let value = (self.pure)(value, quote!(self));
+                let value = self.component.pure(value, quote!(self));
                 let doc = names::source_doc("text region", source);
                 self.texts.push(quote!(#[comment = #doc] let #name = ::gpui::SharedString::from(#value);));
                 return if inside_button {
@@ -94,8 +90,8 @@ impl<F: Fn(&str, TokenStream) -> TokenStream> Tree<'_, '_, F> {
         } else { None };
         if !inside_button { label.truncate(label_start); }
         let token_styles = style.as_ref().map(|id| {
-            let tokens = (self.pure)(id, quote!(self));
-            if self.checked.links.scoped {
+            let tokens = self.component.pure(id, quote!(self));
+            if self.component.checked.links.scoped {
                 quote! {
                     if let ::core::option::Option::Some(resolve) = &self.scope.resolve_token {
                         for token in (#tokens).iter() { resolve(token.as_str(), node.style()); }
@@ -109,7 +105,7 @@ impl<F: Fn(&str, TokenStream) -> TokenStream> Tree<'_, '_, F> {
             }
         });
         let availability = disabled.as_ref().map(|id| {
-            let value = (self.pure)(id, quote!(self));
+            let value = self.component.pure(id, quote!(self));
             quote!(let disabled = #value;)
         });
         let mut input = TokenStream::new();
@@ -133,20 +129,10 @@ impl<F: Fn(&str, TokenStream) -> TokenStream> Tree<'_, '_, F> {
     }
 
     fn listener(&self, id: &str, disabled: Option<&str>) -> TokenStream {
-        let f = self.checked.functions[id];
-        let command = &self.names.command;
-        let action = names::command(f);
-        let dispatch = quote!(view.__pui_submit(#command::#action(), cx));
-        let effect = if self.checked.bodies[f].facts.fallible {
-            quote! {
-                if let ::proto_ui_gpui_support::ActionOutcome::Failed(failure) = #dispatch {
-                    cx.emit(failure);
-                    view.publication.after_effects(cx, Self::__pui_resume);
-                }
-            }
-        } else { quote!(#dispatch;) };
+        let f = self.component.checked.functions[id];
+        let effect = self.component.host_action(f, quote!(view));
         let guard = disabled.map(|id| {
-            let value = (self.pure)(id, quote!(view));
+            let value = self.component.pure(id, quote!(view));
             quote!(if #value { return; })
         });
         quote!(node = node.on_click(cx.listener(|view, _: &::gpui::ClickEvent, _, cx| { #guard #effect }));)

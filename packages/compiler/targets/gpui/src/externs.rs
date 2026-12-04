@@ -28,7 +28,7 @@ fn diagnostic(c: &Checked<'_>, site: usize, external: &str, at: &Source, code: &
     while let Some(f) = queue.pop_front() {
         if f == site { break; }
         let body = &c.bodies[f];
-        let starts = body.live_blocks.iter().flat_map(|&b| &c.ir.behaviors[f].blocks[b].instructions)
+        let starts = c.ir.behaviors[f].blocks.iter().flat_map(|block| &block.instructions)
             .filter_map(|i| match i { Instruction::Start { task, .. } => Some(c.functions[task.as_str()]), _ => None });
         for next in body.facts.calls.iter().copied().chain(starts) {
             if parent[next].is_none() { parent[next] = Some(f); queue.push_back(next); }
