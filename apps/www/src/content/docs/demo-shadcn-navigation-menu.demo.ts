@@ -43,6 +43,7 @@ export default withShadcnRheaDemo({
       {
         kind: 'proto',
         prototypeId: 'shadcn-navigation-menu-root',
+        className: 'min-w-0 max-w-full overflow-x-auto',
         props: { a11yLabel: 'Main navigation' },
         children: [
           {
