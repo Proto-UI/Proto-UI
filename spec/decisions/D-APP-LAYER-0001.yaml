@@ -5,48 +5,48 @@ status: draft
 since: 0.4.0
 lifecycleRationale:
   zh-CN: >-
-    维护者已于 2026-12-02 决定提供应用层并确定其边界。各步骤逐个交付，internal/app/README.md 记录哪些已经存在。真实应用尚未迁入清单，也没有真实应用的执行证据，因此保持 draft。draft 不表示该方向需要再次批准。
+    维护者已于 2026-12-02 确定应用层方向。此决策保持 draft，直至 Shenko（React）和 Verdant（GPUI）将编译单元迁入清单，并在各自的宿主应用中运行生成的组件。
 
 
   en: >-
-    The maintainer decided on 2026-12-02 to ship the application layer and fixed its boundary. The steps land one at a time, and internal/app/README.md records which exist. No real application has moved onto the manifest or produced execution evidence, so the entity stays draft. Draft does not ask for the direction to be approved again.
+    The maintainer chose the application layer on 2026-12-02. The decision stays draft until Shenko (React) and Verdant (GPUI) move their compile units onto the manifest and run the generated components in their host applications.
 
 
-summary: Proto UI ships an application layer, package @proto.ui/app and command pui, that takes a project from Prototype sources to a running host application without changing the Component-level protocol.
+summary: Proto is a compiler-first meta-language for Components and Smart Blocks. The pui command orchestrates native output for host applications.
 statement:
   zh-CN: >-
-    Proto UI 提供应用层（包 @proto.ui/app，命令 `pui`），负责一个项目从 Prototype 源码到可运行宿主应用的整条路径：先是清单、构建与监听，然后是脚手架和应用结构。应用层建立在协议和编译器之上，从设计上就是原生的：对每个目标，它把该宿主的普通源码写入应用自己的目录。它不提供虚拟机、解释器或共享的 UI 运行时；移除它之后，留下的仍是一个可以工作的宿主项目。
+    0.4 采用编译器优先的上位框架边界。作者在 Proto 中定义 Component 和 Smart Block（可复用的组件组合）。@proto.ui/app 通过 `pui` 为这些定义提供清单、构建、监听与脚手架，把普通宿主源码写入应用目录。宿主框架负责运行应用。
 
 
   en: >-
-    Proto UI ships an application layer (package @proto.ui/app, command `pui`) that owns a project's path from Prototype sources to a running host application: manifest, build and watch first, then scaffolding and application structure. It is built on the protocol and the compiler and is native by design. For each target it writes that host's ordinary source into the application's tree. It ships no VM, no interpreter and no shared UI runtime, and removing it leaves a working host project.
+    In 0.4 Proto serves as a compiler-first meta-language for Components and Smart Blocks (reusable compositions of Components). Through `pui`, @proto.ui/app supplies their manifest, build, watch and scaffolding. It writes ordinary source into the application's tree. The host framework runs the application.
 
 
 criteria:
   - id: D-APP-LAYER-0001-BOUNDARY
     text:
       zh-CN: >-
-        Component 层的协议保持白皮书第 3 章和第 7 章所述的边界。任何 contract、prototype、module、host-capability 或 adapter 实体都不依赖应用层；应用层只消费它们。删除 packages/app 之后，协议、Adapter 和编译器的全部检查仍然通过。路由、数据加载、表单状态等应用层的便利能力不经由本层进入 Prototype 或 contract。
+        Component 的独立交互关系沿用白皮书第 3、7 章的边界。宿主负责应用界面、导航、路由、应用级表单状态、查询取数与缓存。组件通过 Props 和 Expose 与宿主组合，需要调用宿主操作时使用有类型的 `declareExtern` 和目标绑定。协议实体独立于应用层。移除 packages/app 后，协议、Adapter 和编译器的检查仍可通过。
 
 
       en: >-
-        The Component-level protocol keeps the boundary that whitepaper chapters 3 and 7 state. No contract, prototype, module, host-capability or adapter entity depends on the application layer; the application layer consumes them. Removing packages/app leaves every protocol, adapter and compiler check passing. Application conveniences such as routing, data loading and form state do not enter Prototypes or contracts through this layer.
+        Whitepaper chapters 3 and 7 place independent interaction relations at the Component boundary. The host owns screens, navigation, routing, application form state, query fetching and caching. It composes Components through Props and Expose and binds any host operation a Component calls through a typed `declareExtern`. Protocol entities are independent of the application layer. Protocol, Adapter and compiler checks pass with packages/app removed.
 
 
   - id: D-APP-LAYER-0001-NATIVE-BY-DESIGN
     text:
       zh-CN: >-
-        产物是普通的宿主源码，受 C-COMPILER-FOUNDATION-0001 中编译器原生产物标准的约束。应用层不在其上增加第二个运行时。
+        可移植能力经共享编译器 IR 降低为普通宿主源码。缺失的语义在语言与编译器中补齐，宿主绑定仅实现声明的原子操作。产物遵循 NATIVE，不引入第二套 JavaScript 或宿主 UI 运行时。
 
 
       en: >-
-        Output is ordinary host source held to the compiler's native-output bar in C-COMPILER-FOUNDATION-0001. The application layer adds no second runtime on top of it.
+        Portable capabilities lower through shared compiler IR to ordinary host source. Missing portable semantics extend the language and compiler. Host bindings implement declared atomic operations. Output meets NATIVE without a second JavaScript or host UI runtime.
 
 
     references:
       contracts:
         - id: C-COMPILER-FOUNDATION-0001
-          anchors: [C-COMPILER-FOUNDATION-0001-NATIVE]
+          anchors: [C-COMPILER-FOUNDATION-0001-COMPLETE, C-COMPILER-FOUNDATION-0001-NATIVE]
   - id: D-APP-LAYER-0001-ONE-TOOL
     text:
       zh-CN: >-
@@ -70,11 +70,11 @@ criteria:
   - id: D-APP-LAYER-0001-ORDER
     text:
       zh-CN: >-
-        各步骤按以下顺序交付：（1）清单、构建与监听；（2）`pui create` 模板，使新应用从当前最佳实践起步；（3）`pui dev` 同时运行宿主自己的开发进程（如 Vite 服务器或 `cargo run`），一条命令即得到热更新；（4）随着 0.4 语言覆盖到这两个应用所用的能力，它们把各自的编译单元迁入清单；（5）语言中的应用结构：界面、导航和列表；（6）更多原生宿主。
+        （1）提供清单、构建和监听。（2）提供 `pui create` 项目模板。（3）由 `pui dev` 启动宿主自己的开发进程与热更新。（4）语言覆盖所需能力后，Shenko 和 Verdant 将各自的编译单元迁入清单。（5）作者语言与 IR 表达键控列表、集合和 Smart Block。应用界面、导航、路由与查询取数、缓存由宿主负责，按需通过 extern 绑定调用。（6）扩展至更多原生宿主。
 
 
       en: >-
-        The steps land in this order: (1) manifest, build and watch; (2) `pui create` templates, so a new application starts from current best practice; (3) `pui dev` also runs the host's own development process, such as a Vite server or `cargo run`, so one command gives hot reload; (4) the motivating applications move their units onto the manifest as the 0.4 language reaches what they use; (5) application structure in the language: screens, navigation and lists; (6) further native hosts.
+        (1) Deliver manifest, build and watch. (2) Scaffold projects with `pui create`. (3) Run the host's development process and hot reload under `pui dev`. (4) Move Shenko and Verdant units onto the manifest as the language covers their needs. (5) Express keyed lists, collections and Smart Blocks in the authoring language and IR. Hosts own screens, navigation, routing, query fetching and caching, with extern bindings for operations the block calls. (6) Add further native hosts.
 
 
 relates:
@@ -82,8 +82,8 @@ relates:
 references:
   contracts:
     - id: C-COMPILER-FOUNDATION-0001
-      anchors: [C-COMPILER-FOUNDATION-0001-NATIVE]
-      note: The application layer writes compiler output unchanged, so the native-output bar applies to every file it writes.
+      anchors: [C-COMPILER-FOUNDATION-0001-EXTERNS, C-COMPILER-FOUNDATION-0001-NATIVE]
+      note: The application layer binds host operations and writes the compiler's native output.
 notes: ./D-APP-LAYER-0001.md
 sources:
   - path: internal/app/README.md
@@ -95,4 +95,7 @@ revisions:
   - version: 0.4.0
     change: introduced
     summary: Record the application layer, its boundary with the Component-level protocol and the order of its steps.
+  - version: 0.4.0
+    change: revised
+    summary: Keep keyed collections and Smart Blocks in compiler IR and assign screens, navigation and application queries to the host.
 tags: [application, cli, compiler, architecture]
