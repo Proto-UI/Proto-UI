@@ -1,0 +1,52 @@
+import 'dart:async';
+import 'dart:collection';
+
+import 'async_tabs_owner.dart';
+
+final List<String> keyedItemCalls = <String>[];
+final Map<String, Queue<Completer<String>>> _pendingKeyedItems =
+    <String, Queue<Completer<String>>>{};
+void Function(String id)? onKeyedItemStart;
+
+void resetKeyedItemLoader() {
+  keyedItemCalls.clear();
+  _pendingKeyedItems.clear();
+  onKeyedItemStart = null;
+}
+
+Completer<String> enqueueKeyedItem(String id) {
+  final completer = Completer<String>();
+  (_pendingKeyedItems[id] ??= Queue<Completer<String>>()).add(completer);
+  return completer;
+}
+
+Future<String> loadKeyedItem(String id) {
+  keyedItemCalls.add(id);
+  onKeyedItemStart?.call(id);
+  final queue = _pendingKeyedItems[id];
+  if (queue != null && queue.isNotEmpty) {
+    return queue.removeFirst().future;
+  }
+  final completer = Completer<String>();
+  (_pendingKeyedItems[id] ??= Queue<Completer<String>>()).add(completer);
+  return completer.future;
+}
+
+final List<String> tabLoadCalls = <String>[];
+final Queue<Completer<AsyncTabsOwnerData12>> pendingTabLoads =
+    Queue<Completer<AsyncTabsOwnerData12>>();
+void Function(String selected)? onTabLoadStart;
+
+void resetTabLoader() {
+  tabLoadCalls.clear();
+  pendingTabLoads.clear();
+  onTabLoadStart = null;
+}
+
+Future<AsyncTabsOwnerData12> loadTab(String selected) {
+  tabLoadCalls.add(selected);
+  onTabLoadStart?.call(selected);
+  final completer = Completer<AsyncTabsOwnerData12>();
+  pendingTabLoads.add(completer);
+  return completer.future;
+}

@@ -3,17 +3,33 @@ import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ledger_probe/async_tabs_owner.dart';
+import 'package:ledger_probe/blocked_action_probe.dart';
 import 'package:ledger_probe/composite_probe.dart';
 import 'package:ledger_probe/controlled_switch.dart';
 import 'package:ledger_probe/controlled_toggle.dart';
+import 'package:ledger_probe/failure_reader.dart';
+import 'package:ledger_probe/keyed_task_owner.dart';
 import 'package:ledger_probe/ledger.dart';
+import 'package:ledger_probe/level_owner.dart';
+import 'package:ledger_probe/ordered_ledger.dart' as ordered_ledger;
+import 'package:ledger_probe/policy_reader.dart';
 import 'package:ledger_probe/proto_support.dart';
+import 'package:ledger_probe/sync_tree.dart';
+import 'package:ledger_probe/synchronous_created.dart';
+import 'package:ledger_probe/test_externs.dart';
+
+final class _NumberMarker {
+  const _NumberMarker._();
+}
+
+const _NUMBER_KEY = ProtoContextKey<_NumberMarker, double>('num', sameNumber);
 
 void main() {
   testWidgets('the generated ledger replays the shared trace', (tester) async {
-    final trace =
-        jsonDecode(File('test/ledger_trace.json').readAsStringSync())
-            as Map<String, dynamic>;
+    final trace = jsonDecode(
+      File('test/ledger_trace.json').readAsStringSync(),
+    ) as Map<String, dynamic>;
     var props = Map<String, dynamic>.from(trace['props'] as Map);
     final key = GlobalKey<LedgerState>();
     final events = <List<Object?>>[];
@@ -41,7 +57,9 @@ void main() {
 
     Map<String, Object?> observe([List<Object?>? result]) {
       final current = key.currentState!.handle;
-      final press = tester.widget<GestureDetector>(find.byType(GestureDetector));
+      final press = tester.widget<GestureDetector>(
+        find.byType(GestureDetector),
+      );
       return {
         if (result != null) 'result': result,
         'value': current.value,
@@ -99,206 +117,739 @@ void main() {
     File('test/ledger_seen.json').writeAsStringSync(jsonEncode(seen));
   });
 
-  testWidgets('controlled switch isolates activate on state.handle and separates requests from owner commits', (tester) async {
-    final key = GlobalKey<ControlledSwitchState>();
-    final requests = <List<bool>>[];
-    bool? ownerActive = false;
+  testWidgets(
+    'controlled switch isolates activate on state.handle and separates requests from owner commits',
+    (tester) async {
+      final key = GlobalKey<ControlledSwitchState>();
+      final requests = <List<bool>>[];
+      bool? ownerActive = false;
 
-    Widget host() => Directionality(
-      textDirection: TextDirection.ltr,
-      child: ControlledSwitch(
-        key: key,
-        active: ownerActive,
-        onActiveChange: (next) {
-          requests.add([next, key.currentState!.handle.active]);
-        },
-      ),
-    );
+      Widget host() => Directionality(
+        textDirection: TextDirection.ltr,
+        child: ControlledSwitch(
+          key: key,
+          active: ownerActive,
+          onActiveChange: (next) {
+            requests.add([next, key.currentState!.handle.active]);
+          },
+        ),
+      );
 
-    await tester.pumpWidget(host());
-    final saved = key.currentState!.handle;
-    expect(saved.active, isFalse);
-    expect(saved.activate().status, 'committed');
-    await tester.pump();
-    expect(requests, [
-      [true, false],
-    ]);
-    expect(saved.active, isFalse);
+      await tester.pumpWidget(host());
+      final saved = key.currentState!.handle;
+      expect(saved.active, isFalse);
+      expect(saved.activate().status, 'committed');
+      await tester.pump();
+      expect(requests, [
+        [true, false],
+      ]);
+      expect(saved.active, isFalse);
 
-    ownerActive = true;
-    await tester.pumpWidget(host());
-    expect(saved.active, isTrue);
+      ownerActive = true;
+      await tester.pumpWidget(host());
+      expect(saved.active, isTrue);
 
-    await tester.pumpWidget(const SizedBox.shrink());
-    expect(() => saved.active, throwsStateError);
-    expect(saved.activate().status, 'disposed');
-  });
+      await tester.pumpWidget(const SizedBox.shrink());
+      expect(() => saved.active, throwsStateError);
+      expect(saved.activate().status, 'disposed');
+    },
+  );
 
-  testWidgets('controlled toggle emits typed record requests and guards fixed-instance presence', (tester) async {
-    final controlledKey = GlobalKey<ControlledToggleState>();
-    final controlledRequests = <ControlledToggleData1>[];
-    bool? ownerActive = false;
+  testWidgets(
+    'controlled toggle emits typed record requests and guards fixed-instance presence',
+    (tester) async {
+      final controlledKey = GlobalKey<ControlledToggleState>();
+      final controlledRequests = <ControlledToggleData1>[];
+      bool? ownerActive = false;
 
-    Widget controlledHost() => Directionality(
-      textDirection: TextDirection.ltr,
-      child: ControlledToggle(
-        key: controlledKey,
-        active: ownerActive,
-        onActiveChange: controlledRequests.add,
-      ),
-    );
-
-    await tester.pumpWidget(controlledHost());
-    final handle = controlledKey.currentState!.handle;
-    expect(handle.active, isFalse);
-    expect(tester.widget<Text>(find.byType(Text)).data, 'Off');
-
-    expect(handle.activate().status, 'committed');
-    await tester.pump();
-    expect(controlledRequests, [const ControlledToggleData1(active: true)]);
-    expect(
-      controlledRequests.single.hashCode,
-      const ControlledToggleData1(active: true).hashCode,
-    );
-    expect(handle.active, isFalse);
-    expect(tester.widget<Text>(find.byType(Text)).data, 'Off');
-
-    ownerActive = true;
-    await tester.pumpWidget(controlledHost());
-    expect(handle.active, isTrue);
-    expect(tester.widget<Text>(find.byType(Text)).data, 'On');
-
-    ownerActive = null;
-    await tester.pumpWidget(controlledHost());
-    expect(tester.takeException(), isArgumentError);
-    expect(handle.active, isTrue);
-
-    final uncontrolledKey = GlobalKey<ControlledToggleState>();
-    final uncontrolledRequests = <ControlledToggleData1>[];
-    await tester.pumpWidget(
-      Directionality(
+      Widget controlledHost() => Directionality(
         textDirection: TextDirection.ltr,
         child: ControlledToggle(
-          key: uncontrolledKey,
-          onActiveChange: uncontrolledRequests.add,
+          key: controlledKey,
+          active: ownerActive,
+          onActiveChange: controlledRequests.add,
         ),
-      ),
-    );
-    await tester.tap(find.byType(GestureDetector), warnIfMissed: false);
-    await tester.pump();
-    expect(uncontrolledKey.currentState!.handle.active, isTrue);
-    expect(tester.widget<Text>(find.byType(Text)).data, 'On');
-    expect(uncontrolledRequests, [const ControlledToggleData1(active: true)]);
-  });
+      );
 
-  testWidgets('composite records, sealed sums, unmodifiable tokens, and structural equals match runtime semantics', (tester) async {
-    final sourceTokens = ['alpha', 'beta'];
-    final chip = CompositeProbeData3(
-      version: 'v1',
-      score: 0.0,
-      label: 'custom',
-      tokens: sourceTokens,
-    );
-    sourceTokens.add('mutated');
-    expect(chip.tokens, ['alpha', 'beta']);
-    expect(() => chip.tokens.add('illegal'), throwsUnsupportedError);
+      await tester.pumpWidget(controlledHost());
+      final handle = controlledKey.currentState!.handle;
+      expect(handle.active, isFalse);
+      expect(tester.widget<Text>(find.byType(Text)).data, 'Off');
 
-    final negZeroChip = CompositeProbeData3(
-      version: 'v1',
-      score: -0.0,
-      label: 'custom',
-      tokens: ['alpha', 'beta'],
-    );
-    expect(chip == negZeroChip, isTrue);
-    expect(chip.hashCode, negZeroChip.hashCode);
+      expect(handle.activate().status, 'committed');
+      await tester.pump();
+      expect(controlledRequests, [const ControlledToggleData1(active: true)]);
+      expect(
+        controlledRequests.single.hashCode,
+        const ControlledToggleData1(active: true).hashCode,
+      );
+      expect(handle.active, isFalse);
+      expect(tester.widget<Text>(find.byType(Text)).data, 'Off');
 
-    final key = GlobalKey<CompositeProbeState>();
-    final deliveries = <CompositeProbeData12>[];
-    String? gate = 'open';
-    var leftNum = 0.0;
-    var rightNum = -0.0;
-    var leftText = 'item';
-    var rightText = 'item';
-    String? optA;
-    String? optB;
-    var ok = true;
+      ownerActive = true;
+      await tester.pumpWidget(controlledHost());
+      expect(handle.active, isTrue);
+      expect(tester.widget<Text>(find.byType(Text)).data, 'On');
 
-    Widget host() => Directionality(
-      textDirection: TextDirection.ltr,
-      child: CompositeProbe(
-        key: key,
-        gate: gate,
-        leftNum: leftNum,
-        rightNum: rightNum,
-        leftText: leftText,
-        rightText: rightText,
-        optA: optA,
-        optB: optB,
-        ok: ok,
-        onChanged: deliveries.add,
-      ),
-    );
+      ownerActive = null;
+      await tester.pumpWidget(controlledHost());
+      expect(tester.takeException(), isArgumentError);
+      expect(handle.active, isTrue);
 
-    await tester.pumpWidget(host());
-    final handle = key.currentState!.handle;
-    expect(handle.banner, 'v1:idle:item');
-    expect(handle.summary.phase.status, 'idle');
-    expect(handle.sameChip, isTrue);
-    expect(handle.sameSelf, isTrue);
-    expect(handle.samePresence, isTrue);
-    expect(handle.sameOutcome, isTrue);
+      final uncontrolledKey = GlobalKey<ControlledToggleState>();
+      final uncontrolledRequests = <ControlledToggleData1>[];
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: ControlledToggle(
+            key: uncontrolledKey,
+            onActiveChange: uncontrolledRequests.add,
+          ),
+        ),
+      );
+      await tester.tap(find.byType(GestureDetector), warnIfMissed: false);
+      await tester.pump();
+      expect(uncontrolledKey.currentState!.handle.active, isTrue);
+      expect(tester.widget<Text>(find.byType(Text)).data, 'On');
+      expect(uncontrolledRequests, [const ControlledToggleData1(active: true)]);
+    },
+  );
 
-    leftNum = double.nan;
-    rightNum = double.nan;
-    optA = 'p';
-    optB = null;
-    await tester.pumpWidget(host());
-    expect(handle.sameChip, isFalse);
-    expect(handle.sameSelf, isFalse);
-    expect(handle.samePresence, isFalse);
-    expect(handle.sameOutcome, isFalse);
+  testWidgets(
+    'composite records, sealed sums, unmodifiable tokens, and structural equals match runtime semantics',
+    (tester) async {
+      final sourceTokens = ['alpha', 'beta'];
+      final chip = CompositeProbeData3(
+        version: 'v1',
+        score: 0.0,
+        label: 'custom',
+        tokens: sourceTokens,
+      );
+      sourceTokens.add('mutated');
+      expect(chip.tokens, ['alpha', 'beta']);
+      expect(() => chip.tokens.add('illegal'), throwsUnsupportedError);
 
-    leftNum = 2.0;
-    rightNum = 2.0;
-    optA = 'p';
-    optB = 'p';
-    ok = false;
-    await tester.pumpWidget(host());
-    expect(handle.sameChip, isTrue);
-    expect(handle.sameSelf, isTrue);
-    expect(handle.samePresence, isTrue);
-    expect(handle.sameOutcome, isFalse);
+      final negZeroChip = CompositeProbeData3(
+        version: 'v1',
+        score: -0.0,
+        label: 'custom',
+        tokens: ['alpha', 'beta'],
+      );
+      expect(chip == negZeroChip, isTrue);
+      expect(chip.hashCode, negZeroChip.hashCode);
 
-    expect(
-      handle.apply(CompositeProbeData13_ok(CompositeProbeData4(value: chip))).status,
-      'committed',
-    );
-    await tester.pump();
-    expect(handle.banner, 'v1:ready:custom');
-    expect(deliveries.last.phase, isA<CompositeProbeData11_ready>());
+      final key = GlobalKey<CompositeProbeState>();
+      final deliveries = <CompositeProbeData12>[];
+      String? gate = 'open';
+      var leftNum = 0.0;
+      var rightNum = -0.0;
+      var leftText = 'item';
+      var rightText = 'item';
+      String? optA;
+      String? optB;
+      var ok = true;
 
-    expect(
-      handle.apply(const CompositeProbeData13_err(CompositeProbeData6(error: 'boom'))).status,
-      'committed',
-    );
-    await tester.pump();
-    expect(handle.banner, 'v1:failed:boom');
-    expect(deliveries.last.phase, isA<CompositeProbeData11_failed>());
-
-    // Verify eager fixed-instance snapshot on a separate instance whose `gate` prop was never read.
-    final gateKey = GlobalKey<CompositeProbeState>();
-    await tester.pumpWidget(
-      Directionality(
+      Widget host() => Directionality(
         textDirection: TextDirection.ltr,
-        child: CompositeProbe(key: gateKey, gate: 'open'),
-      ),
-    );
-    await tester.pumpWidget(
-      Directionality(
+        child: CompositeProbe(
+          key: key,
+          gate: gate,
+          leftNum: leftNum,
+          rightNum: rightNum,
+          leftText: leftText,
+          rightText: rightText,
+          optA: optA,
+          optB: optB,
+          ok: ok,
+          onChanged: deliveries.add,
+        ),
+      );
+
+      await tester.pumpWidget(host());
+      final handle = key.currentState!.handle;
+      expect(handle.banner, 'v1:idle:item');
+      expect(handle.summary.phase.status, 'idle');
+      expect(handle.sameChip, isTrue);
+      expect(handle.sameSelf, isTrue);
+      expect(handle.samePresence, isTrue);
+      expect(handle.sameOutcome, isTrue);
+
+      leftNum = double.nan;
+      rightNum = double.nan;
+      optA = 'p';
+      optB = null;
+      await tester.pumpWidget(host());
+      expect(handle.sameChip, isFalse);
+      expect(handle.sameSelf, isFalse);
+      expect(handle.samePresence, isFalse);
+      expect(handle.sameOutcome, isFalse);
+
+      leftNum = 2.0;
+      rightNum = 2.0;
+      optA = 'p';
+      optB = 'p';
+      ok = false;
+      await tester.pumpWidget(host());
+      expect(handle.sameChip, isTrue);
+      expect(handle.sameSelf, isTrue);
+      expect(handle.samePresence, isTrue);
+      expect(handle.sameOutcome, isFalse);
+
+      expect(
+        handle
+            .apply(CompositeProbeData13_ok(CompositeProbeData4(value: chip)))
+            .status,
+        'committed',
+      );
+      await tester.pump();
+      expect(handle.banner, 'v1:ready:custom');
+      expect(deliveries.last.phase, isA<CompositeProbeData11_ready>());
+
+      expect(
+        handle
+            .apply(
+              const CompositeProbeData13_err(
+                CompositeProbeData6(error: 'boom'),
+              ),
+            )
+            .status,
+        'committed',
+      );
+      await tester.pump();
+      expect(handle.banner, 'v1:failed:boom');
+      expect(deliveries.last.phase, isA<CompositeProbeData11_failed>());
+
+      final gateKey = GlobalKey<CompositeProbeState>();
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: CompositeProbe(key: gateKey, gate: 'open'),
+        ),
+      );
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: CompositeProbe(key: gateKey, gate: null),
+        ),
+      );
+      expect(tester.takeException(), isArgumentError);
+    },
+  );
+
+  testWidgets(
+    'nominal Context over InheritedWidget isolates equal-debugName keys, updates live snapshots, and retains ChildView state',
+    (tester) async {
+      expect(identical(LEVEL, OTHER), isFalse);
+      expect(LEVEL.debugName, 'level');
+      expect(OTHER.debugName, 'level');
+
+      // Missing provider throws MissingProviderError in initState.
+      await tester.pumpWidget(
+        const Directionality(
+          textDirection: TextDirection.ltr,
+          child: LevelReader(),
+        ),
+      );
+      final missingErr = tester.takeException();
+      expect(missingErr, isA<MissingProviderError>());
+      expect((missingErr as MissingProviderError).code, 'missing-provider');
+      expect(identical(missingErr.key, LEVEL), isTrue);
+
+      // Providing OTHER (`debugName == 'level'`) does NOT satisfy LEVEL.
+      final otherSource = OTHER.createProvider('wrong-key');
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: OTHER.provide(
+            provider: otherSource,
+            child: const LevelReader(),
+          ),
+        ),
+      );
+      expect(tester.takeException(), isA<MissingProviderError>());
+
+      // LevelOwner provides both OTHER and LEVEL to its keyed LevelReader child.
+      final ownerKey = GlobalKey<LevelOwnerState>();
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: LevelOwner(key: ownerKey, seed: 'alpha'),
+        ),
+      );
+      final readerStateBefore = tester.state<LevelReaderState>(
+        find.byType(LevelReader),
+      );
+      expect(readerStateBefore.handle.initial, 'alpha');
+      expect(readerStateBefore.handle.current, 'alpha');
+      final textsBefore = tester
+          .widgetList<Text>(find.byType(Text))
+          .map((t) => t.data)
+          .join();
+      expect(textsBefore, 'alpha / alpha');
+
+      // Updating LevelOwner updates live reader immediately BEFORE pump() and retains child State on rebuild.
+      expect(ownerKey.currentState!.handle.select('beta').status, 'committed');
+      expect(readerStateBefore.handle.current, 'beta');
+      expect(readerStateBefore.handle.initial, 'alpha');
+      await tester.pump();
+      final readerStateAfter = tester.state<LevelReaderState>(
+        find.byType(LevelReader),
+      );
+      expect(identical(readerStateBefore, readerStateAfter), isTrue);
+      final textsAfter = tester
+          .widgetList<Text>(find.byType(Text))
+          .map((t) => t.data)
+          .join();
+      expect(textsAfter, 'alpha / beta');
+
+      // Multi-level SyncTree (`SyncTree -> SyncBranch -> SyncLeaf`) retains keyed branches on swap.
+      final toneSource = SYNC_TONE.createProvider('warm');
+      var firstBranch = 'A';
+      var secondBranch = 'B';
+      Widget syncHost() => Directionality(
         textDirection: TextDirection.ltr,
-        child: CompositeProbe(key: gateKey, gate: null),
-      ),
-    );
-    expect(tester.takeException(), isArgumentError);
-  });
+        child: SYNC_TONE.provide(
+          provider: toneSource,
+          child: SyncTree(first: firstBranch, second: secondBranch),
+        ),
+      );
+      await tester.pumpWidget(syncHost());
+      final branchesBefore = tester
+          .stateList<SyncBranchState>(find.byType(SyncBranch))
+          .toList();
+      expect(branchesBefore[0].handle.select('A-custom').status, 'committed');
+      await tester.pump();
+
+      firstBranch = 'B';
+      secondBranch = 'A';
+      toneSource.publish('cool');
+      await tester.pumpWidget(syncHost());
+      final branchesAfter = tester
+          .stateList<SyncBranchState>(find.byType(SyncBranch))
+          .toList();
+      expect(identical(branchesAfter[0], branchesBefore[1]), isTrue);
+      expect(identical(branchesAfter[1], branchesBefore[0]), isTrue);
+      expect(branchesAfter[1].handle.choice, 'A-custom');
+      expect(branchesAfter[1].handle.tone, 'cool');
+
+      // Commit-sameness on numbers: NaN -> NaN skips rebuild; +0.0 -> -0.0 notifies.
+      final numProvider = _NUMBER_KEY.createProvider(double.nan);
+      var numBuilds = 0;
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: _NUMBER_KEY.provide(
+            provider: numProvider,
+            child: Builder(
+              builder: (ctx) {
+                numBuilds++;
+                final src = _NUMBER_KEY.depend(ctx, 'test');
+                return Text('${src.snapshot.isNegative}:${src.snapshot.isNaN}');
+              },
+            ),
+          ),
+        ),
+      );
+      expect(numBuilds, 1);
+      numProvider.publish(0.0 / 0.0);
+      await tester.pump();
+      expect(numBuilds, 1);
+
+      numProvider.publish(0.0);
+      await tester.pump();
+      expect(numBuilds, 2);
+      numProvider.publish(-0.0);
+      await tester.pump();
+      expect(numBuilds, 3);
+      expect(tester.widget<Text>(find.byType(Text)).data, 'true:false');
+    },
+  );
+
+  testWidgets(
+    'created hook runs once before first build and ordered post-commit effects preserve commit order',
+    (tester) async {
+      final createdKey = GlobalKey<SynchronousCreatedState>();
+      final readyEvents = <String>[];
+      var seed = 'booting';
+
+      Widget createdHost() => Directionality(
+        textDirection: TextDirection.ltr,
+        child: SynchronousCreated(
+          key: createdKey,
+          seed: seed,
+          onReady: (event) {
+            readyEvents.add(
+              '${event.before}->${event.after}@${createdKey.currentState!.handle.phase}',
+            );
+          },
+        ),
+      );
+
+      await tester.pumpWidget(createdHost());
+      expect(readyEvents, ['booting->ready@ready', 'ready->settled@settled']);
+      expect(createdKey.currentState!.handle.phase, 'settled');
+      expect(tester.widget<Text>(find.byType(Text)).data, 'settled');
+
+      // Updating props does NOT re-trigger `created`.
+      seed = 'changed';
+      await tester.pumpWidget(createdHost());
+      expect(readyEvents.length, 2);
+
+      // Ordered post-commit signals on OrderedSignalLedger.
+      final orderedKey = GlobalKey<ordered_ledger.LedgerState>();
+      final orderedLog = <String>[];
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: ordered_ledger.Ledger(
+            key: orderedKey,
+            allowed: 'go',
+            next: 'stop',
+            locked: false,
+            initial: 'init',
+            onChanged: (v) => orderedLog.add(
+              'changed:$v:${orderedKey.currentState!.handle.count}',
+            ),
+            onAudit: (n) => orderedLog.add(
+              'audit:$n:${orderedKey.currentState!.handle.value}',
+            ),
+          ),
+        ),
+      );
+
+      // Failing branch discards staged writes and suppresses both post-commit signals.
+      final failed = orderedKey.currentState!.handle.ordered();
+      expect(failed, isA<ActionFailed>());
+      expect(orderedKey.currentState!.handle.value, 'init');
+      expect(orderedKey.currentState!.handle.count, 0.0);
+      expect(orderedLog, isEmpty);
+
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: ordered_ledger.Ledger(
+            key: orderedKey,
+            allowed: 'go',
+            next: 'go',
+            locked: false,
+            initial: 'init',
+            onChanged: (v) => orderedLog.add(
+              'changed:$v:${orderedKey.currentState!.handle.count}',
+            ),
+            onAudit: (n) => orderedLog.add(
+              'audit:$n:${orderedKey.currentState!.handle.value}',
+            ),
+          ),
+        ),
+      );
+      expect(orderedKey.currentState!.handle.ordered().status, 'committed');
+      expect(orderedLog, ['changed:go:1.0', 'audit:1.0:go']);
+
+      // Blocked CFG action rolls back writes and queued helper signals on failure, and commits on success.
+      final blockedKey = GlobalKey<BlockedActionProbeState>();
+      final blockedNotes = <String>[];
+      var allowBlocked = false;
+      Widget blockedHost() => Directionality(
+        textDirection: TextDirection.ltr,
+        child: BlockedActionProbe(
+          key: blockedKey,
+          allow: allowBlocked,
+          onNoted: (tag) =>
+              blockedNotes.add('$tag:${blockedKey.currentState!.handle.label}'),
+        ),
+      );
+      await tester.pumpWidget(blockedHost());
+      expect(
+        blockedKey.currentState!.handle.step('done'),
+        isA<ActionFailed>().having((e) => e.reason, 'reason', 'helper-blocked'),
+      );
+      expect(blockedKey.currentState!.handle.label, 'start');
+      expect(blockedNotes, isEmpty);
+
+      allowBlocked = true;
+      await tester.pumpWidget(blockedHost());
+      expect(blockedKey.currentState!.handle.step('done').status, 'committed');
+      expect(blockedKey.currentState!.handle.label, 'done');
+      expect(blockedNotes, ['done:done']);
+    },
+  );
+
+  testWidgets(
+    'owned tasks enforce serial and parallel policies, cancellation, rollback on failure, and disposal guards',
+    (tester) async {
+      resetKeyedItemLoader();
+      final zone = POLICY_ZONE.createProvider('left');
+      final policyKey = GlobalKey<PolicyReaderState>();
+
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: POLICY_ZONE.provide(
+            provider: zone,
+            child: PolicyReader(key: policyKey),
+          ),
+        ),
+      );
+      final handle = policyKey.currentState!.handle;
+
+      // Serial policy: queueing A and B starts only A until A settles.
+      final compA = enqueueKeyedItem('A');
+      final compB = enqueueKeyedItem('B');
+      expect(handle.queue('A').status, 'committed');
+      expect(handle.queue('B').status, 'committed');
+      expect(keyedItemCalls, ['A']);
+
+      compA.complete('alpha');
+      await tester.pump();
+      expect(handle.orderedLog, 'A@left>left=alpha;');
+      expect(keyedItemCalls, ['A', 'B']);
+
+      // Context updates while B is awaiting are observed when B resumes.
+      zone.publish('right');
+      compB.complete('beta');
+      await tester.pump();
+      expect(handle.orderedLog, 'A@left>left=alpha;B@left>right=beta;');
+
+      // RestartOrdered cancels C and starts D immediately; late completion of C is dropped.
+      final compC = enqueueKeyedItem('C');
+      final compD = enqueueKeyedItem('D');
+      expect(handle.queue('C').status, 'committed');
+      expect(handle.restartOrdered('D').status, 'committed');
+      expect(keyedItemCalls, ['A', 'B', 'C', 'D']);
+      compC.complete('stale-c');
+      await tester.pump();
+      expect(handle.orderedLog, 'A@left>left=alpha;B@left>right=beta;');
+      compD.complete('delta');
+      await tester.pump();
+      expect(
+        handle.orderedLog,
+        'A@left>left=alpha;B@left>right=beta;D@right>right=delta;',
+      );
+
+      // Parallel policy: P1 and P2 both start immediately and commit in completion order.
+      final compP1 = enqueueKeyedItem('P1');
+      final compP2 = enqueueKeyedItem('P2');
+      expect(handle.submit('P1').status, 'committed');
+      expect(handle.submit('P2').status, 'committed');
+      expect(keyedItemCalls.sublist(4), ['P1', 'P2']);
+      compP2.complete('two');
+      await tester.pump();
+      expect(handle.parallelLog, 'P2@right>right=two;');
+      compP1.complete('one');
+      await tester.pump();
+      expect(handle.parallelLog, 'P2@right>right=two;P1@right>right=one;');
+
+      // FailureReader (`resumedFailure`): failed start/cancel do nothing; failed resume rolls back and advances queue.
+      resetKeyedItemLoader();
+      final docProvider = EXPECTED_DOCUMENT.createProvider('doc-v1');
+      final failureKey = GlobalKey<FailureReaderState>();
+      final startSnapshots = <String>[];
+      onKeyedItemStart = (id) {
+        startSnapshots.add('$id:${failureKey.currentState!.handle.stage}');
+      };
+
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: EXPECTED_DOCUMENT.provide(
+            provider: docProvider,
+            child: FailureReader(key: failureKey),
+          ),
+        ),
+      );
+      final fh = failureKey.currentState!.handle;
+      expect(fh.startAndFail('never'), isA<ActionFailed>());
+      expect(keyedItemCalls, isEmpty);
+
+      final doc1 = enqueueKeyedItem('req1');
+      final doc2 = enqueueKeyedItem('req2');
+      expect(fh.begin('req1').status, 'committed');
+      expect(fh.begin('req2').status, 'committed');
+      expect(startSnapshots, ['req1:checking@doc-v1']);
+      expect(fh.cancelAndFail(), isA<ActionFailed>());
+
+      // Change expected document before req1 resolves -> resume segment writes then fails, rolling back to checking@doc-v1!
+      docProvider.publish('body-2');
+      doc1.complete('body-1');
+      await tester.pump();
+      final taskErr = tester.takeException();
+      expect(
+        taskErr,
+        isA<TaskActionFailure>().having(
+          (e) => e.reason,
+          'reason',
+          'document-changed',
+        ),
+      );
+      // And req2 automatically advanced after req1 failed!
+      expect(keyedItemCalls, ['req1', 'req2']);
+      expect(fh.accepted, 0.0);
+      expect(fh.stage, 'checking@body-2');
+
+      doc2.complete('body-2');
+      await tester.pump();
+      expect(fh.stage, 'body-2');
+      expect(fh.accepted, 1.0);
+    },
+  );
+
+  testWidgets(
+    'keyed ChildView task lifetimes survive reordering and AsyncTabsOwner integrates Context, ChildView, and latest tasks',
+    (tester) async {
+      resetKeyedItemLoader();
+      final compA = enqueueKeyedItem('A');
+      final compB = enqueueKeyedItem('B');
+      var itemZone = ITEM_ZONE.createProvider('z1');
+      final replacementZone = ITEM_ZONE.createProvider('z1');
+      var firstKey = 'A';
+      var secondKey = 'B';
+
+      Widget keyedHost() => Directionality(
+        textDirection: TextDirection.ltr,
+        child: ITEM_ZONE.provide(
+          provider: itemZone,
+          child: KeyedTaskOwner(first: firstKey, second: secondKey),
+        ),
+      );
+
+      await tester.pumpWidget(keyedHost());
+      expect(keyedItemCalls, ['A', 'B']);
+      final statesBefore = tester
+          .stateList<KeyedTaskItemState>(find.byType(KeyedTaskItem))
+          .toList();
+
+      // Reorder [A, B] -> [B, A], swap provider instance with equal initial value, then publish 'z2' before futures settle!
+      firstKey = 'B';
+      secondKey = 'A';
+      itemZone = replacementZone;
+      await tester.pumpWidget(keyedHost());
+      replacementZone.publish('z2');
+
+      final statesReordered = tester
+          .stateList<KeyedTaskItemState>(find.byType(KeyedTaskItem))
+          .toList();
+      expect(identical(statesReordered[0], statesBefore[1]), isTrue);
+      expect(identical(statesReordered[1], statesBefore[0]), isTrue);
+      expect(keyedItemCalls, ['A', 'B']);
+
+      compA.complete('resA');
+      compB.complete('resB');
+      await tester.pump();
+      final itemTexts = tester
+          .widgetList<Text>(find.byType(Text))
+          .map((t) => t.data)
+          .toList();
+      expect(itemTexts, ['B:z1/z2/resB@z1>z2', 'A:z1/z2/resA@z1>z2']);
+
+      // Replace 'A' with 'C'; dispose retires any in-flight task cleanly.
+      final compC = enqueueKeyedItem('C');
+      secondKey = 'C';
+      await tester.pumpWidget(keyedHost());
+      expect(keyedItemCalls, ['A', 'B', 'C']);
+      compC.complete('resC');
+      await tester.pump();
+
+      // End-to-end AsyncTabsOwner + AsyncTabPanel (`context-owned-async-tabs.proto.ts.txt`).
+      resetTabLoader();
+      final tabsKey = GlobalKey<AsyncTabsOwnerState>();
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: AsyncTabsOwner(key: tabsKey, defaultValue: 'alpha'),
+        ),
+      );
+
+      final owner = tabsKey.currentState!.handle;
+      final panelState = tester.state<AsyncTabPanelState>(
+        find.byType(AsyncTabPanel),
+      );
+      final panel = panelState.handle;
+
+      // onCreated(reload) ran automatically, setting Loading and starting loadTab('alpha').
+      expect(tabLoadCalls, ['alpha']);
+      expect(panel.label, 'Loading');
+      expect(
+        tester.widgetList<Text>(find.byType(Text)).map((t) => t.data).toList(),
+        ['alpha', 'Loading'],
+      );
+
+      // `latest` supersession: reloading again supersedes the first in-flight request.
+      final firstAlpha = pendingTabLoads.removeFirst();
+      expect(panel.reload().status, 'committed');
+      final secondAlpha = pendingTabLoads.removeFirst();
+      expect(tabLoadCalls, ['alpha', 'alpha']);
+
+      firstAlpha.complete(
+        const AsyncTabsOwnerData12_ok(
+          AsyncTabsOwnerData0(value: 'Stale first'),
+        ),
+      );
+      await tester.pump();
+      expect(panel.label, 'Loading');
+
+      secondAlpha.complete(
+        const AsyncTabsOwnerData12_ok(
+          AsyncTabsOwnerData0(value: 'Alpha content'),
+        ),
+      );
+      await tester.pump();
+      expect(panel.label, 'Alpha content');
+
+      // Explicit Context staleness policy: owner selects 'beta' while 'alpha' reload is in flight.
+      expect(panel.reload().status, 'committed');
+      final staleAlpha = pendingTabLoads.removeFirst();
+      expect(owner.select('beta').status, 'committed');
+      await tester.pump();
+      staleAlpha.complete(
+        const AsyncTabsOwnerData12_ok(
+          AsyncTabsOwnerData0(value: 'Old alpha content'),
+        ),
+      );
+      await tester.pump();
+      expect(panel.label, 'Selection changed; reload requested content');
+
+      // Business error payload (`Result.err`) commits typed failed state.
+      expect(panel.reload().status, 'committed');
+      final betaErr = pendingTabLoads.removeFirst();
+      betaErr.complete(
+        const AsyncTabsOwnerData12_err(
+          AsyncTabsOwnerData11(
+            error: AsyncTabsOwnerData3(
+              kind: 'unavailable',
+              message: 'Tab unavailable',
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(panel.label, 'Tab unavailable');
+
+      // Explicit cancellation drops in-flight completion.
+      expect(panel.reload().status, 'committed');
+      final cancelledReq = pendingTabLoads.removeFirst();
+      expect(panel.cancel().status, 'committed');
+      await tester.pump();
+      expect(panel.label, 'Cancelled');
+      cancelledReq.complete(
+        const AsyncTabsOwnerData12_ok(
+          AsyncTabsOwnerData0(value: 'Should not arrive'),
+        ),
+      );
+      await tester.pump();
+      expect(panel.label, 'Cancelled');
+
+      // Unmount guard: pending Future resolving after State.dispose() never touches unmounted State.
+      expect(panel.reload().status, 'committed');
+      final unmountedReq = pendingTabLoads.removeFirst();
+      await tester.pumpWidget(const SizedBox.shrink());
+      unmountedReq.complete(
+        const AsyncTabsOwnerData12_ok(
+          AsyncTabsOwnerData0(value: 'After dispose'),
+        ),
+      );
+      await tester.pump();
+      expect(panel.reload().status, 'disposed');
+      expect(() => panel.label, throwsStateError);
+    },
+  );
 }
