@@ -265,25 +265,40 @@ describe('#1488 E native Search controller retirement', () => {
           expect(initial.scopeListeners).toHaveLength(2);
           if (state !== 'unstarted') {
             await page.evaluate(() => (window as any).__searchDisposal.open());
-            // Retain the last observed snapshot, so a wait that never reaches
-            // the dialog records what the page actually held.
+            // The Dialog materializes lazily: theme-read batch, then the
+            // family prototype modules over the dev server, then a paint. The
+            // 1000ms default is Vitest's, not a product budget; runs
+            // 47316542163, 47344815311 and 47373557039 each reached
+            // dialogCalls=1 with no candidate, no page error and no settled
+            // scope inside 1s. Retain the last observed snapshot, so a wait
+            // that never reaches the dialog records what the page held.
+            const openedAt = Date.now();
             let latest: unknown;
             try {
               await expect
-                .poll(async () => {
-                  latest = await observe(page);
-                  return (latest as { dialogs: unknown[] }).dialogs.length;
-                })
+                .poll(
+                  async () => {
+                    latest = await observe(page);
+                    return (latest as { dialogs: unknown[] }).dialogs.length;
+                  },
+                  { timeout: 10_000 }
+                )
                 .toBe(1);
             } catch (error) {
               observations.push({
                 step: 'open-wait-failed',
+                waitedMs: Date.now() - openedAt,
                 error: String(error),
                 state: latest,
                 pageErrors,
               });
               throw error;
             }
+            observations.push({
+              step: 'open',
+              waitedMs: Date.now() - openedAt,
+              state: latest,
+            });
             if (state === 'active')
               await expect.poll(async () => (await observe(page)).panelEntered).toBe(true);
           }
