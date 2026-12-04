@@ -2,13 +2,15 @@
 
 ## Decision
 
-Proto UI ships an application layer, package `@proto.ui/app` with the command `pui`. It takes a project from Prototype sources to a running host application and leaves the Component-level protocol as it is. The first step is one manifest, build and watch for every compiler target.
+In 0.4 Proto is a compiler-first meta-language for Components and Smart Blocks, reusable compositions of Components. `@proto.ui/app` orchestrates their build through one manifest and the `pui` command. The decision stays draft until Shenko and Verdant migrate their units to the manifest and run the output.
 
 ## Rationale
 
 **Why an application layer at all.** Interaction knowledge that no application uses is not preserved in practice. An application author needs one path from source to a running application, and each consumer builds that path by hand today: a list of compile units and a script that regenerates and checks them.
 
-**Why a separate layer and not a change to the protocol.** The knowledge has to outlive any one framework, this one included. A protocol that depends on its own application framework can only be used through it. Kept apart, the protocol, the Prototype libraries and the Adapters stay usable by other frameworks, and the application layer is one consumer among them.
+**Who owns a conversation list.** A Smart Block declares keyed message rows. The compiler preserves each row's identity as the list changes. The host chooses the screen and route, handles navigation and owns the query and its cache. If the block requests more messages, a typed `declareExtern` names that operation and the manifest binds it to the host loader.
+
+**Why the protocol stays at Component level.** The row owns its interaction channels, and the block composes rows. Other frameworks can use both through Props and Expose. A missing portable behavior extends the shared language and IR before target realization. `pui` writes native components without shipping another UI runtime. [Component boundaries](../../apps/www/src/content/docs/en/whitepaper/3-component-boundary.md) · [Ownership above Components](../../apps/www/src/content/docs/en/whitepaper/7-evolving-within-boundaries.md)
 
 **Why files in the application's tree and not a bundler plugin or a runtime.** A file works for every target, Rust included, and under any bundler. The host's own tools compile it, type-check it and reload it. The project still runs when the tool is removed. A bundler plugin serves the JavaScript hosts only and can be added on top of the files later. A runtime would be the second framework that the compiler's native-output bar forbids.
 
