@@ -1,17 +1,16 @@
-import type { ComponentBody } from '../targets/component-ir.ts';
+import { inputPredicates, type ComponentBody } from '../targets/component-ir.ts';
 import type { BodyFacts } from './analyze.ts';
 import { segmentEntries } from './walk.ts';
 
 /**
- * State an observer outside the component reads through a projection or a
- * provided Context value, directly or through a derivation. The view, a listener
- * and a task read published state after a commit; a projection, or a consumer
- * reading a provided value, can read while a commit is still writing.
+ * Projections, Context consumers and input-deadline predicates can all read
+ * inside a host notification. Publish their shared fields as a single commit.
  */
 export function observedFields(body: ComponentBody, facts: BodyFacts): ReadonlySet<string> {
   const fields = new Set(body.fields.map((field) => field.binding.id));
   const observed = new Set<string>();
-  for (const { fn } of [...body.projections, ...body.provides]) {
+  const readers = [...body.projections, ...body.provides].map(({ fn }) => fn);
+  for (const fn of [...readers, ...inputPredicates(body)]) {
     for (const id of facts.behaviors.get(fn)!.reads) if (fields.has(id)) observed.add(id);
   }
   return observed;

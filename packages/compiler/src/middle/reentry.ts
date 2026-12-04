@@ -18,15 +18,27 @@ function readsHostMembers(type: ValueType, types: readonly DataType[]): boolean 
   return payload === 'tokens' || (data !== undefined && data.kind !== 'text-literal');
 }
 
+/** An external Context getter can raise input during operand evaluation, before publication. */
+export function hostReadEntries(body: ComponentBody, facts: BodyFacts): ReadonlySet<string> {
+  const entries = new Set<string>();
+  if (body.consumes.length) {
+    const contexts = new Set(body.consumes.map(({ binding }) => binding.id));
+    for (const [id, fn] of facts.behaviors) {
+      if ([...fn.reads].some(field => contexts.has(field))) entries.add(id);
+    }
+  }
+  return entries;
+}
+
 export function analyzeReentry(
   body: ComponentBody,
   types: readonly DataType[],
   facts: BodyFacts,
   segments: ReadonlyMap<string, SegmentResolution>,
-  host: FrameworkModel
+  host: FrameworkModel,
+  hostReads = hostReadEntries(body, facts)
 ): ReentryFacts {
   const provided = new Set(body.provides.flatMap(({ fn }) => [...facts.behaviors.get(fn)!.reads]));
-  const contexts = new Set(body.consumes.map(({ binding }) => binding.id));
   // LiveInputs 在每个入口读取整个快照。固定模式校验也可能同步调用宿主的错误报告器。
   const liveCallback = host.liveActionInputs && body.props.some(
     (prop) => prop.controlMode === 'fixed-instance' || readsHostMembers(prop.type, types)
@@ -53,8 +65,7 @@ export function analyzeReentry(
   };
   const mayReenter = new Set<string>();
   for (const [fn, resolution] of segments) {
-    const readsContext = [...facts.behaviors.get(fn)!.reads].some((id) => contexts.has(id));
-    if (resolution.kind === 'blocked' || liveCallback || readsContext || resolution.segment.statements.some(canCallHost)) {
+    if (resolution.kind === 'blocked' || liveCallback || hostReads.has(fn) || resolution.segment.statements.some(canCallHost)) {
       mayReenter.add(fn);
     }
   }

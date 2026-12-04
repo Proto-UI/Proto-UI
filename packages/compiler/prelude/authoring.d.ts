@@ -193,10 +193,52 @@ export interface ExposeDefinition {
   controlled<Value>(prop: PropHandle<Presence<Value>>, request: EventHandle<Value>): void;
 }
 
+export interface PointerFacts {
+  readonly pointerType: 'mouse' | 'touch' | 'pen' | 'unknown';
+  readonly pointerButtons: 'none' | 'active' | 'unknown';
+}
+
+export interface KeyFacts {
+  readonly key: string;
+  readonly code: string;
+  readonly repeat: boolean;
+  readonly altKey: boolean;
+  readonly ctrlKey: boolean;
+  readonly metaKey: boolean;
+  readonly shiftKey: boolean;
+}
+
+type PointerInput = `pointer.${'down' | 'move' | 'up' | 'cancel' | 'enter' | 'leave'}`;
+type KeyInput = 'key.down' | 'key.up';
+type PressInput = `press.${'start' | 'end' | 'cancel' | 'commit'}`;
+type Input = PointerInput | KeyInput | PressInput;
+type FactsOf<E extends Input> = E extends PointerInput ? PointerFacts : KeyFacts;
+type FactArgs<E extends Input> = E extends PressInput ? [] : [facts: FactsOf<E>];
+
+export interface InputReadContext {
+  get<Value>(handle: StateHandle<Value>): ReadValue<Value>;
+}
+
+/** The host evaluates this predicate before returning from the current input callback. */
+export interface InputResponse<E extends Input> {
+  readonly preventDefault: (read: InputReadContext, ...args: FactArgs<E>) => boolean;
+}
+
 export interface EventDefinition {
-  on<Args extends readonly unknown[], Outcome>(
-    eventName: string,
-    action: ActionHandle<Args, Outcome>
+  on<E extends Input, Args extends [] | FactArgs<E>>(
+    eventName: E,
+    action: ActionHandle<Args, void>,
+    response?: InputResponse<E>
+  ): void;
+  /** Unlowered semantic families still reach the target capability diagnostic. */
+  on<const E extends string, Args extends readonly unknown[], Outcome>(
+    eventName: E,
+    action: E extends Input ? never : ActionHandle<Args, Outcome>
+  ): void;
+  onGlobal<E extends PointerInput | KeyInput, Args extends [] | FactArgs<E>>(
+    eventName: E,
+    action: ActionHandle<Args, void>,
+    response?: InputResponse<E>
   ): void;
 }
 

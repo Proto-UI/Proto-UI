@@ -1,3 +1,181 @@
+/** Attach native listeners for exactly one mounted root, including its window. */
+export function bindInputView(attach: (root: HTMLElement, signal: AbortSignal) => void) {
+  let current: Element | null = null;
+  let controller: AbortController | undefined;
+  return (root: Element | null): void => {
+    if (root === current) return;
+    controller?.abort();
+    current = root;
+    if (root) {
+      controller = new AbortController();
+      attach(root as HTMLElement, controller.signal);
+    }
+  };
+}
+
+export function pointerFacts(event: PointerEvent) {
+  let pointerType: 'mouse' | 'touch' | 'pen' | 'unknown' = 'unknown';
+  let pointerButtons: 'none' | 'active' | 'unknown' = 'unknown';
+  try {
+    const type = event.pointerType;
+    if (type === 'mouse' || type === 'touch' || type === 'pen') pointerType = type;
+  } catch {
+    /* This sample has no readable device type. */
+  }
+  try {
+    const buttons = event.buttons;
+    if (Number.isInteger(buttons) && buttons >= 0)
+      pointerButtons = buttons === 0 ? 'none' : 'active';
+  } catch {
+    /* Button state is independent of device type. */
+  }
+  return { pointerType, pointerButtons };
+}
+
+export function keyFacts({ key, code, repeat, altKey, ctrlKey, metaKey, shiftKey }: KeyboardEvent) {
+  return { key, code, repeat, altKey, ctrlKey, metaKey, shiftKey };
+}
+
+type PressPhase = 'start' | 'end' | 'cancel' | 'commit';
+type PressHandlers = Partial<Record<PressPhase, readonly ((sample: Event) => void)[]>>;
+
+/** Track one activation on this root. Observe releases outside it only during a gesture. */
+export function bindPress(
+  root: HTMLElement,
+  signal: AbortSignal,
+  handlers: PressHandlers,
+  enabled: () => boolean = () => true
+): void {
+  const host = root.ownerDocument.defaultView;
+  if (!host) return;
+  let active: { pointer: number } | { key: string } | undefined;
+  let release: AbortController | undefined;
+  let followup: KeyboardEvent | undefined;
+  function markKeyboardDefault(sample: KeyboardEvent): void {
+    if (!sample.isTrusted || !handlers.commit || (sample.key !== ' ' && sample.key !== 'Enter'))
+      return;
+    followup = sample;
+    host!.setTimeout(() => {
+      if (followup === sample) followup = undefined;
+    }, 0);
+  }
+  function deliver(phase: PressPhase, sample: Event): void {
+    for (const handler of handlers[phase] ?? []) {
+      if (signal.aborted) break;
+      try {
+        handler(sample);
+      } catch (error) {
+        reportError(error);
+      }
+    }
+  }
+  function finish(sample: Event, confirmed: boolean): void {
+    if (!active) return;
+    active = undefined;
+    release?.abort();
+    deliver('end', sample);
+    deliver(confirmed && enabled() ? 'commit' : 'cancel', sample);
+  }
+  const cancel = (sample: Event) => finish(sample, false);
+  function begin(): AbortSignal {
+    release = new AbortController();
+    host!.addEventListener('blur', cancel, { signal: release.signal });
+    return release.signal;
+  }
+  // On the root, raw input listeners run before the gesture finishes. Capture only outside releases.
+  function track<K extends 'keyup' | 'pointerup' | 'pointercancel'>(
+    type: K,
+    receive: (e: GlobalEventHandlersEventMap[K]) => void,
+    during: AbortSignal
+  ): void {
+    root.addEventListener(type, receive, { signal: during });
+    host!.addEventListener(
+      type,
+      (e) => {
+        if (!e.composedPath().includes(root)) receive(e);
+      },
+      { signal: during, capture: true }
+    );
+  }
+  signal.addEventListener('abort', () => release?.abort(), { once: true });
+  root.addEventListener(
+    'pointerdown',
+    (sample) => {
+      if (active || sample.button !== 0 || !sample.isPrimary || !enabled()) return;
+      active = { pointer: sample.pointerId };
+      const during = begin();
+      const matching = (event: PointerEvent) =>
+        active && 'pointer' in active && active.pointer === event.pointerId;
+      track(
+        'pointerup',
+        (event) => {
+          if (matching(event)) {
+            let inside = event.composedPath().includes(root);
+            if (inside && event.isTrusted && root.hasPointerCapture(event.pointerId)) {
+              const tree = root.getRootNode() as Document | ShadowRoot;
+              const hit = tree.elementFromPoint(event.clientX, event.clientY);
+              inside = root.contains(hit);
+            }
+            finish(event, inside);
+          }
+        },
+        during
+      );
+      const lost = (event: PointerEvent) => {
+        if (matching(event)) cancel(event);
+      };
+      track('pointercancel', lost, during);
+      root.addEventListener('lostpointercapture', lost, { signal: during });
+      deliver('start', sample);
+    },
+    { signal }
+  );
+  root.addEventListener(
+    'keydown',
+    (sample) => {
+      markKeyboardDefault(sample);
+      if (sample.key === 'Escape') {
+        cancel(sample);
+        return;
+      }
+      if (active || sample.repeat || (sample.key !== ' ' && sample.key !== 'Enter') || !enabled())
+        return;
+      active = { key: sample.key };
+      const during = begin();
+      track(
+        'keyup',
+        (event) => {
+          if (active && 'key' in active && event.key === active.key)
+            finish(event, event.composedPath().includes(root));
+        },
+        during
+      );
+      root.addEventListener(
+        'focusout',
+        (event) => {
+          if (!root.contains(event.relatedTarget as Node | null)) cancel(event);
+        },
+        { signal: during }
+      );
+      deliver('start', sample);
+    },
+    { signal }
+  );
+  // A direct activation (including accessibility input) has no preceding press.
+  // Trusted keyboard clicks can arrive on either side of keyup, depending on the key.
+  if (handlers.commit) {
+    root.addEventListener('keyup', markKeyboardDefault, { signal });
+    root.addEventListener(
+      'click',
+      (event) => {
+        if (event.detail === 0 && !(event.isTrusted && followup) && enabled())
+          deliver('commit', event);
+      },
+      { signal }
+    );
+  }
+}
+
 /** Every child element a generated parent composed. Input inside one belongs to it. */
 const composed = new WeakSet<Element>();
 

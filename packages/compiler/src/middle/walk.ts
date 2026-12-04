@@ -9,6 +9,7 @@ import type {
   Terminator,
   Value,
 } from '../targets/component-ir.ts';
+import { inputPredicates } from '../targets/component-ir.ts';
 import { viewBindings } from '../targets/view.ts';
 
 /** The semantic IR is JSON data. Passes share these traversals instead of each
@@ -334,6 +335,7 @@ export function reachedBehaviors(body: ComponentBody): Set<string> {
     ...body.provides.map((item) => item.fn),
     ...body.created,
     ...(body.connections ?? []).map((connection) => connection.fn),
+    ...inputPredicates(body),
     ...body.tasks.map((task) => task.fn),
   ]);
   for (const key of reached) {

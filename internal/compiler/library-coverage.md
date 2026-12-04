@@ -17,10 +17,10 @@ The protocol contracts own Component behavior. The [authoring contract](../../sp
 | Base surface | Governing criterion or contract | Current 0.4 support |
 | --- | --- | --- |
 | `press.commit` | `C-EVENT-TYPE-0002` | Button root activation |
-| Six root `pointer.*` connections | `C-EVENT-TYPE-0003`, `C-EVENT-0003`, `C-EVENT-0005` | Ordered on all four Web targets. GPUI and the probes refuse them. |
-| Pointer facts and global key events | `C-EVENT-TYPE-0003`, `C-EVENT-0003-B` | Missing typed payloads and global registration |
-| `press.start`, `press.end`, `press.cancel` | `C-EVENT-TYPE-0002` | Missing host press lifecycle |
-| Space default-action prevention | `HC-DEFAULT-ACTION-0001`, `EFFECTS`, `REENTRY` | Missing event-scoped response |
+| Six `pointer.*` connections | `C-EVENT-TYPE-0003`, `C-EVENT-0005` | Four Web targets normalize device and buttons per sample at root or global scope. |
+| `key.down`, `key.up` | `C-EVENT-TYPE-0002`, `C-EVENT-0003-B` | Root and global listeners carry key, code, repeat and modifiers for the mounted view. |
+| `press.start`, `press.end`, `press.cancel` | `C-EVENT-TYPE-0002` | Four Web targets track pointer and keyboard activation through release or cancellation. |
+| Space default-action prevention | `HC-DEFAULT-ACTION-0001`, `EFFECTS`, `REENTRY` | `preventDefault(read, facts)` reads committed state during the native callback. Nested state actions wait for the interrupted segment. |
 | `props.watch`, view unmount cleanup | `C-PROPS-0002`, `C-LIFECYCLE-0002`, `C-LIFECYCLE-0006` | Pure `def.derive` and creation actions exist. Change observers and view-epoch connections remain. |
 | `run.props.isProvided('active')` | `C-PROPS-0004`, `CONTROLLED` | Optional presence and `fixed-instance` work. Dynamic ownership remains. |
 | `asFocusable`, exposed `focusSelf` | `C-FOCUS-0001`, `C-EXPOSE-0007` | Public actions exist. Host focus facts and commands remain. |

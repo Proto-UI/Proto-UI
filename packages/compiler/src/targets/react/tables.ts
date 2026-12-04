@@ -12,7 +12,10 @@ import {
 } from '../typescript/ast.ts';
 import type { TsHost, TsUnit } from '../typescript/unit.ts';
 
+import { INPUT_SUPPORT } from '../typescript/events.ts';
+
 const modules = {
+  '@proto.ui/compiler/support/elements': INPUT_SUPPORT,
   react: [
     'CSSProperties',
     'Ref',
@@ -89,6 +92,7 @@ const hostLocals = [
   '$lease',
   '$store',
   '$ref',
+  '$bindInputs',
   '$handle',
   '$before',
   '$after',

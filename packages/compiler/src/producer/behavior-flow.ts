@@ -393,24 +393,24 @@ export class BehaviorFlow {
   }
 
   choose(
-    node: ts.ConditionalExpression,
+    node: ts.Expression,
     condition: Condition,
-    arm: (expression: ts.Expression) => Operand
+    arm: (taken: boolean) => Operand
   ): Operand {
     const [yes, no] = this.fork(node, condition);
     this.current = yes;
-    const left = arm(node.whenTrue);
+    const left = arm(true);
     const leftValue = this.value(left);
     const leftExit = this.current;
     this.current = no;
-    const right = arm(node.whenFalse);
-    requireDomain(this.source, node.whenFalse, right.type, left.type);
+    const right = arm(false);
+    requireDomain(this.source, node, right.type, left.type);
     const rightValue = this.value(right);
     const join = this.join(node, 'result', leftExit, this.current);
     const binding = this.binding(node, 'result-value', 'result', left.type);
     join.params.push(binding);
-    this.jump(leftExit, join, node.whenTrue, [leftValue]);
-    this.jump(this.current, join, node.whenFalse, [rightValue]);
+    this.jump(leftExit, join, node, [leftValue]);
+    this.jump(this.current, join, node, [rightValue]);
     this.current = join;
     return { type: binding.type, slot: { block: join, binding } };
   }

@@ -21,7 +21,7 @@ import {
   typeRef,
 } from '../typescript/ast.ts';
 import { emitValueBehavior, invoke, type Environment } from '../typescript/behavior.ts';
-import { DOM_POINTER_EVENTS, rootConnections } from '../typescript/events.ts';
+import { INPUT_SUPPORT, inputView } from '../typescript/events.ts';
 import { hostEvent, type SegmentTarget } from '../typescript/module.ts';
 import {
   nativeTaskDeclarations,
@@ -57,6 +57,7 @@ const HOST: TsHost = {
   label: 'Vue',
   modules: {
     vue: ['CreateElement', 'PropType', 'VNode', 'VueConstructor'],
+    '@proto.ui/compiler/support/elements': INPUT_SUPPORT,
     '@proto.ui/compiler/support/context': ['missingProvider'],
     '@proto.ui/compiler/support/actions': [
       'ActionDispatch',
@@ -201,6 +202,7 @@ export interface OptionsPlan {
   readonly owner: string;
   readonly tasks: string;
   readonly viewActive?: string;
+  readonly bindInputs?: string;
 }
 
 function planOptions(
@@ -245,11 +247,8 @@ function planOptions(
     consumed,
     owner: names.take('owner'),
     tasks: names.take('taskGroups'),
-    viewActive:
-      program.viewBindings.some((binding) => binding.role === 'activate') ||
-      program.ir.connections?.length
-        ? names.take('viewActive')
-        : undefined,
+    viewActive: program.viewBindings.some(binding => binding.role === 'activate') ? names.take('viewActive') : undefined,
+    bindInputs: ir.connections?.length ? names.take('bindInputs') : undefined,
     cells: planCells(program, grouped, names),
   };
 }
@@ -440,41 +439,6 @@ function view(plan: OptionsPlan, element: ElementView, environment: Environment)
       f.createReturnStatement()
     );
     on.push(property('click', arrow([], block([viewGuard, ...body]))));
-  }
-  if (element === program.ir.view) {
-    // One listener runs every registration, behind the click handler's guards.
-    for (const [event, fns] of rootConnections(program.ir)) {
-      const outcomes = fns.map((fn) => call(member(self(), plan.members.get(fn)!)));
-      on.push(
-        property(
-          DOM_POINTER_EVENTS[event],
-          arrow(
-            [],
-            block([
-              f.createIfStatement(
-                f.createPrefixUnaryExpression(
-                  ts.SyntaxKind.ExclamationToken,
-                  member(self(), plan.viewActive!)
-                ),
-                f.createReturnStatement()
-              ),
-              f.createIfStatement(
-                f.createPrefixUnaryExpression(
-                  ts.SyntaxKind.ExclamationToken,
-                  call(member(member(self(), plan.owner), 'active'))
-                ),
-                f.createReturnStatement()
-              ),
-              statement(
-                outcomes.length === 1
-                  ? call(program.use('observeNativeAction'), outcomes[0]!)
-                  : call(program.use('observeNativeActions'), ...outcomes)
-              ),
-            ])
-          )
-        )
-      );
-    }
   }
   if (on.length) data.push(property('on', object(on)));
   const children = element.children.map((child) => {
@@ -673,15 +637,22 @@ function component(plan: OptionsPlan): ts.Statement[] {
     ]);
     held.push(property(plan.tasks, f.createAsExpression(id('undefined'), taskSlot)));
   }
-  if (plan.viewActive !== undefined) {
-    held.push(property(plan.viewActive, f.createTrue()));
-    const active = member(self(), plan.viewActive);
-    options.push(
-      method('activated', [], undefined, [statement(f.createAssignment(active, f.createTrue()))])
-    );
-    options.push(
-      method('deactivated', [], undefined, [statement(f.createAssignment(active, f.createFalse()))])
-    );
+  const binder = plan.bindInputs && member(self(), plan.bindInputs);
+  const bindRoot = (root: ts.Expression) => binder ? [statement(f.createCallChain(binder,
+    f.createToken(ts.SyntaxKind.QuestionDotToken), undefined, [root]))] : [];
+  if (plan.bindInputs) {
+    const type = typeRef('ReturnType', f.createTypeQueryNode(program.use('bindInputView')));
+    held.push(property(plan.bindInputs, f.createAsExpression(id('undefined'),
+      f.createUnionTypeNode([type, f.createKeywordTypeNode(ts.SyntaxKind.UndefinedKeyword)]))));
+  }
+  if (plan.viewActive) held.push(property(plan.viewActive, f.createTrue()));
+  if (binder || plan.viewActive) {
+    for (const [hook, active] of [['activated', true], ['deactivated', false]] as const) {
+      options.push(method(hook, [], undefined, [
+        ...(plan.viewActive ? [statement(f.createAssignment(member(self(), plan.viewActive), active ? f.createTrue() : f.createFalse()))] : []),
+        ...bindRoot(active ? member(self(), '$el') : f.createNull()),
+      ]));
+    }
   }
   data.push(f.createReturnStatement(object(held)));
   options.push(method('data', [], undefined, data));
@@ -751,16 +722,15 @@ function component(plan: OptionsPlan): ts.Statement[] {
     );
   }
   if (methods.length) options.push(property('methods', object(methods)));
-  if (ir.created.length) {
-    const created = ir.created.map((fn) =>
-      statement(
-        call(program.use('observeNativeAction'), call(member(self(), plan.members.get(fn)!)))
-      )
-    );
-    options.push(method('mounted', [], undefined, created));
+  if (binder || ir.created.length) {
+    const activate = binder ? [statement(f.createAssignment(binder, inputView(program, environment,
+      (fn, args) => call(member(self(), plan.members.get(fn)!), ...args), leaseRead(plan)))), ...bindRoot(member(self(), '$el'))] : [];
+    options.push(method('mounted', [], undefined, [...activate, ...ir.created.map(fn =>
+      statement(call(program.use('observeNativeAction'), call(member(self(), plan.members.get(fn)!)))))]));
   }
   options.push(
     method('beforeDestroy', [], undefined, [
+      ...bindRoot(f.createNull()),
       statement(call(member(member(self(), plan.owner), 'release'))),
       ...retireNativeTasks(program, f.createNonNullExpression(member(self(), plan.tasks))),
     ])

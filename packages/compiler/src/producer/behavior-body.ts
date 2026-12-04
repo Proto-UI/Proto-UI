@@ -634,8 +634,8 @@ export class BehaviorBody {
     if (ts.isCallExpression(node)) return this.call(node, false)!;
     if (ts.isObjectLiteralExpression(node)) return this.record(node, expected);
     if (ts.isConditionalExpression(node)) {
-      return this.flow.choose(node, this.condition(node.condition), (arm) =>
-        this.expression(arm, expected)
+      return this.flow.choose(node, this.condition(node.condition), (taken) =>
+        this.expression(taken ? node.whenTrue : node.whenFalse, expected)
       );
     }
     if (
@@ -908,6 +908,12 @@ export class BehaviorBody {
   private binary(node: ts.BinaryExpression): Operand {
     const operator = node.operatorToken.kind;
     if (isAssignmentOperator(operator)) this.checkWrite(node);
+    if (operator === ts.SyntaxKind.AmpersandAmpersandToken || operator === ts.SyntaxKind.BarBarToken) {
+      const and = operator === ts.SyntaxKind.AmpersandAmpersandToken;
+      return this.flow.choose(node, this.condition(node.left), taken => taken === and
+        ? this.expression(node.right, 'bool')
+        : { type: 'bool', value: { kind: 'bool', value: taken } });
+    }
     const inequality =
       operator === ts.SyntaxKind.ExclamationEqualsEqualsToken ||
       operator === ts.SyntaxKind.ExclamationEqualsToken;
@@ -1158,7 +1164,7 @@ export class BehaviorBody {
       const key = ts.isPropertyAccessExpression(callee)
         ? callee.name.text
         : (callee.argumentExpression as ts.StringLiteralLike).text;
-      if (key === 'get' && this.source.method(node, 'ReadContext', key)) {
+      if (key === 'get' && (this.source.method(node, 'ReadContext', key) || this.source.method(node, 'InputReadContext', key))) {
         requireArity(this.source, node, 1);
         const argument = unparenthesize(node.arguments[0]!);
         const ref = this.owned(argument);

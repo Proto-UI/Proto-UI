@@ -1,41 +1,160 @@
-import type { ComponentBody, ElementView, PointerEventType } from '../component-ir.ts';
+import ts from 'typescript';
+import type { ComponentBody, ElementView, EventConnection } from '../component-ir.ts';
 import { reject } from '../validation/diagnostic.ts';
+import {
+  arrow,
+  atSource,
+  block,
+  call,
+  constDecl,
+  f,
+  id,
+  member,
+  object,
+  param,
+  property,
+  str,
+} from './ast.ts';
+import { invoke, type Environment } from './behavior.ts';
+import type { TsProgram } from './program.ts';
 
-/** The DOM event a pointer medium event reads. Every Web host maps them one to one. */
-export const DOM_POINTER_EVENTS: Readonly<Record<PointerEventType, string>> = {
-  'pointer.down': 'pointerdown',
-  'pointer.move': 'pointermove',
-  'pointer.up': 'pointerup',
-  'pointer.cancel': 'pointercancel',
-  'pointer.enter': 'pointerenter',
-  'pointer.leave': 'pointerleave',
-};
+export const INPUT_SUPPORT = ['bindInputView', 'bindPress', 'keyFacts', 'pointerFacts'];
 
 function composesChild(view: ElementView): boolean {
-  return view.children.some(child => child.kind === 'child' || (child.kind === 'element' && composesChild(child)));
+  return view.children.some(
+    (child) => child.kind === 'child' || (child.kind === 'element' && composesChild(child))
+  );
 }
 
-/**
- * The Adapter routes `pointer.down` only to the root that owns the input
- * (`C-EVENT-0003-E`): a press on a composed child does not reach its parent's
- * connection. A native listener on the parent's root hears it too, so a body
- * that composes a child refuses the connection until ownership is lowered.
- */
-export function requireOwnedPointerDown(target: string, body: ComponentBody): void {
-  const connection = body.connections?.find(({ event }) => event === 'pointer.down');
+export function requireOwnedRootInput(target: string, body: ComponentBody): void {
+  const connection = body.connections?.find(
+    ({ event, scope }) =>
+      !scope && (event === 'pointer.down' || event.startsWith('key.') || event.startsWith('press.'))
+  );
   if (connection && composesChild(body.view)) {
-    reject('host-lowering', connection.source, `The ${target} target does not lower ${JSON.stringify(body.name)} yet: it connects pointer.down on a root that composes a child component, which would also hear the child's presses.`, [body.id]);
+    reject(
+      'host-lowering',
+      connection.source,
+      `The ${target} target does not lower ${JSON.stringify(body.name)} yet: it connects ${connection.event} on a root that composes a child component, which would also hear the child's input.`,
+      [body.id]
+    );
   }
 }
 
-/** The root's connections by event: events in the order they were first
- * registered, and each event's actions in registration order. */
-export function rootConnections(body: ComponentBody): ReadonlyMap<PointerEventType, readonly string[]> {
-  const grouped = new Map<PointerEventType, string[]>();
-  for (const { event, fn } of body.connections ?? []) {
-    const actions = grouped.get(event);
-    if (actions) actions.push(fn);
-    else grouped.set(event, [fn]);
+export type InputDispatch = (fn: string, args: ts.Expression[]) => ts.Expression;
+
+/** Emit native listeners with compiled action calls. Only the gesture lifecycle needs a host primitive. */
+export function inputView(
+  program: TsProgram,
+  env: Environment,
+  dispatch: InputDispatch,
+  readInputs: ts.Expression
+): ts.Expression {
+  const names = program.names.scope();
+  const root = id(names.take('root'));
+  const signal = id(names.take('signal'));
+  const event = id(names.take('sample'));
+  const facts = id(names.take('facts'));
+  const stopped = () => f.createIfStatement(member(signal, 'aborted'), f.createReturnStatement());
+  function listener(connection: EventConnection): ts.ArrowFunction {
+    const body: ts.Statement[] = [];
+    const predicate = connection.response && program.functions.get(connection.response.when);
+    const snapshot = new Map<string, ts.Identifier>();
+    for (const dep of predicate?.captures ?? []) {
+      const held = id(names.take(program.binding(dep).name));
+      snapshot.set(dep, held);
+      body.push(constDecl(held.text, env.read(dep)));
+    }
+    if (connection.payload) {
+      const read = connection.event.startsWith('key.') ? 'keyFacts' : 'pointerFacts';
+      body.push(constDecl(facts.text, call(program.use(read), event)), stopped());
+    }
+    if (predicate) {
+      const when = invoke(predicate, predicate.fn.params.length ? [facts] : [], {
+        read: (dep) => snapshot.get(dep)!,
+      });
+      body.push(
+        f.createIfStatement(
+          f.createLogicalAnd(when, member(event, 'cancelable')),
+          f.createExpressionStatement(call(member(event, 'preventDefault')))
+        ),
+        stopped()
+      );
+    }
+    const args = program.functions.get(connection.fn)!.fn.params.length ? [facts] : [];
+    body.push(
+      f.createExpressionStatement(
+        call(program.use('observeNativeAction'), dispatch(connection.fn, args))
+      )
+    );
+    return atSource(
+      arrow(connection.payload || predicate ? [param(event.text)] : [], block(body)),
+      connection.source
+    );
   }
-  return grouped;
+  const bind: ts.Statement[] = [];
+  const presses = new Map<string, ts.Expression[]>();
+  for (const connection of program.ir.connections ?? []) {
+    const handler = listener(connection);
+    if (connection.event.startsWith('press.')) {
+      const phase = connection.event.slice('press.'.length);
+      const callbacks = presses.get(phase) ?? [];
+      callbacks.push(handler);
+      presses.set(phase, callbacks);
+      continue;
+    }
+    const global = connection.scope === 'global';
+    const target = global ? member(member(root, 'ownerDocument'), 'defaultView') : root;
+    const options = [
+      signal.text === 'signal'
+        ? f.createShorthandPropertyAssignment(signal)
+        : property('signal', signal),
+    ];
+    const capture =
+      global && (connection.event === 'pointer.enter' || connection.event === 'pointer.leave');
+    const args = [
+      str(connection.event.replace('.', '')),
+      handler,
+      object([...options, ...(capture ? [property('capture', f.createTrue())] : [])]),
+    ];
+    const subscribe = global
+      ? f.createCallChain(
+          f.createPropertyAccessChain(
+            target,
+            f.createToken(ts.SyntaxKind.QuestionDotToken),
+            'addEventListener'
+          ),
+          undefined,
+          undefined,
+          args
+        )
+      : call(member(target, 'addEventListener'), ...args);
+    bind.push(f.createExpressionStatement(subscribe));
+  }
+  if (presses.size) {
+    const disabled = program.ir.view.disabled && program.functions.get(program.ir.view.disabled);
+    const enabled =
+      disabled &&
+      arrow(
+        [],
+        block([
+          ...(disabled.inputs ? [constDecl('$inputs', readInputs)] : []),
+          f.createReturnStatement(f.createLogicalNot(invoke(disabled, [], env))),
+        ])
+      );
+    const callbacks = object(
+      [...presses].map(([phase, entries]) =>
+        property(phase, f.createArrayLiteralExpression(entries))
+      )
+    );
+    bind.push(
+      f.createExpressionStatement(
+        call(program.use('bindPress'), root, signal, callbacks, ...(enabled ? [enabled] : []))
+      )
+    );
+  }
+  return call(
+    program.use('bindInputView'),
+    arrow([param(root.text), param(signal.text)], block(bind))
+  );
 }

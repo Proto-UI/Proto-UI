@@ -258,12 +258,28 @@ export const POINTER_EVENTS = [
 ] as const;
 export type PointerEventType = (typeof POINTER_EVENTS)[number];
 
-/** An action the root interaction target starts when a semantic event arrives.
- * The event is a contract event, never a host event name. */
+export const KEY_EVENTS = ['key.down', 'key.up'] as const;
+export const PRESS_EVENTS = ['press.start', 'press.end', 'press.cancel', 'press.commit'] as const;
+export const INPUT_EVENTS = [...POINTER_EVENTS, ...KEY_EVENTS, ...PRESS_EVENTS] as const;
+export type InputEventType = (typeof INPUT_EVENTS)[number];
+
+/** The event selects the value domain. Records carry the normalized facts into behaviors. */
+export function inputFields(event: InputEventType): Readonly<Record<string, ScalarType>> | undefined {
+  if (event.startsWith('pointer.')) return { pointerType: 'text', pointerButtons: 'text' };
+  if (event.startsWith('key.')) return {
+    key: 'text', code: 'text', repeat: 'bool', altKey: 'bool', ctrlKey: 'bool', metaKey: 'bool', shiftKey: 'bool',
+  };
+  return undefined;
+}
+
 export interface EventConnection {
-  readonly event: PointerEventType;
-  /** A zero-argument action with a unit outcome. */
+  readonly event: InputEventType;
+  readonly scope?: 'global';
+  /** Present when the action or the response accepts the normalized facts record. */
+  readonly payload?: DataRef;
   readonly fn: string;
+  /** A pure boolean predicate over event facts and entry-committed state. */
+  readonly response?: { readonly kind: 'prevent-default'; readonly when: string };
   readonly source: SourceSpan;
 }
 
@@ -294,13 +310,16 @@ export interface ComponentBody {
   readonly behaviors: readonly Behavior[];
   readonly tasks: readonly TaskIR[];
   readonly created: readonly string[];
-  /** Root-scoped connections in registration order; absent means none. One
-   * event may have several, and equal registrations are not merged. Press
-   * completion is still the root element's `activate`. */
+  /** Owned registrations in source order. An omitted scope binds to the root.
+   * A button with only a native activation can use its existing `view.activate`. */
   readonly connections?: readonly EventConnection[];
   readonly projections: readonly NamedBehavior[];
   readonly actions: readonly NamedBehavior[];
   readonly view: ElementView;
+}
+
+export function inputPredicates(body: ComponentBody): string[] {
+  return body.connections?.flatMap(({ response }) => response ? [response.when] : []) ?? [];
 }
 
 export interface ComponentIR extends ComponentBody {

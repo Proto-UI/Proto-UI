@@ -57,6 +57,8 @@ export interface FrameworkModel {
   readonly handle: HandleSurface;
   /** `synchronous`: the host runs a watcher inside the write that reaches it. */
   readonly notification: 'synchronous' | 'deferred';
+  /** A Context subscriber can run inside publication even when rendering is deferred. */
+  readonly synchronousProviders?: boolean;
   /** 动作进入时重新读取宿主输入，读取过程可以调用宿主。 */
   readonly liveActionInputs?: boolean;
 }
@@ -215,6 +217,7 @@ export const TARGETS: Readonly<Record<ProtoTarget, TargetDescription>> = {
       composition: 'slots',
       handle: 'carrier',
       notification: 'deferred',
+      synchronousProviders: true,
       liveActionInputs: true,
     },
     realizations: {

@@ -1,4 +1,5 @@
 import ts from 'typescript';
+import { checkInputResponse } from './input-response.ts';
 import {
   COMPILER_VERSION,
   LANGUAGE_VERSION,
@@ -40,6 +41,7 @@ export const PROTO_RULES = Object.freeze({
   },
   'proto/text-api': { criterion: [foundation('TEXT')], coverage: 'partial' },
   'proto/pure-derivation': { criterion: [foundation('PHASES')], coverage: 'missing' },
+  'proto/input-response': { criterion: [foundation('EFFECTS')], coverage: 'partial' },
   'proto/no-capability-assertion': {
     criterion: [foundation('LANGUAGE'), foundation('VALUES')],
     coverage: 'missing',
@@ -319,6 +321,11 @@ export function analyzeProtoProgram(
   const setupFunctions = setupFunctionsInProgram(program, AUTHORING_DECLARATIONS);
 
   const visit = (node: ts.Node) => {
+    if (ts.isCallExpression(node) && node.arguments.length === 3) {
+      checkInputResponse(checker, node, (site, message) =>
+        invalid('PUI_INPUT_RESPONSE_EFFECT', 'proto/input-response', [foundation('EFFECTS')], message, site)
+      );
+    }
     if (mutatedMember(node)) {
       invalid(
         'PUI_COMPOSITE_MUTATION',

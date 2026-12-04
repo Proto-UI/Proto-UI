@@ -23,7 +23,7 @@ import {
   valueType,
 } from '../typescript/ast.ts';
 import { emitValueBehavior, invoke, type Environment } from '../typescript/behavior.ts';
-import { DOM_POINTER_EVENTS } from '../typescript/events.ts';
+import { INPUT_SUPPORT, inputView } from '../typescript/events.ts';
 import { hostEvent, type SegmentTarget } from '../typescript/module.ts';
 import {
   nativeTaskDeclarations,
@@ -102,6 +102,7 @@ function elementHost(): TsHost {
       ],
       '@proto.ui/compiler/support/context': ['missingProvider'],
       '@proto.ui/compiler/support/elements': [
+        ...INPUT_SUPPORT,
         'ElementContext',
         'ElementProvider',
         'KeyedChildren',
@@ -505,14 +506,32 @@ function segmentHost(plan: ElementPlan): SegmentHost {
       const consumed = plan.consumed.get(binding);
       return consumed && invokeSecret(consumed.read);
     },
-    notifies: (field) => plan.rendered.has(field),
+    notifies: (field) => plan.rendered.has(field) || plan.provided.some(provider => provider.reads.has(field)),
     write(field, value) {
       const statements: ts.Statement[] = [
         statement(f.createAssignment(secret(plan.privates.get(field)!), value)),
       ];
       if (plan.rendered.has(field)) statements.push(statement(invokeSecret('invalidate')));
-      statements.push(...publish(plan, field));
       return statements;
+    },
+    publish(writes, single, within) {
+      // A subscriber may dispatch input before publish() returns. Write the whole commit first.
+      const before: ts.Statement[] = [];
+      const changes = new Map<string, ts.Expression>();
+      for (const { field } of writes) {
+        if (!plan.provided.some(provider => provider.reads.has(field))) continue;
+        const current = secret(plan.privates.get(field)!);
+        const previous = within.take('previous');
+        before.push(constDecl(previous, current));
+        changes.set(field, f.createLogicalNot(call(member(id('Object'), 'is'), id(previous), current)));
+      }
+      const after: ts.Statement[] = [];
+      for (const provider of plan.provided) {
+        const conditions = [...changes].filter(([field]) => provider.reads.has(field)).map(([, changed]) => changed);
+        if (conditions.length) after.push(f.createIfStatement(conditions.reduce((a, b) => f.createLogicalOr(a, b)),
+          statement(call(member(secret(provider.name), 'publish')))));
+      }
+      return [...before, ...writes.flatMap(single), ...after];
     },
     // The platform reports a listener's failure itself and returns to the dispatcher.
     emit(signal, value) {
@@ -683,12 +702,13 @@ interface Mounted {
 function invokeEntry(
   plan: ElementPlan,
   hidden: ReadonlyMap<string, string>,
-  fn: string
+  fn: string,
+  args: ts.Expression[] = []
 ): ts.CallExpression {
   const privateName = hidden.get(fn);
-  if (privateName !== undefined) return invokeSecret(privateName);
+  if (privateName !== undefined) return invokeSecret(privateName, ...args);
   const action = plan.program.ir.actions.find((candidate) => candidate.fn === fn)!;
-  return call(member(self(), action.name));
+  return call(member(self(), action.name), ...args);
 }
 
 /** Build the view once and record what each later patch has to set. */
@@ -797,34 +817,6 @@ function mount(plan: ElementPlan, hidden: ReadonlyMap<string, string>): Mounted 
           )
         )
       );
-    }
-    if (element === program.ir.view) {
-      // Each registration is its own listener, as the Adapter registers it.
-      const connections = program.ir.connections ?? [];
-      const signal = id(names.take('signal'));
-      if (connections.length)
-        build.push(
-          constDecl(signal.text, member(f.createNonNullExpression(secret('activation')), 'signal'))
-        );
-      for (const { event, fn, source } of connections) {
-        const listener = arrow(
-          [],
-          call(program.use('observeNativeAction'), invokeEntry(plan, hidden, fn))
-        );
-        build.push(
-          atSource(
-            statement(
-              call(
-                member(id(local), 'addEventListener'),
-                str(DOM_POINTER_EVENTS[event]),
-                listener,
-                object([f.createShorthandPropertyAssignment(signal)])
-              )
-            ),
-            source
-          )
-        );
-      }
     }
     if (element === program.ir.view && program.ir.projections.length) {
       const projection = object(
@@ -967,10 +959,7 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
     : trackRetirement
       ? secret('retired')
       : undefined;
-  // One controller releases every listener the view registers.
-  const activation =
-    program.viewBindings.some((binding) => binding.role === 'activate') ||
-    (program.ir.connections?.length ?? 0) !== 0;
+  const activation = program.viewBindings.some((binding) => binding.role === 'activate');
   const environment = inside(plan);
   const host = segmentHost(plan);
 
@@ -1060,6 +1049,9 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
   }
   const mounted = mount(plan, hidden);
   members.push(...mounted.declarations);
+  const inputBinding = ir.connections?.length ? plan.names.take('bindInputs') : undefined;
+  if (inputBinding) members.push(f.createPropertyDeclaration(undefined, f.createPrivateIdentifier(`#${inputBinding}`), undefined, undefined,
+    inputView(program, environment, (fn, args) => invokeEntry(plan, hidden, fn, args), readInputs(plan))));
   if (lease) {
     const read = arrow([], invokeSecret('read'));
     const published =
@@ -1325,6 +1317,7 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
           statement(invokeSecret('render'))
         )
       ),
+      ...(inputBinding ? [statement(invokeSecret(inputBinding, f.createNonNullExpression(secret(mounted.root))))] : []),
       ...activate,
     ])
   );
@@ -1372,6 +1365,7 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
   // A same-turn move preserves the owner. A superseded checkpoint cannot retire a later disconnect.
   members.push(
     method('disconnectedCallback', [], voidType(), [
+      ...(inputBinding ? [statement(invokeSecret(inputBinding, f.createNull()))] : []),
       // A connect that failed before its view was built holds only its subscriptions.
       f.createIfStatement(
         f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, secret(mounted.root)),

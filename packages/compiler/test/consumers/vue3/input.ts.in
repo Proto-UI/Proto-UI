@@ -1,0 +1,12 @@
+import { createApp, watch } from 'vue';
+import { InputOwner, SAMPLE, type InputOwnerHandle } from './InputOwner';
+import { app, listeners, mounted, sample } from './input-trace';
+
+const owner = createApp(InputOwner, listeners);
+owner.provide(SAMPLE, sample);
+const handle = owner.mount(app) as unknown as InputOwnerHandle;
+mounted(
+  handle,
+  () => owner.unmount(),
+  (changed) => watch(() => handle.eligible, changed, { flush: 'sync' })
+);

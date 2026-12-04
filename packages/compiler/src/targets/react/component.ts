@@ -4,7 +4,7 @@ import { arrow, atSource, atViewSource, block, call, constDecl, declaration, f, 
 import { hasEffects, invoke, type Environment } from '../typescript/behavior.ts';
 import { fieldsAndProps } from '../typescript/block-behavior.ts';
 import { needsSnapshot } from '../typescript/data.ts';
-import { rootConnections } from '../typescript/events.ts';
+import { inputView } from '../typescript/events.ts';
 import { origin, type FunctionPlan, type TsProgram } from '../typescript/program.ts';
 import { appearanceInput, hasInputs, initializerInputs, publicParameters, readProp } from './surface.ts';
 
@@ -180,36 +180,8 @@ function nativeClick(program: TsProgram, { activate, disabled }: ElementView): t
   return arrow([], block(body));
 }
 
-/** How a lowering starts an action from a native event handler. */
-export interface Interaction {
-  /** The handler of an element that activates an action. */
-  click(view: ElementView): ts.Expression;
-  /** Statements that dispatch these entries in order and report their failures. */
-  dispatch(fns: readonly string[]): ts.Statement[];
-}
-
-/** The handler of several registrations of one event: each runs, then failures are reported. */
-export function observeEach(program: TsProgram, outcomes: ts.Expression[]): ts.Statement {
-  return outcomes.length === 1
-    ? f.createExpressionStatement(call(program.use('observeNativeAction'), outcomes[0]!))
-    : f.createExpressionStatement(call(program.use('observeNativeActions'), ...outcomes));
-}
-
-function general(program: TsProgram): Interaction {
-  return {
-    click: view => nativeClick(program, view),
-    dispatch: fns => [observeEach(program, fns.map(fn => dispatchCall(program, fn, [], id('$owner'))))],
-  };
-}
-
-/** React spells a pointer event as a camelCase prop. */
-function pointerProp(event: string): string {
-  const kind = event.slice('pointer.'.length);
-  return `onPointer${kind[0]!.toUpperCase()}${kind.slice(1)}`;
-}
-
-/** Print the view. The root element also takes the component's event connections. */
-export function output(program: TsProgram, view: ElementView, env: Environment, interaction: Interaction = general(program)): ts.Expression {
+/** Print the view. The root ref owns native input registrations. */
+export function output(program: TsProgram, view: ElementView, env: Environment, click = (element: ElementView) => nativeClick(program, element)): ts.Expression {
   const attributes: ts.PropertyAssignment[] = [];
   if (view.tag === 'button') attributes.push(property('type', str('button')));
   if (view.style !== undefined) {
@@ -217,10 +189,8 @@ export function output(program: TsProgram, view: ElementView, env: Environment, 
     attributes.push(property('className', call(member(tokens, 'join'), str(' '))));
   }
   if (view.disabled !== undefined) attributes.push(property('disabled', invoke(program.functions.get(view.disabled)!, [], env)));
-  if (view.activate !== undefined) attributes.push(property('onClick', interaction.click(view)));
-  if (view === program.ir.view) {
-    for (const [event, fns] of rootConnections(program.ir)) attributes.push(property(pointerProp(event), arrow([], block(interaction.dispatch(fns)))));
-  }
+  if (view.activate !== undefined) attributes.push(property('onClick', click(view)));
+  if (view === program.ir.view && program.ir.connections?.length) attributes.push(property('ref', id('$bindInputs')));
   if (view === program.ir.view && program.ir.projections.length) {
     const callback = program.fixed.length ? member(program.hostInputs(id('$inputs')), 'appearance') : appearanceInput(program);
     const projection = object(program.ir.projections.map(({ name, fn }) => property(name, invoke(program.functions.get(fn)!, [], env))));
@@ -228,7 +198,7 @@ export function output(program: TsProgram, view: ElementView, env: Environment, 
     attributes.push(property('style', appearance));
   }
   const children = view.children.map(child => {
-    if (child.kind === 'element') return output(program, child, env, interaction);
+    if (child.kind === 'element') return output(program, child, env, click);
     if (child.kind === 'text') return atViewSource(invoke(program.functions.get(child.value)!, [], env), child.source);
     const attributes = [property('key', invoke(program.functions.get(child.key)!, [], env))];
     for (const prop of child.props) attributes.push(atSource(property(prop.name, invoke(program.functions.get(prop.fn)!, [], env)), prop.source));
@@ -308,7 +278,7 @@ export function component(program: TsProgram): ts.Statement[] {
         const fromStore = call(program.use('useSyncExternalStore'), member(id('$store'), 'subscribe'), storeSnapshot, storeSnapshot);
         statements.push(constDecl('$fields', fromStore));
       }
-    } else if (renderReadsFields || [...program.dispatchers.keys(), ...program.taskKeys.keys()].some(fn => program.functions.get(fn)!.fields)) {
+    } else if (renderReadsFields || [...program.functions.values()].some(plan => plan.fn.phase !== 'init' && plan.fields)) {
       statements.push(firstState('$fields', program, init));
     } else {
       statements.push(f.createExpressionStatement(call(program.use('useState'), arrow([], init))));
@@ -318,6 +288,11 @@ export function component(program: TsProgram): ts.Statement[] {
   if (ir.created.length) {
     const created = ir.created.map(fn => f.createExpressionStatement(call(program.use('observeNativeAction'), dispatchCall(program, fn, [], id('$owner')))));
     statements.push(f.createExpressionStatement(call(program.use('useCreatedActions'), id('$owner'), arrow([], block(created)))));
+  }
+  if (ir.connections?.length) {
+    const live = fieldsAndProps(program, id('$inputs'), program.written.size ? snapshot() : id('$fields'));
+    statements.push(firstState('$bindInputs', program, inputView(program, live,
+      (fn, args) => dispatchCall(program, fn, args, id('$owner')), call(member(id('$owner'), 'read')))));
   }
   let view = output(program, ir.view, environment);
   if (ir.provides.length) {

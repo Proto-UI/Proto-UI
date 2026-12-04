@@ -1,0 +1,19 @@
+import Vue, { type WatchOptions } from 'vue';
+import { InputOwner, SAMPLE } from './InputOwner';
+import { app, listeners, mounted, sample } from './input-trace';
+
+const vm = new Vue({
+  provide: () => ({ [SAMPLE]: sample }),
+  render: (h) =>
+    h(InputOwner, {
+      ref: 'owner',
+      on: { keys: listeners.onKeys, point: listeners.onPoint, entry: listeners.onEntry },
+    }),
+}).$mount(app.appendChild(document.createElement('div')));
+const { handle } = vm.$refs.owner as InstanceType<typeof InputOwner>;
+const sync: WatchOptions & { sync: true } = { sync: true };
+mounted(
+  handle,
+  () => vm.$destroy(),
+  (changed) => vm.$watch(() => handle.eligible, changed, sync)
+);
