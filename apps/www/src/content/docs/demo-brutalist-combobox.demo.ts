@@ -27,6 +27,12 @@ export default {
             prototypeId: 'brutalist-combobox-trigger',
             children: [
               { kind: 'proto', prototypeId: 'lucide-chevron-down-icon', props: { size: 14 } },
+              {
+                kind: 'box',
+                tag: 'span',
+                className: 'sr-only',
+                children: ['Show frameworks'],
+              },
             ],
           },
           {
