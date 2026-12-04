@@ -413,6 +413,57 @@ async function entered(page: Page) {
   const content = await page.locator('[data-docs-image-content]').elementHandle();
   const media = await page.locator('.docs-image-full').elementHandle();
   try {
+    // Failure-only evidence for a replaced media identity: which `.docs-image-full`
+    // nodes were added or removed during this wait, and which real or synthetic
+    // activations reached the trigger. Run 47373557039 failed here with the bound
+    // media disconnected while the current media was loaded and entered, which
+    // this timeline separates into a second open and a single open.
+    await page.evaluate(() => {
+      type Entry = { at: number; event: string; phase: string | null };
+      const scope = window as unknown as {
+        __docsImageTimeline?: Entry[];
+        __docsImageTimelineInstalled?: boolean;
+      };
+      const timeline: Entry[] = [];
+      scope.__docsImageTimeline = timeline;
+      if (scope.__docsImageTimelineInstalled) return;
+      scope.__docsImageTimelineInstalled = true;
+      const phase = () =>
+        document
+          .querySelector('[data-docs-image-content]')
+          ?.getAttribute('data-transition-state') ?? null;
+      const push = (event: string) =>
+        scope.__docsImageTimeline?.push({
+          at: Math.round(performance.now()),
+          event,
+          phase: phase(),
+        });
+      new MutationObserver((records) => {
+        for (const record of records) {
+          const kind = record.addedNodes.length > 0 ? 'image-added' : 'image-removed';
+          for (const node of [...record.addedNodes, ...record.removedNodes]) {
+            if (!(node instanceof HTMLElement)) continue;
+            const images = node.matches('.docs-image-full')
+              ? [node]
+              : [...node.querySelectorAll('.docs-image-full')];
+            for (const image of images) push(`${kind}:${image.getAttribute('src') ?? 'no-src'}`);
+          }
+        }
+      }).observe(document.body, { childList: true, subtree: true });
+      for (const type of ['pointerdown', 'click', 'keydown'] as const) {
+        document.addEventListener(
+          type,
+          (event) => {
+            const target = event.target;
+            if (!(target instanceof Element) || !target.closest('[data-docs-image-trigger]'))
+              return;
+            const key = event instanceof KeyboardEvent ? `:${event.key}` : '';
+            push(`${type}${key}:${event.isTrusted ? 'trusted' : 'synthetic'}`);
+          },
+          { capture: true, passive: true }
+        );
+      }
+    });
     // Bind the current render/media identity, then sample its live animations.
     // No stale finished promise can accept a canceled or replaced generation.
     await page.waitForFunction(
@@ -472,6 +523,9 @@ async function entered(page: Page) {
                   }
                 : null,
               active: document.activeElement?.localName,
+              timeline:
+                (window as unknown as { __docsImageTimeline?: unknown }).__docsImageTimeline ??
+                null,
             };
           },
           { content, media }
