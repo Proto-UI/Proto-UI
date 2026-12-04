@@ -1,4 +1,5 @@
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { retainHappyDomMutationCallbacks } from '../../../../../scripts/test/happy-dom-mutation-keepalive.mjs';
 import { renderDemo } from './demo-renderer';
 import { registerPrototype } from './registry';
 import { button } from '@proto.ui/prototypes-base/button';
@@ -637,6 +638,12 @@ describe('actual public prototype instance lookup', () => {
 });
 
 describe('actual Drawer command disabled surfaces', () => {
+  let observerKeeper: ReturnType<typeof retainHappyDomMutationCallbacks>;
+  beforeAll(() => {
+    observerKeeper = retainHappyDomMutationCallbacks(window);
+  });
+  afterAll(() => observerKeeper.restore());
+
   for (const runtime of ['wc', 'react', 'vue', 'vue2'] as const)
     for (const [name, original] of [
       ['standard', drawerDemo],

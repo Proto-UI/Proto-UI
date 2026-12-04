@@ -411,13 +411,17 @@ describe('Shadcn Dialog native lifecycle', () => {
     }
   }
 
-  it('keeps native mask dismissal after reopening between the two part detachments', async () => {
-    const { context, page } = await openRoute(browser, baseUrl, ROUTE, {
+  async function reopenBetweenDetachments(route: string) {
+    const { context, page } = await openRoute(browser, baseUrl, route, {
       width: 1100,
       height: 900,
     });
     try {
-      const trigger = page.locator('[data-previewer-id] [aria-haspopup="dialog"]').first();
+      const trigger = page
+        .locator('[data-demo-id="demo-shadcn-dialog"]')
+        .locator(
+          '[data-projection-content][data-projection-runtime="wc"] [aria-haspopup="dialog"]'
+        );
       await trigger.waitFor();
       const contentId = await trigger.getAttribute('aria-controls');
       if (!contentId) throw new Error('Dialog trigger has no aria-controls target.');
@@ -562,5 +566,11 @@ describe('Shadcn Dialog native lifecycle', () => {
     } finally {
       await context.close();
     }
-  }, 120_000);
+  }
+
+  it.each([ROUTE, '/zh-cn/ui-libraries/shadcn/dialog/'])(
+    'keeps native mask dismissal after reopening between the two part detachments on %s',
+    reopenBetweenDetachments,
+    120_000
+  );
 });
