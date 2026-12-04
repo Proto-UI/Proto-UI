@@ -19,7 +19,8 @@ import {
   typeRef,
 } from '../typescript/ast.ts';
 import { invoke, type Environment } from '../typescript/behavior.ts';
-import { declareComponent, firstState, observeEach, output } from './component.ts';
+import { inputView } from '../typescript/events.ts';
+import { declareComponent, firstState, output } from './component.ts';
 import {
   nativeTaskCovers,
   nativeTaskGroups,
@@ -411,15 +412,9 @@ export function hostComponent(plan: HostPlan): ts.Statement[] {
       )
     );
   }
-  let view = output(program, ir.view, environment, {
-    click: (element) => nativeClick(plan, element),
-    dispatch: (fns) => [
-      observeEach(
-        program,
-        fns.map((fn) => dispatch(plan, fn, []))
-      ),
-    ],
-  });
+  if (ir.connections?.length) statements.push(firstState('$bindInputs', program,
+    inputView(program, published(plan), (fn, args) => dispatch(plan, fn, args), readLease(plan))));
+  let view = output(program, ir.view, environment, element => nativeClick(plan, element));
   // A provider hands down this render's value, and a fresh read through the record.
   const providers = ir.provides.map((provider) => {
     const channel = program.unit.keys.get(provider.key)!.name;

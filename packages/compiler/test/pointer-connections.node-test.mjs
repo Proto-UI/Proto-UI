@@ -1,65 +1,16 @@
 import assert from 'node:assert/strict';
-import { copyFile, mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
-import { createRequire } from 'node:module';
+import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { fileURLToPath } from 'node:url';
-import { build } from 'esbuild';
 import { chromium } from 'playwright-core';
-import ts from 'typescript';
+import { bundleInputConsumer, emitters } from './fixtures/input-consumer.mjs';
 import { DisposedInstanceError, observeNativeActions } from '@proto.ui/compiler/support/actions';
-import { emitReact } from '@proto.ui/compiler/targets/react';
-import { emitVue2 } from '@proto.ui/compiler/targets/vue2';
-import { emitVue3 } from '@proto.ui/compiler/targets/vue3';
-import { emitWebComponents } from '@proto.ui/compiler/targets/web-components';
 import { authoredSource } from './fixtures/authoring-source.mjs';
 import { validateComponent } from '@proto.ui/compiler/targets/validate';
 
-const require = createRequire(import.meta.url);
-const compiler = fileURLToPath(new URL('../', import.meta.url));
 const fixture = new URL('./fixtures/authoring-pointer/pressable.proto.ts.txt', import.meta.url);
-const located = (name, from = name) => [
-  name,
-  path.dirname(require.resolve(`${from}/package.json`)),
-];
-
-// Each host links its own framework as `vue` or `react` and bundles its own consumer.
-const hosts = {
-  react: {
-    emit: emitReact,
-    consumer: 'react/pointer.tsx.in',
-    modules: [
-      located('react'),
-      located('react-dom'),
-      located('@types/react'),
-      located('@types/react-dom'),
-    ],
-    define: {},
-  },
-  vue3: {
-    emit: emitVue3,
-    consumer: 'vue3/pointer.ts.in',
-    modules: [located('vue')],
-    define: {
-      __VUE_OPTIONS_API__: 'false',
-      __VUE_PROD_DEVTOOLS__: 'false',
-      __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: 'false',
-    },
-  },
-  vue2: {
-    emit: emitVue2,
-    consumer: 'vue2/pointer.ts.in',
-    modules: [located('vue', 'vue2')],
-    define: {},
-  },
-  'web-components': {
-    emit: emitWebComponents,
-    consumer: 'web-components/pointer.ts.in',
-    modules: [],
-    define: {},
-  },
-};
+const hosts = Object.keys(emitters);
 
 // One trace of trusted mouse input, replayed on every host. Each step names the
 // connections it should start, then the projections and label that follow.
@@ -119,44 +70,8 @@ test('compiled pointer connections follow one trusted mouse trace alike on React
 
   const observed = {};
   const errors = {};
-  for (const [host, { emit, consumer, modules, define }] of Object.entries(hosts)) {
-    const root = path.join(directory, host);
-    for (const [name, source] of [['@proto.ui/compiler', compiler], ...modules]) {
-      const destination = path.join(root, 'node_modules', name);
-      await mkdir(path.dirname(destination), { recursive: true });
-      await symlink(source, destination, 'dir');
-    }
-    await writeFile(path.join(root, 'Pressable.ts'), emit(result.component));
-    const app = path.join(root, path.basename(consumer, '.in'));
-    await copyFile(new URL(`./consumers/${consumer}`, import.meta.url), app);
-    const diagnostics = ts.getPreEmitDiagnostics(
-      ts.createProgram([app], {
-        target: ts.ScriptTarget.ES2022,
-        module: ts.ModuleKind.ESNext,
-        moduleResolution: ts.ModuleResolutionKind.Bundler,
-        jsx: ts.JsxEmit.ReactJSX,
-        types: [],
-        allowImportingTsExtensions: true,
-        strict: true,
-        noEmit: true,
-      })
-    );
-    assert.equal(
-      diagnostics.length,
-      0,
-      ts.formatDiagnostics(diagnostics, {
-        getCanonicalFileName: (file) => file,
-        getCurrentDirectory: () => root,
-        getNewLine: () => '\n',
-      })
-    );
-    const bundle = await build({
-      entryPoints: [app],
-      bundle: true,
-      write: false,
-      jsx: 'automatic',
-      define: { 'process.env.NODE_ENV': '"development"', ...define },
-    });
+  for (const host of hosts) {
+    const bundle = await bundleInputConsumer(directory, host, result.component, host === 'react' ? 'pointer.tsx' : 'pointer.ts');
 
     const page = await browser.newPage();
     errors[host] = [];
@@ -166,7 +81,7 @@ test('compiled pointer connections follow one trusted mouse trace alike on React
         errors[host].push(message.text());
     });
     await page.setContent('<main id="app"></main>');
-    await page.addScriptTag({ content: bundle.outputFiles[0].text });
+    await page.addScriptTag({ content: bundle });
     const button = page.locator('#app button');
     await button.waitFor();
     const box = await button.boundingBox();
@@ -189,9 +104,9 @@ test('compiled pointer connections follow one trusted mouse trace alike on React
   const expected = trace.map(([step, , snapshot]) => [step, snapshot]);
   assert.deepEqual(
     observed,
-    Object.fromEntries(Object.keys(hosts).map((host) => [host, expected]))
+    Object.fromEntries(hosts.map((host) => [host, expected]))
   );
-  assert.deepEqual(errors, Object.fromEntries(Object.keys(hosts).map((host) => [host, []])));
+  assert.deepEqual(errors, Object.fromEntries(hosts.map((host) => [host, []])));
 });
 
 test('a target refuses the connections it cannot deliver as the Adapter does', () => {
@@ -201,7 +116,7 @@ test('a target refuses the connections it cannot deliver as the Adapter does', (
     'Panel'
   );
   assert.equal(panel.status, 'produced', JSON.stringify(panel.diagnostics));
-  for (const emit of [emitReact, emitVue3, emitVue2, emitWebComponents]) {
+  for (const emit of Object.values(emitters)) {
     assert.throws(
       () => emit(panel.component),
       (error) =>
@@ -287,42 +202,7 @@ test('Vue 3 and Vue 2 run every pointer registration, and none on a deactivated 
 
   const observed = {};
   for (const host of ['vue3', 'vue2']) {
-    const { emit, modules, define } = hosts[host];
-    const root = path.join(directory, host);
-    for (const [name, source] of [['@proto.ui/compiler', compiler], ...modules]) {
-      const destination = path.join(root, 'node_modules', name);
-      await mkdir(path.dirname(destination), { recursive: true });
-      await symlink(source, destination, 'dir');
-    }
-    await writeFile(path.join(root, 'Pressable.ts'), emit(result.component));
-    const app = path.join(root, 'pointer-lifetime.ts');
-    await copyFile(new URL(`./consumers/${host}/pointer-lifetime.ts.in`, import.meta.url), app);
-    const diagnostics = ts.getPreEmitDiagnostics(
-      ts.createProgram([app], {
-        target: ts.ScriptTarget.ES2022,
-        module: ts.ModuleKind.ESNext,
-        moduleResolution: ts.ModuleResolutionKind.Bundler,
-        types: [],
-        allowImportingTsExtensions: true,
-        strict: true,
-        noEmit: true,
-      })
-    );
-    assert.equal(
-      diagnostics.length,
-      0,
-      ts.formatDiagnostics(diagnostics, {
-        getCanonicalFileName: (file) => file,
-        getCurrentDirectory: () => root,
-        getNewLine: () => '\n',
-      })
-    );
-    const bundle = await build({
-      entryPoints: [app],
-      bundle: true,
-      write: false,
-      define: { 'process.env.NODE_ENV': '"development"', ...define },
-    });
+    const bundle = await bundleInputConsumer(directory, host, result.component, 'pointer-lifetime.ts');
 
     const page = await browser.newPage();
     const errors = [];
@@ -331,7 +211,7 @@ test('Vue 3 and Vue 2 run every pointer registration, and none on a deactivated 
       if (message.type() === 'warning' || message.type() === 'error') errors.push(message.text());
     });
     await page.setContent('<main id="app"></main>');
-    await page.addScriptTag({ content: bundle.outputFiles[0].text });
+    await page.addScriptTag({ content: bundle });
     await page.locator('#released button').waitFor();
     observed[host] = [];
     for (const [step, input, , reported] of lifetime) {

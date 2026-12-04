@@ -1,6 +1,7 @@
 import ts from 'typescript';
 import {
-  POINTER_EVENTS,
+  INPUT_EVENTS,
+  inputFields,
   type Binding,
   type ComponentBody,
   type ContextProvide,
@@ -109,7 +110,6 @@ class ComponentProducer {
     projection: new Set<string>(),
     action: new Set<string>(),
   };
-  private press?: { call: ts.CallExpression; target: Action };
   private readonly connections: EventConnection[] = [];
 
   constructor(source: SourceContext, links: SourceLinks) {
@@ -233,15 +233,13 @@ class ComponentProducer {
         (identifier) => rendererOrigin?.(identifier) ?? this.frameLink(identifier)
       )
     );
-    if (this.press) {
-      if (view.tag !== 'button') {
-        return source.missing(
-          this.press.call,
-          'press-connection',
-          'This component event needs an owned press connection beyond a button root.'
-        );
-      }
-      view = { ...view, activate: this.press.target.binding.id };
+    // A native button already implements a lone press completion, including keyboard activation.
+    const presses = this.connections.filter(connection => connection.event.startsWith('press.'));
+    const [press] = presses;
+    if (view.tag === 'button' && presses.length === 1 && press!.event === 'press.commit' && !press!.response &&
+        !this.connections.some(connection => connection.event.startsWith('key.'))) {
+      view = { ...view, activate: press!.fn };
+      this.connections.splice(this.connections.indexOf(press!), 1);
     }
     const lowered = this.behaviors.finish();
     const behaviors = this.ignoredParameters.size
@@ -604,7 +602,7 @@ class ComponentProducer {
           return this.exposure(call, member.key);
         break;
       case 'EventDefinition':
-        if (member.key === 'on') return this.connection(call);
+        if (member.key === 'on' || member.key === 'onGlobal') return this.connection(call, member.key === 'onGlobal');
         break;
       case 'ContextDefinition':
         if (member.key === 'consume' || member.key === 'provide')
@@ -1125,44 +1123,37 @@ class ComponentProducer {
     return null;
   }
 
-  private connection(call: ts.CallExpression): null {
+  private connection(call: ts.CallExpression, global: boolean): null {
     const source = this.source;
-    argumentsIn(source, call, 2, 2, 'event-connection');
-    const event = sourceName(source, call.arguments[0]!, 'semantic-event');
-    const pointer = POINTER_EVENTS.find((name) => name === event);
-    if (event !== 'press.commit' && pointer === undefined)
-      return source.missing(
-        call.arguments[0]!,
-        'semantic-event',
-        `The receiving IR needs a connection for semantic event ${JSON.stringify(event)}.`
-      );
+    argumentsIn(source, call, 2, 3, 'event-connection');
+    const name = sourceName(source, call.arguments[0]!, 'semantic-event');
+    const event = INPUT_EVENTS.find(entry => entry === name);
+    if (!event || (global && event.startsWith('press.')))
+      return source.missing(call, 'semantic-event', `No ${global ? 'global' : 'root'} realization for ${name}.`);
     const target = this.setupResult(call.arguments[1]!, false).value;
     if (target?.kind !== 'action')
-      return source.missing(
-        call.arguments[1]!,
-        'event-action-origin',
-        'The event connection needs its resolved owned action.'
-      );
-    if (target.params.length || target.binding.type !== 'unit')
-      return source.missing(
-        call,
-        pointer ? 'pointer-signature' : 'press-signature',
-        pointer
-          ? 'The receiving pointer connection dispatches a zero-argument action with unit outcome; pointer facts have no IR form yet.'
-          : 'The receiving press connection dispatches a zero-argument action with unit outcome.'
-      );
-    // Each registration is its own connection, in the order the setup makes them.
-    if (pointer) {
-      this.connections.push({ event: pointer, fn: target.binding.id, source: source.span(call) });
-      return null;
+      return source.missing(call.arguments[1]!, 'event-action-origin', 'The event connection needs its resolved owned action.');
+    const options = call.arguments[2];
+    let predicate: SourceFunction | undefined;
+    if (options) {
+      const member = objectMembers(source, options, 'input-response', ['preventDefault']).get('preventDefault');
+      if (!member) return source.invalid(options, 'PUI_INPUT_RESPONSE', 'Declare a preventDefault predicate.');
+      predicate = this.propertyFunction(member, 'input-response');
     }
-    if (this.press)
-      return source.missing(
-        call,
-        'press-connections',
-        'Multiple owned press subscriptions need ordered connection storage.'
-      );
-    this.press = { target, call };
+    const fields = inputFields(event);
+    const at = source.span(call);
+    const payload = fields && (target.params.length || (predicate?.parameters.length ?? 0) > 1)
+      ? source.data.record(Object.entries(fields).map(([name, type]) => ({ name, type, source: at })), call)
+      : undefined;
+    if (target.binding.type !== 'unit' || target.params.length > 1 || (target.params.length && target.params[0] !== payload))
+      return source.invalid(call, 'PUI_EVENT_SIGNATURE', `The ${event} action must return unit and accept zero arguments or its event facts.`);
+    const when = predicate && source.binding(call, 'input-response', 'shouldPreventDefault', 'bool');
+    if (when && predicate) {
+      const callback = predicate;
+      this.pendingCallbacks.push(() => this.behaviors.callback(when, 'pure', callback, true, payload ? [payload] : []));
+    }
+    this.connections.push({ event, fn: target.binding.id, source: at, ...(global && { scope: 'global' }),
+      ...(payload && { payload }), ...(when && { response: { kind: 'prevent-default', when: when.id } }) });
     return null;
   }
 

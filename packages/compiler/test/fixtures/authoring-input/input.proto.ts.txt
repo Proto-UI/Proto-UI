@@ -1,0 +1,98 @@
+import {
+  createContextKey,
+  definePrototype,
+  type KeyFacts,
+  type PointerFacts,
+} from '@proto.ui/core/authoring';
+
+export const SAMPLE = createContextKey<string>('sample');
+export const ELIGIBLE = createContextKey<boolean>('eligible');
+
+export default definePrototype({
+  name: 'input-owner',
+  setup(def) {
+    const eligible = def.state.define<boolean>('eligible', { initialize: () => true });
+    const peer = def.state.define<boolean>('peer', { initialize: () => true });
+    const sample = def.context.consume(SAMPLE);
+    def.context.provide(ELIGIBLE, (read) => read.get(eligible));
+    def.expose.state('eligible', eligible);
+    const point = def.expose.event<PointerFacts>('point');
+    const key = def.expose.event<KeyFacts>('keys');
+    const entry = def.expose.event<string>('entry');
+    const pointer = def.action('pointer', (run, facts: PointerFacts) => run.emit(point, facts));
+    const keyDown = def.action('keyDown', (run, facts: KeyFacts) => {
+      const label = run.get(eligible) ? 'key-enabled' : 'key-disabled';
+      run.emit(key, facts);
+      run.emit(entry, label);
+    });
+    const keyUp = def.action('keyUp', (run, facts: KeyFacts) => run.emit(key, facts));
+    def.event.onGlobal('key.down', keyDown, {
+      preventDefault: (read, facts) =>
+        facts.key === ' '
+          ? read.get(eligible)
+          : facts.key === 'Pair' && read.get(eligible) !== read.get(peer),
+    });
+    def.event.onGlobal('key.up', keyUp);
+    def.event.on(
+      'key.up',
+      def.action('rootUp', (run) => run.emit(entry, 'root-up'))
+    );
+    def.event.on(
+      'key.down',
+      def.action('rootDown', (run) => run.emit(entry, 'root-down'))
+    );
+    def.event.on('pointer.down', pointer);
+    def.event.on('pointer.move', pointer);
+    def.event.on('pointer.up', pointer);
+    def.event.on('pointer.cancel', pointer);
+    def.event.on('pointer.enter', pointer);
+    def.event.on('pointer.leave', pointer);
+    def.event.onGlobal('pointer.enter', pointer);
+    def.event.on(
+      'press.start',
+      def.action('start', (run) => run.emit(entry, 'start'))
+    );
+    def.event.on(
+      'press.end',
+      def.action('end', (run) => run.emit(entry, 'end'))
+    );
+    def.event.on(
+      'press.cancel',
+      def.action('cancel', (run) => run.emit(entry, 'cancel'))
+    );
+    def.event.on(
+      'press.commit',
+      def.action('commit', (run) => run.emit(entry, 'commit'))
+    );
+    def.expose.action(
+      'enable',
+      def.action('enable', (run) => {
+        run.set(eligible, true);
+        run.set(peer, true);
+      })
+    );
+    def.expose.action(
+      'disable',
+      def.action('disable', (run) => {
+        run.set(eligible, false);
+        run.set(peer, false);
+      })
+    );
+    def.expose.action(
+      'sample',
+      def.action('sample', (run) => {
+        run.set(eligible, false);
+        run.emit(entry, run.get(sample));
+        run.emit(entry, 'tail');
+      })
+    );
+    def.expose.action(
+      'sampleOnce',
+      def.action('sampleOnce', (run) => {
+        run.set(eligible, false);
+        run.emit(entry, run.get(sample));
+      })
+    );
+    return (view) => view.el('button', {}, ['Input']);
+  },
+});

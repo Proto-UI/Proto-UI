@@ -1,0 +1,35 @@
+type Handle = {
+  readonly eligible: boolean;
+  enable(): unknown;
+  disable(): unknown;
+  sample(): unknown;
+  sampleOnce(): unknown;
+};
+type Watch = (changed: () => void) => () => void;
+export const app = document.querySelector<HTMLElement>('#app')!;
+export const entries: string[] = [];
+export const keys: Pick<
+  KeyboardEvent,
+  'key' | 'code' | 'repeat' | 'altKey' | 'ctrlKey' | 'metaKey' | 'shiftKey'
+>[] = [];
+export const points: { pointerType: string; pointerButtons: string }[] = [];
+export const hooks: { read?: () => void; entry?: (value: string) => void } = {};
+export function sample() {
+  hooks.read?.();
+  return 'outer';
+}
+export const listeners = {
+  onKeys(value: (typeof keys)[number]) {
+    keys.push(value);
+  },
+  onPoint(value: (typeof points)[number]) {
+    points.push(value);
+  },
+  onEntry(value: string) {
+    entries.push(value);
+    hooks.entry?.(value);
+  },
+};
+export function mounted(handle: Handle, dispose: () => void, watch?: Watch) {
+  Object.assign(window, { input: { handle, dispose, watch, entries, keys, points, hooks } });
+}

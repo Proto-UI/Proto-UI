@@ -67,6 +67,11 @@ export function createSourceData(
       authoring.get(name)?.declarations?.find(ts.isTypeAliasDeclaration)
     )
   );
+  const factDeclarations = new Set<ts.Node>(['PointerFacts', 'KeyFacts'].flatMap(name => authoring.get(name)?.declarations ?? []));
+  const pointerFacts = authoring.get('PointerFacts');
+  const pointerDomains = new Set(pointerFacts && checker.getDeclaredTypeOfSymbol(pointerFacts).getProperties().map(
+    field => checker.getTypeOfSymbolAtLocation(field, field.valueDeclaration!)
+  ));
   const prelude = presenceDeclaration?.getSourceFile();
   const readValue = prelude?.statements.find(
     (statement): statement is ts.TypeAliasDeclaration =>
@@ -155,7 +160,7 @@ export function createSourceData(
     if (type.flags & ts.TypeFlags.EnumLike) return undefined;
     if (type.flags & ts.TypeFlags.Boolean) return 'bool';
     if (type.flags & ts.TypeFlags.Number) return 'number';
-    if (type.flags & ts.TypeFlags.String) return 'text';
+    if (type.flags & ts.TypeFlags.String || pointerDomains.has(type)) return 'text';
     if (type.flags & ts.TypeFlags.Void) return 'unit';
     if (tokenSymbol && (type.getSymbol() === tokenSymbol || type.aliasSymbol === tokenSymbol))
       return 'tokens';
@@ -227,7 +232,7 @@ export function createSourceData(
           !dataField(decl) ||
           !staticName(decl.name) ||
           (ts.isPropertySignature(decl) && decl.questionToken !== undefined) ||
-          (decl.getSourceFile() === prelude && !isResultArm(decl.parent)) ||
+          (decl.getSourceFile() === prelude && !isPreludeData(decl.parent)) ||
           decl.getSourceFile() === primitives
       )
     ) {
@@ -240,10 +245,9 @@ export function createSourceData(
     return declaration;
   }
 
-  // Only the actual Result and Option arms contribute prelude-owned data fields. Other
-  // authoring declarations may carry capabilities that a structural record cannot transport.
-  function isResultArm(node: ts.Node): boolean {
-    return (
+  // Only these prelude records contain data alone. A handle cannot cross a value boundary.
+  function isPreludeData(node: ts.Node): boolean {
+    return factDeclarations.has(node) || (
       ts.isTypeLiteralNode(node) &&
       ts.isUnionTypeNode(node.parent) &&
       ts.isTypeAliasDeclaration(node.parent.parent) &&
@@ -272,7 +276,7 @@ export function createSourceData(
     for (const declaration of declarations) {
       if (declaration === readonlyProjection) continue;
       if (
-        (declaration.getSourceFile() === prelude && !isResultArm(declaration)) ||
+        (declaration.getSourceFile() === prelude && !isPreludeData(declaration)) ||
         declaration.getSourceFile() === primitives ||
         !(
           ts.isTypeLiteralNode(declaration) ||

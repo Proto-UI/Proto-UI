@@ -70,7 +70,10 @@ function checkBody(
   const surface = checkSurface(declarations, unit, children);
   const callers = new Map<string, string | undefined>();
   for (const created of body.created) callers.set(created, undefined);
-  for (const connection of body.connections ?? []) callers.set(connection.fn, undefined);
+  for (const connection of body.connections ?? []) {
+    callers.set(connection.fn, undefined);
+    if (connection.response) callers.set(connection.response.when, undefined);
+  }
   for (const binding of surface.view) callers.set(binding.fn, undefined);
   for (const field of body.fields) callers.set(field.init, undefined);
   for (const provider of body.provides) callers.set(provider.fn, undefined);

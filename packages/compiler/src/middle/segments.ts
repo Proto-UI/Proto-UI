@@ -108,7 +108,8 @@ function hasReturn(list: readonly Statement[]): boolean {
 export function resolveSegment(
   entry: StructuredBehavior,
   structured: (fn: string) => StructuredBehavior | undefined,
-  observed: ReadonlySet<string> = new Set()
+  observed: ReadonlySet<string> = new Set(),
+  readsHost = false
 ): SegmentResolution {
   try {
     const joins = [...entry.body.joins];
@@ -239,7 +240,7 @@ export function resolveSegment(
 
     const whole = live(inline(entry.body.statements, true), true).list;
     const facts: SegmentFacts = {
-      observed,
+      observed, readsHost,
       failsAfterWrite: false,
       rewritesObserved: false,
       written: new Set(),
@@ -247,8 +248,8 @@ export function resolveSegment(
     };
     scan(whole, { wrote: false, wroteObserved: false, effected: false }, facts);
     const staged =
-      facts.failsAfterWrite || facts.postCommit || facts.rewritesObserved ? [...facts.written] : [];
-    const placed = place(whole, new Set(), staged.length > 0);
+      readsHost || facts.failsAfterWrite || facts.postCommit || facts.rewritesObserved ? [...facts.written] : [];
+    const placed = place(whole, new Set(), staged.length > 0, readsHost);
     const statements = [...placed.list];
     if (placed.falls && placed.dirty.size)
       statements.push({
@@ -348,6 +349,7 @@ interface Seen {
 }
 
 interface SegmentFacts {
+  readonly readsHost: boolean;
   readonly observed: ReadonlySet<string>;
   failsAfterWrite: boolean;
   /** Some path writes observed fields twice. */
@@ -402,7 +404,7 @@ function scan(list: readonly Statement[], seen: Seen, facts: SegmentFacts): Seen
         if (current.effected) throw new Blocked('a path has separate effect groups', item.source);
         const effects = effectGroup(list, index);
         facts.taskEffects ||= effects.some((effect) => effect.kind !== 'emit');
-        if (effects.length > 1 || item.kind !== 'emit') facts.postCommit ??= item.source;
+        if (effects.length > 1 || item.kind !== 'emit' || (facts.readsHost && current.wrote)) facts.postCommit ??= item.source;
         index += effects.length - 1;
         current = { ...current, effected: true };
         break;
@@ -455,7 +457,7 @@ interface Placed {
  * Scalarize the write set and place commits at successful exits. A terminal
  * group holds its commit together with the effects it prepares before it.
  */
-function place(list: readonly Statement[], start: ReadonlySet<string>, staging: boolean): Placed {
+function place(list: readonly Statement[], start: ReadonlySet<string>, staging: boolean, readsHost: boolean): Placed {
   const out: SegmentStatement[] = [];
   let dirty = start;
   const commit = (source: SourceSpan): void => {
@@ -488,7 +490,7 @@ function place(list: readonly Statement[], start: ReadonlySet<string>, staging: 
       case 'start':
       case 'cancel': {
         const effects = effectGroup(list, index);
-        if (effects.length === 1 && item.kind === 'emit') {
+        if (effects.length === 1 && item.kind === 'emit' && !(readsHost && dirty.size)) {
           commit(item.source);
           out.push(item);
         } else {
@@ -504,8 +506,8 @@ function place(list: readonly Statement[], start: ReadonlySet<string>, staging: 
         out.push({ kind: 'fail', source: item.source, reason: item.reason });
         return { list: out, dirty: new Set(), falls: false };
       case 'if': {
-        const then = place(item.then, dirty, staging);
-        const otherwise = place(item.else, dirty, staging);
+        const then = place(item.then, dirty, staging, readsHost);
+        const otherwise = place(item.else, dirty, staging, readsHost);
         out.push({ ...item, then: then.list, else: otherwise.list });
         const joined = join([then, otherwise]);
         if (!joined) return { list: out, dirty: new Set(), falls: false };
@@ -513,8 +515,8 @@ function place(list: readonly Statement[], start: ReadonlySet<string>, staging: 
         break;
       }
       case 'presence': {
-        const present = place(item.present, dirty, staging);
-        const omitted = place(item.omitted, dirty, staging);
+        const present = place(item.present, dirty, staging, readsHost);
+        const omitted = place(item.omitted, dirty, staging, readsHost);
         out.push({ ...item, present: present.list, omitted: omitted.list });
         const joined = join([present, omitted]);
         if (!joined) return { list: out, dirty: new Set(), falls: false };
@@ -522,7 +524,7 @@ function place(list: readonly Statement[], start: ReadonlySet<string>, staging: 
         break;
       }
       case 'match': {
-        const arms = item.cases.map((arm) => place(arm.body, dirty, staging));
+        const arms = item.cases.map((arm) => place(arm.body, dirty, staging, readsHost));
         out.push({
           ...item,
           cases: item.cases.map((arm, index) => ({ ...arm, body: arms[index]!.list })),
