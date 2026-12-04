@@ -58,6 +58,8 @@ An immutable alias such as `const tag = result.kind` can select a tagged result 
 
 Calling an ordinary synchronous helper from an owned task shares the current transaction segment. The caller can read a state write staged by the helper before publication. An early return resumes execution at the helper's call site.
 
+编译到 TypeScript 宿主时，默认校验外部输入。调用方能保证遵守生成的 props 类型时，可使用 `--trusted-host-types` 或向发射器传入 `{ trustedHostTypes: true }`。此选项省去类型已保证的布尔值、数值和回调检查，保留 Unicode 校验、复合值快照和实例的受控模式。自定义元素从 JavaScript 属性读取输入，首次读取时仍会检查必填属性是否已经赋值。
+
 ## Native-source targets
 
 Import `ComponentIR` from `@proto.ui/compiler/targets/ir`. `emitReact(ir)` from `@proto.ui/compiler/targets/react` returns TypeScript. `await emitGpui(ir)` from `@proto.ui/compiler/targets/gpui` returns Rust. The GPUI entry invokes its locked Cargo generator by default and accepts `{ generator: pathToBinary }`. Generated components import reached support from `@proto.ui/compiler/support/react` or the crate in `support/gpui`.

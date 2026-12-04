@@ -1,6 +1,7 @@
 import ts from 'typescript';
 import type { ResolvedSegment } from '../../middle/segments.ts';
-import type { Value } from '../component-ir.ts';
+import { TARGETS } from '../../middle/target.ts';
+import type { SourceSpan, Value } from '../component-ir.ts';
 import {
   Names,
   arrow,
@@ -12,12 +13,17 @@ import {
   f,
   id,
   member,
+  object,
   param,
+  property,
+  sourceObject,
+  str,
   typeRef,
 } from './ast.ts';
 import { printStructured, type Environment, type LocalBinding } from './behavior.ts';
 import { isData, needsSnapshot } from './data.ts';
 import type { TsProgram } from './program.ts';
+import { hasInputs } from './surface.ts';
 
 /** One field and the value a publication gives it. */
 export interface FieldWrite {
@@ -62,11 +68,7 @@ export interface SegmentHost {
 export interface PrintedSegment {
   /** The action's host parameters, in declared order. */
   readonly parameters: ts.ParameterDeclaration[];
-  /** Checks of host arguments that must run before the action is queued. */
-  readonly checks: ts.Statement[];
   readonly body: ts.Statement[];
-  /** The body reads the published inputs through `$inputs`. */
-  readonly readsInputs: boolean;
 }
 
 function publish(
@@ -106,14 +108,25 @@ function publishAll(
   return host.publish ? host.publish(writes, single, within) : writes.flatMap(single);
 }
 
+function failedResult(reason: string, source: SourceSpan): ts.ReturnStatement {
+  const result = object([
+    property('status', str('failed')),
+    property('reason', str(reason)),
+    property('source', sourceObject(source)),
+  ]);
+  return f.createReturnStatement(f.createAsExpression(result, typeRef('const')));
+}
+
 /** Print the statements of one resolved action segment. Inputs are read from `$inputs`. */
 export function printSegment(
   program: TsProgram,
+  fn: string,
   segment: ResolvedSegment,
   host: SegmentHost,
-  readsInputs: boolean,
   lease: ts.Expression
 ): PrintedSegment {
+  const direct = program.reentry?.mayReenter.has(fn) === false;
+  const action = program.functions.get(fn)!;
   const scope = program.names.scope();
   const names = new Map<string, LocalBinding>();
   const parameters = segment.params.map((binding) => {
@@ -214,7 +227,7 @@ export function printSegment(
         default:
           throw new Error(`A resolved segment holds no ${item.kind}.`);
       }
-    })
+    }, direct ? failedResult : undefined)
   );
   // A reentrant caller can mutate its host argument as soon as the dispatch returns.
   // Retain the checked snapshot before the action is queued.
@@ -225,7 +238,28 @@ export function printSegment(
       needsSnapshot(binding.type) ? f.createAssignment(argument, checked) : checked
     );
   });
-  return { parameters, checks, body, readsInputs: readsInputs || emits };
+  const readsInputs = action.inputs || emits;
+  const active = call(member(lease, 'active'));
+  const entry: ts.Statement[] = [];
+  if (checks.length) entry.push(f.createIfStatement(active, block(checks)));
+  if (!direct) {
+    const run = arrow(readsInputs ? [param('$inputs')] : [], block(body));
+    entry.push(f.createReturnStatement(call(program.use('dispatchAction'), lease, run)));
+  } else {
+    const disposed = f.createReturnStatement(program.use('disposed'));
+    entry.push(f.createIfStatement(f.createLogicalNot(active), disposed));
+    const args = readsInputs ? [param('$inputs', typeRef(program.inputsType))] : [];
+    entry.push(constDecl('$run', arrow(args, block(body))));
+    // 另一个独立编译的组件可能正在发送效果。只有它建立了队列时才延后此入口。
+    const defer = program.use('deferAction');
+    entry.push(f.createIfStatement(defer, f.createReturnStatement(call(defer, lease, id('$run')))));
+    const inputs = call(member(lease, 'read'));
+    if (!readsInputs && TARGETS[program.unit.host.target].framework.liveActionInputs && hasInputs(program))
+      entry.push(f.createExpressionStatement(inputs));
+    const result = call(id('$run'), ...(readsInputs ? [inputs] : []));
+    entry.push(f.createReturnStatement(f.createBinaryExpression(result, ts.SyntaxKind.QuestionQuestionToken, program.use('committed'))));
+  }
+  return { parameters, body: entry };
 }
 
 /**
@@ -241,15 +275,10 @@ export function declareSegmentAction(
   lease: ts.Expression
 ): ts.Statement {
   const action = program.functions.get(fn)!;
-  const printed = printSegment(program, segment, host, action.inputs, lease);
-  const entry: ts.Statement[] = [];
-  if (printed.checks.length)
-    entry.push(f.createIfStatement(call(member(lease, 'active')), block(printed.checks)));
-  const run = arrow(printed.readsInputs ? [param('$inputs')] : [], block(printed.body));
-  entry.push(f.createReturnStatement(call(program.use('dispatchAction'), lease, run)));
+  const printed = printSegment(program, fn, segment, host, lease);
   const parameters = [param('$self', typeRef(instanceType)), ...printed.parameters];
   return atSource(
-    declaration(action.name, parameters, program.useType('ActionDispatch'), entry),
+    declaration(action.name, parameters, program.useType('ActionDispatch'), printed.body),
     action.fn.binding.source
   );
 }

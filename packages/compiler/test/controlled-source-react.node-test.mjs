@@ -74,7 +74,7 @@ async function expectRejection(page, count, source) {
   assertActiveInputError(diagnostics[count - 1], source);
 }
 
-test('authored controlled Toggle compiles into an external typed React DOM consumer', async (t) => {
+for (const trustedHostTypes of [false, true]) test(`authored controlled Toggle in React DOM (trustedHostTypes=${trustedHostTypes})`, async (t) => {
   const result = authoredSource('controlled-toggle.proto.ts.txt', 'ControlledToggle');
   assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
   assert.equal(result.component.name, 'ControlledToggle');
@@ -94,7 +94,7 @@ test('authored controlled Toggle compiles into an external typed React DOM consu
   }
   if (retained)
     await writeFile(path.join(directory, 'authored-source.json'), JSON.stringify(result));
-  await writeFile(path.join(directory, 'ControlledToggle.tsx'), emitReact(result.component));
+  await writeFile(path.join(directory, 'ControlledToggle.tsx'), emitReact(result.component, { trustedHostTypes }));
   const app = path.join(directory, 'controlled-source.tsx');
   await copyFile(new URL('./consumers/react/controlled-source.tsx.in', import.meta.url), app);
   const options = {

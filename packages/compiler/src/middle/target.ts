@@ -57,6 +57,8 @@ export interface FrameworkModel {
   readonly handle: HandleSurface;
   /** `synchronous`: the host runs a watcher inside the write that reaches it. */
   readonly notification: 'synchronous' | 'deferred';
+  /** 动作进入时重新读取宿主输入，读取过程可以调用宿主。 */
+  readonly liveActionInputs?: boolean;
 }
 
 /** What a host is. Which realization forms a printer can already consume is the
@@ -136,6 +138,7 @@ export const TARGETS: Readonly<Record<ProtoTarget, TargetDescription>> = {
       composition: 'slots',
       handle: 'exposed',
       notification: 'synchronous',
+      liveActionInputs: true,
     },
     realizations: {
       'local-state': native('shallowRef'),
@@ -169,6 +172,7 @@ export const TARGETS: Readonly<Record<ProtoTarget, TargetDescription>> = {
       composition: 'slots',
       handle: 'carrier-handle',
       notification: 'synchronous',
+      liveActionInputs: true,
     },
     realizations: {
       'local-state': {
@@ -211,6 +215,7 @@ export const TARGETS: Readonly<Record<ProtoTarget, TargetDescription>> = {
       composition: 'slots',
       handle: 'carrier',
       notification: 'deferred',
+      liveActionInputs: true,
     },
     realizations: {
       'local-state': {
