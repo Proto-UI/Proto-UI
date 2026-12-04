@@ -408,6 +408,38 @@ describe('Base Dropdown Menu extensions (CheckboxItem, RadioGroup/RadioItem, Sub
     expect(sub.getExposes().open.get()).toBe(true);
     expect(subContent.getExposes().open.get()).toBe(true);
   });
+
+  it('closes the root and its open Submenu on one genuine outside press', async () => {
+    vi.useFakeTimers();
+    const root = el('base-dropdown-root');
+    const trigger = el('base-dropdown-trigger', undefined, 'Share');
+    const content = el('base-dropdown-content');
+    const sub = el('base-dropdown-sub');
+    const subTrigger = el('base-dropdown-sub-trigger', { value: 'export' }, 'Export');
+    const subContent = el('base-dropdown-sub-content');
+    subContent.append(el('base-dropdown-item', { value: 'svg' }, 'SVG'));
+    sub.append(subTrigger, subContent);
+    content.append(sub);
+    root.append(trigger, content);
+    document.body.append(root);
+    await settle();
+
+    trigger.click();
+    await settle();
+    subTrigger.getExposes().focusSelf({ reason: 'keyboard' });
+    await settle();
+    keyDown(subTrigger, 'ArrowRight');
+    await settle();
+    expect(sub.getExposes().open.get()).toBe(true);
+    expect(root.getExposes().open.get()).toBe(true);
+
+    // T-BASE-DROPDOWN-EXTENSIONS-0001-CASE-SUBMENU: an open Submenu must not
+    // own outside-press arbitration. The root dismisses and cascades closed.
+    document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    await settle();
+    expect(root.getExposes().open.get()).toBe(false);
+    expect(sub.getExposes().open.get()).toBe(false);
+  });
 });
 
 describe('Base Menubar extensions (Grouping, CheckboxItem, RadioGroup/RadioItem, Submenu)', () => {

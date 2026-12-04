@@ -17,7 +17,7 @@ cases:
     title: Context Menu Submenu open/close cascade, keyboard ArrowRight/ArrowLeft/Escape, sibling exclusion, and inside clicks
     covers:
       - P-BASE-CONTEXT-MENU-SUBMENU
-    expectation: SubTrigger projects haspopup=menu, expanded, and controls, opens SubContent on ArrowRight/activation/pointer hover, closes sibling Submenus, closes only SubContent on ArrowLeft/Escape with focus return to SubTrigger, cascades closed when parent Context Menu closes, and keeps parent open on inside clicks.
+    expectation: SubTrigger projects haspopup=menu, expanded, and controls, opens SubContent on ArrowRight/activation/pointer hover, closes sibling Submenus, closes only SubContent on ArrowLeft/Escape with focus return to SubTrigger, cascades closed when parent Context Menu closes, keeps parent open on inside clicks, and lets one genuine outside press dismiss the parent Context Menu together with its open Submenu.
 implementations:
   - id: context-menu-extensions-wc
     kind: runtime-test

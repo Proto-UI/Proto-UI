@@ -17,7 +17,7 @@ cases:
     title: Menubar Submenu ArrowRight/ArrowLeft arbitration, Escape restoration, sibling exclusion, and panel-switch close cascade
     covers:
       - P-BASE-MENUBAR-SUBMENU
-    expectation: ArrowRight on SubTrigger opens its SubContent instead of switching Menubar panels; ArrowLeft or Escape inside SubContent closes only the submenu and restores focus to SubTrigger; switching or closing the enclosing Menubar panel closes descendant submenus.
+    expectation: ArrowRight on SubTrigger opens its SubContent instead of switching Menubar panels; ArrowLeft or Escape inside SubContent closes only the submenu and restores focus to SubTrigger; switching or closing the enclosing Menubar panel closes descendant submenus; one genuine outside press dismisses the open panel together with its open Submenu.
   - id: T-BASE-MENUBAR-EXTENSIONS-0001-CASE-NATIVE-KEYBOARD-SUBMENU
     title: Native Chromium keyboard arbitration and focus return
     covers:
