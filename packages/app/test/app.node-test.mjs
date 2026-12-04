@@ -875,11 +875,18 @@ test('check --audit measures the emitted module, its runtime support and reached
   const components = [{ source: 'src/tabs.proto.ts', export: 'AsyncTabPanel', name: 'Panel' }];
   const { root, at } = createProject(
     t,
-    JSON.stringify({ target: 'react', components, bindings: { react: bindings } }),
+    JSON.stringify({ target: 'react', outDir: 'host/src/generated', components, bindings: { react: bindings } }),
     { 'src/tabs.proto.ts': tabs }
   );
+  mkdirSync(at('host/node_modules/@proto.ui'), { recursive: true });
+  const compilerLink = at('host/node_modules/@proto.ui/compiler');
+  renameSync(at('node_modules/@proto.ui/compiler'), compilerLink);
   renameSync(at('proto.config.ts'), at('local.config.ts'));
   const project = await loadProject(root, { config: 'local.config.ts' });
+  const absent = await check(project, { audit: true });
+  assert.equal(absent.units[0].status, 'missing');
+  assert.ok(absent.units[0].audit.minifiedBundleBytes > 0, JSON.stringify(absent));
+  assert.equal(existsSync(at('host/src')), false);
   assert.ok((await build(project)).ok);
   const args = ['check', '--root', root, '--config', 'local.config.ts', '--audit'];
   const result = await pui(tmpdir(), ...args, '--json');
@@ -888,7 +895,7 @@ test('check --audit measures the emitted module, its runtime support and reached
   const [unit] = JSON.parse(result.stdout).units;
   assert.equal(unit.status, 'fresh');
   assert.equal(unit.source, at('src/tabs.proto.ts'));
-  assert.equal(unit.output, at('src/generated/Panel.ts'));
+  assert.equal(unit.output, at('host/src/generated/Panel.ts'));
   assert.equal(unit.audit.dispatchAction, 'retained');
   assert.ok(
     unit.audit.supportImports['@proto.ui/compiler/support/react'].includes('dispatchAction')
@@ -912,7 +919,7 @@ test('check --audit measures the emitted module, its runtime support and reached
   assert.equal(human.status, 0);
   for (const fact of [
     'fresh  Panel (react)',
-    'src/tabs.proto.ts -> src/generated/Panel.ts',
+    'src/tabs.proto.ts -> host/src/generated/Panel.ts',
     `generated ${unit.audit.generatedBytes} B`,
     `minified ${unit.audit.minifiedBundleBytes} B`,
     'dispatchAction retained',
@@ -922,7 +929,7 @@ test('check --audit measures the emitted module, its runtime support and reached
   ])
     assert.ok(human.stdout.includes(fact), fact);
 
-  rmSync(at('node_modules/@proto.ui/compiler'));
+  rmSync(compilerLink);
   assert.equal((await check(project)).ok, true);
   const failed = await pui(tmpdir(), ...args, '--json');
   assert.equal(failed.status, 1);

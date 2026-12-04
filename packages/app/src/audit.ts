@@ -1,4 +1,6 @@
+import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import path from 'node:path';
 import type { Project, Unit } from './project.ts';
 
 const compilerRequire = createRequire(import.meta.resolve('@proto.ui/compiler/frontend'));
@@ -63,9 +65,11 @@ export async function auditUnit(
   );
   try {
     const { build }: typeof import('esbuild') = compilerRequire('esbuild');
+    let resolveDir = project.outDir;
+    while (resolveDir !== project.root && !existsSync(resolveDir)) resolveDir = path.dirname(resolveDir);
     const bundle = await build({
-      stdin: { contents: text, loader: 'ts', sourcefile: 'component.ts', resolveDir: project.root },
-      absWorkingDir: project.root,
+      stdin: { contents: text, loader: 'ts', sourcefile: 'component.ts', resolveDir },
+      absWorkingDir: resolveDir,
       bundle: true,
       minify: true,
       format: 'esm',
