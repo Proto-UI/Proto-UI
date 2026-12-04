@@ -9,6 +9,7 @@ export default {
       {
         kind: 'proto',
         prototypeId: 'brutalist-autocomplete-root',
+        className: 'min-w-0 max-w-full overflow-x-auto',
         props: {
           a11yLabel: 'Framework',
         },
