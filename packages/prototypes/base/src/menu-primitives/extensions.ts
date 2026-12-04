@@ -1136,6 +1136,13 @@ export function createMenuExtensions<ParentCtx extends Record<string, any>>(
       closeOnEscape: true,
       closeOnOutsidePress: false,
       closeOnFocusOutside: false,
+      // A SubContent never samples pointer presses of its own. Entering the
+      // Boundary stack without observing would make it the outside-press owner
+      // and silently swallow every genuine outside press while a Submenu is
+      // open, so the parent menu could not dismiss. The parent Content boundary
+      // already classifies portaled SubContent presses as inside through linked
+      // proto parents, so it stays the owner and its close cascades here.
+      boundaryStack: false,
       restore: 'none',
       entry: 'manual',
       placement: 'right',
