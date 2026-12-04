@@ -58,7 +58,7 @@ An immutable alias such as `const tag = result.kind` can select a tagged result 
 
 Calling an ordinary synchronous helper from an owned task shares the current transaction segment. The caller can read a state write staged by the helper before publication. An early return resumes execution at the helper's call site.
 
-编译到 TypeScript 宿主时，默认校验外部输入。调用方能保证遵守生成的 props 类型时，可使用 `--trusted-host-types` 或向发射器传入 `{ trustedHostTypes: true }`。此选项省去类型已保证的布尔值、数值和回调检查，保留 Unicode 校验、复合值快照和实例的受控模式。自定义元素从 JavaScript 属性读取输入，首次读取时仍会检查必填属性是否已经赋值。
+TypeScript targets validate external inputs by default. When callers guarantee conformance to the emitted props types, pass `--trusted-host-types` or `{ trustedHostTypes: true }` to elide redundant boolean, number, text-literal, and callback checks while keeping Unicode validation, composite snapshots, and controlledness checks. Custom elements read inputs from JavaScript properties and still check unassigned required properties on first read.
 
 ## Native-source targets
 
