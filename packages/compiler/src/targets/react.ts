@@ -6,6 +6,7 @@ import { emitBehavior } from './typescript/block-behavior.ts';
 import { checkReactChildTopology } from './react/child-topology.ts';
 import { component, dispatchers, taskViews } from './react/component.ts';
 import { hostActions, hostComponent, hostStorage, planHost } from './react/host-state.ts';
+import { nativeTaskDeclarations } from './typescript/native-tasks.ts';
 import { requireOwnedPointerDown } from './typescript/events.ts';
 import { TsProgram } from './typescript/program.ts';
 import { fieldStorage, inputReader, publicSurface } from './react/surface.ts';
@@ -29,21 +30,28 @@ export function emitReact(
   checkReactChildTopology(ir);
   for (const body of [ir, ...ir.components]) requireOwnedPointerDown('React', body);
   const unit = new TsUnit(ir, reached, options.bindings, REACT);
-  const programs = [ir, ...ir.components].map(body => new TsProgram(unit, body, lowered.facts.get(body.id)!, lowered.behaviors.get(body.id)));
+  const programs = [ir, ...ir.components].map(
+    (body) => new TsProgram(unit, body, lowered.facts.get(body.id)!, lowered.behaviors.get(body.id))
+  );
   const contexts = channels(unit);
-  const hosts = new Map(programs.map(program => [program, planHost(program, lowered.segments.get(program.ir.id))]));
+  const hosts = new Map(
+    programs.map((program) => [program, planHost(program, lowered.segments.get(program.ir.id))])
+  );
   for (const [program, host] of hosts) program.host = host !== undefined;
-  const declarations = programs.flatMap(program => {
+  const declarations = programs.flatMap((program) => {
     // An inline behavior prints at its uses and needs no declaration.
-    const printed = Array.from(program.functions.values()).filter(fn => !fn.inline);
+    const printed = Array.from(program.functions.values()).filter((fn) => !fn.inline);
     const host = hosts.get(program);
     if (host) {
-      // Every action is an entry or was resolved into one, so only values remain.
+      // Every action is an entry or was resolved into one, so values and task steps remain.
       return [
         ...publicSurface(program),
         ...inputReader(program),
         ...hostStorage(host),
-        ...printed.filter(fn => fn.fn.phase !== 'action').map(fn => emitBehavior(program, fn)),
+        ...nativeTaskDeclarations(program),
+        ...printed
+          .filter((fn) => fn.fn.phase !== 'action' && fn.fn.phase !== 'task')
+          .map((fn) => emitBehavior(program, fn)),
         ...hostActions(host),
         ...hostComponent(host),
       ];
@@ -53,9 +61,11 @@ export function emitReact(
       ...inputReader(program),
       ...fieldStorage(program),
       ...taskViews(program),
-      ...printed.flatMap(fn => fn.taskBlocks
-        ? fn.blocks.map(block => emitBehavior(program, fn, block))
-        : [emitBehavior(program, fn)]),
+      ...printed.flatMap((fn) =>
+        fn.taskBlocks
+          ? fn.blocks.map((block) => emitBehavior(program, fn, block))
+          : [emitBehavior(program, fn)]
+      ),
       ...dispatchers(program),
       ...component(program),
     ];

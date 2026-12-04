@@ -23,6 +23,21 @@ const compiler = fileURLToPath(new URL('../../compiler/', import.meta.url));
 const cli = path.join(app, 'src/cli-entry.mjs');
 const manifest = (file) => JSON.parse(readFileSync(file, 'utf8'));
 
+/** What differs between the templates: the host's own type check, and what the two
+ * Toggles show after an edit when the second was switched off before it. React replaces
+ * the regenerated component alone, so the application's state stays. Vue creates the
+ * component that imports it anew, here the application's root, and its state starts over. */
+const TEMPLATES = {
+  'react-vite': {
+    check: 'typescript/bin/tsc',
+    afterEdit: ['Uncontrolled Idle', 'Controlled Idle'],
+  },
+  'vue-vite': {
+    check: 'vue-tsc/bin/vue-tsc.js',
+    afterEdit: ['Uncontrolled Idle', 'Controlled Active'],
+  },
+};
+
 /** A scratch directory. What a test registers with `first` runs before the directory
  * goes, so that a process ends before its files do. */
 function workspace(t) {
@@ -116,11 +131,13 @@ function install(root) {
       symlinkSync(realpathSync(target), path.join(modules, name), 'dir');
     }
   }
-  symlinkSync(
-    path.join(realpathSync(path.join(app, 'node_modules/react-dom')), '../scheduler'),
-    path.join(modules, 'scheduler'),
-    'dir'
-  );
+  if (wanted.dependencies['react-dom']) {
+    symlinkSync(
+      path.join(realpathSync(path.join(app, 'node_modules/react-dom')), '../scheduler'),
+      path.join(modules, 'scheduler'),
+      'dir'
+    );
+  }
   symlinkSync(path.join(modules, 'vite/bin/vite.js'), path.join(modules, '.bin/vite'));
   return wanted;
 }
@@ -153,93 +170,110 @@ test('pui create writes a project that builds, type-checks and bundles, and only
   assert.equal((await pui(['create', 'kept'], directory)).status, 64);
   const unknown = await pui(['create', 'other', '--template', 'svelte'], directory);
   assert.equal(unknown.status, 64);
-  assert.match(unknown.stderr, /Unknown template "svelte"\. Templates: react-vite\./);
+  assert.match(unknown.stderr, /Unknown template "svelte"\. Templates: react-vite, vue-vite\./);
   // A place that cannot be written is reported in one line and leaves nothing behind.
   const blocked = await pui(['create', 'kept/.keep/app'], directory);
   assert.equal(blocked.status, 64);
   assert.match(blocked.stderr, /^Cannot write the project to [^\n]*kept\/\.keep\/app: [^\n]+\n$/);
 
-  const built = await pui(['build', '--root', root], directory);
-  assert.equal(built.status, 0, built.stderr);
-  assert.match(
-    built.stdout,
-    /^built  src\/prototypes\/toggle\.proto\.ts -> src\/generated\/Toggle\.ts /
-  );
-  const node = (script, ...args) =>
-    spawnSync(process.execPath, [path.join(root, 'node_modules', script), ...args], {
-      cwd: root,
-      encoding: 'utf8',
-    });
-  const checked = node('typescript/bin/tsc', '-b');
-  assert.equal(checked.status, 0, checked.stdout + checked.stderr);
-
-  // The production bundle runs: it holds one React, the project's own.
-  const bundled = node('vite/bin/vite.js', 'build');
-  assert.equal(bundled.status, 0, bundled.stdout + bundled.stderr);
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
-  const page = await browser.newPage();
-  const errors = [];
-  page.on('pageerror', (error) => errors.push(error.message));
-  await page.route('http://app.test/**', (route) => {
-    const file = new URL(route.request().url()).pathname;
-    return route.fulfill({ path: path.join(root, 'dist', file === '/' ? 'index.html' : file) });
-  });
-  await page.goto('http://app.test/');
-  // A page that fails to start says why at once.
-  const failed = new Promise((resolve, reject) => page.once('pageerror', reject));
-  await Promise.race([page.locator('button.toggle').first().click(), failed]);
-  assert.deepEqual(
-    [await page.locator('button.toggle').allTextContents(), errors],
-    // A button names what it switches and its state in its own text.
-    [['Uncontrolled On', 'Controlled On'], []]
-  );
+  for (const [template, { check }] of Object.entries(TEMPLATES)) {
+    const at = template === 'react-vite' ? root : path.join(directory, template);
+    if (at !== root) {
+      const other = await pui(['create', template, '--template', template], directory);
+      assert.equal(other.status, 0, other.stderr);
+      assert.match(other.stdout, new RegExp(`^created ${template} \\(${template}, 12 files\\)\n`));
+      install(at);
+    }
+    const built = await pui(['build', '--root', at], directory);
+    assert.equal(built.status, 0, built.stderr);
+    assert.match(
+      built.stdout,
+      /^built  src\/prototypes\/toggle\.proto\.ts -> src\/generated\/Toggle\.ts /
+    );
+    const node = (script, ...args) =>
+      spawnSync(process.execPath, [path.join(at, 'node_modules', script), ...args], {
+        cwd: at,
+        encoding: 'utf8',
+      });
+    // The host's own checker accepts the application with the generated source in it.
+    const checked = node(check, '-b');
+    assert.equal(checked.status, 0, `${template}\n${checked.stdout}${checked.stderr}`);
+
+    // The production bundle runs. For React it holds one React, the project's own.
+    const bundled = node('vite/bin/vite.js', 'build');
+    assert.equal(bundled.status, 0, `${template}\n${bundled.stdout}${bundled.stderr}`);
+    const page = await browser.newPage();
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.route('http://app.test/**', (route) => {
+      const file = new URL(route.request().url()).pathname;
+      return route.fulfill({ path: path.join(at, 'dist', file === '/' ? 'index.html' : file) });
+    });
+    await page.goto('http://app.test/');
+    // A page that fails to start says why at once.
+    const failed = new Promise((resolve, reject) => page.once('pageerror', reject));
+    await Promise.race([page.locator('button.toggle').first().click(), failed]);
+    assert.deepEqual(
+      [await page.locator('button.toggle').allTextContents(), errors],
+      // A button names what it switches and its state in its own text.
+      [['Uncontrolled On', 'Controlled On'], []],
+      template
+    );
+    await page.close();
+  }
 });
 
 test('pui dev runs the host: a Prototype edit reaches the page without a reload, and both end together', async (t) => {
   const { directory, first } = workspace(t);
-  const root = path.join(directory, 'app');
-  assert.equal((await pui(['create', 'app'], directory)).status, 0);
-  install(root);
-
-  const run = startDev(root, first);
-  const url = await run.printed(/Local:\s+(http:\/\/\S+)/);
-  // The host starts after the first build.
-  assert.match(
-    run.output,
-    /built  src\/prototypes\/toggle\.proto\.ts[^\n]*\nready  watching 1 unit\nhost   vite\n/
-  );
-
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   first(() => browser.close());
-  const page = await browser.newPage();
-  const errors = [];
-  page.on('pageerror', (error) => errors.push(error.message));
-  await page.goto(url);
-  const labels = () => page.locator('button.toggle').allTextContents();
-  await page.locator('button.toggle').first().click();
-  assert.deepEqual(await labels(), ['Uncontrolled On', 'Controlled On']);
-  await page.evaluate(() => void (window.loadedOnce = true));
+  for (const [template, { afterEdit }] of Object.entries(TEMPLATES)) {
+    const root = path.join(directory, template);
+    assert.equal((await pui(['create', template, '--template', template], directory)).status, 0);
+    install(root);
 
-  const source = path.join(root, 'src/prototypes/toggle.proto.ts');
-  writeFileSync(
-    source,
-    readFileSync(source, 'utf8').replace(`? 'On' : 'Off'`, `? 'Active' : 'Idle'`)
-  );
-  await page.waitForFunction(() =>
-    [...document.querySelectorAll('button.toggle')].every((button) =>
-      /(Active|Idle)$/.test(button.textContent)
-    )
-  );
-  // The page was not loaded again: the application's state, which the controlled Toggle
-  // shows, lived through the update. The regenerated component itself was mounted anew.
-  assert.deepEqual(await labels(), ['Uncontrolled Idle', 'Controlled Active']);
-  assert.equal(await page.evaluate(() => window.loadedOnce), true);
-  assert.deepEqual(errors, []);
+    const run = startDev(root, first);
+    const url = await run.printed(/Local:\s+(http:\/\/\S+)/);
+    // The host starts after the first build.
+    assert.match(
+      run.output,
+      /built  src\/prototypes\/toggle\.proto\.ts[^\n]*\nready  watching 1 unit\nhost   vite\n/
+    );
 
-  run.dev.kill('SIGINT');
-  assert.equal(await run.ended, 0, run.output);
-  await assert.rejects(fetch(url), 'the host stopped with pui dev');
+    const page = await browser.newPage();
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.goto(url);
+    const toggles = page.locator('button.toggle');
+    await toggles.first().click();
+    await toggles.last().click();
+    // The second Toggle shows the application's own state, which is now off.
+    assert.deepEqual(await toggles.allTextContents(), ['Uncontrolled On', 'Controlled Off']);
+    await page.evaluate(() => void (window.loadedOnce = true));
+
+    const source = path.join(root, 'src/prototypes/toggle.proto.ts');
+    writeFileSync(
+      source,
+      readFileSync(source, 'utf8').replace(`? 'On' : 'Off'`, `? 'Active' : 'Idle'`)
+    );
+    await page.waitForFunction(() =>
+      [...document.querySelectorAll('button.toggle')].every((button) =>
+        /(Active|Idle)$/.test(button.textContent)
+      )
+    );
+    // The page was not loaded again. The regenerated component was mounted anew, and what
+    // else started over is the host's own rule for a changed module.
+    assert.deepEqual(await toggles.allTextContents(), afterEdit, template);
+    assert.equal(await page.evaluate(() => window.loadedOnce), true, template);
+    assert.deepEqual(errors, [], template);
+    await page.close();
+
+    run.dev.kill('SIGINT');
+    assert.equal(await run.ended, 0, run.output);
+    await assert.rejects(fetch(url), `${template}: the host stopped with pui dev`);
+  }
 });
 
 test('pui dev ends every process of its host when it alone is asked to stop, and reports a host that failed', async (t) => {

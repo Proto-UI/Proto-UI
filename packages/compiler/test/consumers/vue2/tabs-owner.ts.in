@@ -1,0 +1,33 @@
+import Vue, { type CreateElement } from 'vue';
+import { AsyncTabsOwner } from './AsyncTabsOwner';
+import { loader } from './tabs-loader';
+
+const state = Vue.observable({ key: 0, defaultValue: undefined as string | undefined, attach: true });
+const app = new Vue({
+  render(h: CreateElement) {
+    if (!state.key) return h('div');
+    const props = state.defaultValue === undefined ? {} : { defaultValue: state.defaultValue };
+    return h('div', [
+      h(AsyncTabsOwner, { key: state.key, props, ...(state.attach && { ref: 'owner' }) }),
+    ]);
+  },
+}).$mount(document.getElementById('app')!.appendChild(document.createElement('div')));
+const owner = () => app.$refs.owner as InstanceType<typeof AsyncTabsOwner>;
+
+const trace = {
+  enqueue: loader.enqueue,
+  calls: loader.calls,
+  unexpectedCalls: loader.unexpectedCalls,
+  mountOwner(defaultValue?: string, attach = true) {
+    Object.assign(state, { key: state.key + 1, defaultValue, attach });
+  },
+  value: () => owner().handle.value,
+  select: (value: string) => owner().handle.select(value).status,
+};
+
+declare global {
+  interface Window {
+    tabsTrace: typeof trace;
+  }
+}
+window.tabsTrace = trace;

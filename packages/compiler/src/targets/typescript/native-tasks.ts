@@ -1,4 +1,5 @@
 import ts from 'typescript';
+import type { Behavior } from '../component-ir.ts';
 import {
   arrow,
   atSource,
@@ -31,6 +32,19 @@ export const NATIVE_TASK_LOCALS = [
   '$effect',
 ];
 
+/** A native task step reads and writes state. One that delivers a signal, schedules
+ * a task or calls an action helper needs effect delivery this printer does not have. */
+export function nativeTaskCovers(
+  fn: Behavior,
+  facts: { readonly emits: boolean; readonly schedulesTasks: boolean }
+): boolean {
+  return (
+    !facts.emits &&
+    !facts.schedulesTasks &&
+    !fn.blocks.some((block) => block.instructions.some((op) => op.kind === 'invoke'))
+  );
+}
+
 function taskFields(program: TsProgram, task: FunctionPlan) {
   const writes = new Set<string>();
   for (const block of task.blocks) {
@@ -40,7 +54,8 @@ function taskFields(program: TsProgram, task: FunctionPlan) {
   }
   const fields = new Set([...task.captures].filter((id) => program.fields.has(id)));
   for (const id of writes) fields.add(id);
-  return { fields, writes };
+  const contexts = [...task.captures].filter((id) => program.contexts.has(id));
+  return { fields, writes, contexts };
 }
 
 /** Declare one checked view and one native function per task CFG block. */
@@ -50,8 +65,26 @@ export function nativeTaskDeclarations(program: TsProgram): ts.Statement[] {
   const groups: ts.TypeElement[] = [];
   for (const [fn, name] of program.taskKeys) {
     const task = program.functions.get(fn)!;
-    const { fields } = taskFields(program, task);
+    const { fields, contexts } = taskFields(program, task);
     const members = task.inputs ? [signature('inputs', typeRef(program.inputsType))] : [];
+    if (contexts.length) {
+      members.push(
+        signature(
+          'contexts',
+          f.createTypeLiteralNode(
+            contexts.map((id) => {
+              const consumed = program.contexts.get(id)!;
+              return f.createPropertySignature(
+                undefined,
+                key(consumed.viewKey),
+                undefined,
+                program.data.type(consumed.binding.type)
+              );
+            })
+          )
+        )
+      );
+    }
     if (fields.size) {
       members.push(
         signature(
@@ -97,8 +130,20 @@ export function nativeTaskGroups(
     const name = program.taskKeys.get(declaration.fn);
     if (name === undefined) continue;
     const task = program.functions.get(declaration.fn)!;
-    const { fields, writes } = taskFields(program, task);
+    const { fields, writes, contexts } = taskFields(program, task);
     const view = task.inputs ? [property('inputs', id('$inputs'))] : [];
+    // Like a field, a Context value is read again at each resume.
+    if (contexts.length)
+      view.push(
+        property(
+          'contexts',
+          object(
+            contexts.map((id) =>
+              property(program.contexts.get(id)!.viewKey, host.input?.(id) ?? host.field(id))
+            )
+          )
+        )
+      );
     if (fields.size) {
       view.push(
         property(

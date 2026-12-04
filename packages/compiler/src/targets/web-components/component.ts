@@ -1,6 +1,6 @@
 import ts from 'typescript';
 import type { ResolvedSegment } from '../../middle/segments.ts';
-import type { ElementView, InputBinding } from '../component-ir.ts';
+import type { ChildView, ElementView, InputBinding } from '../component-ir.ts';
 import { unsupportedHostName } from '../validation/diagnostic.ts';
 import {
   Names,
@@ -31,7 +31,7 @@ import {
   NATIVE_TASK_LOCALS,
   retireNativeTasks,
 } from '../typescript/native-tasks.ts';
-import type { TsProgram } from '../typescript/program.ts';
+import { origin, type TsProgram } from '../typescript/program.ts';
 import { printSegment, type SegmentHost } from '../typescript/segments.ts';
 import {
   fixedCheck,
@@ -39,7 +39,7 @@ import {
   readAppearanceInput,
   readHostInput,
 } from '../typescript/surface.ts';
-import type { TsHost } from '../typescript/unit.ts';
+import type { TsHost, TsUnit } from '../typescript/unit.ts';
 
 let elementMembers: readonly string[] | undefined;
 
@@ -97,6 +97,17 @@ function elementHost(): TsHost {
         'observeNativeAction',
         'sendSignals',
       ],
+      '@proto.ui/compiler/support/context': ['missingProvider'],
+      '@proto.ui/compiler/support/elements': [
+        'ElementContext',
+        'ElementProvider',
+        'KeyedChildren',
+        'createChild',
+        'createElementContext',
+        'ownsInput',
+        'placeChildren',
+        'requestContext',
+      ],
       '@proto.ui/compiler/support/owned-tasks': [
         'OwnedTaskGroup',
         'TaskControl',
@@ -125,6 +136,7 @@ function elementHost(): TsHost {
     },
     locals: [
       '$inputs',
+      '$event',
       '$before',
       '$after',
       'Reflect',
@@ -160,12 +172,42 @@ export interface ElementPlan {
   readonly names: Names;
   /** Fields the view or a projection reads; a write to one schedules a patch. */
   readonly rendered: ReadonlySet<string>;
+  /** Per consumed Context value, the private read the provider handed down and
+   * the private unsubscribe from that provider. */
+  readonly consumed: ReadonlyMap<string, { readonly read: string; readonly source: string }>;
+  /** Per provided key, its private provider and the fields its value reads. */
+  readonly provided: readonly {
+    readonly name: string;
+    readonly key: string;
+    readonly fn: string;
+    readonly reads: ReadonlySet<string>;
+  }[];
 }
 
-function hasChild(view: ElementView): boolean {
-  return view.children.some(
-    (child) => child.kind === 'child' || (child.kind === 'element' && hasChild(child))
+function composesChild(element: ElementView): boolean {
+  return element.children.some(
+    (child) => child.kind === 'child' || (child.kind === 'element' && composesChild(child))
   );
+}
+
+/** The first child component composed under two host elements. A key keeps a
+ * child's identity among one host element's children only. */
+function splitChild(view: ElementView): string | undefined {
+  const parents = new Map<string, ElementView>();
+  const visit = (element: ElementView): string | undefined => {
+    for (const child of element.children) {
+      if (child.kind === 'element') {
+        const split = visit(child);
+        if (split !== undefined) return split;
+      } else if (child.kind === 'child') {
+        const parent = parents.get(child.component);
+        if (parent !== undefined && parent !== element) return child.component;
+        parents.set(child.component, element);
+      }
+    }
+    return undefined;
+  };
+  return visit(view);
 }
 
 function planElement(
@@ -221,7 +263,19 @@ function planElement(
     ...ir.projections.map((projection) => projection.fn),
   ];
   for (const fn of roots) for (const dep of program.functions.get(fn)!.captures) rendered.add(dep);
-  return { program, segments, privates, rendered, names };
+  const consumed = new Map<string, { read: string; source: string }>();
+  for (const { binding } of ir.consumes)
+    consumed.set(binding.id, {
+      read: names.take(binding.name),
+      source: names.take(`${binding.name}Source`),
+    });
+  const provided = ir.provides.map(({ key, fn }) => ({
+    name: names.take(`${program.unit.keys.get(key)!.name.toLowerCase()}Provider`),
+    key: program.unit.keys.get(key)!.name,
+    fn,
+    reads: program.functions.get(fn)!.captures,
+  }));
+  return { program, segments, privates, rendered, names, consumed, provided };
 }
 
 const self = () => f.createThis();
@@ -403,6 +457,13 @@ function readInputs(plan: ElementPlan): ts.Expression {
   return hasLease(plan) ? call(member(secret('owner'), 'read')) : invokeSecret('read');
 }
 
+/** Whether a behavior reads a prop. A consumed Context value is read from its
+ * provider, not from the inputs, so an element without props has no `#read`. */
+function readsProps(plan: ElementPlan, fn: string): boolean {
+  const { program } = plan;
+  return [...program.functions.get(fn)!.captures].some((binding) => program.props.has(binding));
+}
+
 /** State starts on first need, which only a component with state has. */
 function create(plan: ElementPlan): ts.Statement[] {
   return plan.program.ir.fields.length ? [statement(invokeSecret('create'))] : [];
@@ -415,7 +476,9 @@ function inside(plan: ElementPlan): Environment {
     inputs: id('$inputs'),
     read(binding) {
       const prop = program.props.get(binding);
-      return prop ? member(id('$inputs'), prop.name) : secret(plan.privates.get(binding)!);
+      if (prop) return member(id('$inputs'), prop.name);
+      const consumed = plan.consumed.get(binding);
+      return consumed ? invokeSecret(consumed.read) : secret(plan.privates.get(binding)!);
     },
   };
 }
@@ -434,10 +497,17 @@ function segmentHost(plan: ElementPlan): SegmentHost {
   };
   return {
     field: (field) => secret(plan.privates.get(field)!),
+    input: (binding) => {
+      const consumed = plan.consumed.get(binding);
+      return consumed && invokeSecret(consumed.read);
+    },
     notifies: (field) => plan.rendered.has(field),
     write(field, value) {
-      const statements = [statement(f.createAssignment(secret(plan.privates.get(field)!), value))];
+      const statements: ts.Statement[] = [
+        statement(f.createAssignment(secret(plan.privates.get(field)!), value)),
+      ];
       if (plan.rendered.has(field)) statements.push(statement(invokeSecret('invalidate')));
+      statements.push(...publish(plan, field));
       return statements;
     },
     // The platform reports a listener's failure itself and returns to the dispatcher.
@@ -447,6 +517,85 @@ function segmentHost(plan: ElementPlan): SegmentHost {
     orderedSignal: notify,
     taskGroup: (name) => member(secret('tasks'), name),
   };
+}
+
+function leave(source: string): ts.Statement {
+  return statement(
+    f.createCallChain(secret(source), f.createToken(ts.SyntaxKind.QuestionDotToken), undefined, [])
+  );
+}
+
+function missing(plan: ElementPlan, consumed: string): ts.Expression {
+  const { program } = plan;
+  const { binding, key: keyId } = program.ir.consumes.find(
+    ({ binding }) => binding.id === consumed
+  )!;
+  const { key } = program.unit.keys.get(keyId)!;
+  return call(program.use('missingProvider'), str(key.debugName), origin(binding));
+}
+
+/** Each connection asks the nearest provider again, so a move finds the new one.
+ * Where none answers, the read raises the contract's missing-provider error. */
+function request(plan: ElementPlan): ts.Statement[] {
+  const { program } = plan;
+  const statements: ts.Statement[] = [];
+  for (const { binding, key: keyId } of program.ir.consumes) {
+    const { read, source } = plan.consumed.get(binding.id)!;
+    const { name } = program.unit.keys.get(keyId)!;
+    const receive = arrow(
+      [param('read')],
+      block([
+        statement(f.createAssignment(secret(read), id('read'))),
+        statement(invokeSecret('invalidate')),
+        // A value this element provides from the one it consumes changes with it.
+        ...publish(plan, binding.id),
+      ])
+    );
+    statements.push(leave(source));
+    statements.push(
+      atSource(
+        statement(
+          f.createAssignment(
+            secret(source),
+            call(program.use('requestContext'), self(), id(name), receive)
+          )
+        ),
+        binding.source
+      )
+    );
+    statements.push(
+      f.createIfStatement(
+        f.createStrictEquality(secret(source), id('undefined')),
+        statement(f.createAssignment(secret(read), missing(plan, binding.id)))
+      )
+    );
+  }
+  return statements;
+}
+
+/** One key object per nominal Context key, exported where the source exports the key. */
+function elementContexts(unit: TsUnit): ts.Statement[] {
+  const declarations: ts.Statement[] = [];
+  const exports: ts.ExportSpecifier[] = [];
+  for (const { key, name } of unit.keys.values()) {
+    const created = f.createCallExpression(
+      unit.use('createElementContext'),
+      [unit.data.type(key.binding.type)],
+      [str(key.debugName)]
+    );
+    declarations.push(atSource(constDecl(name, created), key.binding.source));
+    if (key.exportName !== undefined) exports.push(semanticExport(name, key.exportName));
+  }
+  if (exports.length)
+    declarations.push(f.createExportDeclaration(undefined, false, f.createNamedExports(exports)));
+  return declarations;
+}
+
+/** A write a provided value reads tells that provider's subscribers. */
+function publish(plan: ElementPlan, field: string): ts.Statement[] {
+  return plan.provided
+    .filter(({ reads }) => reads.has(field))
+    .map(({ name }) => statement(call(member(secret(name), 'publish'))));
 }
 
 function method(
@@ -557,8 +706,9 @@ function mount(plan: ElementPlan, hidden: ReadonlyMap<string, string>): Mounted 
     button: 'HTMLButtonElement',
   };
 
-  const retain = (name: string, type: string) => {
-    declarations.push(field(name, f.createUnionTypeNode([typeRef(type), undefinedType()])));
+  const retain = (name: string, type: string | ts.TypeNode) => {
+    const held = typeof type === 'string' ? typeRef(type) : type;
+    declarations.push(field(name, f.createUnionTypeNode([held, undefinedType()])));
     release.push(statement(f.createAssignment(secret(name), id('undefined'))));
   };
 
@@ -569,18 +719,33 @@ function mount(plan: ElementPlan, hidden: ReadonlyMap<string, string>): Mounted 
     return behavior.captures.size === 0 && !behavior.inputs;
   };
 
-  function visit(element: ElementView, parent: ts.Expression | undefined): void {
+  /** Builds an element and returns its local. A patch reaches it through a private
+   * field when it changes, composes children or anchors them. */
+  function visit(element: ElementView, parent: ts.Expression | undefined, kept = false): string {
     const isRoot = element === program.ir.view;
+    // A run of composed children sits directly before the static node that follows it.
+    const runs: { children: ChildView[]; anchor: number | undefined }[] = [];
+    element.children.forEach((child, index) => {
+      const last = runs.at(-1);
+      if (child.kind === 'child') {
+        if (last && last.anchor === undefined && last.children.length) last.children.push(child);
+        else runs.push({ children: [child], anchor: undefined });
+      } else if (last && last.anchor === undefined) {
+        last.anchor = index;
+      }
+    });
+    const anchors = new Set(runs.flatMap(({ anchor }) => (anchor === undefined ? [] : [anchor])));
     const patched =
       !fixed(element.style) ||
       !fixed(element.disabled) ||
-      (isRoot && program.ir.projections.length !== 0);
+      (isRoot && program.ir.projections.length !== 0) ||
+      runs.length !== 0;
     const local = isRoot ? rootName : names.take(element.tag);
     build.push(constDecl(local, call(member(id('document'), 'createElement'), str(element.tag))));
     if (element.tag === 'button')
       build.push(statement(f.createAssignment(member(id(local), 'type'), str('button'))));
     // Only an element a patch touches is kept.
-    if (patched || isRoot) {
+    if (patched || isRoot || kept) {
       retain(local, elementTypes[element.tag]);
       build.push(statement(f.createAssignment(secret(local), id(local))));
     }
@@ -598,6 +763,15 @@ function mount(plan: ElementPlan, hidden: ReadonlyMap<string, string>): Mounted 
     if (element.disabled !== undefined) set(element.disabled, 'disabled', (value) => value);
     if (element.activate !== undefined) {
       const body: ts.Statement[] = [];
+      // A press inside a composed child belongs to that child.
+      const owned = composesChild(element);
+      if (owned)
+        body.push(
+          f.createIfStatement(
+            f.createLogicalNot(call(program.use('ownsInput'), self(), id('$event'))),
+            f.createReturnStatement()
+          )
+        );
       if (element.disabled !== undefined) {
         const guard = program.functions.get(element.disabled)!;
         if (guard.inputs) body.push(constDecl('$inputs', readInputs(plan)));
@@ -614,7 +788,7 @@ function mount(plan: ElementPlan, hidden: ReadonlyMap<string, string>): Mounted 
           call(
             member(id(local), 'addEventListener'),
             str('click'),
-            arrow([], block(body)),
+            arrow(owned ? [param('$event')] : [], block(body)),
             object([property('signal', signal)])
           )
         )
@@ -663,28 +837,38 @@ function mount(plan: ElementPlan, hidden: ReadonlyMap<string, string>): Mounted 
       patch.push(statement(call(member(node(), 'removeAttribute'), str('style'))));
       patch.push(statement(call(member(id('Object'), 'assign'), member(node(), 'style'), styled)));
     }
-    for (const child of element.children) {
+    // The private field of each static node that anchors a run of children.
+    const anchored = new Map<number, string>();
+    element.children.forEach((child, index) => {
+      const anchor = anchors.has(index);
       if (child.kind === 'element') {
-        visit(child, id(local));
+        const built = visit(child, id(local), anchor);
+        if (anchor) anchored.set(index, built);
       } else if (child.kind === 'text') {
         const value = invoke(program.functions.get(child.value)!, [], environment);
-        if (fixed(child.value)) {
+        if (fixed(child.value) && !anchor) {
           build.push(atSource(statement(call(member(id(local), 'append'), value)), child.source));
-          continue;
+          return;
         }
         const text = names.take('text');
         retain(text, 'Text');
+        if (anchor) anchored.set(index, text);
+        const initial = fixed(child.value) ? value : str('');
         build.push(
-          statement(
-            f.createAssignment(
-              secret(text),
-              call(member(id('document'), 'createTextNode'), str(''))
-            )
+          atSource(
+            statement(
+              f.createAssignment(
+                secret(text),
+                call(member(id('document'), 'createTextNode'), initial)
+              )
+            ),
+            child.source
           )
         );
         build.push(
           statement(call(member(id(local), 'append'), f.createNonNullExpression(secret(text))))
         );
+        if (fixed(child.value)) return;
         patch.push(
           atSource(
             statement(
@@ -694,8 +878,69 @@ function mount(plan: ElementPlan, hidden: ReadonlyMap<string, string>): Mounted 
           )
         );
       }
-    }
+    });
+    if (runs.length) compose(node(), runs, anchored);
     build.push(statement(call(member(parent ?? self(), 'append'), id(local))));
+    return local;
+  }
+
+  /** Each patch claims the child of every key, sets its props, removes what no key
+   * claimed and then places the rest, so a new child connects with its props set. */
+  function compose(
+    parent: ts.Expression,
+    runs: readonly { children: readonly ChildView[]; anchor: number | undefined }[],
+    anchored: ReadonlyMap<number, string>
+  ): void {
+    const groups = new Map<string, string>();
+    for (const { children } of runs) {
+      for (const { component } of children) {
+        if (groups.has(component)) continue;
+        const { component: name } = program.unit.bodies.get(component)!;
+        const group = names.take(`${name[0]!.toLowerCase()}${name.slice(1)}Children`);
+        groups.set(component, group);
+        retain(group, program.useType('KeyedChildren', typeRef(name)));
+        const create = arrow([], call(program.use('createChild'), id(name), str(name)));
+        build.push(
+          statement(
+            f.createAssignment(
+              secret(group),
+              f.createNewExpression(program.use('KeyedChildren'), undefined, [create])
+            )
+          )
+        );
+      }
+    }
+    const placed = runs.map(({ children, anchor }) => {
+      const locals = children.map((child) => {
+        const claimed = names.take('child');
+        const key = invoke(program.functions.get(child.key)!, [], environment);
+        const group = f.createNonNullExpression(secret(groups.get(child.component)!));
+        patch.push(atSource(constDecl(claimed, call(member(group, 'claim'), key)), child.source));
+        for (const prop of child.props) {
+          const value = invoke(program.functions.get(prop.fn)!, [], environment);
+          patch.push(
+            atSource(
+              statement(f.createAssignment(member(id(claimed), prop.name), value)),
+              prop.source
+            )
+          );
+        }
+        return id(claimed);
+      });
+      const before =
+        anchor === undefined
+          ? f.createNull()
+          : f.createNonNullExpression(secret(anchored.get(anchor)!));
+      return { locals, before };
+    });
+    for (const group of groups.values())
+      patch.push(statement(call(member(f.createNonNullExpression(secret(group)), 'settle'))));
+    for (const { locals, before } of placed)
+      patch.push(
+        statement(
+          call(program.use('placeChildren'), parent, before, f.createArrayLiteralExpression(locals))
+        )
+      );
   }
   visit(program.ir.view, undefined);
   return { declarations, build, patch, release, root: rootName };
@@ -746,6 +991,39 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
       atSource(
         field(plan.privates.get(binding.id)!, program.data.type(binding.type), undefined, true),
         binding.source
+      )
+    );
+  }
+  // What the nearest provider handed down, and how to leave it. Until a provider
+  // answers, a read raises the contract's missing-provider error.
+  for (const { binding } of ir.consumes) {
+    const { read, source } = plan.consumed.get(binding.id)!;
+    const reader = f.createFunctionTypeNode(undefined, [], program.data.type(binding.type));
+    members.push(atSource(field(read, reader, missing(plan, binding.id)), binding.source));
+    const leave = f.createFunctionTypeNode(undefined, [], voidType());
+    members.push(field(source, f.createUnionTypeNode([leave, undefinedType()])));
+  }
+  // A provider answers its descendants' requests with a read of its current value.
+  for (const { name, key, fn } of plan.provided) {
+    const projection = program.functions.get(fn)!;
+    const body = [...create(plan)];
+    if (readsProps(plan, fn)) body.push(constDecl('$inputs', readInputs(plan)));
+    body.push(f.createReturnStatement(invoke(projection, [], environment)));
+    const provider = f.createNewExpression(program.use('ElementProvider'), undefined, [
+      self(),
+      id(key),
+      arrow([], block(body)),
+    ]);
+    members.push(
+      atSource(
+        f.createPropertyDeclaration(
+          [f.createModifier(ts.SyntaxKind.ReadonlyKeyword)],
+          f.createPrivateIdentifier(`#${name}`),
+          undefined,
+          undefined,
+          provider
+        ),
+        projection.fn.binding.source
       )
     );
   }
@@ -859,6 +1137,7 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
         block([
           statement(f.createAssignment(held, id('value'))),
           statement(invokeSecret('invalidate')),
+          ...publish(plan, prop.id),
         ])
       )
     );
@@ -943,7 +1222,7 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
     );
   }
 
-  const readsInitialInputs = ir.fields.some(({ init }) => program.functions.get(init)!.inputs);
+  const readsInitialInputs = ir.fields.some(({ init }) => readsProps(plan, init));
   const readsRenderInputs =
     snapshot &&
     (ir.projections.length !== 0 ||
@@ -1037,6 +1316,7 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
         f.createReturnStatement()
       ),
       ...resume,
+      ...request(plan),
       ...create(plan),
       // A retained view keeps any patch already queued for it.
       f.createIfStatement(
@@ -1050,10 +1330,12 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
       ...activate,
     ])
   );
+  const subscriptions = Array.from(plan.consumed.values(), ({ source }) => leave(source));
   const release = [
     ...(tasks ? [constDecl('$tasks', secret('tasks'))] : []),
     ...(lease ? [statement(call(member(secret('owner'), 'release')))] : []),
     ...(trackRetirement ? [statement(f.createAssignment(secret('retired'), f.createTrue()))] : []),
+    ...subscriptions,
     ...(activation
       ? [
           statement(
@@ -1092,9 +1374,12 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
   // A same-turn move preserves the owner. A superseded checkpoint cannot retire a later disconnect.
   members.push(
     method('disconnectedCallback', [], voidType(), [
+      // A connect that failed before its view was built holds only its subscriptions.
       f.createIfStatement(
         f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, secret(mounted.root)),
-        f.createReturnStatement()
+        subscriptions.length
+          ? block([...subscriptions, f.createReturnStatement()])
+          : f.createReturnStatement()
       ),
       constDecl(
         'version',
@@ -1199,7 +1484,13 @@ export function webComponents(): SegmentTarget {
     host: elementHost(),
     name: 'Web Components',
     nativeTasks: true,
-    uncovered: (ir) => (hasChild(ir.view) ? 'it composes a child component' : undefined),
+    contexts: elementContexts,
+    uncovered: (ir) => {
+      const split = splitChild(ir.view);
+      return split === undefined
+        ? undefined
+        : `it composes ${JSON.stringify(split)} under two host elements`;
+    },
     print: (program, segments) => printElement(planElement(program, segments)),
   };
 }

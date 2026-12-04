@@ -15,11 +15,7 @@ import {
   authoredTransitionSource,
 } from './fixtures/authoring-source.mjs';
 import { assertTransitionTaskLifetime } from './fixtures/authored-transition-task-host.mjs';
-import {
-  controlledSelection,
-  orderedSignalLedger,
-  resumedFailure,
-} from './fixtures/backend-programs.ts';
+import { controlledSelection, orderedSignalLedger } from './fixtures/backend-programs.ts';
 import { assertOrderedLedger } from './fixtures/ordered-ledger-host.mjs';
 
 const compiler = fileURLToPath(new URL('../', import.meta.url));
@@ -328,12 +324,4 @@ test('Web Components print resolved segments on private fields and observe the s
     assert.deepEqual(observed, { beforeReconnect: [], afterReconnect: ['red'], colors: ['red'] });
     assert.deepEqual(errors, []);
   });
-
-  // A body this target does not cover yet is refused with its reason.
-  assert.throws(
-    () => emitWebComponents(resumedFailure()),
-    (error) =>
-      error.category === 'backend-missing' &&
-      /does not lower .* yet: it uses Context/.test(error.message)
-  );
 });

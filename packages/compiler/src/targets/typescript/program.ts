@@ -1,5 +1,13 @@
 import ts from 'typescript';
-import type { Behavior, Binding, Block, ComponentBody, InputBinding, LiteralValue, Value } from '../component-ir.ts';
+import type {
+  Behavior,
+  Binding,
+  Block,
+  ComponentBody,
+  InputBinding,
+  LiteralValue,
+  Value,
+} from '../component-ir.ts';
 import type { BodyFacts } from '../../middle/analyze.ts';
 import type { BehaviorRealization } from '../../middle/pipeline.ts';
 import type { StructuredBody } from '../../middle/structure.ts';
@@ -31,7 +39,10 @@ export interface FunctionPlan {
   writes: boolean;
   emits: boolean;
   tasks: boolean;
-  taskBlocks?: ReadonlyMap<string, { block: Block; name: string; originalParams: readonly Binding[] }>;
+  taskBlocks?: ReadonlyMap<
+    string,
+    { block: Block; name: string; originalParams: readonly Binding[] }
+  >;
   taskView?: string;
   /** From the middle end: the body as nested statements, when control nests. */
   structured?: StructuredBody;
@@ -56,7 +67,10 @@ export class TsProgram {
   readonly initFields: string;
   readonly sameFields: string;
   readonly props: Map<string, InputBinding>;
-  readonly contexts = new Map<string, { binding: Binding; key: string; sourceName: string; valueName: string }>();
+  readonly contexts = new Map<
+    string,
+    { binding: Binding; key: string; sourceName: string; valueName: string; viewKey: string }
+  >();
   readonly viewBindings: readonly ViewBinding[];
   readonly fields = new Map<string, Binding>();
   readonly fieldKeys = new Map<string, string>();
@@ -69,7 +83,12 @@ export class TsProgram {
   readonly written: ReadonlySet<string>;
   /** Set once the body is known to print on host state. */
   host = false;
-  constructor(unit: TsUnit, ir: ComponentBody, facts: BodyFacts, realization: ReadonlyMap<string, BehaviorRealization> = new Map()) {
+  constructor(
+    unit: TsUnit,
+    ir: ComponentBody,
+    facts: BodyFacts,
+    realization: ReadonlyMap<string, BehaviorRealization> = new Map()
+  ) {
     this.unit = unit;
     this.ir = ir;
     this.names = unit.names;
@@ -81,7 +100,7 @@ export class TsProgram {
     this.inputsType = this.names.take('Inputs');
     this.readInputs = this.names.take('readInputs');
     this.checkFixed = this.names.take('checkFixedInputs');
-    this.fixed = ir.props.filter(prop => prop.controlMode === 'fixed-instance');
+    this.fixed = ir.props.filter((prop) => prop.controlMode === 'fixed-instance');
     this.data = unit.data;
     this.fieldsType = this.names.take('Fields');
     this.initFields = this.names.take('initializeFields');
@@ -91,8 +110,15 @@ export class TsProgram {
     for (const task of ir.tasks) this.taskKeys.set(task.fn, taskNames.take(task.fn));
     this.props = new Map(ir.props.map((b) => [b.id, b]));
     this.viewBindings = viewBindings(ir.view);
+    const contextKeys = new Names();
     for (const { binding, key } of ir.consumes) {
-      this.contexts.set(binding.id, { binding, key: unit.keys.get(key)!.name, sourceName: this.names.take(`source_${binding.name}`), valueName: this.names.take(`context_${binding.name}`) });
+      this.contexts.set(binding.id, {
+        binding,
+        key: unit.keys.get(key)!.name,
+        sourceName: this.names.take(`source_${binding.name}`),
+        valueName: this.names.take(`context_${binding.name}`),
+        viewKey: contextKeys.take(binding.name),
+      });
     }
     const fieldNames = new Names();
     for (const { binding } of ir.fields) {
@@ -101,13 +127,21 @@ export class TsProgram {
     }
     const byId = new Map(ir.behaviors.map((fn) => [fn.binding.id, fn]));
     const propName = unit.host.propName ?? ((name: string) => name);
-    const propNames = new Map<string, string | null>(unit.host.reservedProps.map((key) => [propName(key), null]));
+    const propNames = new Map<string, string | null>(
+      unit.host.reservedProps.map((key) => [propName(key), null])
+    );
     if (ir.projections.length) propNames.set('appearance', null);
     const claimProp = (name: string, binding: Binding) => {
       const key = propName(name);
       if (propNames.has(key)) {
         const other = propNames.get(key);
-        unsupportedHostName(unit.host.target, name, binding.source, `This spelling collides with another prop, a ${unit.host.label} carrier, or the projected appearance callback. Give the public binding a distinct name.`, other == null ? [binding.id] : [other, binding.id]);
+        unsupportedHostName(
+          unit.host.target,
+          name,
+          binding.source,
+          `This spelling collides with another prop, a ${unit.host.label} carrier, or the projected appearance callback. Give the public binding a distinct name.`,
+          other == null ? [binding.id] : [other, binding.id]
+        );
       }
       propNames.set(key, binding.id);
     };
@@ -123,7 +157,14 @@ export class TsProgram {
     }
     const handleNames = new Map(ir.projections.map((p) => [p.name, p.fn]));
     for (const action of ir.actions) {
-      if (handleNames.has(action.name)) unsupportedHostName(unit.host.target, action.name, byId.get(action.fn)!.binding.source, 'A projection already uses this handle member. Choose a distinct public action name.', [handleNames.get(action.name)!, action.fn]);
+      if (handleNames.has(action.name))
+        unsupportedHostName(
+          unit.host.target,
+          action.name,
+          byId.get(action.fn)!.binding.source,
+          'A projection already uses this handle member. Choose a distinct public action name.',
+          [handleNames.get(action.name)!, action.fn]
+        );
     }
 
     this.written = facts.written;
@@ -132,22 +173,35 @@ export class TsProgram {
       const forms = realization.get(fnId);
       const plan: FunctionPlan = {
         // A behavior that prints at its uses declares nothing, so it claims no module name.
-        fn, name: forms?.inline ? fn.binding.name : this.names.take(fn.binding.name), blocks: orderedBlocks(fn),
-        captures: known.reads, inputs: known.readsInputs, fields: known.touchesFields,
-        writes: known.writes, emits: known.emits, tasks: known.schedulesTasks,
+        fn,
+        name: forms?.inline ? fn.binding.name : this.names.take(fn.binding.name),
+        blocks: orderedBlocks(fn),
+        captures: known.reads,
+        inputs: known.readsInputs,
+        fields: known.touchesFields,
+        writes: known.writes,
+        emits: known.emits,
+        tasks: known.schedulesTasks,
       };
       if (forms?.structured) plan.structured = forms.structured;
       if (forms?.inline) plan.inline = inlineExpansion(this, plan, forms.inline);
       if (fn.phase === 'task') {
         plan.taskView = this.names.take(`${plan.name}View`);
-        plan.taskBlocks = new Map(plan.blocks.map((b, i) => [b.id, {
-          block: b,
-          name: i ? this.names.take(`${plan.name}Block`) : plan.name,
-          originalParams: fn.params,
-        }]));
+        plan.taskBlocks = new Map(
+          plan.blocks.map((b, i) => [
+            b.id,
+            {
+              block: b,
+              name: i ? this.names.take(`${plan.name}Block`) : plan.name,
+              originalParams: fn.params,
+            },
+          ])
+        );
       }
-      const originals = plan.taskBlocks && fn.params.length > 0 && plan.blocks.length > 1
-        ? new Map(fn.params.map(binding => [binding.id, binding])) : undefined;
+      const originals =
+        plan.taskBlocks && fn.params.length > 0 && plan.blocks.length > 1
+          ? new Map(fn.params.map((binding) => [binding.id, binding]))
+          : undefined;
       const readsByBlock = originals && new Map<string, Set<Binding>>();
       let originalReads: Set<Binding> | undefined;
       // What stays here is the printer's own bookkeeping: module constants for
@@ -165,7 +219,8 @@ export class TsProgram {
           readsByBlock.set(b.id, originalReads);
         }
         for (const op of b.instructions) {
-          if (op.kind === 'invoke' || op.kind === 'start') for (const arg of op.args) visitValue(arg, inspect);
+          if (op.kind === 'invoke' || op.kind === 'start')
+            for (const arg of op.args) visitValue(arg, inspect);
           else if (op.kind !== 'cancel') visitValue(op.value, inspect);
         }
         if (b.end.kind === 'branch') visitValue(b.end.condition, inspect);
@@ -181,9 +236,12 @@ export class TsProgram {
           const b = plan.blocks[i]!;
           const used = readsByBlock.get(b.id)!;
           for (const edge of successors(b)) {
-            for (const parameter of plan.taskBlocks.get(edge.block)!.originalParams) used.add(parameter);
+            for (const parameter of plan.taskBlocks.get(edge.block)!.originalParams)
+              used.add(parameter);
           }
-          plan.taskBlocks.get(b.id)!.originalParams = fn.params.filter(parameter => used.has(parameter));
+          plan.taskBlocks.get(b.id)!.originalParams = fn.params.filter((parameter) =>
+            used.has(parameter)
+          );
         }
       }
       this.functions.set(fnId, plan);
@@ -191,21 +249,42 @@ export class TsProgram {
     // A reachable cancel of a declaration that can never start has no work to
     // withdraw. Its instruction still remains legal and in the authored CFG.
     for (const fn of this.taskKeys.keys()) if (!this.functions.has(fn)) this.taskKeys.delete(fn);
-    const publicEntries = new Set([...ir.actions.map((action) => action.fn), ...ir.created, ...(ir.connections ?? []).map((connection) => connection.fn)]);
-    for (const binding of this.viewBindings) if (binding.role === 'activate') publicEntries.add(binding.fn);
-    for (const fn of publicEntries) this.dispatchers.set(fn, this.names.take(`dispatch_${this.functions.get(fn)!.fn.binding.name}`));
+    const publicEntries = new Set([
+      ...ir.actions.map((action) => action.fn),
+      ...ir.created,
+      ...(ir.connections ?? []).map((connection) => connection.fn),
+    ]);
+    for (const binding of this.viewBindings)
+      if (binding.role === 'activate') publicEntries.add(binding.fn);
+    for (const fn of publicEntries)
+      this.dispatchers.set(
+        fn,
+        this.names.take(`dispatch_${this.functions.get(fn)!.fn.binding.name}`)
+      );
     for (const signal of facts.emitted) {
       this.listeners.set(signal, this.names.take(`listener_${this.callbacks.get(signal)!}`));
     }
   }
 
-  get hasHandle(): boolean { return this.ir.projections.length + this.ir.actions.length !== 0; }
-  get hasOwner(): boolean { return this.hasHandle || this.dispatchers.size !== 0 || this.taskKeys.size !== 0; }
-  get groupsInputs(): boolean { return this.hasOwner || this.fixed.length !== 0 || this.ir.provides.length !== 0; }
+  get hasHandle(): boolean {
+    return this.ir.projections.length + this.ir.actions.length !== 0;
+  }
+  get hasOwner(): boolean {
+    return this.hasHandle || this.dispatchers.size !== 0 || this.taskKeys.size !== 0;
+  }
+  get groupsInputs(): boolean {
+    return this.hasOwner || this.fixed.length !== 0 || this.ir.provides.length !== 0;
+  }
 
-  use(name: string): ts.Identifier { return this.unit.use(name); }
-  useType(name: string, ...args: ts.TypeNode[]): ts.TypeReferenceNode { return this.unit.useType(name, ...args); }
-  literal(value: LiteralValue): ts.Expression { return this.unit.literal(value); }
+  use(name: string): ts.Identifier {
+    return this.unit.use(name);
+  }
+  useType(name: string, ...args: ts.TypeNode[]): ts.TypeReferenceNode {
+    return this.unit.useType(name, ...args);
+  }
+  literal(value: LiteralValue): ts.Expression {
+    return this.unit.literal(value);
+  }
 
   hostInputs(inputs: ts.Expression): ts.Expression {
     return this.contexts.size ? member(inputs, 'host') : inputs;

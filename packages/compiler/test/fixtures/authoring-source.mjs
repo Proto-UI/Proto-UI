@@ -37,6 +37,22 @@ export function authoredContextSource() {
   );
 }
 
+export function authoredContextCommitSource() {
+  return compileSource(
+    new URL('./authoring-context-commit/owner.proto.ts.txt', import.meta.url),
+    'SpanOwner',
+    'default'
+  );
+}
+
+export function authoredContextNoteSource() {
+  return compileSource(
+    new URL('./authoring-context-note/owner.proto.ts.txt', import.meta.url),
+    'NoteOwner',
+    'default'
+  );
+}
+
 export function authoredKeyedTaskSource() {
   return compileSource(
     new URL('./authoring-keyed-tasks/owner.proto.ts.txt', import.meta.url),
@@ -117,6 +133,16 @@ export function authoredControlledSwitchSource() {
   return result;
 }
 
+export function authoredShelfSource() {
+  const result = compileSource(
+    new URL('./authoring-shelf/shelf.proto.ts.txt', import.meta.url),
+    'Shelf',
+    'default'
+  );
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  return result;
+}
+
 export function authoredFlutterCompositeSource() {
   const result = compileSource(
     new URL('./authoring-flutter-composite/composite.proto.ts.txt', import.meta.url),
@@ -125,4 +151,20 @@ export function authoredFlutterCompositeSource() {
   );
   assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
   return result;
+}
+
+export function authoredContextRelaySource() {
+  return compileSource(
+    new URL('./authoring-context-relay/owner.proto.ts.txt', import.meta.url),
+    'RelayOwner',
+    'default'
+  );
+}
+
+export function authoredContextTaskSource() {
+  return compileSource(
+    new URL('./authoring-context-task/owner.proto.ts.txt', import.meta.url),
+    'LevelTaskOwner',
+    'default'
+  );
 }

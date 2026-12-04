@@ -1,0 +1,8 @@
+import { createApp, defineComponent, h, shallowRef } from 'vue';
+import { LevelTaskOwner, type LevelTaskOwnerHandle } from './LevelTaskOwner';
+import { traceContextTask } from './context-task-trace';
+
+const owner = shallowRef<LevelTaskOwnerHandle | null>(null);
+const app = document.getElementById('app')!;
+createApp(defineComponent({ setup: () => () => h(LevelTaskOwner, { ref: owner }) })).mount(app);
+void traceContextTask(app, (next) => owner.value!.select(next));

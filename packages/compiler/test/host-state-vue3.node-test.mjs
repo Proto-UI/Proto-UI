@@ -19,11 +19,7 @@ import {
   authoredCreatedSource,
   authoredSource,
 } from './fixtures/authoring-source.mjs';
-import {
-  controlledSelection,
-  orderedSignalLedger,
-  resumedFailure,
-} from './fixtures/backend-programs.ts';
+import { controlledSelection, orderedSignalLedger } from './fixtures/backend-programs.ts';
 import { assertOrderedLedger } from './fixtures/ordered-ledger-host.mjs';
 
 const require = createRequire(import.meta.url);
@@ -178,13 +174,5 @@ test('Vue 3 prints resolved segments on refs and observes the shared ledger trac
       assert.equal(await page.locator('#app').innerHTML(), '');
       assert.deepEqual(errors, []);
     }
-  );
-
-  // A body this target does not cover yet is refused with its reason.
-  assert.throws(
-    () => emitVue3(resumedFailure()),
-    (error) =>
-      error.category === 'backend-missing' &&
-      /does not lower .* yet: it uses Context/.test(error.message)
   );
 });

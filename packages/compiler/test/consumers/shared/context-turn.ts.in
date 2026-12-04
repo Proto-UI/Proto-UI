@@ -1,0 +1,12 @@
+// The task's await: it records what the task read before it, and holds until released.
+const waiting: ((turn: string) => void)[] = [];
+export const seen: string[] = [];
+
+export function waitTurn(before: string, _signal: AbortSignal): Promise<string> {
+  seen.push(before);
+  return new Promise((resolve) => waiting.push(resolve));
+}
+
+export function release(turn: string): void {
+  waiting.shift()?.(turn);
+}

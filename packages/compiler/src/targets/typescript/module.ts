@@ -6,6 +6,7 @@ import type { ComponentBody, ComponentIR, SourceSpan } from '../component-ir.ts'
 import type { EsmExternBindings } from '../extern-bindings.ts';
 import { reject, unsupportedHostName } from '../validation/diagnostic.ts';
 import { requireOwnedPointerDown } from './events.ts';
+import { nativeTaskCovers } from './native-tasks.ts';
 import { TsProgram } from './program.ts';
 import { TsUnit, type TsHost } from './unit.ts';
 
@@ -16,6 +17,8 @@ export interface SegmentTarget {
   readonly name: string;
   /** Host owns reached tasks and prints their checked resumable steps. */
   readonly nativeTasks?: boolean;
+  /** The unit's Context keys in the host's own mechanism. A host without it prints no Context. */
+  readonly contexts?: (unit: TsUnit) => ts.Statement[];
   /** Why this host cannot print a body that segment printers otherwise cover. */
   readonly uncovered?: (ir: ComponentBody) => string | undefined;
   /** Everything one component body declares, in reading order. */
@@ -69,7 +72,7 @@ export function emitSegmentModule(
     const reason =
       body.tasks.length && !target.nativeTasks
         ? 'it declares a task'
-        : body.consumes.length || body.provides.length
+        : (body.consumes.length || body.provides.length) && !target.contexts
           ? 'it uses Context'
           : target.uncovered?.(body);
     if (reason !== undefined) refuseLowering(target.name, body, reason);
@@ -80,11 +83,7 @@ export function emitSegmentModule(
         if (fn.phase !== 'task') continue;
         const task = facts.behaviors.get(fn.binding.id);
         if (!task) continue;
-        if (
-          task.emits ||
-          task.schedulesTasks ||
-          fn.blocks.some((block) => block.instructions.some((op) => op.kind === 'invoke'))
-        )
+        if (!nativeTaskCovers(fn, task))
           refuseLowering(
             target.name,
             body,
@@ -124,9 +123,10 @@ export function emitSegmentModule(
   const programs = bodies.map(
     (body) => new TsProgram(unit, body, lowered.facts.get(body.id)!, lowered.behaviors.get(body.id))
   );
-  return unit.print(
-    programs.flatMap((program) =>
+  return unit.print([
+    ...(target.contexts?.(unit) ?? []),
+    ...programs.flatMap((program) =>
       target.print(program, resolved.get(program.ir.id)!, lowered.cells.get(program.ir.id) ?? [])
-    )
-  );
+    ),
+  ]);
 }

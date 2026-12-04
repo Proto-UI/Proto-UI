@@ -201,7 +201,7 @@ test('a target refuses the connections it cannot deliver as the Adapter does', (
     'Panel'
   );
   assert.equal(panel.status, 'produced', JSON.stringify(panel.diagnostics));
-  for (const emit of [emitReact, emitVue3, emitVue2]) {
+  for (const emit of [emitReact, emitVue3, emitVue2, emitWebComponents]) {
     assert.throws(
       () => emit(panel.component),
       (error) =>
@@ -209,10 +209,6 @@ test('a target refuses the connections it cannot deliver as the Adapter does', (
         /pointer\.down on a root that composes a child component/.test(error.message)
     );
   }
-  assert.throws(
-    () => emitWebComponents(panel.component),
-    (error) => /composes a child component/.test(error.message)
-  );
   // Absence is the only spelling of no connections, so a receiver that reads none never sees the member.
   const pressable = authoredSource(fixture, 'Pressable').component;
   assert.throws(

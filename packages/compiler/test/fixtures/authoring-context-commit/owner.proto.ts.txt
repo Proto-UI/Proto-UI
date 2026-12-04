@@ -1,0 +1,28 @@
+import { createContextKey, definePrototype } from '@proto.ui/core/authoring';
+
+export const SPAN = createContextKey<string>('span');
+
+export const SpanReader = definePrototype({
+  name: 'span-reader',
+  setup(def) {
+    const span = def.context.consume(SPAN);
+    def.expose.state('current', span);
+    return view => view.el('span', {}, [view.get(span)]);
+  },
+});
+
+// One action moves both ends. No handle exposes them: only the provided value reads them.
+export default definePrototype({
+  name: 'span-owner',
+  setup(def) {
+    const from = def.state.define<string>('from', { initialize: () => 'a' });
+    const to = def.state.define<string>('to', { initialize: () => 'a' });
+    const move = def.action('move', (run, next: string) => {
+      run.set(from, next);
+      run.set(to, next);
+    });
+    def.context.provide(SPAN, read => read.get(from) + '..' + read.get(to));
+    def.expose.action('move', move);
+    return view => view.el('div', {}, [view.child(SpanReader, { key: 'reader', props: {} })]);
+  },
+});

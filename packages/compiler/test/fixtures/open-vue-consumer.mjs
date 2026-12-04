@@ -13,11 +13,15 @@ import { emitVue3 } from '@proto.ui/compiler/targets/vue3';
 const require = createRequire(import.meta.url);
 const compiler = fileURLToPath(new URL('../../', import.meta.url));
 
-export async function openVueConsumer(t, runtime, { source, bindings, files, client, origin }) {
+export async function openVueConsumer(
+  t,
+  runtime,
+  { source, also = [], bindings, files, client, origin }
+) {
   const emit = runtime === 'vue2' ? emitVue2 : emitVue3;
   const dependency = runtime === 'vue2' ? 'vue2' : 'vue';
-  assert.equal(source.status, 'produced', JSON.stringify(source.diagnostics));
-  const generated = emit(source.component, { bindings });
+  for (const each of [source, ...also])
+    assert.equal(each.status, 'produced', JSON.stringify(each.diagnostics));
   const directory = await mkdtemp(path.join(tmpdir(), `proto-generated-${runtime}-`));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const modules = path.join(directory, 'node_modules');
@@ -28,7 +32,11 @@ export async function openVueConsumer(t, runtime, { source, bindings, files, cli
     path.join(modules, 'vue'),
     'dir'
   );
-  await writeFile(path.join(directory, `${source.component.name}.ts`), generated);
+  for (const each of [source, ...also])
+    await writeFile(
+      path.join(directory, `${each.component.name}.ts`),
+      emit(each.component, { bindings })
+    );
   for (const [fixture, name] of files) {
     await copyFile(new URL(`../consumers/${fixture}`, import.meta.url), path.join(directory, name));
   }

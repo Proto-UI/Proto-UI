@@ -18,12 +18,18 @@ import {
   typeRef,
   valueType,
 } from '../typescript/ast.ts';
-import type { TsProgram } from '../typescript/program.ts';
+import type { FunctionPlan, TsProgram } from '../typescript/program.ts';
 import type { FieldWrite } from '../typescript/segments.ts';
 import { fixedCheck, hasInputs, publicParameters } from '../typescript/surface.ts';
 
 /** What the appearance callback returns on this version of Vue. */
 export type StyleType = (program: TsProgram) => ts.TypeNode;
+
+/** Whether a behavior reads a prop. A Vue host hands Context down through its own
+ * provider, so only a prop needs the accepted inputs. */
+export function readsProps(program: TsProgram, behavior: FunctionPlan): boolean {
+  return [...behavior.captures].some((dep) => program.props.has(dep));
+}
 
 export function vuePropName(name: string): string {
   return name.replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase());
