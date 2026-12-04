@@ -52,6 +52,8 @@
     "./support/react": "./src/support/react/index.ts",
     "./support/react/retained": "./src/support/react/retained.ts",
     "./support/actions": "./src/support/actions.ts",
+    "./support/context": "./src/support/context.ts",
+    "./support/elements": "./src/support/elements.ts",
     "./support/values": "./src/support/values.ts",
     "./support/owned-tasks": "./src/support/owned-tasks.ts"
   },

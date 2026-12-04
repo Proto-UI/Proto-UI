@@ -6,9 +6,9 @@ The package compiles a bounded 0.4 authoring surface through a shared TypeScript
 | --- | --- |
 | React | Authored Badge, Toggle and Tabs with typed public state, requests and a loopback loader in Chromium |
 | GPUI | The same authored inputs and IR with native paint, pointer input and a file-backed Tabs loader |
-| Vue 3 | Partial: synchronous segments and Transition's owned timer in a generated `defineComponent` |
-| Vue 2 | Partial: the same synchronous and Transition cases in the Options API against vue 2.6.14 |
-| Web Components | Partial: the same synchronous segments and Transition cases in a native custom element |
+| Vue 3 | Partial: synchronous segments, Transition's owned timer and Context as `provide` and `inject` in a generated `defineComponent` |
+| Vue 2 | Partial: the same synchronous, Transition and Context cases in the Options API against vue 2.6.14 |
+| Web Components | Partial: the same synchronous segments, Transition cases, keyed child components and Context through `context-request` events in a native custom element |
 
 ## Direction
 
@@ -64,7 +64,7 @@ Import `ComponentIR` from `@proto.ui/compiler/targets/ir`. `emitReact(ir)` from 
 
 `emitVue3(ir)`, `emitVue2(ir)` and `emitWebComponents(ir)` from `@proto.ui/compiler/targets/vue3`, `/vue2` and `/web-components` return TypeScript too. They print components whose action segments all resolve and refuse any other with the reason. Their output imports reached support from `@proto.ui/compiler/support/actions` and `/support/values`, which depend on no framework.
 
-Every entry runs the middle end first. `lower(ir, target, { forms })` from `@proto.ui/compiler/middle` validates the IR, applies the normalization passes and derives the realization forms the calling printer names. `TARGETS` describes each host as data. A React component whose synchronous action segments all resolve prints on React's own state, with no draft, effect queue or store; a component that uses tasks or Context keeps the general lowering. `emitReact(ir, { reference: true })` runs no pass and prints the unoptimized lowering that differential tests compare against. See [passes and target descriptions](../../internal/compiler/middle-end.md).
+Every entry runs the middle end first. `lower(ir, target, { forms })` from `@proto.ui/compiler/middle` validates the IR, applies the normalization passes and derives the realization forms the calling printer names. `TARGETS` describes each host as data. A React component whose synchronous action segments all resolve prints on React's own state, with no draft, effect queue or store; Context reads React's own `createContext`, and a component whose task reads inputs while it consumes Context keeps the general lowering. `emitReact(ir, { reference: true })` runs no pass and prints the unoptimized lowering that differential tests compare against. See [passes and target descriptions](../../internal/compiler/middle-end.md).
 
 The host suites compile the versioned sources and import the generated components. They exercise Badge's text and nested styles, Toggle's native press and public requests, fixed-mode input rejection and owner updates. Additional direct-IR controls exercise instance captures, rollback, queued reentry and disposal. `PUI_CHROMIUM_EXECUTABLE` selects a system Chromium. `PROTO_UI_REACT_CONSUMER_DIR` and `PROTO_UI_GPUI_CONSUMER_DIR` retain generated modules and their source closure. The native crate also retains its SDK lockfile.
 

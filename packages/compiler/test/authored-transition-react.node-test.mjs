@@ -59,10 +59,10 @@ async function openConsumer(t) {
       export: 'waitTransitionTimer',
     },
   };
-  await writeFile(
-    path.join(directory, 'AuthoringTransition.tsx'),
-    emitReact(component, { bindings })
-  );
+  const generated = emitReact(component, { bindings });
+  // Its task only reads and writes state, so the whole component prints on host state.
+  assert.doesNotMatch(generated, /FieldStore|FieldDraft|SignalQueue|useSyncExternalStore/);
+  await writeFile(path.join(directory, 'AuthoringTransition.tsx'), generated);
   for (const name of ['transition-timer.ts', 'transition-client.tsx']) {
     await copyFile(
       new URL(`./consumers/react/${name}.in`, import.meta.url),
@@ -217,6 +217,12 @@ test('authored Transition lowers through 0.4 lifecycle, handles reentrant enter 
     text: 'entering',
     className: 'transition-present',
   });
+
+  // Retiring the old owner signals its pending timer, whether or not the command listens.
+  const retired = (await page.evaluate(() => window.transitionTrace.timers())).find(
+    (timer) => timer.id === 4
+  );
+  assert.deepEqual([retired.aborted, retired.state], [true, 'pending']);
 
   // Saved old callables must all report disposed and not touch the replacement instance.
   assert.deepEqual(await page.evaluate(() => window.transitionTrace.callSaved()), {

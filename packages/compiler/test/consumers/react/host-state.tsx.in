@@ -4,7 +4,7 @@ import { flushSync } from 'react-dom';
 import { Ledger as Reference, type LedgerHandle, type LedgerProps } from './LedgerReference';
 import { Ledger as Optimized } from './LedgerOptimized';
 
-type Action = 'apply' | 'bump' | 'reset' | 'silent' | 'guarded';
+type Action = 'apply' | 'bump' | 'reset' | 'silent' | 'guarded' | 'ordered';
 type Outcome = ReturnType<LedgerHandle['silent']>;
 const variant = (Component: typeof Reference) => ({
   Component,
@@ -14,7 +14,7 @@ const variant = (Component: typeof Reference) => ({
 });
 const variants = { reference: variant(Reference), optimized: variant(Optimized) };
 type Name = keyof typeof variants;
-declare const LEDGER_PROPS: Omit<LedgerProps, 'ref' | 'onChanged' | 'appearance'>;
+declare const LEDGER_PROPS: Omit<LedgerProps, 'ref' | 'onChanged' | 'onAudit' | 'appearance'>;
 let props = LEDGER_PROPS;
 const root = createRoot(document.getElementById('app')!);
 
@@ -33,6 +33,9 @@ function render() {
               current.reenter = false;
               const nested = handle.silent();
               current.events.push(['nested', nested.status, handle.count]);
+            }} onAudit={(count) => {
+              const handle = current.handle.current!;
+              current.events.push(['audit', count, handle.value, handle.count]);
             }} />
           </section>
         );
@@ -75,6 +78,20 @@ const trace = {
   },
 };
 
-declare global { interface Window { ledgerTrace: typeof trace } }
+/** One lowering's trace in the shape a host with a single component exposes. */
+const only = (name: Name) => ({
+  snapshot: () => trace.snapshot(name),
+  props: trace.props,
+  reenter: () => trace.reenter(name),
+  call: (action: Action) => trace.call(name, action),
+});
+
+declare global {
+  interface Window {
+    ledgerTrace: typeof trace | ReturnType<typeof only>;
+    ledgerOnly: (name: Name) => void;
+  }
+}
 window.ledgerTrace = trace;
+window.ledgerOnly = (name) => void (window.ledgerTrace = only(name));
 render();

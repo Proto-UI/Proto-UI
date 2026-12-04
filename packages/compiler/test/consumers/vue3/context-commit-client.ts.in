@@ -1,0 +1,41 @@
+import { createApp, defineComponent, getCurrentInstance, h, nextTick, shallowRef, watch } from 'vue';
+import { SpanOwner, SpanReader, type SpanOwnerHandle, type SpanReaderHandle } from './SpanOwner';
+
+declare global {
+  interface Window {
+    commitTrace?: Record<string, unknown>;
+  }
+}
+
+async function run(): Promise<Record<string, unknown>> {
+  const owner = shallowRef<SpanOwnerHandle | null>(null);
+  const readers: SpanReaderHandle[] = [];
+  const root = document.querySelector('#app')!;
+  const app = createApp(defineComponent({ setup: () => () => h(SpanOwner, { ref: owner }) }));
+  // The reader is the compiled owner's own child, so no ref reaches it. A plugin
+  // can: this is where a devtool or a library meets every component's handle.
+  app.mixin({
+    created() {
+      const instance = getCurrentInstance();
+      if (instance?.type === SpanReader) readers.push(instance.exposed as SpanReaderHandle);
+    },
+  });
+  app.mount(root);
+  await nextTick();
+  const initial = root.textContent;
+
+  // A synchronous watcher runs at each write the provided value depends on.
+  const seen: string[] = [];
+  watch(
+    () => readers[0]!.current,
+    (value) => seen.push(value),
+    { flush: 'sync' }
+  );
+  const move = owner.value!.move('b').status;
+  await nextTick();
+  return { readers: readers.length, initial, move, seen, moved: root.textContent };
+}
+
+void run().then((trace) => {
+  window.commitTrace = trace;
+});

@@ -7,7 +7,7 @@
 - Today the layer is the private package [`packages/app`](../../packages/app/README.md): the manifest `proto.config.ts`, the commands `pui build`, `pui dev` and `pui create`, and their API. Status is the checkout on 2026-12-02.
 - The compiler is private and unpublished. Generated TypeScript imports `@proto.ui/compiler/support/*`, so a project needs this monorepo: link `@proto.ui/app` and `@proto.ui/compiler` into its `node_modules`.
 - The 0.4 language covers what the [library coverage](../compiler/library-coverage.md) lists. A source beyond it fails with the compiler's diagnostic.
-- One template exists, React with Vite. A Vite plugin does not exist.
+- Templates: React and Vue 3 with Vite. No Vite plugin exists.
 - `pui dev` reads the manifest once: restart it after editing `proto.config.ts`. Outside the root it follows only files a unit read, so a file that first appears there can need a restart.
 - The gpui target runs the compiler's Rust generator through Cargo, or the built generator that `PROTO_UI_GPUI_GENERATOR` names.
 
@@ -121,7 +121,7 @@ A watch recompile costs one compiler Program for the unit, after the 40 ms quiet
 ## Next steps
 
 1. **Manifest, build and watch.** Done.
-2. **`pui create` templates.** Done for React with Vite. Vue 3 and GPUI follow.
+2. **`pui create` templates.** Done for React and Vue 3 with Vite. GPUI follows.
 3. **The host's own development process under `pui dev`.** Done through `host.dev`.
 4. **The motivating applications move their units onto the manifest** as the 0.4 language reaches what they use. The [application scenarios](../compiler/application-consumers.md) name them.
 5. **Application structure in the language**: screens, navigation and lists.

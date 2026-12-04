@@ -7,8 +7,8 @@ Generated output approaches the best handwritten host component through target-i
 - The contract owns the obligations. This page owns the engineering shape and adds no language rule.
 - `packages/compiler/src/middle` holds the pass manager, normalization, structuring, the reachability and read/write analysis, segment resolution and the target descriptions. Passes marked planned in the table do not exist.
 - Segment resolution covers single effects and contiguous terminal effect groups. Vue 2, Vue 3 and Web Components prepare group payloads, publish writes and deliver signals in order.
-- Vue 2 and Vue 3 deliver task start and cancel effects from actions. Their task blocks await typed externs and publish fields through the native host setters. React and GPUI use their general lowering for task scheduling. React also uses it for ordered effects.
-- Vue 3, Vue 2.6 and Web Components print synchronous actions from resolved segments. Each target reports a reason when it cannot lower a segment. Web Components also refuses a child component and maps no attribute to an input.
+- Vue 2 and Vue 3 deliver task start and cancel effects from actions. Their task blocks await typed externs and publish fields through the native host setters. React does the same on host state, where it also prints a group of ordered signals and a created hook. GPUI uses its general lowering for task scheduling.
+- Vue 3, Vue 2.6 and Web Components print synchronous actions from resolved segments. Each target reports a reason when it cannot lower a segment. Web Components maps no attribute to an input.
 - The four TypeScript printers read structured bodies, inline expressions and resolved segments. They are side tables of `lower()` and join the wire format when the Rust generator consumes them.
 - Every TypeScript host still dispatches through the shared action queue, reads inputs through a lease and validates them at run time. Each of those is a separate decision.
 - `src/probes` prints Flutter and Qt Quick from the same forms. They are [host probes](host-probes.md), not targets.
@@ -121,9 +121,34 @@ A field outside a cell prints as before. The record costs one allocation per com
 
 ### Host state on React
 
-A component whose action entries all resolve prints on React's own state. Each field the view reads is one `useState`. An action is one function: it reads published inputs, publishes in place or commits its working copies, and calls the listener.
+A component whose action entries all resolve prints on React's own state, ordered signal groups included. Each field the view reads is one `useState`. An action is one function: it reads published inputs, publishes in place or commits its working copies, and calls the listener.
+
+A task whose steps only read and write state prints here as on the other segment hosts. The instance record holds one task group per declaration. An action starts or cancels it among its ordered effects, and the component retires it. A created hook dispatches its action after the first commit.
+
+An authored task can only read, write and await, so the native task printer covers every task the language allows.
 
 React hands state to a render only. A handle getter, a listener and a second action in the same tick read what the last segment published, before React renders. So each instance also keeps the published values in a record, and an action writes both. A field no render reads lives in the record alone and causes no render.
+
+### Native Context
+
+Vue 3 and Vue 2.6 print Context as their own `provide` and `inject`. Each nominal key is one symbol, typed as an `InjectionKey` on Vue 3 and exported when the source exports the key. Two keys with one label are two symbols, so neither answers for the other.
+
+A provider hands down a function that reads its current value. Vue tracks what the function reads, so a consumer's render, derivation and handle getter follow the provider with no store and no subscription. Vue resolves `inject` through the component tree, so a `Teleport` does not change the provider.
+
+Vue 3's `inject` returns `undefined` where no provider exists, and `requireProvider` turns that into the contract's `MissingProviderError`. Vue 2.6 declares injections as an option, so its `default` factory returns `missingProvider`, a read that raises the same error. Those two functions are the only support code Context adds.
+
+A synchronous watcher on a consumer's handle runs at each write, so it could read a provided value while the provider's commit is still writing. A field a provided value reads therefore counts as observed and joins a publication cell.
+
+- A task step's view also holds each Context value it reads. The host reads it again at each resume, as it reads the fields, so a step after an await sees the provider's current value. React host state prints such a task on its own state too.
+- Vue 2.6 has no `Teleport`, so its tests cover no portal.
+
+A custom element has no Context, so Web Components uses the community `context-request` event protocol. A consumer dispatches a request at each connection, so a move finds its new provider. The nearest provider answers with a function that reads its current value, and a write that value reads tells each subscriber to patch. Until a provider answers, the read raises `MissingProviderError`.
+
+A value provided from a consumed one publishes when that one changes. An element that fails before its view is built gives up its subscriptions when it is removed.
+
+React host state reads Context through React's own `createContext`, which already resolves the nearest provider through a portal. A provider hands down a frame from `useProvidedContext`, and the frame's `getSnapshot` reads the instance record, so a consumer's handle, listener and action see what the provider's action published before React renders.
+
+The consumer subscribes with `useContextSnapshot`, and `useRequiredContext` raises `MissingProviderError` for a missing provider. A component with a task that reads inputs while it consumes Context keeps the general lowering.
 
 ### Segment printers
 
@@ -142,6 +167,9 @@ Each of these hosts reads state where an action wrote it, so none keeps React's 
 - **A custom element shares its namespace with the platform.** The printer reads the member names of `HTMLElement` from TypeScript's DOM library. It refuses a prop, projection or action that would replace one.
 - **A custom element patches once per commit.** A write the view reads schedules one patch in a microtask. A view value that reads nothing is set when the view is built.
 - **A custom element retires at the disconnect checkpoint.** The Adapter and compiled synchronous elements retain a same-turn move. A mounted element still disconnected at the latest microtask checkpoint releases its action lease, listeners and generated view. Later insertion initializes the new view and state. The consumer registers the tag.
+- **A custom element builds a child with its constructor.** The parent calls `new` on the child's class, so the consumer's tag stands. The child's own class must be registered; otherwise the parent raises `UnregisteredChildError`.
+- **A press inside a composed child is the child's.** The parent's press listener skips an input whose event path reaches a composed child before the parent, as the Adapter routes it.
+- **A key keeps a child among one host element's children.** Each patch claims the child of every key, sets its props, removes what no key claimed and moves the rest into place in the same turn, which retains them. A component composed under two host elements is refused.
 - **The description spells the event.** Vue 3 emits the declared camelCase name, Vue 2 its kebab-case form and a custom element its lowercase form. Two signals that meet under one spelling are refused.
 
 ## Target descriptions
@@ -182,27 +210,7 @@ Vue prints a derivation as an expression in its render function. `computed` pays
 - `test/fixtures/ledger-trace.json` states one action trace and every observation it must produce: results, published values read inside a listener, events and the DOM. Two lowerings that agree on a wrong answer therefore fail.
 - React's two lowerings, Vue 3, Vue 2.6 and Web Components each replay that trace in Chromium through `test/host-state-*.node-test.mjs` and must match it exactly.
 
-### Native consumer scenarios still to migrate
-
-The segment printers replace the implementation path proposed in [#2050](https://github.com/Proto-UI/Proto-UI/pull/2050), [#2051](https://github.com/Proto-UI/Proto-UI/pull/2051) and [#2052](https://github.com/Proto-UI/Proto-UI/pull/2052). The consumer scenarios below still require migration and verification. Preserve the earlier tests and fixtures as source-bound migration references:
-
-| Host | Historical test | Historical consumer and loader |
-| --- | --- | --- |
-| Web Components | [web-components-target.node-test.mjs](https://github.com/Proto-UI/Proto-UI/blob/294913dd7783ea13072bafb590de5ec459b4e567/packages/compiler/test/web-components-target.node-test.mjs) | [app.ts.in and tabs-loader.ts.in](https://github.com/Proto-UI/Proto-UI/tree/294913dd7783ea13072bafb590de5ec459b4e567/packages/compiler/test/consumers/web-components) |
-| Vue 3 | [vue3-target.node-test.mjs](https://github.com/Proto-UI/Proto-UI/blob/c0228ad52281ee1045e7fb44ac0d957f371f4cc1/packages/compiler/test/vue3-target.node-test.mjs) | [app.ts.in and tabs-loader.ts.in](https://github.com/Proto-UI/Proto-UI/tree/c0228ad52281ee1045e7fb44ac0d957f371f4cc1/packages/compiler/test/consumers/vue3) |
-| Vue 2 | [vue2-target.node-test.mjs](https://github.com/Proto-UI/Proto-UI/blob/36fecc274a9f45527f2c7acbbd12493ec3cb613a/packages/compiler/test/vue2-target.node-test.mjs) | [app.ts.in and tabs-loader.ts.in](https://github.com/Proto-UI/Proto-UI/tree/36fecc274a9f45527f2c7acbbd12493ec3cb613a/packages/compiler/test/consumers/vue2) |
-
-The next consumer-test changes should port observable assertions into the current `host-state-*.node-test.mjs` suites and host fixtures, without restoring the per-host store runtimes:
-
-- The Vue consumers exercise authored Badge projections and native styles, and Toggle controlled requests, acceptance and uncontrolled defaults. Extend the Web Components native Badge and Toggle observations and port the historical DeliveryBadge appearance, Unicode and additional SelectionControl cases.
-- The Vue consumers exercise saved handles through hide and reveal, then through Vue 3 unmount and Vue 2 destroy. The hidden update reaches the retained button, and a retired handle rejects projection reads and returns disposed for actions.
-- Vue 3 and Vue 2.6 dispatch resolved synchronous creation actions in registration order through their native mounted hook. Each successful action publishes before the next dispatch.
-- The authored Transition runs its owned timer in Vue 2 and Vue 3. Its native case covers supersession, explicit cancellation after publication, owner retirement and late completion. The historical Tabs cases still need Context and broader task coverage. Web Components also needs task lowering, creation actions and component-child composition.
-- Preserve the Web Components Tabs sequence that supersedes beta with gamma, rejects the stale beta result, and aborts pending delta work on disposal. The historical Vue tests only resolve alpha before unmount/destroy; their presence does not establish equivalent supersession or pending-task cancellation coverage.
-- The current Web Components consumer checks same-turn moves, terminal retirement, stale listeners and late reconnect for synchronous components. Port the historical Tabs disposal trace once the target supports child composition and owned tasks. Observe disposal after the disconnect checkpoint.
-- The old Web Components fixture's `SelectionControl.prefix` input collides with `HTMLElement.prefix`. Port that scenario with an explicit source mapping and preserve the platform-name diagnostic.
-
-These are implementation and conformance gaps under the existing foundation and authoring contracts, not new source restrictions. The linked proposal tests are historical references, not evidence that the current printers execute their full scope.
+Consumer scenarios the printers have not replayed yet are listed in [the migration backlog](consumer-scenarios.md).
 
 The bilingual compiler guides incorporate [#2077](https://github.com/Proto-UI/Proto-UI/pull/2077)'s private 0.4 scope and React/GPUI delivery facts, including explicit target bindings and the existing Tabs consumer coverage.
 
@@ -211,7 +219,7 @@ The bilingual compiler guides incorporate [#2077](https://github.com/Proto-UI/Pr
 1. **Done.** Pass manager, target descriptions, normalization and structuring. They keep the semantic IR shape, so the Rust generator consumes the normalized IR unchanged and React prints structured bodies.
 2. **Done for the TypeScript printers.** Reachability, read sets and the write, emit and task flags come from the middle end. The Rust generator drops its own derivation once the facts travel on the wire.
 3. **Done for synchronous segments.** Failure-path analysis, write-set scalarization and effect scheduling resolve a segment. React prints eligible components on host state. Vue 3, Vue 2.6 and Web Components print from segments alone.
-4. **Next.** Several effects on a path, task-scheduling segments and Context. Each widens four printers at once.
+4. **Partly done.** Ordered effect groups and task scheduling print on the four TypeScript hosts, and Context on all four. What remains: separate effect groups on one path. Each widens four printers at once.
 5. Then the pieces every TypeScript host still carries: the action queue, the input lease, run-time input validation and source paths in shipped strings.
 6. Each target gains a handwritten component per real family, with retained size, allocations per interaction and host update count reported beside it.
 7. The GPUI printer reads resolved segments from the wire. A host in another language starts from the same wire form; the [host probes](host-probes.md) list what Flutter and Qt Quick still need decided.
