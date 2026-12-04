@@ -21,6 +21,7 @@ export interface Unit {
   /** Public component name from the manifest. The compiler names the component otherwise. */
   name: string | undefined;
   target: ProtoTarget;
+  trustedHostTypes: boolean;
 }
 
 /** A manifest resolved against its project root. Paths are absolute. */
@@ -30,6 +31,7 @@ export interface Project {
   /** The manifest's `project`. The compiler finds the nearest tsconfig.json otherwise. */
   tsconfig: string | undefined;
   target: ProtoTarget;
+  trustedHostTypes: boolean;
   bindings: ExternBindingDocument;
   /** The host's own commands from the manifest. */
   host: { dev: string | undefined };
@@ -87,13 +89,16 @@ export function scanSources(
   return { sources, directories };
 }
 
-export function discoveredUnits(project: Pick<Project, 'root' | 'outDir' | 'target'>): Unit[] {
+export function discoveredUnits(
+  project: Pick<Project, 'root' | 'outDir' | 'target' | 'trustedHostTypes'>
+): Unit[] {
   return scanSources(project.root, project.outDir).sources.map((source) => ({
     key: unitKey(project.root, source, 'default', project.target),
     source,
     exportName: 'default',
     name: undefined,
     target: project.target,
+    trustedHostTypes: project.trustedHostTypes,
   }));
 }
 
@@ -119,6 +124,7 @@ function listedUnits(root: string, label: string, components: ResolvedComponent[
       exportName: component.exportName,
       name: component.name,
       target: component.target,
+      trustedHostTypes: component.trustedHostTypes,
     };
   });
 }
@@ -176,7 +182,12 @@ export async function loadProject(
       `${label}: "project" names ${JSON.stringify(config.project)}, which is not a file in the project.`
     );
   }
-  const base = { root: projectRoot, outDir, target: config.target };
+  const base = {
+    root: projectRoot,
+    outDir,
+    target: config.target,
+    trustedHostTypes: config.trustedHostTypes,
+  };
   return {
     ...base,
     tsconfig,

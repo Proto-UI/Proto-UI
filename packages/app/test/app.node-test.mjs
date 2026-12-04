@@ -18,11 +18,14 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { build, loadProject, watch } from '@proto.ui/app';
+import { build, check, loadProject, watch } from '@proto.ui/app';
+import { build as bundle } from 'esbuild';
 import { createProtoProgram } from '@proto.ui/compiler/frontend';
 import { produceComponentIR } from '@proto.ui/compiler/producer';
 import { emitGpui } from '@proto.ui/compiler/targets/gpui';
 import { emitReact } from '@proto.ui/compiler/targets/react';
+import { emitVue2 } from '@proto.ui/compiler/targets/vue2';
+import { emitVue3 } from '@proto.ui/compiler/targets/vue3';
 import { emitWebComponents } from '@proto.ui/compiler/targets/web-components';
 import { runCli } from '../src/cli.ts';
 import { publish } from '../src/outputs.ts';
@@ -735,4 +738,256 @@ test('an unbound extern exits 2 with its position, and the manifest binding tabl
     })
   );
   assert.match(bound.read('src/generated/AsyncTabPanel.ts'), /from "\.\/tabs-loader"/);
+});
+
+test('check reports drift without creating, replacing, adopting or pruning outputs', async (t) => {
+  const { root, at, put, read } = createProject(t, `{ target: 'react', trustedHostTypes: true }`, {
+    'src/badge.proto.ts': badge,
+    'src/toggle.proto.ts': toggle,
+    'src/old.proto.ts': badge,
+  });
+  const run = async (audit) => check(await loadProject(root), { audit });
+  const snapshot = () =>
+    readdirSync(at('src/generated'))
+      .sort()
+      .map((name) => {
+        const file = at(`src/generated/${name}`);
+        const { ino, mtimeNs } = statSync(file, { bigint: true });
+        return [name, readFileSync(file), ino, mtimeNs];
+      });
+  const absent = await run(true);
+  assert.equal(absent.exitCode, 1);
+  assert.ok(
+    absent.units.every(
+      (unit) =>
+        unit.status === 'missing' && unit.trustedHostTypes && unit.audit.minifiedBundleBytes > 0
+    )
+  );
+  assert.equal(existsSync(at('src/generated')), false);
+
+  assert.ok((await build(await loadProject(root))).ok);
+  const before = snapshot();
+  const fresh = await run();
+  assert.deepEqual([fresh.ok, fresh.exitCode], [true, 0]);
+  assert.ok(fresh.units.every((unit) => unit.status === 'fresh' && !('audit' in unit)));
+  assert.deepEqual(snapshot(), before);
+
+  const generated = read('src/generated/Badge.ts');
+  put('src/generated/Badge.ts', Buffer.from([0xff, 0x00]));
+  rmSync(at('src/generated/Toggle.ts'));
+  rmSync(at('src/old.proto.ts'));
+  put('src/extra.proto.ts', badge);
+  put('src/generated/Extra.ts', 'handwritten\n');
+  const drifted = snapshot();
+  const drift = await run(true);
+  assert.equal(drift.exitCode, 64);
+  assert.deepEqual(
+    drift.units.map(({ name, status }) => [name, status]),
+    [
+      ['Badge', 'stale'],
+      ['Extra', 'unmanaged'],
+      ['Toggle', 'missing'],
+    ]
+  );
+  assert.equal(drift.units[0].audit.generatedBytes, Buffer.byteLength(generated));
+  assert.deepEqual(snapshot(), drifted);
+
+  rmSync(at('src/generated/.pui-outputs.json'));
+  put('src/generated/Badge.ts', generated);
+  const unrecorded = await run();
+  assert.equal(unrecorded.units[0].status, 'fresh');
+  assert.equal(existsSync(at('src/generated/.pui-outputs.json')), false);
+});
+
+test('build and check pass the effective trustedHostTypes to all four TypeScript emitters', async (t) => {
+  const emitters = {
+    react: emitReact,
+    vue2: emitVue2,
+    vue3: emitVue3,
+    'web-components': emitWebComponents,
+  };
+  const source = 'src/badge.proto.ts';
+  const { root, configure, read } = createProject(t, `{ target: 'react' }`, { [source]: badge });
+  for (const trustedHostTypes of [false, true]) {
+    const components = Object.keys(emitters).map((target, index) => ({
+      target,
+      source,
+      name: `Badge${index}`,
+      ...(target === 'vue3' && { trustedHostTypes: !trustedHostTypes }),
+    }));
+    configure(JSON.stringify({ target: 'react', trustedHostTypes, components }));
+    const project = await loadProject(root);
+    assert.ok((await build(project)).ok);
+    const checked = await check(project, { audit: true });
+    assert.equal(checked.exitCode, 0, JSON.stringify(checked));
+    for (const unit of checked.units) {
+      const expected = unit.target === 'vue3' ? !trustedHostTypes : trustedHostTypes;
+      assert.equal(unit.trustedHostTypes, expected);
+      const ir = produce(root, source, { publicName: unit.name });
+      const bytes = read(`src/generated/${unit.name}.ts`);
+      assert.equal(bytes, emitters[unit.target](ir, { trustedHostTypes: expected }));
+      assert.notEqual(bytes, emitters[unit.target](ir, { trustedHostTypes: !expected }));
+      assert.equal(unit.audit.generatedBytes, Buffer.byteLength(bytes));
+      assert.equal(unit.audit.dispatchAction, 'eliminated');
+      assert.ok(unit.audit.minifiedBundleBytes > 0);
+    }
+  }
+});
+
+test('check preserves compiler diagnostics and prioritizes configuration, drift or compile, then unavailable', async (t) => {
+  const broken = 'src/error.proto.ts';
+  const unbound = { source: 'src/tabs.proto.ts', export: 'AsyncTabPanel' };
+  const rivals = ['src/a/badge.proto.ts', 'src/b/badge.proto.ts'];
+  const { root, configure, at } = createProject(t, `{ target: 'react' }`, {
+    [broken]: 'export default (',
+    [unbound.source]: tabs,
+    [rivals[0]]: badge,
+    [rivals[1]]: badge,
+  });
+  const run = async (components) => {
+    configure(JSON.stringify({ target: 'react', components }));
+    const result = await pui(root, 'check', '--json');
+    assert.equal(result.stderr, '');
+    const json = JSON.parse(result.stdout);
+    assert.equal(json.exitCode, result.status);
+    return json;
+  };
+  const all = await run([broken, unbound, ...rivals]);
+  assert.equal(all.exitCode, 64);
+  assert.deepEqual(
+    all.units.map((unit) => unit.status),
+    ['collision', 'collision', 'compile', 'unavailable']
+  );
+  assert.ok(all.units[0].diagnostics[0].message.includes(rivals[1]));
+  assert.equal(all.units[2].diagnostics[0].location.file, at(broken));
+  assert.equal(all.units[3].diagnostics[0].code, 'extern-unbound');
+  assert.equal((await run([broken, unbound])).exitCode, 1);
+  assert.equal((await run([rivals[0], unbound])).exitCode, 1);
+  assert.equal((await run([unbound])).exitCode, 2);
+  assert.equal(existsSync(at('src/generated')), false);
+});
+
+test('check --audit measures the emitted module, its runtime support and reached host bindings', async (t) => {
+  const bindings = {
+    'authoring.load-tab': { module: './tabs-loader', export: 'loadTab' },
+    'app.unused': { module: './unrelated', export: 'unused' },
+  };
+  const components = [{ source: 'src/tabs.proto.ts', export: 'AsyncTabPanel', name: 'Panel' }];
+  const { root, at } = createProject(
+    t,
+    JSON.stringify({ target: 'react', outDir: 'host/src/generated', components, bindings: { react: bindings } }),
+    { 'src/tabs.proto.ts': tabs }
+  );
+  mkdirSync(at('host/node_modules/@proto.ui'), { recursive: true });
+  const compilerLink = at('host/node_modules/@proto.ui/compiler');
+  renameSync(at('node_modules/@proto.ui/compiler'), compilerLink);
+  renameSync(at('proto.config.ts'), at('local.config.ts'));
+  const project = await loadProject(root, { config: 'local.config.ts' });
+  const absent = await check(project, { audit: true });
+  assert.equal(absent.units[0].status, 'missing');
+  assert.ok(absent.units[0].audit.minifiedBundleBytes > 0, JSON.stringify(absent));
+  assert.equal(existsSync(at('host/src')), false);
+  assert.ok((await build(project)).ok);
+  const args = ['check', '--root', root, '--config', 'local.config.ts', '--audit'];
+  const result = await pui(tmpdir(), ...args, '--json');
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.equal(result.stderr, '');
+  const [unit] = JSON.parse(result.stdout).units;
+  assert.equal(unit.status, 'fresh');
+  assert.equal(unit.source, at('src/tabs.proto.ts'));
+  assert.equal(unit.output, at('host/src/generated/Panel.ts'));
+  assert.equal(unit.audit.dispatchAction, 'retained');
+  assert.ok(
+    unit.audit.supportImports['@proto.ui/compiler/support/react'].includes('dispatchAction')
+  );
+  assert.deepEqual(unit.audit.boundExterns, {
+    'authoring.load-tab': bindings['authoring.load-tab'],
+  });
+  assert.equal(unit.audit.generatedBytes, statSync(unit.output).size);
+  const bundled = await bundle({
+    entryPoints: [unit.output],
+    absWorkingDir: path.dirname(unit.output),
+    bundle: true,
+    minify: true,
+    format: 'esm',
+    target: 'es2022',
+    write: false,
+    external: ['react', 'react-dom', 'vue', './tabs-loader'],
+  });
+  assert.equal(unit.audit.minifiedBundleBytes, bundled.outputFiles[0].contents.byteLength);
+  const human = await pui(tmpdir(), ...args);
+  assert.equal(human.status, 0);
+  for (const fact of [
+    'fresh  Panel (react)',
+    'src/tabs.proto.ts -> host/src/generated/Panel.ts',
+    `generated ${unit.audit.generatedBytes} B`,
+    `minified ${unit.audit.minifiedBundleBytes} B`,
+    'dispatchAction retained',
+    'trustedHostTypes false',
+    '@proto.ui/compiler/support/react',
+    'authoring.load-tab -> ./tabs-loader#loadTab',
+  ])
+    assert.ok(human.stdout.includes(fact), fact);
+
+  rmSync(compilerLink);
+  assert.equal((await check(project)).ok, true);
+  const failed = await pui(tmpdir(), ...args, '--json');
+  assert.equal(failed.status, 1);
+  const [measured] = JSON.parse(failed.stdout).units;
+  assert.equal(measured.status, 'fresh');
+  assert.equal(measured.audit.minifiedBundleBytes, null);
+  assert.match(measured.diagnostics[0].message, /Could not resolve.*compiler\/support/);
+});
+
+test('trustedHostTypes validates boolean overrides and rejects GPUI before running its generator', async (t) => {
+  const source = 'src/badge.proto.ts';
+  const { root, at, configure } = createProject(t, `{ target: 'gpui' }`, { [source]: badge });
+  for (const [config, diagnostic] of [
+    [{ target: 'gpui', trustedHostTypes: true }, /trustedHostTypes.*TypeScript target.*gpui/],
+    [{ target: 'gpui', trustedHostTypes: true, components: [] }, /trustedHostTypes.*gpui/],
+    [{ target: 'gpui', trustedHostTypes: true, components: [source] }, /trustedHostTypes.*gpui/],
+    [
+      { target: 'react', trustedHostTypes: true, components: [{ target: 'gpui', source }] },
+      /components\[0\]\.trustedHostTypes.*gpui/,
+    ],
+    [
+      { target: 'gpui', components: [{ source, trustedHostTypes: true }] },
+      /components\[0\]\.trustedHostTypes.*gpui/,
+    ],
+    [{ target: 'react', trustedHostTypes: 'yes' }, /"trustedHostTypes" must be a boolean/],
+    [
+      { target: 'react', components: [{ source, trustedHostTypes: null }] },
+      /components\[0\]\.trustedHostTypes.*boolean/,
+    ],
+  ]) {
+    configure(JSON.stringify(config));
+    await assert.rejects(loadProject(root), diagnostic);
+    const checked = await pui(root, 'check', '--audit', '--json');
+    assert.equal(checked.status, 64);
+    assert.match(JSON.parse(checked.stdout).diagnostics[0].message, diagnostic);
+    assert.equal((await pui(root, 'build')).status, 64);
+    assert.equal(existsSync(at('src/generated')), false);
+  }
+  configure(
+    JSON.stringify({
+      target: 'react',
+      trustedHostTypes: true,
+      components: [{ source, target: 'gpui', trustedHostTypes: false }],
+    })
+  );
+  const { units, exitCode } = await check(await loadProject(root), { audit: true });
+  assert.equal(exitCode, 1, JSON.stringify(units));
+  assert.equal(units[0].status, 'missing');
+  assert.ok(units[0].audit.generatedBytes > 0);
+  assert.equal(units[0].audit.minifiedBundleBytes, null);
+  assert.equal(units[0].audit.dispatchAction, null);
+  assert.equal(existsSync(at('src/generated')), false);
+  for (const args of [
+    ['build', '--audit'],
+    ['dev', '--json'],
+    ['check', '--audit=false'],
+    ['check', '--json', '--json'],
+  ]) {
+    assert.equal((await pui(root, ...args)).status, 64);
+  }
 });

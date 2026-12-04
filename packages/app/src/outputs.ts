@@ -23,6 +23,15 @@ async function existing(file: string): Promise<Buffer | undefined> {
   }
 }
 
+export async function compareOutput(
+  file: string,
+  text: string
+): Promise<'fresh' | 'stale' | 'missing'> {
+  const bytes = await existing(file);
+  if (bytes === undefined) return 'missing';
+  return bytes.equals(Buffer.from(text, 'utf8')) ? 'fresh' : 'stale';
+}
+
 /** Replace `destination` in one rename, and leave it alone when the bytes already match:
  * a host's file watcher then fires only for a real change and never reads half a file.
  * `respelled` is the same file under another spelling, on a volume that ignores case. */
@@ -75,9 +84,9 @@ async function respell(held: string, destination: string): Promise<void> {
 /** True when something other than these bytes is at `destination`. */
 export async function occupied(destination: string, text: string): Promise<boolean> {
   try {
-    return !(await readFile(destination)).equals(Buffer.from(text, 'utf8'));
-  } catch (error) {
-    return (error as NodeJS.ErrnoException).code !== 'ENOENT';
+    return (await compareOutput(destination, text)) === 'stale';
+  } catch {
+    return true;
   }
 }
 

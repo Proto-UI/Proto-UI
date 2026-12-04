@@ -48,8 +48,22 @@ export interface UnitState {
   dependencies: Map<string, Seen>;
 }
 
-type Failure = { failure: FailureKind; diagnostics: UnitDiagnostic[] };
+type Failure = {
+  failure: FailureKind;
+  diagnostics: UnitDiagnostic[];
+  reason?: 'collision' | 'unmanaged';
+};
 type Compiled = Extract<Compilation, { ok: true }>;
+
+interface PlannedUnit {
+  unit: Unit;
+  result: Compilation;
+  output: string | null;
+  previous: RecordEntry | undefined;
+  respelled: string | undefined;
+  failure: Failure | undefined;
+  elapsed: number;
+}
 
 /** File names that differ only in case are one file on the default macOS and Windows volumes. */
 const fold = (file: string) => file.toLowerCase();
@@ -175,10 +189,11 @@ export class Session {
     return sources;
   }
 
-  /** Compile the named units, then write the outputs that are safe to write. A unit that
-   * fails keeps its recorded output. A unit that an earlier batch refused is reported again
-   * when it is written or refused for another reason. */
-  async run(keys: Iterable<string>): Promise<UnitResult[]> {
+  async plan<T>(
+    keys: Iterable<string>,
+    processUnit: (plan: PlannedUnit) => Promise<{ value: T; outputFailure?: Failure }>,
+    audit = false
+  ): Promise<T[]> {
     const { root, outDir } = this.project;
     const requested = new Set(keys);
     const batch = [...new Set([...requested, ...this.#refused.keys()])]
@@ -196,7 +211,7 @@ export class Session {
         continue;
       }
       const started = performance.now();
-      const result = await compileUnit(this.project, state.unit);
+      const result = await compileUnit(this.project, state.unit, audit);
       state.inputs = new Set(result.inputs);
       state.dependencies = result.dependencies;
       compiled.set(state.unit.key, result);
@@ -206,15 +221,17 @@ export class Session {
     const planned = new Map<string, Unit[]>();
     const files = new Map<string, string>();
     const failures = new Map<string, Failure>();
-    const refuse = (unit: Unit, message: string) =>
+    const refuse = (unit: Unit, message: string, reason?: Failure['reason']) =>
       failures.set(unit.key, {
         failure: 'configuration',
+        reason,
         diagnostics: [{ code: 'output', category: 'configuration', message }],
       });
     const contested = (unit: Unit, other: Unit, file: string) =>
       refuse(
         unit,
-        `${describe(root, unit)} and ${describe(root, other)} would both write ${projectPath(root, path.join(outDir, file))}. Give one of them a "name" in the manifest.`
+        `${describe(root, unit)} and ${describe(root, other)} would both write ${projectPath(root, path.join(outDir, file))}. Give one of them a "name" in the manifest.`,
+        'collision'
       );
     for (const { unit } of batch) {
       const result = compiled.get(unit.key)!;
@@ -254,7 +271,8 @@ export class Session {
       if (source) {
         refuse(
           unit,
-          `${projectPath(root, output)} is a source file of ${describe(root, source)}. Change "outDir" or the unit's "name" so that generated source does not replace it.`
+          `${projectPath(root, output)} is a source file of ${describe(root, source)}. Change "outDir" or the unit's "name" so that generated source does not replace it.`,
+          'collision'
         );
         continue;
       }
@@ -268,7 +286,8 @@ export class Session {
       if (!this.#lists(there) && (await occupied(output, result.text))) {
         refuse(
           unit,
-          `${projectPath(root, held)} exists and ${RECORD_FILE} does not list it, so it is not replaced. Move or delete it, or give ${describe(root, unit)} a "name" in the manifest.`
+          `${projectPath(root, held)} exists and ${RECORD_FILE} does not list it, so it is not replaced. Move or delete it, or give ${describe(root, unit)} a "name" in the manifest.`,
+          'unmanaged'
         );
         // The file can leave while no source changes, and before its directory is watched:
         // what stands there now is what the watch compares with.
@@ -303,8 +322,7 @@ export class Session {
     };
     for (const state of batch) visit(state);
 
-    const results = new Map<string, UnitResult>();
-    const replaced: string[] = [];
+    const results = new Map<string, T>();
     for (const { unit } of order) {
       const result = compiled.get(unit.key)!;
       const file = files.get(unit.key);
@@ -317,7 +335,8 @@ export class Session {
         else if (failures.has(keeper.key)) {
           refuse(
             unit,
-            `${projectPath(root, path.join(outDir, file))} is still the output of ${describe(root, keeper)}, whose new file was not written. ${describe(root, unit)} is built once it is.`
+            `${projectPath(root, path.join(outDir, file))} is still the output of ${describe(root, keeper)}, whose new file was not written. ${describe(root, unit)} is built once it is.`,
+            'collision'
           );
         }
       }
@@ -328,13 +347,53 @@ export class Session {
       else this.#refused.delete(unit.key);
       // Still refused for the reason that was reported.
       if (reason !== undefined && reason === earlier && !requested.has(unit.key)) continue;
+      const { value, outputFailure } = await processUnit({
+        unit,
+        result,
+        output: file === undefined ? null : path.join(outDir, file),
+        previous: this.#record.get(unit.key),
+        respelled: respelled.get(unit.key),
+        failure: refusal ?? (result.ok ? undefined : result),
+        elapsed: elapsed.get(unit.key)!,
+      });
+      results.set(unit.key, value);
+      if (outputFailure) failures.set(unit.key, outputFailure);
+    }
+    return batch
+      .filter(({ unit }) => results.has(unit.key))
+      .map(({ unit }) => results.get(unit.key)!);
+  }
+
+  async run(keys: Iterable<string>): Promise<UnitResult[]> {
+    const replaced: string[] = [];
+    const results = await this.plan<UnitResult>(keys, async (plan) => {
+      const { unit, result, output, previous, elapsed } = plan;
       const base = { source: unit.source, exportName: unit.exportName, target: unit.target };
-      let failure = refusal ?? (result.ok ? undefined : result);
-      let status: 'written' | 'unchanged' | undefined;
+      let failure = plan.failure;
       const started = performance.now();
-      if (!failure && result.ok && file !== undefined) {
+      if (!failure && result.ok && output !== null) {
         try {
-          status = await publish(path.join(outDir, file), result.text, respelled.get(unit.key));
+          const status = await publish(output, result.text, plan.respelled);
+          const file = path.basename(output);
+          if (previous?.file !== file) {
+            if (previous) replaced.push(previous.file);
+            this.#record.set(unit.key, {
+              file,
+              source: projectPath(this.project.root, unit.source),
+              export: unit.exportName,
+              target: unit.target,
+            });
+            this.#unsaved = true;
+          }
+          return {
+            value: {
+              ...base,
+              output,
+              status,
+              diagnostics: [],
+              ms: Math.round(elapsed + performance.now() - started),
+            },
+          };
         } catch (error) {
           failure = {
             failure: 'compile',
@@ -342,47 +401,27 @@ export class Session {
               {
                 code: 'output',
                 category: 'output',
-                message: `Cannot write ${projectPath(root, path.join(outDir, file))}: ${error instanceof Error ? error.message : String(error)}`,
+                message: `Cannot write ${projectPath(this.project.root, output)}: ${error instanceof Error ? error.message : String(error)}`,
               },
             ],
           };
-          failures.set(unit.key, failure);
         }
       }
-      const ms = Math.round(elapsed.get(unit.key)! + performance.now() - started);
-      const previous = this.#record.get(unit.key);
-      if (status === undefined || file === undefined) {
-        results.set(unit.key, {
+      return {
+        value: {
           ...base,
           output: previous ? this.#output(previous) : null,
-          status: 'failed',
+          status: 'failed' as const,
           failure: failure!.failure,
           diagnostics: failure!.diagnostics,
-          ms,
-        });
-        continue;
-      }
-      if (previous?.file !== file) {
-        if (previous) replaced.push(previous.file);
-        this.#record.set(unit.key, {
-          file,
-          source: projectPath(root, unit.source),
-          export: unit.exportName,
-          target: unit.target,
-        });
-        this.#unsaved = true;
-      }
-      results.set(unit.key, {
-        ...base,
-        output: path.join(outDir, file),
-        status,
-        diagnostics: [],
-        ms,
-      });
-    }
+          ms: Math.round(elapsed + performance.now() - started),
+        },
+        outputFailure: failure,
+      };
+    });
     for (const file of replaced) await this.#discard(file);
     await this.#save();
-    return batch.flatMap(({ unit }) => results.get(unit.key) ?? []);
+    return results;
   }
 
   /** Delete the recorded output of every unit that left the project. A file the record

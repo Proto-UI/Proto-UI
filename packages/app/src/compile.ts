@@ -6,12 +6,19 @@ import {
   type ProtoSourceClosure,
 } from '@proto.ui/compiler/frontend';
 import { produceComponentIR, type ComponentProduction } from '@proto.ui/compiler/producer';
-import { ComponentIRDiagnostic } from '@proto.ui/compiler/targets/validate';
+import { ComponentIRDiagnostic, validateComponent } from '@proto.ui/compiler/targets/validate';
 import type { ExternBindingDocument, ProtoTarget } from './config.ts';
 import type { Project, Unit } from './project.ts';
 
 /** What a failure means for the command's exit status: 1, 2 or 64. */
 export type FailureKind = 'compile' | 'unavailable' | 'configuration';
+
+export function exitStatus(kinds: Iterable<FailureKind | undefined>): 0 | 1 | 2 | 64 {
+  const failures = new Set(kinds);
+  if (failures.has('configuration')) return 64;
+  if (failures.has('compile')) return 1;
+  return failures.has('unavailable') ? 2 : 0;
+}
 
 export interface UnitDiagnostic {
   code: string;
@@ -38,7 +45,7 @@ export type Compilation = {
    * with what the compile saw there. */
   dependencies: Map<string, Seen>;
 } & (
-  | { ok: true; name: string; text: string }
+  | { ok: true; name: string; text: string; boundExterns?: string[] }
   | { ok: false; failure: FailureKind; diagnostics: UnitDiagnostic[] }
 );
 
@@ -56,24 +63,29 @@ type Component = Extract<ComponentProduction, { status: 'produced' }>['component
 const emitters: {
   [Target in ProtoTarget]: (
     component: Component,
-    bindings: ExternBindingDocument
+    bindings: ExternBindingDocument,
+    trustedHostTypes: boolean
   ) => Promise<string>;
 } = {
-  react: async (component, bindings) =>
+  react: async (component, bindings, trustedHostTypes) =>
     (await import('@proto.ui/compiler/targets/react')).emitReact(component, {
       bindings: bindings.react,
+      trustedHostTypes,
     }),
-  vue3: async (component, bindings) =>
+  vue3: async (component, bindings, trustedHostTypes) =>
     (await import('@proto.ui/compiler/targets/vue3')).emitVue3(component, {
       bindings: bindings.vue3,
+      trustedHostTypes,
     }),
-  vue2: async (component, bindings) =>
+  vue2: async (component, bindings, trustedHostTypes) =>
     (await import('@proto.ui/compiler/targets/vue2')).emitVue2(component, {
       bindings: bindings.vue2,
+      trustedHostTypes,
     }),
-  'web-components': async (component, bindings) =>
+  'web-components': async (component, bindings, trustedHostTypes) =>
     (await import('@proto.ui/compiler/targets/web-components')).emitWebComponents(component, {
       bindings: bindings['web-components'],
+      trustedHostTypes,
     }),
   // The Rust generator runs through Cargo unless the environment names a built one.
   gpui: async (component, bindings) =>
@@ -129,7 +141,11 @@ function fallbackPaths(project: Project, unit: Unit): Pick<Compilation, 'inputs'
 }
 
 /** Compile one unit in memory. Nothing is written here. */
-export async function compileUnit(project: Project, unit: Unit): Promise<Compilation> {
+export async function compileUnit(
+  project: Project,
+  unit: Unit,
+  audit = false
+): Promise<Compilation> {
   let paths = fallbackPaths(project, unit);
   let program: ReturnType<typeof createProtoProgram> | undefined;
   try {
@@ -156,8 +172,13 @@ export async function compileUnit(project: Project, unit: Unit): Promise<Compila
       const invalid = diagnostics.some((item) => item.category === 'source-invalid');
       return { ...paths, ok: false, failure: invalid ? 'compile' : 'unavailable', diagnostics };
     }
-    const text = await emitters[unit.target](result.component, project.bindings);
-    return { ...paths, ok: true, name: result.component.name, text };
+    const component = result.component;
+    const text = await emitters[unit.target](component, project.bindings, unit.trustedHostTypes);
+    const boundExterns =
+      audit && component.externs.length
+        ? [...new Set(validateComponent(component).map(({ extern }) => extern.name))].sort()
+        : undefined;
+    return { ...paths, ok: true, name: component.name, text, boundExterns };
   } catch (error) {
     if (error instanceof ProtoProjectError) {
       return {
