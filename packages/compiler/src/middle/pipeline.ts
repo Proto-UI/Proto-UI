@@ -3,7 +3,7 @@ import { validateComponent, type ReachedExtern } from '../targets/validate.ts';
 import { analyzeComponent, type BodyFacts } from './analyze.ts';
 import { observedFields, publicationCells } from './cells.ts';
 import { dropUnreachedBehaviors, inlineExpressionCalls, simplifyControlFlow } from './normalize.ts';
-import { analyzeReentry, type ReentryFacts } from './reentry.ts';
+import { analyzeReentry, hostReadEntries, type ReentryFacts } from './reentry.ts';
 import { resolveSegment, type SegmentResolution } from './segments.ts';
 import { inlineExpression, structureBehavior, type StructuredBody } from './structure.ts';
 import type { TargetDescription } from './target.ts';
@@ -112,8 +112,9 @@ export function lower(
   const synchronous = target.framework.notification === 'synchronous';
   for (const body of bodies(current)) {
     const known = analysis.get(body.id)!;
-    const observed = synchronous ? observedFields(body, known) : undefined;
-    if (observed) cells.set(body.id, publicationCells(body, known, observed));
+    const synchronousProvider = target.framework.synchronousProviders && body.provides.length > 0;
+    const observed = synchronous || synchronousProvider ? observedFields(body, known) : undefined;
+    if (synchronous && observed) cells.set(body.id, publicationCells(body, known, observed));
     const facts = new Map<string, BehaviorRealization>();
     const structured = new Map<string, StructuredBody | undefined>();
     for (const fn of body.behaviors) {
@@ -133,13 +134,14 @@ export function lower(
       const nested = structured.get(id);
       return nested && { fn: byId.get(id)!, body: nested };
     };
+    const hostReads = hostReadEntries(body, known);
     const resolved = new Map<string, SegmentResolution>();
     for (const id of segmentEntries(body)) {
       const entry = find(id);
       resolved.set(
         id,
         entry
-          ? resolveSegment(entry, find, observed)
+          ? resolveSegment(entry, find, observed, hostReads.has(id))
           : {
               kind: 'blocked',
               reason: 'the entry keeps the block form',
@@ -148,7 +150,7 @@ export function lower(
       );
     }
     segments.set(body.id, resolved);
-    reentry.set(body.id, analyzeReentry(body, current.types, known, resolved, target.framework));
+    reentry.set(body.id, analyzeReentry(body, current.types, known, resolved, target.framework, hostReads));
   }
   return {
     target,

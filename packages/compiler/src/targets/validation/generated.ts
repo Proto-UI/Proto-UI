@@ -1,3 +1,4 @@
+import { inputPredicates } from '../component-ir.ts';
 import type {
   Behavior,
   Block,
@@ -306,6 +307,7 @@ class BodyVerifier {
   #settle(): void {
     const sinks = [
       ...this.#view.regions,
+      ...inputPredicates(this.#body),
       ...this.#body.projections.map((item) => item.fn),
       ...this.#body.provides.map((item) => item.fn),
     ];
@@ -698,7 +700,10 @@ class BodyVerifier {
   findings(): GeneratedFinding[] {
     const body = this.#body;
     const found: GeneratedFinding[] = [];
+    const connected = body.connections?.some(({ scope, response, fn }) =>
+      !scope && (response || this.#summarizeAction(fn).mayAct));
     for (const { element, root } of this.#view.unconnected) {
+      if (root && connected) continue;
       found.push(
         root
           ? {

@@ -1,4 +1,4 @@
-import type { ComponentBody, ComponentIR, Value } from '../targets/component-ir.ts';
+import { inputPredicates, type ComponentBody, type ComponentIR, type Value } from '../targets/component-ir.ts';
 import { viewBindings } from '../targets/view.ts';
 import { bodies, orderedBlocks, successors, visitValue } from './walk.ts';
 
@@ -58,6 +58,7 @@ export function analyzeBody(body: ComponentBody): BodyFacts {
     ...body.provides.map((item) => item.fn),
     ...body.created,
     ...(body.connections ?? []).map((connection) => connection.fn),
+    ...inputPredicates(body),
   ]);
   for (const id of reached) {
     const fn = byId.get(id)!;

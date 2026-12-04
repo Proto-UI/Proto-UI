@@ -1,0 +1,17 @@
+import { createRef } from 'react';
+import { flushSync } from 'react-dom';
+import { createRoot } from 'react-dom/client';
+import { InputOwner, SAMPLE, type InputOwnerHandle } from './InputOwner';
+import { app, listeners, mounted, sample } from './input-trace';
+
+const root = createRoot(app);
+const ref = createRef<InputOwnerHandle>();
+const provider = { ...SAMPLE.createProvider('outer'), getSnapshot: sample };
+flushSync(() =>
+  root.render(
+    <SAMPLE.Provider value={provider}>
+      <InputOwner ref={ref} {...listeners} />
+    </SAMPLE.Provider>
+  )
+);
+mounted(ref.current!, () => root.unmount());

@@ -1,0 +1,21 @@
+import { ElementProvider, requestContext } from '@proto.ui/compiler/support/elements';
+import { ELIGIBLE, InputOwner, SAMPLE } from './InputOwner';
+import { app, listeners, mounted, sample } from './input-trace';
+
+customElements.define('input-owner', InputOwner);
+new ElementProvider(app, SAMPLE, sample);
+const owner = app.appendChild(new InputOwner());
+owner.addEventListener('keys', (event) => listeners.onKeys((event as CustomEvent).detail));
+owner.addEventListener('point', (event) => listeners.onPoint((event as CustomEvent).detail));
+owner.addEventListener('entry', (event) => listeners.onEntry((event as CustomEvent).detail));
+mounted(
+  owner,
+  () => owner.remove(),
+  (changed) => {
+    let initial = true;
+    return requestContext(owner.querySelector('button')!, ELIGIBLE, () => {
+      if (!initial) changed();
+      initial = false;
+    })!;
+  }
+);

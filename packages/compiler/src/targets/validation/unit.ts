@@ -1,6 +1,7 @@
 import { PROTO_TARGETS } from '../../frontend/types.ts';
 import {
-  POINTER_EVENTS,
+  INPUT_EVENTS,
+  inputFields,
   lookupDataType,
   type Behavior,
   type Binding,
@@ -323,14 +324,16 @@ function indexBody(
   }
   for (const connection of body.connections ?? []) {
     const at = location(connection, 'event connection', source);
-    shape(connection, 'event connection', at, ['event', 'fn', 'source'], [], [body.id]);
-    if (!POINTER_EVENTS.some((event) => event === connection.event)) {
-      reject(
-        'ir-shape',
-        at,
-        `An event connection names one of ${POINTER_EVENTS.join(', ')}. Press completion is the root element's activate.`,
-        [body.id]
-      );
+    shape(connection, 'event connection', at, ['event', 'fn', 'source'], ['scope', 'payload', 'response'], [body.id]);
+    if (!INPUT_EVENTS.includes(connection.event)) reject('ir-shape', at, 'Unknown semantic input event.', [body.id]);
+    if (Object.hasOwn(connection, 'scope') && (connection.scope !== 'global' || connection.event.startsWith('press.')))
+      reject('ir-shape', at, 'Global scope requires a key or pointer input.', [body.id]);
+    if (Object.hasOwn(connection, 'payload')) {
+      const expected = inputFields(connection.event);
+      const record = lookupDataType(types, connection.payload!);
+      if (!expected || record?.kind !== 'record' || record.fields.length !== Object.keys(expected).length ||
+          !record.fields.every(field => Object.hasOwn(expected, field.name) && field.type === expected[field.name]))
+        reject('type-mismatch', at, `Invalid facts record for ${connection.event}.`, [body.id]);
     }
     const fn = resolve(functions, connection.fn, 'Connected action', at, body.id);
     if (fn.phase !== 'action')
@@ -338,14 +341,24 @@ function indexBody(
         body.id,
         connection.fn,
       ]);
-    if (fn.params.length)
-      reject(
-        'wrong-arity',
-        at,
-        'A connected action takes no arguments: pointer facts have no IR form yet.',
-        [body.id, connection.fn]
-      );
     requireType(fn.binding.type, 'unit', 'Connected action outcome', at, [body.id, connection.fn]);
+    const entries = [fn];
+    if (Object.hasOwn(connection, 'response')) {
+      const response = connection.response!;
+      shape(response, 'input response', at, ['kind', 'when'], [], [body.id]);
+      if (response.kind !== 'prevent-default') reject('illegal-effect', at, 'Unknown input response capability.', [body.id]);
+      const when = resolve(functions, response.when, 'Input response predicate', at, body.id);
+      if (when.phase !== 'pure' || when.dependencies.some(id => values.get(id)?.kind !== 'state' && values.get(id)?.kind !== 'capture'))
+        reject('illegal-effect', at, 'An input response requires a pure predicate over event facts and committed state.', [body.id, response.when]);
+      requireType(when.binding.type, 'bool', 'Input response predicate', at, [body.id, response.when]);
+      entries.push(when);
+    }
+    for (const entry of entries) {
+      if (entry.params.length > 1 || (entry.params.length && entry.params[0]!.type !== connection.payload))
+        reject('wrong-arity', at, 'An input entry takes zero arguments or its declared facts record.', [body.id, entry.binding.id]);
+    }
+    if (connection.payload && !entries.some(entry => entry.params.length))
+      reject('ir-shape', at, 'Omit the payload when no input entry takes event facts.', [body.id]);
   }
   return { body, types, ...data, props, values, signals, functions, tasks, externs };
 }

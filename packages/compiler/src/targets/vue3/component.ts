@@ -23,7 +23,7 @@ import {
   typeRef,
 } from '../typescript/ast.ts';
 import { emitValueBehavior, invoke, type Environment } from '../typescript/behavior.ts';
-import { DOM_POINTER_EVENTS, rootConnections } from '../typescript/events.ts';
+import { INPUT_SUPPORT, inputView } from '../typescript/events.ts';
 import { hostEvent, type SegmentTarget } from '../typescript/module.ts';
 import {
   nativeTaskDeclarations,
@@ -74,6 +74,7 @@ const HOST: TsHost = {
       'provide',
       'shallowRef',
     ],
+    '@proto.ui/compiler/support/elements': INPUT_SUPPORT,
     '@proto.ui/compiler/support/context': ['requireProvider'],
     '@proto.ui/compiler/support/actions': [
       'ActionDispatch',
@@ -129,6 +130,8 @@ const HOST: TsHost = {
     '$before',
     '$after',
     '$viewActive',
+    '$inputRoot',
+    'HTMLElement',
     ...NATIVE_TASK_LOCALS,
   ],
   reservedProps: [
@@ -453,41 +456,7 @@ function view(plan: VuePlan, element: ElementView, environment: Environment): ts
     );
     attributes.push(property('onClick', arrow([], block([guard, ...body]))));
   }
-  if (element === program.ir.view) {
-    // Vue reads `onPointerdown` as a listener for `pointerdown`. A listener array
-    // would stop at the first failure, so one listener runs every registration.
-    // Like a click, input is ignored while the view is cached or after release.
-    for (const [event, fns] of rootConnections(program.ir)) {
-      const outcomes = fns.map((fn) => dispatch(plan, fn, []));
-      const name = DOM_POINTER_EVENTS[event];
-      attributes.push(
-        property(
-          `on${name[0]!.toUpperCase()}${name.slice(1)}`,
-          arrow(
-            [],
-            block([
-              f.createIfStatement(
-                f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, id('$viewActive')),
-                f.createReturnStatement()
-              ),
-              f.createIfStatement(
-                f.createPrefixUnaryExpression(
-                  ts.SyntaxKind.ExclamationToken,
-                  call(member(member(self(), plan.lease), 'active'))
-                ),
-                f.createReturnStatement()
-              ),
-              f.createExpressionStatement(
-                outcomes.length === 1
-                  ? call(program.use('observeNativeAction'), outcomes[0]!)
-                  : call(program.use('observeNativeActions'), ...outcomes)
-              ),
-            ])
-          )
-        )
-      );
-    }
-  }
+  if (element === program.ir.view && program.ir.connections?.length) attributes.push(property('ref', id('$inputRoot')));
   if (element === program.ir.view && program.ir.projections.length) {
     const projection = object(
       program.ir.projections.map(({ name, fn }) =>
@@ -539,10 +508,7 @@ function component(plan: VuePlan): ts.Statement[] {
   const { program } = plan;
   const { ir } = program;
   const setup: ts.Statement[] = [];
-  if (
-    program.viewBindings.some((binding) => binding.role === 'activate') ||
-    program.ir.connections?.length
-  ) {
+  if (program.viewBindings.some((binding) => binding.role === 'activate')) {
     const active = id('$viewActive');
     setup.push(
       f.createVariableStatement(
@@ -785,6 +751,17 @@ function component(plan: VuePlan): ts.Statement[] {
       )
     );
     setup.push(f.createExpressionStatement(call(id('$expose'), id('$handle'))));
+  }
+  if (ir.connections?.length) {
+    const root = id('$inputRoot');
+    const local = names.take('bindInputs');
+    setup.push(constDecl(root.text, f.createCallExpression(program.use('shallowRef'),
+      [f.createUnionTypeNode([typeRef('HTMLElement'), f.createLiteralTypeNode(f.createNull())])], [f.createNull()])));
+    setup.push(constDecl(local, inputView(program, published(plan), (fn, args) => dispatch(plan, fn, args), call(member(id('$owner'), 'read')))));
+    for (const hook of ['onMounted', 'onActivated', 'onDeactivated', 'onBeforeUnmount']) {
+      const target = hook === 'onMounted' || hook === 'onActivated' ? member(root, 'value') : f.createNull();
+      setup.push(f.createExpressionStatement(call(program.use(hook), arrow([], call(id(local), target)))));
+    }
   }
   if (ir.created.length) {
     const created = ir.created.map((fn) =>
