@@ -1,3 +1,4 @@
+import { svgTag, svgAttribute, requiredGeometry } from '../svg.ts';
 import {
   lookupDataType,
   type Behavior,
@@ -7,7 +8,7 @@ import {
   type SourceSpan,
   type ViewNode,
 } from '../component-ir.ts';
-import { componentViewBindings, type ViewBinding } from '../view.ts';
+import { componentViewBindings, viewNodes, type ViewBinding } from '../view.ts';
 import { ComponentIRDiagnostic, reject, requireType } from './diagnostic.ts';
 import type { References } from './graph.ts';
 import {
@@ -24,6 +25,9 @@ import {
 import type { BodyDeclarations, UnitDeclarations } from './unit.ts';
 
 const nodeFields = {
+  slot: ['kind', 'source'],
+  svg: ['kind', 'tag', 'attributes', 'children', 'source'],
+  'geometry-choice': ['kind', 'selector', 'cases', 'source'],
   element: ['kind', 'tag', 'children', 'source'],
   text: ['kind', 'value', 'source'],
   child: ['kind', 'component', 'key', 'props', 'source'],
@@ -56,6 +60,37 @@ function requireNoArguments(fn: Behavior, label: string, source: SourceSpan): vo
       `${label} supplies no arguments, but ${JSON.stringify(fn.binding.id)} declares ${fn.params.length}. Reference a zero-parameter behavior.`,
       [fn.binding.id]
     );
+  }
+}
+
+/** Check the domains of inputs and literals returned by a selector after its CFG has been validated. */
+export function checkGeometrySelectors(owner: BodyDeclarations): void {
+  for (const node of viewNodes(owner.body.view)) {
+    if (node.kind !== 'geometry-choice') continue;
+    const keys = new Set(node.cases.map((arm) => arm.key));
+    const selector = owner.functions.get(node.selector)!;
+    for (const { end } of selector.blocks) {
+      if (end.kind !== 'return') continue;
+      let value = end.value;
+      while (value?.kind === 'widen-text') value = value.value;
+      let options: readonly string[] | undefined;
+      if (value?.kind === 'prop') {
+        const prop = owner.values.get(value.id)!.binding;
+        options = owner.props.get(prop.name)?.options;
+      } else if (value?.kind === 'text') options = [value.value];
+      else if (value?.kind === 'literal-text') {
+        const literal = lookupDataType(owner.types, value.type);
+        if (literal?.kind === 'text-literal') options = [literal.value];
+      } else continue;
+      if (!options || options.some((key) => !keys.has(key))) {
+        reject(
+          'ir-shape',
+          node.source,
+          'The geometry alternatives must cover every possible selector key.',
+          [owner.body.id, node.selector]
+        );
+      }
+    }
   }
 }
 
@@ -221,7 +256,8 @@ export function checkSurface(
   }
 
   const active = new Set<ViewNode>();
-  function checkNode(node: ViewNode, parent: SourceSpan): void {
+  let slot = false;
+  function checkNode(node: ViewNode, parent: SourceSpan, geometry = false): void {
     const source = location(node, 'view node', parent);
     variant(
       node,
@@ -231,7 +267,63 @@ export function checkSurface(
       [body.id],
       member(node, 'kind') === 'element' ? elementRoles : []
     );
+    if (active.has(node)) reject('ir-shape', source, 'A view node cannot contain itself.');
+    if (geometry && node.kind !== 'svg' && node.kind !== 'geometry-choice')
+      reject('ir-shape', source, 'SVG children must be vector geometry.', [body.id]);
     switch (node.kind) {
+      case 'slot':
+        if (slot)
+          reject('duplicate-slot', source, 'A component has one default content slot.', [body.id]);
+        slot = true;
+        break;
+      case 'svg': {
+        if (!svgTag(node.tag) || (node.tag === 'svg') === geometry)
+          reject('ir-shape', source, 'SVG geometry must be inside a single SVG viewport.', [
+            body.id,
+          ]);
+        list(node.attributes, 'SVG attributes', source);
+        const names = new Set<string>();
+        for (const attr of node.attributes) {
+          const at = location(attr, 'SVG attribute', source);
+          shape(attr, 'SVG attribute', at, ['name', 'fn', 'source']);
+          name(attr.name, 'SVG attribute name', at, [body.id]);
+          const fn = zeroArgument(attr.fn, 'pure', 'SVG attribute', at);
+          if (!svgAttribute(node.tag, attr.name, fn.binding.type) || names.has(attr.name))
+            reject('ir-shape', at, `Invalid or duplicate ${node.tag} attribute ${attr.name}.`, [
+              body.id,
+            ]);
+          names.add(attr.name);
+        }
+        if (requiredGeometry(node.tag).some((key) => !names.has(key)))
+          reject('ir-shape', source, `Missing required ${node.tag} geometry.`, [body.id]);
+        list(node.children, 'SVG children', source);
+        if (node.children.length && node.tag !== 'g' && node.tag !== 'svg')
+          reject('ir-shape', source, 'Only an SVG viewport or group contains children.', [body.id]);
+        active.add(node);
+        for (const child of node.children) checkNode(child, source, true);
+        active.delete(node);
+        break;
+      }
+      case 'geometry-choice': {
+        if (!geometry) reject('ir-shape', source, 'A geometry choice belongs inside a viewport.');
+        const fn = zeroArgument(node.selector, 'pure', 'Geometry selector', source);
+        requireType(fn.binding.type, 'text', 'Geometry selector', source, [body.id, node.selector]);
+        list(node.cases, 'Geometry alternatives', source);
+        if (!node.cases.length)
+          reject('ir-shape', source, 'A geometry choice needs at least one key.');
+        const keys = new Set<string>();
+        active.add(node);
+        for (const arm of node.cases) {
+          shape(arm, 'Geometry alternative', source, ['key', 'children']);
+          text(arm.key, 'Geometry key', source);
+          if (keys.has(arm.key)) reject('ir-shape', source, `Duplicate geometry key ${arm.key}.`);
+          keys.add(arm.key);
+          list(arm.children, 'Geometry alternative children', source);
+          for (const child of arm.children) checkNode(child, source, true);
+        }
+        active.delete(node);
+        break;
+      }
       case 'text': {
         const fn = zeroArgument(node.value, 'pure', 'View text', source);
         requireType(fn.binding.type, 'text', 'View text', source, [node.value]);
@@ -247,7 +339,6 @@ export function checkSurface(
             source,
             'The element needs a tag from the checked receiving vocabulary.'
           );
-        if (active.has(node)) reject('ir-shape', source, 'A view element cannot contain itself.');
         if (
           node.tag !== 'button' &&
           (node.disabled !== undefined || node.activate !== undefined) &&
@@ -278,11 +369,12 @@ export function checkSurface(
       }
     }
   }
-  if (member(body.view, 'kind') !== 'element') {
+  const rootKind = member(body.view, 'kind');
+  if (rootKind !== 'element' && rootKind !== 'svg' && rootKind !== 'slot') {
     reject(
       'ir-shape',
       location(body.view, 'component root', body.source),
-      'The component root must be an element.'
+      'The component root must be an element or its default content slot.'
     );
   }
   checkNode(body.view, body.source);

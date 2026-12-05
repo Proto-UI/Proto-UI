@@ -1,3 +1,4 @@
+import { geometryAttributes, geometryChoice } from '../typescript/geometry.ts';
 import {
   TRAIT_MODULES,
   TRIGGER_PARENT,
@@ -12,7 +13,7 @@ import {
 } from '../typescript/traits.ts';
 import ts from 'typescript';
 import type { ResolvedSegment } from '../../middle/segments.ts';
-import type { ElementView } from '../component-ir.ts';
+import type { ElementView, Geometry } from '../component-ir.ts';
 import {
   Names,
   arrow,
@@ -109,6 +110,7 @@ const HOST: TsHost = {
       'readNumber',
       'readObject',
       'readText',
+      'readEnum',
       'readTokens',
       'readUnit',
       'sameTokens',
@@ -407,6 +409,7 @@ function view(plan: OptionsPlan, element: ElementView, environment: Environment)
   const data: ts.PropertyAssignment[] = [];
   const attrs: ts.PropertyAssignment[] = [];
   const on: ts.PropertyAssignment[] = [];
+  if (element.kind === 'svg') attrs.push(...geometryAttributes(program, element, environment));
   if (element.tag === 'button') attrs.push(property('type', str('button')));
   if (element.disabled !== undefined)
     attrs.push(
@@ -467,8 +470,25 @@ function view(plan: OptionsPlan, element: ElementView, environment: Environment)
     on.push(property('click', arrow([], block([viewGuard, ...body]))));
   }
   if (on.length) data.push(property('on', object(on)));
+  const renderGeometry = (child: Geometry): ts.Expression =>
+    child.kind === 'svg'
+      ? view(plan, child, environment)
+      : geometryChoice(
+          child,
+          invoke(program.functions.get(child.selector)!, [], environment),
+          renderGeometry
+        );
   const children = element.children.map((child) => {
-    if (child.kind === 'element') return view(plan, child, environment);
+    if (child.kind === 'slot')
+      return f.createSpreadElement(
+        f.createBinaryExpression(
+          member(member(self(), '$slots'), 'default'),
+          ts.SyntaxKind.QuestionQuestionToken,
+          f.createArrayLiteralExpression()
+        )
+      );
+    if (child.kind === 'geometry-choice') return f.createSpreadElement(renderGeometry(child));
+    if (child.kind === 'element' || child.kind === 'svg') return view(plan, child, environment);
     if (child.kind === 'text')
       return atViewSource(
         invoke(program.functions.get(child.value)!, [], environment),

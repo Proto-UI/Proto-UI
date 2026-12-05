@@ -146,7 +146,7 @@ macro_rules! object_only {
 }
 
 object_only!(Envelope, BodyLowering, BodyFacts, BehaviorFacts, ReentryFacts, BehaviorForm, SegmentResolution, ResolvedSegment, StructuredBody, Arm, Statement);
-object_only!(Source, DataField, Data, TagCase, RecordValue, Binding, InputFields, Controlled, ChangeObserver, Value, Instruction, Edge, MatchCase, End, Block, Behavior, Named, Field, View, ChildProp, Component, RootFields, Key, Consume, Provide, Extern, TaskDef);
+object_only!(Source, DataField, Data, TagCase, RecordValue, Binding, InputFields, Controlled, ChangeObserver, Value, Instruction, Edge, MatchCase, End, Block, Behavior, Named, Field, View, GeometryCase, ChildProp, Component, RootFields, Key, Consume, Provide, Extern, TaskDef);
 
 // An externally tagged Serde unit variant normally also accepts {"tag":null}.
 // The IR spells types, phases, operators and element tags exclusively as strings.
@@ -246,7 +246,7 @@ pub struct Binding {
 #[serde(remote = "Self", rename_all = "kebab-case")]
 pub enum ControlMode { FixedInstance, Dynamic }
 
-pub struct Input { pub binding: Binding, pub default: Option<Value>, pub control_mode: Option<ControlMode> }
+pub struct Input { pub binding: Binding, pub default: Option<Value>, pub options: Option<Vec<String>>, pub control_mode: Option<ControlMode> }
 
 // The public wire places `default` beside the ordinary binding members. Keep
 // other binding roles strict and preserve duplicate-key checks on every input.
@@ -262,12 +262,14 @@ struct InputFields {
     default: Option<Value>,
     #[serde(default, rename = "controlMode", deserialize_with = "present")]
     control_mode: Option<ControlMode>,
+    #[serde(default, deserialize_with = "present")]
+    options: Option<Vec<String>>,
 }
 
 impl<'de> Deserialize<'de> for Input {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let InputFields { id, name, ty, source, default, control_mode } = <InputFields as Deserialize>::deserialize(d)?;
-        Ok(Self { binding: Binding { id, name, ty, source }, default, control_mode })
+        let InputFields { id, name, ty, source, default, options, control_mode } = <InputFields as Deserialize>::deserialize(d)?;
+        Ok(Self { binding: Binding { id, name, ty, source }, default, options, control_mode })
     }
 }
 
@@ -448,6 +450,10 @@ pub enum Tag { Span, I, Section, Div, Button }
 #[derive(Deserialize)]
 #[serde(remote = "Self", tag = "kind", rename_all = "lowercase", deny_unknown_fields)]
 pub enum View {
+    Slot { source: Source },
+    Svg { tag: String, attributes: Vec<ChildProp>, children: Vec<View>, source: Source },
+    #[serde(rename = "geometry-choice")]
+    GeometryChoice { selector: String, cases: Vec<GeometryCase>, source: Source },
     Text { value: String, source: Source },
     Child { component: String, key: String, props: Vec<ChildProp>, source: Source },
     Element {
@@ -463,6 +469,8 @@ pub enum View {
     },
 }
 
+#[derive(Deserialize)] #[serde(remote = "Self", deny_unknown_fields)]
+pub struct GeometryCase { pub key: String, pub children: Vec<View> }
 #[derive(Deserialize)] #[serde(remote = "Self", deny_unknown_fields)]
 pub struct ChildProp { pub name: String, #[serde(rename = "fn")] pub function: String, pub source: Source }
 #[derive(Deserialize)] #[serde(remote = "Self", deny_unknown_fields)]

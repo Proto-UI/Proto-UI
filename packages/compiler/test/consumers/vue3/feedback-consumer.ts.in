@@ -1,0 +1,28 @@
+import { createApp, h, nextTick, shallowRef } from 'vue';
+import { Wrapper, type WrapperHandle, Fixed, Dynamic, OnlyContent } from './Feedback';
+import { app, initial, next, expose, type Inputs } from './feedback-inputs';
+
+const inputs = shallowRef<Inputs>(initial);
+const wrapper = shallowRef<WrapperHandle | null>(null);
+createApp({
+  setup: () => () => [
+    h(
+      Wrapper,
+      { ref: wrapper, label: inputs.value.label },
+      { default: () => [h('input', { defaultValue: 'seed' }), h('b', inputs.value.label)] }
+    ),
+    h(Fixed, inputs.value.paint),
+    h(Dynamic, { name: inputs.value.name }),
+    h(OnlyContent, {}, { default: () => [h('u', inputs.value.label), h('u', 'end')] }),
+  ],
+}).mount(app);
+expose(
+  async () => {
+    wrapper.value!.toggle();
+    await nextTick();
+  },
+  async () => {
+    inputs.value = next;
+    await nextTick();
+  }
+);

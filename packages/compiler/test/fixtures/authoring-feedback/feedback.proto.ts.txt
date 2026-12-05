@@ -1,0 +1,51 @@
+import { defineAsHook, definePrototype, tw, type Renderer, type SvgFactories, type SvgNode } from '@proto.ui/core/authoring';
+
+type Shape = (svg: SvgFactories) => SvgNode;
+const curve: Shape = svg => svg.path({ d: 'M1 2L9 10' });
+const ring: Shape = svg => svg.g({ transform: 'translate(1 1)' }, [
+  svg.circle({ cx: 4, cy: 5, r: 3 }), svg.path({ d: 'M8 8L7 7' }),
+]);
+const shapes: Record<'curve' | 'ring', Shape> = { curve, ring };
+
+function draw(view: Renderer, build: Shape, paint: { size: number; weight: number; ink: string; fill: string }) {
+  return view.svg.root({ viewBox: '0 0 24 24', width: paint.size, height: paint.size, strokeWidth: paint.weight, stroke: paint.ink, fill: paint.fill, strokeLinecap: 'round', strokeLinejoin: 'round' }, build(view.svg));
+}
+function visual(preset: { sizes: readonly number[]; ink: string }) {
+  return defineAsHook({ name: preset.ink, setup(def) {
+    return def.props.define({ size: { type: 'number', default: preset.sizes[0] }, strokeWidth: { type: 'number', default: 2 }, stroke: { type: 'string', default: preset.ink }, fill: { type: 'string', default: 'none' } });
+  } });
+}
+const usePaint = visual({ sizes: [24], ink: 'currentColor' });
+function fixed(options: { name: string; shape: Shape }) {
+  const asHook = defineAsHook({ name: options.name, setup() { return usePaint(); } });
+  const prototype = definePrototype({ name: options.name, setup() {
+    const props = asHook();
+    return view => draw(view, options.shape, { size: view.get(props.size), weight: view.get(props.strokeWidth), ink: view.get(props.stroke), fill: view.get(props.fill) });
+  } });
+  return { asHook, prototype };
+}
+const first = fixed({ name: 'fixed-curve', shape: curve });
+const second = fixed({ name: 'fixed-ring', shape: ring });
+export const Fixed = first.prototype;
+export const Other = second.prototype;
+
+function drawSelected(view: Renderer, key: 'curve' | 'ring') {
+  const shape = shapes[key];
+  return draw(view, shape, { size: 18, weight: 1, ink: 'black', fill: 'none' });
+}
+export const Dynamic = definePrototype({ name: 'selection', setup(def) {
+  const props = def.props.define({ name: { type: 'enum', options: ['curve', 'ring'], default: 'curve' } });
+  return view => drawSelected(view, view.get(props.name));
+} });
+export const Wrapper = definePrototype({ name: 'content', setup(def) {
+  const props = def.props.define({ label: { type: 'string', default: 'before' } });
+  const active = def.state.define<boolean>('active', { initialize: () => false });
+  const toggle = def.action('toggle', run => run.set(active, !run.get(active)));
+  def.expose.action('toggle', toggle);
+  def.rule({ when: read => read.get(active), style: tw('active') });
+  return view => view.el('section', {}, [view.get(props.label), view.el('div', {}, [view.slot()]), 'after']);
+} });
+export const OnlyContent = definePrototype({ name: 'only-content', setup() { return view => view.slot(); } });
+export default definePrototype({ name: 'feedback', setup() {
+  return view => view.el('div', {}, [view.child(Wrapper, { key: 'w', props: {} }), view.child(Fixed, { key: 'f', props: {} }), view.child(Dynamic, { key: 'd', props: {} }), view.child(OnlyContent, { key: 'c', props: {} })]);
+} });

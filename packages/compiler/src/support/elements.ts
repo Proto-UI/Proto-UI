@@ -287,6 +287,39 @@ export function placeChildren(
   }
 }
 
+/** Project caller-owned light DOM between fixed anchors for one mounted view. */
+export function bindContentSlot(
+  host: HTMLElement,
+  root: Element,
+  start: Text,
+  end: Text
+): () => void {
+  const project = () => {
+    let before = true;
+    const first = start.nextSibling;
+    for (const child of Array.from(host.childNodes)) {
+      if (child === root) {
+        before = false;
+        continue;
+      }
+      if (child.parentNode !== host) continue;
+      end.parentNode?.insertBefore(
+        child,
+        before && first?.parentNode === end.parentNode ? first : end
+      );
+    }
+  };
+  const observer = new MutationObserver(project);
+  observer.observe(host, { childList: true });
+  project();
+  return () => {
+    observer.disconnect();
+    if (start.parentNode !== end.parentNode) return;
+    while (start.nextSibling && start.nextSibling !== end)
+      host.insertBefore(start.nextSibling, root.parentNode === host ? root : null);
+  };
+}
+
 declare const provided: unique symbol;
 
 /** A nominal Context key on custom elements. The key object is the identity,

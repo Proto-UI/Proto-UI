@@ -8,7 +8,7 @@ The protocol contracts own Component behavior. The [authoring contract](../../sp
 
 | Slice | First consumers | Shared capability |
 | --- | --- | --- |
-| 1 | Button, Toggle | Typed input, observation, focus, accessibility, triggers and labels |
+| 1 | Button, Toggle, fixed and name-selected icons | Typed input, observation, focus, accessibility, caller content, and vector geometry |
 | 2 | Switch, Tabs, Collapsible | Anatomy, slots, logical Context and ordered parts |
 | 3 | Dialog, Popover | Overlay, focus scopes and anchored positioning |
 
@@ -29,6 +29,12 @@ The protocol contracts own Component behavior. The [authoring contract](../../sp
 | `defineAsHook`, `def.rule`, `tw` | `C-AS-HOOK-0001`, `C-RULE-INTENT-FEEDBACK-STYLE-0001` | Aliases reuse one hook installation per owner. Active rule tokens merge after the root style in declaration order. |
 
 [Button source](../../packages/prototypes/base/src/button/button.proto.ts) · [Toggle source](../../packages/prototypes/base/src/toggle/toggle.proto.ts) · [Web pointer trace](../../packages/compiler/test/pointer-connections.node-test.mjs)
+
+## Caller content and vector icons
+
+React accepts `children` at the declared slot. Vue 3 and Vue 2 use the default slot. Web Components move caller nodes between light-DOM anchors and restore them on disconnect. In Chromium, a typed input keeps the same DOM node, value and change listener through a style-rule toggle and a parent update. [Browser consumers](../../packages/compiler/test/feedback-hosts.node-test.mjs)
+
+A module factory captures a shape builder and returns `{ asHook, prototype }`. A fixed component emits its selected path. A finite `name` prop selects a registry branch on update. The Web outputs use native SVG, including `viewBox` and stroke attributes. The Rust receiver validates these declarations and reports the missing GPUI operation at its source. [Authoring fixture](../../packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt) · [Output and receiver tests](../../packages/compiler/test/feedback.node-test.mjs)
 
 ## Lowering decisions and their proving cases
 

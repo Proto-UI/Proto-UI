@@ -74,6 +74,7 @@ export type LiteralValue =
 export interface InputBinding extends Binding {
   /** A schema default applies when the host omits this input. */
   readonly default?: LiteralValue;
+  readonly options?: readonly string[];
   readonly controlMode?: 'fixed-instance' | 'dynamic';
 }
 
@@ -231,9 +232,46 @@ export interface ChildView {
   readonly source: SourceSpan;
 }
 
-export type ViewNode = TextRegion | ElementView | ChildView;
+export interface SlotView {
+  readonly kind: 'slot';
+  readonly source: SourceSpan;
+}
 
-export interface ElementView {
+export type SvgTag =
+  | 'svg'
+  | 'g'
+  | 'path'
+  | 'circle'
+  | 'rect'
+  | 'line'
+  | 'polyline'
+  | 'ellipse'
+  | 'polygon';
+
+export interface SvgView {
+  readonly kind: 'svg';
+  readonly tag: SvgTag;
+  readonly attributes: readonly ChildProp[];
+  readonly children: readonly Geometry[];
+  readonly source: SourceSpan;
+  readonly style?: never;
+  readonly activate?: never;
+  readonly disabled?: never;
+}
+
+export interface GeometryChoice {
+  readonly kind: 'geometry-choice';
+  readonly selector: string;
+  readonly cases: readonly { readonly key: string; readonly children: readonly Geometry[] }[];
+  readonly source: SourceSpan;
+}
+
+export type Geometry = SvgView | GeometryChoice;
+export type ElementView = HtmlView | SvgView;
+export type RootView = ElementView | SlotView;
+export type ViewNode = TextRegion | ElementView | ChildView | SlotView | GeometryChoice;
+
+export interface HtmlView {
   readonly kind: 'element';
   readonly tag: 'span' | 'i' | 'section' | 'div' | 'button';
   readonly source: SourceSpan;
@@ -369,7 +407,7 @@ export interface ComponentBody {
   readonly connections?: readonly EventConnection[];
   readonly projections: readonly NamedBehavior[];
   readonly actions: readonly NamedBehavior[];
-  readonly view: ElementView;
+  readonly view: RootView;
 }
 
 export function ownerActions(body: ComponentBody): string[] {

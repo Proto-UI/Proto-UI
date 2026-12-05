@@ -1,3 +1,4 @@
+import { hasSlot } from '../view.ts';
 import { focusSignature, traitProps } from '../typescript/traits.ts';
 import ts from 'typescript';
 import type { Binding, InputBinding } from '../component-ir.ts';
@@ -23,6 +24,7 @@ import type { TsProgram } from '../typescript/program.ts';
 import {
   fixedCheck,
   hasInputs,
+  hostPropType,
   publicParameters,
   readAppearanceInput,
   readHostInput,
@@ -49,14 +51,11 @@ export function publicSurface(program: TsProgram): ts.Statement[] {
   const props = ir.props.map((p) => {
     const payload = program.data.presence(p.type);
     return atSource(
-      signature(
-        p.name,
-        program.data.type(payload ?? p.type),
-        payload !== undefined || p.default !== undefined
-      ),
+      signature(p.name, hostPropType(program, p), payload !== undefined || p.default !== undefined),
       p.source
     );
   });
+  if (hasSlot(ir.view)) props.push(signature('children', program.useType('ReactNode'), true));
   for (const [name, type] of traitProps(program)) props.push(signature(name, type, true));
   for (const signal of ir.signals) {
     const callback = f.createFunctionTypeNode(

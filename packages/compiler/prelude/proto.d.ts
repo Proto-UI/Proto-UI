@@ -7,6 +7,7 @@ declare global {
   // Primitive shapes required by the TypeScript checker, not an ECMAScript or
   // host API promise. In particular, no Node/DOM globals, String code-unit APIs,
   // mutable Array methods, or capability-producing casts are declared here.
+  type Record<Key extends string | number | symbol, Value> = { [K in Key]: Value };
   interface Object {}
   interface Function {}
   interface CallableFunction extends Function {}

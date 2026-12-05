@@ -20,6 +20,8 @@ const modules = {
   '@proto.ui/compiler/support/elements': INPUT_SUPPORT,
   react: [
     'CSSProperties',
+    'ReactNode',
+    'Fragment',
     'Ref',
     'createElement',
     'forwardRef',
@@ -61,6 +63,7 @@ const modules = {
     'readNumber',
     'readObject',
     'readText',
+    'readEnum',
     'readTokens',
     'readUnit',
     'sameTokens',

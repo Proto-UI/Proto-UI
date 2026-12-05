@@ -79,9 +79,13 @@ export class BehaviorProducer {
     phase: Phase,
     expression: ts.Expression,
     reader: ts.ParameterDeclaration | undefined,
-    aliases: readonly ts.VariableDeclaration[] = []
+    aliases: readonly ts.VariableDeclaration[] = [],
+    substitute?: (node: ts.Expression) => ts.Expression | undefined
   ): string {
-    const body = new BehaviorBody(this.host, binding, phase, expression);
+    const host = substitute
+      ? { ...this.host, source: { ...this.source, captured: substitute } }
+      : this.host;
+    const body = new BehaviorBody(host, binding, phase, expression);
     if (reader) {
       checkParameters(this.source, [reader]);
       body.bindCapability(reader);

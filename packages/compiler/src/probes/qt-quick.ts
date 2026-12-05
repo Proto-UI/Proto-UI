@@ -395,6 +395,7 @@ export function emitQtQuick(
   }
 
   const item = (node: ElementView, head: string[] = [], tail: string[] = []): string[] => {
+    if (node.kind === 'svg') return refuse(ir, 'it renders SVG geometry', node.source);
     const lines = [`${node.tag === 'div' || node.tag === 'section' ? 'Column' : 'Row'} {`, ...head];
     if (node.style !== undefined)
       lines.push(`property list<string> tokens: ${invoke(node.style, node.source)}`);
@@ -415,7 +416,12 @@ export function emitQtQuick(
       if (child.kind === 'element') lines.push(...item(child));
       else if (child.kind === 'text')
         lines.push('Text {', `text: ${invoke(child.value, child.source)}`, '}');
-      else refuse(ir, 'it composes a child component', child.source);
+      else
+        refuse(
+          ir,
+          child.kind === 'child' ? 'it composes a child component' : `it renders ${child.kind}`,
+          child.source
+        );
     }
     return [...lines, '}'];
   };
@@ -444,5 +450,6 @@ export function emitQtQuick(
   const out = ['import QtQuick'];
   if (segments.size)
     out.push(`import ${JSON.stringify(options.support ?? 'actions.mjs')} as Actions`);
+  if (ir.view.kind === 'slot') return refuse(ir, 'it projects caller content', ir.view.source);
   return `${[...out, '', ...item(ir.view, surface, owned)].join('\n')}\n`;
 }

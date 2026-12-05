@@ -1,3 +1,5 @@
+import { geometryChoice } from '../typescript/geometry.ts';
+import { svgAttributeName } from '../svg.ts';
 import {
   TRAIT_MODULES,
   TRIGGER_PARENT,
@@ -12,7 +14,14 @@ import {
 } from '../typescript/traits.ts';
 import ts from 'typescript';
 import type { ResolvedSegment } from '../../middle/segments.ts';
-import type { ChildView, ElementView, InputBinding } from '../component-ir.ts';
+import type {
+  ChildView,
+  ElementView,
+  Geometry,
+  HtmlView,
+  SvgTag,
+  InputBinding,
+} from '../component-ir.ts';
 import { unsupportedHostName } from '../validation/diagnostic.ts';
 import {
   Names,
@@ -53,6 +62,7 @@ import { printSegment, type SegmentHost } from '../typescript/segments.ts';
 import {
   fixedCheck,
   hasInputs,
+  hostPropType,
   readAppearanceInput,
   readHostInput,
 } from '../typescript/surface.ts';
@@ -131,6 +141,7 @@ function elementHost(): TsHost {
         'createElementContext',
         'ownsInput',
         'placeChildren',
+        'bindContentSlot',
         'requestContext',
       ],
       '@proto.ui/compiler/support/owned-tasks': [
@@ -154,6 +165,7 @@ function elementHost(): TsHost {
         'readNumber',
         'readObject',
         'readText',
+        'readEnum',
         'readTokens',
         'readUnit',
         'sameTokens',
@@ -342,7 +354,7 @@ function appearanceType(program: TsProgram): ts.TypeNode {
 }
 
 function hostType(program: TsProgram, prop: InputBinding): ts.TypeNode {
-  return program.data.type(program.data.presence(prop.type) ?? prop.type);
+  return hostPropType(program, prop);
 }
 
 function publicTypes(plan: ElementPlan): ts.Statement[] {
@@ -788,7 +800,8 @@ function mount(plan: ElementPlan, hidden: ReadonlyMap<string, string>): Mounted 
   const build: ts.Statement[] = [];
   const patch: ts.Statement[] = [];
   const release: ts.Statement[] = [];
-  const elementTypes: Record<ElementView['tag'], string> = {
+  let slot: { start: string; end: string } | undefined;
+  const elementTypes: Record<HtmlView['tag'], string> = {
     span: 'HTMLSpanElement',
     i: 'HTMLElement',
     section: 'HTMLElement',
@@ -809,6 +822,52 @@ function mount(plan: ElementPlan, hidden: ReadonlyMap<string, string>): Mounted 
     return behavior.captures.size === 0 && !behavior.inputs;
   };
 
+  const svgElement = (tag: SvgTag) =>
+    call(member(id('document'), 'createElementNS'), str('http://www.w3.org/2000/svg'), str(tag));
+  const paint = (node: ts.Expression, attr: { name: string; fn: string }) =>
+    statement(
+      call(
+        member(node, 'setAttribute'),
+        str(svgAttributeName(attr.name)),
+        call(id('String'), invoke(program.functions.get(attr.fn)!, [], environment))
+      )
+    );
+
+  function geometryBranch(shape: Geometry): ts.Expression {
+    if (shape.kind === 'geometry-choice')
+      return geometryChoice(
+        shape,
+        invoke(program.functions.get(shape.selector)!, [], environment),
+        geometryBranch
+      );
+    const local = names.take(shape.tag);
+    return call(
+      f.createParenthesizedExpression(
+        arrow(
+          [],
+          block([
+            constDecl(local, svgElement(shape.tag)),
+            ...shape.attributes.map((attr) => paint(id(local), attr)),
+            ...(shape.children.length
+              ? [
+                  statement(
+                    call(
+                      member(id(local), 'append'),
+                      ...shape.children.map((child) =>
+                        child.kind === 'geometry-choice'
+                          ? f.createSpreadElement(geometryBranch(child))
+                          : geometryBranch(child)
+                      )
+                    )
+                  ),
+                ]
+              : []),
+            f.createReturnStatement(id(local)),
+          ])
+        )
+      )
+    );
+  }
   /** Builds an element and returns its local. A patch reaches it through a private
    * field when it changes, composes children or anchors them. */
   function visit(element: ElementView, parent: ts.Expression | undefined, kept = false): string {
@@ -829,14 +888,22 @@ function mount(plan: ElementPlan, hidden: ReadonlyMap<string, string>): Mounted 
       !fixed(element.style) ||
       !fixed(element.disabled) ||
       (isRoot && program.ir.projections.length !== 0) ||
-      runs.length !== 0;
+      runs.length !== 0 ||
+      (element.kind === 'svg' && element.attributes.some((attr) => !fixed(attr.fn)));
     const local = isRoot ? rootName : names.take(element.tag);
-    build.push(constDecl(local, call(member(id('document'), 'createElement'), str(element.tag))));
+    build.push(
+      constDecl(
+        local,
+        element.kind === 'svg'
+          ? svgElement(element.tag)
+          : call(member(id('document'), 'createElement'), str(element.tag))
+      )
+    );
     if (element.tag === 'button')
       build.push(statement(f.createAssignment(member(id(local), 'type'), str('button'))));
     // Only an element a patch touches is kept.
     if (patched || isRoot || kept) {
-      retain(local, elementTypes[element.tag]);
+      retain(local, element.kind === 'svg' ? 'SVGElement' : elementTypes[element.tag]);
       build.push(statement(f.createAssignment(secret(local), id(local))));
     }
     const node = () => f.createNonNullExpression(secret(local));
@@ -848,11 +915,26 @@ function mount(plan: ElementPlan, hidden: ReadonlyMap<string, string>): Mounted 
       );
       (once ? build : patch).push(atSource(statement(assigned), element.source));
     };
+    if (element.kind === 'svg') {
+      for (const attr of element.attributes) {
+        const once = fixed(attr.fn);
+        (once ? build : patch).push(atSource(paint(once ? id(local) : node(), attr), attr.source));
+      }
+    }
     if (isRoot && program.ir.rules) {
       const tokens = styleTokens(program, element, environment)!;
       patch.push(
         statement(
-          f.createAssignment(member(node(), 'className'), call(member(tokens, 'join'), str(' ')))
+          element.kind === 'svg'
+            ? call(
+                member(node(), 'setAttribute'),
+                str('class'),
+                call(member(tokens, 'join'), str(' '))
+              )
+            : f.createAssignment(
+                member(node(), 'className'),
+                call(member(tokens, 'join'), str(' '))
+              )
         )
       );
     } else if (element.style !== undefined)
@@ -912,7 +994,56 @@ function mount(plan: ElementPlan, hidden: ReadonlyMap<string, string>): Mounted 
     const anchored = new Map<number, string>();
     element.children.forEach((child, index) => {
       const anchor = anchors.has(index);
-      if (child.kind === 'element') {
+      if (child.kind === 'slot') {
+        const start = names.take('slotStart');
+        const end = names.take('slotEnd');
+        slot = { start, end };
+        for (const name of [start, end])
+          build.push(constDecl(name, call(member(id('document'), 'createTextNode'), str(''))));
+        build.push(statement(call(member(id(local), 'append'), id(start), id(end))));
+        if (anchor) {
+          retain(start, 'Text');
+          build.push(statement(f.createAssignment(secret(start), id(start))));
+          anchored.set(index, start);
+        }
+      } else if (child.kind === 'geometry-choice') {
+        const start = names.take('shapeStart');
+        const end = names.take('shapeEnd');
+        for (const name of [start, end]) {
+          retain(name, 'Text');
+          build.push(
+            constDecl(name, call(member(id('document'), 'createTextNode'), str(''))),
+            statement(f.createAssignment(secret(name), id(name)))
+          );
+        }
+        build.push(statement(call(member(id(local), 'append'), id(start), id(end))));
+        const range = names.take('shapeRange');
+        const selected = names.take('shapes');
+        patch.push(
+          constDecl(
+            selected,
+            geometryChoice(
+              child,
+              invoke(program.functions.get(child.selector)!, [], environment),
+              geometryBranch
+            )
+          ),
+          constDecl(range, call(member(id('document'), 'createRange'))),
+          statement(
+            call(member(id(range), 'setStartAfter'), f.createNonNullExpression(secret(start)))
+          ),
+          statement(
+            call(member(id(range), 'setEndBefore'), f.createNonNullExpression(secret(end)))
+          ),
+          statement(call(member(id(range), 'deleteContents'))),
+          statement(
+            call(
+              member(f.createNonNullExpression(secret(end)), 'before'),
+              f.createSpreadElement(id(selected))
+            )
+          )
+        );
+      } else if (child.kind === 'element' || child.kind === 'svg') {
         const built = visit(child, id(local), anchor);
         if (anchor) anchored.set(index, built);
       } else if (child.kind === 'text') {
@@ -1022,7 +1153,33 @@ function mount(plan: ElementPlan, hidden: ReadonlyMap<string, string>): Mounted 
         )
       );
   }
-  visit(program.ir.view, undefined);
+  if (program.transparentSlot) {
+    // Light DOM already holds the content. Only the owner's mounted marker is needed.
+    retain(rootName, 'HTMLElement');
+    build.push(statement(f.createAssignment(secret(rootName), self())));
+  } else visit(program.ir.view, undefined);
+  if (slot) {
+    const cleanup = names.take('releaseSlot');
+    retain(cleanup, f.createFunctionTypeNode(undefined, [], voidType()));
+    build.push(
+      statement(
+        f.createAssignment(
+          secret(cleanup),
+          call(program.use('bindContentSlot'), self(), id(rootName), id(slot.start), id(slot.end))
+        )
+      )
+    );
+    release.unshift(
+      statement(
+        f.createCallChain(
+          secret(cleanup),
+          f.createToken(ts.SyntaxKind.QuestionDotToken),
+          undefined,
+          []
+        )
+      )
+    );
+  }
   return { declarations, build, patch, release, root: rootName };
 }
 
@@ -1565,21 +1722,25 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
           statement(f.createAssignment(secret('activation'), id('undefined'))),
         ]
       : []),
-    constDecl('root', secret(mounted.root)),
+    ...(program.transparentSlot ? [] : [constDecl('root', secret(mounted.root))]),
     ...mounted.release,
     statement(f.createAssignment(secret('stale'), f.createFalse())),
-    statement(
-      f.createCallChain(
-        f.createPropertyAccessChain(
-          id('root'),
-          f.createToken(ts.SyntaxKind.QuestionDotToken),
-          'remove'
-        ),
-        undefined,
-        undefined,
-        []
-      )
-    ),
+    ...(program.transparentSlot
+      ? []
+      : [
+          statement(
+            f.createCallChain(
+              f.createPropertyAccessChain(
+                id('root'),
+                f.createToken(ts.SyntaxKind.QuestionDotToken),
+                'remove'
+              ),
+              undefined,
+              undefined,
+              []
+            )
+          ),
+        ]),
     // An abort listener can synchronously reconnect this element.
     ...retireNativeTasks(program, id('$tasks')),
   ];
@@ -1701,7 +1862,7 @@ export function webComponents(): SegmentTarget {
     nativeTasks: true,
     contexts: elementContexts,
     uncovered: (ir) => {
-      const split = splitChild(ir.view);
+      const split = ir.view.kind === 'element' ? splitChild(ir.view) : undefined;
       return split === undefined
         ? undefined
         : `it composes ${JSON.stringify(split)} under two host elements`;

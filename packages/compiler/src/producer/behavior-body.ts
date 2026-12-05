@@ -207,7 +207,7 @@ export class BehaviorBody {
   }
 
   private owned(node: ts.Expression): OwnedBinding | undefined {
-    node = unparenthesize(node);
+    node = unparenthesize(this.source.captured?.(node) ?? node);
     if (!staticReference(node)) return undefined;
     if (ts.isIdentifier(node)) {
       const local = this.lexical.get(this.source.symbol(node));
@@ -613,7 +613,7 @@ export class BehaviorBody {
   }
 
   private operand(input: ts.Expression, expected?: ValueType): Operand {
-    const node = unparenthesize(input);
+    const node = unparenthesize(this.source.captured?.(input) ?? input);
     if (ts.isIdentifier(node)) {
       const symbol = this.source.symbol(node);
       const local = this.local(symbol);
@@ -908,11 +908,16 @@ export class BehaviorBody {
   private binary(node: ts.BinaryExpression): Operand {
     const operator = node.operatorToken.kind;
     if (isAssignmentOperator(operator)) this.checkWrite(node);
-    if (operator === ts.SyntaxKind.AmpersandAmpersandToken || operator === ts.SyntaxKind.BarBarToken) {
+    if (
+      operator === ts.SyntaxKind.AmpersandAmpersandToken ||
+      operator === ts.SyntaxKind.BarBarToken
+    ) {
       const and = operator === ts.SyntaxKind.AmpersandAmpersandToken;
-      return this.flow.choose(node, this.condition(node.left), taken => taken === and
-        ? this.expression(node.right, 'bool')
-        : { type: 'bool', value: { kind: 'bool', value: taken } });
+      return this.flow.choose(node, this.condition(node.left), (taken) =>
+        taken === and
+          ? this.expression(node.right, 'bool')
+          : { type: 'bool', value: { kind: 'bool', value: taken } }
+      );
     }
     const inequality =
       operator === ts.SyntaxKind.ExclamationEqualsEqualsToken ||
@@ -1164,7 +1169,11 @@ export class BehaviorBody {
       const key = ts.isPropertyAccessExpression(callee)
         ? callee.name.text
         : (callee.argumentExpression as ts.StringLiteralLike).text;
-      if (key === 'get' && (this.source.method(node, 'ReadContext', key) || this.source.method(node, 'InputReadContext', key))) {
+      if (
+        key === 'get' &&
+        (this.source.method(node, 'ReadContext', key) ||
+          this.source.method(node, 'InputReadContext', key))
+      ) {
         requireArity(this.source, node, 1);
         const argument = unparenthesize(node.arguments[0]!);
         const ref = this.owned(argument);
@@ -1181,12 +1190,13 @@ export class BehaviorBody {
             'A capability read needs a resolved readable handle belonging to this instance.'
           );
         }
-        requireDomain(
-          this.source,
-          node,
-          ref.binding.type,
-          behaviorValueType(this.source, node, this.source.checker.getTypeAtLocation(node))
-        );
+        const inferred = this.source.checker.getTypeAtLocation(node);
+        const textKeys = inferred.isUnion() ? inferred.types : [inferred];
+        const domain =
+          ref.binding.type === 'text' && textKeys.every((type) => type.isStringLiteral())
+            ? 'text'
+            : behaviorValueType(this.source, node, inferred);
+        requireDomain(this.source, node, ref.binding.type, domain);
         return referenceValue(ref, this.facts);
       }
       const set = key === 'set';

@@ -22,7 +22,12 @@ export function hasInputs(program: TsProgram): boolean {
   );
 }
 
-/** React 以自身属性表示传入，Vue 和自定义元素以 undefined 表示缺省。 */
+export function hostPropType(program: TsProgram, prop: InputBinding): ts.TypeNode {
+  return prop.options
+    ? f.createUnionTypeNode(prop.options.map((key) => f.createLiteralTypeNode(str(key))))
+    : program.data.type(program.data.presence(prop.type) ?? prop.type);
+}
+
 export function readHostInput(
   program: TsProgram,
   prop: InputBinding,
@@ -36,7 +41,16 @@ export function readHostInput(
     type === 'bool' ||
     type === 'number' ||
     (isData(type) && program.data.definition(type).kind === 'text-literal');
-  let value = trusted && scalar ? raw : program.data.read(type, raw, origin(program.ir.name, prop));
+  let value = prop.options
+    ? call(
+        program.use('readEnum'),
+        raw,
+        f.createArrayLiteralExpression(prop.options.map(str)),
+        origin(program.ir.name, prop)
+      )
+    : trusted && scalar
+      ? raw
+      : program.data.read(type, raw, origin(program.ir.name, prop));
   // Vue 已经应用声明的默认值。自定义元素即使声明了 setter，挂载时也可能尚未赋值。
   if (trusted && payload === undefined && !program.unit.host.lateProps && (!own || !prop.default))
     return value;
