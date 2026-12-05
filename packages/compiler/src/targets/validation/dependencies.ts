@@ -1,4 +1,4 @@
-import type { ComponentBody, SourceSpan } from '../component-ir.ts';
+import { watchedValues, type ComponentBody, type SourceSpan } from '../component-ir.ts';
 import type { ViewBinding } from '../view.ts';
 import type { BehaviorFacts } from './behavior.ts';
 import { ComponentIRDiagnostic, reject } from './diagnostic.ts';
@@ -127,7 +127,10 @@ export function checkDependencies(
   }
   const recursion = findCycle(calls, reached);
   if (recursion) {
-    const derived = new Set(ir.projections.map((projection) => projection.fn));
+    const derived = new Set([
+      ...watchedValues(ir),
+      ...ir.projections.map((projection) => projection.fn),
+    ]);
     for (const provider of ir.provides) derived.add(provider.fn);
     for (const binding of view) {
       if (binding.role !== 'activate') derived.add(binding.fn);

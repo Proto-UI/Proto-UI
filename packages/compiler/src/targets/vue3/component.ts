@@ -51,6 +51,7 @@ import {
   publishCells,
   readsProps,
   vuePropName,
+  watchInputs,
   type StyleType,
   type VueCell,
 } from '../vue/common.ts';
@@ -73,6 +74,7 @@ const HOST: TsHost = {
       'onMounted',
       'provide',
       'shallowRef',
+      'watch',
     ],
     '@proto.ui/compiler/support/elements': INPUT_SUPPORT,
     '@proto.ui/compiler/support/context': ['requireProvider'],
@@ -84,8 +86,10 @@ const HOST: TsHost = {
       'committed',
       'deferAction',
       'dispatchAction',
+      'dispatchViewCleanup',
       'disposed',
       'finishAction',
+      'observeCallback',
       'observeNativeAction',
       'observeNativeActions',
       'sendSignal',
@@ -131,6 +135,7 @@ const HOST: TsHost = {
     '$after',
     '$viewActive',
     '$inputRoot',
+    '$endView',
     'HTMLElement',
     ...NATIVE_TASK_LOCALS,
   ],
@@ -258,7 +263,7 @@ function planVue(
 }
 
 function needsInstance(plan: VuePlan): boolean {
-  return plan.program.hasHandle || plan.segments.size !== 0 || plan.program.taskKeys.size !== 0;
+  return plan.program.hasOwner;
 }
 
 /** A provider hands down a function that reads its current value. Vue tracks what
@@ -370,6 +375,7 @@ function segmentHost(plan: VuePlan): SegmentHost {
   const listener = (signal: string) => member(id('$inputs'), program.callbacks.get(signal)!);
   return {
     field: (field) => fieldOf(plan, self(), field),
+    dispatch: (fn) => dispatch(plan, fn, []),
     // Vue compares a ref's value by Object.is and notifies its readers.
     notifies: () => true,
     write: (field, value) => [
@@ -456,7 +462,11 @@ function view(plan: VuePlan, element: ElementView, environment: Environment): ts
     );
     attributes.push(property('onClick', arrow([], block([guard, ...body]))));
   }
-  if (element === program.ir.view && program.ir.connections?.length) attributes.push(property('ref', id('$inputRoot')));
+  if (
+    element === program.ir.view &&
+    (program.ir.connections?.length || program.ir.unmounted?.length)
+  )
+    attributes.push(property('ref', id('$inputRoot')));
   if (element === program.ir.view && program.ir.projections.length) {
     const projection = object(
       program.ir.projections.map(({ name, fn }) =>
@@ -660,6 +670,9 @@ function component(plan: VuePlan): ts.Statement[] {
     );
     // Suspense can discard post-render hooks when it replaces a pending branch.
     const release = call(member(id('$owner'), 'release'));
+    const end = ir.unmounted?.length
+      ? [f.createExpressionStatement(call(id('$endView'), f.createNull()))]
+      : [];
     if (program.taskKeys.size) {
       const groups = nativeTaskGroups(program, segmentHost(plan), id('$owner'));
       setup.push(
@@ -679,6 +692,7 @@ function component(plan: VuePlan): ts.Statement[] {
             arrow(
               [],
               block([
+                ...end,
                 f.createExpressionStatement(release),
                 ...retireNativeTasks(program, id('$tasks')),
               ])
@@ -688,7 +702,12 @@ function component(plan: VuePlan): ts.Statement[] {
       );
     } else {
       setup.push(
-        f.createExpressionStatement(call(program.use('onBeforeUnmount'), arrow([], release)))
+        f.createExpressionStatement(
+          call(
+            program.use('onBeforeUnmount'),
+            arrow([], end.length ? block([...end, f.createExpressionStatement(release)]) : release)
+          )
+        )
       );
     }
     const record = object([property(plan.lease, id('$owner')), ...instance]);
@@ -752,15 +771,42 @@ function component(plan: VuePlan): ts.Statement[] {
     );
     setup.push(f.createExpressionStatement(call(id('$expose'), id('$handle'))));
   }
-  if (ir.connections?.length) {
+  setup.push(...watchInputs(program, segmentHost(plan), id('$owner'), id('$props'), true));
+  if (ir.connections?.length || ir.unmounted?.length) {
     const root = id('$inputRoot');
-    const local = names.take('bindInputs');
-    setup.push(constDecl(root.text, f.createCallExpression(program.use('shallowRef'),
-      [f.createUnionTypeNode([typeRef('HTMLElement'), f.createLiteralTypeNode(f.createNull())])], [f.createNull()])));
-    setup.push(constDecl(local, inputView(program, published(plan), (fn, args) => dispatch(plan, fn, args), call(member(id('$owner'), 'read')))));
+    const local = ir.unmounted?.length ? '$endView' : names.take('bindInputs');
+    setup.push(
+      constDecl(
+        root.text,
+        f.createCallExpression(
+          program.use('shallowRef'),
+          [
+            f.createUnionTypeNode([
+              typeRef('HTMLElement'),
+              f.createLiteralTypeNode(f.createNull()),
+            ]),
+          ],
+          [f.createNull()]
+        )
+      )
+    );
+    setup.push(
+      constDecl(
+        local,
+        inputView(
+          program,
+          published(plan),
+          (fn, args) => dispatch(plan, fn, args),
+          call(member(id('$owner'), 'read'))
+        )
+      )
+    );
     for (const hook of ['onMounted', 'onActivated', 'onDeactivated', 'onBeforeUnmount']) {
-      const target = hook === 'onMounted' || hook === 'onActivated' ? member(root, 'value') : f.createNull();
-      setup.push(f.createExpressionStatement(call(program.use(hook), arrow([], call(id(local), target)))));
+      const target =
+        hook === 'onMounted' || hook === 'onActivated' ? member(root, 'value') : f.createNull();
+      setup.push(
+        f.createExpressionStatement(call(program.use(hook), arrow([], call(id(local), target))))
+      );
     }
   }
   if (ir.created.length) {

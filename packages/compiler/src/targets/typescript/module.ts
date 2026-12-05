@@ -126,13 +126,17 @@ export function emitSegmentModule(
     resolved.set(body.id, entries);
   }
   const unit = new TsUnit(ir, reached, options.bindings, target.host, options.trustedHostTypes);
-  const programs = bodies.map((body) => new TsProgram(
-    unit,
-    body,
-    lowered.facts.get(body.id)!,
-    lowered.behaviors.get(body.id),
-    lowered.reentry.get(body.id)
-  ));
+  const programs = bodies.map(
+    (body) =>
+      new TsProgram(
+        unit,
+        body,
+        lowered.facts.get(body.id)!,
+        lowered.behaviors.get(body.id),
+        lowered.reentry.get(body.id),
+        lowered.observers.get(body.id)!
+      )
+  );
   return unit.print([
     ...(target.contexts?.(unit) ?? []),
     ...programs.flatMap((program) =>

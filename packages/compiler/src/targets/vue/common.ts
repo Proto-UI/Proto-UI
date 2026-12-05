@@ -19,7 +19,8 @@ import {
   valueType,
 } from '../typescript/ast.ts';
 import type { FunctionPlan, TsProgram } from '../typescript/program.ts';
-import type { FieldWrite } from '../typescript/segments.ts';
+import { inputPublication, observationSnapshot } from '../typescript/observers.ts';
+import type { FieldWrite, SegmentHost } from '../typescript/segments.ts';
 import { fixedCheck, hasInputs, publicParameters } from '../typescript/surface.ts';
 
 /** What the appearance callback returns on this version of Vue. */
@@ -33,6 +34,53 @@ export function readsProps(program: TsProgram, behavior: FunctionPlan): boolean 
 
 export function vuePropName(name: string): string {
   return name.replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase());
+}
+
+/** 订阅编译期选出的 prop 和 Context；同一轮输入更新使用一份快照。 */
+export function watchInputs(
+  program: TsProgram,
+  host: SegmentHost,
+  owner: ts.Expression,
+  props: ts.Expression,
+  vue3: boolean
+): ts.Statement[] {
+  const deps = program.observation.inputDependencies;
+  if (!deps.length) return [];
+  const sources = [...new Set([...deps, ...program.fixed.map((prop) => prop.id)])].map((dep) => {
+    const prop = program.props.get(dep);
+    return prop ? member(props, vuePropName(prop.name)) : host.field(dep);
+  });
+  const read = observationSnapshot(program, call(member(owner, 'read')), host.field);
+  const previous = id(program.names.take('previousInputs'));
+  const callback = arrow(
+    [],
+    block([
+      constDecl('$before', previous),
+      constDecl('$after', read),
+      f.createExpressionStatement(f.createAssignment(previous, id('$after'))),
+      f.createExpressionStatement(
+        call(inputPublication(program, host, owner), id('$before'), id('$after'))
+      ),
+    ])
+  );
+  return [
+    f.createVariableStatement(
+      undefined,
+      f.createVariableDeclarationList(
+        [f.createVariableDeclaration(previous, undefined, undefined, read)],
+        ts.NodeFlags.Let
+      )
+    ),
+    f.createExpressionStatement(
+      call(
+        vue3 ? program.use('watch') : member(props, '$watch'),
+        vue3
+          ? f.createArrayLiteralExpression(sources.map((source) => arrow([], source)))
+          : arrow([], f.createArrayLiteralExpression(sources)),
+        callback
+      )
+    ),
+  ];
 }
 
 /** The public types a consumer names: the projection and the exposed handle. */

@@ -1,4 +1,11 @@
-import { inputPredicates, type ComponentBody, type ComponentIR, type Value } from '../targets/component-ir.ts';
+import {
+  inputPredicates,
+  ownerActions,
+  watchedValues,
+  type ComponentBody,
+  type ComponentIR,
+  type Value,
+} from '../targets/component-ir.ts';
 import { viewBindings } from '../targets/view.ts';
 import { bodies, orderedBlocks, successors, visitValue } from './walk.ts';
 
@@ -15,6 +22,7 @@ export interface BehaviorFacts {
   /** It reads or writes instance state, or reads a capture. */
   readonly touchesFields: boolean;
   readonly writes: boolean;
+  readonly writtenFields: ReadonlySet<string>;
   readonly emits: boolean;
   /** It starts or cancels a task. */
   readonly schedulesTasks: boolean;
@@ -36,6 +44,7 @@ interface Collected {
   readsInputs: boolean;
   touchesFields: boolean;
   writes: boolean;
+  writtenFields: Set<string>;
   emits: boolean;
   schedulesTasks: boolean;
 }
@@ -48,7 +57,7 @@ interface Collected {
 export function analyzeBody(body: ComponentBody): BodyFacts {
   const byId = new Map(body.behaviors.map((fn) => [fn.binding.id, fn]));
   const behaviors = new Map<string, Collected>();
-  const written = new Set<string>();
+  const written = new Set(body.controlled?.flatMap((pair) => (pair.local ? [pair.local] : [])));
   const emitted = new Set<string>();
   const reached = new Set<string>([
     ...viewBindings(body.view).map((binding) => binding.fn),
@@ -56,7 +65,8 @@ export function analyzeBody(body: ComponentBody): BodyFacts {
     ...body.projections.map((item) => item.fn),
     ...body.actions.map((item) => item.fn),
     ...body.provides.map((item) => item.fn),
-    ...body.created,
+    ...ownerActions(body),
+    ...watchedValues(body),
     ...(body.connections ?? []).map((connection) => connection.fn),
     ...inputPredicates(body),
   ]);
@@ -68,6 +78,7 @@ export function analyzeBody(body: ComponentBody): BodyFacts {
       readsInputs: false,
       touchesFields: false,
       writes: false,
+      writtenFields: new Set(),
       emits: false,
       schedulesTasks: false,
     };
@@ -96,6 +107,7 @@ export function analyzeBody(body: ComponentBody): BodyFacts {
           visitValue(op.value, inspect);
           if (op.kind === 'write') {
             written.add(op.target);
+            own.writtenFields.add(op.target);
             own.touchesFields = true;
             own.writes = true;
           }
@@ -139,6 +151,7 @@ export function analyzeBody(body: ComponentBody): BodyFacts {
       caller.readsInputs ||= callee.readsInputs;
       caller.touchesFields ||= callee.touchesFields;
       caller.writes ||= callee.writes;
+      for (const field of callee.writtenFields) caller.writtenFields.add(field);
       caller.emits ||= callee.emits;
       caller.schedulesTasks ||= callee.schedulesTasks;
       const left = pending.get(parent)! - 1;

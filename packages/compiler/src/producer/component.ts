@@ -4,6 +4,7 @@ import {
   inputFields,
   type Binding,
   type ComponentBody,
+  type ChangeObserver,
   type ContextProvide,
   type ContextRead,
   type ControlledPair,
@@ -104,6 +105,8 @@ class ComponentProducer {
   private readonly controlled: ControlledPair[] = [];
   private readonly tasks: TaskIR[] = [];
   private readonly created: string[] = [];
+  private readonly unmounted: string[] = [];
+  private readonly observers: ChangeObserver[] = [];
   private readonly publicNames = {
     prop: new Set<string>(),
     signal: new Set<string>(),
@@ -234,10 +237,15 @@ class ComponentProducer {
       )
     );
     // A native button already implements a lone press completion, including keyboard activation.
-    const presses = this.connections.filter(connection => connection.event.startsWith('press.'));
+    const presses = this.connections.filter((connection) => connection.event.startsWith('press.'));
     const [press] = presses;
-    if (view.tag === 'button' && presses.length === 1 && press!.event === 'press.commit' && !press!.response &&
-        !this.connections.some(connection => connection.event.startsWith('key.'))) {
+    if (
+      view.tag === 'button' &&
+      presses.length === 1 &&
+      press!.event === 'press.commit' &&
+      !press!.response &&
+      !this.connections.some((connection) => connection.event.startsWith('key.'))
+    ) {
       view = { ...view, activate: press!.fn };
       this.connections.splice(this.connections.indexOf(press!), 1);
     }
@@ -264,6 +272,8 @@ class ComponentProducer {
       actions: this.actions,
       tasks: this.tasks,
       created: this.created,
+      ...(this.unmounted.length && { unmounted: this.unmounted }),
+      ...(this.observers.length && { observers: this.observers }),
       ...(this.connections.length && { connections: this.connections }),
       view,
     };
@@ -586,6 +596,7 @@ class ComponentProducer {
     }
     switch (owner.owner) {
       case 'Definition':
+        if (member.key === 'observe') return this.observe(call);
         if (member.key === 'derive' || member.key === 'action' || member.key === 'task')
           return this.behaviorDeclaration(call, member.key);
         break;
@@ -602,14 +613,22 @@ class ComponentProducer {
           return this.exposure(call, member.key);
         break;
       case 'EventDefinition':
-        if (member.key === 'on' || member.key === 'onGlobal') return this.connection(call, member.key === 'onGlobal');
+        if (member.key === 'on' || member.key === 'onGlobal')
+          return this.connection(call, member.key === 'onGlobal');
         break;
       case 'ContextDefinition':
         if (member.key === 'consume' || member.key === 'provide')
           return this.contextDeclaration(call, member.key, local);
         break;
       case 'LifecycleDefinition':
-        if (member.key === 'onCreated') return this.creation(call);
+        if (member.key === 'onCreated' || member.key === 'onUnmounted') {
+          const created = member.key === 'onCreated';
+          argumentsIn(source, call, 1, 1, created ? 'lifecycle-created' : 'lifecycle-unmounted');
+          (created ? this.created : this.unmounted).push(
+            this.callbackAction(call.arguments[0]!, !created)
+          );
+          return null;
+        }
         break;
     }
     return source.missing(
@@ -681,7 +700,10 @@ class ComponentProducer {
       const control = schema.get('controlMode');
       if (control) {
         const policy = sourceLiteral(source, memberValue(source, control, 'prop-control-mode'));
-        if (policy?.kind !== 'text' || policy.value !== 'fixed-instance') {
+        if (
+          policy?.kind !== 'text' ||
+          (policy.value !== 'fixed-instance' && policy.value !== 'dynamic')
+        ) {
           return source.missing(
             control,
             'prop-control-mode',
@@ -692,7 +714,7 @@ class ComponentProducer {
           return source.invalid(
             control,
             'PUI_PROP_CONTROL_PRESENCE',
-            'A fixed-instance control policy requires an optional input whose presence selects its initial mode.'
+            'A controlled input requires an optional input whose presence selects its initial mode.'
           );
         controlMode = policy.value;
       }
@@ -1067,7 +1089,7 @@ class ComponentProducer {
 
   private controlledExposure(call: ts.CallExpression): null {
     const source = this.source;
-    argumentsIn(source, call, 2, 2, 'controlled-exposure');
+    argumentsIn(source, call, 2, 3, 'controlled-exposure');
     const propTarget = call.arguments[0]!;
     const prop = this.setupResult(propTarget, false).value;
     if (prop?.kind !== 'prop') {
@@ -1115,9 +1137,32 @@ class ComponentProducer {
         `Event ${JSON.stringify(signal.binding.name)} is already paired with a controlled prop.`
       );
     }
+    const index = this.props.findIndex((input) => input.id === prop.binding.id);
+    const input = this.props[index]!;
+    if (!input.controlMode) this.props[index] = { ...input, controlMode: 'fixed-instance' };
+    const localArg = call.arguments[2];
+    const local = localArg && this.setupResult(localArg, false).value;
+    if (
+      localArg &&
+      (input.controlMode !== 'dynamic' ||
+        local?.kind !== 'state' ||
+        local.binding.type !== presence.value)
+    )
+      return source.invalid(
+        localArg,
+        'PUI_CONTROLLED_STATE',
+        'A local ownership binding requires a dynamic input and a state of its payload type.'
+      );
+    if (local?.kind === 'state' && this.controlled.some((pair) => pair.local === local.binding.id))
+      return source.invalid(
+        localArg!,
+        'PUI_CONTROLLED_STATE',
+        'Only one input can supply this state.'
+      );
     this.controlled.push({
       prop: prop.binding.id,
       signal: signal.binding.id,
+      ...(local?.kind === 'state' && { local: local.binding.id }),
       source: source.span(call),
     });
     return null;
@@ -1127,56 +1172,119 @@ class ComponentProducer {
     const source = this.source;
     argumentsIn(source, call, 2, 3, 'event-connection');
     const name = sourceName(source, call.arguments[0]!, 'semantic-event');
-    const event = INPUT_EVENTS.find(entry => entry === name);
+    const event = INPUT_EVENTS.find((entry) => entry === name);
     if (!event || (global && event.startsWith('press.')))
-      return source.missing(call, 'semantic-event', `No ${global ? 'global' : 'root'} realization for ${name}.`);
+      return source.missing(
+        call,
+        'semantic-event',
+        `No ${global ? 'global' : 'root'} realization for ${name}.`
+      );
     const target = this.setupResult(call.arguments[1]!, false).value;
     if (target?.kind !== 'action')
-      return source.missing(call.arguments[1]!, 'event-action-origin', 'The event connection needs its resolved owned action.');
+      return source.missing(
+        call.arguments[1]!,
+        'event-action-origin',
+        'The event connection needs its resolved owned action.'
+      );
     const options = call.arguments[2];
     let predicate: SourceFunction | undefined;
     if (options) {
-      const member = objectMembers(source, options, 'input-response', ['preventDefault']).get('preventDefault');
-      if (!member) return source.invalid(options, 'PUI_INPUT_RESPONSE', 'Declare a preventDefault predicate.');
+      const member = objectMembers(source, options, 'input-response', ['preventDefault']).get(
+        'preventDefault'
+      );
+      if (!member)
+        return source.invalid(options, 'PUI_INPUT_RESPONSE', 'Declare a preventDefault predicate.');
       predicate = this.propertyFunction(member, 'input-response');
     }
     const fields = inputFields(event);
     const at = source.span(call);
-    const payload = fields && (target.params.length || (predicate?.parameters.length ?? 0) > 1)
-      ? source.data.record(Object.entries(fields).map(([name, type]) => ({ name, type, source: at })), call)
-      : undefined;
-    if (target.binding.type !== 'unit' || target.params.length > 1 || (target.params.length && target.params[0] !== payload))
-      return source.invalid(call, 'PUI_EVENT_SIGNATURE', `The ${event} action must return unit and accept zero arguments or its event facts.`);
-    const when = predicate && source.binding(call, 'input-response', 'shouldPreventDefault', 'bool');
+    const payload =
+      fields && (target.params.length || (predicate?.parameters.length ?? 0) > 1)
+        ? source.data.record(
+            Object.entries(fields).map(([name, type]) => ({ name, type, source: at })),
+            call
+          )
+        : undefined;
+    if (
+      target.binding.type !== 'unit' ||
+      target.params.length > 1 ||
+      (target.params.length && target.params[0] !== payload)
+    )
+      return source.invalid(
+        call,
+        'PUI_EVENT_SIGNATURE',
+        `The ${event} action must return unit and accept zero arguments or its event facts.`
+      );
+    const when =
+      predicate && source.binding(call, 'input-response', 'shouldPreventDefault', 'bool');
     if (when && predicate) {
       const callback = predicate;
-      this.pendingCallbacks.push(() => this.behaviors.callback(when, 'pure', callback, true, payload ? [payload] : []));
+      this.pendingCallbacks.push(() =>
+        this.behaviors.callback(when, 'pure', callback, true, payload ? [payload] : [])
+      );
     }
-    this.connections.push({ event, fn: target.binding.id, source: at, ...(global && { scope: 'global' }),
-      ...(payload && { payload }), ...(when && { response: { kind: 'prevent-default', when: when.id } }) });
+    this.connections.push({
+      event,
+      fn: target.binding.id,
+      source: at,
+      ...(global && { scope: 'global' }),
+      ...(payload && { payload }),
+      ...(when && { response: { kind: 'prevent-default', when: when.id } }),
+    });
     return null;
   }
 
-  private creation(call: ts.CallExpression): null {
-    const source = this.source;
-    argumentsIn(source, call, 1, 1, 'lifecycle-created');
-    const target = call.arguments[0]!;
-    const handle = this.setupResult(target, false).value;
-    if (handle?.kind !== 'action') {
-      return source.missing(
+  private callbackAction(target: ts.Expression, unit: boolean): string {
+    const action = this.setupResult(target, false).value;
+    if (action?.kind !== 'action')
+      return this.source.missing(
         target,
         'lifecycle-action-origin',
-        'Creation needs an action declared on this logical instance.'
+        'The registration needs an action declared on this instance.'
       );
-    }
-    if (handle.params.length) {
-      return source.missing(
+    if (action.params.length && !unit)
+      return this.source.missing(
         target,
         'lifecycle-action-signature',
         'The creation registration dispatches its action without arguments.'
       );
-    }
-    this.created.push(handle.binding.id);
+    if (unit && (action.params.length || action.binding.type !== 'unit'))
+      return this.source.invalid(
+        target,
+        'PUI_CALLBACK_SIGNATURE',
+        'An observer or view cleanup takes no arguments and returns unit.'
+      );
+    return action.binding.id;
+  }
+
+  private observe(call: ts.CallExpression): null {
+    const source = this.source;
+    argumentsIn(source, call, 2, 2, 'change-observer');
+    const subject = operand(call.arguments[0]!);
+    const items = ts.isArrayLiteralExpression(subject) ? subject.elements : [subject];
+    if (!items.length)
+      return source.invalid(
+        subject,
+        'PUI_OBSERVER_VALUES',
+        'An observer needs at least one watched value.'
+      );
+    const watched = items.map((item) => {
+      const handle = this.setupResult(item, false).value;
+      if (handle?.kind === 'derive') return handle.binding.id;
+      if (handle?.kind !== 'prop' && handle?.kind !== 'state')
+        return source.invalid(
+          item,
+          'PUI_OBSERVER_VALUE',
+          'Observe a prop, state or derived handle.'
+        );
+      const read = source.binding(item, 'observed-value', handle.binding.name, handle.binding.type);
+      return this.behaviors.read(read, handle);
+    });
+    this.observers.push({
+      watched,
+      fn: this.callbackAction(call.arguments[1]!, true),
+      source: source.span(call),
+    });
     return null;
   }
 }

@@ -74,8 +74,7 @@ export type LiteralValue =
 export interface InputBinding extends Binding {
   /** A schema default applies when the host omits this input. */
   readonly default?: LiteralValue;
-  /** A fixed optional input keeps its initial presence for this instance. */
-  readonly controlMode?: 'fixed-instance';
+  readonly controlMode?: 'fixed-instance' | 'dynamic';
 }
 
 export interface ContextKeyIR {
@@ -264,11 +263,20 @@ export const INPUT_EVENTS = [...POINTER_EVENTS, ...KEY_EVENTS, ...PRESS_EVENTS] 
 export type InputEventType = (typeof INPUT_EVENTS)[number];
 
 /** The event selects the value domain. Records carry the normalized facts into behaviors. */
-export function inputFields(event: InputEventType): Readonly<Record<string, ScalarType>> | undefined {
+export function inputFields(
+  event: InputEventType
+): Readonly<Record<string, ScalarType>> | undefined {
   if (event.startsWith('pointer.')) return { pointerType: 'text', pointerButtons: 'text' };
-  if (event.startsWith('key.')) return {
-    key: 'text', code: 'text', repeat: 'bool', altKey: 'bool', ctrlKey: 'bool', metaKey: 'bool', shiftKey: 'bool',
-  };
+  if (event.startsWith('key.'))
+    return {
+      key: 'text',
+      code: 'text',
+      repeat: 'bool',
+      altKey: 'bool',
+      ctrlKey: 'bool',
+      metaKey: 'bool',
+      shiftKey: 'bool',
+    };
   return undefined;
 }
 
@@ -288,6 +296,15 @@ export interface EventConnection {
 export interface ControlledPair {
   readonly prop: string;
   readonly signal: string;
+  /** 动态受控输入发布到的本地状态。 */
+  readonly local?: string;
+  readonly source: SourceSpan;
+}
+
+export interface ChangeObserver {
+  /** 每个入口是一个无参数的纯读取，包含传递依赖。 */
+  readonly watched: readonly string[];
+  readonly fn: string;
   readonly source: SourceSpan;
 }
 
@@ -310,6 +327,8 @@ export interface ComponentBody {
   readonly behaviors: readonly Behavior[];
   readonly tasks: readonly TaskIR[];
   readonly created: readonly string[];
+  readonly unmounted?: readonly string[];
+  readonly observers?: readonly ChangeObserver[];
   /** Owned registrations in source order. An omitted scope binds to the root.
    * A button with only a native activation can use its existing `view.activate`. */
   readonly connections?: readonly EventConnection[];
@@ -318,8 +337,20 @@ export interface ComponentBody {
   readonly view: ElementView;
 }
 
+export function ownerActions(body: ComponentBody): string[] {
+  return [
+    ...body.created,
+    ...(body.unmounted ?? []),
+    ...(body.observers ?? []).map(({ fn }) => fn),
+  ];
+}
+
+export function watchedValues(body: ComponentBody): string[] {
+  return body.observers?.flatMap(({ watched }) => watched) ?? [];
+}
+
 export function inputPredicates(body: ComponentBody): string[] {
-  return body.connections?.flatMap(({ response }) => response ? [response.when] : []) ?? [];
+  return body.connections?.flatMap(({ response }) => (response ? [response.when] : [])) ?? [];
 }
 
 export interface ComponentIR extends ComponentBody {
