@@ -1,0 +1,96 @@
+import {
+  KeepAlive,
+  createApp,
+  defineComponent,
+  h,
+  provide,
+  shallowRef,
+  type ShallowRef,
+} from 'vue';
+import { DisposedInstanceError } from '@proto.ui/compiler/support/actions';
+import { AsyncTabPanel, TAB_SELECTION, type AsyncTabPanelHandle } from './AsyncTabPanel';
+import { loader } from './tabs-loader';
+
+type Selection = { readonly value: string };
+// The provider hands down a read of a ref. Replacing the provider points that read at a new ref.
+const source = shallowRef<{ current: ShallowRef<Selection> }>({
+  current: shallowRef({ value: 'alpha' }),
+});
+const panel = shallowRef<AsyncTabPanelHandle | null>(null);
+const shown = shallowRef<{ key: number; hidden: boolean } | null>(null);
+let saved: AsyncTabPanelHandle | null = null;
+let savedView: Element | null = null;
+const surface = document.getElementById('panel-surface')!;
+
+loader.observe(() => (panel.value ? { panel: panel.value.panel, label: panel.value.label } : null));
+createApp(
+  defineComponent({
+    setup() {
+      provide(TAB_SELECTION, () => source.value.current.value);
+      return () => {
+        const current = shown.value;
+        if (!current) return null;
+        // KeepAlive is Vue's own way to keep a hidden child and its state.
+        return h(KeepAlive, null, [
+          current.hidden ? null : h(AsyncTabPanel, { key: current.key, ref: panel }),
+        ]);
+      };
+    },
+  })
+).mount(surface);
+
+let instance = 0;
+const trace = {
+  enqueue: loader.enqueue,
+  prime: loader.prime,
+  calls: loader.calls,
+  unexpectedCalls: loader.unexpectedCalls,
+  mountPanel(value: string) {
+    source.value = { current: shallowRef({ value }) };
+    shown.value = { key: ++instance, hidden: false };
+  },
+  publishSelection(value: string) {
+    source.value.current.value = { value };
+  },
+  replaceProvider(value: string) {
+    source.value = { current: shallowRef({ value }) };
+  },
+  reload: () => panel.value!.reload().status,
+  cancel: () => panel.value!.cancel().status,
+  snapshot() {
+    const handle = panel.value ?? saved;
+    return handle ? { panel: handle.panel, label: handle.label } : null;
+  },
+  remember() {
+    saved = panel.value;
+    savedView = surface.querySelector('section');
+  },
+  retained: () =>
+    saved !== null &&
+    saved === panel.value &&
+    savedView !== null &&
+    savedView === surface.querySelector('section'),
+  hide(hidden: boolean) {
+    shown.value = { key: shown.value!.key, hidden };
+  },
+  remove() {
+    shown.value = null;
+  },
+  savedAfterRemoval() {
+    let read: string | null = null;
+    try {
+      void saved!.panel;
+    } catch (error) {
+      if (!(error instanceof DisposedInstanceError)) throw error;
+      read = error.code;
+    }
+    return { read, reload: saved!.reload().status };
+  },
+};
+
+declare global {
+  interface Window {
+    tabsTrace: typeof trace;
+  }
+}
+window.tabsTrace = trace;

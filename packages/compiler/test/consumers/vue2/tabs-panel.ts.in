@@ -1,0 +1,87 @@
+import Vue, { type CreateElement } from 'vue';
+import { DisposedInstanceError } from '@proto.ui/compiler/support/actions';
+import { AsyncTabPanel, TAB_SELECTION, type AsyncTabPanelHandle } from './AsyncTabPanel';
+import { loader } from './tabs-loader';
+
+type Selection = { readonly value: string };
+// The provider hands down a read of observable state. Replacing the provider points that read at new state.
+const source = Vue.observable({
+  current: Vue.observable({ selection: { value: 'alpha' } as Selection }),
+});
+const state = Vue.observable({ key: 0, hidden: false });
+const surface = document.getElementById('panel-surface')!;
+let saved: AsyncTabPanelHandle | null = null;
+let savedView: Element | null = null;
+
+const app = new Vue({
+  provide: { [TAB_SELECTION]: () => source.current.selection },
+  render(h: CreateElement) {
+    if (!state.key) return h('div');
+    // keep-alive is Vue's own way to keep a hidden child and its state.
+    return h('div', [
+      h('keep-alive', [
+        state.hidden ? undefined : h(AsyncTabPanel, { key: state.key, ref: 'panel' }),
+      ]),
+    ]);
+  },
+}).$mount(surface.appendChild(document.createElement('div')));
+const panel = (): AsyncTabPanelHandle | null =>
+  (app.$refs.panel as InstanceType<typeof AsyncTabPanel> | undefined)?.handle ?? null;
+
+loader.observe(() => {
+  const handle = panel();
+  return handle ? { panel: handle.panel, label: handle.label } : null;
+});
+
+const trace = {
+  enqueue: loader.enqueue,
+  prime: loader.prime,
+  calls: loader.calls,
+  unexpectedCalls: loader.unexpectedCalls,
+  mountPanel(value: string) {
+    source.current = Vue.observable({ selection: { value } });
+    Object.assign(state, { key: state.key + 1, hidden: false });
+  },
+  publishSelection(value: string) {
+    source.current.selection = { value };
+  },
+  replaceProvider(value: string) {
+    source.current = Vue.observable({ selection: { value } });
+  },
+  reload: () => panel()!.reload().status,
+  cancel: () => panel()!.cancel().status,
+  snapshot() {
+    const handle = panel() ?? saved;
+    return handle ? { panel: handle.panel, label: handle.label } : null;
+  },
+  remember() {
+    saved = panel();
+    savedView = surface.querySelector('section');
+  },
+  // A computed handle is rebuilt when what it reads changes, so identity is the element's.
+  retained: () =>
+    saved !== null && savedView !== null && savedView === surface.querySelector('section'),
+  hide(hidden: boolean) {
+    state.hidden = hidden;
+  },
+  remove() {
+    state.key = 0;
+  },
+  savedAfterRemoval() {
+    let read: string | null = null;
+    try {
+      void saved!.panel;
+    } catch (error) {
+      if (!(error instanceof DisposedInstanceError)) throw error;
+      read = error.code;
+    }
+    return { read, reload: saved!.reload().status };
+  },
+};
+
+declare global {
+  interface Window {
+    tabsTrace: typeof trace;
+  }
+}
+window.tabsTrace = trace;
