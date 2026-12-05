@@ -1,4 +1,11 @@
-import type { Behavior, ComponentIR, ExternIR, SourceSpan } from './component-ir.ts';
+import {
+  ownerActions,
+  watchedValues,
+  type Behavior,
+  type ComponentIR,
+  type ExternIR,
+  type SourceSpan,
+} from './component-ir.ts';
 import { checkBehavior, type BehaviorFacts } from './validation/behavior.ts';
 import { checkDependencies } from './validation/dependencies.ts';
 import { ComponentIRDiagnostic, reject } from './validation/diagnostic.ts';
@@ -47,7 +54,9 @@ function fromCallSite(
   owner: string,
   callers: ReadonlyMap<string, string | undefined>
 ): ComponentIRDiagnostic {
-  return callers.get(owner) === undefined ? diagnostic : diagnostic.withCallPath(callPath(owner, callers));
+  return callers.get(owner) === undefined
+    ? diagnostic
+    : diagnostic.withCallPath(callPath(owner, callers));
 }
 
 function checkReachedBehavior(
@@ -64,12 +73,15 @@ function checkReachedBehavior(
 }
 
 function checkBody(
-  declarations: BodyDeclarations, unit: UnitDeclarations, children: References, reached: Map<string, ReachedExtern>
+  declarations: BodyDeclarations,
+  unit: UnitDeclarations,
+  children: References,
+  reached: Map<string, ReachedExtern>
 ): ComponentIRDiagnostic | undefined {
   const { body, functions } = declarations;
   const surface = checkSurface(declarations, unit, children);
   const callers = new Map<string, string | undefined>();
-  for (const created of body.created) callers.set(created, undefined);
+  for (const fn of [...ownerActions(body), ...watchedValues(body)]) callers.set(fn, undefined);
   for (const connection of body.connections ?? []) {
     callers.set(connection.fn, undefined);
     if (connection.response) callers.set(connection.response.when, undefined);
@@ -94,14 +106,24 @@ function checkBody(
     }
     for (const [id, source] of result.awaits) {
       if (!reached.has(id)) {
-        reached.set(id, { extern: declarations.externs.get(id)!, source, callPath: [body.id, ...callPath(key, callers), id] });
+        reached.set(id, {
+          extern: declarations.externs.get(id)!,
+          source,
+          callPath: [body.id, ...callPath(key, callers), id],
+        });
       }
     }
   }
   for (const fn of body.behaviors) {
     if (!facts.has(fn.binding.id)) facts.set(fn.binding.id, checkBehavior(fn, declarations));
   }
-  const dependencyMissing = checkDependencies(body, declarations, facts, callers.keys(), surface.view);
+  const dependencyMissing = checkDependencies(
+    body,
+    declarations,
+    facts,
+    callers.keys(),
+    surface.view
+  );
   if (dependencyMissing || surface.missing) return dependencyMissing ?? surface.missing;
   for (const fn of callers.keys()) {
     const unsupported = facts.get(fn)!.missing;
@@ -111,7 +133,10 @@ function checkBody(
 }
 
 /** Admit the entire linked wire and identify the target bindings required by its public roots. */
-export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}): readonly ReachedExtern[] {
+export function validateComponent(
+  ir: ComponentIR,
+  options: ValidateOptions = {}
+): readonly ReachedExtern[] {
   const unit = indexUnit(ir);
   const graph = new Map<string, References>();
   const reached = new Map<string, ReachedExtern>();
@@ -127,9 +152,12 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
   if (cycle) {
     const parent = cycle.path[cycle.path.length - 2]!;
     const child = cycle.path[cycle.path.length - 1]!;
-    reject('component-cycle', cycle.source,
+    reject(
+      'component-cycle',
+      cycle.source,
       `The unconditional child invocation from ${JSON.stringify(parent)} to ${JSON.stringify(child)} closes the component cycle ${cycle.path.map((id) => JSON.stringify(id)).join(' -> ')}. Lowering this cyclic composition requires recursive child support.`,
-      cycle.path);
+      cycle.path
+    );
   }
   if (missing) throw missing;
   if (options.verifyGenerated) {

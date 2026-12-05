@@ -1,4 +1,5 @@
 import ts from 'typescript';
+import { ownerActions } from '../component-ir.ts';
 import type {
   Behavior,
   Binding,
@@ -10,6 +11,7 @@ import type {
 } from '../component-ir.ts';
 import type { BodyFacts } from '../../middle/analyze.ts';
 import type { BehaviorRealization } from '../../middle/pipeline.ts';
+import type { ObserverPlan } from '../../middle/observers.ts';
 import type { ReentryFacts } from '../../middle/reentry.ts';
 import type { StructuredBody } from '../../middle/structure.ts';
 import { eventName } from '../../middle/target.ts';
@@ -38,6 +40,7 @@ export interface FunctionPlan {
   inputs: boolean;
   fields: boolean;
   writes: boolean;
+  writtenFields: ReadonlySet<string>;
   emits: boolean;
   tasks: boolean;
   taskBlocks?: ReadonlyMap<
@@ -70,7 +73,14 @@ export class TsProgram {
   readonly props: Map<string, InputBinding>;
   readonly contexts = new Map<
     string,
-    { binding: Binding; key: string; sourceName: string; valueName: string; viewKey: string }
+    {
+      binding: Binding;
+      key: string;
+      sourceName: string;
+      valueName: string;
+      viewKey: string;
+      snapshotKey?: string;
+    }
   >();
   readonly viewBindings: readonly ViewBinding[];
   readonly fields = new Map<string, Binding>();
@@ -85,14 +95,17 @@ export class TsProgram {
   /** Set once the body is known to print on host state. */
   host = false;
   readonly reentry?: ReentryFacts;
+  readonly observation: ObserverPlan;
   constructor(
     unit: TsUnit,
     ir: ComponentBody,
     facts: BodyFacts,
     realization: ReadonlyMap<string, BehaviorRealization> = new Map(),
-    reentry?: ReentryFacts
+    reentry: ReentryFacts | undefined,
+    observation: ObserverPlan
   ) {
     this.reentry = reentry;
+    this.observation = observation;
     this.unit = unit;
     this.ir = ir;
     this.names = unit.names;
@@ -115,6 +128,12 @@ export class TsProgram {
     this.props = new Map(ir.props.map((b) => [b.id, b]));
     this.viewBindings = viewBindings(ir.view);
     const contextKeys = new Names();
+    const snapshotNames = new Names([
+      ...ir.props.map((prop) => prop.name),
+      'appearance',
+      'host',
+      ...ir.signals.map((signal) => eventName('onCamelCase', signal.name)),
+    ]);
     for (const { binding, key } of ir.consumes) {
       this.contexts.set(binding.id, {
         binding,
@@ -122,6 +141,9 @@ export class TsProgram {
         sourceName: this.names.take(`source_${binding.name}`),
         valueName: this.names.take(`context_${binding.name}`),
         viewKey: contextKeys.take(binding.name),
+        ...(observation.inputDependencies.includes(binding.id) && {
+          snapshotKey: snapshotNames.take(`observed_${binding.name}`),
+        }),
       });
     }
     const fieldNames = new Names();
@@ -184,6 +206,7 @@ export class TsProgram {
         inputs: known.readsInputs,
         fields: known.touchesFields,
         writes: known.writes,
+        writtenFields: known.writtenFields,
         emits: known.emits,
         tasks: known.schedulesTasks,
       };
@@ -255,7 +278,7 @@ export class TsProgram {
     for (const fn of this.taskKeys.keys()) if (!this.functions.has(fn)) this.taskKeys.delete(fn);
     const publicEntries = new Set([
       ...ir.actions.map((action) => action.fn),
-      ...ir.created,
+      ...ownerActions(ir),
       ...(ir.connections ?? []).map((connection) => connection.fn),
     ]);
     for (const binding of this.viewBindings)
@@ -274,7 +297,12 @@ export class TsProgram {
     return this.ir.projections.length + this.ir.actions.length !== 0;
   }
   get hasOwner(): boolean {
-    return this.hasHandle || this.dispatchers.size !== 0 || this.taskKeys.size !== 0;
+    return (
+      this.hasHandle ||
+      this.dispatchers.size !== 0 ||
+      this.taskKeys.size !== 0 ||
+      this.observation.inputDependencies.length !== 0
+    );
   }
   get groupsInputs(): boolean {
     return this.hasOwner || this.fixed.length !== 0 || this.ir.provides.length !== 0;
