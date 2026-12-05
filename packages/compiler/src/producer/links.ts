@@ -2,6 +2,7 @@ import ts from 'typescript';
 import { PROTO_TARGETS, type ProtoTarget } from '../frontend/types.ts';
 import type {
   Binding,
+  AnatomyFamilyIR,
   ComponentBody,
   ComponentIR,
   ContextKeyIR,
@@ -14,12 +15,14 @@ import {
   sourceLiteral,
   sourceName,
 } from './component-syntax.ts';
+import { familyDeclaration } from './anatomy.ts';
 import { lowerComponentBody } from './component.ts';
 import { allocationOwner, type Allocation, type LinkOrigin } from './modules.ts';
 import type { SourceContext } from './source.ts';
 
 export type { LinkOrigin } from './modules.ts';
 export interface SourceLinks {
+  resolveFamily(node: ts.Expression, origin?: LinkOrigin): AnatomyFamilyIR;
   resolveKey(node: ts.Expression, origin?: LinkOrigin): ContextKeyIR;
   resolveExtern(node: ts.Expression, origin?: LinkOrigin): ExternIR;
   child(node: ts.Expression, origin?: LinkOrigin, scope?: Allocation['scope']): string;
@@ -190,6 +193,7 @@ export function lowerSourceUnit(
   publicName: string
 ): ComponentIR {
   const modules = source.modules;
+  const families = new Map<Allocation, AnatomyFamilyIR>();
   const keys = new Map<ts.CallExpression, ContextKeyIR>();
   const externs = new Map<ts.CallExpression, ExternIR>();
   const ids = new Map<Allocation, string>();
@@ -220,6 +224,14 @@ export function lowerSourceUnit(
   }
 
   const links: SourceLinks = {
+    resolveFamily(node, origin) {
+      const site = modules.allocation(node, 'createAnatomyFamily', origin);
+      const previous = families.get(site);
+      if (previous) return previous;
+      const family = familyDeclaration(source, site);
+      families.set(site, family);
+      return family;
+    },
     resolveKey(node, origin) {
       const allocation = modules.allocation(node, 'createContextKey', origin);
       const site = allocation.call;
@@ -286,6 +298,7 @@ export function lowerSourceUnit(
   return {
     ...root,
     version: 5,
+    ...(families.size && { families: [...families.values()] }),
     types: source.data.entries.slice(),
     keys: [...keys.values()],
     externs: [...externs.values()],

@@ -26,6 +26,9 @@ function readsHostMembers(type: ValueType, types: readonly DataType[]): boolean 
 /** An external Context getter can raise input during operand evaluation, before publication. */
 export function hostReadEntries(body: ComponentBody, facts: BodyFacts): ReadonlySet<string> {
   const entries = new Set<string>();
+  if (body.anatomy?.edges.length) {
+    for (const [id, fn] of facts.behaviors) if (fn.readsInputs) entries.add(id);
+  }
   if (body.consumes.length) {
     const contexts = new Set(body.consumes.map(({ binding }) => binding.id));
     for (const [id, fn] of facts.behaviors) {

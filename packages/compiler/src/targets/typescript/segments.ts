@@ -24,6 +24,7 @@ import { printStructured, type Environment, type LocalBinding } from './behavior
 import { isData, needsSnapshot } from './data.ts';
 import type { TsProgram } from './program.ts';
 import { committedView, observePublication, observationsReadInputs } from './observers.ts';
+import { partEffect, edgeOf } from './anatomy.ts';
 import { hasInputs } from './surface.ts';
 
 /** One field and the value a publication gives it. */
@@ -211,6 +212,11 @@ export function printSegment(
             };
             const effects: ts.ArrowFunction[] = [];
             for (const effect of item.effects) {
+              if (effect.kind === 'part-effect') {
+                const args = effect.args.map((arg) => capture(arg, effect.source, 'argument'));
+                effects.push(arrow([], partEffect(edgeOf(program, effect.edge), args)));
+                continue;
+              }
               if (effect.kind === 'emit') {
                 if (!host.orderedSignal)
                   throw new Error('The host does not print ordered signals.');

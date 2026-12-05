@@ -67,6 +67,71 @@ type WatchedHandle = TypedHandle<'prop' | 'state' | 'derived' | 'focus-fact', un
 export interface ContextKey<Value> extends TypedHandle<'context-key', Invariant<Value>> {}
 export declare function createContextKey<Value>(debugName: string): ContextKey<Value>;
 
+type PartScalar = keyof PropValues;
+type PartRole = {
+  readonly states?: { readonly [name: string]: PartScalar };
+  readonly actions?: { readonly [name: string]: readonly PartScalar[] };
+  readonly focusSelf?: true;
+};
+type PartRoles = { readonly [name: string]: PartRole; readonly root: PartRole };
+type PartStates<R extends PartRole> = R['states'] & {};
+type PartActions<R extends PartRole> = R['actions'] & {};
+type PartArgs<A extends readonly PartScalar[]> = { -readonly [I in keyof A]: PropValues[A[I]] };
+export interface AnatomyFamily<Roles extends PartRoles> extends TypedHandle<
+  'anatomy-family',
+  Invariant<Roles>
+> {}
+export declare function createAnatomyFamily<const Roles extends PartRoles>(
+  debugName: string,
+  spec: { readonly roles: Roles }
+): AnatomyFamily<Roles>;
+export interface PartView<R extends PartRole> {
+  get<K extends keyof PartStates<R> & string>(name: K): PropValues[PartStates<R>[K]];
+  call<K extends keyof PartActions<R> & string>(
+    name: K,
+    ...args: PartArgs<PartActions<R>[K]>
+  ): void;
+  focusSelf(
+    this: R extends { readonly focusSelf: true } ? PartView<R> : never,
+    options?: FocusRequestOptions
+  ): void;
+}
+export interface OrderedParts<R extends PartRole> {
+  readonly length: number;
+  at(index: number): PartView<R>;
+  where<K extends keyof PartStates<R> & string>(
+    state: K,
+    value: PropValues[PartStates<R>[K]]
+  ): OrderedParts<R>;
+  indexOfState<K extends keyof PartStates<R> & string>(
+    state: K,
+    value: PropValues[PartStates<R>[K]]
+  ): number;
+}
+export interface AnatomyOrder {
+  partsOf<R extends PartRoles, K extends keyof R & string>(
+    family: AnatomyFamily<R>,
+    role: K
+  ): OrderedParts<R[K]>;
+  indexOfSelf<R extends PartRoles>(family: AnatomyFamily<R>): number;
+}
+export interface AnatomyDefinition {
+  claim<R extends PartRoles>(
+    family: AnatomyFamily<R>,
+    claim: { readonly role: keyof R & string }
+  ): void;
+  subscribeParts<R extends PartRoles, K extends keyof R & string>(
+    family: AnatomyFamily<R>,
+    role: K,
+    callback: (run: ActionContext, parts: OrderedParts<R[K]>) => void
+  ): () => void;
+  subscribeParts<R extends PartRoles, K extends keyof R & string>(
+    family: AnatomyFamily<R>,
+    role: K,
+    action: ActionHandle<[], void>
+  ): () => void;
+}
+
 export interface EventHandle<Payload> extends TypedHandle<'event', Invariant<Payload>> {}
 export interface ActionHandle<Args extends readonly unknown[], Outcome> extends Operation<
   'action',
@@ -183,6 +248,7 @@ export interface StateDefinition {
 }
 
 export interface ActionContext extends ReadContext {
+  readonly anatomy: { readonly order: AnatomyOrder };
   set<Value>(state: StateHandle<Value>, value: Value): void;
   emit<Payload>(event: EventHandle<Payload>, payload: Payload): void;
   start<Args extends readonly unknown[], Outcome>(
@@ -310,6 +376,7 @@ export interface ContextDefinition {
 }
 
 export interface Definition {
+  readonly anatomy: AnatomyDefinition;
   readonly props: PropsDefinition;
   readonly state: StateDefinition;
   readonly expose: ExposeDefinition;
@@ -337,6 +404,7 @@ export interface Prototype extends Identity<'prototype'> {}
 export interface TemplateNode extends Identity<'template-node'> {}
 
 interface ElementOptions {
+  readonly tabIndex?: number;
   readonly style?: StyleTokens;
   readonly disabled?: boolean;
 }

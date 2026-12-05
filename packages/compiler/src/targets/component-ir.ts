@@ -24,7 +24,67 @@ export interface TaggedCase {
   readonly source: SourceSpan;
 }
 
+export interface AnatomyRole {
+  readonly name: string;
+  readonly states: readonly DataField[];
+  readonly actions: readonly {
+    readonly name: string;
+    readonly params: readonly ValueType[];
+    readonly source: SourceSpan;
+  }[];
+  readonly focusSelf: boolean;
+  readonly source: SourceSpan;
+}
+export interface AnatomyFamilyIR {
+  readonly id: string;
+  readonly debugName: string;
+  readonly roles: readonly AnatomyRole[];
+  readonly source: SourceSpan;
+}
+export interface PartClaim {
+  readonly family: string;
+  readonly role: string;
+  readonly source: SourceSpan;
+}
+export interface PartSubscription extends PartClaim {
+  readonly fn: string;
+}
+export type PartOperation =
+  | 'partsOf'
+  | 'indexOfSelf'
+  | 'length'
+  | 'at'
+  | 'where'
+  | 'indexOfState'
+  | 'get'
+  | 'call'
+  | 'focusSelf';
+export interface PartEdge extends PartClaim {
+  readonly id: string;
+  readonly op: PartOperation;
+  readonly member?: string;
+  readonly params: readonly ValueType[];
+  readonly result: ValueType;
+}
+export interface AnatomyBody {
+  readonly claims: readonly PartClaim[];
+  readonly subscriptions: readonly PartSubscription[];
+  readonly edges: readonly PartEdge[];
+}
+
 export type DataType =
+  | {
+      readonly kind: 'part';
+      readonly family: string;
+      readonly role: string;
+      readonly source: SourceSpan;
+    }
+  | {
+      readonly kind: 'parts';
+      readonly family: string;
+      readonly role: string;
+      readonly source: SourceSpan;
+    }
   | { readonly kind: 'presence'; readonly value: ValueType; readonly source: SourceSpan }
   | { readonly kind: 'record'; readonly fields: readonly DataField[]; readonly source: SourceSpan }
   | { readonly kind: 'text-literal'; readonly value: string; readonly source: SourceSpan }
@@ -96,6 +156,7 @@ export interface ContextProvide {
 }
 
 export type Value =
+  | { readonly kind: 'part-read'; readonly edge: string; readonly args: readonly Value[] }
   | LiteralValue
   | { readonly kind: 'prop' | 'state' | 'capture' | 'local'; readonly id: string }
   | { readonly kind: 'context'; readonly id: string }
@@ -129,6 +190,7 @@ export type Instruction = { readonly source: SourceSpan } & (
   | { readonly kind: 'let'; readonly binding: Binding; readonly value: Value }
   | { readonly kind: 'write' | 'emit'; readonly target: string; readonly value: Value }
   | { readonly kind: 'invoke'; readonly fn: string; readonly args: readonly Value[] }
+  | { readonly kind: 'part-effect'; readonly edge: string; readonly args: readonly Value[] }
   | { readonly kind: 'start'; readonly task: string; readonly args: readonly Value[] }
   | { readonly kind: 'cancel'; readonly task: string }
 );
@@ -257,6 +319,7 @@ export interface SvgView {
   readonly style?: never;
   readonly activate?: never;
   readonly disabled?: never;
+  readonly tabIndex?: never;
 }
 
 export interface GeometryChoice {
@@ -279,6 +342,7 @@ export interface HtmlView {
   /** Pure token-list behavior, in authored order. */
   readonly style?: string;
   readonly disabled?: string;
+  readonly tabIndex?: string;
   /** An action connected to semantic press completion. */
   readonly activate?: string;
 }
@@ -380,6 +444,7 @@ export interface StyleRule {
 }
 
 export interface ComponentBody {
+  readonly anatomy?: AnatomyBody;
   readonly traits?: PortableTraits;
   readonly rules?: readonly StyleRule[];
   /** Resolved definition ID in the compilation unit. */
@@ -413,6 +478,7 @@ export interface ComponentBody {
 export function ownerActions(body: ComponentBody): string[] {
   return [
     ...body.created,
+    ...(body.anatomy?.subscriptions.map(({ fn }) => fn) ?? []),
     ...(body.traits?.focus ? [body.traits.focus.publish] : []),
     ...(body.traits?.accessible?.activate ? [body.traits.accessible.activate] : []),
     ...(body.traits?.controlLabel?.kind === 'target' ? [body.traits.controlLabel.activate] : []),
@@ -431,6 +497,7 @@ export function inputPredicates(body: ComponentBody): string[] {
 
 export interface ComponentIR extends ComponentBody {
   readonly version: 5;
+  readonly families?: readonly AnatomyFamilyIR[];
   /** A declaration's own fields and payloads can reference only earlier entries. */
   readonly types: readonly DataType[];
   readonly keys: readonly ContextKeyIR[];

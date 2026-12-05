@@ -1,0 +1,157 @@
+import {
+  asFocusable,
+  createAnatomyFamily,
+  createContextKey,
+  definePrototype,
+  type KeyFacts,
+} from '@proto.ui/core/authoring';
+
+const family = createAnatomyFamily('Selector', {
+  roles: {
+    root: { actions: { reconcile: [], navigate: ['string'] } },
+    choice: {
+      states: { label: 'string', disabled: 'boolean' },
+      actions: { mark: [] },
+      focusSelf: true,
+    },
+    indicator: {},
+  },
+});
+const selection = createContextKey<string>('current choice');
+
+export const Group = definePrototype({
+  name: 'selection-owner',
+  setup(def) {
+    def.anatomy.claim(family, { role: 'root' });
+    const props = def.props.define({ wrap: { type: 'boolean', default: true } });
+    const active = def.state.define<string>('active', { initialize: () => '' });
+    const changes = def.state.define<number>('orderChanges', { initialize: () => 0 });
+    const reconcile = def.action('reconcile', (run) => {
+      const choices = run.anatomy.order.partsOf(family, 'choice').where('disabled', false);
+      if (choices.length === 0) {
+        run.set(active, '');
+        return;
+      }
+      if (choices.indexOfState('label', run.get(active)) === -1)
+        run.set(active, choices.at(0).get('label'));
+    });
+    const unsubscribe = def.anatomy.subscribeParts(family, 'choice', (run) =>
+      run.set(changes, -1000)
+    );
+    unsubscribe();
+    def.anatomy.subscribeParts(family, 'choice', (run, parts) => {
+      run.set(changes, run.get(changes) + 1);
+      if (parts.length === 0) run.set(active, '');
+      else run.anatomy.order.partsOf(family, 'root').at(0).call('reconcile');
+    });
+    def.lifecycle.onCreated(reconcile);
+    const navigate = def.action('navigate', (run, key: string) => {
+      const choices = run.anatomy.order.partsOf(family, 'choice').where('disabled', false);
+      if (choices.length === 0) return;
+      const last = choices.length + -1;
+      const current = choices.indexOfState('label', run.get(active));
+      const index =
+        key === 'Home'
+          ? 0
+          : key === 'End'
+            ? last
+            : key === 'ArrowRight'
+              ? current === last
+                ? run.get(props.wrap)
+                  ? 0
+                  : last
+                : current + 1
+              : current === 0
+                ? run.get(props.wrap)
+                  ? last
+                  : 0
+                : current + -1;
+      const target = choices.at(index);
+      run.set(active, target.get('label'));
+      target.call('mark');
+      target.focusSelf({ reason: 'keyboard', preventScroll: true });
+    });
+    const discard = def.action('discard', (run) => {
+      const target = run.anatomy.order.partsOf(family, 'choice').at(2);
+      run.set(active, target.get('label'));
+      target.call('mark');
+      target.focusSelf();
+    });
+    def.expose.action('discard', discard);
+    def.expose.action('navigate', navigate);
+    def.expose.action('reconcile', reconcile);
+    def.expose.state('active', active);
+    def.expose.state('orderChanges', changes);
+    def.context.provide(selection, (read) => read.get(active));
+    return (view) => view.el('section', {}, [view.slot()]);
+  },
+});
+export const Choice = definePrototype({
+  name: 'selectable-row',
+  setup(def) {
+    def.anatomy.claim(family, { role: 'choice' });
+    const props = def.props.define({
+      label: { type: 'string', default: '' },
+      disabled: { type: 'boolean', default: false },
+    });
+    const active = def.context.consume(selection);
+    const marks = def.state.define<number>('marks', { initialize: () => 0 });
+    const index = def.state.define<number>('index', { initialize: () => -1 });
+    const reindex = def.action('reindex', (run) =>
+      run.set(index, run.anatomy.order.indexOfSelf(family))
+    );
+    def.anatomy.subscribeParts(family, 'choice', reindex);
+    def.lifecycle.onCreated(reindex);
+    const mark = def.action('mark', (run) => run.set(marks, run.get(marks) + 1));
+    const focus = asFocusable();
+    focus.configure({ disabled: props.disabled });
+    def.expose.method('focusSelf', focus.focusSelf);
+    def.expose.action('mark', mark);
+    def.expose.state('marks', marks);
+    def.expose.state('index', index);
+    def.expose.state('label', props.label);
+    def.expose.state('disabled', props.disabled);
+    const update = def.action('update', (run) => {
+      run.anatomy.order.partsOf(family, 'root').at(0).call('reconcile');
+    });
+    def.observe(props.disabled, update);
+    const keydown = def.action('keydown', (run, event: KeyFacts) => {
+      if (
+        event.key === 'ArrowLeft' ||
+        event.key === 'ArrowRight' ||
+        event.key === 'Home' ||
+        event.key === 'End'
+      )
+        run.anatomy.order.partsOf(family, 'root').at(0).call('navigate', event.key);
+    });
+    def.event.on('key.down', keydown);
+    return (view) =>
+      view.el(
+        'button',
+        {
+          tabIndex: view.get(active) === view.get(props.label) ? 0 : -1,
+          disabled: view.get(props.disabled),
+        },
+        [view.get(props.label)]
+      );
+  },
+});
+export const Indicator = definePrototype({
+  name: 'current-indicator',
+  setup(def) {
+    def.anatomy.claim(family, { role: 'indicator' });
+    const active = def.context.consume(selection);
+    return (view) => view.el('span', {}, [view.get(active)]);
+  },
+});
+export default definePrototype({
+  name: 'selector-fixture',
+  setup() {
+    return (view) =>
+      view.el('div', {}, [
+        view.child(Group, { key: 'owner', props: {} }),
+        view.child(Choice, { key: 'choice', props: {} }),
+        view.child(Indicator, { key: 'indicator', props: {} }),
+      ]);
+  },
+});

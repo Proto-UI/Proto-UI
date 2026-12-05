@@ -1,0 +1,44 @@
+import Vue, { type CreateElement, type VNode } from 'vue';
+import { Choice, Group, Indicator } from './Selector';
+import { app, choiceStyle, groupStyle, initial, inner, mounted, sibling } from './anatomy';
+
+const root = new Vue({
+  data: () => ({ options: initial }),
+  render(h: CreateElement) {
+    const { options } = this;
+    function group(name: string, rows: string[]): VNode {
+      return h(
+        Group,
+        { key: name, ref: name, props: { wrap: options.wrap, appearance: groupStyle } },
+        [
+          h(
+            'div',
+            { attrs: { id: `${name}-rows` } },
+            rows.map((label) =>
+              h(Choice, {
+                key: label,
+                props: {
+                  label,
+                  disabled: options.disabled.includes(label),
+                  appearance: choiceStyle,
+                },
+              })
+            )
+          ),
+          h('div', { attrs: { id: `${name}-value` } }, [h(Indicator)]),
+          ...(name === 'outer' && options.nested ? [group('inner', inner)] : []),
+        ]
+      );
+    }
+    return h('div', [group('outer', options.rows), group('sibling', sibling)]);
+  },
+}).$mount(app.appendChild(document.createElement('div')));
+const { handle } = root.$refs.outer as InstanceType<typeof Group>;
+mounted(
+  handle,
+  (state) => {
+    root.options = state;
+    return Vue.nextTick();
+  },
+  () => root.$destroy()
+);

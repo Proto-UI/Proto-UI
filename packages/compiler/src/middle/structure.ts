@@ -19,6 +19,7 @@ export type Statement = { readonly source: SourceSpan } & (
   | { readonly kind: 'assign'; readonly target: Binding; readonly value: Value }
   | { readonly kind: 'write'; readonly target: string; readonly value: Value }
   | { readonly kind: 'emit'; readonly target: string; readonly value: Value }
+  | { readonly kind: 'part-effect'; readonly edge: string; readonly args: readonly Value[] }
   | { readonly kind: 'invoke'; readonly fn: string; readonly args: readonly Value[] }
   | { readonly kind: 'start'; readonly task: string; readonly args: readonly Value[] }
   | { readonly kind: 'cancel'; readonly task: string }
@@ -300,6 +301,7 @@ function mapStatements(
       case 'emit':
         out.push({ ...item, value: mapValue(item.value, value) });
         break;
+      case 'part-effect':
       case 'invoke':
       case 'start':
         out.push({ ...item, args: item.args.map((arg) => mapValue(arg, value)) });

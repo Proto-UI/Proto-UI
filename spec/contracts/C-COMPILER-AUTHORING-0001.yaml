@@ -68,6 +68,11 @@ criteria:
       defineAsHook({ name, setup(def) }) declares a reusable setup. Calling the same resolved declaration through aliases or other hooks installs its fields, actions and rules once in the calling component. Each component instance owns its contributions. asFocusable() returns readonly focused and focusVisible facts, a configure({ disabled }) method and a focusSelf command that def.expose.method can publish. asAccessible() declares a role, a text or content name, pressed and disabled states, and an activate action. Directly nested asTrigger() members share the innermost interaction surface and keep their own action entries. A second direct Trigger child has a source-bound diagnostic. asControlLabel().label({ naming, activation }) and .target(action) opt into InstanceAssociations.controlLabel at the host boundary. A current pair contributes its Label as a naming source and may request the target action. def.rule({ when, style }) contributes tw tokens while its pure predicate holds. The root merges its base style and all currently active contributions in declaration order.
 
 
+  - id: C-COMPILER-AUTHORING-0001-ANATOMY
+    text: >-
+      createAnatomyFamily(debugName, { roles }) allocates a distinct family with a root role. Each role declares readable states, unit-returning actions with typed arguments, and an optional focusSelf capability. The scalar spellings are boolean, number and string. def.anatomy.claim(family, { role }) binds one role per family per instance. The component must expose each declared member with its signature. run.anatomy.order.partsOf(family, role) returns the ordered mounted parts in the nearest logical root, and indexOfSelf(family) gives the caller’s index within its own role. The projection supports length, at(index), where(state, value), and indexOfState(state, value). A part reads its declared state with get(name) and delivers call(name, ...args) or focusSelf(options) to the target after a successful segment commit. A setup-only subscribeParts(family, role, callback) receives the changed projection and returns a setup-only cancellation function. Registration and business-state changes alone do not notify. An author can combine these operations with a numeric element tabIndex to select, focus, wrap, clamp, or reconcile a control.
+
+
   - id: C-COMPILER-AUTHORING-0001-CONTEXT
     text: >-
       createContextKey<T>(debugName) creates a nominal typed Context identity. Module scope is a convenient shared-key example, not the only legal lifetime. def.context.provide(key, read => value) declares a pure reactive provider projection, while def.context.consume(key) returns the readonly handle for a required nearest logical provider; an absent required provider produces an explicit typed initialization failure. Fresh action or resumed-task reads resolve the current provider, including identity replacement and logical moves. Equal labels or equal values do not preserve a retired provider subscription. Ordinary Context value changes do not themselves start or cancel tasks. An author must declare a separate effect/action trigger when a Context change should request work; neither renderer nor derive recomputation supplies that trigger.
@@ -95,6 +100,14 @@ dependsOn:
       C-COMPILER-FOUNDATION-0001,
       C-COMPILER-LINT-0001,
       C-AS-HOOK-0001,
+      C-ANATOMY-0002,
+      C-ANATOMY-0004,
+      C-ANATOMY-0005,
+      C-ANATOMY-0008,
+      C-ANATOMY-0009,
+      C-ANATOMY-ORDER-0001,
+      C-ANATOMY-ORDER-0002,
+      C-ANATOMY-ORDER-0003,
       C-TEMPLATE-0005,
       C-AS-FOCUSABLE-0001,
       C-A11Y-0001,
@@ -128,4 +141,7 @@ revisions:
   - version: 0.4.0
     change: revised
     summary: Specify anonymous default content, pure vector geometry, and module factory specialization for fixed and finite families.
+  - version: 0.4.0
+    change: revised
+    summary: Define role contracts, ordered queries, structural subscriptions and scoped public part commands.
 tags: [compiler, authoring, language, migration, controlled, context, async]

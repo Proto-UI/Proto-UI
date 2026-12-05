@@ -1,11 +1,13 @@
 import ts from 'typescript';
 import type { ComponentBody, ElementView } from '../component-ir.ts';
-import { atSource, call, f, id, key, member, signature, str, valueType } from './ast.ts';
+import { atSource, call, f, id, key, member, signature, str, typeRef, valueType } from './ast.ts';
 import { invoke, type Environment } from './behavior.ts';
 import type { TsProgram } from './program.ts';
+import { claims } from './anatomy.ts';
 import { childSites } from '../view.ts';
 
 export const TRAIT_MODULES = {
+  '@proto.ui/compiler/support/anatomy': ['PartDomain', 'PartParticipant'],
   '@proto.ui/compiler/support/traits': [
     'TriggerRoute',
     'createFocusTarget',
@@ -15,12 +17,13 @@ export const TRAIT_MODULES = {
   '@proto.ui/compiler/support/control-label': ['InstanceAssociations', 'createLabelParticipant'],
 };
 export const TRIGGER_PARENT = 'puiTriggerParent';
-export type TraitLocal = 'focusTarget' | 'triggerRoute' | 'labelParticipant';
+export type TraitLocal = `part_${string}` | 'focusTarget' | 'triggerRoute' | 'labelParticipant';
 export type TraitAccess = (local: TraitLocal) => ts.Expression;
 export const localTrait: TraitAccess = (local) => id(`$${local}`);
 
 export function needsInputView(body: ComponentBody): boolean {
   return !!(
+    body.anatomy ||
     body.connections?.length ||
     body.unmounted?.length ||
     body.traits?.focus ||
@@ -32,6 +35,15 @@ export function needsInputView(body: ComponentBody): boolean {
 export function traitLocals(program: TsProgram): [TraitLocal, ts.Expression][] {
   const traits = program.ir.traits;
   const locals: [TraitLocal, ts.Expression][] = [];
+  for (const c of claims(program))
+    locals.push([
+      c.slot,
+      f.createNewExpression(
+        program.use('PartParticipant'),
+        [typeRef(c.table), f.createLiteralTypeNode(str(c.role))],
+        [str(c.role), c.role === 'root' ? f.createTrue() : f.createFalse()]
+      ),
+    ]);
   if (traits?.focus) locals.push(['focusTarget', call(program.use('createFocusTarget'))]);
   if (traits?.trigger)
     locals.push([
@@ -142,11 +154,14 @@ export function rootAttributes(
   element: ElementView,
   env: Environment
 ): [string, ts.Expression][] {
-  if (element !== program.ir.view || hasTriggerChild(program)) return [];
+  const explicit: [string, ts.Expression][] = element.tabIndex
+    ? [['tabindex', call(id('String'), invoke(program.functions.get(element.tabIndex)!, [], env))]]
+    : [];
+  if (element !== program.ir.view || hasTriggerChild(program)) return explicit;
   const { accessible, focus } = program.ir.traits ?? {};
-  const attrs: [string, ts.Expression][] = [];
+  const attrs = explicit;
   const read = (fn: string) => invoke(program.functions.get(fn)!, [], env);
-  if (focus && (element.tag !== 'button' || focus.disabled))
+  if (!element.tabIndex && focus && (element.tag !== 'button' || focus.disabled))
     attrs.push([
       'tabindex',
       focus.disabled

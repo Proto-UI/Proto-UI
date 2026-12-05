@@ -13,6 +13,7 @@ import {
   traitProps,
 } from '../typescript/traits.ts';
 import ts from 'typescript';
+import { anatomyInputs, claims } from '../typescript/anatomy.ts';
 import type { ResolvedSegment } from '../../middle/segments.ts';
 import { eventName } from '../../middle/target.ts';
 import type { ElementView, Geometry, SourceSpan } from '../component-ir.ts';
@@ -416,6 +417,7 @@ function readInputs(plan: VuePlan, emitters: ReadonlyMap<string, string>): ts.Ex
     const raw = member(id('$props'), vuePropName(prop.name));
     return property(prop.name, readHostInput(program, prop, raw));
   });
+  items.push(...anatomyInputs(program));
   for (const [name] of traitProps(program)) items.push(property(name, member(id('$props'), name)));
   for (const signal of program.ir.signals) {
     const name = program.callbacks.get(signal.id)!;
@@ -561,6 +563,21 @@ function component(plan: VuePlan): ts.Statement[] {
   const setup: ts.Statement[] = traitLocals(program).map(([name, expr]) =>
     constDecl(`$${name}`, expr)
   );
+  for (const c of claims(program)) {
+    const participant = localTrait(c.slot);
+    const bind =
+      c.role === 'root'
+        ? call(program.use('provide'), id(c.channel), member(participant, 'domain'))
+        : call(
+            member(participant, 'bind'),
+            f.createCallExpression(
+              program.use('inject'),
+              [program.useType('PartDomain', typeRef(c.table))],
+              [id(c.channel)]
+            )
+          );
+    setup.push(f.createExpressionStatement(bind));
+  }
   if (ir.traits?.controlLabel) {
     const input = member(id('$props'), 'instanceAssociations');
     setup.push(

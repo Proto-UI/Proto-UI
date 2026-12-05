@@ -24,6 +24,8 @@ const modules = {
     'Fragment',
     'Ref',
     'createElement',
+    'createContext',
+    'useContext',
     'forwardRef',
     'useInsertionEffect',
     'useLayoutEffect',

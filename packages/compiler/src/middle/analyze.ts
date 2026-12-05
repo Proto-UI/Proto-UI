@@ -83,6 +83,7 @@ export function analyzeBody(body: ComponentBody): BodyFacts {
       schedulesTasks: false,
     };
     const inspect = (value: Value): void => {
+      if (value.kind === 'part-read') own.readsInputs = true;
       if (value.kind === 'call') own.calls.add(value.fn);
       if (value.kind === 'prop' || value.kind === 'context') {
         own.reads.add(value.id);
@@ -94,7 +95,11 @@ export function analyzeBody(body: ComponentBody): BodyFacts {
     };
     for (const block of orderedBlocks(fn)) {
       for (const op of block.instructions) {
-        if (op.kind === 'invoke') {
+        if (op.kind === 'part-effect') {
+          own.readsInputs = true;
+          own.emits = true;
+          for (const arg of op.args) visitValue(arg, inspect);
+        } else if (op.kind === 'invoke') {
           own.calls.add(op.fn);
           for (const arg of op.args) visitValue(arg, inspect);
         } else if (op.kind === 'start' || op.kind === 'cancel') {

@@ -15,6 +15,7 @@ pub fn declarations(checked: &Checked<'_>, n: &Names) -> Result<Vec<syn::Item>> 
     for (i, data) in checked.unit.types.iter().enumerate() {
         let name = &n.data[i];
         let (at, changed) = match data {
+            Data::Part { .. } | Data::Parts { .. } => continue,
             Data::Presence { value, source } => {
                 let payload = n.ty(*value);
                 let doc = names::source_doc("presence", source);

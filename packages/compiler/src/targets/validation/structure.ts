@@ -250,6 +250,8 @@ function checkValueType(
 }
 
 const dataFields = {
+  part: ['kind', 'family', 'role', 'source'],
+  parts: ['kind', 'family', 'role', 'source'],
   presence: ['kind', 'value', 'source'],
   record: ['kind', 'fields', 'source'],
   'text-literal': ['kind', 'value', 'source'],
@@ -261,6 +263,16 @@ export interface DataDeclarations {
   readonly taggedCases: ReadonlyMap<DataType, ReadonlyMap<string, TaggedCase>>;
 }
 
+export function checkStoredType(type: ValueType, types: readonly DataType[], at: SourceSpan): void {
+  const data = lookupDataType(types, type);
+  if (data?.kind === 'part' || data?.kind === 'parts')
+    reject(
+      'anatomy-contract',
+      at,
+      'A part handle is local to its anatomy domain and cannot cross a storage or public boundary.'
+    );
+}
+
 export function checkDataTypes(types: readonly DataType[], parent: SourceSpan): DataDeclarations {
   list(types, 'component types', parent);
   const records = new Map<DataType, ReadonlyMap<string, DataField>>();
@@ -269,12 +281,18 @@ export function checkDataTypes(types: readonly DataType[], parent: SourceSpan): 
     const label = `Type data:${index}`;
     const source = location(data, label, parent);
     variant(data, label, source, dataFields, []);
+    if (data.kind === 'part' || data.kind === 'parts') {
+      id(data.family, 'part family', source);
+      name(data.role, 'part role', source);
+      continue;
+    }
     if (data.kind === 'text-literal') {
       text(data.value, `${label} literal`, source);
       continue;
     }
     if (data.kind === 'presence') {
       checkValueType(data.value, types, `${label} payload`, source, undefined, index);
+      checkStoredType(data.value, types, source);
       continue;
     }
     if (data.kind === 'tagged') {
@@ -317,6 +335,7 @@ export function checkDataTypes(types: readonly DataType[], parent: SourceSpan): 
       const fieldLabel = `${label} field ${JSON.stringify(field.name)}`;
       if (fields.has(field.name)) reject('duplicate-name', at, `${fieldLabel} is declared twice.`);
       checkValueType(field.type, types, fieldLabel, at, undefined, index);
+      checkStoredType(field.type, types, at);
       fields.set(field.name, field);
     }
     records.set(data, fields);
