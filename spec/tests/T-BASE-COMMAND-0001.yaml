@@ -4,8 +4,8 @@ title: Base Command accessible grouping and controlled activeValue conformance
 status: draft
 since: 0.3.0
 lifecycleRationale:
-  zh-CN: 已覆盖 WC、React、Vue 3、Vue 2 运行时与类型检查证据；真实浏览器、辅助技术与家族视觉投影验收仍为独立未决项，故保持 draft。
-  en: Covers Web Component, React, Vue 3, and Vue 2 runtime integration plus contract type checks; native browser, assistive-technology, and family visual projections remain separate open acceptance gates, so this entity stays draft.
+  zh-CN: 已有 Web Component、React、Vue 3 和 Vue 2 的运行时与类型契约测试。原生 Chromium 已验证分组和活动项的受控与非受控行为。跨浏览器、辅助技术与家族视觉验收仍待完成，故保持 draft。
+  en: Runtime and type tests cover Web Component, React, Vue 3, and Vue 2. Native Chromium verifies grouping and controlled and uncontrolled active item behavior. Cross-browser, assistive technology, and family visual acceptance remain open, so this entity stays draft.
 summary: Verifies Base Command scoped accessible grouping, filter-driven group visibility, nested isolation, and controlled/uncontrolled activeValue ownership.
 cases:
   - id: T-BASE-COMMAND-0001-CASE-GROUPING
@@ -59,6 +59,16 @@ implementations:
     consumesCases:
       - T-BASE-COMMAND-0001-CASE-GROUPING
       - T-BASE-COMMAND-0001-CASE-CONTROLLED-ACTIVE
+  - id: command-native-chromium
+    kind: adapter-test
+    status: passing
+    path: packages/web-conformance/test/command-context-menu.browser.test.ts
+    required: false
+    consumesCases:
+      - T-BASE-COMMAND-0001-CASE-GROUPING
+      - T-BASE-COMMAND-0001-CASE-CONTROLLED-ACTIVE
+    notes:
+      - Native Chromium with the Web Component adapter (Shadcn and Brutalist families). Does not verify assistive technology or non-Chromium browsers.
   - id: command-native-browser-at
     kind: adapter-test
     status: missing
