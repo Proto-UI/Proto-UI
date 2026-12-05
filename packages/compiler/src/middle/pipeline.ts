@@ -149,6 +149,7 @@ export function lower(
     };
     const signals = new Map(body.signals.map((signal) => [signal.id, signal.type]));
     const operands: EffectOperands = {
+      partParams: (id) => body.anatomy!.edges.find((edge) => edge.id === id)!.params,
       signal: (id) => signals.get(id)!,
       taskParams: (id) => byId.get(id)!.params,
     };

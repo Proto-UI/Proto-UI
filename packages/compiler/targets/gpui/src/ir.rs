@@ -201,6 +201,8 @@ impl<'de> Deserialize<'de> for Type {
 #[derive(Deserialize)]
 #[serde(remote = "Self", tag = "kind", rename_all = "lowercase", deny_unknown_fields)]
 pub enum Data {
+    Part { family: String, role: String, source: Source },
+    Parts { family: String, role: String, source: Source },
     Presence { value: Type, source: Source },
     Record { fields: Vec<DataField>, source: Source },
     #[serde(rename = "text-literal")] TextLiteral { value: String, source: Source },
@@ -280,6 +282,7 @@ pub enum Op { Add, Multiply, Equal, Concat }
 #[derive(Deserialize)]
 #[serde(remote = "Self", tag = "kind", rename_all = "lowercase", deny_unknown_fields)]
 pub enum Value {
+    #[serde(rename = "part-read")] PartRead { edge: String, args: Vec<Value> },
     Bool { value: bool },
     Number { bits: String },
     Text { value: String },
@@ -305,6 +308,7 @@ pub enum Value {
 #[derive(Deserialize)]
 #[serde(remote = "Self", tag = "kind", rename_all = "lowercase", deny_unknown_fields)]
 pub enum Instruction {
+    #[serde(rename = "part-effect")] PartEffect { edge: String, args: Vec<Value>, source: Source },
     Let { binding: Binding, value: Value, source: Source },
     Write { target: String, value: Value, source: Source },
     Emit { target: String, value: Value, source: Source },
@@ -466,6 +470,8 @@ pub enum View {
         disabled: Option<String>,
         #[serde(default, deserialize_with = "present")]
         activate: Option<String>,
+        #[serde(default, rename = "tabIndex", deserialize_with = "present")]
+        tab_index: Option<String>,
     },
 }
 
@@ -495,6 +501,28 @@ pub struct Extern {
     pub lifetime: String, #[serde(rename = "async")] pub asynchronous: bool, pub targets: Vec<String>,
 }
 
+#[derive(Deserialize)] #[serde(remote = "Self", rename_all = "camelCase", deny_unknown_fields)]
+pub struct Family { pub id: String, pub debug_name: String, pub roles: Vec<Role>, pub source: Source }
+#[derive(Deserialize)] #[serde(remote = "Self", rename_all = "camelCase", deny_unknown_fields)]
+pub struct Role { pub name: String, pub states: Vec<DataField>, pub actions: Vec<PartAction>, pub focus_self: bool, pub source: Source }
+#[derive(Deserialize)] #[serde(remote = "Self", deny_unknown_fields)]
+pub struct PartAction { pub name: String, pub params: Vec<Type>, pub source: Source }
+#[derive(Deserialize)] #[serde(remote = "Self", deny_unknown_fields)]
+pub struct Anatomy { pub claims: Vec<Claim>, pub subscriptions: Vec<Subscription>, pub edges: Vec<PartEdge> }
+#[derive(Deserialize)] #[serde(remote = "Self", deny_unknown_fields)]
+pub struct Claim { pub family: String, pub role: String, pub source: Source }
+#[derive(Deserialize)] #[serde(remote = "Self", deny_unknown_fields)]
+pub struct Subscription { pub family: String, pub role: String, #[serde(rename = "fn")] pub function: String, pub source: Source }
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)] #[serde(remote = "Self", rename_all = "camelCase")]
+pub enum PartOp { PartsOf, IndexOfSelf, At, Length, Where, IndexOfState, Get, Call, FocusSelf }
+#[derive(Deserialize)] #[serde(remote = "Self", deny_unknown_fields)]
+pub struct PartEdge {
+    pub id: String, pub op: PartOp, pub family: String, pub role: String, pub params: Vec<Type>, pub result: Type, pub source: Source,
+    #[serde(default, deserialize_with = "present")] pub member: Option<String>,
+}
+object_only!(Family, Role, PartAction, Anatomy, Claim, Subscription, PartEdge);
+string_only!(PartOp);
+
 // Flattening through a generic JSON map would lose duplicate-field diagnostics.
 // Both legal record shapes use the same strict, map-only wire decoder.
 macro_rules! component_record {
@@ -510,6 +538,7 @@ macro_rules! component_record {
             pub controlled: Option<Vec<Controlled>>,
             #[serde(default, deserialize_with = "present")] pub connections: Option<Vec<EventConnection>>,
             #[serde(default, deserialize_with = "present")] pub traits: Option<PortableTraits>,
+            #[serde(default, deserialize_with = "present")] pub anatomy: Option<Anatomy>,
             #[serde(default, deserialize_with = "present")] pub rules: Option<Vec<StyleRule>>,
             pub behaviors: Vec<Behavior>, pub projections: Vec<Named>, pub actions: Vec<Named>,
             pub consumes: Vec<Consume>, pub provides: Vec<Provide>, pub view: View,
@@ -520,16 +549,16 @@ macro_rules! component_record {
     };
 }
 component_record!(Component {});
-component_record!(RootFields { pub version: u32, pub types: Vec<Data>, pub keys: Vec<Key>, pub externs: Vec<Extern>, pub components: Vec<Component>, });
+component_record!(RootFields { #[serde(default)] pub families: Vec<Family>, pub version: u32, pub types: Vec<Data>, pub keys: Vec<Key>, pub externs: Vec<Extern>, pub components: Vec<Component>, });
 
-pub struct Unit { pub version: u32, pub types: Vec<Data>, pub keys: Vec<Key>, pub externs: Vec<Extern>, pub bodies: Vec<Component> }
+pub struct Unit { pub families: Vec<Family>, pub version: u32, pub types: Vec<Data>, pub keys: Vec<Key>, pub externs: Vec<Extern>, pub bodies: Vec<Component> }
 impl<'de> Deserialize<'de> for Unit {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let RootFields { version, types, keys, externs, components, id, name, prototype_name, source, props, fields, signals, controlled, behaviors, projections, actions, consumes, provides, tasks, created, unmounted, observers, connections, traits, rules, view } = <RootFields as Deserialize>::deserialize(d)?;
+        let RootFields { families, version, types, keys, externs, components, id, name, prototype_name, source, props, fields, signals, controlled, behaviors, projections, actions, consumes, provides, tasks, created, unmounted, observers, connections, traits, anatomy, rules, view } = <RootFields as Deserialize>::deserialize(d)?;
         let mut bodies = Vec::with_capacity(components.len() + 1);
-        bodies.push(Component { id, name, prototype_name, source, props, fields, signals, controlled, behaviors, projections, actions, consumes, provides, tasks, created, unmounted, observers, connections, traits, rules, view });
+        bodies.push(Component { id, name, prototype_name, source, props, fields, signals, controlled, behaviors, projections, actions, consumes, provides, tasks, created, unmounted, observers, connections, traits, anatomy, rules, view });
         bodies.extend(components);
-        Ok(Self { version, types, keys, externs, bodies })
+        Ok(Self { families, version, types, keys, externs, bodies })
     }
 }
 

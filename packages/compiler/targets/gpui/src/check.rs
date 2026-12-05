@@ -1,4 +1,5 @@
 use crate::ir::*;
+mod anatomy;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 pub type Result<T, E = String> = std::result::Result<T, E>;
@@ -137,13 +138,16 @@ fn postorder(roots: impl IntoIterator<Item = usize>, edges: &[Vec<usize>]) -> Wa
 impl<'a> Links<'a> {
     pub fn new(unit: &'a Unit) -> Result<Self> {
         if unit.version != 5 { return Err(error(&unit.bodies[0].source, "expected ComponentIR version 5")); }
+        let families = anatomy::families(unit)?;
+        for body in &unit.bodies { anatomy::validate(unit, &families, body)?; }
         // Record fields and tagged cases both have exact string names local to their type.
         let mut members: Vec<HashMap<&str, usize>> = Vec::with_capacity(unit.types.len());
         for (i, data) in unit.types.iter().enumerate() {
             let mut by_name = HashMap::new();
             match data {
+                Data::Part { family, role, source: at } | Data::Parts { family, role, source: at } => { anatomy::role(&families, family, role, at)?; }
                 Data::TextLiteral { source: at, .. } => source(at)?,
-                Data::Presence { value, source: at } => { source(at)?; type_bound(*value, i, at)?; }
+                Data::Presence { value, source: at } => { source(at)?; type_bound(*value, i, at)?; anatomy::storable(unit, *value, at)?; }
                 Data::Tagged { discriminant, cases, source: at } => {
                     source(at)?;
                     if cases.is_empty() { return Err(error(at, format_args!("data:{i} requires at least one tagged case"))); }
@@ -166,6 +170,7 @@ impl<'a> Links<'a> {
                     for (j, field) in fields.iter().enumerate() {
                         source(&field.source)?;
                         type_bound(field.ty, i, &field.source)?;
+                        anatomy::storable(unit, field.ty, &field.source)?;
                         // Record keys are strings. Exact public Rust spelling is
                         // checked separately from record identity and uniqueness.
                         if by_name.insert(field.name.as_str(), j).is_some() {
@@ -179,6 +184,7 @@ impl<'a> Links<'a> {
         let mut externs = HashMap::with_capacity(unit.externs.len());
         for (i, external) in unit.externs.iter().enumerate() {
             let at = &external.binding.source;
+            for p in std::iter::once(&external.binding).chain(&external.params) { anatomy::storable(unit, p.ty, &p.source)?; }
             binding(&external.binding, unit.types.len())?;
             insert(&mut externs, &external.binding.id, i, at, "extern")?;
             if external.name.is_empty() { return Err(error(at, "an extern needs a registration name")); }
@@ -203,6 +209,7 @@ impl<'a> Links<'a> {
         let mut exports = HashSet::new();
         for (i, k) in unit.keys.iter().enumerate() {
             binding(&k.binding, unit.types.len())?;
+            anatomy::storable(unit, k.binding.ty, &k.binding.source)?;
             insert(&mut keys, &k.binding.id, i, &k.binding.source, "nominal key")?;
             if let Some(n) = &k.export_name {
                 if n.is_empty() || !exports.insert(n) { return Err(error(&k.binding.source, format_args!("empty or duplicate export {n:?}"))); }
@@ -423,6 +430,9 @@ impl<'a> Checked<'a> {
             missing.get_or_insert((&prop.binding.id, &prop.binding.source, "enum input"));
         }
         missing = checked.view(&ir.view)?.or(missing);
+        if let Some(claim) = ir.anatomy.as_ref().and_then(|a| a.claims.first()) {
+            missing = Some((&claim.family, &claim.source, "anatomy role claim"));
+        }
         if let Some((binding, at, capability)) = missing {
             return Err(serde_json::json!({ "code": "host-lowering", "category": "backend-missing", "bindings": [&ir.id, binding],
                 "source": { "file": at.file, "start": at.start, "end": at.end },
@@ -624,7 +634,7 @@ impl<'a> Checked<'a> {
                     source(at)?;
                     self.derived.insert(self.endpoint(value, Phase::Pure, Some(Type::Text), true, at)?);
                 }
-                View::Element { tag, source: at, style, disabled, activate, children } => {
+                View::Element { tag, source: at, style, disabled, activate, children, tab_index } => {
                     source(at)?;
                     if *tag != Tag::Button && (disabled.is_some() || activate.is_some()) {
                         return Err(format!("{at}: backend-missing [interactive-text]: non-button press or disabled lowering is unavailable"));
@@ -632,6 +642,10 @@ impl<'a> Checked<'a> {
                     self.has_styles |= style.is_some();
                     for (id, ty) in [(style, Type::Tokens), (disabled, Type::Bool)] {
                         if let Some(id) = id { self.derived.insert(self.endpoint(id, Phase::Pure, Some(ty), true, at)?); }
+                    }
+                    if let Some(id) = tab_index {
+                        let f = self.endpoint(id, Phase::Pure, Some(Type::Number), true, at)?;
+                        missing.get_or_insert((id, &self.ir.behaviors[f].binding.source, "tabIndex"));
                     }
                     if let Some(id) = activate { self.actions.insert(self.endpoint(id, Phase::Action, Some(Type::Unit), true, at)?); }
                     nodes.extend(children.iter().rev().map(|child| (child, false)));

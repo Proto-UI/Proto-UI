@@ -16,6 +16,7 @@ export function publicParameters(
 
 export function hasInputs(program: TsProgram): boolean {
   return (
+    !!program.ir.anatomy ||
     !!program.ir.traits?.trigger ||
     !!program.ir.traits?.controlLabel ||
     program.ir.props.length + program.ir.signals.length + program.ir.projections.length > 0

@@ -16,7 +16,12 @@ import {
 } from './component-syntax.ts';
 import type { SourceContext } from './source.ts';
 
-type Factory = 'defineAsHook' | 'definePrototype' | 'createContextKey' | 'declareExtern';
+type Factory =
+  | 'defineAsHook'
+  | 'definePrototype'
+  | 'createContextKey'
+  | 'createAnatomyFamily'
+  | 'declareExtern';
 export interface Allocation {
   readonly kind: Factory;
   readonly call: ts.CallExpression;
@@ -59,6 +64,7 @@ function isAllocation(value: Known): value is Allocation {
     value?.kind === 'definePrototype' ||
     value?.kind === 'defineAsHook' ||
     value?.kind === 'createContextKey' ||
+    value?.kind === 'createAnatomyFamily' ||
     value?.kind === 'declareExtern'
   );
 }
@@ -365,12 +371,24 @@ export function checkModuleClosure(
     if (ts.isCallExpression(node)) {
       const callee = value(node.expression, frame);
       const factory = (
-        ['definePrototype', 'defineAsHook', 'createContextKey', 'declareExtern', 'tw'] as const
+        [
+          'definePrototype',
+          'defineAsHook',
+          'createContextKey',
+          'createAnatomyFamily',
+          'declareExtern',
+          'tw',
+        ] as const
       ).find((name) => source.intrinsic(node.expression, name));
       if (factory) {
         for (const argument of node.arguments) value(argument, frame);
         if (factory === 'tw') return undefined;
-        if ((factory === 'definePrototype' || factory === 'defineAsHook') && frame.nonconstant) {
+        if (
+          (factory === 'definePrototype' ||
+            factory === 'defineAsHook' ||
+            factory === 'createAnatomyFamily') &&
+          frame.nonconstant
+        ) {
           return source.invalid(
             frame.nonconstant,
             'PUI_FACTORY_ARGUMENT',
@@ -473,6 +491,7 @@ export function checkModuleClosure(
   function requireSite(result: Known, kind: Factory, node: ts.Node): Allocation {
     const role = {
       createContextKey: 'context-key',
+      createAnatomyFamily: 'anatomy-family',
       definePrototype: 'component',
       defineAsHook: 'as-hook',
       declareExtern: 'extern',
@@ -489,7 +508,8 @@ export function checkModuleClosure(
         `producer/${role}-origin`,
         `The ${role} needs a source binding to the resolved authoring ${kind} allocation in this unit.`
       );
-    const specialized = kind === 'definePrototype' || kind === 'defineAsHook';
+    const specialized =
+      kind === 'definePrototype' || kind === 'defineAsHook' || kind === 'createAnatomyFamily';
     const owner = allocationOwner(result.call);
     if (
       !moduleAllocations.has(result) ||

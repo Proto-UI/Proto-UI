@@ -19,6 +19,7 @@ import {
   type ValueType,
   type EventConnection,
 } from '../targets/component-ir.ts';
+import { SourceAnatomy } from './anatomy.ts';
 import { BehaviorProducer } from './behavior.ts';
 import type { Readable, TaskReference } from './behavior-types.ts';
 import {
@@ -49,6 +50,7 @@ import type { SourceLinks } from './links.ts';
 import type { SourceContext } from './source.ts';
 
 const definitionParts = {
+  anatomy: 'AnatomyDefinition',
   props: 'PropsDefinition',
   state: 'StateDefinition',
   expose: 'ExposeDefinition',
@@ -79,6 +81,7 @@ type SetupReference =
   | TaskReference
   | { kind: 'owner'; owner: DefinitionOwner }
   | { kind: 'props'; members: Map<string, SetupReference> }
+  | { kind: 'unsubscribe-parts'; cancel: () => void }
   | { kind: 'focus-command' }
   | { kind: 'function'; fn: SourceFunction }
   | { kind: 'link'; type: LinkedType; origin: ts.Expression };
@@ -108,6 +111,7 @@ class ComponentProducer {
   private readonly source: SourceContext;
   private readonly links: SourceLinks;
   private readonly behaviors: BehaviorProducer;
+  private readonly anatomy: SourceAnatomy;
   private scope: ReturnType<typeof setupScope>;
   private readonly traits: { -readonly [K in keyof PortableTraits]: PortableTraits[K] } = {};
   private readonly rules: StyleRule[] = [];
@@ -213,10 +217,19 @@ class ComponentProducer {
         return source.intrinsic(expression, exportedName);
       },
     };
+    this.anatomy = new SourceAnatomy(this.source, (node) =>
+      links.resolveFamily(this.linkOrigin(node, 'AnatomyFamily'), (id) => this.frameLink(id))
+    );
     this.behaviors = new BehaviorProducer(
       this.source,
       (expression) => {
         const ref = this.reference(expression);
+        if (ref?.kind === 'unsubscribe-parts')
+          return this.source.invalid(
+            expression,
+            'PUI_ANATOMY_PHASE',
+            'Cancel a parts subscription only during setup.'
+          );
         if (ref && 'binding' in ref && ref.kind !== 'action') return ref;
         return undefined;
       },
@@ -225,7 +238,8 @@ class ComponentProducer {
           node,
           (identifier) => origin?.(identifier) ?? this.frameLink(identifier)
         ),
-      (fn) => this.scope.frames.has(fn as SourceFunction)
+      (fn) => this.scope.frames.has(fn as SourceFunction),
+      this.anatomy
     );
   }
 
@@ -311,6 +325,11 @@ class ComponentProducer {
       id,
       name: publicName,
       prototypeName,
+      ...(this.anatomy.claims.length ||
+      this.anatomy.subscriptions.length ||
+      this.anatomy.edges.length
+        ? { anatomy: this.anatomy.declaration() }
+        : {}),
       source: source.span(call),
       ...(Object.keys(this.traits).length && { traits: this.traits }),
       ...(this.rules.length && { rules: this.rules }),
@@ -646,6 +665,12 @@ class ComponentProducer {
     local?: ts.BindingName
   ): SetupReference | null | undefined {
     const source = this.source;
+    const unsubscribe = this.reference(call.expression);
+    if (unsubscribe?.kind === 'unsubscribe-parts') {
+      argumentsIn(source, call, 0, 0, 'unsubscribe-parts');
+      unsubscribe.cancel();
+      return null;
+    }
     if (linkedType(source, call.expression) === 'AsHook') return this.asHook(call);
     for (const trait of ['asFocusable', 'asAccessible', 'asTrigger', 'asControlLabel'] as const) {
       if (source.intrinsic(call.expression, trait)) return this.trait(call, trait);
@@ -700,6 +725,46 @@ class ComponentProducer {
       );
     }
     switch (owner.owner) {
+      case 'AnatomyDefinition': {
+        if (member.key === 'claim') {
+          argumentsIn(source, call, 2, 2, 'anatomy-claim');
+          const role = objectMembers(source, call.arguments[1]!, 'anatomy-claim', ['role']).get(
+            'role'
+          );
+          if (!role) return source.invalid(call, 'PUI_ANATOMY_ROLE', 'Claim a declared role.');
+          this.anatomy.claims.push({
+            ...this.anatomy.role(call.arguments[0]!, memberValue(source, role, 'anatomy-role')),
+            source: source.span(call),
+          });
+          return null;
+        }
+        if (member.key === 'subscribeParts') {
+          argumentsIn(source, call, 3, 3, 'anatomy-subscription');
+          const target = this.anatomy.role(call.arguments[0]!, call.arguments[1]!);
+          const callback = call.arguments[2]!;
+          const fn = this.functionValue(callback);
+          let entry: string;
+          if (fn) {
+            const binding = source.binding(call, 'parts-subscription', 'onPartsChanged', 'unit');
+            const params =
+              fn.parameters.length > 1
+                ? [source.data.part('parts', target.family, target.role, callback)]
+                : [];
+            this.deferCallback(() => this.behaviors.callback(binding, 'action', fn, true, params));
+            entry = binding.id;
+          } else entry = this.callbackAction(callback, true);
+          const sub = { ...target, fn: entry, source: source.span(call) };
+          this.anatomy.subscriptions.push(sub);
+          return {
+            kind: 'unsubscribe-parts',
+            cancel: () => {
+              const i = this.anatomy.subscriptions.indexOf(sub);
+              if (i >= 0) this.anatomy.subscriptions.splice(i, 1);
+            },
+          };
+        }
+        break;
+      }
       case 'Accessible':
         return this.accessible(call, member.key);
       case 'ControlLabel':
