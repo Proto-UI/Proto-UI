@@ -1,6 +1,7 @@
-import type { AsyncTabPanelHandle, LoadTabResult } from './AsyncTabPanel';
+import type { AsyncTabPanelProjection, LoadTabResult } from './AsyncTabPanel';
 
-type PanelObservation = Pick<AsyncTabPanelHandle, 'panel' | 'label'>;
+// Every host exports the panel's projection: what a handle or element reads.
+type PanelObservation = AsyncTabPanelProjection;
 type RequestPlan = { kind: 'fetch'; path: string; cancellable: boolean }
   | { kind: 'ready'; selected: string; value: LoadTabResult };
 interface Attempt {
