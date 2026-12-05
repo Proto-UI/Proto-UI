@@ -4,7 +4,7 @@ Proto UI built-in author-facing hooks.
 
 ## Purpose
 
-Provides the built-in `as-*` hook DSL used by prototypes, while keeping runtime bridge mechanics out of `@proto.ui/core`.
+Provides the built-in `as-*` hook DSL used by prototypes, keeping runtime bridge mechanics out of `@proto.ui/core`.
 
 ## Package Role
 
@@ -22,36 +22,9 @@ Author-facing hook package for accessibility semantics, focus, overlay, trigger,
 npm install @proto.ui/hooks@0.3.0-rc.2
 ```
 
-## Internal Structure
-
-- `src/index.ts`
-- `src/as-*.ts` (public hook entrypoints)
-- `src/collection/`
-- `src/privileged.ts` (privileged runtime bridges)
-
-## Authoring Constraints
-
-- Public author-facing hooks should prefer `def` / `run` public handles and should not depend on internal module ports unless the hook is explicitly privileged infrastructure.
-- Runtime reads should target runtime-safe public APIs. Do not assume callback-only execution when the operation is a readonly query.
-- Hook behavior must not rely on host thread scheduling details such as `queueMicrotask()` to stay correct.
-- Hook behavior must not depend on event propagation phase semantics such as bubbling or capturing order.
-- Reading normalized event data like `key` is allowed. Reading host-specific event target internals should be avoided unless the hook contract explicitly documents that dependency.
-
-## Related Internal Packages
-
-- `@proto.ui/core`
-- `@proto.ui/module-anatomy`
-- `@proto.ui/module-collection`
-- `@proto.ui/module-table-structure`
-- `@proto.ui/types`
-
-## License
-
-MIT
-
 ## Accessibility semantics (0.3)
 
-`asAccessible()` returns the current instance's `AccessibleHandle` (exported by `@proto.ui/core`). Repeated calls during setup return the same handle without resetting declarations. All declaration methods are setup-only, even on a saved handle; runtime values follow bound State handles. Scalar fields and same-key bindings use the final setup declaration; tree patches merge by field.
+`asAccessible()` returns the current instance's `AccessibleHandle` (exported by `@proto.ui/core`). Declaration methods are setup-only and runtime values bind to State handles:
 
 ```ts
 import { asAccessible } from '@proto.ui/hooks';
@@ -62,8 +35,28 @@ accessible.role('button');
 accessible.nameFromContent();
 ```
 
-This declares host-projectable semantics; it does not install keyboard handling, focus movement, or guarantee complete accessibility. State and interaction owners remain unchanged. The handle has no dispose, generic runtime mutation, arbitrary host target, or public internal-relation port.
+In 0.3, `asAccessible()` replaces the older `def.a11y` surface directly. A setup cannot register both an authored hook and a built-in privileged hook under the same name.
 
-0.3 replaces `def.a11y` and `A11yDefAPI` directly, without compatibility aliases. 0.2 release history is unchanged; this migration is not backported.
+## Authoring Constraints
 
-A setup cannot register both an authored and a privileged hook under the same name. Runtime rejects that collision explicitly before reusing a handle or skipping setup; rename the authored hook when its name conflicts with a built-in.
+- Public author-facing hooks should prefer `def` / `run` public handles rather than internal module ports unless the hook is privileged infrastructure.
+- Hook behavior must not depend on microtask scheduling or DOM event bubbling/capturing order.
+- Consume normalized event data rather than host-specific event target internals.
+
+## Internal Structure
+
+- `src/index.ts`
+- `src/as-*.ts` (public hook entrypoints)
+- `src/collection/`
+- `src/privileged.ts` (privileged runtime bridges)
+
+## Related Internal Packages
+
+- `@proto.ui/core`
+- `@proto.ui/module-collection`
+- `@proto.ui/module-table-structure`
+- `@proto.ui/types`
+
+## License
+
+MIT

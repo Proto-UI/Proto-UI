@@ -26,7 +26,7 @@ Prototype 负责可移植行为和语义身份，Adapter 负责将它翻译到�
 Prototype protocol -> Compiler -> Host component code
 ```
 
-`0.3.0-rc.1` 的接入路线基于 Adapter。旧的私有编译器已经退役。0.4 编译器生成的 Badge、Toggle 和 Tabs 用例已在 React 和 GPUI 宿主中运行。Vue 2、Vue 3 和 Web Components 的后端已部分实现，可生成同步 action segment。
+`0.3.0-rc.1` 的接入路线基于 Adapter。旧的私有编译器已经退役。0.4 编译器已可将共享原型编译为 React、Vue 3、Vue 2、Web Components 与 GPUI 目标源码。
 
 ## 快速上手
 
@@ -87,7 +87,8 @@ Proto UI 以 [`spec/**`](spec/) 下的版本化实体作为机器治理的真理
 - [`packages/modules/`](packages/modules/)：可复用语义 Module。
 - [`packages/adapters/`](packages/adapters/)：React、Vue 3、Vue 2、Web Component 及共享 Adapter 实现。Vue 2 属于 0.3 发行线（`0.3.0-rc.1` 及后续版本）。
 - [`packages/prototypes/`](packages/prototypes/)：Base、Shadcn、Brutalist 与 Lucide library，以及单独标记的实验家族。
-- [`packages/compiler/`](packages/compiler/README.md)：私有编译器可用性边界；新合同与工作顺序见 [`internal/compiler/`](internal/compiler/README.md)。
+- [`packages/compiler/`](packages/compiler/README.md)：0.4 源码编译器前端、IR 与目标后端；设计说明见 [`internal/compiler/`](internal/compiler/README.md)。
+- [`packages/app/`](internal/app/README.md)：`pui` 应用层工具链，负责多目标构建、watch 与项目脚手架。
 - [`packages/cli/`](packages/cli/)：项目初始化、facade 生成与样式工具。
 - [`apps/www/`](apps/www/)：公开文档与 Demo。
 - [`apps/workspace/`](apps/workspace/)：内部 spec workspace UI。
@@ -114,7 +115,7 @@ corepack pnpm@10.32.1 test
 
 仓库开发遵循 [0.3 交付计划](internal/governance/release-0.3-plan.md)和[保留原始来源的交付清单](internal/governance/release-0.3-list.md)。承诺家族为 Base、Shadcn、Brutalist 与 Lucide，以及交付它们所需的官网、CLI 和共享实现。其他家族保持 WIP / Experimental；日期、依赖和验收边界以该计划为准。
 
-当前工作区在 [draft `V-PROTO-UI-0012`](spec/versions/V-PROTO-UI-0012.yaml) 下准备 `0.3.0` 与 `0.3.0-rc.1` 候选；这不证明最终 0.3.0 稳定版已发布。私有 Compiler 和原生宿主开发分别记录各自的实现范围与证据边界。
+当前工作区正在准备 `0.3.0` 发行线，npm `next` 渠道提供 `0.3.0-rc.1` 候选版本。编译器重建与原生宿主开发分别按各自的范围推进。
 
 [`internal/records/**`](internal/records/) 下的相关日期记录解释工程历史与未完成工作。发行承诺来自受治理的计划，稳定保证来自适用的 spec 实体与发布证据。
 
