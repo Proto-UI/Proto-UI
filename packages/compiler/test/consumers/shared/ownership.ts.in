@@ -1,0 +1,31 @@
+import type { ActionDispatch } from '@proto.ui/compiler/support/actions';
+
+export type Inputs = { active?: boolean; disabled?: boolean; fixed?: boolean };
+type Handle = {
+  readonly active: boolean;
+  readonly pressed: boolean;
+  readonly left: number;
+  readonly right: number;
+  activate(): ActionDispatch;
+  discard(): ActionDispatch;
+  publish(value: number): ActionDispatch;
+};
+export const app = document.querySelector<HTMLElement>('#app')!;
+const events: unknown[] = [];
+let handle: Handle;
+export const listeners = {
+  onRequest(value: boolean) { events.push(['request', value, handle.active]); },
+  onEntry(value: string) { events.push(value); window.ownership.onEntry?.(value); },
+  onSample(value: { left: number; right: number }) { events.push([value.left, value.right]); },
+};
+export function mounted(owner: Handle, update: (props: Inputs) => void | Promise<void>,
+  setLevel: (value: number) => void | Promise<void>, dispose: () => void, show?: (visible: boolean) => void | Promise<void>) {
+  handle = owner;
+  window.ownership = { handle, events, update, setLevel, dispose, show };
+}
+declare global {
+  interface Window {
+    ownership: { handle: Handle; events: unknown[]; update: (props: Inputs) => void | Promise<void>;
+      setLevel(value: number): void | Promise<void>; dispose(): void; show?: (visible: boolean) => void | Promise<void>; onEntry?: (value: string) => void };
+  }
+}

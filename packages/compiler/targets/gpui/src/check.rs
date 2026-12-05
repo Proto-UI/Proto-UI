@@ -282,7 +282,7 @@ impl<'a> Checked<'a> {
         }
         for (i, prop) in ir.props.iter().enumerate() {
             let b = &prop.binding;
-            if prop.control_mode.is_some() && checked.payload(b.ty).is_none() { return Err(error(&b.source, format_args!("fixed-instance input {:?} requires a presence type", b.id))); }
+            if prop.control_mode.is_some() && checked.payload(b.ty).is_none() { return Err(error(&b.source, format_args!("controlled input {:?} requires a presence type", b.id))); }
             if let Some(v) = &prop.default {
                 let actual = literal_type(v, &b.source)?.ok_or_else(|| error(&b.source, "an input default must be a literal"))?;
                 expect(actual, b.ty, &b.source, "input default")?;
@@ -296,6 +296,7 @@ impl<'a> Checked<'a> {
             if pairs.is_empty() { return Err(error(&ir.source, "omit controlled when a component has none")); }
             let mut paired_props = HashSet::with_capacity(pairs.len());
             let mut paired_signals = HashSet::with_capacity(pairs.len());
+            let mut paired_states = HashSet::new();
             for pair in pairs {
                 source(&pair.source)?;
                 let Place::Prop(p) = lookup(&checked.places, &pair.prop, &pair.source, "controlled prop")? else {
@@ -304,6 +305,13 @@ impl<'a> Checked<'a> {
                 let Some(value_ty) = checked.payload(ir.props[p].binding.ty) else {
                     return Err(error(&pair.source, format_args!("controlled prop {:?} requires an optional presence type", pair.prop)));
                 };
+                if let Some(local) = &pair.local {
+                    let Place::Field(i) = lookup(&checked.places, local, &pair.source, "controlled state")? else { return Err(error(&pair.source, "controlled binding requires state")); };
+                    if !matches!(ir.props[p].control_mode, Some(ControlMode::Dynamic)) || ir.fields[i].kind != FieldKind::State || !paired_states.insert(i) {
+                        return Err(error(&pair.source, "a dynamic input requires its own local state"));
+                    }
+                    expect(ir.fields[i].binding.ty, value_ty, &pair.source, "controlled local state")?;
+                }
                 let s = lookup(&checked.signals, &pair.signal, &pair.source, "controlled signal")?;
                 expect(ir.signals[s].ty, value_ty, &pair.source, "controlled signal payload")?;
                 if !paired_props.insert(p) { return Err(error(&pair.source, format_args!("duplicate controlled prop {:?}", pair.prop))); }
@@ -357,6 +365,32 @@ impl<'a> Checked<'a> {
                 return Err(error(&action.binding.source, format_args!("created behavior {created:?} must be an action with zero arguments")));
             }
             checked.actions.insert(f);
+        }
+        let mut missing = None;
+        if let Some(cleanups) = &ir.unmounted {
+            if cleanups.is_empty() { return Err(error(&ir.source, "omit empty unmounted")); }
+            for id in cleanups {
+                let i = checked.endpoint(id, Phase::Action, Some(Type::Unit), true, &ir.source)?;
+                missing = Some((id.as_str(), &ir.behaviors[i].binding.source, "view-epoch cleanup"));
+            }
+        }
+        if let Some(observers) = &ir.observers {
+            if observers.is_empty() { return Err(error(&ir.source, "omit empty observers")); }
+            for observer in observers {
+                source(&observer.source)?;
+                checked.endpoint(&observer.function, Phase::Action, Some(Type::Unit), true, &observer.source)?;
+                if observer.watched.is_empty() { return Err(error(&observer.source, "an observer needs a watched value")); }
+                for read in &observer.watched { checked.endpoint(read, Phase::Pure, None, true, &observer.source)?; }
+                missing = Some((observer.function.as_str(), &observer.source, "change observer"));
+            }
+        }
+        if let Some(p) = ir.props.iter().find(|p| matches!(p.control_mode, Some(ControlMode::Dynamic))) {
+            missing = Some((p.binding.id.as_str(), &p.binding.source, "dynamic controlled input"));
+        }
+        if let Some((binding, at, capability)) = missing {
+            return Err(serde_json::json!({ "code": "host-lowering", "category": "backend-missing", "bindings": [&ir.id, binding],
+                "source": { "file": at.file, "start": at.start, "end": at.end },
+                "message": format!("GPUI requires a native realization for {capability}.") }).to_string());
         }
         checked.view(&ir.view)?;
         // A blocked entry can invoke a resolved entry as an ordinary helper. Emit its

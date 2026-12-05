@@ -18,7 +18,13 @@ import {
 import { invoke, type Environment } from './behavior.ts';
 import type { TsProgram } from './program.ts';
 
-export const INPUT_SUPPORT = ['bindInputView', 'bindPress', 'keyFacts', 'pointerFacts'];
+export const INPUT_SUPPORT = [
+  'bindInputView',
+  'bindViewEpoch',
+  'bindPress',
+  'keyFacts',
+  'pointerFacts',
+];
 
 function composesChild(view: ElementView): boolean {
   return view.children.some(
@@ -48,7 +54,8 @@ export function inputView(
   program: TsProgram,
   env: Environment,
   dispatch: InputDispatch,
-  readInputs: ts.Expression
+  readInputs: ts.Expression,
+  cleanupEntry = (fn: string, scheduler: ts.Expression) => dispatch(fn, [scheduler])
 ): ts.Expression {
   const names = program.names.scope();
   const root = id(names.take('root'));
@@ -153,8 +160,15 @@ export function inputView(
       )
     );
   }
+  const cleanup = program.ir.unmounted?.map((fn) =>
+    cleanupEntry(fn, program.use('dispatchViewCleanup'))
+  );
+  const attach = arrow([param(root.text), param(signal.text)], block(bind));
+  if (!cleanup?.length) return call(program.use('bindInputView'), attach);
+  const report = program.use(cleanup.length === 1 ? 'observeCallback' : 'observeNativeActions');
   return call(
-    program.use('bindInputView'),
-    arrow([param(root.text), param(signal.text)], block(bind))
+    program.use('bindViewEpoch'),
+    bind.length ? attach : id('undefined'),
+    arrow([], call(report, ...cleanup))
   );
 }

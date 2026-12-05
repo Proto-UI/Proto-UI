@@ -17,6 +17,7 @@ import {
   str,
   typeRef,
 } from './ast.ts';
+import { committedView, observePublication, observationsReadInputs } from './observers.ts';
 import { emitBehavior } from './block-behavior.ts';
 import type { FunctionPlan, TsProgram } from './program.ts';
 import type { FieldWrite, SegmentHost } from './segments.ts';
@@ -46,12 +47,7 @@ export function nativeTaskCovers(
 }
 
 function taskFields(program: TsProgram, task: FunctionPlan) {
-  const writes = new Set<string>();
-  for (const block of task.blocks) {
-    for (const operation of block.instructions) {
-      if (operation.kind === 'write') writes.add(operation.target);
-    }
-  }
+  const writes = task.writtenFields;
   const fields = new Set([...task.captures].filter((id) => program.fields.has(id)));
   for (const id of writes) fields.add(id);
   const contexts = [...task.captures].filter((id) => program.contexts.has(id));
@@ -168,19 +164,28 @@ export function nativeTaskGroups(
       const changed = f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, same);
       return [f.createIfStatement(changed, block(host.write(field, value)))];
     };
+    const committed = committedView(program, host);
     const body = [
       constDecl('$view', object(view)),
       f.createExpressionStatement(call(id('$body'), id('$view'))),
-      ...(host.publish
-        ? host.publish(pending, single, program.names.scope())
-        : pending.flatMap(single)),
+      ...observePublication(
+        program,
+        [...writes],
+        committed,
+        committed,
+        host.publish
+          ? host.publish(pending, single, program.names.scope())
+          : pending.flatMap(single),
+        host.dispatch,
+        program.names.scope()
+      ),
       f.createReturnStatement(call(program.use('finishAction'), lease)),
     ];
     const enter = call(id('$enter'), arrow([param('$body')], block(body)));
     const dispatch = call(
       program.use('dispatchAction'),
       lease,
-      arrow(task.inputs ? [param('$inputs')] : [], enter)
+      arrow(task.inputs || observationsReadInputs(program, writes) ? [param('$inputs')] : [], enter)
     );
     const group = f.createNewExpression(
       program.use('OwnedTaskGroup'),

@@ -1,0 +1,213 @@
+import assert from 'node:assert/strict';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+import { chromium } from 'playwright-core';
+import { authoredSource } from './fixtures/authoring-source.mjs';
+import { bundleInputConsumer, emitters } from './fixtures/input-consumer.mjs';
+
+const source = new URL('./fixtures/authoring-ownership/owner.proto.ts.txt', import.meta.url);
+
+function commits() {
+  const { handle, events } = window.ownership;
+  const publish = (value) => [handle.publish(value).status, events.splice(0)];
+  const first = publish(1);
+  const unchanged = publish(1);
+  const equalShape = publish(2);
+  const failed = handle.discard().status;
+  const afterFailure = [handle.left, handle.right, events.splice(0)];
+  window.ownership.onEntry = (value) => {
+    if (value !== 'first') return;
+    delete window.ownership.onEntry;
+    events.push(handle.publish(0).status);
+  };
+  return { first, unchanged, equalShape, failed, afterFailure, nested: publish(3) };
+}
+
+async function ownership() {
+  const { handle, events, update } = window.ownership;
+  const snap = () => [handle.active, events.splice(0)];
+  const trace = [snap()];
+  handle.activate();
+  trace.push(snap());
+  await update({ active: true });
+  trace.push(snap());
+  await update({ active: false });
+  trace.push(snap());
+  handle.activate();
+  trace.push(snap());
+  await update({ active: undefined });
+  trace.push(snap());
+  handle.activate();
+  trace.push(snap());
+  await update({ active: false });
+  trace.push(snap());
+  await update({});
+  trace.push(snap());
+  handle.activate();
+  trace.push(snap());
+  await update({ fixed: true, active: false });
+  trace.push(snap());
+  await update({ active: false });
+  trace.push(snap());
+  return trace;
+}
+
+async function lifetime(host) {
+  const { handle, events, update, dispose, show } = window.ownership;
+  const button = document.querySelector('button');
+  const press = () => button.dispatchEvent(new PointerEvent('pointerdown'));
+  const trace = [];
+  press();
+  trace.push(handle.pressed);
+  await update({ active: false, disabled: true });
+  trace.push(handle.pressed, events.splice(0));
+  press();
+  if (show) {
+    await show(false);
+    press();
+    trace.push(handle.pressed, events.splice(0));
+    await show(true);
+    press();
+    trace.push(handle.pressed);
+  } else if (host === 'web-components') {
+    const element = button.parentElement;
+    element.remove();
+    document.querySelector('#app').append(element);
+    await Promise.resolve();
+    trace.push(handle.pressed, events.splice(0));
+  }
+  dispose();
+  await Promise.resolve();
+  press();
+  trace.push(events.splice(0), handle.activate().status);
+  return trace;
+}
+
+test('编译的观察动作、动态所有权和视图清理遵循宿主提交边界', async (t) => {
+  const result = authoredSource(source, 'OwnershipButton');
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  const ir = result.component;
+  // 独立 IR 的失败终结符检验真正的回滚，作者源负责其余全部行为。
+  const discard = ir.behaviors.find((fn) => fn.binding.name === 'discard');
+  discard.blocks[0].end = { kind: 'fail', reason: 'discard', source: discard.binding.source };
+  const dir = await mkdtemp(path.join(tmpdir(), 'proto-ownership-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  for (const target of [...Object.keys(emitters), 'react-reference'])
+    await t.test(target, async () => {
+      const reference = target === 'react-reference';
+      const host = reference ? 'react' : target;
+      const content = await bundleInputConsumer(
+        path.join(dir, target),
+        host,
+        ir,
+        host === 'react' ? 'ownership-client.tsx' : 'ownership-client.ts',
+        'shared/ownership.ts',
+        { reference }
+      );
+      const page = await browser.newPage();
+      try {
+        const errors = [];
+        const rejected = [];
+        page.on('pageerror', (error) => errors.push(error.message));
+        page.on('console', (msg) => {
+          if (msg.type() === 'error' && msg.text().includes('same input presence'))
+            rejected.push(msg.text());
+        });
+        await page.setContent('<main id="app"></main>');
+        await page.addScriptTag({ content });
+        assert.deepEqual(await page.evaluate(commits), {
+          first: ['committed', ['first', 'second', [1, 2], 'shape']],
+          unchanged: ['committed', ['first', 'second']],
+          equalShape: ['committed', ['first', 'second', [2, 3]]],
+          failed: 'failed',
+          afterFailure: [2, 3, []],
+          nested: [
+            'committed',
+            ['first', 'queued', 'second', [3, 4], 'first', 'second', [0, 1], 'shape'],
+          ],
+        });
+        assert.deepEqual(await page.evaluate(ownership), [
+          [true, []],
+          [true, [['request', false, true]]],
+          [true, []],
+          [false, ['inactive']],
+          [false, [['request', true, false]]],
+          [false, ['inactive']],
+          [true, [['request', true, true], 'active']],
+          [false, ['inactive']],
+          [false, ['inactive']],
+          [true, [['request', true, true], 'active']],
+          [true, []],
+          [false, ['inactive']],
+        ]);
+        assert.equal(rejected.length, 1);
+        assert.deepEqual(
+          await page.evaluate(async () => {
+            const { events, setLevel } = window.ownership;
+            const trace = [];
+            for (const level of [1, 2, 0]) {
+              await setLevel(level);
+              trace.push(events.splice(0));
+            }
+            return trace;
+          }),
+          [['busy'], [], ['quiet']]
+        );
+        assert.equal(await page.locator('button').innerText(), 'Off');
+        assert.deepEqual(await page.evaluate(lifetime, host), [
+          true,
+          false,
+          ['disabled'],
+          ...(host === 'web-components' ? [true, []] : [false, ['clean', 'after clean'], true]),
+          ['clean', 'after clean'],
+          'disposed',
+        ]);
+        if (host !== 'web-components') {
+          await page.goto('about:blank');
+          await page.setContent('<main id="app"></main>');
+          await page.addScriptTag({ content });
+          assert.deepEqual(
+            await page.evaluate(async (host) => {
+              const { show, dispose, handle, events, update } = window.ownership;
+              await show(false);
+              const retained = [handle.active, handle.pressed];
+              if (host === 'react') {
+                await update({ active: false });
+                await update({});
+                retained.push(handle.active);
+              }
+              dispose();
+              return [retained, events, handle.activate().status];
+            }, host),
+            host === 'react'
+              ? [[true, false, false], ['clean', 'after clean', 'inactive', 'inactive'], 'disposed']
+              : [[true, false], ['clean', 'after clean'], 'disposed']
+          );
+        }
+        await page.goto('about:blank');
+        await page.setContent('<main id="app"></main>');
+        await page.addScriptTag({ content });
+        const reentrantCleanup = await page.evaluate(async () => {
+          const { handle, events, dispose } = window.ownership;
+          document.querySelector('button').dispatchEvent(new PointerEvent('pointerdown'));
+          window.ownership.onEntry = (value) => {
+            if (value === 'first') dispose();
+          };
+          handle.publish(1);
+          await Promise.resolve();
+          return [
+            events.filter((value) => value === 'clean' || value === 'after clean'),
+            handle.activate().status,
+          ];
+        });
+        assert.deepEqual(reentrantCleanup, [['clean', 'after clean'], 'disposed']);
+        assert.deepEqual(errors, []);
+      } finally {
+        await page.close();
+      }
+    });
+});

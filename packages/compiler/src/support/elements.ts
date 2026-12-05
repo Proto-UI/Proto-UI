@@ -13,6 +13,28 @@ export function bindInputView(attach: (root: HTMLElement, signal: AbortSignal) =
   };
 }
 
+/** 带作者清理的视图在解绑后结束旧 epoch。清理可以同步切换根节点。 */
+export function bindViewEpoch(
+  attach: ((root: HTMLElement, signal: AbortSignal) => void) | undefined,
+  cleanup: () => void
+) {
+  let current: Element | null = null;
+  let controller: AbortController | undefined;
+  return (root: Element | null): void => {
+    if (root === current) return;
+    const previous = current;
+    const old = controller;
+    current = root;
+    controller = undefined;
+    old?.abort();
+    if (previous) cleanup();
+    if (root && current === root && attach) {
+      controller = new AbortController();
+      attach(root as HTMLElement, controller.signal);
+    }
+  };
+}
+
 export function pointerFacts(event: PointerEvent) {
   let pointerType: 'mouse' | 'touch' | 'pen' | 'unknown' = 'unknown';
   let pointerButtons: 'none' | 'active' | 'unknown' = 'unknown';
