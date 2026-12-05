@@ -7,7 +7,7 @@ import { produceComponentIR } from './producer/index.ts';
 import { selectExternBindings } from './targets/extern-bindings.ts';
 import { ComponentIRDiagnostic } from './targets/validation/diagnostic.ts';
 
-const usage = `Usage: proto-compiler compile <file> --target TARGET [--project tsconfig.json] [--bindings bindings.json] [--trusted-host-types] [--export name] [--name PublicBinding] [--out file]
+const usage = `Usage: proto-compiler compile <file> --target TARGET [--project tsconfig.json] [--bindings bindings.json] [--trusted-host-types] [--minimum-react VERSION] [--export name] [--name PublicBinding] [--out file]
 
 Generate one component from its selected source export. Output defaults to stdout.
 By default, find the nearest tsconfig.json from the source file's directory upward.
@@ -18,12 +18,22 @@ A react, vue3, vue2 or web-components entry has string fields "module" and "expo
 A gpui entry has a string "path".
 Only the selected target's table is used. Module specifiers are emitted as supplied.
 --trusted-host-types trusts typed TypeScript props while preserving Proto value domains and presence.
+--minimum-react names the earliest React release the react output runs on, such as 19.2.
+  From 19.2 the output leaves out the support for earlier React DOM releases.
 Targets: ${PROTO_TARGETS.join(', ')}
 Exit status: 0 for generated source, 1 for invalid source or a compilation error,
              2 for unavailable compilation, 64 for an invalid invocation.
 `;
 
-const flags = new Set(['--target', '--project', '--bindings', '--export', '--name', '--out']);
+const flags = new Set([
+  '--target',
+  '--project',
+  '--bindings',
+  '--export',
+  '--name',
+  '--out',
+  '--minimum-react',
+]);
 const emitters = {
   react: async (component, options) =>
     (await import('./targets/react.ts')).emitReact(component, options),
@@ -76,6 +86,8 @@ function parseArguments(args) {
   if (!PROTO_TARGETS.includes(options.target)) throw new Error(`Unknown target: ${options.target}`);
   if (options.trustedHostTypes && options.target === 'gpui')
     throw new Error('--trusted-host-types requires a TypeScript target.');
+  if (options['minimum-react'] !== undefined && options.target !== 'react')
+    throw new Error('--minimum-react requires the react target.');
   return options;
 }
 
@@ -194,6 +206,7 @@ export async function runCompileCli(args, io = process) {
     const source = await emit(result.component, {
       bindings,
       trustedHostTypes: options.trustedHostTypes,
+      minimumReact: options['minimum-react'],
     });
     if (options.out) {
       const destination = path.resolve(cwd, options.out);

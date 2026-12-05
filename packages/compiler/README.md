@@ -60,6 +60,8 @@ Calling an ordinary synchronous helper from an owned task shares the current tra
 
 TypeScript targets validate external inputs by default. When callers guarantee conformance to the emitted props types, pass `--trusted-host-types` or `{ trustedHostTypes: true }` to elide redundant boolean, number, text-literal, and callback checks while keeping Unicode validation, composite snapshots, and controlledness checks. Custom elements read inputs from JavaScript properties and still check unassigned required properties on first read.
 
+React output runs on React 18.3 and later by default. Such a module calls `supportEarlierReact()` as it loads, which installs what React DOM 18.3, 19.0 and 19.1 need to retire a hidden instance. Pass `--minimum-react 19.2` or `{ minimumReact: '19.2' }` when the app runs React 19.2 or later. The module then leaves that support out.
+
 ## Native-source targets
 
 Import `ComponentIR` from `@proto.ui/compiler/targets/ir`. `emitReact(ir)` from `@proto.ui/compiler/targets/react` returns TypeScript. `await emitGpui(ir)` from `@proto.ui/compiler/targets/gpui` returns Rust. The GPUI entry invokes its locked Cargo generator by default and accepts `{ generator: pathToBinary }`. Generated components import reached support from `@proto.ui/compiler/support/react` or the crate in `support/gpui`.

@@ -192,6 +192,10 @@ export class TsUnit {
     this.#imports.set(name, false);
     return id(name);
   }
+  /** Whether a printed declaration uses this value. */
+  uses(name: string): boolean {
+    return this.#imports.get(name) === false;
+  }
   useType(name: string, ...args: ts.TypeNode[]): ts.TypeReferenceNode {
     if (!this.#imports.has(name)) this.#imports.set(name, true);
     return typeRef(name, ...args);

@@ -51,6 +51,7 @@
     "./targets/web-components": "./src/targets/web-components.ts",
     "./support/react": "./src/support/react/index.ts",
     "./support/react/retained": "./src/support/react/retained.ts",
+    "./support/react/earlier": "./src/support/react/earlier.ts",
     "./support/actions": "./src/support/actions.ts",
     "./support/context": "./src/support/context.ts",
     "./support/elements": "./src/support/elements.ts",

@@ -76,6 +76,7 @@ const modules = {
     'usePublishedInputs',
     'useRequiredContext',
   ],
+  '@proto.ui/compiler/support/react/earlier': ['supportEarlierReact'],
   '@proto.ui/compiler/support/react/retained': [
     'useRetainedHandle',
     'useRetainedInputs',
