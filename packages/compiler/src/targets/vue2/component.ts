@@ -48,6 +48,7 @@ import {
   publishCells,
   readsProps,
   vuePropName,
+  watchInputs,
   type StyleType,
   type VueCell,
 } from '../vue/common.ts';
@@ -66,8 +67,10 @@ const HOST: TsHost = {
       'committed',
       'deferAction',
       'dispatchAction',
+      'dispatchViewCleanup',
       'disposed',
       'finishAction',
+      'observeCallback',
       'observeNativeAction',
       'observeNativeActions',
       'sendSignals',
@@ -250,7 +253,8 @@ function planOptions(
     viewActive: program.viewBindings.some((binding) => binding.role === 'activate')
       ? names.take('viewActive')
       : undefined,
-    bindInputs: ir.connections?.length ? names.take('bindInputs') : undefined,
+    bindInputs:
+      ir.connections?.length || ir.unmounted?.length ? names.take('bindInputs') : undefined,
     cells: planCells(program, grouped, names),
   };
 }
@@ -304,6 +308,7 @@ function segmentHost(plan: OptionsPlan): SegmentHost {
     call(member(self(), '$emit'), str(hostEvent(plan.program, signal)), value);
   return {
     field: (field) => fieldValue(plan, field),
+    dispatch: (fn) => call(member(self(), plan.members.get(fn)!)),
     // Vue compares a data property by identity and notifies its readers.
     notifies: () => true,
     write(field, value) {
@@ -651,7 +656,8 @@ function component(plan: OptionsPlan): ts.Statement[] {
         ]
       : [];
   if (plan.bindInputs) {
-    const type = typeRef('ReturnType', f.createTypeQueryNode(program.use('bindInputView')));
+    const bind = program.use(ir.unmounted?.length ? 'bindViewEpoch' : 'bindInputView');
+    const type = typeRef('ReturnType', f.createTypeQueryNode(bind));
     held.push(
       property(
         plan.bindInputs,
@@ -731,17 +737,15 @@ function component(plan: OptionsPlan): ts.Statement[] {
 
   const methods: ts.ObjectLiteralElementLike[] = [];
   const host = segmentHost(plan);
+  const created = watchInputs(program, host, member(self(), plan.owner), self(), false);
   if (program.taskKeys.size) {
     const groups = call(
       member(id('Object'), 'freeze'),
       nativeTaskGroups(program, host, member(self(), plan.owner))
     );
-    options.push(
-      method('created', [], undefined, [
-        statement(f.createAssignment(member(self(), plan.tasks), groups)),
-      ])
-    );
+    created.unshift(statement(f.createAssignment(member(self(), plan.tasks), groups)));
   }
+  if (created.length) options.push(method('created', [], undefined, created));
   for (const [fn, segment] of plan.segments) {
     const action = program.functions.get(fn)!;
     const printed = printSegment(program, fn, segment, host, member(self(), plan.owner));

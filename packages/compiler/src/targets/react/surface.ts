@@ -35,7 +35,10 @@ export function readProp(
   binding: InputBinding,
   props: ts.Expression
 ): ts.Expression {
-  const present = call(member(id('Object'), 'hasOwn'), props, str(binding.name));
+  const present =
+    binding.controlMode === 'dynamic'
+      ? undefined
+      : call(member(id('Object'), 'hasOwn'), props, str(binding.name));
   return readHostInput(program, binding, member(props, binding.name), present);
 }
 
@@ -154,15 +157,17 @@ export function inputReader(program: TsProgram): ts.Statement[] {
   if (
     program.dispatchers.size ||
     program.taskKeys.size ||
+    program.observation.inputDependencies.length ||
     (program.fixed.length && !program.contexts.size)
   ) {
     let inputType: ts.TypeNode = hostType;
     if (program.contexts.size) {
       const members = hasInputs(program) ? [signature('host', hostType)] : [];
-      for (const { binding, sourceName } of program.contexts.values()) {
+      for (const { binding, sourceName, snapshotKey } of program.contexts.values()) {
         members.push(
           signature(sourceName, program.useType('ContextValue', program.data.type(binding.type)))
         );
+        if (snapshotKey) members.push(signature(snapshotKey, program.data.type(binding.type)));
       }
       inputType = f.createTypeLiteralNode(members);
     }

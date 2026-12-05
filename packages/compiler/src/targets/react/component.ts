@@ -24,6 +24,12 @@ import { hasEffects, invoke, type Environment } from '../typescript/behavior.ts'
 import { fieldsAndProps } from '../typescript/block-behavior.ts';
 import { needsSnapshot } from '../typescript/data.ts';
 import { inputView } from '../typescript/events.ts';
+import {
+  inputPublication,
+  observePublication,
+  observationsReadInputs,
+} from '../typescript/observers.ts';
+import type { FieldWrite } from '../typescript/segments.ts';
 import { origin, type FunctionPlan, type TsProgram } from '../typescript/program.ts';
 import {
   appearanceInput,
@@ -77,28 +83,50 @@ function prepareSegment(
   return fields;
 }
 
+function dispatchNeedsTasks(program: TsProgram, plan: FunctionPlan): boolean {
+  return (
+    program.taskKeys.size > 0 &&
+    (plan.tasks || (plan.writes && program.observation.observers.length > 0))
+  );
+}
+
 function finishSegment(
   program: TsProgram,
   plan: FunctionPlan,
   effects: boolean,
   lease: ts.Expression
-): ts.ReturnStatement {
+): ts.Statement[] {
   const args = [lease];
   if (effects || plan.writes) args.push(id(effects ? '$signals' : 'undefined'));
-  if (plan.writes) args.push(id('$store'), member(id('$draft'), 'current'), id(program.sameFields));
-  return f.createReturnStatement(call(program.use('finishAction'), ...args));
+  const draft = member(id('$draft'), 'current');
+  if (plan.writes) args.push(id('$store'), draft, id(program.sameFields));
+  // 通用路径以写集结束事务。比较成功返回的草稿，观察动作在外层 dispatch 完成后执行。
+  return [
+    ...observePublication(
+      program,
+      [...plan.writtenFields],
+      fieldsAndProps(program, id('$inputs'), snapshot()),
+      fieldsAndProps(program, id('$inputs'), draft),
+      [],
+      (fn) => dispatchCall(program, fn, [], lease),
+      program.names.scope()
+    ),
+    f.createReturnStatement(call(program.use('finishAction'), ...args)),
+  ];
 }
 
 function dispatchCall(
   program: TsProgram,
   fn: string,
   args: ts.Expression[],
-  inputLease: ts.Expression
+  inputLease: ts.Expression,
+  scheduler?: ts.Expression
 ): ts.CallExpression {
   args.push(inputLease);
   const plan = program.functions.get(fn)!;
   if (plan.fields) args.push(fieldArgument(program));
-  if (plan.tasks && program.taskKeys.size) args.push(id('$tasks'));
+  if (dispatchNeedsTasks(program, plan)) args.push(id('$tasks'));
+  if (scheduler) args.push(scheduler);
   return call(id(program.dispatchers.get(fn)!), ...args);
 }
 
@@ -127,7 +155,7 @@ export function dispatchers(program: TsProgram): ts.Statement[] {
         params.push(param('$fields', typeRef(program.fieldsType)));
       }
     }
-    if (tasks) params.push(param('$tasks', typeRef(program.tasksType)));
+    if (dispatchNeedsTasks(program, plan)) params.push(param('$tasks', typeRef(program.tasksType)));
     const fields = prepareSegment(program, plan, effects, body);
     const env = {
       ...fieldsAndProps(program, id('$inputs'), fields),
@@ -136,12 +164,30 @@ export function dispatchers(program: TsProgram): ts.Statement[] {
       ...(tasks && { tasks }),
     };
     body.push(f.createExpressionStatement(invoke(plan, args, env)));
-    if (plan.writes || effects) body.push(finishSegment(program, plan, effects, id('$lease')));
-    const action = arrow(plan.inputs ? [param('$inputs')] : [], block(body));
+    if (plan.writes || effects) body.push(...finishSegment(program, plan, effects, id('$lease')));
+    const action = arrow(
+      plan.inputs || observationsReadInputs(program, plan.writtenFields) ? [param('$inputs')] : [],
+      block(body)
+    );
     const entry: ts.Statement[] = [];
     if (checks.length)
       entry.push(f.createIfStatement(call(member(id('$lease'), 'active')), block(checks)));
-    entry.push(f.createReturnStatement(call(program.use('dispatchAction'), id('$lease'), action)));
+    const dispatch = program.use('dispatchAction');
+    const scheduler = program.ir.unmounted?.includes(fn)
+      ? id(program.names.scope().take('dispatch'))
+      : dispatch;
+    if (scheduler !== dispatch)
+      params.push(
+        f.createParameterDeclaration(
+          undefined,
+          undefined,
+          scheduler,
+          undefined,
+          undefined,
+          dispatch
+        )
+      );
+    entry.push(f.createReturnStatement(call(scheduler, id('$lease'), action)));
     return atSource(
       declaration(name, params, program.useType('ActionDispatch'), entry),
       plan.fn.binding.source
@@ -203,12 +249,17 @@ function taskState(program: TsProgram): ts.Statement[] {
     if (plan.tasks) view.push(property('tasks', id('$tasks')));
     body.push(f.createExpressionStatement(call(id('$body'), object(view))));
     const lease = id('$owner');
-    body.push(finishSegment(program, plan, effects, lease));
+    body.push(...finishSegment(program, plan, effects, lease));
     const enter = call(id('$enter'), arrow([param('$body')], block(body)));
     const dispatch = call(
       program.use('dispatchAction'),
       lease,
-      arrow(plan.inputs ? [param('$inputs')] : [], enter)
+      arrow(
+        plan.inputs || observationsReadInputs(program, plan.writtenFields)
+          ? [param('$inputs')]
+          : [],
+        enter
+      )
     );
     const group = f.createNewExpression(
       program.use('OwnedTaskGroup'),
@@ -250,7 +301,7 @@ function retainedView(program: TsProgram, view: ts.Expression): ts.Statement[] {
   for (const { name, fn } of program.ir.actions) {
     const plan = program.functions.get(fn)!;
     readsFields ||= plan.fields;
-    readsTasks ||= plan.tasks;
+    readsTasks ||= dispatchNeedsTasks(program, plan);
     const params = publicParameters(program, plan.fn.params);
     const dispatch = dispatchCall(program, fn, argumentNames(params), id('$lease'));
     members.push(
@@ -325,7 +376,7 @@ export function output(
   if (view.disabled !== undefined)
     attributes.push(property('disabled', invoke(program.functions.get(view.disabled)!, [], env)));
   if (view.activate !== undefined) attributes.push(property('onClick', click(view)));
-  if (view === program.ir.view && program.ir.connections?.length)
+  if (view === program.ir.view && (program.ir.connections?.length || program.ir.unmounted?.length))
     attributes.push(property('ref', id('$bindInputs')));
   if (view === program.ir.view && program.ir.projections.length) {
     const callback = program.fixed.length
@@ -382,6 +433,51 @@ export function firstState(
   );
 }
 
+/** 插入清理按照注册顺序运行；结束视图须早于所有者 lease 的释放。 */
+export function endViewBeforeRelease(program: TsProgram): ts.Statement {
+  const end = arrow([], call(id('$bindInputs'), f.createNull()));
+  return f.createExpressionStatement(
+    call(
+      program.use('useInsertionEffect'),
+      arrow([], end),
+      f.createArrayLiteralExpression([id('$bindInputs')])
+    )
+  );
+}
+
+export function observeReactInputs(
+  program: TsProgram,
+  inputs: ts.Expression,
+  checked: ts.Expression,
+  changed: ts.Expression
+): ts.Statement[] {
+  const deps = program.observation.inputDependencies.map((dep) => {
+    const context = program.contexts.get(dep);
+    if (context) return id(context.valueName);
+    const prop = program.props.get(dep)!;
+    const value = member(checked, prop.name);
+    return program.data.presence(prop.type)
+      ? f.createConditionalExpression(
+          f.createStrictEquality(member(value, 'kind'), f.createStringLiteral('present')),
+          undefined,
+          member(value, 'value'),
+          undefined,
+          id('undefined')
+        )
+      : value;
+  });
+  return [
+    f.createExpressionStatement(
+      call(
+        program.use('useInputPublication'),
+        inputs,
+        changed,
+        f.createArrayLiteralExpression(deps)
+      )
+    ),
+  ];
+}
+
 export function component(program: TsProgram): ts.Statement[] {
   const { ir } = program;
   const statements: ts.Statement[] = [];
@@ -395,7 +491,7 @@ export function component(program: TsProgram): ts.Statement[] {
     for (const fn of [...renderRoots, ...ir.fields.map((f) => f.init)]) {
       for (const dep of program.functions.get(fn)!.captures) read.add(dep);
     }
-    for (const { binding, key, sourceName, valueName } of program.contexts.values()) {
+    for (const { binding, key, sourceName, valueName, snapshotKey } of program.contexts.values()) {
       const source = call(
         program.use('useRequiredContext'),
         id(key),
@@ -404,7 +500,7 @@ export function component(program: TsProgram): ts.Statement[] {
       statements.push(atSource(constDecl(sourceName, source), binding.source));
       const snapshot = call(program.use('useContextSnapshot'), id(sourceName));
       statements.push(
-        read.has(binding.id)
+        snapshotKey || read.has(binding.id)
           ? constDecl(valueName, snapshot)
           : f.createExpressionStatement(snapshot)
       );
@@ -426,10 +522,33 @@ export function component(program: TsProgram): ts.Statement[] {
     }
     if (program.contexts.size) {
       const members = hasInputs(program) ? [property('host', id('$checked'))] : [];
-      for (const { sourceName } of program.contexts.values())
+      for (const { sourceName, valueName, snapshotKey } of program.contexts.values()) {
         members.push(property(sourceName, id(sourceName)));
+        if (snapshotKey) members.push(property(snapshotKey, id(valueName)));
+      }
       statements.push(constDecl('$inputs', object(members)));
     }
+    if (ir.connections?.length || ir.unmounted?.length) {
+      const live = fieldsAndProps(
+        program,
+        id('$inputs'),
+        program.written.size ? snapshot() : id('$fields')
+      );
+      statements.push(
+        firstState(
+          '$bindInputs',
+          program,
+          inputView(
+            program,
+            live,
+            (fn, args) => dispatchCall(program, fn, args, id('$owner')),
+            call(member(id('$owner'), 'read')),
+            (fn, scheduler) => dispatchCall(program, fn, [], id('$owner'), scheduler)
+          )
+        )
+      );
+    }
+    if (ir.unmounted?.length) statements.push(endViewBeforeRelease(program));
     if (program.hasOwner)
       statements.push(
         constDecl(
@@ -504,6 +623,47 @@ export function component(program: TsProgram): ts.Statement[] {
     }
   }
   if (program.taskKeys.size) statements.push(...taskState(program));
+  if (program.observation.inputDependencies.length) {
+    const lease = id('$owner');
+    const fields = program.written.size ? snapshot() : id('$fields');
+    const publish = (writes: readonly FieldWrite[]) => {
+      if (!writes.length) return [];
+      const next = object([
+        f.createSpreadAssignment(snapshot()),
+        ...writes.map(({ field, value }) => property(program.fieldKeys.get(field)!, value)),
+      ]);
+      return [
+        f.createExpressionStatement(
+          call(
+            program.use('observeCallback'),
+            call(
+              program.use('finishAction'),
+              lease,
+              id('undefined'),
+              id('$store'),
+              next,
+              id(program.sameFields)
+            )
+          )
+        ),
+      ];
+    };
+    const publisher = inputPublication(
+      program,
+      {
+        dispatch: (fn) => dispatchCall(program, fn, [], lease),
+        field: (binding) => member(fields, program.fieldKeys.get(binding)!),
+        input: (binding, inputs) =>
+          program.contexts.has(binding)
+            ? fieldsAndProps(program, inputs!, fields).read(binding)
+            : undefined,
+        publish,
+        write: (field, value) => publish([{ field, value }]),
+      },
+      lease
+    );
+    statements.push(...observeReactInputs(program, inputs, program.hostInputs(inputs), publisher));
+  }
   if (ir.created.length) {
     const created = ir.created.map((fn) =>
       f.createExpressionStatement(
@@ -513,25 +673,6 @@ export function component(program: TsProgram): ts.Statement[] {
     statements.push(
       f.createExpressionStatement(
         call(program.use('useCreatedActions'), id('$owner'), arrow([], block(created)))
-      )
-    );
-  }
-  if (ir.connections?.length) {
-    const live = fieldsAndProps(
-      program,
-      id('$inputs'),
-      program.written.size ? snapshot() : id('$fields')
-    );
-    statements.push(
-      firstState(
-        '$bindInputs',
-        program,
-        inputView(
-          program,
-          live,
-          (fn, args) => dispatchCall(program, fn, args, id('$owner')),
-          call(member(id('$owner'), 'read'))
-        )
       )
     );
   }

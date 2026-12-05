@@ -1,6 +1,7 @@
 import type { ComponentIR, Value } from '../targets/component-ir.ts';
 import { validateComponent, type ReachedExtern } from '../targets/validate.ts';
 import { analyzeComponent, type BodyFacts } from './analyze.ts';
+import { lowerControlledInputs, planObservers, type ObserverPlan } from './observers.ts';
 import { observedFields, publicationCells } from './cells.ts';
 import { dropUnreachedBehaviors, inlineExpressionCalls, simplifyControlFlow } from './normalize.ts';
 import { analyzeReentry, hostReadEntries, type ReentryFacts } from './reentry.ts';
@@ -45,6 +46,7 @@ export interface Lowered {
   /** With `resolved-segments`: every action entry by component body ID, then by
    * behavior ID, resolved or blocked with its reason. */
   readonly segments: ReadonlyMap<string, ReadonlyMap<string, SegmentResolution>>;
+  readonly observers: ReadonlyMap<string, ObserverPlan>;
   readonly reentry: ReadonlyMap<string, ReentryFacts>;
   /** For a target that notifies inside a write: the publication cells of each
    * component body, by body ID. Another target has none. */
@@ -74,13 +76,20 @@ export function lower(
   options: LowerOptions = {}
 ): Lowered {
   const reached = validateComponent(ir);
+  const controlled = lowerControlledInputs(ir);
+  if (controlled !== ir) validateComponent(controlled);
+  ir = controlled;
   if (options.reference) {
     const none = new Map<string, never>();
+    const facts = analyzeComponent(ir);
     return {
       target,
       ir,
       reached,
-      facts: analyzeComponent(ir),
+      facts,
+      observers: new Map(
+        bodies(ir).map((body) => [body.id, planObservers(body, facts.get(body.id)!)])
+      ),
       behaviors: none,
       segments: none,
       reentry: none,
@@ -105,6 +114,7 @@ export function lower(
   const analysis = analyzeComponent(current);
   const behaviors = new Map<string, Map<string, BehaviorRealization>>();
   const segments = new Map<string, Map<string, SegmentResolution>>();
+  const observers = new Map<string, ObserverPlan>();
   const reentry = new Map<string, ReentryFacts>();
   const cells = new Map<string, readonly (readonly string[])[]>();
   const structures = forms.size > 0;
@@ -112,9 +122,12 @@ export function lower(
   const synchronous = target.framework.notification === 'synchronous';
   for (const body of bodies(current)) {
     const known = analysis.get(body.id)!;
+    const observation = planObservers(body, known);
+    observers.set(body.id, observation);
     const synchronousProvider = target.framework.synchronousProviders && body.provides.length > 0;
-    const observed = synchronous || synchronousProvider ? observedFields(body, known) : undefined;
-    if (synchronous && observed) cells.set(body.id, publicationCells(body, known, observed));
+    const observed = new Set(synchronous || synchronousProvider ? observedFields(body, known) : []);
+    for (const dep of observation.fieldDependencies) observed.add(dep);
+    if (synchronous) cells.set(body.id, publicationCells(body, known, observed));
     const facts = new Map<string, BehaviorRealization>();
     const structured = new Map<string, StructuredBody | undefined>();
     for (const fn of body.behaviors) {
@@ -157,7 +170,15 @@ export function lower(
     segments.set(body.id, resolved);
     reentry.set(
       body.id,
-      analyzeReentry(body, current.types, known, resolved, target.framework, hostReads)
+      analyzeReentry(
+        body,
+        current.types,
+        known,
+        resolved,
+        target.framework,
+        hostReads,
+        observation.fieldDependencies
+      )
     );
   }
   return {
@@ -165,6 +186,7 @@ export function lower(
     ir: current,
     reached,
     facts: analysis,
+    observers,
     behaviors,
     segments,
     reentry,

@@ -1,0 +1,95 @@
+import { DisposedInstanceError } from '@proto.ui/compiler/support/actions';
+import { ElementProvider } from '@proto.ui/compiler/support/elements';
+import { AsyncTabPanel, TAB_SELECTION } from './AsyncTabPanel';
+import { loader } from './tabs-loader';
+
+type Selection = { readonly value: string };
+customElements.define('proto-tab-panel', AsyncTabPanel);
+const surface = document.getElementById('panel-surface')!;
+interface Host {
+  readonly element: HTMLElement;
+  readonly provider: ElementProvider<Selection>;
+  selection: Selection;
+}
+let host: Host | null = null;
+let panel: AsyncTabPanel | null = null;
+let saved: AsyncTabPanel | null = null;
+let savedView: Element | null = null;
+
+/** A host element that provides the selection to what it holds. */
+function provide(value: string): Host {
+  const element = surface.appendChild(document.createElement('div'));
+  const next: Host = {
+    element,
+    selection: { value },
+    provider: new ElementProvider(element, TAB_SELECTION, () => next.selection),
+  };
+  return next;
+}
+
+loader.observe(() => (panel ? { panel: panel.panel, label: panel.label } : null));
+
+const trace = {
+  enqueue: loader.enqueue,
+  prime: loader.prime,
+  calls: loader.calls,
+  unexpectedCalls: loader.unexpectedCalls,
+  mountPanel(value: string) {
+    host?.element.remove();
+    host = provide(value);
+    panel = new AsyncTabPanel();
+    host.element.append(panel);
+  },
+  publishSelection(value: string) {
+    host!.selection = { value };
+    host!.provider.publish();
+  },
+  // Moving the panel under a new provider in one turn keeps it, and it asks that provider.
+  replaceProvider(value: string) {
+    const previous = host!;
+    host = provide(value);
+    host.element.append(panel!);
+    previous.element.remove();
+  },
+  reload: () => panel!.reload().status,
+  cancel: () => panel!.cancel().status,
+  snapshot() {
+    const element = panel ?? saved;
+    return element ? { panel: element.panel, label: element.label } : null;
+  },
+  remember() {
+    saved = panel;
+    savedView = surface.querySelector('section');
+  },
+  retained: () =>
+    saved !== null &&
+    saved === panel &&
+    savedView !== null &&
+    savedView === surface.querySelector('section'),
+  // A hidden element stays connected, so its work continues.
+  hide(hidden: boolean) {
+    panel!.hidden = hidden;
+  },
+  remove() {
+    host?.element.remove();
+    host = null;
+    panel = null;
+  },
+  savedAfterRemoval() {
+    let read: string | null = null;
+    try {
+      void saved!.panel;
+    } catch (error) {
+      if (!(error instanceof DisposedInstanceError)) throw error;
+      read = error.code;
+    }
+    return { read, reload: saved!.reload().status };
+  },
+};
+
+declare global {
+  interface Window {
+    tabsTrace: typeof trace;
+  }
+}
+window.tabsTrace = trace;
