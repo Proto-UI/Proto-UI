@@ -1,4 +1,5 @@
 import ts from 'typescript';
+import { claims } from '../typescript/anatomy.ts';
 import type { ElementView, Geometry } from '../component-ir.ts';
 import { geometryAttributes, geometryChoice } from '../typescript/geometry.ts';
 import {
@@ -513,10 +514,34 @@ export function observeReactInputs(
   ];
 }
 
+export function anatomyProvider(program: TsProgram, view: ts.Expression) {
+  for (const c of claims(program))
+    if (c.role === 'root')
+      view = call(
+        program.use('createElement'),
+        member(id(c.channel), 'Provider'),
+        object([property('value', member(localTrait(c.slot), 'domain'))]),
+        view
+      );
+  return view;
+}
 export function reactTraitState(program: TsProgram): ts.Statement[] {
   const statements: ts.Statement[] = traitLocals(program).map(([name, value]) =>
     firstState(`$${name}`, program, value)
   );
+  for (const c of claims(program))
+    if (c.role !== 'root') {
+      statements.push(
+        constDecl(c.injected, call(program.use('useContext'), id(c.channel))),
+        f.createExpressionStatement(
+          call(
+            program.use('useLayoutEffect'),
+            arrow([], call(member(localTrait(c.slot), 'bind'), id(c.injected))),
+            f.createArrayLiteralExpression([id(c.injected)])
+          )
+        )
+      );
+    }
   if (program.ir.traits?.controlLabel) {
     const input = member(id('$props'), 'instanceAssociations');
     statements.push(
@@ -575,10 +600,25 @@ export function component(program: TsProgram): ts.Statement[] {
         ? call(
             program.use('useFixedInputs'),
             id('$props'),
-            id(program.readInputs),
+            ...(claims(program).length
+              ? [
+                  arrow(
+                    [param('props', typeRef(program.propsType))],
+                    call(
+                      id(program.readInputs),
+                      id('props'),
+                      ...claims(program).map((c) => localTrait(c.slot))
+                    )
+                  ),
+                ]
+              : [id(program.readInputs)]),
             id(program.checkFixed)
           )
-        : call(id(program.readInputs), id('$props'));
+        : call(
+            id(program.readInputs),
+            id('$props'),
+            ...claims(program).map((c) => localTrait(c.slot))
+          );
       statements.push(constDecl(program.contexts.size ? '$checked' : '$inputs', candidate));
     }
     if (program.contexts.size) {
@@ -767,6 +807,7 @@ export function component(program: TsProgram): ts.Statement[] {
       );
     }
   }
+  view = anatomyProvider(program, view);
   if (program.hasHandle) statements.push(...retainedView(program, view));
   else if (program.taskKeys.size)
     statements.push(

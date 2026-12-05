@@ -2,7 +2,10 @@ import type { Behavior, Binding, SourceSpan, Value, ValueType } from '../targets
 import type { Statement, StructuredBody } from './structure.ts';
 import { mapValue, visitValue } from './walk.ts';
 
-type PostCommitEffect = Extract<Statement, { readonly kind: 'emit' | 'start' | 'cancel' }>;
+type PostCommitEffect = Extract<
+  Statement,
+  { readonly kind: 'emit' | 'start' | 'cancel' | 'part-effect' }
+>;
 
 /**
  * A synchronous action segment whose transaction is settled at compile time.
@@ -86,6 +89,7 @@ class Blocked extends Error {
 /** The types of an effect's operands, so a deferred effect can capture them. */
 export interface EffectOperands {
   signal(id: string): ValueType;
+  partParams?(id: string): readonly ValueType[];
   taskParams(id: string): readonly Binding[];
 }
 
@@ -153,6 +157,7 @@ export function resolveSegment(
             case 'write':
             case 'emit':
               return { ...item, value: value(item.value) };
+            case 'part-effect':
             case 'invoke':
             case 'start':
               return { ...item, args: item.args.map(value) };
@@ -281,12 +286,15 @@ export function resolveSegment(
             value: capture(effect.value, 'payload', operands.signal(effect.target)),
           },
         };
-      const params = operands.taskParams(effect.task);
+      const params =
+        effect.kind === 'part-effect'
+          ? operands.partParams!(effect.edge)
+          : operands.taskParams(effect.task).map((p) => p.type);
       return {
         lets,
         effect: {
           ...effect,
-          args: effect.args.map((arg, index) => capture(arg, 'argument', params[index]!.type)),
+          args: effect.args.map((arg, index) => capture(arg, 'argument', params[index]!)),
         },
       };
     };
@@ -373,6 +381,7 @@ function live(
         break;
       }
       case 'write':
+      case 'part-effect':
       case 'emit':
       case 'start':
         if (after) out.unshift(item);
@@ -419,7 +428,13 @@ function effectGroup(list: readonly Statement[], start: number): PostCommitEffec
   const effects: PostCommitEffect[] = [];
   for (let index = start; index < list.length; index++) {
     const item = list[index]!;
-    if (item.kind !== 'emit' && item.kind !== 'start' && item.kind !== 'cancel') break;
+    if (
+      item.kind !== 'emit' &&
+      item.kind !== 'start' &&
+      item.kind !== 'cancel' &&
+      item.kind !== 'part-effect'
+    )
+      break;
     effects.push(item);
   }
   return effects;
@@ -461,12 +476,15 @@ function scan(list: readonly Statement[], seen: Seen, facts: SegmentFacts): Seen
         }
         current = { ...current, wrote: true };
         break;
+      case 'part-effect':
       case 'emit':
       case 'start':
       case 'cancel': {
         defer();
         const effects = effectGroup(list, index);
-        facts.taskEffects ||= effects.some((effect) => effect.kind !== 'emit');
+        facts.taskEffects ||= effects.some(
+          (effect) => effect.kind === 'start' || effect.kind === 'cancel'
+        );
         if (effects.length > 1 || item.kind !== 'emit' || (facts.readsHost && current.wrote))
           facts.postCommit ??= item.source;
         index += effects.length - 1;
@@ -675,6 +693,7 @@ function place(
           });
         }
         break;
+      case 'part-effect':
       case 'emit':
       case 'start':
       case 'cancel': {
@@ -750,7 +769,7 @@ function uses(list: readonly SegmentStatement[], used: Set<string>): void {
       case 'post-commit':
         for (const effect of item.effects) {
           if (effect.kind === 'emit') note(effect.value);
-          if (effect.kind === 'start') effect.args.forEach(note);
+          if (effect.kind === 'start' || effect.kind === 'part-effect') effect.args.forEach(note);
         }
         break;
       case 'if':

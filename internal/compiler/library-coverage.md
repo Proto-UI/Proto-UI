@@ -36,6 +36,14 @@ React accepts `children` at the declared slot. Vue 3 and Vue 2 use the default s
 
 A module factory captures a shape builder and returns `{ asHook, prototype }`. A fixed component emits its selected path. A finite `name` prop selects a registry branch on update. The Web outputs use native SVG, including `viewBox` and stroke attributes. The Rust receiver validates these declarations and reports the missing GPUI operation at its source. [Authoring fixture](../../packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt) · [Output and receiver tests](../../packages/compiler/test/feedback.node-test.mjs)
 
+## Ordered parts and keyboard focus
+
+A selector declares root, choice and indicator roles. The root reads each choice’s exposed label and disabled state. ArrowLeft, ArrowRight, Home and End update the selected label, call the target’s exposed action and focus its button. The author chooses whether navigation wraps or stops at the boundary. [Selector source](../../packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt)
+
+The React, React reference, Vue 3, Vue 2 and Web Components consumers keep keyed nodes through a reorder. Removing the selected part triggers an order notification. Disabling it triggers the author’s change observer. Both select the first remaining enabled part. The indicator and button tab stops follow the nearest root. [Chromium tests](../../packages/compiler/test/anatomy-hosts.node-test.mjs)
+
+The Rust receiver checks role membership, exposed signatures, subscribers and typed operands before reporting `host-lowering` at a valid claim. [Authoring, IR and GPUI tests](../../packages/compiler/test/anatomy.node-test.mjs)
+
 ## Lowering decisions and their proving cases
 
 | Decision | What to implement | Observation in a generated consumer |

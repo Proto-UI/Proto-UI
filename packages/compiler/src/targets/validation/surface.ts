@@ -12,6 +12,7 @@ import { componentViewBindings, viewNodes, type ViewBinding } from '../view.ts';
 import { ComponentIRDiagnostic, reject, requireType } from './diagnostic.ts';
 import type { References } from './graph.ts';
 import {
+  checkStoredType,
   declarePublicName,
   list,
   location,
@@ -32,8 +33,13 @@ const nodeFields = {
   text: ['kind', 'value', 'source'],
   child: ['kind', 'component', 'key', 'props', 'source'],
 } satisfies Record<ViewNode['kind'], readonly string[]>;
-const elementRoles = ['style', 'disabled', 'activate'] as const;
-const elementTypes = { style: 'tokens', disabled: 'bool', activate: 'unit' } as const;
+const elementRoles = ['style', 'disabled', 'tabIndex', 'activate'] as const;
+const elementTypes = {
+  style: 'tokens',
+  disabled: 'bool',
+  tabIndex: 'number',
+  activate: 'unit',
+} as const;
 const tags = { span: true, i: true, section: true, div: true, button: true } as const;
 
 function requirePhase(
@@ -125,6 +131,8 @@ export function checkSurface(
       shape(entry, `public ${kind}`, source, ['name', 'fn']);
       const fn = resolve(functions, entry.fn, `Public ${kind} behavior`, source, body.id);
       name(entry.name, `public ${kind} name`, source, [fn.binding.id]);
+      for (const binding of [fn.binding, ...fn.params])
+        checkStoredType(binding.type, types, binding.source);
       declarePublicName(names, entry.name, fn.binding, `Public ${kind}`);
       requirePhase(
         fn,

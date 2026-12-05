@@ -1,0 +1,43 @@
+import type { ActionDispatch } from '@proto.ui/compiler/support/actions';
+import type { ChoiceProjection, GroupProjection } from './Selector';
+
+export const app = document.querySelector<HTMLElement>('#app')!;
+export interface Options {
+  rows: string[];
+  disabled: string[];
+  wrap: boolean;
+  nested: boolean;
+  portal?: boolean;
+}
+export const initial: Options = {
+  rows: ['A', 'B', 'C'],
+  disabled: ['B'],
+  wrap: true,
+  nested: true,
+};
+export const inner = ['X', 'Y'];
+export const sibling = ['P', 'Q'];
+export const groupStyle = (p: GroupProjection) => ({ zIndex: String(p.orderChanges) });
+export const choiceStyle = (p: ChoiceProjection) => ({
+  zIndex: String(p.index),
+  order: String(p.marks),
+});
+interface Owner {
+  discard(): ActionDispatch;
+}
+declare global {
+  interface Window {
+    selector: { handle: Owner; update(patch: Partial<Options>): unknown; dispose(): void };
+  }
+}
+export function mounted(handle: Owner, update: (state: Options) => unknown, dispose: () => void) {
+  let state = initial;
+  window.selector = {
+    handle,
+    update(patch) {
+      state = { ...state, ...patch };
+      return update(state);
+    },
+    dispose,
+  };
+}

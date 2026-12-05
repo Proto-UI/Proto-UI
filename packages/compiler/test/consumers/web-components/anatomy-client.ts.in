@@ -1,0 +1,60 @@
+import { Choice, Group, Indicator } from './Selector';
+import {
+  app,
+  choiceStyle,
+  groupStyle,
+  initial,
+  inner,
+  mounted,
+  sibling,
+  type Options,
+} from './anatomy';
+
+customElements.define('selector-choice', Choice);
+customElements.define('selector-group', Group);
+customElements.define('selector-value', Indicator);
+function group(name: string) {
+  const root = new Group();
+  const rows = document.createElement('div');
+  const value = document.createElement('div');
+  const nested = document.createElement('div');
+  rows.id = `${name}-rows`;
+  value.id = `${name}-value`;
+  value.append(new Indicator());
+  root.appearance = groupStyle;
+  root.append(rows, value, nested);
+  const choices = new Map<string, Choice>();
+  function update(labels: string[], options: Options) {
+    root.wrap = options.wrap;
+    for (const [label, choice] of choices)
+      if (!labels.includes(label)) {
+        choice.remove();
+        choices.delete(label);
+      }
+    labels.forEach((label, index) => {
+      let choice = choices.get(label);
+      if (!choice) {
+        choice = new Choice();
+        choice.label = label;
+        choice.appearance = choiceStyle;
+        choices.set(label, choice);
+      }
+      choice.disabled = options.disabled.includes(label);
+      if (rows.children[index] !== choice) rows.insertBefore(choice, rows.children[index] ?? null);
+    });
+  }
+  return { root, nested, update };
+}
+const outerGroup = group('outer'),
+  innerGroup = group('inner'),
+  siblingGroup = group('sibling');
+function render(options: Options) {
+  outerGroup.update(options.rows, options);
+  innerGroup.update(inner, options);
+  siblingGroup.update(sibling, options);
+  if (!options.nested) innerGroup.root.remove();
+  else if (!innerGroup.root.parentNode) outerGroup.nested.append(innerGroup.root);
+}
+render(initial);
+app.append(outerGroup.root, siblingGroup.root);
+mounted(outerGroup.root, render, () => app.replaceChildren());

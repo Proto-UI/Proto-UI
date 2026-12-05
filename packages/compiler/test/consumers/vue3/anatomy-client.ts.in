@@ -1,0 +1,48 @@
+import { Teleport, createApp, h, nextTick, shallowRef, type VNode } from 'vue';
+import { Choice, Group, Indicator, type GroupHandle } from './Selector';
+import { app, choiceStyle, groupStyle, initial, inner, mounted, sibling } from './anatomy';
+
+const options = shallowRef(initial);
+const owner = shallowRef<GroupHandle | null>(null);
+function group(name: string, rows: string[]): VNode {
+  return h(
+    Group,
+    {
+      key: name,
+      ...(name === 'outer' && { ref: owner }),
+      wrap: options.value.wrap,
+      appearance: groupStyle,
+    },
+    () => [
+      h(
+        'div',
+        { id: `${name}-rows` },
+        rows.map((label) =>
+          h(Choice, {
+            key: label,
+            label,
+            disabled: options.value.disabled.includes(label),
+            appearance: choiceStyle,
+          })
+        )
+      ),
+      h('div', { id: `${name}-value` }, [h(Indicator)]),
+      name === 'outer' && options.value.portal
+        ? h(Teleport, { to: '#portal' }, [h(Choice, { label: 'Z', appearance: choiceStyle })])
+        : null,
+      name === 'outer' && options.value.nested ? group('inner', inner) : null,
+    ]
+  );
+}
+const root = createApp({
+  setup: () => () => [group('outer', options.value.rows), group('sibling', sibling)],
+});
+root.mount(app);
+mounted(
+  owner.value!,
+  (state) => {
+    options.value = state;
+    return nextTick();
+  },
+  () => root.unmount()
+);

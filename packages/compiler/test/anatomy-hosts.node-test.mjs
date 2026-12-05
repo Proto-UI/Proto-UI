@@ -1,0 +1,154 @@
+import assert from 'node:assert/strict';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+import { chromium } from 'playwright-core';
+import { authoredSource } from './fixtures/authoring-source.mjs';
+import { bundleInputConsumer, emitters } from './fixtures/input-consumer.mjs';
+
+const source = new URL('./fixtures/authoring-anatomy/selector.proto.ts.txt', import.meta.url);
+async function exercise(page, portal) {
+  const settle = () =>
+    page.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+    );
+  const chosen = (name) => page.locator(`#${name}-value`).innerText();
+  const button = (label) => page.getByRole('button', { name: label, exact: true });
+  const changes = () =>
+    page.locator('#outer-rows').evaluate((el) => Number(el.closest('section').style.zIndex));
+  const update = async (patch) => {
+    await page.evaluate((patch) => window.selector.update(patch), patch);
+    await settle();
+  };
+  const rows = () =>
+    page
+      .locator('#outer-rows button')
+      .evaluateAll((nodes) =>
+        nodes.map((n) => [n.textContent, Number(n.style.zIndex), n.tabIndex])
+      );
+  const key = async (pressed, label, name = 'outer') => {
+    await page.keyboard.press(pressed);
+    await settle();
+    assert.equal(await chosen(name), label, `${name} ${pressed}`);
+    assert.equal(await page.evaluate(() => document.activeElement.textContent), label);
+    assert.equal(await button(label).evaluate((el) => el.tabIndex), 0);
+  };
+  await settle();
+  assert.deepEqual(await rows(), [
+    ['A', 0, 0],
+    ['B', 1, -1],
+    ['C', 2, -1],
+  ]);
+  assert.deepEqual(await Promise.all(['outer', 'inner', 'sibling'].map(chosen)), ['A', 'X', 'P']);
+  const initial = await changes();
+  assert.ok(initial >= 0);
+  await button('A').focus();
+  assert.equal(await page.evaluate(() => window.selector.handle.discard().status), 'failed');
+  await settle();
+  assert.equal(await chosen('outer'), 'A');
+  assert.equal(await page.evaluate(() => document.activeElement.textContent), 'A');
+  assert.equal(await button('C').evaluate((el) => el.style.order), '0');
+  await key('ArrowRight', 'C');
+  assert.equal(await button('C').evaluate((el) => el.style.order), '1');
+  await key('ArrowRight', 'A');
+  await key('ArrowLeft', 'C');
+  await key('Home', 'A');
+  await key('End', 'C');
+  await update({ wrap: false });
+  await key('ArrowRight', 'C');
+  await key('Home', 'A');
+  await key('ArrowLeft', 'A');
+  assert.equal(await changes(), initial);
+  const retained = await button('C').elementHandle();
+  await update({ rows: ['C', 'A', 'B'] });
+  assert.deepEqual(await rows(), [
+    ['C', 0, -1],
+    ['A', 1, 0],
+    ['B', 2, -1],
+  ]);
+  assert.ok(await retained.evaluate((el) => el === document.querySelector('#outer-rows button')));
+  assert.ok((await changes()) > initial);
+  await update({ rows: ['D', 'C', 'A', 'B'] });
+  assert.deepEqual(await rows(), [
+    ['D', 0, -1],
+    ['C', 1, -1],
+    ['A', 2, 0],
+    ['B', 3, -1],
+  ]);
+  await button('A').focus();
+  await key('ArrowLeft', 'C');
+  await update({ rows: ['D', 'A', 'B'] });
+  assert.equal(await chosen('outer'), 'D');
+  assert.equal(await retained.evaluate((el) => el.isConnected), false);
+  const beforeDisable = await changes();
+  await update({ disabled: ['B', 'D'] });
+  assert.equal(await chosen('outer'), 'A');
+  assert.equal(await changes(), beforeDisable);
+  await button('X').focus();
+  await key('End', 'Y', 'inner');
+  await button('P').focus();
+  await key('End', 'Q', 'sibling');
+  await update({ nested: false });
+  assert.equal(await chosen('outer'), 'A');
+  assert.equal(await changes(), beforeDisable);
+  assert.equal(await chosen('sibling'), 'Q');
+  await update({ rows: [] });
+  assert.equal(await chosen('outer'), '');
+  await update({ rows: ['C'] });
+  assert.equal(await chosen('outer'), 'C');
+  assert.equal(await button('C').evaluate((el) => el.style.order), '0');
+  if (portal) {
+    const previous = await changes();
+    await update({ portal: true });
+    assert.equal(await page.locator('#portal button').innerText(), 'Z');
+    assert.ok((await changes()) > previous);
+    await button('C').focus();
+    await key('End', 'Z');
+    await update({ portal: false });
+    assert.equal(await chosen('outer'), 'C');
+  }
+  await page.evaluate(() => window.selector.dispose());
+  await settle();
+}
+
+test('同族部件在五条宿主路径按 key 重排，公开调用与键盘焦点服从最近根', async (t) => {
+  const result = authoredSource(source, 'Selector');
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  // Force the segment to fail after it stages a state change, a part action and a focus request.
+  const owner = result.component.components.find((body) => body.name === 'Group');
+  const discard = owner.behaviors.find(
+    (fn) => fn.binding.id === owner.actions.find((a) => a.name === 'discard').fn
+  );
+  assert.equal(discard.blocks.length, 1);
+  discard.blocks[0].end = { kind: 'fail', reason: 'discard', source: discard.binding.source };
+  const dir = await mkdtemp(path.join(tmpdir(), 'proto-anatomy-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  for (const target of [...Object.keys(emitters), 'react-reference'])
+    await t.test(target, async () => {
+      const reference = target === 'react-reference',
+        host = reference ? 'react' : target;
+      const content = await bundleInputConsumer(
+        path.join(dir, target),
+        host,
+        result.component,
+        host === 'react' ? 'anatomy-client.tsx' : 'anatomy-client.ts',
+        'shared/anatomy.ts',
+        { reference }
+      );
+      const page = await browser.newPage();
+      try {
+        const errors = [];
+        page.on('pageerror', (error) => errors.push(error.message));
+        await page.setContent('<main id="app"></main><aside id="portal"></aside>');
+        await page.addScriptTag({ content });
+        assert.deepEqual(errors, []);
+        await exercise(page, host === 'react' || host === 'vue3');
+        assert.deepEqual(errors, []);
+      } finally {
+        await page.close();
+      }
+    });
+});

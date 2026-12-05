@@ -12,6 +12,7 @@ import {
   type TraitLocal,
 } from '../typescript/traits.ts';
 import ts from 'typescript';
+import { claims, anatomyInputs, participantType } from '../typescript/anatomy.ts';
 import type { ResolvedSegment } from '../../middle/segments.ts';
 import type { ElementView, Geometry } from '../component-ir.ts';
 import {
@@ -30,6 +31,7 @@ import {
   param,
   property,
   semanticExport,
+  signature,
   str,
   typeRef,
 } from '../typescript/ast.ts';
@@ -545,7 +547,10 @@ function component(plan: OptionsPlan): ts.Statement[] {
   const props = propOptions(program, styleObject);
   if (props.length) options.push(property('props', object(props)));
 
-  if (ir.consumes.length) {
+  const participants = claims(program);
+  const children = participants.filter((c) => c.role !== 'root');
+  const roots = participants.filter((c) => c.role === 'root');
+  if (ir.consumes.length || children.length) {
     // Vue 2.6 walks `$parent` to the nearest provider. A function `default` is a
     // factory, so a consumer without a provider holds a read that raises.
     const injected = ir.consumes.map(({ binding, key: keyId }) => {
@@ -563,9 +568,16 @@ function component(plan: OptionsPlan): ts.Statement[] {
         binding.source
       );
     });
+    for (const c of children)
+      injected.push(
+        property(
+          c.injected,
+          object([property('from', id(c.channel)), property('default', id('undefined'))])
+        )
+      );
     options.push(property('inject', object(injected)));
   }
-  if (ir.provides.length) {
+  if (ir.provides.length || roots.length) {
     // A provider hands down a function, and Vue tracks the data it reads.
     const provided = ir.provides.map((provider) => {
       const projection = program.functions.get(provider.fn)!;
@@ -585,6 +597,13 @@ function component(plan: OptionsPlan): ts.Statement[] {
         provider.source
       );
     });
+    for (const c of roots)
+      provided.push(
+        f.createPropertyAssignment(
+          f.createComputedPropertyName(id(c.channel)),
+          member(member(self(), plan.traits.get(c.slot)!), 'domain')
+        )
+      );
     options.push(method('provide', [], undefined, [f.createReturnStatement(object(provided))]));
   }
 
@@ -606,6 +625,7 @@ function component(plan: OptionsPlan): ts.Statement[] {
     const raw = member(self(), vuePropName(prop.name));
     return property(prop.name, readHostInput(program, prop, raw));
   });
+  items.push(...anatomyInputs(program, (name) => id(plan.traits.get(name)!)));
   for (const [name] of traitProps(program)) items.push(property(name, member(self(), name)));
   if (ir.projections.length)
     items.push(property('appearance', readAppearanceInput(program, member(self(), 'appearance'))));
@@ -686,8 +706,13 @@ function component(plan: OptionsPlan): ts.Statement[] {
     ]);
     held.push(property(plan.tasks, f.createAsExpression(id('undefined'), taskSlot)));
   }
-  for (const [name, value] of traitLocals(program))
-    held.push(property(plan.traits.get(name)!, value));
+  for (const [name, value] of traitLocals(program)) {
+    if (name.startsWith('part_')) {
+      const local = plan.traits.get(name)!;
+      data.unshift(constDecl(local, value));
+      held.push(property(local, id(local)));
+    } else held.push(property(plan.traits.get(name)!, value));
+  }
   const access = (name: TraitLocal) => member(self(), plan.traits.get(name)!);
   const binder = plan.bindInputs && member(self(), plan.bindInputs);
   const bindRoot = (root: ts.Expression) =>
@@ -816,6 +841,8 @@ function component(plan: OptionsPlan): ts.Statement[] {
       )
     );
   }
+  for (const c of children)
+    created.unshift(statement(call(member(access(c.slot), 'bind'), member(self(), c.injected))));
   if (created.length) options.push(method('created', [], undefined, created));
   for (const [fn, segment] of plan.segments) {
     const action = program.functions.get(fn)!;
@@ -884,29 +911,42 @@ function component(plan: OptionsPlan): ts.Statement[] {
   );
 
   // Vue 2.6 types no injected member, so the constructor states them.
-  const vue = ir.consumes.length
-    ? f.createParenthesizedExpression(
-        f.createAsExpression(
-          program.use('Vue'),
-          program.useType(
-            'VueConstructor',
-            f.createIntersectionTypeNode([
-              typeRef('Vue'),
-              f.createTypeLiteralNode(
-                ir.consumes.map(({ binding }) =>
-                  f.createPropertySignature(
-                    undefined,
-                    plan.consumed.get(binding.id)!,
-                    undefined,
-                    f.createFunctionTypeNode(undefined, [], program.data.type(binding.type))
-                  )
-                )
-              ),
-            ])
+  const vue =
+    ir.consumes.length || participants.length
+      ? f.createParenthesizedExpression(
+          f.createAsExpression(
+            program.use('Vue'),
+            program.useType(
+              'VueConstructor',
+              f.createIntersectionTypeNode([
+                typeRef('Vue'),
+                f.createTypeLiteralNode([
+                  ...roots.map((c) =>
+                    signature(plan.traits.get(c.slot)!, participantType(program, c.table, c.role))
+                  ),
+                  ...children.map((c) =>
+                    signature(
+                      c.injected,
+                      f.createUnionTypeNode([
+                        program.useType('PartDomain', typeRef(c.table)),
+                        f.createKeywordTypeNode(ts.SyntaxKind.UndefinedKeyword),
+                      ])
+                    )
+                  ),
+                  ...ir.consumes.map(({ binding }) =>
+                    f.createPropertySignature(
+                      undefined,
+                      plan.consumed.get(binding.id)!,
+                      undefined,
+                      f.createFunctionTypeNode(undefined, [], program.data.type(binding.type))
+                    )
+                  ),
+                ]),
+              ])
+            )
           )
         )
-      )
-    : program.use('Vue');
+      : program.use('Vue');
   const declared = atSource(
     constDecl(program.component, call(member(vue, 'extend'), object(options))),
     ir.source

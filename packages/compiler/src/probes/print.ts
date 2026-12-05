@@ -425,8 +425,10 @@ export class Printer {
                 return argName;
               });
               effects.push({ kind: 'start', task: effect.task, args });
-            } else {
+            } else if (effect.kind === 'cancel') {
               effects.push({ kind: 'cancel', task: effect.task });
+            } else {
+              return this.refuse('a public part command', effect.source);
             }
           }
           out.push(

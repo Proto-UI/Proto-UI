@@ -5,6 +5,7 @@ export interface ViewBinding {
     | 'text'
     | 'style'
     | 'disabled'
+    | 'tabIndex'
     | 'activate'
     | 'child-key'
     | 'child-prop'
@@ -37,7 +38,7 @@ export function viewBindings(view: RootView): ViewBinding[] {
     const source = node.source;
     switch (node.kind) {
       case 'element':
-        for (const role of ['style', 'disabled', 'activate'] as const) {
+        for (const role of ['style', 'disabled', 'tabIndex', 'activate'] as const) {
           const fn = node[role];
           if (fn !== undefined) bindings.push({ role, fn, source });
         }

@@ -41,7 +41,7 @@ type RendererLocal = { origin: ts.Expression; used: boolean } & (
   | { kind: 'prototype' }
 );
 
-type ValueRegion = 'text' | 'style' | 'disabled' | 'child-key' | 'child-prop';
+type ValueRegion = 'text' | 'style' | 'disabled' | 'tabIndex' | 'child-key' | 'child-prop';
 
 function isElementTag(name: string): name is HtmlView['tag'] {
   return Object.hasOwn(tags, name);
@@ -284,14 +284,16 @@ export function componentView(
         'element-tag',
         `The receiving element vocabulary has no lowering for ${JSON.stringify(tag)}.`
       );
-    const options: { style?: string; disabled?: string } = {};
+    const options: { style?: string; disabled?: string; tabIndex?: string } = {};
     if (call.arguments[1]) {
       for (const [key, member] of objectMembers(source, call.arguments[1], 'element-options', [
         'style',
         'disabled',
+        'tabIndex',
       ])) {
         const expression = memberValue(source, member, 'element-options');
         if (key === 'style') options.style = value(expression, 'style', 'tokens');
+        else if (key === 'tabIndex') options.tabIndex = value(expression, 'tabIndex', 'number');
         else options.disabled = value(expression, 'disabled', 'bool');
       }
     }

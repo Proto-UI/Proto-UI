@@ -173,11 +173,18 @@ function namespaceMember(source: SourceContext, expression: ts.Expression): ts.S
     : exported;
 }
 
-export type LinkedType = 'ContextKey' | 'AsHook' | 'Prototype' | 'TaskExtern' | 'ExternHandle';
+export type LinkedType =
+  | 'AnatomyFamily'
+  | 'ContextKey'
+  | 'AsHook'
+  | 'Prototype'
+  | 'TaskExtern'
+  | 'ExternHandle';
 
 export const linkedFactory = {
   AsHook: 'defineAsHook',
   ContextKey: 'createContextKey',
+  AnatomyFamily: 'createAnatomyFamily',
   Prototype: 'definePrototype',
   TaskExtern: 'declareExtern',
   ExternHandle: 'declareExtern',
@@ -202,6 +209,7 @@ export function linkedType(
     if (
       (name === 'AsHook' ||
         name === 'ContextKey' ||
+        name === 'AnatomyFamily' ||
         name === 'Prototype' ||
         name === 'TaskExtern' ||
         name === 'ExternHandle') &&

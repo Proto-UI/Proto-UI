@@ -89,6 +89,13 @@ export class DartData {
     const data = lookupDataType(this.#types, type);
     if (!data) return false;
     switch (data.kind) {
+      case 'part':
+      case 'parts':
+        return reject(
+          'host-lowering',
+          data.source,
+          `The ${HOST} probe needs a native part projection.`
+        );
       case 'text-literal':
         return false;
       case 'presence':
@@ -108,6 +115,13 @@ export class DartData {
     if (this.#used.has(ref)) return data;
     this.#used.add(ref);
     switch (data.kind) {
+      case 'part':
+      case 'parts':
+        return reject(
+          'host-lowering',
+          data.source,
+          `The ${HOST} probe needs a native part projection.`
+        );
       case 'text-literal':
         break;
       case 'presence': {
@@ -182,6 +196,13 @@ export class DartData {
     }
     const data = this.#use(type, source);
     switch (data.kind) {
+      case 'part':
+      case 'parts':
+        return reject(
+          'host-lowering',
+          data.source,
+          `The ${HOST} probe needs a native part projection.`
+        );
       case 'text-literal':
         return 'String';
       case 'presence':

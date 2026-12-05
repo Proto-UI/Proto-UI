@@ -1,6 +1,6 @@
 import { hasSlot } from '../view.ts';
 import ts from 'typescript';
-import { ownerActions } from '../component-ir.ts';
+import { lookupDataType, ownerActions } from '../component-ir.ts';
 import type {
   Behavior,
   Binding,
@@ -116,6 +116,7 @@ export class TsProgram {
     this.transparentSlot =
       slot &&
       unit.host.target !== 'vue2' &&
+      !ir.anatomy &&
       !ir.rules &&
       !ir.traits &&
       !ir.connections &&
@@ -267,7 +268,7 @@ export class TsProgram {
           readsByBlock.set(b.id, originalReads);
         }
         for (const op of b.instructions) {
-          if (op.kind === 'invoke' || op.kind === 'start')
+          if (op.kind === 'invoke' || op.kind === 'start' || op.kind === 'part-effect')
             for (const arg of op.args) visitValue(arg, inspect);
           else if (op.kind !== 'cancel') visitValue(op.value, inspect);
         }
@@ -321,6 +322,7 @@ export class TsProgram {
   }
   get hasOwner(): boolean {
     return (
+      !!this.ir.anatomy ||
       !!this.ir.traits?.trigger ||
       !!this.ir.traits?.controlLabel ||
       this.hasHandle ||
@@ -344,7 +346,9 @@ export class TsProgram {
   }
 
   hostInputs(inputs: ts.Expression): ts.Expression {
-    return this.contexts.size ? member(inputs, 'host') : inputs;
+    return this.unit.host.target === 'react' && this.contexts.size
+      ? member(inputs, 'host')
+      : inputs;
   }
 
   binding(id: string): Binding {
@@ -352,6 +356,7 @@ export class TsProgram {
   }
 
   guard(binding: Binding, value: ts.Expression): ts.Expression {
+    if (lookupDataType(this.unit.ir.types, binding.type)?.kind === 'parts') return value;
     return this.data.read(binding.type, value, origin(this.ir.name, binding));
   }
 }

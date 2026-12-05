@@ -78,6 +78,7 @@ export function visitValue(value: Value, visit: (value: Value) => void): void {
       visitValue(value.left, visit);
       visitValue(value.right, visit);
       break;
+    case 'part-read':
     case 'call':
       for (const arg of value.args) visitValue(arg, visit);
       break;
@@ -131,6 +132,7 @@ export function mapValue(value: Value, map: (value: Value) => Value): Value {
       if (left !== value.left || right !== value.right) next = { ...value, left, right };
       break;
     }
+    case 'part-read':
     case 'call': {
       const args = mapList(value.args, (arg) => mapValue(arg, map));
       if (args !== value.args) next = { ...value, args };
@@ -158,6 +160,7 @@ export function mapInstruction(op: Instruction, map: (value: Value) => Value): I
       const value = mapValue(op.value, map);
       return value === op.value ? op : { ...op, value };
     }
+    case 'part-effect':
     case 'invoke':
     case 'start': {
       const args = mapList(op.args, (arg) => mapValue(arg, map));
@@ -300,7 +303,7 @@ export function visitBehaviorValues(fn: Behavior, visit: (value: Value) => void)
     for (const op of block.instructions) {
       if (op.kind === 'let' || op.kind === 'write' || op.kind === 'emit')
         visitValue(op.value, visit);
-      else if (op.kind === 'invoke' || op.kind === 'start')
+      else if (op.kind === 'invoke' || op.kind === 'start' || op.kind === 'part-effect')
         for (const arg of op.args) visitValue(arg, visit);
     }
     const end = block.end;

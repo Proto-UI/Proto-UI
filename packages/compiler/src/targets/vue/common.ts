@@ -1,5 +1,6 @@
 import { traitProps, focusSignature } from '../typescript/traits.ts';
 import ts from 'typescript';
+import { anatomyInputTypes } from '../typescript/anatomy.ts';
 import type { InputBinding } from '../component-ir.ts';
 import { unsupportedHostName } from '../validation/diagnostic.ts';
 import {
@@ -150,6 +151,7 @@ export function inputsType(
   const members = ir.props.map((prop) =>
     atSource(signature(prop.name, program.data.type(prop.type)), prop.source)
   );
+  members.push(...anatomyInputTypes(program));
   for (const [name, type] of traitProps(program)) members.push(signature(name, type, true));
   for (const signal of signalsAreInputs ? ir.signals : []) {
     const listener = f.createFunctionTypeNode(

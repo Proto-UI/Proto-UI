@@ -20,10 +20,12 @@ import {
 } from '../typescript/ast.ts';
 import { invoke, type Environment } from '../typescript/behavior.ts';
 import { inputPublication } from '../typescript/observers.ts';
-import { focusMethod, needsInputView } from '../typescript/traits.ts';
+import { claims } from '../typescript/anatomy.ts';
+import { focusMethod, needsInputView, localTrait } from '../typescript/traits.ts';
 import { inputView } from '../typescript/events.ts';
 import {
   declareComponent,
+  anatomyProvider,
   endViewBeforeRelease,
   firstState,
   observeReactInputs,
@@ -321,10 +323,25 @@ export function hostComponent(plan: HostPlan): ts.Statement[] {
       ? call(
           program.use('useFixedInputs'),
           id('$props'),
-          id(program.readInputs),
+          ...(claims(program).length
+            ? [
+                arrow(
+                  [param('props', typeRef(program.propsType))],
+                  call(
+                    id(program.readInputs),
+                    id('props'),
+                    ...claims(program).map((c) => localTrait(c.slot))
+                  )
+                ),
+              ]
+            : [id(program.readInputs)]),
           id(program.checkFixed)
         )
-      : call(id(program.readInputs), id('$props'));
+      : call(
+          id(program.readInputs),
+          id('$props'),
+          ...claims(program).map((c) => localTrait(c.slot))
+        );
     statements.push(constDecl(checked.text, candidate));
   }
   // React resolves the nearest provider in the logical tree, through a portal too.
@@ -481,6 +498,7 @@ export function hostComponent(plan: HostPlan): ts.Statement[] {
       object([property('value', id(source))]),
       view
     );
+  view = anatomyProvider(program, view);
   if (program.hasHandle) statements.push(...handle(plan, view));
   else if (program.taskKeys.size)
     statements.push(

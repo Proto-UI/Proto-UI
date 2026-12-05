@@ -17,6 +17,7 @@ import {
   str,
 } from './ast.ts';
 import { hasTriggerChild, TRIGGER_PARENT, localTrait, type TraitAccess } from './traits.ts';
+import { attachParts } from './anatomy.ts';
 import { invoke, type Environment } from './behavior.ts';
 import type { TsProgram } from './program.ts';
 
@@ -290,6 +291,7 @@ export function inputView(
     }
     connect(call(member(access('labelParticipant'), 'attach'), ...args));
   }
+  bind.push(...attachParts(program, root, signal, env, readInputs, dispatch, access));
   const cleanup = program.ir.unmounted?.map((fn) =>
     cleanupEntry(fn, program.use('dispatchViewCleanup'))
   );

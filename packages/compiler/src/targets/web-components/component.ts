@@ -13,6 +13,7 @@ import {
   type TraitLocal,
 } from '../typescript/traits.ts';
 import ts from 'typescript';
+import { claims, anatomyInputTypes, anatomyInputs } from '../typescript/anatomy.ts';
 import type { ResolvedSegment } from '../../middle/segments.ts';
 import type {
   ChildView,
@@ -380,6 +381,7 @@ function publicTypes(plan: ElementPlan): ts.Statement[] {
     const members = ir.props.map((prop) =>
       atSource(signature(prop.name, program.data.type(prop.type)), prop.source)
     );
+    members.push(...anatomyInputTypes(program));
     for (const [name, type] of traitProps(program)) members.push(signature(name, type, true));
     if (ir.projections.length)
       members.push(
@@ -1331,6 +1333,59 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
         value
       )
     );
+  const partConnect: ts.Statement[] = [];
+  for (const c of claims(program)) {
+    const slot = access(c.slot);
+    if (c.role === 'root') {
+      members.push(
+        f.createPropertyDeclaration(
+          undefined,
+          f.createPrivateIdentifier(`#${plan.names.take('partProvider')}`),
+          undefined,
+          undefined,
+          f.createNewExpression(program.use('ElementProvider'), undefined, [
+            self(),
+            id(c.channel),
+            arrow([], member(slot, 'domain')),
+          ])
+        )
+      );
+    } else {
+      const found = plan.names.take('partDomain');
+      partConnect.push(
+        f.createVariableStatement(
+          undefined,
+          f.createVariableDeclarationList(
+            [
+              f.createVariableDeclaration(
+                found,
+                undefined,
+                f.createUnionTypeNode([
+                  program.useType('PartDomain', typeRef(c.table)),
+                  undefinedType(),
+                ])
+              ),
+            ],
+            ts.NodeFlags.Let
+          )
+        ),
+        statement(
+          f.createCallChain(
+            call(
+              program.use('requestContext'),
+              self(),
+              id(c.channel),
+              arrow([param('read')], f.createAssignment(id(found), call(id('read'))))
+            ),
+            f.createToken(ts.SyntaxKind.QuestionDotToken),
+            undefined,
+            []
+          )
+        ),
+        statement(call(member(slot, 'bind'), id(found)))
+      );
+    }
+  }
   members.push(...focusMethod(program, access));
   for (const [name, type] of traitProps(program)) {
     const valueType = f.createUnionTypeNode([type, undefinedType()]);
@@ -1558,6 +1613,7 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
       const held = secret(plan.privates.get(prop.id)!);
       return property(prop.name, readHostInput(program, prop, held));
     });
+    items.push(...anatomyInputs(program, access));
     for (const [name] of traitProps(program)) items.push(property(name, secret(name)));
     if (ir.projections.length)
       items.push(property('appearance', readAppearanceInput(program, secret('appearance'))));
@@ -1662,6 +1718,7 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
         f.createReturnStatement()
       ),
       ...resume,
+      ...partConnect,
       ...request(plan, observeContext),
       ...create(plan),
       ...(previousContext
@@ -1692,7 +1749,7 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
   );
   const subscriptions = Array.from(plan.consumed.values(), ({ source }) => leave(source));
   const release = [
-    ...(ir.unmounted?.length || ir.traits?.focus
+    ...(ir.unmounted?.length || ir.traits?.focus || ir.anatomy
       ? [
           statement(invokeSecret(inputBinding!, f.createNull())),
           f.createIfStatement(member(self(), 'isConnected'), f.createReturnStatement()),
@@ -1747,7 +1804,7 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
   // A same-turn move preserves the owner. A superseded checkpoint cannot retire a later disconnect.
   members.push(
     method('disconnectedCallback', [], voidType(), [
-      ...(inputBinding && !ir.unmounted?.length && !ir.traits?.focus
+      ...(inputBinding && !ir.unmounted?.length && !ir.traits?.focus && !ir.anatomy
         ? [statement(invokeSecret(inputBinding, f.createNull()))]
         : []),
       // A connect that failed before its view was built holds only its subscriptions.

@@ -1,0 +1,60 @@
+import { createRef } from 'react';
+import { createRoot } from 'react-dom/client';
+import { createPortal, flushSync } from 'react-dom';
+import { Choice, Group, Indicator, type GroupHandle } from './Selector';
+import {
+  app,
+  choiceStyle,
+  groupStyle,
+  initial,
+  inner,
+  mounted,
+  sibling,
+  type Options,
+} from './anatomy';
+
+const root = createRoot(app);
+const owner = createRef<GroupHandle>();
+function render(options: Options) {
+  function group(name: string, rows: string[]) {
+    return (
+      <Group
+        key={name}
+        ref={name === 'outer' ? owner : null}
+        wrap={options.wrap}
+        appearance={groupStyle}
+      >
+        <div id={`${name}-rows`}>
+          {rows.map((label) => (
+            <Choice
+              key={label}
+              label={label}
+              disabled={options.disabled.includes(label)}
+              appearance={choiceStyle}
+            />
+          ))}
+        </div>
+        <div id={`${name}-value`}>
+          <Indicator />
+        </div>
+        {name === 'outer' &&
+          options.portal &&
+          createPortal(
+            <Choice label="Z" appearance={choiceStyle} />,
+            document.getElementById('portal')!
+          )}
+        {name === 'outer' && options.nested && group('inner', inner)}
+      </Group>
+    );
+  }
+  flushSync(() =>
+    root.render(
+      <>
+        {group('outer', options.rows)}
+        {group('sibling', sibling)}
+      </>
+    )
+  );
+}
+render(initial);
+mounted(owner.current!, render, () => root.unmount());

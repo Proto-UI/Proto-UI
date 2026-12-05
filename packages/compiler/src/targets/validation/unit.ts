@@ -14,11 +14,13 @@ import {
   type SourceSpan,
 } from '../component-ir.ts';
 import { checkSignature } from './behavior.ts';
+import { indexFamilies, indexPartEdges } from './anatomy.ts';
 import { checkTraits } from './traits.ts';
 import { reject, requireType } from './diagnostic.ts';
 import {
   checkBinding,
   checkDataTypes,
+  checkStoredType,
   declarePublicName,
   id,
   list,
@@ -66,7 +68,17 @@ function checkBodyShape(body: ComponentBody, root: boolean, parent?: SourceSpan)
     root ? 'compilation unit' : 'linked component',
     source,
     root ? unitMembers : bodyMembers,
-    ['prototypeName', 'connections', 'controlled', 'observers', 'unmounted', 'traits', 'rules']
+    [
+      ...(root ? ['families'] : []),
+      'anatomy',
+      'prototypeName',
+      'connections',
+      'controlled',
+      'observers',
+      'unmounted',
+      'traits',
+      'rules',
+    ]
   );
   id(body.id, 'component ID', source);
   name(body.name, 'component name', source, [body.id]);
@@ -87,6 +99,7 @@ function indexExterns(ir: ComponentIR): ReadonlyMap<string, ExternIR> {
   for (const entry of ir.externs) {
     const binding = member(entry, 'binding') as Binding;
     checkBinding(binding, ir.source, ir.types);
+    checkStoredType(binding.type, ir.types, binding.source);
     const source = binding.source;
     shape(entry, 'extern declaration', source, [
       'binding',
@@ -132,6 +145,7 @@ function indexExterns(ir: ComponentIR): ReadonlyMap<string, ExternIR> {
     const params = new Set<string>();
     for (const param of entry.params) {
       checkBinding(param, source, ir.types);
+      checkStoredType(param.type, ir.types, param.source);
       unique(params, param.id, 'Extern parameter', param.source);
     }
     externs.set(binding.id, entry);
@@ -143,6 +157,7 @@ function indexBody(
   body: ComponentBody,
   types: readonly DataType[],
   data: DataDeclarations,
+  families: ReturnType<typeof indexFamilies>,
   keys: ReadonlyMap<string, ContextKeyIR>,
   externs: ReadonlyMap<string, ExternIR>
 ): BodyDeclarations {
@@ -159,6 +174,7 @@ function indexBody(
   }
   for (const prop of body.props) {
     checkBinding(prop, source, types, true);
+    checkStoredType(prop.type, types, prop.source);
     const optional = lookupDataType(types, prop.type)?.kind === 'presence';
     if (
       Object.hasOwn(prop, 'controlMode') &&
@@ -208,6 +224,7 @@ function indexBody(
   for (const read of body.consumes) {
     const binding = member(read, 'binding') as Binding;
     checkBinding(binding, source, types);
+    checkStoredType(binding.type, types, binding.source);
     shape(read, 'consumed Context', binding.source, ['key', 'binding']);
     const key = resolve(keys, read.key, 'Consumed Context key', binding.source, body.id);
     requireType(binding.type, key.binding.type, 'Consumed Context binding', binding.source, [
@@ -220,6 +237,7 @@ function indexBody(
   for (const field of body.fields) {
     const binding = member(field, 'binding') as Binding;
     checkBinding(binding, source, types);
+    checkStoredType(binding.type, types, binding.source);
     shape(field, 'instance field', binding.source, ['kind', 'binding', 'init']);
     if (field.kind !== 'state' && field.kind !== 'capture') {
       reject(
@@ -235,6 +253,7 @@ function indexBody(
   }
   for (const signal of body.signals) {
     checkBinding(signal, source, types);
+    checkStoredType(signal.type, types, signal.source);
     declare(signal);
     declarePublicName(signalNames, signal.name, signal, 'Public signal');
     signals.set(signal.id, signal);
@@ -435,7 +454,18 @@ function indexBody(
       reject('ir-shape', at, 'Omit the payload when no input entry takes event facts.', [body.id]);
   }
   checkTraits(body, functions, values);
-  return { body, types, ...data, props, values, signals, functions, tasks, externs };
+  return {
+    body,
+    types,
+    ...data,
+    partEdges: indexPartEdges(body, families, types, functions),
+    props,
+    values,
+    signals,
+    functions,
+    tasks,
+    externs,
+  };
 }
 
 /** Index all schemas before inspecting any child invocation, irrespective of declaration order. */
@@ -446,6 +476,7 @@ export function indexUnit(ir: ComponentIR): UnitDeclarations {
     reject('ir-shape', source, 'This component IR receiver requires version 5.');
   const data = checkDataTypes(types, source);
   const externs = indexExterns(ir);
+  const families = indexFamilies(ir);
   list(ir.keys, 'Context keys', source);
   list(ir.components, 'linked components', source);
   const keys = new Map<string, ContextKeyIR>();
@@ -453,6 +484,7 @@ export function indexUnit(ir: ComponentIR): UnitDeclarations {
   for (const key of ir.keys) {
     const binding = member(key, 'binding') as Binding;
     checkBinding(binding, source, types);
+    checkStoredType(binding.type, types, binding.source);
     shape(key, 'Context key declaration', binding.source, ['binding', 'debugName'], ['exportName']);
     text(key.debugName, 'Context key debug name', binding.source, [binding.id]);
     if (keys.has(binding.id))
@@ -478,7 +510,7 @@ export function indexUnit(ir: ComponentIR): UnitDeclarations {
         [body.id]
       );
     declarePublicName(exports, body.name, body, 'Compilation unit export');
-    bodies.set(body.id, indexBody(body, types, data, keys, externs));
+    bodies.set(body.id, indexBody(body, types, data, families, keys, externs));
   }
   addBody(ir);
   for (const body of ir.components) {

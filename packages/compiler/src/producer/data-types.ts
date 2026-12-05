@@ -14,6 +14,7 @@ export interface SourceData {
   readonly entries: readonly DataType[];
   /** Explicit checked types retain their declarations. Expressions can widen in a checked primitive context. */
   type(node: ts.Node, type?: ts.Type): ValueType;
+  part(kind: 'part' | 'parts', family: string, role: string, node: ts.Node): DataRef;
   textLiteral(value: string, node: ts.Node): DataRef;
   presence(value: ValueType, node: ts.Node): DataRef;
   record(fields: readonly DataField[], node: ts.Node): DataRef;
@@ -67,11 +68,17 @@ export function createSourceData(
       authoring.get(name)?.declarations?.find(ts.isTypeAliasDeclaration)
     )
   );
-  const factDeclarations = new Set<ts.Node>(['PointerFacts', 'KeyFacts'].flatMap(name => authoring.get(name)?.declarations ?? []));
+  const factDeclarations = new Set<ts.Node>(
+    ['PointerFacts', 'KeyFacts'].flatMap((name) => authoring.get(name)?.declarations ?? [])
+  );
   const pointerFacts = authoring.get('PointerFacts');
-  const pointerDomains = new Set(pointerFacts && checker.getDeclaredTypeOfSymbol(pointerFacts).getProperties().map(
-    field => checker.getTypeOfSymbolAtLocation(field, field.valueDeclaration!)
-  ));
+  const pointerDomains = new Set(
+    pointerFacts &&
+      checker
+        .getDeclaredTypeOfSymbol(pointerFacts)
+        .getProperties()
+        .map((field) => checker.getTypeOfSymbolAtLocation(field, field.valueDeclaration!))
+  );
   const prelude = presenceDeclaration?.getSourceFile();
   const readValue = prelude?.statements.find(
     (statement): statement is ts.TypeAliasDeclaration =>
@@ -112,7 +119,11 @@ export function createSourceData(
   }
 
   function textLiteral(value: string, node: ts.Node): DataRef {
-    return intern(JSON.stringify(['text-literal', value]), { kind: 'text-literal', value, source: span(node) });
+    return intern(JSON.stringify(['text-literal', value]), {
+      kind: 'text-literal',
+      value,
+      source: span(node),
+    });
   }
 
   function record(fields: readonly DataField[], node: ts.Node): DataRef {
@@ -136,23 +147,41 @@ export function createSourceData(
   }
 
   function internTagged(discriminant: string, cases: TaggedCase[], node: ts.Node): DataRef {
-    if (!cases.length) return missing(node, 'producer/tagged-cases', 'A tagged domain needs its concrete cases.');
+    if (!cases.length)
+      return missing(node, 'producer/tagged-cases', 'A tagged domain needs its concrete cases.');
     for (const [index, item] of cases.entries()) {
       const payload = lookupDataType(entries, item.payload);
-      if (payload?.kind !== 'record' || payload.fields.some(field => field.name === discriminant)) {
-        return missing(node, 'producer/tagged-payload', 'Each case needs a closed record containing only its payload fields.');
+      if (
+        payload?.kind !== 'record' ||
+        payload.fields.some((field) => field.name === discriminant)
+      ) {
+        return missing(
+          node,
+          'producer/tagged-payload',
+          'Each case needs a closed record containing only its payload fields.'
+        );
       }
       if (index && item.tag === cases[index - 1]!.tag) {
-        return missing(node, 'producer/tagged-cases', `The discriminator does not distinguish every ${JSON.stringify(item.tag)} case.`);
+        return missing(
+          node,
+          'producer/tagged-cases',
+          `The discriminator does not distinguish every ${JSON.stringify(item.tag)} case.`
+        );
       }
     }
-    return intern(JSON.stringify(['tagged', discriminant, cases.map(({ tag, payload }) => [tag, payload])]), {
-      kind: 'tagged', discriminant, cases, source: span(node),
-    });
+    return intern(
+      JSON.stringify(['tagged', discriminant, cases.map(({ tag, payload }) => [tag, payload])]),
+      {
+        kind: 'tagged',
+        discriminant,
+        cases,
+        source: span(node),
+      }
+    );
   }
 
   function tagged(discriminant: string, cases: readonly TaggedCase[], node: ts.Node): DataRef {
-    const sorted = [...cases].sort((a, b) => a.tag < b.tag ? -1 : a.tag > b.tag ? 1 : 0);
+    const sorted = [...cases].sort((a, b) => (a.tag < b.tag ? -1 : a.tag > b.tag ? 1 : 0));
     return internTagged(discriminant, sorted, node);
   }
 
@@ -247,11 +276,12 @@ export function createSourceData(
 
   // Only these prelude records contain data alone. A handle cannot cross a value boundary.
   function isPreludeData(node: ts.Node): boolean {
-    return factDeclarations.has(node) || (
-      ts.isTypeLiteralNode(node) &&
-      ts.isUnionTypeNode(node.parent) &&
-      ts.isTypeAliasDeclaration(node.parent.parent) &&
-      taggedDeclarations.has(node.parent.parent)
+    return (
+      factDeclarations.has(node) ||
+      (ts.isTypeLiteralNode(node) &&
+        ts.isUnionTypeNode(node.parent) &&
+        ts.isTypeAliasDeclaration(node.parent.parent) &&
+        taggedDeclarations.has(node.parent.parent))
     );
   }
 
@@ -339,7 +369,7 @@ export function createSourceData(
   }
 
   function taggedType(type: ts.UnionType, node: ts.Node): DataRef {
-    if (type.types.every(arm => (arm.flags & ts.TypeFlags.Object) !== 0)) {
+    if (type.types.every((arm) => (arm.flags & ts.TypeFlags.Object) !== 0)) {
       // A shared singleton-valued property is a discriminator only when its values uniquely
       // select all arms. Multiple valid choices are ordered by their actual property names.
       for (const property of [...type.getProperties()].sort(compareNames)) {
@@ -348,7 +378,8 @@ export function createSourceData(
           const field = arm.getProperty(property.name);
           if (!field || field.flags & ts.SymbolFlags.Optional) break;
           const tag = checker.getTypeOfSymbolAtLocation(field, node);
-          if (!tag.isStringLiteral() || tag.flags & ts.TypeFlags.EnumLike || arms.has(tag.value)) break;
+          if (!tag.isStringLiteral() || tag.flags & ts.TypeFlags.EnumLike || arms.has(tag.value))
+            break;
           arms.set(tag.value, { type: arm, property: field });
         }
         if (arms.size !== type.types.length) continue;
@@ -356,12 +387,20 @@ export function createSourceData(
         for (const tag of [...arms.keys()].sort()) {
           const arm = arms.get(tag)!;
           const field = fieldDeclaration(arm.property, node);
-          cases.push({ tag, payload: recordType(arm.type, field, property.name), source: span(field) });
+          cases.push({
+            tag,
+            payload: recordType(arm.type, field, property.name),
+            source: span(field),
+          });
         }
         return internTagged(property.name, cases, node);
       }
     }
-    return missing(node, 'producer/value-type', `The checked union ${checker.typeToString(type)} needs a data representation for its alternatives.`);
+    return missing(
+      node,
+      'producer/value-type',
+      `The checked union ${checker.typeToString(type)} needs a data representation for its alternatives.`
+    );
   }
 
   function argumentsOf(type: ts.Type): readonly ts.Type[] {
@@ -391,11 +430,7 @@ export function createSourceData(
     return false;
   }
 
-  function lower(
-    node: ts.Node,
-    type: ts.Type,
-    presenceParent?: ts.Type
-  ): ValueType {
+  function lower(node: ts.Node, type: ts.Type, presenceParent?: ts.Type): ValueType {
     const cached = checked.get(type);
     if (cached !== undefined) return cached;
     if (type.isStringLiteral() && !(type.flags & ts.TypeFlags.EnumLike)) {
@@ -406,8 +441,10 @@ export function createSourceData(
     const simple = scalar(type);
     if (simple !== undefined) return simple;
     const literalFlags = ts.TypeFlags.NumberLiteral | ts.TypeFlags.BooleanLiteral;
-    if ((type.flags & literalFlags) ||
-        (type.isUnion() && type.types.some(part => part.flags & literalFlags))) {
+    if (
+      type.flags & literalFlags ||
+      (type.isUnion() && type.types.some((part) => part.flags & literalFlags))
+    ) {
       return missing(
         node,
         'producer/value-type',
@@ -432,9 +469,10 @@ export function createSourceData(
       if (type.isUnion()) {
         const payload = presencePayload(type, node);
         if (payload) {
-          const argument = ts.isTypeReferenceNode(node) && node.typeArguments?.length === 1
-            ? node.typeArguments[0]!
-            : node;
+          const argument =
+            ts.isTypeReferenceNode(node) && node.typeArguments?.length === 1
+              ? node.typeArguments[0]!
+              : node;
           result = presence(lower(argument, payload, type), node);
         } else {
           result = taggedType(type, node);
@@ -455,20 +493,25 @@ export function createSourceData(
     if (declared !== undefined) return lower(node, declared);
     const type = checker.getTypeAtLocation(node);
     const textLiterals = type.isUnion()
-      ? type.types.every(arm => arm.isStringLiteral() && !(arm.flags & ts.TypeFlags.EnumLike))
+      ? type.types.every((arm) => arm.isStringLiteral() && !(arm.flags & ts.TypeFlags.EnumLike))
       : type.isStringLiteral() && !(type.flags & ts.TypeFlags.EnumLike);
     if (textLiterals && ts.isExpression(node)) {
       const context = checker.getContextualType(node);
-      if (context ? checker.isTypeAssignableTo(checker.getStringType(), context) : ts.isStringLiteralLike(node)) {
+      if (
+        context
+          ? checker.isTypeAssignableTo(checker.getStringType(), context)
+          : ts.isStringLiteralLike(node)
+      ) {
         return 'text';
       }
     }
     if (!(type.flags & ts.TypeFlags.EnumLike) && ts.isExpression(node)) {
       const alternatives = type.isUnion() ? type.types : [type];
-      const primitive = alternatives.every(part =>
-        (part.flags & ts.TypeFlags.NumberLiteral) && !(part.flags & ts.TypeFlags.EnumLike))
+      const primitive = alternatives.every(
+        (part) => part.flags & ts.TypeFlags.NumberLiteral && !(part.flags & ts.TypeFlags.EnumLike)
+      )
         ? checker.getNumberType()
-        : alternatives.every(part => part.flags & ts.TypeFlags.BooleanLiteral)
+        : alternatives.every((part) => part.flags & ts.TypeFlags.BooleanLiteral)
           ? checker.getBooleanType()
           : undefined;
       if (primitive) {
@@ -484,5 +527,17 @@ export function createSourceData(
     return lower(node, type);
   }
 
-  return { entries, type: valueType, textLiteral, presence, record, tagged, get: (type) => lookupDataType(entries, type) };
+  function part(kind: 'part' | 'parts', family: string, role: string, node: ts.Node): DataRef {
+    return intern(JSON.stringify([kind, family, role]), { kind, family, role, source: span(node) });
+  }
+  return {
+    entries,
+    part,
+    type: valueType,
+    textLiteral,
+    presence,
+    record,
+    tagged,
+    get: (type) => lookupDataType(entries, type),
+  };
 }
