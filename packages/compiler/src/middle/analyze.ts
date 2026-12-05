@@ -6,7 +6,7 @@ import {
   type ComponentIR,
   type Value,
 } from '../targets/component-ir.ts';
-import { viewBindings } from '../targets/view.ts';
+import { componentViewBindings } from '../targets/view.ts';
 import { bodies, orderedBlocks, successors, visitValue } from './walk.ts';
 
 /** What one behavior does, itself and through every behavior it calls. */
@@ -60,7 +60,7 @@ export function analyzeBody(body: ComponentBody): BodyFacts {
   const written = new Set(body.controlled?.flatMap((pair) => (pair.local ? [pair.local] : [])));
   const emitted = new Set<string>();
   const reached = new Set<string>([
-    ...viewBindings(body.view).map((binding) => binding.fn),
+    ...componentViewBindings(body).map((binding) => binding.fn),
     ...body.fields.map((field) => field.init),
     ...body.projections.map((item) => item.fn),
     ...body.actions.map((item) => item.fn),

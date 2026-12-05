@@ -15,7 +15,11 @@ export function publicParameters(
 }
 
 export function hasInputs(program: TsProgram): boolean {
-  return program.ir.props.length + program.ir.signals.length + program.ir.projections.length > 0;
+  return (
+    !!program.ir.traits?.trigger ||
+    !!program.ir.traits?.controlLabel ||
+    program.ir.props.length + program.ir.signals.length + program.ir.projections.length > 0
+  );
 }
 
 /** React 以自身属性表示传入，Vue 和自定义元素以 undefined 表示缺省。 */

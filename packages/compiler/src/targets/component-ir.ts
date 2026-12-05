@@ -308,7 +308,42 @@ export interface ChangeObserver {
   readonly source: SourceSpan;
 }
 
+export interface FocusTrait {
+  readonly source: SourceSpan;
+  readonly focused: string;
+  readonly focusVisible: string;
+  readonly publish: string;
+  readonly disabled?: string;
+  readonly command?: string;
+}
+export interface AccessibleTrait {
+  readonly source: SourceSpan;
+  readonly role?: string;
+  /** 缺省使用内容命名。 */
+  readonly name?: string;
+  readonly pressed?: string;
+  readonly disabled?: string;
+  readonly activate?: string;
+}
+export type ControlLabelTrait = { readonly source: SourceSpan } & (
+  | { readonly kind: 'label'; readonly naming: boolean; readonly activation: boolean }
+  | { readonly kind: 'target'; readonly activate: string }
+);
+export interface PortableTraits {
+  readonly focus?: FocusTrait;
+  readonly accessible?: AccessibleTrait;
+  readonly trigger?: { readonly source: SourceSpan };
+  readonly controlLabel?: ControlLabelTrait;
+}
+export interface StyleRule {
+  readonly when: string;
+  readonly style: string;
+  readonly source: SourceSpan;
+}
+
 export interface ComponentBody {
+  readonly traits?: PortableTraits;
+  readonly rules?: readonly StyleRule[];
   /** Resolved definition ID in the compilation unit. */
   readonly id: string;
   /** Public component binding selected from the resolved module export. */
@@ -340,6 +375,9 @@ export interface ComponentBody {
 export function ownerActions(body: ComponentBody): string[] {
   return [
     ...body.created,
+    ...(body.traits?.focus ? [body.traits.focus.publish] : []),
+    ...(body.traits?.accessible?.activate ? [body.traits.accessible.activate] : []),
+    ...(body.traits?.controlLabel?.kind === 'target' ? [body.traits.controlLabel.activate] : []),
     ...(body.unmounted ?? []),
     ...(body.observers ?? []).map(({ fn }) => fn),
   ];

@@ -9,7 +9,6 @@ import { lower, type Lowered } from '../middle/pipeline.ts';
 import { bodies, orderedBlocks } from '../middle/walk.ts';
 import { TARGETS } from '../middle/target.ts';
 import { ComponentIRDiagnostic } from './validate.ts';
-import { reject } from './validation/diagnostic.ts';
 import { requireExternBinding, type GpuiExternBindings } from './extern-bindings.ts';
 export type { GpuiExternBindings } from './extern-bindings.ts';
 
@@ -97,20 +96,7 @@ export async function emitGpui(
   const lowered = lower(authored, TARGETS.gpui, {
     forms: ['structured-bodies', 'inline-expressions', 'resolved-segments'],
   });
-  const { ir, reached } = lowered;
-  // The Rust generator reads no event connection yet. Refuse it here, with its source,
-  // rather than let the generator reject an unknown member or drop the listener.
-  for (const body of [ir, ...ir.components]) {
-    const [connection] = body.connections ?? [];
-    if (connection) {
-      reject(
-        'host-lowering',
-        connection.source,
-        `The GPUI target does not lower ${JSON.stringify(body.name)} yet: it connects the ${connection.event} event.`,
-        [body.id]
-      );
-    }
-  }
+  const { reached } = lowered;
   const registrations: string[] = [];
   const registered = new Set<string>();
   for (const { extern, source, callPath } of reached) {

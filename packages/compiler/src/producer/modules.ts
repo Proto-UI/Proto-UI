@@ -14,7 +14,7 @@ import {
 } from './component-syntax.ts';
 import type { SourceContext } from './source.ts';
 
-type Factory = 'definePrototype' | 'createContextKey' | 'declareExtern';
+type Factory = 'defineAsHook' | 'definePrototype' | 'createContextKey' | 'declareExtern';
 type Allocation = { readonly kind: Factory; readonly call: ts.CallExpression };
 type DataLiteral = ts.ObjectLiteralExpression | ts.ArrayLiteralExpression;
 type Helper = ts.FunctionDeclaration | ts.FunctionExpression | ts.ArrowFunction;
@@ -41,6 +41,7 @@ export interface SourceModules {
 function isAllocation(value: Known): value is Allocation {
   return (
     value?.kind === 'definePrototype' ||
+    value?.kind === 'defineAsHook' ||
     value?.kind === 'createContextKey' ||
     value?.kind === 'declareExtern'
   );
@@ -333,7 +334,7 @@ export function checkModuleClosure(
     if (ts.isCallExpression(node)) {
       const callee = value(node.expression, frame);
       const factory = (
-        ['definePrototype', 'createContextKey', 'declareExtern', 'tw'] as const
+        ['definePrototype', 'defineAsHook', 'createContextKey', 'declareExtern', 'tw'] as const
       ).find((name) => source.intrinsic(node.expression, name));
       if (factory) {
         for (const argument of node.arguments) value(argument, frame);
@@ -435,6 +436,7 @@ export function checkModuleClosure(
     const role = {
       createContextKey: 'context-key',
       definePrototype: 'component',
+      defineAsHook: 'as-hook',
       declareExtern: 'extern',
     }[kind];
     if (result?.kind === 'declareExtern' && kind !== 'declareExtern')

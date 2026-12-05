@@ -20,12 +20,14 @@ import {
 } from '../typescript/ast.ts';
 import { invoke, type Environment } from '../typescript/behavior.ts';
 import { inputPublication } from '../typescript/observers.ts';
+import { focusMethod, needsInputView } from '../typescript/traits.ts';
 import { inputView } from '../typescript/events.ts';
 import {
   declareComponent,
   endViewBeforeRelease,
   firstState,
   observeReactInputs,
+  reactTraitState,
   output,
 } from './component.ts';
 import {
@@ -259,7 +261,7 @@ function nativeClick(plan: HostPlan, { activate, disabled }: ElementView): ts.Ar
 
 function handle(plan: HostPlan, view: ts.Expression): ts.Statement[] {
   const { program } = plan;
-  const members: ts.ObjectLiteralElementLike[] = [];
+  const members: ts.ObjectLiteralElementLike[] = focusMethod(program);
   for (const { name, fn } of program.ir.projections) {
     const projection = program.functions.get(fn)!;
     // Reading the lease also rejects a released instance.
@@ -309,7 +311,7 @@ function handle(plan: HostPlan, view: ts.Expression): ts.Statement[] {
 export function hostComponent(plan: HostPlan): ts.Statement[] {
   const { program } = plan;
   const { ir } = program;
-  const statements: ts.Statement[] = [];
+  const statements = reactTraitState(program);
   const contexts = program.contexts.size !== 0;
   // With Context the published inputs also hold each consumed source, as `host` beside them.
   const checked = id(contexts ? '$checked' : '$inputs');
@@ -364,7 +366,7 @@ export function hostComponent(plan: HostPlan): ts.Statement[] {
     }
     statements.push(constDecl('$inputs', object(members)));
   }
-  if (ir.connections?.length || ir.unmounted?.length)
+  if (needsInputView(ir))
     statements.push(
       firstState(
         '$bindInputs',
@@ -372,7 +374,7 @@ export function hostComponent(plan: HostPlan): ts.Statement[] {
         inputView(program, published(plan), (fn, args) => dispatch(plan, fn, args), readLease(plan))
       )
     );
-  if (ir.unmounted?.length) statements.push(endViewBeforeRelease(program));
+  if (ir.unmounted?.length || ir.traits?.focus) statements.push(endViewBeforeRelease(program));
   statements.push(
     constDecl(
       '$owner',

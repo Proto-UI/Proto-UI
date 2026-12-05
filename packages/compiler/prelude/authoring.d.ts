@@ -58,8 +58,11 @@ export interface StateHandle<Value> extends TypedHandle<'state', Value> {
   readonly [inputType]: Invariant<Value>;
 }
 
-export type ReadHandle<Value> = TypedHandle<'prop' | 'derived' | 'context' | 'state', Value>;
-type WatchedHandle = TypedHandle<'prop' | 'state' | 'derived', unknown>;
+export type ReadHandle<Value> = TypedHandle<
+  'prop' | 'derived' | 'context' | 'state' | 'focus-fact',
+  Value
+>;
+type WatchedHandle = TypedHandle<'prop' | 'state' | 'derived' | 'focus-fact', unknown>;
 
 export interface ContextKey<Value> extends TypedHandle<'context-key', Invariant<Value>> {}
 export declare function createContextKey<Value>(debugName: string): ContextKey<Value>;
@@ -184,7 +187,41 @@ export interface TaskContext extends ReadContext {
   ): Promise<Outcome>;
 }
 
+export interface FocusRequestOptions {
+  readonly reason?: 'programmatic' | 'keyboard' | 'pointer';
+  readonly preventScroll?: boolean;
+}
+export interface Focusable {
+  readonly focused: TypedHandle<'focus-fact', boolean>;
+  readonly focusVisible: TypedHandle<'focus-fact', boolean>;
+  readonly focusSelf: Identity<'focus-command'>;
+  configure(options: { readonly disabled: boolean | ReadHandle<boolean> }): void;
+}
+export declare function asFocusable(): Focusable;
+export interface Accessible {
+  role(role: string): void;
+  nameFromContent(): void;
+  name(name: string | ReadHandle<string>): void;
+  state(key: 'pressed' | 'disabled', value: ReadHandle<boolean>): void;
+  action(key: 'activate', action: ActionHandle<[], void>): void;
+}
+export declare function asAccessible(): Accessible;
+export declare function asTrigger(): void;
+export interface ControlLabel {
+  label(options: { readonly naming: boolean; readonly activation: boolean }): void;
+  target(activate: ActionHandle<[], void>): void;
+}
+export declare function asControlLabel(): ControlLabel;
+export interface AsHook<Result> extends Identity<'as-hook'> {
+  (): Result;
+}
+export declare function defineAsHook<Result>(declaration: {
+  readonly name: string;
+  readonly setup: (def: Definition) => Result;
+}): AsHook<Result>;
+
 export interface ExposeDefinition {
+  method(publicName: string, command: Identity<'focus-command'>): void;
   state<Value>(publicName: string, handle: ReadHandle<Value>): void;
   action<Args extends readonly unknown[], Outcome>(
     publicName: string,
@@ -221,7 +258,7 @@ type FactsOf<E extends Input> = E extends PointerInput ? PointerFacts : KeyFacts
 type FactArgs<E extends Input> = E extends PressInput ? [] : [facts: FactsOf<E>];
 
 export interface InputReadContext {
-  get<Value>(handle: StateHandle<Value>): ReadValue<Value>;
+  get<Value>(handle: StateHandle<Value> | TypedHandle<'focus-fact', Value>): ReadValue<Value>;
 }
 
 /** The host evaluates this predicate before returning from the current input callback. */
@@ -266,6 +303,7 @@ export interface Definition {
   readonly event: EventDefinition;
   readonly lifecycle: LifecycleDefinition;
   readonly context: ContextDefinition;
+  rule(rule: { readonly when: (read: ReadContext) => boolean; readonly style: StyleTokens }): void;
   observe(
     watched: WatchedHandle | readonly [WatchedHandle, ...WatchedHandle[]],
     action: ActionHandle<[], void>
