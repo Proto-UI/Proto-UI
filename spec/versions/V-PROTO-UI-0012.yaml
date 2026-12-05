@@ -48,6 +48,7 @@ criteria:
       zh-CN: 仅当全部 47 个 npm package 均存在 0.3.0、各自 latest tag 均指向该版本、v0.3.0 Git tag 解析到发布 commit，且不可变 snapshot 证据存在后，本实体才可转为 active。Stable 0.2.0 保留其独立发行身份。
 sources:
   - path: internal/releases/0.3.0/package-bom.json
+  - path: internal/releases/0.3.0/lifecycle-dispositions.json
   - path: internal/releases/0.3.0/release-notes.md
   - path: internal/releases/0.3.0/release-notes.zh-CN.md
   - path: internal/records/2026-11-24-0.3.0-release-prep.zh-CN.md
@@ -64,3 +65,6 @@ revisions:
   - version: 0.3.0
     change: clarified
     summary: Reconciled V-PROTO-UI-0012-REGISTRY-READINESS wording with live npm state (47/47 package identities exist; four 0.3-line module identities still fail readiness due to deprecated bootstrap latest plus stage versions without a non-bootstrap next prerelease and still require private Trusted Publisher verification).
+  - version: 0.3.0
+    change: updated
+    summary: Prepared the draft stable candidate after V-PROTO-UI-0015 published 0.3.0-rc.2 on npm next. All 47 public package identities passed the registry readiness check for the planned latest release.
