@@ -11,8 +11,7 @@
     }
   },
   "dependencies": {
-    "@proto.ui/core": "workspace:*",
-    "lucide-static": "^1.8.0"
+    "@proto.ui/core": "workspace:*"
   },
   "scripts": {
     "generate:icons": "node ./scripts/generate-icons.mjs",
@@ -21,6 +20,7 @@
   },
   "devDependencies": {
     "@proto.ui/runtime": "workspace:*",
+    "lucide-static": "^1.8.0",
     "prettier": "^3.8.1"
   },
   "exports": {
