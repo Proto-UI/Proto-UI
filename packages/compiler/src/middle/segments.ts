@@ -1,4 +1,4 @@
-import type { Behavior, Binding, SourceSpan, Value } from '../targets/component-ir.ts';
+import type { Behavior, Binding, SourceSpan, Value, ValueType } from '../targets/component-ir.ts';
 import type { Statement, StructuredBody } from './structure.ts';
 import { mapValue, visitValue } from './walk.ts';
 
@@ -83,6 +83,12 @@ class Blocked extends Error {
   }
 }
 
+/** The types of an effect's operands, so a deferred effect can capture them. */
+export interface EffectOperands {
+  signal(id: string): ValueType;
+  taskParams(id: string): readonly Binding[];
+}
+
 export interface StructuredBehavior {
   readonly fn: Behavior;
   readonly body: StructuredBody;
@@ -109,7 +115,8 @@ export function resolveSegment(
   entry: StructuredBehavior,
   structured: (fn: string) => StructuredBehavior | undefined,
   observed: ReadonlySet<string> = new Set(),
-  readsHost = false
+  readsHost = false,
+  operands: EffectOperands
 ): SegmentResolution {
   try {
     const joins = [...entry.body.joins];
@@ -240,18 +247,64 @@ export function resolveSegment(
 
     const whole = live(inline(entry.body.statements, true), true).list;
     const facts: SegmentFacts = {
-      observed, readsHost,
+      observed,
+      readsHost,
       failsAfterWrite: false,
       rewritesObserved: false,
       written: new Set(),
       taskEffects: false,
+      deferred: new Set(),
     };
-    scan(whole, { wrote: false, wroteObserved: false, effected: false }, facts);
+    scan(whole, { wrote: false, wroteObserved: false, open: [] }, facts);
     const staged =
-      readsHost || facts.failsAfterWrite || facts.postCommit || facts.rewritesObserved ? [...facts.written] : [];
-    const placed = place(whole, new Set(), staged.length > 0, readsHost);
+      readsHost || facts.failsAfterWrite || facts.postCommit || facts.rewritesObserved
+        ? [...facts.written]
+        : [];
+    let captures = 0;
+    /** A deferred effect reads its operands where it stands, so later writes do not change them. */
+    const freeze = (
+      effect: PostCommitEffect
+    ): { lets: SegmentStatement[]; effect: PostCommitEffect } => {
+      if (effect.kind === 'cancel') return { lets: [], effect };
+      const lets: SegmentStatement[] = [];
+      const capture = (value: Value, name: string, type: ValueType): Value => {
+        if (LITERALS.has(value.kind)) return value;
+        const binding = { id: `${name}#effect@${captures++}`, name, type, source: effect.source };
+        lets.push({ kind: 'let', source: effect.source, binding, value });
+        return { kind: 'local', id: binding.id };
+      };
+      if (effect.kind === 'emit')
+        return {
+          lets,
+          effect: {
+            ...effect,
+            value: capture(effect.value, 'payload', operands.signal(effect.target)),
+          },
+        };
+      const params = operands.taskParams(effect.task);
+      return {
+        lets,
+        effect: {
+          ...effect,
+          args: effect.args.map((arg, index) => capture(arg, 'argument', params[index]!.type)),
+        },
+      };
+    };
+    const placed = place(sink(whole, facts.deferred), new Set(), [], {
+      staging: staged.length > 0,
+      readsHost,
+      deferred: facts.deferred,
+      freeze,
+    });
     const statements = [...placed.list];
-    if (placed.falls && placed.dirty.size)
+    if (placed.falls && placed.pending.length)
+      statements.push({
+        kind: 'post-commit',
+        source: entry.fn.binding.source,
+        fields: [...placed.dirty],
+        effects: placed.pending,
+      });
+    else if (placed.falls && placed.dirty.size)
       statements.push({
         kind: 'commit',
         source: entry.fn.binding.source,
@@ -345,7 +398,8 @@ interface Seen {
   wrote: boolean;
   /** The path wrote a field an outside observer reads. */
   wroteObserved: boolean;
-  effected: boolean;
+  /** Effect groups on this path, each named by its first effect. */
+  open: readonly Statement[];
 }
 
 interface SegmentFacts {
@@ -357,6 +411,8 @@ interface SegmentFacts {
   written: Set<string>;
   taskEffects: boolean;
   postCommit?: SourceSpan;
+  /** Effect groups something observable follows: they are delivered at the segment's exit. */
+  deferred: Set<Statement>;
 }
 
 function effectGroup(list: readonly Statement[], start: number): PostCommitEffect[] {
@@ -370,9 +426,11 @@ function effectGroup(list: readonly Statement[], start: number): PostCommitEffec
 }
 
 /**
- * Check the order this form relies on along every path: writes, then at most
- * one contiguous effect group, with no failure after it. A group needs a
- * working copy so all its operands can be prepared before publication.
+ * Check the order this form relies on along every path. A path delivers its
+ * effects after its writes, in order, and none of them if it fails. An effect
+ * group that a write, a failure or another effect follows is deferred: its
+ * operands are read where it stands and it is delivered at the exit. A group
+ * needs a working copy so all its operands can be prepared before publication.
  */
 function scan(list: readonly Statement[], seen: Seen, facts: SegmentFacts): Seen | undefined {
   let current = seen;
@@ -382,15 +440,20 @@ function scan(list: readonly Statement[], seen: Seen, facts: SegmentFacts): Seen
     return {
       wrote: falling.some((arm) => arm.wrote),
       wroteObserved: falling.some((arm) => arm.wroteObserved),
-      effected: falling.some((arm) => arm.effected),
+      open: [...new Set(falling.flatMap((arm) => arm.open))],
     };
+  };
+  const defer = (): void => {
+    for (const group of current.open) {
+      facts.deferred.add(group);
+      facts.postCommit ??= group.source;
+    }
   };
   for (let index = 0; index < list.length; index++) {
     const item = list[index]!;
     switch (item.kind) {
       case 'write':
-        if (current.effected)
-          throw new Blocked('a write follows an effect of the same segment', item.source);
+        defer();
         facts.written.add(item.target);
         if (facts.observed.has(item.target)) {
           if (current.wroteObserved) facts.rewritesObserved = true;
@@ -401,19 +464,20 @@ function scan(list: readonly Statement[], seen: Seen, facts: SegmentFacts): Seen
       case 'emit':
       case 'start':
       case 'cancel': {
-        if (current.effected) throw new Blocked('a path has separate effect groups', item.source);
+        defer();
         const effects = effectGroup(list, index);
         facts.taskEffects ||= effects.some((effect) => effect.kind !== 'emit');
-        if (effects.length > 1 || item.kind !== 'emit' || (facts.readsHost && current.wrote)) facts.postCommit ??= item.source;
+        if (effects.length > 1 || item.kind !== 'emit' || (facts.readsHost && current.wrote))
+          facts.postCommit ??= item.source;
         index += effects.length - 1;
-        current = { ...current, effected: true };
+        current = { ...current, open: [...current.open, item] };
         break;
       }
       case 'invoke':
         throw new Blocked('an invoked helper was not resolved', item.source);
       case 'fail':
-        if (current.effected)
-          throw new Blocked('a failure follows an effect of the same segment', item.source);
+        // A failure discards the effects before it, so they wait for the exit.
+        defer();
         if (current.wrote) facts.failsAfterWrite = true;
         return undefined;
       case 'return':
@@ -445,28 +509,112 @@ function scan(list: readonly Statement[], seen: Seen, facts: SegmentFacts): Seen
   return current;
 }
 
+function holdsDeferred(list: readonly Statement[], deferred: ReadonlySet<Statement>): boolean {
+  return list.some((item) => {
+    if (deferred.has(item)) return true;
+    if (item.kind === 'if')
+      return holdsDeferred(item.then, deferred) || holdsDeferred(item.else, deferred);
+    if (item.kind === 'presence')
+      return holdsDeferred(item.present, deferred) || holdsDeferred(item.omitted, deferred);
+    if (item.kind === 'match') return item.cases.some((arm) => holdsDeferred(arm.body, deferred));
+    return false;
+  });
+}
+
+/**
+ * A branch that defers an effect on some arms gives each arm its own copy of
+ * what follows and its own exit, so every exit knows the effects its path holds.
+ */
+function sink(list: readonly Statement[], deferred: ReadonlySet<Statement>): Statement[] {
+  const out: Statement[] = [];
+  for (let index = 0; index < list.length; index++) {
+    const item = list[index]!;
+    if (
+      (item.kind !== 'if' && item.kind !== 'presence' && item.kind !== 'match') ||
+      !holdsDeferred([item], deferred)
+    ) {
+      out.push(item);
+      continue;
+    }
+    const tail: Statement[] = [...list.slice(index + 1), { kind: 'return', source: item.source }];
+    const arm = (body: readonly Statement[]) => sink([...body, ...tail], deferred);
+    if (item.kind === 'if') out.push({ ...item, then: arm(item.then), else: arm(item.else) });
+    else if (item.kind === 'presence')
+      out.push({ ...item, present: arm(item.present), omitted: arm(item.omitted) });
+    else
+      out.push({ ...item, cases: item.cases.map((each) => ({ ...each, body: arm(each.body) })) });
+    return out;
+  }
+  return out;
+}
+
+/** Operands that read the same value wherever they are evaluated. */
+const LITERALS: ReadonlySet<Value['kind']> = new Set([
+  'bool',
+  'number',
+  'text',
+  'tokens',
+  'literal-text',
+]);
+
 interface Placed {
   readonly list: SegmentStatement[];
   /** Fields staged and not yet published on some path that reaches the end. */
   readonly dirty: ReadonlySet<string>;
+  /** Deferred effects, operands captured, held for the exit. */
+  readonly pending: readonly PostCommitEffect[];
   /** Whether control can run off the end of the list. */
   readonly falls: boolean;
 }
 
+interface Placing {
+  readonly staging: boolean;
+  readonly readsHost: boolean;
+  readonly deferred: ReadonlySet<Statement>;
+  readonly freeze: (effect: PostCommitEffect) => {
+    lets: SegmentStatement[];
+    effect: PostCommitEffect;
+  };
+}
+
 /**
  * Scalarize the write set and place commits at successful exits. A terminal
- * group holds its commit together with the effects it prepares before it.
+ * group holds its commit together with the effects it prepares before it. A
+ * deferred group captures its operands where it stands and joins the effects
+ * of the exit its path reaches.
  */
-function place(list: readonly Statement[], start: ReadonlySet<string>, staging: boolean, readsHost: boolean): Placed {
+function place(
+  list: readonly Statement[],
+  start: ReadonlySet<string>,
+  held: readonly PostCommitEffect[],
+  how: Placing
+): Placed {
   const out: SegmentStatement[] = [];
   let dirty = start;
+  let pending = held;
+  const left = (): Placed => ({ list: out, dirty: new Set(), pending: [], falls: false });
+  const deliver = (source: SourceSpan, effects: readonly PostCommitEffect[]): void => {
+    out.push({ kind: 'post-commit', source, fields: [...dirty], effects });
+  };
   const commit = (source: SourceSpan): void => {
     if (dirty.size) out.push({ kind: 'commit', source, fields: [...dirty] });
   };
-  const join = (arms: readonly Placed[]): ReadonlySet<string> | undefined => {
+  const join = (arms: readonly Placed[], source: SourceSpan): boolean => {
     const falling = arms.filter((arm) => arm.falls);
-    return falling.length ? new Set(falling.flatMap((arm) => [...arm.dirty])) : undefined;
+    if (!falling.length) return false;
+    const [first] = falling;
+    const same = falling.every(
+      (arm) =>
+        arm.pending.length === first!.pending.length &&
+        arm.pending.every((effect, index) => effect === first!.pending[index])
+    );
+    // Sinking gives a branch that defers its own exits, so falling arms hold what they were given.
+    if (!same) throw new Blocked('branches that fall through hold different effects', source);
+    dirty = new Set(falling.flatMap((arm) => [...arm.dirty]));
+    pending = first!.pending;
+    return true;
   };
+  const nested = (body: readonly Statement[]) => place(body, dirty, pending, how);
   for (const [index, item] of list.entries()) {
     switch (item.kind) {
       case 'let':
@@ -474,7 +622,7 @@ function place(list: readonly Statement[], start: ReadonlySet<string>, staging: 
         out.push(item);
         break;
       case 'write':
-        if (staging) {
+        if (how.staging) {
           out.push({ kind: 'stage', source: item.source, target: item.target, value: item.value });
           dirty = new Set([...dirty, item.target]);
         } else {
@@ -490,53 +638,58 @@ function place(list: readonly Statement[], start: ReadonlySet<string>, staging: 
       case 'start':
       case 'cancel': {
         const effects = effectGroup(list, index);
-        if (effects.length === 1 && item.kind === 'emit' && !(readsHost && dirty.size)) {
+        if (how.deferred.has(item)) {
+          const frozen = effects.map(how.freeze);
+          for (const each of frozen) out.push(...each.lets);
+          pending = [...pending, ...frozen.map((each) => each.effect)];
+          // The loop skips the rest of the group: entries() cannot jump, so recurse on what follows.
+          const rest = place(list.slice(index + effects.length), dirty, pending, how);
+          return { ...rest, list: [...out, ...rest.list] };
+        }
+        if (pending.length) deliver(item.source, [...pending, ...effects]);
+        else if (effects.length === 1 && item.kind === 'emit' && !(how.readsHost && dirty.size)) {
           commit(item.source);
           out.push(item);
-        } else {
-          out.push({ kind: 'post-commit', source: item.source, fields: [...dirty], effects });
-        }
-        return { list: out, dirty: new Set(), falls: false };
+        } else deliver(item.source, effects);
+        return left();
       }
       case 'return':
-        commit(item.source);
-        out.push({ kind: 'return', source: item.source });
-        return { list: out, dirty: new Set(), falls: false };
+        if (pending.length) deliver(item.source, pending);
+        else {
+          commit(item.source);
+          out.push({ kind: 'return', source: item.source });
+        }
+        return left();
       case 'fail':
+        // A failure delivers none of the effects its path held.
         out.push({ kind: 'fail', source: item.source, reason: item.reason });
-        return { list: out, dirty: new Set(), falls: false };
+        return left();
       case 'if': {
-        const then = place(item.then, dirty, staging, readsHost);
-        const otherwise = place(item.else, dirty, staging, readsHost);
+        const then = nested(item.then);
+        const otherwise = nested(item.else);
         out.push({ ...item, then: then.list, else: otherwise.list });
-        const joined = join([then, otherwise]);
-        if (!joined) return { list: out, dirty: new Set(), falls: false };
-        dirty = joined;
+        if (!join([then, otherwise], item.source)) return left();
         break;
       }
       case 'presence': {
-        const present = place(item.present, dirty, staging, readsHost);
-        const omitted = place(item.omitted, dirty, staging, readsHost);
+        const present = nested(item.present);
+        const omitted = nested(item.omitted);
         out.push({ ...item, present: present.list, omitted: omitted.list });
-        const joined = join([present, omitted]);
-        if (!joined) return { list: out, dirty: new Set(), falls: false };
-        dirty = joined;
+        if (!join([present, omitted], item.source)) return left();
         break;
       }
       case 'match': {
-        const arms = item.cases.map((arm) => place(arm.body, dirty, staging, readsHost));
+        const arms = item.cases.map((arm) => nested(arm.body));
         out.push({
           ...item,
           cases: item.cases.map((arm, index) => ({ ...arm, body: arms[index]!.list })),
         });
-        const joined = join(arms);
-        if (!joined) return { list: out, dirty: new Set(), falls: false };
-        dirty = joined;
+        if (!join(arms, item.source)) return left();
         break;
       }
     }
   }
-  return { list: out, dirty, falls: true };
+  return { list: out, dirty, pending, falls: true };
 }
 
 function uses(list: readonly SegmentStatement[], used: Set<string>): void {

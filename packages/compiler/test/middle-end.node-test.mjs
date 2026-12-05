@@ -439,7 +439,7 @@ test('a segment settles its writes and its effect at compile time, or says why i
     'emit',
   ]);
 
-  // Orders this form does not cover keep the general lowering, with the reason.
+  // An effect a write follows is deferred: it waits for the commit at the exit.
   const reshaped = (instructions) => {
     const ir = settledLedger();
     const behaviors = ir.behaviors.map((fn) =>
@@ -455,10 +455,9 @@ test('a segment settles its writes and its effect at compile time, or says why i
   const source = settledLedger().source;
   const emit = { kind: 'emit', target: 'changed', value: { kind: 'text', value: 'x' }, source };
   const followingWrite = reshaped((write) => [emit, write]);
-  assert.deepEqual(
-    [followingWrite.kind, followingWrite.reason],
-    ['blocked', 'a write follows an effect of the same segment']
-  );
+  assert.equal(followingWrite.kind, 'ordered-effects');
+  assert.deepEqual(kinds(followingWrite.segment.statements), ['stage', 'post-commit']);
+  assert.deepEqual(followingWrite.segment.statements[1].effects, [emit]);
   const tasks = resumedFailure();
   const begin = resolve(tasks)(tasks.actions[0].fn);
   assert.equal(begin.kind, 'ordered-effects');
@@ -573,7 +572,7 @@ test('terminal signal groups retain their payloads and commit only on the succes
   );
 });
 
-test('an early return between two effects keeps delivery in the general lowering', async (t) => {
+test('an early return between two effects delivers the effects its path holds', async (t) => {
   const { ir } = await produce(
     t,
     `
@@ -593,7 +592,11 @@ test('an early return between two effects keeps delivery in the general lowering
   );
   const lowered = lower(ir, TARGETS.vue3, { forms: ['resolved-segments'] });
   const plan = lowered.segments.get(ir.id).get(ir.actions[0].fn);
-  assert.deepEqual([plan.kind, plan.reason], ['blocked', 'a path has separate effect groups']);
+  assert.equal(plan.kind, 'ordered-effects');
+  const [early, late] = plan.segment.statements;
+  const delivered = (exit) => exit.effects.map((effect) => effect.value.value);
+  assert.deepEqual(delivered(early.then[0]), ['first']);
+  assert.deepEqual(delivered(late), ['first', 'second']);
 });
 
 test('native signal payloads retain bindings used only in a prepared batch', async (t) => {
@@ -709,28 +712,46 @@ test('the authored Transition publishes before ordered task starts and cancellat
   );
 });
 
-test('a signal before a later write still requires capturing its original payload', async (t) => {
+test('a deferred signal keeps its payload and is delivered after the writes that follow it', async (t) => {
   const { ir } = await produce(
     t,
     `
     import { definePrototype } from '@proto.ui/core/authoring';
     export default definePrototype({ name: 'signal-before-write', setup(def) {
+      const props = def.props.define({ stop: { type: 'boolean', default: false } });
       const count = def.state.define<number>('count', { initialize: () => 0 });
       const observed = def.expose.event<number>('observed');
+      const done = def.expose.event<number>('done');
       const update = def.action('update', run => {
         run.emit(observed, run.get(count));
-        run.set(count, 1);
+        run.set(count, run.get(count) + 1);
+        if (run.get(props.stop)) return;
+        run.emit(done, run.get(count));
+        run.set(count, run.get(count) + 1);
       });
       def.expose.action('update', update);
       return view => view.el('span', {}, ['signal before write']);
     } });`
   );
   const lowered = lower(ir, TARGETS.vue3, { forms: ['resolved-segments'] });
-  const plan = lowered.segments.get(ir.id).get(ir.actions[0].fn);
-  assert.deepEqual(
-    [plan.kind, plan.reason],
-    ['blocked', 'a write follows an effect of the same segment']
-  );
+  assert.equal(lowered.segments.get(ir.id).get(ir.actions[0].fn).kind, 'ordered-effects');
+  // A listener sees the payload from where its signal stands and every write of the segment.
+  const vm = constructVue2(ir);
+  t.after(() => vm.$destroy());
+  const log = [];
+  // Vue 2 holds a state field in a box, so a read inside a listener sees what was committed.
+  const count = () => vm.$data.count.value;
+  vm.$on('observed', (value) => log.push(['observed', value, count()]));
+  vm.$on('done', (value) => log.push(['done', value, count()]));
+  vm.update();
+  assert.deepEqual(log, [
+    ['observed', 0, 2],
+    ['done', 1, 2],
+  ]);
+  log.length = 0;
+  vm.stop = true;
+  vm.update();
+  assert.deepEqual(log, [['observed', 2, 3]]);
 });
 
 test('every target realizes every capability and explains what its host lacks', () => {

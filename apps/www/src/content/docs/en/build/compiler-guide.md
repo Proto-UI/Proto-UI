@@ -58,7 +58,7 @@ The contract fixes what a segment lets others observe: its writes together, then
 
 1. A helper action joins the segment of its caller.
 2. A write or an effect reached only on failing paths leaves the segment.
-3. A path can end with a single effect or a contiguous group after its writes and failure checks.
+3. An effect that a write, a failure or another effect follows reads its operands where it stands and waits for the path's exit. A failure delivers none of them.
 4. Writes use working copies when a later failure is possible or a group needs its operands prepared before publication.
 
 For a terminal signal group, `post-commit` tells the printer to prepare payloads from the current working state, publish the fields and deliver signals in order. Vue 2.6, Vue 3 and Web Components print these groups. Both Vue targets also deliver task start and cancel effects from actions in that order. A segment outside the supported shapes returns a lowering diagnostic.

@@ -6,7 +6,7 @@ Generated output approaches the best handwritten host component through target-i
 
 - The contract owns the obligations. This page owns the engineering shape and adds no language rule.
 - `packages/compiler/src/middle` holds the pass manager, normalization, structuring, the reachability and read/write analysis, segment resolution and the target descriptions. Passes marked planned in the table do not exist.
-- Segment resolution covers single effects and contiguous terminal effect groups. Vue 2, Vue 3 and Web Components prepare group payloads, publish writes and deliver signals in order.
+- Segment resolution covers any order of writes, effects and failures on a path. Vue 2, Vue 3 and Web Components prepare group payloads, publish writes and deliver signals in order.
 - Vue 2 and Vue 3 deliver task start and cancel effects from actions. Their task blocks await typed externs and publish fields through the native host setters. React does the same on host state, where it also prints a group of ordered signals and a created hook. GPUI uses its general lowering for task scheduling.
 - Vue 3, Vue 2.6 and Web Components print synchronous actions from resolved segments. Each target reports a reason when it cannot lower a segment. Web Components maps no attribute to an input.
 - All five printers read structured bodies, inline expressions and resolved segments. GPUI sends them to Rust with per-body facts and reentry decisions in wire version 1.
@@ -90,7 +90,7 @@ The contract fixes what a segment lets others observe: its writes together, then
 
 1. **Join helpers.** A helper an action invokes shares its segment, so its statements join the caller's. A helper that returns early is joined only at the caller's end.
 2. **Drop what a failure discards.** A write or an effect that only failing paths follow is never published or delivered. It leaves the segment.
-3. **Check the order.** A path may end with a single effect or a contiguous group. Writes and failure must precede the effects.
+3. **Check the order.** An effect group that a write, a failure or another effect follows is deferred. Its operands are captured in `let` statements where it stands, and it joins the `post-commit` at the exit its path reaches. A failure drops what its path held. A branch that defers on some arm gives each arm its own copy of what follows.
 4. **Place publication.** Writes go to working copies when a later failure is possible or an effect group must prepare operands. Otherwise writes publish in place. A commit publishes the copies before an effect or successful exit.
 
 | Statement | Meaning for a printer |
@@ -219,7 +219,7 @@ The bilingual compiler guides incorporate [#2077](https://github.com/Proto-UI/Pr
 1. **Done.** The pass manager normalizes the semantic IR and structures behavior bodies for the printers.
 2. **Done.** Reachability, read sets, writes, signals and task flags come from the middle end on all five targets.
 3. **Done for synchronous segments.** Failure-path analysis, write-set scalarization and effect scheduling resolve a segment. React prints eligible components on host state. Vue 3, Vue 2.6 and Web Components print from segments alone.
-4. **Partly done.** Ordered effect groups and task scheduling print on the four TypeScript hosts, and Context on all four. What remains: separate effect groups on one path. Each widens four printers at once.
+4. **Done for synchronous segments.** Ordered effect groups, separate effect groups on one path and task scheduling print on the four TypeScript hosts, and Context on all four. A deferred effect reuses `let` and `post-commit`, so no printer changed.
 5. Then the pieces every TypeScript host still carries: the action queue, the input lease, run-time input validation and source paths in shipped strings.
 6. Each target gains a handwritten component per real family, with retained size, allocations per interaction and host update count reported beside it.
 7. **Done for GPUI.** Rust reads resolved segments and reentry facts from the wire. Other languages can consume the same form. The [host probes](host-probes.md) list the open Flutter and Qt Quick decisions.
