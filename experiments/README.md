@@ -6,11 +6,8 @@ This directory holds executable probes, comparison scenes and their source/prove
 | --- | --- |
 | [`effect-graph/`](effect-graph/README.md) | Static modeling of pinned effect pipelines, resources and bindings. |
 | [`liquid-elevation-control/`](liquid-elevation-control/README.md) | Matched Liquid Surface elevation variants using the actual family prototype. |
-| [`liquidgl-baseline/`](liquidgl-baseline/README.md) | Pinned upstream liquidGL comparison with retained license and provenance. |
 | [`material-initial-paint/`](material-initial-paint/README.md) | Initial material paint and source-bound browser evidence. |
-| [`material-optics/`](material-optics/README.md) | Backdrop sampling, displacement and shape/lighting probes. |
 | [`material-specializer/`](material-specializer/README.md) | Source-specialized material programs and source/emitted consumer experiments. |
-| [`material-v2/`](material-v2/README.md) | V2 optical source and emitted-runtime consumers on the four Web Adapters. |
 
 ## Run and extend a fixture
 
