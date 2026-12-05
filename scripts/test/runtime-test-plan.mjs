@@ -292,18 +292,8 @@ export const PRODUCTION_BROWSER_OWNERS = Object.freeze(
   )
 );
 
-// Bound each CI worker to a deterministic share of the complete development inventory.
-// The 44876125495 cycle disproved the former ten-shard estimate: an unmeasured
-// Header suite alone took 641s rather than its 52s fallback. Preserve the 900s
-// deadline and complete inventory; use more bounded, less concurrent workers.
-// These estimates are planning admission, never executed acceptance evidence.
-// Adding native focus dependency coverage takes the complete inventory above
-// eighteen workers' capacity, even with a measured local planning estimate.
-// Run 46161223435 then measured 541.603s for native links. All nineteen
-// completed workers raise the retained total to 14,094s, beyond 19 * 720s.
-// The native Dropdown and Menubar suites plus the latest terminal costs bring
-// the total to 14,426s, beyond twenty workers' 14,400s capacity. Add one worker;
-// retain all cost floors, the 180s setup reserve, 900s cap and CI concurrency.
+// 纳入运行 47537360168 的计时后，开发套件估时合计 14,453 秒。
+// 20 个分片只能容纳 14,400 秒，21 个分片中最重的预计需要 692 秒。
 export const BROWSER_SHARD_COUNT = 21;
 export const BROWSER_EXECUTION_BUDGET_SECONDS = 900;
 export const BROWSER_SETUP_RESERVE_SECONDS = 180;
@@ -449,6 +439,7 @@ for (const file of [
   './fixtures/browser-suite-costs-46120142554.json',
   './fixtures/browser-suite-costs-46161223435.json',
   './fixtures/browser-suite-costs-46590591922.json',
+  './fixtures/browser-suite-costs-47537360168.json',
 ]) {
   const evidence = validateBrowserCostEvidence(
     JSON.parse(readFileSync(new URL(file, import.meta.url), 'utf8'))
