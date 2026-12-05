@@ -43,7 +43,7 @@ Each pass is the Proto UI form of a familiar optimization. The middle four turn 
 | CFG simplification and structuring | Recover `if`, `match` and early return | simplifycfg, structurizer | Labeled blocks, one function per block | Runs |
 | Dead capability elimination | Unreached behaviors, state, signals, types | DCE | Anything unused | Runs for behaviors |
 | Write-set scalarization | Pending writes become SSA values with one commit per segment | mem2reg, store-to-load forwarding | Runtime drafts | Runs for synchronous segments |
-| Effect scheduling | Prepare effect operands, publish the pending writes and deliver effects in order | Code sinking | Signal queues | Single effects and contiguous terminal groups |
+| Effect scheduling | Prepare effect operands, publish the pending writes and deliver effects in order | Code sinking | Signal queues | Runs for synchronous segments, including deferred groups within a copy budget |
 | Failure-path analysis | Find segments that can fail; they leave before the commit | nounwind analysis | Rollback protocol | Runs for synchronous segments |
 | Reentry analysis | Identify entries that may call the host | Escape analysis | Deferral queues | TypeScript and GPUI run safe segments directly and defer calls during effect delivery |
 | Dependency analysis | Exact read set of each derivation, projection and view binding | Use-def dataflow | Extra subscriptions, full refreshes | Read sets run; no printer subscribes by them |
@@ -86,12 +86,13 @@ The TypeScript and Rust printers use these facts to choose behavior parameters a
 
 ### Resolved segments
 
-The contract fixes what a segment lets others observe: its writes together, then its effects, or nothing when it fails. `resolveSegment` decides at compile time where each of those happens, so a printer needs no draft, no effect queue and no rollback. It works on the structured body of an action entry in four steps.
+The contract fixes what a segment lets others observe: its writes together, then its effects, or nothing when it fails. `resolveSegment` decides at compile time where each of those happens, so a printer needs no draft, no effect queue and no rollback. It works on the structured body of an action entry in five steps.
 
 1. **Join helpers.** A helper an action invokes shares its segment, so its statements join the caller's. A helper that returns early is joined only at the caller's end.
 2. **Drop what a failure discards.** A write or an effect that only failing paths follow is never published or delivered. It leaves the segment.
-3. **Check the order.** An effect group that a write, a failure or another effect follows is deferred. Its operands are captured in `let` statements where it stands, and it joins the `post-commit` at the exit its path reaches. A failure drops what its path held. A branch that defers on some arm gives each arm its own copy of what follows.
-4. **Place publication.** Writes go to working copies when a later failure is possible or an effect group must prepare operands. Otherwise writes publish in place. A commit publishes the copies before an effect or successful exit.
+3. **Check the order.** An effect group that a write, a failure or another effect follows is deferred. Its operands are captured in `let` statements where it stands, and it joins the `post-commit` at the exit its path reaches. A failure drops what its path held.
+4. **Give each path its exit.** A branch that defers on some arm gives each falling arm its own copy of what follows. Copies may add four times the segment's statements; past that the segment is blocked.
+5. **Place publication.** Writes go to working copies when a later failure is possible or an effect group must prepare operands. Otherwise writes publish in place. A commit publishes the copies before an effect or successful exit.
 
 | Statement | Meaning for a printer |
 | --- | --- |

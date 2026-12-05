@@ -290,7 +290,7 @@ export function resolveSegment(
         },
       };
     };
-    const placed = place(sink(whole, facts.deferred), new Set(), [], {
+    const placed = place(sink(whole, facts.deferred, { left: 4 * size(whole) }), new Set(), [], {
       staging: staged.length > 0,
       readsHost,
       deferred: facts.deferred,
@@ -521,11 +521,40 @@ function holdsDeferred(list: readonly Statement[], deferred: ReadonlySet<Stateme
   });
 }
 
+function size(list: readonly Statement[]): number {
+  let count = 0;
+  for (const item of list) {
+    count += 1;
+    if (item.kind === 'if') count += size(item.then) + size(item.else);
+    else if (item.kind === 'presence') count += size(item.present) + size(item.omitted);
+    else if (item.kind === 'match') for (const arm of item.cases) count += size(arm.body);
+  }
+  return count;
+}
+
+/** Whether control can reach the end of the list. */
+function falls(list: readonly Statement[]): boolean {
+  const last = list[list.length - 1];
+  if (!last) return true;
+  if (last.kind === 'return' || last.kind === 'fail') return false;
+  if (last.kind === 'if') return falls(last.then) || falls(last.else);
+  if (last.kind === 'presence') return falls(last.present) || falls(last.omitted);
+  if (last.kind === 'match') return last.cases.some((arm) => falls(arm.body));
+  return true;
+}
+
 /**
- * A branch that defers an effect on some arms gives each arm its own copy of
- * what follows and its own exit, so every exit knows the effects its path holds.
+ * A branch that defers an effect on some arms gives each falling arm its own
+ * copy of what follows and its own exit, so every exit knows the effects its
+ * path holds. Each such branch doubles the paths after it, so the copies may
+ * add at most four times the segment's statements; past that the segment is
+ * blocked rather than grown without bound.
  */
-function sink(list: readonly Statement[], deferred: ReadonlySet<Statement>): Statement[] {
+function sink(
+  list: readonly Statement[],
+  deferred: ReadonlySet<Statement>,
+  budget: { left: number }
+): Statement[] {
   const out: Statement[] = [];
   for (let index = 0; index < list.length; index++) {
     const item = list[index]!;
@@ -537,7 +566,19 @@ function sink(list: readonly Statement[], deferred: ReadonlySet<Statement>): Sta
       continue;
     }
     const tail: Statement[] = [...list.slice(index + 1), { kind: 'return', source: item.source }];
-    const arm = (body: readonly Statement[]) => sink([...body, ...tail], deferred);
+    const bodies =
+      item.kind === 'if'
+        ? [item.then, item.else]
+        : item.kind === 'presence'
+          ? [item.present, item.omitted]
+          : item.cases.map((arm) => arm.body);
+    // The original tail is replaced by one copy, so each further falling arm adds one.
+    const copies = bodies.filter(falls).length;
+    budget.left -= Math.max(0, copies - 1) * size(tail);
+    if (budget.left < 0)
+      throw new Blocked('deferring its effects would copy too much of the segment', item.source);
+    const arm = (body: readonly Statement[]) =>
+      sink(falls(body) ? [...body, ...tail] : body, deferred, budget);
     if (item.kind === 'if') out.push({ ...item, then: arm(item.then), else: arm(item.else) });
     else if (item.kind === 'presence')
       out.push({ ...item, present: arm(item.present), omitted: arm(item.omitted) });
