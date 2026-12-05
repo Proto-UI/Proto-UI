@@ -1,3 +1,15 @@
+import {
+  TRAIT_MODULES,
+  TRIGGER_PARENT,
+  focusMethod,
+  needsInputView,
+  passesTrigger,
+  rootAttributes,
+  styleTokens,
+  traitLocals,
+  traitProps,
+  type TraitLocal,
+} from '../typescript/traits.ts';
 import ts from 'typescript';
 import type { ResolvedSegment } from '../../middle/segments.ts';
 import type { ChildView, ElementView, InputBinding } from '../component-ir.ts';
@@ -109,6 +121,7 @@ function elementHost(): TsHost {
         'sendSignals',
       ],
       '@proto.ui/compiler/support/context': ['missingProvider'],
+      ...TRAIT_MODULES,
       '@proto.ui/compiler/support/elements': [
         ...INPUT_SUPPORT,
         'ElementContext',
@@ -189,6 +202,7 @@ export interface ElementPlan {
    * the private unsubscribe from that provider. */
   readonly consumed: ReadonlyMap<string, { readonly read: string; readonly source: string }>;
   /** Per provided key, its private provider and the fields its value reads. */
+  readonly traits: ReadonlyMap<TraitLocal, string>;
   readonly provided: readonly {
     readonly name: string;
     readonly key: string;
@@ -245,6 +259,20 @@ function planElement(
       );
     }
   }
+  const command = ir.traits?.focus?.command;
+  if (
+    command &&
+    (members.has(command) ||
+      props.has(command) ||
+      traitProps(program).some(([name]) => name === command))
+  )
+    unsupportedHostName(
+      'web-components',
+      command,
+      ir.traits!.focus!.source,
+      'This focus method collides with a custom element member.',
+      [ir.id]
+    );
   const names = new Names([
     'constructor',
     'owner',
@@ -257,6 +285,8 @@ function planElement(
     'render',
     'disconnectVersion',
     'newOwner',
+    ...(ir.traits?.controlLabel ? ['instanceAssociations'] : []),
+    ...(ir.traits?.trigger ? [TRIGGER_PARENT] : []),
     'retired',
     'activation',
   ]);
@@ -288,7 +318,10 @@ function planElement(
     fn,
     reads: program.functions.get(fn)!.captures,
   }));
-  return { program, segments, privates, rendered, names, consumed, provided };
+  const traits = new Map(
+    traitLocals(program).map(([local]) => [local, names.take(local)] as const)
+  );
+  return { program, segments, privates, rendered, names, consumed, provided, traits };
 }
 
 const self = () => f.createThis();
@@ -335,6 +368,7 @@ function publicTypes(plan: ElementPlan): ts.Statement[] {
     const members = ir.props.map((prop) =>
       atSource(signature(prop.name, program.data.type(prop.type)), prop.source)
     );
+    for (const [name, type] of traitProps(program)) members.push(signature(name, type, true));
     if (ir.projections.length)
       members.push(
         signature('appearance', f.createUnionTypeNode([appearanceType(program), undefinedType()]))
@@ -683,6 +717,7 @@ function field(
 function upgradeProperties(plan: ElementPlan): ts.ConstructorDeclaration[] {
   const { program } = plan;
   const inputs = program.ir.props.map((prop) => [prop.name, plan.privates.get(prop.id)!] as const);
+  for (const [name] of traitProps(program)) inputs.push([name, name]);
   if (program.ir.projections.length) inputs.push(['appearance', 'appearance']);
   if (!inputs.length) return [];
 
@@ -709,7 +744,12 @@ function upgradeProperties(plan: ElementPlan): ts.ConstructorDeclaration[] {
         f.createBinaryExpression(configurable, ts.SyntaxKind.AmpersandAmpersandToken, isData),
         block([
           statement(call(member(id('Reflect'), 'deleteProperty'), self(), property)),
-          statement(f.createAssignment(secret(field), member(saved, 'value'))),
+          statement(
+            f.createAssignment(
+              name === 'instanceAssociations' ? member(self(), name) : secret(field),
+              member(saved, 'value')
+            )
+          ),
         ])
       )
     );
@@ -808,10 +848,19 @@ function mount(plan: ElementPlan, hidden: ReadonlyMap<string, string>): Mounted 
       );
       (once ? build : patch).push(atSource(statement(assigned), element.source));
     };
-    if (element.style !== undefined)
+    if (isRoot && program.ir.rules) {
+      const tokens = styleTokens(program, element, environment)!;
+      patch.push(
+        statement(
+          f.createAssignment(member(node(), 'className'), call(member(tokens, 'join'), str(' ')))
+        )
+      );
+    } else if (element.style !== undefined)
       set(element.style, 'className', (tokens) => call(member(tokens, 'join'), str(' ')));
+    for (const [name, value] of rootAttributes(program, element, environment))
+      patch.push(statement(call(member(node(), 'setAttribute'), str(name), value)));
     if (element.disabled !== undefined) set(element.disabled, 'disabled', (value) => value);
-    if (element.activate !== undefined) {
+    if (element.activate !== undefined && (!isRoot || !program.ir.traits?.trigger)) {
       const body: ts.Statement[] = [];
       // A press inside a composed child belongs to that child.
       const owned = composesChild(element);
@@ -938,6 +987,15 @@ function mount(plan: ElementPlan, hidden: ReadonlyMap<string, string>): Mounted 
         const key = invoke(program.functions.get(child.key)!, [], environment);
         const group = f.createNonNullExpression(secret(groups.get(child.component)!));
         patch.push(atSource(constDecl(claimed, call(member(group, 'claim'), key)), child.source));
+        if (passesTrigger(program, child.component))
+          patch.push(
+            statement(
+              f.createAssignment(
+                member(id(claimed), TRIGGER_PARENT),
+                secret(plan.traits.get('triggerRoute')!)
+              )
+            )
+          );
         for (const prop of child.props) {
           const value = invoke(program.functions.get(prop.fn)!, [], environment);
           patch.push(
@@ -1105,10 +1163,45 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
       ])
     );
   }
+  const access = (name: TraitLocal) => secret(plan.traits.get(name)!);
+  for (const [name, value] of traitLocals(program))
+    members.push(
+      f.createPropertyDeclaration(
+        undefined,
+        f.createPrivateIdentifier('#' + plan.traits.get(name)!),
+        undefined,
+        undefined,
+        value
+      )
+    );
+  members.push(...focusMethod(program, access));
+  for (const [name, type] of traitProps(program)) {
+    const valueType = f.createUnionTypeNode([type, undefinedType()]);
+    members.push(field(name, valueType));
+    members.push(
+      f.createGetAccessorDeclaration(
+        undefined,
+        key(name),
+        [],
+        valueType,
+        block([f.createReturnStatement(secret(name))])
+      )
+    );
+    const setter = [statement(f.createAssignment(secret(name), id('value')))];
+    if (name === 'instanceAssociations')
+      setter.unshift(statement(call(member(access('labelParticipant'), 'update'), id('value'))));
+    members.push(
+      f.createSetAccessorDeclaration(
+        undefined,
+        key(name),
+        [param('value', valueType)],
+        block(setter)
+      )
+    );
+  }
   const mounted = mount(plan, hidden);
   members.push(...mounted.declarations);
-  const inputBinding =
-    ir.connections?.length || ir.unmounted?.length ? plan.names.take('bindInputs') : undefined;
+  const inputBinding = needsInputView(ir) ? plan.names.take('bindInputs') : undefined;
   if (inputBinding)
     members.push(
       f.createPropertyDeclaration(
@@ -1120,7 +1213,9 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
           program,
           environment,
           (fn, args) => invokeEntry(plan, hidden, fn, args),
-          readInputs(plan)
+          readInputs(plan),
+          undefined,
+          access
         )
       )
     );
@@ -1306,6 +1401,7 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
       const held = secret(plan.privates.get(prop.id)!);
       return property(prop.name, readHostInput(program, prop, held));
     });
+    for (const [name] of traitProps(program)) items.push(property(name, secret(name)));
     if (ir.projections.length)
       items.push(property('appearance', readAppearanceInput(program, secret('appearance'))));
     members.push(
@@ -1439,7 +1535,7 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
   );
   const subscriptions = Array.from(plan.consumed.values(), ({ source }) => leave(source));
   const release = [
-    ...(ir.unmounted?.length
+    ...(ir.unmounted?.length || ir.traits?.focus
       ? [
           statement(invokeSecret(inputBinding!, f.createNull())),
           f.createIfStatement(member(self(), 'isConnected'), f.createReturnStatement()),
@@ -1490,7 +1586,7 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
   // A same-turn move preserves the owner. A superseded checkpoint cannot retire a later disconnect.
   members.push(
     method('disconnectedCallback', [], voidType(), [
-      ...(inputBinding && !ir.unmounted?.length
+      ...(inputBinding && !ir.unmounted?.length && !ir.traits?.focus
         ? [statement(invokeSecret(inputBinding, f.createNull()))]
         : []),
       // A connect that failed before its view was built holds only its subscriptions.

@@ -81,6 +81,18 @@ cases:
       With controlled selected=A, requesting B emits a request while the actual selected value remains A. A rejecting or delayed parent does not produce a committed-B success; a parent accepting C publishes C as actual input. The uncontrolled variant instead commits its own valid action update. Request, acceptance and visible state remain separately observable. Fixed ownership rejects a presence flip. After a dynamic owner accepts C and withdraws its input, the next uncontrolled action starts from C.
 
 
+  - id: T-COMPILER-FOUNDATION-0001-CASE-PORTABLE-TRAITS
+    title: Compose labelled triggers and withdraw inactive feedback styles
+    covers:
+      [
+        C-COMPILER-AUTHORING-0001-TRAITS,
+        C-COMPILER-FOUNDATION-0001-IR,
+        C-COMPILER-FOUNDATION-0001-NATIVE,
+      ]
+    expectation: >-
+      A Button and its inner Toggle reuse the same hook. Aliases install each hook once per owner. Tab and focusSelf reach one inner surface. Each member handles one activation for a completed gesture. A click on the outer box leaves both counts unchanged. The current Label names the actual surface and requests its target's existing action. Rebinding or removing the Label withdraws the old relation. Disabled targets keep their names and reject activation. Deactivating an ordered style rule restores the previous active contribution. An unimplemented target capability reports the declaration's source and owner.
+
+
   - id: T-COMPILER-FOUNDATION-0001-CASE-COMMIT
     title: Publish a synchronous segment atomically and discard its unhandled failure
     covers:
@@ -332,6 +344,23 @@ implementations:
       - One analysis reports reached behaviors with their read, write and effect sets through callees. The TypeScript printers read it; the Rust generator still derives the same facts itself.
       - Segment resolution settles synchronous actions at compile time. It stages writes when failure or ordered operand preparation requires working copies, and places single effects or contiguous terminal groups after publication.
       - This entry covers these parts of CASE-NATIVE only. Host state, the size, allocation and update measurements and the handwritten baselines are not implemented, and no generated-consumer route is marked passing.
+  - id: web-portable-traits
+    kind: runtime-test
+    status: active
+    required: false
+    path: packages/compiler/test/portable-traits-hosts.node-test.mjs
+    consumesCases:
+      [T-COMPILER-FOUNDATION-0001-CASE-PORTABLE-TRAITS, T-COMPILER-FOUNDATION-0001-CASE-CONTROLLED]
+    notes:
+      - Four generated Web consumers and the React reference lowering run the same keyboard, pointer, naming, ownership and view cleanup trace in Chromium.
+  - id: portable-trait-ir
+    kind: module-test
+    status: active
+    required: false
+    path: packages/compiler/test/portable-traits.node-test.mjs
+    consumesCases: [T-COMPILER-FOUNDATION-0001-CASE-PORTABLE-TRAITS]
+    notes:
+      - Source and direct IR cases check Hook identity, scoped bindings and branching diagnostics. The GPUI generator decodes each declaration and reports the missing native capability at its source.
   - id: web-change-and-ownership
     kind: runtime-test
     status: active
@@ -456,7 +485,7 @@ implementations:
     notes:
       - Source manifests, verified migrations and Adapter/generated-consumer comparisons have not been executed for the replacement language; the registered full target inventory remains required.
 verifies:
-  contracts: [C-COMPILER-FOUNDATION-0001]
+  contracts: [C-COMPILER-FOUNDATION-0001, C-COMPILER-AUTHORING-0001]
 references:
   decisions: [D-COMPILER-FOUNDATION-0001]
   tests: [T-COMPILER-LINT-0001]
@@ -496,4 +525,7 @@ revisions:
   - version: 0.4.0
     change: revised
     summary: Add committed observation, dynamic input withdrawal and mounted-epoch cleanup traces across the four Web targets.
+  - version: 0.4.0
+    change: revised
+    summary: Register compiled nested control, focus, labelling and style withdrawal cases for the Web hosts and native capability diagnostics for GPUI.
 tags: [compiler, language, foundation, conformance, transaction, async, context]

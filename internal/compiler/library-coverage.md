@@ -1,6 +1,6 @@
 # Compiling the official library, one slice at a time
 
-Start with Base Button and Toggle. Their input deadline, change observers, controlled ownership and portable traits have a lowering decision. The four Web targets implement the typed input, observation, view cleanup and controlled ownership needed by this slice. Focus and accessibility are the next shared capabilities. [Foundation decision](../../spec/decisions/D-COMPILER-FOUNDATION-0001.yaml) · [All families and waves](prototype-03-gap-map.md)
+The four Web targets compile a labelled, nested Button and a dynamically controlled Toggle from the 0.4 authoring surface. Both use caller-owned hooks, native focus, accessibility projections and ordered style rules. GPUI reports which declaration needs a native realization. [Foundation decision](../../spec/decisions/D-COMPILER-FOUNDATION-0001.yaml) · [All families and waves](prototype-03-gap-map.md)
 
 ## Scope & Limits
 
@@ -23,9 +23,10 @@ The protocol contracts own Component behavior. The [authoring contract](../../sp
 | Space default-action prevention | `HC-DEFAULT-ACTION-0001`, `EFFECTS`, `REENTRY` | `preventDefault(read, facts)` reads committed state during the native callback. Nested state actions wait for the interrupted segment. |
 | `props.watch`, view unmount cleanup | `C-PROPS-0002`, `C-LIFECYCLE-0002`, `C-LIFECYCLE-0006` | `def.observe` runs a registered action after a changed commit delivers its effects. `def.lifecycle.onUnmounted` clears transient state once per mounted epoch. |
 | `run.props.isProvided('active')` | `C-PROPS-0004`, `CONTROLLED` | Fixed inputs reject presence changes. A dynamic `def.expose.controlled(prop, request, localState)` accepts owner publications and keeps the last accepted value on withdrawal. |
-| `asFocusable`, exposed `focusSelf` | `C-FOCUS-0001`, `C-EXPOSE-0007` | Public actions exist. Host focus facts and commands remain. |
-| `asAccessible`, `asTrigger`, `asControlLabel` | `C-A11Y-0001`, `C-AS-TRIGGER-0001`, `C-CONTROL-LABEL-0001` | Missing accessibility projections, nested activation routing and label associations |
-| `defineAsHook`, `def.rule`, `tw` | `C-AS-HOOK-0001`, `C-RULE-INTENT-FEEDBACK-STYLE-0001` | Element styles accept static tokens. Hook composition and feedback rules remain. |
+| `asFocusable`, exposed `focusSelf` | `C-AS-FOCUSABLE-0001`, `C-EXPOSE-0007` | `focusSelf` addresses the current surface. Its native focus and visibility observations publish together and clear on blur, disability or detach. |
+| `asAccessible`, `asTrigger` | `C-A11Y-0001`, `C-AS-TRIGGER-0001` | The innermost surface projects role, name, pressed and disabled. It recognizes one gesture for the chain. Sibling Trigger branches produce a diagnostic. |
+| `asControlLabel` | `C-CONTROL-LABEL-0001` | A typed `instanceAssociations.controlLabel` pairs the rendered Label and target surface. Rebinding or unmounting retires the current naming and activation leases. |
+| `defineAsHook`, `def.rule`, `tw` | `C-AS-HOOK-0001`, `C-RULE-INTENT-FEEDBACK-STYLE-0001` | Aliases reuse one hook installation per owner. Active rule tokens merge after the root style in declaration order. |
 
 [Button source](../../packages/prototypes/base/src/button/button.proto.ts) · [Toggle source](../../packages/prototypes/base/src/toggle/toggle.proto.ts) · [Web pointer trace](../../packages/compiler/test/pointer-connections.node-test.mjs)
 
@@ -40,4 +41,4 @@ The protocol contracts own Component behavior. The [authoring contract](../../sp
 
 The same authored ownership fixture runs in Chromium on React, Vue 3, Vue 2 and Web Components. Vue deactivation clears `pressed` while its handle stays live. A same-turn custom-element move preserves the view. GPUI validates these declarations and reports `host-lowering` for change observers, view cleanup and dynamic ownership. [Generated Web consumer traces](../../packages/compiler/test/ownership-hosts.node-test.mjs) · [Authoring, IR and GPUI cases](../../packages/compiler/test/ownership.node-test.mjs)
 
-Focus and accessibility supply the remaining facts that trigger groups, label associations and styled borrowers share. [Decision rationale](../../spec/decisions/D-COMPILER-FOUNDATION-0001.md) · [Independent foundation cases](../../spec/tests/T-COMPILER-FOUNDATION-0001.yaml)
+The portable-traits fixture checks an outer Button and its inner Toggle against a separate Label. A keyboard press reaches both members once. Rebinding the Label moves its accessible name to another Toggle, whose next request follows its current controlled or uncontrolled owner. The Rust receiver reports source-bound `host-lowering` for each trait and for ordered rules. [Four-host consumer](../../packages/compiler/test/portable-traits-hosts.node-test.mjs) · [IR and GPUI diagnostics](../../packages/compiler/test/portable-traits.node-test.mjs)

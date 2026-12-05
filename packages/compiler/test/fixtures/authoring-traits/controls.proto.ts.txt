@@ -1,0 +1,144 @@
+import {
+  asAccessible,
+  asControlLabel,
+  asFocusable,
+  asTrigger,
+  defineAsHook,
+  definePrototype,
+  tw,
+} from '@proto.ui/core/authoring';
+
+const asButton = defineAsHook({
+  name: 'as-button',
+  setup(def) {
+    asTrigger();
+    const props = def.props.define({
+      disabled: { type: 'boolean', default: false },
+      focusDisabled: { type: 'boolean', default: false },
+    });
+    const focus = asFocusable();
+    focus.configure({ disabled: props.focusDisabled });
+    def.expose.state('focused', focus.focused);
+    def.expose.state('focusVisible', focus.focusVisible);
+    def.expose.method('focusSelf', focus.focusSelf);
+    def.rule({ when: (read) => read.get(focus.focused), style: tw('bg-blue-500 focused') });
+    const accessible = asAccessible();
+    accessible.role('button');
+    accessible.nameFromContent();
+    accessible.state('disabled', props.disabled);
+    return { disabled: props.disabled, focus };
+  },
+});
+const buttonAlias = asButton;
+const asStyledButton = defineAsHook({
+  name: 'as-styled-button',
+  setup(def) {
+    const base = buttonAlias();
+    const focus = asFocusable();
+    def.rule({ when: (read) => read.get(focus.focusVisible), style: tw('bg-green-500 visible') });
+    return base;
+  },
+});
+
+export const Toggle = definePrototype({
+  name: 'styled-toggle',
+  setup(def) {
+    const base = asButton();
+    asStyledButton();
+    const props = def.props.define({
+      active: { type: 'boolean', optional: true, controlMode: 'dynamic' },
+    });
+    const active = def.state.define<boolean>('active', { initialize: () => false });
+    const pressed = def.state.define<boolean>('pressed', { initialize: () => false });
+    const request = def.expose.event<boolean>('request');
+    def.expose.controlled(props.active, request, active);
+    const activate = def.action('activate', (run) => {
+      if (run.get(base.disabled)) return;
+      const next = !run.get(active);
+      if (run.get(props.active).kind === 'omitted') run.set(active, next);
+      run.emit(request, next);
+    });
+    const clear = def.action('clear', (run) => {
+      run.set(pressed, false);
+    });
+    def.event.on(
+      'press.start',
+      def.action('press', (run) => {
+        run.set(pressed, true);
+      })
+    );
+    const ended = def.state.define<number>('ended', { initialize: () => 0 });
+    def.event.on('press.end', clear);
+    def.event.on(
+      'press.end',
+      def.action('recordEnd', (run) => {
+        run.set(ended, run.get(ended) + 1);
+      })
+    );
+    def.expose.state('ended', ended);
+    def.event.on('press.commit', activate);
+    def.observe(base.disabled, clear);
+    def.lifecycle.onUnmounted(clear);
+    def.expose.state('active', active);
+    def.expose.state('pressed', pressed);
+    asAccessible().state('pressed', active);
+    asAccessible().action('activate', activate);
+    asControlLabel().target(activate);
+    def.rule({ when: (read) => read.get(active), style: tw('bg-red-500 active') });
+    return (view) =>
+      view.el('button', { style: tw('bg-gray-500 base'), disabled: view.get(base.disabled) }, [
+        view.get(active) ? 'On' : 'Off',
+      ]);
+  },
+});
+
+export const Button = definePrototype({
+  name: 'nested-button',
+  setup(def) {
+    const base = asButton();
+    const count = def.state.define<number>('count', { initialize: () => 0 });
+    const activate = def.action('activateMember', (run) => {
+      if (run.get(base.disabled)) return;
+      run.set(count, run.get(count) + 1);
+    });
+    def.expose.state('activationCount', count);
+    def.event.on('press.commit', activate);
+    asAccessible().action('activate', activate);
+    asControlLabel().target(activate);
+    return (view) =>
+      view.el('div', { style: tw('anchor') }, [
+        view.child(Toggle, { key: 'surface', props: { disabled: view.get(base.disabled) } }),
+      ]);
+  },
+});
+
+export const Branched = definePrototype({
+  name: 'branched',
+  setup() {
+    asTrigger();
+    return (view) =>
+      view.el('div', {}, [
+        view.child(Button, { key: 'first', props: {} }),
+        view.child(Toggle, { key: 'second', props: {} }),
+      ]);
+  },
+});
+
+export const Label = definePrototype({
+  name: 'control-label',
+  setup() {
+    asControlLabel().label({ naming: true, activation: true });
+    return (view) => view.el('span', {}, ['Enable alerts']);
+  },
+});
+
+export default definePrototype({
+  name: 'trait-controls',
+  setup() {
+    return (view) =>
+      view.el('section', {}, [
+        view.child(Button, { key: 'button', props: {} }),
+        view.child(Label, { key: 'label', props: {} }),
+      ]);
+  },
+});

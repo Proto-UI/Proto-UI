@@ -1,0 +1,41 @@
+import { createApp, h, nextTick, shallowRef } from 'vue';
+import { Button, type ButtonHandle, Label, Toggle, type ToggleHandle } from './TraitControls';
+import { app, association, first, mounted, onRequest, second, type Options } from './traits';
+
+const options = shallowRef<Options>({ label: 'nested' });
+const button = shallowRef<ButtonHandle | null>(null);
+const toggle = shallowRef<ToggleHandle | null>(null);
+const root = createApp({
+  setup: () => () => [
+    h('div', { id: 'nested' }, [
+      h(Button, {
+        ref: button,
+        instanceAssociations: options.value.duplicate ? second : first,
+        disabled: options.value.disabled,
+      }),
+    ]),
+    h('div', { id: 'single' }, [
+      h(Toggle, {
+        ref: toggle,
+        instanceAssociations: second,
+        disabled: options.value.disabled,
+        focusDisabled: options.value.focusDisabled,
+        active: options.value.active,
+        onRequest,
+      }),
+    ]),
+    options.value.label !== 'off'
+      ? h(Label, { instanceAssociations: association(options.value) })
+      : null,
+  ],
+});
+root.mount(app);
+mounted(
+  button.value!,
+  toggle.value!,
+  (value) => {
+    options.value = value;
+    return nextTick();
+  },
+  () => root.unmount()
+);

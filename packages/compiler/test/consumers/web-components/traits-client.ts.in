@@ -1,0 +1,27 @@
+import { Button, Label, Toggle } from './TraitControls';
+import { app, association, first, mounted, onRequest, second, type Options } from './traits';
+
+customElements.define('trait-toggle', Toggle);
+customElements.define('trait-button', Button);
+customElements.define('trait-label', Label);
+const button = new Button();
+const toggle = new Toggle();
+const label = new Label();
+button.instanceAssociations = first;
+button.id = 'nested';
+toggle.instanceAssociations = second;
+toggle.id = 'single';
+toggle.addEventListener('request', (event) => onRequest(event.detail));
+app.append(button, toggle);
+function render(options: Options) {
+  button.instanceAssociations = options.duplicate ? second : first;
+  button.disabled = options.disabled;
+  toggle.disabled = options.disabled;
+  toggle.focusDisabled = options.focusDisabled;
+  toggle.active = options.active;
+  label.instanceAssociations = association(options);
+  if (options.label === 'off') label.remove();
+  else if (!label.isConnected) app.append(label);
+}
+render({ label: 'nested' });
+mounted(button, toggle, render, () => app.replaceChildren());

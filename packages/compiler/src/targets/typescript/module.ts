@@ -82,7 +82,7 @@ export function emitSegmentModule(
           ? 'it uses Context'
           : target.uncovered?.(body);
     if (reason !== undefined) refuseLowering(target.name, body, reason);
-    requireOwnedRootInput(target.name, body);
+    requireOwnedRootInput(target.name, body, ir);
     if (target.nativeTasks && body.tasks.length) {
       const facts = lowered.facts.get(body.id)!;
       for (const fn of body.behaviors) {

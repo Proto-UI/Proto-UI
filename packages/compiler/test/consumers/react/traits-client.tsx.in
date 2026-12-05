@@ -1,0 +1,37 @@
+import { createRef } from 'react';
+import { flushSync } from 'react-dom';
+import { createRoot } from 'react-dom/client';
+import { Button, type ButtonHandle, Label, Toggle, type ToggleHandle } from './TraitControls';
+import { app, association, first, mounted, onRequest, second, type Options } from './traits';
+
+const root = createRoot(app);
+const button = createRef<ButtonHandle>();
+const toggle = createRef<ToggleHandle>();
+function render(options: Options) {
+  flushSync(() =>
+    root.render(
+      <>
+        <div id="nested">
+          <Button
+            ref={button}
+            instanceAssociations={options.duplicate ? second : first}
+            disabled={options.disabled ?? false}
+          />
+        </div>
+        <div id="single">
+          <Toggle
+            ref={toggle}
+            instanceAssociations={second}
+            disabled={options.disabled ?? false}
+            focusDisabled={options.focusDisabled ?? false}
+            active={options.active}
+            onRequest={onRequest}
+          />
+        </div>
+        {options.label !== 'off' && <Label instanceAssociations={association(options)} />}
+      </>
+    )
+  );
+}
+render({ label: 'nested' });
+mounted(button.current!, toggle.current!, render, () => root.unmount());

@@ -54,6 +54,8 @@
     "./support/actions": "./src/support/actions.ts",
     "./support/context": "./src/support/context.ts",
     "./support/elements": "./src/support/elements.ts",
+    "./support/traits": "./src/support/traits.ts",
+    "./support/control-label": "./src/support/control-label.ts",
     "./support/values": "./src/support/values.ts",
     "./support/owned-tasks": "./src/support/owned-tasks.ts"
   },
@@ -65,6 +67,9 @@
     "status": "node src/cli-entry.mjs --status"
   },
   "dependencies": {
+    "@proto.ui/core": "workspace:*",
+    "@proto.ui/module-a11y": "workspace:*",
+    "@proto.ui/module-control-label": "workspace:*",
     "typescript": "5.9.3"
   },
   "peerDependencies": {

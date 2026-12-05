@@ -1,0 +1,54 @@
+import {
+  createControlLabelRef,
+  type InstanceAssociations,
+} from '@proto.ui/compiler/support/control-label';
+
+export const app = document.querySelector<HTMLElement>('#app')!;
+export const first: InstanceAssociations = { controlLabel: createControlLabelRef() };
+export const second: InstanceAssociations = { controlLabel: createControlLabelRef() };
+export const requests: boolean[] = [];
+export const onRequest = (value: boolean) => {
+  requests.push(value);
+};
+export type Options = {
+  disabled?: boolean;
+  focusDisabled?: boolean;
+  active?: boolean;
+  duplicate?: boolean;
+  label: 'nested' | 'single' | 'off';
+};
+export function association(options: Options) {
+  return options.label === 'nested' ? first : second;
+}
+interface FocusHandle {
+  readonly focused: boolean;
+  readonly focusVisible: boolean;
+  focusSelf(options?: { preventScroll?: boolean }): void;
+}
+interface ButtonHandle extends FocusHandle {
+  readonly activationCount: number;
+}
+interface ToggleHandle extends FocusHandle {
+  readonly active: boolean;
+  readonly pressed: boolean;
+  readonly ended: number;
+}
+export function mounted(
+  button: ButtonHandle,
+  toggle: ToggleHandle,
+  update: (options: Options) => void | Promise<void>,
+  dispose: () => void
+) {
+  window.controls = { button, toggle, requests, update, dispose };
+}
+declare global {
+  interface Window {
+    controls: {
+      button: ButtonHandle;
+      toggle: ToggleHandle;
+      requests: boolean[];
+      update: (options: Options) => void | Promise<void>;
+      dispose: () => void;
+    };
+  }
+}

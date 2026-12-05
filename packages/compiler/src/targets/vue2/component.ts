@@ -1,3 +1,15 @@
+import {
+  TRAIT_MODULES,
+  TRIGGER_PARENT,
+  focusMethod,
+  needsInputView,
+  passesTrigger,
+  rootAttributes,
+  styleTokens,
+  traitLocals,
+  traitProps,
+  type TraitLocal,
+} from '../typescript/traits.ts';
 import ts from 'typescript';
 import type { ResolvedSegment } from '../../middle/segments.ts';
 import type { ElementView } from '../component-ir.ts';
@@ -58,6 +70,7 @@ const HOST: TsHost = {
   label: 'Vue',
   modules: {
     vue: ['CreateElement', 'PropType', 'VNode', 'VueConstructor'],
+    ...TRAIT_MODULES,
     '@proto.ui/compiler/support/elements': INPUT_SUPPORT,
     '@proto.ui/compiler/support/context': ['missingProvider'],
     '@proto.ui/compiler/support/actions': [
@@ -206,6 +219,7 @@ export interface OptionsPlan {
   readonly tasks: string;
   readonly viewActive?: string;
   readonly bindInputs?: string;
+  readonly traits: ReadonlyMap<TraitLocal, string>;
 }
 
 function planOptions(
@@ -217,6 +231,7 @@ function planOptions(
   const inputs = new Set([
     'handle',
     ...ir.props.map((prop) => prop.name),
+    ...traitProps(program).map(([name]) => name),
     ...(ir.projections.length ? ['appearance'] : []),
   ]);
   const names = new Names([...inputs].map(vuePropName));
@@ -253,8 +268,8 @@ function planOptions(
     viewActive: program.viewBindings.some((binding) => binding.role === 'activate')
       ? names.take('viewActive')
       : undefined,
-    bindInputs:
-      ir.connections?.length || ir.unmounted?.length ? names.take('bindInputs') : undefined,
+    bindInputs: needsInputView(ir) ? names.take('bindInputs') : undefined,
+    traits: new Map(traitLocals(program).map(([local]) => [local, names.take(local)])),
     cells: planCells(program, grouped, names),
   };
 }
@@ -397,10 +412,11 @@ function view(plan: OptionsPlan, element: ElementView, environment: Environment)
     attrs.push(
       property('disabled', invoke(program.functions.get(element.disabled)!, [], environment))
     );
+  for (const [name, value] of rootAttributes(program, element, environment))
+    attrs.push(property(name, value));
   if (attrs.length) data.push(property('attrs', object(attrs)));
-  // Vue joins a list of class names itself.
-  if (element.style !== undefined)
-    data.push(property('class', invoke(program.functions.get(element.style)!, [], environment)));
+  const tokens = styleTokens(program, element, environment);
+  if (tokens) data.push(property('class', tokens));
   if (element === program.ir.view && program.ir.projections.length) {
     const projection = object(
       program.ir.projections.map(({ name, fn }) =>
@@ -419,7 +435,10 @@ function view(plan: OptionsPlan, element: ElementView, environment: Environment)
       )
     );
   }
-  if (element.activate !== undefined) {
+  if (
+    element.activate !== undefined &&
+    (element !== program.ir.view || !program.ir.traits?.trigger)
+  ) {
     const active = call(member(member(self(), plan.owner), 'active'));
     const body: ts.Statement[] = [
       f.createIfStatement(
@@ -467,6 +486,8 @@ function view(plan: OptionsPlan, element: ElementView, environment: Environment)
       ts.SyntaxKind.PlusToken,
       invoke(program.functions.get(child.key)!, [], environment)
     );
+    if (passesTrigger(program, child.component))
+      props.push(property(TRIGGER_PARENT, member(self(), plan.traits.get('triggerRoute')!)));
     const options = object([property('key', key), property('props', object(props))]);
     return atViewSource(
       call(id('h'), id(program.unit.bodies.get(child.component)!.component), options),
@@ -565,6 +586,7 @@ function component(plan: OptionsPlan): ts.Statement[] {
     const raw = member(self(), vuePropName(prop.name));
     return property(prop.name, readHostInput(program, prop, raw));
   });
+  for (const [name] of traitProps(program)) items.push(property(name, member(self(), name)));
   if (ir.projections.length)
     items.push(property('appearance', readAppearanceInput(program, member(self(), 'appearance'))));
   const read = f.createArrowFunction(
@@ -644,6 +666,9 @@ function component(plan: OptionsPlan): ts.Statement[] {
     ]);
     held.push(property(plan.tasks, f.createAsExpression(id('undefined'), taskSlot)));
   }
+  for (const [name, value] of traitLocals(program))
+    held.push(property(plan.traits.get(name)!, value));
+  const access = (name: TraitLocal) => member(self(), plan.traits.get(name)!);
   const binder = plan.bindInputs && member(self(), plan.bindInputs);
   const bindRoot = (root: ts.Expression) =>
     binder
@@ -695,7 +720,9 @@ function component(plan: OptionsPlan): ts.Statement[] {
   options.push(method('data', [], undefined, data));
 
   if (program.hasHandle) {
-    const members: ts.ObjectLiteralElementLike[] = [];
+    const members: ts.ObjectLiteralElementLike[] = focusMethod(program, (name) =>
+      member(id('$self'), plan.traits.get(name)!)
+    );
     const instance = () => id('$self');
     const onSelf = onInstance(plan, instance);
     for (const { name, fn } of ir.projections) {
@@ -745,6 +772,30 @@ function component(plan: OptionsPlan): ts.Statement[] {
     );
     created.unshift(statement(f.createAssignment(member(self(), plan.tasks), groups)));
   }
+  if (ir.traits?.controlLabel) {
+    const input = member(self(), 'instanceAssociations');
+    const update = call(member(access('labelParticipant'), 'update'), input);
+    created.push(
+      statement(
+        call(
+          member(self(), '$watch'),
+          arrow(
+            [],
+            f.createArrayLiteralExpression([
+              input,
+              f.createPropertyAccessChain(
+                input,
+                f.createToken(ts.SyntaxKind.QuestionDotToken),
+                'controlLabel'
+              ),
+            ])
+          ),
+          arrow([], update),
+          object([property('immediate', f.createTrue())])
+        )
+      )
+    );
+  }
   if (created.length) options.push(method('created', [], undefined, created));
   for (const [fn, segment] of plan.segments) {
     const action = program.functions.get(fn)!;
@@ -772,7 +823,9 @@ function component(plan: OptionsPlan): ts.Statement[] {
                 program,
                 environment,
                 (fn, args) => call(member(self(), plan.members.get(fn)!), ...args),
-                leaseRead(plan)
+                leaseRead(plan),
+                undefined,
+                access
               )
             )
           ),

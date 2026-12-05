@@ -1,3 +1,4 @@
+import { traitProps, focusSignature } from '../typescript/traits.ts';
 import ts from 'typescript';
 import type { InputBinding } from '../component-ir.ts';
 import { unsupportedHostName } from '../validation/diagnostic.ts';
@@ -120,7 +121,10 @@ export function publicTypes(program: TsProgram): ts.Statement[] {
       return atSource(signature(name, type), behavior.binding.source);
     });
     statements.push(
-      f.createInterfaceDeclaration(undefined, program.handleType, undefined, projection, actions)
+      f.createInterfaceDeclaration(undefined, program.handleType, undefined, projection, [
+        ...actions,
+        ...focusSignature(program),
+      ])
     );
   }
   return statements;
@@ -146,6 +150,7 @@ export function inputsType(
   const members = ir.props.map((prop) =>
     atSource(signature(prop.name, program.data.type(prop.type)), prop.source)
   );
+  for (const [name, type] of traitProps(program)) members.push(signature(name, type, true));
   for (const signal of signalsAreInputs ? ir.signals : []) {
     const listener = f.createFunctionTypeNode(
       undefined,
@@ -209,6 +214,16 @@ export function propOptions(program: TsProgram, style: StyleType): ts.PropertyAs
     }
     return atSource(property(name, propOption(program, prop)), prop.source);
   });
+  for (const [name, type] of traitProps(program))
+    props.push(
+      property(
+        name,
+        object([
+          property('type', f.createAsExpression(id('Object'), program.useType('PropType', type))),
+          property('default', id('undefined')),
+        ])
+      )
+    );
   if (program.ir.projections.length) {
     const type = f.createAsExpression(
       id('Function'),

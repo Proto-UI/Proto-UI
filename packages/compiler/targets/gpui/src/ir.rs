@@ -377,6 +377,50 @@ pub struct Named {
 }
 
 #[derive(Deserialize)]
+#[serde(remote = "Self", deny_unknown_fields, rename_all = "camelCase")]
+pub struct FocusTrait {
+    pub source: Source, pub focused: String, pub focus_visible: String, pub publish: String,
+    #[serde(default, deserialize_with = "present")] pub disabled: Option<String>,
+    #[serde(default, deserialize_with = "present")] pub command: Option<String>,
+}
+#[derive(Deserialize)]
+#[serde(remote = "Self", deny_unknown_fields)]
+pub struct AccessibleTrait {
+    pub source: Source,
+    #[serde(default, deserialize_with = "present")] pub role: Option<String>,
+    #[serde(default, deserialize_with = "present")] pub name: Option<String>,
+    #[serde(default, deserialize_with = "present")] pub pressed: Option<String>,
+    #[serde(default, deserialize_with = "present")] pub disabled: Option<String>,
+    #[serde(default, deserialize_with = "present")] pub activate: Option<String>,
+}
+#[derive(Deserialize)] #[serde(remote = "Self", deny_unknown_fields)]
+pub struct TriggerTrait { pub source: Source }
+#[derive(Deserialize)] #[serde(remote = "Self", deny_unknown_fields, tag = "kind", rename_all = "lowercase")]
+pub enum ControlLabelTrait { Label { source: Source, naming: bool, activation: bool }, Target { source: Source, activate: String } }
+#[derive(Deserialize)] #[serde(remote = "Self", deny_unknown_fields, rename_all = "camelCase")]
+pub struct PortableTraits {
+    #[serde(default, deserialize_with = "present")] pub focus: Option<FocusTrait>,
+    #[serde(default, deserialize_with = "present")] pub accessible: Option<AccessibleTrait>,
+    #[serde(default, deserialize_with = "present")] pub trigger: Option<TriggerTrait>,
+    #[serde(default, deserialize_with = "present")] pub control_label: Option<ControlLabelTrait>,
+}
+#[derive(Deserialize)] #[serde(remote = "Self", deny_unknown_fields)]
+pub struct StyleRule { pub source: Source, pub when: String, pub style: String }
+#[derive(Deserialize)]
+#[serde(remote = "Self", deny_unknown_fields)]
+pub struct InputResponse { pub kind: String, pub when: String }
+#[derive(Deserialize)]
+#[serde(remote = "Self", deny_unknown_fields)]
+pub struct EventConnection {
+    pub event: String, pub source: Source,
+    #[serde(rename = "fn")] pub function: String,
+    #[serde(default, deserialize_with = "present")] pub scope: Option<String>,
+    #[serde(default, deserialize_with = "present")] pub payload: Option<Type>,
+    #[serde(default, deserialize_with = "present")] pub response: Option<InputResponse>,
+}
+object_only!(PortableTraits, FocusTrait, AccessibleTrait, TriggerTrait, ControlLabelTrait, StyleRule, EventConnection, InputResponse);
+
+#[derive(Deserialize)]
 #[serde(remote = "Self", deny_unknown_fields)]
 pub struct ChangeObserver { pub watched: Vec<String>, #[serde(rename = "fn")] pub function: String, pub source: Source }
 
@@ -456,6 +500,9 @@ macro_rules! component_record {
             pub source: Source, pub props: Vec<Input>, pub fields: Vec<Field>, pub signals: Vec<Binding>,
             #[serde(default, deserialize_with = "present")]
             pub controlled: Option<Vec<Controlled>>,
+            #[serde(default, deserialize_with = "present")] pub connections: Option<Vec<EventConnection>>,
+            #[serde(default, deserialize_with = "present")] pub traits: Option<PortableTraits>,
+            #[serde(default, deserialize_with = "present")] pub rules: Option<Vec<StyleRule>>,
             pub behaviors: Vec<Behavior>, pub projections: Vec<Named>, pub actions: Vec<Named>,
             pub consumes: Vec<Consume>, pub provides: Vec<Provide>, pub view: View,
             pub tasks: Vec<TaskDef>, pub created: Vec<String>,
@@ -470,9 +517,9 @@ component_record!(RootFields { pub version: u32, pub types: Vec<Data>, pub keys:
 pub struct Unit { pub version: u32, pub types: Vec<Data>, pub keys: Vec<Key>, pub externs: Vec<Extern>, pub bodies: Vec<Component> }
 impl<'de> Deserialize<'de> for Unit {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let RootFields { version, types, keys, externs, components, id, name, prototype_name, source, props, fields, signals, controlled, behaviors, projections, actions, consumes, provides, tasks, created, unmounted, observers, view } = <RootFields as Deserialize>::deserialize(d)?;
+        let RootFields { version, types, keys, externs, components, id, name, prototype_name, source, props, fields, signals, controlled, behaviors, projections, actions, consumes, provides, tasks, created, unmounted, observers, connections, traits, rules, view } = <RootFields as Deserialize>::deserialize(d)?;
         let mut bodies = Vec::with_capacity(components.len() + 1);
-        bodies.push(Component { id, name, prototype_name, source, props, fields, signals, controlled, behaviors, projections, actions, consumes, provides, tasks, created, unmounted, observers, view });
+        bodies.push(Component { id, name, prototype_name, source, props, fields, signals, controlled, behaviors, projections, actions, consumes, provides, tasks, created, unmounted, observers, connections, traits, rules, view });
         bodies.extend(components);
         Ok(Self { version, types, keys, externs, bodies })
     }
@@ -480,8 +527,20 @@ impl<'de> Deserialize<'de> for Unit {
 
 #[cfg(test)]
 mod tests {
-    use super::{Instruction, Statement};
+    use super::{Instruction, Statement, PortableTraits, StyleRule};
     use serde_json::{from_value, json};
+
+    #[test]
+    fn portable_traits_and_rules_require_named_fields() {
+        let site = json!({"file": "controls.proto.ts", "start": 1, "end": 9});
+        let rule = json!({"when": "focused", "style": "ring", "source": site});
+        assert!(from_value::<StyleRule>(rule).is_ok());
+        assert!(from_value::<StyleRule>(json!([site, "focused", "ring"])).is_err());
+        assert!(from_value::<PortableTraits>(json!({"trigger": {"source": site}})).is_ok());
+        for invalid in [json!({"trigger": null}), json!({"unknown": {}}), json!({"accessible": {"source": site, "extra": true}}), json!({"controlLabel": {"source": site, "kind": "target"}})] {
+            assert!(from_value::<PortableTraits>(invalid).is_err());
+        }
+    }
 
     #[test]
     fn segment_steps_and_shared_instructions_keep_strict_wire_shapes() {

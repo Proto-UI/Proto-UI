@@ -14,6 +14,7 @@ import {
   type SourceSpan,
 } from '../component-ir.ts';
 import { checkSignature } from './behavior.ts';
+import { checkTraits } from './traits.ts';
 import { reject, requireType } from './diagnostic.ts';
 import {
   checkBinding,
@@ -65,14 +66,14 @@ function checkBodyShape(body: ComponentBody, root: boolean, parent?: SourceSpan)
     root ? 'compilation unit' : 'linked component',
     source,
     root ? unitMembers : bodyMembers,
-    ['prototypeName', 'connections', 'controlled', 'observers', 'unmounted']
+    ['prototypeName', 'connections', 'controlled', 'observers', 'unmounted', 'traits', 'rules']
   );
   id(body.id, 'component ID', source);
   name(body.name, 'component name', source, [body.id]);
   if (Object.hasOwn(body, 'prototypeName'))
     name(body.prototypeName, 'prototype metadata name', source, [body.id]);
   for (const key of bodyLists) list(body[key], key, source);
-  for (const key of ['connections', 'controlled', 'observers', 'unmounted'] as const) {
+  for (const key of ['connections', 'controlled', 'observers', 'unmounted', 'rules'] as const) {
     if (!Object.hasOwn(body, key)) continue;
     list(body[key], key, source);
     if (!body[key]!.length)
@@ -420,6 +421,7 @@ function indexBody(
     if (connection.payload && !entries.some((entry) => entry.params.length))
       reject('ir-shape', at, 'Omit the payload when no input entry takes event facts.', [body.id]);
   }
+  checkTraits(body, functions, values);
   return { body, types, ...data, props, values, signals, functions, tasks, externs };
 }
 

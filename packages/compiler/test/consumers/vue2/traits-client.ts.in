@@ -1,0 +1,47 @@
+import Vue, { type CreateElement } from 'vue';
+import { Button, Label, Toggle } from './TraitControls';
+import { app, association, first, mounted, onRequest, second, type Options } from './traits';
+
+const root = new Vue({
+  data: () => ({ options: { label: 'nested' } as Options }),
+  render(h: CreateElement) {
+    const { options } = this;
+    return h('div', [
+      h('div', { attrs: { id: 'nested' } }, [
+        h(Button, {
+          ref: 'button',
+          props: {
+            instanceAssociations: options.duplicate ? second : first,
+            disabled: options.disabled,
+          },
+        }),
+      ]),
+      h('div', { attrs: { id: 'single' } }, [
+        h(Toggle, {
+          ref: 'toggle',
+          props: {
+            instanceAssociations: second,
+            disabled: options.disabled,
+            focusDisabled: options.focusDisabled,
+            active: options.active,
+          },
+          on: { request: onRequest },
+        }),
+      ]),
+      options.label !== 'off'
+        ? h(Label, { props: { instanceAssociations: association(options) } })
+        : null,
+    ]);
+  },
+}).$mount(app.appendChild(document.createElement('div')));
+const button = root.$refs.button as InstanceType<typeof Button>;
+const toggle = root.$refs.toggle as InstanceType<typeof Toggle>;
+mounted(
+  button.handle,
+  toggle.handle,
+  async (value) => {
+    root.options = value;
+    await Vue.nextTick();
+  },
+  () => root.$destroy()
+);

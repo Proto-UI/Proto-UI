@@ -1,3 +1,15 @@
+import {
+  TRAIT_MODULES,
+  TRIGGER_PARENT,
+  focusMethod,
+  localTrait,
+  needsInputView,
+  passesTrigger,
+  rootAttributes,
+  styleTokens,
+  traitLocals,
+  traitProps,
+} from '../typescript/traits.ts';
 import ts from 'typescript';
 import type { ResolvedSegment } from '../../middle/segments.ts';
 import { eventName } from '../../middle/target.ts';
@@ -76,6 +88,7 @@ const HOST: TsHost = {
       'shallowRef',
       'watch',
     ],
+    ...TRAIT_MODULES,
     '@proto.ui/compiler/support/elements': INPUT_SUPPORT,
     '@proto.ui/compiler/support/context': ['requireProvider'],
     '@proto.ui/compiler/support/actions': [
@@ -400,6 +413,7 @@ function readInputs(plan: VuePlan, emitters: ReadonlyMap<string, string>): ts.Ex
     const raw = member(id('$props'), vuePropName(prop.name));
     return property(prop.name, readHostInput(program, prop, raw));
   });
+  for (const [name] of traitProps(program)) items.push(property(name, member(id('$props'), name)));
   for (const signal of program.ir.signals) {
     const name = program.callbacks.get(signal.id)!;
     const local = emitters.get(signal.id)!;
@@ -429,16 +443,18 @@ function view(plan: VuePlan, element: ElementView, environment: Environment): ts
   const { program } = plan;
   const attributes: ts.PropertyAssignment[] = [];
   if (element.tag === 'button') attributes.push(property('type', str('button')));
-  // Vue joins a list of class names itself.
-  if (element.style !== undefined)
-    attributes.push(
-      property('class', invoke(program.functions.get(element.style)!, [], environment))
-    );
+  for (const [name, value] of rootAttributes(program, element, environment))
+    attributes.push(property(name, value));
+  const tokens = styleTokens(program, element, environment);
+  if (tokens) attributes.push(property('class', tokens));
   if (element.disabled !== undefined)
     attributes.push(
       property('disabled', invoke(program.functions.get(element.disabled)!, [], environment))
     );
-  if (element.activate !== undefined) {
+  if (
+    element.activate !== undefined &&
+    (element !== program.ir.view || !program.ir.traits?.trigger)
+  ) {
     const active = call(member(member(self(), plan.lease), 'active'));
     const body: ts.Statement[] = [
       f.createIfStatement(
@@ -462,10 +478,7 @@ function view(plan: VuePlan, element: ElementView, environment: Environment): ts
     );
     attributes.push(property('onClick', arrow([], block([guard, ...body]))));
   }
-  if (
-    element === program.ir.view &&
-    (program.ir.connections?.length || program.ir.unmounted?.length)
-  )
+  if (element === program.ir.view && needsInputView(program.ir))
     attributes.push(property('ref', id('$inputRoot')));
   if (element === program.ir.view && program.ir.projections.length) {
     const projection = object(
@@ -489,6 +502,8 @@ function view(plan: VuePlan, element: ElementView, environment: Environment): ts
         child.source
       );
     const props = [property('key', invoke(program.functions.get(child.key)!, [], environment))];
+    if (passesTrigger(program, child.component))
+      props.push(property(TRIGGER_PARENT, localTrait('triggerRoute')));
     for (const prop of child.props)
       props.push(
         atSource(
@@ -517,7 +532,32 @@ function view(plan: VuePlan, element: ElementView, environment: Environment): ts
 function component(plan: VuePlan): ts.Statement[] {
   const { program } = plan;
   const { ir } = program;
-  const setup: ts.Statement[] = [];
+  const setup: ts.Statement[] = traitLocals(program).map(([name, expr]) =>
+    constDecl(`$${name}`, expr)
+  );
+  if (ir.traits?.controlLabel) {
+    const input = member(id('$props'), 'instanceAssociations');
+    setup.push(
+      f.createExpressionStatement(
+        call(
+          program.use('watch'),
+          arrow(
+            [],
+            f.createArrayLiteralExpression([
+              input,
+              f.createPropertyAccessChain(
+                input,
+                f.createToken(ts.SyntaxKind.QuestionDotToken),
+                'controlLabel'
+              ),
+            ])
+          ),
+          arrow([], call(member(localTrait('labelParticipant'), 'update'), input)),
+          object([property('immediate', f.createTrue())])
+        )
+      )
+    );
+  }
   if (program.viewBindings.some((binding) => binding.role === 'activate')) {
     const active = id('$viewActive');
     setup.push(
@@ -670,9 +710,10 @@ function component(plan: VuePlan): ts.Statement[] {
     );
     // Suspense can discard post-render hooks when it replaces a pending branch.
     const release = call(member(id('$owner'), 'release'));
-    const end = ir.unmounted?.length
-      ? [f.createExpressionStatement(call(id('$endView'), f.createNull()))]
-      : [];
+    const end =
+      ir.unmounted?.length || ir.traits?.focus
+        ? [f.createExpressionStatement(call(id('$endView'), f.createNull()))]
+        : [];
     if (program.taskKeys.size) {
       const groups = nativeTaskGroups(program, segmentHost(plan), id('$owner'));
       setup.push(
@@ -722,7 +763,7 @@ function component(plan: VuePlan): ts.Statement[] {
     );
   }
   if (program.hasHandle) {
-    const members: ts.ObjectLiteralElementLike[] = [];
+    const members: ts.ObjectLiteralElementLike[] = focusMethod(program);
     for (const { name, fn } of ir.projections) {
       const projection = program.functions.get(fn)!;
       // Reading the lease also rejects a released instance.
@@ -772,9 +813,9 @@ function component(plan: VuePlan): ts.Statement[] {
     setup.push(f.createExpressionStatement(call(id('$expose'), id('$handle'))));
   }
   setup.push(...watchInputs(program, segmentHost(plan), id('$owner'), id('$props'), true));
-  if (ir.connections?.length || ir.unmounted?.length) {
+  if (needsInputView(ir)) {
     const root = id('$inputRoot');
-    const local = ir.unmounted?.length ? '$endView' : names.take('bindInputs');
+    const local = ir.unmounted?.length || ir.traits?.focus ? '$endView' : names.take('bindInputs');
     setup.push(
       constDecl(
         root.text,
