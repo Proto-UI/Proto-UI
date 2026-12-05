@@ -22,6 +22,11 @@ export function inspectPackedTarball(bytes) {
         '--dry-run',
         '--offline',
         '--ignore-scripts',
+        // With a fresh cache, npm 11 checks the registry for updates even with --offline.
+        '--no-update-notifier',
+        '--no-audit',
+        '--no-fund',
+        '--loglevel=error',
         '--cache',
         join(root, 'cache'),
         '--userconfig',
@@ -31,13 +36,10 @@ export function inspectPackedTarball(bytes) {
       ],
       {
         cwd: root,
-        env: { PATH: process.env.PATH, HOME: root },
+        // Node 24 can deadlock at exit when V8 compiler threads wait for GC.
+        env: { PATH: process.env.PATH, HOME: root, NODE_OPTIONS: '--jitless' },
+        stdio: ['ignore', 'pipe', 'pipe'],
         encoding: 'utf8',
-        // npm reads its own module tree on every invocation. Two dispatched CI
-        // runs killed this offline inspection at exactly the old 15s bound
-        // (`spawnSync npm ETIMEDOUT` after 15055ms and 15347ms) while the
-        // assertions themselves were never reached. The bound only limits how
-        // long a cold npm start may take.
         timeout: 60000,
         maxBuffer: 16 * 1024 * 1024,
       }
