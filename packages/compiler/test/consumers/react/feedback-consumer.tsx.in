@@ -1,0 +1,34 @@
+import { createRef } from 'react';
+import { flushSync } from 'react-dom';
+import { createRoot } from 'react-dom/client';
+import { Wrapper, type WrapperHandle, Fixed, Dynamic, OnlyContent } from './Feedback';
+import { app, initial, next, expose, type Inputs } from './feedback-inputs';
+
+const root = createRoot(app);
+const wrapper = createRef<WrapperHandle>();
+function render(inputs: Inputs) {
+  flushSync(() =>
+    root.render(
+      <>
+        <Wrapper ref={wrapper} label={inputs.label}>
+          <input defaultValue="seed" />
+          <b>{inputs.label}</b>
+        </Wrapper>
+        <Fixed {...inputs.paint} />
+        <Dynamic name={inputs.name} />
+        <OnlyContent>
+          <u>{inputs.label}</u>
+          <u>end</u>
+        </OnlyContent>
+      </>
+    )
+  );
+}
+render(initial);
+expose(
+  () =>
+    flushSync(() => {
+      wrapper.current!.toggle();
+    }),
+  () => render(next)
+);

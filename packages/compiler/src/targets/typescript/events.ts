@@ -44,7 +44,7 @@ export function requireOwnedRootInput(target: string, body: ComponentBody, ir: C
     const accessible = body.traits?.accessible;
     const projected = surface.traits?.accessible;
     const missing =
-      body.view.tag === 'button' ||
+      (body.view.kind === 'element' && body.view.tag === 'button') ||
       (body.traits?.focus && !surface.traits?.focus) ||
       (accessible &&
         ((accessible.role && accessible.role !== projected?.role) ||

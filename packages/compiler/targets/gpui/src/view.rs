@@ -40,6 +40,7 @@ impl Tree<'_, '_, '_> {
         self.next_node += 1;
         let (tag, source, children, style, disabled, activate) = match view {
             View::Element { tag, source, children, style, disabled, activate } => (tag, source, children, style, disabled, activate),
+            View::Slot { .. } | View::Svg { .. } | View::GeometryChoice { .. } => unreachable!("checked host lowering"),
             View::Child { .. } => {
                 let slot = crate::context::child(self.next_child);
                 self.next_child += 1;

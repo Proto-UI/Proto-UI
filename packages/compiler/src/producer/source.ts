@@ -12,6 +12,10 @@ import { checkModuleClosure, type SourceModules } from './modules.ts';
 export { AUTHORING_DECLARATIONS };
 
 export interface SourceContext {
+  captured?(
+    expression: ts.Expression,
+    bindFunction?: Parameters<SourceModules['captured']>[2]
+  ): ts.Expression | undefined;
   readonly checker: ts.TypeChecker;
   readonly data: SourceData;
   readonly modules: SourceModules;
@@ -52,12 +56,15 @@ export function createSourceContext(program: ts.Program, entry: ts.SourceFile): 
   const checker = program.getTypeChecker();
   const declarations = program.getSourceFile(AUTHORING_DECLARATIONS);
   const module = declarations && checker.getSymbolAtLocation(declarations);
-  const exports = new Map(module ? checker.getExportsOfModule(module).map((s) => [s.name, unalias(checker, s)]) : []);
+  const exports = new Map(
+    module ? checker.getExportsOfModule(module).map((s) => [s.name, unalias(checker, s)]) : []
+  );
   const primitives = program.getSourceFile(PRELUDE_PATH);
   function lookup(node: ts.Node): ts.Symbol | undefined {
-    const symbol = ts.isIdentifier(node) && ts.isShorthandPropertyAssignment(node.parent)
-      ? checker.getShorthandAssignmentValueSymbol(node.parent)
-      : checker.getSymbolAtLocation(node);
+    const symbol =
+      ts.isIdentifier(node) && ts.isShorthandPropertyAssignment(node.parent)
+        ? checker.getShorthandAssignmentValueSymbol(node.parent)
+        : checker.getSymbolAtLocation(node);
     return symbol && unalias(checker, symbol);
   }
   function origin(expression: ts.Expression, seen = new Set<ts.Symbol>()): ts.Symbol | undefined {
@@ -67,14 +74,21 @@ export function createSourceContext(program: ts.Program, entry: ts.SourceFile): 
     if (access) {
       const receiver = origin(access.object, seen);
       if (receiver?.declarations?.some(ts.isSourceFile)) {
-        const exported = checker.getExportsOfModule(receiver).find(item => item.name === access.key);
+        const exported = checker
+          .getExportsOfModule(receiver)
+          .find((item) => item.name === access.key);
         if (exported) symbol = unalias(checker, exported);
       }
     } else if (ts.isIdentifier(node)) symbol = lookup(node);
     if (!symbol || seen.has(symbol)) return undefined;
     const declaration = symbol.valueDeclaration;
-    if (declaration && ts.isVariableDeclaration(declaration) && declaration.initializer &&
-        ts.isVariableDeclarationList(declaration.parent) && declaration.parent.flags & ts.NodeFlags.Const) {
+    if (
+      declaration &&
+      ts.isVariableDeclaration(declaration) &&
+      declaration.initializer &&
+      ts.isVariableDeclarationList(declaration.parent) &&
+      declaration.parent.flags & ts.NodeFlags.Const
+    ) {
       seen.add(symbol);
       return origin(declaration.initializer, seen);
     }
@@ -82,44 +96,97 @@ export function createSourceContext(program: ts.Program, entry: ts.SourceFile): 
   }
   function span(node: ts.Node): SourceSpan {
     const file = node.getSourceFile();
-    return { file: path.relative(program.getCurrentDirectory(), file.fileName).split(path.sep).join('/'), start: node.getStart(file), end: node.end };
+    return {
+      file: path.relative(program.getCurrentDirectory(), file.fileName).split(path.sep).join('/'),
+      start: node.getStart(file),
+      end: node.end,
+    };
   }
   function missing(node: ts.Node, capability: string, message: string): never {
-    throw new SourceIssue({ code: 'PUI_COMPILER_MISSING', ruleId: 'proto/source-producer', criterion: ['C-COMPILER-FOUNDATION-0001-IR'], category: 'compiler-missing', severity: 'info', capabilityKey: capability, trackingRef: '#1809', message, location: sourceLocation(node) });
+    throw new SourceIssue({
+      code: 'PUI_COMPILER_MISSING',
+      ruleId: 'proto/source-producer',
+      criterion: ['C-COMPILER-FOUNDATION-0001-IR'],
+      category: 'compiler-missing',
+      severity: 'info',
+      capabilityKey: capability,
+      trackingRef: '#1809',
+      message,
+      location: sourceLocation(node),
+    });
   }
   let modules: SourceModules | undefined;
   const context: SourceContext = {
-    checker, span, missing,
+    checker,
+    span,
+    missing,
     data: createSourceData(checker, exports, primitives, span, missing),
     get modules() {
-      if (!declarations) return missing(entry, 'producer/authoring-origin', 'The module closure needs the resolved authoring declarations.');
-      return modules ??= checkModuleClosure(context, entry, declarations);
+      if (!declarations)
+        return missing(
+          entry,
+          'producer/authoring-origin',
+          'The module closure needs the resolved authoring declarations.'
+        );
+      return (modules ??= checkModuleClosure(context, entry, declarations));
     },
     binding(node, role, name, type) {
       const source = span(node);
-      return { id: JSON.stringify([source.file, source.start, source.end, role]), name, type, source };
+      return {
+        id: JSON.stringify([source.file, source.start, source.end, role]),
+        name,
+        type,
+        source,
+      };
     },
     symbol(node) {
-      return lookup(node) ?? missing(node, 'producer/unresolved-binding', 'The checker could not resolve a declaration for this reference.');
+      return (
+        lookup(node) ??
+        missing(
+          node,
+          'producer/unresolved-binding',
+          'The checker could not resolve a declaration for this reference.'
+        )
+      );
     },
     intrinsic(node, exportedName) {
       const symbol = origin(node);
       if (!symbol) return false;
       if (exportedName === 'Infinity' || exportedName === 'NaN') {
-        return symbol.name === exportedName && symbol.valueDeclaration?.getSourceFile() === primitives;
+        return (
+          symbol.name === exportedName && symbol.valueDeclaration?.getSourceFile() === primitives
+        );
       }
       return exports.get(exportedName) === symbol;
     },
     method(call, owner, method) {
       const signature = checker.getResolvedSignature(call)?.declaration;
-      if (!signature || !declarations || signature.getSourceFile() !== declarations || !ts.isMethodSignature(signature)) return false;
-      return ts.isInterfaceDeclaration(signature.parent) && signature.parent.name.text === owner &&
-        ts.isIdentifier(signature.name) && signature.name.text === method;
+      if (
+        !signature ||
+        !declarations ||
+        signature.getSourceFile() !== declarations ||
+        !ts.isMethodSignature(signature)
+      )
+        return false;
+      return (
+        ts.isInterfaceDeclaration(signature.parent) &&
+        signature.parent.name.text === owner &&
+        ts.isIdentifier(signature.name) &&
+        signature.name.text === method
+      );
     },
     invalid(node, code, message, rule) {
       const ruleId = rule?.ruleId ?? 'proto/source-producer';
       const criterion = rule ? [...rule.criterion] : ['C-COMPILER-FOUNDATION-0001-LANGUAGE'];
-      throw new SourceIssue({ code, ruleId, criterion, category: 'source-invalid', severity: 'error', message, location: sourceLocation(node) });
+      throw new SourceIssue({
+        code,
+        ruleId,
+        criterion,
+        category: 'source-invalid',
+        severity: 'error',
+        message,
+        location: sourceLocation(node),
+      });
     },
   };
   return context;

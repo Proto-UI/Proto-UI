@@ -10,6 +10,7 @@ const categories = {
   'wrong-arity': 'invalid-ir',
   'invalid-phase': 'invalid-ir',
   'dependency-missing': 'invalid-ir',
+  'duplicate-slot': 'source-invalid',
   'trigger-branch': 'source-invalid',
   'child-input': 'source-invalid',
   'invalid-text': 'source-invalid',

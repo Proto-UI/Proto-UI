@@ -1,4 +1,4 @@
-import type { ChildView, ComponentBody, ElementView, SourceSpan } from './component-ir.ts';
+import type { ChildView, ComponentBody, RootView, SourceSpan, ViewNode } from './component-ir.ts';
 
 export interface ViewBinding {
   readonly role:
@@ -9,40 +9,61 @@ export interface ViewBinding {
     | 'child-key'
     | 'child-prop'
     | 'trait'
-    | 'rule';
+    | 'rule'
+    | 'attribute'
+    | 'selector';
   readonly fn: string;
   readonly source: SourceSpan;
 }
 
-/** Called only after the receiver has validated the tree. The generated
- * application does not retain the tree or this compile-time traversal. */
-export function viewBindings(view: ElementView): ViewBinding[] {
+/** Walk validated view structure at compile time, including all finite shape alternatives. */
+export function* viewNodes(view: ViewNode): Generator<ViewNode> {
+  yield view;
+  if (view.kind === 'element' || view.kind === 'svg') {
+    for (const child of view.children) yield* viewNodes(child);
+  } else if (view.kind === 'geometry-choice') {
+    for (const arm of view.cases) for (const child of arm.children) yield* viewNodes(child);
+  }
+}
+
+export function hasSlot(view: RootView): boolean {
+  for (const node of viewNodes(view)) if (node.kind === 'slot') return true;
+  return false;
+}
+
+export function viewBindings(view: RootView): ViewBinding[] {
   const bindings: ViewBinding[] = [];
-  function visit(element: ElementView): void {
-    for (const role of ['style', 'disabled', 'activate'] as const) {
-      const fn = element[role];
-      if (fn !== undefined) bindings.push({ role, fn, source: element.source });
-    }
-    for (const child of element.children) {
-      if (child.kind === 'text') {
-        bindings.push({ role: 'text', fn: child.value, source: child.source });
-      } else if (child.kind === 'child') {
-        bindings.push({ role: 'child-key', fn: child.key, source: child.source });
-        for (const prop of child.props)
+  for (const node of viewNodes(view)) {
+    const source = node.source;
+    switch (node.kind) {
+      case 'element':
+        for (const role of ['style', 'disabled', 'activate'] as const) {
+          const fn = node[role];
+          if (fn !== undefined) bindings.push({ role, fn, source });
+        }
+        break;
+      case 'text':
+        bindings.push({ role: 'text', fn: node.value, source });
+        break;
+      case 'child':
+        bindings.push({ role: 'child-key', fn: node.key, source });
+        for (const prop of node.props)
           bindings.push({ role: 'child-prop', fn: prop.fn, source: prop.source });
-      } else {
-        visit(child);
-      }
+        break;
+      case 'svg':
+        for (const attr of node.attributes)
+          bindings.push({ role: 'attribute', fn: attr.fn, source: attr.source });
+        break;
+      case 'geometry-choice':
+        bindings.push({ role: 'selector', fn: node.selector, source });
+        break;
     }
   }
-  visit(view);
   return bindings;
 }
 
-export function childSites(view: ElementView): ChildView[] {
-  return view.children.flatMap((child): ChildView[] =>
-    child.kind === 'child' ? [child] : child.kind === 'element' ? childSites(child) : []
-  );
+export function childSites(view: RootView): ChildView[] {
+  return [...viewNodes(view)].filter((node): node is ChildView => node.kind === 'child');
 }
 
 export function componentViewBindings(body: ComponentBody): ViewBinding[] {

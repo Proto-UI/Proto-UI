@@ -40,6 +40,16 @@ export function readText(value: unknown, origin: string): string {
   return value;
 }
 
+export function readEnum<const Key extends string>(
+  value: unknown,
+  options: readonly Key[],
+  origin: string
+): Key {
+  if (typeof value !== 'string' || !options.includes(value as Key))
+    throw new HostValueError('one of its declared text options', origin);
+  return value as Key;
+}
+
 export function readBool(value: unknown, origin: string): boolean {
   if (typeof value !== 'boolean') throw new HostValueError('a boolean', origin);
   return value;

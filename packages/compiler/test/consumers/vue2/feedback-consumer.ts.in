@@ -1,0 +1,28 @@
+import Vue, { type CreateElement } from 'vue';
+import { Wrapper, Fixed, Dynamic, OnlyContent } from './Feedback';
+import { app, initial, next, expose } from './feedback-inputs';
+
+const vm = new Vue({
+  data: () => ({ inputs: initial }),
+  render(h: CreateElement) {
+    return h('div', [
+      h(Wrapper, { ref: 'wrapper', props: { label: this.inputs.label } }, [
+        h('input', { attrs: { value: 'seed' } }),
+        h('b', this.inputs.label),
+      ]),
+      h(Fixed, { props: this.inputs.paint }),
+      h(Dynamic, { props: { name: this.inputs.name } }),
+      h(OnlyContent, [h('u', this.inputs.label), h('u', 'end')]),
+    ]);
+  },
+}).$mount(app.appendChild(document.createElement('div')));
+expose(
+  async () => {
+    (vm.$refs.wrapper as InstanceType<typeof Wrapper>).handle.toggle();
+    await Vue.nextTick();
+  },
+  async () => {
+    vm.inputs = next;
+    await Vue.nextTick();
+  }
+);

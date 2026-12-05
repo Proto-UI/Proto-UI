@@ -10,32 +10,48 @@ import {
   declarationOnly,
   isConstDeclaration,
   memberAccess,
+  memberValue,
+  objectMembers,
   operand,
 } from './component-syntax.ts';
 import type { SourceContext } from './source.ts';
 
 type Factory = 'defineAsHook' | 'definePrototype' | 'createContextKey' | 'declareExtern';
-type Allocation = { readonly kind: Factory; readonly call: ts.CallExpression };
+export interface Allocation {
+  readonly kind: Factory;
+  readonly call: ts.CallExpression;
+  readonly scope: Frame;
+}
 type DataLiteral = ts.ObjectLiteralExpression | ts.ArrayLiteralExpression;
+type Constant = { kind: 'constant'; node: ts.Expression };
+type Aggregate = { kind: 'aggregate'; node: DataLiteral; members: Map<string, Known> };
 type Helper = ts.FunctionDeclaration | ts.FunctionExpression | ts.ArrowFunction;
 type Callable = { readonly kind: 'function'; readonly fn: Helper; readonly scope: Frame };
 type Known =
   | Allocation
-  | DataLiteral
+  | Constant
+  | Aggregate
   | { readonly kind: 'namespace'; readonly symbol: ts.Symbol }
   | Callable
   | undefined;
 export type LinkOrigin = (identifier: ts.Identifier) => ts.Expression | undefined;
 interface Frame {
   readonly values: ReadonlyMap<ts.Symbol, Known>;
+  readonly path: readonly ts.CallExpression[];
+  readonly nonconstant?: ts.Expression;
   readonly uses?: { readonly origin: LinkOrigin; readonly resolving: Set<ts.Symbol> };
 }
 
 export interface SourceModules {
-  componentExport(name: string): ts.CallExpression;
-  allocation(node: ts.Expression, factory: Factory, origin?: LinkOrigin): ts.CallExpression;
+  componentExport(name: string): Allocation;
+  allocation(node: ts.Expression, factory: Factory, origin?: LinkOrigin, scope?: Frame): Allocation;
   dataLiteral(node: ts.Expression): DataLiteral | undefined;
-  publicName(call: ts.CallExpression): string | undefined;
+  captured(
+    node: ts.Expression,
+    scope: Frame,
+    bindFunction?: (scope: Frame) => void
+  ): ts.Expression | undefined;
+  publicName(site: Allocation): string | undefined;
 }
 
 function isAllocation(value: Known): value is Allocation {
@@ -86,7 +102,8 @@ export function checkModuleClosure(
   const files = new Set<ts.SourceFile>();
   const initialized = new Map<ts.Declaration, Known>();
   const active = new Set<Helper>();
-  const empty: Frame = { values: new Map() };
+  const empty: Frame = { values: new Map(), path: [] };
+  const moduleAllocations = new Set<Allocation>();
   const exportsByModule = new Map<ts.Symbol, ReadonlyMap<string, ts.Symbol>>();
 
   function exportsOf(module: ts.Symbol): ReadonlyMap<string, ts.Symbol> {
@@ -208,6 +225,14 @@ export function checkModuleClosure(
     );
   }
 
+  function constantArgument(value: Known): boolean {
+    return (
+      value?.kind === 'constant' ||
+      value?.kind === 'function' ||
+      (value?.kind === 'aggregate' && [...value.members.values()].every(constantArgument))
+    );
+  }
+
   function callHelper(call: ts.CallExpression, callable: Callable, caller: Frame): Known {
     const { fn } = callable;
     if (
@@ -230,11 +255,20 @@ export function checkModuleClosure(
       'producer/module-link-arguments'
     );
     const locals = new Map(callable.scope.values);
-    const frame: Frame = { ...callable.scope, values: locals };
+    let nonconstant = caller.nonconstant ?? callable.scope.nonconstant;
     for (const [index, parameter] of fn.parameters.entries()) {
       const name = capabilityParameter(source, parameter, 'producer/module-link-parameter');
-      locals.set(source.symbol(name), value(call.arguments[index]!, caller));
+      const arg = call.arguments[index]!;
+      const known = value(arg, caller);
+      if (!constantArgument(known)) nonconstant ??= arg;
+      locals.set(source.symbol(name), known);
     }
+    const frame: Frame = {
+      ...callable.scope,
+      values: locals,
+      path: [...caller.path, call],
+      nonconstant,
+    };
     active.add(fn);
     try {
       if (!ts.isBlock(fn.body)) return value(fn.body, frame);
@@ -280,6 +314,8 @@ export function checkModuleClosure(
     const access = memberAccess(node);
     if (access) {
       const receiver = value(access.object, frame);
+      if (receiver?.kind === 'aggregate' && receiver.members.has(access.key))
+        return receiver.members.get(access.key);
       const module =
         receiver?.kind === 'namespace' && receiver.symbol.declarations?.find(ts.isSourceFile);
       const target = module && valueExport(module, access.key);
@@ -296,10 +332,10 @@ export function checkModuleClosure(
       ts.isStringLiteralLike(node) ||
       ts.isNumericLiteral(node) ||
       node.kind === ts.SyntaxKind.TrueKeyword ||
-      node.kind === ts.SyntaxKind.FalseKeyword ||
-      node.kind === ts.SyntaxKind.NullKeyword
+      node.kind === ts.SyntaxKind.FalseKeyword
     )
-      return undefined;
+      return { kind: 'constant', node };
+    if (node.kind === ts.SyntaxKind.NullKeyword) return undefined;
     if (
       ts.isPrefixUnaryExpression(node) &&
       (node.operator === ts.SyntaxKind.MinusToken || node.operator === ts.SyntaxKind.PlusToken) &&
@@ -308,28 +344,23 @@ export function checkModuleClosure(
         source.intrinsic(node.operand, 'NaN'))
     ) {
       value(node.operand, frame);
-      return undefined;
+      return { kind: 'constant', node };
     }
     if (ts.isObjectLiteralExpression(node)) {
-      for (const member of node.properties) {
-        if (ts.isShorthandPropertyAssignment(member) && !member.objectAssignmentInitializer)
-          value(member.name, frame);
-        else if (ts.isMethodDeclaration(member) && !ts.isComputedPropertyName(member.name))
-          continue;
-        else if (ts.isPropertyAssignment(member) && !ts.isComputedPropertyName(member.name))
-          value(member.initializer, frame);
-        else
-          return source.missing(
-            member,
-            'producer/module-member',
-            'Module initialization needs a proof for this object member.'
-          );
+      const members = new Map<string, Known>();
+      for (const [key, member] of objectMembers(source, node, 'producer/module-member')) {
+        const field = ts.isMethodDeclaration(member)
+          ? undefined
+          : value(memberValue(source, member, 'module-member'), frame);
+        members.set(key, field);
       }
-      return node;
+      return { kind: 'aggregate', node, members };
     }
     if (ts.isArrayLiteralExpression(node)) {
-      for (const element of node.elements) value(element, frame);
-      return node;
+      const members = new Map(
+        node.elements.map((item, index) => [String(index), value(item, frame)])
+      );
+      return { kind: 'aggregate', node, members };
     }
     if (ts.isCallExpression(node)) {
       const callee = value(node.expression, frame);
@@ -338,12 +369,19 @@ export function checkModuleClosure(
       ).find((name) => source.intrinsic(node.expression, name));
       if (factory) {
         for (const argument of node.arguments) value(argument, frame);
-        return factory === 'tw' ? undefined : { kind: factory, call: node };
+        if (factory === 'tw') return undefined;
+        if ((factory === 'definePrototype' || factory === 'defineAsHook') && frame.nonconstant) {
+          return source.invalid(
+            frame.nonconstant,
+            'PUI_FACTORY_ARGUMENT',
+            'Specializing this declaration requires a constant argument.'
+          );
+        }
+        const site = { kind: factory, call: node, scope: frame };
+        if (!frame.uses) moduleAllocations.add(site);
+        return site;
       }
-      if (callee?.kind === 'function') {
-        const result = callHelper(node, callee, frame);
-        if (isAllocation(result)) return result;
-      }
+      if (callee?.kind === 'function') return callHelper(node, callee, frame);
     }
     return source.missing(
       node,
@@ -432,7 +470,7 @@ export function checkModuleClosure(
   }
   visit(entry);
 
-  function requireSite(result: Known, kind: Factory, node: ts.Node): ts.CallExpression {
+  function requireSite(result: Known, kind: Factory, node: ts.Node): Allocation {
     const role = {
       createContextKey: 'context-key',
       definePrototype: 'component',
@@ -451,19 +489,22 @@ export function checkModuleClosure(
         `producer/${role}-origin`,
         `The ${role} needs a source binding to the resolved authoring ${kind} allocation in this unit.`
       );
+    const specialized = kind === 'definePrototype' || kind === 'defineAsHook';
     const owner = allocationOwner(result.call);
-    const allocated = owner && initialized.get(owner);
-    if (allocated?.kind !== kind || allocated.call !== result.call) {
+    if (
+      !moduleAllocations.has(result) ||
+      (!specialized && (!owner || initialized.get(owner) !== result))
+    ) {
       return source.missing(
         result.call,
         `producer/${role}-lifetime`,
         `This ${role} allocation needs its creation lifetime and sharing represented; the linker currently realizes immutable, direct module allocations.`
       );
     }
-    return result.call;
+    return result;
   }
 
-  type Published = Map<ts.CallExpression, Map<ts.SourceFile, Set<string>>>;
+  type Published = Map<Allocation, Map<ts.SourceFile, Set<string>>>;
   let published: Published | undefined;
   function publicBindings(): Published {
     if (published) return published;
@@ -475,8 +516,8 @@ export function checkModuleClosure(
         const declaration = valueExport(file, name)?.valueDeclaration;
         const known = declaration && initialized.get(declaration);
         if (known?.kind !== 'createContextKey' && known?.kind !== 'definePrototype') continue;
-        let origins = bindings.get(known.call);
-        if (!origins) bindings.set(known.call, (origins = new Map()));
+        let origins = bindings.get(known);
+        if (!origins) bindings.set(known, (origins = new Map()));
         let names = origins.get(file);
         if (!names) origins.set(file, (names = new Set()));
         names.add(name);
@@ -501,7 +542,7 @@ export function checkModuleClosure(
         declaration ?? entry
       );
     },
-    allocation(node, factory, origin) {
+    allocation(node, factory, origin, scope = empty) {
       const expression = operand(node);
       if (ts.isCallExpression(expression)) {
         const owner = allocationOwner(expression);
@@ -511,8 +552,8 @@ export function checkModuleClosure(
         }
       }
       const frame = origin
-        ? { values: empty.values, uses: { origin, resolving: new Set<ts.Symbol>() } }
-        : empty;
+        ? { ...scope, uses: { origin, resolving: new Set<ts.Symbol>() } }
+        : { ...scope, uses: { origin: () => undefined, resolving: new Set<ts.Symbol>() } };
       return requireSite(value(node, frame), factory, node);
     },
     dataLiteral(node) {
@@ -520,13 +561,27 @@ export function checkModuleClosure(
       if (ts.isArrayLiteralExpression(expression) || ts.isObjectLiteralExpression(expression))
         return expression;
       const known = value(expression, empty);
-      return known?.kind === ts.SyntaxKind.ArrayLiteralExpression ||
-        known?.kind === ts.SyntaxKind.ObjectLiteralExpression
-        ? known
-        : undefined;
+      return known?.kind === 'aggregate' ? known.node : undefined;
     },
-    publicName(call) {
-      const origins = publicBindings().get(call);
+    captured(expression, scope, bindFunction) {
+      let base = operand(expression);
+      let access;
+      while ((access = memberAccess(base))) base = operand(access.object);
+      if (!ts.isIdentifier(base)) return undefined;
+      const symbol = source.symbol(base);
+      const moduleValue = symbol.valueDeclaration && initialized.get(symbol.valueDeclaration);
+      if (!scope.values.has(symbol) && !(bindFunction && moduleValue)) return undefined;
+      const known = value(expression, scope);
+      if (known?.kind === 'constant' || known?.kind === 'aggregate') return known.node;
+      if (known?.kind === 'function') {
+        bindFunction?.(known.scope);
+        return ts.isFunctionDeclaration(known.fn) ? known.fn.name : known.fn;
+      }
+      return undefined;
+    },
+    publicName(site) {
+      const call = site.call;
+      const origins = publicBindings().get(site);
       if (!origins) return undefined;
       const owner = allocationOwner(call);
       const direct =

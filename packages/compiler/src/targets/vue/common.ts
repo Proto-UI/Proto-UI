@@ -22,7 +22,7 @@ import {
 import type { FunctionPlan, TsProgram } from '../typescript/program.ts';
 import { inputPublication, observationSnapshot } from '../typescript/observers.ts';
 import type { FieldWrite, SegmentHost } from '../typescript/segments.ts';
-import { fixedCheck, hasInputs, publicParameters } from '../typescript/surface.ts';
+import { fixedCheck, hasInputs, hostPropType, publicParameters } from '../typescript/surface.ts';
 
 /** What the appearance callback returns on this version of Vue. */
 export type StyleType = (program: TsProgram) => ts.TypeNode;
@@ -178,7 +178,7 @@ export function inputsType(
 
 function propOption(program: TsProgram, prop: InputBinding): ts.Expression {
   const payload = program.data.presence(prop.type);
-  const declared = program.data.type(payload ?? prop.type);
+  const declared = hostPropType(program, prop);
   // The shared input reader validates the actual Proto domain. A native Boolean
   // constructor would first coerce an empty host string to true and lose it.
   const type = f.createAsExpression(

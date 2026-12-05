@@ -1,3 +1,4 @@
+import { hasSlot } from '../view.ts';
 import ts from 'typescript';
 import { ownerActions } from '../component-ir.ts';
 import type {
@@ -5,6 +6,7 @@ import type {
   Binding,
   Block,
   ComponentBody,
+  ElementView,
   InputBinding,
   LiteralValue,
   Value,
@@ -56,7 +58,8 @@ export interface FunctionPlan {
 }
 
 export class TsProgram {
-  readonly ir: ComponentBody;
+  readonly ir: ComponentBody & { readonly view: ElementView };
+  readonly transparentSlot: boolean;
   readonly unit: TsUnit;
   readonly names: Names;
   readonly component: string;
@@ -108,7 +111,21 @@ export class TsProgram {
     this.reentry = reentry;
     this.observation = observation;
     this.unit = unit;
-    this.ir = ir;
+    const slot = ir.view.kind === 'slot';
+    // Root listeners and projections need an owned element. Vue 2 also requires one render root.
+    this.transparentSlot =
+      slot &&
+      unit.host.target !== 'vue2' &&
+      !ir.rules &&
+      !ir.traits &&
+      !ir.connections &&
+      !ir.unmounted &&
+      !ir.projections.length;
+    const view: ElementView =
+      ir.view.kind === 'slot'
+        ? { kind: 'element', tag: 'div', source: ir.view.source, children: [ir.view] }
+        : ir.view;
+    this.ir = { ...ir, view };
     this.names = unit.names;
     const body = unit.bodies.get(ir.id)!;
     this.component = body.component;
@@ -157,6 +174,7 @@ export class TsProgram {
     const propNames = new Map<string, string | null>(
       unit.host.reservedProps.map((key) => [propName(key), null])
     );
+    if (unit.host.target === 'react' && hasSlot(ir.view)) propNames.set('children', null);
     if (ir.projections.length) propNames.set('appearance', null);
     if (ir.traits?.controlLabel) propNames.set(propName('instanceAssociations'), null);
     if (ir.traits?.trigger) propNames.set(propName('puiTriggerParent'), null);

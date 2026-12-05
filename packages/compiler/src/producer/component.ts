@@ -44,6 +44,7 @@ import {
   persistentCaptureInStatement,
   persistentCaptureMessage,
 } from '../frontend/value-semantics.ts';
+import type { Allocation } from './modules.ts';
 import type { SourceLinks } from './links.ts';
 import type { SourceContext } from './source.ts';
 
@@ -95,15 +96,22 @@ function part(reference: SetupReference | undefined, key: string): SetupReferenc
   return undefined;
 }
 
+function setupScope(allocation: Allocation) {
+  return {
+    allocation,
+    references: new Map<ts.Symbol, SetupReference>(),
+    frames: new Set<SourceFunction>(),
+  };
+}
+
 class ComponentProducer {
   private readonly source: SourceContext;
   private readonly links: SourceLinks;
   private readonly behaviors: BehaviorProducer;
-  private readonly references = new Map<ts.Symbol, SetupReference>();
-  private readonly setupFrames = new Set<SourceFunction>();
+  private scope: ReturnType<typeof setupScope>;
   private readonly traits: { -readonly [K in keyof PortableTraits]: PortableTraits[K] } = {};
   private readonly rules: StyleRule[] = [];
-  private readonly hookResults = new Map<ts.CallExpression, FrameResult>();
+  private readonly hookResults = new Map<Allocation, FrameResult>();
   private readonly hookNames = new Map<string, ts.Node>();
   private focusHandles?: SetupReference;
   private readonly hostBehaviors: Behavior[] = [];
@@ -129,7 +137,10 @@ class ComponentProducer {
   };
   private readonly connections: EventConnection[] = [];
 
-  constructor(source: SourceContext, links: SourceLinks, prototype: ts.CallExpression) {
+  constructor(source: SourceContext, links: SourceLinks, allocation: Allocation) {
+    const prototype = allocation.call;
+    this.scope = setupScope(allocation);
+    const current = () => this.scope.allocation;
     this.links = links;
     // The checker binds a reference even when its setup local has not been initialized. In particular,
     // a hoisted helper can refer to a later const, or a returned closure to a declaration after return.
@@ -140,7 +151,7 @@ class ComponentProducer {
         declaration &&
         (ts.isVariableDeclaration(declaration) || ts.isBindingElement(declaration)) &&
         declaration.name !== node &&
-        !this.references.has(symbol)
+        !this.scope.references.has(symbol)
       ) {
         for (
           let ancestor: ts.Node | undefined = declaration.parent;
@@ -148,7 +159,7 @@ class ComponentProducer {
           ancestor = ancestor.parent
         ) {
           if (ts.isFunctionLike(ancestor)) {
-            if (this.setupFrames.has(ancestor as SourceFunction)) {
+            if (this.scope.frames.has(ancestor as SourceFunction)) {
               source.missing(
                 node,
                 'setup-binding-order',
@@ -162,20 +173,31 @@ class ComponentProducer {
       return symbol;
     };
     this.source = {
+      captured: (expression, bindFunction) =>
+        source.modules.captured(expression, current().scope, bindFunction),
       checker: source.checker,
       data: source.data,
       modules: source.modules,
       symbol: bindingAt,
       span: source.span.bind(source),
       binding(node, role, name, type) {
-        // 外部 Hook 和 helper 的同一源码声明会在多个调用组件中分别分配。
+        // Each owner and factory call gets its own allocation for this source declaration.
         const local =
           node.getSourceFile() === prototype.getSourceFile() &&
           node.pos >= prototype.pos &&
           node.end <= prototype.end;
         return source.binding(
           node,
-          local ? role : JSON.stringify([source.span(prototype), role]),
+          current().scope.path.length || allocation.scope.path.length
+            ? JSON.stringify([
+                source.span(prototype),
+                allocation.scope.path.map(source.span),
+                current().scope.path.map(source.span),
+                role,
+              ])
+            : local
+              ? role
+              : JSON.stringify([source.span(prototype), role]),
           name,
           type
         );
@@ -203,7 +225,7 @@ class ComponentProducer {
           node,
           (identifier) => origin?.(identifier) ?? this.frameLink(identifier)
         ),
-      (fn) => this.setupFrames.has(fn as SourceFunction)
+      (fn) => this.scope.frames.has(fn as SourceFunction)
     );
   }
 
@@ -259,7 +281,8 @@ class ComponentProducer {
     let view = componentView(source, this.behaviors, renderer, (node, rendererOrigin) =>
       this.links.child(
         this.linkOrigin(node, 'Prototype'),
-        (identifier) => rendererOrigin?.(identifier) ?? this.frameLink(identifier)
+        (identifier) => rendererOrigin?.(identifier) ?? this.frameLink(identifier),
+        this.scope.allocation.scope
       )
     );
     // A native button already implements a lone press completion, including keyboard activation.
@@ -267,6 +290,7 @@ class ComponentProducer {
     const [press] = presses;
     if (
       !this.traits.trigger &&
+      view.kind === 'element' &&
       view.tag === 'button' &&
       presses.length === 1 &&
       press!.event === 'press.commit' &&
@@ -308,9 +332,22 @@ class ComponentProducer {
     };
   }
 
+  private deferCallback(lower: () => void): void {
+    const scope = this.scope;
+    this.pendingCallbacks.push(() => {
+      const previous = this.scope;
+      this.scope = scope;
+      try {
+        lower();
+      } finally {
+        this.scope = previous;
+      }
+    });
+  }
+
   private reference(expression: ts.Expression): SetupReference | undefined {
     const node = operand(expression);
-    if (ts.isIdentifier(node)) return this.references.get(this.source.symbol(node));
+    if (ts.isIdentifier(node)) return this.scope.references.get(this.source.symbol(node));
     const access = memberAccess(node);
     return access && part(this.reference(access.object), access.key);
   }
@@ -327,7 +364,7 @@ class ComponentProducer {
   }
 
   private frameLink(identifier: ts.Identifier): ts.Expression | undefined {
-    const reference = this.references.get(this.source.symbol(identifier));
+    const reference = this.scope.references.get(this.source.symbol(identifier));
     return reference?.kind === 'link' ? reference.origin : undefined;
   }
 
@@ -350,7 +387,7 @@ class ComponentProducer {
   private bind(name: ts.BindingName, reference: SetupReference): void {
     const source = this.source;
     if (ts.isIdentifier(name)) {
-      this.references.set(source.symbol(name), reference);
+      this.scope.references.set(source.symbol(name), reference);
       return;
     }
     if (!ts.isObjectBindingPattern(name)) {
@@ -391,7 +428,7 @@ class ComponentProducer {
     viewResult: boolean
   ): FrameResult {
     const source = this.source;
-    if (this.setupFrames.has(fn)) {
+    if (this.scope.frames.has(fn)) {
       return source.missing(
         site,
         'setup-helper-environments',
@@ -405,7 +442,7 @@ class ComponentProducer {
         'The setup call needs a proved origin and value for every argument and default.'
       );
     }
-    this.setupFrames.add(fn);
+    this.scope.frames.add(fn);
     fn.parameters.forEach((parameter, i) => {
       if (
         parameter.dotDotDotToken ||
@@ -738,22 +775,26 @@ class ComponentProducer {
     argumentsIn(source, call, 0, 0, 'as-hook');
     const origin = source.modules.allocation(
       this.linkOrigin(call.expression, 'AsHook'),
-      'defineAsHook'
+      'defineAsHook',
+      undefined,
+      this.scope.allocation.scope
     );
     const previous = this.hookResults.get(origin);
     if (previous) return previous.value;
-    const meta = objectMembers(source, origin.arguments[0]!, 'as-hook', ['name', 'setup']);
+    const previousScope = this.scope;
+    this.scope = setupScope(origin);
+    const meta = objectMembers(source, origin.call.arguments[0]!, 'as-hook', ['name', 'setup']);
     const label = meta.get('name');
     const setup = meta.get('setup');
     if (!label || !setup)
-      return source.invalid(origin, 'PUI_AS_HOOK', 'A hook needs its name and setup.');
+      return source.invalid(origin.call, 'PUI_AS_HOOK', 'A hook needs its name and setup.');
     const name = sourceName(source, memberValue(source, label, 'as-hook'), 'as-hook');
     if (
       this.hookNames.has(name) ||
       ['as-focusable', 'as-accessible', 'as-trigger', 'as-control-label'].includes(name)
     )
       return source.invalid(call, 'PUI_AS_HOOK_IDENTITY', `Conflicting hook identity ${name}.`);
-    this.hookNames.set(name, origin);
+    this.hookNames.set(name, origin.call);
     const fn = this.propertyFunction(setup, 'as-hook');
     const result = this.setupFrame(
       fn,
@@ -761,6 +802,7 @@ class ComponentProducer {
       call,
       false
     );
+    this.scope = previousScope;
     this.hookResults.set(origin, result);
     return result.value;
   }
@@ -953,7 +995,7 @@ class ComponentProducer {
       );
     const when = source.binding(predicate, 'rule-when', 'ruleMatches', 'bool');
     const fn = this.propertyFunction(predicate, 'rule-predicate');
-    this.pendingCallbacks.push(() => this.behaviors.callback(when, 'pure', fn, true));
+    this.deferCallback(() => this.behaviors.callback(when, 'pure', fn, true));
     const style = this.traitRead(memberValue(source, output, 'rule-style'), 'ruleStyle', 'tokens');
     this.rules.push({ when: when.id, style, source: source.span(call) });
     return null;
@@ -980,15 +1022,44 @@ class ComponentProducer {
         source,
         memberValue(source, member, 'prop-schema'),
         'prop-field',
-        ['type', 'default', 'optional', 'controlMode']
+        ['type', 'default', 'optional', 'controlMode', 'options']
       );
       const typeMember = schema.get('type');
       if (!typeMember)
         return source.missing(member, 'prop-type', 'The prop needs its declared value domain.');
       const typeNode = memberValue(source, typeMember, 'prop-type');
       const schemaType = sourceName(source, typeNode, 'prop-type');
+      let options: string[] | undefined;
       let scalar: ScalarType;
+      if (schemaType !== 'enum' && schema.has('options'))
+        return source.invalid(member, 'PUI_ENUM_OPTIONS', 'Only an enum input declares options.');
       switch (schemaType) {
+        case 'enum': {
+          const field = schema.get('options');
+          const expression = field && memberValue(source, field, 'enum-options');
+          const array =
+            expression && source.modules.dataLiteral(source.captured?.(expression) ?? expression);
+          if (!array || !ts.isArrayLiteralExpression(array) || !array.elements.length)
+            return source.invalid(
+              member,
+              'PUI_ENUM_OPTIONS',
+              'An enum input needs a nonempty constant list of text options.'
+            );
+          options = array.elements.map((item) => {
+            const value = sourceLiteral(source, item);
+            if (value?.kind !== 'text')
+              return source.invalid(
+                item,
+                'PUI_ENUM_OPTIONS',
+                'Enum options must be constant text.'
+              );
+            return value.value;
+          });
+          if (new Set(options).size !== options.length)
+            return source.invalid(field!, 'PUI_ENUM_OPTIONS', 'Each enum option must be distinct.');
+          scalar = 'text';
+          break;
+        }
         case 'boolean':
           scalar = 'bool';
           break;
@@ -1052,7 +1123,11 @@ class ComponentProducer {
         member,
         'PropHandle'
       );
-      const checked = source.data.type(member, payload!);
+      const alternatives = payload!.isUnion() ? payload!.types : [payload!];
+      const checked =
+        options && alternatives.every((t) => t.isStringLiteral() && options!.includes(t.value))
+          ? 'text'
+          : source.data.type(member, payload!);
       if (domain !== checked)
         return source.missing(
           member,
@@ -1061,6 +1136,7 @@ class ComponentProducer {
         );
       const binding = source.binding(member, 'prop', name, domain);
       let input: InputBinding = controlMode ? { ...binding, controlMode } : binding;
+      if (options) input = { ...input, options };
       const fallback = schema.get('default');
       if (fallback) {
         if (optional)
@@ -1083,7 +1159,13 @@ class ComponentProducer {
             'PUI_PROP_DEFAULT_TYPE',
             `The ${name} default has domain ${literal.kind}; its schema declares ${scalar}.`
           );
-        input = { ...binding, default: literal };
+        if (options && (literal.kind !== 'text' || !options.includes(literal.value)))
+          return source.invalid(
+            valueNode,
+            'PUI_ENUM_DEFAULT',
+            'The default must belong to the enum options.'
+          );
+        input = { ...input, default: literal };
       }
       this.props.push(input);
       members.set(name, { kind: 'prop', binding });
@@ -1265,7 +1347,7 @@ class ComponentProducer {
       );
     }
     const binding = source.binding(call, 'context-provider', key.name, key.type);
-    this.pendingCallbacks.push(() => {
+    this.deferCallback(() => {
       this.behaviors.callback(binding, 'pure', project, true);
     });
     this.provides.push({ key: key.id, fn: binding.id, source: source.span(call) });
@@ -1288,7 +1370,7 @@ class ComponentProducer {
     const type = this.handleType(call, 'StateHandle');
     const binding = source.binding(call, 'state', name, type);
     const init = source.binding(member, 'state-initializer', name, type);
-    this.pendingCallbacks.push(() => {
+    this.deferCallback(() => {
       this.behaviors.callback(init, 'init', callback, true);
     });
     this.fields.push({ kind: 'state', binding, init: init.id });
@@ -1336,7 +1418,7 @@ class ComponentProducer {
     );
     if (kind === 'derive') {
       const binding = source.binding(call, kind, name, this.handleType(call, 'DerivedHandle'));
-      this.pendingCallbacks.push(() => {
+      this.deferCallback(() => {
         this.behaviors.callback(binding, 'pure', callback, true);
       });
       return { kind, binding };
@@ -1355,7 +1437,7 @@ class ComponentProducer {
         source: source.span(call),
       });
     }
-    this.pendingCallbacks.push(() => {
+    this.deferCallback(() => {
       this.behaviors.callback(binding, kind, callback, true, params);
     });
     return { kind, binding, params };
@@ -1540,7 +1622,7 @@ class ComponentProducer {
       predicate && source.binding(call, 'input-response', 'shouldPreventDefault', 'bool');
     if (when && predicate) {
       const callback = predicate;
-      this.pendingCallbacks.push(() =>
+      this.deferCallback(() =>
         this.behaviors.callback(when, 'pure', callback, true, payload ? [payload] : [])
       );
     }
@@ -1612,10 +1694,10 @@ class ComponentProducer {
 
 export function lowerComponentBody(
   source: SourceContext,
-  call: ts.CallExpression,
+  site: Allocation,
   publicName: string,
   id: string,
   links: SourceLinks
 ): ComponentBody {
-  return new ComponentProducer(source, links, call).lower(call, publicName, id);
+  return new ComponentProducer(source, links, site).lower(site.call, publicName, id);
 }

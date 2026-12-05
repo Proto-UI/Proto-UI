@@ -1,0 +1,19 @@
+export interface Inputs {
+  label: string;
+  name: 'curve' | 'ring';
+  paint: { size: number; strokeWidth: number; stroke: string; fill: string };
+}
+export const initial: Inputs = {
+  label: 'before',
+  name: 'curve',
+  paint: { size: 24, strokeWidth: 2, stroke: 'black', fill: 'none' },
+};
+export const next: Inputs = {
+  label: 'changed',
+  name: 'ring',
+  paint: { size: 36, strokeWidth: 4, stroke: 'blue', fill: 'red' },
+};
+export const app = document.getElementById('app')!;
+export function expose(toggle: () => unknown, update: () => unknown) {
+  Object.assign(window, { toggle, update });
+}

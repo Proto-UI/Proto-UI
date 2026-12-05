@@ -1,3 +1,4 @@
+import { viewNodes } from '../view.ts';
 import { inputPredicates, ownerActions } from '../component-ir.ts';
 import type {
   Behavior,
@@ -67,16 +68,17 @@ interface ViewFacts {
 }
 
 function collectView(node: ViewNode, facts: ViewFacts, root = true): void {
-  if (node.kind === 'text') {
-    facts.regions.push(node.value);
-  } else if (node.kind === 'child') {
-    facts.regions.push(node.key, ...node.props.map((prop) => prop.fn));
-  } else {
-    if (node.style) facts.regions.push(node.style);
-    if (node.disabled) facts.regions.push(node.disabled);
-    if (node.activate) facts.activations.push(node);
-    else if (node.tag === 'button') facts.unconnected.push({ element: node, root });
-    for (const child of node.children) collectView(child, facts, false);
+  for (const item of viewNodes(node)) {
+    if (item.kind === 'text') facts.regions.push(item.value);
+    if (item.kind === 'svg') facts.regions.push(...item.attributes.map((attr) => attr.fn));
+    if (item.kind === 'geometry-choice') facts.regions.push(item.selector);
+    if (item.kind === 'child') facts.regions.push(item.key, ...item.props.map((prop) => prop.fn));
+    if (item.kind !== 'element') continue;
+    if (item.style) facts.regions.push(item.style);
+    if (item.disabled) facts.regions.push(item.disabled);
+    if (item.activate) facts.activations.push(item);
+    else if (item.tag === 'button')
+      facts.unconnected.push({ element: item, root: root && item === node });
   }
 }
 
