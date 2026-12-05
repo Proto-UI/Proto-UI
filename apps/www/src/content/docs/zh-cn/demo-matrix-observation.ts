@@ -30,7 +30,8 @@ export function matrixHostsReady(): boolean {
           )
         );
       }
-      return host.childElementCount > 0;
+      // 普通预览会先写入 DOM，等外观和内容提交后才解除启动遮罩。
+      return host.childElementCount > 0 && !host.hasAttribute('data-previewer-startup-pending');
     })
   );
 }
@@ -148,6 +149,7 @@ export function collectMatrixReadinessDiagnostics(runtimeCount: number) {
   const row = (root: HTMLElement) => {
     const host = root.querySelector<HTMLElement>('.host');
     const previewError = host?.textContent?.includes('[Preview Error]') === true;
+    const startupPending = host?.hasAttribute('data-previewer-startup-pending') === true;
     const activeGenerations = host
       ? Array.from(host.children).filter(
           (child) => child.getAttribute('data-projection-generation-state') === 'active'
@@ -158,7 +160,7 @@ export function collectMatrixReadinessDiagnostics(runtimeCount: number) {
       (previewError ||
         (root.dataset.projectionMode === 'fixed-family'
           ? root.dataset.projectionState === 'ready' && activeGenerations > 0
-          : host.childElementCount > 0));
+          : host.childElementCount > 0 && !startupPending));
     return {
       demoId: root.closest<HTMLElement>('.demo-matrix__item')?.id ?? null,
       adapter: root.closest('.demo-matrix__adapter')?.getAttribute('aria-label') ?? null,
@@ -171,6 +173,7 @@ export function collectMatrixReadinessDiagnostics(runtimeCount: number) {
       projectionState: root.dataset.projectionState ?? null,
       hostPresent: !!host,
       hostChildCount: host?.childElementCount ?? 0,
+      startupPending,
       activeGenerations,
       hostReady,
       previewError: previewError ? (host?.textContent ?? '').slice(0, 2000) : null,
