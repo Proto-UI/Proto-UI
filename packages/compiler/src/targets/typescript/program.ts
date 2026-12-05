@@ -22,9 +22,10 @@ import type { TsData } from './data.ts';
 import type { TsUnit } from './unit.ts';
 
 const successors = (block: Block) => edgesOf(block.end);
-export function origin(binding: Binding): ts.StringLiteral {
-  const { file, start, end } = binding.source;
-  return str(`${file}:${start}-${end} (${binding.name})`);
+/** What a run-time error names: the component and its binding, as an author
+ * reads them. Source positions are compiler bookkeeping and stay out of shipped strings. */
+export function origin(owner: string, binding: Binding): ts.StringLiteral {
+  return str(`${owner}.${binding.name}`);
 }
 
 export interface FunctionPlan {
@@ -299,6 +300,6 @@ export class TsProgram {
   }
 
   guard(binding: Binding, value: ts.Expression): ts.Expression {
-    return this.data.read(binding.type, value, origin(binding));
+    return this.data.read(binding.type, value, origin(this.ir.name, binding));
   }
 }

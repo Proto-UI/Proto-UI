@@ -322,7 +322,11 @@ export function hostComponent(plan: HostPlan): ts.Statement[] {
   ])
     for (const dep of program.functions.get(fn)!.captures) rendered.add(dep);
   for (const { binding, key: channel, sourceName, valueName } of program.contexts.values()) {
-    const source = call(program.use('useRequiredContext'), id(channel), origin(binding));
+    const source = call(
+      program.use('useRequiredContext'),
+      id(channel),
+      origin(program.ir.name, binding)
+    );
     statements.push(atSource(constDecl(sourceName, source), binding.source));
     const snapshot = call(program.use('useContextSnapshot'), id(sourceName));
     statements.push(

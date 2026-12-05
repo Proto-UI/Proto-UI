@@ -32,11 +32,11 @@ export function readHostInput(
     type === 'bool' ||
     type === 'number' ||
     (isData(type) && program.data.definition(type).kind === 'text-literal');
-  let value = trusted && scalar ? raw : program.data.read(type, raw, origin(prop));
+  let value = trusted && scalar ? raw : program.data.read(type, raw, origin(program.ir.name, prop));
   // Vue 已经应用声明的默认值。自定义元素即使声明了 setter，挂载时也可能尚未赋值。
   if (trusted && payload === undefined && !program.unit.host.lateProps && (!own || !prop.default))
     return value;
-  const missing = () => call(program.use('missingInput'), origin(prop));
+  const missing = () => call(program.use('missingInput'), origin(program.ir.name, prop));
   // React 允许显式传入 undefined；它与省略可选属性具有不同的语义。
   if (own && trusted && scalar)
     value = f.createBinaryExpression(raw, ts.SyntaxKind.QuestionQuestionToken, missing());
@@ -54,8 +54,7 @@ export function readHostInput(
 
 export function readAppearanceInput(program: TsProgram, raw: ts.Expression): ts.Expression {
   if (program.unit.trustedHostTypes) return raw;
-  const { file, start, end } = program.ir.source;
-  return call(program.use('readCallback'), raw, str(`${file}:${start}-${end} (appearance)`));
+  return call(program.use('readCallback'), raw, str(`${program.ir.name}.appearance`));
 }
 
 /** A fixed input keeps the presence it had when the instance was created. */
@@ -69,7 +68,7 @@ export function fixedCheck(program: TsProgram, checkedType: ts.TypeNode): ts.Sta
     );
     const error = f.createNewExpression(program.use('HostValueError'), undefined, [
       str('the same input presence for this instance'),
-      origin(binding),
+      origin(program.ir.name, binding),
     ]);
     return atSource(f.createIfStatement(changed, f.createThrowStatement(error)), binding.source);
   });

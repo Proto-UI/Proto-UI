@@ -396,7 +396,11 @@ export function component(program: TsProgram): ts.Statement[] {
       for (const dep of program.functions.get(fn)!.captures) read.add(dep);
     }
     for (const { binding, key, sourceName, valueName } of program.contexts.values()) {
-      const source = call(program.use('useRequiredContext'), id(key), origin(binding));
+      const source = call(
+        program.use('useRequiredContext'),
+        id(key),
+        origin(program.ir.name, binding)
+      );
       statements.push(atSource(constDecl(sourceName, source), binding.source));
       const snapshot = call(program.use('useContextSnapshot'), id(sourceName));
       statements.push(

@@ -565,7 +565,7 @@ function missing(plan: ElementPlan, consumed: string): ts.Expression {
     ({ binding }) => binding.id === consumed
   )!;
   const { key } = program.unit.keys.get(keyId)!;
-  return call(program.use('missingProvider'), str(key.debugName), origin(binding));
+  return call(program.use('missingProvider'), str(key.debugName), origin(program.ir.name, binding));
 }
 
 /** Each connection asks the nearest provider again, so a move finds the new one.

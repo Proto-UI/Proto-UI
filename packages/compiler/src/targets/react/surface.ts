@@ -131,7 +131,6 @@ export function inputReader(program: TsProgram): ts.Statement[] {
   if (hasInputs(program)) {
     const items = program.ir.props.map((p) => property(p.name, readProp(program, p, id('$props'))));
     for (const signal of program.ir.signals) {
-      const { file, start, end } = signal.source;
       const name = program.callbacks.get(signal.id)!;
       const listener = member(id('$props'), name);
       items.push(
@@ -139,7 +138,7 @@ export function inputReader(program: TsProgram): ts.Statement[] {
           name,
           program.unit.trustedHostTypes
             ? listener
-            : call(program.use('readCallback'), listener, str(`${file}:${start}-${end} (${name})`))
+            : call(program.use('readCallback'), listener, str(`${program.ir.name}.${name}`))
         )
       );
     }

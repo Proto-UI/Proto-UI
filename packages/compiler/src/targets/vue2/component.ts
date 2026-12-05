@@ -507,7 +507,7 @@ function component(plan: OptionsPlan): ts.Statement[] {
       const missing = call(
         program.use('missingProvider'),
         str(declared.debugName),
-        origin(binding)
+        origin(program.ir.name, binding)
       );
       return atSource(
         property(

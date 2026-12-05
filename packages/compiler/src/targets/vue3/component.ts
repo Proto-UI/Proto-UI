@@ -600,7 +600,7 @@ function component(plan: VuePlan): ts.Statement[] {
       program.use('requireProvider'),
       found,
       str(key.debugName),
-      origin(binding)
+      origin(program.ir.name, binding)
     );
     setup.push(atSource(constDecl(name, required), binding.source));
     locals.set(binding.id, name);
