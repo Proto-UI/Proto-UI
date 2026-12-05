@@ -124,14 +124,13 @@
         "P-BASE-VIRTUAL-LIST"
       ],
       "disposition": "remain-draft",
-      "rationale": "Published in the 0.3.0 release surface as part of the Base family. The catalog entity keeps draft status because independent activation evidence (native input, lifetime, assistive technology and cross-backend acceptance) is still outstanding; the release identity publishes the family without promoting its catalog lifecycle.",
+      "rationale": "Base is in the candidate package set. Native menu keyboard cases cover a bounded interaction slice. The delivery ledger still lists native and assistive-technology acceptance work for Base families.",
       "evidence": [
-        "spec/versions/V-PROTO-UI-0012.yaml",
+        "internal/releases/0.3.0-rc.2/lifecycle-dispositions.json",
         "internal/releases/0.3.0/package-bom.json",
-        "internal/releases/0.3.0/release-notes.md",
-        "internal/releases/0.3.0/release-notes.zh-CN.md",
-        "internal/records/2026-11-24-0.3.0-release-prep.zh-CN.md",
-        "spec/prototypes/P-BASE-BUTTON.yaml"
+        "internal/governance/release-0.3-list.md",
+        "spec/tests/T-BASE-DROPDOWN-EXTENSIONS-0001.yaml",
+        "spec/tests/T-BASE-MENUBAR-EXTENSIONS-0001.yaml"
       ]
     },
     {
@@ -259,18 +258,17 @@
         "P-BRUTALIST-VIRTUAL-LIST"
       ],
       "disposition": "remain-draft",
-      "rationale": "Published in the 0.3.0 release surface as part of the Brutalist family. The catalog entity keeps draft status because independent activation evidence (native input, lifetime, assistive technology and cross-backend acceptance) is still outstanding; the release identity publishes the family without promoting its catalog lifecycle.",
+      "rationale": "Brutalist is in the candidate package set. Drawer Header and Footer still need browser and native visual acceptance. Family-level interaction and assistive-technology acceptance remains open.",
       "evidence": [
-        "spec/versions/V-PROTO-UI-0012.yaml",
+        "internal/releases/0.3.0-rc.2/lifecycle-dispositions.json",
         "internal/releases/0.3.0/package-bom.json",
-        "internal/releases/0.3.0/release-notes.md",
-        "internal/releases/0.3.0/release-notes.zh-CN.md",
-        "internal/records/2026-11-24-0.3.0-release-prep.zh-CN.md",
-        "spec/prototypes/P-BRUTALIST-BUTTON.yaml"
+        "internal/governance/release-0.3-list.md",
+        "spec/prototypes/P-BRUTALIST-BUTTON.yaml",
+        "spec/tests/T-BRUTALIST-DRAWER-STRUCTURE-0001.yaml"
       ]
     },
     {
-      "id": "0.3.0-deferred-bootstrap-disposition",
+      "id": "0.3.0-deferred-duostrap-disposition",
       "entities": [
         "P-DUOSTRAP-ACCORDION",
         "P-DUOSTRAP-ACCORDION-CONTENT",
@@ -390,13 +388,12 @@
         "P-DUOSTRAP-VIRTUAL-LIST"
       ],
       "disposition": "remain-draft",
-      "rationale": "Deferred to the 0.4 line as WIP / Exp work. The 0.3.0 release identity does not publish the Bootstrap family, and its acceptance work continues on the 0.4 line.",
+      "rationale": "Duostrap is an experimental workspace family. Admission to a public package and independent family acceptance remain open.",
       "evidence": [
-        "spec/versions/V-PROTO-UI-0012.yaml",
+        "internal/releases/0.3.0-rc.2/lifecycle-dispositions.json",
+        "internal/governance/release-0.3-plan.md",
         "internal/releases/0.3.0/package-bom.json",
-        "internal/releases/0.3.0/release-notes.md",
-        "internal/releases/0.3.0/release-notes.zh-CN.md",
-        "internal/records/2026-11-24-0.3.0-release-prep.zh-CN.md"
+        "spec/prototypes/P-DUOSTRAP-ACCORDION.yaml"
       ]
     },
     {
@@ -516,26 +513,22 @@
         "P-LIQUID-GLASS-VIRTUAL-LIST"
       ],
       "disposition": "remain-draft",
-      "rationale": "Deferred to the 0.4 line as WIP / Exp work. The 0.3.0 release identity does not publish the Liquid Glass family, and its acceptance work continues on the 0.4 line.",
+      "rationale": "Liquid Glass is an experimental workspace family. Admission to a public package and independent family acceptance remain open.",
       "evidence": [
-        "spec/versions/V-PROTO-UI-0012.yaml",
+        "internal/releases/0.3.0-rc.2/lifecycle-dispositions.json",
+        "internal/governance/release-0.3-plan.md",
         "internal/releases/0.3.0/package-bom.json",
-        "internal/releases/0.3.0/release-notes.md",
-        "internal/releases/0.3.0/release-notes.zh-CN.md",
-        "internal/records/2026-11-24-0.3.0-release-prep.zh-CN.md"
+        "spec/prototypes/P-LIQUID-GLASS-ACCORDION.yaml"
       ]
     },
     {
       "id": "0.3.0-lucide-disposition",
       "entities": ["P-LUCIDE-ICON"],
       "disposition": "remain-draft",
-      "rationale": "Published in the 0.3.0 release surface as part of the Lucide icon family. The catalog entity keeps draft status because independent activation evidence is still outstanding; the release identity publishes the family without promoting its catalog lifecycle.",
+      "rationale": "The Lucide icon package is in the candidate set. The icon entity still needs its own activation review and evidence for its open criteria.",
       "evidence": [
-        "spec/versions/V-PROTO-UI-0012.yaml",
+        "internal/releases/0.3.0-rc.2/lifecycle-dispositions.json",
         "internal/releases/0.3.0/package-bom.json",
-        "internal/releases/0.3.0/release-notes.md",
-        "internal/releases/0.3.0/release-notes.zh-CN.md",
-        "internal/records/2026-11-24-0.3.0-release-prep.zh-CN.md",
         "spec/prototypes/P-LUCIDE-ICON.yaml"
       ]
     },
@@ -698,13 +691,11 @@
         "P-SHADCN-VIRTUAL-LIST"
       ],
       "disposition": "remain-draft",
-      "rationale": "Published in the 0.3.0 release surface as part of the Shadcn family. The catalog entity keeps draft status because independent activation evidence (native input, lifetime, assistive technology and cross-backend acceptance) is still outstanding; the release identity publishes the family without promoting its catalog lifecycle.",
+      "rationale": "Shadcn is in the candidate package set. Family-level visual, interaction and assistive-technology acceptance in the delivery ledger remains open.",
       "evidence": [
-        "spec/versions/V-PROTO-UI-0012.yaml",
+        "internal/releases/0.3.0-rc.2/lifecycle-dispositions.json",
         "internal/releases/0.3.0/package-bom.json",
-        "internal/releases/0.3.0/release-notes.md",
-        "internal/releases/0.3.0/release-notes.zh-CN.md",
-        "internal/records/2026-11-24-0.3.0-release-prep.zh-CN.md",
+        "internal/governance/release-0.3-list.md",
         "spec/prototypes/P-SHADCN-BUTTON.yaml"
       ]
     },
@@ -1393,14 +1384,19 @@
         "T-WINDOW-MATERIALIZER-OWNER-0001"
       ],
       "disposition": "remain-draft",
-      "rationale": "Shared 0.3 machinery behind the published Base, Shadcn, Brutalist and Lucide surfaces. The catalog entity keeps draft status because its independent activation evidence is still outstanding; the 0.3.0 release identity publishes the surrounding package surface without promoting its catalog lifecycle.",
+      "rationale": "Each shared entity still needs independent activation evidence. The search and menu tests retain cross-browser, assistive-technology and family visual acceptance gaps. Drawer structure and Toast stack still need native visual or interaction evidence.",
       "evidence": [
-        "spec/versions/V-PROTO-UI-0012.yaml",
+        "internal/releases/0.3.0-rc.2/lifecycle-dispositions.json",
         "internal/releases/0.3.0/package-bom.json",
-        "internal/releases/0.3.0/release-notes.md",
-        "internal/releases/0.3.0/release-notes.zh-CN.md",
-        "internal/records/2026-11-24-0.3.0-release-prep.zh-CN.md",
-        "internal/coverage-matrices/prototype-coverage-matrix.md"
+        "internal/governance/release-0.3-list.md",
+        "spec/tests/T-BASE-AUTOCOMPLETE-0001.yaml",
+        "spec/tests/T-BASE-COMBOBOX-0001.yaml",
+        "spec/tests/T-BASE-COMMAND-0001.yaml",
+        "spec/tests/T-BASE-CONTEXT-MENU-EXTENSIONS-0001.yaml",
+        "spec/tests/T-BASE-DROPDOWN-EXTENSIONS-0001.yaml",
+        "spec/tests/T-BASE-MENUBAR-EXTENSIONS-0001.yaml",
+        "spec/tests/T-BRUTALIST-DRAWER-STRUCTURE-0001.yaml",
+        "spec/tests/T-TOAST-STACK-0001.yaml"
       ]
     }
   ]

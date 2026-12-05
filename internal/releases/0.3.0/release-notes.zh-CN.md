@@ -1,35 +1,23 @@
 # Proto UI 0.3.0
 
-> Draft release notes。本版本尚未发布；npm package、Git tag、GitHub release、dist-tag 与不可变 snapshot 证据仍属于独立发行步骤。
+> Draft release notes（发行说明草案）。本版本尚未发布。候选版本将全部 47 个公开 `@proto.ui/*` 包统一为 `0.3.0`，目标 npm 渠道为 `latest`。已发布的预发行版为 `next` 上的 `0.3.0-rc.2`。
 
-Proto UI 0.3.0 是 0.3 线的首个稳定版。全部 47 个公开 `@proto.ui/*` package 精确使用这一版本。Stable `0.2.0` 保留既有发行身份。
+## 0.3 的主要变化
 
-## 发布的原型范围
+- **搜索。** RC.1 为 Autocomplete 增加了结果分组和多行补全目标，为 Combobox 增加了多选标签，并为 Command 提供了受控的 `activeValue`。
+- **菜单。** RC.1 为 Dropdown Menu、Menubar 和 Context Menu 增加了复选项、单选组和嵌套子菜单。RC.2 修复了 Menubar 一次按键重复进入子菜单的问题，并让菜单外的一次按下操作关闭整组菜单。
+- **Web 无障碍。** 从 RC.2 起，目标 ID 变化时，`aria-labelledby` 等引用会同步更新。发生重入更新时，最新写入的关联仍然生效。稳定版候选还从 `@proto.ui/module-control-label` 的包入口导出了 `bindControlLabel` 和类型 `ControlLabelBinding`。
+- **CLI 工作区。** `init` 将配置写入选定的工作区，重复运行会保留样式设置。`add` 能从子应用识别 Yarn 工作区，并在支持的 `node_modules` 布局下补装已声明但缺失的依赖。
+- **发行校验。** 暂存阶段校验整套包，提升 dist-tag 前逐包对照 BOM 核验 tarball 完整性。RC.2 之后，离线检查 tarball 的 npm 子进程增加了超时限制，并修复了退出时可能卡住的问题。
 
-- 发布的原型表面限定为 Base、Shadcn、Brutalist 与 Lucide 中已经存在的家族，以及建立在其上的网站与 CLI 表面。Bootstrap 与 Liquid Glass 材料保留在 0.4 线作为 WIP / Exp，不属于本次发行身份。
-- 每个已发布原型保持其当前生命周期状态。该发行身份治理 package manifest、发行物料与 catalog 引用，不把单个 catalog 实体提升为 stable admission。0.3.0 生命周期处置逐条记录每个 draft 实体，而不是做整体提升。
-- 已发布原型维持当前生命周期状态；本次发行身份治理 package manifest、发行物料与 catalog 引用，并不把单个 catalog 实体提升为 stable admission。
+## 包与规范范围
 
-## 相对 0.3.0-alpha.2 的变更清单
+候选包集包括 Base、Shadcn、Brutalist 和 Lucide 四个原型家族，CLI，React、Vue 3、Vue 2.6 和 Web Component 适配器，以及相应的支撑包。文档网站提供这些家族的安装说明与预览。编译器、应用层、Duostrap 和 Liquid Glass 继续作为私有工作区包维护。[包清单](package-bom.json)
 
-- 0.3.0-alpha.2 train 准备了 Control Label 定义与 compiler 修复候选，其 47 package 候选 BOM、本地化说明与 spec snapshot 保留为上一条 alpha 记录。
-- 0.3.0 候选 BOM 列出同样的 47 个公开 package，全部为 `0.3.0`，且每一个都与当前公开 package manifest 一致。
-- 47 个公开包身份已全部通过 npm 注册表就绪检查。新加入的四个模块包（`@proto.ui/module-axis-input`、`@proto.ui/module-native-link`、`@proto.ui/module-control-label`、`@proto.ui/module-table-structure`）的 `latest` 指向已废弃的 bootstrap 版本，`next` 指向 `0.3.0-rc.1`。
-- Sprint 2、Sprint 7 与 release-convergence 集成列车已在本次准备之前合入 `main`：CLI 覆盖门禁的跨文件 helper replay、compiler 发布取值重写与其合并后的 view-aware 数据边界、网站 source 归属与 wheel 证据修复，以及 Header scene 隔离与其 runtime 进程归属修复。
-
-## 已知问题与验收状态
-
-- CLI lowered-hook-coverage 门禁尚未全绿。合并后的跨文件 helper replay 把本地失败从 5 项降到 3 项；整树门禁用例与两个 helper 参数用例仍未关闭，作为 0.3 验收欠账继续跟踪。
-- 2026-11-24 08:00 UTC 时段的主线 regression cycle 在 coverage-governance reconcile、type-check、compiler GPUI consumer、compiler library inventory、whole-entry package budget、general 与 governance test、若干 browser 分片和两个 representative-features 套件上因既有欠账失败。合并后 main tip 上的 cycle 才是当前权威红灯图；红灯 cycle 不阻止已评审切片的合并，但阻止稳定发布。
-- 覆盖率矩阵与 GitHub governance snapshot 由本次准备重绑定到当前 main 候选修订；它们仍是非规范清单，不能单独作为发行验收证据引用。
-- 同一批 cycle 中观察到的 Bootstrap 与 Liquid Glass 失败对本版本是 scope-out，不是 0.3 家族的回归。
-
-## 版本与生命周期
-
-公开 package 集合保持全局精确。`@proto.ui/compiler` 仍为私有工具，不进入发行 BOM。0.3.0 生命周期处置记录本版本的每个已知 draft：已评审的 0.3 家族保留为 draft 并点名其未决 activation 证据，0.4 家族带有明确的顺延处置。
-
-8 个 Compiler 契约和 7 个相关测试的处置为 `not-applicable`。目录记录了它们自 0.4.0 起移除，仍保留其 0.3.0 条目。这些条目在 0.3.0 的历史稳定性未知。
+目录保留各实体经评审确定的生命周期。`0.3.0` 的 1,273 个草案实体均有处置记录。发行计划继续跟踪原生交互和辅助技术验收所需的证据。[生命周期处置](lifecycle-dispositions.json) · [0.3 发行计划](../../governance/release-0.3-plan.md)
 
 ## 发布状态
 
-包内安装示例描述未发布候选。网站可用性表述跟随最后一次已验证的发布。发布前需要复查公开注册表状态、单独核验 Trusted Publisher 配置，并为最终已评审的包集合完成完整 rehearsal。发布从受保护的 `main` 执行，另需独立评审不可变发布证据。
+全部 47 个包身份均通过 npm 公开注册表就绪检查。稳定发布前仍须单独核验各包的私有 Trusted Publisher 配置，在已评审的候选提交上通过完整演练，并从 `main` 执行受保护的发布流程。
+
+待 npm 包与 `latest` 标签、Git 标签、GitHub Release 和不可变快照均经核验后，版本实体才可从 `draft` 转为 `active`。[稳定版实体](../../../spec/versions/V-PROTO-UI-0012.yaml) · [已发布的 RC.2](../0.3.0-rc.2/release-notes.zh-CN.md)
