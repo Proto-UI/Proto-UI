@@ -171,6 +171,13 @@ function indexBody(
         [prop.id]
       );
     }
+    if (Object.hasOwn(prop, 'options')) {
+      list(prop.options, 'enum options', prop.source);
+      const options = prop.options!;
+      for (const key of options) text(key, 'enum option', prop.source);
+      if (prop.type !== 'text' || !options.length || new Set(options).size !== options.length)
+        reject('ir-shape', prop.source, 'A text enum requires distinct options.');
+    }
     if (Object.hasOwn(prop, 'default')) {
       if (optional)
         reject(
@@ -187,6 +194,12 @@ function indexBody(
         [prop.id]
       );
     }
+    if (
+      prop.options &&
+      prop.default &&
+      (prop.default.kind !== 'text' || !prop.options.includes(prop.default.value))
+    )
+      reject('ir-shape', prop.source, 'Enum default outside its options.');
     declare(prop);
     declarePublicName(props, prop.name, prop, 'Public prop');
     propsById.set(prop.id, prop);

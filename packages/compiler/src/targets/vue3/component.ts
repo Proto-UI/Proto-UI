@@ -1,3 +1,5 @@
+import { hasSlot } from '../view.ts';
+import { geometryAttributes, geometryChoice } from '../typescript/geometry.ts';
 import {
   TRAIT_MODULES,
   TRIGGER_PARENT,
@@ -13,7 +15,7 @@ import {
 import ts from 'typescript';
 import type { ResolvedSegment } from '../../middle/segments.ts';
 import { eventName } from '../../middle/target.ts';
-import type { ElementView, SourceSpan } from '../component-ir.ts';
+import type { ElementView, Geometry, SourceSpan } from '../component-ir.ts';
 import {
   Names,
   arrow,
@@ -129,6 +131,7 @@ const HOST: TsHost = {
       'readNumber',
       'readObject',
       'readText',
+      'readEnum',
       'readTokens',
       'readUnit',
       'sameTokens',
@@ -441,7 +444,20 @@ function dispatch(plan: VuePlan, fn: string, args: ts.Expression[]): ts.Expressi
 
 function view(plan: VuePlan, element: ElementView, environment: Environment): ts.Expression {
   const { program } = plan;
+  const content = () =>
+    f.createBinaryExpression(
+      f.createCallChain(
+        member(id('$slots'), 'default'),
+        f.createToken(ts.SyntaxKind.QuestionDotToken),
+        undefined,
+        []
+      ),
+      ts.SyntaxKind.QuestionQuestionToken,
+      f.createArrayLiteralExpression()
+    );
+  if (program.transparentSlot && element === program.ir.view) return content();
   const attributes: ts.PropertyAssignment[] = [];
+  if (element.kind === 'svg') attributes.push(...geometryAttributes(program, element, environment));
   if (element.tag === 'button') attributes.push(property('type', str('button')));
   for (const [name, value] of rootAttributes(program, element, environment))
     attributes.push(property(name, value));
@@ -494,8 +510,18 @@ function view(plan: VuePlan, element: ElementView, environment: Environment): ts
     );
     attributes.push(property('style', appearance));
   }
+  const renderGeometry = (child: Geometry): ts.Expression =>
+    child.kind === 'svg'
+      ? view(plan, child, environment)
+      : geometryChoice(
+          child,
+          invoke(program.functions.get(child.selector)!, [], environment),
+          renderGeometry
+        );
   const children = element.children.map((child) => {
-    if (child.kind === 'element') return view(plan, child, environment);
+    if (child.kind === 'slot') return f.createSpreadElement(content());
+    if (child.kind === 'geometry-choice') return f.createSpreadElement(renderGeometry(child));
+    if (child.kind === 'element' || child.kind === 'svg') return view(plan, child, environment);
     if (child.kind === 'text')
       return atViewSource(
         invoke(program.functions.get(child.value)!, [], environment),
@@ -911,6 +937,7 @@ function component(plan: VuePlan): ts.Statement[] {
     options.push(property('emits', object(emits)));
   }
   const context: ts.BindingElement[] = [];
+  if (hasSlot(ir.view)) context.push(f.createBindingElement(undefined, 'slots', '$slots'));
   if (ir.signals.length) context.push(f.createBindingElement(undefined, 'emit', '$emit'));
   if (program.hasHandle) context.push(f.createBindingElement(undefined, 'expose', '$expose'));
   const parameters = [param(inputs ? '$props' : '_props')];

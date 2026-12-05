@@ -1,4 +1,4 @@
-use crate::ir::Source;
+use crate::ir::{ChildProp, Source, View};
 use serde::Deserialize;
 use serde_json::value::RawValue;
 use std::collections::HashMap;
@@ -12,6 +12,47 @@ struct BoundLocation {
 struct Location {
     source: Option<Source>,
     binding: Option<BoundLocation>,
+}
+
+fn source_of(value: &RawValue) -> Option<Source> {
+    let site: Location = serde_json::from_str(value.get()).ok()?;
+    site.source.or_else(|| site.binding.map(|b| b.source))
+        .filter(|s| !s.file.is_empty() && s.start <= s.end)
+}
+
+fn message(error: &serde_json::Error) -> String {
+    let mut text = error.to_string();
+    if error.line() != 0 {
+        if let Some(at) = text.rfind(" at line ") { text.truncate(at); }
+    }
+    text
+}
+
+// An internally tagged view can report the end of its parent after buffering its children.
+// Recheck the enclosed view with the same decoder and follow only the matching failure.
+fn view_error_source(node: &RawValue, expected: &str) -> Option<Source> {
+    let failure = serde_json::from_str::<View>(node.get()).err()?;
+    if message(&failure) != expected { return None; }
+    type Members<'a> = HashMap<String, &'a RawValue>;
+    fn items<'a>(members: &Members<'a>, key: &str) -> Vec<&'a RawValue> {
+        members.get(key).and_then(|list| serde_json::from_str(list.get()).ok()).unwrap_or_default()
+    }
+    let members: Members = serde_json::from_str(node.get()).ok()?;
+    let mut children = items(&members, "children");
+    for arm in items(&members, "cases") {
+        if let Ok(fields) = serde_json::from_str::<Members>(arm.get()) {
+            children.extend(items(&fields, "children"));
+        }
+    }
+    for child in children {
+        if let Some(at) = view_error_source(child, expected) { return Some(at); }
+    }
+    for field in items(&members, "attributes").into_iter().chain(items(&members, "props")) {
+        if serde_json::from_str::<ChildProp>(field.get()).is_err_and(|e| message(&e) == expected) {
+            if let Some(at) = source_of(field) { return Some(at); }
+        }
+    }
+    source_of(node)
 }
 
 fn original_source(input: &[u8], error: &serde_json::Error) -> Option<Source> {
@@ -31,14 +72,11 @@ fn original_source(input: &[u8], error: &serde_json::Error) -> Option<Source> {
         let text = node.get();
         let child = match text.as_bytes().first() {
             Some(b'{') => {
-                if let Ok(site) = serde_json::from_str::<Location>(text) {
-                    if let Some(source) = site.source.or_else(|| site.binding.map(|b| b.source)) {
-                        if !source.file.is_empty() && source.start <= source.end {
-                            location = Some(source);
-                        }
-                    }
-                }
+                if let Some(source) = source_of(node) { location = Some(source); }
                 let members: HashMap<String, &RawValue> = serde_json::from_str(text).ok()?;
+                if let Some(view) = members.get("view").copied().filter(contains_error) {
+                    if let Some(at) = view_error_source(view, &message(error)) { return Some(at); }
+                }
                 members.into_values().find(contains_error)
             }
             Some(b'[') => {

@@ -249,7 +249,9 @@ impl<'a> Links<'a> {
                         }
                         nodes.extend(children.iter().rev());
                     }
-                    View::Text { .. } => {}
+                    View::Svg { children, .. } => nodes.extend(children.iter().rev()),
+                    View::GeometryChoice { cases, .. } => nodes.extend(cases.iter().flat_map(|arm| &arm.children)),
+                    View::Slot { .. } | View::Text { .. } => {}
                 }
             }
             children.push(sites); edges.push(targets); required.push(needs); provided.push(own);
@@ -283,6 +285,12 @@ impl<'a> Checked<'a> {
         for (i, prop) in ir.props.iter().enumerate() {
             let b = &prop.binding;
             if prop.control_mode.is_some() && checked.payload(b.ty).is_none() { return Err(error(&b.source, format_args!("controlled input {:?} requires a presence type", b.id))); }
+            if let Some(options) = &prop.options {
+                let keys: HashSet<_> = options.iter().collect();
+                if b.ty != Type::Text || keys.is_empty() || keys.len() != options.len() || prop.default.as_ref().is_some_and(|v| !matches!(v, Value::Text { value } if keys.contains(value))) {
+                    return Err(error(&b.source, "invalid finite text input options or default"));
+                }
+            }
             if let Some(v) = &prop.default {
                 let actual = literal_type(v, &b.source)?.ok_or_else(|| error(&b.source, "an input default must be a literal"))?;
                 expect(actual, b.ty, &b.source, "input default")?;
@@ -411,12 +419,15 @@ impl<'a> Checked<'a> {
             missing = Some((p.binding.id.as_str(), &p.binding.source, "dynamic controlled input"));
         }
         missing = checked.check_traits()?.or(missing);
+        if let Some(prop) = ir.props.iter().find(|p| p.options.is_some()) {
+            missing.get_or_insert((&prop.binding.id, &prop.binding.source, "enum input"));
+        }
+        missing = checked.view(&ir.view)?.or(missing);
         if let Some((binding, at, capability)) = missing {
             return Err(serde_json::json!({ "code": "host-lowering", "category": "backend-missing", "bindings": [&ir.id, binding],
                 "source": { "file": at.file, "start": at.start, "end": at.end },
-                "message": format!("GPUI requires a native realization for {capability}.") }).to_string());
+                "message": format!("GPUI component {} requires a native realization for {capability} ({binding}).", ir.name) }).to_string());
         }
-        checked.view(&ir.view)?;
         // A blocked entry can invoke a resolved entry as an ordinary helper. Emit its
         // shared-transaction function only along these fallback call paths.
         let mut helpers: Vec<_> = checked.actions.iter().copied().filter(|&f| checked.bodies[f].segment.is_none()).collect();
@@ -518,11 +529,75 @@ impl<'a> Checked<'a> {
         match self.unit.types.get(i)? { Data::Presence { value, .. } => Some(*value), _ => None }
     }
 
-    fn view(&mut self, root: &View) -> Result<()> {
-        if !matches!(root, View::Element { .. }) { return Err(error(&self.ir.source, "the component view root must be an element")); }
-        let mut nodes = vec![root];
-        while let Some(node) = nodes.pop() {
+    fn view(&mut self, root: &'a View) -> Result<Option<(&'a str, &'a Source, &'a str)>> {
+        if !matches!(root, View::Element { .. } | View::Svg { .. } | View::Slot { .. }) { return Err(error(&self.ir.source, "the component view root must be an element or the default content slot")); }
+        let mut missing = None;
+        let mut slot = false;
+        let mut nodes = vec![(root, false)];
+        while let Some((node, geometry)) = nodes.pop() {
+            let at = match node {
+                View::Slot { source } | View::Svg { source, .. } | View::GeometryChoice { source, .. } |
+                View::Element { source, .. } | View::Text { source, .. } | View::Child { source, .. } => source,
+            };
+            source(at)?;
+            if geometry && !matches!(node, View::Svg { .. } | View::GeometryChoice { .. }) { return Err(error(at, "SVG children must be vector geometry")); }
             match node {
+                View::Slot { .. } => {
+                    if slot { return Err(error(at, "duplicate default content slot")); }
+                    slot = true;
+                    missing.get_or_insert(("view.slot", at, "default content slot"));
+                }
+                View::Svg { tag, attributes, children, .. } => {
+                    let (required, optional): (&[&str], &[&str]) = match tag.as_str() {
+                        "svg" => (&["viewBox"], &["width", "height", "aria-hidden"]), "g" => (&[], &[]),
+                        "path" => (&["d"], &[]), "circle" => (&["cx", "cy", "r"], &[]),
+                        "rect" => (&["width", "height"], &["x", "y", "rx", "ry"]), "line" => (&["x1", "y1", "x2", "y2"], &[]),
+                        "ellipse" => (&["cx", "cy", "rx", "ry"], &[]), "polygon" | "polyline" => (&["points"], &[]),
+                        _ => return Err(error(at, format_args!("unknown SVG tag {tag}"))),
+                    };
+                    if (tag == "svg") == geometry || (!children.is_empty() && tag != "g" && tag != "svg") { return Err(error(at, "invalid SVG nesting")); }
+                    let mut names = HashSet::new();
+                    for attr in attributes {
+                        source(&attr.source)?;
+                        let key = attr.name.as_str();
+                        let shared = matches!(key, "fill" | "stroke" | "strokeWidth" | "strokeLinecap" | "strokeLinejoin" | "fillRule" | "clipRule" | "opacity" | "transform");
+                        if !names.insert(key) || !(shared || required.contains(&key) || optional.contains(&key)) { return Err(error(&attr.source, format_args!("invalid {tag} attribute {key}"))); }
+                        let f = self.endpoint(&attr.function, Phase::Pure, None, true, &attr.source)?;
+                        let ty = self.ir.behaviors[f].binding.ty;
+                        let valid = match key {
+                            "d" | "viewBox" | "points" | "transform" => ty == Type::Text,
+                            _ if tag == "ellipse" && required.contains(&key) => ty == Type::Number,
+                            _ => matches!(ty, Type::Number | Type::Text),
+                        };
+                        if !valid { return Err(error(&attr.source, format_args!("invalid {key} attribute type"))); }
+                        self.derived.insert(f);
+                    }
+                    if required.iter().any(|key| !names.contains(key)) { return Err(error(at, "missing required SVG geometry")); }
+                    missing.get_or_insert(("view.svg.root", at, "SVG geometry"));
+                    nodes.extend(children.iter().rev().map(|child| (child, true)));
+                }
+                View::GeometryChoice { selector, cases, .. } => {
+                    let function = self.endpoint(selector, Phase::Pure, Some(Type::Text), true, at)?;
+                    self.derived.insert(function);
+                    let keys: HashSet<_> = cases.iter().map(|arm| &arm.key).collect();
+                    if !geometry || keys.is_empty() || keys.len() != cases.len() { return Err(error(at, "invalid finite geometry choice")); }
+                    for block in &self.ir.behaviors[function].blocks {
+                        let End::Return { value: Some(value), .. } = &block.end else { continue; };
+                        let mut returned = value;
+                        while let Value::WidenText { value } = returned { returned = value; }
+                        let covered = match returned {
+                            Value::Prop { id } => match self.places.get(id.as_str()) {
+                                Some(Place::Prop(i)) => self.ir.props[*i].options.as_ref().is_some_and(|options| options.iter().all(|key| keys.contains(key))),
+                                _ => false,
+                            },
+                            Value::Text { value } => keys.contains(value),
+                            Value::LiteralText { ty: Type::Data(i) } => matches!(self.unit.types.get(*i), Some(Data::TextLiteral { value, .. }) if keys.contains(value)),
+                            _ => continue,
+                        };
+                        if !covered { return Err(error(at, "geometry alternatives must cover every possible selector key")); }
+                    }
+                    nodes.extend(cases.iter().flat_map(|arm| arm.children.iter().map(|child| (child, true))));
+                }
                 View::Child { component, key, props, source: at } => {
                     source(at)?;
                     let f = self.endpoint(key, Phase::Pure, None, true, at)?;
@@ -559,11 +634,11 @@ impl<'a> Checked<'a> {
                         if let Some(id) = id { self.derived.insert(self.endpoint(id, Phase::Pure, Some(ty), true, at)?); }
                     }
                     if let Some(id) = activate { self.actions.insert(self.endpoint(id, Phase::Action, Some(Type::Unit), true, at)?); }
-                    nodes.extend(children.iter().rev());
+                    nodes.extend(children.iter().rev().map(|child| (child, false)));
                 }
             }
         }
-        Ok(())
+        Ok(missing)
     }
 
     fn endpoint(&self, id: &str, phase: Phase, ty: Option<Type>, no_args: bool, at: &Source) -> Result<usize> {

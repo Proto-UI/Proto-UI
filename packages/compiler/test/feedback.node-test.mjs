@@ -1,0 +1,343 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { createProtoProgram } from '@proto.ui/compiler/frontend';
+import { produceComponentIR } from '@proto.ui/compiler/producer';
+import { emitGpui } from '@proto.ui/compiler/targets/gpui';
+import { validateComponent } from '@proto.ui/compiler/targets/validate';
+import { emitters } from './fixtures/input-consumer.mjs';
+
+const fixture = new URL('./fixtures/authoring-feedback/feedback.proto.ts.txt', import.meta.url);
+const file = fileURLToPath(fixture);
+const project = fileURLToPath(new URL('tsconfig.json', fixture));
+const original = readFileSync(file, 'utf8');
+const options = { rootNames: [file], project };
+const program = createProtoProgram(options);
+const changed = (text) => createProtoProgram({ ...options, sourceOverrides: { [file]: text } });
+function produce(name, source = program) {
+  return produceComponentIR(source, { fileName: file, publicName: name, exportName: name });
+}
+function checked(name, source) {
+  const result = produce(name, source);
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  return JSON.parse(JSON.stringify(result.component));
+}
+
+const targets = {
+  ...emitters,
+  'react-reference': (unit) => emitters.react(unit, { reference: true }),
+};
+test('each fixed export contains just its own geometry on every Web lowering', () => {
+  const first = checked('Fixed');
+  const second = checked('Other');
+  const dynamic = checked('Dynamic');
+  assert.notEqual(first.id, second.id);
+  assert.deepEqual(
+    first.view.children.map((node) => node.tag),
+    ['path']
+  );
+  assert.deepEqual(
+    second.view.children.map((node) => node.tag),
+    ['g']
+  );
+  assert.deepEqual(dynamic.view.children[0].cases.map((arm) => arm.key).sort(), ['curve', 'ring']);
+  for (const [name, emit] of Object.entries(targets)) {
+    const a = emit(first),
+      b = emit(second),
+      both = emit(dynamic);
+    for (const [markup, included, excluded] of [
+      [a, 'M1 2L9 10', 'M8 8L7 7'],
+      [b, 'M8 8L7 7', 'M1 2L9 10'],
+    ]) {
+      assert.ok(markup.includes(included), name);
+      assert.ok(!markup.includes(excluded), name);
+    }
+    assert.ok(both.includes('M1 2L9 10') && both.includes('M8 8L7 7'), name);
+  }
+});
+
+test('a renderer local can hold a shape and a module-built function can capture constant geometry', () => {
+  const withLocal = changed(
+    original.replace(
+      /return view => draw\(view, options\.shape,[^\n]+/,
+      `return view => { const svg = view.svg; const shape = options.shape(svg); const root = svg.root({ viewBox: '0 0 24 24' }, shape); return root; };`
+    )
+  );
+  const local = checked('Fixed', withLocal);
+  assert.match(emitters.react(local), /M1 2L9 10/);
+  const withClosure = changed(
+    original.replace(
+      "const curve: Shape = svg => svg.path({ d: 'M1 2L9 10' });",
+      "function path(d: string): Shape { return svg => svg.path({ d }); } const curve = path('M1 2L9 10');"
+    )
+  );
+  const captured = checked('Fixed', withClosure);
+  assert.match(emitters.react(captured), /M1 2L9 10/);
+  const siblings = changed(
+    original
+      .replace(
+        /const curve: Shape[\s\S]*?const shapes:/,
+        `function path(d: string): Shape { return svg => svg.path({ d }); }
+    const curve = path('M1 2L9 10'); const ring = path('M8 8L7 7'); const shapes:`
+      )
+      .replace(
+        'function drawSelected',
+        `function both(svg: SvgFactories, a: Shape, b: Shape) { return svg.g({}, [a(svg), b(svg)]); }
+    function drawSelected`
+      )
+      .replace('draw(view, options.shape,', 'draw(view, svg => both(svg, curve, ring),')
+  );
+  const pair = emitters.react(checked('Fixed', siblings));
+  assert.ok(pair.includes('M1 2L9 10') && pair.includes('M8 8L7 7'));
+});
+
+test('factory hooks retain their own callback captures and install once per allocation', () => {
+  const source = changed(`import { defineAsHook, definePrototype } from '@proto.ui/core/authoring';
+    function hook(name: string, initial: boolean) { return defineAsHook({ name, setup(def) {
+      const value = def.state.define<boolean>(name, { initialize: () => initial });
+      const read = def.derive(name, ctx => ctx.get(value));
+      def.expose.state(name, read);
+      return value;
+    } }); }
+    const left = hook('left', false); const right = hook('right', true); const alias = left;
+    export const Pair = definePrototype({ name: 'pair', setup() { left(); right(); alias(); return view => view.el('div'); } });`);
+  const unit = checked('Pair', source);
+  const behavior = (id) => unit.behaviors.find((fn) => fn.binding.id === id);
+  assert.deepEqual(
+    unit.fields.map((field) => [
+      field.binding.name,
+      behavior(field.init).blocks[0].end.value.value,
+    ]),
+    [
+      ['left', false],
+      ['right', true],
+    ]
+  );
+  for (const [field, projection] of unit.fields.map((f, i) => [f, unit.projections[i]])) {
+    assert.deepEqual(behavior(projection.fn).dependencies, [field.binding.id]);
+  }
+});
+
+test('registry keys keep their finite domain through renderer locals and pure conditionals', () => {
+  const source = changed(
+    original.replace(
+      'return view => drawSelected(view, view.get(props.name));',
+      `return view => { const key = view.get(props.name); return drawSelected(view, key === 'curve' ? 'ring' : 'curve'); };`
+    )
+  );
+  const ir = checked('Dynamic', source);
+  const choice = ir.view.children[0];
+  assert.deepEqual(choice.cases.map((arm) => arm.key).sort(), ['curve', 'ring']);
+  for (const emit of Object.values(targets)) assert.ok(emit(ir).includes('M1 2L9 10'));
+});
+
+test('all portable shape tags retain typed geometry and compound pure reads', () => {
+  const source = changed(
+    original
+      .replace(
+        "svg.path({ d: 'M1 2L9 10' })",
+        `svg.g({ opacity: 0.5 }, [
+    svg.rect({ x: 1, y: '2', width: 3, height: 4, rx: 1 }), svg.line({ x1: 0, y1: 1, x2: 2, y2: 3 }),
+    svg.polyline({ points: '0,1 2,3' }), svg.ellipse({ cx: 1, cy: 2, rx: 3, ry: 4 }), svg.polygon({ points: '1,2 3,4 5,6' })])`
+      )
+      .replace('width: paint.size', 'width: paint.size * 2')
+  );
+  const ir = checked('Fixed', source);
+  assert.deepEqual(
+    ir.view.children[0].children.map((node) => node.tag),
+    ['rect', 'line', 'polyline', 'ellipse', 'polygon']
+  );
+  const width = ir.view.attributes.find((attr) => attr.name === 'width');
+  assert.deepEqual(ir.behaviors.find((fn) => fn.binding.id === width.fn).dependencies, [
+    ir.props.find((prop) => prop.name === 'size').id,
+  ]);
+  for (const emit of Object.values(targets)) assert.match(emit(ir), /ellipse/);
+});
+
+test('invalid slots, geometry and unproved factory inputs have source locations', () => {
+  for (const [name, before, after, site] of [
+    ['Wrapper', '[view.slot()]', "[view.slot('named')]", "view.slot('named')"],
+    ['Wrapper', '[view.slot()]', '[view.slot(), view.slot()]', 'view.slot()'],
+    ['Fixed', "svg.path({ d: 'M1 2L9 10' })", "svg.unknown({ d: 'M1 2L9 10' })", 'svg.unknown'],
+    ['Fixed', "{ d: 'M1 2L9 10' }", "{ d: 'M1 2L9 10', width: 1 }", 'width'],
+    ['Fixed', 'build(view.svg)', "view.el('div')", "view.el('div')"],
+    ['Fixed', 'build(view.svg)', "view.svg.root({ viewBox: '0 0 1 1' })", 'view.svg.root'],
+    [
+      'Fixed',
+      "const first = fixed({ name: 'fixed-curve', shape: curve });",
+      'declare function liveName(): string; const first = fixed({ name: liveName(), shape: curve });',
+      'liveName',
+    ],
+    [
+      'Dynamic',
+      "type: 'enum', options: ['curve', 'ring'], default: 'curve'",
+      "type: 'string', default: 'curve'",
+      'view.get(props.name)',
+    ],
+    [
+      'Dynamic',
+      'const shape = shapes[key];',
+      'const shape = shapes[key]; const ignored = drawSelected(view, key);',
+      'drawSelected(view, key)',
+    ],
+  ]) {
+    const text = original.replace(before, after);
+    const result = produce(name, changed(text));
+    assert.equal(result.status, 'unavailable', after);
+    assert.ok(
+      result.diagnostics.some((d) => {
+        if (d.location?.file !== file || !d.location.length) return false;
+        const { line, column, length } = d.location;
+        const row = text.split('\n')[line - 1];
+        const start = row.indexOf(site, Math.max(0, column - site.length));
+        return start >= 0 && column - 1 < start + site.length && column - 1 + length > start;
+      }),
+      JSON.stringify({ after, diagnostics: result.diagnostics })
+    );
+  }
+});
+
+const manifest = fileURLToPath(new URL('../targets/gpui/Cargo.toml', import.meta.url));
+const generator = process.env.PROTO_UI_GPUI_GENERATOR;
+function rust(wire) {
+  const result = spawnSync(
+    generator ?? 'cargo',
+    generator ? [] : ['run', '--quiet', '--locked', '--manifest-path', manifest],
+    { encoding: 'utf8', input: JSON.stringify(wire) }
+  );
+  assert.ifError(result.error);
+  assert.equal(result.status, 1, result.stderr);
+  assert.equal(result.stdout, '');
+  return result.stderr.trim();
+}
+
+test('the Rust receiver decodes valid declarations and identifies the missing host operation', async () => {
+  for (const [name, declaration] of [
+    ['OnlyContent', 'view.slot'],
+    ['Wrapper', 'view.slot'],
+    ['Fixed', 'view.svg.root'],
+    ['Dynamic', 'view.svg.root'],
+  ]) {
+    const unit = checked(name);
+    const site = name === 'Wrapper' ? unit.view.children[1].children[0] : unit.view;
+    await assert.rejects(emitGpui(unit, { generator }), (err) => {
+      assert.equal(err.code, 'host-lowering', err.message);
+      assert.equal(err.category, 'backend-missing');
+      assert.deepEqual(err.source, site.source);
+      assert.deepEqual(err.bindings, [unit.id, declaration]);
+      assert.ok(err.message.includes(name) && err.message.includes(declaration));
+      return true;
+    });
+  }
+});
+
+test('TypeScript and the independent Rust wire receiver both reject malformed view data', async () => {
+  const wires = new Map();
+  for (const name of ['Fixed', 'Wrapper', 'Dynamic']) {
+    wires.set(name, JSON.parse(await emitGpui(checked(name), { generator: '/bin/cat' })));
+  }
+  for (const [name, mutate] of [
+    [
+      'Wrapper',
+      (ir) => {
+        const slot = ir.view.children[1].children[0];
+        ir.view.children.push(slot);
+        return slot;
+      },
+    ],
+    [
+      'Wrapper',
+      (ir) => {
+        const slot = ir.view.children[1].children[0];
+        slot.name = 'extra';
+        return slot;
+      },
+    ],
+    [
+      'Fixed',
+      (ir) => {
+        const shape = ir.view.children[0];
+        shape.tag = 'unknown';
+        return shape;
+      },
+    ],
+    [
+      'Fixed',
+      (ir) => {
+        const shape = ir.view.children[0];
+        shape.children.push(structuredClone(shape));
+        return shape;
+      },
+    ],
+    [
+      'Fixed',
+      (ir) => {
+        const shape = ir.view.children[0];
+        shape.attributes.length = 0;
+        return shape;
+      },
+    ],
+    [
+      'Fixed',
+      (ir) => {
+        const attr = ir.view.attributes[0];
+        attr.fn = ir.view.attributes.find((a) => a.name === 'width').fn;
+        return attr;
+      },
+    ],
+    [
+      'Fixed',
+      (ir) => {
+        const node = { kind: 'slot', source: ir.view.children[0].source };
+        ir.view.children.push(node);
+        return node;
+      },
+    ],
+    [
+      'Dynamic',
+      (ir) => {
+        const choice = ir.view.children[0];
+        choice.cases.push(choice.cases[0]);
+        return choice;
+      },
+    ],
+    [
+      'Dynamic',
+      (ir) => {
+        const choice = ir.view.children[0];
+        choice.cases.pop();
+        return choice;
+      },
+    ],
+    [
+      'Dynamic',
+      (ir) => {
+        delete ir.props[0].options;
+        return ir.view.children[0];
+      },
+    ],
+    [
+      'Dynamic',
+      (ir) => {
+        const p = ir.props[0];
+        p.default.value = 'unknown';
+        return p;
+      },
+    ],
+  ]) {
+    const wire = structuredClone(wires.get(name));
+    const { source } = mutate(wire.ir);
+    assert.throws(
+      () => validateComponent(wire.ir),
+      (err) => {
+        assert.deepEqual(err.source, source);
+        return true;
+      }
+    );
+    const error = rust(wire);
+    assert.match(error, /invalid-ir/);
+    assert.ok(error.includes(`${source.file}:${source.start}-${source.end}`), error);
+  }
+});

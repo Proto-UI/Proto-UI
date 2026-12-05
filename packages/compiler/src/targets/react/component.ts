@@ -1,5 +1,6 @@
 import ts from 'typescript';
-import type { ElementView } from '../component-ir.ts';
+import type { ElementView, Geometry } from '../component-ir.ts';
+import { geometryAttributes, geometryChoice } from '../typescript/geometry.ts';
 import {
   arrow,
   atSource,
@@ -377,7 +378,16 @@ export function output(
   env: Environment,
   click = (element: ElementView) => nativeClick(program, element)
 ): ts.Expression {
+  if (program.transparentSlot && view === program.ir.view) {
+    return call(
+      program.use('createElement'),
+      program.use('Fragment'),
+      f.createNull(),
+      member(id('$props'), 'children')
+    );
+  }
   const attributes: ts.PropertyAssignment[] = [];
+  if (view.kind === 'svg') attributes.push(...geometryAttributes(program, view, env));
   if (view.tag === 'button') attributes.push(property('type', str('button')));
   for (const [name, value] of rootAttributes(program, view, env))
     attributes.push(property(name === 'tabindex' ? 'tabIndex' : name, value));
@@ -408,8 +418,18 @@ export function output(
     );
     attributes.push(property('style', appearance));
   }
+  const renderGeometry = (child: Geometry): ts.Expression =>
+    child.kind === 'svg'
+      ? output(program, child, env, click)
+      : geometryChoice(
+          child,
+          invoke(program.functions.get(child.selector)!, [], env),
+          renderGeometry
+        );
   const children = view.children.map((child) => {
-    if (child.kind === 'element') return output(program, child, env, click);
+    if (child.kind === 'slot') return member(id('$props'), 'children');
+    if (child.kind === 'geometry-choice') return f.createSpreadElement(renderGeometry(child));
+    if (child.kind === 'element' || child.kind === 'svg') return output(program, child, env, click);
     if (child.kind === 'text')
       return atViewSource(invoke(program.functions.get(child.value)!, [], env), child.source);
     const attributes = [property('key', invoke(program.functions.get(child.key)!, [], env))];

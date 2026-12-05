@@ -189,8 +189,7 @@ export function linkedType(
   expression: ts.Expression
 ): LinkedType | undefined {
   const node = operand(expression);
-  if (!ts.isIdentifier(node) && !ts.isCallExpression(node) && !namespaceMember(source, node))
-    return undefined;
+  if (!ts.isIdentifier(node) && !ts.isCallExpression(node) && !memberAccess(node)) return undefined;
   const type = source.checker.getTypeAtLocation(node);
   const target =
     type.flags & ts.TypeFlags.Object &&
@@ -304,7 +303,7 @@ export function sourceLiteral(
   expression: ts.Expression
 ): LiteralValue | undefined {
   const seen = new Set<ts.Symbol>();
-  let node = operand(expression);
+  let node = operand(source.captured?.(expression) ?? expression);
   let sign = 1;
   let numeric = false;
   for (;;) {

@@ -121,25 +121,38 @@ interface PropValues {
   readonly string: string;
 }
 
-type PropField = {
-  [Kind in keyof PropValues]:
-    | {
-        readonly type: Kind;
-        readonly default?: PropValues[Kind];
-        readonly optional?: false;
-        readonly controlMode?: never;
-      }
-    | {
-        readonly type: Kind;
-        readonly optional: true;
-        readonly controlMode?: 'fixed-instance' | 'dynamic';
-        readonly default?: never;
-      };
-}[keyof PropValues];
+type PropField =
+  | {
+      [Kind in keyof PropValues]:
+        | {
+            readonly type: Kind;
+            readonly default?: PropValues[Kind];
+            readonly optional?: false;
+            readonly controlMode?: never;
+          }
+        | {
+            readonly type: Kind;
+            readonly optional: true;
+            readonly controlMode?: 'fixed-instance' | 'dynamic';
+            readonly default?: never;
+          };
+    }[keyof PropValues]
+  | {
+      readonly type: 'enum';
+      readonly options: readonly [string, ...string[]];
+      readonly default?: string;
+    };
 
-type PropRead<Field extends PropField> = Field extends { readonly optional: true }
-  ? Presence<PropValues[Field['type']]>
-  : PropValues[Field['type']];
+type PropRead<Field extends PropField> = Field extends {
+  readonly type: 'enum';
+  readonly options: readonly (infer Key extends string)[];
+}
+  ? Key
+  : Field extends { readonly type: keyof PropValues; readonly optional: true }
+    ? Presence<PropValues[Field['type']]>
+    : Field extends { readonly type: keyof PropValues }
+      ? PropValues[Field['type']]
+      : never;
 
 type DataRecord<T extends object> = T extends readonly unknown[] | ((...args: never[]) => unknown)
   ? never
@@ -328,7 +341,54 @@ interface ElementOptions {
   readonly disabled?: boolean;
 }
 
+export interface SvgNode extends TemplateNode {
+  readonly svgNode: unique symbol;
+}
+type SvgChildren = SvgNode | readonly SvgChildren[];
+type SvgScalar = string | number;
+interface SvgPaint {
+  readonly fill?: SvgScalar;
+  readonly stroke?: SvgScalar;
+  readonly strokeWidth?: SvgScalar;
+  readonly strokeLinecap?: SvgScalar;
+  readonly strokeLinejoin?: SvgScalar;
+  readonly fillRule?: SvgScalar;
+  readonly clipRule?: SvgScalar;
+  readonly opacity?: SvgScalar;
+  readonly transform?: string;
+}
+export interface SvgFactories {
+  root(
+    props: SvgPaint & {
+      viewBox: string;
+      width?: SvgScalar;
+      height?: SvgScalar;
+      'aria-hidden'?: SvgScalar;
+    },
+    children?: SvgChildren
+  ): SvgNode;
+  g(props?: SvgPaint, children?: SvgChildren): SvgNode;
+  path(props: SvgPaint & { d: string }): SvgNode;
+  circle(props: SvgPaint & { cx: SvgScalar; cy: SvgScalar; r: SvgScalar }): SvgNode;
+  rect(
+    props: SvgPaint & {
+      x?: SvgScalar;
+      y?: SvgScalar;
+      width: SvgScalar;
+      height: SvgScalar;
+      rx?: SvgScalar;
+      ry?: SvgScalar;
+    }
+  ): SvgNode;
+  line(props: SvgPaint & { x1: SvgScalar; y1: SvgScalar; x2: SvgScalar; y2: SvgScalar }): SvgNode;
+  polyline(props: SvgPaint & { points: string }): SvgNode;
+  ellipse(props: SvgPaint & { cx: number; cy: number; rx: number; ry: number }): SvgNode;
+  polygon(props: SvgPaint & { points: string }): SvgNode;
+}
+
 export interface Renderer extends ReadContext {
+  readonly svg: SvgFactories;
+  slot(): TemplateNode;
   el(
     tag: string,
     options?: ElementOptions,

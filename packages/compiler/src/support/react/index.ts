@@ -12,6 +12,7 @@ export {
   readNumber,
   readObject,
   readText,
+  readEnum,
   readTokens,
   readUnit,
   sameTokens,
