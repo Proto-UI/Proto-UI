@@ -25,10 +25,14 @@ Exit status: 0 for generated source, 1 for invalid source or a compilation error
 
 const flags = new Set(['--target', '--project', '--bindings', '--export', '--name', '--out']);
 const emitters = {
-  react: async (component, options) => (await import('./targets/react.ts')).emitReact(component, options),
-  gpui: async (component, options) => (await import('./targets/gpui.ts')).emitGpui(component, options),
-  vue2: async (component, options) => (await import('./targets/vue2.ts')).emitVue2(component, options),
-  vue3: async (component, options) => (await import('./targets/vue3.ts')).emitVue3(component, options),
+  react: async (component, options) =>
+    (await import('./targets/react.ts')).emitReact(component, options),
+  gpui: async (component, options) =>
+    (await import('./targets/gpui.ts')).emitGpui(component, options),
+  vue2: async (component, options) =>
+    (await import('./targets/vue2.ts')).emitVue2(component, options),
+  vue3: async (component, options) =>
+    (await import('./targets/vue3.ts')).emitVue3(component, options),
   'web-components': async (component, options) =>
     (await import('./targets/web-components.ts')).emitWebComponents(component, options),
 };
@@ -187,7 +191,10 @@ export async function runCompileCli(args, io = process) {
       for (const diagnostic of result.diagnostics) showDiagnostic(io.stderr, diagnostic);
       return result.diagnostics.some((item) => item.category === 'source-invalid') ? 1 : 2;
     }
-    const source = await emit(result.component, { bindings, trustedHostTypes: options.trustedHostTypes });
+    const source = await emit(result.component, {
+      bindings,
+      trustedHostTypes: options.trustedHostTypes,
+    });
     if (options.out) {
       const destination = path.resolve(cwd, options.out);
       const bindingsFile = options.bindings ? path.resolve(cwd, options.bindings) : undefined;
