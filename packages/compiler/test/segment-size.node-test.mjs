@@ -10,7 +10,12 @@ import { authoredBadgeSource, authoredSource } from './fixtures/authoring-source
 import { latchedVersion, localCounter } from './fixtures/backend-programs.ts';
 
 const compiler = fileURLToPath(new URL('../', import.meta.url));
-const targets = { react: emitReact, vue3: emitVue3, vue2: emitVue2, 'web-components': emitWebComponents };
+const targets = {
+  react: emitReact,
+  vue3: emitVue3,
+  vue2: emitVue2,
+  'web-components': emitWebComponents,
+};
 
 // 614422cd6，在相同输入和下方 esbuild 配置下实测。保留支持库，只外置宿主框架。
 const before = {
@@ -24,7 +29,11 @@ const handwrittenReactToggle = 735; // D-COMPILER-FOUNDATION-0001
 async function bytes(contents) {
   const bundle = await build({
     stdin: { contents, loader: 'ts', resolveDir: compiler, sourcefile: 'component.ts' },
-    bundle: true, minify: true, format: 'esm', target: 'es2022', write: false,
+    bundle: true,
+    minify: true,
+    format: 'esm',
+    target: 'es2022',
+    write: false,
     external: ['react', 'react-dom', 'vue'],
   });
   return bundle.outputFiles[0].contents.byteLength;
@@ -46,12 +55,23 @@ test('minified component bytes include retained compiler support on all four Typ
       const baseline = before[name][target];
       t.diagnostic(`${name} ${target}: before=${baseline} checked=${checked} trusted=${trusted} B`);
       assert.ok(checked <= baseline, `${name}/${target}: checked=${checked}, baseline=${baseline}`);
-      assert.ok(trusted <= checked - 100, `${name}/${target}: trusted=${trusted}, checked=${checked}`);
-      const directCounter = name === 'LocalCounter' && (target === 'react' || target === 'web-components');
+      // Trusted host types drop the input checks. Their labels are names now, not source
+      // positions, so each check is shorter and so is what dropping it saves.
+      assert.ok(
+        trusted <= checked - 50,
+        `${name}/${target}: trusted=${trusted}, checked=${checked}`
+      );
+      const directCounter =
+        name === 'LocalCounter' && (target === 'react' || target === 'web-components');
       if (name === 'LatchedVersion' || directCounter)
-        assert.ok(checked <= baseline - 400, `${name}/${target}: direct=${checked}, baseline=${baseline}`);
+        assert.ok(
+          checked <= baseline - 400,
+          `${name}/${target}: direct=${checked}, baseline=${baseline}`
+        );
       if (name === 'Toggle' && target === 'react')
-        t.diagnostic(`React Toggle handwritten=${handwrittenReactToggle} B, trusted overhead=${trusted - handwrittenReactToggle} B`);
+        t.diagnostic(
+          `React Toggle handwritten=${handwrittenReactToggle} B, trusted overhead=${trusted - handwrittenReactToggle} B`
+        );
     }
   }
 });

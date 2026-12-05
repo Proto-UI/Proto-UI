@@ -506,7 +506,8 @@ function segmentHost(plan: ElementPlan): SegmentHost {
       const consumed = plan.consumed.get(binding);
       return consumed && invokeSecret(consumed.read);
     },
-    notifies: (field) => plan.rendered.has(field) || plan.provided.some(provider => provider.reads.has(field)),
+    notifies: (field) =>
+      plan.rendered.has(field) || plan.provided.some((provider) => provider.reads.has(field)),
     write(field, value) {
       const statements: ts.Statement[] = [
         statement(f.createAssignment(secret(plan.privates.get(field)!), value)),
@@ -519,17 +520,27 @@ function segmentHost(plan: ElementPlan): SegmentHost {
       const before: ts.Statement[] = [];
       const changes = new Map<string, ts.Expression>();
       for (const { field } of writes) {
-        if (!plan.provided.some(provider => provider.reads.has(field))) continue;
+        if (!plan.provided.some((provider) => provider.reads.has(field))) continue;
         const current = secret(plan.privates.get(field)!);
         const previous = within.take('previous');
         before.push(constDecl(previous, current));
-        changes.set(field, f.createLogicalNot(call(member(id('Object'), 'is'), id(previous), current)));
+        changes.set(
+          field,
+          f.createLogicalNot(call(member(id('Object'), 'is'), id(previous), current))
+        );
       }
       const after: ts.Statement[] = [];
       for (const provider of plan.provided) {
-        const conditions = [...changes].filter(([field]) => provider.reads.has(field)).map(([, changed]) => changed);
-        if (conditions.length) after.push(f.createIfStatement(conditions.reduce((a, b) => f.createLogicalOr(a, b)),
-          statement(call(member(secret(provider.name), 'publish')))));
+        const conditions = [...changes]
+          .filter(([field]) => provider.reads.has(field))
+          .map(([, changed]) => changed);
+        if (conditions.length)
+          after.push(
+            f.createIfStatement(
+              conditions.reduce((a, b) => f.createLogicalOr(a, b)),
+              statement(call(member(secret(provider.name), 'publish')))
+            )
+          );
       }
       return [...before, ...writes.flatMap(single), ...after];
     },
@@ -554,7 +565,7 @@ function missing(plan: ElementPlan, consumed: string): ts.Expression {
     ({ binding }) => binding.id === consumed
   )!;
   const { key } = program.unit.keys.get(keyId)!;
-  return call(program.use('missingProvider'), str(key.debugName), origin(binding));
+  return call(program.use('missingProvider'), str(key.debugName), origin(program.ir.name, binding));
 }
 
 /** Each connection asks the nearest provider again, so a move finds the new one.
@@ -1050,8 +1061,21 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
   const mounted = mount(plan, hidden);
   members.push(...mounted.declarations);
   const inputBinding = ir.connections?.length ? plan.names.take('bindInputs') : undefined;
-  if (inputBinding) members.push(f.createPropertyDeclaration(undefined, f.createPrivateIdentifier(`#${inputBinding}`), undefined, undefined,
-    inputView(program, environment, (fn, args) => invokeEntry(plan, hidden, fn, args), readInputs(plan))));
+  if (inputBinding)
+    members.push(
+      f.createPropertyDeclaration(
+        undefined,
+        f.createPrivateIdentifier(`#${inputBinding}`),
+        undefined,
+        undefined,
+        inputView(
+          program,
+          environment,
+          (fn, args) => invokeEntry(plan, hidden, fn, args),
+          readInputs(plan)
+        )
+      )
+    );
   if (lease) {
     const read = arrow([], invokeSecret('read'));
     const published =
@@ -1317,7 +1341,9 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
           statement(invokeSecret('render'))
         )
       ),
-      ...(inputBinding ? [statement(invokeSecret(inputBinding, f.createNonNullExpression(secret(mounted.root))))] : []),
+      ...(inputBinding
+        ? [statement(invokeSecret(inputBinding, f.createNonNullExpression(secret(mounted.root))))]
+        : []),
       ...activate,
     ])
   );

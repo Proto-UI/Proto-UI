@@ -322,7 +322,11 @@ export function hostComponent(plan: HostPlan): ts.Statement[] {
   ])
     for (const dep of program.functions.get(fn)!.captures) rendered.add(dep);
   for (const { binding, key: channel, sourceName, valueName } of program.contexts.values()) {
-    const source = call(program.use('useRequiredContext'), id(channel), origin(binding));
+    const source = call(
+      program.use('useRequiredContext'),
+      id(channel),
+      origin(program.ir.name, binding)
+    );
     statements.push(atSource(constDecl(sourceName, source), binding.source));
     const snapshot = call(program.use('useContextSnapshot'), id(sourceName));
     statements.push(
@@ -412,9 +416,15 @@ export function hostComponent(plan: HostPlan): ts.Statement[] {
       )
     );
   }
-  if (ir.connections?.length) statements.push(firstState('$bindInputs', program,
-    inputView(program, published(plan), (fn, args) => dispatch(plan, fn, args), readLease(plan))));
-  let view = output(program, ir.view, environment, element => nativeClick(plan, element));
+  if (ir.connections?.length)
+    statements.push(
+      firstState(
+        '$bindInputs',
+        program,
+        inputView(program, published(plan), (fn, args) => dispatch(plan, fn, args), readLease(plan))
+      )
+    );
+  let view = output(program, ir.view, environment, (element) => nativeClick(plan, element));
   // A provider hands down this render's value, and a fresh read through the record.
   const providers = ir.provides.map((provider) => {
     const channel = program.unit.keys.get(provider.key)!.name;

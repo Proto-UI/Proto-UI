@@ -556,9 +556,7 @@ export function emitFlutter(authored: ComponentIR, options: EmitFlutterOptions =
       const member = contextMembers.get(consume.binding.id)!;
       const valueType = data.valueType(consume.binding.type, consume.binding.source);
       const keyConst = keyNames.get(consume.key)!.constant;
-      const origin = dartString(
-        `${consume.binding.source.file}:${consume.binding.source.start}-${consume.binding.source.end} (${ir.name})`
-      );
+      const origin = dartString(`${ir.name}.${consume.binding.name}`);
       body.push(`late ProtoContextSource<${valueType}> ${member};`);
       starts.push(`${member} = ${keyConst}.readOnce(context, ${origin});`);
       depsUpdates.push(`${member} = ${keyConst}.depend(context, ${origin});`);
