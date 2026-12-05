@@ -4,8 +4,8 @@ title: Base Context Menu grouping, checkbox/radio items, and nested submenu conf
 status: draft
 since: 0.3.0
 lifecycleRationale:
-  zh-CN: 已覆盖 WC、React、Vue 3、Vue 2 运行时与类型契约证据；真实浏览器、辅助技术与家族视觉投影验收仍为独立未决项，故保持 draft。
-  en: Covers Web Component, React, Vue 3, and Vue 2 runtime integration plus contract type checks; native browser, assistive-technology, and design-family visual acceptance remain separate open gates, so this entity stays draft.
+  zh-CN: 已有 Web Component、React、Vue 3 和 Vue 2 的运行时与类型契约测试。原生 Chromium 已验证分组、复选项、单选项与子菜单交互。跨浏览器、辅助技术与家族视觉验收仍待完成，故保持 draft。
+  en: Runtime and type tests cover Web Component, React, Vue 3, and Vue 2. Native Chromium verifies grouping, checkbox and radio items, and submenu interactions. Cross-browser, assistive technology, and family visual acceptance remain open, so this entity stays draft.
 summary: Verifies Base Context Menu Group/Label/Separator, CheckboxItem, RadioGroup/RadioItem, and nested Sub/SubTrigger/SubContent behavior across Web Components, React, Vue 3, Vue 2, and TypeScript contracts.
 cases:
   - id: T-BASE-CONTEXT-MENU-EXTENSIONS-0001-CASE-GROUPING-CHECKBOX-RADIO
@@ -59,6 +59,16 @@ implementations:
     consumesCases:
       - T-BASE-CONTEXT-MENU-EXTENSIONS-0001-CASE-GROUPING-CHECKBOX-RADIO
       - T-BASE-CONTEXT-MENU-EXTENSIONS-0001-CASE-SUBMENU
+  - id: context-menu-extensions-native-chromium
+    kind: adapter-test
+    status: passing
+    path: packages/web-conformance/test/command-context-menu.browser.test.ts
+    required: false
+    consumesCases:
+      - T-BASE-CONTEXT-MENU-EXTENSIONS-0001-CASE-GROUPING-CHECKBOX-RADIO
+      - T-BASE-CONTEXT-MENU-EXTENSIONS-0001-CASE-SUBMENU
+    notes:
+      - Native Chromium with the Web Component adapter (Shadcn and Brutalist families). Does not verify assistive technology or non-Chromium browsers.
   - id: context-menu-extensions-native-browser-at
     kind: adapter-test
     status: missing
