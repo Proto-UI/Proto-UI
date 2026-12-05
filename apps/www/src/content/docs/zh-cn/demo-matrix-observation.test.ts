@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -78,6 +79,33 @@ describe('Demo Matrix committed projection observations', () => {
       cells.every(({ root, host }) => root.dataset.inited === '1' && host.childElementCount > 0)
     ).toBe(true);
     expect(matrixHostsReady()).toBe(false);
+  });
+
+  it('waits for a populated generic host to leave its startup mask before sampling', () => {
+    const { root, host } = cell();
+    root.removeAttribute('data-projection-mode');
+    root.removeAttribute('data-projection-state');
+    const style = document.createElement('style');
+    style.textContent = readFileSync('apps/www/src/styles/site-startup.css', 'utf8');
+    document.body.append(style);
+    host.setAttribute('data-previewer-startup-pending', '');
+    host.innerHTML = '<div role="button">Previous slide</div><div role="button">Next slide</div>';
+    expect(host.childElementCount).toBeGreaterThan(0);
+    expect(collectMatrixInteractiveFacts(roles).textarea).toEqual([[]]);
+    expect(matrixHostsReady()).toBe(false);
+    expect(collectMatrixReadinessDiagnostics(1).notReadyRows).toMatchObject([
+      { hostReady: false, startupPending: true },
+    ]);
+
+    host.removeAttribute('data-previewer-startup-pending');
+    expect(matrixHostsReady()).toBe(true);
+    expect(collectMatrixReadinessDiagnostics(1).notReadyCount).toBe(0);
+    expect(collectMatrixInteractiveFacts(roles).textarea).toEqual([
+      [
+        { role: 'button', name: 'Previous slide' },
+        { role: 'button', name: 'Next slide' },
+      ],
+    ]);
   });
 
   it('rejects a laid-out staging tree until both ready and active are present', () => {
