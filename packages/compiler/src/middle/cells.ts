@@ -28,23 +28,6 @@ export function publicationCells(
   facts: BodyFacts,
   observed: ReadonlySet<string>
 ): readonly (readonly string[])[] {
-  const byId = new Map(body.behaviors.map((fn) => [fn.binding.id, fn]));
-  // A helper an action invokes shares its segment, so its writes are the caller's.
-  const known = new Map<string, ReadonlySet<string>>();
-  const writes = (id: string): ReadonlySet<string> => {
-    const settled = known.get(id);
-    if (settled) return settled;
-    const own = new Set<string>();
-    known.set(id, own);
-    for (const block of byId.get(id)!.blocks) {
-      for (const op of block.instructions) {
-        if (op.kind === 'write') own.add(op.target);
-        if (op.kind === 'invoke') for (const field of writes(op.fn)) own.add(field);
-      }
-    }
-    return own;
-  };
-
   const order = body.fields.map((field) => field.binding.id).filter((id) => observed.has(id));
   const parent = new Map(order.map((id) => [id, id]));
   const find = (id: string): string => {
@@ -58,8 +41,11 @@ export function publicationCells(
     ...segmentEntries(body),
     ...body.tasks.map((task) => task.fn).filter((fn) => facts.behaviors.has(fn)),
   ];
-  for (const fn of segments) {
-    const together = order.filter((id) => writes(fn).has(id));
+  const writeSets = segments.map((fn) => facts.behaviors.get(fn)!.writtenFields);
+  const accepted = body.controlled?.flatMap((pair) => (pair.local ? [pair.local] : []));
+  if (accepted?.length) writeSets.push(new Set(accepted));
+  for (const fields of writeSets) {
+    const together = order.filter((id) => fields.has(id));
     for (const id of together.slice(1)) parent.set(find(id), find(together[0]!));
   }
   const cells = new Map<string, string[]>();

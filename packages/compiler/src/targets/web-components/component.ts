@@ -23,6 +23,11 @@ import {
   valueType,
 } from '../typescript/ast.ts';
 import { emitValueBehavior, invoke, type Environment } from '../typescript/behavior.ts';
+import {
+  inputPublication,
+  observationSnapshot,
+  observationSnapshotType,
+} from '../typescript/observers.ts';
 import { INPUT_SUPPORT, inputView } from '../typescript/events.ts';
 import { hostEvent, type SegmentTarget } from '../typescript/module.ts';
 import {
@@ -95,9 +100,12 @@ function elementHost(): TsHost {
         'committed',
         'deferAction',
         'dispatchAction',
+        'dispatchViewCleanup',
         'disposed',
         'finishAction',
+        'observeCallback',
         'observeNativeAction',
+        'observeNativeActions',
         'sendSignals',
       ],
       '@proto.ui/compiler/support/context': ['missingProvider'],
@@ -454,7 +462,10 @@ function hasSnapshot(program: TsProgram): boolean {
 /** Actions and inputs fixed per instance belong to the current owner. */
 function hasLease(plan: ElementPlan): boolean {
   return (
-    plan.segments.size !== 0 || plan.program.fixed.length !== 0 || plan.program.taskKeys.size !== 0
+    plan.segments.size !== 0 ||
+    plan.program.fixed.length !== 0 ||
+    plan.program.taskKeys.size !== 0 ||
+    plan.program.observation.inputDependencies.length !== 0
   );
 }
 
@@ -488,7 +499,7 @@ function inside(plan: ElementPlan): Environment {
   };
 }
 
-function segmentHost(plan: ElementPlan): SegmentHost {
+function segmentHost(plan: ElementPlan, hidden: ReadonlyMap<string, string>): SegmentHost {
   const notify = (signal: string, value: ts.Expression) => {
     const event = f.createNewExpression(id('CustomEvent'), undefined, [
       str(hostEvent(plan.program, signal)),
@@ -501,12 +512,14 @@ function segmentHost(plan: ElementPlan): SegmentHost {
     return call(member(self(), 'dispatchEvent'), event);
   };
   return {
+    dispatch: (fn) => invokeEntry(plan, hidden, fn),
     field: (field) => secret(plan.privates.get(field)!),
     input: (binding) => {
       const consumed = plan.consumed.get(binding);
       return consumed && invokeSecret(consumed.read);
     },
-    notifies: (field) => plan.rendered.has(field) || plan.provided.some(provider => provider.reads.has(field)),
+    notifies: (field) =>
+      plan.rendered.has(field) || plan.provided.some((provider) => provider.reads.has(field)),
     write(field, value) {
       const statements: ts.Statement[] = [
         statement(f.createAssignment(secret(plan.privates.get(field)!), value)),
@@ -519,17 +532,27 @@ function segmentHost(plan: ElementPlan): SegmentHost {
       const before: ts.Statement[] = [];
       const changes = new Map<string, ts.Expression>();
       for (const { field } of writes) {
-        if (!plan.provided.some(provider => provider.reads.has(field))) continue;
+        if (!plan.provided.some((provider) => provider.reads.has(field))) continue;
         const current = secret(plan.privates.get(field)!);
         const previous = within.take('previous');
         before.push(constDecl(previous, current));
-        changes.set(field, f.createLogicalNot(call(member(id('Object'), 'is'), id(previous), current)));
+        changes.set(
+          field,
+          f.createLogicalNot(call(member(id('Object'), 'is'), id(previous), current))
+        );
       }
       const after: ts.Statement[] = [];
       for (const provider of plan.provided) {
-        const conditions = [...changes].filter(([field]) => provider.reads.has(field)).map(([, changed]) => changed);
-        if (conditions.length) after.push(f.createIfStatement(conditions.reduce((a, b) => f.createLogicalOr(a, b)),
-          statement(call(member(secret(provider.name), 'publish')))));
+        const conditions = [...changes]
+          .filter(([field]) => provider.reads.has(field))
+          .map(([, changed]) => changed);
+        if (conditions.length)
+          after.push(
+            f.createIfStatement(
+              conditions.reduce((a, b) => f.createLogicalOr(a, b)),
+              statement(call(member(secret(provider.name), 'publish')))
+            )
+          );
       }
       return [...before, ...writes.flatMap(single), ...after];
     },
@@ -559,7 +582,7 @@ function missing(plan: ElementPlan, consumed: string): ts.Expression {
 
 /** Each connection asks the nearest provider again, so a move finds the new one.
  * Where none answers, the read raises the contract's missing-provider error. */
-function request(plan: ElementPlan): ts.Statement[] {
+function request(plan: ElementPlan, observeContext?: string): ts.Statement[] {
   const { program } = plan;
   const statements: ts.Statement[] = [];
   for (const { binding, key: keyId } of program.ir.consumes) {
@@ -569,6 +592,9 @@ function request(plan: ElementPlan): ts.Statement[] {
       [param('read')],
       block([
         statement(f.createAssignment(secret(read), id('read'))),
+        ...(observeContext && program.contexts.get(binding.id)?.snapshotKey
+          ? [statement(invokeSecret(observeContext))]
+          : []),
         statement(invokeSecret('invalidate')),
         // A value this element provides from the one it consumes changes with it.
         ...publish(plan, binding.id),
@@ -961,7 +987,6 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
       : undefined;
   const activation = program.viewBindings.some((binding) => binding.role === 'activate');
   const environment = inside(plan);
-  const host = segmentHost(plan);
 
   // What the host sets, kept as given until an action or a patch reads the inputs.
   for (const prop of ir.props) {
@@ -1044,14 +1069,61 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
   // Unexposed actions and actions with several public names have a private entry.
   const hidden = new Map<string, string>();
   for (const fn of plan.segments.keys()) {
-    if (publicNames.get(fn)?.length !== 1)
+    if (publicNames.get(fn)?.length !== 1 || ir.unmounted?.includes(fn))
       hidden.set(fn, plan.names.take(program.functions.get(fn)!.name));
+  }
+  const host = segmentHost(plan, hidden);
+  const contextDeps = program.observation.inputDependencies.filter((dep) =>
+    program.contexts.has(dep)
+  );
+  const observeContext = contextDeps.length ? plan.names.take('observeContext') : undefined;
+  const previousContext = observeContext && plan.names.take('previousContext');
+  const readObserved = () =>
+    observationSnapshot(program, readInputs(plan), (dep) =>
+      invokeSecret(plan.consumed.get(dep)!.read)
+    );
+  if (observeContext && previousContext) {
+    members.push(
+      field(
+        previousContext,
+        f.createUnionTypeNode([observationSnapshotType(program), undefinedType()])
+      )
+    );
+    members.push(
+      method(f.createPrivateIdentifier(`#${observeContext}`), [], voidType(), [
+        constDecl('$before', secret(previousContext)),
+        f.createIfStatement(f.createLogicalNot(id('$before')), f.createReturnStatement()),
+        constDecl('$after', readObserved()),
+        statement(f.createAssignment(secret(previousContext), id('$after'))),
+        statement(
+          call(
+            inputPublication(program, host, secret('owner'), contextDeps),
+            id('$before'),
+            id('$after')
+          )
+        ),
+      ])
+    );
   }
   const mounted = mount(plan, hidden);
   members.push(...mounted.declarations);
-  const inputBinding = ir.connections?.length ? plan.names.take('bindInputs') : undefined;
-  if (inputBinding) members.push(f.createPropertyDeclaration(undefined, f.createPrivateIdentifier(`#${inputBinding}`), undefined, undefined,
-    inputView(program, environment, (fn, args) => invokeEntry(plan, hidden, fn, args), readInputs(plan))));
+  const inputBinding =
+    ir.connections?.length || ir.unmounted?.length ? plan.names.take('bindInputs') : undefined;
+  if (inputBinding)
+    members.push(
+      f.createPropertyDeclaration(
+        undefined,
+        f.createPrivateIdentifier(`#${inputBinding}`),
+        undefined,
+        undefined,
+        inputView(
+          program,
+          environment,
+          (fn, args) => invokeEntry(plan, hidden, fn, args),
+          readInputs(plan)
+        )
+      )
+    );
   if (lease) {
     const read = arrow([], invokeSecret('read'));
     const published =
@@ -1125,16 +1197,46 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
         block(projection === undefined ? [f.createReturnStatement(held)] : projected(projection))
       )
     );
+    const set = statement(f.createAssignment(held, id('value')));
+    const effects = [statement(invokeSecret('invalidate')), ...publish(plan, prop.id)];
+    let setter = [set, ...effects];
+    if (
+      program.observation.inputDependencies.includes(prop.id) ||
+      (program.observation.inputDependencies.length &&
+        program.fixed.some((fixed) => fixed.id === prop.id))
+    ) {
+      const restoresSnapshot = program.fixed.some((fixed) => fixed.id === prop.id);
+      const affected = restoresSnapshot ? program.observation.inputDependencies : [prop.id];
+      const initialized = ir.fields.length
+        ? f.createLogicalAnd(secret('created'), call(member(secret('owner'), 'active')))
+        : secret(mounted.root);
+      const dormant = f.createIfStatement(
+        f.createLogicalNot(initialized),
+        block([set, ...effects, f.createReturnStatement()])
+      );
+      setter = [
+        dormant,
+        constDecl('$before', readObserved()),
+        set,
+        constDecl('$after', readObserved()),
+        ...(previousContext
+          ? [statement(f.createAssignment(secret(previousContext), id('$after')))]
+          : []),
+        statement(
+          call(
+            inputPublication(program, host, secret('owner'), affected, effects),
+            id('$before'),
+            id('$after')
+          )
+        ),
+      ];
+    }
     members.push(
       f.createSetAccessorDeclaration(
         undefined,
         key(prop.name),
         [param('value', type)],
-        block([
-          statement(f.createAssignment(held, id('value'))),
-          statement(invokeSecret('invalidate')),
-          ...publish(plan, prop.id),
-        ])
+        block(setter)
       )
     );
     projections.delete(prop.name);
@@ -1188,11 +1290,12 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
       atSource(method(entry, printed.parameters, returns, body), action.fn.binding.source)
     );
     if (privateName !== undefined) {
-      const args = printed.parameters.map((parameter) => parameter.name as ts.Identifier);
+      const parameters = printed.parameters.slice(0, action.fn.params.length);
+      const args = parameters.map((parameter) => parameter.name as ts.Identifier);
       for (const alias of exposed) {
         const dispatch = f.createReturnStatement(invokeSecret(privateName, ...args));
         members.push(
-          atSource(method(alias, printed.parameters, returns, [dispatch]), action.fn.binding.source)
+          atSource(method(alias, parameters, returns, [dispatch]), action.fn.binding.source)
         );
       }
     }
@@ -1306,8 +1409,19 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
         f.createReturnStatement()
       ),
       ...resume,
-      ...request(plan),
+      ...request(plan, observeContext),
       ...create(plan),
+      ...(previousContext
+        ? [
+            statement(
+              f.createBinaryExpression(
+                secret(previousContext),
+                ts.SyntaxKind.QuestionQuestionEqualsToken,
+                readObserved()
+              )
+            ),
+          ]
+        : []),
       // A retained view keeps any patch already queued for it.
       f.createIfStatement(
         f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, secret(mounted.root)),
@@ -1317,13 +1431,24 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
           statement(invokeSecret('render'))
         )
       ),
-      ...(inputBinding ? [statement(invokeSecret(inputBinding, f.createNonNullExpression(secret(mounted.root))))] : []),
+      ...(inputBinding
+        ? [statement(invokeSecret(inputBinding, f.createNonNullExpression(secret(mounted.root))))]
+        : []),
       ...activate,
     ])
   );
   const subscriptions = Array.from(plan.consumed.values(), ({ source }) => leave(source));
   const release = [
+    ...(ir.unmounted?.length
+      ? [
+          statement(invokeSecret(inputBinding!, f.createNull())),
+          f.createIfStatement(member(self(), 'isConnected'), f.createReturnStatement()),
+        ]
+      : []),
     ...(tasks ? [constDecl('$tasks', secret('tasks'))] : []),
+    ...(previousContext
+      ? [statement(f.createAssignment(secret(previousContext), id('undefined')))]
+      : []),
     ...(lease ? [statement(call(member(secret('owner'), 'release')))] : []),
     ...(trackRetirement ? [statement(f.createAssignment(secret('retired'), f.createTrue()))] : []),
     ...subscriptions,
@@ -1365,7 +1490,9 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
   // A same-turn move preserves the owner. A superseded checkpoint cannot retire a later disconnect.
   members.push(
     method('disconnectedCallback', [], voidType(), [
-      ...(inputBinding ? [statement(invokeSecret(inputBinding, f.createNull()))] : []),
+      ...(inputBinding && !ir.unmounted?.length
+        ? [statement(invokeSecret(inputBinding, f.createNull()))]
+        : []),
       // A connect that failed before its view was built holds only its subscriptions.
       f.createIfStatement(
         f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, secret(mounted.root)),

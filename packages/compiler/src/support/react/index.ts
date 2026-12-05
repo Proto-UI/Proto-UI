@@ -28,6 +28,7 @@ export {
   type NativeContext,
 } from './context.ts';
 export { usePublishedInputs } from './lifetime.ts';
+export { useInputPublication } from './publication.ts';
 export { checkTaskResult, observeNativeTask } from '../task.ts';
 export {
   ActionFailure,
@@ -38,9 +39,11 @@ export {
   committed,
   deferAction,
   dispatchAction,
+  dispatchViewCleanup,
   disposed,
   finishAction,
   observeNativeAction,
+  observeCallback,
   observeNativeActions,
   sendSignal,
   sendSignals,

@@ -65,22 +65,18 @@ function checkBodyShape(body: ComponentBody, root: boolean, parent?: SourceSpan)
     root ? 'compilation unit' : 'linked component',
     source,
     root ? unitMembers : bodyMembers,
-    ['prototypeName', 'connections', 'controlled']
+    ['prototypeName', 'connections', 'controlled', 'observers', 'unmounted']
   );
   id(body.id, 'component ID', source);
   name(body.name, 'component name', source, [body.id]);
   if (Object.hasOwn(body, 'prototypeName'))
     name(body.prototypeName, 'prototype metadata name', source, [body.id]);
   for (const key of bodyLists) list(body[key], key, source);
-  if (Object.hasOwn(body, 'connections')) {
-    list(body.connections, 'connections', source);
-    if (!body.connections!.length)
-      reject('ir-shape', source, 'Omit connections when a component has none.', [body.id]);
-  }
-  if (Object.hasOwn(body, 'controlled')) {
-    list(body.controlled, 'controlled', source);
-    if (!body.controlled!.length)
-      reject('ir-shape', source, 'Omit controlled when a component has none.', [body.id]);
+  for (const key of ['connections', 'controlled', 'observers', 'unmounted'] as const) {
+    if (!Object.hasOwn(body, key)) continue;
+    list(body[key], key, source);
+    if (!body[key]!.length)
+      reject('ir-shape', source, `Omit ${key} when a component has none.`, [body.id]);
   }
 }
 
@@ -165,12 +161,12 @@ function indexBody(
     const optional = lookupDataType(types, prop.type)?.kind === 'presence';
     if (
       Object.hasOwn(prop, 'controlMode') &&
-      (prop.controlMode !== 'fixed-instance' || !optional)
+      (!optional || (prop.controlMode !== 'fixed-instance' && prop.controlMode !== 'dynamic'))
     ) {
       reject(
         'ir-shape',
         prop.source,
-        'Only an optional presence input can declare the fixed-instance control mode.',
+        'Only an optional presence input can declare a fixed-instance or dynamic control mode.',
         [prop.id]
       );
     }
@@ -231,9 +227,10 @@ function indexBody(
   }
   const pairedProps = new Set<string>();
   const pairedSignals = new Set<string>();
+  const pairedStates = new Set<string>();
   for (const pair of body.controlled ?? []) {
     const at = location(pair, 'controlled pair', source);
-    shape(pair, 'controlled pair', at, ['prop', 'signal', 'source'], [], [body.id]);
+    shape(pair, 'controlled pair', at, ['prop', 'signal', 'source'], ['local'], [body.id]);
     const prop = resolve(propsById, pair.prop, 'Controlled prop', at, body.id);
     const presence = lookupDataType(types, prop.type);
     if (presence?.kind !== 'presence') {
@@ -263,6 +260,19 @@ function indexBody(
         `Request signal ${JSON.stringify(signal.id)} is already paired with a controlled prop.`,
         [body.id, signal.id]
       );
+    }
+    if (Object.hasOwn(pair, 'local')) {
+      const state = resolve(values, pair.local!, 'Controlled local state', at, body.id);
+      if (prop.controlMode !== 'dynamic' || state.kind !== 'state')
+        reject('ir-shape', at, 'A local ownership binding needs a dynamic input and owned state.', [
+          prop.id,
+          pair.local!,
+        ]);
+      requireType(state.binding.type, presence.value, 'Controlled local state', at, [
+        prop.id,
+        pair.local!,
+      ]);
+      unique(pairedStates, pair.local!, 'Controlled state', at);
     }
     pairedProps.add(prop.id);
     pairedSignals.add(signal.id);
@@ -309,30 +319,58 @@ function indexBody(
       );
     }
   }
-  for (const key of body.created) {
-    const fn = resolve(functions, key, 'Created action', source, body.id);
+  function callback(key: string, at: SourceSpan, label: string, unit = true): void {
+    const fn = resolve(functions, key, label, at, body.id);
     if (fn.phase !== 'action')
-      reject('invalid-phase', fn.binding.source, 'A created entry must reference an action.', [
-        body.id,
-        key,
-      ]);
-    if (fn.params.length)
-      reject('wrong-arity', fn.binding.source, 'A created action must take no arguments.', [
-        body.id,
-        key,
-      ]);
+      reject('invalid-phase', at, `${label} requires an action.`, [body.id, key]);
+    if (fn.params.length) reject('wrong-arity', at, `${label} takes no arguments.`, [body.id, key]);
+    if (unit) requireType(fn.binding.type, 'unit', label, at, [body.id, key]);
+  }
+  for (const key of body.created) callback(key, source, 'Created action', false);
+  for (const key of body.unmounted ?? []) callback(key, source, 'View cleanup');
+  for (const observer of body.observers ?? []) {
+    const at = location(observer, 'change observer', source);
+    shape(observer, 'change observer', at, ['watched', 'fn', 'source']);
+    callback(observer.fn, at, 'Change observer');
+    list(observer.watched, 'watched values', at);
+    if (!observer.watched.length)
+      reject('ir-shape', at, 'An observer needs a watched value.', [body.id]);
+    for (const read of observer.watched) {
+      const value = resolve(functions, read, 'Watched value', at, body.id);
+      if (value.phase !== 'pure')
+        reject('invalid-phase', at, 'A watched value requires a pure read.', [body.id, read]);
+      if (value.params.length)
+        reject('wrong-arity', at, 'A watched read takes no arguments.', [body.id, read]);
+    }
   }
   for (const connection of body.connections ?? []) {
     const at = location(connection, 'event connection', source);
-    shape(connection, 'event connection', at, ['event', 'fn', 'source'], ['scope', 'payload', 'response'], [body.id]);
-    if (!INPUT_EVENTS.includes(connection.event)) reject('ir-shape', at, 'Unknown semantic input event.', [body.id]);
-    if (Object.hasOwn(connection, 'scope') && (connection.scope !== 'global' || connection.event.startsWith('press.')))
+    shape(
+      connection,
+      'event connection',
+      at,
+      ['event', 'fn', 'source'],
+      ['scope', 'payload', 'response'],
+      [body.id]
+    );
+    if (!INPUT_EVENTS.includes(connection.event))
+      reject('ir-shape', at, 'Unknown semantic input event.', [body.id]);
+    if (
+      Object.hasOwn(connection, 'scope') &&
+      (connection.scope !== 'global' || connection.event.startsWith('press.'))
+    )
       reject('ir-shape', at, 'Global scope requires a key or pointer input.', [body.id]);
     if (Object.hasOwn(connection, 'payload')) {
       const expected = inputFields(connection.event);
       const record = lookupDataType(types, connection.payload!);
-      if (!expected || record?.kind !== 'record' || record.fields.length !== Object.keys(expected).length ||
-          !record.fields.every(field => Object.hasOwn(expected, field.name) && field.type === expected[field.name]))
+      if (
+        !expected ||
+        record?.kind !== 'record' ||
+        record.fields.length !== Object.keys(expected).length ||
+        !record.fields.every(
+          (field) => Object.hasOwn(expected, field.name) && field.type === expected[field.name]
+        )
+      )
         reject('type-mismatch', at, `Invalid facts record for ${connection.event}.`, [body.id]);
     }
     const fn = resolve(functions, connection.fn, 'Connected action', at, body.id);
@@ -346,18 +384,40 @@ function indexBody(
     if (Object.hasOwn(connection, 'response')) {
       const response = connection.response!;
       shape(response, 'input response', at, ['kind', 'when'], [], [body.id]);
-      if (response.kind !== 'prevent-default') reject('illegal-effect', at, 'Unknown input response capability.', [body.id]);
+      if (response.kind !== 'prevent-default')
+        reject('illegal-effect', at, 'Unknown input response capability.', [body.id]);
       const when = resolve(functions, response.when, 'Input response predicate', at, body.id);
-      if (when.phase !== 'pure' || when.dependencies.some(id => values.get(id)?.kind !== 'state' && values.get(id)?.kind !== 'capture'))
-        reject('illegal-effect', at, 'An input response requires a pure predicate over event facts and committed state.', [body.id, response.when]);
-      requireType(when.binding.type, 'bool', 'Input response predicate', at, [body.id, response.when]);
+      if (
+        when.phase !== 'pure' ||
+        when.dependencies.some(
+          (id) => values.get(id)?.kind !== 'state' && values.get(id)?.kind !== 'capture'
+        )
+      )
+        reject(
+          'illegal-effect',
+          at,
+          'An input response requires a pure predicate over event facts and committed state.',
+          [body.id, response.when]
+        );
+      requireType(when.binding.type, 'bool', 'Input response predicate', at, [
+        body.id,
+        response.when,
+      ]);
       entries.push(when);
     }
     for (const entry of entries) {
-      if (entry.params.length > 1 || (entry.params.length && entry.params[0]!.type !== connection.payload))
-        reject('wrong-arity', at, 'An input entry takes zero arguments or its declared facts record.', [body.id, entry.binding.id]);
+      if (
+        entry.params.length > 1 ||
+        (entry.params.length && entry.params[0]!.type !== connection.payload)
+      )
+        reject(
+          'wrong-arity',
+          at,
+          'An input entry takes zero arguments or its declared facts record.',
+          [body.id, entry.binding.id]
+        );
     }
-    if (connection.payload && !entries.some(entry => entry.params.length))
+    if (connection.payload && !entries.some((entry) => entry.params.length))
       reject('ir-shape', at, 'Omit the payload when no input entry takes event facts.', [body.id]);
   }
   return { body, types, ...data, props, values, signals, functions, tasks, externs };

@@ -19,8 +19,15 @@ import {
   typeRef,
 } from '../typescript/ast.ts';
 import { invoke, type Environment } from '../typescript/behavior.ts';
+import { inputPublication } from '../typescript/observers.ts';
 import { inputView } from '../typescript/events.ts';
-import { declareComponent, firstState, output } from './component.ts';
+import {
+  declareComponent,
+  endViewBeforeRelease,
+  firstState,
+  observeReactInputs,
+  output,
+} from './component.ts';
 import {
   nativeTaskCovers,
   nativeTaskGroups,
@@ -60,7 +67,8 @@ export function planHost(
   segments: ReadonlyMap<string, SegmentResolution> | undefined
 ): HostPlan | undefined {
   const { ir } = program;
-  if (!segments || !program.dispatchers.size) return undefined;
+  if (!segments || !(program.dispatchers.size || program.observation.inputDependencies.length))
+    return undefined;
   // A task prints here when its steps only read and write state, as on the other hosts.
   for (const fn of program.taskKeys.keys()) {
     const task = program.functions.get(fn)!;
@@ -164,10 +172,14 @@ function published(plan: HostPlan): Environment {
 
 /** A published read of a consumed Context value: the provider's current value,
  * through the source this instance last committed. */
-function consumed(program: TsProgram, binding: string): ts.Expression | undefined {
+function consumed(
+  program: TsProgram,
+  binding: string,
+  inputs: ts.Expression = id('$inputs')
+): ts.Expression | undefined {
   const context = program.contexts.get(binding);
   if (context === undefined) return undefined;
-  return call(member(member(id('$inputs'), context.sourceName), 'getSnapshot'));
+  return call(member(member(inputs, context.sourceName), 'getSnapshot'));
 }
 
 /** React's terms for a segment: the record holds what was published, and React's
@@ -177,9 +189,10 @@ function segmentHost(plan: HostPlan): SegmentHost {
   const field = (id: string) => member(self(), plan.members.get(id)!);
   return {
     field,
+    dispatch: (fn) => dispatch(plan, fn, []),
     ...(program.contexts.size && {
       props: program.hostInputs(id('$inputs')),
-      input: (binding: string) => consumed(program, binding),
+      input: (binding: string, inputs?: ts.Expression) => consumed(program, binding, inputs),
     }),
     notifies: (id) => plan.setters.has(id),
     write(id, value) {
@@ -321,12 +334,18 @@ export function hostComponent(plan: HostPlan): ts.Statement[] {
     ...ir.fields.map((field) => field.init),
   ])
     for (const dep of program.functions.get(fn)!.captures) rendered.add(dep);
-  for (const { binding, key: channel, sourceName, valueName } of program.contexts.values()) {
+  for (const {
+    binding,
+    key: channel,
+    sourceName,
+    valueName,
+    snapshotKey,
+  } of program.contexts.values()) {
     const source = call(program.use('useRequiredContext'), id(channel), origin(binding));
     statements.push(atSource(constDecl(sourceName, source), binding.source));
     const snapshot = call(program.use('useContextSnapshot'), id(sourceName));
     statements.push(
-      rendered.has(binding.id)
+      snapshotKey || rendered.has(binding.id)
         ? constDecl(valueName, snapshot)
         : f.createExpressionStatement(snapshot)
     );
@@ -335,10 +354,21 @@ export function hostComponent(plan: HostPlan): ts.Statement[] {
     const members: ts.ObjectLiteralElementLike[] = hasInputs(program)
       ? [property('host', checked)]
       : [];
-    for (const { sourceName } of program.contexts.values())
+    for (const { sourceName, valueName, snapshotKey } of program.contexts.values()) {
       members.push(f.createShorthandPropertyAssignment(sourceName));
+      if (snapshotKey) members.push(property(snapshotKey, id(valueName)));
+    }
     statements.push(constDecl('$inputs', object(members)));
   }
+  if (ir.connections?.length || ir.unmounted?.length)
+    statements.push(
+      firstState(
+        '$bindInputs',
+        program,
+        inputView(program, published(plan), (fn, args) => dispatch(plan, fn, args), readLease(plan))
+      )
+    );
+  if (ir.unmounted?.length) statements.push(endViewBeforeRelease(program));
   statements.push(
     constDecl(
       '$owner',
@@ -402,6 +432,16 @@ export function hostComponent(plan: HostPlan): ts.Statement[] {
       f.createExpressionStatement(call(program.use('useTaskLifetime'), id('$retireTasks')))
     );
   }
+  if (program.observation.inputDependencies.length) {
+    statements.push(
+      ...observeReactInputs(
+        program,
+        inputs,
+        checked,
+        inputPublication(program, segmentHost(plan), id('$owner'))
+      )
+    );
+  }
   if (ir.created.length) {
     const created = ir.created.map((fn) =>
       f.createExpressionStatement(call(program.use('observeNativeAction'), dispatch(plan, fn, [])))
@@ -412,9 +452,8 @@ export function hostComponent(plan: HostPlan): ts.Statement[] {
       )
     );
   }
-  if (ir.connections?.length) statements.push(firstState('$bindInputs', program,
-    inputView(program, published(plan), (fn, args) => dispatch(plan, fn, args), readLease(plan))));
-  let view = output(program, ir.view, environment, element => nativeClick(plan, element));
+
+  let view = output(program, ir.view, environment, (element) => nativeClick(plan, element));
   // A provider hands down this render's value, and a fresh read through the record.
   const providers = ir.provides.map((provider) => {
     const channel = program.unit.keys.get(provider.key)!.name;

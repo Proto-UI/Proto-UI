@@ -1,0 +1,65 @@
+import { createContextKey, definePrototype } from '@proto.ui/core/authoring';
+
+export const LEVEL = createContextKey<number>('level');
+
+export default definePrototype({ name: 'ownership-button', setup(def) {
+  const props = def.props.define({
+    active: { type: 'boolean', optional: true, controlMode: 'dynamic' },
+    initial: { type: 'boolean', default: false },
+    disabled: { type: 'boolean', default: false },
+    fixed: { type: 'boolean', optional: true, controlMode: 'fixed-instance' },
+  });
+  const active = def.state.define<boolean>('active', { initialize: read => read.get(props.initial) });
+  const pressed = def.state.define<boolean>('pressed', { initialize: () => false });
+  const left = def.state.define<number>('left', { initialize: () => 0 });
+  const right = def.state.define<number>('right', { initialize: () => 0 });
+  const shape = def.derive('shape', read => ({ zero: read.get(left) === 0 }));
+  const request = def.expose.event<boolean>('request');
+  const entry = def.expose.event<string>('entry');
+  const sample = def.expose.event<{ left: number; right: number }>('sample');
+  def.expose.controlled(props.active, request, active);
+  const activate = def.action('activate', run => {
+    const next = !run.get(active);
+    if (run.get(props.active).kind === 'omitted') run.set(active, next);
+    run.emit(request, next);
+  });
+  const publish = def.action('publish', (run, value: number) => {
+    run.set(left, value);
+    run.set(right, value + 1);
+    run.emit(entry, 'first');
+    run.emit(entry, 'second');
+  });
+  const discard = def.action('discard', run => { run.set(left, 9); });
+  const pair = def.action('observePair', run => {
+    run.emit(sample, { left: run.get(left), right: run.get(right) });
+  });
+  def.observe([left, right], pair);
+  def.observe(shape, def.action('observeShape', run => { run.emit(entry, 'shape'); }));
+  def.observe([props.active, active], def.action('observeActive', run => {
+    run.emit(entry, run.get(active) ? 'active' : 'inactive');
+  }));
+  def.observe(props.disabled, def.action('disabledChanged', run => {
+    if (run.get(props.disabled)) run.set(pressed, false);
+    run.emit(entry, 'disabled');
+  }));
+  const level = def.context.consume(LEVEL);
+  const levelShape = def.derive('levelShape', read => ({ quiet: read.get(level) === 0 }));
+  def.observe(levelShape, def.action('levelChanged', run => {
+    run.emit(entry, run.get(levelShape).quiet ? 'quiet' : 'busy');
+  }));
+  const press = def.action('press', run => { run.set(pressed, true); });
+  def.event.on('pointer.down', press);
+  def.lifecycle.onUnmounted(def.action('clearPress', run => {
+    run.set(pressed, false);
+    run.emit(entry, run.get(pressed) ? 'still pressed' : 'clean');
+  }));
+  def.lifecycle.onUnmounted(def.action('afterClear', run => { run.emit(entry, 'after clean'); }));
+  def.expose.state('active', active);
+  def.expose.state('pressed', pressed);
+  def.expose.state('left', left);
+  def.expose.state('right', right);
+  def.expose.action('publish', publish);
+  def.expose.action('discard', discard);
+  def.expose.action('activate', activate);
+  return view => view.el('button', {}, [view.get(active) ? 'On' : 'Off']);
+} });

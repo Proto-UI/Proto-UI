@@ -1,4 +1,4 @@
-import { inputPredicates } from '../component-ir.ts';
+import { inputPredicates, ownerActions } from '../component-ir.ts';
 import type {
   Behavior,
   Block,
@@ -254,7 +254,7 @@ class BodyVerifier {
   /** Forward reachability from live entrypoints to invoked helpers and committably startable tasks. */
   #computeReachability(): void {
     const roots = [
-      ...this.#body.created,
+      ...ownerActions(this.#body),
       ...(this.#body.connections ?? []).map((connection) => connection.fn),
       ...this.#body.actions.map((item) => item.fn),
       ...this.#view.activations.map((element) => element.activate!),
@@ -330,6 +330,16 @@ class BodyVerifier {
     };
     while (changed) {
       changed = false;
+      for (const { watched, fn } of this.#body.observers ?? []) {
+        if (!this.#effective.has(fn)) continue;
+        for (const read of watched)
+          for (const dep of this.#deps(read)) {
+            if (!this.#observed.has(dep)) {
+              this.#observed.add(dep);
+              changed = true;
+            }
+          }
+      }
       for (const fn of this.#body.behaviors) {
         if (fn.phase !== 'action' && fn.phase !== 'task') continue;
         if (!this.#reachableBehaviors.has(fn.binding.id)) continue;
@@ -700,8 +710,9 @@ class BodyVerifier {
   findings(): GeneratedFinding[] {
     const body = this.#body;
     const found: GeneratedFinding[] = [];
-    const connected = body.connections?.some(({ scope, response, fn }) =>
-      !scope && (response || this.#summarizeAction(fn).mayAct));
+    const connected = body.connections?.some(
+      ({ scope, response, fn }) => !scope && (response || this.#summarizeAction(fn).mayAct)
+    );
     for (const { element, root } of this.#view.unconnected) {
       if (root && connected) continue;
       found.push(

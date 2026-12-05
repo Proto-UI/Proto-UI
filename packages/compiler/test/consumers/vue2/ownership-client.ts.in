@@ -1,0 +1,16 @@
+import Vue, { type CreateElement } from 'vue';
+import { LEVEL, OwnershipButton } from './OwnershipButton';
+import { app, listeners, mounted, type Inputs } from './ownership';
+
+const on = { request: listeners.onRequest, entry: listeners.onEntry, sample: listeners.onSample };
+const root = new Vue({
+  data: () => ({ inputs: { active: true } as Inputs, visible: true, level: 0 }),
+  provide(this: { level: number }) { return { [LEVEL]: () => this.level }; },
+  render(h: CreateElement) {
+    return h('div', [h('keep-alive', [this.visible ? h(OwnershipButton, { ref: 'owner', props: this.inputs, on }) : null])]);
+  },
+}).$mount(app.appendChild(document.createElement('div')));
+const { handle } = root.$refs.owner as InstanceType<typeof OwnershipButton>;
+mounted(handle, async props => { root.inputs = props; await Vue.nextTick(); },
+  async value => { root.level = value; await Vue.nextTick(); }, () => root.$destroy(),
+  async show => { root.visible = show; await Vue.nextTick(); });

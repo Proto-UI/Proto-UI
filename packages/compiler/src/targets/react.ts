@@ -29,13 +29,17 @@ export function emitReact(
   checkReactChildTopology(ir);
   for (const body of [ir, ...ir.components]) requireOwnedRootInput('React', body);
   const unit = new TsUnit(ir, reached, options.bindings, REACT, options.trustedHostTypes);
-  const programs = [ir, ...ir.components].map((body) => new TsProgram(
-    unit,
-    body,
-    lowered.facts.get(body.id)!,
-    lowered.behaviors.get(body.id),
-    lowered.reentry.get(body.id)
-  ));
+  const programs = [ir, ...ir.components].map(
+    (body) =>
+      new TsProgram(
+        unit,
+        body,
+        lowered.facts.get(body.id)!,
+        lowered.behaviors.get(body.id),
+        lowered.reentry.get(body.id),
+        lowered.observers.get(body.id)!
+      )
+  );
   const contexts = channels(unit);
   const hosts = new Map(
     programs.map((program) => [program, planHost(program, lowered.segments.get(program.ir.id))])

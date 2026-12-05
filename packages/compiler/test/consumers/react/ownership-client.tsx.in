@@ -1,0 +1,30 @@
+import { Activity, createRef, useInsertionEffect } from 'react';
+import { flushSync } from 'react-dom';
+import { createRoot } from 'react-dom/client';
+import { LEVEL, OwnershipButton, type OwnershipButtonHandle } from './OwnershipButton';
+import { app, listeners, mounted, type Inputs } from './ownership';
+
+const root = createRoot(app);
+const ref = createRef<OwnershipButtonHandle>();
+const level = LEVEL.createProvider(0);
+let inputs: Inputs = { active: true };
+let visible = true;
+let committed: (() => void) | undefined;
+function Owner({ props }: { props: Inputs }) {
+  useInsertionEffect(() => { committed?.(); }, [props]);
+  return <OwnershipButton ref={ref} {...props} {...listeners} />;
+}
+const render = () => flushSync(() => root.render(
+  <LEVEL.Provider value={level}>
+    <Activity mode={visible ? 'visible' : 'hidden'}><Owner props={inputs} /></Activity>
+  </LEVEL.Provider>
+));
+render();
+mounted(ref.current!, async props => {
+  inputs = props;
+  const published = new Promise<void>(resolve => { committed = resolve; });
+  render();
+  await published;
+  committed = undefined;
+}, value => flushSync(() => level.publish(value)), () => root.unmount(),
+  show => { visible = show; render(); });

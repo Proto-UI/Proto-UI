@@ -59,6 +59,7 @@ export interface StateHandle<Value> extends TypedHandle<'state', Value> {
 }
 
 export type ReadHandle<Value> = TypedHandle<'prop' | 'derived' | 'context' | 'state', Value>;
+type WatchedHandle = TypedHandle<'prop' | 'state' | 'derived', unknown>;
 
 export interface ContextKey<Value> extends TypedHandle<'context-key', Invariant<Value>> {}
 export declare function createContextKey<Value>(debugName: string): ContextKey<Value>;
@@ -128,7 +129,7 @@ type PropField = {
     | {
         readonly type: Kind;
         readonly optional: true;
-        readonly controlMode?: 'fixed-instance';
+        readonly controlMode?: 'fixed-instance' | 'dynamic';
         readonly default?: never;
       };
 }[keyof PropValues];
@@ -190,7 +191,11 @@ export interface ExposeDefinition {
     action: ActionHandle<Args, Outcome>
   ): void;
   event<Payload>(publicName: string): EventHandle<Payload>;
-  controlled<Value>(prop: PropHandle<Presence<Value>>, request: EventHandle<Value>): void;
+  controlled<Value>(
+    prop: PropHandle<Presence<Value>>,
+    request: EventHandle<Value>,
+    local?: StateHandle<Value>
+  ): void;
 }
 
 export interface PointerFacts {
@@ -243,6 +248,7 @@ export interface EventDefinition {
 }
 
 export interface LifecycleDefinition {
+  onUnmounted(action: ActionHandle<[], void>): void;
   onCreated<Args extends readonly unknown[], Outcome>(
     action: ActionHandle<Args, Outcome> & ([] extends Args ? unknown : never)
   ): void;
@@ -260,6 +266,10 @@ export interface Definition {
   readonly event: EventDefinition;
   readonly lifecycle: LifecycleDefinition;
   readonly context: ContextDefinition;
+  observe(
+    watched: WatchedHandle | readonly [WatchedHandle, ...WatchedHandle[]],
+    action: ActionHandle<[], void>
+  ): void;
   derive<Value>(name: string, compute: (read: ReadContext) => Value): DerivedHandle<Value>;
   action<Args extends readonly unknown[], Outcome>(
     name: string,

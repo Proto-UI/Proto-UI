@@ -26,7 +26,7 @@ const dependencies = {
 };
 
 /** Type-check the emitted module and its handwritten consumer together, then bundle the app. */
-export async function bundleInputConsumer(directory, host, ir, client, shared) {
+export async function bundleInputConsumer(directory, host, ir, client, shared, options) {
   const root = path.join(directory, host);
   const links = [
     ['@proto.ui/compiler', compiler],
@@ -40,7 +40,7 @@ export async function bundleInputConsumer(directory, host, ir, client, shared) {
     await mkdir(path.dirname(destination), { recursive: true });
     await symlink(source, destination, 'dir');
   }
-  await writeFile(path.join(root, `${ir.name}.ts`), emitters[host](ir));
+  await writeFile(path.join(root, `${ir.name}.ts`), emitters[host](ir, options));
   for (const file of [shared, `${host}/${client}`].filter(Boolean)) {
     await copyFile(
       new URL(`../consumers/${file}.in`, import.meta.url),

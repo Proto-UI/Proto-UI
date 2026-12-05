@@ -1,0 +1,15 @@
+import { createApp, h, KeepAlive, nextTick, ref, shallowRef } from 'vue';
+import { LEVEL, OwnershipButton, type OwnershipButtonHandle } from './OwnershipButton';
+import { app, listeners, mounted, type Inputs } from './ownership';
+
+const inputs = shallowRef<Inputs>({ active: true });
+const visible = ref(true);
+const level = ref(0);
+const owner = shallowRef<OwnershipButtonHandle | null>(null);
+const root = createApp({ setup: () => () => h(KeepAlive, null, () => visible.value
+  ? h(OwnershipButton, { ref: owner, ...inputs.value, ...listeners }) : null) });
+root.provide(LEVEL, () => level.value);
+root.mount(app);
+mounted(owner.value!, props => { inputs.value = props; return nextTick(); },
+  value => { level.value = value; return nextTick(); }, () => root.unmount(),
+  show => { visible.value = show; return nextTick(); });

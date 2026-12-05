@@ -146,7 +146,7 @@ macro_rules! object_only {
 }
 
 object_only!(Envelope, BodyLowering, BodyFacts, BehaviorFacts, ReentryFacts, BehaviorForm, SegmentResolution, ResolvedSegment, StructuredBody, Arm, Statement);
-object_only!(Source, DataField, Data, TagCase, RecordValue, Binding, InputFields, Controlled, Value, Instruction, Edge, MatchCase, End, Block, Behavior, Named, Field, View, ChildProp, Component, RootFields, Key, Consume, Provide, Extern, TaskDef);
+object_only!(Source, DataField, Data, TagCase, RecordValue, Binding, InputFields, Controlled, ChangeObserver, Value, Instruction, Edge, MatchCase, End, Block, Behavior, Named, Field, View, ChildProp, Component, RootFields, Key, Consume, Provide, Extern, TaskDef);
 
 // An externally tagged Serde unit variant normally also accepts {"tag":null}.
 // The IR spells types, phases, operators and element tags exclusively as strings.
@@ -244,7 +244,7 @@ pub struct Binding {
 
 #[derive(Clone, Copy, Deserialize)]
 #[serde(remote = "Self", rename_all = "kebab-case")]
-pub enum ControlMode { FixedInstance }
+pub enum ControlMode { FixedInstance, Dynamic }
 
 pub struct Input { pub binding: Binding, pub default: Option<Value>, pub control_mode: Option<ControlMode> }
 
@@ -378,7 +378,12 @@ pub struct Named {
 
 #[derive(Deserialize)]
 #[serde(remote = "Self", deny_unknown_fields)]
+pub struct ChangeObserver { pub watched: Vec<String>, #[serde(rename = "fn")] pub function: String, pub source: Source }
+
+#[derive(Deserialize)]
+#[serde(remote = "Self", deny_unknown_fields)]
 pub struct Controlled {
+    #[serde(default, deserialize_with = "present")] pub local: Option<String>,
     pub prop: String,
     pub signal: String,
     pub source: Source,
@@ -454,6 +459,8 @@ macro_rules! component_record {
             pub behaviors: Vec<Behavior>, pub projections: Vec<Named>, pub actions: Vec<Named>,
             pub consumes: Vec<Consume>, pub provides: Vec<Provide>, pub view: View,
             pub tasks: Vec<TaskDef>, pub created: Vec<String>,
+            #[serde(default, deserialize_with = "present")] pub unmounted: Option<Vec<String>>,
+            #[serde(default, deserialize_with = "present")] pub observers: Option<Vec<ChangeObserver>>,
         }
     };
 }
@@ -463,9 +470,9 @@ component_record!(RootFields { pub version: u32, pub types: Vec<Data>, pub keys:
 pub struct Unit { pub version: u32, pub types: Vec<Data>, pub keys: Vec<Key>, pub externs: Vec<Extern>, pub bodies: Vec<Component> }
 impl<'de> Deserialize<'de> for Unit {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let RootFields { version, types, keys, externs, components, id, name, prototype_name, source, props, fields, signals, controlled, behaviors, projections, actions, consumes, provides, tasks, created, view } = <RootFields as Deserialize>::deserialize(d)?;
+        let RootFields { version, types, keys, externs, components, id, name, prototype_name, source, props, fields, signals, controlled, behaviors, projections, actions, consumes, provides, tasks, created, unmounted, observers, view } = <RootFields as Deserialize>::deserialize(d)?;
         let mut bodies = Vec::with_capacity(components.len() + 1);
-        bodies.push(Component { id, name, prototype_name, source, props, fields, signals, controlled, behaviors, projections, actions, consumes, provides, tasks, created, view });
+        bodies.push(Component { id, name, prototype_name, source, props, fields, signals, controlled, behaviors, projections, actions, consumes, provides, tasks, created, unmounted, observers, view });
         bodies.extend(components);
         Ok(Self { version, types, keys, externs, bodies })
     }

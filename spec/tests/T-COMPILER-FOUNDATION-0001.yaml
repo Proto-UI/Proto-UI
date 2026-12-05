@@ -71,14 +71,14 @@ cases:
     title: Derive complete dependencies and recompute from working state
     covers: [C-COMPILER-FOUNDATION-0001-DEPENDENCIES, C-COMPILER-FOUNDATION-0001-TRANSACTIONS]
     expectation: >-
-      Props, state and Context changes update dependent output without explicit watch/update calls. Switching a conditional dependency cannot leave a stale value. Conservative dependencies may recompute additional pure expressions without additional effects. Immediately after a local state write, a derived read sees that write rather than a committed cache. A pure dependency cycle is diagnosed with the relevant bindings.
+      Props, state and Context changes update dependent output without explicit watch/update calls. Switching a conditional dependency cannot leave a stale value. Conservative dependencies may recompute additional pure expressions without additional effects. Immediately after a local state write, a derived read sees that write rather than a committed cache. A pure dependency cycle is diagnosed with the relevant bindings. An observer of two values written by one commit runs once after its published effects. Its action reads both new values. A failed segment, a same-value write and a structurally equal derived result produce no notification.
 
 
   - id: T-COMPILER-FOUNDATION-0001-CASE-CONTROLLED
     title: Separate a controlled-value request from its owner's accepted state
     covers: [C-COMPILER-FOUNDATION-0001-CONTROLLED, C-COMPILER-FOUNDATION-0001-PUBLIC]
     expectation: >-
-      With controlled selected=A, requesting B emits a request while the actual selected value remains A. A rejecting or delayed parent does not produce a committed-B success; a parent accepting C publishes C as actual input. The uncontrolled variant instead commits its own valid action update. Request, acceptance and visible state remain separately observable.
+      With controlled selected=A, requesting B emits a request while the actual selected value remains A. A rejecting or delayed parent does not produce a committed-B success; a parent accepting C publishes C as actual input. The uncontrolled variant instead commits its own valid action update. Request, acceptance and visible state remain separately observable. Fixed ownership rejects a presence flip. After a dynamic owner accepts C and withdraws its input, the next uncontrolled action starts from C.
 
 
   - id: T-COMPILER-FOUNDATION-0001-CASE-COMMIT
@@ -173,7 +173,7 @@ cases:
         C-COMPILER-FOUNDATION-0001-ASYNC,
       ]
     expectation: >-
-      Reordering children keyed A and B retains each child's state, captures and owned tasks. Removing A disposes that instance and prevents a late completion from writing to a newly created A. Hiding or temporarily detaching B does not become terminal disposal. Moving retained B updates logical Context and host bindings without duplicating initialization or resources.
+      Reordering children keyed A and B retains each child's state, captures and owned tasks. Removing A disposes that instance and prevents a late completion from writing to a newly created A. Hiding or temporarily detaching B does not become terminal disposal. Moving retained B updates logical Context and host bindings without duplicating initialization or resources. Ending an established view epoch clears its transient pressed state once while its owner is alive. Reattaching creates a fresh epoch, and late input to the retired view has no effect.
 
 
   - id: T-COMPILER-FOUNDATION-0001-CASE-HOST-API
@@ -332,6 +332,20 @@ implementations:
       - One analysis reports reached behaviors with their read, write and effect sets through callees. The TypeScript printers read it; the Rust generator still derives the same facts itself.
       - Segment resolution settles synchronous actions at compile time. It stages writes when failure or ordered operand preparation requires working copies, and places single effects or contiguous terminal groups after publication.
       - This entry covers these parts of CASE-NATIVE only. Host state, the size, allocation and update measurements and the handwritten baselines are not implemented, and no generated-consumer route is marked passing.
+  - id: web-change-and-ownership
+    kind: runtime-test
+    status: active
+    path: packages/compiler/test/ownership-hosts.node-test.mjs
+    required: false
+    consumesCases:
+      [
+        T-COMPILER-FOUNDATION-0001-CASE-REACTIVITY,
+        T-COMPILER-FOUNDATION-0001-CASE-CONTROLLED,
+        T-COMPILER-FOUNDATION-0001-CASE-REENTRY,
+        T-COMPILER-FOUNDATION-0001-CASE-KEYED-LIFETIME,
+      ]
+    notes:
+      - Four Web targets and the React reference lowering run the same authored change, request and view-epoch trace. A provider update changes a Context-derived record once and a structurally equal recomputation stays silent. An independent failing IR terminator exercises rollback.
   - id: react-host-state
     kind: runtime-test
     status: active
@@ -479,4 +493,7 @@ revisions:
   - version: 0.4.0
     change: revised
     summary: Register the Vue 3, Vue 2.6 and Web Components host-state trace tests as active routes for the same parts, and state what the three required target routes still lack.
+  - version: 0.4.0
+    change: revised
+    summary: Add committed observation, dynamic input withdrawal and mounted-epoch cleanup traces across the four Web targets.
 tags: [compiler, language, foundation, conformance, transaction, async, context]

@@ -23,6 +23,7 @@ import {
 import { printStructured, type Environment, type LocalBinding } from './behavior.ts';
 import { isData, needsSnapshot } from './data.ts';
 import type { TsProgram } from './program.ts';
+import { committedView, observePublication, observationsReadInputs } from './observers.ts';
 import { hasInputs } from './surface.ts';
 
 /** One field and the value a publication gives it. */
@@ -37,6 +38,7 @@ export interface FieldWrite {
  * those two operations are in its own terms.
  */
 export interface SegmentHost {
+  dispatch(fn: string): ts.Expression;
   /** The published value of a field. */
   field(id: string): ts.Expression;
   /** Publish a value to a field. The printed statements evaluate `value` once. */
@@ -60,7 +62,7 @@ export interface SegmentHost {
   /** This instance's scheduler for one reached task declaration. */
   taskGroup?(name: string): ts.Expression;
   /** A value the published inputs hold besides props: a consumed Context value. */
-  input?(binding: string): ts.Expression | undefined;
+  input?(binding: string, inputs?: ts.Expression): ts.Expression | undefined;
   /** Where the published inputs hold the props. */
   props?: ts.Expression;
 }
@@ -105,7 +107,17 @@ function publishAll(
   within: Names
 ): ts.Statement[] {
   const single = (write: FieldWrite) => publish(program, host, write.field, write.value, within);
-  return host.publish ? host.publish(writes, single, within) : writes.flatMap(single);
+  const publication = host.publish ? host.publish(writes, single, within) : writes.flatMap(single);
+  const view = committedView(program, host);
+  return observePublication(
+    program,
+    writes.map((w) => w.field),
+    view,
+    view,
+    publication,
+    host.dispatch,
+    within
+  );
 }
 
 function failedResult(reason: string, source: SourceSpan): ts.ReturnStatement {
@@ -125,7 +137,8 @@ export function printSegment(
   host: SegmentHost,
   lease: ts.Expression
 ): PrintedSegment {
-  const direct = program.reentry?.mayReenter.has(fn) === false;
+  const cleanup = program.ir.unmounted?.includes(fn);
+  const direct = !cleanup && program.reentry?.mayReenter.has(fn) === false;
   const action = program.functions.get(fn)!;
   const scope = program.names.scope();
   const names = new Map<string, LocalBinding>();
@@ -162,72 +175,81 @@ export function printSegment(
     fields.map((field) => ({ field, value: id(staged.get(field)!) }));
   let emits = false;
   body.push(
-    ...printStructured(program, environment, scope, names, segment, (item, value, within) => {
-      switch (item.kind) {
-        case 'publish':
-          return publishAll(
-            program,
-            host,
-            [{ field: item.target, value: value(item.value) }],
-            within
-          );
-        case 'stage':
-          return [
-            f.createExpressionStatement(
-              f.createAssignment(id(staged.get(item.target)!), value(item.value))
-            ),
-          ];
-        case 'commit':
-          return publishAll(program, host, working(item.fields), within);
-        case 'emit':
-          emits = true;
-          return host.emit(item.target, value(item.value));
-        case 'post-commit': {
-          const prepared: ts.Statement[] = [];
-          const capture = (operand: Value, source: typeof item.source, hint: string) => {
-            const name = within.take(hint);
-            const statement = constDecl(name, value(operand));
-            prepared.push(prepared.length ? atSource(statement, source) : statement);
-            return id(name);
-          };
-          const effects: ts.ArrowFunction[] = [];
-          for (const effect of item.effects) {
-            if (effect.kind === 'emit') {
-              if (!host.orderedSignal) throw new Error('The host does not print ordered signals.');
-              const payload = capture(effect.value, effect.source, 'payload');
-              effects.push(arrow([param('$inputs')], host.orderedSignal(effect.target, payload)));
-              continue;
+    ...printStructured(
+      program,
+      environment,
+      scope,
+      names,
+      segment,
+      (item, value, within) => {
+        switch (item.kind) {
+          case 'publish':
+            return publishAll(
+              program,
+              host,
+              [{ field: item.target, value: value(item.value) }],
+              within
+            );
+          case 'stage':
+            return [
+              f.createExpressionStatement(
+                f.createAssignment(id(staged.get(item.target)!), value(item.value))
+              ),
+            ];
+          case 'commit':
+            return publishAll(program, host, working(item.fields), within);
+          case 'emit':
+            emits = true;
+            return host.emit(item.target, value(item.value));
+          case 'post-commit': {
+            const prepared: ts.Statement[] = [];
+            const capture = (operand: Value, source: typeof item.source, hint: string) => {
+              const name = within.take(hint);
+              const statement = constDecl(name, value(operand));
+              prepared.push(prepared.length ? atSource(statement, source) : statement);
+              return id(name);
+            };
+            const effects: ts.ArrowFunction[] = [];
+            for (const effect of item.effects) {
+              if (effect.kind === 'emit') {
+                if (!host.orderedSignal)
+                  throw new Error('The host does not print ordered signals.');
+                const payload = capture(effect.value, effect.source, 'payload');
+                effects.push(arrow([param('$inputs')], host.orderedSignal(effect.target, payload)));
+                continue;
+              }
+              const name = program.taskKeys.get(effect.task);
+              if (name === undefined) continue;
+              if (!host.taskGroup) throw new Error('The host does not print task effects.');
+              const group = host.taskGroup(name);
+              const args: ts.Expression[] = [arrow([param('$effect')], call(id('$effect')))];
+              if (effect.kind === 'start') {
+                const task = program.functions.get(effect.task)!;
+                const captured = effect.args.map((arg) => capture(arg, effect.source, 'argument'));
+                args.push(
+                  arrow(
+                    [param('$view'), param('$task')],
+                    call(id(task.name), id('$view'), id('$task'), ...captured)
+                  ),
+                  program.use('observeNativeTask')
+                );
+              }
+              effects.push(arrow([], call(member(group, effect.kind), ...args)));
             }
-            const name = program.taskKeys.get(effect.task);
-            if (name === undefined) continue;
-            if (!host.taskGroup) throw new Error('The host does not print task effects.');
-            const group = host.taskGroup(name);
-            const args: ts.Expression[] = [arrow([param('$effect')], call(id('$effect')))];
-            if (effect.kind === 'start') {
-              const task = program.functions.get(effect.task)!;
-              const captured = effect.args.map((arg) => capture(arg, effect.source, 'argument'));
-              args.push(
-                arrow(
-                  [param('$view'), param('$task')],
-                  call(id(task.name), id('$view'), id('$task'), ...captured)
-                ),
-                program.use('observeNativeTask')
-              );
-            }
-            effects.push(arrow([], call(member(group, effect.kind), ...args)));
+            return [
+              ...prepared,
+              ...publishAll(program, host, working(item.fields), within),
+              f.createReturnStatement(
+                effects.length ? call(program.use('sendSignals'), lease, ...effects) : undefined
+              ),
+            ];
           }
-          return [
-            ...prepared,
-            ...publishAll(program, host, working(item.fields), within),
-            f.createReturnStatement(
-              effects.length ? call(program.use('sendSignals'), lease, ...effects) : undefined
-            ),
-          ];
+          default:
+            throw new Error(`A resolved segment holds no ${item.kind}.`);
         }
-        default:
-          throw new Error(`A resolved segment holds no ${item.kind}.`);
-      }
-    }, direct ? failedResult : undefined)
+      },
+      direct ? failedResult : undefined
+    )
   );
   // A reentrant caller can mutate its host argument as soon as the dispatch returns.
   // Retain the checked snapshot before the action is queued.
@@ -238,13 +260,27 @@ export function printSegment(
       needsSnapshot(binding.type) ? f.createAssignment(argument, checked) : checked
     );
   });
-  const readsInputs = action.inputs || emits;
+  const readsInputs =
+    action.inputs || emits || observationsReadInputs(program, action.writtenFields);
   const active = call(member(lease, 'active'));
   const entry: ts.Statement[] = [];
   if (checks.length) entry.push(f.createIfStatement(active, block(checks)));
   if (!direct) {
     const run = arrow(readsInputs ? [param('$inputs')] : [], block(body));
-    entry.push(f.createReturnStatement(call(program.use('dispatchAction'), lease, run)));
+    const dispatch = program.use('dispatchAction');
+    const scheduler = cleanup ? id(scope.take('dispatch')) : dispatch;
+    if (cleanup)
+      parameters.push(
+        f.createParameterDeclaration(
+          undefined,
+          undefined,
+          scheduler,
+          undefined,
+          undefined,
+          dispatch
+        )
+      );
+    entry.push(f.createReturnStatement(call(scheduler, lease, run)));
   } else {
     const disposed = f.createReturnStatement(program.use('disposed'));
     entry.push(f.createIfStatement(f.createLogicalNot(active), disposed));
@@ -254,10 +290,22 @@ export function printSegment(
     const defer = program.use('deferAction');
     entry.push(f.createIfStatement(defer, f.createReturnStatement(call(defer, lease, id('$run')))));
     const inputs = call(member(lease, 'read'));
-    if (!readsInputs && TARGETS[program.unit.host.target].framework.liveActionInputs && hasInputs(program))
+    if (
+      !readsInputs &&
+      TARGETS[program.unit.host.target].framework.liveActionInputs &&
+      hasInputs(program)
+    )
       entry.push(f.createExpressionStatement(inputs));
     const result = call(id('$run'), ...(readsInputs ? [inputs] : []));
-    entry.push(f.createReturnStatement(f.createBinaryExpression(result, ts.SyntaxKind.QuestionQuestionToken, program.use('committed'))));
+    entry.push(
+      f.createReturnStatement(
+        f.createBinaryExpression(
+          result,
+          ts.SyntaxKind.QuestionQuestionToken,
+          program.use('committed')
+        )
+      )
+    );
   }
   return { parameters, body: entry };
 }

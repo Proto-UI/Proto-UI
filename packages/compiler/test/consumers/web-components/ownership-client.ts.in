@@ -1,0 +1,18 @@
+import { ElementProvider } from '@proto.ui/compiler/support/elements';
+import { LEVEL, OwnershipButton } from './OwnershipButton';
+import { app, listeners, mounted } from './ownership';
+
+customElements.define('ownership-button', OwnershipButton);
+let level = 0;
+const provider = new ElementProvider(app, LEVEL, () => level);
+const owner = new OwnershipButton();
+owner.active = true;
+owner.addEventListener('request', event => listeners.onRequest(event.detail));
+owner.addEventListener('entry', event => listeners.onEntry(event.detail));
+owner.addEventListener('sample', event => listeners.onSample(event.detail));
+app.append(owner);
+mounted(owner, props => {
+  owner.fixed = props.fixed;
+  owner.active = props.active;
+  owner.disabled = props.disabled;
+}, value => { level = value; provider.publish(); }, () => owner.remove());

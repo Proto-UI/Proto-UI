@@ -227,9 +227,7 @@ export function finishAction<Inputs, Fields extends object>(
 
 // A host callback can dispatch into another instance in this JS execution domain.
 interface PendingAction {
-  readonly execute: () => ActionResult;
-  readonly resolve: (result: ActionResult) => void;
-  readonly reject: (reason: unknown) => void;
+  readonly execute: () => void;
   next?: PendingAction;
 }
 
@@ -238,9 +236,7 @@ export let deferAction: typeof dispatchAction | undefined;
 let first: PendingAction | undefined;
 let last: PendingAction | undefined;
 
-/** Run what queued behind the action that just finished. It is a function of its
- * own because the QML engine of Qt 6.12 leaves a `finally` block early once a
- * `try`/`catch` has run inside one that a `return` entered. */
+/** 独立排空重入队列，保证 Qt 6.12 QML 在 finally 中返回时也执行所有后续动作。 */
 function runQueued(): void {
   try {
     // Detach each completed job so a chain of reentries retains only pending work.
@@ -248,44 +244,61 @@ function runQueued(): void {
       const job: PendingAction = first;
       first = job.next;
       if (!first) last = undefined;
-      try {
-        job.resolve(job.execute());
-      } catch (error) {
-        job.reject(error);
-      }
+      job.execute();
     }
   } finally {
     deferAction = undefined;
   }
 }
 
+function executeAction<Inputs>(
+  lease: InputLease<Inputs>,
+  action: (inputs: Inputs) => ActionResult | void
+): ActionResult {
+  if (!lease.active()) return disposed;
+  try {
+    return action(lease.read()) ?? committed;
+  } catch (error) {
+    if (!(error instanceof ActionFailure)) throw error;
+    return { status: 'failed', reason: error.reason, source: error.source };
+  }
+}
+
+/** 宿主在这个检查点后立即释放实例和监听器。清理本身同步执行，其效果引起的动作仍进入现有队列。 */
+export function dispatchViewCleanup<Inputs>(
+  lease: InputLease<Inputs>,
+  action: (inputs: Inputs) => ActionResult | void
+): ActionDispatch {
+  return deferAction ? executeAction(lease, action) : dispatchAction(lease, action);
+}
+
 export function dispatchAction<Inputs>(
   lease: InputLease<Inputs>,
   action: (inputs: Inputs) => ActionResult | void
 ): ActionDispatch {
-  if (!lease.active()) return disposed;
-  function execute(): ActionResult {
-    if (!lease.active()) return disposed;
-    try {
-      return action(lease.read()) ?? committed;
-    } catch (error) {
-      if (!(error instanceof ActionFailure)) throw error;
-      return { status: 'failed', reason: error.reason, source: error.source };
-    }
-  }
   if (deferAction) {
-    // The public support module also type-checks in ES2022 React consumers.
-    const completion = new Promise<ActionResult>((resolve, reject) => {
-      const job: PendingAction = { execute, resolve, reject };
-      if (last) last.next = job;
-      else first = job;
-      last = job;
-    });
-    return { status: 'queued', completion };
+    if (!lease.active()) return disposed;
+    return {
+      status: 'queued',
+      completion: new Promise<ActionResult>((resolve, reject) => {
+        const job: PendingAction = {
+          execute() {
+            try {
+              resolve(executeAction(lease, action));
+            } catch (error) {
+              reject(error);
+            }
+          },
+        };
+        if (last) last.next = job;
+        else first = job;
+        last = job;
+      }),
+    };
   }
   deferAction = dispatchAction;
   try {
-    return execute();
+    return executeAction(lease, action);
   } finally {
     runQueued();
   }
@@ -336,4 +349,15 @@ export function observeNativeAction(outcome: ActionDispatch): void {
         });
       });
   }
+}
+
+/** 所有者可能在已排队的内部回调执行前释放。真实的动作和效果失败仍然交给宿主。 */
+export function observeCallback(outcome: ActionDispatch): void {
+  if (outcome.status === 'queued') {
+    void outcome.completion.then(observeCallback).catch((error: unknown) =>
+      queueMicrotask(() => {
+        throw error;
+      })
+    );
+  } else if (outcome.status !== 'disposed') observeNativeAction(outcome);
 }
