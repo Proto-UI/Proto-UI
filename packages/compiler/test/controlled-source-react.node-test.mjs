@@ -60,8 +60,8 @@ function assertActiveInputError(error, source) {
   assert.ok(error, 'the native host observed the invalid active input');
   assert.equal(error.typed, true);
   assert.equal(error.code, 'invalid-host-value');
-  assert.ok(error.origin.includes(`${source.file}:${source.start}-${source.end}`), error.origin);
-  assert.match(error.origin, /\bactive\b/);
+  // A shipped error names the component and its input, not a source position.
+  assert.equal(error.origin, 'ControlledToggle.active');
 }
 
 async function expectRejection(page, count, source) {

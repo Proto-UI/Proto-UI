@@ -201,10 +201,8 @@ test('authored Context owner and named reader compile into an external React DOM
         assert.equal(missing.code, 'missing-provider');
         assert.equal(missing.keyMatches, true);
         assert.equal(missing.debugName, 'level');
-        assert.ok(
-          missing.origin.includes(`${source.file}:${source.start}-${source.end}`),
-          missing.origin
-        );
+        // A shipped error names the consumer and its binding, not a source position.
+        assert.equal(missing.origin, 'LevelReader.level');
         assert.equal(acquisitions, 0);
         assert.equal(values, null);
         assert.equal(await page.locator('#app span').count(), 0);

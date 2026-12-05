@@ -55,8 +55,10 @@ test('minified component bytes include retained compiler support on all four Typ
       const baseline = before[name][target];
       t.diagnostic(`${name} ${target}: before=${baseline} checked=${checked} trusted=${trusted} B`);
       assert.ok(checked <= baseline, `${name}/${target}: checked=${checked}, baseline=${baseline}`);
+      // Trusted host types drop the input checks. Their labels are names now, not source
+      // positions, so each check is shorter and so is what dropping it saves.
       assert.ok(
-        trusted <= checked - 100,
+        trusted <= checked - 50,
         `${name}/${target}: trusted=${trusted}, checked=${checked}`
       );
       const directCounter =
