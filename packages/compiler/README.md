@@ -60,7 +60,7 @@ Calling an ordinary synchronous helper from an owned task shares the current tra
 
 TypeScript targets validate external inputs by default. When callers guarantee conformance to the emitted props types, pass `--trusted-host-types` or `{ trustedHostTypes: true }` to elide redundant boolean, number, text-literal, and callback checks while keeping Unicode validation, composite snapshots, and controlledness checks. Custom elements read inputs from JavaScript properties and still check unassigned required properties on first read.
 
-React output runs on React 18.3 and later by default. Such a module calls `supportEarlierReact()` as it loads, which installs what React DOM 18.3, 19.0 and 19.1 need to retire a hidden instance. Pass `--minimum-react 19.2` or `{ minimumReact: '19.2' }` when the app runs React 19.2 or later. The module then leaves that support out.
+React output runs on React 18.3 and later by default. It imports its retained-instance hooks from `@proto.ui/compiler/support/react/earlier`. Each of them adds what React DOM 18.3, 19.0 and 19.1 need on those releases and is React's own hook on later ones. Pass `--minimum-react 19.2` or `{ minimumReact: '19.2' }` when the app runs React 19.2 or later. The module then imports the plain hooks and leaves that support out.
 
 ## Native-source targets
 

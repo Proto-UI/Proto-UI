@@ -1,11 +1,7 @@
 import { useInsertionEffect, useState } from 'react';
 import { PublishedInputs, type InputLease } from '../actions.ts';
 
-type InputOwnerHook = <Inputs, Owner extends PublishedInputs<Inputs>>(
-  inputs: Inputs,
-  create: () => Owner
-) => Owner;
-
+/** React 19.2 and later. `support/react/earlier` adds what earlier releases need. */
 export function useCommittedInputs<Inputs, Owner extends PublishedInputs<Inputs>>(
   inputs: Inputs,
   create: () => Owner
@@ -18,17 +14,10 @@ export function useCommittedInputs<Inputs, Owner extends PublishedInputs<Inputs>
   return owner;
 }
 
-let useInputs: InputOwnerHook = useCommittedInputs;
-
-/** Called once by `supportEarlierReact`, before any component renders. */
-export function replaceInputOwner(hook: InputOwnerHook): void {
-  useInputs = hook;
-}
-
-function createInputs<Inputs>() {
+export function createInputs<Inputs>() {
   return new PublishedInputs<Inputs>();
 }
 
 export function usePublishedInputs<Inputs>(inputs: Inputs): InputLease<Inputs> {
-  return useInputs(inputs, createInputs<Inputs>);
+  return useCommittedInputs(inputs, createInputs<Inputs>);
 }

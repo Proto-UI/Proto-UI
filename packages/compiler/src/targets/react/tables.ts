@@ -76,7 +76,6 @@ const modules = {
     'usePublishedInputs',
     'useRequiredContext',
   ],
-  '@proto.ui/compiler/support/react/earlier': ['supportEarlierReact'],
   '@proto.ui/compiler/support/react/retained': [
     'useRetainedHandle',
     'useRetainedInputs',
@@ -123,6 +122,7 @@ const hostLocals = [
   '$effect',
 ];
 
+/** The React 19.2 and later host. Its support uses React's own hooks alone. */
 export const REACT: TsHost = {
   target: 'react',
   label: 'React',
@@ -130,6 +130,31 @@ export const REACT: TsHost = {
   locals: hostLocals,
   reservedProps: ['key', 'ref', '__self', '__source', '__proto__'],
   signalListenerProps: true,
+};
+
+/** Support whose form depends on the React release that loads. */
+const VERSIONED = new Set([
+  'usePublishedInputs',
+  'useProvidedContext',
+  'useRetainedInputs',
+  'useRetainedHandle',
+  'useRetainedView',
+  'useTaskLifetime',
+]);
+
+/** The host for the whole supported range, from React 18.3. The versioned names
+ * come from `support/react/earlier`, which picks each form as it loads. */
+export const REACT_FROM_18_3: TsHost = {
+  ...REACT,
+  modules: {
+    ...Object.fromEntries(
+      Object.entries(modules).map(([module, names]) => [
+        module,
+        names.filter((name) => !VERSIONED.has(name)),
+      ])
+    ),
+    '@proto.ui/compiler/support/react/earlier': [...VERSIONED],
+  },
 };
 
 /** One nominal React context per Context key the unit uses. */

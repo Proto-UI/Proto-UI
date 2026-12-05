@@ -1,14 +1,15 @@
 /**
- * What React 18.3, 19.0 and 19.1 need beyond React's own hooks. A component built
- * for the whole supported range calls `supportEarlierReact` once where its module
- * loads. A build for React 19.2 or later does not import this module.
+ * The version-dependent React support for the whole supported range, from React
+ * 18.3. React DOM 18.3, 19.0 and 19.1 can skip insertion cleanup when they delete
+ * an already hidden Suspense tree (react/react#30954), so a retained instance
+ * needs more than React's own hooks there. Each export picks its form once, as
+ * the module loads. A build for React 19.2 or later imports the plain forms from
+ * `support/react/retained` and the support index instead, and leaves this out.
  */
 import {
   Fragment,
   createElement,
   useEffect,
-  useImperativeHandle,
-  useInsertionEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -18,8 +19,20 @@ import {
 } from 'react';
 import { createPortal, version as rendererVersion } from 'react-dom';
 import { PublishedInputs, type InputLease } from '../actions.ts';
-import { replaceInputOwner, useCommittedInputs } from './lifetime.ts';
-import { replaceRetainedHooks } from './retained.ts';
+import { useProvidedContext as provideContext } from './context.ts';
+import {
+  createInputs,
+  useCommittedInputs,
+  usePublishedInputs as useCurrentInputs,
+} from './lifetime.ts';
+import {
+  useRetainedHandle as useCurrentHandle,
+  useRetainedView as useCurrentView,
+  useTaskLifetime as useCurrentTaskLifetime,
+} from './retained.ts';
+
+const earlierReact = /^(?:18\.|19\.[01]\.)/.test(version);
+const earlierDOM = /^(?:18\.3|19\.[01])\./.test(rendererVersion);
 
 function useEarlierReactInputs<Inputs, Owner extends PublishedInputs<Inputs>>(
   inputs: Inputs,
@@ -27,14 +40,22 @@ function useEarlierReactInputs<Inputs, Owner extends PublishedInputs<Inputs>>(
 ): Owner {
   const owner = useCommittedInputs(inputs, create);
   // Earlier React DOM releases skip insertion cleanup when deleting an already
-  // hidden Suspense tree (react/react#30954). Its passive cleanup still runs.
-  // StrictMode replays that cleanup and then reconnects the same logical owner.
+  // hidden Suspense tree. Its passive cleanup still runs. StrictMode replays
+  // that cleanup and then reconnects the same logical owner.
   useEffect(() => () => owner.release(), [owner]);
   useLayoutEffect(() => {
     if (!owner.active()) owner.publish(inputs);
   }, [owner, inputs]);
   return owner;
 }
+
+export const usePublishedInputs: typeof useCurrentInputs = earlierReact
+  ? (inputs) => useEarlierReactInputs(inputs, createInputs)
+  : useCurrentInputs;
+
+export const useProvidedContext: typeof provideContext = earlierReact
+  ? (key, value, read) => provideContext(key, value, read, usePublishedInputs(read))
+  : provideContext;
 
 // Older React DOM still removes each portal's host children in the mutation
 // phase, independently of the visible subtree's physical location.
@@ -124,33 +145,34 @@ function useEarlierView<Inputs>(
   return { ready, view: portal ? createElement(Fragment, null, view, portal) : view };
 }
 
-/** Make the support hooks follow the React and React DOM releases that load.
- * Each module built for the whole range calls it as it loads, before any
- * component renders, and a repeated call installs the same hooks again. */
-export function supportEarlierReact(): void {
-  if (/^(?:18\.|19\.[01]\.)/.test(version)) replaceInputOwner(useEarlierReactInputs);
-  if (/^(?:18\.3|19\.[01])\./.test(rendererVersion))
-    replaceRetainedHooks(
-      (inputs) => useEarlierReactInputs(inputs, createEarlierInputs),
-      (owner, ref, make, deps, view, tasks = false) => {
-        const retained = useEarlierView(owner, tasks || ref != null, view);
-        useImperativeHandle(retained.ready ? ref : null, make, deps);
-        return retained.view;
-      },
-      (owner, view) => useEarlierView(owner, true, view).view,
-      (dispose) => {
-        const epoch = useRef(0);
-        useInsertionEffect(() => dispose, [dispose]);
-        useEffect(() => {
-          const current = ++epoch.current;
-          // Older DOM renderers can omit hidden-tree insertion cleanup. A replay
-          // in development reconnects the same lifetime before this microtask.
-          return () => {
-            queueMicrotask(() => {
-              if (epoch.current === current) dispose();
-            });
-          };
-        }, [dispose]);
-      }
-    );
-}
+export const useRetainedInputs: typeof useCurrentInputs = earlierDOM
+  ? (inputs) => useEarlierReactInputs(inputs, createEarlierInputs)
+  : usePublishedInputs;
+
+export const useRetainedHandle: typeof useCurrentHandle = earlierDOM
+  ? (owner, ref, make, deps, view, tasks = false) => {
+      const retained = useEarlierView(owner, tasks || ref != null, view);
+      return useCurrentHandle(owner, retained.ready ? ref : null, make, deps, retained.view);
+    }
+  : useCurrentHandle;
+
+export const useRetainedView: typeof useCurrentView = earlierDOM
+  ? (owner, view) => useEarlierView(owner, true, view).view
+  : useCurrentView;
+
+export const useTaskLifetime: typeof useCurrentTaskLifetime = earlierDOM
+  ? (dispose) => {
+      const epoch = useRef(0);
+      useCurrentTaskLifetime(dispose);
+      useEffect(() => {
+        const current = ++epoch.current;
+        // Older DOM renderers can omit hidden-tree insertion cleanup. A replay
+        // in development reconnects the same lifetime before this microtask.
+        return () => {
+          queueMicrotask(() => {
+            if (epoch.current === current) dispose();
+          });
+        };
+      }, [dispose]);
+    }
+  : useCurrentTaskLifetime;

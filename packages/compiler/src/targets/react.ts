@@ -11,8 +11,7 @@ import { requireOwnedRootInput } from './typescript/events.ts';
 import { TsProgram } from './typescript/program.ts';
 import { fieldStorage, inputReader, publicSurface } from './react/surface.ts';
 import { TsUnit } from './typescript/unit.ts';
-import { call, f } from './typescript/ast.ts';
-import { REACT, channels } from './react/tables.ts';
+import { REACT, REACT_FROM_18_3, channels } from './react/tables.ts';
 
 /** Print an ordinary TypeScript React module from checked component and behavior IR. */
 export function emitReact(
@@ -25,7 +24,6 @@ export function emitReact(
     readonly minimumReact?: string;
   } = {}
 ): string {
-  const earlier = supportsEarlierReact(options.minimumReact);
   const lowered = lower(authored, TARGETS.react, {
     reference: options.reference,
     forms: ['structured-bodies', 'inline-expressions', 'resolved-segments'],
@@ -33,7 +31,8 @@ export function emitReact(
   const { ir, reached } = lowered;
   checkReactChildTopology(ir);
   for (const body of [ir, ...ir.components]) requireOwnedRootInput('React', body, ir);
-  const unit = new TsUnit(ir, reached, options.bindings, REACT, options.trustedHostTypes);
+  const host = supportsEarlierReact(options.minimumReact) ? REACT_FROM_18_3 : REACT;
+  const unit = new TsUnit(ir, reached, options.bindings, host, options.trustedHostTypes);
   const programs = [ir, ...ir.components].map(
     (body) =>
       new TsProgram(
@@ -82,24 +81,8 @@ export function emitReact(
       ...component(program),
     ];
   });
-  // React DOM releases before 19.2 need more than React's own hooks to retire an
-  // instance. The module installs that support once, before any component renders.
-  const install =
-    earlier && VERSIONED.some((name) => unit.uses(name))
-      ? [f.createExpressionStatement(call(unit.use('supportEarlierReact')))]
-      : [];
-  return unit.print([...install, ...contexts, ...declarations]);
+  return unit.print([...contexts, ...declarations]);
 }
-
-/** The support hooks whose behavior differs before React 19.2. */
-const VERSIONED = [
-  'usePublishedInputs',
-  'useProvidedContext',
-  'useRetainedInputs',
-  'useRetainedHandle',
-  'useRetainedView',
-  'useTaskLifetime',
-];
 
 function supportsEarlierReact(minimum: string | undefined): boolean {
   if (minimum === undefined) return true;
