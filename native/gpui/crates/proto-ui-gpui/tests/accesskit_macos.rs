@@ -312,7 +312,7 @@ mod macos {
         ]
     }
 
-    // --- NSAccessibility, as a screen reader asks it ------------------------
+    // NSAccessibility queries matching screen-reader traversal.
 
     /// GPUI's actual drawing view; its measured rect determines image ROIs.
     fn native_view(window: &gpui::Window) -> *mut AnyObject {
@@ -414,7 +414,7 @@ mod macos {
         }
     }
 
-    // --- The run --------------------------------------------------------------
+    // Test harness state.
 
     struct Run {
         window: WindowHandle<ProtoHostView>,

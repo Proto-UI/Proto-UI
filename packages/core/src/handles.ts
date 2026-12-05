@@ -37,7 +37,7 @@ import type { AnatomyClaimDecl, AnatomyFamily, AnatomyOrderView, AnatomyPartView
 import { State, StateDefAPI, type BorrowedStateHandle, type OwnedStateHandle } from './state';
 import type { Unsubscribe } from './state';
 
-// 统一错误上下文，方便在 runtime 做 phase guard 时给出可诊断信息
+// Shared error context for runtime phase guards.
 
 export interface GuardInfo {
   prototypeName: string;
@@ -360,8 +360,7 @@ export type ContextOnChangeOptional<P extends PropsBaseType, T extends JsonObjec
   prev: T | null
 ) => void;
 
-// render-time 句柄：构造模板 + 只读读取视图（read）
-// 注意：这里不叫 run，避免和 callback-time 的 run 混淆
+// Render-time handle combining template builders with readonly state reads.
 export interface RenderReadHandle<Props extends PropsBaseType> {
   props: RunHandle<Props>['props'];
   context: Pick<RunHandle<Props>['context'], 'read' | 'tryRead'>;
@@ -381,7 +380,7 @@ export interface RendererHandle<Props extends PropsBaseType> {
   paintReservation(target: MaterialPaintReservation, children: TemplateChildrenInput): TemplateNode;
   r: ReservedFactories;
   svg: SvgFactories;
-  read: RenderReadHandle<Props>; // render 阶段可用的 readonly 快照视图
+  read: RenderReadHandle<Props>;
 }
 
 export interface ReservedFactories {

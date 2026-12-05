@@ -70,8 +70,8 @@ export type StateDefineSpec =
   | NumberDiscreteStateDefineSpec
   | NumberListStateDefineSpec;
 
-// define spec 不带 kind（因为 kind 由 def.state.xxx 决定）
-export type BoolStateDefineSpec = {}; // bool 无参数
+// Define specs omit kind because def.state.<kind>() determines it.
+export type BoolStateDefineSpec = {};
 
 export type EnumStateDefineSpec<O extends readonly string[]> = {
   options: O;
@@ -96,7 +96,6 @@ export type NumberDiscreteStateDefineSpec = {
 
 export type NumberListStateDefineSpec = {};
 
-// 给 module/kernel 用的 normalize 工具（types 层也可以只给类型，不给函数）
 export type NormalizeStateSpec =
   | { kind: 'number.list' }
   | { kind: 'bool' }

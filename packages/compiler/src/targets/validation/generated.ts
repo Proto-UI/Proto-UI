@@ -734,7 +734,7 @@ class BodyVerifier {
               component: body.id,
               source: element.source,
               message:
-                'A nested raw button has no press connection in current source authoring (producer/component.ts wires def.event.on press.commit only to a root button, even though IR v5 ElementView.activate supports nested elements), and parent subscription to a ChildView public event is not yet defined in IR v5. This is a compiler-missing capability, not an author error.',
+                'A nested raw button has no press connection in current source authoring (def.event.on press.commit currently attaches only to a root button), and parent subscription to a ChildView public event is not yet supported. This is a compiler-missing capability, not an author error.',
               witness: ['nested button has no activation connection'],
             }
       );

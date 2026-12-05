@@ -584,7 +584,7 @@ export function AdaptToWebComponent<TProto extends Prototype<any, any>>(
       this._releaseOwnerResources = releaseOwnerResources;
       this._invokeUnmounted = () => owner.dispose();
       // Retain acquired owner cleanup before marker/source publication can
-      // reenter or fail; Finf's guarded retirement still owns reconnects.
+      // reenter or fail; guarded retirement still owns reconnects.
       markProtoInstance(this, proto as Prototype<any>, instanceToken);
       const transferNativeLinkChildren = () => {
         if (!nativeLinkTarget || shadow) return;
