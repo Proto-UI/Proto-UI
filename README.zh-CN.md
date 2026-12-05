@@ -6,7 +6,7 @@ Proto UI 的“原型（Prototype）”描述组件的身份与交互语义，Ad
 
 中文 | [English](README.md)
 
-> **当前状态：** Proto UI 是一个 v0 项目。稳定版上手流程使用 npm `latest`（当前为 `0.2.0`）。候选版 `0.3.0-rc.1` 已发布到 npm `next`。0.3 release line 的发布不等于 v1 兼容性承诺；用于生产环境前，请先评估当前边界。
+> **当前状态：** Proto UI 是一个 v0 项目。稳定版上手流程使用 npm `latest`（当前为 `0.3.0`，见 [V-PROTO-UI-0012](spec/versions/V-PROTO-UI-0012.yaml)）。0.3 release line 的发布不等于 v1 兼容性承诺；用于生产环境前，请先评估当前边界。
 
 ## 核心思路
 
@@ -26,7 +26,7 @@ Prototype 负责可移植行为和语义身份，Adapter 负责将它翻译到�
 Prototype protocol -> Compiler -> Host component code
 ```
 
-`0.3.0-rc.1` 的接入路线基于 Adapter。旧的私有编译器已经退役。0.4 编译器生成的 Badge、Toggle 和 Tabs 用例已在 React 和 GPUI 宿主中运行。Vue 2、Vue 3 和 Web Components 的后端已部分实现，可生成同步 action segment。
+`0.3.0` 的接入路线基于 Adapter。旧的私有编译器已经退役。0.4 编译器重建工作在 `packages/compiler/` 下推进，覆盖 React、Vue 3、Vue 2、Web Components 与 GPUI 宿主。
 
 ## 快速上手
 
@@ -40,7 +40,7 @@ npx @proto.ui/cli@latest add react shadcn-button
 
 请在已有应用项目中执行 `init` 和 `add`。CLI 会创建本地 `proto-ui/` workspace，安装版本完全一致的官方 package，生成样式预设和宿主专用的 component facade。
 
-完整的生成路径、样式引入、带类型组件使用、多宿主方式和当前限制见[快速开始](https://proto-ui.com/zh-cn/start-here/quick-start/)。要体验预发行版，请参阅 [0.3.0-rc.1 试用指南](apps/www/src/content/docs/zh-cn/start-here/try-release-candidate.md)。
+完整的生成路径、样式引入、带类型组件使用、多宿主方式和当前限制见[快速开始](https://proto-ui.com/zh-cn/start-here/quick-start/)。已发布的包范围与发行证据见 [0.3.0 发行说明](internal/releases/0.3.0/release-notes.zh-CN.md)。
 
 ## 已发布的稳定版基线
 
@@ -85,7 +85,7 @@ Proto UI 以 [`spec/**`](spec/) 下的版本化实体作为机器治理的真理
 - [`packages/core/`](packages/core/)：核心协议语法与基础原语。
 - [`packages/runtime/`](packages/runtime/)：Adapter 阶段的 runtime 与编排。
 - [`packages/modules/`](packages/modules/)：可复用语义 Module。
-- [`packages/adapters/`](packages/adapters/)：React、Vue 3、Vue 2、Web Component 及共享 Adapter 实现。Vue 2 属于 0.3 发行线（`0.3.0-rc.1` 及后续版本）。
+- [`packages/adapters/`](packages/adapters/)：React、Vue 3、Vue 2、Web Component 及共享 Adapter 实现。
 - [`packages/prototypes/`](packages/prototypes/)：Base、Shadcn、Brutalist 与 Lucide library，以及单独标记的实验家族。
 - [`packages/compiler/`](packages/compiler/README.md)：私有编译器可用性边界；新合同与工作顺序见 [`internal/compiler/`](internal/compiler/README.md)。
 - [`packages/cli/`](packages/cli/)：项目初始化、facade 生成与样式工具。
@@ -114,7 +114,7 @@ corepack pnpm@10.32.1 test
 
 仓库开发遵循 [0.3 交付计划](internal/governance/release-0.3-plan.md)和[保留原始来源的交付清单](internal/governance/release-0.3-list.md)。承诺家族为 Base、Shadcn、Brutalist 与 Lucide，以及交付它们所需的官网、CLI 和共享实现。其他家族保持 WIP / Experimental；日期、依赖和验收边界以该计划为准。
 
-当前工作区在 [draft `V-PROTO-UI-0012`](spec/versions/V-PROTO-UI-0012.yaml) 下准备 `0.3.0` 与 `0.3.0-rc.1` 候选；这不证明最终 0.3.0 稳定版已发布。私有 Compiler 和原生宿主开发分别记录各自的实现范围与证据边界。
+稳定版 `0.3.0` 已在 [active `V-PROTO-UI-0012`](spec/versions/V-PROTO-UI-0012.yaml) 下发布，全部 47 个公开包已上线 npm `latest`。编译器重建与原生宿主开发在各自记录的 0.4 范围和证据边界下继续推进。
 
 [`internal/records/**`](internal/records/) 下的相关日期记录解释工程历史与未完成工作。发行承诺来自受治理的计划，稳定保证来自适用的 spec 实体与发布证据。
 

@@ -1,7 +1,7 @@
 id: V-PROTO-UI-0012
 type: version
 title: Proto UI 0.3.0
-status: draft
+status: active
 since: 0.3.0
 summary: First stable release on the 0.3 line, promoting the reviewed Base, Shadcn, Brutalist and Lucide prototype surface together with the website and CLI surfaces, and deferring the remaining UI library families to the 0.4 line.
 statement:
@@ -14,6 +14,9 @@ release:
   npmDistTag: latest
   packageVersionPolicy: exact
   packageScope: public-@proto.ui
+  publishedAt: 2026-12-05T20:25:09Z
+  commit: 1e3ecdd47db0b89d537ed794c5e6ea24ba7cf976
+  specSnapshotDigest: sha256:30b26d9e772eaf0f6d1e21a46aae7578331096373960b39dbb428602e2b36292
 dependsOn:
   decisions:
     - D-GLOBAL-RELEASE-VERSION-0001
@@ -68,3 +71,6 @@ revisions:
   - version: 0.3.0
     change: updated
     summary: Prepared the draft stable candidate after V-PROTO-UI-0015 published 0.3.0-rc.2 on npm next. All 47 public package identities passed the registry readiness check for the planned latest release.
+  - version: 0.3.0
+    change: updated
+    summary: Activated after publishing all 47 public packages at 0.3.0 on npm latest, tagging v0.3.0 on 1e3ecdd4, and verifying the GitHub Release and immutable spec snapshot.
