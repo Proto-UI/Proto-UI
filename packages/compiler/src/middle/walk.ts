@@ -10,7 +10,7 @@ import type {
   Value,
 } from '../targets/component-ir.ts';
 import { inputPredicates, ownerActions, watchedValues } from '../targets/component-ir.ts';
-import { viewBindings } from '../targets/view.ts';
+import { componentViewBindings } from '../targets/view.ts';
 
 /** The semantic IR is JSON data. Passes share these traversals instead of each
  * backend carrying its own copy. */
@@ -316,7 +316,7 @@ export function visitBehaviorValues(fn: Behavior, visit: (value: Value) => void)
 export function segmentEntries(body: ComponentBody): Set<string> {
   return new Set([
     ...body.actions.map((action) => action.fn),
-    ...viewBindings(body.view)
+    ...componentViewBindings(body)
       .filter((binding) => binding.role === 'activate')
       .map((binding) => binding.fn),
     ...ownerActions(body),
@@ -328,7 +328,7 @@ export function segmentEntries(body: ComponentBody): Set<string> {
 export function reachedBehaviors(body: ComponentBody): Set<string> {
   const byId = new Map(body.behaviors.map((fn) => [fn.binding.id, fn]));
   const reached = new Set<string>([
-    ...viewBindings(body.view).map((binding) => binding.fn),
+    ...componentViewBindings(body).map((binding) => binding.fn),
     ...body.fields.map((field) => field.init),
     ...body.projections.map((item) => item.fn),
     ...body.actions.map((item) => item.fn),

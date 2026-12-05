@@ -367,6 +367,29 @@ impl<'a> Checked<'a> {
             checked.actions.insert(f);
         }
         let mut missing = None;
+        if let Some(connections) = &ir.connections {
+            if connections.is_empty() { return Err(error(&ir.source, "omit empty connections")); }
+            for connection in connections {
+                let at = &connection.source;
+                source(at)?;
+                if connection.scope.as_deref().is_some_and(|scope| scope != "global" || connection.event.starts_with("press.")) {
+                    return Err(error(at, "global scope requires a key or pointer event"));
+                }
+                let entry = checked.endpoint(&connection.function, Phase::Action, Some(Type::Unit), false, at)?;
+                let mut entries = vec![entry];
+                if let Some(response) = &connection.response {
+                    if response.kind != "prevent-default" { return Err(error(at, "unknown input response")); }
+                    entries.push(checked.endpoint(&response.when, Phase::Pure, Some(Type::Bool), false, at)?);
+                }
+                for entry in entries {
+                    let params = &ir.behaviors[entry].params;
+                    if params.len() > 1 || params.first().is_some_and(|p| Some(p.ty) != connection.payload) {
+                        return Err(error(at, "input entry requires its declared facts record"));
+                    }
+                }
+                missing.get_or_insert((connection.function.as_str(), at, connection.event.as_str()));
+            }
+        }
         if let Some(cleanups) = &ir.unmounted {
             if cleanups.is_empty() { return Err(error(&ir.source, "omit empty unmounted")); }
             for id in cleanups {
@@ -387,6 +410,7 @@ impl<'a> Checked<'a> {
         if let Some(p) = ir.props.iter().find(|p| matches!(p.control_mode, Some(ControlMode::Dynamic))) {
             missing = Some((p.binding.id.as_str(), &p.binding.source, "dynamic controlled input"));
         }
+        missing = checked.check_traits()?.or(missing);
         if let Some((binding, at, capability)) = missing {
             return Err(serde_json::json!({ "code": "host-lowering", "category": "backend-missing", "bindings": [&ir.id, binding],
                 "source": { "file": at.file, "start": at.start, "end": at.end },
@@ -406,6 +430,78 @@ impl<'a> Checked<'a> {
             }
         }
         Ok(checked)
+    }
+
+    fn check_traits(&self) -> Result<Option<(&'a str, &'a Source, &'a str)>> {
+        let ir = self.ir;
+        let mut missing = None;
+        if let Some(traits) = &ir.traits {
+            if let Some(f) = &traits.focus {
+                let at = &f.source;
+                source(at)?;
+                if f.focused == f.focus_visible { return Err(error(at, "focus facts require distinct states")); }
+                let publish = self.endpoint(&f.publish, Phase::Action, Some(Type::Unit), false, at)?;
+                let action = &ir.behaviors[publish];
+                if action.params.len() != 2 || action.params.iter().any(|p| p.ty != Type::Bool) { return Err(error(at, "focus publication takes two bools")); }
+                let facts = [&f.focused, &f.focus_visible];
+                for (n, id) in facts.iter().enumerate() {
+                    let Place::Field(i) = lookup(&self.places, id, at, "focus state")? else { return Err(error(at, "focus facts require instance state")); };
+                    let field = &ir.fields[i];
+                    if field.kind != FieldKind::State { return Err(error(at, "focus facts require owned state")); }
+                    expect(field.binding.ty, Type::Bool, at, "focus state")?;
+                    if ir.controlled.iter().flatten().any(|pair| pair.local.as_ref() == Some(*id)) { return Err(error(at, "a focus fact cannot also be controlled")); }
+                    if action.blocks.len() != 1 || action.blocks[0].instructions.len() != 2 || !matches!(action.blocks[0].end, End::Return { value: None, .. }) ||
+                        !matches!(&action.blocks[0].instructions[n], Instruction::Write { target, value: Value::Local { id: param }, .. } if target == *id && param == &action.params[n].id) {
+                        return Err(error(at, "focus publication must store both observed facts together"));
+                    }
+                }
+                if ir.actions.iter().any(|entry| entry.function == f.publish) { return Err(error(at, "focus publication is private")); }
+                for other in ir.behaviors.iter().filter(|other| other.binding.id != f.publish) {
+                    for op in other.blocks.iter().flat_map(|block| &block.instructions) {
+                        match op {
+                            Instruction::Write { target, source, .. } if facts.contains(&target) => return Err(error(source, "only host observation may write focus facts")),
+                            Instruction::Invoke { function, source, .. } if function == &f.publish => return Err(error(source, "focus publication is private")),
+                            _ => (),
+                        }
+                    }
+                }
+                if let Some(id) = &f.disabled { self.endpoint(id, Phase::Pure, Some(Type::Bool), true, at)?; }
+                if let Some(command) = &f.command {
+                    if command.is_empty() || ir.actions.iter().chain(&ir.projections).any(|p| &p.name == command) { return Err(error(at, "invalid public focus command")); }
+                }
+                missing = Some((f.publish.as_str(), at, "focus observation and requests"));
+            }
+            if let Some(a) = &traits.accessible {
+                let at = &a.source;
+                source(at)?;
+                if a.role.as_ref().is_some_and(String::is_empty) { return Err(error(at, "empty accessibility role")); }
+                for (id, ty) in [(&a.name, Type::Text), (&a.disabled, Type::Bool), (&a.pressed, Type::Bool)] {
+                    if let Some(id) = id { self.endpoint(id, Phase::Pure, Some(ty), true, at)?; }
+                }
+                if let Some(id) = &a.activate { self.endpoint(id, Phase::Action, Some(Type::Unit), true, at)?; }
+                missing.get_or_insert(("asAccessible", at, "accessibility projection"));
+            }
+            if let Some(t) = &traits.trigger { source(&t.source)?; missing.get_or_insert(("asTrigger", &t.source, "trigger group")); }
+            if let Some(label) = &traits.control_label {
+                let at = match label {
+                    ControlLabelTrait::Label { source: at, .. } => at,
+                    ControlLabelTrait::Target { source: at, activate } => { self.endpoint(activate, Phase::Action, Some(Type::Unit), true, at)?; at }
+                };
+                source(at)?;
+                missing.get_or_insert(("asControlLabel", at, "control label association"));
+            }
+            if missing.is_none() { return Err(error(&ir.source, "omit empty traits")); }
+        }
+        if let Some(rules) = &ir.rules {
+            if rules.is_empty() { return Err(error(&ir.source, "omit empty rules")); }
+            for rule in rules {
+                source(&rule.source)?;
+                self.endpoint(&rule.when, Phase::Pure, Some(Type::Bool), true, &rule.source)?;
+                self.endpoint(&rule.style, Phase::Pure, Some(Type::Tokens), true, &rule.source)?;
+                missing.get_or_insert((&rule.when, &rule.source, "ordered style rules"));
+            }
+        }
+        Ok(missing)
     }
 
     pub fn field(&self, id: &str) -> usize {

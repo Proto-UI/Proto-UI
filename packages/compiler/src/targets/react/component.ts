@@ -23,6 +23,16 @@ import {
 import { hasEffects, invoke, type Environment } from '../typescript/behavior.ts';
 import { fieldsAndProps } from '../typescript/block-behavior.ts';
 import { needsSnapshot } from '../typescript/data.ts';
+import {
+  focusMethod,
+  localTrait,
+  needsInputView,
+  passesTrigger,
+  rootAttributes,
+  styleTokens,
+  traitLocals,
+  TRIGGER_PARENT,
+} from '../typescript/traits.ts';
 import { inputView } from '../typescript/events.ts';
 import {
   inputPublication,
@@ -278,7 +288,7 @@ function taskState(program: TsProgram): ts.Statement[] {
 }
 
 function retainedView(program: TsProgram, view: ts.Expression): ts.Statement[] {
-  const members: ts.ObjectLiteralElementLike[] = [];
+  const members: ts.ObjectLiteralElementLike[] = focusMethod(program);
   const dependencies = [id('$owner')];
   let readsFields = false;
   let readsTasks = false;
@@ -369,14 +379,17 @@ export function output(
 ): ts.Expression {
   const attributes: ts.PropertyAssignment[] = [];
   if (view.tag === 'button') attributes.push(property('type', str('button')));
-  if (view.style !== undefined) {
-    const tokens = invoke(program.functions.get(view.style)!, [], env);
+  for (const [name, value] of rootAttributes(program, view, env))
+    attributes.push(property(name === 'tabindex' ? 'tabIndex' : name, value));
+  const tokens = styleTokens(program, view, env);
+  if (tokens) {
     attributes.push(property('className', call(member(tokens, 'join'), str(' '))));
   }
   if (view.disabled !== undefined)
     attributes.push(property('disabled', invoke(program.functions.get(view.disabled)!, [], env)));
-  if (view.activate !== undefined) attributes.push(property('onClick', click(view)));
-  if (view === program.ir.view && (program.ir.connections?.length || program.ir.unmounted?.length))
+  if (view.activate !== undefined && (view !== program.ir.view || !program.ir.traits?.trigger))
+    attributes.push(property('onClick', click(view)));
+  if (view === program.ir.view && needsInputView(program.ir))
     attributes.push(property('ref', id('$bindInputs')));
   if (view === program.ir.view && program.ir.projections.length) {
     const callback = program.fixed.length
@@ -404,6 +417,8 @@ export function output(
       attributes.push(
         atSource(property(prop.name, invoke(program.functions.get(prop.fn)!, [], env)), prop.source)
       );
+    if (passesTrigger(program, child.component))
+      attributes.push(property(TRIGGER_PARENT, localTrait('triggerRoute')));
     const linked = id(program.unit.bodies.get(child.component)!.component);
     return atViewSource(
       call(program.use('createElement'), linked, object(attributes)),
@@ -478,9 +493,35 @@ export function observeReactInputs(
   ];
 }
 
+export function reactTraitState(program: TsProgram): ts.Statement[] {
+  const statements: ts.Statement[] = traitLocals(program).map(([name, value]) =>
+    firstState(`$${name}`, program, value)
+  );
+  if (program.ir.traits?.controlLabel) {
+    const input = member(id('$props'), 'instanceAssociations');
+    statements.push(
+      f.createExpressionStatement(
+        call(
+          program.use('useLayoutEffect'),
+          arrow([], call(member(localTrait('labelParticipant'), 'update'), input)),
+          f.createArrayLiteralExpression([
+            input,
+            f.createPropertyAccessChain(
+              input,
+              f.createToken(ts.SyntaxKind.QuestionDotToken),
+              'controlLabel'
+            ),
+          ])
+        )
+      )
+    );
+  }
+  return statements;
+}
+
 export function component(program: TsProgram): ts.Statement[] {
   const { ir } = program;
-  const statements: ts.Statement[] = [];
+  const statements = reactTraitState(program);
   const renderRoots = [
     ...program.viewBindings.filter((b) => b.role !== 'activate').map((b) => b.fn),
     ...ir.projections.map((p) => p.fn),
@@ -528,7 +569,7 @@ export function component(program: TsProgram): ts.Statement[] {
       }
       statements.push(constDecl('$inputs', object(members)));
     }
-    if (ir.connections?.length || ir.unmounted?.length) {
+    if (needsInputView(ir)) {
       const live = fieldsAndProps(
         program,
         id('$inputs'),
@@ -548,7 +589,7 @@ export function component(program: TsProgram): ts.Statement[] {
         )
       );
     }
-    if (ir.unmounted?.length) statements.push(endViewBeforeRelease(program));
+    if (ir.unmounted?.length || ir.traits?.focus) statements.push(endViewBeforeRelease(program));
     if (program.hasOwner)
       statements.push(
         constDecl(

@@ -1,3 +1,4 @@
+import { TRAIT_MODULES } from '../typescript/traits.ts';
 import ts from 'typescript';
 import {
   arrow,
@@ -15,6 +16,7 @@ import type { TsHost, TsUnit } from '../typescript/unit.ts';
 import { INPUT_SUPPORT } from '../typescript/events.ts';
 
 const modules = {
+  ...TRAIT_MODULES,
   '@proto.ui/compiler/support/elements': INPUT_SUPPORT,
   react: [
     'CSSProperties',
@@ -22,6 +24,7 @@ const modules = {
     'createElement',
     'forwardRef',
     'useInsertionEffect',
+    'useLayoutEffect',
     'useRef',
     'useState',
     'useSyncExternalStore',
@@ -97,6 +100,9 @@ const hostLocals = [
   '$store',
   '$ref',
   '$bindInputs',
+  '$triggerRoute',
+  '$labelParticipant',
+  '$focusTarget',
   '$handle',
   '$before',
   '$after',

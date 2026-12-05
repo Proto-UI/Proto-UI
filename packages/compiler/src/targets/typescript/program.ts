@@ -17,7 +17,7 @@ import type { StructuredBody } from '../../middle/structure.ts';
 import { eventName } from '../../middle/target.ts';
 import { orderedBlocks, successors as edgesOf, visitValue } from '../../middle/walk.ts';
 import { unsupportedHostName } from '../validate.ts';
-import { viewBindings, type ViewBinding } from '../view.ts';
+import { componentViewBindings, type ViewBinding } from '../view.ts';
 import { Names, member, str } from './ast.ts';
 import { inlineExpansion, type Environment } from './behavior.ts';
 import type { TsData } from './data.ts';
@@ -127,7 +127,7 @@ export class TsProgram {
     const taskNames = new Names();
     for (const task of ir.tasks) this.taskKeys.set(task.fn, taskNames.take(task.fn));
     this.props = new Map(ir.props.map((b) => [b.id, b]));
-    this.viewBindings = viewBindings(ir.view);
+    this.viewBindings = componentViewBindings(ir);
     const contextKeys = new Names();
     const snapshotNames = new Names([
       ...ir.props.map((prop) => prop.name),
@@ -158,6 +158,8 @@ export class TsProgram {
       unit.host.reservedProps.map((key) => [propName(key), null])
     );
     if (ir.projections.length) propNames.set('appearance', null);
+    if (ir.traits?.controlLabel) propNames.set(propName('instanceAssociations'), null);
+    if (ir.traits?.trigger) propNames.set(propName('puiTriggerParent'), null);
     const claimProp = (name: string, binding: Binding) => {
       const key = propName(name);
       if (propNames.has(key)) {
@@ -295,10 +297,14 @@ export class TsProgram {
   }
 
   get hasHandle(): boolean {
-    return this.ir.projections.length + this.ir.actions.length !== 0;
+    return (
+      !!this.ir.traits?.focus?.command || this.ir.projections.length + this.ir.actions.length !== 0
+    );
   }
   get hasOwner(): boolean {
     return (
+      !!this.ir.traits?.trigger ||
+      !!this.ir.traits?.controlLabel ||
       this.hasHandle ||
       this.dispatchers.size !== 0 ||
       this.taskKeys.size !== 0 ||

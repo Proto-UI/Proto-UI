@@ -1,3 +1,4 @@
+import { focusSignature, traitProps } from '../typescript/traits.ts';
 import ts from 'typescript';
 import type { Binding, InputBinding } from '../component-ir.ts';
 import {
@@ -56,6 +57,7 @@ export function publicSurface(program: TsProgram): ts.Statement[] {
       p.source
     );
   });
+  for (const [name, type] of traitProps(program)) props.push(signature(name, type, true));
   for (const signal of ir.signals) {
     const callback = f.createFunctionTypeNode(
       undefined,
@@ -110,13 +112,10 @@ export function publicSurface(program: TsProgram): ts.Statement[] {
       return atSource(signature(name, actionType), behavior.binding.source);
     });
     statements.push(
-      f.createInterfaceDeclaration(
-        undefined,
-        program.handleType,
-        undefined,
-        extendsProjection,
-        actions
-      )
+      f.createInterfaceDeclaration(undefined, program.handleType, undefined, extendsProjection, [
+        ...actions,
+        ...focusSignature(program),
+      ])
     );
   }
   return statements;
@@ -133,6 +132,8 @@ export function inputReader(program: TsProgram): ts.Statement[] {
   let hostType: ts.TypeNode = f.createKeywordTypeNode(ts.SyntaxKind.UndefinedKeyword);
   if (hasInputs(program)) {
     const items = program.ir.props.map((p) => property(p.name, readProp(program, p, id('$props'))));
+    for (const [name] of traitProps(program))
+      items.push(property(name, member(id('$props'), name)));
     for (const signal of program.ir.signals) {
       const name = program.callbacks.get(signal.id)!;
       const listener = member(id('$props'), name);
@@ -155,7 +156,7 @@ export function inputReader(program: TsProgram): ts.Statement[] {
     hostType = typeRef('ReturnType', f.createTypeQueryNode(id(program.readInputs)));
   }
   if (
-    program.dispatchers.size ||
+    program.hasOwner ||
     program.taskKeys.size ||
     program.observation.inputDependencies.length ||
     (program.fixed.length && !program.contexts.size)

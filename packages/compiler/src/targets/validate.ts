@@ -7,6 +7,7 @@ import {
   type SourceSpan,
 } from './component-ir.ts';
 import { checkBehavior, type BehaviorFacts } from './validation/behavior.ts';
+import { checkFocusPublication } from './validation/traits.ts';
 import { checkDependencies } from './validation/dependencies.ts';
 import { ComponentIRDiagnostic, reject } from './validation/diagnostic.ts';
 import { findCycle, type References } from './validation/graph.ts';
@@ -117,6 +118,7 @@ function checkBody(
   for (const fn of body.behaviors) {
     if (!facts.has(fn.binding.id)) facts.set(fn.binding.id, checkBehavior(fn, declarations));
   }
+  checkFocusPublication(body, functions);
   const dependencyMissing = checkDependencies(
     body,
     declarations,
