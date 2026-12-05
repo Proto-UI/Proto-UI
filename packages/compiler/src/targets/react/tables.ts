@@ -128,7 +128,7 @@ export function channels(unit: TsUnit): ts.Statement[] {
   const exports: ts.ExportSpecifier[] = [];
   for (const { key, name, identity } of unit.keys.values()) {
     const { type, source } = key.binding;
-    const origin = str(`${source.file}:${source.start}-${source.end} (${key.binding.name})`);
+    const origin = str(`Context ${JSON.stringify(key.debugName)}`);
     const check = arrow([param('$value')], unit.data.read(type, id('$value'), origin));
     const same = arrow(
       [param('$before'), param('$after')],
