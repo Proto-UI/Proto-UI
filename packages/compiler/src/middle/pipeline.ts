@@ -4,7 +4,7 @@ import { analyzeComponent, type BodyFacts } from './analyze.ts';
 import { observedFields, publicationCells } from './cells.ts';
 import { dropUnreachedBehaviors, inlineExpressionCalls, simplifyControlFlow } from './normalize.ts';
 import { analyzeReentry, hostReadEntries, type ReentryFacts } from './reentry.ts';
-import { resolveSegment, type SegmentResolution } from './segments.ts';
+import { resolveSegment, type EffectOperands, type SegmentResolution } from './segments.ts';
 import { inlineExpression, structureBehavior, type StructuredBody } from './structure.ts';
 import type { TargetDescription } from './target.ts';
 import { bodies, segmentEntries } from './walk.ts';
@@ -134,6 +134,11 @@ export function lower(
       const nested = structured.get(id);
       return nested && { fn: byId.get(id)!, body: nested };
     };
+    const signals = new Map(body.signals.map((signal) => [signal.id, signal.type]));
+    const operands: EffectOperands = {
+      signal: (id) => signals.get(id)!,
+      taskParams: (id) => byId.get(id)!.params,
+    };
     const hostReads = hostReadEntries(body, known);
     const resolved = new Map<string, SegmentResolution>();
     for (const id of segmentEntries(body)) {
@@ -141,7 +146,7 @@ export function lower(
       resolved.set(
         id,
         entry
-          ? resolveSegment(entry, find, observed, hostReads.has(id))
+          ? resolveSegment(entry, find, observed, hostReads.has(id), operands)
           : {
               kind: 'blocked',
               reason: 'the entry keeps the block form',
@@ -150,7 +155,10 @@ export function lower(
       );
     }
     segments.set(body.id, resolved);
-    reentry.set(body.id, analyzeReentry(body, current.types, known, resolved, target.framework, hostReads));
+    reentry.set(
+      body.id,
+      analyzeReentry(body, current.types, known, resolved, target.framework, hostReads)
+    );
   }
   return {
     target,
