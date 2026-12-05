@@ -1,4 +1,3 @@
-// packages/core/src/effects/types.ts
 import { StyleHandle } from '../spec';
 
 /**

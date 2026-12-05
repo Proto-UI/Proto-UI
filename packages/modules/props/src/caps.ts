@@ -1,4 +1,3 @@
-// packages/modules/props/src/caps.ts
 import { cap } from '@proto.ui/core';
 import type { PropsBaseType } from '@proto.ui/types';
 import type { RawPropsSource } from './types';

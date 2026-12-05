@@ -1,4 +1,3 @@
-// packages/runtime/test/orchestrator/deps-order.test.ts
 import { describe, it, expect } from 'vitest';
 import { RuntimeModuleOrchestrator } from '../src/orchestrator/module-orchestrator';
 import type { ModuleDef } from '@proto.ui/module-base';

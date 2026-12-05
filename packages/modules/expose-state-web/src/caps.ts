@@ -1,4 +1,3 @@
-// packages/modules/expose-state-web/src/caps.ts
 export { HOST_ELEMENT_CAP } from '@proto.ui/core';
 import { cap } from '@proto.ui/core';
 

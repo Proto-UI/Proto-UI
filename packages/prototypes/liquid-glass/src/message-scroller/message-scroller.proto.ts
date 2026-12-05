@@ -32,11 +32,8 @@ const JUMP_FILLS = {
   prominent: 'bg-primary text-primary-foreground',
 } as const;
 
-// Apple Liquid Glass HIG layering: Root and Viewport remain neutral content
-// surfaces (concentric rounded-2xl + p-1 -> rounded-xl), while Jump floats
-// above the scrolling transcript as a concentric capsule with paired fills.
-// Material slot declaration on Jump stays deferred until the shared
-// liquid-content-source-r91.test.ts expectation is updated for Jump.
+// Root and Viewport remain neutral content surfaces while Jump floats above
+// the scrolling transcript as a concentric capsule with paired fills.
 export const messageScrollerRoot = definePrototype<
   MessageScrollerRootProps,
   MessageScrollerRootExposes

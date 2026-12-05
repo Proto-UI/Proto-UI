@@ -1,4 +1,3 @@
-// packages/modules/event/test/impl-spec.test.ts
 import { describe, it, expect } from 'vitest';
 import { EventModuleImpl } from '../src/impl';
 import { FakeEventTarget } from './utils/fake-event-target';
@@ -344,10 +343,6 @@ describe('EventModuleImpl (contract-ish)', () => {
     expect(calls).toHaveLength(1);
   });
 
-  // #466 third pass: installation is transactional across attachment
-  // failures. A throwing Nth addEventListener must roll back every earlier
-  // attachment, leave all registrations logically unbound, and allow a clean
-  // explicit retry.
   it('dispatches an immutable data-only payload with a synchronous control window', () => {
     const sys = createSysCaps();
     const root = new FakeEventTarget();

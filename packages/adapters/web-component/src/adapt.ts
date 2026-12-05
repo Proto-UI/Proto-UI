@@ -21,7 +21,6 @@ import {
   type VisualFeedbackFrame,
   type VisualFeedbackSink,
 } from '@proto.ui/module-feedback';
-// packages/adapters/web-component/src/adapt.ts
 import {
   getModuleDeclaration,
   type Prototype,

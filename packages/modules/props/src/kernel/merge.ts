@@ -1,4 +1,3 @@
-// packages/modules/props/src/kernel/merge.ts
 import type {
   EmptyBehavior,
   PropsBaseType,
@@ -102,9 +101,7 @@ export function mergeSpecs<A extends PropsBaseType, B extends PropsBaseType>(
 
     if (!next) continue;
 
-    // -----------------------------
     // v0 minimal spec shape checks
-    // -----------------------------
     if (!hasOwn(next as any, 'type') || !isValidPropType((next as any).type)) {
       diags.push({
         level: 'error',
@@ -189,9 +186,7 @@ export function mergeSpecs<A extends PropsBaseType, B extends PropsBaseType>(
       continue;
     }
 
-    // -----------------------------
     // type conflict
-    // -----------------------------
     const prevType = (prev as any).type ?? 'any';
     const nextType = (next as any).type ?? 'any';
     if (prevType !== nextType) {
@@ -203,12 +198,10 @@ export function mergeSpecs<A extends PropsBaseType, B extends PropsBaseType>(
       continue;
     }
 
-    // -----------------------------
     // empty behavior merge:
     // - stricter => error
     // - looser => warning + KEEP prev stricter
     // - omit => no-op
-    // -----------------------------
     const prevEmpty: EmptyBehavior = ((prev as any).empty ?? 'fallback') as any;
     const nextEmpty: EmptyBehavior = ((next as any).empty ?? 'fallback') as any;
 
@@ -241,11 +234,9 @@ export function mergeSpecs<A extends PropsBaseType, B extends PropsBaseType>(
       }
     }
 
-    // -----------------------------
     // enum options:
     // - require incoming to be superset/equal, else error
     // - if widened => warning
-    // -----------------------------
     if ((prev as any).options || (next as any).options) {
       const prevOptions = (prev as any).options as readonly string[] | undefined;
       const nextOptions = (next as any).options as readonly string[] | undefined;
@@ -270,11 +261,9 @@ export function mergeSpecs<A extends PropsBaseType, B extends PropsBaseType>(
       }
     }
 
-    // -----------------------------
     // range:
     // - narrower => error
     // - wider => warning
-    // -----------------------------
     if ((prev as any).range || (next as any).range) {
       const prevRange = (prev as any).range as { min?: number; max?: number } | undefined;
       const nextRange = (next as any).range as { min?: number; max?: number } | undefined;
@@ -301,11 +290,9 @@ export function mergeSpecs<A extends PropsBaseType, B extends PropsBaseType>(
       // Current v0 policy does not warn; adjust if you want.
     }
 
-    // -----------------------------
     // validator:
     // - allow add (prev missing, next present)
     // - replacing/removing => error
-    // -----------------------------
     const prevHasValidator = !!(prev as any).validator;
     const nextHasValidator = !!(next as any).validator;
 
@@ -331,11 +318,9 @@ export function mergeSpecs<A extends PropsBaseType, B extends PropsBaseType>(
       continue;
     }
 
-    // -----------------------------
     // default:
     // - first-time default allowed
     // - changing default => warning + KEEP prev
-    // -----------------------------
     const hasPrevDefault = 'default' in (prev as any);
     const hasNextDefault = 'default' in (next as any);
 
@@ -356,9 +341,7 @@ export function mergeSpecs<A extends PropsBaseType, B extends PropsBaseType>(
       mergedDefault = (prev as any).default; // keep prev
     }
 
-    // -----------------------------
     // merge output (deterministic)
-    // -----------------------------
     const merged: any = {
       ...prev,
       ...next,

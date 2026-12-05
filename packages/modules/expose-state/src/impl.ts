@@ -1,4 +1,3 @@
-// packages/modules/expose-state/src/impl.ts
 import type { CapsVaultView, InstancePhase, OwnedStateHandle } from '@proto.ui/core';
 import { ModuleBase } from '@proto.ui/module-base';
 import type { ModuleDeps } from '@proto.ui/module-base';
@@ -57,9 +56,7 @@ export class ExposeStateModuleImpl extends ModuleBase {
     this.statePort = deps.requirePort<StatePort>('state');
   }
 
-  // -------------------------
   // runtime port
-  // -------------------------
 
   readonly port: ExposeStatePort = {
     get: (key) => {
@@ -95,9 +92,7 @@ export class ExposeStateModuleImpl extends ModuleBase {
     },
   };
 
-  // -------------------------
   // lifecycle + caps wiring
-  // -------------------------
 
   override onInstancePhase(phase: InstancePhase): void {
     super.onInstancePhase(phase);
@@ -125,9 +120,7 @@ export class ExposeStateModuleImpl extends ModuleBase {
     this.publishToHost(true);
   }
 
-  // -------------------------
   // helpers
-  // -------------------------
 
   private ensureAlive(op: string) {
     this.sys?.ensureNotDisposed(op);

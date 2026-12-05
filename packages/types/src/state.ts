@@ -1,5 +1,3 @@
-// packages/types/src/state.ts
-
 /** State semantic spec (data-only contract). */
 export type StateSpec =
   | BoolStateSpec

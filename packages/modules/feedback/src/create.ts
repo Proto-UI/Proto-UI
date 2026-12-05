@@ -51,9 +51,6 @@ import {
   type FinalStyleSink,
 } from './material/final-style-sink';
 
-/** Invalidate ownership before entering this helper. A host cleanup failure
- * cannot strand the remaining resources or replace the first failure. */
-
 export function createFeedbackModule(ctx: ModuleFactoryArgs): FeedbackModule {
   const { init, caps, deps } = ctx;
 
@@ -989,9 +986,6 @@ export function createFeedbackModule(ctx: ModuleFactoryArgs): FeedbackModule {
           onMountPhase: (p: MountPhase, epoch: number) => impl.onMountPhase(p, epoch),
           onProtoPhase: (p: ProtoPhase) => impl.onProtoPhase(p),
           afterRenderCommit: () => impl.afterRenderCommit(),
-
-          // 非 ModuleHooks 标准字段：先用 any 过渡
-          // 后续你若要把它纳入统一的 module driver，就把它变成 port 或标准 hook
           flushIfPossible: () => impl.flushIfPossible(),
           onEffectsFlushed: () => impl.onEffectsFlushed(),
         } as any,

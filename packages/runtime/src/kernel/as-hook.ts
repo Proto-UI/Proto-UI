@@ -1,4 +1,3 @@
-// packages/runtime/src/kernel/as-hook.ts
 import type {
   AsHookInstanceState,
   AsHookChildResult,

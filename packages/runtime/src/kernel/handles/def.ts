@@ -1,4 +1,3 @@
-// packages/runtime/src/kernel/handles/def.ts
 import {
   type DefHandle,
   type ProtoEventCallback,

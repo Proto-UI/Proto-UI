@@ -1,4 +1,3 @@
-// packages/modules/props/src/impl.ts
 import type {
   PropsDefaults,
   PropsSnapshot,
@@ -84,9 +83,7 @@ export class PropsModuleImpl<P extends PropsBaseType> extends ModuleBase {
     this.prototypeName = prototypeName;
   }
 
-  // -------------------------
   // setup-only API (guarded)
-  // -------------------------
 
   define(decl: Partial<PropsSpecMap<P>>): void {
     this.guardSetupOnly('def.props.define');
@@ -162,9 +159,7 @@ export class PropsModuleImpl<P extends PropsBaseType> extends ModuleBase {
     };
   }
 
-  // -------------------------
   // runtime read API
-  // -------------------------
 
   get(): PropsSnapshot<P> {
     return this.kernel.get();
@@ -178,9 +173,7 @@ export class PropsModuleImpl<P extends PropsBaseType> extends ModuleBase {
     return this.kernel.isProvided(key);
   }
 
-  // -------------------------
   // internal sync point (NO run)
-  // -------------------------
 
   syncFromHost(): void {
     this.ensureRawPropsSubscription();
@@ -331,9 +324,7 @@ export class PropsModuleImpl<P extends PropsBaseType> extends ModuleBase {
     return [...base, ...this.implDiags];
   }
 
-  // -------------------------
   // caps + lifecycle wiring
-  // -------------------------
 
   override onProtoPhase(phase: ProtoPhase): void {
     super.onProtoPhase(phase);
@@ -364,9 +355,7 @@ export class PropsModuleImpl<P extends PropsBaseType> extends ModuleBase {
     }
   }
 
-  // -------------------------
   // internal helpers
-  // -------------------------
 
   private guardSetupOnly(op: string) {
     if (this.protoPhase !== 'setup') {

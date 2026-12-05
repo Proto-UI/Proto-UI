@@ -1,4 +1,3 @@
-// packages/modules/state/test/kernel.v0.test.ts
 import { describe, it, expect } from 'vitest';
 import { StateKernel } from '../src/kernel';
 

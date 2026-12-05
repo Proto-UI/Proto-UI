@@ -1,4 +1,3 @@
-// packages/modules/rule-expose-state-web/src/create.ts
 import { createModule, defineModule, ModuleBase } from '@proto.ui/module-base';
 import type { ModuleFactoryArgs, ModuleDeps } from '@proto.ui/module-base';
 import type { MountPhase, ProtoPhase } from '@proto.ui/core';

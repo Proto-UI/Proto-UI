@@ -1,4 +1,3 @@
-// packages/modules/rule/src/impl.ts
 import type {
   RuleIR,
   RuleSpec,

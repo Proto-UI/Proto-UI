@@ -1,4 +1,3 @@
-// packages/modules/event/src/caps.ts
 import { cap } from '@proto.ui/core';
 
 /** @deprecated Import from @proto.ui/module-expose-event. */

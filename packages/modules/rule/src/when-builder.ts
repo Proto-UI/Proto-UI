@@ -1,4 +1,3 @@
-// packages/modules/rule/src/when-builder.ts
 import type { RuleDep, WhenBuilder, WhenExpr, WhenLiteral, WhenSignal } from './types';
 import type { PropsBaseType } from '@proto.ui/types';
 

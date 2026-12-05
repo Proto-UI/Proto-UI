@@ -8,7 +8,6 @@ import {
 import { createRuntimeSession, type RuntimeHost, type RuntimeLifecycleEvent } from '../../src';
 
 // C-LIFECYCLE-0002-I: definition-first authored same-checkpoint FIFO.
-// Agent: dot
 const checkpoints = [
   'onCreated',
   'onMounted',

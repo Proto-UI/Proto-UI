@@ -1,4 +1,3 @@
-// packages/adapters/web-component/test/contract/template.slot.protocol.v0.contract.test.ts
 import { describe, it, expect } from 'vitest';
 import { commitChildren } from '../../src/commit';
 

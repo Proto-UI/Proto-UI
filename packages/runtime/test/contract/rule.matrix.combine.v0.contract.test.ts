@@ -1,4 +1,3 @@
-// packages/runtime/test/contract/rule.matrix.combine.v0.contract.test.ts
 import { describe, it } from 'vitest';
 import { combos } from './rule.matrix.fixture';
 

@@ -1,4 +1,3 @@
-// packages/adapters/base/src/host/adapter-host.ts
 import type { Prototype } from '@proto.ui/core';
 import type { PropsBaseType } from '@proto.ui/types';
 import { createRuntimeSession, type RuntimeHost, type RuntimeSession } from '@proto.ui/runtime';

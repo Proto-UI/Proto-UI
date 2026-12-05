@@ -1,4 +1,3 @@
-// packages/modules/props/test/contract/props.meta.empty-accept.v0.contract.test.ts
 import { describe, it, expect } from 'vitest';
 import { PropsKernel } from '../../src/kernel/kernel';
 import type { PropsSpecMap } from '@proto.ui/types';
@@ -30,11 +29,9 @@ describe('props: meta semantics for empty:accept (v0)', () => {
 
     const { meta } = pm.applyRaw({ disabled: undefined, count: 1 }) as any;
 
-    // ✅ resolved snapshot check
     expect(pm.get().disabled).toBe(null);
     expect(pm.get().count).toBe(1);
 
-    // ✅ meta checks
     const provided = keysOf(meta?.providedKeys);
     const empty = keysOf(meta?.emptyKeys);
     const acceptedEmpty = keysOf(meta?.acceptedEmptyKeys);
@@ -46,7 +43,6 @@ describe('props: meta semantics for empty:accept (v0)', () => {
     expect(acceptedEmpty).toContain('disabled');
     expect(invalid).not.toContain('disabled');
 
-    // accept 是“输入被接受”，不是 fallback
     expect(usedFallback).not.toContain('disabled');
     expect(provided).toEqual(expect.arrayContaining(['disabled']));
   });
@@ -57,10 +53,8 @@ describe('props: meta semantics for empty:accept (v0)', () => {
 
     const { meta } = pm.applyRaw({ disabled: 'x', count: 1 } as any) as any;
 
-    // ✅ resolved snapshot check: invalid => fallback chain => canonical null (mode any)
     expect(pm.get().disabled).toBe(null);
 
-    // ✅ meta checks
     const provided = keysOf(meta?.providedKeys);
     const empty = keysOf(meta?.emptyKeys);
     const acceptedEmpty = keysOf(meta?.acceptedEmptyKeys);
@@ -84,8 +78,6 @@ describe('props: meta semantics for empty:accept (v0)', () => {
     pm.define(specs2);
 
     expect(() => pm.applyRaw({ name: undefined } as any)).toThrow(/empty="error"/);
-
-    // 可选：也把 null 钉一下（同属 provided empty）
     expect(() => pm.applyRaw({ name: null } as any)).toThrow(/empty="error"/);
   });
 

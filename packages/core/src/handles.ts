@@ -4,7 +4,6 @@ import type {
   PresenceOwnerRuntime,
 } from './presence-presentation';
 import type { ResidentMotionDeclaration } from './resident-motion';
-// packages/core/src/handles.ts
 import type { MaterialCandidate, MaterialSlot } from './material';
 import type {
   MaterialPaintReservation,

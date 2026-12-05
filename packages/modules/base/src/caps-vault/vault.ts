@@ -1,4 +1,3 @@
-// packages/modules/base/src/caps-vault/vault.ts
 import type { CapEntries, CapToken, CapsVaultView } from '@proto.ui/core';
 import { capUnavailable } from '@proto.ui/core';
 import { Unsubscribe } from './types';
@@ -39,9 +38,7 @@ export class CapsVault implements CapsVaultView {
     return () => this.listeners.delete(cb);
   }
 
-  // -------------------------
   // wiring APIs (mutable)
-  // -------------------------
 
   /**
    * runtime-only: inject built-in/system caps (SYS_CAP etc.)

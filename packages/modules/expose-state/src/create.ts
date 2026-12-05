@@ -1,4 +1,3 @@
-// packages/modules/expose-state/src/create.ts
 import { createModule, defineModule } from '@proto.ui/module-base';
 import type { ModuleFactoryArgs } from '@proto.ui/module-base';
 

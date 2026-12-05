@@ -1,4 +1,3 @@
-// packages/modules/event/src/impl.ts
 import type { ProtoPhase, CapsVaultView } from '@proto.ui/core';
 import { illegalPhase } from '@proto.ui/core';
 
@@ -152,9 +151,7 @@ export class EventModuleImpl extends ModuleBase {
     this.prototypeName = prototypeName;
   }
 
-  // -------------------------
   // setup-only API (guarded)
-  // -------------------------
 
   private ensureSetup(op: string) {
     // Prefer system caps (most precise)
@@ -181,7 +178,7 @@ export class EventModuleImpl extends ModuleBase {
     const meta = {
       kind,
       type: String(type),
-      options, // optional: 也可以只放 shallow clone / 或省略
+      options,
       label: undefined as string | undefined,
     };
 
@@ -191,13 +188,10 @@ export class EventModuleImpl extends ModuleBase {
       [Symbol.for('__eventTokenBrand')]: 'EventListenerToken',
       desc: (text: string) => {
         this.ensureSetup('def.event.token.desc');
-        const __DEV__ = true;
-        if (__DEV__) {
-          const t = typeof text === 'string' ? text.trim() : '';
-          if (t) {
-            meta.label = t; // ✅ token 自身可读
-            this.kernel.setLabel(id, t); // ✅ diagnostics 仍可用
-          }
+        const t = typeof text === 'string' ? text.trim() : '';
+        if (t) {
+          meta.label = t;
+          this.kernel.setLabel(id, t);
         }
         return token;
       },
@@ -291,9 +285,7 @@ export class EventModuleImpl extends ModuleBase {
     this.kernel.offById(id);
   }
 
-  // -------------------------
   // runtime port
-  // -------------------------
 
   hasRootRegistration(type: EventTypeV0): boolean {
     return this.kernel.hasAny('root', type);
@@ -434,9 +426,7 @@ export class EventModuleImpl extends ModuleBase {
     cb(ev);
   }
 
-  // -------------------------
   // lifecycle + caps wiring
-  // -------------------------
 
   override onProtoPhase(phase: ProtoPhase): void {
     super.onProtoPhase(phase);
@@ -470,9 +460,7 @@ export class EventModuleImpl extends ModuleBase {
     this.bind(this.lastDispatch);
   }
 
-  // -------------------------
   // helpers
-  // -------------------------
 
   private guardListenerOptions(type: EventTypeV0, options?: HostEventListenerOptions) {
     if (!String(type).startsWith('host:') && typeof options !== 'undefined') {

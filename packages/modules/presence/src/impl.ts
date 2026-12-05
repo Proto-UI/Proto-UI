@@ -1,4 +1,3 @@
-// packages/modules/presence/src/impl.ts
 import type { CapsVaultView } from '@proto.ui/core';
 import { ModuleBase } from '@proto.ui/module-base';
 import { PRESENCE_HOST_BRIDGE_CAP } from './caps';

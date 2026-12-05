@@ -41,9 +41,7 @@ export class StateModuleImpl {
 
   constructor(private readonly sys: SystemCaps) {}
 
-  // -----------------------
   // internal guards
-  // -----------------------
 
   private ensureAlive(op: string): void {
     this.sys.ensureNotDisposed(op);
@@ -62,9 +60,7 @@ export class StateModuleImpl {
     );
   }
 
-  // -----------------------
   // ctx helpers
-  // -----------------------
 
   private withCtx<T>(ctx: unknown, fn: () => T): T {
     this.ctxStack.push(ctx);
@@ -91,9 +87,7 @@ export class StateModuleImpl {
     cb(ctx, event);
   }
 
-  // -----------------------
   // watcher plumbing
-  // -----------------------
 
   private addWatcher<V>(
     handle: OwnedStateHandle<V>,
@@ -127,9 +121,7 @@ export class StateModuleImpl {
     this.kernel.disconnect(handle);
   }
 
-  // -----------------------
   // handle wrapping
-  // -----------------------
 
   private wrapOwnedHandle<V>(raw: OwnedStateHandle<V>, semantic: string): OwnedStateHandle<V> {
     const wrapped: OwnedStateHandle<V> = {
@@ -164,9 +156,7 @@ export class StateModuleImpl {
     return wrapped;
   }
 
-  // -----------------------
   // port
-  // -----------------------
 
   readonly port: StatePort = {
     setCallbackDispatcher: (dispatch) => {
@@ -249,9 +239,7 @@ export class StateModuleImpl {
     },
   };
 
-  // -----------------------
   // facade
-  // -----------------------
 
   readonly facade: StateFacade = {
     bool: (semantic, defaultValue) => {
@@ -301,9 +289,7 @@ export class StateModuleImpl {
     },
   };
 
-  // -----------------------
   // lifecycle
-  // -----------------------
 
   dispose(): void {
     if (this.disposed) return;

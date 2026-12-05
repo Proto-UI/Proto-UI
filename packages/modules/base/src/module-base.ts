@@ -1,4 +1,3 @@
-// packages/modules/base/src/module-base.ts
 import type { InstancePhase, MountPhase, ProtoPhase } from '@proto.ui/core';
 import type { CapsVaultView } from '@proto.ui/core';
 import { SYS_CAP } from './system-caps';

@@ -1,4 +1,3 @@
-// packages/adapters/web-component/test/commit.test.ts
 import { describe, it, expect } from 'vitest';
 import type { Prototype } from '@proto.ui/core';
 import { AdaptToWebComponent } from '@proto.ui/adapter-web-component';
@@ -48,7 +47,7 @@ describe('adapter-web-component v0', () => {
       },
     };
 
-    AdaptToWebComponent(P, { shadow: true }); // ✅ 强制 shadow
+    AdaptToWebComponent(P, { shadow: true });
 
     const el = document.createElement('x-slot') as any;
     document.body.appendChild(el);

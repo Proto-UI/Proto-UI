@@ -1,5 +1,3 @@
-// packages/adapters/web-component/test/props-reprovide.test.ts
-
 import { it, expect, vi } from 'vitest';
 import { AdaptToWebComponent } from '../src/adapt';
 import { setElementProps } from '../src/props';

@@ -1,4 +1,3 @@
-// packages/adapters/web-component/src/style.ts
 import { mergeTwTokensV0, type TemplateStyleHandle } from '@proto.ui/core';
 
 export type TwResolver = (tokens: string) => string; // returns cssText for v0

@@ -1,4 +1,3 @@
-// packages/modules/context/src/center.ts
 import type { ContextKey, JsonObject } from '@proto.ui/types';
 import type { ContextCallbackTask, ContextProviderEntry, ContextSubscriptionEntry } from './types';
 import type { ContextInstanceToken, ContextParentGetter } from './caps';
@@ -56,9 +55,7 @@ export class ContextCenter {
     Map<ContextInstanceToken, DispatchChannel>
   >();
 
-  // -------------------------
   // providers
-  // -------------------------
 
   provide(instance: ContextInstanceToken, key: ContextKey<any>, value: JsonObject) {
     let byKey = this.providers.get(key);
@@ -95,9 +92,7 @@ export class ContextCenter {
     return (byKey.get(instance) as JsonObject) ?? null;
   }
 
-  // -------------------------
   // subscriptions
-  // -------------------------
 
   subscribe(
     instance: ContextInstanceToken,
@@ -146,9 +141,7 @@ export class ContextCenter {
     return rec.mode === mode;
   }
 
-  // -------------------------
   // provider resolution
-  // -------------------------
 
   resolveProvider(
     consumer: ContextInstanceToken,
@@ -168,9 +161,7 @@ export class ContextCenter {
     return null;
   }
 
-  // -------------------------
   // updates & notifications
-  // -------------------------
 
   updateFromProvider(
     provider: ContextInstanceToken,
@@ -275,9 +266,7 @@ export class ContextCenter {
     if (errors.length > 1) throw new AggregateError(errors, '[Context] callback delivery failed');
   }
 
-  // -------------------------
   // diagnostics
-  // -------------------------
 
   dumpProviders(): ContextProviderEntry[] {
     const out: ContextProviderEntry[] = [];
@@ -311,9 +300,7 @@ export class ContextCenter {
     return [...this.callbackQueue];
   }
 
-  // -------------------------
   // lifecycle
-  // -------------------------
 
   removeInstance(instance: ContextInstanceToken): void {
     // remove subscriptions

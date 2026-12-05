@@ -1,5 +1,3 @@
-// packages/adapters/web-component/test/contract/slot-light-dom.v0.contract.test.ts
-
 import { describe, it, expect } from 'vitest';
 import { LIGHT_SLOT_V0_CASES } from '../cases/slot-light-dom.v0.cases';
 

@@ -1,4 +1,3 @@
-// packages/runtime/test/contract/lifecycle-with-host.v0.contract.test.ts
 import { describe, it, expect } from 'vitest';
 import type { Prototype, TemplateChildren } from '@proto.ui/core';
 import { executeWithHost, RuntimeHost } from '../../src';
@@ -120,10 +119,8 @@ describe('runtime contract: lifecycle-with-host (v0)', () => {
     expect(updatedIndex).toBeGreaterThanOrEqual(0);
     expect(commitIndex).toBeLessThan(updatedIndex);
 
-    // mounted is host-scheduled by executeWithHost initial run; ignore unless flushed
-    // (if you want strict separation, you can flush scheduled here)
     for (const task of scheduled) task();
-    void run; // silence unused if your TS config complains
+    void run;
   });
 
   it('updated waits for host commit completion signal', async () => {
@@ -209,7 +206,6 @@ describe('runtime contract: lifecycle-with-host (v0)', () => {
       schedule: (task) => {
         scheduled = task;
       },
-      // 如果你 RuntimeHost 现在还有 onRuntimeReady/onUnmountBegin，可不写（可选字段）
     };
 
     const res = executeWithHost(proto as any, host as any);

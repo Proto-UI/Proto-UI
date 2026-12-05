@@ -1,4 +1,3 @@
-// packages/adapters/base/src/index.ts
 export * from './wiring/host-wiring';
 export * from './wiring/caps-builder';
 export * from './gate/event-gate';

@@ -1,4 +1,3 @@
-// packages/types/src/props.ts
 export type PropsBaseType = Record<string, any>;
 
 export type PropType = 'any' | 'boolean' | 'string' | 'number' | 'object' | 'enum';

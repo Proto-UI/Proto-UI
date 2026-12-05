@@ -1,4 +1,3 @@
-// packages/adapters/web-component/test/contract/event.router.host-bound.v0.contract.test.ts
 import { describe, it, expect } from 'vitest';
 import { createWebProtoEventRouter } from '@proto.ui/adapter-base';
 

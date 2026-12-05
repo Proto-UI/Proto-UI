@@ -1,4 +1,3 @@
-// packages/modules/event/test/contracts/event-module.v0.contract.test.ts
 import { describe, it, expect } from 'vitest';
 import { EventModuleImpl } from '../../src/impl';
 import { EventError } from '../../src/error';
