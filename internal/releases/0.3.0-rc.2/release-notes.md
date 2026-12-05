@@ -1,6 +1,6 @@
-# Proto UI 0.3.0-rc.2 (draft)
+# Proto UI 0.3.0-rc.2
 
-This candidate targets npm `next` at exact version `0.3.0-rc.2` for the same 47 public `@proto.ui/*` packages as RC.1. Publication is pending for npm, the `v0.3.0-rc.2` tag and the GitHub prerelease. The published prerelease for installation is `0.3.0-rc.1`.
+All 47 public `@proto.ui/*` packages are published at exact version `0.3.0-rc.2` under the npm `next` dist-tag (`2026-12-05T14:57:47Z`, Git tag `v0.3.0-rc.2`, commit `5150f6d869ba36884d98e4eaaac60cee7b5bd605`).
 
 ## Changes since RC.1
 
@@ -12,3 +12,10 @@ This candidate targets npm `next` at exact version `0.3.0-rc.2` for the same 47 
 ## Package scope
 
 The public set includes the CLI, four Web adapters, Base, Shadcn, Brutalist, Lucide and their support packages. The compiler, app layer, Duostrap and Liquid Glass remain private workspace packages. [Package BOM](package-bom.json) · [Lifecycle dispositions](lifecycle-dispositions.json)
+
+## Install
+
+```sh
+npx @proto.ui/cli@0.3.0-rc.2 init
+npx @proto.ui/cli@0.3.0-rc.2 add react shadcn-button
+```
