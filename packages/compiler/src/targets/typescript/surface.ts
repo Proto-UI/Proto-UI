@@ -4,9 +4,14 @@ import { atSource, call, declaration, f, id, member, param, str, valueType } fro
 import { isData } from './data.ts';
 import { origin, type TsProgram } from './program.ts';
 
-export function publicParameters(program: TsProgram, bindings: readonly Binding[]): ts.ParameterDeclaration[] {
+export function publicParameters(
+  program: TsProgram,
+  bindings: readonly Binding[]
+): ts.ParameterDeclaration[] {
   const names = program.names.scope();
-  return bindings.map((binding) => param(names.take(binding.name), program.data.type(binding.type)));
+  return bindings.map((binding) =>
+    param(names.take(binding.name), program.data.type(binding.type))
+  );
 }
 
 export function hasInputs(program: TsProgram): boolean {
@@ -23,16 +28,25 @@ export function readHostInput(
   const payload = program.data.presence(prop.type);
   const type = payload ?? prop.type;
   const trusted = program.unit.trustedHostTypes;
-  const scalar = type === 'bool' || type === 'number' ||
+  const scalar =
+    type === 'bool' ||
+    type === 'number' ||
     (isData(type) && program.data.definition(type).kind === 'text-literal');
-  let value = trusted && scalar ? raw : program.data.read(type, raw, origin(prop));
+  let value = trusted && scalar ? raw : program.data.read(type, raw, origin(program.ir.name, prop));
   // Vue 已经应用声明的默认值。自定义元素即使声明了 setter，挂载时也可能尚未赋值。
-  if (trusted && payload === undefined && !program.unit.host.lateProps && (!own || !prop.default)) return value;
-  const missing = () => call(program.use('missingInput'), origin(prop));
+  if (trusted && payload === undefined && !program.unit.host.lateProps && (!own || !prop.default))
+    return value;
+  const missing = () => call(program.use('missingInput'), origin(program.ir.name, prop));
   // React 允许显式传入 undefined；它与省略可选属性具有不同的语义。
-  if (own && trusted && scalar) value = f.createBinaryExpression(raw, ts.SyntaxKind.QuestionQuestionToken, missing());
+  if (own && trusted && scalar)
+    value = f.createBinaryExpression(raw, ts.SyntaxKind.QuestionQuestionToken, missing());
   const present = payload === undefined ? value : call(program.use('presentInput'), value);
-  const omitted = payload !== undefined ? program.use('omittedInput') : prop.default ? program.literal(prop.default) : missing();
+  const omitted =
+    payload !== undefined
+      ? program.use('omittedInput')
+      : prop.default
+        ? program.literal(prop.default)
+        : missing();
   if (own) return f.createConditionalExpression(own, undefined, present, undefined, omitted);
   const absent = f.createStrictEquality(raw, id('undefined'));
   return f.createConditionalExpression(absent, undefined, omitted, undefined, present);
@@ -40,17 +54,28 @@ export function readHostInput(
 
 export function readAppearanceInput(program: TsProgram, raw: ts.Expression): ts.Expression {
   if (program.unit.trustedHostTypes) return raw;
-  const { file, start, end } = program.ir.source;
-  return call(program.use('readCallback'), raw, str(`${file}:${start}-${end} (appearance)`));
+  return call(program.use('readCallback'), raw, str(`${program.ir.name}.appearance`));
 }
 
 /** A fixed input keeps the presence it had when the instance was created. */
 export function fixedCheck(program: TsProgram, checkedType: ts.TypeNode): ts.Statement {
-  const checks = program.fixed.map(binding => {
+  const checks = program.fixed.map((binding) => {
     const kind = (input: string) => member(member(id(input), binding.name), 'kind');
-    const changed = f.createBinaryExpression(kind('$before'), ts.SyntaxKind.ExclamationEqualsEqualsToken, kind('$after'));
-    const error = f.createNewExpression(program.use('HostValueError'), undefined, [str('the same input presence for this instance'), origin(binding)]);
+    const changed = f.createBinaryExpression(
+      kind('$before'),
+      ts.SyntaxKind.ExclamationEqualsEqualsToken,
+      kind('$after')
+    );
+    const error = f.createNewExpression(program.use('HostValueError'), undefined, [
+      str('the same input presence for this instance'),
+      origin(program.ir.name, binding),
+    ]);
     return atSource(f.createIfStatement(changed, f.createThrowStatement(error)), binding.source);
   });
-  return declaration(program.checkFixed, [param('$before', checkedType), param('$after', checkedType)], valueType('unit'), checks);
+  return declaration(
+    program.checkFixed,
+    [param('$before', checkedType), param('$after', checkedType)],
+    valueType('unit'),
+    checks
+  );
 }

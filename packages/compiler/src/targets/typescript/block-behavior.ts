@@ -413,9 +413,7 @@ export function emitBehavior(
           params.map((p) => p.name as ts.Identifier);
         const commandArgs = [...paramNames(commandParams), id('$signal')];
         const commandResult = typeRef(localResult);
-        const origin = str(
-          `${end.source.file}:${end.source.start}-${end.source.end} (${extern.name})`
-        );
+        const origin = str(`${extern.name} result`);
         const validate = arrow(
           [param('$outcome')],
           program.data.read(extern.binding.type, id('$outcome'), origin)

@@ -11,6 +11,7 @@ Generated output approaches the best handwritten host component through target-i
 - Vue 3, Vue 2.6 and Web Components print synchronous actions from resolved segments. Each target reports a reason when it cannot lower a segment. Web Components maps no attribute to an input.
 - All five printers read structured bodies, inline expressions and resolved segments. GPUI sends them to Rust with per-body facts and reentry decisions in wire version 1.
 - Every TypeScript host still dispatches through the shared action queue, reads inputs through a lease and validates them at run time. Each of those is a separate decision.
+- A run-time error names the component and binding, such as `AsyncTabPanel.appearance`, an extern result or a Context key. No shipped string holds a source position. `ActionFailure` still carries its source span for the failure surface.
 - `src/probes` prints Flutter and Qt Quick from the same forms. They are [host probes](host-probes.md), not targets.
 - Printers read event spelling and handle placement from `TARGETS`. Controlled prop-signal pairs in `ComponentIR.controlled` drive Vue 3 `v-model` (`update:<prop>`) and Vue 2's `model` option without guessing from names.
 - The reference lowering runs no pass. It is the unoptimized reference for differential tests until the Adapter authoring runtime replaces it. Then the backends drop it.
@@ -221,6 +222,6 @@ The bilingual compiler guides incorporate [#2077](https://github.com/Proto-UI/Pr
 2. **Done.** Reachability, read sets, writes, signals and task flags come from the middle end on all five targets.
 3. **Done for synchronous segments.** Failure-path analysis, write-set scalarization and effect scheduling resolve a segment. React prints eligible components on host state. Vue 3, Vue 2.6 and Web Components print from segments alone.
 4. **Done for synchronous segments.** Ordered effect groups, separate effect groups on one path and task scheduling print on the four TypeScript hosts, and Context on all four. A deferred effect reuses `let` and `post-commit`, so no printer changed.
-5. Then the pieces every TypeScript host still carries: the action queue, the input lease, run-time input validation and source paths in shipped strings.
+5. Then the pieces every TypeScript host still carries: the action queue, the input lease and run-time input validation. Source paths are out of shipped strings.
 6. Each target gains a handwritten component per real family, with retained size, allocations per interaction and host update count reported beside it.
 7. **Done for GPUI.** Rust reads resolved segments and reentry facts from the wire. Other languages can consume the same form. The [host probes](host-probes.md) list the open Flutter and Qt Quick decisions.

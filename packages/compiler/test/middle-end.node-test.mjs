@@ -28,7 +28,7 @@ import { emitFlutter } from '../src/probes/flutter.ts';
 import { PROBES } from '../src/probes/hosts.ts';
 import { emitQtQuick } from '../src/probes/qt-quick.ts';
 import { validateComponent } from '@proto.ui/compiler/targets/validate';
-import { authoredTransitionSource } from './fixtures/authoring-source.mjs';
+import { authoredSource, authoredTransitionSource } from './fixtures/authoring-source.mjs';
 import {
   controlledSelection,
   readonlyBadge,
@@ -858,6 +858,31 @@ test('a deferred signal keeps its payload and is delivered after the writes that
   vm.stop = true;
   vm.update();
   assert.deepEqual(log, [['observed', 2, 3]]);
+});
+
+test('shipped strings name components and bindings, not source positions', () => {
+  const bindings = { 'authoring.load-tab': { module: './tabs-loader', export: 'loadTab' } };
+  const panel = authoredSource(
+    'context-owned-async-tabs.proto.ts.txt',
+    'AsyncTabPanel',
+    'AsyncTabPanel'
+  );
+  for (const emit of [emitReact, emitVue2, emitVue3, emitWebComponents]) {
+    const printed = emit(panel.component, { bindings });
+    const strings = [];
+    const visit = (node) => {
+      if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node))
+        strings.push(node.text);
+      ts.forEachChild(node, visit);
+    };
+    visit(ts.createSourceFile('panel.ts', printed, ts.ScriptTarget.Latest, true));
+    assert.deepEqual(
+      strings.filter((text) => /:\d+-\d+/.test(text)),
+      [],
+      emit.name
+    );
+    assert.ok(strings.includes('authoring.load-tab result'), emit.name);
+  }
 });
 
 test('every target realizes every capability and explains what its host lacks', () => {
