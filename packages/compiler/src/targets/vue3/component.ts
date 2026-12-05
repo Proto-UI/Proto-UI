@@ -456,7 +456,8 @@ function view(plan: VuePlan, element: ElementView, environment: Environment): ts
     );
     attributes.push(property('onClick', arrow([], block([guard, ...body]))));
   }
-  if (element === program.ir.view && program.ir.connections?.length) attributes.push(property('ref', id('$inputRoot')));
+  if (element === program.ir.view && program.ir.connections?.length)
+    attributes.push(property('ref', id('$inputRoot')));
   if (element === program.ir.view && program.ir.projections.length) {
     const projection = object(
       program.ir.projections.map(({ name, fn }) =>
@@ -755,12 +756,38 @@ function component(plan: VuePlan): ts.Statement[] {
   if (ir.connections?.length) {
     const root = id('$inputRoot');
     const local = names.take('bindInputs');
-    setup.push(constDecl(root.text, f.createCallExpression(program.use('shallowRef'),
-      [f.createUnionTypeNode([typeRef('HTMLElement'), f.createLiteralTypeNode(f.createNull())])], [f.createNull()])));
-    setup.push(constDecl(local, inputView(program, published(plan), (fn, args) => dispatch(plan, fn, args), call(member(id('$owner'), 'read')))));
+    setup.push(
+      constDecl(
+        root.text,
+        f.createCallExpression(
+          program.use('shallowRef'),
+          [
+            f.createUnionTypeNode([
+              typeRef('HTMLElement'),
+              f.createLiteralTypeNode(f.createNull()),
+            ]),
+          ],
+          [f.createNull()]
+        )
+      )
+    );
+    setup.push(
+      constDecl(
+        local,
+        inputView(
+          program,
+          published(plan),
+          (fn, args) => dispatch(plan, fn, args),
+          call(member(id('$owner'), 'read'))
+        )
+      )
+    );
     for (const hook of ['onMounted', 'onActivated', 'onDeactivated', 'onBeforeUnmount']) {
-      const target = hook === 'onMounted' || hook === 'onActivated' ? member(root, 'value') : f.createNull();
-      setup.push(f.createExpressionStatement(call(program.use(hook), arrow([], call(id(local), target)))));
+      const target =
+        hook === 'onMounted' || hook === 'onActivated' ? member(root, 'value') : f.createNull();
+      setup.push(
+        f.createExpressionStatement(call(program.use(hook), arrow([], call(id(local), target))))
+      );
     }
   }
   if (ir.created.length) {

@@ -412,9 +412,15 @@ export function hostComponent(plan: HostPlan): ts.Statement[] {
       )
     );
   }
-  if (ir.connections?.length) statements.push(firstState('$bindInputs', program,
-    inputView(program, published(plan), (fn, args) => dispatch(plan, fn, args), readLease(plan))));
-  let view = output(program, ir.view, environment, element => nativeClick(plan, element));
+  if (ir.connections?.length)
+    statements.push(
+      firstState(
+        '$bindInputs',
+        program,
+        inputView(program, published(plan), (fn, args) => dispatch(plan, fn, args), readLease(plan))
+      )
+    );
+  let view = output(program, ir.view, environment, (element) => nativeClick(plan, element));
   // A provider hands down this render's value, and a fresh read through the record.
   const providers = ir.provides.map((provider) => {
     const channel = program.unit.keys.get(provider.key)!.name;

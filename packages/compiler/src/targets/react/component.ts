@@ -1,43 +1,100 @@
 import ts from 'typescript';
 import type { ElementView } from '../component-ir.ts';
-import { arrow, atSource, atViewSource, block, call, constDecl, declaration, f, id, key, member, object, param, property, semanticExport, signature, str, typeRef } from '../typescript/ast.ts';
+import {
+  arrow,
+  atSource,
+  atViewSource,
+  block,
+  call,
+  constDecl,
+  declaration,
+  f,
+  id,
+  key,
+  member,
+  object,
+  param,
+  property,
+  semanticExport,
+  signature,
+  str,
+  typeRef,
+} from '../typescript/ast.ts';
 import { hasEffects, invoke, type Environment } from '../typescript/behavior.ts';
 import { fieldsAndProps } from '../typescript/block-behavior.ts';
 import { needsSnapshot } from '../typescript/data.ts';
 import { inputView } from '../typescript/events.ts';
 import { origin, type FunctionPlan, type TsProgram } from '../typescript/program.ts';
-import { appearanceInput, hasInputs, initializerInputs, publicParameters, readProp } from './surface.ts';
+import {
+  appearanceInput,
+  hasInputs,
+  initializerInputs,
+  publicParameters,
+  readProp,
+} from './surface.ts';
 
-function snapshot(): ts.CallExpression { return call(member(id('$store'), 'snapshot')); }
-function publishedInputs(): ts.CallExpression { return call(member(id('$lease'), 'read')); }
-function fieldArgument(program: TsProgram): ts.Identifier { return id(program.written.size ? '$store' : '$fields'); }
-function argumentNames(params: ts.ParameterDeclaration[]): ts.Identifier[] { return params.map((p) => p.name as ts.Identifier); }
+function snapshot(): ts.CallExpression {
+  return call(member(id('$store'), 'snapshot'));
+}
+function publishedInputs(): ts.CallExpression {
+  return call(member(id('$lease'), 'read'));
+}
+function fieldArgument(program: TsProgram): ts.Identifier {
+  return id(program.written.size ? '$store' : '$fields');
+}
+function argumentNames(params: ts.ParameterDeclaration[]): ts.Identifier[] {
+  return params.map((p) => p.name as ts.Identifier);
+}
 
-function prepareSegment(program: TsProgram, plan: FunctionPlan, effects: boolean, statements: ts.Statement[]): ts.Expression {
+function prepareSegment(
+  program: TsProgram,
+  plan: FunctionPlan,
+  effects: boolean,
+  statements: ts.Statement[]
+): ts.Expression {
   let fields: ts.Expression = id('$fields');
   if (plan.fields && program.written.size) {
     if (plan.writes) {
-      statements.push(constDecl('$draft', f.createNewExpression(program.use('FieldDraft'), undefined, [snapshot()])));
+      statements.push(
+        constDecl(
+          '$draft',
+          f.createNewExpression(program.use('FieldDraft'), undefined, [snapshot()])
+        )
+      );
       fields = member(id('$draft'), 'current');
     } else {
       fields = snapshot();
     }
   }
   if (effects) {
-    const queue = f.createNewExpression(program.use('SignalQueue'), [typeRef(program.inputsType)], []);
+    const queue = f.createNewExpression(
+      program.use('SignalQueue'),
+      [typeRef(program.inputsType)],
+      []
+    );
     statements.push(constDecl('$signals', queue));
   }
   return fields;
 }
 
-function finishSegment(program: TsProgram, plan: FunctionPlan, effects: boolean, lease: ts.Expression): ts.ReturnStatement {
+function finishSegment(
+  program: TsProgram,
+  plan: FunctionPlan,
+  effects: boolean,
+  lease: ts.Expression
+): ts.ReturnStatement {
   const args = [lease];
   if (effects || plan.writes) args.push(id(effects ? '$signals' : 'undefined'));
   if (plan.writes) args.push(id('$store'), member(id('$draft'), 'current'), id(program.sameFields));
   return f.createReturnStatement(call(program.use('finishAction'), ...args));
 }
 
-function dispatchCall(program: TsProgram, fn: string, args: ts.Expression[], inputLease: ts.Expression): ts.CallExpression {
+function dispatchCall(
+  program: TsProgram,
+  fn: string,
+  args: ts.Expression[],
+  inputLease: ts.Expression
+): ts.CallExpression {
   args.push(inputLease);
   const plan = program.functions.get(fn)!;
   if (plan.fields) args.push(fieldArgument(program));
@@ -55,7 +112,9 @@ export function dispatchers(program: TsProgram): ts.Statement[] {
     const checks = args.map((arg, i) => {
       const binding = plan.fn.params[i];
       const checked = program.guard(binding, arg);
-      return f.createExpressionStatement(needsSnapshot(binding.type) ? f.createAssignment(arg, checked) : checked);
+      return f.createExpressionStatement(
+        needsSnapshot(binding.type) ? f.createAssignment(arg, checked) : checked
+      );
     });
     params.push(param('$lease', program.useType('InputLease', typeRef(program.inputsType))));
     const body: ts.Statement[] = [];
@@ -70,14 +129,23 @@ export function dispatchers(program: TsProgram): ts.Statement[] {
     }
     if (tasks) params.push(param('$tasks', typeRef(program.tasksType)));
     const fields = prepareSegment(program, plan, effects, body);
-    const env = { ...fieldsAndProps(program, id('$inputs'), fields), draft: id('$draft'), signals: id('$signals'), ...(tasks && { tasks }) };
+    const env = {
+      ...fieldsAndProps(program, id('$inputs'), fields),
+      draft: id('$draft'),
+      signals: id('$signals'),
+      ...(tasks && { tasks }),
+    };
     body.push(f.createExpressionStatement(invoke(plan, args, env)));
     if (plan.writes || effects) body.push(finishSegment(program, plan, effects, id('$lease')));
     const action = arrow(plan.inputs ? [param('$inputs')] : [], block(body));
     const entry: ts.Statement[] = [];
-    if (checks.length) entry.push(f.createIfStatement(call(member(id('$lease'), 'active')), block(checks)));
+    if (checks.length)
+      entry.push(f.createIfStatement(call(member(id('$lease'), 'active')), block(checks)));
     entry.push(f.createReturnStatement(call(program.use('dispatchAction'), id('$lease'), action)));
-    return atSource(declaration(name, params, program.useType('ActionDispatch'), entry), plan.fn.binding.source);
+    return atSource(
+      declaration(name, params, program.useType('ActionDispatch'), entry),
+      plan.fn.binding.source
+    );
   });
 }
 
@@ -89,14 +157,31 @@ export function taskViews(program: TsProgram): ts.Statement[] {
     const plan = program.functions.get(fn)!;
     const members: ts.TypeElement[] = [];
     if (plan.inputs) members.push(signature('inputs', typeRef(program.inputsType)));
-    if (plan.writes) members.push(signature('draft', program.useType('FieldDraft', typeRef(program.fieldsType))));
+    if (plan.writes)
+      members.push(signature('draft', program.useType('FieldDraft', typeRef(program.fieldsType))));
     else if (plan.fields) members.push(signature('fields', typeRef(program.fieldsType)));
-    if (hasEffects(plan, true)) members.push(signature('signals', program.useType('SignalQueue', typeRef(program.inputsType))));
+    if (hasEffects(plan, true))
+      members.push(
+        signature('signals', program.useType('SignalQueue', typeRef(program.inputsType)))
+      );
     if (plan.tasks) members.push(signature('tasks', typeRef(program.tasksType)));
-    statements.push(f.createInterfaceDeclaration(undefined, plan.taskView!, undefined, undefined, members));
-    groups.push(signature(name, program.useType('OwnedTaskGroup', typeRef(plan.taskView!), program.data.type(plan.fn.binding.type))));
+    statements.push(
+      f.createInterfaceDeclaration(undefined, plan.taskView!, undefined, undefined, members)
+    );
+    groups.push(
+      signature(
+        name,
+        program.useType(
+          'OwnedTaskGroup',
+          typeRef(plan.taskView!),
+          program.data.type(plan.fn.binding.type)
+        )
+      )
+    );
   }
-  statements.push(f.createInterfaceDeclaration(undefined, program.tasksType, undefined, undefined, groups));
+  statements.push(
+    f.createInterfaceDeclaration(undefined, program.tasksType, undefined, undefined, groups)
+  );
   return statements;
 }
 
@@ -120,8 +205,16 @@ function taskState(program: TsProgram): ts.Statement[] {
     const lease = id('$owner');
     body.push(finishSegment(program, plan, effects, lease));
     const enter = call(id('$enter'), arrow([param('$body')], block(body)));
-    const dispatch = call(program.use('dispatchAction'), lease, arrow(plan.inputs ? [param('$inputs')] : [], enter));
-    const group = f.createNewExpression(program.use('OwnedTaskGroup'), [typeRef(plan.taskView!), program.data.type(plan.fn.binding.type)], [str(task.policy), arrow([param('$enter')], dispatch)]);
+    const dispatch = call(
+      program.use('dispatchAction'),
+      lease,
+      arrow(plan.inputs ? [param('$inputs')] : [], enter)
+    );
+    const group = f.createNewExpression(
+      program.use('OwnedTaskGroup'),
+      [typeRef(plan.taskView!), program.data.type(plan.fn.binding.type)],
+      [str(task.policy), arrow([param('$enter')], dispatch)]
+    );
     groups.push(atSource(property(name, group), task.source));
     retire.push(f.createExpressionStatement(call(member(member(id('$tasks'), name), 'dispose'))));
   }
@@ -140,10 +233,18 @@ function retainedView(program: TsProgram, view: ts.Expression): ts.Statement[] {
   let readsTasks = false;
   for (const { name, fn } of program.ir.projections) {
     const plan = program.functions.get(fn)!;
-    const body: ts.Statement[] = [plan.inputs ? constDecl('$inputs', publishedInputs()) : f.createExpressionStatement(publishedInputs())];
+    const body: ts.Statement[] = [
+      plan.inputs
+        ? constDecl('$inputs', publishedInputs())
+        : f.createExpressionStatement(publishedInputs()),
+    ];
     if (plan.fields && program.written.size) body.push(constDecl('$fields', snapshot()));
     readsFields ||= plan.fields;
-    body.push(f.createReturnStatement(invoke(plan, [], fieldsAndProps(program, id('$inputs'), id('$fields')))));
+    body.push(
+      f.createReturnStatement(
+        invoke(plan, [], fieldsAndProps(program, id('$inputs'), id('$fields')))
+      )
+    );
     members.push(f.createGetAccessorDeclaration(undefined, key(name), [], undefined, block(body)));
   }
   for (const { name, fn } of program.ir.actions) {
@@ -152,16 +253,40 @@ function retainedView(program: TsProgram, view: ts.Expression): ts.Statement[] {
     readsTasks ||= plan.tasks;
     const params = publicParameters(program, plan.fn.params);
     const dispatch = dispatchCall(program, fn, argumentNames(params), id('$lease'));
-    members.push(f.createMethodDeclaration(undefined, undefined, key(name), undefined, undefined, params, undefined, block([f.createReturnStatement(dispatch)])));
+    members.push(
+      f.createMethodDeclaration(
+        undefined,
+        undefined,
+        key(name),
+        undefined,
+        undefined,
+        params,
+        undefined,
+        block([f.createReturnStatement(dispatch)])
+      )
+    );
   }
   if (readsFields) dependencies.push(fieldArgument(program));
   if (readsTasks && program.taskKeys.size) dependencies.push(id('$tasks'));
-  const handleType = f.createUnionTypeNode([typeRef(program.handleType), f.createLiteralTypeNode(f.createNull())]);
+  const handleType = f.createUnionTypeNode([
+    typeRef(program.handleType),
+    f.createLiteralTypeNode(f.createNull()),
+  ]);
   const handle = f.createCallExpression(program.use('useRef'), [handleType], [f.createNull()]);
   const frozen = call(member(id('Object'), 'freeze'), object(members));
-  const once = f.createBinaryExpression(member(id('$handle'), 'current'), ts.SyntaxKind.QuestionQuestionEqualsToken, frozen);
+  const once = f.createBinaryExpression(
+    member(id('$handle'), 'current'),
+    ts.SyntaxKind.QuestionQuestionEqualsToken,
+    frozen
+  );
   const make = arrow([], block([constDecl('$lease', id('$owner')), f.createReturnStatement(once)]));
-  const args = [id('$owner'), id('$ref'), make, f.createArrayLiteralExpression(dependencies), view] as ts.Expression[];
+  const args = [
+    id('$owner'),
+    id('$ref'),
+    make,
+    f.createArrayLiteralExpression(dependencies),
+    view,
+  ] as ts.Expression[];
   if (program.taskKeys.size) args.push(f.createTrue());
   const retained = call(program.use('useRetainedHandle'), ...args);
   return [constDecl('$handle', handle), f.createReturnStatement(retained)];
@@ -176,58 +301,109 @@ function nativeClick(program: TsProgram, { activate, disabled }: ElementView): t
     const locked = invoke(plan, [], fieldsAndProps(program, id('$inputs'), id('$fields')));
     body.push(f.createIfStatement(locked, f.createReturnStatement()));
   }
-  body.push(f.createExpressionStatement(call(program.use('observeNativeAction'), dispatchCall(program, activate!, [], id('$lease')))));
+  body.push(
+    f.createExpressionStatement(
+      call(program.use('observeNativeAction'), dispatchCall(program, activate!, [], id('$lease')))
+    )
+  );
   return arrow([], block(body));
 }
 
 /** Print the view. The root ref owns native input registrations. */
-export function output(program: TsProgram, view: ElementView, env: Environment, click = (element: ElementView) => nativeClick(program, element)): ts.Expression {
+export function output(
+  program: TsProgram,
+  view: ElementView,
+  env: Environment,
+  click = (element: ElementView) => nativeClick(program, element)
+): ts.Expression {
   const attributes: ts.PropertyAssignment[] = [];
   if (view.tag === 'button') attributes.push(property('type', str('button')));
   if (view.style !== undefined) {
     const tokens = invoke(program.functions.get(view.style)!, [], env);
     attributes.push(property('className', call(member(tokens, 'join'), str(' '))));
   }
-  if (view.disabled !== undefined) attributes.push(property('disabled', invoke(program.functions.get(view.disabled)!, [], env)));
+  if (view.disabled !== undefined)
+    attributes.push(property('disabled', invoke(program.functions.get(view.disabled)!, [], env)));
   if (view.activate !== undefined) attributes.push(property('onClick', click(view)));
-  if (view === program.ir.view && program.ir.connections?.length) attributes.push(property('ref', id('$bindInputs')));
+  if (view === program.ir.view && program.ir.connections?.length)
+    attributes.push(property('ref', id('$bindInputs')));
   if (view === program.ir.view && program.ir.projections.length) {
-    const callback = program.fixed.length ? member(program.hostInputs(id('$inputs')), 'appearance') : appearanceInput(program);
-    const projection = object(program.ir.projections.map(({ name, fn }) => property(name, invoke(program.functions.get(fn)!, [], env))));
-    const appearance = f.createCallChain(callback, f.createToken(ts.SyntaxKind.QuestionDotToken), undefined, [call(member(id('Object'), 'freeze'), projection)]);
+    const callback = program.fixed.length
+      ? member(program.hostInputs(id('$inputs')), 'appearance')
+      : appearanceInput(program);
+    const projection = object(
+      program.ir.projections.map(({ name, fn }) =>
+        property(name, invoke(program.functions.get(fn)!, [], env))
+      )
+    );
+    const appearance = f.createCallChain(
+      callback,
+      f.createToken(ts.SyntaxKind.QuestionDotToken),
+      undefined,
+      [call(member(id('Object'), 'freeze'), projection)]
+    );
     attributes.push(property('style', appearance));
   }
-  const children = view.children.map(child => {
+  const children = view.children.map((child) => {
     if (child.kind === 'element') return output(program, child, env, click);
-    if (child.kind === 'text') return atViewSource(invoke(program.functions.get(child.value)!, [], env), child.source);
+    if (child.kind === 'text')
+      return atViewSource(invoke(program.functions.get(child.value)!, [], env), child.source);
     const attributes = [property('key', invoke(program.functions.get(child.key)!, [], env))];
-    for (const prop of child.props) attributes.push(atSource(property(prop.name, invoke(program.functions.get(prop.fn)!, [], env)), prop.source));
+    for (const prop of child.props)
+      attributes.push(
+        atSource(property(prop.name, invoke(program.functions.get(prop.fn)!, [], env)), prop.source)
+      );
     const linked = id(program.unit.bodies.get(child.component)!.component);
-    return atViewSource(call(program.use('createElement'), linked, object(attributes)), child.source);
+    return atViewSource(
+      call(program.use('createElement'), linked, object(attributes)),
+      child.source
+    );
   });
-  const element = f.createCallExpression(program.use('createElement'), undefined, [str(view.tag), attributes.length ? object(attributes) : f.createNull(), ...children]);
+  const element = f.createCallExpression(program.use('createElement'), undefined, [
+    str(view.tag),
+    attributes.length ? object(attributes) : f.createNull(),
+    ...children,
+  ]);
   return atViewSource(element, view.source);
 }
 
-export function firstState(name: string, program: TsProgram, initializer: ts.Expression, type?: ts.TypeNode): ts.VariableStatement {
+export function firstState(
+  name: string,
+  program: TsProgram,
+  initializer: ts.Expression,
+  type?: ts.TypeNode
+): ts.VariableStatement {
   const first = f.createArrayBindingPattern([f.createBindingElement(undefined, undefined, name)]);
-  return constDecl(first, f.createCallExpression(program.use('useState'), type ? [type] : undefined, [arrow([], initializer)]));
+  return constDecl(
+    first,
+    f.createCallExpression(program.use('useState'), type ? [type] : undefined, [
+      arrow([], initializer),
+    ])
+  );
 }
 
 export function component(program: TsProgram): ts.Statement[] {
   const { ir } = program;
   const statements: ts.Statement[] = [];
-  const renderRoots = [...program.viewBindings.filter(b => b.role !== 'activate').map(b => b.fn), ...ir.projections.map(p => p.fn), ...ir.provides.map(p => p.fn)];
+  const renderRoots = [
+    ...program.viewBindings.filter((b) => b.role !== 'activate').map((b) => b.fn),
+    ...ir.projections.map((p) => p.fn),
+    ...ir.provides.map((p) => p.fn),
+  ];
   if (program.contexts.size) {
     const read = new Set<string>();
-    for (const fn of [...renderRoots, ...ir.fields.map(f => f.init)]) {
+    for (const fn of [...renderRoots, ...ir.fields.map((f) => f.init)]) {
       for (const dep of program.functions.get(fn)!.captures) read.add(dep);
     }
     for (const { binding, key, sourceName, valueName } of program.contexts.values()) {
       const source = call(program.use('useRequiredContext'), id(key), origin(binding));
       statements.push(atSource(constDecl(sourceName, source), binding.source));
       const snapshot = call(program.use('useContextSnapshot'), id(sourceName));
-      statements.push(read.has(binding.id) ? constDecl(valueName, snapshot) : f.createExpressionStatement(snapshot));
+      statements.push(
+        read.has(binding.id)
+          ? constDecl(valueName, snapshot)
+          : f.createExpressionStatement(snapshot)
+      );
     }
   }
   let environment: Environment;
@@ -235,22 +411,42 @@ export function component(program: TsProgram): ts.Statement[] {
   if (program.groupsInputs) {
     if (hasInputs(program)) {
       const candidate = program.fixed.length
-        ? call(program.use('useFixedInputs'), id('$props'), id(program.readInputs), id(program.checkFixed))
+        ? call(
+            program.use('useFixedInputs'),
+            id('$props'),
+            id(program.readInputs),
+            id(program.checkFixed)
+          )
         : call(id(program.readInputs), id('$props'));
       statements.push(constDecl(program.contexts.size ? '$checked' : '$inputs', candidate));
     }
     if (program.contexts.size) {
       const members = hasInputs(program) ? [property('host', id('$checked'))] : [];
-      for (const { sourceName } of program.contexts.values()) members.push(property(sourceName, id(sourceName)));
+      for (const { sourceName } of program.contexts.values())
+        members.push(property(sourceName, id(sourceName)));
       statements.push(constDecl('$inputs', object(members)));
     }
-    if (program.hasOwner) statements.push(constDecl('$owner', call(program.use(program.hasHandle || program.taskKeys.size ? 'useRetainedInputs' : 'usePublishedInputs'), inputs)));
+    if (program.hasOwner)
+      statements.push(
+        constDecl(
+          '$owner',
+          call(
+            program.use(
+              program.hasHandle || program.taskKeys.size
+                ? 'useRetainedInputs'
+                : 'usePublishedInputs'
+            ),
+            inputs
+          )
+        )
+      );
     environment = fieldsAndProps(program, inputs, id('$fields'), true);
   } else {
     const names = program.names.scope();
     const locals = new Map<string, string>();
     const reads = new Set<string>();
-    for (const plan of program.functions.values()) for (const capture of plan.captures) reads.add(capture);
+    for (const plan of program.functions.values())
+      for (const capture of plan.captures) reads.add(capture);
     for (const binding of ir.props) {
       const checked = readProp(program, binding, id('$props'));
       if (reads.has(binding.id)) {
@@ -261,24 +457,43 @@ export function component(program: TsProgram): ts.Statement[] {
         statements.push(f.createExpressionStatement(checked));
       }
     }
-    environment = { read(dep) {
-      if (program.props.has(dep)) return id(locals.get(dep)!);
-      const context = program.contexts.get(dep);
-      return context ? id(context.valueName) : member(id('$fields'), program.fieldKeys.get(dep)!);
-    } };
+    environment = {
+      read(dep) {
+        if (program.props.has(dep)) return id(locals.get(dep)!);
+        const context = program.contexts.get(dep);
+        return context ? id(context.valueName) : member(id('$fields'), program.fieldKeys.get(dep)!);
+      },
+    };
   }
   if (ir.fields.length) {
-    const init = call(id(program.initFields), ...initializerInputs(program).map(binding => environment.read(binding.id)));
+    const init = call(
+      id(program.initFields),
+      ...initializerInputs(program).map((binding) => environment.read(binding.id))
+    );
     const readsFields = (fn: string) => program.functions.get(fn)!.fields;
     const renderReadsFields = renderRoots.some(readsFields);
     if (program.written.size) {
-      statements.push(firstState('$store', program, f.createNewExpression(program.use('FieldStore'), undefined, [init])));
+      statements.push(
+        firstState(
+          '$store',
+          program,
+          f.createNewExpression(program.use('FieldStore'), undefined, [init])
+        )
+      );
       if (renderReadsFields) {
         const storeSnapshot = member(id('$store'), 'snapshot');
-        const fromStore = call(program.use('useSyncExternalStore'), member(id('$store'), 'subscribe'), storeSnapshot, storeSnapshot);
+        const fromStore = call(
+          program.use('useSyncExternalStore'),
+          member(id('$store'), 'subscribe'),
+          storeSnapshot,
+          storeSnapshot
+        );
         statements.push(constDecl('$fields', fromStore));
       }
-    } else if (renderReadsFields || [...program.functions.values()].some(plan => plan.fn.phase !== 'init' && plan.fields)) {
+    } else if (
+      renderReadsFields ||
+      [...program.functions.values()].some((plan) => plan.fn.phase !== 'init' && plan.fields)
+    ) {
       statements.push(firstState('$fields', program, init));
     } else {
       statements.push(f.createExpressionStatement(call(program.use('useState'), arrow([], init))));
@@ -286,35 +501,71 @@ export function component(program: TsProgram): ts.Statement[] {
   }
   if (program.taskKeys.size) statements.push(...taskState(program));
   if (ir.created.length) {
-    const created = ir.created.map(fn => f.createExpressionStatement(call(program.use('observeNativeAction'), dispatchCall(program, fn, [], id('$owner')))));
-    statements.push(f.createExpressionStatement(call(program.use('useCreatedActions'), id('$owner'), arrow([], block(created)))));
+    const created = ir.created.map((fn) =>
+      f.createExpressionStatement(
+        call(program.use('observeNativeAction'), dispatchCall(program, fn, [], id('$owner')))
+      )
+    );
+    statements.push(
+      f.createExpressionStatement(
+        call(program.use('useCreatedActions'), id('$owner'), arrow([], block(created)))
+      )
+    );
   }
   if (ir.connections?.length) {
-    const live = fieldsAndProps(program, id('$inputs'), program.written.size ? snapshot() : id('$fields'));
-    statements.push(firstState('$bindInputs', program, inputView(program, live,
-      (fn, args) => dispatchCall(program, fn, args, id('$owner')), call(member(id('$owner'), 'read')))));
+    const live = fieldsAndProps(
+      program,
+      id('$inputs'),
+      program.written.size ? snapshot() : id('$fields')
+    );
+    statements.push(
+      firstState(
+        '$bindInputs',
+        program,
+        inputView(
+          program,
+          live,
+          (fn, args) => dispatchCall(program, fn, args, id('$owner')),
+          call(member(id('$owner'), 'read'))
+        )
+      )
+    );
   }
   let view = output(program, ir.view, environment);
   if (ir.provides.length) {
     const live = fieldsAndProps(program, inputs, id('$fields'));
-    const providers = ir.provides.map(provider => {
+    const providers = ir.provides.map((provider) => {
       const channel = program.unit.keys.get(provider.key)!;
       const source = program.names.take(`provide_${channel.name}`);
       const projection = program.functions.get(provider.fn)!;
       const current = invoke(projection, [], live);
-      const read = projection.fields && program.written.size
-        ? arrow([], block([constDecl('$fields', snapshot()), f.createReturnStatement(current)]))
-        : arrow([], current);
-      const frame = call(program.use('useProvidedContext'), id(channel.name), invoke(projection, [], environment), read);
+      const read =
+        projection.fields && program.written.size
+          ? arrow([], block([constDecl('$fields', snapshot()), f.createReturnStatement(current)]))
+          : arrow([], current);
+      const frame = call(
+        program.use('useProvidedContext'),
+        id(channel.name),
+        invoke(projection, [], environment),
+        read
+      );
       statements.push(atSource(constDecl(source, frame), provider.source));
       return { key: id(channel.name), source: id(source) };
     });
     for (const provider of providers.reverse()) {
-      view = call(program.use('createElement'), member(provider.key, 'Provider'), object([property('value', provider.source)]), view);
+      view = call(
+        program.use('createElement'),
+        member(provider.key, 'Provider'),
+        object([property('value', provider.source)]),
+        view
+      );
     }
   }
   if (program.hasHandle) statements.push(...retainedView(program, view));
-  else if (program.taskKeys.size) statements.push(f.createReturnStatement(call(program.use('useRetainedView'), id('$owner'), view)));
+  else if (program.taskKeys.size)
+    statements.push(
+      f.createReturnStatement(call(program.use('useRetainedView'), id('$owner'), view))
+    );
   else statements.push(f.createReturnStatement(view));
   return declareComponent(program, statements);
 }
@@ -324,21 +575,42 @@ export function declareComponent(program: TsProgram, statements: ts.Statement[])
   const { ir } = program;
   let component: ts.Statement;
   if (program.hasHandle) {
-    const render = f.createFunctionExpression(undefined, undefined, program.component, undefined, [param('$props'), param('$ref')], undefined, block(statements));
-    const forwarded = f.createCallExpression(program.use('forwardRef'), [typeRef(program.handleType), typeRef(program.propsType)], [render]);
+    const render = f.createFunctionExpression(
+      undefined,
+      undefined,
+      program.component,
+      undefined,
+      [param('$props'), param('$ref')],
+      undefined,
+      block(statements)
+    );
+    const forwarded = f.createCallExpression(
+      program.use('forwardRef'),
+      [typeRef(program.handleType), typeRef(program.propsType)],
+      [render]
+    );
     component = constDecl(program.component, forwarded);
   } else {
-    component = declaration(program.component, [param('$props', typeRef(program.propsType))], undefined, statements);
+    component = declaration(
+      program.component,
+      [param('$props', typeRef(program.propsType))],
+      undefined,
+      statements
+    );
   }
   const exports = [
     semanticExport(program.component, ir.name),
     semanticExport(program.propsType, `${ir.name}Props`, true),
   ];
-  if (ir.projections.length) exports.push(semanticExport(program.projectionType, `${ir.name}Projection`, true));
+  if (ir.projections.length)
+    exports.push(semanticExport(program.projectionType, `${ir.name}Projection`, true));
   if (program.hasHandle) exports.push(semanticExport(program.handleType, `${ir.name}Handle`, true));
   const declarations: ts.Statement[] = [atSource(component, ir.source)];
   if (program.component !== ir.name) {
-    const displayName = f.createAssignment(member(id(program.component), 'displayName'), str(ir.name));
+    const displayName = f.createAssignment(
+      member(id(program.component), 'displayName'),
+      str(ir.name)
+    );
     declarations.push(f.createExpressionStatement(displayName));
   }
   declarations.push(f.createExportDeclaration(undefined, false, f.createNamedExports(exports)));
