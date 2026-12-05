@@ -1,34 +1,23 @@
 # Proto UI 0.3.0
 
-> Draft release notes. This version has not been published. npm packages, the Git tag, GitHub release, dist-tag and immutable snapshot evidence remain separate release steps.
+> Draft release notes. This version has not been published. The candidate aligns all 47 public `@proto.ui/*` packages at `0.3.0` for the npm `latest` channel. The published prerelease is `0.3.0-rc.2` on `next`.
 
-Proto UI 0.3.0 is the first stable release on the 0.3 line. All 47 public `@proto.ui/*` packages use this exact version. Stable `0.2.0` keeps its existing release identity.
+## What changes in 0.3
 
-## Published prototype scope
+- **Search.** RC.1 added grouped Autocomplete results and multiline completion targets, multi-value Combobox chips, and a controlled `activeValue` for Command.
+- **Menus.** RC.1 added checkbox items, radio groups and nested submenus to Dropdown Menu, Menubar and Context Menu. RC.2 fixed duplicate keyboard entry into a Menubar submenu and made an outside press dismiss the entire open menu.
+- **Web accessibility.** RC.2 keeps references such as `aria-labelledby` in sync when a target ID changes and preserves the newest relation during reentrant updates. The stable candidate also exports `bindControlLabel` and the `ControlLabelBinding` type from `@proto.ui/module-control-label`.
+- **CLI workspaces.** `init` writes configuration in the selected workspace and preserves style settings on repeat runs. `add` detects Yarn workspaces from child apps and restores declared dependencies missing from supported `node_modules` layouts.
+- **Release verification.** Staging checks the full package set, and dist-tag promotion checks each tarball’s integrity against the release BOM. Since RC.2, offline tarball inspection uses a bounded npm subprocess that can exit reliably.
 
-- The published prototype surface is limited to the families that already exist in Base, Shadcn, Brutalist and Lucide, together with the website and CLI surfaces built on them. Bootstrap and Liquid Glass material stays on the 0.4 line as WIP / Exp work and is not part of this release identity.
-- Every published prototype keeps its current lifecycle status. This release identity governs package manifests, release assets and catalog references; it does not promote individual catalog entities to stable admission. The 0.3.0 lifecycle disposition records each draft entity explicitly instead of applying a blanket promotion.
+## Package and catalog scope
 
-## Change inventory relative to 0.3.0-alpha.2
+The candidate includes Base, Shadcn, Brutalist and Lucide, the CLI, the React, Vue 3, Vue 2.6 and Web Component adapters, and their support packages. The documentation site covers installation and previews for these families. The compiler, app layer, Duostrap and Liquid Glass remain private workspace packages. [Package BOM](package-bom.json)
 
-- The 0.3.0-alpha.2 train prepared the Control Label definition and compiler repair candidate. Its 47-package candidate BOM, localized notes and spec snapshot remain the previous alpha record.
-- The 0.3.0 candidate BOM names the same 47 public packages, all at `0.3.0`, and every one of them matches a current public package manifest.
-- All 47 public package identities pass the npm registry readiness check. The four new module packages (`@proto.ui/module-axis-input`, `@proto.ui/module-native-link`, `@proto.ui/module-control-label`, `@proto.ui/module-table-structure`) carry the deprecated bootstrap version on `latest` and `0.3.0-rc.1` on `next`.
-- The Sprint 2, Sprint 7 and release-convergence integration trains landed on `main` before this preparation: cross-file helper replay in the CLI coverage gate, the compiler publication-value rework with the merged view-aware data boundary, the website source-ownership and wheel evidence repair, and the Header scene isolation with its runtime process-ownership repair.
-
-## Known issues and acceptance state
-
-- The CLI lowered-hook-coverage gate is not yet green. The merged cross-file helper replay reduced the local failures from five to three; the whole-tree gate case and two helper-argument cases remain open and stay tracked as 0.3 acceptance debt.
-- The mainline regression cycle at the 2026-11-24 08:00 UTC slot failed on inherited debt across the coverage-governance reconcile, type-check, compiler GPUI consumer, compiler library inventory, whole-entry package budget, general and governance test, several browser shards and two representative-features suites. A cycle on the post-merge main tip is the authoritative current red map; a red cycle does not block the merge of already reviewed slices but it does block stable publication.
-- The coverage matrices and the GitHub governance snapshot are rebound to the current main candidate revision by this preparation; they remain a non-normative inventory and must not be cited as release acceptance evidence on their own.
-- Bootstrap and Liquid Glass failures observed in the same cycles are scope-out for this release, not regressions of the 0.3 families.
-
-## Version and lifecycle
-
-The public package set remains globally exact. `@proto.ui/compiler` remains private tooling and is not added to the release BOM. The 0.3.0 lifecycle disposition records every known draft at this version: the reviewed 0.3 families are retained as draft with their outstanding activation evidence named, and the 0.4 families carry an explicit deferred disposition.
-
-Eight Compiler contracts and seven associated tests have a `not-applicable` disposition. The catalog records their removal in 0.4.0 and retains their 0.3.0 rows with unknown historical stability.
+The catalog keeps each entity’s reviewed lifecycle. All 1,273 drafts have a disposition at `0.3.0`. The release plan tracks the remaining native interaction and assistive-technology evidence. [Lifecycle dispositions](lifecycle-dispositions.json) · [0.3 release plan](../../governance/release-0.3-plan.md)
 
 ## Publication status
 
-Package-local installation examples describe the unpublished candidate. Website availability statements follow the last verified release. Publication requires fresh public registry checks, separate Trusted Publisher verification, a complete rehearsal over the final reviewed package set, protected release from `main` and a separate immutable-evidence review.
+All 47 package identities pass the public npm readiness check. Stable publication requires separate verification of their private Trusted Publisher settings, a passing rehearsal of the reviewed candidate and protected publication from `main`.
+
+The version entity stays `draft` until the npm packages and `latest` tags, Git tag, GitHub Release and immutable snapshot are verified. [Stable version entity](../../../spec/versions/V-PROTO-UI-0012.yaml) · [Published RC.2](../0.3.0-rc.2/release-notes.md)
