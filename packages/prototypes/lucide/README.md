@@ -24,12 +24,6 @@ Prototype-oriented icon utilities for Proto UI render templates.
 
 ## Install
 
-<!-- proto-ui-release-status:start -->
-
-> **Unpublished release preparation:** `0.3.0-rc.2` has not been published. The command below is an example for use after publication; it is not currently an installable version.
-
-<!-- proto-ui-release-status:end -->
-
 ```bash
 npm install @proto.ui/prototypes-lucide@0.3.0-rc.2
 ```

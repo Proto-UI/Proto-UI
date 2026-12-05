@@ -1,6 +1,6 @@
-# Proto UI 0.3.0-rc.2（草案）
+# Proto UI 0.3.0-rc.2
 
-本候选版本沿用 RC.1 的 47 个公开 `@proto.ui/*` 包，目标是在 npm `next` 上统一使用精确版本 `0.3.0-rc.2`。npm 包、`v0.3.0-rc.2` 标签和 GitHub 预发布均尚未发布。当前可安装的预发布版本为 `0.3.0-rc.1`。
+全部 47 个公开 `@proto.ui/*` 包已在 npm `next` dist-tag 下以精确版本 `0.3.0-rc.2` 发布（`2026-12-05T14:57:47Z`，Git 标签 `v0.3.0-rc.2`，提交 `5150f6d869ba36884d98e4eaaac60cee7b5bd605`）。
 
 ## 自 RC.1 以来的变化
 
@@ -12,3 +12,10 @@
 ## 包范围
 
 公开范围包括 CLI、四套 Web 适配器、Base、Shadcn、Brutalist、Lucide 及其支撑包。编译器、应用层、Duostrap 和 Liquid Glass 仍为私有工作区包。[包清单](package-bom.json) · [生命周期处置](lifecycle-dispositions.json)
+
+## 安装
+
+```sh
+npx @proto.ui/cli@0.3.0-rc.2 init
+npx @proto.ui/cli@0.3.0-rc.2 add react shadcn-button
+```
