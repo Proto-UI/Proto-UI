@@ -1,5 +1,13 @@
 // @vitest-environment node
-import { build } from 'esbuild';
+import {
+  bundlePageScript,
+  expectGroupRebinding,
+  readState,
+  recordEvents,
+  setOwnerProps,
+} from './fixtures/search-menu-browser';
+import type { WebComponentAdapterElement } from '@proto.ui/adapter-web-component';
+import type { commandRoot } from '../../prototypes/base/src/command';
 import type { Browser, Locator, Page } from 'playwright-core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { launchBrowser } from '../../../apps/www/src/content/docs/zh-cn/browser-harness';
@@ -10,17 +18,6 @@ const families: Family[] = ['base', 'shadcn', 'brutalist'];
 let browser: Browser;
 let scriptA: string;
 let scriptB: string;
-
-const bundlePageScript = async (contents: string) => {
-  const bundle = await build({
-    absWorkingDir: process.cwd(),
-    stdin: { contents, loader: 'ts', resolveDir: process.cwd() },
-    bundle: true,
-    write: false,
-    platform: 'browser',
-  });
-  return bundle.outputFiles[0]!.text;
-};
 
 beforeAll(async () => {
   scriptA = await bundlePageScript(`
@@ -56,7 +53,7 @@ beforeAll(async () => {
         };
 
         // Grouping root: authored mixed order, a disabled item, and a nested root that must stay isolated.
-        const menu = part(commandRoot);
+        const menu = part(commandRoot, { defaultActiveValue: 'open' });
         menu.dataset.testid = 'menu-root';
         const menuContent = part(commandContent);
         menuContent.dataset.testid = 'menu-content';
@@ -171,14 +168,18 @@ beforeAll(async () => {
           part(contextMenuRadioItem, { value: 'md' }, 'Default'),
         );
 
-        const sub = part(contextMenuSub);
-        const subTrigger = part(contextMenuSubTrigger, { value: 'arrange' }, 'Arrange');
-        const subContent = part(contextMenuSubContent);
-        subContent.dataset.testid = 'arrange-content';
-        subContent.append(part(contextMenuItem, { value: 'front' }, 'Bring to Front'));
-        sub.append(subTrigger, subContent);
-
-        content.append(layers, separator, units, grid, sub);
+        const submenu = (value, text, ...items) => {
+          const sub = part(contextMenuSub);
+          const subContent = part(contextMenuSubContent);
+          subContent.dataset.testid = value + '-content';
+          subContent.append(...items);
+          sub.append(part(contextMenuSubTrigger, { value }, text), subContent);
+          return sub;
+        };
+        const arrange = submenu('arrange', 'Arrange', part(contextMenuItem, { value: 'front' }, 'Bring to Front'));
+        const snap = part(contextMenuCheckboxItem, { value: 'snap', checked: false }, 'Snap to Grid');
+        const layout = submenu('layout', 'Layout', snap);
+        content.append(layers, separator, units, grid, arrange, layout);
         root.append(trigger, content);
         document.body.append(root);
   `);
@@ -220,6 +221,15 @@ const replaceText = async (page: Page, editor: Locator, text: string) => {
   await page.keyboard.press('Backspace');
   if (text) await page.keyboard.type(text);
 };
+const setActiveValue = (root: Locator, value: string) =>
+  root.evaluate(
+    (node, next) =>
+      (node as WebComponentAdapterElement<typeof commandRoot>)
+        .getExposes()
+        .setActiveValue(next, 'shortcut'),
+    value
+  );
+
 const lastRecord = (root: Locator, key: 'requested' | 'executed') =>
   root.evaluate(
     (node, name) => JSON.parse((node as HTMLElement).dataset[name] ?? '[]').at(-1),
@@ -260,7 +270,7 @@ describe.each(families)('%s Command', (family) => {
       const quickId = await option('Quick Action').getAttribute('id');
       const openId = await option('Open File').getAttribute('id');
       const settingsId = await option('Open Settings').getAttribute('id');
-      await editor.focus();
+      await editor.press('Home');
       await expect.poll(() => activeDescendant(editor), { timeout: 5_000 }).toBe(quickId);
       await page.keyboard.press('ArrowDown');
       await expect.poll(() => activeDescendant(editor), { timeout: 5_000 }).toBe(openId);
@@ -283,11 +293,38 @@ describe.each(families)('%s Command', (family) => {
       await expect.poll(() => files.getAttribute('aria-hidden'), { timeout: 5_000 }).toBe('false');
       expect(await navigation.getAttribute('aria-hidden')).toBe('false');
       await empty.waitFor({ state: 'hidden', timeout: 5_000 });
+      await expectGroupRebinding(navigation, files, 'Navigation', 'Files', 'Open Settings');
     },
     120_000
   );
 
   // T-BASE-COMMAND-0001-CASE-CONTROLLED-ACTIVE.
+  browserTest(
+    'starts at defaultActiveValue and reports programmatic, keyboard and pointer moves',
+    async ({ page }) => {
+      const root = page.getByTestId('menu-root');
+      const editor = page.getByRole('combobox', { name: 'Command search' });
+      const expectActive = async (name: string) => {
+        const option = page.getByRole('option', { name, exact: true, selected: true });
+        expect(await activeDescendant(editor)).toBe(await option.getAttribute('id'));
+      };
+      const changes = await recordEvents(root, 'activeValueChange');
+      await expectActive('Open File');
+      expect(await setActiveValue(root, 'settings')).toBe(true);
+      await expectActive('Open Settings');
+      expect(await setActiveValue(root, 'save')).toBe(false);
+      await editor.press('Home');
+      await expectActive('Quick Action');
+      await page.getByRole('option', { name: 'Open File' }).hover();
+      await expectActive('Open File');
+      expect(await changes()).toEqual([
+        { value: 'settings', reason: 'shortcut' },
+        { value: 'quick', reason: 'keyboard' },
+        { value: 'open', reason: 'pointer' },
+      ]);
+    }
+  );
+
   browserTest(
     'keeps the owner-controlled active item until the owner commits, then activates and executes',
     async ({ page }) => {
@@ -298,7 +335,21 @@ describe.each(families)('%s Command', (family) => {
       const oneId = await option('One').getAttribute('id');
       const twoId = await option('Two').getAttribute('id');
       const threeId = await option('Three').getAttribute('id');
-
+      await page.addStyleTag({
+        content: `
+        [data-testid="controlled-content"] { display: block; height: 40px; overflow-y: auto; }
+        [data-testid="controlled-content"] [role="option"] { display: block; height: 20px; }
+      `,
+      });
+      const scrollTop = () => content.evaluate((node) => node.scrollTop);
+      const threeInView = () =>
+        option('Three').evaluate((node) => {
+          const list = node.closest('[role="listbox"]')!.getBoundingClientRect();
+          const item = node.getBoundingClientRect();
+          return item.top >= list.top && item.bottom <= list.bottom;
+        });
+      expect(await threeInView()).toBe(false);
+      expect(await scrollTop()).toBe(0);
       await editor.focus();
       await expect.poll(() => activeDescendant(editor), { timeout: 5_000 }).toBe(twoId);
 
@@ -311,6 +362,11 @@ describe.each(families)('%s Command', (family) => {
           reason: 'keyboard',
         });
       expect(await activeDescendant(editor)).toBe(twoId);
+      expect(await setActiveValue(root, 'three')).toBe(true);
+      expect(await lastRecord(root, 'requested')).toEqual({ value: 'three', reason: 'shortcut' });
+      expect(await activeDescendant(editor)).toBe(twoId);
+      expect(await threeInView()).toBe(false);
+      expect(await scrollTop()).toBe(0);
       await option('One').hover();
       await expect
         .poll(() => lastRecord(root, 'requested'), { timeout: 5_000 })
@@ -326,6 +382,7 @@ describe.each(families)('%s Command', (family) => {
       });
       await page.keyboard.press('ArrowDown');
       await expect.poll(() => activeDescendant(editor), { timeout: 5_000 }).toBe(threeId);
+      await expect.poll(threeInView).toBe(true);
       await page.keyboard.press('Enter');
       await expect
         .poll(() => lastRecord(root, 'executed'), { timeout: 5_000 })
@@ -346,11 +403,23 @@ describe.each(families)('%s Command', (family) => {
         });
       await expect.poll(() => activeDescendant(editor), { timeout: 5_000 }).toBe(oneId);
 
-      // Filtering out the controlled active item clears it fail-closed and restores it afterwards.
+      const expectCleared = async () => {
+        expect(await readState(root, 'activeValue')).toBe('');
+        expect(await activeDescendant(editor)).toBeNull();
+        expect(
+          await content.getByRole('option', { selected: true, includeHidden: true }).count()
+        ).toBe(0);
+      };
       await replaceText(page, editor, 'two');
-      await expect.poll(() => activeDescendant(editor), { timeout: 5_000 }).toBeNull();
+      await expectCleared();
       await replaceText(page, editor, '');
-      await expect.poll(() => activeDescendant(editor), { timeout: 5_000 }).toBe(oneId);
+      expect(await activeDescendant(editor)).toBe(oneId);
+      for (const invalid of ['', 'locked']) {
+        await setOwnerProps(root, { activeValue: invalid });
+        await expectCleared();
+        await setOwnerProps(root, { activeValue: 'two' });
+        expect(await activeDescendant(editor)).toBe(twoId);
+      }
     },
     120_000
   );
@@ -400,6 +469,14 @@ describe.each(families)('%s Context Menu', (family) => {
       expect(await layers.getAttribute('role')).toBe('group');
       expect(labelId).toBeTruthy();
       expect(await layers.getAttribute('aria-labelledby')).toBe(labelId);
+      await layers.getByText('Layers', { exact: true }).evaluate((label) => {
+        const duplicate = document.createElement(label.localName);
+        duplicate.textContent = 'Other layers';
+        label.after(duplicate);
+      });
+      await expect.poll(() => layers.getAttribute('aria-labelledby')).toBeNull();
+      await layers.getByText('Other layers', { exact: true }).evaluate((label) => label.remove());
+      await expect.poll(() => layers.getAttribute('aria-labelledby')).toBe(labelId);
       expect(await separator.getAttribute('role')).toBe('separator');
       expect(await rulers.getAttribute('aria-checked')).toBe('false');
       expect(await radio('Pixels').getAttribute('aria-checked')).toBe('true');
@@ -482,6 +559,46 @@ describe.each(families)('%s Context Menu', (family) => {
       await subContent.waitFor({ state: 'hidden', timeout: 5_000 });
     },
     120_000
+  );
+
+  browserTest(
+    'excludes sibling submenus, retains inside clicks, and restores focus on Escape',
+    async ({ page }) => {
+      const content = page.getByTestId('menu-content');
+      const arrange = page.getByRole('menuitem', { name: 'Arrange', exact: true });
+      const layout = page.getByRole('menuitem', { name: 'Layout', exact: true });
+      const first = page.getByTestId('arrange-content');
+      const second = page.getByTestId('layout-content');
+      const snap = second.getByRole('menuitemcheckbox', { name: 'Snap to Grid' });
+      await page.getByTestId('canvas').click({ button: 'right' });
+      await arrange.press('Enter');
+      await first.getByRole('menuitem', { name: 'Bring to Front' }).waitFor();
+      expect(await arrange.getAttribute('aria-expanded')).toBe('true');
+      await second.waitFor({ state: 'hidden' });
+      await layout.hover();
+      await snap.waitFor();
+      await first.waitFor({ state: 'hidden' });
+      expect(await arrange.getAttribute('aria-expanded')).toBe('false');
+      expect(await layout.getAttribute('aria-expanded')).toBe('true');
+      const requests = await recordEvents(snap, 'checkedChange');
+      await snap.click();
+      expect(await requests()).toEqual([{ checked: true, value: 'snap', reason: 'pointer' }]);
+      expect(await snap.getAttribute('aria-checked')).toBe('false');
+      await setOwnerProps(snap, { checked: true, value: 'snap' });
+      expect(await snap.getAttribute('aria-checked')).toBe('true');
+      await second.waitFor();
+      await content.waitFor();
+
+      await snap.press('Escape');
+      await focused(layout);
+      expect(await layout.getAttribute('aria-expanded')).toBe('false');
+      await second.waitFor({ state: 'hidden' });
+      await content.waitFor();
+      const rulers = content.getByRole('menuitemcheckbox', { name: 'Show Rulers' });
+      await rulers.click();
+      expect(await rulers.getAttribute('aria-checked')).toBe('true');
+      await content.waitFor();
+    }
   );
 
   if (family !== 'base')

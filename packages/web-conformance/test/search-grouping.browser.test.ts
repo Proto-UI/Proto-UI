@@ -1,5 +1,11 @@
 // @vitest-environment node
-import { build } from 'esbuild';
+import {
+  bundlePageScript,
+  expectGroupRebinding,
+  readState,
+  recordEvents,
+  setOwnerProps,
+} from './fixtures/search-menu-browser';
 import type { Browser, Locator, Page } from 'playwright-core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { launchBrowser } from '../../../apps/www/src/content/docs/zh-cn/browser-harness';
@@ -11,17 +17,6 @@ let browser: Browser;
 let scriptA: string;
 let scriptB: string;
 
-const bundlePageScript = async (contents: string) => {
-  const bundle = await build({
-    absWorkingDir: process.cwd(),
-    stdin: { contents, loader: 'ts', resolveDir: process.cwd() },
-    bundle: true,
-    write: false,
-    platform: 'browser',
-  });
-  return bundle.outputFiles[0]!.text;
-};
-
 beforeAll(async () => {
   scriptA = await bundlePageScript(`
 
@@ -31,12 +26,12 @@ beforeAll(async () => {
         import * as brutalist from './packages/prototypes/brutalist/src/autocomplete';
         const all = { base, shadcn, brutalist };
         const {
-          autocompleteRoot, autocompleteInput, autocompleteContent, autocompleteItem,
+          autocompleteRoot, autocompleteInput, autocompleteTextarea, autocompleteContent, autocompleteItem,
           autocompleteEmpty, autocompleteGroup, autocompleteLabel, autocompleteSeparator,
         } = all[document.documentElement.dataset.family];
 
         for (const prototype of [
-          autocompleteRoot, autocompleteInput, autocompleteContent, autocompleteItem,
+          autocompleteRoot, autocompleteInput, autocompleteTextarea, autocompleteContent, autocompleteItem,
           autocompleteEmpty, autocompleteGroup, autocompleteLabel, autocompleteSeparator,
         ]) AdaptToWebComponent(prototype);
 
@@ -65,6 +60,10 @@ beforeAll(async () => {
         separator.append(document.createElement('button'));
         const empty = part(autocompleteEmpty, {}, 'No match');
         empty.dataset.testid = 'menu-empty';
+        const nestedRoot = part(autocompleteRoot, { defaultOpen: true });
+        const nestedContent = part(autocompleteContent);
+        nestedContent.append(part(autocompleteLabel, {}, 'Nested Orphan'), item('nested', 'Nested Only'));
+        nestedRoot.append(part(autocompleteInput, { a11yLabel: 'Nested food' }), nestedContent);
         menuContent.append(
           item('before', 'Featured'),
           group('fruits', 'Fruits',
@@ -72,7 +71,7 @@ beforeAll(async () => {
             item('apricot', 'Apricot', { disabled: true }),
           ),
           separator,
-          group('veggies', 'Vegetables', item('carrot', 'Carrot')),
+          group('veggies', 'Vegetables', item('carrot', 'Carrot'), nestedRoot),
           item('after', 'Other'),
           empty,
         );
@@ -90,23 +89,24 @@ beforeAll(async () => {
         );
         framework.append(part(autocompleteInput, { a11yLabel: 'Framework' }), frameworkContent);
 
-        // Token root: '@' prefixed token after a space delimiter.
-        const message = part(autocompleteRoot, {
-          completionMode: 'both',
-          completionTarget: 'token',
-          completionDelimiter: ' ',
-          completionPrefix: '@',
-        });
-        message.dataset.testid = 'message-root';
-        const messageContent = part(autocompleteContent);
-        messageContent.dataset.testid = 'message-content';
-        messageContent.append(
-          item('alice', 'Alice Chen', { completionText: '@alice' }),
-          item('bob', 'Bob Wu', { completionText: '@bob' }),
+        const messageRoot = (id, target, a11yLabel) => {
+          const root = part(autocompleteRoot, {
+            completionMode: 'both', completionTarget: 'token', completionDelimiter: ' ', completionPrefix: '@',
+          });
+          root.dataset.testid = id + '-root';
+          const content = part(autocompleteContent);
+          content.dataset.testid = id + '-content';
+          content.append(
+            item('alice', 'Alice Chen', { completionText: '@alice' }),
+            item('bob', 'Bob Wu', { completionText: '@bob' }),
+          );
+          root.append(part(target, { a11yLabel }), content);
+          return root;
+        };
+        document.body.append(menu, framework,
+          messageRoot('message', autocompleteInput, 'Message'),
+          messageRoot('note', autocompleteTextarea, 'Multiline note'),
         );
-        message.append(part(autocompleteInput, { a11yLabel: 'Message' }), messageContent);
-
-        document.body.append(menu, framework, message);
   `);
   scriptB = await bundlePageScript(`
 
@@ -143,7 +143,7 @@ beforeAll(async () => {
         };
 
         // Grouping root with a nested Combobox root that must not leak its label or items outward.
-        const framework = part(comboboxRoot, { defaultOpen: true });
+        const framework = part(comboboxRoot, { multiple: false, defaultOpen: true });
         framework.dataset.testid = 'framework-root';
         const frameworkContent = part(comboboxContent);
         frameworkContent.dataset.testid = 'framework-content';
@@ -159,7 +159,7 @@ beforeAll(async () => {
         empty.dataset.testid = 'framework-empty';
         frameworkContent.append(
           group('frontend', 'Frontend', item('react', 'React'), item('vue', 'Vue')),
-          separator,
+          item('go', 'Go'), separator,
           group('backend', 'Backend', item('rust', 'Rust'), nestedRoot),
           empty,
         );
@@ -285,7 +285,7 @@ describe.each(families)('%s Autocomplete', (family) => {
         .waitFor({ state: 'hidden', timeout: 5_000 });
       await empty.waitFor({ state: 'hidden', timeout: 5_000 });
 
-      await replaceText(page, editor, 'zzzz');
+      await replaceText(page, editor, 'Nested Only');
       await expect.poll(() => veggies.getAttribute('aria-hidden'), { timeout: 5_000 }).toBe('true');
       expect(await fruits.getAttribute('aria-hidden')).toBe('true');
       await empty.waitFor({ state: 'visible', timeout: 5_000 });
@@ -296,6 +296,7 @@ describe.each(families)('%s Autocomplete', (family) => {
       expect(await fruits.getAttribute('aria-labelledby')).toBe(fruitLabelId);
       expect(await veggies.getAttribute('aria-labelledby')).toBe(veggieLabelId);
       await empty.waitFor({ state: 'hidden', timeout: 5_000 });
+      await expectGroupRebinding(veggies, fruits, 'Vegetables', 'Fruits', 'Carrot');
     },
     120_000
   );
@@ -328,6 +329,9 @@ describe.each(families)('%s Autocomplete', (family) => {
       // Pointer hover highlights its item and shows the raw query again; it must not
       // preview the hovered completion in the editor.
       await option('Alpha Framework').hover();
+      expect(await activeDescendant(editor)).toBe(
+        await option('Alpha Framework').getAttribute('id')
+      );
       await expect.poll(() => editor.inputValue(), { timeout: 5_000 }).toBe('alp');
       await option('Alpha Framework').waitFor({ state: 'visible', timeout: 5_000 });
       await page.keyboard.press('ArrowDown');
@@ -359,6 +363,137 @@ describe.each(families)('%s Autocomplete', (family) => {
       expect(await message.inputValue()).toBe('Hello @alice');
     },
     120_000
+  );
+
+  browserTest(
+    'projects completion modes and preserves owner control of inline inputValue',
+    async ({ page }) => {
+      const root = page.getByTestId('framework-root');
+      const editor = page.getByRole('combobox', { name: 'Framework' });
+      const option = page.getByRole('option', { name: 'Alpha Framework', exact: true });
+      const changes = await recordEvents(root, 'valueChange');
+      await setOwnerProps(root, { completionMode: 'inline' });
+      await editor.fill('alp');
+      const inputChanges = await recordEvents(root, 'inputValueChange');
+      await editor.press('ArrowDown');
+      expect(await editor.inputValue()).toBe('Alpha');
+      await editor.press('Escape');
+      expect(await editor.inputValue()).toBe('alp');
+      await setOwnerProps(root, { completionMode: 'inline', inputValue: 'alp' });
+      expect(await editor.getAttribute('aria-autocomplete')).toBe('inline');
+      await editor.press('ArrowDown');
+      expect(await activeDescendant(editor)).toBe(await option.getAttribute('id'));
+      expect(await readState(root, 'completionPreview')).toBe('Alpha');
+      expect(await editor.inputValue()).toBe('alp');
+      expect(await inputChanges()).toEqual([]);
+      await editor.press('Enter');
+      expect(await changes()).toEqual([
+        {
+          value: 'Alpha',
+          textValue: 'Alpha Framework',
+          completionText: 'Alpha',
+          reason: 'keyboard',
+        },
+      ]);
+      expect(await editor.inputValue()).toBe('alp');
+      await setOwnerProps(root, { inputValue: 'Alpha' });
+      expect(await editor.inputValue()).toBe('Alpha');
+      for (const mode of ['list', 'none']) {
+        await setOwnerProps(root, { completionMode: mode });
+        await editor.fill('alp');
+        expect(await editor.getAttribute('aria-autocomplete')).toBe(mode);
+        await editor.press('ArrowDown');
+        expect(await activeDescendant(editor)).toBe(await option.getAttribute('id'));
+        expect(await editor.inputValue()).toBe('alp');
+        await editor.press('Escape');
+      }
+    }
+  );
+
+  browserTest(
+    'preserves a composing token between surrounding words until the IME commits',
+    async ({ page }) => {
+      const root = page.getByTestId('message-root');
+      const editor = page.getByRole('combobox', { name: 'Message' });
+      const alice = page.getByTestId('message-content').getByRole('option', { name: 'Alice Chen' });
+      const changes = await recordEvents(root, 'valueChange');
+      await editor.fill('Hello @ team');
+      await editor.evaluate((node: HTMLInputElement) => node.setSelectionRange(7, 7));
+      await page.keyboard.type('a');
+      await alice.waitFor();
+      const inputChanges = await recordEvents(root, 'inputValueChange');
+      const cdp = await page.context().newCDPSession(page);
+      try {
+        await cdp.send('Input.imeSetComposition', {
+          text: 'l',
+          selectionStart: 1,
+          selectionEnd: 1,
+        });
+        expect(await inputChanges()).toContainEqual({ value: 'Hello @al team', composing: true });
+        await page.keyboard.press('ArrowDown');
+        await page.keyboard.press('Enter');
+        expect(await editor.inputValue()).toBe('Hello @al team');
+        expect(await activeDescendant(editor)).toBeNull();
+        expect(await readState(root, 'inputValue')).toBe('Hello @a team');
+        expect(await changes()).toEqual([]);
+        await cdp.send('Input.insertText', { text: 'l' });
+      } finally {
+        await cdp.detach();
+      }
+      expect(await inputChanges()).toContainEqual({ value: 'Hello @al team', composing: false });
+      expect(await readState(root, 'inputValue')).toBe('Hello @al team');
+      await page.keyboard.press('ArrowDown');
+      expect(await editor.inputValue()).toBe('Hello @alice team');
+      await page.keyboard.press('Enter');
+      expect(await changes()).toEqual([
+        {
+          value: 'Hello @alice team',
+          textValue: 'Alice Chen',
+          completionText: '@alice',
+          reason: 'keyboard',
+        },
+      ]);
+    }
+  );
+
+  browserTest(
+    'edits native textarea lines and commits only the active mention',
+    async ({ page }) => {
+      const editor = page.getByRole('combobox', { name: 'Multiline note' });
+      const content = page.getByTestId('note-content');
+      expect(await editor.evaluate((node) => node instanceof HTMLTextAreaElement)).toBe(true);
+      await editor.fill('First line');
+      await editor.press('Enter');
+      await page.keyboard.type('last');
+      await editor.press('ArrowUp');
+      expect(
+        await editor.evaluate((node: HTMLTextAreaElement) => node.selectionStart)
+      ).toBeLessThan('First line\n'.length);
+      await editor.press('ArrowDown');
+      expect(
+        await editor.evaluate((node: HTMLTextAreaElement) => node.selectionStart)
+      ).toBeGreaterThanOrEqual('First line\n'.length);
+      await content.waitFor({ state: 'hidden' });
+      expect(await editor.inputValue()).toBe('First line\nlast');
+      await editor.press('Home');
+      await page.keyboard.type(' ');
+      await editor.press('Home');
+      await page.keyboard.type('@al');
+      await content.getByRole('option', { name: 'Alice Chen' }).waitFor();
+      expect(await activeDescendant(editor)).toBeNull();
+      await editor.press('Enter');
+      expect(await editor.inputValue()).toBe('First line\n@al\n last');
+      await editor.press('Backspace');
+      await content.getByRole('option', { name: 'Alice Chen' }).waitFor();
+      await editor.press('ArrowDown');
+      expect(await editor.inputValue()).toBe('First line\n@alice last');
+      await editor.press('Enter');
+      await content.waitFor({ state: 'hidden' });
+      expect(await editor.inputValue()).toBe('First line\n@alice last');
+      expect(await readState(page.getByTestId('note-root'), 'value')).toBe(
+        'First line\n@alice last'
+      );
+    }
   );
 
   if (family !== 'base')
@@ -433,6 +568,7 @@ describe.each(families)('%s Combobox', (family) => {
       expect(await backend.getAttribute('aria-hidden')).toBe('false');
       expect(await backend.getAttribute('aria-labelledby')).toBe(backendLabelId);
       await empty.waitFor({ state: 'hidden', timeout: 5_000 });
+      await expectGroupRebinding(backend, frontend, 'Backend', 'Frontend', 'Rust');
     },
     120_000
   );
@@ -525,6 +661,71 @@ describe.each(families)('%s Combobox', (family) => {
       expect(await selectedValues(page, 'fruits-root')).toEqual(['apple']);
     },
     120_000
+  );
+
+  browserTest(
+    'projects controlled chip additions and removals only after the owner accepts',
+    async ({ page }) => {
+      const root = page.getByTestId('fruits-root');
+      const content = page.getByTestId('fruits-content');
+      const list = page.getByTestId('fruits-chips');
+      const editor = page.getByRole('combobox', { name: 'Select fruits' });
+      const update = (values: string[]) => setOwnerProps(root, { multiple: true, values });
+      const selection = async (name: string) => ({
+        chip: await list
+          .getByRole('listitem')
+          .filter({ hasText: name })
+          .evaluate((node) => node.hasAttribute('data-selected')),
+        option: await content.getByRole('option', { name }).getAttribute('aria-selected'),
+      });
+      const changes = await recordEvents(root, 'valuesChange');
+      await update(['apple']);
+      await content.getByRole('option', { name: 'Banana' }).click();
+      expect(await changes()).toEqual([
+        { values: ['apple', 'banana'], value: 'banana', action: 'add', reason: 'pointer' },
+      ]);
+      expect(await selection('Banana')).toEqual({ chip: false, option: 'false' });
+      expect(await selection('Apple')).toEqual({ chip: true, option: 'true' });
+      await update(['apple', 'banana']);
+      expect(await selection('Banana')).toEqual({ chip: true, option: 'true' });
+
+      await list.getByRole('button', { name: 'Remove Apple' }).press('Enter');
+      const requests = await changes();
+      expect(requests).toHaveLength(2);
+      expect(requests[1]).toEqual({
+        values: ['banana'],
+        value: 'apple',
+        action: 'remove',
+        reason: 'chip-remove',
+      });
+      expect(await selection('Apple')).toEqual({ chip: true, option: 'true' });
+      expect(await editor.evaluate((node) => node === document.activeElement)).toBe(true);
+      await update(['banana']);
+      expect(await selection('Apple')).toEqual({ chip: false, option: 'false' });
+      expect(await selection('Banana')).toEqual({ chip: true, option: 'true' });
+      await content.waitFor();
+    }
+  );
+
+  browserTest(
+    'preserves grouped and ungrouped order and closes after a single selection',
+    async ({ page }) => {
+      const root = page.getByTestId('framework-root');
+      const content = page.getByTestId('framework-content');
+      const editor = page.getByRole('combobox', { name: 'Pick framework' });
+      expect(await content.getAttribute('aria-multiselectable')).toBeNull();
+      for (const name of ['React', 'Vue', 'Go', 'Rust']) {
+        const id = await content.getByRole('option', { name, exact: true }).getAttribute('id');
+        expect(id).toBeTruthy();
+        await editor.press('ArrowDown');
+        expect(await activeDescendant(editor)).toBe(id);
+      }
+      await editor.press('Enter');
+      expect(await readState(root, 'value')).toBe('rust');
+      expect(await editor.inputValue()).toBe('Rust');
+      expect(await editor.getAttribute('aria-expanded')).toBe('false');
+      await content.waitFor({ state: 'hidden' });
+    }
   );
 
   if (family !== 'base')
