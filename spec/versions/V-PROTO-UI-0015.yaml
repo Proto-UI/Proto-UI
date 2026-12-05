@@ -1,0 +1,54 @@
+id: V-PROTO-UI-0015
+type: version
+title: Proto UI 0.3.0-rc.2
+status: draft
+since: 0.3.0-rc.2
+summary: Second release candidate on the 0.3 line, covering CLI workspace handling, Web accessibility relations and Base menu keyboard behavior across the existing 47-package release set.
+statement:
+  en: Proto UI 0.3.0-rc.2 is the exact candidate version for all 47 public @proto.ui packages and the corresponding spec snapshot. Its target npm dist-tag is next.
+  zh-CN: Proto UI 0.3.0-rc.2 是全部 47 个公开 @proto.ui 包与对应规范快照的精确候选版本，目标 npm dist-tag 为 next。
+release:
+  version: 0.3.0-rc.2
+  channel: prerelease
+  gitTag: v0.3.0-rc.2
+  npmDistTag: next
+  packageVersionPolicy: exact
+  packageScope: public-@proto.ui
+dependsOn:
+  decisions:
+    - D-GLOBAL-RELEASE-VERSION-0001
+    - D-PRERELEASE-STAGE-0001
+criteria:
+  - id: V-PROTO-UI-0015-DRAFT-BOUNDARY
+    text:
+      en: This draft governs the 0.3.0-rc.2 manifests, release assets and catalog references until protected publication completes.
+      zh-CN: 在受保护的发布流程完成前，本草案定义 0.3.0-rc.2 的包清单、发行资产和目录引用。
+  - id: V-PROTO-UI-0015-IDENTITY
+    text:
+      en: VERSION, all 47 public package manifests, staged internal dependencies and the release snapshot must use 0.3.0-rc.2 exactly.
+      zh-CN: VERSION、全部 47 个公开包的清单、打包后的内部依赖与发行快照必须精确使用 0.3.0-rc.2。
+  - id: V-PROTO-UI-0015-REGISTRY-READINESS
+    text:
+      en: Each public package must pass registry readiness checks before protected publication from main through Trusted Publisher.
+      zh-CN: 所有公开包必须先通过 npm 注册信息预检，再从 main 通过 Trusted Publisher 发布。
+  - id: V-PROTO-UI-0015-PUBLICATION
+    text:
+      en: Activation requires verification of all 47 packages at 0.3.0-rc.2 on npm next, the v0.3.0-rc.2 tag at the release commit and the GitHub prerelease with its immutable snapshot.
+      zh-CN: 激活前须核验 npm next 上全部 47 个包的精确版本、v0.3.0-rc.2 标签指向的发行提交，以及 GitHub 预发布与对应的不可变快照。
+sources:
+  - path: internal/releases/0.3.0-rc.2/package-bom.json
+  - path: internal/releases/0.3.0-rc.2/release-notes.md
+  - path: internal/releases/0.3.0-rc.2/release-notes.zh-CN.md
+  - path: internal/releases/0.3.0-rc.2/lifecycle-dispositions.json
+  - path: internal/governance/release-0.3-plan.md
+  - path: internal/governance/release-workflow.md
+openQuestions: []
+revisions:
+  - version: 0.3.0-rc.2
+    change: introduced
+    summary: Defines the draft 0.3.0-rc.2 release identity for the existing 47 public packages on npm next.
+tags:
+  - release
+  - prerelease
+  - release-candidate
+  - global-version
