@@ -1,7 +1,7 @@
 import { createContextKey } from '@proto.ui/core';
 import type { ProgressPartProps, ProgressRootProps } from '@proto.ui/prototypes-base/progress';
 
-export const BOOTSTRAP_PROGRESS_VARIANTS = [
+export const DUOSTRAP_PROGRESS_VARIANTS = [
   'default',
   'info',
   'success',
@@ -9,31 +9,30 @@ export const BOOTSTRAP_PROGRESS_VARIANTS = [
   'danger',
 ] as const;
 
-export type BootstrapProgressVariant = (typeof BOOTSTRAP_PROGRESS_VARIANTS)[number];
-export type BootstrapProgressVariantChoice = BootstrapProgressVariant | 'inherit';
-export type BootstrapProgressDirection = 'ltr' | 'rtl';
+export type DuostrapProgressVariant = (typeof DUOSTRAP_PROGRESS_VARIANTS)[number];
+export type DuostrapProgressVariantChoice = DuostrapProgressVariant | 'inherit';
+export type DuostrapProgressDirection = 'ltr' | 'rtl';
 
-export type BootstrapProgressRootProps = ProgressRootProps & {
-  variant?: BootstrapProgressVariant;
-  dir?: BootstrapProgressDirection;
+export type DuostrapProgressRootProps = ProgressRootProps & {
+  variant?: DuostrapProgressVariant;
+  dir?: DuostrapProgressDirection;
 };
 
-export type BootstrapProgressPartProps = ProgressPartProps & {
-  variant?: BootstrapProgressVariantChoice;
+export type DuostrapProgressPartProps = ProgressPartProps & {
+  variant?: DuostrapProgressVariantChoice;
 };
 
-export type BootstrapProgressContext = {
-  variant: BootstrapProgressVariant;
+export type DuostrapProgressContext = {
+  variant: DuostrapProgressVariant;
 };
 
-export const BOOTSTRAP_PROGRESS_CONTEXT = createContextKey<BootstrapProgressContext>(
-  'duostrap-progress'
-);
+export const DUOSTRAP_PROGRESS_CONTEXT =
+  createContextKey<DuostrapProgressContext>('duostrap-progress');
 
-export function normalizeBootstrapProgressVariant(value: unknown): BootstrapProgressVariant | null {
+export function normalizeDuostrapProgressVariant(value: unknown): DuostrapProgressVariant | null {
   if (value === undefined || value === null || value === 'inherit') return null;
-  if (BOOTSTRAP_PROGRESS_VARIANTS.includes(value as BootstrapProgressVariant)) {
-    return value as BootstrapProgressVariant;
+  if (DUOSTRAP_PROGRESS_VARIANTS.includes(value as DuostrapProgressVariant)) {
+    return value as DuostrapProgressVariant;
   }
   return null;
 }

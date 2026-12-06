@@ -7,20 +7,16 @@ import {
 } from '@proto.ui/prototypes-base/field';
 import type { DuostrapSelectTriggerProps } from '../select/types';
 import { setupSelectTriggerVisual } from '../select/trigger-visual';
-import { bootstrapLightControlInvalidPaint } from '../input/visual';
+import { duostrapLightControlInvalidPaint } from '../input/visual';
 
-export type DuostrapFieldSelectTriggerProps = FieldSelectTriggerProps &
-  DuostrapSelectTriggerProps;
+export type DuostrapFieldSelectTriggerProps = FieldSelectTriggerProps & DuostrapSelectTriggerProps;
 export type DuostrapFieldSelectTriggerExposes = FieldSelectTriggerExposes;
 export type DuostrapFieldSelectTriggerAsHookContract = FieldSelectTriggerAsHookContract;
 
 // The optional Field composition reuses the same Select request owner and the
 // same-family button-dropdown paint; the Base Field binding alone owns
 // invalid/pending and FIELD_LABEL_PAIR relationships.
-export default definePrototype<
-  DuostrapFieldSelectTriggerProps,
-  DuostrapFieldSelectTriggerExposes
->({
+export default definePrototype<DuostrapFieldSelectTriggerProps, DuostrapFieldSelectTriggerExposes>({
   name: 'duostrap-field-select-trigger',
   modules: asFieldSelectTrigger.modules,
   setup(def) {
@@ -32,7 +28,7 @@ export default definePrototype<
     // source collector can retain the emitted invalid selector.
     def.rule({
       when: (w) => w.state(binding.state.invalid).eq(true),
-      intent: (i) => i.feedback.style.use(tw(bootstrapLightControlInvalidPaint)),
+      intent: (i) => i.feedback.style.use(tw(duostrapLightControlInvalidPaint)),
     });
     return setupSelectTriggerVisual(def, trigger.stateHandles);
   },

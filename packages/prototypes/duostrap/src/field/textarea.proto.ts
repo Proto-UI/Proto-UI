@@ -4,7 +4,7 @@ import {
   type FieldTextareaProps,
   type FieldTextareaExposes,
 } from '@proto.ui/prototypes-base/field';
-import { setupInputVisual, bootstrapLightControlInvalidPaint } from '../input/visual';
+import { setupInputVisual, duostrapLightControlInvalidPaint } from '../input/visual';
 
 // Semantic Field composition: same Base editor and same family paint setup.
 // The optional Field binding owns invalid/pending and label/description
@@ -27,7 +27,7 @@ export default definePrototype<FieldTextareaProps, FieldTextareaExposes>({
     // source collector can retain the emitted invalid selector.
     def.rule({
       when: (w) => w.state(binding.state.invalid).eq(true),
-      intent: (i) => i.feedback.style.use(tw(bootstrapLightControlInvalidPaint)),
+      intent: (i) => i.feedback.style.use(tw(duostrapLightControlInvalidPaint)),
     });
     return textarea.render;
   },

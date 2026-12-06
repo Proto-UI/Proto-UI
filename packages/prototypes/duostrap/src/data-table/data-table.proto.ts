@@ -25,21 +25,19 @@ import {
   asDataTableNext,
 } from '@proto.ui/prototypes-base/data-table';
 import {
-  bootstrapButtonRestFill,
-  bootstrapButtonInteractiveFill,
-  bootstrapButtonFlatFill,
-  bootstrapButtonPressedFill,
-  bootstrapButtonRaised,
-  bootstrapButtonPressed,
+  duostrapButtonRestFill,
+  duostrapButtonInteractiveFill,
+  duostrapButtonFlatFill,
+  duostrapButtonPressedFill,
+  duostrapButtonRaised,
+  duostrapButtonPressed,
 } from '../button/paint';
 export type * from '@proto.ui/prototypes-base/data-table';
 
 function setupPointerHover(def: DefHandle<any, any>) {
   const hovered = def.state.bool('dataTablePointerHover', false);
-  const clear = () => hovered.set(false, 'bootstrap data table pointer hover reset');
-  def.event.on('pointer.enter', () =>
-    hovered.set(true, 'bootstrap data table pointer hover enter')
-  );
+  const clear = () => hovered.set(false, 'duostrap data table pointer hover reset');
+  def.event.on('pointer.enter', () => hovered.set(true, 'duostrap data table pointer hover enter'));
   def.event.on('pointer.leave', clear);
   def.event.on('pointer.cancel', clear);
   def.lifecycle.onUnmounted(clear);
@@ -201,7 +199,7 @@ export const dataTablePrevious = definePrototype<DataTablePreviousProps, DataTab
         'inline-flex shrink-0 items-center justify-center rounded-[4px] border px-[12px] py-[4px] text-[14px] font-normal leading-[20px] select-none min-w-0 max-w-full whitespace-normal wrap-anywhere text-paint-[#333_0_1px_1px_rgb(255_255_255/75%)] border-[rgb(0_0_0/10%)_rgb(0_0_0/10%)_#b3b3b3_rgb(0_0_0/10%)]'
       )
     );
-    def.feedback.style.use(tw(bootstrapButtonRaised));
+    def.feedback.style.use(tw(duostrapButtonRaised));
     def.rule({
       when: (w) => w.state(state.disabled).eq(false),
       intent: (i) => i.feedback.style.use(tw('cursor-pointer')),
@@ -214,7 +212,7 @@ export const dataTablePrevious = definePrototype<DataTablePreviousProps, DataTab
           w.state(state.hovered).eq(false),
           w.not(w.state(state.focused).eq(true))
         ),
-      intent: (i) => i.feedback.style.use(tw(bootstrapButtonRestFill.default)),
+      intent: (i) => i.feedback.style.use(tw(duostrapButtonRestFill.default)),
     });
     def.rule({
       when: (w) =>
@@ -223,7 +221,7 @@ export const dataTablePrevious = definePrototype<DataTablePreviousProps, DataTab
           w.state(state.pressed).eq(false),
           w.any(w.state(state.hovered).eq(true), w.state(state.focused).eq(true))
         ),
-      intent: (i) => i.feedback.style.use(tw(bootstrapButtonInteractiveFill.default)),
+      intent: (i) => i.feedback.style.use(tw(duostrapButtonInteractiveFill.default)),
     });
     def.rule({
       when: (w) =>
@@ -235,7 +233,7 @@ export const dataTablePrevious = definePrototype<DataTablePreviousProps, DataTab
             w.not(w.state(state.focused).eq(true))
           )
         ),
-      intent: (i) => i.feedback.style.use(tw(bootstrapButtonFlatFill.default)),
+      intent: (i) => i.feedback.style.use(tw(duostrapButtonFlatFill.default)),
     });
     def.rule({
       when: (w) =>
@@ -244,11 +242,11 @@ export const dataTablePrevious = definePrototype<DataTablePreviousProps, DataTab
           w.state(state.pressed).eq(true),
           w.any(w.state(state.hovered).eq(true), w.state(state.focused).eq(true))
         ),
-      intent: (i) => i.feedback.style.use(tw(bootstrapButtonPressedFill.default)),
+      intent: (i) => i.feedback.style.use(tw(duostrapButtonPressedFill.default)),
     });
     def.rule({
       when: (w) => w.all(w.state(state.pressed).eq(true), w.state(state.disabled).eq(false)),
-      intent: (i) => i.feedback.style.use(tw(bootstrapButtonPressed)),
+      intent: (i) => i.feedback.style.use(tw(duostrapButtonPressed)),
     });
     def.rule({
       when: (w) => w.state(state.focusVisible).eq(true),
@@ -277,7 +275,7 @@ export const dataTableNext = definePrototype<DataTableNextProps, DataTableNextEx
         'inline-flex shrink-0 items-center justify-center rounded-[4px] border px-[12px] py-[4px] text-[14px] font-normal leading-[20px] select-none min-w-0 max-w-full whitespace-normal wrap-anywhere text-paint-[#333_0_1px_1px_rgb(255_255_255/75%)] border-[rgb(0_0_0/10%)_rgb(0_0_0/10%)_#b3b3b3_rgb(0_0_0/10%)]'
       )
     );
-    def.feedback.style.use(tw(bootstrapButtonRaised));
+    def.feedback.style.use(tw(duostrapButtonRaised));
     def.rule({
       when: (w) => w.state(state.disabled).eq(false),
       intent: (i) => i.feedback.style.use(tw('cursor-pointer')),
@@ -290,7 +288,7 @@ export const dataTableNext = definePrototype<DataTableNextProps, DataTableNextEx
           w.state(state.hovered).eq(false),
           w.not(w.state(state.focused).eq(true))
         ),
-      intent: (i) => i.feedback.style.use(tw(bootstrapButtonRestFill.default)),
+      intent: (i) => i.feedback.style.use(tw(duostrapButtonRestFill.default)),
     });
     def.rule({
       when: (w) =>
@@ -299,7 +297,7 @@ export const dataTableNext = definePrototype<DataTableNextProps, DataTableNextEx
           w.state(state.pressed).eq(false),
           w.any(w.state(state.hovered).eq(true), w.state(state.focused).eq(true))
         ),
-      intent: (i) => i.feedback.style.use(tw(bootstrapButtonInteractiveFill.default)),
+      intent: (i) => i.feedback.style.use(tw(duostrapButtonInteractiveFill.default)),
     });
     def.rule({
       when: (w) =>
@@ -311,7 +309,7 @@ export const dataTableNext = definePrototype<DataTableNextProps, DataTableNextEx
             w.not(w.state(state.focused).eq(true))
           )
         ),
-      intent: (i) => i.feedback.style.use(tw(bootstrapButtonFlatFill.default)),
+      intent: (i) => i.feedback.style.use(tw(duostrapButtonFlatFill.default)),
     });
     def.rule({
       when: (w) =>
@@ -320,11 +318,11 @@ export const dataTableNext = definePrototype<DataTableNextProps, DataTableNextEx
           w.state(state.pressed).eq(true),
           w.any(w.state(state.hovered).eq(true), w.state(state.focused).eq(true))
         ),
-      intent: (i) => i.feedback.style.use(tw(bootstrapButtonPressedFill.default)),
+      intent: (i) => i.feedback.style.use(tw(duostrapButtonPressedFill.default)),
     });
     def.rule({
       when: (w) => w.all(w.state(state.pressed).eq(true), w.state(state.disabled).eq(false)),
-      intent: (i) => i.feedback.style.use(tw(bootstrapButtonPressed)),
+      intent: (i) => i.feedback.style.use(tw(duostrapButtonPressed)),
     });
     def.rule({
       when: (w) => w.state(state.focusVisible).eq(true),

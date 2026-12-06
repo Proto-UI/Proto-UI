@@ -5,7 +5,7 @@ import {
   type TabsTriggerProps,
   type TabsTriggerExposes,
 } from '@proto.ui/prototypes-base/tabs';
-import { BOOTSTRAP_TABS_LIST_VARIANT } from './list.proto';
+import { DUOSTRAP_TABS_LIST_VARIANT } from './list.proto';
 
 export type FamilyTabsTriggerProps = TabsTriggerProps & { appearance?: 'default' | 'underline' };
 
@@ -19,10 +19,10 @@ export default definePrototype<FamilyTabsTriggerProps, TabsTriggerExposes>({
     const triggerState = asTabsTrigger().stateHandles;
     if (!triggerState) throw new Error('Tabs Trigger capture missing');
     const { selected, hovered, focused, focusVisible, disabled } = triggerState;
-    const orientation = def.state.enum('bootstrapTabsTriggerVisualOrientation', 'horizontal', {
+    const orientation = def.state.enum('duostrapTabsTriggerVisualOrientation', 'horizontal', {
       options: ['horizontal', 'vertical'],
     });
-    const variant = def.state.enum('bootstrapTabsListVariant', 'default', {
+    const variant = def.state.enum('duostrapTabsListVariant', 'default', {
       options: ['default', 'line'],
     });
     const syncVisual = (run: RunHandle<FamilyTabsTriggerProps>) => {
@@ -31,12 +31,12 @@ export default definePrototype<FamilyTabsTriggerProps, TabsTriggerExposes>({
         'reason: observe Base Tabs orientation for paint'
       );
       variant.set(
-        run.context.tryRead(BOOTSTRAP_TABS_LIST_VARIANT)?.variant ?? 'default',
-        'reason: observe Bootstrap Tabs List variant for paint'
+        run.context.tryRead(DUOSTRAP_TABS_LIST_VARIANT)?.variant ?? 'default',
+        'reason: observe Duostrap Tabs List variant for paint'
       );
     };
     def.context.subscribe(TABS_CONTEXT, syncVisual);
-    def.context.trySubscribe(BOOTSTRAP_TABS_LIST_VARIANT, syncVisual);
+    def.context.trySubscribe(DUOSTRAP_TABS_LIST_VARIANT, syncVisual);
     def.lifecycle.onCreated(syncVisual);
     def.lifecycle.onMounted(syncVisual);
 

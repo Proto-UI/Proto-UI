@@ -5,11 +5,11 @@ import type {
   CalendarDayExposes,
 } from '@proto.ui/prototypes-base/calendar';
 import {
-  bootstrapButtonRestFill,
-  bootstrapButtonInteractiveFill,
-  bootstrapButtonFlatFill,
-  bootstrapButtonPressedFill,
-  bootstrapButtonPressed,
+  duostrapButtonRestFill,
+  duostrapButtonInteractiveFill,
+  duostrapButtonFlatFill,
+  duostrapButtonPressedFill,
+  duostrapButtonPressed,
 } from '../button/paint';
 
 type DayStates = AsHookBorrowedStates<CalendarDayProps, CalendarDayContract['state']>;
@@ -18,7 +18,7 @@ type DayStates = AsHookBorrowedStates<CalendarDayProps, CalendarDayContract['sta
 // grammar is shared: condensed table copy and selected .btn-primary paint.
 // Duostrap did not ship either modern component; the 30px minimum is
 // this extension's 20px line + 8px padding + 2px border, not an upstream calendar.
-export function applyBootstrapCalendarDayPaint(
+export function applyDuostrapCalendarDayPaint(
   def: DefHandle<CalendarDayProps, CalendarDayExposes>,
   state: DayStates
 ): void {
@@ -72,7 +72,7 @@ export function applyBootstrapCalendarDayPaint(
         w.state(state.disabled).eq(false),
         w.state(state.pressed).eq(true)
       ),
-    intent: (i) => i.feedback.style.use(tw('bg-muted', bootstrapButtonPressed)),
+    intent: (i) => i.feedback.style.use(tw('bg-muted', duostrapButtonPressed)),
   });
   def.rule({
     when: (w) => w.all(w.state(state.selected).eq(true), w.state(state.rangeMiddle).eq(false)),
@@ -109,7 +109,7 @@ export function applyBootstrapCalendarDayPaint(
         w.state(state.hovered).eq(false),
         w.not(w.state(state.focused).eq(true))
       ),
-    intent: (i) => i.feedback.style.use(tw(bootstrapButtonRestFill.primary)),
+    intent: (i) => i.feedback.style.use(tw(duostrapButtonRestFill.primary)),
   });
   def.rule({
     when: (w) =>
@@ -119,7 +119,7 @@ export function applyBootstrapCalendarDayPaint(
         w.state(state.pressed).eq(false),
         w.any(w.state(state.hovered).eq(true), w.state(state.focused).eq(true))
       ),
-    intent: (i) => i.feedback.style.use(tw(bootstrapButtonInteractiveFill.primary)),
+    intent: (i) => i.feedback.style.use(tw(duostrapButtonInteractiveFill.primary)),
   });
   def.rule({
     when: (w) =>
@@ -134,7 +134,7 @@ export function applyBootstrapCalendarDayPaint(
           )
         )
       ),
-    intent: (i) => i.feedback.style.use(tw(bootstrapButtonFlatFill.primary)),
+    intent: (i) => i.feedback.style.use(tw(duostrapButtonFlatFill.primary)),
   });
   def.rule({
     when: (w) =>
@@ -145,7 +145,7 @@ export function applyBootstrapCalendarDayPaint(
         w.any(w.state(state.hovered).eq(true), w.state(state.focused).eq(true))
       ),
     intent: (i) =>
-      i.feedback.style.use(tw(bootstrapButtonPressedFill.primary, bootstrapButtonPressed)),
+      i.feedback.style.use(tw(duostrapButtonPressedFill.primary, duostrapButtonPressed)),
   });
   def.rule({
     when: (w) => w.state(state.rangeMiddle).eq(true),

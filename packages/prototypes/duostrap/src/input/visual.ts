@@ -8,7 +8,7 @@ type TextControlVisualFacts = {
 };
 
 // Fixed light control surfaces need dark error ink in either page theme.
-export const bootstrapLightControlInvalidPaint = 'border-[#953b39] text-[#953b39]';
+export const duostrapLightControlInvalidPaint = 'border-[#953b39] text-[#953b39]';
 
 /** Passive forms.less paint; the caller retains its one Base editor and Field binding. */
 export function setupInputVisual<Props extends object, Exposes>(

@@ -4,14 +4,14 @@ import {
   type TableRowProps,
   type TableRowExposes,
 } from '@proto.ui/prototypes-base/table';
-import type { BootstrapTableRowExposes, BootstrapTableRowProps } from './types';
+import type { DuostrapTableRowExposes, DuostrapTableRowProps } from './types';
 
 const asTableRow = defineAsHook<TableRowProps, TableRowExposes, {}>({
   ...baseTableRow,
   name: 'as-duostrap-table-row-base',
 });
 
-export const tableRow = definePrototype<BootstrapTableRowProps, BootstrapTableRowExposes>({
+export const tableRow = definePrototype<DuostrapTableRowProps, DuostrapTableRowExposes>({
   name: 'duostrap-table-row',
   modules: asTableRow.modules,
   setup(def) {
@@ -55,7 +55,7 @@ export const tableRow = definePrototype<BootstrapTableRowProps, BootstrapTableRo
       intent: (i) => i.feedback.style.use(tw('bg-destructive/15 text-foreground')),
     });
     // Passive hover observation only: no Trigger, selection, focus or action owner.
-    const hovered = def.state.bool('bootstrapTableRowHovered', false);
+    const hovered = def.state.bool('duostrapTableRowHovered', false);
     const clearHover = () => hovered.set(false, 'reason: passive table row hover ends');
     def.event.on('pointer.enter', () =>
       hovered.set(true, 'reason: passive table row pointer enters')

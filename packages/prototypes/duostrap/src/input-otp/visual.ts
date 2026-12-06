@@ -1,15 +1,15 @@
 import { createContextKey } from '@proto.ui/core';
 import type { InputOtpRootProps, InputOtpSlotProps } from '@proto.ui/prototypes-base/input-otp';
 
-export const BOOTSTRAP_INPUT_OTP_VISUAL = createContextKey<{
+export const DUOSTRAP_INPUT_OTP_VISUAL = createContextKey<{
   disabled: boolean;
   invalid: boolean;
 }>('duostrap-input-otp-visual');
 
-export type BootstrapInputOtpRootProps = InputOtpRootProps & {
+export type DuostrapInputOtpRootProps = InputOtpRootProps & {
   invalid?: boolean;
 };
 
-export type BootstrapInputOtpSlotProps = InputOtpSlotProps & {
+export type DuostrapInputOtpSlotProps = InputOtpSlotProps & {
   invalid?: boolean;
 };

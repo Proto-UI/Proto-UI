@@ -6,26 +6,26 @@ export function setupNumberFieldStepVisual<Props extends object, Exposes>(
   def: DefHandle<Props, Exposes>,
   state: { disabled: State<boolean>; focusVisible: State<boolean> }
 ): void {
-  const hovered = def.state.bool('bootstrapNumberStepHovered', false);
-  const pressed = def.state.bool('bootstrapNumberStepPressed', false);
+  const hovered = def.state.bool('duostrapNumberStepHovered', false);
+  const pressed = def.state.bool('duostrapNumberStepPressed', false);
   const clear = () => {
-    hovered.set(false, 'reason: Bootstrap number step interaction reset');
-    pressed.set(false, 'reason: Bootstrap number step interaction reset');
+    hovered.set(false, 'reason: Duostrap number step interaction reset');
+    pressed.set(false, 'reason: Duostrap number step interaction reset');
   };
   def.event.on('pointer.enter', () => {
-    if (!state.disabled.get()) hovered.set(true, 'reason: Bootstrap number step hover');
+    if (!state.disabled.get()) hovered.set(true, 'reason: Duostrap number step hover');
   });
   def.event.on('pointer.down', () => {
-    if (!state.disabled.get()) pressed.set(true, 'reason: Bootstrap number step active');
+    if (!state.disabled.get()) pressed.set(true, 'reason: Duostrap number step active');
   });
   def.event.on('pointer.up', () => {
-    pressed.set(false, 'reason: Bootstrap number step pointer released');
+    pressed.set(false, 'reason: Duostrap number step pointer released');
   });
   def.event.on('pointer.leave', clear);
   def.event.on('pointer.cancel', clear);
   def.event.on('press.cancel', clear);
   def.event.on('press.commit', () => {
-    pressed.set(false, 'reason: Bootstrap number step activation finished');
+    pressed.set(false, 'reason: Duostrap number step activation finished');
   });
   if ('watch' in state.disabled) {
     state.disabled.watch((_run, event) => {

@@ -1,13 +1,13 @@
 import { createContextKey } from '@proto.ui/core';
-import type { BootstrapToggleGroupSize, BootstrapToggleGroupVariant } from './types';
+import type { DuostrapToggleGroupSize, DuostrapToggleGroupVariant } from './types';
 
-export type BootstrapToggleGroupVisualContext = {
+export type DuostrapToggleGroupVisualContext = {
   orientation: string;
-  variant: BootstrapToggleGroupVariant;
-  size: BootstrapToggleGroupSize;
+  variant: DuostrapToggleGroupVariant;
+  size: DuostrapToggleGroupSize;
 };
 
 /** Presentation-only transport of the effective axis and Bootstrap btn-group options. */
-export const TOGGLE_GROUP_VISUAL_AXIS = createContextKey<BootstrapToggleGroupVisualContext>(
+export const TOGGLE_GROUP_VISUAL_AXIS = createContextKey<DuostrapToggleGroupVisualContext>(
   'duostrap-toggle-group-visual-axis'
 );

@@ -1,22 +1,22 @@
 import { definePrototype, tw, type RunHandle } from '@proto.ui/core';
 import { asToggleGroupItem, TOGGLE_GROUP_FAMILY } from '@proto.ui/prototypes-base/toggle-group';
 import {
-  bootstrapButtonRestFill,
-  bootstrapButtonInteractiveFill,
-  bootstrapButtonFlatFill,
-  bootstrapButtonPressedFill,
-  bootstrapButtonRaised,
-  bootstrapButtonPressed,
+  duostrapButtonRestFill,
+  duostrapButtonInteractiveFill,
+  duostrapButtonFlatFill,
+  duostrapButtonPressedFill,
+  duostrapButtonRaised,
+  duostrapButtonPressed,
 } from '../button/paint';
 import type {
-  BootstrapToggleGroupItemExposes,
-  BootstrapToggleGroupItemProps,
-  BootstrapToggleGroupSize,
-  BootstrapToggleGroupVariant,
+  DuostrapToggleGroupItemExposes,
+  DuostrapToggleGroupItemProps,
+  DuostrapToggleGroupSize,
+  DuostrapToggleGroupVariant,
 } from './types';
 import { TOGGLE_GROUP_VISUAL_AXIS } from './visual';
 
-const VARIANTS: readonly BootstrapToggleGroupVariant[] = [
+const VARIANTS: readonly DuostrapToggleGroupVariant[] = [
   'default',
   'primary',
   'warning',
@@ -25,10 +25,10 @@ const VARIANTS: readonly BootstrapToggleGroupVariant[] = [
   'info',
   'inverse',
 ];
-const SIZES: readonly BootstrapToggleGroupSize[] = ['default', 'large', 'small', 'mini'];
+const SIZES: readonly DuostrapToggleGroupSize[] = ['default', 'large', 'small', 'mini'];
 
 const SIZE_GEOMETRY: Record<
-  BootstrapToggleGroupSize,
+  DuostrapToggleGroupSize,
   {
     padding: string;
     hFirst: string;
@@ -67,7 +67,7 @@ const SIZE_GEOMETRY: Record<
   },
 };
 
-export default definePrototype<BootstrapToggleGroupItemProps, BootstrapToggleGroupItemExposes>({
+export default definePrototype<DuostrapToggleGroupItemProps, DuostrapToggleGroupItemExposes>({
   name: 'duostrap-toggle-group-item',
   modules: asToggleGroupItem.modules,
   setup(def) {
@@ -80,19 +80,19 @@ export default definePrototype<BootstrapToggleGroupItemProps, BootstrapToggleGro
     const last = def.state.bool('toggleGroupVisualLast', false);
     const hasPrevious = def.state.bool('toggleGroupVisualPrevious', false);
     const axis = def.state.string('toggleGroupVisualAxis', 'horizontal');
-    const resolvedVariant = def.state.string('bootstrapToggleGroupVariant', 'default');
-    const resolvedSize = def.state.string('bootstrapToggleGroupSize', 'default');
-    const syncVisual = (run: RunHandle<BootstrapToggleGroupItemProps>) => {
+    const resolvedVariant = def.state.string('duostrapToggleGroupVariant', 'default');
+    const resolvedSize = def.state.string('duostrapToggleGroupSize', 'default');
+    const syncVisual = (run: RunHandle<DuostrapToggleGroupItemProps>) => {
       const ctx = run.context.tryRead(TOGGLE_GROUP_VISUAL_AXIS);
       const props = run.props.get();
       axis.set(ctx?.orientation ?? 'horizontal', 'reason: joined group observes Base-owned axis');
       resolvedVariant.set(
         props.variant ?? ctx?.variant ?? 'default',
-        'reason: joined group observes Bootstrap variant'
+        'reason: joined group observes Duostrap variant'
       );
       resolvedSize.set(
         props.size ?? ctx?.size ?? 'default',
-        'reason: joined group observes Bootstrap size'
+        'reason: joined group observes Duostrap size'
       );
     };
     const withdrawEdges = () => {
@@ -100,7 +100,7 @@ export default definePrototype<BootstrapToggleGroupItemProps, BootstrapToggleGro
       last.set(false, 'reason: joined group membership withdrawn');
       hasPrevious.set(false, 'reason: joined group membership withdrawn');
     };
-    const syncOrder = (run: RunHandle<BootstrapToggleGroupItemProps>) => {
+    const syncOrder = (run: RunHandle<DuostrapToggleGroupItemProps>) => {
       // A logical move changes both the order domain and its axis provider,
       // even when neither Root has published a new orientation value.
       syncVisual(run);
@@ -184,7 +184,7 @@ export default definePrototype<BootstrapToggleGroupItemProps, BootstrapToggleGro
       when: (w) => w.state(axis).eq('vertical'),
       intent: (i) => i.feedback.style.use(tw('max-w-full')),
     });
-    def.feedback.style.use(tw(bootstrapButtonRaised));
+    def.feedback.style.use(tw(duostrapButtonRaised));
     def.rule({
       when: (w) => w.state(resolvedVariant).eq('default'),
       intent: (i) =>
@@ -207,10 +207,10 @@ export default definePrototype<BootstrapToggleGroupItemProps, BootstrapToggleGro
     const active = behavior.getState!('active')!;
     const focused = behavior.getState!('focused')!;
     const focusVisible = behavior.getState!('focusVisible')!;
-    const hovered = def.state.bool('bootstrapToggleGroupHovered', false);
-    const clearHover = () => hovered.set(false, 'bootstrap toggle group item hover reset');
+    const hovered = def.state.bool('duostrapToggleGroupHovered', false);
+    const clearHover = () => hovered.set(false, 'duostrap toggle group item hover reset');
     def.event.on('pointer.enter', () => {
-      if (!disabled.get()) hovered.set(true, 'bootstrap toggle group item hover enter');
+      if (!disabled.get()) hovered.set(true, 'duostrap toggle group item hover enter');
     });
     def.event.on('pointer.leave', clearHover);
     def.event.on('pointer.cancel', clearHover);
@@ -245,7 +245,7 @@ export default definePrototype<BootstrapToggleGroupItemProps, BootstrapToggleGro
             w.state(focused).eq(false),
             w.state(hovered).eq(false)
           ),
-        intent: (i) => i.feedback.style.use(tw(bootstrapButtonRestFill[variant])),
+        intent: (i) => i.feedback.style.use(tw(duostrapButtonRestFill[variant])),
       });
       def.rule({
         when: (w) =>
@@ -255,7 +255,7 @@ export default definePrototype<BootstrapToggleGroupItemProps, BootstrapToggleGro
             w.state(active).eq(false),
             w.any(w.state(focused).eq(true), w.state(hovered).eq(true))
           ),
-        intent: (i) => i.feedback.style.use(tw(bootstrapButtonInteractiveFill[variant])),
+        intent: (i) => i.feedback.style.use(tw(duostrapButtonInteractiveFill[variant])),
       });
       def.rule({
         when: (w) =>
@@ -267,7 +267,7 @@ export default definePrototype<BootstrapToggleGroupItemProps, BootstrapToggleGro
             w.state(hovered).eq(false)
           ),
         intent: (i) =>
-          i.feedback.style.use(tw(`${bootstrapButtonFlatFill[variant]} ${bootstrapButtonPressed}`)),
+          i.feedback.style.use(tw(`${duostrapButtonFlatFill[variant]} ${duostrapButtonPressed}`)),
       });
       def.rule({
         when: (w) =>
@@ -279,14 +279,14 @@ export default definePrototype<BootstrapToggleGroupItemProps, BootstrapToggleGro
           ),
         intent: (i) =>
           i.feedback.style.use(
-            tw(`${bootstrapButtonPressedFill[variant]} ${bootstrapButtonPressed}`)
+            tw(`${duostrapButtonPressedFill[variant]} ${duostrapButtonPressed}`)
           ),
       });
       def.rule({
         when: (w) => w.all(w.state(resolvedVariant).eq(variant), w.state(disabled).eq(true)),
         intent: (i) =>
           i.feedback.style.use(
-            tw(`${bootstrapButtonFlatFill[variant]} opacity-65 cursor-default shadow-none`)
+            tw(`${duostrapButtonFlatFill[variant]} opacity-65 cursor-default shadow-none`)
           ),
       });
     }

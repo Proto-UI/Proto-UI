@@ -7,12 +7,12 @@ import {
   renderProtoShadowSplitStyleArtifact,
 } from '../src/services/proto-style-css';
 import {
-  bootstrapButtonRestFill,
-  bootstrapButtonInteractiveFill,
-  bootstrapButtonFlatFill,
-  bootstrapButtonPressedFill,
-  bootstrapButtonRaised,
-  bootstrapButtonPressed,
+  duostrapButtonRestFill,
+  duostrapButtonInteractiveFill,
+  duostrapButtonFlatFill,
+  duostrapButtonPressedFill,
+  duostrapButtonRaised,
+  duostrapButtonPressed,
 } from '../../prototypes/duostrap/src/button/paint';
 
 // Independent fixed-source values: twbs/bootstrap v2.3.2 compiled CSS:3198-3559.
@@ -104,7 +104,7 @@ describe('finite Bootstrap complete paint recipes', () => {
         background,
         text,
         border,
-        bootstrapButtonRaised,
+        duostrapButtonRaised,
         'ring-2',
       ];
       expect(mergeTwTokensV0(input).tokens).toEqual(input);
@@ -157,12 +157,12 @@ describe('finite Bootstrap complete paint recipes', () => {
     const tokens = [
       ...new Set(
         [
-          ...Object.values(bootstrapButtonRestFill),
-          ...Object.values(bootstrapButtonInteractiveFill),
-          ...Object.values(bootstrapButtonFlatFill),
-          ...Object.values(bootstrapButtonPressedFill),
-          bootstrapButtonRaised,
-          bootstrapButtonPressed,
+          ...Object.values(duostrapButtonRestFill),
+          ...Object.values(duostrapButtonInteractiveFill),
+          ...Object.values(duostrapButtonFlatFill),
+          ...Object.values(duostrapButtonPressedFill),
+          duostrapButtonRaised,
+          duostrapButtonPressed,
         ].flatMap((value) => value.split(' '))
       ),
     ].sort();

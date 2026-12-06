@@ -5,7 +5,7 @@ export { default as toastDescription } from './description.proto';
 export { default as toastAction } from './action.proto';
 export { default as toastClose } from './close.proto';
 export { default } from './root.proto';
-export type { BootstrapToastVariant, ToastRootProps } from './root.proto';
+export type { DuostrapToastVariant, ToastRootProps } from './root.proto';
 export type {
   ToastRootExposes,
   ToastViewportProps,

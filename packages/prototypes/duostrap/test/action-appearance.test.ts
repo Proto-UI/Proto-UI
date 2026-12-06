@@ -3,11 +3,11 @@ import { executeWithHost, type RuntimeHost } from '@proto.ui/runtime';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import surface, { duostrapActionAppearance } from '../src/surface';
 import {
-  bootstrapButtonRestFill,
-  bootstrapButtonInteractiveFill,
-  bootstrapButtonFlatFill,
-  bootstrapButtonPressedFill,
-  bootstrapButtonDefaultLayout,
+  duostrapButtonRestFill,
+  duostrapButtonInteractiveFill,
+  duostrapButtonFlatFill,
+  duostrapButtonPressedFill,
+  duostrapButtonDefaultLayout,
 } from '../src/button/paint';
 
 function mount(props: Record<string, unknown>) {
@@ -34,12 +34,12 @@ describe('Bootstrap ordinary Button appearance on passive Surface', () => {
       const recipe = duostrapActionAppearance({ emphasis });
       const { controller, invokeUnmounted } = mount({ ...recipe.surface });
       const states = [
-        [{}, bootstrapButtonRestFill[variant]],
-        [{ hovered: true }, bootstrapButtonInteractiveFill[variant]],
-        [{ focusVisible: true }, bootstrapButtonInteractiveFill[variant]],
-        [{ pressed: true }, bootstrapButtonFlatFill[variant]],
-        [{ hovered: true, pressed: true }, bootstrapButtonPressedFill[variant]],
-        [{}, bootstrapButtonRestFill[variant]],
+        [{}, duostrapButtonRestFill[variant]],
+        [{ hovered: true }, duostrapButtonInteractiveFill[variant]],
+        [{ focusVisible: true }, duostrapButtonInteractiveFill[variant]],
+        [{ pressed: true }, duostrapButtonFlatFill[variant]],
+        [{ hovered: true, pressed: true }, duostrapButtonPressedFill[variant]],
+        [{}, duostrapButtonRestFill[variant]],
       ] as const;
       for (const [facts, expected] of states) {
         controller.applyRawProps(duostrapActionAppearance({ emphasis, ...facts }).surface);
@@ -51,7 +51,7 @@ describe('Bootstrap ordinary Button appearance on passive Surface', () => {
         expect(tokens).not.toContain('translate-y-px');
         expect(tokens).not.toContain('rounded-none');
       }
-      expect(recipe.layout).toBe(bootstrapButtonDefaultLayout);
+      expect(recipe.layout).toBe(duostrapButtonDefaultLayout);
       expect(recipe.text).toMatchObject({
         size: 'base',
         tone: 'inherit',
@@ -70,7 +70,7 @@ describe('Bootstrap ordinary Button appearance on passive Surface', () => {
   it('supports a profile alone using the default Button, without stale neutral paint', async () => {
     const { controller, invokeUnmounted } = mount({ actionProfile: 'button' });
     expect(controller.getRuleStyleTokens().filter((token) => token.startsWith('bg-'))).toEqual([
-      bootstrapButtonRestFill.default,
+      duostrapButtonRestFill.default,
     ]);
     await invokeUnmounted();
   });

@@ -4,14 +4,14 @@ import {
   type TableCellProps,
   type TableCellExposes,
 } from '@proto.ui/prototypes-base/table';
-import type { BootstrapTableCellExposes, BootstrapTableCellProps } from './types';
+import type { DuostrapTableCellExposes, DuostrapTableCellProps } from './types';
 
 const asTableCell = defineAsHook<TableCellProps, TableCellExposes, {}>({
   ...baseTableCell,
   name: 'as-duostrap-table-cell-base',
 });
 
-export const tableCell = definePrototype<BootstrapTableCellProps, BootstrapTableCellExposes>({
+export const tableCell = definePrototype<DuostrapTableCellProps, DuostrapTableCellExposes>({
   name: 'duostrap-table-cell',
   modules: asTableCell.modules,
   setup(def) {

@@ -3,9 +3,9 @@ import {
   asAlertDialogContent,
   type AlertDialogContentExposes,
 } from '@proto.ui/prototypes-base/alert-dialog';
-import type { BootstrapAlertDialogContentProps } from './types';
+import type { DuostrapAlertDialogContentProps } from './types';
 
-export default definePrototype<BootstrapAlertDialogContentProps, AlertDialogContentExposes>({
+export default definePrototype<DuostrapAlertDialogContentProps, AlertDialogContentExposes>({
   name: 'duostrap-alert-dialog-content',
   modules: asAlertDialogContent.modules,
   setup(def) {

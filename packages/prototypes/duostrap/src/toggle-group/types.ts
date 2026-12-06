@@ -5,7 +5,7 @@ import type {
   ToggleGroupItemExposes,
 } from '@proto.ui/prototypes-base/toggle-group';
 
-export type BootstrapToggleGroupVariant =
+export type DuostrapToggleGroupVariant =
   | 'default'
   | 'primary'
   | 'warning'
@@ -14,18 +14,18 @@ export type BootstrapToggleGroupVariant =
   | 'info'
   | 'inverse';
 
-export type BootstrapToggleGroupSize = 'default' | 'large' | 'small' | 'mini';
+export type DuostrapToggleGroupSize = 'default' | 'large' | 'small' | 'mini';
 
-export type BootstrapToggleGroupRootProps = ToggleGroupRootProps & {
-  variant?: BootstrapToggleGroupVariant;
-  size?: BootstrapToggleGroupSize;
+export type DuostrapToggleGroupRootProps = ToggleGroupRootProps & {
+  variant?: DuostrapToggleGroupVariant;
+  size?: DuostrapToggleGroupSize;
 };
 
-export type BootstrapToggleGroupRootExposes = ToggleGroupRootExposes;
+export type DuostrapToggleGroupRootExposes = ToggleGroupRootExposes;
 
-export type BootstrapToggleGroupItemProps = ToggleGroupItemProps & {
-  variant?: BootstrapToggleGroupVariant;
-  size?: BootstrapToggleGroupSize;
+export type DuostrapToggleGroupItemProps = ToggleGroupItemProps & {
+  variant?: DuostrapToggleGroupVariant;
+  size?: DuostrapToggleGroupSize;
 };
 
-export type BootstrapToggleGroupItemExposes = ToggleGroupItemExposes;
+export type DuostrapToggleGroupItemExposes = ToggleGroupItemExposes;

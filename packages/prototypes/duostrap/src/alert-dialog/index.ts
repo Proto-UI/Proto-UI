@@ -8,14 +8,14 @@ export { default as alertDialogAction } from './action.proto';
 export { default as alertDialogMask } from './mask.proto';
 export { default } from './root.proto';
 export type {
-  BootstrapAlertDialogButtonVariant,
-  BootstrapAlertDialogSize,
-  BootstrapAlertDialogContentProps,
-  BootstrapAlertDialogContentProps as AlertDialogContentProps,
-  BootstrapAlertDialogTriggerProps,
-  BootstrapAlertDialogTriggerProps as AlertDialogTriggerProps,
-  BootstrapAlertDialogActionProps,
-  BootstrapAlertDialogActionProps as AlertDialogActionProps,
+  DuostrapAlertDialogButtonVariant,
+  DuostrapAlertDialogSize,
+  DuostrapAlertDialogContentProps,
+  DuostrapAlertDialogContentProps as AlertDialogContentProps,
+  DuostrapAlertDialogTriggerProps,
+  DuostrapAlertDialogTriggerProps as AlertDialogTriggerProps,
+  DuostrapAlertDialogActionProps,
+  DuostrapAlertDialogActionProps as AlertDialogActionProps,
 } from './types';
 export type {
   AlertDialogRootProps,

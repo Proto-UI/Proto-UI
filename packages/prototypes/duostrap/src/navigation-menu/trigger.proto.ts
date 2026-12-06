@@ -16,13 +16,13 @@ export default definePrototype<NavigationMenuTriggerProps, NavigationMenuTrigger
     const focusVisible = behavior.getState!('focusVisible')!;
     const hovered = def.state.bool('hovered', false);
     def.event.on('pointer.enter', () => {
-      if (!disabled.get()) hovered.set(true, 'reason: pointer entered bootstrap nav trigger');
+      if (!disabled.get()) hovered.set(true, 'reason: pointer entered duostrap nav trigger');
     });
     def.event.on('pointer.leave', () => {
-      hovered.set(false, 'reason: pointer left bootstrap nav trigger');
+      hovered.set(false, 'reason: pointer left duostrap nav trigger');
     });
     def.event.on('pointer.cancel', () => {
-      hovered.set(false, 'reason: pointer cancelled bootstrap nav trigger');
+      hovered.set(false, 'reason: pointer cancelled duostrap nav trigger');
     });
     def.feedback.style.use(
       tw(

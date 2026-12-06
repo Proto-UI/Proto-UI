@@ -10,7 +10,7 @@ export default definePrototype<TabsRootProps, TabsRootExposes>({
   name: 'duostrap-tabs-root',
   setup(def) {
     asTabsRoot();
-    const orientation = def.state.enum('bootstrapTabsVisualOrientation', 'horizontal', {
+    const orientation = def.state.enum('duostrapTabsVisualOrientation', 'horizontal', {
       options: ['horizontal', 'vertical'],
     });
     def.context.subscribe(TABS_CONTEXT, (_run, next) => {

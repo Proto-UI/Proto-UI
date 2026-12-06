@@ -11,7 +11,7 @@ import type {
   CarouselNextExposes,
 } from '@proto.ui/prototypes-base/carousel';
 import { definePrototype, tw, type DefHandle, type RunHandle, type State } from '@proto.ui/core';
-import { bootstrapButtonPressed } from '../button/paint';
+import { duostrapButtonPressed } from '../button/paint';
 import {
   CAROUSEL_CONTEXT,
   asCarouselRoot,
@@ -25,12 +25,12 @@ export type * from '@proto.ui/prototypes-base/carousel';
 function setupCarouselLayoutState<Props extends Record<string, any>, Exposes>(
   def: DefHandle<Props, Exposes>
 ) {
-  const axis = def.state.string('bootstrapCarouselAxis', 'horizontal');
-  const direction = def.state.string('bootstrapCarouselDirection', 'ltr');
+  const axis = def.state.string('duostrapCarouselAxis', 'horizontal');
+  const direction = def.state.string('duostrapCarouselDirection', 'ltr');
   const sync = (run: RunHandle<Props>) => {
     const context = run.context.read(CAROUSEL_CONTEXT);
-    axis.set(context.orientation, 'bootstrap carousel axis');
-    direction.set(context.direction, 'bootstrap carousel direction');
+    axis.set(context.orientation, 'duostrap carousel axis');
+    direction.set(context.direction, 'duostrap carousel direction');
   };
   // The inherited navigation hook requires this owner on the same component.
   def.context.subscribe(CAROUSEL_CONTEXT, sync);
@@ -107,7 +107,7 @@ function setupDuostrapCarouselControl<Props extends Record<string, any>, Exposes
   // Presentation consumes the existing owner; no second interaction hook.
   def.rule({
     when: (w) => w.all(w.state(state.pressed).eq(true), w.state(state.disabled).eq(false)),
-    intent: (i) => i.feedback.style.use(tw(bootstrapButtonPressed)),
+    intent: (i) => i.feedback.style.use(tw(duostrapButtonPressed)),
   });
 }
 

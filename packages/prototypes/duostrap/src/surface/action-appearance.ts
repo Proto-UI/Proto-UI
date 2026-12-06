@@ -1,6 +1,6 @@
 import type { TextRootProps } from '@proto.ui/prototypes-base/text';
 import type { DuostrapSurfaceRootProps } from './root.proto';
-import { bootstrapButtonDefaultLayout } from '../button/paint';
+import { duostrapButtonDefaultLayout } from '../button/paint';
 
 export interface DuostrapActionAppearanceOptions {
   emphasis?: 'primary' | 'secondary' | 'minimal';
@@ -38,6 +38,6 @@ export function duostrapActionAppearance(options: DuostrapActionAppearanceOption
       leading: 'size',
       decoration: 'none',
     },
-    layout: bootstrapButtonDefaultLayout,
+    layout: duostrapButtonDefaultLayout,
   };
 }
