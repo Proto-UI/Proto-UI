@@ -1,4 +1,4 @@
-import * as Vue from '../../../../../apps/www/node_modules/vue';
+import * as Vue from 'vue';
 
 import { createVueAdapter } from '../../src/adapt';
 
