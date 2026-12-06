@@ -4,8 +4,8 @@ title: Request execution owns a logical instance without host view epochs
 status: draft
 since: 0.3.0-alpha.2
 lifecycleRationale:
-  en: Sprint 5 selects a request-owned, zero-view-epoch realization for independent Runtime and private generated-consumer validation. Shared-definition review and complete target-specific SSR conformance remain required; this entity does not admit a canonical SSR target.
-  zh-CN: Sprint 5 选择 request-owned、零 view epoch 的实现方向，供 Runtime 与私有生成消费者独立验证。共享定义评审与各目标完整 SSR 一致性仍待完成；本实体不准入 canonical SSR target。
+  en: Defines a request-owned, zero-view-epoch realization for independent Runtime and generated-consumer validation. Shared-definition review and target-specific SSR conformance remain required; this entity does not admit a canonical SSR target.
+  zh-CN: 定义 request-owned、零 view epoch 的实现方向，供 Runtime 与生成消费者独立验证。共享定义评审与各目标完整 SSR 一致性仍待完成；本实体不准入 canonical SSR target。
 summary: Setup and created belong to a fresh request owner; serialization is not a physical mount, and every response, failure or abort retires acquired resources.
 statement:
   en: >-
@@ -50,5 +50,5 @@ openQuestions:
 revisions:
   - version: 0.3.0-alpha.2
     change: introduced
-    summary: Selected request-owned zero-view-epoch lifecycle, error precedence, terminal retirement and isolation for private Sprint 5 conformance without admitting public SSR.
+    summary: Defined request-owned zero-view-epoch lifecycle, error precedence, terminal retirement, and isolation without admitting public SSR.
 tags: [lifecycle, request, ssr, disposal, isolation]

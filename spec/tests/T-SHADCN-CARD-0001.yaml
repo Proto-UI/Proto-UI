@@ -4,7 +4,7 @@ title: Shadcn Card passive source and harness evidence
 status: draft
 since: 0.3.0-alpha.1
 lifecycleRationale:
-  en: Owning-layer and synthetic Web harness coverage only; native browser visual and first-frame evidence remain pending, with no stable or complete Finf credit.
+  en: Owning-layer and synthetic Web harness coverage only; native browser visual and first-frame evidence remain pending.
 summary: Four-part exports, passive composition, finite New York/Rhea/Luma scope and density projection, and gallery inheritance.
 cases:
   - id: T-SHADCN-CARD-0001-CASE-1

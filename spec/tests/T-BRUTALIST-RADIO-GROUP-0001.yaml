@@ -4,8 +4,8 @@ title: Brutalist Radio Group public API and presentation tests
 status: draft
 since: 0.3.0-alpha.1
 lifecycleRationale:
-  zh-CN: 'Issue #1146 的 draft 覆盖方向，与 P-BRUTALIST-RADIO-GROUP* 准则一一映射；本条目只描述当前 synthetic DOM 测试，不声称 native 或完整九维证据。'
-  en: 'Draft coverage direction for Issue #1146, mapped one-to-one to the P-BRUTALIST-RADIO-GROUP* criteria. This entity records the current synthetic-DOM tests only and claims no native or nine-dimension evidence.'
+  zh-CN: 'Draft 覆盖方向，与 P-BRUTALIST-RADIO-GROUP* 准则一一映射；本条目仅覆盖当前 synthetic DOM 测试，不声称原生或完整跨端证据。'
+  en: 'Draft coverage direction mapped one-to-one to the P-BRUTALIST-RADIO-GROUP* criteria. This entity records the current synthetic-DOM tests only and claims no native or full cross-host evidence.'
 summary: >-
   Covers the Brutalist Radio Group public API, pinned Root column layout, Item circular resting surface with inherited focus and disabled projection, Indicator passive derived dot, and Base single-selection semantics against the P-BRUTALIST-RADIO-GROUP* criteria.
 

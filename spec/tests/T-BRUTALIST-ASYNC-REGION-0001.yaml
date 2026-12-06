@@ -4,8 +4,8 @@ title: Brutalist Async Region public API and presentation tests
 status: draft
 since: 0.3.0-alpha.1
 lifecycleRationale:
-  zh-CN: 'Issue #1146 的 draft 覆盖方向，与 P-BRUTALIST-ASYNC-REGION 准则一一映射；本条目只描述当前 synthetic DOM 测试，不声称 native 或完整九维证据。'
-  en: 'Draft coverage direction for Issue #1146, mapped one-to-one to the P-BRUTALIST-ASYNC-REGION criteria. This entity records the current synthetic DOM tests only and claims no native or nine-dimension evidence.'
+  zh-CN: 'Draft 覆盖方向，与 P-BRUTALIST-ASYNC-REGION 准则一一映射；本条目仅覆盖当前 synthetic DOM 测试，不声称原生或完整跨端证据。'
+  en: 'Draft coverage direction mapped one-to-one to the P-BRUTALIST-ASYNC-REGION criteria. This entity records the current synthetic DOM tests only and claims no native or full cross-host evidence.'
 summary: >-
   Covers the Brutalist Async Region public API, single Base semantic inheritance, busy/aria-busy projection, restrained family ink surface, absent interaction and loading chrome, and authored payload and focus preservation against the P-BRUTALIST-ASYNC-REGION criteria.
 

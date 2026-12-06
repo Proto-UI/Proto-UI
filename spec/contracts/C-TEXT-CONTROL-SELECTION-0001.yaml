@@ -4,8 +4,8 @@ title: Text Control exposes host-owned selection and caret facts
 status: draft
 since: 0.3.0-alpha.2
 lifecycleRationale:
-  en: The Sprint 2 selection prerequisite is implemented as a bounded draft; independent four-Web and native acceptance remains required before stable admission.
-  zh-CN: Sprint 2 的选择前置能力以有界 draft 实现；稳定准入仍需要独立四 Web 与原生验收。
+  en: Implemented as a bounded draft for text-control selection; independent four-Web and native acceptance remains required before stable admission.
+  zh-CN: 文本控件选择前置能力以有界 draft 实现；稳定准入仍需要独立四 Web 与原生验收。
 summary: Read-only UTF-16 selection observations share the Text Control value and mount lease without introducing a second editor owner.
 statement:
   en: Text Control may observe the host editor's selection, including a collapsed caret, through normalized event and snapshot facts. Only the host owns selection changes. Consumers must not infer a caret from value length or acquire a raw editor reference.

@@ -35,7 +35,7 @@ implementations:
       - P-SHADCN-TEXTAREA
       - P-SHADCN-FIELD
     notes:
-      - Authored for this projection slice; not yet executed. Parent runs after shared integration.
+      - Authored for this projection slice; not yet executed.
   - id: shadcn-form-policy-profile-consumers
     kind: module-test
     status: planned
@@ -48,7 +48,7 @@ implementations:
       - P-SHADCN-FIELDSET
       - P-SHADCN-FORM
     notes:
-      - Authored for this projection slice; not yet executed. Parent runs after shared integration.
+      - Authored for this projection slice; not yet executed.
   - id: shadcn-numeric-profile-consumers
     kind: module-test
     status: planned
@@ -60,7 +60,7 @@ implementations:
       - P-SHADCN-INPUT-OTP
       - P-SHADCN-NUMBER-FIELD
     notes:
-      - Authored for this projection slice; not yet executed. Parent runs after shared integration.
+      - Authored for this projection slice; not yet executed.
 
 exercises:
   prototypes:

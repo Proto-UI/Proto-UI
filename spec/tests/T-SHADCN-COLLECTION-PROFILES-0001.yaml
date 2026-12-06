@@ -33,4 +33,4 @@ implementations:
       - P-SHADCN-TOOLBAR
       - P-SHADCN-TREE
     notes:
-      - Authored for this projection slice; not yet executed. Parent runs after shared integration.
+      - Authored for this projection slice; not yet executed.

@@ -52,7 +52,7 @@ implementations:
       - P-LIQUID-GLASS-SEPARATOR
       - P-LIQUID-GLASS-FIELD
     notes:
-      - Authored for this projection slice; not yet executed. Parent runs after shared integration.
+      - Authored for this projection slice; not yet executed.
   - id: liquid-checkbox-website-reference-paint
     kind: adapter-test
     status: planned

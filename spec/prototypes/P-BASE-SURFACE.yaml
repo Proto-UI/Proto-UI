@@ -4,7 +4,7 @@ title: base passive Surface atom
 status: draft
 since: 0.3.0-alpha.1
 lifecycleRationale:
-  en: Bounded passive presentation atom under current user-directed normalization. Draft pending independent review and exact-source browser evidence; native/compiler omissions remain explicit rather than implied by Web behavior.
+  en: Bounded passive presentation atom. Draft pending independent review and native browser evidence; native/compiler omissions remain explicit rather than implied by Web behavior.
 summary: Reusable passive content surface with presentation-only facts, independent of any page or navigation protocol.
 statement:
   en: Surface owns a slotted visual shell. Its consumer supplies layout, content and facts from the existing semantic owner. It does not own hover detection, focus, activation, selection, navigation, disclosure, clipboard, source editing or material effects. Base defines the common normalized input vocabulary without paint. No homepage, preview, code-toolbar or social-icon vocabulary is part of the API.

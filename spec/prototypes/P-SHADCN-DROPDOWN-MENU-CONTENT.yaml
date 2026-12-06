@@ -104,7 +104,7 @@ verifies: { tests: [T-SHADCN-DROPDOWN-MENU-CONTENT-0001] }
 revisions:
   - version: 0.3.0-alpha.1
     change: refined
-    summary: Selected user-requested base-nova visual reference for this draft; historical source remains recorded and exact visual acceptance is pending.
+    summary: Selected base-nova visual reference for this draft; historical source remains recorded and visual acceptance is pending.
   - version: 0.2.0-rc.0
     change: introduced
     summary: Introduced Shadcn Dropdown Menu Content delta cataloging with Base inheritance, configured transitions, current animations, asChild omission, and centralized differences.

@@ -24,7 +24,7 @@ implementations:
       - P-DUOSTRAP-SLIDER-VALUES
       - P-DUOSTRAP-SLIDER
     notes:
-      - Authored for this projection slice; not yet executed. Parent runs after shared integration.
+      - Authored for this projection slice; not yet executed.
 
 exercises:
   prototypes:

@@ -168,7 +168,7 @@ revisions:
     summary: Added private passive paint, zero-size clipping and orientation ownership evidence without a public Corner part.
   - version: 0.3.0-alpha.1
     change: revised
-    summary: Added the user-requested non-overlapping corner evidence without changing Base control or lifecycle scope.
+    summary: Added non-overlapping corner evidence without changing Base control or lifecycle scope.
   - version: 0.3.0-alpha.0
     change: strengthened
     summary: Bound all four Base inheritance criteria to exact-once as-hook traces and the Viewport composed preference to its host-resolved projection.

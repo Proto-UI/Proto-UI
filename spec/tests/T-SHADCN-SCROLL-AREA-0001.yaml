@@ -140,7 +140,7 @@ revisions:
     summary: Added private passive paint, zero-size clipping and orientation ownership evidence without a public Corner part.
   - version: 0.3.0-alpha.1
     change: revised
-    summary: Added the user-requested non-overlapping corner evidence without changing Base control or lifecycle scope.
+    summary: Added non-overlapping corner evidence without changing Base control or lifecycle scope.
   - version: 0.3.0-alpha.0
     change: introduced
     summary: Introduced draft shadcn Scroll Area package, fallback, geometry, behavior, and cross-runtime coverage.

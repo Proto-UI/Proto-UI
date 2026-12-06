@@ -18,7 +18,7 @@ cases:
     covers: []
     expectation: controlled-50-to-60-to-50-emits-both-distinct-proposals-without-committing-owner-value
     notes:
-      - No family-specific Prototype criterion exists. This is an owner-directed bounded regression expectation, not inferred family conformance.
+      - No family-specific Prototype criterion exists. This is a bounded regression expectation, not inferred family conformance.
       - Repeated normalized proposals are deduplicated within an unfinished request stream; every accepted commit request emits valueCommit. Completion releases the cursor so a rejected interaction can be attempted again.
       - Owner value/mode/constraints and disabled/readOnly changes reset the cursor; unrelated props do not. Synchronous acceptance and newer reentrant requests remain owner-owned.
   - id: T-COLLECTION-CONTROL-REQUESTS-0001-CASE-DISABLED

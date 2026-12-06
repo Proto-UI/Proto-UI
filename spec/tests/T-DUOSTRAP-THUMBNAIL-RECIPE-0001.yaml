@@ -4,7 +4,7 @@ title: Existing Bootstrap Surface and Text Thumbnail recipes
 status: draft
 since: 0.3.0-alpha.1
 lifecycleRationale:
-  en: Source and actual Adapter controls for a user-directed visual repair; exact-source browser imagery and independent acceptance remain pending.
+  en: Source and Adapter controls for thumbnail visual alignment; native browser imagery and independent acceptance remain pending.
 summary: Verifies existing passive recipes without a new component or interaction owner.
 cases:
   - id: T-DUOSTRAP-THUMBNAIL-RECIPE-0001-CASE-SURFACE
@@ -22,10 +22,7 @@ implementations:
     path: packages/prototypes/duostrap/test/thumbnail.test.ts
     required: true
     consumesCases:
-      [
-        T-DUOSTRAP-THUMBNAIL-RECIPE-0001-CASE-SURFACE,
-        T-DUOSTRAP-THUMBNAIL-RECIPE-0001-CASE-TEXT,
-      ]
+      [T-DUOSTRAP-THUMBNAIL-RECIPE-0001-CASE-SURFACE, T-DUOSTRAP-THUMBNAIL-RECIPE-0001-CASE-TEXT]
     exercises: [P-DUOSTRAP-SURFACE, P-DUOSTRAP-TEXT]
 verifies:
   prototypes: [P-DUOSTRAP-SURFACE, P-DUOSTRAP-TEXT]

@@ -3,7 +3,7 @@ type: contract
 title: Data Table column filtering, visibility, page selection and authored cells
 status: draft
 since: 0.3.0-alpha.2
-lifecycleRationale: Sprint 2 requires complete public recipes. These bounded data and presentation rules precede their implementation; native assistive-technology acceptance and stable admission are not implied.
+lifecycleRationale: Defines bounded data and presentation rules for public Data Table recipes ahead of implementation; native assistive-technology acceptance and stable admission are not implied.
 summary: Root owns the data view and selection; typed public inputs and requests compose with ordinary Input, Button and authored cell children on every Web Adapter.
 criteria:
   - id: C-DATA-TABLE-RECIPES-0001-FILTER

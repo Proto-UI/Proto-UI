@@ -87,10 +87,10 @@ verifies:
 revisions:
   - version: 0.3.0-alpha.1
     change: refined
-    summary: On 2026-11-11 the current user superseded selected-only sizing with uniform same-list row sizing; preserve selected alignment and explicit overflow failure without changing popper or family paint.
+    summary: Superseded selected-only sizing with uniform same-list row sizing; preserves selected alignment and explicit overflow failure without changing popper or family paint.
   - version: 0.3.0-alpha.1
     change: refined
-    summary: The current user requires in-place selected-row contour matching; reuse the neutral size lease for the aligned row only and place surrounding chrome outside it.
+    summary: Specified in-place selected-row contour matching; reuses the neutral size lease for the aligned row only and places surrounding chrome outside it.
   - version: 0.3.0-alpha.1
     change: extended
     summary: Defined an internal initial-alignment intent resolver as an unwired S1 slice, preserving the runtime item-aligned gap and unresolved compatibility boundaries.
