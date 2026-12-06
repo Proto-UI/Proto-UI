@@ -35,7 +35,7 @@ document.body.append(button);
 
 ### Document theme and preferences
 
-The default `colorScheme` reader follows root `class` / `data-theme` markers and system preference, updating mounted consumers reactively. Default `preference.*` and `styleSupport.*` sources follow `ownerDocument` across DOM adoption and release subscriptions on terminal disposal.
+The default `colorScheme` reader follows same-document light DOM root `class` / `data-theme` markers and system preference, updating mounted consumers reactively. Default `preference.*` and `styleSupport.*` sources follow `ownerDocument` across DOM adoption and release subscriptions on terminal disposal.
 
 ### Styling composed hosts
 
@@ -85,9 +85,32 @@ Regenerate document CSS and the shadow companion together whenever tokens change
 
 - `@proto.ui/adapter-base`
 - `@proto.ui/core`
+- `@proto.ui/module-a11y`
+- `@proto.ui/module-anatomy`
+- `@proto.ui/module-as-trigger`
+- `@proto.ui/module-axis-input`
+- `@proto.ui/module-boundary`
+- `@proto.ui/module-context`
+- `@proto.ui/module-control-label`
+- `@proto.ui/module-event`
+- `@proto.ui/module-expose-event`
+- `@proto.ui/module-expose-state`
+- `@proto.ui/module-expose-state-web`
+- `@proto.ui/module-feedback`
+- `@proto.ui/module-focus`
+- `@proto.ui/module-hit-participation`
+- `@proto.ui/module-image-view`
+- `@proto.ui/module-native-link`
+- `@proto.ui/module-overlay`
+- `@proto.ui/module-positioning`
+- `@proto.ui/module-props`
+- `@proto.ui/module-rule-expose-state-web`
+- `@proto.ui/module-rule-meta`
+- `@proto.ui/module-scroll`
+- `@proto.ui/module-test-sys`
+- `@proto.ui/module-text-control`
 - `@proto.ui/runtime`
 - `@proto.ui/types`
-- `@proto.ui/module-*`
 
 ## License
 
