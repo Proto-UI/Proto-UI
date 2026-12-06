@@ -1,6 +1,6 @@
 import { useInsertionEffect, useLayoutEffect, useRef, type DependencyList } from 'react';
 
-/** 可见视图在 layout 阶段发布。隐藏的 Activity 在 mutation 阶段记录快照，由微任务在提交后接手。 */
+/** Visible views publish in the layout phase; hidden Activity trees record a snapshot in mutation and finish via microtask after commit. */
 export function useInputPublication<Inputs>(
   inputs: Inputs,
   changed: (before: Inputs, after: Inputs) => void,

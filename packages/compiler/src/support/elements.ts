@@ -13,7 +13,7 @@ export function bindInputView(attach: (root: HTMLElement, signal: AbortSignal) =
   };
 }
 
-/** 带作者清理的视图在解绑后结束旧 epoch。清理可以同步切换根节点。 */
+/** A view with author cleanup ends the old epoch on detach; cleanup may switch the root node synchronously. */
 export function bindViewEpoch(
   attach: ((root: HTMLElement, signal: AbortSignal) => void) | undefined,
   cleanup: () => void

@@ -231,12 +231,12 @@ interface PendingAction {
   next?: PendingAction;
 }
 
-// 仅在可能回调宿主的动作期间设置。独立打包的直接动作只引用这个入口。
+// Set only while an action that may call back into the host is running; standalone direct actions reference only this export.
 export let deferAction: typeof dispatchAction | undefined;
 let first: PendingAction | undefined;
 let last: PendingAction | undefined;
 
-/** 独立排空重入队列，保证 Qt 6.12 QML 在 finally 中返回时也执行所有后续动作。 */
+/** Drain the reentry queue directly so Qt 6.12 QML still runs queued follow-up actions when returning inside finally. */
 function runQueued(): void {
   try {
     // Detach each completed job so a chain of reentries retains only pending work.
@@ -264,7 +264,7 @@ function executeAction<Inputs>(
   }
 }
 
-/** 宿主在这个检查点后立即释放实例和监听器。清理本身同步执行，其效果引起的动作仍进入现有队列。 */
+/** The host releases the instance and listeners right after this checkpoint; cleanup runs synchronously while its effect-triggered actions still queue. */
 export function dispatchViewCleanup<Inputs>(
   lease: InputLease<Inputs>,
   action: (inputs: Inputs) => ActionResult | void
@@ -351,7 +351,7 @@ export function observeNativeAction(outcome: ActionDispatch): void {
   }
 }
 
-/** 所有者可能在已排队的内部回调执行前释放。真实的动作和效果失败仍然交给宿主。 */
+/** The owner may dispose before a queued internal callback runs; real action and effect failures still report to the host. */
 export function observeCallback(outcome: ActionDispatch): void {
   if (outcome.status === 'queued') {
     void outcome.completion.then(observeCallback).catch((error: unknown) =>

@@ -100,7 +100,7 @@ function finishSegment(
   if (effects || plan.writes) args.push(id(effects ? '$signals' : 'undefined'));
   const draft = member(id('$draft'), 'current');
   if (plan.writes) args.push(id('$store'), draft, id(program.sameFields));
-  // 通用路径以写集结束事务。比较成功返回的草稿，观察动作在外层 dispatch 完成后执行。
+  // The general path closes the transaction with the write set; compare the committed draft and run observers after the outer dispatch finishes.
   return [
     ...observePublication(
       program,
@@ -433,7 +433,7 @@ export function firstState(
   );
 }
 
-/** 插入清理按照注册顺序运行；结束视图须早于所有者 lease 的释放。 */
+/** Insertion cleanups run in registration order; end the view before releasing the owner lease. */
 export function endViewBeforeRelease(program: TsProgram): ts.Statement {
   const end = arrow([], call(id('$bindInputs'), f.createNull()));
   return f.createExpressionStatement(

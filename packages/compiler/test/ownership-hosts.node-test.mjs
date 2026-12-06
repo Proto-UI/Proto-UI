@@ -85,11 +85,11 @@ async function lifetime(host) {
   return trace;
 }
 
-test('编译的观察动作、动态所有权和视图清理遵循宿主提交边界', async (t) => {
+test('compiled change observers, dynamic ownership, and view cleanup follow host commit boundaries', async (t) => {
   const result = authoredSource(source, 'OwnershipButton');
   assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
   const ir = result.component;
-  // 独立 IR 的失败终结符检验真正的回滚，作者源负责其余全部行为。
+  // Standalone IR failure terminator exercises real rollback; authored source covers the rest.
   const discard = ir.behaviors.find((fn) => fn.binding.name === 'discard');
   discard.blocks[0].end = { kind: 'fail', reason: 'discard', source: discard.binding.source };
   const dir = await mkdtemp(path.join(tmpdir(), 'proto-ownership-'));

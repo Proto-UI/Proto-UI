@@ -8,11 +8,11 @@ import type {
 import type { BodyFacts } from './analyze.ts';
 import { mapBodies } from './walk.ts';
 
-/** 输入发布与普通状态提交使用相同的观察者和事务入口。 */
+/** Input publication shares the same observers and transaction entry as state commits. */
 export function lowerControlledInputs(ir: ComponentIR): ComponentIR {
   return mapBodies(ir, (body) => {
     if (!body.controlled?.length) return body;
-    // 早期 v5 的配对未记录策略。把默认值传给所有宿主及其 wire 接收端。
+    // Early v5 pairs omitted the policy; pass the default to every host and wire receiver.
     const paired = new Set(body.controlled.map((pair) => pair.prop));
     if (body.props.some((prop) => !prop.controlMode && paired.has(prop.id))) {
       body = {
@@ -122,7 +122,7 @@ export function planObservers(body: ComponentBody, facts: BodyFacts): ObserverPl
   };
 }
 
-/** 编译期交集；一次提交命中多个值时每个注册只生成一次回调。 */
+/** Compile-time intersection; each registration fires once even if a commit touches multiple values. */
 export function affectedObservers(
   plan: ObserverPlan,
   published: readonly string[]

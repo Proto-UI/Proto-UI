@@ -29,7 +29,7 @@ import {
 
 export { hasInputs, publicParameters };
 
-/** React 以自身属性是否存在区分省略与显式传入。 */
+/** React distinguishes omitted props from explicit values via own-property presence. */
 export function readProp(
   program: TsProgram,
   binding: InputBinding,

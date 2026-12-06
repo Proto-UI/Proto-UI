@@ -296,13 +296,13 @@ export interface EventConnection {
 export interface ControlledPair {
   readonly prop: string;
   readonly signal: string;
-  /** 动态受控输入发布到的本地状态。 */
+  /** Local state receiving dynamic controlled input publications. */
   readonly local?: string;
   readonly source: SourceSpan;
 }
 
 export interface ChangeObserver {
-  /** 每个入口是一个无参数的纯读取，包含传递依赖。 */
+  /** Each entry is a zero-argument pure read, including transitive dependencies. */
   readonly watched: readonly string[];
   readonly fn: string;
   readonly source: SourceSpan;

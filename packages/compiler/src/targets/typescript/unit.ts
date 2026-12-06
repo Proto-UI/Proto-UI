@@ -1,8 +1,31 @@
 import ts from 'typescript';
-import type { ComponentBody, ComponentIR, ContextKeyIR, ExternIR, LiteralValue, SourceSpan } from '../component-ir.ts';
-import { requireExternBinding, type EsmExternBindings, type EsmTarget } from '../extern-bindings.ts';
+import type {
+  ComponentBody,
+  ComponentIR,
+  ContextKeyIR,
+  ExternIR,
+  LiteralValue,
+  SourceSpan,
+} from '../component-ir.ts';
+import {
+  requireExternBinding,
+  type EsmExternBindings,
+  type EsmTarget,
+} from '../extern-bindings.ts';
 import { unsupportedHostName, type ReachedExtern } from '../validate.ts';
-import { Names, atSource, call, constDecl, f, id, identifierText, member, semanticExport, str, typeRef } from './ast.ts';
+import {
+  Names,
+  atSource,
+  call,
+  constDecl,
+  f,
+  id,
+  identifierText,
+  member,
+  semanticExport,
+  str,
+  typeRef,
+} from './ast.ts';
 import { TsData } from './data.ts';
 
 /** What a TypeScript host brings to a module: what its printer may import, the
@@ -20,11 +43,16 @@ export interface TsHost {
   /** The host takes one prop per signal rather than a DOM event listener. A
    * DOM-event host has no listener prop, so `onReady` never collides there. */
   readonly signalListenerProps: boolean;
-  /** 构造后才逐项赋值的宿主，类型无法保证首次读取时必填属性已存在。 */
+  /** Hosts that assign properties after construction cannot guarantee required props exist on first read. */
   readonly lateProps?: boolean;
 }
 
-interface BodyNames { component: string; propsType: string; projectionType: string; handleType: string }
+interface BodyNames {
+  component: string;
+  propsType: string;
+  projectionType: string;
+  handleType: string;
+}
 
 /** The normal exported components of a unit share exactly one module namespace,
  * pool of constants, native type table and set of nominal Context keys. */
@@ -35,7 +63,17 @@ export class TsUnit {
   readonly bodies = new Map<string, BodyNames>();
   readonly keys = new Map<string, { key: ContextKeyIR; name: string; identity: string }>();
   readonly data: TsData;
-  readonly externs = new Map<string, { extern: ExternIR; name: string; result: string; localResult: string; module: string; exportName: string }>();
+  readonly externs = new Map<
+    string,
+    {
+      extern: ExternIR;
+      name: string;
+      result: string;
+      localResult: string;
+      module: string;
+      exportName: string;
+    }
+  >();
   readonly #imports = new Map<string, boolean>();
   readonly #numbers = new Map<string, { value: number; constant?: string }>();
   readonly #tokens = new Map<string, { name: string; values: readonly string[] }>();
@@ -43,27 +81,67 @@ export class TsUnit {
 
   readonly trustedHostTypes: boolean;
 
-  constructor(ir: ComponentIR, reached: readonly ReachedExtern[], bindings: EsmExternBindings | undefined, host: TsHost, trustedHostTypes = false) {
+  constructor(
+    ir: ComponentIR,
+    reached: readonly ReachedExtern[],
+    bindings: EsmExternBindings | undefined,
+    host: TsHost,
+    trustedHostTypes = false
+  ) {
     this.trustedHostTypes = trustedHostTypes;
     this.ir = ir;
     this.host = host;
-    this.names = new Names([...Object.values(host.modules).flat(), ...Object.values(host.defaults ?? {}), ...host.locals, '$run', 'AbortSignal', 'Error', 'Object', 'Number', 'Promise', 'PromiseLike', 'ReturnType', 'Symbol', 'undefined', 'exports', 'module', 'require', '__filename', '__dirname']);
+    this.names = new Names([
+      ...Object.values(host.modules).flat(),
+      ...Object.values(host.defaults ?? {}),
+      ...host.locals,
+      '$run',
+      'AbortSignal',
+      'Error',
+      'Object',
+      'Number',
+      'Promise',
+      'PromiseLike',
+      'ReturnType',
+      'Symbol',
+      'undefined',
+      'exports',
+      'module',
+      'require',
+      '__filename',
+      '__dirname',
+    ]);
     const exports = new Map<string, string>();
     const usedKeys = new Set<string>();
     const claim = (name: string, owner: string, source: SourceSpan) => {
       const prior = exports.get(name);
-      if (prior !== undefined) unsupportedHostName(host.target, name, source, 'Two native exports require this module binding.', [prior, owner]);
+      if (prior !== undefined)
+        unsupportedHostName(
+          host.target,
+          name,
+          source,
+          'Two native exports require this module binding.',
+          [prior, owner]
+        );
       exports.set(name, owner);
     };
     const bindBody = (body: ComponentBody) => {
-      const publicNames = { component: body.name, propsType: `${body.name}Props`, projectionType: `${body.name}Projection`, handleType: `${body.name}Handle` };
+      const publicNames = {
+        component: body.name,
+        propsType: `${body.name}Props`,
+        projectionType: `${body.name}Projection`,
+        handleType: `${body.name}Handle`,
+      };
       claim(publicNames.component, body.id, body.source);
       claim(publicNames.propsType, body.id, body.source);
       if (body.projections.length) claim(publicNames.projectionType, body.id, body.source);
-      if (body.projections.length || body.actions.length) claim(publicNames.handleType, body.id, body.source);
+      if (body.projections.length || body.actions.length)
+        claim(publicNames.handleType, body.id, body.source);
       this.bodies.set(body.id, {
-        component: this.names.take(publicNames.component), propsType: this.names.take(publicNames.propsType),
-        projectionType: this.names.take(publicNames.projectionType), handleType: this.names.take(publicNames.handleType),
+        component: this.names.take(publicNames.component),
+        propsType: this.names.take(publicNames.propsType),
+        projectionType: this.names.take(publicNames.projectionType),
+        handleType: this.names.take(publicNames.handleType),
       });
       for (const read of body.consumes) usedKeys.add(read.key);
       for (const provider of body.provides) usedKeys.add(provider.key);
@@ -78,21 +156,40 @@ export class TsUnit {
     }
     for (const { extern, source, callPath } of reached) {
       const binding = requireExternBinding(extern, host.target, bindings, source, callPath);
-      if (typeof binding.export !== 'string' || !identifierText(binding.export) || typeof binding.module !== 'string' || !binding.module.trim() || /[\u0000-\u001f\u007f]/u.test(binding.module)) {
-        unsupportedHostName(host.target, extern.name, source, 'Use a nonempty module specifier and a native export identifier.', callPath);
+      if (
+        typeof binding.export !== 'string' ||
+        !identifierText(binding.export) ||
+        typeof binding.module !== 'string' ||
+        !binding.module.trim() ||
+        /[\u0000-\u001f\u007f]/u.test(binding.module)
+      ) {
+        unsupportedHostName(
+          host.target,
+          extern.name,
+          source,
+          'Use a nonempty module specifier and a native export identifier.',
+          callPath
+        );
       }
       const first = String.fromCodePoint(extern.binding.name.codePointAt(0)!);
       const result = `${first.toUpperCase()}${extern.binding.name.slice(first.length)}Result`;
       claim(result, extern.binding.id, extern.binding.source);
       this.externs.set(extern.binding.id, {
-        extern, name: this.names.take(`${extern.binding.name}Extern`), result,
-        localResult: this.names.take(result), module: binding.module, exportName: binding.export,
+        extern,
+        name: this.names.take(`${extern.binding.name}Extern`),
+        result,
+        localResult: this.names.take(result),
+        module: binding.module,
+        exportName: binding.export,
       });
     }
     this.data = new TsData(this);
   }
 
-  use(name: string): ts.Identifier { this.#imports.set(name, false); return id(name); }
+  use(name: string): ts.Identifier {
+    this.#imports.set(name, false);
+    return id(name);
+  }
   useType(name: string, ...args: ts.TypeNode[]): ts.TypeReferenceNode {
     if (!this.#imports.has(name)) this.#imports.set(name, true);
     return typeRef(name, ...args);
@@ -101,22 +198,45 @@ export class TsUnit {
   imports(): ts.ImportDeclaration[] {
     const result: ts.ImportDeclaration[] = [];
     for (const [module, choices] of Object.entries(this.host.modules)) {
-      const names = choices.filter(name => this.#imports.has(name));
+      const names = choices.filter((name) => this.#imports.has(name));
       const standard = this.host.defaults?.[module];
-      const whole = standard !== undefined && this.#imports.has(standard) ? id(standard) : undefined;
+      const whole =
+        standard !== undefined && this.#imports.has(standard) ? id(standard) : undefined;
       if (!names.length && !whole) continue;
-      const items = names.map(name => f.createImportSpecifier(this.#imports.get(name)!, undefined, id(name)));
-      result.push(f.createImportDeclaration(undefined, f.createImportClause(false, whole, names.length ? f.createNamedImports(items) : undefined), str(module)));
+      const items = names.map((name) =>
+        f.createImportSpecifier(this.#imports.get(name)!, undefined, id(name))
+      );
+      result.push(
+        f.createImportDeclaration(
+          undefined,
+          f.createImportClause(
+            false,
+            whole,
+            names.length ? f.createNamedImports(items) : undefined
+          ),
+          str(module)
+        )
+      );
     }
     const native = new Map<string, ts.ImportSpecifier[]>();
     for (const { module, exportName, name } of this.externs.values()) {
-      const specifier = f.createImportSpecifier(false, exportName === name ? undefined : id(exportName), id(name));
+      const specifier = f.createImportSpecifier(
+        false,
+        exportName === name ? undefined : id(exportName),
+        id(name)
+      );
       const group = native.get(module);
       if (group) group.push(specifier);
       else native.set(module, [specifier]);
     }
     for (const [module, imports] of native) {
-      result.push(f.createImportDeclaration(undefined, f.createImportClause(false, undefined, f.createNamedImports(imports)), str(module)));
+      result.push(
+        f.createImportDeclaration(
+          undefined,
+          f.createImportClause(false, undefined, f.createNamedImports(imports)),
+          str(module)
+        )
+      );
     }
     return result;
   }
@@ -124,8 +244,24 @@ export class TsUnit {
   externResults(): ts.Statement[] {
     const declarations: ts.Statement[] = [];
     for (const { extern, result, localResult } of this.externs.values()) {
-      declarations.push(atSource(f.createTypeAliasDeclaration(undefined, localResult, undefined, this.data.type(extern.binding.type)), extern.binding.source));
-      declarations.push(f.createExportDeclaration(undefined, false, f.createNamedExports([semanticExport(localResult, result, true)])));
+      declarations.push(
+        atSource(
+          f.createTypeAliasDeclaration(
+            undefined,
+            localResult,
+            undefined,
+            this.data.type(extern.binding.type)
+          ),
+          extern.binding.source
+        )
+      );
+      declarations.push(
+        f.createExportDeclaration(
+          undefined,
+          false,
+          f.createNamedExports([semanticExport(localResult, result, true)])
+        )
+      );
     }
     return declarations;
   }
@@ -133,7 +269,8 @@ export class TsUnit {
   reserveLiteral(literal: LiteralValue): void {
     if (literal.kind === 'tokens') {
       const key = literal.values.join(' ');
-      if (!this.#tokens.has(key)) this.#tokens.set(key, { name: this.names.take('styleTokens'), values: literal.values });
+      if (!this.#tokens.has(key))
+        this.#tokens.set(key, { name: this.names.take('styleTokens'), values: literal.values });
       return;
     }
     if (literal.kind !== 'number') return;
@@ -141,22 +278,31 @@ export class TsUnit {
     if (this.#numbers.has(hex)) return;
     this.#bits.setBigUint64(0, BigInt(`0x${hex}`));
     const value = this.#bits.getFloat64(0);
-    const entry = Number.isNaN(value) && hex !== '7ff8000000000000' ? { value, constant: this.names.take(`nan_${hex}`) } : { value };
+    const entry =
+      Number.isNaN(value) && hex !== '7ff8000000000000'
+        ? { value, constant: this.names.take(`nan_${hex}`) }
+        : { value };
     this.#numbers.set(hex, entry);
   }
 
   literal(literal: LiteralValue): ts.Expression {
     switch (literal.kind) {
-      case 'bool': return literal.value ? f.createTrue() : f.createFalse();
-      case 'text': return str(literal.value);
-      case 'tokens': return id(this.#tokens.get(literal.values.join(' '))!.name);
+      case 'bool':
+        return literal.value ? f.createTrue() : f.createFalse();
+      case 'text':
+        return str(literal.value);
+      case 'tokens':
+        return id(this.#tokens.get(literal.values.join(' '))!.name);
     }
     const { value, constant } = this.#numbers.get(literal.bits.toLowerCase())!;
     if (constant) return id(constant);
     if (Number.isNaN(value)) return member(id('Number'), 'NaN');
-    if (!Number.isFinite(value)) return member(id('Number'), value < 0 ? 'NEGATIVE_INFINITY' : 'POSITIVE_INFINITY');
+    if (!Number.isFinite(value))
+      return member(id('Number'), value < 0 ? 'NEGATIVE_INFINITY' : 'POSITIVE_INFINITY');
     const magnitude = f.createNumericLiteral(Math.abs(value));
-    return value < 0 || Object.is(value, -0) ? f.createPrefixUnaryExpression(ts.SyntaxKind.MinusToken, magnitude) : magnitude;
+    return value < 0 || Object.is(value, -0)
+      ? f.createPrefixUnaryExpression(ts.SyntaxKind.MinusToken, magnitude)
+      : magnitude;
   }
 
   constants(): ts.Statement[] {
@@ -168,7 +314,12 @@ export class TsUnit {
       statements.push(constDecl(constant, call(this.use('numberFromBits'), high, low)));
     }
     for (const { name, values } of this.#tokens.values()) {
-      statements.push(constDecl(name, call(member(id('Object'), 'freeze'), f.createArrayLiteralExpression(values.map(str)))));
+      statements.push(
+        constDecl(
+          name,
+          call(member(id('Object'), 'freeze'), f.createArrayLiteralExpression(values.map(str)))
+        )
+      );
     }
     return statements;
   }
@@ -180,7 +331,11 @@ export class TsUnit {
     const externs = this.externResults();
     const data = this.data.declarations();
     const statements = [...this.imports(), ...data, ...externs, ...constants, ...declarations];
-    const source = f.createSourceFile(statements, f.createToken(ts.SyntaxKind.EndOfFileToken), ts.NodeFlags.None);
+    const source = f.createSourceFile(
+      statements,
+      f.createToken(ts.SyntaxKind.EndOfFileToken),
+      ts.NodeFlags.None
+    );
     return ts.createPrinter({ newLine: ts.NewLineKind.LineFeed }).printFile(source);
   }
 }

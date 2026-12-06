@@ -9,13 +9,13 @@ import type { SegmentResolution, SegmentStatement } from './segments.ts';
 import type { FrameworkModel } from './target.ts';
 
 export interface ReentryFacts {
-  /** 这些入口在执行期间可能调用宿主，必须为后续动作建立延迟队列。 */
+  /** Entries that may call into the host while running and must queue follow-up actions. */
   readonly mayReenter: ReadonlySet<string>;
-  /** 任一入口或可达任务的恢复需要调度器。 */
+  /** True when any entry or reachable task resumption requires the scheduler. */
   readonly needsQueue: boolean;
 }
 
-/** 宿主复合值可能通过 getter 提供成员。读取其快照本身即可调用宿主。 */
+/** Composite host values may expose members via getters, so snapshotting them can invoke the host. */
 function readsHostMembers(type: ValueType, types: readonly DataType[]): boolean {
   const declared = lookupDataType(types, type);
   const payload = declared?.kind === 'presence' ? declared.value : type;
@@ -45,7 +45,7 @@ export function analyzeReentry(
   observed: ReadonlySet<string> = new Set()
 ): ReentryFacts {
   const provided = new Set(body.provides.flatMap(({ fn }) => [...facts.behaviors.get(fn)!.reads]));
-  // LiveInputs 在每个入口读取整个快照。固定模式校验也可能同步调用宿主的错误报告器。
+  // LiveInputs reads the full snapshot on every entry; fixed-mode validation can also call the host error reporter synchronously.
   const liveCallback =
     host.liveActionInputs &&
     body.props.some(

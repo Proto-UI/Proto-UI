@@ -1,8 +1,7 @@
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import ts from 'typescript';
-import { analyzeProtoProgram, createProtoProgram } from './frontend/index.ts';
-import type { CompilerTarget } from './index.ts';
+import { analyzeProtoProgram, createProtoProgram, type ProtoTarget } from './frontend/index.ts';
 
 /** A transport-neutral editor snapshot. No second lint implementation lives here. */
 export interface ProtoEditorInput {
@@ -13,7 +12,7 @@ export interface ProtoEditorInput {
   project?: string;
   compilerOptions?: ts.CompilerOptions;
   currentDirectory?: string;
-  target?: CompilerTarget;
+  target?: ProtoTarget;
 }
 
 export interface ProtoEditorDiagnostic {
