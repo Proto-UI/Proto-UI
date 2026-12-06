@@ -7,6 +7,7 @@ import {
   useSyncExternalStore,
   type Context,
 } from 'react';
+import type { InputLease } from '../actions.ts';
 import { MissingProviderError } from '../context.ts';
 import { usePublishedInputs } from './lifetime.ts';
 
@@ -150,9 +151,10 @@ export function useContextSnapshot<T>(source: ContextValue<T>): T {
 export function useProvidedContext<T, Identity extends symbol>(
   key: NativeContext<T, Identity>,
   value: T,
-  read: () => T
+  read: () => T,
+  // `support/react/earlier` supplies the owner for React releases before 19.2.
+  owner: InputLease<() => T> = usePublishedInputs(read)
 ): ContextValue<T, Identity> {
-  const owner = usePublishedInputs(read);
   const previous = useRef<ContextValue<T, Identity> | undefined>(undefined);
   const old = previous.current;
   const frame: ContextValue<T, Identity> =
