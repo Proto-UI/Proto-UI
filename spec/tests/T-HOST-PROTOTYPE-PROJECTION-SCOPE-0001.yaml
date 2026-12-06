@@ -181,17 +181,6 @@ implementations:
       - T-HOST-PROTOTYPE-PROJECTION-SCOPE-0001-CASE-EXHAUSTIVE-TEARDOWN
     exercises:
       - D-HOST-PROTOTYPE-PROJECTION-SCOPE-0001
-  - id: www-home-projection-client-unit
-    kind: module-test
-    status: passing
-    path: apps/www/src/components/PrototypePreviewer/home-demo-client.test.ts
-    required: true
-    consumesCases:
-      - T-HOST-PROTOTYPE-PROJECTION-SCOPE-0001-CASE-INITIAL-FAILURE-SURFACE
-      - T-HOST-PROTOTYPE-PROJECTION-SCOPE-0001-CASE-TEARDOWN-AWAIT
-      - T-HOST-PROTOTYPE-PROJECTION-SCOPE-0001-CASE-ORTHOGONAL-ATOMIC-SWITCH
-    exercises:
-      - D-HOST-PROTOTYPE-PROJECTION-SCOPE-0001
   - id: www-fixed-family-projection-client-unit
     kind: module-test
     status: passing
@@ -308,8 +297,6 @@ exercises:
     - P-BRUTALIST-SELECT-ITEM
 sources:
   - path: apps/www/src/components/PrototypePreviewer/HomeDemoPreviewer.astro
-  - path: apps/www/src/components/PrototypePreviewer/home-demo-client.ts
-  - path: apps/www/src/components/PrototypePreviewer/home-demo-client.test.ts
   - path: apps/www/src/components/PrototypePreviewer/PrototypePreviewer.astro
   - path: apps/www/src/components/PrototypePreviewer/previewer-client.ts
   - path: apps/www/src/components/PrototypePreviewer/projected-previewer-client.ts

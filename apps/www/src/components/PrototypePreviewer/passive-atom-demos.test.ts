@@ -1,7 +1,7 @@
 // @vitest-environment node
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { assertDemoSpec, type DemoNode, type DemoSpec } from './demo-types';
+import { loadPrototype, prototypeModules } from './prototype-modules';
 import { createSurfaceAtomDemo } from './surface-atom-demo';
 import { createTextAtomDemo } from './text-atom-demo';
 
@@ -15,17 +15,10 @@ function atoms(demo: DemoSpec): DemoNode[] {
   };
   return collect(demo.root);
 }
-const registry = readFileSync(new URL('./prototype-modules.ts', import.meta.url), 'utf8');
 
 describe('Passive atom documentation recipes', () => {
-  for (const family of [
-    'base',
-    'shadcn',
-    'brutalist',
-    'duostrap',
-    'liquid-glass',
-  ] as const) {
-    it(`${family} Text uses real public identities and only passive inputs`, () => {
+  for (const family of ['base', 'shadcn', 'brutalist', 'duostrap', 'liquid-glass'] as const) {
+    it(`${family} Text uses real public identities and only passive inputs`, async () => {
       const demo = createTextAtomDemo(family);
       expect(() => assertDemoSpec(demo)).not.toThrow();
       expect(demo.setup).toBeUndefined();
@@ -34,8 +27,9 @@ describe('Passive atom documentation recipes', () => {
         expect(node.kind).toBe('proto');
         if (node.kind !== 'proto') throw new Error('Expected the actual Text atom');
         expect(node.prototypeId).toBe(`${family}-text-root`);
-        expect(registry).toContain(`'${node.prototypeId}'`);
-        expect(registry).toContain(`@proto.ui/prototypes-${family}/text`);
+        expect(Object.hasOwn(prototypeModules, node.prototypeId)).toBe(true);
+        expect(typeof prototypeModules[node.prototypeId]).toBe('function');
+        await expect(loadPrototype(node.prototypeId)).resolves.toBe(true);
         expect(node.className).toBeUndefined();
         expect(node.surfaceStyle).toBeUndefined();
         expect(
@@ -55,14 +49,8 @@ describe('Passive atom documentation recipes', () => {
       }
     });
   }
-  for (const family of [
-    'base',
-    'shadcn',
-    'brutalist',
-    'duostrap',
-    'liquid-glass',
-  ] as const) {
-    it(`${family} Surface discloses explicit facts without inventing interaction`, () => {
+  for (const family of ['base', 'shadcn', 'brutalist', 'duostrap', 'liquid-glass'] as const) {
+    it(`${family} Surface discloses explicit facts without inventing interaction`, async () => {
       const demo = createSurfaceAtomDemo(family);
       expect(() => assertDemoSpec(demo)).not.toThrow();
       expect(demo.setup).toBeUndefined();
@@ -74,8 +62,9 @@ describe('Passive atom documentation recipes', () => {
       for (const node of atoms(demo)) {
         if (node.kind !== 'proto') throw new Error('Expected the actual Surface atom');
         expect(node.prototypeId).toBe(`${family}-surface-root`);
-        expect(registry).toContain(`'${node.prototypeId}'`);
-        expect(registry).toContain(`@proto.ui/prototypes-${family}/surface`);
+        expect(Object.hasOwn(prototypeModules, node.prototypeId)).toBe(true);
+        expect(typeof prototypeModules[node.prototypeId]).toBe('function');
+        await expect(loadPrototype(node.prototypeId)).resolves.toBe(true);
         expect(node.className).toBeUndefined();
         expect(node.surfaceStyle).toBeUndefined();
         expect(
