@@ -30,11 +30,10 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: ./.github/actions/setup-pnpm
         with:
-          node-version: '24'
-      - name: Install locked workspace dependencies
-        run: corepack pnpm@10.32.1 install --frozen-lockfile --ignore-scripts
+          activate-corepack: 'false'
+          ignore-scripts: 'true'
       - name: Disable Astro dev toolbar for clean browser captures
         run: corepack pnpm@10.32.1 --filter apps-www exec astro preferences disable devToolbar
       - name: Run one native runtime with its own loopback server

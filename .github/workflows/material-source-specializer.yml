@@ -14,13 +14,7 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-      - name: Install repository-locked test tools
-        run: |
-          corepack enable
-          corepack pnpm@10.32.1 install --frozen-lockfile
+      - uses: ./.github/actions/setup-pnpm
       - name: Check source generation, exact modules and Base state ownership
         run: |
           git rev-parse HEAD

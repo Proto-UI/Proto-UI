@@ -1,0 +1,66 @@
+name: Setup Node and pnpm
+description: Configure Node.js and Corepack-managed pnpm, then install locked workspace dependencies.
+
+inputs:
+  node-version:
+    description: Node.js version
+    required: false
+    default: '24'
+  pnpm-version:
+    description: Corepack pnpm version
+    required: false
+    default: '10.32.1'
+  activate-corepack:
+    description: Enable Corepack and activate pnpm, exporting PROTO_PNPM_VERSION and COREPACK_ENABLE_PROJECT_SPEC=0
+    required: false
+    default: 'true'
+  install:
+    description: Run pnpm install --frozen-lockfile
+    required: false
+    default: 'true'
+  ignore-scripts:
+    description: Pass --ignore-scripts to pnpm install
+    required: false
+    default: 'false'
+  filter:
+    description: Optional --filter argument for pnpm install
+    required: false
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: ${{ inputs.node-version }}
+
+    - name: Activate pnpm via Corepack
+      if: inputs.activate-corepack == 'true'
+      shell: bash
+      env:
+        PNPM_VERSION: ${{ inputs.pnpm-version }}
+      run: |
+        set -euo pipefail
+        corepack enable
+        corepack prepare pnpm@"${PNPM_VERSION}" --activate
+        echo "PROTO_PNPM_VERSION=${PNPM_VERSION}" >> "$GITHUB_ENV"
+        echo "COREPACK_ENABLE_PROJECT_SPEC=0" >> "$GITHUB_ENV"
+        corepack pnpm@"${PNPM_VERSION}" --version
+
+    - name: Install locked workspace dependencies
+      if: inputs.install == 'true'
+      shell: bash
+      env:
+        PNPM_VERSION: ${{ inputs.pnpm-version }}
+        IGNORE_SCRIPTS: ${{ inputs.ignore-scripts }}
+        FILTER: ${{ inputs.filter }}
+      run: |
+        set -euo pipefail
+        ARGS=(install --frozen-lockfile)
+        if [ "${IGNORE_SCRIPTS}" = "true" ]; then
+          ARGS+=(--ignore-scripts)
+        fi
+        if [ -n "${FILTER}" ]; then
+          ARGS+=(--filter "${FILTER}")
+        fi
+        corepack pnpm@"${PNPM_VERSION}" "${ARGS[@]}"

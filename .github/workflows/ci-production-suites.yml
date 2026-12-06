@@ -42,12 +42,10 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
 
-      - uses: actions/setup-node@v4
+      - uses: ./.github/actions/setup-pnpm
         with:
-          node-version: '24'
-
-      - name: Install locked workspace dependencies
-        run: corepack pnpm@10.32.1 install --frozen-lockfile --ignore-scripts
+          activate-corepack: 'false'
+          ignore-scripts: 'true'
 
       - name: Select runner-provided Chrome
         run: |
@@ -191,12 +189,10 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
 
-      - uses: actions/setup-node@v4
+      - uses: ./.github/actions/setup-pnpm
         with:
-          node-version: '24'
-
-      - name: Install locked workspace dependencies
-        run: corepack pnpm@10.32.1 install --frozen-lockfile --ignore-scripts
+          activate-corepack: 'false'
+          ignore-scripts: 'true'
 
       - name: Select runner-provided Chrome
         run: |
