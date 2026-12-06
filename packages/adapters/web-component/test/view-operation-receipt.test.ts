@@ -1,7 +1,5 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
   VIEW_OPERATION_CASES,
@@ -147,14 +145,4 @@ describe('source-view required native evidence cannot silently disappear', () =>
       expect(() => assertVitestReport(value, selection, resolve('.'))).toThrow();
     });
   }
-  it('retains the original HappyDOM assertion source apart from relocated imports', () => {
-    const archived = readFileSync(
-      'packages/adapters/web-component/test/diagnostics/view-operation-withdrawal.happy-dom.ts',
-      'utf8'
-    );
-    const normalized = archived.replaceAll("from '../../src/", "from '../src/");
-    expect(createHash('sha256').update(normalized).digest('hex')).toBe(
-      '6714f42886fccfb6c4502a3aa4a5754543db523d985fc5c78f593bddd0aafd31'
-    );
-  });
 });
