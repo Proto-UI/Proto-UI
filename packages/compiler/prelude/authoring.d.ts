@@ -51,6 +51,12 @@ export declare function tw(tokens: string): StyleTokens;
 /** Structural equality for records, presence, tagged values and other Proto values (C-COMPILER-FOUNDATION-0001-EQUALITY). */
 export declare function equals<Value>(left: Value, right: Value): boolean;
 
+export interface TextOperations {
+  fold(value: string): string;
+  contains(value: string, query: string): boolean;
+}
+export declare const text: TextOperations;
+
 export interface PropHandle<Value> extends TypedHandle<'prop', Value> {}
 export interface DerivedHandle<Value> extends TypedHandle<'derived', Value> {}
 export interface ConsumedContext<Value> extends TypedHandle<'context', Value> {}
@@ -336,7 +342,54 @@ export interface WindowSample extends ViewStamp {
 export interface PresenceSample extends ViewStamp {
   readonly phase: 'absent' | 'mounting' | 'present' | 'unmounting';
 }
+export type OverlayPlacement = 'top' | 'right' | 'bottom' | 'left';
+export type OverlayAlign = 'start' | 'center' | 'end';
+export type DismissReason = 'escape' | 'outside.press' | 'focus.outside';
+export interface PositionSample extends ViewStamp {
+  readonly x: number;
+  readonly y: number;
+  readonly placement: OverlayPlacement;
+  readonly align: OverlayAlign;
+  readonly availableWidth: number;
+  readonly availableHeight: number;
+  readonly anchored: boolean;
+}
+export interface FocusScopeOptions {
+  readonly entry?: 'first' | 'container' | 'manual';
+  readonly restore?: 'trigger' | 'previous' | 'none';
+  readonly trap?: NativeInput<boolean>;
+  readonly loop?: NativeInput<boolean>;
+}
+export declare function asFocusScope(options: FocusScopeOptions): void;
 export interface ViewDefinition {
+  overlay<R extends PartRoles>(options: {
+    readonly open: NativeInput<boolean>;
+    readonly portal?: NativeInput<boolean>;
+    /** ID of the destination in the owner document. Omission selects the body. */
+    readonly container?: NativeInput<string>;
+    readonly family?: AnatomyFamily<R>;
+    readonly trigger?: keyof R & string;
+    readonly anchor?: keyof R & string;
+  }): void;
+  positioning(options: {
+    readonly placement?: OverlayPlacement;
+    readonly align?: OverlayAlign;
+    readonly strategy?: 'fixed' | 'absolute';
+    readonly sideOffset?: NativeInput<number>;
+    readonly alignOffset?: NativeInput<number>;
+    readonly avoidCollisions?: NativeInput<boolean>;
+    readonly collisionPadding?: NativeInput<number>;
+    readonly x?: NativeInput<number>;
+    readonly y?: NativeInput<number>;
+    readonly onSample?: ActionHandle<[PositionSample], void>;
+  }): void;
+  boundary(options: {
+    readonly closeOnEscape?: NativeInput<boolean>;
+    readonly closeOnOutsidePress?: NativeInput<boolean>;
+    readonly closeOnFocusOutside?: NativeInput<boolean>;
+    readonly onDismiss: ActionHandle<[DismissReason], void>;
+  }): void;
+  focusScope(options: FocusScopeOptions): void;
   geometry(options: {
     readonly revision: NativeInput<number>;
     readonly request?: NativeInput<number>;

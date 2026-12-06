@@ -1,0 +1,39 @@
+export const app = document.getElementById('app')!;
+export const items = ['Café', 'Crème Brûlée', 'ﬁle'];
+export const initial = {
+  query: '',
+  identity: 0,
+  focusDismiss: false,
+  destination: '',
+  exitMs: 0,
+  caption: 'outer opener',
+};
+export type Inputs = typeof initial;
+export interface Sample {
+  generation: number;
+  revision: number;
+  x: number;
+  y: number;
+  placement: string;
+  align: string;
+  anchored: boolean;
+  availableWidth: number;
+  availableHeight: number;
+}
+export const samples: Sample[] = [];
+export function record(s: Sample) {
+  samples.push(s);
+}
+declare global {
+  interface Window {
+    sampleLog: Sample[];
+    update(p: Partial<Inputs>): unknown;
+    dispose(): void;
+  }
+}
+export function install(render: (inputs: Inputs) => unknown, dispose: () => void) {
+  let state = initial;
+  window.sampleLog = samples;
+  window.update = (patch) => render((state = { ...state, ...patch }));
+  window.dispose = dispose;
+}

@@ -1,5 +1,5 @@
 import ts from 'typescript';
-import type { PresentationKind } from '../presentation-ir.ts';
+import { isLayerBinding, type PresentationKind } from '../presentation-ir.ts';
 import {
   arrow,
   atSource,
@@ -76,10 +76,91 @@ export function attachPresentation(
   ];
   for (const op of p.ir.presentation) {
     if (op.kind === 'geometry') continue;
+    if (isLayerBinding(op.kind)) {
+      if (op.kind !== 'overlay') continue;
+      const options = (kind: PresentationKind) => {
+        const declaration = binding(p, kind)!;
+        return [
+          ...declaration.inputs.map((i) =>
+            property(i.name, invoke(p.functions.get(i.fn)!, [], env))
+          ),
+          ...Object.entries(declaration.policies ?? {}).map(([k, v]) => property(k, str(v))),
+        ];
+      };
+      const props = options('overlay');
+      props.push(property('shown', keepsChildren(p, env, access)));
+      for (const [kind, field] of [
+        ['positioning', 'position'],
+        ['focusScope', 'scope'],
+        ['boundary', 'boundary'],
+      ] as const) {
+        if (binding(p, kind)) props.push(property(field, object(options(kind))));
+      }
+      const regions = [];
+      if (op.regions) {
+        const participant = access(p.unit.families.get(op.regions.family)!.slot);
+        for (const key of ['trigger', 'anchor'] as const) {
+          const role = op.regions[key];
+          if (role) {
+            const surfaces = f.createCallChain(
+              f.createPropertyAccessChain(
+                member(participant, 'domain'),
+                f.createToken(ts.SyntaxKind.QuestionDotToken),
+                'surfacesOf'
+              ),
+              undefined,
+              undefined,
+              [str(role)]
+            );
+            regions.push(
+              property(
+                key,
+                arrow(
+                  [],
+                  f.createBinaryExpression(
+                    surfaces,
+                    ts.SyntaxKind.QuestionQuestionToken,
+                    f.createArrayLiteralExpression()
+                  )
+                )
+              )
+            );
+          }
+        }
+      }
+      const host = p.unit.host.target;
+      const owner =
+        host === 'web-components'
+          ? f.createThis()
+          : host === 'vue2'
+            ? member(f.createThis(), '$el')
+            : member(access('overlay'), 'owner');
+      if (host === 'web-components')
+        steps.push(statement(call(p.use('bridgePortal'), root, owner, signal)));
+      steps.push(
+        atSource(
+          statement(
+            call(
+              member(access('overlay'), 'attach'),
+              geometry,
+              root,
+              f.createAsExpression(owner, f.createTypeReferenceNode('HTMLElement')),
+              signal,
+              read(object(props)),
+              object(regions),
+              report('boundary'),
+              report('positioning')
+            )
+          ),
+          op.source
+        )
+      );
+      continue;
+    }
     const props = op.inputs.map((i) => property(i.name, invoke(p.functions.get(i.fn)!, [], env)));
     const mode = str(op.mode ?? '');
     const args = [geometry, root, signal, mode, read(object(props)), report(op.kind)];
-    let operation: ts.Expression;
+    let operation: ts.Expression | undefined;
     switch (op.kind) {
       case 'axis':
         operation = call(p.use('bindAxis'), ...args);
@@ -118,7 +199,7 @@ export function attachPresentation(
         );
         break;
     }
-    steps.push(atSource(statement(operation), op.source));
+    if (operation) steps.push(atSource(statement(operation), op.source));
   }
   return steps;
 }
@@ -130,7 +211,10 @@ export function commitView(
   renderer: ts.Expression,
   access: TraitAccess = localTrait
 ) {
-  const steps = [statement(call(member(access('geometry'), 'commit'), revision))];
+  const steps = [
+    ...(binding(p, 'overlay') ? [statement(call(member(access('overlay'), 'project')))] : []),
+    statement(call(member(access('geometry'), 'commit'), revision)),
+  ];
   if (binding(p, 'window'))
     steps.push(
       statement(
@@ -144,10 +228,13 @@ export function commitView(
   return steps;
 }
 export function keepsChildren(p: TsProgram, env: Environment, access: TraitAccess = localTrait) {
-  return call(
+  const open = projection(p, 'overlay', 'open', env);
+  if (!binding(p, 'presence')) return open!;
+  const present = call(
     member(access('presence'), 'keepsContent'),
     projection(p, 'presence', 'present', env)!
   );
+  return open ? f.createLogicalOr(open, present) : present;
 }
 export function rendererFor(host: string) {
   if (host === 'react') return member(id('$props'), 'renderItem');
@@ -194,7 +281,7 @@ export function presentedChildren(
     children = [call(h, str('div'), object([property('style', member(w, 'trackStyle'))]), rows)];
   }
   const arr = f.createArrayLiteralExpression(children);
-  return binding(p, 'presence')
+  return binding(p, 'presence') || binding(p, 'overlay')
     ? f.createConditionalExpression(
         keepsChildren(p, env, access),
         undefined,

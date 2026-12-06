@@ -83,6 +83,26 @@ criteria:
       On a plain HTML root, def.view.geometry({ revision, request, mode, onSample }) queues each changed request at state publication. A host commit drains eligible requests in publication order. An exact request for a skipped revision receives superseded. An at-least request receives acknowledged with the actual committed revision. A hidden connected root can acknowledge with measurable false and zero dimensions. An unavailable root reports host-unavailable. Disposal cancels outstanding waits. Each other def.view binding can use an implicit owner revision. axis reports captured, normalized directional input and its terminal release or cancellation. scroll measures the viewport, accepts a normalized position and optionally preserves the reading anchor. window uses the same scroll surface with an empty authored child list. Its sole materializer renders caller-provided rows for unique nonempty keys and confirms their ordered identities after commit. A positive finite itemExtent, nonnegative integer overscan and a limit of 1 through 10000 bound the window. Invalid inputs clear the rows and publish available false. The keyed window owns prepend compensation. presence retains the root's content through unmounting, then removes it on completion. Reversing intent or ending the owner withdraws the old wait. Immediate mode and invalid transition durations settle synchronously at the view commit.
 
 
+  - id: C-COMPILER-AUTHORING-0001-OVERLAY
+    text: >-
+      def.view.overlay binds open, portal and an optional destination container ID to the current owner. An omitted container selects the document body. The declared trigger and anchor roles resolve in the owner's claimed anatomy family. The logical parent, nearest Context and part domain follow the owner across physical relocation. Closing retires the open layer immediately. A composed def.view.presence can retain its surface through exit. Owner replacement or disposal releases all portal nodes and input listeners.
+
+
+  - id: C-COMPILER-AUTHORING-0001-POSITIONING
+    text: >-
+      def.view.positioning samples the open surface and its anchor on a committed measurable view. An explicit viewport point requires both x and y. Placement selects top, right, bottom or left, with start, center or end alignment. The side and alignment offsets apply on their respective axes. Collision avoidance can flip to the opposite side and shift across the padded viewport. The sample carries the actual ViewStamp, positioned coordinates, resolved placement and alignment, available dimensions and anchor availability. The fixed strategy uses viewport coordinates and absolute uses the containing block. Observations follow resize and scroll for the open view.
+
+
+  - id: C-COMPILER-AUTHORING-0001-BOUNDARY-FOCUS
+    text: >-
+      def.view.boundary dispatches the enabled escape, outside.press or focus.outside reason to its owner's action. The topmost open layer arbitrates the sample. Its logical descendants and registered trigger and anchor regions belong to its boundary. def.view.focusScope and asFocusScope bind entry (first, container or manual), trap, loop and restore (trigger, previous or none). Entry follows the committed surface. A nested scope suspends its parent's trap. With trapping and looping enabled, Tab and Shift+Tab wrap at the last and first eligible element. Closing the current scope restores an eligible target and resumes its parent. Disposal and keyed replacement cancel the retired owner's focus work.
+
+
+  - id: C-COMPILER-AUTHORING-0001-TEXT-SEARCH
+    text: >-
+      text.fold takes Text and returns its Unicode NFKD decomposition with every Mark removed and locale-independent lowercase applied. text.contains takes a Text value and Text query and returns their substring relation as Bool. Both pure operations track reads from their operands in derivations, actions and rules. Receivers validate each operand independently at the expression source.
+
+
   - id: C-COMPILER-AUTHORING-0001-OWNED-DELAY
     text: >-
       run.now() and task.now() sample the same monotonic millisecond clock once at their evaluation point. Awaiting the bound delay command in def.task admits a cancellable wait after successful commit. A finite nonnegative duration yields an ok completion timestamp. An invalid duration yields err with the literal error invalid-duration. An owner can pause by saving its deadline minus the current time and cancelling the invocation, then resume by starting a fresh wait for the saved duration. The task group withdraws pending work when its mounted view ends. Cancellation, supersession and owner termination keep their scheduler outcomes across late host completion.
@@ -125,6 +145,10 @@ dependsOn:
       C-ANATOMY-ORDER-0003,
       C-TEMPLATE-0005,
       C-AS-FOCUSABLE-0001,
+      C-AS-FOCUS-SCOPE-0001,
+      C-AS-OVERLAY-0001,
+      C-BOUNDARY-0001,
+      C-ANCHORED-POSITIONING-0001,
       C-A11Y-0001,
       C-AS-TRIGGER-0001,
       C-CONTROL-LABEL-0001,
@@ -172,4 +196,7 @@ revisions:
   - version: 0.4.0
     change: revised
     summary: Define commit-stamped geometry, captured axis input, scroll anchors, exclusive window materialization and structural presence.
+  - version: 0.4.0
+    change: revised
+    summary: Define logical overlays, committed anchored positioning, nested boundary and focus policies, and deterministic search operations.
 tags: [compiler, authoring, language, migration, controlled, context, async]

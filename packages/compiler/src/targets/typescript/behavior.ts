@@ -78,6 +78,7 @@ export function valuePrinter(program: TsProgram, environment: Environment, local
       case 'tokens':
         return expr.kind;
       case 'not':
+      case 'text-contains':
       case 'has-value':
         return 'bool';
       case 'record':
@@ -85,6 +86,7 @@ export function valuePrinter(program: TsProgram, environment: Environment, local
       case 'literal-text':
         return expr.type;
       case 'widen-text':
+      case 'text-fold':
       case 'tag':
         return 'text';
       case 'prop':
@@ -119,6 +121,19 @@ export function valuePrinter(program: TsProgram, environment: Environment, local
       case 'text':
       case 'tokens':
         return program.literal(expr);
+      case 'text-fold':
+        return call(
+          member(
+            call(
+              member(call(member(value(expr.value), 'normalize'), str('NFKD')), 'replace'),
+              f.createRegularExpressionLiteral('/\\p{M}/gu'),
+              str('')
+            ),
+            'toLowerCase'
+          )
+        );
+      case 'text-contains':
+        return call(member(value(expr.left), 'includes'), value(expr.right));
       case 'literal-text':
         return str(program.data.literalText(expr.type));
       case 'widen-text':
@@ -274,6 +289,7 @@ export function printStructured(
       case 'has-value':
       case 'member':
       case 'widen-text':
+      case 'text-fold':
       case 'tag':
         note(expr.value);
         break;
@@ -283,6 +299,7 @@ export function printStructured(
       case 'record':
         for (const field of expr.fields) note(field.value);
         break;
+      case 'text-contains':
       case 'binary':
         note(expr.left);
         note(expr.right);

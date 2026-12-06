@@ -7,6 +7,7 @@ import { claims } from './anatomy.ts';
 import { childSites } from '../view.ts';
 
 export const TRAIT_MODULES = {
+  '@proto.ui/compiler/support/overlay': ['OverlaySurface', 'bridgePortal'],
   '@proto.ui/compiler/support/view-geometry': ['ViewGeometry'],
   '@proto.ui/compiler/support/axis-gesture': ['bindAxis'],
   '@proto.ui/compiler/support/viewport': [
@@ -33,6 +34,7 @@ export const TRAIT_MODULES = {
 export const TRIGGER_PARENT = 'puiTriggerParent';
 export type TraitLocal =
   | `part_${string}`
+  | 'overlay'
   | 'geometry'
   | 'window'
   | 'presence'
@@ -67,6 +69,7 @@ export function traitLocals(program: TsProgram): [TraitLocal, ts.Expression][] {
       f.createNewExpression(program.use('ViewGeometry'), undefined, op ? [str(op.mode!)] : []),
     ]);
     for (const [kind, name] of [
+      ['overlay', 'OverlaySurface'],
       ['window', 'WindowCoordinator'],
       ['presence', 'StructuralPresence'],
     ] as const)

@@ -1,0 +1,169 @@
+import {
+  asFocusScope,
+  asTrigger,
+  createAnatomyFamily,
+  createContextKey,
+  definePrototype,
+  text,
+  tw,
+  type DismissReason,
+  type PositionSample,
+} from '@proto.ui/core/authoring';
+
+const family = createAnatomyFamily('floating parts', {
+  roles: { root: { actions: { open: [], close: ['string'] } }, opener: {}, surface: {} },
+});
+export const Caption = createContextKey<string>('caption');
+const Open = createContextKey<boolean>('open');
+export const Trigger = definePrototype({
+  name: 'opener',
+  setup(def) {
+    const p = def.props.define({ label: { type: 'string', default: 'Open' } });
+    def.anatomy.claim(family, { role: 'opener' });
+    asTrigger();
+    def.event.on(
+      'press.commit',
+      def.action('activate', (run) => run.anatomy.order.partsOf(family, 'root').at(0).call('open'))
+    );
+    return (v) => v.el('button', {}, [v.get(p.label)]);
+  },
+});
+export const Label = definePrototype({
+  name: 'caption',
+  setup(def) {
+    const caption = def.context.consume(Caption);
+    return (v) => v.el('i', {}, [v.get(caption)]);
+  },
+});
+export const Panel = definePrototype({
+  name: 'floating-panel',
+  setup(def) {
+    const open = def.context.consume(Open);
+    const props = def.props.define({
+      destination: { type: 'string', default: '' },
+      exitMs: { type: 'number', default: 0 },
+    });
+    def.anatomy.claim(family, { role: 'surface' });
+    def.view.overlay({
+      open,
+      portal: true,
+      container: props.destination,
+      family,
+      trigger: 'opener',
+    });
+    def.view.presence({ present: open, mode: 'transition', duration: props.exitMs });
+    def.view.boundary({
+      closeOnEscape: true,
+      closeOnOutsidePress: true,
+      closeOnFocusOutside: true,
+      onDismiss: def.action<[DismissReason], void>('dismiss', (run, reason) =>
+        run.anatomy.order.partsOf(family, 'root').at(0).call('close', reason)
+      ),
+    });
+    asFocusScope({ entry: 'first', restore: 'trigger', trap: false, loop: true });
+    const position = def.expose.event<PositionSample>('positioned');
+    def.view.positioning({
+      placement: 'bottom',
+      align: 'start',
+      sideOffset: 5,
+      alignOffset: 2,
+      collisionPadding: 8,
+      avoidCollisions: true,
+      strategy: 'fixed',
+      onSample: def.action<[PositionSample], void>('measure', (run, s) => run.emit(position, s)),
+    });
+    return (v) =>
+      v.el('section', { style: tw('layer') }, [
+        v.child(Label, { key: 'caption', props: {} }),
+        v.slot(),
+      ]);
+  },
+});
+export const Dialog = definePrototype({
+  name: 'dialog-surface',
+  setup(def) {
+    const open = def.context.consume(Open);
+    const props = def.props.define({
+      destination: { type: 'string', default: '' },
+      exitMs: { type: 'number', default: 0 },
+      focusDismiss: { type: 'boolean', default: false },
+    });
+    def.anatomy.claim(family, { role: 'surface' });
+    def.view.overlay({
+      open,
+      portal: true,
+      container: props.destination,
+      family,
+      trigger: 'opener',
+    });
+    def.view.presence({ present: open, mode: 'transition', duration: props.exitMs });
+    def.view.boundary({
+      closeOnEscape: true,
+      closeOnOutsidePress: true,
+      closeOnFocusOutside: props.focusDismiss,
+      onDismiss: def.action<[DismissReason], void>('dismiss', (run, reason) =>
+        run.anatomy.order.partsOf(family, 'root').at(0).call('close', reason)
+      ),
+    });
+    asFocusScope({ entry: 'first', restore: 'trigger', trap: true, loop: true });
+    return (v) =>
+      v.el('section', { style: tw('layer') }, [
+        v.child(Label, { key: 'caption', props: {} }),
+        v.slot(),
+      ]);
+  },
+});
+export const Group = definePrototype({
+  name: 'group',
+  setup(def) {
+    const p = def.props.define({ label: { type: 'string', default: 'outer' } });
+    const open = def.state.define<boolean>('open', { initialize: () => false });
+    const reason = def.state.define<string>('reason', { initialize: () => '' });
+    def.anatomy.claim(family, { role: 'root' });
+    def.context.provide(Open, (r) => r.get(open));
+    def.context.provide(Caption, (r) => r.get(p.label));
+    def.expose.action(
+      'open',
+      def.action('open', (run) => run.set(open, true))
+    );
+    def.expose.action(
+      'close',
+      def.action('close', (run, why: string) => {
+        run.set(open, false);
+        run.set(reason, why);
+      })
+    );
+    return (v) =>
+      v.el('div', {}, [
+        v.el('span', { style: tw('reason') }, [v.get(reason)]),
+        v.child(Trigger, { key: 'trigger', props: { label: v.get(p.label) } }),
+        v.slot(),
+      ]);
+  },
+});
+export const Search = definePrototype({
+  name: 'filter',
+  setup(def) {
+    const p = def.props.define({
+      item: { type: 'string', default: '' },
+      query: { type: 'string', default: '' },
+    });
+    const matches = def.derive('matches', (r) =>
+      text.contains(text.fold(r.get(p.item)), text.fold(r.get(p.query)))
+    );
+    def.rule({ when: (r) => r.get(matches), style: tw('match') });
+    return (v) => v.el('span', {}, [v.get(matches) ? v.get(p.item) : '']);
+  },
+});
+export default definePrototype({
+  name: 'overlay-example',
+  setup() {
+    return (v) =>
+      v.el('div', {}, [
+        v.child(Group, { key: 'group', props: {} }),
+        v.child(Panel, { key: 'panel', props: {} }),
+        v.child(Dialog, { key: 'dialog', props: {} }),
+        v.child(Search, { key: 'filter', props: {} }),
+      ]);
+  },
+});

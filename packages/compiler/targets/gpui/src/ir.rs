@@ -283,6 +283,8 @@ pub enum Op { Add, Multiply, Equal, Concat }
 #[derive(Deserialize)]
 #[serde(remote = "Self", tag = "kind", rename_all = "lowercase", deny_unknown_fields)]
 pub enum Value {
+    #[serde(rename = "text-fold")] TextFold { value: Box<Value>, source: Source },
+    #[serde(rename = "text-contains")] TextContains { left: Box<Value>, right: Box<Value>, source: Source },
     #[serde(rename = "clock-now")] ClockNow { source: Source },
     #[serde(rename = "part-read")] PartRead { edge: String, args: Vec<Value> },
     Bool { value: bool },
@@ -541,12 +543,20 @@ pub struct NativeControl {
 }
 string_only!(NativeKind);
 #[derive(Deserialize)] #[serde(remote = "Self", deny_unknown_fields)]
+pub struct Regions {
+    pub family: String,
+    #[serde(default, deserialize_with = "present")] pub trigger: Option<String>,
+    #[serde(default, deserialize_with = "present")] pub anchor: Option<String>,
+}
+#[derive(Deserialize)] #[serde(remote = "Self", deny_unknown_fields)]
 pub struct Presentation {
+    #[serde(default, deserialize_with = "present")] pub policies: Option<std::collections::BTreeMap<String, String>>,
+    #[serde(default, deserialize_with = "present")] pub regions: Option<Regions>,
     pub kind: String, pub inputs: Vec<ChildProp>, pub source: Source,
     #[serde(default, deserialize_with = "present")] pub mode: Option<String>,
     #[serde(default, deserialize_with = "present")] pub callback: Option<String>,
 }
-object_only!(NativeControl, Presentation);
+object_only!(NativeControl, Presentation, Regions);
 object_only!(Family, Role, PartAction, Anatomy, Claim, Subscription, PartEdge);
 string_only!(PartOp);
 
