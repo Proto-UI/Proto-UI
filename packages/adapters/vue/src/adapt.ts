@@ -2,7 +2,10 @@ import type { WebShaderHostOptions } from '@proto.ui/adapter-base';
 import {
   notifyPortalSubtreeReadiness,
   registerPortalViewReadiness,
-} from './platform/portal-readiness';
+  createDefaultWebMetaGetter as createDefaultMetaGetter,
+  createWebTokenEffectsPort as createVueEffectsPort,
+  createWebHostSession as createVueHostSession,
+} from '@proto.ui/adapter-base';
 import {
   collectWebOwnedDecorationTargets,
   createWebOwnedDecorationStage,
@@ -71,7 +74,6 @@ import {
 import type { RawPropsSource } from '@proto.ui/module-props';
 import { PropsBaseType } from '@proto.ui/types';
 
-import { createDefaultMetaGetter } from './platform/meta';
 import type { ProtoVueComponent, VueAdapterHandle } from './types';
 import {
   bindLogicalParent,
@@ -86,9 +88,7 @@ import {
   unbindProtoInstance,
   unbindLogicalEventTarget,
 } from './platform/instance-tree';
-import { createVueEffectsPort } from './runtime/effects-port';
 import { createVueModules, createVueOwnerModules, type FocusIntentState } from './runtime/modules';
-import { createVueHostSession } from './runtime/session';
 import { renderTemplateToVue, type VueRuntime as VueRenderRuntime } from './template';
 
 export { __VUE_PROTO_INSTANCE } from './platform/instance-tree';

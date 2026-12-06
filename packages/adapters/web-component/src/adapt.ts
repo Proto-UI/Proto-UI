@@ -74,7 +74,7 @@ import {
   PUI_VIEW_DETACHED_ATTR,
   type HostDisplayController,
 } from './host-display';
-import { createDefaultMetaGetter } from './platform/meta';
+import { createDefaultWebMetaGetter as createDefaultMetaGetter } from '@proto.ui/adapter-base';
 import {
   createLogicalInstance,
   bindLogicalParent,

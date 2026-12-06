@@ -1,6 +1,6 @@
 import { mergeTwTokensV0, type EffectsPort, type StyleHandle } from '@proto.ui/core';
 
-export function createReactEffectsPort(setHostTokens: (next: string[]) => void): EffectsPort {
+export function createWebTokenEffectsPort(applyTokens: (next: string[]) => void): EffectsPort {
   let latest: StyleHandle | null = null;
   let flushing = false;
   let revision = 0;
@@ -15,8 +15,7 @@ export function createReactEffectsPort(setHostTokens: (next: string[]) => void):
         const handle = latest;
         if (!handle) return;
         if (handle.kind === 'tw') {
-          const merged = mergeTwTokensV0(handle.tokens).tokens;
-          setHostTokens(merged);
+          applyTokens(mergeTwTokensV0(handle.tokens).tokens);
         }
         // A synchronous host write can re-enter Feedback. Commit its newest
         // replacement before returning instead of dropping the nested flush.

@@ -1,5 +1,5 @@
 import type { WebShaderHostOptions } from '@proto.ui/adapter-base';
-import { notifyPortalSubtreeReadiness } from '../platform/portal-readiness';
+import { notifyPortalSubtreeReadiness } from '@proto.ui/adapter-base';
 import { MATERIAL_PAINT_RESERVATION_CAP } from '@proto.ui/module-feedback';
 import {
   beginWebPortalMaterialEpoch,

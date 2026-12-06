@@ -1,15 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 import { tw } from '@proto.ui/core';
-import { createReactEffectsPort } from '../../react/src/runtime/effects-port';
-import { createVueEffectsPort } from '../../vue/src/runtime/effects-port';
-import { createVue2EffectsPort } from '../../vue2/src/runtime/effects-port';
+import { createWebTokenEffectsPort } from '../src';
+import { createVue2EffectsPort } from '../../vue2/src';
 import { createWebEffectsPort } from '../../web-component/src/runtime/effects-port';
 import { createOwnedTwTokenApplier } from '../../web-component/src/feedback-style';
 
 describe('Feedback visual sink conformance', () => {
   it.each([
-    ['react', createReactEffectsPort],
-    ['vue', createVueEffectsPort],
+    ['web-token', createWebTokenEffectsPort],
     ['vue2', createVue2EffectsPort],
   ] as const)('T-FEEDBACK-0001-CASE-SINK: %s queues latest result until flush', (_name, create) => {
     const project = vi.fn();

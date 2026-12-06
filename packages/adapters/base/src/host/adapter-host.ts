@@ -1,6 +1,14 @@
-import type { Prototype } from '@proto.ui/core';
+import type { InstanceAssociations, Prototype } from '@proto.ui/core';
 import type { PropsBaseType } from '@proto.ui/types';
-import { createRuntimeSession, type RuntimeHost, type RuntimeSession } from '@proto.ui/runtime';
+import {
+  createRuntimeSession,
+  type CommitSignal,
+  type RuntimeCheckpoint,
+  type RuntimeHost,
+  type RuntimeLifecycleEvent,
+  type RuntimeSession,
+} from '@proto.ui/runtime';
+import type { createHostWiring } from '../wiring/host-wiring';
 
 export type AdapterHostHooks<P extends PropsBaseType> = {
   onRuntimeReady?: RuntimeHost<P>['onRuntimeReady'];
@@ -143,4 +151,78 @@ function defaultScheduleDelay(durationMs: number, task: () => void): { cancel():
       clearTimeout(timer);
     },
   };
+}
+
+export function createWebHostSession<Props extends PropsBaseType>(args: {
+  proto: Prototype<Props>;
+  schedule: (task: () => void) => void;
+  rawPropsSource: { get(): Record<string, any> };
+  getInstanceAssociations?: () => InstanceAssociations;
+  viewOperations?: RuntimeHost<Props>['viewOperations'];
+  wiring: ReturnType<typeof createHostWiring>;
+  eventGate: {
+    disable(): void;
+    dispose(): void;
+  };
+  router: {
+    dispose(): void;
+  };
+  onLifecycleCheckpoint?: (cp: RuntimeCheckpoint) => void;
+  onLifecycleEvent?: (event: RuntimeLifecycleEvent) => void;
+  onCommit: (
+    children: any,
+    signal: CommitSignal | null,
+    caps: AdapterHostSession<Props>['caps']
+  ) => void;
+  onAfterUnmount?: () => void;
+  initialMount?: 'eager' | 'manual';
+}) {
+  const {
+    proto,
+    schedule,
+    rawPropsSource,
+    wiring,
+    eventGate,
+    router,
+    onLifecycleCheckpoint,
+    onLifecycleEvent,
+    onCommit,
+    onAfterUnmount,
+    initialMount,
+  } = args;
+
+  let caps: AdapterHostSession<Props>['caps'];
+  const session = createAdapterHost(
+    proto,
+    {
+      getRawProps: () => rawPropsSource.get() as Readonly<Props & PropsBaseType>,
+      getInstanceAssociations: args.getInstanceAssociations,
+      viewOperations: args.viewOperations,
+      schedule,
+      onLifecycleCheckpoint,
+      onLifecycleEvent,
+      commit: (children, signal) => {
+        eventGate.disable();
+        onCommit(children, signal ?? null, caps);
+      },
+    },
+    {
+      onRuntimeReady: (wiringApi) => {
+        wiring.onRuntimeReady(wiringApi);
+      },
+      onUnmountBegin: () => {
+        eventGate.disable();
+      },
+      afterUnmount: () => {
+        wiring.afterUnmount();
+        eventGate.dispose();
+        router.dispose();
+        onAfterUnmount?.();
+      },
+    },
+    { initialMount: 'manual' }
+  );
+  caps = session.caps;
+  if (initialMount !== 'manual') void session.mount();
+  return session;
 }

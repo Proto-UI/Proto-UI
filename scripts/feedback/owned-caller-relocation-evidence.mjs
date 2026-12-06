@@ -74,8 +74,9 @@ const boundSources = [
   'packages/adapters/web-component/src/platform/instance-tree.ts',
   'packages/adapters/web-component/src/slot-projector.ts',
   'packages/adapters/web-component/src/adapt.ts',
+  'packages/adapters/base/src/host/adapter-host.ts',
   ...['react', 'vue', 'vue2'].flatMap((adapter) =>
-    ['adapt.ts', 'template.ts', 'runtime/modules.ts', 'runtime/session.ts'].map(
+    ['adapt.ts', 'template.ts', 'runtime/modules.ts'].map(
       (file) => `packages/adapters/${adapter}/src/${file}`
     )
   ),

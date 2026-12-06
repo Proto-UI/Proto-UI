@@ -459,7 +459,7 @@ sources:
   - path: packages/adapters/base/src/events/web-event-router.ts
   - path: packages/adapters/vue/test/event.test.ts
   - path: packages/adapters/vue/test/event-routing.test.ts
-  - path: packages/adapters/vue/src/runtime/session.ts
+  - path: packages/adapters/base/src/host/adapter-host.ts
   - path: packages/adapters/vue/test/contract/lifecycle-events.v1.contract.test.ts
   - path: packages/adapters/vue/test/lifecycle-keep-alive.test.ts
   - path: packages/adapters/vue/test/lifecycle-view-intent.test.ts
