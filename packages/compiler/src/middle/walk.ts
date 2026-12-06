@@ -64,6 +64,7 @@ export function visitValue(value: Value, visit: (value: Value) => void): void {
     case 'not':
     case 'has-value':
     case 'member':
+    case 'text-fold':
     case 'widen-text':
     case 'tag':
       visitValue(value.value, visit);
@@ -74,6 +75,7 @@ export function visitValue(value: Value, visit: (value: Value) => void): void {
     case 'record':
       for (const field of value.fields) visitValue(field.value, visit);
       break;
+    case 'text-contains':
     case 'binary':
       visitValue(value.left, visit);
       visitValue(value.right, visit);
@@ -107,6 +109,7 @@ export function mapValue(value: Value, map: (value: Value) => Value): Value {
     case 'not':
     case 'has-value':
     case 'member':
+    case 'text-fold':
     case 'widen-text':
     case 'tag': {
       const inner = mapValue(value.value, map);
@@ -126,6 +129,7 @@ export function mapValue(value: Value, map: (value: Value) => Value): Value {
       if (fields !== value.fields) next = { ...value, fields };
       break;
     }
+    case 'text-contains':
     case 'binary': {
       const left = mapValue(value.left, map);
       const right = mapValue(value.right, map);

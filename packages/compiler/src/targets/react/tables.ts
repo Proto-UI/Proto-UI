@@ -17,6 +17,7 @@ import { INPUT_SUPPORT } from '../typescript/events.ts';
 
 const modules = {
   ...TRAIT_MODULES,
+  'react-dom': ['createPortal'],
   '@proto.ui/compiler/support/elements': INPUT_SUPPORT,
   react: [
     'CSSProperties',

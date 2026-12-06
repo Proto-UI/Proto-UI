@@ -48,6 +48,8 @@ export interface Uses {
 
 const valueFields = {
   ...literalFields,
+  'text-fold': ['kind', 'value', 'source'],
+  'text-contains': ['kind', 'left', 'right', 'source'],
   'clock-now': ['kind', 'source'],
   'part-read': ['kind', 'edge', 'args'],
   prop: ['kind', 'id'],
@@ -194,6 +196,13 @@ export function expressions(
   }
   function valueType(value: Value, source: SourceSpan): ValueType {
     switch (value.kind) {
+      case 'text-fold':
+      case 'text-contains': {
+        const at = location(value, 'text operation', source);
+        const args = value.kind === 'text-fold' ? [value.value] : [value.left, value.right];
+        for (const arg of args) requireType(typeOf(arg, at), 'text', value.kind, at, bindings);
+        return value.kind === 'text-fold' ? 'text' : 'bool';
+      }
       case 'clock-now': {
         const at = location(value, 'clock observation', source);
         if (fn.phase !== 'action' && fn.phase !== 'task')

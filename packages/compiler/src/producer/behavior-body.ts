@@ -1277,6 +1277,25 @@ export class BehaviorBody {
     }
     const callee = unparenthesize(node.expression);
     const access = memberAccess(callee);
+    if (
+      access &&
+      this.source.intrinsic(access.object, 'text') &&
+      this.source.method(node, 'TextOperations', access.key)
+    ) {
+      const source = this.source.span(node);
+      const fold = access.key === 'fold';
+      requireArity(this.source, node, fold ? 1 : 2);
+      const first = node.arguments[0]!;
+      const input = this.expression(first, 'text');
+      if (fold)
+        return {
+          type: 'text',
+          value: { kind: 'text-fold', value: this.flow.value(input), source },
+        };
+      const left = this.flow.value(this.flow.retain(first, input));
+      const right = this.flow.value(this.expression(node.arguments[1]!, 'text'));
+      return { type: 'bool', value: { kind: 'text-contains', left, right, source } };
+    }
     if (access && this.host.anatomy) {
       if (this.source.method(node, 'AnatomyOrder', access.key)) {
         const order = memberAccess(access.object);

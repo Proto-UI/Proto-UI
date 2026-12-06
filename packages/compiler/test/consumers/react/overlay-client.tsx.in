@@ -1,0 +1,34 @@
+import { createRoot } from 'react-dom/client';
+import { flushSync } from 'react-dom';
+import { Group, Dialog, Panel, Search } from './Layers';
+import { app, initial, install, items, record, type Inputs } from './overlay';
+const root = createRoot(app);
+function render(p: Inputs) {
+  flushSync(() =>
+    root.render(
+      <>
+        <Group label={p.caption}>
+          <Dialog key={p.identity} focusDismiss={p.focusDismiss}>
+            <button>first</button>
+            <Group label="inner opener">
+              <Panel destination={p.destination} exitMs={p.exitMs} onPositioned={record}>
+                <button>inside</button>
+              </Panel>
+            </Group>
+            <button>last</button>
+          </Dialog>
+        </Group>
+        <Group label="edge opener">
+          <Panel destination={p.destination} exitMs={p.exitMs} onPositioned={record}>
+            <button>edge content</button>
+          </Panel>
+        </Group>
+        {items.map((item) => (
+          <Search key={item} item={item} query={p.query} />
+        ))}
+      </>
+    )
+  );
+}
+render(initial);
+install(render, () => root.unmount());

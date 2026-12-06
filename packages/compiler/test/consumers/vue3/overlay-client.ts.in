@@ -1,0 +1,30 @@
+import { createApp, h, nextTick, shallowRef } from 'vue';
+import { Group, Dialog, Panel, Search } from './Layers';
+import { app, initial, install, items, record } from './overlay';
+const p = shallowRef(initial);
+const button = (name: string) => h('button', name);
+const panel = (name: string) =>
+  h(Panel, { destination: p.value.destination, exitMs: p.value.exitMs, onPositioned: record }, () =>
+    button(name)
+  );
+const root = createApp({
+  setup: () => () => [
+    h(Group, { label: p.value.caption }, () =>
+      h(Dialog, { key: p.value.identity, focusDismiss: p.value.focusDismiss }, () => [
+        button('first'),
+        h(Group, { label: 'inner opener' }, () => panel('inside')),
+        button('last'),
+      ])
+    ),
+    h(Group, { label: 'edge opener' }, () => panel('edge content')),
+    ...items.map((item) => h(Search, { key: item, item, query: p.value.query })),
+  ],
+});
+root.mount(app);
+install(
+  (state) => {
+    p.value = state;
+    return nextTick();
+  },
+  () => root.unmount()
+);

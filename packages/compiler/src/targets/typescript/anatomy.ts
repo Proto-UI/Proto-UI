@@ -232,9 +232,13 @@ export function attachParts(
         );
         return call(member(id('$domain'), 'subscribe'), str(s.role), listener);
       });
-    const install = subscriptions.length
+    const install: ts.Expression[] = subscriptions.length
       ? [arrow([param('$domain')], f.createArrayLiteralExpression(subscriptions))]
       : [];
+    if (program.ir.traits?.trigger) {
+      if (!install.length) install.push(id('undefined'));
+      install.push(arrow([], member(access('triggerRoute'), 'surface')));
+    }
     return f.createExpressionStatement(
       call(member(access(c.slot), 'attach'), root, signal, object(members), ...install)
     );

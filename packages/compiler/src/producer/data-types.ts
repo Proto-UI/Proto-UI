@@ -71,6 +71,7 @@ export function createSourceData(
   const factDeclarations = new Set<ts.Node>(
     [
       'ViewStamp',
+      'PositionSample',
       'GeometrySample',
       'AxisSample',
       'ScrollSample',
@@ -89,6 +90,8 @@ export function createSourceData(
     'TextEditFacts',
     'TextSelectionFacts',
     'ImageStatus',
+    'PositionSample',
+    'DismissReason',
     'GeometrySample',
     'AxisSample',
     'PresenceSample',
