@@ -100,7 +100,7 @@ export class ExposeModuleImpl extends ModuleBase {
 
   // helpers
 
-  private ensureSetup(op: string) {
+  protected override ensureSetup(op: string) {
     // Prefer system caps (most precise)
     if (this.sys) {
       try {

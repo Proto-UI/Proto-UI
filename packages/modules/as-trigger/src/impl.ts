@@ -1,5 +1,5 @@
 import type { CapsVaultView } from '@proto.ui/core';
-import { capUnavailable, illegalPhase } from '@proto.ui/core';
+import { capUnavailable } from '@proto.ui/core';
 import { ModuleBase } from '@proto.ui/module-base';
 import type { EventPort } from '@proto.ui/module-event';
 
@@ -20,19 +20,9 @@ export class AsTriggerModuleImpl extends ModuleBase {
   private readonly eventPort: EventPort;
 
   constructor(caps: CapsVaultView, prototypeName: string, eventPort: EventPort) {
-    super(caps);
+    super(caps, prototypeName);
     this.prototypeName = prototypeName;
     this.eventPort = eventPort;
-  }
-
-  private ensureSetup(op: string) {
-    this.sys?.ensureSetup(op);
-
-    if (!this.sys && this.protoPhase !== 'setup') {
-      throw illegalPhase(op, this.protoPhase, {
-        prototypeName: this.prototypeName,
-      });
-    }
   }
 
   private getInstanceToken() {

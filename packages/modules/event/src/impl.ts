@@ -1,5 +1,4 @@
 import type { ProtoPhase, CapsVaultView } from '@proto.ui/core';
-import { illegalPhase } from '@proto.ui/core';
 
 import { ModuleBase } from '@proto.ui/module-base';
 
@@ -147,22 +146,8 @@ export class EventModuleImpl extends ModuleBase {
   private internalCallbacks = new Map<string, EventInternalCallback>();
 
   constructor(caps: CapsVaultView, prototypeName: string) {
-    super(caps);
+    super(caps, prototypeName);
     this.prototypeName = prototypeName;
-  }
-
-  // setup-only API (guarded)
-
-  private ensureSetup(op: string) {
-    // Prefer system caps (most precise)
-    this.sys?.ensureSetup(op);
-
-    // Fallback: proto-phase based (for tests that don't wire sys)
-    if (!this.sys && this.protoPhase !== 'setup') {
-      throw illegalPhase(op, this.protoPhase, {
-        prototypeName: this.prototypeName,
-      });
-    }
   }
 
   private ensureRuntime(op: string) {

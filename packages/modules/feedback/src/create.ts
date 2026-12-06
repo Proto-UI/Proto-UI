@@ -895,15 +895,11 @@ export function createFeedbackModule(ctx: ModuleFactoryArgs): FeedbackModule {
           this.sys?.ensureNotDisposed(op);
         }
 
-        private ensureSetup(op: string): void {
+        protected override ensureSetup(op: string): void {
           this.ensureNotDisposed(op);
-          this.sys?.ensureSetup(op);
-          if (!this.sys && this.protoPhase !== 'setup') {
-            throw illegalPhase(op, this.protoPhase, {
-              prototypeName: init.prototypeName,
-              hint: `Use 'run' inside runtime callbacks, not 'def'.`,
-            });
-          }
+          super.ensureSetup(op, {
+            hint: `Use 'run' inside runtime callbacks, not 'def'.`,
+          });
         }
 
         private ensureRuntime(op: string): void {
@@ -927,7 +923,7 @@ export function createFeedbackModule(ctx: ModuleFactoryArgs): FeedbackModule {
         }
       }
 
-      const impl = new Impl(caps);
+      const impl = new Impl(caps, init.prototypeName);
 
       const facade: FeedbackFacade = {
         presence: impl.presenceFacade(),

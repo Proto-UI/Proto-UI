@@ -15,7 +15,6 @@ import {
   type FocusRovingMemberStatus,
   type FocusRovingEntryRequestOptions,
   type FocusScopeConfig,
-  illegalPhase,
   FocusRequestOptions,
   FocusScopeActivationOptions,
   FocusScopeConfigPatch,
@@ -29,7 +28,13 @@ import {
   FocusableHandle,
   ObservedStateHandle,
 } from '@proto.ui/core';
-import { createModule, defineModule, ModuleBase } from '@proto.ui/module-base';
+import {
+  createModule,
+  defineModule,
+  mergeMeta,
+  ModuleBase,
+  pushOverrideWarning,
+} from '@proto.ui/module-base';
 import type { ModuleFactoryArgs } from '@proto.ui/module-base';
 import type { PropsBaseType } from '@proto.ui/types';
 import type { FocusFacade, FocusModule, FocusPort } from './types';
@@ -91,28 +96,6 @@ const DEFAULT_ROVING_CONFIG: FocusRovingConfig = Object.freeze({
   selectOnFocus: false,
 });
 
-function mergeMeta(
-  prev: Readonly<Record<string, unknown>> | undefined,
-  next: Readonly<Record<string, unknown>> | undefined
-): Readonly<Record<string, unknown>> | undefined {
-  if (!next) return prev;
-  return Object.freeze({
-    ...(prev ?? {}),
-    ...next,
-  });
-}
-
-function pushOverrideWarning(
-  warnings: string[],
-  owner: 'focusable' | 'entry' | 'scope',
-  field: string,
-  prev: unknown,
-  next: unknown
-) {
-  if (typeof prev === 'undefined' || Object.is(prev, next)) return;
-  warnings.push(`[Focus] ${owner}.${field} overridden: ${String(prev)} -> ${String(next)}`);
-}
-
 // Keep the explicit field order (including legacy roving labels) without
 // repeating the same optional-patch warning code for every configuration.
 function warnConfigPatch<T extends object>(
@@ -130,8 +113,8 @@ function warnConfigPatch<T extends object>(
     const isKey = field === 'key' || field === 'scopeKey' || field === 'groupKey';
     pushOverrideWarning(
       warnings,
-      owner,
-      prefix + field,
+      'Focus',
+      `${owner}.${prefix}${field}`,
       isKey ? keyLabel(previous[field]) : previous[field],
       isKey ? keyLabel(patch[field]) : patch[field]
     );
@@ -225,7 +208,7 @@ class FocusModuleImpl extends ModuleBase {
     private readonly statePort: StatePort,
     stateFacade: StateFacade
   ) {
-    super(caps);
+    super(caps, prototypeName);
     this.prototypeName = prototypeName;
 
     this.focusedOwned = stateFacade.bool('@focus/focused', false);
@@ -325,16 +308,6 @@ class FocusModuleImpl extends ModuleBase {
         }
       });
     });
-  }
-
-  private ensureSetup(op: string) {
-    this.sys?.ensureSetup(op);
-
-    if (!this.sys && this.protoPhase !== 'setup') {
-      throw illegalPhase(op, this.protoPhase, {
-        prototypeName: this.prototypeName,
-      });
-    }
   }
 
   private getRootTarget(): HTMLElement | null {

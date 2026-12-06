@@ -18,18 +18,7 @@ import type {
   PropsKernelDiag,
 } from './types';
 import { RAW_PROPS_SOURCE_CAP } from './caps';
-import { PropsKernel, type PropsChangeReport } from './kernel/kernel';
-function objectIs(a: any, b: any) {
-  return Object.is(a, b);
-}
-
-function diffKeys(prev: Record<string, any>, next: Record<string, any>, keys: string[]) {
-  const changed: string[] = [];
-  for (const k of keys) {
-    if (!objectIs((prev as any)[k], (next as any)[k])) changed.push(k);
-  }
-  return changed;
-}
+import { diffKeys, PropsKernel, type PropsChangeReport } from './kernel/kernel';
 
 /**
  * Props module impl:

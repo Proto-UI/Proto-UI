@@ -11,14 +11,10 @@ function shallowFreeze<T extends object>(o: T): Readonly<T> {
   return Object.freeze({ ...(o as any) });
 }
 
-function objectIs(a: any, b: any) {
-  return Object.is(a, b);
-}
-
-function diffKeys(prev: Record<string, any>, next: Record<string, any>, keys: string[]) {
+export function diffKeys(prev: Record<string, any>, next: Record<string, any>, keys: string[]) {
   const changed: string[] = [];
   for (const k of keys) {
-    if (!objectIs((prev as any)[k], (next as any)[k])) changed.push(k);
+    if (!Object.is((prev as any)[k], (next as any)[k])) changed.push(k);
   }
   return changed;
 }
