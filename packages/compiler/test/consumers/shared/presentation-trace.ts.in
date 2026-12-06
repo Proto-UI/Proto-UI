@@ -1,0 +1,39 @@
+export const app = document.getElementById('app')!;
+export const initial = {
+  reverse: false,
+  disabled: false,
+  items: Array.from({ length: 40 }, (_, i) => String(i)),
+  extent: 20,
+  position: 0,
+  shown: true,
+  ms: 100,
+  noise: 0,
+  identity: 0,
+  axis: true,
+};
+export type Inputs = typeof initial;
+export const log: Record<string, unknown[]> = {
+  exact: [],
+  later: [],
+  axis: [],
+  scroll: [],
+  window: [],
+  presence: [],
+};
+export const record = (kind: string) => (facts: unknown) => {
+  log[kind].push(facts);
+};
+export function install(update: (p: Inputs) => unknown, advance: () => void, dispose: () => void) {
+  let current = initial;
+  Object.assign(window, {
+    trace: {
+      log,
+      advance,
+      dispose,
+      update(p: Partial<Inputs>) {
+        current = { ...current, ...p };
+        return update(current);
+      },
+    },
+  });
+}

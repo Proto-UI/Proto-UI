@@ -1,3 +1,11 @@
+import {
+  binding,
+  viewValues,
+  publishView,
+  renderRevision,
+  commitView,
+  keepsChildren,
+} from '../typescript/presentation.ts';
 import { updateNativeControl } from '../typescript/traits.ts';
 import { nativeTag } from '../component-ir.ts';
 import { geometryChoice } from '../typescript/geometry.ts';
@@ -260,6 +268,7 @@ function planElement(
   const { ir } = program;
   const props = new Set(ir.props.map((prop) => prop.name));
   const members = new Set([...htmlElementMembers(), ...customElementCallbacks]);
+  if (program.unit.windowRenderers.has(ir.id)) members.add('renderItem');
   for (const { name, fn } of [...ir.projections, ...ir.actions]) {
     // A projection may share its name with the input it reports, as `value` does on an input element.
     if (
@@ -311,6 +320,8 @@ function planElement(
     ...(ir.traits?.trigger ? [TRIGGER_PARENT] : []),
     'retired',
     'activation',
+    ...(ir.presentation ? ['publishView', 'contentMounted', 'windowRows'] : []),
+    ...(program.unit.windowRenderers.has(ir.id) ? ['renderItem'] : []),
   ]);
   if (program.taskKeys.size) {
     names.take('tasks');
@@ -611,7 +622,14 @@ function segmentHost(plan: ElementPlan, hidden: ReadonlyMap<string, string>): Se
             )
           );
       }
-      return [...before, ...writes.flatMap(single), ...after];
+      return [
+        ...before,
+        ...writes.flatMap(single),
+        ...(plan.program.ir.presentation && writes.length
+          ? [statement(invokeSecret('publishView'))]
+          : []),
+        ...after,
+      ];
     },
     // The platform reports a listener's failure itself and returns to the dispatcher.
     emit(signal, value) {
@@ -649,6 +667,7 @@ function request(plan: ElementPlan, observeContext?: string): ts.Statement[] {
       [param('read')],
       block([
         statement(f.createAssignment(secret(read), id('read'))),
+        ...(program.ir.presentation ? [statement(invokeSecret('publishView'))] : []),
         ...(observeContext && program.contexts.get(binding.id)?.snapshotKey
           ? [statement(invokeSecret(observeContext))]
           : []),
@@ -741,6 +760,7 @@ function upgradeProperties(plan: ElementPlan): ts.ConstructorDeclaration[] {
   const { program } = plan;
   const inputs = program.ir.props.map((prop) => [prop.name, plan.privates.get(prop.id)!] as const);
   for (const [name] of traitProps(program)) inputs.push([name, name]);
+  if (program.unit.windowRenderers.has(program.ir.id)) inputs.push(['renderItem', 'renderItem']);
   if (program.ir.projections.length) inputs.push(['appearance', 'appearance']);
   if (!inputs.length) return [];
 
@@ -811,6 +831,10 @@ function mount(plan: ElementPlan, hidden: ReadonlyMap<string, string>): Mounted 
   const build: ts.Statement[] = [];
   const patch: ts.Statement[] = [];
   const release: ts.Statement[] = [];
+  const presence = binding(program, 'presence');
+  const childBuild: ts.Statement[] = [],
+    childPatch: ts.Statement[] = [],
+    childRelease: ts.Statement[] = [];
   let slot: { start: string; end: string } | undefined;
   const elementTypes: Record<HtmlView['tag'], string> = {
     'native-control': 'HTMLElement',
@@ -1011,6 +1035,9 @@ function mount(plan: ElementPlan, hidden: ReadonlyMap<string, string>): Mounted 
     }
     // The private field of each static node that anchors a run of children.
     const anchored = new Map<number, string>();
+    const startBuild = build.length,
+      startPatch = patch.length,
+      startRelease = release.length;
     element.children.forEach((child, index) => {
       const anchor = anchors.has(index);
       if (child.kind === 'slot') {
@@ -1101,6 +1128,11 @@ function mount(plan: ElementPlan, hidden: ReadonlyMap<string, string>): Mounted 
       }
     });
     if (runs.length) compose(node(), runs, anchored);
+    if (isRoot && presence) {
+      childBuild.push(...build.splice(startBuild));
+      childPatch.push(...patch.splice(startPatch));
+      childRelease.push(...release.splice(startRelease));
+    }
     build.push(statement(call(member(parent ?? self(), 'append'), id(local))));
     return local;
   }
@@ -1137,6 +1169,10 @@ function mount(plan: ElementPlan, hidden: ReadonlyMap<string, string>): Mounted 
         const key = invoke(program.functions.get(child.key)!, [], environment);
         const group = f.createNonNullExpression(secret(groups.get(child.component)!));
         patch.push(atSource(constDecl(claimed, call(member(group, 'claim'), key)), child.source));
+        if (program.unit.windowRenderers.has(child.component))
+          patch.push(
+            statement(f.createAssignment(member(id(claimed), 'renderItem'), secret('renderItem')))
+          );
         if (passesTrigger(program, child.component))
           patch.push(
             statement(
@@ -1180,7 +1216,7 @@ function mount(plan: ElementPlan, hidden: ReadonlyMap<string, string>): Mounted 
   if (slot) {
     const cleanup = names.take('releaseSlot');
     retain(cleanup, f.createFunctionTypeNode(undefined, [], voidType()));
-    build.push(
+    (presence ? childBuild : build).push(
       statement(
         f.createAssignment(
           secret(cleanup),
@@ -1188,7 +1224,7 @@ function mount(plan: ElementPlan, hidden: ReadonlyMap<string, string>): Mounted 
         )
       )
     );
-    release.unshift(
+    (presence ? childRelease : release).unshift(
       statement(
         f.createCallChain(
           secret(cleanup),
@@ -1198,6 +1234,38 @@ function mount(plan: ElementPlan, hidden: ReadonlyMap<string, string>): Mounted 
         )
       )
     );
+  }
+  if (presence) {
+    const access = (name: TraitLocal) => secret(plan.traits.get(name)!);
+    declarations.push(field('contentMounted', valueType('bool'), f.createFalse()));
+    const active = secret('contentMounted');
+    const root = f.createNonNullExpression(secret(rootName));
+    const clear = [
+      statement(f.createAssignment(active, f.createFalse())),
+      ...childRelease,
+      ...(binding(program, 'window')
+        ? [statement(call(member(secret('windowRows'), 'clear')))]
+        : []),
+      statement(call(member(root, 'replaceChildren'))),
+    ];
+    patch.push(
+      f.createIfStatement(
+        keepsChildren(program, environment, access),
+        block([
+          f.createIfStatement(
+            f.createLogicalNot(active),
+            block([
+              constDecl(rootName, root),
+              ...childBuild,
+              statement(f.createAssignment(active, f.createTrue())),
+            ])
+          ),
+          ...childPatch,
+        ]),
+        f.createIfStatement(active, block(clear))
+      )
+    );
+    release.unshift(f.createIfStatement(active, block(clear)));
   }
   return { declarations, build, patch, release, root: rootName };
 }
@@ -1430,6 +1498,65 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
   }
   const mounted = mount(plan, hidden);
   members.push(...mounted.declarations);
+  if (ir.presentation) {
+    const values = viewValues(program, environment);
+    members.push(
+      method(f.createPrivateIdentifier('#publishView'), [], voidType(), [
+        f.createIfStatement(f.createLogicalNot(secret(mounted.root)), f.createReturnStatement()),
+        ...(snapshot ? [constDecl('$inputs', readInputs(plan))] : []),
+        statement(publishView(program, values, access)),
+      ])
+    );
+  }
+  if (program.unit.windowRenderers.has(ir.id)) {
+    const ownsWindow = binding(program, 'window');
+    const type = f.createUnionTypeNode([
+      f.createFunctionTypeNode(
+        undefined,
+        [param('key', valueType('text'))],
+        typeRef('HTMLElement')
+      ),
+      undefinedType(),
+    ]);
+    members.push(
+      field('renderItem', type),
+      ...(ownsWindow
+        ? [
+            field(
+              'windowRows',
+              program.useType('ElementWindowRows'),
+              f.createNewExpression(program.use('ElementWindowRows'), undefined, [])
+            ),
+          ]
+        : []),
+      f.createGetAccessorDeclaration(
+        undefined,
+        'renderItem',
+        [],
+        type,
+        block([f.createReturnStatement(secret('renderItem'))])
+      ),
+      f.createSetAccessorDeclaration(
+        undefined,
+        'renderItem',
+        [param('value', type)],
+        block([
+          f.createIfStatement(
+            f.createStrictEquality(secret('renderItem'), id('value')),
+            f.createReturnStatement()
+          ),
+          statement(f.createAssignment(secret('renderItem'), id('value'))),
+          ...(ownsWindow
+            ? [
+                statement(call(member(secret('windowRows'), 'clear'))),
+                statement(call(member(access('window'), 'retry'))),
+              ]
+            : []),
+          statement(invokeSecret('invalidate')),
+        ])
+      )
+    );
+  }
   const inputBinding = needsInputView(ir) ? plan.names.take('bindInputs') : undefined;
   if (inputBinding)
     members.push(
@@ -1445,7 +1572,8 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
           readInputs(plan),
           undefined,
           access,
-          secret('tasks')
+          secret('tasks'),
+          arrow([], invokeSecret('invalidate'))
         )
       )
     );
@@ -1523,7 +1651,11 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
       )
     );
     const set = statement(f.createAssignment(held, id('value')));
-    const effects = [statement(invokeSecret('invalidate')), ...publish(plan, prop.id)];
+    const effects = [
+      ...(ir.presentation ? [statement(invokeSecret('publishView'))] : []),
+      statement(invokeSecret('invalidate')),
+      ...publish(plan, prop.id),
+    ];
     let setter = [set, ...effects];
     if (
       program.observation.inputDependencies.includes(prop.id) ||
@@ -1753,10 +1885,10 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
       // A retained view keeps any patch already queued for it.
       f.createIfStatement(
         f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, secret(mounted.root)),
-        block([...build, statement(invokeSecret('render'))]),
+        block([...build, statement(invokeSecret(ir.presentation ? 'invalidate' : 'render'))]),
         f.createIfStatement(
           f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, keepPendingPatch),
-          statement(invokeSecret('render'))
+          statement(invokeSecret(ir.presentation ? 'invalidate' : 'render'))
         )
       ),
       ...(inputBinding
@@ -1767,7 +1899,7 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
   );
   const subscriptions = Array.from(plan.consumed.values(), ({ source }) => leave(source));
   const release = [
-    ...(ir.unmounted?.length || ir.traits?.focus || ir.anatomy
+    ...(ir.unmounted?.length || ir.traits?.focus || ir.anatomy || ir.presentation
       ? [
           statement(invokeSecret(inputBinding!, f.createNull())),
           f.createIfStatement(member(self(), 'isConnected'), f.createReturnStatement()),
@@ -1798,6 +1930,7 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
         ]
       : []),
     ...(program.transparentSlot ? [] : [constDecl('root', secret(mounted.root))]),
+    ...(binding(program, 'window') ? [statement(call(member(secret('windowRows'), 'clear')))] : []),
     ...mounted.release,
     statement(f.createAssignment(secret('stale'), f.createFalse())),
     ...(program.transparentSlot
@@ -1822,7 +1955,11 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
   // A same-turn move preserves the owner. A superseded checkpoint cannot retire a later disconnect.
   members.push(
     method('disconnectedCallback', [], voidType(), [
-      ...(inputBinding && !ir.unmounted?.length && !ir.traits?.focus && !ir.anatomy
+      ...(inputBinding &&
+      !ir.unmounted?.length &&
+      !ir.traits?.focus &&
+      !ir.anatomy &&
+      !ir.presentation
         ? [statement(invokeSecret(inputBinding, f.createNull()))]
         : []),
       // A connect that failed before its view was built holds only its subscriptions.
@@ -1897,8 +2034,51 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
     ])
   );
   const patch = [...mounted.patch];
+  if (ir.presentation) {
+    patch.unshift(constDecl('$revision', renderRevision(program, environment, access)));
+    const rows = binding(program, 'window');
+    if (rows) {
+      const root = f.createNonNullExpression(secret(mounted.root));
+      const track = f.createAsExpression(
+        member(root, 'firstElementChild'),
+        f.createUnionTypeNode([typeRef('HTMLElement'), f.createLiteralTypeNode(f.createNull())])
+      );
+      const render = [
+        constDecl(
+          '$track',
+          f.createBinaryExpression(
+            track,
+            ts.SyntaxKind.QuestionQuestionToken,
+            call(member(id('document'), 'createElement'), str('div'))
+          )
+        ),
+        f.createIfStatement(
+          f.createLogicalNot(member(id('$track'), 'parentNode')),
+          statement(call(member(root, 'append'), id('$track')))
+        ),
+        statement(
+          call(
+            member(secret('windowRows'), 'render'),
+            id('$track'),
+            access('window'),
+            secret('renderItem')
+          )
+        ),
+      ];
+      patch.push(
+        constDecl('$windowRequest', member(access('window'), 'request')),
+        ...(binding(program, 'presence')
+          ? [f.createIfStatement(keepsChildren(program, environment, access), block(render))]
+          : render)
+      );
+    }
+    patch.push(
+      ...commitView(program, id('$revision'), id('$windowRequest'), secret('renderItem'), access)
+    );
+  }
   if (ir.nativeControl) patch.push(statement(updateNativeControl(program, environment, access)));
-  if (readsRenderInputs) patch.unshift(constDecl('$inputs', readInputs(plan)));
+  if (readsRenderInputs || (snapshot && ir.presentation))
+    patch.unshift(constDecl('$inputs', readInputs(plan)));
   members.push(method(f.createPrivateIdentifier('#render'), [], voidType(), patch));
 
   const heritage = [

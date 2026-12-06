@@ -70,6 +70,12 @@ export function createSourceData(
   );
   const factDeclarations = new Set<ts.Node>(
     [
+      'ViewStamp',
+      'GeometrySample',
+      'AxisSample',
+      'ScrollSample',
+      'WindowSample',
+      'PresenceSample',
       'PointerFacts',
       'KeyFacts',
       'TextEditFacts',
@@ -78,7 +84,15 @@ export function createSourceData(
     ].flatMap((name) => authoring.get(name)?.declarations ?? [])
   );
   const factDomains = new Set<ts.Type>();
-  for (const name of ['PointerFacts', 'TextEditFacts', 'TextSelectionFacts', 'ImageStatus']) {
+  for (const name of [
+    'PointerFacts',
+    'TextEditFacts',
+    'TextSelectionFacts',
+    'ImageStatus',
+    'GeometrySample',
+    'AxisSample',
+    'PresenceSample',
+  ]) {
     const symbol = authoring.get(name);
     if (!symbol) continue;
     const type = checker.getDeclaredTypeOfSymbol(symbol);

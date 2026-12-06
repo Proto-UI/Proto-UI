@@ -55,6 +55,20 @@ The Rust receiver checks role membership, exposed signatures, subscribers and ty
 
 The same definitions run in Chromium through React, React reference, Vue 3, Vue 2 and Web Components. The timer tests exercise pause, resume, replacement and unmount. The GPUI receiver checks the declarations, callback signatures, clock samples and await operands and reports `host-lowering` at the author source. [Author fixture](../../packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt) · [Chromium consumers](../../packages/compiler/test/native-controls-hosts.node-test.mjs) · [Receiver tests](../../packages/compiler/test/native-controls.node-test.mjs)
 
+## Geometry and presentation
+
+`def.view.geometry` samples a plain HTML root after a host commit. If the host skips revision 1 and commits revision 2, an `exact` request for 1 receives `superseded`. An `at-least` request for 1 receives `acknowledged` with revision 2. Hidden roots report zero dimensions. A detached root reports `host-unavailable` to outstanding requests. The other view declarations can use an implicit revision. [Authoring fixture](../../packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt)
+
+`def.view.axis` uses pointer capture and the starting dimensions to report movement. `def.view.scroll` measures the viewport and applies a normalized position.
+
+### Caller-rendered window rows
+
+`def.view.window` adds a keyed track and owns prepend compensation. React callers supply `renderItem(key)`, Vue callers supply the `item` scoped slot, and custom elements accept a `renderItem` property returning a distinct `HTMLElement` for each key. A retained row keeps its live input through scrolling and prepending.
+
+A component that composes a keyed window passes its caller’s `renderItem` or `item` slot to that window. The React prop is required on both components. [Chromium tests](../../packages/compiler/test/presentation-hosts.node-test.mjs)
+
+`def.view.presence` keeps children mounted during exit and removes them when the current owned delay completes. Reversal cancels the superseded wait. GPUI independently validates the five declarations and reports `host-lowering` at the source of a valid binding. [Receiver and ownership tests](../../packages/compiler/test/presentation.node-test.mjs)
+
 ## Lowering decisions and their proving cases
 
 | Decision | What to implement | Observation in a generated consumer |

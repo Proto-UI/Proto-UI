@@ -187,6 +187,7 @@ interface PropValues {
 }
 
 type PropField =
+  | { readonly type: 'string-list' }
   | {
       [Kind in keyof PropValues]:
         | {
@@ -208,16 +209,18 @@ type PropField =
       readonly default?: string;
     };
 
-type PropRead<Field extends PropField> = Field extends {
-  readonly type: 'enum';
-  readonly options: readonly (infer Key extends string)[];
-}
-  ? Key
-  : Field extends { readonly type: keyof PropValues; readonly optional: true }
-    ? Presence<PropValues[Field['type']]>
-    : Field extends { readonly type: keyof PropValues }
-      ? PropValues[Field['type']]
-      : never;
+type PropRead<Field extends PropField> = Field extends { readonly type: 'string-list' }
+  ? readonly string[]
+  : Field extends {
+        readonly type: 'enum';
+        readonly options: readonly (infer Key extends string)[];
+      }
+    ? Key
+    : Field extends { readonly type: keyof PropValues; readonly optional: true }
+      ? Presence<PropValues[Field['type']]>
+      : Field extends { readonly type: keyof PropValues }
+        ? PropValues[Field['type']]
+        : never;
 
 type DataRecord<T extends object> = T extends readonly unknown[] | ((...args: never[]) => unknown)
   ? never
@@ -297,6 +300,76 @@ export interface FileSelectionFacts {
 }
 export type ImageStatus = 'idle' | 'loading' | 'loaded' | 'error';
 type NativeInput<T> = T | ReadHandle<T>;
+export interface ViewStamp {
+  readonly generation: number;
+  readonly revision: number;
+}
+export interface GeometrySample extends ViewStamp {
+  readonly requested: number;
+  readonly status: 'acknowledged' | 'superseded' | 'host-unavailable';
+  readonly measurable: boolean;
+  readonly width: number;
+  readonly height: number;
+}
+export interface AxisSample extends ViewStamp {
+  readonly phase: 'start' | 'move' | 'end' | 'cancel';
+  readonly reason: string;
+  readonly ratioX: number;
+  readonly ratioY: number;
+  readonly deltaX: number;
+  readonly deltaY: number;
+  readonly totalX: number;
+  readonly totalY: number;
+}
+export interface ScrollSample extends ViewStamp {
+  readonly position: number;
+  readonly viewportRatio: number;
+  readonly atStart: boolean;
+  readonly atEnd: boolean;
+}
+export interface WindowSample extends ViewStamp {
+  readonly start: number;
+  readonly end: number;
+  readonly keys: readonly string[];
+  readonly available: boolean;
+}
+export interface PresenceSample extends ViewStamp {
+  readonly phase: 'absent' | 'mounting' | 'present' | 'unmounting';
+}
+export interface ViewDefinition {
+  geometry(options: {
+    readonly revision: NativeInput<number>;
+    readonly request?: NativeInput<number>;
+    readonly mode?: 'exact' | 'at-least';
+    readonly onSample?: ActionHandle<[GeometrySample], void>;
+  }): void;
+  axis(options: {
+    readonly mode: 'horizontal' | 'vertical' | 'both';
+    readonly disabled?: NativeInput<boolean>;
+    readonly reverse?: NativeInput<boolean>;
+    readonly onSample: ActionHandle<[AxisSample], void>;
+  }): void;
+  scroll(options: {
+    readonly mode?: 'horizontal' | 'vertical';
+    readonly preserveAnchor?: NativeInput<boolean>;
+    readonly position?: NativeInput<number>;
+    readonly onSample?: ActionHandle<[ScrollSample], void>;
+  }): void;
+  window(options: {
+    readonly keys: ReadHandle<readonly string[]>;
+    readonly itemExtent: NativeInput<number>;
+    readonly overscan?: NativeInput<number>;
+    readonly limit?: NativeInput<number>;
+    readonly onSample?: ActionHandle<[WindowSample], void>;
+  }): void;
+  presence(options: {
+    readonly present: NativeInput<boolean>;
+    readonly mode?: 'immediate' | 'transition';
+    readonly duration?: NativeInput<number>;
+    readonly onSample?: ActionHandle<[PresenceSample], void>;
+  }): void;
+}
+
 export interface NativeDefinition {
   textControl(options: {
     readonly lineMode: 'single' | 'multiline';
@@ -434,6 +507,7 @@ export interface ContextDefinition {
 }
 
 export interface Definition {
+  readonly view: ViewDefinition;
   readonly native: NativeDefinition;
   readonly anatomy: AnatomyDefinition;
   readonly props: PropsDefinition;
@@ -525,7 +599,9 @@ export interface Renderer extends ReadContext {
   // The producer links the resolved child to its setup-declared schema and
   // checks the supplied keys, values and required inputs at this call site.
   child<
-    const Props extends object & { readonly [Name in keyof Props]: PropValues[keyof PropValues] },
+    const Props extends object & {
+      readonly [Name in keyof Props]: PropValues[keyof PropValues] | readonly string[];
+    },
   >(
     prototype: Prototype,
     options: { readonly key: string | number; readonly props: Props & DataRecord<Props> }

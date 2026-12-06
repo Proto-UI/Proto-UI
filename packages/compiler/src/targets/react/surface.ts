@@ -56,6 +56,17 @@ export function publicSurface(program: TsProgram): ts.Statement[] {
       p.source
     );
   });
+  if (program.unit.windowRenderers.has(ir.id))
+    props.push(
+      signature(
+        'renderItem',
+        f.createFunctionTypeNode(
+          undefined,
+          [param('key', valueType('text'))],
+          program.useType('ReactNode')
+        )
+      )
+    );
   if (hasSlot(ir.view)) props.push(signature('children', program.useType('ReactNode'), true));
   for (const [name, type] of traitProps(program)) props.push(signature(name, type, true));
   for (const signal of ir.signals) {
