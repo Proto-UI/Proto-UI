@@ -255,7 +255,7 @@ implementations:
   - id: field-review-r1r2
     kind: runtime-test
     status: passing
-    path: packages/prototypes/base/test/field-review-regressions.test.ts
+    path: packages/prototypes/base/test/field-policy-regressions.test.ts
     required: true
     consumesCases:
       - T-BASE-FIELD-0001-CASE-REVIEW-R1

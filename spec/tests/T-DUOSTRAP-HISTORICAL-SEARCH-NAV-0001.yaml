@@ -26,7 +26,7 @@ implementations:
   - id: duostrap-historical-search-nav
     kind: module-test
     status: planned
-    path: packages/prototypes/duostrap/test/historical-search-nav-r91.test.ts
+    path: packages/prototypes/duostrap/test/search-nav.test.ts
     required: true
     consumesCases:
       - T-DUOSTRAP-HISTORICAL-SEARCH-NAV-0001-CASE-SEARCH

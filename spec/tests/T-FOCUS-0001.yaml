@@ -561,7 +561,7 @@ implementations:
   - id: adapter-react-entry-owner-and-retry
     kind: adapter-test
     status: passing
-    path: packages/adapters/react/test/focus-entry-review-regressions.test.ts
+    path: packages/adapters/react/test/focus-entry-regressions.test.ts
     required: true
     consumesCases:
       - T-FOCUS-0001-CASE-ENTRY-ACTUAL-OWNER-READY

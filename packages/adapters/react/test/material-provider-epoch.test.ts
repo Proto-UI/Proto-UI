@@ -26,7 +26,9 @@ describe('independent provider view-epoch review', () => {
         name: `material-provider-${runtime}-${++sequence}`,
         setup(def) {
           let ownerRun: any;
-          def.lifecycle.onCreated(run => { ownerRun = run; });
+          def.lifecycle.onCreated((run) => {
+            ownerRun = run;
+          });
           def.expose('present', (value: boolean) => ownerRun.lifecycle.setPresent(value));
           def.feedback.style.use(tw('bg-background text-foreground rounded-lg'));
           def.feedback.material.declare({

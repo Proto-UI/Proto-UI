@@ -111,14 +111,25 @@ describe('Field PR review canonical change and result admission', () => {
   it('independent: valid null-prototype result is accepted', async () => {
     const f = await fixture();
     const request = f.api.validate();
-    expect(f.api.resolveValidation(request, Object.assign(Object.create(null), { invalid: true, errors: ['owned'] }))).toBe(true);
+    expect(
+      f.api.resolveValidation(
+        request,
+        Object.assign(Object.create(null), { invalid: true, errors: ['owned'] })
+      )
+    ).toBe(true);
     expect(f.api.getValidity().errors).toEqual(['owned']);
   });
   it('independent: a result getter cannot spend a replacement validation lease', async () => {
     const f = await fixture();
     const old = f.api.validate();
     let successor: string | null = null;
-    const result = { get invalid() { successor = f.api.validate(); return true; }, errors: ['stale'] };
+    const result = {
+      get invalid() {
+        successor = f.api.validate();
+        return true;
+      },
+      errors: ['stale'],
+    };
     expect(f.api.resolveValidation(old, result)).toBe(false);
     expect(successor).not.toBe(old);
     expect(f.api.pending.get()).toBe(true);
@@ -128,10 +139,13 @@ describe('Field PR review canonical change and result admission', () => {
   it('independent: throwing own result getter preserves pending validation', async () => {
     const f = await fixture();
     const request = f.api.validate();
-    const result = { get invalid() { throw new Error('getter abort'); } };
+    const result = {
+      get invalid() {
+        throw new Error('getter abort');
+      },
+    };
     expect(() => f.api.resolveValidation(request, result)).toThrow('getter abort');
     expect(f.api.pending.get()).toBe(true);
     expect(f.api.resolveValidation(request, { invalid: false })).toBe(true);
   });
-
 });

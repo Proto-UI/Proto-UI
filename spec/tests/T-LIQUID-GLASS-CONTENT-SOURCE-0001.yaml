@@ -36,7 +36,7 @@ implementations:
   - id: liquid-content-source-r91
     kind: module-test
     status: planned
-    path: packages/prototypes/liquid-glass/test/liquid-content-source-r91.test.ts
+    path: packages/prototypes/liquid-glass/test/content-consumers.test.ts
     required: true
     consumesCases:
       - T-LIQUID-GLASS-CONTENT-SOURCE-0001-CASE-CONTENT
