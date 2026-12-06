@@ -62,7 +62,7 @@ implementations:
   - id: native-initial-absence-browser
     kind: adapter-test
     status: passing
-    path: packages/adapters/web-component/test/shadow-closeout.browser.test.ts
+    path: packages/adapters/web-component/test/shadow-split-surface.browser.test.ts
     required: true
     consumesCases: [T-WEB-COMPONENT-SHADOW-PROFILE-0001-CASE-NATIVE-TEXT]
     exercises: [C-HOST-VIEW-ATTACHMENT-0001]

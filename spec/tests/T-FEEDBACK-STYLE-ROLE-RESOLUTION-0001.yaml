@@ -172,7 +172,7 @@ implementations:
   - id: native-template-css-consumer
     kind: adapter-test
     status: passing
-    path: packages/adapters/web-component/test/shadow-closeout.browser.test.ts
+    path: packages/adapters/web-component/test/shadow-template-style.browser.test.ts
     required: true
     consumesCases: [T-FEEDBACK-STYLE-ROLE-RESOLUTION-0001-CASE-TEMPLATE-ONLY-CSS]
     notes:

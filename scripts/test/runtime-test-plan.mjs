@@ -207,7 +207,12 @@ export const BROWSER_SUITES = Object.freeze([
   'apps/www/src/content/docs/zh-cn/demo-new-projection-families.browser.test.ts',
   'apps/www/src/content/docs/zh-cn/demo-liquid-glass-material.browser.test.ts',
   'apps/www/src/content/docs/zh-cn/demo-liquid-glass-portal.browser.test.ts',
-  'packages/adapters/web-component/test/shadow-closeout.browser.test.ts',
+  'packages/adapters/web-component/test/keyed-meta-sources.browser.test.ts',
+  'packages/adapters/web-component/test/shadow-adoption-portal.browser.test.ts',
+  'packages/adapters/web-component/test/shadow-focus-eligibility.browser.test.ts',
+  'packages/adapters/web-component/test/shadow-focus-scope.browser.test.ts',
+  'packages/adapters/web-component/test/shadow-split-surface.browser.test.ts',
+  'packages/adapters/web-component/test/shadow-template-style.browser.test.ts',
   'packages/web-conformance/test/number-field-stepper-feedback.browser.test.ts',
 ]);
 
@@ -407,7 +412,6 @@ export const BROWSER_SUITE_WEIGHT_SECONDS = Object.freeze({
   'apps/www/test/component-consumer-repairs.browser.test.ts': 22,
   'apps/www/test/radio-group-entry.browser.test.ts': 8,
   'apps/www/test/virtual-list-resize.browser.test.ts': 1,
-  'packages/adapters/web-component/test/shadow-closeout.browser.test.ts': 63,
   'packages/prototypes/base/test/async-region.browser.test.ts': 3,
 });
 
@@ -494,6 +498,12 @@ const estimatedSuiteReserves = {
   'apps/www/src/content/docs/zh-cn/demo-shadcn-toast-position.browser.test.ts': 220,
   'packages/adapters/base/test/focus-intent-retries.browser.test.ts': 130,
   'apps/www/src/content/docs/zh-cn/demo-matrix.browser.test.ts': 360,
+  'packages/adapters/web-component/test/keyed-meta-sources.browser.test.ts': 10,
+  'packages/adapters/web-component/test/shadow-adoption-portal.browser.test.ts': 20,
+  'packages/adapters/web-component/test/shadow-focus-eligibility.browser.test.ts': 40,
+  'packages/adapters/web-component/test/shadow-focus-scope.browser.test.ts': 40,
+  'packages/adapters/web-component/test/shadow-split-surface.browser.test.ts': 30,
+  'packages/adapters/web-component/test/shadow-template-style.browser.test.ts': 10,
 };
 export const DEFAULT_BROWSER_SUITE_WEIGHT_SECONDS = 120;
 
