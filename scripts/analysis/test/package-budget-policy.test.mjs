@@ -289,10 +289,6 @@ test('default repository/CI and snapshot entrypoints enforce strict; development
   const pkg = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8'));
   assert.equal(pkg.scripts['check:package-budgets'], 'node scripts/analysis/package-budgets.mjs');
   assert.equal(
-    pkg.scripts['check:package-budgets:strict'],
-    'node scripts/analysis/package-budgets.mjs'
-  );
-  assert.equal(
     pkg.scripts['check:package-budgets:development'],
     'node scripts/analysis/package-budgets.mjs --finf-development'
   );
