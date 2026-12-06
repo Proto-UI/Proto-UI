@@ -80,6 +80,16 @@ implementations:
       - T-BASE-DROPDOWN-EXTENSIONS-0001-CASE-NATIVE-KEYBOARD-RADIO
     notes:
       - Native Chromium with the Web Component adapter only. Does not verify an actual assistive technology, all browsers, or a fixed-source consumer recipe.
+  - id: dropdown-extensions-family-native-chromium
+    kind: adapter-test
+    status: passing
+    path: packages/web-conformance/test/menu-extensions-family.browser.test.ts
+    required: false
+    consumesCases:
+      - T-BASE-DROPDOWN-EXTENSIONS-0001-CASE-NATIVE-KEYBOARD-SUBMENU
+      - T-BASE-DROPDOWN-EXTENSIONS-0001-CASE-NATIVE-KEYBOARD-RADIO
+    notes:
+      - Chromium drives the Base, Shadcn and Brutalist Web Components through nested keyboard navigation, checkbox and radio commits, and outside dismissal.
   - id: dropdown-extensions-native-browser-at
     kind: adapter-test
     status: missing
