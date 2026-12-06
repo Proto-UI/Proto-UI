@@ -1401,21 +1401,39 @@ function mergeHostClassName(input: unknown) {
   return out.length > 0 ? out.join(' ') : undefined;
 }
 
-function mergeHostStyle(input: unknown) {
-  const values = (Array.isArray(input) ? input : [input])
-    .flatMap((value) => {
-      if (value == null || value === '') return [];
-      return Array.isArray(value) ? value : [value];
-    })
-    .filter((value) => {
-      if (value == null || value === '') return false;
-      if (typeof value === 'object') return Object.keys(value as object).length > 0;
-      return String(value).trim().length > 0;
-    });
-
-  if (values.length === 0) return undefined;
-  if (values.length === 1) return values[0];
-  return values;
+function mergeHostStyle(input: unknown): Record<string, unknown> | undefined {
+  const out: Record<string, unknown> = {};
+  const collect = (value: unknown) => {
+    if (!value) return;
+    if (Array.isArray(value)) {
+      value.forEach(collect);
+      return;
+    }
+    if (typeof value === 'string') {
+      for (const decl of value.split(/;(?![^(]*\))/)) {
+        const idx = decl.indexOf(':');
+        if (idx <= 0) continue;
+        const raw = decl.slice(0, idx).trim();
+        const val = decl.slice(idx + 1).trim();
+        if (!raw || !val) continue;
+        let key = raw;
+        if (!raw.startsWith('--')) {
+          const lower = raw.toLowerCase();
+          key =
+            lower === 'float'
+              ? 'cssFloat'
+              : lower
+                  .replace(/^-ms-/, 'ms-')
+                  .replace(/-([a-z])/g, (_, c: string) => c.toUpperCase());
+        }
+        out[key] = val;
+      }
+      return;
+    }
+    if (typeof value === 'object') Object.assign(out, value);
+  };
+  collect(input);
+  return Object.keys(out).length > 0 ? out : undefined;
 }
 
 function serializeStyleTokens(tokens: string[]) {
