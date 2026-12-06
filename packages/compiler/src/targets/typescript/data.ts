@@ -135,6 +135,8 @@ export class TsData {
       return type === 'number' && commit
         ? call(member(id('Object'), 'is'), left, right)
         : strictEqual(left, right);
+    if (this.definition(type).kind === 'text-list')
+      return call(this.#program.use('sameTokens'), left, right);
     if (this.definition(type).kind === 'text-literal') return strictEqual(left, right);
     const names = this.#binding(type);
     if (commit) names.same = true;
@@ -150,7 +152,7 @@ export class TsData {
       origin = id('$origin'),
       record = id('$record');
     const statements: ts.Statement[] = [];
-    if (def.kind !== 'text-literal')
+    if (def.kind !== 'text-literal' && def.kind !== 'text-list')
       statements.push(constDecl('$record', call(program.use('readObject'), input, origin)));
     const invalid = (expected: string) =>
       f.createThrowStatement(
@@ -164,7 +166,9 @@ export class TsData {
       );
       return this.read(type, call(program.use('ownMember'), record, str(name), origin), located);
     };
-    if (def.kind === 'record') {
+    if (def.kind === 'text-list') {
+      statements.push(f.createReturnStatement(call(program.use('readTextList'), input, origin)));
+    } else if (def.kind === 'record') {
       const members = def.fields.map((field) =>
         atSource(property(field.name, readField(field.name, field.type)), field.source)
       );
@@ -289,6 +293,9 @@ export class TsData {
       const def = this.definition(ref);
       let type: ts.TypeNode;
       switch (def.kind) {
+        case 'text-list':
+          type = valueType('tokens');
+          break;
         case 'part':
         case 'parts':
           type = partType(this.#program, def);

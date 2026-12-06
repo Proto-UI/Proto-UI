@@ -55,6 +55,7 @@
     "./support/context": "./src/support/context.ts",
     "./support/elements": "./src/support/elements.ts",
     "./support/anatomy": "./src/support/anatomy.ts",
+    "./support/native-controls": "./src/support/native-controls.ts",
     "./support/traits": "./src/support/traits.ts",
     "./support/control-label": "./src/support/control-label.ts",
     "./support/values": "./src/support/values.ts",

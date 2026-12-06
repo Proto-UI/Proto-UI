@@ -69,16 +69,29 @@ export function createSourceData(
     )
   );
   const factDeclarations = new Set<ts.Node>(
-    ['PointerFacts', 'KeyFacts'].flatMap((name) => authoring.get(name)?.declarations ?? [])
+    [
+      'PointerFacts',
+      'KeyFacts',
+      'TextEditFacts',
+      'TextSelectionFacts',
+      'FileSelectionFacts',
+    ].flatMap((name) => authoring.get(name)?.declarations ?? [])
   );
-  const pointerFacts = authoring.get('PointerFacts');
-  const pointerDomains = new Set(
-    pointerFacts &&
-      checker
-        .getDeclaredTypeOfSymbol(pointerFacts)
-        .getProperties()
-        .map((field) => checker.getTypeOfSymbolAtLocation(field, field.valueDeclaration!))
-  );
+  const factDomains = new Set<ts.Type>();
+  for (const name of ['PointerFacts', 'TextEditFacts', 'TextSelectionFacts', 'ImageStatus']) {
+    const symbol = authoring.get(name);
+    if (!symbol) continue;
+    const type = checker.getDeclaredTypeOfSymbol(symbol);
+    const add = (type: ts.Type) => {
+      if (type.isUnion() && type.types.every((item) => item.isStringLiteral()))
+        factDomains.add(type);
+    };
+    add(type);
+    for (const field of type.getProperties()) {
+      if (field.valueDeclaration)
+        add(checker.getTypeOfSymbolAtLocation(field, field.valueDeclaration));
+    }
+  }
   const prelude = presenceDeclaration?.getSourceFile();
   const readValue = prelude?.statements.find(
     (statement): statement is ts.TypeAliasDeclaration =>
@@ -189,7 +202,7 @@ export function createSourceData(
     if (type.flags & ts.TypeFlags.EnumLike) return undefined;
     if (type.flags & ts.TypeFlags.Boolean) return 'bool';
     if (type.flags & ts.TypeFlags.Number) return 'number';
-    if (type.flags & ts.TypeFlags.String || pointerDomains.has(type)) return 'text';
+    if (type.flags & ts.TypeFlags.String || factDomains.has(type)) return 'text';
     if (type.flags & ts.TypeFlags.Void) return 'unit';
     if (tokenSymbol && (type.getSymbol() === tokenSymbol || type.aliasSymbol === tokenSymbol))
       return 'tokens';
@@ -431,6 +444,11 @@ export function createSourceData(
   }
 
   function lower(node: ts.Node, type: ts.Type, presenceParent?: ts.Type): ValueType {
+    if (
+      checker.isArrayType(type) &&
+      checker.getTypeArguments(type as ts.TypeReference)[0]?.flags === ts.TypeFlags.String
+    )
+      return intern('text-list', { kind: 'text-list', source: span(node) });
     const cached = checked.get(type);
     if (cached !== undefined) return cached;
     if (type.isStringLiteral() && !(type.flags & ts.TypeFlags.EnumLike)) {

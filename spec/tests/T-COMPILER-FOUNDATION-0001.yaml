@@ -113,6 +113,20 @@ cases:
       A selector maintains its role projection across keyed moves, insertions and removals. Nested and sibling owners observe their own members. Four navigation keys select and focus an enabled part according to the author's wrap or clamp policy. Removing or disabling the current part selects the first remaining enabled part. A business-state change preserves the order notification count. Malformed claims, subscriptions and part edges identify the offending source. The GPUI receiver validates the wire before reporting the component and its missing native anatomy declaration.
 
 
+  - id: T-COMPILER-FOUNDATION-0001-CASE-NATIVE-CONTROLS
+    title: Preserve native editor and request ownership across host updates
+    covers: [C-COMPILER-AUTHORING-0001-NATIVE-CONTROLS, C-COMPILER-FOUNDATION-0001-NATIVE]
+    expectation: >-
+      An initial default seeds the native editor. Controlled changes preserve the UTF-16 selection and wait for IME completion. Unrelated field and prop updates leave edits intact. Focus addresses the same editor. Image replacement and detach discard late completions. File selection exposes immutable names and byte counts, including an empty snapshot after reset. The independent Rust receiver rejects malformed declarations and operands and identifies valid unimplemented controls at their authored declaration.
+
+
+  - id: T-COMPILER-FOUNDATION-0001-CASE-OWNED-DELAY
+    title: Pause for the remaining duration and withdraw late timer completions
+    covers: [C-COMPILER-AUTHORING-0001-OWNED-DELAY, C-COMPILER-FOUNDATION-0001-ASYNC]
+    expectation: >-
+      The same authored task on each Web host observes elapsed time, saves the remaining duration and resumes once. Invalid durations complete with a typed error. Explicit cancellation, replacement and view teardown prevent stale publication. A new view accepts fresh work. The GPUI receiver checks the task handle, duration, resume value and clock sample before diagnosing missing host lowering at the call.
+
+
   - id: T-COMPILER-FOUNDATION-0001-CASE-COMMIT
     title: Publish a synchronous segment atomically and discard its unhandled failure
     covers:
@@ -380,6 +394,22 @@ implementations:
     consumesCases: [T-COMPILER-FOUNDATION-0001-CASE-CONTENT-GEOMETRY]
     notes:
       - The fixture selects fixed and finite geometry by binding. Direct TypeScript and Rust wire cases exercise malformed declarations and GPUI source attribution.
+  - id: native-control-web-consumers
+    kind: runtime-test
+    status: active
+    required: false
+    path: packages/compiler/test/native-controls-hosts.node-test.mjs
+    consumesCases:
+      [T-COMPILER-FOUNDATION-0001-CASE-NATIVE-CONTROLS, T-COMPILER-FOUNDATION-0001-CASE-OWNED-DELAY]
+    notes:
+      - React, React reference, Vue 3, Vue 2 and Web Components execute the same authored controls and timer in Chromium.
+  - id: native-control-receivers
+    kind: module-test
+    status: active
+    required: false
+    path: packages/compiler/test/native-controls.node-test.mjs
+    consumesCases:
+      [T-COMPILER-FOUNDATION-0001-CASE-NATIVE-CONTROLS, T-COMPILER-FOUNDATION-0001-CASE-OWNED-DELAY]
   - id: web-anatomy-parts
     kind: runtime-test
     status: active
@@ -582,4 +612,7 @@ revisions:
   - version: 0.4.0
     change: revised
     summary: Exercise scoped part order, exposed commands, keyboard navigation and independent Rust anatomy validation.
+  - version: 0.4.0
+    change: revised
+    summary: Register the five Web native-control consumers and independent GPUI wire verification for native controls and owned delays.
 tags: [compiler, language, foundation, conformance, transaction, async, context]

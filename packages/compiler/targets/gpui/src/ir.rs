@@ -201,6 +201,7 @@ impl<'de> Deserialize<'de> for Type {
 #[derive(Deserialize)]
 #[serde(remote = "Self", tag = "kind", rename_all = "lowercase", deny_unknown_fields)]
 pub enum Data {
+    #[serde(rename = "text-list")] TextList { source: Source },
     Part { family: String, role: String, source: Source },
     Parts { family: String, role: String, source: Source },
     Presence { value: Type, source: Source },
@@ -282,6 +283,7 @@ pub enum Op { Add, Multiply, Equal, Concat }
 #[derive(Deserialize)]
 #[serde(remote = "Self", tag = "kind", rename_all = "lowercase", deny_unknown_fields)]
 pub enum Value {
+    #[serde(rename = "clock-now")] ClockNow { source: Source },
     #[serde(rename = "part-read")] PartRead { edge: String, args: Vec<Value> },
     Bool { value: bool },
     Number { bits: String },
@@ -449,7 +451,7 @@ pub struct Field { pub kind: FieldKind, pub binding: Binding, pub init: String }
 
 #[derive(Clone, Copy, Deserialize, Eq, PartialEq)]
 #[serde(remote = "Self", rename_all = "lowercase")]
-pub enum Tag { Span, I, Section, Div, Button }
+pub enum Tag { Span, I, Section, Div, Button, #[serde(rename = "native-control")] NativeControl }
 
 #[derive(Deserialize)]
 #[serde(remote = "Self", tag = "kind", rename_all = "lowercase", deny_unknown_fields)]
@@ -493,10 +495,14 @@ pub struct Provide { pub key: String, #[serde(rename = "fn")] pub function: Stri
 pub enum Policy { Latest, Parallel, Serial }
 
 #[derive(Deserialize)] #[serde(remote = "Self", deny_unknown_fields)]
-pub struct TaskDef { #[serde(rename = "fn")] pub function: String, pub policy: Policy, pub source: Source }
+pub struct TaskDef {
+    #[serde(rename = "fn")] pub function: String, pub policy: Policy, pub source: Source,
+    #[serde(default, deserialize_with = "present")] pub lifetime: Option<String>,
+}
 
 #[derive(Deserialize)] #[serde(remote = "Self", deny_unknown_fields)]
 pub struct Extern {
+    #[serde(default, deserialize_with = "present")] pub intrinsic: Option<String>,
     pub binding: Binding, pub name: String, pub params: Vec<Binding>, pub effect: String,
     pub lifetime: String, #[serde(rename = "async")] pub asynchronous: bool, pub targets: Vec<String>,
 }
@@ -520,6 +526,21 @@ pub struct PartEdge {
     pub id: String, pub op: PartOp, pub family: String, pub role: String, pub params: Vec<Type>, pub result: Type, pub source: Source,
     #[serde(default, deserialize_with = "present")] pub member: Option<String>,
 }
+#[derive(Clone, Copy, Deserialize, PartialEq, Eq)]
+#[serde(remote = "Self", rename_all = "kebab-case")]
+pub enum NativeKind { TextControl, ImageView, FilePicker }
+#[derive(Deserialize)]
+#[serde(remote = "Self", deny_unknown_fields, rename_all = "camelCase")]
+pub struct NativeControl {
+    pub kind: NativeKind,
+    pub inputs: Vec<ChildProp>,
+    pub source: Source,
+    #[serde(default, deserialize_with = "present")] pub line_mode: Option<String>,
+    #[serde(default, deserialize_with = "present")] pub callback: Option<String>,
+    #[serde(default, deserialize_with = "present")] pub reset: Option<String>,
+}
+string_only!(NativeKind);
+object_only!(NativeControl);
 object_only!(Family, Role, PartAction, Anatomy, Claim, Subscription, PartEdge);
 string_only!(PartOp);
 
@@ -539,6 +560,7 @@ macro_rules! component_record {
             #[serde(default, deserialize_with = "present")] pub connections: Option<Vec<EventConnection>>,
             #[serde(default, deserialize_with = "present")] pub traits: Option<PortableTraits>,
             #[serde(default, deserialize_with = "present")] pub anatomy: Option<Anatomy>,
+            #[serde(default, rename = "nativeControl", deserialize_with = "present")] pub native_control: Option<NativeControl>,
             #[serde(default, deserialize_with = "present")] pub rules: Option<Vec<StyleRule>>,
             pub behaviors: Vec<Behavior>, pub projections: Vec<Named>, pub actions: Vec<Named>,
             pub consumes: Vec<Consume>, pub provides: Vec<Provide>, pub view: View,
@@ -554,9 +576,9 @@ component_record!(RootFields { #[serde(default)] pub families: Vec<Family>, pub 
 pub struct Unit { pub families: Vec<Family>, pub version: u32, pub types: Vec<Data>, pub keys: Vec<Key>, pub externs: Vec<Extern>, pub bodies: Vec<Component> }
 impl<'de> Deserialize<'de> for Unit {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let RootFields { families, version, types, keys, externs, components, id, name, prototype_name, source, props, fields, signals, controlled, behaviors, projections, actions, consumes, provides, tasks, created, unmounted, observers, connections, traits, anatomy, rules, view } = <RootFields as Deserialize>::deserialize(d)?;
+        let RootFields { families, version, types, keys, externs, components, id, name, prototype_name, source, props, fields, signals, controlled, behaviors, projections, actions, consumes, provides, tasks, created, unmounted, observers, connections, traits, anatomy, native_control, rules, view } = <RootFields as Deserialize>::deserialize(d)?;
         let mut bodies = Vec::with_capacity(components.len() + 1);
-        bodies.push(Component { id, name, prototype_name, source, props, fields, signals, controlled, behaviors, projections, actions, consumes, provides, tasks, created, unmounted, observers, connections, traits, anatomy, rules, view });
+        bodies.push(Component { id, name, prototype_name, source, props, fields, signals, controlled, behaviors, projections, actions, consumes, provides, tasks, created, unmounted, observers, connections, traits, anatomy, native_control, rules, view });
         bodies.extend(components);
         Ok(Self { families, version, types, keys, externs, bodies })
     }

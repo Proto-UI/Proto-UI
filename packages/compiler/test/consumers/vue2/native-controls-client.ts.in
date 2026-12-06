@@ -1,0 +1,43 @@
+import Vue, { type CreateElement } from 'vue';
+import { Single, Multi, Picture, Picker, Countdown } from './Controls';
+import {
+  app,
+  initial,
+  editor,
+  image,
+  file,
+  edited,
+  status,
+  selected,
+  elapsed,
+  mounted,
+} from './native-controls';
+const root = new Vue({
+  data: () => ({ p: initial }),
+  render(h: CreateElement) {
+    return h('div', [
+      h(Single, { ref: 'text', props: editor(this.p), on: { edited } }),
+      h(Multi, { props: editor(this.p), on: { edited } }),
+      h(Picture, { props: image(this.p), on: { status } }),
+      h(Picker, { ref: 'picker', props: file(this.p), on: { selected } }),
+      h(Countdown, { ref: 'timer', on: { elapsed } }),
+    ]);
+  },
+}).$mount(app.appendChild(document.createElement('div')));
+const text = root.$refs.text as InstanceType<typeof Single>,
+  picker = root.$refs.picker as InstanceType<typeof Picker>,
+  timer = root.$refs.timer as InstanceType<typeof Countdown>;
+mounted(
+  () => text.handle.focusSelf(),
+  (s) => text.handle.rename(s),
+  () => picker.handle.resetSelection(),
+  () => timer.handle,
+  (inputs) => {
+    root.p = inputs;
+    return Vue.nextTick();
+  },
+  () => {
+    root.$destroy();
+    root.$el.remove();
+  }
+);

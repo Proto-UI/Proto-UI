@@ -250,6 +250,7 @@ function checkValueType(
 }
 
 const dataFields = {
+  'text-list': ['kind', 'source'],
   part: ['kind', 'family', 'role', 'source'],
   parts: ['kind', 'family', 'role', 'source'],
   presence: ['kind', 'value', 'source'],
@@ -281,6 +282,7 @@ export function checkDataTypes(types: readonly DataType[], parent: SourceSpan): 
     const label = `Type data:${index}`;
     const source = location(data, label, parent);
     variant(data, label, source, dataFields, []);
+    if (data.kind === 'text-list') continue;
     if (data.kind === 'part' || data.kind === 'parts') {
       id(data.family, 'part family', source);
       name(data.role, 'part role', source);

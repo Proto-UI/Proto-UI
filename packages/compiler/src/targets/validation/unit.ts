@@ -15,6 +15,7 @@ import {
 } from '../component-ir.ts';
 import { checkSignature } from './behavior.ts';
 import { indexFamilies, indexPartEdges } from './anatomy.ts';
+import { checkDelay } from './native-controls.ts';
 import { checkTraits } from './traits.ts';
 import { reject, requireType } from './diagnostic.ts';
 import {
@@ -70,6 +71,7 @@ function checkBodyShape(body: ComponentBody, root: boolean, parent?: SourceSpan)
     root ? unitMembers : bodyMembers,
     [
       ...(root ? ['families'] : []),
+      'nativeControl',
       'anatomy',
       'prototypeName',
       'connections',
@@ -101,15 +103,13 @@ function indexExterns(ir: ComponentIR): ReadonlyMap<string, ExternIR> {
     checkBinding(binding, ir.source, ir.types);
     checkStoredType(binding.type, ir.types, binding.source);
     const source = binding.source;
-    shape(entry, 'extern declaration', source, [
-      'binding',
-      'name',
-      'params',
-      'effect',
-      'lifetime',
-      'async',
-      'targets',
-    ]);
+    shape(
+      entry,
+      'extern declaration',
+      source,
+      ['binding', 'name', 'params', 'effect', 'lifetime', 'async', 'targets'],
+      ['intrinsic']
+    );
     name(entry.name, 'extern registration name', source, [binding.id]);
     if (externs.has(binding.id))
       reject(
@@ -148,6 +148,7 @@ function indexExterns(ir: ComponentIR): ReadonlyMap<string, ExternIR> {
       checkStoredType(param.type, ir.types, param.source);
       unique(params, param.id, 'Extern parameter', param.source);
     }
+    if (Object.hasOwn(entry, 'intrinsic')) checkDelay(entry, ir.types);
     externs.set(binding.id, entry);
   }
   return externs;
@@ -318,7 +319,7 @@ function indexBody(
   const tasks = new Map<string, Behavior>();
   for (const task of body.tasks) {
     const at = location(task, 'owned task', source);
-    shape(task, 'owned task', at, ['fn', 'policy', 'source']);
+    shape(task, 'owned task', at, ['fn', 'policy', 'source'], ['lifetime']);
     const fn = resolve(functions, task.fn, 'Owned task behavior', at, body.id);
     if (fn.phase !== 'task')
       reject(

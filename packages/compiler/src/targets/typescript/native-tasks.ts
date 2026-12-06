@@ -190,7 +190,11 @@ export function nativeTaskGroups(
     const group = f.createNewExpression(
       program.use('OwnedTaskGroup'),
       [typeRef(task.taskView!), program.data.type(task.fn.binding.type)],
-      [str(declaration.policy), arrow([param('$enter')], dispatch)]
+      [
+        str(declaration.policy),
+        arrow([param('$enter')], dispatch),
+        ...(declaration.lifetime ? [f.createTrue()] : []),
+      ]
     );
     groups.push(atSource(property(name, group), declaration.source));
   }

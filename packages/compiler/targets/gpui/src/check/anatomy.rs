@@ -27,7 +27,13 @@ pub(super) fn families(unit: &Unit) -> Result<Families<'_>> {
             }
             for field in &role.states {
                 source(&field.source)?;
-                insert(&mut members, &field.name, (), &field.source, "public part member")?;
+                insert(
+                    &mut members,
+                    &field.name,
+                    (),
+                    &field.source,
+                    "public part member",
+                )?;
                 scalar(field.ty, &field.source)?;
             }
             for action in &role.actions {
@@ -47,12 +53,23 @@ pub(super) fn families(unit: &Unit) -> Result<Families<'_>> {
         if !roles.contains_key("root") {
             return Err(error(&family.source, "anatomy family requires a root role"));
         }
-        insert(&mut families, &family.id, roles, &family.source, "anatomy family")?;
+        insert(
+            &mut families,
+            &family.id,
+            roles,
+            &family.source,
+            "anatomy family",
+        )?;
     }
     Ok(families)
 }
 
-pub(super) fn role<'a>(families: &Families<'a>, family: &str, name: &str, at: &Source) -> Result<&'a Role> {
+pub(super) fn role<'a>(
+    families: &Families<'a>,
+    family: &str,
+    name: &str,
+    at: &Source,
+) -> Result<&'a Role> {
     source(at)?;
     let roles = families
         .get(family)
@@ -73,7 +90,7 @@ fn part_type(unit: &Unit, ty: Type, family: &str, role: &str, plural: bool) -> b
     }
 }
 
-fn data(unit: &Unit, ty: Type) -> Option<&Data> {
+pub(super) fn data(unit: &Unit, ty: Type) -> Option<&Data> {
     let Type::Data(i) = ty else { return None };
     unit.types.get(i)
 }
@@ -96,7 +113,10 @@ fn signature(unit: &Unit, e: &PartEdge, r: &Role, claimed: &str) -> bool {
         return false;
     }
     let field = r.states.iter().find(|m| Some(&m.name) == e.member.as_ref());
-    let action = r.actions.iter().find(|m| Some(&m.name) == e.member.as_ref());
+    let action = r
+        .actions
+        .iter()
+        .find(|m| Some(&m.name) == e.member.as_ref());
     let part = |ty, many| part_type(unit, ty, &e.family, &e.role, many);
     let out = e.result;
     match (e.op, e.params.as_slice()) {
@@ -173,7 +193,10 @@ pub(super) fn validate(unit: &Unit, families: &Families<'_>, body: &Component) -
                 if !f.is_some_and(|f| {
                     f.phase == Phase::Action
                         && f.binding.ty == Type::Unit
-                        && f.params.iter().map(|p| p.ty).eq(action.params.iter().copied())
+                        && f.params
+                            .iter()
+                            .map(|p| p.ty)
+                            .eq(action.params.iter().copied())
                 }) {
                     return Err(error(
                         at,
@@ -214,7 +237,10 @@ pub(super) fn validate(unit: &Unit, families: &Families<'_>, body: &Component) -
             if !signature(unit, e, r, claimed) {
                 return Err(error(
                     &e.source,
-                    format_args!("invalid {:?} part edge signature or member of {:?}", e.op, e.role),
+                    format_args!(
+                        "invalid {:?} part edge signature or member of {:?}",
+                        e.op, e.role
+                    ),
                 ));
             }
             insert(&mut edges, &e.id, e, &e.source, "part edge")?;
@@ -249,15 +275,32 @@ pub(super) fn validate(unit: &Unit, families: &Families<'_>, body: &Component) -
                 .chain(&block.params)
                 .map(|p| (p.id.as_str(), p.ty))
                 .collect();
-            let visit = |mut values: Vec<&Value>, at: &Source, locals: &HashMap<&str, Type>| -> Result<()> {
+            let visit = |mut values: Vec<&Value>,
+                         at: &Source,
+                         locals: &HashMap<&str, Type>,
+                         sample: Option<&Value>|
+             -> Result<()> {
                 while let Some(v) = values.pop() {
                     match v {
+                        Value::ClockNow { source: clock } => {
+                            source(clock)?;
+                            if !sample.is_some_and(|root| std::ptr::eq(root, v))
+                                || !matches!(f.phase, Phase::Action | Phase::Task)
+                            {
+                                return Err(error(
+                                    clock,
+                                    "a clock read requires an action or task segment",
+                                ));
+                            }
+                        }
                         Value::PartRead { edge, args } => {
                             check_use(&edges, edge, args, f, false, at, locals, body, unit)?;
                             values.extend(args);
                         }
                         Value::Call { args, .. } => values.extend(args),
-                        Value::Record { fields, .. } => values.extend(fields.iter().map(|f| &f.value)),
+                        Value::Record { fields, .. } => {
+                            values.extend(fields.iter().map(|f| &f.value))
+                        }
                         Value::Tagged { payload, .. } => values.push(payload),
                         Value::Binary { left, right, .. } => {
                             values.push(left);
@@ -277,14 +320,17 @@ pub(super) fn validate(unit: &Unit, families: &Families<'_>, body: &Component) -
                 match i {
                     Instruction::PartEffect { edge, args, source } => {
                         check_use(&edges, edge, args, f, true, source, &locals, body, unit)?;
-                        visit(args.iter().collect(), source, &locals)?;
+                        visit(args.iter().collect(), source, &locals, None)?;
                     }
                     Instruction::Let {
                         binding,
                         value,
                         source,
                     } => {
-                        visit(vec![value], source, &locals)?;
+                        visit(vec![value], source, &locals, Some(value))?;
+                        if let Value::ClockNow { source: at } = value {
+                            expect(binding.ty, Type::Number, at, "clock sample")?;
+                        }
                         if matches!(value, Value::PartRead { .. }) || is_handle(unit, binding.ty) {
                             expect(
                                 operand(value, &edges, &locals, body, unit)
@@ -296,13 +342,36 @@ pub(super) fn validate(unit: &Unit, families: &Families<'_>, body: &Component) -
                         }
                         locals.insert(&binding.id, binding.ty);
                     }
-                    Instruction::Write { value, source, .. } | Instruction::Emit { value, source, .. } => {
-                        visit(vec![value], source, &locals)?
+                    Instruction::Write { value, source, .. }
+                    | Instruction::Emit { value, source, .. } => {
+                        visit(vec![value], source, &locals, None)?
                     }
-                    Instruction::Start { args, source, .. } | Instruction::Invoke { args, source, .. } => {
-                        visit(args.iter().collect(), source, &locals)?
+                    Instruction::Start { task, args, source } => {
+                        let target = lookup(&functions, task, source, "started task")?;
+                        if target.phase != Phase::Task
+                            || !body.tasks.iter().any(|t| t.function == *task)
+                        {
+                            return Err(error(source, "unknown owned task"));
+                        }
+                        if target.params.len() != args.len()
+                            || !target
+                                .params
+                                .iter()
+                                .zip(args)
+                                .all(|(p, a)| operand(a, &edges, &locals, body, unit) == Some(p.ty))
+                        {
+                            return Err(error(source, "invalid task start operands"));
+                        }
+                        visit(args.iter().collect(), source, &locals, None)?;
                     }
-                    Instruction::Cancel { .. } => (),
+                    Instruction::Invoke { args, source, .. } => {
+                        visit(args.iter().collect(), source, &locals, None)?
+                    }
+                    Instruction::Cancel { task, source } => {
+                        if !body.tasks.iter().any(|t| t.function == *task) {
+                            return Err(error(source, "unknown cancellation target"));
+                        }
+                    }
                 }
             }
             let mut values = Vec::new();
@@ -333,12 +402,41 @@ pub(super) fn validate(unit: &Unit, families: &Families<'_>, body: &Component) -
                         values.extend(&c.to.args);
                     }
                 }
-                End::Await { args, resume, .. } => {
+                End::Await {
+                    external,
+                    args,
+                    resume,
+                    source: at,
+                } => {
+                    let command = unit
+                        .externs
+                        .iter()
+                        .find(|e| e.binding.id == *external)
+                        .ok_or_else(|| error(at, "unknown await command"))?;
+                    if command.intrinsic.is_some() {
+                        let resumed = f.blocks.iter().find(|b| b.id == resume.block);
+                        if f.phase != Phase::Task
+                            || args.len() != 1
+                            || operand(&args[0], &edges, &locals, body, unit) != Some(Type::Number)
+                            || !resumed.is_some_and(|b| {
+                                b.params.len() == resume.args.len() + 1
+                                    && b.params[0].ty == command.binding.ty
+                                    && b.params[1..].iter().zip(&resume.args).all(|(p, a)| {
+                                        operand(a, &edges, &locals, body, unit) == Some(p.ty)
+                                    })
+                            })
+                        {
+                            return Err(error(
+                                at,
+                                "invalid delay duration, task phase or resume operand",
+                            ));
+                        }
+                    }
                     values.extend(args);
                     values.extend(&resume.args);
                 }
             }
-            visit(values, block.end.source(), &locals)?;
+            visit(values, block.end.source(), &locals, None)?;
         }
     }
     Ok(())
@@ -385,6 +483,7 @@ fn operand(
 ) -> Option<Type> {
     let ty_of = |v: &Value| operand(v, edges, locals, body, unit);
     match v {
+        Value::ClockNow { .. } => Some(Type::Number),
         Value::PartRead { edge, .. } => Some(edges.get(edge.as_str())?.result),
         Value::Local { id } => locals.get(id.as_str()).copied(),
         Value::Prop { id } => Some(body.props.iter().find(|p| p.binding.id == *id)?.binding.ty),
@@ -402,10 +501,21 @@ fn operand(
                     .ty,
             )
         }
-        Value::Context { id } => Some(body.consumes.iter().find(|p| p.binding.id == *id)?.binding.ty),
-        Value::LiteralText { ty } => matches!(data(unit, *ty), Some(Data::TextLiteral { .. })).then_some(*ty),
+        Value::Context { id } => Some(
+            body.consumes
+                .iter()
+                .find(|p| p.binding.id == *id)?
+                .binding
+                .ty,
+        ),
+        Value::LiteralText { ty } => {
+            matches!(data(unit, *ty), Some(Data::TextLiteral { .. })).then_some(*ty)
+        }
         Value::Record { ty, fields } => {
-            let Data::Record { fields: declared, .. } = data(unit, *ty)? else {
+            let Data::Record {
+                fields: declared, ..
+            } = data(unit, *ty)?
+            else {
                 return None;
             };
             let mut seen = HashSet::new();
@@ -432,8 +542,12 @@ fn operand(
                 .behaviors
                 .iter()
                 .find(|f| f.binding.id == *function && f.phase == Phase::Pure)?;
-            (args.len() == f.params.len() && args.iter().zip(&f.params).all(|(a, p)| ty_of(a) == Some(p.ty)))
-                .then_some(f.binding.ty)
+            (args.len() == f.params.len()
+                && args
+                    .iter()
+                    .zip(&f.params)
+                    .all(|(a, p)| ty_of(a) == Some(p.ty)))
+            .then_some(f.binding.ty)
         }
         Value::Member { value, field } => {
             let Data::Record { fields, .. } = data(unit, ty_of(value)?)? else {
@@ -444,9 +558,8 @@ fn operand(
         Value::Bool { .. } => Some(Type::Bool),
         Value::Text { .. } => Some(Type::Text),
         Value::Tokens { .. } => Some(Type::Tokens),
-        Value::Number { bits } => {
-            (bits.len() == 16 && bits.bytes().all(|b| b.is_ascii_hexdigit())).then_some(Type::Number)
-        }
+        Value::Number { bits } => (bits.len() == 16 && bits.bytes().all(|b| b.is_ascii_hexdigit()))
+            .then_some(Type::Number),
         Value::Not { value } => (ty_of(value)? == Type::Bool).then_some(Type::Bool),
         Value::HasValue { value } => {
             matches!(data(unit, ty_of(value)?), Some(Data::Presence { .. })).then_some(Type::Bool)
@@ -455,13 +568,16 @@ fn operand(
             matches!(data(unit, ty_of(value)?), Some(Data::Tagged { .. })).then_some(Type::Text)
         }
         Value::WidenText { value } => {
-            matches!(data(unit, ty_of(value)?), Some(Data::TextLiteral { .. })).then_some(Type::Text)
+            matches!(data(unit, ty_of(value)?), Some(Data::TextLiteral { .. }))
+                .then_some(Type::Text)
         }
         Value::Binary { op, left, right } => {
             let (left, right) = (ty_of(left)?, ty_of(right)?);
             match op {
                 Op::Equal => (left == right).then_some(Type::Bool),
-                Op::Add | Op::Multiply => (left == Type::Number && right == left).then_some(Type::Number),
+                Op::Add | Op::Multiply => {
+                    (left == Type::Number && right == left).then_some(Type::Number)
+                }
                 Op::Concat => (left == Type::Text && right == left).then_some(Type::Text),
             }
         }

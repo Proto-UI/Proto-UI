@@ -233,6 +233,7 @@ impl<'c, 'a> Lower<'c, 'a> {
                     }
                 }
             }
+            Value::ClockNow { .. } => unreachable!("checked clock lowering"),
             Value::PartRead { .. } => unreachable!("part reads require native anatomy lowering"),
             Value::Call { function, args } => {
                 let f = self.checked.functions[function.as_str()];

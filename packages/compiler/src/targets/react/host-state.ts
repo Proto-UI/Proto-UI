@@ -1,3 +1,4 @@
+import { updateNativeControl } from '../typescript/traits.ts';
 import ts from 'typescript';
 import type { ResolvedSegment, SegmentResolution } from '../../middle/segments.ts';
 import type { Binding, ElementView } from '../component-ir.ts';
@@ -388,7 +389,15 @@ export function hostComponent(plan: HostPlan): ts.Statement[] {
       firstState(
         '$bindInputs',
         program,
-        inputView(program, published(plan), (fn, args) => dispatch(plan, fn, args), readLease(plan))
+        inputView(
+          program,
+          published(plan),
+          (fn, args) => dispatch(plan, fn, args),
+          readLease(plan),
+          undefined,
+          localTrait,
+          member(self(), plan.tasks)
+        )
       )
     );
   if (ir.unmounted?.length || ir.traits?.focus) statements.push(endViewBeforeRelease(program));
@@ -497,6 +506,12 @@ export function hostComponent(plan: HostPlan): ts.Statement[] {
       member(id(channel), 'Provider'),
       object([property('value', id(source))]),
       view
+    );
+  if (ir.nativeControl)
+    statements.push(
+      f.createExpressionStatement(
+        call(program.use('useLayoutEffect'), arrow([], updateNativeControl(program, environment)))
+      )
     );
   view = anatomyProvider(program, view);
   if (program.hasHandle) statements.push(...handle(plan, view));

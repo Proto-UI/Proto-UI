@@ -1,0 +1,93 @@
+export const app = document.getElementById('app')!;
+export const initial = {
+  value: undefined as string | undefined,
+  defaultValue: 'seed',
+  disabled: false,
+  readOnly: false,
+  placeholder: 'write',
+  maxLength: 32,
+  fieldName: 'comment',
+  uri: '',
+  description: 'Diagram',
+  decorative: false,
+  fit: 'contain' as 'contain' | 'cover' | 'fill',
+  accept: '.txt',
+  multiple: true,
+};
+export type Inputs = typeof initial;
+export const editor = ({
+  value,
+  defaultValue,
+  disabled,
+  readOnly,
+  placeholder,
+  maxLength,
+  fieldName,
+}: Inputs) => ({ value, defaultValue, disabled, readOnly, placeholder, maxLength, fieldName });
+export const image = ({ uri, description, decorative, fit }: Inputs) => ({
+  uri,
+  description,
+  decorative,
+  fit,
+});
+export const file = ({ accept, multiple, disabled }: Inputs) => ({ accept, multiple, disabled });
+interface FileFacts {
+  readonly names: readonly string[];
+  readonly count: number;
+  readonly totalBytes: number;
+}
+const edits: unknown[] = [],
+  statuses: string[] = [],
+  files: FileFacts[] = [],
+  immutable: boolean[] = [];
+export const edited = (entry: unknown) => {
+  edits.push(entry);
+};
+export const ticks: number[] = [];
+export const elapsed = (time: number) => {
+  ticks.push(time);
+};
+export const status = (entry: string) => {
+  statuses.push(entry);
+};
+export const selected = (entry: FileFacts) => {
+  files.push(entry);
+  immutable.push(Object.isFrozen(entry) && Object.isFrozen(entry.names));
+};
+interface Timer {
+  readonly status: string;
+  readonly fired: number;
+  readonly remaining: number;
+  start(ms: number): unknown;
+  stop(): unknown;
+  pause(): unknown;
+  resume(): unknown;
+}
+export function mounted(
+  focus: () => void,
+  rename: (suffix: string) => unknown,
+  reset: () => void,
+  timer: () => Timer,
+  update: (inputs: Inputs) => unknown,
+  dispose: () => void
+) {
+  let current = initial;
+  Object.assign(window, {
+    controls: {
+      edits,
+      statuses,
+      files,
+      immutable,
+      focus,
+      rename,
+      reset,
+      timer,
+      dispose,
+      ticks,
+      update(patch: Partial<Inputs>) {
+        current = { ...current, ...patch };
+        return update(current);
+      },
+    },
+  });
+}

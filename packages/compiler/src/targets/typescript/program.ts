@@ -121,6 +121,7 @@ export class TsProgram {
       !ir.traits &&
       !ir.connections &&
       !ir.unmounted &&
+      !ir.tasks.some((task) => task.lifetime === 'view') &&
       !ir.projections.length;
     const view: ElementView =
       ir.view.kind === 'slot'
@@ -317,11 +318,14 @@ export class TsProgram {
 
   get hasHandle(): boolean {
     return (
-      !!this.ir.traits?.focus?.command || this.ir.projections.length + this.ir.actions.length !== 0
+      !!this.ir.nativeControl?.reset ||
+      !!this.ir.traits?.focus?.command ||
+      this.ir.projections.length + this.ir.actions.length !== 0
     );
   }
   get hasOwner(): boolean {
     return (
+      !!this.ir.nativeControl ||
       !!this.ir.anatomy ||
       !!this.ir.traits?.trigger ||
       !!this.ir.traits?.controlLabel ||

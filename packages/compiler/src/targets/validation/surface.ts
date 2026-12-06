@@ -1,3 +1,4 @@
+import { checkNativeControl } from './native-controls.ts';
 import { svgTag, svgAttribute, requiredGeometry } from '../svg.ts';
 import {
   lookupDataType,
@@ -40,7 +41,14 @@ const elementTypes = {
   tabIndex: 'number',
   activate: 'unit',
 } as const;
-const tags = { span: true, i: true, section: true, div: true, button: true } as const;
+const tags = {
+  'native-control': true,
+  span: true,
+  i: true,
+  section: true,
+  div: true,
+  button: true,
+} as const;
 
 function requirePhase(
   fn: Behavior,
@@ -341,6 +349,17 @@ export function checkSurface(
         checkChild(node);
         break;
       case 'element': {
+        list(node.children, 'view children', source);
+        if (
+          node.tag === 'native-control' &&
+          (node !== body.view ||
+            !body.nativeControl ||
+            node.children.length ||
+            elementRoles.some((role) => role in node))
+        )
+          reject('ir-shape', source, 'A native surface is the exclusive root of its declaration.', [
+            body.id,
+          ]);
         if (typeof node.tag !== 'string' || !Object.hasOwn(tags, node.tag))
           reject(
             'ir-shape',
@@ -369,7 +388,6 @@ export function checkSurface(
           );
           requireType(fn.binding.type, elementTypes[role], `View ${role}`, source, [key]);
         }
-        list(node.children, 'view children', source);
         active.add(node);
         for (const child of node.children) checkNode(child, source);
         active.delete(node);
@@ -386,5 +404,6 @@ export function checkSurface(
     );
   }
   checkNode(body.view, body.source);
+  checkNativeControl(body, types, functions);
   return { view: componentViewBindings(body), missing };
 }

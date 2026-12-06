@@ -26,7 +26,7 @@ import {
 import type { SourceLinks } from './links.ts';
 import type { SourceContext } from './source.ts';
 
-const tags: Record<HtmlView['tag'], true> = {
+const tags: Record<Exclude<HtmlView['tag'], 'native-control'>, true> = {
   span: true,
   i: true,
   section: true,
@@ -246,6 +246,10 @@ export function componentView(
   let slot: SlotView | undefined;
   function structural(expression: ts.Expression): ElementView | ChildView | SlotView | undefined {
     const node = operand(expression);
+    if (ts.isCallExpression(node) && rendererCall(node, 'nativeControl')) {
+      argumentsIn(source, node, 0, 0, 'native-control');
+      return { kind: 'element', tag: 'native-control', source: source.span(node), children: [] };
+    }
     if (ts.isCallExpression(node) && rendererCall(node, 'el')) return element(node);
     if (ts.isCallExpression(node) && rendererCall(node, 'child')) return child(node);
     if (ts.isCallExpression(node) && rendererCall(node, 'slot')) {
@@ -316,6 +320,12 @@ export function componentView(
           );
         }
         const view = localNode(child) ?? structural(child);
+        if (view?.kind === 'element' && view.tag === 'native-control')
+          return source.invalid(
+            child,
+            'PUI_NATIVE_ROOT',
+            'Return the native control as its owning component root.'
+          );
         children.push(
           view ?? { kind: 'text', source: source.span(child), value: value(child, 'text', 'text') }
         );

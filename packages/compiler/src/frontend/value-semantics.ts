@@ -768,7 +768,7 @@ export function setupFunctionsInProgram(
 
 /** Composite data types: records, presence and tagged values (not text literals). */
 export function isCompositeKind(kind: string | undefined): boolean {
-  return kind === 'record' || kind === 'presence' || kind === 'tagged';
+  return kind === 'text-list' || kind === 'record' || kind === 'presence' || kind === 'tagged';
 }
 
 /** A member or element written by assignment, destructuring assignment, ++/--, for-in/of, or delete. */

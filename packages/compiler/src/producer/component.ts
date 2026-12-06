@@ -1,5 +1,8 @@
 import ts from 'typescript';
 import {
+  nativeControls,
+  type NativeControl,
+  type NativeKind,
   INPUT_EVENTS,
   inputFields,
   type Binding,
@@ -50,6 +53,7 @@ import type { SourceLinks } from './links.ts';
 import type { SourceContext } from './source.ts';
 
 const definitionParts = {
+  native: 'NativeDefinition',
   anatomy: 'AnatomyDefinition',
   props: 'PropsDefinition',
   state: 'StateDefinition',
@@ -82,7 +86,7 @@ type SetupReference =
   | { kind: 'owner'; owner: DefinitionOwner }
   | { kind: 'props'; members: Map<string, SetupReference> }
   | { kind: 'unsubscribe-parts'; cancel: () => void }
-  | { kind: 'focus-command' }
+  | { kind: 'focus-command' | 'file-reset' }
   | { kind: 'function'; fn: SourceFunction }
   | { kind: 'link'; type: LinkedType; origin: ts.Expression };
 type FrameResult = { site: ts.Node; value: SetupReference | null };
@@ -114,6 +118,7 @@ class ComponentProducer {
   private readonly anatomy: SourceAnatomy;
   private scope: ReturnType<typeof setupScope>;
   private readonly traits: { -readonly [K in keyof PortableTraits]: PortableTraits[K] } = {};
+  private nativeControl?: NativeControl;
   private readonly rules: StyleRule[] = [];
   private readonly hookResults = new Map<Allocation, FrameResult>();
   private readonly hookNames = new Map<string, ts.Node>();
@@ -299,6 +304,12 @@ class ComponentProducer {
         this.scope.allocation.scope
       )
     );
+    if (!!this.nativeControl !== (view.kind === 'element' && view.tag === 'native-control'))
+      return source.invalid(
+        renderer.body!,
+        'PUI_NATIVE_ROOT',
+        'Pair the native declaration with its renderer.nativeControl() root.'
+      );
     // A native button already implements a lone press completion, including keyboard activation.
     const presses = this.connections.filter((connection) => connection.event.startsWith('press.'));
     const [press] = presses;
@@ -325,6 +336,7 @@ class ComponentProducer {
       id,
       name: publicName,
       prototypeName,
+      ...(this.nativeControl && { nativeControl: this.nativeControl }),
       ...(this.anatomy.claims.length ||
       this.anatomy.subscriptions.length ||
       this.anatomy.edges.length
@@ -725,6 +737,8 @@ class ComponentProducer {
       );
     }
     switch (owner.owner) {
+      case 'NativeDefinition':
+        return this.nativeDeclaration(call, member.key);
       case 'AnatomyDefinition': {
         if (member.key === 'claim') {
           argumentsIn(source, call, 2, 2, 'anatomy-claim');
@@ -785,10 +799,15 @@ class ComponentProducer {
         if (member.key === 'method') {
           argumentsIn(source, call, 2, 2, 'focus-command');
           const name = sourceName(source, call.arguments[0]!, 'public-name');
-          if (
-            this.setupResult(call.arguments[1]!, false).value?.kind !== 'focus-command' ||
-            !this.traits.focus
-          )
+          const command = this.setupResult(call.arguments[1]!, false).value;
+          if (command?.kind === 'file-reset' && this.nativeControl?.kind === 'file-picker') {
+            if (this.nativeControl.reset)
+              return source.invalid(call, 'PUI_NATIVE_RESET', 'Expose the picker reset once.');
+            this.declarePublic('action', name, call);
+            this.nativeControl = { ...this.nativeControl, reset: name };
+            return null;
+          }
+          if (command?.kind !== 'focus-command' || !this.traits.focus)
             return source.invalid(
               call,
               'PUI_FOCUS_COMMAND',
@@ -870,6 +889,72 @@ class ComponentProducer {
     this.scope = previousScope;
     this.hookResults.set(origin, result);
     return result.value;
+  }
+
+  private nativeDeclaration(call: ts.CallExpression, method: string): SetupReference | null {
+    const source = this.source;
+    const methods: Record<string, NativeKind> = {
+      textControl: 'text-control',
+      imageView: 'image-view',
+      filePicker: 'file-picker',
+    };
+    const kind = methods[method]!;
+    if (this.nativeControl)
+      return source.invalid(
+        call,
+        'PUI_NATIVE_OWNER',
+        'A native control owns one editing, image or picker surface.'
+      );
+    argumentsIn(source, call, 1, 1, 'native-control');
+    const schema = nativeControls[kind];
+    const members = objectMembers(source, call.arguments[0]!, 'native-control', [
+      ...Object.keys(schema.inputs),
+      schema.callback,
+      ...(kind === 'text-control' ? ['lineMode'] : []),
+    ]);
+    const inputs = [];
+    let lineMode: NativeControl['lineMode'];
+    let callback: string | undefined;
+    for (const [name, member] of members) {
+      const node = memberValue(source, member, name);
+      if (name === 'lineMode') {
+        const mode = sourceName(source, node, name);
+        if (mode !== 'single' && mode !== 'multiline')
+          return source.invalid(node, 'PUI_NATIVE_MODE', 'Select single or multiline text.');
+        lineMode = mode;
+      } else if (name === schema.callback) {
+        const ref = this.setupResult(node, false).value;
+        if (ref?.kind !== 'action')
+          return source.invalid(
+            node,
+            'PUI_NATIVE_CALLBACK',
+            'Bind an action declared by this owner.'
+          );
+        callback = ref.binding.id;
+      } else {
+        const domain = schema.inputs[name as keyof typeof schema.inputs] as
+          | 'text'
+          | 'number'
+          | 'bool'
+          | 'optional-text';
+        const type = domain === 'optional-text' ? source.data.presence('text', node) : domain;
+        inputs.push({
+          name,
+          fn: this.traitRead(node, `native_${name}`, type),
+          source: source.span(member),
+        });
+      }
+    }
+    this.nativeControl = {
+      kind,
+      inputs,
+      source: source.span(call),
+      ...(lineMode && { lineMode }),
+      ...(callback && { callback }),
+    };
+    return kind === 'file-picker'
+      ? { kind: 'props', members: new Map([['reset', { kind: 'file-reset' }]]) }
+      : null;
   }
 
   private traitRead(node: ts.Expression, role: string, type: ValueType): string {

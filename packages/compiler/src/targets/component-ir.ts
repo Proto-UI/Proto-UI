@@ -85,6 +85,7 @@ export type DataType =
       readonly role: string;
       readonly source: SourceSpan;
     }
+  | { readonly kind: 'text-list'; readonly source: SourceSpan }
   | { readonly kind: 'presence'; readonly value: ValueType; readonly source: SourceSpan }
   | { readonly kind: 'record'; readonly fields: readonly DataField[]; readonly source: SourceSpan }
   | { readonly kind: 'text-literal'; readonly value: string; readonly source: SourceSpan }
@@ -156,6 +157,7 @@ export interface ContextProvide {
 }
 
 export type Value =
+  | { readonly kind: 'clock-now'; readonly source: SourceSpan }
   | { readonly kind: 'part-read'; readonly edge: string; readonly args: readonly Value[] }
   | LiteralValue
   | { readonly kind: 'prop' | 'state' | 'capture' | 'local'; readonly id: string }
@@ -249,6 +251,7 @@ export interface NamedBehavior {
 }
 
 export interface ExternIR {
+  readonly intrinsic?: 'delay';
   readonly binding: Binding;
   readonly name: string;
   readonly params: readonly Binding[];
@@ -261,6 +264,7 @@ export interface ExternIR {
 export interface TaskIR {
   readonly fn: string;
   readonly policy: 'latest' | 'parallel' | 'serial';
+  readonly lifetime?: 'view';
   readonly source: SourceSpan;
 }
 
@@ -336,7 +340,7 @@ export type ViewNode = TextRegion | ElementView | ChildView | SlotView | Geometr
 
 export interface HtmlView {
   readonly kind: 'element';
-  readonly tag: 'span' | 'i' | 'section' | 'div' | 'button';
+  readonly tag: 'span' | 'i' | 'section' | 'div' | 'button' | 'native-control';
   readonly source: SourceSpan;
   readonly children: readonly ViewNode[];
   /** Pure token-list behavior, in authored order. */
@@ -443,7 +447,55 @@ export interface StyleRule {
   readonly source: SourceSpan;
 }
 
+/** 输入是纯读取，回调是接收宿主值的动作。两者都通过当前拥有者的绑定引用。 */
+export const nativeControls = {
+  'text-control': {
+    inputs: {
+      value: 'optional-text',
+      defaultValue: 'text',
+      disabled: 'bool',
+      readOnly: 'bool',
+      placeholder: 'text',
+      maxLength: 'number',
+      name: 'text',
+    },
+    callback: 'onEdit',
+  },
+  'image-view': {
+    inputs: { src: 'text', alt: 'text', decorative: 'bool', fit: 'text' },
+    callback: 'onStatus',
+  },
+  'file-picker': {
+    inputs: { accept: 'text', multiple: 'bool', disabled: 'bool' },
+    callback: 'onSelection',
+  },
+} as const;
+export type NativeKind = keyof typeof nativeControls;
+export interface NativeControl {
+  readonly kind: NativeKind;
+  readonly source: SourceSpan;
+  readonly inputs: readonly ChildProp[];
+  readonly lineMode?: 'single' | 'multiline';
+  readonly callback?: string;
+  readonly reset?: string;
+}
+export function nativeTag(control: NativeControl): 'input' | 'textarea' | 'img' {
+  if (control.kind === 'image-view') return 'img';
+  return control.lineMode === 'multiline' ? 'textarea' : 'input';
+}
+export function timerTasks(body: ComponentBody, externs: readonly ExternIR[]): string[] {
+  const timers = new Set(externs.filter((e) => e.intrinsic === 'delay').map((e) => e.binding.id));
+  return body.behaviors
+    .filter(
+      (fn) =>
+        fn.phase === 'task' &&
+        fn.blocks.some((b) => b.end.kind === 'await' && timers.has(b.end.extern))
+    )
+    .map((fn) => fn.binding.id);
+}
+
 export interface ComponentBody {
+  readonly nativeControl?: NativeControl;
   readonly anatomy?: AnatomyBody;
   readonly traits?: PortableTraits;
   readonly rules?: readonly StyleRule[];
@@ -478,6 +530,7 @@ export interface ComponentBody {
 export function ownerActions(body: ComponentBody): string[] {
   return [
     ...body.created,
+    ...(body.nativeControl?.callback ? [body.nativeControl.callback] : []),
     ...(body.anatomy?.subscriptions.map(({ fn }) => fn) ?? []),
     ...(body.traits?.focus ? [body.traits.focus.publish] : []),
     ...(body.traits?.accessible?.activate ? [body.traits.accessible.activate] : []),

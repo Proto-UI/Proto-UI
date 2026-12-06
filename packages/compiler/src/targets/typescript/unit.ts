@@ -113,6 +113,7 @@ export class TsUnit {
       'Error',
       'Object',
       'Number',
+      'globalThis',
       'Promise',
       'PromiseLike',
       'ReturnType',
@@ -148,7 +149,12 @@ export class TsUnit {
       claim(publicNames.component, body.id, body.source);
       claim(publicNames.propsType, body.id, body.source);
       if (body.projections.length) claim(publicNames.projectionType, body.id, body.source);
-      if (body.projections.length || body.actions.length || body.traits?.focus?.command)
+      if (
+        body.projections.length ||
+        body.actions.length ||
+        body.nativeControl?.reset ||
+        body.traits?.focus?.command
+      )
         claim(publicNames.handleType, body.id, body.source);
       this.bodies.set(body.id, {
         trigger: !!body.traits?.trigger,
@@ -169,7 +175,10 @@ export class TsUnit {
       this.keys.set(key.binding.id, { key, name, identity: this.names.take(`${name}Identity`) });
     }
     for (const { extern, source, callPath } of reached) {
-      const binding = requireExternBinding(extern, host.target, bindings, source, callPath);
+      const binding =
+        extern.intrinsic === 'delay'
+          ? { module: '@proto.ui/compiler/support/owned-tasks', export: 'ownedDelay' }
+          : requireExternBinding(extern, host.target, bindings, source, callPath);
       if (
         typeof binding.export !== 'string' ||
         !identifierText(binding.export) ||

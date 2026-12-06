@@ -1,0 +1,52 @@
+import { createRef } from 'react';
+import { createRoot } from 'react-dom/client';
+import { flushSync } from 'react-dom';
+import {
+  Single,
+  Multi,
+  Picture,
+  Picker,
+  Countdown,
+  type SingleHandle,
+  type PickerHandle,
+  type CountdownHandle,
+} from './Controls';
+import {
+  app,
+  initial,
+  editor,
+  image,
+  file,
+  edited,
+  status,
+  selected,
+  elapsed,
+  mounted,
+  type Inputs,
+} from './native-controls';
+const root = createRoot(app),
+  text = createRef<SingleHandle>(),
+  picker = createRef<PickerHandle>(),
+  timer = createRef<CountdownHandle>();
+function update(p: Inputs) {
+  flushSync(() =>
+    root.render(
+      <>
+        <Single ref={text} {...editor(p)} onEdited={edited} />
+        <Multi {...editor(p)} onEdited={edited} />
+        <Picture {...image(p)} onStatus={status} />
+        <Picker ref={picker} {...file(p)} onSelected={selected} />
+        <Countdown ref={timer} onElapsed={elapsed} />
+      </>
+    )
+  );
+}
+update(initial);
+mounted(
+  () => text.current!.focusSelf(),
+  (s) => text.current!.rename(s),
+  () => picker.current!.resetSelection(),
+  () => timer.current!,
+  update,
+  () => root.unmount()
+);

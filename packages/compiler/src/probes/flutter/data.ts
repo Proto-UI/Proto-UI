@@ -76,12 +76,12 @@ export class DartData {
   }
 
   #isTokens(type: ValueType): boolean {
-    return type === 'tokens';
+    return type === 'tokens' || lookupDataType(this.#types, type)?.kind === 'text-list';
   }
 
   #isOptionalTokens(type: ValueType): boolean {
     const data = lookupDataType(this.#types, type);
-    return data?.kind === 'presence' && data.value === 'tokens';
+    return data?.kind === 'presence' && this.#isTokens(data.value);
   }
 
   #containsNumber(type: ValueType): boolean {
@@ -96,6 +96,7 @@ export class DartData {
           data.source,
           `The ${HOST} probe needs a native part projection.`
         );
+      case 'text-list':
       case 'text-literal':
         return false;
       case 'presence':
@@ -203,6 +204,8 @@ export class DartData {
           data.source,
           `The ${HOST} probe needs a native part projection.`
         );
+      case 'text-list':
+        return 'List<String>';
       case 'text-literal':
         return 'String';
       case 'presence':

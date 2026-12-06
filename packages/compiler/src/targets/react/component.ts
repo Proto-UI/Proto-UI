@@ -1,3 +1,5 @@
+import { updateNativeControl } from '../typescript/traits.ts';
+import { nativeTag } from '../component-ir.ts';
 import ts from 'typescript';
 import { claims } from '../typescript/anatomy.ts';
 import type { ElementView, Geometry } from '../component-ir.ts';
@@ -276,7 +278,11 @@ function taskState(program: TsProgram): ts.Statement[] {
     const group = f.createNewExpression(
       program.use('OwnedTaskGroup'),
       [typeRef(plan.taskView!), program.data.type(plan.fn.binding.type)],
-      [str(task.policy), arrow([param('$enter')], dispatch)]
+      [
+        str(task.policy),
+        arrow([param('$enter')], dispatch),
+        ...(task.lifetime ? [f.createTrue()] : []),
+      ]
     );
     groups.push(atSource(property(name, group), task.source));
     retire.push(f.createExpressionStatement(call(member(member(id('$tasks'), name), 'dispose'))));
@@ -390,6 +396,8 @@ export function output(
   const attributes: ts.PropertyAssignment[] = [];
   if (view.kind === 'svg') attributes.push(...geometryAttributes(program, view, env));
   if (view.tag === 'button') attributes.push(property('type', str('button')));
+  if (view.tag === 'native-control' && program.ir.nativeControl?.kind === 'file-picker')
+    attributes.push(property('type', str('file')));
   for (const [name, value] of rootAttributes(program, view, env))
     attributes.push(property(name === 'tabindex' ? 'tabIndex' : name, value));
   const tokens = styleTokens(program, view, env);
@@ -447,7 +455,7 @@ export function output(
     );
   });
   const element = f.createCallExpression(program.use('createElement'), undefined, [
-    str(view.tag),
+    str(view.tag === 'native-control' ? nativeTag(program.ir.nativeControl!) : view.tag),
     attributes.length ? object(attributes) : f.createNull(),
     ...children,
   ]);
@@ -807,6 +815,12 @@ export function component(program: TsProgram): ts.Statement[] {
       );
     }
   }
+  if (ir.nativeControl)
+    statements.push(
+      f.createExpressionStatement(
+        call(program.use('useLayoutEffect'), arrow([], updateNativeControl(program, environment)))
+      )
+    );
   view = anatomyProvider(program, view);
   if (program.hasHandle) statements.push(...retainedView(program, view));
   else if (program.taskKeys.size)

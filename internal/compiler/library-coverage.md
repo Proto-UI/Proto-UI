@@ -44,6 +44,17 @@ The React, React reference, Vue 3, Vue 2 and Web Components consumers keep keyed
 
 The Rust receiver checks role membership, exposed signatures, subscribers and typed operands before reporting `host-lowering` at a valid claim. [Authoring, IR and GPUI tests](../../packages/compiler/test/anatomy.node-test.mjs)
 
+## Native controls and owned timeouts
+
+| Author declaration | Web behavior |
+| --- | --- |
+| `def.native.textControl` | Renders an input or textarea, publishes edit and IME facts with UTF-16 selection, and preserves the caret when applying a controlled value. |
+| `def.native.imageView` | Applies alternative text and fit. Only the current source and mount may publish a terminal status. |
+| `def.native.filePicker` | Copies the count, names and total bytes during selection. Its exposed reset clears the native input. |
+| `task.await(delay, ms)` | Resumes the existing owned task with a timestamp or a typed duration error. A toast can save its deadline minus `run.now()` when paused and start a fresh wait on resume. |
+
+The same definitions run in Chromium through React, React reference, Vue 3, Vue 2 and Web Components. The timer tests exercise pause, resume, replacement and unmount. The GPUI receiver checks the declarations, callback signatures, clock samples and await operands and reports `host-lowering` at the author source. [Author fixture](../../packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt) · [Chromium consumers](../../packages/compiler/test/native-controls-hosts.node-test.mjs) · [Receiver tests](../../packages/compiler/test/native-controls.node-test.mjs)
+
 ## Lowering decisions and their proving cases
 
 | Decision | What to implement | Observation in a generated consumer |

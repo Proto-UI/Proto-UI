@@ -1,4 +1,5 @@
 import {
+  timerTasks,
   ownerActions,
   watchedValues,
   type Behavior,
@@ -117,6 +118,14 @@ function checkBody(
   }
   for (const fn of body.behaviors) {
     if (!facts.has(fn.binding.id)) facts.set(fn.binding.id, checkBehavior(fn, declarations));
+  }
+  const timers = new Set(timerTasks(body, [...declarations.externs.values()]));
+  for (const task of body.tasks) {
+    if (timers.has(task.fn) ? task.lifetime !== 'view' : Object.hasOwn(task, 'lifetime'))
+      reject('ir-shape', task.source, 'Only an owned timer task has a view lifetime.', [
+        body.id,
+        task.fn,
+      ]);
   }
   checkGeometrySelectors(declarations);
   checkFocusPublication(body, functions);
