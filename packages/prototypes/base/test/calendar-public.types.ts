@@ -1,9 +1,26 @@
 // Compile-only public consumer contracts. Included by the focused TypeScript check, never executed.
 import type { ProtoAdapterProps, ProtoAdapterExposes } from '@proto.ui/adapter-base';
+import * as f0calendar from '../../base/src/calendar';
+import * as f0datePicker from '../../base/src/date-picker';
+import * as f1calendar from '../../shadcn/src/calendar';
+import * as f1datePicker from '../../shadcn/src/date-picker';
+import * as f2calendar from '../../brutalist/src/calendar';
+import * as f2datePicker from '../../brutalist/src/date-picker';
+import * as f3calendar from '../../duostrap/src/calendar';
+import * as f3datePicker from '../../duostrap/src/date-picker';
+import * as f4calendar from '../../liquid-glass/src/calendar';
+import * as f4datePicker from '../../liquid-glass/src/date-picker';
+import { asCalendarRoot, asCalendarDay, asCalendarPrevious } from '../src/calendar';
+import {
+  asDatePickerRoot,
+  asDatePickerDay,
+  asDatePickerContent,
+  asDatePickerValue,
+} from '../src/date-picker';
+import { asCalendarCaption, asCalendarWeekday, asCalendarHeading } from '../src/calendar';
 type Assert<T extends true> = T;
 type IsAny<T> = 0 extends 1 & T ? true : false;
 type NotAny<T> = IsAny<T> extends true ? false : true;
-import * as f0calendar from '../../base/src/calendar';
 type f0calendarRootProps = ProtoAdapterProps<typeof f0calendar.calendarRoot>;
 type f0calendarRootPropsNotAny = Assert<NotAny<f0calendarRootProps>>;
 declare const f0calendarRoot: ProtoAdapterExposes<typeof f0calendar.calendarRoot>;
@@ -74,7 +91,6 @@ f0calendarPrevious.focusSelf({ reason: 'invalid' });
 const f0calendarNextDisabled: boolean = f0calendarNext.disabled.get();
 // @ts-expect-error Focus reasons are constrained.
 f0calendarNext.focusSelf({ reason: 'invalid' });
-import * as f0datePicker from '../../base/src/date-picker';
 type f0datePickerRootProps = ProtoAdapterProps<typeof f0datePicker.datePickerRoot>;
 type f0datePickerRootPropsNotAny = Assert<NotAny<f0datePickerRootProps>>;
 declare const f0datePickerRoot: ProtoAdapterExposes<typeof f0datePicker.datePickerRoot>;
@@ -126,7 +142,6 @@ const f0datePickerDisplay: string = f0datePickerValue.displayValue.get();
 const f0datePickerTriggerDisabled: boolean = f0datePickerTrigger.disabled.get();
 // @ts-expect-error Focus reasons are constrained.
 f0datePickerTrigger.focusSelf({ reason: 'invalid' });
-import * as f1calendar from '../../shadcn/src/calendar';
 type f1calendarRootProps = ProtoAdapterProps<typeof f1calendar.calendarRoot>;
 type f1calendarRootPropsNotAny = Assert<NotAny<f1calendarRootProps>>;
 declare const f1calendarRoot: ProtoAdapterExposes<typeof f1calendar.calendarRoot>;
@@ -197,7 +212,6 @@ f1calendarPrevious.focusSelf({ reason: 'invalid' });
 const f1calendarNextDisabled: boolean = f1calendarNext.disabled.get();
 // @ts-expect-error Focus reasons are constrained.
 f1calendarNext.focusSelf({ reason: 'invalid' });
-import * as f1datePicker from '../../shadcn/src/date-picker';
 type f1datePickerRootProps = ProtoAdapterProps<typeof f1datePicker.datePickerRoot>;
 type f1datePickerRootPropsNotAny = Assert<NotAny<f1datePickerRootProps>>;
 declare const f1datePickerRoot: ProtoAdapterExposes<typeof f1datePicker.datePickerRoot>;
@@ -249,7 +263,6 @@ const f1datePickerDisplay: string = f1datePickerValue.displayValue.get();
 const f1datePickerTriggerDisabled: boolean = f1datePickerTrigger.disabled.get();
 // @ts-expect-error Focus reasons are constrained.
 f1datePickerTrigger.focusSelf({ reason: 'invalid' });
-import * as f2calendar from '../../brutalist/src/calendar';
 type f2calendarRootProps = ProtoAdapterProps<typeof f2calendar.calendarRoot>;
 type f2calendarRootPropsNotAny = Assert<NotAny<f2calendarRootProps>>;
 declare const f2calendarRoot: ProtoAdapterExposes<typeof f2calendar.calendarRoot>;
@@ -320,7 +333,6 @@ f2calendarPrevious.focusSelf({ reason: 'invalid' });
 const f2calendarNextDisabled: boolean = f2calendarNext.disabled.get();
 // @ts-expect-error Focus reasons are constrained.
 f2calendarNext.focusSelf({ reason: 'invalid' });
-import * as f2datePicker from '../../brutalist/src/date-picker';
 type f2datePickerRootProps = ProtoAdapterProps<typeof f2datePicker.datePickerRoot>;
 type f2datePickerRootPropsNotAny = Assert<NotAny<f2datePickerRootProps>>;
 declare const f2datePickerRoot: ProtoAdapterExposes<typeof f2datePicker.datePickerRoot>;
@@ -372,7 +384,6 @@ const f2datePickerDisplay: string = f2datePickerValue.displayValue.get();
 const f2datePickerTriggerDisabled: boolean = f2datePickerTrigger.disabled.get();
 // @ts-expect-error Focus reasons are constrained.
 f2datePickerTrigger.focusSelf({ reason: 'invalid' });
-import * as f3calendar from '../../duostrap/src/calendar';
 type f3calendarRootProps = ProtoAdapterProps<typeof f3calendar.calendarRoot>;
 type f3calendarRootPropsNotAny = Assert<NotAny<f3calendarRootProps>>;
 declare const f3calendarRoot: ProtoAdapterExposes<typeof f3calendar.calendarRoot>;
@@ -443,7 +454,6 @@ f3calendarPrevious.focusSelf({ reason: 'invalid' });
 const f3calendarNextDisabled: boolean = f3calendarNext.disabled.get();
 // @ts-expect-error Focus reasons are constrained.
 f3calendarNext.focusSelf({ reason: 'invalid' });
-import * as f3datePicker from '../../duostrap/src/date-picker';
 type f3datePickerRootProps = ProtoAdapterProps<typeof f3datePicker.datePickerRoot>;
 type f3datePickerRootPropsNotAny = Assert<NotAny<f3datePickerRootProps>>;
 declare const f3datePickerRoot: ProtoAdapterExposes<typeof f3datePicker.datePickerRoot>;
@@ -495,7 +505,6 @@ const f3datePickerDisplay: string = f3datePickerValue.displayValue.get();
 const f3datePickerTriggerDisabled: boolean = f3datePickerTrigger.disabled.get();
 // @ts-expect-error Focus reasons are constrained.
 f3datePickerTrigger.focusSelf({ reason: 'invalid' });
-import * as f4calendar from '../../liquid-glass/src/calendar';
 type f4calendarRootProps = ProtoAdapterProps<typeof f4calendar.calendarRoot>;
 type f4calendarRootPropsNotAny = Assert<NotAny<f4calendarRootProps>>;
 declare const f4calendarRoot: ProtoAdapterExposes<typeof f4calendar.calendarRoot>;
@@ -566,7 +575,6 @@ f4calendarPrevious.focusSelf({ reason: 'invalid' });
 const f4calendarNextDisabled: boolean = f4calendarNext.disabled.get();
 // @ts-expect-error Focus reasons are constrained.
 f4calendarNext.focusSelf({ reason: 'invalid' });
-import * as f4datePicker from '../../liquid-glass/src/date-picker';
 type f4datePickerRootProps = ProtoAdapterProps<typeof f4datePicker.datePickerRoot>;
 type f4datePickerRootPropsNotAny = Assert<NotAny<f4datePickerRootProps>>;
 declare const f4datePickerRoot: ProtoAdapterExposes<typeof f4datePicker.datePickerRoot>;
@@ -618,13 +626,6 @@ const f4datePickerDisplay: string = f4datePickerValue.displayValue.get();
 const f4datePickerTriggerDisabled: boolean = f4datePickerTrigger.disabled.get();
 // @ts-expect-error Focus reasons are constrained.
 f4datePickerTrigger.focusSelf({ reason: 'invalid' });
-import { asCalendarRoot, asCalendarDay, asCalendarPrevious } from '../src/calendar';
-import {
-  asDatePickerRoot,
-  asDatePickerDay,
-  asDatePickerContent,
-  asDatePickerValue,
-} from '../src/date-picker';
 declare const hCalendarRoot: ReturnType<typeof asCalendarRoot>;
 declare const hCalendarDay: ReturnType<typeof asCalendarDay>;
 declare const hCalendarPrevious: ReturnType<typeof asCalendarPrevious>;
@@ -850,7 +851,6 @@ const f4calendarLocalizedProps: f4calendarRootProps = {
 const f4calendarWrongDirection: f4calendarRootProps = { direction: 'up' };
 // @ts-expect-error Today accepts a civil-date string, never a host Date object.
 const f4calendarWrongToday: f4calendarRootProps = { today: new Date() };
-import { asCalendarCaption, asCalendarWeekday, asCalendarHeading } from '../src/calendar';
 declare const captionHook: ReturnType<typeof asCalendarCaption>;
 declare const weekdayHook: ReturnType<typeof asCalendarWeekday>;
 declare const headingHook: ReturnType<typeof asCalendarHeading>;

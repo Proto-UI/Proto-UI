@@ -10,6 +10,12 @@ import {
   dataTableHeader,
   dataView,
 } from '../src/data-table';
+import { collectProtoStyleTokens } from '../../../cli/src/services/prototype-style-tokens';
+import {
+  renderProtoStyleTokenCss,
+  renderProtoShadowStyleTokenCss,
+} from '../../../cli/src/services/proto-style-css';
+import path from 'node:path';
 const prototypes = [
   resizableRoot,
   resizablePanel,
@@ -158,12 +164,6 @@ it('updates actual passive Table cells when a sort control is activated', async 
   root.remove();
 });
 
-import { collectProtoStyleTokens } from '../../../cli/src/services/prototype-style-tokens';
-import {
-  renderProtoStyleTokenCss,
-  renderProtoShadowStyleTokenCss,
-} from '../../../cli/src/services/proto-style-css';
-import path from 'node:path';
 it('collects and compiles one continuous panel ratio recipe', async () => {
   const tokens = await collectProtoStyleTokens(
     path.resolve(process.cwd(), 'packages/prototypes/base/src/resizable')

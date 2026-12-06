@@ -2,6 +2,16 @@ import { afterEach, expect, it } from 'vitest';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import { sliderValuesRoot, sliderValuesThumb } from '../src/slider';
 import { fieldRoot } from '../src/field';
+import { createRuntimeSession, type RuntimeHost } from '@proto.ui/runtime';
+import { EXPOSE_EVENT_SINK_CAP } from '@proto.ui/module-expose-event';
+import { EXPOSE_STATE_SET_EXPOSES_CAP } from '@proto.ui/module-expose-state';
+import {
+  ANATOMY_INSTANCE_TOKEN_CAP,
+  ANATOMY_PARENT_CAP,
+  ANATOMY_GET_PROTO_CAP,
+} from '@proto.ui/module-anatomy';
+import { CONTEXT_INSTANCE_TOKEN_CAP, CONTEXT_PARENT_CAP } from '@proto.ui/module-context';
+import { EVENT_ROOT_TARGET_CAP, EVENT_GLOBAL_TARGET_CAP } from '@proto.ui/module-event';
 for (const p of [sliderValuesRoot, sliderValuesThumb, fieldRoot]) AdaptToWebComponent(p);
 const flush = async () => {
   for (let i = 0; i < 40; i++) await Promise.resolve();
@@ -208,16 +218,6 @@ it('feedback-limit failure publishes disabled projections to retained Thumbs', a
 
 // Regression witnesses supplied by the current independent reviewer.
 
-import { createRuntimeSession, type RuntimeHost } from '@proto.ui/runtime';
-import { EXPOSE_EVENT_SINK_CAP } from '@proto.ui/module-expose-event';
-import { EXPOSE_STATE_SET_EXPOSES_CAP } from '@proto.ui/module-expose-state';
-import {
-  ANATOMY_INSTANCE_TOKEN_CAP,
-  ANATOMY_PARENT_CAP,
-  ANATOMY_GET_PROTO_CAP,
-} from '@proto.ui/module-anatomy';
-import { CONTEXT_INSTANCE_TOKEN_CAP, CONTEXT_PARENT_CAP } from '@proto.ui/module-context';
-
 function runtimeFixture(proto: any, raw: Record<string, unknown>) {
   const token = {};
   let exposes: Record<string, any> = {};
@@ -390,7 +390,6 @@ it('terminal disposal before any mounted epoch invalidates retained Root methods
   expect(x.resetValue()).toBe(false);
 });
 
-import { EVENT_ROOT_TARGET_CAP, EVENT_GLOBAL_TARGET_CAP } from '@proto.ui/module-event';
 async function pairedRuntimeFixture(thumbProps: Record<string, unknown> = { index: 0 }) {
   const rootToken = new EventTarget(),
     thumbToken = new EventTarget(),

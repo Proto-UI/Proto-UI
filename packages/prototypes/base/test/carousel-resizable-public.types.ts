@@ -1,9 +1,26 @@
 // Compile-only public consumer controls, checked separately from Calendar.
 import type { ProtoAdapterProps, ProtoAdapterExposes } from '@proto.ui/adapter-base';
+import * as f0resizable from '../../base/src/resizable';
+import * as f0carousel from '../../base/src/carousel';
+import * as f1resizable from '../../shadcn/src/resizable';
+import * as f1carousel from '../../shadcn/src/carousel';
+import * as f2resizable from '../../brutalist/src/resizable';
+import * as f2carousel from '../../brutalist/src/carousel';
+import * as f3resizable from '../../duostrap/src/resizable';
+import * as f3carousel from '../../duostrap/src/carousel';
+import * as f4resizable from '../../liquid-glass/src/resizable';
+import * as f4carousel from '../../liquid-glass/src/carousel';
+import { asResizableRoot, asResizablePanel, asResizableHandle } from '../src/resizable';
+import {
+  asCarouselRoot,
+  asCarouselViewport,
+  asCarouselSlide,
+  asCarouselPrevious,
+} from '../src/carousel';
+import type { ProtoReactEventProps } from '@proto.ui/adapter-react';
 type Assert<T extends true> = T;
 type IsAny<T> = 0 extends 1 & T ? true : false;
 type NotAny<T> = IsAny<T> extends true ? false : true;
-import * as f0resizable from '../../base/src/resizable';
 type f0resizableRootProps = ProtoAdapterProps<typeof f0resizable.resizableRoot>;
 type f0resizableRootPropsNotAny = Assert<NotAny<f0resizableRootProps>>;
 declare const f0resizableRoot: ProtoAdapterExposes<typeof f0resizable.resizableRoot>;
@@ -51,7 +68,6 @@ f0resizableRoot.requestResize('1', 45);
 f0resizableRoot.requestValue('50', 'yes');
 const f0resizablePanelSize: number = f0resizablePanel.size.get();
 const f0resizableHandleFocus: boolean = f0resizableHandle.focusVisible.get();
-import * as f0carousel from '../../base/src/carousel';
 type f0carouselRootProps = ProtoAdapterProps<typeof f0carousel.carouselRoot>;
 type f0carouselRootPropsNotAny = Assert<NotAny<f0carouselRootProps>>;
 declare const f0carouselRoot: ProtoAdapterExposes<typeof f0carousel.carouselRoot>;
@@ -106,7 +122,6 @@ f0carouselPrevious.focusSelf({ reason: 'invalid' });
 const f0carouselNextDisabled: boolean = f0carouselNext.disabled.get();
 // @ts-expect-error Focus reasons are constrained.
 f0carouselNext.focusSelf({ reason: 'invalid' });
-import * as f1resizable from '../../shadcn/src/resizable';
 type f1resizableRootProps = ProtoAdapterProps<typeof f1resizable.resizableRoot>;
 type f1resizableRootPropsNotAny = Assert<NotAny<f1resizableRootProps>>;
 declare const f1resizableRoot: ProtoAdapterExposes<typeof f1resizable.resizableRoot>;
@@ -154,7 +169,6 @@ f1resizableRoot.requestResize('1', 45);
 f1resizableRoot.requestValue('50', 'yes');
 const f1resizablePanelSize: number = f1resizablePanel.size.get();
 const f1resizableHandleFocus: boolean = f1resizableHandle.focusVisible.get();
-import * as f1carousel from '../../shadcn/src/carousel';
 type f1carouselRootProps = ProtoAdapterProps<typeof f1carousel.carouselRoot>;
 type f1carouselRootPropsNotAny = Assert<NotAny<f1carouselRootProps>>;
 declare const f1carouselRoot: ProtoAdapterExposes<typeof f1carousel.carouselRoot>;
@@ -209,7 +223,6 @@ f1carouselPrevious.focusSelf({ reason: 'invalid' });
 const f1carouselNextDisabled: boolean = f1carouselNext.disabled.get();
 // @ts-expect-error Focus reasons are constrained.
 f1carouselNext.focusSelf({ reason: 'invalid' });
-import * as f2resizable from '../../brutalist/src/resizable';
 type f2resizableRootProps = ProtoAdapterProps<typeof f2resizable.resizableRoot>;
 type f2resizableRootPropsNotAny = Assert<NotAny<f2resizableRootProps>>;
 declare const f2resizableRoot: ProtoAdapterExposes<typeof f2resizable.resizableRoot>;
@@ -257,7 +270,6 @@ f2resizableRoot.requestResize('1', 45);
 f2resizableRoot.requestValue('50', 'yes');
 const f2resizablePanelSize: number = f2resizablePanel.size.get();
 const f2resizableHandleFocus: boolean = f2resizableHandle.focusVisible.get();
-import * as f2carousel from '../../brutalist/src/carousel';
 type f2carouselRootProps = ProtoAdapterProps<typeof f2carousel.carouselRoot>;
 type f2carouselRootPropsNotAny = Assert<NotAny<f2carouselRootProps>>;
 declare const f2carouselRoot: ProtoAdapterExposes<typeof f2carousel.carouselRoot>;
@@ -312,7 +324,6 @@ f2carouselPrevious.focusSelf({ reason: 'invalid' });
 const f2carouselNextDisabled: boolean = f2carouselNext.disabled.get();
 // @ts-expect-error Focus reasons are constrained.
 f2carouselNext.focusSelf({ reason: 'invalid' });
-import * as f3resizable from '../../duostrap/src/resizable';
 type f3resizableRootProps = ProtoAdapterProps<typeof f3resizable.resizableRoot>;
 type f3resizableRootPropsNotAny = Assert<NotAny<f3resizableRootProps>>;
 declare const f3resizableRoot: ProtoAdapterExposes<typeof f3resizable.resizableRoot>;
@@ -360,7 +371,6 @@ f3resizableRoot.requestResize('1', 45);
 f3resizableRoot.requestValue('50', 'yes');
 const f3resizablePanelSize: number = f3resizablePanel.size.get();
 const f3resizableHandleFocus: boolean = f3resizableHandle.focusVisible.get();
-import * as f3carousel from '../../duostrap/src/carousel';
 type f3carouselRootProps = ProtoAdapterProps<typeof f3carousel.carouselRoot>;
 type f3carouselRootPropsNotAny = Assert<NotAny<f3carouselRootProps>>;
 declare const f3carouselRoot: ProtoAdapterExposes<typeof f3carousel.carouselRoot>;
@@ -415,7 +425,6 @@ f3carouselPrevious.focusSelf({ reason: 'invalid' });
 const f3carouselNextDisabled: boolean = f3carouselNext.disabled.get();
 // @ts-expect-error Focus reasons are constrained.
 f3carouselNext.focusSelf({ reason: 'invalid' });
-import * as f4resizable from '../../liquid-glass/src/resizable';
 type f4resizableRootProps = ProtoAdapterProps<typeof f4resizable.resizableRoot>;
 type f4resizableRootPropsNotAny = Assert<NotAny<f4resizableRootProps>>;
 declare const f4resizableRoot: ProtoAdapterExposes<typeof f4resizable.resizableRoot>;
@@ -463,7 +472,6 @@ f4resizableRoot.requestResize('1', 45);
 f4resizableRoot.requestValue('50', 'yes');
 const f4resizablePanelSize: number = f4resizablePanel.size.get();
 const f4resizableHandleFocus: boolean = f4resizableHandle.focusVisible.get();
-import * as f4carousel from '../../liquid-glass/src/carousel';
 type f4carouselRootProps = ProtoAdapterProps<typeof f4carousel.carouselRoot>;
 type f4carouselRootPropsNotAny = Assert<NotAny<f4carouselRootProps>>;
 declare const f4carouselRoot: ProtoAdapterExposes<typeof f4carousel.carouselRoot>;
@@ -519,13 +527,6 @@ const f4carouselNextDisabled: boolean = f4carouselNext.disabled.get();
 // @ts-expect-error Focus reasons are constrained.
 f4carouselNext.focusSelf({ reason: 'invalid' });
 
-import { asResizableRoot, asResizablePanel, asResizableHandle } from '../src/resizable';
-import {
-  asCarouselRoot,
-  asCarouselViewport,
-  asCarouselSlide,
-  asCarouselPrevious,
-} from '../src/carousel';
 declare const resizeRoot: ReturnType<typeof asResizableRoot>;
 declare const resizePanel: ReturnType<typeof asResizablePanel>;
 declare const resizeHandle: ReturnType<typeof asResizableHandle>;
@@ -556,7 +557,6 @@ carouselPreviousHook.stateHandles?.disabled.get();
 // @ts-expect-error Slide state is boolean.
 carouselSlideHook.stateHandles?.hidden.set('yes');
 
-import type { ProtoReactEventProps } from '@proto.ui/adapter-react';
 const f0resizeEventProps: ProtoReactEventProps<typeof f0resizable.resizableRoot> = {
   onValueChange(detail) {
     const value: number = detail.value;

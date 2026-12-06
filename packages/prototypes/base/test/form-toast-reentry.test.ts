@@ -3,6 +3,22 @@ import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-comp
 import { formRoot, formField } from '../src/form';
 import { fieldControl } from '../src/field';
 import { toastRoot, toastAction } from '../src/toast';
+import { createRuntimeSession } from '@proto.ui/runtime';
+import {
+  ANATOMY_INSTANCE_TOKEN_CAP,
+  ANATOMY_PARENT_CAP,
+  ANATOMY_GET_PROTO_CAP,
+  ANATOMY_ROOT_TARGET_CAP,
+} from '@proto.ui/module-anatomy';
+import { CONTEXT_INSTANCE_TOKEN_CAP, CONTEXT_PARENT_CAP } from '@proto.ui/module-context';
+import { EVENT_ROOT_TARGET_CAP, EVENT_GLOBAL_TARGET_CAP } from '@proto.ui/module-event';
+import { EXPOSE_EVENT_SINK_CAP } from '@proto.ui/module-expose-event';
+import {
+  AS_TRIGGER_INSTANCE_CAP,
+  AS_TRIGGER_PARENT_CAP,
+  AS_TRIGGER_GET_PROTO_CAP,
+} from '@proto.ui/module-as-trigger';
+import { EXPOSES_RECORD_SINK_CAP } from '@proto.ui/module-expose-state';
 for (const p of [formRoot, formField, fieldControl, toastRoot, toastAction])
   AdaptToWebComponent(p as any);
 const flush = async () => {
@@ -71,23 +87,6 @@ it.each(['action', 'root'])(
     expect(called).toBe(1);
   }
 );
-
-import { createRuntimeSession } from '@proto.ui/runtime';
-import {
-  ANATOMY_INSTANCE_TOKEN_CAP,
-  ANATOMY_PARENT_CAP,
-  ANATOMY_GET_PROTO_CAP,
-  ANATOMY_ROOT_TARGET_CAP,
-} from '@proto.ui/module-anatomy';
-import { CONTEXT_INSTANCE_TOKEN_CAP, CONTEXT_PARENT_CAP } from '@proto.ui/module-context';
-import { EVENT_ROOT_TARGET_CAP, EVENT_GLOBAL_TARGET_CAP } from '@proto.ui/module-event';
-import { EXPOSE_EVENT_SINK_CAP } from '@proto.ui/module-expose-event';
-import {
-  AS_TRIGGER_INSTANCE_CAP,
-  AS_TRIGGER_PARENT_CAP,
-  AS_TRIGGER_GET_PROTO_CAP,
-} from '@proto.ui/module-as-trigger';
-import { EXPOSES_RECORD_SINK_CAP } from '@proto.ui/module-expose-state';
 
 function runtimeHarness() {
   const parents = new Map<any, any>(),

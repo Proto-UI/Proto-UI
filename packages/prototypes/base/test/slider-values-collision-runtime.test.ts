@@ -1,6 +1,16 @@
 import { afterEach, expect, it } from 'vitest';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import { sliderValuesRoot, sliderValuesThumb } from '../src/slider';
+import { createRuntimeSession, type RuntimeHost } from '@proto.ui/runtime';
+import { EXPOSE_EVENT_SINK_CAP } from '@proto.ui/module-expose-event';
+import { EXPOSE_STATE_SET_EXPOSES_CAP } from '@proto.ui/module-expose-state';
+import {
+  ANATOMY_INSTANCE_TOKEN_CAP,
+  ANATOMY_PARENT_CAP,
+  ANATOMY_GET_PROTO_CAP,
+} from '@proto.ui/module-anatomy';
+import { CONTEXT_INSTANCE_TOKEN_CAP, CONTEXT_PARENT_CAP } from '@proto.ui/module-context';
+import { EVENT_ROOT_TARGET_CAP, EVENT_GLOBAL_TARGET_CAP } from '@proto.ui/module-event';
 for (const p of [sliderValuesRoot, sliderValuesThumb]) AdaptToWebComponent(p);
 const flush = async () => {
   for (let i = 0; i < 40; i++) await Promise.resolve();
@@ -245,16 +255,6 @@ it('owner State policy feedback stops before publishing stale swap selection', a
 
 // Real Runtime sessions using the same existing public capability fixture as
 // the owner publication suite. These are lifecycle tests, not pointer hosts.
-import { createRuntimeSession, type RuntimeHost } from '@proto.ui/runtime';
-import { EXPOSE_EVENT_SINK_CAP } from '@proto.ui/module-expose-event';
-import { EXPOSE_STATE_SET_EXPOSES_CAP } from '@proto.ui/module-expose-state';
-import {
-  ANATOMY_INSTANCE_TOKEN_CAP,
-  ANATOMY_PARENT_CAP,
-  ANATOMY_GET_PROTO_CAP,
-} from '@proto.ui/module-anatomy';
-import { CONTEXT_INSTANCE_TOKEN_CAP, CONTEXT_PARENT_CAP } from '@proto.ui/module-context';
-import { EVENT_ROOT_TARGET_CAP, EVENT_GLOBAL_TARGET_CAP } from '@proto.ui/module-event';
 async function runtimeFixture() {
   const rootToken = new EventTarget(),
     tokens = Array.from({ length: 3 }, () => new EventTarget());

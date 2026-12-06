@@ -19,6 +19,7 @@ import {
   AS_TRIGGER_GET_PROTO_CAP,
 } from '@proto.ui/module-as-trigger';
 import { EXPOSES_RECORD_SINK_CAP } from '@proto.ui/module-expose-state';
+import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 
 function runtimeHarness() {
   const parents = new Map<any, any>(),
@@ -199,7 +200,6 @@ for (const [slug, module] of Object.entries({ autocomplete, combobox, command })
   });
 }
 
-import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 for (const module of [autocomplete, combobox])
   for (const p of Object.values(module))
     if (p && typeof p === 'object' && 'setup' in p && 'name' in p) AdaptToWebComponent(p as any);

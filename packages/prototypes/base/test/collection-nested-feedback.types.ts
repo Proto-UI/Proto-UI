@@ -1,5 +1,10 @@
 // Compile-only consumers of real named nested public handles, not equality to unknown.
 import { asCarouselPrevious, asCarouselNext } from '../src/carousel';
+import { asTreeToggle } from '../src/tree';
+import { asMessageScrollerJump } from '../src/message-scroller';
+import { asDataTablePrevious, asDataTableNext } from '../src/data-table';
+import { asDatePickerTrigger, asDatePickerDay } from '../src/date-picker';
+import { asMessageScrollerViewport } from '../src/message-scroller';
 declare const carouselPrevious: ReturnType<typeof asCarouselPrevious>;
 const carouselPreviousDisabled: boolean =
   carouselPrevious.getAsHookHandle!('as-button')!.stateHandles!.disabled.get();
@@ -16,7 +21,6 @@ const carouselNextPressed: boolean =
 // @ts-expect-error A known captured state retains its boolean domain.
 const carouselNextInvalid: number =
   carouselNext.getAsHookHandle!('as-button')!.stateHandles!.focusVisible.get();
-import { asTreeToggle } from '../src/tree';
 declare const treeToggle: ReturnType<typeof asTreeToggle>;
 const treeToggleDisabled: boolean =
   treeToggle.getAsHookHandle!('as-button')!.stateHandles!.disabled.get();
@@ -25,7 +29,6 @@ const treeTogglePressed: boolean =
 // @ts-expect-error A known captured state retains its boolean domain.
 const treeToggleInvalid: number =
   treeToggle.getAsHookHandle!('as-button')!.stateHandles!.focusVisible.get();
-import { asMessageScrollerJump } from '../src/message-scroller';
 declare const messageScrollerJump: ReturnType<typeof asMessageScrollerJump>;
 const messageScrollerJumpDisabled: boolean =
   messageScrollerJump.getAsHookHandle!('as-button')!.stateHandles!.disabled.get();
@@ -34,7 +37,6 @@ const messageScrollerJumpPressed: boolean =
 // @ts-expect-error A known captured state retains its boolean domain.
 const messageScrollerJumpInvalid: number =
   messageScrollerJump.getAsHookHandle!('as-button')!.stateHandles!.focusVisible.get();
-import { asDataTablePrevious, asDataTableNext } from '../src/data-table';
 declare const dataTablePrevious: ReturnType<typeof asDataTablePrevious>;
 const dataTablePreviousDisabled: boolean =
   dataTablePrevious.getAsHookHandle!('as-button')!.stateHandles!.disabled.get();
@@ -51,7 +53,6 @@ const dataTableNextPressed: boolean =
 // @ts-expect-error A known captured state retains its boolean domain.
 const dataTableNextInvalid: number =
   dataTableNext.getAsHookHandle!('as-button')!.stateHandles!.focusVisible.get();
-import { asDatePickerTrigger, asDatePickerDay } from '../src/date-picker';
 declare const datePickerTrigger: ReturnType<typeof asDatePickerTrigger>;
 const datePickerTriggerDisabled: boolean =
   datePickerTrigger.getAsHookHandle!('as-popover-trigger')!.stateHandles!.disabled.get();
@@ -69,7 +70,6 @@ const datePickerDayPressed: boolean =
 const datePickerDayInvalid: number =
   datePickerDay.getAsHookHandle!('as-calendar-day')!.stateHandles!.focusVisible.get();
 
-import { asMessageScrollerViewport } from '../src/message-scroller';
 declare const viewport: ReturnType<typeof asMessageScrollerViewport>;
 const viewportFocus: boolean =
   viewport.getAsHookHandle!('as-scroll-area-viewport')!.stateHandles!.focusVisible.get();

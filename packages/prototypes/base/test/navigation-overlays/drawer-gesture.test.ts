@@ -5,6 +5,12 @@ import * as shadcn from '../../../shadcn/src/drawer';
 import * as brutalist from '../../../brutalist/src/drawer';
 import * as bootstrap from '../../../duostrap/src/drawer';
 import * as liquid from '../../../liquid-glass/src/drawer';
+import path from 'node:path';
+import { collectProtoStyleTokens } from '../../../../cli/src/services/prototype-style-tokens';
+import {
+  renderProtoStyleTokenCss,
+  renderProtoShadowStyleTokenCss,
+} from '../../../../cli/src/services/proto-style-css';
 type DrawerFixtureFamily = Record<
   'drawerRoot' | 'drawerContent' | 'drawerHandle' | 'drawerTitle' | 'drawerClose',
   { readonly name: string }
@@ -337,12 +343,6 @@ describe('Drawer Handle normalized input', () => {
   });
 });
 
-import path from 'node:path';
-import { collectProtoStyleTokens } from '../../../../cli/src/services/prototype-style-tokens';
-import {
-  renderProtoStyleTokenCss,
-  renderProtoShadowStyleTokenCss,
-} from '../../../../cli/src/services/proto-style-css';
 it('keeps extent geometry in the shared layout owner on all four edges', async () => {
   const collected = await collectProtoStyleTokens(
     path.resolve(process.cwd(), 'packages/prototypes/base/src/drawer')
