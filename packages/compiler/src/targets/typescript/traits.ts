@@ -7,6 +7,11 @@ import { claims } from './anatomy.ts';
 import { childSites } from '../view.ts';
 
 export const TRAIT_MODULES = {
+  '@proto.ui/compiler/support/native-controls': [
+    'createTextControl',
+    'createFilePicker',
+    'createImageView',
+  ],
   '@proto.ui/compiler/support/anatomy': ['PartDomain', 'PartParticipant'],
   '@proto.ui/compiler/support/traits': [
     'TriggerRoute',
@@ -17,12 +22,19 @@ export const TRAIT_MODULES = {
   '@proto.ui/compiler/support/control-label': ['InstanceAssociations', 'createLabelParticipant'],
 };
 export const TRIGGER_PARENT = 'puiTriggerParent';
-export type TraitLocal = `part_${string}` | 'focusTarget' | 'triggerRoute' | 'labelParticipant';
+export type TraitLocal =
+  | `part_${string}`
+  | 'nativeControl'
+  | 'focusTarget'
+  | 'triggerRoute'
+  | 'labelParticipant';
 export type TraitAccess = (local: TraitLocal) => ts.Expression;
 export const localTrait: TraitAccess = (local) => id(`$${local}`);
 
 export function needsInputView(body: ComponentBody): boolean {
   return !!(
+    body.nativeControl ||
+    body.tasks.some((task) => task.lifetime === 'view') ||
     body.anatomy ||
     body.connections?.length ||
     body.unmounted?.length ||
@@ -35,6 +47,23 @@ export function needsInputView(body: ComponentBody): boolean {
 export function traitLocals(program: TsProgram): [TraitLocal, ts.Expression][] {
   const traits = program.ir.traits;
   const locals: [TraitLocal, ts.Expression][] = [];
+  const native = program.ir.nativeControl;
+  if (native)
+    locals.push([
+      'nativeControl',
+      call(
+        program.use(
+          {
+            'text-control': 'createTextControl',
+            'image-view': 'createImageView',
+            'file-picker': 'createFilePicker',
+          }[native.kind]
+        ),
+        ...(native.kind !== 'image-view' && program.unit.host.target === 'web-components'
+          ? [f.createTrue()]
+          : [])
+      ),
+    ]);
   for (const c of claims(program))
     locals.push([
       c.slot,
@@ -54,6 +83,19 @@ export function traitLocals(program: TsProgram): [TraitLocal, ts.Expression][] {
     locals.push(['labelParticipant', call(program.use('createLabelParticipant'))]);
   return locals;
 }
+export function nativeControlInputs(program: TsProgram, env: Environment): ts.Expression {
+  const inputs = program.ir.nativeControl!.inputs.map((input) =>
+    f.createPropertyAssignment(key(input.name), invoke(program.functions.get(input.fn)!, [], env))
+  );
+  return f.createObjectLiteralExpression(inputs);
+}
+export function updateNativeControl(
+  program: TsProgram,
+  env: Environment,
+  access: TraitAccess = localTrait
+): ts.Expression {
+  return call(member(access('nativeControl'), 'update'), nativeControlInputs(program, env));
+}
 export function traitProps(program: TsProgram): [string, ts.TypeNode][] {
   const props: [string, ts.TypeNode][] = [];
   if (program.ir.traits?.controlLabel)
@@ -72,17 +114,23 @@ export function hasTriggerChild(program: TsProgram): boolean {
 }
 export function focusSignature(program: TsProgram): ts.PropertySignature[] {
   const focus = program.ir.traits?.focus;
-  return focus?.command
-    ? [
-        atSource(
-          signature(
-            focus.command,
-            f.createFunctionTypeNode(undefined, [focusParameter(program)], valueType('unit'))
-          ),
-          focus.source
-        ),
-      ]
+  const reset = program.ir.nativeControl?.reset;
+  const methods = reset
+    ? [signature(reset, f.createFunctionTypeNode(undefined, [], valueType('unit')))]
     : [];
+  return methods.concat(
+    focus?.command
+      ? [
+          atSource(
+            signature(
+              focus.command,
+              f.createFunctionTypeNode(undefined, [focusParameter(program)], valueType('unit'))
+            ),
+            focus.source
+          ),
+        ]
+      : []
+  );
 }
 function focusParameter(program: TsProgram) {
   return f.createParameterDeclaration(
@@ -98,27 +146,46 @@ export function focusMethod(
   access: TraitAccess = localTrait
 ): ts.MethodDeclaration[] {
   const name = program.ir.traits?.focus?.command;
-  return name
+  const reset = program.ir.nativeControl?.reset;
+  const methods = reset
     ? [
         f.createMethodDeclaration(
           undefined,
           undefined,
-          key(name),
+          key(reset),
           undefined,
           undefined,
-          [focusParameter(program)],
+          [],
           valueType('unit'),
-          f.createBlock(
-            [
-              f.createExpressionStatement(
-                call(member(access('focusTarget'), 'focusSelf'), id('options'))
-              ),
-            ],
-            true
-          )
+          f.createBlock([
+            f.createExpressionStatement(call(member(access('nativeControl'), 'reset'))),
+          ])
         ),
       ]
     : [];
+  return methods.concat(
+    name
+      ? [
+          f.createMethodDeclaration(
+            undefined,
+            undefined,
+            key(name),
+            undefined,
+            undefined,
+            [focusParameter(program)],
+            valueType('unit'),
+            f.createBlock(
+              [
+                f.createExpressionStatement(
+                  call(member(access('focusTarget'), 'focusSelf'), id('options'))
+                ),
+              ],
+              true
+            )
+          ),
+        ]
+      : []
+  );
 }
 
 /** 每条规则直接生成条件表达式。只在根元素上合并本轮活跃的 token。 */

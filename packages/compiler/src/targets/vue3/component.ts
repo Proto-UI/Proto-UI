@@ -1,3 +1,5 @@
+import { updateNativeControl } from '../typescript/traits.ts';
+import { nativeTag } from '../component-ir.ts';
 import { hasSlot } from '../view.ts';
 import { geometryAttributes, geometryChoice } from '../typescript/geometry.ts';
 import {
@@ -87,6 +89,7 @@ const HOST: TsHost = {
       'onBeforeUnmount',
       'onDeactivated',
       'onMounted',
+      'watchEffect',
       'provide',
       'shallowRef',
       'watch',
@@ -134,6 +137,7 @@ const HOST: TsHost = {
       'readText',
       'readEnum',
       'readTokens',
+      'readTextList',
       'readUnit',
       'sameTokens',
     ],
@@ -550,7 +554,7 @@ function view(plan: VuePlan, element: ElementView, environment: Environment): ts
   });
   const node = call(
     program.use('h'),
-    str(element.tag),
+    str(element.tag === 'native-control' ? nativeTag(program.ir.nativeControl!) : element.tag),
     attributes.length ? object(attributes) : f.createNull(),
     f.createArrayLiteralExpression(children)
   );
@@ -856,6 +860,22 @@ function component(plan: VuePlan): ts.Statement[] {
     setup.push(f.createExpressionStatement(call(id('$expose'), id('$handle'))));
   }
   setup.push(...watchInputs(program, segmentHost(plan), id('$owner'), id('$props'), true));
+  if (ir.nativeControl)
+    setup.push(
+      f.createExpressionStatement(
+        call(
+          program.use('watchEffect'),
+          arrow(
+            [],
+            block([
+              ...(inputs ? [constDecl('$inputs', call(id('$published')))] : []),
+              f.createExpressionStatement(updateNativeControl(program, environment)),
+            ])
+          ),
+          object([property('flush', str('post'))])
+        )
+      )
+    );
   if (needsInputView(ir)) {
     const root = id('$inputRoot');
     const local = ir.unmounted?.length || ir.traits?.focus ? '$endView' : names.take('bindInputs');

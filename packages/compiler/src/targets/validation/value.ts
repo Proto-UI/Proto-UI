@@ -14,6 +14,7 @@ import type { References } from './graph.ts';
 import {
   id,
   list,
+  location,
   literalFields,
   literalType,
   resolve,
@@ -47,6 +48,7 @@ export interface Uses {
 
 const valueFields = {
   ...literalFields,
+  'clock-now': ['kind', 'source'],
   'part-read': ['kind', 'edge', 'args'],
   prop: ['kind', 'id'],
   state: ['kind', 'id'],
@@ -119,8 +121,15 @@ export function expressions(
     return target;
   }
 
-  function typeOf(value: Value, source: SourceSpan): ValueType {
+  function typeOf(value: Value, source: SourceSpan, sampleClock = false): ValueType {
     variant(value, 'value', source, valueFields, bindings);
+    if (value.kind === 'clock-now' && !sampleClock)
+      reject(
+        'illegal-effect',
+        location(value, 'clock observation', source),
+        'Bind each clock sample to a segment local before using it.',
+        bindings
+      );
     if (active.has(value)) {
       reject(
         'ir-shape',
@@ -185,6 +194,12 @@ export function expressions(
   }
   function valueType(value: Value, source: SourceSpan): ValueType {
     switch (value.kind) {
+      case 'clock-now': {
+        const at = location(value, 'clock observation', source);
+        if (fn.phase !== 'action' && fn.phase !== 'task')
+          reject('illegal-effect', at, 'The clock requires an action or task segment.', bindings);
+        return 'number';
+      }
       case 'part-read':
         return partEdge(value.edge, value.args, false, source);
       case 'bool':

@@ -109,6 +109,8 @@ export function emitFlutter(authored: ComponentIR, options: EmitFlutterOptions =
   const allBodies: readonly ComponentBody[] = [unit, ...unit.components];
 
   for (const ir of allBodies) {
+    if (ir.nativeControl)
+      refuse(ir, `it declares a ${ir.nativeControl.kind}`, ir.nativeControl.source);
     if (ir.connections?.length) {
       refuse(ir, 'it connects pointer events', ir.connections[0]!.source);
     }

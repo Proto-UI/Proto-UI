@@ -103,10 +103,27 @@ export class OwnedTaskGroup<View, Result> {
   #serial: symbol | undefined;
   #advancing = false;
   #disposed = false;
+  #view: AbortSignal | undefined;
+  readonly #viewOwned: boolean;
+  readonly #endView = () => {
+    this.#view = undefined;
+    this.#stopAll(ownerEnded);
+  };
 
-  constructor(policy: TaskPolicy, dispatch: DispatchTaskSegment<View>) {
+  constructor(policy: TaskPolicy, dispatch: DispatchTaskSegment<View>, viewOwned = false) {
+    this.#viewOwned = viewOwned;
     this.#policy = policy;
     this.#dispatch = dispatch;
+  }
+
+  bindView(signal: AbortSignal): void {
+    if (this.#disposed || !this.#viewOwned || this.#view === signal) return;
+    const previous = this.#view;
+    previous?.removeEventListener('abort', this.#endView);
+    this.#view = signal.aborted ? undefined : signal;
+    this.#view?.addEventListener('abort', this.#endView, { once: true });
+    // 旧任务的 abort 回调可以同步结束新视图。
+    if (previous) this.#stopAll(ownerEnded);
   }
 
   /** A discarded action creates no invocation and never calls issued. */
@@ -132,11 +149,12 @@ export class OwnedTaskGroup<View, Result> {
 
   dispose(): void {
     this.#disposed = true;
-    this.#stopAll(ownerEnded);
+    this.#view?.removeEventListener('abort', this.#endView);
+    this.#endView();
   }
 
   #admit(first: TaskSegment<View, Result>, issued?: (task: TaskInvocation<Result>) => void): void {
-    if (this.#disposed) {
+    if (this.#disposed || (this.#viewOwned && !this.#view)) {
       if (issued) issued({ id: Symbol(), completion: Promise.resolve(ownerEnded) });
       return;
     }
@@ -292,4 +310,36 @@ export class OwnedTaskGroup<View, Result> {
     // Revoke every queued and running invocation before any abort listener can reenter.
     if (controllers) for (const controller of controllers) controller.abort(outcome);
   }
+}
+
+/** 每个等待由已有任务的 AbortSignal 持有。分段计时避免宿主对大延时的整数溢出。 */
+export function ownedDelay(milliseconds: number, signal: AbortSignal) {
+  type Outcome =
+    | { readonly kind: 'ok'; readonly value: number }
+    | { readonly kind: 'err'; readonly error: 'invalid-duration' };
+  if (!Number.isFinite(milliseconds) || milliseconds < 0)
+    return { kind: 'err', error: 'invalid-duration' } as const;
+  return new Promise<Outcome>((resolve, reject) => {
+    if (signal.aborted) {
+      reject(signal.reason);
+      return;
+    }
+    const start = performance.now();
+    let timer: ReturnType<typeof setTimeout>;
+    function cancel() {
+      clearTimeout(timer);
+      reject(signal.reason);
+    }
+    function wake() {
+      const now = performance.now();
+      const remaining = milliseconds - (now - start);
+      if (remaining > 0) timer = setTimeout(wake, Math.min(Math.ceil(remaining), 0x7fffffff));
+      else {
+        signal.removeEventListener('abort', cancel);
+        resolve({ kind: 'ok', value: now });
+      }
+    }
+    signal.addEventListener('abort', cancel, { once: true });
+    timer = setTimeout(wake, Math.min(Math.ceil(milliseconds), 0x7fffffff));
+  });
 }

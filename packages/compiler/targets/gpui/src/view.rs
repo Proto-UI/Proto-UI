@@ -70,6 +70,7 @@ impl Tree<'_, '_, '_> {
             elements.push(if matches!(child, View::Child { .. }) { quote!(node = node.children(#element);) } else { quote!(node = node.child(#element);) });
         }
         let (tag_name, mut base) = match tag {
+            Tag::NativeControl => unreachable!("checked native control lowering"),
             Tag::Div => ("div", quote!(::gpui::div())),
             Tag::Span => ("span", quote!(::gpui::div().flex().flex_row())),
             Tag::I => ("i", quote!(::gpui::div().flex().flex_row())),

@@ -67,6 +67,7 @@ const modules = {
     'readText',
     'readEnum',
     'readTokens',
+    'readTextList',
     'readUnit',
     'sameTokens',
     'sendSignal',

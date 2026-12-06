@@ -95,6 +95,8 @@ export function valuePrinter(program: TsProgram, environment: Environment, local
         return program.binding(expr.id).type;
       case 'local':
         return locals.type(expr.id);
+      case 'clock-now':
+        return 'number';
       case 'part-read':
         return edgeOf(program, expr.edge).result;
       case 'call':
@@ -180,6 +182,8 @@ export function valuePrinter(program: TsProgram, environment: Environment, local
         if (ts.isBinaryExpression(right)) right = f.createParenthesizedExpression(right);
         return f.createBinaryExpression(left, binaryOperators[expr.op], right);
       }
+      case 'clock-now':
+        return atSource(call(member(member(id('globalThis'), 'performance'), 'now')), expr.source);
       case 'part-read':
         return partRead(program, edgeOf(program, expr.edge), expr.args.map(value), environment);
       case 'call':

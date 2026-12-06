@@ -1,0 +1,174 @@
+import {
+  asFocusable,
+  definePrototype,
+  delay as waitFor,
+  type FileSelectionFacts,
+  type ImageStatus,
+  type TextEditFacts,
+} from '@proto.ui/core/authoring';
+
+function editor(lineMode: 'single' | 'multiline') {
+  return definePrototype({
+    name: 'editor',
+    setup(def) {
+      const props = def.props.define({
+        value: { type: 'string', optional: true, controlMode: 'dynamic' },
+        defaultValue: { type: 'string', default: 'initial' },
+        disabled: { type: 'boolean', default: false },
+        readOnly: { type: 'boolean', default: false },
+        placeholder: { type: 'string', default: '' },
+        maxLength: { type: 'number', default: 64 },
+        fieldName: { type: 'string', default: '' },
+      });
+      const suffix = def.state.define<string>('suffix', { initialize: () => '' });
+      const name = def.derive('name', (read) => read.get(props.fieldName) + read.get(suffix));
+      def.expose.action(
+        'rename',
+        def.action<[string], void>('rename', (run, next) => run.set(suffix, next))
+      );
+      const edits = def.expose.event<TextEditFacts>('edited');
+      const publish = def.action<[TextEditFacts], void>('publish', (run, facts) =>
+        run.emit(edits, facts)
+      );
+      const focus = asFocusable();
+      focus.configure({ disabled: props.disabled });
+      def.expose.method('focusSelf', focus.focusSelf);
+      def.native.textControl({
+        lineMode,
+        value: props.value,
+        defaultValue: props.defaultValue,
+        disabled: props.disabled,
+        readOnly: props.readOnly,
+        placeholder: props.placeholder,
+        maxLength: props.maxLength,
+        name,
+        onEdit: publish,
+      });
+      return (renderer) => renderer.nativeControl();
+    },
+  });
+}
+export const Single = editor('single');
+export const Multi = editor('multiline');
+
+export const Picture = definePrototype({
+  name: 'picture',
+  setup(def) {
+    const props = def.props.define({
+      uri: { type: 'string', default: '' },
+      description: { type: 'string', default: '' },
+      decorative: { type: 'boolean', default: false },
+      fit: { type: 'enum', options: ['contain', 'cover', 'fill'], default: 'contain' },
+    });
+    const changes = def.expose.event<ImageStatus>('status');
+    const observe = def.action<[ImageStatus], void>('observe', (run, status) =>
+      run.emit(changes, status)
+    );
+    def.native.imageView({
+      src: props.uri,
+      alt: props.description,
+      decorative: props.decorative,
+      fit: props.fit,
+      onStatus: observe,
+    });
+    return (view) => view.nativeControl();
+  },
+});
+
+export const Picker = definePrototype({
+  name: 'picker',
+  setup(def) {
+    const props = def.props.define({
+      accept: { type: 'string', default: '' },
+      multiple: { type: 'boolean', default: false },
+      disabled: { type: 'boolean', default: false },
+    });
+    const changes = def.expose.event<FileSelectionFacts>('selected');
+    const observe = def.action<[FileSelectionFacts], void>('observe', (run, facts) =>
+      run.emit(changes, facts)
+    );
+    const picker = def.native.filePicker({
+      accept: props.accept,
+      multiple: props.multiple,
+      disabled: props.disabled,
+      onSelection: observe,
+    });
+    def.expose.method('resetSelection', picker.reset);
+    return (view) => view.nativeControl();
+  },
+});
+
+export const Countdown = definePrototype({
+  name: 'countdown',
+  setup(def) {
+    const remaining = def.state.define<number>('remaining', { initialize: () => 0 });
+    const deadline = def.state.define<number>('deadline', { initialize: () => 0 });
+    const fired = def.state.define<number>('fired', { initialize: () => 0 });
+    const status = def.state.define<string>('status', { initialize: () => 'idle' });
+    const finished = def.expose.event<number>('elapsed');
+    def.observe(
+      fired,
+      def.action('report', (run) => run.emit(finished, run.get(fired)))
+    );
+    const timer = def.task<[number], void>(
+      'timer',
+      { policy: 'latest' },
+      async (task, duration) => {
+        task.set(deadline, task.now() + duration);
+        task.set(status, 'waiting');
+        const result = await task.await(waitFor, duration);
+        if (result.kind === 'err') {
+          task.set<string>(status, result.error);
+          return;
+        }
+        task.set(fired, result.value);
+        task.set(status, 'finished');
+      }
+    );
+    def.expose.action(
+      'start',
+      def.action<[number], void>('start', (run, duration) => {
+        run.start(timer, duration);
+      })
+    );
+    def.expose.action(
+      'pause',
+      def.action('pause', (run) => {
+        run.set(remaining, run.get(deadline) - run.now());
+        run.cancel(timer);
+        run.set(status, 'paused');
+      })
+    );
+    def.expose.action(
+      'resume',
+      def.action('resume', (run) => {
+        run.start(timer, run.get(remaining));
+      })
+    );
+    def.expose.action(
+      'stop',
+      def.action('stop', (run) => {
+        run.cancel(timer);
+        run.set(status, 'stopped');
+      })
+    );
+    def.expose.state('remaining', remaining);
+    def.expose.state('fired', fired);
+    def.expose.state('status', status);
+    return (view) => view.el('span', {}, [view.get(status)]);
+  },
+});
+
+export default definePrototype({
+  name: 'controls',
+  setup() {
+    return (view) =>
+      view.el('div', {}, [
+        view.child(Single, { key: 'single', props: {} }),
+        view.child(Multi, { key: 'multi', props: {} }),
+        view.child(Picture, { key: 'picture', props: {} }),
+        view.child(Picker, { key: 'picker', props: {} }),
+        view.child(Countdown, { key: 'countdown', props: {} }),
+      ]);
+  },
+});

@@ -1,3 +1,5 @@
+import { nativeControlInputs } from '../typescript/traits.ts';
+import { nativeTag } from '../component-ir.ts';
 import { geometryAttributes, geometryChoice } from '../typescript/geometry.ts';
 import {
   TRAIT_MODULES,
@@ -114,6 +116,7 @@ const HOST: TsHost = {
       'readText',
       'readEnum',
       'readTokens',
+      'readTextList',
       'readUnit',
       'sameTokens',
     ],
@@ -517,7 +520,12 @@ function view(plan: OptionsPlan, element: ElementView, environment: Environment)
     );
   });
   return atViewSource(
-    call(id('h'), str(element.tag), object(data), f.createArrayLiteralExpression(children)),
+    call(
+      id('h'),
+      str(element.tag === 'native-control' ? nativeTag(program.ir.nativeControl!) : element.tag),
+      object(data),
+      f.createArrayLiteralExpression(children)
+    ),
     element.source
   );
 }
@@ -817,6 +825,25 @@ function component(plan: OptionsPlan): ts.Statement[] {
     );
     created.unshift(statement(f.createAssignment(member(self(), plan.tasks), groups)));
   }
+  if (ir.nativeControl) {
+    const read = arrow(
+      [],
+      block([
+        ...(snapshot ? [constDecl('$inputs', leaseRead(plan))] : []),
+        f.createReturnStatement(nativeControlInputs(program, environment)),
+      ])
+    );
+    created.push(
+      statement(
+        call(
+          member(self(), '$watch'),
+          read,
+          member(access('nativeControl'), 'update'),
+          object([property('immediate', f.createTrue())])
+        )
+      )
+    );
+  }
   if (ir.traits?.controlLabel) {
     const input = member(self(), 'instanceAssociations');
     const update = call(member(access('labelParticipant'), 'update'), input);
@@ -872,7 +899,8 @@ function component(plan: OptionsPlan): ts.Statement[] {
                 (fn, args) => call(member(self(), plan.members.get(fn)!), ...args),
                 leaseRead(plan),
                 undefined,
-                access
+                access,
+                f.createNonNullExpression(member(self(), plan.tasks))
               )
             )
           ),

@@ -100,6 +100,7 @@ export async function emitGpui(
   const registrations: string[] = [];
   const registered = new Set<string>();
   for (const { extern, source, callPath } of reached) {
+    if (extern.intrinsic === 'delay') continue;
     const binding = requireExternBinding(extern, 'gpui', options.bindings, source, callPath);
     if (binding.path.includes('\0') || extern.name.includes('\0')) {
       throw new ComponentIRDiagnostic(

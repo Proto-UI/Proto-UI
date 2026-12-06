@@ -1,0 +1,44 @@
+import { Single, Multi, Picture, Picker, Countdown } from './Controls';
+import {
+  app,
+  initial,
+  editor,
+  image,
+  file,
+  edited,
+  status,
+  selected,
+  elapsed,
+  mounted,
+  type Inputs,
+} from './native-controls';
+customElements.define('trace-single', Single);
+customElements.define('trace-multi', Multi);
+customElements.define('trace-picture', Picture);
+customElements.define('trace-picker', Picker);
+customElements.define('trace-timer', Countdown);
+const single = new Single(),
+  multi = new Multi(),
+  picture = new Picture(),
+  picker = new Picker(),
+  timer = new Countdown();
+single.addEventListener('edited', (e) => edited(e.detail));
+multi.addEventListener('edited', (e) => edited(e.detail));
+timer.addEventListener('elapsed', (e) => elapsed(e.detail));
+picture.addEventListener('status', (e) => status(e.detail));
+picker.addEventListener('selected', (e) => selected(e.detail));
+function update(p: Inputs) {
+  for (const el of [single, multi]) Object.assign(el, editor(p));
+  Object.assign(picture, image(p));
+  Object.assign(picker, file(p));
+}
+update(initial);
+app.append(single, multi, picture, picker, timer);
+mounted(
+  () => single.focusSelf(),
+  (s) => single.rename(s),
+  () => picker.resetSelection(),
+  () => timer,
+  update,
+  () => app.replaceChildren()
+);

@@ -69,6 +69,8 @@ export function childSites(view: RootView): ChildView[] {
 
 export function componentViewBindings(body: ComponentBody): ViewBinding[] {
   const bindings = viewBindings(body.view);
+  for (const input of body.nativeControl?.inputs ?? [])
+    bindings.push({ role: 'attribute', fn: input.fn, source: input.source });
   const { focus, accessible } = body.traits ?? {};
   if (focus?.disabled) bindings.push({ role: 'trait', fn: focus.disabled, source: focus.source });
   if (accessible)

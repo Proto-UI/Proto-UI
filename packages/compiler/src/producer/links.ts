@@ -1,4 +1,5 @@
 import ts from 'typescript';
+import { timerTasks } from '../targets/component-ir.ts';
 import { PROTO_TARGETS, type ProtoTarget } from '../frontend/types.ts';
 import type {
   Binding,
@@ -195,7 +196,7 @@ export function lowerSourceUnit(
   const modules = source.modules;
   const families = new Map<Allocation, AnatomyFamilyIR>();
   const keys = new Map<ts.CallExpression, ContextKeyIR>();
-  const externs = new Map<ts.CallExpression, ExternIR>();
+  const externs = new Map<ts.Node, ExternIR>();
   const ids = new Map<Allocation, string>();
   const components: ComponentBody[] = [];
   const exports = new Map<string, Allocation>();
@@ -220,7 +221,16 @@ export function lowerSourceUnit(
     const id = source.binding(site.call, role, name, 'unit').id;
     // Back edges retain their authored ChildView spans. The shared receiver diagnoses the whole path.
     ids.set(site, id);
-    return lowerComponentBody(source, site, name, id, links);
+    const body = lowerComponentBody(source, site, name, id, links);
+    const timers = new Set(timerTasks(body, [...externs.values()]));
+    return timers.size
+      ? {
+          ...body,
+          tasks: body.tasks.map((task) =>
+            timers.has(task.fn) ? { ...task, lifetime: 'view' } : task
+          ),
+        }
+      : body;
   }
 
   const links: SourceLinks = {
@@ -270,6 +280,26 @@ export function lowerSourceUnit(
       return key;
     },
     resolveExtern(node, origin) {
+      if (source.intrinsic(node, 'delay')) {
+        const site = source.checker.getTypeAtLocation(node).getSymbol()?.declarations?.[0] ?? node;
+        const previous = externs.get(site);
+        if (previous) return previous;
+        const handle = source.checker.getTypeAtLocation(node) as ts.TypeReference;
+        const outcome = source.checker.getTypeArguments(handle)[1]!;
+        const binding = source.binding(node, 'timer', 'delay', source.data.type(node, outcome));
+        const declaration: ExternIR = {
+          binding,
+          intrinsic: 'delay',
+          name: 'delay',
+          params: [source.binding(node, 'timer-duration', 'milliseconds', 'number')],
+          effect: 'after-state-commit',
+          lifetime: 'task',
+          async: true,
+          targets: PROTO_TARGETS,
+        };
+        externs.set(site, declaration);
+        return declaration;
+      }
       const site = modules.allocation(node, 'declareExtern', origin).call;
       const previous = externs.get(site);
       if (previous) return previous;
