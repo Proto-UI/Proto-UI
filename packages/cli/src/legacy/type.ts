@@ -1,17 +1,3 @@
-export const ADAPTER_PACKAGES = {
-  vue: '@proto.ui/adapter-vue',
-  react: '@proto.ui/adapter-react',
-  'web-component': '@proto.ui/adapter-web-component',
-  wc: '@proto.ui/adapter-web-component',
-};
-
-export const PROTOTYPE_PACKAGES = {
-  shadcn: '@proto.ui/prototypes-shadcn',
-  brutalist: '@proto.ui/prototypes-brutalist',
-};
-
-export const CLI_PACKAGE = '@proto.ui/cli';
-
 export const DEFAULT_THEME_NAME = 'shadcn';
 export const DEFAULT_THEME_IMPORT = './shadcn-theme.css';
 export const DEFAULT_TOKENS_IMPORT = './proto-ui-tokens.generated.css';
