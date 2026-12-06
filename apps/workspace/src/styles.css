@@ -720,8 +720,6 @@ h1 {
 
 .kind-badge,
 .status-badge,
-.required-badge,
-.optional-badge,
 .primary-badge,
 .supporting-badge {
   border-radius: 999px;
@@ -764,19 +762,9 @@ h1 {
   color: #596260;
 }
 
-.required-badge {
-  background: #eef4f0;
-  color: #2d624a;
-}
-
 .primary-badge {
   background: #dff3e8;
   color: #1e6945;
-}
-
-.optional-badge {
-  background: #f0f2f1;
-  color: #66736d;
 }
 
 .supporting-badge {
@@ -1011,10 +999,6 @@ h1 {
   text-anchor: middle;
 }
 
-.graph-node:not(.active) {
-  opacity: 0.35;
-}
-
 .graph-node.active circle {
   fill: #eef6f1;
   stroke: #2b6d4f;
@@ -1137,8 +1121,7 @@ h1 {
   font-weight: 800;
 }
 
-.issue-row .issue-context,
-.issue-row .blocked-items {
+.issue-row .issue-context {
   margin-top: 6px;
   color: #7e5f35;
 }
