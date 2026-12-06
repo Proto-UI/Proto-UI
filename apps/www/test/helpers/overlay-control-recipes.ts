@@ -5,7 +5,7 @@ import type {
   DemoNode,
   DemoSetupContext,
   DemoSpec,
-} from '@/components/PrototypePreviewer/demo-types';
+} from '../../src/components/PrototypePreviewer/demo-types';
 
 type Family = 'duostrap' | 'liquid-glass';
 type ProtoNode = Extract<DemoNode, { kind: 'proto' }>;
