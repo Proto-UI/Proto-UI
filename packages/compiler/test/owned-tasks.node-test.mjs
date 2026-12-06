@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { setImmediate as nextTurn } from 'node:timers/promises';
-import { OwnedTaskGroup } from '@proto.ui/compiler/support/owned-tasks';
+import { OwnedTaskGroup, ownedDelay } from '@proto.ui/compiler/support/owned-tasks';
 import {
   ActionFailure,
   DisposedInstanceError,
@@ -476,4 +476,73 @@ test('a synchronous extern failure releases work acquired during issue and prese
   assert.equal(owner.snapshot()[0], 8);
   group.dispose();
   assert.equal(aborts.length, 1);
+});
+
+test('视图代次撤回正在等待的计时任务，迟到完成不能向重挂后的所有者写入', async () => {
+  const owner = createOwner(),
+    group = new OwnedTaskGroup('latest', owner.dispatch, true);
+  const first = new AbortController();
+  group.bindView(first.signal);
+  const late = Promise.withResolvers();
+  const unloading = start(owner, group, (_view, task) =>
+    task.await(
+      () => late.promise,
+      (view, task, value) => {
+        view.count = value;
+        return task.complete(value);
+      }
+    )
+  );
+  first.abort();
+  const second = new AbortController();
+  group.bindView(second.signal);
+  assert.deepEqual(await unloading.completion, { status: 'owner-ended' });
+  const schedule = (ms) =>
+    start(owner, group, (_view, task) =>
+      task.await(
+        (signal) => ownedDelay(ms, signal),
+        (_current, task, result) => task.complete(result)
+      )
+    );
+  const old = schedule(1e12),
+    replaced = schedule(1e12);
+  assert.deepEqual(await old.completion, { status: 'superseded' });
+  owner.action((view) => group.cancel(view.afterCommit));
+  assert.deepEqual(await replaced.completion, { status: 'cancelled' });
+  for (const invalid of [NaN, Infinity, -1])
+    assert.deepEqual(await schedule(invalid).completion, {
+      status: 'completed',
+      value: { kind: 'err', error: 'invalid-duration' },
+    });
+  const startTime = performance.now(),
+    done = await schedule(0).completion;
+  assert.equal(done.status, 'completed');
+  assert.equal(done.value.kind, 'ok');
+  assert.ok(done.value.value >= startTime);
+  late.resolve(100);
+  await nextTurn();
+  assert.equal(owner.snapshot()[0], 1);
+  second.abort();
+  assert.deepEqual(await schedule(0).completion, { status: 'owner-ended' });
+});
+
+test('替换视图时，旧任务的取消回调也能同步结束新视图', async () => {
+  const owner = createOwner();
+  const group = new OwnedTaskGroup('latest', owner.dispatch, true);
+  const first = new AbortController();
+  const second = new AbortController();
+  group.bindView(first.signal);
+  const old = start(owner, group, (_view, task) =>
+    task.await(
+      (signal) => {
+        signal.addEventListener('abort', () => second.abort(), { once: true });
+        return new Promise(() => {});
+      },
+      () => assert.fail('旧任务不应恢复')
+    )
+  );
+  group.bindView(second.signal);
+  assert.deepEqual(await old.completion, { status: 'owner-ended' });
+  const next = start(owner, group, () => assert.fail('已结束的视图不应启动任务'));
+  assert.deepEqual(await next.completion, { status: 'owner-ended' });
 });

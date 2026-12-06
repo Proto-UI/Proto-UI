@@ -248,6 +248,7 @@ export interface StateDefinition {
 }
 
 export interface ActionContext extends ReadContext {
+  now(): number;
   readonly anatomy: { readonly order: AnatomyOrder };
   set<Value>(state: StateHandle<Value>, value: Value): void;
   emit<Payload>(event: EventHandle<Payload>, payload: Payload): void;
@@ -259,11 +260,68 @@ export interface ActionContext extends ReadContext {
 }
 
 export interface TaskContext extends ReadContext {
+  now(): number;
   readonly set: ActionContext['set'];
   await<Args extends readonly unknown[], Outcome>(
     command: TaskExtern<Args, Outcome>,
     ...args: Args
   ): Promise<Outcome>;
+}
+
+/** 延时结束时返回单调时钟读数。取消由拥有该等待的任务处理。 */
+export declare const delay: TaskExtern<[milliseconds: number], Result<number, 'invalid-duration'>>;
+
+export interface TextSelectionFacts {
+  readonly start: number;
+  readonly end: number;
+  readonly direction: 'forward' | 'backward' | 'none';
+}
+export interface TextEditFacts {
+  readonly type:
+    | 'input'
+    | 'change'
+    | 'compositionStart'
+    | 'compositionUpdate'
+    | 'compositionEnd'
+    | 'selectionChange';
+  readonly value: string;
+  readonly composing: boolean;
+  readonly data: Option<string>;
+  readonly inputType: Option<string>;
+  readonly selection: Option<TextSelectionFacts>;
+}
+export interface FileSelectionFacts {
+  readonly count: number;
+  readonly names: readonly string[];
+  readonly totalBytes: number;
+}
+export type ImageStatus = 'idle' | 'loading' | 'loaded' | 'error';
+type NativeInput<T> = T | ReadHandle<T>;
+export interface NativeDefinition {
+  textControl(options: {
+    readonly lineMode: 'single' | 'multiline';
+    readonly value?: PropHandle<Presence<string>>;
+    readonly defaultValue?: NativeInput<string>;
+    readonly disabled?: NativeInput<boolean>;
+    readonly readOnly?: NativeInput<boolean>;
+    readonly placeholder?: NativeInput<string>;
+    readonly maxLength?: NativeInput<number>;
+    readonly name?: NativeInput<string>;
+    readonly onEdit?: ActionHandle<[TextEditFacts], void>;
+  }): void;
+  imageView(options: {
+    readonly src: NativeInput<string>;
+    readonly alt?: NativeInput<string>;
+    readonly decorative?: NativeInput<boolean>;
+    readonly fit?: NativeInput<'contain' | 'cover' | 'fill'>;
+    readonly onStatus?: ActionHandle<[ImageStatus], void>;
+  }): void;
+  filePicker(options: {
+    readonly accept?: NativeInput<string>;
+    readonly multiple?: NativeInput<boolean>;
+    readonly disabled?: NativeInput<boolean>;
+    readonly onSelection?: ActionHandle<[FileSelectionFacts], void>;
+  }): { readonly reset: Identity<'file-reset'> };
 }
 
 export interface FocusRequestOptions {
@@ -300,7 +358,7 @@ export declare function defineAsHook<Result>(declaration: {
 }): AsHook<Result>;
 
 export interface ExposeDefinition {
-  method(publicName: string, command: Identity<'focus-command'>): void;
+  method(publicName: string, command: Identity<'focus-command' | 'file-reset'>): void;
   state<Value>(publicName: string, handle: ReadHandle<Value>): void;
   action<Args extends readonly unknown[], Outcome>(
     publicName: string,
@@ -376,6 +434,7 @@ export interface ContextDefinition {
 }
 
 export interface Definition {
+  readonly native: NativeDefinition;
   readonly anatomy: AnatomyDefinition;
   readonly props: PropsDefinition;
   readonly state: StateDefinition;
@@ -455,6 +514,7 @@ export interface SvgFactories {
 }
 
 export interface Renderer extends ReadContext {
+  nativeControl(): TemplateNode;
   readonly svg: SvgFactories;
   slot(): TemplateNode;
   el(

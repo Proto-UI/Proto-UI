@@ -1,3 +1,5 @@
+import { updateNativeControl } from '../typescript/traits.ts';
+import { nativeTag } from '../component-ir.ts';
 import { geometryChoice } from '../typescript/geometry.ts';
 import { svgAttributeName } from '../svg.ts';
 import {
@@ -168,6 +170,7 @@ function elementHost(): TsHost {
         'readText',
         'readEnum',
         'readTokens',
+        'readTextList',
         'readUnit',
         'sameTokens',
       ],
@@ -272,20 +275,26 @@ function planElement(
       );
     }
   }
-  const command = ir.traits?.focus?.command;
-  if (
-    command &&
-    (members.has(command) ||
-      props.has(command) ||
-      traitProps(program).some(([name]) => name === command))
-  )
-    unsupportedHostName(
-      'web-components',
-      command,
-      ir.traits!.focus!.source,
-      'This focus method collides with a custom element member.',
-      [ir.id]
-    );
+  const commands = [
+    { name: ir.traits?.focus?.command, source: ir.traits?.focus?.source },
+    { name: ir.nativeControl?.reset, source: ir.nativeControl?.source },
+  ];
+  for (const command of commands) {
+    if (
+      command.name &&
+      (members.has(command.name) ||
+        props.has(command.name) ||
+        traitProps(program).some(([name]) => name === command.name))
+    ) {
+      unsupportedHostName(
+        'web-components',
+        command.name,
+        command.source!,
+        'This exposed method collides with a custom element member.',
+        [ir.id]
+      );
+    }
+  }
   const names = new Names([
     'constructor',
     'owner',
@@ -804,6 +813,7 @@ function mount(plan: ElementPlan, hidden: ReadonlyMap<string, string>): Mounted 
   const release: ts.Statement[] = [];
   let slot: { start: string; end: string } | undefined;
   const elementTypes: Record<HtmlView['tag'], string> = {
+    'native-control': 'HTMLElement',
     span: 'HTMLSpanElement',
     i: 'HTMLElement',
     section: 'HTMLElement',
@@ -898,7 +908,14 @@ function mount(plan: ElementPlan, hidden: ReadonlyMap<string, string>): Mounted 
         local,
         element.kind === 'svg'
           ? svgElement(element.tag)
-          : call(member(id('document'), 'createElement'), str(element.tag))
+          : call(
+              member(id('document'), 'createElement'),
+              str(
+                element.tag === 'native-control'
+                  ? nativeTag(program.ir.nativeControl!)
+                  : element.tag
+              )
+            )
       )
     );
     if (element.tag === 'button')
@@ -1427,7 +1444,8 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
           (fn, args) => invokeEntry(plan, hidden, fn, args),
           readInputs(plan),
           undefined,
-          access
+          access,
+          secret('tasks')
         )
       )
     );
@@ -1879,6 +1897,7 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
     ])
   );
   const patch = [...mounted.patch];
+  if (ir.nativeControl) patch.push(statement(updateNativeControl(program, environment, access)));
   if (readsRenderInputs) patch.unshift(constDecl('$inputs', readInputs(plan)));
   members.push(method(f.createPrivateIdentifier('#render'), [], voidType(), patch));
 

@@ -100,7 +100,7 @@ function checkBlock(
           );
         }
         requireType(
-          values.typeOf(instruction.value, at),
+          values.typeOf(instruction.value, at, true),
           binding.type,
           `Initializer of local ${JSON.stringify(binding.id)}`,
           at,

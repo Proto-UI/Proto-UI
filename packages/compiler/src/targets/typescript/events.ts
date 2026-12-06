@@ -87,7 +87,8 @@ export function inputView(
   dispatch: InputDispatch,
   readInputs: ts.Expression,
   cleanupEntry = (fn: string, scheduler: ts.Expression) => dispatch(fn, [scheduler]),
-  access: TraitAccess = localTrait
+  access: TraitAccess = localTrait,
+  tasks: ts.Expression = id('$tasks')
 ): ts.Expression {
   const names = program.names.scope();
   const root = id(names.take('root'));
@@ -132,6 +133,12 @@ export function inputView(
     );
   }
   const bind: ts.Statement[] = [];
+  // 挂载回调可以立即启动计时任务，先登记本次视图。
+  for (const task of program.ir.tasks) {
+    const name = program.taskKeys.get(task.fn);
+    if (name && task.lifetime === 'view')
+      bind.push(f.createExpressionStatement(call(member(member(tasks, name), 'bindView'), signal)));
+  }
   const presses = new Map<string, ts.Expression[]>();
   for (const connection of program.ir.connections ?? []) {
     const handler = listener(connection);
@@ -290,6 +297,13 @@ export function inputView(
       if (trigger) args.push(access('triggerRoute'));
     }
     connect(call(member(access('labelParticipant'), 'attach'), ...args));
+  }
+  const native = program.ir.nativeControl;
+  if (native) {
+    const callback = native.callback
+      ? [arrow([param(facts.text)], observe(native.callback, [facts]))]
+      : [];
+    connect(call(member(access('nativeControl'), 'attach'), root, signal, ...callback));
   }
   bind.push(...attachParts(program, root, signal, env, readInputs, dispatch, access));
   const cleanup = program.ir.unmounted?.map((fn) =>

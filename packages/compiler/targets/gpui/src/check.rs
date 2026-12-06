@@ -1,5 +1,6 @@
 use crate::ir::*;
 mod anatomy;
+mod native_controls;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 pub type Result<T, E = String> = std::result::Result<T, E>;
@@ -139,14 +140,13 @@ impl<'a> Links<'a> {
     pub fn new(unit: &'a Unit) -> Result<Self> {
         if unit.version != 5 { return Err(error(&unit.bodies[0].source, "expected ComponentIR version 5")); }
         let families = anatomy::families(unit)?;
-        for body in &unit.bodies { anatomy::validate(unit, &families, body)?; }
         // Record fields and tagged cases both have exact string names local to their type.
         let mut members: Vec<HashMap<&str, usize>> = Vec::with_capacity(unit.types.len());
         for (i, data) in unit.types.iter().enumerate() {
             let mut by_name = HashMap::new();
             match data {
                 Data::Part { family, role, source: at } | Data::Parts { family, role, source: at } => { anatomy::role(&families, family, role, at)?; }
-                Data::TextLiteral { source: at, .. } => source(at)?,
+                Data::TextLiteral { source: at, .. } | Data::TextList { source: at } => source(at)?,
                 Data::Presence { value, source: at } => { source(at)?; type_bound(*value, i, at)?; anatomy::storable(unit, *value, at)?; }
                 Data::Tagged { discriminant, cases, source: at } => {
                     source(at)?;
@@ -205,6 +205,9 @@ impl<'a> Links<'a> {
                 if !params.insert(p.id.as_str()) { return Err(error(&p.source, format_args!("duplicate extern parameter {:?}", p.id))); }
             }
         }
+        for external in &unit.externs { native_controls::check_delay(unit, external)?; }
+        for body in &unit.bodies { anatomy::validate(unit, &families, body)?; }
+        for body in &unit.bodies { native_controls::validate(unit, body)?; }
         let mut keys = HashMap::new();
         let mut exports = HashSet::new();
         for (i, k) in unit.keys.iter().enumerate() {
@@ -433,6 +436,7 @@ impl<'a> Checked<'a> {
         if let Some(claim) = ir.anatomy.as_ref().and_then(|a| a.claims.first()) {
             missing = Some((&claim.family, &claim.source, "anatomy role claim"));
         }
+        missing = native_controls::missing(unit, ir).or(missing);
         if let Some((binding, at, capability)) = missing {
             return Err(serde_json::json!({ "code": "host-lowering", "category": "backend-missing", "bindings": [&ir.id, binding],
                 "source": { "file": at.file, "start": at.start, "end": at.end },

@@ -942,6 +942,7 @@ export class BehaviorBody {
     if (
       !equality &&
       operator !== ts.SyntaxKind.PlusToken &&
+      operator !== ts.SyntaxKind.MinusToken &&
       operator !== ts.SyntaxKind.AsteriskToken
     ) {
       return this.source.missing(
@@ -990,6 +991,21 @@ export class BehaviorBody {
       op = operator === ts.SyntaxKind.PlusToken ? 'add' : 'multiply';
       type = 'number';
     }
+    if (operator === ts.SyntaxKind.MinusToken)
+      return {
+        type: 'number',
+        value: {
+          kind: 'binary',
+          op: 'add',
+          left: this.flow.value(left),
+          right: {
+            kind: 'binary',
+            op: 'multiply',
+            left: numberLiteral(-1),
+            right: this.flow.value(right),
+          },
+        },
+      };
     const value: Value = {
       kind: 'binary',
       op,
@@ -1406,6 +1422,24 @@ export class BehaviorBody {
         });
         this.facts.ordered = true;
         return undefined;
+      }
+      if (
+        key === 'now' &&
+        (this.source.method(node, 'ActionContext', 'now') ||
+          this.source.method(node, 'TaskContext', 'now'))
+      ) {
+        requireArity(this.source, node, 0);
+        if (!this.actionScope)
+          return this.source.invalid(
+            node,
+            'PUI_CLOCK_PHASE',
+            'Read the clock in an action or task.'
+          );
+        this.facts.ordered = true;
+        return this.flow.retain(node, {
+          type: 'number',
+          value: { kind: 'clock-now', source: this.source.span(node) },
+        });
       }
       return this.source.missing(
         node,
