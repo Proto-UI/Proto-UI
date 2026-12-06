@@ -41,6 +41,8 @@ PR 更新仅自动运行轻量编译与 lint 门禁（`pr-typecheck`、`ci-confi
 
 release 层面的 cadence 策略——红灯规则、repair-only 模式与恢复条件——由 [release-0.3-plan.md](release-0.3-plan.md) 统一给出；本节只记录 workflow 实现与触发事实，不重复该策略正文。
 
+开发浏览器套件最多六个分片并发。计划器先给每个分片分配一个套件，再按预计耗时分配剩余套件。即便套件记录为零毫秒，每个分片也都有工作。每个分片的 900 秒执行期限包含 180 秒准备时间。
+
 ### 定时回归 cycle
 
 `.github/workflows/ci.yml` 是仓库内唯一拥有回归 schedule 的 workflow。它在每天三个固定 slot 对默认分支 head 运行完整 CI lane 集合——lockstep、package plan/build、types、Rust、`runtime-ci.mjs` 完整套件计划、release scan/stage、隔离 consumer 与生产浏览器套件：
