@@ -10,7 +10,7 @@ import DemoMatrix from '@/components/PrototypePreviewer/DemoMatrix.astro';
 
 这个页面是 Proto UI 官网的可执行 parity loop：各个 demo 在四个官方 Web adapter（Web Components、React、Vue 3 与 Vue 2）下同时挂载，便于在同一个页面发现跨适配器差异。完整页面保留全量 demo 诊断能力；定时浏览器 smoke 在模块全部交付后，确定性地选取覆盖 demo 注册表中 Base、Shadcn、Brutalist 与 Lucide 全部原型的最小代表 demo 集，并验证这些代表的完整挂载数、错误回退、全局适配器切换，以及 320px／390px 窄屏的零溢出布局。变体 demo 仍由各自独立套件覆盖。这个页面不会出现在左侧导航里；这些证据不构成非 Web 或多宿主 conformance 声明。
 
-官网代码展示的 [#630](https://github.com/Proto-UI/Proto-UI/issues/630) 切片归入 [#420](https://github.com/Proto-UI/Proto-UI/issues/420) 与 [#568](https://github.com/Proto-UI/Proto-UI/issues/568) 的 dogfood 跟踪，并保留独立的[浏览器回归](https://github.com/Proto-UI/Proto-UI/blob/main/apps/www/src/content/docs/zh-cn/code-surfaces.browser.test.ts)。它比较 320px、390px、桌面宽度下浅色／深色的 Markdown 与 Previewer 代码区域，并检查 CodeExample 页面导航、重复 `astro:page-load` 初始化和安装命令样式。当前站点采用整页导航，未启用 Astro ClientRouter；这些检查不声称覆盖 SPA swap，也不改变 Prototype／Adapter 的保证。
+官网代码展示的 [#630](https://github.com/Proto-UI/Proto-UI/issues/630) 切片归入 [#420](https://github.com/Proto-UI/Proto-UI/issues/420) 与 [#568](https://github.com/Proto-UI/Proto-UI/issues/568) 的 dogfood 跟踪，并保留独立的[浏览器回归](https://github.com/Proto-UI/Proto-UI/blob/main/apps/www/test/docs/code-surfaces.browser.test.ts)。它比较 320px、390px、桌面宽度下浅色／深色的 Markdown 与 Previewer 代码区域，并检查 CodeExample 页面导航、重复 `astro:page-load` 初始化和安装命令样式。当前站点采用整页导航，未启用 Astro ClientRouter；这些检查不声称覆盖 SPA swap，也不改变 Prototype／Adapter 的保证。
 
 <DemoMatrix />
 
@@ -23,7 +23,7 @@ import DemoMatrix from '@/components/PrototypePreviewer/DemoMatrix.astro';
 独立 S1 浏览器回归会检查实际颜色、glyph、通知数以及组合更新/重连路径，不只比较两列是否一致。从仓库根运行（需要 Chrome/Chromium；可用 `CHROME_PATH` 指定）：
 
 ```sh
-corepack pnpm@10.32.1 exec vitest run apps/www/src/content/docs/zh-cn/demo-shadow-split-s1.browser.test.ts --pool=forks
+corepack pnpm@10.32.1 exec vitest run apps/www/test/docs/demo-shadow-split-s1.browser.test.ts --pool=forks
 ```
 
 默认会启动测试服务。复用现有服务时，设置 `PROTO_UI_BROWSER_BASE_URL=http://127.0.0.1:4321`。
@@ -60,7 +60,7 @@ H1 将整个 Root 的已准入 transform 放在 boundary 上应用一次；`poin
 独立路径覆盖（Chrome/Chromium、服务复用方式同 S1）：
 
 ```sh
-corepack pnpm@10.32.1 exec vitest run apps/www/src/content/docs/zh-cn/demo-shadow-split-s2.browser.test.ts --pool=forks
+corepack pnpm@10.32.1 exec vitest run apps/www/test/docs/demo-shadow-split-s2.browser.test.ts --pool=forks
 ```
 
 这里显式使用独立进程：本机默认线程池曾在 Chrome 关闭阶段超时；相同断言在 `--pool=forks` 下完整通过。联合运行两套浏览器测试时可再加 `--no-file-parallelism`。
@@ -78,7 +78,7 @@ I1 将根隐藏参与和 `relative` 定位投射到 boundary；有界 nowrap fle
 页面原生交互路径测试（服务复用与 Chrome 配置同上）：
 
 ```sh
-corepack pnpm@10.32.1 exec vitest run apps/www/src/content/docs/zh-cn/demo-shadow-split-s3.browser.test.ts --pool=forks --no-file-parallelism
+corepack pnpm@10.32.1 exec vitest run apps/www/test/docs/demo-shadow-split-s3.browser.test.ts --pool=forks --no-file-parallelism
 ```
 
 ## Shadow split S4 Dialog 设置区
@@ -92,7 +92,7 @@ K1 只准入已记录的负半尺寸居中位移与整体 fade/zoom recipe；需
 以下路径检查实际 AX role/name/description 与关闭后的排除、原生焦点和受控关闭、状态恢复、几何与资源清理，不只检查属性字符串。服务复用和 Chrome 配置同上：
 
 ```sh
-corepack pnpm@10.32.1 exec vitest run apps/www/src/content/docs/zh-cn/demo-shadow-split-s4.browser.test.ts --pool=forks --no-file-parallelism
+corepack pnpm@10.32.1 exec vitest run apps/www/test/docs/demo-shadow-split-s4.browser.test.ts --pool=forks --no-file-parallelism
 ```
 
 独立公开包消费：先运行 `corepack pnpm@10.32.1 build:packages` 和 `corepack pnpm@10.32.1 --filter apps-www generate:proto-ui-style`，再运行 `node scripts/analysis/shadow-s4-public-browser.mjs`。独立脚本可用 `PUI_CHROME_EXECUTABLE` 指定 Chrome；`shadow-s4-admission-browser.mjs` 另外采样真实动画中间帧，`shadow-s4-portal-browser.mjs` 覆盖来源树移除和旧 companion 拒绝后的清理。
@@ -106,7 +106,7 @@ corepack pnpm@10.32.1 exec vitest run apps/www/src/content/docs/zh-cn/demo-shado
 自动测试使用实际 named AX textbox，但不承诺外部跨 Shadow `labelledBy`/`describedBy` IDREF。真实系统 IME 与 Safari 仍需人工验证。Form、auto-resize、Image View 和独立 Dialog #645 不在本次范围。
 
 ```sh
-corepack pnpm@10.32.1 exec vitest run apps/www/src/content/docs/zh-cn/demo-shadow-split-s5.browser.test.ts --pool=forks --no-file-parallelism
+corepack pnpm@10.32.1 exec vitest run apps/www/test/docs/demo-shadow-split-s5.browser.test.ts --pool=forks --no-file-parallelism
 ```
 
 公共包与 CLI 生成命令同 S4；独立消费验证运行 `node scripts/analysis/shadow-s5-public-browser.mjs`。

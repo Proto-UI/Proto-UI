@@ -71,7 +71,7 @@ jobs:
           import { selectProductionBrowserShard } from './scripts/test/run-production-browser-shard.mjs';
           const index = Number(process.env.SHARD_INDEX);
           const total = Number(process.env.SHARD_TOTAL);
-          const suite = 'apps/www/src/content/docs/zh-cn/demo-shadcn-card.browser.test.ts';
+          const suite = 'apps/www/test/docs/demo-shadcn-card.browser.test.ts';
           if (selectProductionBrowserShard(index, total).includes(suite)) {
             const dir = path.join(process.env.RUNNER_TEMP, 'shadcn-card-evidence');
             mkdirSync(dir, { recursive: true });
@@ -155,7 +155,7 @@ jobs:
         run: |
           set -euo pipefail
           corepack pnpm@10.32.1 exec vitest run \
-            apps/www/src/content/docs/zh-cn/liquid-elevation-control.browser.test.ts \
+            apps/www/test/docs/liquid-elevation-control.browser.test.ts \
             --maxWorkers=1 --minWorkers=1 --reporter=default --reporter=json \
             --outputFile="$RUNNER_TEMP/liquid-elevation-control/vitest.json" \
             2>&1 | tee "$RUNNER_TEMP/liquid-elevation-control/browser.log"

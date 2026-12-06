@@ -41,7 +41,7 @@ implementations:
   - id: website-s2-settings-browser
     kind: runtime-test
     status: passing
-    path: apps/www/src/content/docs/zh-cn/demo-shadow-split-s2.browser.test.ts
+    path: apps/www/test/docs/demo-shadow-split-s2.browser.test.ts
     required: true
     consumesCases:
       - T-WEB-COMPONENT-SHADOW-S2-0001-CASE-VISUAL

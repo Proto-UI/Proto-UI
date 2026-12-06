@@ -15,7 +15,7 @@ import {
   createLiquidToggleDetailStimulus,
   evaluateLiquidToggleDetailPair,
   type DetailImage,
-} from '../../../../apps/www/src/content/docs/zh-cn/liquid-toggle-detail-metrics';
+} from '../../../../apps/www/test/docs/liquid-toggle-detail-metrics';
 
 // Independent numeric oracle for the finite shader contract; these tests prove
 // numerical bounds, not GPU execution or exact native shader output.

@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { launchBrowser } from '../../../../apps/www/src/content/docs/zh-cn/browser-harness';
+import { launchBrowser } from '../../../../apps/www/test/helpers/browser-harness';
 import type {
   AsyncRegionConsumer,
   AsyncRegionFamily,
@@ -131,13 +131,11 @@ describe('Async Region native Web Component consumers', () => {
   for (const { family, prefix, scope } of families) {
     for (const initiallyBusy of [undefined, true] as const) {
       const mode = initiallyBusy === undefined ? 'default' : 'initially-busy';
-      it(
-        `${family} (${scope}), ${mode}: retains native editing and retry through busy transitions`,
-        async () => {
-          // P-BASE-ASYNC-REGION-BUSY/DYNAMIC/CONTENT/NO-INTERACTION.
-          // Native input/selection belongs to the authored input, not the Region.
-          const id = `${family}-${mode}`;
-          const html = `<!doctype html>
+      it(`${family} (${scope}), ${mode}: retains native editing and retry through busy transitions`, async () => {
+        // P-BASE-ASYNC-REGION-BUSY/DYNAMIC/CONTENT/NO-INTERACTION.
+        // Native input/selection belongs to the authored input, not the Region.
+        const id = `${family}-${mode}`;
+        const html = `<!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><title>${family} Async Region native consumer</title>
 <style>body { margin: 0; } main { padding: 32px; font: 16px/1.5 system-ui; } button, input { font: inherit; } label { display: block; }</style>
@@ -145,166 +143,164 @@ describe('Async Region native Web Component consumers', () => {
 <script src="./consumer.js"></script>
 <script>window.consumer = AsyncRegionConsumer.mount(${JSON.stringify(family)}, ${initiallyBusy === undefined ? 'undefined' : 'true'});</script>
 </body></html>`;
-          const fixturePath = path.join(output, `${id}.html`);
-          await writeFile(fixturePath, html);
-          const fixtureSha256 = createHash('sha256').update(html).digest('hex');
-          const page = await browser.newPage({ viewport: { width: 960, height: 720 } });
-          const errors: string[] = [];
-          const samples: { stage: string; observed: AsyncRegionSnapshot }[] = [];
-          const screenshots: { path: string; sha256: string }[] = [];
-          let result: 'passed' | 'failed' = 'failed';
-          let failure: string | null = null;
-          page.on('pageerror', (error) => errors.push(String(error)));
-          const capture = async (stage: string) => {
-            const imagePath = path.join(output, `${id}-${stage}.png`);
-            const bytes = await page.screenshot({ path: imagePath });
-            screenshots.push({
-              path: imagePath,
-              sha256: createHash('sha256').update(bytes).digest('hex'),
-            });
-          };
+        const fixturePath = path.join(output, `${id}.html`);
+        await writeFile(fixturePath, html);
+        const fixtureSha256 = createHash('sha256').update(html).digest('hex');
+        const page = await browser.newPage({ viewport: { width: 960, height: 720 } });
+        const errors: string[] = [];
+        const samples: { stage: string; observed: AsyncRegionSnapshot }[] = [];
+        const screenshots: { path: string; sha256: string }[] = [];
+        let result: 'passed' | 'failed' = 'failed';
+        let failure: string | null = null;
+        page.on('pageerror', (error) => errors.push(String(error)));
+        const capture = async (stage: string) => {
+          const imagePath = path.join(output, `${id}-${stage}.png`);
+          const bytes = await page.screenshot({ path: imagePath });
+          screenshots.push({
+            path: imagePath,
+            sha256: createHash('sha256').update(bytes).digest('hex'),
+          });
+        };
+        try {
+          await page.route(/^https?:\/\//, (route) => route.abort());
+          await page.goto(pathToFileURL(fixturePath).href);
+          expect(errors).toEqual([]);
+          const initial = await page.evaluate(() => window.consumer.read());
+          samples.push({ stage: 'initial', observed: initial });
+          expectRegion(initial, prefix, initiallyBusy === true, 'Draft', 'No new messages.');
+          await capture('initial');
+
+          // Sentinel focus is setup. All input under test uses native keyboard delivery.
+          await page.locator('#before').focus();
+          await page.keyboard.press('Tab');
+          expect(
+            await page
+              .getByRole('textbox', { name: 'Draft reply' })
+              .evaluate((element) => element === document.activeElement)
+          ).toBe(true);
+          await page.keyboard.press('End');
+          await page.keyboard.type(' retained');
+          await page.keyboard.press('Home');
+          await page.keyboard.press('Shift+End');
+          const editing = await page.evaluate(() => window.consumer.read());
+          samples.push({ stage: 'editing', observed: editing });
+          expectRegion(
+            editing,
+            prefix,
+            initiallyBusy === true,
+            'Draft retained',
+            'No new messages.'
+          );
+          expectEditing(editing);
+
+          // Read in the same task as the props write: no grace wait can hide a sync failure.
+          const busy = await page.evaluate(() => {
+            window.consumer.setBusy(true);
+            window.consumer.updatePayload('Checking messages.');
+            return window.consumer.read();
+          });
+          samples.push({ stage: 'busy', observed: busy });
+          expectRegion(busy, prefix, true, 'Draft retained', 'Checking messages.');
+          expectEditing(busy);
+          await capture('busy');
+
+          const ready = await page.evaluate(() => {
+            window.consumer.updatePayload('3 new messages.');
+            window.consumer.setBusy(false);
+            return window.consumer.read();
+          });
+          samples.push({ stage: 'ready', observed: ready });
+          expectRegion(ready, prefix, false, 'Draft retained', '3 new messages.');
+          expectEditing(ready);
+          await capture('ready');
+
+          const reset = await page.evaluate(() => {
+            window.consumer.setBusy(true);
+            const before = window.consumer.read();
+            window.consumer.resetBusy();
+            return { before, after: window.consumer.read() };
+          });
+          samples.push(
+            { stage: 'before-prop-removal', observed: reset.before },
+            { stage: 'after-prop-removal', observed: reset.after }
+          );
+          expectRegion(reset.before, prefix, true, 'Draft retained', '3 new messages.');
+          expectRegion(reset.after, prefix, false, 'Draft retained', '3 new messages.');
+          expectEditing(reset.before);
+          expectEditing(reset.after);
+
+          await page.evaluate(() => window.consumer.setBusy(true));
+          await page.keyboard.press('Backspace');
+          await page.keyboard.type('Revised');
+          const revised = await page.evaluate(() => window.consumer.read());
+          samples.push({ stage: 'edited-while-busy', observed: revised });
+          expectRegion(revised, prefix, true, 'Revised', '3 new messages.');
+          expect(revised.activeId).toBe('draft');
+          expect(revised.selectionStart).toBe('Revised'.length);
+          expect(revised.selectionEnd).toBe('Revised'.length);
+          await page.keyboard.press('Tab');
+          expect(
+            await page
+              .getByRole('button', { name: 'Retry', exact: true })
+              .evaluate((element) => element === document.activeElement)
+          ).toBe(true);
+          await page.keyboard.press('Enter');
+          const retried = await page.evaluate(() => window.consumer.read());
+          samples.push({ stage: 'retry-while-busy', observed: retried });
+          expectRegion(retried, prefix, true, 'Revised', '3 new messages.');
+          expect(retried.retryCount).toBe(1);
+          expect(retried.nativeEvents).toEqual(
+            expect.arrayContaining([
+              expect.objectContaining({ type: 'input', target: 'draft', trusted: true }),
+              expect.objectContaining({ type: 'click', target: 'retry', trusted: true }),
+            ])
+          );
+          await page.keyboard.press('Tab');
+          expect(
+            await page
+              .getByRole('button', { name: 'After region' })
+              .evaluate((element) => element === document.activeElement)
+          ).toBe(true);
+          expect(errors).toEqual([]);
+          result = 'passed';
+        } catch (error) {
+          failure = String(error);
+          throw error;
+        } finally {
           try {
-            await page.route(/^https?:\/\//, (route) => route.abort());
-            await page.goto(pathToFileURL(fixturePath).href);
-            expect(errors).toEqual([]);
-            const initial = await page.evaluate(() => window.consumer.read());
-            samples.push({ stage: 'initial', observed: initial });
-            expectRegion(initial, prefix, initiallyBusy === true, 'Draft', 'No new messages.');
-            await capture('initial');
-
-            // Sentinel focus is setup. All input under test uses native keyboard delivery.
-            await page.locator('#before').focus();
-            await page.keyboard.press('Tab');
-            expect(
-              await page
-                .getByRole('textbox', { name: 'Draft reply' })
-                .evaluate((element) => element === document.activeElement)
-            ).toBe(true);
-            await page.keyboard.press('End');
-            await page.keyboard.type(' retained');
-            await page.keyboard.press('Home');
-            await page.keyboard.press('Shift+End');
-            const editing = await page.evaluate(() => window.consumer.read());
-            samples.push({ stage: 'editing', observed: editing });
-            expectRegion(
-              editing,
-              prefix,
-              initiallyBusy === true,
-              'Draft retained',
-              'No new messages.'
+            await writeFile(
+              path.join(output, `${id}.json`),
+              JSON.stringify(
+                {
+                  family,
+                  scope,
+                  mode,
+                  host: 'Web Component in Chromium',
+                  browserVersion: browser.version(),
+                  bundleSha256,
+                  fixturePath,
+                  fixtureSha256,
+                  result,
+                  failure,
+                  errors,
+                  samples,
+                  screenshots,
+                  limitations: [
+                    'No actual assistive-technology delivery was measured.',
+                    'Native input belongs to authored HTML controls; no shared Focus acceptance is implied.',
+                    'No family typography/color, responsive, non-Web or other Web-Adapter acceptance is implied.',
+                    'Bootstrap and Liquid Glass are optional 0.4/WIP source samples.',
+                  ],
+                },
+                null,
+                2
+              )
             );
-            expectEditing(editing);
-
-            // Read in the same task as the props write: no grace wait can hide a sync failure.
-            const busy = await page.evaluate(() => {
-              window.consumer.setBusy(true);
-              window.consumer.updatePayload('Checking messages.');
-              return window.consumer.read();
-            });
-            samples.push({ stage: 'busy', observed: busy });
-            expectRegion(busy, prefix, true, 'Draft retained', 'Checking messages.');
-            expectEditing(busy);
-            await capture('busy');
-
-            const ready = await page.evaluate(() => {
-              window.consumer.updatePayload('3 new messages.');
-              window.consumer.setBusy(false);
-              return window.consumer.read();
-            });
-            samples.push({ stage: 'ready', observed: ready });
-            expectRegion(ready, prefix, false, 'Draft retained', '3 new messages.');
-            expectEditing(ready);
-            await capture('ready');
-
-            const reset = await page.evaluate(() => {
-              window.consumer.setBusy(true);
-              const before = window.consumer.read();
-              window.consumer.resetBusy();
-              return { before, after: window.consumer.read() };
-            });
-            samples.push(
-              { stage: 'before-prop-removal', observed: reset.before },
-              { stage: 'after-prop-removal', observed: reset.after }
-            );
-            expectRegion(reset.before, prefix, true, 'Draft retained', '3 new messages.');
-            expectRegion(reset.after, prefix, false, 'Draft retained', '3 new messages.');
-            expectEditing(reset.before);
-            expectEditing(reset.after);
-
-            await page.evaluate(() => window.consumer.setBusy(true));
-            await page.keyboard.press('Backspace');
-            await page.keyboard.type('Revised');
-            const revised = await page.evaluate(() => window.consumer.read());
-            samples.push({ stage: 'edited-while-busy', observed: revised });
-            expectRegion(revised, prefix, true, 'Revised', '3 new messages.');
-            expect(revised.activeId).toBe('draft');
-            expect(revised.selectionStart).toBe('Revised'.length);
-            expect(revised.selectionEnd).toBe('Revised'.length);
-            await page.keyboard.press('Tab');
-            expect(
-              await page
-                .getByRole('button', { name: 'Retry', exact: true })
-                .evaluate((element) => element === document.activeElement)
-            ).toBe(true);
-            await page.keyboard.press('Enter');
-            const retried = await page.evaluate(() => window.consumer.read());
-            samples.push({ stage: 'retry-while-busy', observed: retried });
-            expectRegion(retried, prefix, true, 'Revised', '3 new messages.');
-            expect(retried.retryCount).toBe(1);
-            expect(retried.nativeEvents).toEqual(
-              expect.arrayContaining([
-                expect.objectContaining({ type: 'input', target: 'draft', trusted: true }),
-                expect.objectContaining({ type: 'click', target: 'retry', trusted: true }),
-              ])
-            );
-            await page.keyboard.press('Tab');
-            expect(
-              await page
-                .getByRole('button', { name: 'After region' })
-                .evaluate((element) => element === document.activeElement)
-            ).toBe(true);
-            expect(errors).toEqual([]);
-            result = 'passed';
-          } catch (error) {
-            failure = String(error);
-            throw error;
           } finally {
-            try {
-              await writeFile(
-                path.join(output, `${id}.json`),
-                JSON.stringify(
-                  {
-                    family,
-                    scope,
-                    mode,
-                    host: 'Web Component in Chromium',
-                    browserVersion: browser.version(),
-                    bundleSha256,
-                    fixturePath,
-                    fixtureSha256,
-                    result,
-                    failure,
-                    errors,
-                    samples,
-                    screenshots,
-                    limitations: [
-                      'No actual assistive-technology delivery was measured.',
-                      'Native input belongs to authored HTML controls; no shared Focus acceptance is implied.',
-                      'No family typography/color, responsive, non-Web or other Web-Adapter acceptance is implied.',
-                      'Bootstrap and Liquid Glass are optional 0.4/WIP source samples.',
-                    ],
-                  },
-                  null,
-                  2
-                )
-              );
-            } finally {
-              await page.close();
-            }
+            await page.close();
           }
-        },
-        30_000
-      );
+        }
+      }, 30_000);
     }
   }
 });

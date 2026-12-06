@@ -67,7 +67,7 @@ implementations:
   - id: www-brutalist-radio-group-demo-contract
     kind: module-test
     status: passing
-    path: apps/www/src/content/docs/zh-cn/demo-brutalist-radio-group.test.ts
+    path: apps/www/test/docs/demo-brutalist-radio-group.test.ts
     required: true
     consumesCases:
       - T-BRUTALIST-RADIO-GROUP-0001-CASE-3

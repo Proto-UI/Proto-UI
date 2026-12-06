@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import type { launchBrowser } from '../../../../apps/www/src/content/docs/zh-cn/browser-harness';
+import type { launchBrowser } from '../../../../apps/www/test/helpers/browser-harness';
 
 type Browser = Awaited<ReturnType<typeof launchBrowser>>;
 

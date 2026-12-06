@@ -70,7 +70,7 @@ implementations:
   - id: website-shadcn-select-native-disabled-input
     kind: adapter-test
     status: planned
-    path: apps/www/src/content/docs/zh-cn/demo-select-item-sizing.browser.test.ts
+    path: apps/www/test/docs/demo-select-item-sizing.browser.test.ts
     required: true
     consumesCases:
       [

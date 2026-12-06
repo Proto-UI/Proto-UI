@@ -80,7 +80,7 @@ implementations:
   - id: website-s5-native-text-paths
     kind: runtime-test
     status: passing
-    path: apps/www/src/content/docs/zh-cn/demo-shadow-split-s5.browser.test.ts
+    path: apps/www/test/docs/demo-shadow-split-s5.browser.test.ts
     required: true
     consumesCases:
       - T-WEB-COMPONENT-SHADOW-PROFILE-0001-CASE-NATIVE-TEXT
@@ -102,7 +102,7 @@ implementations:
   - id: website-s1-shadow-customization-paths
     kind: runtime-test
     status: passing
-    path: apps/www/src/content/docs/zh-cn/demo-shadow-split-s1.browser.test.ts
+    path: apps/www/test/docs/demo-shadow-split-s1.browser.test.ts
     required: true
     consumesCases:
       - T-WEB-COMPONENT-SHADOW-PROFILE-0001-CASE-CUSTOMIZATION

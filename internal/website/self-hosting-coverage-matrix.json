@@ -207,7 +207,7 @@
     },
     {
       "id": "www.shell.mobile-menu-panel",
-      "Path": "`apps/www/src/components/site-header-surface.ts`, `apps/www/src/components/site-header-disclosure.ts`, `apps/www/src/components/override/Header.astro`, `apps/www/src/components/site-contents-panel.ts`, `apps/www/src/content/docs/zh-cn/contents-wheel-evidence.ts`",
+      "Path": "`apps/www/src/components/site-header-surface.ts`, `apps/www/src/components/site-header-disclosure.ts`, `apps/www/src/components/override/Header.astro`, `apps/www/src/components/site-contents-panel.ts`, `apps/www/test/docs/contents-wheel-evidence.ts`",
       "User job": "Browse and dismiss mobile navigation without losing focus",
       "Current owner": "Website header/contents navigation; passive Surface and native links",
       "targetClass": "site-composition",
@@ -955,7 +955,7 @@
     },
     {
       "id": "www.demo.authored-controllers",
-      "Path": "`apps/www/src/content/docs/demo-base-radio-group.demo.ts`, `apps/www/src/content/docs/zh-cn/demo-base-transition-command.demo.ts`, `apps/www/src/content/docs/zh-cn/demo-base-transition-controlled.demo.ts`, `apps/www/src/content/docs/transition-demo.shared.ts`, `apps/www/src/content/docs/zh-cn/demo-base-textarea.demo.ts` , `apps/www/src/content/docs/demo_components/duostrap/demo-duostrap-button.demo.ts`, `apps/www/src/content/docs/demo_components/liquid-glass/demo-liquid-glass-button.demo.ts`, `apps/www/src/pages/en/test/new-projection-families.astro`, `apps/www/src/pages/en/test/liquid-glass-material.astro` , `apps/www/src/content/docs/demo-base-collapsible.demo.ts`, `apps/www/src/pages/en/test/bootstrap-state-controls.astro`, `apps/www/src/content/docs/accordion-demo.shared.ts`, `apps/www/src/content/docs/demo-duostrap-collapsible.demo.ts`, `apps/www/src/content/docs/demo-brutalist-collapsible.demo.ts`, `apps/www/src/content/docs/demo-liquid-glass-collapsible.demo.ts`, `apps/www/src/content/docs/demo-shadcn-collapsible.demo.ts`, `apps/www/src/content/docs/demo-duostrap-select.demo.ts`, `apps/www/src/content/docs/demo-liquid-glass-select.demo.ts`, `apps/www/src/content/docs/field-demo.shared.ts`, `apps/www/src/components/PrototypePreviewer/ShadowSplitAcceptance.astro`, `apps/www/src/components/PrototypePreviewer/ShadowSplitS2.astro`, `apps/www/src/components/PrototypePreviewer/ShadowSplitS3.astro`, `apps/www/src/components/PrototypePreviewer/ShadowSplitS4.astro`, `apps/www/src/components/PrototypePreviewer/ShadowSplitS5.astro`, `apps/www/src/components/PrototypePreviewer/shadow-split-acceptance.ts`, `apps/www/src/components/PrototypePreviewer/shadow-split-s2.ts`, `apps/www/src/components/PrototypePreviewer/shadow-split-s3.ts`, `apps/www/src/components/PrototypePreviewer/shadow-split-s4.ts`, `apps/www/src/components/PrototypePreviewer/shadow-split-s5.ts`, `apps/www/src/content/docs/zh-cn/calendar-demo.shared.ts`, `apps/www/src/content/docs/zh-cn/button-boundary-fixture.ts`, `apps/www/src/pages/en/test/button-boundaries/[runtime].astro`, `apps/www/src/pages/en/test/button-ghost/[runtime].astro`, `apps/www/src/content/docs/async-region-demo.shared.ts`, `apps/www/src/pages/en/test/liquid-glass-state-controls.astro`, `apps/www/src/content/docs/demo_components/tabs/demo-shadcn-tabs-profile-switch.demo.ts`; `apps/www/src/components/NativeFileInputPreview.astro`, `apps/www/src/components/native-file-input-preview.ts`, `apps/www/src/content/docs/demo_components/style-scope/demo-shadcn-style-scope-state-preservation.demo.ts`, `apps/www/src/content/docs/demo_components/surface/demo-duostrap-surface-action.demo.ts`, `apps/www/src/content/docs/demo_components/surface/demo-brutalist-surface-composition.demo.ts`, `apps/www/src/content/docs/demo_components/surface/demo-liquid-glass-surface-states.demo.ts`, `apps/www/src/content/docs/demo_components/surface/demo-shadcn-surface-fade.demo.ts`, `apps/www/src/content/docs/demo-duostrap-popover.demo.ts`, `apps/www/src/content/docs/demo-brutalist-popover.demo.ts`, `apps/www/src/content/docs/demo-liquid-glass-popover.demo.ts`, `apps/www/src/content/docs/demo-shadcn-popover.demo.ts`, `apps/www/src/content/docs/demo_components/hover-card/demo-shadcn-hover-card-controlled.demo.ts`, `apps/www/src/content/docs/demo_components/navigation-menu/demo-duostrap-navigation-menu-controlled.demo.ts`, `apps/www/src/content/docs/demo_components/navigation-menu/demo-brutalist-navigation-menu-controlled.demo.ts`, `apps/www/src/content/docs/demo_components/navigation-menu/demo-liquid-glass-navigation-menu-controlled.demo.ts`, `apps/www/src/content/docs/demo_components/navigation-menu/demo-shadcn-navigation-menu-controlled.demo.ts`, `apps/www/src/content/docs/demo_components/popover/demo-duostrap-popover-controlled.demo.ts`, `apps/www/src/content/docs/demo_components/popover/demo-brutalist-popover-controlled.demo.ts`, `apps/www/src/content/docs/demo_components/popover/demo-liquid-glass-popover-controlled.demo.ts`, `apps/www/src/content/docs/demo_components/popover/demo-shadcn-popover-controlled.demo.ts`",
+      "Path": "`apps/www/src/content/docs/demo-base-radio-group.demo.ts`, `apps/www/src/content/docs/zh-cn/demo-base-transition-command.demo.ts`, `apps/www/src/content/docs/zh-cn/demo-base-transition-controlled.demo.ts`, `apps/www/src/content/docs/transition-demo.shared.ts`, `apps/www/src/content/docs/zh-cn/demo-base-textarea.demo.ts` , `apps/www/src/content/docs/demo_components/duostrap/demo-duostrap-button.demo.ts`, `apps/www/src/content/docs/demo_components/liquid-glass/demo-liquid-glass-button.demo.ts`, `apps/www/src/pages/en/test/new-projection-families.astro`, `apps/www/src/pages/en/test/liquid-glass-material.astro` , `apps/www/src/content/docs/demo-base-collapsible.demo.ts`, `apps/www/src/pages/en/test/bootstrap-state-controls.astro`, `apps/www/src/content/docs/accordion-demo.shared.ts`, `apps/www/src/content/docs/demo-duostrap-collapsible.demo.ts`, `apps/www/src/content/docs/demo-brutalist-collapsible.demo.ts`, `apps/www/src/content/docs/demo-liquid-glass-collapsible.demo.ts`, `apps/www/src/content/docs/demo-shadcn-collapsible.demo.ts`, `apps/www/src/content/docs/demo-duostrap-select.demo.ts`, `apps/www/src/content/docs/demo-liquid-glass-select.demo.ts`, `apps/www/src/content/docs/field-demo.shared.ts`, `apps/www/src/components/PrototypePreviewer/ShadowSplitAcceptance.astro`, `apps/www/src/components/PrototypePreviewer/ShadowSplitS2.astro`, `apps/www/src/components/PrototypePreviewer/ShadowSplitS3.astro`, `apps/www/src/components/PrototypePreviewer/ShadowSplitS4.astro`, `apps/www/src/components/PrototypePreviewer/ShadowSplitS5.astro`, `apps/www/src/components/PrototypePreviewer/shadow-split-acceptance.ts`, `apps/www/src/components/PrototypePreviewer/shadow-split-s2.ts`, `apps/www/src/components/PrototypePreviewer/shadow-split-s3.ts`, `apps/www/src/components/PrototypePreviewer/shadow-split-s4.ts`, `apps/www/src/components/PrototypePreviewer/shadow-split-s5.ts`, `apps/www/src/content/docs/zh-cn/calendar-demo.shared.ts`, `apps/www/test/fixtures/button-boundary-fixture.ts`, `apps/www/src/pages/en/test/button-boundaries/[runtime].astro`, `apps/www/src/pages/en/test/button-ghost/[runtime].astro`, `apps/www/src/content/docs/async-region-demo.shared.ts`, `apps/www/src/pages/en/test/liquid-glass-state-controls.astro`, `apps/www/src/content/docs/demo_components/tabs/demo-shadcn-tabs-profile-switch.demo.ts`; `apps/www/src/components/NativeFileInputPreview.astro`, `apps/www/src/components/native-file-input-preview.ts`, `apps/www/src/content/docs/demo_components/style-scope/demo-shadcn-style-scope-state-preservation.demo.ts`, `apps/www/src/content/docs/demo_components/surface/demo-duostrap-surface-action.demo.ts`, `apps/www/src/content/docs/demo_components/surface/demo-brutalist-surface-composition.demo.ts`, `apps/www/src/content/docs/demo_components/surface/demo-liquid-glass-surface-states.demo.ts`, `apps/www/src/content/docs/demo_components/surface/demo-shadcn-surface-fade.demo.ts`, `apps/www/src/content/docs/demo-duostrap-popover.demo.ts`, `apps/www/src/content/docs/demo-brutalist-popover.demo.ts`, `apps/www/src/content/docs/demo-liquid-glass-popover.demo.ts`, `apps/www/src/content/docs/demo-shadcn-popover.demo.ts`, `apps/www/src/content/docs/demo_components/hover-card/demo-shadcn-hover-card-controlled.demo.ts`, `apps/www/src/content/docs/demo_components/navigation-menu/demo-duostrap-navigation-menu-controlled.demo.ts`, `apps/www/src/content/docs/demo_components/navigation-menu/demo-brutalist-navigation-menu-controlled.demo.ts`, `apps/www/src/content/docs/demo_components/navigation-menu/demo-liquid-glass-navigation-menu-controlled.demo.ts`, `apps/www/src/content/docs/demo_components/navigation-menu/demo-shadcn-navigation-menu-controlled.demo.ts`, `apps/www/src/content/docs/demo_components/popover/demo-duostrap-popover-controlled.demo.ts`, `apps/www/src/content/docs/demo_components/popover/demo-brutalist-popover-controlled.demo.ts`, `apps/www/src/content/docs/demo_components/popover/demo-liquid-glass-popover-controlled.demo.ts`, `apps/www/src/content/docs/demo_components/popover/demo-shadcn-popover-controlled.demo.ts`",
       "User job": "Exercise documented prototype props, commands, state, and events through the live examples",
       "Current owner": "Website demonstration UI",
       "targetClass": "site-composition",
@@ -1040,7 +1040,7 @@
     },
     {
       "id": "www.demo.demo-matrix",
-      "Path": "`apps/www/src/components/PrototypePreviewer/DemoMatrix.astro`, `apps/www/src/components/PrototypePreviewer/demo-renderer.ts`, `apps/www/src/pages/en/test/new-projection-families.astro`, `apps/www/src/pages/en/test/liquid-glass-material.astro`, `apps/www/src/components/PrototypePreviewer/projection-theme.ts` , `apps/www/src/pages/en/test/bootstrap-state-controls.astro`, `apps/www/src/pages/en/test/button-boundaries/[runtime].astro`, `apps/www/src/pages/en/test/button-ghost/[runtime].astro`, `apps/www/src/content/docs/zh-cn/popover-public-dom-probe.ts`, `apps/www/src/content/docs/zh-cn/tooltip-pressed-observation.ts`, `apps/www/src/content/docs/zh-cn/demo-matrix-observation.ts`, `apps/www/src/pages/en/test/liquid-glass-state-controls.astro`, `apps/www/src/content/docs/zh-cn/native-composition-evidence.ts`, `apps/www/src/content/docs/zh-cn/demo-matrix-activation.ts`",
+      "Path": "`apps/www/src/components/PrototypePreviewer/DemoMatrix.astro`, `apps/www/src/components/PrototypePreviewer/demo-renderer.ts`, `apps/www/src/pages/en/test/new-projection-families.astro`, `apps/www/src/pages/en/test/liquid-glass-material.astro`, `apps/www/src/components/PrototypePreviewer/projection-theme.ts` , `apps/www/src/pages/en/test/bootstrap-state-controls.astro`, `apps/www/src/pages/en/test/button-boundaries/[runtime].astro`, `apps/www/src/pages/en/test/button-ghost/[runtime].astro`, `apps/www/test/docs/popover-public-dom-probe.ts`, `apps/www/test/docs/tooltip-pressed-observation.ts`, `apps/www/test/docs/demo-matrix-observation.ts`, `apps/www/src/pages/en/test/liquid-glass-state-controls.astro`, `apps/www/test/docs/native-composition-evidence.ts`, `apps/www/test/docs/demo-matrix-activation.ts`",
       "User job": "Compare a prototype across supported adapter hosts",
       "Current owner": "Website demonstration infrastructure",
       "targetClass": "infrastructure-exempt",
@@ -1289,7 +1289,7 @@
       "Difficulty": "F2",
       "Milestone": "M0 / S14",
       "state": "native/static",
-      "Evidence": "Issue #579; merged PR #580; reviewed implementation head `2a6d5f3208d91e5c9862a67408a39ff208d43306`; merged ancestry commit `9841c86a10940267fb30ee25b63c9a5a39f76fe6`; routes `/en/ui-libraries/shadcn/select/`, `/zh-cn/ui-libraries/shadcn/select/`, `/en/start-here/quick-start/`, `/zh-cn/start-here/quick-start/`; `apps/www/src/components/override/MarkdownContent.astro`; `apps/www/src/styles/markdown.css`; `apps/www/src/content/docs/zh-cn/docs-content-flow.browser.test.ts`; `docs/evidence/579-docs-content-flow`",
+      "Evidence": "Issue #579; merged PR #580; reviewed implementation head `2a6d5f3208d91e5c9862a67408a39ff208d43306`; merged ancestry commit `9841c86a10940267fb30ee25b63c9a5a39f76fe6`; routes `/en/ui-libraries/shadcn/select/`, `/zh-cn/ui-libraries/shadcn/select/`, `/en/start-here/quick-start/`, `/zh-cn/start-here/quick-start/`; `apps/www/src/components/override/MarkdownContent.astro`; `apps/www/src/styles/markdown.css`; `apps/www/test/docs/docs-content-flow.browser.test.ts`; `docs/evidence/579-docs-content-flow`",
       "Escape or exemption": "Reason: Native document flow and Starlight presentation are the intended semantic end state; limit: static HTML/CSS flow only",
       "Re-review or removal issue": "Re-review in [#1323](https://github.com/Proto-UI/Proto-UI/issues/1323) when the MarkdownContent override, docs-flow selectors, Starlight reset behavior, or relevant MarkdownContent/Starlight dependency changes"
     },
@@ -1374,7 +1374,7 @@
       "Difficulty": "F4",
       "Milestone": "M0 / S13",
       "state": "blocked",
-      "Evidence": "Current runtime-preview-surface and passive-shell-composition use public Surface and content leases; `apps/www/src/content/docs/zh-cn/runtime-preview-surface.browser.test.ts` is fixture evidence only when actually run",
+      "Evidence": "Current runtime-preview-surface and passive-shell-composition use public Surface and content leases; `apps/www/test/docs/runtime-preview-surface.browser.test.ts` is fixture evidence only when actually run",
       "Escape or exemption": "—",
       "Re-review or removal issue": "[#1323](https://github.com/Proto-UI/Proto-UI/issues/1323) requires single-surface paint, focus/selection/node identity, family/runtime changes and disposal evidence"
     },
@@ -1518,7 +1518,7 @@
       "sourceSha256": "aad71a8ba1eb087efdba722bb960a0cb16bf0ba5159f728e1c411f17ff090a7c"
     },
     {
-      "source": "apps/www/src/content/docs/zh-cn/native-composition-evidence.ts",
+      "source": "apps/www/test/docs/native-composition-evidence.ts",
       "owningMatrixRow": "`www.demo.demo-matrix`",
       "sourceSha256": "500383b4dec06992582ba5132e36fc3fa73036d7648e5fdc39ccd7a87d3d599b"
     },
@@ -1558,22 +1558,22 @@
       "sourceSha256": "6fa82bac96becd0d64124ba97a280f8a9e8d52630b802696e3175501ef8fbe55"
     },
     {
-      "source": "apps/www/src/content/docs/zh-cn/liquid-visible-refraction-diagnostic.ts",
+      "source": "apps/www/test/fixtures/liquid-visible-refraction-diagnostic.ts",
       "owningMatrixRow": "`www.demo.demo-matrix`",
       "sourceSha256": "1a781ab430cfc6df1ced99d9b2c554b1a7b2f770a3bcf64a2381b20134f2674a"
     },
     {
-      "source": "apps/www/src/content/docs/zh-cn/liquid-toggle-tint-probe.ts",
+      "source": "apps/www/test/fixtures/liquid-toggle-tint-probe.ts",
       "owningMatrixRow": "`www.demo.authored-controllers`, `www.demo.demo-matrix`",
       "sourceSha256": "2ba157d7251051ceb837d53ed2fcf66874de1c0dfde086d8dbd6a67a4b1a8310"
     },
     {
-      "source": "apps/www/src/content/docs/zh-cn/liquid-toggle-detail-probe.ts",
+      "source": "apps/www/test/fixtures/liquid-toggle-detail-probe.ts",
       "owningMatrixRow": "`www.demo.authored-controllers`, `www.demo.demo-matrix`",
       "sourceSha256": "ccc7d8268a06ebd987313ffedbbe816cac468b8d2a8886ca405b000210cbdce0"
     },
     {
-      "source": "apps/www/src/content/docs/zh-cn/liquid-tint-stage-diagnostic.ts",
+      "source": "apps/www/test/fixtures/liquid-tint-stage-diagnostic.ts",
       "owningMatrixRow": "`www.demo.demo-matrix`",
       "sourceSha256": "a15d4864f21efc3008eb4caad0e2e8512e0bda657b289ce12848515909cb95bb"
     },
@@ -1748,7 +1748,7 @@
       "sourceSha256": "054f688a4e6b5063f865d87b07967fd8b22bfe6124ee1cd5f730624ed193a2eb"
     },
     {
-      "source": "apps/www/src/content/docs/zh-cn/library-card-font-trace.ts",
+      "source": "apps/www/test/docs/library-card-font-trace.ts",
       "owningMatrixRow": "`www.gallery.ui-library-cards`",
       "sourceSha256": "1259f2df0ec7e0262207a7a88b0a4aeedb5874ac7db023f9f6647d231b78c68a"
     },
@@ -1808,12 +1808,12 @@
       "sourceSha256": "55f5501141557fd5139f2bc6b941c0a698680d0de96131cb3040fa4abe9c743a"
     },
     {
-      "source": "apps/www/src/content/docs/zh-cn/popover-public-dom-probe.ts",
+      "source": "apps/www/test/docs/popover-public-dom-probe.ts",
       "owningMatrixRow": "`www.demo.demo-matrix`",
       "sourceSha256": "30d01d9c17c7824e92cb36879b99666eb89f37ccd03fcd499ce4edfeac991b63"
     },
     {
-      "source": "apps/www/src/content/docs/zh-cn/tooltip-pressed-observation.ts",
+      "source": "apps/www/test/docs/tooltip-pressed-observation.ts",
       "owningMatrixRow": "`www.demo.demo-matrix`",
       "sourceSha256": "ff759b29b654aabe746f9ba12cabb7bafcc08d6ae9a674d52bc8fc49d53aae65"
     },
@@ -1893,7 +1893,7 @@
       "sourceSha256": "c85aba347ae58ec0fecbb493701be1caecf4d43ee6706d3ad9615c294d4d324a"
     },
     {
-      "source": "apps/www/src/content/docs/zh-cn/demo-matrix-activation.ts",
+      "source": "apps/www/test/docs/demo-matrix-activation.ts",
       "owningMatrixRow": "`www.demo.demo-matrix`",
       "sourceSha256": "7e981a899d86d365dcb202b33b7cd90b3018d5c96ebee7669dd2fcbe38cdcc00"
     },
@@ -1903,12 +1903,12 @@
       "sourceSha256": "dea49f4491b9b4d6cf8e328a73c0fe4fb7b3dc2d5f118ab3a5a9464fef6996d4"
     },
     {
-      "source": "apps/www/src/content/docs/zh-cn/demo-matrix-observation.ts",
+      "source": "apps/www/test/docs/demo-matrix-observation.ts",
       "owningMatrixRow": "`www.demo.demo-matrix`",
       "sourceSha256": "1d40c4e675797928a60d6e3d2e7f09c89996e38d85c3574a63db2409f199ee0d"
     },
     {
-      "source": "apps/www/src/content/docs/zh-cn/contents-wheel-evidence.ts",
+      "source": "apps/www/test/docs/contents-wheel-evidence.ts",
       "owningMatrixRow": "`www.shell.mobile-menu-panel`",
       "sourceSha256": "c2be71f093207be7e3e588940cc9d801dae046e764a2b5b8676d0863cd308c45"
     },
@@ -1963,12 +1963,12 @@
       "sourceSha256": "c98f69429cdb314c7d0f5a48bd1076ec00fa0a84733b8922e81c0f88fc4d1dac"
     },
     {
-      "source": "apps/www/src/content/docs/zh-cn/label-selection-observer.ts",
+      "source": "apps/www/test/docs/label-selection-observer.ts",
       "owningMatrixRow": "`www.demo.home-demo-select`",
       "sourceSha256": "0f3d2218bbc973f9feeb3f46b7adeec0863a3fcd3a0a8408950aa64361c8ee05"
     },
     {
-      "source": "apps/www/src/content/docs/zh-cn/site-search-ime-evidence.ts",
+      "source": "apps/www/test/docs/site-search-ime-evidence.ts",
       "owningMatrixRow": "`www.search.input-results`",
       "sourceSha256": "c84f1c2e125dcebd7d6096b1f5fa7441dcaf40c8110d83015324b7d85350d3ba"
     },
@@ -2648,7 +2648,7 @@
       "sourceSha256": "69028887a3abd3fa47b5b56190c440ee3624398b98936bdc77a4e2c9ca6a6772"
     },
     {
-      "source": "apps/www/src/content/docs/zh-cn/button-boundary-fixture.ts",
+      "source": "apps/www/test/fixtures/button-boundary-fixture.ts",
       "owningMatrixRow": "`www.demo.authored-controllers`",
       "sourceSha256": "4e643d41d8fe406adc52d25784ba87ff723d11e1d8afe609602eb3c67e84c6fd"
     },

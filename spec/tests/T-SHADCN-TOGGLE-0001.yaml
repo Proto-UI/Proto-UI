@@ -51,7 +51,7 @@ implementations:
   - id: website-shadcn-toggle-new-york-native
     kind: adapter-test
     status: planned
-    path: apps/www/src/content/docs/zh-cn/finf-shadcn-toggle.browser.test.ts
+    path: apps/www/test/docs/finf-shadcn-toggle.browser.test.ts
     required: true
     consumesCases: [T-SHADCN-TOGGLE-0001-CASE-NEW-YORK-RECIPE]
     exercises: [P-SHADCN-TOGGLE, P-BASE-TOGGLE]

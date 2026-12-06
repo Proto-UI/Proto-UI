@@ -121,7 +121,7 @@ implementations:
   - id: prototypes-shadcn-checkbox-browser
     kind: runtime-test
     status: passing
-    path: apps/www/src/content/docs/zh-cn/demo-shadcn-controls.browser.test.ts
+    path: apps/www/test/docs/demo-shadcn-controls.browser.test.ts
     required: true
     consumesCases:
       [T-SHADCN-CHECKBOX-0001-CASE-DARK-CROSS-PRODUCT, T-SHADCN-CHECKBOX-0001-CASE-SINGLE-FOCUSABLE]

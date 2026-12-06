@@ -78,7 +78,7 @@ implementations:
   - id: prototypes-shadcn-textarea-browser
     kind: runtime-test
     status: passing
-    path: apps/www/src/content/docs/zh-cn/demo-shadcn-controls.browser.test.ts
+    path: apps/www/test/docs/demo-shadcn-controls.browser.test.ts
     required: true
     consumesCases: [T-SHADCN-TEXTAREA-0001-CASE-WEB-STATE-EVIDENCE]
     exercises: *id001

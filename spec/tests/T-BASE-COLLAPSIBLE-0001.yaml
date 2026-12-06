@@ -262,7 +262,7 @@ implementations:
   - id: public-collapsible-native-browser
     kind: workspace-check
     status: planned
-    path: apps/www/src/content/docs/zh-cn/demo-base-collapsible.browser.test.ts
+    path: apps/www/test/docs/demo-base-collapsible.browser.test.ts
     required: true
     consumesCases:
       - T-BASE-COLLAPSIBLE-0001-CASE-UNCONTROLLED
@@ -360,7 +360,7 @@ sources:
     label: Executed synthetic-DOM assertions; fresh provenance and native evidence remain separate
   - path: packages/adapters/base/test/fixtures/collapsible-conformance.ts
     label: Shared real-framework-owner assertions consumed by four Adapter paths
-  - path: apps/www/src/content/docs/zh-cn/demo-base-collapsible.browser.test.ts
+  - path: apps/www/test/docs/demo-base-collapsible.browser.test.ts
     label: Implemented and registered public-browser journeys; not executed
 references:
   contracts: [C-A11Y-PART-RELATIONSHIP-0001, C-LIFECYCLE-0008]

@@ -2,7 +2,7 @@
 import { build } from 'esbuild';
 import { chromium, type Browser, type Locator, type Page } from 'playwright-core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { chromeExecutable } from '../../../apps/www/src/content/docs/zh-cn/browser-harness';
+import { chromeExecutable } from '../../../apps/www/test/helpers/browser-harness';
 import type {
   AdaptToWebComponent,
   setElementProps,

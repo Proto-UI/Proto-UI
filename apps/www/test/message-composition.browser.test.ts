@@ -11,7 +11,7 @@ import {
   createServer as createViteServer,
   type ViteDevServer,
 } from '../../workspace/node_modules/vite/dist/node/index.js';
-import { launchBrowser } from '../src/content/docs/zh-cn/browser-harness';
+import { launchBrowser } from './helpers/browser-harness';
 
 let server: Server;
 let vite: ViteDevServer;

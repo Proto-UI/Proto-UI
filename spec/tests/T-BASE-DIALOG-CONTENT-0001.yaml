@@ -66,7 +66,7 @@ implementations:
   - id: shadcn-public-four-runtime-dialog-native
     kind: adapter-test
     status: planned
-    path: apps/www/src/content/docs/zh-cn/demo-shadcn-dialog.browser.test.ts
+    path: apps/www/test/docs/demo-shadcn-dialog.browser.test.ts
     required: true
     consumesCases: [T-BASE-DIALOG-CONTENT-0001-CASE-PUBLIC-NATIVE]
     exercises: [P-BASE-DIALOG-CONTENT, P-SHADCN-DIALOG-CONTENT]
@@ -118,7 +118,7 @@ implementations:
   - id: s4-closed-paint-browser
     kind: runtime-test
     status: passing
-    path: apps/www/src/content/docs/zh-cn/demo-shadow-split-s4-paint.browser.test.ts
+    path: apps/www/test/docs/demo-shadow-split-s4-paint.browser.test.ts
     required: true
     consumesCases: [T-BASE-DIALOG-CONTENT-0001-CASE-CLOSED-PAINT]
     notes:
@@ -139,7 +139,7 @@ implementations:
   - id: s4-complete-dialog-website-browser
     kind: workspace-check
     status: passing
-    path: apps/www/src/content/docs/zh-cn/demo-shadow-split-s4.browser.test.ts
+    path: apps/www/test/docs/demo-shadow-split-s4.browser.test.ts
     required: true
     consumesCases:
       [
@@ -175,7 +175,7 @@ implementations:
   - id: shadcn-wc-dialog-partial-remount-browser
     kind: adapter-test
     status: passing
-    path: apps/www/src/content/docs/zh-cn/demo-shadcn-dialog.browser.test.ts
+    path: apps/www/test/docs/demo-shadcn-dialog.browser.test.ts
     required: true
     consumesCases: [T-BASE-DIALOG-CONTENT-0001-CASE-PARTIAL-REMOUNT]
     exercises: [P-BASE-DIALOG-CONTENT]

@@ -11,7 +11,7 @@ import {
   createServer as createViteServer,
   type ViteDevServer,
 } from '../../workspace/node_modules/vite/dist/node/index.js';
-import { launchBrowser } from '../src/content/docs/zh-cn/browser-harness';
+import { launchBrowser } from './helpers/browser-harness';
 import { CALLER_STYLE, OWNED_STYLE } from './fixtures/template-style/tokens';
 
 let server: Server;

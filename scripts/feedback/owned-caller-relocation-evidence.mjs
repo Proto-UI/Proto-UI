@@ -113,7 +113,7 @@ const receipt = {
 };
 await writeFile(join(out, 'source-receipt.json'), JSON.stringify(receipt, null, 2));
 if (buildOnly) process.exit(0);
-const { launchBrowser } = await import('../../apps/www/src/content/docs/zh-cn/browser-harness.ts');
+const { launchBrowser } = await import('../../apps/www/test/helpers/browser-harness.ts');
 const server = createServer(async (req, res) => {
   const url = new URL(req.url, 'http://127.0.0.1');
   const file = resolve(out, '.' + (url.pathname === '/' ? '/index.html' : url.pathname));

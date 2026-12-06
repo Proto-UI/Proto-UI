@@ -50,7 +50,7 @@ implementations:
   - id: shadcn-carousel-documentation-browser
     kind: adapter-test
     status: planned
-    path: apps/www/src/content/docs/zh-cn/demo-shadcn-carousel.browser.test.ts
+    path: apps/www/test/docs/demo-shadcn-carousel.browser.test.ts
     required: true
     consumesCases:
       - T-SHADCN-LAYOUT-PROFILES-0001-CASE-CAROUSEL-PRESENTATION

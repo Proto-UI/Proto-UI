@@ -25,7 +25,7 @@
       "logSha256": "6305fcd623ae9e794440be1285f523fae7c135d4c35427b013f31ebd21628269"
     },
     {
-      "suite": "apps/www/src/content/docs/zh-cn/anchored-positioning-cold-size.browser.test.ts",
+      "suite": "apps/www/test/docs/anchored-positioning-cold-size.browser.test.ts",
       "durationMs": 2127,
       "summary": "8 tests",
       "fileOutcome": "passed",
@@ -35,7 +35,7 @@
       "logSha256": "232caa8b58741cdaaa83f12e55e3d19946236a739c6a2abf2c1e687cc904ce16"
     },
     {
-      "suite": "apps/www/src/content/docs/zh-cn/base-accordion-layout-parity.browser.test.ts",
+      "suite": "apps/www/test/docs/base-accordion-layout-parity.browser.test.ts",
       "durationMs": 25030,
       "summary": "2 tests",
       "fileOutcome": "passed",
@@ -45,7 +45,7 @@
       "logSha256": "a4ab83ff6665d9d24449d326054703b85000fafc2834a27349418b051b210181"
     },
     {
-      "suite": "apps/www/src/content/docs/zh-cn/brutalist-passive-consumers.browser.test.ts",
+      "suite": "apps/www/test/docs/brutalist-passive-consumers.browser.test.ts",
       "durationMs": 235152,
       "summary": "12 tests | 8 failed",
       "fileOutcome": "failed",
@@ -55,7 +55,7 @@
       "logSha256": "a4ab83ff6665d9d24449d326054703b85000fafc2834a27349418b051b210181"
     },
     {
-      "suite": "apps/www/src/content/docs/zh-cn/button-boundaries.browser.test.ts",
+      "suite": "apps/www/test/docs/button-boundaries.browser.test.ts",
       "durationMs": 80502,
       "summary": "16 tests",
       "fileOutcome": "passed",
@@ -65,7 +65,7 @@
       "logSha256": "232caa8b58741cdaaa83f12e55e3d19946236a739c6a2abf2c1e687cc904ce16"
     },
     {
-      "suite": "apps/www/src/content/docs/zh-cn/code-scroll-chain.browser.test.ts",
+      "suite": "apps/www/test/docs/code-scroll-chain.browser.test.ts",
       "durationMs": 83009,
       "summary": "6 tests",
       "fileOutcome": "passed",
@@ -75,7 +75,7 @@
       "logSha256": "8fe32d82f3e11ff52d29457f9304d6325033197f036967bb306d7a55f9a8f5da"
     },
     {
-      "suite": "apps/www/src/content/docs/zh-cn/code-surface-grammar.browser.test.ts",
+      "suite": "apps/www/test/docs/code-surface-grammar.browser.test.ts",
       "durationMs": 434729,
       "summary": "29 tests",
       "fileOutcome": "passed",
@@ -85,7 +85,7 @@
       "logSha256": "577e28a1b79d1fbcfe5f805e3dc7a312f167ce9a44e3d3fd5c3857868dc13dbf"
     },
     {
-      "suite": "apps/www/src/content/docs/zh-cn/code-surfaces.browser.test.ts",
+      "suite": "apps/www/test/docs/code-surfaces.browser.test.ts",
       "durationMs": 52717,
       "summary": "7 tests",
       "fileOutcome": "passed",
@@ -95,7 +95,7 @@
       "logSha256": "19bd62912977d82c2679980686762f6235d2c7c0bee96f2d36c8e575a9dd57f2"
     },
     {
-      "suite": "apps/www/src/content/docs/zh-cn/contrast-probe.browser.test.ts",
+      "suite": "apps/www/test/docs/contrast-probe.browser.test.ts",
       "durationMs": 19268,
       "summary": "56 tests",
       "fileOutcome": "passed",
@@ -105,7 +105,7 @@
       "logSha256": "6305fcd623ae9e794440be1285f523fae7c135d4c35427b013f31ebd21628269"
     },
     {
-      "suite": "apps/www/src/content/docs/zh-cn/contrast-tooltip-warm-handoff.browser.test.ts",
+      "suite": "apps/www/test/docs/contrast-tooltip-warm-handoff.browser.test.ts",
       "durationMs": 93503,
       "summary": "20 tests | 20 failed",
       "fileOutcome": "failed",
@@ -115,7 +115,7 @@
       "logSha256": "6a2fc2bb1055779fde2cdf9514c2841c92a493b4bee3ba35660a5ef948acd978"
     },
     {
-      "suite": "apps/www/src/content/docs/zh-cn/demo-accordion-family.browser.test.ts",
+      "suite": "apps/www/test/docs/demo-accordion-family.browser.test.ts",
       "durationMs": 272791,
       "summary": "28 tests",
       "fileOutcome": "passed",
@@ -125,7 +125,7 @@
       "logSha256": "19bd62912977d82c2679980686762f6235d2c7c0bee96f2d36c8e575a9dd57f2"
     },
     {
-      "suite": "apps/www/src/content/docs/zh-cn/demo-base-controls.browser.test.ts",
+      "suite": "apps/www/test/docs/demo-base-controls.browser.test.ts",
       "durationMs": 30074,
       "summary": "5 tests",
       "fileOutcome": "passed",
@@ -135,7 +135,7 @@
       "logSha256": "6a2fc2bb1055779fde2cdf9514c2841c92a493b4bee3ba35660a5ef948acd978"
     },
     {
-      "suite": "apps/www/src/content/docs/zh-cn/demo-base-input.browser.test.ts",
+      "suite": "apps/www/test/docs/demo-base-input.browser.test.ts",
       "durationMs": 49735,
       "summary": "8 tests",
       "fileOutcome": "passed",
@@ -145,7 +145,7 @@
       "logSha256": "577e28a1b79d1fbcfe5f805e3dc7a312f167ce9a44e3d3fd5c3857868dc13dbf"
     },
     {
-      "suite": "apps/www/src/content/docs/zh-cn/demo-base-select.browser.test.ts",
+      "suite": "apps/www/test/docs/demo-base-select.browser.test.ts",
       "durationMs": 45180,
       "summary": "8 tests",
       "fileOutcome": "passed",
@@ -155,7 +155,7 @@
       "logSha256": "325f982fbd9954f7f6fb7d1f78f5f63283cf12f9ca53a2df43ad7a2488a1200a"
     },
     {
-      "suite": "apps/www/src/content/docs/zh-cn/demo-base-table.browser.test.ts",
+      "suite": "apps/www/test/docs/demo-base-table.browser.test.ts",
       "durationMs": 16719,
       "summary": "5 tests",
       "fileOutcome": "passed",
@@ -165,7 +165,7 @@
       "logSha256": "577e28a1b79d1fbcfe5f805e3dc7a312f167ce9a44e3d3fd5c3857868dc13dbf"
     },
     {
-      "suite": "apps/www/src/content/docs/zh-cn/demo-base-tooltip.browser.test.ts",
+      "suite": "apps/www/test/docs/demo-base-tooltip.browser.test.ts",
       "durationMs": 39933,
       "summary": "8 tests",
       "fileOutcome": "passed",
@@ -175,7 +175,7 @@
       "logSha256": "de74729ac9ef6fedca6d2394f264d2b9d24bd0d8b2ca4a9317d7e3cbac5ac568"
     },
     {
-      "suite": "apps/www/src/content/docs/zh-cn/demo-brutalist-button.browser.test.ts",
+      "suite": "apps/www/test/docs/demo-brutalist-button.browser.test.ts",
       "durationMs": 38060,
       "summary": "8 tests",
       "fileOutcome": "passed",
@@ -185,7 +185,7 @@
       "logSha256": "5dff95fab5e8ed57ef35ad077858c13f56e3acee8d1834ee4de0f890a075cf31"
     },
     {
-      "suite": "apps/www/src/content/docs/zh-cn/demo-brutalist-checkbox.browser.test.ts",
+      "suite": "apps/www/test/docs/demo-brutalist-checkbox.browser.test.ts",
       "durationMs": 23415,
       "summary": "1 test | 1 failed",
       "fileOutcome": "failed",
@@ -195,7 +195,7 @@
       "logSha256": "7bc532aafed4424d47c9aae7579d354ef4ac2933a1689010722f357570f4a843"
     },
     {
-      "suite": "apps/www/src/content/docs/zh-cn/demo-brutalist-controls.browser.test.ts",
+      "suite": "apps/www/test/docs/demo-brutalist-controls.browser.test.ts",
       "durationMs": 199466,
       "summary": "10 tests | 6 failed",
       "fileOutcome": "failed",
@@ -205,7 +205,7 @@
       "logSha256": "19bd62912977d82c2679980686762f6235d2c7c0bee96f2d36c8e575a9dd57f2"
     },
     {
-      "suite": "apps/www/src/content/docs/zh-cn/demo-brutalist-dialog.browser.test.ts",
+      "suite": "apps/www/test/docs/demo-brutalist-dialog.browser.test.ts",
       "durationMs": 9609,
       "summary": "1 test",
       "fileOutcome": "passed",
@@ -215,7 +215,7 @@
       "logSha256": "fd14820bad709a56aefe13baec64bafc793cae128135f518f353769bd9c062ce"
     },
     {
-      "suite": "apps/www/src/content/docs/zh-cn/demo-brutalist-input.browser.test.ts",
+      "suite": "apps/www/test/docs/demo-brutalist-input.browser.test.ts",
       "durationMs": 40024,
       "summary": "8 tests | 8 failed",
       "fileOutcome": "failed",
@@ -225,7 +225,7 @@
       "logSha256": "6305fcd623ae9e794440be1285f523fae7c135d4c35427b013f31ebd21628269"
     },
     {
-      "suite": "apps/www/src/content/docs/zh-cn/demo-brutalist-remaining.browser.test.ts",
+      "suite": "apps/www/test/docs/demo-brutalist-remaining.browser.test.ts",
       "durationMs": 94579,
       "summary": "6 tests",
       "fileOutcome": "passed",
@@ -235,7 +235,7 @@
       "logSha256": "9efe78a7de6ffc101a2c9957281d7981f2dbc8bdc215ea668c479eafb48d5922"
     },
     {
-      "suite": "apps/www/src/content/docs/zh-cn/demo-brutalist-spinner.browser.test.ts",
+      "suite": "apps/www/test/docs/demo-brutalist-spinner.browser.test.ts",
       "durationMs": 43453,
       "summary": "11 tests",
       "fileOutcome": "passed",
@@ -245,7 +245,7 @@
       "logSha256": "a4ab83ff6665d9d24449d326054703b85000fafc2834a27349418b051b210181"
     },
     {
-      "suite": "apps/www/src/content/docs/zh-cn/demo-collapsible-projections.browser.test.ts",
+      "suite": "apps/www/test/docs/demo-collapsible-projections.browser.test.ts",
       "durationMs": 211722,
       "summary": "36 tests",
       "fileOutcome": "passed",
@@ -255,7 +255,7 @@
       "logSha256": "6e868acae95aff1f0a0cbf2acce76f865a305851a16db82b39e1621c3bdf546b"
     },
     {
-      "suite": "apps/www/src/content/docs/zh-cn/demo-composed-style-isolation.browser.test.ts",
+      "suite": "apps/www/test/docs/demo-composed-style-isolation.browser.test.ts",
       "durationMs": 32178,
       "summary": "2 tests",
       "fileOutcome": "passed",
@@ -265,7 +265,7 @@
       "logSha256": "fdf28389a4452cc6658394db1b8d7d55d5419a8648075420d7e530f5d2486fe1"
     },
     {
-      "suite": "apps/www/src/content/docs/zh-cn/demo-control-label.browser.test.ts",
+      "suite": "apps/www/test/docs/demo-control-label.browser.test.ts",
       "durationMs": 94447,
       "summary": "12 tests | 8 failed",
       "fileOutcome": "failed",
@@ -275,7 +275,7 @@
       "logSha256": "6e868acae95aff1f0a0cbf2acce76f865a305851a16db82b39e1621c3bdf546b"
     },
     {
-      "suite": "apps/www/src/content/docs/zh-cn/demo-field-family.browser.test.ts",
+      "suite": "apps/www/test/docs/demo-field-family.browser.test.ts",
       "durationMs": 195072,
       "summary": "25 tests",
       "fileOutcome": "passed",
@@ -285,7 +285,7 @@
       "logSha256": "325f982fbd9954f7f6fb7d1f78f5f63283cf12f9ca53a2df43ad7a2488a1200a"
     },
     {
-      "suite": "apps/www/src/content/docs/zh-cn/demo-liquid-glass-material.browser.test.ts",
+      "suite": "apps/www/test/docs/demo-liquid-glass-material.browser.test.ts",
       "durationMs": 44666,
       "summary": "1 test | 1 failed",
       "fileOutcome": "failed",
@@ -295,7 +295,7 @@
       "logSha256": "deb9d103d0b59d5dfb84b9bd5518e9ad8bf3d3b2856dbdab6bd0b6114e6c611e"
     },
     {
-      "suite": "apps/www/src/content/docs/zh-cn/demo-matrix-accessibility.browser.test.ts",
+      "suite": "apps/www/test/docs/demo-matrix-accessibility.browser.test.ts",
       "durationMs": 1916,
       "summary": "5 tests",
       "fileOutcome": "passed",
@@ -305,7 +305,7 @@
       "logSha256": "6e868acae95aff1f0a0cbf2acce76f865a305851a16db82b39e1621c3bdf546b"
     },
     {
-      "suite": "apps/www/src/content/docs/zh-cn/demo-matrix.browser.test.ts",
+      "suite": "apps/www/test/docs/demo-matrix.browser.test.ts",
       "durationMs": 298790,
       "summary": "4 tests | 4 failed",
       "fileOutcome": "failed",
@@ -315,7 +315,7 @@
       "logSha256": "de74729ac9ef6fedca6d2394f264d2b9d24bd0d8b2ca4a9317d7e3cbac5ac568"
     },
     {
-      "suite": "apps/www/src/content/docs/zh-cn/demo-passive-atoms.browser.test.ts",
+      "suite": "apps/www/test/docs/demo-passive-atoms.browser.test.ts",
       "durationMs": 235752,
       "summary": "80 tests",
       "fileOutcome": "passed",
@@ -325,7 +325,7 @@
       "logSha256": "fdf28389a4452cc6658394db1b8d7d55d5419a8648075420d7e530f5d2486fe1"
     },
     {
-      "suite": "apps/www/src/content/docs/zh-cn/demo-prototype-style-closure.browser.test.ts",
+      "suite": "apps/www/test/docs/demo-prototype-style-closure.browser.test.ts",
       "durationMs": 35554,
       "summary": "10 tests",
       "fileOutcome": "passed",
@@ -335,7 +335,7 @@
       "logSha256": "6305fcd623ae9e794440be1285f523fae7c135d4c35427b013f31ebd21628269"
     },
     {
-      "suite": "apps/www/src/content/docs/zh-cn/demo-ring-offset-default.browser.test.ts",
+      "suite": "apps/www/test/docs/demo-ring-offset-default.browser.test.ts",
       "durationMs": 9061,
       "summary": "1 test",
       "fileOutcome": "passed",
@@ -345,7 +345,7 @@
       "logSha256": "232caa8b58741cdaaa83f12e55e3d19946236a739c6a2abf2c1e687cc904ce16"
     },
     {
-      "suite": "apps/www/src/content/docs/zh-cn/demo-select-draft-projections.browser.test.ts",
+      "suite": "apps/www/test/docs/demo-select-draft-projections.browser.test.ts",
       "durationMs": 93447,
       "summary": "12 tests",
       "fileOutcome": "passed",
@@ -355,7 +355,7 @@
       "logSha256": "9efe78a7de6ffc101a2c9957281d7981f2dbc8bdc215ea668c479eafb48d5922"
     },
     {
-      "suite": "apps/www/src/content/docs/zh-cn/demo-select-first-paint.browser.test.ts",
+      "suite": "apps/www/test/docs/demo-select-first-paint.browser.test.ts",
       "durationMs": 25739,
       "summary": "3 tests",
       "fileOutcome": "passed",
@@ -365,7 +365,7 @@
       "logSha256": "19bd62912977d82c2679980686762f6235d2c7c0bee96f2d36c8e575a9dd57f2"
     },
     {
-      "suite": "apps/www/src/content/docs/zh-cn/demo-shadcn-controls.browser.test.ts",
+      "suite": "apps/www/test/docs/demo-shadcn-controls.browser.test.ts",
       "durationMs": 72381,
       "summary": "6 tests",
       "fileOutcome": "passed",
@@ -375,7 +375,7 @@
       "logSha256": "e5f74f5ab18d89c8d6ee138b0653eac15f93e276a06fea90178545762c941382"
     },
     {
-      "suite": "apps/www/src/content/docs/zh-cn/demo-shadcn-dialog.browser.test.ts",
+      "suite": "apps/www/test/docs/demo-shadcn-dialog.browser.test.ts",
       "durationMs": 91615,
       "summary": "11 tests | 9 failed",
       "fileOutcome": "failed",
@@ -385,7 +385,7 @@
       "logSha256": "e5f74f5ab18d89c8d6ee138b0653eac15f93e276a06fea90178545762c941382"
     },
     {
-      "suite": "apps/www/src/content/docs/zh-cn/demo-shadcn-radio-group.browser.test.ts",
+      "suite": "apps/www/test/docs/demo-shadcn-radio-group.browser.test.ts",
       "durationMs": 98538,
       "summary": "12 tests",
       "fileOutcome": "passed",
@@ -395,7 +395,7 @@
       "logSha256": "6e868acae95aff1f0a0cbf2acce76f865a305851a16db82b39e1621c3bdf546b"
     },
     {
-      "suite": "apps/www/src/content/docs/zh-cn/demo-shadcn-scroll-area.browser.test.ts",
+      "suite": "apps/www/test/docs/demo-shadcn-scroll-area.browser.test.ts",
       "durationMs": 9796,
       "summary": "1 test",
       "fileOutcome": "passed",
@@ -405,7 +405,7 @@
       "logSha256": "fd14820bad709a56aefe13baec64bafc793cae128135f518f353769bd9c062ce"
     },
     {
-      "suite": "apps/www/src/content/docs/zh-cn/demo-shadcn-tooltip.browser.test.ts",
+      "suite": "apps/www/test/docs/demo-shadcn-tooltip.browser.test.ts",
       "durationMs": 5619,
       "summary": "2 tests | 1 failed",
       "fileOutcome": "failed",
@@ -415,7 +415,7 @@
       "logSha256": "6e868acae95aff1f0a0cbf2acce76f865a305851a16db82b39e1621c3bdf546b"
     },
     {
-      "suite": "apps/www/src/content/docs/zh-cn/demo-shadow-split-s1.browser.test.ts",
+      "suite": "apps/www/test/docs/demo-shadow-split-s1.browser.test.ts",
       "durationMs": 91009,
       "summary": "5 tests",
       "fileOutcome": "passed",
@@ -425,7 +425,7 @@
       "logSha256": "232caa8b58741cdaaa83f12e55e3d19946236a739c6a2abf2c1e687cc904ce16"
     },
     {
-      "suite": "apps/www/src/content/docs/zh-cn/demo-shadow-split-s2.browser.test.ts",
+      "suite": "apps/www/test/docs/demo-shadow-split-s2.browser.test.ts",
       "durationMs": 149202,
       "summary": "4 tests",
       "fileOutcome": "passed",
@@ -435,7 +435,7 @@
       "logSha256": "a4ab83ff6665d9d24449d326054703b85000fafc2834a27349418b051b210181"
     },
     {
-      "suite": "apps/www/src/content/docs/zh-cn/demo-shadow-split-s4-paint.browser.test.ts",
+      "suite": "apps/www/test/docs/demo-shadow-split-s4-paint.browser.test.ts",
       "durationMs": 80064,
       "summary": "1 test",
       "fileOutcome": "passed",
@@ -445,7 +445,7 @@
       "logSha256": "a4ab83ff6665d9d24449d326054703b85000fafc2834a27349418b051b210181"
     },
     {
-      "suite": "apps/www/src/content/docs/zh-cn/dialog-available-space.browser.test.ts",
+      "suite": "apps/www/test/docs/dialog-available-space.browser.test.ts",
       "durationMs": 65184,
       "summary": "8 tests",
       "fileOutcome": "passed",
@@ -455,7 +455,7 @@
       "logSha256": "fdf28389a4452cc6658394db1b8d7d55d5419a8648075420d7e530f5d2486fe1"
     },
     {
-      "suite": "apps/www/src/content/docs/zh-cn/docs-content-flow.browser.test.ts",
+      "suite": "apps/www/test/docs/docs-content-flow.browser.test.ts",
       "durationMs": 48415,
       "summary": "6 tests",
       "fileOutcome": "passed",
@@ -465,7 +465,7 @@
       "logSha256": "de74729ac9ef6fedca6d2394f264d2b9d24bd0d8b2ca4a9317d7e3cbac5ac568"
     },
     {
-      "suite": "apps/www/src/content/docs/zh-cn/header-select-elevation.browser.test.ts",
+      "suite": "apps/www/test/docs/header-select-elevation.browser.test.ts",
       "durationMs": 565034,
       "summary": "22 tests",
       "fileOutcome": "passed",
@@ -475,7 +475,7 @@
       "logSha256": "7bc532aafed4424d47c9aae7579d354ef4ac2933a1689010722f357570f4a843"
     },
     {
-      "suite": "apps/www/src/content/docs/zh-cn/home-demo-runtime.browser.test.ts",
+      "suite": "apps/www/test/docs/home-demo-runtime.browser.test.ts",
       "durationMs": 155122,
       "summary": "14 tests | 1 failed",
       "fileOutcome": "failed",
@@ -485,7 +485,7 @@
       "logSha256": "de74729ac9ef6fedca6d2394f264d2b9d24bd0d8b2ca4a9317d7e3cbac5ac568"
     },
     {
-      "suite": "apps/www/src/content/docs/zh-cn/homepage-button-contract.browser.test.ts",
+      "suite": "apps/www/test/docs/homepage-button-contract.browser.test.ts",
       "durationMs": 102782,
       "summary": "8 tests",
       "fileOutcome": "passed",
@@ -495,7 +495,7 @@
       "logSha256": "6e868acae95aff1f0a0cbf2acce76f865a305851a16db82b39e1621c3bdf546b"
     },
     {
-      "suite": "apps/www/src/content/docs/zh-cn/homepage-dogfood.browser.test.ts",
+      "suite": "apps/www/test/docs/homepage-dogfood.browser.test.ts",
       "durationMs": 190281,
       "summary": "10 tests | 3 failed",
       "fileOutcome": "failed",
@@ -505,7 +505,7 @@
       "logSha256": "6a2fc2bb1055779fde2cdf9514c2841c92a493b4bee3ba35660a5ef948acd978"
     },
     {
-      "suite": "apps/www/src/content/docs/zh-cn/overlay-portal-direction.browser.test.ts",
+      "suite": "apps/www/test/docs/overlay-portal-direction.browser.test.ts",
       "durationMs": 42871,
       "summary": "8 tests",
       "fileOutcome": "passed",
@@ -515,7 +515,7 @@
       "logSha256": "e5f74f5ab18d89c8d6ee138b0653eac15f93e276a06fea90178545762c941382"
     },
     {
-      "suite": "apps/www/src/content/docs/zh-cn/overlay-scrollbar-geometry.browser.test.ts",
+      "suite": "apps/www/test/docs/overlay-scrollbar-geometry.browser.test.ts",
       "durationMs": 124856,
       "summary": "16 tests",
       "fileOutcome": "passed",
@@ -525,7 +525,7 @@
       "logSha256": "19bd62912977d82c2679980686762f6235d2c7c0bee96f2d36c8e575a9dd57f2"
     },
     {
-      "suite": "apps/www/src/content/docs/zh-cn/prototype-projection-scope.browser.test.ts",
+      "suite": "apps/www/test/docs/prototype-projection-scope.browser.test.ts",
       "durationMs": 46269,
       "summary": "5 tests",
       "fileOutcome": "passed",
@@ -535,7 +535,7 @@
       "logSha256": "232caa8b58741cdaaa83f12e55e3d19946236a739c6a2abf2c1e687cc904ce16"
     },
     {
-      "suite": "apps/www/src/content/docs/zh-cn/quick-start-first-frame-fragment-control.browser.test.ts",
+      "suite": "apps/www/test/docs/quick-start-first-frame-fragment-control.browser.test.ts",
       "durationMs": 12664,
       "summary": "4 tests",
       "fileOutcome": "passed",
@@ -545,7 +545,7 @@
       "logSha256": "9efe78a7de6ffc101a2c9957281d7981f2dbc8bdc215ea668c479eafb48d5922"
     },
     {
-      "suite": "apps/www/src/content/docs/zh-cn/quick-start-first-frame.browser.test.ts",
+      "suite": "apps/www/test/docs/quick-start-first-frame.browser.test.ts",
       "durationMs": 113393,
       "summary": "20 tests",
       "fileOutcome": "passed",
@@ -555,7 +555,7 @@
       "logSha256": "deb9d103d0b59d5dfb84b9bd5518e9ad8bf3d3b2856dbdab6bd0b6114e6c611e"
     },
     {
-      "suite": "apps/www/src/content/docs/zh-cn/runtime-layout-parity.browser.test.ts",
+      "suite": "apps/www/test/docs/runtime-layout-parity.browser.test.ts",
       "durationMs": 77203,
       "summary": "6 tests | 1 failed",
       "fileOutcome": "failed",
@@ -565,7 +565,7 @@
       "logSha256": "577e28a1b79d1fbcfe5f805e3dc7a312f167ce9a44e3d3fd5c3857868dc13dbf"
     },
     {
-      "suite": "apps/www/src/content/docs/zh-cn/runtime-loading-mask.browser.test.ts",
+      "suite": "apps/www/test/docs/runtime-loading-mask.browser.test.ts",
       "durationMs": 45931,
       "summary": "6 tests",
       "fileOutcome": "passed",
@@ -575,7 +575,7 @@
       "logSha256": "577e28a1b79d1fbcfe5f805e3dc7a312f167ce9a44e3d3fd5c3857868dc13dbf"
     },
     {
-      "suite": "apps/www/src/content/docs/zh-cn/runtime-preview-surface.browser.test.ts",
+      "suite": "apps/www/test/docs/runtime-preview-surface.browser.test.ts",
       "durationMs": 22006,
       "summary": "6 tests",
       "fileOutcome": "passed",
@@ -585,7 +585,7 @@
       "logSha256": "325f982fbd9954f7f6fb7d1f78f5f63283cf12f9ca53a2df43ad7a2488a1200a"
     },
     {
-      "suite": "apps/www/src/content/docs/zh-cn/scroll-area-corner.browser.test.ts",
+      "suite": "apps/www/test/docs/scroll-area-corner.browser.test.ts",
       "durationMs": 48522,
       "summary": "2 tests",
       "fileOutcome": "passed",
@@ -595,7 +595,7 @@
       "logSha256": "8fe32d82f3e11ff52d29457f9304d6325033197f036967bb306d7a55f9a8f5da"
     },
     {
-      "suite": "apps/www/src/content/docs/zh-cn/scroll-chrome-display.browser.test.ts",
+      "suite": "apps/www/test/docs/scroll-chrome-display.browser.test.ts",
       "durationMs": 737,
       "summary": "2 tests",
       "fileOutcome": "passed",
@@ -605,7 +605,7 @@
       "logSha256": "9efe78a7de6ffc101a2c9957281d7981f2dbc8bdc215ea668c479eafb48d5922"
     },
     {
-      "suite": "apps/www/src/content/docs/zh-cn/scroll-end-follow.browser.test.ts",
+      "suite": "apps/www/test/docs/scroll-end-follow.browser.test.ts",
       "durationMs": 5832,
       "summary": "6 tests",
       "fileOutcome": "passed",
@@ -615,7 +615,7 @@
       "logSha256": "6a2fc2bb1055779fde2cdf9514c2841c92a493b4bee3ba35660a5ef948acd978"
     },
     {
-      "suite": "apps/www/src/content/docs/zh-cn/site-copy-commands.browser.test.ts",
+      "suite": "apps/www/test/docs/site-copy-commands.browser.test.ts",
       "durationMs": 239079,
       "summary": "15 tests",
       "fileOutcome": "passed",
@@ -625,7 +625,7 @@
       "logSha256": "8fe32d82f3e11ff52d29457f9304d6325033197f036967bb306d7a55f9a8f5da"
     },
     {
-      "suite": "apps/www/src/content/docs/zh-cn/site-docs-columns.browser.test.ts",
+      "suite": "apps/www/test/docs/site-docs-columns.browser.test.ts",
       "durationMs": 89198,
       "summary": "10 tests",
       "fileOutcome": "passed",
@@ -635,7 +635,7 @@
       "logSha256": "7bc532aafed4424d47c9aae7579d354ef4ac2933a1689010722f357570f4a843"
     },
     {
-      "suite": "apps/www/src/content/docs/zh-cn/site-native-links.browser.test.ts",
+      "suite": "apps/www/test/docs/site-native-links.browser.test.ts",
       "durationMs": 346468,
       "summary": "21 tests",
       "fileOutcome": "passed",
@@ -655,7 +655,7 @@
       "logSha256": "fd14820bad709a56aefe13baec64bafc793cae128135f518f353769bd9c062ce"
     },
     {
-      "suite": "apps/www/src/content/docs/zh-cn/site-search-disposal.browser.test.ts",
+      "suite": "apps/www/test/docs/site-search-disposal.browser.test.ts",
       "durationMs": 131630,
       "summary": "12 tests | 1 failed",
       "fileOutcome": "failed",
@@ -665,7 +665,7 @@
       "logSha256": "6a2fc2bb1055779fde2cdf9514c2841c92a493b4bee3ba35660a5ef948acd978"
     },
     {
-      "suite": "apps/www/src/content/docs/zh-cn/site-search-recovery.browser.test.ts",
+      "suite": "apps/www/test/docs/site-search-recovery.browser.test.ts",
       "durationMs": 44649,
       "summary": "8 tests",
       "fileOutcome": "passed",
@@ -675,7 +675,7 @@
       "logSha256": "5dff95fab5e8ed57ef35ad077858c13f56e3acee8d1834ee4de0f890a075cf31"
     },
     {
-      "suite": "apps/www/src/content/docs/zh-cn/site-sidebar-disclosure.browser.test.ts",
+      "suite": "apps/www/test/docs/site-sidebar-disclosure.browser.test.ts",
       "durationMs": 61859,
       "summary": "7 tests",
       "fileOutcome": "passed",
@@ -685,7 +685,7 @@
       "logSha256": "a4ab83ff6665d9d24449d326054703b85000fafc2834a27349418b051b210181"
     },
     {
-      "suite": "apps/www/src/content/docs/zh-cn/site-typography.browser.test.ts",
+      "suite": "apps/www/test/docs/site-typography.browser.test.ts",
       "durationMs": 232775,
       "summary": "33 tests",
       "fileOutcome": "passed",
@@ -695,7 +695,7 @@
       "logSha256": "e5f74f5ab18d89c8d6ee138b0653eac15f93e276a06fea90178545762c941382"
     },
     {
-      "suite": "apps/www/src/content/docs/zh-cn/sprint2-site.browser.test.ts",
+      "suite": "apps/www/test/docs/sprint2-site.browser.test.ts",
       "durationMs": 221760,
       "summary": "42 tests",
       "fileOutcome": "passed",
@@ -705,7 +705,7 @@
       "logSha256": "6305fcd623ae9e794440be1285f523fae7c135d4c35427b013f31ebd21628269"
     },
     {
-      "suite": "apps/www/src/content/docs/zh-cn/table-react19.browser.test.ts",
+      "suite": "apps/www/test/docs/table-react19.browser.test.ts",
       "durationMs": 3534,
       "summary": "1 test",
       "fileOutcome": "passed",
@@ -715,7 +715,7 @@
       "logSha256": "7bc532aafed4424d47c9aae7579d354ef4ac2933a1689010722f357570f4a843"
     },
     {
-      "suite": "apps/www/src/content/docs/zh-cn/website-markup-provenance.browser.test.ts",
+      "suite": "apps/www/test/docs/website-markup-provenance.browser.test.ts",
       "durationMs": 172453,
       "summary": "17 tests",
       "fileOutcome": "passed",

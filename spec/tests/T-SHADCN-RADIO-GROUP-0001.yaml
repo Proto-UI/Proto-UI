@@ -136,7 +136,7 @@ implementations:
   - id: www-shadcn-radio-group-browser
     kind: adapter-test
     status: planned
-    path: apps/www/src/content/docs/zh-cn/demo-shadcn-radio-group.browser.test.ts
+    path: apps/www/test/docs/demo-shadcn-radio-group.browser.test.ts
     required: true
     consumesCases: [T-SHADCN-RADIO-GROUP-0001-CASE-BROWSER]
     exercises: *radio-group-prototypes

@@ -113,7 +113,7 @@ implementations:
   - id: www-brutalist-control-demo-contract
     kind: workspace-check
     status: passing
-    path: apps/www/src/content/docs/zh-cn/demo-brutalist-controls.test.ts
+    path: apps/www/test/docs/demo-brutalist-controls.test.ts
     required: true
     consumesCases:
       - T-BRUTALIST-SWITCH-0001-CASE-6

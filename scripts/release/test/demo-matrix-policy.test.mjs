@@ -11,10 +11,7 @@ const matrixPages = [
   new URL('apps/www/src/content/docs/en/internal/demo-matrix.mdx', repositoryRoot),
   new URL('apps/www/src/content/docs/zh-cn/internal/demo-matrix.mdx', repositoryRoot),
 ];
-const matrixBrowserTest = new URL(
-  'apps/www/src/content/docs/zh-cn/demo-matrix.browser.test.ts',
-  repositoryRoot
-);
+const matrixBrowserTest = new URL('apps/www/test/docs/demo-matrix.browser.test.ts', repositoryRoot);
 
 test('Demo Matrix remains development-only documentation', async () => {
   for (const page of matrixPages) {

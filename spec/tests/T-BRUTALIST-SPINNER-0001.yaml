@@ -54,7 +54,7 @@ implementations:
   - id: prototypes-brutalist-spinner-browser
     kind: adapter-test
     status: passing
-    path: apps/www/src/content/docs/zh-cn/demo-brutalist-spinner.browser.test.ts
+    path: apps/www/test/docs/demo-brutalist-spinner.browser.test.ts
     required: true
     consumesCases:
       - T-BRUTALIST-SPINNER-0001-CASE-CROSS-RUNTIME-BROWSER

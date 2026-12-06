@@ -220,7 +220,7 @@ implementations:
   - id: field-native-browser
     kind: adapter-test
     status: planned
-    path: apps/www/src/content/docs/zh-cn/demo-field-family.browser.test.ts
+    path: apps/www/test/docs/demo-field-family.browser.test.ts
     required: true
     consumesCases:
       - T-BASE-FIELD-0001-CASE-VALIDATION

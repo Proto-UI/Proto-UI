@@ -101,7 +101,7 @@ implementations:
   - id: bootstrap-2-3-2-button-motion-browser
     kind: runtime-test
     status: planned
-    path: apps/www/src/content/docs/zh-cn/bootstrap-button-motion.browser.test.ts
+    path: apps/www/test/docs/bootstrap-button-motion.browser.test.ts
     required: true
     consumesCases:
       - T-BOOTSTRAP-2-3-2-BUTTON-0001-CASE-MOTION-BROWSER
@@ -123,7 +123,7 @@ implementations:
   - id: bootstrap-2-3-2-navbar-browser
     kind: runtime-test
     status: planned
-    path: apps/www/src/content/docs/zh-cn/bootstrap-navbar.browser.test.ts
+    path: apps/www/test/docs/bootstrap-navbar.browser.test.ts
     required: true
     consumesCases:
       - T-BOOTSTRAP-2-3-2-BUTTON-0001-CASE-NAVBAR
@@ -133,7 +133,7 @@ implementations:
   - id: bootstrap-2-3-2-button-browser
     kind: runtime-test
     status: passing
-    path: apps/www/src/content/docs/zh-cn/demo-new-projection-families.browser.test.ts
+    path: apps/www/test/docs/demo-new-projection-families.browser.test.ts
     required: true
     consumesCases:
       - T-BOOTSTRAP-2-3-2-BUTTON-0001-CASE-BROWSER
@@ -144,7 +144,7 @@ implementations:
   - id: bootstrap-2-3-2-button-root-font-browser
     kind: runtime-test
     status: planned
-    path: apps/www/src/content/docs/zh-cn/demo-new-projection-families.browser.test.ts
+    path: apps/www/test/docs/demo-new-projection-families.browser.test.ts
     required: true
     consumesCases:
       - T-BOOTSTRAP-2-3-2-BUTTON-0001-CASE-ROOT-FONT
@@ -153,7 +153,7 @@ implementations:
   - id: bootstrap-2-3-2-button-sizes-browser
     kind: runtime-test
     status: planned
-    path: apps/www/src/content/docs/zh-cn/demo-new-projection-families.browser.test.ts
+    path: apps/www/test/docs/demo-new-projection-families.browser.test.ts
     required: true
     consumesCases:
       - T-BOOTSTRAP-2-3-2-BUTTON-0001-CASE-SIZES-BROWSER
@@ -172,7 +172,7 @@ implementations:
   - id: bootstrap-2-3-2-button-palette-browser
     kind: runtime-test
     status: planned
-    path: apps/www/src/content/docs/zh-cn/demo-new-projection-families.browser.test.ts
+    path: apps/www/test/docs/demo-new-projection-families.browser.test.ts
     required: true
     consumesCases:
       - T-BOOTSTRAP-2-3-2-BUTTON-0001-CASE-PALETTE-BROWSER

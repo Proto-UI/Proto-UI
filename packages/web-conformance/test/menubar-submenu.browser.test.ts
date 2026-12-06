@@ -3,7 +3,7 @@ import { build } from 'esbuild';
 import type { Locator } from 'playwright-core';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { launchBrowser } from '../../../apps/www/src/content/docs/zh-cn/browser-harness';
+import { launchBrowser } from '../../../apps/www/test/helpers/browser-harness';
 import { renderProtoStyleTokenCss } from '../../cli/src/services/proto-style-css';
 
 let browser: Awaited<ReturnType<typeof launchBrowser>>;

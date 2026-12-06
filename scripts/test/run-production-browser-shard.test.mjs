@@ -17,9 +17,8 @@ const workflow = readFileSync(
   new URL('../../.github/workflows/ci-production-suites.yml', import.meta.url),
   'utf8'
 );
-const representative =
-  'apps/www/src/content/docs/zh-cn/finf-representative-features.browser.test.ts';
-const hover = 'apps/www/src/content/docs/zh-cn/demo-liquid-glass-hover.browser.test.ts';
+const representative = 'apps/www/test/docs/finf-representative-features.browser.test.ts';
+const hover = 'apps/www/test/docs/demo-liquid-glass-hover.browser.test.ts';
 const ids = [1, 2, 3, 4, 5, 6];
 
 test('the scheduled matrix and dedicated owners cover the complete inventory exactly once', () => {
@@ -64,7 +63,7 @@ test('Shadcn Card capture runs on its owner across the actual production matrix'
     String(shardIds.length)
   );
   const root = mkdtempSync(join(tmpdir(), 'pui-card-shard-'));
-  const suite = 'apps/www/src/content/docs/zh-cn/demo-shadcn-card.browser.test.ts';
+  const suite = 'apps/www/test/docs/demo-shadcn-card.browser.test.ts';
   let owners = 0;
   try {
     for (const index of shardIds) {

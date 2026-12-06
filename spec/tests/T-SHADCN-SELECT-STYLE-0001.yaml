@@ -64,7 +64,7 @@ implementations:
   - id: shadcn-select-inplace-native
     kind: adapter-test
     status: planned
-    path: apps/www/src/content/docs/zh-cn/demo-select-item-sizing.browser.test.ts
+    path: apps/www/test/docs/demo-select-item-sizing.browser.test.ts
     required: true
     consumesCases: [T-SHADCN-SELECT-STYLE-0001-CASE-INPLACE]
     exercises: [P-SHADCN-SELECT-STYLE]

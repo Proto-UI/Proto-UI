@@ -111,7 +111,7 @@ implementations:
   - id: scroll-end-follow-real-browser
     kind: runtime-test
     status: passing
-    path: apps/www/src/content/docs/zh-cn/scroll-end-follow.browser.test.ts
+    path: apps/www/test/docs/scroll-end-follow.browser.test.ts
     required: true
     consumesCases:
       - T-SCROLL-END-FOLLOW-0001-CASE-APPEND

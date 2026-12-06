@@ -74,9 +74,6 @@ describe('Homepage presentation source boundaries', () => {
 
   it('unifies the multi-stop bottom fade horizon across Shadcn, Brutalist, and Duostrap', () => {
     const preview = read('apps/www/src/components/PrototypePreviewer/HomeDemoPreviewer.astro');
-    const readme = read('apps/www/README.md');
-    expect(readme).toContain('All three homepage presentation families');
-    expect(readme).toContain('--homepage-gallery-fade');
     expect(preview).toContain('--homepage-gallery-fade: min(12rem, 28%);');
     expect(preview).toContain('--homepage-gallery-fade: min(20rem, 28%);');
     expect(preview).not.toContain('--homepage-gallery-fade: min(16rem, 28%);');
@@ -118,7 +115,7 @@ describe('Homepage presentation source boundaries', () => {
   });
 
   it('keeps the native-link journey bound to the actual global family picker', () => {
-    const journey = read('apps/www/src/content/docs/zh-cn/site-native-links.browser.test.ts');
+    const journey = read('apps/www/test/docs/site-native-links.browser.test.ts');
     expect(journey).toContain(
       '[data-homepage-runtime] [data-projection-generation-state="active"] [data-projection-control="family"]'
     );

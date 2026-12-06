@@ -3,7 +3,7 @@ import { afterAll, beforeAll } from 'vitest';
 import type { definePrototype, tw } from '@proto.ui/core';
 import type { AdaptToWebComponent } from '../../src';
 import type { hasOwnedSplitZeroOpacity } from '../../src/shadow-split-effects';
-import { launchBrowser } from '../../../../../apps/www/src/content/docs/zh-cn/browser-harness';
+import { launchBrowser } from '../../../../../apps/www/test/helpers/browser-harness';
 
 export type SelectorOpacityFixture = {
   snapshot(): unknown;

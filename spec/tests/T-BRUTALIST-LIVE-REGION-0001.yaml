@@ -59,7 +59,7 @@ implementations:
   - id: www-brutalist-live-region-demo-contract
     kind: module-test
     status: passing
-    path: apps/www/src/content/docs/zh-cn/demo-brutalist-live-region.test.ts
+    path: apps/www/test/docs/demo-brutalist-live-region.test.ts
     required: true
     consumesCases:
       - T-BRUTALIST-LIVE-REGION-0001-CASE-5

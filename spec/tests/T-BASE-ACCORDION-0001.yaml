@@ -237,7 +237,7 @@ implementations:
   - id: accordion-native-browser
     kind: workspace-check
     status: planned
-    path: apps/www/src/content/docs/zh-cn/demo-accordion-family.browser.test.ts
+    path: apps/www/test/docs/demo-accordion-family.browser.test.ts
     required: true
     exercises: *a1
     notes:

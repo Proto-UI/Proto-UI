@@ -5,7 +5,7 @@ beforeAll(() => {
 });
 afterAll(() => observerKeeper.restore());
 import { headerSurfaceParticipant } from './site-header-surface';
-import { quickStartOwnershipReady } from '../content/docs/zh-cn/quick-start-first-frame-ownership';
+import { quickStartOwnershipReady } from '../../test/docs/quick-start-first-frame-ownership';
 import { renderDemo } from './PrototypePreviewer/demo-renderer';
 import { loadPrototypes } from './PrototypePreviewer/prototype-modules';
 import { afterAll, beforeAll, afterEach, describe, expect, it, vi } from 'vitest';

@@ -78,7 +78,7 @@ implementations:
     kind: workspace-check
     status: planned
     required: true
-    path: apps/www/src/content/docs/zh-cn/demo-accordion-family.browser.test.ts
+    path: apps/www/test/docs/demo-accordion-family.browser.test.ts
     consumesCases:
       - T-ACCORDION-RECIPES-0001-CASE-SHADCN-FLOW
     exercises:
@@ -90,7 +90,7 @@ implementations:
     kind: workspace-check
     status: planned
     required: true
-    path: apps/www/src/content/docs/zh-cn/demo-accordion-family.browser.test.ts
+    path: apps/www/test/docs/demo-accordion-family.browser.test.ts
     consumesCases:
       - T-ACCORDION-RECIPES-0001-CASE-RECIPE
     exercises: *a1

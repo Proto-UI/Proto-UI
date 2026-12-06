@@ -5,7 +5,7 @@ import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { tmpdir } from 'node:os';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { launchBrowser } from '../../../../apps/www/src/content/docs/zh-cn/browser-harness';
+import { launchBrowser } from '../../../../apps/www/test/helpers/browser-harness';
 import { collectProtoStyleTokens } from '../../../cli/src/services/prototype-style-tokens';
 import {
   renderProtoStyleTokenCss,
@@ -52,12 +52,12 @@ beforeAll(async () => {
     : await mkdtemp(path.join(tmpdir(), 'pui-bootstrap-progress-width-'));
   await mkdir(output, { recursive: true });
   try {
-    const tokens = (
-      await collectProtoStyleTokens('packages/prototypes/duostrap/src/progress')
-    ).map((token) => {
-      if (typeof token !== 'string') throw new TypeError('Expected collected source token');
-      return token;
-    });
+    const tokens = (await collectProtoStyleTokens('packages/prototypes/duostrap/src/progress')).map(
+      (token) => {
+        if (typeof token !== 'string') throw new TypeError('Expected collected source token');
+        return token;
+      }
+    );
     css = renderProtoStyleTokenCss(tokens);
     artifact = renderProtoShadowSplitStyleArtifact(tokens);
     const result = await build({

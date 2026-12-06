@@ -53,7 +53,7 @@ import {
   launchBrowser,
   choosePreviewRuntime,
   applyColorScheme,
-} from '../src/content/docs/zh-cn/browser-harness';
+} from '../test/helpers/browser-harness';
 
 // Observation only: neither collected frames nor achieved target predicates are
 // WCAG certification, cue-necessity decisions, migration approval or Issue closure.
@@ -2580,7 +2580,7 @@ try {
     ['report-journal', new URL('./contrast-report-journal.mjs', import.meta.url)],
     ['audit-plan', new URL('./contrast-audit-plan.mjs', import.meta.url)],
     ['anatomy-model', new URL('./contrast-anatomy.mjs', import.meta.url)],
-    ['browser-harness', new URL('../src/content/docs/zh-cn/browser-harness.ts', import.meta.url)],
+    ['browser-harness', new URL('../test/helpers/browser-harness.ts', import.meta.url)],
     [
       'projection-manifest',
       new URL('../src/components/PrototypePreviewer/projection-families.ts', import.meta.url),

@@ -39,9 +39,9 @@ const snapshot = {
 
 test('Search splitting preserves the complete retained inventory and fixed worker budgets', () => {
   assert.deepEqual(SEARCH_BROWSER_SUITES, [
-    'apps/www/src/content/docs/zh-cn/site-search-activation.browser.test.ts',
-    'apps/www/src/content/docs/zh-cn/site-search-layout.browser.test.ts',
-    'apps/www/src/content/docs/zh-cn/site-search-menu.browser.test.ts',
+    'apps/www/test/docs/site-search-activation.browser.test.ts',
+    'apps/www/test/docs/site-search-layout.browser.test.ts',
+    'apps/www/test/docs/site-search-menu.browser.test.ts',
   ]);
   assert.equal(BROWSER_SHARD_COUNT, 21);
   assert.equal(BROWSER_EXECUTION_BUDGET_SECONDS, 900);

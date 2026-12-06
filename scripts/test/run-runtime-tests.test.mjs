@@ -89,7 +89,7 @@ describe('native-link browser evidence mutation controls (no browser or server)'
   // Execute the exact pure function imported by the browser suite. Compilation
   // and VM evaluation avoid booting Vite, a websocket, or a DOM simulator.
   const source = readFileSync(
-    new URL('../../apps/www/src/content/docs/zh-cn/site-native-link-evidence.ts', import.meta.url),
+    new URL('../../apps/www/test/docs/site-native-link-evidence.ts', import.meta.url),
     'utf8'
   );
   const compiled = ts.transpileModule(source, {
@@ -244,7 +244,7 @@ it('registers every discovered browser suite exactly once in its explicit browse
 });
 
 it('excludes the Liquid candidate producer from the general and shared-dev phases', () => {
-  const suite = 'apps/www/src/content/docs/zh-cn/library-liquid-card-producer.browser.test.ts';
+  const suite = 'apps/www/test/docs/library-liquid-card-producer.browser.test.ts';
   assert.ok(PRODUCTION_BROWSER_SUITES.includes(suite));
   assert.ok(!BROWSER_SUITES.includes(suite));
   const plan = createRuntimeTestPlan([]);
@@ -271,8 +271,8 @@ describe('runtime test plan', () => {
   });
   it('runs both Table browser suites in the sequential shared-server bucket', () => {
     for (const suite of [
-      'apps/www/src/content/docs/zh-cn/demo-base-table.browser.test.ts',
-      'apps/www/src/content/docs/zh-cn/table-react19.browser.test.ts',
+      'apps/www/test/docs/demo-base-table.browser.test.ts',
+      'apps/www/test/docs/table-react19.browser.test.ts',
     ])
       assert.ok(BROWSER_SUITES.includes(suite), suite);
   });
@@ -467,7 +467,7 @@ describe('shared browser server diagnostics', () => {
 });
 
 it('runs the Brutalist Spinner only in the shared sequential browser phase', () => {
-  const spinner = 'apps/www/src/content/docs/zh-cn/demo-brutalist-spinner.browser.test.ts';
+  const spinner = 'apps/www/test/docs/demo-brutalist-spinner.browser.test.ts';
   const plan = createRuntimeTestPlan([]);
   assert.equal(BROWSER_SUITES.filter((suite) => suite === spinner).length, 1);
   assert.equal(plan[0].args[plan[0].args.indexOf(spinner) - 1], '--exclude');
@@ -482,11 +482,11 @@ describe('bounded documentation readiness', () => {
     assert.match(runner, /const READY_TIMEOUT_MS = 180_000/);
     assert.match(runner, /waitForServerReadiness\(url, \{\s*timeoutMs: READY_TIMEOUT_MS/);
     for (const file of [
-      'browser-harness.ts',
-      'demo-base-controls.browser.test.ts',
-      'demo-brutalist-controls.browser.test.ts',
+      'helpers/browser-harness.ts',
+      'docs/demo-base-controls.browser.test.ts',
+      'docs/demo-brutalist-controls.browser.test.ts',
     ]) {
-      const source = readFileSync(`apps/www/src/content/docs/zh-cn/${file}`, 'utf8');
+      const source = readFileSync(`apps/www/test/${file}`, 'utf8');
       assert.match(source, /waitForServerReadiness\(url, \{\s*timeoutMs: 120_000/);
       assert.match(source, /\[browser-harness\] readiness failed:/);
       assert.doesNotMatch(source, /AbortSignal\.timeout\(2_000\)/);
@@ -497,14 +497,14 @@ describe('bounded documentation readiness', () => {
   });
 
   it('keeps the style generation outside every browser readiness window', () => {
-    const harness = readFileSync('apps/www/src/content/docs/zh-cn/browser-harness.ts', 'utf8');
+    const harness = readFileSync('apps/www/test/helpers/browser-harness.ts', 'utf8');
     assert.match(harness, /export function createStyleGenerationOwner\(/);
     for (const file of [
-      'browser-harness.ts',
-      'demo-base-controls.browser.test.ts',
-      'demo-brutalist-controls.browser.test.ts',
+      'helpers/browser-harness.ts',
+      'docs/demo-base-controls.browser.test.ts',
+      'docs/demo-brutalist-controls.browser.test.ts',
     ]) {
-      const source = readFileSync(`apps/www/src/content/docs/zh-cn/${file}`, 'utf8');
+      const source = readFileSync(`apps/www/test/${file}`, 'utf8');
       // Each browser readiness owner uses the shared generation owner, and no
       // owner folds the generation back into the dev-server spawn, so the
       // readiness budget never pays for build tooling it does not measure.
@@ -527,7 +527,7 @@ describe('bounded documentation readiness', () => {
     const excluded = general.args.filter(
       (argument, index) => general.args[index - 1] === '--exclude'
     );
-    const suite = 'apps/www/src/content/docs/zh-cn/browser-harness-startup.test.ts';
+    const suite = 'apps/www/test/docs/browser-harness-startup.test.ts';
     assert.ok(!excluded.includes(suite));
     assert.ok(existsSync(suite), 'The startup ownership suite must exist.');
     const config = readFileSync('vitest.config.ts', 'utf8');
@@ -786,7 +786,7 @@ describe('bounded documentation readiness', () => {
 
 describe('native navigation observation contracts (no browser or server)', () => {
   const browserSource = readFileSync(
-    'apps/www/src/content/docs/zh-cn/site-native-links.browser.test.ts',
+    'apps/www/test/docs/site-native-links.browser.test.ts',
     'utf8'
   );
   const ast = ts.createSourceFile(
@@ -1036,10 +1036,7 @@ describe('native navigation observation contracts (no browser or server)', () =>
 });
 
 describe('native navigation precondition evidence', () => {
-  const source = readFileSync(
-    'apps/www/src/content/docs/zh-cn/site-native-links.browser.test.ts',
-    'utf8'
-  );
+  const source = readFileSync('apps/www/test/docs/site-native-links.browser.test.ts', 'utf8');
 
   it('waits for the actual option portal to close and propagates a stuck closing surface', async () => {
     const parsed = ts.createSourceFile('native.ts', source, ts.ScriptTarget.Latest, true);
@@ -1048,7 +1045,7 @@ describe('native navigation precondition evidence', () => {
     );
     assert.ok(helper);
     const headerSource = readFileSync(
-      new URL('../../apps/www/src/content/docs/zh-cn/site-header-browser.ts', import.meta.url),
+      new URL('../../apps/www/test/docs/site-header-browser.ts', import.meta.url),
       'utf8'
     );
     const headerParsed = ts.createSourceFile(
@@ -1183,7 +1180,7 @@ describe('bounded CI runtime shards (no browser or server)', () => {
         : {}),
     }));
   it('registers standalone Neo Input once and preserves its captures in the uploaded runtime directory', () => {
-    const suite = 'apps/www/src/content/docs/zh-cn/demo-brutalist-input.browser.test.ts';
+    const suite = 'apps/www/test/docs/demo-brutalist-input.browser.test.ts';
     assert.equal(BROWSER_SUITES.filter((entry) => entry === suite).length, 1);
     assert.ok(READY_ROUTES.includes('/en/ui-libraries/brutalist/components/input/'));
     assert.equal(
@@ -1208,7 +1205,7 @@ describe('bounded CI runtime shards (no browser or server)', () => {
     );
   });
   it('registers the homepage Button contract in development and exactly one ordinary browser shard', () => {
-    const suite = 'apps/www/src/content/docs/zh-cn/homepage-button-contract.browser.test.ts';
+    const suite = 'apps/www/test/docs/homepage-button-contract.browser.test.ts';
     assertBrowserInventory();
     assert.equal(BROWSER_SUITES.filter((entry) => entry === suite).length, 1);
     assert.ok(!PRODUCTION_BROWSER_SUITES.includes(suite));
@@ -1887,7 +1884,7 @@ it('the executable runtime runner parses before any test phase starts', () => {
 });
 
 it('excludes Liquid elevation control from general and shared-dev execution', () => {
-  const suite = 'apps/www/src/content/docs/zh-cn/liquid-elevation-control.browser.test.ts';
+  const suite = 'apps/www/test/docs/liquid-elevation-control.browser.test.ts';
   assert.ok(PRODUCTION_BROWSER_SUITES.includes(suite));
   assert.ok(!BROWSER_SUITES.includes(suite));
   const plan = createRuntimeTestPlan([]);
@@ -1900,13 +1897,12 @@ it('default and opt-in owners route every production browser suite exactly once'
   const cycle = YAML.parse(readFileSync('.github/workflows/ci-production-suites.yml', 'utf8'));
   const shardIds = cycle.jobs['production-browser'].strategy.matrix.shard;
   const sharded = shardIds.flatMap((index) => selectProductionBrowserShard(index, shardIds.length));
-  const searchSuite = 'apps/www/src/content/docs/zh-cn/site-search-production.browser.test.ts';
+  const searchSuite = 'apps/www/test/docs/site-search-production.browser.test.ts';
   const navigation = ['site-startup-theme', 'language-select-navigation'].map(
-    (name) => `apps/www/src/content/docs/zh-cn/${name}.browser.test.ts`
+    (name) => `apps/www/test/docs/${name}.browser.test.ts`
   );
-  const elevation = 'apps/www/src/content/docs/zh-cn/liquid-elevation-control.browser.test.ts';
-  const prominentTint =
-    'apps/www/src/content/docs/zh-cn/demo-liquid-glass-prominent-tint.browser.test.ts';
+  const elevation = 'apps/www/test/docs/liquid-elevation-control.browser.test.ts';
+  const prominentTint = 'apps/www/test/docs/demo-liquid-glass-prominent-tint.browser.test.ts';
   const optIn = '.github/workflows/ci-prominent-tint.yml';
   assert.equal(PRODUCTION_BROWSER_OWNERS[prominentTint], optIn);
   const workflow = YAML.parse(readFileSync(optIn, 'utf8'));
@@ -1915,8 +1911,7 @@ it('default and opt-in owners route every production browser suite exactly once'
     step.run?.includes(prominentTint)
   );
   assert.equal(testStep.env.PUI_LIQUID_GLASS_INCLUDE_WIP, '1');
-  const controls =
-    'apps/www/src/content/docs/zh-cn/demo-liquid-glass-state-controls.browser.test.ts';
+  const controls = 'apps/www/test/docs/demo-liquid-glass-state-controls.browser.test.ts';
   const controlsOwner = '.github/workflows/ci-liquid-state-controls.yml';
   assert.equal(PRODUCTION_BROWSER_OWNERS[controls], controlsOwner);
   const controlsWorkflow = YAML.parse(readFileSync(controlsOwner, 'utf8'));
@@ -1950,7 +1945,7 @@ it('default and opt-in owners route every production browser suite exactly once'
       controls,
       elevation,
       ...navigation,
-      'apps/www/src/content/docs/zh-cn/bootstrap-navbar.browser.test.ts',
+      'apps/www/test/docs/bootstrap-navbar.browser.test.ts',
     ].sort(),
     [...PRODUCTION_BROWSER_SUITES].sort()
   );
@@ -1973,7 +1968,7 @@ it('default and opt-in owners route every production browser suite exactly once'
   assert.ok(run.run.includes('assert.equal(report.numPassedTests, 6)'));
   assert.equal(archive.if, 'always()');
   assert.ok(archive.with.name.includes('CANDIDATE_SHA'));
-  const navbar = 'apps/www/src/content/docs/zh-cn/bootstrap-navbar.browser.test.ts';
+  const navbar = 'apps/www/test/docs/bootstrap-navbar.browser.test.ts';
   const owner = '.github/workflows/ci-bootstrap-navbar.yml';
   assert.equal(PRODUCTION_BROWSER_OWNERS[navbar], owner);
   assert.equal(cycle.jobs['production-bootstrap-navbar'].uses, './' + owner);

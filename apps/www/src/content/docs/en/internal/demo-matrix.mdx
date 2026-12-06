@@ -10,7 +10,7 @@ import DemoMatrix from '@/components/PrototypePreviewer/DemoMatrix.astro';
 
 This page is Proto UI's executable website parity loop: every demo mounts side by side in the four official adapters—Web Components, React, Vue, and Vue 2—so cross-adapter drift is visible in one place. The browser smoke verifies complete mount counts, error fallbacks, global adapter switching, and a zero-overflow 320px layout. It is intentionally omitted from the sidebar.
 
-The website code-surface slice for [#630](https://github.com/Proto-UI/Proto-UI/issues/630), tracked alongside [#420](https://github.com/Proto-UI/Proto-UI/issues/420) and [#568](https://github.com/Proto-UI/Proto-UI/issues/568), has a separate [browser regression](https://github.com/Proto-UI/Proto-UI/blob/main/apps/www/src/content/docs/zh-cn/code-surfaces.browser.test.ts). It compares Markdown and Previewer code in light/dark at 320px, 390px, and desktop widths, then checks CodeExample navigation, repeated `astro:page-load` initialization, and install-command styling. The current site uses full-document navigation, not Astro ClientRouter swaps; these checks do not claim SPA coverage or change Prototype/Adapter guarantees.
+The website code-surface slice for [#630](https://github.com/Proto-UI/Proto-UI/issues/630), tracked alongside [#420](https://github.com/Proto-UI/Proto-UI/issues/420) and [#568](https://github.com/Proto-UI/Proto-UI/issues/568), has a separate [browser regression](https://github.com/Proto-UI/Proto-UI/blob/main/apps/www/test/docs/code-surfaces.browser.test.ts). It compares Markdown and Previewer code in light/dark at 320px, 390px, and desktop widths, then checks CodeExample navigation, repeated `astro:page-load` initialization, and install-command styling. The current site uses full-document navigation, not Astro ClientRouter swaps; these checks do not claim SPA coverage or change Prototype/Adapter guarantees.
 
 <DemoMatrix />
 
@@ -23,7 +23,7 @@ Two differences are intentional: the light / dark controls switch only the split
 The dedicated S1 browser regression checks actual colors, glyphs, notification counts, and combined update/reconnect paths, not only equality between columns. Run from the repository root (Chrome/Chromium required; optionally set `CHROME_PATH`):
 
 ```sh
-corepack pnpm@10.32.1 exec vitest run apps/www/src/content/docs/zh-cn/demo-shadow-split-s1.browser.test.ts --pool=forks
+corepack pnpm@10.32.1 exec vitest run apps/www/test/docs/demo-shadow-split-s1.browser.test.ts --pool=forks
 ```
 
 It starts a test server by default. To reuse an existing server, set `PROTO_UI_BROWSER_BASE_URL=http://127.0.0.1:4321`.
@@ -60,7 +60,7 @@ H1 applies admitted whole-Root transforms once on the boundary; `pointer-events-
 Run the dedicated path coverage (Chrome/Chromium and server reuse as for S1):
 
 ```sh
-corepack pnpm@10.32.1 exec vitest run apps/www/src/content/docs/zh-cn/demo-shadow-split-s2.browser.test.ts --pool=forks
+corepack pnpm@10.32.1 exec vitest run apps/www/test/docs/demo-shadow-split-s2.browser.test.ts --pool=forks
 ```
 
 These commands explicitly use process isolation: the default thread pool timed out during Chrome shutdown on the development machine; the same assertions completed successfully with `--pool=forks`. Add `--no-file-parallelism` when running both browser suites together.
@@ -78,7 +78,7 @@ I1 projects root hiding participation and `relative` positioning onto the bounda
 Run the native page journey (server reuse and Chrome configuration as above):
 
 ```sh
-corepack pnpm@10.32.1 exec vitest run apps/www/src/content/docs/zh-cn/demo-shadow-split-s3.browser.test.ts --pool=forks --no-file-parallelism
+corepack pnpm@10.32.1 exec vitest run apps/www/test/docs/demo-shadow-split-s3.browser.test.ts --pool=forks --no-file-parallelism
 ```
 
 ## Shadow split S4 Dialog settings
@@ -92,7 +92,7 @@ K1 admits only the recorded negative half-size centering and whole-Root fade/zoo
 The journey checks actual AX role/name/description and closed exclusion, native focus, controlled dismissal, retained state, geometry and cleanup—not only attribute strings. Server reuse and Chrome configuration are as above:
 
 ```sh
-corepack pnpm@10.32.1 exec vitest run apps/www/src/content/docs/zh-cn/demo-shadow-split-s4.browser.test.ts --pool=forks --no-file-parallelism
+corepack pnpm@10.32.1 exec vitest run apps/www/test/docs/demo-shadow-split-s4.browser.test.ts --pool=forks --no-file-parallelism
 ```
 
 For isolated public-package consumption, run `corepack pnpm@10.32.1 build:packages` and `corepack pnpm@10.32.1 --filter apps-www generate:proto-ui-style`, then `node scripts/analysis/shadow-s4-public-browser.mjs`. Standalone scripts accept `PUI_CHROME_EXECUTABLE`. `shadow-s4-admission-browser.mjs` additionally samples native animation frames; `shadow-s4-portal-browser.mjs` covers origin removal and cleanup after old-companion rejection.
@@ -106,7 +106,7 @@ The editor is the sole surface, with `part="control surface"`. Generated dimensi
 Automation checks actual named AX textboxes, not arbitrary external cross-Shadow `labelledBy`/`describedBy` IDREFs. Real OS IME and Safari remain manual checks. Form, auto-resize, Image View and the separate Dialog #645 are excluded.
 
 ```sh
-corepack pnpm@10.32.1 exec vitest run apps/www/src/content/docs/zh-cn/demo-shadow-split-s5.browser.test.ts --pool=forks --no-file-parallelism
+corepack pnpm@10.32.1 exec vitest run apps/www/test/docs/demo-shadow-split-s5.browser.test.ts --pool=forks --no-file-parallelism
 ```
 
 Build packages and generate CLI artifacts as for S4; run `node scripts/analysis/shadow-s5-public-browser.mjs` for isolated consumption evidence.

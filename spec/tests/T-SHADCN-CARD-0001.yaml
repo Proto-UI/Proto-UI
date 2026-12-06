@@ -121,7 +121,7 @@ implementations:
   - id: shadcn-card-native
     kind: adapter-test
     status: planned
-    path: apps/www/src/content/docs/zh-cn/demo-shadcn-card.browser.test.ts
+    path: apps/www/test/docs/demo-shadcn-card.browser.test.ts
     required: true
     consumesCases:
       - T-SHADCN-CARD-0001-CASE-NATIVE
