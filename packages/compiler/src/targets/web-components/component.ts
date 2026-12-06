@@ -831,7 +831,7 @@ function mount(plan: ElementPlan, hidden: ReadonlyMap<string, string>): Mounted 
   const build: ts.Statement[] = [];
   const patch: ts.Statement[] = [];
   const release: ts.Statement[] = [];
-  const presence = binding(program, 'presence');
+  const presence = binding(program, 'presence') ?? binding(program, 'overlay');
   const childBuild: ts.Statement[] = [],
     childPatch: ts.Statement[] = [],
     childRelease: ts.Statement[] = [];
@@ -2067,7 +2067,7 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
       ];
       patch.push(
         constDecl('$windowRequest', member(access('window'), 'request')),
-        ...(binding(program, 'presence')
+        ...(binding(program, 'presence') || binding(program, 'overlay')
           ? [f.createIfStatement(keepsChildren(program, environment, access), block(render))]
           : render)
       );

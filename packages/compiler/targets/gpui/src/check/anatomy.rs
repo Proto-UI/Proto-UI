@@ -144,7 +144,12 @@ fn signature(unit: &Unit, e: &PartEdge, r: &Role, claimed: &str) -> bool {
     }
 }
 
-pub(super) fn validate(unit: &Unit, families: &Families<'_>, body: &Component) -> Result<()> {
+pub(super) fn validate<'a>(
+    unit: &Unit,
+    families: &Families<'_>,
+    body: &'a Component,
+) -> Result<Option<(&'a str, &'a Source)>> {
+    let mut text_site = None;
     let functions: HashMap<_, _> = body
         .behaviors
         .iter()
@@ -275,13 +280,43 @@ pub(super) fn validate(unit: &Unit, families: &Families<'_>, body: &Component) -
                 .chain(&block.params)
                 .map(|p| (p.id.as_str(), p.ty))
                 .collect();
-            let visit = |mut values: Vec<&Value>,
-                         at: &Source,
-                         locals: &HashMap<&str, Type>,
-                         sample: Option<&Value>|
+            let mut visit = |mut values: Vec<&'a Value>,
+                             at: &Source,
+                             locals: &HashMap<&str, Type>,
+                             sample: Option<&Value>|
              -> Result<()> {
                 while let Some(v) = values.pop() {
                     match v {
+                        Value::TextFold {
+                            source: site,
+                            value,
+                        } => {
+                            source(site)?;
+                            text_site.get_or_insert(("text-fold", site));
+                            if operand(value, &edges, locals, body, unit) != Some(Type::Text) {
+                                return Err(error(site, "type-mismatch: text-fold requires Text"));
+                            }
+                            values.push(value);
+                        }
+                        Value::TextContains {
+                            source: site,
+                            left,
+                            right,
+                        } => {
+                            source(site)?;
+                            text_site.get_or_insert(("text-contains", site));
+                            if [left, right]
+                                .iter()
+                                .any(|v| operand(v, &edges, locals, body, unit) != Some(Type::Text))
+                            {
+                                return Err(error(
+                                    site,
+                                    "type-mismatch: text-contains requires two Text operands",
+                                ));
+                            }
+                            values.push(left);
+                            values.push(right);
+                        }
                         Value::ClockNow { source: clock } => {
                             source(clock)?;
                             if !sample.is_some_and(|root| std::ptr::eq(root, v))
@@ -439,7 +474,7 @@ pub(super) fn validate(unit: &Unit, families: &Families<'_>, body: &Component) -
             visit(values, block.end.source(), &locals, None)?;
         }
     }
-    Ok(())
+    Ok(text_site)
 }
 
 fn check_use(
@@ -483,6 +518,8 @@ fn operand(
 ) -> Option<Type> {
     let ty_of = |v: &Value| operand(v, edges, locals, body, unit);
     match v {
+        Value::TextFold { .. } => Some(Type::Text),
+        Value::TextContains { .. } => Some(Type::Bool),
         Value::ClockNow { .. } => Some(Type::Number),
         Value::PartRead { edge, .. } => Some(edges.get(edge.as_str())?.result),
         Value::Local { id } => locals.get(id.as_str()).copied(),

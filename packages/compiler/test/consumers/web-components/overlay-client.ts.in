@@ -1,0 +1,58 @@
+import { Group, Dialog, Panel, Search, Trigger, Label } from './Layers';
+import { app, initial, install, items, record, type Inputs } from './overlay';
+for (const [name, component] of Object.entries({ Group, Dialog, Panel, Search, Trigger, Label }))
+  customElements.define('trace-' + name.toLowerCase(), component);
+const button = (name: string) => {
+  const e = document.createElement('button');
+  e.textContent = name;
+  return e;
+};
+function panel(name: string) {
+  const e = new Panel();
+  e.addEventListener('positioned', (event) => record((event as CustomEvent).detail));
+  e.append(button(name));
+  return e;
+}
+function group(label: string) {
+  const e = new Group();
+  e.label = label;
+  return e;
+}
+const outer = group(initial.caption),
+  edge = group('edge opener'),
+  edgePanel = panel('edge content');
+edge.append(edgePanel);
+function dialog() {
+  const content = new Dialog(),
+    inner = group('inner opener'),
+    innerPanel = panel('inside');
+  inner.append(innerPanel);
+  content.append(button('first'), inner, button('last'));
+  return { content, innerPanel };
+}
+let current = dialog(),
+  identity = initial.identity;
+outer.append(current.content);
+const searches = items.map((item) => {
+  const e = new Search();
+  e.item = item;
+  return e;
+});
+app.append(outer, edge, ...searches);
+function render(p: Inputs) {
+  if (p.identity !== identity) {
+    identity = p.identity;
+    const next = dialog();
+    current.content.replaceWith(next.content);
+    current = next;
+  }
+  outer.label = p.caption;
+  current.content.focusDismiss = p.focusDismiss;
+  for (const e of [edgePanel, current.innerPanel]) {
+    e.destination = p.destination;
+    e.exitMs = p.exitMs;
+  }
+  for (const e of searches) e.query = p.query;
+}
+render(initial);
+install(render, () => app.replaceChildren());

@@ -1,0 +1,6 @@
+{
+  "compilerOptions": {
+    "paths": { "@proto.ui/core/authoring": ["../../../prelude/authoring.d.ts"] }
+  },
+  "files": ["overlay.proto.ts.txt"]
+}

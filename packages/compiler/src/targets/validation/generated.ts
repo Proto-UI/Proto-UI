@@ -500,6 +500,7 @@ class BodyVerifier {
           this.#valueSources(arg, fn, block, paramSources, into, seen);
         }
         return;
+      case 'text-fold':
       case 'widen-text':
       case 'tag':
       case 'has-value':
@@ -517,6 +518,7 @@ class BodyVerifier {
           this.#valueSources(field.value, fn, block, paramSources, into, seen);
         }
         return;
+      case 'text-contains':
       case 'binary':
         this.#valueSources(value.left, fn, block, paramSources, into, seen);
         this.#valueSources(value.right, fn, block, paramSources, into, seen);
