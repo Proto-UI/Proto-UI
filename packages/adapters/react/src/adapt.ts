@@ -3,7 +3,10 @@ import { diagnoseHostProps } from './host-prop-diagnostics';
 import {
   notifyPortalSubtreeReadiness,
   registerPortalViewReadiness,
-} from './platform/portal-readiness';
+  createDefaultWebMetaGetter as createDefaultMetaGetter,
+  createWebTokenEffectsPort as createReactEffectsPort,
+  createWebHostSession as createReactHostSession,
+} from '@proto.ui/adapter-base';
 import type { EventPort } from '@proto.ui/module-event';
 import {
   collectWebOwnedDecorationTargets,
@@ -70,7 +73,6 @@ import {
 import type { RawPropsSource } from '@proto.ui/module-props';
 import { PropsBaseType } from '@proto.ui/types';
 
-import { createDefaultMetaGetter } from './platform/meta';
 import type { ProtoReactComponent, ReactAdapterHandle } from './types';
 import {
   bindLogicalParent,
@@ -85,13 +87,11 @@ import {
   unbindProtoInstance,
   unbindLogicalEventTarget,
 } from './platform/instance-tree';
-import { createReactEffectsPort } from './runtime/effects-port';
 import {
   createReactModules,
   createReactOwnerModules,
   type FocusIntentState,
 } from './runtime/modules';
-import { createReactHostSession } from './runtime/session';
 import { renderTemplateToReact, type ReactRuntime as ReactRenderRuntime } from './template';
 
 export { __REACT_PROTO_INSTANCE } from './platform/instance-tree';

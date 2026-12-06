@@ -1,11 +1,11 @@
 import { tw, type DefHandle, type State } from '@proto.ui/core';
 import {
-  bootstrapButtonRestFill,
-  bootstrapButtonInteractiveFill,
-  bootstrapButtonFlatFill,
-  bootstrapButtonPressedFill,
-  bootstrapButtonRaised,
-  bootstrapButtonPressed,
+  duostrapButtonRestFill,
+  duostrapButtonInteractiveFill,
+  duostrapButtonFlatFill,
+  duostrapButtonPressedFill,
+  duostrapButtonRaised,
+  duostrapButtonPressed,
 } from './paint';
 
 type ButtonVisualFacts = {
@@ -35,20 +35,20 @@ export function setupButtonVisual<Props extends object, Exposes>(
         : 'text-paint-[#fff_0_-1px_0_rgb(0_0_0/25%)] border-[rgb(0_0_0/10%)_rgb(0_0_0/10%)_rgb(0_0_0/25%)_rgb(0_0_0/10%)]'
     )
   );
-  def.feedback.style.use(tw(bootstrapButtonRestFill[variant], bootstrapButtonRaised));
+  def.feedback.style.use(tw(duostrapButtonRestFill[variant], duostrapButtonRaised));
   const focused = state.focused ?? state.focusVisible;
   def.rule({
     when: (w) =>
       state.hovered
         ? w.any(w.state(state.hovered).eq(true), w.state(focused).eq(true))
         : w.state(focused).eq(true),
-    intent: (i) => i.feedback.style.use(tw(bootstrapButtonInteractiveFill[variant])),
+    intent: (i) => i.feedback.style.use(tw(duostrapButtonInteractiveFill[variant])),
   });
   if (state.pressed) {
     def.rule({
       when: (w) => w.state(state.pressed!).eq(true),
       intent: (i) =>
-        i.feedback.style.use(tw(bootstrapButtonFlatFill[variant], bootstrapButtonPressed)),
+        i.feedback.style.use(tw(duostrapButtonFlatFill[variant], duostrapButtonPressed)),
     });
     def.rule({
       when: (w) =>
@@ -58,14 +58,14 @@ export function setupButtonVisual<Props extends object, Exposes>(
             ? w.any(w.state(state.hovered).eq(true), w.state(focused).eq(true))
             : w.state(focused).eq(true)
         ),
-      intent: (i) => i.feedback.style.use(tw(bootstrapButtonPressedFill[variant])),
+      intent: (i) => i.feedback.style.use(tw(duostrapButtonPressedFill[variant])),
     });
   }
   if (state.active) {
     def.rule({
       when: (w) => w.state(state.active!).eq(true),
       intent: (i) =>
-        i.feedback.style.use(tw(bootstrapButtonFlatFill[variant], bootstrapButtonPressed)),
+        i.feedback.style.use(tw(duostrapButtonFlatFill[variant], duostrapButtonPressed)),
     });
     def.rule({
       when: (w) =>
@@ -75,7 +75,7 @@ export function setupButtonVisual<Props extends object, Exposes>(
             ? w.any(w.state(state.hovered).eq(true), w.state(focused).eq(true))
             : w.state(focused).eq(true)
         ),
-      intent: (i) => i.feedback.style.use(tw(bootstrapButtonPressedFill[variant])),
+      intent: (i) => i.feedback.style.use(tw(duostrapButtonPressedFill[variant])),
     });
   }
   def.rule({
@@ -91,7 +91,7 @@ export function setupButtonVisual<Props extends object, Exposes>(
     when: (w) => w.state(state.disabled).eq(true),
     intent: (i) =>
       i.feedback.style.use(
-        tw(bootstrapButtonFlatFill[variant], 'opacity-65 cursor-default shadow-none')
+        tw(duostrapButtonFlatFill[variant], 'opacity-65 cursor-default shadow-none')
       ),
   });
   // Source background-position .1s linear motion is not supplied by a timer or

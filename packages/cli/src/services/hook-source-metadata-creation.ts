@@ -1,4 +1,5 @@
 import ts from 'typescript';
+import { unwrap } from './ast-utils.js';
 import type {
   HookSourceMetadataFactory,
   HookSourceModule as Module,
@@ -15,18 +16,6 @@ export type HookSourceMetadataCreationOptions = {
   /** Prove an own static modules snapshot, including a nonempty snapshot. */
   isStaticModules(node: ts.Node, module: Module): boolean;
 };
-
-function unwrap(node: ts.Node): ts.Node {
-  while (
-    ts.isParenthesizedExpression(node) ||
-    ts.isAsExpression(node) ||
-    ts.isTypeAssertionExpression(node) ||
-    ts.isNonNullExpression(node) ||
-    ts.isSatisfiesExpression(node)
-  )
-    node = node.expression;
-  return node;
-}
 
 function deferredFunction(node: ts.Node): node is ts.FunctionLikeDeclaration {
   return (

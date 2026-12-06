@@ -36,7 +36,7 @@ implementations:
   - id: liquid-content-source-r91
     kind: module-test
     status: planned
-    path: packages/prototypes/liquid-glass/test/liquid-content-source-r91.test.ts
+    path: packages/prototypes/liquid-glass/test/content-consumers.test.ts
     required: true
     consumesCases:
       - T-LIQUID-GLASS-CONTENT-SOURCE-0001-CASE-CONTENT
@@ -63,7 +63,7 @@ implementations:
       - P-LIQUID-GLASS-TOOLBAR
       - P-LIQUID-GLASS-TOGGLE-GROUP
     notes:
-      - Authored for this projection slice; not yet executed. Parent runs after shared integration.
+      - Authored for this projection slice; not yet executed.
 
 exercises:
   prototypes:

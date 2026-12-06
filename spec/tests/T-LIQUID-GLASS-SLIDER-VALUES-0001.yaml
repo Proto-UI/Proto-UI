@@ -24,7 +24,7 @@ implementations:
       - P-LIQUID-GLASS-SLIDER-VALUES
       - P-LIQUID-GLASS-SLIDER
     notes:
-      - Authored for this projection slice; not yet executed. Parent runs after shared integration.
+      - Authored for this projection slice; not yet executed.
 
 exercises:
   prototypes:

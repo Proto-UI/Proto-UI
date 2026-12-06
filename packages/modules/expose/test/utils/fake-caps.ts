@@ -1,4 +1,3 @@
-// packages/modules/expose/test/utils/fake-caps.ts
 import { SYS_CAP } from '@proto.ui/module-base';
 
 type ExecPhase = 'setup' | 'render' | 'callback' | 'unknown';

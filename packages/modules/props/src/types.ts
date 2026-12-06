@@ -1,4 +1,3 @@
-// packages/modules/props/src/types.ts
 import type { PropsBaseType, PropsSpecMap } from '@proto.ui/types';
 import type {
   ModuleInstance,

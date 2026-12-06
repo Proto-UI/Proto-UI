@@ -1,4 +1,3 @@
-// packages/modules/expose-state/src/types.ts
 import type { ModuleInstance, ModulePort, Unsubscribe } from '@proto.ui/core';
 import { isExposeEventDeclaration } from '@proto.ui/module-expose';
 import type { StateEvent, StateSpec } from '@proto.ui/types';

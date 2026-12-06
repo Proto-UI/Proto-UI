@@ -4,16 +4,16 @@ import {
   type AlertDialogActionExposes,
 } from '@proto.ui/prototypes-base/alert-dialog';
 import {
-  bootstrapButtonRestFill,
-  bootstrapButtonInteractiveFill,
-  bootstrapButtonFlatFill,
-  bootstrapButtonPressedFill,
-  bootstrapButtonRaised,
-  bootstrapButtonPressed,
+  duostrapButtonRestFill,
+  duostrapButtonInteractiveFill,
+  duostrapButtonFlatFill,
+  duostrapButtonPressedFill,
+  duostrapButtonRaised,
+  duostrapButtonPressed,
 } from '../button/paint';
-import type { BootstrapAlertDialogActionProps, BootstrapAlertDialogButtonVariant } from './types';
+import type { DuostrapAlertDialogActionProps, DuostrapAlertDialogButtonVariant } from './types';
 
-const VARIANTS: readonly BootstrapAlertDialogButtonVariant[] = [
+const VARIANTS: readonly DuostrapAlertDialogButtonVariant[] = [
   'default',
   'primary',
   'warning',
@@ -24,7 +24,7 @@ const VARIANTS: readonly BootstrapAlertDialogButtonVariant[] = [
 ];
 
 // Passive family Button paint; the inherited AlertDialog command keeps sole action ownership.
-export default definePrototype<BootstrapAlertDialogActionProps, AlertDialogActionExposes>({
+export default definePrototype<DuostrapAlertDialogActionProps, AlertDialogActionExposes>({
   name: 'duostrap-alert-dialog-action',
   modules: asAlertDialogAction.modules,
   setup(def) {
@@ -43,7 +43,7 @@ export default definePrototype<BootstrapAlertDialogActionProps, AlertDialogActio
         'inline-flex shrink-0 items-center justify-center rounded-[4px] border px-[12px] py-[4px] text-[14px] font-normal leading-[20px] select-none cursor-pointer min-w-0 max-w-full whitespace-normal wrap-anywhere'
       )
     );
-    def.feedback.style.use(tw(bootstrapButtonRaised));
+    def.feedback.style.use(tw(duostrapButtonRaised));
     def.rule({
       when: (w) => w.prop('variant').eq('default'),
       intent: (i) =>
@@ -72,7 +72,7 @@ export default definePrototype<BootstrapAlertDialogActionProps, AlertDialogActio
             w.state(state('hovered')!).eq(false),
             w.not(w.state(state('focused')!).eq(true))
           ),
-        intent: (i) => i.feedback.style.use(tw(bootstrapButtonRestFill[variant])),
+        intent: (i) => i.feedback.style.use(tw(duostrapButtonRestFill[variant])),
       });
       def.rule({
         when: (w) =>
@@ -82,7 +82,7 @@ export default definePrototype<BootstrapAlertDialogActionProps, AlertDialogActio
             w.state(state('pressed')!).eq(false),
             w.any(w.state(state('hovered')!).eq(true), w.state(state('focused')!).eq(true))
           ),
-        intent: (i) => i.feedback.style.use(tw(bootstrapButtonInteractiveFill[variant])),
+        intent: (i) => i.feedback.style.use(tw(duostrapButtonInteractiveFill[variant])),
       });
       def.rule({
         when: (w) =>
@@ -97,7 +97,7 @@ export default definePrototype<BootstrapAlertDialogActionProps, AlertDialogActio
               )
             )
           ),
-        intent: (i) => i.feedback.style.use(tw(bootstrapButtonFlatFill[variant])),
+        intent: (i) => i.feedback.style.use(tw(duostrapButtonFlatFill[variant])),
       });
       def.rule({
         when: (w) =>
@@ -107,13 +107,13 @@ export default definePrototype<BootstrapAlertDialogActionProps, AlertDialogActio
             w.state(state('pressed')!).eq(true),
             w.any(w.state(state('hovered')!).eq(true), w.state(state('focused')!).eq(true))
           ),
-        intent: (i) => i.feedback.style.use(tw(bootstrapButtonPressedFill[variant])),
+        intent: (i) => i.feedback.style.use(tw(duostrapButtonPressedFill[variant])),
       });
     }
     def.rule({
       when: (w) =>
         w.all(w.state(state('pressed')!).eq(true), w.state(state('disabled')!).eq(false)),
-      intent: (i) => i.feedback.style.use(tw(bootstrapButtonPressed)),
+      intent: (i) => i.feedback.style.use(tw(duostrapButtonPressed)),
     });
     def.rule({
       when: (w) => w.state(state('focusVisible')!).eq(true),

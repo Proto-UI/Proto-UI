@@ -1,4 +1,3 @@
-// packages/modules/rule/src/index.ts
 export * from './types';
 export * from './when-builder';
 export * from './intent-builder';

@@ -428,10 +428,6 @@ class A11yModuleImpl extends ModuleBase {
     });
   }
 
-  private ensureSetup(op: string): void {
-    this.sys.ensureSetup(op);
-  }
-
   private commitRelation(key: A11yRelationKey, spec: A11yRelationSpec): void {
     this.ir.relations.set(key, { key, spec: normalizeRelationSpec(spec) });
     if (this.stateWatchesInstalled) this.watchRelation(key);

@@ -20,10 +20,8 @@ npm install @proto.ui/types@0.3.0
 
 - `src/context.ts`
 - `src/event.ts`
-- `src/feedback/`
 - `src/index.ts`
 - `src/props.ts`
-- `src/rule/`
 - `src/semantics.ts`
 - `src/state.ts`
 

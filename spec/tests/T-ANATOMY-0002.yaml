@@ -54,7 +54,7 @@ implementations:
   - id: website-accordion-terminal-domain
     kind: adapter-test
     status: passing
-    path: apps/www/src/content/docs/accordion-demo-teardown.test.ts
+    path: apps/www/test/docs/accordion-demo-teardown.test.ts
     required: true
     consumesCases:
       - T-ANATOMY-0002-CASE-TERMINAL-ISOLATION

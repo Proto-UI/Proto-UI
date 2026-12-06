@@ -74,7 +74,7 @@ implementations:
   - id: shadcn-search-menu-profiles-r91
     kind: module-test
     status: planned
-    path: packages/prototypes/shadcn/test/search-menu-profiles-r91.test.ts
+    path: packages/prototypes/shadcn/test/search-menu-profiles.test.ts
     required: true
     consumesCases:
       - T-SHADCN-SEARCH-MENU-PROFILES-0001-CASE-PROFILES
@@ -88,7 +88,7 @@ implementations:
       - P-SHADCN-NAVIGATION-MENU
       - P-SHADCN-DROPDOWN-MENU
     notes:
-      - Authored for this projection slice; not yet executed. Parent runs after shared integration.
+      - Authored for this projection slice; not yet executed.
   - id: command-no-addon-inset
     kind: adapter-test
     status: planned
@@ -101,7 +101,7 @@ implementations:
   - id: website-command-no-addon-inset
     kind: runtime-test
     status: planned
-    path: apps/www/src/content/docs/zh-cn/site-search-menu.browser.test.ts
+    path: apps/www/test/docs/site-search-menu.browser.test.ts
     required: true
     consumesCases: [T-SHADCN-SEARCH-MENU-PROFILES-0001-CASE-NO-ADDON-INSET]
     exercises: [P-SHADCN-COMMAND, P-SHADCN-INPUT-SHELL]

@@ -74,9 +74,12 @@ const receipt = {
   ),
   tokens,
   probeFiles: await Promise.all(
-    ['scripts/prototypes/shadcn-textarea-evidence.mjs',
-      'scripts/prototypes/shadcn-textarea-shadow-oracle.mjs'].map(async (path) => ({
-      path, sha256: hash(await readFile(path)),
+    [
+      'scripts/prototypes/shadcn-textarea-evidence.mjs',
+      'scripts/prototypes/shadcn-textarea-shadow-oracle.mjs',
+    ].map(async (path) => ({
+      path,
+      sha256: hash(await readFile(path)),
     }))
   ),
   diagnosticLimits: {
@@ -86,7 +89,8 @@ const receipt = {
     eventRetention: 'latest; cumulative count discloses omissions',
     animationsPerSample: 8,
     scope: 'box-shadow and border-color CSS transitions only; not arbitrary CSS animations',
-    caveat: 'Reads consume time without resetting the nominal 240ms polling window or adding retries; an already-started sample may return and pass after the deadline. Samples are not atomic frames. Missing/failed diagnostics do not imply completion.',
+    caveat:
+      'Reads consume time without resetting the nominal 240ms polling window or adding retries; an already-started sample may return and pass after the deadline. Samples are not atomic frames. Missing/failed diagnostics do not imply completion.',
   },
 };
 if (!process.argv.includes('--build-only'))
@@ -99,7 +103,7 @@ if (process.argv.includes('--build-only')) {
   console.log(JSON.stringify(receipt));
   process.exit(0);
 }
-const { launchBrowser } = await import('../../apps/www/src/content/docs/zh-cn/browser-harness.ts');
+const { launchBrowser } = await import('../../apps/www/test/helpers/browser-harness.ts');
 const server = createServer(async (req, res) => {
   const url = new URL(req.url, 'http://127.0.0.1');
   const file = resolve(out, '.' + (url.pathname === '/' ? '/index.html' : url.pathname));
@@ -149,7 +153,9 @@ try {
   receipt.browserVersion = browser.version();
   await writeFile(join(out, 'source.json'), JSON.stringify(receipt, null, 2));
   for (const kind of ['wc', 'react', 'vue', 'vue2']) {
-    await page.locator(`section[data-runtime="${kind}"] textarea`).evaluate(installTextareaPaintDiagnostics);
+    await page
+      .locator(`section[data-runtime="${kind}"] textarea`)
+      .evaluate(installTextareaPaintDiagnostics);
   }
   for (const theme of ['light', 'dark'])
     for (const style of ['new-york', 'rhea'])
@@ -268,14 +274,14 @@ try {
     attempt.hostStartedAtMs = deadline - 240;
     attempt.hostDeadlineAtMs = deadline;
     const matched = await observeTextareaPaintOnGrid({
-      start: deadline - 240, deadline,
+      start: deadline - 240,
+      deadline,
       now: Date.now,
       wait: (ms) => page.waitForTimeout(ms),
       read: async () => {
-        const sampled = await page.locator(`section[data-runtime="${kind}"] textarea`).evaluate(
-          sampleTextareaPaint,
-          { kind, border: expectedBorder, ring: expectedRing }
-        );
+        const sampled = await page
+          .locator(`section[data-runtime="${kind}"] textarea`)
+          .evaluate(sampleTextareaPaint, { kind, border: expectedBorder, ring: expectedRing });
         return sampled;
       },
       record: (sampled, timing) => {
@@ -489,10 +495,11 @@ try {
     consoleErrors,
     failedRequests,
   };
-  const persist = (value) => persistTextareaFailure(value, {
-    writePending: (contents) => writeFile(join(out, 'failure.json.pending'), contents),
-    renamePending: () => rename(join(out, 'failure.json.pending'), join(out, 'failure.json')),
-  });
+  const persist = (value) =>
+    persistTextareaFailure(value, {
+      writePending: (contents) => writeFile(join(out, 'failure.json.pending'), contents),
+      renamePending: () => rename(join(out, 'failure.json.pending'), join(out, 'failure.json')),
+    });
   // New phase reads require a saved primary receipt. Existing readiness and
   // screenshot attempts remain available even when persistence fails.
   const primaryPersistence = await persist(primary);
@@ -501,28 +508,33 @@ try {
   try {
     if (page) {
       const failedAttempt = observations.at(-1)?.paintAttempt;
-      const failure = await collectTextareaFailureEvidence(primary, {
-        // Direct evaluate: a missing editor is recorded, never auto-waited/retried.
-        readPhase: () => page.evaluate(readTextareaPostFailurePhase, failedAttempt?.kind ?? null),
-        readReadiness: () => page.evaluate(() => ({
-          ready: document.documentElement.dataset.ready,
-          documentFocused: document.hasFocus(),
-          activeElement: document.activeElement?.outerHTML,
-          records: window.textareaEvidence?.records.map((r) => ({
-            kind: r.kind,
-            editor: !!r.editor(),
-            html: r.host.innerHTML,
-          })),
-          sections: [...document.querySelectorAll('section')].map((s) => ({
-            runtime: s.dataset.runtime,
-            html: s.innerHTML,
-          })),
-        })),
-        screenshot: async () => {
-          const bytes = await page.screenshot({ path: join(out, 'failure.png'), fullPage: true });
-          return { path: 'failure.png', sha256: hash(bytes) };
+      const failure = await collectTextareaFailureEvidence(
+        primary,
+        {
+          // Direct evaluate: a missing editor is recorded, never auto-waited/retried.
+          readPhase: () => page.evaluate(readTextareaPostFailurePhase, failedAttempt?.kind ?? null),
+          readReadiness: () =>
+            page.evaluate(() => ({
+              ready: document.documentElement.dataset.ready,
+              documentFocused: document.hasFocus(),
+              activeElement: document.activeElement?.outerHTML,
+              records: window.textareaEvidence?.records.map((r) => ({
+                kind: r.kind,
+                editor: !!r.editor(),
+                html: r.host.innerHTML,
+              })),
+              sections: [...document.querySelectorAll('section')].map((s) => ({
+                runtime: s.dataset.runtime,
+                html: s.innerHTML,
+              })),
+            })),
+          screenshot: async () => {
+            const bytes = await page.screenshot({ path: join(out, 'failure.png'), fullPage: true });
+            return { path: 'failure.png', sha256: hash(bytes) };
+          },
         },
-      }, primaryPersistence);
+        primaryPersistence
+      );
       const supplementalPersistence = await persist(failure);
       if (supplementalPersistence.status !== 'persisted')
         console.error('Could not persist supplemental Textarea failure:', supplementalPersistence);
@@ -534,10 +546,18 @@ try {
 } finally {
   await cleanupTextareaEvidence(runFailure, {
     closeBrowser: () => browser?.close(),
-    closeServer: () => new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve())),
-    recordErrors: (cleanupErrors) => writeFile(
-      join(out, 'cleanup-errors.json'),
-      JSON.stringify({ revision: receipt.revision, primaryFailed: runFailure.failed, cleanupErrors }, null, 2)
-    ),
+    closeServer: () =>
+      new Promise((resolve, reject) =>
+        server.close((error) => (error ? reject(error) : resolve()))
+      ),
+    recordErrors: (cleanupErrors) =>
+      writeFile(
+        join(out, 'cleanup-errors.json'),
+        JSON.stringify(
+          { revision: receipt.revision, primaryFailed: runFailure.failed, cleanupErrors },
+          null,
+          2
+        )
+      ),
   });
 }

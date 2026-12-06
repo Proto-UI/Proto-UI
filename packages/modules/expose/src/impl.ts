@@ -1,4 +1,3 @@
-// packages/modules/expose/src/impl.ts
 import type { CapsVaultView } from '@proto.ui/core';
 import { illegalPhase } from '@proto.ui/core';
 
@@ -37,9 +36,7 @@ export class ExposeModuleImpl extends ModuleBase {
     this.prototypeName = prototypeName;
   }
 
-  // -------------------------
   // setup-only API (guarded)
-  // -------------------------
 
   expose(key: string, value: unknown): void {
     this.ensureSetup('def.expose');
@@ -62,9 +59,7 @@ export class ExposeModuleImpl extends ModuleBase {
     this.kernel.set(key, value);
   }
 
-  // -------------------------
   // runtime port
-  // -------------------------
 
   readonly port: ExposePort = {
     get: (key) => {
@@ -94,9 +89,7 @@ export class ExposeModuleImpl extends ModuleBase {
     },
   };
 
-  // -------------------------
   // lifecycle + caps wiring
-  // -------------------------
 
   dispose(): void {
     if (this.disposed) return;
@@ -105,11 +98,9 @@ export class ExposeModuleImpl extends ModuleBase {
     this.kernel.clear();
   }
 
-  // -------------------------
   // helpers
-  // -------------------------
 
-  private ensureSetup(op: string) {
+  protected override ensureSetup(op: string) {
     // Prefer system caps (most precise)
     if (this.sys) {
       try {
@@ -140,9 +131,7 @@ export class ExposeModuleImpl extends ModuleBase {
     }
   }
 
-  // -------------------------
   // facade
-  // -------------------------
 
   readonly facade: ExposeFacade = {
     expose: (key, value) => this.expose(key, value),

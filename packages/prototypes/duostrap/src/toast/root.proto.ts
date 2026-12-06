@@ -5,13 +5,13 @@ import {
   type ToastRootExposes,
 } from '@proto.ui/prototypes-base/toast';
 
-export type BootstrapToastVariant = 'default' | 'info' | 'success' | 'error';
+export type DuostrapToastVariant = 'default' | 'info' | 'success' | 'error';
 
 export type ToastRootProps = BaseToastRootProps & {
-  variant?: BootstrapToastVariant;
+  variant?: DuostrapToastVariant;
 };
 
-const BOOTSTRAP_TOAST_VARIANTS: readonly BootstrapToastVariant[] = [
+const DUOSTRAP_TOAST_VARIANTS: readonly DuostrapToastVariant[] = [
   'default',
   'info',
   'success',
@@ -25,7 +25,7 @@ export default definePrototype<ToastRootProps, ToastRootExposes>({
     const behavior = asToastRoot();
     const state = behavior.stateHandles!;
     def.props.define({
-      variant: { type: 'enum', empty: 'fallback', options: [...BOOTSTRAP_TOAST_VARIANTS] },
+      variant: { type: 'enum', empty: 'fallback', options: [...DUOSTRAP_TOAST_VARIANTS] },
     });
     def.props.setDefaults({ variant: 'default' });
     // Toast is a Proto extension, not a Bootstrap plugin. Preserve the pinned

@@ -26,7 +26,7 @@ Prototype 负责可移植行为和语义身份，Adapter 负责将它翻译到�
 Prototype protocol -> Compiler -> Host component code
 ```
 
-`0.3.0` 的接入路线基于 Adapter。旧的私有编译器已经退役。0.4 编译器重建工作在 `packages/compiler/` 下推进，覆盖 React、Vue 3、Vue 2、Web Components 与 GPUI 宿主。
+`0.3.0` 的接入路线基于 Adapter。旧的私有编译器已经退役。0.4 编译器已可将共享原型编译为 React、Vue 3、Vue 2、Web Components 与 GPUI 目标源码。
 
 ## 快速上手
 
@@ -87,7 +87,8 @@ Proto UI 以 [`spec/**`](spec/) 下的版本化实体作为机器治理的真理
 - [`packages/modules/`](packages/modules/)：可复用语义 Module。
 - [`packages/adapters/`](packages/adapters/)：React、Vue 3、Vue 2、Web Component 及共享 Adapter 实现。
 - [`packages/prototypes/`](packages/prototypes/)：Base、Shadcn、Brutalist 与 Lucide library，以及单独标记的实验家族。
-- [`packages/compiler/`](packages/compiler/README.md)：私有编译器可用性边界；新合同与工作顺序见 [`internal/compiler/`](internal/compiler/README.md)。
+- [`packages/compiler/`](packages/compiler/README.md)：0.4 源码编译器前端、IR 与目标后端；设计说明见 [`internal/compiler/`](internal/compiler/README.md)。
+- [`packages/app/`](internal/app/README.md)：`pui` 应用层工具链，负责多目标构建、watch 与项目脚手架。
 - [`packages/cli/`](packages/cli/)：项目初始化、facade 生成与样式工具。
 - [`apps/www/`](apps/www/)：公开文档与 Demo。
 - [`apps/workspace/`](apps/workspace/)：内部 spec workspace UI。

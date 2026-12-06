@@ -1,4 +1,3 @@
-// packages/adapters/base/src/events/web-event-router.ts
 import type { SemanticEventType } from '@proto.ui/types';
 import {
   clearKeyboardPressOwner,
@@ -493,10 +492,7 @@ export function createWebProtoEventRouter(opt: {
     return cancelled;
   }
 
-  // -------------------------
-  // (A) 固定监听：解释“协议语义事件”
-  // -------------------------
-  // 这些是你愿意为每个组件实例支付的固定成本（尽量少）
+  // Fixed listeners that interpret protocol semantic events.
   const unsubs: Unsub[] = [];
 
   // pointer -> pointer.*
@@ -745,9 +741,7 @@ export function createWebProtoEventRouter(opt: {
     );
   }
 
-  // -------------------------
   // (B) 懒绑定：host:* host-bound events
-  // -------------------------
   const rootProxy = createProxyTarget({
     protoBus: protoRootBus,
     // hostTarget：先工作假设= rootEl；未来可以换成更准确的 host 专用 target
@@ -993,13 +987,11 @@ function createProxyTarget(args: {
         return;
       }
 
-      // latest-first removal aligns with your v0 matching习惯
+      // Remove latest matching host listener first.
       for (let i = hostListeners.length - 1; i >= 0; i--) {
         const r: any = hostListeners[i];
         if (r.type !== p.inner) continue;
         if (r.cb !== cb) continue;
-        // options 匹配这里先用 Object.is（和 DOM 一样复杂就复杂了）
-        // 你若坚持“plain object shallow compare”，可以把 sameOptions 搬进来
         if (!Object.is(r.options, options)) continue;
 
         (r.target ?? args.hostTarget).removeEventListener(p.inner, r.wrapped as any, options);
@@ -1009,8 +1001,6 @@ function createProxyTarget(args: {
     },
 
     dispatchEvent(ev: Event) {
-      // 对外暴露的 dispatch：默认只派发到 protoBus
-      // （hostTarget 的 dispatch 由真实 DOM 自己完成）
       return args.protoBus.dispatchEvent(ev);
     },
 
@@ -1025,17 +1015,10 @@ function createProxyTarget(args: {
         listener.wrapped?.(event);
       }
     },
-    // best-effort cleanup (not required by EventTarget)
     __dispose() {
       for (const r of [...protoListeners]) r.cleanup();
-      // 主动解绑所有已懒绑定的 host listener，避免残留
       for (const r of hostListeners.splice(0)) {
-        (r.target ?? args.hostTarget).removeEventListener(
-          r.type,
-          // @ts-ignore
-          r.wrapped as any,
-          r.options
-        );
+        (r.target ?? args.hostTarget).removeEventListener(r.type, r.wrapped as any, r.options);
       }
     },
   };

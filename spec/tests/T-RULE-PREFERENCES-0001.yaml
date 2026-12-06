@@ -55,7 +55,7 @@ implementations:
   - id: wc-adoption
     kind: adapter-test
     status: needs-review
-    path: packages/adapters/web-component/test/shadow-closeout.browser.test.ts
+    path: packages/adapters/web-component/test/keyed-meta-sources.browser.test.ts
     required: true
     consumesCases: [T-RULE-PREFERENCES-0001-CASE-WC-ADOPTION]
 verifies:

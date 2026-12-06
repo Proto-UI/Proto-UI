@@ -54,7 +54,7 @@ implementations:
     kind: workspace-check
     status: planned
     required: true
-    path: apps/www/src/content/docs/zh-cn/demo-select-draft-projections.browser.test.ts
+    path: apps/www/test/docs/demo-select-draft-projections.browser.test.ts
     consumesCases:
       - T-TEXT-DRAFT-PROJECTIONS-0001-CASE-PASSIVE
     exercises:

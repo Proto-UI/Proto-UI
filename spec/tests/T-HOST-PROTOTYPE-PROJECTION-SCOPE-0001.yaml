@@ -250,7 +250,7 @@ implementations:
   - id: www-projection-scope-browser
     kind: runtime-test
     status: passing
-    path: apps/www/src/content/docs/zh-cn/prototype-projection-scope.browser.test.ts
+    path: apps/www/test/docs/prototype-projection-scope.browser.test.ts
     required: true
     consumesCases:
       - T-HOST-PROTOTYPE-PROJECTION-SCOPE-0001-CASE-ORTHOGONAL-ATOMIC-SWITCH

@@ -8,9 +8,7 @@ import { createReactAdapter } from '../src';
 import { createMountedVueAdapterWithOptions, flushVue } from '../../vue/test/utils/vue';
 import { createVue2Adapter } from '../../vue2/src';
 import { Vue2RuntimeAny, mountVue2Adapter, flushVue2 } from '../../vue2/test/utils/vue2';
-import { createReactEffectsPort } from '../src/runtime/effects-port';
-import { createVueEffectsPort } from '../../vue/src/runtime/effects-port';
-import { createVue2EffectsPort } from '../../vue2/src/runtime/effects-port';
+import { createWebTokenEffectsPort } from '@proto.ui/adapter-base';
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 const flush = async () => {
@@ -18,22 +16,19 @@ const flush = async () => {
 };
 
 describe('framework visual-provider style commit (DOM evidence, not optical rendering)', () => {
-  it.each([createReactEffectsPort, createVueEffectsPort, createVue2EffectsPort])(
-    'does not lose a newer style flush from a synchronous host callback',
-    (createEffectsPort) => {
-      const values: string[][] = [];
-      const effects = createEffectsPort((tokens) => {
-        values.push(tokens);
-        if (tokens.includes('shadow-sm')) {
-          effects.queueStyle(tw('shadow-lg'));
-          effects.requestFlush();
-        }
-      });
-      effects.queueStyle(tw('shadow-sm'));
-      effects.requestFlush();
-      expect(values).toEqual([['shadow-sm'], ['shadow-lg']]);
-    }
-  );
+  it('does not lose a newer style flush from a synchronous host callback', () => {
+    const values: string[][] = [];
+    const effects = createWebTokenEffectsPort((tokens) => {
+      values.push(tokens);
+      if (tokens.includes('shadow-sm')) {
+        effects.queueStyle(tw('shadow-lg'));
+        effects.requestFlush();
+      }
+    });
+    effects.queueStyle(tw('shadow-sm'));
+    effects.requestFlush();
+    expect(values).toEqual([['shadow-sm'], ['shadow-lg']]);
+  });
   it.each(['react', 'react-strict', 'vue', 'vue2'] as const)(
     '%s realizes current tokens before the visual consumer samples and rejects a retired writer',
     async (runtime) => {

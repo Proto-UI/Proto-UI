@@ -19,8 +19,7 @@ import type {
   AnchoredPositionSnapshot,
   AnatomyPartView,
 } from '@proto.ui/core';
-import { illegalPhase } from '@proto.ui/core';
-import { ModuleBase } from '@proto.ui/module-base';
+import { mergeMeta, ModuleBase, pushOverrideWarning } from '@proto.ui/module-base';
 import type { EventPort } from '@proto.ui/module-event';
 import type { BoundaryPort } from '@proto.ui/module-boundary';
 import type { StateEvent } from '@proto.ui/types';
@@ -118,22 +117,6 @@ function createObservedHandle<T>(initialValue: T) {
       }
     },
   };
-}
-
-function mergeMeta(
-  prev: Readonly<Record<string, unknown>> | undefined,
-  next: Readonly<Record<string, unknown>> | undefined
-): Readonly<Record<string, unknown>> | undefined {
-  if (!next) return prev;
-  return Object.freeze({
-    ...(prev ?? {}),
-    ...next,
-  });
-}
-
-function pushOverrideWarning(warnings: string[], field: string, prev: unknown, next: unknown) {
-  if (typeof prev === 'undefined' || Object.is(prev, next)) return;
-  warnings.push(`[Overlay] ${field} overridden: ${String(prev)} -> ${String(next)}`);
 }
 
 type HostResourceLease = {
@@ -250,7 +233,6 @@ export class OverlayModuleImpl extends ModuleBase {
 
   private config: OverlayConfig = DEFAULT_CONFIG;
   private presenceBound = false;
-  private readonly prototypeName: string;
   private readonly warnings: string[] = [];
   private targetIssue: string | null = null;
   private readonly boundary: BoundaryHandle<any>;
@@ -326,14 +308,13 @@ export class OverlayModuleImpl extends ModuleBase {
     private readonly anchoredPosition: AnchoredPositionHandle,
     private readonly availableSpace: AvailableSpaceHandle | null = null
   ) {
-    super(caps);
+    super(caps, prototypeName);
     this.targetAlignment = new OverlayTargetAlignment(anatomyPort, boundaryPort, () => {
       if (this.viewActive) this.reconcileViewResourcesAfterCallback();
     });
     this.sizeMatch = new OverlaySizeMatch(anatomyPort, boundaryPort, () => {
       if (this.viewActive) this.reconcileViewResourcesAfterCallback();
     });
-    this.prototypeName = prototypeName;
     this.boundary = boundary;
     this.refreshHostCaps();
     this.offBoundaryOutside = this.boundary.subscribeOutside((event) => {
@@ -450,16 +431,6 @@ export class OverlayModuleImpl extends ModuleBase {
         if (this.viewActive) this.reconcileViewResourcesAfterCallback();
       },
     ]);
-  }
-
-  private ensureSetup(op: string) {
-    this.sys?.ensureSetup(op);
-
-    if (!this.sys && this.protoPhase !== 'setup') {
-      throw illegalPhase(op, this.protoPhase, {
-        prototypeName: this.prototypeName,
-      });
-    }
   }
 
   private resolveHostElement(): unknown | null {
@@ -812,7 +783,7 @@ export class OverlayModuleImpl extends ModuleBase {
 
   private patchValue<K extends keyof OverlayConfig>(field: K, value: OverlayConfigPatch[K]): void {
     if (typeof value === 'undefined') return;
-    pushOverrideWarning(this.warnings, String(field), this.config[field], value);
+    pushOverrideWarning(this.warnings, 'Overlay', String(field), this.config[field], value);
     this.config = Object.freeze({
       ...this.config,
       [field]: value,

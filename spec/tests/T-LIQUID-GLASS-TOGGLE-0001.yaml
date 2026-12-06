@@ -55,7 +55,7 @@ implementations:
   - id: liquid-glass-toggle-browser
     kind: runtime-test
     status: planned
-    path: apps/www/src/content/docs/zh-cn/demo-liquid-glass-toggle.browser.test.ts
+    path: apps/www/test/docs/demo-liquid-glass-toggle.browser.test.ts
     required: true
     consumesCases: [T-LIQUID-GLASS-TOGGLE-0001-CASE-BROWSER]
     notes:

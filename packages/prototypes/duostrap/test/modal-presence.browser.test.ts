@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { launchBrowser } from '../../../../apps/www/src/content/docs/zh-cn/browser-harness';
+import { launchBrowser } from '../../../../apps/www/test/helpers/browser-harness';
 import { renderProtoStyleTokenCss } from '../../../cli/src/services/proto-style-css';
 import { collectProtoStyleTokensFromFiles } from '../../../cli/src/services/prototype-style-tokens';
 import { renderThemeCss } from '../src/theme';

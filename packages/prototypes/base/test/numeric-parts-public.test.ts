@@ -16,6 +16,7 @@ import * as bootstrapOtp from '../../duostrap/src/input-otp';
 import * as liquidSlider from '../../liquid-glass/src/slider';
 import * as liquidNumber from '../../liquid-glass/src/number-field';
 import * as liquidOtp from '../../liquid-glass/src/input-otp';
+import { definePrototype } from '@proto.ui/core';
 AdaptToWebComponent(fieldRoot);
 for (const group of [
   baseSlider,
@@ -149,7 +150,6 @@ for (const family of ['base', 'shadcn', 'brutalist', 'duostrap', 'liquid-glass']
   });
 }
 
-import { definePrototype } from '@proto.ui/core';
 const bindingCaptures: Record<
   string,
   | ReturnType<typeof baseSlider.asSliderFieldThumb>

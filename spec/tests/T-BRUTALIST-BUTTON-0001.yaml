@@ -88,7 +88,7 @@ implementations:
   - id: brutalist-button-motion-evidence-contract
     kind: module-test
     status: passing
-    path: apps/www/src/content/docs/zh-cn/button-motion-evidence.test.ts
+    path: apps/www/test/docs/button-motion-evidence.test.ts
     required: true
     consumesCases: [T-BRUTALIST-BUTTON-0001-CASE-MOTION]
     exercises: [P-BRUTALIST-BUTTON]
@@ -97,7 +97,7 @@ implementations:
   - id: brutalist-button-motion-browser
     kind: runtime-test
     status: planned
-    path: apps/www/src/content/docs/zh-cn/homepage-button-contract.browser.test.ts
+    path: apps/www/test/docs/homepage-button-contract.browser.test.ts
     required: true
     consumesCases: [T-BRUTALIST-BUTTON-0001-CASE-MOTION]
     exercises: [P-BRUTALIST-BUTTON]
@@ -118,7 +118,7 @@ implementations:
   - id: homepage-brutalist-button-contract-browser
     kind: adapter-test
     status: planned
-    path: apps/www/src/content/docs/zh-cn/homepage-button-contract.browser.test.ts
+    path: apps/www/test/docs/homepage-button-contract.browser.test.ts
     required: true
     consumesCases: [T-BRUTALIST-BUTTON-0001-CASE-WRAP]
     exercises: [P-BRUTALIST-BUTTON]
@@ -155,7 +155,7 @@ implementations:
   - id: www-brutalist-button-live-theme-browser
     kind: runtime-test
     status: passing
-    path: apps/www/src/content/docs/zh-cn/demo-brutalist-controls.browser.test.ts
+    path: apps/www/test/docs/demo-brutalist-controls.browser.test.ts
     required: true
     consumesCases:
       - T-BRUTALIST-BUTTON-0001-CASE-LIVE-THEME-BROWSER
@@ -173,7 +173,7 @@ implementations:
   - id: www-brutalist-button-visual-interaction-browser
     kind: runtime-test
     status: passing
-    path: apps/www/src/content/docs/zh-cn/demo-brutalist-button.browser.test.ts
+    path: apps/www/test/docs/demo-brutalist-button.browser.test.ts
     required: true
     consumesCases:
       - T-BRUTALIST-BUTTON-0001-CASE-5

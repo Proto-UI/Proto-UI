@@ -4,8 +4,8 @@ title: Brutalist Transition projection binds the borrowed phase to flat endpoint
 status: draft
 since: 0.3.0-alpha.1
 lifecycleRationale:
-  zh-CN: 'Issue #1146 的 draft 实现方向。稳定准入需要独立审查及当前浏览器/native 证据；synthetic DOM 通过不等于九维完成。'
-  en: 'Draft implementation direction for Issue #1146. Stable admission requires independent review and current browser/native evidence; synthetic DOM success is not nine-dimension completion.'
+  zh-CN: 'Brutalist 投影的 draft 实现方向。稳定准入需要独立审查及浏览器/原生证据；synthetic DOM 通过不代表完整跨端验收完成。'
+  en: 'Draft Brutalist projection direction. Stable admission requires independent review and native browser evidence; synthetic DOM success does not establish full cross-host completion.'
 summary: Family-owned presentation consuming the exact Base Transition phase machine with a flat/fade endpoint boundary.
 statement:
   zh-CN: 此 Proto UI 独立投影原样消费 Base Transition authoring entry，不安装另一相位机、presence 或 completion owner。

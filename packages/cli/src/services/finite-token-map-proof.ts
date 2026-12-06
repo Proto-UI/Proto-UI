@@ -2,20 +2,9 @@ import ts from 'typescript';
 import path from 'node:path';
 import { realpathSync, statSync } from 'node:fs';
 
+import { unwrap } from './ast-utils.js';
 import { createHookSourceModuleContext, type HookSourceModule } from './hook-source-module.js';
 import { constantModuleHasUnmodeledEffects } from './constant-module-effects.js';
-
-const unwrap = (node: ts.Node): ts.Node => {
-  while (
-    ts.isParenthesizedExpression(node) ||
-    ts.isAsExpression(node) ||
-    ts.isSatisfiesExpression(node) ||
-    ts.isNonNullExpression(node) ||
-    ts.isTypeAssertionExpression(node)
-  )
-    node = node.expression;
-  return node;
-};
 
 const outer = (node: ts.Node): ts.Node => {
   while (

@@ -27,7 +27,7 @@ implementations:
   - id: field-current-boundary
     kind: runtime-test
     status: passing
-    path: packages/prototypes/base/test/field-current-value-admission-review.test.ts
+    path: packages/prototypes/base/test/field-current-value-admission.test.ts
     required: true
     consumesCases:
       - T-FIELD-CURRENT-VALUE-0001-CASE-CHANGE

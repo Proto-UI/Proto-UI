@@ -148,7 +148,7 @@ implementations:
   - id: native-owner-reconnect-style-geometry
     kind: adapter-test
     status: passing
-    path: packages/adapters/web-component/test/shadow-closeout.browser.test.ts
+    path: packages/adapters/web-component/test/shadow-adoption-portal.browser.test.ts
     required: true
     consumesCases:
       - T-WEB-COMPONENT-SHADOW-STYLE-0001-CASE-OWNER-GENERATION-RETENTION

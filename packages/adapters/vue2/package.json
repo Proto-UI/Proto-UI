@@ -4,7 +4,6 @@
   "type": "module",
   "dependencies": {
     "@proto.ui/core": "workspace:*",
-    "@proto.ui/hooks": "workspace:*",
     "@proto.ui/runtime": "workspace:*",
     "@proto.ui/types": "workspace:*",
     "@proto.ui/adapter-base": "workspace:*",
@@ -33,6 +32,7 @@
     "@proto.ui/module-native-link": "workspace:*"
   },
   "devDependencies": {
+    "@proto.ui/hooks": "workspace:*",
     "@proto.ui/prototypes-base": "workspace:*",
     "vue": "2.6.14",
     "vue-server-renderer": "2.6.14"

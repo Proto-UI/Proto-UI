@@ -19,7 +19,7 @@ export default definePrototype<DrawerContentProps, DrawerContentExposes>({
 
     const side = def.state.string('drawerMotionSide', '');
     behavior.acceptedSide.observe((value) =>
-      side.set(value ?? '', 'reason: accepted bootstrap drawer side')
+      side.set(value ?? '', 'reason: accepted duostrap drawer side')
     );
     def.lifecycle.onCreated(() => side.set(behavior.acceptedSide.read() ?? ''));
 

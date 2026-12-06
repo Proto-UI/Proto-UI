@@ -1,5 +1,3 @@
-// packages/core/src/state.ts
-// ---- Component-author side handles (governed by Proto UI) ----
 import {
   EnumStateDefineSpec,
   NumberDiscreteStateDefineSpec,
@@ -44,10 +42,7 @@ export interface ObservedStateHandle<V, P extends PropsBaseType> {
   watch(cb: StateWatchCallback<V, P>): Unsubscribe;
 }
 
-// ---- App-maker side projection (expose + state joint API) ----
-// 这个建议放 @proto.ui/types 也行，但放 core 也不破依赖图；
-// 不过 types 更适合作为 Exposes 泛型的公共约束。
-// 先写 core 里版本，后续你决定挪走。
+/** App-maker side projection (expose + state joint API). */
 export interface ExposedStateHandle<V> {
   get(): V;
   subscribe(cb: StateSubscribeCallback<V>): Unsubscribe;

@@ -6,7 +6,7 @@ import { createServer } from 'node:http';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
 import { build } from 'esbuild';
-import { launchBrowser } from '../../apps/www/src/content/docs/zh-cn/browser-harness.ts';
+import { launchBrowser } from '../../apps/www/test/helpers/browser-harness.ts';
 
 const git = (args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
 const revision = git(['rev-parse', 'HEAD']);

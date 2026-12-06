@@ -1,5 +1,3 @@
-// packages/adapters/web-component/test/cases/slot-light-dom.v0.cases.ts
-
 import type { Prototype } from '@proto.ui/core';
 import { AdaptToWebComponent } from '@proto.ui/adapter-web-component';
 

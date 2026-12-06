@@ -1,4 +1,3 @@
-// packages/runtime/test/contract/props-integration.v0.contract.test.ts
 import { describe, it, expect } from 'vitest';
 import type { PropsBaseType, PropsSpecMap } from '@proto.ui/types';
 import { definePrototype } from '@proto.ui/core';

@@ -78,7 +78,7 @@ implementations:
   - id: docs-browser-brutalist-tooltip-four-entry-composition
     kind: adapter-test
     status: passing
-    path: apps/www/src/content/docs/zh-cn/demo-brutalist-controls.browser.test.ts
+    path: apps/www/test/docs/demo-brutalist-controls.browser.test.ts
     required: true
     consumesCases:
       - T-BRUTALIST-TOOLTIP-0001-CASE-GROUP-TRANSPARENT-ENTRY

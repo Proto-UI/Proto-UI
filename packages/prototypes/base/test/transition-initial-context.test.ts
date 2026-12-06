@@ -6,7 +6,6 @@ import { EXPOSE_STATE_SET_EXPOSES_CAP } from '@proto.ui/module-expose-state';
 import { asTransition, type TransitionHandles, type TransitionProps } from '../src/transition';
 
 // C-AS-TRANSITION-0001-O: a declarative single initial sample, not a target observer.
-// Agent: dot
 type Value = { open: boolean; other: boolean; label: string; optional?: boolean };
 const sessions: Array<RuntimeSession<any>> = [];
 afterEach(async () => {

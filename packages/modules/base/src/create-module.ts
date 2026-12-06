@@ -1,4 +1,3 @@
-// packages/modules/base/src/create-module.ts
 import type {
   ModuleFacade,
   ModuleHooks,

@@ -1,15 +1,7 @@
 import ts from 'typescript';
 
+import { unwrap } from './ast-utils.js';
 import { createHookSourceModuleContext } from './hook-source-module.js';
-
-const unwrap = (node: ts.Node): ts.Node =>
-  ts.isParenthesizedExpression(node) ||
-  ts.isAsExpression(node) ||
-  ts.isTypeAssertionExpression(node) ||
-  ts.isNonNullExpression(node) ||
-  ts.isSatisfiesExpression(node)
-    ? unwrap(node.expression)
-    : node;
 
 /** The constants loader does not execute a module. Only the specific Core
  * constructors proved below may initialize fresh data without touching rows.

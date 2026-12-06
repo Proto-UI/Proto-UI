@@ -77,7 +77,7 @@ implementations:
   - id: www-brutalist-scroll-area-corner
     kind: adapter-test
     status: active
-    path: apps/www/src/content/docs/zh-cn/scroll-area-corner.browser.test.ts
+    path: apps/www/test/docs/scroll-area-corner.browser.test.ts
     required: true
     consumesCases: [T-BRUTALIST-SCROLL-AREA-0001-CASE-CORNER]
     notes:
@@ -125,7 +125,7 @@ implementations:
   - id: www-brutalist-scroll-area-demo-layout
     kind: workspace-check
     status: passing
-    path: apps/www/src/content/docs/zh-cn/demo-brutalist-controls.test.ts
+    path: apps/www/test/docs/demo-brutalist-controls.test.ts
     required: true
     consumesCases:
       - T-BRUTALIST-SCROLL-AREA-0001-CASE-2
@@ -134,7 +134,7 @@ implementations:
   - id: www-brutalist-scroll-area-focus-ring-browser
     kind: runtime-test
     status: passing
-    path: apps/www/src/content/docs/zh-cn/demo-brutalist-controls.browser.test.ts
+    path: apps/www/test/docs/demo-brutalist-controls.browser.test.ts
     required: true
     consumesCases:
       - T-BRUTALIST-SCROLL-AREA-0001-CASE-VIEWPORT-FOCUS
@@ -168,7 +168,7 @@ revisions:
     summary: Added private passive paint, zero-size clipping and orientation ownership evidence without a public Corner part.
   - version: 0.3.0-alpha.1
     change: revised
-    summary: Added the user-requested non-overlapping corner evidence without changing Base control or lifecycle scope.
+    summary: Added non-overlapping corner evidence without changing Base control or lifecycle scope.
   - version: 0.3.0-alpha.0
     change: strengthened
     summary: Bound all four Base inheritance criteria to exact-once as-hook traces and the Viewport composed preference to its host-resolved projection.

@@ -92,16 +92,20 @@ criteria:
       zh-CN: >-
         Dropdown 必须导出 `dropdownCheckboxItem`、`dropdownRadioGroup`、`dropdownRadioItem` 及等效 `asHook`。`CheckboxItem` 声明 `role="menuitemcheckbox"` 与 `aria-checked`（支持 `checked`/`defaultChecked`/`indeterminate` 受控与非受控模式、`checkedChange` 与 `select` 事件，默认不关闭菜单除非显式设置 `closeOnCommit=true`）。`RadioGroup` 声明 `role="group"` 并持有 `value`/`defaultValue`/`requestValue`/`valueChange`（受控模式下不得在 owner 更新 prop 前改写选中值）；`RadioItem` 声明 `role="menuitemradio"` 与 `aria-checked`，激活时仅向所属 `RadioGroup` 发起单选请求。
 
+
       en: >-
         Dropdown must export `dropdownCheckboxItem`, `dropdownRadioGroup`, `dropdownRadioItem`, and equivalent `asHook` entries. `CheckboxItem` exposes `role="menuitemcheckbox"` and `aria-checked` (controlled/uncontrolled `checked`/`defaultChecked`/`indeterminate`, `checkedChange` and `select` events, keeping the menu open by default unless `closeOnCommit=true`). `RadioGroup` exposes `role="group"` and owns `value`/`defaultValue`/`requestValue`/`valueChange` (retaining owner-provided values in controlled mode until updated); `RadioItem` exposes `role="menuitemradio"` and `aria-checked` and submits radio selection requests only to its enclosing `RadioGroup`.
+
 
   - id: P-BASE-DROPDOWN-MENU-SUBMENU
     text:
       zh-CN: >-
         Dropdown 必须导出 `dropdownSub`、`dropdownSubTrigger`、`dropdownSubContent` 及等效 `asHook`。`Sub` 管理受控与非受控 `open`/`defaultOpen`/`openChange`，在父菜单关闭时自动级联关闭，并在同级打开新 `Sub` 时关闭同级其它打开的 `Sub`。`SubTrigger` 声明 `role="menuitem"`、`aria-haspopup="menu"`、`aria-expanded` 与 `aria-controls`，支持 `ArrowRight`/激活打开并聚焦子菜单首项以及指针悬停打开。`SubContent` 声明独立 `role="menu"` 浮层与纵向漫游焦点，支持 `ArrowLeft` / `Escape` 仅关闭当前子菜单并将焦点返还 `SubTrigger`，且子菜单内点击不得误触发父菜单外部关闭。
 
+
       en: >-
         Dropdown must export `dropdownSub`, `dropdownSubTrigger`, `dropdownSubContent`, and equivalent `asHook` entries. `Sub` owns controlled/uncontrolled `open`/`defaultOpen`/`openChange`, cascades closed when its parent menu closes, and closes sibling open submenus at the same level. `SubTrigger` exposes `role="menuitem"`, `aria-haspopup="menu"`, `aria-expanded`, and `aria-controls`, opening and entering on `ArrowRight`/activation and opening on pointer hover. `SubContent` exposes a nested `role="menu"` overlay with vertical roving focus, closes only itself on `ArrowLeft` or `Escape` while restoring focus to `SubTrigger`, and treats clicks inside the portaled submenu as inside the parent boundary.
+
 
 sources:
   - path: packages/prototypes/base/src/dropdown/root.proto.ts
@@ -133,7 +137,7 @@ revisions:
     summary: Added draft Base definitions for Dropdown CheckboxItem, RadioGroup/RadioItem, and nested Sub/SubTrigger/SubContent.
   - version: 0.3.0-alpha.1
     change: refined
-    summary: User-requested passive composition is now separately draft-defined; submenu/check/radio and all final acceptance remain open.
+    summary: Passive composition parts are now separately draft-defined; submenu/check/radio and final acceptance remain open.
   - version: 0.2.0-rc.0
     change: refined
     summary: Replaced versioned Context request envelopes with a Root-owned same-domain request entry.

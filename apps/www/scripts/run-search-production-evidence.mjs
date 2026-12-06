@@ -16,8 +16,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { waitForServerReadiness } from '../../../scripts/test/server-readiness.mjs';
 
-export const SEARCH_PRODUCTION_SUITE =
-  'apps/www/src/content/docs/zh-cn/site-search-production.browser.test.ts';
+export const SEARCH_PRODUCTION_SUITE = 'apps/www/test/docs/site-search-production.browser.test.ts';
 export const SEARCH_PRODUCTION_ROUTES = [
   '/zh-cn/ui-libraries/shadcn/button/',
   '/zh-cn/ui-libraries/brutalist/components/button/',

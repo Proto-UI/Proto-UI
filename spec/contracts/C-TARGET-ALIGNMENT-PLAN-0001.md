@@ -43,5 +43,3 @@ Inputs: enabled, prior actual scroll, new actual scroll, prior requested height,
 Functions are synchronous, pure and immutable; they create no lifetime resources. Missing semantic targets produce resolver-unresolved rather than invented zero metrics. No raw host element, geometry, selection value or framework label crosses into portable state. Host lease cancellation, commit settlement, reveal, entry-focus scroll sequencing, first scroll-control correction and reopen resets require the S2/S3 binding contract and tests. They are not added by this slice.
 
 Open work remains: real ItemText and internal frame/viewport part composition; Overlay private target binding; current-lease callbacks; four-adapter commit boundary; placement/focus/scroll ownership; local animation start; layout-versus-visual viewport policy; upstream resize/blur close, Tab/modal/outside behavior; scroll controls; controlled value mutation; www Header/settings/Homepage/Previewer/default demo/Calendar migration. Each belongs to the corresponding prototype, neutral mechanism or consumer owner. No gap is waived and no Component or Compiler/Adapter behavior is silently changed.
-
-Agent: dot

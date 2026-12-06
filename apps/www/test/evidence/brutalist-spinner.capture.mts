@@ -11,7 +11,7 @@ import {
   selectRuntime,
   startServer,
   stopServer,
-} from '../../src/content/docs/zh-cn/browser-harness';
+} from '../helpers/browser-harness';
 
 // The same driver runs against both source trees. It records actual components;
 // it never injects styles, synthetic content, or an expected animation phase.

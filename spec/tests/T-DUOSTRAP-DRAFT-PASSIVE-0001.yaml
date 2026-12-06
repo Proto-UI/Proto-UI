@@ -47,7 +47,7 @@ implementations:
       - P-DUOSTRAP-TABLE-HEADER-CELL
       - P-DUOSTRAP-TABLE-CELL
     notes:
-      - Authored for this projection slice; not yet executed. Parent runs after shared integration.
+      - Authored for this projection slice; not yet executed.
 
 exercises:
   prototypes:

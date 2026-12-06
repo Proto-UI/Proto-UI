@@ -1,6 +1,7 @@
 import { readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
+import { unwrap } from './ast-utils.js';
 import { constantModuleHasUnmodeledEffects } from './constant-module-effects.js';
 
 import {
@@ -800,15 +801,6 @@ function scanRuleStateSource(
       .replace(/-+/g, '-')
       .replace(/^-+|-+$/g, '')
       .toLowerCase();
-
-  const unwrap = (node: ts.Node): ts.Node =>
-    ts.isNonNullExpression(node) ||
-    ts.isParenthesizedExpression(node) ||
-    ts.isAsExpression(node) ||
-    ts.isSatisfiesExpression(node) ||
-    ts.isTypeAssertionExpression(node)
-      ? unwrap(node.expression)
-      : node;
 
   const inspectPrototype = (node: ts.Node): void => {
     if (
@@ -2908,8 +2900,7 @@ function scanRuleStateSource(
    * extractor reads it that way. Only the row paths go through this: the rest
    * of the scanner keeps the shapes it was calibrated on.
    */
-  const unwrapWritten = (node: ts.Node): ts.Node =>
-    unwrap(ts.isSatisfiesExpression(node) ? node.expression : node);
+  const unwrapWritten = unwrap;
 
   /**
    * Whether a row carries its own value. A row reached through a binding is

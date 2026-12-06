@@ -4,7 +4,7 @@ import {
   type TableHeaderCellProps,
   type TableHeaderCellExposes,
 } from '@proto.ui/prototypes-base/table';
-import type { BootstrapTableHeaderCellExposes, BootstrapTableHeaderCellProps } from './types';
+import type { DuostrapTableHeaderCellExposes, DuostrapTableHeaderCellProps } from './types';
 
 type HeaderCellBehaviorContract = {
   asHooks: {
@@ -21,8 +21,8 @@ const asTableHeaderCell = defineAsHook<
 >({ ...baseTableHeaderCell, name: 'as-duostrap-table-header-cell-base' });
 
 export const tableHeaderCell = definePrototype<
-  BootstrapTableHeaderCellProps,
-  BootstrapTableHeaderCellExposes
+  DuostrapTableHeaderCellProps,
+  DuostrapTableHeaderCellExposes
 >({
   name: 'duostrap-table-header-cell',
   modules: asTableHeaderCell.modules,

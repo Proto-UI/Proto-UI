@@ -33,7 +33,7 @@ implementations:
       - P-BOOTSTRAP-2-3-2-RADIO-GROUP-INDICATOR
       - P-BOOTSTRAP-2-3-2-FIELD
     notes:
-      - Authored for this projection slice; not yet executed. Parent runs after shared integration.
+      - Authored for this projection slice; not yet executed.
 exercises:
   prototypes:
     - id: P-BOOTSTRAP-2-3-2-FIELD

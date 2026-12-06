@@ -1,5 +1,17 @@
 import type { Prototype } from '@proto.ui/core';
 import { retainBridgedKeyboardReset } from '../events/keyboard-press-owner';
+import { runAllSteps } from '../host/synchronous-steps';
+
+export type NativeFocusReadiness = {
+  isReady(): boolean;
+  getNativeTarget?(): HTMLElement | null;
+  subscribe(listener: () => void): () => void;
+};
+
+type NativeFocusReadinessSlot = {
+  source: NativeFocusReadiness | null;
+  listeners: Set<() => void>;
+};
 
 const PROTO_PARENT_INSTANCE = Symbol.for('@proto.ui/adapter-base/__proto_parent_instance');
 const TRIGGER_OWNER_MARK = Symbol.for('@proto.ui/as-trigger/confirm-owner');
@@ -707,6 +719,146 @@ export function createInstanceTreeMarkers(
     return (node as any)[PROTO_INSTANCE] === true;
   }
 
+  const nativeFocusReadiness = new WeakMap<LogicalInstanceToken, NativeFocusReadinessSlot>();
+
+  function readinessSlot(instance: LogicalInstanceToken): NativeFocusReadinessSlot {
+    let slot = nativeFocusReadiness.get(instance);
+    if (!slot) {
+      slot = { source: null, listeners: new Set() };
+      nativeFocusReadiness.set(instance, slot);
+    }
+    return slot;
+  }
+
+  function registerNativeFocusReadiness(
+    instance: LogicalInstanceToken,
+    source: NativeFocusReadiness,
+    options?: { deferPublication?: boolean }
+  ): (() => void) & { publish(): void } {
+    const slot = readinessSlot(instance);
+    slot.source = source;
+    const notify = () => {
+      runAllSteps(Array.from(slot.listeners));
+    };
+    const release = () => {
+      if (slot.source !== source) return;
+      slot.source = null;
+      notify();
+    };
+    const publish = () => {
+      if (slot.source === source) notify();
+    };
+    // Adapters first retain this release lease, finish constructing their view,
+    // then publish. A throwing focus observer cannot strand an unowned source.
+    if (!options?.deferPublication) publish();
+    return Object.assign(release, { publish });
+  }
+
+  function isNativeFocusTargetReady(target: HTMLElement): boolean {
+    const owner = getLogicalEventRouteSurfaceForTarget(target);
+    return (
+      !!owner &&
+      (getLogicalRoot(owner) === target ||
+        nativeFocusReadiness.get(owner)?.source?.getNativeTarget?.() === target) &&
+      nativeFocusReadiness.get(owner)?.source?.isReady() === true
+    );
+  }
+
+  function isFocusTargetOwnerReady(target: HTMLElement): boolean {
+    const owner = getLogicalEventRouteSurfaceForTarget(target);
+    return !!owner && nativeFocusReadiness.get(owner)?.source?.isReady() === true;
+  }
+
+  function subscribeFocusTargetOwnerReady(target: HTMLElement, listener: () => void): () => void {
+    const initialOwner = getLogicalEventRouteSurfaceForTarget(target);
+    if (!initialOwner) return () => {};
+    const instance = getLogicalTriggerGroupAnchor(initialOwner);
+    // A missing source invalidates entry policy; it is not acquisition readiness.
+    // Teardown can precede DOM removal, so re-resolve once after that commit rather
+    // than letting an unbound old node borrow its still-ready ancestor's route.
+    let disposed = false;
+    let invalidationQueued = false;
+    let invalidationVersion = 0;
+    const release = subscribeFocusSurfaceReady(
+      instance,
+      () => {
+        const owner = getLogicalTriggerSurfaceOwner(instance);
+        const source = nativeFocusReadiness.get(owner)?.source;
+        if (source?.isReady()) {
+          invalidationVersion += 1;
+          invalidationQueued = false;
+          listener();
+        } else if (!source && !invalidationQueued) {
+          invalidationQueued = true;
+          const version = ++invalidationVersion;
+          queueMicrotask(() => {
+            if (disposed || version !== invalidationVersion) return;
+            invalidationQueued = false;
+            const currentOwner = getLogicalTriggerSurfaceOwner(instance);
+            if (!nativeFocusReadiness.get(currentOwner)?.source) listener();
+          });
+        }
+      },
+      true
+    );
+    return () => {
+      disposed = true;
+      invalidationVersion += 1;
+      release();
+    };
+  }
+
+  function subscribeFocusSurfaceReady(
+    instance: LogicalInstanceToken,
+    listener: () => void,
+    includeSelf = false
+  ): () => void {
+    let disposed = false;
+    let owner: LogicalInstanceToken | undefined;
+    let releaseReady: (() => void) | undefined;
+    let releaseSource: (() => void) | undefined;
+    const bindOwner = () => {
+      const nextOwner = getLogicalTriggerSurfaceOwner(instance);
+      if (owner === nextOwner) return;
+      releaseReady?.();
+      releaseSource?.();
+      releaseReady = undefined;
+      releaseSource = undefined;
+      owner = nextOwner;
+      if (owner === instance && !includeSelf) return;
+      const slot = readinessSlot(owner);
+      const bindReady = () => {
+        releaseReady?.();
+        const source = slot.source;
+        releaseReady = source?.subscribe(() => {
+          if (!disposed && owner === nextOwner && slot.source === source) listener();
+        });
+      };
+      const sourceChanged = () => {
+        // A source-change snapshot can outlive this owner binding or subscription.
+        if (disposed || owner !== nextOwner) return;
+        bindReady();
+        listener();
+      };
+      slot.listeners.add(sourceChanged);
+      releaseSource = () => slot.listeners.delete(sourceChanged);
+      bindReady();
+    };
+    bindOwner();
+    const releaseSurface = subscribeLogicalTriggerSurface(instance, () => {
+      if (disposed) return;
+      bindOwner();
+      listener();
+    });
+    return () => {
+      if (disposed) return;
+      disposed = true;
+      releaseSurface();
+      releaseReady?.();
+      releaseSource?.();
+    };
+  }
+
   return {
     PROTO_INSTANCE,
     createLogicalInstance,
@@ -736,5 +888,10 @@ export function createInstanceTreeMarkers(
     bindLogicalEventTarget,
     unbindLogicalEventTarget,
     isProtoInstance,
+    registerNativeFocusReadiness,
+    isNativeFocusTargetReady,
+    isFocusTargetOwnerReady,
+    subscribeFocusTargetOwnerReady,
+    subscribeFocusSurfaceReady,
   };
 }

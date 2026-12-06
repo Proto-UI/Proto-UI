@@ -1,18 +1,17 @@
 import { withWebComponentCallerDomMove, withWebComponentOwnedRelocation } from './owned-relocation';
-// packages/adapters/web-component/src/slot-projector.ts
 
 import { isOwnedVisualNode } from './visual-surface';
 
 export class SlotProjector {
   private el: HTMLElement;
 
-  // 每次 commit 都会换新的 WeakSet（不要复用老的，否则没法“清掉”旧 owned 节点）
+  // Replace the WeakSet on every commit so previously owned nodes are forgotten.
   owned: WeakSet<Node> = new WeakSet<Node>();
 
-  // 当前被投影进去的节点（外部节点）
+  // Currently projected caller nodes.
   projected: Node[] = [];
 
-  // light slot anchors（空 Text）
+  // Light-DOM slot anchors (empty text nodes).
   slotStart: Text | null = null;
   slotEnd: Text | null = null;
 
@@ -30,7 +29,7 @@ export class SlotProjector {
     this.slotEnd = null;
   }
 
-  /** rebuild 前：收集并“保住”外部节点 */
+  /** Collects and preserves caller nodes before a rebuild commit. */
   collectSlotPoolBeforeCommit(options: { detach?: boolean } = {}): Node[] {
     // Snapshot before detaching anything: observer delivery may lag a caller
     // removal, reparent, prepend or reorder. Only a no-slot commit parks nodes.
@@ -58,7 +57,7 @@ export class SlotProjector {
     return pool;
   }
 
-  /** rebuild 后：更新 anchors / owned / projected，并启动 MO */
+  /** Updates anchors/owned/projected tracking and starts observation after commit. */
   afterCommit(args: {
     owned: WeakSet<Node>;
     slotStart?: Text;
@@ -78,7 +77,7 @@ export class SlotProjector {
 
     if (!this.mo) {
       this.mo = new MutationObserver((muts) => this.onMutations(muts));
-      // subtree 需要 true：用户可能 remove 掉已经在内部 div 的投影节点
+      // Observe subtree because caller-projected nodes can be removed from nested wrappers.
       this.mo.observe(this.el, { childList: true, subtree: true });
     }
   }
@@ -87,11 +86,11 @@ export class SlotProjector {
     if (this.suppress) return;
     if (!this.slotEnd) return;
 
-    // 1) 把 direct children 上新加的“非 owned”节点投影进去
+    // Project newly appended non-owned direct children into the slot anchor.
     const toMove: Node[] = [];
     for (const m of muts) {
       if (m.type !== 'childList') continue;
-      if (m.target !== this.el) continue; // 只处理 direct children 的新增
+      if (m.target !== this.el) continue;
       for (const n of Array.from(m.addedNodes)) {
         if (this.owned.has(n) || isOwnedVisualNode(this.el, n)) continue;
         // Ignore nodes that are already projected in-place before slotEnd.
@@ -123,7 +122,7 @@ export class SlotProjector {
       }
     }
 
-    // 2) 清理已被用户移除的投影节点（removeChild 可能发生在 subtree 内）
+    // Prune projected nodes removed by the caller.
     if (this.projected.length) {
       this.projected = this.projected.filter((n) => !!n.parentNode);
     }

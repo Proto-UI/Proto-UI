@@ -1,4 +1,3 @@
-// packages/modules/expose/src/types.ts
 import type { ModuleInstance, ModulePort } from '@proto.ui/core';
 
 export const EXPOSE_ENTRY_CLASSIFICATION = Symbol.for('@proto.ui/expose/entry-classification');

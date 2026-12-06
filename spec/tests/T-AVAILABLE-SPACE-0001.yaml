@@ -99,7 +99,7 @@ implementations:
   - id: native-dialog-available-space
     kind: runtime-test
     status: planned
-    path: apps/www/src/content/docs/zh-cn/dialog-available-space.browser.test.ts
+    path: apps/www/test/docs/dialog-available-space.browser.test.ts
     required: true
     exercises: [P-BASE-DIALOG-CONTENT, P-SHADCN-DIALOG-CONTENT, P-BRUTALIST-DIALOG-CONTENT]
     notes:

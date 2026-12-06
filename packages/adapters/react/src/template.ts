@@ -3,7 +3,6 @@ import {
   createWebMaterialPaintReservationRef,
   type WebOwnedDecorationStage,
 } from '@proto.ui/adapter-base';
-// packages/adapters/react/src/template.ts
 import {
   mergeTwTokensV0,
   type TemplateChildren,

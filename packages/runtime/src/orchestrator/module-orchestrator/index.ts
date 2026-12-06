@@ -1,4 +1,3 @@
-// packages/runtime/src/orchestrator/module-orchestrator/index.ts
 export type {
   ModuleOrchestrator,
   ModuleOrchestratorFacadeView,

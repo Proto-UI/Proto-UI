@@ -2,7 +2,7 @@
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { launchBrowser } from '../../../../apps/www/src/content/docs/zh-cn/browser-harness';
+import { launchBrowser } from '../../../../apps/www/test/helpers/browser-harness';
 import type * as Fixture from './fixtures/focus-intent-native';
 
 declare global {

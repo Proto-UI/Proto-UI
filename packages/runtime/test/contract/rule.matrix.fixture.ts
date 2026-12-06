@@ -1,4 +1,3 @@
-// packages/runtime/test/contract/rule.matrix.fixture.ts
 export type WhenDim = {
   id: 'props' | 'state' | 'context';
   title: string;

@@ -17,7 +17,7 @@ import {
   choosePreviewRuntime,
   startServer,
   stopServer,
-} from '../src/content/docs/zh-cn/browser-harness';
+} from '../test/helpers/browser-harness';
 
 const output = process.env.PUI_TRANSITION_OUTPUT;
 assert(output, 'PUI_TRANSITION_OUTPUT is required');

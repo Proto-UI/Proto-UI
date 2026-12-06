@@ -1,4 +1,3 @@
-// packages/runtime/src/orchestrator/module-orchestrator/types.ts
 import type {
   CapEntries,
   InstancePhase,

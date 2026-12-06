@@ -66,7 +66,7 @@ implementations:
   - id: prototypes-shadcn-input-browser
     kind: runtime-test
     status: planned
-    path: apps/www/src/content/docs/zh-cn/demo-shadcn-input.browser.test.ts
+    path: apps/www/test/docs/demo-shadcn-input.browser.test.ts
     required: true
     consumesCases:
       [

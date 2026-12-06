@@ -1,4 +1,3 @@
-// packages/modules/context/src/impl.ts
 import type { CapsVaultView, ProtoPhase } from '@proto.ui/core';
 import { ModuleBase } from '@proto.ui/module-base';
 import type { ContextKey, JsonObject } from '@proto.ui/types';
@@ -88,9 +87,7 @@ export class ContextModuleImpl extends ModuleBase {
     this.prototypeName = prototypeName;
   }
 
-  // -------------------------
   // setup-only API
-  // -------------------------
 
   provide<T extends JsonObject>(key: ContextKey<T>, defaultValue: T): void {
     this.guardSetupOnly('def.context.provide');
@@ -194,9 +191,7 @@ export class ContextModuleImpl extends ModuleBase {
     };
   }
 
-  // -------------------------
   // runtime-only API
-  // -------------------------
 
   read<T extends JsonObject>(key: ContextKey<T>): T {
     this.guardRuntimeOnly('run.context.read');
@@ -304,9 +299,7 @@ export class ContextModuleImpl extends ModuleBase {
     return true;
   }
 
-  // -------------------------
   // lifecycle
-  // -------------------------
 
   override onProtoPhase(phase: ProtoPhase): void {
     super.onProtoPhase(phase);
@@ -322,9 +315,7 @@ export class ContextModuleImpl extends ModuleBase {
     }
   }
 
-  // -------------------------
   // port (diagnostics)
-  // -------------------------
 
   portDumpProviders() {
     return CONTEXT_CENTER.dumpProviders();
@@ -348,9 +339,7 @@ export class ContextModuleImpl extends ModuleBase {
     return CONTEXT_CENTER.resolveProvider(from, key, this.getParentGetter());
   }
 
-  // -------------------------
   // helpers
-  // -------------------------
 
   private guardSetupOnly(op: string) {
     if (this.sys.execPhase() !== 'setup') {

@@ -1437,7 +1437,7 @@ export class AnatomyModuleImpl extends ModuleBase {
     return part;
   }
 
-  private ensureSetup(op: string) {
+  protected override ensureSetup(op: string) {
     if (this.sys) {
       try {
         this.sys.ensureSetup(op);

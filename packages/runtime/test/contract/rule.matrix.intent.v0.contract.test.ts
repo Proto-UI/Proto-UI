@@ -1,4 +1,3 @@
-// packages/runtime/test/contract/rule.matrix.intent.v0.contract.test.ts
 import { describe, it } from 'vitest';
 import { intentDims } from './rule.matrix.fixture';
 

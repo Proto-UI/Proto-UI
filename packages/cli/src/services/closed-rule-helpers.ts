@@ -1,19 +1,11 @@
 import ts from 'typescript';
+import { unwrap } from './ast-utils.js';
 import { createHookSourceModuleContext, type HookSourceModule } from './hook-source-module.js';
 import {
   sourceMembersProven,
   type HookSourceSummaryContext,
   type HookSourceValue,
 } from './hook-source-summary.js';
-
-const unwrap = (node: ts.Node): ts.Node =>
-  ts.isParenthesizedExpression(node) ||
-  ts.isAsExpression(node) ||
-  ts.isTypeAssertionExpression(node) ||
-  ts.isNonNullExpression(node) ||
-  ts.isSatisfiesExpression(node)
-    ? unwrap(node.expression)
-    : node;
 
 const ruleRegistrationCache = new WeakMap<ts.FunctionLikeDeclaration, boolean>();
 const dynamicParameterSources = new WeakMap<ts.SourceFile, boolean>();

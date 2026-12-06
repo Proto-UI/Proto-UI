@@ -175,10 +175,7 @@ describe('Search public ownership and startup contract', () => {
     expect(calls(session, 'cancel')).toHaveLength(1);
     expect(calls(session, 'prepare').length).toBeGreaterThan(0);
     expect(calls(session, 'dispose')).toHaveLength(1);
-    const evidence = readFileSync(
-      'apps/www/src/content/docs/zh-cn/site-search-evidence.ts',
-      'utf8'
-    );
+    const evidence = readFileSync('apps/www/test/docs/site-search-evidence.ts', 'utf8');
     const root = ast(evidence);
     let budget: number | undefined;
     const visit = (node: ts.Node) => {

@@ -292,7 +292,7 @@ export function printSegment(
     entry.push(f.createIfStatement(f.createLogicalNot(active), disposed));
     const args = readsInputs ? [param('$inputs', typeRef(program.inputsType))] : [];
     entry.push(constDecl('$run', arrow(args, block(body))));
-    // 另一个独立编译的组件可能正在发送效果。只有它建立了队列时才延后此入口。
+    // Another independently compiled component may be delivering effects; defer this entry only if it established a queue.
     const defer = program.use('deferAction');
     entry.push(f.createIfStatement(defer, f.createReturnStatement(call(defer, lease, id('$run')))));
     const inputs = call(member(lease, 'read'));

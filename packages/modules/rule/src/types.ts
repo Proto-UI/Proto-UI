@@ -1,4 +1,3 @@
-// packages/modules/rule/src/types.ts
 import type { PropsBaseType } from '@proto.ui/types';
 import type {
   ModuleInstance,

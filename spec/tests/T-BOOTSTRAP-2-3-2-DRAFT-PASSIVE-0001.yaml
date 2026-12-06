@@ -46,7 +46,7 @@ implementations:
       - P-BOOTSTRAP-2-3-2-TABLE-HEADER-CELL
       - P-BOOTSTRAP-2-3-2-TABLE-CELL
     notes:
-      - Authored for this projection slice; not yet executed. Parent runs after shared integration.
+      - Authored for this projection slice; not yet executed.
 exercises:
   prototypes:
     - id: P-BOOTSTRAP-2-3-2-ASYNC-REGION

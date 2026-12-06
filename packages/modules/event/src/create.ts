@@ -1,4 +1,3 @@
-// packages/modules/event/src/create.ts
 import { createModule, defineModule } from '@proto.ui/module-base';
 import type { ModuleFactoryArgs } from '@proto.ui/module-base';
 import type { EventTypeV0, HostEventListenerOptions } from '@proto.ui/types';

@@ -8,6 +8,10 @@ import * as shadcn from '../../shadcn/src/form';
 import * as brutalist from '../../brutalist/src/form';
 import * as bootstrap from '../../duostrap/src/form';
 import * as liquid from '../../liquid-glass/src/form';
+import * as shadcnCheckbox from '../../shadcn/src/checkbox-group';
+import * as brutalistCheckbox from '../../brutalist/src/checkbox-group';
+import * as bootstrapCheckbox from '../../duostrap/src/checkbox-group';
+import * as liquidCheckbox from '../../liquid-glass/src/checkbox-group';
 const groups = { base, shadcn, brutalist, 'duostrap': bootstrap, 'liquid-glass': liquid };
 for (const group of Object.values(groups))
   for (const proto of Object.values(group))
@@ -142,10 +146,6 @@ for (const family of ['shadcn', 'brutalist', 'duostrap', 'liquid-glass'])
       expect(css).toContain('--pui-font-sans');
     }
   });
-import * as shadcnCheckbox from '../../shadcn/src/checkbox-group';
-import * as brutalistCheckbox from '../../brutalist/src/checkbox-group';
-import * as bootstrapCheckbox from '../../duostrap/src/checkbox-group';
-import * as liquidCheckbox from '../../liquid-glass/src/checkbox-group';
 for (const group of [shadcnCheckbox, brutalistCheckbox, bootstrapCheckbox, liquidCheckbox])
   for (const p of Object.values(group))
     if (typeof p === 'object' && p && 'setup' in p) AdaptToWebComponent(p as any);

@@ -1,6 +1,5 @@
 import type { PrototypeModuleDeclaration } from '../prototype';
 
-// packages/core/src/module/types.ts
 export type ModuleScope = 'instance' | 'host' | 'singleton';
 
 export type InstancePhase = 'setup' | 'alive' | 'disposing' | 'disposed';

@@ -8,7 +8,7 @@ Owns stable logical surface identity, observed normalized facts, requests and sy
 
 Only current mounted session facts are accepted. Host replacement, detach and terminal disposal invalidate previous callbacks and release the lease. Missing host support leaves projection unresolved; an unavailable required projection diagnoses rather than silently downgrading.
 
-The draft `M-SCROLL-0001`, `HC-SCROLL-SURFACE-0001` and `T-SCROLL-0001` graph covers four Web Adapters, including composed Thumb Move Gesture. Simulated geometry evidence does not certify browser physics or non-Web accessibility. Virtualization and A11y API redesign remain separate work.
+The `M-SCROLL-0001`, `HC-SCROLL-SURFACE-0001`, and `T-SCROLL-0001` specs define this protocol across the four Web Adapters, including composed Thumb Move Gestures.
 
 ## Optional end-follow
 
@@ -41,7 +41,7 @@ The target must be a current descendant in the same family whose nearest ancesto
 
 Unavailable, pending, unsupported or retired targets are rejected. Reveal requests are never queued or replayed onto a later view. A `dispatched` outcome confirms current host delivery; it does not guarantee visibility through external clipping. Callers still own a usable bounded layout and the decision to request reveal after an accepted navigation change.
 
-This profile currently covers the Web runtime path. Compiler lowering, non-Web hosts and horizontal reveal require separate implementation and acceptance evidence. `T-SCROLL-TARGET-REVEAL-0001` distinguishes model regressions from the native Search consumer journeys; the draft status is not a cross-target compatibility guarantee.
+This profile currently targets the Web runtime path (`C-SCROLL-TARGET-REVEAL-0001`).
 
 ## Package Role
 

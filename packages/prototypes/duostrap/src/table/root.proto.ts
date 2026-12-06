@@ -4,7 +4,7 @@ import {
   type TableRootProps,
   type TableRootExposes,
 } from '@proto.ui/prototypes-base/table';
-import type { BootstrapTableRootExposes, BootstrapTableRootProps } from './types';
+import type { DuostrapTableRootExposes, DuostrapTableRootProps } from './types';
 
 // Base Table intentionally has no public asTable* entries. The public authored
 // hook mechanism preserves its exact setup, modules, domain and anonymous slot.
@@ -13,7 +13,7 @@ const asTableRoot = defineAsHook<TableRootProps, TableRootExposes, {}>({
   name: 'as-duostrap-table-root-base',
 });
 
-export const tableRoot = definePrototype<BootstrapTableRootProps, BootstrapTableRootExposes>({
+export const tableRoot = definePrototype<DuostrapTableRootProps, DuostrapTableRootExposes>({
   name: 'duostrap-table-root',
   modules: asTableRoot.modules,
   setup(def) {

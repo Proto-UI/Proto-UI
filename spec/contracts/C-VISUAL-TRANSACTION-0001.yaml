@@ -74,9 +74,7 @@ sources:
     label: Current style-only port; no material transaction support
   - path: packages/modules/feedback/src/create.ts
     label: Existing immediate style flush does not establish atomic visual commit
-  - path: packages/adapters/react/src/runtime/effects-port.ts
-  - path: packages/adapters/vue/src/runtime/effects-port.ts
-  - path: packages/adapters/vue2/src/runtime/effects-port.ts
+  - path: packages/adapters/base/src/host/effects-port.ts
   - path: packages/adapters/web-component/src/runtime/effects-port.ts
   - path: native/gpui/crates/proto-ui-host-protocol/src/wire.rs
     label: Existing protocol boundary; not material or native paint evidence

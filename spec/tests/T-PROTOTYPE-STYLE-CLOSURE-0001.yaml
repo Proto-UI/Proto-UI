@@ -83,7 +83,7 @@ implementations:
   - id: www-prototype-style-closure-browser
     kind: runtime-test
     status: passing
-    path: apps/www/src/content/docs/zh-cn/demo-prototype-style-closure.browser.test.ts
+    path: apps/www/test/docs/demo-prototype-style-closure.browser.test.ts
     required: true
     consumesCases:
       - T-PROTOTYPE-STYLE-CLOSURE-0001-CASE-NORMALIZATION-SCOPE
@@ -141,7 +141,7 @@ sources:
   - path: packages/cli/test/proto-style-css.test.ts
   - path: packages/cli/test/cli.test.ts
   - path: packages/prototypes/shadcn/src/button/button.proto.ts
-  - path: apps/www/src/content/docs/zh-cn/demo-prototype-style-closure.browser.test.ts
+  - path: apps/www/test/docs/demo-prototype-style-closure.browser.test.ts
   - path: apps/www/src/pages/en/test/style-isolation.astro
 revisions:
   - version: 0.3.0-alpha.0

@@ -5,7 +5,6 @@
   "type": "module",
   "dependencies": {
     "@proto.ui/core": "workspace:*",
-    "@proto.ui/module-anatomy": "workspace:*",
     "@proto.ui/module-collection": "workspace:*",
     "@proto.ui/module-table-structure": "workspace:*",
     "@proto.ui/types": "workspace:*"

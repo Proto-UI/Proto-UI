@@ -1,4 +1,3 @@
-// packages/core/src/index.ts
 export * from './handles';
 export * from './prototype';
 export * from './anatomy';

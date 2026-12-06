@@ -1,13 +1,8 @@
 import { execFileSync } from 'node:child_process';
-import { realpathSync } from 'node:fs';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import { tmpdir as osTmpdir } from 'node:os';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-
-const tmpdir = () => realpathSync(osTmpdir());
-
 import { createExposeStateWebNameMap } from '../../modules/expose-state-web/src/utils';
 import {
   scanRuleStateReads,
@@ -21,6 +16,7 @@ import {
   collectSourceFiles,
   loweredHookStates,
 } from '../src/services/prototype-style-tokens';
+import { withTempDir } from './utils/temp-dir';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 
@@ -37,8 +33,7 @@ const SELECTABLE_ATTRIBUTE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 describe('lowered hook coverage', () => {
   it('keeps helper argument provenance separate for known, unknown and overlapping callers', async () => {
-    const dir = await mkdtemp(path.join(tmpdir(), 'lowered-rule-source-closure-'));
-    try {
+    await withTempDir('lowered-rule-source-closure-', async (dir) => {
       const sources = {
         'facts.ts': `import { defineAsHook } from '@proto.ui/core';
           export const asFirst = defineAsHook({ name: 'first', setup(d) { d.state.bool('first', false); }, projectHandle(r) { return { ready: r.stateHandles.first }; } });
@@ -100,9 +95,7 @@ describe('lowered hook coverage', () => {
         )
       ).toBe(true);
       expect(forEntry('paint.ts')).toEqual([]);
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    });
   });
 
   it.each([
@@ -111,8 +104,7 @@ describe('lowered hook coverage', () => {
     ['escaped callback', 'external(paint, def);', true],
     ['escaped namespace', 'external(namespace, def);', true],
   ])('keeps unverified helper debt for %s', async (_name, extraCall, pending) => {
-    const dir = await mkdtemp(path.join(tmpdir(), 'lowered-rule-open-caller-'));
-    try {
+    await withTempDir('lowered-rule-open-caller-', async (dir) => {
       const sources = {
         'facts.ts': `import { defineAsHook } from '@proto.ui/core'; export const asFirst = defineAsHook({ name:'first', setup(d){d.state.bool('first',false);}, projectHandle(r){return {ready:r.stateHandles.first};} });`,
         'paint.ts': `import { tw } from '@proto.ui/core'; export function paint(def,state){ def.rule({when:w=>w.state(state.ready).eq(true), intent:i=>i.feedback.style.use(tw('block'))}); }`,
@@ -142,9 +134,7 @@ describe('lowered hook coverage', () => {
               row.entryFile === path.join(dir, 'unknown.proto.ts') && row.unresolved.length > 0
           )
         ).toBe(true);
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    });
   });
 
   describe('PR925 source provenance regressions', () => {
@@ -172,8 +162,7 @@ describe('lowered hook coverage', () => {
       scanRuleStateReads(source, file, createHookSourceSummaryContext());
 
     it('tracks identifier logical writes without executing skipped right sides', async () => {
-      const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-identifier-logical-'));
-      try {
+      await withTempDir('lowered-hook-identifier-logical-', async (dir) => {
         await writeFile(
           path.join(dir, 'producer.ts'),
           [
@@ -201,14 +190,11 @@ describe('lowered hook coverage', () => {
             `data-[${expected === 'alpha' ? 'beta' : 'alpha'}]:bg-primary`
           );
         }
-      } finally {
-        await rm(dir, { recursive: true, force: true });
-      }
+      });
     });
 
     it('tracks a mutating call on a source-backed container and keeps independent handles', async () => {
-      const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-call-mutation-'));
-      try {
+      await withTempDir('lowered-hook-call-mutation-', async (dir) => {
         const producerFile = path.join(dir, 'producer.ts');
         await writeFile(
           producerFile,
@@ -244,14 +230,11 @@ describe('lowered hook coverage', () => {
         expect(tokens).toContain('data-[beta]:underline');
         expect(tokens).toContain('data-[gamma]:ring-2');
         expect(tokens).not.toContain('data-[gamma]:underline');
-      } finally {
-        await rm(dir, { recursive: true, force: true });
-      }
+      });
     });
 
     it('withholds a container proof after an unknown call receives it', async () => {
-      const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-call-escape-'));
-      try {
+      await withTempDir('lowered-hook-call-escape-', async (dir) => {
         await writeFile(
           path.join(dir, 'producer.ts'),
           [
@@ -278,14 +261,11 @@ describe('lowered hook coverage', () => {
         const tokens = await collectProtoStyleTokens(dir);
         expect(tokens).not.toContain('data-[alpha]:bg-primary');
         expect(tokens).not.toContain('data-[alpha]:underline');
-      } finally {
-        await rm(dir, { recursive: true, force: true });
-      }
+      });
     });
 
     it('reads a call argument as the object it was when the argument was evaluated', async () => {
-      const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-call-argument-identity-'));
-      try {
+      await withTempDir('lowered-hook-call-argument-identity-', async (dir) => {
         await writeFile(
           path.join(dir, 'producer.ts'),
           [
@@ -317,14 +297,11 @@ describe('lowered hook coverage', () => {
         expect(tokens).not.toContain('data-[alpha]:bg-primary');
         expect(tokens).not.toContain('data-[alpha]:underline');
         expect(tokens).not.toContain('data-[beta]:underline');
-      } finally {
-        await rm(dir, { recursive: true, force: true });
-      }
+      });
     });
 
     it('withholds a copy whose source has an unproved alternative', async () => {
-      const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-call-copy-alternative-'));
-      try {
+      await withTempDir('lowered-hook-call-copy-alternative-', async (dir) => {
         await writeFile(
           path.join(dir, 'producer.ts'),
           [
@@ -350,14 +327,11 @@ describe('lowered hook coverage', () => {
         const tokens = await collectProtoStyleTokens(dir);
         expect(tokens).not.toContain('data-[alpha]:bg-primary');
         expect(tokens).not.toContain('data-[beta]:bg-primary');
-      } finally {
-        await rm(dir, { recursive: true, force: true });
-      }
+      });
     });
 
     it('keeps the original graph of a copy target the call may not have reached', async () => {
-      const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-call-ambiguous-target-'));
-      try {
+      await withTempDir('lowered-hook-call-ambiguous-target-', async (dir) => {
         await writeFile(
           path.join(dir, 'producer.ts'),
           [
@@ -392,14 +366,11 @@ describe('lowered hook coverage', () => {
         expect(tokens).toContain('data-[alpha]:bg-primary');
         expect(tokens).toContain('data-[gamma]:underline');
         expect(tokens).toContain('data-[beta]:underline');
-      } finally {
-        await rm(dir, { recursive: true, force: true });
-      }
+      });
     });
 
     it('keeps the producer a copied state came from through a chained copy', async () => {
-      const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-call-chained-copy-'));
-      try {
+      await withTempDir('lowered-hook-call-chained-copy-', async (dir) => {
         await writeFile(
           path.join(dir, 'producer.ts'),
           [
@@ -434,14 +405,11 @@ describe('lowered hook coverage', () => {
         expect(tokens).toContain('data-[beta]:bg-primary');
         expect(tokens).not.toContain('data-[alpha]:bg-primary');
         expect(tokens).toContain('data-[beta]:underline');
-      } finally {
-        await rm(dir, { recursive: true, force: true });
-      }
+      });
     });
 
     it('copies into the container an argument still denotes after an argument wrote to it', async () => {
-      const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-call-stale-target-'));
-      try {
+      await withTempDir('lowered-hook-call-stale-target-', async (dir) => {
         await writeFile(
           path.join(dir, 'producer.ts'),
           [
@@ -468,14 +436,11 @@ describe('lowered hook coverage', () => {
         const tokens = await collectProtoStyleTokens(dir);
         expect(tokens).toContain('data-[beta]:bg-primary');
         expect(tokens).not.toContain('data-[alpha]:bg-primary');
-      } finally {
-        await rm(dir, { recursive: true, force: true });
-      }
+      });
     });
 
     it('keeps the outer proof when only a deferred copy could have reached it', async () => {
-      const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-call-deferred-copy-'));
-      try {
+      await withTempDir('lowered-hook-call-deferred-copy-', async (dir) => {
         await writeFile(
           path.join(dir, 'producer.ts'),
           [
@@ -503,14 +468,11 @@ describe('lowered hook coverage', () => {
         const tokens = await collectProtoStyleTokens(dir);
         expect(tokens).toContain('data-[beta]:bg-primary');
         expect(tokens).toContain('data-[alpha]:bg-primary');
-      } finally {
-        await rm(dir, { recursive: true, force: true });
-      }
+      });
     });
 
     it('withholds a copy whose members come from more than one producer', async () => {
-      const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-call-mixed-copy-'));
-      try {
+      await withTempDir('lowered-hook-call-mixed-copy-', async (dir) => {
         await writeFile(
           path.join(dir, 'producer.ts'),
           [
@@ -547,14 +509,11 @@ describe('lowered hook coverage', () => {
         expect(tokens).toContain('data-[gamma]:underline');
         expect(tokens).not.toContain('data-[beta]:underline');
         expect(tokens).not.toContain('data-[ring-2]');
-      } finally {
-        await rm(dir, { recursive: true, force: true });
-      }
+      });
     });
 
     it('gives every candidate target of a copy its own latest container', async () => {
-      const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-call-target-identity-'));
-      try {
+      await withTempDir('lowered-hook-call-target-identity-', async (dir) => {
         await writeFile(
           path.join(dir, 'producer.ts'),
           [
@@ -590,14 +549,11 @@ describe('lowered hook coverage', () => {
         expect(tokens).toContain('data-[alpha]:bg-primary');
         expect(tokens).toContain('data-[gamma]:underline');
         expect(tokens).toContain('data-[beta]:underline');
-      } finally {
-        await rm(dir, { recursive: true, force: true });
-      }
+      });
     });
 
     it('reads a copy source as it is when the call runs, not as it was captured', async () => {
-      const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-call-source-identity-'));
-      try {
+      await withTempDir('lowered-hook-call-source-identity-', async (dir) => {
         await writeFile(
           path.join(dir, 'producer.ts'),
           [
@@ -626,14 +582,11 @@ describe('lowered hook coverage', () => {
         expect(tokens).not.toContain('data-[beta]:bg-primary');
         expect(tokens).not.toContain('data-[alpha]:bg-primary');
         expect(tokens).not.toContain('data-[gamma]:bg-primary');
-      } finally {
-        await rm(dir, { recursive: true, force: true });
-      }
+      });
     });
 
     it('reads a later handle of the same producer as the container the copy wrote to', async () => {
-      const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-shared-handle-'));
-      try {
+      await withTempDir('lowered-hook-shared-handle-', async (dir) => {
         await writeFile(
           path.join(dir, 'producer.ts'),
           [
@@ -661,14 +614,11 @@ describe('lowered hook coverage', () => {
         const tokens = await collectProtoStyleTokens(dir);
         expect(tokens).not.toContain('data-[alpha]:bg-primary');
         expect(tokens).not.toContain('data-[beta]:bg-primary');
-      } finally {
-        await rm(dir, { recursive: true, force: true });
-      }
+      });
     });
 
     it("keeps one owner's copy out of another owner that reads the same producer", async () => {
-      const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-owner-isolation-'));
-      try {
+      await withTempDir('lowered-hook-owner-isolation-', async (dir) => {
         await writeFile(
           path.join(dir, 'producer.ts'),
           [
@@ -702,9 +652,7 @@ describe('lowered hook coverage', () => {
         expect(tokens).toContain('data-[beta]:bg-primary');
         expect(tokens).toContain('data-[alpha]:underline');
         expect(tokens).not.toContain('data-[beta]:underline');
-      } finally {
-        await rm(dir, { recursive: true, force: true });
-      }
+      });
     });
 
     it.each([
@@ -722,8 +670,7 @@ describe('lowered hook coverage', () => {
     ])(
       "keeps one setup owner's copy out of another setup owner through a %s factory",
       async (_kind, factoryImport, factory, referenced = false) => {
-        const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-owner-same-file-'));
-        try {
+        await withTempDir('lowered-hook-owner-same-file-', async (dir) => {
           await writeFile(
             path.join(dir, 'factory.ts'),
             [
@@ -767,15 +714,12 @@ describe('lowered hook coverage', () => {
           expect(tokens).toContain('data-[beta]:bg-primary');
           expect(tokens).toContain('data-[alpha]:underline');
           expect(tokens).not.toContain('data-[beta]:underline');
-        } finally {
-          await rm(dir, { recursive: true, force: true });
-        }
+        });
       }
     );
 
     it('does not exempt legacy hook argument writes through a Core star re-export', async () => {
-      const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-legacy-factory-'));
-      try {
+      await withTempDir('lowered-hook-legacy-factory-', async (dir) => {
         await writeFile(path.join(dir, 'factory.ts'), "export * from '@proto.ui/core';");
         await writeFile(
           path.join(dir, 'producer.ts'),
@@ -800,14 +744,11 @@ describe('lowered hook coverage', () => {
         expect(await collectProtoStyleTokensFromFiles([file])).not.toContain(
           'data-[alpha]:bg-primary'
         );
-      } finally {
-        await rm(dir, { recursive: true, force: true });
-      }
+      });
     });
 
     it('withholds stale member proofs after recursive destructuring assignment targets', async () => {
-      const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-destructured-write-'));
-      try {
+      await withTempDir('lowered-hook-destructured-write-', async (dir) => {
         await writeFile(
           path.join(dir, 'producer.ts'),
           [
@@ -840,9 +781,7 @@ describe('lowered hook coverage', () => {
           expect(tokens).not.toContain('data-[alpha]:bg-primary');
           expect(tokens).not.toContain('data-[beta]:bg-primary');
         }
-      } finally {
-        await rm(dir, { recursive: true, force: true });
-      }
+      });
     });
 
     it('captures child producers through immutable local aliases without accepting mutable or shadowed bindings', async () => {
@@ -895,8 +834,7 @@ describe('lowered hook coverage', () => {
         },
       ];
       for (const fixture of cases) {
-        const dir = await mkdtemp(path.join(tmpdir(), `lowered-hook-child-alias-${fixture.name}-`));
-        try {
+        await withTempDir(`lowered-hook-child-alias-${fixture.name}-`, async (dir) => {
           const producerFile = path.join(dir, 'producer.ts');
           await writeFile(
             producerFile,
@@ -927,15 +865,12 @@ describe('lowered hook coverage', () => {
           if (fixture.accepted) expect(tokens).toContain('data-[ready]:bg-primary');
           else expect(tokens).not.toContain('data-[ready]:bg-primary');
           expect(tokens).not.toContain('data-[wrong]:bg-primary');
-        } finally {
-          await rm(dir, { recursive: true, force: true });
-        }
+        });
       }
     });
 
     it('updates source-backed nested receivers and their existing aliases', async () => {
-      const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-nested-receiver-'));
-      try {
+      await withTempDir('lowered-hook-nested-receiver-', async (dir) => {
         const producerFile = path.join(dir, 'producer.ts');
         await writeFile(
           producerFile,
@@ -1034,14 +969,11 @@ describe('lowered hook coverage', () => {
           expect(localTokens).not.toContain(`data-[alpha]:${utility}`);
           expect(localTokens).not.toContain(`data-[beta]:${utility}`);
         }
-      } finally {
-        await rm(dir, { recursive: true, force: true });
-      }
+      });
     });
 
     it('withholds projector proof across effects in either return form', async () => {
-      const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-return-effect-'));
-      try {
+      await withTempDir('lowered-hook-return-effect-', async (dir) => {
         await writeFile(
           path.join(dir, 'producer.ts'),
           [
@@ -1084,14 +1016,11 @@ describe('lowered hook coverage', () => {
         expect(tokens).toContain('data-[alpha]:italic');
         expect(tokens).not.toContain('data-[alpha]:bg-primary');
         expect(tokens).not.toContain('data-[beta]:bg-primary');
-      } finally {
-        await rm(dir, { recursive: true, force: true });
-      }
+      });
     });
 
     it('follows ordered applicable package conditions for NodeNext consumers', async () => {
-      const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-export-conditions-'));
-      try {
+      await withTempDir('lowered-hook-export-conditions-', async (dir) => {
         await writeFile(path.join(dir, 'package.json'), JSON.stringify({ type: 'module' }));
         await writeFile(
           path.join(dir, 'tsconfig.json'),
@@ -1190,14 +1119,11 @@ describe('lowered hook coverage', () => {
             if (other !== branch) expect(tokens).not.toContain(`data-[${other}-ready]:bg-primary`);
           }
         }
-      } finally {
-        await rm(dir, { recursive: true, force: true });
-      }
+      });
     });
 
     it('preserves shadowed lexical string constants in hook setup', async () => {
-      const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-shadowed-string-'));
-      try {
+      await withTempDir('lowered-hook-shadowed-string-', async (dir) => {
         const producerFile = path.join(dir, 'producer.ts');
         await writeFile(
           producerFile,
@@ -1231,14 +1157,11 @@ describe('lowered hook coverage', () => {
         const tokens = await collectProtoStyleTokens(dir);
         expect(tokens).toContain('data-[ready]:bg-primary');
         expect(tokens).toContain('data-[other]:bg-primary');
-      } finally {
-        await rm(dir, { recursive: true, force: true });
-      }
+      });
     });
 
     it('resolves a shorthand-named child hook through its parent handle', async () => {
-      const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-shorthand-child-'));
-      try {
+      await withTempDir('lowered-hook-shorthand-child-', async (dir) => {
         const producerFile = path.join(dir, 'producer.ts');
         await writeFile(
           producerFile,
@@ -1262,14 +1185,11 @@ describe('lowered hook coverage', () => {
         expect(scan.unresolved).toEqual([]);
         await writeFile(consumerFile, consumer);
         expect(await collectProtoStyleTokens(dir)).toContain('data-[ready]:bg-primary');
-      } finally {
-        await rm(dir, { recursive: true, force: true });
-      }
+      });
     });
 
     it('unwraps satisfies when recognizing an imported hook producer', async () => {
-      const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-satisfies-'));
-      try {
+      await withTempDir('lowered-hook-satisfies-', async (dir) => {
         const producerFile = path.join(dir, 'producer.ts');
         await writeFile(
           producerFile,
@@ -1290,14 +1210,11 @@ describe('lowered hook coverage', () => {
         expect(scan.unresolved).toEqual([]);
         await writeFile(consumerFile, consumer);
         expect(await collectProtoStyleTokens(dir)).toContain('data-[ready]:bg-primary');
-      } finally {
-        await rm(dir, { recursive: true, force: true });
-      }
+      });
     });
 
     it('binds recursively destructured projector parameters', async () => {
-      const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-projector-pattern-'));
-      try {
+      await withTempDir('lowered-hook-projector-pattern-', async (dir) => {
         const producerFile = path.join(dir, 'producer.ts');
         await writeFile(
           producerFile,
@@ -1318,14 +1235,11 @@ describe('lowered hook coverage', () => {
         expect(scan.unresolved).toEqual([]);
         await writeFile(consumerFile, consumer);
         expect(await collectProtoStyleTokens(dir)).toContain('data-[ready]:bg-primary');
-      } finally {
-        await rm(dir, { recursive: true, force: true });
-      }
+      });
     });
 
     it('reads numeric and string tuple keys while retaining index invalidation', async () => {
-      const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-numeric-tuple-'));
-      try {
+      await withTempDir('lowered-hook-numeric-tuple-', async (dir) => {
         const producerFile = path.join(dir, 'producer.ts');
         await writeFile(
           producerFile,
@@ -1370,14 +1284,11 @@ describe('lowered hook coverage', () => {
         expect(tokens).not.toContain('data-[ready]:bg-overwritten');
         expect(tokens).not.toContain('data-[ready]:bg-dynamic-index');
         expect(tokens).not.toContain('data-[ready]:bg-dynamic-write');
-      } finally {
-        await rm(dir, { recursive: true, force: true });
-      }
+      });
     });
 
     it('certifies the first same-name producer registration and withholds a later different one', async () => {
-      const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-same-name-first-call-'));
-      try {
+      await withTempDir('lowered-hook-same-name-first-call-', async (dir) => {
         const producerFile = path.join(dir, 'producers.ts');
         await writeFile(
           producerFile,
@@ -1418,14 +1329,11 @@ describe('lowered hook coverage', () => {
         const repeatedScan = scanWithFreshSummary(repeated, repeatedFile);
         expectSourceUsages(repeatedScan, producerFile, [{ hook: 'asA', state: 'alpha' }]);
         expect(repeatedScan.unresolved).toEqual([]);
-      } finally {
-        await rm(dir, { recursive: true, force: true });
-      }
+      });
     });
 
     it('summarizes same-name producers independently across setup boundaries and sources', async () => {
-      const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-same-name-boundaries-'));
-      try {
+      await withTempDir('lowered-hook-same-name-boundaries-', async (dir) => {
         const producerFile = path.join(dir, 'producers.ts');
         const producerSource = [
           "import { defineAsHook } from '@proto.ui/core';",
@@ -1467,14 +1375,11 @@ describe('lowered hook coverage', () => {
         const secondScan = scanRuleStateReads(secondSource, secondFile, context);
         expectSourceUsages(secondScan, producerFile, [{ hook: 'asB', state: 'beta' }]);
         expect(secondScan.unresolved).toEqual([]);
-      } finally {
-        await rm(dir, { recursive: true, force: true });
-      }
+      });
     });
 
     it('captures distinct forwarded literals from successive helper calls', async () => {
-      const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-helper-literals-'));
-      try {
+      await withTempDir('lowered-hook-helper-literals-', async (dir) => {
         const producerFile = path.join(dir, 'producer.ts');
         await writeFile(
           producerFile,
@@ -1501,14 +1406,11 @@ describe('lowered hook coverage', () => {
         const tokens = await collectProtoStyleTokens(dir);
         expect(tokens).toContain('data-[ready]:bg-primary');
         expect(tokens).toContain('data-[other]:bg-primary');
-      } finally {
-        await rm(dir, { recursive: true, force: true });
-      }
+      });
     });
 
     it('invalidates forwarded literals written by loop binding targets', async () => {
-      const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-loop-literal-write-'));
-      try {
+      await withTempDir('lowered-hook-loop-literal-write-', async (dir) => {
         await writeFile(
           path.join(dir, 'producer.ts'),
           [
@@ -1534,14 +1436,11 @@ describe('lowered hook coverage', () => {
         const tokens = await collectProtoStyleTokens(dir);
         expect(tokens).not.toContain('data-[ready]:bg-primary');
         expect(tokens).not.toContain('data-[other]:bg-primary');
-      } finally {
-        await rm(dir, { recursive: true, force: true });
-      }
+      });
     });
 
     it('keeps possibly overwritten hook names out of child lookup indexes', async () => {
-      const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-computed-name-'));
-      try {
+      await withTempDir('lowered-hook-computed-name-', async (dir) => {
         await writeFile(
           path.join(dir, 'producer.ts'),
           [
@@ -1572,14 +1471,11 @@ describe('lowered hook coverage', () => {
         ]);
         await writeFile(consumerFile, consumer);
         expect(await collectProtoStyleTokens(dir)).not.toContain('data-[ready]:bg-primary');
-      } finally {
-        await rm(dir, { recursive: true, force: true });
-      }
+      });
     });
 
     it('withholds projector proof across effectful parameter initialization', async () => {
-      const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-projector-default-effect-'));
-      try {
+      await withTempDir('lowered-hook-projector-default-effect-', async (dir) => {
         await writeFile(
           path.join(dir, 'producer.ts'),
           [
@@ -1606,14 +1502,11 @@ describe('lowered hook coverage', () => {
         const tokens = await collectProtoStyleTokens(dir);
         expect(tokens).not.toContain('data-[ready]:bg-primary');
         expect(tokens).not.toContain('data-[other]:bg-primary');
-      } finally {
-        await rm(dir, { recursive: true, force: true });
-      }
+      });
     });
 
     it('does not infer iterable projector parameters from numeric record keys', async () => {
-      const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-projector-record-iterator-'));
-      try {
+      await withTempDir('lowered-hook-projector-record-iterator-', async (dir) => {
         await writeFile(
           path.join(dir, 'producer.ts'),
           [
@@ -1632,14 +1525,11 @@ describe('lowered hook coverage', () => {
         expect(scan.unresolved).toEqual([{ expression: 'facts.first', reason: 'subject' }]);
         await writeFile(consumerFile, consumer);
         expect(await collectProtoStyleTokens(dir)).not.toContain('data-[0]:bg-primary');
-      } finally {
-        await rm(dir, { recursive: true, force: true });
-      }
+      });
     });
 
     it('invalidates var-redeclared parameters while preserving lexical loop shadows', async () => {
-      const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-var-parameter-'));
-      try {
+      await withTempDir('lowered-hook-var-parameter-', async (dir) => {
         const producerFile = path.join(dir, 'producer.ts');
         await writeFile(
           producerFile,
@@ -1671,14 +1561,11 @@ describe('lowered hook coverage', () => {
         expect(tokens).toContain('data-[ready]:bg-primary');
         expect(tokens).not.toContain('data-[ready]:bg-unproved');
         expect(tokens).not.toContain('data-[other]:bg-primary');
-      } finally {
-        await rm(dir, { recursive: true, force: true });
-      }
+      });
     });
 
     it('distinguishes uncertain projector presence from proven raw capture', async () => {
-      const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-projector-certainty-'));
-      try {
+      await withTempDir('lowered-hook-projector-certainty-', async (dir) => {
         const producerFile = path.join(dir, 'producer.ts');
         await writeFile(
           producerFile,
@@ -1708,9 +1595,7 @@ describe('lowered hook coverage', () => {
         const tokens = await collectProtoStyleTokens(dir);
         expect(tokens).toContain('data-[other]:bg-primary');
         expect(tokens).not.toContain('data-[ready]:bg-primary');
-      } finally {
-        await rm(dir, { recursive: true, force: true });
-      }
+      });
     });
   });
 
@@ -1737,8 +1622,7 @@ describe('lowered hook coverage', () => {
   });
 
   it('follows imported generic helpers and literal child projections without flattening', async () => {
-    const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-provenance-'));
-    try {
+    await withTempDir('lowered-hook-provenance-', async (dir) => {
       await writeFile(
         path.join(dir, 'producers.ts'),
         [
@@ -1783,14 +1667,11 @@ describe('lowered hook coverage', () => {
       expect(tokens).toContain('data-[generic-flag]:bg-primary');
       expect(tokens).toContain('data-[child-required]:bg-child');
       expect(tokens).not.toContain('data-[generic-flag]:bg-child');
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    });
   });
 
   it('retains declaration identity through literal state lookups and detached lookup aliases', async () => {
-    const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-state-lookup-'));
-    try {
+    await withTempDir('lowered-hook-state-lookup-', async (dir) => {
       await writeFile(
         path.join(dir, 'producer.ts'),
         [
@@ -1850,14 +1731,11 @@ describe('lowered hook coverage', () => {
       expect(tokens).toContain('data-[internal-flag]:bg-accent');
       expect(tokens).not.toContain('data-[public-alias]:bg-primary');
       expect(tokens).not.toContain('data-[missing]:bg-primary');
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    });
   });
 
   it('ignores only source-proven absent optional Rule registrations', async () => {
-    const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-closed-state-guard-'));
-    try {
+    await withTempDir('lowered-hook-closed-state-guard-', async (dir) => {
       await writeFile(
         path.join(dir, 'producer.ts'),
         [
@@ -1882,14 +1760,11 @@ describe('lowered hook coverage', () => {
       const tokens = await collectProtoStyleTokens(dir);
       expect(tokens).toContain('data-[present]:bg-primary');
       expect(tokens).not.toContain('data-[missing]:bg-primary');
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    });
   });
 
   it('keeps optional Rules unresolved when setup capture may introduce an unknown state', async () => {
-    const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-open-state-guard-'));
-    try {
+    await withTempDir('lowered-hook-open-state-guard-', async (dir) => {
       const setups = [
         "let key = 'other'; key = 'missing'; def.state.bool(key, false);",
         'unknownHelper(def);',
@@ -1915,14 +1790,11 @@ describe('lowered hook coverage', () => {
           { expression: 'state.missing', reason: 'subject' },
         ]);
       }
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    });
   });
 
   it('captures conditional provider members only for the reached lexical helper argument', async () => {
-    const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-helper-role-'));
-    try {
+    await withTempDir('lowered-hook-helper-role-', async (dir) => {
       await writeFile(
         path.join(dir, 'tsconfig.json'),
         JSON.stringify({
@@ -1970,14 +1842,11 @@ describe('lowered hook coverage', () => {
           ]);
         }
       }
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    });
   });
 
   it('captures setup definition arguments beyond the first helper parameter', async () => {
-    const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-helper-arguments-'));
-    try {
+    await withTempDir('lowered-hook-helper-arguments-', async (dir) => {
       const helpers = [
         "function init(_, d) { const s = d.state.bool('ready', false); d.expose.state('ready', s); }",
         "const init = (_, d) => { const s = d.state.bool('ready', false); d.expose.state('ready', s); };",
@@ -2008,14 +1877,11 @@ describe('lowered hook coverage', () => {
         expect(scan.unresolved, helper).toEqual([]);
         expect(await collectProtoStyleTokens(folder), helper).toContain('data-[ready]:bg-primary');
       }
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    });
   });
 
   it('does not certify stale provider members after direct writes or alias escapes', async () => {
-    const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-provider-writes-'));
-    try {
+    await withTempDir('lowered-hook-provider-writes-', async (dir) => {
       const writes = [
         'focus.focusVisible = focus.focused;',
         "const alias = focus; alias['focusVisible'] = focus.focused;",
@@ -2059,16 +1925,13 @@ describe('lowered hook coverage', () => {
           'data-[focus-visible]:bg-primary'
         );
       }
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    });
     // Eight producer directories each run a full registration + rule-state
     // scan; the shared suite host exceeds the 5s default.
   }, 60_000);
 
   it('keeps destructured setup capture open instead of suppressing optional rules', async () => {
-    const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-destructured-setup-'));
-    try {
+    await withTempDir('lowered-hook-destructured-setup-', async (dir) => {
       await writeFile(
         path.join(dir, 'producer.ts'),
         [
@@ -2085,14 +1948,11 @@ describe('lowered hook coverage', () => {
       const scan = scanRuleStateReads(source, file);
       expect(scan.usages).toEqual([]);
       expect(scan.unresolved).toEqual([{ expression: 'state.ready', reason: 'subject' }]);
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    });
   });
 
   it('does not treat rest helper arrays as direct setup definition bindings', async () => {
-    const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-rest-helper-'));
-    try {
+    await withTempDir('lowered-hook-rest-helper-', async (dir) => {
       const calls = [
         "function init(...defs) { defs[0].state.bool('ready', false); } export const useFacts = defineAsHook({ name: 'facts', setup(def) { init(def); } });",
         "export const useFacts = defineAsHook({ name: 'facts', setup(def) { ((...defs) => defs[0].state.bool('ready', false))(def); } });",
@@ -2113,14 +1973,11 @@ describe('lowered hook coverage', () => {
           { expression: 'state.ready', reason: 'subject' },
         ]);
       }
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    });
   });
 
   it('retains projected state siblings when creating a deferred callable', async () => {
-    const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-deferred-projector-'));
-    try {
+    await withTempDir('lowered-hook-deferred-projector-', async (dir) => {
       await writeFile(
         path.join(dir, 'producer.ts'),
         [
@@ -2139,14 +1996,11 @@ describe('lowered hook coverage', () => {
       expect(scan.usages.map(({ state }) => state)).toEqual(['ready']);
       expect(scan.unresolved).toEqual([]);
       expect(await collectProtoStyleTokens(dir)).toContain('data-[ready]:bg-primary');
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    });
   });
 
   it('keeps finite loop selector literals paired with their own prebound style handles', async () => {
-    const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-paired-loop-'));
-    try {
+    await withTempDir('lowered-hook-paired-loop-', async (dir) => {
       const consumer = [
         "import { tw } from '@proto.ui/core';",
         "const direction = def.state.string('direction', 'left');",
@@ -2166,14 +2020,11 @@ describe('lowered hook coverage', () => {
       expect(tokens).toContain('data-[direction=right]:bg-secondary');
       expect(tokens).not.toContain('data-[direction=left]:bg-secondary');
       expect(tokens).not.toContain('data-[direction=right]:bg-primary');
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    });
   });
 
   it('keeps loop rows bound to the token handles captured before iteration', async () => {
-    const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-loop-snapshot-'));
-    try {
+    await withTempDir('lowered-hook-loop-snapshot-', async (dir) => {
       await writeFile(
         path.join(dir, 'consumer.proto.ts'),
         [
@@ -2191,14 +2042,11 @@ describe('lowered hook coverage', () => {
       expect(tokens).toContain('data-[direction=right]:bg-primary');
       expect(tokens).not.toContain('data-[direction=left]:bg-secondary');
       expect(tokens).not.toContain('data-[direction=right]:bg-secondary');
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    });
   });
 
   it('captures earlier iterable values before evaluating later assignment expressions', async () => {
-    const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-iterable-order-'));
-    try {
+    await withTempDir('lowered-hook-iterable-order-', async (dir) => {
       await writeFile(
         path.join(dir, 'consumer.proto.ts'),
         [
@@ -2215,14 +2063,11 @@ describe('lowered hook coverage', () => {
       expect(tokens).toContain('data-[direction=right]:bg-secondary');
       expect(tokens).not.toContain('data-[direction=left]:bg-secondary');
       expect(tokens).not.toContain('data-[direction=right]:bg-primary');
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    });
   });
 
   it('resolves consumed intent handles after sequential and conditional reassignments', async () => {
-    const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-intent-assignment-'));
-    try {
+    await withTempDir('lowered-hook-intent-assignment-', async (dir) => {
       await writeFile(
         path.join(dir, 'consumer.proto.ts'),
         [
@@ -2258,14 +2103,11 @@ describe('lowered hook coverage', () => {
       expect(tokens).toContain('data-[ready]:border-secondary');
       expect(tokens).toContain('data-[active]:border-primary');
       expect(tokens).not.toContain('data-[active]:border-secondary');
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    });
   });
 
   it('does not prefix unused token expressions beside a consumed prebound style handle', async () => {
-    const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-consumed-handle-'));
-    try {
+    await withTempDir('lowered-hook-consumed-handle-', async (dir) => {
       const consumer = [
         "import { tw } from '@proto.ui/core';",
         "const enabled = def.state.bool('enabled', false);",
@@ -2280,14 +2122,11 @@ describe('lowered hook coverage', () => {
       const tokens = await collectProtoStyleTokens(dir);
       expect(tokens).toContain('data-[enabled]:bg-primary');
       expect(tokens).not.toContain('data-[enabled]:bg-secondary');
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    });
   });
 
   it('preserves known sibling selectors beside unknown object and array members', async () => {
-    const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-known-siblings-'));
-    try {
+    await withTempDir('lowered-hook-known-siblings-', async (dir) => {
       await writeFile(
         path.join(dir, 'consumer.proto.ts'),
         [
@@ -2309,14 +2148,11 @@ describe('lowered hook coverage', () => {
       expect(tokens).toContain('data-[known-flag]:bg-primary');
       expect(tokens).toContain('data-[known-flag]:bg-secondary');
       expect(tokens).toContain('data-[known-flag]:bg-accent');
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    });
   });
 
   it('replaces source members with local states without retaining stale selectors', async () => {
-    const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-local-member-write-'));
-    try {
+    await withTempDir('lowered-hook-local-member-write-', async (dir) => {
       await writeFile(
         path.join(dir, 'producer.ts'),
         [
@@ -2339,14 +2175,11 @@ describe('lowered hook coverage', () => {
       const tokens = await collectProtoStyleTokens(dir);
       expect(tokens).toContain('data-[local-flag]:bg-primary');
       expect(tokens).not.toContain('data-[ready]:bg-primary');
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    });
   });
 
   it('does not certify a lookalike privileged factory as an observed state declaration', async () => {
-    const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-fake-focus-'));
-    try {
+    await withTempDir('lowered-hook-fake-focus-', async (dir) => {
       await writeFile(
         path.join(dir, 'tsconfig.json'),
         JSON.stringify({
@@ -2375,14 +2208,11 @@ describe('lowered hook coverage', () => {
       expect(scan.unresolved).toEqual([{ expression: 'state.focusVisible', reason: 'subject' }]);
       await writeFile(path.join(dir, 'consumer.proto.ts'), consumer);
       expect(await collectProtoStyleTokens(dir)).not.toContain('data-[focus-visible]:bg-primary');
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    });
   });
 
   it('does not capture observed provider states through a lookalike recorder method', async () => {
-    const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-fake-state-recorder-'));
-    try {
+    await withTempDir('lowered-hook-fake-state-recorder-', async (dir) => {
       await writeFile(
         path.join(dir, 'tsconfig.json'),
         JSON.stringify({
@@ -2411,14 +2241,11 @@ describe('lowered hook coverage', () => {
       expect(scan.unresolved).toEqual([{ expression: 'state.focusVisible', reason: 'subject' }]);
       await writeFile(path.join(dir, 'consumer.proto.ts'), consumer);
       expect(await collectProtoStyleTokens(dir)).not.toContain('data-[focus-visible]:bg-primary');
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    });
   });
 
   it('uses the final factory holder value and rejects mutations through aliases', async () => {
-    const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-factory-holder-'));
-    try {
+    await withTempDir('lowered-hook-factory-holder-', async (dir) => {
       const cases = [
         { holder: 'const holder = Core;', trusted: true },
         {
@@ -2586,9 +2413,7 @@ describe('lowered hook coverage', () => {
         );
         await writeFile(path.join(dir, `consumer-${index}.proto.ts`), consumer);
       }
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    });
   });
 
   it('rejects declaration-based factory replacements without rejecting shadowed loop bindings', () => {
@@ -2630,8 +2455,7 @@ describe('lowered hook coverage', () => {
   });
 
   it('rejects receiver writes inside an imported returned factory object', async () => {
-    const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-imported-holder-'));
-    try {
+    await withTempDir('lowered-hook-imported-holder-', async (dir) => {
       for (const [index, trigger] of [
         'this.defineAsHook = fake;',
         'mutate(this);',
@@ -2664,14 +2488,11 @@ describe('lowered hook coverage', () => {
           { expression: 'state.ghost', reason: 'subject' },
         ]);
       }
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    });
   });
 
   it('keeps returned factory imports bound to their defining module', async () => {
-    const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-factory-module-'));
-    try {
+    await withTempDir('lowered-hook-factory-module-', async (dir) => {
       await mkdir(path.join(dir, 'a'));
       await mkdir(path.join(dir, 'b'));
       await writeFile(path.join(dir, 'a/api.mjs'), 'export const defineAsHook = () => ({});');
@@ -2706,14 +2527,11 @@ describe('lowered hook coverage', () => {
       expect(scan.usages).toEqual([]);
       expect(scan.unresolved).toEqual([{ expression: 'state.ghost', reason: 'subject' }]);
       expect(await collectProtoStyleTokens(dir)).not.toContain('data-[ghost]:bg-primary');
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    });
   });
 
   it('distinguishes real synchronous captures from overwritten or shadowed setup declarations', async () => {
-    const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-capture-boundaries-'));
-    try {
+    await withTempDir('lowered-hook-capture-boundaries-', async (dir) => {
       const cases = [
         {
           definition:
@@ -2773,14 +2591,11 @@ describe('lowered hook coverage', () => {
           example.trusted ? [] : [{ expression: 'bag.ready', reason: 'subject' }]
         );
       }
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    });
   });
 
   it('does not certify stale members after logical or compound writes through aliases', async () => {
-    const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-compound-member-'));
-    try {
+    await withTempDir('lowered-hook-compound-member-', async (dir) => {
       for (const [index, operator] of ['=', '&&=', '||=', '??=', '+='].entries()) {
         const folder = path.join(dir, String(index));
         await mkdir(folder);
@@ -2827,14 +2642,11 @@ describe('lowered hook coverage', () => {
               ]
         );
       }
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    });
   });
 
   it('keeps destructured conditional member selectors separate', async () => {
-    const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-destructured-alternatives-'));
-    try {
+    await withTempDir('lowered-hook-destructured-alternatives-', async (dir) => {
       for (const shape of ['object', 'array']) {
         const folder = path.join(dir, shape);
         await mkdir(folder);
@@ -2861,14 +2673,11 @@ describe('lowered hook coverage', () => {
           shape
         ).toEqual(['data-[alpha]:bg-primary', 'data-[beta]:bg-primary']);
       }
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    });
   });
 
   it('withholds ambiguous conditional constructors without losing independent states', async () => {
-    const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-conditional-constructors-'));
-    try {
+    await withTempDir('lowered-hook-conditional-constructors-', async (dir) => {
       for (const constructors of [
         ['fromInteraction', 'bool'],
         ['bool', 'fromInteraction'],
@@ -2920,14 +2729,11 @@ describe('lowered hook coverage', () => {
             : ['data-[hovered]:bg-primary', 'data-[stable]:bg-secondary']
         );
       }
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    });
   });
 
   it('captures proven state facade aliases but rejects replaced or shadowed facades', async () => {
-    const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-state-facade-alias-'));
-    try {
+    await withTempDir('lowered-hook-state-facade-alias-', async (dir) => {
       const cases = [
         {
           body: "const state = d.state; const alias = state; alias.bool('ready', false);",
@@ -2989,14 +2795,11 @@ describe('lowered hook coverage', () => {
           example.body
         ).toEqual(example.trusted ? ['data-[ready]:bg-primary'] : []);
       }
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    });
   });
 
   it('evaluates member receivers before intercepting logical assignments', async () => {
-    const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-receiver-effect-'));
-    try {
+    await withTempDir('lowered-hook-receiver-effect-', async (dir) => {
       const source = [
         "const first = def.state.bool('firstFlag', false);",
         "const second = def.state.bool('secondFlag', false);",
@@ -3017,14 +2820,11 @@ describe('lowered hook coverage', () => {
           (token) => typeof token === 'string' && token.includes(':')
         )
       ).toEqual(['data-[second-flag]:bg-primary']);
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    });
   });
 
   it('applies logical RHS effects before resolving the replacement handle', async () => {
-    const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-logical-rhs-effect-'));
-    try {
+    await withTempDir('lowered-hook-logical-rhs-effect-', async (dir) => {
       await writeFile(
         path.join(dir, 'producer.ts'),
         [
@@ -3049,14 +2849,11 @@ describe('lowered hook coverage', () => {
           (token) => typeof token === 'string' && token.includes(':')
         )
       ).toEqual(['data-[second]:bg-primary']);
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    });
   });
 
   it('keeps the evaluated receiver when the RHS rebinds its source name', async () => {
-    const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-captured-receiver-'));
-    try {
+    await withTempDir('lowered-hook-captured-receiver-', async (dir) => {
       await writeFile(
         path.join(dir, 'producer.ts'),
         [
@@ -3082,14 +2879,11 @@ describe('lowered hook coverage', () => {
           (token) => typeof token === 'string' && token.includes(':')
         )
       ).toEqual(['data-[second]:bg-primary']);
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    });
   });
 
   it('requires every projected member candidate before skipping a logical RHS', async () => {
-    const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-logical-optional-member-'));
-    try {
+    await withTempDir('lowered-hook-logical-optional-member-', async (dir) => {
       for (const [index, operator] of ['||=', '??='].entries()) {
         const folder = path.join(dir, String(index));
         await mkdir(folder);
@@ -3120,14 +2914,11 @@ describe('lowered hook coverage', () => {
           operator
         ).toEqual(['data-[stable]:bg-secondary']);
       }
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    });
   });
 
   it('visits a logical RHS when a local receiver branch has no state member', async () => {
-    const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-local-optional-member-'));
-    try {
+    await withTempDir('lowered-hook-local-optional-member-', async (dir) => {
       for (const [index, operator] of ['||=', '??='].entries()) {
         const folder = path.join(dir, String(index));
         await mkdir(folder);
@@ -3144,9 +2935,7 @@ describe('lowered hook coverage', () => {
           'data-[second]:bg-secondary'
         );
       }
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    });
   });
 
   it('does not use absent legacy members as logical truthiness proofs', () => {
@@ -3230,8 +3019,7 @@ describe('lowered hook coverage', () => {
   ])(
     'keeps facade escapes open without discarding earlier proven states ($label)',
     async ({ body }) => {
-      const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-facade-escape-'));
-      try {
+      await withTempDir('lowered-hook-facade-escape-', async (dir) => {
         await writeFile(
           path.join(dir, 'producer.ts'),
           [
@@ -3258,15 +3046,12 @@ describe('lowered hook coverage', () => {
             (token) => typeof token === 'string' && token.includes(':')
           )
         ).toEqual(['data-[stable]:bg-secondary']);
-      } finally {
-        await rm(dir, { recursive: true, force: true });
-      }
+      });
     }
   );
 
   it('leaves bodyless setup signatures open instead of proving optional states absent', async () => {
-    const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-bodyless-setup-'));
-    try {
+    await withTempDir('lowered-hook-bodyless-setup-', async (dir) => {
       await writeFile(
         path.join(dir, 'producer.ts'),
         [
@@ -3284,14 +3069,11 @@ describe('lowered hook coverage', () => {
       const scan = scanRuleStateReads(source, path.join(dir, 'consumer.proto.ts'));
       expect(scan.usages).toEqual([]);
       expect(scan.unresolved).toEqual([{ expression: 'state.ready', reason: 'subject' }]);
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    });
   });
 
   it('invalidates constructor replacement through state facade aliases', async () => {
-    const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-facade-constructor-write-'));
-    try {
+    await withTempDir('lowered-hook-facade-constructor-write-', async (dir) => {
       for (const [index, write] of [
         "state.bool = (_name, value) => original('actual', value); state.bool('ready', false);",
         "const alias = state; alias.bool = (_name, value) => original('actual', value); state.bool('ready', false);",
@@ -3331,14 +3113,11 @@ describe('lowered hook coverage', () => {
           write
         ).toEqual(['data-[stable]:bg-secondary']);
       }
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    });
   });
 
   it('propagates member replacements through parent paths and shared ancestor aliases', async () => {
-    const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-nested-alias-write-'));
-    try {
+    await withTempDir('lowered-hook-nested-alias-write-', async (dir) => {
       const cases = [
         {
           projection: 'return { box: { ready: r.stateHandles.first } };',
@@ -3382,14 +3161,11 @@ describe('lowered hook coverage', () => {
         expect(tokens, example.subject).toContain('data-[second]:bg-primary');
         expect(tokens, example.subject).not.toContain('data-[first]:bg-primary');
       }
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    });
   });
 
   it('keeps consumer member writes out of cached producer summaries', async () => {
-    const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-cache-isolation-'));
-    try {
+    await withTempDir('lowered-hook-cache-isolation-', async (dir) => {
       await writeFile(
         path.join(dir, 'producer.ts'),
         [
@@ -3426,9 +3202,7 @@ describe('lowered hook coverage', () => {
         expect(tokens).toContain('data-[first]:bg-secondary');
         expect(tokens).not.toContain('data-[second]:bg-secondary');
       }
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    });
   });
 
   it('keeps FormField children separate and reads CheckboxGroup helper captures', async () => {
@@ -3481,8 +3255,7 @@ describe('lowered hook coverage', () => {
   });
 
   it('lowers a state reached through a non-null assertion end to end', async () => {
-    const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-coverage-'));
-    try {
+    await withTempDir('lowered-hook-coverage-', async (dir) => {
       await writeFile(
         path.join(dir, 'widget.proto.ts'),
         [
@@ -3507,14 +3280,11 @@ describe('lowered hook coverage', () => {
       );
 
       expect(await collectProtoStyleTokens(dir)).toContain('data-[checked]:bg-primary');
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    });
   });
 
   it('lowers a non-null asserted state argument end to end', async () => {
-    const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-coverage-'));
-    try {
+    await withTempDir('lowered-hook-coverage-', async (dir) => {
       await writeFile(
         path.join(dir, 'widget.proto.ts'),
         [
@@ -3538,9 +3308,7 @@ describe('lowered hook coverage', () => {
       );
 
       expect(await collectProtoStyleTokens(dir)).toContain('data-[checked]:bg-primary');
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    });
   });
 
   it('reports a comparison the extractor does not lower', () => {
@@ -4586,8 +4354,7 @@ describe('lowered hook coverage', () => {
 
     // A relative import is judged by the module's own initializer, the way the
     // extractor loads it — not by the fact that the specifier was relative.
-    const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-coverage-'));
-    try {
+    await withTempDir('lowered-hook-coverage-', async (dir) => {
       const widget = path.join(dir, 'widget.proto.ts');
       const body = (name: string) =>
         `import { ${name} } from './style';\n${handles}\ndef.rule({ when: ${when}, intent: (i) => i.feedback.style.use(tw(${name})) });`;
@@ -4608,9 +4375,7 @@ describe('lowered hook coverage', () => {
       const computed = scanRuleStateReads(body('COMPUTED_TOKENS'), widget);
       expect(computed.usages).toEqual([]);
       expect(computed.unresolved.map((miss) => miss.reason)).toEqual(['intent']);
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    });
 
     // `applyImportBindings` skips non-relative specifiers entirely.
     const packaged = `import { TOKENS } from '@proto.ui/tokens';\n${handles}\ndef.rule({ when: ${when}, intent: (i) => i.feedback.style.use(tw(TOKENS)) });`;
@@ -4752,9 +4517,7 @@ describe('lowered hook coverage', () => {
     const handles = 'const { checked } = asCheckboxRoot().stateHandles;';
     const when = '(w) => w.state(checked).eq(true)';
     const usage = { hook: 'asCheckboxRoot', state: 'checked' };
-    const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-coverage-'));
-
-    try {
+    await withTempDir('lowered-hook-coverage-', async (dir) => {
       const widget = path.join(dir, 'widget.proto.ts');
       // `loadModuleBindings` applies a module's own relative imports before
       // resolving its exports, so this chain is extractable in production.
@@ -4768,9 +4531,7 @@ describe('lowered hook coverage', () => {
       const scan = scanRuleStateReads(chained, widget);
       expect(scan.unresolved).toEqual([]);
       expect(scan.usages).toEqual([usage]);
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    });
 
     // `resolveJoinCall` reads a literal separator and otherwise falls back to
     // `,`, while the runtime joins on the real value — so the two disagree.
@@ -4907,8 +4668,7 @@ describe('lowered hook coverage', () => {
   });
 
   it('scans every source extension the extractor accepts', async () => {
-    const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-coverage-'));
-    try {
+    await withTempDir('lowered-hook-coverage-', async (dir) => {
       // Not `.proto.ts`, and not `.ts` at all. The old glob saw neither.
       await writeFile(
         path.join(dir, 'widget.proto.mts'),
@@ -4921,14 +4681,11 @@ describe('lowered hook coverage', () => {
       expect(scanRuleStateReads(await readFile(files[0], 'utf8'), files[0]).usages).toEqual([
         { hook: 'asCheckboxRoot', state: 'checked' },
       ]);
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    });
   });
 
   it('lowers a state bound as a terminal handle leaf end to end', async () => {
-    const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-coverage-'));
-    try {
+    await withTempDir('lowered-hook-coverage-', async (dir) => {
       await writeFile(
         path.join(dir, 'widget.proto.ts'),
         [
@@ -4952,9 +4709,7 @@ describe('lowered hook coverage', () => {
 
       // The gate calls this shape covered; the extractor has to agree.
       expect(await collectProtoStyleTokens(dir)).toContain('data-[checked]:bg-primary');
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    });
   });
 
   it('lowers declared disclosure and Field state identities through the real extractor', async () => {
@@ -4984,8 +4739,7 @@ describe('lowered hook coverage', () => {
         composing: 'composing',
       },
     };
-    const dir = await mkdtemp(path.join(tmpdir(), 'lowered-disclosure-field-'));
-    try {
+    await withTempDir('lowered-disclosure-field-', async (dir) => {
       for (const [hook, states] of Object.entries(expected)) {
         const source = [
           `const state = ${hook}().stateHandles;`,
@@ -5006,14 +4760,11 @@ describe('lowered hook coverage', () => {
       }
       expect(loweredHookStates('asFieldTextControl')?.has('madeUpState')).toBe(false);
       expect(loweredHookStates('asUnknownField')).toBeNull();
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    });
   });
 
   it('preserves native constructors without promoting ordinary authored state names', async () => {
-    const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-native-state-'));
-    try {
+    await withTempDir('lowered-hook-native-state-', async (dir) => {
       const cases = [
         ['fromInteraction', 'hovered', 'hover', 'data-[hovered]'],
         ['fromInteraction', 'pressed', 'active', 'data-[pressed]'],
@@ -5050,9 +4801,7 @@ describe('lowered hook coverage', () => {
         expect(tokens, `${method}(${name})`).toContain(`${expected}:bg-primary`);
         expect(tokens, `${method}(${name})`).not.toContain(`${forbidden}:bg-primary`);
       }
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    });
   });
 
   it.each(['asFormSubmit', 'asFormReset'])(
@@ -5070,8 +4819,7 @@ describe('lowered hook coverage', () => {
       expect(loweredHookStates(hook)?.has('submitted')).toBe(false);
       expect(loweredHookStates(hook)?.has('madeUpState')).toBe(false);
 
-      const dir = await mkdtemp(path.join(tmpdir(), 'lowered-form-command-'));
-      try {
+      await withTempDir('lowered-form-command-', async (dir) => {
         // Match the real family binding, including its optional-bag assertion.
         const source = [
           `const inherited = ${hook}();`,
@@ -5092,16 +4840,13 @@ describe('lowered hook coverage', () => {
         );
         expect(tokens).not.toContain('hover:bg-primary');
         expect(tokens).not.toContain('active:bg-primary');
-      } finally {
-        await rm(dir, { recursive: true, force: true });
-      }
+      });
     }
   );
 
   it('does not infer command states for unknown Form hooks or unknown state members', async () => {
     expect(loweredHookStates('asUnknownFormAction')).toBeNull();
-    const dir = await mkdtemp(path.join(tmpdir(), 'lowered-form-negative-'));
-    try {
+    await withTempDir('lowered-form-negative-', async (dir) => {
       await writeFile(
         path.join(dir, 'unknown.proto.ts'),
         [
@@ -5115,34 +4860,33 @@ describe('lowered hook coverage', () => {
       );
       const tokens = (await collectProtoStyleTokens(dir)) as string[];
       expect(tokens.filter((token) => token.includes(':'))).toEqual([]);
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    });
   });
 
   it('rejects flattened Field aliases and follows the child projection instead', async () => {
     // Keep the fixture under the repository so package imports resolve through
     // the workspace's real node_modules graph; a /tmp root has no package
     // association and silently turns this into an unrelated unresolved case.
-    const dir = await mkdtemp(path.join(REPO_ROOT, 'node_modules/lowered-field-required-'));
-    try {
-      await writeFile(
-        path.join(dir, 'control.proto.ts'),
-        [
-          "import { asFieldTextControl } from '@proto.ui/prototypes-base/field';",
-          "const child = asFieldTextControl().getAsHookHandle('as-field-control');",
-          "def.rule({ when: (w) => w.state(child?.state.fieldRequired).eq(true), intent: (i) => i.feedback.style.use(tw('bg-primary')) });",
-          'const flattened = asFieldTextControl().stateHandles;',
-          "def.rule({ when: (w) => w.state(flattened.required).eq(true), intent: (i) => i.feedback.style.use(tw('bg-invalid')) });",
-        ].join('\n')
-      );
-      const tokens = await collectProtoStyleTokens(dir);
-      expect(tokens).toContain('data-[field-required]:bg-primary');
-      expect(tokens).not.toContain('data-[required]:bg-primary');
-      expect(tokens).not.toContain('data-[required]:bg-invalid');
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    await withTempDir(
+      'lowered-field-required-',
+      async (dir) => {
+        await writeFile(
+          path.join(dir, 'control.proto.ts'),
+          [
+            "import { asFieldTextControl } from '@proto.ui/prototypes-base/field';",
+            "const child = asFieldTextControl().getAsHookHandle('as-field-control');",
+            "def.rule({ when: (w) => w.state(child?.state.fieldRequired).eq(true), intent: (i) => i.feedback.style.use(tw('bg-primary')) });",
+            'const flattened = asFieldTextControl().stateHandles;',
+            "def.rule({ when: (w) => w.state(flattened.required).eq(true), intent: (i) => i.feedback.style.use(tw('bg-invalid')) });",
+          ].join('\n')
+        );
+        const tokens = await collectProtoStyleTokens(dir);
+        expect(tokens).toContain('data-[field-required]:bg-primary');
+        expect(tokens).not.toContain('data-[required]:bg-primary');
+        expect(tokens).not.toContain('data-[required]:bg-invalid');
+      },
+      { root: path.join(REPO_ROOT, 'node_modules') }
+    );
   });
 
   /**
@@ -5155,8 +4899,7 @@ describe('lowered hook coverage', () => {
     consumer: string,
     run: (scan: RuleStateScan, tokens: () => Promise<string[]>) => void | Promise<void>
   ): Promise<void> => {
-    const dir = await mkdtemp(path.join(tmpdir(), 'lowered-hook-imported-rows-'));
-    try {
+    await withTempDir('lowered-hook-imported-rows-', async (dir) => {
       for (const [name, text] of Object.entries(files)) {
         await writeFile(path.join(dir, name), text);
       }
@@ -5167,9 +4910,7 @@ describe('lowered hook coverage', () => {
       // case about the scanner's own refusal must not depend on what the
       // extractor does with a module it deliberately cannot read.
       await run(scan, () => collectProtoStyleTokens(dir));
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    });
   };
 
   /** Row comparisons, with an independent hook read by default for expansion controls. */

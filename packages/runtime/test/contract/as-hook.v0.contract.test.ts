@@ -1,4 +1,3 @@
-// packages/runtime/test/contract/as-hook.v0.contract.test.ts
 import { describe, it, expect } from 'vitest';
 import type {
   AsHookResult,

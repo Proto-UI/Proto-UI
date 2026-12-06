@@ -1,4 +1,3 @@
-// packages/adapters/web-component/test/contract/context.basic.v0.contract.test.ts
 import { describe, it, expect } from 'vitest';
 import { createContextKey, type Prototype } from '@proto.ui/core';
 import { AdaptToWebComponent } from '@proto.ui/adapter-web-component';

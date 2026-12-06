@@ -29,7 +29,7 @@ implementations:
   - id: liquid-dropdown-public-material
     kind: runtime-test
     status: planned
-    path: apps/www/src/content/docs/zh-cn/finf-liquid-dropdown.browser.test.ts
+    path: apps/www/test/docs/finf-liquid-dropdown.browser.test.ts
     required: true
     consumesCases: [T-LIQUID-GLASS-DROPDOWN-MATERIAL-0001-CASE-PUBLIC-PAINT]
     notes:
@@ -38,7 +38,7 @@ exercises:
   prototypes: [P-LIQUID-GLASS-DROPDOWN-MENU-TRIGGER]
 sources:
   - path: packages/prototypes/liquid-glass/test/dropdown-material.test.ts
-  - path: apps/www/src/content/docs/zh-cn/finf-liquid-dropdown.browser.test.ts
+  - path: apps/www/test/docs/finf-liquid-dropdown.browser.test.ts
   - path: .github/workflows/ci-production-suites.yml
 revisions:
   - version: 0.3.0-alpha.1

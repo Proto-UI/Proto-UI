@@ -1,19 +1,11 @@
 import ts from 'typescript';
+import { unwrap } from './ast-utils.js';
 import { canKeepOmittedParameter } from './closed-rule-helpers.js';
 import {
   sourceMembersProven,
   type HookSourceSummaryContext,
   type HookSourceValue,
 } from './hook-source-summary.js';
-
-const unwrap = (node: ts.Node): ts.Node =>
-  ts.isParenthesizedExpression(node) ||
-  ts.isAsExpression(node) ||
-  ts.isTypeAssertionExpression(node) ||
-  ts.isNonNullExpression(node) ||
-  ts.isSatisfiesExpression(node)
-    ? unwrap(node.expression)
-    : node;
 
 // A primitive literal default cannot invoke authored code or alter a sibling
 // State argument. The parameter whose identity/absence we capture still passes

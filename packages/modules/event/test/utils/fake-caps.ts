@@ -1,4 +1,3 @@
-// packages/modules/event/test/utils/fake-caps.ts
 import { SYS_CAP } from '@proto.ui/module-base';
 import {
   EVENT_CANCEL_DEFAULT_ACTION_CAP,

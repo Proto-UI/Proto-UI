@@ -1,4 +1,3 @@
-// packages/modules/expose-state/test/impl-spec.test.ts
 import { describe, it, expect } from 'vitest';
 import { ExposeStateModuleImpl } from '../src/impl';
 import { EXPOSES_RECORD_SINK_CAP, EXPOSE_STATE_SET_EXPOSES_CAP } from '../src/caps';

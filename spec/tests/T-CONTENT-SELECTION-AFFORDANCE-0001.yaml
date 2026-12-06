@@ -31,7 +31,7 @@ implementations:
   - id: theme-selection-web-observation
     kind: runtime-test
     status: planned
-    path: apps/www/src/content/docs/zh-cn/homepage-button-contract.browser.test.ts
+    path: apps/www/test/docs/homepage-button-contract.browser.test.ts
     required: true
     consumesCases: [T-CONTENT-SELECTION-AFFORDANCE-0001-CASE-THEME-PAINT]
   - id: core-selection-affordance-subject-validation

@@ -4,7 +4,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { tmpdir } from 'node:os';
 import { beforeAll, afterAll, describe, it, expect } from 'vitest';
-import { launchBrowser } from '../../../../apps/www/src/content/docs/zh-cn/browser-harness';
+import { launchBrowser } from '../../../../apps/www/test/helpers/browser-harness';
 import { collectProtoStyleTokens } from '../../../cli/src/services/prototype-style-tokens';
 import {
   renderProtoStyleTokenCss,

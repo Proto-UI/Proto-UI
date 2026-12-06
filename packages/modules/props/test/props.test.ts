@@ -1,11 +1,4 @@
-// packages/modules/props/test/props.test.ts
-
 import { describe, it, expect } from 'vitest';
-
-// ✅ 方案 A：如果 module-props 已经从入口导出了 PropsKernel
-// import { PropsKernel } from "@proto.ui/module-props";
-
-// ✅ 方案 B：如果尚未导出，请改成你仓库里真实的导入路径
 import { PropsKernel } from '../src/kernel/kernel';
 
 describe('@proto.ui/module-props PropsKernel (EmptyBehavior)', () => {
@@ -112,7 +105,7 @@ describe('@proto.ui/module-props PropsKernel (EmptyBehavior)', () => {
     pm.applyRaw({ a: null });
     expect((pm.get() as any).a).toBe(null);
 
-    // 注意：provided undefined 在你的语义里等同于 provided empty
+    // provided undefined is treated as provided empty
     pm.applyRaw({ a: undefined });
     expect((pm.get() as any).a).toBe(null);
 

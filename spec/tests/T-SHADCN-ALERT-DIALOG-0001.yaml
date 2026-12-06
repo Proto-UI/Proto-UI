@@ -61,7 +61,7 @@ implementations:
   - id: shadcn-alert-dialog-native-layout
     kind: runtime-test
     status: planned
-    path: apps/www/src/content/docs/zh-cn/finf-alert-dialog-layout.browser.test.ts
+    path: apps/www/test/docs/finf-alert-dialog-layout.browser.test.ts
     required: true
     consumesCases:
       [
@@ -80,7 +80,7 @@ exercises:
 sources:
   - path: packages/prototypes/shadcn/test/alert-dialog.test.ts
   - path: apps/www/src/components/PrototypePreviewer/shadcn-alert-dialog-layout.test.ts
-  - path: apps/www/src/content/docs/zh-cn/finf-alert-dialog-layout.browser.test.ts
+  - path: apps/www/test/docs/finf-alert-dialog-layout.browser.test.ts
 revisions:
   - version: 0.3.0-alpha.1
     change: revised

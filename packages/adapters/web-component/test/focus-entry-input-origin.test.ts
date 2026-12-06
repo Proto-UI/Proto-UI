@@ -281,7 +281,7 @@ describe('WC entry native input origin', () => {
       const button = document.createElement('button');
       fixture.target.append(button);
       // Model the two known directionality results; native :dir matching is
-      // separately covered in shadow-closeout.browser.test.ts.
+      // separately covered in shadow-focus-scope.browser.test.ts.
       visibleWhen(button, () => editor.value === 'Latin');
       await settle();
       expect(fixture.target.hasAttribute('tabindex')).toBe(false);

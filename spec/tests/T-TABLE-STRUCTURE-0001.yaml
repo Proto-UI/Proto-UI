@@ -132,7 +132,7 @@ implementations:
   - id: public-table-four-adapter-browser
     kind: adapter-test
     status: passing
-    path: apps/www/src/content/docs/zh-cn/demo-base-table.browser.test.ts
+    path: apps/www/test/docs/demo-base-table.browser.test.ts
     required: true
     consumesCases: [T-TABLE-STRUCTURE-0001-CASE-A11Y-BOUNDARY]
     notes:
@@ -140,7 +140,7 @@ implementations:
   - id: table-react19-browser-consumer
     kind: adapter-test
     status: passing
-    path: apps/www/src/content/docs/zh-cn/table-react19.browser.test.ts
+    path: apps/www/test/docs/table-react19.browser.test.ts
     required: true
     consumesCases: [T-TABLE-STRUCTURE-0001-CASE-A11Y-BOUNDARY]
     notes:
@@ -238,8 +238,8 @@ sources:
   - path: packages/adapters/react/test/table.test.ts
   - path: packages/adapters/vue/test/table.test.ts
   - path: packages/adapters/vue2/test/table.test.ts
-  - path: apps/www/src/content/docs/zh-cn/demo-base-table.browser.test.ts
-  - path: apps/www/src/content/docs/zh-cn/table-react19.browser.test.ts
+  - path: apps/www/test/docs/demo-base-table.browser.test.ts
+  - path: apps/www/test/docs/table-react19.browser.test.ts
   - path: apps/www/test/fixtures/table-react19.ts
 revisions:
   - version: 0.3.0-alpha.0

@@ -30,7 +30,7 @@ implementations:
   - id: bootstrap-historical-overlays-collections
     kind: module-test
     status: planned
-    path: packages/prototypes/duostrap/test/historical-overlays-collections-r91.test.ts
+    path: packages/prototypes/duostrap/test/overlays-collections.test.ts
     required: true
     consumesCases:
       - T-DUOSTRAP-HISTORICAL-OVERLAYS-0001-CASE-PROTOCOLS
@@ -48,7 +48,7 @@ implementations:
       - P-DUOSTRAP-TREE
       - P-DUOSTRAP-TOAST
     notes:
-      - Authored for this projection slice; not yet executed. Parent runs after shared integration.
+      - Authored for this projection slice; not yet executed.
 
 exercises:
   prototypes:

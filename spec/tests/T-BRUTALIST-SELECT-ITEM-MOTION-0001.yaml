@@ -27,7 +27,7 @@ implementations:
   - id: T-BRUTALIST-SELECT-ITEM-MOTION-0001-NATIVE
     kind: adapter-test
     status: planned
-    path: apps/www/src/content/docs/zh-cn/brutalist-action-motion.browser.test.ts
+    path: apps/www/test/docs/brutalist-action-motion.browser.test.ts
     required: true
     consumesCases: [T-BRUTALIST-SELECT-ITEM-MOTION-0001-CASE-NATIVE]
     exercises: [P-BRUTALIST-SELECT-ITEM]

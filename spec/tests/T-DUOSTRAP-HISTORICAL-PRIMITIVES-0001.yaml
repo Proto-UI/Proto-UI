@@ -23,7 +23,7 @@ implementations:
   - id: bootstrap-historical-primitives-layout
     kind: module-test
     status: planned
-    path: packages/prototypes/duostrap/test/historical-primitives-layout-r91.test.ts
+    path: packages/prototypes/duostrap/test/primitives-layout.test.ts
     required: true
     consumesCases:
       - T-DUOSTRAP-HISTORICAL-PRIMITIVES-0001-CASE-PROTOCOLS
@@ -49,7 +49,7 @@ implementations:
       - P-DUOSTRAP-VIRTUAL-LIST
       - P-DUOSTRAP-SLIDER
     notes:
-      - Authored for this projection slice; not yet executed. Parent runs after shared integration.
+      - Authored for this projection slice; not yet executed.
 
 exercises:
   prototypes:

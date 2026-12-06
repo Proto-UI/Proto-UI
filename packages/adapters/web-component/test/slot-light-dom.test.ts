@@ -1,4 +1,3 @@
-// packages/adapters/web-component/test/slot-light-dom.test.ts
 import { describe, it, expect } from 'vitest';
 import { tw, type Prototype } from '@proto.ui/core';
 import { AdaptToWebComponent } from '@proto.ui/adapter-web-component';

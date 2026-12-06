@@ -7,7 +7,7 @@
   "artifactZipSha256": "acd5bebb98575a3fb417f6b4897138f4861fee81b6f65b211a8eb91f0dad72ac",
   "observations": [
     {
-      "suite": "apps/www/src/content/docs/zh-cn/sprint2-site.browser.test.ts",
+      "suite": "apps/www/test/docs/sprint2-site.browser.test.ts",
       "durationMs": 162295,
       "summary": "42 tests | 42 passed; includes file setup/teardown",
       "fileOutcome": "passed",

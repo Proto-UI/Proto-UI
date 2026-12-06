@@ -41,7 +41,7 @@ implementations:
       - P-BOOTSTRAP-2-3-2-TOOLBAR
       - P-BOOTSTRAP-2-3-2-TOGGLE-GROUP
     notes:
-      - Authored for this projection slice; not yet executed. Parent runs after shared integration.
+      - Authored for this projection slice; not yet executed.
 removedSince: 0.3.0
 replacedBy: T-DUOSTRAP-HISTORICAL-SEARCH-NAV-0001
 revisions:

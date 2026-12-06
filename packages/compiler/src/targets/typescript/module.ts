@@ -12,7 +12,7 @@ import { TsUnit, type TsHost } from './unit.ts';
 
 export interface TsEmitterOptions {
   readonly bindings?: EsmExternBindings;
-  /** 接受宿主声明已保证的输入类型，仍检查 Proto 特有的值域。 */
+  /** Trust host-declared input types while still validating Proto-specific value domains. */
   readonly trustedHostTypes?: boolean;
 }
 

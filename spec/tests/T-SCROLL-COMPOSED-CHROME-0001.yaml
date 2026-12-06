@@ -51,7 +51,7 @@ implementations:
   - id: web-scroll-chrome-real-cascade
     kind: adapter-test
     status: passing
-    path: apps/www/src/content/docs/zh-cn/scroll-chrome-display.browser.test.ts
+    path: apps/www/test/docs/scroll-chrome-display.browser.test.ts
     required: true
     consumesCases: [T-SCROLL-COMPOSED-CHROME-0001-CASE-DISPLAY-OWNERSHIP]
     notes:

@@ -364,7 +364,7 @@ Brutalist-only direct styled subjects: Badge, Card, Skeleton and Spinner. They r
 
 ## Finf complete-delivery plan
 
-The maintainer has selected **55 full-acceptance core items**, plus 13 prior-PR carry/closeout items. 0 core items are checked complete; the remaining items retain their full acceptance gates. The [complete checkbox ledger](finf-delivery-checklist.md) is the execution entry. Final Base counts grow only through governed identities; all four projections must match each final Base identity rather than reaching a number with duplicates.
+The maintainer has selected **55 full-acceptance core items**, plus 13 prior-PR carry/closeout items. 0 core items are checked complete; the remaining items retain their full acceptance gates. Final Base counts grow only through governed identities; all four projections must match each final Base identity rather than reaching a number with duplicates.
 
 ## Highest-leverage abstraction work
 
@@ -410,7 +410,7 @@ The App keeps domain truth, backend transport, file storage, credentials, naviga
 
 ## Pinned historical migration ledger
 
-**101 retained Issue/PR references** (93 carried references plus 8 dependencies at the original observation). Each JSON row retains its own observedAt, state and inherited criteria. These are dated observations, not freshly queried GitHub state. The old #377 body is preserved in [this dated snapshot](snapshots/2026-10-06-issue-377-before-migration.md). Closed/merged is a GitHub state, not proof of current runtime, lifecycle admission or consumer acceptance. Historical unchecked criteria remain accountable.
+**101 retained Issue/PR references** (93 carried references plus 8 dependencies at the original observation). These are dated observations, not freshly queried GitHub state. Closed/merged is a GitHub state, not proof of current runtime, lifecycle admission or consumer acceptance. Historical unchecked criteria remain accountable.
 
 | Issue / PR | State at recorded observation | Carried result, debt and routing |
 | --- | --- | --- |

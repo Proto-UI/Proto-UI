@@ -54,7 +54,7 @@ implementations:
   - id: liquid-main-command-native
     kind: runtime-test
     status: planned
-    path: apps/www/src/content/docs/zh-cn/demo-liquid-glass-prominent-tint.browser.test.ts
+    path: apps/www/test/docs/demo-liquid-glass-prominent-tint.browser.test.ts
     required: true
     consumesCases: [T-LIQUID-GLASS-MAIN-COMMAND-TINT-0001-CASE-NATIVE]
     notes:

@@ -1,5 +1,3 @@
-// packages/runtime/src/kernel/guard.ts
-
 export function illegalPhase(
   op: string,
   prototypeName: string,

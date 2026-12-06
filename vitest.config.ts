@@ -27,8 +27,6 @@ function resolveProtoUiImport(id: string): string | null {
     subdir = path.join('compositions', pkg.slice('compositions-'.length));
   } else if (pkg.startsWith('spec-')) {
     subdir = path.join('spec', pkg.slice('spec-'.length));
-  } else if (pkg === 'rule') {
-    subdir = path.join('legacy', 'rule');
   } else {
     subdir = pkg;
   }

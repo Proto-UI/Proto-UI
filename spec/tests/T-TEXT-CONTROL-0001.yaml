@@ -178,7 +178,7 @@ implementations:
   - id: website-command-input-native-width
     kind: runtime-test
     status: planned
-    path: apps/www/src/content/docs/zh-cn/homepage-composition.browser.test.ts
+    path: apps/www/test/docs/homepage-composition.browser.test.ts
     required: true
     consumesCases: [T-TEXT-CONTROL-0001-CASE-NATIVE-FULL-WIDTH]
     exercises: [P-SHADCN-COMMAND]

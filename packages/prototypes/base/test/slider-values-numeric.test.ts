@@ -10,16 +10,6 @@ import {
   type SliderValuesPolicy,
 } from '../src/slider/values-numeric';
 
-// NEW REBUILD CANDIDATE, 2026-10-11. These are not recovered old file bytes.
-// Reconstructs 64 cases retained in the author's earlier task context, updating
-// owner-result expectations for explicit rawValues, plus one NEW raw/display
-// isolation case and nine NEW split-API cases, followed by one independently
-// reproduced inherited-index setter regression (75 current cases in total).
-// The lost later 65th historical case is not known/recovered.
-// This colocated Vitest file must also be rerun in the exact integration
-// checkout and independently reviewed. Update the helper import on integration.
-// Source-informed expectations concern Base UI v1.6.0 owner/keyboard behavior;
-// tests import only this independent helper, never third-party reference code.
 const policy: SliderValuesPolicy = { min: 0, max: 100, step: 1 };
 
 it('copies own numeric entries without invoking an inherited numeric-index setter', () => {

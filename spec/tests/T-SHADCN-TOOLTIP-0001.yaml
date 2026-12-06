@@ -90,7 +90,7 @@ implementations:
   - id: www-shadcn-tooltip-browser
     kind: adapter-test
     status: passing
-    path: apps/www/src/content/docs/zh-cn/demo-shadcn-tooltip.browser.test.ts
+    path: apps/www/test/docs/demo-shadcn-tooltip.browser.test.ts
     required: true
     consumesCases: [T-SHADCN-TOOLTIP-0001-CASE-BROWSER]
     exercises: *tooltip-prototypes

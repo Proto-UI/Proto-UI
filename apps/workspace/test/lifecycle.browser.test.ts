@@ -10,7 +10,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { validateSpecEntity } from '@proto.ui/spec-schema';
 import { getSpecLifecycleReport } from '@proto.ui/spec-engine';
 import { loadSpecLifecyclePlan, loadSpecWorkspaceFromDirectory } from '@proto.ui/spec-engine/node';
-import { launchBrowser } from '../../www/src/content/docs/zh-cn/browser-harness';
+import { launchBrowser } from '../../www/test/helpers/browser-harness';
 
 type Browser = Awaited<ReturnType<typeof launchBrowser>>;
 let browser: Browser;

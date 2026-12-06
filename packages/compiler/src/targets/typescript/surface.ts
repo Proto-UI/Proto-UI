@@ -29,6 +29,7 @@ export function hostPropType(program: TsProgram, prop: InputBinding): ts.TypeNod
     : program.data.type(program.data.presence(prop.type) ?? prop.type);
 }
 
+/** React signals presence via own properties; Vue and custom elements treat undefined as omitted. */
 export function readHostInput(
   program: TsProgram,
   prop: InputBinding,
@@ -52,11 +53,11 @@ export function readHostInput(
     : trusted && scalar
       ? raw
       : program.data.read(type, raw, origin(program.ir.name, prop));
-  // Vue 已经应用声明的默认值。自定义元素即使声明了 setter，挂载时也可能尚未赋值。
+  // Vue already applies declared defaults; custom elements may still be unset at mount even when a setter exists.
   if (trusted && payload === undefined && !program.unit.host.lateProps && (!own || !prop.default))
     return value;
   const missing = () => call(program.use('missingInput'), origin(program.ir.name, prop));
-  // React 允许显式传入 undefined；它与省略可选属性具有不同的语义。
+  // React allows passing undefined explicitly, which differs from omitting an optional prop.
   if (own && trusted && scalar)
     value = f.createBinaryExpression(raw, ts.SyntaxKind.QuestionQuestionToken, missing());
   const present = payload === undefined ? value : call(program.use('presentInput'), value);

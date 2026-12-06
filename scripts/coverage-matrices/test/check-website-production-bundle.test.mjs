@@ -1714,7 +1714,7 @@ for (const diagnostic of ['liquid-tint-stage-diagnostic', 'liquid-visible-refrac
   test(`Sprint 6 fixture classification retains static Adapter rejection for ${diagnostic}`, () => {
     const graph = graphFixture();
     const facade = `apps/www/src/pages/en/test/${diagnostic}.astro?astro&type=script&index=0&lang.ts`;
-    const producer = `apps/www/src/content/docs/zh-cn/${diagnostic}.ts`;
+    const producer = `apps/www/test/fixtures/${diagnostic}.ts`;
     const program = 'packages/adapters/base/src/material/program.ts';
     graph.chunks.push(
       chunk(`_astro/${diagnostic}.js`, {
@@ -2289,7 +2289,7 @@ const diagnosticMaterialModules = [
 function materialDiagnosticGraph(kind, dynamic = false) {
   const graph = graphFixture();
   const facade = `apps/www/src/pages/en/test/liquid-${kind}-diagnostic.astro?astro&type=script&index=0&lang.ts`;
-  const producer = `apps/www/src/content/docs/zh-cn/liquid-${kind}-diagnostic.ts`;
+  const producer = `apps/www/test/fixtures/liquid-${kind}-diagnostic.ts`;
   const entry = chunk('_astro/material-diagnostic.js', {
     isEntry: true,
     facadeModuleId: facade,

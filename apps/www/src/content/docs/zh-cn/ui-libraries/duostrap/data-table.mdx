@@ -19,7 +19,7 @@ Data Table 在标准表格结构上提供稳定排序、全局与按列筛选、
 
 ## 安装
 
-将于 `0.3.0-rc.1` 及后续版本中提供。
+已在 `0.3.0-rc.1` 及后续版本中提供。
 
 ## 用法
 
@@ -55,11 +55,7 @@ export function Example() {
         <DuostrapDataTableRow key={index} index={index}>
           <DuostrapDataTableCell columnKey="status" headers={['status']} />
           <DuostrapDataTableCell columnKey="email" headers={['email']} />
-          <DuostrapDataTableCell
-            columnKey="amount"
-            headers={['amount']}
-            className="text-right"
-          />
+          <DuostrapDataTableCell columnKey="amount" headers={['amount']} className="text-right" />
         </DuostrapDataTableRow>
       ))}
       <div className="table-caption caption-bottom">

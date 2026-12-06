@@ -18,7 +18,6 @@ This directory contains build/generation commands, repository checks, evidence r
 | [`styles/`](styles/) and [`components/`](components/) | Style/token and component-preset generators. |
 | [`prototypes/`](prototypes/) and [`feedback/`](feedback/) | Scoped prototype/Feedback consumer evidence and supporting fixtures. |
 | [`preview/`](preview/README.md) | Review-preview artifact preparation and serving. |
-| [`issues/`](issues/) | Issue preparation/reconciliation tools. |
 | [`sync-shared-links.mjs`](sync-shared-links.mjs) | Synchronizes maintained prose links from [`shared/links.json`](../shared/links.json). |
 
 ## Type checking and independent consumer projects

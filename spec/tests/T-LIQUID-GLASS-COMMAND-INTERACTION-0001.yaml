@@ -52,7 +52,7 @@ implementations:
   - id: liquid-command-native
     kind: runtime-test
     status: planned
-    path: apps/www/src/content/docs/zh-cn/demo-liquid-glass-hover.browser.test.ts
+    path: apps/www/test/docs/demo-liquid-glass-hover.browser.test.ts
     required: true
     consumesCases: [T-LIQUID-GLASS-COMMAND-INTERACTION-0001-CASE-NATIVE]
     notes:

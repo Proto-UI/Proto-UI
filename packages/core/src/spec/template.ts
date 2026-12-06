@@ -1,4 +1,3 @@
-// packages/core/src/template.ts
 import type { Prototype } from '../prototype';
 import type { OwnedDecorationTarget } from './feedback/style';
 import type { MaterialPaintReservation } from '../material-paint-reservation';

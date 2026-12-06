@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import ts from 'typescript';
 import { describe, expect, it, vi } from 'vitest';
 import { createHookSourceModuleContext } from '../src/services/hook-source-module';
+import { withTempDirSync } from './utils/temp-dir';
 
 function source(text: string, file = path.resolve('lexical-index-fixture.ts')) {
   return ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
@@ -27,17 +28,18 @@ function withModuleFiles(
   files: Record<string, string>,
   run: (makeSource: (text: string) => ts.SourceFile) => void
 ) {
-  const directory = realpathSync(mkdtempSync(path.join(tmpdir(), 'hook-source-module-fixture-')));
-  try {
-    writeFileSync(path.join(directory, 'tsconfig.json'), '{}');
-    for (const [name, text] of Object.entries(files))
-      writeFileSync(path.join(directory, name), text);
-    run((text) =>
-      ts.createSourceFile(path.join(directory, 'entry.ts'), text, ts.ScriptTarget.Latest, true)
-    );
-  } finally {
-    rmSync(directory, { recursive: true, force: true });
-  }
+  withTempDirSync(
+    'hook-source-module-fixture-',
+    (directory) => {
+      writeFileSync(path.join(directory, 'tsconfig.json'), '{}');
+      for (const [name, text] of Object.entries(files))
+        writeFileSync(path.join(directory, name), text);
+      run((text) =>
+        ts.createSourceFile(path.join(directory, 'entry.ts'), text, ts.ScriptTarget.Latest, true)
+      );
+    },
+    { realpath: true }
+  );
 }
 
 describe('operation-owned lexical indexes', () => {
@@ -175,8 +177,7 @@ describe('source registration canonicalization', () => {
   });
 
   it('observes symlink retargeting for the same AST and new AST/context', () => {
-    const directory = mkdtempSync(path.join(tmpdir(), 'proto-source-retarget-'));
-    try {
+    withTempDirSync('proto-source-retarget-', (directory) => {
       const firstPath = path.join(directory, 'first.ts');
       const secondPath = path.join(directory, 'second.ts');
       const link = path.join(directory, 'source.ts');
@@ -206,9 +207,7 @@ describe('source registration canonicalization', () => {
       expect(createHookSourceModuleContext().moduleForSource(replacement).file).toBe(
         realpathSync.native(secondPath)
       );
-    } finally {
-      rmSync(directory, { recursive: true, force: true });
-    }
+    });
   });
 });
 
@@ -397,8 +396,7 @@ describe('immutable AST lexical query identities', () => {
 
 describe('indexed import bindings', () => {
   it('resolves default, named and renamed imports to reached values and retains namespace identity', () => {
-    const directory = mkdtempSync(path.join(tmpdir(), 'pui-lexical-imports-'));
-    try {
+    withTempDirSync('pui-lexical-imports-', (directory) => {
       writeFileSync(path.join(directory, 'a.ts'), "const main = 'default'; export default main;");
       writeFileSync(path.join(directory, 'b.ts'), 'export const member = 1;');
       writeFileSync(
@@ -428,9 +426,7 @@ describe('indexed import bindings', () => {
           expected
         );
       }
-    } finally {
-      rmSync(directory, { recursive: true, force: true });
-    }
+    });
   });
 
   it('rejects an ambiguous duplicate local import name', () => {

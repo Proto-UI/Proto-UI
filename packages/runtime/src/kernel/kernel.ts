@@ -1,4 +1,3 @@
-// packages/runtime/src/kernel/kernel.ts
 import {
   createRendererPrimitives,
   snapshotOwnedTemplateBlueprint,
@@ -91,9 +90,7 @@ export function createKernel<P extends PropsBaseType>(
   const def = createDefHandle<P>(st, lifecycle, rules, modules, opt?.eventSink);
   const asHookRuntime = attachAsHookRuntime(def, st, proto, opt?.asHook);
 
-  // ----------------
   // run handle
-  // ----------------
   let runUpdateImpl: (() => void) | undefined = undefined;
   if (opt?.allowRunUpdate) {
     runUpdateImpl = () => {
@@ -160,9 +157,7 @@ export function createKernel<P extends PropsBaseType>(
   }
   setPhase('unknown');
 
-  // ----------------
   // read / renderer
-  // ----------------
   const facades = modules.getFacades();
   const propsFacade = facades['props'] as PropsFacade<P>;
   const contextFacade = facades['context'] as ContextFacade;
@@ -223,9 +218,7 @@ export function createKernel<P extends PropsBaseType>(
   const { el, slot, r, svg, decoration, paintReservation } = createRendererPrimitives();
   const renderer: RendererHandle<P> = { el, slot, r, svg, decoration, paintReservation, read };
 
-  // ----------------
   // render
-  // ----------------
   const renderOnce = () => {
     const previousPhase = phase;
     setPhase('render');

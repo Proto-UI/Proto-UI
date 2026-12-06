@@ -4,7 +4,7 @@ import type {
 } from '@proto.ui/prototypes-base/number-field';
 import { definePrototype, tw } from '@proto.ui/core';
 import { asNumberFieldControl } from '@proto.ui/prototypes-base/number-field';
-import { setupInputVisual, bootstrapLightControlInvalidPaint } from '../input/visual';
+import { setupInputVisual, duostrapLightControlInvalidPaint } from '../input/visual';
 export default definePrototype<NumberFieldPartProps, NumberFieldControlExposes>({
   name: 'duostrap-number-field-control',
   modules: asNumberFieldControl.modules,
@@ -18,7 +18,7 @@ export default definePrototype<NumberFieldPartProps, NumberFieldControlExposes>(
     // source collector can retain the emitted invalid selector.
     def.rule({
       when: (w) => w.state(binding.state.invalid).eq(true),
-      intent: (i) => i.feedback.style.use(tw(bootstrapLightControlInvalidPaint)),
+      intent: (i) => i.feedback.style.use(tw(duostrapLightControlInvalidPaint)),
     });
     return inherited.render;
   },

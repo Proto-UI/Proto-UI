@@ -1,4 +1,3 @@
-// packages/modules/event/test/utils/fake-event-target.ts
 export class FakeEventTarget {
   private map = new Map<string, Set<Function>>();
 

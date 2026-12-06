@@ -7,7 +7,7 @@ import path from 'node:path';
 import { build } from 'esbuild';
 import type { Browser } from 'playwright-core';
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { launchBrowser } from '../src/content/docs/zh-cn/browser-harness';
+import { launchBrowser } from './helpers/browser-harness';
 
 let browser: Browser;
 let server: Server;

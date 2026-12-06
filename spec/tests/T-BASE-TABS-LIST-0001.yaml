@@ -51,7 +51,7 @@ implementations:
   - id: website-s3-tabs-list-native-journey
     kind: workspace-check
     status: passing
-    path: apps/www/src/content/docs/zh-cn/demo-shadow-split-s3.browser.test.ts
+    path: apps/www/test/docs/demo-shadow-split-s3.browser.test.ts
     required: true
     consumesCases:
       - T-BASE-TABS-LIST-0001-CASE-ROVING-AUTOMATIC

@@ -5,7 +5,7 @@ import type { AddressInfo } from 'node:net';
 import path from 'node:path';
 import type { Browser, Page } from 'playwright-core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { launchBrowser, startServer, stopServer } from '../content/docs/zh-cn/browser-harness';
+import { launchBrowser, startServer, stopServer } from '../../test/helpers/browser-harness';
 import {
   keyboardClosePaintFailures,
   imageSpringMotionFailures,

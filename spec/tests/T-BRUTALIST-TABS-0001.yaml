@@ -82,7 +82,7 @@ implementations:
   - id: www-brutalist-tabs-demo-layout
     kind: workspace-check
     status: passing
-    path: apps/www/src/content/docs/zh-cn/demo-brutalist-controls.test.ts
+    path: apps/www/test/docs/demo-brutalist-controls.test.ts
     required: true
     consumesCases:
       - T-BRUTALIST-TABS-0001-CASE-7

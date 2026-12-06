@@ -1,7 +1,33 @@
-// packages/modules/base/src/module-base.ts
-import type { InstancePhase, MountPhase, ProtoPhase } from '@proto.ui/core';
-import type { CapsVaultView } from '@proto.ui/core';
+import {
+  illegalPhase,
+  type CapsVaultView,
+  type InstancePhase,
+  type MountPhase,
+  type ProtoPhase,
+} from '@proto.ui/core';
 import { SYS_CAP } from './system-caps';
+
+export function mergeMeta(
+  prev: Readonly<Record<string, unknown>> | undefined,
+  next: Readonly<Record<string, unknown>> | undefined
+): Readonly<Record<string, unknown>> | undefined {
+  if (!next) return prev;
+  return Object.freeze({
+    ...(prev ?? {}),
+    ...next,
+  });
+}
+
+export function pushOverrideWarning(
+  warnings: string[],
+  scope: string,
+  field: string,
+  prev: unknown,
+  next: unknown
+): void {
+  if (typeof prev === 'undefined' || Object.is(prev, next)) return;
+  warnings.push(`[${scope}] ${field} overridden: ${String(prev)} -> ${String(next)}`);
+}
 
 export abstract class ModuleBase {
   protected protoPhase: ProtoPhase = 'setup';
@@ -9,10 +35,12 @@ export abstract class ModuleBase {
   protected mountPhase: MountPhase = 'detached';
   protected readonly caps: CapsVaultView;
 
+  private readonly modulePrototypeName?: string;
   private pending: Array<() => void> = [];
 
-  constructor(caps: CapsVaultView) {
+  constructor(caps: CapsVaultView, prototypeName?: string) {
     this.caps = caps;
+    this.modulePrototypeName = prototypeName;
     this.caps.onChange((epoch) => {
       this.onCapsEpoch(epoch);
       this.flushPending();
@@ -21,6 +49,22 @@ export abstract class ModuleBase {
 
   protected get sys() {
     return this.caps.get(SYS_CAP);
+  }
+
+  protected ensureSetup(op: string, details?: { hint?: string }): void {
+    const sys = this.sys;
+    if (sys) {
+      sys.ensureSetup(op);
+      return;
+    }
+    if (this.protoPhase !== 'setup') {
+      throw illegalPhase(op, this.protoPhase, {
+        ...(this.modulePrototypeName !== undefined
+          ? { prototypeName: this.modulePrototypeName }
+          : {}),
+        ...details,
+      });
+    }
   }
 
   onProtoPhase(phase: ProtoPhase): void {

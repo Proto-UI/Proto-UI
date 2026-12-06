@@ -16,7 +16,7 @@ Text controls and Toggle use normal 14/20 typography at a 16px root. Input/Texta
 
 All component paint lives in Prototype tokens, Rule contributions and the shared finite physical token translator. Load family `renderThemeCss()` plus CSS generated from its source by `collectProtoStyleTokens` / `renderProtoStyleTokenCss`. The generated draft preset uses that same source vocabulary. Consumers own fonts, outer layout and theme activation. [Attribution and deliberate changes](THIRD_PARTY_NOTICES.md) travel with the source; the public CLI archive independently contains the Apache license and notice for its derived values.
 
-The bilingual `/en/ui-libraries/duostrap/` and `/zh-cn/ui-libraries/duostrap/` pages expose the implemented kinds and their genuine recipes. Their preview toolbars use genuine Bootstrap Select parts and Text labels, while retaining the page's four-Web runtime preference. Missing kinds continue to fail explicitly; source/catalog coverage does not establish homepage, release or full-family acceptance.
+The bilingual `/en/ui-libraries/duostrap/` and `/zh-cn/ui-libraries/duostrap/` pages expose the implemented kinds and recipes, using Duostrap Select parts and Text labels with the page's four-Web runtime switcher.
 
 The Button fixture is `/en/test/new-projection-families/`; the controls fixture is `/en/test/bootstrap-state-controls/`. A prepared read-only Actions workflow binds real browser evidence to the exact candidate SHA. Local simulated-host, physical CSS, source/preset and package checks do not establish real browser paint, general Prototype Compiler, GPUI, Flutter or Qt conformance. Source-derived GPUI token data preserves unsupported-property diagnostics and is not native component execution. #792 stays open for all remaining Base parts and host/compiler evidence.
 
@@ -48,7 +48,7 @@ Text's `sm` + `normal` supplies 14/20 typography at a 16px root; `2xl` + `relaxe
 
 `pnpm run build:draft` refreshes the public prerequisite `dist` trees in the workspace through the normal package compiler, then builds and stages the existing draft entries and dependency closure in a fresh temporary directory. `pnpm run pack:draft` additionally produces local tarballs. The JSON receipt identifies every artifact and its draft-only status. Both commands run from this package directory.
 
-These are private, release-excluded development artifacts, not public package admission or a registry publication. The checked-in source exports and public CLI rejection remain unchanged. The temporary manifests use `0.0.0-draft`, retain `private: true`, omit lifecycle scripts and bind workspace dependencies to the same local draft version. Install the complete returned tarball closure together with scripts disabled and offline resolution; no artifact should be uploaded to npm. Build/pack success alone does not establish consumer, host, visual, native, or full Finf G4 acceptance.
+These are private, release-excluded development artifacts (`0.0.0-draft`, `private: true`) for local testing only and must not be uploaded to npm.
 
 Run `pnpm -w test:draft-packages` from the repository root for the complete offline tarball install, JavaScript ESM and strict NodeNext declaration smoke. Run this build-bearing suite separately from other package builds.
 

@@ -1,13 +1,13 @@
 // Neutral opaque Surface projection. No material/glass or extra family component parity claim.
 import { definePrototype, tw } from '@proto.ui/core';
 import {
-  bootstrapButtonRestFill,
-  bootstrapButtonInteractiveFill,
-  bootstrapButtonFlatFill,
-  bootstrapButtonPressedFill,
-  bootstrapButtonDefaultSurfaceSize,
-  bootstrapButtonRaised,
-  bootstrapButtonPressed,
+  duostrapButtonRestFill,
+  duostrapButtonInteractiveFill,
+  duostrapButtonFlatFill,
+  duostrapButtonPressedFill,
+  duostrapButtonDefaultSurfaceSize,
+  duostrapButtonRaised,
+  duostrapButtonPressed,
 } from '../button/paint';
 import {
   asSurfaceRoot,
@@ -20,10 +20,7 @@ export interface DuostrapSurfaceRootProps extends SurfaceRootProps {
   /** Blue navbar transparent navigation only; ordinary surfaces retain their palette. */
   colorContext?: 'default' | 'navbar';
 }
-export const DuostrapSurfaceRoot = definePrototype<
-  DuostrapSurfaceRootProps,
-  SurfaceRootExposes
->({
+export const DuostrapSurfaceRoot = definePrototype<DuostrapSurfaceRootProps, SurfaceRootExposes>({
   name: 'duostrap-surface-root',
   setup(def) {
     const inherited = asSurfaceRoot();
@@ -181,7 +178,7 @@ export const DuostrapSurfaceRoot = definePrototype<
           w.prop('colorContext').eq('navbar'),
           w.any(w.prop('pressed').eq(true), w.prop('current').eq(true))
         ),
-      intent: (i) => i.feedback.style.use(tw('bg-black/20', bootstrapButtonPressed)),
+      intent: (i) => i.feedback.style.use(tw('bg-black/20', duostrapButtonPressed)),
     });
     def.rule({
       when: (w) =>
@@ -215,7 +212,7 @@ export const DuostrapSurfaceRoot = definePrototype<
       intent: (i) =>
         i.feedback.style.use(
           tw(
-            bootstrapButtonRestFill.primary,
+            duostrapButtonRestFill.primary,
             'text-paint-[#fff_0_-1px_0_rgb(0_0_0/25%)] border-[rgb(0_0_0/10%)_rgb(0_0_0/10%)_rgb(0_0_0/25%)_rgb(0_0_0/10%)]'
           )
         ),
@@ -249,7 +246,7 @@ export const DuostrapSurfaceRoot = definePrototype<
             w.prop('pressed').eq(false)
           )
         ),
-      intent: (i) => i.feedback.style.use(tw(bootstrapButtonRaised)),
+      intent: (i) => i.feedback.style.use(tw(duostrapButtonRaised)),
     });
     def.rule({
       when: (w) =>
@@ -257,7 +254,7 @@ export const DuostrapSurfaceRoot = definePrototype<
           w.prop('actionProfile').eq('none'),
           w.all(w.prop('variant').eq('solid'), w.prop('pressed').eq(true))
         ),
-      intent: (i) => i.feedback.style.use(tw(bootstrapButtonPressed)),
+      intent: (i) => i.feedback.style.use(tw(duostrapButtonPressed)),
     });
     def.rule({
       when: (w) =>
@@ -281,7 +278,7 @@ export const DuostrapSurfaceRoot = definePrototype<
             w.prop('pressed').eq(false)
           )
         ),
-      intent: (i) => i.feedback.style.use(tw(bootstrapButtonInteractiveFill.primary)),
+      intent: (i) => i.feedback.style.use(tw(duostrapButtonInteractiveFill.primary)),
     });
     def.rule({
       when: (w) =>
@@ -289,7 +286,7 @@ export const DuostrapSurfaceRoot = definePrototype<
           w.prop('actionProfile').eq('none'),
           w.all(w.prop('variant').eq('solid'), w.prop('pressed').eq(true))
         ),
-      intent: (i) => i.feedback.style.use(tw(bootstrapButtonFlatFill.primary)),
+      intent: (i) => i.feedback.style.use(tw(duostrapButtonFlatFill.primary)),
     });
     def.rule({
       when: (w) =>
@@ -330,7 +327,7 @@ export const DuostrapSurfaceRoot = definePrototype<
       intent: (i) =>
         i.feedback.style.use(
           tw(
-            bootstrapButtonDefaultSurfaceSize,
+            duostrapButtonDefaultSurfaceSize,
             'inline-flex items-center justify-center border select-none'
           )
         ),
@@ -365,7 +362,7 @@ export const DuostrapSurfaceRoot = definePrototype<
             w.prop('focusVisible').eq(false)
           ),
         intent: (i) =>
-          i.feedback.style.use(tw(bootstrapButtonRestFill[buttonVariant], bootstrapButtonRaised)),
+          i.feedback.style.use(tw(duostrapButtonRestFill[buttonVariant], duostrapButtonRaised)),
       });
       def.rule({
         when: (w) =>
@@ -377,7 +374,7 @@ export const DuostrapSurfaceRoot = definePrototype<
           ),
         intent: (i) =>
           i.feedback.style.use(
-            tw(bootstrapButtonInteractiveFill[buttonVariant], bootstrapButtonRaised)
+            tw(duostrapButtonInteractiveFill[buttonVariant], duostrapButtonRaised)
           ),
       });
       def.rule({
@@ -390,7 +387,7 @@ export const DuostrapSurfaceRoot = definePrototype<
             w.prop('focusVisible').eq(false)
           ),
         intent: (i) =>
-          i.feedback.style.use(tw(bootstrapButtonFlatFill[buttonVariant], bootstrapButtonPressed)),
+          i.feedback.style.use(tw(duostrapButtonFlatFill[buttonVariant], duostrapButtonPressed)),
       });
       def.rule({
         when: (w) =>
@@ -401,9 +398,7 @@ export const DuostrapSurfaceRoot = definePrototype<
             w.any(w.prop('hovered').eq(true), w.prop('focusVisible').eq(true))
           ),
         intent: (i) =>
-          i.feedback.style.use(
-            tw(bootstrapButtonPressedFill[buttonVariant], bootstrapButtonPressed)
-          ),
+          i.feedback.style.use(tw(duostrapButtonPressedFill[buttonVariant], duostrapButtonPressed)),
       });
     }
     def.rule({

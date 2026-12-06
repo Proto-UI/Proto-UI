@@ -12,7 +12,7 @@ import {
   choosePreviewRuntime,
   startServer,
   stopServer,
-} from '../src/content/docs/zh-cn/browser-harness';
+} from '../test/helpers/browser-harness';
 
 export const INPUT_PREFIX = '[select-click-input]';
 export function observerMode(value: string | undefined): 'on' | 'off' {

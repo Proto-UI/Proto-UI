@@ -452,7 +452,7 @@ sources:
   - path: packages/adapters/vue2/test/instance-associations.test.ts
   - path: packages/adapters/vue2/test/control-label.integration.test.ts
   - path: packages/adapters/vue2/src/runtime/modules.ts
-  - path: packages/adapters/vue2/src/runtime/session.ts
+  - path: packages/adapters/base/src/host/adapter-host.ts
   - path: packages/adapters/vue2/test/props-update.test.ts
   - path: packages/adapters/vue2/test/event.test.ts
   - path: packages/adapters/vue2/test/lifecycle.test.ts

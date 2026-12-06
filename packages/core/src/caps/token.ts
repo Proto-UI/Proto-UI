@@ -1,4 +1,3 @@
-// packages/core/src/caps/token.ts
 export type CapToken<T> = {
   /** globally unique id, MUST be namespaced */
   readonly id: string;

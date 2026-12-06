@@ -222,9 +222,7 @@ export function createPeerSession(args: PeerSessionArgs): PeerSession {
     send({ kind: 'diagnostic', sessionId, diagnostic });
   };
 
-  // ---------------------------------------------------------------------
   // Event leases: one lease per bus registration, never reused.
-  // ---------------------------------------------------------------------
   let leaseCounter = 0;
   const leaseByRegistration = new Map<PeerBusRegistration, string>();
   const registrationByLease = new Map<
@@ -268,9 +266,7 @@ export function createPeerSession(args: PeerSessionArgs): PeerSession {
     return registrations;
   };
 
-  // ---------------------------------------------------------------------
   // Focus: one opaque target for the ProtoSurface.
-  // ---------------------------------------------------------------------
   const focusTarget: FocusTargetObject = { ref: FOCUS_ROOT_REF };
   sessionOfTarget.set(focusTarget, sessionId);
   let focusSequential = false;
@@ -287,11 +283,9 @@ export function createPeerSession(args: PeerSessionArgs): PeerSession {
     for (const listener of [...readyListeners]) listener();
   };
 
-  // ---------------------------------------------------------------------
   // A11y: every session in a composition tree shares one opaque-ref identity
   // mapping. A relation must name the same object as its target's snapshot,
   // never a second source-session-local spelling of that object.
-  // ---------------------------------------------------------------------
   let a11yCounter = 0;
   const a11yIds = new WeakMap<object, string>();
   let latestA11y: A11ySnapshotWire | null = null;
@@ -359,9 +353,7 @@ export function createPeerSession(args: PeerSessionArgs): PeerSession {
     };
   };
 
-  // ---------------------------------------------------------------------
   // Feedback: the instance root's merged token list, whole each time.
-  // ---------------------------------------------------------------------
   // Inside a commit, and before the first one, the latest list rides on the
   // projection, so a view shows its style from its first frame. After that a
   // change is sent as it is flushed; one that changes nothing is not sent.
@@ -417,9 +409,7 @@ export function createPeerSession(args: PeerSessionArgs): PeerSession {
     }
   );
 
-  // ---------------------------------------------------------------------
   // Expose: descriptors, subscriptions, and scoped calls.
-  // ---------------------------------------------------------------------
   let exposeRevision = 0;
   let exposeUnsubscribes: Array<() => void> = [];
   let methods = new Map<string, (...callArgs: unknown[]) => unknown>();
@@ -489,9 +479,7 @@ export function createPeerSession(args: PeerSessionArgs): PeerSession {
     });
   };
 
-  // ---------------------------------------------------------------------
   // Capability wiring, attached once the Runtime is ready (CP1).
-  // ---------------------------------------------------------------------
   const instanceToken = Object.freeze({ instanceId });
   instances.set(instanceToken, {
     sessionId,
@@ -732,9 +720,7 @@ export function createPeerSession(args: PeerSessionArgs): PeerSession {
     return [...targets].sort((left, right) => position(left) - position(right));
   };
 
-  // ---------------------------------------------------------------------
   // Commit: one epoch transaction per Runtime commit.
-  // ---------------------------------------------------------------------
   const commit = (children: TemplateChildren, signal?: { done(): void }) => {
     lastCommit = { children };
     waitingForAvailableLease = false;

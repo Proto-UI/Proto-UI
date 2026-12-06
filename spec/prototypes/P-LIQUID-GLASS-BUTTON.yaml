@@ -3,7 +3,7 @@ type: prototype
 title: Liquid Glass optical-intent Button projection over Base Button
 status: draft
 since: 0.3.0-alpha.1
-lifecycleRationale: A user-directed, independently authored visual foundation. Full family/component coverage, material capability where applicable, generated/native evidence and stable admission remain open; source package availability is not release or conformance admission.
+lifecycleRationale: Independently authored draft visual foundation. Full family/component coverage, material capability where applicable, generated/native evidence, and stable admission remain open; source package availability is not release or conformance admission.
 summary: A regular functional Button submits V2 liquid-glass optical intent with Base press deformation, source-owned opaque fallback and style-fill tinted prominent action.
 statement:
   en: A regular functional Button submits V2 liquid-glass optical intent with Base press deformation, source-owned opaque fallback and style-fill tinted prominent action. material is auto | opaque (default auto); variant is regular | prominent. Base remains the sole interaction owner. The host owns source, preference and actual paint admission; missing support retains opaque style. Reduced motion limits deformation without implying reduced transparency.

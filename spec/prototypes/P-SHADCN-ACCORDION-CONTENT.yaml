@@ -4,8 +4,8 @@ title: shadcn Accordion content projection
 status: draft
 since: 0.3.0-alpha.1
 lifecycleRationale:
-  zh-CN: 'Finf #872 的 draft 实现方向。稳定准入需要独立审查及当前浏览器/native、材质与 GPUI 证据；synthetic DOM 通过不等于九维完成。'
-  en: 'Draft implementation direction for Finf #872. Stable admission requires independent review and current browser/native, material and GPUI evidence; synthetic DOM success is not nine-dimension completion.'
+  zh-CN: 'Accordion 的 draft 实现方向。稳定准入需要独立审查及浏览器/原生、材质与 GPUI 证据；synthetic DOM 通过不代表完整跨端验收完成。'
+  en: 'Draft Accordion implementation direction. Stable admission requires independent review and native browser, material, and GPUI evidence; synthetic DOM success does not establish full cross-host completion.'
 summary: Family-owned presentation consuming the corresponding Base Accordion atom.
 statement:
   zh-CN: 此 Proto UI 独立投影原样消费对应 Base authoring entry，不安装另一选择、激活、焦点、heading或presence owner。

@@ -54,7 +54,7 @@ implementations:
   - id: liquid-glass-button-browser
     kind: runtime-test
     status: passing
-    path: apps/www/src/content/docs/zh-cn/demo-new-projection-families.browser.test.ts
+    path: apps/www/test/docs/demo-new-projection-families.browser.test.ts
     required: true
     consumesCases:
       - T-LIQUID-GLASS-BUTTON-0001-CASE-BROWSER

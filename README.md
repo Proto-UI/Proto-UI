@@ -26,7 +26,7 @@ The [0.4 compiler foundation](internal/compiler/README.md) defines a future sour
 Prototype protocol -> Compiler -> Host component code
 ```
 
-The `0.3.0` onboarding path is Adapter-based. The old private compiler is retired. The 0.4 compiler rebuild runs React, Vue 3, Vue 2, Web Components, and GPUI conformance fixtures under `packages/compiler/`.
+The `0.3.0` onboarding path is Adapter-based. The old private compiler is retired. The 0.4 compiler lowers shared prototypes into React, Vue 3, Vue 2, Web Components, and GPUI source code.
 
 ## Get started
 
@@ -87,7 +87,8 @@ For contributors and Agents:
 - [`packages/modules/`](packages/modules/): reusable semantic modules.
 - [`packages/adapters/`](packages/adapters/): React, Vue 3, Vue 2, Web Component, and shared Adapter implementations.
 - [`packages/prototypes/`](packages/prototypes/): Base, Shadcn, Brutalist, and Lucide libraries, plus separately labeled experimental families.
-- [`packages/compiler/`](packages/compiler/README.md): private compiler availability boundary; the replacement contract and work sequence live in [`internal/compiler/`](internal/compiler/README.md).
+- [`packages/compiler/`](packages/compiler/README.md): 0.4 source compiler frontend, IR, and target backends; design notes live in [`internal/compiler/`](internal/compiler/README.md).
+- [`packages/app/`](internal/app/README.md): `pui` application toolchain for multi-target builds, watch mode, and scaffolding.
 - [`packages/cli/`](packages/cli/): project initialization, facade generation, and style tooling.
 - [`apps/www/`](apps/www/): public documentation and demos.
 - [`apps/workspace/`](apps/workspace/): internal spec workspace UI.

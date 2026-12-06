@@ -73,7 +73,7 @@ implementations:
   - id: web-optical-detail-metrics
     kind: module-test
     status: passing
-    path: apps/www/src/content/docs/zh-cn/liquid-toggle-detail-metrics.test.ts
+    path: apps/www/test/docs/liquid-toggle-detail-metrics.test.ts
     required: true
     consumesCases: [T-WEB-LIQUID-OPTICAL-0001-CASE-TINT]
     notes:
@@ -81,7 +81,7 @@ implementations:
   - id: web-optical-detail-probe
     kind: module-test
     status: passing
-    path: apps/www/src/content/docs/zh-cn/liquid-toggle-detail-probe.test.ts
+    path: apps/www/test/docs/liquid-toggle-detail-probe.test.ts
     required: true
     consumesCases: [T-WEB-LIQUID-OPTICAL-0001-CASE-TINT]
     notes:
@@ -105,7 +105,7 @@ implementations:
   - id: web-optical-style-tint-constant-browser
     kind: runtime-test
     status: planned
-    path: apps/www/src/content/docs/zh-cn/demo-liquid-glass-prominent-tint.browser.test.ts
+    path: apps/www/test/docs/demo-liquid-glass-prominent-tint.browser.test.ts
     required: true
     consumesCases: [T-WEB-LIQUID-OPTICAL-0001-CASE-TONE]
     notes:
@@ -121,7 +121,7 @@ implementations:
   - id: web-optical-toggle-tint-browser
     kind: runtime-test
     status: planned
-    path: apps/www/src/content/docs/zh-cn/demo-liquid-glass-toggle.browser.test.ts
+    path: apps/www/test/docs/demo-liquid-glass-toggle.browser.test.ts
     required: true
     consumesCases: [T-WEB-LIQUID-OPTICAL-0001-CASE-TINT]
   - id: web-optical-style
@@ -155,7 +155,7 @@ implementations:
   - id: web-optical-browser
     kind: runtime-test
     status: planned
-    path: apps/www/src/content/docs/zh-cn/demo-liquid-glass-material.browser.test.ts
+    path: apps/www/test/docs/demo-liquid-glass-material.browser.test.ts
     required: true
     consumesCases: [T-WEB-LIQUID-OPTICAL-0001-CASE-OPTICS]
     notes:

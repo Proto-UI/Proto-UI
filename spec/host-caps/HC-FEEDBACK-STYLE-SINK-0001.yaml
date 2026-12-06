@@ -34,9 +34,7 @@ verifies:
 sources:
   - path: packages/core/src/effects/types.ts
   - path: packages/modules/feedback/src/caps.ts
-  - path: packages/adapters/react/src/runtime/effects-port.ts
-  - path: packages/adapters/vue/src/runtime/effects-port.ts
-  - path: packages/adapters/vue2/src/runtime/effects-port.ts
+  - path: packages/adapters/base/src/host/effects-port.ts
   - path: packages/adapters/web-component/src/runtime/effects-port.ts
 revisions:
   - version: 0.3.0-alpha.0

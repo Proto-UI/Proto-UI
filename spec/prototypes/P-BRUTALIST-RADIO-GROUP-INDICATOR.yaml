@@ -4,8 +4,8 @@ title: Brutalist Radio Group Indicator inherits Base state and paints the pinned
 status: draft
 since: 0.3.0-alpha.1
 lifecycleRationale:
-  zh-CN: 'Issue #1146 的 draft 实现方向。稳定准入需要独立审查及当前浏览器/native、材质与 GPUI 证据；synthetic DOM 通过不等于九维完成。'
-  en: 'Draft implementation direction for Issue #1146. Stable admission requires independent review and current browser/native, material and GPUI evidence; synthetic DOM success is not nine-dimension completion.'
+  zh-CN: 'Brutalist 投影的 draft 实现方向。稳定准入需要独立审查及浏览器/原生、材质与 GPUI 证据；synthetic DOM 通过不代表完整跨端验收完成。'
+  en: 'Draft Brutalist projection direction. Stable admission requires independent review and native browser, material, and GPUI evidence; synthetic DOM success does not establish full cross-host completion.'
 summary: Derived passive dot consumer painting one aria-hidden filled circle when its Item is checked.
 statement:
   zh-CN: 此纯呈现 part 从最近 Base domain 派生 checked 与 disabled；16px 圆内的 size-2 实心圆点对应固定 Neo 的 Lucide Circle 处理，glyph 为 aria-hidden 且不创建交互 owner。

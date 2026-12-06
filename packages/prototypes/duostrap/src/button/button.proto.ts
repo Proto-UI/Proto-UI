@@ -1,13 +1,13 @@
 import { definePrototype, tw } from '@proto.ui/core';
 import { asButton, type ButtonExposes } from '@proto.ui/prototypes-base/button';
 import {
-  bootstrapButtonRestFill,
-  bootstrapButtonInteractiveFill,
-  bootstrapButtonFlatFill,
-  bootstrapButtonPressedFill,
-  bootstrapButtonRaised,
-  bootstrapButtonDefaultSize,
-  bootstrapButtonPressed,
+  duostrapButtonRestFill,
+  duostrapButtonInteractiveFill,
+  duostrapButtonFlatFill,
+  duostrapButtonPressedFill,
+  duostrapButtonRaised,
+  duostrapButtonDefaultSize,
+  duostrapButtonPressed,
 } from './paint';
 
 export interface ButtonProjectionProps {
@@ -81,7 +81,7 @@ export default definePrototype<ButtonProjectionProps, ButtonExposes>({
     // v2.3.2 keeps a 20px line height in every size. All size-dependent
     // dimensions are exclusive rules, including default, so no size competes.
     const sizes = {
-      default: bootstrapButtonDefaultSize,
+      default: duostrapButtonDefaultSize,
       large: 'px-[19px] py-[11px] text-[17.5px] rounded-[6px]',
       small: 'px-[10px] py-[2px] text-[11.9px] rounded-[3px]',
       mini: 'px-[6px] py-[0px] text-[10.5px] rounded-[3px]',
@@ -94,7 +94,7 @@ export default definePrototype<ButtonProjectionProps, ButtonExposes>({
     });
     def.rule({
       when: (w) => w.prop('colorContext').eq('default'),
-      intent: (i) => i.feedback.style.use(tw(bootstrapButtonRaised)),
+      intent: (i) => i.feedback.style.use(tw(duostrapButtonRaised)),
     });
     def.rule({
       when: (w) => w.all(w.prop('colorContext').eq('default'), w.prop('variant').eq('default')),
@@ -115,7 +115,7 @@ export default definePrototype<ButtonProjectionProps, ButtonExposes>({
           )
         ),
     });
-    (Object.keys(bootstrapButtonRestFill) as Array<keyof typeof bootstrapButtonRestFill>).forEach(
+    (Object.keys(duostrapButtonRestFill) as Array<keyof typeof duostrapButtonRestFill>).forEach(
       (variant) => {
         // State paint is exclusive: disabled/pressed flatten the image; hover or
         // any focus preserves it at the upstream endpoint. The separate finite
@@ -130,7 +130,7 @@ export default definePrototype<ButtonProjectionProps, ButtonExposes>({
               w.state(hovered).eq(false),
               w.not(w.state(focused).eq(true))
             ),
-          intent: (i) => i.feedback.style.use(tw(bootstrapButtonRestFill[variant])),
+          intent: (i) => i.feedback.style.use(tw(duostrapButtonRestFill[variant])),
         });
         def.rule({
           when: (w) =>
@@ -141,7 +141,7 @@ export default definePrototype<ButtonProjectionProps, ButtonExposes>({
               w.state(pressed).eq(false),
               w.any(w.state(hovered).eq(true), w.state(focused).eq(true))
             ),
-          intent: (i) => i.feedback.style.use(tw(bootstrapButtonInteractiveFill[variant])),
+          intent: (i) => i.feedback.style.use(tw(duostrapButtonInteractiveFill[variant])),
         });
         def.rule({
           when: (w) =>
@@ -157,7 +157,7 @@ export default definePrototype<ButtonProjectionProps, ButtonExposes>({
                 )
               )
             ),
-          intent: (i) => i.feedback.style.use(tw(bootstrapButtonFlatFill[variant])),
+          intent: (i) => i.feedback.style.use(tw(duostrapButtonFlatFill[variant])),
         });
         def.rule({
           when: (w) =>
@@ -168,13 +168,13 @@ export default definePrototype<ButtonProjectionProps, ButtonExposes>({
               w.state(pressed).eq(true),
               w.any(w.state(hovered).eq(true), w.state(focused).eq(true))
             ),
-          intent: (i) => i.feedback.style.use(tw(bootstrapButtonPressedFill[variant])),
+          intent: (i) => i.feedback.style.use(tw(duostrapButtonPressedFill[variant])),
         });
       }
     );
     def.rule({
       when: (w) => w.all(w.state(pressed).eq(true), w.state(disabled).eq(false)),
-      intent: (i) => i.feedback.style.use(tw(bootstrapButtonPressed)),
+      intent: (i) => i.feedback.style.use(tw(duostrapButtonPressed)),
     });
     def.rule({
       when: (w) => w.all(w.prop('colorContext').eq('default'), w.state(focusVisible).eq(true)),

@@ -17,19 +17,3 @@ export const COMPILER_STATUS = Object.freeze({
 } as const);
 
 export type CompilerTarget = keyof typeof COMPILER_STATUS.targets;
-
-export class CompilerUnavailableError extends Error {
-  readonly code = 'PUI_COMPILER_NOT_IMPLEMENTED';
-
-  constructor() {
-    super(
-      'This portable entry exposes compiler availability. Use the Node compiler with an explicit source entry and target.'
-    );
-    this.name = 'CompilerUnavailableError';
-  }
-}
-
-/** Consumers must check availability before offering compilation. */
-export function requireCompilerImplementation(): never {
-  throw new CompilerUnavailableError();
-}

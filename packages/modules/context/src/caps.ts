@@ -1,4 +1,3 @@
-// packages/modules/context/src/caps.ts
 import { cap } from '@proto.ui/core';
 
 export type ContextInstanceToken = unknown;

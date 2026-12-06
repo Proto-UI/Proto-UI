@@ -22,7 +22,6 @@ import type {
   ScrollSurfaceSnapshot,
   Unsubscribe,
 } from '@proto.ui/core';
-import { illegalPhase } from '@proto.ui/core';
 import { ModuleBase, type ModuleFactoryArgs } from '@proto.ui/module-base';
 import type { AnatomyPort } from '@proto.ui/module-anatomy';
 import type { ContextPort } from '@proto.ui/module-context';
@@ -99,13 +98,13 @@ export class ScrollModuleImpl extends ModuleBase {
 
   constructor(
     caps: ModuleFactoryArgs['caps'],
-    private readonly prototypeName: string,
+    prototypeName: string,
     private readonly statePort: StatePort,
     stateFacade: StateFacade,
     private readonly anatomyPort: AnatomyPort,
     private readonly contextPort: ContextPort
   ) {
-    super(caps);
+    super(caps, prototypeName);
     this.axesOwned = stateFacade.enum('@scroll/axes', 'both', {
       options: ['horizontal', 'vertical', 'both'] as const,
     });
@@ -177,13 +176,6 @@ export class ScrollModuleImpl extends ModuleBase {
       canScrollAfter: axis.canScrollAfter.get(),
       atEnd: axis.atEnd.get(),
     });
-  }
-
-  private ensureSetup(operation: string): void {
-    this.sys?.ensureSetup(operation);
-    if (!this.sys && this.protoPhase !== 'setup') {
-      throw illegalPhase(operation, this.protoPhase, { prototypeName: this.prototypeName });
-    }
   }
 
   getSurface<P extends PropsBaseType = PropsBaseType>(): ScrollSurfaceHandle<P> {

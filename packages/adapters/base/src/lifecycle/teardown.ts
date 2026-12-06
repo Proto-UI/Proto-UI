@@ -1,4 +1,3 @@
-// packages/adapters/base/src/lifecycle/teardown.ts
 export function createTeardown() {
   let done = false;
   return {

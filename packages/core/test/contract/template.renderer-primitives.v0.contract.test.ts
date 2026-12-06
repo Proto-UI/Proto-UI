@@ -1,4 +1,3 @@
-// packages/core/test/contracts/template.renderer-primitives.v0.contract.test.ts
 import { describe, it, expect } from 'vitest';
 import { createRendererPrimitives } from '../../src';
 

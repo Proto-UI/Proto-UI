@@ -3,11 +3,19 @@ import type { ProtoAdapterExposes } from '@proto.ui/adapter-base';
 import type { Prototype, ExposeOf } from '@proto.ui/core';
 import type { ProgressRootProps, ProgressRootExposes, ProgressPartExposes } from '../src/progress';
 import type { MeterRootProps, MeterRootExposes, MeterPartExposes } from '../src/meter';
+import * as f0Progress from '../../shadcn/src/progress';
+import * as f0Meter from '../../shadcn/src/meter';
+import * as f1Progress from '../../brutalist/src/progress';
+import * as f1Meter from '../../brutalist/src/meter';
+import * as f2Progress from '../../duostrap/src/progress';
+import * as f2Meter from '../../duostrap/src/meter';
+import * as f3Progress from '../../liquid-glass/src/progress';
+import * as f3Meter from '../../liquid-glass/src/meter';
+import * as baseProgress from '../src/progress';
 type PropsOf<T> = T extends Prototype<infer P, any> ? P : never;
 type Equal<A, B> =
   (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
 type Assert<T extends true> = T;
-import * as f0Progress from '../../shadcn/src/progress';
 type f0ProgressRootProps = Assert<
   PropsOf<typeof f0Progress.progressRoot> extends ProgressRootProps ? true : false
 >;
@@ -41,7 +49,6 @@ function f0ProgressExposed(e: ProtoAdapterExposes<typeof f0Progress.progressRoot
   return [numeric, state, invalid];
 }
 void f0ProgressExposed;
-import * as f0Meter from '../../shadcn/src/meter';
 type f0MeterRootProps = Assert<
   PropsOf<typeof f0Meter.meterRoot> extends MeterRootProps ? true : false
 >;
@@ -67,7 +74,6 @@ function f0MeterExposed(e: ProtoAdapterExposes<typeof f0Meter.meterRoot>) {
   return [numeric, state, invalid];
 }
 void f0MeterExposed;
-import * as f1Progress from '../../brutalist/src/progress';
 type f1ProgressRootProps = Assert<
   Equal<Omit<PropsOf<typeof f1Progress.progressRoot>, 'dir'>, ProgressRootProps>
 >;
@@ -101,7 +107,6 @@ function f1ProgressExposed(e: ProtoAdapterExposes<typeof f1Progress.progressRoot
   return [numeric, state, invalid];
 }
 void f1ProgressExposed;
-import * as f1Meter from '../../brutalist/src/meter';
 type f1MeterRootProps = Assert<Equal<PropsOf<typeof f1Meter.meterRoot>, MeterRootProps>>;
 const f1MeterGood: PropsOf<typeof f1Meter.meterRoot> = { value: 25, min: 0, max: 100 };
 void f1MeterGood;
@@ -125,7 +130,6 @@ function f1MeterExposed(e: ProtoAdapterExposes<typeof f1Meter.meterRoot>) {
   return [numeric, state, invalid];
 }
 void f1MeterExposed;
-import * as f2Progress from '../../duostrap/src/progress';
 type f2ProgressRootProps = Assert<
   Equal<Omit<PropsOf<typeof f2Progress.progressRoot>, 'variant' | 'dir'>, ProgressRootProps>
 >;
@@ -159,7 +163,6 @@ function f2ProgressExposed(e: ProtoAdapterExposes<typeof f2Progress.progressRoot
   return [numeric, state, invalid];
 }
 void f2ProgressExposed;
-import * as f2Meter from '../../duostrap/src/meter';
 type f2MeterRootProps = Assert<Equal<PropsOf<typeof f2Meter.meterRoot>, MeterRootProps>>;
 const f2MeterGood: PropsOf<typeof f2Meter.meterRoot> = { value: 25, min: 0, max: 100 };
 void f2MeterGood;
@@ -183,7 +186,6 @@ function f2MeterExposed(e: ProtoAdapterExposes<typeof f2Meter.meterRoot>) {
   return [numeric, state, invalid];
 }
 void f2MeterExposed;
-import * as f3Progress from '../../liquid-glass/src/progress';
 type f3ProgressRootProps = Assert<
   Equal<Omit<PropsOf<typeof f3Progress.progressRoot>, 'prominence' | 'dir'>, ProgressRootProps>
 >;
@@ -217,7 +219,6 @@ function f3ProgressExposed(e: ProtoAdapterExposes<typeof f3Progress.progressRoot
   return [numeric, state, invalid];
 }
 void f3ProgressExposed;
-import * as f3Meter from '../../liquid-glass/src/meter';
 type f3MeterRootProps = Assert<Equal<PropsOf<typeof f3Meter.meterRoot>, MeterRootProps>>;
 const f3MeterGood: PropsOf<typeof f3Meter.meterRoot> = { value: 25, min: 0, max: 100 };
 void f3MeterGood;
@@ -241,8 +242,6 @@ function f3MeterExposed(e: ProtoAdapterExposes<typeof f3Meter.meterRoot>) {
   return [numeric, state, invalid];
 }
 void f3MeterExposed;
-
-import * as baseProgress from '../src/progress';
 
 // Actual base Root consumer, not parity with a potentially erased Base type.
 function baseProgressRootConsumer(e: ProtoAdapterExposes<typeof baseProgress.progressRoot>) {

@@ -1,5 +1,4 @@
 import { validateInstanceAssociations, type InstanceAssociations } from '@proto.ui/core';
-// packages/adapters/web-component/src/props.ts
 import type { RuntimeController } from '@proto.ui/runtime';
 import type { HostSurfaceProjection } from '@proto.ui/adapter-base';
 

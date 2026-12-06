@@ -1,4 +1,3 @@
-// packages/runtime/src/kernel/handles/run.ts
 import { PropsBaseType } from '@proto.ui/types';
 import type { ModuleOrchestratorFacadeView } from '../../orchestrator/module-orchestrator/types';
 import { RunHandle, capUnavailable } from '@proto.ui/core';

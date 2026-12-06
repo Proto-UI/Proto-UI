@@ -52,11 +52,11 @@ implementations:
       - P-LIQUID-GLASS-SEPARATOR
       - P-LIQUID-GLASS-FIELD
     notes:
-      - Authored for this projection slice; not yet executed. Parent runs after shared integration.
+      - Authored for this projection slice; not yet executed.
   - id: liquid-checkbox-website-reference-paint
     kind: adapter-test
     status: planned
-    path: apps/www/src/content/docs/zh-cn/demo-liquid-glass-state-controls.browser.test.ts
+    path: apps/www/test/docs/demo-liquid-glass-state-controls.browser.test.ts
     required: true
     consumesCases:
       - T-LIQUID-GLASS-DRAFT-CONTROL-0001-CASE-CHECKBOX-PAINT

@@ -9,9 +9,17 @@
     }
   },
   "exports": {
-    ".": {
-      "types": "./src/index.ts",
-      "default": "./src/index.ts"
+    "./stdio": {
+      "types": "./src/stdio.ts",
+      "default": "./src/stdio.ts"
+    },
+    "./session": {
+      "types": "./src/session.ts",
+      "default": "./src/session.ts"
+    },
+    "./bundle": {
+      "types": "./src/bundle.ts",
+      "default": "./src/bundle.ts"
     }
   },
   "dependencies": {
@@ -32,11 +40,10 @@
     "@proto.ui/module-overlay": "workspace:*",
     "@proto.ui/module-positioning": "workspace:*",
     "@proto.ui/module-rule-meta": "workspace:*",
-    "@proto.ui/runtime": "workspace:*",
-    "@proto.ui/types": "workspace:*"
+    "@proto.ui/runtime": "workspace:*"
   },
   "devDependencies": {
     "@proto.ui/prototypes-base": "workspace:*"
   },
-  "description": "Private TypeScript runtime peer for the GPUI host Adapter direction (#687): runs RuntimeSession semantics and speaks the host protocol. Not an official Adapter profile."
+  "description": "Private TypeScript runtime peer for the GPUI host Adapter direction: runs RuntimeSession semantics and speaks the host protocol."
 }

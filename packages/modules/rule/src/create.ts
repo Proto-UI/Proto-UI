@@ -1,4 +1,3 @@
-// packages/modules/rule/src/create.ts
 import { createModule, defineModule, SYS_CAP } from '@proto.ui/module-base';
 import type { ModuleFactoryArgs } from '@proto.ui/module-base';
 import type { PropsBaseType } from '@proto.ui/types';

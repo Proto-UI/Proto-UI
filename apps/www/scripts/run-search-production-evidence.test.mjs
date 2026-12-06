@@ -437,7 +437,7 @@ test('required Actions and real cross-path navigation cannot be replaced by skip
     'the production Search runner owns the Pagefind build'
   );
   const suite = readFileSync(
-    new URL('../src/content/docs/zh-cn/site-search-production.browser.test.ts', import.meta.url),
+    new URL('../test/docs/site-search-production.browser.test.ts', import.meta.url),
     'utf8'
   );
   for (const expression of [

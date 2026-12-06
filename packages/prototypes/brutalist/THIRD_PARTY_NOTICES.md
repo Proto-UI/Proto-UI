@@ -1,6 +1,6 @@
 # Third-party visual references
 
-Brutalist visual recipes are adapted from [neobrutalism-components](https://github.com/ekmas/neobrutalism-components/tree/3306a802724874a85f93079702b2795370a279d4), pinned to commit `3306a802724874a85f93079702b2795370a279d4` (inspected 2026-10-03). The source-pinned design matrix is in `docs/superpowers/specs/2026-10-03-neobrutalism-source-aligned-design.md`. Proto UI owns its protocol implementation and maintenance; this is not an upstream-endorsed package or an API compatibility guarantee.
+Brutalist visual recipes are adapted from [neobrutalism-components](https://github.com/ekmas/neobrutalism-components/tree/3306a802724874a85f93079702b2795370a279d4), pinned to commit `3306a802724874a85f93079702b2795370a279d4`. Proto UI owns its protocol implementation and maintenance; this is not an upstream-endorsed package.
 
 DM Sans is separately licensed under SIL OFL 1.1. The documentation application self-hosts an unmodified variable font; its copyright, full license, hash and source are alongside that asset. The prototype package specifies the family and fallback; it does not silently fetch a font or redistribute font bytes.
 

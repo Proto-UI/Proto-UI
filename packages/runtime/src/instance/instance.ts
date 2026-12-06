@@ -1,4 +1,3 @@
-// packages/runtime/src/instance/instance.ts
 import type { Prototype, RunHandle, TemplateChildren } from '@proto.ui/core';
 import { enterActiveAsHookContext, exitActiveAsHookContext } from '@proto.ui/core/internal';
 import type { PropsBaseType } from '@proto.ui/types';

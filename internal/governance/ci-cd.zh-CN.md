@@ -175,9 +175,8 @@ GitHub cron 只能尽力调度，可能延迟或被跳过；cycle 不承诺精�
 - `pnpm build:packages`
 - `pnpm check:package-manifests`
 - `pnpm check:package-budgets`
-- `pnpm check:package-budgets:strict`
 - `pnpm analysis:monorepo --benchmark --out <path>`
 
 仓库不提供局部真实发布快捷命令；package 局部修复进入下一次全局 release train。
 
-`check:package-budgets` 与 `check:package-budgets:strict` 均默认强制执行 whole-entry 体积上限（已于 2026-11-22 恢复严格模式）。仅在显式选择的 Finf 开发诊断中，可通过 `check:package-budgets:development` 启用历史 advisory 模式；该诊断结果不能替代候选发布验收。详见 [ci-cd.md](ci-cd.md) 与 [finf-package-budgets.md](finf-package-budgets.md)。
+`check:package-budgets` 默认强制执行 whole-entry 体积上限（已于 2026-11-22 恢复严格模式）。仅在显式选择的 Finf 开发诊断中，可通过 `check:package-budgets:development` 启用历史 advisory 模式；该诊断结果不能替代候选发布验收。详见 [ci-cd.md](ci-cd.md) 与 [finf-package-budgets.md](finf-package-budgets.md)。

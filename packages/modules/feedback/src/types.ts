@@ -112,10 +112,7 @@ export type FeedbackPort = {
   useStyleUnsafe: (...handles: StyleHandle[]) => () => void;
 };
 
-/**
- * Optional internal hooks (runtime-facing).
- * If你不想暴露这些，就把它们留在实现文件里，不导出也行。
- */
+/** Optional runtime-facing internal hooks. */
 export interface FeedbackInternalHooks extends ModuleHooks {
   /** called by runtime or host to try applying effects */
   flushIfPossible(): void;

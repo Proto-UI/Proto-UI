@@ -10,7 +10,7 @@ import {
   selectRuntime,
   applyColorScheme,
   RUNTIMES,
-} from '../../src/content/docs/zh-cn/browser-harness';
+} from '../helpers/browser-harness';
 
 const output = process.env.PROTO_UI_SWITCH_EVIDENCE_DIR;
 assert(output, 'PROTO_UI_SWITCH_EVIDENCE_DIR is required');

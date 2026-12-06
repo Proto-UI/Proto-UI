@@ -4,7 +4,7 @@ title: Scroll synchronizes the active axis and logical horizontal direction
 status: draft
 since: 0.3.0-alpha.2
 lifecycleRationale:
-  en: Bounded owner-directed prerequisite for responsive Carousel; cross-host native evidence and independent admission remain pending.
+  en: Bounded prerequisite for responsive Carousel; cross-host native evidence and independent admission remain pending.
 summary: Runtime axis synchronization preserves logical identity and logical start/end offsets.
 statement:
   en: configure remains setup-only. A distinct callback-only sync operation updates only axes on the current Scroll session; it neither replaces observed facts with authored values nor changes projection/end-follow policy. Horizontal offsets run from logical start to logical end according to the actual host direction. Web RTL converts negative native scrollLeft at the host boundary.

@@ -19,7 +19,7 @@ Toast displays brief, non-blocking notifications styled with Duostrap `.alert` s
 
 ## Installation
 
-Available starting in `0.3.0-rc.1` and later releases. Import the prototypes directly from `@proto.ui/prototypes-duostrap/toast` and adapt them for your target runtime.
+Available in `0.3.0-rc.1` and later releases. Import the prototypes directly from `@proto.ui/prototypes-duostrap/toast` and adapt them for your target runtime.
 
 ```ts
 import {
@@ -41,9 +41,7 @@ Follow Duostrap's `.alert` markup convention by placing `Close` (`×`) first ins
   <DuostrapToastRoot defaultOpen={false} duration={5000}>
     <DuostrapToastClose>×</DuostrapToastClose>
     <DuostrapToastTitle>Event has been created</DuostrapToastTitle>
-    <DuostrapToastDescription>
-      Sunday, December 03, 2023 at 9:00 AM
-    </DuostrapToastDescription>
+    <DuostrapToastDescription>Sunday, December 03, 2023 at 9:00 AM</DuostrapToastDescription>
     <DuostrapToastAction a11yLabel="Undo event creation">Undo</DuostrapToastAction>
   </DuostrapToastRoot>
 </DuostrapToastViewport>

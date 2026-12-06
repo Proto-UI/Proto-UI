@@ -40,7 +40,7 @@ implementations:
   - id: www-prototype-style-closure-box-model-cascade-test
     kind: runtime-test
     status: passing
-    path: apps/www/src/content/docs/zh-cn/demo-prototype-style-closure.browser.test.ts
+    path: apps/www/test/docs/demo-prototype-style-closure.browser.test.ts
     required: true
     consumesCases: [T-WEB-STYLE-BASELINE-0001-CASE-CASCADE-OWNERSHIP]
     exercises:
@@ -52,7 +52,7 @@ implementations:
   - id: www-prototype-style-closure-box-model-native-test
     kind: runtime-test
     status: planned
-    path: apps/www/src/content/docs/zh-cn/demo-prototype-style-closure.browser.test.ts
+    path: apps/www/test/docs/demo-prototype-style-closure.browser.test.ts
     required: true
     consumesCases:
       [

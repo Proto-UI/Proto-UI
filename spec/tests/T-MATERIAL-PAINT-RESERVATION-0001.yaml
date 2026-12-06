@@ -75,7 +75,7 @@ implementations:
   - id: reservation-native-four-hosts
     kind: adapter-test
     status: planned
-    path: apps/www/src/content/docs/zh-cn/finf-representative-features.browser.test.ts
+    path: apps/www/test/docs/finf-representative-features.browser.test.ts
     required: true
     consumesCases: [T-MATERIAL-PAINT-RESERVATION-0001-CASE-NATIVE]
     notes:

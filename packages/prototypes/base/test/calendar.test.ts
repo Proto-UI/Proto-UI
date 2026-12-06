@@ -10,6 +10,10 @@ import {
   dateAvailable,
   parseDate,
 } from '../src/calendar';
+import * as shadcn from '../../shadcn/src/calendar';
+import * as brutalist from '../../brutalist/src/calendar';
+import * as bootstrap from '../../duostrap/src/calendar';
+import * as liquid from '../../liquid-glass/src/calendar';
 for (const p of [calendarRoot, calendarDay, calendarNext, calendarHeading])
   AdaptToWebComponent(p, { registerAs: `test-${p.name}` });
 const flush = async () => {
@@ -88,10 +92,6 @@ describe('Calendar functional slice', () => {
   });
 });
 
-import * as shadcn from '../../shadcn/src/calendar';
-import * as brutalist from '../../brutalist/src/calendar';
-import * as bootstrap from '../../duostrap/src/calendar';
-import * as liquid from '../../liquid-glass/src/calendar';
 for (const family of [shadcn, brutalist, bootstrap, liquid]) {
   it(`${family.calendarRoot.name} inherits the real date behavior`, async () => {
     for (const p of [family.calendarRoot, family.calendarDay])

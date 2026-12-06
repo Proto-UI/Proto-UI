@@ -5,12 +5,12 @@ import {
   type AutocompleteTriggerExposes,
 } from '@proto.ui/prototypes-base/autocomplete';
 import {
-  bootstrapButtonRestFill,
-  bootstrapButtonInteractiveFill,
-  bootstrapButtonFlatFill,
-  bootstrapButtonPressedFill,
-  bootstrapButtonRaised,
-  bootstrapButtonPressed,
+  duostrapButtonRestFill,
+  duostrapButtonInteractiveFill,
+  duostrapButtonFlatFill,
+  duostrapButtonPressedFill,
+  duostrapButtonRaised,
+  duostrapButtonPressed,
 } from '../button/paint';
 
 export default definePrototype<AutocompleteTriggerProps, AutocompleteTriggerExposes>({
@@ -26,33 +26,33 @@ export default definePrototype<AutocompleteTriggerProps, AutocompleteTriggerExpo
 
     def.event.on('pointer.enter', () => {
       if (disabled.get()) return;
-      hovered.set(true, 'reason: bootstrap autocomplete trigger pointer.enter');
+      hovered.set(true, 'reason: duostrap autocomplete trigger pointer.enter');
     });
     def.event.on('pointer.leave', () => {
-      hovered.set(false, 'reason: bootstrap autocomplete trigger pointer.leave');
-      pressed.set(false, 'reason: bootstrap autocomplete trigger pointer.leave');
+      hovered.set(false, 'reason: duostrap autocomplete trigger pointer.leave');
+      pressed.set(false, 'reason: duostrap autocomplete trigger pointer.leave');
     });
     def.event.on('pointer.cancel', () => {
-      hovered.set(false, 'reason: bootstrap autocomplete trigger pointer.cancel');
-      pressed.set(false, 'reason: bootstrap autocomplete trigger pointer.cancel');
+      hovered.set(false, 'reason: duostrap autocomplete trigger pointer.cancel');
+      pressed.set(false, 'reason: duostrap autocomplete trigger pointer.cancel');
     });
     def.event.on('press.cancel', () => {
-      hovered.set(false, 'reason: bootstrap autocomplete trigger press.cancel');
-      pressed.set(false, 'reason: bootstrap autocomplete trigger press.cancel');
+      hovered.set(false, 'reason: duostrap autocomplete trigger press.cancel');
+      pressed.set(false, 'reason: duostrap autocomplete trigger press.cancel');
     });
     def.event.on('pointer.down', () => {
       if (disabled.get()) return;
-      pressed.set(true, 'reason: bootstrap autocomplete trigger pointer.down');
+      pressed.set(true, 'reason: duostrap autocomplete trigger pointer.down');
     });
     def.event.on('pointer.up', () => {
-      pressed.set(false, 'reason: bootstrap autocomplete trigger pointer.up');
+      pressed.set(false, 'reason: duostrap autocomplete trigger pointer.up');
     });
     def.event.on('press.commit', () => {
-      pressed.set(false, 'reason: bootstrap autocomplete trigger press.commit');
+      pressed.set(false, 'reason: duostrap autocomplete trigger press.commit');
     });
     def.lifecycle.onUnmounted(() => {
-      hovered.set(false, 'reason: bootstrap autocomplete trigger unmounted');
-      pressed.set(false, 'reason: bootstrap autocomplete trigger unmounted');
+      hovered.set(false, 'reason: duostrap autocomplete trigger unmounted');
+      pressed.set(false, 'reason: duostrap autocomplete trigger unmounted');
     });
 
     def.feedback.style.use(
@@ -60,7 +60,7 @@ export default definePrototype<AutocompleteTriggerProps, AutocompleteTriggerExpo
         'h-[30px] box-border inline-flex shrink-0 items-center justify-center gap-[4px] rounded-[4px] border px-[12px] py-[4px] text-[14px] font-normal leading-[20px] text-paint-[#333_0_1px_1px_rgb(255_255_255/75%)] border-[rgb(0_0_0/10%)_rgb(0_0_0/10%)_#b3b3b3_rgb(0_0_0/10%)] whitespace-nowrap select-none cursor-pointer'
       )
     );
-    def.feedback.style.use(tw(bootstrapButtonRaised));
+    def.feedback.style.use(tw(duostrapButtonRaised));
     def.rule({
       when: (w) =>
         w.all(
@@ -69,7 +69,7 @@ export default definePrototype<AutocompleteTriggerProps, AutocompleteTriggerExpo
           w.state(hovered).eq(false),
           w.state(focused).eq(false)
         ),
-      intent: (i) => i.feedback.style.use(tw(bootstrapButtonRestFill.default)),
+      intent: (i) => i.feedback.style.use(tw(duostrapButtonRestFill.default)),
     });
     def.rule({
       when: (w) =>
@@ -78,12 +78,12 @@ export default definePrototype<AutocompleteTriggerProps, AutocompleteTriggerExpo
           w.state(pressed).eq(false),
           w.any(w.state(hovered).eq(true), w.state(focused).eq(true))
         ),
-      intent: (i) => i.feedback.style.use(tw(bootstrapButtonInteractiveFill.default)),
+      intent: (i) => i.feedback.style.use(tw(duostrapButtonInteractiveFill.default)),
     });
     def.rule({
       when: (w) => w.all(w.state(disabled).eq(false), w.state(pressed).eq(true)),
       intent: (i) =>
-        i.feedback.style.use(tw(bootstrapButtonPressedFill.default, bootstrapButtonPressed)),
+        i.feedback.style.use(tw(duostrapButtonPressedFill.default, duostrapButtonPressed)),
     });
     def.rule({
       when: (w) => w.state(focusVisible).eq(true),
@@ -97,7 +97,7 @@ export default definePrototype<AutocompleteTriggerProps, AutocompleteTriggerExpo
       intent: (i) =>
         i.feedback.style.use(
           tw(
-            `${bootstrapButtonFlatFill.default} opacity-65 pointer-events-none cursor-default shadow-none`
+            `${duostrapButtonFlatFill.default} opacity-65 pointer-events-none cursor-default shadow-none`
           )
         ),
     });

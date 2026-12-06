@@ -1,15 +1,15 @@
 import { tw, type DefHandle, type State } from '@proto.ui/core';
 import type { FormActionProps } from '@proto.ui/prototypes-base/form';
 import {
-  bootstrapButtonRestFill,
-  bootstrapButtonInteractiveFill,
-  bootstrapButtonFlatFill,
-  bootstrapButtonPressedFill,
-  bootstrapButtonRaised,
-  bootstrapButtonPressed,
+  duostrapButtonRestFill,
+  duostrapButtonInteractiveFill,
+  duostrapButtonFlatFill,
+  duostrapButtonPressedFill,
+  duostrapButtonRaised,
+  duostrapButtonPressed,
 } from '../button/paint';
 
-export type BootstrapFormActionVariant =
+export type DuostrapFormActionVariant =
   | 'default'
   | 'primary'
   | 'danger'
@@ -18,8 +18,8 @@ export type BootstrapFormActionVariant =
   | 'warning'
   | 'inverse';
 
-export interface BootstrapFormActionProps extends FormActionProps {
-  variant?: BootstrapFormActionVariant;
+export interface DuostrapFormActionProps extends FormActionProps {
+  variant?: DuostrapFormActionVariant;
 }
 
 type FormActionVisualFacts = {
@@ -30,7 +30,7 @@ type FormActionVisualFacts = {
   focused?: State<boolean>;
 };
 
-const BOOTSTRAP_ACTION_VARIANTS: readonly BootstrapFormActionVariant[] = [
+const DUOSTRAP_ACTION_VARIANTS: readonly DuostrapFormActionVariant[] = [
   'default',
   'primary',
   'danger',
@@ -48,9 +48,9 @@ const COLORED_TEXT_BORDER =
 /** Paint only: Base Form remains the sole action owner. The rules stay in the
  * owning Form directory so source collection sees the borrowed action states. */
 export function setupFormActionVisual<Exposes>(
-  def: DefHandle<BootstrapFormActionProps, Exposes>,
+  def: DefHandle<DuostrapFormActionProps, Exposes>,
   state: FormActionVisualFacts,
-  defaultVariant: BootstrapFormActionVariant = 'default'
+  defaultVariant: DuostrapFormActionVariant = 'default'
 ): void {
   def.props.define({
     variant: {
@@ -66,17 +66,17 @@ export function setupFormActionVisual<Exposes>(
       'inline-flex shrink-0 items-center justify-center rounded-[4px] border px-[12px] py-[4px] font-sans text-[14px] font-normal leading-[20px] text-center align-middle whitespace-nowrap select-none cursor-pointer'
     )
   );
-  def.feedback.style.use(tw(bootstrapButtonRaised));
+  def.feedback.style.use(tw(duostrapButtonRaised));
 
   const focused = state.focused ?? state.focusVisible;
-  for (const variant of BOOTSTRAP_ACTION_VARIANTS) {
+  for (const variant of DUOSTRAP_ACTION_VARIANTS) {
     def.rule({
       when: (w) => w.prop('variant').eq(variant),
       intent: (i) =>
         i.feedback.style.use(
           tw(
             variant === 'default' ? DEFAULT_TEXT_BORDER : COLORED_TEXT_BORDER,
-            bootstrapButtonRestFill[variant]
+            duostrapButtonRestFill[variant]
           )
         ),
     });
@@ -87,7 +87,7 @@ export function setupFormActionVisual<Exposes>(
           w.state(state.disabled).eq(false),
           w.any(w.state(state.hovered).eq(true), w.state(focused).eq(true))
         ),
-      intent: (i) => i.feedback.style.use(tw(bootstrapButtonInteractiveFill[variant])),
+      intent: (i) => i.feedback.style.use(tw(duostrapButtonInteractiveFill[variant])),
     });
     def.rule({
       when: (w) =>
@@ -97,7 +97,7 @@ export function setupFormActionVisual<Exposes>(
           w.state(state.pressed).eq(true)
         ),
       intent: (i) =>
-        i.feedback.style.use(tw(bootstrapButtonFlatFill[variant], bootstrapButtonPressed)),
+        i.feedback.style.use(tw(duostrapButtonFlatFill[variant], duostrapButtonPressed)),
     });
     def.rule({
       when: (w) =>
@@ -107,13 +107,13 @@ export function setupFormActionVisual<Exposes>(
           w.state(state.pressed).eq(true),
           w.any(w.state(state.hovered).eq(true), w.state(focused).eq(true))
         ),
-      intent: (i) => i.feedback.style.use(tw(bootstrapButtonPressedFill[variant])),
+      intent: (i) => i.feedback.style.use(tw(duostrapButtonPressedFill[variant])),
     });
     def.rule({
       when: (w) => w.all(w.prop('variant').eq(variant), w.state(state.disabled).eq(true)),
       intent: (i) =>
         i.feedback.style.use(
-          tw(bootstrapButtonFlatFill[variant], 'opacity-65 cursor-default shadow-none')
+          tw(duostrapButtonFlatFill[variant], 'opacity-65 cursor-default shadow-none')
         ),
     });
   }

@@ -822,10 +822,7 @@ export const finfPrototypeModules: Record<string, () => Promise<void>> = {
   },
   'duostrap-alert-dialog-description': async () => {
     const module = await import('@proto.ui/prototypes-duostrap/alert-dialog');
-    registerExactPrototype(
-      'duostrap-alert-dialog-description',
-      module.alertDialogDescription
-    );
+    registerExactPrototype('duostrap-alert-dialog-description', module.alertDialogDescription);
   },
   'duostrap-alert-dialog-cancel': async () => {
     const module = await import('@proto.ui/prototypes-duostrap/alert-dialog');
@@ -2924,10 +2921,7 @@ export const finfPrototypeModules: Record<string, () => Promise<void>> = {
   },
   'duostrap-message-scroller-viewport': async () => {
     const module = await import('@proto.ui/prototypes-duostrap/message-scroller');
-    registerExactPrototype(
-      'duostrap-message-scroller-viewport',
-      module.messageScrollerViewport
-    );
+    registerExactPrototype('duostrap-message-scroller-viewport', module.messageScrollerViewport);
   },
   'duostrap-message-scroller-jump': async () => {
     const module = await import('@proto.ui/prototypes-duostrap/message-scroller');
@@ -3658,7 +3652,8 @@ function dropdownExtensionLoaders(
 }
 
 function registerExactPrototype(id: string, prototype: Prototype<any, any>): void {
-  if (prototype.name !== id) throw new Error(`[Finf] source identity mismatch for ${id}`);
+  if (prototype.name !== id)
+    throw new Error(`[PrototypePreviewer] source identity mismatch for ${id}`);
   registerPrototype(id, prototype);
 }
 

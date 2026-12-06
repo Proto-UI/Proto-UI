@@ -1,4 +1,3 @@
-// packages/types/src/event.ts
 export const CORE_EVENT_TYPES = [
   'press.start',
   'press.end',

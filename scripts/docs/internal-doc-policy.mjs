@@ -85,12 +85,10 @@ export const PROSE_LIMITS = Object.freeze({
 
 // Paths intentionally exempt from specific rules (never wildcard-exempt all of internal/records).
 export const EXEMPT_FROM_PROSE_CHECKS = Object.freeze([
-  // Upstream reference fixtures & frozen snapshots.
+  // Upstream reference fixtures.
   'internal/fixtures/',
-  'internal/coverage-matrices/snapshots/',
   // Generated Markdown views backed by canonical JSON sources (verified by their generators).
   'internal/coverage-matrices/prototype-coverage-matrix.md',
-  'internal/coverage-matrices/finf-delivery-checklist.md',
   'internal/website/self-hosting-coverage-matrix.md',
   'internal/agent-harness/dogfood-coverage-matrix.md',
   // The debt ratchet ledger itself and style guide containing negative examples.
@@ -98,13 +96,7 @@ export const EXEMPT_FROM_PROSE_CHECKS = Object.freeze([
   'internal/governance/engineering-writing-guide.md',
 ]);
 
-export const EXEMPT_FROM_JSON_BUDGET = Object.freeze([
-  DEBT_BASELINE_PATH,
-  // Historical frozen release source ledger; archive to internal/releases/0.3.0/ upon release.
-  'internal/governance/release-0.3-source-ledger.json',
-  // Upstream shadcn style source inventory fixture.
-  'internal/fixtures/shadcn-style-source/inventory.json',
-]);
+export const EXEMPT_FROM_JSON_BUDGET = Object.freeze([DEBT_BASELINE_PATH]);
 
 // Section headings that serve as the single-slot epistemic boundary or receipts section.
 export const SCOPE_SECTION_PATTERN =

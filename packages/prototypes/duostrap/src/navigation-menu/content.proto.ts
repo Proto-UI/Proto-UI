@@ -5,7 +5,7 @@ import {
   type NavigationMenuContentExposes,
 } from '@proto.ui/prototypes-base/navigation-menu';
 
-export const BOOTSTRAP_NAVIGATION_CONTENT_PAINT = createContextKey<{ content: boolean }>(
+export const DUOSTRAP_NAVIGATION_CONTENT_PAINT = createContextKey<{ content: boolean }>(
   'duostrap-navigation-content-paint'
 );
 
@@ -14,7 +14,7 @@ export default definePrototype<NavigationMenuContentProps, NavigationMenuContent
   modules: asNavigationMenuContent.modules,
   setup(def) {
     const behavior = asNavigationMenuContent();
-    def.context.provide(BOOTSTRAP_NAVIGATION_CONTENT_PAINT, { content: true });
+    def.context.provide(DUOSTRAP_NAVIGATION_CONTENT_PAINT, { content: true });
     def.props.setDefaults({ sideOffset: 2 });
     def.feedback.style.use(
       tw(

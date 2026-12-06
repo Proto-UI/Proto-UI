@@ -22,7 +22,7 @@ Displays a menu of actions triggered by a button, built on Base semantics with k
 
 This command uses the `0.3.0-rc.1` CLI. Vue 2.6 requires a matching prerelease or workspace CLI, adapter and prototype build. The preview uses the workspace version.
 
-<InstallCommandCard command="npx @proto.ui/cli@0.3.0-rc.1 add wc shadcn-dropdown" manager="npm" />
+<InstallCommandCard command="npx @proto.ui/cli@0.3.0 add wc shadcn-dropdown" manager="npm" />
 
 Replace `wc` with `react` or `vue` to generate the facade for your framework. Note that the CLI registry ID is `shadcn-dropdown`.
 
@@ -159,7 +159,11 @@ Pass `open` for controlled mode. `Root` exposes the `openChange` event and `open
   rows={[
     { name: 'disabled', type: 'boolean', default: 'false' },
     { name: 'indicator', type: 'boolean', default: 'false' },
-    { name: 'indicatorIcon', type: "'chevron-down' | 'chevrons-up-down'", default: "'chevron-down'" },
+    {
+      name: 'indicatorIcon',
+      type: "'chevron-down' | 'chevrons-up-down'",
+      default: "'chevron-down'",
+    },
     { name: 'indicatorSize', type: 'number', default: '16' },
     { name: 'indicatorStrokeWidth', type: 'number', default: '2' },
     { name: 'styleProfile', type: 'ShadcnStyleId', default: "'nova'" },

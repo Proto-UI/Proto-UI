@@ -1,4 +1,3 @@
-// packages/modules/expose-state/test/utils/fake-caps.ts
 import { SYS_CAP } from '@proto.ui/module-base';
 import { EXPOSES_RECORD_SINK_CAP } from '../../src/caps';
 

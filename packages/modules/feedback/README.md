@@ -1,14 +1,10 @@
 # @proto.ui/module-feedback
 
-Proto UI module that provides feedback capability for adapters.
+Proto UI module providing feedback style, material, presence, and resident style motion capabilities.
 
 ## Purpose
 
-Provides feedback capability to adapters running Proto UI prototypes.
-
-## Package Role
-
-Adapter-facing module package used by the Proto UI runtime and adapter layer.
+Provides declarative feedback style recording, rule-driven style contributions, presence presentation, and optional resident style motion / optical material channels for Proto UI adapters.
 
 ## Install
 
@@ -16,12 +12,18 @@ Adapter-facing module package used by the Proto UI runtime and adapter layer.
 npm install @proto.ui/module-feedback@0.3.0
 ```
 
+## Draft resident style motion
+
+`def.feedback.style.transition({ properties: ['translate'], durationMs: 150, easing: [0.4, 0, 0.2, 1] })` declares persistent-view interpolation over `translate` (affine px/rem/reference-box targets) and `background-color` (semantic palette roles backed by a revisioned `residentMotion.palette` source on Web adapters). Unsupported units or missing palette roles fall back to target styles with diagnostics.
+
 ## Internal Structure
 
 - `src/caps.ts`
 - `src/create.ts`
 - `src/index.ts`
 - `src/material/`
+- `src/presence/`
+- `src/style/`
 - `src/types.ts`
 
 ## Related Internal Packages
@@ -34,13 +36,3 @@ npm install @proto.ui/module-feedback@0.3.0
 ## License
 
 MIT
-
-## Draft resident style motion
-
-`def.feedback.style.transition({ properties: ['translate'], durationMs: 150, easing: [0.4, 0, 0.2, 1] })` declares persistent-view interpolation. Targets remain ordinary setup/Rule style contributions followed by the existing runtime patch layer. It does not change `checked`, presence, focus, or input ownership.
-
-The bounded first channels are translate and background-color. Translate accepts supported affine px/rem/reference-box targets; color uses semantic palette roles and an explicitly supplied typed palette. The shared sampler handles current-value retargeting, shortened reversal, reduced/unknown preference, hidden views and terminal disposal. Unsupported units, transform composition or missing palette roles retain ordinary target styles with diagnostics, not guessed animation.
-
-Web adapters accept `residentMotion.palette`, a revisioned source with `current()` returning `{ revision, colors }` and `subscribe(invalidate)` returning cleanup. Colors are sRGB `[r, g, b, alpha]` components in `[0, 1]`. Theme CSS and this source must be projections of the same theme facts. No default Shadcn colors are copied into an adapter and no computed background CSS becomes prototype intent.
-
-See `C-FEEDBACK-RESIDENT-MOTION-0001` and `HC-FEEDBACK-RESIDENT-MOTION-0001`. This remains draft: unit/CSSOM evidence is not browser-pixel, actual frame-timing, Compiler, native or full Switch completion. Optical material plus resident motion needs one combined atomic projection owner; a separate concurrent writer is rejected by the current implementation.

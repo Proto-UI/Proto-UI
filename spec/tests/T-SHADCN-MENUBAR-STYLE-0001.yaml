@@ -55,7 +55,7 @@ implementations:
   - id: website-shadcn-menubar-rhea-native
     kind: runtime-test
     status: planned
-    path: apps/www/src/content/docs/zh-cn/demo-shadcn-menubar.browser.test.ts
+    path: apps/www/test/docs/demo-shadcn-menubar.browser.test.ts
     required: true
     consumesCases: [T-SHADCN-MENUBAR-STYLE-0001-CASE-NATIVE]
     exercises: [P-SHADCN-MENUBAR]
@@ -81,7 +81,7 @@ exercises:
     - P-SHADCN-MENUBAR
 sources:
   - path: packages/prototypes/shadcn/test/menubar-style-projection.test.ts
-  - path: apps/www/src/content/docs/zh-cn/demo-shadcn-menubar.browser.test.ts
+  - path: apps/www/test/docs/demo-shadcn-menubar.browser.test.ts
 revisions:
   - version: 0.3.0-alpha.1
     change: introduced

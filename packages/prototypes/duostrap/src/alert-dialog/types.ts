@@ -4,7 +4,7 @@ import type {
   AlertDialogTriggerProps as BaseTriggerProps,
 } from '@proto.ui/prototypes-base/alert-dialog';
 
-export type BootstrapAlertDialogButtonVariant =
+export type DuostrapAlertDialogButtonVariant =
   | 'default'
   | 'primary'
   | 'warning'
@@ -13,16 +13,16 @@ export type BootstrapAlertDialogButtonVariant =
   | 'info'
   | 'inverse';
 
-export type BootstrapAlertDialogSize = 'default' | 'sm';
+export type DuostrapAlertDialogSize = 'default' | 'sm';
 
-export type BootstrapAlertDialogContentProps = BaseContentProps & {
-  size?: BootstrapAlertDialogSize;
+export type DuostrapAlertDialogContentProps = BaseContentProps & {
+  size?: DuostrapAlertDialogSize;
 };
 
-export interface BootstrapAlertDialogTriggerProps extends BaseTriggerProps {
-  variant?: BootstrapAlertDialogButtonVariant;
+export interface DuostrapAlertDialogTriggerProps extends BaseTriggerProps {
+  variant?: DuostrapAlertDialogButtonVariant;
 }
 
-export interface BootstrapAlertDialogActionProps extends BaseActionProps {
-  variant?: BootstrapAlertDialogButtonVariant;
+export interface DuostrapAlertDialogActionProps extends BaseActionProps {
+  variant?: DuostrapAlertDialogButtonVariant;
 }

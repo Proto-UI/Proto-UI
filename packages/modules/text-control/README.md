@@ -4,11 +4,7 @@ Portable host-mediated single-line and multiline text-control protocol for Proto
 
 ## Purpose
 
-Owns the host boundary for a semantic plain-text, line-mode-aware, host-owned editing requirement: stable controlled or uncontrolled value ownership, normalized input/change/IME composition events, live property projection, and the bounded editing lease. Physical focus access is coordinated through the separate Focus bridge. Adapters select the physical host editor; the current Web profile resolves single-line declarations to `HTMLInputElement` and multiline declarations to `HTMLTextAreaElement`. The module does not own labels, form submission, validation messages, rich text, auto-resize policy, system selection handles, or edit menus.
-
-## Package role
-
-Adapter-facing dependency used by Base Textarea, the admitted Base Input prerequisite path, and official Web Component, React, Vue 3, and Vue 2 adapters. Host integrations provide a `TextControlHost`; Web hosts can use `resolveWebTextControlLocalName` and `createWebTextControlHost`. These four Adapter realizations provide Web-host evidence; non-Web editing conformance remains open.
+Owns the host boundary for plain-text editing: controlled/uncontrolled value ownership, normalized input/change/IME composition events, read-only UTF-16 selection observations (`selectionchange`), live property projection, and editing leases. Web adapters resolve single-line declarations to `HTMLInputElement` and multiline declarations to `HTMLTextAreaElement`.
 
 ## Install
 
@@ -27,6 +23,10 @@ npm install @proto.ui/module-text-control@0.3.0
 - `TEXT_CONTROL_RUN_IN_CALLBACK_CAP`
 - `TextControlFacade`, `TextControlHost`, `TextControlPatch`, and normalized event types
 
+## Selection observations
+
+Editing events and snapshots include read-only `selection` (`{ start, end, direction }` in UTF-16 offsets, or `null` when unavailable). Controlled snapshots always reflect the canonical owner value.
+
 ## Related packages
 
 - `@proto.ui/core`
@@ -37,13 +37,3 @@ npm install @proto.ui/module-text-control@0.3.0
 ## License
 
 MIT
-
-## Catalog boundary
-
-`M-TEXT-CONTROL-0001`, `HC-TEXT-CONTROL-0001`, and `T-TEXT-CONTROL-0001` remain draft. The Module retains declaration/value ownership across view leases and rejects stale lease input. Listener registration and returned cancellation are setup-only; runtime value synchronization requires callback scope. Portable selection requests and edit-menu customization remain separate future work.
-
-## Selection observations
-
-The draft `C-TEXT-CONTROL-SELECTION-0001` adds read-only selection facts to editing events and snapshots. `selection` is `{ start, end, direction }` in UTF-16 offsets into the accompanying canonical value. Missing, unsupported or invalid facts are `null`; older hosts may omit the field with the same unknown meaning. `selectionchange` observes caret or range changes without requesting a text value change. It uses the same mounted editor lease and does not expose the host target or admit selection-setting requests.
-
-Controlled snapshots retain the canonical owner value. If the physical editor currently holds an unaccepted candidate, snapshot selection is unknown until value reconciliation; event selection still refers to that event's candidate value. Base OTP consumes these facts to show the insertion slot or selected range, including caret movement through an already filled code. It does not infer a caret from text length.

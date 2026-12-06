@@ -43,13 +43,13 @@ For an already mounted component whose rendered text reads `label` and whose sty
 | Default React Adapter | Host policy requests a text update; Rule style refreshes. | Text and Rule style update; eligible requests may coalesce. |
 | React Adapter, `autoUpdateOnPropsChange: false` | Rule style refreshes; text waits for an explicit update. | The watcher requests the text update; Rule style refreshes. |
 
-Existing Adapter consumers can retain the default. When migrating a Props-driven template to an explicit policy, retain or author the update intent appropriate to that template:
+Existing Adapter consumers can retain the default. When migrating a Props-driven template to an explicit policy, author the update intent directly:
 
 ```ts
 def.props.watch(['label'], (run) => run.update());
 ```
 
-This is the lawful fix reported by the Shenko consumer in [#1453](https://github.com/Proto-UI/Proto-UI/issues/1453). Changing the React `key` to force a remount is unnecessary and loses owner/DOM continuity. A watcher is one valid update cause; events, public methods and other admitted callback paths can also request an update. Absence of this particular watcher alone does not prove a defect.
+Changing the React `key` to force a remount is unnecessary and loses owner/DOM continuity. A watcher, event handler, or public method can request an update as needed.
 
 The active `C-PROPS-0014` binds positive update-flow scheduling to the draft [C-LIFECYCLE-0003](../../../spec/contracts/C-LIFECYCLE-0003.yaml) and its [C-LIFECYCLE-0002](../../../spec/contracts/C-LIFECYCLE-0002.yaml) ordering dependency. This does not promote those draft lifecycle contracts or change the Adapter's compatibility default. The retired compiler's policy consumer and profile defaults no longer define a supported route; the [0.4 compiler contract](../../../spec/contracts/C-COMPILER-FOUNDATION-0001.yaml) defines its own automatic-reactivity semantics.
 
@@ -68,6 +68,10 @@ Adapter package intended to be used together with Proto UI prototypes and the sh
 ```bash
 npm install @proto.ui/adapter-react@0.3.0
 ```
+
+## Portal destination compatibility
+
+Portal views use native React `createPortal` with a stable adapter-owned `div[data-pui-portal-mount]` container (`display: contents`, no role/tabindex/paint box). The default destination is `document.body`; a registered scene can supply another destination. Open views defer destination changes until close/detach, and disposal removes the container.
 
 ## Internal Structure
 
@@ -108,14 +112,6 @@ npm install @proto.ui/adapter-react@0.3.0
 - `@proto.ui/module-text-control`
 - `@proto.ui/runtime`
 - `@proto.ui/types`
-
-## Portal destination compatibility (draft)
-
-Portal views use native React `createPortal` with a stable adapter-owned container. The default destination is still `document.body`; an eligible registered scene can supply another destination. Non-portal views retain their existing DOM structure.
-
-The portal host is now a child of one `div[data-pui-portal-mount]` container, rather than a direct child of the destination. The container has `display: contents`, no role or tabindex, and no painted box. React owns its children; only the adapter's container is placed once per physical view epoch. Open views defer destination changes until close/detach and the next view, immediately releasing material instead of moving a focused subtree. Disposal removes that container. The application must retain the destination until view release; external removal does not guarantee focus or view continuity.
-
-Consumers using selectors such as `body > [data-pui-root]` must account for this single wrapper. Descendant inheritance and selector matching can differ in a scene; applications must test their own direct-child CSS, direction, focus and dismissal. This contract does not promise native Shadow DOM event or style equivalence. A scene must satisfy the same-document, connected, cycle and clipping/transform guards; invalid destinations fall back to body rather than broadening material source scope.
 
 ## License
 

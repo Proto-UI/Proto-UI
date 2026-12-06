@@ -1,4 +1,3 @@
-// packages/modules/props/src/kernel/kernel.ts
 import type { EmptyBehavior, PropSpec, PropsSpecMap, PropsBaseType } from '@proto.ui/types';
 import { mergeSpecs } from './merge';
 import type { PropsDefaults, PropsSnapshot } from '@proto.ui/core';
@@ -12,14 +11,10 @@ function shallowFreeze<T extends object>(o: T): Readonly<T> {
   return Object.freeze({ ...(o as any) });
 }
 
-function objectIs(a: any, b: any) {
-  return Object.is(a, b);
-}
-
-function diffKeys(prev: Record<string, any>, next: Record<string, any>, keys: string[]) {
+export function diffKeys(prev: Record<string, any>, next: Record<string, any>, keys: string[]) {
   const changed: string[] = [];
   for (const k of keys) {
-    if (!objectIs((prev as any)[k], (next as any)[k])) changed.push(k);
+    if (!Object.is((prev as any)[k], (next as any)[k])) changed.push(k);
   }
   return changed;
 }
@@ -81,14 +76,13 @@ export class PropsKernel<P extends PropsBaseType> {
 
     this.specs = specs;
 
-    // ✅ contract: after define(), get() must be usable (defaults are materialized)
-    // Do NOT flip hydrated here (hydration is applyRaw-only semantics).
+    // Materialize defaults so get() is usable immediately after define();
+    // hydration stays applyRaw-only.
     this.recomputeResolved();
   }
 
   /** setup-only */
   setDefaults(partial: PropsDefaults<P>) {
-    // ✅ contract: reject keys not in specs
     const declKeys = Object.keys(this.specs);
     if (declKeys.length === 0) {
       // no declared specs => no defaults allowed
@@ -109,8 +103,7 @@ export class PropsKernel<P extends PropsBaseType> {
 
     this.defaultStack.unshift({ ...partial });
 
-    // ✅ contract: setDefaults affects missing keys (i.e., not provided in raw)
-    // Recompute resolved from current raw.
+    // Recompute resolved values from current raw input for missing keys.
     this.recomputeResolved();
   }
 

@@ -1,4 +1,3 @@
-// packages/runtime/src/orchestrator/module-orchestrator/graph.ts
 import type { ModuleDef } from '@proto.ui/module-base';
 
 export type ModuleDepsSpec = {

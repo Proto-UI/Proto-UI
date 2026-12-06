@@ -3,6 +3,23 @@ import { definePrototype } from '@proto.ui/core';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import * as base from '../src/drawer';
 import * as shadcn from '../../shadcn/src/drawer';
+import { createRuntimeSession } from '@proto.ui/runtime';
+import { CONTEXT_INSTANCE_TOKEN_CAP, CONTEXT_PARENT_CAP } from '@proto.ui/module-context';
+import {
+  ANATOMY_INSTANCE_TOKEN_CAP,
+  ANATOMY_PARENT_CAP,
+  ANATOMY_GET_PROTO_CAP,
+  ANATOMY_ROOT_TARGET_CAP,
+  ANATOMY_ORDER_OBSERVER_CAP,
+  type AnatomyPort,
+} from '@proto.ui/module-anatomy';
+import { readFileSync } from 'node:fs';
+import { parse } from 'yaml';
+import { validateSpecEntity } from '@proto.ui/spec-schema';
+import {
+  renderProtoStyleTokenCss,
+  renderProtoShadowStyleTokenCss,
+} from '../../../cli/src/services/proto-style-css';
 const roots: HTMLElement[] = [];
 const counts = { created: 0, disposed: 0 };
 const observe = (prototype: any) =>
@@ -159,16 +176,6 @@ describe('portable Drawer structural parts', () => {
   });
 });
 
-import { createRuntimeSession } from '@proto.ui/runtime';
-import { CONTEXT_INSTANCE_TOKEN_CAP, CONTEXT_PARENT_CAP } from '@proto.ui/module-context';
-import {
-  ANATOMY_INSTANCE_TOKEN_CAP,
-  ANATOMY_PARENT_CAP,
-  ANATOMY_GET_PROTO_CAP,
-  ANATOMY_ROOT_TARGET_CAP,
-  ANATOMY_ORDER_OBSERVER_CAP,
-  type AnatomyPort,
-} from '@proto.ui/module-anatomy';
 it.each(['children-first', 'owner-first'] as const)(
   'host-neutral anatomy releases structural memberships with %s disposal',
   async (order) => {
@@ -263,9 +270,6 @@ it.each(['children-first', 'owner-first'] as const)(
   }
 );
 
-import { readFileSync } from 'node:fs';
-import { parse } from 'yaml';
-import { validateSpecEntity } from '@proto.ui/spec-schema';
 it('all slice definitions satisfy the current entity schema', () => {
   for (const path of [
     'contracts/C-DRAWER-STRUCTURE-0001',
@@ -281,10 +285,6 @@ it('all slice definitions satisfy the current entity schema', () => {
     ).not.toThrow();
 });
 
-import {
-  renderProtoStyleTokenCss,
-  renderProtoShadowStyleTokenCss,
-} from '../../../cli/src/services/proto-style-css';
 it('Footer source mt-auto is emitted as an equivalent supported auto margin', () => {
   const tokens = ['mt-[auto]', 'flex', 'flex-col', 'gap-2', 'p-4'];
   for (const render of [renderProtoStyleTokenCss, renderProtoShadowStyleTokenCss]) {

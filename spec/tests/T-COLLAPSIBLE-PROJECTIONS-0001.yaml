@@ -199,7 +199,7 @@ implementations:
     kind: workspace-check
     status: failing
     required: true
-    path: apps/www/src/content/docs/zh-cn/demo-collapsible-projections.browser.test.ts
+    path: apps/www/test/docs/demo-collapsible-projections.browser.test.ts
     consumesCases:
       - T-COLLAPSIBLE-PROJECTIONS-0001-CASE-BASE-INHERITANCE
       - T-COLLAPSIBLE-PROJECTIONS-0001-CASE-DIRECT-ENTRY

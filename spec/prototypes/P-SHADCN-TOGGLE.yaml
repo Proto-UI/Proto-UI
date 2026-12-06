@@ -107,7 +107,7 @@ sources:
   - path: packages/prototypes/shadcn/src/toggle/types.ts
   - path: packages/prototypes/shadcn/test/toggle.test.ts
   - path: packages/prototypes/shadcn/test/toggle-new-york.test.ts
-  - path: apps/www/src/content/docs/zh-cn/finf-shadcn-toggle.browser.test.ts
+  - path: apps/www/test/docs/finf-shadcn-toggle.browser.test.ts
   - path: https://github.com/shadcn-ui/ui/blob/02cad61166c4c20edbc8a3f71bd720eed4c1f49b/apps/v4/registry/new-york-v4/ui/toggle.tsx
     label: shadcn/ui v4 new-york Toggle pinned baseline
 dependsOn:

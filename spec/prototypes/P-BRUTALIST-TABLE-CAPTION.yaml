@@ -4,8 +4,8 @@ title: Brutalist Table Caption inherits Base Table Caption and adds family ink o
 status: draft
 since: 0.3.0-alpha.1
 lifecycleRationale:
-  zh-CN: 'Issue #1146 的 draft 实现方向。稳定准入需要独立审查及当前浏览器/native 与 GPUI 证据；synthetic DOM 通过不等于九维完成。'
-  en: 'Draft implementation direction for Issue #1146. Stable admission requires independent review and current browser/native and GPUI evidence; synthetic DOM success is not nine-dimension completion.'
+  zh-CN: 'Brutalist 投影的 draft 实现方向。稳定准入需要独立审查及浏览器/原生与 GPUI 证据；synthetic DOM 通过不代表完整跨端验收完成。'
+  en: 'Draft Brutalist projection direction. Stable admission requires independent review and native browser and GPUI evidence; synthetic DOM success does not establish full cross-host completion.'
 summary: Family-owned presentation consuming the Base Table Caption protocol while Table Structure keeps the ordered caption relationship.
 statement:
   zh-CN: 此 Proto UI 独立投影原样消费 Base Table Caption authoring entry，不安装第二个 caption 或语义 owner。

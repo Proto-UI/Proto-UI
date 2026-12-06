@@ -5,7 +5,7 @@ description: 'The current scope, expectations, and stage of Proto UI'
 
 # Current Status
 
-Proto UI remains in its **v0** stage, while the **0.3** release candidate is available. [Proto UI 0.3.0-rc.1](https://github.com/Proto-UI/Proto-UI/releases/tag/v0.3.0-rc.1) is the current ecosystem release candidate under npm `next`; when following this path, all public `@proto.ui/*` dependencies in one application must stay aligned at exactly `0.3.0-rc.1`. Use the [Quick Start](/en/start-here/quick-start/) for the stable release or the [0.3.0-rc.1 trial](/en/start-here/try-release-candidate/) for the prerelease.
+Proto UI remains in its **v0** stage, with **0.3.0** published as the current stable release. [Proto UI 0.3.0](https://github.com/Proto-UI/Proto-UI/releases/tag/v0.3.0) is available under npm `latest`; all public `@proto.ui/*` dependencies in one application must stay aligned at the exact same version. Follow the [Quick Start](/en/start-here/quick-start/) to get started.
 
 Stable npm availability and project maturity describe different boundaries. The `0.3.0-rc.1` package release is published on npm, while Proto UI is still a v0 protocol project: active, draft, deprecated, and removed spec entities remain the authority for individual semantic guarantees. Publishing a package in 0.3.0-rc.1 did not automatically promote every draft prototype or capability.
 

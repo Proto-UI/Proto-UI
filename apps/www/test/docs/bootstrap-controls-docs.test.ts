@@ -1,0 +1,107 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import {
+  assertDemoSpec,
+  collectPrototypeIds,
+  type DemoChild,
+} from '../../src/components/PrototypePreviewer/demo-types';
+import { loadDemo } from '../../src/components/PrototypePreviewer/demo-modules';
+import { createProjectionComposition } from '../../src/components/PrototypePreviewer/projection-composition';
+import { resolveProjectionRecipe } from '../../src/components/PrototypePreviewer/projection-families';
+
+const family = 'duostrap';
+const cases = {
+  button: ['button'],
+  checkbox: ['checkbox-root', 'checkbox-indicator'],
+  switch: ['switch-root', 'switch-thumb'],
+  toggle: ['toggle'],
+  input: ['input-root'],
+  textarea: ['textarea-root'],
+  separator: ['separator-root'],
+} as const;
+
+const read = (path: string) => readFileSync(resolve(process.cwd(), path), 'utf8');
+
+function walk(node: DemoChild, visit: (node: Exclude<DemoChild, string>) => void): void {
+  if (typeof node === 'string') return;
+  visit(node);
+  if (node.kind !== 'text') for (const child of node.children ?? []) walk(child, visit);
+}
+
+describe('Duostrap partial-family public recipes', () => {
+  for (const [kind, parts] of Object.entries(cases)) {
+    it(`${kind} resolves only its real family parts in each toolbar-free Web composition`, async () => {
+      const recipe = resolveProjectionRecipe(`demo-${family}-${kind}`);
+      expect(recipe).toEqual({ projectionFamilyId: family, familyId: kind });
+      const demo = await loadDemo(`demo-${family}-${kind}`);
+      assertDemoSpec(demo);
+      const expected = parts.map((part) => `${family}-${part}`);
+      const ids = new Set<string>();
+      collectPrototypeIds(demo.root, ids);
+      expect([...ids].sort()).toEqual(expected.sort());
+
+      for (const runtimeId of ['wc', 'react', 'vue', 'vue2'] as const) {
+        const composition = createProjectionComposition({
+          ownerId: `test-${kind}-${runtimeId}`,
+          runtimeId,
+          projectionFamilyId: family,
+          generation: 1,
+          componentId: recipe.familyId,
+          childDemo: demo,
+          controlIds: [],
+          controls: {
+            runtime: { label: 'Runtime', options: [], onValueChange() {} },
+            family: { label: 'Family', options: [], onValueChange() {} },
+            component: { label: 'Component', options: [], onValueChange() {} },
+          },
+        });
+        const mountedIds = new Set<string>();
+        collectPrototypeIds(composition.demo.root, mountedIds);
+        expect([...mountedIds].sort()).toEqual(expected.sort());
+        expect([...mountedIds].some((id) => id.includes('select'))).toBe(false);
+      }
+    });
+
+    it(`${kind} has bilingual global-runtime pages and a sidebar entry`, () => {
+      for (const locale of ['en', 'zh-cn']) {
+        const page = read(`apps/www/src/content/docs/${locale}/ui-libraries/${family}/${kind}.mdx`);
+        expect(page).toContain(`demoId="demo-${family}-${kind}"`);
+        expect(page).toContain("runtimes={['wc', 'react', 'vue', 'vue2']}");
+        // The actual family Select now supplies the common toolbar. Absence
+        // of an override uses PrototypePreviewer's normal enabled default.
+        expect(page).not.toContain('toolbar={false}');
+        expect(page).not.toContain('data-adapter-panel');
+      }
+      expect(read('apps/www/astro.config.mjs')).toContain(`slug: 'ui-libraries/${family}/${kind}'`);
+    });
+  }
+
+  it('gives every text editor an accessible name, without children or a second value owner', async () => {
+    for (const kind of ['input', 'textarea']) {
+      const demo = await loadDemo(`demo-${family}-${kind}`);
+      expect(demo.setup).toBeUndefined();
+      let count = 0;
+      walk(demo.root, (node) => {
+        if (node.kind !== 'proto') return;
+        count++;
+        expect(node.children).toBeUndefined();
+        expect(node.props?.ariaLabel).toBeTruthy();
+        expect(node.props?.value).toBeUndefined();
+        if (kind === 'input') expect(node.props?.defaultValue).toBeTypeOf('string');
+        else {
+          expect(node.props?.defaultValue).toBeUndefined();
+          expect(node.props?.placeholder).toBe('Type your message here.');
+        }
+      });
+      expect(count).toBe(kind === 'input' ? 3 : 1);
+    }
+  });
+
+  it('registers Duostrap and checkbox in the sidebar', () => {
+    const sidebar = read('apps/www/astro.config.mjs');
+    expect(sidebar).toContain("label: 'Duostrap'");
+    expect(sidebar).toContain("en: 'WIP / Experimental'");
+    expect(sidebar).toContain(`slug: 'ui-libraries/${family}/checkbox'`);
+  });
+});

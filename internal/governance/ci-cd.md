@@ -198,9 +198,8 @@ These tiers do not control the real npm publish set. Global exact-version govern
 - `pnpm build:packages`
 - `pnpm check:package-manifests`
 - `pnpm check:package-budgets`
-- `pnpm check:package-budgets:strict`
 - `pnpm analysis:monorepo --benchmark --out <path>`
 
 There is no package-local real-publish shortcut. Package-local fixes enter the next global release train.
 
-`check:package-budgets` and `check:package-budgets:strict` enforce the whole-entry ceilings. Scheduled and explicitly dispatched candidate cycles retain the strict JSON report, including failed comparisons, source/tree identity, measured input fingerprints and toolchain. The earlier advisory scope remains available only through `check:package-budgets:development` for explicitly opted-in Finf development; it cannot establish candidate acceptance. See the [restoration and historical scope](finf-package-budgets.md).
+`check:package-budgets` enforces the whole-entry ceilings. Scheduled and explicitly dispatched candidate cycles retain the strict JSON report, including failed comparisons, source/tree identity, measured input fingerprints and toolchain. The earlier advisory scope remains available only through `check:package-budgets:development` for explicitly opted-in Finf development; it cannot establish candidate acceptance. See the [restoration and historical scope](finf-package-budgets.md).

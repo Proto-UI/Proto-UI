@@ -54,8 +54,8 @@ const zh = Astro.url.pathname.startsWith('/zh-cn/');
     <p>
       {
         zh
-          ? '混合列包含 Light Input/Tabs Root/List/Trigger 与 split Textarea/Content。原生 editor 本身是 part="control surface"，没有额外视觉 div；Base 原生外观刻意保留。仅使用正式 CLI companion，撤销网站 reset，不补算尺寸。跨 Shadow 的外部 labelledBy/describedBy IDREF、Form、auto-resize、Image View 及 Dialog #645 不属于本次验收保证。'
-          : 'Mixed combines Light Input/Tabs Root/List/Trigger with split Textarea/Content. The editor itself is part="control surface", without a visual div; Base keeps native appearance. Uses the real CLI companion and withdraws site reset without sizing patches. External cross-Shadow labelledBy/describedBy IDREFs, Form, auto-resize, Image View and Dialog #645 are outside this acceptance guarantee.'
+          ? '混合列包含 Light Input/Tabs Root/List/Trigger 与 split Textarea/Content。原生 editor 本身是 part="control surface"，没有额外视觉 div；Base 原生外观刻意保留。仅使用正式 CLI companion，撤销网站 reset，不补算尺寸。跨 Shadow 的外部 labelledBy/describedBy IDREF、Form、auto-resize、Image View 与嵌套 Dialog 不在当前演示范围。'
+          : 'Mixed combines Light Input/Tabs Root/List/Trigger with split Textarea/Content. The editor itself is part="control surface", without a visual div; Base keeps native appearance. Uses the real CLI companion and withdraws site reset without sizing patches. External cross-Shadow labelledBy/describedBy IDREFs, Form, auto-resize, Image View, and nested Dialogs are outside this fixture.'
       }
     </p>
   </details>

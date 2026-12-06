@@ -1,13 +1,12 @@
 import path from 'node:path';
-import { COMPILER_STATUS } from './index.ts';
-import { analyzeProtoProgram, createProtoProgram } from './frontend/index.ts';
+import { analyzeProtoProgram, createProtoProgram, PROTO_TARGETS } from './frontend/index.ts';
 
 const usage = `Usage: proto-compiler lint <source.proto.ts...> [--target TARGET] [--project tsconfig.json] [--json]
 
 Analyze source without executing author modules or generating an artifact.
 Entries use their nearest tsconfig.json. For entries from different projects, select
 one common --project path relative to the working directory.
-Targets: ${Object.keys(COMPILER_STATUS.targets).join(', ')}
+Targets: ${PROTO_TARGETS.join(', ')}
 Exit status: 0 = complete requested analysis; 1 = invalid source;
              2 = incomplete analysis or unavailable requested target; 64 = invalid invocation.
 `;
@@ -28,7 +27,7 @@ function parseArguments(args) {
     } else result.rootNames.push(path.resolve(arg));
   }
   if (result.rootNames.length === 0) throw new Error('At least one source entry is required.');
-  if (result.target !== undefined && !Object.hasOwn(COMPILER_STATUS.targets, result.target)) {
+  if (result.target !== undefined && !PROTO_TARGETS.includes(result.target)) {
     throw new Error(`Unknown target: ${result.target}`);
   }
   return result;

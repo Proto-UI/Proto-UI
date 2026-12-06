@@ -3,7 +3,7 @@ type: contract
 title: Portable exclusive window materializer ownership
 status: draft
 since: 0.3.0-alpha.2
-lifecycleRationale: Sprint 2 requires a portable window owner rather than an implicitly exclusive Web helper. The lease is host-independent; independent target and assistive-technology admission remains open.
+lifecycleRationale: Defines a portable window owner rather than an implicitly exclusive Web helper. The lease is host-independent; independent target and assistive-technology admission remains open.
 summary: A logical window collection grants at most one physical materializer lease; retiring it invalidates stale requests and releases its physical resources before a replacement is accepted.
 criteria:
   - id: C-WINDOW-MATERIALIZER-OWNER-0001-EXCLUSIVE

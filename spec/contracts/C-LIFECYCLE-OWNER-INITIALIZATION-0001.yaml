@@ -4,8 +4,8 @@ title: Cross-owner initialization transfers bounded data without transferring ex
 status: draft
 since: 0.3.0-alpha.2
 lifecycleRationale:
-  en: Sprint 5 selects fresh browser ownership and explicit data initialization, while retaining active same-owner L1 semantics. Independent definition and real browser conformance remain outstanding; arbitrary runtime-state migration and public SSR admission are not established by this draft.
-  zh-CN: Sprint 5 选择全新的浏览器 owner 与显式数据初始化，并保留 active 的同 owner L1 语义。独立定义评审与真实浏览器一致性尚待完成；本草案不建立任意 runtime state 迁移或公开 SSR 准入。
+  en: Defines fresh browser ownership and explicit data initialization while retaining active same-owner L1 semantics. Independent review and real browser conformance remain outstanding; arbitrary runtime-state migration and public SSR admission are not established by this draft.
+  zh-CN: 定义全新的浏览器 owner 与显式数据初始化，并保留 active 的同 owner L1 语义。独立定义评审与真实浏览器一致性尚待完成；本草案不建立任意 runtime state 迁移或公开 SSR 准入。
 summary: Reusing HTML is a view operation; a new logical owner runs its own setup/created and accepts only validated, source-bound initial data.
 statement:
   en: >-

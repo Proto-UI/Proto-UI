@@ -347,7 +347,7 @@ const staticUtilities: Record<string, string[]> = {
   'border-[#e5e5e5]': ['border-color: #e5e5e5;'],
   'text-[1.3125rem]': ['font-size: 1.3125rem;'],
   'shadow-inner': ['--pui-shadow: inset 0 2px 4px 0 rgb(0 0 0 / 0.05);', ...composedShadow()],
-  // Bounded vocabulary authored by the source-first Finf component families.
+  // Bounded layout and spacing utilities used by prototype families.
   '-translate-x-1': ['--pui-translate-x: -0.25rem;', transformValue()],
   '-translate-y-1': ['--pui-translate-y: -0.25rem;', transformValue()],
   'box-border': ['box-sizing: border-box;'],

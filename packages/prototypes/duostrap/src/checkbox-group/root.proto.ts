@@ -5,11 +5,11 @@ import type {
 import { definePrototype, tw } from '@proto.ui/core';
 import { asCheckboxGroupRoot } from '@proto.ui/prototypes-base/checkbox-group';
 
-type BootstrapCheckboxGroupRootProps = CheckboxGroupRootProps & {
+type DuostrapCheckboxGroupRootProps = CheckboxGroupRootProps & {
   orientation?: 'vertical' | 'horizontal';
 };
 
-export default definePrototype<BootstrapCheckboxGroupRootProps, CheckboxGroupRootExposes>({
+export default definePrototype<DuostrapCheckboxGroupRootProps, CheckboxGroupRootExposes>({
   name: 'duostrap-checkbox-group-root',
   setup(def) {
     const inherited = asCheckboxGroupRoot();

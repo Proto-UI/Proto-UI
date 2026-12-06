@@ -2,10 +2,10 @@ import type { InputOtpSlotExposes } from '@proto.ui/prototypes-base/input-otp';
 import { definePrototype, tw, type RunHandle } from '@proto.ui/core';
 import { FIELD_CONTEXT } from '@proto.ui/prototypes-base/field';
 import { asInputOtpSlot, INPUT_OTP_CONTEXT } from '@proto.ui/prototypes-base/input-otp';
-import { bootstrapLightControlInvalidPaint } from '../input/visual';
-import { BOOTSTRAP_INPUT_OTP_VISUAL, type BootstrapInputOtpSlotProps } from './visual';
+import { duostrapLightControlInvalidPaint } from '../input/visual';
+import { DUOSTRAP_INPUT_OTP_VISUAL, type DuostrapInputOtpSlotProps } from './visual';
 
-export default definePrototype<BootstrapInputOtpSlotProps, InputOtpSlotExposes>({
+export default definePrototype<DuostrapInputOtpSlotProps, InputOtpSlotExposes>({
   name: 'duostrap-input-otp-slot',
   modules: asInputOtpSlot.modules,
   setup(def) {
@@ -14,22 +14,19 @@ export default definePrototype<BootstrapInputOtpSlotProps, InputOtpSlotExposes>(
       invalid: { type: 'boolean', empty: 'fallback' },
     });
     def.props.setDefaults({ invalid: false });
-    const invalid = def.state.bool('bootstrapOtpSlotInvalid', false);
-    const disabled = def.state.bool('bootstrapOtpSlotDisabled', false);
-    const syncVisual = (run: RunHandle<BootstrapInputOtpSlotProps>) => {
-      const visual = run.context.tryRead(BOOTSTRAP_INPUT_OTP_VISUAL);
+    const invalid = def.state.bool('duostrapOtpSlotInvalid', false);
+    const disabled = def.state.bool('duostrapOtpSlotDisabled', false);
+    const syncVisual = (run: RunHandle<DuostrapInputOtpSlotProps>) => {
+      const visual = run.context.tryRead(DUOSTRAP_INPUT_OTP_VISUAL);
       const otp = run.context.read(INPUT_OTP_CONTEXT);
       const field = run.context.tryRead(FIELD_CONTEXT);
       invalid.set(
         Boolean(run.props.get().invalid || visual?.invalid || field?.invalid),
-        'reason: Bootstrap OTP slot invalid'
+        'reason: Duostrap OTP slot invalid'
       );
-      disabled.set(
-        Boolean(otp.disabled || visual?.disabled),
-        'reason: Bootstrap OTP slot disabled'
-      );
+      disabled.set(Boolean(otp.disabled || visual?.disabled), 'reason: Duostrap OTP slot disabled');
     };
-    def.context.trySubscribe(BOOTSTRAP_INPUT_OTP_VISUAL, syncVisual);
+    def.context.trySubscribe(DUOSTRAP_INPUT_OTP_VISUAL, syncVisual);
     def.context.subscribe(INPUT_OTP_CONTEXT, syncVisual);
     def.context.trySubscribe(FIELD_CONTEXT, syncVisual);
     def.props.watch(['invalid'], syncVisual);
@@ -54,7 +51,7 @@ export default definePrototype<BootstrapInputOtpSlotProps, InputOtpSlotExposes>(
     def.rule({
       when: (w) =>
         w.all(w.state(invalid).eq(true), w.state(inherited.stateHandles!.active).eq(false)),
-      intent: (i) => i.feedback.style.use(tw(bootstrapLightControlInvalidPaint)),
+      intent: (i) => i.feedback.style.use(tw(duostrapLightControlInvalidPaint)),
     });
     def.rule({
       when: (w) =>
@@ -62,7 +59,7 @@ export default definePrototype<BootstrapInputOtpSlotProps, InputOtpSlotExposes>(
       intent: (i) =>
         i.feedback.style.use(
           tw(
-            `${bootstrapLightControlInvalidPaint} shadow-[inset_0_1px_1px_rgb(0_0_0/7.5%),0_0_6px_#d59392]`
+            `${duostrapLightControlInvalidPaint} shadow-[inset_0_1px_1px_rgb(0_0_0/7.5%),0_0_6px_#d59392]`
           )
         ),
     });

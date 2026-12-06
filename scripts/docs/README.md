@@ -60,16 +60,6 @@ corepack pnpm@10.32.1 exec vitest run apps/www/test/release-docs-reading.browser
 
 Its 24 separately terminal cases cover both locales, 320/390/1280 CSS-pixel viewport profiles, no-JavaScript source and command reading, the four declared Preview/Usage hosts, a separately labelled 200% CSS-text scenario, keyboard expansion, actual document navigation and an explicit Astro owner lifecycle probe. The suite retains JSON, source hashes and screenshots on success and failure. It uses the shared source server and keeps Chromium's sandbox enabled. Supply `CHROME_PATH` when the standard browser path is unavailable; environment launch failures remain failures. Captures still need visual review. This bounded regression does not complete the historical route matrices or replace installed consumer and real assistive-technology results.
 
-### Sprint 3 local consumer runner
-
-`scripts/test/sprint3-consumer-evidence.mjs` runs component fixtures, generated/runtime Transition, four native Focus suites, reading, public Tooltip, Button, Select, Spinner and Scroll Area against a locally built production website served over loopback.
-
-The runner first executes independent fixtures, then builds the production website once and serves those emitted files from its own loopback listener. A file failure does not prevent later independent files from running.
-
-Finalization compares current captures, Vitest reports, logs and source receipts with the immutable hashes recorded at execution. Changed/missing artifacts, symlinks and read/write failures turn the saved outcome into a failure while preserving the original execution status and all readable observations. Output-directory validation resolves existing symlink ancestors before creating new directories; an external alias cannot write into an ignored source-checkout directory.
-
-For a local reproduction on a sandbox-capable Linux browser host, install the declared dependencies, set `CHROME_PATH`, bind `CANDIDATE_SHA` to the clean checkout and set `SPRINT3_EVIDENCE_DIR` to a fresh directory outside the repository. Run `node scripts/test/sprint3-consumer-evidence.mjs init`, then `run`, and finally `finalize` even when `run` fails. Each attempt needs a new directory; an old failed receipt is never overwritten. A green bounded dispatch still does not establish installed Shenko/OpenGreendam/Verdant application acceptance, historical Camoufox results, physical-device/OS assistive-technology acceptance, non-Web completion, or the full release cycle.
-
 ## Internal documentation hygiene and readability checks
 
 Run the deterministic, offline internal-docs gate from the repository root:

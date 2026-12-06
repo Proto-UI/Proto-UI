@@ -43,7 +43,7 @@ implementations:
   - id: drawer-auto-demo-preflight
     kind: runtime-test
     status: passing
-    path: apps/www/src/content/docs/drawer-auto-demo.test.ts
+    path: apps/www/test/docs/drawer-auto-demo.test.ts
     required: true
     consumesCases: [T-DRAWER-AUTO-CONSUMER-0001-CASE-DEMO]
 verifies:

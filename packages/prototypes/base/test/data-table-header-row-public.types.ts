@@ -1,6 +1,11 @@
 // Compile-only public consumer assertions; never executed.
 import type { ProtoAdapterProps, ProtoAdapterExposes } from '@proto.ui/adapter-base';
 import type { ButtonExposes } from '../src/button';
+import * as base from '../../base/src/data-table';
+import * as shadcn from '../../shadcn/src/data-table';
+import * as brutalist from '../../brutalist/src/data-table';
+import * as duostrap from '../../duostrap/src/data-table';
+import * as liquidglass from '../../liquid-glass/src/data-table';
 type Assert<T extends true> = T;
 type IsAny<T> = 0 extends 1 & T ? true : false;
 type ExactEmpty<T> =
@@ -11,7 +16,6 @@ type ExactEmpty<T> =
         ? true
         : false
       : false;
-import * as base from '../../base/src/data-table';
 type baseProps = ProtoAdapterProps<typeof base.dataTableHeaderRow>;
 type baseExposes = ProtoAdapterExposes<typeof base.dataTableHeaderRow>;
 type baseExactProps = Assert<ExactEmpty<baseProps>>;
@@ -24,7 +28,6 @@ const baseIndex: baseProps = { index: 0 };
 declare const baseExposed: baseExposes;
 // @ts-expect-error An empty exposes surface cannot be used as an interactive state.
 baseExposed.selected.get();
-import * as shadcn from '../../shadcn/src/data-table';
 type shadcnProps = ProtoAdapterProps<typeof shadcn.dataTableHeaderRow>;
 type shadcnExposes = ProtoAdapterExposes<typeof shadcn.dataTableHeaderRow>;
 type shadcnExactProps = Assert<ExactEmpty<shadcnProps>>;
@@ -37,7 +40,6 @@ const shadcnIndex: shadcnProps = { index: 0 };
 declare const shadcnExposed: shadcnExposes;
 // @ts-expect-error An empty exposes surface cannot be used as an interactive state.
 shadcnExposed.selected.get();
-import * as brutalist from '../../brutalist/src/data-table';
 type brutalistProps = ProtoAdapterProps<typeof brutalist.dataTableHeaderRow>;
 type brutalistExposes = ProtoAdapterExposes<typeof brutalist.dataTableHeaderRow>;
 type brutalistExactProps = Assert<ExactEmpty<brutalistProps>>;
@@ -50,7 +52,6 @@ const brutalistIndex: brutalistProps = { index: 0 };
 declare const brutalistExposed: brutalistExposes;
 // @ts-expect-error An empty exposes surface cannot be used as an interactive state.
 brutalistExposed.selected.get();
-import * as duostrap from '../../duostrap/src/data-table';
 type duostrapProps = ProtoAdapterProps<typeof duostrap.dataTableHeaderRow>;
 type duostrapExposes = ProtoAdapterExposes<typeof duostrap.dataTableHeaderRow>;
 type duostrapExactProps = Assert<ExactEmpty<duostrapProps>>;
@@ -63,7 +64,6 @@ const duostrapIndex: duostrapProps = { index: 0 };
 declare const duostrapExposed: duostrapExposes;
 // @ts-expect-error An empty exposes surface cannot be used as an interactive state.
 duostrapExposed.selected.get();
-import * as liquidglass from '../../liquid-glass/src/data-table';
 type liquidglassProps = ProtoAdapterProps<typeof liquidglass.dataTableHeaderRow>;
 type liquidglassExposes = ProtoAdapterExposes<typeof liquidglass.dataTableHeaderRow>;
 type liquidglassExactProps = Assert<ExactEmpty<liquidglassProps>>;

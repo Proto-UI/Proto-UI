@@ -102,7 +102,7 @@ implementations:
   - id: www-select-first-paint-browser
     kind: runtime-test
     status: passing
-    path: apps/www/src/content/docs/zh-cn/demo-select-first-paint.browser.test.ts
+    path: apps/www/test/docs/demo-select-first-paint.browser.test.ts
     required: true
     consumesCases:
       - T-HOST-VIEW-ATTACHMENT-0001-CASE-ATTRIBUTE-IDENTITY
@@ -133,7 +133,7 @@ sources:
   - path: packages/adapters/vue/test/previewer-dialog.demo.test.ts
   - path: packages/adapters/vue2/test/previewer-dialog.demo.test.ts
   - path: packages/web-conformance/test/shadcn-select-controlled-value.journey.test.ts
-  - path: apps/www/src/content/docs/zh-cn/demo-select-first-paint.browser.test.ts
+  - path: apps/www/test/docs/demo-select-first-paint.browser.test.ts
 revisions:
   - version: 0.3.0-alpha.0
     change: strengthened

@@ -150,7 +150,10 @@ test('an unconnected root button is dead and a nested button is a compiler gap',
     { kind: 'unconnectable-control', severity: 'info' },
   ]);
   assert.equal(verification.rejected, true);
-  assert.match(verification.findings[1].message, /producer\/component\.ts/);
+  assert.match(
+    verification.findings[1].message,
+    /press\.commit currently attaches only to a root button/
+  );
   assert.match(verification.findings[1].message, /ChildView/);
 });
 

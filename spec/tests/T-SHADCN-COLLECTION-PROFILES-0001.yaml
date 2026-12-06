@@ -20,7 +20,7 @@ implementations:
   - id: shadcn-collection-profiles-r91
     kind: module-test
     status: planned
-    path: packages/prototypes/shadcn/test/collection-profiles-r91.test.ts
+    path: packages/prototypes/shadcn/test/collection-profiles.test.ts
     required: true
     consumesCases:
       - T-SHADCN-COLLECTION-PROFILES-0001-CASE-PROFILES
@@ -33,4 +33,4 @@ implementations:
       - P-SHADCN-TOOLBAR
       - P-SHADCN-TREE
     notes:
-      - Authored for this projection slice; not yet executed. Parent runs after shared integration.
+      - Authored for this projection slice; not yet executed.

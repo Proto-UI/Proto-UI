@@ -1,36 +1,30 @@
 ---
 title: 'Deliver a change'
-description: 'Take one governed slice through implementation, evidence, review, deployment, and release.'
+description: 'Take a focused change through implementation, verification, review, and release.'
 ---
-
-Fast delivery means each piece of trustworthy evidence immediately unlocks the next automated step.
 
 ## Before editing
 
-Start from current `main` on a short-lived branch. Trace the applicable spec lifecycle, criteria, relations, implementation, tests, generated projections, package surfaces, and public docs.
+Start from current `main` on a short-lived branch. Check the applicable spec entities, implementation, tests, exports, CLI surfaces, and public docs.
 
-If the work reveals a new semantic identity, owner, public API, compatibility decision, Host Capability, dependency, or lifecycle change, make that scope explicit, keep unsettled guarantees draft, and continue with the bounded implementation and evidence that remain reversible. Escalate only when the repository has no direction for a materially incompatible product choice; ask for that smallest missing choice while the rest of the work continues.
+If the work introduces a new semantic identity, public API, Host Capability, or lifecycle change, keep unsettled guarantees in `draft` and note any unresolved product choice before making irreversible changes.
 
-## Build one coherent slice
+## Build one coherent change
 
-Add focused evidence at the owning layer. Implement the smallest complete behavior. Keep affected spec entities, tests, generated views, exports, CLI surfaces, demos, and public pages together when they express the same change.
+Add focused tests at the owning layer and implement the smallest complete behavior. Keep affected spec entities, tests, exports, demos, and public pages in sync within the same PR.
 
-Run the focused check first. Expand to graph, type, docs, package, consumer, or release checks according to the surfaces reached. Record exact commands and say what did not run.
+Run focused local checks first, then expand to type, docs, package, or conformance checks proportional to the touched surfaces. Record the exact commands you ran in the PR description.
 
-Use `git commit --signoff`. The pull request must disclose third-party sources and material AI assistance, state what was already decided, explain exclusions, and link the applicable entities and evidence.
+Use `git commit -s` (DCO). External PRs must disclose third-party sources and material AI assistance, explain what changed and why, and link relevant issues or spec entities.
 
 ## Acceptance and regression
 
-Machine checks show that deterministic evidence passed. Independent review decides whether the change matches its governed boundary. Preview deployment exposes one delivered revision for inspection. These are complementary forms of evidence, and each feeds the next transition without adding a blanket approval pause.
+Automated checks verify deterministic behavior, types, and build outputs. Review checks scope, semantics, and architectural boundaries. A regression fix should begin with a failing test that reproduces the behavior under the governing contract.
 
-A regression fix begins with behavior that fails for the governed reason. If expected behavior is unclear, the work is a semantic question rather than a bug fix.
-
-A new push triggers live reconciliation and a fresh exact-head review. Under the current user's explicit authorization, an independent Agent may recheck, submit finding-backed `REQUEST_CHANGES`, approve an eligible clean exact head, and pass an independently approved head to `pui-integrate`. The scheduled review and merge scopes are `pending-runtime-identity` and read-only until broker-verified workload identity is bound; only then can they perform the same writes. The merge command binds the reviewed SHA and proceeds only after trusted checks pass, active change requests are cleared, review threads are resolved, live permission is confirmed, and repository rules report a clean mergeable state.
+Internal same-repository PRs merge linearly once focused local checks, PR CI, and DCO pass. External/fork PRs require independent approval before merge.
 
 ## Release
 
-Release preparation creates reviewable repository state. Publication is a separate, attended operation from governed `main`. A later evidence change verifies registry, tag, GitHub Release, assets, snapshot digests, workflow head, and deployments.
-
-Agents may prepare, validate, review, and integrate release-candidate repository changes through the same evidence-bound transitions, whether directed by a current user or—once the `pending-runtime-identity` scheduled scopes leave their read-only observation boundary under broker-verified workload identity—operating under an activated standing authorization. Publication, tag creation, stable-lifecycle activation, and partial-release recovery remain attended because they are privileged or difficult to reverse; require current human authorization at that final delivery boundary.
+Release preparation creates reviewable repository state (manifests, BOM, release notes, and rehearsal verification). Publication, tag creation, and stable lifecycle activation are attended maintainer operations performed from `main`.
 
 Exact commands and contribution requirements live in [CONTRIBUTING.md](https://github.com/Proto-UI/Proto-UI/blob/main/CONTRIBUTING.md).

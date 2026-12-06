@@ -1,4 +1,3 @@
-// packages/core/test/contracts/template.normalize.v0.contract.test.ts
 import { describe, it, expect } from 'vitest';
 import { NORMALIZE_V0_CASES } from '../cases/normalize.v0.cases';
 

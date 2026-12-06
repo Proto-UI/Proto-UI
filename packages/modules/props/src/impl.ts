@@ -1,4 +1,3 @@
-// packages/modules/props/src/impl.ts
 import type {
   PropsDefaults,
   PropsSnapshot,
@@ -19,18 +18,7 @@ import type {
   PropsKernelDiag,
 } from './types';
 import { RAW_PROPS_SOURCE_CAP } from './caps';
-import { PropsKernel, type PropsChangeReport } from './kernel/kernel';
-function objectIs(a: any, b: any) {
-  return Object.is(a, b);
-}
-
-function diffKeys(prev: Record<string, any>, next: Record<string, any>, keys: string[]) {
-  const changed: string[] = [];
-  for (const k of keys) {
-    if (!objectIs((prev as any)[k], (next as any)[k])) changed.push(k);
-  }
-  return changed;
-}
+import { diffKeys, PropsKernel, type PropsChangeReport } from './kernel/kernel';
 
 /**
  * Props module impl:
@@ -84,9 +72,7 @@ export class PropsModuleImpl<P extends PropsBaseType> extends ModuleBase {
     this.prototypeName = prototypeName;
   }
 
-  // -------------------------
   // setup-only API (guarded)
-  // -------------------------
 
   define(decl: Partial<PropsSpecMap<P>>): void {
     this.guardSetupOnly('def.props.define');
@@ -162,9 +148,7 @@ export class PropsModuleImpl<P extends PropsBaseType> extends ModuleBase {
     };
   }
 
-  // -------------------------
   // runtime read API
-  // -------------------------
 
   get(): PropsSnapshot<P> {
     return this.kernel.get();
@@ -178,9 +162,7 @@ export class PropsModuleImpl<P extends PropsBaseType> extends ModuleBase {
     return this.kernel.isProvided(key);
   }
 
-  // -------------------------
   // internal sync point (NO run)
-  // -------------------------
 
   syncFromHost(): void {
     this.ensureRawPropsSubscription();
@@ -331,9 +313,7 @@ export class PropsModuleImpl<P extends PropsBaseType> extends ModuleBase {
     return [...base, ...this.implDiags];
   }
 
-  // -------------------------
   // caps + lifecycle wiring
-  // -------------------------
 
   override onProtoPhase(phase: ProtoPhase): void {
     super.onProtoPhase(phase);
@@ -364,9 +344,7 @@ export class PropsModuleImpl<P extends PropsBaseType> extends ModuleBase {
     }
   }
 
-  // -------------------------
   // internal helpers
-  // -------------------------
 
   private guardSetupOnly(op: string) {
     if (this.protoPhase !== 'setup') {

@@ -1,5 +1,3 @@
-// packages/modules/expose/src/error.ts
-
 export class ExposeError extends Error {
   readonly code: string;
   readonly detail?: any;

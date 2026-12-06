@@ -8,7 +8,7 @@ import {
 } from './fixtures/search-menu-browser';
 import type { Browser, Locator, Page } from 'playwright-core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { launchBrowser } from '../../../apps/www/src/content/docs/zh-cn/browser-harness';
+import { launchBrowser } from '../../../apps/www/test/helpers/browser-harness';
 import { renderProtoStyleTokenCss } from '../../cli/src/services/proto-style-css';
 
 type Family = 'base' | 'shadcn' | 'brutalist';

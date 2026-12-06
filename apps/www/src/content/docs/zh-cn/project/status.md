@@ -5,7 +5,7 @@ description: 'Proto UI 当前阶段的能力边界、适用范围与预期管理
 
 # 当前状态
 
-Proto UI 仍处于 **v0** 阶段，当前正在推进 **0.3** release line。[Proto UI 0.3.0-rc.1](https://github.com/Proto-UI/Proto-UI/releases/tag/v0.3.0-rc.1) 是当前通过 npm `next` 提供的生态候选发行；沿此路径使用时，同一应用内的全部公开 `@proto.ui/*` dependency 必须精确对齐到 `0.3.0-rc.1`。请按[快速开始](/zh-cn/start-here/quick-start/)安装稳定版，或按 [0.3.0-rc.1 试用指南](/zh-cn/start-here/try-release-candidate/)体验候选版。
+Proto UI 仍处于 **v0** 阶段，当前稳定版为 **0.3.0**。[Proto UI 0.3.0](https://github.com/Proto-UI/Proto-UI/releases/tag/v0.3.0) 已通过 npm `latest` 发布；同一应用内的全部公开 `@proto.ui/*` dependency 必须精确对齐到同一版本。请按[快速开始](/zh-cn/start-here/quick-start/)安装使用。
 
 npm 稳定版可用性与项目成熟度描述的是不同边界。`0.3.0-rc.1` package 已面向 0.3 线提供，但 Proto UI 仍是 v0 协议项目；单项语义保证仍以 spec entity 的 active、draft、deprecated 或 removed 生命周期状态为准。一个 package 随 0.3.0-rc.1 发布，不会让其中全部 draft prototype 或 capability 自动转为 active。
 

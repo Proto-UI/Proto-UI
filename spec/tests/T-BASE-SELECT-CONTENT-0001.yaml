@@ -181,7 +181,7 @@ revisions:
     summary: Add mode-specific host focus scroll policy regression evidence for popper selected entry, reopen and typeahead without altering item-aligned positioning.
   - version: 0.3.0-alpha.1
     change: extended
-    summary: Map the current-user uniform sibling-size direction to multi-row binding and named-failure boundaries; require fresh execution and keep native geometry evidence separate.
+    summary: Mapped uniform sibling-size behavior to multi-row binding and named-failure boundaries; native geometry evidence remains separate.
   - version: 0.3.0-alpha.1
     change: removed
     summary: Removed the real-Content popper size gate case together with the retired match-trigger size policy; popper composition now completes on current semantics alone.

@@ -20,7 +20,6 @@ export const CONSUMER_MATRICES = Object.freeze([
       'infrastructure-exempt',
     ]),
     targetClassOrder: null,
-    hasSourceBindings: true,
     wrapIdBackticks: true,
     wrapStateBackticks: true,
     wrapTargetClassBackticks: true,
@@ -46,7 +45,6 @@ export const CONSUMER_MATRICES = Object.freeze([
       'native/static',
       'infrastructure-exempt',
     ]),
-    hasSourceBindings: false,
     wrapIdBackticks: false,
     wrapStateBackticks: false,
     wrapTargetClassBackticks: false,
@@ -168,39 +166,7 @@ export function extractConsumerMatrixFromMarkdown(markdown, spec) {
     afterTotalsStart = targetClassTotalsTable.end;
   }
 
-  let sourceBindings = null;
-  let beforeSourceBindings = null;
-  let afterSourceBindings = null;
-  let trailing = null;
-
-  if (spec.hasSourceBindings) {
-    const bindingsTable = findTableBlock(
-      lines,
-      afterTotalsStart,
-      (cells) =>
-        cells.length === 3 &&
-        cells[0] === 'Interactive or integration source' &&
-        cells[1] === 'Owning matrix row' &&
-        cells[2] === 'Source SHA-256'
-    );
-    if (!bindingsTable) {
-      throw new Error(`Could not locate Source-scan bindings table in ${spec.markdownPath}`);
-    }
-    beforeSourceBindings = lines.slice(afterTotalsStart, bindingsTable.start).join('\n');
-    sourceBindings = [];
-    for (let i = bindingsTable.start + 1; i < bindingsTable.end; i += 1) {
-      const cells = parseMarkdownRow(lines[i]);
-      if (!cells || isSeparatorCells(cells)) continue;
-      sourceBindings.push({
-        source: stripInlineCode(cells[0]),
-        owningMatrixRow: cells[1],
-        sourceSha256: stripInlineCode(cells[2]),
-      });
-    }
-    afterSourceBindings = lines.slice(bindingsTable.end).join('\n');
-  } else {
-    trailing = lines.slice(afterTotalsStart).join('\n');
-  }
+  const trailing = lines.slice(afterTotalsStart).join('\n');
 
   return {
     schemaVersion: 1,
@@ -217,14 +183,11 @@ export function extractConsumerMatrixFromMarkdown(markdown, spec) {
     stateOrder: [...spec.stateOrder],
     ...(spec.targetClassOrder ? { targetClassOrder: [...spec.targetClassOrder] } : {}),
     rows,
-    ...(sourceBindings ? { sourceBindings } : {}),
     sections: {
       preamble,
       betweenEndAndStateTotals,
       ...(betweenStateAndTargetTotals !== null ? { betweenStateAndTargetTotals } : {}),
-      ...(beforeSourceBindings !== null ? { beforeSourceBindings } : {}),
-      ...(afterSourceBindings !== null ? { afterSourceBindings } : {}),
-      ...(trailing !== null ? { trailing } : {}),
+      trailing,
     },
   };
 }
@@ -275,27 +238,6 @@ export function validateConsumerMatrixData(data) {
       if (header === 'ID' || header === 'State' || header === 'Target class') continue;
       if (typeof row[header] !== 'string') {
         errors.push(`row "${row.id}": missing string field "${header}"`);
-      }
-    }
-  }
-
-  if (data.sourceBindings !== undefined) {
-    if (!Array.isArray(data.sourceBindings)) {
-      errors.push('sourceBindings must be an array when present');
-    } else {
-      const seenSources = new Set();
-      for (const [index, binding] of data.sourceBindings.entries()) {
-        if (!binding?.source || typeof binding.source !== 'string') {
-          errors.push(`sourceBindings[${index}]: missing source`);
-          continue;
-        }
-        if (seenSources.has(binding.source)) {
-          errors.push(`duplicate sourceBindings entry "${binding.source}"`);
-        }
-        seenSources.add(binding.source);
-        if (!/^[a-f0-9]{64}$/u.test(binding.sourceSha256 ?? '')) {
-          errors.push(`sourceBindings[${binding.source}]: invalid sha256`);
-        }
       }
     }
   }
@@ -361,21 +303,7 @@ export function renderConsumerMatrix(data) {
     parts.push(data.sections.betweenStateAndTargetTotals, targetTable);
   }
 
-  if (Array.isArray(data.sourceBindings)) {
-    const bindingLines = [
-      '| Interactive or integration source | Owning matrix row | Source SHA-256 |',
-      '| --- | --- | --- |',
-      ...data.sourceBindings.map(
-        (b) =>
-          `| \`${escapeTableCell(b.source)}\` | ${escapeTableCell(b.owningMatrixRow)} | \`${escapeTableCell(b.sourceSha256)}\` |`
-      ),
-    ];
-    parts.push(
-      data.sections.beforeSourceBindings,
-      bindingLines.join('\n'),
-      data.sections.afterSourceBindings
-    );
-  } else {
+  if (data.sections.trailing) {
     parts.push(data.sections.trailing);
   }
 

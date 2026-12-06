@@ -9,7 +9,7 @@ import type {
   ProtoPhase,
 } from '@proto.ui/core';
 import { HOST_ELEMENT_CAP, illegalPhase, snapshotStaticHitInset } from '@proto.ui/core';
-import { ModuleBase } from '@proto.ui/module-base';
+import { mergeMeta, ModuleBase, pushOverrideWarning } from '@proto.ui/module-base';
 import { HIT_PARTICIPATION_HOST_BRIDGE_CAP, type HitParticipationHostBridge } from './caps';
 
 const DEFAULT_CONFIG: HitParticipationConfig = Object.freeze({
@@ -19,22 +19,6 @@ const DEFAULT_CONFIG: HitParticipationConfig = Object.freeze({
 type HitParticipationRegionRecord = HitParticipationRegion & {
   id: number;
 };
-
-function mergeMeta(
-  prev: Readonly<Record<string, unknown>> | undefined,
-  next: Readonly<Record<string, unknown>> | undefined
-): Readonly<Record<string, unknown>> | undefined {
-  if (!next) return prev;
-  return Object.freeze({
-    ...(prev ?? {}),
-    ...next,
-  });
-}
-
-function pushOverrideWarning(warnings: string[], field: string, prev: unknown, next: unknown) {
-  if (typeof prev === 'undefined' || Object.is(prev, next)) return;
-  warnings.push(`[HitParticipation] ${field} overridden: ${String(prev)} -> ${String(next)}`);
-}
 
 export class HitParticipationModuleImpl extends ModuleBase {
   private config: HitParticipationConfig = DEFAULT_CONFIG;
@@ -48,7 +32,7 @@ export class HitParticipationModuleImpl extends ModuleBase {
   private suspended = false;
 
   constructor(caps: any, prototypeName: string) {
-    super(caps);
+    super(caps, prototypeName);
     this.prototypeName = prototypeName;
     this.refreshHostCaps();
   }
@@ -88,19 +72,9 @@ export class HitParticipationModuleImpl extends ModuleBase {
     this.hostBridge = nextBridge;
   }
 
-  private ensureSetup(op: string) {
-    this.sys?.ensureSetup(op);
-
-    if (!this.sys && this.protoPhase !== 'setup') {
-      throw illegalPhase(op, this.protoPhase, {
-        prototypeName: this.prototypeName,
-      });
-    }
-  }
-
   private patchMode(mode: HitParticipationMode | undefined) {
     if (typeof mode === 'undefined') return;
-    pushOverrideWarning(this.warnings, 'mode', this.config.mode, mode);
+    pushOverrideWarning(this.warnings, 'HitParticipation', 'mode', this.config.mode, mode);
     this.config = Object.freeze({
       ...this.config,
       mode,
@@ -125,7 +99,13 @@ export class HitParticipationModuleImpl extends ModuleBase {
       }
 
       if (typeof patch.debugLabel !== 'undefined') {
-        pushOverrideWarning(this.warnings, 'debugLabel', this.config.debugLabel, patch.debugLabel);
+        pushOverrideWarning(
+          this.warnings,
+          'HitParticipation',
+          'debugLabel',
+          this.config.debugLabel,
+          patch.debugLabel
+        );
         this.config = Object.freeze({
           ...this.config,
           debugLabel: patch.debugLabel,

@@ -1,4 +1,3 @@
-// packages/modules/event/src/kernel.ts
 import type { EventTypeV0, HostEventListenerOptions } from '@proto.ui/types';
 import type { EventDiag, EventDispatch } from './types';
 

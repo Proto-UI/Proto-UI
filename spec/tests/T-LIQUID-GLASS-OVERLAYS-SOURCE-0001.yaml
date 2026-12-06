@@ -28,7 +28,7 @@ implementations:
   - id: liquid-overlays-source-r91
     kind: module-test
     status: planned
-    path: packages/prototypes/liquid-glass/test/liquid-overlays-source-r91.test.ts
+    path: packages/prototypes/liquid-glass/test/overlay-consumers.test.ts
     required: true
     consumesCases:
       - T-LIQUID-GLASS-OVERLAYS-SOURCE-0001-CASE-OVERLAYS
@@ -47,7 +47,7 @@ implementations:
       - P-LIQUID-GLASS-NAVIGATION-MENU
       - P-LIQUID-GLASS-TOOLTIP
     notes:
-      - Authored for this projection slice; not yet executed. Parent runs after shared integration.
+      - Authored for this projection slice; not yet executed.
 
 exercises:
   prototypes:

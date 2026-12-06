@@ -463,7 +463,7 @@ fn linear_to_srgb(linear: [f32; 3], original: &str) -> Result<Rgba, ColorError> 
     gamut_map_srgb(linear).map_err(|()| ColorError::Unsupported(original.to_string()))
 }
 
-// --- colour science -------------------------------------------------------
+// Color space conversion constants and helpers.
 
 const D50_WHITE: [f32; 3] = [0.964_295_7, 1.0, 0.825_104_6];
 const EPSILON: f32 = 216.0 / 24389.0;

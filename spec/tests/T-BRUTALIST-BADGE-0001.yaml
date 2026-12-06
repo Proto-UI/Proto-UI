@@ -35,7 +35,7 @@ implementations:
   - id: website-s1-badge-tone-paths
     kind: runtime-test
     status: passing
-    path: apps/www/src/content/docs/zh-cn/demo-shadow-split-s1.browser.test.ts
+    path: apps/www/test/docs/demo-shadow-split-s1.browser.test.ts
     required: true
     consumesCases:
       - T-BRUTALIST-BADGE-0001-CASE-S1-TONE-CYCLE
@@ -55,7 +55,7 @@ implementations:
   - id: website-brutalist-remaining-browser-badge
     kind: adapter-test
     status: passing
-    path: apps/www/src/content/docs/zh-cn/demo-brutalist-remaining.browser.test.ts
+    path: apps/www/test/docs/demo-brutalist-remaining.browser.test.ts
     required: true
     consumesCases:
       - T-BRUTALIST-BADGE-0001-CASE-BROWSER

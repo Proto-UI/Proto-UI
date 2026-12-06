@@ -1,5 +1,4 @@
 import type { InstanceAssociations } from '@proto.ui/core';
-// packages/runtime/src/instance/execute/types.ts
 import { TemplateChildren } from '@proto.ui/core';
 import { PropsBaseType } from '@proto.ui/types';
 import { LifecycleRegistry } from '../../kernel/handles/def';

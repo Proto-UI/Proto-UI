@@ -1,4 +1,3 @@
-// packages/modules/rule/src/compile.ts
 import type { RuleIR, RuleSpec, RuleOp } from './types';
 import { createWhenBuilder } from './when-builder';
 import { createIntentBuilder } from './intent-builder';

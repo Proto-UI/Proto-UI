@@ -11,21 +11,21 @@ import type {
 import { definePrototype, tw, type DefHandle, type State } from '@proto.ui/core';
 import { asTreeRoot, asTreeItem, asTreeGroup, asTreeToggle } from '@proto.ui/prototypes-base/tree';
 import {
-  bootstrapButtonRestFill,
-  bootstrapButtonInteractiveFill,
-  bootstrapButtonFlatFill,
-  bootstrapButtonPressedFill,
-  bootstrapButtonRaised,
-  bootstrapButtonPressed,
+  duostrapButtonRestFill,
+  duostrapButtonInteractiveFill,
+  duostrapButtonFlatFill,
+  duostrapButtonPressedFill,
+  duostrapButtonRaised,
+  duostrapButtonPressed,
 } from '../button/paint';
 export type * from '@proto.ui/prototypes-base/tree';
 
 /** Local pointer paint only; Base remains the sole focus, selection and activation owner. */
 function setupItemHover(def: DefHandle<TreeItemProps, TreeItemExposes>, disabled: State<boolean>) {
-  const hovered = def.state.bool('bootstrapTreeItemPointerPaint', false);
-  const clear = () => hovered.set(false, 'bootstrap tree item pointer paint reset');
+  const hovered = def.state.bool('duostrapTreeItemPointerPaint', false);
+  const clear = () => hovered.set(false, 'duostrap tree item pointer paint reset');
   def.event.on('pointer.enter', () => {
-    if (!disabled.get()) hovered.set(true, 'bootstrap tree item pointer paint enter');
+    if (!disabled.get()) hovered.set(true, 'duostrap tree item pointer paint enter');
   });
   def.event.on('pointer.leave', clear);
   def.event.on('pointer.cancel', clear);
@@ -134,14 +134,13 @@ export const treeToggle = definePrototype<TreeToggleProps, TreeToggleExposes>({
   setup(def) {
     const behavior = asTreeToggle();
     const state = behavior.getAsHookHandle?.('as-button')?.stateHandles;
-    if (!state)
-      throw new Error('[duostrap-tree] Required inherited Button states unavailable.');
+    if (!state) throw new Error('[duostrap-tree] Required inherited Button states unavailable.');
     def.feedback.style.use(
       tw(
         'inline-flex shrink-0 items-center justify-center rounded-[3px] border px-[6px] py-[0px] text-[10.5px] font-normal leading-[20px] select-none cursor-pointer text-paint-[#333_0_1px_1px_rgb(255_255_255/75%)] border-[rgb(0_0_0/10%)_rgb(0_0_0/10%)_#b3b3b3_rgb(0_0_0/10%)]'
       )
     );
-    def.feedback.style.use(tw(bootstrapButtonRaised));
+    def.feedback.style.use(tw(duostrapButtonRaised));
     def.rule({
       when: (w) =>
         w.all(
@@ -150,7 +149,7 @@ export const treeToggle = definePrototype<TreeToggleProps, TreeToggleExposes>({
           w.state(state.hovered).eq(false),
           w.not(w.state(state.focused).eq(true))
         ),
-      intent: (i) => i.feedback.style.use(tw(bootstrapButtonRestFill.default)),
+      intent: (i) => i.feedback.style.use(tw(duostrapButtonRestFill.default)),
     });
     def.rule({
       when: (w) =>
@@ -159,7 +158,7 @@ export const treeToggle = definePrototype<TreeToggleProps, TreeToggleExposes>({
           w.state(state.pressed).eq(false),
           w.any(w.state(state.hovered).eq(true), w.state(state.focused).eq(true))
         ),
-      intent: (i) => i.feedback.style.use(tw(bootstrapButtonInteractiveFill.default)),
+      intent: (i) => i.feedback.style.use(tw(duostrapButtonInteractiveFill.default)),
     });
     def.rule({
       when: (w) =>
@@ -171,7 +170,7 @@ export const treeToggle = definePrototype<TreeToggleProps, TreeToggleExposes>({
             w.not(w.state(state.focused).eq(true))
           )
         ),
-      intent: (i) => i.feedback.style.use(tw(bootstrapButtonFlatFill.default)),
+      intent: (i) => i.feedback.style.use(tw(duostrapButtonFlatFill.default)),
     });
     def.rule({
       when: (w) =>
@@ -180,11 +179,11 @@ export const treeToggle = definePrototype<TreeToggleProps, TreeToggleExposes>({
           w.state(state.pressed).eq(true),
           w.any(w.state(state.hovered).eq(true), w.state(state.focused).eq(true))
         ),
-      intent: (i) => i.feedback.style.use(tw(bootstrapButtonPressedFill.default)),
+      intent: (i) => i.feedback.style.use(tw(duostrapButtonPressedFill.default)),
     });
     def.rule({
       when: (w) => w.all(w.state(state.pressed).eq(true), w.state(state.disabled).eq(false)),
-      intent: (i) => i.feedback.style.use(tw(bootstrapButtonPressed)),
+      intent: (i) => i.feedback.style.use(tw(duostrapButtonPressed)),
     });
     def.rule({
       when: (w) => w.state(state.focusVisible).eq(true),

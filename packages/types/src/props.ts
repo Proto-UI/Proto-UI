@@ -1,4 +1,3 @@
-// packages/types/src/props.ts
 export type PropsBaseType = Record<string, any>;
 
 export type PropType = 'any' | 'boolean' | 'string' | 'number' | 'object' | 'enum';
@@ -14,18 +13,10 @@ export type PropSpec = {
   default?: any;
 };
 
-// “可赋值”判断（不分发）
 type Extends<A, B> = [A] extends [B] ? true : false;
 
-// 是否包含 null
 type HasNull<V> = Extends<null, V>;
 
-// 对于一个值类型 V，允许哪些 type？（v0 简化）
-// - boolean -> type: "boolean" | "any"
-// - string  -> type: "string"  | "any"
-// - number  -> type: "number"  | "any"
-// - object  -> type: "object"  | "any"
-// - 其他    -> type: "any"
 type AllowedTypesFor<V> = V extends boolean
   ? 'boolean' | 'any'
   : V extends string
@@ -36,14 +27,10 @@ type AllowedTypesFor<V> = V extends boolean
         ? 'object' | 'any'
         : 'any';
 
-// 对于某个具体 type K，在值类型 V 下允许的 empty 选项：
-// - empty:"accept" 只有当 V 含 null 时才允许
+// empty: "accept" is only permitted when the value type includes null.
 type AllowedEmptyFor<V> =
-  HasNull<V> extends true
-    ? EmptyBehavior // accept/fallback/error 都允许
-    : Exclude<EmptyBehavior, 'accept'>;
+  HasNull<V> extends true ? EmptyBehavior : Exclude<EmptyBehavior, 'accept'>;
 
-// 构造一个 Spec shape：固定 type，并把 empty 限制住
 type SpecShape<K extends PropType, V> = Omit<PropSpec, 'type' | 'empty'> & {
   type: K;
   empty?: AllowedEmptyFor<V>;
@@ -55,7 +42,6 @@ type EnumSpecShape<V> = Omit<PropSpec, 'type' | 'empty' | 'options'> & {
   empty?: AllowedEmptyFor<V>;
 };
 
-// 最终：对某个值类型 V，允许的 spec（联合）
 export type SpecForValue<V> = {
   [K in AllowedTypesFor<V>]: K extends 'enum' ? EnumSpecShape<V> : SpecShape<K, V>;
 }[AllowedTypesFor<V>];

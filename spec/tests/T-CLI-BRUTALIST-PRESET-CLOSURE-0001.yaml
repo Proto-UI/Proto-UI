@@ -60,7 +60,7 @@ implementations:
   - id: cli-brutalist-spinner-cascade-browser
     kind: adapter-test
     status: passing
-    path: apps/www/src/content/docs/zh-cn/demo-brutalist-spinner.browser.test.ts
+    path: apps/www/test/docs/demo-brutalist-spinner.browser.test.ts
     required: true
     consumesCases:
       - T-CLI-BRUTALIST-PRESET-CLOSURE-0001-CASE-MOTION-CASCADE

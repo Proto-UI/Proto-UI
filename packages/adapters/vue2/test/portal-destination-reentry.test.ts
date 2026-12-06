@@ -1,7 +1,10 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { registerWebPortalDestination, subscribeWebPortalProjection } from '@proto.ui/adapter-base';
+import {
+  registerPortalViewReadiness,
+  registerWebPortalDestination,
+  subscribeWebPortalProjection,
+} from '@proto.ui/adapter-base';
 import { createVue2OverlayGlobalMount } from '../src/runtime/modules';
-import { registerPortalViewReadiness } from '../src/platform/portal-readiness';
 import {
   bindLogicalParent,
   createLogicalInstance,

@@ -1,4 +1,3 @@
-// packages/modules/rule/src/eval.ts
 import type { RuleIR, RulePlanV0, RuleEvalCtx, WhenExpr, WhenValue } from './types';
 import { mergeTwTokensV0, snapshotMaterialCandidate, type MaterialCandidate } from '@proto.ui/core';
 import type { PropsBaseType } from '@proto.ui/types';

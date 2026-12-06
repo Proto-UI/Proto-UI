@@ -14,7 +14,6 @@ export const THEME = {
     'border': '#cccccc',
     'accent': '#d9edf7',
     'accent-foreground': '#333333',
-    // User-directed blue navbar adaptation, not the historical gray navbar.
     'navbar-top': '#006dcc',
     'navbar-bottom': '#0044cc',
     'navbar-border': '#003399',

@@ -112,10 +112,7 @@ describe('website native anchor composition', () => {
     }
   );
   it('maps evidence to the nearest action group mount even inside another active surface', () => {
-    const browser = readFileSync(
-      'apps/www/src/content/docs/zh-cn/site-native-links.browser.test.ts',
-      'utf8'
-    );
+    const browser = readFileSync('apps/www/test/docs/site-native-links.browser.test.ts', 'utf8');
     const measured = browser.match(
       /owner-bounded-start[^\n]*\n([\s\S]*?)\s*\/\/ owner-bounded-end/
     )?.[1];

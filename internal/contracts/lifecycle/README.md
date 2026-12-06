@@ -11,5 +11,3 @@
 | [exec-phase-guard.v0.md](./exec-phase-guard.v0.md) | Setup vs. runtime permission domain guard (`__sys.domain()`). |
 | [module-resource-ownership.md](./module-resource-ownership.md) | Audited instance vs. view resource ownership matrix across runtime modules. |
 | [view-intent-l1.md](./view-intent-l1.md) | L1 desired-view and adapter reconciliation model governed by `C-LIFECYCLE-0008`. |
-
-Historical Chinese drafts remain under [`base-text/`](./base-text/) for reference only.

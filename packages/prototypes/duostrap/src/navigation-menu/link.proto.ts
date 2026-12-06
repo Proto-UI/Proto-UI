@@ -4,7 +4,7 @@ import {
   type NavigationMenuLinkProps,
   type NavigationMenuLinkExposes,
 } from '@proto.ui/prototypes-base/navigation-menu';
-import { BOOTSTRAP_NAVIGATION_CONTENT_PAINT } from './content.proto';
+import { DUOSTRAP_NAVIGATION_CONTENT_PAINT } from './content.proto';
 
 export default definePrototype<NavigationMenuLinkProps, NavigationMenuLinkExposes>({
   name: 'duostrap-navigation-menu-link',
@@ -17,22 +17,22 @@ export default definePrototype<NavigationMenuLinkProps, NavigationMenuLinkExpose
     const content = def.state.bool('navigationContentPaint', false);
     const syncContent = (run: RunHandle<NavigationMenuLinkProps>) =>
       content.set(
-        run.context.tryRead(BOOTSTRAP_NAVIGATION_CONTENT_PAINT)?.content === true,
-        'reason: owned Bootstrap Navigation Content boundary'
+        run.context.tryRead(DUOSTRAP_NAVIGATION_CONTENT_PAINT)?.content === true,
+        'reason: owned Duostrap Navigation Content boundary'
       );
-    def.context.trySubscribe(BOOTSTRAP_NAVIGATION_CONTENT_PAINT, syncContent);
+    def.context.trySubscribe(DUOSTRAP_NAVIGATION_CONTENT_PAINT, syncContent);
     def.lifecycle.onCreated(syncContent);
     def.lifecycle.onMounted(syncContent);
     def.lifecycle.onUpdated(syncContent);
     const hovered = def.state.bool('hovered', false);
     def.event.on('pointer.enter', () => {
-      if (!disabled.get()) hovered.set(true, 'reason: pointer entered bootstrap nav link');
+      if (!disabled.get()) hovered.set(true, 'reason: pointer entered duostrap nav link');
     });
     def.event.on('pointer.leave', () => {
-      hovered.set(false, 'reason: pointer left bootstrap nav link');
+      hovered.set(false, 'reason: pointer left duostrap nav link');
     });
     def.event.on('pointer.cancel', () => {
-      hovered.set(false, 'reason: pointer cancelled on bootstrap nav link');
+      hovered.set(false, 'reason: pointer cancelled on duostrap nav link');
     });
     def.feedback.style.use(
       tw(

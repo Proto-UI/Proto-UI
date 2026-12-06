@@ -5,7 +5,6 @@ import {
   isWebComponentOwnedRelocating,
   withWebComponentOwnedRelocation,
 } from './owned-relocation';
-// packages/adapters/web-component/src/commit.ts
 
 import { applyTemplateStyle } from './style';
 import { stageOwnedDecoration } from './owned-decoration';
@@ -25,7 +24,7 @@ export type CommitOptions = {
   bindDecorations?: (bindings: readonly OwnedDecorationBinding[]) => void;
   recordStagedNode?: (parent: Node, node: ChildNode) => void;
   slotPool?: Node[];
-  owned?: WeakSet<Node>; // 收集“模板创建的节点”，用于区分外部节点
+  owned?: WeakSet<Node>; // Tracks template-created nodes separately from caller nodes.
 };
 
 type CommitConfig = Required<Omit<CommitOptions, 'recordStagedNode'>> &
@@ -71,7 +70,6 @@ function createElementForType(type: TemplateType, doc: Document): Element | null
   if (isReservedType(type)) return null; // slot handled elsewhere
 
   if (isPrototypeRef(type)) {
-    // ✅ v0 contract: adapters MUST reject prototype-level composition
     throw new Error(ERR_TEMPLATE_PROTOTYPE_REF_V0);
   }
 
@@ -139,7 +137,6 @@ function appendCommittedChild(
     if ((child as any).style != null) {
       throw new Error('slot:style');
     }
-    // v0: 核心语法层已禁止具名，这里仍防御
     if ((t as any).name) {
       throw new Error('slot:named');
     }
@@ -156,7 +153,7 @@ function appendCommittedChild(
       return;
     }
 
-    // light mode: 不产生 <slot>，用空 Text 作为锚点
+    // Light mode uses empty text anchors instead of a native <slot> element.
     const start = doc.createTextNode('');
     const end = doc.createTextNode('');
     opt.owned?.add(start);

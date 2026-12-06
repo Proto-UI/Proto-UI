@@ -1,5 +1,3 @@
-// packages/modules/expose/src/kernel.ts
-
 export type ExposeEntry = {
   key: string;
   value: unknown;

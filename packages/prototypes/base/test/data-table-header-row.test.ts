@@ -16,6 +16,11 @@ import bootstrapInput from '../../duostrap/src/input';
 import liquidButton from '../../liquid-glass/src/button';
 import liquidInput from '../../liquid-glass/src/input';
 import type { DemoChild } from '../../../../apps/www/src/components/PrototypePreviewer/demo-types';
+import baseDemo from '../../../../apps/www/src/content/docs/zh-cn/demo-base-data-table.demo';
+import shadcnDemo from '../../../../apps/www/src/content/docs/zh-cn/demo-shadcn-data-table.demo';
+import brutalistDemo from '../../../../apps/www/src/content/docs/zh-cn/demo-brutalist-data-table.demo';
+import bootstrapDemo from '../../../../apps/www/src/content/docs/zh-cn/demo-duostrap-data-table.demo';
+import liquidDemo from '../../../../apps/www/src/content/docs/zh-cn/demo-liquid-glass-data-table.demo';
 const families = { base, shadcn, brutalist, bootstrap, liquid };
 const tags = new Map<object, string>();
 let disposed = 0;
@@ -282,11 +287,6 @@ it('retains legacy dynamic header policy and its diagnostic for two direct Trigg
   expect(legacy.tabIndex).toBe(-1);
   expect(() => legacy.append(second)).toThrow(/continuous chain.*sibling Trigger/);
 });
-import baseDemo from '../../../../apps/www/src/content/docs/zh-cn/demo-base-data-table.demo';
-import shadcnDemo from '../../../../apps/www/src/content/docs/zh-cn/demo-shadcn-data-table.demo';
-import brutalistDemo from '../../../../apps/www/src/content/docs/zh-cn/demo-brutalist-data-table.demo';
-import bootstrapDemo from '../../../../apps/www/src/content/docs/zh-cn/demo-duostrap-data-table.demo';
-import liquidDemo from '../../../../apps/www/src/content/docs/zh-cn/demo-liquid-glass-data-table.demo';
 const demos = [baseDemo, shadcnDemo, brutalistDemo, bootstrapDemo, liquidDemo];
 for (const [index, family] of Object.values(families).entries())
   it(`materializes migrated ${family.dataTableRoot.name} DemoSpec using exact local exports`, async () => {

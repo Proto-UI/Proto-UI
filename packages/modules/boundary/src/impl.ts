@@ -11,8 +11,8 @@ import type {
   MountPhase,
   ProtoPhase,
 } from '@proto.ui/core';
-import { HOST_ELEMENT_CAP, illegalPhase } from '@proto.ui/core';
-import { ModuleBase } from '@proto.ui/module-base';
+import { HOST_ELEMENT_CAP } from '@proto.ui/core';
+import { mergeMeta, ModuleBase, pushOverrideWarning } from '@proto.ui/module-base';
 import type { EventPort } from '@proto.ui/module-event';
 import { BOUNDARY_HOST_BRIDGE_CAP, type BoundaryHostBridge } from './caps';
 
@@ -21,22 +21,6 @@ const DEFAULT_CONFIG: BoundaryConfig = Object.freeze({});
 type BoundaryRegionRecord = BoundaryRegion & {
   id: number;
 };
-
-function mergeMeta(
-  prev: Readonly<Record<string, unknown>> | undefined,
-  next: Readonly<Record<string, unknown>> | undefined
-): Readonly<Record<string, unknown>> | undefined {
-  if (!next) return prev;
-  return Object.freeze({
-    ...(prev ?? {}),
-    ...next,
-  });
-}
-
-function pushOverrideWarning(warnings: string[], field: string, prev: unknown, next: unknown) {
-  if (typeof prev === 'undefined' || Object.is(prev, next)) return;
-  warnings.push(`[Boundary] ${field} overridden: ${String(prev)} -> ${String(next)}`);
-}
 
 type StackEntry = { suspended: boolean };
 type PointerSequence = {
@@ -89,7 +73,6 @@ const STACK_CENTER = (() => {
 
 export class BoundaryModuleImpl extends ModuleBase {
   private config: BoundaryConfig = DEFAULT_CONFIG;
-  private readonly prototypeName: string;
   private readonly stackEntry: StackEntry = { suspended: false };
   private readonly warnings: string[] = [];
   private readonly outsideSubscribers = new Set<(event: BoundaryOutsideEvent) => void>();
@@ -110,8 +93,7 @@ export class BoundaryModuleImpl extends ModuleBase {
     prototypeName: string,
     private readonly eventPort: EventPort
   ) {
-    super(caps);
-    this.prototypeName = prototypeName;
+    super(caps, prototypeName);
     this.refreshHostCaps();
   }
 
@@ -153,21 +135,17 @@ export class BoundaryModuleImpl extends ModuleBase {
       : null;
   }
 
-  private ensureSetup(op: string) {
-    this.sys?.ensureSetup(op);
-
-    if (!this.sys && this.protoPhase !== 'setup') {
-      throw illegalPhase(op, this.protoPhase, {
-        prototypeName: this.prototypeName,
-      });
-    }
-  }
-
   configure(patch: BoundaryConfigPatch): void {
     this.ensureSetup('boundary.configure');
 
     if (typeof patch.debugLabel !== 'undefined') {
-      pushOverrideWarning(this.warnings, 'debugLabel', this.config.debugLabel, patch.debugLabel);
+      pushOverrideWarning(
+        this.warnings,
+        'Boundary',
+        'debugLabel',
+        this.config.debugLabel,
+        patch.debugLabel
+      );
       this.config = Object.freeze({
         ...this.config,
         debugLabel: patch.debugLabel,

@@ -1,4 +1,3 @@
-// packages/modules/expose/test/impl-spec.test.ts
 import { describe, it, expect } from 'vitest';
 import { ExposeModuleImpl } from '../src/impl';
 import { createExposeEventDeclaration, isExposeEventDeclaration } from '../src/types';

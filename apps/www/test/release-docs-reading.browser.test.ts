@@ -13,12 +13,9 @@ import {
   RUNTIMES,
   startServer,
   stopServer,
-} from '../src/content/docs/zh-cn/browser-harness';
+} from './helpers/browser-harness';
 import { baseButtonFiles } from '../src/content/docs/demo_components/button/baseButtonCode';
-import {
-  copySourceBindingIssues,
-  type CopySourceBinding,
-} from '../src/content/docs/zh-cn/copy-command-evidence';
+import { copySourceBindingIssues, type CopySourceBinding } from './docs/copy-command-evidence';
 
 // Current-source regression cells for #1042/#1175. These are real public
 // documentation routes, not the missing historical Camoufox matrix or an
@@ -104,7 +101,7 @@ beforeAll(async () => {
     expect(copySourceBindingIssues(binding, Boolean(process.env.CI))).toEqual([]);
     const files = [
       'apps/www/test/release-docs-reading.browser.test.ts',
-      'apps/www/src/content/docs/zh-cn/browser-harness.ts',
+      'apps/www/test/helpers/browser-harness.ts',
       'apps/www/src/components/CodeExample.astro',
       'apps/www/src/components/InstallCommandCard.astro',
       'apps/www/src/components/install-command-card-client.ts',

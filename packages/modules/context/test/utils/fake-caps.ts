@@ -1,4 +1,3 @@
-// packages/modules/context/test/utils/fake-caps.ts
 import { SYS_CAP } from '@proto.ui/module-base';
 import {
   CONTEXT_INSTANCE_TOKEN_CAP,

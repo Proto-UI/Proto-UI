@@ -1,6 +1,6 @@
 # Expose Contract v0 (English)
 
-This directory contains the **v0 behavioral contract** for the Expose channel in Proto UI. English documents are translations of the Chinese base text in `base-text/` and **must stay aligned**.
+This directory contains the **v0 behavioral contract** for the Expose channel in Proto UI.
 
 Documents:
 

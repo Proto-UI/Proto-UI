@@ -385,3 +385,45 @@ function isClippingSafe(css: CSSStyleDeclaration, inlineSize: boolean): boolean 
     css.visibility !== 'collapse'
   );
 }
+
+let portalViewReadinessNotifiers: WeakMap<Element, () => void> | undefined;
+
+function getPortalViewReadinessNotifiers(): WeakMap<Element, () => void> {
+  return (portalViewReadinessNotifiers ??= new WeakMap<Element, () => void>());
+}
+
+export function registerPortalViewReadiness(root: HTMLElement, notify: () => void): () => void {
+  const notifiers = getPortalViewReadinessNotifiers();
+  notifiers.set(root, notify);
+  return () => {
+    if (notifiers.get(root) === notify) notifiers.delete(root);
+  };
+}
+
+export function notifyPortalSubtreeReadiness(
+  root: HTMLElement,
+  isCurrentProjection: () => boolean
+): void {
+  const notifiers = portalViewReadinessNotifiers;
+  if (!notifiers) return;
+  const views = [root, ...root.querySelectorAll('*')].flatMap((element) => {
+    const notify = notifiers.get(element);
+    return notify ? [{ element, notify }] : [];
+  });
+  let failed = false;
+  let firstError: unknown;
+  for (const { element, notify } of views) {
+    if (!isCurrentProjection()) break;
+    if (!element.isConnected || !root.contains(element) || notifiers.get(element) !== notify)
+      continue;
+    try {
+      notify();
+    } catch (error) {
+      if (!failed) {
+        failed = true;
+        firstError = error;
+      }
+    }
+  }
+  if (failed) throw firstError;
+}
