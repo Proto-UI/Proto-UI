@@ -541,16 +541,19 @@ export function browserShards(suites = BROWSER_SUITES, count = BROWSER_SHARD_COU
   // Longest-processing-time-first greedy assignment: place the heaviest
   // remaining suite into the lightest shard that still has capacity. Sorting
   // by (weight desc, name asc) makes the result independent of input order,
-  // and the per-shard count cap keeps every shard bounded and nonempty.
+  // including when several suites have the same measured duration.
   const capacity = Math.ceil(suites.length / count);
   const weights = new Map(suites.map((suite) => [suite, browserSuiteWeightSeconds(suite)]));
   const ordered = [...suites].sort(
     (left, right) =>
       weights.get(right) - weights.get(left) || (left < right ? -1 : left > right ? 1 : 0)
   );
-  const shards = Array.from({ length: count }, () => []);
-  const loads = new Array(count).fill(0);
-  for (const suite of ordered) {
+  // Seed each worker once. An observed duration of zero is valid and cannot
+  // distinguish an empty worker from one that already owns a suite.
+  const shards = Array.from({ length: count }, (_, index) => [ordered[index]]);
+  const loads = shards.map(([suite]) => weights.get(suite));
+  for (let next = count; next < ordered.length; next++) {
+    const suite = ordered[next];
     let target = -1;
     for (let index = 0; index < count; index += 1) {
       if (shards[index].length >= capacity) continue;
