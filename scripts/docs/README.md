@@ -75,7 +75,7 @@ node --test scripts/docs/test/check-internal-docs.test.mjs
 - **Hygiene & size**: bans binary screenshots/media/archives/raw logs under `internal/**`, enforces JSON/Markdown size budgets, and checks single-H1 discipline.
 - **Prose readability (AST)**: parses Markdown via `mdast` to detect wall-of-text paragraphs, inline-code path stuffing, repeated per-paragraph defensive disclaimers, stacked negative clauses, long unbroken prose runs, and oversized table cells.
 - **Legacy debt ratchet**: grandfathers existing violations in `internal/baselines/internal-docs-debt.json` (regenerated via `corepack pnpm@10.32.1 check:internal-docs:baseline` after cleanup) so new or modified internal docs cannot add debt.
-- **Advisory English prose linting (Vale)**: executes `.vale/styles/ProtoUI/*.yml` rules locally in Node (warnings only) and natively via `errata-ai/vale-action@v2` in CI (`internal-docs-lint`).
+- **Advisory English prose linting (Vale)**: executes `.vale/styles/ProtoUI/*.yml` rules natively in Node (warnings only) via `node scripts/docs/check-internal-docs.mjs --warnings` in CI (`internal-docs-lint`).
 
 ## Repository documentation references
 

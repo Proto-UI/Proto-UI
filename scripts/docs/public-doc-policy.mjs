@@ -6,7 +6,8 @@ export const publicDocPolicy = {
   },
   release: {
     versionEntities: 'spec/versions',
-    currentReleaseCandidate: '0.3.0-rc.1',
+    // Set to a semver prerelease newer than the active stable version during an active RC train.
+    currentReleaseCandidate: null,
     additionalCurrentProjections: ['README.md', 'README.zh-CN.md'],
     archivedRoutes: [],
     pendingMarkers: [
