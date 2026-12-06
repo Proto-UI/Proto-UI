@@ -30,7 +30,7 @@ const facts: Record<keyof typeof nativeControls, Domain> = {
     },
   },
 };
-function matches(types: readonly DataType[], type: ValueType, domain: Domain): boolean {
+export function matches(types: readonly DataType[], type: ValueType, domain: Domain): boolean {
   const data = lookupDataType(types, type);
   if (typeof domain === 'string')
     return domain === 'optional-text'

@@ -7,6 +7,15 @@ import { claims } from './anatomy.ts';
 import { childSites } from '../view.ts';
 
 export const TRAIT_MODULES = {
+  '@proto.ui/compiler/support/view-geometry': ['ViewGeometry'],
+  '@proto.ui/compiler/support/axis-gesture': ['bindAxis'],
+  '@proto.ui/compiler/support/viewport': [
+    'bindScroll',
+    'WindowCoordinator',
+    'ElementWindowRows',
+    'WindowRequest',
+  ],
+  '@proto.ui/compiler/support/structural-presence': ['StructuralPresence'],
   '@proto.ui/compiler/support/native-controls': [
     'createTextControl',
     'createFilePicker',
@@ -24,6 +33,9 @@ export const TRAIT_MODULES = {
 export const TRIGGER_PARENT = 'puiTriggerParent';
 export type TraitLocal =
   | `part_${string}`
+  | 'geometry'
+  | 'window'
+  | 'presence'
   | 'nativeControl'
   | 'focusTarget'
   | 'triggerRoute'
@@ -33,6 +45,7 @@ export const localTrait: TraitAccess = (local) => id(`$${local}`);
 
 export function needsInputView(body: ComponentBody): boolean {
   return !!(
+    body.presentation?.length ||
     body.nativeControl ||
     body.tasks.some((task) => task.lifetime === 'view') ||
     body.anatomy ||
@@ -47,6 +60,19 @@ export function needsInputView(body: ComponentBody): boolean {
 export function traitLocals(program: TsProgram): [TraitLocal, ts.Expression][] {
   const traits = program.ir.traits;
   const locals: [TraitLocal, ts.Expression][] = [];
+  if (program.ir.presentation) {
+    const op = program.ir.presentation.find((b) => b.kind === 'geometry');
+    locals.push([
+      'geometry',
+      f.createNewExpression(program.use('ViewGeometry'), undefined, op ? [str(op.mode!)] : []),
+    ]);
+    for (const [kind, name] of [
+      ['window', 'WindowCoordinator'],
+      ['presence', 'StructuralPresence'],
+    ] as const)
+      if (program.ir.presentation.some((b) => b.kind === kind))
+        locals.push([kind, f.createNewExpression(program.use(name), undefined, [])]);
+  }
   const native = program.ir.nativeControl;
   if (native)
     locals.push([

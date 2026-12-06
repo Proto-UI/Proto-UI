@@ -540,7 +540,13 @@ pub struct NativeControl {
     #[serde(default, deserialize_with = "present")] pub reset: Option<String>,
 }
 string_only!(NativeKind);
-object_only!(NativeControl);
+#[derive(Deserialize)] #[serde(remote = "Self", deny_unknown_fields)]
+pub struct Presentation {
+    pub kind: String, pub inputs: Vec<ChildProp>, pub source: Source,
+    #[serde(default, deserialize_with = "present")] pub mode: Option<String>,
+    #[serde(default, deserialize_with = "present")] pub callback: Option<String>,
+}
+object_only!(NativeControl, Presentation);
 object_only!(Family, Role, PartAction, Anatomy, Claim, Subscription, PartEdge);
 string_only!(PartOp);
 
@@ -560,6 +566,7 @@ macro_rules! component_record {
             #[serde(default, deserialize_with = "present")] pub connections: Option<Vec<EventConnection>>,
             #[serde(default, deserialize_with = "present")] pub traits: Option<PortableTraits>,
             #[serde(default, deserialize_with = "present")] pub anatomy: Option<Anatomy>,
+            #[serde(default, deserialize_with = "present")] pub presentation: Option<Vec<Presentation>>,
             #[serde(default, rename = "nativeControl", deserialize_with = "present")] pub native_control: Option<NativeControl>,
             #[serde(default, deserialize_with = "present")] pub rules: Option<Vec<StyleRule>>,
             pub behaviors: Vec<Behavior>, pub projections: Vec<Named>, pub actions: Vec<Named>,
@@ -576,9 +583,9 @@ component_record!(RootFields { #[serde(default)] pub families: Vec<Family>, pub 
 pub struct Unit { pub families: Vec<Family>, pub version: u32, pub types: Vec<Data>, pub keys: Vec<Key>, pub externs: Vec<Extern>, pub bodies: Vec<Component> }
 impl<'de> Deserialize<'de> for Unit {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let RootFields { families, version, types, keys, externs, components, id, name, prototype_name, source, props, fields, signals, controlled, behaviors, projections, actions, consumes, provides, tasks, created, unmounted, observers, connections, traits, anatomy, native_control, rules, view } = <RootFields as Deserialize>::deserialize(d)?;
+        let RootFields { families, version, types, keys, externs, components, id, name, prototype_name, source, props, fields, signals, controlled, behaviors, projections, actions, consumes, provides, tasks, created, unmounted, observers, connections, traits, anatomy, native_control, presentation, rules, view } = <RootFields as Deserialize>::deserialize(d)?;
         let mut bodies = Vec::with_capacity(components.len() + 1);
-        bodies.push(Component { id, name, prototype_name, source, props, fields, signals, controlled, behaviors, projections, actions, consumes, provides, tasks, created, unmounted, observers, connections, traits, anatomy, native_control, rules, view });
+        bodies.push(Component { id, name, prototype_name, source, props, fields, signals, controlled, behaviors, projections, actions, consumes, provides, tasks, created, unmounted, observers, connections, traits, anatomy, native_control, presentation, rules, view });
         bodies.extend(components);
         Ok(Self { families, version, types, keys, externs, bodies })
     }

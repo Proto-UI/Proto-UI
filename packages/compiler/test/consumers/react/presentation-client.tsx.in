@@ -1,0 +1,77 @@
+import { createRef } from 'react';
+import { createRoot } from 'react-dom/client';
+import { flushSync } from 'react-dom';
+import {
+  Presentation,
+  Exact,
+  Later,
+  Axis,
+  Rows,
+  Fade,
+  Quiet,
+  Anchored,
+  type RowsProps,
+  type ExactHandle,
+  type LaterHandle,
+} from './Presentation';
+import { app, initial, record, install, type Inputs } from './presentation-trace';
+const root = createRoot(app),
+  exact = createRef<ExactHandle>(),
+  later = createRef<LaterHandle>();
+type RequiredRenderer<Props extends { renderItem: (key: string) => React.ReactNode }> =
+  Props['renderItem'];
+const renderItem: RequiredRenderer<RowsProps> = (key) => <input defaultValue={key} />;
+function update(p: Inputs) {
+  flushSync(() =>
+    root.render(
+      <>
+        <div id="exact">
+          <Exact key={p.identity} ref={exact} onSampled={record('exact')} />
+        </div>
+        <div id="later">
+          <Later ref={later} onSampled={record('later')} />
+        </div>
+        <div id="axis">
+          {p.axis && <Axis disabled={p.disabled} reverse={p.reverse} onDragged={record('axis')} />}
+        </div>
+        <div id="rows">
+          <Rows
+            items={p.items}
+            extent={p.extent}
+            position={p.position}
+            onWindowed={record('window')}
+            onScrolled={record('scroll')}
+            renderItem={renderItem}
+          />
+        </div>
+        <div id="composed">
+          <Presentation items={p.items} renderItem={renderItem} />
+        </div>
+        <div id="anchor">
+          <Anchored>
+            {p.items.map((k) => (
+              <div key={k} data-anchor={k} />
+            ))}
+          </Anchored>
+        </div>
+        <div id="fade">
+          <Fade shown={p.shown} ms={p.ms} noise={p.noise} onChanged={record('presence')}>
+            <input />
+          </Fade>
+        </div>
+        <div id="quiet">
+          <Quiet shown={p.shown} ms={p.ms} />
+        </div>
+      </>
+    )
+  );
+}
+update(initial);
+install(
+  update,
+  () => {
+    exact.current!.advance();
+    later.current!.advance();
+  },
+  () => root.unmount()
+);

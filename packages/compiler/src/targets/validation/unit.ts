@@ -72,6 +72,7 @@ function checkBodyShape(body: ComponentBody, root: boolean, parent?: SourceSpan)
     [
       ...(root ? ['families'] : []),
       'nativeControl',
+      'presentation',
       'anatomy',
       'prototypeName',
       'connections',
@@ -87,7 +88,14 @@ function checkBodyShape(body: ComponentBody, root: boolean, parent?: SourceSpan)
   if (Object.hasOwn(body, 'prototypeName'))
     name(body.prototypeName, 'prototype metadata name', source, [body.id]);
   for (const key of bodyLists) list(body[key], key, source);
-  for (const key of ['connections', 'controlled', 'observers', 'unmounted', 'rules'] as const) {
+  for (const key of [
+    'connections',
+    'controlled',
+    'observers',
+    'unmounted',
+    'rules',
+    'presentation',
+  ] as const) {
     if (!Object.hasOwn(body, key)) continue;
     list(body[key], key, source);
     if (!body[key]!.length)

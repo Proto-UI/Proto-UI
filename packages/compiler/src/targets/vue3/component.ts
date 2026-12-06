@@ -1,3 +1,12 @@
+import {
+  binding,
+  viewValues,
+  publishView,
+  renderRevision,
+  commitView,
+  rendererFor,
+  presentedChildren,
+} from '../typescript/presentation.ts';
 import { updateNativeControl } from '../typescript/traits.ts';
 import { nativeTag } from '../component-ir.ts';
 import { hasSlot } from '../view.ts';
@@ -157,6 +166,13 @@ const HOST: TsHost = {
     '$viewActive',
     '$inputRoot',
     '$endView',
+    '$geometry',
+    '$presence',
+    '$window',
+    '$refresh',
+    '$refreshTick',
+    '$rendered',
+    '$windowRequest',
     'HTMLElement',
     ...NATIVE_TASK_LOCALS,
   ],
@@ -547,7 +563,10 @@ function view(plan: VuePlan, element: ElementView, environment: Environment): ts
       call(
         program.use('h'),
         id(program.unit.bodies.get(child.component)!.component),
-        object(props)
+        object(props),
+        ...(program.unit.windowRenderers.has(child.component)
+          ? [object([property('item', rendererFor('vue3'))])]
+          : [])
       ),
       child.source
     );
@@ -556,7 +575,9 @@ function view(plan: VuePlan, element: ElementView, environment: Environment): ts
     program.use('h'),
     str(element.tag === 'native-control' ? nativeTag(program.ir.nativeControl!) : element.tag),
     attributes.length ? object(attributes) : f.createNull(),
-    f.createArrayLiteralExpression(children)
+    element === program.ir.view && program.ir.presentation
+      ? presentedChildren(program, environment, children)
+      : f.createArrayLiteralExpression(children)
   );
   return atViewSource(node, element.source);
 }
@@ -758,7 +779,7 @@ function component(plan: VuePlan): ts.Statement[] {
     // Suspense can discard post-render hooks when it replaces a pending branch.
     const release = call(member(id('$owner'), 'release'));
     const end =
-      ir.unmounted?.length || ir.traits?.focus
+      ir.unmounted?.length || ir.traits?.focus || ir.presentation
         ? [f.createExpressionStatement(call(id('$endView'), f.createNull()))]
         : [];
     if (program.taskKeys.size) {
@@ -876,9 +897,65 @@ function component(plan: VuePlan): ts.Statement[] {
         )
       )
     );
+  const rendering = binding(program, 'window') || binding(program, 'presence');
+  if (rendering)
+    setup.push(
+      constDecl('$refreshTick', call(program.use('shallowRef'), f.createNumericLiteral(0))),
+      constDecl(
+        '$refresh',
+        arrow([], f.createPostfixIncrement(member(id('$refreshTick'), 'value')))
+      )
+    );
+  if (ir.presentation) {
+    const values = viewValues(program, environment);
+    const read = arrow(
+      [],
+      block([
+        ...(inputs ? [constDecl('$inputs', call(id('$published')))] : []),
+        f.createReturnStatement(f.createArrayLiteralExpression(values)),
+      ])
+    );
+    const publish = arrow(
+      [],
+      block([
+        ...(inputs ? [constDecl('$inputs', call(id('$published')))] : []),
+        f.createExpressionStatement(publishView(program, values)),
+      ])
+    );
+    setup.push(
+      f.createExpressionStatement(
+        call(
+          program.use('watch'),
+          read,
+          publish,
+          object([property('flush', str('sync')), property('immediate', f.createTrue())])
+        )
+      )
+    );
+    const ticket = f.createTypeLiteralNode([
+      signature('revision', f.createKeywordTypeNode(ts.SyntaxKind.NumberKeyword)),
+      ...(binding(program, 'window')
+        ? [
+            signature(
+              'request',
+              f.createUnionTypeNode([
+                program.useType('WindowRequest'),
+                f.createLiteralTypeNode(f.createNull()),
+              ])
+            ),
+          ]
+        : []),
+    ]);
+    setup.push(
+      constDecl('$rendered', f.createCallExpression(program.use('shallowRef'), [ticket], []))
+    );
+  }
   if (needsInputView(ir)) {
     const root = id('$inputRoot');
-    const local = ir.unmounted?.length || ir.traits?.focus ? '$endView' : names.take('bindInputs');
+    const local =
+      ir.unmounted?.length || ir.traits?.focus || ir.presentation
+        ? '$endView'
+        : names.take('bindInputs');
     setup.push(
       constDecl(
         root.text,
@@ -905,6 +982,31 @@ function component(plan: VuePlan): ts.Statement[] {
         )
       )
     );
+    if (ir.presentation) {
+      const ticket = id('$ticket');
+      setup.push(
+        f.createExpressionStatement(
+          call(
+            program.use('watchEffect'),
+            arrow(
+              [],
+              block([
+                constDecl(ticket.text, member(id('$rendered'), 'value')),
+                f.createIfStatement(f.createLogicalNot(ticket), f.createReturnStatement()),
+                f.createExpressionStatement(call(id(local), member(root, 'value'))),
+                ...commitView(
+                  program,
+                  member(ticket, 'revision'),
+                  member(ticket, 'request'),
+                  rendererFor('vue3')
+                ),
+              ])
+            ),
+            object([property('flush', str('post'))])
+          )
+        )
+      );
+    }
     for (const hook of ['onMounted', 'onActivated', 'onDeactivated', 'onBeforeUnmount']) {
       const target =
         hook === 'onMounted' || hook === 'onActivated' ? member(root, 'value') : f.createNull();
@@ -943,6 +1045,19 @@ function component(plan: VuePlan): ts.Statement[] {
   }
   const render: ts.Statement[] = [];
   if (inputs) render.push(constDecl('$inputs', call(id('$published'))));
+  if (ir.presentation) {
+    if (rendering) render.push(f.createExpressionStatement(member(id('$refreshTick'), 'value')));
+    const fields = [property('revision', renderRevision(program, environment))];
+    if (binding(program, 'window')) {
+      render.push(constDecl('$windowRequest', member(localTrait('window'), 'request')));
+      fields.push(property('request', id('$windowRequest')));
+    }
+    render.push(
+      f.createExpressionStatement(
+        f.createAssignment(member(id('$rendered'), 'value'), object(fields))
+      )
+    );
+  }
   render.push(f.createReturnStatement(view(plan, ir.view, environment)));
   setup.push(f.createReturnStatement(arrow([], block(render))));
 
@@ -974,7 +1089,8 @@ function component(plan: VuePlan): ts.Statement[] {
     options.push(property('emits', object(emits)));
   }
   const context: ts.BindingElement[] = [];
-  if (hasSlot(ir.view)) context.push(f.createBindingElement(undefined, 'slots', '$slots'));
+  if (hasSlot(ir.view) || program.unit.windowRenderers.has(ir.id))
+    context.push(f.createBindingElement(undefined, 'slots', '$slots'));
   if (ir.signals.length) context.push(f.createBindingElement(undefined, 'emit', '$emit'));
   if (program.hasHandle) context.push(f.createBindingElement(undefined, 'expose', '$expose'));
   const parameters = [param(inputs ? '$props' : '_props')];

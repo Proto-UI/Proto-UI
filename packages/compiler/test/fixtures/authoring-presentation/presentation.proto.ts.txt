@@ -1,0 +1,130 @@
+import {
+  definePrototype,
+  type GeometrySample,
+  type AxisSample,
+  type ScrollSample,
+  type WindowSample,
+  type PresenceSample,
+} from '@proto.ui/core/authoring';
+
+function frame(mode: 'exact' | 'at-least') {
+  return definePrototype({
+    name: 'frame',
+    setup(def) {
+      const revision = def.state.define<number>('revision', { initialize: () => 0 });
+      const measured = def.state.define<number>('measured', { initialize: () => 0 });
+      const events = def.expose.event<GeometrySample>('sampled');
+      def.view.geometry({
+        mode,
+        revision,
+        onSample: def.action<[GeometrySample], void>('measure', (run, sample) => {
+          run.set(measured, run.get(measured) + 1);
+          run.emit(events, sample);
+        }),
+      });
+      def.expose.action(
+        'advance',
+        def.action('advance', (run) => run.set(revision, run.get(revision) + 1))
+      );
+      return (view) => view.el('section', {}, [view.get(revision) === 1 ? 'one' : 'other']);
+    },
+  });
+}
+export const Exact = frame('exact');
+export const Later = frame('at-least');
+export const Axis = definePrototype({
+  name: 'axis',
+  setup(def) {
+    const props = def.props.define({
+      reverse: { type: 'boolean', default: false },
+      disabled: { type: 'boolean', default: false },
+    });
+    const events = def.expose.event<AxisSample>('dragged');
+    def.view.axis({
+      mode: 'both',
+      reverse: props.reverse,
+      disabled: props.disabled,
+      onSample: def.action<[AxisSample], void>('drag', (run, s) => run.emit(events, s)),
+    });
+    return (view) => view.el('section');
+  },
+});
+export const Rows = definePrototype({
+  name: 'rows',
+  setup(def) {
+    const props = def.props.define({
+      items: { type: 'string-list' },
+      extent: { type: 'number', default: 20 },
+      position: { type: 'number', default: 0 },
+    });
+    const windows = def.expose.event<WindowSample>('windowed'),
+      scrolls = def.expose.event<ScrollSample>('scrolled');
+    def.view.scroll({
+      mode: 'vertical',
+      preserveAnchor: true,
+      position: props.position,
+      onSample: def.action<[ScrollSample], void>('scroll', (run, s) => run.emit(scrolls, s)),
+    });
+    def.view.window({
+      keys: props.items,
+      itemExtent: props.extent,
+      overscan: 1,
+      limit: 12,
+      onSample: def.action<[WindowSample], void>('window', (run, s) => run.emit(windows, s)),
+    });
+    return (view) => view.el('section');
+  },
+});
+export const Anchored = definePrototype({
+  name: 'anchored',
+  setup(def) {
+    def.view.scroll({ mode: 'vertical', preserveAnchor: true });
+    return (view) => view.el('section', {}, [view.slot()]);
+  },
+});
+export const Fade = definePrototype({
+  name: 'fade',
+  setup(def) {
+    const props = def.props.define({
+      shown: { type: 'boolean', default: true },
+      ms: { type: 'number', default: 80 },
+      noise: { type: 'number', default: 0 },
+    });
+    const events = def.expose.event<PresenceSample>('changed');
+    def.view.geometry({ revision: props.noise });
+    def.view.presence({
+      mode: 'transition',
+      present: props.shown,
+      duration: props.ms,
+      onSample: def.action<[PresenceSample], void>('change', (run, s) => run.emit(events, s)),
+    });
+    return (view) => view.el('section', {}, [view.el('span', {}, [view.slot()])]);
+  },
+});
+export const Quiet = definePrototype({
+  name: 'quiet',
+  setup(def) {
+    const props = def.props.define({
+      shown: { type: 'boolean', default: true },
+      ms: { type: 'number', default: 80 },
+    });
+    def.view.presence({ mode: 'transition', present: props.shown, duration: props.ms });
+    return (view) => view.el('section', {}, [view.el('i')]);
+  },
+});
+export default definePrototype({
+  name: 'presentation',
+  setup(def) {
+    const props = def.props.define({ items: { type: 'string-list' } });
+    return (v) =>
+      v.el('div', {}, [
+        v.child(Exact, { key: 'e', props: {} }),
+        v.child(Later, { key: 'l', props: {} }),
+        v.child(Axis, { key: 'a', props: {} }),
+        v.child(Rows, { key: 'r', props: { items: v.get(props.items) } }),
+        v.child(Anchored, { key: 's', props: {} }),
+        v.child(Fade, { key: 'f', props: {} }),
+        v.child(Quiet, { key: 'q', props: {} }),
+      ]);
+  },
+});
