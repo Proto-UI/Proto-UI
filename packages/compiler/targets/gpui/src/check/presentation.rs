@@ -27,6 +27,49 @@ struct Schema {
 fn schema(kind: &str) -> Option<Schema> {
     use Domain::*;
     Some(match kind {
+        "overlay" => Schema {
+            modes: &[],
+            inputs: &[("open", Bool), ("portal", Bool), ("container", Text)],
+            required: &["open"],
+            facts: &[],
+        },
+        "positioning" => Schema {
+            modes: &[],
+            inputs: &[
+                ("x", Number),
+                ("y", Number),
+                ("sideOffset", Number),
+                ("alignOffset", Number),
+                ("avoidCollisions", Bool),
+                ("collisionPadding", Number),
+            ],
+            required: &[],
+            facts: &[
+                ("x", Number),
+                ("y", Number),
+                ("placement", Text),
+                ("align", Text),
+                ("availableWidth", Number),
+                ("availableHeight", Number),
+                ("anchored", Bool),
+            ],
+        },
+        "focusScope" => Schema {
+            modes: &[],
+            inputs: &[("trap", Bool), ("loop", Bool)],
+            required: &[],
+            facts: &[],
+        },
+        "boundary" => Schema {
+            modes: &[],
+            inputs: &[
+                ("closeOnEscape", Bool),
+                ("closeOnOutsidePress", Bool),
+                ("closeOnFocusOutside", Bool),
+            ],
+            required: &[],
+            facts: &[],
+        },
         "geometry" => Schema {
             modes: &["exact", "at-least"],
             inputs: &[("revision", Number), ("request", Number)],
@@ -133,6 +176,51 @@ pub(super) fn validate(unit: &Unit, body: &Component) -> Result<()> {
         {
             return Err(shape("a window owns the children of its scroll surface"));
         }
+        if let Some(policies) = &op.policies {
+            if !matches!(op.kind.as_str(), "positioning" | "focusScope") {
+                return Err(shape("unexpected policies"));
+            }
+            for (key, value) in policies {
+                let valid = matches!(
+                    (op.kind.as_str(), key.as_str(), value.as_str()),
+                    (
+                        "positioning",
+                        "placement",
+                        "top" | "right" | "bottom" | "left"
+                    ) | ("positioning", "align", "start" | "center" | "end")
+                        | ("positioning", "strategy", "fixed" | "absolute")
+                        | ("focusScope", "entry", "first" | "container" | "manual")
+                        | ("focusScope", "restore", "trigger" | "previous" | "none")
+                );
+                if !valid {
+                    return Err(shape("invalid view policy"));
+                }
+            }
+        }
+        if let Some(regions) = &op.regions {
+            let Some(family) = unit.families.iter().find(|f| f.id == regions.family) else {
+                return Err(shape("unknown overlay region family"));
+            };
+            if op.kind != "overlay"
+                || !body
+                    .anatomy
+                    .as_ref()
+                    .is_some_and(|a| a.claims.iter().any(|c| c.family == regions.family))
+                || (regions.anchor.is_none() && regions.trigger.is_none())
+                || !regions
+                    .anchor
+                    .iter()
+                    .chain(&regions.trigger)
+                    .all(|role| family.roles.iter().any(|r| &r.name == role))
+            {
+                return Err(shape("invalid overlay region"));
+            }
+        }
+        if matches!(op.kind.as_str(), "positioning" | "boundary" | "focusScope")
+            && !ops.iter().any(|b| b.kind == "overlay")
+        {
+            return Err(shape("missing overlay owner"));
+        }
         let mut names = HashSet::new();
         for input in &op.inputs {
             source(&input.source)?;
@@ -152,11 +240,23 @@ pub(super) fn validate(unit: &Unit, body: &Component) -> Result<()> {
         if !s.required.iter().all(|n| names.contains(n)) {
             return Err(shape("missing required input"));
         }
+        if op.kind == "positioning" && names.contains("x") != names.contains("y") {
+            return Err(shape("incomplete point"));
+        }
         if let Some(callback) = &op.callback {
+            if matches!(op.kind.as_str(), "overlay" | "focusScope") {
+                return Err(shape("unexpected callback"));
+            }
             let invalid = || error(at, "type-mismatch: invalid presentation callback");
             let f = functions.get(callback.as_str()).ok_or_else(invalid)?;
             if f.phase != Phase::Action || f.binding.ty != Type::Unit || f.params.len() != 1 {
                 return Err(invalid());
+            }
+            if op.kind == "boundary" {
+                if f.params[0].ty != Type::Text {
+                    return Err(invalid());
+                }
+                continue;
             }
             let Some(Data::Record { fields, .. }) = data(unit, f.params[0].ty) else {
                 return Err(invalid());
@@ -170,8 +270,8 @@ pub(super) fn validate(unit: &Unit, body: &Component) -> Result<()> {
             {
                 return Err(invalid());
             }
-        } else if op.kind == "axis" {
-            return Err(shape("axis needs a sample callback"));
+        } else if matches!(op.kind.as_str(), "axis" | "boundary") {
+            return Err(shape("missing required view callback"));
         }
     }
     Ok(())

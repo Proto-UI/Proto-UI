@@ -118,9 +118,9 @@ fn count_uses<'a>(block: &'a Block) -> HashMap<&'a str, usize> {
     while let Some(v) = values.pop() {
         match v {
             Value::Local { id } => *counts.entry(id.as_str()).or_insert(0) += 1,
-            Value::Not { value } | Value::HasValue { value } | Value::Member { value, .. } | Value::WidenText { value } | Value::Tag { value } | Value::Tagged { payload: value, .. } => values.push(value),
+            Value::TextFold { value, .. } | Value::Not { value } | Value::HasValue { value } | Value::Member { value, .. } | Value::WidenText { value } | Value::Tag { value } | Value::Tagged { payload: value, .. } => values.push(value),
             Value::Record { fields, .. } => values.extend(fields.iter().map(|f| &f.value)),
-            Value::Binary { left, right, .. } => { values.push(left); values.push(right); }
+            Value::TextContains { left, right, .. } | Value::Binary { left, right, .. } => { values.push(left); values.push(right); }
             Value::PartRead { args, .. } | Value::Call { args, .. } => values.extend(args),
             _ => {},
         }
@@ -233,6 +233,7 @@ impl<'c, 'a> Lower<'c, 'a> {
                     }
                 }
             }
+            Value::TextFold { .. } | Value::TextContains { .. } => unreachable!("checked text lowering"),
             Value::ClockNow { .. } => unreachable!("checked clock lowering"),
             Value::PartRead { .. } => unreachable!("part reads require native anatomy lowering"),
             Value::Call { function, args } => {

@@ -69,6 +69,14 @@ A component that composes a keyed window passes its caller’s `renderItem` or `
 
 `def.view.presence` keeps children mounted during exit and removes them when the current owned delay completes. Reversal cancels the superseded wait. GPUI independently validates the five declarations and reports `host-lowering` at the source of a valid binding. [Receiver and ownership tests](../../packages/compiler/test/presentation.node-test.mjs)
 
+## Portaled surfaces and nested focus
+
+`def.view.overlay` resolves its trigger and anchor in the nearest claimed anatomy family. The four Web targets keep Context and part membership with the logical owner when the surface moves to the body or to a named container. A composed `def.view.presence` can keep the exit visible after the input boundary closes. [Authoring fixture](../../packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt)
+
+`def.view.positioning` measures the anchor and surface at the committed view revision. A viewport point can anchor a context menu. Padded collisions can flip the side and shift alignment. Scroll and resize refresh the open position.
+
+A Dialog can trap Tab while a nested Popover uses manual or first-item entry. Escape closes the top layer and returns focus to its trigger inside the Dialog. The next Escape returns focus to the Dialog opener. The same five Chromium consumers match `Café`, `Crème Brûlée` and `ﬁle` with ASCII queries through `text.fold` and `text.contains`. [Chromium cases](../../packages/compiler/test/overlay-hosts.node-test.mjs) · [Wire validation](../../packages/compiler/test/overlay.node-test.mjs)
+
 ## Lowering decisions and their proving cases
 
 | Decision | What to implement | Observation in a generated consumer |

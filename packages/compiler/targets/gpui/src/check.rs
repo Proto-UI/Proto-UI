@@ -95,6 +95,7 @@ pub struct Links<'a> {
     pub externs: HashMap<&'a str, usize>,
     pub children: Vec<Vec<&'a View>>,
     pub required: Vec<BTreeMap<usize, &'a Source>>,
+    text_sites: Vec<Option<(&'a str, &'a Source)>>,
     pub required_style: Vec<Option<&'a Source>>,
     pub scoped: bool,
     pub styled: bool,
@@ -207,7 +208,9 @@ impl<'a> Links<'a> {
             }
         }
         for external in &unit.externs { native_controls::check_delay(unit, external)?; }
-        for body in &unit.bodies { anatomy::validate(unit, &families, body)?; }
+        let text_sites = unit.bodies.iter()
+            .map(|body| anatomy::validate(unit, &families, body))
+            .collect::<Result<Vec<_>>>()?;
         for body in &unit.bodies { presentation::validate(unit, body)?; native_controls::validate(unit, body)?; }
         let mut keys = HashMap::new();
         let mut exports = HashSet::new();
@@ -280,7 +283,7 @@ impl<'a> Links<'a> {
             }
         }
         let styled = required_style.iter().any(Option::is_some);
-        Ok(Self { components, keys, externs, children, required, required_style, scoped, styled, members })
+        Ok(Self { components, keys, externs, children, text_sites, required, required_style, scoped, styled, members })
     }
 }
 
@@ -436,6 +439,9 @@ impl<'a> Checked<'a> {
         missing = checked.view(&ir.view)?.or(missing);
         if let Some(claim) = ir.anatomy.as_ref().and_then(|a| a.claims.first()) {
             missing = Some((&claim.family, &claim.source, "anatomy role claim"));
+        }
+        if let Some((name, at)) = links.text_sites[index] {
+            missing = Some((name, at, name));
         }
         missing = native_controls::missing(unit, ir).or(missing);
         if let Some(op) = ir.presentation.as_ref().and_then(|ops| ops.first()) {

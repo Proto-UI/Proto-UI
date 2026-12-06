@@ -425,6 +425,8 @@ function view(plan: OptionsPlan, element: ElementView, environment: Environment)
   const data: ts.PropertyAssignment[] = [];
   const attrs: ts.PropertyAssignment[] = [];
   const on: ts.PropertyAssignment[] = [];
+  if (element === program.ir.view && binding(program, 'overlay'))
+    data.push(property('ref', str('overlaySurface')));
   if (element.kind === 'svg') attrs.push(...geometryAttributes(program, element, environment));
   if (element.tag === 'button') attrs.push(property('type', str('button')));
   if (element.disabled !== undefined)
@@ -762,6 +764,12 @@ function component(plan: OptionsPlan): ts.Statement[] {
     held.push(property(plan.rendered, call(member(id('Object'), 'seal'), object(initial))));
   }
   const binder = plan.bindInputs && member(self(), plan.bindInputs);
+  const rootElement = binding(program, 'overlay')
+    ? f.createAsExpression(
+        member(member(self(), '$refs'), 'overlaySurface'),
+        typeRef('HTMLElement')
+      )
+    : member(self(), '$el');
   const bindRoot = (root: ts.Expression) =>
     binder
       ? [
@@ -803,7 +811,7 @@ function component(plan: OptionsPlan): ts.Statement[] {
                 ),
               ]
             : []),
-          ...bindRoot(active ? member(self(), '$el') : f.createNull()),
+          ...bindRoot(active ? rootElement : f.createNull()),
         ])
       );
     }
@@ -967,7 +975,7 @@ function component(plan: OptionsPlan): ts.Statement[] {
               )
             )
           ),
-          ...bindRoot(member(self(), '$el')),
+          ...bindRoot(rootElement),
         ]
       : [];
     options.push(
@@ -1027,7 +1035,19 @@ function component(plan: OptionsPlan): ts.Statement[] {
         statement(f.createAssignment(member(ticket, 'request'), id('$windowRequest')))
       );
   }
-  render.push(f.createReturnStatement(view(plan, ir.view, environment)));
+  const rootView = view(plan, ir.view, environment);
+  render.push(
+    f.createReturnStatement(
+      binding(program, 'overlay')
+        ? call(
+            id('h'),
+            str('span'),
+            object([property('style', object([property('display', str('contents'))]))]),
+            f.createArrayLiteralExpression([rootView])
+          )
+        : rootView
+    )
+  );
   options.push(
     method(
       'render',

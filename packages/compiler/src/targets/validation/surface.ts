@@ -406,6 +406,6 @@ export function checkSurface(
   }
   checkNode(body.view, body.source);
   checkNativeControl(body, types, functions);
-  checkPresentation(body, types, functions);
+  checkPresentation(body, types, functions, unit.families);
   return { view: componentViewBindings(body), missing };
 }

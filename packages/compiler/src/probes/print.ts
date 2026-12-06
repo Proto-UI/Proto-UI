@@ -135,6 +135,7 @@ function valueReadsLocal(value: Value, id: string): boolean {
     case 'not':
     case 'has-value':
     case 'member':
+    case 'text-fold':
     case 'widen-text':
     case 'tag':
       return valueReadsLocal(value.value, id);
@@ -142,6 +143,7 @@ function valueReadsLocal(value: Value, id: string): boolean {
       return valueReadsLocal(value.payload, id);
     case 'record':
       return value.fields.some((field) => valueReadsLocal(field.value, id));
+    case 'text-contains':
     case 'binary':
       return valueReadsLocal(value.left, id) || valueReadsLocal(value.right, id);
     case 'call':
@@ -234,6 +236,9 @@ export class Printer {
       case 'text':
       case 'tokens':
         return { printed: atom(this.dialect.literal(value)), type: value.kind };
+      case 'text-fold':
+      case 'text-contains':
+        return this.refuse(value.kind, value.source);
       case 'literal-text': {
         const data = this.dialect.types && lookupDataType(this.dialect.types, value.type);
         if (!data || data.kind !== 'text-literal')

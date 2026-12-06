@@ -468,10 +468,41 @@ export function output(
   const element = f.createCallExpression(program.use('createElement'), undefined, [
     str(view.tag === 'native-control' ? nativeTag(program.ir.nativeControl!) : view.tag),
     attributes.length ? object(attributes) : f.createNull(),
-    ...(view === program.ir.view && (binding(program, 'presence') || binding(program, 'window'))
+    ...(view === program.ir.view &&
+    (binding(program, 'presence') || binding(program, 'window') || binding(program, 'overlay'))
       ? [f.createSpreadElement(presentedChildren(program, env, children))]
       : children),
   ]);
+  if (view === program.ir.view && binding(program, 'overlay')) {
+    const target = f.createConditionalExpression(
+      id('$portalOwner'),
+      undefined,
+      call(
+        program.use('createPortal'),
+        element,
+        call(member(localTrait('overlay'), 'target'), id('$portalOwner'))
+      ),
+      undefined,
+      f.createNull()
+    );
+    return atViewSource(
+      call(
+        program.use('createElement'),
+        program.use('Fragment'),
+        f.createNull(),
+        call(
+          program.use('createElement'),
+          str('span'),
+          object([
+            property('ref', id('$setPortalOwner')),
+            property('style', object([property('display', str('contents'))])),
+          ])
+        ),
+        target
+      ),
+      view.source
+    );
+  }
   return atViewSource(element, view.source);
 }
 
@@ -550,6 +581,28 @@ export function reactTraitState(program: TsProgram): ts.Statement[] {
   const statements: ts.Statement[] = traitLocals(program).map(([name, value]) =>
     firstState(`$${name}`, program, value)
   );
+  if (binding(program, 'overlay')) {
+    const pair = f.createArrayBindingPattern(
+      ['$portalOwner', '$setPortalOwner'].map((n) =>
+        f.createBindingElement(undefined, undefined, n)
+      )
+    );
+    statements.push(
+      constDecl(
+        pair,
+        f.createCallExpression(
+          program.use('useState'),
+          [
+            f.createUnionTypeNode([
+              typeRef('HTMLElement'),
+              f.createLiteralTypeNode(f.createNull()),
+            ]),
+          ],
+          [f.createNull()]
+        )
+      )
+    );
+  }
   if (binding(program, 'window') || binding(program, 'presence')) {
     const pattern = f.createArrayBindingPattern([
       f.createOmittedExpression(),

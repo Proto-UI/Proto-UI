@@ -93,6 +93,19 @@ export class TriggerRoute {
   }
 }
 
+export function focusElement(
+  target: HTMLElement | null | undefined,
+  options?: FocusRequestOptions
+): boolean {
+  if (
+    !target?.isConnected ||
+    target.matches(':disabled,[aria-disabled="true"]') ||
+    target.closest('[inert]')
+  )
+    return false;
+  target.focus({ preventScroll: options?.preventScroll });
+  return target.matches(':focus');
+}
 /** 请求只操作当前宿主表面。两个事实从原生焦点事件一起发布。 */
 export function createFocusTarget() {
   let target: HTMLElement | null = null;
@@ -168,13 +181,7 @@ export function createFocusTarget() {
       else refresh();
     },
     focusSelf(options?: FocusRequestOptions): void {
-      if (
-        !target?.isConnected ||
-        enabled?.() === false ||
-        target.matches(':disabled,[aria-disabled="true"]')
-      )
-        return;
-      target.focus({ preventScroll: options?.preventScroll });
+      if (enabled?.() === false || !focusElement(target, options)) return;
       observe?.();
     },
   };

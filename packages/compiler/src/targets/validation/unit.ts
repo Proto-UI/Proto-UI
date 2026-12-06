@@ -43,6 +43,7 @@ export interface BodyDeclarations extends Declarations {
 }
 
 export interface UnitDeclarations {
+  readonly families: ReturnType<typeof indexFamilies>;
   readonly keys: ReadonlyMap<string, ContextKeyIR>;
   readonly bodies: ReadonlyMap<string, BodyDeclarations>;
 }
@@ -526,5 +527,5 @@ export function indexUnit(ir: ComponentIR): UnitDeclarations {
     checkBodyShape(body, false, source);
     addBody(body);
   }
-  return { keys, bodies };
+  return { keys, bodies, families };
 }

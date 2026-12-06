@@ -1,0 +1,37 @@
+import Vue, { type CreateElement } from 'vue';
+import { Group, Dialog, Panel, Search } from './Layers';
+import { app, initial, install, items, record } from './overlay';
+const root = new Vue({
+  data: () => ({ p: initial }),
+  render(h: CreateElement) {
+    const p = this.p,
+      button = (name: string) => h('button', name);
+    const panel = (name: string) =>
+      h(
+        Panel,
+        { props: { destination: p.destination, exitMs: p.exitMs }, on: { positioned: record } },
+        [button(name)]
+      );
+    return h('div', [
+      h(Group, { props: { label: p.caption } }, [
+        h(Dialog, { key: p.identity, props: { focusDismiss: p.focusDismiss } }, [
+          button('first'),
+          h(Group, { props: { label: 'inner opener' } }, [panel('inside')]),
+          button('last'),
+        ]),
+      ]),
+      h(Group, { props: { label: 'edge opener' } }, [panel('edge content')]),
+      ...items.map((item) => h(Search, { key: item, props: { item, query: p.query } })),
+    ]);
+  },
+}).$mount(app.appendChild(document.createElement('div')));
+install(
+  (state) => {
+    root.p = state;
+    return Vue.nextTick();
+  },
+  () => {
+    root.$destroy();
+    root.$el.remove();
+  }
+);

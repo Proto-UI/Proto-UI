@@ -1,7 +1,11 @@
 import { DisposedInstanceError } from './actions.ts';
 
 type Lease<T> = () => T;
-type Entry<T> = { readonly node: Element; readonly read: Lease<T> };
+type Entry<T> = {
+  readonly node: Element;
+  readonly read: Lease<T>;
+  readonly surface?: () => Element | null;
+};
 type Listener<Roles> = (parts: readonly Lease<Roles[keyof Roles]>[]) => void;
 
 /** Membership follows the logical root. Compare positions only within one host tree. */
@@ -11,7 +15,7 @@ export class PartDomain<Roles> {
   readonly #trees = new Map<Node, MutationObserver>();
   #pending = false;
 
-  partsOf<K extends keyof Roles>(role: K): readonly Lease<Roles[K]>[] {
+  #ordered<K extends keyof Roles>(role: K) {
     const trees = new Map<Node, Entry<Roles[keyof Roles]>[]>();
     for (const entry of this.#members.get(role) ?? []) {
       if (!entry.node.isConnected) continue;
@@ -20,7 +24,7 @@ export class PartDomain<Roles> {
       if (group) group.push(entry);
       else trees.set(tree, [entry]);
     }
-    const parts: Lease<Roles[K]>[] = [];
+    const parts: Entry<Roles[keyof Roles]>[] = [];
     for (const entries of trees.values()) {
       entries.sort((a, b) => {
         const position = a.node.compareDocumentPosition(b.node);
@@ -28,11 +32,20 @@ export class PartDomain<Roles> {
         if (position & Node.DOCUMENT_POSITION_PRECEDING) return 1;
         return 0;
       });
-      for (const entry of entries) parts.push(entry.read as Lease<Roles[K]>);
+      parts.push(...entries);
     }
     return parts;
   }
 
+  partsOf<K extends keyof Roles>(role: K): readonly Lease<Roles[K]>[] {
+    return this.#ordered(role).map((e) => e.read as Lease<Roles[K]>);
+  }
+  surfacesOf<K extends keyof Roles>(role: K) {
+    return this.#ordered(role).flatMap((e) => {
+      const surface = e.surface ? e.surface() : e.node;
+      return surface instanceof HTMLElement && surface.isConnected ? [surface] : [];
+    });
+  }
   #changed = () => {
     if (this.#pending) return;
     this.#pending = true;
@@ -64,10 +77,15 @@ export class PartDomain<Roles> {
     }
   }
 
-  join<K extends keyof Roles>(role: K, node: Element, read: Lease<Roles[K]>) {
+  join<K extends keyof Roles>(
+    role: K,
+    node: Element,
+    read: Lease<Roles[K]>,
+    surface?: () => Element | null
+  ) {
     let group = this.#members.get(role);
     if (!group) this.#members.set(role, (group = new Set()));
-    const entry = { node, read };
+    const entry = { node, read, surface };
     group.add(entry);
     this.#changed();
     return () => {
@@ -142,14 +160,15 @@ export class PartParticipant<Roles, K extends keyof Roles> {
     node: Element,
     signal: AbortSignal,
     surface: Roles[K],
-    subscribe?: (domain: PartDomain<Roles>) => readonly (() => void)[]
+    subscribe?: (domain: PartDomain<Roles>) => readonly (() => void)[],
+    target?: () => Element | null
   ) {
     const install = () => {
       const domain = this.#domain;
       if (!domain) return;
       const { read, revoke } = partLease(surface);
       this.#read = read;
-      const leave = domain.join(this.#role, node, read);
+      const leave = domain.join(this.#role, node, read, target);
       const stops = subscribe?.(domain) ?? [];
       this.#leave = () => {
         revoke();

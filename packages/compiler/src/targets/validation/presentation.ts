@@ -1,5 +1,6 @@
 import type { Behavior, ComponentBody, DataType } from '../component-ir.ts';
-import { presentationOps } from '../presentation-ir.ts';
+import type { UnitDeclarations } from './unit.ts';
+import { presentationOps, presentationPolicies, isLayerBinding } from '../presentation-ir.ts';
 import { matches } from './native-controls.ts';
 import { reject } from './diagnostic.ts';
 import { shape, list, location, resolve } from './structure.ts';
@@ -7,7 +8,8 @@ import { shape, list, location, resolve } from './structure.ts';
 export function checkPresentation(
   body: ComponentBody,
   types: readonly DataType[],
-  functions: ReadonlyMap<string, Behavior>
+  functions: ReadonlyMap<string, Behavior>,
+  families: UnitDeclarations['families']
 ) {
   if (!Object.hasOwn(body, 'presentation')) return;
   const ops = body.presentation!;
@@ -15,7 +17,13 @@ export function checkPresentation(
   const seen = new Set<string>();
   for (const op of ops) {
     const at = location(op, 'view binding', body.source);
-    shape(op, 'view binding', at, ['kind', 'source', 'inputs'], ['callback', 'mode']);
+    shape(
+      op,
+      'view binding',
+      at,
+      ['kind', 'source', 'inputs'],
+      ['callback', 'mode', 'policies', 'regions']
+    );
     if (
       typeof op.kind !== 'string' ||
       !Object.hasOwn(presentationOps, op.kind) ||
@@ -24,6 +32,35 @@ export function checkPresentation(
       reject('ir-shape', at, 'Unknown or duplicate view operation.');
     seen.add(op.kind);
     const schema = presentationOps[op.kind];
+    if (Object.hasOwn(op, 'policies')) {
+      const allowed = presentationPolicies[op.kind];
+      if (!allowed) reject('ir-shape', at, 'This declaration has no policy options.');
+      shape(op.policies, 'view policies', at, [], Object.keys(allowed));
+      for (const [name, value] of Object.entries(op.policies!)) {
+        if (!allowed[name]!.includes(value)) reject('ir-shape', at, 'Invalid view policy.');
+      }
+    }
+    if (Object.hasOwn(op, 'regions')) {
+      const regions = op.regions!;
+      shape(regions, 'overlay regions', at, ['family'], ['trigger', 'anchor']);
+      const roles = families.get(regions.family);
+      if (
+        op.kind !== 'overlay' ||
+        !roles ||
+        !body.anatomy?.claims.some((c) => c.family === regions.family) ||
+        (!regions.trigger && !regions.anchor) ||
+        ['trigger', 'anchor'].some(
+          (k) => Object.hasOwn(regions, k) && !roles.has(regions[k as 'trigger' | 'anchor']!)
+        )
+      )
+        reject(
+          'ir-shape',
+          at,
+          'Regions require roles in an anatomy family claimed by the overlay.'
+        );
+    }
+    if (isLayerBinding(op.kind) && op.kind !== 'overlay' && !ops.some((o) => o.kind === 'overlay'))
+      reject('ir-shape', at, 'A layer policy requires an overlay owner.');
     if (
       schema.modes.length
         ? !(schema.modes as readonly string[]).includes(op.mode!)
@@ -48,17 +85,27 @@ export function checkPresentation(
     }
     if (schema.required.some((name) => !names.has(name)))
       reject('ir-shape', at, 'Missing required view input.');
-    if (op.kind === 'axis' && !Object.hasOwn(op, 'callback'))
-      reject('ir-shape', at, 'An axis requires a sample callback.');
+    if (op.kind === 'positioning' && names.has('x') !== names.has('y'))
+      reject('ir-shape', at, 'A point requires both coordinates.');
+    if (['overlay', 'focusScope'].includes(op.kind) && Object.hasOwn(op, 'callback'))
+      reject('ir-shape', at, 'This declaration has no callback.');
+    if (['axis', 'boundary'].includes(op.kind) && !Object.hasOwn(op, 'callback'))
+      reject('ir-shape', at, 'Missing required view callback.');
     if (Object.hasOwn(op, 'callback')) {
       const fn = resolve(functions, op.callback!, 'view action', at, body.id);
       if (
         fn.phase !== 'action' ||
         fn.binding.type !== 'unit' ||
         fn.params.length !== 1 ||
-        !matches(types, fn.params[0]!.type, {
-          record: { generation: 'number', revision: 'number', ...schema.facts },
-        })
+        !matches(
+          types,
+          fn.params[0]!.type,
+          op.kind === 'boundary'
+            ? 'text'
+            : {
+                record: { generation: 'number', revision: 'number', ...schema.facts },
+              }
+        )
       )
         reject('type-mismatch', at, 'Invalid view sample callback signature.');
     }

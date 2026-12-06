@@ -55,6 +55,7 @@
     "./support/context": "./src/support/context.ts",
     "./support/elements": "./src/support/elements.ts",
     "./support/anatomy": "./src/support/anatomy.ts",
+    "./support/overlay": "./src/support/overlay.ts",
     "./support/view-geometry": "./src/support/view-geometry.ts",
     "./support/axis-gesture": "./src/support/axis-gesture.ts",
     "./support/viewport": "./src/support/viewport.ts",

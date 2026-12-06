@@ -92,6 +92,7 @@ const HOST: TsHost = {
       'PropType',
       'ShallowRef',
       'defineComponent',
+      'Teleport',
       'h',
       'inject',
       'onActivated',
@@ -897,6 +898,14 @@ function component(plan: VuePlan): ts.Statement[] {
         )
       )
     );
+  const overlay = binding(program, 'overlay');
+  if (overlay)
+    setup.push(
+      constDecl(
+        '$portalOwner',
+        f.createCallExpression(program.use('shallowRef'), [typeRef('HTMLElement')], [])
+      )
+    );
   const rendering = binding(program, 'window') || binding(program, 'presence');
   if (rendering)
     setup.push(
@@ -1058,7 +1067,33 @@ function component(plan: VuePlan): ts.Statement[] {
       )
     );
   }
-  render.push(f.createReturnStatement(view(plan, ir.view, environment)));
+  let rendered = view(plan, ir.view, environment);
+  if (overlay) {
+    const owner = member(id('$portalOwner'), 'value');
+    const dest = call(member(localTrait('overlay'), 'target'), owner);
+    const teleport = call(
+      program.use('h'),
+      program.use('Teleport'),
+      object([property('to', dest)]),
+      f.createArrayLiteralExpression([rendered])
+    );
+    rendered = call(
+      program.use('h'),
+      str('span'),
+      object([
+        property('ref', id('$portalOwner')),
+        property('style', object([property('display', str('contents'))])),
+      ]),
+      f.createConditionalExpression(
+        owner,
+        undefined,
+        f.createArrayLiteralExpression([teleport]),
+        undefined,
+        f.createArrayLiteralExpression()
+      )
+    );
+  }
+  render.push(f.createReturnStatement(rendered));
   setup.push(f.createReturnStatement(arrow([], block(render))));
 
   const options: ts.ObjectLiteralElementLike[] = [property('name', str(ir.name))];

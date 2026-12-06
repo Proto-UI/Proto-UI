@@ -113,6 +113,26 @@ cases:
       A selector maintains its role projection across keyed moves, insertions and removals. Nested and sibling owners observe their own members. Four navigation keys select and focus an enabled part according to the author's wrap or clamp policy. Removing or disabling the current part selects the first remaining enabled part. A business-state change preserves the order notification count. Malformed claims, subscriptions and part edges identify the offending source. The GPUI receiver validates the wire before reporting the component and its missing native anatomy declaration.
 
 
+  - id: T-COMPILER-FOUNDATION-0001-CASE-OVERLAY
+    title: Anchor a portaled surface and unwind nested dismissal and focus
+    covers:
+      [
+        C-COMPILER-AUTHORING-0001-OVERLAY,
+        C-COMPILER-AUTHORING-0001-POSITIONING,
+        C-COMPILER-AUTHORING-0001-BOUNDARY-FOCUS,
+        C-COMPILER-FOUNDATION-0001-VIEW-COMMIT,
+      ]
+    expectation: >-
+      A portaled surface reads the nearest logical provider, resolves its trigger and flips near the viewport edge. Tab wraps in a trapped dialog. Its nested portaled popover accepts pointer and focus input and closes first on Escape, returning focus to the inner opener. A second Escape restores the external opener. A physical outside press and its default focus move dismiss one layer. A disabled opener falls back to the active parent scope. Closing, replacement and unmount retire listeners and portal nodes. Both receivers reject malformed regions, policies, coordinates and callback bindings.
+
+
+  - id: T-COMPILER-FOUNDATION-0001-CASE-TEXT-SEARCH
+    title: Match accents and compatibility characters across query changes
+    covers: [C-COMPILER-AUTHORING-0001-TEXT-SEARCH]
+    expectation: >-
+      ASCII queries cafe, creme and file select Café, Crème Brûlée and ﬁle in every Web consumer. A non-Text operand on either side fails independent TypeScript and Rust validation. Valid operations identify the native lowering requirement at the authored expression.
+
+
   - id: T-COMPILER-FOUNDATION-0001-CASE-PRESENTATION
     title: Confirm coalesced revisions and preserve keyed content through host commits
     covers: [C-COMPILER-FOUNDATION-0001-VIEW-COMMIT, C-COMPILER-AUTHORING-0001-PRESENTATION]
@@ -401,6 +421,20 @@ implementations:
     consumesCases: [T-COMPILER-FOUNDATION-0001-CASE-CONTENT-GEOMETRY]
     notes:
       - The fixture selects fixed and finite geometry by binding. Direct TypeScript and Rust wire cases exercise malformed declarations and GPUI source attribution.
+  - id: overlay-web-consumers
+    kind: runtime-test
+    status: active
+    required: false
+    path: packages/compiler/test/overlay-hosts.node-test.mjs
+    consumesCases:
+      [T-COMPILER-FOUNDATION-0001-CASE-OVERLAY, T-COMPILER-FOUNDATION-0001-CASE-TEXT-SEARCH]
+  - id: overlay-receivers
+    kind: module-test
+    status: active
+    required: false
+    path: packages/compiler/test/overlay.node-test.mjs
+    consumesCases:
+      [T-COMPILER-FOUNDATION-0001-CASE-OVERLAY, T-COMPILER-FOUNDATION-0001-CASE-TEXT-SEARCH]
   - id: presentation-web-consumers
     kind: runtime-test
     status: active
@@ -637,4 +671,7 @@ revisions:
   - version: 0.4.0
     change: revised
     summary: Exercise host view commits, keyed windows, gesture capture and transition lifetime in five Chromium consumers and validate the GPUI wire independently.
+  - version: 0.4.0
+    change: revised
+    summary: Exercise portaled nested scopes, committed positioning and Unicode matching on Web and verify the independent GPUI diagnostics.
 tags: [compiler, language, foundation, conformance, transaction, async, context]

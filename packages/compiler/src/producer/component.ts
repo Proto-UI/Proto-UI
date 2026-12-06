@@ -1,5 +1,6 @@
 import {
   presentationOps,
+  presentationPolicies,
   type PresentationBinding,
   type PresentationKind,
 } from '../targets/presentation-ir.ts';
@@ -690,6 +691,8 @@ class ComponentProducer {
       unsubscribe.cancel();
       return null;
     }
+    if (source.intrinsic(call.expression, 'asFocusScope'))
+      return this.viewDeclaration(call, 'focusScope');
     if (linkedType(source, call.expression) === 'AsHook') return this.asHook(call);
     for (const trait of ['asFocusable', 'asAccessible', 'asTrigger', 'asControlLabel'] as const) {
       if (source.intrinsic(call.expression, trait)) return this.trait(call, trait);
@@ -908,25 +911,52 @@ class ComponentProducer {
       return source.invalid(call, 'PUI_VIEW_OWNER', `Declare one ${kind} binding per owner.`);
     const members = objectMembers(source, call.arguments[0]!, 'view-declaration', [
       ...Object.keys(schema.inputs),
-      'onSample',
+      ...(kind === 'boundary'
+        ? ['onDismiss']
+        : ['overlay', 'focusScope'].includes(kind)
+          ? []
+          : ['onSample']),
+      ...(kind === 'overlay' ? ['family', 'trigger', 'anchor'] : []),
+      ...Object.keys(presentationPolicies[kind] ?? {}),
       ...(schema.modes.length ? ['mode'] : []),
     ]);
     const inputs = [];
     let callback: string | undefined;
     let mode: string | undefined = schema.modes[0];
+    const policies: Record<string, string> = {};
+    const regions: { family?: string; anchor?: string; trigger?: string } = {};
+    const family = members.get('family');
     for (const [name, item] of members) {
       const node = memberValue(source, item, name);
-      if (name === 'mode') {
+      if (name === 'family') continue;
+      if (name === 'trigger' || name === 'anchor') {
+        if (!family)
+          return source.invalid(
+            node,
+            'PUI_OVERLAY_REGION',
+            'A region needs a claimed anatomy family.'
+          );
+        const target = this.anatomy.role(memberValue(source, family, 'family'), node);
+        regions.family = target.family;
+        regions[name] = target.role;
+      } else if (Object.hasOwn(presentationPolicies[kind] ?? {}, name)) {
+        const value = sourceName(source, node, name);
+        if (!presentationPolicies[kind]![name]!.includes(value))
+          return source.invalid(node, 'PUI_VIEW_POLICY', `Unknown ${name} policy.`);
+        policies[name] = value;
+      } else if (name === 'mode') {
         mode = sourceName(source, node, name);
         if (!(schema.modes as readonly string[]).includes(mode))
           return source.invalid(node, 'PUI_VIEW_MODE', 'Unknown view mode.');
-      } else if (name === 'onSample') {
+      } else if (name === 'onSample' || name === 'onDismiss') {
         const action = this.setupResult(node, false).value;
         if (action?.kind !== 'action')
           return source.invalid(node, 'PUI_VIEW_CALLBACK', 'Bind an action of the view owner.');
         callback = action.binding.id;
       } else {
-        const domain = (schema.inputs as Record<string, 'number' | 'bool' | 'text-list'>)[name]!;
+        const domain = (schema.inputs as Record<string, 'number' | 'bool' | 'text' | 'text-list'>)[
+          name
+        ]!;
         const ref = this.reference(node);
         const type = domain === 'text-list' && ref && 'binding' in ref ? ref.binding.type : domain;
         if (
@@ -941,7 +971,11 @@ class ComponentProducer {
         });
       }
     }
+    if (family && !regions.family)
+      return source.invalid(family, 'PUI_OVERLAY_REGION', 'Declare a trigger or anchor role.');
     this.presentation.push({
+      ...(Object.keys(policies).length && { policies }),
+      ...(regions.family && { regions: { ...regions, family: regions.family } }),
       kind,
       inputs,
       source: source.span(call),

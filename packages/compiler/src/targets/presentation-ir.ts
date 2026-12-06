@@ -2,6 +2,40 @@ import type { ChildProp, SourceSpan } from './component-ir.ts';
 
 /** 每个声明选择一个宿主操作，其输入和接收动作均在拥有者内解析。 */
 export const presentationOps = {
+  overlay: {
+    modes: [],
+    inputs: { open: 'bool', portal: 'bool', container: 'text' },
+    required: ['open'],
+    facts: {},
+  },
+  positioning: {
+    modes: [],
+    inputs: {
+      x: 'number',
+      y: 'number',
+      sideOffset: 'number',
+      alignOffset: 'number',
+      avoidCollisions: 'bool',
+      collisionPadding: 'number',
+    },
+    required: [],
+    facts: {
+      x: 'number',
+      y: 'number',
+      placement: 'text',
+      align: 'text',
+      availableWidth: 'number',
+      availableHeight: 'number',
+      anchored: 'bool',
+    },
+  },
+  boundary: {
+    modes: [],
+    inputs: { closeOnEscape: 'bool', closeOnOutsidePress: 'bool', closeOnFocusOutside: 'bool' },
+    required: [],
+    facts: {},
+  },
+  focusScope: { modes: [], inputs: { trap: 'bool', loop: 'bool' }, required: [], facts: {} },
   geometry: {
     modes: ['exact', 'at-least'],
     inputs: { revision: 'number', request: 'number' },
@@ -49,7 +83,25 @@ export const presentationOps = {
   },
 } as const;
 export type PresentationKind = keyof typeof presentationOps;
+export const presentationPolicies: Partial<
+  Record<PresentationKind, Readonly<Record<string, readonly string[]>>>
+> = {
+  positioning: {
+    placement: ['top', 'right', 'bottom', 'left'],
+    align: ['start', 'center', 'end'],
+    strategy: ['fixed', 'absolute'],
+  },
+  focusScope: { entry: ['first', 'container', 'manual'], restore: ['trigger', 'previous', 'none'] },
+};
+export const isLayerBinding = (kind: PresentationKind) =>
+  ['overlay', 'positioning', 'boundary', 'focusScope'].includes(kind);
 export interface PresentationBinding {
+  readonly policies?: Readonly<Record<string, string>>;
+  readonly regions?: {
+    readonly family: string;
+    readonly anchor?: string;
+    readonly trigger?: string;
+  };
   readonly kind: PresentationKind;
   readonly mode?: string;
   readonly inputs: readonly ChildProp[];

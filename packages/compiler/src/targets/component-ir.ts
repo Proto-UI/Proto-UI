@@ -158,6 +158,13 @@ export interface ContextProvide {
 }
 
 export type Value =
+  | { readonly kind: 'text-fold'; readonly value: Value; readonly source: SourceSpan }
+  | {
+      readonly kind: 'text-contains';
+      readonly left: Value;
+      readonly right: Value;
+      readonly source: SourceSpan;
+    }
   | { readonly kind: 'clock-now'; readonly source: SourceSpan }
   | { readonly kind: 'part-read'; readonly edge: string; readonly args: readonly Value[] }
   | LiteralValue
