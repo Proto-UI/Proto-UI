@@ -78,6 +78,11 @@ criteria:
       A component pairs one def.native declaration with its renderer.nativeControl() root. textControl selects single or multiline editing. A present value controls the editor. defaultValue seeds an uncontrolled editor at attachment and supplies its native form reset value. Updates preserve edits until reset. The host applies disabled, readOnly, placeholder, maxLength and name and shares the editor with asFocusable(). input, change, compositionStart, compositionUpdate, compositionEnd and selectionChange deliver immutable text facts. The selection Option carries ordered UTF-16 offsets and direction for the observed value. Missing or unreadable selection gives none. Controlled updates preserve the bounded selection and scrolling and defer value writes during composition. imageView consumes an opaque src, decorative, alt and fit. Informative sources require nonempty alternative text. Decorative sources require empty text. Invalid combinations stay idle. Replacement and detach retire the previous request. Only the current request may transition from loading to loaded or error. filePicker consumes accept, multiple and disabled. Its selection action receives a snapshot of count, readonly names and totalBytes. The reset handle can be exposed as a method and clears the current picker. File objects and native events remain host-owned.
 
 
+  - id: C-COMPILER-AUTHORING-0001-PRESENTATION
+    text: >-
+      On a plain HTML root, def.view.geometry({ revision, request, mode, onSample }) queues each changed request at state publication. A host commit drains eligible requests in publication order. An exact request for a skipped revision receives superseded. An at-least request receives acknowledged with the actual committed revision. A hidden connected root can acknowledge with measurable false and zero dimensions. An unavailable root reports host-unavailable. Disposal cancels outstanding waits. Each other def.view binding can use an implicit owner revision. axis reports captured, normalized directional input and its terminal release or cancellation. scroll measures the viewport, accepts a normalized position and optionally preserves the reading anchor. window uses the same scroll surface with an empty authored child list. Its sole materializer renders caller-provided rows for unique nonempty keys and confirms their ordered identities after commit. A positive finite itemExtent, nonnegative integer overscan and a limit of 1 through 10000 bound the window. Invalid inputs clear the rows and publish available false. The keyed window owns prepend compensation. presence retains the root's content through unmounting, then removes it on completion. Reversing intent or ending the owner withdraws the old wait. Immediate mode and invalid transition durations settle synchronously at the view commit.
+
+
   - id: C-COMPILER-AUTHORING-0001-OWNED-DELAY
     text: >-
       run.now() and task.now() sample the same monotonic millisecond clock once at their evaluation point. Awaiting the bound delay command in def.task admits a cancellable wait after successful commit. A finite nonnegative duration yields an ok completion timestamp. An invalid duration yields err with the literal error invalid-duration. An owner can pause by saving its deadline minus the current time and cancelling the invocation, then resume by starting a fresh wait for the saved duration. The task group withdraws pending work when its mounted view ends. Cancellation, supersession and owner termination keep their scheduler outcomes across late host completion.
@@ -126,6 +131,10 @@ dependsOn:
       C-TEXT-CONTROL-0001,
       C-TEXT-CONTROL-SELECTION-0001,
       C-IMAGE-VIEW-0001,
+      C-WINDOW-MATERIALIZER-OWNER-0001,
+      C-SCROLL-ANCHOR-0001,
+      C-AS-TRANSITION-0001,
+      C-MOVE-GESTURE-0001,
       C-RULE-INTENT-FEEDBACK-STYLE-0001,
     ]
 references:
@@ -160,4 +169,7 @@ revisions:
   - version: 0.4.0
     change: revised
     summary: Define native editing, image requests, file selection snapshots, monotonic clock reads and owned delay.
+  - version: 0.4.0
+    change: revised
+    summary: Define commit-stamped geometry, captured axis input, scroll anchors, exclusive window materialization and structural presence.
 tags: [compiler, authoring, language, migration, controlled, context, async]

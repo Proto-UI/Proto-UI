@@ -1,6 +1,7 @@
 use crate::ir::*;
 mod anatomy;
 mod native_controls;
+mod presentation;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 pub type Result<T, E = String> = std::result::Result<T, E>;
@@ -207,7 +208,7 @@ impl<'a> Links<'a> {
         }
         for external in &unit.externs { native_controls::check_delay(unit, external)?; }
         for body in &unit.bodies { anatomy::validate(unit, &families, body)?; }
-        for body in &unit.bodies { native_controls::validate(unit, body)?; }
+        for body in &unit.bodies { presentation::validate(unit, body)?; native_controls::validate(unit, body)?; }
         let mut keys = HashMap::new();
         let mut exports = HashSet::new();
         for (i, k) in unit.keys.iter().enumerate() {
@@ -437,6 +438,9 @@ impl<'a> Checked<'a> {
             missing = Some((&claim.family, &claim.source, "anatomy role claim"));
         }
         missing = native_controls::missing(unit, ir).or(missing);
+        if let Some(op) = ir.presentation.as_ref().and_then(|ops| ops.first()) {
+            missing = Some((&op.kind, &op.source, "view presentation"));
+        }
         if let Some((binding, at, capability)) = missing {
             return Err(serde_json::json!({ "code": "host-lowering", "category": "backend-missing", "bindings": [&ir.id, binding],
                 "source": { "file": at.file, "start": at.start, "end": at.end },

@@ -1,3 +1,8 @@
+import {
+  presentationOps,
+  type PresentationBinding,
+  type PresentationKind,
+} from '../targets/presentation-ir.ts';
 import ts from 'typescript';
 import {
   nativeControls,
@@ -17,7 +22,6 @@ import {
   type InitialField,
   type InputBinding,
   type NamedBehavior,
-  type ScalarType,
   type TaskIR,
   type ValueType,
   type EventConnection,
@@ -53,6 +57,7 @@ import type { SourceLinks } from './links.ts';
 import type { SourceContext } from './source.ts';
 
 const definitionParts = {
+  view: 'ViewDefinition',
   native: 'NativeDefinition',
   anatomy: 'AnatomyDefinition',
   props: 'PropsDefinition',
@@ -118,6 +123,7 @@ class ComponentProducer {
   private readonly anatomy: SourceAnatomy;
   private scope: ReturnType<typeof setupScope>;
   private readonly traits: { -readonly [K in keyof PortableTraits]: PortableTraits[K] } = {};
+  private readonly presentation: PresentationBinding[] = [];
   private nativeControl?: NativeControl;
   private readonly rules: StyleRule[] = [];
   private readonly hookResults = new Map<Allocation, FrameResult>();
@@ -336,6 +342,7 @@ class ComponentProducer {
       id,
       name: publicName,
       prototypeName,
+      ...(this.presentation.length && { presentation: this.presentation }),
       ...(this.nativeControl && { nativeControl: this.nativeControl }),
       ...(this.anatomy.claims.length ||
       this.anatomy.subscriptions.length ||
@@ -737,6 +744,8 @@ class ComponentProducer {
       );
     }
     switch (owner.owner) {
+      case 'ViewDefinition':
+        return this.viewDeclaration(call, member.key as PresentationKind);
       case 'NativeDefinition':
         return this.nativeDeclaration(call, member.key);
       case 'AnatomyDefinition': {
@@ -889,6 +898,57 @@ class ComponentProducer {
     this.scope = previousScope;
     this.hookResults.set(origin, result);
     return result.value;
+  }
+
+  private viewDeclaration(call: ts.CallExpression, kind: PresentationKind): null {
+    const source = this.source;
+    argumentsIn(source, call, 1, 1, 'view-declaration');
+    const schema = presentationOps[kind];
+    if (this.presentation.some((op) => op.kind === kind))
+      return source.invalid(call, 'PUI_VIEW_OWNER', `Declare one ${kind} binding per owner.`);
+    const members = objectMembers(source, call.arguments[0]!, 'view-declaration', [
+      ...Object.keys(schema.inputs),
+      'onSample',
+      ...(schema.modes.length ? ['mode'] : []),
+    ]);
+    const inputs = [];
+    let callback: string | undefined;
+    let mode: string | undefined = schema.modes[0];
+    for (const [name, item] of members) {
+      const node = memberValue(source, item, name);
+      if (name === 'mode') {
+        mode = sourceName(source, node, name);
+        if (!(schema.modes as readonly string[]).includes(mode))
+          return source.invalid(node, 'PUI_VIEW_MODE', 'Unknown view mode.');
+      } else if (name === 'onSample') {
+        const action = this.setupResult(node, false).value;
+        if (action?.kind !== 'action')
+          return source.invalid(node, 'PUI_VIEW_CALLBACK', 'Bind an action of the view owner.');
+        callback = action.binding.id;
+      } else {
+        const domain = (schema.inputs as Record<string, 'number' | 'bool' | 'text-list'>)[name]!;
+        const ref = this.reference(node);
+        const type = domain === 'text-list' && ref && 'binding' in ref ? ref.binding.type : domain;
+        if (
+          type === 'text-list' ||
+          (domain === 'text-list' && source.data.get(type)?.kind !== 'text-list')
+        )
+          return source.invalid(node, 'PUI_VIEW_KEYS', 'Window keys require a readonly text list.');
+        inputs.push({
+          name,
+          fn: this.traitRead(node, `view_${kind}_${name}`, type),
+          source: source.span(item),
+        });
+      }
+    }
+    this.presentation.push({
+      kind,
+      inputs,
+      source: source.span(call),
+      ...(mode && { mode }),
+      ...(callback && { callback }),
+    });
+    return null;
   }
 
   private nativeDeclaration(call: ts.CallExpression, method: string): SetupReference | null {
@@ -1180,7 +1240,7 @@ class ComponentProducer {
       const typeNode = memberValue(source, typeMember, 'prop-type');
       const schemaType = sourceName(source, typeNode, 'prop-type');
       let options: string[] | undefined;
-      let scalar: ScalarType;
+      let scalar: ValueType;
       if (schemaType !== 'enum' && schema.has('options'))
         return source.invalid(member, 'PUI_ENUM_OPTIONS', 'Only an enum input declares options.');
       switch (schemaType) {
@@ -1208,6 +1268,16 @@ class ComponentProducer {
           if (new Set(options).size !== options.length)
             return source.invalid(field!, 'PUI_ENUM_OPTIONS', 'Each enum option must be distinct.');
           scalar = 'text';
+          break;
+        }
+        case 'string-list': {
+          const property = handles.getProperty(name)!;
+          const [payload] = this.handleArguments(
+            source.checker.getTypeOfSymbolAtLocation(property, call),
+            member,
+            'PropHandle'
+          );
+          scalar = source.data.type(member, payload);
           break;
         }
         case 'boolean':

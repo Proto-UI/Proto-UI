@@ -109,6 +109,8 @@ export function emitFlutter(authored: ComponentIR, options: EmitFlutterOptions =
   const allBodies: readonly ComponentBody[] = [unit, ...unit.components];
 
   for (const ir of allBodies) {
+    if (ir.presentation)
+      refuse(ir, 'it requires committed view geometry', ir.presentation[0]!.source);
     if (ir.nativeControl)
       refuse(ir, `it declares a ${ir.nativeControl.kind}`, ir.nativeControl.source);
     if (ir.connections?.length) {

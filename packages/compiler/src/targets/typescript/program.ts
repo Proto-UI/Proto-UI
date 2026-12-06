@@ -178,6 +178,8 @@ export class TsProgram {
     );
     if (unit.host.target === 'react' && hasSlot(ir.view)) propNames.set('children', null);
     if (ir.projections.length) propNames.set('appearance', null);
+    if (unit.windowRenderers.has(ir.id) && ['react', 'web-components'].includes(unit.host.target))
+      propNames.set('renderItem', null);
     if (ir.traits?.controlLabel) propNames.set(propName('instanceAssociations'), null);
     if (ir.traits?.trigger) propNames.set(propName('puiTriggerParent'), null);
     const claimProp = (name: string, binding: Binding) => {
@@ -325,6 +327,7 @@ export class TsProgram {
   }
   get hasOwner(): boolean {
     return (
+      !!this.ir.presentation?.length ||
       !!this.ir.nativeControl ||
       !!this.ir.anatomy ||
       !!this.ir.traits?.trigger ||

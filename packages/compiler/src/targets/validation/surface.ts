@@ -1,3 +1,4 @@
+import { checkPresentation } from './presentation.ts';
 import { checkNativeControl } from './native-controls.ts';
 import { svgTag, svgAttribute, requiredGeometry } from '../svg.ts';
 import {
@@ -405,5 +406,6 @@ export function checkSurface(
   }
   checkNode(body.view, body.source);
   checkNativeControl(body, types, functions);
+  checkPresentation(body, types, functions);
   return { view: componentViewBindings(body), missing };
 }

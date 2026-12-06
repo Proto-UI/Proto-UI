@@ -1,3 +1,12 @@
+import {
+  binding,
+  viewValues,
+  publishView,
+  renderRevision,
+  commitView,
+  rendererFor,
+  presentedChildren,
+} from '../typescript/presentation.ts';
 import { nativeControlInputs } from '../typescript/traits.ts';
 import { nativeTag } from '../component-ir.ts';
 import { geometryAttributes, geometryChoice } from '../typescript/geometry.ts';
@@ -222,6 +231,7 @@ export interface OptionsPlan {
   readonly cells: ReadonlyMap<string, VueCell>;
   /** Injected member that reads each consumed Context value from its provider. */
   readonly consumed: ReadonlyMap<string, string>;
+  readonly rendered: string;
   readonly owner: string;
   readonly tasks: string;
   readonly viewActive?: string;
@@ -270,6 +280,7 @@ function planOptions(
     segments,
     members,
     consumed,
+    rendered: names.take('presentationCommit'),
     owner: names.take('owner'),
     tasks: names.take('taskGroups'),
     viewActive: program.viewBindings.some((binding) => binding.role === 'activate')
@@ -513,7 +524,13 @@ function view(plan: OptionsPlan, element: ElementView, environment: Environment)
     );
     if (passesTrigger(program, child.component))
       props.push(property(TRIGGER_PARENT, member(self(), plan.traits.get('triggerRoute')!)));
-    const options = object([property('key', key), property('props', object(props))]);
+    const options = object([
+      property('key', key),
+      property('props', object(props)),
+      ...(program.unit.windowRenderers.has(child.component)
+        ? [property('scopedSlots', object([property('item', rendererFor('vue2'))]))]
+        : []),
+    ]);
     return atViewSource(
       call(id('h'), id(program.unit.bodies.get(child.component)!.component), options),
       child.source
@@ -524,7 +541,11 @@ function view(plan: OptionsPlan, element: ElementView, environment: Environment)
       id('h'),
       str(element.tag === 'native-control' ? nativeTag(program.ir.nativeControl!) : element.tag),
       object(data),
-      f.createArrayLiteralExpression(children)
+      element === program.ir.view && program.ir.presentation
+        ? presentedChildren(program, environment, children, (n) =>
+            member(self(), plan.traits.get(n)!)
+          )
+        : f.createArrayLiteralExpression(children)
     ),
     element.source
   );
@@ -722,6 +743,24 @@ function component(plan: OptionsPlan): ts.Statement[] {
     } else held.push(property(plan.traits.get(name)!, value));
   }
   const access = (name: TraitLocal) => member(self(), plan.traits.get(name)!);
+  const ticket = member(self(), plan.rendered);
+  if (ir.presentation) {
+    const initial = [property('revision', f.createNumericLiteral(0))];
+    if (binding(program, 'window'))
+      initial.push(
+        property(
+          'request',
+          f.createAsExpression(
+            f.createNull(),
+            f.createUnionTypeNode([
+              program.useType('WindowRequest'),
+              f.createLiteralTypeNode(f.createNull()),
+            ])
+          )
+        )
+      );
+    held.push(property(plan.rendered, call(member(id('Object'), 'seal'), object(initial))));
+  }
   const binder = plan.bindInputs && member(self(), plan.bindInputs);
   const bindRoot = (root: ts.Expression) =>
     binder
@@ -825,6 +864,29 @@ function component(plan: OptionsPlan): ts.Statement[] {
     );
     created.unshift(statement(f.createAssignment(member(self(), plan.tasks), groups)));
   }
+  if (ir.presentation) {
+    const values = viewValues(program, environment);
+    const snapshotReads = snapshot ? [constDecl('$inputs', leaseRead(plan))] : [];
+    const read = arrow(
+      [],
+      block([...snapshotReads, f.createReturnStatement(f.createArrayLiteralExpression(values))])
+    );
+    // 同步回调可能运行在父组件的渲染中。只用 watcher 刚读取的值。
+    const sample = id('$sample');
+    const args = values.map((_, index) => f.createElementAccessExpression(sample, index));
+    const callback = arrow(
+      [param(sample.text)],
+      publishView(program, args, () => id('$geometry'))
+    );
+    created.push(
+      constDecl('$geometry', access('geometry')),
+      constDecl(
+        '$sync',
+        object([property('sync', f.createTrue()), property('immediate', f.createTrue())])
+      ),
+      statement(call(member(self(), '$watch'), read, callback, id('$sync')))
+    );
+  }
   if (ir.nativeControl) {
     const read = arrow(
       [],
@@ -900,7 +962,8 @@ function component(plan: OptionsPlan): ts.Statement[] {
                 leaseRead(plan),
                 undefined,
                 access,
-                f.createNonNullExpression(member(self(), plan.tasks))
+                f.createNonNullExpression(member(self(), plan.tasks)),
+                arrow([], call(member(self(), '$forceUpdate')))
               )
             )
           ),
@@ -910,6 +973,15 @@ function component(plan: OptionsPlan): ts.Statement[] {
     options.push(
       method('mounted', [], undefined, [
         ...activate,
+        ...(ir.presentation
+          ? commitView(
+              program,
+              member(ticket, 'revision'),
+              member(ticket, 'request'),
+              rendererFor('vue2'),
+              access
+            )
+          : []),
         ...ir.created.map((fn) =>
           statement(
             call(program.use('observeNativeAction'), call(member(self(), plan.members.get(fn)!)))
@@ -918,6 +990,21 @@ function component(plan: OptionsPlan): ts.Statement[] {
       ])
     );
   }
+  if (ir.presentation)
+    options.push(
+      method(
+        'updated',
+        [],
+        undefined,
+        commitView(
+          program,
+          member(ticket, 'revision'),
+          member(ticket, 'request'),
+          rendererFor('vue2'),
+          access
+        )
+      )
+    );
   options.push(
     method('beforeDestroy', [], undefined, [
       ...bindRoot(f.createNull()),
@@ -928,6 +1015,18 @@ function component(plan: OptionsPlan): ts.Statement[] {
 
   const render: ts.Statement[] = [];
   if (snapshot) render.push(constDecl('$inputs', leaseRead(plan)));
+  if (ir.presentation) {
+    render.push(
+      statement(
+        f.createAssignment(member(ticket, 'revision'), renderRevision(program, environment, access))
+      )
+    );
+    if (binding(program, 'window'))
+      render.push(
+        constDecl('$windowRequest', member(access('window'), 'request')),
+        statement(f.createAssignment(member(ticket, 'request'), id('$windowRequest')))
+      );
+  }
   render.push(f.createReturnStatement(view(plan, ir.view, environment)));
   options.push(
     method(

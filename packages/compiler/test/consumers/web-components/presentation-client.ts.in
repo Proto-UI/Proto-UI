@@ -1,0 +1,88 @@
+import { Presentation, Exact, Later, Axis, Rows, Fade, Quiet, Anchored } from './Presentation';
+import { app, initial, record, install, type Inputs } from './presentation-trace';
+for (const [name, ctor] of Object.entries({
+  composed: Presentation,
+  exact: Exact,
+  later: Later,
+  axis: Axis,
+  rows: Rows,
+  fade: Fade,
+  quiet: Quiet,
+  anchor: Anchored,
+}))
+  customElements.define('trace-' + name, ctor);
+function frame() {
+  const node = new Exact();
+  node.addEventListener('sampled', (e) => record('exact')(e.detail));
+  return node;
+}
+let exact = frame(),
+  identity = 0;
+const composed = new Presentation(),
+  later = new Later(),
+  axis = new Axis(),
+  rows = new Rows(),
+  fade = new Fade(),
+  quiet = new Quiet(),
+  anchor = new Anchored();
+later.addEventListener('sampled', (e) => record('later')(e.detail));
+axis.addEventListener('dragged', (e) => record('axis')(e.detail));
+rows.addEventListener('windowed', (e) => record('window')(e.detail));
+rows.addEventListener('scrolled', (e) => record('scroll')(e.detail));
+fade.addEventListener('changed', (e) => record('presence')(e.detail));
+rows.renderItem = composed.renderItem = (key) => {
+  const el = document.createElement('input');
+  el.defaultValue = key;
+  return el;
+};
+fade.append(document.createElement('input'));
+const anchors = new Map<string, HTMLElement>();
+function update(p: Inputs) {
+  if (p.identity !== identity) {
+    identity = p.identity;
+    const old = exact;
+    exact = frame();
+    old.replaceWith(exact);
+  }
+  composed.items = p.items;
+  Object.assign(rows, { items: p.items, extent: p.extent, position: p.position });
+  Object.assign(axis, { disabled: p.disabled, reverse: p.reverse });
+  Object.assign(fade, { shown: p.shown, ms: p.ms, noise: p.noise });
+  Object.assign(quiet, { shown: p.shown, ms: p.ms });
+  for (let i = p.items.length - 1; i >= 0; --i) {
+    const k = p.items[i];
+    if (!anchors.has(k)) {
+      const node = document.createElement('div');
+      node.dataset.anchor = k;
+      anchors.set(k, node);
+      const next = anchors.get(p.items[i + 1]);
+      if (next) next.before(node);
+      else anchor.append(node);
+    }
+  }
+  if (!p.axis) axis.remove();
+}
+update(initial);
+for (const [id, el] of Object.entries({
+  exact,
+  later,
+  axis,
+  rows,
+  fade,
+  quiet,
+  anchor,
+  composed,
+})) {
+  const wrap = document.createElement('div');
+  wrap.id = id;
+  wrap.append(el);
+  app.append(wrap);
+}
+install(
+  update,
+  () => {
+    exact.advance();
+    later.advance();
+  },
+  () => app.replaceChildren()
+);

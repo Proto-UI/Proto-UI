@@ -1,5 +1,6 @@
 import { updateNativeControl } from '../typescript/traits.ts';
 import ts from 'typescript';
+import { viewValues, publishView } from '../typescript/presentation.ts';
 import type { ResolvedSegment, SegmentResolution } from '../../middle/segments.ts';
 import type { Binding, ElementView } from '../component-ir.ts';
 import {
@@ -31,6 +32,7 @@ import {
   firstState,
   observeReactInputs,
   reactTraitState,
+  reactPresentation,
   output,
 } from './component.ts';
 import {
@@ -61,6 +63,7 @@ export interface HostPlan {
   readonly setters: ReadonlyMap<string, string>;
   /** Instance member that holds the task groups. */
   readonly tasks: string;
+  readonly publishView: string;
 }
 
 const self = () => id('$self');
@@ -114,6 +117,7 @@ export function planHost(
     instanceType: program.names.take(`${program.component}Instance`),
     lease: names.take('inputs'),
     tasks: names.take('tasks'),
+    publishView: names.take('publishView'),
   };
 }
 
@@ -156,6 +160,13 @@ export function hostStorage(plan: HostPlan): ts.Statement[] {
         )
       );
   }
+  if (program.ir.presentation)
+    members.push(
+      signature(
+        plan.publishView,
+        f.createFunctionTypeNode(undefined, [], f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword))
+      )
+    );
   if (program.taskKeys.size) members.push(signature(plan.tasks, typeRef(program.tasksType)));
   return [
     f.createInterfaceDeclaration(undefined, plan.instanceType, undefined, undefined, members),
@@ -200,6 +211,12 @@ function segmentHost(plan: HostPlan): SegmentHost {
       input: (binding: string, inputs?: ts.Expression) => consumed(program, binding, inputs),
     }),
     notifies: (id) => plan.setters.has(id),
+    ...(program.ir.presentation && {
+      publish: (writes, single) => [
+        ...writes.flatMap(single),
+        f.createExpressionStatement(call(member(self(), plan.publishView))),
+      ],
+    }),
     write(id, value) {
       const statements = [f.createExpressionStatement(f.createAssignment(field(id), value))];
       const setter = plan.setters.get(id);
@@ -400,7 +417,8 @@ export function hostComponent(plan: HostPlan): ts.Statement[] {
         )
       )
     );
-  if (ir.unmounted?.length || ir.traits?.focus) statements.push(endViewBeforeRelease(program));
+  if (ir.unmounted?.length || ir.traits?.focus || ir.presentation)
+    statements.push(endViewBeforeRelease(program));
   statements.push(
     constDecl(
       '$owner',
@@ -456,6 +474,19 @@ export function hostComponent(plan: HostPlan): ts.Statement[] {
   // A task group runs after this record exists, so its steps can name the record.
   if (program.taskKeys.size)
     initial.push(property(plan.tasks, nativeTaskGroups(program, segmentHost(plan), id('$owner'))));
+  if (ir.presentation)
+    initial.push(
+      property(
+        plan.publishView,
+        arrow(
+          [],
+          block([
+            ...(hasInputs(program) || contexts ? [constDecl('$inputs', readLease(plan))] : []),
+            f.createExpressionStatement(publishView(program, viewValues(program, published(plan)))),
+          ])
+        )
+      )
+    );
   statements.push(firstState('$self', program, object(initial), typeRef(plan.instanceType)));
   if (program.taskKeys.size) {
     const retire = retireNativeTasks(program, member(self(), plan.tasks));
@@ -485,6 +516,7 @@ export function hostComponent(plan: HostPlan): ts.Statement[] {
     );
   }
 
+  statements.push(...reactPresentation(program, environment));
   let view = output(program, ir.view, environment, (element) => nativeClick(plan, element));
   // A provider hands down this render's value, and a fresh read through the record.
   const providers = ir.provides.map((provider) => {

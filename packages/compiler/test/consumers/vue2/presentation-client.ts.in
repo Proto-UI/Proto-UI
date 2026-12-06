@@ -1,0 +1,71 @@
+import Vue, { type CreateElement } from 'vue';
+import { Presentation, Exact, Later, Axis, Rows, Fade, Quiet, Anchored } from './Presentation';
+import { app, initial, record, install } from './presentation-trace';
+const root = new Vue({
+  data: () => ({ p: initial }),
+  render(h: CreateElement) {
+    const p = this.p;
+    const item = ({ key }: { key: string }) => h('input', { attrs: { value: key } });
+    return h('div', [
+      h('div', { attrs: { id: 'exact' } }, [
+        h(Exact, { key: p.identity, ref: 'exact', on: { sampled: record('exact') } }),
+      ]),
+      h('div', { attrs: { id: 'later' } }, [
+        h(Later, { ref: 'later', on: { sampled: record('later') } }),
+      ]),
+      h(
+        'div',
+        { attrs: { id: 'axis' } },
+        p.axis
+          ? [
+              h(Axis, {
+                props: { disabled: p.disabled, reverse: p.reverse },
+                on: { dragged: record('axis') },
+              }),
+            ]
+          : []
+      ),
+      h('div', { attrs: { id: 'rows' } }, [
+        h(Rows, {
+          props: { items: p.items, extent: p.extent, position: p.position },
+          on: { windowed: record('window'), scrolled: record('scroll') },
+          scopedSlots: { item },
+        }),
+      ]),
+      h('div', { attrs: { id: 'composed' } }, [
+        h(Presentation, { props: { items: p.items }, scopedSlots: { item } }),
+      ]),
+      h('div', { attrs: { id: 'anchor' } }, [
+        h(
+          Anchored,
+          p.items.map((k) => h('div', { key: k, attrs: { 'data-anchor': k } }))
+        ),
+      ]),
+      h('div', { attrs: { id: 'fade' } }, [
+        h(
+          Fade,
+          {
+            props: { shown: p.shown, noise: p.noise, ms: p.ms },
+            on: { changed: record('presence') },
+          },
+          [h('input')]
+        ),
+      ]),
+      h('div', { attrs: { id: 'quiet' } }, [h(Quiet, { props: { shown: p.shown, ms: p.ms } })]),
+    ]);
+  },
+}).$mount(app.appendChild(document.createElement('div')));
+install(
+  (value) => {
+    root.p = value;
+    return Vue.nextTick();
+  },
+  () => {
+    (root.$refs.exact as InstanceType<typeof Exact>).handle.advance();
+    (root.$refs.later as InstanceType<typeof Later>).handle.advance();
+  },
+  () => {
+    root.$destroy();
+    root.$el.remove();
+  }
+);

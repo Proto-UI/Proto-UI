@@ -193,6 +193,8 @@ export function emitQtQuick(
   });
   const unit = lowered.ir;
   const ir: ComponentBody = unit;
+  if (ir.presentation)
+    refuse(ir, 'it requires committed view geometry', ir.presentation[0]!.source);
   if (ir.nativeControl)
     refuse(ir, `it declares a ${ir.nativeControl.kind}`, ir.nativeControl.source);
   if (unit.components.length) refuse(ir, 'it composes a child component');

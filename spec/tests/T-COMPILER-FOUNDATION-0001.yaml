@@ -113,6 +113,13 @@ cases:
       A selector maintains its role projection across keyed moves, insertions and removals. Nested and sibling owners observe their own members. Four navigation keys select and focus an enabled part according to the author's wrap or clamp policy. Removing or disabling the current part selects the first remaining enabled part. A business-state change preserves the order notification count. Malformed claims, subscriptions and part edges identify the offending source. The GPUI receiver validates the wire before reporting the component and its missing native anatomy declaration.
 
 
+  - id: T-COMPILER-FOUNDATION-0001-CASE-PRESENTATION
+    title: Confirm coalesced revisions and preserve keyed content through host commits
+    covers: [C-COMPILER-FOUNDATION-0001-VIEW-COMMIT, C-COMPILER-AUTHORING-0001-PRESENTATION]
+    expectation: >-
+      Exact and at-least requests observe the revision actually committed. A hidden root, a detached root and a disposed owner have distinct outcomes. Real pointer capture normalizes drags and releases on cancellation. Prepending preserves one scroll anchor and each retained row's edited input. Invalid windows and stale materializer leases cannot publish rows. A transition retains content through exit, completes across unrelated updates, and retires on reversal or disposal. The independent GPUI receiver validates modes, operands, callback records and structural constraints before identifying the missing native operation.
+
+
   - id: T-COMPILER-FOUNDATION-0001-CASE-NATIVE-CONTROLS
     title: Preserve native editor and request ownership across host updates
     covers: [C-COMPILER-AUTHORING-0001-NATIVE-CONTROLS, C-COMPILER-FOUNDATION-0001-NATIVE]
@@ -394,6 +401,18 @@ implementations:
     consumesCases: [T-COMPILER-FOUNDATION-0001-CASE-CONTENT-GEOMETRY]
     notes:
       - The fixture selects fixed and finite geometry by binding. Direct TypeScript and Rust wire cases exercise malformed declarations and GPUI source attribution.
+  - id: presentation-web-consumers
+    kind: runtime-test
+    status: active
+    required: false
+    path: packages/compiler/test/presentation-hosts.node-test.mjs
+    consumesCases: [T-COMPILER-FOUNDATION-0001-CASE-PRESENTATION]
+  - id: presentation-receivers
+    kind: module-test
+    status: active
+    required: false
+    path: packages/compiler/test/presentation.node-test.mjs
+    consumesCases: [T-COMPILER-FOUNDATION-0001-CASE-PRESENTATION]
   - id: native-control-web-consumers
     kind: runtime-test
     status: active
@@ -615,4 +634,7 @@ revisions:
   - version: 0.4.0
     change: revised
     summary: Register the five Web native-control consumers and independent GPUI wire verification for native controls and owned delays.
+  - version: 0.4.0
+    change: revised
+    summary: Exercise host view commits, keyed windows, gesture capture and transition lifetime in five Chromium consumers and validate the GPUI wire independently.
 tags: [compiler, language, foundation, conformance, transaction, async, context]

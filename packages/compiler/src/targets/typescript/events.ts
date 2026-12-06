@@ -17,6 +17,7 @@ import {
   str,
 } from './ast.ts';
 import { hasTriggerChild, TRIGGER_PARENT, localTrait, type TraitAccess } from './traits.ts';
+import { attachPresentation } from './presentation.ts';
 import { attachParts } from './anatomy.ts';
 import { invoke, type Environment } from './behavior.ts';
 import type { TsProgram } from './program.ts';
@@ -88,7 +89,8 @@ export function inputView(
   readInputs: ts.Expression,
   cleanupEntry = (fn: string, scheduler: ts.Expression) => dispatch(fn, [scheduler]),
   access: TraitAccess = localTrait,
-  tasks: ts.Expression = id('$tasks')
+  tasks: ts.Expression = id('$tasks'),
+  refresh: ts.Expression = id('$refresh')
 ): ts.Expression {
   const names = program.names.scope();
   const root = id(names.take('root'));
@@ -305,6 +307,9 @@ export function inputView(
       : [];
     connect(call(member(access('nativeControl'), 'attach'), root, signal, ...callback));
   }
+  bind.push(
+    ...attachPresentation(program, root, signal, env, readInputs, dispatch, access, refresh)
+  );
   bind.push(...attachParts(program, root, signal, env, readInputs, dispatch, access));
   const cleanup = program.ir.unmounted?.map((fn) =>
     cleanupEntry(fn, program.use('dispatchViewCleanup'))

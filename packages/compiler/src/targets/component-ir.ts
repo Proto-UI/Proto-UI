@@ -1,3 +1,4 @@
+import type { PresentationBinding } from './presentation-ir.ts';
 import type { ProtoTarget } from '../frontend/types.ts';
 
 /** The compile-time input shared by source targets. IDs identify resolved bindings.
@@ -495,6 +496,7 @@ export function timerTasks(body: ComponentBody, externs: readonly ExternIR[]): s
 }
 
 export interface ComponentBody {
+  readonly presentation?: readonly PresentationBinding[];
   readonly nativeControl?: NativeControl;
   readonly anatomy?: AnatomyBody;
   readonly traits?: PortableTraits;
@@ -530,6 +532,7 @@ export interface ComponentBody {
 export function ownerActions(body: ComponentBody): string[] {
   return [
     ...body.created,
+    ...(body.presentation?.flatMap((op) => (op.callback ? [op.callback] : [])) ?? []),
     ...(body.nativeControl?.callback ? [body.nativeControl.callback] : []),
     ...(body.anatomy?.subscriptions.map(({ fn }) => fn) ?? []),
     ...(body.traits?.focus ? [body.traits.focus.publish] : []),

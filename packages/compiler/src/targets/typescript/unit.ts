@@ -27,6 +27,7 @@ import {
   str,
   typeRef,
 } from './ast.ts';
+import { childSites } from '../view.ts';
 import { familyDeclarations } from './anatomy.ts';
 import { TsData } from './data.ts';
 
@@ -64,6 +65,8 @@ export class TsUnit {
   readonly host: TsHost;
   readonly names: Names;
   readonly bodies = new Map<string, BodyNames>();
+  /** 这些组件消费调用方给出的行渲染器，或将其传给子窗口。 */
+  readonly windowRenderers = new Set<string>();
   readonly families = new Map<
     string,
     {
@@ -168,6 +171,21 @@ export class TsUnit {
     };
     bindBody(ir);
     for (const body of ir.components) bindBody(body);
+    const bodies = [ir, ...ir.components];
+    for (const body of bodies)
+      if (body.presentation?.some((op) => op.kind === 'window')) this.windowRenderers.add(body.id);
+    if (this.windowRenderers.size) {
+      const parents = new Map<string, Set<string>>();
+      for (const body of bodies) {
+        for (const site of childSites(body.view)) {
+          const owners = parents.get(site.component) ?? new Set<string>();
+          owners.add(body.id);
+          parents.set(site.component, owners);
+        }
+      }
+      for (const child of this.windowRenderers)
+        for (const parent of parents.get(child) ?? []) this.windowRenderers.add(parent);
+    }
     for (const key of ir.keys) {
       if (key.exportName === undefined && !usedKeys.has(key.binding.id)) continue;
       if (key.exportName !== undefined) claim(key.exportName, key.binding.id, key.binding.source);

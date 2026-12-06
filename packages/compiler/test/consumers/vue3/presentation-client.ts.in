@@ -1,0 +1,81 @@
+import { createApp, h, nextTick, shallowRef } from 'vue';
+import {
+  Presentation,
+  Exact,
+  Later,
+  Axis,
+  Rows,
+  Fade,
+  Quiet,
+  Anchored,
+  type ExactHandle,
+  type LaterHandle,
+} from './Presentation';
+import { app, initial, record, install } from './presentation-trace';
+const p = shallowRef(initial),
+  exact = shallowRef<ExactHandle>(),
+  later = shallowRef<LaterHandle>();
+const renderItem = ({ key }: { key: string }) => h('input', { defaultValue: key });
+const root = createApp({
+  setup: () => () => [
+    h('div', { id: 'exact' }, [
+      h(Exact, { key: p.value.identity, ref: exact, onSampled: record('exact') }),
+    ]),
+    h('div', { id: 'later' }, [h(Later, { ref: later, onSampled: record('later') })]),
+    h(
+      'div',
+      { id: 'axis' },
+      p.value.axis
+        ? [
+            h(Axis, {
+              disabled: p.value.disabled,
+              reverse: p.value.reverse,
+              onDragged: record('axis'),
+            }),
+          ]
+        : []
+    ),
+    h('div', { id: 'rows' }, [
+      h(
+        Rows,
+        {
+          items: p.value.items,
+          extent: p.value.extent,
+          position: p.value.position,
+          onWindowed: record('window'),
+          onScrolled: record('scroll'),
+        },
+        { item: renderItem }
+      ),
+    ]),
+    h('div', { id: 'composed' }, [h(Presentation, { items: p.value.items }, { item: renderItem })]),
+    h('div', { id: 'anchor' }, [
+      h(Anchored, {}, () => p.value.items.map((k) => h('div', { key: k, 'data-anchor': k }))),
+    ]),
+    h('div', { id: 'fade' }, [
+      h(
+        Fade,
+        {
+          shown: p.value.shown,
+          noise: p.value.noise,
+          ms: p.value.ms,
+          onChanged: record('presence'),
+        },
+        () => h('input')
+      ),
+    ]),
+    h('div', { id: 'quiet' }, [h(Quiet, { shown: p.value.shown, ms: p.value.ms })]),
+  ],
+});
+root.mount(app);
+install(
+  (value) => {
+    p.value = value;
+    return nextTick();
+  },
+  () => {
+    exact.value!.advance();
+    later.value!.advance();
+  },
+  () => root.unmount()
+);

@@ -1,3 +1,12 @@
+import {
+  binding,
+  viewValues,
+  publishView,
+  renderRevision,
+  commitView,
+  rendererFor,
+  presentedChildren,
+} from '../typescript/presentation.ts';
 import { updateNativeControl } from '../typescript/traits.ts';
 import { nativeTag } from '../component-ir.ts';
 import ts from 'typescript';
@@ -446,6 +455,8 @@ export function output(
       attributes.push(
         atSource(property(prop.name, invoke(program.functions.get(prop.fn)!, [], env)), prop.source)
       );
+    if (program.unit.windowRenderers.has(child.component))
+      attributes.push(property('renderItem', rendererFor('react')));
     if (passesTrigger(program, child.component))
       attributes.push(property(TRIGGER_PARENT, localTrait('triggerRoute')));
     const linked = id(program.unit.bodies.get(child.component)!.component);
@@ -457,7 +468,9 @@ export function output(
   const element = f.createCallExpression(program.use('createElement'), undefined, [
     str(view.tag === 'native-control' ? nativeTag(program.ir.nativeControl!) : view.tag),
     attributes.length ? object(attributes) : f.createNull(),
-    ...children,
+    ...(view === program.ir.view && (binding(program, 'presence') || binding(program, 'window'))
+      ? [f.createSpreadElement(presentedChildren(program, env, children))]
+      : children),
   ]);
   return atViewSource(element, view.source);
 }
@@ -537,6 +550,25 @@ export function reactTraitState(program: TsProgram): ts.Statement[] {
   const statements: ts.Statement[] = traitLocals(program).map(([name, value]) =>
     firstState(`$${name}`, program, value)
   );
+  if (binding(program, 'window') || binding(program, 'presence')) {
+    const pattern = f.createArrayBindingPattern([
+      f.createOmittedExpression(),
+      f.createBindingElement(undefined, undefined, '$refresh'),
+    ]);
+    statements.push(
+      constDecl(
+        pattern,
+        call(
+          program.use('useReducer'),
+          arrow(
+            [param('version', f.createKeywordTypeNode(ts.SyntaxKind.NumberKeyword))],
+            f.createAdd(id('version'), f.createNumericLiteral(1))
+          ),
+          f.createNumericLiteral(0)
+        )
+      )
+    );
+  }
   for (const c of claims(program))
     if (c.role !== 'root') {
       statements.push(
@@ -570,6 +602,32 @@ export function reactTraitState(program: TsProgram): ts.Statement[] {
     );
   }
   return statements;
+}
+
+export function reactPresentation(program: TsProgram, env: Environment): ts.Statement[] {
+  if (!program.ir.presentation) return [];
+  const values = viewValues(program, env);
+  const statements = [constDecl('$revision', renderRevision(program, env))];
+  if (binding(program, 'window'))
+    statements.push(constDecl('$windowRequest', member(localTrait('window'), 'request')));
+  return [
+    ...statements,
+    f.createExpressionStatement(
+      call(
+        program.use('useInsertionEffect'),
+        arrow([], block([f.createExpressionStatement(publishView(program, values))]))
+      )
+    ),
+    f.createExpressionStatement(
+      call(
+        program.use('useLayoutEffect'),
+        arrow(
+          [],
+          block(commitView(program, id('$revision'), id('$windowRequest'), rendererFor('react')))
+        )
+      )
+    ),
+  ];
 }
 
 export function component(program: TsProgram): ts.Statement[] {
@@ -657,7 +715,8 @@ export function component(program: TsProgram): ts.Statement[] {
         )
       );
     }
-    if (ir.unmounted?.length || ir.traits?.focus) statements.push(endViewBeforeRelease(program));
+    if (ir.unmounted?.length || ir.traits?.focus || ir.presentation)
+      statements.push(endViewBeforeRelease(program));
     if (program.hasOwner)
       statements.push(
         constDecl(
@@ -731,6 +790,28 @@ export function component(program: TsProgram): ts.Statement[] {
       statements.push(f.createExpressionStatement(call(program.use('useState'), arrow([], init))));
     }
   }
+  if (ir.presentation && program.written.size) {
+    const live = fieldsAndProps(program, id('$inputs'), snapshot());
+    const publish = arrow(
+      [],
+      block([
+        ...(hasInputs(program) || program.contexts.size
+          ? [constDecl('$inputs', call(member(id('$owner'), 'read')))]
+          : []),
+        f.createExpressionStatement(publishView(program, viewValues(program, live))),
+      ])
+    );
+    statements.push(
+      f.createExpressionStatement(
+        call(
+          program.use('useInsertionEffect'),
+          arrow([], call(member(id('$store'), 'subscribe'), publish)),
+          f.createArrayLiteralExpression([id('$store'), id('$owner')])
+        )
+      )
+    );
+  }
+  statements.push(...reactPresentation(program, environment));
   if (program.taskKeys.size) statements.push(...taskState(program));
   if (program.observation.inputDependencies.length) {
     const lease = id('$owner');
