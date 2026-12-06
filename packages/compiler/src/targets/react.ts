@@ -27,7 +27,7 @@ export function emitReact(
   });
   const { ir, reached } = lowered;
   checkReactChildTopology(ir);
-  for (const body of [ir, ...ir.components]) requireOwnedRootInput('React', body);
+  for (const body of [ir, ...ir.components]) requireOwnedRootInput('React', body, ir);
   const unit = new TsUnit(ir, reached, options.bindings, REACT, options.trustedHostTypes);
   const programs = [ir, ...ir.components].map(
     (body) =>

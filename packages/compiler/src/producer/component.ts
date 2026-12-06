@@ -1,8 +1,14 @@
 import ts from 'typescript';
 import {
+  nativeControls,
+  type NativeControl,
+  type NativeKind,
   INPUT_EVENTS,
   inputFields,
   type Binding,
+  type Behavior,
+  type PortableTraits,
+  type StyleRule,
   type ComponentBody,
   type ChangeObserver,
   type ContextProvide,
@@ -16,6 +22,7 @@ import {
   type ValueType,
   type EventConnection,
 } from '../targets/component-ir.ts';
+import { SourceAnatomy } from './anatomy.ts';
 import { BehaviorProducer } from './behavior.ts';
 import type { Readable, TaskReference } from './behavior-types.ts';
 import {
@@ -41,10 +48,13 @@ import {
   persistentCaptureInStatement,
   persistentCaptureMessage,
 } from '../frontend/value-semantics.ts';
+import type { Allocation } from './modules.ts';
 import type { SourceLinks } from './links.ts';
 import type { SourceContext } from './source.ts';
 
 const definitionParts = {
+  native: 'NativeDefinition',
+  anatomy: 'AnatomyDefinition',
   props: 'PropsDefinition',
   state: 'StateDefinition',
   expose: 'ExposeDefinition',
@@ -53,7 +63,11 @@ const definitionParts = {
   lifecycle: 'LifecycleDefinition',
 } as const;
 
-type DefinitionOwner = 'Definition' | (typeof definitionParts)[keyof typeof definitionParts];
+type DefinitionOwner =
+  | 'Accessible'
+  | 'ControlLabel'
+  | 'Definition'
+  | (typeof definitionParts)[keyof typeof definitionParts];
 type HandleExport =
   | 'PropHandle'
   | 'StateHandle'
@@ -70,7 +84,9 @@ type SetupReference =
   | Action
   | TaskReference
   | { kind: 'owner'; owner: DefinitionOwner }
-  | { kind: 'props'; members: Map<string, Readable> }
+  | { kind: 'props'; members: Map<string, SetupReference> }
+  | { kind: 'unsubscribe-parts'; cancel: () => void }
+  | { kind: 'focus-command' | 'file-reset' }
   | { kind: 'function'; fn: SourceFunction }
   | { kind: 'link'; type: LinkedType; origin: ts.Expression };
 type FrameResult = { site: ts.Node; value: SetupReference | null };
@@ -87,12 +103,27 @@ function part(reference: SetupReference | undefined, key: string): SetupReferenc
   return undefined;
 }
 
+function setupScope(allocation: Allocation) {
+  return {
+    allocation,
+    references: new Map<ts.Symbol, SetupReference>(),
+    frames: new Set<SourceFunction>(),
+  };
+}
+
 class ComponentProducer {
   private readonly source: SourceContext;
   private readonly links: SourceLinks;
   private readonly behaviors: BehaviorProducer;
-  private readonly references = new Map<ts.Symbol, SetupReference>();
-  private readonly setupFrames = new Set<SourceFunction>();
+  private readonly anatomy: SourceAnatomy;
+  private scope: ReturnType<typeof setupScope>;
+  private readonly traits: { -readonly [K in keyof PortableTraits]: PortableTraits[K] } = {};
+  private nativeControl?: NativeControl;
+  private readonly rules: StyleRule[] = [];
+  private readonly hookResults = new Map<Allocation, FrameResult>();
+  private readonly hookNames = new Map<string, ts.Node>();
+  private focusHandles?: SetupReference;
+  private readonly hostBehaviors: Behavior[] = [];
   private readonly pendingCallbacks: (() => void)[] = [];
   private readonly ignoredParameters = new Map<string, readonly Binding[]>();
   private readonly props: InputBinding[] = [];
@@ -115,7 +146,10 @@ class ComponentProducer {
   };
   private readonly connections: EventConnection[] = [];
 
-  constructor(source: SourceContext, links: SourceLinks) {
+  constructor(source: SourceContext, links: SourceLinks, allocation: Allocation) {
+    const prototype = allocation.call;
+    this.scope = setupScope(allocation);
+    const current = () => this.scope.allocation;
     this.links = links;
     // The checker binds a reference even when its setup local has not been initialized. In particular,
     // a hoisted helper can refer to a later const, or a returned closure to a declaration after return.
@@ -126,7 +160,7 @@ class ComponentProducer {
         declaration &&
         (ts.isVariableDeclaration(declaration) || ts.isBindingElement(declaration)) &&
         declaration.name !== node &&
-        !this.references.has(symbol)
+        !this.scope.references.has(symbol)
       ) {
         for (
           let ancestor: ts.Node | undefined = declaration.parent;
@@ -134,7 +168,7 @@ class ComponentProducer {
           ancestor = ancestor.parent
         ) {
           if (ts.isFunctionLike(ancestor)) {
-            if (this.setupFrames.has(ancestor as SourceFunction)) {
+            if (this.scope.frames.has(ancestor as SourceFunction)) {
               source.missing(
                 node,
                 'setup-binding-order',
@@ -148,12 +182,35 @@ class ComponentProducer {
       return symbol;
     };
     this.source = {
+      captured: (expression, bindFunction) =>
+        source.modules.captured(expression, current().scope, bindFunction),
       checker: source.checker,
       data: source.data,
       modules: source.modules,
       symbol: bindingAt,
       span: source.span.bind(source),
-      binding: source.binding.bind(source),
+      binding(node, role, name, type) {
+        // Each owner and factory call gets its own allocation for this source declaration.
+        const local =
+          node.getSourceFile() === prototype.getSourceFile() &&
+          node.pos >= prototype.pos &&
+          node.end <= prototype.end;
+        return source.binding(
+          node,
+          current().scope.path.length || allocation.scope.path.length
+            ? JSON.stringify([
+                source.span(prototype),
+                allocation.scope.path.map(source.span),
+                current().scope.path.map(source.span),
+                role,
+              ])
+            : local
+              ? role
+              : JSON.stringify([source.span(prototype), role]),
+          name,
+          type
+        );
+      },
       method: source.method.bind(source),
       missing: source.missing.bind(source),
       invalid: source.invalid.bind(source),
@@ -165,10 +222,19 @@ class ComponentProducer {
         return source.intrinsic(expression, exportedName);
       },
     };
+    this.anatomy = new SourceAnatomy(this.source, (node) =>
+      links.resolveFamily(this.linkOrigin(node, 'AnatomyFamily'), (id) => this.frameLink(id))
+    );
     this.behaviors = new BehaviorProducer(
       this.source,
       (expression) => {
         const ref = this.reference(expression);
+        if (ref?.kind === 'unsubscribe-parts')
+          return this.source.invalid(
+            expression,
+            'PUI_ANATOMY_PHASE',
+            'Cancel a parts subscription only during setup.'
+          );
         if (ref && 'binding' in ref && ref.kind !== 'action') return ref;
         return undefined;
       },
@@ -177,7 +243,8 @@ class ComponentProducer {
           node,
           (identifier) => origin?.(identifier) ?? this.frameLink(identifier)
         ),
-      (fn) => this.setupFrames.has(fn as SourceFunction)
+      (fn) => this.scope.frames.has(fn as SourceFunction),
+      this.anatomy
     );
   }
 
@@ -233,13 +300,22 @@ class ComponentProducer {
     let view = componentView(source, this.behaviors, renderer, (node, rendererOrigin) =>
       this.links.child(
         this.linkOrigin(node, 'Prototype'),
-        (identifier) => rendererOrigin?.(identifier) ?? this.frameLink(identifier)
+        (identifier) => rendererOrigin?.(identifier) ?? this.frameLink(identifier),
+        this.scope.allocation.scope
       )
     );
+    if (!!this.nativeControl !== (view.kind === 'element' && view.tag === 'native-control'))
+      return source.invalid(
+        renderer.body!,
+        'PUI_NATIVE_ROOT',
+        'Pair the native declaration with its renderer.nativeControl() root.'
+      );
     // A native button already implements a lone press completion, including keyboard activation.
     const presses = this.connections.filter((connection) => connection.event.startsWith('press.'));
     const [press] = presses;
     if (
+      !this.traits.trigger &&
+      view.kind === 'element' &&
       view.tag === 'button' &&
       presses.length === 1 &&
       press!.event === 'press.commit' &&
@@ -249,7 +325,7 @@ class ComponentProducer {
       view = { ...view, activate: press!.fn };
       this.connections.splice(this.connections.indexOf(press!), 1);
     }
-    const lowered = this.behaviors.finish();
+    const lowered = [...this.behaviors.finish(), ...this.hostBehaviors];
     const behaviors = this.ignoredParameters.size
       ? lowered.map((behavior) => {
           const unused = this.ignoredParameters.get(behavior.binding.id);
@@ -260,7 +336,15 @@ class ComponentProducer {
       id,
       name: publicName,
       prototypeName,
+      ...(this.nativeControl && { nativeControl: this.nativeControl }),
+      ...(this.anatomy.claims.length ||
+      this.anatomy.subscriptions.length ||
+      this.anatomy.edges.length
+        ? { anatomy: this.anatomy.declaration() }
+        : {}),
       source: source.span(call),
+      ...(Object.keys(this.traits).length && { traits: this.traits }),
+      ...(this.rules.length && { rules: this.rules }),
       props: this.props,
       fields: this.fields,
       signals: this.signals,
@@ -279,9 +363,22 @@ class ComponentProducer {
     };
   }
 
+  private deferCallback(lower: () => void): void {
+    const scope = this.scope;
+    this.pendingCallbacks.push(() => {
+      const previous = this.scope;
+      this.scope = scope;
+      try {
+        lower();
+      } finally {
+        this.scope = previous;
+      }
+    });
+  }
+
   private reference(expression: ts.Expression): SetupReference | undefined {
     const node = operand(expression);
-    if (ts.isIdentifier(node)) return this.references.get(this.source.symbol(node));
+    if (ts.isIdentifier(node)) return this.scope.references.get(this.source.symbol(node));
     const access = memberAccess(node);
     return access && part(this.reference(access.object), access.key);
   }
@@ -298,7 +395,7 @@ class ComponentProducer {
   }
 
   private frameLink(identifier: ts.Identifier): ts.Expression | undefined {
-    const reference = this.references.get(this.source.symbol(identifier));
+    const reference = this.scope.references.get(this.source.symbol(identifier));
     return reference?.kind === 'link' ? reference.origin : undefined;
   }
 
@@ -321,7 +418,7 @@ class ComponentProducer {
   private bind(name: ts.BindingName, reference: SetupReference): void {
     const source = this.source;
     if (ts.isIdentifier(name)) {
-      this.references.set(source.symbol(name), reference);
+      this.scope.references.set(source.symbol(name), reference);
       return;
     }
     if (!ts.isObjectBindingPattern(name)) {
@@ -362,7 +459,7 @@ class ComponentProducer {
     viewResult: boolean
   ): FrameResult {
     const source = this.source;
-    if (this.setupFrames.has(fn)) {
+    if (this.scope.frames.has(fn)) {
       return source.missing(
         site,
         'setup-helper-environments',
@@ -376,7 +473,7 @@ class ComponentProducer {
         'The setup call needs a proved origin and value for every argument and default.'
       );
     }
-    this.setupFrames.add(fn);
+    this.scope.frames.add(fn);
     fn.parameters.forEach((parameter, i) => {
       if (
         parameter.dotDotDotToken ||
@@ -479,6 +576,18 @@ class ComponentProducer {
     const node = operand(expression);
     const alias = this.reference(node);
     if (alias) return { site: expression, value: alias };
+    if (ts.isObjectLiteralExpression(node) && !viewResult) {
+      const members = objectMembers(source, node, 'setup-record');
+      const refs = new Map<string, SetupReference>();
+      for (const [name, member] of members) {
+        if (ts.isMethodDeclaration(member)) break;
+        const ref = this.reference(memberValue(source, member, 'setup-record'));
+        if (!ref || ref.kind === 'capture') break;
+        refs.set(name, ref);
+      }
+      if (refs.size && refs.size === members.size)
+        return { site: node, value: { kind: 'props', members: refs } };
+    }
     const fn = sourceFunction(source, node);
     if (fn) return { site: expression, value: { kind: 'function', fn } };
     const member = memberAccess(node);
@@ -568,9 +677,42 @@ class ComponentProducer {
     local?: ts.BindingName
   ): SetupReference | null | undefined {
     const source = this.source;
+    const unsubscribe = this.reference(call.expression);
+    if (unsubscribe?.kind === 'unsubscribe-parts') {
+      argumentsIn(source, call, 0, 0, 'unsubscribe-parts');
+      unsubscribe.cancel();
+      return null;
+    }
+    if (linkedType(source, call.expression) === 'AsHook') return this.asHook(call);
+    for (const trait of ['asFocusable', 'asAccessible', 'asTrigger', 'asControlLabel'] as const) {
+      if (source.intrinsic(call.expression, trait)) return this.trait(call, trait);
+    }
     const member = memberAccess(call.expression);
     if (!member) return undefined;
-    const owner = this.reference(member.object);
+    const receiver = operand(member.object);
+    const owner = ts.isCallExpression(receiver)
+      ? this.setupOperation(receiver)
+      : this.reference(receiver);
+    if (owner && owner === this.focusHandles && source.method(call, 'Focusable', 'configure')) {
+      const disabled = objectMembers(source, call.arguments[0]!, 'focus-options', ['disabled']).get(
+        'disabled'
+      );
+      if (!disabled)
+        return source.invalid(
+          call,
+          'PUI_FOCUS_CONFIG',
+          'Focus configuration requires an eligibility input.'
+        );
+      this.traits.focus = {
+        ...this.traits.focus!,
+        disabled: this.traitRead(
+          memberValue(source, disabled, 'disabled'),
+          'focusDisabled',
+          'bool'
+        ),
+      };
+      return null;
+    }
     if (owner?.kind !== 'owner') {
       const signature = source.checker.getResolvedSignature(call)?.declaration;
       if (
@@ -595,7 +737,54 @@ class ComponentProducer {
       );
     }
     switch (owner.owner) {
+      case 'NativeDefinition':
+        return this.nativeDeclaration(call, member.key);
+      case 'AnatomyDefinition': {
+        if (member.key === 'claim') {
+          argumentsIn(source, call, 2, 2, 'anatomy-claim');
+          const role = objectMembers(source, call.arguments[1]!, 'anatomy-claim', ['role']).get(
+            'role'
+          );
+          if (!role) return source.invalid(call, 'PUI_ANATOMY_ROLE', 'Claim a declared role.');
+          this.anatomy.claims.push({
+            ...this.anatomy.role(call.arguments[0]!, memberValue(source, role, 'anatomy-role')),
+            source: source.span(call),
+          });
+          return null;
+        }
+        if (member.key === 'subscribeParts') {
+          argumentsIn(source, call, 3, 3, 'anatomy-subscription');
+          const target = this.anatomy.role(call.arguments[0]!, call.arguments[1]!);
+          const callback = call.arguments[2]!;
+          const fn = this.functionValue(callback);
+          let entry: string;
+          if (fn) {
+            const binding = source.binding(call, 'parts-subscription', 'onPartsChanged', 'unit');
+            const params =
+              fn.parameters.length > 1
+                ? [source.data.part('parts', target.family, target.role, callback)]
+                : [];
+            this.deferCallback(() => this.behaviors.callback(binding, 'action', fn, true, params));
+            entry = binding.id;
+          } else entry = this.callbackAction(callback, true);
+          const sub = { ...target, fn: entry, source: source.span(call) };
+          this.anatomy.subscriptions.push(sub);
+          return {
+            kind: 'unsubscribe-parts',
+            cancel: () => {
+              const i = this.anatomy.subscriptions.indexOf(sub);
+              if (i >= 0) this.anatomy.subscriptions.splice(i, 1);
+            },
+          };
+        }
+        break;
+      }
+      case 'Accessible':
+        return this.accessible(call, member.key);
+      case 'ControlLabel':
+        return this.controlLabel(call, member.key);
       case 'Definition':
+        if (member.key === 'rule') return this.rule(call);
         if (member.key === 'observe') return this.observe(call);
         if (member.key === 'derive' || member.key === 'action' || member.key === 'task')
           return this.behaviorDeclaration(call, member.key);
@@ -607,6 +796,33 @@ class ComponentProducer {
         if (member.key === 'define') return this.stateDeclaration(call);
         break;
       case 'ExposeDefinition':
+        if (member.key === 'method') {
+          argumentsIn(source, call, 2, 2, 'focus-command');
+          const name = sourceName(source, call.arguments[0]!, 'public-name');
+          const command = this.setupResult(call.arguments[1]!, false).value;
+          if (command?.kind === 'file-reset' && this.nativeControl?.kind === 'file-picker') {
+            if (this.nativeControl.reset)
+              return source.invalid(call, 'PUI_NATIVE_RESET', 'Expose the picker reset once.');
+            this.declarePublic('action', name, call);
+            this.nativeControl = { ...this.nativeControl, reset: name };
+            return null;
+          }
+          if (command?.kind !== 'focus-command' || !this.traits.focus)
+            return source.invalid(
+              call,
+              'PUI_FOCUS_COMMAND',
+              'Expose the focus command of this component.'
+            );
+          if (this.traits.focus.command)
+            return source.missing(
+              call,
+              'focus-command-alias',
+              'Multiple public aliases require target command alias lowering.'
+            );
+          this.declarePublic('action', name, call);
+          this.traits.focus = { ...this.traits.focus, command: name };
+          return null;
+        }
         if (member.key === 'event') return this.eventDeclaration(call);
         if (member.key === 'controlled') return this.controlledExposure(call);
         if (member.key === 'action' || member.key === 'state')
@@ -638,6 +854,303 @@ class ComponentProducer {
     );
   }
 
+  private asHook(call: ts.CallExpression): SetupReference | null {
+    const source = this.source;
+    argumentsIn(source, call, 0, 0, 'as-hook');
+    const origin = source.modules.allocation(
+      this.linkOrigin(call.expression, 'AsHook'),
+      'defineAsHook',
+      undefined,
+      this.scope.allocation.scope
+    );
+    const previous = this.hookResults.get(origin);
+    if (previous) return previous.value;
+    const previousScope = this.scope;
+    this.scope = setupScope(origin);
+    const meta = objectMembers(source, origin.call.arguments[0]!, 'as-hook', ['name', 'setup']);
+    const label = meta.get('name');
+    const setup = meta.get('setup');
+    if (!label || !setup)
+      return source.invalid(origin.call, 'PUI_AS_HOOK', 'A hook needs its name and setup.');
+    const name = sourceName(source, memberValue(source, label, 'as-hook'), 'as-hook');
+    if (
+      this.hookNames.has(name) ||
+      ['as-focusable', 'as-accessible', 'as-trigger', 'as-control-label'].includes(name)
+    )
+      return source.invalid(call, 'PUI_AS_HOOK_IDENTITY', `Conflicting hook identity ${name}.`);
+    this.hookNames.set(name, origin.call);
+    const fn = this.propertyFunction(setup, 'as-hook');
+    const result = this.setupFrame(
+      fn,
+      fn.parameters.length ? [{ kind: 'owner', owner: 'Definition' }] : [],
+      call,
+      false
+    );
+    this.scope = previousScope;
+    this.hookResults.set(origin, result);
+    return result.value;
+  }
+
+  private nativeDeclaration(call: ts.CallExpression, method: string): SetupReference | null {
+    const source = this.source;
+    const methods: Record<string, NativeKind> = {
+      textControl: 'text-control',
+      imageView: 'image-view',
+      filePicker: 'file-picker',
+    };
+    const kind = methods[method]!;
+    if (this.nativeControl)
+      return source.invalid(
+        call,
+        'PUI_NATIVE_OWNER',
+        'A native control owns one editing, image or picker surface.'
+      );
+    argumentsIn(source, call, 1, 1, 'native-control');
+    const schema = nativeControls[kind];
+    const members = objectMembers(source, call.arguments[0]!, 'native-control', [
+      ...Object.keys(schema.inputs),
+      schema.callback,
+      ...(kind === 'text-control' ? ['lineMode'] : []),
+    ]);
+    const inputs = [];
+    let lineMode: NativeControl['lineMode'];
+    let callback: string | undefined;
+    for (const [name, member] of members) {
+      const node = memberValue(source, member, name);
+      if (name === 'lineMode') {
+        const mode = sourceName(source, node, name);
+        if (mode !== 'single' && mode !== 'multiline')
+          return source.invalid(node, 'PUI_NATIVE_MODE', 'Select single or multiline text.');
+        lineMode = mode;
+      } else if (name === schema.callback) {
+        const ref = this.setupResult(node, false).value;
+        if (ref?.kind !== 'action')
+          return source.invalid(
+            node,
+            'PUI_NATIVE_CALLBACK',
+            'Bind an action declared by this owner.'
+          );
+        callback = ref.binding.id;
+      } else {
+        const domain = schema.inputs[name as keyof typeof schema.inputs] as
+          | 'text'
+          | 'number'
+          | 'bool'
+          | 'optional-text';
+        const type = domain === 'optional-text' ? source.data.presence('text', node) : domain;
+        inputs.push({
+          name,
+          fn: this.traitRead(node, `native_${name}`, type),
+          source: source.span(member),
+        });
+      }
+    }
+    this.nativeControl = {
+      kind,
+      inputs,
+      source: source.span(call),
+      ...(lineMode && { lineMode }),
+      ...(callback && { callback }),
+    };
+    return kind === 'file-picker'
+      ? { kind: 'props', members: new Map([['reset', { kind: 'file-reset' }]]) }
+      : null;
+  }
+
+  private traitRead(node: ts.Expression, role: string, type: ValueType): string {
+    const ref = this.reference(node);
+    const binding = this.source.binding(node, role, role, type);
+    if (
+      ref &&
+      (ref.kind === 'state' ||
+        ref.kind === 'prop' ||
+        ref.kind === 'derive' ||
+        ref.kind === 'context')
+    ) {
+      if (ref.binding.type !== type)
+        return this.source.invalid(node, 'PUI_TRAIT_TYPE', `Expected ${type}.`);
+      return this.behaviors.read(binding, ref);
+    }
+    return this.behaviors.expression(binding, 'pure', node, undefined);
+  }
+
+  private trait(
+    call: ts.CallExpression,
+    kind: 'asFocusable' | 'asAccessible' | 'asTrigger' | 'asControlLabel'
+  ): SetupReference | null {
+    const source = this.source;
+    const at = source.span(call);
+    argumentsIn(source, call, 0, 0, kind);
+    if (kind === 'asTrigger') {
+      this.traits.trigger ??= { source: at };
+      return null;
+    }
+    if (kind === 'asAccessible') {
+      this.traits.accessible ??= { source: at };
+      return { kind: 'owner', owner: 'Accessible' };
+    }
+    if (kind === 'asControlLabel') return { kind: 'owner', owner: 'ControlLabel' };
+    if (this.focusHandles) return this.focusHandles;
+    const field = (name: string) => source.binding(call, `focus-${name}`, name, 'bool');
+    const focused = field('focused');
+    const focusVisible = field('focusVisible');
+    const facts = [focused, focusVisible];
+    const init = field('initialFocus');
+    const publish = source.binding(call, 'focus-publication', 'publishFocus', 'unit');
+    const params = facts.map((fact) => field(`next${fact.name}`));
+    this.fields.push(
+      ...facts.map((binding) => ({ kind: 'state' as const, binding, init: init.id }))
+    );
+    this.hostBehaviors.push(
+      {
+        binding: init,
+        phase: 'init',
+        params: [],
+        dependencies: [],
+        entry: 'entry',
+        blocks: [
+          {
+            id: 'entry',
+            params: [],
+            instructions: [],
+            end: { kind: 'return', value: { kind: 'bool', value: false }, source: at },
+          },
+        ],
+      },
+      {
+        binding: publish,
+        phase: 'action',
+        params,
+        dependencies: [],
+        entry: 'entry',
+        blocks: [
+          {
+            id: 'entry',
+            params: [],
+            instructions: facts.map((fact, i) => ({
+              kind: 'write',
+              target: fact.id,
+              value: { kind: 'local', id: params[i]!.id },
+              source: at,
+            })),
+            end: { kind: 'return', source: at },
+          },
+        ],
+      }
+    );
+    this.traits.focus = {
+      source: at,
+      focused: focused.id,
+      focusVisible: focusVisible.id,
+      publish: publish.id,
+    };
+    const members = new Map<string, SetupReference>(
+      facts.map((binding) => [binding.name, { kind: 'state', binding }])
+    );
+    members.set('focusSelf', { kind: 'focus-command' });
+    return (this.focusHandles = { kind: 'props', members });
+  }
+
+  private accessible(call: ts.CallExpression, key: string): null {
+    const source = this.source;
+    const argument = call.arguments[0]!;
+    const trait = this.traits.accessible!;
+    switch (key) {
+      case 'role':
+        this.traits.accessible = { ...trait, role: sourceName(source, argument, key) };
+        break;
+      case 'name':
+        this.traits.accessible = {
+          ...trait,
+          name: this.traitRead(argument, 'accessibleName', 'text'),
+        };
+        break;
+      case 'nameFromContent': {
+        const { name: _, ...content } = trait;
+        this.traits.accessible = content;
+        break;
+      }
+      case 'state': {
+        const state = sourceName(source, argument, key);
+        if (state !== 'disabled' && state !== 'pressed')
+          return source.missing(
+            argument,
+            'accessible-state',
+            `Missing accessibility state ${state}.`
+          );
+        this.traits.accessible = {
+          ...trait,
+          [state]: this.traitRead(call.arguments[1]!, `accessible${state}`, 'bool'),
+        };
+        break;
+      }
+      case 'action':
+        this.traits.accessible = {
+          ...trait,
+          activate: this.callbackAction(call.arguments[1]!, true),
+        };
+        break;
+      default:
+        return source.missing(call, 'accessible', `Missing accessible declaration ${key}.`);
+    }
+    return null;
+  }
+
+  private controlLabel(call: ts.CallExpression, kind: string): null {
+    const source = this.source;
+    if (this.traits.controlLabel)
+      return source.invalid(
+        call,
+        'PUI_LABEL_OWNER',
+        'Declare one label participant per component.'
+      );
+    if (kind === 'target')
+      this.traits.controlLabel = {
+        kind,
+        activate: this.callbackAction(call.arguments[0]!, true),
+        source: source.span(call),
+      };
+    else {
+      const options = objectMembers(source, call.arguments[0]!, 'control-label', [
+        'naming',
+        'activation',
+      ]);
+      const flag = (key: string) => {
+        const item = options.get(key);
+        const value = item && sourceLiteral(source, memberValue(source, item, key));
+        if (value?.kind !== 'bool')
+          return source.missing(call, 'label-options', `The label needs its finite ${key} option.`);
+        return value.value;
+      };
+      this.traits.controlLabel = {
+        kind: 'label',
+        naming: flag('naming'),
+        activation: flag('activation'),
+        source: source.span(call),
+      };
+    }
+    return null;
+  }
+
+  private rule(call: ts.CallExpression): null {
+    const source = this.source;
+    const options = objectMembers(source, call.arguments[0]!, 'style-rule', ['when', 'style']);
+    const predicate = options.get('when');
+    const output = options.get('style');
+    if (!predicate || !output)
+      return source.invalid(
+        call,
+        'PUI_STYLE_RULE',
+        'Declare a boolean predicate and token contribution.'
+      );
+    const when = source.binding(predicate, 'rule-when', 'ruleMatches', 'bool');
+    const fn = this.propertyFunction(predicate, 'rule-predicate');
+    this.deferCallback(() => this.behaviors.callback(when, 'pure', fn, true));
+    const style = this.traitRead(memberValue(source, output, 'rule-style'), 'ruleStyle', 'tokens');
+    this.rules.push({ when: when.id, style, source: source.span(call) });
+    return null;
+  }
+
   private propDeclaration(call: ts.CallExpression): SetupReference {
     const source = this.source;
     argumentsIn(source, call, 1, 1, 'prop-schema');
@@ -659,15 +1172,44 @@ class ComponentProducer {
         source,
         memberValue(source, member, 'prop-schema'),
         'prop-field',
-        ['type', 'default', 'optional', 'controlMode']
+        ['type', 'default', 'optional', 'controlMode', 'options']
       );
       const typeMember = schema.get('type');
       if (!typeMember)
         return source.missing(member, 'prop-type', 'The prop needs its declared value domain.');
       const typeNode = memberValue(source, typeMember, 'prop-type');
       const schemaType = sourceName(source, typeNode, 'prop-type');
+      let options: string[] | undefined;
       let scalar: ScalarType;
+      if (schemaType !== 'enum' && schema.has('options'))
+        return source.invalid(member, 'PUI_ENUM_OPTIONS', 'Only an enum input declares options.');
       switch (schemaType) {
+        case 'enum': {
+          const field = schema.get('options');
+          const expression = field && memberValue(source, field, 'enum-options');
+          const array =
+            expression && source.modules.dataLiteral(source.captured?.(expression) ?? expression);
+          if (!array || !ts.isArrayLiteralExpression(array) || !array.elements.length)
+            return source.invalid(
+              member,
+              'PUI_ENUM_OPTIONS',
+              'An enum input needs a nonempty constant list of text options.'
+            );
+          options = array.elements.map((item) => {
+            const value = sourceLiteral(source, item);
+            if (value?.kind !== 'text')
+              return source.invalid(
+                item,
+                'PUI_ENUM_OPTIONS',
+                'Enum options must be constant text.'
+              );
+            return value.value;
+          });
+          if (new Set(options).size !== options.length)
+            return source.invalid(field!, 'PUI_ENUM_OPTIONS', 'Each enum option must be distinct.');
+          scalar = 'text';
+          break;
+        }
         case 'boolean':
           scalar = 'bool';
           break;
@@ -731,7 +1273,11 @@ class ComponentProducer {
         member,
         'PropHandle'
       );
-      const checked = source.data.type(member, payload!);
+      const alternatives = payload!.isUnion() ? payload!.types : [payload!];
+      const checked =
+        options && alternatives.every((t) => t.isStringLiteral() && options!.includes(t.value))
+          ? 'text'
+          : source.data.type(member, payload!);
       if (domain !== checked)
         return source.missing(
           member,
@@ -740,6 +1286,7 @@ class ComponentProducer {
         );
       const binding = source.binding(member, 'prop', name, domain);
       let input: InputBinding = controlMode ? { ...binding, controlMode } : binding;
+      if (options) input = { ...input, options };
       const fallback = schema.get('default');
       if (fallback) {
         if (optional)
@@ -762,7 +1309,13 @@ class ComponentProducer {
             'PUI_PROP_DEFAULT_TYPE',
             `The ${name} default has domain ${literal.kind}; its schema declares ${scalar}.`
           );
-        input = { ...binding, default: literal };
+        if (options && (literal.kind !== 'text' || !options.includes(literal.value)))
+          return source.invalid(
+            valueNode,
+            'PUI_ENUM_DEFAULT',
+            'The default must belong to the enum options.'
+          );
+        input = { ...input, default: literal };
       }
       this.props.push(input);
       members.set(name, { kind: 'prop', binding });
@@ -944,7 +1497,7 @@ class ComponentProducer {
       );
     }
     const binding = source.binding(call, 'context-provider', key.name, key.type);
-    this.pendingCallbacks.push(() => {
+    this.deferCallback(() => {
       this.behaviors.callback(binding, 'pure', project, true);
     });
     this.provides.push({ key: key.id, fn: binding.id, source: source.span(call) });
@@ -967,7 +1520,7 @@ class ComponentProducer {
     const type = this.handleType(call, 'StateHandle');
     const binding = source.binding(call, 'state', name, type);
     const init = source.binding(member, 'state-initializer', name, type);
-    this.pendingCallbacks.push(() => {
+    this.deferCallback(() => {
       this.behaviors.callback(init, 'init', callback, true);
     });
     this.fields.push({ kind: 'state', binding, init: init.id });
@@ -1015,7 +1568,7 @@ class ComponentProducer {
     );
     if (kind === 'derive') {
       const binding = source.binding(call, kind, name, this.handleType(call, 'DerivedHandle'));
-      this.pendingCallbacks.push(() => {
+      this.deferCallback(() => {
         this.behaviors.callback(binding, 'pure', callback, true);
       });
       return { kind, binding };
@@ -1034,7 +1587,7 @@ class ComponentProducer {
         source: source.span(call),
       });
     }
-    this.pendingCallbacks.push(() => {
+    this.deferCallback(() => {
       this.behaviors.callback(binding, kind, callback, true, params);
     });
     return { kind, binding, params };
@@ -1219,7 +1772,7 @@ class ComponentProducer {
       predicate && source.binding(call, 'input-response', 'shouldPreventDefault', 'bool');
     if (when && predicate) {
       const callback = predicate;
-      this.pendingCallbacks.push(() =>
+      this.deferCallback(() =>
         this.behaviors.callback(when, 'pure', callback, true, payload ? [payload] : [])
       );
     }
@@ -1291,10 +1844,10 @@ class ComponentProducer {
 
 export function lowerComponentBody(
   source: SourceContext,
-  call: ts.CallExpression,
+  site: Allocation,
   publicName: string,
   id: string,
   links: SourceLinks
 ): ComponentBody {
-  return new ComponentProducer(source, links).lower(call, publicName, id);
+  return new ComponentProducer(source, links, site).lower(site.call, publicName, id);
 }

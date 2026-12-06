@@ -29,6 +29,6 @@ export function checkReactChildTopology(ir: ComponentIR): void {
       }
     }
 
-    visit(body.view);
+    if (body.view.kind === 'element') visit(body.view);
   }
 }

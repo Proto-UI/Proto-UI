@@ -14,10 +14,14 @@ import {
   type SourceSpan,
 } from '../component-ir.ts';
 import { checkSignature } from './behavior.ts';
+import { indexFamilies, indexPartEdges } from './anatomy.ts';
+import { checkDelay } from './native-controls.ts';
+import { checkTraits } from './traits.ts';
 import { reject, requireType } from './diagnostic.ts';
 import {
   checkBinding,
   checkDataTypes,
+  checkStoredType,
   declarePublicName,
   id,
   list,
@@ -65,14 +69,25 @@ function checkBodyShape(body: ComponentBody, root: boolean, parent?: SourceSpan)
     root ? 'compilation unit' : 'linked component',
     source,
     root ? unitMembers : bodyMembers,
-    ['prototypeName', 'connections', 'controlled', 'observers', 'unmounted']
+    [
+      ...(root ? ['families'] : []),
+      'nativeControl',
+      'anatomy',
+      'prototypeName',
+      'connections',
+      'controlled',
+      'observers',
+      'unmounted',
+      'traits',
+      'rules',
+    ]
   );
   id(body.id, 'component ID', source);
   name(body.name, 'component name', source, [body.id]);
   if (Object.hasOwn(body, 'prototypeName'))
     name(body.prototypeName, 'prototype metadata name', source, [body.id]);
   for (const key of bodyLists) list(body[key], key, source);
-  for (const key of ['connections', 'controlled', 'observers', 'unmounted'] as const) {
+  for (const key of ['connections', 'controlled', 'observers', 'unmounted', 'rules'] as const) {
     if (!Object.hasOwn(body, key)) continue;
     list(body[key], key, source);
     if (!body[key]!.length)
@@ -86,16 +101,15 @@ function indexExterns(ir: ComponentIR): ReadonlyMap<string, ExternIR> {
   for (const entry of ir.externs) {
     const binding = member(entry, 'binding') as Binding;
     checkBinding(binding, ir.source, ir.types);
+    checkStoredType(binding.type, ir.types, binding.source);
     const source = binding.source;
-    shape(entry, 'extern declaration', source, [
-      'binding',
-      'name',
-      'params',
-      'effect',
-      'lifetime',
-      'async',
-      'targets',
-    ]);
+    shape(
+      entry,
+      'extern declaration',
+      source,
+      ['binding', 'name', 'params', 'effect', 'lifetime', 'async', 'targets'],
+      ['intrinsic']
+    );
     name(entry.name, 'extern registration name', source, [binding.id]);
     if (externs.has(binding.id))
       reject(
@@ -131,8 +145,10 @@ function indexExterns(ir: ComponentIR): ReadonlyMap<string, ExternIR> {
     const params = new Set<string>();
     for (const param of entry.params) {
       checkBinding(param, source, ir.types);
+      checkStoredType(param.type, ir.types, param.source);
       unique(params, param.id, 'Extern parameter', param.source);
     }
+    if (Object.hasOwn(entry, 'intrinsic')) checkDelay(entry, ir.types);
     externs.set(binding.id, entry);
   }
   return externs;
@@ -142,6 +158,7 @@ function indexBody(
   body: ComponentBody,
   types: readonly DataType[],
   data: DataDeclarations,
+  families: ReturnType<typeof indexFamilies>,
   keys: ReadonlyMap<string, ContextKeyIR>,
   externs: ReadonlyMap<string, ExternIR>
 ): BodyDeclarations {
@@ -158,6 +175,7 @@ function indexBody(
   }
   for (const prop of body.props) {
     checkBinding(prop, source, types, true);
+    checkStoredType(prop.type, types, prop.source);
     const optional = lookupDataType(types, prop.type)?.kind === 'presence';
     if (
       Object.hasOwn(prop, 'controlMode') &&
@@ -169,6 +187,13 @@ function indexBody(
         'Only an optional presence input can declare a fixed-instance or dynamic control mode.',
         [prop.id]
       );
+    }
+    if (Object.hasOwn(prop, 'options')) {
+      list(prop.options, 'enum options', prop.source);
+      const options = prop.options!;
+      for (const key of options) text(key, 'enum option', prop.source);
+      if (prop.type !== 'text' || !options.length || new Set(options).size !== options.length)
+        reject('ir-shape', prop.source, 'A text enum requires distinct options.');
     }
     if (Object.hasOwn(prop, 'default')) {
       if (optional)
@@ -186,6 +211,12 @@ function indexBody(
         [prop.id]
       );
     }
+    if (
+      prop.options &&
+      prop.default &&
+      (prop.default.kind !== 'text' || !prop.options.includes(prop.default.value))
+    )
+      reject('ir-shape', prop.source, 'Enum default outside its options.');
     declare(prop);
     declarePublicName(props, prop.name, prop, 'Public prop');
     propsById.set(prop.id, prop);
@@ -194,6 +225,7 @@ function indexBody(
   for (const read of body.consumes) {
     const binding = member(read, 'binding') as Binding;
     checkBinding(binding, source, types);
+    checkStoredType(binding.type, types, binding.source);
     shape(read, 'consumed Context', binding.source, ['key', 'binding']);
     const key = resolve(keys, read.key, 'Consumed Context key', binding.source, body.id);
     requireType(binding.type, key.binding.type, 'Consumed Context binding', binding.source, [
@@ -206,6 +238,7 @@ function indexBody(
   for (const field of body.fields) {
     const binding = member(field, 'binding') as Binding;
     checkBinding(binding, source, types);
+    checkStoredType(binding.type, types, binding.source);
     shape(field, 'instance field', binding.source, ['kind', 'binding', 'init']);
     if (field.kind !== 'state' && field.kind !== 'capture') {
       reject(
@@ -221,6 +254,7 @@ function indexBody(
   }
   for (const signal of body.signals) {
     checkBinding(signal, source, types);
+    checkStoredType(signal.type, types, signal.source);
     declare(signal);
     declarePublicName(signalNames, signal.name, signal, 'Public signal');
     signals.set(signal.id, signal);
@@ -285,7 +319,7 @@ function indexBody(
   const tasks = new Map<string, Behavior>();
   for (const task of body.tasks) {
     const at = location(task, 'owned task', source);
-    shape(task, 'owned task', at, ['fn', 'policy', 'source']);
+    shape(task, 'owned task', at, ['fn', 'policy', 'source'], ['lifetime']);
     const fn = resolve(functions, task.fn, 'Owned task behavior', at, body.id);
     if (fn.phase !== 'task')
       reject(
@@ -420,7 +454,19 @@ function indexBody(
     if (connection.payload && !entries.some((entry) => entry.params.length))
       reject('ir-shape', at, 'Omit the payload when no input entry takes event facts.', [body.id]);
   }
-  return { body, types, ...data, props, values, signals, functions, tasks, externs };
+  checkTraits(body, functions, values);
+  return {
+    body,
+    types,
+    ...data,
+    partEdges: indexPartEdges(body, families, types, functions),
+    props,
+    values,
+    signals,
+    functions,
+    tasks,
+    externs,
+  };
 }
 
 /** Index all schemas before inspecting any child invocation, irrespective of declaration order. */
@@ -431,6 +477,7 @@ export function indexUnit(ir: ComponentIR): UnitDeclarations {
     reject('ir-shape', source, 'This component IR receiver requires version 5.');
   const data = checkDataTypes(types, source);
   const externs = indexExterns(ir);
+  const families = indexFamilies(ir);
   list(ir.keys, 'Context keys', source);
   list(ir.components, 'linked components', source);
   const keys = new Map<string, ContextKeyIR>();
@@ -438,6 +485,7 @@ export function indexUnit(ir: ComponentIR): UnitDeclarations {
   for (const key of ir.keys) {
     const binding = member(key, 'binding') as Binding;
     checkBinding(binding, source, types);
+    checkStoredType(binding.type, types, binding.source);
     shape(key, 'Context key declaration', binding.source, ['binding', 'debugName'], ['exportName']);
     text(key.debugName, 'Context key debug name', binding.source, [binding.id]);
     if (keys.has(binding.id))
@@ -463,7 +511,7 @@ export function indexUnit(ir: ComponentIR): UnitDeclarations {
         [body.id]
       );
     declarePublicName(exports, body.name, body, 'Compilation unit export');
-    bodies.set(body.id, indexBody(body, types, data, keys, externs));
+    bodies.set(body.id, indexBody(body, types, data, families, keys, externs));
   }
   addBody(ir);
   for (const body of ir.components) {

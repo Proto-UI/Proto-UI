@@ -15,7 +15,18 @@ export function publicParameters(
 }
 
 export function hasInputs(program: TsProgram): boolean {
-  return program.ir.props.length + program.ir.signals.length + program.ir.projections.length > 0;
+  return (
+    !!program.ir.anatomy ||
+    !!program.ir.traits?.trigger ||
+    !!program.ir.traits?.controlLabel ||
+    program.ir.props.length + program.ir.signals.length + program.ir.projections.length > 0
+  );
+}
+
+export function hostPropType(program: TsProgram, prop: InputBinding): ts.TypeNode {
+  return prop.options
+    ? f.createUnionTypeNode(prop.options.map((key) => f.createLiteralTypeNode(str(key))))
+    : program.data.type(program.data.presence(prop.type) ?? prop.type);
 }
 
 /** React signals presence via own properties; Vue and custom elements treat undefined as omitted. */
@@ -32,7 +43,16 @@ export function readHostInput(
     type === 'bool' ||
     type === 'number' ||
     (isData(type) && program.data.definition(type).kind === 'text-literal');
-  let value = trusted && scalar ? raw : program.data.read(type, raw, origin(program.ir.name, prop));
+  let value = prop.options
+    ? call(
+        program.use('readEnum'),
+        raw,
+        f.createArrayLiteralExpression(prop.options.map(str)),
+        origin(program.ir.name, prop)
+      )
+    : trusted && scalar
+      ? raw
+      : program.data.read(type, raw, origin(program.ir.name, prop));
   // Vue already applies declared defaults; custom elements may still be unset at mount even when a setter exists.
   if (trusted && payload === undefined && !program.unit.host.lateProps && (!own || !prop.default))
     return value;

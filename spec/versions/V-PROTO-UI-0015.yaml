@@ -1,7 +1,7 @@
 id: V-PROTO-UI-0015
 type: version
 title: Proto UI 0.3.0-rc.2
-status: draft
+status: active
 since: 0.3.0-rc.2
 summary: Second release candidate on the 0.3 line, covering CLI workspace handling, Web accessibility relations and Base menu keyboard behavior across the existing 47-package release set.
 statement:
@@ -14,6 +14,9 @@ release:
   npmDistTag: next
   packageVersionPolicy: exact
   packageScope: public-@proto.ui
+  publishedAt: 2026-12-05T14:57:47Z
+  commit: 5150f6d869ba36884d98e4eaaac60cee7b5bd605
+  specSnapshotDigest: sha256:88abc25165401727738f74cdee7b9ed914003aafc5e2dac620d77569d3a138e9
 dependsOn:
   decisions:
     - D-GLOBAL-RELEASE-VERSION-0001
@@ -47,6 +50,9 @@ revisions:
   - version: 0.3.0-rc.2
     change: introduced
     summary: Defines the draft 0.3.0-rc.2 release identity for the existing 47 public packages on npm next.
+  - version: 0.3.0-rc.2
+    change: updated
+    summary: Activated after publishing all 47 public packages at 0.3.0-rc.2 on npm next, tagging v0.3.0-rc.2 on 5150f6d8, and verifying the GitHub prerelease and immutable spec snapshot.
 tags:
   - release
   - prerelease

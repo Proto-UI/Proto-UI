@@ -1,0 +1,36 @@
+import { Wrapper, Fixed, Dynamic, OnlyContent } from './Feedback';
+import { app, initial, next, expose } from './feedback-inputs';
+
+customElements.define('feedback-wrap', Wrapper);
+customElements.define('feedback-fixed', Fixed);
+customElements.define('feedback-dynamic', Dynamic);
+const wrap = new Wrapper();
+const fixed = new Fixed();
+const dynamic = new Dynamic();
+const input = document.createElement('input');
+const label = document.createElement('b');
+input.defaultValue = 'seed';
+label.textContent = wrap.label = initial.label;
+wrap.append(input, label);
+Object.assign(fixed, initial.paint);
+dynamic.name = initial.name;
+customElements.define('feedback-content', OnlyContent);
+const content = new OnlyContent();
+const leading = document.createElement('u');
+leading.textContent = initial.label;
+const trailing = document.createElement('u');
+trailing.textContent = 'end';
+content.append(leading, trailing);
+app.append(wrap, fixed, dynamic, content);
+expose(
+  async () => {
+    wrap.toggle();
+    await Promise.resolve();
+  },
+  async () => {
+    leading.textContent = label.textContent = wrap.label = next.label;
+    Object.assign(fixed, next.paint);
+    dynamic.name = next.name;
+    await Promise.resolve();
+  }
+);

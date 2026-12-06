@@ -39,7 +39,8 @@ impl Tree<'_, '_, '_> {
         let index = self.next_node;
         self.next_node += 1;
         let (tag, source, children, style, disabled, activate) = match view {
-            View::Element { tag, source, children, style, disabled, activate } => (tag, source, children, style, disabled, activate),
+            View::Element { tag, source, children, style, disabled, activate, .. } => (tag, source, children, style, disabled, activate),
+            View::Slot { .. } | View::Svg { .. } | View::GeometryChoice { .. } => unreachable!("checked host lowering"),
             View::Child { .. } => {
                 let slot = crate::context::child(self.next_child);
                 self.next_child += 1;
@@ -69,6 +70,7 @@ impl Tree<'_, '_, '_> {
             elements.push(if matches!(child, View::Child { .. }) { quote!(node = node.children(#element);) } else { quote!(node = node.child(#element);) });
         }
         let (tag_name, mut base) = match tag {
+            Tag::NativeControl => unreachable!("checked native control lowering"),
             Tag::Div => ("div", quote!(::gpui::div())),
             Tag::Span => ("span", quote!(::gpui::div().flex().flex_row())),
             Tag::I => ("i", quote!(::gpui::div().flex().flex_row())),

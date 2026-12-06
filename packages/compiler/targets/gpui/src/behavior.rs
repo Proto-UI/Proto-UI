@@ -102,7 +102,7 @@ fn count_uses<'a>(block: &'a Block) -> HashMap<&'a str, usize> {
     for step in &block.instructions {
         match step {
             Instruction::Let { value, .. } | Instruction::Write { value, .. } | Instruction::Emit { value, .. } => values.push(value),
-            Instruction::Invoke { args, .. } | Instruction::Start { args, .. } => values.extend(args),
+            Instruction::PartEffect { args, .. } | Instruction::Invoke { args, .. } | Instruction::Start { args, .. } => values.extend(args),
             Instruction::Cancel { .. } => {},
         }
     }
@@ -121,7 +121,7 @@ fn count_uses<'a>(block: &'a Block) -> HashMap<&'a str, usize> {
             Value::Not { value } | Value::HasValue { value } | Value::Member { value, .. } | Value::WidenText { value } | Value::Tag { value } | Value::Tagged { payload: value, .. } => values.push(value),
             Value::Record { fields, .. } => values.extend(fields.iter().map(|f| &f.value)),
             Value::Binary { left, right, .. } => { values.push(left); values.push(right); }
-            Value::Call { args, .. } => values.extend(args),
+            Value::PartRead { args, .. } | Value::Call { args, .. } => values.extend(args),
             _ => {},
         }
     }
@@ -233,6 +233,8 @@ impl<'c, 'a> Lower<'c, 'a> {
                     }
                 }
             }
+            Value::ClockNow { .. } => unreachable!("checked clock lowering"),
+            Value::PartRead { .. } => unreachable!("part reads require native anatomy lowering"),
             Value::Call { function, args } => {
                 let f = self.checked.functions[function.as_str()];
                 let args = args.iter().map(|v| self.value(v).argument()).collect();
@@ -301,6 +303,7 @@ impl<'c, 'a> Lower<'c, 'a> {
                 let args: Vec<_> = args.iter().map(|v| self.value(v).owned()).collect();
                 quote!(signals.push(#effect::#start(#(#args),*));)
             }
+            Instruction::PartEffect { .. } => unreachable!("part commands require native anatomy lowering"),
             Instruction::Cancel { task, .. } => {
                 let target = self.checked.functions[task.as_str()];
                 if !self.checked.tasks.contains(&target) { return TokenStream::new(); }

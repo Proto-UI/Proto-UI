@@ -173,24 +173,49 @@ function namespaceMember(source: SourceContext, expression: ts.Expression): ts.S
     : exported;
 }
 
-export type LinkedType = 'ContextKey' | 'Prototype' | 'TaskExtern' | 'ExternHandle';
+export type LinkedType =
+  | 'AnatomyFamily'
+  | 'ContextKey'
+  | 'AsHook'
+  | 'Prototype'
+  | 'TaskExtern'
+  | 'ExternHandle';
 
 export const linkedFactory = {
-  ContextKey: 'createContextKey', Prototype: 'definePrototype', TaskExtern: 'declareExtern', ExternHandle: 'declareExtern',
+  AsHook: 'defineAsHook',
+  ContextKey: 'createContextKey',
+  AnatomyFamily: 'createAnatomyFamily',
+  Prototype: 'definePrototype',
+  TaskExtern: 'declareExtern',
+  ExternHandle: 'declareExtern',
 } as const satisfies Record<LinkedType, string>;
 
 /** The nominal type identifies which resolver must prove the value's creation site. */
-export function linkedType(source: SourceContext, expression: ts.Expression): LinkedType | undefined {
+export function linkedType(
+  source: SourceContext,
+  expression: ts.Expression
+): LinkedType | undefined {
   const node = operand(expression);
-  if (!ts.isIdentifier(node) && !ts.isCallExpression(node) && !namespaceMember(source, node)) return undefined;
+  if (!ts.isIdentifier(node) && !ts.isCallExpression(node) && !memberAccess(node)) return undefined;
   const type = source.checker.getTypeAtLocation(node);
-  const target = type.flags & ts.TypeFlags.Object && (type as ts.ObjectType).objectFlags & ts.ObjectFlags.Reference
-    ? (type as ts.TypeReference).target : type;
+  const target =
+    type.flags & ts.TypeFlags.Object &&
+    (type as ts.ObjectType).objectFlags & ts.ObjectFlags.Reference
+      ? (type as ts.TypeReference).target
+      : type;
   for (const declaration of target.getSymbol()?.declarations ?? []) {
     if (!ts.isInterfaceDeclaration(declaration)) continue;
     const name = declaration.name.text;
-    if ((name === 'ContextKey' || name === 'Prototype' || name === 'TaskExtern' || name === 'ExternHandle') &&
-        source.intrinsic(declaration.name, name)) return name;
+    if (
+      (name === 'AsHook' ||
+        name === 'ContextKey' ||
+        name === 'AnatomyFamily' ||
+        name === 'Prototype' ||
+        name === 'TaskExtern' ||
+        name === 'ExternHandle') &&
+      source.intrinsic(declaration.name, name)
+    )
+      return name;
   }
   return undefined;
 }
@@ -232,14 +257,15 @@ export function checkedFunction(
   source: SourceContext,
   value: ts.Expression | SourceFunction,
   role: string,
-  mode: 'synchronous' | 'task' = 'synchronous',
+  mode: 'synchronous' | 'task' = 'synchronous'
 ): SourceFunction {
   const fn = ts.isFunctionDeclaration(value) ? value : sourceFunction(source, value);
   if (!fn?.body)
     return source.missing(value, role, `The ${role} needs its resolved authored function body.`);
   if (
     fn.asteriskToken ||
-    (mode === 'synchronous' && fn.modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.AsyncKeyword))
+    (mode === 'synchronous' &&
+      fn.modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.AsyncKeyword))
   ) {
     return source.missing(
       fn,
@@ -285,7 +311,7 @@ export function sourceLiteral(
   expression: ts.Expression
 ): LiteralValue | undefined {
   const seen = new Set<ts.Symbol>();
-  let node = operand(expression);
+  let node = operand(source.captured?.(expression) ?? expression);
   let sign = 1;
   let numeric = false;
   for (;;) {

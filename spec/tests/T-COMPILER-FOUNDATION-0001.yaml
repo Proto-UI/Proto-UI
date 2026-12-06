@@ -81,6 +81,52 @@ cases:
       With controlled selected=A, requesting B emits a request while the actual selected value remains A. A rejecting or delayed parent does not produce a committed-B success; a parent accepting C publishes C as actual input. The uncontrolled variant instead commits its own valid action update. Request, acceptance and visible state remain separately observable. Fixed ownership rejects a presence flip. After a dynamic owner accepts C and withdraws its input, the next uncontrolled action starts from C.
 
 
+  - id: T-COMPILER-FOUNDATION-0001-CASE-CONTENT-GEOMETRY
+    title: Preserve caller content and specialize reached vector geometry
+    covers:
+      [C-COMPILER-AUTHORING-0001-FEEDBACK, C-TEMPLATE-0005-E, C-COMPILER-FOUNDATION-0001-NATIVE]
+    expectation: >-
+      An edited input keeps its identity, value and listener while an enclosing rule toggles and the caller changes props. Each fixed export contains only its selected drawing. An enum input switches a finite registry between native SVG subtrees. Pure attribute reads update size, stroke and fill. Invalid slots, geometry and unresolved factory arguments identify their source. GPUI validates the wire and locates the missing slot or SVG declaration in its component.
+
+
+  - id: T-COMPILER-FOUNDATION-0001-CASE-PORTABLE-TRAITS
+    title: Compose labelled triggers and withdraw inactive feedback styles
+    covers:
+      [
+        C-COMPILER-AUTHORING-0001-TRAITS,
+        C-COMPILER-FOUNDATION-0001-IR,
+        C-COMPILER-FOUNDATION-0001-NATIVE,
+      ]
+    expectation: >-
+      A Button and its inner Toggle reuse the same hook. Aliases install each hook once per owner. Tab and focusSelf reach one inner surface. Each member handles one activation for a completed gesture. A click on the outer box leaves both counts unchanged. The current Label names the actual surface and requests its target's existing action. Rebinding or removing the Label withdraws the old relation. Disabled targets keep their names and reject activation. Deactivating an ordered style rule restores the previous active contribution. An unimplemented target capability reports the declaration's source and owner.
+
+
+  - id: T-COMPILER-FOUNDATION-0001-CASE-ANATOMY
+    title: Coordinate ordered parts through typed public role members
+    covers:
+      [
+        C-COMPILER-AUTHORING-0001-ANATOMY,
+        C-COMPILER-FOUNDATION-0001-IR,
+        C-COMPILER-FOUNDATION-0001-NATIVE,
+      ]
+    expectation: >-
+      A selector maintains its role projection across keyed moves, insertions and removals. Nested and sibling owners observe their own members. Four navigation keys select and focus an enabled part according to the author's wrap or clamp policy. Removing or disabling the current part selects the first remaining enabled part. A business-state change preserves the order notification count. Malformed claims, subscriptions and part edges identify the offending source. The GPUI receiver validates the wire before reporting the component and its missing native anatomy declaration.
+
+
+  - id: T-COMPILER-FOUNDATION-0001-CASE-NATIVE-CONTROLS
+    title: Preserve native editor and request ownership across host updates
+    covers: [C-COMPILER-AUTHORING-0001-NATIVE-CONTROLS, C-COMPILER-FOUNDATION-0001-NATIVE]
+    expectation: >-
+      An initial default seeds the native editor. Controlled changes preserve the UTF-16 selection and wait for IME completion. Unrelated field and prop updates leave edits intact. Focus addresses the same editor. Image replacement and detach discard late completions. File selection exposes immutable names and byte counts, including an empty snapshot after reset. The independent Rust receiver rejects malformed declarations and operands and identifies valid unimplemented controls at their authored declaration.
+
+
+  - id: T-COMPILER-FOUNDATION-0001-CASE-OWNED-DELAY
+    title: Pause for the remaining duration and withdraw late timer completions
+    covers: [C-COMPILER-AUTHORING-0001-OWNED-DELAY, C-COMPILER-FOUNDATION-0001-ASYNC]
+    expectation: >-
+      The same authored task on each Web host observes elapsed time, saves the remaining duration and resumes once. Invalid durations complete with a typed error. Explicit cancellation, replacement and view teardown prevent stale publication. A new view accepts fresh work. The GPUI receiver checks the task handle, duration, resume value and clock sample before diagnosing missing host lowering at the call.
+
+
   - id: T-COMPILER-FOUNDATION-0001-CASE-COMMIT
     title: Publish a synchronous segment atomically and discard its unhandled failure
     covers:
@@ -332,6 +378,67 @@ implementations:
       - One analysis reports reached behaviors with their read, write and effect sets through callees. The TypeScript printers read it; the Rust generator still derives the same facts itself.
       - Segment resolution settles synchronous actions at compile time. It stages writes when failure or ordered operand preparation requires working copies, and places single effects or contiguous terminal groups after publication.
       - This entry covers these parts of CASE-NATIVE only. Host state, the size, allocation and update measurements and the handwritten baselines are not implemented, and no generated-consumer route is marked passing.
+  - id: web-content-geometry
+    kind: runtime-test
+    status: active
+    required: false
+    path: packages/compiler/test/feedback-hosts.node-test.mjs
+    consumesCases: [T-COMPILER-FOUNDATION-0001-CASE-CONTENT-GEOMETRY]
+    notes:
+      - Chromium runs the same content, SVG attribute and shape-selection updates on four Web hosts and the React reference lowering.
+  - id: content-geometry-receivers
+    kind: module-test
+    status: active
+    required: false
+    path: packages/compiler/test/feedback.node-test.mjs
+    consumesCases: [T-COMPILER-FOUNDATION-0001-CASE-CONTENT-GEOMETRY]
+    notes:
+      - The fixture selects fixed and finite geometry by binding. Direct TypeScript and Rust wire cases exercise malformed declarations and GPUI source attribution.
+  - id: native-control-web-consumers
+    kind: runtime-test
+    status: active
+    required: false
+    path: packages/compiler/test/native-controls-hosts.node-test.mjs
+    consumesCases:
+      [T-COMPILER-FOUNDATION-0001-CASE-NATIVE-CONTROLS, T-COMPILER-FOUNDATION-0001-CASE-OWNED-DELAY]
+    notes:
+      - React, React reference, Vue 3, Vue 2 and Web Components execute the same authored controls and timer in Chromium.
+  - id: native-control-receivers
+    kind: module-test
+    status: active
+    required: false
+    path: packages/compiler/test/native-controls.node-test.mjs
+    consumesCases:
+      [T-COMPILER-FOUNDATION-0001-CASE-NATIVE-CONTROLS, T-COMPILER-FOUNDATION-0001-CASE-OWNED-DELAY]
+  - id: web-anatomy-parts
+    kind: runtime-test
+    status: active
+    required: false
+    path: packages/compiler/test/anatomy-hosts.node-test.mjs
+    consumesCases: [T-COMPILER-FOUNDATION-0001-CASE-ANATOMY]
+  - id: anatomy-ir-receivers
+    kind: module-test
+    status: active
+    required: false
+    path: packages/compiler/test/anatomy.node-test.mjs
+    consumesCases: [T-COMPILER-FOUNDATION-0001-CASE-ANATOMY]
+  - id: web-portable-traits
+    kind: runtime-test
+    status: active
+    required: false
+    path: packages/compiler/test/portable-traits-hosts.node-test.mjs
+    consumesCases:
+      [T-COMPILER-FOUNDATION-0001-CASE-PORTABLE-TRAITS, T-COMPILER-FOUNDATION-0001-CASE-CONTROLLED]
+    notes:
+      - Four generated Web consumers and the React reference lowering run the same keyboard, pointer, naming, ownership and view cleanup trace in Chromium.
+  - id: portable-trait-ir
+    kind: module-test
+    status: active
+    required: false
+    path: packages/compiler/test/portable-traits.node-test.mjs
+    consumesCases: [T-COMPILER-FOUNDATION-0001-CASE-PORTABLE-TRAITS]
+    notes:
+      - Source and direct IR cases check Hook identity, scoped bindings and branching diagnostics. The GPUI generator decodes each declaration and reports the missing native capability at its source.
   - id: web-change-and-ownership
     kind: runtime-test
     status: active
@@ -456,7 +563,7 @@ implementations:
     notes:
       - Source manifests, verified migrations and Adapter/generated-consumer comparisons have not been executed for the replacement language; the registered full target inventory remains required.
 verifies:
-  contracts: [C-COMPILER-FOUNDATION-0001]
+  contracts: [C-COMPILER-FOUNDATION-0001, C-COMPILER-AUTHORING-0001]
 references:
   decisions: [D-COMPILER-FOUNDATION-0001]
   tests: [T-COMPILER-LINT-0001]
@@ -496,4 +603,16 @@ revisions:
   - version: 0.4.0
     change: revised
     summary: Add committed observation, dynamic input withdrawal and mounted-epoch cleanup traces across the four Web targets.
+  - version: 0.4.0
+    change: revised
+    summary: Register compiled nested control, focus, labelling and style withdrawal cases for the Web hosts and native capability diagnostics for GPUI.
+  - version: 0.4.0
+    change: revised
+    summary: Add default content, fixed and finite vector output, and independent Rust receiver cases.
+  - version: 0.4.0
+    change: revised
+    summary: Exercise scoped part order, exposed commands, keyboard navigation and independent Rust anatomy validation.
+  - version: 0.4.0
+    change: revised
+    summary: Register the five Web native-control consumers and independent GPUI wire verification for native controls and owned delays.
 tags: [compiler, language, foundation, conformance, transaction, async, context]

@@ -6,7 +6,7 @@ A Proto UI _prototype_ describes the identity and interaction semantics of a com
 
 English | [中文](README.zh-CN.md)
 
-> **Status:** Proto UI is a v0 project. The stable onboarding channel is npm `latest` (currently `0.2.0`). The `0.3.0-rc.1` release candidate is on npm `next`. Publication on the 0.3 line does not imply a v1 compatibility promise; evaluate the current boundaries before production adoption.
+> **Status:** Proto UI is a v0 project. The stable onboarding channel is npm `latest` (currently `0.3.0`; [V-PROTO-UI-0012](spec/versions/V-PROTO-UI-0012.yaml)). Publication on the 0.3 line does not imply a v1 compatibility promise; evaluate the current boundaries before production adoption.
 
 ## The core idea
 
@@ -26,7 +26,7 @@ The [0.4 compiler foundation](internal/compiler/README.md) defines a future sour
 Prototype protocol -> Compiler -> Host component code
 ```
 
-The `0.3.0-rc.1` onboarding path is Adapter-based. The old private compiler is retired. The 0.4 compiler lowers shared prototypes into React, Vue 3, Vue 2, Web Components, and GPUI source code.
+The `0.3.0` onboarding path is Adapter-based. The old private compiler is retired. The 0.4 compiler lowers shared prototypes into React, Vue 3, Vue 2, Web Components, and GPUI source code.
 
 ## Get started
 
@@ -40,7 +40,7 @@ npx @proto.ui/cli@latest add react shadcn-button
 
 Run `init` and `add` from an existing application project. The CLI creates a local `proto-ui/` workspace, installs the matching official packages, writes style presets, and generates host-specific component facades.
 
-Follow the complete [Quick Start](https://proto-ui.com/en/start-here/quick-start/) for generated paths, style imports, typed component usage, multiple hosts, and the current limitations. To try the prerelease, follow the [0.3.0-rc.1 trial](apps/www/src/content/docs/en/start-here/try-release-candidate.md).
+Follow the complete [Quick Start](https://proto-ui.com/en/start-here/quick-start/) for generated paths, style imports, typed component usage, multiple hosts, and the current limitations. See [0.3.0 release notes](internal/releases/0.3.0/release-notes.md) for published package scope and release evidence.
 
 ## Published stable baseline
 
@@ -85,7 +85,7 @@ For contributors and Agents:
 - [`packages/core/`](packages/core/): core protocol syntax and primitives.
 - [`packages/runtime/`](packages/runtime/): Adapter-era runtime and orchestration.
 - [`packages/modules/`](packages/modules/): reusable semantic modules.
-- [`packages/adapters/`](packages/adapters/): React, Vue 3, Vue 2, Web Component, and shared Adapter implementations. Vue 2 belongs to the 0.3 release line (`0.3.0-rc.1` and later).
+- [`packages/adapters/`](packages/adapters/): React, Vue 3, Vue 2, Web Component, and shared Adapter implementations.
 - [`packages/prototypes/`](packages/prototypes/): Base, Shadcn, Brutalist, and Lucide libraries, plus separately labeled experimental families.
 - [`packages/compiler/`](packages/compiler/README.md): 0.4 source compiler frontend, IR, and target backends; design notes live in [`internal/compiler/`](internal/compiler/README.md).
 - [`packages/app/`](internal/app/README.md): `pui` application toolchain for multi-target builds, watch mode, and scaffolding.
@@ -115,7 +115,7 @@ corepack pnpm@10.32.1 test
 
 Repository development follows the [0.3 delivery plan](internal/governance/release-0.3-plan.md) and [source-bound delivery list](internal/governance/release-0.3-list.md). The committed libraries are Base, Shadcn, Brutalist and Lucide, together with their required website, CLI and shared implementation work. Other families remain WIP / Experimental. The plan owns dates, dependencies and acceptance boundaries.
 
-The workspace currently prepares the `0.3.0` release line alongside the `0.3.0-rc.1` candidate on npm `next`. Compiler rebuilding and native-host development follow their own documented scope.
+Stable `0.3.0` is published under [active `V-PROTO-UI-0012`](spec/versions/V-PROTO-UI-0012.yaml) with 47 public packages on npm `latest`. Compiler rebuilding and native-host development continue toward 0.4 under their documented scope and implementation boundaries.
 
 Relevant dated records under [`internal/records/**`](internal/records/) explain engineering history and remaining work. Release commitments come from the governed plan, and stable guarantees from applicable spec entities and release evidence.
 

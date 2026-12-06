@@ -23,6 +23,7 @@ import {
   type ResolveRead,
 } from './behavior-types.ts';
 import type { SourceContext } from './source.ts';
+import type { SourceAnatomy } from './anatomy.ts';
 import type { SourceLinks } from './links.ts';
 
 export { behaviorReturnType, behaviorValueType, type BehaviorCallback } from './behavior-types.ts';
@@ -50,11 +51,13 @@ export class BehaviorProducer {
     source: SourceContext,
     resolveRead: ResolveRead,
     resolveExtern: SourceLinks['resolveExtern'],
-    isSetupScope: (fn: ts.Node) => boolean = () => false
+    isSetupScope: (fn: ts.Node) => boolean = () => false,
+    anatomy?: SourceAnatomy
   ) {
     this.source = source;
     this.host = {
       source,
+      anatomy,
       resolveRead,
       resolveExtern,
       isSetupScope,
@@ -79,9 +82,13 @@ export class BehaviorProducer {
     phase: Phase,
     expression: ts.Expression,
     reader: ts.ParameterDeclaration | undefined,
-    aliases: readonly ts.VariableDeclaration[] = []
+    aliases: readonly ts.VariableDeclaration[] = [],
+    substitute?: (node: ts.Expression) => ts.Expression | undefined
   ): string {
-    const body = new BehaviorBody(this.host, binding, phase, expression);
+    const host = substitute
+      ? { ...this.host, source: { ...this.source, captured: substitute } }
+      : this.host;
+    const body = new BehaviorBody(host, binding, phase, expression);
     if (reader) {
       checkParameters(this.source, [reader]);
       body.bindCapability(reader);

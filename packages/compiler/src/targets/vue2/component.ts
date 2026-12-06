@@ -1,6 +1,22 @@
+import { nativeControlInputs } from '../typescript/traits.ts';
+import { nativeTag } from '../component-ir.ts';
+import { geometryAttributes, geometryChoice } from '../typescript/geometry.ts';
+import {
+  TRAIT_MODULES,
+  TRIGGER_PARENT,
+  focusMethod,
+  needsInputView,
+  passesTrigger,
+  rootAttributes,
+  styleTokens,
+  traitLocals,
+  traitProps,
+  type TraitLocal,
+} from '../typescript/traits.ts';
 import ts from 'typescript';
+import { claims, anatomyInputs, participantType } from '../typescript/anatomy.ts';
 import type { ResolvedSegment } from '../../middle/segments.ts';
-import type { ElementView } from '../component-ir.ts';
+import type { ElementView, Geometry } from '../component-ir.ts';
 import {
   Names,
   arrow,
@@ -17,6 +33,7 @@ import {
   param,
   property,
   semanticExport,
+  signature,
   str,
   typeRef,
 } from '../typescript/ast.ts';
@@ -58,6 +75,7 @@ const HOST: TsHost = {
   label: 'Vue',
   modules: {
     vue: ['CreateElement', 'PropType', 'VNode', 'VueConstructor'],
+    ...TRAIT_MODULES,
     '@proto.ui/compiler/support/elements': INPUT_SUPPORT,
     '@proto.ui/compiler/support/context': ['missingProvider'],
     '@proto.ui/compiler/support/actions': [
@@ -96,7 +114,9 @@ const HOST: TsHost = {
       'readNumber',
       'readObject',
       'readText',
+      'readEnum',
       'readTokens',
+      'readTextList',
       'readUnit',
       'sameTokens',
     ],
@@ -206,6 +226,7 @@ export interface OptionsPlan {
   readonly tasks: string;
   readonly viewActive?: string;
   readonly bindInputs?: string;
+  readonly traits: ReadonlyMap<TraitLocal, string>;
 }
 
 function planOptions(
@@ -217,6 +238,7 @@ function planOptions(
   const inputs = new Set([
     'handle',
     ...ir.props.map((prop) => prop.name),
+    ...traitProps(program).map(([name]) => name),
     ...(ir.projections.length ? ['appearance'] : []),
   ]);
   const names = new Names([...inputs].map(vuePropName));
@@ -253,8 +275,8 @@ function planOptions(
     viewActive: program.viewBindings.some((binding) => binding.role === 'activate')
       ? names.take('viewActive')
       : undefined,
-    bindInputs:
-      ir.connections?.length || ir.unmounted?.length ? names.take('bindInputs') : undefined,
+    bindInputs: needsInputView(ir) ? names.take('bindInputs') : undefined,
+    traits: new Map(traitLocals(program).map(([local]) => [local, names.take(local)])),
     cells: planCells(program, grouped, names),
   };
 }
@@ -392,15 +414,17 @@ function view(plan: OptionsPlan, element: ElementView, environment: Environment)
   const data: ts.PropertyAssignment[] = [];
   const attrs: ts.PropertyAssignment[] = [];
   const on: ts.PropertyAssignment[] = [];
+  if (element.kind === 'svg') attrs.push(...geometryAttributes(program, element, environment));
   if (element.tag === 'button') attrs.push(property('type', str('button')));
   if (element.disabled !== undefined)
     attrs.push(
       property('disabled', invoke(program.functions.get(element.disabled)!, [], environment))
     );
+  for (const [name, value] of rootAttributes(program, element, environment))
+    attrs.push(property(name, value));
   if (attrs.length) data.push(property('attrs', object(attrs)));
-  // Vue joins a list of class names itself.
-  if (element.style !== undefined)
-    data.push(property('class', invoke(program.functions.get(element.style)!, [], environment)));
+  const tokens = styleTokens(program, element, environment);
+  if (tokens) data.push(property('class', tokens));
   if (element === program.ir.view && program.ir.projections.length) {
     const projection = object(
       program.ir.projections.map(({ name, fn }) =>
@@ -419,7 +443,10 @@ function view(plan: OptionsPlan, element: ElementView, environment: Environment)
       )
     );
   }
-  if (element.activate !== undefined) {
+  if (
+    element.activate !== undefined &&
+    (element !== program.ir.view || !program.ir.traits?.trigger)
+  ) {
     const active = call(member(member(self(), plan.owner), 'active'));
     const body: ts.Statement[] = [
       f.createIfStatement(
@@ -448,8 +475,25 @@ function view(plan: OptionsPlan, element: ElementView, environment: Environment)
     on.push(property('click', arrow([], block([viewGuard, ...body]))));
   }
   if (on.length) data.push(property('on', object(on)));
+  const renderGeometry = (child: Geometry): ts.Expression =>
+    child.kind === 'svg'
+      ? view(plan, child, environment)
+      : geometryChoice(
+          child,
+          invoke(program.functions.get(child.selector)!, [], environment),
+          renderGeometry
+        );
   const children = element.children.map((child) => {
-    if (child.kind === 'element') return view(plan, child, environment);
+    if (child.kind === 'slot')
+      return f.createSpreadElement(
+        f.createBinaryExpression(
+          member(member(self(), '$slots'), 'default'),
+          ts.SyntaxKind.QuestionQuestionToken,
+          f.createArrayLiteralExpression()
+        )
+      );
+    if (child.kind === 'geometry-choice') return f.createSpreadElement(renderGeometry(child));
+    if (child.kind === 'element' || child.kind === 'svg') return view(plan, child, environment);
     if (child.kind === 'text')
       return atViewSource(
         invoke(program.functions.get(child.value)!, [], environment),
@@ -467,6 +511,8 @@ function view(plan: OptionsPlan, element: ElementView, environment: Environment)
       ts.SyntaxKind.PlusToken,
       invoke(program.functions.get(child.key)!, [], environment)
     );
+    if (passesTrigger(program, child.component))
+      props.push(property(TRIGGER_PARENT, member(self(), plan.traits.get('triggerRoute')!)));
     const options = object([property('key', key), property('props', object(props))]);
     return atViewSource(
       call(id('h'), id(program.unit.bodies.get(child.component)!.component), options),
@@ -474,7 +520,12 @@ function view(plan: OptionsPlan, element: ElementView, environment: Environment)
     );
   });
   return atViewSource(
-    call(id('h'), str(element.tag), object(data), f.createArrayLiteralExpression(children)),
+    call(
+      id('h'),
+      str(element.tag === 'native-control' ? nativeTag(program.ir.nativeControl!) : element.tag),
+      object(data),
+      f.createArrayLiteralExpression(children)
+    ),
     element.source
   );
 }
@@ -504,7 +555,10 @@ function component(plan: OptionsPlan): ts.Statement[] {
   const props = propOptions(program, styleObject);
   if (props.length) options.push(property('props', object(props)));
 
-  if (ir.consumes.length) {
+  const participants = claims(program);
+  const children = participants.filter((c) => c.role !== 'root');
+  const roots = participants.filter((c) => c.role === 'root');
+  if (ir.consumes.length || children.length) {
     // Vue 2.6 walks `$parent` to the nearest provider. A function `default` is a
     // factory, so a consumer without a provider holds a read that raises.
     const injected = ir.consumes.map(({ binding, key: keyId }) => {
@@ -522,9 +576,16 @@ function component(plan: OptionsPlan): ts.Statement[] {
         binding.source
       );
     });
+    for (const c of children)
+      injected.push(
+        property(
+          c.injected,
+          object([property('from', id(c.channel)), property('default', id('undefined'))])
+        )
+      );
     options.push(property('inject', object(injected)));
   }
-  if (ir.provides.length) {
+  if (ir.provides.length || roots.length) {
     // A provider hands down a function, and Vue tracks the data it reads.
     const provided = ir.provides.map((provider) => {
       const projection = program.functions.get(provider.fn)!;
@@ -544,6 +605,13 @@ function component(plan: OptionsPlan): ts.Statement[] {
         provider.source
       );
     });
+    for (const c of roots)
+      provided.push(
+        f.createPropertyAssignment(
+          f.createComputedPropertyName(id(c.channel)),
+          member(member(self(), plan.traits.get(c.slot)!), 'domain')
+        )
+      );
     options.push(method('provide', [], undefined, [f.createReturnStatement(object(provided))]));
   }
 
@@ -565,6 +633,8 @@ function component(plan: OptionsPlan): ts.Statement[] {
     const raw = member(self(), vuePropName(prop.name));
     return property(prop.name, readHostInput(program, prop, raw));
   });
+  items.push(...anatomyInputs(program, (name) => id(plan.traits.get(name)!)));
+  for (const [name] of traitProps(program)) items.push(property(name, member(self(), name)));
   if (ir.projections.length)
     items.push(property('appearance', readAppearanceInput(program, member(self(), 'appearance'))));
   const read = f.createArrowFunction(
@@ -644,6 +714,14 @@ function component(plan: OptionsPlan): ts.Statement[] {
     ]);
     held.push(property(plan.tasks, f.createAsExpression(id('undefined'), taskSlot)));
   }
+  for (const [name, value] of traitLocals(program)) {
+    if (name.startsWith('part_')) {
+      const local = plan.traits.get(name)!;
+      data.unshift(constDecl(local, value));
+      held.push(property(local, id(local)));
+    } else held.push(property(plan.traits.get(name)!, value));
+  }
+  const access = (name: TraitLocal) => member(self(), plan.traits.get(name)!);
   const binder = plan.bindInputs && member(self(), plan.bindInputs);
   const bindRoot = (root: ts.Expression) =>
     binder
@@ -695,7 +773,9 @@ function component(plan: OptionsPlan): ts.Statement[] {
   options.push(method('data', [], undefined, data));
 
   if (program.hasHandle) {
-    const members: ts.ObjectLiteralElementLike[] = [];
+    const members: ts.ObjectLiteralElementLike[] = focusMethod(program, (name) =>
+      member(id('$self'), plan.traits.get(name)!)
+    );
     const instance = () => id('$self');
     const onSelf = onInstance(plan, instance);
     for (const { name, fn } of ir.projections) {
@@ -745,6 +825,51 @@ function component(plan: OptionsPlan): ts.Statement[] {
     );
     created.unshift(statement(f.createAssignment(member(self(), plan.tasks), groups)));
   }
+  if (ir.nativeControl) {
+    const read = arrow(
+      [],
+      block([
+        ...(snapshot ? [constDecl('$inputs', leaseRead(plan))] : []),
+        f.createReturnStatement(nativeControlInputs(program, environment)),
+      ])
+    );
+    created.push(
+      statement(
+        call(
+          member(self(), '$watch'),
+          read,
+          member(access('nativeControl'), 'update'),
+          object([property('immediate', f.createTrue())])
+        )
+      )
+    );
+  }
+  if (ir.traits?.controlLabel) {
+    const input = member(self(), 'instanceAssociations');
+    const update = call(member(access('labelParticipant'), 'update'), input);
+    created.push(
+      statement(
+        call(
+          member(self(), '$watch'),
+          arrow(
+            [],
+            f.createArrayLiteralExpression([
+              input,
+              f.createPropertyAccessChain(
+                input,
+                f.createToken(ts.SyntaxKind.QuestionDotToken),
+                'controlLabel'
+              ),
+            ])
+          ),
+          arrow([], update),
+          object([property('immediate', f.createTrue())])
+        )
+      )
+    );
+  }
+  for (const c of children)
+    created.unshift(statement(call(member(access(c.slot), 'bind'), member(self(), c.injected))));
   if (created.length) options.push(method('created', [], undefined, created));
   for (const [fn, segment] of plan.segments) {
     const action = program.functions.get(fn)!;
@@ -772,7 +897,10 @@ function component(plan: OptionsPlan): ts.Statement[] {
                 program,
                 environment,
                 (fn, args) => call(member(self(), plan.members.get(fn)!), ...args),
-                leaseRead(plan)
+                leaseRead(plan),
+                undefined,
+                access,
+                f.createNonNullExpression(member(self(), plan.tasks))
               )
             )
           ),
@@ -811,29 +939,42 @@ function component(plan: OptionsPlan): ts.Statement[] {
   );
 
   // Vue 2.6 types no injected member, so the constructor states them.
-  const vue = ir.consumes.length
-    ? f.createParenthesizedExpression(
-        f.createAsExpression(
-          program.use('Vue'),
-          program.useType(
-            'VueConstructor',
-            f.createIntersectionTypeNode([
-              typeRef('Vue'),
-              f.createTypeLiteralNode(
-                ir.consumes.map(({ binding }) =>
-                  f.createPropertySignature(
-                    undefined,
-                    plan.consumed.get(binding.id)!,
-                    undefined,
-                    f.createFunctionTypeNode(undefined, [], program.data.type(binding.type))
-                  )
-                )
-              ),
-            ])
+  const vue =
+    ir.consumes.length || participants.length
+      ? f.createParenthesizedExpression(
+          f.createAsExpression(
+            program.use('Vue'),
+            program.useType(
+              'VueConstructor',
+              f.createIntersectionTypeNode([
+                typeRef('Vue'),
+                f.createTypeLiteralNode([
+                  ...roots.map((c) =>
+                    signature(plan.traits.get(c.slot)!, participantType(program, c.table, c.role))
+                  ),
+                  ...children.map((c) =>
+                    signature(
+                      c.injected,
+                      f.createUnionTypeNode([
+                        program.useType('PartDomain', typeRef(c.table)),
+                        f.createKeywordTypeNode(ts.SyntaxKind.UndefinedKeyword),
+                      ])
+                    )
+                  ),
+                  ...ir.consumes.map(({ binding }) =>
+                    f.createPropertySignature(
+                      undefined,
+                      plan.consumed.get(binding.id)!,
+                      undefined,
+                      f.createFunctionTypeNode(undefined, [], program.data.type(binding.type))
+                    )
+                  ),
+                ]),
+              ])
+            )
           )
         )
-      )
-    : program.use('Vue');
+      : program.use('Vue');
   const declared = atSource(
     constDecl(program.component, call(member(vue, 'extend'), object(options))),
     ir.source

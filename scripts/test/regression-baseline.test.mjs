@@ -121,6 +121,40 @@ test('current browser shard allocation satisfies shard capacity', () => {
   assert.doesNotThrow(() => assertBrowserShardCapacity());
 });
 
+test('run 47537360168 rejects the timed-out shard using only terminal file costs', () => {
+  const { capturedJobs, observations, selectedWithoutTerminal } = validateBrowserCostEvidence(
+    JSON.parse(
+      readFileSync(
+        new URL('./fixtures/browser-suite-costs-47537360168.json', import.meta.url),
+        'utf8'
+      )
+    )
+  );
+  assert.equal(capturedJobs.length, 21);
+  assert.equal(observations.length, 116);
+  assert.deepEqual(new Set(observations.map((row) => row.jobId)), new Set(capturedJobs));
+  const timedOutJob = 145727761551;
+  for (const row of observations) {
+    assert.ok(browserSuiteWeightSeconds(row.suite) >= Math.ceil(row.durationMs / 1000), row.suite);
+    assert.equal(row.jobCompletedVitest, row.jobId !== timedOutJob);
+  }
+  assert.deepEqual(
+    observations.filter((row) => row.fileOutcome === 'failed').map((row) => row.suite),
+    ['apps/www/test/docs/demo-matrix.browser.test.ts']
+  );
+
+  const completed = observations.filter((row) => row.jobId === timedOutJob);
+  assert.equal(completed.length, 4);
+  const unfinished = selectedWithoutTerminal.map((row) => row.suite);
+  assert.deepEqual(unfinished, [
+    'apps/www/test/docs/demo-shadcn-input.browser.test.ts',
+    'apps/www/test/evidence/brutalist-spinner.capture.browser.test.ts',
+  ]);
+  assert.ok(selectedWithoutTerminal.every((row) => row.jobId === timedOutJob));
+  assert.ok(observations.every((row) => !unfinished.includes(row.suite)));
+  const oldShard = [...completed.map((row) => row.suite), ...unfinished];
+  assert.throws(() => assertBrowserShardCapacity([oldShard]), /beyond 900s/);
+});
 test('the complete browser cost floor cannot fit twenty workers with the original setup reserve', () => {
   const total = BROWSER_SUITES.reduce((sum, suite) => sum + browserSuiteWeightSeconds(suite), 0);
   const workerCapacity = BROWSER_EXECUTION_BUDGET_SECONDS - BROWSER_SETUP_RESERVE_SECONDS;

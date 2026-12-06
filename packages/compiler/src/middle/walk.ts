@@ -10,7 +10,7 @@ import type {
   Value,
 } from '../targets/component-ir.ts';
 import { inputPredicates, ownerActions, watchedValues } from '../targets/component-ir.ts';
-import { viewBindings } from '../targets/view.ts';
+import { componentViewBindings } from '../targets/view.ts';
 
 /** The semantic IR is JSON data. Passes share these traversals instead of each
  * backend carrying its own copy. */
@@ -78,6 +78,7 @@ export function visitValue(value: Value, visit: (value: Value) => void): void {
       visitValue(value.left, visit);
       visitValue(value.right, visit);
       break;
+    case 'part-read':
     case 'call':
       for (const arg of value.args) visitValue(arg, visit);
       break;
@@ -131,6 +132,7 @@ export function mapValue(value: Value, map: (value: Value) => Value): Value {
       if (left !== value.left || right !== value.right) next = { ...value, left, right };
       break;
     }
+    case 'part-read':
     case 'call': {
       const args = mapList(value.args, (arg) => mapValue(arg, map));
       if (args !== value.args) next = { ...value, args };
@@ -158,6 +160,7 @@ export function mapInstruction(op: Instruction, map: (value: Value) => Value): I
       const value = mapValue(op.value, map);
       return value === op.value ? op : { ...op, value };
     }
+    case 'part-effect':
     case 'invoke':
     case 'start': {
       const args = mapList(op.args, (arg) => mapValue(arg, map));
@@ -300,7 +303,7 @@ export function visitBehaviorValues(fn: Behavior, visit: (value: Value) => void)
     for (const op of block.instructions) {
       if (op.kind === 'let' || op.kind === 'write' || op.kind === 'emit')
         visitValue(op.value, visit);
-      else if (op.kind === 'invoke' || op.kind === 'start')
+      else if (op.kind === 'invoke' || op.kind === 'start' || op.kind === 'part-effect')
         for (const arg of op.args) visitValue(arg, visit);
     }
     const end = block.end;
@@ -316,7 +319,7 @@ export function visitBehaviorValues(fn: Behavior, visit: (value: Value) => void)
 export function segmentEntries(body: ComponentBody): Set<string> {
   return new Set([
     ...body.actions.map((action) => action.fn),
-    ...viewBindings(body.view)
+    ...componentViewBindings(body)
       .filter((binding) => binding.role === 'activate')
       .map((binding) => binding.fn),
     ...ownerActions(body),
@@ -328,7 +331,7 @@ export function segmentEntries(body: ComponentBody): Set<string> {
 export function reachedBehaviors(body: ComponentBody): Set<string> {
   const byId = new Map(body.behaviors.map((fn) => [fn.binding.id, fn]));
   const reached = new Set<string>([
-    ...viewBindings(body.view).map((binding) => binding.fn),
+    ...componentViewBindings(body).map((binding) => binding.fn),
     ...body.fields.map((field) => field.init),
     ...body.projections.map((item) => item.fn),
     ...body.actions.map((item) => item.fn),

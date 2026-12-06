@@ -76,7 +76,7 @@ function checkFlutterChildTopology(unit: ComponentIR): void {
       }
     }
 
-    visit(body.view);
+    if (body.view.kind === 'element') visit(body.view);
   }
 }
 
@@ -109,6 +109,8 @@ export function emitFlutter(authored: ComponentIR, options: EmitFlutterOptions =
   const allBodies: readonly ComponentBody[] = [unit, ...unit.components];
 
   for (const ir of allBodies) {
+    if (ir.nativeControl)
+      refuse(ir, `it declares a ${ir.nativeControl.kind}`, ir.nativeControl.source);
     if (ir.connections?.length) {
       refuse(ir, 'it connects pointer events', ir.connections[0]!.source);
     }
@@ -740,9 +742,11 @@ export function emitFlutter(authored: ComponentIR, options: EmitFlutterOptions =
         }
         return `${targetBody.name}(${args.join(', ')})`;
       }
+      if (node.kind !== 'element') return refuse(ir, `it renders ${node.kind}`, node.source);
       return element(node);
     };
     const element = (node: ElementView): string => {
+      if (node.kind === 'svg') return refuse(ir, 'it renders SVG geometry', node.source);
       const children = node.children.map(widget);
       const block = node.tag === 'div' || node.tag === 'section';
       const layout = block
@@ -788,7 +792,7 @@ export function emitFlutter(authored: ComponentIR, options: EmitFlutterOptions =
         liveExpr: expr,
       };
     });
-    let builtTree = element(ir.view);
+    let builtTree = widget(ir.view);
     for (const item of [...provided].reverse()) {
       builtTree = `${item.keyConst}.provideValue(sourceToken: this, value: ${item.snapName}, read: () => mounted ? ${item.liveExpr} : ${item.snapName}, child: ${builtTree},)`;
     }

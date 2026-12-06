@@ -40,6 +40,16 @@ export function readText(value: unknown, origin: string): string {
   return value;
 }
 
+export function readEnum<const Key extends string>(
+  value: unknown,
+  options: readonly Key[],
+  origin: string
+): Key {
+  if (typeof value !== 'string' || !options.includes(value as Key))
+    throw new HostValueError('one of its declared text options', origin);
+  return value as Key;
+}
+
 export function readBool(value: unknown, origin: string): boolean {
   if (typeof value !== 'boolean') throw new HostValueError('a boolean', origin);
   return value;
@@ -53,6 +63,14 @@ export function readNumber(value: unknown, origin: string): number {
 export function readUnit(value: unknown, origin: string): undefined {
   if (value !== undefined) throw new HostValueError('undefined', origin);
   return undefined;
+}
+
+export function readTextList(value: unknown, origin: string): readonly string[] {
+  if (!Array.isArray(value)) throw new HostValueError('an ordered list of text', origin);
+  const snapshot: string[] = [];
+  const length = value.length;
+  for (let i = 0; i < length; i++) snapshot.push(readText(value[i], `${origin}[${i}]`));
+  return Object.freeze(snapshot);
 }
 
 export function readTokens(value: unknown, origin: string): readonly string[] {

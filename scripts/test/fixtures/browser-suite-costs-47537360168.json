@@ -1,0 +1,1186 @@
+{
+  "schemaVersion": 1,
+  "runId": 47537360168,
+  "headSha": "e57330b120c82ac644c6497549b239c1c19cceca",
+  "purpose": "Terminal file timings from all 21 development browser shards. Shard 16 reached the 900-second worker deadline with two selected files outstanding.",
+  "capturedJobs": [
+    145727761590, 145727761570, 145727761527, 145727761550, 145727761576, 145727761544,
+    145727761629, 145727761539, 145727761535, 145727761556, 145727761575, 145727761522,
+    145727761567, 145727761507, 145727761514, 145727761551, 145727762658, 145727762674,
+    145727762653, 145727762738, 145727762759
+  ],
+  "selectedWithoutTerminal": [
+    {
+      "suite": "apps/www/test/docs/demo-shadcn-input.browser.test.ts",
+      "jobId": 145727761551,
+      "reason": "900-second worker SIGTERM; no terminal file duration"
+    },
+    {
+      "suite": "apps/www/test/evidence/brutalist-spinner.capture.browser.test.ts",
+      "jobId": 145727761551,
+      "reason": "900-second worker SIGTERM; no terminal file duration"
+    }
+  ],
+  "observations": [
+    {
+      "suite": "apps/workspace/test/lifecycle.browser.test.ts",
+      "summary": "7 tests",
+      "durationMs": 78785,
+      "fileOutcome": "passed",
+      "jobId": 145727761535,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761535",
+      "logSha256": "f34cbffa35a3da450193e8d520c93e51c65f98e58289b96e89c5023ed2576d13"
+    },
+    {
+      "suite": "apps/www/src/components/documentation-image-preview.browser.test.ts",
+      "summary": "34 tests",
+      "durationMs": 193535,
+      "fileOutcome": "passed",
+      "jobId": 145727761507,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761507",
+      "logSha256": "d20d426f6bf4e815e60aa83b01c34786eaba5d3cffb69f7768b83c4c5b3111d3"
+    },
+    {
+      "suite": "apps/www/test/docs/anchored-positioning-cold-size.browser.test.ts",
+      "summary": "8 tests",
+      "durationMs": 2267,
+      "fileOutcome": "passed",
+      "jobId": 145727762738,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727762738",
+      "logSha256": "e0dfc34af7aa8e39a4a339b7ace766b551d9f78ec3ee57d7baee3351a3ee306e"
+    },
+    {
+      "suite": "apps/www/test/docs/base-accordion-layout-parity.browser.test.ts",
+      "summary": "2 tests",
+      "durationMs": 26838,
+      "fileOutcome": "passed",
+      "jobId": 145727761556,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761556",
+      "logSha256": "6bd52abf707ae73ceb610f2e8407ce8d8ea59d0fe2e0cd11021d41c77278a67e"
+    },
+    {
+      "suite": "apps/www/test/docs/brutalist-passive-consumers.browser.test.ts",
+      "summary": "12 tests",
+      "durationMs": 142224,
+      "fileOutcome": "passed",
+      "jobId": 145727762759,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727762759",
+      "logSha256": "2747094ce09d7eb52a4822a00865979e5bbeda383659e31e19245b8a09ef13e9"
+    },
+    {
+      "suite": "apps/www/test/docs/button-boundaries.browser.test.ts",
+      "summary": "16 tests",
+      "durationMs": 83867,
+      "fileOutcome": "passed",
+      "jobId": 145727761544,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761544",
+      "logSha256": "0b04f18e32eae349a3052a3b4619f11f558e4a98831de0630c612607ee374cf6"
+    },
+    {
+      "suite": "apps/www/test/docs/code-scroll-chain.browser.test.ts",
+      "summary": "6 tests",
+      "durationMs": 64458,
+      "fileOutcome": "passed",
+      "jobId": 145727761522,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761522",
+      "logSha256": "36d4730e6fa01f48e15f20969bbab395893b329f8aebe7f6bfda3e08debe7255"
+    },
+    {
+      "suite": "apps/www/test/docs/code-surface-grammar.browser.test.ts",
+      "summary": "25 tests",
+      "durationMs": 286849,
+      "fileOutcome": "passed",
+      "jobId": 145727761544,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761544",
+      "logSha256": "0b04f18e32eae349a3052a3b4619f11f558e4a98831de0630c612607ee374cf6"
+    },
+    {
+      "suite": "apps/www/test/docs/code-surfaces.browser.test.ts",
+      "summary": "7 tests",
+      "durationMs": 53187,
+      "fileOutcome": "passed",
+      "jobId": 145727761550,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761550",
+      "logSha256": "e7224b9da9583fafc41648a5e4c4ca887fab9f80318d3e912faa3314f1ec7bd6"
+    },
+    {
+      "suite": "apps/www/test/docs/contents-wheel-evidence.browser.test.ts",
+      "summary": "2 tests",
+      "durationMs": 1143,
+      "fileOutcome": "passed",
+      "jobId": 145727761629,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761629",
+      "logSha256": "6c8d19bac1cd3c8850af9dd9b984e2cef70d89f593c07ed271c98417b0086e1e"
+    },
+    {
+      "suite": "apps/www/test/docs/contrast-probe.browser.test.ts",
+      "summary": "58 tests",
+      "durationMs": 23704,
+      "fileOutcome": "passed",
+      "jobId": 145727761544,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761544",
+      "logSha256": "0b04f18e32eae349a3052a3b4619f11f558e4a98831de0630c612607ee374cf6"
+    },
+    {
+      "suite": "apps/www/test/docs/contrast-tooltip-warm-handoff.browser.test.ts",
+      "summary": "20 tests",
+      "durationMs": 115363,
+      "fileOutcome": "passed",
+      "jobId": 145727761535,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761535",
+      "logSha256": "f34cbffa35a3da450193e8d520c93e51c65f98e58289b96e89c5023ed2576d13"
+    },
+    {
+      "suite": "apps/www/test/docs/demo-accordion-family.browser.test.ts",
+      "summary": "28 tests",
+      "durationMs": 289876,
+      "fileOutcome": "passed",
+      "jobId": 145727761507,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761507",
+      "logSha256": "d20d426f6bf4e815e60aa83b01c34786eaba5d3cffb69f7768b83c4c5b3111d3"
+    },
+    {
+      "suite": "apps/www/test/docs/demo-base-collapsible.browser.test.ts",
+      "summary": "5 tests",
+      "durationMs": 19058,
+      "fileOutcome": "passed",
+      "jobId": 145727761575,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761575",
+      "logSha256": "57284b6eb162ad4579c1f913f65d9e9c6d56d546aa1f5da35aec40542cd6f9cc"
+    },
+    {
+      "suite": "apps/www/test/docs/demo-base-controls.browser.test.ts",
+      "summary": "5 tests",
+      "durationMs": 26919,
+      "fileOutcome": "passed",
+      "jobId": 145727761576,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761576",
+      "logSha256": "55d9dac9114ed55980b1140a0d547a2801e636836a17f750f9d7719f3c741788"
+    },
+    {
+      "suite": "apps/www/test/docs/demo-base-image.browser.test.ts",
+      "summary": "17 tests",
+      "durationMs": 57338,
+      "fileOutcome": "passed",
+      "jobId": 145727761575,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761575",
+      "logSha256": "57284b6eb162ad4579c1f913f65d9e9c6d56d546aa1f5da35aec40542cd6f9cc"
+    },
+    {
+      "suite": "apps/www/test/docs/demo-base-input.browser.test.ts",
+      "summary": "8 tests",
+      "durationMs": 50585,
+      "fileOutcome": "passed",
+      "jobId": 145727761590,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761590",
+      "logSha256": "b629a48bcb091795c4a89cf9644c8edf8260555faa017b3fef15d6c2d3c17651"
+    },
+    {
+      "suite": "apps/www/test/docs/demo-base-select.browser.test.ts",
+      "summary": "8 tests",
+      "durationMs": 49520,
+      "fileOutcome": "passed",
+      "jobId": 145727762738,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727762738",
+      "logSha256": "e0dfc34af7aa8e39a4a339b7ace766b551d9f78ec3ee57d7baee3351a3ee306e"
+    },
+    {
+      "suite": "apps/www/test/docs/demo-base-table.browser.test.ts",
+      "summary": "5 tests",
+      "durationMs": 13157,
+      "fileOutcome": "passed",
+      "jobId": 145727761570,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761570",
+      "logSha256": "145a7f0cb97d06dce70abda108d085e44f875df2605074af25512bcce8377842"
+    },
+    {
+      "suite": "apps/www/test/docs/demo-base-tooltip.browser.test.ts",
+      "summary": "8 tests",
+      "durationMs": 43973,
+      "fileOutcome": "passed",
+      "jobId": 145727762738,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727762738",
+      "logSha256": "e0dfc34af7aa8e39a4a339b7ace766b551d9f78ec3ee57d7baee3351a3ee306e"
+    },
+    {
+      "suite": "apps/www/test/docs/demo-brutalist-button.browser.test.ts",
+      "summary": "8 tests",
+      "durationMs": 49556,
+      "fileOutcome": "passed",
+      "jobId": 145727762674,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727762674",
+      "logSha256": "bff7b899850bfcf5e2579534369f8aec94c513d76e903c1ab99bbe4ca5a1dce3"
+    },
+    {
+      "suite": "apps/www/test/docs/demo-brutalist-checkbox.browser.test.ts",
+      "summary": "2 tests",
+      "durationMs": 18488,
+      "fileOutcome": "passed",
+      "jobId": 145727761522,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761522",
+      "logSha256": "36d4730e6fa01f48e15f20969bbab395893b329f8aebe7f6bfda3e08debe7255"
+    },
+    {
+      "suite": "apps/www/test/docs/demo-brutalist-controls.browser.test.ts",
+      "summary": "11 tests",
+      "durationMs": 181905,
+      "fileOutcome": "passed",
+      "jobId": 145727761551,
+      "jobCompletedVitest": false,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761551",
+      "logSha256": "40bb417da5a45a109159514501e75f0dcf67a95eafa2b9db852150e5de230968"
+    },
+    {
+      "suite": "apps/www/test/docs/demo-brutalist-dialog.browser.test.ts",
+      "summary": "1 test",
+      "durationMs": 9636,
+      "fileOutcome": "passed",
+      "jobId": 145727762658,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727762658",
+      "logSha256": "1063dc6773b007d6f28f10c5c474fcad4e79fa22bea127615a79fafc11a0ffd3"
+    },
+    {
+      "suite": "apps/www/test/docs/demo-brutalist-input.browser.test.ts",
+      "summary": "8 tests",
+      "durationMs": 58572,
+      "fileOutcome": "passed",
+      "jobId": 145727761535,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761535",
+      "logSha256": "f34cbffa35a3da450193e8d520c93e51c65f98e58289b96e89c5023ed2576d13"
+    },
+    {
+      "suite": "apps/www/test/docs/demo-brutalist-remaining.browser.test.ts",
+      "summary": "6 tests",
+      "durationMs": 81745,
+      "fileOutcome": "passed",
+      "jobId": 145727761539,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761539",
+      "logSha256": "e51b8f4467771551aade818d9b8f374485416f3762a8b89c160eb34baaf279f8"
+    },
+    {
+      "suite": "apps/www/test/docs/demo-brutalist-spinner.browser.test.ts",
+      "summary": "11 tests",
+      "durationMs": 52524,
+      "fileOutcome": "passed",
+      "jobId": 145727761527,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761527",
+      "logSha256": "b6f3e6eceec9675fbee7e5356cbfd209a8ed4d0905ba1967724de26e45998a90"
+    },
+    {
+      "suite": "apps/www/test/docs/demo-collapsible-projections.browser.test.ts",
+      "summary": "36 tests",
+      "durationMs": 249786,
+      "fileOutcome": "passed",
+      "jobId": 145727762653,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727762653",
+      "logSha256": "7d91ee670cb400406897e3ba435beb3bee26d25bc513164096a43e442798cbd3"
+    },
+    {
+      "suite": "apps/www/test/docs/demo-composed-style-isolation.browser.test.ts",
+      "summary": "2 tests",
+      "durationMs": 41187,
+      "fileOutcome": "passed",
+      "jobId": 145727761550,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761550",
+      "logSha256": "e7224b9da9583fafc41648a5e4c4ca887fab9f80318d3e912faa3314f1ec7bd6"
+    },
+    {
+      "suite": "apps/www/test/docs/demo-control-label.browser.test.ts",
+      "summary": "12 tests",
+      "durationMs": 135199,
+      "fileOutcome": "passed",
+      "jobId": 145727761522,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761522",
+      "logSha256": "36d4730e6fa01f48e15f20969bbab395893b329f8aebe7f6bfda3e08debe7255"
+    },
+    {
+      "suite": "apps/www/test/docs/demo-field-family.browser.test.ts",
+      "summary": "32 tests",
+      "durationMs": 226693,
+      "fileOutcome": "passed",
+      "jobId": 145727761567,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761567",
+      "logSha256": "a9adf60e92ecf8bf948f3e6e5faca8647e7e62848f882b308bf7bbf1c6a410af"
+    },
+    {
+      "suite": "apps/www/test/docs/demo-liquid-glass-material.browser.test.ts",
+      "summary": "1 test",
+      "durationMs": 98969,
+      "fileOutcome": "passed",
+      "jobId": 145727762653,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727762653",
+      "logSha256": "7d91ee670cb400406897e3ba435beb3bee26d25bc513164096a43e442798cbd3"
+    },
+    {
+      "suite": "apps/www/test/docs/demo-liquid-glass-portal.browser.test.ts",
+      "summary": "56 tests",
+      "durationMs": 288081,
+      "fileOutcome": "passed",
+      "jobId": 145727761522,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761522",
+      "logSha256": "36d4730e6fa01f48e15f20969bbab395893b329f8aebe7f6bfda3e08debe7255"
+    },
+    {
+      "suite": "apps/www/test/docs/demo-matrix-accessibility.browser.test.ts",
+      "summary": "5 tests",
+      "durationMs": 2252,
+      "fileOutcome": "passed",
+      "jobId": 145727761576,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761576",
+      "logSha256": "55d9dac9114ed55980b1140a0d547a2801e636836a17f750f9d7719f3c741788"
+    },
+    {
+      "suite": "apps/www/test/docs/demo-matrix.browser.test.ts",
+      "summary": "4 tests | 1 failed",
+      "durationMs": 211044,
+      "fileOutcome": "failed",
+      "jobId": 145727761556,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761556",
+      "logSha256": "6bd52abf707ae73ceb610f2e8407ce8d8ea59d0fe2e0cd11021d41c77278a67e"
+    },
+    {
+      "suite": "apps/www/test/docs/demo-new-projection-families.browser.test.ts",
+      "summary": "16 tests",
+      "durationMs": 54249,
+      "fileOutcome": "passed",
+      "jobId": 145727762674,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727762674",
+      "logSha256": "bff7b899850bfcf5e2579534369f8aec94c513d76e903c1ab99bbe4ca5a1dce3"
+    },
+    {
+      "suite": "apps/www/test/docs/demo-passive-atoms.browser.test.ts",
+      "summary": "80 tests",
+      "durationMs": 282542,
+      "fileOutcome": "passed",
+      "jobId": 145727761570,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761570",
+      "logSha256": "145a7f0cb97d06dce70abda108d085e44f875df2605074af25512bcce8377842"
+    },
+    {
+      "suite": "apps/www/test/docs/demo-prototype-style-closure.browser.test.ts",
+      "summary": "10 tests",
+      "durationMs": 33036,
+      "fileOutcome": "passed",
+      "jobId": 145727761535,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761535",
+      "logSha256": "f34cbffa35a3da450193e8d520c93e51c65f98e58289b96e89c5023ed2576d13"
+    },
+    {
+      "suite": "apps/www/test/docs/demo-ring-offset-default.browser.test.ts",
+      "summary": "1 test",
+      "durationMs": 12110,
+      "fileOutcome": "passed",
+      "jobId": 145727761507,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761507",
+      "logSha256": "d20d426f6bf4e815e60aa83b01c34786eaba5d3cffb69f7768b83c4c5b3111d3"
+    },
+    {
+      "suite": "apps/www/test/docs/demo-select-draft-projections.browser.test.ts",
+      "summary": "12 tests",
+      "durationMs": 110849,
+      "fileOutcome": "passed",
+      "jobId": 145727761629,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761629",
+      "logSha256": "6c8d19bac1cd3c8850af9dd9b984e2cef70d89f593c07ed271c98417b0086e1e"
+    },
+    {
+      "suite": "apps/www/test/docs/demo-select-first-paint.browser.test.ts",
+      "summary": "3 tests",
+      "durationMs": 23336,
+      "fileOutcome": "passed",
+      "jobId": 145727762653,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727762653",
+      "logSha256": "7d91ee670cb400406897e3ba435beb3bee26d25bc513164096a43e442798cbd3"
+    },
+    {
+      "suite": "apps/www/test/docs/demo-shadcn-controls.browser.test.ts",
+      "summary": "6 tests",
+      "durationMs": 78949,
+      "fileOutcome": "passed",
+      "jobId": 145727761539,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761539",
+      "logSha256": "e51b8f4467771551aade818d9b8f374485416f3762a8b89c160eb34baaf279f8"
+    },
+    {
+      "suite": "apps/www/test/docs/demo-shadcn-dialog.browser.test.ts",
+      "summary": "12 tests",
+      "durationMs": 104501,
+      "fileOutcome": "passed",
+      "jobId": 145727761567,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761567",
+      "logSha256": "a9adf60e92ecf8bf948f3e6e5faca8647e7e62848f882b308bf7bbf1c6a410af"
+    },
+    {
+      "suite": "apps/www/test/docs/demo-shadcn-menubar.browser.test.ts",
+      "summary": "8 tests",
+      "durationMs": 56701,
+      "fileOutcome": "passed",
+      "jobId": 145727762759,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727762759",
+      "logSha256": "2747094ce09d7eb52a4822a00865979e5bbeda383659e31e19245b8a09ef13e9"
+    },
+    {
+      "suite": "apps/www/test/docs/demo-shadcn-radio-group.browser.test.ts",
+      "summary": "16 tests",
+      "durationMs": 125050,
+      "fileOutcome": "passed",
+      "jobId": 145727762658,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727762658",
+      "logSha256": "1063dc6773b007d6f28f10c5c474fcad4e79fa22bea127615a79fafc11a0ffd3"
+    },
+    {
+      "suite": "apps/www/test/docs/demo-shadcn-scroll-area.browser.test.ts",
+      "summary": "1 test",
+      "durationMs": 10491,
+      "fileOutcome": "passed",
+      "jobId": 145727761567,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761567",
+      "logSha256": "a9adf60e92ecf8bf948f3e6e5faca8647e7e62848f882b308bf7bbf1c6a410af"
+    },
+    {
+      "suite": "apps/www/test/docs/demo-shadcn-switch-compositions.browser.test.ts",
+      "summary": "12 tests",
+      "durationMs": 117316,
+      "fileOutcome": "passed",
+      "jobId": 145727761629,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761629",
+      "logSha256": "6c8d19bac1cd3c8850af9dd9b984e2cef70d89f593c07ed271c98417b0086e1e"
+    },
+    {
+      "suite": "apps/www/test/docs/demo-shadcn-toast-position.browser.test.ts",
+      "summary": "24 tests",
+      "durationMs": 145157,
+      "fileOutcome": "passed",
+      "jobId": 145727762674,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727762674",
+      "logSha256": "bff7b899850bfcf5e2579534369f8aec94c513d76e903c1ab99bbe4ca5a1dce3"
+    },
+    {
+      "suite": "apps/www/test/docs/demo-shadcn-tooltip.browser.test.ts",
+      "summary": "2 tests",
+      "durationMs": 15080,
+      "fileOutcome": "passed",
+      "jobId": 145727762658,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727762658",
+      "logSha256": "1063dc6773b007d6f28f10c5c474fcad4e79fa22bea127615a79fafc11a0ffd3"
+    },
+    {
+      "suite": "apps/www/test/docs/demo-shadow-split-s1.browser.test.ts",
+      "summary": "5 tests",
+      "durationMs": 40974,
+      "fileOutcome": "passed",
+      "jobId": 145727761514,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761514",
+      "logSha256": "e138c6673fdfe651d290be4706846e2c77b9c251914098ed3b751138a2d699eb"
+    },
+    {
+      "suite": "apps/www/test/docs/demo-shadow-split-s2.browser.test.ts",
+      "summary": "4 tests",
+      "durationMs": 83253,
+      "fileOutcome": "passed",
+      "jobId": 145727762658,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727762658",
+      "logSha256": "1063dc6773b007d6f28f10c5c474fcad4e79fa22bea127615a79fafc11a0ffd3"
+    },
+    {
+      "suite": "apps/www/test/docs/demo-shadow-split-s3.browser.test.ts",
+      "summary": "6 tests",
+      "durationMs": 275805,
+      "fileOutcome": "passed",
+      "jobId": 145727761514,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761514",
+      "logSha256": "e138c6673fdfe651d290be4706846e2c77b9c251914098ed3b751138a2d699eb"
+    },
+    {
+      "suite": "apps/www/test/docs/demo-shadow-split-s4-paint.browser.test.ts",
+      "summary": "1 test",
+      "durationMs": 51535,
+      "fileOutcome": "passed",
+      "jobId": 145727761567,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761567",
+      "logSha256": "a9adf60e92ecf8bf948f3e6e5faca8647e7e62848f882b308bf7bbf1c6a410af"
+    },
+    {
+      "suite": "apps/www/test/docs/demo-shadow-split-s4.browser.test.ts",
+      "summary": "2 tests",
+      "durationMs": 120455,
+      "fileOutcome": "passed",
+      "jobId": 145727761550,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761550",
+      "logSha256": "e7224b9da9583fafc41648a5e4c4ca887fab9f80318d3e912faa3314f1ec7bd6"
+    },
+    {
+      "suite": "apps/www/test/docs/demo-shadow-split-s5.browser.test.ts",
+      "summary": "2 tests",
+      "durationMs": 36318,
+      "fileOutcome": "passed",
+      "jobId": 145727761556,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761556",
+      "logSha256": "6bd52abf707ae73ceb610f2e8407ce8d8ea59d0fe2e0cd11021d41c77278a67e"
+    },
+    {
+      "suite": "apps/www/test/docs/dialog-available-space.browser.test.ts",
+      "summary": "8 tests",
+      "durationMs": 83481,
+      "fileOutcome": "passed",
+      "jobId": 145727761522,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761522",
+      "logSha256": "36d4730e6fa01f48e15f20969bbab395893b329f8aebe7f6bfda3e08debe7255"
+    },
+    {
+      "suite": "apps/www/test/docs/docs-content-flow.browser.test.ts",
+      "summary": "6 tests",
+      "durationMs": 49829,
+      "fileOutcome": "passed",
+      "jobId": 145727761570,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761570",
+      "logSha256": "145a7f0cb97d06dce70abda108d085e44f875df2605074af25512bcce8377842"
+    },
+    {
+      "suite": "apps/www/test/docs/finf-alert-dialog-layout.browser.test.ts",
+      "summary": "32 tests",
+      "durationMs": 234735,
+      "fileOutcome": "passed",
+      "jobId": 145727762674,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727762674",
+      "logSha256": "bff7b899850bfcf5e2579534369f8aec94c513d76e903c1ab99bbe4ca5a1dce3"
+    },
+    {
+      "suite": "apps/www/test/docs/header-select-elevation-brutalist.browser.test.ts",
+      "summary": "8 tests",
+      "durationMs": 462771,
+      "fileOutcome": "passed",
+      "jobId": 145727761576,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761576",
+      "logSha256": "55d9dac9114ed55980b1140a0d547a2801e636836a17f750f9d7719f3c741788"
+    },
+    {
+      "suite": "apps/www/test/docs/header-select-elevation.browser.test.ts",
+      "summary": "14 tests",
+      "durationMs": 465650,
+      "fileOutcome": "passed",
+      "jobId": 145727761590,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761590",
+      "logSha256": "b629a48bcb091795c4a89cf9644c8edf8260555faa017b3fef15d6c2d3c17651"
+    },
+    {
+      "suite": "apps/www/test/docs/home-demo-runtime.browser.test.ts",
+      "summary": "17 tests",
+      "durationMs": 267287,
+      "fileOutcome": "passed",
+      "jobId": 145727761575,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761575",
+      "logSha256": "57284b6eb162ad4579c1f913f65d9e9c6d56d546aa1f5da35aec40542cd6f9cc"
+    },
+    {
+      "suite": "apps/www/test/docs/homepage-button-contract.browser.test.ts",
+      "summary": "8 tests",
+      "durationMs": 126568,
+      "fileOutcome": "passed",
+      "jobId": 145727761567,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761567",
+      "logSha256": "a9adf60e92ecf8bf948f3e6e5faca8647e7e62848f882b308bf7bbf1c6a410af"
+    },
+    {
+      "suite": "apps/www/test/docs/homepage-dogfood.browser.test.ts",
+      "summary": "10 tests",
+      "durationMs": 302992,
+      "fileOutcome": "passed",
+      "jobId": 145727761535,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761535",
+      "logSha256": "f34cbffa35a3da450193e8d520c93e51c65f98e58289b96e89c5023ed2576d13"
+    },
+    {
+      "suite": "apps/www/test/docs/overlay-portal-direction.browser.test.ts",
+      "summary": "8 tests",
+      "durationMs": 55456,
+      "fileOutcome": "passed",
+      "jobId": 145727761539,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761539",
+      "logSha256": "e51b8f4467771551aade818d9b8f374485416f3762a8b89c160eb34baaf279f8"
+    },
+    {
+      "suite": "apps/www/test/docs/overlay-scrollbar-geometry.browser.test.ts",
+      "summary": "16 tests",
+      "durationMs": 129848,
+      "fileOutcome": "passed",
+      "jobId": 145727761575,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761575",
+      "logSha256": "57284b6eb162ad4579c1f913f65d9e9c6d56d546aa1f5da35aec40542cd6f9cc"
+    },
+    {
+      "suite": "apps/www/test/docs/prototype-projection-scope.browser.test.ts",
+      "summary": "5 tests",
+      "durationMs": 73449,
+      "fileOutcome": "passed",
+      "jobId": 145727762658,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727762658",
+      "logSha256": "1063dc6773b007d6f28f10c5c474fcad4e79fa22bea127615a79fafc11a0ffd3"
+    },
+    {
+      "suite": "apps/www/test/docs/quick-start-first-frame-fragment-control.browser.test.ts",
+      "summary": "4 tests",
+      "durationMs": 13022,
+      "fileOutcome": "passed",
+      "jobId": 145727761527,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761527",
+      "logSha256": "b6f3e6eceec9675fbee7e5356cbfd209a8ed4d0905ba1967724de26e45998a90"
+    },
+    {
+      "suite": "apps/www/test/docs/quick-start-first-frame.browser.test.ts",
+      "summary": "20 tests",
+      "durationMs": 214339,
+      "fileOutcome": "passed",
+      "jobId": 145727762653,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727762653",
+      "logSha256": "7d91ee670cb400406897e3ba435beb3bee26d25bc513164096a43e442798cbd3"
+    },
+    {
+      "suite": "apps/www/test/docs/runtime-layout-parity.browser.test.ts",
+      "summary": "6 tests",
+      "durationMs": 89177,
+      "fileOutcome": "passed",
+      "jobId": 145727761544,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761544",
+      "logSha256": "0b04f18e32eae349a3052a3b4619f11f558e4a98831de0630c612607ee374cf6"
+    },
+    {
+      "suite": "apps/www/test/docs/runtime-loading-mask.browser.test.ts",
+      "summary": "6 tests",
+      "durationMs": 51900,
+      "fileOutcome": "passed",
+      "jobId": 145727761514,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761514",
+      "logSha256": "e138c6673fdfe651d290be4706846e2c77b9c251914098ed3b751138a2d699eb"
+    },
+    {
+      "suite": "apps/www/test/docs/runtime-preview-surface.browser.test.ts",
+      "summary": "6 tests",
+      "durationMs": 24754,
+      "fileOutcome": "passed",
+      "jobId": 145727761514,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761514",
+      "logSha256": "e138c6673fdfe651d290be4706846e2c77b9c251914098ed3b751138a2d699eb"
+    },
+    {
+      "suite": "apps/www/test/docs/scroll-area-corner.browser.test.ts",
+      "summary": "2 tests",
+      "durationMs": 45336,
+      "fileOutcome": "passed",
+      "jobId": 145727761629,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761629",
+      "logSha256": "6c8d19bac1cd3c8850af9dd9b984e2cef70d89f593c07ed271c98417b0086e1e"
+    },
+    {
+      "suite": "apps/www/test/docs/scroll-chrome-display.browser.test.ts",
+      "summary": "2 tests",
+      "durationMs": 796,
+      "fileOutcome": "passed",
+      "jobId": 145727761590,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761590",
+      "logSha256": "b629a48bcb091795c4a89cf9644c8edf8260555faa017b3fef15d6c2d3c17651"
+    },
+    {
+      "suite": "apps/www/test/docs/scroll-end-follow.browser.test.ts",
+      "summary": "6 tests",
+      "durationMs": 5595,
+      "fileOutcome": "passed",
+      "jobId": 145727762653,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727762653",
+      "logSha256": "7d91ee670cb400406897e3ba435beb3bee26d25bc513164096a43e442798cbd3"
+    },
+    {
+      "suite": "apps/www/test/docs/site-copy-commands.browser.test.ts",
+      "summary": "15 tests",
+      "durationMs": 205507,
+      "fileOutcome": "passed",
+      "jobId": 145727762738,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727762738",
+      "logSha256": "e0dfc34af7aa8e39a4a339b7ace766b551d9f78ec3ee57d7baee3351a3ee306e"
+    },
+    {
+      "suite": "apps/www/test/docs/site-docs-columns.browser.test.ts",
+      "summary": "10 tests",
+      "durationMs": 109068,
+      "fileOutcome": "passed",
+      "jobId": 145727761527,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761527",
+      "logSha256": "b6f3e6eceec9675fbee7e5356cbfd209a8ed4d0905ba1967724de26e45998a90"
+    },
+    {
+      "suite": "apps/www/test/docs/site-native-links.browser.test.ts",
+      "summary": "21 tests",
+      "durationMs": 518569,
+      "fileOutcome": "passed",
+      "jobId": 145727761527,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761527",
+      "logSha256": "b6f3e6eceec9675fbee7e5356cbfd209a8ed4d0905ba1967724de26e45998a90"
+    },
+    {
+      "suite": "apps/www/test/docs/site-search-activation.browser.test.ts",
+      "summary": "37 tests",
+      "durationMs": 479213,
+      "fileOutcome": "passed",
+      "jobId": 145727761550,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761550",
+      "logSha256": "e7224b9da9583fafc41648a5e4c4ca887fab9f80318d3e912faa3314f1ec7bd6"
+    },
+    {
+      "suite": "apps/www/test/docs/site-search-disposal.browser.test.ts",
+      "summary": "12 tests",
+      "durationMs": 99821,
+      "fileOutcome": "passed",
+      "jobId": 145727761629,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761629",
+      "logSha256": "6c8d19bac1cd3c8850af9dd9b984e2cef70d89f593c07ed271c98417b0086e1e"
+    },
+    {
+      "suite": "apps/www/test/docs/site-search-layout.browser.test.ts",
+      "summary": "22 tests",
+      "durationMs": 357707,
+      "fileOutcome": "passed",
+      "jobId": 145727761539,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761539",
+      "logSha256": "e51b8f4467771551aade818d9b8f374485416f3762a8b89c160eb34baaf279f8"
+    },
+    {
+      "suite": "apps/www/test/docs/site-search-menu.browser.test.ts",
+      "summary": "25 tests",
+      "durationMs": 135830,
+      "fileOutcome": "passed",
+      "jobId": 145727762759,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727762759",
+      "logSha256": "2747094ce09d7eb52a4822a00865979e5bbeda383659e31e19245b8a09ef13e9"
+    },
+    {
+      "suite": "apps/www/test/docs/site-search-recovery.browser.test.ts",
+      "summary": "8 tests",
+      "durationMs": 61873,
+      "fileOutcome": "passed",
+      "jobId": 145727761556,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761556",
+      "logSha256": "6bd52abf707ae73ceb610f2e8407ce8d8ea59d0fe2e0cd11021d41c77278a67e"
+    },
+    {
+      "suite": "apps/www/test/docs/site-sidebar-disclosure.browser.test.ts",
+      "summary": "7 tests",
+      "durationMs": 93112,
+      "fileOutcome": "passed",
+      "jobId": 145727762653,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727762653",
+      "logSha256": "7d91ee670cb400406897e3ba435beb3bee26d25bc513164096a43e442798cbd3"
+    },
+    {
+      "suite": "apps/www/test/docs/site-typography.browser.test.ts",
+      "summary": "35 tests",
+      "durationMs": 361745,
+      "fileOutcome": "passed",
+      "jobId": 145727761551,
+      "jobCompletedVitest": false,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761551",
+      "logSha256": "40bb417da5a45a109159514501e75f0dcf67a95eafa2b9db852150e5de230968"
+    },
+    {
+      "suite": "apps/www/test/docs/sprint2-site.browser.test.ts",
+      "summary": "42 tests",
+      "durationMs": 170728,
+      "fileOutcome": "passed",
+      "jobId": 145727762738,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727762738",
+      "logSha256": "e0dfc34af7aa8e39a4a339b7ace766b551d9f78ec3ee57d7baee3351a3ee306e"
+    },
+    {
+      "suite": "apps/www/test/docs/table-react19.browser.test.ts",
+      "summary": "1 test",
+      "durationMs": 3485,
+      "fileOutcome": "passed",
+      "jobId": 145727761514,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761514",
+      "logSha256": "e138c6673fdfe651d290be4706846e2c77b9c251914098ed3b751138a2d699eb"
+    },
+    {
+      "suite": "apps/www/test/docs/website-markup-provenance.browser.test.ts",
+      "summary": "17 tests",
+      "durationMs": 116819,
+      "fileOutcome": "passed",
+      "jobId": 145727762658,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727762658",
+      "logSha256": "1063dc6773b007d6f28f10c5c474fcad4e79fa22bea127615a79fafc11a0ffd3"
+    },
+    {
+      "suite": "apps/www/test/button-view-lifetime.browser.test.ts",
+      "summary": "8 tests",
+      "durationMs": 17263,
+      "fileOutcome": "passed",
+      "jobId": 145727761507,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761507",
+      "logSha256": "d20d426f6bf4e815e60aa83b01c34786eaba5d3cffb69f7768b83c4c5b3111d3"
+    },
+    {
+      "suite": "apps/www/test/color-scheme.browser.test.ts",
+      "summary": "9 tests",
+      "durationMs": 33995,
+      "fileOutcome": "passed",
+      "jobId": 145727761551,
+      "jobCompletedVitest": false,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761551",
+      "logSha256": "40bb417da5a45a109159514501e75f0dcf67a95eafa2b9db852150e5de230968"
+    },
+    {
+      "suite": "apps/www/test/component-consumer-repairs.browser.test.ts",
+      "summary": "84 tests",
+      "durationMs": 90297,
+      "fileOutcome": "passed",
+      "jobId": 145727761556,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761556",
+      "logSha256": "6bd52abf707ae73ceb610f2e8407ce8d8ea59d0fe2e0cd11021d41c77278a67e"
+    },
+    {
+      "suite": "apps/www/test/evidence/brutalist-fonts.browser.test.ts",
+      "summary": "2 tests",
+      "durationMs": 31617,
+      "fileOutcome": "passed",
+      "jobId": 145727762759,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727762759",
+      "logSha256": "2747094ce09d7eb52a4822a00865979e5bbeda383659e31e19245b8a09ef13e9"
+    },
+    {
+      "suite": "apps/www/test/message-composition.browser.test.ts",
+      "summary": "6 tests",
+      "durationMs": 7561,
+      "fileOutcome": "passed",
+      "jobId": 145727761556,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761556",
+      "logSha256": "6bd52abf707ae73ceb610f2e8407ce8d8ea59d0fe2e0cd11021d41c77278a67e"
+    },
+    {
+      "suite": "apps/www/test/preferences.browser.test.ts",
+      "summary": "4 tests",
+      "durationMs": 10155,
+      "fileOutcome": "passed",
+      "jobId": 145727761629,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761629",
+      "logSha256": "6c8d19bac1cd3c8850af9dd9b984e2cef70d89f593c07ed271c98417b0086e1e"
+    },
+    {
+      "suite": "apps/www/test/radio-group-entry.browser.test.ts",
+      "summary": "8 tests",
+      "durationMs": 8278,
+      "fileOutcome": "passed",
+      "jobId": 145727761575,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761575",
+      "logSha256": "57284b6eb162ad4579c1f913f65d9e9c6d56d546aa1f5da35aec40542cd6f9cc"
+    },
+    {
+      "suite": "apps/www/test/release-docs-reading.browser.test.ts",
+      "summary": "24 tests",
+      "durationMs": 84275,
+      "fileOutcome": "passed",
+      "jobId": 145727761576,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761576",
+      "logSha256": "55d9dac9114ed55980b1140a0d547a2801e636836a17f750f9d7719f3c741788"
+    },
+    {
+      "suite": "apps/www/test/shadow-percentage-translation.browser.test.ts",
+      "summary": "10 tests",
+      "durationMs": 81014,
+      "fileOutcome": "passed",
+      "jobId": 145727761507,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761507",
+      "logSha256": "d20d426f6bf4e815e60aa83b01c34786eaba5d3cffb69f7768b83c4c5b3111d3"
+    },
+    {
+      "suite": "apps/www/test/template-style.browser.test.ts",
+      "summary": "1 test",
+      "durationMs": 2004,
+      "fileOutcome": "passed",
+      "jobId": 145727761570,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761570",
+      "logSha256": "145a7f0cb97d06dce70abda108d085e44f875df2605074af25512bcce8377842"
+    },
+    {
+      "suite": "apps/www/test/tree-navigation.browser.test.ts",
+      "summary": "2 tests",
+      "durationMs": 3382,
+      "fileOutcome": "passed",
+      "jobId": 145727762759,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727762759",
+      "logSha256": "2747094ce09d7eb52a4822a00865979e5bbeda383659e31e19245b8a09ef13e9"
+    },
+    {
+      "suite": "apps/www/test/virtual-list-resize.browser.test.ts",
+      "summary": "1 test",
+      "durationMs": 816,
+      "fileOutcome": "passed",
+      "jobId": 145727761570,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761570",
+      "logSha256": "145a7f0cb97d06dce70abda108d085e44f875df2605074af25512bcce8377842"
+    },
+    {
+      "suite": "packages/adapters/base/test/focus-intent-retries.browser.test.ts",
+      "summary": "92 tests",
+      "durationMs": 88020,
+      "fileOutcome": "passed",
+      "jobId": 145727761576,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761576",
+      "logSha256": "55d9dac9114ed55980b1140a0d547a2801e636836a17f750f9d7719f3c741788"
+    },
+    {
+      "suite": "packages/adapters/react/test/focus-entry-readiness.browser.test.ts",
+      "summary": "9 tests",
+      "durationMs": 5506,
+      "fileOutcome": "passed",
+      "jobId": 145727761522,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761522",
+      "logSha256": "36d4730e6fa01f48e15f20969bbab395893b329f8aebe7f6bfda3e08debe7255"
+    },
+    {
+      "suite": "packages/adapters/vue/test/focus-request-readiness.browser.test.ts",
+      "summary": "9 tests",
+      "durationMs": 4422,
+      "fileOutcome": "passed",
+      "jobId": 145727761576,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761576",
+      "logSha256": "55d9dac9114ed55980b1140a0d547a2801e636836a17f750f9d7719f3c741788"
+    },
+    {
+      "suite": "packages/adapters/web-component/test/focus-entry-potential-dependencies.browser.test.ts",
+      "summary": "4 tests",
+      "durationMs": 2060,
+      "fileOutcome": "passed",
+      "jobId": 145727761550,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761550",
+      "logSha256": "e7224b9da9583fafc41648a5e4c4ca887fab9f80318d3e912faa3314f1ec7bd6"
+    },
+    {
+      "suite": "packages/adapters/web-component/test/native-text-width.browser.test.ts",
+      "summary": "2 tests",
+      "durationMs": 94304,
+      "fileOutcome": "passed",
+      "jobId": 145727761575,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761575",
+      "logSha256": "57284b6eb162ad4579c1f913f65d9e9c6d56d546aa1f5da35aec40542cd6f9cc"
+    },
+    {
+      "suite": "packages/adapters/web-component/test/shadow-closeout.browser.test.ts",
+      "summary": "194 tests",
+      "durationMs": 103777,
+      "fileOutcome": "passed",
+      "jobId": 145727761551,
+      "jobCompletedVitest": false,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761551",
+      "logSha256": "40bb417da5a45a109159514501e75f0dcf67a95eafa2b9db852150e5de230968"
+    },
+    {
+      "suite": "packages/adapters/web-component/test/view-operation-withdrawal.browser.test.ts",
+      "summary": "8 tests",
+      "durationMs": 2022,
+      "fileOutcome": "passed",
+      "jobId": 145727761527,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761527",
+      "logSha256": "b6f3e6eceec9675fbee7e5356cbfd209a8ed4d0905ba1967724de26e45998a90"
+    },
+    {
+      "suite": "packages/prototypes/base/test/async-region.browser.test.ts",
+      "summary": "6 tests",
+      "durationMs": 3693,
+      "fileOutcome": "passed",
+      "jobId": 145727761539,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761539",
+      "logSha256": "e51b8f4467771551aade818d9b8f374485416f3762a8b89c160eb34baaf279f8"
+    },
+    {
+      "suite": "packages/prototypes/base/test/dropdown-submenu.browser.test.ts",
+      "summary": "2 tests",
+      "durationMs": 1644,
+      "fileOutcome": "passed",
+      "jobId": 145727761507,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761507",
+      "logSha256": "d20d426f6bf4e815e60aa83b01c34786eaba5d3cffb69f7768b83c4c5b3111d3"
+    },
+    {
+      "suite": "packages/prototypes/base/test/toast-pointer.browser.test.ts",
+      "summary": "4 tests",
+      "durationMs": 3040,
+      "fileOutcome": "passed",
+      "jobId": 145727762674,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727762674",
+      "logSha256": "bff7b899850bfcf5e2579534369f8aec94c513d76e903c1ab99bbe4ca5a1dce3"
+    },
+    {
+      "suite": "packages/prototypes/shadcn/test/drawer-presence.browser.test.ts",
+      "summary": "7 tests",
+      "durationMs": 24210,
+      "fileOutcome": "passed",
+      "jobId": 145727761539,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761539",
+      "logSha256": "e51b8f4467771551aade818d9b8f374485416f3762a8b89c160eb34baaf279f8"
+    },
+    {
+      "suite": "packages/prototypes/shadcn/test/toast-stack.browser.test.ts",
+      "summary": "11 tests",
+      "durationMs": 16351,
+      "fileOutcome": "passed",
+      "jobId": 145727761567,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761567",
+      "logSha256": "a9adf60e92ecf8bf948f3e6e5faca8647e7e62848f882b308bf7bbf1c6a410af"
+    },
+    {
+      "suite": "packages/web-conformance/test/command-context-menu.browser.test.ts",
+      "summary": "19 tests",
+      "durationMs": 12234,
+      "fileOutcome": "passed",
+      "jobId": 145727762759,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727762759",
+      "logSha256": "2747094ce09d7eb52a4822a00865979e5bbeda383659e31e19245b8a09ef13e9"
+    },
+    {
+      "suite": "packages/web-conformance/test/menu-extensions-family.browser.test.ts",
+      "summary": "12 tests",
+      "durationMs": 16413,
+      "fileOutcome": "passed",
+      "jobId": 145727761514,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761514",
+      "logSha256": "e138c6673fdfe651d290be4706846e2c77b9c251914098ed3b751138a2d699eb"
+    },
+    {
+      "suite": "packages/web-conformance/test/menubar-submenu.browser.test.ts",
+      "summary": "3 tests",
+      "durationMs": 1891,
+      "fileOutcome": "passed",
+      "jobId": 145727762674,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727762674",
+      "logSha256": "bff7b899850bfcf5e2579534369f8aec94c513d76e903c1ab99bbe4ca5a1dce3"
+    },
+    {
+      "suite": "packages/web-conformance/test/number-field-stepper-feedback.browser.test.ts",
+      "summary": "4 tests",
+      "durationMs": 15059,
+      "fileOutcome": "passed",
+      "jobId": 145727761590,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727761590",
+      "logSha256": "b629a48bcb091795c4a89cf9644c8edf8260555faa017b3fef15d6c2d3c17651"
+    },
+    {
+      "suite": "packages/web-conformance/test/search-grouping.browser.test.ts",
+      "summary": "31 tests",
+      "durationMs": 27867,
+      "fileOutcome": "passed",
+      "jobId": 145727762738,
+      "jobCompletedVitest": true,
+      "jobUrl": "https://github.com/Proto-UI/Proto-UI/actions/runs/47537360168/job/145727762738",
+      "logSha256": "e0dfc34af7aa8e39a4a339b7ace766b551d9f78ec3ee57d7baee3351a3ee306e"
+    }
+  ]
+}

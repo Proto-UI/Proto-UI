@@ -784,6 +784,15 @@ importers:
 
   packages/compiler:
     dependencies:
+      '@proto.ui/core':
+        specifier: workspace:*
+        version: link:../core
+      '@proto.ui/module-a11y':
+        specifier: workspace:*
+        version: link:../modules/a11y
+      '@proto.ui/module-control-label':
+        specifier: workspace:*
+        version: link:../modules/control-label
       typescript:
         specifier: 5.9.3
         version: 5.9.3

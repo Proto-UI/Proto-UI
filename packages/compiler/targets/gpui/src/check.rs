@@ -1,4 +1,6 @@
 use crate::ir::*;
+mod anatomy;
+mod native_controls;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 pub type Result<T, E = String> = std::result::Result<T, E>;
@@ -137,13 +139,15 @@ fn postorder(roots: impl IntoIterator<Item = usize>, edges: &[Vec<usize>]) -> Wa
 impl<'a> Links<'a> {
     pub fn new(unit: &'a Unit) -> Result<Self> {
         if unit.version != 5 { return Err(error(&unit.bodies[0].source, "expected ComponentIR version 5")); }
+        let families = anatomy::families(unit)?;
         // Record fields and tagged cases both have exact string names local to their type.
         let mut members: Vec<HashMap<&str, usize>> = Vec::with_capacity(unit.types.len());
         for (i, data) in unit.types.iter().enumerate() {
             let mut by_name = HashMap::new();
             match data {
-                Data::TextLiteral { source: at, .. } => source(at)?,
-                Data::Presence { value, source: at } => { source(at)?; type_bound(*value, i, at)?; }
+                Data::Part { family, role, source: at } | Data::Parts { family, role, source: at } => { anatomy::role(&families, family, role, at)?; }
+                Data::TextLiteral { source: at, .. } | Data::TextList { source: at } => source(at)?,
+                Data::Presence { value, source: at } => { source(at)?; type_bound(*value, i, at)?; anatomy::storable(unit, *value, at)?; }
                 Data::Tagged { discriminant, cases, source: at } => {
                     source(at)?;
                     if cases.is_empty() { return Err(error(at, format_args!("data:{i} requires at least one tagged case"))); }
@@ -166,6 +170,7 @@ impl<'a> Links<'a> {
                     for (j, field) in fields.iter().enumerate() {
                         source(&field.source)?;
                         type_bound(field.ty, i, &field.source)?;
+                        anatomy::storable(unit, field.ty, &field.source)?;
                         // Record keys are strings. Exact public Rust spelling is
                         // checked separately from record identity and uniqueness.
                         if by_name.insert(field.name.as_str(), j).is_some() {
@@ -179,6 +184,7 @@ impl<'a> Links<'a> {
         let mut externs = HashMap::with_capacity(unit.externs.len());
         for (i, external) in unit.externs.iter().enumerate() {
             let at = &external.binding.source;
+            for p in std::iter::once(&external.binding).chain(&external.params) { anatomy::storable(unit, p.ty, &p.source)?; }
             binding(&external.binding, unit.types.len())?;
             insert(&mut externs, &external.binding.id, i, at, "extern")?;
             if external.name.is_empty() { return Err(error(at, "an extern needs a registration name")); }
@@ -199,10 +205,14 @@ impl<'a> Links<'a> {
                 if !params.insert(p.id.as_str()) { return Err(error(&p.source, format_args!("duplicate extern parameter {:?}", p.id))); }
             }
         }
+        for external in &unit.externs { native_controls::check_delay(unit, external)?; }
+        for body in &unit.bodies { anatomy::validate(unit, &families, body)?; }
+        for body in &unit.bodies { native_controls::validate(unit, body)?; }
         let mut keys = HashMap::new();
         let mut exports = HashSet::new();
         for (i, k) in unit.keys.iter().enumerate() {
             binding(&k.binding, unit.types.len())?;
+            anatomy::storable(unit, k.binding.ty, &k.binding.source)?;
             insert(&mut keys, &k.binding.id, i, &k.binding.source, "nominal key")?;
             if let Some(n) = &k.export_name {
                 if n.is_empty() || !exports.insert(n) { return Err(error(&k.binding.source, format_args!("empty or duplicate export {n:?}"))); }
@@ -249,7 +259,9 @@ impl<'a> Links<'a> {
                         }
                         nodes.extend(children.iter().rev());
                     }
-                    View::Text { .. } => {}
+                    View::Svg { children, .. } => nodes.extend(children.iter().rev()),
+                    View::GeometryChoice { cases, .. } => nodes.extend(cases.iter().flat_map(|arm| &arm.children)),
+                    View::Slot { .. } | View::Text { .. } => {}
                 }
             }
             children.push(sites); edges.push(targets); required.push(needs); provided.push(own);
@@ -283,6 +295,12 @@ impl<'a> Checked<'a> {
         for (i, prop) in ir.props.iter().enumerate() {
             let b = &prop.binding;
             if prop.control_mode.is_some() && checked.payload(b.ty).is_none() { return Err(error(&b.source, format_args!("controlled input {:?} requires a presence type", b.id))); }
+            if let Some(options) = &prop.options {
+                let keys: HashSet<_> = options.iter().collect();
+                if b.ty != Type::Text || keys.is_empty() || keys.len() != options.len() || prop.default.as_ref().is_some_and(|v| !matches!(v, Value::Text { value } if keys.contains(value))) {
+                    return Err(error(&b.source, "invalid finite text input options or default"));
+                }
+            }
             if let Some(v) = &prop.default {
                 let actual = literal_type(v, &b.source)?.ok_or_else(|| error(&b.source, "an input default must be a literal"))?;
                 expect(actual, b.ty, &b.source, "input default")?;
@@ -367,6 +385,29 @@ impl<'a> Checked<'a> {
             checked.actions.insert(f);
         }
         let mut missing = None;
+        if let Some(connections) = &ir.connections {
+            if connections.is_empty() { return Err(error(&ir.source, "omit empty connections")); }
+            for connection in connections {
+                let at = &connection.source;
+                source(at)?;
+                if connection.scope.as_deref().is_some_and(|scope| scope != "global" || connection.event.starts_with("press.")) {
+                    return Err(error(at, "global scope requires a key or pointer event"));
+                }
+                let entry = checked.endpoint(&connection.function, Phase::Action, Some(Type::Unit), false, at)?;
+                let mut entries = vec![entry];
+                if let Some(response) = &connection.response {
+                    if response.kind != "prevent-default" { return Err(error(at, "unknown input response")); }
+                    entries.push(checked.endpoint(&response.when, Phase::Pure, Some(Type::Bool), false, at)?);
+                }
+                for entry in entries {
+                    let params = &ir.behaviors[entry].params;
+                    if params.len() > 1 || params.first().is_some_and(|p| Some(p.ty) != connection.payload) {
+                        return Err(error(at, "input entry requires its declared facts record"));
+                    }
+                }
+                missing.get_or_insert((connection.function.as_str(), at, connection.event.as_str()));
+            }
+        }
         if let Some(cleanups) = &ir.unmounted {
             if cleanups.is_empty() { return Err(error(&ir.source, "omit empty unmounted")); }
             for id in cleanups {
@@ -387,12 +428,20 @@ impl<'a> Checked<'a> {
         if let Some(p) = ir.props.iter().find(|p| matches!(p.control_mode, Some(ControlMode::Dynamic))) {
             missing = Some((p.binding.id.as_str(), &p.binding.source, "dynamic controlled input"));
         }
+        missing = checked.check_traits()?.or(missing);
+        if let Some(prop) = ir.props.iter().find(|p| p.options.is_some()) {
+            missing.get_or_insert((&prop.binding.id, &prop.binding.source, "enum input"));
+        }
+        missing = checked.view(&ir.view)?.or(missing);
+        if let Some(claim) = ir.anatomy.as_ref().and_then(|a| a.claims.first()) {
+            missing = Some((&claim.family, &claim.source, "anatomy role claim"));
+        }
+        missing = native_controls::missing(unit, ir).or(missing);
         if let Some((binding, at, capability)) = missing {
             return Err(serde_json::json!({ "code": "host-lowering", "category": "backend-missing", "bindings": [&ir.id, binding],
                 "source": { "file": at.file, "start": at.start, "end": at.end },
-                "message": format!("GPUI requires a native realization for {capability}.") }).to_string());
+                "message": format!("GPUI component {} requires a native realization for {capability} ({binding}).", ir.name) }).to_string());
         }
-        checked.view(&ir.view)?;
         // A blocked entry can invoke a resolved entry as an ordinary helper. Emit its
         // shared-transaction function only along these fallback call paths.
         let mut helpers: Vec<_> = checked.actions.iter().copied().filter(|&f| checked.bodies[f].segment.is_none()).collect();
@@ -406,6 +455,78 @@ impl<'a> Checked<'a> {
             }
         }
         Ok(checked)
+    }
+
+    fn check_traits(&self) -> Result<Option<(&'a str, &'a Source, &'a str)>> {
+        let ir = self.ir;
+        let mut missing = None;
+        if let Some(traits) = &ir.traits {
+            if let Some(f) = &traits.focus {
+                let at = &f.source;
+                source(at)?;
+                if f.focused == f.focus_visible { return Err(error(at, "focus facts require distinct states")); }
+                let publish = self.endpoint(&f.publish, Phase::Action, Some(Type::Unit), false, at)?;
+                let action = &ir.behaviors[publish];
+                if action.params.len() != 2 || action.params.iter().any(|p| p.ty != Type::Bool) { return Err(error(at, "focus publication takes two bools")); }
+                let facts = [&f.focused, &f.focus_visible];
+                for (n, id) in facts.iter().enumerate() {
+                    let Place::Field(i) = lookup(&self.places, id, at, "focus state")? else { return Err(error(at, "focus facts require instance state")); };
+                    let field = &ir.fields[i];
+                    if field.kind != FieldKind::State { return Err(error(at, "focus facts require owned state")); }
+                    expect(field.binding.ty, Type::Bool, at, "focus state")?;
+                    if ir.controlled.iter().flatten().any(|pair| pair.local.as_ref() == Some(*id)) { return Err(error(at, "a focus fact cannot also be controlled")); }
+                    if action.blocks.len() != 1 || action.blocks[0].instructions.len() != 2 || !matches!(action.blocks[0].end, End::Return { value: None, .. }) ||
+                        !matches!(&action.blocks[0].instructions[n], Instruction::Write { target, value: Value::Local { id: param }, .. } if target == *id && param == &action.params[n].id) {
+                        return Err(error(at, "focus publication must store both observed facts together"));
+                    }
+                }
+                if ir.actions.iter().any(|entry| entry.function == f.publish) { return Err(error(at, "focus publication is private")); }
+                for other in ir.behaviors.iter().filter(|other| other.binding.id != f.publish) {
+                    for op in other.blocks.iter().flat_map(|block| &block.instructions) {
+                        match op {
+                            Instruction::Write { target, source, .. } if facts.contains(&target) => return Err(error(source, "only host observation may write focus facts")),
+                            Instruction::Invoke { function, source, .. } if function == &f.publish => return Err(error(source, "focus publication is private")),
+                            _ => (),
+                        }
+                    }
+                }
+                if let Some(id) = &f.disabled { self.endpoint(id, Phase::Pure, Some(Type::Bool), true, at)?; }
+                if let Some(command) = &f.command {
+                    if command.is_empty() || ir.actions.iter().chain(&ir.projections).any(|p| &p.name == command) { return Err(error(at, "invalid public focus command")); }
+                }
+                missing = Some((f.publish.as_str(), at, "focus observation and requests"));
+            }
+            if let Some(a) = &traits.accessible {
+                let at = &a.source;
+                source(at)?;
+                if a.role.as_ref().is_some_and(String::is_empty) { return Err(error(at, "empty accessibility role")); }
+                for (id, ty) in [(&a.name, Type::Text), (&a.disabled, Type::Bool), (&a.pressed, Type::Bool)] {
+                    if let Some(id) = id { self.endpoint(id, Phase::Pure, Some(ty), true, at)?; }
+                }
+                if let Some(id) = &a.activate { self.endpoint(id, Phase::Action, Some(Type::Unit), true, at)?; }
+                missing.get_or_insert(("asAccessible", at, "accessibility projection"));
+            }
+            if let Some(t) = &traits.trigger { source(&t.source)?; missing.get_or_insert(("asTrigger", &t.source, "trigger group")); }
+            if let Some(label) = &traits.control_label {
+                let at = match label {
+                    ControlLabelTrait::Label { source: at, .. } => at,
+                    ControlLabelTrait::Target { source: at, activate } => { self.endpoint(activate, Phase::Action, Some(Type::Unit), true, at)?; at }
+                };
+                source(at)?;
+                missing.get_or_insert(("asControlLabel", at, "control label association"));
+            }
+            if missing.is_none() { return Err(error(&ir.source, "omit empty traits")); }
+        }
+        if let Some(rules) = &ir.rules {
+            if rules.is_empty() { return Err(error(&ir.source, "omit empty rules")); }
+            for rule in rules {
+                source(&rule.source)?;
+                self.endpoint(&rule.when, Phase::Pure, Some(Type::Bool), true, &rule.source)?;
+                self.endpoint(&rule.style, Phase::Pure, Some(Type::Tokens), true, &rule.source)?;
+                missing.get_or_insert((&rule.when, &rule.source, "ordered style rules"));
+            }
+        }
+        Ok(missing)
     }
 
     pub fn field(&self, id: &str) -> usize {
@@ -422,11 +543,75 @@ impl<'a> Checked<'a> {
         match self.unit.types.get(i)? { Data::Presence { value, .. } => Some(*value), _ => None }
     }
 
-    fn view(&mut self, root: &View) -> Result<()> {
-        if !matches!(root, View::Element { .. }) { return Err(error(&self.ir.source, "the component view root must be an element")); }
-        let mut nodes = vec![root];
-        while let Some(node) = nodes.pop() {
+    fn view(&mut self, root: &'a View) -> Result<Option<(&'a str, &'a Source, &'a str)>> {
+        if !matches!(root, View::Element { .. } | View::Svg { .. } | View::Slot { .. }) { return Err(error(&self.ir.source, "the component view root must be an element or the default content slot")); }
+        let mut missing = None;
+        let mut slot = false;
+        let mut nodes = vec![(root, false)];
+        while let Some((node, geometry)) = nodes.pop() {
+            let at = match node {
+                View::Slot { source } | View::Svg { source, .. } | View::GeometryChoice { source, .. } |
+                View::Element { source, .. } | View::Text { source, .. } | View::Child { source, .. } => source,
+            };
+            source(at)?;
+            if geometry && !matches!(node, View::Svg { .. } | View::GeometryChoice { .. }) { return Err(error(at, "SVG children must be vector geometry")); }
             match node {
+                View::Slot { .. } => {
+                    if slot { return Err(error(at, "duplicate default content slot")); }
+                    slot = true;
+                    missing.get_or_insert(("view.slot", at, "default content slot"));
+                }
+                View::Svg { tag, attributes, children, .. } => {
+                    let (required, optional): (&[&str], &[&str]) = match tag.as_str() {
+                        "svg" => (&["viewBox"], &["width", "height", "aria-hidden"]), "g" => (&[], &[]),
+                        "path" => (&["d"], &[]), "circle" => (&["cx", "cy", "r"], &[]),
+                        "rect" => (&["width", "height"], &["x", "y", "rx", "ry"]), "line" => (&["x1", "y1", "x2", "y2"], &[]),
+                        "ellipse" => (&["cx", "cy", "rx", "ry"], &[]), "polygon" | "polyline" => (&["points"], &[]),
+                        _ => return Err(error(at, format_args!("unknown SVG tag {tag}"))),
+                    };
+                    if (tag == "svg") == geometry || (!children.is_empty() && tag != "g" && tag != "svg") { return Err(error(at, "invalid SVG nesting")); }
+                    let mut names = HashSet::new();
+                    for attr in attributes {
+                        source(&attr.source)?;
+                        let key = attr.name.as_str();
+                        let shared = matches!(key, "fill" | "stroke" | "strokeWidth" | "strokeLinecap" | "strokeLinejoin" | "fillRule" | "clipRule" | "opacity" | "transform");
+                        if !names.insert(key) || !(shared || required.contains(&key) || optional.contains(&key)) { return Err(error(&attr.source, format_args!("invalid {tag} attribute {key}"))); }
+                        let f = self.endpoint(&attr.function, Phase::Pure, None, true, &attr.source)?;
+                        let ty = self.ir.behaviors[f].binding.ty;
+                        let valid = match key {
+                            "d" | "viewBox" | "points" | "transform" => ty == Type::Text,
+                            _ if tag == "ellipse" && required.contains(&key) => ty == Type::Number,
+                            _ => matches!(ty, Type::Number | Type::Text),
+                        };
+                        if !valid { return Err(error(&attr.source, format_args!("invalid {key} attribute type"))); }
+                        self.derived.insert(f);
+                    }
+                    if required.iter().any(|key| !names.contains(key)) { return Err(error(at, "missing required SVG geometry")); }
+                    missing.get_or_insert(("view.svg.root", at, "SVG geometry"));
+                    nodes.extend(children.iter().rev().map(|child| (child, true)));
+                }
+                View::GeometryChoice { selector, cases, .. } => {
+                    let function = self.endpoint(selector, Phase::Pure, Some(Type::Text), true, at)?;
+                    self.derived.insert(function);
+                    let keys: HashSet<_> = cases.iter().map(|arm| &arm.key).collect();
+                    if !geometry || keys.is_empty() || keys.len() != cases.len() { return Err(error(at, "invalid finite geometry choice")); }
+                    for block in &self.ir.behaviors[function].blocks {
+                        let End::Return { value: Some(value), .. } = &block.end else { continue; };
+                        let mut returned = value;
+                        while let Value::WidenText { value } = returned { returned = value; }
+                        let covered = match returned {
+                            Value::Prop { id } => match self.places.get(id.as_str()) {
+                                Some(Place::Prop(i)) => self.ir.props[*i].options.as_ref().is_some_and(|options| options.iter().all(|key| keys.contains(key))),
+                                _ => false,
+                            },
+                            Value::Text { value } => keys.contains(value),
+                            Value::LiteralText { ty: Type::Data(i) } => matches!(self.unit.types.get(*i), Some(Data::TextLiteral { value, .. }) if keys.contains(value)),
+                            _ => continue,
+                        };
+                        if !covered { return Err(error(at, "geometry alternatives must cover every possible selector key")); }
+                    }
+                    nodes.extend(cases.iter().flat_map(|arm| arm.children.iter().map(|child| (child, true))));
+                }
                 View::Child { component, key, props, source: at } => {
                     source(at)?;
                     let f = self.endpoint(key, Phase::Pure, None, true, at)?;
@@ -453,7 +638,7 @@ impl<'a> Checked<'a> {
                     source(at)?;
                     self.derived.insert(self.endpoint(value, Phase::Pure, Some(Type::Text), true, at)?);
                 }
-                View::Element { tag, source: at, style, disabled, activate, children } => {
+                View::Element { tag, source: at, style, disabled, activate, children, tab_index } => {
                     source(at)?;
                     if *tag != Tag::Button && (disabled.is_some() || activate.is_some()) {
                         return Err(format!("{at}: backend-missing [interactive-text]: non-button press or disabled lowering is unavailable"));
@@ -462,12 +647,16 @@ impl<'a> Checked<'a> {
                     for (id, ty) in [(style, Type::Tokens), (disabled, Type::Bool)] {
                         if let Some(id) = id { self.derived.insert(self.endpoint(id, Phase::Pure, Some(ty), true, at)?); }
                     }
+                    if let Some(id) = tab_index {
+                        let f = self.endpoint(id, Phase::Pure, Some(Type::Number), true, at)?;
+                        missing.get_or_insert((id, &self.ir.behaviors[f].binding.source, "tabIndex"));
+                    }
                     if let Some(id) = activate { self.actions.insert(self.endpoint(id, Phase::Action, Some(Type::Unit), true, at)?); }
-                    nodes.extend(children.iter().rev());
+                    nodes.extend(children.iter().rev().map(|child| (child, false)));
                 }
             }
         }
-        Ok(())
+        Ok(missing)
     }
 
     fn endpoint(&self, id: &str, phase: Phase, ty: Option<Type>, no_args: bool, at: &Source) -> Result<usize> {

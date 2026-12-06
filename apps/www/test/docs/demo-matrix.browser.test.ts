@@ -665,7 +665,9 @@ describe.sequential('Website Demo Matrix browser smoke', () => {
                 )
               );
             }
-            return host.childElementCount > 0;
+            return (
+              host.childElementCount > 0 && !host.hasAttribute('data-previewer-startup-pending')
+            );
           });
         },
         RUNTIMES.length,

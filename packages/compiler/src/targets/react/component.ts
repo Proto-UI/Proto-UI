@@ -1,5 +1,9 @@
+import { updateNativeControl } from '../typescript/traits.ts';
+import { nativeTag } from '../component-ir.ts';
 import ts from 'typescript';
-import type { ElementView } from '../component-ir.ts';
+import { claims } from '../typescript/anatomy.ts';
+import type { ElementView, Geometry } from '../component-ir.ts';
+import { geometryAttributes, geometryChoice } from '../typescript/geometry.ts';
 import {
   arrow,
   atSource,
@@ -23,6 +27,16 @@ import {
 import { hasEffects, invoke, type Environment } from '../typescript/behavior.ts';
 import { fieldsAndProps } from '../typescript/block-behavior.ts';
 import { needsSnapshot } from '../typescript/data.ts';
+import {
+  focusMethod,
+  localTrait,
+  needsInputView,
+  passesTrigger,
+  rootAttributes,
+  styleTokens,
+  traitLocals,
+  TRIGGER_PARENT,
+} from '../typescript/traits.ts';
 import { inputView } from '../typescript/events.ts';
 import {
   inputPublication,
@@ -264,7 +278,11 @@ function taskState(program: TsProgram): ts.Statement[] {
     const group = f.createNewExpression(
       program.use('OwnedTaskGroup'),
       [typeRef(plan.taskView!), program.data.type(plan.fn.binding.type)],
-      [str(task.policy), arrow([param('$enter')], dispatch)]
+      [
+        str(task.policy),
+        arrow([param('$enter')], dispatch),
+        ...(task.lifetime ? [f.createTrue()] : []),
+      ]
     );
     groups.push(atSource(property(name, group), task.source));
     retire.push(f.createExpressionStatement(call(member(member(id('$tasks'), name), 'dispose'))));
@@ -278,7 +296,7 @@ function taskState(program: TsProgram): ts.Statement[] {
 }
 
 function retainedView(program: TsProgram, view: ts.Expression): ts.Statement[] {
-  const members: ts.ObjectLiteralElementLike[] = [];
+  const members: ts.ObjectLiteralElementLike[] = focusMethod(program);
   const dependencies = [id('$owner')];
   let readsFields = false;
   let readsTasks = false;
@@ -367,16 +385,30 @@ export function output(
   env: Environment,
   click = (element: ElementView) => nativeClick(program, element)
 ): ts.Expression {
+  if (program.transparentSlot && view === program.ir.view) {
+    return call(
+      program.use('createElement'),
+      program.use('Fragment'),
+      f.createNull(),
+      member(id('$props'), 'children')
+    );
+  }
   const attributes: ts.PropertyAssignment[] = [];
+  if (view.kind === 'svg') attributes.push(...geometryAttributes(program, view, env));
   if (view.tag === 'button') attributes.push(property('type', str('button')));
-  if (view.style !== undefined) {
-    const tokens = invoke(program.functions.get(view.style)!, [], env);
+  if (view.tag === 'native-control' && program.ir.nativeControl?.kind === 'file-picker')
+    attributes.push(property('type', str('file')));
+  for (const [name, value] of rootAttributes(program, view, env))
+    attributes.push(property(name === 'tabindex' ? 'tabIndex' : name, value));
+  const tokens = styleTokens(program, view, env);
+  if (tokens) {
     attributes.push(property('className', call(member(tokens, 'join'), str(' '))));
   }
   if (view.disabled !== undefined)
     attributes.push(property('disabled', invoke(program.functions.get(view.disabled)!, [], env)));
-  if (view.activate !== undefined) attributes.push(property('onClick', click(view)));
-  if (view === program.ir.view && (program.ir.connections?.length || program.ir.unmounted?.length))
+  if (view.activate !== undefined && (view !== program.ir.view || !program.ir.traits?.trigger))
+    attributes.push(property('onClick', click(view)));
+  if (view === program.ir.view && needsInputView(program.ir))
     attributes.push(property('ref', id('$bindInputs')));
   if (view === program.ir.view && program.ir.projections.length) {
     const callback = program.fixed.length
@@ -395,8 +427,18 @@ export function output(
     );
     attributes.push(property('style', appearance));
   }
+  const renderGeometry = (child: Geometry): ts.Expression =>
+    child.kind === 'svg'
+      ? output(program, child, env, click)
+      : geometryChoice(
+          child,
+          invoke(program.functions.get(child.selector)!, [], env),
+          renderGeometry
+        );
   const children = view.children.map((child) => {
-    if (child.kind === 'element') return output(program, child, env, click);
+    if (child.kind === 'slot') return member(id('$props'), 'children');
+    if (child.kind === 'geometry-choice') return f.createSpreadElement(renderGeometry(child));
+    if (child.kind === 'element' || child.kind === 'svg') return output(program, child, env, click);
     if (child.kind === 'text')
       return atViewSource(invoke(program.functions.get(child.value)!, [], env), child.source);
     const attributes = [property('key', invoke(program.functions.get(child.key)!, [], env))];
@@ -404,6 +446,8 @@ export function output(
       attributes.push(
         atSource(property(prop.name, invoke(program.functions.get(prop.fn)!, [], env)), prop.source)
       );
+    if (passesTrigger(program, child.component))
+      attributes.push(property(TRIGGER_PARENT, localTrait('triggerRoute')));
     const linked = id(program.unit.bodies.get(child.component)!.component);
     return atViewSource(
       call(program.use('createElement'), linked, object(attributes)),
@@ -411,7 +455,7 @@ export function output(
     );
   });
   const element = f.createCallExpression(program.use('createElement'), undefined, [
-    str(view.tag),
+    str(view.tag === 'native-control' ? nativeTag(program.ir.nativeControl!) : view.tag),
     attributes.length ? object(attributes) : f.createNull(),
     ...children,
   ]);
@@ -478,9 +522,59 @@ export function observeReactInputs(
   ];
 }
 
+export function anatomyProvider(program: TsProgram, view: ts.Expression) {
+  for (const c of claims(program))
+    if (c.role === 'root')
+      view = call(
+        program.use('createElement'),
+        member(id(c.channel), 'Provider'),
+        object([property('value', member(localTrait(c.slot), 'domain'))]),
+        view
+      );
+  return view;
+}
+export function reactTraitState(program: TsProgram): ts.Statement[] {
+  const statements: ts.Statement[] = traitLocals(program).map(([name, value]) =>
+    firstState(`$${name}`, program, value)
+  );
+  for (const c of claims(program))
+    if (c.role !== 'root') {
+      statements.push(
+        constDecl(c.injected, call(program.use('useContext'), id(c.channel))),
+        f.createExpressionStatement(
+          call(
+            program.use('useLayoutEffect'),
+            arrow([], call(member(localTrait(c.slot), 'bind'), id(c.injected))),
+            f.createArrayLiteralExpression([id(c.injected)])
+          )
+        )
+      );
+    }
+  if (program.ir.traits?.controlLabel) {
+    const input = member(id('$props'), 'instanceAssociations');
+    statements.push(
+      f.createExpressionStatement(
+        call(
+          program.use('useLayoutEffect'),
+          arrow([], call(member(localTrait('labelParticipant'), 'update'), input)),
+          f.createArrayLiteralExpression([
+            input,
+            f.createPropertyAccessChain(
+              input,
+              f.createToken(ts.SyntaxKind.QuestionDotToken),
+              'controlLabel'
+            ),
+          ])
+        )
+      )
+    );
+  }
+  return statements;
+}
+
 export function component(program: TsProgram): ts.Statement[] {
   const { ir } = program;
-  const statements: ts.Statement[] = [];
+  const statements = reactTraitState(program);
   const renderRoots = [
     ...program.viewBindings.filter((b) => b.role !== 'activate').map((b) => b.fn),
     ...ir.projections.map((p) => p.fn),
@@ -514,10 +608,25 @@ export function component(program: TsProgram): ts.Statement[] {
         ? call(
             program.use('useFixedInputs'),
             id('$props'),
-            id(program.readInputs),
+            ...(claims(program).length
+              ? [
+                  arrow(
+                    [param('props', typeRef(program.propsType))],
+                    call(
+                      id(program.readInputs),
+                      id('props'),
+                      ...claims(program).map((c) => localTrait(c.slot))
+                    )
+                  ),
+                ]
+              : [id(program.readInputs)]),
             id(program.checkFixed)
           )
-        : call(id(program.readInputs), id('$props'));
+        : call(
+            id(program.readInputs),
+            id('$props'),
+            ...claims(program).map((c) => localTrait(c.slot))
+          );
       statements.push(constDecl(program.contexts.size ? '$checked' : '$inputs', candidate));
     }
     if (program.contexts.size) {
@@ -528,7 +637,7 @@ export function component(program: TsProgram): ts.Statement[] {
       }
       statements.push(constDecl('$inputs', object(members)));
     }
-    if (ir.connections?.length || ir.unmounted?.length) {
+    if (needsInputView(ir)) {
       const live = fieldsAndProps(
         program,
         id('$inputs'),
@@ -548,7 +657,7 @@ export function component(program: TsProgram): ts.Statement[] {
         )
       );
     }
-    if (ir.unmounted?.length) statements.push(endViewBeforeRelease(program));
+    if (ir.unmounted?.length || ir.traits?.focus) statements.push(endViewBeforeRelease(program));
     if (program.hasOwner)
       statements.push(
         constDecl(
@@ -706,6 +815,13 @@ export function component(program: TsProgram): ts.Statement[] {
       );
     }
   }
+  if (ir.nativeControl)
+    statements.push(
+      f.createExpressionStatement(
+        call(program.use('useLayoutEffect'), arrow([], updateNativeControl(program, environment)))
+      )
+    );
+  view = anatomyProvider(program, view);
   if (program.hasHandle) statements.push(...retainedView(program, view));
   else if (program.taskKeys.size)
     statements.push(

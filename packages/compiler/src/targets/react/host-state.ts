@@ -1,3 +1,4 @@
+import { updateNativeControl } from '../typescript/traits.ts';
 import ts from 'typescript';
 import type { ResolvedSegment, SegmentResolution } from '../../middle/segments.ts';
 import type { Binding, ElementView } from '../component-ir.ts';
@@ -20,12 +21,16 @@ import {
 } from '../typescript/ast.ts';
 import { invoke, type Environment } from '../typescript/behavior.ts';
 import { inputPublication } from '../typescript/observers.ts';
+import { claims } from '../typescript/anatomy.ts';
+import { focusMethod, needsInputView, localTrait } from '../typescript/traits.ts';
 import { inputView } from '../typescript/events.ts';
 import {
   declareComponent,
+  anatomyProvider,
   endViewBeforeRelease,
   firstState,
   observeReactInputs,
+  reactTraitState,
   output,
 } from './component.ts';
 import {
@@ -259,7 +264,7 @@ function nativeClick(plan: HostPlan, { activate, disabled }: ElementView): ts.Ar
 
 function handle(plan: HostPlan, view: ts.Expression): ts.Statement[] {
   const { program } = plan;
-  const members: ts.ObjectLiteralElementLike[] = [];
+  const members: ts.ObjectLiteralElementLike[] = focusMethod(program);
   for (const { name, fn } of program.ir.projections) {
     const projection = program.functions.get(fn)!;
     // Reading the lease also rejects a released instance.
@@ -309,7 +314,7 @@ function handle(plan: HostPlan, view: ts.Expression): ts.Statement[] {
 export function hostComponent(plan: HostPlan): ts.Statement[] {
   const { program } = plan;
   const { ir } = program;
-  const statements: ts.Statement[] = [];
+  const statements = reactTraitState(program);
   const contexts = program.contexts.size !== 0;
   // With Context the published inputs also hold each consumed source, as `host` beside them.
   const checked = id(contexts ? '$checked' : '$inputs');
@@ -319,10 +324,25 @@ export function hostComponent(plan: HostPlan): ts.Statement[] {
       ? call(
           program.use('useFixedInputs'),
           id('$props'),
-          id(program.readInputs),
+          ...(claims(program).length
+            ? [
+                arrow(
+                  [param('props', typeRef(program.propsType))],
+                  call(
+                    id(program.readInputs),
+                    id('props'),
+                    ...claims(program).map((c) => localTrait(c.slot))
+                  )
+                ),
+              ]
+            : [id(program.readInputs)]),
           id(program.checkFixed)
         )
-      : call(id(program.readInputs), id('$props'));
+      : call(
+          id(program.readInputs),
+          id('$props'),
+          ...claims(program).map((c) => localTrait(c.slot))
+        );
     statements.push(constDecl(checked.text, candidate));
   }
   // React resolves the nearest provider in the logical tree, through a portal too.
@@ -364,15 +384,23 @@ export function hostComponent(plan: HostPlan): ts.Statement[] {
     }
     statements.push(constDecl('$inputs', object(members)));
   }
-  if (ir.connections?.length || ir.unmounted?.length)
+  if (needsInputView(ir))
     statements.push(
       firstState(
         '$bindInputs',
         program,
-        inputView(program, published(plan), (fn, args) => dispatch(plan, fn, args), readLease(plan))
+        inputView(
+          program,
+          published(plan),
+          (fn, args) => dispatch(plan, fn, args),
+          readLease(plan),
+          undefined,
+          localTrait,
+          member(self(), plan.tasks)
+        )
       )
     );
-  if (ir.unmounted?.length) statements.push(endViewBeforeRelease(program));
+  if (ir.unmounted?.length || ir.traits?.focus) statements.push(endViewBeforeRelease(program));
   statements.push(
     constDecl(
       '$owner',
@@ -479,6 +507,13 @@ export function hostComponent(plan: HostPlan): ts.Statement[] {
       object([property('value', id(source))]),
       view
     );
+  if (ir.nativeControl)
+    statements.push(
+      f.createExpressionStatement(
+        call(program.use('useLayoutEffect'), arrow([], updateNativeControl(program, environment)))
+      )
+    );
+  view = anatomyProvider(program, view);
   if (program.hasHandle) statements.push(...handle(plan, view));
   else if (program.taskKeys.size)
     statements.push(

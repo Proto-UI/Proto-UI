@@ -729,17 +729,19 @@ export function setupFunctionsInProgram(
   const checker = program.getTypeChecker();
   const authoring = program.getSourceFile(authoringPath);
   const authoringModule = authoring && checker.getSymbolAtLocation(authoring);
-  const definePrototypeExport = authoringModule
-    ? checker.getExportsOfModule(authoringModule).find((item) => item.name === 'definePrototype')
-    : undefined;
-  const definePrototypeSymbol = unalias(checker, definePrototypeExport);
-  if (!definePrototypeSymbol) return result;
+  if (!authoringModule) return result;
+  const definitions = new Set(
+    checker
+      .getExportsOfModule(authoringModule)
+      .filter((item) => item.name === 'definePrototype' || item.name === 'defineAsHook')
+      .map((item) => unalias(checker, item)!)
+  );
 
   const visit = (node: ts.Node): void => {
     if (
       ts.isCallExpression(node) &&
       node.arguments.length >= 1 &&
-      resolveOriginSymbol(checker, node.expression) === definePrototypeSymbol
+      definitions.has(resolveOriginSymbol(checker, node.expression)!)
     ) {
       const config = resolveObjectLiteral(checker, node.arguments[0]!);
       if (config) {
@@ -766,7 +768,7 @@ export function setupFunctionsInProgram(
 
 /** Composite data types: records, presence and tagged values (not text literals). */
 export function isCompositeKind(kind: string | undefined): boolean {
-  return kind === 'record' || kind === 'presence' || kind === 'tagged';
+  return kind === 'text-list' || kind === 'record' || kind === 'presence' || kind === 'tagged';
 }
 
 /** A member or element written by assignment, destructuring assignment, ++/--, for-in/of, or delete. */

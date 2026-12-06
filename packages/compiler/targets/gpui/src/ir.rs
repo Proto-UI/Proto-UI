@@ -146,7 +146,7 @@ macro_rules! object_only {
 }
 
 object_only!(Envelope, BodyLowering, BodyFacts, BehaviorFacts, ReentryFacts, BehaviorForm, SegmentResolution, ResolvedSegment, StructuredBody, Arm, Statement);
-object_only!(Source, DataField, Data, TagCase, RecordValue, Binding, InputFields, Controlled, ChangeObserver, Value, Instruction, Edge, MatchCase, End, Block, Behavior, Named, Field, View, ChildProp, Component, RootFields, Key, Consume, Provide, Extern, TaskDef);
+object_only!(Source, DataField, Data, TagCase, RecordValue, Binding, InputFields, Controlled, ChangeObserver, Value, Instruction, Edge, MatchCase, End, Block, Behavior, Named, Field, View, GeometryCase, ChildProp, Component, RootFields, Key, Consume, Provide, Extern, TaskDef);
 
 // An externally tagged Serde unit variant normally also accepts {"tag":null}.
 // The IR spells types, phases, operators and element tags exclusively as strings.
@@ -201,6 +201,9 @@ impl<'de> Deserialize<'de> for Type {
 #[derive(Deserialize)]
 #[serde(remote = "Self", tag = "kind", rename_all = "lowercase", deny_unknown_fields)]
 pub enum Data {
+    #[serde(rename = "text-list")] TextList { source: Source },
+    Part { family: String, role: String, source: Source },
+    Parts { family: String, role: String, source: Source },
     Presence { value: Type, source: Source },
     Record { fields: Vec<DataField>, source: Source },
     #[serde(rename = "text-literal")] TextLiteral { value: String, source: Source },
@@ -246,7 +249,7 @@ pub struct Binding {
 #[serde(remote = "Self", rename_all = "kebab-case")]
 pub enum ControlMode { FixedInstance, Dynamic }
 
-pub struct Input { pub binding: Binding, pub default: Option<Value>, pub control_mode: Option<ControlMode> }
+pub struct Input { pub binding: Binding, pub default: Option<Value>, pub options: Option<Vec<String>>, pub control_mode: Option<ControlMode> }
 
 // The public wire places `default` beside the ordinary binding members. Keep
 // other binding roles strict and preserve duplicate-key checks on every input.
@@ -262,12 +265,14 @@ struct InputFields {
     default: Option<Value>,
     #[serde(default, rename = "controlMode", deserialize_with = "present")]
     control_mode: Option<ControlMode>,
+    #[serde(default, deserialize_with = "present")]
+    options: Option<Vec<String>>,
 }
 
 impl<'de> Deserialize<'de> for Input {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let InputFields { id, name, ty, source, default, control_mode } = <InputFields as Deserialize>::deserialize(d)?;
-        Ok(Self { binding: Binding { id, name, ty, source }, default, control_mode })
+        let InputFields { id, name, ty, source, default, options, control_mode } = <InputFields as Deserialize>::deserialize(d)?;
+        Ok(Self { binding: Binding { id, name, ty, source }, default, options, control_mode })
     }
 }
 
@@ -278,6 +283,8 @@ pub enum Op { Add, Multiply, Equal, Concat }
 #[derive(Deserialize)]
 #[serde(remote = "Self", tag = "kind", rename_all = "lowercase", deny_unknown_fields)]
 pub enum Value {
+    #[serde(rename = "clock-now")] ClockNow { source: Source },
+    #[serde(rename = "part-read")] PartRead { edge: String, args: Vec<Value> },
     Bool { value: bool },
     Number { bits: String },
     Text { value: String },
@@ -303,6 +310,7 @@ pub enum Value {
 #[derive(Deserialize)]
 #[serde(remote = "Self", tag = "kind", rename_all = "lowercase", deny_unknown_fields)]
 pub enum Instruction {
+    #[serde(rename = "part-effect")] PartEffect { edge: String, args: Vec<Value>, source: Source },
     Let { binding: Binding, value: Value, source: Source },
     Write { target: String, value: Value, source: Source },
     Emit { target: String, value: Value, source: Source },
@@ -377,6 +385,50 @@ pub struct Named {
 }
 
 #[derive(Deserialize)]
+#[serde(remote = "Self", deny_unknown_fields, rename_all = "camelCase")]
+pub struct FocusTrait {
+    pub source: Source, pub focused: String, pub focus_visible: String, pub publish: String,
+    #[serde(default, deserialize_with = "present")] pub disabled: Option<String>,
+    #[serde(default, deserialize_with = "present")] pub command: Option<String>,
+}
+#[derive(Deserialize)]
+#[serde(remote = "Self", deny_unknown_fields)]
+pub struct AccessibleTrait {
+    pub source: Source,
+    #[serde(default, deserialize_with = "present")] pub role: Option<String>,
+    #[serde(default, deserialize_with = "present")] pub name: Option<String>,
+    #[serde(default, deserialize_with = "present")] pub pressed: Option<String>,
+    #[serde(default, deserialize_with = "present")] pub disabled: Option<String>,
+    #[serde(default, deserialize_with = "present")] pub activate: Option<String>,
+}
+#[derive(Deserialize)] #[serde(remote = "Self", deny_unknown_fields)]
+pub struct TriggerTrait { pub source: Source }
+#[derive(Deserialize)] #[serde(remote = "Self", deny_unknown_fields, tag = "kind", rename_all = "lowercase")]
+pub enum ControlLabelTrait { Label { source: Source, naming: bool, activation: bool }, Target { source: Source, activate: String } }
+#[derive(Deserialize)] #[serde(remote = "Self", deny_unknown_fields, rename_all = "camelCase")]
+pub struct PortableTraits {
+    #[serde(default, deserialize_with = "present")] pub focus: Option<FocusTrait>,
+    #[serde(default, deserialize_with = "present")] pub accessible: Option<AccessibleTrait>,
+    #[serde(default, deserialize_with = "present")] pub trigger: Option<TriggerTrait>,
+    #[serde(default, deserialize_with = "present")] pub control_label: Option<ControlLabelTrait>,
+}
+#[derive(Deserialize)] #[serde(remote = "Self", deny_unknown_fields)]
+pub struct StyleRule { pub source: Source, pub when: String, pub style: String }
+#[derive(Deserialize)]
+#[serde(remote = "Self", deny_unknown_fields)]
+pub struct InputResponse { pub kind: String, pub when: String }
+#[derive(Deserialize)]
+#[serde(remote = "Self", deny_unknown_fields)]
+pub struct EventConnection {
+    pub event: String, pub source: Source,
+    #[serde(rename = "fn")] pub function: String,
+    #[serde(default, deserialize_with = "present")] pub scope: Option<String>,
+    #[serde(default, deserialize_with = "present")] pub payload: Option<Type>,
+    #[serde(default, deserialize_with = "present")] pub response: Option<InputResponse>,
+}
+object_only!(PortableTraits, FocusTrait, AccessibleTrait, TriggerTrait, ControlLabelTrait, StyleRule, EventConnection, InputResponse);
+
+#[derive(Deserialize)]
 #[serde(remote = "Self", deny_unknown_fields)]
 pub struct ChangeObserver { pub watched: Vec<String>, #[serde(rename = "fn")] pub function: String, pub source: Source }
 
@@ -399,11 +451,15 @@ pub struct Field { pub kind: FieldKind, pub binding: Binding, pub init: String }
 
 #[derive(Clone, Copy, Deserialize, Eq, PartialEq)]
 #[serde(remote = "Self", rename_all = "lowercase")]
-pub enum Tag { Span, I, Section, Div, Button }
+pub enum Tag { Span, I, Section, Div, Button, #[serde(rename = "native-control")] NativeControl }
 
 #[derive(Deserialize)]
 #[serde(remote = "Self", tag = "kind", rename_all = "lowercase", deny_unknown_fields)]
 pub enum View {
+    Slot { source: Source },
+    Svg { tag: String, attributes: Vec<ChildProp>, children: Vec<View>, source: Source },
+    #[serde(rename = "geometry-choice")]
+    GeometryChoice { selector: String, cases: Vec<GeometryCase>, source: Source },
     Text { value: String, source: Source },
     Child { component: String, key: String, props: Vec<ChildProp>, source: Source },
     Element {
@@ -416,9 +472,13 @@ pub enum View {
         disabled: Option<String>,
         #[serde(default, deserialize_with = "present")]
         activate: Option<String>,
+        #[serde(default, rename = "tabIndex", deserialize_with = "present")]
+        tab_index: Option<String>,
     },
 }
 
+#[derive(Deserialize)] #[serde(remote = "Self", deny_unknown_fields)]
+pub struct GeometryCase { pub key: String, pub children: Vec<View> }
 #[derive(Deserialize)] #[serde(remote = "Self", deny_unknown_fields)]
 pub struct ChildProp { pub name: String, #[serde(rename = "fn")] pub function: String, pub source: Source }
 #[derive(Deserialize)] #[serde(remote = "Self", deny_unknown_fields)]
@@ -435,13 +495,54 @@ pub struct Provide { pub key: String, #[serde(rename = "fn")] pub function: Stri
 pub enum Policy { Latest, Parallel, Serial }
 
 #[derive(Deserialize)] #[serde(remote = "Self", deny_unknown_fields)]
-pub struct TaskDef { #[serde(rename = "fn")] pub function: String, pub policy: Policy, pub source: Source }
+pub struct TaskDef {
+    #[serde(rename = "fn")] pub function: String, pub policy: Policy, pub source: Source,
+    #[serde(default, deserialize_with = "present")] pub lifetime: Option<String>,
+}
 
 #[derive(Deserialize)] #[serde(remote = "Self", deny_unknown_fields)]
 pub struct Extern {
+    #[serde(default, deserialize_with = "present")] pub intrinsic: Option<String>,
     pub binding: Binding, pub name: String, pub params: Vec<Binding>, pub effect: String,
     pub lifetime: String, #[serde(rename = "async")] pub asynchronous: bool, pub targets: Vec<String>,
 }
+
+#[derive(Deserialize)] #[serde(remote = "Self", rename_all = "camelCase", deny_unknown_fields)]
+pub struct Family { pub id: String, pub debug_name: String, pub roles: Vec<Role>, pub source: Source }
+#[derive(Deserialize)] #[serde(remote = "Self", rename_all = "camelCase", deny_unknown_fields)]
+pub struct Role { pub name: String, pub states: Vec<DataField>, pub actions: Vec<PartAction>, pub focus_self: bool, pub source: Source }
+#[derive(Deserialize)] #[serde(remote = "Self", deny_unknown_fields)]
+pub struct PartAction { pub name: String, pub params: Vec<Type>, pub source: Source }
+#[derive(Deserialize)] #[serde(remote = "Self", deny_unknown_fields)]
+pub struct Anatomy { pub claims: Vec<Claim>, pub subscriptions: Vec<Subscription>, pub edges: Vec<PartEdge> }
+#[derive(Deserialize)] #[serde(remote = "Self", deny_unknown_fields)]
+pub struct Claim { pub family: String, pub role: String, pub source: Source }
+#[derive(Deserialize)] #[serde(remote = "Self", deny_unknown_fields)]
+pub struct Subscription { pub family: String, pub role: String, #[serde(rename = "fn")] pub function: String, pub source: Source }
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)] #[serde(remote = "Self", rename_all = "camelCase")]
+pub enum PartOp { PartsOf, IndexOfSelf, At, Length, Where, IndexOfState, Get, Call, FocusSelf }
+#[derive(Deserialize)] #[serde(remote = "Self", deny_unknown_fields)]
+pub struct PartEdge {
+    pub id: String, pub op: PartOp, pub family: String, pub role: String, pub params: Vec<Type>, pub result: Type, pub source: Source,
+    #[serde(default, deserialize_with = "present")] pub member: Option<String>,
+}
+#[derive(Clone, Copy, Deserialize, PartialEq, Eq)]
+#[serde(remote = "Self", rename_all = "kebab-case")]
+pub enum NativeKind { TextControl, ImageView, FilePicker }
+#[derive(Deserialize)]
+#[serde(remote = "Self", deny_unknown_fields, rename_all = "camelCase")]
+pub struct NativeControl {
+    pub kind: NativeKind,
+    pub inputs: Vec<ChildProp>,
+    pub source: Source,
+    #[serde(default, deserialize_with = "present")] pub line_mode: Option<String>,
+    #[serde(default, deserialize_with = "present")] pub callback: Option<String>,
+    #[serde(default, deserialize_with = "present")] pub reset: Option<String>,
+}
+string_only!(NativeKind);
+object_only!(NativeControl);
+object_only!(Family, Role, PartAction, Anatomy, Claim, Subscription, PartEdge);
+string_only!(PartOp);
 
 // Flattening through a generic JSON map would lose duplicate-field diagnostics.
 // Both legal record shapes use the same strict, map-only wire decoder.
@@ -456,6 +557,11 @@ macro_rules! component_record {
             pub source: Source, pub props: Vec<Input>, pub fields: Vec<Field>, pub signals: Vec<Binding>,
             #[serde(default, deserialize_with = "present")]
             pub controlled: Option<Vec<Controlled>>,
+            #[serde(default, deserialize_with = "present")] pub connections: Option<Vec<EventConnection>>,
+            #[serde(default, deserialize_with = "present")] pub traits: Option<PortableTraits>,
+            #[serde(default, deserialize_with = "present")] pub anatomy: Option<Anatomy>,
+            #[serde(default, rename = "nativeControl", deserialize_with = "present")] pub native_control: Option<NativeControl>,
+            #[serde(default, deserialize_with = "present")] pub rules: Option<Vec<StyleRule>>,
             pub behaviors: Vec<Behavior>, pub projections: Vec<Named>, pub actions: Vec<Named>,
             pub consumes: Vec<Consume>, pub provides: Vec<Provide>, pub view: View,
             pub tasks: Vec<TaskDef>, pub created: Vec<String>,
@@ -465,23 +571,35 @@ macro_rules! component_record {
     };
 }
 component_record!(Component {});
-component_record!(RootFields { pub version: u32, pub types: Vec<Data>, pub keys: Vec<Key>, pub externs: Vec<Extern>, pub components: Vec<Component>, });
+component_record!(RootFields { #[serde(default)] pub families: Vec<Family>, pub version: u32, pub types: Vec<Data>, pub keys: Vec<Key>, pub externs: Vec<Extern>, pub components: Vec<Component>, });
 
-pub struct Unit { pub version: u32, pub types: Vec<Data>, pub keys: Vec<Key>, pub externs: Vec<Extern>, pub bodies: Vec<Component> }
+pub struct Unit { pub families: Vec<Family>, pub version: u32, pub types: Vec<Data>, pub keys: Vec<Key>, pub externs: Vec<Extern>, pub bodies: Vec<Component> }
 impl<'de> Deserialize<'de> for Unit {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let RootFields { version, types, keys, externs, components, id, name, prototype_name, source, props, fields, signals, controlled, behaviors, projections, actions, consumes, provides, tasks, created, unmounted, observers, view } = <RootFields as Deserialize>::deserialize(d)?;
+        let RootFields { families, version, types, keys, externs, components, id, name, prototype_name, source, props, fields, signals, controlled, behaviors, projections, actions, consumes, provides, tasks, created, unmounted, observers, connections, traits, anatomy, native_control, rules, view } = <RootFields as Deserialize>::deserialize(d)?;
         let mut bodies = Vec::with_capacity(components.len() + 1);
-        bodies.push(Component { id, name, prototype_name, source, props, fields, signals, controlled, behaviors, projections, actions, consumes, provides, tasks, created, unmounted, observers, view });
+        bodies.push(Component { id, name, prototype_name, source, props, fields, signals, controlled, behaviors, projections, actions, consumes, provides, tasks, created, unmounted, observers, connections, traits, anatomy, native_control, rules, view });
         bodies.extend(components);
-        Ok(Self { version, types, keys, externs, bodies })
+        Ok(Self { families, version, types, keys, externs, bodies })
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{Instruction, Statement};
+    use super::{Instruction, Statement, PortableTraits, StyleRule};
     use serde_json::{from_value, json};
+
+    #[test]
+    fn portable_traits_and_rules_require_named_fields() {
+        let site = json!({"file": "controls.proto.ts", "start": 1, "end": 9});
+        let rule = json!({"when": "focused", "style": "ring", "source": site});
+        assert!(from_value::<StyleRule>(rule).is_ok());
+        assert!(from_value::<StyleRule>(json!([site, "focused", "ring"])).is_err());
+        assert!(from_value::<PortableTraits>(json!({"trigger": {"source": site}})).is_ok());
+        for invalid in [json!({"trigger": null}), json!({"unknown": {}}), json!({"accessible": {"source": site, "extra": true}}), json!({"controlLabel": {"source": site, "kind": "target"}})] {
+            assert!(from_value::<PortableTraits>(invalid).is_err());
+        }
+    }
 
     #[test]
     fn segment_steps_and_shared_instructions_keep_strict_wire_shapes() {

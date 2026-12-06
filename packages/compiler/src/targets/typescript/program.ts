@@ -1,10 +1,12 @@
+import { hasSlot } from '../view.ts';
 import ts from 'typescript';
-import { ownerActions } from '../component-ir.ts';
+import { lookupDataType, ownerActions } from '../component-ir.ts';
 import type {
   Behavior,
   Binding,
   Block,
   ComponentBody,
+  ElementView,
   InputBinding,
   LiteralValue,
   Value,
@@ -17,7 +19,7 @@ import type { StructuredBody } from '../../middle/structure.ts';
 import { eventName } from '../../middle/target.ts';
 import { orderedBlocks, successors as edgesOf, visitValue } from '../../middle/walk.ts';
 import { unsupportedHostName } from '../validate.ts';
-import { viewBindings, type ViewBinding } from '../view.ts';
+import { componentViewBindings, type ViewBinding } from '../view.ts';
 import { Names, member, str } from './ast.ts';
 import { inlineExpansion, type Environment } from './behavior.ts';
 import type { TsData } from './data.ts';
@@ -56,7 +58,8 @@ export interface FunctionPlan {
 }
 
 export class TsProgram {
-  readonly ir: ComponentBody;
+  readonly ir: ComponentBody & { readonly view: ElementView };
+  readonly transparentSlot: boolean;
   readonly unit: TsUnit;
   readonly names: Names;
   readonly component: string;
@@ -108,7 +111,23 @@ export class TsProgram {
     this.reentry = reentry;
     this.observation = observation;
     this.unit = unit;
-    this.ir = ir;
+    const slot = ir.view.kind === 'slot';
+    // Root listeners and projections need an owned element. Vue 2 also requires one render root.
+    this.transparentSlot =
+      slot &&
+      unit.host.target !== 'vue2' &&
+      !ir.anatomy &&
+      !ir.rules &&
+      !ir.traits &&
+      !ir.connections &&
+      !ir.unmounted &&
+      !ir.tasks.some((task) => task.lifetime === 'view') &&
+      !ir.projections.length;
+    const view: ElementView =
+      ir.view.kind === 'slot'
+        ? { kind: 'element', tag: 'div', source: ir.view.source, children: [ir.view] }
+        : ir.view;
+    this.ir = { ...ir, view };
     this.names = unit.names;
     const body = unit.bodies.get(ir.id)!;
     this.component = body.component;
@@ -127,7 +146,7 @@ export class TsProgram {
     const taskNames = new Names();
     for (const task of ir.tasks) this.taskKeys.set(task.fn, taskNames.take(task.fn));
     this.props = new Map(ir.props.map((b) => [b.id, b]));
-    this.viewBindings = viewBindings(ir.view);
+    this.viewBindings = componentViewBindings(ir);
     const contextKeys = new Names();
     const snapshotNames = new Names([
       ...ir.props.map((prop) => prop.name),
@@ -157,7 +176,10 @@ export class TsProgram {
     const propNames = new Map<string, string | null>(
       unit.host.reservedProps.map((key) => [propName(key), null])
     );
+    if (unit.host.target === 'react' && hasSlot(ir.view)) propNames.set('children', null);
     if (ir.projections.length) propNames.set('appearance', null);
+    if (ir.traits?.controlLabel) propNames.set(propName('instanceAssociations'), null);
+    if (ir.traits?.trigger) propNames.set(propName('puiTriggerParent'), null);
     const claimProp = (name: string, binding: Binding) => {
       const key = propName(name);
       if (propNames.has(key)) {
@@ -247,7 +269,7 @@ export class TsProgram {
           readsByBlock.set(b.id, originalReads);
         }
         for (const op of b.instructions) {
-          if (op.kind === 'invoke' || op.kind === 'start')
+          if (op.kind === 'invoke' || op.kind === 'start' || op.kind === 'part-effect')
             for (const arg of op.args) visitValue(arg, inspect);
           else if (op.kind !== 'cancel') visitValue(op.value, inspect);
         }
@@ -295,10 +317,18 @@ export class TsProgram {
   }
 
   get hasHandle(): boolean {
-    return this.ir.projections.length + this.ir.actions.length !== 0;
+    return (
+      !!this.ir.nativeControl?.reset ||
+      !!this.ir.traits?.focus?.command ||
+      this.ir.projections.length + this.ir.actions.length !== 0
+    );
   }
   get hasOwner(): boolean {
     return (
+      !!this.ir.nativeControl ||
+      !!this.ir.anatomy ||
+      !!this.ir.traits?.trigger ||
+      !!this.ir.traits?.controlLabel ||
       this.hasHandle ||
       this.dispatchers.size !== 0 ||
       this.taskKeys.size !== 0 ||
@@ -320,7 +350,9 @@ export class TsProgram {
   }
 
   hostInputs(inputs: ts.Expression): ts.Expression {
-    return this.contexts.size ? member(inputs, 'host') : inputs;
+    return this.unit.host.target === 'react' && this.contexts.size
+      ? member(inputs, 'host')
+      : inputs;
   }
 
   binding(id: string): Binding {
@@ -328,6 +360,7 @@ export class TsProgram {
   }
 
   guard(binding: Binding, value: ts.Expression): ts.Expression {
+    if (lookupDataType(this.unit.ir.types, binding.type)?.kind === 'parts') return value;
     return this.data.read(binding.type, value, origin(this.ir.name, binding));
   }
 }

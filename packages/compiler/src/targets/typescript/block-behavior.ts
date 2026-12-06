@@ -28,6 +28,7 @@ import {
   type Environment,
   type LocalBinding,
 } from './behavior.ts';
+import { edgeOf, partEffect } from './anatomy.ts';
 import type { FunctionPlan, TsProgram } from './program.ts';
 
 /** Read the inputs and fields of one behavior invocation. */
@@ -134,6 +135,26 @@ export function emitBehavior(
     value: (expr: Value) => ts.Expression
   ): ts.Statement | undefined {
     switch (op.kind) {
+      case 'part-effect': {
+        const edge = edgeOf(program, op.edge);
+        const params = edge.params.map((t, i) => param(`arg${i}`, program.data.type(t)));
+        const prepare = arrow(
+          params,
+          arrow(
+            [],
+            partEffect(
+              edge,
+              params.map((p) => p.name as ts.Identifier)
+            )
+          )
+        );
+        return f.createExpressionStatement(
+          call(
+            member(environment.signals!, 'afterCommit'),
+            call(f.createParenthesizedExpression(prepare), ...op.args.map(value))
+          )
+        );
+      }
       case 'write': {
         const writable = environment.draft
           ? call(member(environment.draft, 'edit'))

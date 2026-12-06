@@ -3,7 +3,7 @@ import type {
   Binding,
   Block,
   ComponentIR,
-  ElementView,
+  HtmlView,
   Instruction,
   SourceSpan,
   Terminator,
@@ -68,7 +68,7 @@ const read = (
   phase: Behavior['phase'] = 'pure'
 ): Behavior => behavior(id, type, phase, deps, [block('entry', ret(value))]);
 
-function textView(tag: ElementView['tag'], value: string): ElementView {
+function textView(tag: HtmlView['tag'], value: string): HtmlView {
   return { kind: 'element', tag, source, children: [{ kind: 'text', value, source }] };
 }
 

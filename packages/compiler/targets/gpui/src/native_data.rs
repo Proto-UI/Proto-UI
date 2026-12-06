@@ -15,6 +15,11 @@ pub fn declarations(checked: &Checked<'_>, n: &Names) -> Result<Vec<syn::Item>> 
     for (i, data) in checked.unit.types.iter().enumerate() {
         let name = &n.data[i];
         let (at, changed) = match data {
+            Data::Part { .. } | Data::Parts { .. } => continue,
+            Data::TextList { source } => {
+                item(&mut items, quote!(#[allow(non_camel_case_types)] pub type #name = ::std::vec::Vec<::std::string::String>;), source)?;
+                (source, quote!(left != right))
+            }
             Data::Presence { value, source } => {
                 let payload = n.ty(*value);
                 let doc = names::source_doc("presence", source);

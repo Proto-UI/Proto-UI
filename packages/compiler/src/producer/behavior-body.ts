@@ -4,6 +4,7 @@ import type {
   Binding,
   DataRef,
   ExternIR,
+  PartOperation,
   Value,
   ValueType,
 } from '../targets/component-ir.ts';
@@ -16,7 +17,8 @@ import {
   type SwitchDispatch,
   type TagTest,
 } from './behavior-flow.ts';
-import { memberValue, objectMembers } from './component-syntax.ts';
+import type { SourceAnatomy } from './anatomy.ts';
+import { memberValue, objectMembers, memberAccess, sourceName } from './component-syntax.ts';
 import {
   COMPOSITE_VALUE_RULE,
   PERSISTENT_CAPTURE_RULE,
@@ -95,6 +97,7 @@ export interface HelperEnvironment {
   readonly capturedType?: CaptureType;
 }
 export interface BehaviorHost {
+  readonly anatomy?: SourceAnatomy | undefined;
   readonly source: SourceContext;
   readonly resolveRead: ResolveRead;
   readonly resolveExtern: SourceLinks['resolveExtern'];
@@ -207,7 +210,7 @@ export class BehaviorBody {
   }
 
   private owned(node: ts.Expression): OwnedBinding | undefined {
-    node = unparenthesize(node);
+    node = unparenthesize(this.source.captured?.(node) ?? node);
     if (!staticReference(node)) return undefined;
     if (ts.isIdentifier(node)) {
       const local = this.lexical.get(this.source.symbol(node));
@@ -302,12 +305,16 @@ export class BehaviorBody {
         this.bindCapability(parameter);
       } else {
         const name = (parameter.name as ts.Identifier).text;
-        const type = behaviorValueType(
-          this.source,
-          parameter,
-          this.source.checker.getTypeAtLocation(parameter)
-        );
-        const domain = declaredParams?.[reader ? index - 1 : index] ?? type;
+        const declared = declaredParams?.[reader ? index - 1 : index];
+        const type =
+          declared && this.source.data.get(declared)?.kind === 'parts'
+            ? declared
+            : behaviorValueType(
+                this.source,
+                parameter,
+                this.source.checker.getTypeAtLocation(parameter)
+              );
+        const domain = declared ?? type;
         const binding = this.flow.binding(parameter, 'parameter', name, domain);
         this.params.push(binding);
         let operand: Operand =
@@ -613,7 +620,7 @@ export class BehaviorBody {
   }
 
   private operand(input: ts.Expression, expected?: ValueType): Operand {
-    const node = unparenthesize(input);
+    const node = unparenthesize(this.source.captured?.(input) ?? input);
     if (ts.isIdentifier(node)) {
       const symbol = this.source.symbol(node);
       const local = this.local(symbol);
@@ -701,7 +708,13 @@ export class BehaviorBody {
       }
     }
     const member = projection(node);
-    if (member) return this.member(node, this.expression(member.object), member.field);
+    if (member) {
+      const subject = this.expression(member.object);
+      const domain = this.source.data.get(subject.type);
+      if (domain?.kind === 'parts' && member.field === 'length')
+        return this.partOperation(node, 'length', domain.family, domain.role, [subject])!;
+      return this.member(node, subject, member.field);
+    }
     return this.source.missing(
       node,
       'producer/expression',
@@ -908,11 +921,16 @@ export class BehaviorBody {
   private binary(node: ts.BinaryExpression): Operand {
     const operator = node.operatorToken.kind;
     if (isAssignmentOperator(operator)) this.checkWrite(node);
-    if (operator === ts.SyntaxKind.AmpersandAmpersandToken || operator === ts.SyntaxKind.BarBarToken) {
+    if (
+      operator === ts.SyntaxKind.AmpersandAmpersandToken ||
+      operator === ts.SyntaxKind.BarBarToken
+    ) {
       const and = operator === ts.SyntaxKind.AmpersandAmpersandToken;
-      return this.flow.choose(node, this.condition(node.left), taken => taken === and
-        ? this.expression(node.right, 'bool')
-        : { type: 'bool', value: { kind: 'bool', value: taken } });
+      return this.flow.choose(node, this.condition(node.left), (taken) =>
+        taken === and
+          ? this.expression(node.right, 'bool')
+          : { type: 'bool', value: { kind: 'bool', value: taken } }
+      );
     }
     const inequality =
       operator === ts.SyntaxKind.ExclamationEqualsEqualsToken ||
@@ -924,6 +942,7 @@ export class BehaviorBody {
     if (
       !equality &&
       operator !== ts.SyntaxKind.PlusToken &&
+      operator !== ts.SyntaxKind.MinusToken &&
       operator !== ts.SyntaxKind.AsteriskToken
     ) {
       return this.source.missing(
@@ -972,6 +991,21 @@ export class BehaviorBody {
       op = operator === ts.SyntaxKind.PlusToken ? 'add' : 'multiply';
       type = 'number';
     }
+    if (operator === ts.SyntaxKind.MinusToken)
+      return {
+        type: 'number',
+        value: {
+          kind: 'binary',
+          op: 'add',
+          left: this.flow.value(left),
+          right: {
+            kind: 'binary',
+            op: 'multiply',
+            left: numberLiteral(-1),
+            right: this.flow.value(right),
+          },
+        },
+      };
     const value: Value = {
       kind: 'binary',
       op,
@@ -1148,6 +1182,91 @@ export class BehaviorBody {
     });
   }
 
+  private partOperation(
+    node: ts.Expression,
+    op: PartOperation,
+    family: string,
+    role: string,
+    args: Operand[],
+    allowEffect = false
+  ): Operand | undefined {
+    const anatomy = this.host.anatomy!;
+    const spec = anatomy.families.get(family)!.roles.find((entry) => entry.name === role)!;
+    const actual = ts.isCallExpression(node) ? node.arguments : [];
+    let result: ValueType = 'number';
+    let member: string | undefined;
+    if (op === 'partsOf' || op === 'where' || op === 'at')
+      result = this.source.data.part(op === 'at' ? 'part' : 'parts', family, role, node);
+    if (op === 'at') args.push(this.expression(actual[0]!, 'number'));
+    if (op === 'get' || op === 'where' || op === 'indexOfState' || op === 'call') {
+      member = sourceName(this.source, actual[0]!, 'public-part-member');
+      if (op === 'call') {
+        const action = spec.actions.find((entry) => entry.name === member);
+        if (!action || actual.length !== action.params.length + 1)
+          return this.source.invalid(
+            node,
+            'PUI_PART_ACTION',
+            'Call an action declared on this role with its typed arguments.'
+          );
+        for (const [index, type] of action.params.entries()) {
+          const argument = actual[index + 1]!;
+          args.push(this.flow.retain(argument, this.expression(argument, type)));
+        }
+      } else {
+        const state = spec.states.find((entry) => entry.name === member);
+        if (!state)
+          return this.source.invalid(node, 'PUI_PART_STATE', 'Read a state exposed by this role.');
+        if (op === 'get') result = state.type;
+        else args.push(this.flow.retain(actual[1]!, this.expression(actual[1]!, state.type)));
+      }
+    }
+    if (op === 'focusSelf' && actual.length) {
+      const options = objectMembers(this.source, actual[0]!, 'focus-request', [
+        'preventScroll',
+        'reason',
+      ]);
+      const scroll = options.get('preventScroll');
+      const reason = options.get('reason');
+      args.push(
+        scroll
+          ? this.expression(memberValue(this.source, scroll, 'preventScroll'), 'bool')
+          : { type: 'bool', value: { kind: 'bool', value: false } }
+      );
+      args.push(
+        reason
+          ? this.expression(memberValue(this.source, reason, 'reason'), 'text')
+          : { type: 'text', value: { kind: 'text', value: 'programmatic' } }
+      );
+    }
+    const effect = op === 'call' || op === 'focusSelf';
+    if (effect) result = 'unit';
+    const edge = anatomy.edge(
+      node,
+      op,
+      family,
+      role,
+      args.map((arg) => arg.type),
+      result,
+      member
+    );
+    const values = args.map((arg) => this.flow.value(arg));
+    if (!effect) return { type: result, value: { kind: 'part-read', edge, args: values } };
+    if (!allowEffect || this.phase !== 'action')
+      return this.source.invalid(
+        node,
+        'PUI_ILLEGAL_EFFECT',
+        'Request a part action or focus from an action segment.'
+      );
+    this.flow.instruction({
+      kind: 'part-effect',
+      edge,
+      args: values,
+      source: this.source.span(node),
+    });
+    this.facts.ordered = true;
+    return undefined;
+  }
+
   private call(node: ts.CallExpression, allowUnitEffect: boolean): Operand | undefined {
     if (node.flags & ts.NodeFlags.OptionalChain || node.questionDotToken) {
       return this.source.missing(
@@ -1157,6 +1276,47 @@ export class BehaviorBody {
       );
     }
     const callee = unparenthesize(node.expression);
+    const access = memberAccess(callee);
+    if (access && this.host.anatomy) {
+      if (this.source.method(node, 'AnatomyOrder', access.key)) {
+        const order = memberAccess(access.object);
+        const anatomy = order && memberAccess(order.object);
+        if (
+          order?.key !== 'order' ||
+          anatomy?.key !== 'anatomy' ||
+          this.owned(anatomy.object)?.kind !== 'reader' ||
+          !this.actionScope
+        )
+          return this.source.invalid(
+            node,
+            'PUI_ANATOMY_SCOPE',
+            'Use the current action’s anatomy order.'
+          );
+        const { family, role } = this.host.anatomy.role(node.arguments[0]!, node.arguments[1]);
+        return this.partOperation(node, access.key as PartOperation, family, role, []);
+      }
+      if (
+        this.source.method(node, 'PartView', access.key) ||
+        this.source.method(node, 'OrderedParts', access.key)
+      ) {
+        const receiver = this.flow.retain(access.object, this.expression(access.object));
+        const domain = this.source.data.get(receiver.type);
+        if (domain?.kind !== 'part' && domain?.kind !== 'parts')
+          return this.source.invalid(
+            node,
+            'PUI_ANATOMY_SCOPE',
+            'Use a part from this action’s family.'
+          );
+        return this.partOperation(
+          node,
+          access.key as PartOperation,
+          domain.family,
+          domain.role,
+          [receiver],
+          allowUnitEffect
+        );
+      }
+    }
     const member =
       ts.isPropertyAccessExpression(callee) ||
       (ts.isElementAccessExpression(callee) && ts.isStringLiteralLike(callee.argumentExpression));
@@ -1164,7 +1324,11 @@ export class BehaviorBody {
       const key = ts.isPropertyAccessExpression(callee)
         ? callee.name.text
         : (callee.argumentExpression as ts.StringLiteralLike).text;
-      if (key === 'get' && (this.source.method(node, 'ReadContext', key) || this.source.method(node, 'InputReadContext', key))) {
+      if (
+        key === 'get' &&
+        (this.source.method(node, 'ReadContext', key) ||
+          this.source.method(node, 'InputReadContext', key))
+      ) {
         requireArity(this.source, node, 1);
         const argument = unparenthesize(node.arguments[0]!);
         const ref = this.owned(argument);
@@ -1181,12 +1345,13 @@ export class BehaviorBody {
             'A capability read needs a resolved readable handle belonging to this instance.'
           );
         }
-        requireDomain(
-          this.source,
-          node,
-          ref.binding.type,
-          behaviorValueType(this.source, node, this.source.checker.getTypeAtLocation(node))
-        );
+        const inferred = this.source.checker.getTypeAtLocation(node);
+        const textKeys = inferred.isUnion() ? inferred.types : [inferred];
+        const domain =
+          ref.binding.type === 'text' && textKeys.every((type) => type.isStringLiteral())
+            ? 'text'
+            : behaviorValueType(this.source, node, inferred);
+        requireDomain(this.source, node, ref.binding.type, domain);
         return referenceValue(ref, this.facts);
       }
       const set = key === 'set';
@@ -1258,12 +1423,31 @@ export class BehaviorBody {
         this.facts.ordered = true;
         return undefined;
       }
+      if (
+        key === 'now' &&
+        (this.source.method(node, 'ActionContext', 'now') ||
+          this.source.method(node, 'TaskContext', 'now'))
+      ) {
+        requireArity(this.source, node, 0);
+        if (!this.actionScope)
+          return this.source.invalid(
+            node,
+            'PUI_CLOCK_PHASE',
+            'Read the clock in an action or task.'
+          );
+        this.facts.ordered = true;
+        return this.flow.retain(node, {
+          type: 'number',
+          value: { kind: 'clock-now', source: this.source.span(node) },
+        });
+      }
       return this.source.missing(
         node,
         'producer/capability-operation',
         'This resolved capability operation needs additional phase and receiver support.'
       );
     }
+    this.host.resolveRead(callee);
     if (!staticCallee(this.source, callee)) {
       return this.source.missing(
         callee,

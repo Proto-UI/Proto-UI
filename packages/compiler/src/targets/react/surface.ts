@@ -1,4 +1,7 @@
+import { hasSlot } from '../view.ts';
+import { focusSignature, traitProps } from '../typescript/traits.ts';
 import ts from 'typescript';
+import { anatomyInputs, claims, participantType } from '../typescript/anatomy.ts';
 import type { Binding, InputBinding } from '../component-ir.ts';
 import {
   atSource,
@@ -22,6 +25,7 @@ import type { TsProgram } from '../typescript/program.ts';
 import {
   fixedCheck,
   hasInputs,
+  hostPropType,
   publicParameters,
   readAppearanceInput,
   readHostInput,
@@ -48,14 +52,12 @@ export function publicSurface(program: TsProgram): ts.Statement[] {
   const props = ir.props.map((p) => {
     const payload = program.data.presence(p.type);
     return atSource(
-      signature(
-        p.name,
-        program.data.type(payload ?? p.type),
-        payload !== undefined || p.default !== undefined
-      ),
+      signature(p.name, hostPropType(program, p), payload !== undefined || p.default !== undefined),
       p.source
     );
   });
+  if (hasSlot(ir.view)) props.push(signature('children', program.useType('ReactNode'), true));
+  for (const [name, type] of traitProps(program)) props.push(signature(name, type, true));
   for (const signal of ir.signals) {
     const callback = f.createFunctionTypeNode(
       undefined,
@@ -110,13 +112,10 @@ export function publicSurface(program: TsProgram): ts.Statement[] {
       return atSource(signature(name, actionType), behavior.binding.source);
     });
     statements.push(
-      f.createInterfaceDeclaration(
-        undefined,
-        program.handleType,
-        undefined,
-        extendsProjection,
-        actions
-      )
+      f.createInterfaceDeclaration(undefined, program.handleType, undefined, extendsProjection, [
+        ...actions,
+        ...focusSignature(program),
+      ])
     );
   }
   return statements;
@@ -133,6 +132,9 @@ export function inputReader(program: TsProgram): ts.Statement[] {
   let hostType: ts.TypeNode = f.createKeywordTypeNode(ts.SyntaxKind.UndefinedKeyword);
   if (hasInputs(program)) {
     const items = program.ir.props.map((p) => property(p.name, readProp(program, p, id('$props'))));
+    items.push(...anatomyInputs(program));
+    for (const [name] of traitProps(program))
+      items.push(property(name, member(id('$props'), name)));
     for (const signal of program.ir.signals) {
       const name = program.callbacks.get(signal.id)!;
       const listener = member(id('$props'), name);
@@ -148,14 +150,22 @@ export function inputReader(program: TsProgram): ts.Statement[] {
     if (program.fixed.length && program.ir.projections.length)
       items.push(property('appearance', appearanceInput(program)));
     statements.push(
-      declaration(program.readInputs, [param('$props', typeRef(program.propsType))], undefined, [
-        f.createReturnStatement(object(items)),
-      ])
+      declaration(
+        program.readInputs,
+        [
+          param('$props', typeRef(program.propsType)),
+          ...claims(program).map((c) =>
+            param(`$${c.slot}`, participantType(program, c.table, c.role))
+          ),
+        ],
+        undefined,
+        [f.createReturnStatement(object(items))]
+      )
     );
     hostType = typeRef('ReturnType', f.createTypeQueryNode(id(program.readInputs)));
   }
   if (
-    program.dispatchers.size ||
+    program.hasOwner ||
     program.taskKeys.size ||
     program.observation.inputDependencies.length ||
     (program.fixed.length && !program.contexts.size)

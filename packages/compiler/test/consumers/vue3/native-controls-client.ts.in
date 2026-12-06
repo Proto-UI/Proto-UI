@@ -1,0 +1,48 @@
+import { createApp, h, nextTick, shallowRef } from 'vue';
+import {
+  Single,
+  Multi,
+  Picture,
+  Picker,
+  Countdown,
+  type SingleHandle,
+  type PickerHandle,
+  type CountdownHandle,
+} from './Controls';
+import {
+  app,
+  initial,
+  editor,
+  image,
+  file,
+  edited,
+  status,
+  selected,
+  elapsed,
+  mounted,
+} from './native-controls';
+const p = shallowRef(initial),
+  text = shallowRef<SingleHandle>(),
+  picker = shallowRef<PickerHandle>(),
+  timer = shallowRef<CountdownHandle>();
+const root = createApp({
+  setup: () => () => [
+    h(Single, { ...editor(p.value), ref: text, onEdited: edited }),
+    h(Multi, { ...editor(p.value), onEdited: edited }),
+    h(Picture, { ...image(p.value), onStatus: status }),
+    h(Picker, { ...file(p.value), ref: picker, onSelected: selected }),
+    h(Countdown, { ref: timer, onElapsed: elapsed }),
+  ],
+});
+root.mount(app);
+mounted(
+  () => text.value!.focusSelf(),
+  (s) => text.value!.rename(s),
+  () => picker.value!.resetSelection(),
+  () => timer.value!,
+  (inputs) => {
+    p.value = inputs;
+    return nextTick();
+  },
+  () => root.unmount()
+);

@@ -13,6 +13,7 @@ import { ComponentIRDiagnostic, reject, requireType } from './diagnostic.ts';
 import { findCycle, type References } from './graph.ts';
 import {
   checkBinding,
+  checkStoredType,
   id,
   list,
   location,
@@ -30,6 +31,7 @@ export interface BehaviorFacts extends Uses {
 }
 
 const instructionFields = {
+  'part-effect': ['kind', 'edge', 'args', 'source'],
   let: ['kind', 'source', 'binding', 'value'],
   write: ['kind', 'source', 'target', 'value'],
   emit: ['kind', 'source', 'target', 'value'],
@@ -59,7 +61,9 @@ export function checkSignature(fn: Behavior, parent: SourceSpan, types: readonly
   list(fn.params, 'behavior parameters', source);
   for (const param of fn.params) {
     checkBinding(param, source, types);
+    if (fn.phase === 'task') checkStoredType(param.type, types, param.source);
   }
+  if (fn.phase === 'task') checkStoredType(binding.type, types, source);
   list(fn.dependencies, 'behavior dependencies', source);
   list(fn.blocks, 'behavior blocks', source);
   id(fn.entry, 'behavior entry block', source);
@@ -96,7 +100,7 @@ function checkBlock(
           );
         }
         requireType(
-          values.typeOf(instruction.value, at),
+          values.typeOf(instruction.value, at, true),
           binding.type,
           `Initializer of local ${JSON.stringify(binding.id)}`,
           at,
@@ -105,6 +109,9 @@ function checkBlock(
         locals.set(binding.id, binding);
         break;
       }
+      case 'part-effect':
+        values.partEdge(instruction.edge, instruction.args, true, at);
+        break;
       case 'write':
       case 'emit': {
         let target: Binding;
@@ -164,7 +171,12 @@ function checkBlock(
       case 'cancel': {
         const task = resolve(declarations.tasks, instruction.task, 'Owned task', at, owner);
         if (fn.phase !== 'action' && fn.phase !== 'task') {
-          reject('illegal-effect', at, `${fn.phase} behavior ${JSON.stringify(owner)} cannot ${instruction.kind} a task. Stage the command from an action or task segment.`, [owner, instruction.task]);
+          reject(
+            'illegal-effect',
+            at,
+            `${fn.phase} behavior ${JSON.stringify(owner)} cannot ${instruction.kind} a task. Stage the command from an action or task segment.`,
+            [owner, instruction.task]
+          );
         }
         if (instruction.kind === 'start') {
           values.argumentsOf(instruction.args, task.params, 'Start of task', instruction.task, at);
@@ -228,19 +240,42 @@ function checkBlock(
         shape(arm, 'match arm', at, ['tag', 'to'], [], blockBindings);
         text(arm.tag, 'match arm tag', at, blockBindings);
         const item = cases.get(arm.tag);
-        if (!item) reject('type-mismatch', at, `The matched type has no tag ${JSON.stringify(arm.tag)}.`, blockBindings);
-        if (covered.has(arm.tag)) reject('duplicate-name', at, `Match repeats tag ${JSON.stringify(arm.tag)}.`, blockBindings);
+        if (!item)
+          reject(
+            'type-mismatch',
+            at,
+            `The matched type has no tag ${JSON.stringify(arm.tag)}.`,
+            blockBindings
+          );
+        if (covered.has(arm.tag))
+          reject(
+            'duplicate-name',
+            at,
+            `Match repeats tag ${JSON.stringify(arm.tag)}.`,
+            blockBindings
+          );
         covered.add(arm.tag);
         edge(arm.to, item.payload);
       }
       if (covered.size !== cases.size) {
-        const missing = [...cases.keys()].filter(tag => !covered.has(tag));
-        reject('ir-shape', at, `Match must cover each declared tag. Missing ${missing.map(tag => JSON.stringify(tag)).join(', ')}.`, blockBindings);
+        const missing = [...cases.keys()].filter((tag) => !covered.has(tag));
+        reject(
+          'ir-shape',
+          at,
+          `Match must cover each declared tag. Missing ${missing.map((tag) => JSON.stringify(tag)).join(', ')}.`,
+          blockBindings
+        );
       }
       break;
     }
     case 'await': {
-      if (fn.phase !== 'task') reject('illegal-effect', at, `A ${fn.phase} behavior cannot await an external operation. Await it in an owned task.`, blockBindings);
+      if (fn.phase !== 'task')
+        reject(
+          'illegal-effect',
+          at,
+          `A ${fn.phase} behavior cannot await an external operation. Await it in an owned task.`,
+          blockBindings
+        );
       const operation = resolve(declarations.externs, end.extern, 'Awaited extern', at, owner);
       values.argumentsOf(end.args, operation.params, 'Await of', end.extern, at);
       edge(end.resume, operation.binding.type);

@@ -5,11 +5,11 @@ status: draft
 since: 0.4.0
 lifecycleRationale:
   zh-CN: >-
-    本合同为已接受的编译器语义选择明确的作者 API，并保留 definePrototype/setup/def 结构。该 0.4 surface 的导出、Adapter 执行与 compiler 降低尚未实现，样例是完整设计输入而非可执行支持证据，因此保留 draft。
+    本合同保留 definePrototype/setup/def 结构。私有编译器已在五条 Web 路径验证部分作者声明，包括原生控件与计时任务。公开的 0.4 作者入口及其与 Adapter 的共同执行仍在迁移范围内，因此保留 draft。
 
 
   en: >-
-    This contract chooses explicit authoring APIs for the accepted compiler semantics while preserving the definePrototype/setup/def structure. The 0.4 exports, Adapter execution and compiler lowering remain unimplemented; examples are complete design inputs rather than executable support evidence, so the entity remains draft.
+    The private compiler verifies a subset of the definePrototype/setup/def surface on five Web execution paths, including native controls and owned timers. The public 0.4 authoring export and shared execution with the Adapter still require migration, so the contract remains draft.
 
 
 summary: Map explicit declarations, instance initialization, pure reads, actions, Context and owned tasks onto the accepted foundation without changing its semantics.
@@ -58,6 +58,31 @@ criteria:
       The function returned by setup is a pure view declaration. Its renderer.get(handle) reads typed reactive values, renderer.el creates declared portable elements, and renderer.child(prototype, { key, props }) declares a typed child invocation with stable logical key identity. The compiler lowers these declarations and dynamic regions into ordinary host component structure, not a shipped template interpreter. Props passed to a child follow that child's schema. Pure tw token expressions may be selected through legal helpers and passed to style; their resolved semantics and applicable style contracts govern admissibility, not a blanket static-literal-only lint rule. View computation cannot start tasks or modify state. A view description is not a real host view-commit acknowledgement.
 
 
+  - id: C-COMPILER-AUTHORING-0001-FEEDBACK
+    text: >-
+      renderer.slot() inserts caller-owned default content at one position in the view. It takes no arguments and preserves live content across updates. renderer.svg.root creates an SVG viewport. Its g, path, circle, rect, line, polyline, ellipse and polygon descendants carry typed geometry and presentation attributes computed in the pure view. Only root and g contain geometry. A module-level prototype or hook factory specializes its declarations at each call with immutable scalar, record, list or shape-builder arguments. A constant result record can expose both declarations. A fixed builder reaches only its own geometry. A registry indexed by a finite text domain dispatches to the selected builder on every relevant input change. An enum prop declares its text options and any default in its schema. Unproved keys and nonconstant factory arguments produce source-bound diagnostics.
+
+
+  - id: C-COMPILER-AUTHORING-0001-TRAITS
+    text: >-
+      defineAsHook({ name, setup(def) }) declares a reusable setup. Calling the same resolved declaration through aliases or other hooks installs its fields, actions and rules once in the calling component. Each component instance owns its contributions. asFocusable() returns readonly focused and focusVisible facts, a configure({ disabled }) method and a focusSelf command that def.expose.method can publish. asAccessible() declares a role, a text or content name, pressed and disabled states, and an activate action. Directly nested asTrigger() members share the innermost interaction surface and keep their own action entries. A second direct Trigger child has a source-bound diagnostic. asControlLabel().label({ naming, activation }) and .target(action) opt into InstanceAssociations.controlLabel at the host boundary. A current pair contributes its Label as a naming source and may request the target action. def.rule({ when, style }) contributes tw tokens while its pure predicate holds. The root merges its base style and all currently active contributions in declaration order.
+
+
+  - id: C-COMPILER-AUTHORING-0001-ANATOMY
+    text: >-
+      createAnatomyFamily(debugName, { roles }) allocates a distinct family with a root role. Each role declares readable states, unit-returning actions with typed arguments, and an optional focusSelf capability. The scalar spellings are boolean, number and string. def.anatomy.claim(family, { role }) binds one role per family per instance. The component must expose each declared member with its signature. run.anatomy.order.partsOf(family, role) returns the ordered mounted parts in the nearest logical root, and indexOfSelf(family) gives the caller’s index within its own role. The projection supports length, at(index), where(state, value), and indexOfState(state, value). A part reads its declared state with get(name) and delivers call(name, ...args) or focusSelf(options) to the target after a successful segment commit. A setup-only subscribeParts(family, role, callback) receives the changed projection and returns a setup-only cancellation function. Registration and business-state changes alone do not notify. An author can combine these operations with a numeric element tabIndex to select, focus, wrap, clamp, or reconcile a control.
+
+
+  - id: C-COMPILER-AUTHORING-0001-NATIVE-CONTROLS
+    text: >-
+      A component pairs one def.native declaration with its renderer.nativeControl() root. textControl selects single or multiline editing. A present value controls the editor. defaultValue seeds an uncontrolled editor at attachment and supplies its native form reset value. Updates preserve edits until reset. The host applies disabled, readOnly, placeholder, maxLength and name and shares the editor with asFocusable(). input, change, compositionStart, compositionUpdate, compositionEnd and selectionChange deliver immutable text facts. The selection Option carries ordered UTF-16 offsets and direction for the observed value. Missing or unreadable selection gives none. Controlled updates preserve the bounded selection and scrolling and defer value writes during composition. imageView consumes an opaque src, decorative, alt and fit. Informative sources require nonempty alternative text. Decorative sources require empty text. Invalid combinations stay idle. Replacement and detach retire the previous request. Only the current request may transition from loading to loaded or error. filePicker consumes accept, multiple and disabled. Its selection action receives a snapshot of count, readonly names and totalBytes. The reset handle can be exposed as a method and clears the current picker. File objects and native events remain host-owned.
+
+
+  - id: C-COMPILER-AUTHORING-0001-OWNED-DELAY
+    text: >-
+      run.now() and task.now() sample the same monotonic millisecond clock once at their evaluation point. Awaiting the bound delay command in def.task admits a cancellable wait after successful commit. A finite nonnegative duration yields an ok completion timestamp. An invalid duration yields err with the literal error invalid-duration. An owner can pause by saving its deadline minus the current time and cancelling the invocation, then resume by starting a fresh wait for the saved duration. The task group withdraws pending work when its mounted view ends. Cancellation, supersession and owner termination keep their scheduler outcomes across late host completion.
+
+
   - id: C-COMPILER-AUTHORING-0001-CONTEXT
     text: >-
       createContextKey<T>(debugName) creates a nominal typed Context identity. Module scope is a convenient shared-key example, not the only legal lifetime. def.context.provide(key, read => value) declares a pure reactive provider projection, while def.context.consume(key) returns the readonly handle for a required nearest logical provider; an absent required provider produces an explicit typed initialization failure. Fresh action or resumed-task reads resolve the current provider, including identity replacement and logical moves. Equal labels or equal values do not preserve a retired provider subscription. Ordinary Context value changes do not themselves start or cancel tasks. An author must declare a separate effect/action trigger when a Context change should request work; neither renderer nor derive recomputation supplies that trigger.
@@ -80,7 +105,29 @@ criteria:
 
 dependsOn:
   decisions: [D-COMPILER-FOUNDATION-0001]
-  contracts: [C-COMPILER-FOUNDATION-0001, C-COMPILER-LINT-0001]
+  contracts:
+    [
+      C-COMPILER-FOUNDATION-0001,
+      C-COMPILER-LINT-0001,
+      C-AS-HOOK-0001,
+      C-ANATOMY-0002,
+      C-ANATOMY-0004,
+      C-ANATOMY-0005,
+      C-ANATOMY-0008,
+      C-ANATOMY-0009,
+      C-ANATOMY-ORDER-0001,
+      C-ANATOMY-ORDER-0002,
+      C-ANATOMY-ORDER-0003,
+      C-TEMPLATE-0005,
+      C-AS-FOCUSABLE-0001,
+      C-A11Y-0001,
+      C-AS-TRIGGER-0001,
+      C-CONTROL-LABEL-0001,
+      C-TEXT-CONTROL-0001,
+      C-TEXT-CONTROL-SELECTION-0001,
+      C-IMAGE-VIEW-0001,
+      C-RULE-INTENT-FEEDBACK-STYLE-0001,
+    ]
 references:
   tests: [T-COMPILER-AUTHORING-0001, T-COMPILER-FOUNDATION-0001]
 sources:
@@ -101,4 +148,16 @@ revisions:
   - version: 0.4.0
     change: revised
     summary: Define commit observers, view-epoch cleanup actions and the local state binding for dynamic controlled inputs.
+  - version: 0.4.0
+    change: revised
+    summary: Specify caller-owned hook composition, portable focus, accessibility, trigger and control-label declarations, and ordered style rules.
+  - version: 0.4.0
+    change: revised
+    summary: Specify anonymous default content, pure vector geometry, and module factory specialization for fixed and finite families.
+  - version: 0.4.0
+    change: revised
+    summary: Define role contracts, ordered queries, structural subscriptions and scoped public part commands.
+  - version: 0.4.0
+    change: revised
+    summary: Define native editing, image requests, file selection snapshots, monotonic clock reads and owned delay.
 tags: [compiler, authoring, language, migration, controlled, context, async]

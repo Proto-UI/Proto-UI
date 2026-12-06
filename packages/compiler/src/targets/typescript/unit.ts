@@ -1,5 +1,6 @@
 import ts from 'typescript';
 import type {
+  AnatomyFamilyIR,
   ComponentBody,
   ComponentIR,
   ContextKeyIR,
@@ -26,6 +27,7 @@ import {
   str,
   typeRef,
 } from './ast.ts';
+import { familyDeclarations } from './anatomy.ts';
 import { TsData } from './data.ts';
 
 /** What a TypeScript host brings to a module: what its printer may import, the
@@ -48,6 +50,7 @@ export interface TsHost {
 }
 
 interface BodyNames {
+  trigger: boolean;
   component: string;
   propsType: string;
   projectionType: string;
@@ -61,6 +64,16 @@ export class TsUnit {
   readonly host: TsHost;
   readonly names: Names;
   readonly bodies = new Map<string, BodyNames>();
+  readonly families = new Map<
+    string,
+    {
+      family: AnatomyFamilyIR;
+      table: string;
+      channel: string;
+      slot: `part_${string}`;
+      injected: string;
+    }
+  >();
   readonly keys = new Map<string, { key: ContextKeyIR; name: string; identity: string }>();
   readonly data: TsData;
   readonly externs = new Map<
@@ -100,6 +113,7 @@ export class TsUnit {
       'Error',
       'Object',
       'Number',
+      'globalThis',
       'Promise',
       'PromiseLike',
       'ReturnType',
@@ -135,9 +149,15 @@ export class TsUnit {
       claim(publicNames.component, body.id, body.source);
       claim(publicNames.propsType, body.id, body.source);
       if (body.projections.length) claim(publicNames.projectionType, body.id, body.source);
-      if (body.projections.length || body.actions.length)
+      if (
+        body.projections.length ||
+        body.actions.length ||
+        body.nativeControl?.reset ||
+        body.traits?.focus?.command
+      )
         claim(publicNames.handleType, body.id, body.source);
       this.bodies.set(body.id, {
+        trigger: !!body.traits?.trigger,
         component: this.names.take(publicNames.component),
         propsType: this.names.take(publicNames.propsType),
         projectionType: this.names.take(publicNames.projectionType),
@@ -155,7 +175,10 @@ export class TsUnit {
       this.keys.set(key.binding.id, { key, name, identity: this.names.take(`${name}Identity`) });
     }
     for (const { extern, source, callPath } of reached) {
-      const binding = requireExternBinding(extern, host.target, bindings, source, callPath);
+      const binding =
+        extern.intrinsic === 'delay'
+          ? { module: '@proto.ui/compiler/support/owned-tasks', export: 'ownedDelay' }
+          : requireExternBinding(extern, host.target, bindings, source, callPath);
       if (
         typeof binding.export !== 'string' ||
         !identifierText(binding.export) ||
@@ -181,6 +204,22 @@ export class TsUnit {
         localResult: this.names.take(result),
         module: binding.module,
         exportName: binding.export,
+      });
+    }
+    for (const family of ir.families ?? []) {
+      const table = this.names.take(`${family.debugName}Roles`);
+      let slot: `part_${string}`;
+      do {
+        slot = `part_${this.names.take(table)}`;
+      } while (
+        [ir, ...ir.components].some((body) => body.props.some((prop) => prop.name === slot))
+      );
+      this.families.set(family.id, {
+        family,
+        table,
+        channel: this.names.take(`${table}Context`),
+        slot,
+        injected: this.names.take(`${table}Parent`),
       });
     }
     this.data = new TsData(this);
@@ -329,8 +368,16 @@ export class TsUnit {
     // A constant, an extern result and a data type can each add an import, so imports are read last.
     const constants = this.constants();
     const externs = this.externResults();
+    const families = familyDeclarations(this);
     const data = this.data.declarations();
-    const statements = [...this.imports(), ...data, ...externs, ...constants, ...declarations];
+    const statements = [
+      ...this.imports(),
+      ...data,
+      ...families,
+      ...externs,
+      ...constants,
+      ...declarations,
+    ];
     const source = f.createSourceFile(
       statements,
       f.createToken(ts.SyntaxKind.EndOfFileToken),
