@@ -1,0 +1,647 @@
+import {
+  getElementAssociations,
+  getElementProps,
+  setElementAssociations,
+  setElementProps,
+} from '@proto.ui/adapter-web-component';
+import type { InstanceAssociations } from '@proto.ui/core';
+import type { createDemoAssociationScope } from '../demo-associations';
+import { createDynamicCommitQueue } from '../demo-dynamic-commit-queue';
+import { createDemoPublicInstances } from '../demo-public-instances';
+import { ownedDemoRefs } from '../demo-ref-observer';
+import type {
+  DemoChild,
+  DemoPublicInstance,
+  DemoRenderOptions,
+  DemoRenderResult,
+  DemoRuntimeApi,
+} from '../demo-types';
+import { getPrototype } from '../registry';
+import type { HostMountLease } from '../runtimes/host-mount';
+import { ensurePreviewWcRegistered } from '../wc-registry';
+import {
+  EMPTY_DEMO_RENDER,
+  abandonLease,
+  associationKeys,
+  isDemoCallbackProp,
+  ownsLease,
+  prepareDemoContext,
+  resolvePath,
+  revokeFailedDemoRender,
+  runCleanupSteps,
+  sameAuthoredChildData,
+  sameNonObjectSnapshot,
+  type DemoInstance,
+} from './shared';
+
+const wcSurfaceProps = new WeakMap<HTMLElement, Record<string, unknown>>();
+const wcRawProps = new WeakMap<HTMLElement, Record<string, unknown>>();
+
+export function renderDemoNodeWc(
+  node: DemoChild,
+  parent: HTMLElement,
+  instances: HTMLElement[],
+  associations: ReturnType<typeof createDemoAssociationScope>,
+  owner: string,
+  isCurrent: () => boolean
+) {
+  if (!isCurrent()) return;
+  if (typeof node === 'string') {
+    parent.appendChild(document.createTextNode(node));
+    return;
+  }
+  if (node.kind === 'text') {
+    parent.appendChild(document.createTextNode(node.text));
+    return;
+  }
+  if (node.kind === 'box') {
+    const el = document.createElement(node.tag ?? 'div');
+    for (const [name, value] of Object.entries(node.attrs ?? {})) {
+      el.setAttribute(name, value);
+    }
+    if (node.className) el.className = node.className;
+    if (node.ref) el.setAttribute('data-demo-ref', node.ref);
+    // An initially open portal can leave the preview during connection. Mark
+    // authored native refs before that move, just like prototype instances.
+    el.setAttribute('data-demo-owner', owner);
+    parent.appendChild(el);
+    const kids = node.children ?? [];
+    for (const child of kids)
+      renderDemoNodeWc(child, el, instances, associations, owner, isCurrent);
+    return;
+  }
+
+  const proto = getPrototype(node.prototypeId);
+  const wcName = ensurePreviewWcRegistered(node.prototypeId, proto);
+
+  const el = document.createElement(wcName);
+  instances.push(el);
+  if (node.ref) el.setAttribute('data-demo-ref', node.ref);
+  el.setAttribute('data-demo-owner', owner);
+  const surfaceProps = {
+    surfaceClassName: node.className,
+    surfaceStyle: node.surfaceStyle,
+  };
+  wcSurfaceProps.set(el, surfaceProps);
+  wcRawProps.set(el, { ...(node.props ?? {}) });
+  setElementAssociations(el, associations.resolve(node.associations) ?? {});
+  setElementProps(el, {
+    ...(node.props ?? {}),
+    ...surfaceProps,
+  });
+
+  // Materialize authored children before connecting the custom element so the
+  // Web Component adapter can project slots or reject contentless children.
+  const kids = node.children ?? [];
+  for (const child of kids) renderDemoNodeWc(child, el, instances, associations, owner, isCurrent);
+  if (isCurrent()) parent.appendChild(el);
+}
+
+/** Website onX convention over the WC Adapter's outward CustomEvent carrier. */
+export function createWcDemoCallbacks(isCurrent: () => boolean) {
+  type Binding = { callback: (payload: unknown) => void; listener: EventListener };
+  const bindings = new Map<HTMLElement, Map<string, Binding>>();
+  let live = true;
+
+  return {
+    patch(el: HTMLElement, next: Record<string, unknown>) {
+      if (!live || !isCurrent()) return;
+      for (const [prop, value] of Object.entries(next)) {
+        if (!live || !isCurrent()) return;
+        if (!isDemoCallbackProp(prop)) continue;
+        // Match the existing React/Vue callback convention: only the first
+        // character after `on` is lowercased; the rest of the key is exact.
+        const key = prop[2]!.toLowerCase() + prop.slice(3);
+        const owned = bindings.get(el) ?? new Map<string, Binding>();
+        const existing = owned.get(key);
+        if (typeof value !== 'function') {
+          if (existing) {
+            owned.delete(key);
+            el.removeEventListener(key, existing.listener);
+          }
+          if (owned.size === 0) bindings.delete(el);
+          continue;
+        }
+        const callback = value as Binding['callback'];
+        if (existing) {
+          existing.callback = callback;
+          continue;
+        }
+        const binding: Binding = {
+          callback,
+          listener(event) {
+            if (!live || !isCurrent() || !el.isConnected) return;
+            // A native click and an outward click may share a name. The brand
+            // works across realms without relying on window.CustomEvent.
+            const CustomEventCtor = el.ownerDocument.defaultView?.CustomEvent;
+            if (!CustomEventCtor) return;
+            if (
+              !(event instanceof CustomEventCtor) &&
+              Object.prototype.toString.call(event) !== '[object CustomEvent]'
+            )
+              return;
+            // The native detail getter performs the WebIDL brand check across
+            // realms. A forged toStringTag alone must not identify a signal.
+            const readDetail = Object.getOwnPropertyDescriptor(
+              CustomEventCtor.prototype,
+              'detail'
+            )?.get;
+            if (!readDetail) return;
+            let payload: unknown;
+            try {
+              payload = readDetail.call(event);
+            } catch {
+              return;
+            }
+            // `target` alone can be retargeted across a shadow boundary. Only
+            // the persistent owner itself emits this instance's outward signal.
+            if (event.composedPath()[0] !== el) return;
+            if (!live || !isCurrent()) return;
+            const current = binding.callback;
+            current(payload);
+          },
+        };
+        owned.set(key, binding);
+        bindings.set(el, owned);
+        el.addEventListener(key, binding.listener);
+        if (!live || !isCurrent()) {
+          el.removeEventListener(key, binding.listener);
+          return;
+        }
+      }
+    },
+    release(element: HTMLElement) {
+      const owned = bindings.get(element);
+      if (!owned) return;
+      bindings.delete(element);
+      runCleanupSteps(
+        [...owned].map(
+          ([key, binding]) =>
+            () =>
+              element.removeEventListener(key, binding.listener)
+        )
+      );
+    },
+    dispose() {
+      if (!live) return;
+      live = false;
+      const steps: Array<() => void> = [];
+      for (const [el, owned] of bindings)
+        for (const [key, binding] of owned)
+          steps.push(() => el.removeEventListener(key, binding.listener));
+      bindings.clear();
+      runCleanupSteps(steps);
+    },
+  };
+}
+
+export async function renderDemoWc(
+  opt: DemoRenderOptions,
+  lease: HostMountLease
+): Promise<DemoRenderResult> {
+  const { host, demo } = opt;
+  const { associations, dynamic, owner } = prepareDemoContext(demo);
+  let publicInstances: ReturnType<typeof createDemoPublicInstances> | undefined;
+  let dynamicQueue: ReturnType<typeof createDynamicCommitQueue> | undefined;
+  let dynamicCleanup = () => dynamic.dispose();
+  let refs: Record<string, HTMLElement> = Object.create(null);
+  const instances: HTMLElement[] = [];
+  const callbacks = createWcDemoCallbacks(() => ownsLease(opt, lease));
+  let cleanup: ReturnType<NonNullable<typeof demo.setup>>;
+
+  // Own resources before connecting instances or calling setup: either can
+  // fail or reenter the host, including after moving a portal out of its tree.
+  if (
+    !lease.commit(() => {
+      const currentCleanup = cleanup;
+      cleanup = undefined;
+      const cleanupSteps: Array<() => void> = [
+        () => publicInstances?.retire(),
+        () => dynamicCleanup(),
+        () => callbacks.dispose(),
+        () => {
+          if (typeof currentCleanup === 'function') currentCleanup();
+        },
+      ];
+      // A globally mounted overlay is no longer a physical descendant of the
+      // preview host. Remove every rendered instance explicitly so portaled
+      // parts disconnect and dispose together with their logical demo tree.
+      for (let index = instances.length - 1; index >= 0; index -= 1) {
+        const instance = instances[index];
+        if (instance) cleanupSteps.push(() => instance.remove());
+      }
+      cleanupSteps.push(() => associations.dispose());
+      cleanupSteps.push(() => {
+        for (const ref of Object.keys(refs)) delete refs[ref];
+      });
+      runCleanupSteps(cleanupSteps);
+    })
+  )
+    return EMPTY_DEMO_RENDER;
+
+  renderDemoNodeWc(demo.root, host, instances, associations, owner, () => ownsLease(opt, lease));
+  if (!ownsLease(opt, lease)) return abandonLease(lease);
+  refs = ownedDemoRefs(host, owner);
+  const api: DemoRuntimeApi = {
+    subscribePublicInstances(refs, listener) {
+      return publicInstances!.subscribe(refs, listener);
+    },
+    setChildren: (ref, children) => dynamicQueue!.setChildren(ref, children),
+    setSurfaceStyle(ref, next) {
+      if (!ownsLease(opt, lease)) return;
+      const el = refs[ref];
+      const surface = el && wcSurfaceProps.get(el);
+      if (!surface) return;
+      surface.surfaceStyle = next;
+      api.setProps(ref, {});
+    },
+    call(ref, path, ...args) {
+      if (!ownsLease(opt, lease)) return;
+      const el = refs[ref] as DemoInstance & HTMLElement;
+      if (!el) return;
+      const exposes = el.getExposes?.() ?? {};
+      const fn = resolvePath(exposes, path);
+      if (typeof fn !== 'function') return;
+      return fn(...args);
+    },
+    getPublicInstance(ref) {
+      if (!ownsLease(opt, lease)) return;
+      const el = refs[ref] as (DemoInstance & HTMLElement) | undefined;
+      if (!el || !wcRawProps.has(el) || typeof el.getExposes !== 'function') return;
+      return el as DemoPublicInstance;
+    },
+    getExposes(ref) {
+      if (!ownsLease(opt, lease)) return;
+      const el = refs[ref] as DemoInstance & HTMLElement;
+      return el?.getExposes?.();
+    },
+    removeProps(ref, names) {
+      if (!ownsLease(opt, lease)) return;
+      const el = refs[ref];
+      const current = el && wcRawProps.get(el);
+      if (!current) return;
+      const keys = [...names];
+      if (!ownsLease(opt, lease)) return;
+      // Authored callbacks are owned listeners in WC, so withdrawal retires
+      // those bindings before projecting the full raw snapshot.
+      callbacks.patch(el, Object.fromEntries(keys.map((name) => [name, undefined])));
+      if (!ownsLease(opt, lease)) return;
+      for (const name of keys) delete current[name];
+      if (keys.length > 0 && keys.every(isDemoCallbackProp)) {
+        // Removing only outward callbacks still withdraws their raw keys, but
+        // does not request a Template commit on an unpresented portal view.
+        setElementProps(el, { ...current, ...(wcSurfaceProps.get(el) ?? {}) });
+        return;
+      }
+      api.setProps(ref, {});
+    },
+    setProps(ref, next) {
+      if (!ownsLease(opt, lease)) return;
+      const el = refs[ref] as DemoInstance & HTMLElement & { update?(): void };
+      if (!el) return;
+      const current = wcRawProps.get(el);
+      if (!current) return;
+      // Keep every original prop, including ordinary function-valued props.
+      // The additive callback projection does not inspect private declarations
+      // or reinterpret getExposes(), which intentionally omits event metadata.
+      // Read caller-owned getters once, then recheck before acquiring resources.
+      const patch = { ...next };
+      if (!ownsLease(opt, lease)) return;
+      callbacks.patch(el, patch);
+      if (!ownsLease(opt, lease)) return;
+      // DemoRuntimeApi updates are patches. The WC adapter deliberately accepts
+      // full snapshots, so retain the authored props before projecting one.
+      Object.assign(current, patch);
+      // Use the same public props channel as initial and keyed-child projection.
+      // The instance's convenience setProps also requests an update; following
+      // it with update would commit twice and could update a lease retired by
+      // a synchronous props watcher before this ownership check.
+      setElementProps(el, { ...current, ...(wcSurfaceProps.get(el) ?? {}) });
+      const keys = Object.keys(patch);
+      // onX registration is owned by callbacks.patch above. Preserve the full
+      // raw snapshot and Props notifications without forcing unrelated Template
+      // reuse before its portal epoch commits. Mixed/empty patches keep update.
+      if (ownsLease(opt, lease) && !(keys.length > 0 && keys.every(isDemoCallbackProp)))
+        el.update?.();
+    },
+  };
+
+  publicInstances = createDemoPublicInstances({
+    read: (ref) => api.getPublicInstance!(ref),
+    current: () => ownsLease(opt, lease),
+    fail: (error) => revokeFailedDemoRender(lease, error),
+  });
+
+  type WcOwnedNode = { authored: DemoChild; node: Node; children: WcOwnedNode[] };
+  const managed = new Map<string, Map<number, WcOwnedNode>>();
+  const dynamicRefsOwned = new Set<string>();
+  const kind = (node: DemoChild): string =>
+    typeof node === 'string' || node.kind === 'text'
+      ? 'text'
+      : node.kind === 'box'
+        ? `box:${node.tag ?? 'div'}`
+        : `proto:${node.prototypeId}:${node.rootTag ?? 'div'}`;
+  const textValue = (node: DemoChild) =>
+    typeof node === 'string' ? node : node.kind === 'text' ? node.text : '';
+  const childKey = (node: DemoChild, index: number) =>
+    typeof node !== 'string' && node.kind !== 'text' && node.ref
+      ? `ref:${node.ref}`
+      : `index:${index}`;
+  function retireOwned(record: WcOwnedNode) {
+    const authored = record.authored;
+    const steps: Array<() => void> = record.children.map((child) => () => retireOwned(child));
+    if (typeof authored !== 'string' && authored.kind !== 'text') {
+      if (authored.ref)
+        steps.push(() => {
+          if (refs[authored.ref!] === record.node) delete refs[authored.ref!];
+        });
+      if (authored.kind === 'proto') {
+        const element = record.node as HTMLElement;
+        steps.push(() => callbacks.release(element));
+        steps.push(() => {
+          wcRawProps.delete(element);
+          wcSurfaceProps.delete(element);
+          const index = instances.indexOf(element);
+          if (index >= 0) instances.splice(index, 1);
+        });
+      }
+    }
+    steps.push(() => {
+      record.node.parentNode?.removeChild(record.node);
+    });
+    runCleanupSteps(steps);
+  }
+
+  function createOwned(authored: DemoChild): WcOwnedNode {
+    const document = host.ownerDocument;
+    if (typeof authored === 'string' || authored.kind === 'text')
+      return { authored, node: document.createTextNode(textValue(authored)), children: [] };
+    const element =
+      authored.kind === 'box'
+        ? document.createElement(authored.tag ?? 'div')
+        : document.createElement(
+            ensurePreviewWcRegistered(authored.prototypeId, getPrototype(authored.prototypeId))
+          );
+    const record: WcOwnedNode = { authored, node: element, children: [] };
+    element.setAttribute('data-demo-owner', owner);
+    if (authored.ref) element.setAttribute('data-demo-ref', authored.ref);
+    if (authored.kind === 'box') {
+      for (const [name, value] of Object.entries(authored.attrs ?? {}))
+        element.setAttribute(name, value);
+      if (authored.className) element.className = authored.className;
+    } else {
+      instances.push(element);
+      const surface = { surfaceClassName: authored.className, surfaceStyle: authored.surfaceStyle };
+      wcSurfaceProps.set(element, surface);
+      wcRawProps.set(element, { ...(authored.props ?? {}) });
+      setElementAssociations(element, associations.resolve(authored.associations) ?? {});
+      setElementProps(element, { ...(authored.props ?? {}), ...surface });
+    }
+    element.setAttribute('data-demo-owner', owner);
+    if (authored.ref) element.setAttribute('data-demo-ref', authored.ref);
+    else element.removeAttribute('data-demo-ref');
+    for (const child of authored.children ?? []) {
+      const rendered = createOwned(child);
+      record.children.push(rendered);
+      element.appendChild(rendered.node);
+    }
+    return record;
+  }
+
+  function placeOwned(
+    parent: HTMLElement,
+    ordered: readonly WcOwnedNode[],
+    current: () => boolean
+  ) {
+    if (!current()) return;
+    // Existing nested authored slots retain shape in this first public version.
+    // A same-order list (including Adapter-projected children) needs no moves.
+    const present = ordered.filter((record) => parent.contains(record.node));
+    if (
+      present.length === ordered.length &&
+      present.every(
+        (record, index) =>
+          index === 0 ||
+          !!(
+            present[index - 1]!.node.compareDocumentPosition(record.node) &
+            Node.DOCUMENT_POSITION_FOLLOWING
+          )
+      )
+    )
+      return;
+    let anchor: Node | null = null;
+    for (let index = ordered.length - 1; index >= 0; index--) {
+      if (!current()) return;
+      const node = ordered[index]!.node;
+      // Portaled descendants remain owned for disposal, never reclaimed.
+      if (node.isConnected && !parent.contains(node)) continue;
+      if (node.parentNode === parent && node.nextSibling === anchor) {
+        anchor = node;
+        continue;
+      }
+      if (anchor && anchor.parentNode !== parent)
+        throw new Error('[PrototypePreviewer] nested dynamic structure changes require a new key');
+      const move = (
+        parent as HTMLElement & { moveBefore?: (node: Node, before: Node | null) => void }
+      ).moveBefore;
+      if (typeof move === 'function' && node.isConnected && parent.isConnected)
+        move.call(parent, node, anchor);
+      else parent.insertBefore(node, anchor);
+      if (!current()) return;
+      anchor = node;
+    }
+  }
+
+  function patchOwned(record: WcOwnedNode, next: DemoChild, current: () => boolean): WcOwnedNode {
+    if (!current()) return record;
+    if (kind(record.authored) !== kind(next)) {
+      const replacement = createOwned(next);
+      retireOwned(record);
+      return replacement;
+    }
+    const previous = record.authored;
+    if (typeof next === 'string' || next.kind === 'text') {
+      if (record.node.textContent !== textValue(next)) record.node.textContent = textValue(next);
+      record.authored = next;
+      return record;
+    }
+    if (typeof previous === 'string' || previous.kind === 'text')
+      throw new Error('Unexpected dynamic node identity');
+    const element = record.node as HTMLElement;
+    if (previous.ref !== next.ref) {
+      if (previous.ref && refs[previous.ref] === element) delete refs[previous.ref];
+      if (next.ref) element.setAttribute('data-demo-ref', next.ref);
+      else element.removeAttribute('data-demo-ref');
+    }
+    if (next.kind === 'box' && previous.kind === 'box') {
+      for (const name of Object.keys(previous.attrs ?? {}))
+        if (!Object.hasOwn(next.attrs ?? {}, name)) element.removeAttribute(name);
+      for (const [name, value] of Object.entries(next.attrs ?? {}))
+        element.setAttribute(name, value);
+      if (next.className) element.className = next.className;
+      else element.removeAttribute('class');
+    } else if (next.kind === 'proto' && previous.kind === 'proto') {
+      const sameRef = previous.ref === next.ref;
+      if (!sameRef) callbacks.release(element);
+      const props = sameRef ? { ...(wcRawProps.get(element) ?? {}) } : {};
+      for (const name of Object.keys(previous.props ?? {}))
+        if (!Object.hasOwn(next.props ?? {}, name)) delete props[name];
+      Object.assign(props, next.props ?? {});
+      const previousSurface = wcSurfaceProps.get(element);
+      const surface = {
+        surfaceClassName: next.className,
+        surfaceStyle:
+          sameRef && previousSurface?.surfaceStyle !== previous.surfaceStyle
+            ? previousSurface?.surfaceStyle
+            : next.surfaceStyle,
+      };
+      const previousProps = wcRawProps.get(element) ?? {};
+      const nextAssociations: InstanceAssociations = associations.resolve(next.associations) ?? {};
+      const needsUpdate =
+        !sameRef ||
+        !sameNonObjectSnapshot(previousProps, props) ||
+        // Public Adapter handles can change the same owner outside this API.
+        // Restoring authored values after such a write still needs a render.
+        !sameNonObjectSnapshot(getElementProps(element) ?? {}, props) ||
+        !sameNonObjectSnapshot(previousSurface ?? {}, surface) ||
+        !sameNonObjectSnapshot(previous.associations ?? {}, next.associations ?? {}) ||
+        !Object.is(
+          getElementAssociations(element).controlLabel ?? null,
+          nextAssociations.controlLabel ?? null
+        ) ||
+        !sameAuthoredChildData(previous.children ?? [], next.children ?? []);
+      callbacks.patch(element, {
+        ...props,
+        ...Object.fromEntries(
+          Object.keys(previousProps)
+            .filter((name) => !Object.hasOwn(props, name))
+            .map((name) => [name, undefined])
+        ),
+      });
+      if (!current()) return record;
+      wcRawProps.set(element, props);
+      wcSurfaceProps.set(element, surface);
+      setElementAssociations(element, nextAssociations);
+      if (!current()) return record;
+      setElementProps(element, { ...props, ...surface });
+      // setChildren is a keyed author-value commit, not a forced render API.
+      // Keep delivery, association/style synchronization and descendant patching;
+      // omit only this redundant host update intent. Explicit public update/call
+      // paths and any independently scheduled Runtime work remain untouched.
+      if (current() && needsUpdate) (element as HTMLElement & DemoInstance).update?.();
+    }
+    if (!current()) return record;
+    element.setAttribute('data-demo-owner', owner);
+    if (next.ref) element.setAttribute('data-demo-ref', next.ref);
+    else element.removeAttribute('data-demo-ref');
+    const oldChildren = new Map(
+      record.children.map((child, index) => [childKey(child.authored, index), child])
+    );
+    const children: WcOwnedNode[] = [];
+    for (const [index, child] of (next.children ?? []).entries()) {
+      if (!current()) return record;
+      const key = childKey(child, index),
+        old = oldChildren.get(key);
+      if (old) oldChildren.delete(key);
+      children.push(old ? patchOwned(old, child, current) : createOwned(child));
+    }
+    for (const old of oldChildren.values()) retireOwned(old);
+    if (!current()) return record;
+    placeOwned(element, children, current);
+    if (!current()) return record;
+    record.children = children;
+    record.authored = next;
+    return record;
+  }
+
+  const publishDynamicRefs = () => {
+    for (const ref of dynamicRefsOwned) delete refs[ref];
+    dynamicRefsOwned.clear();
+    const visit = (record: WcOwnedNode) => {
+      const node = record.authored;
+      if (typeof node !== 'string' && node.kind !== 'text' && node.ref) {
+        refs[node.ref] = record.node as HTMLElement;
+        dynamicRefsOwned.add(node.ref);
+      }
+      for (const child of record.children) visit(child);
+    };
+    for (const slot of managed.values()) for (const record of slot.values()) visit(record);
+  };
+
+  dynamicQueue = createDynamicCommitQueue(
+    dynamic,
+    () => ownsLease(opt, lease),
+    async (tx, current) => {
+      try {
+        if (!current()) return;
+        const parent = refs[tx.slotRef];
+        if (!parent) throw new Error(`[PrototypePreviewer] missing dynamic slot ${tx.slotRef}`);
+        const old = managed.get(tx.slotRef) ?? new Map<number, WcOwnedNode>();
+        const next = new Map<number, WcOwnedNode>();
+        for (const entry of tx.entries) {
+          if (!current()) return;
+          const record = old.get(entry.identity);
+          next.set(
+            entry.identity,
+            record ? patchOwned(record, entry.node, current) : createOwned(entry.node)
+          );
+        }
+        for (const [identity, record] of old) if (!next.has(identity)) retireOwned(record);
+        if (!current()) return;
+        managed.set(tx.slotRef, next);
+        placeOwned(parent, [...next.values()], current);
+        if (!current()) return;
+        // Let the existing Adapter project newly authored slot children; this is
+        // not an assertion that every asynchronous Prototype effect has settled.
+        await Promise.resolve();
+        if (!current()) return;
+        publishDynamicRefs();
+        publicInstances?.schedule();
+      } catch (error) {
+        // A host failure is terminal for this render, never a partially healthy
+        // committed tree. Invalid authored updates were rejected before mutation.
+        revokeFailedDemoRender(lease, error);
+      }
+    },
+    () => {
+      if (!ownsLease(opt, lease)) return;
+      try {
+        associations.reconcile(
+          associationKeys(
+            dynamic.root,
+            dynamic.slotRefs.map((ref) => dynamic.getCommitted(ref))
+          )
+        );
+      } catch (error) {
+        revokeFailedDemoRender(lease, error);
+      }
+    }
+  );
+
+  dynamicCleanup = () => {
+    dynamicQueue?.dispose();
+    const steps: Array<() => void> = [];
+    for (const slot of managed.values())
+      for (const record of slot.values()) steps.push(() => retireOwned(record));
+    steps.push(() => {
+      managed.clear();
+      for (const ref of dynamicRefsOwned) delete refs[ref];
+      dynamicRefsOwned.clear();
+      dynamic.dispose();
+    });
+    runCleanupSteps(steps);
+  };
+
+  const setupCleanup = demo.setup?.({ host, refs, api });
+  if (!ownsLease(opt, lease)) {
+    if (typeof setupCleanup === 'function') setupCleanup();
+    return abandonLease(lease);
+  }
+  cleanup = setupCleanup;
+
+  return {
+    destroy: () => {
+      lease.release();
+    },
+  };
+}

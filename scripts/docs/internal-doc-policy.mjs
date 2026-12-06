@@ -3,8 +3,10 @@
 // and human-readable engineering prose structure via AST checks plus Vale YAML rules.
 
 export const INTERNAL_DOCS_ROOT = 'internal';
+export const DOCS_ROOT = 'docs';
 export const DEBT_BASELINE_PATH = 'internal/baselines/internal-docs-debt.json';
 export const VALE_STYLE_DIR = '.vale/styles/ProtoUI';
+export const RETAINED_DOCS_IMAGE_PREFIXES = Object.freeze(['docs/evidence/579-docs-content-flow/']);
 
 // Records dated on or after this cutoff must include minimal YAML frontmatter
 // (`kind`, `status`, `date`) so metadata stays out of narrative prose.
@@ -41,6 +43,10 @@ export const FORBIDDEN_EXTENSIONS = Object.freeze([
   '.sh',
   '.py',
   '.patch',
+  '.mp4',
+  '.webm',
+  '.mov',
+  '.pdf',
 ]);
 
 export const IMAGE_EXTENSIONS = Object.freeze(['.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp']);
@@ -62,7 +68,9 @@ export const SIZE_BUDGETS = Object.freeze({
   livingDocMaxBytes: 24 * 1024,
   livingDocMaxLines: 450,
   // Structured JSON artifacts under internal/** (larger ones should be slimmed or generated on demand).
-  jsonMaxBytes: 512 * 1024,
+  jsonMaxBytes: 200 * 1024,
+  // Structured JSON artifacts under docs/** (retained geometry/metadata only).
+  docsJsonMaxBytes: 64 * 1024,
   // Images retained under internal/** (larger captures belong in PR comments or external storage).
   imageMaxBytes: 100 * 1024,
 });
@@ -140,8 +148,8 @@ export const MERGED_TOKEN_PATTERNS = Object.freeze([
 
 export const RULE_GUIDANCE = Object.freeze({
   'internal/no-binary-or-archive': {
-    why: 'Binary archives, logs, and raw test dumps bloat Git history for every clone.',
-    fix: 'Store raw artifacts in GitHub Actions, PR attachments, or the archive branch and link them by URL + SHA-256 instead of committing them under internal/.',
+    why: 'Binary archives, videos, PDFs, logs, and raw test dumps bloat Git history for every clone.',
+    fix: 'Store raw artifacts in GitHub Actions, PR attachments, or the archive branch and link them by URL + SHA-256 instead of committing them under internal/ or docs/.',
   },
   'internal/size-budget': {
     why: 'Oversized internal files turn navigation guides and records into unreadable patch dumps.',

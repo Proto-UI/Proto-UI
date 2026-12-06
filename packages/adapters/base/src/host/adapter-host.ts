@@ -226,3 +226,35 @@ export function createWebHostSession<Props extends PropsBaseType>(args: {
   if (initialMount !== 'manual') void session.mount();
   return session;
 }
+
+export type WebOverlayLayerOptions<Scheduler> = Readonly<{
+  baseZIndex?: number;
+  step?: number;
+  roleOffsets?: Readonly<Record<string, number>>;
+  scheduler?: Scheduler;
+}>;
+
+export function resolveOverlayLayerScheduler<Scheduler>(
+  overlayLayer: WebOverlayLayerOptions<Scheduler> | undefined,
+  createScheduler: (options: {
+    baseZIndex?: number;
+    step?: number;
+    roleOffsets?: Readonly<Record<string, number>>;
+  }) => Scheduler,
+  sharedScheduler: Scheduler
+): Scheduler {
+  if (overlayLayer?.scheduler != null) return overlayLayer.scheduler;
+  if (
+    overlayLayer &&
+    (overlayLayer.baseZIndex !== undefined ||
+      overlayLayer.step !== undefined ||
+      overlayLayer.roleOffsets !== undefined)
+  ) {
+    return createScheduler({
+      baseZIndex: overlayLayer.baseZIndex,
+      step: overlayLayer.step,
+      roleOffsets: overlayLayer.roleOffsets,
+    });
+  }
+  return sharedScheduler;
+}

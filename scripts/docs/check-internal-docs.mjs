@@ -15,6 +15,7 @@ import {
   CONCLUSION_FIRST_HEADING_PATTERN,
   DEBT_BASELINE_PATH,
   DEFENSIVE_DISCLAIMER_PATTERNS,
+  DOCS_ROOT,
   EXEMPT_FROM_JSON_BUDGET,
   EXEMPT_FROM_PROSE_CHECKS,
   FORBIDDEN_BASENAME_PATTERNS,
@@ -26,6 +27,7 @@ import {
   PROSE_LIMITS,
   RECEIPTS_SECTION_PATTERN,
   RECORD_FRONTMATTER_CUTOFF_DATE,
+  RETAINED_DOCS_IMAGE_PREFIXES,
   RULE_GUIDANCE,
   SCOPE_SECTION_PATTERN,
   SIZE_BUDGETS,
@@ -213,6 +215,8 @@ export function lintNonMarkdownFile({ relPath, byteSize }) {
   const lower = relPath.toLowerCase();
   const base = path.posix.basename(relPath);
   const ext = path.posix.extname(lower);
+  const isDocs = relPath.startsWith(`${DOCS_ROOT}/`);
+  const scopeLabel = isDocs ? `${DOCS_ROOT}/` : `${INTERNAL_DOCS_ROOT}/`;
 
   if (
     FORBIDDEN_EXTENSIONS.includes(ext) ||
@@ -223,34 +227,48 @@ export function lintNonMarkdownFile({ relPath, byteSize }) {
         'internal/no-binary-or-archive',
         relPath,
         1,
-        `Forbidden archive/log/script artifact in internal/ (${Math.round(byteSize / 1024)} KB).`
+        `Forbidden binary/archive/log/script artifact in ${scopeLabel} (${Math.round(byteSize / 1024)} KB).`
       )
     );
     return diagnostics;
   }
 
-  if (IMAGE_EXTENSIONS.includes(ext) && byteSize > SIZE_BUDGETS.imageMaxBytes) {
-    diagnostics.push(
-      makeDiagnostic(
-        'internal/no-binary-or-archive',
-        relPath,
-        1,
-        `Image is ${Math.round(byteSize / 1024)} KB (limit: ${SIZE_BUDGETS.imageMaxBytes / 1024} KB).`
-      )
-    );
+  if (IMAGE_EXTENSIONS.includes(ext)) {
+    if (isDocs && !isExemptPrefix(relPath, RETAINED_DOCS_IMAGE_PREFIXES)) {
+      diagnostics.push(
+        makeDiagnostic(
+          'internal/no-binary-or-archive',
+          relPath,
+          1,
+          `New image/binary file under docs/ outside retained historical evidence (${Math.round(byteSize / 1024)} KB).`
+        )
+      );
+      return diagnostics;
+    }
+    if (byteSize > SIZE_BUDGETS.imageMaxBytes) {
+      diagnostics.push(
+        makeDiagnostic(
+          'internal/no-binary-or-archive',
+          relPath,
+          1,
+          `Image is ${Math.round(byteSize / 1024)} KB (limit: ${SIZE_BUDGETS.imageMaxBytes / 1024} KB).`
+        )
+      );
+    }
   }
 
+  const jsonLimit = isDocs ? SIZE_BUDGETS.docsJsonMaxBytes : SIZE_BUDGETS.jsonMaxBytes;
   if (
     ext === '.json' &&
     !isExemptPrefix(relPath, EXEMPT_FROM_JSON_BUDGET) &&
-    byteSize > SIZE_BUDGETS.jsonMaxBytes
+    byteSize > jsonLimit
   ) {
     diagnostics.push(
       makeDiagnostic(
         'internal/size-budget',
         relPath,
         1,
-        `JSON file is ${(byteSize / 1024).toFixed(1)} KB (limit: ${SIZE_BUDGETS.jsonMaxBytes / 1024} KB).`
+        `JSON file is ${(byteSize / 1024).toFixed(1)} KB (limit: ${jsonLimit / 1024} KB).`
       )
     );
   }
@@ -790,19 +808,116 @@ export function applyDebtRatchet({ diagnostics, baseline, checkedFiles }) {
   return { failures, staleEntries, actualCounts };
 }
 
-function listTrackedInternalFiles(root) {
+export function compareBaselines(previousBaseline, nextBaseline) {
+  const prevFiles = previousBaseline?.files ?? {};
+  const nextFiles = nextBaseline?.files ?? {};
+  const increases = [];
+
+  for (const file of Object.keys(nextFiles).sort()) {
+    const prevRules = prevFiles[file] ?? {};
+    const nextRules = nextFiles[file] ?? {};
+    const isNewFile = !Object.hasOwn(prevFiles, file);
+    const ruleNames = Object.keys(nextRules).sort();
+    if (isNewFile && ruleNames.length === 0) {
+      increases.push({
+        file,
+        rule: '(file)',
+        previousCount: 0,
+        nextCount: 0,
+        kind: 'new-file',
+      });
+      continue;
+    }
+    for (const rule of ruleNames) {
+      const nextCount = nextRules[rule] ?? 0;
+      const prevCount = prevRules[rule] ?? 0;
+      if (nextCount > prevCount) {
+        increases.push({
+          file,
+          rule,
+          previousCount: prevCount,
+          nextCount,
+          kind: isNewFile ? 'new-file' : prevCount === 0 ? 'new-rule' : 'count-increase',
+        });
+      }
+    }
+  }
+
+  return increases;
+}
+
+export async function checkBaselineMonotonic({
+  root = DEFAULT_ROOT,
+  gitRef,
+  baselinePath = DEBT_BASELINE_PATH,
+} = {}) {
+  root = path.resolve(root);
+  if (!gitRef || typeof gitRef !== 'string') {
+    throw new Error('--check-baseline-monotonic requires a non-empty <git-ref>');
+  }
+
+  let baseRaw;
+  try {
+    baseRaw = execFileSync('git', ['show', `${gitRef}:${baselinePath}`], {
+      cwd: root,
+      encoding: 'utf8',
+      maxBuffer: 32 * 1024 * 1024,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+  } catch (error) {
+    const stderr = error?.stderr ? String(error.stderr).trim() : error.message;
+    throw new Error(`Failed to read ${gitRef}:${baselinePath} via git show: ${stderr}`);
+  }
+  const baseBaseline = JSON.parse(baseRaw);
+
+  let currentBaseline = { files: {} };
+  try {
+    currentBaseline = JSON.parse(await fs.readFile(path.join(root, baselinePath), 'utf8'));
+  } catch (error) {
+    if (error?.code !== 'ENOENT') throw error;
+  }
+
+  const increases = compareBaselines(baseBaseline, currentBaseline);
+  return {
+    ok: increases.length === 0,
+    gitRef,
+    baselinePath,
+    increases,
+    baseFileCount: Object.keys(baseBaseline.files ?? {}).length,
+    currentFileCount: Object.keys(currentBaseline.files ?? {}).length,
+  };
+}
+
+function isCheckedTargetPath(relPath) {
+  return (
+    relPath.startsWith(`${INTERNAL_DOCS_ROOT}/`) ||
+    (relPath.startsWith(`${DOCS_ROOT}/`) && !/\.mdx?$/i.test(relPath))
+  );
+}
+
+function listTrackedTargetFiles(root) {
   const out = execFileSync(
     'git',
-    ['ls-files', '--cached', '--others', '--exclude-standard', '-z', '--', INTERNAL_DOCS_ROOT],
+    [
+      'ls-files',
+      '--cached',
+      '--others',
+      '--exclude-standard',
+      '-z',
+      '--',
+      INTERNAL_DOCS_ROOT,
+      DOCS_ROOT,
+    ],
     { cwd: root, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 }
   );
-  return [...new Set(out.split('\0').filter(Boolean))].sort();
+  return [...new Set(out.split('\0').filter(Boolean))].filter(isCheckedTargetPath).sort();
 }
 
 export async function runInternalDocsCheck({
   root = DEFAULT_ROOT,
   files = null,
   writeBaseline = false,
+  allowIncrease = false,
   baselinePath = DEBT_BASELINE_PATH,
   useBaseline = true,
 } = {}) {
@@ -812,8 +927,8 @@ export async function runInternalDocsCheck({
     partialRun
       ? files
           .map((f) => toPosix(path.isAbsolute(f) ? path.relative(root, f) : f))
-          .filter((f) => f.startsWith(`${INTERNAL_DOCS_ROOT}/`))
-      : listTrackedInternalFiles(root)
+          .filter(isCheckedTargetPath)
+      : listTrackedTargetFiles(root)
   ).sort();
 
   const valeRules = await loadValeRules(root);
@@ -831,7 +946,7 @@ export async function runInternalDocsCheck({
     }
     if (!stat.isFile()) continue;
 
-    if (/\.mdx?$/i.test(relPath)) {
+    if (relPath.startsWith(`${INTERNAL_DOCS_ROOT}/`) && /\.mdx?$/i.test(relPath)) {
       const text = await fs.readFile(absPath, 'utf8');
       const { diagnostics, warnings } = lintMarkdownDocument({ relPath, text, valeRules });
       allDiagnostics.push(...diagnostics);
@@ -846,6 +961,29 @@ export async function runInternalDocsCheck({
       throw new Error('--write-baseline cannot be combined with --files');
     }
     const counts = summarizeByFileAndRule(allDiagnostics);
+    const absBaseline = path.join(root, baselinePath);
+    let existingBaseline = null;
+    try {
+      existingBaseline = JSON.parse(await fs.readFile(absBaseline, 'utf8'));
+    } catch (error) {
+      if (error?.code !== 'ENOENT') throw error;
+    }
+    const baselineIncreases = existingBaseline
+      ? compareBaselines(existingBaseline, { files: counts })
+      : [];
+    if (baselineIncreases.length > 0 && !allowIncrease) {
+      return {
+        ok: false,
+        wroteBaseline: null,
+        baselineIncreases,
+        checkedCount: targetFiles.length,
+        diagnostics: allDiagnostics,
+        warnings: allWarnings,
+        failures: [],
+        staleEntries: [],
+        actualCounts: counts,
+      };
+    }
     const payload = {
       schemaVersion: 1,
       description:
@@ -854,17 +992,18 @@ export async function runInternalDocsCheck({
       totalViolations: allDiagnostics.length,
       files: counts,
     };
-    const absBaseline = path.join(root, baselinePath);
     await fs.mkdir(path.dirname(absBaseline), { recursive: true });
     await fs.writeFile(absBaseline, `${JSON.stringify(payload, null, 2)}\n`, 'utf8');
     return {
       ok: true,
       wroteBaseline: baselinePath,
+      baselineIncreases: [],
       checkedCount: targetFiles.length,
       diagnostics: allDiagnostics,
       warnings: allWarnings,
       failures: [],
       staleEntries: [],
+      actualCounts: counts,
     };
   }
 
@@ -903,6 +1042,17 @@ export async function runInternalDocsCheck({
 
 function formatReport(result, { showWarnings = false } = {}) {
   const lines = [];
+  if (result.baselineIncreases?.length > 0) {
+    lines.push(
+      `[internal-docs] Refused to overwrite ${DEBT_BASELINE_PATH}: ${result.baselineIncreases.length} debt increase(s) or new file(s) detected (pass --allow-increase only for intentional rule/policy migrations):`
+    );
+    for (const inc of result.baselineIncreases) {
+      lines.push(
+        `- ${inc.file} [${inc.rule}]: ${inc.previousCount} -> ${inc.nextCount} (${inc.kind})`
+      );
+    }
+    return lines.join('\n');
+  }
   if (result.wroteBaseline) {
     lines.push(
       `[internal-docs] Wrote debt baseline ${result.wroteBaseline}: ${Object.keys(summarizeByFileAndRule(result.diagnostics)).length} files, ${result.diagnostics.length} legacy violations across ${result.checkedCount} checked files.`
@@ -952,10 +1102,27 @@ function formatReport(result, { showWarnings = false } = {}) {
   return lines.join('\n');
 }
 
+function formatMonotonicReport(result) {
+  if (result.ok) {
+    return `[internal-docs] OK: ${result.baselinePath} is monotonic relative to ${result.gitRef} (${result.baseFileCount} -> ${result.currentFileCount} files, 0 increases).`;
+  }
+  const lines = [
+    `[internal-docs] ${result.baselinePath} is NOT monotonic relative to ${result.gitRef}: ${result.increases.length} increase(s) or new file(s) found:`,
+  ];
+  for (const inc of result.increases) {
+    lines.push(
+      `- ${inc.file} [${inc.rule}]: ${inc.previousCount} -> ${inc.nextCount} (${inc.kind})`
+    );
+  }
+  return lines.join('\n');
+}
+
 function parseCliArgs(argv) {
   const args = {
     files: null,
     writeBaseline: false,
+    allowIncrease: false,
+    checkBaselineMonotonic: null,
     json: false,
     showWarnings: false,
     noBaseline: false,
@@ -963,7 +1130,20 @@ function parseCliArgs(argv) {
   for (let i = 0; i < argv.length; i += 1) {
     const token = argv[i];
     if (token === '--write-baseline') args.writeBaseline = true;
-    else if (token === '--json') args.json = true;
+    else if (token === '--allow-increase') args.allowIncrease = true;
+    else if (token === '--check-baseline-monotonic') {
+      const ref = argv[++i];
+      if (!ref || ref.startsWith('--')) {
+        throw new Error('--check-baseline-monotonic requires a <git-ref> argument');
+      }
+      args.checkBaselineMonotonic = ref;
+    } else if (token.startsWith('--check-baseline-monotonic=')) {
+      const ref = token.slice('--check-baseline-monotonic='.length);
+      if (!ref) {
+        throw new Error('--check-baseline-monotonic requires a non-empty <git-ref>');
+      }
+      args.checkBaselineMonotonic = ref;
+    } else if (token === '--json') args.json = true;
     else if (token === '--warnings') args.showWarnings = true;
     else if (token === '--no-baseline') args.noBaseline = true;
     else if (token === '--files') {
@@ -980,9 +1160,22 @@ function parseCliArgs(argv) {
 
 async function main() {
   const args = parseCliArgs(process.argv.slice(2));
+  if (args.checkBaselineMonotonic) {
+    const result = await checkBaselineMonotonic({ gitRef: args.checkBaselineMonotonic });
+    if (args.json) {
+      console.log(JSON.stringify(result, null, 2));
+    } else {
+      const out = formatMonotonicReport(result);
+      if (result.ok) console.log(out);
+      else console.error(out);
+    }
+    if (!result.ok) process.exitCode = 1;
+    return;
+  }
   const result = await runInternalDocsCheck({
     files: args.files,
     writeBaseline: args.writeBaseline,
+    allowIncrease: args.allowIncrease,
     useBaseline: !args.noBaseline,
   });
   if (args.json) {

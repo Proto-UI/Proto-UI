@@ -5,6 +5,57 @@ export function isWebFocusTargetActive(target: HTMLElement): boolean {
   );
 }
 
+/**
+ * Adapter-owned native focus candidate policy. Reads only current DOM facts;
+ * neither samples style nor invokes a supplied callback.
+ */
+export function isWebNativelyFocusable(el: HTMLElement): boolean {
+  const tag = el.tagName.toLowerCase();
+  if (tag === 'button' || tag === 'select' || tag === 'textarea' || tag === 'iframe') {
+    return true;
+  }
+  if (tag === 'input') return (el as HTMLInputElement).type !== 'hidden';
+  if (tag === 'a') return el.hasAttribute('href');
+  if (tag === 'area') {
+    const map = el.closest('map');
+    if (!el.hasAttribute('href') || !map?.name || !el.isConnected) return false;
+    for (const image of el.ownerDocument.querySelectorAll('img[usemap]')) {
+      if (
+        image.getAttribute('usemap') === `#${map.name}` &&
+        !image.closest('[hidden],[inert],[aria-hidden="true"]')
+      )
+        return true;
+    }
+    return false;
+  }
+  if (tag === 'audio' || tag === 'video') return el.hasAttribute('controls');
+  if (tag === 'summary') {
+    const parent = el.parentElement;
+    if (parent?.tagName.toLowerCase() !== 'details') return false;
+    for (const child of parent.children) {
+      if (child.tagName.toLowerCase() === 'summary') return child === el;
+    }
+  }
+  return false;
+}
+
+export function projectWebFocusable(
+  target: HTMLElement,
+  enabled: boolean,
+  options?: { programmatic?: boolean }
+): void {
+  const tabIndex = enabled
+    ? '0'
+    : options?.programmatic || isWebNativelyFocusable(target)
+      ? '-1'
+      : null;
+  // Repeated policy projection must not emit another DOM mutation or author
+  // reaction. Read the current value so a later host write is still repaired.
+  if (target.getAttribute('tabindex') === tabIndex) return;
+  if (tabIndex === null) target.removeAttribute('tabindex');
+  else target.setAttribute('tabindex', tabIndex);
+}
+
 export function resolveWebFocusEntryTarget(
   container: HTMLElement,
   config: { strategy: 'self' | 'descendant-first'; fallback: 'self' | 'none' },

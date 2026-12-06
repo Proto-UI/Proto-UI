@@ -128,12 +128,8 @@ jobs:
           node --test scripts/docs/test/check-internal-docs.test.mjs
           node scripts/docs/check-internal-docs.mjs --warnings
 
-      - name: Vale English prose guidance (warning-only)
-        uses: errata-ai/vale-action@v2
-        continue-on-error: true
-        with:
-          files: internal
-          fail_on_error: false
+      - name: Check public documentation, repository references, and repo hygiene
+        run: corepack pnpm@10.32.1 check:public-docs
 
   public_package_plan:
     runs-on: ubuntu-latest
@@ -192,6 +188,11 @@ jobs:
           PR_TARGET_REF: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || '' }}
           PR_LABELS: ${{ github.event_name == 'pull_request' && join(github.event.pull_request.labels.*.name, ',') || '' }}
         run: corepack pnpm@10.32.1 -s check:pr-base-and-reverts
+
+      - name: Check internal docs debt baseline monotonicity
+        env:
+          PR_TARGET_REF: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || '' }}
+        run: node scripts/docs/check-internal-docs.mjs --check-baseline-monotonic "$PR_TARGET_REF"
 
       - name: Type check workspace TypeScript packages
         run: corepack pnpm@10.32.1 -s check:types:packages
