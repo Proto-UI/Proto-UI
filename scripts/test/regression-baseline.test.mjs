@@ -1,10 +1,19 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  copyFileSync,
+  cpSync,
+  mkdtempSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
+import { pathToFileURL } from 'node:url';
 import { gunzipSync } from 'node:zlib';
 import { generalCheckPlan, executeGeneralChecks } from './general-ci.mjs';
 import { generalJobPlan, assertGeneralCheckEvidence } from './general-check-plan.mjs';
@@ -68,6 +77,37 @@ test('suite exchanges cannot make an impossible complete workload pass capacity 
   const impossible = browserShards(BROWSER_SUITES, 1);
   assert.deepEqual([...impossible.flat()].sort(), [...BROWSER_SUITES].sort());
   assert.throws(() => assertBrowserShardCapacity(impossible), /beyond 900s/);
+});
+
+test('every selected worker owns a suite even when terminal durations round to zero', async (t) => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'browser-costs-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const entry = path.join(dir, 'runtime-test-plan.mjs');
+  copyFileSync(new URL('./runtime-test-plan.mjs', import.meta.url), entry);
+  cpSync(new URL('./fixtures/', import.meta.url), path.join(dir, 'fixtures'), { recursive: true });
+  const fixture = path.join(dir, 'fixtures/browser-suite-costs-47537360168.json');
+  const evidence = JSON.parse(readFileSync(fixture, 'utf8'));
+  const durations = [0, 0, 0, 0, 1, 720_000];
+  const names = durations.map((_, index) => `packages/example/test/${index}.browser.test.ts`);
+  durations.forEach((durationMs, index) => {
+    evidence.observations.push({ ...evidence.observations[0], suite: names[index], durationMs });
+  });
+  writeFileSync(fixture, JSON.stringify(evidence));
+  const planner = await import(pathToFileURL(entry).href);
+  for (let mask = 1; mask < 2 ** names.length; mask++) {
+    const selected = names.filter((_, index) => mask & (1 << index));
+    for (let count = 1; count <= selected.length; count++) {
+      const shards = planner.browserShards(selected, count);
+      const capacity = Math.ceil(selected.length / count);
+      assert.equal(shards.length, count);
+      assert.deepEqual(shards.flat().sort(), selected);
+      assert.deepEqual(planner.browserShards([...selected].reverse(), count), shards);
+      assert.ok(
+        shards.every((s) => s.length > 0 && s.length <= capacity),
+        `mask=${mask}, count=${count}`
+      );
+    }
+  }
 });
 
 test('the general receipt inventory retains the explicitly included JavaScript source suite', () => {
