@@ -6,7 +6,7 @@ import {
   type TabsListExposes,
 } from '@proto.ui/prototypes-base/tabs';
 
-export const BOOTSTRAP_TABS_LIST_VARIANT = createContextKey<{ variant: 'default' | 'line' }>(
+export const DUOSTRAP_TABS_LIST_VARIANT = createContextKey<{ variant: 'default' | 'line' }>(
   'duostrap-tabs-list-variant'
 );
 
@@ -24,16 +24,16 @@ export default definePrototype<FamilyTabsListProps, TabsListExposes>({
     });
     def.props.setDefaults({ appearance: 'default', variant: 'default' });
     asTabsList();
-    def.context.provide(BOOTSTRAP_TABS_LIST_VARIANT, { variant: 'default' });
+    def.context.provide(DUOSTRAP_TABS_LIST_VARIANT, { variant: 'default' });
     const publishVariant = (run: RunHandle<FamilyTabsListProps>) => {
-      run.context.update(BOOTSTRAP_TABS_LIST_VARIANT, {
+      run.context.update(DUOSTRAP_TABS_LIST_VARIANT, {
         variant: run.props.get().variant ?? 'default',
       });
     };
     def.props.watch(['variant'], publishVariant);
     def.lifecycle.onCreated(publishVariant);
     def.lifecycle.onMounted(publishVariant);
-    const orientation = def.state.enum('bootstrapTabsListVisualOrientation', 'horizontal', {
+    const orientation = def.state.enum('duostrapTabsListVisualOrientation', 'horizontal', {
       options: ['horizontal', 'vertical'],
     });
     def.context.subscribe(TABS_CONTEXT, (_run, next) => {

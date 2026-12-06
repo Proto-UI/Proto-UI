@@ -78,7 +78,7 @@ implementations:
   - id: popover-navigation-public-consumer
     kind: module-test
     status: planned
-    path: apps/www/src/content/docs/zh-cn/popover-navigation-evidence.test.ts
+    path: apps/www/test/docs/popover-navigation-evidence.test.ts
     required: true
     consumesCases:
       - T-POPOVER-NAVIGATION-PRESENTATION-0001-CASE-CONSUMER
@@ -88,7 +88,7 @@ implementations:
   - id: popover-navigation-public-native
     kind: adapter-test
     status: planned
-    path: apps/www/src/content/docs/zh-cn/popover-navigation.browser.test.ts
+    path: apps/www/test/docs/popover-navigation.browser.test.ts
     required: true
     consumesCases:
       - T-POPOVER-NAVIGATION-PRESENTATION-0001-CASE-NATIVE

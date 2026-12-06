@@ -8,7 +8,7 @@ import {
   measureLabelTextDrag,
   observeLabelDescriptionSelection,
   recordLabelPointerTrace,
-} from '../src/content/docs/zh-cn/label-selection-observer';
+} from '../test/docs/label-selection-observer';
 
 test('serialized observer reports controlled hit geometry without changing selection or DOM', () => {
   const window = new Window();
@@ -85,7 +85,7 @@ function assertRuntimeEvidenceOwner(workflow: any) {
 
 test('native drag and strict selection assertion remain; focused artifacts share the uploaded directory', () => {
   const source = readFileSync(
-    new URL('../src/content/docs/zh-cn/home-demo-runtime.browser.test.ts', import.meta.url),
+    new URL('../test/docs/home-demo-runtime.browser.test.ts', import.meta.url),
     'utf8'
   );
   assert.match(source, /await page\.mouse\.down\(\)/);

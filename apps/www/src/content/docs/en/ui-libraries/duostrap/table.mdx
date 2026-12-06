@@ -24,7 +24,7 @@ For sorting, filtering, pagination, and row selection, use [Data Table](/en/ui-l
 
 ## Installation
 
-Available starting in `0.3.0-rc.1` and later releases. Import the parts from `@proto.ui/prototypes-duostrap/table`:
+Available in `0.3.0-rc.1` and later releases. Import the parts from `@proto.ui/prototypes-duostrap/table`:
 
 ```ts
 import {
@@ -43,11 +43,7 @@ import {
   <duostrap-table-root>
     <duostrap-table-caption>A list of your recent invoices.</duostrap-table-caption>
     <duostrap-table-row section="header">
-      <duostrap-table-header-cell
-        header-key="invoice"
-        header-kind="column"
-        style="width: 100px"
-      >
+      <duostrap-table-header-cell header-key="invoice" header-kind="column" style="width: 100px">
         Invoice
       </duostrap-table-header-cell>
       <duostrap-table-header-cell header-key="status" header-kind="column"
@@ -56,11 +52,7 @@ import {
       <duostrap-table-header-cell header-key="method" header-kind="column"
         >Method</duostrap-table-header-cell
       >
-      <duostrap-table-header-cell
-        header-key="amount"
-        header-kind="column"
-        style="text-align: end"
-      >
+      <duostrap-table-header-cell header-key="amount" header-kind="column" style="text-align: end">
         Amount
       </duostrap-table-header-cell>
     </duostrap-table-row>

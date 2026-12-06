@@ -4,16 +4,16 @@ title: Base Dropdown Menu separator
 status: draft
 since: 0.3.0-alpha.1
 lifecycleRationale:
-  zh-CN: 用户要求完整菜单组成的有界草稿扩展；实际多宿主、native/GPUI、视觉、打包与独立验收仍待完成，不晋级稳定保证。
+  zh-CN: 完整菜单组成的有界草稿扩展；实际多宿主、native/GPUI、视觉、打包与独立验收仍待完成，不晋级稳定保证。
   en: Bounded draft extension requested for complete menu composition; multi-host, native/GPUI, visual, packed and independent acceptance remain pending.
 summary: Independent Dropdown separator authoring entry within the action-menu protocol.
 statement:
-  zh-CN: Separator exposes horizontal separator semantics and does not enter menu navigation or activation.
+  zh-CN: Separator 暴露水平分隔线语义，不参与菜单导航或激活。
   en: Separator exposes horizontal separator semantics and does not enter menu navigation or activation.
 criteria:
   - id: P-BASE-DROPDOWN-MENU-SEPARATOR-SEPARATOR-PASSIVE
     text:
-      zh-CN: Separator exposes horizontal separator semantics and does not enter menu navigation or activation.
+      zh-CN: Separator 暴露水平分隔线语义，不参与菜单导航或激活。
       en: Separator exposes horizontal separator semantics and does not enter menu navigation or activation.
   - id: P-BASE-DROPDOWN-MENU-SEPARATOR-LIFECYCLE
     text:

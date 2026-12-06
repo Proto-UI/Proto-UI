@@ -1,4 +1,3 @@
-// packages/modules/context/test/contract/context.with-tree.v0.contract.test.ts
 import { describe, it, expect, beforeEach } from 'vitest';
 import { createContextKey } from '@proto.ui/core';
 import { ContextModuleImpl } from '../../src/impl';

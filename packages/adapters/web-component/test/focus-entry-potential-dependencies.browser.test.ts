@@ -5,7 +5,7 @@ import type { createHostSurfaceProjection } from '@proto.ui/adapter-base';
 import type { FOCUS_SET_ENTRY_FOCUSABLE_CAP } from '@proto.ui/module-focus';
 import type { createWebComponentModules } from '../src/runtime/modules';
 import type { createWebComponentPortalMount } from '../src/portal-mount';
-import { launchBrowser } from '../../../../apps/www/src/content/docs/zh-cn/browser-harness';
+import { launchBrowser } from '../../../../apps/www/test/helpers/browser-harness';
 
 type NativeWindow = Window & {
   EntryPotential: {

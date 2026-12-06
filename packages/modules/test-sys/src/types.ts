@@ -20,9 +20,7 @@ export type TestSysPort = {
   clearTrace(): void;
 };
 
-export type TestSysFacade = {
-  // (可选) 暴露少量 facade，不强依赖
-};
+export type TestSysFacade = Record<string, never>;
 
 export type TestSysModule = ModuleInstance<TestSysFacade> & {
   name: 'test-sys';

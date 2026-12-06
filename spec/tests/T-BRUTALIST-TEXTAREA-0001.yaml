@@ -53,7 +53,7 @@ implementations:
   - id: docs-browser-brutalist-textarea-focus
     kind: adapter-test
     status: planned
-    path: apps/www/src/content/docs/zh-cn/demo-brutalist-controls.browser.test.ts
+    path: apps/www/test/docs/demo-brutalist-controls.browser.test.ts
     required: true
     consumesCases:
       - T-BRUTALIST-TEXTAREA-0001-CASE-WC-FOCUS-RING
@@ -78,7 +78,7 @@ exercises:
     - P-BRUTALIST-TEXTAREA
 sources:
   - path: packages/prototypes/brutalist/test/textarea.test.ts
-  - path: apps/www/src/content/docs/zh-cn/demo-brutalist-controls.browser.test.ts
+  - path: apps/www/test/docs/demo-brutalist-controls.browser.test.ts
 revisions:
   - version: 0.3.0-alpha.0
     change: revised

@@ -1,12 +1,12 @@
 import { definePrototype, tw, type RunHandle } from '@proto.ui/core';
 import { type ProgressRootExposes, asProgressRoot } from '@proto.ui/prototypes-base/progress';
 import {
-  BOOTSTRAP_PROGRESS_CONTEXT,
-  BOOTSTRAP_PROGRESS_VARIANTS,
-  normalizeBootstrapProgressVariant,
-  type BootstrapProgressRootProps,
+  DUOSTRAP_PROGRESS_CONTEXT,
+  DUOSTRAP_PROGRESS_VARIANTS,
+  normalizeDuostrapProgressVariant,
+  type DuostrapProgressRootProps,
 } from './shared';
-export default definePrototype<BootstrapProgressRootProps, ProgressRootExposes>({
+export default definePrototype<DuostrapProgressRootProps, ProgressRootExposes>({
   name: 'duostrap-progress-root',
   modules: asProgressRoot.modules,
   setup(def) {
@@ -14,20 +14,20 @@ export default definePrototype<BootstrapProgressRootProps, ProgressRootExposes>(
     def.props.define({
       variant: {
         type: 'enum',
-        options: [...BOOTSTRAP_PROGRESS_VARIANTS],
+        options: [...DUOSTRAP_PROGRESS_VARIANTS],
         empty: 'fallback',
       },
       dir: { type: 'enum', options: ['ltr', 'rtl'], empty: 'fallback' },
     });
     def.props.setDefaults({ variant: 'default' });
-    def.context.provide(BOOTSTRAP_PROGRESS_CONTEXT, { variant: 'default' });
-    const syncVariant = (run: RunHandle<BootstrapProgressRootProps>) => {
-      const next = normalizeBootstrapProgressVariant(run.props.getRaw().variant) ?? 'default';
-      if (run.context.tryRead(BOOTSTRAP_PROGRESS_CONTEXT)?.variant !== next) {
-        run.context.update(BOOTSTRAP_PROGRESS_CONTEXT, { variant: next });
+    def.context.provide(DUOSTRAP_PROGRESS_CONTEXT, { variant: 'default' });
+    const syncVariant = (run: RunHandle<DuostrapProgressRootProps>) => {
+      const next = normalizeDuostrapProgressVariant(run.props.getRaw().variant) ?? 'default';
+      if (run.context.tryRead(DUOSTRAP_PROGRESS_CONTEXT)?.variant !== next) {
+        run.context.update(DUOSTRAP_PROGRESS_CONTEXT, { variant: next });
       }
     };
-    def.context.trySubscribe(BOOTSTRAP_PROGRESS_CONTEXT);
+    def.context.trySubscribe(DUOSTRAP_PROGRESS_CONTEXT);
     def.props.watchRaw(['variant'], syncVariant);
     def.lifecycle.onCreated(syncVariant);
     def.lifecycle.onMounted(syncVariant);

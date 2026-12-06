@@ -1,8 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import * as popover from '../src/popover';
-// Diagnostic only; independent expectation C-AS-TRANSITION-0001-C/D.
-// Agent: dot
 for (const proto of [popover.popoverRoot, popover.popoverContent, popover.popoverTrigger]) {
   AdaptToWebComponent(proto);
 }

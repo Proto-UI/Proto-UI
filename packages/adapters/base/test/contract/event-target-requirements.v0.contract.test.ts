@@ -1,4 +1,3 @@
-// packages/runtime/test/contract/event-target-requirements.v0.contract.test.ts
 import { describe, it, expect } from 'vitest';
 import type { Prototype, TemplateChildren } from '@proto.ui/core';
 import { executeWithHost } from '@proto.ui/runtime';

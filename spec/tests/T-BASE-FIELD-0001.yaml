@@ -4,11 +4,11 @@ title: Field semantic, adapter and native journeys
 status: draft
 since: 0.3.0-alpha.1
 lifecycleRationale:
-  zh-CN: Finf Field 的 draft 契约及投影。稳定准入仍需独立审查、精确 head 的原生输入、辅助技术、视觉/材质与 GPUI 证据；synthetic DOM 测试不建立这些保证。
-  en: Draft Finf Field contract and projections. Stable admission requires independent review and exact-head native input, assistive technology, visual/material and GPUI evidence; synthetic DOM checks do not establish those guarantees.
+  zh-CN: Field 的 draft 契约与投影。稳定准入仍需独立审查以及原生输入、辅助技术、视觉/材质与 GPUI 证据；synthetic DOM 测试不建立这些保证。
+  en: Draft Field contract and projections. Stable admission requires independent review and native input, assistive technology, visual/material, and GPUI evidence; synthetic DOM checks do not establish those guarantees.
 summary: Separate canonical semantic tests, four real Web adapters, public native-browser journeys and open GPUI evidence.
 statement:
-  zh-CN: A synthetic DOM pass only covers its named assertions. Native keyboard, accessibility, layout and optical/GPUI gates remain separate.
+  zh-CN: synthetic DOM 测试仅覆盖其显式断言；原生键盘、无障碍、布局与光学/GPUI 验收仍需单独验证。
   en: A synthetic DOM pass only covers its named assertions. Native keyboard, accessibility, layout and optical/GPUI gates remain separate.
 cases:
   - id: T-BASE-FIELD-0001-CASE-OWNER
@@ -220,7 +220,7 @@ implementations:
   - id: field-native-browser
     kind: adapter-test
     status: planned
-    path: apps/www/src/content/docs/zh-cn/demo-field-family.browser.test.ts
+    path: apps/www/test/docs/demo-field-family.browser.test.ts
     required: true
     consumesCases:
       - T-BASE-FIELD-0001-CASE-VALIDATION
@@ -255,7 +255,7 @@ implementations:
   - id: field-review-r1r2
     kind: runtime-test
     status: passing
-    path: packages/prototypes/base/test/field-review-regressions.test.ts
+    path: packages/prototypes/base/test/field-policy-regressions.test.ts
     required: true
     consumesCases:
       - T-BASE-FIELD-0001-CASE-REVIEW-R1
@@ -276,7 +276,7 @@ sources:
 openQuestions:
   - id: T-BASE-FIELD-0001-Q-NATIVE
     question:
-      zh-CN: Exact-head native browser and GPUI required/invalid/busy/readOnly and description/error-relation projection remain evidence gates. When will actual native accessibility and optical evidence close them?
+      zh-CN: 原生浏览器与 GPUI 的 required/invalid/busy/readOnly 及 description/error 关系投影仍待验证，实际原生无障碍与光学证据何时补齐？
       en: Exact-head native browser and GPUI required/invalid/busy/readOnly and description/error-relation projection remain evidence gates. When will actual native accessibility and optical evidence close them?
     blocks:
       - activation:T-BASE-FIELD-0001

@@ -1,4 +1,3 @@
-// packages/adapters/web-component/test/utils/fake-target.ts
 // FakeEventTarget: enough for add/remove/dispatch + call order
 export class FakeEventTarget implements EventTarget {
   public addCalls: Array<{ type: string; listener: any; options: any }> = [];

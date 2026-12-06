@@ -4,16 +4,16 @@ title: Base Dropdown Menu group
 status: draft
 since: 0.3.0-alpha.1
 lifecycleRationale:
-  zh-CN: 用户要求完整菜单组成的有界草稿扩展；实际多宿主、native/GPUI、视觉、打包与独立验收仍待完成，不晋级稳定保证。
+  zh-CN: 完整菜单组成的有界草稿扩展；实际多宿主、native/GPUI、视觉、打包与独立验收仍待完成，不晋级稳定保证。
   en: Bounded draft extension requested for complete menu composition; multi-host, native/GPUI, visual, packed and independent acceptance remain pending.
 summary: Independent Dropdown group authoring entry within the action-menu protocol.
 statement:
-  zh-CN: Group owns a local accessible label association and preserves descendant action order; it has no activation or selection owner.
+  zh-CN: Group 拥有局部无障碍标签关联并保留后代动作顺序；它不拥有激活或选中所有权。
   en: Group owns a local accessible label association and preserves descendant action order; it has no activation or selection owner.
 criteria:
   - id: P-BASE-DROPDOWN-MENU-GROUP-GROUP-ROLE
     text:
-      zh-CN: Group owns a local accessible label association and preserves descendant action order; it has no activation or selection owner.
+      zh-CN: Group 拥有局部无障碍标签关联并保留后代动作顺序；它不拥有激活或选中所有权。
       en: Group owns a local accessible label association and preserves descendant action order; it has no activation or selection owner.
   - id: P-BASE-DROPDOWN-MENU-GROUP-LIFECYCLE
     text:

@@ -1,5 +1,0 @@
-{
-  "extends": "../../../../tsconfig.json",
-  "include": ["toggle-group-orientation*.ts"],
-  "exclude": []
-}

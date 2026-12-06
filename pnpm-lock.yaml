@@ -327,9 +327,6 @@ importers:
       '@proto.ui/runtime':
         specifier: workspace:*
         version: link:../../runtime
-      '@proto.ui/types':
-        specifier: workspace:*
-        version: link:../../types
     devDependencies:
       '@proto.ui/prototypes-base':
         specifier: workspace:*
@@ -343,9 +340,6 @@ importers:
       '@proto.ui/core':
         specifier: workspace:*
         version: link:../../core
-      '@proto.ui/hooks':
-        specifier: workspace:*
-        version: link:../../hooks
       '@proto.ui/module-a11y':
         specifier: workspace:*
         version: link:../../modules/a11y
@@ -422,6 +416,9 @@ importers:
         specifier: workspace:*
         version: link:../../types
     devDependencies:
+      '@proto.ui/hooks':
+        specifier: workspace:*
+        version: link:../../hooks
       '@proto.ui/prototypes-base':
         specifier: workspace:*
         version: link:../../prototypes/base
@@ -446,9 +443,6 @@ importers:
       '@proto.ui/core':
         specifier: workspace:*
         version: link:../../core
-      '@proto.ui/hooks':
-        specifier: workspace:*
-        version: link:../../hooks
       '@proto.ui/module-a11y':
         specifier: workspace:*
         version: link:../../modules/a11y
@@ -525,6 +519,9 @@ importers:
         specifier: workspace:*
         version: link:../../types
     devDependencies:
+      '@proto.ui/hooks':
+        specifier: workspace:*
+        version: link:../../hooks
       '@proto.ui/prototypes-base':
         specifier: workspace:*
         version: link:../../prototypes/base
@@ -540,9 +537,6 @@ importers:
       '@proto.ui/core':
         specifier: workspace:*
         version: link:../../core
-      '@proto.ui/hooks':
-        specifier: workspace:*
-        version: link:../../hooks
       '@proto.ui/module-a11y':
         specifier: workspace:*
         version: link:../../modules/a11y
@@ -619,6 +613,9 @@ importers:
         specifier: workspace:*
         version: link:../../types
     devDependencies:
+      '@proto.ui/hooks':
+        specifier: workspace:*
+        version: link:../../hooks
       '@proto.ui/prototypes-base':
         specifier: workspace:*
         version: link:../../prototypes/base
@@ -637,9 +634,6 @@ importers:
       '@proto.ui/core':
         specifier: workspace:*
         version: link:../../core
-      '@proto.ui/hooks':
-        specifier: workspace:*
-        version: link:../../hooks
       '@proto.ui/module-a11y':
         specifier: workspace:*
         version: link:../../modules/a11y
@@ -718,6 +712,10 @@ importers:
       '@proto.ui/types':
         specifier: workspace:*
         version: link:../../types
+    devDependencies:
+      '@proto.ui/hooks':
+        specifier: workspace:*
+        version: link:../../hooks
 
   packages/app:
     dependencies:
@@ -851,9 +849,6 @@ importers:
       '@proto.ui/core':
         specifier: workspace:*
         version: link:../core
-      '@proto.ui/module-anatomy':
-        specifier: workspace:*
-        version: link:../modules/anatomy
       '@proto.ui/module-collection':
         specifier: workspace:*
         version: link:../modules/collection
@@ -1473,13 +1468,13 @@ importers:
       '@proto.ui/core':
         specifier: workspace:*
         version: link:../../core
-      lucide-static:
-        specifier: ^1.8.0
-        version: 1.8.0
     devDependencies:
       '@proto.ui/runtime':
         specifier: workspace:*
         version: link:../../runtime
+      lucide-static:
+        specifier: ^1.8.0
+        version: 1.8.0
       prettier:
         specifier: ^3.8.1
         version: 3.8.1

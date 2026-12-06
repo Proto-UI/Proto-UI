@@ -1,4 +1,3 @@
-// packages/core/test/contract/prototype.module-declarations.v0.contract.test.ts
 import { describe, expect, it } from 'vitest';
 import {
   declareModule,

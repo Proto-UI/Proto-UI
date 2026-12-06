@@ -1,6 +1,7 @@
 import { it, expect } from 'vitest';
 import { createWindowedCollection } from '../src/virtual-list/model';
 import { attachWebVirtualList } from '../src/virtual-list/web';
+import virtualDemo from '../../../../apps/www/src/content/docs/zh-cn/demo-base-virtual-list.demo';
 it('keeps complete identity while committing only bounded ranges and rejecting stale work', () => {
   const c = createWindowedCollection({ overscanItems: 2, maxMaterializedItems: 8 });
   c.setItems(Array.from({ length: 100 }, (_, i) => `k${i}`));
@@ -55,7 +56,6 @@ it('rejects forged logical contents and invalidates in-flight work on policy cha
   expect(collection.propose(0, 2)).toBe(null);
 });
 
-import virtualDemo from '../../../../apps/www/src/content/docs/zh-cn/demo-base-virtual-list.demo';
 it('authors the full thousand-key DemoSpec without expanding physical views', () => {
   expect(virtualDemo.root.props.itemKeys).toHaveLength(1000);
   expect(new Set(virtualDemo.root.props.itemKeys).size).toBe(1000);

@@ -459,7 +459,7 @@ sources:
   - path: packages/adapters/base/src/events/web-event-router.ts
   - path: packages/adapters/react/test/event.test.ts
   - path: packages/adapters/react/test/event-routing.test.ts
-  - path: packages/adapters/react/src/runtime/session.ts
+  - path: packages/adapters/base/src/host/adapter-host.ts
   - path: packages/adapters/react/test/contract/lifecycle-events.v1.contract.test.ts
   - path: packages/adapters/react/test/lifecycle-repeatable-mount.test.ts
   - path: packages/adapters/react/test/lifecycle-strict-replay.test.ts

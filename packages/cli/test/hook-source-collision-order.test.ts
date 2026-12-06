@@ -1,13 +1,9 @@
-import { realpathSync } from 'node:fs';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { tmpdir as osTmpdir } from 'node:os';
+import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-
-const tmpdir = () => realpathSync(osTmpdir());
-
 import { scanRuleStateReads } from '../src/services/lowered-hook-coverage';
 import { createHookSourceSummaryContext } from '../src/services/hook-source-summary';
+import { withTempDir } from './utils/temp-dir';
 
 /**
  * Two producers that share one configured name but project different states.
@@ -34,8 +30,7 @@ const rule = (condition: string) =>
   `def.rule({ when: (w) => ${condition}, intent: (i) => i.feedback.style.use(tw('bg-primary')) });`;
 
 const scanExtra = async (producerSource: string, consumerLines: string[]) => {
-  const dir = await mkdtemp(path.join(tmpdir(), 'hook-collision-extra-'));
-  try {
+  return await withTempDir('hook-collision-extra-', async (dir) => {
     const producerFile = path.join(dir, 'producers.ts');
     await writeFile(producerFile, producerSource);
     const consumerFile = path.join(dir, 'consumer.proto.ts');
@@ -45,9 +40,7 @@ const scanExtra = async (producerSource: string, consumerLines: string[]) => {
       producerFile,
       scan: scanRuleStateReads(source, consumerFile, createHookSourceSummaryContext()),
     };
-  } finally {
-    await rm(dir, { recursive: true, force: true });
-  }
+  });
 };
 
 describe('hook source collision order', () => {
@@ -99,8 +92,7 @@ describe('hook source collision order', () => {
   });
 
   it('withholds a nested producer when an enclosing producer registered in an earlier iteration', async () => {
-    const dir = await mkdtemp(path.join(tmpdir(), 'hook-collision-repeated-enclosing-'));
-    try {
+    await withTempDir('hook-collision-repeated-enclosing-', async (dir) => {
       await writeFile(path.join(dir, 'producers.ts'), PRODUCERS);
       const consumerFile = path.join(dir, 'consumer.proto.ts');
       const consumer = [
@@ -116,13 +108,10 @@ describe('hook source collision order', () => {
       const scan = scanRuleStateReads(consumer, consumerFile, createHookSourceSummaryContext());
       expect(scan.usages).toEqual([]);
       expect(scan.unresolved.map(({ expression }) => expression)).toEqual(['bag.ready']);
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    });
   });
   it('certifies the first registration of one statement and withholds the later one', async () => {
-    const dir = await mkdtemp(path.join(tmpdir(), 'hook-collision-order-'));
-    try {
+    await withTempDir('hook-collision-order-', async (dir) => {
       const producerFile = path.join(dir, 'producers.ts');
       await writeFile(producerFile, PRODUCERS);
       const consumerFile = path.join(dir, 'consumer.proto.ts');
@@ -151,14 +140,11 @@ describe('hook source collision order', () => {
         hook: 'asB',
         state: 'beta',
       });
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    });
   });
 
   it('keeps a nested earlier registration as an earlier registration', async () => {
-    const dir = await mkdtemp(path.join(tmpdir(), 'hook-collision-nested-earlier-'));
-    try {
+    await withTempDir('hook-collision-nested-earlier-', async (dir) => {
       await writeFile(path.join(dir, 'producers.ts'), PRODUCERS);
       const consumerFile = path.join(dir, 'consumer.proto.ts');
       const consumer = [
@@ -176,14 +162,11 @@ describe('hook source collision order', () => {
       // nested `asA()` is an earlier registration of `shared`.
       expect(scan.usages).toEqual([]);
       expect(scan.unresolved.map(({ expression }) => expression)).toEqual(['bag.ready']);
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    });
   });
 
   it('does not treat the enclosing later call as an earlier registration', async () => {
-    const dir = await mkdtemp(path.join(tmpdir(), 'hook-collision-nested-later-'));
-    try {
+    await withTempDir('hook-collision-nested-later-', async (dir) => {
       await writeFile(path.join(dir, 'producers.ts'), PRODUCERS);
       const consumerFile = path.join(dir, 'consumer.proto.ts');
       const consumer = [
@@ -203,14 +186,11 @@ describe('hook source collision order', () => {
         { hook: 'asA', state: 'alpha' },
       ]);
       expect(scan.unresolved).toEqual([]);
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    });
   });
 
   it('keeps refusing a later registration from an earlier statement', async () => {
-    const dir = await mkdtemp(path.join(tmpdir(), 'hook-collision-earlier-statement-'));
-    try {
+    await withTempDir('hook-collision-earlier-statement-', async (dir) => {
       await writeFile(path.join(dir, 'producers.ts'), PRODUCERS);
       const consumerFile = path.join(dir, 'consumer.proto.ts');
       const consumer = [
@@ -227,14 +207,11 @@ describe('hook source collision order', () => {
 
       expect(scan.usages).toEqual([]);
       expect(scan.unresolved.map(({ expression }) => expression)).toEqual(['bag.ready']);
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    });
   });
 
   it('resolves a later same-name call through an earlier parent child registration', async () => {
-    const dir = await mkdtemp(path.join(tmpdir(), 'hook-collision-parent-child-'));
-    try {
+    await withTempDir('hook-collision-parent-child-', async (dir) => {
       const producerFile = path.join(dir, 'producers.ts');
       await writeFile(
         producerFile,
@@ -267,14 +244,11 @@ describe('hook source collision order', () => {
       ]);
       expect(scan.usages.map(({ provenance }) => provenance?.owner.file)).toEqual([producerFile]);
       expect(scan.unresolved).toEqual([]);
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    });
   });
 
   it('keeps later proof when an earlier parent registers only a different-name child', async () => {
-    const dir = await mkdtemp(path.join(tmpdir(), 'hook-collision-parent-different-child-'));
-    try {
+    await withTempDir('hook-collision-parent-different-child-', async (dir) => {
       const producerFile = path.join(dir, 'producers.ts');
       await writeFile(
         producerFile,
@@ -311,14 +285,11 @@ describe('hook source collision order', () => {
       ]);
       expect(scan.usages.map(({ provenance }) => provenance?.owner.file)).toEqual([producerFile]);
       expect(scan.unresolved).toEqual([]);
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    });
   });
 
   it('terminates mutual parent registration queries', async () => {
-    const dir = await mkdtemp(path.join(tmpdir(), 'hook-collision-mutual-parents-'));
-    try {
+    await withTempDir('hook-collision-mutual-parents-', async (dir) => {
       const producerFile = path.join(dir, 'producers.ts');
       await writeFile(
         producerFile,
@@ -347,14 +318,11 @@ describe('hook source collision order', () => {
 
       expect(scan.usages).toEqual([]);
       expect(scan.unresolved).toEqual([]);
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    });
   });
 
   it('does not register a child on a short-circuited setup path', async () => {
-    const dir = await mkdtemp(path.join(tmpdir(), 'hook-collision-short-circuit-child-'));
-    try {
+    await withTempDir('hook-collision-short-circuit-child-', async (dir) => {
       const producerFile = path.join(dir, 'producers.ts');
       await writeFile(
         producerFile,
@@ -384,14 +352,11 @@ describe('hook source collision order', () => {
       ]);
       expect(scan.usages.map(({ provenance }) => provenance?.owner.file)).toEqual([producerFile]);
       expect(scan.unresolved).toEqual([]);
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    });
   });
 
   it('does not descend into a child setup skipped by its ancestor name', async () => {
-    const dir = await mkdtemp(path.join(tmpdir(), 'hook-collision-skipped-descendant-'));
-    try {
+    await withTempDir('hook-collision-skipped-descendant-', async (dir) => {
       const producerFile = path.join(dir, 'producers.ts');
       await writeFile(
         producerFile,
@@ -425,14 +390,11 @@ describe('hook source collision order', () => {
       ]);
       expect(scan.usages.map(({ provenance }) => provenance?.owner.file)).toEqual([producerFile]);
       expect(scan.unresolved).toEqual([]);
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    });
   });
 
   it('attributes a cached parent child projection to the winning producer', async () => {
-    const dir = await mkdtemp(path.join(tmpdir(), 'hook-collision-winning-attribution-'));
-    try {
+    await withTempDir('hook-collision-winning-attribution-', async (dir) => {
       const producerFile = path.join(dir, 'producers.ts');
       await writeFile(
         producerFile,
@@ -462,14 +424,11 @@ describe('hook source collision order', () => {
       ]);
       expect(scan.usages.map(({ provenance }) => provenance?.owner.file)).toEqual([producerFile]);
       expect(scan.unresolved).toEqual([]);
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    });
   });
 
   it('terminates prior-registration queries between distinct acyclic producers', async () => {
-    const dir = await mkdtemp(path.join(tmpdir(), 'hook-collision-acyclic-queries-'));
-    try {
+    await withTempDir('hook-collision-acyclic-queries-', async (dir) => {
       await writeFile(
         path.join(dir, 'producers.ts'),
         [
@@ -500,9 +459,7 @@ describe('hook source collision order', () => {
       const scan = scanRuleStateReads(consumer, consumerFile, createHookSourceSummaryContext());
       expect(scan.usages).toEqual([]);
       expect(scan.unresolved).toEqual([]);
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    });
   });
 
   it.each([
@@ -584,8 +541,7 @@ describe('hook source collision order', () => {
       before: '',
     },
   ])('preserves beta after $label', async ({ declarations, before }) => {
-    const dir = await mkdtemp(path.join(tmpdir(), 'hook-collision-ordered-effects-'));
-    try {
+    await withTempDir('hook-collision-ordered-effects-', async (dir) => {
       const producerFile = path.join(dir, 'producers.ts');
       await writeFile(producerFile, [PRODUCERS, ...declarations].join('\n'));
       const consumerFile = path.join(dir, 'consumer.proto.ts');
@@ -606,9 +562,7 @@ describe('hook source collision order', () => {
       ]);
       expect(scan.usages.map(({ provenance }) => provenance?.owner.file)).toEqual([producerFile]);
       expect(scan.unresolved).toEqual([]);
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    });
   });
 
   it('preserves canonical cached handle identity across repeated skipped calls', async () => {
@@ -884,8 +838,7 @@ describe('hook source collision order', () => {
   });
 
   it('keeps refusing a registration a switch selector made before the body', async () => {
-    const dir = await mkdtemp(path.join(tmpdir(), 'hook-collision-switch-selector-'));
-    try {
+    await withTempDir('hook-collision-switch-selector-', async (dir) => {
       await writeFile(path.join(dir, 'producers.ts'), PRODUCERS);
       const consumerFile = path.join(dir, 'consumer.proto.ts');
       const consumer = [
@@ -911,14 +864,11 @@ describe('hook source collision order', () => {
       // that, because the case clause is written after the body.
       expect(scan.usages).toEqual([]);
       expect(scan.unresolved.map(({ expression }) => expression)).toEqual(['bag.ready']);
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    });
   });
 
   it('keeps refusing it when the switch selector is written first', async () => {
-    const dir = await mkdtemp(path.join(tmpdir(), 'hook-collision-switch-selector-first-'));
-    try {
+    await withTempDir('hook-collision-switch-selector-first-', async (dir) => {
       await writeFile(path.join(dir, 'producers.ts'), PRODUCERS);
       const consumerFile = path.join(dir, 'consumer.proto.ts');
       const consumer = [
@@ -942,14 +892,11 @@ describe('hook source collision order', () => {
       // so the refusal does not depend on where the case clause is written.
       expect(scan.usages).toEqual([]);
       expect(scan.unresolved.map(({ expression }) => expression)).toEqual(['bag.ready']);
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    });
   });
 
   it('keeps a switch selector that calls the same producer as one registration', async () => {
-    const dir = await mkdtemp(path.join(tmpdir(), 'hook-collision-switch-selector-same-'));
-    try {
+    await withTempDir('hook-collision-switch-selector-same-', async (dir) => {
       await writeFile(path.join(dir, 'producers.ts'), PRODUCERS);
       const consumerFile = path.join(dir, 'consumer.proto.ts');
       const consumer = [
@@ -975,14 +922,11 @@ describe('hook source collision order', () => {
         { hook: 'asA', state: 'alpha' },
       ]);
       expect(scan.unresolved).toEqual([]);
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    });
   });
 
   it('keeps refusing a registration a binding default made after the initializer', async () => {
-    const dir = await mkdtemp(path.join(tmpdir(), 'hook-collision-destructuring-default-'));
-    try {
+    await withTempDir('hook-collision-destructuring-default-', async (dir) => {
       await writeFile(path.join(dir, 'producers.ts'), PRODUCERS);
       const consumerFile = path.join(dir, 'consumer.proto.ts');
       const consumer = [
@@ -1003,14 +947,11 @@ describe('hook source collision order', () => {
       // order of the nodes does not show that.
       expect(scan.usages).toEqual([]);
       expect(scan.unresolved.map(({ expression }) => expression)).toEqual(['bag.ready']);
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    });
   });
 
   it('keeps an outer switch selector out of an inner setup', async () => {
-    const dir = await mkdtemp(path.join(tmpdir(), 'hook-collision-inner-setup-'));
-    try {
+    await withTempDir('hook-collision-inner-setup-', async (dir) => {
       await writeFile(path.join(dir, 'producers.ts'), PRODUCERS);
       const consumerFile = path.join(dir, 'consumer.proto.ts');
       const consumer = [
@@ -1039,14 +980,11 @@ describe('hook source collision order', () => {
         { hook: 'asA', state: 'alpha' },
       ]);
       expect(scan.unresolved).toEqual([]);
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    });
   });
 
   it('keeps the provenance of a producer that is called twice', async () => {
-    const dir = await mkdtemp(path.join(tmpdir(), 'hook-collision-repeated-'));
-    try {
+    await withTempDir('hook-collision-repeated-', async (dir) => {
       await writeFile(path.join(dir, 'producers.ts'), PRODUCERS);
       const consumerFile = path.join(dir, 'consumer.proto.ts');
       const consumer = [
@@ -1067,8 +1005,6 @@ describe('hook source collision order', () => {
         { hook: 'asA', state: 'alpha' },
       ]);
       expect(scan.unresolved).toEqual([]);
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    });
   });
 });

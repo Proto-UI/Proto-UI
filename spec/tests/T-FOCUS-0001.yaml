@@ -561,7 +561,7 @@ implementations:
   - id: adapter-react-entry-owner-and-retry
     kind: adapter-test
     status: passing
-    path: packages/adapters/react/test/focus-entry-review-regressions.test.ts
+    path: packages/adapters/react/test/focus-entry-regressions.test.ts
     required: true
     consumesCases:
       - T-FOCUS-0001-CASE-ENTRY-ACTUAL-OWNER-READY
@@ -663,7 +663,7 @@ implementations:
   - id: adapter-react-select-native-reveal
     kind: adapter-test
     status: passing
-    path: apps/www/src/content/docs/zh-cn/demo-select-first-paint.browser.test.ts
+    path: apps/www/test/docs/demo-select-first-paint.browser.test.ts
     required: true
     consumesCases:
       - T-FOCUS-0001-CASE-REACT-NATIVE-REVEAL

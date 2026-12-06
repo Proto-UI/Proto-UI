@@ -4,8 +4,8 @@ title: Brutalist Async Region Root inherits Base Async Region and adds restraine
 status: draft
 since: 0.3.0-alpha.1
 lifecycleRationale:
-  zh-CN: 'Issue #1146 的 draft 实现方向。稳定准入需要独立审查及当前浏览器/native 与 GPUI 证据；synthetic DOM 通过不等于九维完成。'
-  en: 'Draft implementation direction for Issue #1146. Stable admission requires independent review and current browser/native and GPUI evidence; synthetic DOM success is not nine-dimension completion.'
+  zh-CN: 'Brutalist 投影的 draft 实现方向。稳定准入需要独立审查及浏览器/原生与 GPUI 证据；synthetic DOM 通过不代表完整跨端验收完成。'
+  en: 'Draft Brutalist projection direction. Stable admission requires independent review and native browser and GPUI evidence; synthetic DOM success does not establish full cross-host completion.'
 summary: Family-owned presentation consuming the corresponding Base Async Region atom.
 statement:
   zh-CN: 此 Proto UI 独立投影原样消费对应 Base authoring entry，保留 busy prop、aria-busy 投射与 authored 后代保持语义，不安装第二个语义 owner，也不引入加载组件、计时器、通知或辅助技术通路。

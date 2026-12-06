@@ -38,7 +38,7 @@ export function vuePropName(name: string): string {
   return name.replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase());
 }
 
-/** 订阅编译期选出的 prop 和 Context；同一轮输入更新使用一份快照。 */
+/** Subscribe to compile-time selected props and Context values; one input update shares a single snapshot. */
 export function watchInputs(
   program: TsProgram,
   host: SegmentHost,

@@ -1,5 +1,3 @@
-// packages/modules/event/src/error.ts
-
 export class EventError extends Error {
   readonly code: string;
   readonly detail?: any;

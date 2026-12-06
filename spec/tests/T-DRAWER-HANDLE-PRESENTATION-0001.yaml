@@ -30,7 +30,7 @@ implementations:
   - id: drawer-handle-presentation-native
     kind: runtime-test
     status: planned
-    path: apps/www/src/content/docs/zh-cn/finf-drawer-intrinsic.browser.test.ts
+    path: apps/www/test/docs/finf-drawer-intrinsic.browser.test.ts
     required: true
     consumesCases: [T-DRAWER-HANDLE-PRESENTATION-0001-CASE-NATIVE]
     notes:

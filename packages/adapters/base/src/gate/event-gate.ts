@@ -1,4 +1,3 @@
-// packages/adapters/base/src/gate/event-gate.ts
 export type EventGate = {
   enable(): void; // CP4
   disable(): void; // CP8

@@ -1,5 +1,4 @@
 import { isPlaceholderColorTokenV0 } from './placeholder';
-// packages/core/src/spec/feedback/semantic-merge.ts
 
 const PREFIXES_V0 = [
   // Color

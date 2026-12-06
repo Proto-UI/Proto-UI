@@ -14,7 +14,7 @@
       </p>
     </main>
     <script>
-      import { runVisibleRefractionFrame } from '../../../content/docs/zh-cn/liquid-visible-refraction-diagnostic';
+      import { runVisibleRefractionFrame } from '../../../../test/fixtures/liquid-visible-refraction-diagnostic';
       (window as unknown as { visibleRefractionDiagnostic: unknown }).visibleRefractionDiagnostic =
         { runVisibleRefractionFrame };
       document.documentElement.dataset.visibleRefractionReady = 'true';

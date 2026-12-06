@@ -6,7 +6,7 @@ import ts from 'typescript';
 import { describe, expect, it, vi } from 'vitest';
 
 const source = fs.readFileSync(
-  new URL('../../src/content/docs/zh-cn/demo-base-image.browser.test.ts', import.meta.url),
+  new URL('../docs/demo-base-image.browser.test.ts', import.meta.url),
   'utf8'
 );
 const parsed = ts.createSourceFile('image.browser.test.ts', source, ts.ScriptTarget.Latest, true);

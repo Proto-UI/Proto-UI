@@ -1,16 +1,16 @@
 import { definePrototype, tw } from '@proto.ui/core';
 import { asToggle, type ToggleExposes, type ToggleProps } from '@proto.ui/prototypes-base/toggle';
 import {
-  bootstrapButtonDefaultSize,
-  bootstrapButtonFlatFill,
-  bootstrapButtonInteractiveFill,
-  bootstrapButtonPressed,
-  bootstrapButtonPressedFill,
-  bootstrapButtonRaised,
-  bootstrapButtonRestFill,
+  duostrapButtonDefaultSize,
+  duostrapButtonFlatFill,
+  duostrapButtonInteractiveFill,
+  duostrapButtonPressed,
+  duostrapButtonPressedFill,
+  duostrapButtonRaised,
+  duostrapButtonRestFill,
 } from '../button/paint';
 
-export interface BootstrapToggleProps extends ToggleProps {
+export interface DuostrapToggleProps extends ToggleProps {
   variant?: 'default' | 'primary' | 'warning' | 'danger' | 'success' | 'info' | 'inverse';
   size?: 'default' | 'large' | 'small' | 'mini';
 }
@@ -18,7 +18,7 @@ export interface BootstrapToggleProps extends ToggleProps {
 // Design-language extension: Base Toggle owns active state; Duostrap
 // stateful .btn is only the visual reference, not a copied jQuery behavior.
 // Source attribution: ../../THIRD_PARTY_NOTICES.md.
-export default definePrototype<BootstrapToggleProps, ToggleExposes>({
+export default definePrototype<DuostrapToggleProps, ToggleExposes>({
   name: 'duostrap-toggle',
   setup(def) {
     def.props.define({
@@ -46,12 +46,12 @@ export default definePrototype<BootstrapToggleProps, ToggleExposes>({
     def.feedback.style.use(
       tw(
         'inline-flex shrink-0 items-center justify-center gap-1 border font-sans font-normal leading-[20px] text-center align-middle whitespace-nowrap select-none cursor-pointer transition-none',
-        bootstrapButtonRaised
+        duostrapButtonRaised
       )
     );
 
     const sizes = {
-      default: bootstrapButtonDefaultSize,
+      default: duostrapButtonDefaultSize,
       large: 'px-[19px] py-[11px] text-[17.5px] rounded-[6px]',
       small: 'px-[10px] py-[2px] text-[11.9px] rounded-[3px]',
       mini: 'px-[6px] py-[0px] text-[10.5px] rounded-[3px]',
@@ -92,7 +92,7 @@ export default definePrototype<BootstrapToggleProps, ToggleExposes>({
         i.feedback.style.use(tw('transition-[background-position] duration-100 ease-linear')),
     });
 
-    (Object.keys(bootstrapButtonRestFill) as Array<keyof typeof bootstrapButtonRestFill>).forEach(
+    (Object.keys(duostrapButtonRestFill) as Array<keyof typeof duostrapButtonRestFill>).forEach(
       (variant) => {
         def.rule({
           when: (w) =>
@@ -104,7 +104,7 @@ export default definePrototype<BootstrapToggleProps, ToggleExposes>({
               w.state(hovered).eq(false),
               w.not(w.state(focused).eq(true))
             ),
-          intent: (i) => i.feedback.style.use(tw(bootstrapButtonRestFill[variant])),
+          intent: (i) => i.feedback.style.use(tw(duostrapButtonRestFill[variant])),
         });
         def.rule({
           when: (w) =>
@@ -115,7 +115,7 @@ export default definePrototype<BootstrapToggleProps, ToggleExposes>({
               w.state(active).eq(false),
               w.any(w.state(hovered).eq(true), w.state(focused).eq(true))
             ),
-          intent: (i) => i.feedback.style.use(tw(bootstrapButtonInteractiveFill[variant])),
+          intent: (i) => i.feedback.style.use(tw(duostrapButtonInteractiveFill[variant])),
         });
         def.rule({
           when: (w) =>
@@ -130,7 +130,7 @@ export default definePrototype<BootstrapToggleProps, ToggleExposes>({
                 )
               )
             ),
-          intent: (i) => i.feedback.style.use(tw(bootstrapButtonFlatFill[variant])),
+          intent: (i) => i.feedback.style.use(tw(duostrapButtonFlatFill[variant])),
         });
         def.rule({
           when: (w) =>
@@ -140,7 +140,7 @@ export default definePrototype<BootstrapToggleProps, ToggleExposes>({
               w.any(w.state(pressed).eq(true), w.state(active).eq(true)),
               w.any(w.state(hovered).eq(true), w.state(focused).eq(true))
             ),
-          intent: (i) => i.feedback.style.use(tw(bootstrapButtonPressedFill[variant])),
+          intent: (i) => i.feedback.style.use(tw(duostrapButtonPressedFill[variant])),
         });
       }
     );
@@ -151,7 +151,7 @@ export default definePrototype<BootstrapToggleProps, ToggleExposes>({
           w.state(disabled).eq(false),
           w.any(w.state(pressed).eq(true), w.state(active).eq(true))
         ),
-      intent: (i) => i.feedback.style.use(tw(bootstrapButtonPressed)),
+      intent: (i) => i.feedback.style.use(tw(duostrapButtonPressed)),
     });
     def.rule({
       when: (w) => w.state(focusVisible).eq(true),

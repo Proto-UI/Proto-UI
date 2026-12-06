@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ExposedStateHandle } from '@proto.ui/core';
 import {
-  bootstrapButtonRestFill,
-  bootstrapButtonInteractiveFill,
-  bootstrapButtonPressedFill,
-  bootstrapButtonPressed,
+  duostrapButtonRestFill,
+  duostrapButtonInteractiveFill,
+  duostrapButtonPressedFill,
+  duostrapButtonPressed,
 } from '../../../../../packages/prototypes/duostrap/src/button/paint';
 import { createFamilyDialogDemo } from '../../content/docs/overlay-control-recipes-r94.shared';
 import { renderDemo } from './demo-renderer';
@@ -240,23 +240,23 @@ describe('Bootstrap Dialog recipe keeps Close as its only command owner', () => 
       expect(surface.style.pointerEvents).toBe('none');
 
       close.blur();
-      await vi.waitFor(() => expect(hasToken(surface, bootstrapButtonRestFill.default)).toBe(true));
+      await vi.waitFor(() => expect(hasToken(surface, duostrapButtonRestFill.default)).toBe(true));
       pointer(close, 'pointerenter');
       await vi.waitFor(() => {
         expect(value(api, 'close', 'hovered')).toBe(true);
-        expect(hasToken(surface, bootstrapButtonInteractiveFill.default)).toBe(true);
+        expect(hasToken(surface, duostrapButtonInteractiveFill.default)).toBe(true);
       });
       pointer(close, 'pointerdown');
       await vi.waitFor(() => {
         expect(value(api, 'close', 'pressed')).toBe(true);
-        expect(hasToken(surface, bootstrapButtonPressedFill.default)).toBe(true);
-        expect(hasToken(surface, bootstrapButtonPressed)).toBe(true);
+        expect(hasToken(surface, duostrapButtonPressedFill.default)).toBe(true);
+        expect(hasToken(surface, duostrapButtonPressed)).toBe(true);
       });
       pointer(close, 'pointercancel');
       await vi.waitFor(() => {
         expect(value(api, 'close', 'pressed')).toBe(false);
         expect(value(api, 'close', 'hovered')).toBe(false);
-        expect(hasToken(surface, bootstrapButtonRestFill.default)).toBe(true);
+        expect(hasToken(surface, duostrapButtonRestFill.default)).toBe(true);
       });
       api.call('close', 'focusSelf', { reason: 'keyboard' });
       await vi.waitFor(() => {
@@ -271,7 +271,7 @@ describe('Bootstrap Dialog recipe keeps Close as its only command owner', () => 
           expect(value(api, 'close', 'disabled')).toBe(true);
           expect(close.getAttribute('aria-disabled')).toBe('true');
           expect(hasToken(surface, 'ring-2')).toBe(false);
-          expect(hasToken(surface, bootstrapButtonRestFill.default)).toBe(true);
+          expect(hasToken(surface, duostrapButtonRestFill.default)).toBe(true);
         });
         close.blur();
         api.call('close', 'focusSelf', { reason: 'keyboard' });
@@ -373,7 +373,7 @@ describe('Bootstrap Dialog recipe keeps Close as its only command owner', () => 
       ]);
       pointer(old.refs.close!, 'pointerenter');
       await vi.waitFor(() =>
-        expect(hasToken(old.refs.closeAppearance!, bootstrapButtonInteractiveFill.default)).toBe(
+        expect(hasToken(old.refs.closeAppearance!, duostrapButtonInteractiveFill.default)).toBe(
           true
         )
       );
@@ -396,7 +396,7 @@ describe('Bootstrap Dialog recipe keeps Close as its only command owner', () => 
       expect(next.refs.closeAppearance!.getAttribute('data-pui-style')).toBe(nextPaint);
       pointer(next.refs.close!, 'pointerenter');
       await vi.waitFor(() =>
-        expect(hasToken(next.refs.closeAppearance!, bootstrapButtonInteractiveFill.default)).toBe(
+        expect(hasToken(next.refs.closeAppearance!, duostrapButtonInteractiveFill.default)).toBe(
           true
         )
       );

@@ -85,7 +85,7 @@ implementations:
   - id: homepage-base-button-contract-browser
     kind: adapter-test
     status: planned
-    path: apps/www/src/content/docs/zh-cn/homepage-button-contract.browser.test.ts
+    path: apps/www/test/docs/homepage-button-contract.browser.test.ts
     required: true
     consumesCases: [T-BASE-BUTTON-0001-CASE-CONTENT-SELECTION]
     exercises: [P-BASE-BUTTON]

@@ -21,7 +21,6 @@ import {
   type VisualFeedbackFrame,
   type VisualFeedbackSink,
 } from '@proto.ui/module-feedback';
-// packages/adapters/web-component/src/adapt.ts
 import {
   getModuleDeclaration,
   type Prototype,
@@ -75,7 +74,7 @@ import {
   PUI_VIEW_DETACHED_ATTR,
   type HostDisplayController,
 } from './host-display';
-import { createDefaultMetaGetter } from './platform/meta';
+import { createDefaultWebMetaGetter as createDefaultMetaGetter } from '@proto.ui/adapter-base';
 import {
   createLogicalInstance,
   bindLogicalParent,
@@ -585,7 +584,7 @@ export function AdaptToWebComponent<TProto extends Prototype<any, any>>(
       this._releaseOwnerResources = releaseOwnerResources;
       this._invokeUnmounted = () => owner.dispose();
       // Retain acquired owner cleanup before marker/source publication can
-      // reenter or fail; Finf's guarded retirement still owns reconnects.
+      // reenter or fail; guarded retirement still owns reconnects.
       markProtoInstance(this, proto as Prototype<any>, instanceToken);
       const transferNativeLinkChildren = () => {
         if (!nativeLinkTarget || shadow) return;

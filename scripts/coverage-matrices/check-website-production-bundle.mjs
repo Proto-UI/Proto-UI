@@ -62,11 +62,11 @@ const APPROVED_DEMONSTRATION_ENTRY_FACADES = new Set([
 const REVIEWED_MATERIAL_DIAGNOSTIC_OWNERS = new Map([
   [
     'apps/www/src/pages/en/test/liquid-tint-stage-diagnostic.astro?astro&type=script&index=0&lang.ts',
-    'apps/www/src/content/docs/zh-cn/liquid-tint-stage-diagnostic.ts',
+    'apps/www/test/fixtures/liquid-tint-stage-diagnostic.ts',
   ],
   [
     'apps/www/src/pages/en/test/liquid-visible-refraction-diagnostic.astro?astro&type=script&index=0&lang.ts',
-    'apps/www/src/content/docs/zh-cn/liquid-visible-refraction-diagnostic.ts',
+    'apps/www/test/fixtures/liquid-visible-refraction-diagnostic.ts',
   ],
 ]);
 const REVIEWED_MATERIAL_DIAGNOSTIC_ADAPTER_MODULES = new Set([
@@ -156,6 +156,7 @@ const REVIEWED_WEBSITE_CONTROL_ADAPTER_MODULES = new Set([
   'packages/adapters/base/src/gate/event-gate.ts',
   'packages/adapters/base/src/gestures/web-move-gesture-host.ts',
   'packages/adapters/base/src/host/adapter-host.ts',
+  'packages/adapters/base/src/host/effects-port.ts',
   'packages/adapters/base/src/host/exposes.ts',
   'packages/adapters/base/src/host/surface-projection.ts',
   // Synchronous teardown steps reached by the reviewed view/Presence owners.
@@ -189,7 +190,6 @@ const REVIEWED_WEBSITE_CONTROL_ADAPTER_MODULES = new Set([
   'packages/adapters/web-component/src/host-display.ts',
   'packages/adapters/web-component/src/index.ts',
   'packages/adapters/web-component/src/platform/instance-tree.ts',
-  'packages/adapters/web-component/src/platform/meta.ts',
   'packages/adapters/web-component/src/props.ts',
   // Accepted WC-owned opaque fallback/visual-node bookkeeping. Its original
   // allowance does not extend to other shader/compiler or opt-in assets.

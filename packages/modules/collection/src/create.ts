@@ -68,10 +68,6 @@ class CollectionModuleImpl extends ModuleBase {
     subscribeItem: (cb) => this.subscribeItem(cb),
   };
 
-  private ensureSetup(op: string): void {
-    this.sys.ensureSetup(op);
-  }
-
   private configureProvider(config: CollectionProviderConfig): void {
     this.ensureSetup('collection.configureProvider');
     this.providerConfig = Object.freeze({ ...config });

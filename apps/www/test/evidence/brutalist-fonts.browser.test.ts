@@ -10,7 +10,7 @@ import {
   stopServer,
   selectRuntime,
   RUNTIMES,
-} from '../../src/content/docs/zh-cn/browser-harness';
+} from '../helpers/browser-harness';
 const BUTTON = '/en/ui-libraries/brutalist/components/button/';
 const DIALOG = '/en/ui-libraries/brutalist/components/dialog/';
 let browser: Browser;

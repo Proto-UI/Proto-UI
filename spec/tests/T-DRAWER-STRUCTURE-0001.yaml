@@ -61,7 +61,7 @@ implementations:
   - id: drawer-structure-demo
     kind: runtime-test
     status: passing
-    path: apps/www/src/content/docs/drawer-auto-demo.test.ts
+    path: apps/www/test/docs/drawer-auto-demo.test.ts
     required: true
     consumesCases: [T-DRAWER-STRUCTURE-0001-CASE-INTERIOR]
     notes:
@@ -69,7 +69,7 @@ implementations:
   - id: drawer-structure-native
     kind: runtime-test
     status: planned
-    path: apps/www/src/content/docs/zh-cn/finf-drawer-intrinsic.browser.test.ts
+    path: apps/www/test/docs/finf-drawer-intrinsic.browser.test.ts
     required: true
     consumesCases: [T-DRAWER-STRUCTURE-0001-CASE-DIRECTION, T-DRAWER-STRUCTURE-0001-CASE-INTERIOR]
     notes:

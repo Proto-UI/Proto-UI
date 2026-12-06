@@ -34,7 +34,7 @@ describe('startup source invariants (not browser paint)', () => {
     expect(source).toContain('class="proto-previewer__skeleton" role="status"');
   });
   it('isolates each material preference and also captures their combination and restoration', () => {
-    const probe = read('apps/www/src/content/docs/zh-cn/site-startup-theme.browser.test.ts');
+    const probe = read('apps/www/test/docs/site-startup-theme.browser.test.ts');
     for (const pair of [
       "'reduce', 'none'",
       "'no-preference', 'active'",
@@ -48,7 +48,7 @@ describe('startup source invariants (not browser paint)', () => {
     expect(probe).toContain('expect(restored.backgroundAlpha).toBeCloseTo(0.5, 2)');
   });
   it('resamples settled facts in the startup theme probe', () => {
-    const probe = read('apps/www/src/content/docs/zh-cn/site-startup-theme.browser.test.ts');
+    const probe = read('apps/www/test/docs/site-startup-theme.browser.test.ts');
     expect(probe).toContain('const immediateFacts = await readFacts()');
     expect(probe).toContain('const settledFacts = await readFacts()');
     expect(probe).toContain('for (const facts of [immediateFacts, settledFacts])');

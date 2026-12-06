@@ -1,6 +1,7 @@
 import { readFileSync, realpathSync, statSync } from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
+import { unwrap } from './ast-utils.js';
 
 /** A parsed authored module and its physical source identity. */
 export type HookSourceModule = { file: string; source: ts.SourceFile };
@@ -69,19 +70,6 @@ function isCoreFactoryName(name: string): boolean {
     'declareModule',
     'tw',
   ].includes(name);
-}
-
-function unwrap(node: ts.Node): ts.Node {
-  if (
-    ts.isParenthesizedExpression(node) ||
-    ts.isAsExpression(node) ||
-    ts.isTypeAssertionExpression(node) ||
-    ts.isNonNullExpression(node) ||
-    ts.isSatisfiesExpression(node)
-  ) {
-    return unwrap(node.expression);
-  }
-  return node;
 }
 
 function scriptKind(file: string): ts.ScriptKind {

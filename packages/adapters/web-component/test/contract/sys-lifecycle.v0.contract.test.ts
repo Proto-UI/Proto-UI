@@ -1,4 +1,3 @@
-// packages/adapters/web-component/test/contract/sys-lifecycle.v0.contract.test.ts
 import { describe, it, expect } from 'vitest';
 import type { Prototype } from '@proto.ui/core';
 import { AdaptToWebComponent, __WC_DEBUG_SYS } from '@proto.ui/adapter-web-component';

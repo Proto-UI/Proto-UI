@@ -5,7 +5,7 @@ status: draft
 since: 0.3.0-alpha.1
 summary: Narrow native destination projection without extending Template props or replacing browser navigation with requests.
 lifecycleRationale:
-  en: The owner authorized this bounded Web implementation; native-browser and assistive-technology evidence and Compiler/native profiles remain incomplete, so this is not a stable guarantee.
+  en: Draft bounded Web implementation; native-browser, assistive-technology, and Compiler/native profile evidence remain incomplete, so this is not a stable guarantee.
 statement:
   en: A static native-link declaration selects one real navigation target before rendering. A setup handle replaces its bounded destination configuration in callback scope. The host owns native activation and default navigation; observations cannot become a second navigation engine.
 criteria:

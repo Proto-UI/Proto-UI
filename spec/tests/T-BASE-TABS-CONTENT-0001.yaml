@@ -37,7 +37,7 @@ implementations:
   - id: website-s3-tabs-content-native-journey
     kind: workspace-check
     status: passing
-    path: apps/www/src/content/docs/zh-cn/demo-shadow-split-s3.browser.test.ts
+    path: apps/www/test/docs/demo-shadow-split-s3.browser.test.ts
     required: true
     consumesCases:
       - T-BASE-TABS-CONTENT-0001-CASE-HIDDEN

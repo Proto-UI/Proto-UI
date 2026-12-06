@@ -1,4 +1,3 @@
-// packages/runtime/test/contract/rule.matrix.when.v0.contract.test.ts
 import { describe, it } from 'vitest';
 import { whenDims } from './rule.matrix.fixture';
 

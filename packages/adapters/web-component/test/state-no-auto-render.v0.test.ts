@@ -1,4 +1,3 @@
-// packages/adapters/web-component/test/state-no-auto-render.v0.test.ts
 import { it, expect } from 'vitest';
 import { AdaptToWebComponent } from '../src/adapt';
 

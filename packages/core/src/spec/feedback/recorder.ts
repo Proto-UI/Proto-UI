@@ -1,5 +1,3 @@
-// packages/core/src/spec/feedback/recorder.ts
-
 import type { StyleHandle } from './style';
 import { getSemanticGroupKeyV0 } from './semantic-merge';
 import { assertTwTokenV0 } from './tokens';

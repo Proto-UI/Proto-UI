@@ -140,7 +140,7 @@ The existing `packages/runtime`, `packages/modules` and `packages/adapters` prod
 
 ## Availability boundary
 
-The package root and `@proto.ui/compiler/browser` export `COMPILER_STATUS`, `CompilerUnavailableError` and `requireCompilerImplementation`. The latter always throws `PUI_COMPILER_NOT_IMPLEMENTED` before reading, executing or generating source. There is no legacy `parsePrototype`, `compilePrototype`, target profile registry or runtime-wrapper fallback. These status exports are temporary integration boundaries, not the replacement compiler API.
+The package root and `@proto.ui/compiler/browser` export `COMPILER_STATUS` and `CompilerTarget`. There is no legacy `parsePrototype`, `compilePrototype`, target profile registry or runtime-wrapper fallback. These status exports are lightweight availability metadata, not the replacement compiler API.
 
 With Node.js 24, inspect the status from the repository root:
 

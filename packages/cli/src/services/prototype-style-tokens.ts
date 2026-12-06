@@ -4,6 +4,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import ts from 'typescript';
+import { unwrap as unwrapTransparent } from './ast-utils.js';
 import {
   canCaptureWhenStateArgument,
   canPruneClosedWhenCondition,
@@ -4218,17 +4219,6 @@ function resolveBindingBase(node, scope) {
  * before it would fall back to the expose key, so this is the name the Web
  * attribute comes from.
  */
-/** Parentheses, `as`, and non-null assertions name the same expression. */
-function unwrapTransparent(node) {
-  return ts.isParenthesizedExpression(node) ||
-    ts.isAsExpression(node) ||
-    ts.isSatisfiesExpression(node) ||
-    ts.isTypeAssertionExpression(node) ||
-    ts.isNonNullExpression(node)
-    ? unwrapTransparent(node.expression)
-    : node;
-}
-
 /** `x.name` and `x['name']` reach the same member. */
 function memberIs(node, name) {
   const target = unwrapTransparent(node);

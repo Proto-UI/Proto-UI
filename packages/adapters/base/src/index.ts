@@ -1,9 +1,9 @@
-// packages/adapters/base/src/index.ts
 export * from './wiring/host-wiring';
 export * from './wiring/caps-builder';
 export * from './gate/event-gate';
 export * from './lifecycle/teardown';
 export * from './host/adapter-host';
+export * from './host/effects-port';
 export * from './host/exposes';
 export * from './host/view-epoch-owner';
 export * from './host/view-visibility';

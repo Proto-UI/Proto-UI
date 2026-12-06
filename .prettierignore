@@ -10,15 +10,10 @@ native/gpui/fixtures/
 # Consumer coverage views are generated and checked byte-for-byte by render-consumer-matrices.mjs.
 internal/coverage-matrices/prototype-coverage-matrix.json
 internal/coverage-matrices/prototype-coverage-matrix.md
-internal/coverage-matrices/finf-delivery-checklist.md
 internal/website/self-hosting-coverage-matrix.md
 internal/agent-harness/dogfood-coverage-matrix.md
-# Exact pre-migration Issue body snapshots retain their original formatting.
-internal/coverage-matrices/snapshots/
 # Compact generated compiler inventory; avoids 238k-line pretty-print bloat.
 internal/compiler/website-demo-migrations.json
-# Immutable reviewed upstream bytes are checked by provenance.test.mjs.
-experiments/liquidgl-baseline/vendor/
 # Exact audited shader bytes and legal text are emitted by the checked generator.
 packages/adapters/base/src/material/liquidgl-kernel.generated.ts
 # Pinned upstream schema/license bytes.
@@ -26,7 +21,3 @@ scripts/analysis/declarative-agent-ui/upstream/catalog.json
 scripts/analysis/declarative-agent-ui/upstream/common_types.json
 scripts/analysis/declarative-agent-ui/upstream/agent_to_renderer.json
 scripts/analysis/declarative-agent-ui/upstream/LICENSE
-# Frozen Dialog study inputs retain their byte-bound historical identity.
-scripts/analysis/dialog-conformance-study/fixture.ts
-scripts/analysis/dialog-conformance-study/oracle.test.ts
-scripts/analysis/dialog-conformance-study/plan.json

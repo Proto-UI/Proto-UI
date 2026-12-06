@@ -1,14 +1,10 @@
 /**
- * NEW REBUILD CANDIDATE, 2026-10-11. Not a recovery of an old commit's bytes.
- * Independently authored, source-informed Base Slider owner/keyboard helpers.
+ * Base Slider owner and keyboard value helpers.
  *
- * Raw owner values preserve scalar/array shape and array order. Display values
- * clamp a scalar or sort an array. Neither path quantizes owner values.
- * Keyboard uses min-relative Math.round plus decimal-place Number.toFixed.
- * Nonfinite intermediates and >100 decimal places are explicit diagnostics.
- * Home/End bypass rounding, retaining direct finite endpoint identity.
- * This does not import the historical decimal-grid oracle or define a generic
- * portable numeric standard. No pointer collision or cross-host claim is made.
+ * Raw owner values preserve scalar/array shape and order; display values clamp
+ * scalars or sort arrays without quantizing owner input. Keyboard stepping uses
+ * min-relative rounding with decimal-place precision checks, while Home/End
+ * preserve direct finite endpoint values.
  */
 export type SliderValuesPolicy = {
   min: number;

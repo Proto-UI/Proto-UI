@@ -1,7 +1,5 @@
 # Liquid Surface elevation control
 
-Agent: dot
-
 This isolated CI-only experiment compares the existing Liquid Surface `elevation: none` with `raised`. Both variants are produced through the actual `LibraryCardPart` and Liquid family prototype, including compiled SSR style tokens. No equivalent handwritten shadow CSS is used. The current owned deterministic Canvas scene (gradients and thin curved lines) is reused; no external images or reference artwork are included.
 
 The four profiles use 156.046875×45 and 222×64 CSS-pixel capsules over identical 536×160 scenes, with the same text and half-height corner radius. The only within-size recipe difference is elevation. The unchanged Material renderer owns optical output; ordinary elevation is distinct from optical shadows and does not repair refraction/highlights by itself.

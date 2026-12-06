@@ -1,5 +1,3 @@
-// packages/core/src/spec/feedback/style.ts
-
 /**
  * Style handle (v0)
  * - Only supports Tailwind-flavored tokens

@@ -4,7 +4,7 @@ import type {
 } from '@proto.ui/prototypes-base/input-otp';
 import { definePrototype, tw } from '@proto.ui/core';
 import { asInputOtpControl } from '@proto.ui/prototypes-base/input-otp';
-import { setupInputVisual, bootstrapLightControlInvalidPaint } from '../input/visual';
+import { setupInputVisual, duostrapLightControlInvalidPaint } from '../input/visual';
 
 export default definePrototype<InputOtpInputProps, InputOtpControlExposes>({
   name: 'duostrap-input-otp-control',
@@ -23,7 +23,7 @@ export default definePrototype<InputOtpInputProps, InputOtpControlExposes>({
     // source collector can retain the emitted invalid selector.
     def.rule({
       when: (w) => w.state(binding.state.invalid).eq(true),
-      intent: (i) => i.feedback.style.use(tw(bootstrapLightControlInvalidPaint)),
+      intent: (i) => i.feedback.style.use(tw(duostrapLightControlInvalidPaint)),
     });
     def.rule({
       when: (w) => w.meta('reducedMotion').eq(true),

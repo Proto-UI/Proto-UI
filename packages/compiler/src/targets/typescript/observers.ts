@@ -27,7 +27,7 @@ export function observationsReadInputs(program: TsProgram, fields: ReadonlySet<s
   );
 }
 
-/** 只为这个发布点可能改变的值生成前后比较。回调在发布时入队，在效果全部送达后执行。 */
+/** Emit before/after comparisons only for values this publication can change; callbacks queue on publish and run after all effects deliver. */
 export function observePublication(
   program: TsProgram,
   fields: readonly string[],
@@ -85,7 +85,7 @@ export function committedView(
   };
 }
 
-/** Vue 和自定义元素按需截取 provider 的值；普通动作仍通过原来的 provider 读当前值。 */
+/** Vue and custom elements snapshot provider values on demand; regular actions still read live from the original provider. */
 export function observationSnapshot(
   program: TsProgram,
   inputs: ts.Expression,
@@ -109,7 +109,7 @@ export function observationSnapshotType(program: TsProgram): ts.TypeNode {
   return host ? f.createIntersectionTypeNode([typeRef(program.inputsType), context]) : context;
 }
 
-/** 一个宿主输入提交先发布全部动态受控值，再比较纯读取并派发观察动作。 */
+/** A host input commit publishes all dynamic controlled values first, then compares pure reads and dispatches observer actions. */
 export function inputPublication(
   program: TsProgram,
   host: Pick<SegmentHost, 'input' | 'field' | 'publish' | 'write' | 'dispatch'>,

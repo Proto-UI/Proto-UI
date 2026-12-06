@@ -83,7 +83,7 @@ implementations:
   - id: website-shadcn-button-new-york-native-boundaries
     kind: adapter-test
     status: planned
-    path: apps/www/src/content/docs/zh-cn/button-boundaries.browser.test.ts
+    path: apps/www/test/docs/button-boundaries.browser.test.ts
     required: true
     consumesCases: [T-SHADCN-BUTTON-0001-CASE-NEW-YORK-NATIVE-BOUNDARIES]
     exercises: [P-SHADCN-BUTTON, P-BASE-BUTTON]
@@ -163,7 +163,7 @@ implementations:
   - id: website-shadcn-button-ghost-native
     kind: adapter-test
     status: failing
-    path: apps/www/src/content/docs/zh-cn/finf-button-ghost.browser.test.ts
+    path: apps/www/test/docs/finf-button-ghost.browser.test.ts
     required: true
     consumesCases:
       [T-SHADCN-BUTTON-0001-CASE-GHOST-NEW-YORK, T-SHADCN-BUTTON-0001-CASE-GHOST-CONSUMER]
@@ -175,7 +175,7 @@ implementations:
   - id: website-shadcn-button-ghost-component-native
     kind: adapter-test
     status: planned
-    path: apps/www/src/content/docs/zh-cn/finf-button-ghost-component.browser.test.ts
+    path: apps/www/test/docs/finf-button-ghost-component.browser.test.ts
     required: true
     consumesCases:
       [

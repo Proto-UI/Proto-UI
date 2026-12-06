@@ -3,7 +3,7 @@ type: contract
 title: Portable constrained multi-panel resizing and nested ownership
 status: draft
 since: 0.3.0-alpha.2
-lifecycleRationale: The current user requests the missing group semantics; this draft defines them before implementation and retains independent host/native admission as a separate obligation.
+lifecycleRationale: Defines missing Resizable group semantics ahead of implementation and retains independent host/native admission as a separate obligation.
 summary: A group owns one percentage vector; each separator changes only its adjacent pair and nested roots own independent groups.
 criteria:
   - id: C-RESIZABLE-GROUP-0001-LAYOUT

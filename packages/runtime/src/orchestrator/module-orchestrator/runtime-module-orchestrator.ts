@@ -1,4 +1,3 @@
-// packages/runtime/src/orchestrator/module-orchestrator/runtime-module-orchestrator.ts
 import type {
   CapEntries,
   CapsVaultView,
@@ -113,14 +112,10 @@ export class RuntimeModuleOrchestrator implements ModuleOrchestrator {
       },
     };
 
-    // -------------------------
     // validate + sort modules
-    // -------------------------
     const graph = buildModuleGraph(this.prototypeName, modules);
 
-    // -------------------------
     // create modules
-    // -------------------------
     for (const m of graph.order) {
       const vault = new CapsVault();
 
@@ -151,9 +146,7 @@ export class RuntimeModuleOrchestrator implements ModuleOrchestrator {
       }
     }
 
-    // -------------------------
     // wiring API (adapter-facing)
-    // -------------------------
     this.wiring = {
       attach: (moduleName: string, entries: CapEntries) => {
         const rec = this.recordByName.get(moduleName);
@@ -230,9 +223,7 @@ export class RuntimeModuleOrchestrator implements ModuleOrchestrator {
     return { requireFacade, requirePort, tryFacade, tryPort };
   }
 
-  // -------------------------
   // adapter-facing controller
-  // -------------------------
 
   private createController(moduleName: string, vault: CapsVault): CapsController {
     const prototypeName = this.prototypeName;
@@ -263,9 +254,7 @@ export class RuntimeModuleOrchestrator implements ModuleOrchestrator {
     };
   }
 
-  // -------------------------
   // runtime -> modules
-  // -------------------------
 
   setProtoPhase(phase: ProtoPhase): void {
     this.protoPhase = phase;
@@ -304,9 +293,7 @@ export class RuntimeModuleOrchestrator implements ModuleOrchestrator {
     }
   }
 
-  // -------------------------
   // runtime -> handles
-  // -------------------------
 
   getFacades(): Record<string, ModuleFacade> {
     return this.facades;
@@ -316,17 +303,13 @@ export class RuntimeModuleOrchestrator implements ModuleOrchestrator {
     return this.ports;
   }
 
-  // -------------------------
   // runtime -> ports
-  // -------------------------
 
   getPort<T>(moduleName: string): T | undefined {
     return this.ports[moduleName] as T | undefined;
   }
 
-  // -------------------------
   // runtime -> adapter
-  // -------------------------
 
   getCapsController(moduleName: string): CapsController | undefined {
     return this.recordByName.get(moduleName)?.controller;
@@ -336,9 +319,7 @@ export class RuntimeModuleOrchestrator implements ModuleOrchestrator {
     return this.wiring;
   }
 
-  // -------------------------
   // runtime internal: callback ctx
-  // -------------------------
 
   __setCallbackCtx(ctx: unknown): void {
     this.callbackCtx = ctx;
@@ -356,9 +337,7 @@ export class RuntimeModuleOrchestrator implements ModuleOrchestrator {
     }
   }
 
-  // -------------------------
   // lifecycle
-  // -------------------------
 
   dispose(): void {
     if (this.disposed) return;

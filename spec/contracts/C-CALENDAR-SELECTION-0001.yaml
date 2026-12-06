@@ -3,7 +3,7 @@ type: contract
 title: Calendar single, multiple and range selection
 status: draft
 since: 0.3.0-alpha.2
-lifecycleRationale: The owner requested these missing Calendar and Date Picker capabilities. This definition precedes implementation; independent review, native browser and assistive-technology evidence remain required for stable admission.
+lifecycleRationale: Defines Calendar and Date Picker selection capabilities ahead of implementation; independent review, native browser, and assistive-technology evidence remain required for stable admission.
 summary: One Calendar Root owns civil-date selection and accepted completion; days and Date Picker project that owner.
 statement:
   en: Selection policy belongs to the portable Calendar Root. Calendar Day submits a civil-date activation through that owner; family parts paint its facts, and Date Picker composes accepted completion with Popover. Existing single-date value types and callbacks remain compatible.

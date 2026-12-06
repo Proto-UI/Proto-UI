@@ -100,7 +100,7 @@ implementations:
   - id: www-brutalist-checkbox-browser
     kind: runtime-test
     status: planned
-    path: apps/www/src/content/docs/zh-cn/demo-brutalist-checkbox.browser.test.ts
+    path: apps/www/test/docs/demo-brutalist-checkbox.browser.test.ts
     required: true
     consumesCases: [T-BRUTALIST-CHECKBOX-0001-CASE-BROWSER]
     exercises: *checkbox-prototypes

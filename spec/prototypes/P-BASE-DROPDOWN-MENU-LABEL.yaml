@@ -4,16 +4,16 @@ title: Base Dropdown Menu label
 status: draft
 since: 0.3.0-alpha.1
 lifecycleRationale:
-  zh-CN: 用户要求完整菜单组成的有界草稿扩展；实际多宿主、native/GPUI、视觉、打包与独立验收仍待完成，不晋级稳定保证。
+  zh-CN: 完整菜单组成的有界草稿扩展；实际多宿主、native/GPUI、视觉、打包与独立验收仍待完成，不晋级稳定保证。
   en: Bounded draft extension requested for complete menu composition; multi-host, native/GPUI, visual, packed and independent acceptance remain pending.
 summary: Independent Dropdown label authoring entry within the action-menu protocol.
 statement:
-  zh-CN: Label supplies the nearest Group's accessible name through a live identity relation; it is not a focus stop or action.
+  zh-CN: Label 通过实时身份关系为最近的 Group 提供无障碍名称；它不是焦点停靠点或动作触发器。
   en: Label supplies the nearest Group's accessible name through a live identity relation; it is not a focus stop or action.
 criteria:
   - id: P-BASE-DROPDOWN-MENU-LABEL-LABEL-RELATION
     text:
-      zh-CN: Label supplies the nearest Group's accessible name through a live identity relation; it is not a focus stop or action.
+      zh-CN: Label 通过实时身份关系为最近的 Group 提供无障碍名称；它不是焦点停靠点或动作触发器。
       en: Label supplies the nearest Group's accessible name through a live identity relation; it is not a focus stop or action.
   - id: P-BASE-DROPDOWN-MENU-LABEL-LIFECYCLE
     text:

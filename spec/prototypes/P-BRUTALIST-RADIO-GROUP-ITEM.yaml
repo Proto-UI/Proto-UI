@@ -4,8 +4,8 @@ title: Brutalist Radio Group Item inherits Base selection facts and projects the
 status: draft
 since: 0.3.0-alpha.1
 lifecycleRationale:
-  zh-CN: 'Issue #1146 的 draft 实现方向。稳定准入需要独立审查及当前浏览器/native、材质与 GPUI 证据；synthetic DOM 通过不等于九维完成。'
-  en: 'Draft implementation direction for Issue #1146. Stable admission requires independent review and current browser/native, material and GPUI evidence; synthetic DOM success is not nine-dimension completion.'
+  zh-CN: 'Brutalist 投影的 draft 实现方向。稳定准入需要独立审查及浏览器/原生、材质与 GPUI 证据；synthetic DOM 通过不代表完整跨端验收完成。'
+  en: 'Draft Brutalist projection direction. Stable admission requires independent review and native browser, material, and GPUI evidence; synthetic DOM success does not establish full cross-host completion.'
 summary: Presentation-only radio choice surface consuming the Base Item's derived checked, focus and disabled facts.
 statement:
   zh-CN: 此纯呈现 Item 消费 Base 派生的 checked、focusVisible、hovered、pressed 与 effective-disabled facts；Base 保留 value 请求、activation、roving focus 与 aria owner。

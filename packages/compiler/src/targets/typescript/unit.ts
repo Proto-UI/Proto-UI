@@ -45,7 +45,7 @@ export interface TsHost {
   /** The host takes one prop per signal rather than a DOM event listener. A
    * DOM-event host has no listener prop, so `onReady` never collides there. */
   readonly signalListenerProps: boolean;
-  /** 构造后才逐项赋值的宿主，类型无法保证首次读取时必填属性已存在。 */
+  /** Hosts that assign properties after construction cannot guarantee required props exist on first read. */
   readonly lateProps?: boolean;
 }
 

@@ -1,11 +1,11 @@
 import { tw, type DefHandle, type State } from '@proto.ui/core';
 import {
-  bootstrapButtonRestFill,
-  bootstrapButtonInteractiveFill,
-  bootstrapButtonFlatFill,
-  bootstrapButtonPressedFill,
-  bootstrapButtonRaised,
-  bootstrapButtonPressed,
+  duostrapButtonRestFill,
+  duostrapButtonInteractiveFill,
+  duostrapButtonFlatFill,
+  duostrapButtonPressedFill,
+  duostrapButtonRaised,
+  duostrapButtonPressed,
 } from '../button/paint';
 
 type SliderThumbVisualFacts = {
@@ -29,15 +29,14 @@ export function setupSliderThumbVisual<Props extends object, Exposes>(
       'absolute left-[calc(var(--pui-display-percentage)*1%)] top-1/2 block w-[20px] h-[20px] -translate-x-1/2 -translate-y-1/2 rounded-[4px] border border-[rgb(0_0_0/10%)_rgb(0_0_0/10%)_#b3b3b3_rgb(0_0_0/10%)] outline-none cursor-pointer'
     )
   );
-  def.feedback.style.use(tw(bootstrapButtonRestFill.default, bootstrapButtonRaised));
+  def.feedback.style.use(tw(duostrapButtonRestFill.default, duostrapButtonRaised));
   def.rule({
     when: (w) => w.state(state.hovered).eq(true),
-    intent: (i) => i.feedback.style.use(tw(bootstrapButtonInteractiveFill.default)),
+    intent: (i) => i.feedback.style.use(tw(duostrapButtonInteractiveFill.default)),
   });
   def.rule({
     when: (w) => w.state(state.pressed).eq(true),
-    intent: (i) =>
-      i.feedback.style.use(tw(bootstrapButtonFlatFill.default, bootstrapButtonPressed)),
+    intent: (i) => i.feedback.style.use(tw(duostrapButtonFlatFill.default, duostrapButtonPressed)),
   });
   def.rule({
     when: (w) =>
@@ -45,7 +44,7 @@ export function setupSliderThumbVisual<Props extends object, Exposes>(
         w.state(state.pressed).eq(true),
         w.any(w.state(state.hovered).eq(true), w.state(state.focusVisible).eq(true))
       ),
-    intent: (i) => i.feedback.style.use(tw(bootstrapButtonPressedFill.default)),
+    intent: (i) => i.feedback.style.use(tw(duostrapButtonPressedFill.default)),
   });
   def.rule({
     when: (w) => w.state(state.focusVisible).eq(true),
@@ -60,7 +59,7 @@ export function setupSliderThumbVisual<Props extends object, Exposes>(
     when: (w) => w.state(state.disabled).eq(true),
     intent: (i) =>
       i.feedback.style.use(
-        tw(bootstrapButtonFlatFill.default, 'opacity-65 cursor-default shadow-none')
+        tw(duostrapButtonFlatFill.default, 'opacity-65 cursor-default shadow-none')
       ),
   });
   if (invalid) {

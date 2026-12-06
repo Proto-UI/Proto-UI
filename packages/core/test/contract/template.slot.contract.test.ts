@@ -1,4 +1,3 @@
-// packages/core/test/contracts/template.slot.v0.contract.test.ts
 import { describe, it, expect } from 'vitest';
 import { TEMPLATE_SLOT_V0_CASES } from '../cases/template.slot.v0.cases';
 

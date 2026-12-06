@@ -4,7 +4,7 @@ The maintainer's 2026-10-08 direction allows unrestricted **size growth during F
 
 ## Scope and invocation
 
-- `pnpm check:package-budgets`, `pnpm check:package-budgets:strict`, `node scripts/analysis/package-budgets.mjs` and `analysis:monorepo` enforce strict whole-entry budgets. The full regression retains the JSON measurement artifact even when an overrun fails the job. Policy and source-binding controls run in the same CI job.
+- `pnpm check:package-budgets`, `node scripts/analysis/package-budgets.mjs` and `analysis:monorepo` enforce strict whole-entry budgets. The full regression retains the JSON measurement artifact even when an overrun fails the job. Policy and source-binding controls run in the same CI job.
 - Canonical CI also passes `--require-clean --expected-sha "$GITHUB_SHA"`. A stable dirty tree or a clean checkout of another revision cannot certify that candidate. Local diagnostics may omit these constraints, but their receipt still declares the observed dirty state and source identity.
 - `pnpm check:package-budgets:development` explicitly selects `--finf-development` for a development diagnostic. There is no environment-variable, branch-name, or CI-error-based implicit exemption. Unknown or repeated flags fail. Removing the opt-in from the acceptance path does not assert that all 68 Finf goals are complete.
 - Finf advisory applies only to the nine existing entry paths listed in `FINF_BUDGET_ENTRIES` in `scripts/analysis/package-budget-policy.mjs`. Additional/unrelated entries stay strict. The baseline literals, entry points, tree shaking, external dependency boundary, minification, target and level-9 gzip are unchanged.

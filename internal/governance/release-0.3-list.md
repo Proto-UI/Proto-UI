@@ -4,10 +4,7 @@ Target 0.3 publication: **2026-12-04** (dev freeze **2026-11-27**, acceptance ma
 
 ## Scope & Limits
 
-- **Inventory, not acceptance**: This list binds committed 0.3 scope to its source ledger; checked development boxes do not certify release acceptance, native visuals, or assistive-technology results.
-- **Frozen source ledger**: [release-0.3-source-ledger.json](release-0.3-source-ledger.json) binds package surfaces, CLI entries, 203 original Finf comment checkboxes, 68 named delivery criteria, and 187 open Issues (1,233 conditions) to its explicit `sourceRevision`.
-- **Additive corrections & checkpoints**: [release-0.3-source-corrections.json](release-0.3-source-corrections.json) restores Issue #649's five omitted CRLF conditions (effective denominator: **1,238**), loaded via `loadEffectiveLedger` in `scripts/ci/release-source-ledger.mjs`. [release-0.3-evidence-checkpoints.json](release-0.3-evidence-checkpoints.json) records timestamped child evidence for #1073 and #1191 without rewriting the frozen snapshot.
-- Validate the ledger, corrections, and checkpoints with `node --test scripts/ci/test/release-source-ledger-checkpoints.test.mjs` on Node.js 24.
+- **Inventory, not acceptance**: This list tracks committed 0.3 scope; checked development boxes do not certify release acceptance, native visuals, or assistive-technology results.
 
 ## 2026-11-25 owner scope decision
 
@@ -29,28 +26,28 @@ This decision supersedes earlier 0.3 prerequisite and criterion-split assignment
 
 ### Finf-promised family delivery
 
-Each group covers Base semantics, Shadcn and Brutalist projections, Lucide participation, package/CLI delivery, `apps/www` docs/demos, and supported Web-host consumption. Complete per-family source paths (162 directories) and spec entity revisions (162 `P-*.yaml@sha` entries) live in [release-0.3-delivered-families.json](release-0.3-delivered-families.json).
+Each group covers Base semantics, Shadcn and Brutalist projections, Lucide participation, package/CLI delivery, `apps/www` docs/demos, and supported Web-host consumption.
 
 - [ ] Form/relationships: Label, Field, Fieldset, Form, Checkbox Group (`deliver.label` through `deliver.checkbox-group`; #1094).
-  - [x] Implementation delivered (#1094): 5 families across Base/Shadcn/Brutalist + 15 spec entities — see [delivered families manifest](release-0.3-delivered-families.json).
+  - [x] Implementation delivered (#1094): 5 families across Base/Shadcn/Brutalist + 15 spec entities.
   - [ ] 验收层（原生视觉、辅助技术证据与 #1094 中保留的 TODO 条件）
 - [ ] Collections/search/focus: Autocomplete, Combobox, Command, Toggle Group, Toolbar, Menubar, Navigation Menu, Context Menu (#1095).
-  - [x] Implementation delivered (#1095): 8 families across Base/Shadcn/Brutalist + 24 spec entities — see [delivered families manifest](release-0.3-delivered-families.json).
+  - [x] Implementation delivered (#1095): 8 families across Base/Shadcn/Brutalist + 24 spec entities.
   - [ ] 验收层（原生视觉、辅助技术证据与 #1095 中保留的 TODO 条件）
 - [ ] Disclosure: Collapsible and Accordion (#1096).
-  - [x] Implementation delivered (#1096): 2 families across Base/Shadcn/Brutalist + 6 spec entities — see [delivered families manifest](release-0.3-delivered-families.json).
+  - [x] Implementation delivered (#1096): 2 families across Base/Shadcn/Brutalist + 6 spec entities.
   - [ ] 验收层（原生视觉、辅助技术证据与 #1096 中保留的 TODO 条件）
 - [ ] Overlay/notifications: Popover, Alert Dialog, Drawer, Toast (#1097).
-  - [x] Implementation delivered (#1097): 4 families across Base/Shadcn/Brutalist + 12 spec entities — see [delivered families manifest](release-0.3-delivered-families.json).
+  - [x] Implementation delivered (#1097): 4 families across Base/Shadcn/Brutalist + 12 spec entities.
   - [ ] 验收层（原生视觉、辅助技术证据与 #1097 中保留的 TODO 条件）
 - [ ] Values/dates: Slider, Number Field, Progress, Meter, Input OTP, Calendar, Date Picker (#1098).
-  - [x] Implementation delivered (#1098): 7 families across Base/Shadcn/Brutalist + 21 spec entities — see [delivered families manifest](release-0.3-delivered-families.json).
+  - [x] Implementation delivered (#1098): 7 families across Base/Shadcn/Brutalist + 21 spec entities.
   - [ ] 验收层（原生视觉、辅助技术证据与 #1098 中保留的 TODO 条件）
 - [ ] Geometry/long collections: Resizable, Carousel, Message Scroller, Tree, Virtual List, Data Table (#1099).
-  - [x] Implementation delivered (#1099): 6 families across Base/Shadcn/Brutalist + 18 spec entities — see [delivered families manifest](release-0.3-delivered-families.json).
+  - [x] Implementation delivered (#1099): 6 families across Base/Shadcn/Brutalist + 18 spec entities.
   - [ ] 验收层（原生视觉、辅助技术证据与 #1099 中保留的 TODO 条件）
 - [ ] Existing Base parity: Async Region, Button, Checkbox, Dialog, Dropdown, Hover Card, Image, Input, Live Region, Radio Group, Scroll Area, Select, Separator, Surface, Switch, Table, Tabs, Text, Textarea, Toggle, Tooltip, Transition (#1100, #1159–#1162).
-  - [x] Implementation delivered (#1100): 22 families across Base/Shadcn/Brutalist + 66 spec entities — see [delivered families manifest](release-0.3-delivered-families.json).
+  - [x] Implementation delivered (#1100): 22 families across Base/Shadcn/Brutalist + 66 spec entities.
   - [ ] 验收层（原生视觉、辅助技术证据与 #1100 中保留的 TODO 条件）
 - [ ] Overlay scrollbar-coordinate repair and scoped prior-work closeouts (#1163/#1164).
   - [x] Overlay scrollbar-coordinate repair (#1163): fixed in PR #1303 and verified closed on `main` (`94e1c11f7`).

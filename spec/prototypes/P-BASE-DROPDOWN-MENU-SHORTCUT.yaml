@@ -4,16 +4,16 @@ title: Base Dropdown Menu shortcut
 status: draft
 since: 0.3.0-alpha.1
 lifecycleRationale:
-  zh-CN: 用户要求完整菜单组成的有界草稿扩展；实际多宿主、native/GPUI、视觉、打包与独立验收仍待完成，不晋级稳定保证。
+  zh-CN: 完整菜单组成的有界草稿扩展；实际多宿主、native/GPUI、视觉、打包与独立验收仍待完成，不晋级稳定保证。
   en: Bounded draft extension requested for complete menu composition; multi-host, native/GPUI, visual, packed and independent acceptance remain pending.
 summary: Independent Dropdown shortcut authoring entry within the action-menu protocol.
 statement:
-  zh-CN: Shortcut is a passive visible hint attached to an Item. It may mirror the parent active fact for paint but must not register a shortcut or another focus/press owner.
+  zh-CN: Shortcut 是附着在 Item 上的被动可见提示。它可以镜像父级激活状态用于绘制，但不得注册快捷键或第二个焦点/按压所有者。
   en: Shortcut is a passive visible hint attached to an Item. It may mirror the parent active fact for paint but must not register a shortcut or another focus/press owner.
 criteria:
   - id: P-BASE-DROPDOWN-MENU-SHORTCUT-SHORTCUT-PASSIVE
     text:
-      zh-CN: Shortcut is a passive visible hint attached to an Item. It may mirror the parent active fact for paint but must not register a shortcut or another focus/press owner.
+      zh-CN: Shortcut 是附着在 Item 上的被动可见提示。它可以镜像父级激活状态用于绘制，但不得注册快捷键或第二个焦点/按压所有者。
       en: Shortcut is a passive visible hint attached to an Item. It may mirror the parent active fact for paint but must not register a shortcut or another focus/press owner.
   - id: P-BASE-DROPDOWN-MENU-SHORTCUT-LIFECYCLE
     text:

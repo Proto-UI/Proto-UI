@@ -4,11 +4,11 @@ title: Independent Field validation and control association
 status: draft
 since: 0.3.0-alpha.1
 lifecycleRationale:
-  zh-CN: Finf Field 的 draft 契约及投影。稳定准入仍需独立审查、精确 head 的原生输入、辅助技术、视觉/材质与 GPUI 证据；synthetic DOM 测试不建立这些保证。
-  en: Draft Finf Field contract and projections. Stable admission requires independent review and exact-head native input, assistive technology, visual/material and GPUI evidence; synthetic DOM checks do not establish those guarantees.
+  zh-CN: Field 的 draft 契约与投影。稳定准入仍需独立审查以及原生输入、辅助技术、视觉/材质与 GPUI 证据；synthetic DOM 测试不建立这些保证。
+  en: Draft Field contract and projections. Stable admission requires independent review and native input, assistive technology, visual/material, and GPUI evidence; synthetic DOM checks do not establish those guarantees.
 summary: Finite canonical values, controlled validity, versioned consumer validation and atomic accessibility parts.
 statement:
-  zh-CN: Field is a reusable independent semantic family over existing modules; its explicit validation bridge is host neutral.
+  zh-CN: Field 是建立在既有模块之上的可复用独立语义族，其显式校验桥保持宿主中立。
   en: Field is a reusable independent semantic family over existing modules; its explicit validation bridge is host neutral.
 criteria:
   - id: C-FIELD-0001-OWNER
@@ -75,7 +75,7 @@ sources:
 openQuestions:
   - id: C-FIELD-0001-Q-ADMISSION
     question:
-      zh-CN: When do exact-head native/browser, AT, visual/material, GPUI and independent review evidence satisfy this draft?
+      zh-CN: 原生浏览器、辅助技术、视觉/材质、GPUI 与独立审查证据何时满足本草案的准入条件？
       en: When do exact-head native/browser, AT, visual/material, GPUI and independent review evidence satisfy this draft?
     blocks:
       - activation:C-FIELD-0001
@@ -85,7 +85,7 @@ revisions:
     summary: Admitted homogeneous finite-number arrays for grouped numeric controls; mixed, sparse and nonfinite arrays remain invalid.
   - version: 0.3.0-alpha.1
     change: introduced
-    summary: Admitted a draft Field contract candidate within the user-directed Finf scope; no stable or complete native guarantee.
+    summary: Added draft Field contract candidate; native and stable guarantees remain pending.
   - version: 0.3.0-alpha.1
     change: clarified
     summary: Independent review FIELD-R1/R2 made two-way policy invalidation and dense atomic payload admission explicit; preserved pending recovery and error identity.

@@ -3,7 +3,7 @@ type: contract
 title: Authored Tree hierarchy, keyed groups and directional navigation
 status: draft
 since: 0.3.0-alpha.2
-lifecycleRationale: The Sprint 2 request fixes the authored non-lazy Tree scope. This draft supplies reviewable ownership and transition rules before implementation; independent browser and assistive-technology admission remains separate.
+lifecycleRationale: Fixes the authored non-lazy Tree scope with reviewable ownership and transition rules ahead of implementation; independent browser and assistive-technology admission remains separate.
 summary: Logical item identity, committed expansion and selection remain Root-owned; each optional Group relates only to its matching materialized Item.
 criteria:
   - id: C-TREE-HIERARCHY-0001-IDENTITY

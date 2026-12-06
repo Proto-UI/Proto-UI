@@ -20,7 +20,7 @@ Starter 任务的结果已经固定，几乎不需要协议判断。Contributor-
 - [协作模型](/zh-cn/contribute/collaboration/) 说明 Issue、label、Project、milestone、review 和 Actions 各自负责什么。
 - [交付一个改动](/zh-cn/contribute/deliver/) 说明开发、验收、回归、部署与发布。
 - [贡献者 Agent](/zh-cn/contribute/agents/) 说明可组合 skill、能力测评和自动领取。
-- [Agent Skill 目录](/zh-cn/contribute/skills/) 列出每个懒加载状态转换及其职责。
+- [Agent Skill 目录](/zh-cn/contribute/skills/) 列出聚焦工程 Skill 及其适用范围。
 - [Agent 自动化](/zh-cn/contribute/automation/) 区分已部署的 shadow、手动协议与候选周期任务。
 - [Prototype 编写指南](/zh-cn/build/prototypes/) 详细说明受治理的组件工作。
 

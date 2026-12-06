@@ -5,15 +5,15 @@ import {
   type ToolbarButtonExposes,
 } from '@proto.ui/prototypes-base/toolbar';
 import {
-  bootstrapButtonRestFill,
-  bootstrapButtonInteractiveFill,
-  bootstrapButtonFlatFill,
-  bootstrapButtonPressedFill,
-  bootstrapButtonRaised,
-  bootstrapButtonPressed,
+  duostrapButtonRestFill,
+  duostrapButtonInteractiveFill,
+  duostrapButtonFlatFill,
+  duostrapButtonPressedFill,
+  duostrapButtonRaised,
+  duostrapButtonPressed,
 } from '../button/paint';
 
-export type BootstrapToolbarButtonVariant =
+export type DuostrapToolbarButtonVariant =
   | 'default'
   | 'primary'
   | 'warning'
@@ -21,20 +21,20 @@ export type BootstrapToolbarButtonVariant =
   | 'success'
   | 'info'
   | 'inverse';
-export type BootstrapToolbarButtonSize = 'default' | 'small' | 'mini';
+export type DuostrapToolbarButtonSize = 'default' | 'small' | 'mini';
 
-export interface BootstrapToolbarButtonProps extends ToolbarButtonProps {
-  variant?: BootstrapToolbarButtonVariant;
-  size?: BootstrapToolbarButtonSize;
+export interface DuostrapToolbarButtonProps extends ToolbarButtonProps {
+  variant?: DuostrapToolbarButtonVariant;
+  size?: DuostrapToolbarButtonSize;
 }
 
-const SIZE_TOKENS: Record<BootstrapToolbarButtonSize, string> = {
+const SIZE_TOKENS: Record<DuostrapToolbarButtonSize, string> = {
   default: 'px-[12px] py-[4px] text-[14px] rounded-[4px]',
   small: 'px-[10px] py-[2px] text-[11.9px] rounded-[3px]',
   mini: 'px-[6px] py-[0px] text-[10.5px] rounded-[3px]',
 };
 
-export default definePrototype<BootstrapToolbarButtonProps, ToolbarButtonExposes>({
+export default definePrototype<DuostrapToolbarButtonProps, ToolbarButtonExposes>({
   name: 'duostrap-toolbar-button',
   modules: asToolbarButton.modules,
   setup(def) {
@@ -57,21 +57,21 @@ export default definePrototype<BootstrapToolbarButtonProps, ToolbarButtonExposes
     if (!state) throw new Error('[duostrap-toolbar] Button state unavailable.');
     const { disabled, focused, focusVisible } = state;
 
-    const hovered = def.state.bool('bootstrapToolbarHovered', false);
-    const pressed = def.state.bool('bootstrapToolbarPressed', false);
+    const hovered = def.state.bool('duostrapToolbarHovered', false);
+    const pressed = def.state.bool('duostrapToolbarPressed', false);
     const clearPointer = () => {
-      hovered.set(false, 'bootstrap toolbar button hover reset');
-      pressed.set(false, 'bootstrap toolbar button press reset');
+      hovered.set(false, 'duostrap toolbar button hover reset');
+      pressed.set(false, 'duostrap toolbar button press reset');
     };
     def.event.on('pointer.enter', () => {
-      if (!disabled.get()) hovered.set(true, 'bootstrap toolbar button hover enter');
+      if (!disabled.get()) hovered.set(true, 'duostrap toolbar button hover enter');
     });
     def.event.on('pointer.leave', clearPointer);
     def.event.on('pointer.cancel', clearPointer);
     def.event.on('pointer.down', () => {
-      if (!disabled.get()) pressed.set(true, 'bootstrap toolbar button press down');
+      if (!disabled.get()) pressed.set(true, 'duostrap toolbar button press down');
     });
-    def.event.on('pointer.up', () => pressed.set(false, 'bootstrap toolbar button press up'));
+    def.event.on('pointer.up', () => pressed.set(false, 'duostrap toolbar button press up'));
     def.lifecycle.onUnmounted(clearPointer);
     if ('watch' in disabled) {
       disabled.watch((_run, event) => {
@@ -84,7 +84,7 @@ export default definePrototype<BootstrapToolbarButtonProps, ToolbarButtonExposes
         'inline-flex min-w-0 shrink-0 items-center justify-center border font-normal leading-[20px] whitespace-nowrap select-none cursor-pointer transition-none'
       )
     );
-    def.feedback.style.use(tw(bootstrapButtonRaised));
+    def.feedback.style.use(tw(duostrapButtonRaised));
     def.rule({
       when: (w) =>
         w.all(
@@ -96,7 +96,7 @@ export default definePrototype<BootstrapToolbarButtonProps, ToolbarButtonExposes
         i.feedback.style.use(tw('transition-[background-position] duration-100 ease-linear')),
     });
 
-    (Object.keys(SIZE_TOKENS) as BootstrapToolbarButtonSize[]).forEach((size) => {
+    (Object.keys(SIZE_TOKENS) as DuostrapToolbarButtonSize[]).forEach((size) => {
       def.rule({
         when: (w) => w.prop('size').eq(size),
         intent: (i) => i.feedback.style.use(tw(SIZE_TOKENS[size])),
@@ -122,7 +122,7 @@ export default definePrototype<BootstrapToolbarButtonProps, ToolbarButtonExposes
         ),
     });
 
-    (Object.keys(bootstrapButtonRestFill) as BootstrapToolbarButtonVariant[]).forEach((variant) => {
+    (Object.keys(duostrapButtonRestFill) as DuostrapToolbarButtonVariant[]).forEach((variant) => {
       def.rule({
         when: (w) =>
           w.all(
@@ -132,7 +132,7 @@ export default definePrototype<BootstrapToolbarButtonProps, ToolbarButtonExposes
             w.state(focused).eq(false),
             w.state(hovered).eq(false)
           ),
-        intent: (i) => i.feedback.style.use(tw(bootstrapButtonRestFill[variant])),
+        intent: (i) => i.feedback.style.use(tw(duostrapButtonRestFill[variant])),
       });
       def.rule({
         when: (w) =>
@@ -142,7 +142,7 @@ export default definePrototype<BootstrapToolbarButtonProps, ToolbarButtonExposes
             w.state(pressed).eq(false),
             w.any(w.state(focused).eq(true), w.state(hovered).eq(true))
           ),
-        intent: (i) => i.feedback.style.use(tw(bootstrapButtonInteractiveFill[variant])),
+        intent: (i) => i.feedback.style.use(tw(duostrapButtonInteractiveFill[variant])),
       });
       def.rule({
         when: (w) =>
@@ -157,7 +157,7 @@ export default definePrototype<BootstrapToolbarButtonProps, ToolbarButtonExposes
               )
             )
           ),
-        intent: (i) => i.feedback.style.use(tw(bootstrapButtonFlatFill[variant])),
+        intent: (i) => i.feedback.style.use(tw(duostrapButtonFlatFill[variant])),
       });
       def.rule({
         when: (w) =>
@@ -167,13 +167,13 @@ export default definePrototype<BootstrapToolbarButtonProps, ToolbarButtonExposes
             w.state(pressed).eq(true),
             w.any(w.state(hovered).eq(true), w.state(focused).eq(true))
           ),
-        intent: (i) => i.feedback.style.use(tw(bootstrapButtonPressedFill[variant])),
+        intent: (i) => i.feedback.style.use(tw(duostrapButtonPressedFill[variant])),
       });
     });
 
     def.rule({
       when: (w) => w.all(w.state(disabled).eq(false), w.state(pressed).eq(true)),
-      intent: (i) => i.feedback.style.use(tw(bootstrapButtonPressed)),
+      intent: (i) => i.feedback.style.use(tw(duostrapButtonPressed)),
     });
     def.rule({
       when: (w) => w.state(focusVisible).eq(true),

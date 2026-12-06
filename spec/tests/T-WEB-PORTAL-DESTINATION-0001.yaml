@@ -66,7 +66,7 @@ implementations:
   - id: web-portal-native-content
     kind: adapter-test
     status: needs-review
-    path: apps/www/src/content/docs/zh-cn/demo-liquid-glass-portal.browser.test.ts
+    path: apps/www/test/docs/demo-liquid-glass-portal.browser.test.ts
     required: true
     consumesCases:
       [T-WEB-PORTAL-DESTINATION-0001-CASE-NATIVE, T-WEB-PORTAL-DESTINATION-0001-CASE-INLINE-SIZE]

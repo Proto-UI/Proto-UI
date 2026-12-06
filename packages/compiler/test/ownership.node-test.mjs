@@ -27,7 +27,7 @@ function fromSource(text) {
   return produceComponentIR(program, { fileName: file, publicName: 'Changed' });
 }
 
-test('作者注册和 IR 校验保留值、实例、动作签名及策略', () => {
+test('authored registration and IR validation preserve values, instances, action signatures, and policies', () => {
   assert.doesNotThrow(() => validateComponent(JSON.parse(JSON.stringify(ir))));
   assert.equal(ir.version, 5);
   assert.equal(ir.observers.length, 5);
@@ -95,7 +95,7 @@ test('作者注册和 IR 校验保留值、实例、动作签名及策略', () =
   }
 });
 
-test('观察比较只进入关联的发布点，默认固定所有权无需交接代码', () => {
+test('observer comparisons enter only matching publication points and default fixed ownership omits handoff code', () => {
   const plan = lower(ir, TARGETS.react, { forms: ['resolved-segments'] });
   const observers = plan.observers.get(ir.id);
   const field = (name) => ir.fields.find((f) => f.binding.name === name).binding.id;
@@ -124,7 +124,7 @@ test('观察比较只进入关联的发布点，默认固定所有权无需交�
   }
 });
 
-test('GPUI 逐项解码并返回带源码位置和绑定的目标诊断', async () => {
+test('GPUI decodes entries individually and reports target diagnostics with source locations and bindings', async () => {
   for (const capability of ['change observer', 'view-epoch cleanup', 'dynamic controlled input']) {
     const copy = structuredClone(ir);
     delete copy.connections;

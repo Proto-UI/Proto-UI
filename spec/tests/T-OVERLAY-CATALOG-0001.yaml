@@ -203,7 +203,7 @@ implementations:
   - id: web-portal-direction-native-consumer
     kind: adapter-test
     status: needs-review
-    path: apps/www/src/content/docs/zh-cn/overlay-portal-direction.browser.test.ts
+    path: apps/www/test/docs/overlay-portal-direction.browser.test.ts
     required: true
     consumesCases: [T-OVERLAY-CATALOG-0001-CASE-PORTAL-DIRECTION]
     notes:

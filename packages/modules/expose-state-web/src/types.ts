@@ -1,4 +1,3 @@
-// packages/modules/expose-state-web/src/types.ts
 import type { ModuleInstance, ModulePort } from '@proto.ui/core';
 import type { StateSpec } from '@proto.ui/types';
 import type { ExposeStateExternalHandle } from '@proto.ui/module-expose-state';

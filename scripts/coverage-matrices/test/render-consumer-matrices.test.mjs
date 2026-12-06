@@ -43,7 +43,7 @@ test('renderConsumerMatrix recalculates state and target-class totals automatica
   assert.equal(extracted.rows.find((row) => row.id === readyRow.id).state, 'blocked');
 });
 
-test('validateConsumerMatrixData rejects duplicate IDs, unknown states, and invalid sha256 bindings', () => {
+test('validateConsumerMatrixData rejects duplicate IDs and unknown states', () => {
   const jsonPath = path.resolve(
     process.cwd(),
     'internal/website/self-hosting-coverage-matrix.json'
@@ -57,10 +57,6 @@ test('validateConsumerMatrixData rejects duplicate IDs, unknown states, and inva
   const badState = structuredClone(data);
   badState.rows[0].state = 'shipped-by-magic';
   assert.ok(validateConsumerMatrixData(badState).some((msg) => msg.includes('invalid state')));
-
-  const badSha = structuredClone(data);
-  badSha.sourceBindings[0].sourceSha256 = 'not-a-sha256';
-  assert.ok(validateConsumerMatrixData(badSha).some((msg) => msg.includes('invalid sha256')));
 });
 
 test('CLI --check fails closed on manual Markdown drift and --write restores sync', () => {

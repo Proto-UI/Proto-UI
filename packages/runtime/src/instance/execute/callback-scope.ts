@@ -1,4 +1,3 @@
-// packages/runtime/src/instance/execute/callback-scope.ts
 import type { PropsBaseType } from '@proto.ui/types';
 import type { RunHandle } from '@proto.ui/core';
 import {

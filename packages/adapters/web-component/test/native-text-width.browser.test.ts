@@ -3,7 +3,7 @@ import { build } from 'esbuild';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { launchBrowser } from '../../../../apps/www/src/content/docs/zh-cn/browser-harness';
+import { launchBrowser } from '../../../../apps/www/test/helpers/browser-harness';
 import { renderProtoStyleTokenCss } from '../../../cli/src/services/proto-style-css';
 import { SHADCN_STYLE_TOKENS } from '../../../cli/src/generated/shadcn-style-tokens';
 

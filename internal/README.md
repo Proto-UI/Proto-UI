@@ -14,7 +14,6 @@ This tree contains contributor guidance, readable contract explanations, enginee
 | [website/](website/) | Website ownership, design and consumer-delivery records; public content lives in `apps/www/`. |
 | [agent-harness/](agent-harness/) | Harness consumer coverage and development material. Internal fixtures do not replace acceptance in a real application. |
 | [baselines/](baselines/) and [models/](models/) | Retained baselines and engineering models; follow their source and measurement boundaries. |
-| [fixtures/](fixtures/) and [tutorial/](tutorial/) | Supporting fixtures and examples; inspect each consumer before changing source data. |
-| [issues/](issues/) | Prepared or retained issue material; live Issue state must be read from its actual source before a tracking update. |
+| [fixtures/](fixtures/) | Supporting fixtures and examples; inspect each consumer before changing source data. |
 
 Place a new current procedure in its owning domain. Place a time-bound investigation in a dated record, then promote settled semantics through spec and update the appropriate reader projection. Keep historical records factual instead of rewriting them to match a later result.

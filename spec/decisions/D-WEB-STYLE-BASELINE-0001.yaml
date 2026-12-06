@@ -41,7 +41,7 @@ sources:
   - path: packages/cli/src/services/proto-style-css.ts
   - path: packages/cli/test/proto-style-css.test.ts
   - path: packages/prototypes/shadcn/src/switch/root.proto.ts
-  - path: apps/www/src/content/docs/zh-cn/demo-prototype-style-closure.browser.test.ts
+  - path: apps/www/test/docs/demo-prototype-style-closure.browser.test.ts
   - path: apps/www/src/pages/en/test/style-isolation.astro
 relates:
   contracts: [C-FEEDBACK-STYLE-0003]

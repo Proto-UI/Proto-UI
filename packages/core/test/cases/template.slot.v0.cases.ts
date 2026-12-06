@@ -1,4 +1,3 @@
-// packages/core/test/cases/template.slot.v0.cases.ts
 import { createRendererPrimitives } from '../../src';
 
 export type SlotCase = {

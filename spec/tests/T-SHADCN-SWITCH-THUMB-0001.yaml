@@ -48,7 +48,7 @@ implementations:
   - id: t-shadcn-switch-thumb-public-directional-endpoints-browser
     kind: module-test
     status: planned
-    path: apps/www/src/content/docs/zh-cn/demo-shadcn-switch-compositions.browser.test.ts
+    path: apps/www/test/docs/demo-shadcn-switch-compositions.browser.test.ts
     required: true
     consumesCases: [T-SHADCN-SWITCH-THUMB-0001-CASE-DIRECTIONAL-ENDPOINTS]
     exercises: [P-SHADCN-SWITCH, P-SHADCN-SWITCH-THUMB]

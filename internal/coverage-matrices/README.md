@@ -5,7 +5,6 @@ Portfolio and consumer coverage inventories live here.
 ## Inventories
 
 - [Prototype comparison and four-family projection matrix](prototype-coverage-matrix.md) (structured data: [prototype-coverage-matrix.json](prototype-coverage-matrix.json)), tracked under [#870](https://github.com/Proto-UI/Proto-UI/issues/870).
-- [Composition delivery parity record](composition-delivery-parity.md).
 - [Website self-hosting matrix](../website/self-hosting-coverage-matrix.md) (canonical JSON: [self-hosting-coverage-matrix.json](../website/self-hosting-coverage-matrix.json)).
 - [Agent Harness dogfood matrix](../agent-harness/dogfood-coverage-matrix.md) (canonical JSON: [dogfood-coverage-matrix.json](../agent-harness/dogfood-coverage-matrix.json)).
 

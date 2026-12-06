@@ -5,17 +5,15 @@ import {
   lowerRootStyleTokens,
   resolveRootStyleEntry,
 } from '@proto.ui/core/internal';
-import { createReactEffectsPort } from '../../react/src/runtime/effects-port';
-import { createVueEffectsPort } from '../../vue/src/runtime/effects-port';
-import { createVue2EffectsPort } from '../../vue2/src/runtime/effects-port';
+import { createWebTokenEffectsPort } from '@proto.ui/adapter-base';
+import { createVue2EffectsPort } from '../../vue2/src';
 import { createWebEffectsPort } from '../src/runtime/effects-port';
 import { AdaptToWebComponent } from '../src/adapt';
 
 // D-FEEDBACK-STYLE-ROLE-RESOLUTION-0001 E/F: collapsed targets ignore routing roles.
 describe('collapsed Root role compatibility', () => {
   it.each([
-    ['react', createReactEffectsPort],
-    ['vue', createVueEffectsPort],
+    ['web-token', createWebTokenEffectsPort],
     ['vue2', createVue2EffectsPort],
     [
       'wc',

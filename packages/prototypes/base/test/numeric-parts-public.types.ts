@@ -1,6 +1,23 @@
 /** Positive public consumers and negative capability boundaries for every numeric part in all five families. */
 import type { ProtoAdapterExposes } from '@proto.ui/adapter-base';
 import * as f0slider from '@proto.ui/prototypes-base/slider';
+import * as f0numberfield from '@proto.ui/prototypes-base/number-field';
+import * as f0inputotp from '@proto.ui/prototypes-base/input-otp';
+import * as f1slider from '@proto.ui/prototypes-shadcn/slider';
+import * as f1numberfield from '@proto.ui/prototypes-shadcn/number-field';
+import * as f1inputotp from '@proto.ui/prototypes-shadcn/input-otp';
+import * as f2slider from '@proto.ui/prototypes-brutalist/slider';
+import * as f2numberfield from '@proto.ui/prototypes-brutalist/number-field';
+import * as f2inputotp from '@proto.ui/prototypes-brutalist/input-otp';
+import * as f3slider from '@proto.ui/prototypes-duostrap/slider';
+import * as f3numberfield from '@proto.ui/prototypes-duostrap/number-field';
+import * as f3inputotp from '@proto.ui/prototypes-duostrap/input-otp';
+import * as f4slider from '@proto.ui/prototypes-liquid-glass/slider';
+import * as f4numberfield from '@proto.ui/prototypes-liquid-glass/number-field';
+import * as f4inputotp from '@proto.ui/prototypes-liquid-glass/input-otp';
+import { asSliderFieldThumb } from '@proto.ui/prototypes-base/slider';
+import { asNumberFieldControl } from '@proto.ui/prototypes-base/number-field';
+import { asInputOtpControl } from '@proto.ui/prototypes-base/input-otp';
 function f0sliderTrack(x: ProtoAdapterExposes<typeof f0slider.sliderTrack>) {
   // @ts-expect-error no arbitrary index-signature capabilities
   x.notARealExpose;
@@ -79,7 +96,6 @@ function f0sliderFieldThumb(x: ProtoAdapterExposes<typeof f0slider.sliderFieldTh
   const invalid: boolean = x.invalid.get();
   const required: boolean = x.fieldRequired.get();
 }
-import * as f0numberfield from '@proto.ui/prototypes-base/number-field';
 function f0numberfieldInput(x: ProtoAdapterExposes<typeof f0numberfield.numberFieldInput>) {
   const canonical: number | null = x.getValue();
   const empty: boolean = x.empty.get();
@@ -128,7 +144,6 @@ function f0numberfieldLabel(x: ProtoAdapterExposes<typeof f0numberfield.numberFi
   // @ts-expect-error passive label has no value owner
   x.value.get();
 }
-import * as f0inputotp from '@proto.ui/prototypes-base/input-otp';
 function f0inputotpInput(x: ProtoAdapterExposes<typeof f0inputotp.inputOtpInput>) {
   // @ts-expect-error no arbitrary index-signature capabilities
   x.notARealExpose;
@@ -168,7 +183,6 @@ function f0inputotpSeparator(x: ProtoAdapterExposes<typeof f0inputotp.inputOtpSe
   // @ts-expect-error decorative separator has no focus command
   x.focusSelf();
 }
-import * as f1slider from '@proto.ui/prototypes-shadcn/slider';
 function f1sliderTrack(x: ProtoAdapterExposes<typeof f1slider.sliderTrack>) {
   // @ts-expect-error no arbitrary index-signature capabilities
   x.notARealExpose;
@@ -247,7 +261,6 @@ function f1sliderFieldThumb(x: ProtoAdapterExposes<typeof f1slider.sliderFieldTh
   const invalid: boolean = x.invalid.get();
   const required: boolean = x.fieldRequired.get();
 }
-import * as f1numberfield from '@proto.ui/prototypes-shadcn/number-field';
 function f1numberfieldInput(x: ProtoAdapterExposes<typeof f1numberfield.numberFieldInput>) {
   const canonical: number | null = x.getValue();
   const empty: boolean = x.empty.get();
@@ -296,7 +309,6 @@ function f1numberfieldLabel(x: ProtoAdapterExposes<typeof f1numberfield.numberFi
   // @ts-expect-error passive label has no value owner
   x.value.get();
 }
-import * as f1inputotp from '@proto.ui/prototypes-shadcn/input-otp';
 function f1inputotpInput(x: ProtoAdapterExposes<typeof f1inputotp.inputOtpInput>) {
   // @ts-expect-error no arbitrary index-signature capabilities
   x.notARealExpose;
@@ -336,7 +348,6 @@ function f1inputotpSeparator(x: ProtoAdapterExposes<typeof f1inputotp.inputOtpSe
   // @ts-expect-error decorative separator has no focus command
   x.focusSelf();
 }
-import * as f2slider from '@proto.ui/prototypes-brutalist/slider';
 function f2sliderTrack(x: ProtoAdapterExposes<typeof f2slider.sliderTrack>) {
   // @ts-expect-error no arbitrary index-signature capabilities
   x.notARealExpose;
@@ -415,7 +426,6 @@ function f2sliderFieldThumb(x: ProtoAdapterExposes<typeof f2slider.sliderFieldTh
   const invalid: boolean = x.invalid.get();
   const required: boolean = x.fieldRequired.get();
 }
-import * as f2numberfield from '@proto.ui/prototypes-brutalist/number-field';
 function f2numberfieldInput(x: ProtoAdapterExposes<typeof f2numberfield.numberFieldInput>) {
   const canonical: number | null = x.getValue();
   const empty: boolean = x.empty.get();
@@ -464,7 +474,6 @@ function f2numberfieldLabel(x: ProtoAdapterExposes<typeof f2numberfield.numberFi
   // @ts-expect-error passive label has no value owner
   x.value.get();
 }
-import * as f2inputotp from '@proto.ui/prototypes-brutalist/input-otp';
 function f2inputotpInput(x: ProtoAdapterExposes<typeof f2inputotp.inputOtpInput>) {
   // @ts-expect-error no arbitrary index-signature capabilities
   x.notARealExpose;
@@ -504,7 +513,6 @@ function f2inputotpSeparator(x: ProtoAdapterExposes<typeof f2inputotp.inputOtpSe
   // @ts-expect-error decorative separator has no focus command
   x.focusSelf();
 }
-import * as f3slider from '@proto.ui/prototypes-duostrap/slider';
 function f3sliderTrack(x: ProtoAdapterExposes<typeof f3slider.sliderTrack>) {
   // @ts-expect-error no arbitrary index-signature capabilities
   x.notARealExpose;
@@ -583,7 +591,6 @@ function f3sliderFieldThumb(x: ProtoAdapterExposes<typeof f3slider.sliderFieldTh
   const invalid: boolean = x.invalid.get();
   const required: boolean = x.fieldRequired.get();
 }
-import * as f3numberfield from '@proto.ui/prototypes-duostrap/number-field';
 function f3numberfieldInput(x: ProtoAdapterExposes<typeof f3numberfield.numberFieldInput>) {
   const canonical: number | null = x.getValue();
   const empty: boolean = x.empty.get();
@@ -632,7 +639,6 @@ function f3numberfieldLabel(x: ProtoAdapterExposes<typeof f3numberfield.numberFi
   // @ts-expect-error passive label has no value owner
   x.value.get();
 }
-import * as f3inputotp from '@proto.ui/prototypes-duostrap/input-otp';
 function f3inputotpInput(x: ProtoAdapterExposes<typeof f3inputotp.inputOtpInput>) {
   // @ts-expect-error no arbitrary index-signature capabilities
   x.notARealExpose;
@@ -672,7 +678,6 @@ function f3inputotpSeparator(x: ProtoAdapterExposes<typeof f3inputotp.inputOtpSe
   // @ts-expect-error decorative separator has no focus command
   x.focusSelf();
 }
-import * as f4slider from '@proto.ui/prototypes-liquid-glass/slider';
 function f4sliderTrack(x: ProtoAdapterExposes<typeof f4slider.sliderTrack>) {
   // @ts-expect-error no arbitrary index-signature capabilities
   x.notARealExpose;
@@ -751,7 +756,6 @@ function f4sliderFieldThumb(x: ProtoAdapterExposes<typeof f4slider.sliderFieldTh
   const invalid: boolean = x.invalid.get();
   const required: boolean = x.fieldRequired.get();
 }
-import * as f4numberfield from '@proto.ui/prototypes-liquid-glass/number-field';
 function f4numberfieldInput(x: ProtoAdapterExposes<typeof f4numberfield.numberFieldInput>) {
   const canonical: number | null = x.getValue();
   const empty: boolean = x.empty.get();
@@ -800,7 +804,6 @@ function f4numberfieldLabel(x: ProtoAdapterExposes<typeof f4numberfield.numberFi
   // @ts-expect-error passive label has no value owner
   x.value.get();
 }
-import * as f4inputotp from '@proto.ui/prototypes-liquid-glass/input-otp';
 function f4inputotpInput(x: ProtoAdapterExposes<typeof f4inputotp.inputOtpInput>) {
   // @ts-expect-error no arbitrary index-signature capabilities
   x.notARealExpose;
@@ -841,9 +844,6 @@ function f4inputotpSeparator(x: ProtoAdapterExposes<typeof f4inputotp.inputOtpSe
   x.focusSelf();
 }
 
-import { asSliderFieldThumb } from '@proto.ui/prototypes-base/slider';
-import { asNumberFieldControl } from '@proto.ui/prototypes-base/number-field';
-import { asInputOtpControl } from '@proto.ui/prototypes-base/input-otp';
 function borrowedFields(
   slider: ReturnType<typeof asSliderFieldThumb>,
   number: ReturnType<typeof asNumberFieldControl>,

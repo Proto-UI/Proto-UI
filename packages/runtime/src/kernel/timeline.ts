@@ -1,5 +1,3 @@
-// packages/runtime/src/kernel/timeline.ts
-
 /**
  * @deprecated CP0-CP10 cannot represent repeatable mount epochs or the
  * unmount/dispose split. Use RuntimeLifecycleEvent.

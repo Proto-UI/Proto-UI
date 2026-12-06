@@ -1,4 +1,5 @@
 import ts from 'typescript';
+import { unwrap } from './ast-utils.js';
 import {
   createHookSourceModuleContext,
   type HookSourceModule as Module,
@@ -293,16 +294,6 @@ function predeclareProjectorBinding(
 }
 
 const UNKNOWN = (reason: string): HookSourceValue => ({ kind: 'unknown', reason });
-
-function unwrap(node: ts.Node): ts.Node {
-  return ts.isParenthesizedExpression(node) ||
-    ts.isAsExpression(node) ||
-    ts.isTypeAssertionExpression(node) ||
-    ts.isNonNullExpression(node) ||
-    ts.isSatisfiesExpression(node)
-    ? unwrap(node.expression)
-    : node;
-}
 
 /**
  * How a call may change the source-backed containers it is handed.

@@ -1,4 +1,3 @@
-// packages/adapters/base/src/wiring/host-wiring.ts
 import type { HostWiring, WiringSpec } from '../types';
 import type { ModuleWiring } from '@proto.ui/runtime';
 

@@ -101,7 +101,7 @@ implementations:
   - id: duostrap-button-motion-browser
     kind: runtime-test
     status: planned
-    path: apps/www/src/content/docs/zh-cn/bootstrap-button-motion.browser.test.ts
+    path: apps/www/test/docs/bootstrap-button-motion.browser.test.ts
     required: true
     consumesCases:
       - T-DUOSTRAP-BUTTON-0001-CASE-MOTION-BROWSER
@@ -124,7 +124,7 @@ implementations:
   - id: duostrap-navbar-browser
     kind: runtime-test
     status: planned
-    path: apps/www/src/content/docs/zh-cn/bootstrap-navbar.browser.test.ts
+    path: apps/www/test/docs/bootstrap-navbar.browser.test.ts
     required: true
     consumesCases:
       - T-DUOSTRAP-BUTTON-0001-CASE-NAVBAR
@@ -134,7 +134,7 @@ implementations:
   - id: duostrap-button-browser
     kind: runtime-test
     status: passing
-    path: apps/www/src/content/docs/zh-cn/demo-new-projection-families.browser.test.ts
+    path: apps/www/test/docs/demo-new-projection-families.browser.test.ts
     required: true
     consumesCases:
       - T-DUOSTRAP-BUTTON-0001-CASE-BROWSER
@@ -145,7 +145,7 @@ implementations:
   - id: duostrap-button-root-font-browser
     kind: runtime-test
     status: planned
-    path: apps/www/src/content/docs/zh-cn/demo-new-projection-families.browser.test.ts
+    path: apps/www/test/docs/demo-new-projection-families.browser.test.ts
     required: true
     consumesCases:
       - T-DUOSTRAP-BUTTON-0001-CASE-ROOT-FONT
@@ -154,7 +154,7 @@ implementations:
   - id: duostrap-button-sizes-browser
     kind: runtime-test
     status: planned
-    path: apps/www/src/content/docs/zh-cn/demo-new-projection-families.browser.test.ts
+    path: apps/www/test/docs/demo-new-projection-families.browser.test.ts
     required: true
     consumesCases:
       - T-DUOSTRAP-BUTTON-0001-CASE-SIZES-BROWSER
@@ -173,7 +173,7 @@ implementations:
   - id: duostrap-button-palette-browser
     kind: runtime-test
     status: planned
-    path: apps/www/src/content/docs/zh-cn/demo-new-projection-families.browser.test.ts
+    path: apps/www/test/docs/demo-new-projection-families.browser.test.ts
     required: true
     consumesCases:
       - T-DUOSTRAP-BUTTON-0001-CASE-PALETTE-BROWSER
@@ -186,8 +186,8 @@ exercises:
 sources:
   - path: packages/prototypes/duostrap/test/button.test.ts
   - path: packages/cli/test/bootstrap-button-paint.test.ts
-  - path: apps/www/src/content/docs/zh-cn/bootstrap-button-motion-evidence.test.ts
-  - path: apps/www/src/content/docs/zh-cn/bootstrap-button-motion.browser.test.ts
+  - path: apps/www/test/docs/bootstrap-button-motion-evidence.test.ts
+  - path: apps/www/test/docs/bootstrap-button-motion.browser.test.ts
 revisions:
   - version: 0.3.0-alpha.1
     change: introduced

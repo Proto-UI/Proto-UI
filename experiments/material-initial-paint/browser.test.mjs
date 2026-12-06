@@ -7,12 +7,12 @@ import { readFile, mkdir, writeFile, readdir } from 'node:fs/promises';
 import { resolve, join, extname, sep, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { verifyFixtureBinding, readBoundFixtureFile, sha256 } from './artifact-binding.mjs';
-import { launchBrowser } from '../../apps/www/src/content/docs/zh-cn/browser-harness.ts';
+import { launchBrowser } from '../../apps/www/test/helpers/browser-harness.ts';
 import {
   captureCurrentViewport,
   closeEvidenceContext,
   writeFailureRecord,
-} from '../../apps/www/src/content/docs/zh-cn/library-card-capture.ts';
+} from '../../apps/www/test/docs/library-card-capture.ts';
 import { renderInitialPaintPage } from './render-page.mjs';
 import {
   holdMediaEmulation,

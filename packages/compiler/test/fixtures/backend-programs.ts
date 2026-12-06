@@ -432,7 +432,7 @@ export function localCounter(): ComponentIR {
   };
 }
 
-// 将初值锁存为实例状态，verify 检查调用方是否仍持有同一版本。
+// Latches the initial value into instance state; verify checks whether the caller still holds that version.
 export function latchedVersion(): ComponentIR {
   const counter = localCounter();
   return {

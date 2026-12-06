@@ -23,7 +23,7 @@ implementations:
       - P-BOOTSTRAP-2-3-2-SLIDER-VALUES
       - P-BOOTSTRAP-2-3-2-SLIDER
     notes:
-      - Authored for this projection slice; not yet executed. Parent runs after shared integration.
+      - Authored for this projection slice; not yet executed.
 exercises:
   prototypes:
     - id: P-BOOTSTRAP-2-3-2-SLIDER

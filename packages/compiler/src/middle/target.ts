@@ -59,7 +59,7 @@ export interface FrameworkModel {
   readonly notification: 'synchronous' | 'deferred';
   /** A Context subscriber can run inside publication even when rendering is deferred. */
   readonly synchronousProviders?: boolean;
-  /** 动作进入时重新读取宿主输入，读取过程可以调用宿主。 */
+  /** Re-reads host inputs on action entry, which may invoke host getters. */
   readonly liveActionInputs?: boolean;
 }
 

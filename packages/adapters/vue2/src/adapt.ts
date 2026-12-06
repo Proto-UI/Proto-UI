@@ -67,8 +67,12 @@ import type {
 } from '@proto.ui/module-rule-meta';
 import { PropsBaseType } from '@proto.ui/types';
 
-import { createDefaultMetaGetter } from './platform/meta';
-import { registerPortalViewReadiness } from './platform/portal-readiness';
+import {
+  createDefaultWebMetaGetter as createDefaultMetaGetter,
+  registerPortalViewReadiness,
+  createWebTokenEffectsPort as createVue2EffectsPort,
+  createWebHostSession as createVue2HostSession,
+} from '@proto.ui/adapter-base';
 import type {
   ProtoVue2Component,
   Vue2AdapterInstance,
@@ -89,13 +93,11 @@ import {
   unbindProtoInstance,
   unbindLogicalEventTarget,
 } from './platform/instance-tree';
-import { createVue2EffectsPort } from './runtime/effects-port';
 import {
   createVue2Modules,
   createVue2OwnerModules,
   type FocusIntentState,
 } from './runtime/modules';
-import { createVue2HostSession } from './runtime/session';
 import { renderTemplateToVue2 } from './template';
 
 export { __VUE2_PROTO_INSTANCE } from './platform/instance-tree';

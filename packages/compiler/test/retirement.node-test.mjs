@@ -5,11 +5,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
-import {
-  COMPILER_STATUS,
-  CompilerUnavailableError,
-  requireCompilerImplementation,
-} from '../src/index.ts';
+import { COMPILER_STATUS } from '../src/index.ts';
 
 const cli = fileURLToPath(new URL('../src/cli-entry.mjs', import.meta.url));
 
@@ -26,12 +22,15 @@ test('availability reports every target as a partial native printer', () => {
   assert.ok(Object.isFrozen(COMPILER_STATUS.targets));
 });
 
-test('the integration boundary raises the explicit unavailable diagnostic', () => {
-  assert.throws(requireCompilerImplementation, (error) => {
-    assert.ok(error instanceof CompilerUnavailableError);
-    assert.equal(error.code, 'PUI_COMPILER_NOT_IMPLEMENTED');
-    return true;
-  });
+test('the CLI prints usage for --help and exits 64 on unknown commands', () => {
+  const help = spawnSync(process.execPath, [cli, '--help'], { encoding: 'utf8' });
+  assert.equal(help.status, 0, help.stderr);
+  assert.equal(help.stderr, '');
+  assert.match(help.stdout, /Usage: proto-compiler/);
+  const unknown = spawnSync(process.execPath, [cli, 'nope'], { encoding: 'utf8' });
+  assert.equal(unknown.status, 64);
+  assert.equal(unknown.stdout, '');
+  assert.match(unknown.stderr, /Unknown command: nope/);
 });
 
 test('the CLI exposes status without claiming compilation', () => {

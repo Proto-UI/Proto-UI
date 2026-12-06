@@ -17,7 +17,7 @@ const targets = {
   'web-components': emitWebComponents,
 };
 
-// 614422cd6，在相同输入和下方 esbuild 配置下实测。保留支持库，只外置宿主框架。
+// Measured at 614422cd6 with the same inputs and esbuild config below (bundling support, externalizing host frameworks).
 const before = {
   Badge: { react: 3663, vue3: 2112, vue2: 2140, 'web-components': 3004 },
   LatchedVersion: { react: 3910, vue3: 2307, vue2: 2369, 'web-components': 3208 },

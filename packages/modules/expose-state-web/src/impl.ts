@@ -1,4 +1,3 @@
-// packages/modules/expose-state-web/src/impl.ts
 import type { CapsVaultView, MountPhase } from '@proto.ui/core';
 import { ModuleBase } from '@proto.ui/module-base';
 import type { ModuleDeps } from '@proto.ui/module-base';
@@ -85,9 +84,7 @@ export class ExposeStateWebModuleImpl extends ModuleBase {
     this.releaseProjections();
   }
 
-  // -------------------------
   // core
-  // -------------------------
 
   private refresh(): void {
     if (this.disposed) return;

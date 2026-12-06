@@ -27,7 +27,7 @@ implementations:
   - id: shadcn-overlay-profiles-r91
     kind: module-test
     status: planned
-    path: packages/prototypes/shadcn/test/overlay-profiles-r91.test.ts
+    path: packages/prototypes/shadcn/test/overlay-profiles.test.ts
     required: true
     consumesCases:
       - T-SHADCN-OVERLAY-PROFILES-0001-CASE-PROFILES
@@ -41,4 +41,4 @@ implementations:
       - P-SHADCN-TOOLTIP
       - P-SHADCN-TOAST
     notes:
-      - Authored for this projection slice; not yet executed. Parent runs after shared integration.
+      - Authored for this projection slice; not yet executed.

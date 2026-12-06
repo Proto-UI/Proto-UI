@@ -1,6 +1,4 @@
-// packages/modules/event/src/impl.ts
 import type { ProtoPhase, CapsVaultView } from '@proto.ui/core';
-import { illegalPhase } from '@proto.ui/core';
 
 import { ModuleBase } from '@proto.ui/module-base';
 
@@ -148,24 +146,8 @@ export class EventModuleImpl extends ModuleBase {
   private internalCallbacks = new Map<string, EventInternalCallback>();
 
   constructor(caps: CapsVaultView, prototypeName: string) {
-    super(caps);
+    super(caps, prototypeName);
     this.prototypeName = prototypeName;
-  }
-
-  // -------------------------
-  // setup-only API (guarded)
-  // -------------------------
-
-  private ensureSetup(op: string) {
-    // Prefer system caps (most precise)
-    this.sys?.ensureSetup(op);
-
-    // Fallback: proto-phase based (for tests that don't wire sys)
-    if (!this.sys && this.protoPhase !== 'setup') {
-      throw illegalPhase(op, this.protoPhase, {
-        prototypeName: this.prototypeName,
-      });
-    }
   }
 
   private ensureRuntime(op: string) {
@@ -181,7 +163,7 @@ export class EventModuleImpl extends ModuleBase {
     const meta = {
       kind,
       type: String(type),
-      options, // optional: 也可以只放 shallow clone / 或省略
+      options,
       label: undefined as string | undefined,
     };
 
@@ -191,13 +173,10 @@ export class EventModuleImpl extends ModuleBase {
       [Symbol.for('__eventTokenBrand')]: 'EventListenerToken',
       desc: (text: string) => {
         this.ensureSetup('def.event.token.desc');
-        const __DEV__ = true;
-        if (__DEV__) {
-          const t = typeof text === 'string' ? text.trim() : '';
-          if (t) {
-            meta.label = t; // ✅ token 自身可读
-            this.kernel.setLabel(id, t); // ✅ diagnostics 仍可用
-          }
+        const t = typeof text === 'string' ? text.trim() : '';
+        if (t) {
+          meta.label = t;
+          this.kernel.setLabel(id, t);
         }
         return token;
       },
@@ -291,9 +270,7 @@ export class EventModuleImpl extends ModuleBase {
     this.kernel.offById(id);
   }
 
-  // -------------------------
   // runtime port
-  // -------------------------
 
   hasRootRegistration(type: EventTypeV0): boolean {
     return this.kernel.hasAny('root', type);
@@ -434,9 +411,7 @@ export class EventModuleImpl extends ModuleBase {
     cb(ev);
   }
 
-  // -------------------------
   // lifecycle + caps wiring
-  // -------------------------
 
   override onProtoPhase(phase: ProtoPhase): void {
     super.onProtoPhase(phase);
@@ -470,9 +445,7 @@ export class EventModuleImpl extends ModuleBase {
     this.bind(this.lastDispatch);
   }
 
-  // -------------------------
   // helpers
-  // -------------------------
 
   private guardListenerOptions(type: EventTypeV0, options?: HostEventListenerOptions) {
     if (!String(type).startsWith('host:') && typeof options !== 'undefined') {

@@ -1,4 +1,3 @@
-// packages/adapters/base/src/wiring/caps-builder.ts
 import type { CapEntries } from '@proto.ui/core';
 import type { WiringSpec } from '../types';
 

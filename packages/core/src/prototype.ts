@@ -1,4 +1,3 @@
-// packages/core/src/prototype.ts
 import type { PropsBaseType } from '@proto.ui/types';
 import type { DefHandle, RendererHandle } from './handles';
 import type { TemplateChildren } from './spec';
@@ -369,12 +368,6 @@ function createHookCaller<P extends PropsBaseType, E = Record<string, unknown>, 
       writable: false,
     });
   }
-  // TODO: 寻找更可靠的验证函数名
-  // if (!/^as[A-Z]/.test(proto.name)) {
-  //   throw new Error(
-  //     `[AsHook] name must start with "as" followed by Capital letter, got: ${proto.name}`
-  //   );
-  // }
 
   const caller = ((options?: O) => {
     const { def: activeDef, rt } = getActiveAsHookContext(proto.name);

@@ -7,11 +7,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright-core';
-import {
-  chromeExecutable,
-  startServer,
-  stopServer,
-} from '../src/content/docs/zh-cn/browser-harness.ts';
+import { chromeExecutable, startServer, stopServer } from '../test/helpers/browser-harness.ts';
 
 const VIEWPORTS = [320, 390, 1188, 1279, 1280, 1440, 1920];
 const FONT_SIZES = [16, 20, 24, 32];

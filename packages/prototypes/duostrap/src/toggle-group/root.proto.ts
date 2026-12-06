@@ -1,14 +1,14 @@
 import { definePrototype, tw, type RunHandle } from '@proto.ui/core';
 import { asToggleGroupRoot } from '@proto.ui/prototypes-base/toggle-group';
 import type {
-  BootstrapToggleGroupRootExposes,
-  BootstrapToggleGroupRootProps,
-  BootstrapToggleGroupSize,
-  BootstrapToggleGroupVariant,
+  DuostrapToggleGroupRootExposes,
+  DuostrapToggleGroupRootProps,
+  DuostrapToggleGroupSize,
+  DuostrapToggleGroupVariant,
 } from './types';
 import { TOGGLE_GROUP_VISUAL_AXIS } from './visual';
 
-const VARIANTS: readonly BootstrapToggleGroupVariant[] = [
+const VARIANTS: readonly DuostrapToggleGroupVariant[] = [
   'default',
   'primary',
   'warning',
@@ -17,9 +17,9 @@ const VARIANTS: readonly BootstrapToggleGroupVariant[] = [
   'info',
   'inverse',
 ];
-const SIZES: readonly BootstrapToggleGroupSize[] = ['default', 'large', 'small', 'mini'];
+const SIZES: readonly DuostrapToggleGroupSize[] = ['default', 'large', 'small', 'mini'];
 
-export default definePrototype<BootstrapToggleGroupRootProps, BootstrapToggleGroupRootExposes>({
+export default definePrototype<DuostrapToggleGroupRootProps, DuostrapToggleGroupRootExposes>({
   name: 'duostrap-toggle-group-root',
   modules: asToggleGroupRoot.modules,
   setup(def) {
@@ -37,14 +37,14 @@ export default definePrototype<BootstrapToggleGroupRootProps, BootstrapToggleGro
       size: 'default',
     });
     def.context.subscribe(TOGGLE_GROUP_VISUAL_AXIS);
-    const syncVisual = (run: RunHandle<BootstrapToggleGroupRootProps>) => {
+    const syncVisual = (run: RunHandle<DuostrapToggleGroupRootProps>) => {
       const props = run.props.get();
       const orientation = state.orientation.get();
-      const variant = VARIANTS.includes(props.variant as BootstrapToggleGroupVariant)
-        ? (props.variant as BootstrapToggleGroupVariant)
+      const variant = VARIANTS.includes(props.variant as DuostrapToggleGroupVariant)
+        ? (props.variant as DuostrapToggleGroupVariant)
         : 'default';
-      const size = SIZES.includes(props.size as BootstrapToggleGroupSize)
-        ? (props.size as BootstrapToggleGroupSize)
+      const size = SIZES.includes(props.size as DuostrapToggleGroupSize)
+        ? (props.size as DuostrapToggleGroupSize)
         : 'default';
       const cur = run.context.read(TOGGLE_GROUP_VISUAL_AXIS);
       if (cur.orientation !== orientation || cur.variant !== variant || cur.size !== size) {

@@ -137,7 +137,7 @@ implementations:
   - id: website-header-select-elevation-browser
     kind: adapter-test
     status: planned
-    path: apps/www/src/content/docs/zh-cn/header-select-elevation.browser.test.ts
+    path: apps/www/test/docs/header-select-elevation.browser.test.ts
     required: false
     consumesCases: [T-BRUTALIST-SELECT-0001-CASE-8]
     exercises: [P-BRUTALIST-SELECT-TRIGGER, P-BRUTALIST-SELECT-CONTENT]

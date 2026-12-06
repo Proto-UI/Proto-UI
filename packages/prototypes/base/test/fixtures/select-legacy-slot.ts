@@ -37,7 +37,7 @@ export function mountSelectLegacySlotProbe(
         let writes = 0;
         def.expose.method('writeLegacySelected', (value: boolean) => {
           ++writes;
-          legacy.set(value, 'reason: #1156 conflicting retained legacy slot');
+          legacy.set(value, 'reason: conflicting retained legacy slot');
           return legacy.get();
         });
         def.expose.method('readLegacySelected', () => legacy.get());

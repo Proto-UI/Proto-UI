@@ -34,14 +34,14 @@ import {
   asCalendarNext,
 } from '@proto.ui/prototypes-base/calendar';
 import {
-  bootstrapButtonRestFill,
-  bootstrapButtonInteractiveFill,
-  bootstrapButtonFlatFill,
-  bootstrapButtonPressedFill,
-  bootstrapButtonRaised,
-  bootstrapButtonPressed,
+  duostrapButtonRestFill,
+  duostrapButtonInteractiveFill,
+  duostrapButtonFlatFill,
+  duostrapButtonPressedFill,
+  duostrapButtonRaised,
+  duostrapButtonPressed,
 } from '../button/paint';
-import { applyBootstrapCalendarDayPaint } from './day-paint';
+import { applyDuostrapCalendarDayPaint } from './day-paint';
 export type * from '@proto.ui/prototypes-base/calendar';
 
 // Duostrap did not ship Calendar. This Proto extension uses historical
@@ -136,9 +136,8 @@ export const calendarDay = definePrototype<CalendarDayProps, CalendarDayExposes>
   setup(def) {
     const behavior = asCalendarDay();
     const state = behavior.stateHandles;
-    if (!state)
-      throw new Error('[duostrap-calendar] Required inherited Day states unavailable.');
-    applyBootstrapCalendarDayPaint(def, state);
+    if (!state) throw new Error('[duostrap-calendar] Required inherited Day states unavailable.');
+    applyDuostrapCalendarDayPaint(def, state);
     return behavior.render;
   },
 });
@@ -168,7 +167,7 @@ export const calendarPrevious = definePrototype<CalendarPreviousProps, CalendarP
         'inline-flex min-w-[30px] shrink-0 items-center justify-center rounded-[4px] border px-[6px] py-[4px] text-[14px] font-normal leading-[20px] select-none cursor-pointer text-paint-[#333_0_1px_1px_rgb(255_255_255/75%)] border-[rgb(0_0_0/10%)_rgb(0_0_0/10%)_#b3b3b3_rgb(0_0_0/10%)]'
       )
     );
-    def.feedback.style.use(tw(bootstrapButtonRaised));
+    def.feedback.style.use(tw(duostrapButtonRaised));
     def.rule({
       when: (w) =>
         w.all(
@@ -177,7 +176,7 @@ export const calendarPrevious = definePrototype<CalendarPreviousProps, CalendarP
           w.state(state.hovered).eq(false),
           w.not(w.state(state.focused).eq(true))
         ),
-      intent: (i) => i.feedback.style.use(tw(bootstrapButtonRestFill.default)),
+      intent: (i) => i.feedback.style.use(tw(duostrapButtonRestFill.default)),
     });
     def.rule({
       when: (w) =>
@@ -186,7 +185,7 @@ export const calendarPrevious = definePrototype<CalendarPreviousProps, CalendarP
           w.state(state.pressed).eq(false),
           w.any(w.state(state.hovered).eq(true), w.state(state.focused).eq(true))
         ),
-      intent: (i) => i.feedback.style.use(tw(bootstrapButtonInteractiveFill.default)),
+      intent: (i) => i.feedback.style.use(tw(duostrapButtonInteractiveFill.default)),
     });
     def.rule({
       when: (w) =>
@@ -198,7 +197,7 @@ export const calendarPrevious = definePrototype<CalendarPreviousProps, CalendarP
             w.not(w.state(state.focused).eq(true))
           )
         ),
-      intent: (i) => i.feedback.style.use(tw(bootstrapButtonFlatFill.default)),
+      intent: (i) => i.feedback.style.use(tw(duostrapButtonFlatFill.default)),
     });
     def.rule({
       when: (w) =>
@@ -207,11 +206,11 @@ export const calendarPrevious = definePrototype<CalendarPreviousProps, CalendarP
           w.state(state.pressed).eq(true),
           w.any(w.state(state.hovered).eq(true), w.state(state.focused).eq(true))
         ),
-      intent: (i) => i.feedback.style.use(tw(bootstrapButtonPressedFill.default)),
+      intent: (i) => i.feedback.style.use(tw(duostrapButtonPressedFill.default)),
     });
     def.rule({
       when: (w) => w.all(w.state(state.pressed).eq(true), w.state(state.disabled).eq(false)),
-      intent: (i) => i.feedback.style.use(tw(bootstrapButtonPressed)),
+      intent: (i) => i.feedback.style.use(tw(duostrapButtonPressed)),
     });
     def.rule({
       when: (w) => w.state(state.focusVisible).eq(true),
@@ -244,7 +243,7 @@ export const calendarNext = definePrototype<CalendarNextProps, CalendarNextExpos
         'inline-flex min-w-[30px] shrink-0 items-center justify-center rounded-[4px] border px-[6px] py-[4px] text-[14px] font-normal leading-[20px] select-none cursor-pointer text-paint-[#333_0_1px_1px_rgb(255_255_255/75%)] border-[rgb(0_0_0/10%)_rgb(0_0_0/10%)_#b3b3b3_rgb(0_0_0/10%)]'
       )
     );
-    def.feedback.style.use(tw(bootstrapButtonRaised));
+    def.feedback.style.use(tw(duostrapButtonRaised));
     def.rule({
       when: (w) =>
         w.all(
@@ -253,7 +252,7 @@ export const calendarNext = definePrototype<CalendarNextProps, CalendarNextExpos
           w.state(state.hovered).eq(false),
           w.not(w.state(state.focused).eq(true))
         ),
-      intent: (i) => i.feedback.style.use(tw(bootstrapButtonRestFill.default)),
+      intent: (i) => i.feedback.style.use(tw(duostrapButtonRestFill.default)),
     });
     def.rule({
       when: (w) =>
@@ -262,7 +261,7 @@ export const calendarNext = definePrototype<CalendarNextProps, CalendarNextExpos
           w.state(state.pressed).eq(false),
           w.any(w.state(state.hovered).eq(true), w.state(state.focused).eq(true))
         ),
-      intent: (i) => i.feedback.style.use(tw(bootstrapButtonInteractiveFill.default)),
+      intent: (i) => i.feedback.style.use(tw(duostrapButtonInteractiveFill.default)),
     });
     def.rule({
       when: (w) =>
@@ -274,7 +273,7 @@ export const calendarNext = definePrototype<CalendarNextProps, CalendarNextExpos
             w.not(w.state(state.focused).eq(true))
           )
         ),
-      intent: (i) => i.feedback.style.use(tw(bootstrapButtonFlatFill.default)),
+      intent: (i) => i.feedback.style.use(tw(duostrapButtonFlatFill.default)),
     });
     def.rule({
       when: (w) =>
@@ -283,11 +282,11 @@ export const calendarNext = definePrototype<CalendarNextProps, CalendarNextExpos
           w.state(state.pressed).eq(true),
           w.any(w.state(state.hovered).eq(true), w.state(state.focused).eq(true))
         ),
-      intent: (i) => i.feedback.style.use(tw(bootstrapButtonPressedFill.default)),
+      intent: (i) => i.feedback.style.use(tw(duostrapButtonPressedFill.default)),
     });
     def.rule({
       when: (w) => w.all(w.state(state.pressed).eq(true), w.state(state.disabled).eq(false)),
-      intent: (i) => i.feedback.style.use(tw(bootstrapButtonPressed)),
+      intent: (i) => i.feedback.style.use(tw(duostrapButtonPressed)),
     });
     def.rule({
       when: (w) => w.state(state.focusVisible).eq(true),

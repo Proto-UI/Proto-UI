@@ -201,7 +201,7 @@ implementations:
   - id: base-image-public-browser
     kind: runtime-test
     status: passing
-    path: apps/www/src/content/docs/zh-cn/demo-base-image.browser.test.ts
+    path: apps/www/test/docs/demo-base-image.browser.test.ts
     required: true
     consumesCases: [T-IMAGE-VIEW-0001-CASE-PUBLIC-BROWSER]
     exercises: [P-BASE-IMAGE]
@@ -271,7 +271,7 @@ exercises:
     - A-VUE-2-0001
 sources:
   - path: scripts/release/consumer-smoke-cli.mjs
-  - path: apps/www/src/content/docs/zh-cn/demo-base-image.browser.test.ts
+  - path: apps/www/test/docs/demo-base-image.browser.test.ts
   - path: packages/modules/image-view/test/impl-spec.test.ts
   - path: packages/modules/image-view/test/web.test.ts
   - path: packages/prototypes/base/test/image.test.ts

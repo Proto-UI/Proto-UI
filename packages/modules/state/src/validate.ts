@@ -1,9 +1,6 @@
-// packages/modules/state/src/validate.ts
 import type { StateSpec } from '@proto.ui/types';
 
 export function validateSemantic(semantic: string): void {
-  // 先做一个足够用的规则：非空，且只能 [a-z0-9-] + '.' 分段
-  // 你之后要严格对齐 state-v0.md 再收紧
   if (!semantic || typeof semantic !== 'string') {
     throw new Error(`[State] illegal semantic`);
   }
@@ -13,7 +10,6 @@ export function validateSemantic(semantic: string): void {
 }
 
 export function validateAndNormalizeDefaultValue(spec: StateSpec, defaultValue: unknown): any {
-  // 这里返回“可能被 clamp 修正后的默认值”
   switch (spec.kind) {
     case 'number.list':
       return normalizeNumberList(defaultValue);
@@ -33,7 +29,6 @@ export function validateAndNormalizeDefaultValue(spec: StateSpec, defaultValue: 
     case 'string': {
       if (typeof defaultValue !== 'string')
         throw new Error(`[State] string defaultValue must be string`);
-      // 你现在 types 允许 options 可选；但契约若要求 options 必填，未来收紧到：options.includes(defaultValue)
       if (spec.options && spec.options.length && !spec.options.includes(defaultValue)) {
         throw new Error(`[State] string defaultValue must be in options`);
       }
@@ -63,7 +58,6 @@ export function validateAndNormalizeDefaultValue(spec: StateSpec, defaultValue: 
       if (min != null && defaultValue < min) throwSpec(`[State] numberDiscrete defaultValue < min`);
       if (max != null && defaultValue > max) throwSpec(`[State] numberDiscrete defaultValue > max`);
       if (step != null && step > 0) {
-        // 不强制对齐 step（否则会引入“默认值被悄悄修正”的惊喜），先只校验可整除（容忍浮点误差先不做）
         const base = min ?? 0;
         const n = (defaultValue - base) / step;
         if (!Number.isInteger(n)) throwSpec(`[State] numberDiscrete defaultValue violates step`);
@@ -78,7 +72,6 @@ export function validateAndNormalizeDefaultValue(spec: StateSpec, defaultValue: 
 }
 
 export function validateValue(spec: StateSpec, next: unknown): void {
-  // set / setDefault 时校验（不做 clamp；clamp 只用于 range 的默认值 define 时）
   switch (spec.kind) {
     case 'number.list':
       normalizeNumberList(next);

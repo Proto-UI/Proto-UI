@@ -5,6 +5,12 @@ import * as shadcn from '../../../shadcn/src/dropdown';
 import * as brutalist from '../../../brutalist/src/dropdown';
 import * as bootstrap from '../../../duostrap/src/dropdown';
 import * as liquid from '../../../liquid-glass/src/dropdown';
+import path from 'node:path';
+import { collectProtoStyleTokens } from '../../../../cli/src/services/prototype-style-tokens';
+import {
+  renderProtoStyleTokenCss,
+  renderProtoShadowStyleTokenCss,
+} from '../../../../cli/src/services/proto-style-css';
 const families = [base, shadcn, brutalist, bootstrap, liquid];
 type Parts = Pick<
   typeof base,
@@ -130,12 +136,6 @@ it('withdraws stale label relations and mirrors the current item focus into a pa
   expect(shortcut.getExposes().active.get()).toBe(false);
 });
 
-import path from 'node:path';
-import { collectProtoStyleTokens } from '../../../../cli/src/services/prototype-style-tokens';
-import {
-  renderProtoStyleTokenCss,
-  renderProtoShadowStyleTokenCss,
-} from '../../../../cli/src/services/proto-style-css';
 it.each(['shadcn', 'brutalist', 'duostrap', 'liquid-glass'])(
   'collects and lowers the complete %s composition CSS input',
   async (family) => {

@@ -8,7 +8,7 @@ import path from 'node:path';
 import { tmpdir } from 'node:os';
 import { chromium, type Browser, type Page } from 'playwright-core';
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { chromeExecutable } from '../src/content/docs/zh-cn/browser-harness';
+import { chromeExecutable } from './helpers/browser-harness';
 import { collectProtoStyleTokensFromFiles } from '../../../packages/cli/src/services/prototype-style-tokens';
 import { renderProtoStyleTokenCss } from '../../../packages/cli/src/services/proto-style-css';
 import type { mount } from './fixtures/component-consumer-repairs';

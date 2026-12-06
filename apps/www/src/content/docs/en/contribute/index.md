@@ -20,7 +20,7 @@ Before claiming anything, read the Issue, recent comments, assignee, linked pull
 - [Collaboration model](/en/contribute/collaboration/) explains what Issues, labels, Projects, milestones, reviews, and Actions each own.
 - [Deliver a change](/en/contribute/deliver/) covers development, acceptance, regression, deployment, and release.
 - [Contributor Agents](/en/contribute/agents/) explains the composable skill system, capability assessment, and autonomous task selection.
-- [Agent skill catalog](/en/contribute/skills/) lists every lazy state transition and its role.
+- [Agent skill catalog](/en/contribute/skills/) lists the focused engineering skills and their scopes.
 - [Agent automation](/en/contribute/automation/) separates deployed shadow tasks, manual protocols, and candidate recurring work.
 - [Prototype authoring](/en/build/prototypes/) covers governed component work in detail.
 

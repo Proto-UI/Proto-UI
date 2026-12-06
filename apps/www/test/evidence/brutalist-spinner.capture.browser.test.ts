@@ -5,7 +5,7 @@ import { transformSync } from 'esbuild';
 import ts from 'typescript';
 import type { Browser } from 'playwright-core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { launchBrowser } from '../../src/content/docs/zh-cn/browser-harness';
+import { launchBrowser } from '../helpers/browser-harness';
 
 const source = fs.readFileSync(new URL('./brutalist-spinner.capture.mts', import.meta.url), 'utf8');
 const parsed = ts.createSourceFile('capture.mts', source, ts.ScriptTarget.Latest, true);

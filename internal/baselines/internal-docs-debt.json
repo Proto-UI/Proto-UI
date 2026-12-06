@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "description": "Frozen legacy internal-docs debt baseline. New files must pass with zero errors; existing files may only reduce debt. Refresh via `pnpm check:internal-docs:baseline` after cleaning debt.",
-  "totalFilesWithDebt": 184,
-  "totalViolations": 1335,
+  "totalFilesWithDebt": 168,
+  "totalViolations": 1198,
   "files": {
     "internal/compiler/atomic-lowering-completion.md": {
       "prose/single-slot-disclaimer": 1
@@ -164,29 +164,12 @@
     "internal/contracts/state/state-watch.v0.md": {
       "prose/no-stacked-negatives": 1
     },
-    "internal/contracts/template/base-text/trace-map.md": {
-      "internal/single-h1": 1
-    },
     "internal/contracts/template/no-prototype-composition.v0.md": {
       "prose/no-stacked-negatives": 2
     },
     "internal/contracts/website/contents-navigation.v0.md": {
       "prose/max-paragraph-length": 1,
       "prose/no-stacked-negatives": 2
-    },
-    "internal/coverage-matrices/composition-delivery-parity.md": {
-      "internal/no-inline-forensics": 10,
-      "internal/no-local-paths": 2,
-      "internal/size-budget": 1,
-      "prose/compact-table": 2,
-      "prose/max-paragraph-length": 42,
-      "prose/no-inline-code-stuffing": 20,
-      "prose/no-stacked-negatives": 6,
-      "prose/single-slot-disclaimer": 1,
-      "prose/structural-rhythm": 1
-    },
-    "internal/coverage-matrices/prototype-coverage-matrix.json": {
-      "internal/size-budget": 1
     },
     "internal/governance/ci-cd.md": {
       "prose/max-paragraph-length": 13,
@@ -238,7 +221,7 @@
     },
     "internal/governance/release-0.3-plan.md": {
       "prose/compact-table": 1,
-      "prose/max-paragraph-length": 11,
+      "prose/max-paragraph-length": 10,
       "prose/single-slot-disclaimer": 1
     },
     "internal/governance/release-workflow.md": {
@@ -347,18 +330,6 @@
     "internal/records/2026-09-14-shadow-s5-approved-goal.zh-CN.md": {
       "prose/no-stacked-negatives": 1
     },
-    "internal/records/2026-09-18-wc-adapter-budget-shadow-split-baseline.zh-CN.md": {
-      "internal/no-inline-forensics": 3
-    },
-    "internal/records/2026-09-20-adapter-budget-direct-reference-shadow-combined.zh-CN.md": {
-      "internal/no-inline-forensics": 3,
-      "prose/max-paragraph-length": 2,
-      "prose/no-inline-code-stuffing": 1
-    },
-    "internal/records/2026-09-22-a11y-part-relationship-budget.zh-CN.md": {
-      "internal/no-inline-forensics": 7,
-      "prose/structural-rhythm": 1
-    },
     "internal/records/2026-09-22-gpui-adapter-architecture-decision.md": {
       "internal/size-budget": 1,
       "prose/max-paragraph-length": 22,
@@ -376,27 +347,9 @@
       "prose/no-stacked-negatives": 1,
       "prose/single-slot-disclaimer": 1
     },
-    "internal/records/2026-09-27-a11y-part-relationship-budget-reconciliation.zh-CN.md": {
-      "internal/no-inline-forensics": 5,
-      "prose/max-paragraph-length": 3
-    },
-    "internal/records/2026-09-27-shadow-split-budget-proposal.zh-CN.md": {
-      "internal/no-inline-forensics": 3,
-      "prose/max-paragraph-length": 1,
-      "prose/no-stacked-negatives": 1
-    },
     "internal/records/2026-09-27-shadow-split-review-closeout-and-budget-attribution.zh-CN.md": {
       "internal/no-inline-forensics": 1,
       "prose/no-stacked-negatives": 1
-    },
-    "internal/records/2026-10-03-bounded-meta-budget-transaction.md": {
-      "internal/no-inline-forensics": 3,
-      "prose/max-paragraph-length": 2,
-      "prose/single-slot-disclaimer": 1
-    },
-    "internal/records/2026-10-03-selection-style-runtime-budget.md": {
-      "prose/max-paragraph-length": 1,
-      "prose/structural-rhythm": 1
     },
     "internal/records/2026-10-03-typed-effect-graph-adr.md": {
       "internal/size-budget": 1,
@@ -407,13 +360,6 @@
     "internal/records/2026-10-04-native-material-lowering-direction.md": {
       "prose/max-paragraph-length": 6,
       "prose/single-slot-disclaimer": 1
-    },
-    "internal/records/2026-10-06-apple-hig-proto-ui-first-review.json": {
-      "internal/size-budget": 1
-    },
-    "internal/records/2026-10-06-apple-hig-proto-ui-first-review.md": {
-      "internal/size-budget": 1,
-      "prose/compact-table": 1
     },
     "internal/records/2026-10-06-content-selection-affordance.md": {
       "internal/no-inline-forensics": 5,
@@ -513,11 +459,6 @@
       "prose/max-paragraph-length": 2,
       "prose/single-slot-disclaimer": 1
     },
-    "internal/records/2026-10-10-finf-pr862-budget-closeout.md": {
-      "prose/max-paragraph-length": 3,
-      "prose/single-slot-disclaimer": 1,
-      "prose/structural-rhythm": 1
-    },
     "internal/records/2026-10-10-finf-quality-type-build-failures.md": {
       "internal/no-inline-forensics": 1,
       "internal/no-local-paths": 1,
@@ -550,9 +491,6 @@
       "prose/max-paragraph-length": 10,
       "prose/single-slot-disclaimer": 1,
       "prose/structural-rhythm": 2
-    },
-    "internal/records/2026-10-14-finf-followup-source-debt.json": {
-      "internal/size-budget": 1
     },
     "internal/records/2026-10-15-liquid-toggle-detail-acceptance.md": {
       "prose/max-paragraph-length": 7,
@@ -799,9 +737,6 @@
       "prose/max-paragraph-length": 5,
       "prose/structural-rhythm": 1
     },
-    "internal/releases/0.2.0-rc.2/release-notes.md": {
-      "prose/no-stacked-negatives": 1
-    },
     "internal/releases/0.2.0-rc.3/release-notes.md": {
       "prose/no-stacked-negatives": 1
     },
@@ -848,9 +783,6 @@
       "internal/no-inline-forensics": 2,
       "prose/max-paragraph-length": 2,
       "prose/no-stacked-negatives": 1
-    },
-    "internal/tutorial/1.md": {
-      "internal/single-h1": 1
     }
   }
 }

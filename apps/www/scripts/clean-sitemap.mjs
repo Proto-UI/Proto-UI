@@ -6,14 +6,19 @@ const ROOT_URL = 'https://www.proto-ui.com/';
 async function cleanSitemapFile(filename) {
   const filePath = new URL(filename, DIST_DIR);
   const raw = await readFile(filePath, 'utf8');
-  const cleaned = raw.replace(
-    new RegExp(`<url><loc>${ROOT_URL.replaceAll('/', '\\/')}</loc>[\\s\\S]*?<\\/url>`, 'g'),
-    (entry) => (entry.includes('<loc>https://www.proto-ui.com/</loc>') ? '' : entry)
-  );
+  const cleaned = raw
+    .replace(
+      new RegExp(`<url><loc>${ROOT_URL.replaceAll('/', '\\/')}</loc>[\\s\\S]*?<\\/url>`, 'g'),
+      (entry) => (entry.includes('<loc>https://www.proto-ui.com/</loc>') ? '' : entry)
+    )
+    .replace(
+      /<url><loc>https:\/\/www\.proto-ui\.com\/(?:en|zh-cn)\/test\/[^<]*<\/loc>[\s\S]*?<\/url>/g,
+      ''
+    );
 
   if (cleaned !== raw) {
     await writeFile(filePath, cleaned, 'utf8');
-    console.log(`[clean-sitemap] removed root redirect URL from ${filename}`);
+    console.log(`[clean-sitemap] cleaned non-public routes from ${filename}`);
   }
 }
 
