@@ -285,7 +285,8 @@ export const specAnatomySchema = z
 
     for (const [profileName, profile] of Object.entries(anatomy.profiles)) {
       for (const [roleName, role] of Object.entries(profile.roles)) {
-        if (!anatomy.roles[roleName]) {
+        const baseRole = anatomy.roles[roleName];
+        if (!baseRole) {
           context.addIssue({
             code: 'custom',
             path: ['profiles', profileName, 'roles', roleName],
@@ -297,7 +298,12 @@ export const specAnatomySchema = z
           validateAnatomyCardinality(
             context,
             ['profiles', profileName, 'roles', roleName, 'cardinality'],
-            role.cardinality
+            baseRole
+              ? {
+                  min: role.cardinality.min ?? baseRole.cardinality.min,
+                  max: role.cardinality.max ?? baseRole.cardinality.max,
+                }
+              : role.cardinality
           );
         }
       }

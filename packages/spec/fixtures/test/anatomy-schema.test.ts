@@ -108,4 +108,65 @@ describe('spec anatomy schema', () => {
       })
     ).toThrow('Anatomy relation child role does not exist: missing.');
   });
+
+  it('validates partial profile cardinality overrides against base role bounds', () => {
+    expect(() =>
+      validateSpecEntity({
+        ...baseEntity,
+        anatomy: {
+          family: 'base-profile-min',
+          roles: {
+            root: { cardinality: { min: 1, max: 1 } },
+            indicator: { cardinality: { min: 0, max: 1 } },
+          },
+          profiles: {
+            strict: {
+              roles: {
+                indicator: { cardinality: { min: 2 } },
+              },
+            },
+          },
+        },
+      })
+    ).toThrow('Anatomy cardinality max 1 must be greater than or equal to min 2.');
+
+    expect(() =>
+      validateSpecEntity({
+        ...baseEntity,
+        anatomy: {
+          family: 'base-profile-max',
+          roles: {
+            root: { cardinality: { min: 1, max: 1 } },
+            item: { cardinality: { min: 2, max: 4 } },
+          },
+          profiles: {
+            compact: {
+              roles: {
+                item: { cardinality: { max: 1 } },
+              },
+            },
+          },
+        },
+      })
+    ).toThrow('Anatomy cardinality max 1 must be greater than or equal to min 2.');
+
+    const valid = validateSpecEntity({
+      ...baseEntity,
+      anatomy: {
+        family: 'base-profile-valid',
+        roles: {
+          root: { cardinality: { min: 1, max: 1 } },
+          item: { cardinality: { min: 0, max: 3 } },
+        },
+        profiles: {
+          required: {
+            roles: {
+              item: { cardinality: { min: 2 } },
+            },
+          },
+        },
+      },
+    });
+    expect(valid.anatomy?.profiles.required.roles.item.cardinality).toEqual({ min: 2 });
+  });
 });
