@@ -17,7 +17,9 @@ async function canonicalPath(file: string, io: Pick<typeof fs, 'realpath'> = fs)
     return await io.realpath(file);
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
-    return path.join(await canonicalPath(path.dirname(file), io), path.basename(file));
+    const parent = path.dirname(file);
+    if (parent === file) return file;
+    return path.join(await canonicalPath(parent, io), path.basename(file));
   }
 }
 
