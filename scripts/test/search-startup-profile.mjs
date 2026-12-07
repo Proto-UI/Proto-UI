@@ -53,8 +53,8 @@ export function searchScenario(caseId) {
   assert.ok(Object.hasOwn(SEARCH_SCENARIOS, caseId), 'An explicitly bound Search case is required');
   return SEARCH_SCENARIOS[caseId];
 }
-const oraclePath = 'apps/www/test/docs/site-search-evidence.ts';
-const harnessPath = 'apps/www/test/helpers/browser-harness.ts';
+const oraclePath = 'apps/www/src/content/docs/zh-cn/site-search-evidence.ts';
+const harnessPath = 'apps/www/src/content/docs/zh-cn/browser-harness.ts';
 const runnerPath = 'scripts/test/run-runtime-tests.mjs';
 const sourceFiles = [
   oraclePath,

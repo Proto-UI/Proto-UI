@@ -187,7 +187,7 @@ console.log(
     lockSha256: binding.lockSha256,
     generatedFacadeSha256: binding.generatedFacadeSha256,
     fixtureSha256: digestFile(fileURLToPath(import.meta.url)),
-    repoLockSha256: digest(lock),
+    repoLockSha256: digestFile(join(root, 'pnpm-lock.yaml')),
     tooling,
     infrastructureStyleHashes: infrastructureHashes,
     contentSecurityPolicy,
@@ -565,7 +565,7 @@ try {
     lockSha256: binding.lockSha256,
     generatedFacadeSha256: binding.generatedFacadeSha256,
     fixtureSha256: digestFile(fileURLToPath(import.meta.url)),
-    repoLockSha256: digest(lock),
+    repoLockSha256: digestFile(join(root, 'pnpm-lock.yaml')),
     tooling,
     browser: {
       executable: chromeBinary,
