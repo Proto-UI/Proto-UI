@@ -8,6 +8,7 @@ import {
   type ChildView,
   type NamedBehavior,
   type SourceSpan,
+  type Value,
   type ViewNode,
 } from '../component-ir.ts';
 import { componentViewBindings, viewNodes, type ViewBinding } from '../view.ts';
@@ -103,6 +104,135 @@ export function checkGeometrySelectors(owner: BodyDeclarations): void {
           node.source,
           'The geometry alternatives must cover every possible selector key.',
           [owner.body.id, node.selector]
+        );
+      }
+    }
+  }
+}
+
+/** Check that every value supplied to a child's enum input is proven within its declared options. */
+export function checkChildEnumProps(owner: BodyDeclarations, unit: UnitDeclarations): void {
+  function behaviorOptions(
+    fn: Behavior,
+    argDomains: ReadonlyMap<string, ReadonlySet<string>>,
+    seenFns: ReadonlySet<string>
+  ): ReadonlySet<string> | undefined {
+    const blocks = new Map(fn.blocks.map((block) => [block.id, block]));
+    const localDefs = new Map<string, Value>();
+    const incoming = new Map<string, Value[]>();
+    const pushIncoming = (paramId: string, value: Value) => {
+      let list = incoming.get(paramId);
+      if (!list) {
+        list = [];
+        incoming.set(paramId, list);
+      }
+      list.push(value);
+    };
+    const recordEdge = (blockId: string, args: readonly Value[], offset = 0) => {
+      const target = blocks.get(blockId);
+      if (!target) return;
+      for (let i = 0; i < args.length; i++) {
+        const param = target.params[i + offset];
+        if (param) pushIncoming(param.id, args[i]!);
+      }
+    };
+    for (const block of fn.blocks) {
+      for (const step of block.instructions) {
+        if (step.kind === 'let') localDefs.set(step.binding.id, step.value);
+      }
+      const end = block.end;
+      if (end.kind === 'jump') recordEdge(end.to.block, end.to.args);
+      else if (end.kind === 'branch') {
+        recordEdge(end.yes.block, end.yes.args);
+        recordEdge(end.no.block, end.no.args);
+      } else if (end.kind === 'presence') {
+        const presentBlock = blocks.get(end.present.block);
+        if (presentBlock?.params[0]) pushIncoming(presentBlock.params[0].id, end.value);
+        recordEdge(end.present.block, end.present.args, 1);
+        recordEdge(end.omitted.block, end.omitted.args);
+      } else if (end.kind === 'match') {
+        for (const arm of end.cases) {
+          const target = blocks.get(arm.to.block);
+          const offset = target && target.params.length === arm.to.args.length + 1 ? 1 : 0;
+          recordEdge(arm.to.block, arm.to.args, offset);
+        }
+      }
+    }
+
+    const valueOptions = (
+      raw: Value,
+      seenLocals: ReadonlySet<string>
+    ): ReadonlySet<string> | undefined => {
+      let current = raw;
+      while (current.kind === 'widen-text') current = current.value;
+      if (current.kind === 'text') return new Set([current.value]);
+      if (current.kind === 'literal-text') {
+        const data = lookupDataType(owner.types, current.type);
+        return data?.kind === 'text-literal' ? new Set([data.value]) : undefined;
+      }
+      if (current.kind === 'prop') {
+        const prop = owner.values.get(current.id)!.binding;
+        const options = owner.props.get(prop.name)?.options;
+        return options ? new Set(options) : undefined;
+      }
+      if (current.kind === 'local') {
+        const arg = argDomains.get(current.id);
+        if (arg) return arg;
+        if (seenLocals.has(current.id)) return new Set();
+        const nextSeen = new Set(seenLocals).add(current.id);
+        const def = localDefs.get(current.id);
+        if (def) return valueOptions(def, nextSeen);
+        const edges = incoming.get(current.id);
+        if (!edges || edges.length === 0) return undefined;
+        const result = new Set<string>();
+        for (const edge of edges) {
+          const opts = valueOptions(edge, nextSeen);
+          if (!opts) return undefined;
+          for (const option of opts) result.add(option);
+        }
+        return result;
+      }
+      if (current.kind === 'call') {
+        const callee = owner.functions.get(current.fn);
+        if (!callee || seenFns.has(current.fn)) return undefined;
+        const nextArgs = new Map<string, ReadonlySet<string>>();
+        for (let i = 0; i < callee.params.length; i++) {
+          const arg = current.args[i];
+          if (!arg) continue;
+          const opts = valueOptions(arg, seenLocals);
+          if (opts) nextArgs.set(callee.params[i]!.id, opts);
+        }
+        return behaviorOptions(callee, nextArgs, new Set(seenFns).add(current.fn));
+      }
+      return undefined;
+    };
+
+    const result = new Set<string>();
+    for (const { end } of fn.blocks) {
+      if (end.kind !== 'return') continue;
+      if (!end.value) return undefined;
+      const opts = valueOptions(end.value, new Set());
+      if (!opts) return undefined;
+      for (const option of opts) result.add(option);
+    }
+    return result;
+  }
+
+  for (const node of viewNodes(owner.body.view)) {
+    if (node.kind !== 'child') continue;
+    const target = unit.bodies.get(node.component)!;
+    for (const prop of node.props) {
+      const input = target.props.get(prop.name)!;
+      if (!input.options) continue;
+      const allowed = new Set(input.options);
+      const fn = owner.functions.get(prop.fn)!;
+      const actual = behaviorOptions(fn, new Map(), new Set([fn.binding.id]));
+      if (!actual || [...actual].some((option) => !allowed.has(option))) {
+        reject(
+          'child-input',
+          prop.source,
+          `Child input ${JSON.stringify(prop.name)} requires one of ${input.options.map((option) => JSON.stringify(option)).join(', ')}.`,
+          [owner.body.id, prop.fn, node.component, input.id]
         );
       }
     }

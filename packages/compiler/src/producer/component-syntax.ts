@@ -311,10 +311,17 @@ export function sourceLiteral(
   expression: ts.Expression
 ): LiteralValue | undefined {
   const seen = new Set<ts.Symbol>();
-  let node = operand(source.captured?.(expression) ?? expression);
+  const seenCaptured = new Set<ts.Expression>();
+  let node = operand(expression);
   let sign = 1;
   let numeric = false;
   for (;;) {
+    const captured = source.captured?.(node);
+    if (captured && !seenCaptured.has(node)) {
+      seenCaptured.add(node);
+      node = operand(captured);
+      continue;
+    }
     if (!numeric) {
       if (ts.isStringLiteralLike(node)) return { kind: 'text', value: node.text };
       if (node.kind === ts.SyntaxKind.TrueKeyword || node.kind === ts.SyntaxKind.FalseKeyword) {

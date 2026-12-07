@@ -451,10 +451,29 @@ export function output(
     if (child.kind === 'text')
       return atViewSource(invoke(program.functions.get(child.value)!, [], env), child.source);
     const attributes = [property('key', invoke(program.functions.get(child.key)!, [], env))];
-    for (const prop of child.props)
+    const targetBody = [program.unit.ir, ...program.unit.ir.components].find(
+      (body) => body.id === child.component
+    )!;
+    for (const prop of child.props) {
+      const targetInput = targetBody.props.find((input) => input.name === prop.name);
+      const value = invoke(program.functions.get(prop.fn)!, [], env);
       attributes.push(
-        atSource(property(prop.name, invoke(program.functions.get(prop.fn)!, [], env)), prop.source)
+        atSource(
+          property(
+            prop.name,
+            targetInput?.options
+              ? f.createAsExpression(
+                  value,
+                  f.createUnionTypeNode(
+                    targetInput.options.map((option) => f.createLiteralTypeNode(str(option)))
+                  )
+                )
+              : value
+          ),
+          prop.source
+        )
       );
+    }
     if (program.unit.windowRenderers.has(child.component))
       attributes.push(property('renderItem', rendererFor('react')));
     if (passesTrigger(program, child.component))
@@ -539,20 +558,26 @@ export function observeReactInputs(
   checked: ts.Expression,
   changed: ts.Expression
 ): ts.Statement[] {
-  const deps = program.observation.inputDependencies.map((dep) => {
+  const deps = program.observation.inputDependencies.flatMap((dep) => {
     const context = program.contexts.get(dep);
-    if (context) return id(context.valueName);
+    if (context) return [id(context.valueName)];
     const prop = program.props.get(dep)!;
     const value = member(checked, prop.name);
-    return program.data.presence(prop.type)
-      ? f.createConditionalExpression(
-          f.createStrictEquality(member(value, 'kind'), f.createStringLiteral('present')),
-          undefined,
-          member(value, 'value'),
-          undefined,
-          id('undefined')
-        )
-      : value;
+    const payload = program.data.presence(prop.type);
+    if (!payload) return [value];
+    const kind = member(value, 'kind');
+    return payload === 'unit'
+      ? [kind]
+      : [
+          kind,
+          f.createConditionalExpression(
+            f.createStrictEquality(kind, f.createStringLiteral('present')),
+            undefined,
+            member(value, 'value'),
+            undefined,
+            id('undefined')
+          ),
+        ];
   });
   return [
     f.createExpressionStatement(
