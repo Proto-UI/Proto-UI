@@ -80,5 +80,8 @@ export async function highlightCode(
     /<pre class="([^"]*)"/,
     `<pre class="proto-previewer__code $1"${highlightAttr} tabindex="0"`
   );
-  return html.replace(/<code([^>]*)>/, `<code$1 data-raw-code="${safeRaw}">`);
+  return html.replace(
+    /<code([^>]*)>/,
+    (_match, attrs) => `<code${attrs} data-raw-code="${safeRaw}">`
+  );
 }
