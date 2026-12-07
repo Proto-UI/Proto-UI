@@ -9,7 +9,7 @@ import type {
 
 export type RawPropsSource<P extends PropsBaseType> = {
   debugName?: string;
-  get(): Record<string, any>;
+  get(): Readonly<Record<string, unknown>>;
   subscribe(cb: () => void): () => void;
 };
 
@@ -60,8 +60,8 @@ export type PropsFacade<P extends PropsBaseType> = {
   // setup-only subscriptions (module-facing callbacks; ctx is unknown)
   watch: (keys: (keyof P & string)[], cb: PropsWatchCb<P>) => Unsubscribe;
   watchAll: (cb: PropsWatchCb<P>) => Unsubscribe;
-  watchRaw: (keys: (keyof P & string)[], cb: RawWatchCb<P & PropsBaseType>) => Unsubscribe;
-  watchRawAll: (cb: RawWatchCb<P & PropsBaseType>) => Unsubscribe;
+  watchRaw: (keys: (keyof P & string)[], cb: RawWatchCb<P>) => Unsubscribe;
+  watchRawAll: (cb: RawWatchCb<P>) => Unsubscribe;
 
   // runtime read API
   get: () => PropsSnapshot<P>;
@@ -72,7 +72,7 @@ export type PropsFacade<P extends PropsBaseType> = {
 export type PropsPort<P extends PropsBaseType> = {
   // internal sync points (NO run)
   syncFromHost(): void;
-  applyRaw(nextRaw: Record<string, any>): void;
+  applyRaw(nextRaw: Readonly<Record<string, unknown>>): void;
 
   // internal: runtime pulls tasks and dispatches with ctx=run
   consumeTasks(): PropsWatchTask<P>[];

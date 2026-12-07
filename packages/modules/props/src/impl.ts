@@ -41,17 +41,21 @@ export class PropsModuleImpl<P extends PropsBaseType> extends ModuleBase {
 
   // watchers (setup-only registration)
   private resolvedWatchSeq = 0;
-  private watch: Array<{ order: number; keys: string[]; cb: PropsWatchCb<P>; active: boolean }> =
-    [];
+  private watch: Array<{
+    order: number;
+    keys: Array<keyof P & string>;
+    cb: PropsWatchCb<P>;
+    active: boolean;
+  }> = [];
   private watchAll: Array<{ order: number; cb: PropsWatchCb<P>; active: boolean }> = [];
   private watchRaw: Array<{
-    keys: string[];
-    cb: RawWatchCb<P & PropsBaseType>;
+    keys: Array<keyof P & string>;
+    cb: RawWatchCb<P>;
     devWarn?: boolean;
     active: boolean;
   }> = [];
   private watchRawAll: Array<{
-    cb: RawWatchCb<P & PropsBaseType>;
+    cb: RawWatchCb<P>;
     devWarn?: boolean;
     active: boolean;
   }> = [];
@@ -79,7 +83,7 @@ export class PropsModuleImpl<P extends PropsBaseType> extends ModuleBase {
     this.kernel.define(decl);
 
     // keep declared keys in impl for watch validation (impl concern)
-    for (const k of Object.keys(decl as any)) this.declaredKeys.add(k);
+    for (const k of Object.keys(decl)) this.declaredKeys.add(k);
   }
 
   setDefaults(partialDefaults: PropsDefaults<P>): void {
@@ -101,13 +105,13 @@ export class PropsModuleImpl<P extends PropsBaseType> extends ModuleBase {
       throw new Error(`[Props] watch(keys) requires props to be declared first (define()).`);
     }
 
-    for (const k of keys as any as string[]) {
+    for (const k of keys) {
       if (!this.declaredKeys.has(k)) {
         throw new Error(`[Props] watch(keys) only allows declared keys. Undeclared: ${k}`);
       }
     }
 
-    const entry = { order: this.resolvedWatchSeq++, keys: [...(keys as any)], cb, active: true };
+    const entry = { order: this.resolvedWatchSeq++, keys: [...keys], cb, active: true };
     this.watch.push(entry);
     return () => {
       entry.active = false;
@@ -123,23 +127,19 @@ export class PropsModuleImpl<P extends PropsBaseType> extends ModuleBase {
     };
   }
 
-  watchRawKeys(
-    keys: (keyof P & string)[],
-    cb: RawWatchCb<P & PropsBaseType>,
-    devWarn = true
-  ): () => void {
+  watchRawKeys(keys: (keyof P & string)[], cb: RawWatchCb<P>, devWarn = true): () => void {
     this.guardSetupOnly('def.props.watchRaw');
     if (!Array.isArray(keys) || keys.length === 0) {
       throw new Error(`[Props] watchRaw(keys) requires non-empty keys. Use watchRawAll() instead.`);
     }
-    const entry = { keys: [...(keys as any)], cb, devWarn, active: true };
+    const entry = { keys: [...keys], cb, devWarn, active: true };
     this.watchRaw.push(entry);
     return () => {
       entry.active = false;
     };
   }
 
-  watchRawAllKeys(cb: RawWatchCb<P & PropsBaseType>, devWarn = true): () => void {
+  watchRawAllKeys(cb: RawWatchCb<P>, devWarn = true): () => void {
     this.guardSetupOnly('def.props.watchRawAll');
     const entry = { cb, devWarn, active: true };
     this.watchRawAll.push(entry);
@@ -181,8 +181,8 @@ export class PropsModuleImpl<P extends PropsBaseType> extends ModuleBase {
     this.rawDirty = false;
   }
 
-  applyRaw(nextRaw: Record<string, any>): void {
-    const { report } = this.kernel.applyRaw({ ...(nextRaw ?? {}) } as any);
+  applyRaw(nextRaw: Readonly<Record<string, unknown>>): void {
+    const { report } = this.kernel.applyRaw({ ...(nextRaw ?? {}) });
     if (report) this.mergePending(report);
     this.rawDirty = false;
   }
@@ -202,14 +202,12 @@ export class PropsModuleImpl<P extends PropsBaseType> extends ModuleBase {
     const nextRaw = p.nextRaw;
 
     // resolved all-changes based on declared keys
-    const declKeys = Object.keys(nextResolved as any);
-    const changedAllResolved = diffKeys(prevResolved as any, nextResolved as any, declKeys);
+    const declKeys = Object.keys(nextResolved as object) as Array<keyof P & string>;
+    const changedAllResolved = diffKeys(prevResolved as object, nextResolved as object, declKeys);
 
     // raw all-changes based on union keys
-    const unionKeys = Array.from(
-      new Set([...Object.keys(prevRaw as any), ...Object.keys(nextRaw as any)])
-    );
-    const changedAllRaw = diffKeys(prevRaw as any, nextRaw as any, unionKeys);
+    const unionKeys = Array.from(new Set([...Object.keys(prevRaw), ...Object.keys(nextRaw)]));
+    const changedAllRaw = diffKeys(prevRaw, nextRaw, unionKeys);
 
     // raw watchers: rawAll first, then keyed (registration order preserved within group)
     for (const w of this.watchRawAll) {
@@ -222,15 +220,15 @@ export class PropsModuleImpl<P extends PropsBaseType> extends ModuleBase {
         });
       }
       const info: WatchInfo<P & PropsBaseType> = {
-        changedKeysAll: changedAllRaw as any,
-        changedKeysMatched: changedAllRaw as any,
+        changedKeysAll: changedAllRaw,
+        changedKeysMatched: changedAllRaw,
       };
       tasks.push({
         kind: 'raw',
-        cb: w.cb as any,
-        next: nextRaw as any,
-        prev: prevRaw as any,
-        info: info as any,
+        cb: w.cb,
+        next: nextRaw,
+        prev: prevRaw,
+        info,
       });
     }
 
@@ -243,18 +241,18 @@ export class PropsModuleImpl<P extends PropsBaseType> extends ModuleBase {
           message: `[Props] watchRaw() is an escape hatch; avoid in official prototypes.`,
         });
       }
-      const matched = diffKeys(prevRaw as any, nextRaw as any, w.keys);
+      const matched = diffKeys(prevRaw, nextRaw, w.keys);
       if (matched.length === 0) continue;
       const info: WatchInfo<P & PropsBaseType> = {
-        changedKeysAll: changedAllRaw as any,
-        changedKeysMatched: matched as any,
+        changedKeysAll: changedAllRaw,
+        changedKeysMatched: matched,
       };
       tasks.push({
         kind: 'raw',
-        cb: w.cb as any,
-        next: nextRaw as any,
-        prev: prevRaw as any,
-        info: info as any,
+        cb: w.cb,
+        next: nextRaw,
+        prev: prevRaw,
+        info,
       });
     }
 
@@ -265,17 +263,17 @@ export class PropsModuleImpl<P extends PropsBaseType> extends ModuleBase {
       if (!w.active) continue;
       if (changedAllResolved.length === 0) continue;
       const info: WatchInfo<P> = {
-        changedKeysAll: changedAllResolved as any,
-        changedKeysMatched: changedAllResolved as any,
+        changedKeysAll: changedAllResolved,
+        changedKeysMatched: changedAllResolved,
       };
       resolvedTasks.push({
         order: w.order,
         task: {
           kind: 'resolved',
-          cb: w.cb as any,
-          next: nextResolved as any,
-          prev: prevResolved as any,
-          info: info as any,
+          cb: w.cb,
+          next: nextResolved,
+          prev: prevResolved,
+          info,
         },
       });
     }
@@ -283,20 +281,20 @@ export class PropsModuleImpl<P extends PropsBaseType> extends ModuleBase {
     for (const w of this.watch) {
       if (!w.active) continue;
       if (changedAllResolved.length === 0) continue;
-      const matched = diffKeys(prevResolved as any, nextResolved as any, w.keys);
+      const matched = diffKeys(prevResolved as object, nextResolved as object, w.keys);
       if (matched.length === 0) continue;
       const info: WatchInfo<P> = {
-        changedKeysAll: changedAllResolved as any,
-        changedKeysMatched: matched as any,
+        changedKeysAll: changedAllResolved,
+        changedKeysMatched: matched,
       };
       resolvedTasks.push({
         order: w.order,
         task: {
           kind: 'resolved',
-          cb: w.cb as any,
-          next: nextResolved as any,
-          prev: prevResolved as any,
-          info: info as any,
+          cb: w.cb,
+          next: nextResolved,
+          prev: prevResolved,
+          info,
         },
       });
     }

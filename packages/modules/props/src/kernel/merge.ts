@@ -20,19 +20,32 @@ export type MergeResult<P extends PropsBaseType> = {
   diags: MergeDiag[];
 };
 
-function hasOwn(obj: any, key: string) {
+type RawPropRangeInput = { min?: unknown; max?: unknown };
+
+type RawPropSpecInput = {
+  type?: unknown;
+  empty?: unknown;
+  options?: unknown;
+  range?: RawPropRangeInput;
+  validator?: PropSpec['validator'];
+  default?: unknown;
+};
+
+type SpecRecord = Record<string, PropSpec | undefined>;
+
+function hasOwn(obj: object, key: string) {
   return Object.prototype.hasOwnProperty.call(obj, key);
 }
 
-function isNumberOrUndef(x: any) {
+function isNumberOrUndef(x: unknown) {
   return x === undefined || (typeof x === 'number' && !Number.isNaN(x));
 }
 
-function isValidEmptyBehavior(x: any): x is EmptyBehavior {
+function isValidEmptyBehavior(x: unknown): x is EmptyBehavior {
   return x === 'accept' || x === 'fallback' || x === 'error';
 }
 
-function isValidPropType(x: any): x is PropType {
+function isValidPropType(x: unknown): x is PropType {
   return (
     x === 'any' ||
     x === 'boolean' ||
@@ -43,7 +56,7 @@ function isValidPropType(x: any): x is PropType {
   );
 }
 
-function isValidOptions(x: any): x is readonly string[] {
+function isValidOptions(x: unknown): x is readonly string[] {
   return Array.isArray(x) && x.length > 0 && x.every((option) => typeof option === 'string');
 }
 
@@ -96,13 +109,13 @@ export function mergeSpecs<A extends PropsBaseType, B extends PropsBaseType>(
   const diags: MergeDiag[] = [];
 
   for (const key of Object.keys(incoming)) {
-    const next = (incoming as any)[key] as PropSpec | undefined;
-    const prev = (out as any)[key] as PropSpec | undefined;
+    const next = (incoming as Record<string, RawPropSpecInput | undefined>)[key];
+    const prev = (out as unknown as SpecRecord)[key];
 
     if (!next) continue;
 
     // v0 minimal spec shape checks
-    if (!hasOwn(next as any, 'type') || !isValidPropType((next as any).type)) {
+    if (!hasOwn(next, 'type') || !isValidPropType(next.type)) {
       diags.push({
         level: 'error',
         key,
@@ -111,7 +124,7 @@ export function mergeSpecs<A extends PropsBaseType, B extends PropsBaseType>(
       continue;
     }
 
-    if ((next as any).type === 'enum' && !isValidOptions((next as any).options)) {
+    if (next.type === 'enum' && !isValidOptions(next.options)) {
       diags.push({
         level: 'error',
         key,
@@ -120,7 +133,7 @@ export function mergeSpecs<A extends PropsBaseType, B extends PropsBaseType>(
       continue;
     }
 
-    if ((next as any).type !== 'enum' && hasOwn(next as any, 'options')) {
+    if (next.type !== 'enum' && hasOwn(next, 'options')) {
       diags.push({
         level: 'error',
         key,
@@ -129,7 +142,7 @@ export function mergeSpecs<A extends PropsBaseType, B extends PropsBaseType>(
       continue;
     }
 
-    if (hasOwn(next as any, 'enum')) {
+    if (hasOwn(next, 'enum')) {
       diags.push({
         level: 'error',
         key,
@@ -138,8 +151,8 @@ export function mergeSpecs<A extends PropsBaseType, B extends PropsBaseType>(
       continue;
     }
 
-    if (hasOwn(next as any, 'empty')) {
-      const e = (next as any).empty;
+    if (hasOwn(next, 'empty')) {
+      const e = next.empty;
       // explicit undefined is treated as invalid shape
       if (e === undefined || !isValidEmptyBehavior(e)) {
         diags.push({
@@ -151,8 +164,8 @@ export function mergeSpecs<A extends PropsBaseType, B extends PropsBaseType>(
       }
     }
 
-    if ((next as any).range) {
-      const r = (next as any).range;
+    if (next.range) {
+      const r = next.range;
       if (!isNumberOrUndef(r.min)) {
         diags.push({
           level: 'error',
@@ -171,7 +184,7 @@ export function mergeSpecs<A extends PropsBaseType, B extends PropsBaseType>(
       }
     }
 
-    if (hasOwn(next as any, 'default') && !isJsonPropsValue((next as any).default)) {
+    if (hasOwn(next, 'default') && !isJsonPropsValue(next.default)) {
       diags.push({
         level: 'error',
         key,
@@ -182,13 +195,13 @@ export function mergeSpecs<A extends PropsBaseType, B extends PropsBaseType>(
 
     // new key => just copy
     if (!prev) {
-      (out as any)[key] = { ...(next as any) };
+      (out as unknown as SpecRecord)[key] = { ...(next as PropSpec) };
       continue;
     }
 
     // type conflict
-    const prevType = (prev as any).type ?? 'any';
-    const nextType = (next as any).type ?? 'any';
+    const prevType = prev.type ?? 'any';
+    const nextType = next.type ?? 'any';
     if (prevType !== nextType) {
       diags.push({
         level: 'error',
@@ -202,14 +215,14 @@ export function mergeSpecs<A extends PropsBaseType, B extends PropsBaseType>(
     // - stricter => error
     // - looser => warning + KEEP prev stricter
     // - omit => no-op
-    const prevEmpty: EmptyBehavior = ((prev as any).empty ?? 'fallback') as any;
-    const nextEmpty: EmptyBehavior = ((next as any).empty ?? 'fallback') as any;
+    const prevEmpty: EmptyBehavior = prev.empty ?? 'fallback';
+    const nextEmpty: EmptyBehavior = (next.empty as EmptyBehavior | undefined) ?? 'fallback';
 
     const rank = (e: EmptyBehavior) => (e === 'accept' ? 0 : e === 'fallback' ? 1 : 2);
 
     let mergedEmpty: EmptyBehavior = prevEmpty;
 
-    if (hasOwn(next as any, 'empty')) {
+    if (hasOwn(next, 'empty')) {
       const pr = rank(prevEmpty);
       const nr = rank(nextEmpty);
 
@@ -237,9 +250,9 @@ export function mergeSpecs<A extends PropsBaseType, B extends PropsBaseType>(
     // enum options:
     // - require incoming to be superset/equal, else error
     // - if widened => warning
-    if ((prev as any).options || (next as any).options) {
-      const prevOptions = (prev as any).options as readonly string[] | undefined;
-      const nextOptions = (next as any).options as readonly string[] | undefined;
+    if (prev.options || next.options) {
+      const prevOptions = prev.options;
+      const nextOptions = next.options as readonly string[] | undefined;
 
       if (!isSupersetOptions(nextOptions, prevOptions)) {
         diags.push({
@@ -264,9 +277,9 @@ export function mergeSpecs<A extends PropsBaseType, B extends PropsBaseType>(
     // range:
     // - narrower => error
     // - wider => warning
-    if ((prev as any).range || (next as any).range) {
-      const prevRange = (prev as any).range as { min?: number; max?: number } | undefined;
-      const nextRange = (next as any).range as { min?: number; max?: number } | undefined;
+    if (prev.range || next.range) {
+      const prevRange = prev.range;
+      const nextRange = next.range as { min?: number; max?: number } | undefined;
 
       if (rangeNarrower(nextRange, prevRange)) {
         diags.push({
@@ -293,8 +306,8 @@ export function mergeSpecs<A extends PropsBaseType, B extends PropsBaseType>(
     // validator:
     // - allow add (prev missing, next present)
     // - replacing/removing => error
-    const prevHasValidator = !!(prev as any).validator;
-    const nextHasValidator = !!(next as any).validator;
+    const prevHasValidator = !!prev.validator;
+    const nextHasValidator = !!next.validator;
 
     if (!prevHasValidator && nextHasValidator) {
       // allow add
@@ -305,11 +318,7 @@ export function mergeSpecs<A extends PropsBaseType, B extends PropsBaseType>(
         message: `validator removal is disallowed in merge`,
       });
       continue;
-    } else if (
-      prevHasValidator &&
-      nextHasValidator &&
-      (prev as any).validator !== (next as any).validator
-    ) {
+    } else if (prevHasValidator && nextHasValidator && prev.validator !== next.validator) {
       diags.push({
         level: 'error',
         key,
@@ -321,39 +330,35 @@ export function mergeSpecs<A extends PropsBaseType, B extends PropsBaseType>(
     // default:
     // - first-time default allowed
     // - changing default => warning + KEEP prev
-    const hasPrevDefault = 'default' in (prev as any);
-    const hasNextDefault = 'default' in (next as any);
+    const hasPrevDefault = 'default' in prev;
+    const hasNextDefault = 'default' in next;
 
-    let mergedDefault = (prev as any).default;
+    let mergedDefault: unknown = prev.default;
 
     if (!hasPrevDefault && hasNextDefault) {
-      mergedDefault = (next as any).default;
-    } else if (
-      hasPrevDefault &&
-      hasNextDefault &&
-      (prev as any).default !== (next as any).default
-    ) {
+      mergedDefault = next.default;
+    } else if (hasPrevDefault && hasNextDefault && prev.default !== next.default) {
       diags.push({
         level: 'warning',
         key,
         message: `default overridden in define(); prefer setDefaults()`,
       });
-      mergedDefault = (prev as any).default; // keep prev
+      mergedDefault = prev.default; // keep prev
     }
 
     // merge output (deterministic)
-    const merged: any = {
+    const merged: PropSpec = {
       ...prev,
-      ...next,
+      ...(next as PropSpec),
 
       // keep type stable
-      type: (prev as any).type,
+      type: prev.type,
 
       // enforced merges
       empty: mergedEmpty,
-      options: (next as any).options ?? (prev as any).options,
-      range: (next as any).range ?? (prev as any).range,
-      validator: (prev as any).validator ?? (next as any).validator,
+      options: (next.options as readonly string[] | undefined) ?? prev.options,
+      range: (next.range as { min?: number; max?: number } | undefined) ?? prev.range,
+      validator: prev.validator ?? next.validator,
     };
 
     // override default deterministically (avoid being overridden by spread)
@@ -361,7 +366,7 @@ export function mergeSpecs<A extends PropsBaseType, B extends PropsBaseType>(
       merged.default = mergedDefault;
     }
 
-    (out as any)[key] = merged satisfies PropSpec;
+    (out as unknown as SpecRecord)[key] = merged satisfies PropSpec;
   }
 
   return { specs: out, diags };

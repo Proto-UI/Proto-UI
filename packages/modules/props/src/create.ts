@@ -22,14 +22,14 @@ export function createPropsModule<P extends PropsBaseType>(ctx: ModuleFactoryArg
           define: (decl) => impl.define(decl),
           setDefaults: (partial) => impl.setDefaults(partial),
 
-          watch: (keys, cb) => impl.watchKeys(keys as any, cb as any),
-          watchAll: (cb) => impl.watchAllKeys(cb as any),
-          watchRaw: (keys, cb) => impl.watchRawKeys(keys as any, cb as any, true),
-          watchRawAll: (cb) => impl.watchRawAllKeys(cb as any, true),
+          watch: (keys, cb) => impl.watchKeys(keys, cb),
+          watchAll: (cb) => impl.watchAllKeys(cb),
+          watchRaw: (keys, cb) => impl.watchRawKeys(keys, cb, true),
+          watchRawAll: (cb) => impl.watchRawAllKeys(cb, true),
 
           get: () => impl.get(),
           getRaw: () => impl.getRaw(),
-          isProvided: (key) => impl.isProvided(key as any),
+          isProvided: (key) => impl.isProvided(key),
         },
         hooks: {
           onProtoPhase: (p) => impl.onProtoPhase(p),

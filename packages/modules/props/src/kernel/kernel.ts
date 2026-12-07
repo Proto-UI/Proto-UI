@@ -8,19 +8,24 @@ import { isJsonPropsValue } from './json-value';
 const hasOwn = (obj: object, key: PropertyKey) => Object.prototype.hasOwnProperty.call(obj, key);
 
 function shallowFreeze<T extends object>(o: T): Readonly<T> {
-  return Object.freeze({ ...(o as any) });
+  return Object.freeze({ ...o });
 }
 
-export function diffKeys(prev: Record<string, any>, next: Record<string, any>, keys: string[]) {
-  const changed: string[] = [];
+export function diffKeys<K extends string = string>(
+  prev: object,
+  next: object,
+  keys: readonly K[]
+): K[] {
+  const changed: K[] = [];
   for (const k of keys) {
-    if (!Object.is((prev as any)[k], (next as any)[k])) changed.push(k);
+    if (!Object.is((prev as Record<string, unknown>)[k], (next as Record<string, unknown>)[k]))
+      changed.push(k);
   }
   return changed;
 }
 
 type FallbackResult =
-  | { ok: true; value: any; usedDefault: boolean; isNonEmpty: boolean }
+  | { ok: true; value: unknown; usedDefault: boolean; isNonEmpty: boolean }
   | { ok: false; usedDefault: boolean; isNonEmpty: false };
 
 export type PropsChangeReport<P extends PropsBaseType> = {
@@ -44,7 +49,7 @@ export class PropsKernel<P extends PropsBaseType> {
    * Per-key previous non-empty valid resolved candidate.
    * Used only for provided-empty or invalid fallback; missing always skips it.
    */
-  private prevValid: Partial<Record<keyof P, any>> = {};
+  private prevValid: Record<string, unknown> = {};
 
   private raw: Readonly<P & PropsBaseType> = Object.freeze({} as Readonly<P & PropsBaseType>);
   private resolved: PropsSnapshot<P> = Object.freeze({} as PropsSnapshot<P>) as PropsSnapshot<P>;
@@ -86,16 +91,16 @@ export class PropsKernel<P extends PropsBaseType> {
     const declKeys = Object.keys(this.specs);
     if (declKeys.length === 0) {
       // no declared specs => no defaults allowed
-      const keys = Object.keys(partial as any);
+      const keys = Object.keys(partial);
       if (keys.length > 0) {
         throw new Error(`[Props] setDefaults() rejects keys not in specs: ${keys.join(', ')}`);
       }
     } else {
-      for (const k of Object.keys(partial as any)) {
+      for (const k of Object.keys(partial)) {
         if (!hasOwn(this.specs, k)) {
           throw new Error(`[Props] setDefaults() rejects key not in specs: ${k}`);
         }
-        if (!isJsonPropsValue((partial as any)[k])) {
+        if (!isJsonPropsValue((partial as Record<string, unknown>)[k])) {
           throw new Error(`[Props] setDefaults() rejects non-JSON props value for key: ${k}`);
         }
       }
@@ -130,7 +135,7 @@ export class PropsKernel<P extends PropsBaseType> {
    *
    * IMPORTANT: nextRawInput is treated as a FULL snapshot (not a patch).
    */
-  applyRaw(nextRawInput: Record<string, any>): {
+  applyRaw(nextRawInput: Readonly<Record<string, unknown>>): {
     meta: PropsResolveMeta<P>;
     report?: PropsChangeReport<P>;
   } {
@@ -151,12 +156,10 @@ export class PropsKernel<P extends PropsBaseType> {
 
     // Compute diffs
     const declKeys = Object.keys(this.specs);
-    const changedAllResolved = diffKeys(prevResolved as any, nextResolved as any, declKeys);
+    const changedAllResolved = diffKeys(prevResolved as object, nextResolved as object, declKeys);
 
-    const unionKeys = Array.from(
-      new Set([...Object.keys(prevRaw as any), ...Object.keys(nextRaw as any)])
-    );
-    const changedAllRaw = diffKeys(prevRaw as any, nextRaw as any, unionKeys);
+    const unionKeys = Array.from(new Set([...Object.keys(prevRaw), ...Object.keys(nextRaw)]));
+    const changedAllRaw = diffKeys(prevRaw, nextRaw, unionKeys);
 
     if (changedAllResolved.length === 0 && changedAllRaw.length === 0) {
       return { meta };
@@ -181,7 +184,7 @@ export class PropsKernel<P extends PropsBaseType> {
    * Contract: define/setDefaults should make get() immediately meaningful.
    */
   private recomputeResolved(): void {
-    const { snapshot } = this.resolve(this.raw as any, /* strict */ false);
+    const { snapshot } = this.resolve(this.raw, /* strict */ false);
     this.resolved = snapshot;
   }
 
@@ -189,30 +192,30 @@ export class PropsKernel<P extends PropsBaseType> {
    * internal: resolve raw -> resolved (declared keys only)
    */
   private resolve(
-    raw: Readonly<Record<string, any>>,
+    raw: Readonly<Record<string, unknown>>,
     strict: boolean
   ): {
     snapshot: PropsSnapshot<P>;
     meta: PropsResolveMeta<P>;
   } {
-    const out: Record<string, any> = {};
+    const out: Record<string, unknown> = {};
 
-    const providedKeys: string[] = [];
-    const emptyKeys: string[] = [];
-    const invalidKeys: string[] = [];
-    const usedFallbackKeys: string[] = [];
-    const acceptedEmptyKeys: string[] = [];
+    const providedKeys: Array<keyof P & string> = [];
+    const emptyKeys: Array<keyof P & string> = [];
+    const invalidKeys: Array<keyof P & string> = [];
+    const usedFallbackKeys: Array<keyof P & string> = [];
+    const acceptedEmptyKeys: Array<keyof P & string> = [];
 
-    const declKeys = Object.keys(this.specs);
+    const declKeys = Object.keys(this.specs) as Array<keyof P & string>;
 
     for (const k of declKeys) {
-      const decl = this.specs[k]!;
+      const decl = this.specs[k] as PropSpec;
       const provided = Object.prototype.hasOwnProperty.call(raw, k);
 
       if (provided) providedKeys.push(k);
 
-      const eb: EmptyBehavior = (decl as any).empty ?? 'fallback';
-      const rawVal = provided ? (raw as any)[k] : undefined;
+      const eb: EmptyBehavior = decl.empty ?? 'fallback';
+      const rawVal = provided ? raw[k] : undefined;
 
       const isProvidedEmpty = provided && (rawVal === null || rawVal === undefined);
       const isMissing = !provided;
@@ -256,7 +259,7 @@ export class PropsKernel<P extends PropsBaseType> {
 
         out[k] = fb.value;
         if (fb.usedDefault) usedFallbackKeys.push(k);
-        if (fb.isNonEmpty) (this.prevValid as any)[k] = fb.value;
+        if (fb.isNonEmpty) this.prevValid[k] = fb.value;
         continue;
       }
 
@@ -264,7 +267,7 @@ export class PropsKernel<P extends PropsBaseType> {
       const valid = this.validateNonEmptyValue(rawVal, decl);
       if (valid.ok) {
         out[k] = valid.value;
-        (this.prevValid as any)[k] = valid.value;
+        this.prevValid[k] = valid.value;
         continue;
       }
 
@@ -283,25 +286,28 @@ export class PropsKernel<P extends PropsBaseType> {
 
       out[k] = fb.value;
       if (fb.usedDefault) usedFallbackKeys.push(k);
-      if (fb.isNonEmpty) (this.prevValid as any)[k] = fb.value;
+      if (fb.isNonEmpty) this.prevValid[k] = fb.value;
     }
 
     return {
       snapshot: shallowFreeze(out) as PropsSnapshot<P>,
       meta: {
-        providedKeys: providedKeys as any,
-        emptyKeys: emptyKeys as any,
-        invalidKeys: invalidKeys as any,
-        usedFallbackKeys: usedFallbackKeys as any,
-        acceptedEmptyKeys: acceptedEmptyKeys as any,
+        providedKeys,
+        emptyKeys,
+        invalidKeys,
+        usedFallbackKeys,
+        acceptedEmptyKeys,
       },
     };
   }
 
-  private validateNonEmptyValue(v: any, decl: PropSpec): { ok: true; value: any } | { ok: false } {
+  private validateNonEmptyValue(
+    v: unknown,
+    decl: PropSpec
+  ): { ok: true; value: unknown } | { ok: false } {
     if (!isJsonPropsValue(v)) return { ok: false };
 
-    switch ((decl as any).type) {
+    switch (decl.type) {
       case 'boolean':
         if (typeof v !== 'boolean') return { ok: false };
         break;
@@ -310,7 +316,7 @@ export class PropsKernel<P extends PropsBaseType> {
         break;
       case 'enum':
         if (typeof v !== 'string') return { ok: false };
-        if (!Array.isArray((decl as any).options) || !(decl as any).options.includes(v)) {
+        if (!Array.isArray(decl.options) || !decl.options.includes(v)) {
           return { ok: false };
         }
         break;
@@ -325,16 +331,16 @@ export class PropsKernel<P extends PropsBaseType> {
         break;
     }
 
-    if ((decl as any).range) {
+    if (decl.range) {
       if (typeof v !== 'number') return { ok: false };
-      const min = (decl as any).range.min ?? -Infinity;
-      const max = (decl as any).range.max ?? Infinity;
+      const min = decl.range.min ?? -Infinity;
+      const max = decl.range.max ?? Infinity;
       if (v < min || v > max) return { ok: false };
     }
 
-    if ((decl as any).validator) {
+    if (decl.validator) {
       try {
-        if (!(decl as any).validator(v)) return { ok: false };
+        if (!decl.validator(v)) return { ok: false };
       } catch {
         return { ok: false };
       }
@@ -354,7 +360,7 @@ export class PropsKernel<P extends PropsBaseType> {
     requireNonEmpty: boolean,
     includePrevious: boolean
   ): FallbackResult {
-    const tryTake = (v: any, usedDefault: boolean): FallbackResult => {
+    const tryTake = (v: unknown, usedDefault: boolean): FallbackResult => {
       if (v === undefined || (requireNonEmpty && v === null))
         return { ok: false, usedDefault, isNonEmpty: false };
       if (v === null) return { ok: true, value: null, usedDefault, isNonEmpty: false };
@@ -364,18 +370,18 @@ export class PropsKernel<P extends PropsBaseType> {
     };
 
     if (includePrevious && hasOwn(this.prevValid, key)) {
-      const result = tryTake((this.prevValid as any)[key], false);
+      const result = tryTake(this.prevValid[key], false);
       if (result.ok) return result;
     }
     // defaultStack remains latest-first; validators can observe that order.
     for (const layer of this.defaultStack) {
       if (hasOwn(layer, key)) {
-        const result = tryTake((layer as any)[key], true);
+        const result = tryTake((layer as Record<string, unknown>)[key], true);
         if (result.ok) return result;
       }
     }
     if (hasOwn(decl, 'default')) {
-      const result = tryTake((decl as any).default, true);
+      const result = tryTake(decl.default, true);
       if (result.ok) return result;
     }
     return requireNonEmpty
@@ -391,10 +397,10 @@ export class PropsKernel<P extends PropsBaseType> {
     this.resolved = Object.freeze({} as PropsSnapshot<P>) as PropsSnapshot<P>;
   }
 
-  private normalizeRawInput(input: Record<string, any>): Record<string, any> {
-    const out: Record<string, any> = {};
+  private normalizeRawInput(input: Readonly<Record<string, unknown>>): Record<string, unknown> {
+    const out: Record<string, unknown> = {};
     for (const k of Object.keys(input)) {
-      const v = (input as any)[k];
+      const v = input[k];
       out[k] = v === undefined ? null : v;
     }
     return out;
