@@ -47,7 +47,7 @@ jobs:
       - name: Audit workflow event and schedule inventory
         run: |
           node --test scripts/ci/test/ci-scheduling-policy.test.mjs
-          node --test scripts/ci/test/cycle-job-inventory.test.mjs scripts/ci/test/cycle-report.test.mjs
+          node --test scripts/ci/test/cycle-job-inventory.test.mjs scripts/ci/test/cycle-report.test.mjs scripts/ci/test/check-pr-base-and-reverts.test.mjs scripts/ci/test/collect-cycle-history.test.mjs scripts/test/run-production-browser-shard.test.mjs
           node scripts/ci/check-ci-schedule.mjs
 
   # Lightweight PR compile/lint checks run on pull_request so internal PRs can
