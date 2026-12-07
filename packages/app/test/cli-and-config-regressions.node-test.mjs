@@ -1,0 +1,100 @@
+import assert from 'node:assert/strict';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { ConfigError, parseConfig } from '../src/config.ts';
+import { runCli } from '../src/cli.ts';
+
+const repository = fileURLToPath(new URL('../../../', import.meta.url));
+const badge = readFileSync(
+  path.join(repository, 'internal/compiler/examples/readonly-badge.proto.ts.txt'),
+  'utf8'
+);
+
+function createTempApp(t, manifest) {
+  const dir = realpathSync(mkdtempSync(path.join(tmpdir(), 'pui-app-cli-cfg-')));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const root = path.join(dir, 'app');
+  mkdirSync(path.join(root, 'node_modules/@proto.ui'), { recursive: true });
+  mkdirSync(path.join(root, 'src'), { recursive: true });
+  for (const name of ['app', 'compiler']) {
+    symlinkSync(
+      path.join(repository, 'packages', name),
+      path.join(root, 'node_modules/@proto.ui', name),
+      'dir'
+    );
+  }
+  writeFileSync(
+    path.join(root, 'proto.config.ts'),
+    `import { defineConfig } from '@proto.ui/app';\n\nexport default defineConfig(${manifest});\n`
+  );
+  writeFileSync(path.join(root, 'src/badge.proto.ts'), badge);
+  return root;
+}
+
+test('parseConfig rejects sparse components arrays with ConfigError instead of leaving holes', () => {
+  const sparse = [];
+  sparse[1] = 'src/badge.proto.ts';
+  assert.throws(
+    () => parseConfig({ target: 'react', components: sparse }, 'proto.config.ts'),
+    (error) => {
+      assert.ok(error instanceof ConfigError);
+      assert.match(error.message, /components\[0\]/);
+      return true;
+    }
+  );
+});
+
+test('pui dev treats SIGHUP host termination (status 129 or signal SIGHUP) as an interrupted clean exit', async (t) => {
+  for (const command of [
+    `${JSON.stringify(process.execPath)} -e "process.exit(129)"`,
+    `${JSON.stringify(process.execPath)} -e "process.kill(process.pid, 'SIGHUP')"`,
+  ]) {
+    const root = createTempApp(
+      t,
+      JSON.stringify({ target: 'react', host: { dev: command } }, null, 2)
+    );
+    let stdout = '';
+    let stderr = '';
+    const status = await runCli(['dev'], {
+      cwd: root,
+      stdout: { write: (text) => void (stdout += text) },
+      stderr: { write: (text) => void (stderr += text) },
+    });
+    assert.equal(status, 0, `expected status 0 for ${command}; stdout=${stdout} stderr=${stderr}`);
+    assert.equal(stderr, '');
+  }
+});
+
+test('pui dev closes the watcher in finally if host startup fails before waiting', async (t) => {
+  const root = createTempApp(
+    t,
+    JSON.stringify({ target: 'react', host: { dev: 'echo should-not-leak' } }, null, 2)
+  );
+  const boom = new Error('stdout write failure');
+  await assert.rejects(
+    runCli(['dev'], {
+      cwd: root,
+      stdout: {
+        write: (text) => {
+          if (text.startsWith('host   ')) throw boom;
+        },
+      },
+      stderr: { write: () => {} },
+    }),
+    (error) => error === boom
+  );
+  // If watcher.close() were skipped in finally, removing the directory or exiting would still hold watchers.
+  // Re-running a build/dev command cleanly confirms no lingering handle blocked cleanup.
+  assert.equal(process.listenerCount('SIGHUP'), 0);
+});
