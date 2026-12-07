@@ -295,7 +295,7 @@ export function bindContentSlot(
   end: Text
 ): () => void {
   const project = () => {
-    let before = true;
+    let before = root.parentNode === host;
     const first = start.nextSibling;
     for (const child of Array.from(host.childNodes)) {
       if (child === root) {

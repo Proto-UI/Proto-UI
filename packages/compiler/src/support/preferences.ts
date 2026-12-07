@@ -273,6 +273,7 @@ export class PreferenceObserver {
     this.#root = undefined;
     this.#signal = undefined;
     this.#publish = undefined;
+    this.#last = this.#keys.map(() => 'unknown');
   }
 
   #activeSource(): WebPreferenceSource | undefined {
@@ -297,7 +298,7 @@ export class PreferenceObserver {
     if (next.length === this.#last.length && next.every((value, i) => value === this.#last[i])) {
       return;
     }
-    this.#publish(next);
     this.#last = next;
+    this.#publish(next);
   }
 }
