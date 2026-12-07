@@ -1,10 +1,7 @@
 import { isPlaceholderColorTokenV0 } from './placeholder';
 
 const PREFIXES_V0 = [
-  // Color
   'bg-',
-
-  // Spacing
   'p-',
   'px-',
   'py-',
@@ -19,21 +16,15 @@ const PREFIXES_V0 = [
   'mr-',
   'mb-',
   'ml-',
-
-  // Sizing
   'w-',
   'h-',
   'min-w-',
   'min-h-',
   'max-w-',
   'max-h-',
-
-  // Layout
   'justify-',
   'items-',
   'content-',
-
-  // Effects
   'cursor-',
   'opacity-',
   'shadow-',
@@ -60,82 +51,51 @@ const TEXT_SIZE_TOKENS = new Set([
 
 const TEXT_ALIGN_TOKENS = new Set(['left', 'right', 'center', 'justify', 'start', 'end']);
 
+const EXACT_GROUPS_V0: ReadonlyMap<string, string> = /* @__PURE__ */ (() => {
+  const map = new Map<string, string>();
+  const add = (group: string, tokens: string) => {
+    for (const token of tokens.split(' ')) map.set(token, group);
+  };
+  add('mx-', '-mx-4');
+  add('mb-', '-mb-4');
+  add(' timing', 'ease-linear ease-in-out');
+  add(' box', 'box-border box-content');
+  add(' float', 'float-left float-right');
+  add(' wrap', 'text-balance');
+  add(' border-model', 'border-collapse border-separate');
+  add(' border-spacing', 'border-spacing-0');
+  add(' align', 'align-top align-middle align-bottom');
+  add(' scroll-py', 'scroll-py-1 scroll-py-1.5');
+  add(' scroll-my', 'scroll-my-1 scroll-my-1.5');
+  add(' backdrop', 'backdrop-blur-xs backdrop-filter-[blur(40px)_saturate(1.5)]');
+  add(' resize', 'resize-y resize-none');
+  add(' field-size', 'field-sizing-content field-sizing-fixed');
+  add(' select', 'select-auto select-text select-none');
+  add(' display', 'flex inline-flex block inline-block table table-row table-cell table-caption');
+  add(' flex-dir', 'flex-row flex-row-reverse flex-col flex-col-reverse');
+  add(' border-w', 'border border-0 border-2 border-[3px] border-4 border-8');
+  add(
+    ' border-s',
+    'border-solid border-dashed border-dotted border-double border-hidden border-none'
+  );
+  return map;
+})();
+
 export function getSemanticGroupKeyV0(token: string): string {
-  if (token === '-mx-4') return 'mx-';
-  if (token === '-mb-4') return 'mb-';
-  if (token === 'ease-linear' || token === 'ease-in-out') return 'transition timing';
-  if (token === 'box-border' || token === 'box-content') return 'box sizing';
-  if (token === 'float-left' || token === 'float-right') return 'float placement';
-  if (token === 'text-balance') return 'text wrapping';
+  const exact = EXACT_GROUPS_V0.get(token);
+  if (exact) return exact;
   if (/^font-(normal|medium|semibold|bold|black|\[100\])$/.test(token)) return 'font weight';
-  if (token === 'border-collapse' || token === 'border-separate') return 'table border model';
-  if (token === 'border-spacing-0') return 'table border spacing';
-  if (token === 'caption-bottom') return 'table caption side';
-  if (token === 'align-top' || token === 'align-middle' || token === 'align-bottom')
-    return 'vertical alignment';
   const roundedSide = token.match(/^rounded-([trbl])-/);
   if (roundedSide) return `rounded-${roundedSide[1]}-`;
-  if (token === 'scroll-py-1' || token === 'scroll-py-1.5') return 'finite scroll padding block';
-  if (token === 'scroll-my-1' || token === 'scroll-my-1.5') return 'finite scroll margin block';
   if (isPlaceholderColorTokenV0(token)) return 'placeholder:text-color';
   if (/^(?:-z-(?:1|10)|z-(?:10|40|50|\[(?:2|1000|1051)\]))$/.test(token)) return 'finite z index';
-  if (token === 'backdrop-blur-xs' || token === 'backdrop-filter-[blur(40px)_saturate(1.5)]')
-    return 'complete backdrop filter';
   // Keep allowlisted selector targets isolated from the element's ordinary
   // style groups, while still resolving conflicts within the target by the
   // underlying utility (for example selection:bg-* is last-wins separately
   // from both selection:text-* and bg-*).
-  const selectionPrefix = 'selection:';
-  if (token.startsWith(selectionPrefix)) {
-    return `${selectionPrefix}${getSemanticGroupKeyV0(token.slice(selectionPrefix.length))}`;
-  }
-
-  if (token === 'resize-y' || token === 'resize-none') return 'field resize affordance';
-  if (token === 'field-sizing-content' || token === 'field-sizing-fixed') {
-    return 'field intrinsic sizing';
-  }
-
+  if (token.startsWith('selection:')) return `selection:${getSemanticGroupKeyV0(token.slice(10))}`;
   const translateAxis = token.match(/^-?translate-([xy])-/);
   if (translateAxis) return `translate-${translateAxis[1]}-`;
-
-  // One content-selection affordance per subject. This is independent of
-  // selection:* paint and never owns a selection range or control state.
-  if (token === 'select-auto' || token === 'select-text' || token === 'select-none') {
-    // Whitespace cannot occur in an admitted token, so an unknown token can
-    // never collide with this internal group (for example `user-select`).
-    return 'content-selection affordance';
-  }
-
-  if (
-    token === 'flex' ||
-    token === 'inline-flex' ||
-    token === 'block' ||
-    token === 'inline-block' ||
-    token === 'table' ||
-    token === 'table-row' ||
-    token === 'table-cell' ||
-    token === 'table-caption'
-  ) {
-    return 'display';
-  }
-  if (
-    token === 'flex-row' ||
-    token === 'flex-row-reverse' ||
-    token === 'flex-col' ||
-    token === 'flex-col-reverse'
-  ) {
-    return 'flex-direction';
-  }
-  if (
-    token === 'border' ||
-    token === 'border-0' ||
-    token === 'border-2' ||
-    token === 'border-[3px]' ||
-    token === 'border-4' ||
-    token === 'border-8'
-  ) {
-    return 'border-width';
-  }
   const directionalBorderWidth = token.match(/^border-([trblxy])(?:-(0|2|4|8))?$/);
   if (directionalBorderWidth) {
     return `border-${directionalBorderWidth[1]}-width`;
@@ -146,9 +106,14 @@ export function getSemanticGroupKeyV0(token: string): string {
   }
   if (token.startsWith('bg-clip-')) return 'bg-clip-';
   if (token.startsWith('text-')) {
-    const suffix = token.slice('text-'.length);
+    const suffix = token.slice(5);
     if (TEXT_ALIGN_TOKENS.has(suffix)) return 'text-align';
-    if (/^\[#[0-9a-fA-F]+\]$/.test(suffix)) return 'text-color';
+    if (
+      /^\[(?:#[0-9a-fA-F]+|(?:rgb|hsl|oklch|oklab|lab|lch|hwb|color-mix)\(|var\(--|color:)/.test(
+        suffix
+      )
+    )
+      return 'text-color';
     if (TEXT_SIZE_TOKENS.has(suffix) || suffix.startsWith('[')) return 'text-size';
     return 'text-color';
   }
