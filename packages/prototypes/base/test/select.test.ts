@@ -855,3 +855,36 @@ it('committed close then immediate controlled reopen retains only the new select
   expect(root.getExposes().value.get()).toBe('gamma');
   expect(document.activeElement).toBe(items[2]);
 });
+
+it('suppresses item select, valueChange, and close on a readOnly Select for click and Enter', async () => {
+  vi.useFakeTimers();
+  const { root, items } = createSelect({
+    root: { defaultOpen: true, defaultValue: 'alpha', readOnly: true },
+  });
+  await settle();
+  const itemSelects: unknown[] = [];
+  const valueChanges: unknown[] = [];
+  const openChanges: unknown[] = [];
+  items[1].addEventListener('select', (event: Event) =>
+    itemSelects.push((event as CustomEvent).detail)
+  );
+  root.addEventListener('valueChange', (event: Event) =>
+    valueChanges.push((event as CustomEvent).detail)
+  );
+  root.addEventListener('openChange', (event: Event) =>
+    openChanges.push((event as CustomEvent).detail)
+  );
+
+  items[1].click();
+  await settle();
+  items[1].focus();
+  await flush();
+  items[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  await settle();
+
+  expect(itemSelects).toEqual([]);
+  expect(valueChanges).toEqual([]);
+  expect(openChanges).toEqual([]);
+  expect(root.getExposes().value.get()).toBe('alpha');
+  expect(root.getExposes().open.get()).toBe(true);
+});

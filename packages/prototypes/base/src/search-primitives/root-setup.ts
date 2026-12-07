@@ -321,14 +321,16 @@ export function setupSearchRoot(def: DefHandle<AllSearchRootProps, any>, env: Se
     )
       return;
     const epoch = viewEpoch;
-    if (!run.props.isProvided('open')) open.set(next, 'reason: search open request');
-    if (currentRun !== run || viewEpoch !== epoch) return;
-    if (!next) {
-      active = '';
-      previewing = false;
+    if (!run.props.isProvided('open')) {
+      open.set(next, 'reason: search open request');
+      if (currentRun !== run || viewEpoch !== epoch) return;
+      if (!next) {
+        active = '';
+        previewing = false;
+      }
+      publish(run);
+      if (currentRun !== run || viewEpoch !== epoch) return;
     }
-    publish(run);
-    if (currentRun !== run || viewEpoch !== epoch) return;
     run.expose.emit('openChange', { open: next, reason });
   };
 
@@ -392,7 +394,6 @@ export function setupSearchRoot(def: DefHandle<AllSearchRootProps, any>, env: Se
     // selection must not cancel a valid outer selection's notification tail.
     const selection = ++selectionSequence;
     const navigation = ++navigationSequence;
-    previewing = false;
     const span = resolveSpan(run);
     const text = candidate?.text ?? selectedValue;
     const completionText = candidate?.completion ?? selectedValue;
@@ -414,9 +415,6 @@ export function setupSearchRoot(def: DefHandle<AllSearchRootProps, any>, env: Se
       : isAutocomplete
         ? completedInput
         : selectedValue;
-    if (isAutocomplete && candidate) {
-      caretOffset = span.start + completionText.length;
-    }
     const isCurrent = () =>
       currentRun === run &&
       viewEpoch === epoch &&
@@ -431,8 +429,13 @@ export function setupSearchRoot(def: DefHandle<AllSearchRootProps, any>, env: Se
     if (mode !== 'command' && !run.props.isProvided('value'))
       value.set(result, 'reason: search accepted selection');
     if (!isCurrent()) return true;
-    if (mode !== 'command' && !run.props.isProvided('inputValue'))
+    if (mode !== 'command' && !run.props.isProvided('inputValue')) {
+      previewing = false;
+      if (isAutocomplete && candidate) {
+        caretOffset = span.start + completionText.length;
+      }
       query.set(completedInput, 'reason: search selected label');
+    }
     if (!isCurrent()) return true;
     publish(run);
     if (!isCurrent()) return true;
@@ -603,11 +606,12 @@ export function setupSearchRoot(def: DefHandle<AllSearchRootProps, any>, env: Se
       if (observedValue !== query.get()) return;
       const nextCaret = selection ? selection.end : null;
       if (nextCaret === caretOffset) return;
+      const epoch = viewEpoch;
       caretOffset = nextCaret;
       const span = resolveSpan(run);
       if (!span.active && open.get()) {
         requestOpen(false, 'target-inactive');
-        return;
+        if (currentRun !== run || viewEpoch !== epoch) return;
       }
       publish(run);
     }

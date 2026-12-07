@@ -404,4 +404,42 @@ describe('Base Combobox multi-value and chips (P-BASE-COMBOBOX-MULTI-VALUE)', ()
     expect(single.getExposes().value.get()).toBe('a');
     expect(single.getExposes().open.get()).toBe(false);
   });
+
+  it('preserves active descendant when controlled open rejects Escape and clears it on owner close', async () => {
+    const openRequests: Array<{ open: boolean; reason: string }> = [];
+    const root = part('root', { open: true });
+    root.addEventListener('openChange', (e: Event) => {
+      openRequests.push((e as CustomEvent).detail);
+    });
+    const input = part('input', { a11yLabel: 'Controlled open combobox' });
+    const content = part('content');
+    const apple = makeItem('apple', { textValue: 'Apple' });
+    const banana = makeItem('banana', { textValue: 'Banana' });
+    content.append(apple, banana);
+    root.append(input, content);
+    roots.add(root);
+    document.body.append(root);
+    await flush();
+
+    const editor = input.querySelector('input')!;
+    editor.focus();
+    await flush();
+    await pressKey(editor, 'ArrowDown');
+    expect(editor.getAttribute('aria-activedescendant')).toBe(apple.id);
+    expect(apple.getExposes().active.get()).toBe(true);
+
+    // Owner rejects Escape close (keeps open: true) -> active descendant stays intact
+    await pressKey(editor, 'Escape');
+    expect(openRequests).toEqual([{ open: false, reason: 'escape' }]);
+    expect(root.getExposes().open.get()).toBe(true);
+    expect(editor.getAttribute('aria-activedescendant')).toBe(apple.id);
+    expect(apple.getExposes().active.get()).toBe(true);
+
+    // Owner accepts close (sets open: false) -> active descendant clears cleanly
+    setElementProps(root, { open: false });
+    await flush();
+    expect(root.getExposes().open.get()).toBe(false);
+    expect(editor.getAttribute('aria-activedescendant')).toBeNull();
+    expect(apple.getExposes().active.get()).toBe(false);
+  });
 });
