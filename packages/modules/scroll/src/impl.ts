@@ -73,6 +73,7 @@ export class ScrollModuleImpl extends ModuleBase {
   private offAnatomyTargets: Unsubscribe | null = null;
   private lease: ScrollSurfaceHostLease | null = null;
   private mounted = false;
+  private disposed = false;
   private availabilitySession: {
     host: ScrollSurfaceHost;
     installing: boolean;
@@ -180,7 +181,7 @@ export class ScrollModuleImpl extends ModuleBase {
 
   getSurface<P extends PropsBaseType = PropsBaseType>(): ScrollSurfaceHandle<P> {
     this.declared = true;
-    if (this.mounted) this.attach();
+    if (this.mounted && !this.disposed) this.attach();
     return this.handle as ScrollSurfaceHandle<P>;
   }
 
@@ -350,11 +351,12 @@ export class ScrollModuleImpl extends ModuleBase {
   }
 
   protected override onCapsEpoch(): void {
-    if (this.mounted && this.declared) this.attach();
+    if (this.mounted && this.declared && !this.disposed) this.attach();
   }
 
   override onMountPhase(phase: MountPhase, epoch: number): void {
     super.onMountPhase(phase, epoch);
+    if (this.disposed) return;
     this.mounted = phase === 'mounted';
     if (phase === 'mounted') {
       if (this.declared) this.attach();
@@ -365,14 +367,22 @@ export class ScrollModuleImpl extends ModuleBase {
 
   override onProtoPhase(phase: ProtoPhase): void {
     super.onProtoPhase(phase);
-    if (phase === 'unmounted') {
-      this.mounted = false;
-      const order = this.offAnatomyOrder;
-      const targets = this.offAnatomyTargets;
-      this.offAnatomyOrder = null;
-      this.offAnatomyTargets = null;
-      runAllSteps([() => this.disconnect(), () => order?.(), () => targets?.()]);
-    }
+    if (phase === 'unmounted') this.teardown();
+  }
+
+  dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
+    this.teardown();
+  }
+
+  private teardown(): void {
+    this.mounted = false;
+    const order = this.offAnatomyOrder;
+    const targets = this.offAnatomyTargets;
+    this.offAnatomyOrder = null;
+    this.offAnatomyTargets = null;
+    runAllSteps([() => this.disconnect(), () => order?.(), () => targets?.()]);
   }
 
   private getHost(): ScrollSurfaceHost | null {
@@ -380,6 +390,7 @@ export class ScrollModuleImpl extends ModuleBase {
   }
 
   private attach(): void {
+    if (this.disposed) return;
     if (this.retirementDepth) {
       this.deferUntilRetired();
       return;
@@ -440,29 +451,22 @@ export class ScrollModuleImpl extends ModuleBase {
 
   private resetFacts(epoch: number, rejectPending: boolean): void {
     const previousStatus = this.endFollowRequestStatusOwned.get();
-    let failure: unknown;
-    let failed = false;
-    const write = <V>(handle: OwnedStateHandle<V>, value: V) => {
-      if (epoch !== this.leaseEpoch) return;
-      try {
-        this.set(handle, value);
-      } catch (error) {
-        if (!failed) {
-          failed = true;
-          failure = error;
-        }
-      }
-    };
-    write(this.projectionOwned, 'unresolved');
-    write(this.scrollingOwned, false);
-    write(this.endFollowStateOwned, 'off');
-    write(
-      this.endFollowRequestStatusOwned,
-      rejectPending && (previousStatus === 'pending' || previousStatus === 'rejected')
-        ? 'rejected'
-        : 'idle'
-    );
-    if (failed) throw failure;
+    const write =
+      <V>(handle: OwnedStateHandle<V>, value: V) =>
+      () => {
+        if (epoch === this.leaseEpoch) this.set(handle, value);
+      };
+    runAllSteps([
+      write(this.projectionOwned, 'unresolved'),
+      write(this.scrollingOwned, false),
+      write(this.endFollowStateOwned, 'off'),
+      write(
+        this.endFollowRequestStatusOwned,
+        rejectPending && (previousStatus === 'pending' || previousStatus === 'rejected')
+          ? 'rejected'
+          : 'idle'
+      ),
+    ]);
   }
 
   private refreshAvailability(): void {
@@ -536,11 +540,7 @@ export class ScrollModuleImpl extends ModuleBase {
       admitted = true;
       this.attachingLease = attaching;
       this.applySnapshot(initial);
-      for (const request of attaching.requests) {
-        if (!this.bindingIsCurrent(epoch, binding) || this.lease !== returned) break;
-        if (request.kind === 'pause-following') returned.pauseFollowing?.();
-        else returned.request(request);
-      }
+      this.drainAttaching(attaching, returned, () => this.bindingIsCurrent(epoch, binding));
     } catch (error) {
       if (epoch === this.leaseEpoch) {
         ++this.leaseEpoch;
@@ -609,14 +609,22 @@ export class ScrollModuleImpl extends ModuleBase {
       if (attachment.config !== this.config) lease.update(this.createHostAttachment(epoch));
       // Keep the token while draining so reentrant requests join the tail,
       // rather than overtaking requests emitted by earlier fact watchers.
-      for (const request of attaching.requests) {
-        if (this.lease !== lease || epoch !== this.leaseEpoch) break;
-        if (request.kind === 'pause-following') lease.pauseFollowing?.();
-        else lease.request(request);
-      }
+      this.drainAttaching(attaching, lease, () => epoch === this.leaseEpoch);
     } finally {
       if (this.attachingLease === attaching) this.attachingLease = null;
       if (this.acquiringEpoch === epoch) this.acquiringEpoch = null;
+    }
+  }
+
+  private drainAttaching(
+    attaching: { requests: LeaseCommand[] },
+    lease: ScrollSurfaceHostLease,
+    isCurrent: () => boolean
+  ): void {
+    for (const request of attaching.requests) {
+      if (this.lease !== lease || !isCurrent()) break;
+      if (request.kind === 'pause-following') lease.pauseFollowing?.();
+      else lease.request(request);
     }
   }
 
@@ -685,19 +693,22 @@ export class ScrollModuleImpl extends ModuleBase {
     return state?.get?.() === 'horizontal' ? 'horizontal' : 'vertical';
   }
 
+  private writeStep<V>(handle: OwnedStateHandle<V>, value: V, epoch: number): boolean {
+    this.set(handle, value);
+    return epoch === this.snapshotEpoch;
+  }
+
   private applySnapshot(snapshot: ScrollSurfaceSnapshot): void {
     const epoch = ++this.snapshotEpoch;
-    this.set(this.axesOwned, snapshot.axes);
-    if (epoch !== this.snapshotEpoch) return;
-    if (!this.applyAxis('horizontal', snapshot.horizontal, epoch)) return;
-    if (!this.applyAxis('vertical', snapshot.vertical, epoch)) return;
-    this.set(this.scrollingOwned, snapshot.scrolling);
-    if (epoch !== this.snapshotEpoch) return;
-    this.set(this.projectionOwned, snapshot.projection);
-    if (epoch !== this.snapshotEpoch) return;
-    this.set(this.endFollowStateOwned, snapshot.endFollow.state);
-    if (epoch !== this.snapshotEpoch) return;
-    this.set(this.endFollowRequestStatusOwned, snapshot.endFollow.requestStatus);
+    if (
+      this.writeStep(this.axesOwned, snapshot.axes, epoch) &&
+      this.applyAxis('horizontal', snapshot.horizontal, epoch) &&
+      this.applyAxis('vertical', snapshot.vertical, epoch) &&
+      this.writeStep(this.scrollingOwned, snapshot.scrolling, epoch) &&
+      this.writeStep(this.projectionOwned, snapshot.projection, epoch) &&
+      this.writeStep(this.endFollowStateOwned, snapshot.endFollow.state, epoch)
+    )
+      this.writeStep(this.endFollowRequestStatusOwned, snapshot.endFollow.requestStatus, epoch);
   }
 
   private applyAxis(
@@ -706,17 +717,14 @@ export class ScrollModuleImpl extends ModuleBase {
     epoch: number
   ): boolean {
     const value = snapshot ?? EMPTY_AXIS;
-    const handles = axis === 'horizontal' ? this.horizontalOwned : this.verticalOwned;
-    this.set(handles.position, clampRatio(value.position));
-    if (epoch !== this.snapshotEpoch) return false;
-    this.set(handles.visibleRatio, clampRatio(value.visibleRatio));
-    if (epoch !== this.snapshotEpoch) return false;
-    this.set(handles.canScrollBefore, value.canScrollBefore);
-    if (epoch !== this.snapshotEpoch) return false;
-    this.set(handles.canScrollAfter, value.canScrollAfter);
-    if (epoch !== this.snapshotEpoch) return false;
-    this.set(handles.atEnd, value.atEnd);
-    return epoch === this.snapshotEpoch;
+    const h = axis === 'horizontal' ? this.horizontalOwned : this.verticalOwned;
+    return (
+      this.writeStep(h.position, clampRatio(value.position), epoch) &&
+      this.writeStep(h.visibleRatio, clampRatio(value.visibleRatio), epoch) &&
+      this.writeStep(h.canScrollBefore, value.canScrollBefore, epoch) &&
+      this.writeStep(h.canScrollAfter, value.canScrollAfter, epoch) &&
+      this.writeStep(h.atEnd, value.atEnd, epoch)
+    );
   }
 
   private set<V>(handle: OwnedStateHandle<V>, value: V): void {
@@ -734,28 +742,31 @@ export class ScrollModuleImpl extends ModuleBase {
 
   private retire(cleanups: readonly (() => void)[]): void {
     this.retirementDepth++;
+    const steps: (() => void)[] = [...cleanups];
+    let error: unknown;
     let failed = false;
-    let failure: unknown;
-    const attempt = (operation: () => void) => {
-      try {
-        operation();
-      } catch (error) {
-        if (!failed) {
-          failed = true;
-          failure = error;
-        }
-      }
-    };
     try {
-      for (const cleanup of cleanups) attempt(cleanup);
+      runAllSteps(steps);
+    } catch (caught) {
+      failed = true;
+      error = caught;
     } finally {
       this.retirementDepth--;
     }
     if (!this.retirementDepth && this.refreshAfterRetirement) {
       this.refreshAfterRetirement = false;
-      if (this.mounted) attempt(() => this.attach());
+      if (this.mounted) {
+        try {
+          this.attach();
+        } catch (caught) {
+          if (!failed) {
+            failed = true;
+            error = caught;
+          }
+        }
+      }
     }
-    if (failed) throw failure;
+    if (failed) throw error;
   }
 
   disconnect(): void {

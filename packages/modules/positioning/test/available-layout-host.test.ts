@@ -227,3 +227,51 @@ it('observes target chrome and root metric with lease-owned resize observations'
   targetRecord.fire();
   expect(lease.getLayoutStatus?.()).toBe('disposed');
 });
+
+it('installs target ResizeObserver lazily when updateLayout enables layout after attach', () => {
+  const records: { target: Element | null; fire(): void; stopped: boolean }[] = [];
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      record: { target: Element | null; fire(): void; stopped: boolean };
+      constructor(cb: ResizeObserverCallback) {
+        this.record = {
+          target: null,
+          stopped: false,
+          fire: () => {
+            if (!this.record.stopped) cb([], this as unknown as ResizeObserver);
+          },
+        };
+        records.push(this.record);
+      }
+      observe(target: Element) {
+        this.record.target = target;
+      }
+      disconnect() {
+        this.record.stopped = true;
+      }
+      unobserve() {}
+    }
+  );
+  document.documentElement.style.fontSize = '16px';
+  const target = document.createElement('div');
+  document.body.append(target);
+  const region = { x: 0, y: 0, width: 400, height: 120 };
+  const host = createWebAvailableSpaceHost({ readRegion: () => region });
+  const lease = host.attach({
+    target,
+    boundary: 'root-content',
+    viewEpoch: 1,
+    layout: undefined,
+  });
+  expect(records.find((r) => r.target === target)).toBeUndefined();
+  lease.updateLayout?.({ status: 'ready', value: layout() });
+  const targetRecord = records.find((r) => r.target === target);
+  expect(targetRecord).toBeDefined();
+  expect(lease.getLayoutStatus?.()).toBe('ready');
+  target.style.padding = '30px';
+  targetRecord!.fire();
+  expect(lease.getLayoutStatus?.()).toBe('infeasible');
+  lease.dispose();
+  expect(targetRecord!.stopped).toBe(true);
+});

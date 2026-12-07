@@ -73,3 +73,23 @@ it('T-COLLECTION-0002-CASE-MODULE: projects current Anatomy order and metadata w
   expect(provider.readCount()).toBe(0);
   expect(item.readPosition()).toEqual({ index: -1, total: 0, first: false, last: false });
 });
+
+it('does not match null self instance against parts with null resolved instances', () => {
+  const caps = new CapsVault();
+  caps.attachBase([[SYS_CAP, { ensureSetup() {} }]]);
+  const parts = [{ getExpose: () => ({ id: 'a' }) }, { getExpose: () => ({ id: 'b' }) }];
+  const anatomy = {
+    order: { partsOf: () => parts },
+    resolvePartInstance: () => null,
+    resolveSelfInstance: () => null,
+    subscribeOrder: () => () => {},
+  };
+  const mod = createCollectionModule({
+    init: { prototypeName: 'collection-null-self', declarations: [] },
+    caps,
+    deps: { requirePort: () => anatomy } as any,
+  });
+  const item = mod.facade.getCollectionItem();
+  item.configure({ family: {}, role: 'item' });
+  expect(item.readPosition()).toEqual({ index: -1, total: 2, first: false, last: false });
+});
