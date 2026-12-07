@@ -222,6 +222,6 @@ The bilingual compiler guides incorporate [#2077](https://github.com/Proto-UI/Pr
 2. **Done.** Reachability, read sets, writes, signals and task flags come from the middle end on all five targets.
 3. **Done for synchronous segments.** Failure-path analysis, write-set scalarization and effect scheduling resolve a segment. React prints eligible components on host state. Vue 3, Vue 2.6 and Web Components print from segments alone.
 4. **Done for synchronous segments.** Ordered effect groups, separate effect groups on one path and task scheduling print on the four TypeScript hosts, and Context on all four. A deferred effect reuses `let` and `post-commit`, so no printer changed.
-5. Then the pieces every TypeScript host still carries: the action queue, the input lease and run-time input validation. Source paths are out of shipped strings.
+5. Then the pieces every TypeScript host still carries: the action queue, the input lease and run-time input validation. Source paths are out of shipped strings. A React build for 19.2 or later leaves out the support for earlier releases.
 6. Each target gains a handwritten component per real family, with retained size, allocations per interaction and host update count reported beside it.
 7. **Done for GPUI.** Rust reads resolved segments and reentry facts from the wire. Other languages can consume the same form. The [host probes](host-probes.md) list the open Flutter and Qt Quick decisions.

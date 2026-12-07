@@ -68,10 +68,19 @@ test('minified component bytes include retained compiler support on all four Typ
           checked <= baseline - 400,
           `${name}/${target}: direct=${checked}, baseline=${baseline}`
         );
-      if (name === 'Toggle' && target === 'react')
-        t.diagnostic(
-          `React Toggle handwritten=${handwrittenReactToggle} B, trusted overhead=${trusted - handwrittenReactToggle} B`
+      if (target === 'react') {
+        // React DOM 19.2 and later retire a hidden instance with React's own hooks,
+        // so a build for them leaves the support for earlier releases out.
+        const current = await bytes(
+          emit(component, { trustedHostTypes: true, minimumReact: '19.2' })
         );
+        t.diagnostic(`${name} react minimumReact=19.2 trusted=${current} B`);
+        assert.ok(current <= trusted - 1000, `${name}/react: 19.2=${current}, any=${trusted}`);
+        if (name === 'Toggle')
+          t.diagnostic(
+            `React Toggle handwritten=${handwrittenReactToggle} B, trusted overhead=${current - handwrittenReactToggle} B`
+          );
+      }
     }
   }
 });

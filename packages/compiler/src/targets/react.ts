@@ -11,7 +11,7 @@ import { requireOwnedRootInput } from './typescript/events.ts';
 import { TsProgram } from './typescript/program.ts';
 import { fieldStorage, inputReader, publicSurface } from './react/surface.ts';
 import { TsUnit } from './typescript/unit.ts';
-import { REACT, channels } from './react/tables.ts';
+import { REACT, REACT_FROM_18_3, channels } from './react/tables.ts';
 
 /** Print an ordinary TypeScript React module from checked component and behavior IR. */
 export function emitReact(
@@ -19,6 +19,9 @@ export function emitReact(
   options: TsEmitterOptions & {
     /** Run no pass. Differential tests compare this output with the optimized one. */
     readonly reference?: boolean;
+    /** The earliest React release the module runs on, such as `"19.2"`. The default
+     * is the support library's whole peer range, from React 18.3. */
+    readonly minimumReact?: string;
   } = {}
 ): string {
   const lowered = lower(authored, TARGETS.react, {
@@ -28,7 +31,8 @@ export function emitReact(
   const { ir, reached } = lowered;
   checkReactChildTopology(ir);
   for (const body of [ir, ...ir.components]) requireOwnedRootInput('React', body, ir);
-  const unit = new TsUnit(ir, reached, options.bindings, REACT, options.trustedHostTypes);
+  const host = supportsEarlierReact(options.minimumReact) ? REACT_FROM_18_3 : REACT;
+  const unit = new TsUnit(ir, reached, options.bindings, host, options.trustedHostTypes);
   const programs = [ir, ...ir.components].map(
     (body) =>
       new TsProgram(
@@ -78,6 +82,21 @@ export function emitReact(
     ];
   });
   return unit.print([...contexts, ...declarations]);
+}
+
+function supportsEarlierReact(minimum: string | undefined): boolean {
+  if (minimum === undefined) return true;
+  const match = /^(\d+)\.(\d+)$/.exec(minimum);
+  if (!match)
+    throw new TypeError(
+      `minimumReact must be a major.minor release such as "19.2", not ${JSON.stringify(minimum)}.`
+    );
+  const [major, minor] = [Number(match[1]), Number(match[2])];
+  if (major < 18 || (major === 18 && minor < 3))
+    throw new RangeError(
+      `minimumReact ${minimum} is before React 18.3, the earliest supported release.`
+    );
+  return major < 19 || (major === 19 && minor < 2);
 }
 
 export type { ReactExternBindings } from './extern-bindings.ts';

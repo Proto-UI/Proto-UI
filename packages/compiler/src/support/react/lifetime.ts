@@ -1,7 +1,8 @@
-import { useEffect, useInsertionEffect, useLayoutEffect, useState, version } from 'react';
+import { useInsertionEffect, useState } from 'react';
 import { PublishedInputs, type InputLease } from '../actions.ts';
 
-function useCommittedInputs<Inputs, Owner extends PublishedInputs<Inputs>>(
+/** React 19.2 and later. `support/react/earlier` adds what earlier releases need. */
+export function useCommittedInputs<Inputs, Owner extends PublishedInputs<Inputs>>(
   inputs: Inputs,
   create: () => Owner
 ): Owner {
@@ -13,27 +14,10 @@ function useCommittedInputs<Inputs, Owner extends PublishedInputs<Inputs>>(
   return owner;
 }
 
-export function useEarlierReactInputs<Inputs, Owner extends PublishedInputs<Inputs>>(
-  inputs: Inputs,
-  create: () => Owner
-): Owner {
-  const owner = useCommittedInputs(inputs, create);
-  // Earlier React DOM releases skip insertion cleanup when deleting an already
-  // hidden Suspense tree (react/react#30954). Its passive cleanup still runs.
-  // StrictMode replays that cleanup and then reconnects the same logical owner.
-  useEffect(() => () => owner.release(), [owner]);
-  useLayoutEffect(() => {
-    if (!owner.active()) owner.publish(inputs);
-  }, [owner, inputs]);
-  return owner;
-}
-
-const useInputs = /^(?:18\.|19\.[01]\.)/.test(version) ? useEarlierReactInputs : useCommittedInputs;
-
-function createInputs<Inputs>() {
+export function createInputs<Inputs>() {
   return new PublishedInputs<Inputs>();
 }
 
 export function usePublishedInputs<Inputs>(inputs: Inputs): InputLease<Inputs> {
-  return useInputs(inputs, createInputs<Inputs>);
+  return useCommittedInputs(inputs, createInputs<Inputs>);
 }
