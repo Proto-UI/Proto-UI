@@ -18,7 +18,7 @@ export class ExposeEventModuleImpl extends ModuleBase {
   }
 
   registerExposeEvent(key: string, _spec?: ExposeEventSpec): void {
-    this.sys?.ensureSetup('def.expose.event');
+    this.trySys()?.ensureSetup('def.expose.event');
     this.ensureValidKey(key, 'def.expose.event');
 
     const declaration = this.expose.get(key);
@@ -31,7 +31,7 @@ export class ExposeEventModuleImpl extends ModuleBase {
   }
 
   emit(key: string, payload?: any, options?: Record<string, unknown>): void {
-    this.sys?.ensureRuntime('rt.expose.emit');
+    this.trySys()?.ensureRuntime('rt.expose.emit');
     this.ensureValidKey(key, 'rt.expose.emit');
 
     const declaration = this.expose.get(key);
