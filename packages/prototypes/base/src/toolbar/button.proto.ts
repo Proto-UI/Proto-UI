@@ -51,6 +51,9 @@ function setup(def: DefHandle<ToolbarButtonProps, ToolbarButtonExposes>) {
     focus.setRovingStatus({ active: ctx.current === id });
   };
   def.context.subscribe(TOOLBAR_CONTEXT, sync);
+  def.lifecycle.onCreated((run) => {
+    sync(run, run.context.read(TOOLBAR_CONTEXT));
+  });
   def.lifecycle.onMounted((run) => {
     sync(run, run.context.read(TOOLBAR_CONTEXT));
     const fn = run.anatomy.partsOf(TOOLBAR_FAMILY, 'root')[0]?.getExpose('setCurrent');
