@@ -31,6 +31,11 @@ export type LoadedSpecWorkspace = SpecWorkspace & {
   issues: SpecValidationIssue[];
 };
 
+function isPathContained(root: string, target: string): boolean {
+  const relative = path.relative(root, target);
+  return relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative);
+}
+
 export async function loadSpecLifecyclePlan(
   repoRoot: string,
   version: string
@@ -48,13 +53,13 @@ export async function loadSpecLifecyclePlan(
     for (const evidence of slice.evidence) {
       if (/^https?:\/\//.test(evidence)) continue;
       const target = path.resolve(root, evidence);
-      if (path.isAbsolute(evidence) || path.relative(root, target).startsWith('..')) {
+      if (path.isAbsolute(evidence) || !isPathContained(root, target)) {
         throw new Error(
           `${slice.id}: lifecycle evidence must stay inside the repository: ${evidence}`
         );
       }
       const resolved = await realpath(target);
-      if (path.relative(root, resolved).startsWith('..') || !(await stat(resolved)).isFile()) {
+      if (!isPathContained(root, resolved) || !(await stat(resolved)).isFile()) {
         throw new Error(
           `${slice.id}: lifecycle evidence must resolve to a repository file: ${evidence}`
         );
@@ -288,6 +293,52 @@ function validateWorkspaceRelations(
       });
     }
   }
+
+  validatePrototypeInheritanceCycles(loaded, byId, issues);
+}
+
+function validatePrototypeInheritanceCycles(
+  loaded: LoadedSpecEntity[],
+  byId: Map<string, LoadedSpecEntity>,
+  issues: SpecValidationIssue[]
+): void {
+  // 0 = unvisited, 1 = on stack, 2 = completed
+  const state = new Map<string, number>();
+  const stack: string[] = [];
+  const reported = new Set<string>();
+
+  const visit = (entry: LoadedSpecEntity): void => {
+    const id = entry.entity.id;
+    state.set(id, 1);
+    stack.push(id);
+    for (const parent of entry.entity.inherits?.prototypes ?? []) {
+      const parentEntry = byId.get(parent.id);
+      if (!parentEntry) continue;
+      const parentState = state.get(parent.id) ?? 0;
+      if (parentState === 1) {
+        const cycleStart = stack.indexOf(parent.id);
+        const cycle = [...stack.slice(cycleStart), parent.id];
+        const cycleKey = cycle.slice(0, -1).sort().join('->');
+        if (!reported.has(cycleKey)) {
+          reported.add(cycleKey);
+          issues.push({
+            filePath: entry.filePath,
+            message: `Prototype inheritance cycle detected: ${cycle.join(' -> ')}.`,
+          });
+        }
+      } else if (parentState === 0) {
+        visit(parentEntry);
+      }
+    }
+    stack.pop();
+    state.set(id, 2);
+  };
+
+  for (const entry of loaded) {
+    if ((state.get(entry.entity.id) ?? 0) === 0 && entry.entity.inherits?.prototypes?.length) {
+      visit(entry);
+    }
+  }
 }
 
 function validateReplacement(
@@ -383,9 +434,17 @@ function validateRelationGroup(
         });
       }
 
+      const effectiveUntil =
+        target.until && entry.entity.removedSince
+          ? compareSpecVersions(target.until, entry.entity.removedSince) <= 0
+            ? target.until
+            : entry.entity.removedSince
+          : (target.until ?? entry.entity.removedSince);
+
       if (
         targetEntry.entity.removedSince &&
-        (!target.until || compareSpecVersions(target.until, targetEntry.entity.removedSince) > 0)
+        (!effectiveUntil ||
+          compareSpecVersions(effectiveUntil, targetEntry.entity.removedSince) > 0)
       ) {
         issues.push({
           filePath: entry.filePath,
@@ -425,10 +484,7 @@ async function validatePassingImplementationReferences(
   issues: SpecValidationIssue[]
 ): Promise<void> {
   const repoRoot = await realpath(path.resolve(specDir, '..'));
-  const contained = (target: string) => {
-    const relative = path.relative(repoRoot, target);
-    return relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative);
-  };
+  const contained = (target: string) => isPathContained(repoRoot, target);
   for (const entry of loaded) {
     for (const implementation of entry.entity.implementations) {
       if (implementation.status !== 'passing') continue;
@@ -477,14 +533,13 @@ async function validateNoteReferences(
   loaded: LoadedSpecEntity[],
   issues: SpecValidationIssue[]
 ): Promise<void> {
+  const canonicalSpecDir = await realpath(specDir);
   for (const entry of loaded) {
     const notes = entry.entity.notes;
     if (!notes) continue;
 
     const notePath = path.resolve(path.dirname(entry.filePath), notes);
-    const relativeNotePath = path.relative(specDir, notePath);
-
-    if (relativeNotePath.startsWith('..')) {
+    if (path.isAbsolute(notes) || !isPathContained(canonicalSpecDir, notePath)) {
       issues.push({
         filePath: entry.filePath,
         message: `Notes path must stay inside the spec directory: ${notes}`,
@@ -493,7 +548,15 @@ async function validateNoteReferences(
     }
 
     try {
-      const noteStat = await stat(notePath);
+      const resolved = await realpath(notePath);
+      if (!isPathContained(canonicalSpecDir, resolved)) {
+        issues.push({
+          filePath: entry.filePath,
+          message: `Notes path must stay inside the spec directory: ${notes}`,
+        });
+        continue;
+      }
+      const noteStat = await stat(resolved);
       if (!noteStat.isFile()) {
         issues.push({
           filePath: entry.filePath,
