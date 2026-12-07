@@ -18,7 +18,7 @@ import type {
   PopoverMotionProbe,
 } from './finf-representative-features.browser.test';
 const { PRODUCTION_BROWSER_OWNERS } = createRequire(import.meta.url)(
-  '../../../../../../scripts/test/runtime-test-plan.mjs'
+  '../../../../scripts/test/runtime-test-plan.mjs'
 ) as { PRODUCTION_BROWSER_OWNERS: Record<string, string> };
 
 const filename = 'apps/www/test/docs/finf-representative-features.browser.test.ts';
@@ -1907,7 +1907,7 @@ describe.each(['fixed-family', 'generic'] as const)(
 describe('Shadcn Card official evidence carrier, no native browser', () => {
   const cardFile = 'apps/www/test/docs/demo-shadcn-card.browser.test.ts';
   const inventory = createRequire(import.meta.url)(
-    '../../../../../../scripts/test/runtime-test-plan.mjs'
+    '../../../../scripts/test/runtime-test-plan.mjs'
   ) as {
     BROWSER_SUITES: string[];
     PRODUCTION_BROWSER_SUITES: string[];
