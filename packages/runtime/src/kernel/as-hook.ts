@@ -17,7 +17,7 @@ import type { PropsBaseType } from '@proto.ui/types';
 import type { StatePort } from '@proto.ui/module-state';
 import { illegalPhase } from './guard';
 
-const TRACE_INTERNAL = Symbol.for('@proto.ui/asHook/trace-internal');
+const TRACES = new WeakMap<object, TraceStore>();
 
 type TraceStore = {
   entries: AsHookTraceEntry[];
@@ -59,10 +59,6 @@ type CapturedEntryLike = {
   off?: () => void;
   key?: unknown;
   fn?: unknown;
-};
-
-type TraceCarrier = object & {
-  [TRACE_INTERNAL]?: TraceStore;
 };
 
 type BorrowedStateHandleWithMeta<V, P extends PropsBaseType> = BorrowedStateHandle<V, P> & {
@@ -143,52 +139,33 @@ function wrapSetupOnlyDisposer(
   };
 }
 
-function collectEventKeys(entries: unknown[]): Record<string, string> | undefined {
-  const out: Record<string, string> = {};
-  for (const entry of entries) {
-    if ((entry as CapturedEntryLike | null | undefined)?.op !== 'expose.event') continue;
-    const key = (entry as CapturedEntryLike | null | undefined)?.key;
-    if (typeof key !== 'string' || !key) continue;
-    out[key] = key;
-  }
-  return Object.keys(out).length > 0 ? out : undefined;
-}
-
-function collectExposeMethods(entries: unknown[]): Record<string, unknown> | undefined {
+function collectKeyedEntries(
+  entries: unknown[],
+  op: 'expose.event' | 'expose.method'
+): Record<string, unknown> | undefined {
   const out: Record<string, unknown> = {};
   for (const entry of entries) {
-    if ((entry as CapturedEntryLike | null | undefined)?.op !== 'expose.method') continue;
-    const key = (entry as CapturedEntryLike | null | undefined)?.key;
-    if (typeof key !== 'string' || !key) continue;
-    out[key] = (entry as CapturedEntryLike | null | undefined)?.fn;
+    const rec = entry as CapturedEntryLike | null | undefined;
+    if (rec?.op !== op || typeof rec.key !== 'string' || !rec.key) continue;
+    out[rec.key] = op === 'expose.event' ? rec.key : rec.fn;
   }
-  return Object.keys(out).length > 0 ? Object.freeze(out) : undefined;
+  return Object.keys(out).length ? (op === 'expose.method' ? Object.freeze(out) : out) : undefined;
 }
 
 function getOrCreateTrace(proto: object): TraceStore {
-  const anyProto = proto as TraceCarrier;
-  if (!anyProto[TRACE_INTERNAL]) {
-    const store: TraceStore = { entries: [], nameSet: new Set() };
-    Object.defineProperty(anyProto, TRACE_INTERNAL, {
-      value: store,
-      enumerable: false,
-      configurable: false,
-      writable: false,
-    });
-
-    Object.defineProperty(anyProto, '__asHooks', {
-      get: () => Object.freeze(store.entries.slice()),
-      enumerable: false,
-      configurable: false,
-    });
-  }
-
-  return (
-    anyProto[TRACE_INTERNAL] ?? {
-      entries: [],
-      nameSet: new Set(),
+  let store = TRACES.get(proto);
+  if (!store) {
+    store = { entries: [], nameSet: new Set() };
+    TRACES.set(proto, store);
+    if (Object.isExtensible(proto) && !Object.hasOwn(proto, '__asHooks')) {
+      Object.defineProperty(proto, '__asHooks', {
+        get: () => Object.freeze(store!.entries.slice()),
+        enumerable: false,
+        configurable: false,
+      });
     }
-  );
+  }
+  return store;
 }
 
 function createBorrowedHandle<P extends PropsBaseType, V>(
@@ -213,31 +190,41 @@ function createBorrowedHandle<P extends PropsBaseType, V>(
   return borrowed;
 }
 
-function projectStateValue<P extends PropsBaseType>(port: StatePort, value: unknown): unknown {
+function projectStateValue<P extends PropsBaseType>(
+  port: StatePort,
+  value: unknown,
+  seen = new Map<object, unknown>()
+): unknown {
   if (isStateHandleLike(value)) {
-    if (typeof value.set !== 'function' || typeof value.setDefault !== 'function') return value;
-    return createBorrowedHandle<P, unknown>(port, value);
+    return typeof value.set === 'function' && typeof value.setDefault === 'function'
+      ? createBorrowedHandle<P, unknown>(port, value)
+      : value;
   }
-  if (Array.isArray(value)) {
-    let changed = false;
-    const mapped = value.map((v) => {
-      const next = projectStateValue<P>(port, v);
-      if (next !== v) changed = true;
-      return next;
-    });
-    return changed ? mapped : value;
+  if (!value || typeof value !== 'object') return value;
+  if (seen.has(value)) return seen.get(value);
+  const isArr = Array.isArray(value);
+  if (!isArr) {
+    const proto = Object.getPrototypeOf(value);
+    if (proto !== Object.prototype && proto !== null) return value;
   }
-  if (value && typeof value === 'object') {
-    let changed = false;
-    const out: Record<string, unknown> = {};
+  const out: any = isArr ? [] : {};
+  seen.set(value, out);
+  let changed = false;
+  if (isArr) {
+    for (let i = 0; i < value.length; i += 1) {
+      const next = projectStateValue<P>(port, value[i], seen);
+      if (next !== value[i]) changed = true;
+      out.push(next);
+    }
+  } else {
     for (const [k, v] of Object.entries(value)) {
-      const next = projectStateValue<P>(port, v);
+      const next = projectStateValue<P>(port, v, seen);
       if (next !== v) changed = true;
       out[k] = next;
     }
-    return changed ? out : value;
   }
-  return value;
+  if (!changed) seen.set(value, value);
+  return changed ? out : value;
 }
 
 export function createAsHookStateProjector<P extends PropsBaseType>(
@@ -336,35 +323,13 @@ export function attachAsHookRuntime<P extends PropsBaseType, E = Record<string, 
       const mode = meta.mode ?? 'once';
       const existing = instances.get(name);
 
-      if (mode === 'multiple') {
+      if (mode === 'multiple' || !existing) {
         const order = instanceOrder++;
         const state: AsHookInstanceState = { store: {} };
+        if (mode !== 'multiple') instances.set(name, { order, state, mode });
         if (!trace.nameSet.has(name)) {
-          const entry: AsHookTraceEntry = {
-            name,
-            order,
-            privileged: !!meta.privileged,
-            mode,
-          };
           trace.nameSet.add(name);
-          trace.entries.push(entry);
-        }
-        return { action: 'setup' as const, order, state };
-      }
-
-      if (!existing) {
-        const order = instanceOrder++;
-        const state: AsHookInstanceState = { store: {} };
-        instances.set(name, { order, state, mode });
-        if (!trace.nameSet.has(name)) {
-          const entry: AsHookTraceEntry = {
-            name,
-            order,
-            privileged: !!meta.privileged,
-            mode,
-          };
-          trace.nameSet.add(name);
-          trace.entries.push(entry);
+          trace.entries.push({ name, order, privileged, mode });
         }
         return { action: 'setup' as const, order, state };
       }
@@ -402,56 +367,39 @@ export function attachAsHookRuntime<P extends PropsBaseType, E = Record<string, 
       if (!frame) return render ? { render } : {};
 
       const result: AsHookResult<P, { state: Record<string, OwnedStateHandle<unknown>> }> = {};
-      const props = compact(frame.effects.props);
-      const state = compact(frame.effects.state);
-      const context = compact(frame.effects.context);
-      const event = compact(frame.effects.event);
-      const feedback = compact(frame.effects.feedback);
+      for (const kind of ['props', 'state', 'context', 'event', 'feedback'] as const) {
+        const compacted = compact(frame.effects[kind]);
+        if (compacted !== undefined) (result as Record<string, unknown>)[kind] = compacted;
+      }
       const stateHandles = collectNamedStateHandles(frame.effects.state);
-      const methods = collectExposeMethods(frame.effects.context);
-      const propsDisposers = collectDisposers(frame.effects.props);
-      const contextDisposers = collectDisposers(
-        frame.effects.context,
-        (entry) =>
-          typeof entry === 'object' &&
-          entry !== null &&
-          'op' in entry &&
-          (entry.op === 'subscribe' ||
-            entry.op === 'trySubscribe' ||
-            entry.op === 'trySubscribeAncestor')
-      );
-      const ruleDisposers = collectDisposers(
-        frame.effects.context,
-        (entry) => (entry as CapturedEntryLike | null | undefined)?.op === 'rule'
-      );
-      const eventDisposers = collectDisposers(frame.effects.event);
-      const feedbackDisposers = collectDisposers(frame.effects.feedback);
-      const wrappedPropsDisposers = propsDisposers.map((disposer) =>
-        wrapSetupOnlyDisposer(disposer, ensureSetup)
-      );
-      const wrappedContextDisposers = contextDisposers.map((disposer) =>
-        wrapSetupOnlyDisposer(disposer, ensureSetup)
-      );
-      const wrappedRuleDisposers = ruleDisposers.map((disposer) =>
-        wrapSetupOnlyDisposer(disposer, ensureSetup)
-      );
-      const wrappedEventDisposers = eventDisposers.map((disposer) =>
-        wrapSetupOnlyDisposer(disposer, ensureSetup)
-      );
-      const wrappedFeedbackDisposers = feedbackDisposers.map((disposer) =>
-        wrapSetupOnlyDisposer(disposer, ensureSetup)
-      );
-      const eventKeys = collectEventKeys(frame.effects.event);
-      const allDisposers = [
-        ...wrappedPropsDisposers,
-        ...wrappedContextDisposers,
-        ...wrappedRuleDisposers,
-        ...wrappedEventDisposers,
-        ...wrappedFeedbackDisposers,
-      ];
+      const methods = collectKeyedEntries(frame.effects.context, 'expose.method');
+      const eventKeys = collectKeyedEntries(frame.effects.event, 'expose.event') as
+        | Record<string, string>
+        | undefined;
+      const wrapGroup = (entries: unknown[], pred?: (entry: unknown) => boolean) =>
+        collectDisposers(entries, pred).map((d) => wrapSetupOnlyDisposer(d, ensureSetup));
+      const groupedDisposers: Array<[keyof Omit<MutableAsHookDisposers, 'all'>, AsHookDisposer[]]> =
+        [
+          ['props', wrapGroup(frame.effects.props)],
+          [
+            'context',
+            wrapGroup(frame.effects.context, (entry) => {
+              const op = (entry as CapturedEntryLike | null | undefined)?.op;
+              return op === 'subscribe' || op === 'trySubscribe' || op === 'trySubscribeAncestor';
+            }),
+          ],
+          [
+            'rule',
+            wrapGroup(
+              frame.effects.context,
+              (entry) => (entry as CapturedEntryLike | null | undefined)?.op === 'rule'
+            ),
+          ],
+          ['event', wrapGroup(frame.effects.event)],
+          ['feedback', wrapGroup(frame.effects.feedback)],
+        ];
+      const allDisposers = groupedDisposers.flatMap(([, list]) => list);
 
-      if (typeof props !== 'undefined') result.props = props;
-      if (typeof state !== 'undefined') result.state = state;
       let projectedStateHandles: Record<string, BorrowedStateHandle<unknown, P>> | undefined;
       if (typeof stateHandles !== 'undefined') {
         projectedStateHandles = projectState(stateHandles) as unknown as Record<
@@ -482,29 +430,12 @@ export function attachAsHookRuntime<P extends PropsBaseType, E = Record<string, 
         result.artifacts = Object.freeze(artifacts);
       }
       if (allDisposers.length > 0) {
-        const disposers: MutableAsHookDisposers = {
-          all: Object.freeze(allDisposers.slice()),
-        };
-        if (propsDisposers.length > 0) {
-          disposers.props = Object.freeze(wrappedPropsDisposers.slice());
-        }
-        if (contextDisposers.length > 0) {
-          disposers.context = Object.freeze(wrappedContextDisposers.slice());
-        }
-        if (ruleDisposers.length > 0) {
-          disposers.rule = Object.freeze(wrappedRuleDisposers.slice());
-        }
-        if (eventDisposers.length > 0) {
-          disposers.event = Object.freeze(wrappedEventDisposers.slice());
-        }
-        if (feedbackDisposers.length > 0) {
-          disposers.feedback = Object.freeze(wrappedFeedbackDisposers.slice());
+        const disposers: MutableAsHookDisposers = { all: Object.freeze(allDisposers) };
+        for (const [key, list] of groupedDisposers) {
+          if (list.length > 0) disposers[key] = Object.freeze(list);
         }
         result.disposers = Object.freeze(disposers);
       }
-      if (typeof context !== 'undefined') result.context = context;
-      if (typeof event !== 'undefined') result.event = event;
-      if (typeof feedback !== 'undefined') result.feedback = feedback;
       if (typeof render === 'function') result.render = render;
 
       return result;
