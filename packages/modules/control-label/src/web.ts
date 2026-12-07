@@ -214,12 +214,15 @@ export function createWebControlLabelHost(
         gesture: PointerReceipt | null;
         cancel(): void;
       } | null = null;
-      const clearCapturedClick = () => {
+      const clearInteraction = () => {
+        pending = null;
         capturedClick?.cancel();
         capturedClick = null;
       };
-      const clearPending = () => {
-        pending = null;
+      const stopListeners = () => {
+        const fn = cleanListeners;
+        cleanListeners = () => {};
+        fn();
       };
       const view = () => {
         const current = getTarget();
@@ -266,9 +269,8 @@ export function createWebControlLabelHost(
           onViewChange();
           return;
         }
-        cleanListeners();
-        clearPending();
-        clearCapturedClick();
+        stopListeners();
+        clearInteraction();
         // Observe before replacing target so same-scope physical replacements
         // do not accidentally retain the previous anchor subscription.
         observeCurrentScopes(next);
@@ -279,25 +281,27 @@ export function createWebControlLabelHost(
           const eligible = (event: Event) => {
             for (const node of event.composedPath()) {
               if (node === next) return true;
-              if (node instanceof document.defaultView!.Element && isInteractive(node))
+              if (
+                node &&
+                typeof node === 'object' &&
+                (node as Node).nodeType === 1 &&
+                isInteractive(node as Element)
+              )
                 return false;
             }
             return false;
           };
+          const primaryEvent = (event: MouseEvent) =>
+            actionable &&
+            event.button === 0 &&
+            !event.altKey &&
+            !event.ctrlKey &&
+            !event.metaKey &&
+            !event.shiftKey &&
+            eligible(event);
           const down = (event: PointerEvent) => {
-            clearPending();
-            clearCapturedClick();
-            if (
-              !actionable ||
-              event.defaultPrevented ||
-              event.button !== 0 ||
-              event.altKey ||
-              event.ctrlKey ||
-              event.metaKey ||
-              event.shiftKey ||
-              !eligible(event)
-            )
-              return;
+            clearInteraction();
+            if (event.defaultPrevented || !primaryEvent(event)) return;
             pending = {
               id: event.pointerId,
               x: event.clientX,
@@ -321,12 +325,9 @@ export function createWebControlLabelHost(
               event.pointerId === pending.id &&
               Math.hypot(event.clientX - pending.x, event.clientY - pending.y) > 6
             )
-              clearPending();
+              pending = null;
           };
-          const cancel = () => {
-            clearPending();
-            clearCapturedClick();
-          };
+          const cancel = clearInteraction;
           const up = (event: PointerEvent) => {
             if (!pending || pending.id !== event.pointerId) return;
             move(event);
@@ -338,14 +339,13 @@ export function createWebControlLabelHost(
           };
           const captureClick = (event: MouseEvent) => {
             countClick(event);
-            clearCapturedClick();
             const receipt = {
               event,
               clicksBefore: documentClicks(document).count,
               gesture: pending,
               cancel: () => {},
             };
-            clearPending();
+            clearInteraction();
             capturedClick = receipt;
             // Use a task checkpoint: native listener boundaries may drain
             // microtasks before this event reaches its bubble listener.
@@ -357,17 +357,11 @@ export function createWebControlLabelHost(
           const click = (event: MouseEvent) => {
             const receipt = capturedClick?.event === event ? capturedClick : null;
             const gesture = receipt?.gesture;
-            if (receipt) clearCapturedClick();
-            if (
-              !actionable ||
-              event.button !== 0 ||
-              event.altKey ||
-              event.ctrlKey ||
-              event.metaKey ||
-              event.shiftKey ||
-              !eligible(event)
-            )
-              return;
+            if (receipt) {
+              capturedClick?.cancel();
+              capturedClick = null;
+            }
+            if (!primaryEvent(event)) return;
             const nonPointer = isTrustedNonPointerLabelActivation({
               trusted: event.isTrusted,
               detail: event.detail,
@@ -403,56 +397,52 @@ export function createWebControlLabelHost(
             onActivate(pointer ? 'pointer' : 'accessibility');
           };
           if (kind === 'label') {
-            next.addEventListener('pointerdown', down);
-            next.addEventListener('pointerup', up, true);
-            document.addEventListener('pointermove', move, true);
-            document.addEventListener('pointerup', up, true);
-            document.addEventListener('pointercancel', cancel, true);
-            document.addEventListener('click', countClick, true);
-            next.addEventListener('click', captureClick, true);
-            next.addEventListener('click', click);
-            cleanListeners = () => {
-              next.removeEventListener('pointerdown', down);
-              next.removeEventListener('pointerup', up, true);
-              document.removeEventListener('pointermove', move, true);
-              document.removeEventListener('pointerup', up, true);
-              document.removeEventListener('pointercancel', cancel, true);
-              document.removeEventListener('click', countClick, true);
-              next.removeEventListener('click', captureClick, true);
-              next.removeEventListener('click', click);
+            const toggle = (m: 'addEventListener' | 'removeEventListener') => {
+              next[m]('pointerdown', down as EventListener);
+              next[m]('pointerup', up as EventListener, true);
+              document[m]('pointermove', move as EventListener, true);
+              document[m]('pointerup', up as EventListener, true);
+              document[m]('pointercancel', cancel as EventListener, true);
+              document[m]('click', countClick as EventListener, true);
+              next[m]('click', captureClick as EventListener, true);
+              next[m]('click', click as EventListener);
             };
+            toggle('addEventListener');
+            cleanListeners = () => toggle('removeEventListener');
           }
         }
         onViewChange();
       };
       const off = subscribeTargetChange?.(sync);
-      sync();
+      const dispose = () => {
+        if (disposed) return;
+        disposed = true;
+        clearInteraction();
+        off?.();
+        stopListeners();
+        const stopDetached = detachedOff;
+        detachedOff = null;
+        stopDetached?.();
+        lastConnected = null;
+        for (const stopScope of scopeOffs) stopScope();
+        scopeOffs = [];
+        observedChain = [];
+        target = null;
+      };
+      try {
+        sync();
+      } catch (error) {
+        dispose();
+        throw error;
+      }
       return {
         view,
         setActivation(enabled) {
           if (disposed) return;
           actionable = kind === 'label' && enabled;
-          if (!actionable) {
-            clearPending();
-            clearCapturedClick();
-          }
+          if (!actionable) clearInteraction();
         },
-        dispose() {
-          if (disposed) return;
-          disposed = true;
-          clearPending();
-          clearCapturedClick();
-          off?.();
-          cleanListeners();
-          const stopDetached = detachedOff;
-          detachedOff = null;
-          stopDetached?.();
-          lastConnected = null;
-          for (const off of scopeOffs) off();
-          scopeOffs = [];
-          observedChain = [];
-          target = null;
-        },
+        dispose,
       };
     },
   };

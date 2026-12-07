@@ -132,7 +132,8 @@ export function createPresenceController(options: PresenceControllerOptions) {
       ...(endpoint.blockSize !== undefined ? { blockSize: endpoint.blockSize } : {}),
     });
   };
-  const release = (advance = true) => {
+  const release = (advance = true, onlyIfChanged = false) => {
+    if (onlyIfChanged && (!sink || sink === options.sink())) return;
     if (advance) operation++;
     const old = sink,
       oldView = view;
@@ -225,6 +226,12 @@ export function createPresenceController(options: PresenceControllerOptions) {
         }
       }
       const installed: (() => void)[] = [];
+      const uninstall = () => {
+        for (const off of installed) {
+          subscriptions.delete(off);
+          off();
+        }
+      };
       try {
         for (const source of sourceSet) {
           const off = options.watch(source, options.invalidate);
@@ -232,10 +239,7 @@ export function createPresenceController(options: PresenceControllerOptions) {
           subscriptions.add(off);
         }
       } catch (error) {
-        for (const off of installed) {
-          subscriptions.delete(off);
-          off();
-        }
+        uninstall();
         throw error;
       }
       declaration = copy;
@@ -244,10 +248,7 @@ export function createPresenceController(options: PresenceControllerOptions) {
         options.setup('def.feedback.style.presence:dispose');
         if (declaration !== copy) return;
         declaration = null;
-        for (const off of installed) {
-          subscriptions.delete(off);
-          off();
-        }
+        uninstall();
         options.invalidate();
       };
     },

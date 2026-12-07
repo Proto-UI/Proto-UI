@@ -5,6 +5,8 @@ import { createFeedbackModule } from '../src/create';
 import { EFFECTS_CAP } from '../src/caps';
 import { FINAL_STYLE_SINK_CAP, type FinalStyleFrame } from '../src/material/final-style-sink';
 import { VISUAL_FEEDBACK_SINK_CAP, type VisualFeedbackFrame } from '../src/material/shared-sink';
+import { RESIDENT_MOTION_SINK_CAP } from '../src/motion/sink';
+import { PRESENCE_PRESENTATION_SINK_CAP } from '../src/presence/sink';
 import type { FeedbackInternalHooks } from '../src/types';
 
 function fixture() {
@@ -43,7 +45,7 @@ function fixture() {
     sink.commit.mockClear();
     sink.release.mockClear();
   };
-  return { caps, hooks, sink, log, mount };
+  return { caps, hooks, module, sink, log, mount };
 }
 
 it('retires final-style output before the same object gains the visual capability', () => {
@@ -134,4 +136,51 @@ it('kind-aware ownership still retires a different object of the same kind', () 
   f.caps.attach([[VISUAL_FEEDBACK_SINK_CAP, next]]);
   expect(f.sink.release).toHaveBeenCalledWith(1);
   expect(next.commit).toHaveBeenCalledTimes(1);
+});
+
+it('retires visual sink when resident-motion sink takes precedence on caps epoch and releases presence sink on caps reset', () => {
+  const f = fixture();
+  f.module.facade.style.transition({
+    properties: ['translate'],
+    durationMs: 120,
+    easing: [0, 0, 1, 1],
+  });
+  f.caps.attachBase([[FINAL_STYLE_SINK_CAP, f.sink]]);
+  f.mount();
+  const motionSink = { commit: vi.fn(), release: vi.fn() };
+  f.caps.attach([[RESIDENT_MOTION_SINK_CAP, motionSink]]);
+  expect(f.sink.release).toHaveBeenCalledWith(1);
+  expect(motionSink.commit).toHaveBeenCalledTimes(1);
+  f.hooks.dispose?.();
+
+  // Presence sink must be released on caps epoch when capability disappears even if projection is inactive.
+  const pf = fixture();
+  const owner = pf.module.facade.presence.owner();
+  pf.module.facade.style.presence({
+    owner: owner.ref,
+    closed: { opacity: 0 },
+    entered: { opacity: 1 },
+    easing: [0, 0, 1, 1],
+  });
+  const presenceSink = {
+    commit: vi.fn(),
+    settle: vi.fn(() => true),
+    cancel: vi.fn(),
+    release: vi.fn(),
+  };
+  pf.caps.attach([[PRESENCE_PRESENTATION_SINK_CAP, presenceSink]]);
+  pf.mount();
+  pf.module.facade.presence.publish(owner.writer, {
+    owner: owner.ref,
+    revision: 1,
+    phase: 'entered',
+    completion: 'timer',
+    durationMs: 0,
+    timeoutMs: null,
+    attempt: null,
+  });
+  expect(presenceSink.commit).toHaveBeenCalled();
+  pf.caps.resetAttached();
+  expect(presenceSink.release).toHaveBeenCalledWith(1);
+  pf.hooks.dispose?.();
 });

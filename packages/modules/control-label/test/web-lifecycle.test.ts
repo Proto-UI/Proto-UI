@@ -261,4 +261,63 @@ describe('Control Label detached view discovery', () => {
     expect(second.change).toHaveBeenCalledOnce();
     expect(clock.queued.size).toBe(0);
   });
+
+  it('cleans up subscription when initial sync throws and handles detached-document nodes and null transitions', () => {
+    const off = vi.fn();
+    const el = document.createElement('span');
+    document.body.append(el);
+    expect(() =>
+      createWebControlLabelHost(
+        () => el,
+        () => off
+      ).attach({
+        kind: 'label',
+        activation: true,
+        onActivate() {},
+        onViewChange() {
+          throw new Error('initial-sync-boom');
+        },
+      })
+    ).toThrow('initial-sync-boom');
+    expect(off).toHaveBeenCalledOnce();
+
+    // Verify target -> null resets cleanListeners so removeEventListener isn't called twice,
+    // and that pointerdown works even if document.defaultView is null.
+    let current: HTMLElement | null = document.createElement('span');
+    const nestedBtn = document.createElement('button');
+    current.append(nestedBtn);
+    document.body.append(current);
+    const removeSpy = vi.spyOn(current, 'removeEventListener');
+    let notify: (() => void) | null = null;
+    const onActivate = vi.fn();
+    const lease = createWebControlLabelHost(
+      () => current,
+      (cb) => {
+        notify = cb;
+        return () => {};
+      }
+    ).attach({
+      kind: 'label',
+      activation: true,
+      onActivate,
+      onViewChange() {},
+    });
+    const oldView = Object.getOwnPropertyDescriptor(document, 'defaultView');
+    Object.defineProperty(document, 'defaultView', { configurable: true, get: () => null });
+    try {
+      expect(() =>
+        nestedBtn.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }))
+      ).not.toThrow();
+    } finally {
+      if (oldView) Object.defineProperty(document, 'defaultView', oldView);
+      else Reflect.deleteProperty(document, 'defaultView');
+    }
+    current = null;
+    notify!();
+    const removedCount = removeSpy.mock.calls.length;
+    expect(removedCount).toBeGreaterThan(0);
+    lease.dispose();
+    expect(removeSpy.mock.calls.length).toBe(removedCount);
+    removeSpy.mockRestore();
+  });
 });
