@@ -1,5 +1,6 @@
 import ts from 'typescript';
-import { isLayerBinding, type PresentationKind } from '../presentation-ir.ts';
+import type { MaterialCandidateIR } from '../component-ir.ts';
+import { isLayerBinding, type MaterialSlotIR, type PresentationKind } from '../presentation-ir.ts';
 import {
   arrow,
   atSource,
@@ -16,7 +17,51 @@ import {
 } from './ast.ts';
 import { invoke, type Environment } from './behavior.ts';
 import type { TsProgram } from './program.ts';
-import { localTrait, type TraitAccess } from './traits.ts';
+import { hasInputs } from './surface.ts';
+import { localTrait, styleTokens, type TraitAccess } from './traits.ts';
+
+function materialSlotLiteral(slot: MaterialSlotIR): ts.ObjectLiteralExpression {
+  const sourceProps = [property('kind', str(slot.source.kind))];
+  if (slot.source.kind === 'owned-scene') sourceProps.push(property('slot', str(slot.source.slot)));
+  return object([
+    property('version', f.createNumericLiteral(2)),
+    property(
+      'shape',
+      object([property('kind', str('rounded-rect')), property('geometry', str('style'))])
+    ),
+    property('source', object(sourceProps)),
+    property(
+      'fallback',
+      object([property('fill', str('style')), property('foreground', str('style'))])
+    ),
+    ...(slot.paintReservation ? [property('paintReservation', str(slot.paintReservation))] : []),
+  ]);
+}
+
+function materialCandidateLiteral(candidate: MaterialCandidateIR): ts.ObjectLiteralExpression {
+  const props = [property('intent', str(candidate.intent))];
+  if (candidate.intent === 'liquid-glass') {
+    if (candidate.variant) props.push(property('variant', str(candidate.variant)));
+    if (candidate.tint) props.push(property('tint', str(candidate.tint)));
+    if (candidate.deformation) {
+      props.push(
+        property(
+          'deformation',
+          object([
+            property('kind', str(candidate.deformation.kind)),
+            property('phase', str(candidate.deformation.phase)),
+            ...(candidate.deformation.contact
+              ? [property('contact', str(candidate.deformation.contact))]
+              : []),
+          ])
+        )
+      );
+    }
+  } else if (candidate.tone) {
+    props.push(property('tone', str(candidate.tone)));
+  }
+  return object(props);
+}
 
 export const binding = (p: TsProgram, kind: PresentationKind) =>
   p.ir.presentation?.find((b) => b.kind === kind);
@@ -26,7 +71,17 @@ export function viewValues(p: TsProgram, env: Environment) {
   const ordered = g
     ? ['revision', 'request'].flatMap((n) => g.inputs.filter((i) => i.name === n))
     : p.ir.presentation!.flatMap((b) => b.inputs);
-  return ordered.map((i) => invoke(p.functions.get(i.fn)!, [], env));
+  const values = ordered.map((i) => invoke(p.functions.get(i.fn)!, [], env));
+  if (!g && binding(p, 'material')) {
+    for (const rule of p.ir.materialRules ?? []) {
+      values.push(invoke(p.functions.get(rule.when)!, [], env));
+    }
+    const tokens = styleTokens(p, p.ir.view, env);
+    if (tokens) values.push(call(member(tokens, 'join'), str(' ')));
+    const hostInputs = p.hostInputs(id('$inputs'));
+    values.push(member(hostInputs, 'preferenceSource'), member(hostInputs, 'materialProvider'));
+  }
+  return values;
 }
 export function publishView(
   p: TsProgram,
@@ -60,7 +115,7 @@ export function attachPresentation(
 ) {
   if (!p.ir.presentation) return [];
   const geometry = access('geometry');
-  const snapshot = p.ir.props.length || p.contexts.size ? [constDecl('$inputs', inputs)] : [];
+  const snapshot = hasInputs(p) || p.contexts.size ? [constDecl('$inputs', inputs)] : [];
   const read = (value: ts.Expression) =>
     arrow([], block([...snapshot, f.createReturnStatement(value)]));
   const report = (kind: PresentationKind) => {
@@ -198,6 +253,50 @@ export function attachPresentation(
           report('presence')
         );
         break;
+      case 'material': {
+        const candidates = id('$candidates');
+        const items = (p.ir.materialRules ?? []).map((rule) =>
+          f.createIfStatement(
+            invoke(p.functions.get(rule.when)!, [], env),
+            statement(call(member(candidates, 'push'), materialCandidateLiteral(rule.candidate)))
+          )
+        );
+        const readCandidates = arrow(
+          [],
+          block([
+            ...snapshot,
+            f.createVariableStatement(
+              undefined,
+              f.createVariableDeclarationList(
+                [
+                  f.createVariableDeclaration(
+                    candidates.text,
+                    undefined,
+                    f.createArrayTypeNode(p.useType('MaterialCandidate')),
+                    f.createArrayLiteralExpression()
+                  ),
+                ],
+                ts.NodeFlags.Const
+              )
+            ),
+            ...items,
+            f.createReturnStatement(candidates),
+          ])
+        );
+        const hostInputs = p.hostInputs(id('$inputs'));
+        operation = call(
+          member(access('material'), 'attach'),
+          geometry,
+          root,
+          signal,
+          materialSlotLiteral(op.material!),
+          readCandidates,
+          report('material'),
+          member(hostInputs, 'preferenceSource'),
+          member(hostInputs, 'materialProvider')
+        );
+        break;
+      }
     }
     if (operation) steps.push(atSource(statement(operation), op.source));
   }

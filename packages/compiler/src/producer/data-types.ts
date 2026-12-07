@@ -77,6 +77,7 @@ export function createSourceData(
       'ScrollSample',
       'WindowSample',
       'PresenceSample',
+      'MaterialSample',
       'PointerFacts',
       'KeyFacts',
       'TextEditFacts',
@@ -95,6 +96,12 @@ export function createSourceData(
     'GeometrySample',
     'AxisSample',
     'PresenceSample',
+    'PreferenceValues',
+    'MaterialDecision',
+    'MaterialIntent',
+    'MaterialBackend',
+    'MaterialMotion',
+    'MaterialSample',
   ]) {
     const symbol = authoring.get(name);
     if (!symbol) continue;

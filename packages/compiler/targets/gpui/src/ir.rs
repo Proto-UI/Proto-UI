@@ -407,15 +407,60 @@ pub struct AccessibleTrait {
 pub struct TriggerTrait { pub source: Source }
 #[derive(Deserialize)] #[serde(remote = "Self", deny_unknown_fields, tag = "kind", rename_all = "lowercase")]
 pub enum ControlLabelTrait { Label { source: Source, naming: bool, activation: bool }, Target { source: Source, activate: String } }
+#[derive(Deserialize)] #[serde(remote = "Self", deny_unknown_fields)]
+pub struct PreferenceBinding { pub key: String, pub binding: String, pub source: Source }
+#[derive(Deserialize)] #[serde(remote = "Self", deny_unknown_fields)]
+pub struct PreferenceTrait { pub source: Source, pub items: Vec<PreferenceBinding>, pub publish: String }
 #[derive(Deserialize)] #[serde(remote = "Self", deny_unknown_fields, rename_all = "camelCase")]
 pub struct PortableTraits {
     #[serde(default, deserialize_with = "present")] pub focus: Option<FocusTrait>,
     #[serde(default, deserialize_with = "present")] pub accessible: Option<AccessibleTrait>,
     #[serde(default, deserialize_with = "present")] pub trigger: Option<TriggerTrait>,
     #[serde(default, deserialize_with = "present")] pub control_label: Option<ControlLabelTrait>,
+    #[serde(default, deserialize_with = "present")] pub preferences: Option<PreferenceTrait>,
 }
 #[derive(Deserialize)] #[serde(remote = "Self", deny_unknown_fields)]
 pub struct StyleRule { pub source: Source, pub when: String, pub style: String }
+#[derive(Deserialize)]
+#[serde(remote = "Self", deny_unknown_fields, tag = "kind")]
+pub enum MaterialSource {
+    #[serde(rename = "owned-scene")] OwnedScene { slot: String },
+    #[serde(rename = "in-app-backdrop")] InAppBackdrop {},
+    #[serde(rename = "behind-window")] BehindWindow {},
+}
+#[derive(Deserialize)] #[serde(remote = "Self", deny_unknown_fields)]
+pub struct MaterialShape { pub kind: String, pub geometry: String }
+#[derive(Deserialize)] #[serde(remote = "Self", deny_unknown_fields)]
+pub struct MaterialFallback { pub fill: String, pub foreground: String }
+#[derive(Deserialize)] #[serde(remote = "Self", deny_unknown_fields, rename_all = "camelCase")]
+pub struct MaterialSlot {
+    pub version: u32,
+    pub shape: MaterialShape,
+    pub source: MaterialSource,
+    pub fallback: MaterialFallback,
+    #[serde(default, deserialize_with = "present")] pub paint_reservation: Option<String>,
+}
+#[derive(Deserialize)] #[serde(remote = "Self", deny_unknown_fields)]
+pub struct MaterialDeformation {
+    pub kind: String,
+    pub phase: String,
+    #[serde(default, deserialize_with = "present")] pub contact: Option<String>,
+}
+#[derive(Deserialize)] #[serde(remote = "Self", deny_unknown_fields, tag = "intent")]
+pub enum MaterialCandidate {
+    #[serde(rename = "liquid-glass")]
+    LiquidGlass {
+        #[serde(default, deserialize_with = "present")] variant: Option<String>,
+        #[serde(default, deserialize_with = "present")] tint: Option<String>,
+        #[serde(default, deserialize_with = "present")] deformation: Option<MaterialDeformation>,
+    },
+    #[serde(rename = "adaptive-blur")]
+    AdaptiveBlur {
+        #[serde(default, deserialize_with = "present")] tone: Option<String>,
+    },
+}
+#[derive(Deserialize)] #[serde(remote = "Self", deny_unknown_fields)]
+pub struct MaterialRule { pub source: Source, pub when: String, pub candidate: MaterialCandidate }
 #[derive(Deserialize)]
 #[serde(remote = "Self", deny_unknown_fields)]
 pub struct InputResponse { pub kind: String, pub when: String }
@@ -428,7 +473,7 @@ pub struct EventConnection {
     #[serde(default, deserialize_with = "present")] pub payload: Option<Type>,
     #[serde(default, deserialize_with = "present")] pub response: Option<InputResponse>,
 }
-object_only!(PortableTraits, FocusTrait, AccessibleTrait, TriggerTrait, ControlLabelTrait, StyleRule, EventConnection, InputResponse);
+object_only!(PortableTraits, FocusTrait, AccessibleTrait, TriggerTrait, ControlLabelTrait, PreferenceBinding, PreferenceTrait, StyleRule, MaterialSource, MaterialShape, MaterialFallback, MaterialSlot, MaterialDeformation, MaterialCandidate, MaterialRule, EventConnection, InputResponse);
 
 #[derive(Deserialize)]
 #[serde(remote = "Self", deny_unknown_fields)]
@@ -555,6 +600,7 @@ pub struct Presentation {
     pub kind: String, pub inputs: Vec<ChildProp>, pub source: Source,
     #[serde(default, deserialize_with = "present")] pub mode: Option<String>,
     #[serde(default, deserialize_with = "present")] pub callback: Option<String>,
+    #[serde(default, deserialize_with = "present")] pub material: Option<MaterialSlot>,
 }
 object_only!(NativeControl, Presentation, Regions);
 object_only!(Family, Role, PartAction, Anatomy, Claim, Subscription, PartEdge);
@@ -579,6 +625,7 @@ macro_rules! component_record {
             #[serde(default, deserialize_with = "present")] pub presentation: Option<Vec<Presentation>>,
             #[serde(default, rename = "nativeControl", deserialize_with = "present")] pub native_control: Option<NativeControl>,
             #[serde(default, deserialize_with = "present")] pub rules: Option<Vec<StyleRule>>,
+            #[serde(default, rename = "materialRules", deserialize_with = "present")] pub material_rules: Option<Vec<MaterialRule>>,
             pub behaviors: Vec<Behavior>, pub projections: Vec<Named>, pub actions: Vec<Named>,
             pub consumes: Vec<Consume>, pub provides: Vec<Provide>, pub view: View,
             pub tasks: Vec<TaskDef>, pub created: Vec<String>,
@@ -593,9 +640,9 @@ component_record!(RootFields { #[serde(default)] pub families: Vec<Family>, pub 
 pub struct Unit { pub families: Vec<Family>, pub version: u32, pub types: Vec<Data>, pub keys: Vec<Key>, pub externs: Vec<Extern>, pub bodies: Vec<Component> }
 impl<'de> Deserialize<'de> for Unit {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let RootFields { families, version, types, keys, externs, components, id, name, prototype_name, source, props, fields, signals, controlled, behaviors, projections, actions, consumes, provides, tasks, created, unmounted, observers, connections, traits, anatomy, native_control, presentation, rules, view } = <RootFields as Deserialize>::deserialize(d)?;
+        let RootFields { families, version, types, keys, externs, components, id, name, prototype_name, source, props, fields, signals, controlled, behaviors, projections, actions, consumes, provides, tasks, created, unmounted, observers, connections, traits, anatomy, native_control, presentation, rules, material_rules, view } = <RootFields as Deserialize>::deserialize(d)?;
         let mut bodies = Vec::with_capacity(components.len() + 1);
-        bodies.push(Component { id, name, prototype_name, source, props, fields, signals, controlled, behaviors, projections, actions, consumes, provides, tasks, created, unmounted, observers, connections, traits, anatomy, native_control, presentation, rules, view });
+        bodies.push(Component { id, name, prototype_name, source, props, fields, signals, controlled, behaviors, projections, actions, consumes, provides, tasks, created, unmounted, observers, connections, traits, anatomy, native_control, presentation, rules, material_rules, view });
         bodies.extend(components);
         Ok(Self { families, version, types, keys, externs, bodies })
     }
@@ -613,9 +660,43 @@ mod tests {
         assert!(from_value::<StyleRule>(rule).is_ok());
         assert!(from_value::<StyleRule>(json!([site, "focused", "ring"])).is_err());
         assert!(from_value::<PortableTraits>(json!({"trigger": {"source": site}})).is_ok());
-        for invalid in [json!({"trigger": null}), json!({"unknown": {}}), json!({"accessible": {"source": site, "extra": true}}), json!({"controlLabel": {"source": site, "kind": "target"}})] {
+        assert!(from_value::<PortableTraits>(json!({
+            "preferences": {
+                "source": site,
+                "publish": "publishPrefs",
+                "items": [{"key": "preference.reducedMotion", "binding": "motion", "source": site}]
+            }
+        })).is_ok());
+        assert!(from_value::<super::MaterialSlot>(json!({
+            "version": 2,
+            "shape": {"kind": "rounded-rect", "geometry": "style"},
+            "source": {"kind": "in-app-backdrop"},
+            "fallback": {"fill": "style", "foreground": "style"}
+        })).is_ok());
+        assert!(from_value::<super::MaterialRule>(json!({
+            "source": site,
+            "when": "active",
+            "candidate": {"intent": "liquid-glass", "variant": "regular"}
+        })).is_ok());
+        for invalid in [
+            json!({"trigger": null}),
+            json!({"unknown": {}}),
+            json!({"accessible": {"source": site, "extra": true}}),
+            json!({"controlLabel": {"source": site, "kind": "target"}}),
+            json!({"preferences": {"source": site, "publish": "p", "items": [], "extra": true}}),
+        ] {
             assert!(from_value::<PortableTraits>(invalid).is_err());
         }
+        assert!(from_value::<super::MaterialSlot>(json!({
+            "version": 2,
+            "shape": {"kind": "rounded-rect", "geometry": "style"},
+            "source": {"kind": "in-app-backdrop", "slot": "unexpected"},
+            "fallback": {"fill": "style", "foreground": "style"}
+        })).is_err());
+        assert!(from_value::<super::MaterialCandidate>(json!({
+            "intent": "liquid-glass",
+            "tone": "dark"
+        })).is_err());
     }
 
     #[test]

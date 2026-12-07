@@ -1,0 +1,47 @@
+import { createRoot } from 'react-dom/client';
+import { flushSync } from 'react-dom';
+import { GlassButton, BlurPanel, SceneSurface } from './MaterialHarness';
+import {
+  app,
+  blurSamples,
+  glassSamples,
+  initial,
+  install,
+  motionEvents,
+  sceneSamples,
+  type Inputs,
+} from './material';
+
+const root = createRoot(app);
+
+function render(p: Inputs) {
+  flushSync(() =>
+    root.render(
+      <div>
+        <GlassButton
+          key={p.buttonKey}
+          material={p.material}
+          variant={p.variant}
+          preferenceSource={p.preferenceSource}
+          materialProvider={p.glassProvider}
+          onSample={(s) => glassSamples.push(s)}
+          onMotion={(m) => motionEvents.push(m)}
+        />
+        <BlurPanel
+          mode={p.blurMode}
+          preferenceSource={p.preferenceSource}
+          materialProvider={p.blurProvider}
+          onSample={(s) => blurSamples.push(s)}
+        />
+        <SceneSurface
+          preferenceSource={p.preferenceSource}
+          materialProvider={p.sceneProvider}
+          onSample={(s) => sceneSamples.push(s)}
+        />
+      </div>
+    )
+  );
+}
+
+render(initial);
+install(render, () => root.unmount());

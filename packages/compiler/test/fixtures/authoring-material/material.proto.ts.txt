@@ -1,0 +1,175 @@
+import {
+  defineAsHook,
+  definePrototype,
+  tw,
+  type MaterialSample,
+  type PreferenceHandle,
+} from '@proto.ui/core/authoring';
+
+const asMotionAware = defineAsHook({
+  name: 'as-motion-aware',
+  setup(def) {
+    const motion = def.meta.preference('preference.reducedMotion');
+    const motionChanged = def.expose.event<string>('motion');
+    def.expose.state('reducedMotion', motion);
+    def.observe(
+      motion,
+      def.action('emitMotion', (run) => {
+        run.emit(motionChanged, run.get(motion));
+      })
+    );
+    def.rule({ when: (r) => r.get(motion) === 'reduce', style: tw('reduced-motion') });
+    return { motion };
+  },
+});
+
+export const GlassButton = definePrototype({
+  name: 'material-glass-button',
+  setup(def) {
+    const { motion } = asMotionAware();
+    // Requesting the same preference key again resolves to the same fact handle.
+    const sameMotion: PreferenceHandle<'preference.reducedMotion'> = def.meta.preference(
+      'preference.reducedMotion'
+    );
+    def.meta.preference('preference.reducedTransparency');
+    def.meta.preference('preference.contrast');
+    def.meta.preference('preference.forcedColors');
+    const props = def.props.define({
+      material: { type: 'enum', options: ['auto', 'opaque'], default: 'auto' },
+      variant: {
+        type: 'enum',
+        options: ['regular', 'prominent', 'conflict', 'clear'],
+        default: 'regular',
+      },
+    });
+    const pressed = def.state.define<boolean>('pressed', { initialize: () => false });
+    const decision = def.state.define<string>('decision', { initialize: () => 'removed' });
+    def.expose.state('pressed', pressed);
+    def.expose.state('decision', decision);
+    const sample = def.expose.event<MaterialSample>('sample');
+    def.event.on(
+      'press.start',
+      def.action('pressStart', (run) => {
+        run.set(pressed, true);
+      })
+    );
+    const pressEnd = def.action('pressEnd', (run) => {
+      run.set(pressed, false);
+    });
+    def.event.on('press.end', pressEnd);
+    def.event.on('press.cancel', pressEnd);
+
+    def.view.material({
+      source: { kind: 'in-app-backdrop' },
+      onSample: def.action('recordSample', (run, value) => {
+        run.set(decision, value.decision);
+        run.emit(sample, value);
+      }),
+    });
+
+    def.rule({
+      when: (r) => r.get(props.variant) === 'regular' || r.get(props.variant) === 'conflict',
+      style: tw('surface-regular'),
+    });
+    def.rule({ when: (r) => r.get(props.variant) === 'prominent', style: tw('surface-prominent') });
+    def.rule({ when: (r) => r.get(props.variant) === 'clear', style: tw('surface-clear') });
+    def.rule({
+      when: (r) => r.get(pressed) && r.get(sameMotion) === 'no-preference',
+      style: tw('is-pressed'),
+    });
+
+    def.rule({
+      when: (r) =>
+        r.get(props.material) === 'auto' && r.get(props.variant) === 'regular' && !r.get(pressed),
+      material: {
+        intent: 'liquid-glass',
+        variant: 'regular',
+        deformation: { kind: 'press', phase: 'rest', contact: 'pointer' },
+      },
+    });
+    def.rule({
+      when: (r) =>
+        r.get(props.material) === 'auto' && r.get(props.variant) === 'regular' && r.get(pressed),
+      material: {
+        intent: 'liquid-glass',
+        variant: 'regular',
+        deformation: { kind: 'press', phase: 'pressed', contact: 'pointer' },
+      },
+    });
+    def.rule({
+      when: (r) => r.get(props.material) === 'auto' && r.get(props.variant) === 'prominent',
+      material: { intent: 'liquid-glass', variant: 'regular', tint: 'style-fill' },
+    });
+    def.rule({
+      when: (r) => r.get(props.material) === 'auto' && r.get(props.variant) === 'clear',
+      material: { intent: 'liquid-glass', variant: 'clear' },
+    });
+    def.rule({
+      when: (r) => r.get(props.material) === 'auto' && r.get(props.variant) === 'conflict',
+      material: { intent: 'liquid-glass', variant: 'regular' },
+    });
+    def.rule({
+      when: (r) => r.get(props.material) === 'auto' && r.get(props.variant) === 'conflict',
+      material: { intent: 'liquid-glass', variant: 'clear' },
+    });
+
+    return (view) =>
+      view.el('button', { style: tw('glass-root') }, [
+        view.get(motion) === 'reduce' ? 'Glass(Reduced)' : 'Glass',
+      ]);
+  },
+});
+
+export const BlurPanel = definePrototype({
+  name: 'material-blur-panel',
+  setup(def) {
+    const props = def.props.define({
+      mode: { type: 'enum', options: ['auto', 'opaque'], default: 'auto' },
+    });
+    const sample = def.expose.event<MaterialSample>('sample');
+    def.view.material({
+      source: { kind: 'in-app-backdrop' },
+      onSample: def.action('recordBlur', (run, value) => {
+        run.emit(sample, value);
+      }),
+    });
+    def.rule({
+      when: (r) => r.get(props.mode) === 'auto',
+      material: { intent: 'adaptive-blur', tone: 'light' },
+    });
+    return (view) => view.el('div', { style: tw('blur-panel') }, ['Blur']);
+  },
+});
+
+export const SceneSurface = definePrototype({
+  name: 'material-scene-surface',
+  setup(def) {
+    const sample = def.expose.event<MaterialSample>('sample');
+    def.view.material({
+      source: { kind: 'owned-scene', slot: 'hero-bg' },
+      paintReservation: 'required',
+      onSample: def.action('recordScene', (run, value) => {
+        run.emit(sample, value);
+      }),
+    });
+    def.rule({
+      when: () => true,
+      material: { intent: 'liquid-glass', variant: 'regular' },
+    });
+    return (view) => view.el('section', { style: tw('surface-regular') }, ['Scene']);
+  },
+});
+
+export const MaterialHarness = definePrototype({
+  name: 'material-harness',
+  setup() {
+    return (view) =>
+      view.el('div', {}, [
+        view.child(GlassButton, { key: 'glass', props: {} }),
+        view.child(BlurPanel, { key: 'blur', props: {} }),
+        view.child(SceneSurface, { key: 'scene', props: {} }),
+      ]);
+  },
+});
+
+export default MaterialHarness;

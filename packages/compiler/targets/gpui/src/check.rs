@@ -1,5 +1,6 @@
 use crate::ir::*;
 mod anatomy;
+mod material;
 mod native_controls;
 mod presentation;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
@@ -525,6 +526,50 @@ impl<'a> Checked<'a> {
                 source(at)?;
                 missing.get_or_insert(("asControlLabel", at, "control label association"));
             }
+            if let Some(prefs) = &traits.preferences {
+                let at = &prefs.source;
+                source(at)?;
+                if prefs.items.is_empty() { return Err(error(at, "preference items required")); }
+                let publish = self.endpoint(&prefs.publish, Phase::Action, Some(Type::Unit), false, at)?;
+                let action = &ir.behaviors[publish];
+                if action.params.len() != prefs.items.len() || action.params.iter().any(|p| p.ty != Type::Text) {
+                    return Err(error(at, "preference publication takes one text per item"));
+                }
+                if action.blocks.len() != 1 || action.blocks[0].instructions.len() != prefs.items.len() || !matches!(action.blocks[0].end, End::Return { value: None, .. }) {
+                    return Err(error(at, "preference publication must store all observed facts together"));
+                }
+                let mut seen_keys = HashSet::new();
+                let mut facts = HashSet::new();
+                for (n, item) in prefs.items.iter().enumerate() {
+                    source(&item.source)?;
+                    if !matches!(item.key.as_str(), "preference.reducedMotion" | "preference.reducedTransparency" | "preference.contrast" | "preference.forcedColors") {
+                        return Err(error(&item.source, "unknown preference key"));
+                    }
+                    if !seen_keys.insert(item.key.as_str()) { return Err(error(&item.source, "duplicate preference key")); }
+                    if !facts.insert(item.binding.as_str()) { return Err(error(&item.source, "preference facts require distinct states")); }
+                    let Place::Field(i) = lookup(&self.places, &item.binding, &item.source, "preference state")? else { return Err(error(&item.source, "preference facts require instance state")); };
+                    let field = &ir.fields[i];
+                    if field.kind != FieldKind::State { return Err(error(&item.source, "preference facts require owned state")); }
+                    expect(field.binding.ty, Type::Text, &item.source, "preference state")?;
+                    if ir.controlled.iter().flatten().any(|pair| pair.local.as_deref() == Some(item.binding.as_str())) {
+                        return Err(error(&item.source, "a preference fact cannot also be controlled"));
+                    }
+                    if !matches!(&action.blocks[0].instructions[n], Instruction::Write { target, value: Value::Local { id: param }, .. } if target == &item.binding && param == &action.params[n].id) {
+                        return Err(error(at, "preference publication must store all observed facts together"));
+                    }
+                }
+                if ir.actions.iter().any(|entry| entry.function == prefs.publish) { return Err(error(at, "preference publication is private")); }
+                for other in ir.behaviors.iter().filter(|other| other.binding.id != prefs.publish) {
+                    for op in other.blocks.iter().flat_map(|block| &block.instructions) {
+                        match op {
+                            Instruction::Write { target, source, .. } if facts.contains(target.as_str()) => return Err(error(source, "only host observation may write preference facts")),
+                            Instruction::Invoke { function, source, .. } if function == &prefs.publish => return Err(error(source, "preference publication is private")),
+                            _ => (),
+                        }
+                    }
+                }
+                missing.get_or_insert((prefs.publish.as_str(), at, "host preference observation"));
+            }
             if missing.is_none() { return Err(error(&ir.source, "omit empty traits")); }
         }
         if let Some(rules) = &ir.rules {
@@ -534,6 +579,18 @@ impl<'a> Checked<'a> {
                 self.endpoint(&rule.when, Phase::Pure, Some(Type::Bool), true, &rule.source)?;
                 self.endpoint(&rule.style, Phase::Pure, Some(Type::Tokens), true, &rule.source)?;
                 missing.get_or_insert((&rule.when, &rule.source, "ordered style rules"));
+            }
+        }
+        if let Some(rules) = &ir.material_rules {
+            if rules.is_empty() { return Err(error(&ir.source, "omit empty material rules")); }
+            if !ir.presentation.as_ref().is_some_and(|ops| ops.iter().any(|op| op.kind == "material")) {
+                return Err(error(&rules[0].source, "material rules require a material declaration"));
+            }
+            for rule in rules {
+                source(&rule.source)?;
+                self.endpoint(&rule.when, Phase::Pure, Some(Type::Bool), true, &rule.source)?;
+                material::validate_candidate(&rule.candidate, &rule.source)?;
+                missing.get_or_insert((&rule.when, &rule.source, "material feedback rules"));
             }
         }
         Ok(missing)

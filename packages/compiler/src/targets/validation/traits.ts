@@ -1,7 +1,68 @@
 import type { Behavior, ComponentBody, SourceSpan, ValueType } from '../component-ir.ts';
 import { reject, requireType } from './diagnostic.ts';
-import { location, name, resolve, shape, variant } from './structure.ts';
+import { checkMaterialRules } from './material.ts';
+import { list, location, name, resolve, shape, variant } from './structure.ts';
 import type { ReadableField } from './value.ts';
+
+const PREFERENCE_KEYS = [
+  'preference.reducedMotion',
+  'preference.reducedTransparency',
+  'preference.contrast',
+  'preference.forcedColors',
+] as const;
+
+export function checkPreferencePublication(
+  body: ComponentBody,
+  functions: ReadonlyMap<string, Behavior>
+): void {
+  const prefs = body.traits?.preferences;
+  if (!prefs) return;
+  const facts = prefs.items.map((item) => item.binding);
+  const publish = functions.get(prefs.publish)!;
+  const [block] = publish.blocks;
+  if (
+    publish.blocks.length !== 1 ||
+    block!.end.kind !== 'return' ||
+    block!.instructions.length !== facts.length ||
+    facts.some((fact, i) => {
+      const op = block!.instructions[i]!;
+      return (
+        op.kind !== 'write' ||
+        op.target !== fact ||
+        op.value.kind !== 'local' ||
+        op.value.id !== publish.params[i]!.id
+      );
+    })
+  ) {
+    reject(
+      'illegal-effect',
+      prefs.source,
+      'Preference publication must store all demanded preference facts together.',
+      [body.id, prefs.publish]
+    );
+  }
+  for (const fn of functions.values()) {
+    if (fn === publish) continue;
+    for (const block of fn.blocks)
+      for (const op of block.instructions) {
+        if (
+          (op.kind === 'write' && facts.includes(op.target)) ||
+          (op.kind === 'invoke' && op.fn === prefs.publish)
+        )
+          reject(
+            'illegal-effect',
+            op.source,
+            'Only host observation may publish preference facts.',
+            [body.id, fn.binding.id, prefs.publish]
+          );
+      }
+  }
+  if (body.actions.some((a) => a.fn === prefs.publish))
+    reject('illegal-effect', prefs.source, 'Preference observation is a private host entry.', [
+      body.id,
+      prefs.publish,
+    ]);
+}
 
 /** 先由普通 CFG 接收器验证所有指令和终结符，再检查限制写入来源的协议。 */
 export function checkFocusPublication(
@@ -82,7 +143,7 @@ export function checkTraits(
       'portable traits',
       body.source,
       [],
-      ['focus', 'accessible', 'trigger', 'controlLabel']
+      ['focus', 'accessible', 'trigger', 'controlLabel', 'preferences']
     );
     if (!Object.keys(traits!).length)
       reject('ir-shape', body.source, 'Omit an empty trait declaration.', [body.id]);
@@ -149,10 +210,51 @@ export function checkTraits(
     else if (typeof label.naming !== 'boolean' || typeof label.activation !== 'boolean')
       reject('ir-shape', at, 'Label effects must be booleans.', [body.id]);
   }
+  if (traits && Object.hasOwn(traits, 'preferences')) {
+    const prefs = traits.preferences!;
+    const at = location(prefs, 'preference trait', body.source);
+    shape(prefs, 'preference trait', at, ['source', 'items', 'publish']);
+    list(prefs.items, 'preference items', at);
+    if (!prefs.items.length)
+      reject('ir-shape', at, 'Preference trait requires at least one item.', [body.id]);
+    const keys = new Set<string>();
+    const bindings = new Set<string>();
+    for (const item of prefs.items) {
+      const site = location(item, 'preference item', at);
+      shape(item, 'preference item', site, ['key', 'binding', 'source']);
+      if (
+        typeof item.key !== 'string' ||
+        !(PREFERENCE_KEYS as readonly string[]).includes(item.key)
+      )
+        reject('ir-shape', site, 'Unknown preference key.', [body.id]);
+      if (keys.has(item.key))
+        reject('duplicate-binding', site, 'Duplicate preference key.', [body.id, item.key]);
+      keys.add(item.key);
+      if (bindings.has(item.binding))
+        reject('duplicate-binding', site, 'Preference facts need distinct locations.', [body.id]);
+      bindings.add(item.binding);
+      const field = resolve(values, item.binding, 'Preference fact', site, body.id);
+      if (field.kind !== 'state')
+        reject('ir-shape', site, 'A preference fact requires owned state.', [item.binding]);
+      requireType(field.binding.type, 'text', 'Preference fact', site, [item.binding]);
+      if (body.controlled?.some((p) => p.local === item.binding))
+        reject('illegal-effect', site, 'A preference fact has a single host owner.', [
+          item.binding,
+        ]);
+    }
+    endpoint(
+      prefs.publish,
+      'action',
+      'unit',
+      at,
+      prefs.items.map(() => 'text')
+    );
+  }
   for (const rule of body.rules ?? []) {
     const at = location(rule, 'style rule', body.source);
     shape(rule, 'style rule', at, ['source', 'when', 'style']);
     endpoint(rule.when, 'pure', 'bool', at);
     endpoint(rule.style, 'pure', 'tokens', at);
   }
+  checkMaterialRules(body, functions);
 }

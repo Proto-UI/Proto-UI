@@ -1,0 +1,56 @@
+import { GlassButton, BlurPanel, SceneSurface } from './MaterialHarness';
+import {
+  app,
+  blurSamples,
+  glassSamples,
+  initial,
+  install,
+  motionEvents,
+  sceneSamples,
+  type Inputs,
+} from './material';
+
+customElements.define('trace-glass', GlassButton);
+customElements.define('trace-blur', BlurPanel);
+customElements.define('trace-scene', SceneSurface);
+
+function makeGlass(p: Inputs) {
+  const el = new GlassButton();
+  el.addEventListener('sample', (e) => glassSamples.push((e as CustomEvent).detail));
+  el.addEventListener('motion', (e) => motionEvents.push((e as CustomEvent).detail));
+  el.material = p.material;
+  el.variant = p.variant;
+  el.preferenceSource = p.preferenceSource;
+  el.materialProvider = p.glassProvider;
+  return el;
+}
+
+let buttonKey = initial.buttonKey;
+let glass = makeGlass(initial);
+const blur = new BlurPanel();
+blur.addEventListener('sample', (e) => blurSamples.push((e as CustomEvent).detail));
+const scene = new SceneSurface();
+scene.addEventListener('sample', (e) => sceneSamples.push((e as CustomEvent).detail));
+
+app.append(glass, blur, scene);
+
+function render(p: Inputs) {
+  if (p.buttonKey !== buttonKey) {
+    buttonKey = p.buttonKey;
+    const next = makeGlass(p);
+    glass.replaceWith(next);
+    glass = next;
+  }
+  glass.material = p.material;
+  glass.variant = p.variant;
+  glass.preferenceSource = p.preferenceSource;
+  glass.materialProvider = p.glassProvider;
+  blur.mode = p.blurMode;
+  blur.preferenceSource = p.preferenceSource;
+  blur.materialProvider = p.blurProvider;
+  scene.preferenceSource = p.preferenceSource;
+  scene.materialProvider = p.sceneProvider;
+}
+
+render(initial);
+install(render, () => app.replaceChildren());

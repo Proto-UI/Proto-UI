@@ -182,6 +182,9 @@ export class TsProgram {
       propNames.set('renderItem', null);
     if (ir.traits?.controlLabel) propNames.set(propName('instanceAssociations'), null);
     if (ir.traits?.trigger) propNames.set(propName('puiTriggerParent'), null);
+    const hasMaterial = ir.presentation?.some((op) => op.kind === 'material');
+    if (ir.traits?.preferences || hasMaterial) propNames.set(propName('preferenceSource'), null);
+    if (hasMaterial) propNames.set(propName('materialProvider'), null);
     const claimProp = (name: string, binding: Binding) => {
       const key = propName(name);
       if (propNames.has(key)) {

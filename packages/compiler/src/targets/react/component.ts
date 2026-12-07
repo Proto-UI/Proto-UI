@@ -654,6 +654,31 @@ export function reactTraitState(program: TsProgram): ts.Statement[] {
       )
     );
   }
+  if (program.ir.traits?.preferences) {
+    const input = member(id('$props'), 'preferenceSource');
+    statements.push(
+      f.createExpressionStatement(
+        call(
+          program.use('useLayoutEffect'),
+          arrow([], call(member(localTrait('preferences'), 'update'), input)),
+          f.createArrayLiteralExpression([input])
+        )
+      )
+    );
+  }
+  if (binding(program, 'material')) {
+    const pref = member(id('$props'), 'preferenceSource');
+    const provider = member(id('$props'), 'materialProvider');
+    statements.push(
+      f.createExpressionStatement(
+        call(
+          program.use('useLayoutEffect'),
+          arrow([], call(member(localTrait('material'), 'update'), pref, provider)),
+          f.createArrayLiteralExpression([pref, provider])
+        )
+      )
+    );
+  }
   return statements;
 }
 
@@ -768,7 +793,7 @@ export function component(program: TsProgram): ts.Statement[] {
         )
       );
     }
-    if (ir.unmounted?.length || ir.traits?.focus || ir.presentation)
+    if (ir.unmounted?.length || ir.traits?.focus || ir.traits?.preferences || ir.presentation)
       statements.push(endViewBeforeRelease(program));
     if (program.hasOwner)
       statements.push(
