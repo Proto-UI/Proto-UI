@@ -18,6 +18,10 @@ function isPromiseLike<T>(value: T | PromiseLike<T>): value is PromiseLike<T> {
   );
 }
 
+function ignoreRejection(value: unknown): void {
+  if (isPromiseLike(value)) void Promise.resolve(value).catch(() => {});
+}
+
 export class PresenceModuleImpl extends ModuleBase {
   private phase: PresencePhase = 'absent';
   /** Guard: only block mount/unmount when a handle was created.
@@ -98,6 +102,14 @@ export class PresenceModuleImpl extends ModuleBase {
         this.phase = 'unmounting';
         if (this.policy.mode !== 'immediate') return;
       }
+      if (this.phase === 'mounting') {
+        if (this.pendingMount == null) {
+          this.lifecycleDriver?.requestUnmount();
+          this.settleAbsent();
+          return;
+        }
+        this.phase = 'unmounting';
+      }
       if (this.phase === 'unmounting') {
         this.runCbsSync(this.beforeUnmounts);
         this.lifecycleDriver?.requestUnmount();
@@ -109,27 +121,12 @@ export class PresenceModuleImpl extends ModuleBase {
             this.policy.mode === 'immediate' ? { immediate: true } : undefined
           )
         );
-      } else if (this.phase === 'mounting') {
-        // Only call bridge.unmount() if structural mount was actually started.
-        if (this.pendingMount != null) {
-          // Invalidate pending mount completion before reversing.
-          this.pendingMount = null;
-          this.phase = 'unmounting';
-          this.trackUnmount(
-            this.getBridge().unmount(
-              this.policy.mode === 'immediate' ? { immediate: true } : undefined
-            )
-          );
-        } else {
-          this.settleAbsent();
-        }
       } else if (this.phase === 'absent') {
         if (this.policy.mode === 'immediate' && !this.immediateAbsentNotified) {
           this.immediateAbsentNotified = true;
           this.runCbsSync(this.beforeUnmounts);
           this.lifecycleDriver?.requestUnmount();
-          const unmountResult = this.getBridge().unmount({ immediate: true });
-          if (isPromiseLike(unmountResult)) void Promise.resolve(unmountResult).catch(() => {});
+          ignoreRejection(this.getBridge().unmount({ immediate: true }));
         }
         this.resolveMounts();
       }
@@ -180,12 +177,7 @@ export class PresenceModuleImpl extends ModuleBase {
   }
 
   private runCbsSync(cbs: Array<() => void | Promise<void>>) {
-    for (const cb of cbs) {
-      const result = cb();
-      if (isPromiseLike(result)) {
-        (result as Promise<void>).catch(() => {});
-      }
-    }
+    for (const cb of [...cbs]) ignoreRejection(cb());
   }
 
   private resolveMounts() {
@@ -224,8 +216,7 @@ export class PresenceModuleImpl extends ModuleBase {
     this.pendingMount = null;
     this.pendingUnmount = null;
     try {
-      const result = this.getBridge().unmount({ immediate: true });
-      if (isPromiseLike(result)) void Promise.resolve(result).catch(() => {});
+      ignoreRejection(this.getBridge().unmount({ immediate: true }));
     } finally {
       this.settleAbsent();
     }
