@@ -163,13 +163,14 @@ export const asTransition = defineAsHook<
         // non-essential sustained motion waits for reduced-motion users.
         // P-BASE-TRANSITION-REDUCED-MOTION
         if (currentRun?.meta?.get('reducedMotion') === 'reduce') return 0;
-        return state === 'entering'
-          ? currentRun?.props.isProvided('enterDuration')
-            ? (getProps()?.enterDuration ?? enterDurationDefault.get())
-            : enterDurationDefault.get()
-          : currentRun?.props.isProvided('leaveDuration')
-            ? (getProps()?.leaveDuration ?? leaveDurationDefault.get())
-            : leaveDurationDefault.get();
+        const propKey = state === 'entering' ? 'enterDuration' : 'leaveDuration';
+        const fallback =
+          state === 'entering' ? enterDurationDefault.get() : leaveDurationDefault.get();
+        if (!currentRun?.props.isProvided(propKey)) return fallback;
+        const raw = currentRun.props.getRaw()[propKey];
+        if (raw === undefined || raw === null) return fallback;
+        if (completion !== 'timer') return typeof raw === 'number' ? raw : NaN;
+        return typeof raw === 'number' && Number.isFinite(raw) && raw >= 0 ? raw : fallback;
       },
       schedule: (durationMs, callback) => delay(durationMs, callback),
       setViewPresent(present) {

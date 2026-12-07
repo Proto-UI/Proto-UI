@@ -836,6 +836,42 @@ describe('prototypes/base: asTransition', () => {
       'afterLeave',
     ]);
   });
+
+  it.each([
+    [-10, -10],
+    [Infinity, Infinity],
+    [-Infinity, -Infinity],
+  ] as const)(
+    'falls back to configured timer durations for invalid enterDuration=%s leaveDuration=%s props without wedging',
+    (enterDuration, leaveDuration) => {
+      const ctx = createHost({ enterDuration, leaveDuration });
+      let transition!: ReturnType<typeof asTransition>;
+      const P = definePrototype<TransitionProps>({
+        name: `x-as-transition-invalid-duration-${String(enterDuration)}`,
+        setup() {
+          transition = asTransition();
+          transition.configure({ enterDuration: 120, leaveDuration: 80 });
+          return (r) => r.el('div', 'ok');
+        },
+      });
+
+      const result = mountTransition(P, ctx);
+      expect(() => result.invokeInCallbackScope(() => transition.controls.enter())).not.toThrow();
+      expect(transition.transitionState.get()).toBe('entering');
+      expect(ctx.getDelays().map((entry) => entry.durationMs)).toEqual([120]);
+
+      ctx.flushDelay(0);
+      expect(transition.transitionState.get()).toBe('entered');
+
+      expect(() => result.invokeInCallbackScope(() => transition.controls.leave())).not.toThrow();
+      expect(transition.transitionState.get()).toBe('leaving');
+      expect(ctx.getDelays().map((entry) => entry.durationMs)).toEqual([120, 80]);
+
+      ctx.flushDelay(1);
+      expect(transition.transitionState.get()).toBe('closed');
+      expect(transition.isPresent.get()).toBe(false);
+    }
+  );
 });
 
 describe('asTransition presentation policy integration', () => {
@@ -886,7 +922,7 @@ describe('asTransition presentation policy integration', () => {
     expect(ctx.getDelays().map((t) => t.durationMs)).toEqual([200]);
     await result.session.unmount();
   });
-  it.each([0, 1000, 1500])(
+  it.each([0, 1000, 1500, -10, Infinity])(
     'settles explicit runtime duration %s without a watchdog leak',
     async (duration) => {
       const ctx = createHost({ open: true, leaveDuration: duration });

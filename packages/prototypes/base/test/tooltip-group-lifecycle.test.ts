@@ -407,4 +407,29 @@ describe('Tooltip Group runtime lifetime ownership', () => {
       await f.dispose();
     }
   });
+
+  it('resets warm when the Group unmounts during skipDelay cooldown so remount waits full openDelay', async () => {
+    const f = await fixture();
+    try {
+      f.first.exposes.openTooltip();
+      f.first.exposes.close();
+      expect(f.group.exposes.snapshot()).toMatchObject({ activeTooltipId: null, warm: true });
+      await vi.advanceTimersByTimeAsync(25);
+
+      await f.group.session.unmount();
+      expect(f.group.exposes.snapshot()).toMatchObject({ activeTooltipId: null, warm: false });
+
+      await f.group.session.mount();
+      await vi.advanceTimersByTimeAsync(50);
+      expect(f.group.exposes.snapshot().warm).toBe(false);
+
+      f.second.exposes.hover(true);
+      await vi.advanceTimersByTimeAsync(99);
+      expect(f.second.exposes.open.get()).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(f.second.exposes.open.get()).toBe(true);
+    } finally {
+      await f.dispose();
+    }
+  });
 });

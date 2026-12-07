@@ -177,6 +177,10 @@ describe('prototypes/base: hover-card', () => {
     // T-BASE-HOVER-CARD-TRIGGER-0001-CASE-INDEPENDENCE
     vi.useFakeTimers();
     const { root, trigger } = createHoverCard({ openDelay: 0, closeDelay: 0 });
+    const requests: Array<{ open: boolean; reason: string | null }> = [];
+    root.addEventListener('openChange', (event: Event) => {
+      requests.push((event as CustomEvent).detail);
+    });
     await flushViewReconciliation();
 
     expect(trigger.getAttribute('role')).not.toBe('button');
@@ -186,10 +190,12 @@ describe('prototypes/base: hover-card', () => {
     trigger.focus();
     await advance(0);
     expect(root.getExposes().open.get()).toBe(true);
+    expect(requests.at(-1)).toEqual({ open: true, reason: 'trigger.focus' });
 
     trigger.blur();
     await advance(0);
     expect(root.getExposes().open.get()).toBe(false);
+    expect(requests.at(-1)).toEqual({ open: false, reason: 'trigger.blur' });
 
     setElementProps(trigger, { disabled: true });
     await flushViewReconciliation();

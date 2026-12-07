@@ -65,7 +65,11 @@ function setupHoverCardTrigger(
     const observed = pendingFocused;
     pendingFocused = null;
     if (observed !== null && !disabled.get())
-      interaction.update(run, { triggerFocused: observed }, 'trigger.focus');
+      interaction.update(
+        run,
+        { triggerFocused: observed },
+        observed ? 'trigger.focus' : 'trigger.blur'
+      );
   });
   const releaseInteraction = () => {
     interactionMounted = false;
@@ -99,7 +103,11 @@ function setupHoverCardTrigger(
       pendingFocused = event.next;
       return;
     }
-    interaction.update(run, { triggerFocused: event.next }, 'trigger.focus');
+    interaction.update(
+      run,
+      { triggerFocused: event.next },
+      event.next ? 'trigger.focus' : 'trigger.blur'
+    );
   });
 }
 
