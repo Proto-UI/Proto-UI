@@ -148,4 +148,47 @@ describe('Shadcn Toast retained leaving presentation', () => {
     expect(vp.paused.get()).toBe(false);
     expect(getComputedStyle(viewport).pointerEvents).toBe('none');
   });
+
+  it('re-renders the status SVG icon when type changes and uses text-current for richColors contrast', async () => {
+    const viewport = new Viewport();
+    const root = new Root();
+    setElementProps(root, { type: 'loading', duration: 0 });
+    root.textContent = 'Uploading...';
+    viewport.append(root);
+    document.body.append(viewport);
+    owned.push(viewport);
+    await flush();
+
+    // Initial loading spinner icon
+    expect(root.querySelector('svg path')?.getAttribute('d')).toBe('M21 12a9 9 0 1 1-6.219-8.56');
+
+    // Update type: loading -> success
+    setElementProps(root, { type: 'success', duration: 0 });
+    await vi.advanceTimersByTimeAsync(0);
+    await flush();
+    expect(
+      Array.from(root.querySelectorAll('svg path')).map((path) => path.getAttribute('d'))
+    ).toEqual(['m9 12 2 2 4-4']);
+
+    // Update type: success -> default removes icon
+    setElementProps(root, { type: 'default', duration: 0 });
+    await vi.advanceTimersByTimeAsync(0);
+    await flush();
+    expect(root.querySelector('svg')).toBeNull();
+
+    // Error with richColors=false uses text-destructive; richColors=true switches to text-current
+    setElementProps(root, { type: 'error', richColors: false, duration: 0 });
+    await vi.advanceTimersByTimeAsync(0);
+    await flush();
+    const plainWrapper = root.querySelector('svg')?.parentElement;
+    expect(plainWrapper?.getAttribute('data-pui-style')).toContain('text-destructive');
+    expect(plainWrapper?.getAttribute('data-pui-style')).not.toContain('text-current');
+
+    setElementProps(root, { type: 'error', richColors: true, duration: 0 });
+    await vi.advanceTimersByTimeAsync(0);
+    await flush();
+    const richWrapper = root.querySelector('svg')?.parentElement;
+    expect(richWrapper?.getAttribute('data-pui-style')).toContain('text-current');
+    expect(richWrapper?.getAttribute('data-pui-style')).not.toContain('text-destructive');
+  });
 });

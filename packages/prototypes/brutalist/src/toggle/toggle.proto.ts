@@ -62,16 +62,16 @@ const toggle = definePrototype<BrutalistToggleProps, BrutalistToggleExposes>({
     // P-BRUTALIST-TOGGLE-VISUAL-GRAMMAR
     def.feedback.style.use(tw(TOGGLE_BASE_TOKENS));
 
-    def.rule({
-      when: (w) => w.all(w.prop('variant').eq('outline'), w.state(active).eq(false)),
-      intent: (i) => i.feedback.style.use(tw('bg-transparent')),
-    });
-
     (Object.keys(SIZE_TOKENS) as BrutalistToggleSize[]).forEach((size) => {
       def.rule({
         when: (w) => w.prop('size').eq(size),
         intent: (i) => i.feedback.style.use(tw(SIZE_TOKENS[size])),
       });
+    });
+
+    def.rule({
+      when: (w) => w.all(w.prop('variant').eq('outline'), w.state(active).eq(false)),
+      intent: (i) => i.feedback.style.use(tw('bg-transparent')),
     });
 
     // P-BRUTALIST-TOGGLE-PAIR-INVARIANT — active pair

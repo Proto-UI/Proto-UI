@@ -24,19 +24,20 @@ export default definePrototype<ContextMenuContentProps, ContextMenuContentExpose
     def.rule({
       when: (w) =>
         w.all(
-          w.not(w.meta('reducedMotion').eq(true)),
+          w.meta('preference.reducedMotion').eq('no-preference'),
           w.any(w.state(transitionState).eq('entering'), w.state(transitionState).eq('entered'))
         ),
       intent: (i) => i.feedback.style.use(tw('animate-in fade-in-0 zoom-in-95')),
     });
     def.rule({
-      when: (w) => w.all(w.not(w.meta('reducedMotion').eq(true)), w.state(open).eq(false)),
+      when: (w) =>
+        w.all(w.meta('preference.reducedMotion').eq('no-preference'), w.state(open).eq(false)),
       intent: (i) => i.feedback.style.use(tw('animate-out fade-out-0 zoom-out-95')),
     });
     def.rule({
       when: (w) =>
         w.all(
-          w.not(w.meta('reducedMotion').eq(true)),
+          w.meta('preference.reducedMotion').eq('no-preference'),
           w.state(open).eq(true),
           w.prop('side').eq('bottom')
         ),
@@ -45,7 +46,7 @@ export default definePrototype<ContextMenuContentProps, ContextMenuContentExpose
     def.rule({
       when: (w) =>
         w.all(
-          w.not(w.meta('reducedMotion').eq(true)),
+          w.meta('preference.reducedMotion').eq('no-preference'),
           w.state(open).eq(true),
           w.prop('side').eq('top')
         ),
@@ -54,7 +55,7 @@ export default definePrototype<ContextMenuContentProps, ContextMenuContentExpose
     def.rule({
       when: (w) =>
         w.all(
-          w.not(w.meta('reducedMotion').eq(true)),
+          w.meta('preference.reducedMotion').eq('no-preference'),
           w.state(open).eq(true),
           w.prop('side').eq('left')
         ),
@@ -63,7 +64,7 @@ export default definePrototype<ContextMenuContentProps, ContextMenuContentExpose
     def.rule({
       when: (w) =>
         w.all(
-          w.not(w.meta('reducedMotion').eq(true)),
+          w.meta('preference.reducedMotion').eq('no-preference'),
           w.state(open).eq(true),
           w.prop('side').eq('right')
         ),

@@ -1,5 +1,5 @@
 import { tw, type DefHandle, type State } from '@proto.ui/core';
-import { SHADCN_STYLE_IDS, setupShadcnStyleSelection } from '../style-scope';
+import { SHADCN_STYLE_IDS, setupShadcnStyleScope, setupShadcnStyleSelection } from '../style-scope';
 import { setupCommandInputMode, setupCommandMenuInputMode } from '../command/visual';
 import type { InputShellProps, InputShellControlProps } from './types';
 
@@ -70,6 +70,7 @@ const SHELL_PROFILES = {
 } as const;
 
 export function setupInputShellPaint(def: DefHandle<InputShellProps>) {
+  setupShadcnStyleScope(def);
   const style = setupShadcnStyleSelection(def, 'new-york-v4', {
     supportedStyles: SHADCN_STYLE_IDS,
   });

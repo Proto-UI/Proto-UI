@@ -195,6 +195,7 @@ describe('prototypes/brutalist: dropdown menu', () => {
       expect(styleContains(trigger, token)).toBe(true);
     }
     const indicator = trigger.querySelector('svg');
+    expect(indicator?.getAttribute('aria-hidden')).toBe('true');
     expect(indicator?.getAttribute('width')).toBe('20');
     expect(indicator?.getAttribute('height')).toBe('20');
     expect(indicator?.getAttribute('stroke-width')).toBe('3');
@@ -364,5 +365,32 @@ describe('prototypes/brutalist: dropdown menu', () => {
     expect(styleContains(item, 'data-[disabled]:text-muted-foreground')).toBe(true);
     expect(styleContains(item, 'data-[disabled]:pointer-events-none')).toBe(true);
     expect(styleContains(item, 'data-[disabled]:opacity-50')).toBe(false);
+  });
+
+  it('reactively adds, updates, and removes the indicator svg when indicator props change', async () => {
+    vi.useFakeTimers();
+    const { trigger } = createDropdown({ trigger: { indicator: false } });
+    await flush();
+    expect(trigger.querySelector('svg')).toBeNull();
+
+    setElementProps(trigger, {
+      indicator: true,
+      indicatorIcon: 'chevrons-up-down',
+      indicatorSize: 20,
+      indicatorStrokeWidth: 3,
+    });
+    await flush();
+    const indicator = trigger.querySelector('svg');
+    expect(indicator).not.toBeNull();
+    expect(indicator?.getAttribute('aria-hidden')).toBe('true');
+    expect(indicator?.getAttribute('width')).toBe('20');
+    expect(indicator?.getAttribute('stroke-width')).toBe('3');
+    expect(
+      Array.from(indicator?.querySelectorAll('path') ?? []).map((p) => p.getAttribute('d'))
+    ).toEqual(['m7 15 5 5 5-5', 'm7 9 5-5 5 5']);
+
+    setElementProps(trigger, { indicator: false });
+    await flush();
+    expect(trigger.querySelector('svg')).toBeNull();
   });
 });

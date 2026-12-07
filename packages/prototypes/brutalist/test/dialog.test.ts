@@ -338,6 +338,7 @@ describe('prototypes/brutalist: dialog', () => {
     // Canary is a fixed accent, so the glyph takes its paired foreground; the
     // theme-global one flips to near-white and disappears on the yellow square.
     expect(styleContains(closeIcon, 'text-foreground')).toBe(false);
+    expect(closeIcon.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
     expect(
       Array.from(closeIcon.querySelectorAll('path')).map((path) => path.getAttribute('d'))
     ).toEqual(['M18 6 6 18', 'm6 6 12 12']);

@@ -1,11 +1,17 @@
 import { tw, type DefHandle, type State } from '@proto.ui/core';
-import { setupShadcnStyleSelection, SHADCN_STYLE_IDS, type ShadcnStyleProps } from '../style-scope';
+import {
+  setupShadcnStyleScope,
+  setupShadcnStyleSelection,
+  SHADCN_STYLE_IDS,
+  type ShadcnStyleProps,
+} from '../style-scope';
 
 /** Pinned .cn-field gap/invalid/disabled paint; Base alone owns validation and relationships. */
 export function setupFieldRootVisual<
   Props extends ShadcnStyleProps,
   Exposes = Record<string, unknown>,
 >(def: DefHandle<Props, Exposes>, invalid: State<boolean>, disabled?: State<boolean>) {
+  setupShadcnStyleScope(def);
   const style = setupShadcnStyleSelection(def, 'nova');
   def.feedback.style.use(tw('flex w-full min-w-0 text-foreground'));
   for (const profile of SHADCN_STYLE_IDS) {

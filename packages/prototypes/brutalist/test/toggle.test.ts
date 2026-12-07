@@ -329,4 +329,18 @@ describe('prototypes/brutalist: toggle', () => {
       large.invokeUnmounted();
     }
   });
+
+  it.each(['default', 'sm', 'lg'] as const)(
+    'resolves variant="outline" to bg-transparent instead of bg-secondary-background at size %s',
+    (size) => {
+      const { controller, invokeUnmounted } = executeToggle({ variant: 'outline', size });
+      try {
+        const tokens = controller.getRuleStyleTokens();
+        expect(tokens).toContain('bg-transparent');
+        expect(tokens).not.toContain('bg-secondary-background');
+      } finally {
+        invokeUnmounted();
+      }
+    }
+  );
 });

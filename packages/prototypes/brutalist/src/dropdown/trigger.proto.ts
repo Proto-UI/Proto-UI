@@ -64,6 +64,7 @@ function renderIndicatorIcon(
       strokeWidth: options.strokeWidth,
       strokeLinecap: 'round',
       strokeLinejoin: 'round',
+      'aria-hidden': 'true',
     },
     INDICATOR_ICON_SHAPES[options.icon](renderer.svg)
   );
@@ -111,13 +112,17 @@ const dropdownTrigger = definePrototype<
     def.rule({
       when: (w) => w.state(hovered).eq(true),
       intent: (i) =>
-        i.feedback.style.use(tw(`translate-x-1 translate-y-1 shadow-none ${BRUTALIST_MOTION_HIT_TOKENS}`)),
+        i.feedback.style.use(
+          tw(`translate-x-1 translate-y-1 shadow-none ${BRUTALIST_MOTION_HIT_TOKENS}`)
+        ),
     });
 
     def.rule({
       when: (w) => w.state(pressed).eq(true),
       intent: (i) =>
-        i.feedback.style.use(tw(`translate-x-1 translate-y-1 shadow-none ${BRUTALIST_MOTION_HIT_TOKENS}`)),
+        i.feedback.style.use(
+          tw(`translate-x-1 translate-y-1 shadow-none ${BRUTALIST_MOTION_HIT_TOKENS}`)
+        ),
     });
 
     def.rule({
@@ -132,6 +137,11 @@ const dropdownTrigger = definePrototype<
       when: (w) => w.state(disabled).eq(true),
       intent: (i) => i.feedback.style.use(tw('pointer-events-none opacity-50')),
     });
+
+    def.props.watch(
+      ['indicator', 'indicatorIcon', 'indicatorSize', 'indicatorStrokeWidth'],
+      (run) => run.update()
+    );
 
     return (renderer) => {
       const props = renderer.read.props.get();

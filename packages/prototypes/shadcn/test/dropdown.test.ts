@@ -102,6 +102,34 @@ describe('prototypes/shadcn: dropdown-menu', () => {
     await flush();
     const indicator = trigger.querySelector('svg');
     expect(indicator?.getAttribute('viewBox')).toBe('0 0 24 24');
+    expect(indicator?.getAttribute('aria-hidden')).toBe('true');
     expect(indicator?.querySelector('path')?.getAttribute('d')).toBe('m6 9 6 6 6-6');
+  });
+
+  it('reactively adds, updates, and removes the indicator svg when indicator props change', async () => {
+    vi.useFakeTimers();
+    const { trigger } = createDropdown({ indicator: false });
+    await flush();
+    expect(trigger.querySelector('svg')).toBeNull();
+
+    setElementProps(trigger, {
+      indicator: true,
+      indicatorIcon: 'chevrons-up-down',
+      indicatorSize: 20,
+      indicatorStrokeWidth: 3,
+    });
+    await flush();
+    const indicator = trigger.querySelector('svg') as SVGSVGElement | null;
+    expect(indicator).not.toBeNull();
+    expect(indicator?.getAttribute('aria-hidden')).toBe('true');
+    expect(indicator?.getAttribute('width')).toBe('20');
+    expect(indicator?.getAttribute('stroke-width')).toBe('3');
+    expect(
+      Array.from(indicator?.querySelectorAll('path') ?? []).map((p) => p.getAttribute('d'))
+    ).toEqual(['m7 15 5 5 5-5', 'm7 9 5-5 5 5']);
+
+    setElementProps(trigger, { indicator: false });
+    await flush();
+    expect(trigger.querySelector('svg')).toBeNull();
   });
 });

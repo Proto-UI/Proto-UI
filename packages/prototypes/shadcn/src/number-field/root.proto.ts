@@ -1,7 +1,7 @@
 import type { NumberFieldRootExposes } from '@proto.ui/prototypes-base/number-field';
 import { definePrototype, tw } from '@proto.ui/core';
 import { asNumberFieldRoot } from '@proto.ui/prototypes-base/number-field';
-import { setupShadcnStyleSelection } from '../style-scope';
+import { setupShadcnStyleScope } from '../style-scope';
 import type { ShadcnNumberFieldRootProps } from './types';
 export default definePrototype<ShadcnNumberFieldRootProps, NumberFieldRootExposes>({
   name: 'shadcn-number-field-root',
@@ -9,7 +9,7 @@ export default definePrototype<ShadcnNumberFieldRootProps, NumberFieldRootExpose
   setup(def) {
     const inherited = asNumberFieldRoot();
     // Proto composition layout has no claimed upstream NumberField equivalent.
-    setupShadcnStyleSelection(def, 'nova');
+    setupShadcnStyleScope(def);
     def.feedback.style.use(tw('flex w-full min-w-0 items-center gap-2 text-foreground'));
     return inherited.render;
   },

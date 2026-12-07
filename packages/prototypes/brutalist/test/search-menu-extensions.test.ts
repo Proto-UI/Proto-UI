@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import type { Prototype } from '@proto.ui/core';
 import type { PropsBaseType } from '@proto.ui/types';
@@ -88,8 +88,10 @@ function tokens(el: HTMLElement) {
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-afterEach(() => {
+afterEach(async () => {
   document.body.innerHTML = '';
+  await flush();
+  vi.restoreAllMocks();
 });
 
 describe('Brutalist search & menu extension projections', () => {
@@ -236,5 +238,49 @@ describe('Brutalist search & menu extension projections', () => {
     expect(ctxRi.getAttribute('role')).toBe('menuitemradio');
     expect(ctxRi.getAttribute('aria-checked')).toBe('true');
     expect(tokens(ctxLabel)).toContain('font-heading');
+  });
+
+  it('omits animate-in on context-menu content under reducedMotion reduce and includes it under no-preference', async () => {
+    const mockReducedMotion = (mode: 'reduce' | 'no-preference') =>
+      vi.spyOn(window, 'matchMedia').mockImplementation(
+        (query) =>
+          ({
+            matches: query === `(prefers-reduced-motion: ${mode})`,
+            media: query,
+            addEventListener() {},
+            removeEventListener() {},
+            addListener() {},
+            removeListener() {},
+            onchange: null,
+            dispatchEvent: () => true,
+          }) as MediaQueryList
+      );
+
+    let spy = mockReducedMotion('reduce');
+    const reducedRoot = createEl('brutalist-context-menu-root', { defaultOpen: true });
+    const reducedTrigger = createEl('brutalist-context-menu-trigger', undefined, 'Canvas');
+    const reducedContent = createEl('brutalist-context-menu-content', { side: 'bottom' });
+    reducedRoot.append(reducedTrigger, reducedContent);
+    document.body.append(reducedRoot);
+    await flush();
+
+    expect(tokens(reducedContent)).not.toContain('animate-in');
+    expect(tokens(reducedContent)).not.toContain('slide-in-from-top-2');
+
+    reducedRoot.remove();
+    await flush();
+    spy.mockRestore();
+
+    spy = mockReducedMotion('no-preference');
+    const animatedRoot = createEl('brutalist-context-menu-root', { defaultOpen: true });
+    const animatedTrigger = createEl('brutalist-context-menu-trigger', undefined, 'Canvas');
+    const animatedContent = createEl('brutalist-context-menu-content', { side: 'bottom' });
+    animatedRoot.append(animatedTrigger, animatedContent);
+    document.body.append(animatedRoot);
+    await flush();
+
+    expect(tokens(animatedContent)).toContain('animate-in');
+    expect(tokens(animatedContent)).toContain('slide-in-from-top-2');
+    spy.mockRestore();
   });
 });
