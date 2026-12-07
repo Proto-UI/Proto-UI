@@ -70,6 +70,7 @@ import { PropsBaseType } from '@proto.ui/types';
 
 import {
   createDefaultWebMetaGetter as createDefaultMetaGetter,
+  notifyPortalSubtreeReadiness,
   registerPortalViewReadiness,
   createWebTokenEffectsPort as createVue2EffectsPort,
   createWebHostSession as createVue2HostSession,
@@ -558,7 +559,12 @@ export function createVue2Adapter(runtime: Vue2Runtime) {
         state.hostActive = true;
         const activationVersion = ++state.activationVersion;
         afterVueCommit(runtime, this, () => {
-          if (state.terminalDisposed || activationVersion !== state.activationVersion) return;
+          if (
+            state.terminalDisposed ||
+            activationVersion !== state.activationVersion ||
+            !(this as any).__puiShouldExist
+          )
+            return;
           initSession(runtime, this, proto, {
             ownedDecoration,
             createVisualSink: createVisualSink,
@@ -625,17 +631,19 @@ export function createVue2Adapter(runtime: Vue2Runtime) {
         // Keep closed overlay hosts and authored children mounted so collection
         // items can register before the first open. The shared detached rule
         // removes the subtree from paint, accessibility, and tab order.
-        const detached = !present && overlayPort?.hasPresenceBinding() === true;
+        const retainsChildren = overlayPort?.hasPresenceBinding() === true;
+        const detached = !present && retainsChildren;
         if (!present && !detached) return (h as any)();
 
         const slotNodes = normalizeSlotNodes((this.$slots ?? {}).default);
         const renderRuntime = { h };
-        const rendered = present
-          ? renderTemplateToVue2(renderRuntime, (this as any).__puiRenderChildren, {
-              slot: slotNodes,
-              decoration: state.renderDecoration,
-            })
-          : slotNodes;
+        const rendered =
+          present && (!retainsChildren || ((this as any).__puiCommitVersion ?? 0) > 0)
+            ? renderTemplateToVue2(renderRuntime, (this as any).__puiRenderChildren, {
+                slot: slotNodes,
+                decoration: state.renderDecoration,
+              })
+            : slotNodes;
         const rootChildren = normalizeVue2Children(rendered);
         const attrs = this.$attrs ?? {};
         const hostDirection = attrs.dir ?? (this as any).dir;
@@ -815,7 +823,9 @@ function initSession<Props extends PropsBaseType>(
         eventGate.isEnabled() &&
         getRootElement(vm) === rootEl &&
         rootEl.isConnected &&
-        !rootEl.closest(`[${PUI_VIEW_DETACHED_ATTR}]`),
+        !rootEl.closest(`[${PUI_VIEW_DETACHED_ATTR}]`) &&
+        !rootEl.closest(`[${PUI_VIEW_PENDING_ATTR}]`) &&
+        rootEl.ownerDocument?.defaultView?.getComputedStyle?.(rootEl)?.visibility !== 'hidden',
       subscribe: (listener) => {
         state.focusTargetReadyListeners.add(listener);
         return () => state.focusTargetReadyListeners.delete(listener);
@@ -1264,6 +1274,7 @@ function finishPendingCommit(vm: any, commitVersion: number) {
   // Remount event listeners and Runtime callback scope are live only after
   // acknowledgement. onUpdated retains Vue2's existing enabled-gate timing.
   notifyFocusTargetReady(vm);
+  notifyPortalSubtreeReadiness(root!, isCurrentView);
 }
 
 function notifyFocusTargetReady(vm: any) {
