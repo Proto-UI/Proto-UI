@@ -7,9 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const DEFAULT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
-export const TS_NOCHECK_ALLOWLIST = Object.freeze(
-  new Map([['packages/cli/src/services/prototype-style-tokens.ts', 'nocheck']])
-);
+export const TS_NOCHECK_ALLOWLIST = Object.freeze(new Map());
 
 export const AGENT_TRACE_SKIP_FILES = Object.freeze(
   new Set([
