@@ -88,6 +88,14 @@ export const createDefHandle = <P extends PropsBaseType, E = Record<string, unkn
   const eventCallbacks = new RuntimeEventCallbacks<P>();
   eventSink?.setEventCallbacks(eventCallbacks);
 
+  const unregisterEvent = (token: any) => {
+    const id = token?.id;
+    if (typeof id === 'string' && id) {
+      eventCallbacks.remove(id);
+    }
+    eventFacade.off(token);
+  };
+
   const ensureSetup = (op: string) => {
     const phase = st.getPhase();
     if (phase !== 'setup') {
@@ -306,13 +314,7 @@ export const createDefHandle = <P extends PropsBaseType, E = Record<string, unkn
         ensureSetup(`def.event.on`);
         const token = eventFacade.on(type as `host:${string}`, options);
         eventCallbacks.register((token as any).id, cb);
-        const off = () => {
-          const id = (token as any)?.id;
-          if (typeof id === 'string' && id) {
-            eventCallbacks.remove(id);
-          }
-        };
-        recordCaptured(def, 'event', { token, off });
+        recordCaptured(def, 'event', { token, off: () => unregisterEvent(token) });
         return token;
       }) as DefHandle<P>['event']['on'],
 
@@ -324,23 +326,13 @@ export const createDefHandle = <P extends PropsBaseType, E = Record<string, unkn
         ensureSetup(`def.event.onGlobal`);
         const token = eventFacade.onGlobal(type as `host:${string}`, options);
         eventCallbacks.register((token as any).id, cb);
-        const off = () => {
-          const id = (token as any)?.id;
-          if (typeof id === 'string' && id) {
-            eventCallbacks.remove(id);
-          }
-        };
-        recordCaptured(def, 'event', { token, off });
+        recordCaptured(def, 'event', { token, off: () => unregisterEvent(token) });
         return token;
       }) as DefHandle<P>['event']['onGlobal'],
 
       off: (token) => {
         ensureSetup(`def.event.off`);
-        const id = (token as any)?.id;
-        if (typeof id === 'string' && id) {
-          eventCallbacks.remove(id);
-        }
-        eventFacade.off(token);
+        unregisterEvent(token);
         recordCaptured(def, 'event', { op: 'off', token });
       },
     },

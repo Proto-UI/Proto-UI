@@ -71,16 +71,18 @@ export class CallbackScope<P extends PropsBaseType> {
     syncFromHost: boolean,
     onPreparationError?: (error: unknown) => void
   ): T {
+    const hub = this.moduleHub as any;
     const prevPhase = this.getPhase();
-    const prevCtx = (this.moduleHub as any).__getCallbackCtx?.();
+    const prevCtx = hub.__getCallbackCtx?.();
 
     this.setPhase('callback');
     this.depth += 1;
 
     // Provide callback ctx for modules via SYS_CAP.getCallbackCtx()
-    (this.moduleHub as any).__setCallbackCtx?.(ctx);
+    hub.__setCallbackCtx?.(ctx, 1);
     if (this.delayContext) enterActiveRuntimeDelayContext(this.delayContext);
 
+    let primaryFailed = false;
     try {
       try {
         if (syncFromHost) this.syncPropsFromHost();
@@ -92,12 +94,21 @@ export class CallbackScope<P extends PropsBaseType> {
         onPreparationError(error);
       }
       return fn();
+    } catch (error) {
+      primaryFailed = true;
+      throw error;
     } finally {
       if (this.delayContext) exitActiveRuntimeDelayContext();
-      (this.moduleHub as any).__setCallbackCtx?.(prevCtx);
+      hub.__setCallbackCtx?.(prevCtx, -1);
       this.setPhase(prevPhase);
       this.depth -= 1;
-      if (this.depth === 0) (this.moduleHub as any).__flushAfterCallbackTasks?.();
+      if (this.depth === 0) {
+        try {
+          hub.__flushAfterCallbackTasks?.();
+        } catch (error) {
+          if (!primaryFailed) throw error;
+        }
+      }
     }
   }
 
