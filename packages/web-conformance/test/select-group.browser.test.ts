@@ -270,7 +270,14 @@ for (const direction of ['ltr', 'rtl'] as const)
             );
           }
         } finally {
-          await page.evaluate(() => window.selectGroupProof?.unmount());
-          await context.close();
+          try {
+            if (!page.isClosed()) {
+              await page.evaluate(() => window.selectGroupProof?.unmount());
+            }
+          } catch {
+            // Preserve any prior test failure and ensure the browser context still closes.
+          } finally {
+            await context.close();
+          }
         }
       }, 30_000);
