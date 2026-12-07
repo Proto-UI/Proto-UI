@@ -443,15 +443,51 @@ export type ControlLabelTrait = { readonly source: SourceSpan } & (
   | { readonly kind: 'label'; readonly naming: boolean; readonly activation: boolean }
   | { readonly kind: 'target'; readonly activate: string }
 );
+export type PreferenceKey =
+  | 'preference.reducedMotion'
+  | 'preference.reducedTransparency'
+  | 'preference.contrast'
+  | 'preference.forcedColors';
+export interface PreferenceBinding {
+  readonly key: PreferenceKey;
+  readonly binding: string;
+  readonly source: SourceSpan;
+}
+export interface PreferenceTrait {
+  readonly source: SourceSpan;
+  readonly items: readonly PreferenceBinding[];
+  readonly publish: string;
+}
 export interface PortableTraits {
   readonly focus?: FocusTrait;
   readonly accessible?: AccessibleTrait;
   readonly trigger?: { readonly source: SourceSpan };
   readonly controlLabel?: ControlLabelTrait;
+  readonly preferences?: PreferenceTrait;
 }
 export interface StyleRule {
   readonly when: string;
   readonly style: string;
+  readonly source: SourceSpan;
+}
+export type MaterialCandidateIR =
+  | {
+      readonly intent: 'liquid-glass';
+      readonly variant?: 'regular' | 'clear';
+      readonly tint?: 'style-fill';
+      readonly deformation?: {
+        readonly kind: 'press';
+        readonly phase: 'rest' | 'pressed';
+        readonly contact?: 'pointer';
+      };
+    }
+  | {
+      readonly intent: 'adaptive-blur';
+      readonly tone?: 'system' | 'light' | 'dark';
+    };
+export interface MaterialRule {
+  readonly when: string;
+  readonly candidate: MaterialCandidateIR;
   readonly source: SourceSpan;
 }
 
@@ -508,6 +544,7 @@ export interface ComponentBody {
   readonly anatomy?: AnatomyBody;
   readonly traits?: PortableTraits;
   readonly rules?: readonly StyleRule[];
+  readonly materialRules?: readonly MaterialRule[];
   /** Resolved definition ID in the compilation unit. */
   readonly id: string;
   /** Public component binding selected from the resolved module export. */
@@ -543,6 +580,7 @@ export function ownerActions(body: ComponentBody): string[] {
     ...(body.nativeControl?.callback ? [body.nativeControl.callback] : []),
     ...(body.anatomy?.subscriptions.map(({ fn }) => fn) ?? []),
     ...(body.traits?.focus ? [body.traits.focus.publish] : []),
+    ...(body.traits?.preferences ? [body.traits.preferences.publish] : []),
     ...(body.traits?.accessible?.activate ? [body.traits.accessible.activate] : []),
     ...(body.traits?.controlLabel?.kind === 'target' ? [body.traits.controlLabel.activate] : []),
     ...(body.unmounted ?? []),

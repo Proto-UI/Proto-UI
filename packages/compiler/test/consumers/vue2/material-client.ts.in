@@ -1,0 +1,63 @@
+import Vue, { type CreateElement } from 'vue';
+import { GlassButton, BlurPanel, SceneSurface } from './MaterialHarness';
+import {
+  app,
+  blurSamples,
+  glassSamples,
+  initial,
+  install,
+  motionEvents,
+  sceneSamples,
+} from './material';
+
+const root = new Vue({
+  data: () => ({ p: initial }),
+  render(h: CreateElement) {
+    const p = this.p;
+    return h('div', [
+      h(GlassButton, {
+        key: p.buttonKey,
+        props: {
+          material: p.material,
+          variant: p.variant,
+          preferenceSource: p.preferenceSource,
+          materialProvider: p.glassProvider,
+        },
+        on: {
+          sample: (s: (typeof glassSamples)[number]) => glassSamples.push(s),
+          motion: (m: string) => motionEvents.push(m),
+        },
+      }),
+      h(BlurPanel, {
+        props: {
+          mode: p.blurMode,
+          preferenceSource: p.preferenceSource,
+          materialProvider: p.blurProvider,
+        },
+        on: {
+          sample: (s: (typeof blurSamples)[number]) => blurSamples.push(s),
+        },
+      }),
+      h(SceneSurface, {
+        props: {
+          preferenceSource: p.preferenceSource,
+          materialProvider: p.sceneProvider,
+        },
+        on: {
+          sample: (s: (typeof sceneSamples)[number]) => sceneSamples.push(s),
+        },
+      }),
+    ]);
+  },
+}).$mount(app.appendChild(document.createElement('div')));
+
+install(
+  (state) => {
+    root.p = state;
+    return Vue.nextTick();
+  },
+  () => {
+    root.$destroy();
+    root.$el.remove();
+  }
+);

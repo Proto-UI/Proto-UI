@@ -1487,6 +1487,27 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
     const setter = [statement(f.createAssignment(secret(name), id('value')))];
     if (name === 'instanceAssociations')
       setter.unshift(statement(call(member(access('labelParticipant'), 'update'), id('value'))));
+    if (name === 'preferenceSource') {
+      if (ir.traits?.preferences)
+        setter.push(statement(call(member(access('preferences'), 'update'), id('value'))));
+      if (binding(program, 'material'))
+        setter.push(
+          statement(
+            call(member(access('material'), 'update'), id('value'), secret('materialProvider'))
+          ),
+          statement(invokeSecret('publishView')),
+          statement(invokeSecret('invalidate'))
+        );
+    }
+    if (name === 'materialProvider') {
+      setter.push(
+        statement(
+          call(member(access('material'), 'update'), secret('preferenceSource'), id('value'))
+        ),
+        statement(invokeSecret('publishView')),
+        statement(invokeSecret('invalidate'))
+      );
+    }
     members.push(
       f.createSetAccessorDeclaration(
         undefined,
@@ -1899,7 +1920,11 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
   );
   const subscriptions = Array.from(plan.consumed.values(), ({ source }) => leave(source));
   const release = [
-    ...(ir.unmounted?.length || ir.traits?.focus || ir.anatomy || ir.presentation
+    ...(ir.unmounted?.length ||
+    ir.traits?.focus ||
+    ir.traits?.preferences ||
+    ir.anatomy ||
+    ir.presentation
       ? [
           statement(invokeSecret(inputBinding!, f.createNull())),
           f.createIfStatement(member(self(), 'isConnected'), f.createReturnStatement()),

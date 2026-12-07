@@ -130,6 +130,12 @@ fn schema(kind: &str) -> Option<Schema> {
             required: &["present"],
             facts: &[("phase", Text)],
         },
+        "material" => Schema {
+            modes: &[],
+            inputs: &[],
+            required: &[],
+            facts: &[],
+        },
         _ => return None,
     })
 }
@@ -171,6 +177,13 @@ pub(super) fn validate(unit: &Unit, body: &Component) -> Result<()> {
                 .map_or(!s.modes.is_empty(), |mode| !s.modes.contains(&mode))
         {
             return Err(shape("duplicate operation or invalid mode"));
+        }
+        if op.kind == "material" {
+            material::validate_slot(unit, body, op, &functions)?;
+            continue;
+        }
+        if op.material.is_some() {
+            return Err(shape("only material declarations carry a material slot"));
         }
         if op.kind == "window" && (!children.is_empty() || !ops.iter().any(|b| b.kind == "scroll"))
         {

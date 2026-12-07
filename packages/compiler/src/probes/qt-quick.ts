@@ -199,6 +199,10 @@ export function emitQtQuick(
       `it requires committed view geometry for ${ir.presentation[0]!.kind}`,
       ir.presentation[0]!.source
     );
+  if (ir.traits?.preferences)
+    refuse(ir, 'it reads host preference metadata', ir.traits.preferences.source);
+  if (ir.materialRules?.length)
+    refuse(ir, 'it declares material feedback rules', ir.materialRules[0]!.source);
   if (ir.nativeControl)
     refuse(ir, `it declares a ${ir.nativeControl.kind}`, ir.nativeControl.source);
   if (unit.components.length) refuse(ir, 'it composes a child component');

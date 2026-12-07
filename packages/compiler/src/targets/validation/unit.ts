@@ -82,6 +82,7 @@ function checkBodyShape(body: ComponentBody, root: boolean, parent?: SourceSpan)
       'unmounted',
       'traits',
       'rules',
+      'materialRules',
     ]
   );
   id(body.id, 'component ID', source);
@@ -95,6 +96,7 @@ function checkBodyShape(body: ComponentBody, root: boolean, parent?: SourceSpan)
     'observers',
     'unmounted',
     'rules',
+    'materialRules',
     'presentation',
   ] as const) {
     if (!Object.hasOwn(body, key)) continue;

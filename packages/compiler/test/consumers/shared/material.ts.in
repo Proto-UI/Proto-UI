@@ -1,0 +1,252 @@
+import type {
+  PreferenceKey,
+  PreferenceValue,
+  WebPreferenceSource,
+} from '@proto.ui/compiler/support/preferences';
+import type {
+  MaterialHostProvider,
+  MaterialProviderFacts,
+  MaterialRealizationFrame,
+  MaterialSourceFacts,
+  MaterialSourceRequest,
+} from '@proto.ui/compiler/support/material';
+
+export interface SampleOption {
+  readonly kind: 'none' | 'some';
+  readonly value?: string;
+}
+
+export interface MaterialSample {
+  readonly generation: number;
+  readonly revision: number;
+  readonly decision: string;
+  readonly requestedIntent: SampleOption;
+  readonly selectedBackend: SampleOption;
+  readonly selectedProfile: SampleOption;
+  readonly effectiveMotion: SampleOption;
+  readonly diagnostics: readonly string[];
+}
+
+export const app = document.getElementById('app')!;
+
+export interface TestPreferenceController extends WebPreferenceSource {
+  set(key: PreferenceKey, value: PreferenceValue): void;
+  listenerCount(): number;
+}
+
+export function createTestPreferences(
+  initialValues: Partial<Record<PreferenceKey, PreferenceValue>> = {}
+): TestPreferenceController {
+  const values = new Map<PreferenceKey, PreferenceValue>(
+    Object.entries(initialValues) as [PreferenceKey, PreferenceValue][]
+  );
+  const subs = new Set<{ keys: readonly PreferenceKey[]; fn: () => void }>();
+  return {
+    get<Key extends PreferenceKey>(key: Key): PreferenceValue<Key> {
+      return (values.get(key) ?? 'unknown') as PreferenceValue<Key>;
+    },
+    subscribe(keys, invalidate, signal) {
+      if (signal?.aborted) return () => {};
+      const entry = { keys: [...keys], fn: invalidate };
+      subs.add(entry);
+      const off = () => {
+        subs.delete(entry);
+        signal?.removeEventListener('abort', off);
+      };
+      signal?.addEventListener('abort', off, { once: true });
+      return off;
+    },
+    set(key, value) {
+      if (values.get(key) === value) return;
+      values.set(key, value);
+      for (const entry of [...subs]) {
+        if (entry.keys.includes(key)) entry.fn();
+      }
+    },
+    listenerCount() {
+      return subs.size;
+    },
+  };
+}
+
+export interface TestProviderController extends MaterialHostProvider {
+  readonly committed: MaterialRealizationFrame[];
+  released: number;
+  setFacts(patch: Partial<MaterialProviderFacts>): void;
+  setReservation(ready: 'ready' | 'unavailable'): void;
+}
+
+export function createTestProvider(
+  initialFacts: MaterialProviderFacts,
+  options?: {
+    reservation?: 'ready' | 'unavailable';
+    ownedSlot?: string;
+    mutateInlineBackdrop?: boolean;
+  }
+): TestProviderController {
+  let facts = initialFacts;
+  let reservation: 'ready' | 'unavailable' = options?.reservation ?? 'unavailable';
+  const subs = new Set<() => void>();
+  const committed: MaterialRealizationFrame[] = [];
+  const provider: TestProviderController = {
+    get facts() {
+      return facts;
+    },
+    committed,
+    released: 0,
+    sourceFacts(slot: MaterialSourceRequest): MaterialSourceFacts {
+      if (slot.kind === 'owned-scene') {
+        return {
+          kind: 'owned-scene',
+          slot: options?.ownedSlot ?? '',
+          current: true,
+          sameScope: true,
+          excludesOwnOutput: true,
+        };
+      }
+      return {
+        kind: slot.kind,
+        current: true,
+        sameScope: true,
+        excludesOwnOutput: true,
+      };
+    },
+    paintReservation() {
+      return reservation;
+    },
+    commit(frame) {
+      committed.push(frame);
+      frame.root.dataset.materialBackend = frame.policy.selectedBackend ?? '';
+      if (options?.mutateInlineBackdrop) {
+        frame.root.style.backdropFilter = 'blur(8px)';
+      }
+    },
+    release(root) {
+      provider.released += 1;
+      delete root.dataset.materialBackend;
+      if (options?.mutateInlineBackdrop) {
+        root.style.backdropFilter = '';
+      }
+    },
+    subscribe(invalidate, signal) {
+      if (signal?.aborted) return () => {};
+      subs.add(invalidate);
+      const off = () => {
+        subs.delete(invalidate);
+        signal?.removeEventListener('abort', off);
+      };
+      signal?.addEventListener('abort', off, { once: true });
+      return off;
+    },
+    setFacts(patch) {
+      facts = { ...facts, ...patch };
+      for (const fn of [...subs]) fn();
+    },
+    setReservation(next) {
+      reservation = next;
+      for (const fn of [...subs]) fn();
+    },
+  };
+  return provider;
+}
+
+export const prefSource = createTestPreferences({});
+export const glassProvider = createTestProvider({
+  backend: 'self-optical',
+  profile: 'liquid-glass-v1',
+  ready: true,
+  sourceKind: 'in-app-backdrop',
+  staticSupported: true,
+  pressDeformationSupported: true,
+  variants: ['regular'],
+  styleTintVariants: ['regular'],
+  tones: [],
+  maxSurfacePixels: 1_000_000,
+});
+export const compositorProvider = createTestProvider(
+  {
+    backend: 'browser-compositor',
+    profile: 'backdrop-blur-v1',
+    ready: true,
+    sourceKind: 'in-app-backdrop',
+    staticSupported: true,
+    pressDeformationSupported: false,
+    variants: [],
+    styleTintVariants: [],
+    tones: ['light', 'dark'],
+    maxSurfacePixels: 1_000_000,
+  },
+  { mutateInlineBackdrop: true }
+);
+export const sceneProvider = createTestProvider(
+  {
+    backend: 'self-optical',
+    profile: 'scene-glass-v1',
+    ready: true,
+    sourceKind: 'owned-scene',
+    staticSupported: true,
+    pressDeformationSupported: false,
+    variants: ['regular'],
+    tones: [],
+    maxSurfacePixels: 1_000_000,
+  },
+  { reservation: 'unavailable', ownedSlot: 'hero-bg' }
+);
+
+export const initial = {
+  buttonKey: 0,
+  material: 'auto' as 'auto' | 'opaque',
+  variant: 'regular' as 'regular' | 'prominent' | 'conflict' | 'clear',
+  blurMode: 'auto' as 'auto' | 'opaque',
+  preferenceSource: prefSource as WebPreferenceSource,
+  glassProvider: glassProvider as MaterialHostProvider,
+  blurProvider: compositorProvider as MaterialHostProvider,
+  sceneProvider: sceneProvider as MaterialHostProvider,
+};
+export type Inputs = typeof initial;
+
+export const glassSamples: MaterialSample[] = [];
+export const blurSamples: MaterialSample[] = [];
+export const sceneSamples: MaterialSample[] = [];
+export const motionEvents: string[] = [];
+
+declare global {
+  interface Window {
+    materialTest: {
+      glassSamples: MaterialSample[];
+      blurSamples: MaterialSample[];
+      sceneSamples: MaterialSample[];
+      motionEvents: string[];
+      prefSource: TestPreferenceController;
+      glassProvider: TestProviderController;
+      compositorProvider: TestProviderController;
+      sceneProvider: TestProviderController;
+      update(patch: Partial<Inputs>): unknown;
+      useCompositorForGlass(on: boolean): unknown;
+      dispose(): void;
+    };
+  }
+}
+
+export function install(render: (inputs: Inputs) => unknown, dispose: () => void) {
+  let state = initial;
+  const update = (patch: Partial<Inputs>) => {
+    state = { ...state, ...patch };
+    return render(state);
+  };
+  window.materialTest = {
+    glassSamples,
+    blurSamples,
+    sceneSamples,
+    motionEvents,
+    prefSource,
+    glassProvider,
+    compositorProvider,
+    sceneProvider,
+    update,
+    useCompositorForGlass(on: boolean) {
+      return update({ glassProvider: on ? compositorProvider : glassProvider });
+    },
+    dispose,
+  };
+}

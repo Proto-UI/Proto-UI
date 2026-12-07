@@ -417,7 +417,7 @@ export function hostComponent(plan: HostPlan): ts.Statement[] {
         )
       )
     );
-  if (ir.unmounted?.length || ir.traits?.focus || ir.presentation)
+  if (ir.unmounted?.length || ir.traits?.focus || ir.traits?.preferences || ir.presentation)
     statements.push(endViewBeforeRelease(program));
   statements.push(
     constDecl(

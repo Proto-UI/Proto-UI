@@ -1,0 +1,48 @@
+import { createApp, h, nextTick, shallowRef } from 'vue';
+import { GlassButton, BlurPanel, SceneSurface } from './MaterialHarness';
+import {
+  app,
+  blurSamples,
+  glassSamples,
+  initial,
+  install,
+  motionEvents,
+  sceneSamples,
+} from './material';
+
+const p = shallowRef(initial);
+
+const root = createApp({
+  setup: () => () =>
+    h('div', [
+      h(GlassButton, {
+        key: p.value.buttonKey,
+        material: p.value.material,
+        variant: p.value.variant,
+        preferenceSource: p.value.preferenceSource,
+        materialProvider: p.value.glassProvider,
+        onSample: (s) => glassSamples.push(s),
+        onMotion: (m) => motionEvents.push(m),
+      }),
+      h(BlurPanel, {
+        mode: p.value.blurMode,
+        preferenceSource: p.value.preferenceSource,
+        materialProvider: p.value.blurProvider,
+        onSample: (s) => blurSamples.push(s),
+      }),
+      h(SceneSurface, {
+        preferenceSource: p.value.preferenceSource,
+        materialProvider: p.value.sceneProvider,
+        onSample: (s) => sceneSamples.push(s),
+      }),
+    ]),
+});
+
+root.mount(app);
+install(
+  (state) => {
+    p.value = state;
+    return nextTick();
+  },
+  () => root.unmount()
+);

@@ -98,6 +98,11 @@ criteria:
       def.view.boundary dispatches the enabled escape, outside.press or focus.outside reason to its owner's action. The topmost open layer arbitrates the sample. Its logical descendants and registered trigger and anchor regions belong to its boundary. def.view.focusScope and asFocusScope bind entry (first, container or manual), trap, loop and restore (trigger, previous or none). Entry follows the committed surface. A nested scope suspends its parent's trap. With trapping and looping enabled, Tab and Shift+Tab wrap at the last and first eligible element. Closing the current scope restores an eligible target and resumes its parent. Disposal and keyed replacement cancel the retired owner's focus work.
 
 
+  - id: C-COMPILER-AUTHORING-0001-MATERIAL
+    text: >-
+      def.meta.preference(key) returns a readonly preference handle for preference.reducedMotion, preference.reducedTransparency, preference.contrast or preference.forcedColors. An unobserved, conflicting or unobservable host query resolves to unknown; only affirmative single matches admit preference-gated optical realization. def.view.material({ source, paintReservation?, onSample? }) binds one version-2 optical slot to a plain HTML root and rejects empty owned-scene slots or missing sample actions. def.rule({ when, material }) declares constant liquid-glass or adaptive-blur candidates while its pure predicate holds; zero active candidates withdraw realization to opaque fallback and two or more active candidates fail closed with a conflict diagnostic. Realization verifies an opaque style-rule fallback across dynamic updates without measuring its own transparent reservation or provider paint, refuses CSS backdrop-filter substitution for liquid-glass, honors reduced-motion downgrade to static, and releases leases and listeners immediately on override, conflict, replacement or unmount.
+
+
   - id: C-COMPILER-AUTHORING-0001-TEXT-SEARCH
     text: >-
       text.fold takes Text and returns its Unicode NFKD decomposition with every Mark removed and locale-independent lowercase applied. text.contains takes a Text value and Text query and returns their substring relation as Bool. Both pure operations track reads from their operands in derivations, actions and rules. Receivers validate each operand independently at the expression source.
@@ -199,4 +204,7 @@ revisions:
   - version: 0.4.0
     change: revised
     summary: Define logical overlays, committed anchored positioning, nested boundary and focus policies, and deterministic search operations.
+  - version: 0.4.0
+    change: revised
+    summary: Define affirmative preference handles, material feedback slots and candidates, fail-closed optical policy resolution, and host reservation lifecycle.
 tags: [compiler, authoring, language, migration, controlled, context, async]

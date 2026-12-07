@@ -84,5 +84,8 @@ export function componentViewBindings(body: ComponentBody): ViewBinding[] {
     for (const fn of [rule.when, rule.style]) {
       bindings.push({ role: 'rule', fn, source: rule.source });
     }
+  for (const rule of body.materialRules ?? []) {
+    bindings.push({ role: 'rule', fn: rule.when, source: rule.source });
+  }
   return bindings;
 }

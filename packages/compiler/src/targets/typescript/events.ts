@@ -179,7 +179,7 @@ export function inputView(
       : call(member(target, 'addEventListener'), ...args);
     bind.push(f.createExpressionStatement(subscribe));
   }
-  const { focus, accessible, trigger, controlLabel } = program.ir.traits ?? {};
+  const { focus, accessible, trigger, controlLabel, preferences } = program.ir.traits ?? {};
   const observe = (fn: string, args: ts.Expression[] = []) =>
     call(program.use('observeNativeAction'), dispatch(fn, args));
   const flag = (id: string | undefined) => (id ? program.functions.get(id) : undefined);
@@ -251,6 +251,24 @@ export function inputView(
         publisher,
         eligibility([...disabled, focus.disabled]) ?? id('undefined'),
         ...(trigger ? [access('triggerRoute')] : [])
+      )
+    );
+  }
+  if (preferences) {
+    const publisher = arrow(
+      [param('$values')],
+      observe(
+        preferences.publish,
+        preferences.items.map((_, index) => f.createElementAccessExpression(id('$values'), index))
+      )
+    );
+    connect(
+      call(
+        member(access('preferences'), 'attach'),
+        root,
+        signal,
+        publisher,
+        member(program.hostInputs(readInputs), 'preferenceSource')
       )
     );
   }

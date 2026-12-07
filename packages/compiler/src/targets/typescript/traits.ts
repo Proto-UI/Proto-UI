@@ -17,6 +17,12 @@ export const TRAIT_MODULES = {
     'WindowRequest',
   ],
   '@proto.ui/compiler/support/structural-presence': ['StructuralPresence'],
+  '@proto.ui/compiler/support/preferences': ['PreferenceObserver', 'WebPreferenceSource'],
+  '@proto.ui/compiler/support/material': [
+    'MaterialCandidate',
+    'MaterialHostProvider',
+    'MaterialSurface',
+  ],
   '@proto.ui/compiler/support/native-controls': [
     'createTextControl',
     'createFilePicker',
@@ -41,7 +47,9 @@ export type TraitLocal =
   | 'nativeControl'
   | 'focusTarget'
   | 'triggerRoute'
-  | 'labelParticipant';
+  | 'labelParticipant'
+  | 'preferences'
+  | 'material';
 export type TraitAccess = (local: TraitLocal) => ts.Expression;
 export const localTrait: TraitAccess = (local) => id(`$${local}`);
 
@@ -54,6 +62,7 @@ export function needsInputView(body: ComponentBody): boolean {
     body.connections?.length ||
     body.unmounted?.length ||
     body.traits?.focus ||
+    body.traits?.preferences ||
     body.traits?.trigger ||
     body.traits?.controlLabel ||
     body.traits?.accessible?.activate
@@ -72,10 +81,18 @@ export function traitLocals(program: TsProgram): [TraitLocal, ts.Expression][] {
       ['overlay', 'OverlaySurface'],
       ['window', 'WindowCoordinator'],
       ['presence', 'StructuralPresence'],
+      ['material', 'MaterialSurface'],
     ] as const)
       if (program.ir.presentation.some((b) => b.kind === kind))
         locals.push([kind, f.createNewExpression(program.use(name), undefined, [])]);
   }
+  if (traits?.preferences)
+    locals.push([
+      'preferences',
+      f.createNewExpression(program.use('PreferenceObserver'), undefined, [
+        f.createArrayLiteralExpression(traits.preferences.items.map((item) => str(item.key))),
+      ]),
+    ]);
   const native = program.ir.nativeControl;
   if (native)
     locals.push([
@@ -127,9 +144,13 @@ export function updateNativeControl(
 }
 export function traitProps(program: TsProgram): [string, ts.TypeNode][] {
   const props: [string, ts.TypeNode][] = [];
+  const hasMaterial = program.ir.presentation?.some((op) => op.kind === 'material');
   if (program.ir.traits?.controlLabel)
     props.push(['instanceAssociations', program.useType('InstanceAssociations')]);
   if (program.ir.traits?.trigger) props.push([TRIGGER_PARENT, program.useType('TriggerRoute')]);
+  if (program.ir.traits?.preferences || hasMaterial)
+    props.push(['preferenceSource', program.useType('WebPreferenceSource')]);
+  if (hasMaterial) props.push(['materialProvider', program.useType('MaterialHostProvider')]);
   return props;
 }
 export function passesTrigger(program: TsProgram, component: string): boolean {

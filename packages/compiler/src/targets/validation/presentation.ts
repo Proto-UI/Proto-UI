@@ -3,6 +3,7 @@ import type { UnitDeclarations } from './unit.ts';
 import { presentationOps, presentationPolicies, isLayerBinding } from '../presentation-ir.ts';
 import { matches } from './native-controls.ts';
 import { reject } from './diagnostic.ts';
+import { checkMaterialSlot } from './material.ts';
 import { shape, list, location, resolve } from './structure.ts';
 
 export function checkPresentation(
@@ -22,7 +23,7 @@ export function checkPresentation(
       'view binding',
       at,
       ['kind', 'source', 'inputs'],
-      ['callback', 'mode', 'policies', 'regions']
+      ['callback', 'mode', 'policies', 'regions', 'material']
     );
     if (
       typeof op.kind !== 'string' ||
@@ -31,6 +32,12 @@ export function checkPresentation(
     )
       reject('ir-shape', at, 'Unknown or duplicate view operation.');
     seen.add(op.kind);
+    if (op.kind !== 'material' && Object.hasOwn(op, 'material'))
+      reject('ir-shape', at, 'Only a material declaration carries a material slot.');
+    if (op.kind === 'material') {
+      checkMaterialSlot(body, op, types, functions);
+      continue;
+    }
     const schema = presentationOps[op.kind];
     if (Object.hasOwn(op, 'policies')) {
       const allowed = presentationPolicies[op.kind];
