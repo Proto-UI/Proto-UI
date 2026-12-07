@@ -42,15 +42,21 @@ function setupHoverState<Props extends ShadcnStyleProps, Exposes = Record<string
   disabled: State<boolean>
 ) {
   const hovered = def.state.bool('hovered', false);
+  const clear = () => hovered.set(false, 'reason: navigation action hover reset');
   def.event.on('pointer.enter', () => {
     if (!disabled.get()) hovered.set(true, 'reason: pointer entered navigation action');
   });
-  def.event.on('pointer.leave', () => {
-    hovered.set(false, 'reason: pointer left navigation action');
-  });
-  def.event.on('pointer.cancel', () => {
-    hovered.set(false, 'reason: pointer cancelled on navigation action');
-  });
+  def.event.on('pointer.leave', clear);
+  def.event.on('pointer.cancel', clear);
+  def.lifecycle.onUnmounted(clear);
+  const watchable = disabled as State<boolean> & {
+    watch?: (cb: (run: unknown, event: { type: string; next?: boolean }) => void) => void;
+  };
+  if (typeof watchable.watch === 'function') {
+    watchable.watch((_run, event) => {
+      if (event.type === 'next' && event.next) clear();
+    });
+  }
   return hovered;
 }
 

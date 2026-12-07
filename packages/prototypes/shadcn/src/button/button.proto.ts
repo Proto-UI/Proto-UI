@@ -158,10 +158,6 @@ const button = definePrototype<ShadcnButtonProps, ShadcnButtonExposes>({
       intent: (i) => i.feedback.style.use(tw('border-destructive/40 ring-destructive/20')),
     });
     def.rule({
-      when: (w) => w.meta('preference.reducedMotion').eq('reduce'),
-      intent: (i) => i.feedback.style.use(tw('transition-none')),
-    });
-    def.rule({
       when: (w) =>
         w.all(
           w.not(w.state(style).eq('new-york-v4')),
@@ -461,6 +457,10 @@ const button = definePrototype<ShadcnButtonProps, ShadcnButtonExposes>({
           w.prop('variant').eq('ghost')
         ),
       intent: (i) => i.feedback.style.use(tw('bg-accent/50')),
+    });
+    def.rule({
+      when: (w) => w.meta('preference.reducedMotion').eq('reduce'),
+      intent: (i) => i.feedback.style.use(tw('transition-none')),
     });
     def.rule({
       when: (w) => w.state(disabled).eq(true),
