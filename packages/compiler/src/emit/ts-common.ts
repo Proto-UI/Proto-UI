@@ -1,0 +1,273 @@
+/** Shared TS expr/stmt/behavior/view/data emitter parameterized by HostHooks. */
+import {
+  bitsToNumber, lookupDataType,
+  type Behavior, type Binding, type ChildView, type ComponentBody, type ComponentIR,
+  type ContextRead, type DataRef, type Expr, type ExternIR, type GeometryChoice,
+  type HtmlView, type InitialField, type InputBinding, type LiteralValue,
+  type SlotView, type Stmt, type SvgView, type ValueType, type ViewNode,
+} from '../ir.ts';
+import type { BodyAnalysis, LoweredUnit } from '../middle.ts';
+import { requireExternBinding, type EsmExternBindings, type EsmTarget } from '../targets/extern-bindings.ts';
+import type { ReachedExtern } from '../targets/validate.ts';
+import { CodeWriter, ImportBag, NameAllocator, memberAccessExpr, propKey, quoteStr } from './code-writer.ts';
+
+export interface HostHooks {
+  target: EsmTarget;
+  readProp: (prop: InputBinding) => string; readState: (field: InitialField) => string;
+  readCapture: (field: InitialField) => string; readContext: (ctx: ContextRead) => string;
+  writeState: (id: string, valueExpr: string) => string; emitSignal: (signal: Binding, valueExpr: string) => string;
+  startTask: (id: string, args: readonly string[]) => string; cancelTask: (id: string) => string;
+  awaitExtern: (extern: ExternIR, args: readonly string[]) => string;
+  callCapOp?: (cap: string, op: string, args: readonly string[], isStmt: boolean) => string;
+  renderElement: (node: HtmlView, attrs: { style?: string; disabled?: string; tabIndex?: string; activate?: string }, children: readonly string[]) => string;
+  renderSvg: (node: SvgView, attrs: readonly { name: string; value: string }[], children: readonly string[]) => string;
+  renderText: (expr: string) => string; renderSlot: (node: SlotView) => string;
+  renderChild: (node: ChildView, keyExpr: string, props: readonly { name: string; value: string }[]) => string;
+  renderGeometryChoice?: (node: GeometryChoice, selectorExpr: string, cases: readonly { key: string; children: readonly string[] }[]) => string;
+}
+
+export interface TsEmitOptions { bindings?: EsmExternBindings; trustedHostTypes?: boolean; componentName?: string }
+interface DataUsage { alias: string; eqName: string; sameName: string; used: boolean; eq: boolean; same: boolean }
+
+export interface TsEmitContext {
+  unit: LoweredUnit; ir: ComponentIR; body: ComponentBody; analysis: BodyAnalysis; hooks: HostHooks;
+  names: NameAllocator; imports: ImportBag; trustedHostTypes: boolean; bindings?: EsmExternBindings;
+  propsById: ReadonlyMap<string, InputBinding>; fieldsById: ReadonlyMap<string, InitialField>;
+  signalsById: ReadonlyMap<string, Binding>; contextsById: ReadonlyMap<string, ContextRead>; externsById: ReadonlyMap<string, ExternIR>;
+  fnNames: Map<string, string>; localNames: Map<string, string>; dataUsage: Map<DataRef, DataUsage>;
+  needTextFold: boolean; needTextContains: boolean; needSameTokens: boolean;
+}
+
+export function eventPropName(name: string, style: 'onCamelCase' | 'camelCase' | 'kebab-case' = 'onCamelCase'): string {
+  const camel = name.replace(/[-_]+([a-zA-Z0-9])/g, (_, ch: string) => ch.toUpperCase());
+  if (style === 'camelCase') return camel;
+  if (style === 'kebab-case') return name.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
+  return `on${camel[0] ? camel[0].toUpperCase() + camel.slice(1) : ''}`;
+}
+
+export function createTsEmitContext(unit: LoweredUnit, body: ComponentBody, hooks: HostHooks, options: TsEmitOptions = {}): TsEmitContext {
+  const names = new NameAllocator();
+  names.take(options.componentName ?? body.name);
+  const imports = new ImportBag(names), dataUsage = new Map<DataRef, DataUsage>(), fnNames = new Map<string, string>();
+  unit.ir.types.forEach((_, index) => {
+    const alias = names.take(`Data${index}`);
+    dataUsage.set(`data:${index}`, { alias, eqName: names.take(`equal${alias}`), sameName: names.take(`same${alias}`), used: false, eq: false, same: false });
+  });
+  for (const fn of body.behaviors) fnNames.set(fn.binding.id, names.take(fn.binding.name));
+  return {
+    unit, ir: unit.ir, body, analysis: unit.bodies.get(body.id)!, hooks, names, imports,
+    trustedHostTypes: options.trustedHostTypes ?? false, bindings: options.bindings,
+    propsById: new Map(body.props.map((prop) => [prop.id, prop])),
+    fieldsById: new Map(body.fields.map((field) => [field.binding.id, field])),
+    signalsById: new Map(body.signals.map((sig) => [sig.id, sig])),
+    contextsById: new Map(body.consumes.map((ctx) => [ctx.binding.id, ctx])),
+    externsById: new Map(unit.ir.externs.map((ext) => [ext.binding.id, ext])),
+    fnNames, localNames: new Map(), dataUsage, needTextFold: false, needTextContains: false, needSameTokens: false,
+  };
+}
+
+const SCALAR_TS: Record<string, string> = { bool: 'boolean', number: 'number', text: 'string', unit: 'void', tokens: 'readonly string[]' };
+const BIN_JS: Record<string, string> = { add: '+', sub: '-', mul: '*', div: '/', mod: '%', lt: '<', lte: '<=', gt: '>', gte: '>=', and: '&&', or: '||', concat: '+' };
+
+export function emitTsType(ctx: TsEmitContext, type: ValueType): string {
+  if (SCALAR_TS[type]) return SCALAR_TS[type]!;
+  const usage = ctx.dataUsage.get(type as DataRef)!;
+  usage.used = true;
+  return usage.alias;
+}
+
+export function emitLiteral(lit: LiteralValue): string {
+  if (lit.kind === 'bool') return String(lit.value);
+  if (lit.kind === 'text') return quoteStr(lit.value);
+  if (lit.kind === 'tokens') return `Object.freeze([${lit.values.map(quoteStr).join(', ')}])`;
+  const num = bitsToNumber(lit.bits);
+  if (Number.isNaN(num)) return 'Number.NaN';
+  if (num === Infinity) return 'Number.POSITIVE_INFINITY';
+  if (num === -Infinity) return 'Number.NEGATIVE_INFINITY';
+  return Object.is(num, -0) ? '-0' : String(num);
+}
+
+export function emitEquality(ctx: TsEmitContext, type: ValueType | undefined, left: string, right: string, commitSame = false): string {
+  if (!type || type === 'bool' || type === 'text' || type === 'unit') return `(${left} === ${right})`;
+  if (type === 'number') return commitSame ? `Object.is(${left}, ${right})` : `(${left} === ${right})`;
+  if (type === 'tokens') { ctx.needSameTokens = true; return `sameTokens(${left}, ${right})`; }
+  const dataType = lookupDataType(ctx.ir.types, type);
+  if (!dataType || dataType.kind === 'text-literal') return `(${left} === ${right})`;
+  if (dataType.kind === 'text-list') { ctx.needSameTokens = true; return `sameTokens(${left}, ${right})`; }
+  const usage = ctx.dataUsage.get(type)!;
+  usage.used = true;
+  if (commitSame) { usage.same = true; return `${usage.sameName}(${left}, ${right})`; }
+  usage.eq = true;
+  return `${usage.eqName}(${left}, ${right})`;
+}
+
+export function emitExpr(ctx: TsEmitContext, expr: Expr): string {
+  switch (expr.kind) {
+    case 'lit': return emitLiteral(expr.value);
+    case 'ref': return ctx.localNames.get(expr.id) ?? expr.id;
+    case 'prop': return ctx.hooks.readProp(ctx.propsById.get(expr.id)!);
+    case 'state': return ctx.hooks.readState(ctx.fieldsById.get(expr.id)!);
+    case 'capture': return ctx.hooks.readCapture(ctx.fieldsById.get(expr.id)!);
+    case 'context': return ctx.hooks.readContext(ctx.contextsById.get(expr.id)!);
+    case 'derived': return `${ctx.fnNames.get(expr.id) ?? expr.id}()`;
+    case 'unary': return `${expr.op === 'not' ? '!' : '-'}(${emitExpr(ctx, expr.value)})`;
+    case 'field': return memberAccessExpr(emitExpr(ctx, expr.value), expr.field);
+    case 'tag': return memberAccessExpr(emitExpr(ctx, expr.value), expr.discriminant ?? 'kind');
+    case 'hasValue': return `(${emitExpr(ctx, expr.value)}.kind === "present")`;
+    case 'widenText': return emitExpr(ctx, expr.value);
+    case 'literalText': { const dataType = lookupDataType(ctx.ir.types, expr.type); return quoteStr(dataType?.kind === 'text-literal' ? dataType.value : ''); }
+    case 'record': return `Object.freeze({ ${expr.fields.map((field) => `${propKey(field.name)}: ${emitExpr(ctx, field.value)}`).join(', ')} })`;
+    case 'tagged': {
+      const dataType = lookupDataType(ctx.ir.types, expr.type);
+      if (dataType?.kind === 'presence') return expr.tag === 'omitted' ? 'Object.freeze({ kind: "omitted" as const })' : `Object.freeze({ kind: "present" as const, value: ${emitExpr(ctx, expr.payload)} })`;
+      const head = `${propKey(dataType?.kind === 'tagged' ? dataType.discriminant : 'kind')}: ${quoteStr(expr.tag)} as const`;
+      return expr.payload.kind === 'record'
+        ? `Object.freeze({ ${[head, ...expr.payload.fields.map((field) => `${propKey(field.name)}: ${emitExpr(ctx, field.value)}`)].join(', ')} })`
+        : `Object.freeze({ ${head}, ...${emitExpr(ctx, expr.payload)} })`;
+    }
+    case 'list': return `Object.freeze([${expr.items.map((item) => emitExpr(ctx, item)).join(', ')}])`;
+    case 'cond': return `(${emitExpr(ctx, expr.test)} ? ${emitExpr(ctx, expr.then)} : ${emitExpr(ctx, expr.else)})`;
+    case 'call': return `${ctx.fnNames.get(expr.fn) ?? expr.fn}(${expr.args.map((arg) => emitExpr(ctx, arg)).join(', ')})`;
+    case 'bin': {
+      const left = emitExpr(ctx, expr.left), right = emitExpr(ctx, expr.right);
+      return expr.op === 'eq' || expr.op === 'neq' ? `${expr.op === 'neq' ? '!' : ''}${emitEquality(ctx, expr.operandType, left, right)}` : `(${left} ${BIN_JS[expr.op]!} ${right})`;
+    }
+    case 'capOp': {
+      const args = expr.args.map((arg) => emitExpr(ctx, arg));
+      if (expr.cap === 'clock' && expr.op === 'now') return 'performance.now()';
+      if (expr.cap === 'text' && expr.op === 'fold') { ctx.needTextFold = true; return `protoTextFold(${args[0]!})`; }
+      if (expr.cap === 'text' && expr.op === 'contains') { ctx.needTextContains = true; return `protoTextContains(${args[0]!}, ${args[1]!})`; }
+      return ctx.hooks.callCapOp ? ctx.hooks.callCapOp(expr.cap, expr.op, args, false) : `/* ${expr.cap}.${expr.op} */ (${args.join(', ')})`;
+    }
+  }
+}
+
+export function emitStmt(ctx: TsEmitContext, stmt: Stmt, writer: CodeWriter, scope: NameAllocator): void {
+  if (stmt.kind === 'let') { const localName = scope.take(stmt.binding.name); ctx.localNames.set(stmt.binding.id, localName); writer.line(`const ${localName} = ${emitExpr(ctx, stmt.value)};`); }
+  else if (stmt.kind === 'return') writer.line(stmt.value ? `return ${emitExpr(ctx, stmt.value)};` : 'return;');
+  else if (stmt.kind === 'set') writer.line(`${ctx.hooks.writeState(stmt.target, emitExpr(ctx, stmt.value))};`);
+  else if (stmt.kind === 'emit') writer.line(`${ctx.hooks.emitSignal(ctx.signalsById.get(stmt.target)!, emitExpr(ctx, stmt.value))};`);
+  else if (stmt.kind === 'fail') writer.line(`throw new Error(${quoteStr(stmt.reason)});`);
+  else if (stmt.kind === 'call') {
+    const args = stmt.args.map((arg) => emitExpr(ctx, arg));
+    const callCode = stmt.effect === 'start' ? ctx.hooks.startTask(stmt.fn, args)
+      : stmt.effect === 'cancel' ? ctx.hooks.cancelTask(stmt.fn)
+      : stmt.effect === 'cap' ? (ctx.hooks.callCapOp?.(stmt.cap ?? 'cap', stmt.op ?? stmt.fn, args, true) ?? '')
+      : `${ctx.fnNames.get(stmt.fn) ?? stmt.fn}(${args.join(', ')})`;
+    writer.line(`${callCode};`);
+  } else if (stmt.kind === 'await') {
+    const callCode = ctx.hooks.awaitExtern(ctx.externsById.get(stmt.extern)!, stmt.args.map((arg) => emitExpr(ctx, arg)));
+    if (stmt.binding) { const localName = scope.take(stmt.binding.name); ctx.localNames.set(stmt.binding.id, localName); writer.line(`const ${localName} = await ${callCode};`); }
+    else writer.line(`await ${callCode};`);
+  } else if (stmt.kind === 'if') {
+    writer.block(`if (${emitExpr(ctx, stmt.test)}) {`, () => emitStmts(ctx, stmt.then, writer, scope.scope()), stmt.else.length > 0 ? '} else {' : '}');
+    if (stmt.else.length > 0) { writer.indent(() => emitStmts(ctx, stmt.else, writer, scope.scope())); writer.line('}'); }
+  } else if (stmt.kind === 'match') {
+    const subject = stmt.value.kind === 'ref' ? emitExpr(ctx, stmt.value) : scope.take('matched');
+    if (stmt.value.kind !== 'ref') writer.line(`const ${subject} = ${emitExpr(ctx, stmt.value)};`);
+    if (stmt.mode === 'presence') {
+      const present = stmt.cases.find((arm) => arm.tag === 'present'), omitted = stmt.cases.find((arm) => arm.tag === 'omitted');
+      writer.block(`if (${subject}.kind === "present") {`, () => {
+        const armScope = scope.scope();
+        if (present?.binding) { const bindName = armScope.take(present.binding.name); ctx.localNames.set(present.binding.id, bindName); writer.line(`const ${bindName} = ${subject}.value;`); }
+        if (present) emitStmts(ctx, present.body, writer, armScope);
+      }, omitted?.body.length ? '} else {' : '}');
+      if (omitted?.body.length) { writer.indent(() => emitStmts(ctx, omitted.body, writer, scope.scope())); writer.line('}'); }
+    } else {
+      writer.block(`switch (${memberAccessExpr(subject, stmt.discriminant ?? 'kind')}) {`, () => {
+        for (const arm of stmt.cases) {
+          writer.block(`case ${quoteStr(arm.tag)}: {`, () => {
+            const armScope = scope.scope();
+            if (arm.binding) { const bindName = armScope.take(arm.binding.name); ctx.localNames.set(arm.binding.id, bindName); writer.line(`const ${bindName} = ${subject};`); }
+            emitStmts(ctx, arm.body, writer, armScope);
+            writer.line('break;');
+          });
+        }
+      });
+    }
+  }
+}
+
+export const emitStmts = (ctx: TsEmitContext, stmts: readonly Stmt[], writer: CodeWriter, scope: NameAllocator) => stmts.forEach((stmt) => emitStmt(ctx, stmt, writer, scope));
+
+export function emitBehavior(ctx: TsEmitContext, fn: Behavior, writer: CodeWriter): void {
+  const scope = ctx.names.scope();
+  const params = fn.params.map((param) => { const localName = scope.take(param.name); ctx.localNames.set(param.id, localName); return `${localName}: ${emitTsType(ctx, param.type)}`; });
+  const retType = emitTsType(ctx, fn.binding.type), fnName = ctx.fnNames.get(fn.binding.id) ?? fn.binding.name;
+  writer.block(`${fn.phase === 'task' ? 'async ' : ''}function ${fnName}(${params.join(', ')}): ${fn.phase === 'task' ? `Promise<${retType}>` : retType} {`, () => emitStmts(ctx, fn.body, writer, scope));
+}
+
+export function emitView(ctx: TsEmitContext, node: ViewNode): string {
+  const callFn = (id: string) => `${ctx.fnNames.get(id) ?? id}()`;
+  if (node.kind === 'text') return ctx.hooks.renderText(callFn(node.value));
+  if (node.kind === 'slot') return ctx.hooks.renderSlot(node);
+  if (node.kind === 'child') return ctx.hooks.renderChild(node, callFn(node.key), node.props.map((prop) => ({ name: prop.name, value: callFn(prop.fn) })));
+  if (node.kind === 'svg') return ctx.hooks.renderSvg(node, node.attributes.map((attr) => ({ name: attr.name, value: callFn(attr.fn) })), node.children.map((child) => emitView(ctx, child)));
+  if (node.kind === 'geometry-choice') return ctx.hooks.renderGeometryChoice?.(node, callFn(node.selector), node.cases.map((arm) => ({ key: arm.key, children: arm.children.map((child) => emitView(ctx, child)) }))) ?? 'null';
+  return ctx.hooks.renderElement(
+    node,
+    { ...(node.style ? { style: callFn(node.style) } : {}), ...(node.disabled ? { disabled: callFn(node.disabled) } : {}), ...(node.tabIndex ? { tabIndex: callFn(node.tabIndex) } : {}), ...(node.activate ? { activate: ctx.fnNames.get(node.activate) ?? node.activate } : {}) },
+    node.children.map((child) => emitView(ctx, child)),
+  );
+}
+
+export function emitDataDecls(ctx: TsEmitContext, writer: CodeWriter): void {
+  if (ctx.needSameTokens) writer.line('function sameTokens(a: readonly string[], b: readonly string[]): boolean { return a.length === b.length && a.every((v, i) => v === b[i]); }');
+  if (ctx.needTextFold) writer.line('function protoTextFold(v: string): string { return v.normalize("NFC").toLocaleLowerCase("en-US"); }');
+  if (ctx.needTextContains) writer.line('function protoTextContains(v: string, q: string): boolean { return v.includes(q); }');
+  for (let pass = 0; pass < ctx.ir.types.length; pass++) {
+    ctx.ir.types.forEach((dataType, idx) => {
+      if (!ctx.dataUsage.get(`data:${idx}`)!.used) return;
+      if (dataType.kind === 'presence') emitTsType(ctx, dataType.value);
+      else if (dataType.kind === 'record') dataType.fields.forEach((field) => emitTsType(ctx, field.type));
+      else if (dataType.kind === 'tagged') dataType.cases.forEach((arm) => { emitTsType(ctx, arm.payload); const payload = lookupDataType(ctx.ir.types, arm.payload); if (payload?.kind === 'record') payload.fields.forEach((field) => emitTsType(ctx, field.type)); });
+    });
+  }
+  ctx.ir.types.forEach((dataType, idx) => {
+    const usage = ctx.dataUsage.get(`data:${idx}`)!;
+    if (!usage.used) return;
+    const fmtFields = (fields: readonly { name: string; type: ValueType }[]) => fields.map((field) => `readonly ${propKey(field.name)}: ${emitTsType(ctx, field.type)}`).join('; ');
+    if (dataType.kind === 'text-list') writer.line(`type ${usage.alias} = readonly string[];`);
+    else if (dataType.kind === 'text-literal') writer.line(`type ${usage.alias} = ${quoteStr(dataType.value)};`);
+    else if (dataType.kind === 'presence') writer.line(`type ${usage.alias} = { readonly kind: "omitted" } | { readonly kind: "present"; readonly value: ${emitTsType(ctx, dataType.value)} };`);
+    else if (dataType.kind === 'record') writer.line(`type ${usage.alias} = { ${fmtFields(dataType.fields)} };`);
+    else if (dataType.kind === 'tagged') writer.line(`type ${usage.alias} = ${dataType.cases.map((arm) => { const payload = lookupDataType(ctx.ir.types, arm.payload); return `{ readonly ${propKey(dataType.discriminant)}: ${quoteStr(arm.tag)}${payload?.kind === 'record' && payload.fields.length ? `; ${fmtFields(payload.fields)}` : ''} }`; }).join(' | ')};`);
+    const emitCmp = (fnName: string, commitSame: boolean) => writer.block(`function ${fnName}(a: ${usage.alias}, b: ${usage.alias}): boolean {`, () => {
+      if (dataType.kind === 'record') writer.line(`return ${dataType.fields.length ? dataType.fields.map((field) => emitEquality(ctx, field.type, memberAccessExpr('a', field.name), memberAccessExpr('b', field.name), commitSame)).join(' && ') : 'true'};`);
+      else if (dataType.kind === 'presence') writer.line(`return a.kind === "omitted" ? b.kind === "omitted" : b.kind === "present" && ${emitEquality(ctx, dataType.value, 'a.value', 'b.value', commitSame)};`);
+      else if (dataType.kind === 'tagged') {
+        const disc = dataType.discriminant;
+        writer.line(`if (${memberAccessExpr('a', disc)} !== ${memberAccessExpr('b', disc)}) return false;`);
+        writer.block(`switch (${memberAccessExpr('a', disc)}) {`, () => {
+          for (const arm of dataType.cases) {
+            const payload = lookupDataType(ctx.ir.types, arm.payload), castB = `(b as Extract<${usage.alias}, { ${propKey(disc)}: ${quoteStr(arm.tag)} }>)`;
+            writer.line(`case ${quoteStr(arm.tag)}: return ${payload?.kind === 'record' && payload.fields.length ? payload.fields.map((field) => emitEquality(ctx, field.type, memberAccessExpr('a', field.name), memberAccessExpr(castB, field.name), commitSame)).join(' && ') : 'true'};`);
+          }
+        });
+      } else writer.line('return a === b;');
+    });
+    if (usage.eq) emitCmp(usage.eqName, false);
+    if (usage.same) emitCmp(usage.sameName, true);
+  });
+}
+
+export function emitPropsInterface(ctx: TsEmitContext, writer: CodeWriter, name: string, extra: readonly string[] = []): void {
+  writer.block(`export interface ${name} {`, () => {
+    for (const prop of ctx.body.props) {
+      const pres = lookupDataType(ctx.ir.types, prop.type);
+      writer.line(`readonly ${propKey(prop.name)}${pres?.kind === 'presence' || prop.default !== undefined ? '?' : ''}: ${pres?.kind === 'presence' ? emitTsType(ctx, pres.value) : prop.options ? prop.options.map(quoteStr).join(' | ') : emitTsType(ctx, prop.type)};`);
+    }
+    if (ctx.unit.profile.signalListenerProps) for (const sig of ctx.body.signals) writer.line(`readonly ${propKey(eventPropName(sig.name, 'onCamelCase'))}?: (value: ${emitTsType(ctx, sig.type)}) => void;`);
+    extra.forEach((line) => writer.line(line));
+  });
+}
+
+export function emitExternImports(ctx: TsEmitContext, reached: readonly ReachedExtern[]): Map<string, string> {
+  const locals = new Map<string, string>();
+  for (const item of reached) {
+    if (item.extern.intrinsic) continue;
+    const binding = requireExternBinding(item.extern, ctx.hooks.target, ctx.bindings, item.source, item.callPath);
+    locals.set(item.extern.binding.id, ctx.imports.add(binding.module, binding.export, item.extern.binding.name));
+  }
+  return locals;
+}
