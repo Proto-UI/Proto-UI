@@ -295,6 +295,18 @@ describe.each(families)('%s Dropdown extensions', (family) => {
       await shareContent.waitFor({ state: 'hidden', timeout: 5_000 });
       await printContent.waitFor({ state: 'hidden', timeout: 5_000 });
       expect(await share.getAttribute('aria-expanded')).toBe('false');
+
+      // Reopen, hover Print, click outside, and immediately reopen via ArrowDown (#2224).
+      await share.click();
+      await shareContent.waitFor({ state: 'visible', timeout: 5_000 });
+      await print.hover();
+      await printContent.waitFor({ state: 'visible', timeout: 5_000 });
+      await page.mouse.click(5, 400);
+      await share.focus();
+      await page.keyboard.press('ArrowDown');
+      await focused(exports);
+      await page.keyboard.press('Escape');
+      await shareContent.waitFor({ state: 'hidden', timeout: 5_000 });
     },
     120_000
   );
@@ -480,7 +492,10 @@ describe.each(families)('%s Menubar extensions', (family) => {
       expect(await share.getAttribute('aria-expanded')).toBe('false');
       await fileContent.waitFor({ state: 'visible', timeout: 5_000 });
       // A genuine outside press while a Submenu is open closes the panel and cascades.
-      // Re-entry restores the panel's last active item, so the Submenu here is Share.
+      // ArrowDown from the focused Menubar trigger enters the first item (Open Recent);
+      // a second ArrowDown moves to Share without double-stepping on the entry key.
+      await page.keyboard.press('ArrowDown');
+      await focused(recent);
       await page.keyboard.press('ArrowDown');
       await focused(share);
       await page.keyboard.press('ArrowRight');
