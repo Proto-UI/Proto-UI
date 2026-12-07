@@ -1045,3 +1045,191 @@ describe('exact cleanup failure values', () => {
     }
   }
 });
+
+describe('handshake, reentrancy, and teardown regressions', () => {
+  it('recovers cleanly instead of leaving a dead non-ready connection when input.subscribe transiently invalidates', () => {
+    const w = world();
+    const owner = w.member('root');
+    const paint = w.member('thumb');
+    owner.module.facade.offer(w.link());
+    paint.module.facade.receive({ source: 'part', link: w.link(), placement: 'fixed' });
+    const input = w.addInput(owner);
+    const origSubscribe = input.lease.subscribe;
+    let tripped = false;
+    input.lease.subscribe = (cb) => {
+      if (!tripped) {
+        tripped = true;
+        // Temporarily hide owner view so this.current(connection) fails mid-handshake,
+        // then restore it immediately so the next refresh pass sees equal desired facts.
+        const saved = w.views.get(owner.instance)!;
+        w.views.delete(owner.instance);
+        const off = origSubscribe(cb);
+        // Check happens right after subscribe returns; restore via a micro-override on readView after 1 miss.
+        const origReadView = w.host.readView;
+        let missed = false;
+        w.host.readView = (inst) => {
+          if (inst === owner.instance && !missed) {
+            missed = true;
+            w.views.set(owner.instance, saved);
+            w.host.readView = origReadView;
+            return null;
+          }
+          return origReadView(inst);
+        };
+        return off;
+      }
+      return origSubscribe(cb);
+    };
+    owner.mount();
+    paint.mount();
+    // First handshake aborted and disconnected; second pass reconnected cleanly and accepts samples.
+    expect(w.records).toHaveLength(2);
+    expect(w.records[0].disposed).toBe(1);
+    expect(w.records[1].binding.isCurrent()).toBe(true);
+    input.emit('pending');
+    expect(w.records[1].samples).toHaveLength(1);
+  });
+
+  it('quarantines a read lease whose initial current() sample is malformed during handshake', () => {
+    const w = world();
+    const owner = w.member('root');
+    const paint = w.member('thumb');
+    owner.module.facade.offer(w.link());
+    paint.module.facade.receive({ source: 'part', link: w.link(), placement: 'fixed' });
+    const input = w.addInput(owner);
+    // Inject a malformed initial contact (NaN coordinates) before mounting.
+    input.setValue({
+      owner: input.lease.registration.owner,
+      ownerEpoch: input.lease.registration.ownerEpoch,
+      document: input.lease.registration.document,
+      session: {},
+      revision: 1,
+      phase: 'pending',
+      coordinateSpace: 'viewport-client-px',
+      down: { x: Number.NaN, y: 0 },
+      current: { x: 0, y: 0 },
+      delta: { x: 0, y: 0 },
+    } as any);
+    owner.mount();
+    paint.mount();
+    expect(w.records[0].disposed).toBe(1);
+    // Clearing/repairing the compromised read lease in place must NOT re-admit it on refresh.
+    input.setValue(null);
+    for (const cb of [...w.hostListeners]) cb();
+    expect(w.records).toHaveLength(1);
+  });
+
+  it('recovers host subscription if previous host unsubscribe or next host subscribe throws', () => {
+    const w = world();
+    const p = w.pair();
+    let failSubscribe = true;
+    const host2Listeners = new Set<() => void>();
+    const host2: MaterialContactHost = {
+      ...w.host,
+      subscribe(cb) {
+        if (failSubscribe) throw new Error('subscribe-transient-fail');
+        host2Listeners.add(cb);
+        return () => host2Listeners.delete(cb);
+      },
+    };
+    p.paint.vault.attach([[MATERIAL_CONTACT_HOST_CAP, host2]]);
+    expect(host2Listeners.size).toBe(0);
+    // Once host2.subscribe stops failing, the next refresh retries subscribing cleanly.
+    failSubscribe = false;
+    p.paint.mount(2);
+    expect(host2Listeners.size).toBe(1);
+  });
+
+  it('clears connection.session before lease.clear() so reentrant pending replacement does not double-clear', () => {
+    const w = world(),
+      p = w.pair(),
+      r = w.records[0];
+    p.input.emit('pending');
+    let once = true;
+    w.onClear(() => {
+      if (once) {
+        once = false;
+        p.input.emit('pending');
+      }
+    });
+    p.input.emit('pending');
+    expect(r.cleared).toBe(1);
+    expect(r.samples.map((s) => s.revision)).toEqual([1, 3]);
+  });
+
+  it('still refreshes and notifies peer receivers if disconnect throws during caps epoch', () => {
+    const w = world();
+    const p = w.pair();
+    const secondPaint = w.member('thumb');
+    // Put both offer and receive on owner so owner notifies peer on caps change.
+    const selfReceive = w.member('root');
+    const link = w.link();
+    selfReceive.module.facade.offer(link);
+    selfReceive.module.facade.receive({ source: 'self', placement: 'fixed' });
+    w.addInput(selfReceive);
+    selfReceive.mount();
+    const beforeCount = w.records.length;
+    w.onDispose(() => {
+      w.onDispose(null);
+      throw new Error('disconnect-boom');
+    });
+    expect(() => selfReceive.vault.attach([[MATERIAL_CONTACT_HOST_CAP, { ...w.host }]])).toThrow(
+      'disconnect-boom'
+    );
+    // Even though disconnect threw, refresh still ran and re-attached to the replacement host.
+    expect(w.records.length).toBe(beforeCount + 1);
+    secondPaint.dispose();
+    p.owner.dispose();
+    p.paint.dispose();
+  });
+
+  it('does not splice(-1, 1) or double-remove entries when reentrant dispose runs during syncEntries', () => {
+    const w = world();
+    const dual = w.member('root');
+    const offerLink: MaterialContactLink = {
+      family: w.f,
+      key: 'offer',
+      ownerRole: 'root',
+      paintRole: 'thumb',
+    };
+    const receiveLink: MaterialContactLink = {
+      family: w.f,
+      key: 'receive',
+      ownerRole: 'track',
+      paintRole: 'root',
+    };
+    dual.module.facade.offer(offerLink);
+    dual.module.facade.receive({ source: 'part', link: receiveLink, placement: 'fixed' });
+    w.addInput(dual);
+    const peer = w.member('thumb');
+    peer.module.facade.receive({ source: 'part', link: offerLink, placement: 'fixed' });
+    const track = w.member('track');
+    track.module.facade.offer(receiveLink);
+    w.addInput(track);
+    dual.mount();
+    peer.mount();
+    track.mount();
+    expect(w.records).toHaveLength(2);
+    // When dual's domain changes, syncEntries removes offerEntry -> notifies peer -> peer disconnects
+    // its lease -> disposeHook reentrantly disposes dual (which removes receiveEntry).
+    // syncEntries must stop instead of running splice(-1, 1) and removing receiveEntry a second time.
+    let reentrantDispose = 0;
+    let trackRefreshCalls = 0;
+    const origTrackReadView = w.host.readView;
+    w.host.readView = (inst) => {
+      if (inst === track.instance && reentrantDispose > 0) trackRefreshCalls++;
+      return origTrackReadView(inst);
+    };
+    w.onDispose(() => {
+      if (reentrantDispose === 0) {
+        reentrantDispose++;
+        dual.dispose();
+      }
+    });
+    dual.setDomain({});
+    for (const fn of [...dual.watchers]) fn();
+    expect(reentrantDispose).toBe(1);
+    // track was notified once by dual.dispose(), not a second time by syncEntries post-disposal.
+    expect(trackRefreshCalls).toBe(0);
+  });
+});

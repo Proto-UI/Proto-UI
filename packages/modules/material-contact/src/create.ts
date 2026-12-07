@@ -1,3 +1,4 @@
+import { runAllSteps } from '@proto.ui/core/internal';
 import {
   snapshotMaterialSlot,
   type MaterialContactHandle,
@@ -160,13 +161,16 @@ class MaterialContactModuleImpl extends ModuleBase {
       if (logical) desired.push({ kind: 'receive', link, domain: logical.domain });
     }
     for (const entry of [...this.entries]) {
+      if (this.disposed) break;
       if (
         desired.some(
           (d) => d.kind === entry.kind && d.link === entry.link && d.domain === entry.domain
         )
       )
         continue;
-      this.entries.splice(this.entries.indexOf(entry), 1);
+      const idx = this.entries.indexOf(entry);
+      if (idx === -1) continue;
+      this.entries.splice(idx, 1);
       remove(entry);
     }
     for (const d of desired) {
@@ -334,19 +338,7 @@ class MaterialContactModuleImpl extends ModuleBase {
       lease = old.lease;
     old.off = null;
     old.lease = null;
-    let hasFailure = false;
-    let failure: unknown;
-    for (const dispose of [off, lease && (() => lease.dispose())]) {
-      try {
-        dispose?.();
-      } catch (error) {
-        if (!hasFailure) {
-          hasFailure = true;
-          failure = error;
-        }
-      }
-    }
-    if (hasFailure) throw failure;
+    runAllSteps([...(off ? [off] : []), ...(lease ? [() => lease.dispose()] : [])]);
   }
   private receiveContact(connection: Connection) {
     const delivery = ++connection.delivery;
@@ -387,6 +379,9 @@ class MaterialContactModuleImpl extends ModuleBase {
         if (connection.lifetime.retiredSessions.has(sample.session)) return;
         if (connection.session && connection.session !== sample.session) {
           connection.lifetime.retiredSessions.add(connection.session);
+          connection.session = null;
+          connection.phase = null;
+          connection.basis = null;
           connection.lease?.clear();
           if (!current()) return;
         }
@@ -457,6 +452,15 @@ class MaterialContactModuleImpl extends ModuleBase {
       basis: null,
     };
     this.connection = connection;
+    const abortHandshake = (extra?: () => void) => {
+      this.again = true;
+      runAllSteps([
+        ...(extra ? [extra] : []),
+        () => {
+          if (this.connection === connection) this.disconnect();
+        },
+      ]);
+    };
     const lease = desired.host.attach(
       Object.freeze({
         identity: connection.identity,
@@ -468,8 +472,7 @@ class MaterialContactModuleImpl extends ModuleBase {
       })
     );
     if (!this.current(connection)) {
-      lease.dispose();
-      this.again = true;
+      abortHandshake(() => lease.dispose());
       return;
     }
     connection.lease = lease;
@@ -477,27 +480,32 @@ class MaterialContactModuleImpl extends ModuleBase {
       if (connection.ready) this.receiveContact(connection);
     });
     if (!this.current(connection)) {
-      off();
-      this.again = true;
+      abortHandshake(off);
       return;
     }
     connection.off = off;
     // A receiver never joins an already held/pending/released session. Even a
     // synchronous notification during subscribe belongs to this handshake fence.
-    const raw = desired.input.current();
-    if (raw) {
-      const sample = snapshotContact(raw);
-      if (
-        sample.owner !== desired.registration.owner ||
-        sample.ownerEpoch !== desired.registration.ownerEpoch ||
-        sample.document !== desired.registration.document
-      )
-        throw Error('input-owner-mismatch');
-      connection.lifetime.revision = Math.max(connection.lifetime.revision, sample.revision);
-      connection.lifetime.retiredSessions.add(sample.session);
+    try {
+      const raw = desired.input.current();
+      if (raw) {
+        const sample = snapshotContact(raw);
+        if (
+          sample.owner !== desired.registration.owner ||
+          sample.ownerEpoch !== desired.registration.ownerEpoch ||
+          sample.document !== desired.registration.document
+        )
+          throw Error('input-owner-mismatch');
+        connection.lifetime.revision = Math.max(connection.lifetime.revision, sample.revision);
+        connection.lifetime.retiredSessions.add(sample.session);
+      }
+    } catch (error) {
+      connection.lifetime.rejected = true;
+      this.rejectedInputs.set(desired.input, 'invalid-input-contact');
+      throw error;
     }
     if (!this.current(connection)) {
-      this.again = true;
+      abortHandshake();
       return;
     }
     connection.ready = true;
@@ -518,18 +526,29 @@ class MaterialContactModuleImpl extends ModuleBase {
         if (host !== this.subscribedHost) {
           const off = this.hostOff;
           this.hostOff = null;
-          this.subscribedHost = host;
+          this.subscribedHost = null;
           off?.();
-          if (host && !this.disposed && this.subscribedHost === host) {
-            const nextOff = host.subscribe(() => this.refresh());
-            if (this.disposed || this.subscribedHost !== host) nextOff();
-            else this.hostOff = nextOff;
+          if (host && !this.disposed && !this.subscribedHost) {
+            this.subscribedHost = host;
+            try {
+              const nextOff = host.subscribe(() => this.refresh());
+              if (this.disposed || this.subscribedHost !== host) nextOff();
+              else this.hostOff = nextOff;
+            } catch (error) {
+              if (this.subscribedHost === host) this.subscribedHost = null;
+              throw error;
+            }
           }
         }
         if (this.poisoned) this.diagnostic = 'declaration-conflict';
         else if (!host) this.diagnostic = 'unsupported-material-contact-host';
         const desired = this.desired();
-        if (!desired || !this.connection || !this.equal(this.connection, desired)) {
+        if (
+          !desired ||
+          !this.connection ||
+          !this.connection.ready ||
+          !this.equal(this.connection, desired)
+        ) {
           this.disconnect();
           if (desired && !this.disposed && !this.poisoned) {
             const generation = this.generation;
@@ -558,6 +577,9 @@ class MaterialContactModuleImpl extends ModuleBase {
       this.refreshing = false;
     }
   }
+  private notifyPeers() {
+    runAllSteps([...this.entries].map((entry) => () => notify(entry)));
+  }
   override onMountPhase(phase: MountPhase, nextEpoch: number) {
     if (this.disposed) return;
     if (!epoch(nextEpoch)) throw TypeError('[MaterialContact] invalid view epoch');
@@ -565,37 +587,30 @@ class MaterialContactModuleImpl extends ModuleBase {
     const changed = phase !== this.mountPhase || nextEpoch !== this.viewEpoch;
     super.onMountPhase(phase, nextEpoch);
     this.viewEpoch = nextEpoch;
-    if (changed) this.disconnect();
-    this.refresh();
-    for (const entry of [...this.entries]) notify(entry);
+    runAllSteps([
+      ...(changed ? [() => this.disconnect()] : []),
+      () => this.refresh(),
+      () => this.notifyPeers(),
+    ]);
   }
   protected override onCapsEpoch() {
     if (!this.disposed) {
-      this.disconnect();
-      this.refresh();
-      for (const entry of [...this.entries]) notify(entry);
+      runAllSteps([() => this.disconnect(), () => this.refresh(), () => this.notifyPeers()]);
     }
   }
   dispose() {
     if (this.disposed) return;
     this.disposed = true;
-    let hasFailure = false;
-    let failure: unknown;
-    const cleanups = [() => this.disconnect(), this.hostOff, ...this.offs.splice(0)];
+    const hostOff = this.hostOff;
     this.hostOff = null;
     this.subscribedHost = null;
-    for (const entry of this.entries.splice(0)) cleanups.push(() => remove(entry));
-    for (const cleanup of cleanups) {
-      try {
-        cleanup?.();
-      } catch (error) {
-        if (!hasFailure) {
-          hasFailure = true;
-          failure = error;
-        }
-      }
-    }
-    if (hasFailure) throw failure;
+    const steps: Array<() => void> = [
+      () => this.disconnect(),
+      ...(hostOff ? [hostOff] : []),
+      ...this.offs.splice(0),
+      ...this.entries.splice(0).map((entry) => () => remove(entry)),
+    ];
+    runAllSteps(steps);
   }
 }
 
