@@ -19,6 +19,7 @@ import {
   AS_TRIGGER_PARENT_CAP,
 } from '@proto.ui/module-as-trigger';
 import { radioGroupRoot, radioGroupItem } from '../src/radio-group';
+import { RADIO_GROUP_CONTEXT } from '../src/radio-group/shared';
 import {
   checkboxGroupRoot,
   checkboxGroupItem,
@@ -512,5 +513,225 @@ describe('Base prototypes Wave-2A regressions', () => {
 
     expect(observedAria).toBe('true');
     expect(observedIndicatorChecked).toBe(true);
+  });
+
+  it('preserves the earliest pending baseline when coalescing controlled reports in CheckboxGroup, Slider, and NumberField', async () => {
+    const Field = define(fieldRoot, 'coal-field');
+    const CgRoot = define(checkboxGroupRoot, 'coal-cg-root');
+    const CgItem = define(checkboxGroupItem, 'coal-cg-item');
+    const SlRoot = define(sliderRoot, 'coal-sl-root');
+    const SlTrack = define(sliderTrack, 'coal-sl-track');
+    const SlThumb = define(sliderFieldThumb, 'coal-sl-thumb');
+    const NfRoot = define(numberFieldRoot, 'coal-nf-root');
+    const NfControl = define(numberFieldControl, 'coal-nf-control');
+
+    // 1. CheckboxGroup: proposal 1 accepted in microtask, proposal 2 rejected before delay(0)
+    const cgField = document.createElement(Field) as any;
+    setElementProps(cgField, { validationMode: 'onChange', externalValidation: true });
+    const cg = document.createElement(CgRoot) as any;
+    setElementProps(cg, { value: ['a'] });
+    const cgA = document.createElement(CgItem) as any;
+    setElementProps(cgA, { value: 'a' });
+    const cgB = document.createElement(CgItem) as any;
+    setElementProps(cgB, { value: 'b' });
+    const cgC = document.createElement(CgItem) as any;
+    setElementProps(cgC, { value: 'c' });
+    cg.append(cgA, cgB, cgC);
+    cgField.append(cg);
+    document.body.append(cgField);
+    await flush();
+
+    const cgReqs: any[] = [];
+    cgField.addEventListener('validationRequest', (e: any) => cgReqs.push(e.detail));
+    let cgProposal = 0;
+    cg.addEventListener('valueChange', (e: any) => {
+      cgProposal += 1;
+      if (cgProposal === 1) {
+        queueMicrotask(() => setElementProps(cg, { value: e.detail.value }));
+      }
+      // 2nd proposal rejected
+    });
+    cg.getExposes().requestToggle('b');
+    await Promise.resolve();
+    await Promise.resolve();
+    cg.getExposes().requestToggle('c');
+    await new Promise((r) => setTimeout(r, 10));
+    expect(cgReqs.map((r) => r.value)).toEqual([['a', 'b']]);
+
+    // 2. Slider: proposal 1 accepted in microtask, proposal 2 rejected before delay(0)
+    const slField = document.createElement(Field) as any;
+    setElementProps(slField, { validationMode: 'onChange', externalValidation: true });
+    const sl = document.createElement(SlRoot) as any;
+    setElementProps(sl, { value: 20 });
+    const slTrack = document.createElement(SlTrack) as any;
+    const slThumb = document.createElement(SlThumb) as any;
+    slTrack.append(slThumb);
+    sl.append(slTrack);
+    slField.append(sl);
+    document.body.append(slField);
+    await flush();
+
+    const slReqs: any[] = [];
+    slField.addEventListener('validationRequest', (e: any) => slReqs.push(e.detail));
+    let slProposal = 0;
+    sl.addEventListener('valueChange', (e: any) => {
+      slProposal += 1;
+      if (slProposal === 1) {
+        queueMicrotask(() => setElementProps(sl, { value: e.detail.value }));
+      }
+    });
+    sl.getExposes().requestValue(40);
+    await Promise.resolve();
+    await Promise.resolve();
+    sl.getExposes().requestValue(60);
+    await new Promise((r) => setTimeout(r, 10));
+    expect(slReqs.map((r) => r.value)).toEqual([40]);
+
+    // 3. NumberField: null baseline preserved across coalesced proposals
+    const nfField = document.createElement(Field) as any;
+    setElementProps(nfField, { validationMode: 'onChange', externalValidation: true });
+    const nf = document.createElement(NfRoot) as any;
+    setElementProps(nf, { value: null, allowEmpty: true });
+    const nfCtrl = document.createElement(NfControl) as any;
+    nf.append(nfCtrl);
+    nfField.append(nf);
+    document.body.append(nfField);
+    await flush();
+
+    const nfReqs: any[] = [];
+    nfField.addEventListener('validationRequest', (e: any) => nfReqs.push(e.detail));
+    let nfProposal = 0;
+    nf.addEventListener('valueChange', (e: any) => {
+      nfProposal += 1;
+      if (nfProposal === 1) {
+        queueMicrotask(() => setElementProps(nf, { value: e.detail.value, allowEmpty: true }));
+      }
+    });
+    nf.getExposes().requestValue(10);
+    await Promise.resolve();
+    await Promise.resolve();
+    nf.getExposes().requestValue(20);
+    await new Promise((r) => setTimeout(r, 10));
+    expect(nfReqs.map((r) => r.value)).toEqual([10]);
+  });
+
+  it('retires CheckboxRoot before clearing pressed state on unmount so subscribers cannot emit stale checkedChange via resetValue()', async () => {
+    const h = createRuntimeHarness();
+    const cb = await h.mount(checkboxRoot, null, { checked: true });
+
+    let resetResult: boolean | null = null;
+    const unsub = cb.exposes.pressed.subscribe((ev: any) => {
+      if (ev.type === 'next' && ev.next === false) {
+        resetResult = cb.exposes.resetValue();
+      }
+    });
+
+    cb.emit('pointer.down');
+    expect(cb.exposes.pressed.get()).toBe(true);
+
+    await cb.session.unmount();
+    unsub();
+
+    expect(resetResult).toBe(false);
+    expect(cb.events.filter((e) => e.key === 'checkedChange')).toEqual([]);
+    await h.dispose();
+  });
+
+  it('applies inherited Field policy on SliderRoot before cancel callbacks so reentrant requestValue() is rejected', async () => {
+    const Field = define(fieldRoot, 'sl-pol-order-field');
+    const SlRoot = define(sliderRoot, 'sl-pol-order-root');
+    const SlTrack = define(sliderTrack, 'sl-pol-order-track');
+    const SlThumb = define(sliderFieldThumb, 'sl-pol-order-thumb');
+
+    const field = document.createElement(Field) as any;
+    const sl = document.createElement(SlRoot) as any;
+    setElementProps(sl, { defaultValue: 20 });
+    const track = document.createElement(SlTrack) as any;
+    const thumb = document.createElement(SlThumb) as any;
+    track.append(thumb);
+    sl.append(track);
+    field.append(sl);
+    document.body.append(field);
+    await flush();
+
+    expect(sl.getExposes().beginInteraction()).toBe(true);
+    expect(sl.getExposes().requestValue(60)).toBe(true);
+    expect(sl.getExposes().value.get()).toBe(60);
+
+    let reentrantResult: boolean | null = null;
+    sl.addEventListener('valueChange', () => {
+      if (reentrantResult === null) {
+        reentrantResult = sl.getExposes().requestValue(80);
+      }
+    });
+
+    setElementProps(field, { readOnly: true });
+    await flush();
+
+    expect(reentrantResult).toBe(false);
+    expect(sl.getExposes().dragging.get()).toBe(false);
+    expect(sl.getExposes().value.get()).toBe(20);
+  });
+
+  it('keeps RadioGroupItem press.cancel from resetting roving focus/currentItemId back to the selected item', async () => {
+    const RgRoot = define(radioGroupRoot, 'rg-pc-root');
+    const RgItem = define(radioGroupItem, 'rg-pc-item');
+
+    const rg = document.createElement(RgRoot) as any;
+    setElementProps(rg, { value: 'a', readOnly: true });
+    const itemA = document.createElement(RgItem) as any;
+    setElementProps(itemA, { value: 'a' });
+    const itemB = document.createElement(RgItem) as any;
+    setElementProps(itemB, { value: 'b' });
+    rg.append(itemA, itemB);
+    document.body.append(rg);
+    await flush();
+
+    expect(itemA.getAttribute('tabindex')).toBe('0');
+    expect(itemB.getAttribute('tabindex')).toBe('-1');
+
+    // Move roving current item onto unselected item B in readOnly group via pointerdown.
+    itemB.dispatchEvent(
+      new PointerEvent('pointerdown', { bubbles: true, button: 0, pointerId: 1 })
+    );
+    await flush();
+    expect(itemB.getExposes().pressed.get()).toBe(true);
+    expect(itemB.getAttribute('tabindex')).toBe('0');
+    expect(itemA.getAttribute('tabindex')).toBe('-1');
+
+    // Keyboard/portable press.cancel (e.g. Escape/blur cancelling an active press) must not
+    // move roving tabindex away from focused item B.
+    const h = createRuntimeHarness();
+    const hRoot = await h.mount(radioGroupRoot, null, { value: 'a', readOnly: true });
+    const hA = await h.mount(radioGroupItem, hRoot.identity, { value: 'a' });
+    const hB = await h.mount(radioGroupItem, hRoot.identity, { value: 'b' });
+    const readCurrentItemId = () =>
+      hA.session.invokeInCallbackScope(
+        () => (hA.session.kernel as any).run.context.read(RADIO_GROUP_CONTEXT).currentItemId
+      );
+    const initialId = readCurrentItemId();
+    expect(initialId).not.toBeNull();
+
+    // Move roving current item onto unselected item B, then fire portable press.cancel.
+    hB.emit('pointer.down');
+    const itemBId = readCurrentItemId();
+    expect(itemBId).not.toBe(initialId);
+    expect(hB.exposes.pressed.get()).toBe(true);
+
+    hB.emit('press.cancel');
+    expect(hB.exposes.pressed.get()).toBe(false);
+    expect(readCurrentItemId()).toBe(itemBId);
+
+    // Contrast: pointer.cancel still restores currentItemId to the selected item (item A).
+    hB.emit('pointer.cancel');
+    expect(readCurrentItemId()).toBe(initialId);
+
+    // And via WC DOM: pointercancel restores roving tabindex to selected item A.
+    itemB.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true, pointerId: 1 }));
+    await flush();
+    expect(itemA.getAttribute('tabindex')).toBe('0');
+    expect(itemB.getAttribute('tabindex')).toBe('-1');
+
+    await h.dispose();
   });
 });

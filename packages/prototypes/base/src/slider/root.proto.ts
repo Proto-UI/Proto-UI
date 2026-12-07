@@ -85,20 +85,25 @@ function setup(def: DefHandle<SliderRootProps, SliderRootExposes>) {
   let interactionPhase: 'idle' | 'active' | 'commit' | 'cancel' = 'idle';
   let changeTask: DelayTask | null = null;
   let changeEpoch = 0;
+  let pendingBefore: number | undefined;
   const cancelChangeReport = () => {
     changeEpoch++;
     changeTask?.cancel();
     changeTask = null;
+    pendingBefore = undefined;
   };
   const scheduleChangeReport = (before: number) => {
+    const baseline = pendingBefore ?? before;
     cancelChangeReport();
+    pendingBefore = baseline;
     const expectedRun = run;
     const epoch = ++changeEpoch;
     changeTask = delay(0, () => {
       if (epoch !== changeEpoch || run !== expectedRun || !run) return;
       changeTask = null;
+      pendingBefore = undefined;
       if (disabled.get() || readOnly.get()) return;
-      if (value.get() !== before) {
+      if (value.get() !== baseline) {
         const report = run.anatomy.partsOf(SLIDER_FAMILY, 'thumb')[0]?.getExpose('__fieldInput');
         if (typeof report === 'function') report();
       }
@@ -240,9 +245,9 @@ function setup(def: DefHandle<SliderRootProps, SliderRootExposes>) {
   def.expose.event('valueCommit', { payload: 'json' });
   def.context.trySubscribe(FIELD_CONTEXT, () => {
     if (!run) return;
-    const fc = run.context.tryRead(FIELD_CONTEXT);
-    if (fc?.disabled || fc?.readOnly) cancel();
+    const current = run;
     publish();
+    if (run === current && (disabled.get() || readOnly.get())) cancel();
   });
   let initialValue: number = 0;
   def.expose.method('resetValue', () => {
@@ -290,8 +295,8 @@ function setup(def: DefHandle<SliderRootProps, SliderRootExposes>) {
       if (changedBasis) interactionEpoch++;
       previewValue = null;
     }
-    if (current.props.get().disabled || current.props.get().readOnly) cancel();
     publish();
+    if (run === current && (disabled.get() || readOnly.get())) cancel();
   });
   def.lifecycle.onUnmounted(() => {
     cancelChangeReport();

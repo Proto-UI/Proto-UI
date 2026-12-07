@@ -189,20 +189,29 @@ function setup(def: DefHandle<NumberFieldRootProps, NumberFieldRootExposes>) {
   };
   let changeTask: DelayTask | null = null;
   let changeEpoch = 0;
+  let hasPendingBefore = false;
+  let pendingBefore: number | null = null;
   const cancelChangeReport = () => {
     changeEpoch++;
     changeTask?.cancel();
     changeTask = null;
+    hasPendingBefore = false;
+    pendingBefore = null;
   };
   const scheduleChangeReport = (before: number | null) => {
+    const baseline = hasPendingBefore ? pendingBefore : before;
     cancelChangeReport();
+    hasPendingBefore = true;
+    pendingBefore = baseline;
     const expectedRun = run;
     const epoch = ++changeEpoch;
     changeTask = delay(0, () => {
       if (epoch !== changeEpoch || run !== expectedRun || !run) return;
       changeTask = null;
+      hasPendingBefore = false;
+      pendingBefore = null;
       if (disabled.get() || readOnly.get()) return;
-      if (canonical() !== before) reportField();
+      if (canonical() !== baseline) reportField();
     });
   };
   const request = (next: number | null, notify = true, replaceProposal = false) => {
