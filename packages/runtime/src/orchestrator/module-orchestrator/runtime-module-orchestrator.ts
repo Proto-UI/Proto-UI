@@ -7,6 +7,7 @@ import type {
   ProtoPhase,
   PrototypeModuleDeclaration,
 } from '@proto.ui/core';
+import { runAllSteps } from '@proto.ui/core/internal';
 import { SYS_CAP, type SystemCaps, type ExecPhase, CapsVault } from '@proto.ui/module-base';
 
 import type { ModuleDeps, ModuleDef } from '@proto.ui/module-base';
@@ -22,6 +23,9 @@ type ModuleRecord = {
   controller: CapsController;
   module: AnyModule;
 };
+
+const runRecords = (records: ModuleRecord[], fn: (r: ModuleRecord) => void) =>
+  runAllSteps(records.map((r) => () => fn(r)));
 
 export class RuntimeModuleOrchestrator implements ModuleOrchestrator {
   private readonly prototypeName: string;
@@ -41,6 +45,7 @@ export class RuntimeModuleOrchestrator implements ModuleOrchestrator {
 
   // runtime-owned callback ctx (opaque)
   private callbackCtx: unknown = undefined;
+  private depth = 0;
   private afterCallbackTasks: Array<() => void> = [];
 
   constructor(
@@ -109,6 +114,7 @@ export class RuntimeModuleOrchestrator implements ModuleOrchestrator {
 
       deferAfterCallback: (task) => {
         this.afterCallbackTasks.push(task);
+        this.__flushAfterCallbackTasks();
       },
     };
 
@@ -157,19 +163,7 @@ export class RuntimeModuleOrchestrator implements ModuleOrchestrator {
 
       reset: (moduleName?: string) => {
         if (!moduleName) {
-          let failed = false;
-          let firstError: unknown;
-          for (const r of this.records) {
-            try {
-              r.controller.reset();
-            } catch (error) {
-              if (!failed) {
-                failed = true;
-                firstError = error;
-              }
-            }
-          }
-          if (failed) throw firstError;
+          runRecords(this.records, (r) => r.controller.reset());
           return;
         }
 
@@ -258,33 +252,17 @@ export class RuntimeModuleOrchestrator implements ModuleOrchestrator {
 
   setProtoPhase(phase: ProtoPhase): void {
     this.protoPhase = phase;
-    for (const r of this.records) {
-      r.module.hooks.onProtoPhase?.(phase);
-    }
+    runRecords(this.records, (r) => r.module.hooks.onProtoPhase?.(phase));
   }
 
   setInstancePhase(phase: InstancePhase): void {
     this.instancePhase = phase;
-    for (const r of this.records) {
-      r.module.hooks.onInstancePhase?.(phase);
-    }
+    runRecords(this.records, (r) => r.module.hooks.onInstancePhase?.(phase));
   }
 
   setMountPhase(phase: MountPhase, epoch: number): void {
     this.mountPhase = phase;
-    let failed = false;
-    let firstError: unknown;
-    for (const r of this.records) {
-      try {
-        r.module.hooks.onMountPhase?.(phase, epoch);
-      } catch (error) {
-        if (!failed) {
-          failed = true;
-          firstError = error;
-        }
-      }
-    }
-    if (failed) throw firstError;
+    runRecords(this.records, (r) => r.module.hooks.onMountPhase?.(phase, epoch));
   }
 
   afterRenderCommit(): void {
@@ -321,8 +299,9 @@ export class RuntimeModuleOrchestrator implements ModuleOrchestrator {
 
   // runtime internal: callback ctx
 
-  __setCallbackCtx(ctx: unknown): void {
+  __setCallbackCtx(ctx: unknown, depthDelta = 0): void {
     this.callbackCtx = ctx;
+    this.depth = Math.max(0, this.depth + depthDelta);
   }
 
   __getCallbackCtx(): unknown {
@@ -330,10 +309,22 @@ export class RuntimeModuleOrchestrator implements ModuleOrchestrator {
   }
 
   __flushAfterCallbackTasks(): void {
-    while (this.afterCallbackTasks.length > 0) {
-      const tasks = this.afterCallbackTasks;
-      this.afterCallbackTasks = [];
-      for (const task of tasks) task();
+    if (this.depth > 0 || !this.afterCallbackTasks.length) return;
+    this.depth += 1;
+    try {
+      const drain = (): void => {
+        const tasks = this.afterCallbackTasks;
+        this.afterCallbackTasks = [];
+        runAllSteps([
+          ...tasks,
+          () => {
+            if (this.afterCallbackTasks.length) drain();
+          },
+        ]);
+      };
+      drain();
+    } finally {
+      this.depth -= 1;
     }
   }
 
@@ -348,27 +339,17 @@ export class RuntimeModuleOrchestrator implements ModuleOrchestrator {
     this.afterCallbackTasks = [];
 
     // Every module retires while capabilities remain readable, even if an earlier hook fails.
-    let failed = false;
-    let firstError: unknown;
-    for (const r of this.records) {
-      try {
-        r.module.hooks.dispose?.();
-      } catch (error) {
-        if (!failed) {
-          failed = true;
-          firstError = error;
+    try {
+      runRecords(this.records, (r) => r.module.hooks.dispose?.());
+    } finally {
+      // invalidate host-attached caps only (sys remains)
+      for (const r of this.records) {
+        try {
+          r.vault.resetAttached();
+        } catch {
+          // ignore in v0
         }
       }
     }
-
-    // invalidate host-attached caps only (sys remains)
-    for (const r of this.records) {
-      try {
-        r.vault.resetAttached();
-      } catch {
-        // ignore in v0
-      }
-    }
-    if (failed) throw firstError;
   }
 }

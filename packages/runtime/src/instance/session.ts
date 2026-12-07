@@ -1,4 +1,5 @@
 import { capUnavailable, validateInstanceAssociations } from '@proto.ui/core';
+import { runAllSteps } from '@proto.ui/core/internal';
 import type {
   InstancePhase,
   MountPhase,
@@ -123,20 +124,12 @@ export function createRuntimeSession<P extends PropsBaseType>(
   });
 
   const cancelPendingDelayTasks = () => {
-    let failed = false;
-    let firstError: unknown;
-    for (const task of [...pendingDelayTasks]) {
-      try {
-        task.cancel();
-      } catch (error) {
-        if (!failed) {
-          failed = true;
-          firstError = error;
-        }
-      }
+    const tasks = [...pendingDelayTasks];
+    try {
+      runAllSteps(tasks.map((task) => () => task.cancel()));
+    } finally {
+      pendingDelayTasks.clear();
     }
-    pendingDelayTasks.clear();
-    if (failed) throw firstError;
   };
 
   callbackScope.setDelayContext({
@@ -344,7 +337,7 @@ export function createRuntimeSession<P extends PropsBaseType>(
   const controller: RuntimeController = {
     applyInstanceAssociations,
     applyRawProps(nextRaw) {
-      if (instancePhase === 'disposed') return;
+      if (instancePhase === 'disposing' || instancePhase === 'disposed') return;
       propsPort.applyRaw({ ...(nextRaw ?? {}) });
       callbackScope.runNoSync(run, () => {});
     },
