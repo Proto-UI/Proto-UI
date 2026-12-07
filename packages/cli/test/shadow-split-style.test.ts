@@ -262,28 +262,35 @@ describe('private generated Shadow split sizing', () => {
 
   it('preserves logical padding axes in host sizing and surface compensation', () => {
     const css = renderProtoShadowSplitStyleArtifact(['border', 'px-2', 'py-1']).cssText;
-    expect(css).toContain('--pui-split-border-uniform: 0px;');
+    expect(css).toContain('--pui-split-border-inline-start: var(--pui-split-border-left);');
+    expect(css).toContain('--pui-split-border-inline-end: var(--pui-split-border-right);');
+    expect(css).toContain('--pui-split-border-block-start: var(--pui-split-border-top);');
+    expect(css).toContain('--pui-split-border-block-end: var(--pui-split-border-bottom);');
     expect(css).toContain(
-      ':host([data-pui-split-root-style~="border"]) {\n    --pui-split-border-uniform: 1px;'
+      ':host([data-pui-split-root-style]) > [data-pui-split-surface]:not(input, textarea):dir(rtl) {\n  --pui-split-border-inline-start: var(--pui-split-border-right);\n  --pui-split-border-inline-end: var(--pui-split-border-left);\n}'
+    );
+    expect(css).toContain(
+      ':host([data-pui-split-root-style~="border"]) {\n    --pui-split-border-top: 1px;'
     );
     expect(css).toContain(
       ':host([data-pui-split-root-style~="px-2"]) {\n    padding-inline: 0.5rem;'
     );
     expect(css).toContain(
-      ':host([data-pui-split-root-style~="px-2"]) > [data-pui-split-surface]:not(input, textarea) {\n    margin-inline-start: calc(0px - 0.5rem - var(--pui-split-border-uniform));\n    margin-inline-end: calc(0px - 0.5rem - var(--pui-split-border-uniform));'
+      ':host([data-pui-split-root-style~="px-2"]) > [data-pui-split-surface]:not(input, textarea) {\n    margin-inline-start: calc(0px - 0.5rem - var(--pui-split-border-inline-start));\n    margin-inline-end: calc(0px - 0.5rem - var(--pui-split-border-inline-end));'
     );
     expect(css).toContain(
-      ':host([data-pui-split-root-style~="py-1"]) > [data-pui-split-surface]:not(input, textarea) {\n    margin-block-start: calc(0px - 0.25rem - var(--pui-split-border-uniform));\n    margin-block-end: calc(0px - 0.25rem - var(--pui-split-border-uniform));'
+      ':host([data-pui-split-root-style~="py-1"]) > [data-pui-split-surface]:not(input, textarea) {\n    margin-block-start: calc(0px - 0.25rem - var(--pui-split-border-block-start));\n    margin-block-end: calc(0px - 0.25rem - var(--pui-split-border-block-end));'
     );
   });
 
-  it('compensates logical inline-start/end padding without emitting dead split padding variables', () => {
-    const css = renderProtoShadowSplitStyleArtifact(['ps-2', 'pe-8'], {
-      rootTokens: ['ps-2', 'pe-8'],
+  it('compensates logical inline-start/end padding with direction-aware logical border variables', () => {
+    const css = renderProtoShadowSplitStyleArtifact(['ps-2', 'pe-8', 'border-l-2', 'border-r'], {
+      rootTokens: ['ps-2', 'pe-8', 'border-l-2', 'border-r'],
       templateTokens: [],
     }).cssText;
     expect(css).not.toContain('--pui-split-padding-inline-start');
     expect(css).not.toContain('--pui-split-padding-inline-end');
+    expect(css).not.toContain('--pui-split-border-uniform');
     expect(css).toContain(
       ':host([data-pui-split-root-style~="ps-2"]) {\n    padding-inline-start: 0.5rem;'
     );
@@ -291,10 +298,10 @@ describe('private generated Shadow split sizing', () => {
       ':host([data-pui-split-root-style~="pe-8"]) {\n    padding-inline-end: 2rem;'
     );
     expect(css).toContain(
-      ':host([data-pui-split-root-style~="ps-2"]) > [data-pui-split-surface]:not(input, textarea) {\n    margin-inline-start: calc(0px - 0.5rem - var(--pui-split-border-uniform));'
+      ':host([data-pui-split-root-style~="ps-2"]) > [data-pui-split-surface]:not(input, textarea) {\n    margin-inline-start: calc(0px - 0.5rem - var(--pui-split-border-inline-start));'
     );
     expect(css).toContain(
-      ':host([data-pui-split-root-style~="pe-8"]) > [data-pui-split-surface]:not(input, textarea) {\n    margin-inline-end: calc(0px - 2rem - var(--pui-split-border-uniform));'
+      ':host([data-pui-split-root-style~="pe-8"]) > [data-pui-split-surface]:not(input, textarea) {\n    margin-inline-end: calc(0px - 2rem - var(--pui-split-border-inline-end));'
     );
   });
 

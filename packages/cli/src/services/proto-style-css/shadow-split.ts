@@ -68,7 +68,6 @@ export function renderShadowSplitCss(
     '--pui-scale-x: initial;',
     '--pui-scale-y: initial;',
     '--pui-split-rest-transform: initial;',
-    '--pui-split-border-uniform: 0px;',
     ...['enter-scale', 'exit-scale', 'enter-opacity', 'exit-opacity', 'animation-duration'].map(
       (property) => `--pui-${property}: initial;`
     ),
@@ -107,10 +106,18 @@ export function renderShadowSplitCss(
     '  min-height: 0;',
     '  align-self: stretch;',
     '  justify-self: stretch;',
+    '  --pui-split-border-inline-start: var(--pui-split-border-left);',
+    '  --pui-split-border-inline-end: var(--pui-split-border-right);',
+    '  --pui-split-border-block-start: var(--pui-split-border-top);',
+    '  --pui-split-border-block-end: var(--pui-split-border-bottom);',
     ...SPLIT_METRIC_SIDES.map(
       (side) =>
         `  margin-${side}: calc(0px - var(--pui-split-padding-${side}) - var(--pui-split-border-${side}));`
     ),
+    '}',
+    `:host([${SPLIT_ROOT_ATTR}]) > [${SPLIT_SURFACE_ATTR}]:not(input, textarea):dir(rtl) {`,
+    '  --pui-split-border-inline-start: var(--pui-split-border-right);',
+    '  --pui-split-border-inline-end: var(--pui-split-border-left);',
     '}',
     // Native editors keep their own intrinsic box and UA editing engine.
     // Unlike the ordinary grid surface, they own their padding/border once.
@@ -223,10 +230,7 @@ export function splitHostDeclarations(declaration: string): string[] {
   }
   if (/^border(?:-(top|right|bottom|left))?-width$/.test(property)) {
     const side = property.match(/^border-(top|right|bottom|left)-width$/)?.[1];
-    return [
-      ...(side ? [] : [`--pui-split-border-uniform: ${value};`]),
-      ...(side ? [side] : SPLIT_METRIC_SIDES).map((s) => `--pui-split-border-${s}: ${value};`),
-    ];
+    return (side ? [side] : SPLIT_METRIC_SIDES).map((s) => `--pui-split-border-${s}: ${value};`);
   }
   if (property === 'display') {
     if (value === 'none') return ['display: none;'];
@@ -258,13 +262,13 @@ function splitSurfaceCompensationDeclarations(declaration: string): string[] {
   if (SPLIT_LOGICAL_PADDING_AXES.has(property)) {
     const axis = property.slice('padding-'.length);
     return ['start', 'end'].map(
-      (edge) => `margin-${axis}-${edge}: calc(0px - ${value} - var(--pui-split-border-uniform));`
+      (edge) =>
+        `margin-${axis}-${edge}: calc(0px - ${value} - var(--pui-split-border-${axis}-${edge}));`
     );
   }
   if (SPLIT_LOGICAL_PADDING_EDGES.has(property)) {
-    return [
-      `margin-${property.slice('padding-'.length)}: calc(0px - ${value} - var(--pui-split-border-uniform));`,
-    ];
+    const edge = property.slice('padding-'.length);
+    return [`margin-${edge}: calc(0px - ${value} - var(--pui-split-border-${edge}));`];
   }
   const side = property.slice('padding-'.length);
   return SPLIT_METRIC_SIDES.includes(side as (typeof SPLIT_METRIC_SIDES)[number])
