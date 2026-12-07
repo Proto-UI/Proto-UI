@@ -427,4 +427,25 @@ describe('draft directional input ownership', () => {
     expect(h.records.at(-1)!.disposed).toBe(true);
     h.module.hooks.dispose?.();
   });
+
+  it('does not throw when caps reset mid-drag removes AXIS_INPUT_RUN_IN_CALLBACK_CAP', () => {
+    const h = harness();
+    h.mount();
+    h.records[0].binding.onSample(sample('start'));
+    expect(() => h.vault.resetAttached()).not.toThrow();
+    expect(h.records[0].disposed).toBe(true);
+    h.module.hooks.dispose?.();
+  });
+
+  it('delivers disposed cancel to all registered listeners during dispose()', () => {
+    const h = harness();
+    const secondListenerSamples: AxisInputSample[] = [];
+    h.input.on((_run, s) => secondListenerSamples.push(s));
+    h.mount();
+    h.records[0].binding.onSample(sample('start'));
+    h.module.hooks.dispose?.();
+
+    expect(h.samples.at(-1)).toEqual({ phase: 'cancel', reason: 'disposed' });
+    expect(secondListenerSamples.at(-1)).toEqual({ phase: 'cancel', reason: 'disposed' });
+  });
 });

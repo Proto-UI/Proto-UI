@@ -642,4 +642,30 @@ describe('module-text-control single-line web bridge', () => {
     expect(input.value).toBe('test');
     lease.dispose();
   });
+
+  it('does not call setSelectionRange when projecting values onto an unfocused editor', () => {
+    const input = document.createElement('input');
+    document.body.appendChild(input);
+    const setSelectionRange = vi.spyOn(input, 'setSelectionRange');
+    const lease = createWebTextControlHost(() => input).attach({
+      patch: { valueMode: 'controlled', value: 'hello' },
+      onEvent() {},
+    });
+
+    expect(setSelectionRange).not.toHaveBeenCalled();
+
+    lease.update({ valueMode: 'controlled', value: 'world' });
+    expect(input.value).toBe('world');
+    expect(setSelectionRange).not.toHaveBeenCalled();
+
+    input.focus();
+    input.setSelectionRange(2, 4, 'forward');
+    setSelectionRange.mockClear();
+
+    lease.update({ valueMode: 'controlled', value: 'worlds' });
+    expect(setSelectionRange).toHaveBeenCalledWith(2, 4, 'forward');
+
+    lease.dispose();
+    input.remove();
+  });
 });
