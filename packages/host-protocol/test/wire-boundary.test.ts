@@ -75,4 +75,19 @@ describe('wire boundary: sparse arrays', () => {
     expect(() => assertWireValue([undefined])).toThrow(/undefined/);
     expect(assertWireValue(['a', 'b'])).toEqual(['a', 'b']);
   });
+
+  it('rejects Array subclasses, symbol keys on arrays, and extra non-index properties', () => {
+    class TaggedArray extends Array<string> {}
+    const sub = new TaggedArray();
+    sub.push('a');
+    expect(() => assertWireValue({ items: sub })).toThrow(/object identity/);
+
+    const withSymbol = ['a'] as string[] & { [key: symbol]: number };
+    withSymbol[Symbol('meta')] = 1;
+    expect(() => assertWireValue({ items: withSymbol })).toThrow(/symbol keys/);
+
+    const withExtra = ['a'] as string[] & { extra?: number };
+    withExtra.extra = 42;
+    expect(() => assertWireValue({ items: withExtra })).toThrow(/non-index properties/);
+  });
 });
