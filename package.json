@@ -101,7 +101,7 @@
     "test:public-docs": "node --test scripts/docs/test/*.test.mjs apps/www/scripts/contrast-provenance.test.mjs apps/www/scripts/runtime-retry-urls.test.mjs apps/www/scripts/generate-cli-init-docs.test.mjs",
     "test:types": "echo \"[types] checking type contracts...\" && tsc -p internal/contracts/types/tsconfig.json && echo \"[types] OK\"",
     "test:web-conformance": "vitest run packages/web-conformance/test",
-    "test:runtime": "node --test scripts/test/run-runtime-tests.test.mjs scripts/test/regression-baseline.test.mjs scripts/test/happy-dom-mutation-keepalive.test.mjs scripts/analysis/shadow-s4-paint-cleanup.test.mjs && node scripts/test/run-runtime-tests.mjs",
+    "test:runtime": "node --test scripts/test/run-runtime-tests.test.mjs scripts/test/regression-baseline.test.mjs scripts/test/happy-dom-mutation-keepalive.test.mjs scripts/test/run-production-browser-shard.test.mjs scripts/analysis/shadow-s4-paint-cleanup.test.mjs && node scripts/test/run-runtime-tests.mjs",
     "styles:variant-order:generate": "node --import tsx scripts/styles/generate-lowered-variant-order.ts",
     "check:styles:variant-order": "node --import tsx scripts/styles/generate-lowered-variant-order.ts --check",
     "release:lifecycle": "node --import tsx scripts/spec/lifecycle-report.mjs",
