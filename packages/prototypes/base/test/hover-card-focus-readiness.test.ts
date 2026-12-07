@@ -293,6 +293,9 @@ describe('HoverCard consumes real Focus readiness transitions', () => {
         f.tick(0);
         expect(f.snapshot().focused).toBe(expected);
         expect(f.snapshot().context.triggerFocused).toBe(expected);
+        expect(f.snapshot().context.interactionReason).toBe(
+          expected ? 'trigger.focus' : 'trigger.blur'
+        );
         expect(f.snapshot().open).toBe(expected);
         expect(f.root.requests).toHaveLength(expected ? 1 : 0);
       } finally {

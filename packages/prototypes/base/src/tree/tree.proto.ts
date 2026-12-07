@@ -421,7 +421,7 @@ function setupItem(def: DefHandle<TreeItemProps, TreeItemExposes>) {
     if (e.key?.length === 1 && e.key !== ' ') {
       const rotated = [...list.slice(index + 1), ...list.slice(0, index + 1)];
       target = rotated.find((n) =>
-        (n.textValue ?? n.key).toLowerCase().startsWith((e.key ?? '').toLowerCase())
+        (n.textValue || n.key).toLowerCase().startsWith((e.key ?? '').toLowerCase())
       )?.key;
     }
     if (!target && !['ArrowLeft', 'ArrowRight'].includes(e.key ?? '')) return;
