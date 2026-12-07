@@ -15,7 +15,7 @@ export default definePrototype<ShadcnInputOtpInputProps, InputOtpControlExposes>
     setupInputVisual(def, inherited.stateHandles, binding.state.invalid, true);
     def.feedback.style.use(tw('block flex-1 mr-2 tabular-nums'));
     def.rule({
-      when: (w) => w.meta('reducedMotion').eq(true),
+      when: (w) => w.meta('preference.reducedMotion').eq('reduce'),
       intent: (i) => i.feedback.style.use(tw('transition-none')),
     });
     return inherited.render;

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import {
   numberFieldRoot,
@@ -54,6 +54,7 @@ const tokens = (node: Element) => (node.getAttribute('data-pui-style') ?? '').sp
 afterEach(async () => {
   document.body.replaceChildren();
   await flush();
+  vi.restoreAllMocks();
 });
 
 describe('source-bound numeric composition consumers', () => {
@@ -234,5 +235,47 @@ describe('source-bound numeric composition consumers', () => {
       )
     ).toBe(true);
     expect(error.textContent).toContain('Use the current code');
+  });
+
+  it('emits transition-none instead of transition-all on OTP slot/input/control under reduced motion', async () => {
+    vi.spyOn(window, 'matchMedia').mockImplementation(
+      (query) =>
+        ({
+          matches: query === '(prefers-reduced-motion: reduce)',
+          media: query,
+          addEventListener() {},
+          removeEventListener() {},
+          addListener() {},
+          removeListener() {},
+          onchange: null,
+          dispatchEvent: () => true,
+        }) as MediaQueryList
+    );
+
+    const field = element(fieldRoot.name);
+    const root = element(inputOtpRoot.name, { value: '12', length: 4 });
+    const inputHost = element(inputOtpInput.name);
+    const slot = element(inputOtpSlot.name, { index: 0 });
+    root.append(inputHost, slot);
+
+    const controlRoot = element(inputOtpRoot.name, { value: '34', length: 4 });
+    const controlHost = element(inputOtpControl.name);
+    controlRoot.append(controlHost);
+    field.append(controlRoot);
+
+    document.body.append(root, field);
+    await flush();
+
+    const slotTokens = tokens(slot);
+    expect(slotTokens).toContain('transition-none');
+    expect(slotTokens).not.toContain('transition-all');
+
+    const inputEl = inputHost.querySelector('input')!;
+    expect(tokens(inputEl)).toContain('transition-none');
+    expect(tokens(inputEl)).not.toContain('transition-colors');
+
+    const controlEl = controlHost.querySelector('input')!;
+    expect(tokens(controlEl)).toContain('transition-none');
+    expect(tokens(controlEl)).not.toContain('transition-colors');
   });
 });

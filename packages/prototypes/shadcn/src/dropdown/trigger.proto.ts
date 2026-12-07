@@ -54,6 +54,7 @@ function renderIndicatorIcon(
       strokeWidth: options.strokeWidth,
       strokeLinecap: 'round',
       strokeLinejoin: 'round',
+      'aria-hidden': 'true',
     },
     INDICATOR_ICON_SHAPES[options.icon](renderer.svg)
   );
@@ -129,6 +130,11 @@ const dropdownTrigger = definePrototype<ShadcnDropdownTriggerProps, ShadcnDropdo
       when: (w) => w.state(disabled).eq(true),
       intent: (i) => i.feedback.style.use(tw('pointer-events-none opacity-50')),
     });
+
+    def.props.watch(
+      ['indicator', 'indicatorIcon', 'indicatorSize', 'indicatorStrokeWidth'],
+      (run) => run.update()
+    );
 
     return (renderer) => {
       const props = renderer.read.props.get();
