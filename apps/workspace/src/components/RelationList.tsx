@@ -5,6 +5,7 @@ import type { UiText } from '../i18n';
 export function RelationList(props: {
   title: string;
   relations: SpecRelations;
+  entityIdSet?: ReadonlySet<string>;
   t: UiText;
   compact?: boolean;
   onSelectEntity?(id: string): void;
@@ -21,11 +22,12 @@ export function RelationList(props: {
     <div className={props.compact ? 'relations compact-relations' : 'relations'}>
       <h3>{props.title}</h3>
       <div className="relation-list">
-        {entries.map(({ kind, target }) => (
+        {entries.map(({ kind, target }, index) => (
           <RelationChip
-            key={`${kind}:${target.id}`}
+            key={`${kind}:${target.id}:${target.since ?? ''}:${target.until ?? ''}:${index}`}
             kind={kind}
             target={target}
+            entityIdSet={props.entityIdSet}
             t={props.t}
             onSelectEntity={props.onSelectEntity}
           />
@@ -38,6 +40,7 @@ export function RelationList(props: {
 function RelationChip(props: {
   kind: keyof NonNullable<SpecRelations>;
   target: SpecRelationTarget;
+  entityIdSet?: ReadonlySet<string>;
   t: UiText;
   onSelectEntity?(id: string): void;
 }) {
@@ -54,7 +57,11 @@ function RelationChip(props: {
     </>
   );
 
-  if (!props.onSelectEntity) {
+  const canSelect =
+    Boolean(props.onSelectEntity) &&
+    (!props.entityIdSet || props.entityIdSet.has(props.target.id));
+
+  if (!canSelect) {
     return <span className="relation-chip">{content}</span>;
   }
 
