@@ -140,7 +140,8 @@ export function setupMessageJumpPaint<
       w.all(
         w.state(state.pressed).eq(true),
         w.state(state.disabled).eq(false),
-        w.not(w.state(style).eq('new-york-v4'))
+        w.not(w.state(style).eq('new-york-v4')),
+        w.not(w.meta('preference.reducedMotion').eq('reduce'))
       ),
     intent: (i) => i.feedback.style.use(tw('translate-y-px')),
   });
