@@ -1,0 +1,140 @@
+import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+
+import { loadSpecLifecyclePlan, loadSpecWorkspaceFromDirectory } from '@proto.ui/spec-engine/node';
+import { describe, expect, it } from 'vitest';
+
+describe('spec-engine node validation regressions', () => {
+  it('blocks symlink note escapes while admitting ..-prefixed filenames inside specDir', async () => {
+    const base = await mkdtemp(path.join(os.tmpdir(), 'proto-ui-spec-notes-'));
+    const specDir = path.join(base, 'spec');
+    const outsideFile = path.join(base, 'secret.md');
+    await mkdir(specDir, { recursive: true });
+    await writeFile(outsideFile, 'outside\n', 'utf8');
+    await writeFile(path.join(specDir, '..notes.md'), 'valid leading dot-dot filename\n', 'utf8');
+    await symlink(outsideFile, path.join(specDir, 'escaped.md'));
+
+    try {
+      await writeFile(
+        path.join(specDir, 'C-VALID-0001.yaml'),
+        JSON.stringify({
+          id: 'C-VALID-0001',
+          type: 'contract',
+          title: 'Valid double-dot note',
+          status: 'draft',
+          since: '0.1.0',
+          notes: '..notes.md',
+        })
+      );
+      await writeFile(
+        path.join(specDir, 'C-ESCAPE-0001.yaml'),
+        JSON.stringify({
+          id: 'C-ESCAPE-0001',
+          type: 'contract',
+          title: 'Escaped symlink note',
+          status: 'draft',
+          since: '0.1.0',
+          notes: 'escaped.md',
+        })
+      );
+
+      const loaded = await loadSpecWorkspaceFromDirectory(specDir);
+      expect(loaded.issues).toEqual([
+        {
+          filePath: path.join(specDir, 'C-ESCAPE-0001.yaml'),
+          message: 'Notes path must stay inside the spec directory: escaped.md',
+        },
+      ]);
+    } finally {
+      await rm(base, { recursive: true, force: true });
+    }
+  });
+
+  it('admits ..-prefixed evidence filenames inside repoRoot in loadSpecLifecyclePlan', async () => {
+    const repoRoot = await mkdtemp(path.join(os.tmpdir(), 'proto-ui-spec-plan-'));
+    try {
+      await mkdir(path.join(repoRoot, 'internal/releases/0.3.0'), { recursive: true });
+      await writeFile(path.join(repoRoot, '..evidence.md'), 'ok\n', 'utf8');
+      await writeFile(
+        path.join(repoRoot, 'internal/releases/0.3.0/lifecycle-dispositions.json'),
+        JSON.stringify({
+          schemaVersion: 1,
+          version: '0.3.0',
+          slices: [
+            {
+              id: 'S-1',
+              title: 'Slice 1',
+              entities: ['C-FOO-0001'],
+              disposition: 'remain-draft',
+              rationale: 'Tracked for test',
+              evidence: ['..evidence.md'],
+            },
+          ],
+        })
+      );
+      const plan = await loadSpecLifecyclePlan(repoRoot, '0.3.0');
+      expect(plan?.slices).toHaveLength(1);
+    } finally {
+      await rm(repoRoot, { recursive: true, force: true });
+    }
+  });
+
+  it('detects prototype inheritance cycles and caps relation end by source removedSince', async () => {
+    const specDir = await mkdtemp(path.join(os.tmpdir(), 'proto-ui-spec-cycles-'));
+    try {
+      await writeFile(
+        path.join(specDir, 'P-A.yaml'),
+        JSON.stringify({
+          id: 'P-A',
+          type: 'prototype',
+          title: 'Proto A',
+          status: 'draft',
+          since: '0.1.0',
+          inherits: { prototypes: [{ id: 'P-B' }] },
+        })
+      );
+      await writeFile(
+        path.join(specDir, 'P-B.yaml'),
+        JSON.stringify({
+          id: 'P-B',
+          type: 'prototype',
+          title: 'Proto B',
+          status: 'draft',
+          since: '0.1.0',
+          inherits: { prototypes: [{ id: 'P-A' }] },
+        })
+      );
+      await writeFile(
+        path.join(specDir, 'C-OLD-TARGET-0001.yaml'),
+        JSON.stringify({
+          id: 'C-OLD-TARGET-0001',
+          type: 'contract',
+          title: 'Removed target',
+          status: 'removed',
+          since: '0.1.0',
+          removedSince: '0.2.0',
+        })
+      );
+      await writeFile(
+        path.join(specDir, 'C-OLD-SOURCE-0001.yaml'),
+        JSON.stringify({
+          id: 'C-OLD-SOURCE-0001',
+          type: 'contract',
+          title: 'Removed source',
+          status: 'removed',
+          since: '0.1.0',
+          removedSince: '0.2.0',
+          dependsOn: { contracts: [{ id: 'C-OLD-TARGET-0001' }] },
+        })
+      );
+
+      const loaded = await loadSpecWorkspaceFromDirectory(specDir);
+      expect(loaded.issues.map((i) => i.message)).toEqual([
+        'Prototype inheritance cycle detected: P-A -> P-B -> P-A.',
+      ]);
+    } finally {
+      await rm(specDir, { recursive: true, force: true });
+    }
+  });
+});
