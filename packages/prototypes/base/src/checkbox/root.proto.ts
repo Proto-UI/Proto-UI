@@ -181,9 +181,9 @@ export function setupCheckboxRoot(
     currentRun = null;
   };
   def.lifecycle.onUnmounted(() => {
+    retire();
     hovered.set(false, 'reason: checkbox unmounted => hovered');
     pressed.set(false, 'reason: checkbox unmounted => pressed');
-    retire();
   });
   def.lifecycle.onBeforeDispose(retire);
   def.props.watch(['checked', 'indeterminate'], syncOwner);

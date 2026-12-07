@@ -58,13 +58,17 @@ function setup(def: DefHandle<CheckboxGroupRootProps, CheckboxGroupRootExposes>)
   let viewEpoch = 0;
   let changeTask: DelayTask | null = null;
   let changeEpoch = 0;
+  let pendingBeforeKey: string | null = null;
   const cancelChangeReport = () => {
     changeEpoch++;
     changeTask?.cancel();
     changeTask = null;
+    pendingBeforeKey = null;
   };
   const scheduleChangeReport = (beforeKey: string) => {
+    const baseline = pendingBeforeKey ?? beforeKey;
     cancelChangeReport();
+    pendingBeforeKey = baseline;
     const epoch = ++changeEpoch;
     const expectedView = viewEpoch;
     const expectedRun = run;
@@ -72,8 +76,9 @@ function setup(def: DefHandle<CheckboxGroupRootProps, CheckboxGroupRootExposes>)
       if (epoch !== changeEpoch || viewEpoch !== expectedView || run !== expectedRun || !run)
         return;
       changeTask = null;
+      pendingBeforeKey = null;
       if (disabled.get() || readOnly.get()) return;
-      if (JSON.stringify(value) !== beforeKey) {
+      if (JSON.stringify(value) !== baseline) {
         binding.report({ value: [...value], focused: previousFocused, reason: 'change' });
       }
     });
