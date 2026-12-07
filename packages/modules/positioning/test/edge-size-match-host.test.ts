@@ -319,9 +319,7 @@ it.each([
     f.attach(f.connection((status) => statuses.push(status)));
     await flush();
     expect(statuses.at(-1)).toEqual(
-      scenario.clipped
-        ? { status: 'unavailable', reason: 'size-conflict' }
-        : { status: 'applied' }
+      scenario.clipped ? { status: 'unavailable', reason: 'size-conflict' } : { status: 'applied' }
     );
     if (scenario.clipped) {
       expect(statuses).not.toContainEqual({ status: 'applied' });
@@ -720,5 +718,190 @@ it('a genuinely missing edge reference remains pending and a current replacement
     expect([f.row.offsetWidth, f.row.offsetHeight]).toEqual([180, 36]);
   } finally {
     f.dispose();
+  }
+});
+
+function trackHostObservers() {
+  const resizeObservers: Array<{ active: boolean; disconnect: ReturnType<typeof vi.fn> }> = [];
+  const mutationObservers: Array<{ active: boolean; disconnect: ReturnType<typeof vi.fn> }> = [];
+  const oldResize = Object.getOwnPropertyDescriptor(window, 'ResizeObserver');
+  const oldMutation = Object.getOwnPropertyDescriptor(window, 'MutationObserver');
+  class FakeResizeObserver {
+    entry: { active: boolean; disconnect: ReturnType<typeof vi.fn> };
+    constructor(public callback: ResizeObserverCallback) {
+      this.entry = {
+        active: false,
+        disconnect: vi.fn(() => {
+          this.entry.active = false;
+        }),
+      };
+      resizeObservers.push(this.entry);
+    }
+    observe() {
+      this.entry.active = true;
+    }
+    unobserve() {}
+    disconnect() {
+      this.entry.disconnect();
+    }
+  }
+  class FakeMutationObserver {
+    entry: { active: boolean; disconnect: ReturnType<typeof vi.fn> };
+    constructor(public callback: MutationCallback) {
+      this.entry = {
+        active: false,
+        disconnect: vi.fn(() => {
+          this.entry.active = false;
+        }),
+      };
+      mutationObservers.push(this.entry);
+    }
+    observe() {
+      this.entry.active = true;
+    }
+    disconnect() {
+      this.entry.disconnect();
+    }
+    takeRecords() {
+      return [];
+    }
+  }
+  vi.stubGlobal('ResizeObserver', FakeResizeObserver);
+  vi.stubGlobal('MutationObserver', FakeMutationObserver);
+  Object.defineProperty(window, 'ResizeObserver', {
+    configurable: true,
+    value: FakeResizeObserver,
+  });
+  Object.defineProperty(window, 'MutationObserver', {
+    configurable: true,
+    value: FakeMutationObserver,
+  });
+  const docScrollListeners = new Set<EventListenerOrEventListenerObject>();
+  const winScrollListeners = new Set<EventListenerOrEventListenerObject>();
+  const winResizeListeners = new Set<EventListenerOrEventListenerObject>();
+  const origDocAdd = document.addEventListener.bind(document);
+  const origDocRemove = document.removeEventListener.bind(document);
+  const origWinAdd = window.addEventListener.bind(window);
+  const origWinRemove = window.removeEventListener.bind(window);
+  const docAddSpy = vi
+    .spyOn(document, 'addEventListener')
+    .mockImplementation((type, listener, options) => {
+      if (type === 'scroll' && listener) docScrollListeners.add(listener);
+      return origDocAdd(type, listener, options);
+    });
+  const docRemoveSpy = vi
+    .spyOn(document, 'removeEventListener')
+    .mockImplementation((type, listener, options) => {
+      if (type === 'scroll' && listener) docScrollListeners.delete(listener);
+      return origDocRemove(type, listener, options);
+    });
+  const winAddSpy = vi
+    .spyOn(window, 'addEventListener')
+    .mockImplementation((type, listener, options) => {
+      if (type === 'scroll' && listener) winScrollListeners.add(listener);
+      if (type === 'resize' && listener) winResizeListeners.add(listener);
+      return origWinAdd(type, listener, options);
+    });
+  const winRemoveSpy = vi
+    .spyOn(window, 'removeEventListener')
+    .mockImplementation((type, listener, options) => {
+      if (type === 'scroll' && listener) winScrollListeners.delete(listener);
+      if (type === 'resize' && listener) winResizeListeners.delete(listener);
+      return origWinRemove(type, listener, options);
+    });
+  return {
+    activeResizeCount: () => resizeObservers.filter((entry) => entry.active).length,
+    activeMutationCount: () => mutationObservers.filter((entry) => entry.active).length,
+    docScrollCount: () => docScrollListeners.size,
+    winScrollCount: () => winScrollListeners.size,
+    winResizeCount: () => winResizeListeners.size,
+    restore() {
+      docAddSpy.mockRestore();
+      docRemoveSpy.mockRestore();
+      winAddSpy.mockRestore();
+      winRemoveSpy.mockRestore();
+      if (oldResize) Object.defineProperty(window, 'ResizeObserver', oldResize);
+      else Reflect.deleteProperty(window, 'ResizeObserver');
+      if (oldMutation) Object.defineProperty(window, 'MutationObserver', oldMutation);
+      else Reflect.deleteProperty(window, 'MutationObserver');
+      vi.unstubAllGlobals();
+    },
+  };
+}
+
+it('synchronous dispose inside onSizeMatch during restart leaks no autoUpdate, root, or scroll observers', async () => {
+  const tracked = trackHostObservers();
+  const f = edgeFixture();
+  try {
+    const initial = f.connection(() => {});
+    const { sizeMatch: _s, onSizeMatch: _o, ...ordinary } = initial;
+    const lease = f.attach(ordinary);
+    expect(tracked.docScrollCount()).toBe(1);
+    expect(tracked.winResizeCount()).toBeGreaterThan(0);
+
+    let disposedSynchronously = false;
+    f.reference.width = 0;
+    lease.update(
+      f.connection(() => {
+        disposedSynchronously = true;
+        lease.dispose();
+      })
+    );
+
+    expect(disposedSynchronously).toBe(true);
+    expect(tracked.activeResizeCount()).toBe(0);
+    expect(tracked.activeMutationCount()).toBe(0);
+    expect(tracked.docScrollCount()).toBe(0);
+    expect(tracked.winScrollCount()).toBe(0);
+    expect(tracked.winResizeCount()).toBe(0);
+    await flush();
+  } finally {
+    f.dispose();
+    tracked.restore();
+  }
+});
+
+it('synchronous lease.update inside onSizeMatch cleans up superseded autoUpdate without leaking inner observers', async () => {
+  const tracked = trackHostObservers();
+  const f = edgeFixture();
+  const innerStatuses: unknown[] = [];
+  try {
+    const initial = f.connection(() => {});
+    const { sizeMatch: _s, onSizeMatch: _o, ...ordinary } = initial;
+    const lease = f.attach(ordinary);
+    const baselineResize = tracked.activeResizeCount();
+    const baselineWinResize = tracked.winResizeCount();
+    const baselineWinScroll = tracked.winScrollCount();
+
+    let reentered = false;
+    f.reference.width = 0;
+    lease.update(
+      f.connection(() => {
+        reentered = true;
+        f.reference.width = 180;
+        lease.update(f.connection((status) => innerStatuses.push(status)));
+      })
+    );
+
+    expect(reentered).toBe(true);
+    // Only the inner restart's observers should remain active (superseded outer stopAuto was called).
+    expect(tracked.docScrollCount()).toBe(1);
+    expect(tracked.winResizeCount()).toBe(baselineWinResize);
+    expect(tracked.winScrollCount()).toBe(baselineWinScroll);
+    expect(tracked.activeResizeCount()).toBe(baselineResize + 2);
+
+    await flush();
+    expect(innerStatuses.at(-1)).toEqual({ status: 'applied' });
+    expect([f.row.offsetWidth, f.row.offsetHeight]).toEqual([180, 36]);
+
+    lease.dispose();
+    expect(tracked.activeResizeCount()).toBe(0);
+    expect(tracked.activeMutationCount()).toBe(0);
+    expect(tracked.docScrollCount()).toBe(0);
+    expect(tracked.winScrollCount()).toBe(0);
+    expect(tracked.winResizeCount()).toBe(0);
+  } finally {
+    f.dispose();
+    tracked.restore();
   }
 });
