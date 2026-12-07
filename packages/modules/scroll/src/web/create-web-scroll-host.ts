@@ -1119,6 +1119,7 @@ export function createWebScrollSurfaceHost(
         }
         syncAnchorObservation();
         publish(false);
+        if (disposed) return;
         clearScrollEndTimer();
         scrollEndTimer = setTimeout(onScrollEnd, options.scrollEndDelay ?? 120);
       };

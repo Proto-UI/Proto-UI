@@ -807,4 +807,48 @@ describe('module-scroll: Web scroll surface host', () => {
     expect(track.style.display).toBe('flex');
     expect(thumb.style.display).toBe('inline-block');
   });
+
+  it('does not schedule scrollEndTimer when onFacts synchronously disposes during scroll', () => {
+    vi.useFakeTimers();
+    try {
+      const target = document.createElement('div');
+      setMetrics(target, {
+        clientWidth: 100,
+        scrollWidth: 100,
+        clientHeight: 100,
+        scrollHeight: 400,
+      });
+      document.body.append(target);
+      const snapshots: ScrollSurfaceSnapshot[] = [];
+      let lease: ReturnType<ReturnType<typeof createWebScrollSurfaceHost>['attach']> | undefined;
+      let disposedDuringScroll = false;
+
+      lease = createWebScrollSurfaceHost(target, {
+        moveGestureHost: createMoveHarness().host,
+        scrollEndDelay: 120,
+      }).attach({
+        config: { axes: 'vertical', projection: 'system', endFollow: { mode: 'off' } },
+        projection: 'system',
+        onFacts: (snapshot) => {
+          snapshots.push(snapshot);
+          if (snapshot.scrolling) {
+            disposedDuringScroll = true;
+            lease?.dispose();
+          }
+        },
+      });
+
+      target.scrollTop = 40;
+      target.dispatchEvent(new Event('scroll'));
+
+      expect(disposedDuringScroll).toBe(true);
+      expect(vi.getTimerCount()).toBe(0);
+
+      const countAtDispose = snapshots.length;
+      vi.advanceTimersByTime(500);
+      expect(snapshots.length).toBe(countAtDispose);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

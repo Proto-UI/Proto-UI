@@ -77,35 +77,8 @@ export class PresenceModuleImpl extends ModuleBase {
         this.pendingUnmount = null;
         this.lifecycleDriver?.requestMount();
         this.runCbsSync(this.beforeMounts);
-        const mountResult = this.getBridge().mount();
-        this.pendingMount = mountResult ?? null;
-        if (isPromiseLike(mountResult)) {
-          const activeMount = mountResult;
-          mountResult.then(
-            () => {
-              if (this.pendingMount !== activeMount) return;
-              this.pendingMount = null;
-              this.resolveMounts();
-              this.phase = 'present';
-            },
-            () => {
-              if (this.pendingMount !== activeMount) return;
-              this.pendingMount = null;
-              this.resolveMounts();
-              this.phase = 'present';
-            }
-          );
-        } else {
-          this.pendingMount = null;
-          this.resolveMounts();
-          this.phase = 'present';
-        }
+        this.trackMount(this.getBridge().mount());
       } else if (this.phase === 'unmounting') {
-        const settle = () => {
-          this.pendingUnmount = null;
-          this.resolveUnmounts();
-          this.phase = 'present';
-        };
         this.lifecycleDriver?.requestMount();
         // Only call bridge.mount() if structural unmount was actually started.
         // If we are still in the first-stage unmounting (unmount() not yet called),
@@ -114,28 +87,10 @@ export class PresenceModuleImpl extends ModuleBase {
           // Invalidate the currently pending unmount first so stale async
           // completion cannot flip phase back to absent after re-enter.
           this.pendingUnmount = null;
-          const mountResult = this.getBridge().mount();
-          this.pendingMount = mountResult ?? null;
-          if (isPromiseLike(mountResult)) {
-            const activeMount = mountResult;
-            mountResult.then(
-              () => {
-                if (this.pendingMount !== activeMount) return;
-                this.pendingMount = null;
-                settle();
-              },
-              () => {
-                if (this.pendingMount !== activeMount) return;
-                this.pendingMount = null;
-                settle();
-              }
-            );
-          } else {
-            this.pendingMount = null;
-            settle();
-          }
+          this.phase = 'mounting';
+          this.trackMount(this.getBridge().mount());
         } else {
-          settle();
+          this.settlePresent();
         }
       }
     } else {
@@ -149,69 +104,24 @@ export class PresenceModuleImpl extends ModuleBase {
         // Reverse-enter may leave a pending mount callback; invalidate it
         // before starting unmount to avoid stale present settlement.
         this.pendingMount = null;
-        const unmountResult = this.getBridge().unmount(
-          this.policy.mode === 'immediate' ? { immediate: true } : undefined
+        this.trackUnmount(
+          this.getBridge().unmount(
+            this.policy.mode === 'immediate' ? { immediate: true } : undefined
+          )
         );
-        this.pendingUnmount = unmountResult ?? null;
-        if (isPromiseLike(unmountResult)) {
-          const activeUnmount = unmountResult;
-          unmountResult.then(
-            () => {
-              if (this.pendingUnmount !== activeUnmount) return;
-              this.pendingUnmount = null;
-              this.resolveUnmounts();
-              this.phase = 'absent';
-              this.mountResolved = false;
-            },
-            () => {
-              if (this.pendingUnmount !== activeUnmount) return;
-              this.pendingUnmount = null;
-              this.resolveUnmounts();
-              this.phase = 'absent';
-              this.mountResolved = false;
-            }
-          );
-        } else {
-          this.pendingUnmount = null;
-          this.resolveUnmounts();
-          this.phase = 'absent';
-          this.mountResolved = false;
-        }
       } else if (this.phase === 'mounting') {
-        const settle = () => {
-          this.pendingMount = null;
-          this.resolveMounts();
-          this.phase = 'absent';
-          this.mountResolved = false;
-        };
         // Only call bridge.unmount() if structural mount was actually started.
         if (this.pendingMount != null) {
           // Invalidate pending mount completion before reversing.
           this.pendingMount = null;
-          const unmountResult = this.getBridge().unmount(
-            this.policy.mode === 'immediate' ? { immediate: true } : undefined
+          this.phase = 'unmounting';
+          this.trackUnmount(
+            this.getBridge().unmount(
+              this.policy.mode === 'immediate' ? { immediate: true } : undefined
+            )
           );
-          this.pendingUnmount = unmountResult ?? null;
-          if (isPromiseLike(unmountResult)) {
-            const activeUnmount = unmountResult;
-            unmountResult.then(
-              () => {
-                if (this.pendingUnmount !== activeUnmount) return;
-                this.pendingUnmount = null;
-                settle();
-              },
-              () => {
-                if (this.pendingUnmount !== activeUnmount) return;
-                this.pendingUnmount = null;
-                settle();
-              }
-            );
-          } else {
-            this.pendingUnmount = null;
-            settle();
-          }
         } else {
-          settle();
+          this.settleAbsent();
         }
       } else if (this.phase === 'absent') {
         if (this.policy.mode === 'immediate' && !this.immediateAbsentNotified) {
@@ -223,6 +133,49 @@ export class PresenceModuleImpl extends ModuleBase {
         }
         this.resolveMounts();
       }
+    }
+  }
+
+  private settlePresent() {
+    this.pendingMount = null;
+    this.pendingUnmount = null;
+    this.resolveMounts();
+    this.resolveUnmounts();
+    this.phase = 'present';
+  }
+
+  private settleAbsent() {
+    this.pendingMount = null;
+    this.pendingUnmount = null;
+    this.resolveMounts();
+    this.resolveUnmounts();
+    this.phase = 'absent';
+    this.mountResolved = false;
+  }
+
+  private trackMount(result: void | Promise<void>) {
+    this.pendingMount = result ?? null;
+    if (isPromiseLike(result)) {
+      const done = () => {
+        if (this.pendingMount !== result) return;
+        this.settlePresent();
+      };
+      result.then(done, done);
+    } else {
+      this.settlePresent();
+    }
+  }
+
+  private trackUnmount(result: void | Promise<void>) {
+    this.pendingUnmount = result ?? null;
+    if (isPromiseLike(result)) {
+      const done = () => {
+        if (this.pendingUnmount !== result) return;
+        this.settleAbsent();
+      };
+      result.then(done, done);
+    } else {
+      this.settleAbsent();
     }
   }
 
@@ -274,10 +227,7 @@ export class PresenceModuleImpl extends ModuleBase {
       const result = this.getBridge().unmount({ immediate: true });
       if (isPromiseLike(result)) void Promise.resolve(result).catch(() => {});
     } finally {
-      this.phase = 'absent';
-      this.mountResolved = false;
-      this.resolveMounts();
-      this.resolveUnmounts();
+      this.settleAbsent();
     }
   }
 
