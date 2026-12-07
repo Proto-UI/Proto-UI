@@ -116,6 +116,13 @@ function setupTooltipGroup(def: DefHandle<TooltipGroupProps, TooltipGroupExposes
 
   def.lifecycle.onCreated(syncProps);
   def.props.watch(['openDelay', 'closeDelay', 'skipDelay'], (run) => syncProps(run));
+  def.lifecycle.onUnmounted((run) => {
+    cancelCooldown();
+    if (snapshot.warm && snapshot.activeTooltipId === null) {
+      snapshot = { ...snapshot, warm: false };
+      publish(run);
+    }
+  });
   def.lifecycle.onBeforeDispose(cancelCooldown);
 }
 

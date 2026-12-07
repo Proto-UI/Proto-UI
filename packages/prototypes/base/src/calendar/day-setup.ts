@@ -13,6 +13,38 @@ import { calendarDaySelection } from './selection';
 import { CALENDAR_CONTEXT, CALENDAR_FAMILY } from './shared';
 import type { CalendarDayExposes, CalendarDayProps } from './types';
 
+function scanAvailableDate(
+  start: string,
+  step: number,
+  min: string,
+  max: string,
+  unavailable: readonly string[],
+  limit: { min?: string; max?: string; maxAttempts?: number } = {}
+): string {
+  const lower = min && limit.min ? (min > limit.min ? min : limit.min) : min || limit.min || '';
+  const upper = max && limit.max ? (max < limit.max ? max : limit.max) : max || limit.max || '';
+  const maxAttempts = limit.maxAttempts ?? 366;
+  let candidate = start;
+  for (let attempts = 0; attempts < maxAttempts; attempts++) {
+    if ((lower && candidate < lower && step < 0) || (upper && candidate > upper && step > 0))
+      return '';
+    if (
+      (!lower || candidate >= lower) &&
+      (!upper || candidate <= upper) &&
+      dateAvailable(candidate, min, max, unavailable)
+    )
+      return candidate;
+    const next = addDays(candidate, step);
+    if (next === candidate) return '';
+    candidate = next;
+  }
+  return (!lower || candidate >= lower) &&
+    (!upper || candidate <= upper) &&
+    dateAvailable(candidate, min, max, unavailable)
+    ? candidate
+    : '';
+}
+
 export function setupDay(def: DefHandle<CalendarDayProps, CalendarDayExposes>) {
   asCollectionItem().configure({
     family: CALENDAR_FAMILY,
@@ -164,32 +196,69 @@ export function setupDay(def: DefHandle<CalendarDayProps, CalendarDayExposes>) {
       return;
     }
     const c = run.context.read(CALENDAR_CONTEXT);
-    const current = parseDate(date.get());
+    const currentDate = date.get();
+    const current = parseDate(currentDate);
     if (!current) return;
+    const min = parseDate(c.min) ? c.min : '';
+    const max = parseDate(c.max) ? c.max : '';
+    const clampDate = (value: string) => {
+      let clamped = value;
+      if (min && clamped < min) clamped = min;
+      if (max && clamped > max) clamped = max;
+      return clamped;
+    };
     let target = '';
-    if (event.key === 'ArrowLeft') target = addDays(date.get(), c.direction === 'rtl' ? 1 : -1);
-    if (event.key === 'ArrowRight') target = addDays(date.get(), c.direction === 'rtl' ? -1 : 1);
-    if (event.key === 'ArrowUp') target = addDays(date.get(), -7);
-    if (event.key === 'ArrowDown') target = addDays(date.get(), 7);
-    if (event.key === 'Home')
-      target = addDays(date.get(), -(current.getUTCDay() - c.weekStartsOn + 7) % 7);
-    if (event.key === 'End')
-      target = addDays(date.get(), 6 - ((current.getUTCDay() - c.weekStartsOn + 7) % 7));
-    if (event.key === 'PageUp') target = addMonths(date.get(), event.shiftKey ? -12 : -1);
-    if (event.key === 'PageDown') target = addMonths(date.get(), event.shiftKey ? 12 : 1);
-    if (!target) return;
-    const direction = target < date.get() ? -1 : 1;
-    const stride = event.key === 'ArrowUp' || event.key === 'ArrowDown' ? 7 : 1;
-    for (
-      let attempts = 0;
-      !dateAvailable(target, c.min, c.max, c.unavailable) && attempts < 366;
-      attempts++
+    if (
+      event.key === 'ArrowLeft' ||
+      event.key === 'ArrowRight' ||
+      event.key === 'ArrowUp' ||
+      event.key === 'ArrowDown'
     ) {
-      if ((c.min && target < c.min && direction < 0) || (c.max && target > c.max && direction > 0))
-        return;
-      target = addDays(target, direction * stride);
+      const step =
+        event.key === 'ArrowLeft'
+          ? c.direction === 'rtl'
+            ? 1
+            : -1
+          : event.key === 'ArrowRight'
+            ? c.direction === 'rtl'
+              ? -1
+              : 1
+            : event.key === 'ArrowUp'
+              ? -7
+              : 7;
+      const start = addDays(currentDate, step);
+      if (start !== currentDate) target = scanAvailableDate(start, step, min, max, c.unavailable);
+    } else if (event.key === 'Home' || event.key === 'End') {
+      const weekOffset = (current.getUTCDay() - c.weekStartsOn + 7) % 7;
+      const weekStart = addDays(currentDate, -weekOffset);
+      const weekEnd = addDays(weekStart, 6);
+      const isHome = event.key === 'Home';
+      const start = clampDate(isHome ? weekStart : weekEnd);
+      target = scanAvailableDate(start, isHome ? 1 : -1, min, max, c.unavailable, {
+        min: weekStart,
+        max: weekEnd,
+        maxAttempts: 7,
+      });
+    } else if (event.key === 'PageUp' || event.key === 'PageDown') {
+      const monthDelta =
+        event.key === 'PageUp' ? (event.shiftKey ? -12 : -1) : event.shiftKey ? 12 : 1;
+      const direction = monthDelta < 0 ? -1 : 1;
+      const clamped = clampDate(addMonths(currentDate, monthDelta));
+      target = scanAvailableDate(clamped, direction, min, max, c.unavailable);
+      if (!target) {
+        const inward = addDays(clamped, -direction);
+        if (inward !== clamped)
+          target = scanAvailableDate(
+            inward,
+            -direction,
+            min,
+            max,
+            c.unavailable,
+            direction < 0 ? { max: currentDate } : { min: currentDate }
+          );
+      }
     }
-    if (!dateAvailable(target, c.min, c.max, c.unavailable)) return;
+    if (!target) return;
     event.control.requestDefaultActionPrevention({
       reason: 'calendar.date-navigation',
       source: 'base-calendar-day',

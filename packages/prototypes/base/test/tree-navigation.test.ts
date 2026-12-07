@@ -125,3 +125,29 @@ it('does not focus or activate a root-disabled tree', async () => {
   expect(tabEntries(items)).toEqual([]);
   expect(root.getExposes().value.get()).toBe('');
 });
+it('matches nodeKey for single-character typeahead when textValue is omitted and prefers explicit textValue', async () => {
+  const root = document.createElement('navigation-base-tree-root') as any;
+  const alpha = document.createElement('navigation-base-tree-item') as any;
+  const beta = document.createElement('navigation-base-tree-item') as any;
+  const gamma = document.createElement('navigation-base-tree-item') as any;
+  setElementProps(alpha, { nodeKey: 'alpha' });
+  setElementProps(beta, { nodeKey: 'beta' });
+  setElementProps(gamma, { nodeKey: 'item-3', textValue: 'Gamma' });
+  root.append(alpha, beta, gamma);
+  document.body.append(root);
+  await flush();
+  alpha.getExposes().focusSelf({ reason: 'keyboard' });
+  await flush();
+  expect(document.activeElement).toBe(alpha);
+
+  await key(alpha, 'b');
+  expect(document.activeElement).toBe(beta);
+  expect(tabEntries([alpha, beta, gamma])).toEqual([beta]);
+
+  await key(beta, 'g');
+  expect(document.activeElement).toBe(gamma);
+  expect(tabEntries([alpha, beta, gamma])).toEqual([gamma]);
+
+  await key(gamma, 'i');
+  expect(document.activeElement).toBe(gamma);
+});

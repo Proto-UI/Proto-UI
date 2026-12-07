@@ -174,6 +174,8 @@ function setupTooltipRoot(def: DefHandle<TooltipRootProps, TooltipRootExposes>):
     published = next;
     if (next.requestVersion !== lastRequestVersion) {
       lastRequestVersion = next.requestVersion;
+      lastInteractionVersion = next.interactionVersion;
+      cancelPending();
       const epoch = mountEpoch;
       if (!next.controlled) open?.set(next.requestedOpen, 'reason: tooltip request');
       if (disposed || epoch !== mountEpoch) return;

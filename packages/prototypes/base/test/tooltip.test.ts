@@ -130,6 +130,38 @@ describe('prototypes/base: tooltip', () => {
     expect(requests.at(-1)).toMatchObject({ open: false, reason: 'escape' });
   });
 
+  it('syncs interactionVersion and cancels pending leave timers when Escape dismisses', async () => {
+    vi.useFakeTimers();
+    const { root, trigger, content } = createTooltip({
+      open: true,
+      openDelay: 0,
+      closeDelay: 50,
+    });
+    const requests = collectRequests(root);
+    await flushViewReconciliation();
+    await completeTransition(content);
+
+    // Start a pending close timer via pointerleave, then dismiss via Escape before closeDelay elapses.
+    trigger.dispatchEvent(new Event('pointerenter'));
+    await advance(0);
+    trigger.dispatchEvent(new Event('pointerleave'));
+    await advance(20);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await advance(0);
+
+    expect(root.getExposes().open.get()).toBe(true);
+    expect(requests).toEqual([{ open: false, reason: 'escape' }]);
+
+    // Advancing past the original closeDelay must not fire the stale pointerleave timer.
+    await advance(50);
+    expect(requests).toEqual([{ open: false, reason: 'escape' }]);
+
+    // An unrelated prop update after controlled Escape rejection must not emit a phantom second Escape.
+    setElementProps(root, { open: true, openDelay: 120, closeDelay: 50 });
+    await advance(100);
+    expect(requests).toEqual([{ open: false, reason: 'escape' }]);
+  });
+
   it('projects tooltip semantics additively only while open', async () => {
     vi.useFakeTimers();
     const { root, trigger, content } = createTooltip({ openDelay: 0, closeDelay: 0 });

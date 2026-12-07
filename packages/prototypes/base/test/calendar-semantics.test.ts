@@ -268,3 +268,74 @@ it('selects by Enter and Space while suppressing Space scroll only for the focus
   space.dispatchEvent(unfocused);
   expect(unfocused.defaultPrevented).toBe(false);
 });
+
+it('clamps PageUp/PageDown and Home/End to min/max and scans inward on unavailable week endpoints', async () => {
+  const press = async (f: Awaited<ReturnType<typeof fixture>>, from: string, key: string) => {
+    f.byDate(from).getExposes().focusSelf({ reason: 'keyboard' });
+    await flush();
+    const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+    f.byDate(from).dispatchEvent(event);
+    await flush();
+    return event;
+  };
+
+  const fMin = await fixture({
+    defaultMonth: '2026-04',
+    defaultValue: '2026-04-05',
+    min: '2026-03-10',
+  });
+  await press(fMin, '2026-04-05', 'PageUp');
+  expect(fMin.root.getExposes().month.get()).toBe('2026-03');
+  expect(document.activeElement).toBe(fMin.byDate('2026-03-10'));
+
+  const fMinUnavailable = await fixture({
+    defaultMonth: '2026-04',
+    defaultValue: '2026-04-05',
+    min: '2026-03-10',
+    unavailable: ['2026-03-10'],
+  });
+  await press(fMinUnavailable, '2026-04-05', 'PageUp');
+  expect(fMinUnavailable.root.getExposes().month.get()).toBe('2026-03');
+  expect(document.activeElement).toBe(fMinUnavailable.byDate('2026-03-11'));
+
+  const fMax = await fixture({
+    defaultMonth: '2026-03',
+    defaultValue: '2026-03-20',
+    max: '2026-04-15',
+  });
+  await press(fMax, '2026-03-20', 'PageDown');
+  expect(fMax.root.getExposes().month.get()).toBe('2026-04');
+  expect(document.activeElement).toBe(fMax.byDate('2026-04-15'));
+
+  const fMaxUnavailable = await fixture({
+    defaultMonth: '2026-03',
+    defaultValue: '2026-03-20',
+    max: '2026-04-15',
+    unavailable: ['2026-04-15'],
+  });
+  await press(fMaxUnavailable, '2026-03-20', 'PageDown');
+  expect(fMaxUnavailable.root.getExposes().month.get()).toBe('2026-04');
+  expect(document.activeElement).toBe(fMaxUnavailable.byDate('2026-04-14'));
+
+  const fWeekBounds = await fixture({
+    defaultMonth: '2026-03',
+    defaultValue: '2026-03-12',
+    min: '2026-03-10',
+    max: '2026-03-13',
+  });
+  await press(fWeekBounds, '2026-03-12', 'Home');
+  expect(document.activeElement).toBe(fWeekBounds.byDate('2026-03-10'));
+  await press(fWeekBounds, '2026-03-12', 'End');
+  expect(document.activeElement).toBe(fWeekBounds.byDate('2026-03-13'));
+
+  // Week of Thu 2026-03-12 (weekStartsOn=0) is Sun 2026-03-08 .. Sat 2026-03-14.
+  const fWeekUnavailable = await fixture({
+    defaultMonth: '2026-03',
+    defaultValue: '2026-03-12',
+    unavailable: ['2026-03-08', '2026-03-14'],
+  });
+  await press(fWeekUnavailable, '2026-03-12', 'Home');
+  expect(document.activeElement).toBe(fWeekUnavailable.byDate('2026-03-09'));
+  await press(fWeekUnavailable, '2026-03-12', 'End');
+  expect(document.activeElement).toBe(fWeekUnavailable.byDate('2026-03-13'));
+});
