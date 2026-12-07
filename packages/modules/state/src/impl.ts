@@ -1,8 +1,8 @@
 import type { OwnedStateHandle } from '@proto.ui/core';
 import type { SystemCaps } from '@proto.ui/module-base';
-import type { StateEvent, StateSetReason } from '@proto.ui/types';
+import type { EnumStateDefineSpec, StateEvent, StateSetReason } from '@proto.ui/types';
 
-import { StateKernel } from './kernel';
+import { StateKernel, type WithStateMeta } from './kernel';
 import type {
   InternalStateWatchCallback,
   StateCallbackDispatcher,
@@ -10,12 +10,18 @@ import type {
   StatePort,
 } from './types';
 
+type LegacyCallbackCtxCaps = SystemCaps & {
+  getCallbackCtx?: () => unknown;
+  getCurrentCallbackCtx?: () => unknown;
+  getRun?: () => unknown;
+};
+
 function opOf(semantic: string, method: string) {
   return `state(${semantic}).${method}`;
 }
 
-function getIdFromHandle(handle: OwnedStateHandle<any>): number {
-  const id = (handle as any).__stateId as number | undefined;
+function getIdFromHandle<V>(handle: OwnedStateHandle<V>): number {
+  const id = (handle as WithStateMeta<OwnedStateHandle<V>>).__stateId;
   if (!id) throw new Error(`[StateModule] expects handle created by state-kernel`);
   return id;
 }
@@ -28,7 +34,7 @@ export class StateModuleImpl {
   // only tracks the subscriptions it must release and injects callback context.
   private watchedSlots = new Map<
     number,
-    { handle: OwnedStateHandle<any>; subscriptions: Set<() => void> }
+    { handle: OwnedStateHandle<unknown>; subscriptions: Set<() => void> }
   >();
 
   /**
@@ -53,9 +59,9 @@ export class StateModuleImpl {
 
   private getCallbackCtx(): unknown {
     return (
-      (this.sys as any).getCallbackCtx?.() ??
-      (this.sys as any).getCurrentCallbackCtx?.() ??
-      (this.sys as any).getRun?.() ??
+      (this.sys as LegacyCallbackCtxCaps).getCallbackCtx?.() ??
+      (this.sys as LegacyCallbackCtxCaps).getCurrentCallbackCtx?.() ??
+      (this.sys as LegacyCallbackCtxCaps).getRun?.() ??
       undefined
     );
   }
@@ -104,7 +110,7 @@ export class StateModuleImpl {
     });
     let slot = this.watchedSlots.get(id);
     if (!slot) {
-      slot = { handle, subscriptions: new Set() };
+      slot = { handle: handle as unknown as OwnedStateHandle<unknown>, subscriptions: new Set() };
       this.watchedSlots.set(id, slot);
     }
     slot.subscriptions.add(unsubscribe);
@@ -117,14 +123,14 @@ export class StateModuleImpl {
     };
   }
 
-  private emitDisconnect(handle: OwnedStateHandle<any>): void {
+  private emitDisconnect<V>(handle: OwnedStateHandle<V>): void {
     this.kernel.disconnect(handle);
   }
 
   // handle wrapping
 
   private wrapOwnedHandle<V>(raw: OwnedStateHandle<V>, semantic: string): OwnedStateHandle<V> {
-    const wrapped: OwnedStateHandle<V> = {
+    const wrapped: WithStateMeta<OwnedStateHandle<V>> = {
       get: () => {
         this.ensureAlive(opOf(semantic, 'get'));
         return raw.get();
@@ -147,11 +153,12 @@ export class StateModuleImpl {
       },
     };
 
-    (wrapped as any).__stateId = (raw as any).__stateId;
-    (wrapped as any).__stateName = (raw as any).__stateName ?? semantic;
-    (wrapped as any).__stateSemantic = (raw as any).__stateSemantic ?? semantic;
-    (wrapped as any).__stateKind = (raw as any).__stateKind;
-    (wrapped as any).__stateSpec = (raw as any).__stateSpec;
+    wrapped.__stateId = (raw as WithStateMeta<OwnedStateHandle<V>>).__stateId;
+    wrapped.__stateName = (raw as WithStateMeta<OwnedStateHandle<V>>).__stateName ?? semantic;
+    wrapped.__stateSemantic =
+      (raw as WithStateMeta<OwnedStateHandle<V>>).__stateSemantic ?? semantic;
+    wrapped.__stateKind = (raw as WithStateMeta<OwnedStateHandle<V>>).__stateKind;
+    wrapped.__stateSpec = (raw as WithStateMeta<OwnedStateHandle<V>>).__stateSpec;
 
     return wrapped;
   }
@@ -176,7 +183,7 @@ export class StateModuleImpl {
     set: (handle, value, reason, ctx) => {
       this.ensureAlive(`state.port.set`);
       return this.withCtx(ctx ?? this.getCallbackCtx(), () =>
-        this.kernel.setInternal(handle, value, reason as any)
+        this.kernel.setInternal(handle, value, reason)
       );
     },
 
@@ -185,56 +192,64 @@ export class StateModuleImpl {
       return this.kernel.setDefaultInternal(handle, value);
     },
 
-    createObservedHandle: (handle) => {
+    createObservedHandle: <V>(handle: OwnedStateHandle<V>) => {
       this.ensureAlive(`state.port.createObservedHandle`);
-      const observed = {
+      const observed: WithStateMeta<{
+        get: () => V;
+        watch: (cb: InternalStateWatchCallback<V>) => () => void;
+      }> = {
         get: () => {
           this.ensureAlive(`state.port.createObservedHandle.get`);
           return handle.get();
         },
-        watch: (cb: InternalStateWatchCallback<any>) => {
+        watch: (cb: InternalStateWatchCallback<V>) => {
           this.ensureAlive(`state.port.createObservedHandle.watch`);
           this.sys.ensureSetup(`state.port.createObservedHandle.watch`);
           return this.addWatcher(handle, cb);
         },
       };
 
-      (observed as any).__stateId = (handle as any).__stateId;
-      (observed as any).__stateName = (handle as any).__stateName;
-      (observed as any).__stateSemantic = (handle as any).__stateSemantic;
-      (observed as any).__stateKind = (handle as any).__stateKind;
-      (observed as any).__stateSpec = (handle as any).__stateSpec;
+      observed.__stateId = (handle as WithStateMeta<OwnedStateHandle<V>>).__stateId;
+      observed.__stateName = (handle as WithStateMeta<OwnedStateHandle<V>>).__stateName;
+      observed.__stateSemantic = (handle as WithStateMeta<OwnedStateHandle<V>>).__stateSemantic;
+      observed.__stateKind = (handle as WithStateMeta<OwnedStateHandle<V>>).__stateKind;
+      observed.__stateSpec = (handle as WithStateMeta<OwnedStateHandle<V>>).__stateSpec;
 
       return observed;
     },
 
-    createBorrowedHandle: (handle) => {
+    createBorrowedHandle: <V>(handle: OwnedStateHandle<V>) => {
       this.ensureAlive(`state.port.createBorrowedHandle`);
-      const borrowed = {
+      const borrowed: WithStateMeta<{
+        get: () => V;
+        setDefault: (v: V) => void;
+        set: (v: V, reason?: unknown) => void;
+        watch: (cb: InternalStateWatchCallback<V>) => () => void;
+      }> = {
         get: () => {
           this.ensureAlive(`state.port.createBorrowedHandle.get`);
           return handle.get();
         },
-        setDefault: (v: unknown) => {
+        setDefault: (v: V) => {
           this.ensureAlive(`state.port.createBorrowedHandle.setDefault`);
-          return handle.setDefault(v as any);
+          return handle.setDefault(v);
         },
-        set: (v: unknown, reason?: unknown) => {
+        set: (v: V, reason?: unknown) => {
           this.ensureAlive(`state.port.createBorrowedHandle.set`);
           const ctx = this.getCallbackCtx();
-          return this.withCtx(ctx, () => handle.set(v as any, reason as any));
+          return this.withCtx(ctx, () => handle.set(v, reason));
         },
-        watch: (cb: InternalStateWatchCallback<any>) => {
+        watch: (cb: InternalStateWatchCallback<V>) => {
           this.ensureAlive(`state.port.createBorrowedHandle.watch`);
           this.sys.ensureSetup(`state.port.createBorrowedHandle.watch`);
           return this.addWatcher(handle, cb);
         },
       };
-      (borrowed as any).__stateId = (handle as any).__stateId;
-      (borrowed as any).__stateName = (handle as any).__stateName;
-      (borrowed as any).__stateSemantic = (handle as any).__stateSemantic;
-      (borrowed as any).__stateKind = (handle as any).__stateKind;
-      (borrowed as any).__stateSpec = (handle as any).__stateSpec;
+      borrowed.__stateId = (handle as WithStateMeta<OwnedStateHandle<V>>).__stateId;
+      borrowed.__stateName = (handle as WithStateMeta<OwnedStateHandle<V>>).__stateName;
+      borrowed.__stateSemantic = (handle as WithStateMeta<OwnedStateHandle<V>>).__stateSemantic;
+      borrowed.__stateKind = (handle as WithStateMeta<OwnedStateHandle<V>>).__stateKind;
+      borrowed.__stateSpec = (handle as WithStateMeta<OwnedStateHandle<V>>).__stateSpec;
       return borrowed;
     },
   };
@@ -247,13 +262,13 @@ export class StateModuleImpl {
       return this.wrapOwnedHandle(raw, semantic);
     },
 
-    enum: (semantic, defaultValue, spec) => {
-      const raw = this.kernel.define<any>(
-        semantic,
-        { kind: 'enum', ...spec },
-        defaultValue as any
-      ) as OwnedStateHandle<any>;
-      return this.wrapOwnedHandle(raw, semantic) as any;
+    enum: <O extends readonly string[]>(
+      semantic: string,
+      defaultValue: O[number],
+      spec: EnumStateDefineSpec<O>
+    ) => {
+      const raw = this.kernel.define<O[number]>(semantic, { kind: 'enum', ...spec }, defaultValue);
+      return this.wrapOwnedHandle(raw, semantic);
     },
 
     string: (semantic, defaultValue, spec = {}) => {
