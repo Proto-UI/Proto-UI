@@ -272,6 +272,9 @@ export function createVueAdapter(runtime: VueRuntime) {
         const rootRef = runtime.ref<HTMLElement | null>(null);
         const portalOriginRef = runtime.ref<HTMLElement | null>(null);
         const portalDestination = runtime.shallowRef<HTMLElement | null>(null);
+        let hostActive = true;
+        let hostDisposed = false;
+        let activationVersion = 0;
         let portalEpoch: {
           host: HTMLElement;
           destination: HTMLElement;
@@ -281,7 +284,7 @@ export function createVueAdapter(runtime: VueRuntime) {
         let lastPortalProjection: { host: HTMLElement; parent: Node | null } | null = null;
         const refreshPortalDestination = () => {
           const host = rootRef.value;
-          if (!runtime.Teleport || !host || !shouldExist.value) {
+          if (!runtime.Teleport || !host || !shouldExist.value || !hostActive || hostDisposed) {
             const previous = portalEpoch;
             portalEpoch = null;
             portalDestination.value = null;
@@ -354,15 +357,7 @@ export function createVueAdapter(runtime: VueRuntime) {
               notifyWebPortalProjection(host);
           }
         };
-        const offPortalDestination = subscribeWebPortalDestinations(refreshPortalDestination);
-        runtime.onBeforeUnmount(() => {
-          offPortalDestination();
-          const previous = portalEpoch;
-          portalEpoch = null;
-          previous?.material.release();
-        });
-        runtime.onMounted(refreshPortalDestination);
-        runtime.onUpdated?.(refreshPortalDestination);
+        let offPortalDestination: (() => void) | null = null;
         const renderChildren = runtime.shallowRef<any>(null);
         const commitVersion = runtime.ref(0);
         const hostTokens = runtime.shallowRef<string[]>([]);
@@ -627,10 +622,9 @@ export function createVueAdapter(runtime: VueRuntime) {
         runtime.onUpdated?.(notifyPropsChange);
 
         const notifyCommittedPortalSubtree = (readyTarget: HTMLElement | null) => {
+          if (!readyTarget || !readyTarget.isConnected) return;
           const committedEpoch = portalEpoch;
           if (
-            readyTarget &&
-            readyTarget.isConnected &&
             committedEpoch &&
             committedEpoch.host === readyTarget &&
             readyTarget.parentNode === committedEpoch.destination
@@ -641,6 +635,17 @@ export function createVueAdapter(runtime: VueRuntime) {
                 rootRef.value === readyTarget &&
                 portalEpoch === committedEpoch &&
                 readyTarget.parentNode === committedEpoch.destination
+            );
+          } else if (
+            owner.session?.caps.getPort<OverlayPort>('overlay')?.hasPresenceBinding() === true &&
+            !readyTarget.hasAttribute(PUI_VIEW_DETACHED_ATTR)
+          ) {
+            notifyPortalSubtreeReadiness(
+              readyTarget,
+              () =>
+                rootRef.value === readyTarget &&
+                readyTarget.isConnected &&
+                !readyTarget.hasAttribute(PUI_VIEW_DETACHED_ATTR)
             );
           }
         };
@@ -1037,6 +1042,8 @@ export function createVueAdapter(runtime: VueRuntime) {
         };
 
         runtime.onMounted(() => {
+          offPortalDestination = subscribeWebPortalDestinations(refreshPortalDestination);
+          refreshPortalDestination();
           const rootEl = rootRef.value;
           if (rootEl) installViewVisibilityRule(rootEl.ownerDocument);
           // A detached host is mounted now, so reaching this hook no longer
@@ -1046,6 +1053,7 @@ export function createVueAdapter(runtime: VueRuntime) {
           runtime.nextTick().then(notifyFocusTargetReady);
         });
         runtime.onUpdated?.(() => {
+          refreshPortalDestination();
           const target = rootRef.value;
           if (!viewReady || !target?.isConnected) return;
           notifyFocusTargetReady();
@@ -1054,8 +1062,12 @@ export function createVueAdapter(runtime: VueRuntime) {
           });
         });
         runtime.onDeactivated?.(() => {
+          hostActive = false;
+          activationVersion += 1;
           viewReady = false;
+          rootRef.value?.removeAttribute(PUI_VIEW_REVEALING_ATTR);
           rootRef.value?.setAttribute(PUI_VIEW_PENDING_ATTR, '');
+          refreshPortalDestination();
           try {
             if (owner.hasView) return owner.detachView();
           } finally {
@@ -1063,7 +1075,14 @@ export function createVueAdapter(runtime: VueRuntime) {
           }
         });
         runtime.onActivated?.(() => {
-          runtime.nextTick().then(initSession);
+          hostActive = true;
+          const version = ++activationVersion;
+          refreshPortalDestination();
+          runtime.nextTick().then(() => {
+            if (!hostDisposed && hostActive && version === activationVersion && shouldExist.value) {
+              initSession();
+            }
+          });
         });
 
         runtime.watch(
@@ -1072,9 +1091,10 @@ export function createVueAdapter(runtime: VueRuntime) {
             if (val) {
               viewReady = false;
               await runtime.nextTick();
-              initSession();
+              if (shouldExist.value && hostActive && !hostDisposed) initSession();
             } else {
               eventGateRef.value?.disable?.();
+              rootRef.value?.removeAttribute(PUI_VIEW_REVEALING_ATTR);
               try {
                 if (owner.hasView) return owner.detachView();
               } finally {
@@ -1096,11 +1116,16 @@ export function createVueAdapter(runtime: VueRuntime) {
         runtime.watch(
           rootRef,
           () => {
-            if (!shouldExist.value) return;
+            if (!shouldExist.value || !hostActive || hostDisposed) return;
             const currentRoot = rootRef.value;
             if (currentRoot && currentRoot !== lastInitRoot) {
               runtime.nextTick().then(() => {
-                if (rootRef.value === currentRoot && shouldExist.value) {
+                if (
+                  rootRef.value === currentRoot &&
+                  shouldExist.value &&
+                  hostActive &&
+                  !hostDisposed
+                ) {
                   initSession();
                 }
               });
@@ -1110,6 +1135,14 @@ export function createVueAdapter(runtime: VueRuntime) {
         );
 
         runtime.onBeforeUnmount(() => {
+          hostDisposed = true;
+          activationVersion += 1;
+          offPortalDestination?.();
+          offPortalDestination = null;
+          const previous = portalEpoch;
+          portalEpoch = null;
+          lastPortalProjection = null;
+          previous?.material.release();
           try {
             // Vue observes rejected lifecycle promises through errorHandler.
             return owner.dispose();

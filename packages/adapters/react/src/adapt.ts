@@ -1119,9 +1119,8 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
       runtime.useLayoutEffect(() => {
         const notifyCommittedPortalSubtree = () => {
           const readyHost = rootRef.current;
+          if (!readyHost || !readyHost.isConnected) return;
           if (
-            readyHost &&
-            readyHost.isConnected &&
             portalProjectionRef.current?.host === readyHost &&
             portalMountRef.current?.parentNode === portalProjectionRef.current.destination
           ) {
@@ -1132,6 +1131,19 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
                 rootRef.current === readyHost &&
                 portalProjectionRef.current === projection &&
                 portalMountRef.current?.parentNode === projection.destination
+            );
+          } else if (
+            ownerRef.current?.session?.caps
+              .getPort<OverlayPort>('overlay')
+              ?.hasPresenceBinding() === true &&
+            !readyHost.hasAttribute(PUI_VIEW_DETACHED_ATTR)
+          ) {
+            notifyPortalSubtreeReadiness(
+              readyHost,
+              () =>
+                rootRef.current === readyHost &&
+                readyHost.isConnected &&
+                !readyHost.hasAttribute(PUI_VIEW_DETACHED_ATTR)
             );
           }
         };
@@ -1309,7 +1321,8 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
       // keep registering, and the shared detached rule takes them out of paint,
       // a11y, and tab order. Prototypes that drive presence directly through
       // `lifecycle.setPresent`, such as Tabs Content, keep unmounting.
-      const detached = !shouldExist && overlayPort?.hasPresenceBinding() === true;
+      const retainsChildren = overlayPort?.hasPresenceBinding() === true;
+      const detached = !shouldExist && retainsChildren;
       const content =
         !shouldExist && !detached
           ? null
@@ -1334,7 +1347,9 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
               },
               // Without a view there is no template to place the slot into, so the
               // authored children stand in for it.
-              ...(shouldExist ? renderedChildren : [props.children])
+              ...(shouldExist && (!retainsChildren || portalEnabled || renderCommit.version > 0)
+                ? renderedChildren
+                : [props.children])
             );
       const portal = portalContainer
         ? runtime.createPortal!(content, portalContainer, 'pui-portal-content')
