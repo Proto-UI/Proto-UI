@@ -56,6 +56,28 @@ function setup(def: DefHandle<CheckboxGroupRootProps, CheckboxGroupRootExposes>)
   let initialValue: string[] = [],
     previousFocused = false;
   let viewEpoch = 0;
+  let changeTask: DelayTask | null = null;
+  let changeEpoch = 0;
+  const cancelChangeReport = () => {
+    changeEpoch++;
+    changeTask?.cancel();
+    changeTask = null;
+  };
+  const scheduleChangeReport = (beforeKey: string) => {
+    cancelChangeReport();
+    const epoch = ++changeEpoch;
+    const expectedView = viewEpoch;
+    const expectedRun = run;
+    changeTask = delay(0, () => {
+      if (epoch !== changeEpoch || viewEpoch !== expectedView || run !== expectedRun || !run)
+        return;
+      changeTask = null;
+      if (disabled.get() || readOnly.get()) return;
+      if (JSON.stringify(value) !== beforeKey) {
+        binding.report({ value: [...value], focused: previousFocused, reason: 'change' });
+      }
+    });
+  };
   const publish = () => {
     if (!run) return;
     const current = run,
@@ -65,6 +87,7 @@ function setup(def: DefHandle<CheckboxGroupRootProps, CheckboxGroupRootExposes>)
     if (run !== current || viewEpoch !== epoch) return;
     readOnly.set(binding.state.fieldReadOnly.get(), 'reason: group policy');
     if (run !== current || viewEpoch !== epoch) return;
+    if (disabled.get() || readOnly.get()) cancelChangeReport();
     label.set(p.ariaLabel ?? '', 'reason: group name');
     const enabled = items().filter((i) => !i.disabled);
     const count = enabled.filter((i) => value.includes(i.value)).length;
@@ -89,21 +112,32 @@ function setup(def: DefHandle<CheckboxGroupRootProps, CheckboxGroupRootExposes>)
   };
   const request = (next: string[]) => {
     if (!run || disabled.get() || readOnly.get()) return false;
-    if (JSON.stringify(value) === JSON.stringify(next)) return false;
+    const beforeKey = JSON.stringify(value);
+    if (beforeKey === JSON.stringify(next)) return false;
     const current = run,
       epoch = viewEpoch;
-    if (!run.props.isProvided('value')) value = next;
+    const controlled = run.props.isProvided('value');
+    if (!controlled) value = next;
     publish();
     if (run !== current || viewEpoch !== epoch) return true;
     run.expose.emit('valueChange', { value: [...next] });
     if (run !== current || viewEpoch !== epoch) return true;
-    binding.report({ value: [...value], focused: previousFocused, reason: 'change' });
+    if (JSON.stringify(value) !== beforeKey) {
+      cancelChangeReport();
+      binding.report({ value: [...value], focused: previousFocused, reason: 'change' });
+    } else if (controlled) {
+      scheduleChangeReport(beforeKey);
+    }
     return true;
   };
   def.expose.method('resetValue', () => {
     if (!run) return false;
+    const current = run,
+      epoch = viewEpoch;
+    cancelChangeReport();
     if (!run.props.isProvided('value')) value = [...initialValue];
     publish();
+    if (run !== current || viewEpoch !== epoch) return true;
     if (run.props.isProvided('value')) run.expose.emit('valueChange', { value: [...initialValue] });
     return true;
   });
@@ -186,12 +220,17 @@ function setup(def: DefHandle<CheckboxGroupRootProps, CheckboxGroupRootExposes>)
   def.lifecycle.onUpdated(publish);
   def.lifecycle.onUnmounted(() => {
     viewEpoch++;
+    cancelChangeReport();
     focusTask?.cancel();
     focusTask = null;
     previousFocused = false;
     run = null;
   });
   def.lifecycle.onBeforeDispose(() => {
+    viewEpoch++;
+    cancelChangeReport();
+    focusTask?.cancel();
+    focusTask = null;
     run = null;
   });
   def.props.watchAll((current) => {
