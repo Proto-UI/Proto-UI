@@ -410,6 +410,20 @@ async function observePreviewFocus(page: Page, sourceSelector: string) {
 async function entered(page: Page) {
   // PUI's logical phase and the browser's first painted transition frame have
   // distinct clocks. Observe both; do not treat a phase label as settled pixels.
+  // Wait for open() (which may await lazy <picture> decode() first) to commit
+  // its replacement media and leave the closed state before binding handles.
+  await page.waitForFunction(() => {
+    const currentContent = document.querySelector('[data-docs-image-content]');
+    const currentMedia = document.querySelector('.docs-image-full');
+    const state = currentContent?.getAttribute('data-transition-state');
+    return Boolean(
+      currentContent &&
+      currentMedia &&
+      currentMedia.hasAttribute('src') &&
+      state &&
+      state !== 'closed'
+    );
+  });
   const content = await page.locator('[data-docs-image-content]').elementHandle();
   const media = await page.locator('.docs-image-full').elementHandle();
   try {

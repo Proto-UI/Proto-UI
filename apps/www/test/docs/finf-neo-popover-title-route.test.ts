@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 
 const docsRoot = path.resolve('apps/www/src/content/docs');
 const publicSource = path.join(docsRoot, 'en/ui-libraries/brutalist/components/popover.mdx');
-const browserFile = path.join(docsRoot, 'zh-cn/finf-neo-popover-title.browser.test.ts');
+const browserFile = path.resolve('apps/www/test/docs/finf-neo-popover-title.browser.test.ts');
 const publicMdx = readFileSync(publicSource, 'utf8');
 const suiteSource = ts.createSourceFile(
   browserFile,
