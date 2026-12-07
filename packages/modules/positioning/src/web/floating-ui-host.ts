@@ -420,6 +420,7 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
       let connection = initial;
       let disposed = false;
       let generation = 0;
+      let restartEpoch = 0;
       let cleanup: (() => void) | null = null;
       let sizingEpoch = 0;
       let sizing: ReturnType<typeof createEdgeSizeLease> | null = null;
@@ -609,14 +610,19 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
       };
 
       const restart = () => {
+        const epoch = ++restartEpoch;
         cleanup?.();
         cleanup = null;
         retireSizing();
         retireStrategyPin();
         retireProjectedSize();
+        if (disposed || epoch !== restartEpoch) return;
         if (connection.sizeMatch) {
-          const epoch = sizingEpoch;
-          sizing = createEdgeSizeLease(connection, () => !disposed && epoch === sizingEpoch);
+          const currentSizing = sizingEpoch;
+          sizing = createEdgeSizeLease(
+            connection,
+            () => !disposed && currentSizing === sizingEpoch
+          );
           const view = isElement(connection.floating)
             ? connection.floating.ownerDocument.defaultView
             : null;
@@ -624,7 +630,7 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
             // A target retains one box registration per observer, not two.
             sizeObservers = (['content-box', 'border-box'] as const).map((box) => {
               const observer = new view.ResizeObserver(() => {
-                if (!disposed && epoch === sizingEpoch) void position();
+                if (!disposed && currentSizing === sizingEpoch) void position();
               });
               for (const target of sizing!.observed) observer.observe(target, { box });
               return observer;
@@ -647,6 +653,10 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
             animationFrame: false,
           }
         );
+        if (disposed || epoch !== restartEpoch) {
+          stopAuto();
+          return;
+        }
         const stopRoot = observeRootSpace(reference.element.ownerDocument, () => {
           void position();
         });
@@ -661,22 +671,28 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
         const ownScroll = observePositionScroll(reference.element, floating, () => {
           void position();
         });
-        scrollObservation = ownScroll;
         const stopInvalidation = resolveWebInputOriginAnchor(anchor)?.subscribeInvalidation(() => {
           generation++;
+          restartEpoch++;
           retireSizing();
           retireStrategyPin();
           retireProjectedSize();
           cleanup?.();
           cleanup = null;
         });
-        cleanup = () => {
+        const teardown = () => {
           stopAuto();
           stopRoot();
           stopInvalidation?.();
           ownScroll.dispose();
           if (scrollObservation === ownScroll) scrollObservation = null;
         };
+        if (disposed || epoch !== restartEpoch) {
+          teardown();
+          return;
+        }
+        scrollObservation = ownScroll;
+        cleanup = teardown;
       };
 
       restart();
@@ -710,6 +726,7 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
         dispose() {
           disposed = true;
           generation += 1;
+          restartEpoch += 1;
           retireSizing();
           retireStrategyPin();
           retireProjectedSize();

@@ -3,7 +3,10 @@ import { PresenceModuleImpl } from '../src/impl';
 import { PRESENCE_HOST_BRIDGE_CAP } from '../src/caps';
 
 describe('PresenceModuleImpl', () => {
-  const createImpl = (bridge?: { mount?: () => void; unmount?: () => void }) => {
+  const createImpl = (bridge?: {
+    mount?: () => void | Promise<void>;
+    unmount?: (options?: { immediate?: boolean }) => void | Promise<void>;
+  }) => {
     const caps = {
       has: (cap: any) => cap === PRESENCE_HOST_BRIDGE_CAP,
       get: (cap: any) => {
@@ -135,5 +138,145 @@ describe('PresenceModuleImpl', () => {
     expect(handle.getPhase()).toBe('absent');
     expect(unmount).toHaveBeenCalledTimes(2);
     expect(unmount).toHaveBeenLastCalledWith({ immediate: true });
+  });
+
+  it('handles async mounting -> leave -> enter reversal without dropping enter or clobbering phase', async () => {
+    const mountResolvers: Array<() => void> = [];
+    const unmountResolvers: Array<() => void> = [];
+    const mount = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          mountResolvers.push(resolve);
+        })
+    );
+    const unmount = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          unmountResolvers.push(resolve);
+        })
+    );
+    const impl = createImpl({ mount, unmount });
+    const handle = impl.createHandle();
+
+    const mountGate = impl.awaitMount();
+    let mountGateSettled = false;
+    mountGate?.then(() => {
+      mountGateSettled = true;
+    });
+
+    // 1. Start async mount (M1)
+    handle.setIntent('enter');
+    expect(handle.getPhase()).toBe('mounting');
+    expect(mount).toHaveBeenCalledTimes(1);
+
+    // 2. Reverse to leave before M1 settles -> starts async unmount (U1)
+    handle.setIntent('leave');
+    expect(handle.getPhase()).toBe('unmounting');
+    expect(unmount).toHaveBeenCalledTimes(1);
+
+    // 3. Reverse back to enter before U1 settles -> starts async mount (M2)
+    handle.setIntent('enter');
+    expect(handle.getPhase()).toBe('mounting');
+    expect(mount).toHaveBeenCalledTimes(2);
+
+    // Stale M1 and U1 settling must not clobber mounting phase or resolve mountGate early.
+    mountResolvers[0]!();
+    unmountResolvers[0]!();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(handle.getPhase()).toBe('mounting');
+    expect(mountGateSettled).toBe(false);
+
+    // Active M2 settling completes transition to present and resolves mountGate.
+    mountResolvers[1]!();
+    await mountGate;
+    expect(mountGateSettled).toBe(true);
+    expect(handle.getPhase()).toBe('present');
+  });
+
+  it('handles symmetric async unmounting -> enter -> leave reversal cleanly', async () => {
+    const mountResolvers: Array<() => void> = [];
+    const unmountResolvers: Array<() => void> = [];
+    let asyncMount = false;
+    const mount = vi.fn(() => {
+      if (!asyncMount) return;
+      return new Promise<void>((resolve) => {
+        mountResolvers.push(resolve);
+      });
+    });
+    const unmount = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          unmountResolvers.push(resolve);
+        })
+    );
+    const impl = createImpl({ mount, unmount });
+    const handle = impl.createHandle();
+
+    handle.setIntent('enter');
+    expect(handle.getPhase()).toBe('present');
+
+    // Stage 1 + Stage 2 leave -> pending U1
+    handle.setIntent('leave');
+    handle.setIntent('leave');
+    expect(handle.getPhase()).toBe('unmounting');
+    expect(unmount).toHaveBeenCalledTimes(1);
+
+    // Reverse to async enter (M1) while U1 is pending
+    asyncMount = true;
+    handle.setIntent('enter');
+    expect(handle.getPhase()).toBe('mounting');
+    expect(mount).toHaveBeenCalledTimes(2);
+
+    // Duplicate enter while M1 is pending must not prematurely flip to present.
+    handle.setIntent('enter');
+    expect(handle.getPhase()).toBe('mounting');
+    expect(mount).toHaveBeenCalledTimes(2);
+
+    // Reverse back to leave (U2) before M1 settles
+    handle.setIntent('leave');
+    expect(handle.getPhase()).toBe('unmounting');
+    expect(unmount).toHaveBeenCalledTimes(2);
+
+    // Stale U1 and M1 settling must not clobber unmounting phase.
+    unmountResolvers[0]!();
+    mountResolvers[0]!();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(handle.getPhase()).toBe('unmounting');
+
+    // Active U2 settling transitions to absent and resets mountResolved.
+    unmountResolvers[1]!();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(handle.getPhase()).toBe('absent');
+    expect(impl.awaitMount()).toBeInstanceOf(Promise);
+  });
+
+  it('forceUnmount resets mountResolved so subsequent awaitMount waits for the next enter', async () => {
+    const impl = createImpl();
+    const handle = impl.createHandle();
+
+    handle.setIntent('enter');
+    expect(handle.getPhase()).toBe('present');
+
+    impl.forceUnmount();
+    expect(handle.getPhase()).toBe('absent');
+
+    const nextMount = impl.awaitMount();
+    expect(nextMount).toBeInstanceOf(Promise);
+
+    let resolved = false;
+    nextMount!.then(() => {
+      resolved = true;
+    });
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(resolved).toBe(false);
+
+    handle.setIntent('enter');
+    await nextMount;
+    expect(resolved).toBe(true);
+    expect(handle.getPhase()).toBe('present');
   });
 });
