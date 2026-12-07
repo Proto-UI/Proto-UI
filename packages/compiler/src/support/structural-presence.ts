@@ -17,7 +17,14 @@ export class StructuralPresence {
     report?: (sample: PresenceSample) => void
   ) {
     let lastIntent: boolean | undefined,
-      attempt = 0;
+      attempt = 0,
+      pending:
+        | {
+            readonly generation: number;
+            readonly token: number;
+            readonly present: boolean;
+          }
+        | undefined;
     const tasks = new OwnedTaskGroup<void, void>(
       'latest',
       (enter) =>
@@ -37,9 +44,21 @@ export class StructuralPresence {
     };
     geometry.listen(signal, (frame) => {
       const { present, duration = 0 } = read();
-      if (present === lastIntent) return;
+      if (present === lastIntent) {
+        const settled = pending;
+        pending = undefined;
+        if (
+          settled &&
+          settled.token === attempt &&
+          settled.generation === frame.generation &&
+          settled.present === present
+        )
+          publish(present ? 'present' : 'absent');
+        return;
+      }
       const initial = lastIntent === undefined;
       lastIntent = present;
+      pending = undefined;
       const token = ++attempt;
       tasks.cancel((issue) => issue());
       if (
@@ -59,13 +78,14 @@ export class StructuralPresence {
           task.await(
             (s) => ownedDelay(duration, s),
             (_, task) => {
-              if (
-                token === attempt &&
-                !signal.aborted &&
-                geometry.current()?.generation === frame.generation &&
-                read().present === present
-              )
-                publish(present ? 'present' : 'absent');
+              if (token === attempt && !signal.aborted && read().present === present) {
+                const current = geometry.current();
+                if (!current) {
+                  pending = { generation: frame.generation, token, present };
+                } else if (current.generation === frame.generation) {
+                  publish(present ? 'present' : 'absent');
+                }
+              }
               return task.complete(undefined);
             }
           )
@@ -74,6 +94,7 @@ export class StructuralPresence {
     signal.addEventListener(
       'abort',
       () => {
+        pending = undefined;
         ++attempt;
         this.#phase = 'absent';
         tasks.dispose();

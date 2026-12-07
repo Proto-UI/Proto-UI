@@ -65,6 +65,23 @@ export function createTextControl(containEvents = false) {
   let inputs: TextInputs | undefined;
   let initialized = false;
   let composing = false;
+  function writeValue(
+    target: Editor,
+    value: string,
+    selection: ReturnType<typeof selectionOf>,
+    scrollTop: number,
+    scrollLeft: number
+  ) {
+    target.value = value;
+    if (selection)
+      target.setSelectionRange(
+        Math.min(selection.start, value.length),
+        Math.min(selection.end, value.length),
+        selection.direction
+      );
+    target.scrollTop = scrollTop;
+    target.scrollLeft = scrollLeft;
+  }
   function syncValue(initial = false) {
     if (!editor || !inputs || composing) return;
     const raw =
@@ -76,17 +93,13 @@ export function createTextControl(containEvents = false) {
     if (raw === undefined) return;
     const value = canonicalText(editor, raw);
     if (editor.value === value) return;
-    const selection = selectionOf(editor, editor.value);
-    const { scrollTop, scrollLeft } = editor;
-    editor.value = value;
-    if (selection)
-      editor.setSelectionRange(
-        Math.min(selection.start, value.length),
-        Math.min(selection.end, value.length),
-        selection.direction
-      );
-    editor.scrollTop = scrollTop;
-    editor.scrollLeft = scrollLeft;
+    writeValue(
+      editor,
+      value,
+      selectionOf(editor, editor.value),
+      editor.scrollTop,
+      editor.scrollLeft
+    );
   }
   function update(next: TextInputs) {
     const previous = inputs;
@@ -112,7 +125,14 @@ export function createTextControl(containEvents = false) {
       syncValue(!initialized);
     if (next.defaultValue !== undefined) {
       const resetValue = canonicalText(editor, next.defaultValue);
-      if (editor.defaultValue !== resetValue) editor.defaultValue = resetValue;
+      if (editor.defaultValue !== resetValue) {
+        const currentValue = editor.value;
+        const selection = selectionOf(editor, currentValue);
+        const { scrollTop, scrollLeft } = editor;
+        editor.defaultValue = resetValue;
+        if (editor.value !== currentValue)
+          writeValue(editor, currentValue, selection, scrollTop, scrollLeft);
+      }
     }
     initialized = true;
   }
