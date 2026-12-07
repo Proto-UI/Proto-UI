@@ -469,4 +469,55 @@ describe('prototypes/base: dropdown-menu', () => {
     await flush();
     expect(content.hasAttribute('data-pui-view-detached')).toBe(true);
   });
+
+  it('stays closed on controlled Escape when owner synchronously accepts and stays open when rejected', async () => {
+    vi.useFakeTimers();
+    const accepted = createMenu({
+      root: { open: true },
+      content: { enterDuration: 0, leaveDuration: 0 },
+    });
+    const acceptedRequests: any[] = [];
+    accepted.root.addEventListener('openChange', (event: Event) => {
+      const detail = (event as CustomEvent).detail;
+      acceptedRequests.push(detail);
+      if (!detail.open) setElementProps(accepted.root, { open: false });
+    });
+    await settle();
+    expect(accepted.root.getExposes().open.get()).toBe(true);
+    expect(accepted.content.getExposes().isPresent.get()).toBe(true);
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await settle();
+
+    expect(acceptedRequests).toEqual([
+      expect.objectContaining({ open: false, reason: 'escape', focusReason: 'keyboard' }),
+    ]);
+    expect(accepted.root.getExposes().open.get()).toBe(false);
+    expect(accepted.content.getExposes().open.get()).toBe(false);
+    expect(accepted.content.getExposes().isPresent.get()).toBe(false);
+    expect(accepted.content.getExposes().transitionState.get()).toBe('closed');
+    expect(accepted.content.hasAttribute('data-pui-view-detached')).toBe(true);
+    accepted.root.remove();
+    await flush();
+
+    const rejected = createMenu({
+      root: { open: true },
+      content: { enterDuration: 0, leaveDuration: 0 },
+    });
+    const rejectedRequests: any[] = [];
+    rejected.root.addEventListener('openChange', (event: Event) => {
+      rejectedRequests.push((event as CustomEvent).detail);
+    });
+    await settle();
+
+    for (let i = 0; i < 2; i++) {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await settle();
+    }
+    expect(rejectedRequests).toHaveLength(2);
+    expect(rejected.root.getExposes().open.get()).toBe(true);
+    expect(rejected.content.getExposes().open.get()).toBe(true);
+    expect(rejected.content.getExposes().isPresent.get()).toBe(true);
+    expect(rejected.content.hasAttribute('data-pui-view-detached')).toBe(false);
+  });
 });

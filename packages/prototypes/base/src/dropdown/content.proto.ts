@@ -273,7 +273,8 @@ function setupDropdownContent(def: DefHandle<DropdownContentProps, DropdownConte
     const ctx = currentContext;
     if (!run || !ctx?.open) return;
     requestDropdownOpen(run, false, 'escape', 'keyboard');
-    if (ctx.controlled) overlay.openOverlay('controlled.sync');
+    const latest = mountedRun ? readContext(mountedRun) : null;
+    if (latest?.controlled && latest.open) overlay.openOverlay('controlled.sync');
   });
 
   def.event.onGlobal('key.down', (run, ev) => {

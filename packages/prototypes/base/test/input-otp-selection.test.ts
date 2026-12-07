@@ -139,6 +139,65 @@ describe.each(['base', 'shadcn', 'brutalist'])('%s OTP selection consumer', (fam
     }
   );
 
+  it.each(['synchronous', 'queued'] as const)(
+    'emits completed exactly once when %s controlled owner commits the final digit',
+    async (mode) => {
+      const m = await mount({ value: '' });
+      const completed: Array<{ value: string }> = [];
+      m.root.addEventListener('completed', (event: CustomEvent) => completed.push(event.detail));
+      m.root.addEventListener('valueChange', (event: CustomEvent) => {
+        const next = event.detail.value;
+        const accept = () => patchProps(m.root, { value: next });
+        if (mode === 'queued') queueMicrotask(accept);
+        else accept();
+      });
+
+      const typeDigits = async (text: string) => {
+        m.editor.value = text;
+        m.editor.setSelectionRange(text.length, text.length);
+        m.editor.dispatchEvent(
+          new InputEvent('input', {
+            bubbles: true,
+            composed: true,
+            data: text.at(-1) ?? '',
+            inputType: 'insertText',
+          })
+        );
+        await flush();
+      };
+
+      await typeDigits('1');
+      await typeDigits('12');
+      await typeDigits('123');
+      expect(completed).toEqual([]);
+      expect(m.root.getExposes().complete.get()).toBe(false);
+
+      await typeDigits('1234');
+      expect(m.root.getExposes().value.get()).toBe('1234');
+      expect(m.root.getExposes().complete.get()).toBe(true);
+      expect(completed).toEqual([{ value: '1234' }]);
+
+      // Re-typing into a rejected proposal followed by an external replacement must not emit completed.
+      const m2 = await mount({ value: '12' });
+      const rejectedCompleted: Array<{ value: string }> = [];
+      m2.root.addEventListener('completed', (event: CustomEvent) =>
+        rejectedCompleted.push(event.detail)
+      );
+      m2.editor.value = '1234';
+      m2.editor.setSelectionRange(4, 4);
+      m2.editor.dispatchEvent(
+        new InputEvent('input', { bubbles: true, composed: true, data: '34' })
+      );
+      await flush();
+      expect(rejectedCompleted).toEqual([]);
+      patchProps(m2.root, { value: '9999' });
+      await flush();
+      expect(m2.root.getExposes().value.get()).toBe('9999');
+      expect(m2.root.getExposes().complete.get()).toBe(true);
+      expect(rejectedCompleted).toEqual([]);
+    }
+  );
+
   it('validates only canonical accepted edits after owner callbacks and cancels a detached report', async () => {
     const m = await mount({ value: '12' }, true);
     const requests: any[] = [];
