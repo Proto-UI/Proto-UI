@@ -210,8 +210,14 @@ export interface RunHandle<Props extends PropsBaseType> {
     tryRead<T extends JsonObject>(key: ContextKey<T>): T | null;
     /** Optional strict-ancestor read; requires prior trySubscribeAncestor. */
     tryReadAncestor<T extends JsonObject>(key: ContextKey<T>): T | null;
-    update<T extends JsonObject>(key: ContextKey<T>, next: T | ((prev: T) => T)): void;
-    tryUpdate<T extends JsonObject>(key: ContextKey<T>, next: T | ((prev: T) => T)): boolean;
+    update<T extends JsonObject>(
+      key: ContextKey<T>,
+      next: NoInfer<T> | ((prev: NoInfer<T>) => NoInfer<T>)
+    ): void;
+    tryUpdate<T extends JsonObject>(
+      key: ContextKey<T>,
+      next: NoInfer<T> | ((prev: NoInfer<T>) => NoInfer<T>)
+    ): boolean;
   };
 
   expose: {
@@ -321,19 +327,19 @@ export interface DefHandle<Props extends PropsBaseType, Exposes = Record<string,
   state: StateDefAPI;
 
   context: {
-    provide<T extends JsonObject>(key: ContextKey<T>, defaultValue: T): void;
+    provide<T extends JsonObject>(key: ContextKey<T>, defaultValue: NoInfer<T>): void;
     subscribe<T extends JsonObject>(
       key: ContextKey<T>,
-      onChange?: ContextOnChange<Props, T>
+      onChange?: ContextOnChange<Props, NoInfer<T>>
     ): Unsubscribe;
     trySubscribe<T extends JsonObject>(
       key: ContextKey<T>,
-      onChange?: ContextOnChangeOptional<Props, T>
+      onChange?: ContextOnChangeOptional<Props, NoInfer<T>>
     ): Unsubscribe;
     /** Observe the nearest ancestor provider, excluding this instance's provider. */
     trySubscribeAncestor<T extends JsonObject>(
       key: ContextKey<T>,
-      onChange?: ContextOnChangeOptional<Props, T>
+      onChange?: ContextOnChangeOptional<Props, NoInfer<T>>
     ): Unsubscribe;
   };
 

@@ -89,7 +89,7 @@ export class ContextModuleImpl extends ModuleBase {
 
   // setup-only API
 
-  provide<T extends JsonObject>(key: ContextKey<T>, defaultValue: T): void {
+  provide<T extends JsonObject>(key: ContextKey<T>, defaultValue: NoInfer<T>): void {
     this.guardSetupOnly('def.context.provide');
 
     const self = this.getSelfToken();
@@ -245,7 +245,10 @@ export class ContextModuleImpl extends ModuleBase {
     return provider === null ? null : (CONTEXT_CENTER.getProviderValue(provider, key) as T);
   }
 
-  update<T extends JsonObject>(key: ContextKey<T>, next: T | ((prev: T) => T)): void {
+  update<T extends JsonObject>(
+    key: ContextKey<T>,
+    next: NoInfer<T> | ((prev: NoInfer<T>) => NoInfer<T>)
+  ): void {
     this.guardCallbackOnly('run.context.update');
 
     const self = this.getSelfToken();
@@ -278,7 +281,10 @@ export class ContextModuleImpl extends ModuleBase {
     CONTEXT_CENTER.updateFromProvider(provider, key, resolved, ctx, getParent);
   }
 
-  tryUpdate<T extends JsonObject>(key: ContextKey<T>, next: T | ((prev: T) => T)): boolean {
+  tryUpdate<T extends JsonObject>(
+    key: ContextKey<T>,
+    next: NoInfer<T> | ((prev: NoInfer<T>) => NoInfer<T>)
+  ): boolean {
     this.guardCallbackOnly('run.context.tryUpdate');
 
     const self = this.getSelfToken();
