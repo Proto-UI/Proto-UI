@@ -1,7 +1,62 @@
 import type { CDPSession, ConsoleMessage, Locator, Page } from 'playwright-core';
-// The script's main() is guarded by its exact entry path; importing these
-// helpers launches neither a browser nor a server.
-import { deadline, inputProbe, INPUT_PREFIX } from '../../scripts/diagnose-select-click';
+
+export const INPUT_PREFIX = '[select-click-input]';
+
+export function inputProbe() {
+  let count = 0;
+  const probe = {
+    handle(event: Event) {
+      if (count >= 60) return;
+      const target = event.composedPath()[0];
+      const node = target instanceof Element ? target : null;
+      console.info(
+        '[select-click-input]' +
+          JSON.stringify({
+            sequence: ++count,
+            type: event.type,
+            trusted: event.isTrusted,
+            wallTime: Date.now(),
+            performanceTime: performance.now(),
+            phase: event.eventPhase,
+            tag: node?.localName ?? null,
+            role: node?.getAttribute('role') ?? null,
+            expanded: node?.getAttribute('aria-expanded') ?? null,
+          })
+      );
+    },
+  };
+  for (const type of [
+    'pointerover',
+    'pointerenter',
+    'pointermove',
+    'pointerdown',
+    'mousedown',
+    'focusin',
+    'pointerup',
+    'mouseup',
+    'click',
+  ]) {
+    document.addEventListener(type, probe.handle, { capture: true, passive: true });
+  }
+}
+
+export async function deadline<T>(
+  name: string,
+  operation: () => Promise<T>,
+  milliseconds = 3000
+): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      operation(),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error(`Diagnostic deadline: ${name}`)), milliseconds);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 /** Locator timeout covers resolution, not a stalled renderer-side evaluate.
  * Keep a Node-side bound around the complete optional diagnostic read. */

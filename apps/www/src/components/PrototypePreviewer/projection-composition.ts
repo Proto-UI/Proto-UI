@@ -1,80 +1,61 @@
-import { snapshotDemoValue } from './demo-dynamic-children';
 import { bindSiteSelectDismissal } from '../site-select-dismissal';
-import { siteTextRecipe } from '../site-text-recipes';
-import type { RuntimeId } from './runtimes/ids';
 import {
   assertDemoSpec,
   type DemoBoxAttrs,
   type DemoChild,
-  type DemoKeyedChild,
-  type DemoPublicInstancesListener,
-  type DemoPublicInstance,
   type DemoNode,
   type DemoSetupContext,
   type DemoSpec,
-  type DemoSurfaceStyle,
-  type DemoSurfaceStyleEntry,
 } from './demo-types';
+import { assertReservedRefsAvailable, createChildSandbox } from './projection-child-sandbox';
+import {
+  CONTENT_REF,
+  CONTROL_REFS,
+  PROJECTION_FOCUS_KEYS,
+  SCOPE_REF,
+  assertControl,
+  callbackValue,
+  createRuntimeTabsControl,
+  createSelectControl,
+  eventValue,
+  triggerAppearance,
+  type ProjectionCompositionControls,
+  type ProjectionControlConfig,
+  type ProjectionControlId,
+  type ProjectionControlOption,
+  type ProjectionFocusKey,
+} from './projection-controls';
 import {
   PROJECTION_FAMILY_MANIFESTS,
   resolveProjectionPart,
   resolveProjectionSelectParts,
-  type ProjectionSelectParts,
   type ProjectionComponentId,
   type ProjectionFamilyId,
   type ProjectionFamilyManifest,
 } from './projection-families';
 import {
-  applyProjectionThemeSurfaceStyle,
-  clearProjectionThemeSurfaceStyle,
-  type ProjectionThemeSurfaceStyle,
-} from './projection-theme';
+  createProjectionSurfaceStamper,
+  markerClass,
+  observeProjectionSurfaceMarkers,
+} from './projection-surface-markers';
+import type { ProjectionThemeSurfaceStyle } from './projection-theme';
+import {
+  cloneProjectedChild,
+  copyThemeSurfaceStyle,
+  createProjectedProto,
+  pushNestedOwnedThemeSurfaces,
+  updateRendererThemeSurfaceStyles,
+} from './projection-theme-surface';
+import type { RuntimeId } from './runtimes/ids';
 
-export type ProjectionControlId = 'runtime' | 'family' | 'component';
-
-export const PROJECTION_FOCUS_KEYS = Object.freeze({
-  runtime: 'runtime-select',
-  family: 'projection-family-select',
-  component: 'component-select',
-} as const);
-
-export type ProjectionFocusKey = (typeof PROJECTION_FOCUS_KEYS)[ProjectionControlId];
-
-export type ProjectionControlOption<Value extends string = string> = Readonly<{
-  value: Value;
-  label: string;
-  disabled?: boolean;
-}>;
-
-export type ProjectionControlConfig<Value extends string> = Readonly<{
-  label: string;
-  /** Compact command bars retain the Trigger's accessible name without a second visual row. */
-  labelPresentation?: 'visible' | 'accessible';
-  /** Runtime Box may use a genuine controlled Tabs composition. */
-  presentation?: 'select' | 'tabs';
-  placeholder?: string;
-  /** Consumer opt-in for full selected values under narrow/text-enlarged layout. */
-  wrapValue?: boolean;
-  /** Consumer-owned minimum target height. */
-  minHeight?: string;
-  /** Consumer-owned vertical spacing. */
-  paddingBlock?: string;
-  /** Explicit Brutalist Trigger presentation; other families keep their own recipe. */
-  brutalistTriggerAppearance?: 'flat' | 'elevated';
-  /** Shadcn presentation; Brutalist retains its separate explicit appearance. */
-  triggerAppearance?: 'default' | 'ghost';
-  compactTriggerAppearance?: 'default' | 'ghost';
-  /** Explicit family projection; never overrides another family's recipe. */
-  shadcnStyleProfile?: 'new-york-v4' | 'rhea' | 'luma';
-  options: readonly ProjectionControlOption<Value>[];
-  onValueChange(value: Value): void;
-}>;
-
-export type ProjectionCompositionControls = Readonly<{
-  runtime: ProjectionControlConfig<RuntimeId>;
-  family: ProjectionControlConfig<ProjectionFamilyId>;
-  component: ProjectionControlConfig<ProjectionComponentId>;
-}>;
+export { PROJECTION_FOCUS_KEYS };
+export type {
+  ProjectionCompositionControls,
+  ProjectionControlConfig,
+  ProjectionControlId,
+  ProjectionControlOption,
+  ProjectionFocusKey,
+};
 
 export type ProjectionContentRecipe = Readonly<{
   id: string;
@@ -122,319 +103,7 @@ export type ProjectionComposition = Readonly<{
   restoreFocus(focusKey: ProjectionFocusKey): boolean;
 }>;
 
-type DemoProtoNode = Extract<DemoNode, { kind: 'proto' }>;
 type DemoBoxNode = Extract<DemoNode, { kind: 'box' }>;
-
-// Construction owns the merged renderer object; token names and later nesting
-// cannot identify it. A Tabs wrapper may contain several independently owned copies.
-const rendererThemeEntries = new WeakMap<DemoProtoNode, Record<string, string>>();
-const RENDERER_THEME_CLASS = 'pui-projection-renderer-theme';
-
-const REF_PREFIX = '__pui_projection__';
-const SCOPE_REF = `${REF_PREFIX}scope`;
-const CONTENT_REF = `${REF_PREFIX}content`;
-
-const CONTROL_REFS: Readonly<
-  Record<ProjectionControlId, Readonly<{ box: string; root: string; trigger: string }>>
-> = Object.freeze({
-  runtime: {
-    box: `${REF_PREFIX}runtime_box`,
-    root: `${REF_PREFIX}runtime_root`,
-    trigger: `${REF_PREFIX}runtime_trigger`,
-  },
-  family: {
-    box: `${REF_PREFIX}family_box`,
-    root: `${REF_PREFIX}family_root`,
-    trigger: `${REF_PREFIX}family_trigger`,
-  },
-  component: {
-    box: `${REF_PREFIX}component_box`,
-    root: `${REF_PREFIX}component_root`,
-    trigger: `${REF_PREFIX}component_trigger`,
-  },
-});
-
-function mergeClassName(existing: string | undefined, ...markers: string[]): string {
-  return [existing, ...markers].filter(Boolean).join(' ');
-}
-
-function markerClass(
-  kind: 'owner' | 'family' | 'runtime' | 'generation' | 'prototype',
-  value: string
-) {
-  const encoded = Array.from(value)
-    .map((character) => character.codePointAt(0)!.toString(16))
-    .join('_');
-  return `pui-projection-${kind}-${encoded}`;
-}
-
-function coordinateMarkerClasses(coordinateAttrs: DemoBoxAttrs): string[] {
-  return [
-    markerClass('owner', coordinateAttrs['data-projection-owner']!),
-    markerClass('family', coordinateAttrs['data-projection-family']!),
-    markerClass('runtime', coordinateAttrs['data-projection-runtime']!),
-    markerClass('generation', coordinateAttrs['data-projection-generation']!),
-  ];
-}
-
-const OWNER_MARKER_PREFIX = 'pui-projection-owner-';
-const GENERATION_MARKER_PREFIX = 'pui-projection-generation-';
-
-type MarkerObserverRegistration = Readonly<{
-  key: string;
-  stamp(): void;
-}>;
-
-type MarkerObserverState = {
-  observer: MutationObserver;
-  registrations: Set<MarkerObserverRegistration>;
-};
-
-const markerObserverStates = new WeakMap<Document, MarkerObserverState>();
-
-function markerCoordinateKey(ownerMarker: string, generationMarker: string): string {
-  return `${ownerMarker}\u0000${generationMarker}`;
-}
-
-function addMarkerCoordinates(classNames: Iterable<string>, coordinates: Set<string>): void {
-  const ownerMarkers: string[] = [];
-  const generationMarkers: string[] = [];
-  for (const className of classNames) {
-    if (className.startsWith(OWNER_MARKER_PREFIX)) ownerMarkers.push(className);
-    else if (className.startsWith(GENERATION_MARKER_PREFIX)) generationMarkers.push(className);
-  }
-  for (const ownerMarker of ownerMarkers) {
-    for (const generationMarker of generationMarkers) {
-      coordinates.add(markerCoordinateKey(ownerMarker, generationMarker));
-    }
-  }
-}
-
-function collectMarkerCoordinates(
-  node: Node,
-  view: Window & typeof globalThis,
-  coordinates: Set<string>
-): void {
-  if (!(node instanceof view.Element)) return;
-  addMarkerCoordinates(node.classList, coordinates);
-  for (const element of node.querySelectorAll(
-    `[class*="${OWNER_MARKER_PREFIX}"][class*="${GENERATION_MARKER_PREFIX}"]`
-  )) {
-    addMarkerCoordinates(element.classList, coordinates);
-  }
-}
-
-function observeProjectionSurfaceMarkers(
-  document: Document,
-  ownerMarker: string,
-  generationMarker: string,
-  stamp: () => void
-): () => void {
-  const view = document.defaultView;
-  if (!view) return () => {};
-
-  let state = markerObserverStates.get(document);
-  if (!state) {
-    const registrations = new Set<MarkerObserverRegistration>();
-    const observer = new view.MutationObserver((records) => {
-      const affectedCoordinates = new Set<string>();
-      for (const record of records) {
-        if (record.type === 'attributes' && record.target instanceof view.Element) {
-          addMarkerCoordinates(record.target.classList, affectedCoordinates);
-          if (record.oldValue) {
-            addMarkerCoordinates(record.oldValue.split(/\s+/), affectedCoordinates);
-          }
-          continue;
-        }
-        for (const node of record.addedNodes) {
-          collectMarkerCoordinates(node, view, affectedCoordinates);
-        }
-        for (const node of record.removedNodes) {
-          collectMarkerCoordinates(node, view, affectedCoordinates);
-        }
-      }
-
-      for (const registration of registrations) {
-        if (!affectedCoordinates.has(registration.key)) continue;
-        try {
-          registration.stamp();
-        } catch (error) {
-          console.error('[PrototypePreviewer] Failed to stamp projection surfaces.', error);
-        }
-      }
-    });
-    state = { observer, registrations };
-    markerObserverStates.set(document, state);
-    observer.observe(document.body, {
-      subtree: true,
-      childList: true,
-      attributes: true,
-      attributeOldValue: true,
-      attributeFilter: ['class'],
-    });
-  }
-
-  const registration: MarkerObserverRegistration = {
-    key: markerCoordinateKey(ownerMarker, generationMarker),
-    stamp,
-  };
-  state.registrations.add(registration);
-  let stopped = false;
-  return () => {
-    if (stopped) return;
-    stopped = true;
-    const current = markerObserverStates.get(document);
-    if (!current) return;
-    current.registrations.delete(registration);
-    if (current.registrations.size === 0) {
-      current.observer.disconnect();
-      markerObserverStates.delete(document);
-    }
-  };
-}
-
-function cloneJsonLike<Value>(value: Value): Value {
-  if (Array.isArray(value)) {
-    return value.map((entry) => cloneJsonLike(entry)) as Value;
-  }
-  if (value && typeof value === 'object') {
-    return Object.fromEntries(
-      Object.entries(value as Record<string, unknown>).map(([key, entry]) => [
-        key,
-        cloneJsonLike(entry),
-      ])
-    ) as Value;
-  }
-  return value;
-}
-
-function styleEntries(style: DemoSurfaceStyle | undefined): DemoSurfaceStyleEntry[] {
-  if (style === undefined) return [];
-  const entries = Array.isArray(style) ? style : [style];
-  return entries.map((entry) =>
-    typeof entry === 'string' ? entry : { ...entry }
-  ) as DemoSurfaceStyleEntry[];
-}
-
-function mergeSurfaceStyle(
-  existing: DemoSurfaceStyle | undefined,
-  consumerTheme: DemoSurfaceStyle | undefined
-): DemoSurfaceStyle | undefined {
-  const entries = [...styleEntries(existing), ...styleEntries(consumerTheme)];
-  if (entries.length === 0) return undefined;
-  if (entries.every((entry) => typeof entry === 'object' && !Array.isArray(entry))) {
-    // React's physical `style` surface requires one object; an array of style
-    // records is accepted by Vue but becomes indexed CSSStyleDeclaration
-    // writes in React. Later consumer theme entries intentionally win.
-    return Object.assign({}, ...(entries as Array<Record<string, string>>));
-  }
-  return entries.length === 1 ? entries[0] : entries;
-}
-
-function updateRendererThemeSurfaceStyles(
-  node: DemoChild,
-  theme: ProjectionThemeSurfaceStyle,
-  inheritTheme = false
-): void {
-  if (typeof node === 'string' || node.kind === 'text') return;
-  if (node.kind === 'proto') {
-    const style = node.surfaceStyle;
-    const themeEntry = rendererThemeEntries.get(node);
-    if (
-      themeEntry &&
-      (style === themeEntry || (Array.isArray(style) && style.includes(themeEntry)))
-    ) {
-      Object.assign(themeEntry, theme);
-    } else if (themeEntry || !inheritTheme) {
-      throw new Error(
-        '[PrototypePreviewer] projected Proto surface is missing renderer-owned theme state.'
-      );
-    }
-  }
-  const nested = inheritTheme || node.kind === 'proto';
-  for (const child of node.children ?? []) updateRendererThemeSurfaceStyles(child, theme, nested);
-}
-
-// An outer Proto owns the generation, so stamp inherits through it and does not
-// rewrite nested copies. Those copies still have to travel with a portal, so
-// the normalized surface channel must receive the updated theme explicitly.
-function pushNestedOwnedThemeSurfaces(
-  node: DemoChild,
-  api: DemoSetupContext['api'],
-  theme: ProjectionThemeSurfaceStyle,
-  inheritTheme = false
-): void {
-  if (typeof node === 'string' || node.kind === 'text') return;
-  if (node.kind === 'proto' && inheritTheme && node.ref && api.setSurfaceStyle) {
-    const style = node.surfaceStyle;
-    const themeEntry = rendererThemeEntries.get(node);
-    if (
-      themeEntry &&
-      (style === themeEntry || (Array.isArray(style) && style.includes(themeEntry)))
-    ) {
-      // Only construction grants this lease. An authored --pui-* value is not
-      // an owned theme block, including inside frozen dynamic child snapshots.
-      // Rebuild the owned trailing block for the normalized renderer channel.
-      const pushed = Array.isArray(style)
-        ? [...style.slice(0, -1), { ...themeEntry, ...theme }]
-        : { ...themeEntry, ...theme };
-      api.setSurfaceStyle(node.ref, pushed as DemoSurfaceStyle);
-    }
-  }
-  const nested = inheritTheme || node.kind === 'proto';
-  for (const child of node.children ?? []) pushNestedOwnedThemeSurfaces(child, api, theme, nested);
-}
-
-function copyThemeSurfaceStyle(
-  theme: ProjectionThemeSurfaceStyle,
-  previous?: ProjectionThemeSurfaceStyle
-): ProjectionThemeSurfaceStyle {
-  const entries = Object.entries(theme);
-  if (entries.length === 0) {
-    throw new Error('[PrototypePreviewer] projection theme copy must not be empty.');
-  }
-  for (const [property, value] of entries) {
-    if (!/^--pui-[a-z0-9-]+$/.test(property) || typeof value !== 'string' || !value.trim()) {
-      throw new Error(
-        `[PrototypePreviewer] projection theme copy has invalid property "${property}".`
-      );
-    }
-  }
-  if (previous) {
-    const previousProperties = new Set(Object.keys(previous));
-    if (
-      previousProperties.size !== entries.length ||
-      entries.some(([property]) => !previousProperties.has(property))
-    ) {
-      throw new Error(
-        '[PrototypePreviewer] projection theme update must preserve the complete token shape.'
-      );
-    }
-  }
-  return Object.freeze(Object.fromEntries(entries)) as ProjectionThemeSurfaceStyle;
-}
-
-function sameThemeSurfaceStyle(
-  first: ProjectionThemeSurfaceStyle | undefined,
-  second: ProjectionThemeSurfaceStyle | undefined
-): boolean {
-  if (first === second) return true;
-  const entries = Object.entries(first ?? {});
-  const current = new Map(Object.entries(second ?? {}));
-  return (
-    entries.length === current.size && entries.every(([key, value]) => current.get(key) === value)
-  );
-}
-
-function assertReservedRefsAvailable(node: DemoChild): void {
-  if (typeof node === 'string' || node.kind === 'text') return;
-  if (node.ref?.startsWith(REF_PREFIX)) {
-    throw new Error(
-      `[PrototypePreviewer] child demo ref "${node.ref}" uses the reserved projection prefix.`
-    );
-  }
-  for (const child of node.children ?? []) assertReservedRefsAvailable(child);
-}
 
 export function assertProjectionRecipeClosure(
   node: DemoChild,
@@ -469,33 +138,6 @@ export function assertProjectionRecipeClosure(
   }
 }
 
-function assertControl<Value extends string>(
-  id: ProjectionControlId,
-  currentValue: Value,
-  config: ProjectionControlConfig<Value>
-): void {
-  if (!config.label.trim()) {
-    throw new Error(`[PrototypePreviewer] projection ${id} control requires a label.`);
-  }
-  const values = new Set<string>();
-  for (const option of config.options) {
-    if (!option.value || !option.label.trim()) {
-      throw new Error(`[PrototypePreviewer] projection ${id} control has an invalid option.`);
-    }
-    if (values.has(option.value)) {
-      throw new Error(
-        `[PrototypePreviewer] projection ${id} control declares duplicate value "${option.value}".`
-      );
-    }
-    values.add(option.value);
-  }
-  if (!values.has(currentValue)) {
-    throw new Error(
-      `[PrototypePreviewer] projection ${id} control has no option for current value "${currentValue}".`
-    );
-  }
-}
-
 function createCoordinateAttrs(options: ProjectionCompositionOptions): DemoBoxAttrs {
   return {
     'data-projection-owner': options.ownerId,
@@ -503,347 +145,6 @@ function createCoordinateAttrs(options: ProjectionCompositionOptions): DemoBoxAt
     'data-projection-runtime': options.runtimeId,
     'data-projection-generation': String(options.generation),
   };
-}
-
-function createProjectedProto(
-  prototypeId: string,
-  coordinateAttrs: DemoBoxAttrs,
-  themeSurfaceStyle: ProjectionThemeSurfaceStyle | undefined,
-  input: Omit<DemoProtoNode, 'kind' | 'prototypeId'> = {}
-): DemoProtoNode {
-  // An authored class cannot claim the private renderer role. Only the exact
-  // object registered below may emit this marker into the physical surface.
-  const authoredClassName = input.className
-    ?.split(/\s+/)
-    .filter((name) => name !== RENDERER_THEME_CLASS)
-    .join(' ');
-  const node: DemoProtoNode = {
-    ...input,
-    kind: 'proto',
-    prototypeId,
-    className: mergeClassName(
-      authoredClassName,
-      'pui-projection-prototype',
-      ...coordinateMarkerClasses(coordinateAttrs),
-      markerClass('prototype', prototypeId)
-    ),
-    props: { ...(input.props ?? {}) },
-    surfaceStyle: mergeSurfaceStyle(input.surfaceStyle, themeSurfaceStyle) ?? {},
-  };
-  // An omitted initial palette still supplies a private empty renderer slot.
-  // Register that slot now so the first palette update has the same owner;
-  // undefined is reserved for nested authored surfaces that only inherit it.
-  if (themeSurfaceStyle !== undefined) {
-    const style = node.surfaceStyle;
-    const entry = Array.isArray(style) ? style.at(-1) : style;
-    if (!entry || typeof entry === 'string') {
-      throw new Error(
-        '[PrototypePreviewer] projected Proto surface is missing renderer-owned theme state.'
-      );
-    }
-    rendererThemeEntries.set(node, entry);
-    node.className = mergeClassName(node.className, RENDERER_THEME_CLASS);
-  }
-  return node;
-}
-
-function cloneProjectedChild(
-  node: DemoChild,
-  coordinateAttrs: DemoBoxAttrs,
-  themeSurfaceStyle: ProjectionThemeSurfaceStyle | undefined,
-  allowedPrototypeIds: ReadonlySet<string>,
-  componentRootPrototypeId: string | null,
-  inheritTheme = false
-): DemoChild {
-  if (typeof node === 'string') return node;
-  if (node.kind === 'text') return { ...node };
-
-  const nested = inheritTheme || node.kind === 'proto';
-  const children = node.children?.map((child) =>
-    cloneProjectedChild(
-      child,
-      coordinateAttrs,
-      themeSurfaceStyle,
-      allowedPrototypeIds,
-      componentRootPrototypeId,
-      nested
-    )
-  );
-  if (node.kind === 'box') {
-    for (const prototypeId of node.dynamicChildren?.prototypeIds ?? []) {
-      if (!allowedPrototypeIds.has(prototypeId))
-        throw new Error(
-          `[PrototypePreviewer] dynamic Prototype "${prototypeId}" is not declared by the selected projection family.`
-        );
-    }
-    return {
-      ...node,
-      // Preserve absence: static material-stage admission distinguishes an
-      // authored dynamic slot from a box without that optional declaration.
-      ...(node.dynamicChildren
-        ? { dynamicChildren: { prototypeIds: [...node.dynamicChildren.prototypeIds] } }
-        : {}),
-      attrs: { ...(node.attrs ?? {}), ...coordinateAttrs },
-      className: mergeClassName(node.className, 'pui-projection-box'),
-      children,
-    };
-  }
-
-  if (!allowedPrototypeIds.has(node.prototypeId)) {
-    throw new Error(
-      `[PrototypePreviewer] component demo Prototype "${node.prototypeId}" is not declared by the selected projection family.`
-    );
-  }
-  return createProjectedProto(
-    node.prototypeId,
-    coordinateAttrs,
-    inheritTheme ? undefined : themeSurfaceStyle,
-    {
-      ...node,
-      props: cloneJsonLike(node.props ?? {}),
-      // Constrain only the declared component root through the Adapter's
-      // normalized surface channel. The Website wrapper no longer reaches into
-      // arbitrary demo children with CSS selectors.
-      surfaceStyle: mergeSurfaceStyle(
-        cloneJsonLike(node.surfaceStyle),
-        node.prototypeId === componentRootPrototypeId ? { maxWidth: '100%' } : undefined
-      ),
-      children,
-    }
-  );
-}
-
-function triggerAppearance(
-  config: ProjectionControlConfig<string>,
-  prototypeId: string,
-  compact = false
-): string | undefined {
-  if (prototypeId === 'brutalist-select-trigger') return config.brutalistTriggerAppearance;
-  const appearance =
-    compact && config.compactTriggerAppearance
-      ? config.compactTriggerAppearance
-      : config.triggerAppearance;
-  return appearance;
-}
-
-function createSelectControl<Value extends string>(
-  id: ProjectionControlId,
-  currentValue: Value,
-  config: ProjectionControlConfig<Value>,
-  selectParts: ProjectionSelectParts,
-  coordinateAttrs: DemoBoxAttrs,
-  themeSurfaceStyle: ProjectionThemeSurfaceStyle | undefined,
-  locked: boolean
-): DemoBoxNode {
-  const refs = CONTROL_REFS[id];
-  const label = {
-    kind: 'box',
-    className: 'pui-projection-control-label',
-    attrs: {
-      ...coordinateAttrs,
-      'data-projection-control-label': id,
-    },
-    children: [
-      createProjectedProto(
-        `${coordinateAttrs['data-projection-family']}-text-root`,
-        coordinateAttrs,
-        themeSurfaceStyle,
-        {
-          rootTag: 'span',
-          props: {
-            ...siteTextRecipe(
-              'label',
-              coordinateAttrs['data-projection-family'] === 'brutalist' ? 'brutalist' : 'shadcn'
-            ),
-          },
-          children: [config.label],
-        }
-      ),
-    ],
-  } satisfies DemoBoxNode;
-  const value = createProjectedProto(selectParts.value, coordinateAttrs, undefined, {
-    props: { placeholder: config.placeholder ?? config.label },
-    // Preview controls retain their default truncation. A consumer such as
-    // compact Header settings may explicitly request full-value wrapping.
-    surfaceStyle: {
-      display: 'block',
-      minWidth: '0',
-      flex: '1 1 auto',
-      overflow: config.wrapValue ? 'visible' : 'hidden',
-      textOverflow: config.wrapValue ? 'clip' : 'ellipsis',
-      whiteSpace: config.wrapValue ? 'normal' : 'nowrap',
-      ...(config.wrapValue ? { overflowWrap: 'anywhere' } : {}),
-    },
-  });
-  const trigger = createProjectedProto(selectParts.trigger, coordinateAttrs, undefined, {
-    ref: refs.trigger,
-    props: {
-      accessibleLabel: config.label,
-      ...(triggerAppearance(config, selectParts.trigger)
-        ? { appearance: triggerAppearance(config, selectParts.trigger) }
-        : {}),
-    },
-    // The consumer owns available width; Shadcn keeps its Prototype density.
-    surfaceStyle: {
-      width: '100%',
-      minWidth: '0',
-      maxWidth: '100%',
-      ...(selectParts.surface
-        ? {}
-        : {
-            minHeight: 'var(--site-select-control-height, var(--site-control-height, 2.25rem))',
-            paddingBlock: 'var(--site-select-control-padding-block, 0.5rem)',
-          }),
-      ...(config.wrapValue ? { height: 'auto' } : {}),
-      ...(config.minHeight ? { minHeight: config.minHeight } : {}),
-      ...(config.paddingBlock ? { paddingBlock: config.paddingBlock } : {}),
-    },
-    // Public Select owns the stable author name; content is only the current value.
-    children: [value],
-  });
-  const items = config.options.map((option) =>
-    createProjectedProto(selectParts.item, coordinateAttrs, undefined, {
-      props: {
-        value: option.value,
-        textValue: option.label,
-        disabled: option.disabled === true,
-      },
-      children: selectParts.itemText
-        ? [
-            createProjectedProto(selectParts.itemText, coordinateAttrs, undefined, {
-              // A control whose Trigger value may reflow must let its popup
-              // rows reflow with it. A row that keeps its intrinsic label
-              // width is wider than the popup at enlarged text sizes, so the
-              // selected row no longer fits its own scrollport and the
-              // placement host refuses to present the popup at all.
-              ...(config.wrapValue
-                ? {
-                    surfaceStyle: {
-                      minWidth: '0',
-                      flex: '1 1 auto',
-                      whiteSpace: 'normal',
-                      overflowWrap: 'anywhere',
-                    },
-                  }
-                : {}),
-              children: [option.label],
-            }),
-          ]
-        : config.wrapValue
-          ? [
-              {
-                kind: 'box',
-                tag: 'span',
-                attrs: {
-                  ...coordinateAttrs,
-                  // Families without ItemText still expose the consumer's own
-                  // label node; apply the same opt-in without styling Item.
-                  style:
-                    'min-width: 0; flex: 1 1 auto; white-space: normal; overflow-wrap: anywhere;',
-                },
-                children: [option.label],
-              } satisfies DemoBoxNode,
-            ]
-          : [option.label],
-    })
-  );
-  const content = createProjectedProto(selectParts.content, coordinateAttrs, undefined, {
-    ...(selectParts.surface ? {} : { props: { position: 'popper', align: 'start' } }),
-    children:
-      selectParts.surface && selectParts.viewport
-        ? [
-            createProjectedProto(selectParts.surface, coordinateAttrs, undefined, {
-              children: [
-                createProjectedProto(selectParts.viewport, coordinateAttrs, undefined, {
-                  children: selectParts.group
-                    ? [
-                        createProjectedProto(selectParts.group, coordinateAttrs, undefined, {
-                          children: items,
-                        }),
-                      ]
-                    : items,
-                }),
-              ],
-            }),
-          ]
-        : items,
-  });
-  const root = createProjectedProto(selectParts.root, coordinateAttrs, themeSurfaceStyle, {
-    ref: refs.root,
-    props: {
-      value: currentValue,
-      disabled: locked,
-      closeOnSelect: true,
-      ...(selectParts.root === 'shadcn-select-root' && config.shadcnStyleProfile
-        ? { styleProfile: config.shadcnStyleProfile }
-        : {}),
-    },
-    // Width is a host-owned normalized surface input projected by every
-    // Adapter. Website CSS must not reach through the wrapper to style the
-    // physical combobox surface.
-    surfaceStyle: { width: '100%', minWidth: '0', maxWidth: '100%' },
-    children: [trigger, content],
-  });
-
-  return {
-    kind: 'box',
-    ref: refs.box,
-    className: 'pui-projection-control',
-    attrs: {
-      ...coordinateAttrs,
-      'data-projection-control': id,
-      'data-projection-id': `${id}-control`,
-      'aria-disabled': String(locked),
-    },
-    children: config.labelPresentation === 'accessible' ? [root] : [label, root],
-  };
-}
-
-function eventValue(event: Event): string | undefined {
-  const value = (event as CustomEvent<{ value?: unknown }>).detail?.value;
-  return typeof value === 'string' ? value : undefined;
-}
-
-function callbackValue(detail: unknown): string | undefined {
-  if (!detail || typeof detail !== 'object') return undefined;
-  const value = (detail as { value?: unknown }).value;
-  return typeof value === 'string' ? value : undefined;
-}
-
-/** Internal renderer handles for author Prototypes without public refs. */
-function dynamicProjectionRefs(
-  slotRef: string,
-  key: string,
-  node: DemoChild,
-  path: readonly number[] = []
-): DemoChild {
-  if (typeof node === 'string' || node.kind === 'text') return node;
-  return {
-    ...node,
-    ...(node.kind === 'proto' && node.ref === undefined
-      ? {
-          ref: `${REF_PREFIX}dynamic_${encodeURIComponent(JSON.stringify([slotRef, key, path]))}`,
-        }
-      : {}),
-    children: node.children?.map((child, index) =>
-      dynamicProjectionRefs(slotRef, key, child, [...path, index])
-    ),
-  };
-}
-function assertChildApiRef(ref: string): void {
-  if (ref.startsWith(REF_PREFIX))
-    throw new Error('[PrototypePreviewer] reserved projection ref is not a child API handle.');
-}
-
-function childRefsWithin(
-  contentHost: HTMLElement,
-  refs: Record<string, HTMLElement>
-): Record<string, HTMLElement> {
-  return Object.fromEntries(
-    Object.entries(refs).filter(
-      ([ref, element]) => !ref.startsWith(REF_PREFIX) && contentHost.contains(element)
-    )
-  );
 }
 
 export function createProjectionComposition(
@@ -930,10 +231,6 @@ export function createProjectionComposition(
       resolveProjectionPart(options.projectionFamilyId, 'tabs', partId).prototypeId,
     ])
   ) as Record<'root' | 'list' | 'trigger' | 'content', string>;
-  const runtimeTriggerRef = (value: string) =>
-    value === options.runtimeId
-      ? CONTROL_REFS.runtime.trigger
-      : `${CONTROL_REFS.runtime.trigger}_${value}`;
 
   let locked = options.locked === true;
   let eventGateOpen = options.eventGateOpen ?? !locked;
@@ -955,37 +252,15 @@ export function createProjectionComposition(
 
   const controls = controlIds.map((id) => {
     if (id === 'runtime' && runtimeTabs) {
-      return {
-        kind: 'box',
-        ref: CONTROL_REFS.runtime.box,
-        className: 'pui-projection-control pui-runtime-tabs-control',
-        attrs: {
-          ...coordinateAttrs,
-          'data-projection-control': 'runtime',
-          'data-runtime-tabs': '',
-          'aria-disabled': String(locked),
-        },
-        children: [
-          createProjectedProto(tabsParts.list, coordinateAttrs, rendererThemeSurfaceStyle, {
-            props: {
-              variant: options.projectionFamilyId === 'shadcn' ? 'line' : 'default',
-              a11yLabel: options.controls.runtime.label,
-              loop: true,
-            },
-            surfaceStyle: { maxWidth: '100%', overflowX: 'auto' },
-            children: options.controls.runtime.options.map((option) =>
-              createProjectedProto(tabsParts.trigger, coordinateAttrs, undefined, {
-                ref: runtimeTriggerRef(option.value),
-                props: {
-                  value: option.value,
-                  disabled: option.disabled === true,
-                },
-                children: [option.label],
-              })
-            ),
-          }),
-        ],
-      } satisfies DemoBoxNode;
+      return createRuntimeTabsControl({
+        runtimeId: options.runtimeId,
+        projectionFamilyId: options.projectionFamilyId,
+        config: options.controls.runtime,
+        tabsParts,
+        coordinateAttrs,
+        themeSurfaceStyle: rendererThemeSurfaceStyle,
+        locked,
+      });
     }
     return createSelectControl(
       id,
@@ -1028,22 +303,6 @@ export function createProjectionComposition(
     activeContext = context;
     const listeners: Array<Readonly<{ element: HTMLElement; listener: EventListener }>> = [];
     const appearanceCleanups: Array<() => void> = [];
-    const instanceSubscriptions = new Set<() => void>();
-    let acceptingInstanceSubscriptions = true;
-    const stopInstanceSubscriptions = () => {
-      acceptingInstanceSubscriptions = false;
-      const pending = [...instanceSubscriptions];
-      const errors: unknown[] = [];
-      for (const off of pending) {
-        try {
-          off();
-        } catch (error) {
-          errors.push(error);
-        }
-      }
-      if (errors.length)
-        throw new AggregateError(errors, 'Projection instance subscription cleanup failed');
-    };
     const document = contentHost.ownerDocument;
     const view = document.defaultView;
     if (!view) {
@@ -1061,95 +320,24 @@ export function createProjectionComposition(
     ])) {
       prototypeMarkers.set(markerClass('prototype', prototypeId), prototypeId);
     }
-    const preservedThemeSurfaces = new Set<HTMLElement | SVGElement>();
-    const clearPreservedThemes = () => {
-      for (const element of preservedThemeSurfaces) clearProjectionThemeSurfaceStyle(element);
-      preservedThemeSurfaces.clear();
-    };
-    const stampProjectionSurfaces = () => {
-      for (const element of preservedThemeSurfaces) {
-        if (
-          !element.isConnected ||
-          element.ownerDocument !== document ||
-          !element.classList.contains(ownerMarker) ||
-          !element.classList.contains(generationMarker)
-        ) {
-          clearProjectionThemeSurfaceStyle(element);
-          preservedThemeSurfaces.delete(element);
-        }
+
+    const { stamp: stampProjectionSurfaces, clearPreservedThemes } = createProjectionSurfaceStamper(
+      {
+        document,
+        view,
+        ownerId: options.ownerId,
+        generation: options.generation,
+        ownerMarker,
+        generationMarker,
+        coordinateAttrs,
+        prototypeMarkers,
+        getThemeSurfaceStyle: () => themeSurfaceStyle,
       }
-      const themeParent = (node: Element): Element | null => {
-        if (node.parentElement) return node.parentElement;
-        if (node.assignedSlot) return node.assignedSlot;
-        const root = node.getRootNode();
-        return root instanceof view.ShadowRoot ? root.host : null;
-      };
-      const inheritsProjectionTheme = (node: Element): boolean => {
-        let parent = themeParent(node);
-        while (parent) {
-          if (parent.classList.contains(ownerMarker) && parent.classList.contains(generationMarker))
-            return true;
-          parent = themeParent(parent);
-        }
-        return false;
-      };
-      for (const element of Array.from(document.getElementsByClassName(ownerMarker))) {
-        if (
-          (!(element instanceof view.HTMLElement) && !(element instanceof view.SVGElement)) ||
-          !element.classList.contains(generationMarker)
-        ) {
-          continue;
-        }
-        for (const [name, value] of Object.entries(coordinateAttrs)) {
-          if (element.getAttribute(name) !== value) element.setAttribute(name, value);
-        }
-        if (themeSurfaceStyle) {
-          if (element.classList.contains(RENDERER_THEME_CLASS)) {
-            applyProjectionThemeSurfaceStyle(element, themeSurfaceStyle);
-            preservedThemeSurfaces.delete(element);
-          } else if (inheritsProjectionTheme(element)) {
-            clearProjectionThemeSurfaceStyle(element);
-            preservedThemeSurfaces.delete(element);
-          } else {
-            applyProjectionThemeSurfaceStyle(element, themeSurfaceStyle, 'preserve-inline');
-            preservedThemeSurfaces.add(element);
-          }
-        }
-        for (const [prototypeMarker, prototypeId] of prototypeMarkers) {
-          if (!element.classList.contains(prototypeMarker)) continue;
-          if (element.getAttribute('data-projection-prototype') !== prototypeId)
-            element.setAttribute('data-projection-prototype', prototypeId);
-          // Normalized surface classes can live on a native editor inside
-          // its logical WC boundary. Identity remains on that Proto root;
-          // never copy visual classes/styles to the infrastructure wrapper.
-          let boundary: Element | null = element;
-          while (boundary && !boundary.hasAttribute('data-pui-root')) {
-            boundary =
-              boundary.assignedSlot ??
-              boundary.parentElement ??
-              (boundary.getRootNode() instanceof view.ShadowRoot
-                ? (boundary.getRootNode() as ShadowRoot).host
-                : null);
-          }
-          if (boundary && boundary !== element) {
-            const owner = boundary.getAttribute('data-projection-owner');
-            const generation = boundary.getAttribute('data-projection-generation');
-            if (
-              (owner === null || owner === options.ownerId) &&
-              (generation === null || generation === String(options.generation))
-            ) {
-              for (const [name, value] of Object.entries(coordinateAttrs))
-                if (boundary.getAttribute(name) !== value) boundary.setAttribute(name, value);
-              if (boundary.getAttribute('data-projection-prototype') !== prototypeId)
-                boundary.setAttribute('data-projection-prototype', prototypeId);
-            }
-          }
-          break;
-        }
-      }
-    };
+    );
     stampActiveProjectionSurfaces = stampProjectionSurfaces;
+
     let stopObservingMarkerChanges = () => {};
+    let stopInstanceSubscriptions = () => {};
     let clearDynamicChildren = () => {};
     let childCleanup: void | (() => void) = undefined;
     try {
@@ -1244,189 +432,24 @@ export function createProjectionComposition(
         }
       }
 
-      type DynamicCommit = { sequence: number; children: readonly DemoKeyedChild[] };
-      const committedDynamic = new Map<string, DynamicCommit>();
-      clearDynamicChildren = () => committedDynamic.clear();
-      let nextDynamicSequence = 0;
-      const applyDynamicTheme = (entries: Iterable<[string, DynamicCommit]> = committedDynamic) => {
-        if (activeContext !== context) return;
-        for (const [slotRef, value] of entries) {
-          const current = () =>
-            activeContext === context && committedDynamic.get(slotRef) === value;
-          const apply = (node: DemoChild, inheritTheme = false) => {
-            if (!current() || typeof node === 'string' || node.kind === 'text') return;
-            if (node.kind === 'proto' && !inheritTheme) {
-              const authored = mergeSurfaceStyle(
-                node.surfaceStyle,
-                node.prototypeId === componentRootPrototypeId ? { maxWidth: '100%' } : undefined
-              );
-              context.api.setSurfaceStyle!(
-                node.ref!,
-                mergeSurfaceStyle(authored, themeSurfaceStyle ?? {}) ?? {}
-              );
-            }
-            const nested = inheritTheme || node.kind === 'proto';
-            for (const child of node.children ?? []) apply(child, nested);
-          };
-          for (const child of value.children) {
-            apply(child.node);
-            if (context.api.setSurfaceStyle)
-              pushNestedOwnedThemeSurfaces(child.node, context.api, themeSurfaceStyle ?? {});
-          }
-        }
-      };
-      applyActiveDynamicTheme = applyDynamicTheme;
-      const childRefs = context.api.setChildren
-        ? new Proxy(Object.create(null) as Record<string, HTMLElement>, {
-            get: (_target, key) =>
-              activeContext === context && typeof key === 'string' && !key.startsWith(REF_PREFIX)
-                ? context.refs[key]
-                : undefined,
-            has: (_target, key) =>
-              activeContext === context &&
-              typeof key === 'string' &&
-              !key.startsWith(REF_PREFIX) &&
-              Object.hasOwn(context.refs, key),
-            ownKeys: () =>
-              activeContext === context
-                ? Object.keys(context.refs).filter((ref) => !ref.startsWith(REF_PREFIX))
-                : [],
-            getOwnPropertyDescriptor: (_target, key) =>
-              activeContext === context &&
-              typeof key === 'string' &&
-              !key.startsWith(REF_PREFIX) &&
-              Object.hasOwn(context.refs, key)
-                ? {
-                    configurable: true,
-                    enumerable: true,
-                    value: context.refs[key],
-                    writable: false,
-                  }
-                : undefined,
-            set: () => false,
-            deleteProperty: () => false,
-          })
-        : childRefsWithin(contentHost, context.refs);
-      const childApi: DemoSetupContext['api'] = {
-        // Enumerate capabilities: never spread an unfiltered reserved-ref lookup.
-        ...(context.api.getPublicInstance
-          ? {
-              getPublicInstance(ref: string) {
-                if (activeContext !== context) return undefined;
-                assertChildApiRef(ref);
-                return context.api.getPublicInstance!(ref);
-              },
-            }
-          : {}),
-        ...(context.api.subscribePublicInstances
-          ? {
-              subscribePublicInstances(
-                refs: readonly string[],
-                listener: DemoPublicInstancesListener
-              ) {
-                if (activeContext !== context || !acceptingInstanceSubscriptions) return () => {};
-                // Validate the complete batch before forwarding any private ref.
-                const names = Object.freeze([...new Set(refs)]);
-                for (const ref of names) assertChildApiRef(ref);
-                const off = context.api.subscribePublicInstances!(names, (snapshot, revision) => {
-                  if (activeContext !== context || !acceptingInstanceSubscriptions) return;
-                  const filtered: Record<string, DemoPublicInstance | undefined> =
-                    Object.create(null);
-                  for (const ref of names) filtered[ref] = snapshot[ref];
-                  listener(Object.freeze(filtered), revision);
-                });
-                if (activeContext !== context || !acceptingInstanceSubscriptions) {
-                  off();
-                  return () => {};
-                }
-                const dispose = () => {
-                  if (!instanceSubscriptions.delete(dispose)) return;
-                  off();
-                };
-                instanceSubscriptions.add(dispose);
-                return dispose;
-              },
-            }
-          : {}),
-        call(ref, path, ...args) {
-          assertChildApiRef(ref);
-          return context.api.call(ref, path, ...args);
-        },
-        getExposes(ref) {
-          assertChildApiRef(ref);
-          return context.api.getExposes(ref);
-        },
-        setProps(ref, props) {
-          assertChildApiRef(ref);
-          context.api.setProps(ref, props);
-        },
-        ...(context.api.removeProps
-          ? {
-              removeProps(ref: string, names: readonly string[]) {
-                assertChildApiRef(ref);
-                context.api.removeProps!(ref, names);
-              },
-            }
-          : {}),
-        ...(context.api.setSurfaceStyle
-          ? {
-              setSurfaceStyle(ref: string, style: DemoSurfaceStyle) {
-                assertChildApiRef(ref);
-                context.api.setSurfaceStyle!(ref, style);
-              },
-            }
-          : {}),
-        ...(context.api.setChildren
-          ? {
-              async setChildren(slotRef: string, incoming: readonly DemoKeyedChild[]) {
-                if (activeContext !== context) return 'disposed' as const;
-                assertChildApiRef(slotRef);
-                if (!context.api.setSurfaceStyle)
-                  throw new Error(
-                    '[PrototypePreviewer] dynamic projection requires the public surface-style capability.'
-                  );
-                // Snapshot before projection: accessors and later caller mutation
-                // cannot bypass admission or mutate an in-flight update.
-                const children = snapshotDemoValue(incoming).map(({ key, node }) => {
-                  assertReservedRefsAvailable(node);
-                  return { key, node: dynamicProjectionRefs(slotRef, key, node) };
-                });
-                const projectedTheme = themeSurfaceStyle;
-                const projected = children.map(({ key, node }) => ({
-                  key,
-                  node: cloneProjectedChild(
-                    node,
-                    coordinateAttrs,
-                    projectedTheme ?? {},
-                    allowedPrototypeIds,
-                    componentRootPrototypeId
-                  ),
-                }));
-                const sequence = ++nextDynamicSequence;
-                if (activeContext !== context) return 'disposed' as const;
-                const status = await context.api.setChildren!(slotRef, projected);
-                if (status === 'committed' && activeContext === context) {
-                  // A newer rejected request must not erase the last successful tree.
-                  if (sequence > (committedDynamic.get(slotRef)?.sequence ?? 0)) {
-                    const committed = { sequence, children };
-                    committedDynamic.set(slotRef, committed);
-                    // The committed nodes already carry their projected theme.
-                    // Only a theme change while that commit was pending needs
-                    // a catch-up, and only for this newly accepted slot.
-                    if (!sameThemeSurfaceStyle(projectedTheme, themeSurfaceStyle))
-                      applyDynamicTheme([[slotRef, committed]]);
-                  }
-                  stampProjectionSurfaces();
-                }
-                return status;
-              },
-            }
-          : {}),
-      };
+      const sandbox = createChildSandbox({
+        context,
+        contentHost,
+        isCurrent: () => activeContext === context,
+        coordinateAttrs,
+        allowedPrototypeIds,
+        componentRootPrototypeId,
+        getThemeSurfaceStyle: () => themeSurfaceStyle,
+        stampProjectionSurfaces,
+      });
+      stopInstanceSubscriptions = sandbox.stopInstanceSubscriptions;
+      clearDynamicChildren = sandbox.clearDynamicChildren;
+      applyActiveDynamicTheme = sandbox.applyDynamicTheme;
+
       childCleanup = options.childDemo.setup?.({
         host: contentHost,
-        refs: childRefs,
-        api: childApi,
+        refs: sandbox.childRefs,
+        api: sandbox.childApi,
       });
       stampProjectionSurfaces();
       stopObservingMarkerChanges = observeProjectionSurfaceMarkers(

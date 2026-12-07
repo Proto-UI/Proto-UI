@@ -7,7 +7,7 @@ Interactive documentation previewer that renders Proto UI prototypes across all 
 - `PrototypePreviewer.astro`: SSR shell and code panel wrapper embedded in MDX pages.
 - `previewer-client.ts` & `projected-previewer-client.ts`: Client-side runtime switcher, generation leases, and theme/family projection handling.
 - `demo-renderer.ts` & `runtimes/{wc,react,vue,vue2}-runtime.ts`: Adapter-specific demo mounting, outward `onXxx` event binding, and portal theme propagation (`previewTheme: 'portal'`).
-- `prototype-modules.ts` & `finf-prototype-modules.ts`: Lazy module loaders for demo and prototype definitions.
+- `prototype-modules.ts` & `prototype-loaders/{base,shadcn,brutalist,duostrap,liquid-glass}.ts`: Lazy module loaders for demo and prototype definitions.
 
 ## Usage in MDX
 

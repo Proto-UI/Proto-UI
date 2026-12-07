@@ -9,9 +9,9 @@ import { isUnpaintedBootstrapBoxShadow as isUnpaintedComposedShadow } from './bo
 import { observeLiquidToggleSnapshot } from './liquid-toggle-snapshot';
 import type { runLiquidToggleTintProbe } from '../fixtures/liquid-toggle-tint-probe';
 import type { runLiquidToggleDetailProbe } from '../fixtures/liquid-toggle-detail-probe';
-import { deadline } from '../../scripts/diagnose-select-click';
 import {
   attachLiquidToggleFailureDiagnostics,
+  deadline,
   readLiquidToggleTriggerFacts,
 } from '../helpers/liquid-toggle-failure-diagnostics';
 import {

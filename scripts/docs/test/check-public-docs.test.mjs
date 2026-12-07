@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import {
   checkApiPropsTables,
   checkPublicDiagrams,
+  checkPublicDocsLeakProse,
   checkSpecLifecycleProjection,
   checkLibraryInventory,
   checkLocalizedRoutes,
@@ -613,6 +614,43 @@ test('checkUiLibraryProse flags zh-cn ui-libraries frontmatter descriptions with
 
   assert.equal(errors.length, 1);
   assert.match(errors[0], /zh-cn\/ui-libraries\/base\/field\.mdx:3:.*must contain Chinese text/);
+});
+
+test('checkPublicDocsLeakProse flags Finf, socket EPERM, synthetic-DOM, and local paths across all docs while permitting blog prose quotes', () => {
+  const errors = checkPublicDocsLeakProse({
+    documents: [
+      {
+        locale: 'zh-cn',
+        file: 'apps/www/src/content/docs/zh-cn/blog/the-bitter-lesson.md',
+        text: '文章引用「本改动不宣称、不替代、不构成验收」作为反面案例。\n',
+      },
+      {
+        locale: 'en',
+        file: 'apps/www/src/content/docs/en/start-here/quick-start.mdx',
+        text: [
+          '---',
+          'title: Quick Start',
+          '---',
+          '```sh',
+          'echo "/tmp/allowed-in-code-fence Finf"',
+          '```',
+          'Do not mention Finf or socket EPERM or synthetic-DOM here.',
+          'Logs were saved to `/tmp/probe.log` and /home/alice/project/out.txt.',
+        ].join('\n'),
+      },
+    ],
+  });
+
+  assert.equal(errors.length, 5);
+  assert.ok(errors.some((e) => e.includes('quick-start.mdx:7:') && e.includes('Finf')));
+  assert.ok(errors.some((e) => e.includes('quick-start.mdx:7:') && e.includes('socket EPERM')));
+  assert.ok(errors.some((e) => e.includes('quick-start.mdx:7:') && e.includes('synthetic-DOM')));
+  assert.ok(errors.some((e) => e.includes('quick-start.mdx:8:') && e.includes('/tmp/probe.log')));
+  assert.ok(
+    errors.some(
+      (e) => e.includes('quick-start.mdx:8:') && e.includes('/home/alice/project/out.txt')
+    )
+  );
 });
 
 test('checkApiPropsTables rejects prose misused in default column and accepts description column', () => {

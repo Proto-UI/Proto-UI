@@ -12,4 +12,4 @@ The current fixture composes a real `asTabsTrigger()` consumer with only Nova/Rh
 
 Context subscribes and cleans up through the existing module lifecycle. Creation, mount and actual update callbacks re-read current ancestry. A callback does not create a missing notification: arbitrary live reparent, provider removal without update, or alive-view detach/remount remain explicitly unaccepted until host/lifecycle evidence exists. Portals must inherit logical owner scope rather than their physical destination; this slice makes no new native portal claim.
 
-Source membership and bounded canary values depend on the source manifest introduced by PR #929, pinned to shadcn-ui/ui `3d98900e9b73c45f035f8109e9d41ba6a51685e7`. New York remains separate legacy. See draft `P-SHADCN-STYLE-SCOPE` and `T-SHADCN-STYLE-SCOPE-0001` for acceptance limits.
+Source membership and bounded canary values depend on the pinned shadcn-ui/ui source manifest (`3d98900e9b73c45f035f8109e9d41ba6a51685e7`). New York remains separate legacy. See draft `P-SHADCN-STYLE-SCOPE` and `T-SHADCN-STYLE-SCOPE-0001` for acceptance limits.

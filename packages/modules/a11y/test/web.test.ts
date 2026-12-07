@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createA11ySemanticObjectRef } from '@proto.ui/core';
-import { applyWebA11ySnapshot, createWebA11yProjector } from '../src/web';
+import { applyWebA11ySnapshot, clearWebA11ySnapshot, createWebA11yProjector } from '../src/web';
 
 describe('module-a11y web projector', () => {
   it('keeps stateless scalar writes, heading cleanup and appended relations in order', () => {
@@ -198,5 +198,61 @@ describe('module-a11y web projector', () => {
     project.clearHeadingLevel?.();
 
     expect(target.getAttribute('aria-level')).toBe('7');
+  });
+
+  it('shares the lazy default projection registry across createWebA11yProjector calls', () => {
+    const source = document.createElement('div');
+    const label = document.createElement('span');
+    const sourceRef = createA11ySemanticObjectRef();
+    const labelRef = createA11ySemanticObjectRef();
+    const projectSource = createWebA11yProjector(source);
+    const projectLabel = createWebA11yProjector(label);
+    try {
+      projectLabel({ objectRef: labelRef, states: {}, actions: {}, relations: {} });
+      projectSource({
+        objectRef: sourceRef,
+        states: {},
+        actions: {},
+        relations: { labelledBy: [labelRef] },
+      });
+      expect(label.id).toMatch(/^pui-a11y-/);
+      expect(source.getAttribute('aria-labelledby')).toBe(label.id);
+    } finally {
+      projectSource.dispose?.();
+      projectLabel.dispose?.();
+    }
+    expect(source.hasAttribute('aria-labelledby')).toBe(false);
+    expect(label.hasAttribute('id')).toBe(false);
+  });
+
+  it('clears stateless snapshot attributes while preserving host appended tokens', () => {
+    const target = document.createElement('div');
+    target.setAttribute('aria-labelledby', 'host-label');
+    const snapshot = {
+      objectRef: createA11ySemanticObjectRef(),
+      role: 'heading',
+      level: 3,
+      states: { expanded: true, rowCount: 4, posInSet: 2 },
+      actions: { press: {} },
+      relations: { labelledBy: 'owned-label', controls: 'panel-1' },
+      relationModes: { labelledBy: 'append' as const },
+    };
+    applyWebA11ySnapshot(target, snapshot);
+    expect(target.getAttribute('role')).toBe('heading');
+    expect(target.getAttribute('aria-level')).toBe('3');
+    expect(target.getAttribute('aria-rowcount')).toBe('4');
+    expect(target.getAttribute('aria-posinset')).toBe('2');
+    expect(target.getAttribute('aria-labelledby')).toBe('host-label owned-label');
+    expect(target.getAttribute('aria-controls')).toBe('panel-1');
+
+    clearWebA11ySnapshot(target, snapshot);
+    expect(target.hasAttribute('role')).toBe(false);
+    expect(target.hasAttribute('aria-level')).toBe(false);
+    expect(target.hasAttribute('aria-expanded')).toBe(false);
+    expect(target.hasAttribute('aria-rowcount')).toBe(false);
+    expect(target.hasAttribute('aria-posinset')).toBe(false);
+    expect(target.hasAttribute('data-pui-a11y-actions')).toBe(false);
+    expect(target.hasAttribute('aria-controls')).toBe(false);
+    expect(target.getAttribute('aria-labelledby')).toBe('host-label');
   });
 });

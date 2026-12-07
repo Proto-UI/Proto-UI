@@ -376,21 +376,30 @@ function applyProps(el: HTMLElement, props: Record<string, any>) {
 
   const prevOwned = OWNED_STYLE_KEYS.get(el) ?? new Set<string>();
   const nextOwned = new Set<string>();
-  const flatStyle = flattenInlineStyle(props.style);
+  const flatStyle = normalizeReactInlineStyle(props.style);
+
+  const setStyle = (key: string, val: string) => {
+    if (key.startsWith('--')) {
+      if (val === '') el.style.removeProperty(key);
+      else el.style.setProperty(key, val);
+    } else {
+      (el.style as any)[key] = val;
+    }
+  };
 
   if (flatStyle) {
     for (const key of prevOwned) {
       if (!(key in flatStyle)) {
-        (el.style as any)[key] = '';
+        setStyle(key, '');
       }
     }
     for (const [key, value] of Object.entries(flatStyle)) {
-      (el.style as any)[key] = value as any;
+      setStyle(key, value);
       nextOwned.add(key);
     }
   } else if (prevOwned.size > 0) {
     for (const key of prevOwned) {
-      (el.style as any)[key] = '';
+      setStyle(key, '');
     }
   }
   OWNED_STYLE_KEYS.set(el, nextOwned);
@@ -452,29 +461,29 @@ function getCurrent() {
   return CURRENT;
 }
 
-function flattenInlineStyle(value: unknown): Record<string, string> | null {
+function normalizeReactInlineStyle(value: unknown): Record<string, string> | null {
   if (value == null) return null;
+  if (typeof value === 'string') {
+    throw new Error(
+      'The `style` prop expects a mapping from style properties to values, not a string.'
+    );
+  }
+  if (typeof value !== 'object' || Array.isArray(value)) {
+    throw new Error(
+      'The `style` prop expects a plain object mapping from style properties to values.'
+    );
+  }
+  const proto = Object.getPrototypeOf(value);
+  if (proto !== null && proto !== Object.prototype) {
+    throw new Error(
+      'The `style` prop expects a plain object mapping from style properties to values.'
+    );
+  }
 
-  const items = Array.isArray(value) ? value : [value];
   const out: Record<string, string> = {};
-
-  for (const item of items) {
-    if (typeof item === 'string') {
-      for (const part of item.split(';')) {
-        const idx = part.indexOf(':');
-        if (idx === -1) continue;
-        const key = part.slice(0, idx).trim();
-        const val = part.slice(idx + 1).trim();
-        if (key) out[key] = val;
-      }
-      continue;
-    }
-    if (item && typeof item === 'object') {
-      for (const [key, val] of Object.entries(item as Record<string, unknown>)) {
-        if (val == null || val === '') continue;
-        out[key] = String(val);
-      }
-    }
+  for (const [key, val] of Object.entries(value as Record<string, unknown>)) {
+    if (val == null || typeof val === 'boolean' || val === '') continue;
+    out[key] = String(val);
   }
 
   return Object.keys(out).length > 0 ? out : null;

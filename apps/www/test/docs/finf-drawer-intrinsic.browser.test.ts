@@ -46,7 +46,7 @@ beforeAll(async () => {
     ...['header', 'footer', 'title', 'handle', 'trigger', 'close'].map(
       (part) => `packages/prototypes/shadcn/src/drawer/${part}.proto.ts`
     ),
-    'apps/www/src/components/PrototypePreviewer/finf-prototype-modules.ts',
+    'apps/www/src/components/PrototypePreviewer/prototype-modules.ts',
     'spec/contracts/C-DRAWER-STRUCTURE-0001.yaml',
     'spec/contracts/C-DRAWER-HANDLE-PRESENTATION-0001.yaml',
     'packages/prototypes/shadcn/src/button/paint.ts',

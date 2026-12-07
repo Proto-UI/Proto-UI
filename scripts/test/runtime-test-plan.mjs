@@ -131,7 +131,6 @@ export const BROWSER_SUITES = Object.freeze([
   'apps/www/test/tree-navigation.browser.test.ts',
   'apps/www/test/virtual-list-resize.browser.test.ts',
   'apps/workspace/test/lifecycle.browser.test.ts',
-  'apps/www/test/docs/contrast-probe.browser.test.ts',
   'apps/www/test/docs/demo-base-image.browser.test.ts',
   'apps/www/test/docs/demo-base-table.browser.test.ts',
   'apps/www/test/docs/table-react19.browser.test.ts',
@@ -143,7 +142,6 @@ export const BROWSER_SUITES = Object.freeze([
   'apps/www/test/docs/demo-base-controls.browser.test.ts',
   'apps/www/test/docs/demo-base-input.browser.test.ts',
   'apps/www/test/docs/demo-brutalist-button.browser.test.ts',
-  'apps/www/test/docs/contrast-tooltip-warm-handoff.browser.test.ts',
   'apps/www/test/docs/website-markup-provenance.browser.test.ts',
   'apps/www/test/docs/brutalist-passive-consumers.browser.test.ts',
   'apps/www/test/docs/finf-alert-dialog-layout.browser.test.ts',
@@ -297,9 +295,9 @@ export const PRODUCTION_BROWSER_OWNERS = Object.freeze(
   )
 );
 
-// 纳入运行 47537360168 的计时后，开发套件估时合计 14,453 秒。
-// 20 个分片只能容纳 14,400 秒，21 个分片中最重的预计需要 692 秒。
-export const BROWSER_SHARD_COUNT = 21;
+// 纳入运行 47537360168 的计时并移除已退役的 contrast browser 套件后，开发套件估时合计 14,307 秒。
+// 19 个分片只能容纳 13,680 秒，20 个分片中最重的预计需要 716 秒。
+export const BROWSER_SHARD_COUNT = 20;
 export const BROWSER_EXECUTION_BUDGET_SECONDS = 900;
 export const BROWSER_SETUP_RESERVE_SECONDS = 180;
 export const BROWSER_MAX_ESTIMATED_SECONDS =
@@ -362,8 +360,6 @@ export const BROWSER_SUITE_WEIGHT_SECONDS = Object.freeze({
   'apps/www/test/docs/button-boundaries.browser.test.ts': 83,
   'apps/www/test/docs/code-scroll-chain.browser.test.ts': 54,
   'apps/www/test/docs/code-surfaces.browser.test.ts': 49,
-  'apps/www/test/docs/contrast-probe.browser.test.ts': 11,
-  'apps/www/test/docs/contrast-tooltip-warm-handoff.browser.test.ts': 59,
   'apps/www/test/docs/demo-base-controls.browser.test.ts': 23,
   'apps/www/test/docs/demo-base-table.browser.test.ts': 41,
   'apps/www/test/docs/demo-brutalist-button.browser.test.ts': 32,

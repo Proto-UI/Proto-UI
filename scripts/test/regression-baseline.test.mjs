@@ -52,11 +52,11 @@ test('Search splitting preserves the complete retained inventory and fixed worke
     'apps/www/test/docs/site-search-layout.browser.test.ts',
     'apps/www/test/docs/site-search-menu.browser.test.ts',
   ]);
-  assert.equal(BROWSER_SHARD_COUNT, 21);
+  assert.equal(BROWSER_SHARD_COUNT, 20);
   assert.equal(BROWSER_EXECUTION_BUDGET_SECONDS, 900);
   assert.equal(BROWSER_SETUP_RESERVE_SECONDS, 180);
   const shards = browserShards();
-  assert.equal(shards.length, 21);
+  assert.equal(shards.length, 20);
   assert.deepEqual([...shards.flat()].sort(), [...BROWSER_SUITES].sort());
   assert.equal(new Set(shards.flat()).size, BROWSER_SUITES.length);
   assert.ok(
@@ -157,7 +157,7 @@ test('malformed or duplicated timing observations cannot bypass capacity admissi
 });
 
 test('current browser shard allocation satisfies shard capacity', () => {
-  assert.equal(BROWSER_SHARD_COUNT, 21);
+  assert.equal(BROWSER_SHARD_COUNT, 20);
   assert.doesNotThrow(() => assertBrowserShardCapacity());
 });
 
@@ -195,11 +195,11 @@ test('run 47537360168 rejects the timed-out shard using only terminal file costs
   const oldShard = [...completed.map((row) => row.suite), ...unfinished];
   assert.throws(() => assertBrowserShardCapacity([oldShard]), /beyond 900s/);
 });
-test('the complete browser cost floor cannot fit twenty workers with the original setup reserve', () => {
+test('the complete browser cost floor cannot fit nineteen workers with the original setup reserve', () => {
   const total = BROWSER_SUITES.reduce((sum, suite) => sum + browserSuiteWeightSeconds(suite), 0);
   const workerCapacity = BROWSER_EXECUTION_BUDGET_SECONDS - BROWSER_SETUP_RESERVE_SECONDS;
-  assert.ok(total > 20 * workerCapacity);
-  assert.throws(() => assertBrowserShardCapacity(browserShards(BROWSER_SUITES, 20)), /beyond 900s/);
+  assert.ok(total > 19 * workerCapacity);
+  assert.throws(() => assertBrowserShardCapacity(browserShards(BROWSER_SUITES, 19)), /beyond 900s/);
   assert.doesNotThrow(() => assertBrowserShardCapacity());
 });
 

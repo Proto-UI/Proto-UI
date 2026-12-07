@@ -43,6 +43,7 @@ import {
   installViewVisibilityRule,
   PUI_VIEW_DETACHED_ATTR,
   PUI_VIEW_PENDING_ATTR,
+  resolveOverlayLayerScheduler,
   type ProtoAdapterExposes,
   type ProtoAdapterProps,
   scheduleAfterWebLayout,
@@ -205,6 +206,7 @@ function defaultGetProps<Props extends PropsBaseType>(
     class: className,
     hostClass,
     surfaceClass,
+    style,
     hostStyle,
     surfaceStyle,
     instanceAssociations,
@@ -295,20 +297,11 @@ export function createVue2Adapter(runtime: Vue2Runtime) {
         'wbr',
       ].includes(rootTag);
 
-    const hasCustomOverlayLayerConfig =
-      !!opt.overlayLayer &&
-      (typeof opt.overlayLayer.baseZIndex !== 'undefined' ||
-        typeof opt.overlayLayer.step !== 'undefined' ||
-        typeof opt.overlayLayer.roleOffsets !== 'undefined');
-    const overlayLayerScheduler =
-      opt.overlayLayer?.scheduler ??
-      (hasCustomOverlayLayerConfig
-        ? createZIndexOverlayLayerScheduler({
-            baseZIndex: opt.overlayLayer?.baseZIndex,
-            step: opt.overlayLayer?.step,
-            roleOffsets: opt.overlayLayer?.roleOffsets,
-          })
-        : sharedOverlayLayerScheduler);
+    const overlayLayerScheduler = resolveOverlayLayerScheduler(
+      opt.overlayLayer,
+      createZIndexOverlayLayerScheduler,
+      sharedOverlayLayerScheduler
+    );
 
     const createState = (): Vue2InternalState<Props> => {
       const state = {
@@ -1397,21 +1390,41 @@ function mergeHostClass(input: unknown) {
   return out;
 }
 
-function mergeHostStyle(input: unknown) {
-  const values = (Array.isArray(input) ? input : [input])
-    .flatMap((value) => {
-      if (value == null || value === '') return [];
-      return Array.isArray(value) ? value : [value];
-    })
-    .filter((value) => {
-      if (value == null || value === '') return false;
-      if (typeof value === 'object') return Object.keys(value as object).length > 0;
-      return String(value).trim().length > 0;
-    });
+function normalizeVue2StyleProp(name: string, fromCssString: boolean): string {
+  if (name.startsWith('--')) return name;
+  if (!fromCssString && !name.includes('-')) return name;
+  return name
+    .toLowerCase()
+    .replace(/^-ms-/, 'ms-')
+    .replace(/-([a-z])/g, (_, ch: string) => ch.toUpperCase());
+}
 
-  if (values.length === 0) return undefined;
-  if (values.length === 1) return values[0];
-  return values;
+function mergeHostStyle(input: unknown): Record<string, unknown> | undefined {
+  const out: Record<string, unknown> = {};
+  const collect = (value: unknown) => {
+    if (!value) return;
+    if (Array.isArray(value)) {
+      value.forEach(collect);
+      return;
+    }
+    if (typeof value === 'string') {
+      for (const decl of value.split(/;(?![^(]*\))/)) {
+        const idx = decl.indexOf(':');
+        if (idx <= 0) continue;
+        const raw = decl.slice(0, idx).trim();
+        const val = decl.slice(idx + 1).trim();
+        if (raw && val) out[normalizeVue2StyleProp(raw, true)] = val;
+      }
+      return;
+    }
+    if (typeof value === 'object') {
+      for (const [key, val] of Object.entries(value as Record<string, unknown>)) {
+        out[normalizeVue2StyleProp(key, false)] = val;
+      }
+    }
+  };
+  collect(input);
+  return Object.keys(out).length > 0 ? out : undefined;
 }
 
 function serializeStyleTokens(tokens: string[]) {

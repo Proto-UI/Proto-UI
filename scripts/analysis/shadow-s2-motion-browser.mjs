@@ -1,7 +1,6 @@
 /** H1 source-generated recipe + real public dist Adapter/prototypes in Chrome.
  * Run after build:packages: node --import tsx scripts/analysis/shadow-s2-motion-browser.mjs
  * D-FEEDBACK-STYLE-ROLE-RESOLUTION-0001 M/N/O; P-SHADCN Button/Switch/Thumb.
- * Companion/package-only admission has a separate shadow-s2-admission-browser check.
  */
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';

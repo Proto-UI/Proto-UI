@@ -21,6 +21,7 @@ const cleanSourceControl = (sha) => {
   return { before: snapshot, after: { ...snapshot } };
 };
 import {
+  assertNoContentDocsTests,
   createCiPlan,
   runtimeSelection,
   assertVitestReport,
@@ -1279,6 +1280,28 @@ describe('bounded CI runtime shards (no browser or server)', () => {
         .flat()
         .filter((suite) => suite === added).length,
       1
+    );
+  });
+  it('forbids test and spec files inside apps/www/src/content/docs/', (t) => {
+    const tmpRoot = mkdtempSync(path.join(tmpdir(), 'pui-content-docs-test-guard-'));
+    t.after(() => rmSync(tmpRoot, { recursive: true, force: true }));
+    const docsDir = path.join(tmpRoot, 'apps/www/src/content/docs/en');
+    mkdirSync(docsDir, { recursive: true });
+    fs.writeFileSync(path.join(docsDir, 'guide.mdx'), '# Guide\n');
+    fs.writeFileSync(path.join(tmpRoot, 'apps/www/src/content/docs/demo.demo.ts'), 'export {};\n');
+    assert.doesNotThrow(() => assertNoContentDocsTests(tmpRoot));
+
+    fs.writeFileSync(path.join(docsDir, 'accidental.test.ts'), 'export {};\n');
+    assert.throws(
+      () => assertNoContentDocsTests(tmpRoot),
+      /apps\/www\/src\/content\/docs\/en\/accidental\.test\.ts/
+    );
+
+    rmSync(path.join(docsDir, 'accidental.test.ts'));
+    fs.writeFileSync(path.join(docsDir, 'accidental.spec.mjs'), 'export {};\n');
+    assert.throws(
+      () => assertNoContentDocsTests(tmpRoot),
+      /apps\/www\/src\/content\/docs\/en\/accidental\.spec\.mjs/
     );
   });
   it('rejects empty shards, unknown phases, ambiguous filters and invalid shard selections', () => {

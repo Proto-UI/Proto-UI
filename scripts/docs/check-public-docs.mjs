@@ -3,8 +3,10 @@ import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { parse as parseYaml } from 'yaml';
+import { LOCAL_PATH_PATTERNS } from './internal-doc-policy.mjs';
 import { publicDocPolicy } from './public-doc-policy.mjs';
 import { runRepositoryDocsCheck } from './check-repository-docs.mjs';
+import { runRepoHygieneCheck } from './repo-hygiene.mjs';
 
 const DEFAULT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const DOC_EXTENSIONS = ['.md', '.mdx', '/index.md', '/index.mdx'];
@@ -19,10 +21,17 @@ const HISTORICAL_CONTEXT =
   /\b(?:historical|archived|previous|former|preceding|prerelease evidence)\b|历史|归档|此前|先前|候选阶段|历史证据/i;
 const DEVELOPMENT_CONTEXT =
   /\b(?:draft|workspace|development train|unpublished|available starting in|will be available|planned for)\b|草案|工作区|开发中|未发布|将于|及后续版本/i;
-const UI_LIBRARY_PROSE_RULES = [
+const PUBLIC_DOC_LEAK_RULES = [
   { pattern: /\bFinf\b/gi, label: 'internal codename "Finf"' },
   { pattern: /\bsocket\s+EPERM\b/gi, label: 'internal environment error "socket EPERM"' },
   { pattern: /\bsynthetic[-\s]DOM\b/gi, label: 'internal testing jargon "synthetic-DOM"' },
+  ...LOCAL_PATH_PATTERNS.map((pattern) => ({
+    pattern,
+    label: 'local/ephemeral machine path',
+    captureIndex: 1,
+  })),
+];
+const UI_LIBRARY_ONLY_PROSE_RULES = [
   { pattern: /不宣称/g, label: 'defensive disclaimer "不宣称"' },
   { pattern: /不伪报/g, label: 'defensive disclaimer "不伪报"' },
   { pattern: /不混称/g, label: 'defensive disclaimer "不混称"' },
@@ -436,8 +445,31 @@ function extractFrontmatter(text) {
   }
 }
 
-export function checkUiLibraryProse({ documents }) {
+export function checkPublicDocsLeakProse({ documents }) {
   const errors = [];
+  for (const document of documents) {
+    const lines = stripFencedCodeBlocks(document.text).split('\n');
+    for (let index = 0; index < lines.length; index += 1) {
+      const line = lines[index];
+      const lineNo = index + 1;
+      for (const rule of PUBLIC_DOC_LEAK_RULES) {
+        for (const match of line.matchAll(rule.pattern)) {
+          const matchedText = rule.captureIndex !== undefined ? match[rule.captureIndex] : match[0];
+          errors.push(
+            `${document.file}:${lineNo}: public doc prose contains ${rule.label} ("${matchedText}"). Remove internal codenames, sandbox errors, testing jargon, or local machine paths.`
+          );
+        }
+      }
+    }
+  }
+  return errors;
+}
+
+export function checkUiLibraryProse({ documents, includeGeneralLeakRules = true }) {
+  const errors = [];
+  const rules = includeGeneralLeakRules
+    ? [...PUBLIC_DOC_LEAK_RULES, ...UI_LIBRARY_ONLY_PROSE_RULES]
+    : UI_LIBRARY_ONLY_PROSE_RULES;
   for (const document of documents) {
     const normalizedFile = document.file.split(path.sep).join('/');
     const isDesignContract = path.posix.basename(normalizedFile) === 'design-contract.mdx';
@@ -462,10 +494,11 @@ export function checkUiLibraryProse({ documents }) {
     for (let index = 0; index < lines.length; index += 1) {
       const line = lines[index];
       const lineNo = index + 1;
-      for (const rule of UI_LIBRARY_PROSE_RULES) {
+      for (const rule of rules) {
         for (const match of line.matchAll(rule.pattern)) {
+          const matchedText = rule.captureIndex !== undefined ? match[rule.captureIndex] : match[0];
           errors.push(
-            `${document.file}:${lineNo}: ui-libraries prose contains ${rule.label} ("${match[0]}"). Rewrite for human readers per internal/governance/prototype-docs-style-guide.md.`
+            `${document.file}:${lineNo}: ui-libraries prose contains ${rule.label} ("${matchedText}"). Rewrite for human readers per internal/governance/prototype-docs-style-guide.md.`
           );
         }
       }
@@ -589,26 +622,26 @@ async function loadPublicDiagrams(root) {
   );
 }
 
-async function loadUiLibraryDocuments(root, locales) {
-  const documents = [];
-  for (const locale of locales) {
-    const directory = path.join(root, 'apps/www/src/content/docs', locale, 'ui-libraries');
-    let files;
-    try {
-      files = await walk(directory, (file) => /\.mdx?$/.test(file));
-    } catch (error) {
-      if (error?.code === 'ENOENT') continue;
-      throw error;
-    }
-    for (const file of files) {
-      documents.push({
-        locale,
-        file: relative(root, file),
-        text: await fs.readFile(file, 'utf8'),
-      });
-    }
+async function loadAllContentDocuments(root) {
+  const directory = path.join(root, 'apps/www/src/content/docs');
+  let files;
+  try {
+    files = await walk(directory, (file) => /\.mdx?$/.test(file));
+  } catch (error) {
+    if (error?.code === 'ENOENT') return [];
+    throw error;
   }
-  return documents;
+  return Promise.all(
+    files.map(async (file) => {
+      const rel = relative(root, file);
+      const localeMatch = /^apps\/www\/src\/content\/docs\/([^/]+)\//.exec(rel);
+      return {
+        locale: localeMatch ? localeMatch[1] : null,
+        file: rel,
+        text: await fs.readFile(file, 'utf8'),
+      };
+    })
+  );
 }
 
 async function loadCatalog(root) {
@@ -634,6 +667,8 @@ export async function runPublicDocsCheck({ root = DEFAULT_ROOT, policy = publicD
   const errors = [];
   const repositoryDocs = await runRepositoryDocsCheck({ root });
   errors.push(...repositoryDocs.errors);
+  const repoHygiene = runRepoHygieneCheck({ root });
+  errors.push(...repoHygiene.errors);
   const releaseTruth = await loadVersionTruth(root, policy);
   const workspaceVersion = (await fs.readFile(path.join(root, 'VERSION'), 'utf8')).trim();
   releaseTruth.bom.__source = releaseTruth.bomSource;
@@ -699,8 +734,18 @@ export async function runPublicDocsCheck({ root = DEFAULT_ROOT, policy = publicD
     })
   );
 
-  const uiLibraryDocuments = await loadUiLibraryDocuments(root, policy.locales);
-  errors.push(...checkUiLibraryProse({ documents: uiLibraryDocuments }));
+  const allContentDocuments = await loadAllContentDocuments(root);
+  errors.push(...checkPublicDocsLeakProse({ documents: allContentDocuments }));
+  const localeSet = new Set(policy.locales);
+  const uiLibraryDocuments = allContentDocuments.filter(
+    (doc) =>
+      doc.locale &&
+      localeSet.has(doc.locale) &&
+      doc.file.startsWith(`apps/www/src/content/docs/${doc.locale}/ui-libraries/`)
+  );
+  errors.push(
+    ...checkUiLibraryProse({ documents: uiLibraryDocuments, includeGeneralLeakRules: false })
+  );
   errors.push(...checkApiPropsTables({ documents: [...primaryDocuments, ...uiLibraryDocuments] }));
   errors.push(...checkPublicDiagrams({ diagrams: await loadPublicDiagrams(root) }));
 
@@ -715,7 +760,15 @@ export async function runPublicDocsCheck({ root = DEFAULT_ROOT, policy = publicD
       sidebarSlugs,
     })
   );
-  return { errors, releaseTruth, workspaceVersion, sidebarSlugs, primaryDocuments, repositoryDocs };
+  return {
+    errors,
+    releaseTruth,
+    workspaceVersion,
+    sidebarSlugs,
+    primaryDocuments,
+    repositoryDocs,
+    repoHygiene,
+  };
 }
 
 async function main() {

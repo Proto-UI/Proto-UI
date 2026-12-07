@@ -3,8 +3,8 @@
 import { EventEmitter } from 'node:events';
 import type { CDPSession, Locator, Page } from 'playwright-core';
 import { afterEach, expect, it, vi } from 'vitest';
-import { INPUT_PREFIX } from '../../scripts/diagnose-select-click';
 import {
+  INPUT_PREFIX,
   attachLiquidToggleFailureDiagnostics,
   readLiquidToggleTriggerFacts,
 } from '../helpers/liquid-toggle-failure-diagnostics';

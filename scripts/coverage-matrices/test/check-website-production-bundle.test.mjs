@@ -91,7 +91,7 @@ function graphFixture() {
         facadeModuleId: HOME_DEMO_FACADE,
         imports: ['_astro/wc-host.js'],
         dynamicImports: ['_astro/react.js', '_astro/vue.js', '_astro/vue2.js'],
-        moduleIds: ['apps/www/src/components/PrototypePreviewer/home-demo-client.ts'],
+        moduleIds: ['apps/www/src/components/PrototypePreviewer/HomeDemoPreviewer.astro'],
       }),
       chunk('_astro/previewer.js', {
         isEntry: true,
@@ -1037,6 +1037,9 @@ const reviewedWcHelpers = [
   'packages/adapters/web-component/src/native-text-layout.ts',
   'packages/adapters/web-component/src/owned-decoration.ts',
   'packages/adapters/web-component/src/owned-relocation.ts',
+  'packages/adapters/web-component/src/runtime/focus-entry-observer.ts',
+  'packages/adapters/web-component/src/runtime/focus-entry-selector.ts',
+  'packages/adapters/web-component/src/runtime/focus-entry-window-watches.ts',
   'packages/adapters/web-component/src/runtime/scroll-target.ts',
 ];
 

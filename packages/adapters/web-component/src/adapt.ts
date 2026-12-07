@@ -39,6 +39,7 @@ import {
   createScopedExposesReader,
   createWebProtoEventRouter,
   createViewEpochOwner,
+  resolveOverlayLayerScheduler,
   scheduleAfterWebLayout,
   type HostSurfaceProjection,
   type LogicalInstanceToken,
@@ -214,20 +215,11 @@ export function AdaptToWebComponent<TProto extends Prototype<any, any>>(
   const scrollProjection = opt.scrollProjection;
   const MAX_FOCUS_TARGET_RETRIES = 3;
 
-  const hasCustomOverlayLayerConfig =
-    !!opt.overlayLayer &&
-    (typeof opt.overlayLayer.baseZIndex !== 'undefined' ||
-      typeof opt.overlayLayer.step !== 'undefined' ||
-      typeof opt.overlayLayer.roleOffsets !== 'undefined');
-  const overlayLayerScheduler =
-    opt.overlayLayer?.scheduler ??
-    (hasCustomOverlayLayerConfig
-      ? createZIndexOverlayLayerScheduler({
-          baseZIndex: opt.overlayLayer?.baseZIndex,
-          step: opt.overlayLayer?.step,
-          roleOffsets: opt.overlayLayer?.roleOffsets,
-        })
-      : SHARED_OVERLAY_LAYER_SCHEDULER);
+  const overlayLayerScheduler = resolveOverlayLayerScheduler(
+    opt.overlayLayer,
+    createZIndexOverlayLayerScheduler,
+    SHARED_OVERLAY_LAYER_SCHEDULER
+  );
 
   class ProtoElement extends HTMLElement {
     private _mountedOnce = false;

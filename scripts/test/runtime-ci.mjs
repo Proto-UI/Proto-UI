@@ -9,6 +9,7 @@ import {
   readdirSync,
   readFileSync,
   renameSync,
+  statSync,
   writeFileSync,
 } from 'node:fs';
 import path from 'node:path';
@@ -31,8 +32,42 @@ export function checkoutSha(root = runtimeRoot) {
   return execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
 }
 
-export function createCiPlan(sha = checkoutSha()) {
+export const CONTENT_DOCS_DIR = 'apps/www/src/content/docs';
+
+export function assertNoContentDocsTests(root = runtimeRoot) {
+  const docsContentDir = path.join(root, CONTENT_DOCS_DIR);
+  if (!existsSync(docsContentDir)) return;
+  const offenders = [
+    ...new Set(
+      globSync(['*.test.*', '*.spec.*', '**/*.test.*', '**/*.spec.*'], {
+        cwd: docsContentDir,
+        exclude: ['**/node_modules/**', '**/dist/**'],
+      })
+    ),
+  ]
+    .filter((file) => {
+      const normalized = file.replaceAll('\\', '/');
+      return (
+        /\.(?:test|spec)\.[^/]+$/.test(normalized) &&
+        statSync(path.join(docsContentDir, file), { throwIfNoEntry: false })?.isFile()
+      );
+    })
+    .map((file) => `${CONTENT_DOCS_DIR}/${file.replaceAll('\\', '/')}`)
+    .sort();
+  if (offenders.length > 0) {
+    throw new Error(
+      `Test files are forbidden inside ${CONTENT_DOCS_DIR}/ (move them under apps/www/test/): ${offenders.join(', ')}`
+    );
+  }
+}
+
+export function assertRuntimeInventory(root = runtimeRoot) {
   assertBrowserInventory();
+  assertNoContentDocsTests(root);
+}
+
+export function createCiPlan(sha = checkoutSha()) {
+  assertRuntimeInventory();
   const browser = browserShards();
   assertBrowserShardCapacity(browser);
   return {

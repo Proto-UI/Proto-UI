@@ -14,8 +14,6 @@ import { whitepaperRedirectFragments } from './src/utils/whitepaper-redirect-fra
 import { remarkConceptDirective } from './src/utils/remark-concept-directive.js';
 import { codeThemes } from './src/components/PrototypePreviewer/code-themes.mjs';
 import { runtimeRetryUrlsPlugin } from './scripts/runtime-retry-urls.mjs';
-import { contrastProvenancePlugin } from './scripts/contrast-provenance.mjs';
-import { accordionActivationProbePlugin } from './scripts/accordion-activation-probe.mjs';
 import { websiteClientChunkIsolation } from './scripts/client-chunk-isolation.mjs';
 import { siteCopyPlugin } from './src/utils/expressive-code-copy.mjs';
 import { createProtoUiSourcePlugin } from './src/utils/proto-ui-source.mjs';
@@ -2194,10 +2192,6 @@ export default defineConfig({
       fs: { allow: ['../..'] },
     },
     plugins: [
-      ...(process.env.PROTO_UI_CONTRAST_AUDIT === '1'
-        ? [contrastProvenancePlugin(repositoryRoot)]
-        : []),
-      accordionActivationProbePlugin(repositoryRoot),
       protoUiSourcePlugin,
       runtimeRetryUrlsPlugin(),
       websiteBundleGraphPlugin(),

@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
 import demo from '../../content/docs/zh-cn/demo-shadcn-select.demo';
 import { assertDemoSpec, type DemoChild, type DemoNode } from './demo-types';
 import { assertProjectionRecipeClosure } from './projection-composition';
+import { prototypeModules } from './prototype-modules';
 import { runtimePreviewRecipe } from './runtime-preview-surface';
 const nodes = (node: DemoChild): DemoNode[] =>
   typeof node === 'string'
@@ -20,13 +20,12 @@ it('feeds real grouped parts and six authored Items back into the source-pinned 
   expect(
     all.filter((node) => node.prototypeId === 'shadcn-select-item').map((node) => node.props?.value)
   ).toEqual(['apple', 'banana', 'blueberry', 'carrot', 'broccoli', 'spinach']);
-  const loaders = readFileSync(
-    'apps/www/src/components/PrototypePreviewer/prototype-modules.ts',
-    'utf8'
-  );
   for (const family of ['base', 'shadcn'])
-    for (const name of ['group', 'label', 'separator'])
-      expect(loaders).toContain(`'${family}-select-${name}': async`);
+    for (const name of ['group', 'label', 'separator']) {
+      const id = `${family}-select-${name}`;
+      expect(Object.hasOwn(prototypeModules, id)).toBe(true);
+      expect(typeof prototypeModules[id]).toBe('function');
+    }
 });
 
 it('declares the actual grouped Select demo in the RuntimeBox projection recipe', () => {
