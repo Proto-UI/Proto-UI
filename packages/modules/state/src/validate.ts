@@ -9,7 +9,10 @@ export function validateSemantic(semantic: string): void {
   }
 }
 
-export function validateAndNormalizeDefaultValue(spec: StateSpec, defaultValue: unknown): any {
+export function validateAndNormalizeDefaultValue(
+  spec: StateSpec,
+  defaultValue: unknown
+): boolean | string | number | readonly number[] {
   switch (spec.kind) {
     case 'number.list':
       return normalizeNumberList(defaultValue);

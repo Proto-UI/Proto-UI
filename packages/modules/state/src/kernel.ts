@@ -6,6 +6,16 @@ export type StateKind = StateSpec['kind'];
 
 export type StateId = number;
 
+export type InternalStateHandleMeta = {
+  __stateId?: StateId;
+  __stateName?: string;
+  __stateSemantic?: string;
+  __stateKind?: StateKind;
+  __stateSpec?: StateSpec;
+};
+
+export type WithStateMeta<T> = T & InternalStateHandleMeta;
+
 type Subscriber<V> = (e: StateEvent<V>) => void;
 
 type StateRecord<V> = {
@@ -17,7 +27,7 @@ type StateRecord<V> = {
 
 export class StateKernel {
   private nextId: StateId = 1;
-  private records = new Map<StateId, StateRecord<any>>();
+  private records = new Map<StateId, StateRecord<unknown>>();
 
   // event queue to make re-entrant set deterministic
   private emitting = false;
@@ -38,9 +48,9 @@ export class StateKernel {
       value,
       subscribers: new Set(),
     };
-    this.records.set(id, rec);
+    this.records.set(id, rec as unknown as StateRecord<unknown>);
 
-    const h: OwnedStateHandle<V> = {
+    const h: WithStateMeta<OwnedStateHandle<V>> = {
       get: () => this.getById<V>(id),
       setDefault: (v) => {
         // setup-only is enforced by runtime; kernel stays pure
@@ -53,11 +63,11 @@ export class StateKernel {
     };
 
     // attach metadata for internal ops/debug (non-typed)
-    (h as any).__stateId = id;
-    (h as any).__stateName = name;
-    (h as any).__stateSemantic = name;
-    (h as any).__stateKind = spec.kind;
-    (h as any).__stateSpec = spec;
+    h.__stateId = id;
+    h.__stateName = name;
+    h.__stateSemantic = name;
+    h.__stateKind = spec.kind;
+    h.__stateSpec = spec;
 
     return h;
   }
@@ -73,21 +83,21 @@ export class StateKernel {
   }
 
   /** Record source disconnection through the same owner queue as value changes. */
-  disconnect(handle: OwnedStateHandle<any>): void {
-    const rec = this.getRecord(this.getIdFromHandle(handle));
+  disconnect<V>(handle: OwnedStateHandle<V>): void {
+    const rec = this.getRecord<V>(this.getIdFromHandle(handle));
     this.emit(rec, { type: 'disconnect', reason: 'unmount' });
   }
 
   /** Internal: get semantic from a handle. */
-  getSemantic(handle: OwnedStateHandle<any>): string {
+  getSemantic<V>(handle: OwnedStateHandle<V>): string {
     const id = this.getIdFromHandle(handle);
-    return this.getRecord<any>(id).semantic;
+    return this.getRecord<V>(id).semantic;
   }
 
   /** Internal: get kind from a handle. */
-  getKind(handle: OwnedStateHandle<any>): StateKind {
+  getKind<V>(handle: OwnedStateHandle<V>): StateKind {
     const id = this.getIdFromHandle(handle);
-    return this.getRecord<any>(id).spec.kind as StateKind;
+    return this.getRecord<V>(id).spec.kind;
   }
 
   /** Internal module mutation path. Module ports enforce access boundaries. */
@@ -171,8 +181,8 @@ export class StateKernel {
     if (failures.length > 1) throw new AggregateError(failures, '[State] subscriber failures');
   }
 
-  private getIdFromHandle(handle: OwnedStateHandle<any>): StateId {
-    const id = (handle as any).__stateId as StateId | undefined;
+  private getIdFromHandle<V>(handle: OwnedStateHandle<V>): StateId {
+    const id = (handle as WithStateMeta<OwnedStateHandle<V>>).__stateId;
     if (!id) {
       throw new Error(`[StateKernel] expects handle created by this kernel`);
     }
@@ -182,7 +192,7 @@ export class StateKernel {
   private getRecord<V>(id: StateId): StateRecord<V> {
     const rec = this.records.get(id);
     if (!rec) throw new Error(`[StateKernel] unknown state id: ${id}`);
-    return rec as StateRecord<V>;
+    return rec as unknown as StateRecord<V>;
   }
 
   /** cleanup all internal state */

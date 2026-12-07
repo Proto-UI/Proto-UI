@@ -32,7 +32,7 @@ export type StatePort = {
    * Intended for terminal disposal or an explicit semantic-source disconnect.
    * Repeatable view detachment must preserve instance-owned State resources.
    */
-  disconnect(handle: OwnedStateHandle<any>): void;
+  disconnect<V>(handle: OwnedStateHandle<V>): void;
 
   /**
    * Internal module-owned mutation path.
