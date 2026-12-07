@@ -105,7 +105,7 @@ function isTabbableDescendant(
   if (el === container) return false;
   if (!container.contains(el)) return false;
   if (el.closest('[hidden],[inert],[aria-hidden="true"]')) return false;
-  if (el.hasAttribute('disabled')) return false;
+  if (el.hasAttribute('disabled') || el.matches(':disabled')) return false;
   // tabindex cannot make a hidden input or an unassociated image-map area usable.
   if (el.tagName.toLowerCase() === 'input' && (el as HTMLInputElement).type === 'hidden')
     return false;
@@ -113,6 +113,9 @@ function isTabbableDescendant(
   const ariaDisabled = el.getAttribute('aria-disabled');
   if (ariaDisabled === 'true') return false;
   const tabIndexAttr = el.getAttribute('tabindex');
-  if (tabIndexAttr !== null && Number(tabIndexAttr) < 0) return false;
-  return isNativelyFocusable(el) || tabIndexAttr !== null || el.isContentEditable;
+  if (tabIndexAttr !== null) {
+    const parsed = Number.parseInt(tabIndexAttr, 10);
+    if (!Number.isNaN(parsed)) return parsed >= 0;
+  }
+  return isNativelyFocusable(el) || el.isContentEditable;
 }
