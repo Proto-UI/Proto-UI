@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { SYS_CAP, type ModuleDeps } from '@proto.ui/module-base';
+import { describe, expect, it, vi } from 'vitest';
+import { CapsVault, SYS_CAP, type ModuleDeps } from '@proto.ui/module-base';
 import { createExposeEventDeclaration, type ExposePort } from '@proto.ui/module-expose';
 
 import { EVENT_EMIT_CAP, EXPOSE_EVENT_SINK_CAP } from '../src/caps';
@@ -116,5 +116,29 @@ describe('ExposeEventModuleImpl', () => {
     h.setPhase('callback');
 
     expect(() => h.impl.emit('ready')).not.toThrow();
+  });
+
+  it('does not throw CAP_UNAVAILABLE when used with a real CapsVault lacking SYS_CAP', () => {
+    const vault = new CapsVault();
+    const sink = vi.fn();
+    vault.attach([[EXPOSE_EVENT_SINK_CAP, sink]]);
+    const decl = createExposeEventDeclaration();
+    const deps: ModuleDeps = {
+      requirePort: () => ({
+        get: (k: string) => (k === 'ready' ? decl : undefined),
+        getAll: () => ({ ready: decl }),
+        has: (k: string) => k === 'ready',
+        keys: () => ['ready'],
+      }),
+      tryPort: () => undefined,
+      requireFacade: () => {
+        throw new Error('unused');
+      },
+      tryFacade: () => undefined,
+    } as any;
+    const impl = new ExposeEventModuleImpl(vault, deps, 'p-no-sys');
+    expect(() => impl.registerExposeEvent('ready')).not.toThrow();
+    expect(() => impl.emit('ready', 123)).not.toThrow();
+    expect(sink).toHaveBeenCalledWith('ready', 123, undefined);
   });
 });
