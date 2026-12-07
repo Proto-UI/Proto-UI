@@ -190,6 +190,15 @@ export function assertWireValue<T>(value: T, path = ''): T {
     seen.add(object);
 
     if (Array.isArray(object)) {
+      if (Object.getPrototypeOf(object) !== Array.prototype) {
+        throw new WireBoundaryError(
+          currentPath,
+          'only plain arrays cross the boundary; object identity is not transferable'
+        );
+      }
+      if (Object.getOwnPropertySymbols(object).length > 0) {
+        throw new WireBoundaryError(currentPath, 'symbol keys cannot cross the boundary');
+      }
       // Index-based iteration on purpose: forEach skips sparse holes, which
       // would let a hole reach a consumer that iterates with for...of and
       // dereferences undefined. JSON has no hole, so a hole is never a
@@ -200,6 +209,12 @@ export function assertWireValue<T>(value: T, path = ''): T {
           throw new WireBoundaryError(entryPath, 'sparse array holes cannot cross the boundary');
         }
         visit(object[index], entryPath);
+      }
+      if (Reflect.ownKeys(object).length !== object.length + 1) {
+        throw new WireBoundaryError(
+          currentPath,
+          'arrays with non-index properties cannot cross the boundary'
+        );
       }
     } else {
       if (!isPlainObject(object)) {
