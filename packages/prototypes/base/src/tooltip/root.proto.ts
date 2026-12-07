@@ -36,6 +36,8 @@ function sameContext(a: TooltipContextValue, b: TooltipContextValue): boolean {
     a.triggerHovered === b.triggerHovered &&
     a.triggerFocused === b.triggerFocused &&
     a.contentHovered === b.contentHovered &&
+    a.triggerInteractionOwner === b.triggerInteractionOwner &&
+    a.contentInteractionOwner === b.contentInteractionOwner &&
     a.interactionReason === b.interactionReason &&
     a.interactionVersion === b.interactionVersion &&
     a.requestedOpen === b.requestedOpen &&
@@ -66,6 +68,8 @@ function setupTooltipRoot(def: DefHandle<TooltipRootProps, TooltipRootExposes>):
     triggerHovered: false,
     triggerFocused: false,
     contentHovered: false,
+    triggerInteractionOwner: null,
+    contentInteractionOwner: null,
     interactionReason: null,
     interactionVersion: 0,
     requestedOpen: false,
@@ -89,6 +93,40 @@ function setupTooltipRoot(def: DefHandle<TooltipRootProps, TooltipRootExposes>):
   });
   const open = openState.getState?.('open');
   def.expose.event('openChange', { payload: 'json' });
+
+  let cleanupRun: RunHandle<TooltipRootProps> | null = null;
+  def.expose.method(
+    '__releaseInteraction' as any,
+    ((part: string, contributionId: number) => {
+      if (
+        !cleanupRun ||
+        disposed ||
+        (part !== 'trigger' && part !== 'content') ||
+        !Number.isSafeInteger(contributionId) ||
+        contributionId <= 0
+      )
+        return false;
+      const current = cleanupRun.context.read(TOOLTIP_CONTEXT);
+      const ownerKey = part === 'trigger' ? 'triggerInteractionOwner' : 'contentInteractionOwner';
+      if (current[ownerKey] !== contributionId) return false;
+      const wasActive =
+        part === 'trigger'
+          ? current.triggerHovered || current.triggerFocused
+          : current.contentHovered;
+      cleanupRun.context.update(TOOLTIP_CONTEXT, {
+        ...current,
+        ...(part === 'trigger'
+          ? { triggerHovered: false, triggerFocused: false }
+          : { contentHovered: false }),
+        [ownerKey]: null,
+        interactionReason: wasActive
+          ? (`${part}.pointerleave` as const)
+          : current.interactionReason,
+        interactionVersion: current.interactionVersion + (wasActive ? 1 : 0),
+      });
+      return true;
+    }) as any
+  );
 
   let snapshot = initialContext;
   let published = initialContext;
@@ -210,7 +248,10 @@ function setupTooltipRoot(def: DefHandle<TooltipRootProps, TooltipRootExposes>):
     }
   };
 
-  def.lifecycle.onCreated(syncProps);
+  def.lifecycle.onCreated((run) => {
+    cleanupRun = run;
+    syncProps(run);
+  });
   def.props.watch(['open', 'disabled', 'openDelay', 'closeDelay'], (run) => syncProps(run));
 
   open?.watch((run, event) => {
@@ -249,6 +290,7 @@ function setupTooltipRoot(def: DefHandle<TooltipRootProps, TooltipRootExposes>):
   };
 
   def.lifecycle.onMounted((run) => {
+    cleanupRun = run;
     mounted = true;
     const epoch = ++mountEpoch;
     syncContext(run);
@@ -258,6 +300,7 @@ function setupTooltipRoot(def: DefHandle<TooltipRootProps, TooltipRootExposes>):
   def.lifecycle.onUnmounted(releaseGroup);
   def.lifecycle.onBeforeDispose((run) => {
     disposed = true;
+    cleanupRun = null;
     releaseGroup(run);
   });
 }
