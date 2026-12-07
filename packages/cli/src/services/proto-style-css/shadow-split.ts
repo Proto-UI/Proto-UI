@@ -15,6 +15,13 @@ import { renderTokenRule } from './utilities.js';
 
 const SPLIT_COMPILED_RECEIPT = '--pui-split-compiled-receipt';
 const SPLIT_METRIC_SIDES = ['top', 'right', 'bottom', 'left'] as const;
+const SPLIT_LOGICAL_PADDING_AXES = new Set(['padding-inline', 'padding-block']);
+const SPLIT_LOGICAL_PADDING_EDGES = new Set([
+  'padding-inline-start',
+  'padding-inline-end',
+  'padding-block-start',
+  'padding-block-end',
+]);
 
 // Bind each generated split selector to its declaration recipe. This detects
 // stale or locally altered companions; it is not an authenticity signature.
@@ -190,9 +197,6 @@ export function splitHostDeclarations(declaration: string): string[] {
     /^--pui-(enter-scale|exit-scale|animation-duration)$/.test(property)
   )
     return [declaration];
-  const paddingSides: Record<string, readonly string[]> = {
-    padding: SPLIT_METRIC_SIDES,
-  };
   if (property.startsWith('padding')) {
     // Font-relative em resolves against the element's own font size. Split
     // rendering may route the Root's font-size token to the inner surface,
@@ -210,10 +214,11 @@ export function splitHostDeclarations(declaration: string): string[] {
       );
     }
     const sides =
-      paddingSides[property] ??
-      (property === 'padding-inline' || property === 'padding-block'
-        ? []
-        : [property.slice('padding-'.length)]);
+      property === 'padding'
+        ? SPLIT_METRIC_SIDES
+        : SPLIT_LOGICAL_PADDING_AXES.has(property) || SPLIT_LOGICAL_PADDING_EDGES.has(property)
+          ? []
+          : [property.slice('padding-'.length)];
     return [declaration, ...sides.map((side) => `--pui-split-padding-${side}: ${value};`)];
   }
   if (/^border(?:-(top|right|bottom|left))?-width$/.test(property)) {
@@ -250,11 +255,16 @@ function splitSurfaceCompensationDeclarations(declaration: string): string[] {
   const physical = (side: (typeof SPLIT_METRIC_SIDES)[number]) =>
     `margin-${side}: calc(0px - ${value} - var(--pui-split-border-${side}));`;
   if (property === 'padding') return SPLIT_METRIC_SIDES.map(physical);
-  if (property === 'padding-inline' || property === 'padding-block') {
+  if (SPLIT_LOGICAL_PADDING_AXES.has(property)) {
     const axis = property.slice('padding-'.length);
     return ['start', 'end'].map(
       (edge) => `margin-${axis}-${edge}: calc(0px - ${value} - var(--pui-split-border-uniform));`
     );
+  }
+  if (SPLIT_LOGICAL_PADDING_EDGES.has(property)) {
+    return [
+      `margin-${property.slice('padding-'.length)}: calc(0px - ${value} - var(--pui-split-border-uniform));`,
+    ];
   }
   const side = property.slice('padding-'.length);
   return SPLIT_METRIC_SIDES.includes(side as (typeof SPLIT_METRIC_SIDES)[number])

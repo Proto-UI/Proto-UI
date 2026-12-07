@@ -277,6 +277,27 @@ describe('private generated Shadow split sizing', () => {
     );
   });
 
+  it('compensates logical inline-start/end padding without emitting dead split padding variables', () => {
+    const css = renderProtoShadowSplitStyleArtifact(['ps-2', 'pe-8'], {
+      rootTokens: ['ps-2', 'pe-8'],
+      templateTokens: [],
+    }).cssText;
+    expect(css).not.toContain('--pui-split-padding-inline-start');
+    expect(css).not.toContain('--pui-split-padding-inline-end');
+    expect(css).toContain(
+      ':host([data-pui-split-root-style~="ps-2"]) {\n    padding-inline-start: 0.5rem;'
+    );
+    expect(css).toContain(
+      ':host([data-pui-split-root-style~="pe-8"]) {\n    padding-inline-end: 2rem;'
+    );
+    expect(css).toContain(
+      ':host([data-pui-split-root-style~="ps-2"]) > [data-pui-split-surface]:not(input, textarea) {\n    margin-inline-start: calc(0px - 0.5rem - var(--pui-split-border-uniform));'
+    );
+    expect(css).toContain(
+      ':host([data-pui-split-root-style~="pe-8"]) > [data-pui-split-surface]:not(input, textarea) {\n    margin-inline-end: calc(0px - 2rem - var(--pui-split-border-uniform));'
+    );
+  });
+
   it('uses the same host state/meta condition for sizing and painting', () => {
     const css = renderProtoShadowSplitStyleArtifact(['dark:data-[checked]:p-4']).cssText;
     const selector =
