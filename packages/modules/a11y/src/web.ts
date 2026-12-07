@@ -66,6 +66,7 @@ type WebProjectorRecord = {
   dependencyRefs: Set<A11ySemanticObjectRef>;
   projections: Map<string, RelationProjection>;
   relationClearRevision: number;
+  updateRevision: number;
   // Released before record.target changes, including an A -> null -> A transition.
   scalarAttributes: ScalarAttributes;
   detached: boolean;
@@ -800,6 +801,8 @@ export function createWebA11yProjectionRegistry(
       snapshot.viewEpoch < record.snapshot.viewEpoch
     )
       return;
+    const rev = ++record.updateRevision;
+    const current = () => !record.disposed && !record.detached && record.updateRevision === rev;
     const replayClearedRelation = record.relationClearRevision !== 0;
     if (replayClearedRelation) record.relationClearRevision++;
     const nextTarget = record.getTarget();
@@ -807,12 +810,6 @@ export function createWebA11yProjectionRegistry(
     const targetChanged = nextTarget !== record.target;
     const documentChanged = nextDocument !== record.targetDocument;
     const refChanged = snapshot.objectRef !== record.objectRef;
-    if (refChanged) {
-      releaseLogicalIdentity(record.objectRef);
-      const identity = logicalIdentities.get(snapshot.objectRef) ?? { projectors: 0 };
-      identity.projectors += 1;
-      logicalIdentities.set(snapshot.objectRef, identity);
-    }
     const previousSnapshot = record.snapshot;
     const previousRef = record.objectRef;
     const bindingReplaced = targetChanged || documentChanged || refChanged;
@@ -823,6 +820,7 @@ export function createWebA11yProjectionRegistry(
       !reactivating &&
       snapshot.viewEpoch !== undefined &&
       reconcileIdentityChange(record, pendingIdWrites);
+    if (!current()) return;
     const previousTargetId = record.lastTargetId;
     const structuredChanged =
       forceStructured ||
@@ -844,22 +842,29 @@ export function createWebA11yProjectionRegistry(
       nextScalars &&
       canRetainScalarAttributes(record, nextTarget, nextScalars);
     const releasedIdRefs = retainScalars ? undefined : releaseScalarAttributes(record);
+    if (!current()) return;
     if (bindingReplaced) {
       unobserve(record);
       clearProjections(record);
+      if (!current()) return;
       unindex(record);
       releaseOwnedId(record);
+      if (!current()) return;
       if (documentChanged || refChanged) releaseReservation(record);
     } else {
       for (const key of [...record.projections.keys()]) {
-        if (
-          !Array.isArray(snapshot.relations[key]) &&
-          (clearProjection(record, key) || record.detached)
-        )
+        if (!Array.isArray(snapshot.relations[key]) && (clearProjection(record, key) || !current()))
           return;
       }
     }
+    if (!current()) return;
 
+    if (refChanged) {
+      releaseLogicalIdentity(record.objectRef);
+      const identity = logicalIdentities.get(snapshot.objectRef) ?? { projectors: 0 };
+      identity.projectors += 1;
+      logicalIdentities.set(snapshot.objectRef, identity);
+    }
     record.target = nextTarget;
     record.targetDocument = nextDocument;
     record.snapshot = snapshot;
@@ -891,6 +896,7 @@ export function createWebA11yProjectionRegistry(
         );
         applyScalarAttributes(nextTarget, attributes);
         if (attributes.has('id')) rememberIdWrite(nextTarget);
+        if (!current()) return;
       }
       // Transfer a retained logical reservation before the Module retires the
       // previous view projector. Reciprocal peers may still be publishing their
@@ -901,10 +907,11 @@ export function createWebA11yProjectionRegistry(
         reservedIdsByRef.get(snapshot.objectRef)?.has(nextDocument!)
       ) {
         ensureTargetId(record);
+        if (!current()) return;
       }
       observe(record);
       for (const [key, attr] of ARIA_RELATION_ATTRS) {
-        if (!Object.prototype.hasOwnProperty.call(snapshot.relations, key)) continue;
+        if (!Object.hasOwn(snapshot.relations, key)) continue;
         const relation = snapshot.relations[key];
         if (Array.isArray(relation)) continue;
         const value = typeof relation === 'string' ? relation : '';
@@ -916,6 +923,7 @@ export function createWebA11yProjectionRegistry(
           readTokens(value),
           value
         );
+        if (!current()) return;
       }
     }
 
@@ -946,7 +954,10 @@ export function createWebA11yProjectionRegistry(
       previousSnapshot?.viewEpoch !== snapshot.viewEpoch;
     record.lastTargetId = currentTargetId;
     const reconcileRelations = structuredChanged || replayClearedRelation;
-    if (reconcileRelations) reconcileSource(record);
+    if (reconcileRelations) {
+      reconcileSource(record);
+      if (!current()) return;
+    }
     const currentIdRefs =
       record.scalarAttributes.has('id') && nextTarget
         ? scalarAttributeRefs.get(nextTarget)?.get('id')?.affectedIdRefs
@@ -981,6 +992,7 @@ export function createWebA11yProjectionRegistry(
         dependencyRefs: new Set(),
         projections: new Map(),
         relationClearRevision: 0,
+        updateRevision: 0,
         detached: false,
         disposed: false,
       };
@@ -991,6 +1003,7 @@ export function createWebA11yProjectionRegistry(
       let needsReplay = false;
       const detach = (removeOwned = false) => {
         if (record.disposed || record.detached) return;
+        record.updateRevision++;
         if (record.snapshot?.viewEpoch !== undefined) {
           reconcileIdentityChange(record, pendingIdWrites);
         }
@@ -1127,6 +1140,7 @@ export function createWebA11yProjectionRegistry(
       };
       projector.dispose = () => {
         if (record.disposed) return;
+        record.updateRevision++;
         const releasedIdRefs = record.detached ? releaseScalarAttributes(record, true) : undefined;
         if (!record.detached) detach(true);
         record.disposed = true;
