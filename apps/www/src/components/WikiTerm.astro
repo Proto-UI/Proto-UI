@@ -68,6 +68,15 @@ const instanceId = `wiki-term-${slug}-${Math.random().toString(36).slice(2, 10)}
       trigger.setAttribute('aria-expanded', next ? 'true' : 'false');
     };
 
+    const clearDismissed = () => {
+      delete root.dataset.dismissed;
+    };
+
+    const dismissCard = () => {
+      setPinned(false);
+      root.dataset.dismissed = 'true';
+    };
+
     trigger.addEventListener('click', (event) => {
       const href = root.dataset.termHref || trigger.getAttribute('href') || '';
       if (!href) return;
@@ -78,33 +87,66 @@ const instanceId = `wiki-term-${slug}-${Math.random().toString(36).slice(2, 10)}
       }
 
       if (root.dataset.pinned === 'true') {
+        clearDismissed();
         setPinned(false);
         window.location.assign(href);
         return;
       }
 
       event.preventDefault();
+      clearDismissed();
       setPinned(true);
     });
 
-    document.addEventListener('click', (event) => {
-      if (!root.contains(event.target)) setPinned(false);
-    });
+    const onDocumentClick = (event) => {
+      if (!root.isConnected) {
+        document.removeEventListener('click', onDocumentClick);
+        document.removeEventListener('keydown', onDocumentKeydown);
+        return;
+      }
+      if (!root.contains(event.target)) {
+        clearDismissed();
+        setPinned(false);
+      }
+    };
 
-    root.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape') setPinned(false);
+    const onDocumentKeydown = (event) => {
+      if (!root.isConnected) {
+        document.removeEventListener('click', onDocumentClick);
+        document.removeEventListener('keydown', onDocumentKeydown);
+        return;
+      }
+      if (event.key !== 'Escape') return;
+      const isHovered = typeof root.matches === 'function' && root.matches(':hover');
+      const isFocused = root.contains(document.activeElement);
+      if (root.dataset.pinned === 'true' || isHovered || isFocused) {
+        dismissCard();
+      }
+    };
+
+    document.addEventListener('click', onDocumentClick);
+    document.addEventListener('keydown', onDocumentKeydown);
+
+    root.addEventListener('pointerleave', clearDismissed);
+    root.addEventListener('focusout', (event) => {
+      if (!(event.relatedTarget instanceof Node) || !root.contains(event.relatedTarget)) {
+        clearDismissed();
+      }
     });
 
     if (copy instanceof HTMLButtonElement) {
+      const defaultCopyLabel = copy.textContent || '';
+      let copyResetTimer = 0;
       copy.addEventListener('click', async () => {
         const text = copy.dataset.copyText || '';
         if (!text) return;
         try {
           await navigator.clipboard.writeText(text);
-          const previous = copy.textContent;
-          copy.textContent = root.dataset.copySuccess || previous || '';
-          window.setTimeout(() => {
-            copy.textContent = previous;
+          if (copyResetTimer) window.clearTimeout(copyResetTimer);
+          copy.textContent = root.dataset.copySuccess || defaultCopyLabel;
+          copyResetTimer = window.setTimeout(() => {
+            copy.textContent = defaultCopyLabel;
+            copyResetTimer = 0;
           }, 1200);
         } catch {}
       });
@@ -164,8 +206,8 @@ const instanceId = `wiki-term-${slug}-${Math.random().toString(36).slice(2, 10)}
       0 2px 10px rgba(0, 0, 0, 0.28);
   }
 
-  .wiki-term:hover .wiki-term__card,
-  .wiki-term:focus-within .wiki-term__card,
+  .wiki-term:not([data-dismissed='true']):hover .wiki-term__card,
+  .wiki-term:not([data-dismissed='true']):focus-within .wiki-term__card,
   .wiki-term[data-pinned='true'] .wiki-term__card {
     opacity: 1;
     pointer-events: auto;
@@ -239,8 +281,8 @@ const instanceId = `wiki-term-${slug}-${Math.random().toString(36).slice(2, 10)}
       translate: 0 0.35rem;
     }
 
-    .wiki-term:hover .wiki-term__card,
-    .wiki-term:focus-within .wiki-term__card {
+    .wiki-term:not([data-dismissed='true']):hover .wiki-term__card,
+    .wiki-term:not([data-dismissed='true']):focus-within .wiki-term__card {
       translate: 0 0;
     }
 
