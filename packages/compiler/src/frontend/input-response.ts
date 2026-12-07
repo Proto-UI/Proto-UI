@@ -50,8 +50,10 @@ export function checkInputResponse(
           const pure =
             ts.isMethodSignature(target) &&
             ts.isInterfaceDeclaration(target.parent) &&
-            ['InputReadContext', 'ReadContext'].includes(target.parent.name.text) &&
-            target.name.getText() === 'get';
+            ((['InputReadContext', 'ReadContext'].includes(target.parent.name.text) &&
+              target.name.getText() === 'get') ||
+              (target.parent.name.text === 'TextOperations' &&
+                ['fold', 'contains'].includes(target.name.getText())));
           if (
             !pure &&
             !(

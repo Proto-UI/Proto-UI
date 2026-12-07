@@ -301,6 +301,7 @@ export function resolveSegment(
     const placed = place(sink(whole, facts.deferred, { left: 4 * size(whole) }), new Set(), [], {
       staging: staged.length > 0,
       readsHost,
+      observed,
       deferred: facts.deferred,
       freeze,
     });
@@ -485,7 +486,12 @@ function scan(list: readonly Statement[], seen: Seen, facts: SegmentFacts): Seen
         facts.taskEffects ||= effects.some(
           (effect) => effect.kind === 'start' || effect.kind === 'cancel'
         );
-        if (effects.length > 1 || item.kind !== 'emit' || (facts.readsHost && current.wrote))
+        if (
+          effects.length > 1 ||
+          item.kind !== 'emit' ||
+          (facts.readsHost && current.wrote) ||
+          current.wroteObserved
+        )
           facts.postCommit ??= item.source;
         index += effects.length - 1;
         current = { ...current, open: [...current.open, item] };
@@ -629,6 +635,7 @@ interface Placed {
 interface Placing {
   readonly staging: boolean;
   readonly readsHost: boolean;
+  readonly observed: ReadonlySet<string>;
   readonly deferred: ReadonlySet<Statement>;
   readonly freeze: (effect: PostCommitEffect) => {
     lets: SegmentStatement[];
@@ -706,8 +713,14 @@ function place(
           const rest = place(list.slice(index + effects.length), dirty, pending, how);
           return { ...rest, list: [...out, ...rest.list] };
         }
+        const wroteObserved = [...dirty].some((field) => how.observed.has(field));
         if (pending.length) deliver(item.source, [...pending, ...effects]);
-        else if (effects.length === 1 && item.kind === 'emit' && !(how.readsHost && dirty.size)) {
+        else if (
+          effects.length === 1 &&
+          item.kind === 'emit' &&
+          !(how.readsHost && dirty.size) &&
+          !wroteObserved
+        ) {
           commit(item.source);
           out.push(item);
         } else deliver(item.source, effects);

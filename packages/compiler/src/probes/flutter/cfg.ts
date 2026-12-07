@@ -416,12 +416,12 @@ function emitSynchronousStep(
         const resumeMethod = stepMethods.get(end.resume.block)!;
         const outcomeValue = unitOutcome ? 'null' : outcomeName;
         const resumeCallArgs = [...origParamNames, outcomeValue, ...resArgs].join(', ');
-        const futureCall = unitOutcome
-          ? `{ ${ext.prefix}.${ext.callName}(${extArgs.join(', ')}); return null; }`
-          : `${ext.prefix}.${ext.callName}(${extArgs.join(', ')})`;
+        const futureExpr = unitOutcome
+          ? `() => Future<void>.sync(() => ${ext.prefix}.${ext.callName}(${extArgs.join(', ')})).then<Null>((_) => null)`
+          : `() => Future<${extRetDart}>.sync(() => ${ext.prefix}.${ext.callName}(${extArgs.join(', ')}))`;
         lines.push(
           `return TaskStepWait<${taskRetDart}, ${extRetDart}>(`,
-          `() => Future<${extRetDart}>.sync(() => ${futureCall}),`,
+          `${futureExpr},`,
           `(${outcomeName}) => ${resumeMethod}(${resumeCallArgs}),`,
           ');'
         );

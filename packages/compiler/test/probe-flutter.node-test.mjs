@@ -365,8 +365,11 @@ test('the Flutter probe lowers composite data, ChildView composition, nominal Co
   voidResume.end = { kind: 'return', source: voidResume.end.source };
   const printedVoidExtern = emitFlutter(voidExtern, { bindings: testBindings });
   assert.match(printedVoidExtern, /TaskStepWait<void, Null>/);
-  assert.match(printedVoidExtern, /Future<Null>\.sync/);
-  assert.match(printedVoidExtern, /return null;/);
+  assert.match(
+    printedVoidExtern,
+    /Future<void>\.sync\(\(\) => \$ext0\.\w+\(.*\)\)\.then<Null>\(\(_\) => null\)/
+  );
+  assert.doesNotMatch(printedVoidExtern, /=>\s*\{/);
 
   const printedTabs = emitFlutter(asyncTabsOwner(), { bindings: testBindings });
   assert.match(
