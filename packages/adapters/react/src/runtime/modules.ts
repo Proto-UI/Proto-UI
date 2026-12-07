@@ -24,7 +24,9 @@ import {
 import type { FocusEntryConfig, TextControlPatch } from '@proto.ui/core';
 import {
   isWebFocusTargetActive,
+  isWebNativelyFocusable as isNativelyFocusable,
   orderFocusTargetsByDocument,
+  projectWebFocusable as projectFocusable,
   resolveWebFocusEntryTarget,
 } from '@proto.ui/adapter-base';
 import {
@@ -718,48 +720,4 @@ function bindReactTextControlDefaultValue(target: WebTextControl): () => void {
     if (previous) Object.defineProperty(target, 'defaultValue', previous);
     else Reflect.deleteProperty(target, 'defaultValue');
   };
-}
-
-function isNativelyFocusable(el: HTMLElement): boolean {
-  const tag = el.tagName.toLowerCase();
-  if (tag === 'button' || tag === 'select' || tag === 'textarea' || tag === 'iframe') {
-    return true;
-  }
-  if (tag === 'input') return (el as HTMLInputElement).type !== 'hidden';
-  if (tag === 'a') return el.hasAttribute('href');
-  if (tag === 'area') {
-    const map = el.closest('map');
-    if (!el.hasAttribute('href') || !map?.name || !el.isConnected) return false;
-    return Array.from(el.ownerDocument.querySelectorAll('img[usemap]')).some(
-      (image) =>
-        image.getAttribute('usemap') === `#${map.name}` &&
-        !image.closest('[hidden],[inert],[aria-hidden="true"]')
-    );
-  }
-  if (tag === 'audio' || tag === 'video') return el.hasAttribute('controls');
-  if (tag === 'summary') {
-    const parent = el.parentElement;
-    return (
-      parent?.tagName.toLowerCase() === 'details' &&
-      Array.from(parent.children).find((child) => child.tagName.toLowerCase() === 'summary') === el
-    );
-  }
-  return false;
-}
-
-function projectFocusable(
-  target: HTMLElement,
-  enabled: boolean,
-  options?: { programmatic?: boolean }
-): void {
-  const tabIndex = enabled
-    ? '0'
-    : options?.programmatic || isNativelyFocusable(target)
-      ? '-1'
-      : null;
-  // Repeated policy projection must not emit another DOM mutation or author
-  // reaction. Read the current value so a later host write is still repaired.
-  if (target.getAttribute('tabindex') === tabIndex) return;
-  if (tabIndex === null) target.removeAttribute('tabindex');
-  else target.setAttribute('tabindex', tabIndex);
 }

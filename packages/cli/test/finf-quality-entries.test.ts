@@ -1,5 +1,5 @@
-import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { prototypeModules } from '../../../apps/www/src/components/PrototypePreviewer/prototype-modules';
 import { FINF_WORKSPACE_COMPONENT_ENTRIES } from '../src/registry/finf-components';
 import { COMPONENT_REGISTRY } from '../src/registry/components';
 import * as baseCalendar from '../../prototypes/base/src/calendar';
@@ -20,10 +20,6 @@ const families: [string, Record<string, unknown>, Record<string, unknown>][] = [
   ['duostrap', bootstrapCalendar, bootstrapDropdown],
   ['liquid-glass', liquidCalendar, liquidDropdown],
 ];
-const loaders = fs.readFileSync(
-  'apps/www/src/components/PrototypePreviewer/finf-prototype-modules.ts',
-  'utf8'
-);
 
 describe('quality-source entries preserve actual atom identities and admission boundaries', () => {
   it.each(families)(
@@ -61,7 +57,8 @@ describe('quality-source entries preserve actual atom identities and admission b
             throw new Error(`Missing actual prototype ${family}/${name}`);
           }
           expect(`proto-ui-${prototype.name}`).toBe(atom?.elementName);
-          expect(loaders).toContain(`'${prototype.name}': async () =>`);
+          expect(Object.hasOwn(prototypeModules, String(prototype.name))).toBe(true);
+          expect(typeof prototypeModules[String(prototype.name)]).toBe('function');
         }
       }
       expect(COMPONENT_REGISTRY[dropdownId]).toBeUndefined();

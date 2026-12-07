@@ -55,6 +55,7 @@ import {
   PUI_VIEW_DETACHED_ATTR,
   PUI_VIEW_PENDING_ATTR,
   PUI_VIEW_REVEALING_ATTR,
+  resolveOverlayLayerScheduler,
   type ProtoAdapterExposes,
   type ProtoAdapterProps,
   scheduleAfterWebLayout,
@@ -251,20 +252,11 @@ export function createVueAdapter(runtime: VueRuntime) {
         'wbr',
       ].includes(rootTag);
 
-    const hasCustomOverlayLayerConfig =
-      !!opt.overlayLayer &&
-      (typeof opt.overlayLayer.baseZIndex !== 'undefined' ||
-        typeof opt.overlayLayer.step !== 'undefined' ||
-        typeof opt.overlayLayer.roleOffsets !== 'undefined');
-    const overlayLayerScheduler =
-      opt.overlayLayer?.scheduler ??
-      (hasCustomOverlayLayerConfig
-        ? createZIndexOverlayLayerScheduler({
-            baseZIndex: opt.overlayLayer?.baseZIndex,
-            step: opt.overlayLayer?.step,
-            roleOffsets: opt.overlayLayer?.roleOffsets,
-          })
-        : sharedOverlayLayerScheduler);
+    const overlayLayerScheduler = resolveOverlayLayerScheduler(
+      opt.overlayLayer,
+      createZIndexOverlayLayerScheduler,
+      sharedOverlayLayerScheduler
+    );
 
     const Component = runtime.defineComponent({
       name: `Proto(${proto.name})`,

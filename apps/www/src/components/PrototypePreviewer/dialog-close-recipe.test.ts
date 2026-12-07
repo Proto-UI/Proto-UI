@@ -6,7 +6,7 @@ import {
   duostrapButtonPressedFill,
   duostrapButtonPressed,
 } from '../../../../../packages/prototypes/duostrap/src/button/paint';
-import { createFamilyDialogDemo } from '../../content/docs/overlay-control-recipes-r94.shared';
+import { createFamilyDialogDemo } from '../../../test/helpers/overlay-control-recipes';
 import { renderDemo } from './demo-renderer';
 import { loadPrototypes } from './prototype-modules';
 import {

@@ -12,8 +12,6 @@ internal/coverage-matrices/prototype-coverage-matrix.json
 internal/coverage-matrices/prototype-coverage-matrix.md
 internal/website/self-hosting-coverage-matrix.md
 internal/agent-harness/dogfood-coverage-matrix.md
-# Compact generated compiler inventory; avoids 238k-line pretty-print bloat.
-internal/compiler/website-demo-migrations.json
 # Exact audited shader bytes and legal text are emitted by the checked generator.
 packages/adapters/base/src/material/liquidgl-kernel.generated.ts
 # Pinned upstream schema/license bytes.
