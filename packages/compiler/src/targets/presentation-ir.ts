@@ -81,8 +81,25 @@ export const presentationOps = {
     required: ['present'],
     facts: { phase: 'text' },
   },
+  material: {
+    modes: [],
+    inputs: {},
+    required: [],
+    facts: {},
+  },
 } as const;
 export type PresentationKind = keyof typeof presentationOps;
+export type MaterialSourceIR =
+  | { readonly kind: 'owned-scene'; readonly slot: string }
+  | { readonly kind: 'in-app-backdrop' }
+  | { readonly kind: 'behind-window' };
+export interface MaterialSlotIR {
+  readonly version: 2;
+  readonly shape: { readonly kind: 'rounded-rect'; readonly geometry: 'style' };
+  readonly source: MaterialSourceIR;
+  readonly fallback: { readonly fill: 'style'; readonly foreground: 'style' };
+  readonly paintReservation?: 'required';
+}
 export const presentationPolicies: Partial<
   Record<PresentationKind, Readonly<Record<string, readonly string[]>>>
 > = {
@@ -102,6 +119,7 @@ export interface PresentationBinding {
     readonly anchor?: string;
     readonly trigger?: string;
   };
+  readonly material?: MaterialSlotIR;
   readonly kind: PresentationKind;
   readonly mode?: string;
   readonly inputs: readonly ChildProp[];

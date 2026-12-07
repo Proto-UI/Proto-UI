@@ -60,6 +60,8 @@
     "./support/axis-gesture": "./src/support/axis-gesture.ts",
     "./support/viewport": "./src/support/viewport.ts",
     "./support/structural-presence": "./src/support/structural-presence.ts",
+    "./support/preferences": "./src/support/preferences.ts",
+    "./support/material": "./src/support/material.ts",
     "./support/native-controls": "./src/support/native-controls.ts",
     "./support/traits": "./src/support/traits.ts",
     "./support/control-label": "./src/support/control-label.ts",

@@ -64,11 +64,32 @@ export interface StateHandle<Value> extends TypedHandle<'state', Value> {
   readonly [inputType]: Invariant<Value>;
 }
 
+export type PreferenceKey =
+  | 'preference.reducedMotion'
+  | 'preference.reducedTransparency'
+  | 'preference.contrast'
+  | 'preference.forcedColors';
+
+export interface PreferenceValues {
+  readonly 'preference.reducedMotion': 'no-preference' | 'reduce' | 'unknown';
+  readonly 'preference.reducedTransparency': 'no-preference' | 'reduce' | 'unknown';
+  readonly 'preference.contrast': 'no-preference' | 'less' | 'more' | 'custom' | 'unknown';
+  readonly 'preference.forcedColors': 'none' | 'active' | 'unknown';
+}
+
+export interface PreferenceHandle<Key extends PreferenceKey = PreferenceKey> extends TypedHandle<
+  'preference-fact',
+  PreferenceValues[Key]
+> {}
+
 export type ReadHandle<Value> = TypedHandle<
-  'prop' | 'derived' | 'context' | 'state' | 'focus-fact',
+  'prop' | 'derived' | 'context' | 'state' | 'focus-fact' | 'preference-fact',
   Value
 >;
-type WatchedHandle = TypedHandle<'prop' | 'state' | 'derived' | 'focus-fact', unknown>;
+type WatchedHandle = TypedHandle<
+  'prop' | 'state' | 'derived' | 'focus-fact' | 'preference-fact',
+  unknown
+>;
 
 export interface ContextKey<Value> extends TypedHandle<'context-key', Invariant<Value>> {}
 export declare function createContextKey<Value>(debugName: string): ContextKey<Value>;
@@ -342,6 +363,37 @@ export interface WindowSample extends ViewStamp {
 export interface PresenceSample extends ViewStamp {
   readonly phase: 'absent' | 'mounting' | 'present' | 'unmounting';
 }
+export type MaterialIntent = 'liquid-glass' | 'adaptive-blur';
+export type MaterialBackend = 'self-optical' | 'system-native' | 'browser-compositor';
+export type MaterialDecision = 'removed' | 'unavailable' | 'opaque-fallback' | 'eligible';
+export type MaterialMotion = 'static' | 'press';
+export type MaterialSourceRequest =
+  | { readonly kind: 'owned-scene'; readonly slot: string }
+  | { readonly kind: 'in-app-backdrop' }
+  | { readonly kind: 'behind-window' };
+export type MaterialCandidate =
+  | {
+      readonly intent: 'liquid-glass';
+      readonly variant?: 'regular' | 'clear';
+      readonly tint?: 'style-fill';
+      readonly deformation?: {
+        readonly kind: 'press';
+        readonly phase: 'rest' | 'pressed';
+        readonly contact?: 'pointer';
+      };
+    }
+  | {
+      readonly intent: 'adaptive-blur';
+      readonly tone?: 'system' | 'light' | 'dark';
+    };
+export interface MaterialSample extends ViewStamp {
+  readonly decision: MaterialDecision;
+  readonly requestedIntent: Option<MaterialIntent>;
+  readonly selectedBackend: Option<MaterialBackend>;
+  readonly selectedProfile: Option<string>;
+  readonly effectiveMotion: Option<MaterialMotion>;
+  readonly diagnostics: readonly string[];
+}
 export type OverlayPlacement = 'top' | 'right' | 'bottom' | 'left';
 export type OverlayAlign = 'start' | 'center' | 'end';
 export type DismissReason = 'escape' | 'outside.press' | 'focus.outside';
@@ -420,6 +472,11 @@ export interface ViewDefinition {
     readonly mode?: 'immediate' | 'transition';
     readonly duration?: NativeInput<number>;
     readonly onSample?: ActionHandle<[PresenceSample], void>;
+  }): void;
+  material(options: {
+    readonly source: MaterialSourceRequest;
+    readonly paintReservation?: 'required';
+    readonly onSample?: ActionHandle<[MaterialSample], void>;
   }): void;
 }
 
@@ -521,7 +578,9 @@ type FactsOf<E extends Input> = E extends PointerInput ? PointerFacts : KeyFacts
 type FactArgs<E extends Input> = E extends PressInput ? [] : [facts: FactsOf<E>];
 
 export interface InputReadContext {
-  get<Value>(handle: StateHandle<Value> | TypedHandle<'focus-fact', Value>): ReadValue<Value>;
+  get<Value>(
+    handle: StateHandle<Value> | TypedHandle<'focus-fact' | 'preference-fact', Value>
+  ): ReadValue<Value>;
 }
 
 /** The host evaluates this predicate before returning from the current input callback. */
@@ -559,6 +618,10 @@ export interface ContextDefinition {
   consume<Value>(key: ContextKey<Value>): ConsumedContext<Value>;
 }
 
+export interface MetaDefinition {
+  preference<Key extends PreferenceKey>(key: Key): PreferenceHandle<Key>;
+}
+
 export interface Definition {
   readonly view: ViewDefinition;
   readonly native: NativeDefinition;
@@ -569,7 +632,12 @@ export interface Definition {
   readonly event: EventDefinition;
   readonly lifecycle: LifecycleDefinition;
   readonly context: ContextDefinition;
-  rule(rule: { readonly when: (read: ReadContext) => boolean; readonly style: StyleTokens }): void;
+  readonly meta: MetaDefinition;
+  rule(
+    rule:
+      | { readonly when: (read: ReadContext) => boolean; readonly style: StyleTokens }
+      | { readonly when: (read: ReadContext) => boolean; readonly material: MaterialCandidate }
+  ): void;
   observe(
     watched: WatchedHandle | readonly [WatchedHandle, ...WatchedHandle[]],
     action: ActionHandle<[], void>

@@ -627,6 +627,33 @@ function component(plan: VuePlan): ts.Statement[] {
       )
     );
   }
+  if (ir.traits?.preferences) {
+    const pref = member(id('$props'), 'preferenceSource');
+    setup.push(
+      f.createExpressionStatement(
+        call(
+          program.use('watch'),
+          arrow([], pref),
+          arrow([], call(member(localTrait('preferences'), 'update'), pref)),
+          object([property('immediate', f.createTrue())])
+        )
+      )
+    );
+  }
+  if (binding(program, 'material')) {
+    const pref = member(id('$props'), 'preferenceSource');
+    const provider = member(id('$props'), 'materialProvider');
+    setup.push(
+      f.createExpressionStatement(
+        call(
+          program.use('watch'),
+          arrow([], f.createArrayLiteralExpression([pref, provider])),
+          arrow([], call(member(localTrait('material'), 'update'), pref, provider)),
+          object([property('immediate', f.createTrue())])
+        )
+      )
+    );
+  }
   if (program.viewBindings.some((binding) => binding.role === 'activate')) {
     const active = id('$viewActive');
     setup.push(
@@ -780,7 +807,7 @@ function component(plan: VuePlan): ts.Statement[] {
     // Suspense can discard post-render hooks when it replaces a pending branch.
     const release = call(member(id('$owner'), 'release'));
     const end =
-      ir.unmounted?.length || ir.traits?.focus || ir.presentation
+      ir.unmounted?.length || ir.traits?.focus || ir.traits?.preferences || ir.presentation
         ? [f.createExpressionStatement(call(id('$endView'), f.createNull()))]
         : [];
     if (program.taskKeys.size) {
@@ -962,7 +989,7 @@ function component(plan: VuePlan): ts.Statement[] {
   if (needsInputView(ir)) {
     const root = id('$inputRoot');
     const local =
-      ir.unmounted?.length || ir.traits?.focus || ir.presentation
+      ir.unmounted?.length || ir.traits?.focus || ir.traits?.preferences || ir.presentation
         ? '$endView'
         : names.take('bindInputs');
     setup.push(

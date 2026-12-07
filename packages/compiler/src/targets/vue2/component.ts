@@ -938,6 +938,35 @@ function component(plan: OptionsPlan): ts.Statement[] {
       )
     );
   }
+  if (ir.traits?.preferences) {
+    const pref = member(self(), 'preferenceSource');
+    const update = call(member(access('preferences'), 'update'), pref);
+    created.push(
+      statement(
+        call(
+          member(self(), '$watch'),
+          arrow([], pref),
+          arrow([], update),
+          object([property('immediate', f.createTrue())])
+        )
+      )
+    );
+  }
+  if (binding(program, 'material')) {
+    const pref = member(self(), 'preferenceSource');
+    const provider = member(self(), 'materialProvider');
+    const update = call(member(access('material'), 'update'), pref, provider);
+    created.push(
+      statement(
+        call(
+          member(self(), '$watch'),
+          arrow([], f.createArrayLiteralExpression([pref, provider])),
+          arrow([], update),
+          object([property('immediate', f.createTrue())])
+        )
+      )
+    );
+  }
   for (const c of children)
     created.unshift(statement(call(member(access(c.slot), 'bind'), member(self(), c.injected))));
   if (created.length) options.push(method('created', [], undefined, created));

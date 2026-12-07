@@ -19,6 +19,8 @@ export function hasInputs(program: TsProgram): boolean {
     !!program.ir.anatomy ||
     !!program.ir.traits?.trigger ||
     !!program.ir.traits?.controlLabel ||
+    !!program.ir.traits?.preferences ||
+    !!program.ir.presentation?.some((op) => op.kind === 'material') ||
     program.ir.props.length + program.ir.signals.length + program.ir.projections.length > 0
   );
 }

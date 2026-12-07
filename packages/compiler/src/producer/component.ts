@@ -1,6 +1,8 @@
 import {
   presentationOps,
   presentationPolicies,
+  type MaterialSlotIR,
+  type MaterialSourceIR,
   type PresentationBinding,
   type PresentationKind,
 } from '../targets/presentation-ir.ts';
@@ -13,7 +15,12 @@ import {
   inputFields,
   type Binding,
   type Behavior,
+  type MaterialCandidateIR,
+  type MaterialRule,
   type PortableTraits,
+  type PreferenceBinding,
+  type PreferenceKey,
+  type SourceSpan,
   type StyleRule,
   type ComponentBody,
   type ChangeObserver,
@@ -67,6 +74,7 @@ const definitionParts = {
   event: 'EventDefinition',
   context: 'ContextDefinition',
   lifecycle: 'LifecycleDefinition',
+  meta: 'MetaDefinition',
 } as const;
 
 type DefinitionOwner =
@@ -117,6 +125,181 @@ function setupScope(allocation: Allocation) {
   };
 }
 
+const PREFERENCE_KEYS: readonly PreferenceKey[] = [
+  'preference.reducedMotion',
+  'preference.reducedTransparency',
+  'preference.contrast',
+  'preference.forcedColors',
+];
+
+function constantMembers(
+  source: SourceContext,
+  expression: ts.Expression,
+  role: string,
+  allowed: readonly string[]
+): Map<string, Member> {
+  const resolved = source.modules.dataLiteral(source.captured?.(expression) ?? expression);
+  return objectMembers(source, resolved ?? expression, role, allowed);
+}
+
+function parseMaterialSource(source: SourceContext, expression: ts.Expression): MaterialSourceIR {
+  const members = constantMembers(source, expression, 'material-source', ['kind', 'slot']);
+  const kindNode = members.get('kind');
+  const kind = kindNode && sourceLiteral(source, memberValue(source, kindNode, 'material-source'));
+  if (kind?.kind !== 'text')
+    return source.invalid(
+      expression,
+      'PUI_MATERIAL_SLOT',
+      'Material source requires a valid kind.'
+    );
+  if (kind.value === 'in-app-backdrop' || kind.value === 'behind-window') {
+    if (members.has('slot'))
+      return source.invalid(
+        expression,
+        'PUI_MATERIAL_SLOT',
+        `A ${kind.value} source takes no slot.`
+      );
+    return { kind: kind.value };
+  }
+  if (kind.value === 'owned-scene') {
+    const slotNode = members.get('slot');
+    const slot = slotNode && sourceLiteral(source, memberValue(source, slotNode, 'material-slot'));
+    if (slot?.kind !== 'text' || !slot.value.trim())
+      return source.invalid(
+        slotNode ?? expression,
+        'PUI_MATERIAL_SLOT',
+        'An owned-scene material source requires a non-empty slot.'
+      );
+    return { kind: 'owned-scene', slot: slot.value };
+  }
+  return source.invalid(
+    kindNode ?? expression,
+    'PUI_MATERIAL_SLOT',
+    'Unknown material source kind.'
+  );
+}
+
+function parseMaterialCandidate(
+  source: SourceContext,
+  expression: ts.Expression
+): MaterialCandidateIR {
+  const members = constantMembers(source, expression, 'rule-material', [
+    'intent',
+    'variant',
+    'tint',
+    'deformation',
+    'tone',
+  ]);
+  const intentNode = members.get('intent');
+  const intent =
+    intentNode && sourceLiteral(source, memberValue(source, intentNode, 'material-intent'));
+  if (intent?.kind !== 'text')
+    return source.invalid(
+      expression,
+      'PUI_MATERIAL_CANDIDATE',
+      'Material candidate requires a constant intent.'
+    );
+  if (intent.value === 'liquid-glass') {
+    if (members.has('tone'))
+      return source.invalid(
+        members.get('tone')!,
+        'PUI_MATERIAL_CANDIDATE',
+        'A liquid-glass candidate does not accept tone.'
+      );
+    let variant: 'regular' | 'clear' | undefined;
+    const variantNode = members.get('variant');
+    if (variantNode) {
+      const lit = sourceLiteral(source, memberValue(source, variantNode, 'material-variant'));
+      if (lit?.kind !== 'text' || (lit.value !== 'regular' && lit.value !== 'clear'))
+        return source.invalid(
+          variantNode,
+          'PUI_MATERIAL_CANDIDATE',
+          'Unknown liquid-glass variant.'
+        );
+      variant = lit.value;
+    }
+    let tint: 'style-fill' | undefined;
+    const tintNode = members.get('tint');
+    if (tintNode) {
+      const lit = sourceLiteral(source, memberValue(source, tintNode, 'material-tint'));
+      if (lit?.kind !== 'text' || lit.value !== 'style-fill')
+        return source.invalid(
+          tintNode,
+          'PUI_MATERIAL_CANDIDATE',
+          'Liquid-glass tint must be style-fill.'
+        );
+      tint = 'style-fill';
+    }
+    let deformation: Extract<MaterialCandidateIR, { intent: 'liquid-glass' }>['deformation'];
+    const defNode = members.get('deformation');
+    if (defNode) {
+      const defMembers = constantMembers(
+        source,
+        memberValue(source, defNode, 'material-deformation'),
+        'material-deformation',
+        ['kind', 'phase', 'contact']
+      );
+      const kindNode = defMembers.get('kind');
+      const kind =
+        kindNode && sourceLiteral(source, memberValue(source, kindNode, 'deformation-kind'));
+      const phaseNode = defMembers.get('phase');
+      const phase =
+        phaseNode && sourceLiteral(source, memberValue(source, phaseNode, 'deformation-phase'));
+      const contactNode = defMembers.get('contact');
+      const contact =
+        contactNode &&
+        sourceLiteral(source, memberValue(source, contactNode, 'deformation-contact'));
+      if (
+        kind?.kind !== 'text' ||
+        kind.value !== 'press' ||
+        phase?.kind !== 'text' ||
+        (phase.value !== 'rest' && phase.value !== 'pressed') ||
+        (contactNode && (contact?.kind !== 'text' || contact.value !== 'pointer'))
+      )
+        return source.invalid(
+          defNode,
+          'PUI_MATERIAL_CANDIDATE',
+          'Invalid liquid-glass press deformation.'
+        );
+      deformation = {
+        kind: 'press',
+        phase: phase.value,
+        ...(contactNode ? { contact: 'pointer' as const } : {}),
+      };
+    }
+    return {
+      intent: 'liquid-glass',
+      ...(variant ? { variant } : {}),
+      ...(tint ? { tint } : {}),
+      ...(deformation ? { deformation } : {}),
+    };
+  }
+  if (intent.value === 'adaptive-blur') {
+    for (const key of ['variant', 'tint', 'deformation']) {
+      if (members.has(key))
+        return source.invalid(
+          members.get(key)!,
+          'PUI_MATERIAL_CANDIDATE',
+          `An adaptive-blur candidate does not accept ${key}.`
+        );
+    }
+    let tone: 'system' | 'light' | 'dark' | undefined;
+    const toneNode = members.get('tone');
+    if (toneNode) {
+      const lit = sourceLiteral(source, memberValue(source, toneNode, 'material-tone'));
+      if (lit?.kind !== 'text' || !['system', 'light', 'dark'].includes(lit.value))
+        return source.invalid(toneNode, 'PUI_MATERIAL_CANDIDATE', 'Unknown adaptive-blur tone.');
+      tone = lit.value as 'system' | 'light' | 'dark';
+    }
+    return { intent: 'adaptive-blur', ...(tone ? { tone } : {}) };
+  }
+  return source.invalid(
+    intentNode ?? expression,
+    'PUI_MATERIAL_CANDIDATE',
+    'Unknown material candidate intent.'
+  );
+}
+
 class ComponentProducer {
   private readonly source: SourceContext;
   private readonly links: SourceLinks;
@@ -127,6 +310,13 @@ class ComponentProducer {
   private readonly presentation: PresentationBinding[] = [];
   private nativeControl?: NativeControl;
   private readonly rules: StyleRule[] = [];
+  private readonly materialRules: MaterialRule[] = [];
+  private firstMaterialRuleCall?: ts.CallExpression;
+  private readonly preferences = new Map<
+    PreferenceKey,
+    { binding: Binding; source: SourceSpan; call: ts.CallExpression }
+  >();
+  private preferenceInit?: Binding;
   private readonly hookResults = new Map<Allocation, FrameResult>();
   private readonly hookNames = new Map<string, ts.Node>();
   private focusHandles?: SetupReference;
@@ -332,6 +522,56 @@ class ComponentProducer {
       view = { ...view, activate: press!.fn };
       this.connections.splice(this.connections.indexOf(press!), 1);
     }
+    if (this.materialRules.length && !this.presentation.some((op) => op.kind === 'material'))
+      return source.invalid(
+        this.firstMaterialRuleCall!,
+        'PUI_MATERIAL_SLOT',
+        'Material rules require a def.view.material() declaration.'
+      );
+    if (this.preferences.size) {
+      const entries = [...this.preferences.entries()];
+      const first = entries[0]![1];
+      const publish = source.binding(
+        first.call,
+        'preference-publication',
+        'publishPreferences',
+        'unit'
+      );
+      const params = entries.map(([, entry]) =>
+        source.binding(
+          entry.call,
+          `next_${entry.binding.name}`,
+          `next_${entry.binding.name}`,
+          'text'
+        )
+      );
+      this.hostBehaviors.push({
+        binding: publish,
+        phase: 'action',
+        params,
+        dependencies: [],
+        entry: 'entry',
+        blocks: [
+          {
+            id: 'entry',
+            params: [],
+            instructions: entries.map(([, entry], i) => ({
+              kind: 'write',
+              target: entry.binding.id,
+              value: { kind: 'local', id: params[i]!.id },
+              source: entry.source,
+            })),
+            end: { kind: 'return', source: first.source },
+          },
+        ],
+      });
+      const items: PreferenceBinding[] = entries.map(([key, entry]) => ({
+        key,
+        binding: entry.binding.id,
+        source: entry.source,
+      }));
+      this.traits.preferences = { source: first.source, items, publish: publish.id };
+    }
     const lowered = [...this.behaviors.finish(), ...this.hostBehaviors];
     const behaviors = this.ignoredParameters.size
       ? lowered.map((behavior) => {
@@ -353,6 +593,7 @@ class ComponentProducer {
       source: source.span(call),
       ...(Object.keys(this.traits).length && { traits: this.traits }),
       ...(this.rules.length && { rules: this.rules }),
+      ...(this.materialRules.length && { materialRules: this.materialRules }),
       props: this.props,
       fields: this.fields,
       signals: this.signals,
@@ -858,6 +1099,9 @@ class ComponentProducer {
           return null;
         }
         break;
+      case 'MetaDefinition':
+        if (member.key === 'preference') return this.preference(call);
+        break;
     }
     return source.missing(
       call,
@@ -909,6 +1153,7 @@ class ComponentProducer {
     const schema = presentationOps[kind];
     if (this.presentation.some((op) => op.kind === kind))
       return source.invalid(call, 'PUI_VIEW_OWNER', `Declare one ${kind} binding per owner.`);
+    if (kind === 'material') return this.materialViewDeclaration(call);
     const members = objectMembers(source, call.arguments[0]!, 'view-declaration', [
       ...Object.keys(schema.inputs),
       ...(kind === 'boundary'
@@ -980,6 +1225,64 @@ class ComponentProducer {
       inputs,
       source: source.span(call),
       ...(mode && { mode }),
+      ...(callback && { callback }),
+    });
+    return null;
+  }
+
+  private materialViewDeclaration(call: ts.CallExpression): null {
+    const source = this.source;
+    const members = constantMembers(source, call.arguments[0]!, 'view-declaration', [
+      'source',
+      'paintReservation',
+      'onSample',
+    ]);
+    const sourceMember = members.get('source');
+    if (!sourceMember)
+      return source.invalid(call, 'PUI_MATERIAL_SLOT', 'Material declaration requires a source.');
+    const materialSource = parseMaterialSource(
+      source,
+      memberValue(source, sourceMember, 'material-source')
+    );
+    let paintReservation: MaterialSlotIR['paintReservation'];
+    const reservationMember = members.get('paintReservation');
+    if (reservationMember) {
+      const lit = sourceLiteral(
+        source,
+        memberValue(source, reservationMember, 'material-reservation')
+      );
+      if (lit?.kind !== 'text' || lit.value !== 'required')
+        return source.invalid(
+          reservationMember,
+          'PUI_MATERIAL_SLOT',
+          'Material paintReservation must be required.'
+        );
+      paintReservation = 'required';
+    }
+    let callback: string | undefined;
+    const sampleMember = members.get('onSample');
+    if (sampleMember) {
+      const action = this.setupResult(memberValue(source, sampleMember, 'onSample'), false).value;
+      if (action?.kind !== 'action')
+        return source.invalid(
+          sampleMember,
+          'PUI_VIEW_CALLBACK',
+          'Bind an action of the view owner.'
+        );
+      callback = action.binding.id;
+    }
+    const material: MaterialSlotIR = {
+      version: 2,
+      shape: { kind: 'rounded-rect', geometry: 'style' },
+      source: materialSource,
+      fallback: { fill: 'style', foreground: 'style' },
+      ...(paintReservation && { paintReservation }),
+    };
+    this.presentation.push({
+      kind: 'material',
+      inputs: [],
+      material,
+      source: source.span(call),
       ...(callback && { callback }),
     });
     return null;
@@ -1226,22 +1529,81 @@ class ComponentProducer {
     return null;
   }
 
+  private preference(call: ts.CallExpression): Readable {
+    const source = this.source;
+    const at = source.span(call);
+    argumentsIn(source, call, 1, 1, 'meta-preference');
+    const keyNode = call.arguments[0]!;
+    const rawKey = sourceLiteral(source, keyNode);
+    if (rawKey?.kind !== 'text' || !(PREFERENCE_KEYS as readonly string[]).includes(rawKey.value))
+      return source.invalid(keyNode, 'PUI_PREFERENCE_KEY', 'Unknown preference key.');
+    const key = rawKey.value as PreferenceKey;
+    const existing = this.preferences.get(key);
+    if (existing) return { kind: 'state', binding: existing.binding };
+    if (!this.preferenceInit) {
+      const init = source.binding(call, 'preference-init', 'initialPreference', 'text');
+      this.hostBehaviors.push({
+        binding: init,
+        phase: 'init',
+        params: [],
+        dependencies: [],
+        entry: 'entry',
+        blocks: [
+          {
+            id: 'entry',
+            params: [],
+            instructions: [],
+            end: { kind: 'return', value: { kind: 'text', value: 'unknown' }, source: at },
+          },
+        ],
+      });
+      this.preferenceInit = init;
+    }
+    const binding = source.binding(
+      call,
+      'preference-fact',
+      `pref_${key.slice('preference.'.length)}`,
+      'text'
+    );
+    this.fields.push({ kind: 'state', binding, init: this.preferenceInit.id });
+    this.preferences.set(key, { binding, source: at, call });
+    return { kind: 'state', binding };
+  }
+
   private rule(call: ts.CallExpression): null {
     const source = this.source;
-    const options = objectMembers(source, call.arguments[0]!, 'style-rule', ['when', 'style']);
+    const options = objectMembers(source, call.arguments[0]!, 'style-rule', [
+      'when',
+      'style',
+      'material',
+    ]);
     const predicate = options.get('when');
     const output = options.get('style');
-    if (!predicate || !output)
+    const material = options.get('material');
+    if (!predicate || Boolean(output) === Boolean(material))
       return source.invalid(
         call,
         'PUI_STYLE_RULE',
-        'Declare a boolean predicate and token contribution.'
+        'Declare a boolean predicate and either a token contribution or a material candidate.'
       );
     const when = source.binding(predicate, 'rule-when', 'ruleMatches', 'bool');
     const fn = this.propertyFunction(predicate, 'rule-predicate');
     this.deferCallback(() => this.behaviors.callback(when, 'pure', fn, true));
-    const style = this.traitRead(memberValue(source, output, 'rule-style'), 'ruleStyle', 'tokens');
-    this.rules.push({ when: when.id, style, source: source.span(call) });
+    if (output) {
+      const style = this.traitRead(
+        memberValue(source, output, 'rule-style'),
+        'ruleStyle',
+        'tokens'
+      );
+      this.rules.push({ when: when.id, style, source: source.span(call) });
+      return null;
+    }
+    const candidate = parseMaterialCandidate(
+      source,
+      memberValue(source, material!, 'rule-material')
+    );
+    this.firstMaterialRuleCall ??= call;
+    this.materialRules.push({ when: when.id, candidate, source: source.span(call) });
     return null;
   }
 
