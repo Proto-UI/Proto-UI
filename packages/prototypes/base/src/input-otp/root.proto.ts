@@ -63,6 +63,7 @@ function setup(def: DefHandle<InputOtpRootProps, InputOtpRootExposes>) {
   });
   let run: RunHandle<InputOtpRootProps> | null = null,
     lastComplete = '';
+  let pendingCompleteValue: string | null = null;
   let viewEpoch = 0;
   let selection: TextControlSelection | null = null;
   const normalize = (text: string) =>
@@ -109,7 +110,14 @@ function setup(def: DefHandle<InputOtpRootProps, InputOtpRootExposes>) {
     }
     const current = run,
       epoch = viewEpoch;
-    if (!run.props.isProvided('value')) value.set(next, 'reason: OTP accepted input');
+    const controlled = run.props.isProvided('value');
+    const maxLength = run.props.get().length ?? 6;
+    if (controlled) {
+      pendingCompleteValue = next.length === maxLength ? next : null;
+    } else {
+      pendingCompleteValue = null;
+      value.set(next, 'reason: OTP accepted input');
+    }
     if (run !== current || viewEpoch !== epoch) return true;
     publish();
     if (run !== current || viewEpoch !== epoch) return true;
@@ -117,6 +125,7 @@ function setup(def: DefHandle<InputOtpRootProps, InputOtpRootExposes>) {
     if (run !== current || viewEpoch !== epoch) return true;
     if (complete.get() && value.get() === next && lastComplete !== next) {
       lastComplete = next;
+      pendingCompleteValue = null;
       run.expose.emit('completed', { value: next });
     }
     return true;
@@ -167,6 +176,7 @@ function setup(def: DefHandle<InputOtpRootProps, InputOtpRootExposes>) {
     if (typeof reset === 'function') reset();
     if (run !== current || viewEpoch !== epoch) return false;
     selection = null;
+    pendingCompleteValue = null;
     const next = normalize(initialValue);
     if (!run.props.isProvided('value')) value.set(next, 'reason: input-otp value reset');
     publish();
@@ -192,21 +202,43 @@ function setup(def: DefHandle<InputOtpRootProps, InputOtpRootExposes>) {
   });
   def.props.watchAll((current) => {
     run = current;
-    value.set(
-      normalize(
-        current.props.isProvided('value') ? (current.props.get().value ?? '') : value.get()
-      ),
-      'reason: OTP owner value'
-    );
+    const epoch = viewEpoch;
+    const prevValue = value.get();
+    const controlled = current.props.isProvided('value');
+    const nextValue = normalize(controlled ? (current.props.get().value ?? '') : prevValue);
+    if (
+      !controlled ||
+      (pendingCompleteValue !== null &&
+        nextValue !== pendingCompleteValue &&
+        nextValue !== prevValue)
+    ) {
+      pendingCompleteValue = null;
+    }
+    value.set(nextValue, 'reason: OTP owner value');
+    if (run !== current || viewEpoch !== epoch) return;
     publish();
+    if (run !== current || viewEpoch !== epoch) return;
+    if (
+      pendingCompleteValue !== null &&
+      complete.get() &&
+      value.get() === pendingCompleteValue &&
+      lastComplete !== value.get()
+    ) {
+      const completedValue = value.get();
+      lastComplete = completedValue;
+      pendingCompleteValue = null;
+      current.expose.emit('completed', { value: completedValue });
+    }
   });
   def.lifecycle.onUnmounted(() => {
     viewEpoch++;
     selection = null;
+    pendingCompleteValue = null;
     focused.set(false, 'reason: OTP detach');
     run = null;
   });
   def.lifecycle.onBeforeDispose(() => {
+    pendingCompleteValue = null;
     run = null;
   });
   return (r: RendererHandle<any>) => r.slot();

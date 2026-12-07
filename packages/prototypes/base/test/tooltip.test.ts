@@ -127,7 +127,47 @@ describe('prototypes/base: tooltip', () => {
     await advance(0);
 
     expect(root.getExposes().open.get()).toBe(true);
+    expect(content.getExposes().open.get()).toBe(true);
+    expect(content.getExposes().isPresent.get()).toBe(true);
     expect(requests.at(-1)).toMatchObject({ open: false, reason: 'escape' });
+
+    // A repeated Escape while controlled owner still rejects keeps the overlay open.
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await advance(0);
+    expect(root.getExposes().open.get()).toBe(true);
+    expect(content.getExposes().open.get()).toBe(true);
+    expect(content.getExposes().isPresent.get()).toBe(true);
+    expect(requests.filter((r) => r.reason === 'escape')).toHaveLength(2);
+  });
+
+  it('stays closed on controlled Escape when the owner synchronously accepts open: false', async () => {
+    vi.useFakeTimers();
+    const { root, content } = createTooltip({ open: true, openDelay: 0, closeDelay: 0 });
+    const requests: OpenChangeRequest[] = [];
+    root.addEventListener('openChange', (event) => {
+      const detail = (event as CustomEvent<OpenChangeRequest>).detail;
+      requests.push(detail);
+      if (!detail.open) {
+        setElementProps(root, { open: false, openDelay: 0, closeDelay: 0 });
+      }
+    });
+    await flushViewReconciliation();
+    await completeTransition(content);
+    expect(root.getExposes().open.get()).toBe(true);
+    expect(content.getExposes().isPresent.get()).toBe(true);
+    expect(content.getExposes().transitionState.get()).toBe('entered');
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await advance(0);
+
+    expect(requests).toEqual([expect.objectContaining({ open: false, reason: 'escape' })]);
+    expect(root.getExposes().open.get()).toBe(false);
+    expect(content.getExposes().open.get()).toBe(false);
+    expect(content.getExposes().transitionState.get()).toBe('leaving');
+
+    await completeTransition(content);
+    expect(content.getExposes().transitionState.get()).toBe('closed');
+    expect(content.getExposes().isPresent.get()).toBe(false);
   });
 
   it('projects tooltip semantics additively only while open', async () => {

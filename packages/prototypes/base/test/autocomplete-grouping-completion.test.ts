@@ -629,4 +629,116 @@ describe('Base Autocomplete completion targets (P-BASE-AUTOCOMPLETE-COMPLETION-T
       expect(editor.value).toBe('First line\n@alice');
     }
   });
+
+  it('preserves active descendant and inline preview when controlled open rejects Escape', async () => {
+    const openRequests: Array<{ open: boolean; reason: string }> = [];
+    const root = part('root', { completionMode: 'both', open: true });
+    root.addEventListener('openChange', (e) => {
+      openRequests.push((e as CustomEvent).detail);
+    });
+    const input = part('input', { a11yLabel: 'Controlled open autocomplete' });
+    const content = part('content');
+    const alpha = makeItem('alpha', { textValue: 'Alpha Framework', completionText: 'Alpha' });
+    const alpine = makeItem('alpine', { textValue: 'Alpine JS', completionText: 'Alpine' });
+    content.append(alpha, alpine);
+    root.append(input, content);
+    roots.add(root);
+    document.body.append(root);
+    await flush();
+
+    const editor = input.querySelector('input')!;
+    editor.focus();
+    await flush();
+    await typeInput(editor, 'alp');
+    await pressKey(editor, 'ArrowDown');
+
+    expect(editor.getAttribute('aria-activedescendant')).toBe(alpha.id);
+    expect(alpha.getExposes().active.get()).toBe(true);
+    expect(editor.value).toBe('Alpha');
+    expect(root.getExposes().activeCompletion.get()).toBe('Alpha');
+    expect(root.getExposes().completionPreview.get()).toBe('Alpha');
+
+    // Controlled owner rejects Escape -> active descendant and inline preview remain intact
+    await pressKey(editor, 'Escape');
+    expect(openRequests).toEqual([{ open: false, reason: 'escape' }]);
+    expect(root.getExposes().open.get()).toBe(true);
+    expect(editor.getAttribute('aria-activedescendant')).toBe(alpha.id);
+    expect(alpha.getExposes().active.get()).toBe(true);
+    expect(editor.value).toBe('Alpha');
+    expect(root.getExposes().activeCompletion.get()).toBe('Alpha');
+    expect(root.getExposes().completionPreview.get()).toBe('Alpha');
+
+    // Owner later closes -> active and inline preview clear and editor restores typed query
+    setElementProps(root, { completionMode: 'both', open: false });
+    await flush();
+    expect(root.getExposes().open.get()).toBe(false);
+    expect(editor.getAttribute('aria-activedescendant')).toBeNull();
+    expect(alpha.getExposes().active.get()).toBe(false);
+    expect(editor.value).toBe('alp');
+    expect(root.getExposes().activeCompletion.get()).toBe('');
+    expect(root.getExposes().completionPreview.get()).toBe('');
+  });
+
+  it('preserves active token, completionQuery, and filtered list when controlled inputValue rejects token selection', async () => {
+    const valueRequests: Array<Record<string, unknown>> = [];
+    const root = part('root', {
+      completionMode: 'list',
+      completionTarget: 'token',
+      completionDelimiter: ' ',
+      completionPrefix: '@',
+      inputValue: '@al @bo',
+      open: true,
+    });
+    root.addEventListener('valueChange', (e) => {
+      valueRequests.push((e as CustomEvent).detail);
+    });
+    const input = part('input', { a11yLabel: 'Controlled mentions' });
+    const content = part('content');
+    const alice = makeItem('alice', {
+      textValue: 'Alice Long',
+      completionText: '@alice-long',
+    });
+    const bob = makeItem('bob', {
+      textValue: 'Bob',
+      completionText: '@bo',
+    });
+    content.append(alice, bob);
+    root.append(input, content);
+    roots.add(root);
+    document.body.append(root);
+    await flush();
+
+    const editor = input.querySelector('input')!;
+    editor.focus();
+    editor.setSelectionRange(3, 3);
+    editor.dispatchEvent(new Event('selectionchange', { bubbles: true }));
+    await flush();
+
+    expect(root.getExposes().completionQuery.get()).toBe('al');
+    expect(root.getExposes().visibleCount.get()).toBe(1);
+    expect(alice.getExposes().visible.get()).toBe(true);
+    expect(bob.getExposes().visible.get()).toBe(false);
+    expect(bob.getExposes().selected.get()).toBe(false);
+
+    // Select alice while controlled owner rejects both inputValue and open updates
+    await pressKey(editor, 'ArrowDown');
+    expect(root.getExposes().completionPreview.get()).toBe('@alice-long @bo');
+    await pressKey(editor, 'Enter');
+
+    expect(valueRequests).toEqual([
+      {
+        value: '@alice-long @bo',
+        textValue: 'Alice Long',
+        completionText: '@alice-long',
+        reason: 'keyboard',
+      },
+    ]);
+    expect(root.getExposes().inputValue.get()).toBe('@al @bo');
+    expect(root.getExposes().completionQuery.get()).toBe('al');
+    expect(root.getExposes().visibleCount.get()).toBe(1);
+    expect(alice.getExposes().visible.get()).toBe(true);
+    expect(bob.getExposes().visible.get()).toBe(false);
+    expect(bob.getExposes().selected.get()).toBe(false);
+    expect(root.getExposes().completionPreview.get()).toBe('@alice-long @bo');
+  });
 });

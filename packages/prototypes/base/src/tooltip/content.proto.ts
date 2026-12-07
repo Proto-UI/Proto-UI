@@ -156,14 +156,24 @@ function setupTooltipContent(def: DefHandle<TooltipContentProps, TooltipContentE
     hovered.set(false, 'reason: tooltip content unmounted');
   });
 
+  const readContext = (run: RunHandle<TooltipContentProps>): TooltipContextValue | null => {
+    try {
+      return run.context.read(TOOLTIP_CONTEXT);
+    } catch (error) {
+      if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return null;
+      throw error;
+    }
+  };
+
   overlay.open.watch((_run, event) => {
     if (event.type !== 'next' || event.next || event.reason !== 'escape') return;
     const run = store.run;
     if (!run) return;
-    const ctx = run.context.read(TOOLTIP_CONTEXT);
-    if (!ctx.open) return;
+    const ctx = readContext(run);
+    if (!ctx?.open) return;
     dismissTooltipFromEscape(run);
-    if (ctx.controlled) overlay.openOverlay('controlled.sync');
+    const latest = store.run ? readContext(store.run) : null;
+    if (latest?.controlled && latest.open) overlay.openOverlay('controlled.sync');
   });
 
   def.event.on('pointer.enter', (run) => {

@@ -140,17 +140,20 @@ function setupSelectItem(def: DefHandle<SelectItemProps, SelectItemExposes>): vo
   def.event.on('press.commit', (run, ev) => {
     if (command.disabled.get()) return;
     const ctx = readContext(run);
-    if (!ctx) return;
+    if (!ctx || ctx.readOnly) return;
     const reason: SelectFocusReason = ev?.key ? 'keyboard' : 'pointer';
     const ownValue = run.props.get().value ?? '';
     const ownTextValue = run.props.get().textValue || ownValue;
-    updateActiveValue(run);
+    if (!requestSelectValue(run, { value: ownValue, textValue: ownTextValue, reason })) return;
+    if (disposed) return;
+    const latest = readContext(run);
+    if (latest?.open) updateActiveValue(run);
     run.expose.emit('select', { value: ownValue, reason });
-    requestSelectValue(run, { value: ownValue, textValue: ownTextValue, reason });
+    if (disposed) return;
 
     const closeOnSelect = run.props.isProvided('closeOnSelect')
       ? !!run.props.get().closeOnSelect
-      : ctx.closeOnSelect;
+      : (latest?.closeOnSelect ?? ctx.closeOnSelect);
     if (closeOnSelect) {
       requestSelectOpen(run, { open: false, reason: 'item.select', focusReason: reason });
     }
