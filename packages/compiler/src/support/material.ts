@@ -968,19 +968,20 @@ export class MaterialSurface {
       const beforeCommit = new Map<string, [string, string]>();
       for (const prop of MONITORED_PAINT_PROPS)
         beforeCommit.set(prop, this.#inlinePair(root, prop));
+      const candidate = validateCandidate(candidates[0])!;
       try {
+        this.#activeProvider = provider;
         provider.commit({
           root,
           generation: frame.generation,
           revision: frame.revision,
           slot: this.#slot,
-          candidate: validateCandidate(candidates[0])!,
+          candidate,
           policy: result,
           fallback: result.fallback,
           geometry,
           preferences,
         });
-        this.#activeProvider = provider;
         const nextOwned = new Map<string, SavedInlineStyle>();
         for (const prop of MONITORED_PAINT_PROPS) {
           const [beforeValue, beforePriority] = beforeCommit.get(prop)!;
