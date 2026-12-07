@@ -59,6 +59,16 @@ type ActiveScopeRecord = {
   previous: FocusInstanceToken | null;
 };
 
+const consumedKeyDownSamples = new WeakSet<object>();
+
+export function markKeyDownSampleConsumed(sample: object | null | undefined): void {
+  if (sample) consumedKeyDownSamples.add(sample);
+}
+
+export function isKeyDownSampleConsumed(sample: object | null | undefined): boolean {
+  return !!sample && consumedKeyDownSamples.has(sample);
+}
+
 /** Private ownership of the optional Scope continuation, never a host receipt. */
 export type ScopeEntryIntent = { cancel(): void };
 

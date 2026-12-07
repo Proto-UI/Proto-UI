@@ -673,4 +673,92 @@ describe('runtime contract: focus-roving (v0)', () => {
 
     expect(focused).toEqual(['item']);
   });
+
+  it('FOCUS-ROVING-0311: same key.down input sample that enters roving does not double-step', () => {
+    let rovingHandle!: FocusRovingHandle;
+    let triggerActive = true;
+    const Trigger = definePrototype({
+      name: 'x-focus-roving-0311-trigger',
+      setup(def) {
+        def.event.onGlobal('key.down', (_run, ev) => {
+          if (!triggerActive) return;
+          if (ev.key === 'ArrowDown') {
+            (rovingHandle.focusFirst as any)({ defer: true, reason: 'keyboard' });
+          } else if (ev.key === 'ArrowUp') {
+            (rovingHandle.focusLast as any)({ defer: true, reason: 'keyboard' });
+          }
+        });
+        return (r) => r.el('button', 'trigger');
+      },
+    });
+    const Roving = definePrototype({
+      name: 'x-focus-roving-0311-roving',
+      setup() {
+        rovingHandle = asFocusRoving<PropsBaseType>();
+        rovingHandle.configure({
+          navigation: 'arrow',
+          orientation: 'vertical',
+          loop: true,
+        });
+        return (r) => r.el('div', 'roving');
+      },
+    });
+    const Item = definePrototype({
+      name: 'x-focus-roving-0311-item',
+      setup() {
+        asFocusable<PropsBaseType>();
+        return (r) => r.el('button', 'item');
+      },
+    });
+
+    const order = new Map<string, number>([
+      ['trigger', 0],
+      ['roving', 1],
+      ['item-a', 2],
+      ['item-b', 3],
+      ['item-c', 4],
+    ]);
+    const globalTarget = new FocusTarget('global', new Map());
+    const targets = {
+      trigger: new FocusTarget('trigger', order),
+      roving: new FocusTarget('roving', order),
+      itemA: new FocusTarget('item-a', order),
+      itemB: new FocusTarget('item-b', order),
+      itemC: new FocusTarget('item-c', order),
+    };
+    const parents = new Map<unknown, unknown | null>([
+      [targets.trigger, null],
+      [targets.roving, null],
+      [targets.itemA, targets.roving],
+      [targets.itemB, targets.roving],
+      [targets.itemC, targets.roving],
+    ]);
+    const focused: string[] = [];
+    const hostOptions = { globalTarget, parents, focused };
+
+    // Trigger binds on globalTarget before Roving so both observe the same key.down in order.
+    executeWithHost(
+      Trigger as any,
+      createTreeHost(Trigger.name, targets.trigger, hostOptions) as any
+    );
+    executeWithHost(Roving as any, createTreeHost(Roving.name, targets.roving, hostOptions) as any);
+    executeWithHost(Item as any, createTreeHost(Item.name, targets.itemA, hostOptions) as any);
+    executeWithHost(Item as any, createTreeHost(Item.name, targets.itemB, hostOptions) as any);
+    executeWithHost(Item as any, createTreeHost(Item.name, targets.itemC, hostOptions) as any);
+
+    globalTarget.dispatchEvent(new CustomEvent('key.down', { detail: { key: 'ArrowDown' } }));
+    expect(focused).toEqual(['item-a']);
+
+    // A separate follow-up ArrowDown while focus is inside the roving set advances to item-b.
+    triggerActive = false;
+    focused.length = 0;
+    globalTarget.dispatchEvent(new CustomEvent('key.down', { detail: { key: 'ArrowDown' } }));
+    expect(focused).toEqual(['item-b']);
+
+    // Same invariant for ArrowUp from the trigger entering at the last item.
+    triggerActive = true;
+    focused.length = 0;
+    globalTarget.dispatchEvent(new CustomEvent('key.down', { detail: { key: 'ArrowUp' } }));
+    expect(focused).toEqual(['item-c']);
+  });
 });

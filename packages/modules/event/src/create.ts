@@ -33,6 +33,7 @@ export function createEventModule(ctx: ModuleFactoryArgs): EventModule {
           hasGlobalRegistration: (type) => impl.hasGlobalRegistration(type),
           getGlobalInputScope: () => impl.getGlobalInputScope(),
           getInputContext: (payload) => impl.getInputContext(payload),
+          getActiveKeyDownSample: () => impl.getActiveKeyDownSample(),
           on: ((type: EventTypeV0, cb: EventInternalCallback, options?: HostEventListenerOptions) =>
             impl.onInternal(type, cb, options)) as EventPort['on'],
           onGlobal: ((

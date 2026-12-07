@@ -109,6 +109,7 @@ function isEventTargetLike(x: any): x is EventTarget {
 }
 
 const inputTokens = new WeakMap<object, object>();
+const activeKeyDownSamples: object[] = [];
 function opaqueInputToken(source: object): object {
   let token = inputTokens.get(source);
   if (!token) {
@@ -134,6 +135,10 @@ export class EventModuleImpl extends ModuleBase {
 
   getInputContext(payload: ProtoEventPayload): EventInputContext | null {
     return this.inputContexts.get(payload) ?? null;
+  }
+
+  getActiveKeyDownSample(): object | null {
+    return activeKeyDownSamples.at(-1) ?? null;
   }
   private readonly prototypeName: string;
 
@@ -337,15 +342,19 @@ export class EventModuleImpl extends ModuleBase {
       const scope = this.getGlobalInputScope();
       const source = eventDataSource(raw);
       const native = source.nativeEvent ?? raw;
-      if (scope && native && (typeof native === 'object' || typeof native === 'function')) {
-        this.inputContexts.set(
-          payload,
-          Object.freeze({ scope, sample: opaqueInputToken(native as object) })
-        );
+      const sample =
+        native && (typeof native === 'object' || typeof native === 'function')
+          ? opaqueInputToken(native as object)
+          : null;
+      if (scope && sample) {
+        this.inputContexts.set(payload, Object.freeze({ scope, sample }));
       }
+      const isKeyDown = type === 'key.down' && sample !== null;
+      if (isKeyDown) activeKeyDownSamples.push(sample);
       try {
         dispatch(id, payload);
       } finally {
+        if (isKeyDown) activeKeyDownSamples.pop();
         this.inputContexts.delete(payload);
         active = false;
       }

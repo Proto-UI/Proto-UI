@@ -58,6 +58,8 @@ import {
 } from './caps';
 import {
   FOCUS_CENTER,
+  isKeyDownSampleConsumed,
+  markKeyDownSampleConsumed,
   type FocusCenterEntry,
   type FocusRequestBehavior,
   type FocusRequestOutcome,
@@ -776,6 +778,7 @@ class FocusModuleImpl extends ModuleBase {
         return;
       const entry = this.createCenterEntry();
       if (entry) FOCUS_CENTER.noteFocused(entry);
+      markKeyDownSampleConsumed(this.eventPort.getActiveKeyDownSample?.());
     });
     this.eventPort.on('host:blur', (ev: any) => {
       const target = this.readHostFocusTarget(ev);
@@ -870,6 +873,8 @@ class FocusModuleImpl extends ModuleBase {
 
     this.eventPort.onGlobal('key.down', (ev) => {
       if (!this.rovingDeclared) return;
+      const sample = this.eventPort.getActiveKeyDownSample?.() ?? null;
+      if (isKeyDownSampleConsumed(sample)) return;
       const op = this.resolveRovingKeyOperation(ev);
       if (!op) return;
 
@@ -878,6 +883,7 @@ class FocusModuleImpl extends ModuleBase {
 
       const handled = FOCUS_CENTER.focusInRoving(entry, op, { requireFocusedMember: true });
       if (!handled) return;
+      markKeyDownSampleConsumed(sample);
 
       ev.control.requestDefaultActionPrevention({
         reason: 'focus.roving.keyboard',
@@ -1122,7 +1128,9 @@ class FocusModuleImpl extends ModuleBase {
         )
       )
         return 'rejected';
-      return current() ? 'applied' : 'rejected';
+      if (!current()) return 'rejected';
+      markKeyDownSampleConsumed(this.eventPort.getActiveKeyDownSample?.());
+      return 'applied';
     } catch (error) {
       failed = true;
       throw error;
@@ -1245,7 +1253,10 @@ class FocusModuleImpl extends ModuleBase {
       operation.preflight = false;
       this.focusApplicationVersion += 1;
       const applied = this.caps.get(FOCUS_REQUEST_FOCUS_CAP)(resolved, options, 'entry');
-      if (current() && applied !== false) this.entryAcquisitionVersion += 1;
+      if (current() && applied !== false) {
+        this.entryAcquisitionVersion += 1;
+        markKeyDownSampleConsumed(this.eventPort.getActiveKeyDownSample?.());
+      }
       if (current() && applied === false)
         this.pendingFocusRequest = { kind: 'entry', options, scopeEntry };
       else if (current() && scopeEntry) {
