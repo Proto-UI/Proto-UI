@@ -67,6 +67,7 @@ const dialogCloseIcon = definePrototype<ShadcnDialogCloseProps, ShadcnDialogClos
           strokeWidth: 2,
           strokeLinecap: 'round',
           strokeLinejoin: 'round',
+          'aria-hidden': 'true',
         },
         [renderer.svg.path({ d: 'M18 6 6 18' }), renderer.svg.path({ d: 'm6 6 12 12' })]
       ),

@@ -9,6 +9,12 @@ import {
   type TabsTriggerExposes,
 } from '@proto.ui/prototypes-base/tabs';
 import { tabsRoot, tabsList } from '../src/tabs';
+import { fieldRoot, fieldLabel } from '../src/field';
+import { fieldsetRoot, fieldsetLegend } from '../src/fieldset';
+import { formRoot, formSubmit } from '../src/form';
+import { inputOtpRoot, inputOtpSlot } from '../src/input-otp';
+import { numberFieldRoot, numberFieldIncrement } from '../src/number-field';
+import { inputShell, inputShellControl } from '../src/input-shell';
 import { styleContains } from '../../test-utils/style';
 import {
   SHADCN_STYLE_SCOPE,
@@ -42,7 +48,26 @@ const canary = definePrototype<TabsTriggerProps & ShadcnStyleProps, TabsTriggerE
     }
   },
 });
-[styleScope, tabsRoot, tabsList, canary].forEach((p) => AdaptToWebComponent(p as any));
+[
+  styleScope,
+  tabsRoot,
+  tabsList,
+  canary,
+  fieldRoot,
+  fieldLabel,
+  fieldsetRoot,
+  fieldsetLegend,
+  formRoot,
+  formSubmit,
+  inputOtpRoot,
+  inputOtpSlot,
+  numberFieldRoot,
+  numberFieldIncrement,
+  inputShell,
+  inputShellControl,
+].forEach((p) => {
+  if (!customElements.get(p.name)) AdaptToWebComponent(p as any);
+});
 const flush = async () => {
   await Promise.resolve();
   await Promise.resolve();
@@ -167,5 +192,63 @@ describe('draft shared Shadcn style scope', () => {
     setElementProps(scope, { styleProfile: 'rhea' });
     await flush();
     expect(contextNotifications).toBe(before);
+  });
+
+  it('propagates styleProfile from composite roots to their child parts', async () => {
+    const field = element(fieldRoot.name, { styleProfile: 'sera' });
+    const fLabel = element(fieldLabel.name);
+    fLabel.textContent = 'Email';
+    field.append(fLabel);
+
+    const fieldset = element(fieldsetRoot.name, { styleProfile: 'sera' });
+    const legend = element(fieldsetLegend.name);
+    legend.textContent = 'Account';
+    fieldset.append(legend);
+
+    const form = element(formRoot.name, { styleProfile: 'sera' });
+    const submit = element(formSubmit.name);
+    submit.textContent = 'Save';
+    form.append(submit);
+
+    const otp = element(inputOtpRoot.name, { styleProfile: 'sera', length: 4 });
+    const slot = element(inputOtpSlot.name, { index: 0 });
+    otp.append(slot);
+
+    const num = element(numberFieldRoot.name, { styleProfile: 'sera', defaultValue: 1 });
+    const inc = element(numberFieldIncrement.name);
+    inc.textContent = '+';
+    num.append(inc);
+
+    const shell = element(inputShell.name, { styleProfile: 'sera' });
+    const shellControl = element(inputShellControl.name);
+    shell.append(shellControl);
+
+    document.body.append(field, fieldset, form, otp, num, shell);
+    for (let i = 0; i < 12; i++) await Promise.resolve();
+
+    expect(styleContains(fLabel, 'uppercase')).toBe(true);
+    expect(styleContains(legend, 'mb-3')).toBe(true);
+    expect(styleContains(submit, 'h-10')).toBe(true);
+    expect(styleContains(slot, 'size-10')).toBe(true);
+    expect(styleContains(inc, 'size-10')).toBe(true);
+    const shellInput = shellControl.querySelector('input')!;
+    expect(styleContains(shellInput, 'h-10')).toBe(true);
+
+    // Reactive updates from the composite root propagate cleanly to descendants.
+    setElementProps(field, { styleProfile: 'mira' });
+    setElementProps(fieldset, { styleProfile: 'mira' });
+    setElementProps(form, { styleProfile: 'mira' });
+    setElementProps(otp, { styleProfile: 'mira', length: 4 });
+    setElementProps(num, { styleProfile: 'mira', defaultValue: 1 });
+    setElementProps(shell, { styleProfile: 'mira' });
+    for (let i = 0; i < 12; i++) await Promise.resolve();
+
+    expect(styleContains(fLabel, 'uppercase')).toBe(false);
+    expect(styleContains(fLabel, 'leading-relaxed')).toBe(true);
+    expect(styleContains(legend, 'mb-2')).toBe(true);
+    expect(styleContains(submit, 'h-7')).toBe(true);
+    expect(styleContains(slot, 'size-7')).toBe(true);
+    expect(styleContains(inc, 'size-7')).toBe(true);
+    expect(styleContains(shellInput, 'h-7')).toBe(true);
   });
 });

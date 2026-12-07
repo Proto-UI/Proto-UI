@@ -1,7 +1,7 @@
 import type { FieldsetRootExposes } from '@proto.ui/prototypes-base/fieldset';
 import { definePrototype, tw } from '@proto.ui/core';
 import { asFieldsetRoot } from '@proto.ui/prototypes-base/fieldset';
-import { setupShadcnStyleSelection, SHADCN_STYLE_IDS } from '../style-scope';
+import { setupShadcnStyleScope, setupShadcnStyleSelection, SHADCN_STYLE_IDS } from '../style-scope';
 import type { ShadcnFieldsetRootProps } from './types';
 
 export default definePrototype<ShadcnFieldsetRootProps, FieldsetRootExposes>({
@@ -9,6 +9,7 @@ export default definePrototype<ShadcnFieldsetRootProps, FieldsetRootExposes>({
   modules: asFieldsetRoot.modules,
   setup(def) {
     const inherited = asFieldsetRoot();
+    setupShadcnStyleScope(def);
     const style = setupShadcnStyleSelection(def, 'nova');
     def.feedback.style.use(tw('flex w-full min-w-0 flex-col text-foreground'));
     for (const profile of SHADCN_STYLE_IDS) {

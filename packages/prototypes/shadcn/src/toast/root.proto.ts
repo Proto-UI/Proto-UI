@@ -1,4 +1,11 @@
-import { definePrototype, tw, type RendererHandle, type RunHandle } from '@proto.ui/core';
+import {
+  definePrototype,
+  delay,
+  tw,
+  type DelayTask,
+  type RendererHandle,
+  type RunHandle,
+} from '@proto.ui/core';
 import {
   asToastRoot,
   type ToastRootExposes,
@@ -8,7 +15,7 @@ import type { ToastRootProps } from './types';
 import { SHADCN_STYLE_IDS, SHADCN_STYLE_SCOPE, setupShadcnStyleScope } from '../style-scope';
 import { TOAST_RADIUS, TOAST_ROOT_RECIPES } from './recipes';
 
-function renderToastIcon(r: RendererHandle<any>, kind: ToastType) {
+function renderToastIcon(r: RendererHandle<any>, kind: ToastType, richColors: boolean) {
   if (kind === 'default') return null;
   const svgBase = {
     viewBox: '0 0 24 24',
@@ -24,7 +31,12 @@ function renderToastIcon(r: RendererHandle<any>, kind: ToastType) {
   if (kind === 'success') {
     return r.el(
       'span',
-      { style: tw('inline-flex shrink-0 items-center justify-center mt-0.5 text-foreground') },
+      {
+        style: tw(
+          'inline-flex shrink-0 items-center justify-center mt-0.5',
+          richColors ? 'text-current' : 'text-foreground'
+        ),
+      },
       r.svg.root(svgBase, [
         r.svg.circle({ cx: 12, cy: 12, r: 10 }),
         r.svg.path({ d: 'm9 12 2 2 4-4' }),
@@ -34,7 +46,12 @@ function renderToastIcon(r: RendererHandle<any>, kind: ToastType) {
   if (kind === 'info') {
     return r.el(
       'span',
-      { style: tw('inline-flex shrink-0 items-center justify-center mt-0.5 text-foreground') },
+      {
+        style: tw(
+          'inline-flex shrink-0 items-center justify-center mt-0.5',
+          richColors ? 'text-current' : 'text-foreground'
+        ),
+      },
       r.svg.root(svgBase, [
         r.svg.circle({ cx: 12, cy: 12, r: 10 }),
         r.svg.path({ d: 'M12 16v-4' }),
@@ -45,7 +62,12 @@ function renderToastIcon(r: RendererHandle<any>, kind: ToastType) {
   if (kind === 'warning') {
     return r.el(
       'span',
-      { style: tw('inline-flex shrink-0 items-center justify-center mt-0.5 text-foreground') },
+      {
+        style: tw(
+          'inline-flex shrink-0 items-center justify-center mt-0.5',
+          richColors ? 'text-current' : 'text-foreground'
+        ),
+      },
       r.svg.root(svgBase, [
         r.svg.path({
           d: 'm21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3',
@@ -58,7 +80,12 @@ function renderToastIcon(r: RendererHandle<any>, kind: ToastType) {
   if (kind === 'error') {
     return r.el(
       'span',
-      { style: tw('inline-flex shrink-0 items-center justify-center mt-0.5 text-destructive') },
+      {
+        style: tw(
+          'inline-flex shrink-0 items-center justify-center mt-0.5',
+          richColors ? 'text-current' : 'text-destructive'
+        ),
+      },
       r.svg.root(svgBase, [
         r.svg.circle({ cx: 12, cy: 12, r: 10 }),
         r.svg.path({ d: 'm15 9-6 6' }),
@@ -255,8 +282,32 @@ export default definePrototype<ToastRootProps, ToastRootExposes>({
         'border border-border shadow-[0_4px_12px_rgb(0_0_0/10%)] flex items-center gap-2.5 min-w-0 max-w-full p-4 text-start transition-[width,top,bottom,opacity] duration-300 ease-out'
       )
     );
+    let renderTask: DelayTask | null = null;
+    const clearRenderTask = () => {
+      renderTask?.cancel();
+      renderTask = null;
+    };
+    toastState.type.watch((run, event) => {
+      if (event.type !== 'next') return;
+      renderTask?.cancel();
+      renderTask = delay(0, () => {
+        renderTask = null;
+        run.update();
+      });
+    });
+    def.props.watch(['richColors'], (run) => {
+      clearRenderTask();
+      run.update();
+    });
+    def.lifecycle.onBeforeDispose(clearRenderTask);
+    def.lifecycle.onUnmounted(clearRenderTask);
+
     return (r) => {
-      const icon = renderToastIcon(r, toastState.type.get());
+      const icon = renderToastIcon(
+        r,
+        toastState.type.get(),
+        Boolean(r.read.props.get().richColors)
+      );
       if (!icon) return r.el('div', { style: tw('grid gap-1 min-w-0 flex-1') }, r.slot());
       return [icon, r.el('div', { style: tw('grid gap-1 min-w-0 flex-1') }, r.slot())];
     };

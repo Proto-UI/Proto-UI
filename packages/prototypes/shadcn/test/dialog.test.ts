@@ -124,6 +124,7 @@ describe('prototypes/shadcn: dialog', () => {
     expect(styleContains(close, 'bg-primary')).toBe(false);
     expect(styleContains(closeIcon, 'absolute')).toBe(true);
     expect(closeIcon.querySelector('svg')).not.toBeNull();
+    expect(closeIcon.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
     expect(closeIcon.getAttribute('aria-label')).toBe('Close');
     expect(styleContains(closeIcon, 'right-4')).toBe(true);
     expect(styleContains(closeIcon, 'top-4')).toBe(true);

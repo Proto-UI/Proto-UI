@@ -934,6 +934,7 @@ export const SHADCN_STYLE_TOKENS: string[] = [
   'text-base',
   'text-card-foreground',
   'text-center',
+  'text-current',
   'text-destructive',
   'text-destructive-foreground',
   'text-foreground',

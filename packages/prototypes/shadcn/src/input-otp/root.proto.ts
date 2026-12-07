@@ -2,7 +2,7 @@ import type { InputOtpRootExposes } from '@proto.ui/prototypes-base/input-otp';
 import { definePrototype, tw, type RunHandle } from '@proto.ui/core';
 import { FIELD_CONTEXT } from '@proto.ui/prototypes-base/field';
 import { asInputOtpRoot } from '@proto.ui/prototypes-base/input-otp';
-import { setupShadcnStyleSelection } from '../style-scope';
+import { setupShadcnStyleScope } from '../style-scope';
 import type { ShadcnInputOtpRootProps } from './types';
 import { INPUT_OTP_VISUAL } from './visual';
 
@@ -11,7 +11,7 @@ export default definePrototype<ShadcnInputOtpRootProps, InputOtpRootExposes>({
   modules: asInputOtpRoot.modules,
   setup(def) {
     const inherited = asInputOtpRoot();
-    setupShadcnStyleSelection(def, 'nova');
+    setupShadcnStyleScope(def);
     def.props.define({
       invalid: { type: 'boolean', empty: 'fallback' },
     });
