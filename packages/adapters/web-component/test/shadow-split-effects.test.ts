@@ -875,4 +875,38 @@ describe('private Shadow split effects', () => {
     expect(surface.getAttribute('data-pui-style')).toBe('consumer bg-black');
     effects.dispose();
   });
+
+  it('rejects border-y with logical padding and border-[3px] / border-y animated width transitions', () => {
+    const { effects: logicalEffects } = setup(['py-2', 'border-y']);
+    expect(() => logicalEffects.queueStyle(effect(['py-2', 'border-y']))).toThrow(
+      /directional:"border-y"/
+    );
+    logicalEffects.dispose();
+
+    const { effects: arbitraryWidthEffects } = setup([
+      'transition-all',
+      'border-2',
+      'hover:border-[3px]',
+    ]);
+    expect(() =>
+      arbitraryWidthEffects.queueStyle(
+        createRootStyleEffect([
+          ...effect(['transition-all', 'border-2']).entries,
+          ...lowerRootStyleTokens(['border-[3px]'], 'hover').entries,
+        ])
+      )
+    ).toThrow(/used-value-rounding/);
+    arbitraryWidthEffects.dispose();
+
+    const { effects: axisWidthEffects } = setup(['transition-all', 'border-0', 'hover:border-y']);
+    expect(() =>
+      axisWidthEffects.queueStyle(
+        createRootStyleEffect([
+          ...effect(['transition-all', 'border-0']).entries,
+          ...lowerRootStyleTokens(['border-y'], 'hover').entries,
+        ])
+      )
+    ).toThrow(/used-value-rounding/);
+    axisWidthEffects.dispose();
+  });
 });

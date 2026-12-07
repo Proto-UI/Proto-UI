@@ -226,8 +226,8 @@ function syncOwnedSurfaceStyles(binding: SurfaceBinding, value: unknown) {
       Object.freeze({
         previousValue,
         previousPriority,
-        appliedValue: style.value,
-        appliedPriority: style.priority,
+        appliedValue: target.style.getPropertyValue(property),
+        appliedPriority: target.style.getPropertyPriority(property),
       })
     );
   }
@@ -292,11 +292,11 @@ function normalizeSurfaceStyle(
       if (rawValue == null || rawValue === false) continue;
       const property = normalizeCssProperty(rawProperty);
       const text = String(rawValue);
-      const important = /\s*!important\s*$/.test(text);
+      const important = /\s*!important\s*$/i.test(text);
       out.set(
         property,
         Object.freeze({
-          value: important ? text.replace(/\s*!important\s*$/, '') : text,
+          value: important ? text.replace(/\s*!important\s*$/i, '') : text,
           priority: important ? 'important' : '',
         })
       );
