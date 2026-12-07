@@ -380,6 +380,12 @@
       "types": "./dist/virtual-list/web/index.d.ts",
       "import": "./dist/virtual-list/web/index.js",
       "default": "./dist/virtual-list/web/index.js"
+    },
+    "./menu-primitives/styled": {
+      "proto": "./src/menu-primitives/styled/index.ts",
+      "types": "./dist/menu-primitives/styled/index.d.ts",
+      "import": "./dist/menu-primitives/styled/index.js",
+      "default": "./dist/menu-primitives/styled/index.js"
     }
   },
   "description": "Base Proto UI prototype library for reusable interaction prototypes.",
@@ -594,6 +600,7 @@
     "src/menu-primitives/extensions.ts",
     "src/menu-primitives/family.ts",
     "src/menu-primitives/selection-items-setup.ts",
+    "src/menu-primitives/styled/index.ts",
     "src/menu-primitives/submenu-setup.ts",
     "src/menu-primitives/types.ts",
     "src/menubar/index.ts",

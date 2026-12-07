@@ -48,6 +48,11 @@ export const publicDocPolicy = {
           reason:
             'attachWebVirtualList owns Web materialization, DOM nodes, spacers and measurements; it is a host helper, not a component family.',
         },
+        './menu-primitives/styled': {
+          kind: 'non-component',
+          reason:
+            'Shared styled menu-extension prototype wiring helper for design-language families, not a standalone component family.',
+        },
       },
     },
     {
