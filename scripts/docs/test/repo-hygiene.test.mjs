@@ -14,52 +14,95 @@ function makeReader(map) {
   return (file) => (Object.hasOwn(map, file) ? map[file] : null);
 }
 
-test('Rule A: allows only the allowlisted @ts-nocheck, rejects new suppressions, and catches stale allowlists', () => {
-  const allowedFile = 'packages/cli/src/services/prototype-style-tokens.ts';
+test('Rule A: empty default allowlist rejects all @ts-nocheck/@ts-ignore, allows @ts-expect-error and /dist/, and supports synthetic allowlist + stale detection', () => {
+  assert.equal(TS_NOCHECK_ALLOWLIST.size, 0);
+
+  const syntheticAllowedFile = 'packages/cli/src/services/synthetic-legacy.ts';
   const files = [
-    allowedFile,
+    syntheticAllowedFile,
     'packages/core/src/good.ts',
     'packages/core/dist/generated.ts',
     'apps/www/src/ok.tsx',
   ];
   const cleanMap = {
-    [allowedFile]: '// @ts-nocheck\nexport const tokens = {};\n',
+    [syntheticAllowedFile]: 'export const tokens = {};\n',
     'packages/core/src/good.ts': '// @ts-expect-error documented narrowing\nexport const a = 1;\n',
-    'packages/core/dist/generated.ts': '// @ts-nocheck\n',
+    'packages/core/dist/generated.ts': '// @ts-nocheck\n/* @ts-ignore */\n',
     'apps/www/src/ok.tsx': 'export const View = () => null;\n',
   };
   assert.deepEqual(checkTsSuppressions({ files, readText: makeReader(cleanMap) }).errors, []);
 
-  // New @ts-nocheck and @ts-ignore fail (including @ts-ignore inside the @ts-nocheck allowlisted file)
-  const badMap = {
+  // Default empty allowlist rejects every @ts-nocheck and @ts-ignore in source files
+  const defaultBadMap = {
     ...cleanMap,
-    [allowedFile]: '// @ts-nocheck\n/* @ts-ignore */\nexport const tokens = {};\n',
+    [syntheticAllowedFile]: '// @ts-nocheck\nexport const tokens = {};\n',
     'packages/core/src/good.ts': '// @ts-ignore\nexport const a = 1;\n',
     'apps/www/src/ok.tsx': '/* @ts-nocheck */\nexport const View = () => null;\n',
   };
-  const badErrors = checkTsSuppressions({ files, readText: makeReader(badMap) }).errors;
-  assert.equal(badErrors.length, 3);
-  assert.ok(badErrors.some((e) => e.includes(`${allowedFile}:2:`) && e.includes('@ts-ignore')));
+  const defaultBadErrors = checkTsSuppressions({
+    files,
+    readText: makeReader(defaultBadMap),
+  }).errors;
+  assert.equal(defaultBadErrors.length, 3);
   assert.ok(
-    badErrors.some((e) => e.includes('packages/core/src/good.ts:1:') && e.includes('@ts-ignore'))
+    defaultBadErrors.some(
+      (e) => e.includes(`${syntheticAllowedFile}:1:`) && e.includes('@ts-nocheck')
+    )
   );
   assert.ok(
-    badErrors.some((e) => e.includes('apps/www/src/ok.tsx:1:') && e.includes('@ts-nocheck'))
+    defaultBadErrors.some(
+      (e) => e.includes('packages/core/src/good.ts:1:') && e.includes('@ts-ignore')
+    )
+  );
+  assert.ok(
+    defaultBadErrors.some((e) => e.includes('apps/www/src/ok.tsx:1:') && e.includes('@ts-nocheck'))
   );
 
-  // Stale allowlist fails once the allowlisted file removes @ts-nocheck
-  const cleanedAllowlistMap = {
+  // Synthetic allowlist permits matching kind, still rejects wrong kind or other files, and catches stale entries
+  const syntheticAllowlist = new Map([[syntheticAllowedFile, 'nocheck']]);
+  const allowlistCleanMap = {
     ...cleanMap,
-    [allowedFile]: 'export const tokens = {};\n',
+    [syntheticAllowedFile]: '// @ts-nocheck\nexport const tokens = {};\n',
   };
+  assert.deepEqual(
+    checkTsSuppressions({
+      files,
+      readText: makeReader(allowlistCleanMap),
+      allowlist: syntheticAllowlist,
+    }).errors,
+    []
+  );
+
+  const allowlistBadMap = {
+    ...allowlistCleanMap,
+    [syntheticAllowedFile]: '// @ts-nocheck\n/* @ts-ignore */\nexport const tokens = {};\n',
+    'packages/core/src/good.ts': '// @ts-ignore\nexport const a = 1;\n',
+  };
+  const allowlistBadErrors = checkTsSuppressions({
+    files,
+    readText: makeReader(allowlistBadMap),
+    allowlist: syntheticAllowlist,
+  }).errors;
+  assert.equal(allowlistBadErrors.length, 2);
+  assert.ok(
+    allowlistBadErrors.some(
+      (e) => e.includes(`${syntheticAllowedFile}:2:`) && e.includes('@ts-ignore')
+    )
+  );
+  assert.ok(
+    allowlistBadErrors.some(
+      (e) => e.includes('packages/core/src/good.ts:1:') && e.includes('@ts-ignore')
+    )
+  );
+
   const staleErrors = checkTsSuppressions({
     files,
-    readText: makeReader(cleanedAllowlistMap),
-    allowlist: TS_NOCHECK_ALLOWLIST,
+    readText: makeReader(cleanMap),
+    allowlist: syntheticAllowlist,
   }).errors;
   assert.equal(staleErrors.length, 1);
   assert.match(staleErrors[0], /stale @ts-nocheck allowlist entry/);
-  assert.ok(staleErrors[0].includes(allowedFile));
+  assert.ok(staleErrors[0].includes(syntheticAllowedFile));
 });
 
 test('Rule B: forbids .test.* and .spec.* files inside apps/www/src/content/docs/', () => {
