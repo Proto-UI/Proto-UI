@@ -709,4 +709,113 @@ describe('Base Context Menu extensions (Grouping, CheckboxItem, RadioGroup/Radio
       asContextMenuRadioItem,
     ];
   });
+
+  it.each([0, 100])(
+    'focuses the first item on immediate keyboard reopen after outside-press close (leaveDuration=%ims, #2224)',
+    async (leaveDuration) => {
+      vi.useFakeTimers();
+      const root = el('base-dropdown-root');
+      const trigger = el('base-dropdown-trigger', undefined, 'Share');
+      const content = el('base-dropdown-content', { leaveDuration });
+
+      const firstSub = el('base-dropdown-sub');
+      const firstSubTrigger = el('base-dropdown-sub-trigger', { value: 'export' }, 'Export');
+      const firstSubContent = el('base-dropdown-sub-content', { leaveDuration });
+      firstSubContent.append(el('base-dropdown-item', { value: 'pdf' }, 'PDF'));
+      firstSub.append(firstSubTrigger, firstSubContent);
+
+      const secondSub = el('base-dropdown-sub');
+      const secondSubTrigger = el('base-dropdown-sub-trigger', { value: 'print' }, 'Print');
+      const secondSubContent = el('base-dropdown-sub-content', { leaveDuration });
+      secondSubContent.append(el('base-dropdown-item', { value: 'printer' }, 'Printer'));
+      secondSub.append(secondSubTrigger, secondSubContent);
+
+      const thirdSub = el('base-dropdown-sub');
+      const thirdSubTrigger = el('base-dropdown-sub-trigger', { value: 'third' }, 'Third');
+      const thirdSubContent = el('base-dropdown-sub-content', { leaveDuration });
+      thirdSubContent.append(el('base-dropdown-item', { value: 'leaf' }, 'Leaf'));
+      thirdSub.append(thirdSubTrigger, thirdSubContent);
+
+      content.append(firstSub, secondSub, thirdSub);
+      root.append(trigger, content);
+      const outside = document.createElement('div');
+      document.body.append(root, outside);
+      await settle();
+
+      // Open dropdown, hover third SubTrigger so its Submenu opens, then press outside.
+      trigger.click();
+      await settle();
+      expect(root.getExposes().open.get()).toBe(true);
+
+      thirdSubTrigger.dispatchEvent(
+        new PointerEvent('pointerenter', { bubbles: false, pointerType: 'mouse' })
+      );
+      await settle();
+      expect(thirdSub.getExposes().open.get()).toBe(true);
+
+      outside.dispatchEvent(
+        new PointerEvent('pointerdown', {
+          bubbles: true,
+          cancelable: true,
+          button: 0,
+          buttons: 1,
+          pointerType: 'mouse',
+        })
+      );
+      expect(root.getExposes().open.get()).toBe(false);
+      expect(thirdSub.getExposes().open.get()).toBe(false);
+
+      // Reopen immediately while content is still in its leaving phase (before leaveDuration elapses).
+      if (leaveDuration > 0) await vi.advanceTimersByTimeAsync(20);
+      trigger.focus();
+      keyDown(trigger, 'ArrowDown');
+      expect(root.getExposes().open.get()).toBe(true);
+      expect(document.activeElement).toBe(firstSubTrigger);
+
+      // A follow-up ArrowDown advances normally to index 1.
+      keyDown(firstSubTrigger, 'ArrowDown');
+      expect(document.activeElement).toBe(secondSubTrigger);
+
+      // Pressing ArrowUp from the trigger while already open lands on the last item (not N - 2).
+      trigger.focus();
+      keyDown(trigger, 'ArrowUp');
+      expect(document.activeElement).toBe(thirdSubTrigger);
+
+      // Pressing ArrowDown from the trigger while already open lands on the first item (not index 1).
+      trigger.focus();
+      keyDown(trigger, 'ArrowDown');
+      expect(document.activeElement).toBe(firstSubTrigger);
+    }
+  );
+
+  it('focuses the first item when pressing ArrowDown on an already-open Menubar trigger', async () => {
+    vi.useFakeTimers();
+    const root = el('base-menubar-root');
+    const fileTrigger = el('base-menubar-trigger', { value: 'file' }, 'File');
+    const fileContent = el('base-menubar-content', { value: 'file' });
+    const recent = el('base-menubar-item', { value: 'recent' }, 'Open Recent');
+    const share = el('base-menubar-item', { value: 'share' }, 'Share');
+    fileContent.append(recent, share);
+
+    const editTrigger = el('base-menubar-trigger', { value: 'edit' }, 'Edit');
+    const editContent = el('base-menubar-content', { value: 'edit' });
+    editContent.append(el('base-menubar-item', { value: 'undo' }, 'Undo'));
+
+    root.append(fileTrigger, fileContent, editTrigger, editContent);
+    document.body.append(root);
+    await settle();
+
+    // Open Edit, then ArrowLeft to File (File is open with fileTrigger focused).
+    editTrigger.click();
+    await settle();
+    editTrigger.focus();
+    keyDown(editTrigger, 'ArrowLeft');
+    await settle();
+    expect(document.activeElement).toBe(fileTrigger);
+    expect(fileTrigger.getAttribute('aria-expanded')).toBe('true');
+
+    // ArrowDown enters the first item (Open Recent), not index 1 (Share).
+    keyDown(fileTrigger, 'ArrowDown');
+    expect(document.activeElement).toBe(recent);
+  });
 });

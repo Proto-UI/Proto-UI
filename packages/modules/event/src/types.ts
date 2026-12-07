@@ -45,6 +45,8 @@ export type EventPort = ModulePort & {
   getGlobalInputScope?(): object | null;
   /** Available only during the synchronous dispatch of this exact payload. */
   getInputContext?(payload: ProtoEventPayload): EventInputContext | null;
+  /** Opaque token for the synchronously dispatching `key.down` input sample, if any. */
+  getActiveKeyDownSample?(): object | null;
   /**
    * Setup-only module-facing listener registration.
    *
