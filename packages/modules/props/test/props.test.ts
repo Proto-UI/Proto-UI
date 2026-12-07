@@ -198,4 +198,93 @@ describe('@proto.ui/module-props PropsKernel (EmptyBehavior)', () => {
     pm3.define({ x: { type: 'number' } }); // omit empty
     expect(pm3.getDiagnostics().some((d: any) => d.key === 'x')).toBe(false);
   });
+
+  it('handles Object.prototype prop names without type conflicts, prototype mutation, or broken diffs', () => {
+    const pm = new PropsKernel<any>();
+    const decl = Object.create(null);
+    decl.constructor = { type: 'string', default: 'c' };
+    decl.toString = { type: 'string', default: 's' };
+    decl['__proto__'] = { type: 'string', default: 'p' };
+    expect(() => pm.define(decl)).not.toThrow();
+
+    const firstRaw = Object.create(null);
+    firstRaw.constructor = 'custom-c';
+    firstRaw.toString = 'custom-s';
+    firstRaw['__proto__'] = 'custom-p';
+    pm.applyRaw(firstRaw);
+    expect(pm.get().constructor).toBe('custom-c');
+    expect(pm.get().toString).toBe('custom-s');
+    expect(Object.getOwnPropertyDescriptor(pm.get(), '__proto__')?.value).toBe('custom-p');
+    expect(Object.getPrototypeOf(pm.get())).toBe(Object.prototype);
+
+    const { report } = pm.applyRaw({});
+    expect(report?.changedAllResolved).toEqual(['constructor', 'toString', '__proto__']);
+    expect(report?.changedAllRaw).toEqual(['constructor', 'toString', '__proto__']);
+    expect(pm.get().constructor).toBe('c');
+  });
+
+  it('keeps raw and prevValid atomic when empty="error" throws, and clears prevValid when omitted', () => {
+    const pm = new PropsKernel<any>();
+    pm.define({
+      a: { type: 'string', default: 'd', empty: 'fallback' },
+      b: { type: 'string', empty: 'error' },
+    });
+    pm.applyRaw({ a: 'v1', b: 'ok' });
+    // Omitting `b` skips prevValid and throws on empty="error" without a default.
+    expect(() => pm.applyRaw({ a: 'v2' })).toThrow(/empty="error"/);
+    expect(pm.getRaw().a).toBe('v1');
+    expect(pm.get().a).toBe('v1');
+
+    // Invalid value on `a` must fall back to committed 'v1', not aborted 'v2'.
+    pm.applyRaw({ a: 123, b: 'ok' });
+    expect(pm.get().a).toBe('v1');
+
+    // Omitting `a` releases prevValid so a subsequent null uses default 'd', not 'v1'.
+    pm.applyRaw({ b: 'ok' });
+    expect(pm.get().a).toBe('d');
+    pm.applyRaw({ a: null, b: 'ok' });
+    expect(pm.get().a).toBe('d');
+  });
+
+  it('guards PropsModuleImpl against post-dispose caps/sync and throwing or reentrant subscribe()', async () => {
+    const { CapsVault } = await import('@proto.ui/module-base');
+    const { PropsModuleImpl } = await import('../src/impl');
+    const { RAW_PROPS_SOURCE_CAP } = await import('../src/caps');
+
+    const vault = new CapsVault();
+    const impl = new PropsModuleImpl(vault, 'props-reentry');
+    let calls = 0;
+    const unsub = () => {
+      unsubCalls += 1;
+    };
+    let unsubCalls = 0;
+    let shouldThrow = true;
+    let disposeDuringSubscribe = false;
+    const source = {
+      get: () => ({}),
+      subscribe: () => {
+        calls += 1;
+        if (shouldThrow) throw new Error('transient subscribe failure');
+        if (disposeDuringSubscribe) impl.dispose();
+        return unsub;
+      },
+    };
+
+    expect(() => vault.attach([[RAW_PROPS_SOURCE_CAP, source]])).toThrow(
+      'transient subscribe failure'
+    );
+    // Retry with same source must NOT be skipped after a failed subscribe().
+    shouldThrow = false;
+    disposeDuringSubscribe = true;
+    impl.syncFromHost();
+    expect(calls).toBe(2);
+    // Returned unsub must be immediately invoked when subscribe() reentrantly disposed impl.
+    expect(unsubCalls).toBe(1);
+
+    // Post-dispose caps epoch / sync must not re-subscribe.
+    vault.resetAttached();
+    vault.attach([[RAW_PROPS_SOURCE_CAP, source]]);
+    impl.syncFromHost();
+    expect(calls).toBe(2);
+  });
 });
