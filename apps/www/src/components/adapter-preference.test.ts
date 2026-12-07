@@ -69,4 +69,26 @@ describe('AdapterSelect preference synchronization', () => {
     expect(previewSelect.selectedIndex).toBe(0);
     expect(runtimeChanges).not.toHaveBeenCalled();
   });
+
+  it('does not re-broadcast duplicate PREFERRED_ADAPTER_EVENT from synced native previewer selects', () => {
+    document.body.innerHTML =
+      adapterSelectMarkup('global-adapter', ['wc', 'react', 'vue']) +
+      previewerMarkup('first', ['wc', 'react', 'vue']) +
+      previewerMarkup('second', ['wc', 'react', 'vue']);
+    initAdapterSelects(document);
+
+    const broadcasted: string[] = [];
+    const onEvent = (event: Event) => {
+      broadcasted.push((event as CustomEvent<{ adapter: string }>).detail.adapter);
+    };
+    document.addEventListener('proto-adapter:change', onEvent);
+    try {
+      const globalSelect = select('global-adapter');
+      globalSelect.value = 'react';
+      globalSelect.dispatchEvent(new Event('change', { bubbles: true }));
+      expect(broadcasted).toEqual(['react']);
+    } finally {
+      document.removeEventListener('proto-adapter:change', onEvent);
+    }
+  });
 });
