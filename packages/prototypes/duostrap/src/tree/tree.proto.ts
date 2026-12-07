@@ -89,13 +89,13 @@ export const treeItem = definePrototype<TreeItemProps, TreeItemExposes>({
       intent: (i) => i.feedback.style.use(tw('bg-[#eee]')),
     });
     def.rule({
-      when: (w) => w.state(state.selected).eq(true),
+      when: (w) => w.all(w.state(state.selected).eq(true), w.state(state.disabled).eq(false)),
       intent: (i) =>
         i.feedback.style.use(tw('bg-[#08c] text-paint-[#fff_0_-1px_0_rgb(0_0_0/20%)]')),
     });
     def.rule({
       when: (w) => w.state(state.disabled).eq(true),
-      intent: (i) => i.feedback.style.use(tw('text-[#999] cursor-default')),
+      intent: (i) => i.feedback.style.use(tw('bg-[#eee] text-[#999] cursor-default')),
     });
     def.rule({
       when: (w) => w.state(state.focusVisible).eq(true),
