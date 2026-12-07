@@ -1,3 +1,4 @@
+import { runAllSteps } from '@proto.ui/core/internal';
 import type {
   MoveGestureHost,
   MoveGestureHostBinding,
@@ -19,7 +20,7 @@ import type {
 } from '../caps';
 import { createReaderContactSession } from './reader-contact-session';
 import { createScrollPolicyLease } from './scroll-policy-lease';
-import { revealWebScrollTarget } from './target-reveal';
+import { isComposedWithin, isHtmlElement, revealWebScrollTarget } from './target-reveal';
 
 export type WebScrollSurfaceHostOptions = Readonly<{
   moveGestureHost: MoveGestureHost;
@@ -214,7 +215,7 @@ function isWebControl(
   trackTarget: HTMLElement;
   thumbTarget: HTMLElement;
 } {
-  return control.trackTarget instanceof HTMLElement && control.thumbTarget instanceof HTMLElement;
+  return isHtmlElement(control.trackTarget) && isHtmlElement(control.thumbTarget);
 }
 
 type WebScrollControl = ScrollComposedChromeHostControl & {
@@ -278,22 +279,14 @@ function measureTrackThickness(control: WebScrollControl): number {
   if (!style || style.display === 'none') return 0;
   const extent = Number.parseFloat(vertical ? style.width : style.height);
   if (!Number.isFinite(extent)) return outer;
-  // Computed used lengths retain fractions and are not scaled by transforms.
-  return Math.max(
-    0,
-    extent +
-      (style.boxSizing === 'border-box'
-        ? 0
-        : vertical
-          ? px(style.paddingLeft) +
-            px(style.paddingRight) +
-            px(style.borderLeftWidth) +
-            px(style.borderRightWidth)
-          : px(style.paddingTop) +
-            px(style.paddingBottom) +
-            px(style.borderTopWidth) +
-            px(style.borderBottomWidth))
-  );
+  const extra =
+    style.boxSizing === 'border-box'
+      ? 0
+      : (vertical
+          ? (['paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth'] as const)
+          : (['paddingTop', 'paddingBottom', 'borderTopWidth', 'borderBottomWidth'] as const)
+        ).reduce((sum, key) => sum + px(style[key]), 0);
+  return Math.max(0, extent + extra);
 }
 
 export function createWebScrollSurfaceHost(
@@ -414,21 +407,15 @@ export function createWebScrollSurfaceHost(
         target.style.scrollbarWidth = connection.projection === 'composed' ? 'none' : '';
         target.setAttribute('data-pui-scroll-projection', connection.projection);
       };
+      const snapshotAxis = (axis: ScrollAxis) => {
+        const m = readAxis(axis);
+        return axisSnapshot(m.offset, m.viewport, m.extent, endThreshold);
+      };
       const snapshot = (): ScrollSurfaceSnapshot =>
         Object.freeze({
           axes: connection.config.axes,
-          horizontal: axisSnapshot(
-            readHorizontalOffset(),
-            target.clientWidth,
-            target.scrollWidth,
-            endThreshold
-          ),
-          vertical: axisSnapshot(
-            target.scrollTop,
-            target.clientHeight,
-            target.scrollHeight,
-            endThreshold
-          ),
+          horizontal: snapshotAxis('horizontal'),
+          vertical: snapshotAxis('vertical'),
           scrolling,
           projection: connection.projection,
           endFollow: Object.freeze({
@@ -931,17 +918,18 @@ export function createWebScrollSurfaceHost(
         if (typeof event.composedPath !== 'function') return false;
         for (const node of event.composedPath()) {
           if (node === target) return false;
-          if (!(node instanceof Element)) continue;
-          const style = ownerWindow?.getComputedStyle(node);
+          if (!node || typeof node !== 'object' || (node as Node).nodeType !== 1) continue;
+          const el = node as Element;
+          const style = ownerWindow?.getComputedStyle(el);
           if (!style) continue;
           const v = axis === 'vertical';
           const overflow = v ? style.overflowY : style.overflowX;
           if (
             (overflow === 'auto' || overflow === 'scroll') &&
             (v
-              ? node.scrollHeight > node.clientHeight && node.scrollTop > 0
-              : node.scrollWidth > node.clientWidth &&
-                horizontalOffset(node as HTMLElement, style.direction === 'rtl' ? -1 : 1) > 0)
+              ? el.scrollHeight > el.clientHeight && el.scrollTop > 0
+              : el.scrollWidth > el.clientWidth &&
+                horizontalOffset(el as HTMLElement, style.direction === 'rtl' ? -1 : 1) > 0)
           ) {
             return true;
           }
@@ -996,7 +984,7 @@ export function createWebScrollSurfaceHost(
       };
       const onTouchStart = (event: TouchEvent) => {
         const owned = Array.from(event.changedTouches).filter((touch) =>
-          target.contains(touch.target as Node)
+          isComposedWithin(target, touch.target as Node | null)
         );
         if (owned.length === 0) return;
         beginContact();
@@ -1276,19 +1264,6 @@ export function createWebScrollSurfaceHost(
       const dispose = () => {
         if (disposed) return;
         disposed = true;
-        let failed = false;
-        let failure: unknown;
-        const attempt = (action: () => void) => {
-          try {
-            action();
-          } catch (error) {
-            if (!failed) {
-              failed = true;
-              failure = error;
-            }
-          }
-        };
-        attempt(resetReaderInput);
         requestedDepartureAxis = null;
         explicitPauseObservation = null;
         anchorObservation = null;
@@ -1296,50 +1271,48 @@ export function createWebScrollSurfaceHost(
         headNode = null;
         cachedDirSign = null;
         lastFacts = null;
-        attempt(() => cancelScheduledEnd(false));
-        attempt(clearScrollEndTimer);
-        for (const entry of baseListeners) attempt(() => removeListener(entry));
-        for (const entry of gestureListeners) attempt(() => removeListener(entry));
-        if (observingFonts) {
-          observingFonts = false;
-          attempt(() => fontFaceSet?.removeEventListener('loadingdone', onContentReflow));
-        }
-        attempt(() => resizeObserver?.disconnect());
-        attempt(() => mutationObserver?.disconnect());
-        observedResizeTargets.clear();
-        observedMutationTracks.clear();
-        observedTargetOpts = null;
-        trackAvailableCache.clear();
-        projectedThumbState.clear();
+        const hadFonts = observingFonts;
+        observingFonts = false;
         const leases = Array.from(moveLeases.values());
         moveLeases.clear();
-        for (const lease of leases) attempt(() => lease.dispose());
-        dragGrabOffsets.clear();
-        attempt(() => restoreInactiveThumbs(new Set()));
-        attempt(() => restoreTrackInsets(new Set()));
-        for (const track of Array.from(trackStyles.keys()))
-          attempt(() => restoreTrackDisplay(track));
-        if (policyLease) attempt(() => policyLease.release());
+        const tracks = Array.from(trackStyles.keys());
+        const steps: (() => void)[] = [
+          resetReaderInput,
+          () => cancelScheduledEnd(false),
+          clearScrollEndTimer,
+          ...[...baseListeners, ...gestureListeners].map((entry) => () => removeListener(entry)),
+          ...(hadFonts
+            ? [() => fontFaceSet?.removeEventListener('loadingdone', onContentReflow)]
+            : []),
+          () => resizeObserver?.disconnect(),
+          () => mutationObserver?.disconnect(),
+          () => {
+            observedResizeTargets.clear();
+            observedMutationTracks.clear();
+            observedTargetOpts = null;
+            trackAvailableCache.clear();
+            projectedThumbState.clear();
+            dragGrabOffsets.clear();
+          },
+          ...leases.map((lease) => () => lease.dispose()),
+          () => restoreInactiveThumbs(new Set()),
+          () => restoreTrackInsets(new Set()),
+          ...tracks.map((track) => () => restoreTrackDisplay(track)),
+        ];
+        if (policyLease) steps.push(() => policyLease.release());
         else {
-          for (const fn of [
-            () => {
-              target.style.overflowX = original.overflowX;
-            },
-            () => {
-              target.style.overflowY = original.overflowY;
-            },
-            () => {
-              target.style.scrollbarWidth = original.scrollbarWidth;
-            },
+          steps.push(
+            ...(['overflowX', 'overflowY', 'scrollbarWidth'] as const).map((key) => () => {
+              target.style[key] = original[key];
+            }),
             () => {
               if (original.projection === null)
                 target.removeAttribute('data-pui-scroll-projection');
               else target.setAttribute('data-pui-scroll-projection', original.projection);
-            },
-          ])
-            attempt(fn);
+            }
+          );
         }
-        if (failed) throw failure;
+        runAllSteps(steps);
       };
       try {
         for (const [el, type, fn, opt] of baseListeners) el?.addEventListener(type, fn, opt);
@@ -1418,6 +1391,7 @@ export function createWebScrollSurfaceHost(
             requestedDepartureAxis = shouldPause ? axis : null;
             endFollowState = shouldPause ? 'paused' : 'following';
           }
+          if (configuredAnchorAxis() === axis) syncAnchorObservation();
           publish(false);
           return current();
         },

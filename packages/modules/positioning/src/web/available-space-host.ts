@@ -1,5 +1,6 @@
 import { createWebAvailableLayout } from './available-layout-host';
 import { observeRootSpace } from './root-space-observer';
+import { isHtmlElement } from './target-alignment-host';
 import type { AvailableSpaceFrame, AvailableSpaceRect } from '@proto.ui/core';
 import type { AvailableSpaceHost, AvailableSpaceHostConnection } from '../caps';
 
@@ -97,6 +98,11 @@ function trackerFor(document: Document, read: Reader): Tracker {
   const viewport = view?.visualViewport;
   let stopRoot = () => {};
   let stopMetric = () => {};
+  const toggleListeners = (method: 'addEventListener' | 'removeEventListener') => {
+    view?.[method]('resize', tracker.update);
+    viewport?.[method]('resize', tracker.update);
+    viewport?.[method]('scroll', tracker.update);
+  };
   const tracker: Tracker = {
     document,
     probe,
@@ -105,9 +111,7 @@ function trackerFor(document: Document, read: Reader): Tracker {
       for (const lease of [...tracker.leases]) lease.update();
     },
     destroy: () => {
-      view?.removeEventListener('resize', tracker.update);
-      viewport?.removeEventListener('resize', tracker.update);
-      viewport?.removeEventListener('scroll', tracker.update);
+      toggleListeners('removeEventListener');
       stopRoot();
       stopMetric();
       probe.remove();
@@ -122,9 +126,7 @@ function trackerFor(document: Document, read: Reader): Tracker {
     metric.observe(probe);
     stopMetric = () => metric.disconnect();
   }
-  view?.addEventListener('resize', tracker.update);
-  viewport?.addEventListener('resize', tracker.update);
-  viewport?.addEventListener('scroll', tracker.update);
+  toggleListeners('addEventListener');
   return tracker;
 }
 function leaveTracker(lease: Lease) {
@@ -152,28 +154,13 @@ export function createWebAvailableSpaceHost(
   options: { readRegion?: Reader } = {}
 ): AvailableSpaceHost {
   const read = options.readRegion ?? readWebRegion;
-  // Adoption keeps the originating prototype, not the current Document's realm.
-  const readHtmlTitle =
-    typeof HTMLElement === 'undefined'
-      ? undefined
-      : Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'title')?.get;
-  const NativeTypeError = TypeError;
   return {
     supportsLayout: true,
     attach(connection) {
-      const target = connection.target as HTMLElement | null;
-      let isHtmlElement = false;
-      if (readHtmlTitle) {
-        try {
-          readHtmlTitle.call(target);
-          isHtmlElement = true;
-        } catch (error) {
-          if (!(error instanceof NativeTypeError)) throw error;
-        }
-      }
+      const target = connection.target;
       if (
-        !isHtmlElement ||
-        !target?.ownerDocument?.defaultView?.HTMLElement ||
+        !isHtmlElement(target) ||
+        !target.ownerDocument?.defaultView?.HTMLElement ||
         connection.boundary !== 'root-content' ||
         !Number.isSafeInteger(connection.viewEpoch) ||
         connection.viewEpoch < 0
@@ -259,43 +246,51 @@ export function createWebAvailableSpaceHost(
           ];
           properties.forEach((p, index) => {
             const name = cssName(p),
-              value = `${values[index]}px`;
+              value = `${values[index]}px`,
+              style = target.style,
+              orig = original.get(name)!;
             if (lease.relinquished.has(name)) return;
-            const previous = lease.projected.get(name) ?? original.get(name)!;
-            if (
-              target.style.getPropertyValue(name) !== previous.value ||
-              target.style.getPropertyPriority(name) !== previous.priority
-            ) {
+            const previous = lease.projected.get(name) ?? orig;
+            const curValue = style.getPropertyValue(name),
+              curPrio = style.getPropertyPriority(name);
+            if (curValue !== previous.value || curPrio !== previous.priority) {
               lease.relinquished.add(name);
               lease.projected.delete(name);
               return;
             }
-            if (
-              target.style.getPropertyValue(name) !== value ||
-              target.style.getPropertyPriority(name) !== original.get(name)!.priority
-            )
-              target.style.setProperty(name, value, original.get(name)!.priority);
-            lease.projected.set(name, { value, priority: original.get(name)!.priority });
+            if (curValue !== value || curPrio !== orig.priority)
+              style.setProperty(name, value, orig.priority);
+            lease.projected.set(name, { value, priority: orig.priority });
           });
         },
+      };
+      const syncTargetObserver = () => {
+        if (lease.disposed || owners.get(target) !== lease) return;
+        if (lease.layoutFrame) {
+          if (!targetObserver) {
+            const RO =
+              target.ownerDocument?.defaultView?.ResizeObserver ??
+              (typeof ResizeObserver === 'function' ? ResizeObserver : undefined);
+            if (typeof RO === 'function') {
+              targetObserver = new RO(() => lease.update());
+              targetObserver.observe(target);
+            }
+          }
+        } else if (targetObserver) {
+          targetObserver.disconnect();
+          targetObserver = null;
+        }
       };
       owners.set(target, lease);
       lease.tracker.leases.add(lease);
       lease.update();
-      if (
-        !lease.disposed &&
-        owners.get(target) === lease &&
-        connection.layout &&
-        typeof ResizeObserver === 'function'
-      ) {
-        targetObserver = new ResizeObserver(() => lease.update());
-        targetObserver.observe(target);
-      }
+      syncTargetObserver();
       return {
         updateLayout: (layout) => {
           if (lease.disposed) return;
           lease.layoutFrame = layout;
           lease.update();
+          syncTargetObserver();
         },
         getLayoutStatus: () => lease.layout.getStatus(),
         requestUpdate: () => lease.update(),
