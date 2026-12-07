@@ -1,5 +1,5 @@
 import ts from 'typescript';
-import { unwrap } from './ast-utils.js';
+import { memberName, memberOwner, outerTransparent, unwrap } from './ast-utils.js';
 import {
   createHookSourceModuleContext,
   type HookSourceModule as Module,
@@ -648,25 +648,6 @@ function propertyName(name: ts.PropertyName | ts.BindingName | undefined): strin
   if (!name) return null;
   return ts.isIdentifier(name) || ts.isStringLiteralLike(name) || ts.isNumericLiteral(name)
     ? name.text
-    : null;
-}
-
-function memberName(node: ts.Node): string | null {
-  const value = unwrap(node);
-  if (ts.isPropertyAccessExpression(value)) return value.name.text;
-  if (ts.isElementAccessExpression(value)) {
-    const argument = value.argumentExpression;
-    return argument && (ts.isStringLiteralLike(argument) || ts.isNumericLiteral(argument))
-      ? argument.text
-      : null;
-  }
-  return null;
-}
-
-function memberOwner(node: ts.Node): ts.Node | null {
-  const value = unwrap(node);
-  return ts.isPropertyAccessExpression(value) || ts.isElementAccessExpression(value)
-    ? value.expression
     : null;
 }
 
@@ -3224,11 +3205,6 @@ function createHookSourceSummaryContextInternal(
     const target = moduleContext.resolveReference(name, module);
     if (!target) return false;
     const nextActive = new Set(active).add(parameter);
-    const outer = (node: ts.Node): ts.Node => {
-      let result = node;
-      while (result.parent && unwrap(result.parent) === node) result = result.parent;
-      return result;
-    };
     let closed = true;
     const visit = (node: ts.Node): void => {
       if (!closed || ts.isTypeNode(node)) return;
@@ -3242,7 +3218,7 @@ function createHookSourceSummaryContextInternal(
             closed = false;
             return;
           }
-          const value = outer(node);
+          const value = outerTransparent(node);
           const member = value.parent;
           if (
             (ts.isPropertyAccessExpression(member) || ts.isElementAccessExpression(member)) &&
@@ -3250,7 +3226,7 @@ function createHookSourceSummaryContextInternal(
             !member.questionDotToken &&
             memberName(member) === 'rule'
           ) {
-            const callee = outer(member);
+            const callee = outerTransparent(member);
             const call = callee.parent;
             if (
               ts.isCallExpression(call) &&
@@ -3959,11 +3935,6 @@ function createHookSourceSummaryContextInternal(
         const key = binding(parameter.name, helper.module);
         readonly = !!key && !!helper.fn.body;
         let observed = false;
-        const outer = (node: ts.Node): ts.Node => {
-          let current = node;
-          while (current.parent && unwrap(current.parent) === node) current = current.parent;
-          return current;
-        };
         const visit = (node: ts.Node): void => {
           if (!readonly || ts.isTypeNode(node)) return;
           // The arguments object could alias the fresh record without naming
@@ -3974,9 +3945,9 @@ function createHookSourceSummaryContextInternal(
           }
           if (isValueIdentifier(node) && binding(node, helper.module) === key) {
             observed = true;
-            const reference = outer(node);
+            const reference = outerTransparent(node);
             const access = reference.parent;
-            const condition = access ? outer(access) : undefined;
+            const condition = access ? outerTransparent(access) : undefined;
             const holder = condition?.parent;
             // This deliberately small proof admits direct own-member branch
             // reads only. Writes, aliases, argument escapes and captures fail.

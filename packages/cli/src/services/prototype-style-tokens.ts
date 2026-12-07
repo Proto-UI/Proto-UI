@@ -1,10 +1,25 @@
-// @ts-nocheck
 // Recursive ts.Node AST walking extracted from the legacy CLI so source-token
 // collection is shared by both user commands and generated preset manifests.
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import ts from 'typescript';
-import { unwrap as unwrapTransparent } from './ast-utils.js';
+import {
+  conditionalLeafCount,
+  enclosingFunction,
+  findDeclaringScope,
+  functionScope,
+  hasFunctionBody,
+  isConditionallyReached,
+  isDeferredWrite,
+  isLoopStatement,
+  isVarList,
+  memberName,
+  memberOwner,
+  nodeWithin,
+  outerTransparent,
+  unwrap as unwrapTransparent,
+  visibleEdges,
+} from './ast-utils.js';
 import {
   canCaptureWhenStateArgument,
   canPruneClosedWhenCondition,
@@ -17,6 +32,7 @@ import {
   createClosedRuleIterationScalarProof,
   closedRuleScalarValue,
   omittedParameterConditionOutcome,
+  type ClosedRuleScalar,
 } from './closed-rule-helpers.js';
 
 import { canonicalizeLoweredVariants } from '../generated/lowered-variant-order.js';
@@ -28,8 +44,193 @@ import {
   mutateSourceGraph,
   sourceMembersOneProducer,
   sourceMembersProven,
+  type HookSourceCallMutation,
+  type HookSourceState,
+  type HookSourceSummaryContext,
   type HookSourceValue,
+  type SourceGraphVersionTracker,
 } from './hook-source-summary.js';
+
+export interface ProtoShadowStyleTokenUsage {
+  tokens: string[];
+  rootTokens: string[];
+  templateTokens: string[];
+}
+
+export interface RootStyleTokenOccurrence {
+  readonly token: string;
+  readonly path: string;
+  readonly line: number;
+  readonly column: number;
+  readonly context: 'rule' | 'setup';
+}
+
+interface StyleHandleUsage {
+  tokens: Set<string>;
+  declarationSeen: boolean;
+  targeted: boolean;
+  unclassified: boolean;
+}
+
+interface WalkInventory {
+  occurrences: RootStyleTokenOccurrence[];
+  sourceRoot: string;
+  sourcePath: string;
+  templateTokens?: Set<string>;
+  nonTemplateTokens?: Set<string>;
+  unclassifiedTokens?: Set<string>;
+  styleHandleUsage?: Map<string, StyleHandleUsage>;
+}
+
+type SemanticEntry = string | string[];
+type SemanticMap = Map<string, SemanticEntry>;
+type ExposureMap = Map<ts.Node, Map<string, ts.Expression>>;
+
+type TokenStringGraph = { kind: 'string'; values: string[] };
+type TokenFragmentsGraph = { kind: 'fragments'; paths: Array<Array<string | null>> };
+type TokenNoopGraph = { kind: 'noop' };
+type TokenUnknownGraph = { kind: 'unknown' };
+type TokenObjectGraph = {
+  kind: 'object';
+  members: Map<string, TokenGraph>;
+  complete: boolean;
+  unknownMember?: TokenGraph;
+};
+type TokenArrayGraph = {
+  kind: 'array';
+  members: Map<string, TokenGraph>;
+  complete: boolean;
+  unknownMember?: TokenGraph;
+};
+type TokenContainerGraph = TokenObjectGraph | TokenArrayGraph;
+type TokenUnionGraph = { kind: 'union'; items: TokenGraph[] };
+type TokenGraph =
+  | TokenStringGraph
+  | TokenFragmentsGraph
+  | TokenNoopGraph
+  | TokenUnknownGraph
+  | TokenContainerGraph
+  | TokenUnionGraph;
+
+function isTokenContainerGraph(graph: TokenGraph | undefined): graph is TokenContainerGraph {
+  return graph?.kind === 'object' || graph?.kind === 'array';
+}
+
+function isDeclarationName(node: ts.Node): boolean {
+  const parent = node.parent;
+  return !!parent && 'name' in parent && (parent as ts.NamedDeclaration).name === node;
+}
+
+interface SourceFunctionBinding {
+  node: ts.FunctionLikeDeclaration;
+  scope: CollectorScope;
+  exposures: ExposureMap;
+}
+
+interface SourceFunctionRegion {
+  node: ts.Node;
+  names: Set<string>;
+  writes: Set<string>;
+  style: boolean;
+}
+
+interface PrivateFunctionInventory {
+  onlyReference: Map<string, ts.Identifier | null>;
+  dynamicScope: boolean;
+}
+
+interface ValueBinding {
+  strings: string[];
+  single: string | null;
+  map: Map<string, string[]> | null;
+  semanticMap: SemanticMap | null;
+  semantic: string | null;
+  elements?: string[];
+  alternatives?: string[];
+  unknownAlternative?: boolean;
+  opaque?: boolean;
+  kind?:
+    | 'sourceFunction'
+    | 'absent'
+    | 'localState'
+    | 'handle'
+    | 'handleBag'
+    | 'hookResult'
+    | 'callable'
+    | 'tokenImport';
+  importedBinding?: boolean;
+  defaultImport?: boolean;
+  importSpecifier?: string;
+  bindingNode?: ts.Node;
+  sourceFunction?: SourceFunctionBinding | null;
+  sourceValue?: HookSourceValue;
+  sourceValues?: HookSourceValue[];
+  sourceState?: HookSourceState;
+  containers?: ValueBinding[];
+  tokenGraph?: TokenGraph;
+  stateName?: string | typeof UNKNOWN_STATE_NAME;
+  iterationRow?: ts.Expression;
+  closedRuleScalar?: ClosedRuleScalar;
+  whenStateSources?: readonly HookSourceValue[];
+  compoundRowInventory?: boolean;
+  styleHandleOrigin?: string;
+  styleMemberDeclaration?: ts.PropertyAssignment | ts.ShorthandPropertyAssignment;
+  styleMembers?: Map<string, ValueBinding>;
+  styleTuple?: ValueBinding[];
+  decorationTargetDeclaration?: ts.VariableDeclaration;
+}
+
+type ModuleBindingMap = Map<string, ValueBinding>;
+type ModuleBindingCache = Map<string, ModuleBindingMap>;
+type FiniteRowLifetimeProof = ReturnType<typeof createFiniteRowLifetimeProof>;
+type IterationScalarProof = ReturnType<typeof createClosedRuleIterationScalarProof>;
+
+interface CollectorScope {
+  parent: CollectorScope | null;
+  bindings: Map<string, ValueBinding>;
+  node: ts.Node | null;
+  sourceSummary: HookSourceSummaryContext | null;
+  iterationScalar: IterationScalarProof;
+  finiteRowsStayClosed: FiniteRowLifetimeProof | undefined;
+  tokenRowArgumentOrigins: Map<ts.ParameterDeclaration, ts.Expression>;
+  decorationSourceFiles: ts.SourceFile[] | undefined;
+  decorationHelperUses: WeakMap<ts.FunctionLikeDeclaration, ts.Node[]> | undefined;
+  functionSummary: HookSourceSummaryContext | null;
+  activeSourceFunctions: Set<ts.FunctionLikeDeclaration>;
+  sourceExposures: WeakMap<ts.SourceFile, ExposureMap>;
+  tokenGraphClones: Map<TokenGraph, TokenGraph>;
+  tokenGraphScopes: Map<CollectorScope, CollectorScope>;
+  versions: SourceGraphVersionTracker;
+  definitelyReachedLogicalAssignments: WeakSet<ts.Node>;
+  tokenGraphTemplate?: boolean;
+  borrowedSourceFunctionRegion?: ts.Node;
+  expressionSnapshots?: Map<ts.Node, ValueBinding>;
+}
+
+interface CapturedCallArgument {
+  argument: ts.Expression;
+  whenStateSources: readonly HookSourceValue[] | undefined;
+  binding: ValueBinding | undefined;
+  scalar: ClosedRuleScalar | null;
+  values: HookSourceValue[];
+  tokenGraph: TokenGraph | undefined;
+  source: HookSourceValue | undefined;
+}
+
+interface SourceSummaryResult {
+  resolved: { matched: boolean; value: HookSourceValue };
+  resolvedValues?: HookSourceValue[];
+  semanticMap: SemanticMap | null;
+}
+
+interface DefinitiveLocalMemberWrite {
+  sourceValue: HookSourceValue | undefined;
+  entry: SemanticEntry | undefined;
+}
+
+type DecorationTargetOrigin =
+  | { owner: ts.FunctionLikeDeclaration; definition: string; parameter?: undefined }
+  | { owner: ts.SignatureDeclaration; parameter: ts.ParameterDeclaration; definition?: undefined };
 
 export async function collectProtoStyleTokens(root: string): Promise<string[]> {
   return collectProtoStyleTokensFromFiles(await collectSourceFiles(root));
@@ -39,8 +240,8 @@ export async function collectProtoStyleTokens(root: string): Promise<string[]> {
 export async function collectProtoStyleTokensFromFiles(
   files: readonly string[]
 ): Promise<string[]> {
-  const tokens = new Set();
-  const moduleCache = new Map();
+  const tokens = new Set<string>();
+  const moduleCache: ModuleBindingCache = new Map();
   const sourceSummary = createHookSourceSummaryContext();
 
   for (const file of files) {
@@ -68,7 +269,7 @@ async function collectStandardRuntimeRootTokens(
     async ({ source, summary }) => {
       const tokens = new Set<string>();
       const ruleTokens = new Set<string>();
-      const moduleCache = new Map();
+      const moduleCache: ModuleBindingCache = new Map();
       const scope = createScope(null, null, summary);
       await applyImportBindings(source.fileName, source, scope, moduleCache, []);
       // Preserve target identity: the ordinary pass already contains literal
@@ -88,16 +289,18 @@ async function collectStandardRuntimeRootTokens(
 
 /** Only proven Template uses bypass Root recipes. Unclassified tw() calls,
  * shared Root uses and lowered Rule tokens remain conservatively Root-bound. */
-export async function collectProtoShadowStyleTokenUsage(root) {
-  const tokens = new Set();
-  const templateTokens = new Set();
-  const nonTemplateTokens = new Set();
-  const unclassifiedTokens = new Set();
-  const styleHandleUsage = new Map();
-  const occurrences = [];
-  const moduleCache = new Map();
+export async function collectProtoShadowStyleTokenUsage(
+  root: string
+): Promise<ProtoShadowStyleTokenUsage> {
+  const tokens = new Set<string>();
+  const templateTokens = new Set<string>();
+  const nonTemplateTokens = new Set<string>();
+  const unclassifiedTokens = new Set<string>();
+  const styleHandleUsage = new Map<string, StyleHandleUsage>();
+  const occurrences: RootStyleTokenOccurrence[] = [];
+  const moduleCache: ModuleBindingCache = new Map();
   const sourceSummary = createHookSourceSummaryContext();
-  const sourceFiles = [];
+  const sourceFiles: ts.SourceFile[] = [];
   for (const file of await collectSourceFiles(root)) {
     const source = await parseSourceFile(file);
     sourceSummary.registerSource(source);
@@ -108,7 +311,7 @@ export async function collectProtoShadowStyleTokenUsage(root) {
       sourceSummary.dynamicImportVariableInitializers(source).map(styleHandleOrigin)
     )
   );
-  const decorationHelperUses = new WeakMap();
+  const decorationHelperUses = new WeakMap<ts.FunctionLikeDeclaration, ts.Node[]>();
   for (const sourceFile of sourceFiles) {
     const file = sourceFile.fileName;
     const scope = createScope(null, null, sourceSummary);
@@ -163,7 +366,7 @@ export async function collectProtoShadowStyleTokenUsage(root) {
  * conditions. It is an analysis surface for Root application-role work, not a
  * replacement for the complete physical CSS closure collector.
  */
-export async function collectProtoRootStyleTokens(root) {
+export async function collectProtoRootStyleTokens(root: string): Promise<string[]> {
   const occurrences = await collectProtoRootStyleTokenOccurrences(root);
   return Array.from(new Set(occurrences.map((occurrence) => occurrence.token))).sort();
 }
@@ -172,10 +375,12 @@ export async function collectProtoRootStyleTokens(root) {
  * Retain the call-site provenance needed to assess ambiguous Root token roles.
  * Paths are relative to the supplied root and positions are one-based.
  */
-export async function collectProtoRootStyleTokenOccurrences(root) {
+export async function collectProtoRootStyleTokenOccurrences(
+  root: string
+): Promise<RootStyleTokenOccurrence[]> {
   const files = await collectSourceFiles(root);
-  const occurrences = [];
-  const moduleCache = new Map();
+  const occurrences: RootStyleTokenOccurrence[] = [];
+  const moduleCache: ModuleBindingCache = new Map();
   const sourceSummary = createHookSourceSummaryContext();
 
   for (const file of files) {
@@ -183,7 +388,7 @@ export async function collectProtoRootStyleTokenOccurrences(root) {
     sourceSummary.registerSource(sourceFile);
     const scope = createScope(null, null, sourceSummary);
     await applyImportBindings(file, sourceFile, scope, moduleCache, []);
-    walk(sourceFile, scope, new Set(), collectExposures(sourceFile), {
+    walk(sourceFile, scope, new Set<string>(), collectExposures(sourceFile), {
       occurrences,
       sourceRoot: root,
       sourcePath: path.relative(root, file).split(path.sep).join('/'),
@@ -199,7 +404,7 @@ export async function collectProtoRootStyleTokenOccurrences(root) {
   );
 }
 
-async function parseSourceFile(file) {
+async function parseSourceFile(file: string): Promise<ts.SourceFile> {
   const sourceText = await fs.readFile(file, 'utf8');
   return ts.createSourceFile(
     file,
@@ -213,7 +418,13 @@ async function parseSourceFile(file) {
 // Named imports from relative modules (e.g. a local style.ts holding shared
 // token constants) are resolved so cross-file token constants stay visible
 // to tw(...) calls and rule intent extraction.
-async function applyImportBindings(file, sourceFile, scope, moduleCache, stack) {
+async function applyImportBindings(
+  file: string,
+  sourceFile: ts.SourceFile,
+  scope: CollectorScope,
+  moduleCache: ModuleBindingCache,
+  stack: readonly string[]
+): Promise<void> {
   for (const stmt of sourceFile.statements) {
     if (!ts.isImportDeclaration(stmt)) continue;
     const specifier = stmt.moduleSpecifier;
@@ -262,13 +473,18 @@ async function applyImportBindings(file, sourceFile, scope, moduleCache, stack) 
   }
 }
 
-function resolveTokenImport(file, source, specifier, summary) {
+function resolveTokenImport(
+  file: string,
+  source: ts.SourceFile,
+  specifier: string,
+  summary: HookSourceSummaryContext | null
+): Promise<string | null> | string | null | undefined {
   return specifier.startsWith('.')
     ? resolveModuleFile(path.dirname(file), specifier)
     : summary?.resolveRegisteredSourceImport(source, specifier);
 }
 
-async function resolveModuleFile(dir, specifier) {
+async function resolveModuleFile(dir: string, specifier: string): Promise<string | null> {
   const base = path.resolve(dir, specifier);
   const candidates = [
     base,
@@ -292,11 +508,16 @@ async function resolveModuleFile(dir, specifier) {
   return null;
 }
 
-async function loadModuleBindings(file, moduleCache, stack, sourceSummary) {
+async function loadModuleBindings(
+  file: string,
+  moduleCache: ModuleBindingCache,
+  stack: readonly string[],
+  sourceSummary: HookSourceSummaryContext | null
+): Promise<ModuleBindingMap> {
   const cached = moduleCache.get(file);
   if (cached) return cached;
   // Insert before recursing so circular imports terminate.
-  const bindings = new Map();
+  const bindings: ModuleBindingMap = new Map();
   moduleCache.set(file, bindings);
   const sourceFile = await parseSourceFile(file);
   const scope = createScope();
@@ -317,7 +538,12 @@ async function loadModuleBindings(file, moduleCache, stack, sourceSummary) {
   }
   const hasUnmodeledEffects = constantModuleHasUnmodeledEffects(sourceFile);
   for (const [name, value] of scope.bindings) {
-    if (value.sourceFunction && value.bindingNode && !value.importedBinding) {
+    if (
+      value.sourceFunction &&
+      value.bindingNode &&
+      ts.isVariableDeclaration(value.bindingNode) &&
+      !value.importedBinding
+    ) {
       const resolved = sourceSummary?.resolveSourceFunction(value.bindingNode.name, sourceFile);
       if (resolved !== value.sourceFunction.node) value.sourceFunction = null;
     }
@@ -369,7 +595,12 @@ async function loadModuleBindings(file, moduleCache, stack, sourceSummary) {
   }
   return bindings;
 }
-function createScope(parent = null, node = null, sourceSummary = parent?.sourceSummary ?? null) {
+
+function createScope(
+  parent: CollectorScope | null = null,
+  node: ts.Node | null = null,
+  sourceSummary: HookSourceSummaryContext | null = parent?.sourceSummary ?? null
+): CollectorScope {
   return {
     parent,
     bindings: new Map(),
@@ -394,114 +625,15 @@ function createScope(parent = null, node = null, sourceSummary = parent?.sourceS
   };
 }
 
-function enclosingFunction(node) {
-  return node ? (ts.findAncestor(node, (candidate) => ts.isFunctionLike(candidate)) ?? null) : null;
-}
-
-/**
- * `(() => { … })()` runs where it is written, so its writes are ordered. An
- * async function may suspend before the write and a generator does not run its
- * body on the call at all, so neither is ordered however it is invoked.
- */
-function runsInPlace(fn) {
-  if (fn.asteriskToken) return false;
-  if (fn.modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.AsyncKeyword)) return false;
-  let node = fn;
-  while (node.parent && ts.isParenthesizedExpression(node.parent)) node = node.parent;
-  return Boolean(
-    node.parent && ts.isCallExpression(node.parent) && node.parent.expression === node
-  );
-}
-
-/**
- * A write inside a callback has not run when a later `def.rule` registers, so
- * the name may still hold what it held before. This is the same
- * over-approximation the conditional path applies, in time rather than in name
- * resolution.
- */
-/**
- * Whether a statement may hand control somewhere else before finishing. Nested
- * functions are skipped: their `return` belongs to them, not to this sequence.
- */
-function mayCompleteAbruptly(node) {
-  let found = false;
-  const visit = (current) => {
-    if (found || ts.isFunctionLike(current)) return;
-    if (
-      ts.isReturnStatement(current) ||
-      ts.isThrowStatement(current) ||
-      ts.isBreakStatement(current) ||
-      ts.isContinueStatement(current)
-    ) {
-      found = true;
-      return;
-    }
-    ts.forEachChild(current, visit);
-  };
-  visit(node);
-  return found;
-}
-
-/**
- * Whether a write is guaranteed to have run by the time `boundary` returns.
- * Being called synchronously proves the function starts, not that this write is
- * reached, so any earlier statement that may complete abruptly leaves it
- * unproven and the earlier handle stays a candidate.
- */
-function reachedInPlace(node, boundary) {
-  let child = node;
-  for (let parent = node.parent; parent; child = parent, parent = parent.parent) {
-    if (ts.isBlock(parent) || ts.isCaseClause(parent) || ts.isDefaultClause(parent)) {
-      for (const statement of parent.statements) {
-        if (statement === child) break;
-        if (mayCompleteAbruptly(statement)) return false;
-      }
-    }
-    if (parent === boundary) break;
-  }
-  return true;
-}
-
-function isDeferredWrite(node, readFunction) {
-  const writing = enclosingFunction(node);
-  if (writing === readFunction) return false;
-  if (!writing || !runsInPlace(writing)) return true;
-  return !reachedInPlace(node, writing);
-}
-
-/** `var` binds to the function however deeply the declaration is nested. */
-function functionScope(scope) {
-  for (let current = scope; current; current = current.parent) {
-    const node = current.node;
-    // The variable environment is a function body, the function itself when it
-    // has an expression body, or the module.
-    if (!node || !current.parent) return current;
-    if (ts.isSourceFile(node) || ts.isFunctionLike(node)) return current;
-    if (node.parent && ts.isFunctionLike(node.parent)) return current;
-  }
-  return scope;
-}
-
-function isVarList(list) {
-  return (
-    ts.isVariableDeclarationList(list) && !(list.flags & (ts.NodeFlags.Let | ts.NodeFlags.Const))
-  );
-}
-
-/** Every runtime branch of a conditional, whether or not this recognizes it. */
-function conditionalLeafCount(node) {
-  const value = unwrapTransparent(node);
-  if (!ts.isConditionalExpression(value)) return 1;
-  return conditionalLeafCount(value.whenTrue) + conditionalLeafCount(value.whenFalse);
-}
-
 /** Every semantic a binding may stand for, the declared one first. */
-function bindingSemantics(binding) {
+function bindingSemantics(binding: ValueBinding | null | undefined): string[] {
   if (!binding || binding.unknownAlternative) return [];
-  return [binding.semantic, ...(binding.alternatives ?? [])].filter(Boolean);
+  return [binding.semantic, ...(binding.alternatives ?? [])].filter((entry): entry is string =>
+    Boolean(entry)
+  );
 }
 
-function bindingHasStatePath(binding) {
+function bindingHasStatePath(binding: ValueBinding | null | undefined): boolean {
   if (!binding || binding.unknownAlternative) return false;
   if (bindingSemantics(binding).length > 0) return true;
   if (
@@ -518,7 +650,7 @@ function bindingHasStatePath(binding) {
 }
 
 /** A member entry holds one semantic, or several once a write may be skipped. */
-function memberSemantics(entry) {
+function memberSemantics(entry: SemanticEntry | null | undefined): string[] {
   if (!entry) return [];
   return Array.isArray(entry) ? entry.filter(Boolean) : [entry];
 }
@@ -526,14 +658,20 @@ function memberSemantics(entry) {
 // Semantic-only local writes have no source-state node. Keep their proof
 // attached to the exact member-map entry and source snapshot it superseded;
 // a later graph replacement or member write cannot reuse that proof.
-const definitiveLocalMemberWrites = new WeakMap();
+const definitiveLocalMemberWrites = new WeakMap<
+  SemanticMap,
+  Map<string, DefinitiveLocalMemberWrite>
+>();
 
 // Token graphs already carry the identity of ordinary local containers. They
 // never prove a State: this association only withdraws a semantic map that
 // another path already proved when that exact container can be overwritten.
-const localContainerSemanticMaps = new WeakMap();
+const localContainerSemanticMaps = new WeakMap<TokenGraph, Set<SemanticMap>>();
 
-function rememberLocalContainerSemantics(value, graph = value?.tokenGraph) {
+function rememberLocalContainerSemantics(
+  value: ValueBinding | null | undefined,
+  graph: TokenGraph | undefined = value?.tokenGraph
+): void {
   if (
     !value?.semanticMap ||
     sourceValueCandidates(value).length > 0 ||
@@ -548,7 +686,12 @@ function rememberLocalContainerSemantics(value, graph = value?.tokenGraph) {
   maps.add(value.semanticMap);
 }
 
-function withdrawLocalContainerSemantics(graph, recursive, keys = null, seen = new Set()) {
+function withdrawLocalContainerSemantics(
+  graph: TokenGraph | undefined,
+  recursive: boolean,
+  keys: Iterable<string> | null = null,
+  seen = new Set<TokenGraph>()
+): void {
   if (!graph || seen.has(graph)) return;
   seen.add(graph);
   for (const map of localContainerSemanticMaps.get(graph) ?? []) {
@@ -564,22 +707,24 @@ function withdrawLocalContainerSemantics(graph, recursive, keys = null, seen = n
     }
   }
   // A union is a choice of receiver identities even for an outer-only copy.
-  if (graph.items) {
+  if (graph.kind === 'union') {
     for (const item of graph.items) withdrawLocalContainerSemantics(item, recursive, keys, seen);
   }
-  if (recursive) {
-    for (const child of graph.members?.values() ?? [])
+  if (recursive && isTokenContainerGraph(graph)) {
+    for (const child of graph.members.values())
       withdrawLocalContainerSemantics(child, true, null, seen);
     withdrawLocalContainerSemantics(graph.unknownMember, true, null, seen);
   }
 }
 
-function freshLocalMemberSemantics(node, scope) {
+function freshLocalMemberSemantics(node: ts.Node, scope: CollectorScope): string[] {
   const owner = memberOwner(node);
   const key = memberName(node);
   if (!owner || key === null) return [];
   const binding = resolveExpression(owner, scope);
-  const proof = definitiveLocalMemberWrites.get(binding.semanticMap)?.get(key);
+  const proof = binding.semanticMap
+    ? definitiveLocalMemberWrites.get(binding.semanticMap)?.get(key)
+    : undefined;
   if (
     !proof ||
     proof.sourceValue !== binding.sourceValue ||
@@ -590,7 +735,7 @@ function freshLocalMemberSemantics(node, scope) {
 }
 
 /** The member entry a `x.name` or `x['name']` read names, if the owner has one. */
-function readMemberSemantics(node, scope) {
+function readMemberSemantics(node: ts.Node, scope: CollectorScope): string[] {
   const owner = memberOwner(node);
   const name = memberName(node);
   if (!owner || name === null) return [];
@@ -608,10 +753,13 @@ function readMemberSemantics(node, scope) {
  * container are one object, so the object's lifetime — not the alias's
  * declaration — decides whether a write through it has run.
  */
-function scopeOwningValue(value, scope) {
-  let owning = null;
+function scopeOwningValue(
+  value: Partial<Pick<ValueBinding, 'tokenGraph' | 'semanticMap' | 'sourceValue' | 'sourceValues'>>,
+  scope: CollectorScope
+): CollectorScope | null {
+  let owning: CollectorScope | null = null;
   const sources = sourceValueCandidates(value);
-  for (let current = scope; current; current = current.parent) {
+  for (let current: CollectorScope | null = scope; current; current = current.parent) {
     for (const held of current.bindings.values()) {
       if (
         held === value ||
@@ -629,15 +777,7 @@ function scopeOwningValue(value, scope) {
   return owning;
 }
 
-/** The scope a name is already bound in, so an assignment does not shadow it. */
-function scopeDeclaring(name, scope) {
-  for (let current = scope; current; current = current.parent) {
-    if (current.bindings.has(name)) return current;
-  }
-  return null;
-}
-
-function shadowBindingPattern(scope, name) {
+function shadowBindingPattern(scope: CollectorScope, name: ts.BindingName): void {
   if (ts.isIdentifier(name)) {
     scope.bindings.set(name.text, { ...emptyValue(), opaque: true });
     return;
@@ -647,7 +787,11 @@ function shadowBindingPattern(scope, name) {
   }
 }
 
-function sourceFunctionValue(node, scope, reference = node) {
+function sourceFunctionValue(
+  node: ts.FunctionLikeDeclaration,
+  scope: CollectorScope,
+  reference: ts.Node = node
+): ValueBinding {
   const summary = scope.sourceSummary ?? scope.functionSummary;
   const resolved = summary?.resolveSourceFunction(reference, reference.getSourceFile());
   if (resolved !== node) return { ...emptyValue(), opaque: true };
@@ -664,7 +808,10 @@ function sourceFunctionValue(node, scope, reference = node) {
   };
 }
 
-function predeclareBindings(node, scope) {
+function predeclareBindings(
+  node: ts.SourceFile | ts.Block | ts.ModuleBlock,
+  scope: CollectorScope
+): void {
   for (const statement of node.statements) {
     if (ts.isFunctionDeclaration(statement) && statement.name) {
       scope.bindings.set(
@@ -681,7 +828,10 @@ function predeclareBindings(node, scope) {
 /** Function identities enter the collector through declarations and literals;
  * aliases retain them in their lexical binding. Other callees need only the
  * existing receiver/argument mutation analysis, not full source resolution. */
-function sourceFunctionForCall(node, scope) {
+function sourceFunctionForCall(
+  node: ts.CallExpression,
+  scope: CollectorScope
+): SourceFunctionBinding | null {
   const target = unwrapTransparent(node.expression);
   const callee = ts.isIdentifier(target)
     ? lookup(target.text, scope)
@@ -699,8 +849,8 @@ function sourceFunctionForCall(node, scope) {
   return helper;
 }
 
-const sourceFunctionRegions = new WeakMap();
-const privateFunctionReferences = new WeakMap();
+const sourceFunctionRegions = new WeakMap<ts.Node, SourceFunctionRegion>();
+const privateFunctionReferences = new WeakMap<ts.SourceFile, PrivateFunctionInventory>();
 
 /**
  * The inventory walk still visits unused bodies. A private declaration with
@@ -709,7 +859,7 @@ const privateFunctionReferences = new WeakMap();
  * this may refuse a harmless body, but cannot mistake another reference for
  * the declaration. Dynamic lexical access and script globals have no proof.
  */
-function isUnreferencedPrivateFunction(fn) {
+function isUnreferencedPrivateFunction(fn: ts.FunctionDeclaration): boolean {
   if (
     !ts.isFunctionDeclaration(fn) ||
     !fn.name ||
@@ -728,13 +878,13 @@ function isUnreferencedPrivateFunction(fn) {
   let inventory = privateFunctionReferences.get(source);
   if (!inventory) {
     inventory = { onlyReference: new Map(), dynamicScope: false };
-    const visit = (node) => {
-      if (ts.isWithStatement(node)) inventory.dynamicScope = true;
+    const visit = (node: ts.Node): void => {
+      if (ts.isWithStatement(node)) inventory!.dynamicScope = true;
       if (ts.isIdentifier(node)) {
-        if (node.text === 'eval') inventory.dynamicScope = true;
-        inventory.onlyReference.set(
+        if (node.text === 'eval') inventory!.dynamicScope = true;
+        inventory!.onlyReference.set(
           node.text,
-          inventory.onlyReference.has(node.text) ? null : node
+          inventory!.onlyReference.has(node.text) ? null : node
         );
       }
       ts.forEachChild(node, visit);
@@ -745,8 +895,8 @@ function isUnreferencedPrivateFunction(fn) {
   return !inventory.dynamicScope && inventory.onlyReference.get(fn.name.text) === fn.name;
 }
 
-function insideUnreferencedPrivateFunction(node, scope) {
-  for (let parent = node.parent; parent; parent = parent.parent) {
+function insideUnreferencedPrivateFunction(node: ts.Node, scope: CollectorScope): boolean {
+  for (let parent: ts.Node | undefined = node.parent; parent; parent = parent.parent) {
     if (
       ts.isFunctionDeclaration(parent) &&
       !scope.activeSourceFunctions.has(parent) &&
@@ -757,14 +907,7 @@ function insideUnreferencedPrivateFunction(node, scope) {
   return false;
 }
 
-function nodeWithin(node, ancestor) {
-  for (let current = node; current; current = current.parent) {
-    if (current === ancestor) return true;
-  }
-  return false;
-}
-
-function collectWrittenIdentifierNames(node, target) {
+function collectWrittenIdentifierNames(node: ts.Node | undefined, target: Set<string>): void {
   if (!node) return;
   if (ts.isIdentifier(node)) {
     target.add(node.text);
@@ -795,41 +938,43 @@ function collectWrittenIdentifierNames(node, target) {
     }
     return;
   }
-  if (ts.isSpreadElement(node) || ts.isBindingElement(node)) {
-    collectWrittenIdentifierNames(node.expression ?? node.name, target);
+  if (ts.isSpreadElement(node)) {
+    collectWrittenIdentifierNames(node.expression, target);
+  } else if (ts.isBindingElement(node)) {
+    collectWrittenIdentifierNames(node.name, target);
   }
 }
 
 /** Cache syntax, never a closure's values or a call's source-graph proof. */
-function sourceFunctionRegion(node) {
+function sourceFunctionRegion(node: ts.Node): SourceFunctionRegion {
   let region = node;
-  for (let parent = node.parent; parent; parent = parent.parent) {
+  for (let parent: ts.Node | undefined = node.parent; parent; parent = parent.parent) {
     if (ts.isFunctionLike(parent)) region = parent;
   }
   let result = sourceFunctionRegions.get(region);
   if (result) return result;
   result = { node: region, names: new Set(), writes: new Set(), style: false };
-  const visit = (current) => {
-    if (ts.isIdentifier(current)) result.names.add(current.text);
+  const visit = (current: ts.Node): void => {
+    if (ts.isIdentifier(current)) result!.names.add(current.text);
     if (
       ts.isBinaryExpression(current) &&
       current.operatorToken.kind >= ts.SyntaxKind.FirstAssignment &&
       current.operatorToken.kind <= ts.SyntaxKind.LastAssignment
     ) {
-      collectWrittenIdentifierNames(current.left, result.writes);
+      collectWrittenIdentifierNames(current.left, result!.writes);
     } else if (
       (ts.isPrefixUnaryExpression(current) || ts.isPostfixUnaryExpression(current)) &&
       (current.operator === ts.SyntaxKind.PlusPlusToken ||
         current.operator === ts.SyntaxKind.MinusMinusToken)
     ) {
-      collectWrittenIdentifierNames(current.operand, result.writes);
+      collectWrittenIdentifierNames(current.operand, result!.writes);
     } else if (ts.isDeleteExpression(current)) {
-      collectWrittenIdentifierNames(current.expression, result.writes);
+      collectWrittenIdentifierNames(current.expression, result!.writes);
     } else if (
       (ts.isForInStatement(current) || ts.isForOfStatement(current)) &&
       !ts.isVariableDeclarationList(current.initializer)
     ) {
-      collectWrittenIdentifierNames(current.initializer, result.writes);
+      collectWrittenIdentifierNames(current.initializer, result!.writes);
     }
     if (
       ts.isCallExpression(current) &&
@@ -838,7 +983,7 @@ function sourceFunctionRegion(node) {
         isFeedbackStyleUseCall(current) ||
         isFeedbackStyleTwCall(current))
     )
-      result.style = true;
+      result!.style = true;
     ts.forEachChild(current, visit);
   };
   visit(region);
@@ -846,8 +991,8 @@ function sourceFunctionRegion(node) {
   return result;
 }
 
-function carriesHelperEffects(value) {
-  return (
+function carriesHelperEffects(value: ValueBinding | null | undefined): boolean {
+  return Boolean(
     value?.sourceFunction ||
     bindingHasStatePath(value) ||
     value?.tokenGraph?.kind === 'object' ||
@@ -856,17 +1001,22 @@ function carriesHelperEffects(value) {
   );
 }
 
-function isClosedStyleFreeRegion(region, scope, seen) {
+function isClosedStyleFreeRegion(
+  region: SourceFunctionRegion,
+  scope: CollectorScope,
+  seen: Set<ts.Node>
+): boolean {
   if (region.style) return false;
   if (seen.has(region.node)) return true;
   seen.add(region.node);
-  for (let current = scope; current; current = current.parent) {
+  for (let current: CollectorScope | null = scope; current; current = current.parent) {
     if (current.borrowedSourceFunctionRegion === region.node) return false;
   }
   for (const name of region.names) {
-    const owner = scopeDeclaring(name, scope);
+    const owner = findDeclaringScope(scope, name);
     if (!owner) continue;
     const binding = owner.bindings.get(name);
+    if (!binding) continue;
     if (!nodeWithin(owner.node, region.node) && binding.sourceFunction?.node !== region.node) {
       if (region.writes.has(name)) return false;
       if (binding.sourceFunction) {
@@ -914,10 +1064,15 @@ function isClosedStyleFreeRegion(region, scope, seen) {
  * particular, neither declaration identity nor a previous call can certify
  * the current closure/arguments: inspect their live bindings on every call.
  */
-function sourceFunctionNeedsReplay(helper, captured, callerScope, callNode) {
+function sourceFunctionNeedsReplay(
+  helper: SourceFunctionBinding,
+  captured: readonly CapturedCallArgument[],
+  callerScope: CollectorScope,
+  callNode: ts.CallExpression
+): boolean {
   const region = sourceFunctionRegion(helper.node);
   if (region.style) return true;
-  const seen = new Set();
+  const seen = new Set<ts.Node>();
   if (!isClosedStyleFreeRegion(region, helper.scope, seen)) return true;
   if (captured.some((entry) => carriesHelperEffects(entry.binding))) {
     const callerFn = callNode ? enclosingFunction(callNode) : null;
@@ -936,11 +1091,19 @@ function sourceFunctionNeedsReplay(helper, captured, callerScope, callNode) {
 /** A helper's cached module scope is an immutable template. Its globals must
  * share this entry's import clones, including across sibling helper calls,
  * without carrying a previous entry's writes into the next collection. */
-function entryTokenScope(lexical, caller) {
+function entryTokenScope(lexical: CollectorScope, caller: CollectorScope): CollectorScope;
+function entryTokenScope(
+  lexical: CollectorScope | null,
+  caller: CollectorScope
+): CollectorScope | null;
+function entryTokenScope(
+  lexical: CollectorScope | null,
+  caller: CollectorScope
+): CollectorScope | null {
   if (!lexical?.tokenGraphTemplate) return lexical;
   const previous = caller.tokenGraphScopes.get(lexical);
   if (previous) return previous;
-  const next = {
+  const next: CollectorScope = {
     ...lexical,
     parent: entryTokenScope(lexical.parent, caller),
     bindings: new Map(),
@@ -959,10 +1122,24 @@ function entryTokenScope(lexical, caller) {
 
 /** Reached helper bodies use their defining scope and this call's arguments.
  * Unresolved calls keep the existing container-withdrawal boundary below. */
-function collectSourceFunctionCall(node, helper, captured, scope, tokens, rootInventory) {
-  if (helper) helper = { ...helper, scope: entryTokenScope(helper.scope, scope) };
-  if (!helper || !sourceFunctionNeedsReplay(helper, captured, scope, node)) return;
-  const nextScope = createScope(helper.scope, helper.node, scope.sourceSummary);
+function collectSourceFunctionCall(
+  node: ts.CallExpression,
+  helper: SourceFunctionBinding,
+  captured: readonly CapturedCallArgument[],
+  scope: CollectorScope,
+  tokens: Set<string>,
+  rootInventory: WalkInventory | null
+): void {
+  const resolvedHelper: SourceFunctionBinding = {
+    ...helper,
+    scope: entryTokenScope(helper.scope, scope),
+  };
+  if (
+    !hasFunctionBody(resolvedHelper.node) ||
+    !sourceFunctionNeedsReplay(resolvedHelper, captured, scope, node)
+  )
+    return;
+  const nextScope = createScope(resolvedHelper.scope, resolvedHelper.node, scope.sourceSummary);
   nextScope.decorationSourceFiles = scope.decorationSourceFiles;
   nextScope.decorationHelperUses = scope.decorationHelperUses;
   nextScope.versions = scope.versions;
@@ -970,14 +1147,15 @@ function collectSourceFunctionCall(node, helper, captured, scope, tokens, rootIn
   // A module template must not replace the caller graph that can mutate its rows.
   nextScope.finiteRowsStayClosed = scope.finiteRowsStayClosed;
   nextScope.tokenRowArgumentOrigins = new Map(scope.tokenRowArgumentOrigins);
-  for (const parameter of helper.node.parameters)
+  for (const parameter of resolvedHelper.node.parameters)
     nextScope.tokenRowArgumentOrigins.delete(parameter);
   if (captured.some((entry) => carriesHelperEffects(entry.binding)))
-    nextScope.borrowedSourceFunctionRegion = sourceFunctionRegion(helper.node).node;
-  for (const parameter of helper.node.parameters) shadowBindingPattern(nextScope, parameter.name);
-  scope.activeSourceFunctions.add(helper.node);
+    nextScope.borrowedSourceFunctionRegion = sourceFunctionRegion(resolvedHelper.node).node;
+  for (const parameter of resolvedHelper.node.parameters)
+    shadowBindingPattern(nextScope, parameter.name);
+  scope.activeSourceFunctions.add(resolvedHelper.node);
   try {
-    for (const [index, parameter] of helper.node.parameters.entries()) {
+    for (const [index, parameter] of resolvedHelper.node.parameters.entries()) {
       if (parameter.dotDotDotToken) break;
       const argument = captured[index];
       if (argument && !node.arguments.some(ts.isSpreadElement))
@@ -985,15 +1163,19 @@ function collectSourceFunctionCall(node, helper, captured, scope, tokens, rootIn
       let value = argument?.binding;
       if (!argument && parameter.initializer) {
         value = resolveBinding(parameter.initializer, nextScope);
-        walk(parameter.initializer, nextScope, tokens, helper.exposures, rootInventory);
+        walk(parameter.initializer, nextScope, tokens, resolvedHelper.exposures, rootInventory);
       }
       if (
         !argument &&
         !node.arguments.some(ts.isSpreadElement) &&
+        scope.sourceSummary &&
         canKeepOmittedParameter(parameter, scope.sourceSummary)
       )
         value = { ...emptyValue(), kind: 'absent' };
-      if (value?.kind === 'absent' && !canKeepOmittedParameter(parameter, scope.sourceSummary))
+      if (
+        value?.kind === 'absent' &&
+        (!scope.sourceSummary || !canKeepOmittedParameter(parameter, scope.sourceSummary))
+      )
         value = undefined;
       if (!value) continue;
       // Only the scalar captured before argument evaluation belongs to this
@@ -1029,7 +1211,7 @@ function collectSourceFunctionCall(node, helper, captured, scope, tokens, rootIn
         value,
         nextScope,
         bindingHasStatePath(value) || typeof value.stateName === 'string'
-          ? helper.exposures
+          ? resolvedHelper.exposures
           : undefined,
         parameter
       );
@@ -1038,18 +1220,24 @@ function collectSourceFunctionCall(node, helper, captured, scope, tokens, rootIn
       ? {
           ...rootInventory,
           sourcePath: path
-            .relative(rootInventory.sourceRoot, helper.node.getSourceFile().fileName)
+            .relative(rootInventory.sourceRoot, resolvedHelper.node.getSourceFile().fileName)
             .split(path.sep)
             .join('/'),
         }
       : null;
-    walk(helper.node.body, nextScope, tokens, helper.exposures, inventory);
+    walk(resolvedHelper.node.body, nextScope, tokens, resolvedHelper.exposures, inventory);
   } finally {
-    scope.activeSourceFunctions.delete(helper.node);
+    scope.activeSourceFunctions.delete(resolvedHelper.node);
   }
 }
 
-function walk(node, scope, tokens, exposures, rootInventory = null) {
+function walk(
+  node: ts.Node,
+  scope: CollectorScope,
+  tokens: Set<string>,
+  exposures: ExposureMap,
+  rootInventory: WalkInventory | null = null
+): void {
   if (ts.isSourceFile(node) && !scope.finiteRowsStayClosed)
     scope.finiteRowsStayClosed = createFiniteRowLifetimeProof(node);
   if (rootInventory?.styleHandleUsage && ts.isIdentifier(node))
@@ -1094,16 +1282,17 @@ function walk(node, scope, tokens, exposures, rootInventory = null) {
     if (ts.isForOfStatement(node)) {
       const iterable = unwrapTransparent(node.expression);
       if (ts.isArrayLiteralExpression(iterable)) {
-        const snapshots = new Map();
-        const snapshotScope = { ...nextScope, expressionSnapshots: snapshots };
-        const saveSnapshot = (expression, binding) => {
+        const snapshots = new Map<ts.Node, ValueBinding>();
+        const snapshotScope: CollectorScope = { ...nextScope, expressionSnapshots: snapshots };
+        const saveSnapshot = (expression: ts.Expression, binding: ValueBinding): void => {
           // A literal row can copy a shared array's scalar through an alias,
           // destructuring, a template or a helper argument. Keep its actual
           // read origins until this entry's lifetime can certify the snapshot.
           const closed = tokenRowReadDependencies(binding.tokenGraph, true).every(
             (read) =>
-              read.getSourceFile?.() &&
-              scope.finiteRowsStayClosed?.(read, scope.tokenRowArgumentOrigins)
+              ts.isExpression(read) &&
+              Boolean(read.getSourceFile?.()) &&
+              Boolean(scope.finiteRowsStayClosed?.(read, scope.tokenRowArgumentOrigins))
           );
           snapshots.set(
             expression,
@@ -1112,7 +1301,7 @@ function walk(node, scope, tokens, exposures, rootInventory = null) {
               : { ...emptyValue(), unknownAlternative: true, tokenGraph: { kind: 'unknown' } }
           );
         };
-        const capture = (expression) => {
+        const capture = (expression: ts.Expression): void => {
           const value = unwrapTransparent(expression);
           if (ts.isArrayLiteralExpression(value)) {
             for (const element of value.elements) {
@@ -1142,7 +1331,7 @@ function walk(node, scope, tokens, exposures, rootInventory = null) {
           saveSnapshot(expression, resolveBinding(expression, snapshotScope));
         };
         const rowScopes = iterable.elements
-          .filter((row) => !ts.isOmittedExpression(row))
+          .filter((row): row is ts.Expression => !ts.isOmittedExpression(row))
           .map((row) => {
             capture(row);
             const rowScope = createScope(nextScope, node);
@@ -1176,7 +1365,7 @@ function walk(node, scope, tokens, exposures, rootInventory = null) {
         graph?.kind === 'array' &&
         graph.members.size > 0 &&
         [...graph.members.values()].every((row) => row.kind === 'array' || row.kind === 'object');
-      if (closedRows || closedInventory || compoundInventory) {
+      if (graph?.kind === 'array' && (closedRows || closedInventory || compoundInventory)) {
         // Snapshot the inventory extent: an unproved compound loop can delete
         // and reinsert members while its body is inspected. A live Map iterator
         // would revisit those keys forever instead of keeping a bounded walk.
@@ -1281,7 +1470,7 @@ function walk(node, scope, tokens, exposures, rootInventory = null) {
       plainAssignment &&
       rootInventory?.styleHandleUsage &&
       ts.isIdentifier(base) &&
-      scopeDeclaring(base.text, scope)?.bindings.get(base.text)?.styleTuple
+      findDeclaringScope(scope, base.text)?.bindings.get(base.text)?.styleTuple
     )
       observeStyleHandleReference(base, scope, tokens, rootInventory);
     const member = memberName(node.left);
@@ -1349,7 +1538,7 @@ function walk(node, scope, tokens, exposures, rootInventory = null) {
         // otherwise make the write look ordered against itself.
         const declaring =
           scopeOwningValue(container, scope) ??
-          (ts.isIdentifier(base) ? scopeDeclaring(base.text, scope) : null);
+          (ts.isIdentifier(base) ? findDeclaringScope(scope, base.text) : null);
         const uncertain =
           isConditionallyReached(node, scope.definitelyReachedLogicalAssignments) ||
           isDeferredWrite(node, enclosingFunction(declaring?.node ?? null)) ||
@@ -1372,7 +1561,9 @@ function walk(node, scope, tokens, exposures, rootInventory = null) {
             : [member];
         // Any subsequent write retires a previous semantic-only proof. A new
         // proof is admitted below only after a definite local-state write.
-        const localProofs = definitiveLocalMemberWrites.get(container.semanticMap);
+        const localProofs = container.semanticMap
+          ? definitiveLocalMemberWrites.get(container.semanticMap)
+          : undefined;
         if (member === null) localProofs?.clear();
         else localProofs?.delete(member);
         // A semantic-only local state has no source declaration to place in
@@ -1390,7 +1581,10 @@ function walk(node, scope, tokens, exposures, rootInventory = null) {
           const previousCandidates = sourceValueCandidates(container);
           const nextMembers = new Map(previousSource.members);
           if (unknownWrite) {
-            const unknown = { kind: 'unknown', reason: 'possibly overwritten member' };
+            const unknown: HookSourceValue = {
+              kind: 'unknown',
+              reason: 'possibly overwritten member',
+            };
             if (member === null) {
               for (const key of nextMembers.keys()) nextMembers.set(key, unknown);
             } else {
@@ -1399,17 +1593,20 @@ function walk(node, scope, tokens, exposures, rootInventory = null) {
           } else {
             for (const key of keys) nextMembers.set(key, writtenSource[0]);
           }
-          const nextSource = { ...previousSource, members: nextMembers };
+          const nextSource: HookSourceValue = { ...previousSource, members: nextMembers };
           // The write reaches every version the container may hold, not only
           // the newest one: the container may hold an older graph, and the
           // write reached the container. A version that does not carry the
           // member the write names receives it as the runtime would.
-          const others = [];
+          const others: Array<{ version: HookSourceValue; next: HookSourceValue }> = [];
           for (const version of scope.versions.versions(previousSource)) {
             if (version === previousSource || version.kind !== 'object') continue;
             const otherMembers = new Map(version.members);
             if (unknownWrite) {
-              const unknown = { kind: 'unknown', reason: 'possibly overwritten member' };
+              const unknown: HookSourceValue = {
+                kind: 'unknown',
+                reason: 'possibly overwritten member',
+              };
               if (member === null) {
                 for (const key of otherMembers.keys()) otherMembers.set(key, unknown);
               } else {
@@ -1431,7 +1628,7 @@ function walk(node, scope, tokens, exposures, rootInventory = null) {
 
           // Aliases hold the same object identity. Keep their local source
           // pointer in sync without touching the cached summary object.
-          for (let owner = scope; owner; owner = owner.parent) {
+          for (let owner: CollectorScope | null = scope; owner; owner = owner.parent) {
             for (const held of owner.bindings.values()) {
               if (held === container || held.sourceValue !== previousSource) continue;
               held.sourceValue = nextSource;
@@ -1474,7 +1671,7 @@ function walk(node, scope, tokens, exposures, rootInventory = null) {
           // a dynamic key invalidates every known member.
           if (member === null) container.semanticMap?.clear();
           else container.semanticMap?.delete(member);
-        } else if (written.length > 0) {
+        } else if (written.length > 0 && container.semanticMap) {
           for (const key of keys) {
             const previous = memberSemantics(container.semanticMap.get(key));
             const kept = uncertain
@@ -1506,7 +1703,7 @@ function walk(node, scope, tokens, exposures, rootInventory = null) {
       ts.isArrayLiteralExpression(unwrapTransparent(node.left)))
   ) {
     walk(node.right, scope, tokens, exposures, rootInventory);
-    const invalidatePattern = (target) => {
+    const invalidatePattern = (target: ts.Node): void => {
       const value = unwrapTransparent(target);
       if (ts.isObjectLiteralExpression(value)) {
         for (const property of value.properties) {
@@ -1523,7 +1720,7 @@ function walk(node, scope, tokens, exposures, rootInventory = null) {
       )
         invalidatePattern(value.left);
       else if (ts.isIdentifier(value)) {
-        (scopeDeclaring(value.text, scope) ?? scope).bindings.set(value.text, {
+        (findDeclaringScope(scope, value.text) ?? scope).bindings.set(value.text, {
           ...emptyValue(),
           unknownAlternative: true,
           opaque: true,
@@ -1537,7 +1734,11 @@ function walk(node, scope, tokens, exposures, rootInventory = null) {
         for (const held of resolved.containers ?? [resolved]) {
           const previous = held.sourceValue;
           if (previous?.kind === 'object') {
-            for (let ownerScope = scope; ownerScope; ownerScope = ownerScope.parent) {
+            for (
+              let ownerScope: CollectorScope | null = scope;
+              ownerScope;
+              ownerScope = ownerScope.parent
+            ) {
               for (const alias of ownerScope.bindings.values()) {
                 if (alias.sourceValue !== previous) continue;
                 if (key === null) alias.semanticMap?.clear();
@@ -1565,7 +1766,8 @@ function walk(node, scope, tokens, exposures, rootInventory = null) {
       node.operatorToken.kind === ts.SyntaxKind.BarBarEqualsToken ||
       node.operatorToken.kind === ts.SyntaxKind.QuestionQuestionEqualsToken)
   ) {
-    const held = resolveBinding(node.left, scope);
+    const leftId = node.left;
+    const held = resolveBinding(leftId, scope);
     const sources = sourceValueCandidates(held);
     const knownHandle =
       !held.unknownAlternative &&
@@ -1577,9 +1779,9 @@ function walk(node, scope, tokens, exposures, rootInventory = null) {
     if (knownHandle) scope.definitelyReachedLogicalAssignments.add(node);
     try {
       walk(node.right, scope, tokens, exposures, rootInventory);
-      if (knownHandle) assignIdentifierBinding(node, scope, exposures);
+      if (knownHandle) assignIdentifierBinding(node, leftId, scope, exposures);
       else
-        (scopeDeclaring(node.left.text, scope) ?? scope).bindings.set(node.left.text, {
+        (findDeclaringScope(scope, leftId.text) ?? scope).bindings.set(leftId.text, {
           ...emptyValue(),
           unknownAlternative: true,
           opaque: true,
@@ -1598,7 +1800,7 @@ function walk(node, scope, tokens, exposures, rootInventory = null) {
     // A reassignment moves the handle for every read that follows it, so the
     // binding has to move with it rather than stay at its declaration.
     walk(node.right, scope, tokens, exposures, rootInventory);
-    assignIdentifierBinding(node, scope, exposures);
+    assignIdentifierBinding(node, node.left, scope, exposures);
     return;
   }
 
@@ -1612,7 +1814,7 @@ function walk(node, scope, tokens, exposures, rootInventory = null) {
       for (const token of value.strings.flatMap(splitTokens)) {
         tokens.add(token);
         if (rootInventory?.templateTokens) {
-          const expression = outerStyleExpression(node);
+          const expression = outerTransparent(node);
           const parent = expression.parent;
           if (
             isTemplateStyleCall(node, scope) ||
@@ -1621,17 +1823,21 @@ function walk(node, scope, tokens, exposures, rootInventory = null) {
           ) {
             rootInventory.templateTokens.add(token);
           } else if (
+            rootInventory.styleHandleUsage &&
             (isConstStyleBinding(parent, expression) ||
               isLocalStyleMember(parent, scope) ||
               isLocalStyleTuple(parent)) &&
             isCanonicalStyleHandle(node, scope)
           ) {
-            const usage = decorationStyleUsage(rootInventory, styleHandleOrigin(node));
+            const usage = decorationStyleUsage(
+              rootInventory.styleHandleUsage,
+              styleHandleOrigin(node)
+            );
             usage.declarationSeen = true;
             usage.tokens.add(token);
           } else {
-            rootInventory.nonTemplateTokens.add(token);
-            if (!isFeedbackStyleTwCall(node)) rootInventory.unclassifiedTokens.add(token);
+            rootInventory.nonTemplateTokens?.add(token);
+            if (!isFeedbackStyleTwCall(node)) rootInventory.unclassifiedTokens?.add(token);
           }
         }
       }
@@ -1692,7 +1898,7 @@ function walk(node, scope, tokens, exposures, rootInventory = null) {
     const readsOnly = provenAccessorCallee(node, scope, receiver);
     const tokenJoinReadOnly = provenTokenJoin(node, scope, tokenReceiver);
     const tokenIncludesReadOnly = provenTokenIncludes(node, scope, tokenReceiver);
-    const captured = [];
+    const captured: CapturedCallArgument[] = [];
     for (const argument of node.arguments) {
       const inner = unwrapTransparent(argument);
       // An assignment expression stands for the value it assigned.
@@ -1808,7 +2014,7 @@ function walk(node, scope, tokens, exposures, rootInventory = null) {
   ts.forEachChild(node, (child) => walk(child, scope, tokens, exposures, rootInventory));
 }
 
-function isTemplateStyleCall(node, scope) {
+function isTemplateStyleCall(node: ts.CallExpression, scope: CollectorScope): boolean {
   // No wrapper can receive the handle before the Template node does.
   const style = node.parent;
   if (
@@ -1851,7 +2057,7 @@ function isTemplateStyleCall(node, scope) {
       : body;
   // Follow only literal Template structure to the return value, never an
   // opaque wrapper, alias, spread or a call on another receiver.
-  for (let current = call; current !== returned; ) {
+  for (let current: ts.Expression = call; current !== returned; ) {
     const parent = current.parent;
     if (ts.isArrayLiteralExpression(parent) && parent.elements.includes(current)) {
       current = parent;
@@ -1883,7 +2089,7 @@ function isTemplateStyleCall(node, scope) {
   if (!isCanonicalPrototypeSetup(setup, scope)) return false;
 
   let safe = true;
-  function check(current) {
+  function check(current: ts.Node): void {
     if (ts.isIdentifier(current) && current.text === receiver && current !== parameter.name) {
       const access = current.parent;
       // Reject shadowing, reassignment, method replacement and escaping the
@@ -1903,7 +2109,7 @@ function isTemplateStyleCall(node, scope) {
   }
   check(render);
   // A local tw binding would invalidate the canonical direct initializer too.
-  function checkTw(current) {
+  function checkTw(current: ts.Node): void {
     if (
       (ts.isVariableDeclaration(current) ||
         ts.isParameter(current) ||
@@ -1920,7 +2126,11 @@ function isTemplateStyleCall(node, scope) {
   return safe;
 }
 
-function isCanonicalPrototypeSetup(setup, scope, requireTw = true) {
+function isCanonicalPrototypeSetup(
+  setup: ts.FunctionLikeDeclaration,
+  scope: CollectorScope,
+  requireTw = true
+): boolean {
   const summary = scope.sourceSummary;
   if (!summary || (requireTw && !hasCanonicalCoreImport(setup.getSourceFile(), 'tw'))) return false;
   if (ts.isMethodDeclaration(setup)) return summary.isCanonicalPrototypeSetupProperty(setup);
@@ -1938,7 +2148,7 @@ function isCanonicalPrototypeSetup(setup, scope, requireTw = true) {
   return (
     references.length > 0 &&
     references.every((reference) => {
-      const property = outerStyleExpression(reference).parent;
+      const property = outerTransparent(reference).parent;
       return (
         ((ts.isPropertyAssignment(property) &&
           unwrapTransparent(property.initializer) === reference) ||
@@ -1949,13 +2159,15 @@ function isCanonicalPrototypeSetup(setup, scope, requireTw = true) {
   );
 }
 
-function hasCanonicalCoreImport(source, name) {
+function hasCanonicalCoreImport(source: ts.SourceFile, name: string): boolean {
   return source.statements.some(
     (statement) =>
       ts.isImportDeclaration(statement) &&
+      ts.isStringLiteralLike(statement.moduleSpecifier) &&
       statement.moduleSpecifier.text === '@proto.ui/core' &&
       !statement.importClause?.isTypeOnly &&
-      ts.isNamedImports(statement.importClause?.namedBindings ?? {}) &&
+      !!statement.importClause?.namedBindings &&
+      ts.isNamedImports(statement.importClause.namedBindings) &&
       statement.importClause.namedBindings.elements.some(
         (binding) =>
           !binding.isTypeOnly &&
@@ -1965,7 +2177,7 @@ function hasCanonicalCoreImport(source, name) {
   );
 }
 
-function parameterName(callback, index = 0) {
+function parameterName(callback: ts.SignatureDeclaration, index = 0): string | undefined {
   const parameter = callback.parameters[index];
   return parameter &&
     !parameter.initializer &&
@@ -1975,7 +2187,7 @@ function parameterName(callback, index = 0) {
     : undefined;
 }
 
-function feedbackStyleReceiver(method, name) {
+function feedbackStyleReceiver(method: ts.Node, name: string): string | undefined {
   if (!memberIs(method, name)) return undefined;
   const style = memberOwner(method);
   const feedback = style && memberIs(style, 'style') ? memberOwner(style) : undefined;
@@ -1983,27 +2195,37 @@ function feedbackStyleReceiver(method, name) {
   return receiver && ts.isIdentifier(receiver) ? receiver.text : undefined;
 }
 
-function isOperationInCallback(callback, call) {
+function isOperationInCallback(callback: ts.Node, call: ts.Node): boolean {
   return (
-    !!callback.body &&
+    hasFunctionBody(callback) &&
     ts.findAncestor(call, ts.isFunctionLike) === callback &&
     nodeWithin(call, callback.body)
   );
 }
 
-function isDirectHelperReceiverArgument(node, summary) {
+function isDirectHelperReceiverArgument(
+  node: ts.Identifier,
+  summary: HookSourceSummaryContext | null | undefined
+): boolean {
   const call = node.parent;
   if (!summary || !ts.isCallExpression(call) || !ts.isIdentifier(call.expression)) return false;
   const index = call.arguments.indexOf(node);
   if (index < 0 || call.arguments.slice(0, index).some(ts.isSpreadElement)) return false;
   const helper = summary.resolveSourceFunction(call.expression, call.getSourceFile());
   const receiver = helper && parameterName(helper, index);
-  return !!receiver && receiverUsesAreDirect(helper, receiver);
+  return !!receiver && !!helper && receiverUsesAreDirect(helper, receiver);
 }
 
-function receiverUsesAreDirect(callback, receiver, allowedArguments = new Set(), helper, summary) {
+function receiverUsesAreDirect(
+  callback: ts.FunctionLikeDeclaration,
+  receiver: string,
+  allowedArguments: ReadonlySet<ts.Node> = new Set(),
+  helper?: ts.Node,
+  summary?: HookSourceSummaryContext | null
+): boolean {
+  if (!hasFunctionBody(callback)) return false;
   let safe = true;
-  function check(node) {
+  function check(node: ts.Node): void {
     if (!safe || node === helper || ts.isTypeNode(node)) return;
     if (ts.isIdentifier(node)) {
       if (
@@ -2011,7 +2233,7 @@ function receiverUsesAreDirect(callback, receiver, allowedArguments = new Set(),
         !allowedArguments.has(node) &&
         !isDirectHelperReceiverArgument(node, summary)
       ) {
-        let access = node;
+        let access: ts.Node = node;
         while (
           (ts.isPropertyAccessExpression(access.parent) ||
             ts.isElementAccessExpression(access.parent)) &&
@@ -2025,7 +2247,7 @@ function receiverUsesAreDirect(callback, receiver, allowedArguments = new Set(),
         )
           safe = false;
       }
-      if (node.text === 'tw' && node.parent.name === node) safe = false;
+      if (node.text === 'tw' && isDeclarationName(node)) safe = false;
     }
     ts.forEachChild(node, check);
   }
@@ -2033,7 +2255,12 @@ function receiverUsesAreDirect(callback, receiver, allowedArguments = new Set(),
   return safe;
 }
 
-function decorationHelperBinding(helper) {
+function decorationHelperBinding(
+  helper: ts.FunctionLikeDeclaration
+):
+  | ts.FunctionDeclaration
+  | (ts.VariableDeclaration & { readonly name: ts.Identifier })
+  | undefined {
   if (ts.isFunctionDeclaration(helper)) {
     const defaultExport = helper.modifiers?.some(
       (item) => item.kind === ts.SyntaxKind.DefaultKeyword
@@ -2041,18 +2268,26 @@ function decorationHelperBinding(helper) {
     return helper.name || defaultExport ? helper : undefined;
   }
   if (!ts.isArrowFunction(helper) && !ts.isFunctionExpression(helper)) return undefined;
-  const expression = outerStyleExpression(helper);
+  const expression = outerTransparent(helper);
   return isConstStyleBinding(expression.parent, expression) ? expression.parent : undefined;
 }
 
-function inspectedHelperReferences(helper, binding, statement, scope) {
+function inspectedHelperReferences(
+  helper: ts.FunctionLikeDeclaration,
+  binding: ts.FunctionDeclaration | (ts.VariableDeclaration & { readonly name: ts.Identifier }),
+  statement: ts.Node,
+  scope: CollectorScope
+): ts.Node[] {
+  const summary = scope.sourceSummary;
+  if (!summary) return [];
   const cache = scope.decorationHelperUses;
   const cached = cache?.get(helper);
   if (cached) return cached;
   const source = helper.getSourceFile();
   const localName = binding.name?.text;
   const exported =
-    statement.modifiers?.some((item) => item.kind === ts.SyntaxKind.ExportKeyword) ||
+    (ts.canHaveModifiers(statement) &&
+      ts.getModifiers(statement)?.some((item) => item.kind === ts.SyntaxKind.ExportKeyword)) ||
     (localName &&
       source.statements.some((item) => {
         if (ts.isExportAssignment(item) && !item.isExportEquals) {
@@ -2073,16 +2308,16 @@ function inspectedHelperReferences(helper, binding, statement, scope) {
   const files = exported ? scope.decorationSourceFiles : [source];
   const helperOrigin = styleHandleOrigin(helper);
   if (!files?.some((file) => file.fileName === source.fileName)) return [];
-  const references = [];
+  const references: ts.Node[] = [];
   for (const file of files) {
-    const names = new Set(
+    const names = new Set<string>(
       file.fileName === source.fileName && binding.name ? [binding.name.text] : []
     );
-    const namespaces = new Set();
+    const namespaces = new Set<string>();
     if (exported) {
-      if (scope.sourceSummary.hasDynamicImportOfFunction(file, helper)) {
+      if (summary.hasDynamicImportOfFunction(file, helper)) {
         // The import can expose the helper without a statically known call site.
-        const unverified = [];
+        const unverified: ts.Node[] = [];
         cache?.set(helper, unverified);
         return unverified;
       }
@@ -2092,10 +2327,7 @@ function inspectedHelperReferences(helper, binding, statement, scope) {
           declaration.importClause?.isTypeOnly ||
           !ts.isStringLiteralLike(declaration.moduleSpecifier) ||
           (!declaration.moduleSpecifier.text.startsWith('.') &&
-            !scope.sourceSummary.resolveRegisteredSourceImport(
-              file,
-              declaration.moduleSpecifier.text
-            ))
+            !summary.resolveRegisteredSourceImport(file, declaration.moduleSpecifier.text))
         )
           continue;
         const bindings = declaration.importClause?.namedBindings;
@@ -2108,7 +2340,7 @@ function inspectedHelperReferences(helper, binding, statement, scope) {
       }
     }
     if (!names.size && !namespaces.size) continue;
-    function find(node) {
+    function find(node: ts.Node): void {
       if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node) || ts.isTypeNode(node))
         return;
       if (
@@ -2129,17 +2361,17 @@ function inspectedHelperReferences(helper, binding, statement, scope) {
           references.push(node.expression);
           return;
         }
-        const resolved = scope.sourceSummary.resolveSourceFunction(node, file);
+        const resolved = summary!.resolveSourceFunction(node, file);
         if (resolved && styleHandleOrigin(resolved) === helperOrigin) references.push(node);
         return;
       }
       if (ts.isIdentifier(node) && (names.has(node.text) || namespaces.has(node.text))) {
         const parent = node.parent;
-        if (parent.name !== node || ts.isShorthandPropertyAssignment(parent)) {
+        if (!isDeclarationName(node) || ts.isShorthandPropertyAssignment(parent)) {
           // An escaped namespace can expose the helper to unverified calls.
           if (namespaces.has(node.text)) references.push(node);
           else {
-            const resolved = scope.sourceSummary.resolveSourceFunction(node, file);
+            const resolved = summary!.resolveSourceFunction(node, file);
             if (resolved && styleHandleOrigin(resolved) === helperOrigin) references.push(node);
           }
         }
@@ -2152,7 +2384,9 @@ function inspectedHelperReferences(helper, binding, statement, scope) {
   return references;
 }
 
-function decorationBindingOrigin(binding) {
+function decorationBindingOrigin(
+  binding: ts.VariableDeclaration | undefined
+): { owner: ts.FunctionLikeDeclaration; definition: string } | undefined {
   const initializer = binding?.initializer && unwrapTransparent(binding.initializer);
   if (
     !binding ||
@@ -2163,12 +2397,15 @@ function decorationBindingOrigin(binding) {
     return undefined;
   const owner = ts.findAncestor(binding, ts.isFunctionLike);
   const definition = feedbackStyleReceiver(initializer.expression, 'declareDecoration');
-  return owner && definition ? { owner, definition } : undefined;
+  return hasFunctionBody(owner) && definition ? { owner, definition } : undefined;
 }
 
-function referencedDecorationTarget(reference, summary) {
-  const seen = new Set();
-  for (let node = reference; ts.isIdentifier(node); ) {
+function referencedDecorationTarget(
+  reference: ts.Node,
+  summary: HookSourceSummaryContext
+): DecorationTargetOrigin | undefined {
+  const seen = new Set<ts.Node>();
+  for (let node: ts.Node = reference; ts.isIdentifier(node); ) {
     const binding = summary.resolveStableSourceBinding(node);
     if (!binding || seen.has(binding)) return undefined;
     seen.add(binding);
@@ -2181,16 +2418,16 @@ function referencedDecorationTarget(reference, summary) {
 }
 
 function hasVerifiedDecorationHelperCalls(
-  helper,
-  receiver,
-  scope,
-  targetOrigin,
-  active = new Set()
-) {
+  helper: ts.FunctionLikeDeclaration,
+  receiver: string,
+  scope: CollectorScope,
+  targetOrigin: DecorationTargetOrigin | undefined,
+  active = new Set<string>()
+): boolean {
   const binding = decorationHelperBinding(helper);
   if (
     !binding ||
-    !helper.body ||
+    !hasFunctionBody(helper) ||
     helper.asteriskToken ||
     helper.modifiers?.some((item) => item.kind === ts.SyntaxKind.AsyncKeyword) ||
     !scope.sourceSummary
@@ -2210,14 +2447,21 @@ function hasVerifiedDecorationHelperCalls(
       ? helper.parameters.indexOf(targetOrigin.parameter)
       : -1;
     if (targetOrigin?.parameter && targetIndex < 0) return false;
-    const callers = new Map();
+    const callers = new Map<
+      ts.FunctionLikeDeclaration,
+      {
+        definition: string;
+        arguments: Set<ts.Node>;
+        targets: Array<DecorationTargetOrigin | undefined>;
+      }
+    >();
     for (const reference of references) {
       const call = reference.parent;
       const owner = ts.findAncestor(reference, ts.isFunctionLike);
       if (
         !ts.isCallExpression(call) ||
         call.expression !== reference ||
-        !owner ||
+        !hasFunctionBody(owner) ||
         !isOperationInCallback(owner, call)
       )
         return false;
@@ -2233,7 +2477,8 @@ function hasVerifiedDecorationHelperCalls(
             )
       )
         return false;
-      const definition = receivesDefinition ? provided.text : receiver;
+      const definition =
+        receivesDefinition && provided && ts.isIdentifier(provided) ? provided.text : receiver;
       const existing = callers.get(owner);
       if (existing && existing.definition !== definition) return false;
       const facts = existing ?? { definition, arguments: new Set(), targets: [] };
@@ -2251,13 +2496,13 @@ function hasVerifiedDecorationHelperCalls(
           !forwarded ||
           (forwarded.owner !== owner &&
             (forwarded.parameter ||
-              !forwarded.owner.body ||
+              !hasFunctionBody(forwarded.owner) ||
               !nodeWithin(owner, forwarded.owner.body)))
         )
           return false;
       }
       facts.targets.push(forwarded);
-      if (receivesDefinition) facts.arguments.add(provided);
+      if (receivesDefinition && provided) facts.arguments.add(provided);
       callers.set(owner, facts);
     }
     return (
@@ -2275,7 +2520,7 @@ function hasVerifiedDecorationHelperCalls(
           return false;
         return facts.targets.every((target) => {
           // A parameter is still unresolved even when it belongs to this caller.
-          const reachedOrigin = target?.owner === owner && !target.parameter;
+          const reachedOrigin = !!target && target.owner === owner && !target.parameter;
           if (reachedOrigin && facts.definition !== target.definition) return false;
           const pending = reachedOrigin ? undefined : target;
           return isCanonicalPrototypeSetup(owner, scope, false)
@@ -2289,7 +2534,10 @@ function hasVerifiedDecorationHelperCalls(
   }
 }
 
-function decorationRuleInvocation(rule, spec) {
+function decorationRuleInvocation(
+  rule: ts.Node,
+  spec: ts.Node
+): { owner: ts.FunctionLikeDeclaration; definition: string } | undefined {
   if (
     !ts.isCallExpression(rule) ||
     rule.arguments[0] !== spec ||
@@ -2298,12 +2546,18 @@ function decorationRuleInvocation(rule, spec) {
     return undefined;
   const owner = ts.findAncestor(rule, ts.isFunctionLike);
   const receiver = memberOwner(rule.expression);
-  return owner && receiver && ts.isIdentifier(receiver) && isOperationInCallback(owner, rule)
+  return hasFunctionBody(owner) &&
+    receiver &&
+    ts.isIdentifier(receiver) &&
+    isOperationInCallback(owner, rule)
     ? { owner, definition: receiver.text }
     : undefined;
 }
 
-function decorationRuleCaller(intent, scope) {
+function decorationRuleCaller(
+  intent: ts.Node,
+  scope: CollectorScope
+): { owner: ts.FunctionLikeDeclaration; definition: string } | undefined {
   const summary = scope.sourceSummary;
   if (
     (!ts.isMethodDeclaration(intent) &&
@@ -2317,22 +2571,30 @@ function decorationRuleCaller(intent, scope) {
   const direct = decorationRuleInvocation(declaration, config);
   if (direct) return direct;
   if (!isConstStyleBinding(declaration, config)) return undefined;
+  const declarationName = declaration.name;
   const owner = ts.findAncestor(declaration, ts.isFunctionLike);
-  if (!owner?.body || summary.resolveStableSourceBinding(declaration.name) !== declaration)
+  if (
+    !hasFunctionBody(owner) ||
+    summary.resolveStableSourceBinding(declarationName) !== declaration
+  )
     return undefined;
-  let origin;
+  let origin: { owner: ts.FunctionLikeDeclaration; definition: string } | undefined;
   let escaped = false;
-  function visit(node) {
+  function visit(node: ts.Node): void {
     if (escaped || ts.isTypeNode(node)) return;
     if (
       ts.isIdentifier(node) &&
-      node !== declaration.name &&
-      node.text === declaration.name.text &&
-      (node.parent.name !== node || ts.isShorthandPropertyAssignment(node.parent)) &&
-      summary.resolveStableSourceBinding(node) === declaration
+      node !== declarationName &&
+      node.text === declarationName.text &&
+      (!isDeclarationName(node) || ts.isShorthandPropertyAssignment(node.parent)) &&
+      summary!.resolveStableSourceBinding(node) === declaration
     ) {
       const caller = decorationRuleInvocation(node.parent, node);
-      if (caller?.owner !== owner || (origin && origin.definition !== caller.definition)) {
+      if (
+        !caller ||
+        caller.owner !== owner ||
+        (origin && origin.definition !== caller.definition)
+      ) {
         escaped = true;
         return;
       }
@@ -2344,7 +2606,10 @@ function decorationRuleCaller(intent, scope) {
   return escaped ? undefined : origin;
 }
 
-function referencedDecorationRuleCaller(callback, scope) {
+function referencedDecorationRuleCaller(
+  callback: ts.FunctionLikeDeclaration,
+  scope: CollectorScope
+): { owner: ts.FunctionLikeDeclaration; definition: string } | undefined {
   const binding = decorationHelperBinding(callback);
   if (
     !binding ||
@@ -2354,9 +2619,9 @@ function referencedDecorationRuleCaller(callback, scope) {
   )
     return undefined;
   const statement = ts.isVariableDeclaration(binding) ? binding.parent.parent : binding;
-  let origin;
+  let origin: { owner: ts.FunctionLikeDeclaration; definition: string } | undefined;
   for (const reference of inspectedHelperReferences(callback, binding, statement, scope)) {
-    const value = outerStyleExpression(reference);
+    const value = outerTransparent(reference);
     const intent = value.parent;
     if (
       (ts.isPropertyAssignment(intent) && intent.initializer !== value) ||
@@ -2374,17 +2639,21 @@ function referencedDecorationRuleCaller(callback, scope) {
   return origin;
 }
 
-function isOwnedDecorationStyleArgument(argument, scope, tuple = false) {
+function isOwnedDecorationStyleArgument(
+  argument: ts.Node,
+  scope: CollectorScope,
+  tuple = false
+): boolean {
   // Follow value positions only. A nested array must be spread before it
   // can contribute any of its members to the targeted rest argument.
-  let shape = tuple ? 'array' : 'handle';
+  let shape: 'array' | 'handle' | 'spread' = tuple ? 'array' : 'handle';
   while (true) {
     const parent = argument.parent;
     if (ts.isConditionalExpression(parent) && parent.condition !== argument) {
-      argument = outerStyleExpression(parent);
+      argument = outerTransparent(parent);
     } else if (ts.isArrayLiteralExpression(parent) && shape !== 'array') {
       shape = 'array';
-      argument = outerStyleExpression(parent);
+      argument = outerTransparent(parent);
     } else if (ts.isSpreadElement(parent) && shape === 'array') {
       shape = 'spread';
       argument = parent;
@@ -2394,7 +2663,7 @@ function isOwnedDecorationStyleArgument(argument, scope, tuple = false) {
   if (
     shape === 'array' ||
     !ts.isCallExpression(use) ||
-    !use.arguments.includes(argument) ||
+    !use.arguments.includes(argument as ts.Expression) ||
     !memberIs(use.expression, 'use')
   )
     return false;
@@ -2406,12 +2675,10 @@ function isOwnedDecorationStyleArgument(argument, scope, tuple = false) {
     return false;
 
   const callback = ts.findAncestor(use, ts.isFunctionLike);
-  if (!callback || !isOperationInCallback(callback, use)) return false;
-  let declarationOwner = callback;
+  if (!hasFunctionBody(callback) || !isOperationInCallback(callback, use)) return false;
+  let declarationOwner: ts.FunctionLikeDeclaration = callback;
   let definition = receiver;
-  const intent = ts.isMethodDeclaration(callback)
-    ? callback
-    : outerStyleExpression(callback).parent;
+  const intent = ts.isMethodDeclaration(callback) ? callback : outerTransparent(callback).parent;
   const ruleCaller =
     decorationRuleCaller(intent, scope) ?? referencedDecorationRuleCaller(callback, scope);
   if (ruleCaller) {
@@ -2426,15 +2693,15 @@ function isOwnedDecorationStyleArgument(argument, scope, tuple = false) {
     declarationOwner = ruleCaller.owner;
     definition = ruleCaller.definition;
   }
-  if (!declarationOwner.body) return false;
-  const binding = scopeDeclaring(target.text, scope)?.bindings.get(
+  if (!hasFunctionBody(declarationOwner)) return false;
+  const binding = findDeclaringScope(scope, target.text)?.bindings.get(
     target.text
   )?.decorationTargetDeclaration;
   // Replaying a call can expose its argument in this scope. A lexical
   // parameter still needs the same proof across every call to its helper.
   const referenceOrigin =
     scope.sourceSummary && referencedDecorationTarget(target, scope.sourceSummary);
-  let targetOrigin;
+  let targetOrigin: DecorationTargetOrigin | undefined;
   if (referenceOrigin?.parameter) {
     if (referenceOrigin.owner !== declarationOwner) return false;
     targetOrigin = referenceOrigin;
@@ -2444,7 +2711,10 @@ function isOwnedDecorationStyleArgument(argument, scope, tuple = false) {
     if (targetOrigin.owner === declarationOwner) {
       if (targetOrigin.definition !== definition) return false;
       targetOrigin = undefined;
-    } else if (!targetOrigin.owner.body || !nodeWithin(declarationOwner, targetOrigin.owner.body))
+    } else if (
+      !hasFunctionBody(targetOrigin.owner) ||
+      !nodeWithin(declarationOwner, targetOrigin.owner.body)
+    )
       return false;
   }
 
@@ -2464,38 +2734,36 @@ function isOwnedDecorationStyleArgument(argument, scope, tuple = false) {
   );
 }
 
-function isCanonicalStyleHandle(node, scope) {
+function isCanonicalStyleHandle(node: ts.Node, scope: CollectorScope): node is ts.CallExpression {
   return (
     ts.isCallExpression(node) &&
     ts.isIdentifier(node.expression) &&
     node.expression.text === 'tw' &&
-    !scopeDeclaring('tw', scope) &&
+    !findDeclaringScope(scope, 'tw') &&
     hasCanonicalCoreImport(node.getSourceFile(), 'tw')
   );
 }
 
-function outerStyleExpression(node) {
-  let expression = node;
-  while (expression.parent && unwrapTransparent(expression.parent) === node)
-    expression = expression.parent;
-  return expression;
-}
-
-function isConstStyleBinding(binding, initializer) {
+function isConstStyleBinding(
+  binding: ts.Node | undefined,
+  initializer: ts.Node | undefined
+): binding is ts.VariableDeclaration & { readonly name: ts.Identifier } {
   return (
+    !!binding &&
     ts.isVariableDeclaration(binding) &&
     binding.initializer === initializer &&
     ts.isIdentifier(binding.name) &&
+    ts.isVariableDeclarationList(binding.parent) &&
     (binding.parent.flags & ts.NodeFlags.Const) !== 0
   );
 }
 
-function isLocalStyleMember(property, scope) {
+function isLocalStyleMember(property: ts.Node, scope: CollectorScope): boolean {
   if (!ts.isPropertyAssignment(property) && !ts.isShorthandPropertyAssignment(property))
     return false;
   const key = getPropertyName(property.name);
-  const holder = outerStyleExpression(property.parent);
-  return (
+  const holder = outerTransparent(property.parent);
+  return Boolean(
     key &&
     isConstStyleBinding(holder.parent, holder) &&
     ts.findAncestor(holder.parent, ts.isFunctionLike) &&
@@ -2503,19 +2771,24 @@ function isLocalStyleMember(property, scope) {
   );
 }
 
-function collectLocalStyleMembers(initializer, scope) {
+function collectLocalStyleMembers(
+  initializer: ts.Node,
+  scope: CollectorScope
+): Map<string, ValueBinding> | undefined {
   if (!ts.isObjectLiteralExpression(initializer)) return undefined;
-  const members = new Map();
+  const members = new Map<string, ValueBinding>();
   for (const property of initializer.properties) {
     if (!isLocalStyleMember(property, scope)) continue;
+    if (!ts.isPropertyAssignment(property) && !ts.isShorthandPropertyAssignment(property)) continue;
     const shorthand = ts.isShorthandPropertyAssignment(property);
     const source = shorthand ? property.name : property.initializer;
     const expression = unwrapTransparent(source);
     if (!shorthand && !isCanonicalStyleHandle(expression, scope)) continue;
     const binding = resolveBinding(source, scope);
     const origin = shorthand ? binding.styleHandleOrigin : styleHandleOrigin(expression);
-    if (origin)
-      members.set(getPropertyName(property.name), {
+    const key = getPropertyName(property.name);
+    if (origin && key !== null)
+      members.set(key, {
         ...binding,
         styleHandleOrigin: origin,
         styleMemberDeclaration: property,
@@ -2524,19 +2797,19 @@ function collectLocalStyleMembers(initializer, scope) {
   return members.size ? members : undefined;
 }
 
-function isLocalStyleTuple(tuple) {
+function isLocalStyleTuple(tuple: ts.Node): tuple is ts.ArrayLiteralExpression {
   if (!ts.isArrayLiteralExpression(tuple)) return false;
-  const holder = outerStyleExpression(tuple);
-  return (
+  const holder = outerTransparent(tuple);
+  return Boolean(
     isConstStyleBinding(holder.parent, holder) &&
     ts.findAncestor(holder.parent, ts.isFunctionLike) &&
     tuple.elements.every((item) => !ts.isSpreadElement(item) && !ts.isOmittedExpression(item))
   );
 }
 
-function collectLocalStyleTuple(tuple, scope) {
+function collectLocalStyleTuple(tuple: ts.Node, scope: CollectorScope): ValueBinding[] | undefined {
   if (!isLocalStyleTuple(tuple)) return undefined;
-  const handles = [];
+  const handles: ValueBinding[] = [];
   for (const source of tuple.elements) {
     const expression = unwrapTransparent(source);
     const binding = resolveBinding(source, scope);
@@ -2550,22 +2823,37 @@ function collectLocalStyleTuple(tuple, scope) {
   return handles.length ? handles : undefined;
 }
 
-function styleHandleOrigin(node) {
+function styleHandleOrigin(node: ts.Node): string {
   // The same relative module can be parsed again while resolving its exports.
   return node.getSourceFile().fileName + ':' + node.pos;
 }
 
-function decorationStyleUsage(inventory, origin) {
-  const previous = inventory.styleHandleUsage.get(origin);
+function decorationStyleUsage(
+  styleHandleUsage: Map<string, StyleHandleUsage>,
+  origin: string
+): StyleHandleUsage {
+  const previous = styleHandleUsage.get(origin);
   if (previous) return previous;
-  const usage = { tokens: new Set(), declarationSeen: false, targeted: false, unclassified: false };
-  inventory.styleHandleUsage.set(origin, usage);
+  const usage: StyleHandleUsage = {
+    tokens: new Set(),
+    declarationSeen: false,
+    targeted: false,
+    unclassified: false,
+  };
+  styleHandleUsage.set(origin, usage);
   return usage;
 }
 
-function recordStyleHandleUse(binding, expression, scope, tokens, inventory, tuple = false) {
-  if (!binding?.styleHandleOrigin) return;
-  const usage = decorationStyleUsage(inventory, binding.styleHandleOrigin);
+function recordStyleHandleUse(
+  binding: ValueBinding | undefined,
+  expression: ts.Node | null,
+  scope: CollectorScope,
+  tokens: Set<string>,
+  inventory: WalkInventory,
+  tuple = false
+): void {
+  if (!binding?.styleHandleOrigin || !inventory.styleHandleUsage) return;
+  const usage = decorationStyleUsage(inventory.styleHandleUsage, binding.styleHandleOrigin);
   for (const token of binding.strings.flatMap(splitTokens)) {
     tokens.add(token);
     usage.tokens.add(token);
@@ -2574,8 +2862,13 @@ function recordStyleHandleUse(binding, expression, scope, tokens, inventory, tup
   else usage.unclassified = true;
 }
 
-function observeStyleHandleReference(node, scope, tokens, inventory) {
-  const binding = scopeDeclaring(node.text, scope)?.bindings.get(node.text);
+function observeStyleHandleReference(
+  node: ts.Identifier,
+  scope: CollectorScope,
+  tokens: Set<string>,
+  inventory: WalkInventory
+): void {
+  const binding = findDeclaringScope(scope, node.text)?.bindings.get(node.text);
   if (
     (!binding?.styleHandleOrigin && !binding?.styleMembers && !binding?.styleTuple) ||
     ts.isTypeNode(node.parent) ||
@@ -2586,7 +2879,7 @@ function observeStyleHandleReference(node, scope, tokens, inventory) {
       node.parent.name === node)
   )
     return;
-  const expression = outerStyleExpression(node);
+  const expression = outerTransparent(node);
   const parent = expression.parent;
   if (binding.styleTuple) {
     for (const value of binding.styleTuple)
@@ -2594,22 +2887,22 @@ function observeStyleHandleReference(node, scope, tokens, inventory) {
     return;
   }
   if (binding.styleMembers) {
-    const property =
+    const access =
       ts.isPropertyAccessExpression(parent) && parent.expression === expression
-        ? parent.name.text
+        ? { property: parent.name.text, node: parent }
         : ts.isElementAccessExpression(parent) &&
             parent.expression === expression &&
             ts.isStringLiteralLike(parent.argumentExpression)
-          ? parent.argumentExpression.text
+          ? { property: parent.argumentExpression.text, node: parent }
           : undefined;
-    if (property !== undefined) {
-      const member = binding.styleMembers.get(property);
+    if (access !== undefined) {
+      const member = binding.styleMembers.get(access.property);
       const proven =
         !member?.styleMemberDeclaration ||
-        scope.sourceSummary?.isSourceMemberReference(parent, member.styleMemberDeclaration);
+        scope.sourceSummary?.isSourceMemberReference(access.node, member.styleMemberDeclaration);
       recordStyleHandleUse(
         member,
-        proven ? outerStyleExpression(parent) : null,
+        proven ? outerTransparent(access.node) : null,
         scope,
         tokens,
         inventory
@@ -2627,7 +2920,7 @@ function observeStyleHandleReference(node, scope, tokens, inventory) {
     recordStyleHandleUse(binding, expression, scope, tokens, inventory);
 }
 
-function isFeedbackStyleUseCall(node) {
+function isFeedbackStyleUseCall(node: ts.CallExpression): boolean {
   if (!memberIs(node.expression, 'use')) return false;
   const style = memberOwner(node.expression);
   if (!style || !memberIs(style, 'style')) return false;
@@ -2635,7 +2928,7 @@ function isFeedbackStyleUseCall(node) {
   return Boolean(feedback && memberIs(feedback, 'feedback'));
 }
 
-function isFeedbackStyleTwCall(node) {
+function isFeedbackStyleTwCall(node: ts.Node): boolean {
   return Boolean(
     ts.findAncestor(
       node,
@@ -2644,7 +2937,7 @@ function isFeedbackStyleTwCall(node) {
   );
 }
 
-function isInsideRuleCall(node) {
+function isInsideRuleCall(node: ts.Node): boolean {
   return Boolean(
     ts.findAncestor(
       node,
@@ -2653,7 +2946,7 @@ function isInsideRuleCall(node) {
   );
 }
 
-function createsScope(node) {
+function createsScope(node: ts.Node): boolean {
   return (
     ts.isSourceFile(node) ||
     ts.isBlock(node) ||
@@ -2670,21 +2963,21 @@ function createsScope(node) {
   );
 }
 
-function isLoopStatement(node) {
-  return ts.isForStatement(node) || ts.isForOfStatement(node) || ts.isForInStatement(node);
-}
-
 /** The declarations a loop initializer introduces, if it declares anything. */
-function loopInitializerDeclarations(node) {
+function loopInitializerDeclarations(node: ts.Node): readonly ts.VariableDeclaration[] {
   const initializer = isLoopStatement(node) ? node.initializer : undefined;
   return initializer && ts.isVariableDeclarationList(initializer) ? initializer.declarations : [];
 }
 
-function hasStatements(node) {
+function hasStatements(node: ts.Node): node is ts.SourceFile | ts.Block | ts.ModuleBlock {
   return ts.isSourceFile(node) || ts.isBlock(node) || ts.isModuleBlock(node);
 }
 
-function registerDeclaration(decl, scope, exposures) {
+function registerDeclaration(
+  decl: ts.VariableDeclaration,
+  scope: CollectorScope,
+  exposures: ExposureMap | undefined
+): void {
   if (!decl.initializer) {
     if (isVarList(decl.parent) && ts.isIdentifier(decl.name) && scope.bindings.has(decl.name.text))
       return;
@@ -2734,9 +3027,15 @@ function registerDeclaration(decl, scope, exposures) {
   );
 }
 
-function registerValueBinding(name, binding, scope, exposures, bindingNode) {
+function registerValueBinding(
+  name: ts.BindingName,
+  binding: ValueBinding,
+  scope: CollectorScope,
+  exposures: ExposureMap | undefined,
+  bindingNode: ts.VariableDeclaration | ts.ParameterDeclaration
+): void {
   if (ts.isIdentifier(name)) {
-    const local = { ...binding, importedBinding: false, bindingNode };
+    const local: ValueBinding = { ...binding, importedBinding: false, bindingNode };
     // `const alias = controls` names the one object the container binding holds.
     // A member write through either name has to move the member the other reads,
     // so the two bindings share one member map. The spread above copies an
@@ -2749,7 +3048,7 @@ function registerValueBinding(name, binding, scope, exposures, bindingNode) {
       binding.semanticMap == null &&
       local.semanticMap == null
     ) {
-      const shared = new Map();
+      const shared: SemanticMap = new Map();
       binding.semanticMap = shared;
       local.semanticMap = shared;
     }
@@ -2766,12 +3065,12 @@ function registerValueBinding(name, binding, scope, exposures, bindingNode) {
   }
 
   if (ts.isArrayBindingPattern(name)) {
-    const value = destructuredValue;
-    if (!value.semanticMap) return;
+    const semanticMap = destructuredValue.semanticMap;
+    if (!semanticMap) return;
 
     name.elements.forEach((element, index) => {
       if (ts.isOmittedExpression(element) || !ts.isIdentifier(element.name)) return;
-      const semantics = memberSemantics(value.semanticMap.get(String(index)));
+      const semantics = memberSemantics(semanticMap.get(String(index)));
       if (semantics.length > 0)
         scope.bindings.set(element.name.text, {
           ...lookup(element.name.text, scope),
@@ -2783,8 +3082,8 @@ function registerValueBinding(name, binding, scope, exposures, bindingNode) {
   }
 
   if (ts.isObjectBindingPattern(name)) {
-    const value = destructuredValue;
-    if (!value.semanticMap) return;
+    const semanticMap = destructuredValue.semanticMap;
+    if (!semanticMap) return;
 
     for (const element of name.elements) {
       if (!ts.isIdentifier(element.name)) continue;
@@ -2793,7 +3092,7 @@ function registerValueBinding(name, binding, scope, exposures, bindingNode) {
         : element.name.text;
       if (!propertyName) continue;
 
-      const semantics = memberSemantics(value.semanticMap.get(propertyName));
+      const semantics = memberSemantics(semanticMap.get(propertyName));
       if (semantics.length > 0)
         scope.bindings.set(element.name.text, {
           ...lookup(element.name.text, scope),
@@ -2804,7 +3103,7 @@ function registerValueBinding(name, binding, scope, exposures, bindingNode) {
   }
 }
 
-function loopMemberExpression(value, key) {
+function loopMemberExpression(value: ts.Expression, key: string): ts.Expression | null {
   const inner = unwrapTransparent(value);
   if (ts.isArrayLiteralExpression(inner)) {
     const index = Number(key);
@@ -2824,9 +3123,12 @@ function loopMemberExpression(value, key) {
   return null;
 }
 
-function joinLoopBindings(expressions, scope) {
+function joinLoopBindings(
+  expressions: readonly (ts.Expression | null | undefined)[],
+  scope: CollectorScope
+): ValueBinding {
   const bindings = expressions
-    .filter(Boolean)
+    .filter((expression): expression is ts.Expression => Boolean(expression))
     .map((expression) => resolveBinding(expression, scope));
   if (bindings.length === 0) return emptyValue();
   const strings = [...new Set(bindings.flatMap((binding) => binding.strings))];
@@ -2834,7 +3136,7 @@ function joinLoopBindings(expressions, scope) {
     ...new Set(
       bindings
         .flatMap((binding) => [binding.semantic, ...(binding.alternatives ?? [])])
-        .filter(Boolean)
+        .filter((entry): entry is string => Boolean(entry))
     ),
   ];
   const sourceValues = [...new Set(bindings.flatMap(sourceValueCandidates))];
@@ -2852,11 +3154,17 @@ function joinLoopBindings(expressions, scope) {
   };
 }
 
-function registerLoopDeclaration(decl, scope, exposures, elements, lookupScope = scope) {
-  const assign = (name, expressions) => {
+function registerLoopDeclaration(
+  decl: ts.VariableDeclaration,
+  scope: CollectorScope,
+  exposures: ExposureMap,
+  elements: readonly ts.Expression[],
+  lookupScope: CollectorScope = scope
+): void {
+  const assign = (name: ts.BindingName, expressions: readonly ts.Expression[]): void => {
     if (!ts.isIdentifier(name)) return;
     const binding = joinLoopBindings(expressions, lookupScope);
-    const local = {
+    const local: ValueBinding = {
       ...binding,
       importedBinding: false,
       bindingNode: decl,
@@ -2873,7 +3181,9 @@ function registerLoopDeclaration(decl, scope, exposures, elements, lookupScope =
       if (ts.isOmittedExpression(element) || !ts.isIdentifier(element.name)) return;
       assign(
         element.name,
-        elements.map((value) => loopMemberExpression(value, String(index))).filter(Boolean)
+        elements
+          .map((value) => loopMemberExpression(value, String(index)))
+          .filter((entry): entry is ts.Expression => Boolean(entry))
       );
     });
     return;
@@ -2887,13 +3197,15 @@ function registerLoopDeclaration(decl, scope, exposures, elements, lookupScope =
       if (key !== null)
         assign(
           element.name,
-          elements.map((value) => loopMemberExpression(value, key)).filter(Boolean)
+          elements
+            .map((value) => loopMemberExpression(value, key))
+            .filter((entry): entry is ts.Expression => Boolean(entry))
         );
     }
   }
 }
 
-function sourceStateSemantic(state) {
+function sourceStateSemantic(state: HookSourceState): string | null {
   // Focus state handles keep a capture name (`__stateName`) distinct from the
   // Web semantic (`__stateSemantic`). Prefer that source metadata; authored
   // `def.state` declarations have no separate semantic and retain the name.
@@ -2911,11 +3223,11 @@ function sourceStateSemantic(state) {
   return attribute ? `data-[${attribute}]` : null;
 }
 
-function sourceValueSemantics(value) {
+function sourceValueSemantics(value: HookSourceValue | null | undefined): SemanticMap | null {
   if (!value || value.kind === 'unknown') return null;
   if (value.kind === 'state') {
     const semantic = sourceStateSemantic(value.state);
-    return semantic ? new Map([['__state', semantic]]) : null;
+    return semantic ? new Map<string, SemanticEntry>([['__state', semantic]]) : null;
   }
   if (value.kind === 'callable') return null;
   if (value.kind === 'result') {
@@ -2925,16 +3237,17 @@ function sourceValueSemantics(value) {
     // the nested map when that path is actually read.
     return null;
   }
-  const map = new Map();
+  const map: SemanticMap = new Map();
   for (const [name, member] of value.members) {
     const nested = sourceValueSemantics(member);
-    if (nested?.has('__state')) map.set(name, nested.get('__state'));
+    const state = nested?.get('__state');
+    if (state !== undefined) map.set(name, state);
   }
   return map;
 }
 
 /** Whether a summary value carries an admitted authored hook identity. */
-function hasSourceHookProvenance(value) {
+function hasSourceHookProvenance(value: HookSourceValue | null | undefined): boolean {
   if (!value || value.kind === 'unknown') return false;
   if (value.kind === 'state' || value.kind === 'result' || value.kind === 'callable') return true;
   for (const member of value.members.values()) {
@@ -2944,13 +3257,19 @@ function hasSourceHookProvenance(value) {
 }
 
 /** The source candidates a value may hold after a conditional/reassignment. */
-function sourceValueCandidates(value) {
+function sourceValueCandidates(
+  value: Pick<ValueBinding, 'sourceValue' | 'sourceValues'> | null | undefined
+): HookSourceValue[] {
   if (!value) return [];
   const values = value.sourceValues ?? (value.sourceValue ? [value.sourceValue] : []);
   return [...new Set(values)];
 }
 
-function containsSourceReference(value, target, seen = new Set()) {
+function containsSourceReference(
+  value: HookSourceValue,
+  target: HookSourceValue,
+  seen = new Set<HookSourceValue>()
+): boolean {
   if (value === target) return true;
   if (seen.has(value)) return false;
   seen.add(value);
@@ -2969,16 +3288,23 @@ function containsSourceReference(value, target, seen = new Set()) {
   return false;
 }
 
-function replaceSourceReference(value, target, replacement, rewritten = new Map(), replacements) {
+function replaceSourceReference(
+  value: HookSourceValue,
+  target: HookSourceValue,
+  replacement: HookSourceValue,
+  rewritten = new Map<HookSourceValue, { value: HookSourceValue; changed: boolean }>(),
+  replacements?: ReadonlyMap<HookSourceValue, HookSourceValue>
+): { value: HookSourceValue; changed: boolean } {
   const direct = replacements?.get(value) ?? (value === target ? replacement : undefined);
   if (direct !== undefined) return { value: direct, changed: true };
   if (!value || value.kind === 'unknown') return { value, changed: false };
-  if (rewritten.has(value)) return rewritten.get(value);
+  const existing = rewritten.get(value);
+  if (existing) return existing;
   const result = { value, changed: false };
   rewritten.set(value, result);
   if (value.kind === 'object') {
     let changed = false;
-    const members = new Map();
+    const members = new Map<string, HookSourceValue>();
     for (const [key, member] of value.members) {
       const next = replaceSourceReference(member, target, replacement, rewritten, replacements);
       members.set(key, next.value);
@@ -2994,7 +3320,7 @@ function replaceSourceReference(value, target, replacement, rewritten = new Map(
     const handle = value.handle
       ? replaceSourceReference(value.handle, target, replacement, rewritten, replacements)
       : { value: undefined, changed: false };
-    const children = new Map();
+    const children = new Map<string, HookSourceValue>();
     let changed = handle.changed;
     for (const [key, child] of value.children) {
       const next = replaceSourceReference(child, target, replacement, rewritten, replacements);
@@ -3014,14 +3340,20 @@ function replaceSourceReference(value, target, replacement, rewritten = new Map(
   return result;
 }
 
-function propagateSourceReference(scope, target, replacement, uncertain = false, replacements) {
+function propagateSourceReference(
+  scope: CollectorScope,
+  target: HookSourceValue,
+  replacement: HookSourceValue,
+  uncertain = false,
+  replacements?: ReadonlyMap<HookSourceValue, HookSourceValue>
+): void {
   if (replacements) {
     for (const [before, after] of replacements) scope.versions.record(before, after, uncertain);
   } else {
     scope.versions.record(target, replacement, uncertain);
   }
-  const rewritten = new Map();
-  for (let current = scope; current; current = current.parent) {
+  const rewritten = new Map<HookSourceValue, { value: HookSourceValue; changed: boolean }>();
+  for (let current: CollectorScope | null = scope; current; current = current.parent) {
     for (const binding of current.bindings.values()) {
       const candidates = sourceValueCandidates(binding);
       if (candidates.length === 0) continue;
@@ -3046,8 +3378,8 @@ function propagateSourceReference(scope, target, replacement, uncertain = false,
   }
 }
 
-function mergeSourceSemantics(values) {
-  const merged = new Map();
+function mergeSourceSemantics(values: readonly HookSourceValue[]): SemanticMap {
+  const merged: SemanticMap = new Map();
   for (const value of values) {
     const semantics = sourceValueSemantics(value);
     if (!semantics) continue;
@@ -3070,7 +3402,14 @@ function mergeSourceSemantics(values) {
  * The selector map of a binding is per binding, so the members a call
  * replaced move there as well as in the source graph.
  */
-function applyCallSemantics(scope, previous, next, copied, proven, uncertain) {
+function applyCallSemantics(
+  scope: CollectorScope,
+  previous: Extract<HookSourceValue, { kind: 'object' }>,
+  next: HookSourceValue,
+  copied: readonly HookSourceValue[],
+  proven: boolean,
+  uncertain: boolean
+): void {
   const keys = proven
     ? [
         ...new Set(
@@ -3079,7 +3418,7 @@ function applyCallSemantics(scope, previous, next, copied, proven, uncertain) {
       ]
     : [...previous.members.keys()];
   const semantics = mergeSourceSemantics([next]);
-  for (let owner = scope; owner; owner = owner.parent) {
+  for (let owner: CollectorScope | null = scope; owner; owner = owner.parent) {
     for (const held of owner.bindings.values()) {
       if (held.sourceValue !== next) continue;
       if (!held.semanticMap) continue;
@@ -3107,9 +3446,9 @@ function applyCallSemantics(scope, previous, next, copied, proven, uncertain) {
  * is the one that decides, the same way the container owner does: an alias
  * inside a callback does not make the write ordered against an outer read.
  */
-function scopeOwningGraph(graph, scope) {
-  let owning = null;
-  for (let current = scope; current; current = current.parent) {
+function scopeOwningGraph(graph: HookSourceValue, scope: CollectorScope): CollectorScope | null {
+  let owning: CollectorScope | null = null;
+  for (let current: CollectorScope | null = scope; current; current = current.parent) {
     for (const held of current.bindings.values()) {
       if (sourceValueCandidates(held).includes(graph)) owning = current;
     }
@@ -3125,7 +3464,7 @@ function scopeOwningGraph(graph, scope) {
  * would expand the scope into one environment per candidate, for every call
  * argument.
  */
-function containerArgumentValues(argument, scope) {
+function containerArgumentValues(argument: ts.Node, scope: CollectorScope): HookSourceValue[] {
   const inner = unwrapTransparent(argument);
   if (ts.isIdentifier(inner)) {
     return sourceValueCandidates(lookup(inner.text, scope)).filter(
@@ -3133,8 +3472,9 @@ function containerArgumentValues(argument, scope) {
     );
   }
   const owner = memberOwner(inner);
-  if (owner && ts.isIdentifier(unwrapTransparent(owner))) {
-    const candidates = sourceValueCandidates(lookup(unwrapTransparent(owner).text, scope));
+  const unwrappedOwner = owner ? unwrapTransparent(owner) : null;
+  if (unwrappedOwner && ts.isIdentifier(unwrappedOwner)) {
+    const candidates = sourceValueCandidates(lookup(unwrappedOwner.text, scope));
     if (candidates.length === 0) return [];
     // A member of a proven object graph is read from that graph, so the scope
     // does not have to be expanded into one environment per candidate.
@@ -3143,7 +3483,9 @@ function containerArgumentValues(argument, scope) {
       const members = candidates.map((value) =>
         value.kind === 'object' ? value.members.get(key) : undefined
       );
-      return [...new Set(members.filter((member) => member !== undefined))];
+      return [
+        ...new Set(members.filter((member): member is HookSourceValue => member !== undefined)),
+      ];
     }
   }
   return sourceValueCandidates(resolveExpression(inner, scope)).filter(
@@ -3159,13 +3501,16 @@ function containerArgumentValues(argument, scope) {
  * A call whose callee is a bare name has no receiver: nothing is handed to it
  * but its arguments.
  */
-function receiverContainerValues(node, scope) {
+function receiverContainerValues(
+  node: ts.CallExpression,
+  scope: CollectorScope
+): HookSourceValue[] {
   const callee = unwrapTransparent(node.expression);
   if (!ts.isPropertyAccessExpression(callee) && !ts.isElementAccessExpression(callee)) return [];
   return containerArgumentValues(callee.expression, scope);
 }
 
-function hasMutableSourceContainer(values) {
+function hasMutableSourceContainer(values: readonly (HookSourceValue | undefined)[]): boolean {
   for (const value of values) {
     if (value?.kind === 'object') return true;
   }
@@ -3177,7 +3522,7 @@ function hasMutableSourceContainer(values) {
  * one proven graph. A source with an unproved alternative copies a different
  * member set on the other branch, so nothing about the copy is proven.
  */
-function copySourceValue(argument, scope) {
+function copySourceValue(argument: ts.Node, scope: CollectorScope): HookSourceValue | undefined {
   const inner = unwrapTransparent(argument);
   // A name answers from its binding, which holds the graph the name denotes.
   if (ts.isIdentifier(inner)) {
@@ -3233,14 +3578,18 @@ function copySourceValue(argument, scope) {
  * write that may not have run leaves the graph it replaced in place, so the
  * container may still hold a member the newest version replaced.
  */
-function provenAccessorCallee(node, scope, receiver) {
+function provenAccessorCallee(
+  node: ts.CallExpression,
+  scope: CollectorScope,
+  receiver: readonly HookSourceValue[]
+): boolean {
   const callee = unwrapTransparent(node.expression);
   if (!ts.isPropertyAccessExpression(callee) && !ts.isElementAccessExpression(callee)) return false;
   const key = memberName(callee);
   if (key === null || !receiver || receiver.length === 0) return false;
   // Every version the receiver may hold is required, and the versions of
   // several candidates are the same container, so they are counted once.
-  const versions = new Set();
+  const versions = new Set<HookSourceValue>();
   for (const held of receiver) {
     for (const version of scope.versions.versions(held)) versions.add(version);
   }
@@ -3259,10 +3608,17 @@ function provenAccessorCallee(node, scope, receiver) {
  * handles shared children without writing them twice within this graph. Each
  * reachability class is one batch, with no intermediate conditional parents.
  */
-function invalidateUnknownCallGraphs(scope, requests) {
-  const collect = (uncertain, seen, skip) => {
-    const replacements = new Map();
-    const visit = (current) => {
+function invalidateUnknownCallGraphs(
+  scope: CollectorScope,
+  requests: readonly { value: HookSourceValue; uncertain: boolean }[]
+): void {
+  const collect = (
+    uncertain: boolean,
+    seen: Set<HookSourceValue>,
+    skip?: ReadonlySet<HookSourceValue>
+  ): Map<Extract<HookSourceValue, { kind: 'object' }>, HookSourceValue> => {
+    const replacements = new Map<Extract<HookSourceValue, { kind: 'object' }>, HookSourceValue>();
+    const visit = (current: HookSourceValue | undefined): void => {
       if (!current || (current.kind !== 'object' && current.kind !== 'result')) return;
       if (seen.has(current) || skip?.has(current)) return;
       seen.add(current);
@@ -3292,10 +3648,13 @@ function invalidateUnknownCallGraphs(scope, requests) {
   };
   // Definite reachability wins when another candidate can also reach the same
   // container. Both maps still read only pre-call graphs.
-  const definiteSeen = new Set();
+  const definiteSeen = new Set<HookSourceValue>();
   const definite = collect(false, definiteSeen);
   const conditional = collect(true, new Set(), definiteSeen);
-  const publishBatch = (replacements, uncertain) => {
+  const publishBatch = (
+    replacements: Map<Extract<HookSourceValue, { kind: 'object' }>, HookSourceValue>,
+    uncertain: boolean
+  ): void => {
     const first = replacements.entries().next();
     if (first.done) return;
     propagateSourceReference(scope, first.value[0], first.value[1], uncertain, replacements);
@@ -3318,14 +3677,14 @@ function invalidateUnknownCallGraphs(scope, requests) {
  * version that container holds now.
  */
 function invalidateReceiverSource(
-  node,
-  scope,
-  receiver,
-  readsOnly,
-  live,
-  mutation,
-  unknownCallValues
-) {
+  node: ts.CallExpression,
+  scope: CollectorScope,
+  receiver: readonly HookSourceValue[],
+  readsOnly: boolean,
+  live: ReadonlySet<HookSourceValue>,
+  mutation: HookSourceCallMutation,
+  unknownCallValues: Array<{ value: HookSourceValue; uncertain: boolean }>
+): void {
   if (receiver.length === 0) return;
   // A call the summary proves reads its receiver does not write to it. The
   // proof is the callee: a hook accessor such as `getState`, `getAsHook` or
@@ -3378,14 +3737,14 @@ function invalidateReceiverSource(
  * replaced any of them.
  */
 function applyCallSourceMutation(
-  node,
-  scope,
-  captured,
-  receiver,
-  readsOnly,
-  mutation,
-  authoredProducer
-) {
+  node: ts.CallExpression,
+  scope: CollectorScope,
+  captured: readonly CapturedCallArgument[],
+  receiver: readonly HookSourceValue[],
+  readsOnly: boolean,
+  mutation: HookSourceCallMutation,
+  authoredProducer: boolean
+): void {
   if (captured.length === 0 && receiver.length === 0) return;
   // An authored asHook producer never receives the arguments of its call:
   // the runtime evaluates them for their effects and then invokes the
@@ -3395,7 +3754,7 @@ function applyCallSourceMutation(
   // The producer therefore cannot write to a container it was passed, so the
   // call does not withdraw it here.
   if (authoredProducer) return;
-  const unknownCallValues = [];
+  const unknownCallValues: Array<{ value: HookSourceValue; uncertain: boolean }> = [];
   // The receiver is evaluated before the arguments, so the container it
   // denoted is the one the call wrote to before it looked at an argument.
   // Every version a container the call received may hold is read before any
@@ -3404,7 +3763,7 @@ function applyCallSourceMutation(
   // them per container as the call goes would let the write to one container
   // add versions to the container the next lookup reads, and the call would
   // write to graphs the call never received.
-  const receiverLive = new Set();
+  const receiverLive = new Set<HookSourceValue>();
   if (!readsOnly) {
     for (const previous of receiver) {
       if (!previous || previous.kind !== 'object') continue;
@@ -3412,7 +3771,7 @@ function applyCallSourceMutation(
     }
   }
   const capturedLive = captured.map((entry) => {
-    const live = new Set();
+    const live = new Set<HookSourceValue>();
     for (const previous of entry.values) {
       if (!previous || previous.kind !== 'object') continue;
       for (const version of scope.versions.versions(previous)) live.add(version);
@@ -3438,10 +3797,12 @@ function applyCallSourceMutation(
     mutation,
     unknownCallValues
   );
-  const copied = [];
+  const copied: HookSourceValue[] = [];
   let proven = false;
   if (mutation.kind === 'copy') {
-    const sources = mutation.sources.map((index) => captured[index]).filter(Boolean);
+    const sources = mutation.sources
+      .map((index) => captured[index])
+      .filter((entry): entry is CapturedCallArgument => Boolean(entry));
     // A copy with no source changes nothing, so the container keeps its proof.
     if (sources.length === 0) return;
     proven = true;
@@ -3458,7 +3819,10 @@ function applyCallSourceMutation(
       copied.push(value);
     }
   }
-  const targets = mutation.kind === 'copy' ? [captured[mutation.target]].filter(Boolean) : captured;
+  const targets =
+    mutation.kind === 'copy'
+      ? [captured[mutation.target]].filter((entry): entry is CapturedCallArgument => Boolean(entry))
+      : captured;
   const targetLive =
     mutation.kind === 'copy'
       ? capturedLive[mutation.target]
@@ -3495,7 +3859,7 @@ function applyCallSourceMutation(
   if (mutation.kind === 'unknown') invalidateUnknownCallGraphs(scope, unknownCallValues);
 }
 
-function sourceSummaryValue(node, scope) {
+function sourceSummaryValue(node: ts.Node, scope: CollectorScope): SourceSummaryResult | null {
   const summary = scope.sourceSummary;
   if (!summary) return null;
   if (
@@ -3523,9 +3887,10 @@ function sourceSummaryValue(node, scope) {
       // The values are the member's values, one per graph the container may
       // hold, and not the graphs themselves: the member is what the read is
       // about, and the other members of a graph say nothing about it.
-      const seen = new Set();
-      const values = [];
+      const seen = new Set<HookSourceValue>();
+      const values: HookSourceValue[] = [];
       for (const graph of graphs) {
+        if (graph.kind !== 'object') continue;
         const member = graph.members.get(key);
         if (!member) {
           // A member no graph carries is an alternative of its own, so it is
@@ -3548,13 +3913,15 @@ function sourceSummaryValue(node, scope) {
     }
   }
   const owner = memberOwner(value);
-  if (owner && ts.isIdentifier(unwrapTransparent(owner))) {
-    const ownerBinding = lookup(unwrapTransparent(owner).text, scope);
+  const unwrappedOwner = owner ? unwrapTransparent(owner) : null;
+  if (unwrappedOwner && ts.isIdentifier(unwrappedOwner)) {
+    const ownerBinding = lookup(unwrappedOwner.text, scope);
     if (ownerBinding?.unknownAlternative) return null;
   }
-  let localBinding = null;
-  if (ts.isCallExpression(value) && ts.isIdentifier(unwrapTransparent(value.expression))) {
-    const name = unwrapTransparent(value.expression).text;
+  let localBinding: ValueBinding | null = null;
+  const calleeId = ts.isCallExpression(value) ? unwrapTransparent(value.expression) : null;
+  if (ts.isCallExpression(value) && calleeId && ts.isIdentifier(calleeId)) {
+    const name = calleeId.text;
     localBinding = lookup(name, scope);
     if (localBinding?.unknownAlternative) return null;
     // A detached callable alias (for example `const lookup = facts.getState!`)
@@ -3579,8 +3946,8 @@ function sourceSummaryValue(node, scope) {
       }
     }
   }
-  const environment = new Map();
-  for (let current = scope; current; current = current.parent) {
+  const environment = new Map<string, HookSourceValue>();
+  for (let current: CollectorScope | null = scope; current; current = current.parent) {
     for (const [name, binding] of current.bindings) {
       if (environment.has(name)) continue;
       if (binding?.sourceValue) environment.set(name, binding.sourceValue);
@@ -3590,9 +3957,9 @@ function sourceSummaryValue(node, scope) {
       else environment.set(name, { kind: 'unknown', reason: 'lexically shadowed' });
     }
   }
-  const candidateBindings = [];
-  const referenced = new Set();
-  const collectReferenced = (current) => {
+  const candidateBindings: Array<{ name: string; candidates: HookSourceValue[] }> = [];
+  const referenced = new Set<string>();
+  const collectReferenced = (current: ts.Node): void => {
     if (ts.isIdentifier(current)) {
       const parent = current.parent;
       if (!(ts.isPropertyAccessExpression(parent) && parent.name === current))
@@ -3601,8 +3968,8 @@ function sourceSummaryValue(node, scope) {
     ts.forEachChild(current, collectReferenced);
   };
   collectReferenced(node);
-  const seen = new Set();
-  for (let current = scope; current; current = current.parent) {
+  const seen = new Set<string>();
+  for (let current: CollectorScope | null = scope; current; current = current.parent) {
     for (const [name, binding] of current.bindings) {
       if (seen.has(name)) continue;
       seen.add(name);
@@ -3611,7 +3978,7 @@ function sourceSummaryValue(node, scope) {
       if (candidates.length > 1) candidateBindings.push({ name, candidates });
     }
   }
-  let environments = [environment];
+  let environments: Map<string, HookSourceValue>[] = [environment];
   for (const { name, candidates } of candidateBindings) {
     environments = environments.flatMap((base) =>
       candidates.map((candidate) => {
@@ -3637,8 +4004,8 @@ function sourceSummaryValue(node, scope) {
   // every call. Fan out over the versions the container may hold, before a
   // newest-version normalization drops one of them. The same container is
   // reached through several names, so a version is counted once.
-  const values = [];
-  const seenVersions = new Set();
+  const values: HookSourceValue[] = [];
+  const seenVersions = new Set<HookSourceValue>();
   for (const candidate of resolutions) {
     if (!candidate.matched) continue;
     const held =
@@ -3671,21 +4038,19 @@ function sourceSummaryValue(node, scope) {
   };
 }
 
-const objectPrototypeEscapeBySource = new WeakMap();
+const objectPrototypeEscapeBySource = new WeakMap<ts.SourceFile, boolean>();
 
-function sourceHasObjectPrototypeEscape(source) {
+function sourceHasObjectPrototypeEscape(source: ts.SourceFile): boolean {
   const cached = objectPrototypeEscapeBySource.get(source);
   if (cached !== undefined) return cached;
   let escaped = false;
-  const visit = (node) => {
-    if (
-      ts.isPropertyAccessExpression(node) &&
-      node.name.text === 'prototype' &&
-      ts.isIdentifier(unwrapTransparent(node.expression)) &&
-      unwrapTransparent(node.expression).text === 'Object'
-    ) {
-      escaped = true;
-      return;
+  const visit = (node: ts.Node): void => {
+    if (ts.isPropertyAccessExpression(node) && node.name.text === 'prototype') {
+      const target = unwrapTransparent(node.expression);
+      if (ts.isIdentifier(target) && target.text === 'Object') {
+        escaped = true;
+        return;
+      }
     }
     ts.forEachChild(node, visit);
   };
@@ -3694,7 +4059,7 @@ function sourceHasObjectPrototypeEscape(source) {
   return escaped;
 }
 
-function sourceMemberPresence(node, scope) {
+function sourceMemberPresence(node: ts.Node, scope: CollectorScope): boolean | null {
   const value = unwrapTransparent(node);
   if (!ts.isPropertyAccessExpression(value) && !ts.isElementAccessExpression(value)) return null;
   const key = memberName(value);
@@ -3709,18 +4074,25 @@ function sourceMemberPresence(node, scope) {
   const resolved = resolveExpression(owner, scope);
   const sources = resolved.sourceValues ?? (resolved.sourceValue ? [resolved.sourceValue] : []);
   if (sources.length === 0 || sources.some((source) => source.kind !== 'object')) return null;
-  if (sources.every((source) => !source.members.has(key) && source.closed === true)) return false;
+  if (
+    sources.every(
+      (source) => source.kind === 'object' && !source.members.has(key) && source.closed === true
+    )
+  )
+    return false;
   return null;
 }
 
-function capturedOmissionOutcome(node, scope) {
+function capturedOmissionOutcome(node: ts.Node, scope: CollectorScope): boolean | null {
+  if (!scope.sourceSummary) return null;
   return omittedParameterConditionOutcome(node, scope.sourceSummary, (name) => {
     const held = lookup(name, scope);
     return held?.kind === 'absent' ? held.bindingNode : undefined;
   });
 }
 
-function capturedRuleScalar(node, scope) {
+function capturedRuleScalar(node: ts.Node, scope: CollectorScope): ClosedRuleScalar | null {
+  if (!scope.sourceSummary) return null;
   return closedRuleScalarValue(
     node,
     scope.sourceSummary,
@@ -3740,11 +4112,16 @@ function capturedRuleScalar(node, scope) {
   );
 }
 
-function captureStatePresenceSources(argument, scope) {
-  const sourceValues = (node) => {
+function captureStatePresenceSources(
+  argument: ts.Node,
+  scope: CollectorScope
+): HookSourceValue[] | undefined {
+  const summary = scope.sourceSummary;
+  if (!summary) return undefined;
+  const sourceValues = (node: ts.Node): HookSourceValue[] => {
     const value = unwrapTransparent(node);
     if (ts.isIdentifier(value)) {
-      const declaration = scope.sourceSummary.resolveStableSourceBinding(value);
+      const declaration = summary.resolveStableSourceBinding(value);
       if (declaration && ts.isParameter(declaration)) {
         const held = lookup(value.text, scope);
         if (held.bindingNode === declaration)
@@ -3761,20 +4138,20 @@ function captureStatePresenceSources(argument, scope) {
     const binding = resolveBinding(node, scope);
     return binding.unknownAlternative ? [] : sourceValueCandidates(binding);
   };
-  const admitted = canCaptureWhenStateArgument(
-    argument,
-    scope.sourceSummary,
-    sourceValues,
-    (parameter) => {
-      if (!ts.isIdentifier(parameter.name)) return false;
-      const held = lookup(parameter.name.text, scope);
-      return held.bindingNode === parameter && (held.whenStateSources?.length ?? 0) > 0;
-    }
-  );
+  const admitted = canCaptureWhenStateArgument(argument, summary, sourceValues, (parameter) => {
+    if (!ts.isIdentifier(parameter.name)) return false;
+    const held = lookup(parameter.name.text, scope);
+    return held.bindingNode === parameter && (held.whenStateSources?.length ?? 0) > 0;
+  });
   return admitted ? sourceValues(argument) : undefined;
 }
 
-function capturedStatePresence(conditional, callback, scope) {
+function capturedStatePresence(
+  conditional: ts.ConditionalExpression,
+  callback: ts.Node,
+  scope: CollectorScope
+): boolean | null {
+  if (!scope.sourceSummary) return null;
   return closedWhenStatePresence(
     conditional,
     callback,
@@ -3789,7 +4166,12 @@ function capturedStatePresence(conditional, callback, scope) {
   );
 }
 
-function capturedWhenConditionOutcome(conditional, callback, scope) {
+function capturedWhenConditionOutcome(
+  conditional: ts.ConditionalExpression,
+  callback: ts.Node,
+  scope: CollectorScope
+): boolean | null {
+  if (!scope.sourceSummary) return null;
   const scalar = capturedRuleScalar(conditional.condition, scope);
   const omission = capturedOmissionOutcome(conditional.condition, scope);
   const outcome = omission ?? (scalar ? Boolean(scalar.value) : null);
@@ -3808,7 +4190,7 @@ function capturedWhenConditionOutcome(conditional, callback, scope) {
   return capturedStatePresence(conditional, callback, scope);
 }
 
-function sourceConditionOutcome(node, scope) {
+function sourceConditionOutcome(node: ts.Node, scope: CollectorScope): boolean | null {
   const omission = capturedOmissionOutcome(node, scope);
   if (omission !== null) return omission;
   const value = unwrapTransparent(node);
@@ -3819,11 +4201,11 @@ function sourceConditionOutcome(node, scope) {
   return sourceMemberPresence(value, scope);
 }
 
-function resolveExpression(node, scope) {
+function resolveExpression(node: ts.Node, scope: CollectorScope): ValueBinding {
   return withTokenGraph(resolveExpressionBase(node, scope), evaluateTokenGraph(node, scope));
 }
 
-function resolveExpressionBase(node, scope) {
+function resolveExpressionBase(node: ts.Node, scope: CollectorScope): ValueBinding {
   const snapshot = scope.expressionSnapshots?.get(node);
   if (snapshot) return snapshot;
   if (ts.isArrowFunction(node) || ts.isFunctionExpression(node)) {
@@ -3846,8 +4228,8 @@ function resolveExpressionBase(node, scope) {
   // The index is the member name a positional pattern binds, and an array may
   // hold tokens and handles at once, so both are read in one pass.
   if (ts.isArrayLiteralExpression(node)) {
-    const semantics = new Map();
-    const parts = [];
+    const semantics: SemanticMap = new Map();
+    const parts: string[] = [];
     let readsAsTokens = true;
     node.elements.forEach((element, index) => {
       if (ts.isOmittedExpression(element)) {
@@ -3877,7 +4259,7 @@ function resolveExpressionBase(node, scope) {
     ts.isPropertyAccessExpression(node.expression) &&
     node.expression.name.text === 'join'
   ) {
-    return resolveJoinCall(node, scope);
+    return resolveJoinCall(node, node.expression, scope);
   }
 
   if (ts.isIdentifier(node)) {
@@ -3901,9 +4283,9 @@ function resolveExpressionBase(node, scope) {
         // reaches the same path as a named state-handle member.
         if (source.semanticMap.size === 1 && source.semanticMap.has('__state')) {
           const semantic = source.semanticMap.get('__state');
-          const candidates = Array.isArray(semantic) ? semantic : [semantic];
+          const candidates = memberSemantics(semantic);
           return {
-            ...asSemanticValue(candidates[0]),
+            ...asSemanticValue(candidates[0] ?? null),
             alternatives: candidates.slice(1),
             sourceValue: source.resolved.value,
             sourceValues: source.resolvedValues,
@@ -3934,7 +4316,7 @@ function resolveExpressionBase(node, scope) {
     if (source) {
       if (source.resolved.value.kind === 'object') {
         const candidates = source.resolvedValues ?? [source.resolved.value];
-        for (let current = scope; current; current = current.parent) {
+        for (let current: CollectorScope | null = scope; current; current = current.parent) {
           for (const held of current.bindings.values()) {
             if (held.unknownAlternative || held.sourceValue !== source.resolved.value) continue;
             const heldCandidates = sourceValueCandidates(held);
@@ -3963,9 +4345,9 @@ function resolveExpressionBase(node, scope) {
       if (source.semanticMap?.size) {
         if (source.semanticMap.size === 1 && source.semanticMap.has('__state')) {
           const semantic = source.semanticMap.get('__state');
-          const candidates = Array.isArray(semantic) ? semantic : [semantic];
+          const candidates = memberSemantics(semantic);
           return {
-            ...asSemanticValue(candidates[0]),
+            ...asSemanticValue(candidates[0] ?? null),
             alternatives: candidates.slice(1),
             sourceValue: source.resolved.value,
             sourceValues: source.resolvedValues,
@@ -4032,8 +4414,8 @@ function resolveExpressionBase(node, scope) {
   // 'bg-red' }` has to answer both `w.state(controls.ready)` and
   // `tw(controls.className)`.
   if (ts.isObjectLiteralExpression(node)) {
-    const entries = new Map();
-    const semantics = new Map();
+    const entries = new Map<string, string[]>();
+    const semantics: SemanticMap = new Map();
     for (const prop of node.properties) {
       if (ts.isPropertyAssignment(prop)) {
         const key = getPropertyName(prop.name);
@@ -4057,7 +4439,7 @@ function resolveExpressionBase(node, scope) {
       // container must not rewrite this clone's captured State leaves.
       const source = sourceSummaryValue(node, scope);
       const sources = source?.resolvedValues ?? (source ? [source.resolved.value] : []);
-      if (sources.length > 0 && sources.every(sourceMembersProven))
+      if (source && sources.length > 0 && sources.every(sourceMembersProven))
         return {
           ...value,
           semanticMap: source.semanticMap,
@@ -4080,7 +4462,7 @@ function resolveExpressionBase(node, scope) {
       return asStringValue(base.map.get(node.argumentExpression.text) ?? []);
     }
 
-    const out = new Set();
+    const out = new Set<string>();
     for (const strings of base.map.values()) {
       for (const value of strings) out.add(value);
     }
@@ -4093,7 +4475,7 @@ function resolveExpressionBase(node, scope) {
       resolveExpression(node.whenFalse, scope),
     ];
     const values = new Set([...branches[0].strings, ...branches[1].strings]);
-    const semanticMap = new Map();
+    const semanticMap: SemanticMap = new Map();
     for (const branch of branches) {
       for (const [key, semantic] of branch.semanticMap ?? []) {
         const candidates = Array.isArray(semantic) ? semantic : [semantic];
@@ -4122,20 +4504,24 @@ function resolveExpressionBase(node, scope) {
   return emptyValue();
 }
 
-function resolveJoinCall(node, scope) {
+function resolveJoinCall(
+  node: ts.CallExpression,
+  callee: ts.PropertyAccessExpression,
+  scope: CollectorScope
+): ValueBinding {
   const separatorArg = node.arguments[0];
   const separator =
     separatorArg &&
     (ts.isStringLiteralLike(separatorArg) || ts.isNoSubstitutionTemplateLiteral(separatorArg))
       ? separatorArg.text
       : ',';
-  const base = resolveExpression(node.expression.expression, scope);
+  const base = resolveExpression(callee.expression, scope);
   if (base.elements) return asStringValue([base.elements.join(separator)]);
   if (!base.single) return emptyValue();
   return asStringValue([base.single.split(',').join(separator)]);
 }
 
-function lookup(name, scope) {
+function lookup(name: string, scope: CollectorScope | null): ValueBinding {
   let current = scope;
   while (current) {
     const value = current.bindings.get(name);
@@ -4145,11 +4531,11 @@ function lookup(name, scope) {
   return emptyValue();
 }
 
-function resolveBinding(node, scope) {
+function resolveBinding(node: ts.Node, scope: CollectorScope): ValueBinding {
   return withTokenGraph(resolveBindingBase(node, scope), evaluateTokenGraph(node, scope));
 }
 
-function resolveBindingBase(node, scope) {
+function resolveBindingBase(node: ts.Node, scope: CollectorScope): ValueBinding {
   const snapshot = scope.expressionSnapshots?.get(node);
   if (snapshot) return snapshot;
   const inner = unwrapTransparent(node);
@@ -4167,7 +4553,7 @@ function resolveBindingBase(node, scope) {
     if (allSourceBranches) {
       const sourceValues = [...new Set(branchSourceValues.flat())];
       const semantics = mergeSourceSemantics(sourceValues);
-      const source = {
+      const source: ValueBinding = {
         ...branches[0],
         sourceValue: sourceValues[0],
         sourceValues,
@@ -4209,7 +4595,7 @@ function resolveBindingBase(node, scope) {
   const semantic = resolveSemanticBinding(node);
   const value = resolveExpression(node, scope);
   const declared = resolveDeclaredStateName(node, scope);
-  const withName = declared ? { ...value, stateName: declared } : value;
+  const withName: ValueBinding = declared ? { ...value, stateName: declared } : value;
   return semantic ? { ...withName, semantic } : withName;
 }
 
@@ -4220,7 +4606,7 @@ function resolveBindingBase(node, scope) {
  * attribute comes from.
  */
 /** `x.name` and `x['name']` reach the same member. */
-function memberIs(node, name) {
+function memberIs(node: ts.Node, name: string): boolean {
   const target = unwrapTransparent(node);
   if (ts.isPropertyAccessExpression(target)) return target.name.text === name;
   if (ts.isElementAccessExpression(target)) {
@@ -4230,27 +4616,10 @@ function memberIs(node, name) {
   return false;
 }
 
-function memberOwner(node) {
-  const target = unwrapTransparent(node);
-  return ts.isPropertyAccessExpression(target) || ts.isElementAccessExpression(target)
-    ? target.expression
-    : null;
-}
-
-/** The member a `x.name` or `x['name']` write names, if it is static. */
-function memberName(node) {
-  const target = unwrapTransparent(node);
-  if (ts.isPropertyAccessExpression(target)) return target.name.text;
-  if (ts.isElementAccessExpression(target)) {
-    const argument = target.argumentExpression;
-    return argument && (ts.isStringLiteralLike(argument) || ts.isNumericLiteral(argument))
-      ? argument.text
-      : null;
-  }
-  return null;
-}
-
-function resolveDeclaredStateName(initializer, scope) {
+function resolveDeclaredStateName(
+  initializer: ts.Node,
+  scope: CollectorScope
+): string | typeof UNKNOWN_STATE_NAME | null {
   const node = unwrapTransparent(initializer);
   if (!ts.isCallExpression(node)) return null;
   const owner = memberOwner(node.expression);
@@ -4323,11 +4692,11 @@ const ACCESSIBILITY_STATE_SEMANTICS = Object.freeze({
 });
 
 /** Both tables inherit `Object.prototype`, so `constructor` is not an entry. */
-function officialEntry(table, key) {
+function officialEntry(table: Readonly<Record<string, string>>, key: string): string | null {
   return Object.hasOwn(table, key) ? table[key] : null;
 }
 
-function exposedDataAttributeName(key) {
+function exposedDataAttributeName(key: string): string {
   // The runtime maps an official semantic before it normalizes anything, so
   // `@accessibility/checked` is `data-checked`, not `data-accessibility-checked`.
   const official = officialEntry(OFFICIAL_EXPOSED_STATE_NAMES, key);
@@ -4343,102 +4712,33 @@ function exposedDataAttributeName(key) {
     .toLowerCase();
 }
 
-/**
- * Every `def.expose.state(key, handle)` in a source, resolved to the handle it
- * ultimately names.
- *
- * Exposure is component-wide at runtime rather than block-scoped, and the
- * exposed-state map is built after setup returns, so neither the block a call
- * sits in nor its position relative to a rule decides whether the rule lowers.
- * Aliases are followed because two references to one handle carry one state id.
- */
-/**
- * Whether a write may be skipped at runtime. A branch the source decides
- * statically executes exactly as written; anything else has to keep whatever
- * the name held before it, because the runtime may take the other path.
- */
-function isConditionallyReached(node, definitelyReachedLogicalAssignments) {
-  for (let child = node, parent = node.parent; parent; child = parent, parent = parent.parent) {
-    if (ts.isFunctionLike(parent)) return false;
-    if (ts.isIfStatement(parent)) {
-      if (child === parent.expression) continue;
-      if (child === parent.thenStatement && parent.expression.kind === ts.SyntaxKind.TrueKeyword) {
-        continue;
-      }
-      if (child === parent.elseStatement && parent.expression.kind === ts.SyntaxKind.FalseKeyword) {
-        continue;
-      }
-      return true;
-    }
-    if (ts.isConditionalExpression(parent)) {
-      if (child !== parent.condition) return true;
-      continue;
-    }
-    if (
-      ts.isSwitchStatement(parent) ||
-      ts.isCaseBlock(parent) ||
-      ts.isCaseClause(parent) ||
-      ts.isDefaultClause(parent) ||
-      ts.isTryStatement(parent) ||
-      ts.isCatchClause(parent)
-    ) {
-      return true;
-    }
-    if (
-      ts.isForStatement(parent) ||
-      ts.isForOfStatement(parent) ||
-      ts.isForInStatement(parent) ||
-      ts.isWhileStatement(parent)
-    ) {
-      if (child === parent.statement) return true;
-      continue;
-    }
-    if (ts.isBinaryExpression(parent)) {
-      const operator = parent.operatorToken.kind;
-      const shortCircuits =
-        operator === ts.SyntaxKind.AmpersandAmpersandToken ||
-        operator === ts.SyntaxKind.BarBarToken ||
-        operator === ts.SyntaxKind.QuestionQuestionToken ||
-        operator === ts.SyntaxKind.AmpersandAmpersandEqualsToken ||
-        operator === ts.SyntaxKind.BarBarEqualsToken ||
-        operator === ts.SyntaxKind.QuestionQuestionEqualsToken;
-      if (
-        shortCircuits &&
-        child === parent.right &&
-        !definitelyReachedLogicalAssignments?.has(parent)
-      )
-        return true;
-    }
-  }
-  return false;
-}
-
-/**
- * Every edge at the latest position at or before `at`, plus everything an
- * earlier position still contributes because the later write may be skipped.
- */
-function visibleEdges(edges, at) {
-  const candidates = edges.filter((edge) => edge.at <= at);
-  if (candidates.length === 0) return [];
-  const positions = [...new Set(candidates.map((edge) => edge.at))].sort((a, b) => b - a);
-  const selected = [];
-  for (const position of positions) {
-    const group = candidates.filter((edge) => edge.at === position);
-    selected.push(...group);
-    if (!group.every((edge) => edge.conditional)) break;
-  }
-  return selected;
-}
-
-function collectExposures(root) {
+function collectExposures(root: ts.SourceFile): ExposureMap {
   // Alias edges carry their scope and source position, so two sibling scopes
   // may bind the same name and a later redeclaration cannot rewrite what an
   // earlier expose call captured.
-  const aliasEdges = [];
-  const declaredIn = new Map();
-  const exposures = [];
+  interface AliasEdge {
+    owner: ts.Node;
+    name: string;
+    target: string;
+    at: number;
+    conditional: boolean;
+    chain: ts.Node[];
+    node: ts.Node;
+  }
+  interface MemberEdge {
+    target: string;
+    at: number;
+    conditional: boolean;
+  }
+  const aliasEdges: AliasEdge[] = [];
+  const declaredIn = new Map<ts.Node, Set<string>>();
+  const exposures: Array<{
+    handles: Array<{ name: string; at: number }>;
+    key: ts.Expression;
+    chain: ts.Node[];
+  }> = [];
 
-  const unwrapExpression = (node) =>
+  const unwrapExpression = (node: ts.Node): ts.Node =>
     ts.isParenthesizedExpression(node) ||
     ts.isAsExpression(node) ||
     ts.isTypeAssertionExpression(node) ||
@@ -4446,7 +4746,7 @@ function collectExposures(root) {
       ? unwrapExpression(node.expression)
       : node;
 
-  const namesExposeState = (callee) => {
+  const namesExposeState = (callee: ts.Node): boolean => {
     if (ts.isPropertyAccessExpression(callee)) {
       return callee.name.text === 'state' && namesExposeOwner(callee.expression);
     }
@@ -4462,7 +4762,7 @@ function collectExposures(root) {
     return false;
   };
 
-  const namesExpose = (callee) => {
+  const namesExpose = (callee: ts.Node): boolean => {
     if (ts.isPropertyAccessExpression(callee)) return callee.name.text === 'expose';
     if (ts.isElementAccessExpression(callee)) {
       const argument = callee.argumentExpression;
@@ -4471,7 +4771,7 @@ function collectExposures(root) {
     return false;
   };
 
-  const namesExposeOwner = (node) => {
+  const namesExposeOwner = (node: ts.Node): boolean => {
     const owner = unwrapExpression(node);
     if (ts.isPropertyAccessExpression(owner)) return owner.name.text === 'expose';
     if (ts.isElementAccessExpression(owner)) {
@@ -4488,7 +4788,7 @@ function collectExposures(root) {
    * variant, which is safe, while recording neither leaves the chosen one
    * without CSS.
    */
-  const aliasTargets = (node) => {
+  const aliasTargets = (node: ts.Node): string[] => {
     const value = unwrapExpression(node);
     if (ts.isIdentifier(value)) return [value.text];
     if (ts.isConditionalExpression(value)) {
@@ -4500,14 +4800,14 @@ function collectExposures(root) {
   // Scoped like every other binding: a nested `controls` must not answer for
   // an outer one of the same name. Members carry positions for the same reason
   // aliases do: `controls.ready = second` retargets the member from there on.
-  const objectMembers = new Map();
+  const objectMembers = new Map<ts.Node, Map<string, Map<string, MemberEdge[]>>>();
 
   /** Every member an object literal names, at the position it was written. */
   /**
    * Every object literal an initializer may yield. A conditional selects one at
    * runtime, so both are recorded for the same reason `aliasTargets` fans out.
    */
-  const objectLiteralTargets = (node) => {
+  const objectLiteralTargets = (node: ts.Node): ts.ObjectLiteralExpression[] => {
     const value = unwrapExpression(node);
     if (ts.isObjectLiteralExpression(value)) return [value];
     if (ts.isConditionalExpression(value)) {
@@ -4516,7 +4816,13 @@ function collectExposures(root) {
     return [];
   };
 
-  const recordObjectLiteral = (owner, base, literal, at, conditional) => {
+  const recordObjectLiteral = (
+    owner: ts.Node,
+    base: string,
+    literal: ts.ObjectLiteralExpression,
+    at: number,
+    conditional: boolean
+  ): void => {
     for (const property of literal.properties) {
       if (ts.isShorthandPropertyAssignment(property)) {
         recordMember(owner, base, property.name.text, property.name.text, at, conditional);
@@ -4536,7 +4842,12 @@ function collectExposures(root) {
    * either name lands on the same table. A base that may be two different
    * objects is left as itself: there is no single table to move.
    */
-  const containerRoots = (name, chain, at, seen = new Set()) => {
+  const containerRoots = (
+    name: string,
+    chain: ts.Node[],
+    at: number,
+    seen = new Set<string>()
+  ): string[] => {
     if (seen.has(name)) return [name];
     for (const owner of chain) {
       const candidates = aliasEdges.filter((edge) => edge.owner === owner && edge.name === name);
@@ -4556,19 +4867,31 @@ function collectExposures(root) {
     return [name];
   };
 
-  const declaringScopeNode = (chain, name) =>
+  const declaringScopeNode = (chain: ts.Node[], name: string): ts.Node | null =>
     chain.find((candidate) => declaredIn.get(candidate)?.has(name)) ?? null;
 
-  const recordMember = (owner, base, key, target, at, conditional) => {
-    const scoped = objectMembers.get(owner) ?? new Map();
-    const members = scoped.get(base) ?? new Map();
+  const recordMember = (
+    owner: ts.Node,
+    base: string,
+    key: string,
+    target: string,
+    at: number,
+    conditional: boolean
+  ): void => {
+    const scoped = objectMembers.get(owner) ?? new Map<string, Map<string, MemberEdge[]>>();
+    const members = scoped.get(base) ?? new Map<string, MemberEdge[]>();
     members.set(key, [...(members.get(key) ?? []), { target, at, conditional }]);
     scoped.set(base, members);
     objectMembers.set(owner, scoped);
   };
 
   /** The identifier member `key` of an initializer names, if it names one. */
-  const memberTargetName = (initializer, key, chain, at) => {
+  const memberTargetName = (
+    initializer: ts.Node,
+    key: string,
+    chain: ts.Node[],
+    at: number
+  ): { target: string; at: number } | null => {
     const value = unwrapExpression(initializer);
     if (ts.isObjectLiteralExpression(value)) {
       for (const property of value.properties) {
@@ -4605,8 +4928,13 @@ function collectExposures(root) {
    * same state object a plain `const publicFlag = flag` does, so it has to
    * create the same edge.
    */
-  const patternTargets = (name, initializer, chain, at) => {
-    const out = [];
+  const patternTargets = (
+    name: ts.BindingName,
+    initializer: ts.Node,
+    chain: ts.Node[],
+    at: number
+  ): Array<{ name: string; target: string; at: number }> => {
+    const out: Array<{ name: string; target: string; at: number }> = [];
     if (ts.isObjectBindingPattern(name)) {
       for (const element of name.elements) {
         if (!ts.isIdentifier(element.name) || element.dotDotDotToken) continue;
@@ -4637,14 +4965,18 @@ function collectExposures(root) {
    * edge was written at: a member captured whatever its target named then, not
    * what that name was reassigned to later.
    */
-  const resolveHandleNames = (node, chain, at) => {
+  const resolveHandleNames = (
+    node: ts.Node,
+    chain: ts.Node[],
+    at: number
+  ): Array<{ name: string; at: number }> => {
     const value = unwrapExpression(node);
     if (ts.isIdentifier(value)) return [{ name: value.text, at }];
     const owner = memberOwner(value);
     if (!owner) return [];
     const base = unwrapExpression(owner);
     if (!ts.isIdentifier(base)) return [];
-    const out = [];
+    const out: Array<{ name: string; at: number }> = [];
     for (const container of containerRoots(base.text, chain, at)) {
       for (const scope of chain) {
         const members = objectMembers.get(scope)?.get(container);
@@ -4659,7 +4991,16 @@ function collectExposures(root) {
     return out;
   };
 
-  const visit = (node, chain) => {
+  const addDeclared = (owner: ts.Node, name: string): void => {
+    let names = declaredIn.get(owner);
+    if (!names) {
+      names = new Set();
+      declaredIn.set(owner, names);
+    }
+    names.add(name);
+  };
+
+  const visit = (node: ts.Node, chain: ts.Node[]): void => {
     // Every scope the extractor itself creates, so two sibling blocks in one
     // setup may reuse an alias name without either edge overwriting the other.
     const nextChain = createsScope(node) ? [node, ...chain] : chain;
@@ -4669,15 +5010,15 @@ function collectExposures(root) {
       const isVar =
         ts.isVariableDeclarationList(node.parent) &&
         !(node.parent.flags & (ts.NodeFlags.Let | ts.NodeFlags.Const));
-      const enclosingFunctionBody = isVar
-        ? ts.findAncestor(node, (candidate) => ts.isFunctionLike(candidate))?.body
+      const enclosingFn = isVar
+        ? ts.findAncestor(node, (candidate) => ts.isFunctionLike(candidate))
         : undefined;
+      const enclosingFunctionBody = hasFunctionBody(enclosingFn) ? enclosingFn.body : undefined;
       const owner =
         (enclosingFunctionBody && nextChain.includes(enclosingFunctionBody)
           ? enclosingFunctionBody
           : nextChain[0]) ?? root;
-      if (!declaredIn.has(owner)) declaredIn.set(owner, new Set());
-      declaredIn.get(owner).add(node.name.text);
+      addDeclared(owner, node.name.text);
       if (node.initializer) {
         const literal = unwrapExpression(node.initializer);
         const conditional = isConditionallyReached(node);
@@ -4715,8 +5056,7 @@ function collectExposures(root) {
       const at = node.getStart();
       const conditional = isConditionallyReached(node);
       for (const alias of patternTargets(node.name, node.initializer, nextChain, at)) {
-        if (!declaredIn.has(owner)) declaredIn.set(owner, new Set());
-        declaredIn.get(owner).add(alias.name);
+        addDeclared(owner, alias.name);
         // The edge sits where the member was written, so following it resolves
         // the target as it stood then.
         aliasEdges.push({
@@ -4781,8 +5121,9 @@ function collectExposures(root) {
       // An assignment does not declare, so it belongs to whichever scope owns
       // the binding — otherwise a reassignment inside a nested block would be
       // invisible to an exposure written outside it.
+      const leftText = node.left.text;
       const owner =
-        [...nextChain, root].find((candidate) => declaredIn.get(candidate)?.has(node.left.text)) ??
+        [...nextChain, root].find((candidate) => declaredIn.get(candidate)?.has(leftText)) ??
         nextChain[0] ??
         root;
       const conditional = isConditionallyReached(node);
@@ -4795,7 +5136,7 @@ function collectExposures(root) {
       for (const replacement of replacements) {
         recordObjectLiteral(
           owner,
-          node.left.text,
+          leftText,
           replacement,
           node.getStart(),
           // Either literal may be the one the runtime took, and the name may
@@ -4806,7 +5147,7 @@ function collectExposures(root) {
       for (const target of aliasTargets(node.right)) {
         aliasEdges.push({
           owner,
-          name: node.left.text,
+          name: leftText,
           target,
           at: node.getStart(),
           conditional: conditional || valueCount > 1,
@@ -4837,11 +5178,11 @@ function collectExposures(root) {
   // The edge in effect where the exposure was written, nearest scope first.
   // Every edge written at the latest position at or before `at`, nearest scope
   // first. A conditional contributes several edges at one position.
-  const lookupAliases = (name, chain, at) => {
+  const lookupAliases = (name: string, chain: ts.Node[], at: number): AliasEdge[] => {
     // A write in another function is unordered against this read, so it adds a
     // candidate rather than replacing one.
     const readFunction = enclosingFunction(chain[0] ?? null);
-    const ordered = (edge) =>
+    const ordered = (edge: AliasEdge): AliasEdge =>
       edge.conditional || !edge.node || !isDeferredWrite(edge.node, readFunction)
         ? edge
         : { ...edge, conditional: true };
@@ -4860,7 +5201,12 @@ function collectExposures(root) {
   // redeclaration of the intermediate name cannot retarget it.
   // A conditional alias records one edge per branch, so resolution fans out
   // rather than picking one: whichever handle the runtime selects has a variant.
-  const rootNames = (name, chain, at, seen = new Set()) => {
+  const rootNames = (
+    name: string,
+    chain: ts.Node[],
+    at: number,
+    seen = new Set<string>()
+  ): Array<{ name: string; chain: ts.Node[] }> => {
     if (seen.has(name)) return [{ name, chain }];
     const edges = lookupAliases(name, chain, at);
     if (edges.length === 0) return [{ name, chain }];
@@ -4873,24 +5219,24 @@ function collectExposures(root) {
   // An exposure names a binding, and a binding lives in one scope. Recording it
   // by name alone would let a sibling prototype that reuses the same local name
   // inherit an exposure its own runtime never registers.
-  const declaringScope = (name, chain) =>
+  const declaringScope = (name: string, chain: ts.Node[]): ts.Node | undefined =>
     chain.find((candidate) => declaredIn.get(candidate)?.has(name)) ?? chain[chain.length - 1];
 
-  const byScope = new Map();
+  const byScope: ExposureMap = new Map();
   for (const { handles, key, chain } of exposures) {
     // Both the alias and the handle it names carry the same state id.
     const named = handles.flatMap((handle) => [
       { name: handle.name, chain },
       ...rootNames(handle.name, chain, handle.at),
     ]);
-    const seen = new Set();
+    const seen = new Set<string>();
     for (const entry of named) {
       const owner = declaringScope(entry.name, entry.chain);
       if (!owner) continue;
       const identity = `${entry.name}\u0000${owner.pos}`;
       if (seen.has(identity)) continue;
       seen.add(identity);
-      const scoped = byScope.get(owner) ?? new Map();
+      const scoped = byScope.get(owner) ?? new Map<string, ts.Expression>();
       if (!scoped.has(entry.name)) scoped.set(entry.name, key);
       byScope.set(owner, scoped);
     }
@@ -4904,10 +5250,19 @@ function collectExposures(root) {
  * lowers to its declared name. A handle that already carries an official
  * semantic keeps it, which is the same precedence the runtime applies.
  */
-function applyExposure(name, binding, scope, exposures) {
+function applyExposure(
+  name: string,
+  binding: ValueBinding,
+  scope: CollectorScope,
+  exposures: ExposureMap | undefined
+): ValueBinding {
   if (!exposures || binding.semantic) return binding;
-  let key;
-  for (let current = scope; current && key === undefined; current = current.parent) {
+  let key: ts.Expression | undefined;
+  for (
+    let current: CollectorScope | null = scope;
+    current && key === undefined;
+    current = current.parent
+  ) {
     if (current.node) key = exposures.get(current.node)?.get(name);
   }
   if (!key) return binding;
@@ -4925,7 +5280,7 @@ function applyExposure(name, binding, scope, exposures) {
   return { ...binding, semantic: `data-[${attribute}]` };
 }
 
-function resolveSemanticBinding(node) {
+function resolveSemanticBinding(node: ts.Node): string | null {
   if (
     !ts.isCallExpression(node) ||
     !isPropertyAccessChain(node.expression, ['state', 'fromInteraction'])
@@ -4949,11 +5304,11 @@ function resolveSemanticBinding(node) {
   );
 }
 
-function resolveKnownAsHookStateHandles(node) {
+function resolveKnownAsHookStateHandles(node: ts.Node): Map<string, string> | null {
   if (!ts.isCallExpression(node) || !ts.isIdentifier(node.expression)) return null;
 
   const hookName = node.expression.text;
-  const COMMAND_STATE_VARIANTS = [
+  const COMMAND_STATE_VARIANTS: readonly [string, string][] = [
     ['disabled', 'data-[disabled]'],
     ['hovered', 'data-[hovered]'],
     ['focused', 'data-[focused]'],
@@ -4974,13 +5329,14 @@ function resolveKnownAsHookStateHandles(node) {
   }
 
   if (hookName === 'asCollapsibleTrigger' || hookName === 'asAccordionTrigger') {
-    return new Map([
+    const entries: [string, string][] = [
       ...COMMAND_STATE_VARIANTS,
       ['expanded', 'data-[expanded]'],
-      ...(hookName === 'asAccordionTrigger'
-        ? [['collapseBlocked', 'data-[collapse-blocked]']]
-        : []),
-    ]);
+    ];
+    if (hookName === 'asAccordionTrigger') {
+      entries.push(['collapseBlocked', 'data-[collapse-blocked]']);
+    }
+    return new Map(entries);
   }
 
   if (hookName === 'asFieldLabel') {
@@ -5171,7 +5527,10 @@ function resolveKnownAsHookStateHandles(node) {
   return null;
 }
 
-function resolveTrustedKnownAsHookStateHandles(node, scope) {
+function resolveTrustedKnownAsHookStateHandles(
+  node: ts.Node,
+  scope: CollectorScope
+): Map<string, string> | null {
   const table = resolveKnownAsHookStateHandles(node);
   if (!table || !ts.isCallExpression(node) || !ts.isIdentifier(node.expression)) return table;
   // An authored producer owns its public handle even when its projection is
@@ -5195,7 +5554,7 @@ function resolveTrustedKnownAsHookStateHandles(node, scope) {
  * entry, which is exactly the case where a rule keyed on its state handles
  * silently produces no variant token.
  */
-export function loweredHookStates(hookName) {
+export function loweredHookStates(hookName: string): Map<string, string> | null {
   const probe = ts.factory.createCallExpression(
     ts.factory.createIdentifier(hookName),
     undefined,
@@ -5205,7 +5564,12 @@ export function loweredHookStates(hookName) {
   return resolved ? new Map(resolved) : null;
 }
 
-function collectRuleVariantTokens(node, scope, tokens, exposures) {
+function collectRuleVariantTokens(
+  node: ts.CallExpression,
+  scope: CollectorScope,
+  tokens: Set<string>,
+  exposures: ExposureMap
+): void {
   const config = node.arguments[0];
   if (!config || !ts.isObjectLiteralExpression(config)) return;
 
@@ -5242,7 +5606,11 @@ function collectRuleVariantTokens(node, scope, tokens, exposures) {
 /** Only prove ineligibility of a direct, actually returned WhenBuilder expression.
  * Unknown aliases/helper returns retain the existing collector boundary; this is
  * not a second evaluator or a claim that all return/control-flow shapes resolve. */
-function hasProvenRuntimeOnlyReturnedCondition(node, scope, selectedConditions = new Map()) {
+function hasProvenRuntimeOnlyReturnedCondition(
+  node: ts.Node,
+  scope: CollectorScope,
+  selectedConditions: ReadonlyMap<ts.ConditionalExpression, boolean> = new Map()
+): boolean {
   const callback = unwrapTransparent(node);
   if (!ts.isArrowFunction(callback) && !ts.isFunctionExpression(callback)) return false;
   const parameter = callback.parameters[0];
@@ -5254,7 +5622,7 @@ function hasProvenRuntimeOnlyReturnedCondition(node, scope, selectedConditions =
   )
     return false;
   const receiver = parameter.name.text;
-  let returned = callback.body;
+  let returned: ts.Node = callback.body;
   if (ts.isBlock(returned)) {
     const statements = returned.statements;
     const last = statements.at(-1);
@@ -5277,13 +5645,13 @@ function hasProvenRuntimeOnlyReturnedCondition(node, scope, selectedConditions =
   // receiver proof. Do not use a method's spelling to infer another object's IR.
   let receiverWritten = false;
   let receiverEscaped = false;
-  const isReceiverRoot = (value) => {
+  const isReceiverRoot = (value: ts.Node): boolean => {
     let root = unwrapTransparent(value);
     while (ts.isPropertyAccessExpression(root) || ts.isElementAccessExpression(root))
       root = unwrapTransparent(root.expression);
     return ts.isIdentifier(root) && root.text === receiver;
   };
-  const inspectWrites = (current) => {
+  const inspectWrites = (current: ts.Node): void => {
     if (
       ts.isIdentifier(current) &&
       current.text === receiver &&
@@ -5314,14 +5682,18 @@ function hasProvenRuntimeOnlyReturnedCondition(node, scope, selectedConditions =
   };
   inspectWrites(callback.body);
   if (receiverWritten || receiverEscaped) return false;
-  const callOnBuilder = (value) => {
+  const callOnBuilder = (
+    value: ts.Node
+  ): (ts.CallExpression & { readonly expression: ts.PropertyAccessExpression }) | null => {
     const expression = unwrapTransparent(value);
     if (!ts.isCallExpression(expression) || !ts.isPropertyAccessExpression(expression.expression))
       return null;
     const owner = unwrapTransparent(expression.expression.expression);
-    return ts.isIdentifier(owner) && owner.text === receiver ? expression : null;
+    return ts.isIdentifier(owner) && owner.text === receiver
+      ? (expression as ts.CallExpression & { readonly expression: ts.PropertyAccessExpression })
+      : null;
   };
-  const runtimeOnly = (value) => {
+  const runtimeOnly = (value: ts.Node): boolean => {
     const expression = unwrapTransparent(value);
     if (ts.isConditionalExpression(expression)) {
       const outcome =
@@ -5364,25 +5736,34 @@ function hasProvenRuntimeOnlyReturnedCondition(node, scope, selectedConditions =
   return runtimeOnly(returned);
 }
 
-function analyzeWhenVariants(node, scope, selectedConditions = new Map()) {
+function analyzeWhenVariants(
+  node: ts.Node,
+  scope: CollectorScope,
+  selectedConditions: ReadonlyMap<ts.ConditionalExpression, boolean> = new Map()
+): string[][] {
   if (hasProvenRuntimeOnlyReturnedCondition(node, scope, selectedConditions)) return [];
-  const groups = [];
-  let unresolvedConditional = null;
-  let incompleteAlternative = false;
+  const groups: string[][] = [];
+  const state: {
+    unresolvedConditional: ts.ConditionalExpression | null;
+    incompleteAlternative: boolean;
+  } = {
+    unresolvedConditional: null,
+    incompleteAlternative: false,
+  };
 
   visit(node);
   // An alternative is a complete returned When expression. A private State or
   // unsupported meta leaf cannot disappear while its public siblings become
   // a partial selector. This constraint belongs to the inventory expansion;
   // it does not widen the ordinary Rule's proof boundary.
-  if (incompleteAlternative) return [];
-  if (unresolvedConditional) {
-    const conditional = unresolvedConditional;
+  if (state.incompleteAlternative) return [];
+  if (state.unresolvedConditional) {
+    const conditional = state.unresolvedConditional;
     const condition = unwrapTransparent(conditional.condition);
     const sources = captureStatePresenceSources(condition, scope);
     const knownCapture =
-      sources?.length > 0 &&
-      sources.every((value) => value.kind === 'object' || value.kind === 'state');
+      (sources?.length ?? 0) > 0 &&
+      (sources?.every((value) => value.kind === 'object' || value.kind === 'state') ?? false);
     // This inventory does not select a branch or certify State presence. Only
     // an existing captured object/State and the closed When DSL can contribute
     // the union of whole returned alternatives. Opaque predicates, receivers
@@ -5391,6 +5772,7 @@ function analyzeWhenVariants(node, scope, selectedConditions = new Map()) {
       selectedConditions.size >= 4 ||
       !ts.isIdentifier(condition) ||
       (!knownCapture && resolveStateHandleSemantics(condition, scope).length === 0) ||
+      !scope.sourceSummary ||
       !canPruneClosedWhenCondition(
         conditional,
         node,
@@ -5407,7 +5789,7 @@ function analyzeWhenVariants(node, scope, selectedConditions = new Map()) {
       analyzeWhenVariants(node, scope, new Map([...selectedConditions, [conditional, outcome]]))
     );
   }
-  let chains = [[]];
+  let chains: string[][] = [[]];
   for (const group of groups) {
     chains = chains.flatMap((chain) => group.map((variant) => [...chain, variant]));
   }
@@ -5415,7 +5797,7 @@ function analyzeWhenVariants(node, scope, selectedConditions = new Map()) {
     .map((chain) => canonicalizeLoweredVariants(chain))
     .filter((chain) => chain.length > 0 && !chain.every(isNegativeDataVariant));
 
-  function visit(current) {
+  function visit(current: ts.Node): void {
     if (ts.isConditionalExpression(current)) {
       const outcome =
         selectedConditions.get(current) ?? capturedWhenConditionOutcome(current, node, scope);
@@ -5423,7 +5805,7 @@ function analyzeWhenVariants(node, scope, selectedConditions = new Map()) {
         visit(outcome ? current.whenTrue : current.whenFalse);
         return;
       }
-      unresolvedConditional ??= current;
+      state.unresolvedConditional ??= current;
       return;
     }
     if (ts.isArrowFunction(current) || ts.isFunctionExpression(current)) {
@@ -5471,10 +5853,10 @@ function analyzeWhenVariants(node, scope, selectedConditions = new Map()) {
                   .map((text) =>
                     resolveStateEqVariant(semantic, ts.factory.createStringLiteral(text), scope)
                   )
-                  .filter(Boolean);
+                  .filter((variant): variant is string => Boolean(variant));
               });
               if (variants.length > 0) groups.push([...new Set(variants)]);
-              else if (selectedConditions.size > 0) incompleteAlternative = true;
+              else if (selectedConditions.size > 0) state.incompleteAlternative = true;
             }
             return;
           }
@@ -5491,7 +5873,7 @@ function analyzeWhenVariants(node, scope, selectedConditions = new Map()) {
               value.text === 'dark'
             ) {
               groups.push(['dark']);
-            } else if (selectedConditions.size > 0) incompleteAlternative = true;
+            } else if (selectedConditions.size > 0) state.incompleteAlternative = true;
           }
         }
       }
@@ -5501,7 +5883,7 @@ function analyzeWhenVariants(node, scope, selectedConditions = new Map()) {
   }
 }
 
-function resolveStateHandleSemantic(node, scope) {
+function resolveStateHandleSemantic(node: ts.Node, scope: CollectorScope): string | null {
   // `w.state(checked!)` and its `as`/parenthesized equivalents name the same
   // handle as the bare identifier.
   if (
@@ -5526,7 +5908,7 @@ const NATIVE_VARIANT_ATTRIBUTES = Object.freeze({
 });
 
 /** Every semantic a `w.state(x)` argument may stand for. */
-function resolveStateHandleSemantics(node, scope) {
+function resolveStateHandleSemantics(node: ts.Node, scope: CollectorScope): string[] {
   const inner = unwrapTransparent(node);
   if (ts.isIdentifier(inner)) {
     const semantics = bindingSemantics(lookup(inner.text, scope));
@@ -5550,7 +5932,11 @@ function resolveStateHandleSemantics(node, scope) {
   return single ? [single] : [];
 }
 
-function resolveStateEqVariant(semantic, expected, scope) {
+function resolveStateEqVariant(
+  semantic: string | null | undefined,
+  expected: ts.Expression | undefined,
+  scope: CollectorScope
+): string | null {
   if (!semantic) return null;
   if (!expected) return null;
   if (expected.kind === ts.SyntaxKind.TrueKeyword) return semantic;
@@ -5578,10 +5964,11 @@ function resolveStateEqVariant(semantic, expected, scope) {
 }
 
 /** `-1` parses as a prefix unary expression rather than a numeric literal. */
-function signedNumericText(node) {
+function signedNumericText(node: ts.Node): string | null {
   // The runtime lowers with `String(literal)`, so the canonical value is what
   // the selector must carry — `-0` projects as `0`, not `-0`.
-  const canonical = (value) => (Number.isFinite(value) ? String(value) : null);
+  const canonical = (value: number): string | null =>
+    Number.isFinite(value) ? String(value) : null;
   if (ts.isNumericLiteral(node)) return canonical(Number(node.text));
   if (
     ts.isPrefixUnaryExpression(node) &&
@@ -5594,18 +5981,23 @@ function signedNumericText(node) {
   return null;
 }
 
-function negateDataVariant(variant) {
+function negateDataVariant(variant: string): string | null {
   const match = variant.match(/^data-\[([a-zA-Z0-9-]+)\]$/);
   return match ? `not-[data-${match[1]}]` : null;
 }
 
-function isNegativeDataVariant(variant) {
+function isNegativeDataVariant(variant: string): boolean {
   return /^not-\[data-[a-zA-Z0-9-]+\]$/.test(variant);
 }
 
-function assignIdentifierBinding(node, scope, exposures) {
-  const name = node.left.text;
-  const owner = scopeDeclaring(name, scope) ?? scope;
+function assignIdentifierBinding(
+  node: ts.BinaryExpression,
+  left: ts.Identifier,
+  scope: CollectorScope,
+  exposures: ExposureMap | undefined
+): void {
+  const name = left.text;
+  const owner = findDeclaringScope(scope, name) ?? scope;
   const previous = owner.bindings.get(name);
   const binding = applyExposure(name, resolveBinding(node.right, scope), owner, exposures);
   const kept = bindingSemantics(previous).filter((candidate) => candidate !== binding.semantic);
@@ -5632,7 +6024,7 @@ function assignIdentifierBinding(node, scope, exposures) {
     const held = [...(next.containers ?? [next]), ...(previous.containers ?? [previous])];
     next = { ...next, containers: [...new Set(held)] };
     if (next.semanticMap || previous.semanticMap) {
-      const semanticMap = new Map(next.semanticMap ?? []);
+      const semanticMap: SemanticMap = new Map(next.semanticMap ?? []);
       for (const [key, value] of previous.semanticMap ?? []) {
         const existing = semanticMap.get(key);
         const values = [
@@ -5659,13 +6051,13 @@ function assignIdentifierBinding(node, scope, exposures) {
   owner.bindings.set(name, next);
 }
 
-function collectTwTokens(node, scope, exposures) {
-  const found = new Set();
+function collectTwTokens(node: ts.Node, scope: CollectorScope, exposures: ExposureMap): string[] {
+  const found = new Set<string>();
 
   visit(node, scope);
   return Array.from(found);
 
-  function visit(current, currentScope) {
+  function visit(current: ts.Node, currentScope: CollectorScope): void {
     if (createsScope(current)) {
       const nextScope = createScope(currentScope, current);
       if (ts.isFunctionLike(current)) {
@@ -5698,7 +6090,7 @@ function collectTwTokens(node, scope, exposures) {
       ts.isIdentifier(current.left)
     ) {
       visit(current.right, currentScope);
-      assignIdentifierBinding(current, currentScope, exposures);
+      assignIdentifierBinding(current, current.left, currentScope, exposures);
       return;
     }
 
@@ -5713,12 +6105,12 @@ function collectTwTokens(node, scope, exposures) {
   }
 }
 
-function isPropertyNamed(node, name) {
+function isPropertyNamed(node: ts.Node, name: string): boolean {
   return ts.isPropertyAccessExpression(node) && node.name.text === name;
 }
 
-function isPropertyAccessChain(node, names) {
-  let current = node;
+function isPropertyAccessChain(node: ts.Node, names: readonly string[]): boolean {
+  let current: ts.Node = node;
   for (let i = names.length - 1; i >= 0; i -= 1) {
     if (!ts.isPropertyAccessExpression(current) || current.name.text !== names[i]) return false;
     current = current.expression;
@@ -5726,23 +6118,23 @@ function isPropertyAccessChain(node, names) {
   return ts.isIdentifier(current);
 }
 
-function getPropertyName(name) {
+function getPropertyName(name: ts.PropertyName): string | null {
   if (ts.isIdentifier(name) || ts.isStringLiteralLike(name)) return name.text;
   return null;
 }
 
-function splitTokens(value) {
+function splitTokens(value: string): string[] {
   return value
     .split(/\s+/)
     .map((token) => token.trim())
     .filter(Boolean);
 }
 
-function emptyValue() {
+function emptyValue(): ValueBinding {
   return { strings: [], single: null, map: null, semanticMap: null, semantic: null };
 }
 
-function asStringValue(strings) {
+function asStringValue(strings: string[]): ValueBinding {
   return {
     strings,
     single: strings.length === 1 ? strings[0] : null,
@@ -5752,8 +6144,8 @@ function asStringValue(strings) {
   };
 }
 
-function asMapValue(map) {
-  const strings = [];
+function asMapValue(map: Map<string, string[]>): ValueBinding {
+  const strings: string[] = [];
   for (const values of map.values()) strings.push(...values);
   return {
     strings,
@@ -5764,7 +6156,7 @@ function asMapValue(map) {
   };
 }
 
-function asSemanticValue(semantic) {
+function asSemanticValue(semantic: string | null): ValueBinding {
   return {
     strings: [],
     single: null,
@@ -5774,7 +6166,7 @@ function asSemanticValue(semantic) {
   };
 }
 
-function asSemanticMapValue(semanticMap) {
+function asSemanticMapValue(semanticMap: SemanticMap): ValueBinding {
   return {
     strings: [],
     single: null,
@@ -5783,7 +6175,8 @@ function asSemanticMapValue(semanticMap) {
     semantic: null,
   };
 }
-function scriptKindForFile(file) {
+
+function scriptKindForFile(file: string): ts.ScriptKind {
   const ext = path.extname(file).toLowerCase();
   if (ext === '.tsx') return ts.ScriptKind.TSX;
   if (ext === '.jsx') return ts.ScriptKind.JSX;
@@ -5795,8 +6188,8 @@ function scriptKindForFile(file) {
  * Every file the token extractor reads under a root. Exported so a coverage
  * scan can walk the same set instead of keeping its own narrower glob.
  */
-export async function collectSourceFiles(dir) {
-  const out = [];
+export async function collectSourceFiles(dir: string): Promise<string[]> {
+  const out: string[] = [];
   const entries = await fs.readdir(dir, { withFileTypes: true });
   for (const entry of entries) {
     const fullPath = path.join(dir, entry.name);
@@ -5825,9 +6218,13 @@ export async function collectSourceFiles(dir) {
 // A primitive copied out of an array keeps its actual read origin through
 // aliases/import clones/helper arguments. No entry-specific verdict is cached
 // here: the consuming literal-loop snapshot supplies its own runtime graph.
-const tokenRowReads = new WeakMap();
+const tokenRowReads = new WeakMap<TokenGraph, Set<ts.Node>>();
 
-function tokenRowReadDependencies(graph, includeMembers = false, seen = new Set()) {
+function tokenRowReadDependencies(
+  graph: TokenGraph | undefined,
+  includeMembers = false,
+  seen = new Set<TokenGraph>()
+): ts.Node[] {
   if (!graph || seen.has(graph)) return [];
   seen.add(graph);
   return [
@@ -5835,7 +6232,7 @@ function tokenRowReadDependencies(graph, includeMembers = false, seen = new Set(
       ...(tokenRowReads.get(graph) ?? []),
       ...(graph.kind === 'union'
         ? graph.items.flatMap((item) => tokenRowReadDependencies(item, includeMembers, seen))
-        : includeMembers && (graph.kind === 'array' || graph.kind === 'object')
+        : includeMembers && isTokenContainerGraph(graph)
           ? [...graph.members.values(), graph.unknownMember].flatMap((item) =>
               tokenRowReadDependencies(item, true, seen)
             )
@@ -5844,24 +6241,32 @@ function tokenRowReadDependencies(graph, includeMembers = false, seen = new Set(
   ];
 }
 
-function withTokenRowReads(graph, reads = []) {
+function withTokenRowReads<T extends TokenGraph>(graph: T, reads?: Iterable<ts.Node>): T;
+function withTokenRowReads(
+  graph: TokenGraph | undefined,
+  reads?: Iterable<ts.Node>
+): TokenGraph | undefined;
+function withTokenRowReads(
+  graph: TokenGraph | undefined,
+  reads: Iterable<ts.Node> = []
+): TokenGraph | undefined {
   if (!graph) return graph;
   const previous = tokenRowReads.get(graph);
   const next = new Set([...(previous ?? []), ...reads]);
   if (!next.size || (previous && next.size === previous.size)) return graph;
   // Containers must retain identity for the existing mutation tracker. A
   // scalar copy must not add a later array dependency to its original value.
-  const result = graph.kind === 'array' || graph.kind === 'object' ? graph : { ...graph };
+  const result = isTokenContainerGraph(graph) ? graph : { ...graph };
   tokenRowReads.set(result, next);
   return result;
 }
 
-function tokenArrayReadDependencies(expression) {
+function tokenArrayReadDependencies(expression: ts.Node | null | undefined): ts.Node[] {
   if (!expression) return [];
   let root = unwrapTransparent(expression);
   while (ts.isPropertyAccessExpression(root) || ts.isElementAccessExpression(root))
     root = unwrapTransparent(root.expression);
-  const literal = (input) => {
+  const literal = (input: ts.Node): boolean => {
     const value = unwrapTransparent(input);
     if (
       ts.isStringLiteralLike(value) ||
@@ -5889,17 +6294,17 @@ function tokenArrayReadDependencies(expression) {
 
 // Token inventory is not a hook/state proof. Unknown alternatives keep known
 // CSS requirements, but never certify a singleton semantic name.
-function tokenUnion(values) {
-  const items = [];
-  const seen = new Set();
-  const rowReads = new Set();
-  let stringGraph;
-  let stringIndex;
-  let stringValues;
+function tokenUnion(values: readonly (TokenGraph | undefined)[]): TokenGraph {
+  const items: TokenGraph[] = [];
+  const seen = new Set<TokenGraph | null | undefined>();
+  const rowReads = new Set<ts.Node>();
+  let stringGraph: TokenStringGraph | undefined;
+  let stringIndex: number | undefined;
+  let stringValues: Set<string> | undefined;
   let stringsChanged = false;
-  let fragmentGraph;
-  let fragmentIndex;
-  let fragmentPaths;
+  let fragmentGraph: TokenFragmentsGraph | undefined;
+  let fragmentIndex: number | undefined;
+  let fragmentPaths: Map<string, Array<string | null>> | undefined;
   let fragmentsChanged = false;
   for (const value of values) {
     for (const read of tokenRowReadDependencies(value)) rowReads.add(read);
@@ -5924,9 +6329,9 @@ function tokenUnion(values) {
             stringValues = new Set(stringGraph.values);
             stringsChanged = stringValues.size !== stringGraph.values.length;
           }
-          for (const value of item.values) {
-            if (stringValues.has(value)) continue;
-            stringValues.add(value);
+          for (const entry of item.values) {
+            if (stringValues.has(entry)) continue;
+            stringValues.add(entry);
             stringsChanged = true;
           }
         }
@@ -5956,58 +6361,93 @@ function tokenUnion(values) {
       items.push(item ?? { kind: 'unknown' });
     }
   }
-  if (stringsChanged) items[stringIndex] = { kind: 'string', values: [...stringValues] };
-  if (fragmentsChanged)
+  if (stringsChanged && stringIndex !== undefined && stringValues)
+    items[stringIndex] = { kind: 'string', values: [...stringValues] };
+  if (fragmentsChanged && fragmentIndex !== undefined && fragmentPaths)
     items[fragmentIndex] = { kind: 'fragments', paths: [...fragmentPaths.values()] };
   return withTokenRowReads(items.length === 1 ? items[0] : { kind: 'union', items }, rowReads);
 }
 
-function tokenStrings(graph, seen = new Set()) {
+function tokenStrings(graph: TokenGraph | undefined, seen = new Set<TokenGraph>()): string[] {
   if (!graph || seen.has(graph)) return [];
   seen.add(graph);
   if (graph.kind === 'string') return graph.values;
   if (graph.kind === 'fragments') return fragmentInventory(graph.paths);
   if (graph.kind === 'union') return graph.items.flatMap((item) => tokenStrings(item, seen));
-  if (graph.kind === 'object' || graph.kind === 'array')
+  if (isTokenContainerGraph(graph))
     return [...graph.members.values(), graph.unknownMember].flatMap((item) =>
       tokenStrings(item, seen)
     );
   return [];
 }
 
-function finiteTokenStrings(graph) {
+function finiteTokenStrings(graph: TokenGraph | undefined): string[] | null {
   if (graph?.kind === 'string') return graph.values;
   if (graph?.kind === 'union') {
     const values = graph.items.map(finiteTokenStrings);
-    return values.every(Boolean) ? [...new Set(values.flat())] : null;
+    return values.every((entry): entry is string[] => entry !== null)
+      ? [...new Set(values.flat())]
+      : null;
   }
   return null;
 }
 
-function cloneTokenGraph(graph, copies) {
+function cloneTokenGraph(graph: TokenGraph, copies: Map<TokenGraph, TokenGraph>): TokenGraph;
+function cloneTokenGraph(
+  graph: TokenGraph | undefined,
+  copies: Map<TokenGraph, TokenGraph>
+): TokenGraph | undefined;
+function cloneTokenGraph(
+  graph: TokenGraph | undefined,
+  copies: Map<TokenGraph, TokenGraph>
+): TokenGraph | undefined {
   if (!graph) return graph;
-  if (copies.has(graph)) return copies.get(graph);
-  const copy = { ...graph };
-  copies.set(graph, copy);
-  if (tokenRowReads.has(graph)) tokenRowReads.set(copy, new Set(tokenRowReads.get(graph)));
-  if (graph.members)
-    copy.members = new Map(
-      [...graph.members].map(([key, child]) => [key, cloneTokenGraph(child, copies)])
-    );
-  if (graph.items) copy.items = graph.items.map((child) => cloneTokenGraph(child, copies));
-  if (graph.values) copy.values = [...graph.values];
-  if (graph.paths) copy.paths = graph.paths.map((parts) => [...parts]);
-  if (graph.unknownMember) copy.unknownMember = cloneTokenGraph(graph.unknownMember, copies);
+  const cached = copies.get(graph);
+  if (cached) return cached;
+  let copy: TokenGraph;
+  if (graph.kind === 'object' || graph.kind === 'array') {
+    const containerCopy: TokenContainerGraph = {
+      kind: graph.kind,
+      members: new Map(),
+      complete: graph.complete,
+    };
+    copy = containerCopy;
+    copies.set(graph, copy);
+    for (const [key, child] of graph.members)
+      containerCopy.members.set(key, cloneTokenGraph(child, copies));
+    if (graph.unknownMember)
+      containerCopy.unknownMember = cloneTokenGraph(graph.unknownMember, copies);
+  } else if (graph.kind === 'union') {
+    const unionCopy: TokenUnionGraph = { kind: 'union', items: [] };
+    copy = unionCopy;
+    copies.set(graph, copy);
+    unionCopy.items = graph.items.map((child) => cloneTokenGraph(child, copies));
+  } else if (graph.kind === 'string') {
+    copy = { kind: 'string', values: [...graph.values] };
+    copies.set(graph, copy);
+  } else if (graph.kind === 'fragments') {
+    copy = { kind: 'fragments', paths: graph.paths.map((parts) => [...parts]) };
+    copies.set(graph, copy);
+  } else {
+    copy = { ...graph };
+    copies.set(graph, copy);
+  }
+  const reads = tokenRowReads.get(graph);
+  if (reads) tokenRowReads.set(copy, new Set(reads));
   return copy;
 }
 
-function tokenMember(graph, keys, readExpression = null) {
+function tokenMember(
+  graph: TokenGraph | undefined,
+  keys: readonly string[] | null,
+  readExpression: ts.Node | null = null
+): TokenGraph {
   if (graph?.kind === 'union')
     return withTokenRowReads(
       tokenUnion(graph.items.map((item) => tokenMember(item, keys, readExpression))),
       tokenRowReadDependencies(graph)
     );
-  if (graph?.kind !== 'object' && graph?.kind !== 'array') return { kind: 'unknown' };
+  if (!isTokenContainerGraph(graph)) return { kind: 'unknown' };
   // Incomplete keys are not a finite proof: retain all known members plus the
   // unknown branch. This cannot become `.single`, even with one known member.
   const selected = !keys
@@ -6023,13 +6463,16 @@ function tokenMember(graph, keys, readExpression = null) {
   ]);
 }
 
-function tokenIndexKeys(expression, scope) {
+function tokenIndexKeys(expression: ts.Node, scope: CollectorScope): string[] | null {
   const node = unwrapTransparent(expression);
   if (ts.isNumericLiteral(node)) return [String(Number(node.text))];
   return finiteTokenStrings(evaluateTokenGraph(node, scope));
 }
 
-function tokenPropertyKeys(name, scope) {
+function tokenPropertyKeys(
+  name: ts.PropertyName | ts.BindingName,
+  scope: CollectorScope
+): string[] | null {
   if (ts.isIdentifier(name) || ts.isStringLiteralLike(name) || ts.isNumericLiteral(name))
     return [name.text];
   return ts.isComputedPropertyName(name) ? tokenIndexKeys(name.expression, scope) : null;
@@ -6038,15 +6481,15 @@ function tokenPropertyKeys(name, scope) {
 // Compose possible string values separately from complete CSS-token islands.
 // An opaque interpolation cannot certify a value or concatenate a partial CSS
 // fragment, but surrounding whitespace-delimited tokens remain requirements.
-function tokenStringPaths(graph) {
+function tokenStringPaths(graph: TokenGraph | undefined): Array<Array<string | null>> {
   if (graph?.kind === 'string') return graph.values.map((value) => [value]);
   if (graph?.kind === 'fragments') return graph.paths;
   if (graph?.kind === 'union') return graph.items.flatMap(tokenStringPaths);
   return [[null]];
 }
 
-function fragmentInventory(paths) {
-  const inventory = [];
+function fragmentInventory(paths: readonly (readonly (string | null)[])[]): string[] {
+  const inventory: string[] = [];
   for (const path of paths) {
     const chunks = [''];
     for (const part of path) {
@@ -6062,15 +6505,15 @@ function fragmentInventory(paths) {
   return [...new Set(inventory)];
 }
 
-function composeTokenStrings(parts) {
-  let paths = [[]];
+function composeTokenStrings(parts: readonly (TokenGraph | undefined)[]): TokenGraph {
+  let paths: Array<Array<string | null>> = [[]];
   for (const part of parts) {
     const choices = tokenStringPaths(part);
     paths = paths.flatMap((path) => choices.map((choice) => [...path, ...choice]));
   }
   const known = paths.filter((path) => !path.includes(null)).map((path) => path.join(''));
   const opaque = paths.filter((path) => path.includes(null));
-  const result = [{ kind: 'string', values: [...new Set(known)] }];
+  const result: TokenGraph[] = [{ kind: 'string', values: [...new Set(known)] }];
   if (opaque.length) result.push({ kind: 'fragments', paths: opaque });
   return withTokenRowReads(
     tokenUnion(result),
@@ -6078,7 +6521,10 @@ function composeTokenStrings(parts) {
   );
 }
 
-function tokenJoinSeparator(node, scope) {
+function tokenJoinSeparator(
+  node: ts.CallExpression,
+  scope: CollectorScope
+): TokenGraph | undefined {
   if (node.arguments.length > 1) return undefined;
   if (node.arguments.length === 0) return { kind: 'string', values: [','] };
   const argument = unwrapTransparent(node.arguments[0]);
@@ -6088,8 +6534,8 @@ function tokenJoinSeparator(node, scope) {
   return finiteTokenStrings(graph) ? graph : undefined;
 }
 
-function tokenJoinArray(array) {
-  return (
+function tokenJoinArray(array: TokenGraph | undefined): array is TokenArrayGraph {
+  return Boolean(
     array?.kind === 'array' &&
     array.complete &&
     !array.members.has('join') &&
@@ -6098,7 +6544,11 @@ function tokenJoinArray(array) {
   );
 }
 
-function provenTokenJoin(node, scope, receiver) {
+function provenTokenJoin(
+  node: ts.CallExpression,
+  scope: CollectorScope,
+  receiver: TokenGraph | undefined
+): boolean {
   return (
     ts.isPropertyAccessExpression(node.expression) &&
     node.expression.name.text === 'join' &&
@@ -6111,7 +6561,11 @@ function provenTokenJoin(node, scope, receiver) {
 /** A native includes call reads a closed primitive list. The shared lifetime
  * proof also checks authored intrinsic access across this entry's module graph;
  * a receiver-only check cannot exclude an Array.prototype override. */
-function provenTokenIncludes(node, scope, receiver) {
+function provenTokenIncludes(
+  node: ts.CallExpression,
+  scope: CollectorScope,
+  receiver: TokenGraph | undefined
+): boolean {
   const callee = unwrapTransparent(node.expression);
   return (
     ts.isPropertyAccessExpression(callee) &&
@@ -6129,7 +6583,7 @@ function provenTokenIncludes(node, scope, receiver) {
   );
 }
 
-function evaluateTokenGraph(expression, scope) {
+function evaluateTokenGraph(expression: ts.Node, scope: CollectorScope): TokenGraph | undefined {
   const node = unwrapTransparent(expression);
   const snapshot = scope.expressionSnapshots?.get(expression);
   if (snapshot?.tokenGraph) return snapshot.tokenGraph;
@@ -6149,7 +6603,7 @@ function evaluateTokenGraph(expression, scope) {
       evaluateTokenGraph(node.whenFalse, scope),
     ]);
   if (ts.isTemplateExpression(node)) {
-    const parts = [{ kind: 'string', values: [node.head.text] }];
+    const parts: Array<TokenGraph | undefined> = [{ kind: 'string', values: [node.head.text] }];
     for (const span of node.templateSpans) {
       parts.push(evaluateTokenGraph(span.expression, scope));
       parts.push({ kind: 'string', values: [span.literal.text] });
@@ -6157,7 +6611,7 @@ function evaluateTokenGraph(expression, scope) {
     return composeTokenStrings(parts);
   }
   if (ts.isArrayLiteralExpression(node)) {
-    const members = new Map();
+    const members = new Map<string, TokenGraph>();
     let index = 0;
     let complete = true;
     for (const element of node.elements) {
@@ -6191,11 +6645,11 @@ function evaluateTokenGraph(expression, scope) {
     return { kind: 'array', members, complete };
   }
   if (ts.isObjectLiteralExpression(node)) {
-    const members = new Map();
-    const rowReads = new Set();
-    let unknownMember;
+    const members = new Map<string, TokenGraph>();
+    const rowReads = new Set<ts.Node>();
+    let unknownMember: TokenGraph | undefined;
     let complete = true;
-    const spreadInto = (graph) => {
+    const spreadInto = (graph: TokenGraph | undefined): void => {
       for (const read of tokenRowReadDependencies(graph)) rowReads.add(read);
       if (graph?.kind === 'noop') return;
       if (graph?.kind === 'object') {
@@ -6212,19 +6666,23 @@ function evaluateTokenGraph(expression, scope) {
         const alternatives = graph.items;
         const keys = new Set([
           ...members.keys(),
-          ...alternatives.flatMap((item) => [...(item.members?.keys() ?? [])]),
+          ...alternatives.flatMap((item) =>
+            isTokenContainerGraph(item) ? [...item.members.keys()] : []
+          ),
         ]);
         for (const key of keys) {
           members.set(
             key,
             tokenUnion(
-              alternatives.map(
-                (item) =>
-                  item.members?.get(key) ??
-                  (item?.kind === 'noop' || item?.complete
+              alternatives.map((item) => {
+                const container = isTokenContainerGraph(item) ? item : undefined;
+                return (
+                  container?.members.get(key) ??
+                  (item.kind === 'noop' || container?.complete
                     ? (members.get(key) ?? { kind: 'unknown' })
-                    : tokenUnion([members.get(key), item?.unknownMember, { kind: 'unknown' }]))
-              )
+                    : tokenUnion([members.get(key), container?.unknownMember, { kind: 'unknown' }]))
+                );
+              })
             )
           );
         }
@@ -6308,7 +6766,7 @@ function evaluateTokenGraph(expression, scope) {
     if (!tokenJoinArray(array)) return { kind: 'unknown' };
     const separator = tokenJoinSeparator(node, scope);
     if (!separator) return { kind: 'unknown' };
-    const parts = [];
+    const parts: TokenGraph[] = [];
     let index = 0;
     for (const value of array.members.values()) {
       if (index++) parts.push(separator);
@@ -6328,7 +6786,7 @@ function evaluateTokenGraph(expression, scope) {
   return undefined;
 }
 
-function withTokenGraph(value, graph) {
+function withTokenGraph(value: ValueBinding, graph: TokenGraph | undefined): ValueBinding {
   if (!graph) return value;
   rememberLocalContainerSemantics(value, graph);
   const finite = finiteTokenStrings(graph);
@@ -6346,8 +6804,15 @@ function withTokenGraph(value, graph) {
   });
 }
 
-function writeTokenMember(target, right, scope, uncertain, remove = false) {
+function writeTokenMember(
+  target: ts.Node,
+  right: TokenGraph | undefined,
+  scope: CollectorScope,
+  uncertain: boolean,
+  remove = false
+): void {
   const node = unwrapTransparent(target);
+  if (!ts.isPropertyAccessExpression(node) && !ts.isElementAccessExpression(node)) return;
   const graph = evaluateTokenGraph(node.expression, scope);
   const keys = ts.isPropertyAccessExpression(node)
     ? [node.name.text]
@@ -6356,7 +6821,7 @@ function writeTokenMember(target, right, scope, uncertain, remove = false) {
       : null;
   const targets = graph?.kind === 'union' ? graph.items : [graph];
   for (const item of targets) {
-    if (!item?.members) continue;
+    if (!isTokenContainerGraph(item)) continue;
     if (ts.isElementAccessExpression(node) && node.argumentExpression)
       withTokenRowReads(
         item,
@@ -6369,7 +6834,7 @@ function writeTokenMember(target, right, scope, uncertain, remove = false) {
       item.complete = false;
     for (const key of keys ?? [...item.members.keys()]) {
       const prior = item.members.get(key);
-      const next = right ?? { kind: 'unknown' };
+      const next: TokenGraph = right ?? { kind: 'unknown' };
       if (!uncertain && keys?.length === 1 && targets.length === 1) {
         if (remove) item.members.delete(key);
         else item.members.set(key, next);
@@ -6382,32 +6847,40 @@ function writeTokenMember(target, right, scope, uncertain, remove = false) {
   }
 }
 
-function containsTokenGraph(graph, target, seen) {
+function containsTokenGraph(
+  graph: TokenGraph | undefined,
+  target: TokenGraph,
+  seen?: Set<TokenGraph>
+): boolean {
   if (!graph) return false;
   if (graph === target) return true;
-  if (!graph.members?.size && !graph.items?.length && !graph.unknownMember) return false;
-  seen ??= new Set();
-  if (seen.has(graph)) return false;
-  seen.add(graph);
-  if (graph.members) {
-    for (const child of graph.members.values()) {
-      if (containsTokenGraph(child, target, seen)) return true;
-    }
-  }
-  if (graph.items) {
+  if (graph.kind === 'union') {
+    if (!graph.items.length) return false;
+    seen ??= new Set();
+    if (seen.has(graph)) return false;
+    seen.add(graph);
     for (const child of graph.items) {
       if (containsTokenGraph(child, target, seen)) return true;
     }
+    return false;
+  }
+  if (!isTokenContainerGraph(graph)) return false;
+  if (!graph.members.size && !graph.unknownMember) return false;
+  seen ??= new Set();
+  if (seen.has(graph)) return false;
+  seen.add(graph);
+  for (const child of graph.members.values()) {
+    if (containsTokenGraph(child, target, seen)) return true;
   }
   return containsTokenGraph(graph.unknownMember, target, seen);
 }
 
-function taintTokenGraph(graph, seen = new Set()) {
+function taintTokenGraph(graph: TokenGraph | undefined, seen = new Set<TokenGraph>()): void {
   if (!graph || seen.has(graph)) return;
   seen.add(graph);
   if (graph.kind === 'union') {
     for (const item of graph.items) taintTokenGraph(item, seen);
-  } else if (graph.members) {
+  } else if (isTokenContainerGraph(graph)) {
     graph.complete = false;
     for (const [key, value] of graph.members) {
       taintTokenGraph(value, seen);
@@ -6417,14 +6890,14 @@ function taintTokenGraph(graph, seen = new Set()) {
 }
 
 function applyTokenCallMutation(
-  node,
-  scope,
-  arguments_,
-  receiver,
-  readsOnly,
-  mutation,
-  authoredProducer
-) {
+  node: ts.CallExpression,
+  scope: CollectorScope,
+  arguments_: readonly (TokenGraph | undefined)[],
+  receiver: TokenGraph | undefined,
+  readsOnly: boolean,
+  mutation: HookSourceCallMutation,
+  authoredProducer: boolean
+): void {
   if (authoredProducer) return;
   // Preserve token inventory walking, but do not execute a provably unused
   // private body's calls against the semantic maps of its outer owner.
@@ -6447,7 +6920,9 @@ function applyTokenCallMutation(
       withTokenRowReads(target, tokenRowReadDependencies(source));
       if (source?.kind === 'noop') continue;
       const alternatives = source?.kind === 'union' ? source.items : [source];
-      const sources = alternatives.filter((item) => item?.kind === 'object');
+      const sources = alternatives.filter(
+        (item): item is TokenObjectGraph => item?.kind === 'object'
+      );
       const proven = alternatives.every(
         (item) => item?.kind === 'noop' || (item?.kind === 'object' && item.complete)
       );
@@ -6460,11 +6935,13 @@ function applyTokenCallMutation(
       // Token values cannot manufacture replacement State provenance.
       if (withdrawSemantics) withdrawLocalContainerSemantics(target, false, keys);
       for (const key of keys) {
-        const values = alternatives.map(
-          (item) =>
-            item?.members?.get(key) ??
-            (item?.kind === 'noop' || item?.complete ? target.members.get(key) : undefined)
-        );
+        const values = alternatives.map((item) => {
+          const container = isTokenContainerGraph(item) ? item : undefined;
+          return (
+            container?.members.get(key) ??
+            (item?.kind === 'noop' || container?.complete ? target.members.get(key) : undefined)
+          );
+        });
         const value = tokenUnion(values);
         target.members.set(key, uncertain ? tokenUnion([target.members.get(key), value]) : value);
       }
@@ -6485,7 +6962,13 @@ function applyTokenCallMutation(
   }
 }
 
-function bindTokenLoopPattern(name, graph, scope, readExpression = null, inventoryOnly = false) {
+function bindTokenLoopPattern(
+  name: ts.BindingName,
+  graph: TokenGraph | undefined,
+  scope: CollectorScope,
+  readExpression: ts.Node | null = null,
+  inventoryOnly = false
+): void {
   if (ts.isIdentifier(name)) {
     scope.bindings.set(
       name.text,
@@ -6499,15 +6982,15 @@ function bindTokenLoopPattern(name, graph, scope, readExpression = null, invento
     );
     return;
   }
-  const consumed = new Set();
+  const consumed = new Set<string>();
   name.elements.forEach((element, index) => {
     if (!ts.isBindingElement(element)) return;
     const keys = ts.isArrayBindingPattern(name)
       ? [String(index)]
       : tokenPropertyKeys(element.propertyName ?? element.name, scope);
-    let selected;
+    let selected: TokenGraph;
     if (element.dotDotDotToken) {
-      if (graph?.members) {
+      if (isTokenContainerGraph(graph)) {
         const entries = [...graph.members].filter(([key]) =>
           ts.isArrayBindingPattern(name) ? Number(key) >= index : !consumed.has(key)
         );

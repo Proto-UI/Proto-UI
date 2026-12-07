@@ -1,7 +1,22 @@
 import { readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
-import { unwrap } from './ast-utils.js';
+import {
+  conditionalLeafCount,
+  enclosingFunction,
+  findDeclaringScope,
+  functionScope,
+  hasFunctionBody,
+  isConditionallyReached,
+  isDeferredWrite,
+  isLoopStatement,
+  isVarList,
+  memberName,
+  memberOwner,
+  outerTransparent,
+  unwrap,
+  visibleEdges,
+} from './ast-utils.js';
 import { constantModuleHasUnmodeledEffects } from './constant-module-effects.js';
 
 import {
@@ -282,18 +297,6 @@ export function scanRuleStateReadInventory(
       ],
     });
   };
-  const outer = (node: ts.Node): ts.Node => {
-    while (
-      node.parent &&
-      (ts.isParenthesizedExpression(node.parent) ||
-        ts.isAsExpression(node.parent) ||
-        ts.isNonNullExpression(node.parent) ||
-        ts.isTypeAssertionExpression(node.parent) ||
-        ts.isSatisfiesExpression(node.parent))
-    )
-      node = node.parent;
-    return node;
-  };
   for (const source of sources) {
     sourceSummary.registerSource(source);
     const inspect = (node: ts.Node): void => {
@@ -304,15 +307,8 @@ export function scanRuleStateReadInventory(
         (ts.isExportAssignment(node) && ts.isIdentifier(node.expression))
       )
         return;
-      if (
-        ts.isFunctionLike(node) &&
-        'body' in node &&
-        tracked.has(functionKey(node as ts.FunctionLikeDeclaration))
-      )
-        functions.set(
-          functionKey(node as ts.FunctionLikeDeclaration),
-          node as ts.FunctionLikeDeclaration
-        );
+      if (hasFunctionBody(node) && tracked.has(functionKey(node)))
+        functions.set(functionKey(node), node);
       const valueReference =
         (ts.isIdentifier(node) &&
           (!(node.parent as ts.NamedDeclaration).name ||
@@ -324,7 +320,7 @@ export function scanRuleStateReadInventory(
         const helper = sourceSummary.resolveSourceFunction(node, source);
         if (helper && tracked.has(functionKey(helper))) {
           functions.set(functionKey(helper), helper);
-          const value = outer(node);
+          const value = outerTransparent(node);
           const parent = value.parent;
           const direct = ts.isCallExpression(parent) && parent.expression === value;
           const alias =
@@ -505,212 +501,6 @@ function lookup(scope: Scope | null, name: string): Binding | null {
   return null;
 }
 
-/**
- * Whether a write may be skipped at runtime. A branch the source decides
- * statically executes exactly as written; anything else has to keep whatever
- * the name held before it.
- */
-function isConditionallyReached(
-  node: ts.Node,
-  definitelyReachedLogicalAssignments?: WeakSet<ts.Node>
-): boolean {
-  for (
-    let child: ts.Node = node, parent = node.parent;
-    parent;
-    child = parent, parent = parent.parent
-  ) {
-    if (ts.isFunctionLike(parent)) return false;
-    if (ts.isIfStatement(parent)) {
-      if (child === parent.expression) continue;
-      if (child === parent.thenStatement && parent.expression.kind === ts.SyntaxKind.TrueKeyword) {
-        continue;
-      }
-      if (child === parent.elseStatement && parent.expression.kind === ts.SyntaxKind.FalseKeyword) {
-        continue;
-      }
-      return true;
-    }
-    if (ts.isConditionalExpression(parent)) {
-      if (child !== parent.condition) return true;
-      continue;
-    }
-    if (
-      ts.isSwitchStatement(parent) ||
-      ts.isCaseBlock(parent) ||
-      ts.isCaseClause(parent) ||
-      ts.isDefaultClause(parent) ||
-      ts.isTryStatement(parent) ||
-      ts.isCatchClause(parent)
-    ) {
-      return true;
-    }
-    if (
-      ts.isForStatement(parent) ||
-      ts.isForOfStatement(parent) ||
-      ts.isForInStatement(parent) ||
-      ts.isWhileStatement(parent)
-    ) {
-      if (child === parent.statement) return true;
-      continue;
-    }
-    if (ts.isBinaryExpression(parent)) {
-      const operator = parent.operatorToken.kind;
-      const shortCircuits =
-        operator === ts.SyntaxKind.AmpersandAmpersandToken ||
-        operator === ts.SyntaxKind.BarBarToken ||
-        operator === ts.SyntaxKind.QuestionQuestionToken ||
-        operator === ts.SyntaxKind.AmpersandAmpersandEqualsToken ||
-        operator === ts.SyntaxKind.BarBarEqualsToken ||
-        operator === ts.SyntaxKind.QuestionQuestionEqualsToken;
-      if (
-        shortCircuits &&
-        child === parent.right &&
-        !definitelyReachedLogicalAssignments?.has(parent)
-      )
-        return true;
-    }
-  }
-  return false;
-}
-
-/**
- * Every edge at the latest position at or before `at`, plus everything an
- * earlier position still contributes because the later write may be skipped.
- */
-function visibleEdges<T extends { at: number; conditional?: boolean }>(
-  edges: T[],
-  at: number
-): T[] {
-  const candidates = edges.filter((edge) => edge.at <= at);
-  if (candidates.length === 0) return [];
-  const positions = [...new Set(candidates.map((edge) => edge.at))].sort((a, b) => b - a);
-  const selected: T[] = [];
-  for (const position of positions) {
-    const group = candidates.filter((edge) => edge.at === position);
-    selected.push(...group);
-    if (!group.every((edge) => edge.conditional)) break;
-  }
-  return selected;
-}
-
-function enclosingFunction(node: ts.Node | null): ts.Node | null {
-  return node ? (ts.findAncestor(node, (candidate) => ts.isFunctionLike(candidate)) ?? null) : null;
-}
-
-/**
- * `(() => { … })()` runs where it is written, so its writes are ordered. An
- * async function may suspend before the write and a generator does not run its
- * body on the call at all, so neither is ordered however it is invoked.
- */
-function runsInPlace(fn: ts.Node): boolean {
-  const declaration = fn as ts.FunctionLikeDeclaration;
-  if (declaration.asteriskToken) return false;
-  if (declaration.modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.AsyncKeyword)) {
-    return false;
-  }
-  let node: ts.Node = fn;
-  while (node.parent && ts.isParenthesizedExpression(node.parent)) node = node.parent;
-  return Boolean(
-    node.parent && ts.isCallExpression(node.parent) && node.parent.expression === node
-  );
-}
-
-/**
- * A write inside a callback has not run when a later `def.rule` registers, so
- * the name may still hold what it held before.
- */
-/**
- * Whether a statement may hand control somewhere else before finishing. Nested
- * functions are skipped: their `return` belongs to them, not to this sequence.
- */
-function mayCompleteAbruptly(node: ts.Node): boolean {
-  let found = false;
-  const visit = (current: ts.Node): void => {
-    if (found || ts.isFunctionLike(current)) return;
-    if (
-      ts.isReturnStatement(current) ||
-      ts.isThrowStatement(current) ||
-      ts.isBreakStatement(current) ||
-      ts.isContinueStatement(current)
-    ) {
-      found = true;
-      return;
-    }
-    ts.forEachChild(current, visit);
-  };
-  visit(node);
-  return found;
-}
-
-/**
- * Whether a write is guaranteed to have run by the time `boundary` returns.
- * Being called synchronously proves the function starts, not that this write is
- * reached.
- */
-function reachedInPlace(node: ts.Node, boundary: ts.Node): boolean {
-  let child: ts.Node = node;
-  for (let parent = node.parent; parent; child = parent, parent = parent.parent) {
-    if (ts.isBlock(parent) || ts.isCaseClause(parent) || ts.isDefaultClause(parent)) {
-      for (const statement of parent.statements) {
-        if (statement === child) break;
-        if (mayCompleteAbruptly(statement)) return false;
-      }
-    }
-    if (parent === boundary) break;
-  }
-  return true;
-}
-
-function isDeferredWrite(node: ts.Node, readFunction: ts.Node | null): boolean {
-  const writing = enclosingFunction(node);
-  if (writing === readFunction) return false;
-  if (!writing || !runsInPlace(writing)) return true;
-  return !reachedInPlace(node, writing);
-}
-
-/** Every runtime branch of a conditional, whether or not this recognizes it. */
-function conditionalLeafCount(node: ts.Node): number {
-  const value =
-    ts.isParenthesizedExpression(node) ||
-    ts.isAsExpression(node) ||
-    ts.isTypeAssertionExpression(node) ||
-    ts.isNonNullExpression(node)
-      ? conditionalLeafCount(node.expression)
-      : null;
-  if (value !== null) return value;
-  if (!ts.isConditionalExpression(node)) return 1;
-  return conditionalLeafCount(node.whenTrue) + conditionalLeafCount(node.whenFalse);
-}
-
-/** `var` binds to the function however deeply the declaration is nested. */
-function functionScope(scope: Scope): Scope {
-  for (let current: Scope | null = scope; current; current = current.parent) {
-    const node = current.node;
-    if (!node || !current.parent) return current;
-    if (ts.isSourceFile(node) || ts.isFunctionLike(node)) return current;
-    if (node.parent && ts.isFunctionLike(node.parent)) return current;
-  }
-  return scope;
-}
-
-function isVarList(list: ts.Node): boolean {
-  return (
-    ts.isVariableDeclarationList(list) && !(list.flags & (ts.NodeFlags.Let | ts.NodeFlags.Const))
-  );
-}
-
-function isLoopStatement(node: ts.Node): boolean {
-  return ts.isForStatement(node) || ts.isForOfStatement(node) || ts.isForInStatement(node);
-}
-
-/** The scope a name is already bound in, so an assignment does not shadow it. */
-function scopeBinding(scope: Scope, name: string): Scope | null {
-  for (let current: Scope | null = scope; current; current = current.parent) {
-    if (current.bindings.has(name)) return current;
-  }
-  return null;
-}
-
 function introducesScope(node: ts.Node): boolean {
   return (
     ts.isSourceFile(node) ||
@@ -875,7 +665,7 @@ function scanRuleStateSource(
       return true;
     if (seen.has(node)) return false;
     seen.add(node);
-    const owner = ownerOf(node);
+    const owner = memberOwner(node);
     if (!owner) return false;
     const parent = sourceResolve(owner, scope);
     return parent.matched && sourcePathHasProvenance(owner, scope, parent, seen);
@@ -894,7 +684,7 @@ function scanRuleStateSource(
     }
     const owner = unwrap(value.expression);
     if (!ts.isCallExpression(owner)) return null;
-    const key = memberNameOf(value);
+    const key = memberName(value);
     if (key === null) return null;
     return { owner, key };
   }
@@ -1143,7 +933,7 @@ function scanRuleStateSource(
       const binding = lookup(scope, value.text) ?? undefined;
       return sourceBindingValues(binding).filter((candidate) => candidate.kind === 'object');
     }
-    const owner = ownerOf(value);
+    const owner = memberOwner(value);
     const ownerName = owner ? unwrap(owner) : null;
     if (ownerName && ts.isIdentifier(ownerName)) {
       const binding = lookup(scope, ownerName.text) ?? undefined;
@@ -1153,7 +943,7 @@ function scanRuleStateSource(
       if (candidates.length === 0) return [];
       // A member of a proven object graph is read from that graph, so the
       // scope does not have to be expanded into one environment per candidate.
-      const key = memberNameOf(value);
+      const key = memberName(value);
       if (key !== null && candidates.every((candidate) => candidate.kind === 'object')) {
         const members = candidates.map((candidate) =>
           candidate.kind === 'object' ? candidate.members.get(key) : undefined
@@ -1578,7 +1368,7 @@ function scanRuleStateSource(
   ): Array<{ name: string; at: number; opaque?: boolean }> => {
     const value = unwrap(node);
     if (ts.isIdentifier(value)) return [{ name: value.text, at }];
-    const owner = ownerOf(value);
+    const owner = memberOwner(value);
     if (!owner) return [];
     const base = unwrap(owner);
     if (!ts.isIdentifier(base)) return [];
@@ -1609,27 +1399,7 @@ function scanRuleStateSource(
     chain: ts.Node[];
   }> = [];
 
-  /** A statically-known property key; dynamic indexes must invalidate all candidates. */
-  const memberNameOf = (node: ts.Node): string | null => {
-    const target = unwrap(node);
-    if (ts.isPropertyAccessExpression(target)) return target.name.text;
-    if (ts.isElementAccessExpression(target)) {
-      const argument = target.argumentExpression;
-      return argument && (ts.isStringLiteralLike(argument) || ts.isNumericLiteral(argument))
-        ? argument.text
-        : null;
-    }
-    return null;
-  };
-
-  const memberNamed = (node: ts.Node, name: string): boolean => memberNameOf(node) === name;
-
-  const ownerOf = (node: ts.Node): ts.Node | null => {
-    const target = unwrap(node);
-    return ts.isPropertyAccessExpression(target) || ts.isElementAccessExpression(target)
-      ? target.expression
-      : null;
-  };
+  const memberNamed = (node: ts.Node, name: string): boolean => memberName(node) === name;
 
   const collectExposedKeys = (node: ts.Node, chain: ts.Node[]): void => {
     const nextChain = introducesScope(node) ? [node, ...chain] : chain;
@@ -1713,8 +1483,8 @@ function scanRuleStateSource(
         operator === ts.SyntaxKind.AmpersandAmpersandEqualsToken ||
         operator === ts.SyntaxKind.BarBarEqualsToken ||
         operator === ts.SyntaxKind.QuestionQuestionEqualsToken;
-      const base = unwrap(ownerOf(node.left) ?? node.left);
-      const member = memberNameOf(node.left);
+      const base = unwrap(memberOwner(node.left) ?? node.left);
+      const member = memberName(node.left);
       if (ts.isIdentifier(base)) {
         const chain = [...nextChain, source];
         // Non-plain writes complete after their RHS, so later source positions
@@ -1802,7 +1572,7 @@ function scanRuleStateSource(
     }
     if (ts.isCallExpression(node)) {
       const callee = unwrap(node.expression);
-      const owner = ownerOf(callee);
+      const owner = memberOwner(callee);
       const exposesState = memberNamed(callee, 'state') && owner && memberNamed(owner, 'expose');
       // `def.expose('ready', state)` wraps a state handle too.
       const exposesDirectly = memberNamed(callee, 'expose');
@@ -2596,7 +2366,7 @@ function scanRuleStateSource(
     // `const hidden = def.state.bool('hidden', true)` — a prototype-owned state.
     // Production reads the member name statically, so `def.state['bool'](…)`
     // reaches the same declaration and must not be reported unresolved.
-    const stateOwner = ts.isCallExpression(value) ? ownerOf(unwrap(value.expression)) : null;
+    const stateOwner = ts.isCallExpression(value) ? memberOwner(unwrap(value.expression)) : null;
     if (
       ts.isCallExpression(value) &&
       stateOwner &&
@@ -2776,8 +2546,8 @@ function scanRuleStateSource(
       return null;
     }
     if (ts.isPropertyAccessExpression(argument) || ts.isElementAccessExpression(argument)) {
-      const member = memberNameOf(argument);
-      const ownerExpression = ownerOf(argument);
+      const member = memberName(argument);
+      const ownerExpression = memberOwner(argument);
       if (member !== null && ownerExpression) {
         const ownerCandidates = sourceResolveCandidates(ownerExpression, scope);
         const ownerIdentifier = unwrap(ownerExpression);
@@ -2807,7 +2577,7 @@ function scanRuleStateSource(
       // same way it reads an `asHook` bag, so this is not a blind spot.
       // A container with an unresolvable branch is: certifying the members it
       // does show would vouch for a set the runtime can step outside of.
-      const owner = ownerOf(argument);
+      const owner = memberOwner(argument);
       if (owner && containerIsOpaque(owner, scope)) return null;
       const held = memberOfHandleObject(argument, scope);
       if (held.length === 0) return null;
@@ -3344,7 +3114,7 @@ function scanRuleStateSource(
       ];
     }
     if (!ts.isIdentifier(value) || seen.has(value.text)) return [];
-    const owner = scopeBinding(scope, value.text);
+    const owner = findDeclaringScope(scope, value.text);
     const held = owner?.bindings.get(value.text);
     if (!owner || !held) return [];
     if (held.kind === 'handleBag' && held.sourceValue?.kind === 'object') {
@@ -3414,16 +3184,16 @@ function scanRuleStateSource(
   };
 
   const memberOfHandleObject = (node: ts.Node, scope: Scope): ts.Expression[] => {
-    const owner = ownerOf(node);
-    const key = memberNameOf(node);
+    const owner = memberOwner(node);
+    const key = memberName(node);
     return owner && key !== null ? containerMembers(owner, key, scope) : [];
   };
 
   const sourceMemberPresence = (node: ts.Node, scope: Scope): boolean | null => {
     const value = unwrap(node);
     if (!ts.isPropertyAccessExpression(value) && !ts.isElementAccessExpression(value)) return null;
-    const key = memberNameOf(value);
-    const owner = ownerOf(value);
+    const key = memberName(value);
+    const owner = memberOwner(value);
     if (key === null || !owner || hasObjectPrototypeEscape || key in Object.prototype) return null;
     const resolvedCandidates = sourceResolveCandidates(owner, scope);
     const resolved = resolvedCandidates.find((candidate) => candidate.matched);
@@ -4421,7 +4191,7 @@ function scanRuleStateSource(
     const callee = unwrap(node.expression);
     if (!ts.isPropertyAccessExpression(callee) && !ts.isElementAccessExpression(callee))
       return false;
-    const key = memberNameOf(callee);
+    const key = memberName(callee);
     if (key === null || receiver.length === 0) return false;
     // Every version the receiver may hold is required, and the versions of
     // several candidates are the same container, so they are counted once.
@@ -4693,7 +4463,7 @@ function scanRuleStateSource(
       if (found || ts.isTypeNode(node)) return;
       if (node !== fn.body && ts.isFunctionLike(node)) return;
       if (ts.isCallExpression(node)) {
-        if (memberNameOf(node.expression) === 'rule') found = true;
+        if (memberName(node.expression) === 'rule') found = true;
         else if (!sourceSummary.isAuthoredProducerCall(node, node.getSourceFile())) {
           const target = sourceSummary.resolveSourceFunction(node.expression, node.getSourceFile());
           if (target && helperHasRules(target, next)) found = true;
@@ -4930,8 +4700,8 @@ function scanRuleStateSource(
       // Evaluate LHS receiver/key effects before reading its old value or
       // proving logical assignment short-circuit behavior.
       visit(node.left, current);
-      const base = unwrap(ownerOf(node.left) ?? node.left);
-      const member = memberNameOf(node.left);
+      const base = unwrap(memberOwner(node.left) ?? node.left);
+      const member = memberName(node.left);
       const previousState = logicalAssignment ? readState(node.left, current) : null;
       // Legacy coverage can name a read before its table proves that member
       // exists. Only actual local/source handles or table members are truthy.
@@ -5157,12 +4927,12 @@ function scanRuleStateSource(
         )
           invalidatePattern(value.left);
         else if (ts.isIdentifier(value)) {
-          const owner = scopeBinding(current, value.text) ?? current;
+          const owner = findDeclaringScope(current, value.text) ?? current;
           declare(owner, value.text, { kind: 'opaque', sourceAuthority: true });
         } else if (ts.isPropertyAccessExpression(value) || ts.isElementAccessExpression(value)) {
           visit(value, current);
-          const key = memberNameOf(value);
-          const owner = ownerOf(value);
+          const key = memberName(value);
+          const owner = memberOwner(value);
           if (!owner) return;
           for (const candidate of sourceResolveCandidates(owner, current)) {
             if (candidate.value.kind !== 'object') continue;
@@ -5197,7 +4967,7 @@ function scanRuleStateSource(
         );
       if (knownHandle && node.operatorToken.kind !== ts.SyntaxKind.AmpersandAmpersandEqualsToken)
         return;
-      const owner = scopeBinding(current, node.left.text) ?? current;
+      const owner = findDeclaringScope(current, node.left.text) ?? current;
       if (knownHandle) definitelyReachedLogicalAssignments.add(node);
       try {
         visit(node.right, current);
@@ -5217,7 +4987,7 @@ function scanRuleStateSource(
       ts.isIdentifier(node.left)
     ) {
       const name = node.left.text;
-      const owner = scopeBinding(current, name) ?? current;
+      const owner = findDeclaringScope(current, name) ?? current;
       const replaced = owner.bindings.get(name);
       declareConditionally(owner, name, node.left, current, node.right);
       const next = owner.bindings.get(name);
