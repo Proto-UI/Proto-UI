@@ -79,13 +79,33 @@ function setupCollapsibleTrigger(
 
   // P-BASE-COLLAPSIBLE-TRIGGER-ACTIVATION: one semantic route, no raw key toggles.
   def.event.on('press.commit', (run, event) => {
+    if (
+      event?.repeat ||
+      (event?.key && (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey))
+    )
+      return;
     pressed.set(false, 'reason: collapsible press committed');
     if (disabled.get()) return;
-    const context = run.context.read(COLLAPSIBLE_CONTEXT);
+    let context;
+    try {
+      context = run.context.read(COLLAPSIBLE_CONTEXT);
+    } catch (error) {
+      if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return;
+      throw error;
+    }
     requestCollapsibleOpen(run, !context.open, event?.key ? 'keyboard' : 'pointer');
   });
   def.event.onGlobal('key.down', (_run, event) => {
-    if (disabled.get() || !focused.get() || event.key !== ' ') return;
+    if (
+      disabled.get() ||
+      !focused.get() ||
+      event.key !== ' ' ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey
+    )
+      return;
     event.control.requestDefaultActionPrevention({
       reason: 'collapsible.space-activation',
       source: 'base-collapsible-trigger',

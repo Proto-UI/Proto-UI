@@ -9,6 +9,7 @@ type ThemeProviderApi = {
 type ThemeWindow = Window &
   typeof globalThis & {
     StarlightThemeProvider?: ThemeProviderApi;
+    __puiThemeMqlBound?: boolean;
   };
 
 const source = readFileSync(
@@ -25,6 +26,7 @@ describe('documentation theme provider compatibility', () => {
   it('defines the Starlight picker API used by the built-in mobile theme select', () => {
     const themeWindow = window as ThemeWindow;
     Reflect.deleteProperty(themeWindow, 'StarlightThemeProvider');
+    Reflect.deleteProperty(themeWindow, '__puiThemeMqlBound');
     localStorage.clear();
     Object.defineProperty(window, 'matchMedia', {
       configurable: true,
@@ -54,5 +56,39 @@ describe('documentation theme provider compatibility', () => {
     themeWindow.StarlightThemeProvider?.updatePickers('dark');
     expect(document.querySelector('select')?.value).toBe('dark');
     expect(document.querySelector('svg.label-icon path')?.getAttribute('data-icon')).toBe('dark');
+  });
+
+  it('registers the media query change listener only once across repeated inline executions', () => {
+    const themeWindow = window as ThemeWindow;
+    Reflect.deleteProperty(themeWindow, 'StarlightThemeProvider');
+    Reflect.deleteProperty(themeWindow, '__puiThemeMqlBound');
+    localStorage.clear();
+    const listeners: Array<() => void> = [];
+    const mql = {
+      matches: true,
+      addEventListener: vi.fn((event: string, cb: () => void) => {
+        if (event === 'change') listeners.push(cb);
+      }),
+    };
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      value: vi.fn(() => mql),
+    });
+    document.body.innerHTML = '';
+
+    window.eval(inlineScript);
+    window.eval(inlineScript);
+
+    expect(mql.addEventListener).toHaveBeenCalledTimes(1);
+    const changes = vi.fn();
+    document.addEventListener('starlight-theme:change', changes);
+    try {
+      mql.matches = false;
+      for (const listener of listeners) listener();
+      expect(changes).toHaveBeenCalledTimes(1);
+    } finally {
+      document.removeEventListener('starlight-theme:change', changes);
+      Reflect.deleteProperty(themeWindow, '__puiThemeMqlBound');
+    }
   });
 });

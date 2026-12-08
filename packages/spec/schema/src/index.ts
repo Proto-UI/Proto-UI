@@ -285,7 +285,8 @@ export const specAnatomySchema = z
 
     for (const [profileName, profile] of Object.entries(anatomy.profiles)) {
       for (const [roleName, role] of Object.entries(profile.roles)) {
-        if (!anatomy.roles[roleName]) {
+        const baseRole = anatomy.roles[roleName];
+        if (!baseRole) {
           context.addIssue({
             code: 'custom',
             path: ['profiles', profileName, 'roles', roleName],
@@ -294,11 +295,34 @@ export const specAnatomySchema = z
         }
 
         if (role.cardinality) {
-          validateAnatomyCardinality(
-            context,
-            ['profiles', profileName, 'roles', roleName, 'cardinality'],
-            role.cardinality
-          );
+          const cardinalityPath = ['profiles', profileName, 'roles', roleName, 'cardinality'];
+          if (baseRole) {
+            const effectiveMin = role.cardinality.min ?? baseRole.cardinality.min;
+            const effectiveMax = role.cardinality.max ?? baseRole.cardinality.max;
+            if (effectiveMin < baseRole.cardinality.min) {
+              context.addIssue({
+                code: 'custom',
+                path: [...cardinalityPath, 'min'],
+                message: `Anatomy profile ${profileName} role ${roleName} cardinality min ${effectiveMin} cannot relax base min ${baseRole.cardinality.min}.`,
+              });
+            }
+            if (
+              baseRole.cardinality.max !== '*' &&
+              (effectiveMax === '*' || effectiveMax > baseRole.cardinality.max)
+            ) {
+              context.addIssue({
+                code: 'custom',
+                path: [...cardinalityPath, 'max'],
+                message: `Anatomy profile ${profileName} role ${roleName} cardinality max ${effectiveMax} cannot relax base max ${baseRole.cardinality.max}.`,
+              });
+            }
+            validateAnatomyCardinality(context, cardinalityPath, {
+              min: effectiveMin,
+              max: effectiveMax,
+            });
+          } else {
+            validateAnatomyCardinality(context, cardinalityPath, role.cardinality);
+          }
         }
       }
 

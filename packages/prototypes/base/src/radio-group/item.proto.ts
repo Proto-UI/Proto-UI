@@ -148,7 +148,11 @@ function setupRadioGroupItem(def: DefHandle<RadioGroupItemProps, RadioGroupItemE
     currentRun = null;
     viewEpoch++;
   };
-  def.lifecycle.onUnmounted(retire);
+  def.lifecycle.onUnmounted(() => {
+    hovered.set(false, 'reason: radio item unmounted => hovered reset');
+    pressed.set(false, 'reason: radio item unmounted => pressed reset');
+    retire();
+  });
   def.lifecycle.onBeforeDispose(retire);
 
   def.props.watch(['value', 'disabled'], (run) => {
@@ -210,12 +214,16 @@ function setupRadioGroupItem(def: DefHandle<RadioGroupItemProps, RadioGroupItemE
     hovered.set(false, 'reason: radio item pointer leave');
     pressed.set(false, 'reason: radio item pointer leave => pressed reset');
   });
+  const clearTransient = () => {
+    hovered.set(false, 'reason: radio item cancel');
+    pressed.set(false, 'reason: radio item cancel => pressed reset');
+  };
   def.event.on('pointer.cancel', (run) => {
-    hovered.set(false, 'reason: radio item pointer cancel');
-    pressed.set(false, 'reason: radio item pointer cancel => pressed reset');
+    clearTransient();
     const group = run.context.read(RADIO_GROUP_CONTEXT);
     setRadioGroupCurrentItem(run, group.selectedItemId);
   });
+  def.event.on('press.cancel', clearTransient);
   def.event.on('pointer.down', (run) => {
     if (currentRun !== run || disabled.get()) return;
     const epoch = viewEpoch;

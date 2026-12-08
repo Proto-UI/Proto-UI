@@ -22,9 +22,19 @@ export default definePrototype<LiquidGlassInputOtpControlProps, InputOtpControlE
     const binding = inherited.getAsHookHandle?.('as-field-control');
     def.feedback.style.use(
       tw(
-        'block min-h-11 min-w-0 flex-1 rounded-2xl border border-border bg-secondary px-4 py-2 font-sans text-base tabular-nums text-foreground placeholder:text-muted-foreground shadow-xs ring-1 ring-inset ring-foreground/10 outline-none transition-shadow duration-200'
+        'block min-h-11 min-w-0 flex-1 rounded-2xl border border-border bg-secondary px-4 py-2 font-sans text-base tabular-nums text-foreground placeholder:text-muted-foreground shadow-xs outline-none transition-shadow duration-200'
       )
     );
+    def.rule({
+      when: (w) =>
+        binding
+          ? w.all(
+              w.state(inherited.stateHandles!.focusVisible).eq(false),
+              w.state(binding.state.invalid).eq(false)
+            )
+          : w.state(inherited.stateHandles!.focusVisible).eq(false),
+      intent: (i) => i.feedback.style.use(tw('ring-1 ring-inset ring-foreground/10')),
+    });
     def.feedback.material.declare({
       version: 2,
       shape: { kind: 'rounded-rect', geometry: 'style' },
@@ -76,7 +86,7 @@ export default definePrototype<LiquidGlassInputOtpControlProps, InputOtpControlE
       intent: (i) => i.feedback.style.use(tw(`bg-muted text-muted-foreground ${COMMAND_BLOCKED}`)),
     });
     def.rule({
-      when: (w) => w.meta('reducedMotion').eq(true),
+      when: (w) => w.meta('preference.reducedMotion').eq('reduce'),
       intent: (i) => i.feedback.style.use(tw('transition-none')),
     });
     return inherited.render;

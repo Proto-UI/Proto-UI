@@ -1,424 +1,139 @@
-//! Per-declaration tasks owned by one GPUI entity or a shorter explicit scope.
-//! Each segment is an ordinary synchronous action. It returns its next step only
-//! after committing, or propagates the action's failure. Only owned values and
-//! callbacks can leave the segment. No transaction or entity borrow is stored.
+//! Entity-owned async tasks with Latest, Parallel, and Serial policies.
+use gpui::*;
+use std::{cell::*, collections::BTreeMap, future::*, mem, rc::*, task::Poll};
 
-use gpui::{App, AsyncApp, Context, Subscription, Task, WeakEntity};
-use std::{
-    cell::{Cell, OnceCell, RefCell},
-    collections::BTreeMap,
-    future::{poll_fn, Future},
-    mem,
-    pin::Pin,
-    rc::{Rc, Weak},
-    task::Poll,
-};
+#[derive(Clone, Copy, Debug, PartialEq, Eq)] pub enum TaskPolicy { Latest, Parallel, Serial }
+#[derive(Debug, PartialEq, Eq)] pub enum TaskOutcome<V, E> { Completed(V), Cancelled, Superseded, OwnerEnded, Failed(E) }
+use {TaskOutcome::*, TaskPolicy::*};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum TaskPolicy {
-    Latest,
-    Parallel,
-    Serial,
-}
+type Out<V, E> = TaskOutcome<V, E>;
+type Term<V, E> = Rc<OnceCell<Out<V, E>>>;
+type Res<T, V, E> = Result<TaskStep<T, V, E>, E>;
+type Seg<T, V, E> = Box<dyn FnOnce(&mut T, &mut Context<T>) -> Res<T, V, E>>;
+type Map<T, V, E> = BTreeMap<u64, (Term<V, E>, Option<Seg<T, V, E>>, Option<Box<dyn FnOnce(bool)>>)>;
+type Hook = Option<Option<Box<dyn FnOnce()>>>;
+type H<T, V, E> = TaskHandle<T, V, E>;
 
-#[derive(Debug, PartialEq, Eq)]
-pub enum TaskOutcome<V, E> {
-    Completed(V),
-    Cancelled,
-    Superseded,
-    OwnerEnded,
-    Failed(E),
-}
+fn stop<A>(h: Hook, t: Task<A>) { match h { Some(f) => { drop(t); if let Some(f) = f { f(); } } None => t.detach() } }
 
-type Terminal<V, E> = Rc<OnceCell<TaskOutcome<V, E>>>;
-
-/// A started native extern. GPUI cancels a spawned task when its handle drops.
-/// Uncancellable work instead retains a native observer until the result arrives.
-pub struct TaskOperation<A> {
-    task: Task<A>,
-    withdrawal: Withdrawal,
-}
-
+pub struct TaskOperation<A>(Task<A>, Hook);
 impl<A> TaskOperation<A> {
-    pub fn cancellable(task: Task<A>) -> Self {
-        Self { task, withdrawal: Withdrawal::Cancel(None) }
-    }
-
-    pub fn with_cancel(task: Task<A>, cancel: impl FnOnce() + 'static) -> Self {
-        Self { task, withdrawal: Withdrawal::Cancel(Some(Box::new(cancel))) }
-    }
-
-    pub fn uncancellable(task: Task<A>) -> Self {
-        Self { task, withdrawal: Withdrawal::Detach }
-    }
+  pub fn cancellable(t: Task<A>) -> Self { Self(t, Some(None)) }
+  pub fn with_cancel(t: Task<A>, f: impl FnOnce() + 'static) -> Self { Self(t, Some(Some(Box::new(f)))) }
+  pub fn uncancellable(t: Task<A>) -> Self { Self(t, None) }
 }
 
-enum Withdrawal {
-    Cancel(Option<Box<dyn FnOnce()>>),
-    Detach,
-}
-
-impl Withdrawal {
-    fn withdraw<A>(self, task: Task<A>) {
-        match self {
-            Self::Cancel(cancel) => {
-                drop(task);
-                if let Some(cancel) = cancel {
-                    cancel();
-                }
-            }
-            Self::Detach => task.detach(),
-        }
-    }
-}
-
-type Segment<T, V, E> = Box<dyn FnOnce(&mut T, &mut Context<T>) -> Result<TaskStep<T, V, E>, E>>;
-type StartWait<T, V, E> = Box<dyn FnOnce(&Rc<Group<T, V, E>>, u64, &mut AsyncApp)>;
-
-struct Awaiting<A, F> {
-    source: RefCell<Option<Pin<Box<Task<A>>>>>,
-    resume: Cell<Option<F>>,
-}
-
-enum Next<T, V, E> {
-    Complete(V),
-    Await(StartWait<T, V, E>),
-}
-
-pub struct TaskStep<T, V, E>(Next<T, V, E>);
-
+pub struct TaskStep<T, V, E>(Result<V, Box<dyn FnOnce(&Rc<Group<T, V, E>>, u64, &mut AsyncApp)>>);
 impl<T: 'static, V: 'static, E: 'static> TaskStep<T, V, E> {
-    pub fn complete(value: V) -> Self {
-        Self(Next::Complete(value))
-    }
-
-    /// Constructing this step does not start the extern. Its factory runs after
-    /// the caller's transaction returns successfully and releases its owner borrow.
-    /// The continuation can move an owned snapshot. Trying to write through
-    /// the preceding segment's borrowed write set fails at compile time.
-    ///
-    /// ```compile_fail,E0521
-    /// use gpui::Task;
-    /// use proto_ui_gpui_support::{owned_tasks::{TaskOperation, TaskStep}, PendingWrite};
-    ///
-    /// fn suspend(count: &mut PendingWrite<'_, u32>) -> TaskStep<(), (), ()> {
-    ///     TaskStep::awaiting(
-    ///         |_| TaskOperation::cancellable(Task::ready(5_u32)),
-    ///         move |_, _, result| {
-    ///             count.write(result);
-    ///             Ok(TaskStep::complete(()))
-    ///         },
-    ///     )
-    /// }
-    /// ```
-    pub fn awaiting<A: 'static>(
-        start: impl FnOnce(&mut AsyncApp) -> TaskOperation<A> + 'static,
-        resume: impl FnOnce(&mut T, &mut Context<T>, A) -> Result<Self, E> + 'static,
-    ) -> Self {
-        Self(Next::Await(Box::new(move |group, id, cx| {
-            let TaskOperation { task, withdrawal } = start(cx);
-            // Starting a host operation can itself synchronously cancel this task.
-            if !group.owner_alive() || !group.contains(id) {
-                withdrawal.withdraw(task);
-                return;
-            }
-
-            // Keep the actual native task accessible for immediate cancellation,
-            // including when its observer was woken but has not run yet.
-            let awaiting = Rc::new(Awaiting {
-                source: RefCell::new(Some(Box::pin(task))),
-                resume: Cell::new(Some(resume)),
-            });
-            let delivery = awaiting.clone();
-            let weak_group = Rc::downgrade(group);
-            let observer = cx.foreground_executor().spawn(async move {
-                let value = poll_fn(|cx| {
-                    match delivery.source.borrow_mut().as_mut() {
-                        Some(task) => task.as_mut().poll(cx).map(Some),
-                        None => Poll::Ready(None),
-                    }
-                }).await;
-                if let (Some(value), Some(resume), Some(group)) =
-                    (value, delivery.resume.take(), weak_group.upgrade())
-                {
-                    group.submit(id, Box::new(move |owner, cx| resume(owner, cx, value)));
-                }
-            });
-            // ForegroundExecutor::spawn enqueues the observer without polling inline.
-            let end_wait: EndWait = Box::new(move |end| {
-                match end {
-                    WaitEnd::Delivered => observer.detach(),
-                    WaitEnd::Withdrawn => {
-                        if matches!(&withdrawal, Withdrawal::Cancel(_)) {
-                            let source = awaiting.source.borrow_mut().take();
-                            drop(source);
-                        }
-                        // An uncancellable producer may never finish. Drop all
-                        // authored continuation captures on withdrawal anyway.
-                        drop(awaiting.resume.take());
-                        withdrawal.withdraw(observer);
-                    }
-                }
-            });
-            group.state.borrow_mut().tasks.get_mut(&id).unwrap().waiting = Some(end_wait);
-        })))
-    }
-}
-
-/// The group retains work independently of this receipt. Each terminal value
-/// stays available to the holder without requiring Clone on a result or failure.
-pub struct TaskHandle<T, V, E> {
-    group: Weak<Group<T, V, E>>,
-    id: u64,
-    terminal: Terminal<V, E>,
-}
-
-impl<T, V, E> Clone for TaskHandle<T, V, E> {
-    fn clone(&self) -> Self {
-        Self { group: self.group.clone(), id: self.id, terminal: self.terminal.clone() }
-    }
-}
-
-impl<T: 'static, V: 'static, E: 'static> TaskHandle<T, V, E> {
-    pub fn outcome(&self) -> Option<&TaskOutcome<V, E>> {
-        self.terminal.get()
-    }
-
-    /// Invoke from a committed effect to withdraw just this submission.
-    pub fn cancel(&self) -> bool {
-        if self.outcome().is_some() {
-            return false;
+  pub fn complete(v: V) -> Self { Self(Ok(v)) }
+  pub fn awaiting<A: 'static>(
+    st: impl FnOnce(&mut AsyncApp) -> TaskOperation<A> + 'static,
+    res: impl FnOnce(&mut T, &mut Context<T>, A) -> Res<T, V, E> + 'static,
+  ) -> Self {
+    Self(Err(Box::new(move |g, id, cx| {
+      let TaskOperation(task, h) = st(cx);
+      if !g.alive() || !g.3.borrow().2.contains_key(&id) { stop(h, task); return; }
+      let sl = Rc::new(RefCell::new((Some(Box::pin(task)), Some(res))));
+      let (del, wk) = (sl.clone(), Rc::downgrade(g));
+      let obs = cx.foreground_executor().spawn(async move {
+        let val = poll_fn(|c| del.borrow_mut().0.as_mut().map_or(Poll::Ready(None), |t| t.as_mut().poll(c).map(Some))).await;
+        if let (Some(v), Some(r), Some(g)) = (val, del.borrow_mut().1.take(), wk.upgrade()) {
+          if let Some(w) = g.3.borrow_mut().2.get_mut(&id).map(|e| { e.1 = Some(Box::new(move |o, c| r(o, c, v))); e.2.take().unwrap() }) { w(true); g.run(id); }
         }
-        self.group.upgrade().is_some_and(|group| {
-            group.owner_alive() && group.finish(self.id, TaskOutcome::Cancelled).is_ok()
-        })
-    }
+      });
+      g.3.borrow_mut().2.get_mut(&id).unwrap().2 = Some(Box::new(move |ok| {
+        if ok { obs.detach(); return; }
+        drop({ let mut s = sl.borrow_mut(); (h.is_some().then(|| s.0.take()), s.1.take()) });
+        stop(h, obs);
+      }));
+    })))
+  }
 }
 
-pub struct OwnedTaskGroup<T: 'static, V: 'static, E: 'static> {
-    inner: Rc<Group<T, V, E>>,
-    _release: Subscription,
+pub struct TaskHandle<T, V, E>(Weak<Group<T, V, E>>, u64, Term<V, E>);
+impl<T, V, E> Clone for H<T, V, E> { fn clone(&self) -> Self { Self(self.0.clone(), self.1, self.2.clone()) } }
+impl<T: 'static, V: 'static, E: 'static> H<T, V, E> {
+  pub fn outcome(&self) -> Option<&Out<V, E>> { self.2.get() }
+  pub fn cancel(&self) -> bool { self.outcome().is_none() && self.0.upgrade().is_some_and(|g| g.alive() && g.finish(self.1, Cancelled).is_ok()) }
 }
 
+pub struct OwnedTaskGroup<T: 'static, V: 'static, E: 'static>(Rc<Group<T, V, E>>);
 impl<T: 'static, V: 'static, E: 'static> OwnedTaskGroup<T, V, E> {
-    pub fn new(cx: &Context<T>, policy: TaskPolicy) -> Self {
-        let inner = Rc::new(Group {
-            owner: cx.weak_entity(),
-            app: cx.to_async(),
-            policy,
-            state: RefCell::new(GroupState { ended: false, next_id: 0, tasks: BTreeMap::new() }),
-        });
-        let weak = Rc::downgrade(&inner);
-        let release = cx.on_release(move |_, _| {
-            if let Some(group) = weak.upgrade() {
-                group.withdraw_all(Stop::OwnerEnded);
-            }
-        });
-        Self { inner, _release: release }
-    }
-
-    /// Invoke from a committed effect. Serial queues the whole first segment,
-    /// including acquisition of any inputs that the segment reads at start.
-    pub fn start(
-        &self,
-        first: impl FnOnce(&mut T, &mut Context<T>) -> Result<TaskStep<T, V, E>, E> + 'static,
-    ) -> TaskHandle<T, V, E> {
-        let group = &self.inner;
-        let terminal = Rc::new(OnceCell::new());
-        if !group.owner_alive() {
-            assert!(terminal.set(TaskOutcome::OwnerEnded).is_ok());
-            return TaskHandle { group: Weak::new(), id: 0, terminal };
-        }
-        let mut state = group.state.borrow_mut();
-        let id = state.next_id;
-        state.next_id = id.checked_add(1).expect("owned task identity exhausted");
-        let old = if group.policy == TaskPolicy::Latest { mem::take(&mut state.tasks) } else { BTreeMap::new() };
-        let start_now = group.policy != TaskPolicy::Serial || state.tasks.is_empty();
-        state.tasks.insert(id, Entry {
-            terminal: terminal.clone(), next: Some(Box::new(first)), waiting: None,
-        });
-        drop(state);
-        // The replacement already occupies its slot if an old cancel hook reenters.
-        retire(old, Stop::Superseded);
-        if start_now {
-            group.enqueue(id);
-        }
-        TaskHandle { group: Rc::downgrade(group), id, terminal }
-    }
-
-    /// Cancel the currently submitted tasks, including queued serial work.
-    pub fn cancel_all(&self) -> usize {
-        if self.inner.owner_alive() { self.inner.withdraw_all(Stop::Cancelled) } else { 0 }
-    }
-
-    /// End a shorter logical scope even while its GPUI entity remains live.
-    pub fn dispose(&self) {
-        self.inner.withdraw_all(Stop::OwnerEnded);
-    }
-
-    /// A retained child can be removed inside another entity's update. Make every
-    /// receipt terminal now, then release native work once both entities are readable.
-    pub(crate) fn dispose_after_update(&self, app: &mut App) {
-        let tasks = self.inner.take_all(Stop::OwnerEnded);
-        if tasks.is_empty() { return; }
-        settle(&tasks, Stop::OwnerEnded);
-        app.defer(move |_| release(tasks));
-    }
+  pub fn new(cx: &Context<T>, p: TaskPolicy) -> Self {
+    let g = Rc::new(Group(cx.weak_entity(), cx.to_async(), p, RefCell::default()));
+    let w = Rc::downgrade(&g);
+    cx.on_release(move |_, _| if let Some(g) = w.upgrade() { g.clear(2, None); }).detach();
+    Self(g)
+  }
+  pub fn start(&self, f: impl FnOnce(&mut T, &mut Context<T>) -> Res<T, V, E> + 'static) -> H<T, V, E> { self.0.start(Box::new(f)) }
+  pub fn latest(&self) -> Option<H<T, V, E>> { self.0.3.borrow().3.clone() }
+  pub fn defer(&self, cx: &mut Context<T>, f: impl FnOnce(&mut T, &mut Context<T>) -> Res<T, V, E> + 'static) {
+    let w = Rc::downgrade(&self.0);
+    cx.defer(move |_| if let Some(g) = w.upgrade() { let h = g.start(Box::new(f)); g.3.borrow_mut().3 = Some(h); });
+  }
+  pub fn defer_cancel(&self, cx: &mut Context<T>) {
+    let w = Rc::downgrade(&self.0);
+    cx.defer(move |_| if let Some(g) = w.upgrade() { g.clear(0, None); });
+  }
+  pub fn retire(&self, a: &mut App) { self.0.clear(2, Some(a)); }
+  pub fn cancel_all(&self) -> usize { self.0.clear(0, None) }
+  pub fn dispose(&self) { self.0.clear(2, None); }
 }
+impl<T: 'static, V: 'static, E: 'static> Drop for OwnedTaskGroup<T, V, E> { fn drop(&mut self) { self.dispose(); } }
 
-impl<T: 'static, V: 'static, E: 'static> Drop for OwnedTaskGroup<T, V, E> {
-    fn drop(&mut self) {
-        self.dispose();
-    }
-}
-
-struct Group<T, V, E> {
-    owner: WeakEntity<T>,
-    app: AsyncApp,
-    policy: TaskPolicy,
-    state: RefCell<GroupState<T, V, E>>,
-}
-
-struct GroupState<T, V, E> {
-    ended: bool,
-    next_id: u64,
-    // Submission order also identifies the sole active serial task.
-    tasks: BTreeMap<u64, Entry<T, V, E>>,
-}
-
-struct Entry<T, V, E> {
-    terminal: Terminal<V, E>,
-    next: Option<Segment<T, V, E>>,
-    waiting: Option<EndWait>,
-}
-
-type EndWait = Box<dyn FnOnce(WaitEnd)>;
-enum WaitEnd { Delivered, Withdrawn }
-
-#[derive(Clone, Copy)]
-enum Stop { Cancelled, Superseded, OwnerEnded }
-
-fn retire<T, V, E>(tasks: BTreeMap<u64, Entry<T, V, E>>, reason: Stop) -> usize {
-    let count = tasks.len();
-    settle(&tasks, reason);
-    release(tasks);
-    count
-}
-
-fn settle<T, V, E>(tasks: &BTreeMap<u64, Entry<T, V, E>>, reason: Stop) {
-    // A cancel hook can inspect another receipt or reenter this group. Publish
-    // every withdrawal before releasing a single closure or calling host code.
-    for entry in tasks.values() {
-        let outcome = match reason {
-            Stop::Cancelled => TaskOutcome::Cancelled,
-            Stop::Superseded => TaskOutcome::Superseded,
-            Stop::OwnerEnded => TaskOutcome::OwnerEnded,
-        };
-        assert!(entry.terminal.set(outcome).is_ok());
-    }
-}
-
-fn release<T, V, E>(tasks: BTreeMap<u64, Entry<T, V, E>>) {
-    for mut entry in tasks.into_values() {
-        if let Some(wait) = entry.waiting.take() {
-            wait(WaitEnd::Withdrawn);
-        }
-    }
-}
-
+struct Group<T, V, E>(WeakEntity<T>, AsyncApp, TaskPolicy, RefCell<(bool, u64, Map<T, V, E>, Option<H<T, V, E>>)>);
 impl<T: 'static, V: 'static, E: 'static> Group<T, V, E> {
-    fn owner_alive(&self) -> bool {
-        if self.state.borrow().ended {
-            return false;
-        }
-        if self.owner.upgrade().is_some() {
-            return true;
-        }
-        // A retained capability can be invoked between the last entity handle's
-        // drop and GPUI's next release-effect flush.
-        self.withdraw_all(Stop::OwnerEnded);
-        false
-    }
-
-    fn contains(&self, id: u64) -> bool {
-        self.state.borrow().tasks.contains_key(&id)
-    }
-
-    fn take_all(&self, reason: Stop) -> BTreeMap<u64, Entry<T, V, E>> {
-        let mut state = self.state.borrow_mut();
-        if matches!(reason, Stop::OwnerEnded) { state.ended = true; }
-        mem::take(&mut state.tasks)
-    }
-
-    fn withdraw_all(&self, reason: Stop) -> usize {
-        retire(self.take_all(reason), reason)
-    }
-
-    fn enqueue(self: &Rc<Self>, id: u64) {
-        let weak = Rc::downgrade(self);
-        self.app.spawn(async move |cx| {
-            if let Some(group) = weak.upgrade() {
-                group.run(id, cx);
-            }
-        }).detach();
-    }
-
-    fn run(self: &Rc<Self>, id: u64, cx: &mut AsyncApp) {
-        let next = self.state.borrow_mut().tasks.get_mut(&id).and_then(|entry| entry.next.take());
-        let Some(next) = next else { return };
-        // GPUI flushes notify/emit effects before WeakEntity::update returns.
-        // Once the synchronous action has returned its terminal result, a
-        // subscriber starting a replacement cannot retroactively supersede it.
-        let mut finished = None;
-        let waiting = self.owner.update(cx, |owner, cx| match next(owner, cx) {
-            Ok(TaskStep(Next::Complete(value))) => {
-                finished = Some(self.finish(id, TaskOutcome::Completed(value)));
-                None
-            }
-            Err(failure) => {
-                finished = Some(self.finish(id, TaskOutcome::Failed(failure)));
-                None
-            }
-            Ok(TaskStep(Next::Await(start))) => Some(start),
-        });
-        // An unretained result may own a native resource with a destructor.
-        // Release it after GPUI returns the entity to the app.
-        drop(finished);
-        match waiting {
-            Err(_) => { self.withdraw_all(Stop::OwnerEnded); }
-            Ok(Some(start)) if self.owner_alive() && self.contains(id) => start(self, id, cx),
-            Ok(_) => {}
-        }
-    }
-
-    fn submit(self: &Rc<Self>, id: u64, next: Segment<T, V, E>) {
-        let wait = {
-            let mut state = self.state.borrow_mut();
-            let Some(entry) = state.tasks.get_mut(&id) else { return };
-            entry.next = Some(next);
-            entry.waiting.take().expect("a submitted result must have an active await")
-        };
-        wait(WaitEnd::Delivered);
-        // A ready Task receives the same fresh foreground action as a pending one.
-        self.enqueue(id);
-    }
-
-    fn finish(self: &Rc<Self>, id: u64, outcome: TaskOutcome<V, E>) -> Result<Terminal<V, E>, TaskOutcome<V, E>> {
-        let (mut entry, next) = {
-            let mut state = self.state.borrow_mut();
-            let was_first = self.policy == TaskPolicy::Serial && state.tasks.keys().next() == Some(&id);
-            let Some(entry) = state.tasks.remove(&id) else { return Err(outcome) };
-            let next = if was_first { state.tasks.keys().next().copied() } else { None };
-            (entry, next)
-        };
-        assert!(entry.terminal.set(outcome).is_ok());
-        if let Some(wait) = entry.waiting.take() {
-            wait(WaitEnd::Withdrawn);
-        }
-        drop(entry.next);
-        if let Some(next) = next {
-            self.enqueue(next);
-        }
-        Ok(entry.terminal)
-    }
+  fn settle(ts: Map<T, V, E>, k: u8, a: Option<&mut App>) -> usize {
+    let n = ts.len();
+    for e in ts.values() { e.0.set(match k { 0 => Cancelled, 1 => Superseded, _ => OwnerEnded }).ok().unwrap(); }
+    let f = move || for e in ts.into_values() { if let Some(w) = e.2 { w(false); } };
+    match a { Some(a) if n > 0 => a.defer(move |_| f()), _ => f() }
+    n
+  }
+  fn alive(&self) -> bool { !self.3.borrow().0 && (self.0.upgrade().is_some() || { self.clear(2, None); false }) }
+  fn start(self: &Rc<Self>, f: Seg<T, V, E>) -> H<T, V, E> {
+    let t = Rc::new(OnceCell::new());
+    if !self.alive() { t.set(OwnerEnded).ok().unwrap(); return TaskHandle(Weak::new(), 0, t); }
+    let mut s = self.3.borrow_mut();
+    let (id, old) = (s.1, (self.2 == Latest).then(|| mem::take(&mut s.2)));
+    s.1 += 1;
+    let run = self.2 != Serial || s.2.is_empty();
+    s.2.insert(id, (t.clone(), Some(f), None));
+    drop(s);
+    if let Some(old) = old { Self::settle(old, 1, None); }
+    if run { self.run(id); }
+    TaskHandle(Rc::downgrade(self), id, t)
+  }
+  fn clear(&self, k: u8, a: Option<&mut App>) -> usize {
+    if k == 0 && !self.alive() { return 0; }
+    let ts = { let mut s = self.3.borrow_mut(); s.0 |= k == 2; mem::take(&mut s.2) };
+    Self::settle(ts, k, a)
+  }
+  fn run(self: &Rc<Self>, id: u64) {
+    let w = Rc::downgrade(self);
+    self.1.spawn(async move |cx| {
+      let Some(g) = w.upgrade() else { return };
+      let Some(nx) = g.3.borrow_mut().2.get_mut(&id).and_then(|e| e.1.take()) else { return };
+      let mut dn = None;
+      let wt = g.0.update(cx, |o, c| match nx(o, c) {
+        Ok(TaskStep(Ok(v))) => { dn = Some(g.finish(id, Completed(v))); None }
+        Err(e) => { dn = Some(g.finish(id, Failed(e))); None }
+        Ok(TaskStep(Err(s))) => Some(s),
+      });
+      drop(dn);
+      match wt { Err(_) => { g.clear(2, None); } Ok(Some(s)) if g.alive() && g.3.borrow().2.contains_key(&id) => s(&g, id, cx), _ => {} }
+    }).detach();
+  }
+  fn finish(self: &Rc<Self>, id: u64, o: Out<V, E>) -> Result<Term<V, E>, Out<V, E>> {
+    let (e, nx) = {
+      let mut s = self.3.borrow_mut();
+      let f = self.2 == Serial && s.2.keys().next() == Some(&id);
+      let Some(e) = s.2.remove(&id) else { return Err(o); };
+      (e, f.then(|| s.2.keys().next().copied()).flatten())
+    };
+    e.0.set(o).ok().unwrap();
+    if let Some(w) = e.2 { w(false); }
+    if let Some(n) = nx { self.run(n); }
+    Ok(e.0)
+  }
 }

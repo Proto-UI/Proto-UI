@@ -102,18 +102,31 @@ function setupDrawerMask(def: DefHandle<DrawerMaskProps, DrawerMaskExposes>): vo
     syncHitParticipation(run);
   });
 
+  const syncOpenFromContext = (run: RunHandle<DrawerMaskProps>, reason: string) => {
+    try {
+      const ctx = run.context.read(DRAWER_CONTEXT);
+      updateOpen(ctx.open && ctx.contentAdmitted, reason);
+    } catch (error) {
+      if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') {
+        updateOpen(false, reason);
+        return;
+      }
+      throw error;
+    }
+  };
+
   def.lifecycle.onCreated((run) => {
-    const ctx = run.context.read(DRAWER_CONTEXT);
-    updateOpen(
-      ctx.open && ctx.contentAdmitted,
-      'reason: lifecycle.onCreated => drawer mask open sync'
-    );
+    syncOpenFromContext(run, 'reason: lifecycle.onCreated => drawer mask open sync');
   });
 
   def.lifecycle.onMounted((run) => {
     hitSyncDisposed = false;
     syncHitParticipation(run);
-    updateOpen(open.get(), 'reason: lifecycle.onMounted => drawer mask open sync');
+    syncOpenFromContext(run, 'reason: lifecycle.onMounted => drawer mask open sync');
+  });
+
+  def.lifecycle.onUpdated((run) => {
+    syncOpenFromContext(run, 'reason: lifecycle.onUpdated => drawer mask open sync');
   });
 
   def.lifecycle.onUnmounted(() => {

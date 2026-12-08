@@ -49,8 +49,12 @@ export function createViewIntent(args: {
       }
 
       if (snapshot.present === present) return;
-      snapshot = Object.freeze({ present, version: snapshot.version + 1 });
-      for (const listener of [...listeners]) listener(snapshot);
+      const next = Object.freeze({ present, version: snapshot.version + 1 });
+      snapshot = next;
+      for (const listener of [...listeners]) {
+        if (terminal || snapshot !== next) break;
+        if (listeners.has(listener)) listener(next);
+      }
     },
     lockTerminal() {
       terminal = true;

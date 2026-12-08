@@ -19,7 +19,7 @@ Duostrap Combobox pairs the classic `.input-append` joined text field and button
 
 ## Installation
 
-Combobox will be available starting in `0.3.0-rc.1` and later releases (`@proto.ui/prototypes-duostrap/combobox`).
+Combobox is available from workspace source only (not published on npm; `@proto.ui/prototypes-duostrap/combobox`).
 
 ## Usage
 
@@ -36,20 +36,14 @@ import {
 
 ```html
 <duostrap-combobox-root a11y-label="Framework">
-  <duostrap-combobox-input
-    placeholder="Select a framework..."
-  ></duostrap-combobox-input>
+  <duostrap-combobox-input placeholder="Select a framework..."></duostrap-combobox-input>
   <duostrap-combobox-trigger>▾</duostrap-combobox-trigger>
   <duostrap-combobox-content>
-    <duostrap-combobox-item value="next.js" text-value="Next.js"
-      >Next.js</duostrap-combobox-item
-    >
+    <duostrap-combobox-item value="next.js" text-value="Next.js">Next.js</duostrap-combobox-item>
     <duostrap-combobox-item value="sveltekit" text-value="SvelteKit"
       >SvelteKit</duostrap-combobox-item
     >
-    <duostrap-combobox-item value="astro" text-value="Astro"
-      >Astro</duostrap-combobox-item
-    >
+    <duostrap-combobox-item value="astro" text-value="Astro">Astro</duostrap-combobox-item>
     <duostrap-combobox-empty>No frameworks found.</duostrap-combobox-empty>
   </duostrap-combobox-content>
 </duostrap-combobox-root>

@@ -4375,8 +4375,9 @@ function scanRuleStateSource(
     }
     if (mutation.kind === 'copy') {
       const target = captured[mutation.target];
-      if (!target) return;
-      const targets = target.values.map((value) => latestSourceVersion(scope, value));
+      const targetBatch = capturedBatch[mutation.target];
+      if (!target || !targetBatch) return;
+      const targets = [...targetBatch.live].filter((value) => value.kind === 'object');
       if (targets.length === 0) return;
       const sources = mutation.sources.map((index) => captured[index]).filter(Boolean);
       // A copy with no source changes nothing, so the container keeps its proof.
@@ -4385,9 +4386,12 @@ function scanRuleStateSource(
       const labels: string[] = [];
       let proven = true;
       for (const argument of sources) {
-        // The source is read when the call runs, so it advances to the version
+        // The source is read when the call runs, so it advances to the versions
         // it holds then and not to the snapshot taken while it was evaluated.
-        const value = argument.source ? scope.versions.latest(argument.source) : undefined;
+        // A conditionally mutated source holds multiple live versions, so every
+        // alternative must agree on a single proven graph.
+        const versions = argument.source ? scope.versions.versions(argument.source) : [];
+        const value = versions.length === 1 ? versions[0] : undefined;
         const label = argument.label;
         // A source with an unproved alternative copies a different member set
         // on the other branch, and members that come from more than one
@@ -4405,7 +4409,7 @@ function scanRuleStateSource(
           proven ? mutateSourceGraph(value, copied) : mutateSourceGraph(value, null),
           // Only one of several targets is written, so the others keep the
           // members they held.
-          targets.length > 1
+          !targetBatch.oneContainer
         );
       }
       if (!proven) return;

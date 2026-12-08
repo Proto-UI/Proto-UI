@@ -61,7 +61,8 @@ export function requestContextMenuOpen(
       }) ?? false
     );
   } catch (error) {
-    if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return false;
+    const code = (error as { code?: string })?.code;
+    if (code === 'CONTEXT_DISCONNECTED' || code === 'ANATOMY_CLAIM_INVALID') return false;
     throw error;
   }
 }

@@ -2,7 +2,7 @@ import type { PropsBaseType } from '@proto.ui/types';
 import type { DefHandle, RendererHandle } from './handles';
 import type { TemplateChildren } from './spec';
 import type { BorrowedStateHandle, ObservedStateHandle, OwnedStateHandle, State } from './state';
-import { getActiveAsHookContext } from './internal';
+import { asHookTrace, getActiveAsHookContext } from './internal';
 
 const MODULE_DECLARATION_TOKEN_BRAND = Symbol('@proto.ui/module-declaration-token');
 
@@ -314,6 +314,7 @@ export function definePrototype<P extends PropsBaseType, E = Record<string, unkn
 ): Prototype<P, E> {
   validateDefinition(proto, 'Prototype', 'definePrototype()');
   proto.modules = freezeModuleDeclarations(proto.modules, 'Prototype');
+  asHookTrace(proto);
   return proto;
 }
 
@@ -355,18 +356,13 @@ function createHookCaller<P extends PropsBaseType, E = Record<string, unknown>, 
   proto: AsHookPrototype<P, E, C, unknown> | HookPrototype<P, E, C, O>,
   kind: 'asHook' | 'hook'
 ) {
-  validateDefinition(proto, kind === 'hook' ? 'Hook' : 'AsHook', 'define');
-  const staticModules =
-    kind === 'asHook'
-      ? freezeModuleDeclarations((proto as AsHookPrototype<P, E, C, unknown>).modules, 'AsHook')
-      : Object.freeze([] as PrototypeModuleDeclaration[]);
-  if (kind === 'asHook') {
-    Object.defineProperty(proto, 'modules', {
-      value: staticModules,
-      enumerable: true,
-      configurable: false,
-      writable: false,
-    });
+  const isAsHook = kind === 'asHook';
+  validateDefinition(proto, isAsHook ? 'AsHook' : 'Hook', 'define');
+  const staticModules = isAsHook
+    ? freezeModuleDeclarations((proto as AsHookPrototype<P, E, C, unknown>).modules, 'AsHook')
+    : Object.freeze([] as PrototypeModuleDeclaration[]);
+  if (isAsHook) {
+    Object.defineProperty(proto, 'modules', { value: staticModules, enumerable: true });
   }
 
   const caller = ((options?: O) => {
@@ -374,11 +370,22 @@ function createHookCaller<P extends PropsBaseType, E = Record<string, unknown>, 
     const def = activeDef as DefHandle<P, E>;
 
     rt.ensureSetup(`asHook(${proto.name})`);
-    const mode = kind === 'hook' ? (proto as HookPrototype<P, E, C, O>).mode : 'once';
+    const hookProto = proto as HookPrototype<P, E, C, O>;
+    const hookMode = (isAsHook ? 'once' : hookProto.mode) ?? 'once';
     const reg = rt.register(proto.name, {
       privileged: false,
-      mode: mode ?? 'once',
+      mode: hookMode,
     });
+    const record = (result: AsHookResult<P, any>, handle: unknown = result) => {
+      rt.recordAsHookResult({
+        name: proto.name,
+        order: reg.order,
+        privileged: false,
+        mode: hookMode,
+        result,
+        handle,
+      });
+    };
     const api: AsHookConfigApi = {
       name: proto.name,
       order: reg.order,
@@ -398,17 +405,8 @@ function createHookCaller<P extends PropsBaseType, E = Record<string, unknown>, 
     if (reg.action === 'skip') {
       const result = reg.state.result ?? {};
       const handle =
-        kind === 'asHook' && Object.hasOwn(reg.state, 'callerResult')
-          ? reg.state.callerResult
-          : result;
-      rt.recordAsHookResult({
-        name: proto.name,
-        order: reg.order,
-        privileged: false,
-        mode: mode ?? 'once',
-        result,
-        handle,
-      });
+        isAsHook && Object.hasOwn(reg.state, 'callerResult') ? reg.state.callerResult : result;
+      record(result, handle);
       return handle;
     }
 
@@ -416,14 +414,14 @@ function createHookCaller<P extends PropsBaseType, E = Record<string, unknown>, 
       rt.beginCapture(proto.name, {
         order: reg.order,
         privileged: false,
-        mode: mode ?? 'once',
+        mode: hookMode,
       });
       let captureOpen = true;
       try {
         const render = normalizeAsHookRender(
-          kind === 'hook'
-            ? (proto as HookPrototype<P, E, C, O>).setup(def, options as O, api)
-            : (proto as AsHookPrototype<P, E, C>).setup(def)
+          isAsHook
+            ? (proto as AsHookPrototype<P, E, C>).setup(def)
+            : hookProto.setup(def, options as O, api)
         );
         const result = rt.endCapture(render);
         captureOpen = false;
@@ -435,27 +433,15 @@ function createHookCaller<P extends PropsBaseType, E = Record<string, unknown>, 
           }
         }
         reg.state.result = finalResult;
-        if (kind === 'asHook') {
+        if (isAsHook) {
           const projectHandle = (proto as AsHookPrototype<P, E, C, unknown>).projectHandle;
           reg.state.callerResult = projectHandle ? projectHandle(finalResult) : finalResult;
         }
-        rt.recordAsHookResult({
-          name: proto.name,
-          order: reg.order,
-          privileged: false,
-          mode: mode ?? 'once',
-          result: finalResult,
-          handle: kind === 'asHook' ? reg.state.callerResult : finalResult,
-        });
-        const hookProto = proto as HookPrototype<P, E, C, O>;
-        if (
-          kind === 'hook' &&
-          (hookProto.mode ?? 'once') === 'configurable' &&
-          typeof hookProto.configure === 'function'
-        ) {
+        record(finalResult, isAsHook ? reg.state.callerResult : finalResult);
+        if (!isAsHook && hookMode === 'configurable' && typeof hookProto.configure === 'function') {
           hookProto.configure(api, options as O, tools);
         }
-        return kind === 'asHook' ? reg.state.callerResult : (reg.state.result ?? {});
+        return isAsHook ? reg.state.callerResult : (reg.state.result ?? {});
       } catch (e) {
         if (captureOpen) {
           rt.abortCapture();
@@ -464,42 +450,17 @@ function createHookCaller<P extends PropsBaseType, E = Record<string, unknown>, 
       }
     }
 
-    const hookProto = proto as HookPrototype<P, E, C, O>;
-    if (kind === 'hook' && typeof hookProto.configure === 'function') {
+    if (!isAsHook && typeof hookProto.configure === 'function') {
       hookProto.configure(api, options as O, tools);
     }
     const result = reg.state.result ?? {};
-    rt.recordAsHookResult({
-      name: proto.name,
-      order: reg.order,
-      privileged: false,
-      mode: mode ?? 'once',
-      result,
-      handle: result,
-    });
+    record(result);
     return result;
   }) as AsHookCaller<P, E, C> | HookCaller<P, E, C, O>;
 
-  Object.defineProperty(caller, 'kind', {
-    value: kind,
-    enumerable: false,
-    configurable: false,
-    writable: false,
-  });
-  Object.defineProperty(caller, 'definition', {
-    value: proto,
-    enumerable: false,
-    configurable: false,
-    writable: false,
-  });
-  if (kind === 'asHook') {
-    Object.defineProperty(caller, 'modules', {
-      value: staticModules,
-      enumerable: false,
-      configurable: false,
-      writable: false,
-    });
-  }
+  Object.defineProperty(caller, 'kind', { value: kind });
+  Object.defineProperty(caller, 'definition', { value: proto });
+  if (isAsHook) Object.defineProperty(caller, 'modules', { value: staticModules });
 
   return caller;
 }
