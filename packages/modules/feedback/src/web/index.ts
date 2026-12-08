@@ -530,7 +530,7 @@ export class MaterialSurface {
             provider.release(root);
           } catch {}
         }
-        const rollback = new Map(before);
+        const rollback = new Map<string, [string, string]>(before);
         for (const [prop, [baselineValue, baselinePriority]] of this.#providerInline)
           rollback.set(prop, [baselineValue, baselinePriority]);
         for (const [prop, [beforeValue, beforePriority]] of rollback) {
