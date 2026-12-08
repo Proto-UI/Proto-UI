@@ -29,9 +29,13 @@ export default definePrototype<ContextMenuItemProps, ContextMenuItemExposes>({
 
     def.feedback.style.use(
       tw(
-        'relative flex w-full min-w-0 cursor-default select-none items-center gap-2 rounded-base border-2 border-transparent bg-secondary-background px-2 py-1.5 text-left font-sans text-sm font-medium text-foreground outline-none break-words'
+        'relative flex w-full min-w-0 cursor-default select-none items-center gap-2 rounded-base border-2 border-transparent bg-secondary-background pr-2 py-1.5 text-left font-sans text-sm font-medium text-foreground outline-none break-words'
       )
     );
+    def.rule({
+      when: (w) => w.prop('inset').eq(false),
+      intent: (i) => i.feedback.style.use(tw('pl-2')),
+    });
     def.rule({
       when: (w) => w.prop('inset').eq(true),
       intent: (i) => i.feedback.style.use(tw('pl-8')),
