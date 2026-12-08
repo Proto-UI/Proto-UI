@@ -60,7 +60,7 @@ export interface LoweredUnit {
 function childExprs(expr: Expr): readonly Expr[] {
   switch (expr.kind) {
     case 'bin': return [expr.left, expr.right];
-    case 'unary': case 'field': case 'tag': case 'hasValue': case 'widenText': return [expr.value];
+    case 'unary': case 'field': case 'tag': case 'hasValue': return [expr.value];
     case 'record': return expr.fields.map((field) => field.value);
     case 'tagged': return [expr.payload];
     case 'list': return expr.items;
@@ -81,7 +81,7 @@ function substExpr(expr: Expr, env: ReadonlyMap<string, Expr>): Expr {
   switch (expr.kind) {
     case 'ref': return env.get(expr.id) ?? expr;
     case 'bin': return { ...expr, left: sub(expr.left), right: sub(expr.right) };
-    case 'unary': case 'field': case 'tag': case 'hasValue': case 'widenText': return { ...expr, value: sub(expr.value) };
+    case 'unary': case 'field': case 'tag': case 'hasValue': return { ...expr, value: sub(expr.value) };
     case 'record': return { ...expr, fields: expr.fields.map((field) => ({ ...field, value: sub(field.value) })) };
     case 'tagged': return { ...expr, payload: sub(expr.payload) };
     case 'list': return { ...expr, items: expr.items.map(sub) };

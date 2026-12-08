@@ -734,8 +734,7 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
         e.kind === 'unary' ||
         e.kind === 'field' ||
         e.kind === 'tag' ||
-        e.kind === 'hasValue' ||
-        e.kind === 'widenText'
+        e.kind === 'hasValue'
       )
         return { ...e, value: bindExpr(e.value) };
       if (e.kind === 'record')
