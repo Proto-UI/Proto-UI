@@ -51,12 +51,14 @@ import {
   emitReadValue,
   emitStmt,
   emitStmts,
+  emitTraitAttachments,
   emitTsType,
   emitView,
   eventPropName,
   mergeStyleRulesExpr,
   orderedPresInputs,
   overlayKeepsExpr,
+  rootA11yEntries,
   spanLit,
   stmtHas,
   type FamilyEmit,
@@ -1417,53 +1419,32 @@ function emitComponent(
                 `() => { ${obs}(${fnName(id)}()); }`
               );
           }
-          if (presses.size || trigCap) {
-            const cb = `{ ${[...presses].map(([k, v]) => `${k}: [${v.join(', ')}]`).join(', ')} }`;
-            w.line(
-              trigCap
-                ? `$triggerRoute.attach($root, $signal, $owner.read().puiTriggerParent, ${!hasTriggerChild}, ${cb}${en ? `, ${en}` : ''});`
-                : `${sup('elements', 'bindPress')}($root, $signal, ${cb}${en ? `, ${en}` : ''});`
-            );
-          }
           const foc = cap('focus');
-          if (foc && typeof foc.meta?.publish === 'string') {
-            const fg = [
-              ...new Set([
-                ...guards,
-                ...(capInputFn(foc, 'disabled') ? [capInputFn(foc, 'disabled')!] : []),
-              ]),
-            ];
-            w.line(
-              `$focusTarget.attach($root, $signal, (f, v) => { ${obs}(${fnName(foc.meta.publish)}(f, v)); }, ${fg.length ? `() => !(${fg.map((g) => `${fnName(g)}()`).join(' || ')})` : 'undefined'}${trigCap ? ', $triggerRoute' : ''});`
-            );
-          }
-          if (prefCap && typeof prefCap.meta?.publish === 'string') {
-            w.line(
-              `$preferences.attach($root, $signal, ($v) => { ${obs}(${fnName(prefCap.meta.publish)}(${prefItems.map((_, i) => `$v[${i}]`).join(', ')})); }, $owner.read().preferenceSource);`
-            );
-          }
-          if (labelCap) {
-            const isLbl = labelCap.meta?.kind === 'label',
-              opts = `{ naming: ${Boolean(isLbl && labelCap.meta?.naming)}, activation: ${Boolean(isLbl && labelCap.meta?.activation)} }`;
-            if (!isLbl && labelCap.callback) {
-              const g = en ? `(cur() && (${en})())` : 'cur()';
-              const st = [
-                ...(foc
-                  ? [
-                      `if (${g}) $focusTarget.focusSelf({ reason: src === "pointer" ? "pointer" : "programmatic" });`,
-                    ]
-                  : []),
-                `if (${g}) ${obs}(${fnName(labelCap.callback)}());`,
-              ];
-              w.line(
-                `$labelParticipant.attach($root, $signal, ${opts}, (${foc ? 'cur, src' : 'cur'}) => { ${st.join(' ')} }${trigCap ? ', $triggerRoute' : ''});`
-              );
-            } else w.line(`$labelParticipant.attach($root, $signal, ${opts});`);
-          }
-          if (nativeCap)
-            w.line(
-              `$nativeControl.attach($root, $signal${nativeCap.callback ? `, ($f) => { ${obs}(${fnName(nativeCap.callback)}($f)); }` : ''}); $syncNative();`
-            );
+          const fg = [
+            ...new Set([
+              ...guards,
+              ...(capInputFn(foc, 'disabled') ? [capInputFn(foc, 'disabled')!] : []),
+            ]),
+          ];
+          emitTraitAttachments(w, {
+            presses,
+            trigCap,
+            trigParent: '$owner.read().puiTriggerParent',
+            hasTriggerChild,
+            bindPress: () => sup('elements', 'bindPress'),
+            enabledExpr: en,
+            focusCap: foc,
+            focusEnabled: fg.length
+              ? `() => !(${fg.map((g) => `${fnName(g)}()`).join(' || ')})`
+              : undefined,
+            prefCap,
+            prefItems,
+            prefSource: '$owner.read().preferenceSource',
+            labelCap,
+            nativeCap,
+            nativeSuffix: ' $syncNative();',
+            actionCall: (fn, args) => `${obs}(${fnName(fn)}(${args}))`,
+          });
           if (hasPres) {
             const rep = (k: CapabilityKind) => {
               const f = cap(k)?.callback;
@@ -1597,18 +1578,14 @@ function emitComponent(
         if (attrs.tabIndex) at.push(['tabindex', `String(${attrs.tabIndex})`]);
         if (isRoot && !hasTriggerChild) {
           const foc = cap('focus'),
-            acc = cap('accessible'),
             fDis = capInputFn(foc, 'disabled');
           if (!attrs.tabIndex && foc && (node.tag !== 'button' || fDis))
             at.push(['tabindex', fDis ? `(${fnName(fDis)}() ? "-1" : "0")` : '"0"']);
-          if (typeof acc?.meta?.role === 'string') at.push(['role', q(acc.meta.role)]);
-          const accName = capInputFn(acc, 'name');
-          if (accName) at.push(['aria-label', `${fnName(accName)}()`]);
-          for (const st of ['pressed', 'disabled']) {
-            const stFn = capInputFn(acc, st);
-            if (stFn) at.push([`aria-${st}`, `(${fnName(stFn)}() ? "true" : "false")`]);
-          }
-          if (acc?.callback) at.push(['data-pui-a11y-actions', '"activate"']);
+          for (const { name, value } of rootA11yEntries(
+            cap('accessible'),
+            (id) => `${fnName(id)}()`
+          ))
+            at.push([name, value]);
         }
         if (isRoot) {
           if (body.projections.length)
