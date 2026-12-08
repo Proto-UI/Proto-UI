@@ -420,6 +420,7 @@ export function createOwnedTextureVisualSink(
         resolvedForeground = null;
         return;
       }
+      resolvedForeground = null;
       const c = material.config;
       if (
         !c ||
