@@ -13,12 +13,6 @@ import {
 
 export type UnUse = () => void;
 
-type Chunk = {
-  id: number;
-  entries: readonly RootStyleEntry[];
-  removed: boolean;
-};
-
 type PatchEntry =
   | {
       kind: 'patch';
@@ -29,8 +23,7 @@ type PatchEntry =
     };
 
 export class FeedbackStyleRecorder {
-  private nextId = 1;
-  private chunks: Chunk[] = [];
+  private chunks = new Set<readonly RootStyleEntry[]>();
   private runtimePatch = new Map<string, PatchEntry>();
 
   /**
@@ -58,19 +51,11 @@ export class FeedbackStyleRecorder {
       }
     }
 
-    const chunk: Chunk = {
-      id: this.nextId++,
-      entries: flattened.map((t) => resolveRootStyleEntry(t, origin)),
-      removed: false,
+    const entries = flattened.map((t) => resolveRootStyleEntry(t, origin));
+    this.chunks.add(entries);
+    return () => {
+      this.chunks.delete(entries);
     };
-
-    this.chunks.push(chunk);
-
-    const unUse: UnUse = () => {
-      chunk.removed = true;
-    };
-
-    return unUse;
   }
 
   /**
@@ -91,19 +76,11 @@ export class FeedbackStyleRecorder {
       flattened.push(...readRootStyleEntries(h, 'rule'));
     }
 
-    const chunk: Chunk = {
-      id: this.nextId++,
-      entries: createRootStyleEffect(flattened).entries,
-      removed: false,
+    const entries = createRootStyleEffect(flattened).entries;
+    this.chunks.add(entries);
+    return () => {
+      this.chunks.delete(entries);
     };
-
-    this.chunks.push(chunk);
-
-    const unUse: UnUse = () => {
-      chunk.removed = true;
-    };
-
-    return unUse;
   }
 
   /**
@@ -165,9 +142,8 @@ export class FeedbackStyleRecorder {
 
   private exportBaseEntries(additionalHandles: StyleHandle[] = []): RootStyleEntry[] {
     const inputs: RootStyleEntry[] = [];
-    for (const c of this.chunks) {
-      if (c.removed) continue;
-      inputs.push(...c.entries);
+    for (const entries of this.chunks) {
+      inputs.push(...entries);
     }
     for (const h of additionalHandles) {
       if (!h || h.kind !== 'tw' || !Array.isArray(h.tokens)) {

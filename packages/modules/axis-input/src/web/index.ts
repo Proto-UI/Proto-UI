@@ -88,7 +88,16 @@ export function bindAxis(
       } catch {
         return;
       }
-      contact = { id: event.pointerId, bounds: b, x, y, firstX: x, firstY: y, reverse, last: facts };
+      contact = {
+        id: event.pointerId,
+        bounds: b,
+        x,
+        y,
+        firstX: x,
+        firstY: y,
+        reverse,
+        last: facts,
+      };
     } else {
       if (!contact) return;
       contact.x = x;
@@ -105,12 +114,24 @@ export function bindAxis(
   ] as const)
     root.addEventListener(ev, (e) => sample(e, phase), { signal });
   for (const ev of ['pointercancel', 'lostpointercapture'] as const)
-    root.addEventListener(ev, (e) => { if (contact?.id === e.pointerId) cancel(ev); }, { signal });
+    root.addEventListener(
+      ev,
+      (e) => {
+        if (contact?.id === e.pointerId) cancel(ev);
+      },
+      { signal }
+    );
   geometry.listen(signal, (frame) => {
     if (!contact) return;
     const { disabled, reverse = false } = config();
     if (disabled || contact.reverse !== reverse || !frame.measurable)
-      cancel(disabled ? 'disabled' : contact.reverse !== reverse ? 'configuration-changed' : 'invalid-geometry');
+      cancel(
+        disabled
+          ? 'disabled'
+          : contact.reverse !== reverse
+            ? 'configuration-changed'
+            : 'invalid-geometry'
+      );
   });
   root.ownerDocument.defaultView?.addEventListener('blur', () => cancel('blur'), { signal });
   signal.addEventListener('abort', () => cancel('owner-ended'), { once: true });

@@ -33,19 +33,30 @@ function fromSource(predicate, extra = '') {
 test('an input response can use a pure helper and receives only its own facts and committed state', () => {
   const result = fromSource(
     '(read, facts) => isSpace(facts) && read.get(enabled)',
-    "function isSpace(facts: KeyFacts) { return facts.key === ' '; }",
+    "function isSpace(facts: KeyFacts) { return facts.key === ' '; }"
   );
   assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
   for (const [predicate, extra] of [
     ['async () => { await true; return true; }'],
     ['(read: ActionContext) => { read.set(enabled, false); return true; }'],
-    ['() => helper()', 'declare function hostCommand(): boolean; function helper() { return hostCommand(); }'],
+    [
+      '() => helper()',
+      'declare function hostCommand(): boolean; function helper() { return hostCommand(); }',
+    ],
   ]) {
     const output = fromSource(predicate, extra);
     assert.equal(output.status, 'unavailable', predicate);
-    assert.ok(output.diagnostics.some((d) => d.category === 'source-invalid' && d.code === 'PUI_INPUT_RESPONSE_EFFECT'), JSON.stringify(output.diagnostics));
+    assert.ok(
+      output.diagnostics.some(
+        (d) => d.category === 'source-invalid' && d.code === 'PUI_INPUT_RESPONSE_EFFECT'
+      ),
+      JSON.stringify(output.diagnostics)
+    );
   }
-  assert.equal(fromSource('(_read, facts) => facts.pointerButtons === "none"').status, 'unavailable');
+  assert.equal(
+    fromSource('(_read, facts) => facts.pointerButtons === "none"').status,
+    'unavailable'
+  );
   assert.equal(fromSource('() => true').status, 'produced');
 });
 
@@ -57,7 +68,15 @@ test('Structured HIR v6 lowers input connection payloads and validates cleanly',
     return Object.fromEntries(ir.types[Number(type.slice(5))].fields.map((f) => [f.name, f.type]));
   };
   assert.deepEqual(fieldTypes('pointer.down'), { pointerType: 'text', pointerButtons: 'text' });
-  assert.deepEqual(fieldTypes('key.down'), { key: 'text', code: 'text', repeat: 'bool', altKey: 'bool', ctrlKey: 'bool', metaKey: 'bool', shiftKey: 'bool' });
+  assert.deepEqual(fieldTypes('key.down'), {
+    key: 'text',
+    code: 'text',
+    repeat: 'bool',
+    altKey: 'bool',
+    ctrlKey: 'bool',
+    metaKey: 'bool',
+    shiftKey: 'bool',
+  });
   const zeroArg = structuredClone(ir);
   const root = zeroArg.connections.find((c) => c.event === 'key.down' && !c.scope);
   zeroArg.connections = [{ event: 'pointer.down', fn: root.fn, source: root.source }];
@@ -76,7 +95,8 @@ test('the middle end keeps input response pure, enforces write-before-emit, and 
     assert.ok(body.behaviors.has(connection.fn), target);
     assert.equal(body.orderingDiagnostics.length, 0, target);
     assert.equal(body.needsSyncRecord, true, target);
-    if (target === 'vue3' || target === 'vue2') assert.deepEqual(body.publicationCells, [fields], target);
+    if (target === 'vue3' || target === 'vue2')
+      assert.deepEqual(body.publicationCells, [fields], target);
     else assert.deepEqual(body.publicationCells, [], target);
     for (const name of ['sample', 'sampleOnce']) {
       const { fn } = ir.actions.find((a) => a.name === name);
@@ -89,9 +109,34 @@ test('the middle end keeps input response pure, enforces write-before-emit, and 
 
 test('pointer samples normalize each host field independently and keys only sample keyboard fields', () => {
   for (const buttons of [-1, 1.5, NaN, Infinity, null, true, '0', undefined]) {
-    assert.deepEqual(pointerFacts({ pointerType: 'pen', buttons }), { pointerType: 'pen', pointerButtons: 'unknown' });
+    assert.deepEqual(pointerFacts({ pointerType: 'pen', buttons }), {
+      pointerType: 'pen',
+      pointerButtons: 'unknown',
+    });
   }
-  assert.deepEqual(pointerFacts({ button: 0, type: 'mousedown' }), { pointerType: 'unknown', pointerButtons: 'unknown' });
-  const keys = { key: ' ', code: 'Space', repeat: false, altKey: true, ctrlKey: false, metaKey: false, shiftKey: true };
-  assert.deepEqual(keyFacts({ ...keys, get pointerType() { throw Error('not a pointer'); }, get buttons() { throw Error('not a pointer'); } }), keys);
+  assert.deepEqual(pointerFacts({ button: 0, type: 'mousedown' }), {
+    pointerType: 'unknown',
+    pointerButtons: 'unknown',
+  });
+  const keys = {
+    key: ' ',
+    code: 'Space',
+    repeat: false,
+    altKey: true,
+    ctrlKey: false,
+    metaKey: false,
+    shiftKey: true,
+  };
+  assert.deepEqual(
+    keyFacts({
+      ...keys,
+      get pointerType() {
+        throw Error('not a pointer');
+      },
+      get buttons() {
+        throw Error('not a pointer');
+      },
+    }),
+    keys
+  );
 });
