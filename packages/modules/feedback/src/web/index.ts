@@ -525,6 +525,19 @@ export class MaterialSurface {
         }
         this.#providerInline = nextOwned;
       } catch {
+        if (this.#activeProvider !== provider) {
+          try {
+            provider.release(root);
+          } catch {}
+        }
+        const rollback = new Map(before);
+        for (const [prop, [baselineValue, baselinePriority]] of this.#providerInline)
+          rollback.set(prop, [baselineValue, baselinePriority]);
+        for (const [prop, [beforeValue, beforePriority]] of rollback) {
+          const [afterValue, afterPriority] = inlinePair(root, prop);
+          if (afterValue !== beforeValue || afterPriority !== beforePriority)
+            setInline(root, prop, beforeValue, beforePriority);
+        }
         this.#releaseLease(root);
         result = Object.freeze({
           ...result,
