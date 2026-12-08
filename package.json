@@ -111,7 +111,7 @@
     "test:draft-packages": "node --test scripts/release/test/draft-prototype-packages.test.mjs scripts/build/test/draft-prototype-consumer.test.mjs",
     "lint:material-composition": "node scripts/analysis/material-composition-lint.mjs",
     "test:material-composition-lint": "node --test scripts/analysis/test/material-composition-lint.test.mjs",
-    "test:compiler-analysis": "node --test packages/compiler/test/*.node-test.mjs",
+    "test:compiler-analysis": "node --test --test-concurrency=2 packages/compiler/test/*.node-test.mjs",
     "test:app": "node --test packages/app/test/*.node-test.mjs"
   },
   "lint-staged": {

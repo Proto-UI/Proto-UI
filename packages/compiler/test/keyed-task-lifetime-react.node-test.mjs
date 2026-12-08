@@ -11,8 +11,7 @@ import ts from 'typescript';
 import { emitReact } from '@proto.ui/compiler/targets/react';
 import { validateComponent } from '../src/targets/validate.ts';
 import { authoredKeyedTaskSource, authoredPairSource, authoredTaskPolicySource } from './fixtures/authoring-source.mjs';
-import { resumedFailure } from './fixtures/backend-programs.ts';
-import { directPair } from './fixtures/direct-pair.mjs';
+import { directPair, resumedFailure } from './fixtures/react-v6-programs.ts';
 import { openTabsServer } from './consumers/react/tabs-server.mjs';
 
 const require = createRequire(import.meta.url);
@@ -968,11 +967,7 @@ test('React conservatively rejects distinct constant keys across host parents', 
   for (const [child, value] of [[first, 'A'], [second, 'B']]) {
     const key = ir.behaviors.find(fn => fn.binding.id === child.key);
     key.dependencies = [];
-    key.entry = 'constant-key';
-    key.blocks = [{
-      id: key.entry, params: [], instructions: [],
-      end: { kind: 'return', value: { kind: 'text', value }, source: key.binding.source },
-    }];
+    key.body = [{ kind: 'return', value: { kind: 'lit', value: { kind: 'text', value } }, source: key.binding.source }];
   }
   ir.view.children = [hostWrapper([first], first.source), hostWrapper([second], second.source)];
   expectReactTopologyMissing(ir, ir, first, second);
