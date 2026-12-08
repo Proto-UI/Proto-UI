@@ -186,6 +186,19 @@ export function getClippedEdge(
   const ux = dx / length;
   const uy = dy / length;
   const endPadding = toRadius + 8;
+  const totalPadding = fromRadius + endPadding;
+
+  if (length <= totalPadding) {
+    const scale = (length * 0.9) / totalPadding;
+    const startPad = fromRadius * scale;
+    const endPad = endPadding * scale;
+    return {
+      x1: from.x + ux * startPad,
+      y1: from.y + uy * startPad,
+      x2: to.x - ux * endPad,
+      y2: to.y - uy * endPad,
+    };
+  }
 
   return {
     x1: from.x + ux * fromRadius,

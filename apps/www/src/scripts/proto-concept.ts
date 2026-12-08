@@ -2,7 +2,7 @@ import { getConcept, type ConceptLocale } from '../data/concepts';
 
 function detectLocale(): ConceptLocale {
   const path = typeof window !== 'undefined' ? window.location.pathname : '';
-  return path.startsWith('/en/') ? 'en' : 'zh-cn';
+  return path === '/en' || path.startsWith('/en/') ? 'en' : 'zh-cn';
 }
 
 function escapeHtml(input: string): string {

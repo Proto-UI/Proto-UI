@@ -360,13 +360,41 @@ export default definePrototype<ShadcnToolbarButtonProps, ShadcnToolbarButtonExpo
 
       // Focus ring per profile
       def.rule({
-        when: (w) => w.all(w.state(style).eq(profile), w.state(state.focusVisible).eq(true)),
+        when: (w) =>
+          w.all(
+            w.state(style).eq(profile),
+            w.state(state.focusVisible).eq(true),
+            w.not(w.prop('variant').eq('destructive'))
+          ),
         intent: (i) => i.feedback.style.use(tw(BUTTON_FOCUS[profile])),
+      });
+      def.rule({
+        when: (w) =>
+          w.all(
+            w.state(style).eq(profile),
+            w.state(state.focusVisible).eq(true),
+            w.prop('variant').eq('destructive')
+          ),
+        intent: (i) =>
+          i.feedback.style.use(
+            tw(
+              profile === 'lyra'
+                ? 'ring-1'
+                : profile === 'mira' || profile === 'sera'
+                  ? 'ring-2'
+                  : 'ring-3'
+            )
+          ),
       });
     }
 
     def.rule({
-      when: (w) => w.all(w.state(state.focusVisible).eq(true), w.prop('variant').eq('destructive')),
+      when: (w) =>
+        w.all(
+          w.state(state.focusVisible).eq(true),
+          w.prop('variant').eq('destructive'),
+          w.not(w.meta('colorScheme').eq('dark'))
+        ),
       intent: (i) => i.feedback.style.use(tw('border-destructive/40 ring-destructive/20')),
     });
     def.rule({
@@ -376,7 +404,7 @@ export default definePrototype<ShadcnToolbarButtonProps, ShadcnToolbarButtonExpo
           w.prop('variant').eq('destructive'),
           w.meta('colorScheme').eq('dark')
         ),
-      intent: (i) => i.feedback.style.use(tw('ring-destructive/40')),
+      intent: (i) => i.feedback.style.use(tw('border-destructive/40 ring-destructive/40')),
     });
     def.rule({
       when: (w) => w.state(state.focusVisible).eq(true),

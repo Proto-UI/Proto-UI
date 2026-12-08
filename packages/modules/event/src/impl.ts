@@ -379,8 +379,11 @@ export class EventModuleImpl extends ModuleBase {
 
   unbind() {
     this.ensureRuntime('rt.event.unbind');
-    this.kernel.unbindAll();
-    this.isBound = false;
+    try {
+      this.kernel.unbindAll();
+    } finally {
+      this.isBound = false;
+    }
   }
 
   getDiagnostics() {
@@ -426,12 +429,15 @@ export class EventModuleImpl extends ModuleBase {
     super.onProtoPhase(phase);
 
     if (phase === 'unmounted') {
-      this.kernel.cleanupAll();
-      this.lastDispatch = null;
-      this.isBound = false;
-      this.overriddenRootTarget = null;
-      this.overriddenSemanticRootTarget = null;
-      this.internalCallbacks.clear();
+      try {
+        this.kernel.cleanupAll();
+      } finally {
+        this.lastDispatch = null;
+        this.isBound = false;
+        this.overriddenRootTarget = null;
+        this.overriddenSemanticRootTarget = null;
+        this.internalCallbacks.clear();
+      }
     }
   }
 

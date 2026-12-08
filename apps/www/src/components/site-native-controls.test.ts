@@ -248,3 +248,19 @@ it('projects only ordinary right reading TOC through its finite compact recipe',
     document.querySelector<HTMLElement>('#mobile [data-site-link-content]')!.style.minHeight
   ).toBe('var(--site-navigation-row-height, 2rem)');
 });
+
+it('honors explicit duostrap and shadcn document families instead of only brutalist', async () => {
+  document.body.innerHTML = `<a data-site-primary-nav-link href="/docs/"><span>Docs</span></a>`;
+  const link = document.querySelector('a')!;
+  document.documentElement.dataset.siteLibraryFamily = 'duostrap';
+  releases.push(initSiteNativeControls());
+  await settle();
+  expect(link.querySelector('wc-site-duostrap-surface')).not.toBeNull();
+  expect(link.querySelector('wc-site-duostrap-text')).not.toBeNull();
+
+  document.documentElement.dataset.siteLibraryFamily = 'shadcn';
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await settle();
+  expect(link.querySelector('wc-site-shadcn-surface')).not.toBeNull();
+  expect(link.querySelector('wc-site-duostrap-surface')).toBeNull();
+});

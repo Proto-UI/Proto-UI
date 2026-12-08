@@ -139,7 +139,10 @@ export const WORKSPACE_COMPONENT_REGISTRY: Record<string, ComponentEntry> = Obje
 
 export function getComponentEntry(componentId: string | undefined): ComponentEntry | null {
   if (!componentId) return null;
-  return COMPONENT_REGISTRY[componentId] ?? WORKSPACE_COMPONENT_REGISTRY[componentId] ?? null;
+  if (Object.hasOwn(COMPONENT_REGISTRY, componentId)) return COMPONENT_REGISTRY[componentId];
+  if (Object.hasOwn(WORKSPACE_COMPONENT_REGISTRY, componentId))
+    return WORKSPACE_COMPONENT_REGISTRY[componentId];
+  return null;
 }
 
 export function listComponentChoices(): { title: string; value: string }[] {

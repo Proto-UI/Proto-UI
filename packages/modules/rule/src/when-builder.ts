@@ -1,30 +1,15 @@
 import type { RuleDep, WhenBuilder, WhenExpr, WhenLiteral, WhenSignal } from './types';
 import type { PropsBaseType } from '@proto.ui/types';
 
-function stateIdOf(s: any): string {
-  const id = s?.__stateId ?? s?.id ?? s;
-  if (typeof id === 'string' || typeof id === 'number') return String(id);
-  return `obj:${String(id)}`;
-}
-
 export function createWhenBuilder<Props extends PropsBaseType>(opts?: {
   onStateHandle?: (id: any, handle: any) => void;
 }) {
   const deps: RuleDep<Props>[] = [];
-  const depKeySet = new Set<string>();
 
   const pushDep = (d: RuleDep<Props>) => {
-    const key =
-      d.kind === 'prop'
-        ? `prop:${String(d.key)}`
-        : d.kind === 'state'
-          ? `state:${stateIdOf(d.id)}`
-          : d.kind === 'context'
-            ? `context:${String(d.key)}`
-            : `meta:${String(d.key)}`;
-
-    if (depKeySet.has(key)) return;
-    depKeySet.add(key);
+    const id = d.kind === 'state' ? d.id : d.key;
+    if (deps.some((x) => x.kind === d.kind && Object.is(x.kind === 'state' ? x.id : x.key, id)))
+      return;
     deps.push(d);
   };
 

@@ -9,7 +9,6 @@ import DocStageNotice from '@/components/DocStageNotice.astro';
 import CodeExample from '@/components/CodeExample.astro';
 import Steps from '@/components/Steps.astro';
 import Step from '@/components/Step.astro';
-import { Aside } from '@astrojs/starlight/components';
 
 export const buttonHostFiles = /** @type {const} */ ({
   react: [
@@ -66,7 +65,8 @@ export const pendingButtonHosts = /** @type {const} */ ([
   {
     'id': 'vue2',
     'label': 'Vue 2',
-    'message': 'The Vue 2 Adapter for Vue >=2.6.0 <2.7 is available in the 0.3.0-rc.1 trial.',
+    'message':
+      'WIP for this walkthrough. @proto.ui/adapter-vue2@0.3.0 is published for Vue >=2.6.0 <2.7 and supported via `npx @proto.ui/cli@0.3.0 add vue2 shadcn-button`.',
   },
   {
     'id': 'gpui',
@@ -90,13 +90,8 @@ export const pendingButtonHosts = /** @type {const} */ ([
 
 <DocStageNotice
   title="Get started with the stable release"
-  body="The commands use npm @latest, currently Proto UI 0.2.0."
+  body="The commands use npm @latest, currently Proto UI 0.3.0."
 />
-
-<Aside type="note" title="Try the release candidate">
-  Follow the [0.3.0-rc.1 trial](/en/start-here/try-release-candidate/) for the exact prerelease
-  commands and Vue 2 support.
-</Aside>
 
 This page takes you through adding a Shadcn Button to an existing application and rendering it for the first time. You can start here without reading the whitepaper.
 
@@ -121,7 +116,7 @@ You can invoke the CLI with `npx`; a global installation is not required:
   copyLabel="Copy CLI help command"
 />
 
-To reproduce this stable release, replace `@latest` with `@0.2.0` in every CLI command.
+To reproduce this stable release, replace `@latest` with `@0.3.0` in every CLI command.
 
 </Step>
 
@@ -259,7 +254,7 @@ To generate without installing missing packages, add `--no-install`. The CLI wil
 
 ## Release
 
-- [Proto UI 0.2.0 release](https://github.com/Proto-UI/Proto-UI/releases/tag/v0.2.0)
+- [Proto UI 0.3.0 release](https://github.com/Proto-UI/Proto-UI/releases/tag/v0.3.0)
 
 ## Next
 

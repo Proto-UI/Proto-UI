@@ -6,8 +6,17 @@ import {
   type MaterialSlot,
 } from '@proto.ui/core';
 
-type Rgba = readonly [number, number, number, 1];
+export type Rgba = readonly [number, number, number, 1];
 export type MaterialBackend = 'self-optical' | 'system-native' | 'browser-compositor';
+export type MaterialDecision = 'removed' | 'unavailable' | 'opaque-fallback' | 'eligible';
+export type MaterialMotion = 'static' | 'press';
+export type MaterialSourceFacts = Readonly<{
+  kind: MaterialSlot['source']['kind'];
+  slot?: string;
+  current: boolean;
+  sameScope: boolean;
+  excludesOwnOutput: boolean;
+}>;
 
 /** Trusted host facts, never candidate fields. Eligibility is NOT a paint receipt. */
 export type MaterialProviderFacts = Readonly<{
@@ -45,32 +54,26 @@ export type MaterialPolicyInput = Readonly<{
     contrast: 'no-preference' | 'more' | 'less' | 'custom' | 'unknown';
     forcedColors: 'none' | 'active' | 'unknown';
   }>;
-  source: Readonly<{
-    kind: MaterialSlot['source']['kind'];
-    slot?: string;
-    current: boolean;
-    sameScope: boolean;
-    excludesOwnOutput: boolean;
-  }> | null;
+  source: MaterialSourceFacts | null;
   provider: MaterialProviderFacts | null;
   /** Exact-target host lease fact. Absence never means a zero footprint. */
   paintReservation?: 'ready' | 'unavailable';
 }>;
 
 export type MaterialPolicyResult = Readonly<{
-  decision: 'removed' | 'unavailable' | 'opaque-fallback' | 'eligible';
+  decision: MaterialDecision;
   requestedIntent: MaterialIntent | null;
   requestedSource: MaterialSlot['source'] | null;
   selectedBackend: MaterialBackend | null;
   selectedProfile: string | null;
-  effectiveMotion: 'static' | 'press' | null;
+  effectiveMotion: MaterialMotion | null;
   fallback: Readonly<{ fill: Rgba; foreground: Rgba }> | null;
   preserveStyle: boolean;
   diagnostics: readonly string[];
   overrides: readonly ('reduced-motion' | 'unknown-motion')[];
 }>;
 
-function opaque(value: unknown): value is Rgba {
+export function isOpaqueRgba(value: unknown): value is Rgba {
   return (
     Array.isArray(value) &&
     value.length === 4 &&
@@ -165,8 +168,8 @@ export function resolveMaterialPolicy(input: MaterialPolicyInput): MaterialPolic
   const style = input.finalStyle;
   if (
     style.provenance !== 'post-patch-complete' ||
-    !opaque(style.fill) ||
-    !opaque(style.foreground) ||
+    !isOpaqueRgba(style.fill) ||
+    !isOpaqueRgba(style.foreground) ||
     !Array.isArray(style.competingPaint) ||
     style.competingPaint.length !== 0
   ) {

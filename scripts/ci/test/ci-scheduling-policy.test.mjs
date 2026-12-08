@@ -1,12 +1,5 @@
 import assert from 'node:assert/strict';
-import {
-  mkdtempSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs';
+import { mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -205,7 +198,7 @@ test('lightweight pr-typecheck is admitted only on pull_request and rejected oth
   const validDir = fixtureWorkflowDir({
     'ci.yml': ciSkeleton.replace(
       '  type-check:',
-      "  pr-typecheck: { if: \"github.event_name == 'pull_request'\", runs-on: ubuntu-latest, steps: [] }\n  type-check:"
+      '  pr-typecheck: { if: "github.event_name == \'pull_request\'", runs-on: ubuntu-latest, steps: [] }\n  type-check:'
     ),
   });
   assert.deepEqual(
@@ -308,4 +301,54 @@ jobs:
   assert.deepEqual(failures(), []);
   rmSync(path.join(sourceRoot, suite));
   assert.deepEqual(failures(), expected);
+});
+
+test('catches forbidden triggers and unallowed pull_request in YAML array and scalar on: forms', (t) => {
+  const dir = fixtureWorkflowDir({
+    'ci.yml': ciSkeleton,
+    'array-triggers.yml': `
+on: [push, pull_request, pull_request_target]
+permissions:
+  contents: read
+jobs: {}
+`,
+    'scalar-trigger.yml': `
+on: push
+permissions:
+  contents: read
+jobs: {}
+`,
+  });
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const violations = collectViolations(dir);
+  assert.ok(
+    violations.some(
+      (v) =>
+        v.file === `${WORKFLOW_DIR}/array-triggers.yml` &&
+        v.rule === 'forbidden-trigger' &&
+        v.detail.includes("'push'")
+    )
+  );
+  assert.ok(
+    violations.some(
+      (v) =>
+        v.file === `${WORKFLOW_DIR}/array-triggers.yml` &&
+        v.rule === 'forbidden-trigger' &&
+        v.detail.includes("'pull_request_target'")
+    )
+  );
+  assert.ok(
+    violations.some(
+      (v) =>
+        v.file === `${WORKFLOW_DIR}/array-triggers.yml` && v.rule === 'pull-request-not-allowed'
+    )
+  );
+  assert.ok(
+    violations.some(
+      (v) =>
+        v.file === `${WORKFLOW_DIR}/scalar-trigger.yml` &&
+        v.rule === 'forbidden-trigger' &&
+        v.detail.includes("'push'")
+    )
+  );
 });

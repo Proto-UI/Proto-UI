@@ -21,6 +21,7 @@ import type {
 import { createReaderContactSession } from './reader-contact-session';
 import { createScrollPolicyLease } from './scroll-policy-lease';
 import { isComposedWithin, isHtmlElement, revealWebScrollTarget } from './target-reveal';
+import { clampRatio, readStyleProp, writeStyleProp, type StyleEntry } from './index';
 
 export type WebScrollSurfaceHostOptions = Readonly<{
   moveGestureHost: MoveGestureHost;
@@ -36,7 +37,6 @@ export type WebScrollSurfaceHostOptions = Readonly<{
   isCurrentBinding?: () => boolean;
 }>;
 
-type StyleEntry = readonly [value: string, priority: string];
 type ScrollGeometry = Readonly<{ offset: number; viewport: number; extent: number }>;
 const movedWithinLayout = (previous: ScrollGeometry, next: ScrollGeometry): boolean =>
   next.offset !== previous.offset &&
@@ -65,19 +65,6 @@ const EXCLUSIVE_TARGET_MUTATION_OPTIONS: MutationObserverInit = Object.freeze({
   attributeFilter: ['style', 'data-pui-scroll-projection'],
 });
 const HIDDEN_DISPLAY: StyleEntry = ['none', 'important'];
-const readStyleProp = (target: HTMLElement, name: string): StyleEntry => [
-  target.style.getPropertyValue(name),
-  target.style.getPropertyPriority(name),
-];
-const writeStyleProp = (target: HTMLElement, name: string, [value, priority]: StyleEntry) => {
-  if (
-    target.style.getPropertyValue(name) === value &&
-    target.style.getPropertyPriority(name) === priority
-  )
-    return;
-  if (value) target.style.setProperty(name, value, priority);
-  else target.style.removeProperty(name);
-};
 const readDisplay = (target: HTMLElement): StyleEntry => readStyleProp(target, 'display');
 const writeDisplay = (target: HTMLElement, next: StyleEntry) =>
   writeStyleProp(target, 'display', next);
@@ -89,8 +76,6 @@ type ThumbStyleSnapshot = readonly [
   offsetVar: string,
 ];
 
-const clampRatio = (value: number) =>
-  Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 0;
 // Existing discrete wheel/key classification, separate from contact lifetime.
 const DISCRETE_READER_INTENT_WINDOW_MS = 250;
 const horizontalSign = (target: Element): 1 | -1 =>

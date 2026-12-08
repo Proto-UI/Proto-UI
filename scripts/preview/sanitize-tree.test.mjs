@@ -160,6 +160,20 @@ test('enforces file-count boundaries without an off-by-one gap', async () => {
   }
 });
 
+test('rejects double-dot-prefixed output directory nested inside source tree', async () => {
+  const { root, source } = await fixture();
+  try {
+    await writeFile(path.join(source, 'index.html'), 'safe');
+    const nested = path.join(source, '..nested-output');
+    await assert.rejects(
+      sanitizePreviewTree({ source, output: nested }),
+      /separate directory trees/
+    );
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
 test('enforces per-file and expanded-size boundaries exactly', async () => {
   const { root, source, output } = await fixture();
   try {
