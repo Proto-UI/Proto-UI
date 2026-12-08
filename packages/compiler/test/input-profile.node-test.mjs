@@ -124,12 +124,12 @@ function lint(cwd, roots, project) {
   const result = invoke(
     cwd,
     ['lint', ...roots, '--target', 'react', '--json', ...projectArgs(project)],
-    2
+    0
   );
   assert.equal(result.stderr, '');
   const report = JSON.parse(result.stdout);
-  assert.equal(report.analysisComplete, false);
-  assert.equal(report.sourceValid, null);
+  assert.equal(report.analysisComplete, true);
+  assert.equal(report.sourceValid, true);
   assert.equal(report.selectedTarget, 'react');
   return report;
 }

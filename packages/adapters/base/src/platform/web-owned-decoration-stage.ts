@@ -1,4 +1,5 @@
 import type { OwnedDecorationTarget } from '@proto.ui/core';
+import { isHtmlElement } from './dom';
 import type { OwnedDecorationBinding } from '@proto.ui/module-feedback';
 
 /** Optional transport epoch supplied by the adopting host; no portal authority is invented. */
@@ -45,15 +46,14 @@ export function createWebOwnedDecorationStage(
   };
   const checkLeaf = (value: Element): HTMLElement => {
     if (
-      value.nodeType !== 1 ||
+      !isHtmlElement(value) ||
       value.localName !== 'span' ||
-      value.namespaceURI !== 'http://www.w3.org/1999/xhtml' ||
       value.childNodes.length ||
       value.hasAttribute('tabindex') ||
       value.hasAttribute('contenteditable')
     )
       throw new Error('[owned-decoration] invalid physical leaf');
-    return value as HTMLElement;
+    return value;
   };
   for (const target of identities) {
     const entry = {

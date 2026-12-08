@@ -1,4 +1,12 @@
 import { cap } from '@proto.ui/core';
+import type { PreferenceKey } from './web/index';
+export {
+  PREFERENCE_VALUES,
+  isPreferenceKey,
+  normalizePreferenceValue,
+  type PreferenceKey,
+  type PreferenceValue,
+} from './web/index';
 
 export type RuleMetaGetter = (key: string) => unknown;
 
@@ -14,23 +22,6 @@ export const RULE_META_COLOR_SCHEME_SOURCE_CAP = cap<ColorSchemeInvalidationSour
   '@proto.ui/rule-meta/color-scheme-source'
 );
 
-/** Separate draft vocabulary; legacy Meta keys (including reducedMotion) stay sampled. */
-export const PREFERENCE_VALUES = {
-  'preference.reducedMotion': ['no-preference', 'reduce'],
-  'preference.reducedTransparency': ['no-preference', 'reduce'],
-  'preference.contrast': ['no-preference', 'less', 'more', 'custom'],
-  'preference.forcedColors': ['none', 'active'],
-} as const;
-export type PreferenceKey = keyof typeof PREFERENCE_VALUES;
-export type PreferenceValue = (typeof PREFERENCE_VALUES)[PreferenceKey][number] | 'unknown';
-export function isPreferenceKey(key: string): key is PreferenceKey {
-  return Object.prototype.hasOwnProperty.call(PREFERENCE_VALUES, key);
-}
-export function normalizePreferenceValue(key: PreferenceKey, value: unknown): PreferenceValue {
-  return (PREFERENCE_VALUES[key] as readonly unknown[]).includes(value)
-    ? (value as PreferenceValue)
-    : 'unknown';
-}
 export type PreferenceInvalidationSource = {
   readonly getter: RuleMetaGetter;
   /** Fixed authored keys only; no synchronous notification or delivered preference cache. */

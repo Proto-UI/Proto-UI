@@ -4,12 +4,17 @@ export function parseDate(value: string): Date | null {
   const date = new Date(`${value}T00:00:00.000Z`);
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value ? date : null;
 }
+function inSupportedYearRange(date: Date): boolean {
+  if (!Number.isFinite(date.getTime())) return false;
+  const year = date.getUTCFullYear();
+  return year >= 0 && year <= 9999;
+}
 export const dateKey = (date: Date): string => date.toISOString().slice(0, 10);
 export function addDays(value: string, count: number): string {
   const date = parseDate(value);
   if (!date || !Number.isSafeInteger(count)) return value;
   date.setUTCDate(date.getUTCDate() + count);
-  return Number.isFinite(date.getTime()) ? dateKey(date) : value;
+  return inSupportedYearRange(date) ? dateKey(date) : value;
 }
 export function addMonths(value: string, count: number): string {
   const date = parseDate(value);
@@ -20,7 +25,7 @@ export function addMonths(value: string, count: number): string {
   const end = new Date(date.getTime());
   end.setUTCMonth(end.getUTCMonth() + 1, 0);
   date.setUTCDate(Math.min(day, end.getUTCDate()));
-  return Number.isFinite(date.getTime()) ? dateKey(date) : value;
+  return inSupportedYearRange(date) ? dateKey(date) : value;
 }
 export function monthDays(month: string, weekStartsOn = 0, fixedWeeks = false): string[] {
   const first = parseDate(`${month}-01`);
@@ -30,7 +35,11 @@ export function monthDays(month: string, weekStartsOn = 0, fixedWeeks = false): 
   const end = new Date(first.getTime());
   end.setUTCMonth(end.getUTCMonth() + 1, 0);
   const length = fixedWeeks ? 42 : Math.ceil((offset + end.getUTCDate()) / 7) * 7;
-  return Array.from({ length }, (_, index) => addDays(dateKey(first), index - offset));
+  return Array.from({ length }, (_, index) => {
+    const slot = new Date(first.getTime());
+    slot.setUTCDate(slot.getUTCDate() + (index - offset));
+    return inSupportedYearRange(slot) ? dateKey(slot) : '';
+  });
 }
 export function dateAvailable(
   date: string,

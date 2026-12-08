@@ -29,7 +29,7 @@ export default definePrototype<AutocompleteInputProps, AutocompleteInputExposes>
       intent: (i) => i.feedback.style.use(tw('h-10 px-3.5 text-sm')),
     });
     def.rule({
-      when: (w) => w.prop('invalid').eq(true),
+      when: (w) => w.all(w.prop('invalid').eq(true), w.state(focusVisible).eq(false)),
       intent: (i) => i.feedback.style.use(tw('border-destructive ring-destructive/20')),
     });
     def.rule({

@@ -131,9 +131,8 @@ describe('RuntimeBox canvas composition', () => {
             ? (
                 await import('../../../../../packages/prototypes/liquid-glass/src/button/button.proto')
               ).default
-            : (
-                await import('../../../../../packages/prototypes/duostrap/src/button/button.proto')
-              ).default;
+            : (await import('../../../../../packages/prototypes/duostrap/src/button/button.proto'))
+                .default;
         registerPrototype(`${family}-button`, prototype);
         let context!: DemoSetupContext;
         const onClick = vi.fn();
@@ -461,6 +460,32 @@ describe('passive public shell lease interruption', () => {
           'shadcn'
         )
       ).toThrow('reserved surface ref');
+  });
+
+  it('invokes child.setup cleanup if createPassiveShellComposition throws synchronously', async () => {
+    const cleanup = vi.fn();
+    const shell = createRuntimePreviewSurface(
+      {
+        type: 'demo',
+        root: { kind: 'box', ref: 'inner', children: ['Hello'] },
+        setup: ({ refs }) => {
+          // Detach the borrowed content carrier so createPassiveShellComposition throws on parentNode.style.
+          refs.inner?.parentElement?.remove();
+          return cleanup;
+        },
+      },
+      'shadcn',
+      {},
+      'wc'
+    );
+    const host = document.createElement('div');
+    document.body.append(host);
+    try {
+      await expect(renderDemo({ runtime: 'wc', host, demo: shell.demo })).rejects.toThrow();
+      expect(cleanup).toHaveBeenCalledTimes(1);
+    } finally {
+      host.remove();
+    }
   });
 });
 

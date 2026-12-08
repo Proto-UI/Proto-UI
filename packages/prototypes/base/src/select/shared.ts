@@ -86,7 +86,8 @@ export function requestSelectOpen(run: RunHandle<any>, request: SelectOpenReques
       | null;
     return requestOpen?.(request) ?? false;
   } catch (error) {
-    if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return false;
+    const code = (error as { code?: string })?.code;
+    if (code === 'CONTEXT_DISCONNECTED' || code === 'ANATOMY_CLAIM_INVALID') return false;
     throw error;
   }
 }
@@ -99,15 +100,22 @@ export function requestSelectValue(run: RunHandle<any>, request: SelectValueRequ
       | null;
     return requestValue?.(request) ?? false;
   } catch (error) {
-    if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return false;
+    const code = (error as { code?: string })?.code;
+    if (code === 'CONTEXT_DISCONNECTED' || code === 'ANATOMY_CLAIM_INVALID') return false;
     throw error;
   }
 }
 
 export function notifySelectItemSnapshotChanged(run: RunHandle<any>): void {
-  const root = run.anatomy.partsOf(SELECT_FAMILY, 'root')[0] ?? null;
-  const refresh = root?.getExpose('__refreshSelectedText') as (() => void) | null;
-  refresh?.();
+  try {
+    const root = run.anatomy.partsOf(SELECT_FAMILY, 'root')[0] ?? null;
+    const refresh = root?.getExpose('__refreshSelectedText') as (() => void) | null;
+    refresh?.();
+  } catch (error) {
+    const code = (error as { code?: string })?.code;
+    if (code === 'CONTEXT_DISCONNECTED' || code === 'ANATOMY_CLAIM_INVALID') return;
+    throw error;
+  }
 }
 
 export const SELECT_FAMILY = createAnatomyFamily('base-select', {

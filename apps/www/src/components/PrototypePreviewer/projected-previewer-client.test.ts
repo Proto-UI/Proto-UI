@@ -44,6 +44,7 @@ function createCandidate(label: string) {
     activate: vi.fn(),
     dispose: vi.fn(),
     setLocked: vi.fn(),
+    sealExternalPortals: vi.fn(),
     setThemeSurfaceStyle: vi.fn(),
   };
 }
@@ -723,5 +724,47 @@ describe('PrototypePreviewer fixed-family projection', () => {
     expect(root.dataset.projectionComponent).toBe('card');
 
     await previewerApi(root).destroy();
+  });
+
+  it('unseals outgoing portals when a deferred adapter switch is cancelled back to the active runtime', async () => {
+    const { reserveDocsHeaderPreparation } = await import('../docs-header-preparation');
+    const releaseHeader = reserveDocsHeaderPreparation(document);
+
+    const root = createRoot();
+    try {
+      initProjectedPreviewer({
+        root,
+        initialRuntime: 'wc',
+        runtimeList: ['wc', 'react'],
+        projectionFamilyId: 'shadcn',
+        componentId: 'button',
+        toolbar: true,
+      });
+
+      await vi.waitFor(() => expect(root.dataset.projectionState).toBe('ready'));
+      const active = await projection.materialize.mock.results[0]!.value;
+      active.setLocked.mockClear();
+      active.sealExternalPortals.mockClear();
+
+      // Switch away to react while docs header preparation barrier defers execution.
+      document.dispatchEvent(
+        new CustomEvent('proto-adapter:change', { detail: { adapter: 'react' } })
+      );
+      expect(active.sealExternalPortals).toHaveBeenCalledTimes(1);
+
+      // Immediately revert back to wc before the barrier releases.
+      document.dispatchEvent(
+        new CustomEvent('proto-adapter:change', { detail: { adapter: 'wc' } })
+      );
+      expect(active.setLocked).toHaveBeenCalledWith(false);
+
+      releaseHeader();
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(projection.materialize).toHaveBeenCalledTimes(1);
+    } finally {
+      releaseHeader();
+      await previewerApi(root).destroy();
+    }
   });
 });

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   createA11ySemanticObjectRef,
   type A11ySemanticObjectRef,
@@ -225,4 +225,65 @@ it('preserves an earlier relation key added during the last relation write', () 
   for (const target of [f.peer, f.first, f.last]) target.project.dispose?.();
   expect(immediateLabel).toBe('host-label peer-label first-label');
   expect(immediateControls).toBe('last-label');
+});
+
+it('does not resurrect a projector disposed synchronously during scalar attribute writes', () => {
+  const f = setup();
+  const initial = { ...semantic(f.ownerRef, f.first.ref), states: { busy: false } };
+  f.sourceOwner(initial);
+  expect(f.source.getAttribute('aria-busy')).toBe('false');
+
+  const origSetAttr = f.source.setAttribute.bind(f.source);
+  const spy = vi.spyOn(f.source, 'setAttribute').mockImplementation((name, value) => {
+    origSetAttr(name, value);
+    if (name === 'aria-busy' && value === 'true') {
+      f.sourceOwner.dispose?.();
+    }
+  });
+  try {
+    f.sourceOwner({ ...initial, states: { busy: true }, relations: { controls: 'panel-after' } });
+  } finally {
+    spy.mockRestore();
+  }
+
+  expect(f.sourceOwner.isBound?.()).toBe(false);
+  expect(f.source.getAttribute('aria-busy')).toBeNull();
+  expect(f.source.getAttribute('aria-controls')).toBeNull();
+  f.peerOwner.dispose?.();
+  for (const target of [f.peer, f.first, f.last]) target.project.dispose?.();
+});
+
+it('does not overwrite a newer snapshot applied reentrantly during scalar writes', () => {
+  const f = setup();
+  const initial = { ...semantic(f.ownerRef, f.first.ref), states: { busy: false } };
+  f.sourceOwner(initial);
+
+  let reentered = false;
+  const origSetAttr = f.source.setAttribute.bind(f.source);
+  const spy = vi.spyOn(f.source, 'setAttribute').mockImplementation((name, value) => {
+    origSetAttr(name, value);
+    if (!reentered && name === 'aria-busy' && value === 'true') {
+      reentered = true;
+      f.sourceOwner({
+        ...initial,
+        states: { busy: false },
+        relations: { controls: 'newer-panel' },
+      });
+    }
+  });
+  try {
+    f.sourceOwner({
+      ...initial,
+      states: { busy: true },
+      relations: { controls: 'stale-panel' },
+    });
+  } finally {
+    spy.mockRestore();
+  }
+
+  expect(f.source.getAttribute('aria-busy')).toBe('false');
+  expect(f.source.getAttribute('aria-controls')).toBe('newer-panel');
+  f.sourceOwner.dispose?.();
+  f.peerOwner.dispose?.();
+  for (const target of [f.peer, f.first, f.last]) target.project.dispose?.();
 });

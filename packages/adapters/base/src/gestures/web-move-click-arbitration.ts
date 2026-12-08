@@ -14,13 +14,12 @@ type Contact = {
   legacyTimer: ReturnType<typeof setTimeout> | null;
 };
 const contacts = new WeakMap<HTMLElement, Map<number, Contact>>();
-const consumed = new WeakMap<Event, HTMLElement>();
+const consumed = new WeakMap<Event, WeakSet<HTMLElement>>();
 
 function retire(target: HTMLElement, pointerId: number) {
   const records = contacts.get(target);
   const current = records?.get(pointerId);
-  if (current?.legacyTimer !== null && current?.legacyTimer !== undefined)
-    clearTimeout(current.legacyTimer);
+  if (current?.legacyTimer != null) clearTimeout(current.legacyTimer);
   records?.delete(pointerId);
   if (records?.size === 0) contacts.delete(target);
 }
@@ -80,32 +79,37 @@ export function observeDirectionalPointerUp(target: HTMLElement, event: PointerE
 
 export function suppressDirectionalClick(target: HTMLElement, event: MouseEvent): boolean {
   if (event.detail === 0) return false;
-  if (consumed.get(event) === target) return true;
+  if (consumed.get(event)?.has(target)) return true;
   const records = contacts.get(target);
   if (!records) return false;
   const pointer = event as PointerEvent;
   const hasPointerIdentity = typeof pointer.pointerId === 'number' && pointer.pointerId >= 0;
-  const candidates = hasPointerIdentity
-    ? [records.get(pointer.pointerId)].filter((c): c is Contact => !!c)
-    : [...records.values()].filter((c) => c.released && c.legacyRelease);
-  // A legacy MouseEvent cannot distinguish simultaneous released contacts.
-  if (candidates.length !== 1) return false;
-  const current = candidates[0];
-  if (!current.released) return false;
+  let current: Contact | undefined;
+  if (hasPointerIdentity) {
+    current = records.get(pointer.pointerId);
+  } else {
+    // A legacy MouseEvent cannot distinguish simultaneous released contacts.
+    for (const candidate of records.values()) {
+      if (!candidate.released || !candidate.legacyRelease) continue;
+      if (current) return false;
+      current = candidate;
+    }
+  }
+  if (!current?.released) return false;
   const release = current.legacyRelease;
   const sample = hasPointerIdentity ? readPointerSampleField(pointer, 'pointerType') : undefined;
   // A failed read is not the legitimate missing kind of a legacy click.
   if (sample && !sample.readable) return false;
-  const rawKind = sample?.value;
   const matches = hasPointerIdentity
-    ? pointer.pointerId === current.pointerId &&
-      (!rawKind || pointerType(rawKind) === current.pointerType)
+    ? !sample?.value || pointerType(sample.value) === current.pointerType
     : !!release &&
       event.button === release.button &&
       event.clientX === release.clientX &&
       event.clientY === release.clientY;
   if (!matches) return false;
-  consumed.set(event, target);
+  let seen = consumed.get(event);
+  if (!seen) consumed.set(event, (seen = new WeakSet()));
+  seen.add(target);
   retire(target, current.pointerId);
   return true;
 }

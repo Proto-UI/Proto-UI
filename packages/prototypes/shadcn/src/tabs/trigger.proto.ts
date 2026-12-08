@@ -76,21 +76,6 @@ const tabsTrigger = definePrototype<ShadcnTabsTriggerProps, ShadcnTabsTriggerExp
       intent: (i) => i.feedback.style.use(tw('text-foreground')),
     });
     def.rule({
-      when: (w) => w.all(w.prop('appearance').eq('default'), w.state(focusVisible).eq(true)),
-      intent: (i) => i.feedback.style.use(tw('ring-3 ring-ring/50 outline-1 outline-ring')),
-    });
-    // luma/rhea declare `border-transparent!`: their focus border contribution
-    // is withheld instead of copying a CSS-important token.
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.prop('appearance').eq('default'),
-          w.state(focusVisible).eq(true),
-          w.not(w.any(w.state(style).eq('luma'), w.state(style).eq('rhea')))
-        ),
-      intent: (i) => i.feedback.style.use(tw('border-ring')),
-    });
-    def.rule({
       when: (w) => w.all(w.prop('appearance').eq('default'), w.state(selected).eq(true)),
       intent: (i) => i.feedback.style.use(tw('bg-background text-foreground')),
     });
@@ -151,6 +136,21 @@ const tabsTrigger = definePrototype<ShadcnTabsTriggerProps, ShadcnTabsTriggerExp
           w.meta('colorScheme').eq('dark')
         ),
       intent: (i) => i.feedback.style.use(tw('border-transparent')),
+    });
+    def.rule({
+      when: (w) => w.all(w.prop('appearance').eq('default'), w.state(focusVisible).eq(true)),
+      intent: (i) => i.feedback.style.use(tw('ring-3 ring-ring/50 outline-1 outline-ring')),
+    });
+    // luma/rhea declare `border-transparent!`: their focus border contribution
+    // is withheld instead of copying a CSS-important token.
+    def.rule({
+      when: (w) =>
+        w.all(
+          w.prop('appearance').eq('default'),
+          w.state(focusVisible).eq(true),
+          w.not(w.any(w.state(style).eq('luma'), w.state(style).eq('rhea')))
+        ),
+      intent: (i) => i.feedback.style.use(tw('border-ring')),
     });
     def.rule({
       when: (w) => w.all(w.prop('appearance').eq('default'), w.state(disabled).eq(true)),

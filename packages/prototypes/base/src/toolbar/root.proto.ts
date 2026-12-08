@@ -67,6 +67,9 @@ function setup(def: DefHandle<ToolbarRootProps, ToolbarRootExposes>) {
   def.lifecycle.onUnmounted(() => {
     currentRun = null;
   });
+  def.lifecycle.onBeforeDispose(() => {
+    currentRun = null;
+  });
   def.props.watchAll(sync);
   def.anatomy.subscribeParts(TOOLBAR_FAMILY, 'button', publish);
 }
