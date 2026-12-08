@@ -1017,57 +1017,171 @@ export function overlayKeepsExpr(
   return oe && pe ? `(${oe} || ${pe})` : oe || pe || fallback;
 }
 
-export function overlayExtraProps(
-  findCap: (kind: CapabilityKind) => CapabilityUse | undefined,
-  keeps: string,
-  capObj: (cap: CapabilityUse) => string
-): string[] {
-  return [
-    `shown: ${keeps}`,
-    ...(
-      [
-        ['positioning', 'position'],
-        ['focusScope', 'scope'],
-        ['boundary', 'boundary'],
-      ] as const
-    ).flatMap(([k, field]) => {
-      const found = findCap(k);
-      return found ? [`${field}: ${capObj(found)}`] : [];
-    }),
-  ];
+export function capObjLiteral(
+  c: CapabilityUse,
+  call: (fnId: string) => string,
+  ex: readonly string[] = []
+): string {
+  return `{ ${[...c.inputs.map((i) => `${propKey(i.name)}: ${call(i.fn)}`), ...Object.entries(c.policies ?? {}).map(([k, v]) => `${propKey(k)}: ${quoteStr(v)}`), ...ex].join(', ')} }`;
 }
 
-export function overlayRegionsExpr(
-  ovCap: CapabilityUse,
-  families: ReadonlyMap<string, FamilyEmit>,
-  domainOf: (slot: string) => string
-): string {
-  const reg = ovCap.meta?.regions as
-    | { family?: string; trigger?: string; anchor?: string }
-    | undefined;
-  const regs =
-    reg?.family && families.has(reg.family)
-      ? (['trigger', 'anchor'] as const).flatMap((k) =>
-          reg[k]
-            ? [
-                `${k}: () => ${domainOf(families.get(reg.family!)!.slot)}?.surfacesOf(${quoteStr(reg[k]!)}) ?? []`,
-              ]
-            : []
-        )
-      : [];
-  return `{ ${regs.join(', ')} }`;
+export interface PresentationAttachOps {
+  geo?: string;
+  root?: string;
+  signal?: string;
+  overlayVar?: string;
+  overlayOwner: string;
+  windowVar?: string;
+  presenceVar?: string;
+  defaultPresenceMode?: string;
+  materialVar?: string;
+  refresh?: string;
+  prefSource?: string;
+  matProvider?: string;
+  presKeeps: string;
+  families: ReadonlyMap<string, FamilyEmit>;
+  familyDomain: (slot: string) => string;
+  call: (fnId: string) => string;
+  ro: (c: CapabilityUse, ex?: string[]) => string;
+  rep: (kind: CapabilityKind) => string;
+  supImport: (mod: string, exp: string, typeOnly?: boolean) => string;
+  wrapMatCands: (candType: string, candsStmt: string) => string;
+  beforeOverlay?: () => void;
 }
 
-export function materialCandidatesExpr(
-  rules: readonly CapabilityUse[],
-  call: (fnId: string) => string
-): string {
-  return rules
-    .map((r) => {
-      const wh = capInputFn(r, 'when');
-      return `${wh ? `if (${call(wh)}) ` : ''}$c.push(${materialCandidateLit(r.meta?.candidate)});`;
-    })
-    .join(' ');
+export function emitPresentationAttachments(
+  w: CodeWriter,
+  body: ComponentBody,
+  matRules: readonly CapabilityUse[],
+  ops: PresentationAttachOps
+): void {
+  const geo = ops.geo ?? '$geometry',
+    root = ops.root ?? '$root',
+    signal = ops.signal ?? '$signal';
+  const overlayVar = ops.overlayVar ?? '$overlay',
+    windowVar = ops.windowVar ?? '$window';
+  const presenceVar = ops.presenceVar ?? '$presence',
+    materialVar = ops.materialVar ?? '$material';
+  const refresh = ops.refresh ?? '$refresh';
+  const cap = (k: CapabilityKind) => body.capabilities.find((c) => c.kind === k);
+  for (const c of body.capabilities) {
+    if (c.kind === 'overlay') {
+      const ex = [
+        `shown: ${ops.presKeeps}`,
+        ...(
+          [
+            ['positioning', 'position'],
+            ['focusScope', 'scope'],
+            ['boundary', 'boundary'],
+          ] as const
+        ).flatMap(([k, f]) => {
+          const found = cap(k);
+          return found ? [`${f}: ${capObjLiteral(found, ops.call)}`] : [];
+        }),
+      ];
+      const reg = c.meta?.regions as
+        | { family?: string; trigger?: string; anchor?: string }
+        | undefined;
+      const regs =
+        reg?.family && ops.families.has(reg.family)
+          ? (['trigger', 'anchor'] as const).flatMap((k) =>
+              reg[k]
+                ? [
+                    `${k}: () => ${ops.familyDomain(ops.families.get(reg.family!)!.slot)}?.surfacesOf(${quoteStr(reg[k]!)}) ?? []`,
+                  ]
+                : []
+            )
+          : [];
+      ops.beforeOverlay?.();
+      w.line(
+        `${overlayVar}.attach(${geo}, ${root}, ${ops.overlayOwner}, ${signal}, ${ops.ro(c, ex)}, { ${regs.join(', ')} }, ${ops.rep('boundary')}, ${ops.rep('positioning')});`
+      );
+    } else if (c.kind === 'axis') {
+      w.line(
+        `${ops.supImport('axis-gesture', 'bindAxis')}(${geo}, ${root}, ${signal}, ${quoteStr(c.mode ?? '')}, ${ops.ro(c)}, ${ops.rep('axis')});`
+      );
+    } else if (c.kind === 'scroll') {
+      w.line(
+        `${ops.supImport('viewport', 'bindScroll')}(${geo}, ${root}, ${signal}, ${quoteStr(c.mode ?? '')}, ${ops.ro(c)}, ${ops.rep('scroll')}${cap('window') ? ', true' : ''});`
+      );
+    } else if (c.kind === 'window') {
+      const pa = capInputFn(cap('scroll'), 'preserveAnchor');
+      w.line(
+        `${windowVar}.attach(${geo}, ${root}, ${signal}, ${quoteStr(cap('scroll')?.mode ?? 'vertical')}, ${ops.ro(c, pa ? [`preserveAnchor: ${ops.call(pa)}`] : [])}, ${refresh}, ${ops.rep('window')});`
+      );
+    } else if (c.kind === 'presence') {
+      w.line(
+        `${presenceVar}.attach(${geo}, ${signal}, ${quoteStr(c.mode ?? ops.defaultPresenceMode ?? '')}, ${ops.ro(c)}, ${refresh}, ${ops.rep('presence')});`
+      );
+    } else if (c.kind === 'material') {
+      const cT = ops.supImport('material', 'MaterialCandidate', true);
+      const ps = matRules
+        .map((r) => {
+          const wh = capInputFn(r, 'when');
+          return `${wh ? `if (${ops.call(wh)}) ` : ''}$c.push(${materialCandidateLit(r.meta?.candidate)});`;
+        })
+        .join(' ');
+      w.line(
+        `${materialVar}.attach(${geo}, ${root}, ${signal}, ${materialSlotLit(c.meta?.material ?? c.meta?.slot)}, ${ops.wrapMatCands(cT, ps)}, ${ops.rep('material')}, ${ops.prefSource ?? '$inputs.preferenceSource'}, ${ops.matProvider ?? '$inputs.materialProvider'});`
+      );
+    }
+  }
+}
+
+export interface AnatomyClaimAttachOps {
+  root?: string;
+  signal?: string;
+  slotRef: (slot: string) => string;
+  focusTarget?: string;
+  trigSurface?: string;
+  tsType: (t: ValueType) => string;
+  projFn: (name: string) => string;
+  stateBody: (fnId: string) => string;
+  actionFn: (name: string) => string;
+  actionCall: (fnId: string, args: string) => string;
+  subHasParam: (fnId: string) => boolean;
+  subCall?: (fnId: string, param: string) => string;
+}
+
+export function emitAnatomyClaimAttachments(
+  w: CodeWriter,
+  claims: readonly AnatomyClaimEmit[],
+  ops: AnatomyClaimAttachOps
+): void {
+  const root = ops.root ?? '$root',
+    signal = ops.signal ?? '$signal',
+    focusTarget = ops.focusTarget ?? '$focusTarget';
+  const sub = ops.subCall ?? ops.actionCall;
+  for (const c of claims) {
+    const mems = [
+      ...c.roleSpec.states.map(
+        (st) => `${propKey(st.name)}: () => ${ops.stateBody(ops.projFn(st.name))}`
+      ),
+      ...c.roleSpec.actions.map((a) => {
+        const fn = ops.actionFn(a.name);
+        return `${propKey(a.name)}: (${a.params.map((t, i) => `a${i}: ${ops.tsType(t)}`).join(', ')}) => ${ops.actionCall(fn, a.params.map((_, i) => `a${i}`).join(', '))}`;
+      }),
+      ...(c.roleSpec.focusSelf ? [`focusSelf: (o) => ${focusTarget}.focusSelf(o)`] : []),
+    ];
+    const extra = [
+      ...(c.subs.length
+        ? [
+            `($d) => [${c.subs
+              .map((s) => {
+                const p = ops.subHasParam(s.fn) ? '$p' : '';
+                return `$d.subscribe(${quoteStr(s.role)}, (${p}) => ${sub(s.fn, p)})`;
+              })
+              .join(', ')}]`,
+          ]
+        : ops.trigSurface
+          ? ['undefined']
+          : []),
+      ...(ops.trigSurface ? [`() => ${ops.trigSurface}`] : []),
+    ];
+    w.line(
+      `${ops.slotRef(c.family.slot)}.attach(${root}, ${signal}, { ${mems.join(', ')} }${extra.length ? `, ${extra.join(', ')}` : ''});`
+    );
+  }
 }
 
 export interface BranchHooks {
