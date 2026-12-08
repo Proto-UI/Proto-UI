@@ -36,13 +36,27 @@ export default definePrototype<LiquidGlassNumberFieldControlProps, NumberFieldCo
       intent: (i) => i.feedback.material.use({ intent: 'liquid-glass' }),
     });
     def.rule({
-      when: (w) => w.state(state.focusVisible).eq(true),
+      when: (w) =>
+        binding
+          ? w.all(w.state(state.focusVisible).eq(true), w.state(binding.state.invalid).eq(false))
+          : w.state(state.focusVisible).eq(true),
       intent: (i) => i.feedback.style.use(tw(COMMAND_FOCUS)),
     });
     if (binding) {
       def.rule({
-        when: (w) => w.state(binding.state.invalid).eq(true),
+        when: (w) =>
+          w.all(w.state(binding.state.invalid).eq(true), w.state(state.focusVisible).eq(false)),
         intent: (i) => i.feedback.style.use(tw('border-destructive ring-2 ring-destructive/20')),
+      });
+      def.rule({
+        when: (w) =>
+          w.all(w.state(binding.state.invalid).eq(true), w.state(state.focusVisible).eq(true)),
+        intent: (i) =>
+          i.feedback.style.use(
+            tw(
+              'border-destructive outline-none forced-colors-focus-outline ring-2 ring-destructive/40 ring-offset-2 ring-offset-background'
+            )
+          ),
       });
     }
     def.rule({

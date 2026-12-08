@@ -11,9 +11,14 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const DEMO_COMPONENTS_ROOT = resolve(__dirname, '../../src/content/docs/demo_components');
 const CONFIG_OUTPUT = resolve(__dirname, 'prototype-config.ts');
 const IMPORT_PATHS_BY_PREFIX: Record<string, string> = {
-  base: '@prototype-libs/base',
-  shadcn: '@prototype-libs/shadcn',
+  base: '@proto.ui/prototypes-base',
+  shadcn: '@proto.ui/prototypes-shadcn',
+  brutalist: '@proto.ui/prototypes-brutalist',
+  duostrap: '@proto.ui/prototypes-duostrap',
+  'liquid-glass': '@proto.ui/prototypes-liquid-glass',
+  lucide: '@proto.ui/prototypes-lucide',
 };
+const MULTI_WORD_PREFIXES = ['liquid-glass'] as const;
 
 /** 从 DemoSpec 树递归收集所有 prototypeId */
 function collectPrototypeIds(node: unknown, out: Set<string>): void {
@@ -36,14 +41,19 @@ function toPascalCase(s: string): string {
     .join('');
 }
 
-/** 从 prototypeId 取前缀，如 shadcn-tabs-root → shadcn */
-function getPrefix(prototypeId: string): string {
+/** 从 prototypeId 取前缀，如 shadcn-tabs-root → shadcn，liquid-glass-toggle → liquid-glass */
+export function getPrefix(prototypeId: string): string {
+  for (const multi of MULTI_WORD_PREFIXES) {
+    if (prototypeId === multi || prototypeId.startsWith(`${multi}-`)) return multi;
+  }
   const idx = prototypeId.indexOf('-');
   return idx >= 0 ? prototypeId.slice(0, idx) : prototypeId;
 }
 
-function resolveImportPath(prefix: string): string {
-  return IMPORT_PATHS_BY_PREFIX[prefix] ?? `@prototype-libs/${prefix}`;
+export function resolveImportPath(prefix: string): string {
+  return Object.hasOwn(IMPORT_PATHS_BY_PREFIX, prefix)
+    ? IMPORT_PATHS_BY_PREFIX[prefix]
+    : `@proto.ui/prototypes-${prefix}`;
 }
 
 async function listAllDemoFiles(): Promise<string[]> {

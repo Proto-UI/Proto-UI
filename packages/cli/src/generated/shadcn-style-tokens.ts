@@ -145,6 +145,7 @@ export const SHADCN_STYLE_TOKENS: string[] = [
   'dark:border-transparent',
   'dark:data-[checked]:bg-primary-foreground',
   'dark:data-[disabled]:bg-input/80',
+  'dark:data-[focus-visible]:data-[invalid]:ring-destructive/40',
   'dark:data-[hovered]:bg-input/50',
   'dark:data-[hovered]:bg-muted/50',
   'dark:data-[hovered]:not-[data-disabled]:bg-accent',

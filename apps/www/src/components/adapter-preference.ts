@@ -79,7 +79,7 @@ function initializeAdapterSelect(select: AdapterSelectControl): void {
     const adapter = typeof detail?.value === 'string' ? detail.value : readControlValue(select);
     if (!isRuntimeId(adapter)) return;
     const previousValue = lastKnownAdapterValues.get(select) ?? readControlValue(select);
-    if (!isNativeSelect(select) && previousValue === adapter) return;
+    if (previousValue === adapter) return;
     lastKnownAdapterValues.set(select, adapter);
     writeControlValue(select, adapter);
     try {

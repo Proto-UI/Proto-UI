@@ -141,6 +141,15 @@ export default definePrototype<ToastRootProps, ToastRootExposes>({
           w.all(
             w.state(selected).eq(true),
             w.state(style).eq(profile),
+            w.not(w.meta('colorScheme').eq('dark'))
+          ),
+        intent: (i) => i.feedback.style.use(tw('ring-foreground/5')),
+      });
+      def.rule({
+        when: (w) =>
+          w.all(
+            w.state(selected).eq(true),
+            w.state(style).eq(profile),
             w.meta('colorScheme').eq('dark')
           ),
         intent: (i) => i.feedback.style.use(tw('ring-foreground/10')),

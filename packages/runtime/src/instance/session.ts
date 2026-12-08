@@ -41,11 +41,13 @@ export interface RuntimeSession<P extends PropsBaseType = PropsBaseType> {
   readonly kernel: Kernel<P>;
 }
 
-function attemptCleanup(action: () => void, recordFailure: (error: unknown) => void) {
-  try {
-    action();
-  } catch (error) {
-    recordFailure(error);
+function runCleanups(recordFailure: (error: unknown) => void, ...actions: Array<() => void>) {
+  for (const action of actions) {
+    try {
+      action();
+    } catch (error) {
+      recordFailure(error);
+    }
   }
 }
 
@@ -358,8 +360,8 @@ export function createRuntimeSession<P extends PropsBaseType>(
         new Error(`[Lifecycle] cannot mount instance in phase=${instancePhase}`)
       );
     }
+    if (mountPending) return mountPending.observe();
     if (mountPhase === 'mounted') return Promise.resolve();
-    if (mountPhase === 'mounting' && mountPending) return mountPending.observe();
     if (mountPhase === 'unmounting' && unmountPending) {
       return unmountPending.then(() => mount());
     }
@@ -532,8 +534,7 @@ export function createRuntimeSession<P extends PropsBaseType>(
         callbackError = error;
       }
     };
-    attemptCleanup(() => setMountPhase('unmounting', epoch), recordFailure);
-    attemptCleanup(cancelPendingDelayTasks, recordFailure);
+    runCleanups(recordFailure, () => setMountPhase('unmounting', epoch), cancelPendingDelayTasks);
 
     void (async () => {
       // A repeatable detach honors presence/transition approval. Terminal
@@ -541,28 +542,32 @@ export function createRuntimeSession<P extends PropsBaseType>(
       // transition after the owning host component has already gone away.
       const presencePort = moduleHub.getPort<PresencePort>('presence');
       const terminal = force || instancePhase === 'disposing';
-      if (terminal) attemptCleanup(() => presencePort?.forceUnmount(), recordFailure);
-      const presence = terminal ? undefined : presencePort?.awaitUnmount();
-      if (presence) {
-        unmountWaitingForPresence = true;
-        await presence;
+      if (terminal) runCleanups(recordFailure, () => presencePort?.forceUnmount());
+      try {
+        const presence = terminal ? undefined : presencePort?.awaitUnmount();
+        if (presence) {
+          unmountWaitingForPresence = true;
+          await presence;
+        }
+      } catch (error) {
+        recordFailure(error);
       }
       if (currentUnmountVersion !== unmountVersion) return;
       unmountWaitingForPresence = false;
 
-      attemptCleanup(() => emit({ type: 'unmount.begin', epoch }), recordFailure);
-      attemptCleanup(() => host.onUnmountBegin?.(), recordFailure);
-      attemptCleanup(() => moduleHub.getPort<EventPort>('event')?.unbind?.(), recordFailure);
-      attemptCleanup(
+      runCleanups(
+        recordFailure,
+        () => emit({ type: 'unmount.begin', epoch }),
+        () => host.onUnmountBegin?.(),
+        () => moduleHub.getPort<EventPort>('event')?.unbind?.(),
         () =>
           callbackScope.run(run, () => {
             for (const cb of lifecycle.unmounted) cb(run);
           }),
-        recordFailure
+        () => setMountPhase('detached', epoch),
+        cancelPendingDelayTasks,
+        () => emit({ type: 'unmount.done', epoch })
       );
-      attemptCleanup(() => setMountPhase('detached', epoch), recordFailure);
-      attemptCleanup(cancelPendingDelayTasks, recordFailure);
-      attemptCleanup(() => emit({ type: 'unmount.done', epoch }), recordFailure);
       if (unmountPending === pending) unmountPending = undefined;
       if (callbackFailed) throw callbackError;
     })().then(resolveUnmount, rejectUnmount);
@@ -573,10 +578,13 @@ export function createRuntimeSession<P extends PropsBaseType>(
   const unmount = (): Promise<void> => unmountInternal(false);
 
   const beginDispose = (recordFailure: (error: unknown) => void) => {
-    attemptCleanup(() => setInstancePhase('disposing'), recordFailure);
-    attemptCleanup(cancelPendingDelayTasks, recordFailure);
-    attemptCleanup(kernel.viewIntent.lockTerminal, recordFailure);
-    attemptCleanup(() => emit({ type: 'instance.dispose.begin' }), recordFailure);
+    runCleanups(
+      recordFailure,
+      () => setInstancePhase('disposing'),
+      cancelPendingDelayTasks,
+      kernel.viewIntent.lockTerminal,
+      () => emit({ type: 'instance.dispose.begin' })
+    );
   };
 
   const finalizeDispose = (
@@ -590,43 +598,41 @@ export function createRuntimeSession<P extends PropsBaseType>(
     const retainInitiatingFailure = completeFailedCreation
       ? (_error: unknown) => {}
       : recordFailure;
-    attemptCleanup(
-      () =>
-        callbackScope.run(
-          run,
-          () => {
-            if (completeFailedCreation) {
-              for (const cb of lifecycle.beforeDispose)
-                attemptCleanup(() => cb(run), recordCleanupFailure);
-            } else {
-              try {
-                for (const cb of lifecycle.beforeDispose) cb(run);
-              } catch (error) {
-                // Stop authored callbacks, but retain the error for rejection
-                // after private teardown and the existing error aggregation.
-                recordCleanupFailure(error);
-              }
+    runCleanups(retainInitiatingFailure, () =>
+      callbackScope.run(
+        run,
+        () => {
+          if (completeFailedCreation) {
+            for (const cb of lifecycle.beforeDispose)
+              runCleanups(recordCleanupFailure, () => cb(run));
+          } else {
+            try {
+              for (const cb of lifecycle.beforeDispose) cb(run);
+            } catch (error) {
+              // Stop authored callbacks, but retain the error for rejection
+              // after private teardown and the existing error aggregation.
+              recordCleanupFailure(error);
             }
-          },
-          completeFailedCreation ? (_error: unknown) => {} : undefined
-        ),
-      retainInitiatingFailure
+          }
+        },
+        completeFailedCreation ? (_error: unknown) => {} : undefined
+      )
     );
 
     const eventRegistry = (
       moduleHub as ModuleOrchestrator & { [__RT_EVENT_CALLBACKS]?: { clear(): void } }
     )[__RT_EVENT_CALLBACKS];
-    attemptCleanup(() => eventRegistry?.clear(), recordFailure);
-    // Legacy terminal notification; repeatable unmount keeps logical resources.
-    attemptCleanup(() => moduleHub.setProtoPhase('unmounted'), recordFailure);
-    attemptCleanup(
+    runCleanups(
+      recordFailure,
+      () => eventRegistry?.clear(),
+      // Legacy terminal notification; repeatable unmount keeps logical resources.
+      () => moduleHub.setProtoPhase('unmounted'),
       () => moduleHub.getPort<PresencePort>('presence')?.setLifecycleDriver(null),
-      recordFailure
+      cancelPendingDelayTasks,
+      inst.dispose,
+      () => setInstancePhase('disposed'),
+      () => emit({ type: 'instance.dispose.done' })
     );
-    attemptCleanup(cancelPendingDelayTasks, recordFailure);
-    attemptCleanup(inst.dispose, recordFailure);
-    attemptCleanup(() => setInstancePhase('disposed'), recordFailure);
-    attemptCleanup(() => emit({ type: 'instance.dispose.done' }), recordFailure);
     for (const terminalError of terminalErrors) recordFailure(terminalError);
   };
 
@@ -666,6 +672,7 @@ export function createRuntimeSession<P extends PropsBaseType>(
         },
         (unmountError) => {
           if (!finalized) finalizeDispose(recordFailure);
+          if (terminalErrors.length) throw new AggregateError([unmountError, ...terminalErrors]);
           throw unmountError;
         }
       );
@@ -716,10 +723,12 @@ export function createRuntimeSession<P extends PropsBaseType>(
   if (host.presenceLifecycle === 'session') {
     moduleHub.getPort<PresencePort>('presence')?.setLifecycleDriver({
       requestMount() {
-        void mount();
+        if (instancePhase !== 'alive') return;
+        void mount().catch(() => {});
       },
       requestUnmount() {
-        void unmount();
+        if (instancePhase !== 'alive') return;
+        void unmount().catch(() => {});
       },
     });
   }

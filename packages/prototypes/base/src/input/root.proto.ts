@@ -92,6 +92,8 @@ function setupInputEditor(def: DefHandle<InputRootProps, InputRootExposes>) {
   const focusVisible = focusable.focusVisible;
   let currentView: RunHandle<InputRootProps> | null = null;
   let viewEpoch = 0;
+  let editingEpoch = 0;
+  let syncRevision = 0;
 
   def.expose.state('value', value);
   def.expose.state('disabled', disabled);
@@ -107,14 +109,15 @@ function setupInputEditor(def: DefHandle<InputRootProps, InputRootExposes>) {
     const run = currentView;
     if (!run || (next !== undefined && typeof next !== 'string')) return false;
     const epoch = ++viewEpoch;
+    const edit = ++editingEpoch;
     const accepted = control.resetValue(next);
-    if (currentView !== run || viewEpoch !== epoch) return false;
+    if (currentView !== run || viewEpoch !== epoch || editingEpoch !== edit) return false;
     composing.set(control.snapshot()?.composing ?? false, 'reason: input reset composition');
-    if (currentView !== run || viewEpoch !== epoch) return false;
+    if (currentView !== run || viewEpoch !== epoch || editingEpoch !== edit) return false;
     // A composing observer may update owner Props. Read current Text Control
     // authority after that callback instead of publishing a stale snapshot.
     value.set(control.snapshot()?.value ?? '', 'reason: input reset value');
-    return currentView === run && viewEpoch === epoch && accepted;
+    return currentView === run && viewEpoch === epoch && editingEpoch === edit && accepted;
   });
   def.expose.event('valueChange', { payload: 'json' });
   def.expose.event('change', { payload: 'json' });
@@ -130,14 +133,18 @@ function setupInputEditor(def: DefHandle<InputRootProps, InputRootExposes>) {
   accessible.relation('describedBy', { target: describedBy });
 
   const sync = (props: ResolvedInputProps) => {
+    const current = ++syncRevision;
     const controlled = typeof props.value === 'string';
     const nextDisabled = props.disabled ?? false;
     disabled.set(nextDisabled, 'reason: input sync disabled');
+    if (current !== syncRevision) return;
     readOnly.set(props.readOnly ?? false, 'reason: input sync readonly');
+    if (current !== syncRevision) return;
     ariaLabel.set(props.ariaLabel ?? '', 'reason: input sync aria label');
     labelledBy.set(props.labelledBy ?? '', 'reason: input sync labelledby');
     describedBy.set(props.describedBy ?? '', 'reason: input sync describedby');
     focusable.setDisabled(nextDisabled);
+    if (current !== syncRevision) return;
     control.sync({
       valueMode: controlled ? 'controlled' : 'uncontrolled',
       value: controlled ? props.value : undefined,
@@ -153,6 +160,7 @@ function setupInputEditor(def: DefHandle<InputRootProps, InputRootExposes>) {
       inputMode: props.inputMode ?? undefined,
       enterKeyHint: props.enterKeyHint ?? undefined,
     });
+    if (current !== syncRevision) return;
     value.set(control.snapshot()?.value ?? '', 'reason: input sync value');
   };
   def.lifecycle.onCreated((run) => sync(run.props.get()));
@@ -174,6 +182,7 @@ function setupInputEditor(def: DefHandle<InputRootProps, InputRootExposes>) {
   def.lifecycle.onBeforeDispose(() => {
     currentView = null;
     viewEpoch++;
+    syncRevision++;
   });
   def.props.watch(
     [
@@ -197,11 +206,12 @@ function setupInputEditor(def: DefHandle<InputRootProps, InputRootExposes>) {
   );
 
   control.on('input', (run, event) => {
-    const epoch = viewEpoch;
+    const epoch = viewEpoch,
+      edit = ++editingEpoch;
     value.set(control.snapshot()?.value ?? event.value, 'reason: input value');
-    if (currentView !== run || viewEpoch !== epoch) return;
+    if (currentView !== run || viewEpoch !== epoch || editingEpoch !== edit) return;
     composing.set(event.composing, 'reason: input composing');
-    if (currentView !== run || viewEpoch !== epoch) return;
+    if (currentView !== run || viewEpoch !== epoch || editingEpoch !== edit) return;
     const detail: InputValueChangeDetail = Object.freeze({
       value: event.value,
       composing: event.composing,
@@ -211,9 +221,10 @@ function setupInputEditor(def: DefHandle<InputRootProps, InputRootExposes>) {
     run.expose.emit('valueChange', detail);
   });
   control.on('change', (run, event) => {
-    const epoch = viewEpoch;
+    const epoch = viewEpoch,
+      edit = ++editingEpoch;
     value.set(control.snapshot()?.value ?? event.value, 'reason: input change value');
-    if (currentView !== run || viewEpoch !== epoch) return;
+    if (currentView !== run || viewEpoch !== epoch || editingEpoch !== edit) return;
     run.expose.emit('change', Object.freeze({ value: event.value }));
   });
   const emitComposition = (
@@ -225,18 +236,23 @@ function setupInputEditor(def: DefHandle<InputRootProps, InputRootExposes>) {
     run.expose.emit(eventName, detail);
   };
   control.on('compositionstart', (run, event) => {
-    const epoch = viewEpoch;
+    const epoch = viewEpoch,
+      edit = ++editingEpoch;
     composing.set(true, 'reason: input composition start');
-    if (currentView !== run || viewEpoch !== epoch) return;
+    if (currentView !== run || viewEpoch !== epoch || editingEpoch !== edit) return;
     emitComposition(run, 'compositionStart', event);
   });
-  control.on('compositionupdate', (run, event) => emitComposition(run, 'compositionUpdate', event));
+  control.on('compositionupdate', (run, event) => {
+    editingEpoch++;
+    emitComposition(run, 'compositionUpdate', event);
+  });
   control.on('compositionend', (run, event) => {
-    const epoch = viewEpoch;
+    const epoch = viewEpoch,
+      edit = ++editingEpoch;
     composing.set(false, 'reason: input composition end');
-    if (currentView !== run || viewEpoch !== epoch) return;
+    if (currentView !== run || viewEpoch !== epoch || editingEpoch !== edit) return;
     value.set(control.snapshot()?.value ?? event.value, 'reason: input composition end value');
-    if (currentView !== run || viewEpoch !== epoch) return;
+    if (currentView !== run || viewEpoch !== epoch || editingEpoch !== edit) return;
     emitComposition(run, 'compositionEnd', event);
   });
   return () => null;

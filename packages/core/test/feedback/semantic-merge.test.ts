@@ -3,15 +3,25 @@ import { mergeTwTokensV0 } from '../../src/spec/feedback/semantic-merge';
 
 describe('feedback.semantic-merge.v0', () => {
   it('replaces signed layout spacing and scroll padding without merging scroll margins', () => {
-    expect(mergeTwTokensV0([
-      'mx-2', 'mb-1', 'scroll-my-1', 'scroll-py-1', '-mx-4', '-mb-4', 'scroll-py-1.5',
-    ]).tokens).toEqual(['-mx-4', '-mb-4', 'scroll-my-1', 'scroll-py-1.5']);
+    expect(
+      mergeTwTokensV0([
+        'mx-2',
+        'mb-1',
+        'scroll-my-1',
+        'scroll-py-1',
+        '-mx-4',
+        '-mb-4',
+        'scroll-py-1.5',
+      ]).tokens
+    ).toEqual(['-mx-4', '-mb-4', 'scroll-my-1', 'scroll-py-1.5']);
     expect(mergeTwTokensV0(['-mx-4', 'mx-2', '-mb-4', 'mb-1']).tokens).toEqual(['mx-2', 'mb-1']);
   });
 
   it('keeps explicit linear timing separate from the transition-property recipe', () => {
-    expect(mergeTwTokensV0(['ease-in-out', 'transition-shadow', 'ease-linear']).tokens)
-      .toEqual(['ease-linear', 'transition-shadow']);
+    expect(mergeTwTokensV0(['ease-in-out', 'transition-shadow', 'ease-linear']).tokens).toEqual([
+      'ease-linear',
+      'transition-shadow',
+    ]);
     expect(mergeTwTokensV0(['ease-linear', 'ease-in-out']).tokens).toEqual(['ease-in-out']);
   });
 
@@ -228,6 +238,30 @@ describe('feedback.semantic-merge.v0', () => {
   it('does not merge border width with border color', () => {
     const r = mergeTwTokensV0(['border', 'border-border/60', 'rounded-xl']);
     expect(r.tokens).toEqual(['border', 'border-border/60', 'rounded-xl']);
+  });
+
+  it('keeps border style separate from border width and border color', () => {
+    expect(
+      mergeTwTokensV0(['border', 'border-border', 'border-dashed', 'border-solid']).tokens
+    ).toEqual(['border', 'border-border', 'border-solid']);
+    expect(mergeTwTokensV0(['border-dotted', 'border-destructive', 'border-none']).tokens).toEqual([
+      'border-none',
+      'border-destructive',
+    ]);
+  });
+
+  it('treats non-hex arbitrary CSS color text tokens as text-color rather than text-size', () => {
+    expect(
+      mergeTwTokensV0([
+        'text-sm',
+        'text-foreground',
+        'text-[var(--pui-foreground)]',
+        'text-[oklch(0.5_0.2_240)]',
+      ]).tokens
+    ).toEqual(['text-sm', 'text-[oklch(0.5_0.2_240)]']);
+    expect(
+      mergeTwTokensV0(['text-[0.8rem]', 'text-[rgb(0_0_0)]', 'text-[color:var(--brand)]']).tokens
+    ).toEqual(['text-[0.8rem]', 'text-[color:var(--brand)]']);
   });
 
   it('does not merge directional border width with border color', () => {

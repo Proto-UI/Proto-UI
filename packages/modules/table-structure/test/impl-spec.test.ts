@@ -347,4 +347,94 @@ describe('M-TABLE-STRUCTURE-0001', () => {
     modules.row.dispose();
     modules.root.dispose();
   });
+
+  it('excludes detached parts from recompute() and does not rewrite cleared projections onto them', () => {
+    const domain = {};
+    const tokens = { root: {}, row: {}, header: {}, cell1: {}, cell2: {} };
+    const roles = {
+      root: 'root',
+      row: 'row',
+      header: 'headerCell',
+      cell1: 'cell',
+      cell2: 'cell',
+    } as const;
+    const tokenByPart = new Map<AnatomyPartView, unknown>();
+    const ordered: AnatomyPartView[] = [];
+    for (const [name, token] of Object.entries(tokens)) {
+      const part = { role: roles[name as keyof typeof roles] } as AnatomyPartView;
+      tokenByPart.set(part, token);
+      ordered.push(part);
+    }
+    const values = new Map<object, unknown>();
+    const stateFacade = {
+      string: () => ({}),
+      numberDiscrete: () => ({}),
+    } as unknown as StateFacade;
+    const state = {
+      set: (handle: object, value: unknown) => values.set(handle, value),
+    } as unknown as StatePort;
+    const relations = new Map<unknown, Map<string, readonly unknown[]>>();
+    const refs = new Map<unknown, ReturnType<typeof ref>>(
+      Object.values(tokens).map((token) => [token, ref()])
+    );
+    const anatomyFor = (token: unknown) =>
+      ({
+        resolveSelfInstance: () => token,
+        resolveSelfRole: () =>
+          ordered.find((part) => Object.is(tokenByPart.get(part), token))?.role ?? null,
+        resolvePartInstance: (part: AnatomyPartView) => tokenByPart.get(part) ?? null,
+        resolveAncestorInstance: (_family: unknown, part: AnatomyPartView, role: string) => {
+          const partToken = tokenByPart.get(part);
+          return role === 'row' &&
+            (partToken === tokens.header ||
+              partToken === tokens.cell1 ||
+              partToken === tokens.cell2)
+            ? tokens.row
+            : null;
+        },
+        resolveDomainScope: () => domain,
+        order: { parts: () => ordered },
+        subscribeOrder: () => () => {},
+        subscribeTargets: () => () => {},
+      }) as unknown as AnatomyPort;
+    const a11yFor = (token: unknown) =>
+      ({
+        getObjectRef: () => refs.get(token)!,
+        setRelation: (key: string, spec: { target: readonly unknown[] }) => {
+          const current = relations.get(token) ?? new Map<string, readonly unknown[]>();
+          current.set(key, spec.target);
+          relations.set(token, current);
+        },
+      }) as unknown as A11yPort;
+    const caps = { onChange: () => () => {} } as any;
+    const modules = Object.fromEntries(
+      Object.entries(tokens).map(([name, token]) => [
+        name,
+        new TableStructureModuleImpl(caps, anatomyFor(token), a11yFor(token), state, stateFacade),
+      ])
+    ) as Record<keyof typeof tokens, TableStructureModuleImpl>;
+    const handles = {
+      root: modules.root.facade.declare('root'),
+      row: modules.row.facade.declare('row'),
+      header: modules.header.facade.declare('headerCell'),
+      cell1: modules.cell1.facade.declare('cell'),
+      cell2: modules.cell2.facade.declare('cell'),
+    };
+    handles.header.configure({ headerKey: 'name', headerKind: 'column' });
+    handles.cell1.configure({ headers: ['name'] });
+    handles.cell2.configure({ headers: ['name'] });
+    for (const module of Object.values(modules)) module.onMountPhase('mounted', 1);
+    expect(values.get(handles.root.states.columnCount)).toBe(3);
+    expect(values.get(handles.cell2.states.a11yRole)).toBe('cell');
+
+    // Detach only cell2 while anatomy keeps its claim in the same domain.
+    modules.cell2.onMountPhase('detached', 1);
+    expect(values.get(handles.cell2.states.a11yRole)).toBe('');
+    expect(values.get(handles.cell2.states.row)).toBe(0);
+    expect(values.get(handles.cell2.states.column)).toBe(0);
+    expect(values.get(handles.root.states.columnCount)).toBe(2);
+    expect(values.get(handles.cell1.states.a11yRole)).toBe('cell');
+
+    for (const module of Object.values(modules)) module.dispose();
+  });
 });
