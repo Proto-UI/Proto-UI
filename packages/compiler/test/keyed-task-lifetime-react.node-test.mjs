@@ -15,7 +15,7 @@ import {
   authoredPairSource,
   authoredTaskPolicySource,
 } from './fixtures/authoring-source.mjs';
-import { directPair, resumedFailure } from './fixtures/react-v6-programs.ts';
+import { directPair, resumedFailure } from './fixtures/backend-programs.ts';
 import { openTabsServer } from './consumers/react/tabs-server.mjs';
 
 const require = createRequire(import.meta.url);
