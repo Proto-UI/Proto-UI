@@ -320,8 +320,9 @@ export class BoundaryModuleImpl extends ModuleBase {
       this.withPointerScope((sequence) => {
         if (!sequence.sample || sequence.sample.nativeEvent !== nativeEvent) {
           const target =
-            nativeEvent && typeof nativeEvent === 'object' && 'target' in nativeEvent
-              ? (nativeEvent as { target?: unknown }).target
+            nativeEvent && typeof nativeEvent === 'object'
+              ? ((nativeEvent as { composedPath?: () => unknown[] }).composedPath?.()[0] ??
+                (nativeEvent as { target?: unknown }).target)
               : undefined;
           sequence.sample = { type: 'pointerdown', target, nativeEvent };
           sequence.outside.clear();
