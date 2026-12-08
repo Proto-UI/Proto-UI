@@ -13,18 +13,25 @@ function setup(def: DefHandle<ProgressPartProps, ProgressPartExposes>) {
   };
   for (const key of Object.keys(states) as (keyof typeof states)[])
     def.expose.state(key, states[key]);
-  let text = '';
+  let syncRevision = 0;
   const sync = (run: import('@proto.ui/core').RunHandle<ProgressPartProps>) => {
+    const rev = ++syncRevision;
     const next = run.context.read(PROGRESS_CONTEXT);
-    for (const key of Object.keys(states) as (keyof typeof states)[])
+    for (const key of Object.keys(states) as (keyof typeof states)[]) {
+      if (rev !== syncRevision) return;
       states[key].set(next[key] as never, 'reason: progress part context');
-    if (text !== next.valueText) {
-      text = next.valueText;
-      run.update();
     }
   };
   def.context.subscribe(PROGRESS_CONTEXT, sync);
   def.lifecycle.onCreated(sync);
+  def.lifecycle.onMounted(sync);
+  def.lifecycle.onUpdated(sync);
+  def.lifecycle.onUnmounted(() => {
+    syncRevision++;
+  });
+  def.lifecycle.onBeforeDispose(() => {
+    syncRevision++;
+  });
   return (r: RendererHandle<any>) => r.slot();
 }
 export const asProgressIndicator = defineAsHook<
