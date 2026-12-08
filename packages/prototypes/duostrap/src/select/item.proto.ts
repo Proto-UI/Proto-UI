@@ -6,8 +6,7 @@ export default definePrototype<DuostrapSelectItemProps, DuostrapSelectItemExpose
   name: 'duostrap-select-item',
   setup(def) {
     const state = asSelectItem().stateHandles;
-    if (!state)
-      throw new Error('[duostrap-select-item] Required Base state handles are missing.');
+    if (!state) throw new Error('[duostrap-select-item] Required Base state handles are missing.');
     const { active, selected, focused, focusVisible, disabled } = state;
     def.feedback.style.use(
       tw(
@@ -43,10 +42,12 @@ export default definePrototype<DuostrapSelectItemProps, DuostrapSelectItemExpose
         run.update();
       });
     });
-    def.lifecycle.onUnmounted(() => {
+    const clearRenderTask = () => {
       renderTask?.cancel();
       renderTask = null;
-    });
+    };
+    def.lifecycle.onBeforeDispose(clearRenderTask);
+    def.lifecycle.onUnmounted(clearRenderTask);
     return (renderer) => [
       renderer.el(
         'span',
