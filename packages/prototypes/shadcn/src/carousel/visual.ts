@@ -340,6 +340,7 @@ export function setupCarouselNavigationPaint<Exposes = Record<string, unknown>>(
           w.state(style).eq('vega'),
           w.state(style).eq('nova'),
           w.state(style).eq('lyra'),
+          w.state(style).eq('mira'),
           w.state(style).eq('new-york-v4')
         )
       ),
