@@ -60,13 +60,14 @@ function allImportedSupportSymbols(sourceText) {
 function emptyComponentIR(name = 'EmptyBox') {
   const source = { file: 'empty.proto.ts', start: 0, end: 1 };
   return {
-    version: 5,
+    version: 6,
     id: `empty:${name}`,
     name,
     source,
     types: [],
     keys: [],
     externs: [],
+    capabilities: [],
     components: [],
     props: [],
     consumes: [],
@@ -137,15 +138,7 @@ test('empty component and dormant unreached behaviors pull zero compiler support
         phase: 'pure',
         params: [],
         dependencies: [],
-        entry: 'b0',
-        blocks: [
-          {
-            id: 'b0',
-            params: [],
-            instructions: [],
-            end: { kind: 'return', source },
-          },
-        ],
+        body: [{ kind: 'return', source }],
       },
     ],
   };
