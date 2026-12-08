@@ -35,9 +35,11 @@ import {
   anatomyThunk,
   buildAnatomyFamilies,
   capInputFn,
+  capObjLiteral,
   checkRootConnections,
   collectAnatomyClaims,
   createTsEmitContext,
+  emitAnatomyClaimAttachments,
   emitAnatomyInterfaces,
   emitBranch,
   emitDataDecls,
@@ -46,18 +48,15 @@ import {
   emitExternImports,
   emitLiteral,
   emitPartAliases,
+  emitPresentationAttachments,
   emitReadValue,
   emitStmt,
   emitStmts,
   emitTsType,
   hasAwait,
-  materialCandidatesExpr,
-  materialSlotLit,
   mergeStyleRulesExpr,
   orderedPresInputs,
-  overlayExtraProps,
   overlayKeepsExpr,
-  overlayRegionsExpr,
   spanLit,
   type HostHooks,
   type TsEmitContext,
@@ -1281,10 +1280,10 @@ export function emitWebComponentsModule(
             if (hasPres) {
               const capCb = (c?: CapabilityUse) =>
                 c?.callback ? `(f) => { ${dispatch(c.callback, ['f'])}; }` : 'undefined';
-              const capObj = (c: CapabilityUse, ex: string[] = []) =>
-                `{ ${[...c.inputs.map((i) => `${propKey(i.name)}: ${callFn(i.fn)}`), ...Object.entries(c.policies ?? {}).map(([k, v]) => `${propKey(k)}: ${quoteStr(v)}`), ...ex].join(', ')} }`;
-              const ro = (c: CapabilityUse, ex: string[] = []) =>
-                `() => ${hasSnap ? `this.#_with(${readExpr}, () => (${capObj(c, ex)}))` : `(${capObj(c, ex)})`}`;
+              const ro = (c: CapabilityUse, ex: string[] = []) => {
+                const lit = capObjLiteral(c, callFn, ex);
+                return `() => ${hasSnap ? `this.#_with(${readExpr}, () => (${lit}))` : `(${lit})`}`;
+              };
               const keeps = overlayKeepsExpr(
                 cap('overlay'),
                 cap('presence'),
@@ -1295,79 +1294,49 @@ export function emitWebComponentsModule(
               out.line(
                 `const $g = this.#_geo; $g.attach(root, signal, ${capCb(cap('geometry'))}); this.#_pubView();`
               );
-              for (const c of caps) {
-                if (c.kind === 'overlay') {
-                  const ex = overlayExtraProps(cap, keeps, (k) => capObj(k));
-                  const regs = overlayRegionsExpr(c, families, (slot) => `this.#${slot}.domain`);
-                  out.line(`${useSupport('overlay', 'bridgePortal')}(root, this, signal);`);
-                  out.line(
-                    `this.#_ov.attach($g, root, this, signal, ${ro(c, ex)}, ${regs}, ${capCb(cap('boundary'))}, ${capCb(cap('positioning'))});`
-                  );
-                } else if (c.kind === 'axis') {
-                  out.line(
-                    `${useSupport('axis-gesture', 'bindAxis')}($g, root, signal, ${quoteStr(c.mode ?? '')}, ${ro(c)}, ${capCb(c)});`
-                  );
-                } else if (c.kind === 'scroll') {
-                  out.line(
-                    `${useSupport('viewport', 'bindScroll')}($g, root, signal, ${quoteStr(c.mode ?? '')}, ${ro(c)}, ${capCb(c)}${cap('window') ? ', true' : ''});`
-                  );
-                } else if (c.kind === 'window') {
-                  const pa = capInputFn(cap('scroll'), 'preserveAnchor');
-                  out.line(
-                    `this.#_win.attach($g, root, signal, ${quoteStr(cap('scroll')?.mode ?? 'vertical')}, ${ro(c, pa ? [`preserveAnchor: ${callFn(pa)}`] : [])}, () => this.#_inv(), ${capCb(c)});`
-                  );
-                } else if (c.kind === 'presence') {
-                  out.line(
-                    `this.#_pres.attach($g, signal, ${quoteStr(c.mode ?? 'immediate')}, ${ro(c)}, () => this.#_inv(), ${capCb(c)});`
-                  );
-                } else if (c.kind === 'material') {
-                  const matCfg = materialSlotLit(c.meta?.material ?? c.meta?.slot);
-                  const cands = materialCandidatesExpr(matRules, callFn);
-                  const candsFn = `() => ${hasSnap ? `this.#_with(${readExpr}, () => { ` : '{ '}const $c: ${useSupport('material', 'MaterialCandidate', true)}[] = []; ${cands} return $c; }${hasSnap ? ')' : ''}`;
-                  out.line(
-                    `this.#_mat.attach($g, root, signal, ${matCfg}, ${candsFn}, ${capCb(c)}, this.#_t_preferenceSource, this.#_t_materialProvider);`
-                  );
-                }
-              }
+              emitPresentationAttachments(out, body, matRules, {
+                geo: '$g',
+                root: 'root',
+                signal: 'signal',
+                overlayVar: 'this.#_ov',
+                overlayOwner: 'this',
+                windowVar: 'this.#_win',
+                presenceVar: 'this.#_pres',
+                defaultPresenceMode: 'immediate',
+                materialVar: 'this.#_mat',
+                refresh: '() => this.#_inv()',
+                prefSource: 'this.#_t_preferenceSource',
+                matProvider: 'this.#_t_materialProvider',
+                presKeeps: keeps,
+                families,
+                familyDomain: (slot) => `this.#${slot}.domain`,
+                call: callFn,
+                ro,
+                rep: (k) => capCb(cap(k)),
+                supImport: useSupport,
+                wrapMatCands: (cT, cands) =>
+                  `() => ${hasSnap ? `this.#_with(${readExpr}, () => { ` : '{ '}const $c: ${cT}[] = []; ${cands} return $c; }${hasSnap ? ')' : ''}`,
+                beforeOverlay: () =>
+                  out.line(`${useSupport('overlay', 'bridgePortal')}(root, this, signal);`),
+              });
             }
-            for (const c of claims) {
-              const mems = [
-                ...c.roleSpec.states.map((st) => {
-                  const fn = byId.get(projections.find((p) => p.name === st.name)!.fn)!.binding.id;
-                  const expr =
-                    hasSnap && readsInputs(fn)
-                      ? `this.#_with(${readExpr}, () => ${callFn(fn)})`
-                      : callFn(fn);
-                  return `${propKey(st.name)}: () => ${expr}`;
-                }),
-                ...c.roleSpec.actions.map((a) => {
-                  const fn = actions.find((x) => x.name === a.name)!.fn;
-                  return `${propKey(a.name)}: (${a.params.map((t, i) => `a${i}: ${emitType(t)}`).join(', ')}) => ${dispatch(
-                    fn,
-                    a.params.map((_, i) => `a${i}`)
-                  )}`;
-                }),
-                ...(c.roleSpec.focusSelf ? ['focusSelf: (o) => this.#_foc.focusSelf(o)'] : []),
-              ];
-              const extra = [
-                ...(c.subs.length
-                  ? [
-                      `($d) => [${c.subs
-                        .map((s) => {
-                          const p = byId.get(s.fn)!.params.length ? '$p' : '';
-                          return `$d.subscribe(${quoteStr(s.role)}, (${p}) => { ${dispatch(s.fn, p ? [p] : [])}; })`;
-                        })
-                        .join(', ')}]`,
-                    ]
-                  : trigCap
-                    ? ['undefined']
-                    : []),
-                ...(trigCap ? ['() => this.#_trig.surface'] : []),
-              ];
-              out.line(
-                `this.#${c.family.slot}.attach(root, signal, { ${mems.join(', ')} }${extra.length ? `, ${extra.join(', ')}` : ''});`
-              );
-            }
+            emitAnatomyClaimAttachments(out, claims, {
+              root: 'root',
+              signal: 'signal',
+              slotRef: (slot) => `this.#${slot}`,
+              focusTarget: 'this.#_foc',
+              trigSurface: trigCap ? 'this.#_trig.surface' : undefined,
+              tsType: emitType,
+              projFn: (name) => byId.get(projections.find((p) => p.name === name)!.fn)!.binding.id,
+              stateBody: (fn) =>
+                hasSnap && readsInputs(fn)
+                  ? `this.#_with(${readExpr}, () => ${callFn(fn)})`
+                  : callFn(fn),
+              actionFn: (name) => actions.find((x) => x.name === name)!.fn,
+              actionCall: (fn, args) => dispatch(fn, args ? args.split(', ') : []),
+              subHasParam: (fn) => byId.get(fn)!.params.length > 0,
+              subCall: (fn, p) => `{ ${dispatch(fn, p ? [p] : [])}; }`,
+            });
           },
           unmountedFooter
         );
