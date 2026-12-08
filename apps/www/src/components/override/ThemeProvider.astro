@@ -68,13 +68,16 @@
     };
 
     // Follow system changes only while no explicit preference is stored.
-    mql.addEventListener('change', () => {
-      if (load()) return;
-      const theme = getSystem();
-      apply(theme);
-      updatePickers('auto');
-      document.dispatchEvent(new CustomEvent('starlight-theme:change', { detail: { theme } }));
-    });
+    if (!window.__puiThemeMqlBound) {
+      window.__puiThemeMqlBound = true;
+      mql.addEventListener('change', () => {
+        if (load()) return;
+        const theme = getSystem();
+        apply(theme);
+        updatePickers('auto');
+        document.dispatchEvent(new CustomEvent('starlight-theme:change', { detail: { theme } }));
+      });
+    }
   })();
 </script>
 

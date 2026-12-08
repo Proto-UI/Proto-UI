@@ -25,6 +25,20 @@ type StateRecord<V> = {
   subscribers: Set<Subscriber<V>>;
 };
 
+function appendOwn<T>(list: T[], value: T): void {
+  Object.defineProperty(list, list.length, {
+    value,
+    writable: true,
+    enumerable: true,
+    configurable: true,
+  });
+}
+
+function throwFailures(failures: unknown[]): void {
+  if (failures.length === 1) throw failures[0];
+  if (failures.length > 1) throw new AggregateError(failures, '[State] subscriber failures');
+}
+
 export class StateKernel {
   private nextId: StateId = 1;
   private records = new Map<StateId, StateRecord<unknown>>();
@@ -83,9 +97,23 @@ export class StateKernel {
   }
 
   /** Record source disconnection through the same owner queue as value changes. */
-  disconnect<V>(handle: OwnedStateHandle<V>): void {
+  disconnect<V>(handle: OwnedStateHandle<V>, immediate = false): void {
     const rec = this.getRecord<V>(this.getIdFromHandle(handle));
-    this.emit(rec, { type: 'disconnect', reason: 'unmount' });
+    const event: StateEvent<V> = { type: 'disconnect', reason: 'unmount' };
+    if (!immediate || !this.emitting) {
+      this.emit(rec, event);
+      return;
+    }
+    const failures: unknown[] = [];
+    for (const subscriber of [...rec.subscribers]) {
+      if (!rec.subscribers.has(subscriber)) continue;
+      try {
+        subscriber(event);
+      } catch (error) {
+        appendOwn(failures, error);
+      }
+    }
+    throwFailures(failures);
   }
 
   /** Internal: get semantic from a handle. */
@@ -145,13 +173,8 @@ export class StateKernel {
 
   private emit<V>(rec: StateRecord<V>, event: StateEvent<V>): void {
     for (const subscriber of [...rec.subscribers]) {
-      Object.defineProperty(this.pending, this.pending.length, {
-        value: () => {
-          if (rec.subscribers.has(subscriber)) subscriber(event);
-        },
-        writable: true,
-        enumerable: true,
-        configurable: true,
+      appendOwn(this.pending, () => {
+        if (rec.subscribers.has(subscriber)) subscriber(event);
       });
     }
     if (this.emitting) return;
@@ -165,20 +188,14 @@ export class StateKernel {
         try {
           task();
         } catch (error) {
-          Object.defineProperty(failures, failures.length, {
-            value: error,
-            writable: true,
-            enumerable: true,
-            configurable: true,
-          });
+          appendOwn(failures, error);
         }
       }
     } finally {
       this.pending.length = 0;
       this.emitting = false;
     }
-    if (failures.length === 1) throw failures[0];
-    if (failures.length > 1) throw new AggregateError(failures, '[State] subscriber failures');
+    throwFailures(failures);
   }
 
   private getIdFromHandle<V>(handle: OwnedStateHandle<V>): StateId {

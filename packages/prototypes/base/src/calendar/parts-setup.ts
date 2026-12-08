@@ -21,20 +21,29 @@ import type {
   CalendarWeekdaysProps,
 } from './types';
 
+function readCalendarContext(run: RunHandle<any>) {
+  try {
+    return run.context.read(CALENDAR_CONTEXT);
+  } catch (error) {
+    if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return null;
+    throw error;
+  }
+}
+
 export function setupGrid(def: DefHandle<CalendarGridProps, CalendarGridExposes>) {
   def.anatomy.claim(CALENDAR_FAMILY, { role: 'grid' });
   const multiselectable = def.state.bool('multiselectable', false);
   const a11y = asAccessible();
   a11y.role('grid');
   a11y.state('multiSelectable', multiselectable);
-  const sync = (run: RunHandle<CalendarGridProps>) =>
-    multiselectable.set(
-      run.context.read(CALENDAR_CONTEXT).mode !== 'single',
-      'calendar grid selection mode'
-    );
+  const sync = (run: RunHandle<CalendarGridProps>) => {
+    const c = readCalendarContext(run);
+    multiselectable.set(!!c && c.mode !== 'single', 'calendar grid selection mode');
+  };
   def.context.subscribe(CALENDAR_CONTEXT, sync);
   def.lifecycle.onCreated(sync);
   def.lifecycle.onMounted(sync);
+  def.lifecycle.onUpdated(sync);
 }
 
 export function setupRow(def: DefHandle<CalendarRowProps, CalendarRowExposes>) {
@@ -52,15 +61,14 @@ export function setupRow(def: DefHandle<CalendarRowProps, CalendarRowExposes>) {
     intent: (i) => i.feedback.style.use(tw('hidden')),
   });
   const sync = (run: RunHandle<CalendarRowProps>) => {
+    const c = readCalendarContext(run);
     const index = run.props.get().index;
-    hidden.set(
-      index !== undefined && index >= run.context.read(CALENDAR_CONTEXT).weekCount,
-      'calendar unused row capacity'
-    );
+    hidden.set(!c || (index !== undefined && index >= c.weekCount), 'calendar unused row capacity');
   };
   def.context.subscribe(CALENDAR_CONTEXT, sync);
   def.lifecycle.onCreated(sync);
   def.lifecycle.onMounted(sync);
+  def.lifecycle.onUpdated(sync);
   def.props.watchAll(sync);
 }
 
@@ -72,7 +80,8 @@ export function setupHeading(def: DefHandle<CalendarHeadingProps, CalendarHeadin
   def.expose.state('displayValue', display);
   let mounted = false;
   const sync = (run: RunHandle<any>) => {
-    const c = run.context.read(CALENDAR_CONTEXT);
+    const c = readCalendarContext(run);
+    if (!c) return;
     const next = c.month;
     const text = calendarDateLabel(`${next}-01`, c.locale, { month: 'long', year: 'numeric' });
     if (next === value.get() && text === display.get()) return;
@@ -87,6 +96,7 @@ export function setupHeading(def: DefHandle<CalendarHeadingProps, CalendarHeadin
     sync(run);
     run.update();
   });
+  def.lifecycle.onUpdated(sync);
   def.lifecycle.onUnmounted(() => {
     mounted = false;
   });
@@ -107,7 +117,8 @@ export function setupCalendarNavigation(
   def.anatomy.claim(CALENDAR_FAMILY, { role: direction < 0 ? 'previous' : 'next' });
   const sync = (run: RunHandle<any>) => {
     label.set(run.props.get().a11yLabel ?? defaultLabel, 'calendar navigation name');
-    const disabled = run.context.read(CALENDAR_CONTEXT).disabled || !!run.props.get().disabled;
+    const c = readCalendarContext(run);
+    const disabled = !c || c.disabled || !!run.props.get().disabled;
     button.stateHandles?.disabled.set(disabled, 'calendar navigation disabled');
     focus.setDisabled(disabled);
     if (disabled) {
@@ -118,10 +129,12 @@ export function setupCalendarNavigation(
   def.context.subscribe(CALENDAR_CONTEXT, sync);
   def.lifecycle.onCreated(sync);
   def.lifecycle.onMounted(sync);
+  def.lifecycle.onUpdated(sync);
   def.props.watchAll(sync);
   def.event.on('press.commit', (run) => {
     if (button.stateHandles?.disabled.get()) return;
-    const c = run.context.read(CALENDAR_CONTEXT);
+    const c = readCalendarContext(run);
+    if (!c) return;
     callOwner(
       run,
       CALENDAR_FAMILY,
@@ -164,8 +177,9 @@ export function setupWeekday(def: DefHandle<CalendarWeekdayProps, CalendarWeekda
   a.name(description);
   let mounted = false;
   const sync = (run: RunHandle<CalendarWeekdayProps>) => {
-    const c = run.context.read(CALENDAR_CONTEXT),
-      next = weekdayInfo(run.props.get().offset ?? 0, c.weekStartsOn, c.locale);
+    const c = readCalendarContext(run);
+    if (!c) return;
+    const next = weekdayInfo(run.props.get().offset ?? 0, c.weekStartsOn, c.locale);
     const changed = next.label !== label.get();
     weekday.set(next.weekday, 'calendar weekday');
     label.set(next.label, 'calendar weekday label');
@@ -180,6 +194,7 @@ export function setupWeekday(def: DefHandle<CalendarWeekdayProps, CalendarWeekda
     sync(run);
     run.update();
   });
+  def.lifecycle.onUpdated(sync);
   def.lifecycle.onUnmounted(() => {
     mounted = false;
   });

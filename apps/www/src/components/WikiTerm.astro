@@ -60,13 +60,54 @@ const instanceId = `wiki-term-${slug}-${Math.random().toString(36).slice(2, 10)}
     if (!(root instanceof HTMLElement) || !root.matches('[data-wiki-term]')) return;
     if (!root) return;
     const trigger = root.querySelector('.wiki-term__trigger');
+    const card = root.querySelector('.wiki-term__card');
     const copy = root.querySelector('.wiki-term__copy');
     if (!(trigger instanceof HTMLAnchorElement)) return;
+
+    let isHovered = false;
+
+    const setCardHidden = (hidden) => {
+      if (!(card instanceof HTMLElement)) return;
+      if (hidden) {
+        card.setAttribute('aria-hidden', 'true');
+        card.setAttribute('inert', '');
+        card.inert = true;
+      } else {
+        card.removeAttribute('aria-hidden');
+        card.removeAttribute('inert');
+        card.inert = false;
+      }
+    };
+
+    const syncCardVisibility = () => {
+      const pinned = root.dataset.pinned === 'true';
+      const dismissed = root.dataset.dismissed === 'true';
+      const hovered = isHovered || (typeof root.matches === 'function' && root.matches(':hover'));
+      const focused = root.contains(document.activeElement);
+      const visible = pinned || (!dismissed && (hovered || focused));
+      setCardHidden(!visible);
+    };
 
     const setPinned = (next) => {
       root.dataset.pinned = next ? 'true' : 'false';
       trigger.setAttribute('aria-expanded', next ? 'true' : 'false');
+      syncCardVisibility();
     };
+
+    const clearDismissed = () => {
+      delete root.dataset.dismissed;
+      syncCardVisibility();
+    };
+
+    const dismissCard = () => {
+      root.dataset.dismissed = 'true';
+      if (card instanceof HTMLElement && card.contains(document.activeElement)) {
+        trigger.focus();
+      }
+      setPinned(false);
+    };
+
+    syncCardVisibility();
 
     trigger.addEventListener('click', (event) => {
       const href = root.dataset.termHref || trigger.getAttribute('href') || '';
@@ -78,33 +119,82 @@ const instanceId = `wiki-term-${slug}-${Math.random().toString(36).slice(2, 10)}
       }
 
       if (root.dataset.pinned === 'true') {
+        clearDismissed();
         setPinned(false);
         window.location.assign(href);
         return;
       }
 
       event.preventDefault();
+      delete root.dataset.dismissed;
       setPinned(true);
     });
 
-    document.addEventListener('click', (event) => {
-      if (!root.contains(event.target)) setPinned(false);
-    });
+    const onDocumentClick = (event) => {
+      if (!root.isConnected) {
+        document.removeEventListener('click', onDocumentClick);
+        document.removeEventListener('keydown', onDocumentKeydown);
+        return;
+      }
+      if (!root.contains(event.target)) {
+        delete root.dataset.dismissed;
+        setPinned(false);
+      }
+    };
 
-    root.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape') setPinned(false);
+    const onDocumentKeydown = (event) => {
+      if (!root.isConnected) {
+        document.removeEventListener('click', onDocumentClick);
+        document.removeEventListener('keydown', onDocumentKeydown);
+        return;
+      }
+      if (event.key !== 'Escape') return;
+      const hovered = isHovered || (typeof root.matches === 'function' && root.matches(':hover'));
+      const focused = root.contains(document.activeElement);
+      if (root.dataset.pinned === 'true' || hovered || focused) {
+        dismissCard();
+      }
+    };
+
+    document.addEventListener('click', onDocumentClick);
+    document.addEventListener('keydown', onDocumentKeydown);
+
+    root.addEventListener('pointerenter', () => {
+      isHovered = true;
+      syncCardVisibility();
+    });
+    root.addEventListener('pointerleave', () => {
+      isHovered = false;
+      if (!root.contains(document.activeElement)) {
+        delete root.dataset.dismissed;
+      }
+      syncCardVisibility();
+    });
+    root.addEventListener('focusin', syncCardVisibility);
+    root.addEventListener('focusout', (event) => {
+      if (!(event.relatedTarget instanceof Node) || !root.contains(event.relatedTarget)) {
+        if (!isHovered) {
+          delete root.dataset.dismissed;
+        }
+        setCardHidden(
+          root.dataset.pinned !== 'true' && (!isHovered || root.dataset.dismissed === 'true')
+        );
+      }
     });
 
     if (copy instanceof HTMLButtonElement) {
+      const defaultCopyLabel = copy.textContent || '';
+      let copyResetTimer = 0;
       copy.addEventListener('click', async () => {
         const text = copy.dataset.copyText || '';
         if (!text) return;
         try {
           await navigator.clipboard.writeText(text);
-          const previous = copy.textContent;
-          copy.textContent = root.dataset.copySuccess || previous || '';
-          window.setTimeout(() => {
-            copy.textContent = previous;
+          if (copyResetTimer) window.clearTimeout(copyResetTimer);
+          copy.textContent = root.dataset.copySuccess || defaultCopyLabel;
+          copyResetTimer = window.setTimeout(() => {
+            copy.textContent = defaultCopyLabel;
+            copyResetTimer = 0;
           }, 1200);
         } catch {}
       });
@@ -164,8 +254,8 @@ const instanceId = `wiki-term-${slug}-${Math.random().toString(36).slice(2, 10)}
       0 2px 10px rgba(0, 0, 0, 0.28);
   }
 
-  .wiki-term:hover .wiki-term__card,
-  .wiki-term:focus-within .wiki-term__card,
+  .wiki-term:not([data-dismissed='true']):hover .wiki-term__card,
+  .wiki-term:not([data-dismissed='true']):focus-within .wiki-term__card,
   .wiki-term[data-pinned='true'] .wiki-term__card {
     opacity: 1;
     pointer-events: auto;
@@ -239,8 +329,8 @@ const instanceId = `wiki-term-${slug}-${Math.random().toString(36).slice(2, 10)}
       translate: 0 0.35rem;
     }
 
-    .wiki-term:hover .wiki-term__card,
-    .wiki-term:focus-within .wiki-term__card {
+    .wiki-term:not([data-dismissed='true']):hover .wiki-term__card,
+    .wiki-term:not([data-dismissed='true']):focus-within .wiki-term__card {
       translate: 0 0;
     }
 

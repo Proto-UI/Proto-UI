@@ -29,7 +29,7 @@ const MODERN_DIALOG_PROFILES = [
   ['maia', 'gap-4 rounded-[var(--pui-radius-4xl)] text-sm ring-foreground/10'],
   ['lyra', 'gap-4 rounded-none text-xs ring-foreground/10'],
   ['mira', 'gap-4 rounded-xl text-xs ring-foreground/10'],
-  ['luma', 'gap-6 rounded-[var(--pui-radius-4xl)] text-sm ring-foreground/5'],
+  ['luma', 'gap-6 rounded-[var(--pui-radius-4xl)] text-sm'],
   ['sera', 'gap-4 rounded-none text-sm ring-foreground/10'],
 ] as const;
 
@@ -66,7 +66,7 @@ export default definePrototype<CommandDialogContentProps, CommandDialogContentEx
       intent: (i) =>
         i.feedback.style.use(
           tw(
-            'top-[calc(var(--proto-ui-available-region-center-y,50vh)_-_var(--proto-ui-available-region-height,100vh)/6)] translate-y-0 max-w-[min(28rem,calc(var(--proto-ui-available-region-width,100%)_-_2rem))] max-h-[calc(var(--proto-ui-available-region-height,100vh)*2/3_-_1rem)] gap-6 rounded-[var(--pui-radius-3xl)] bg-popover text-popover-foreground text-sm shadow-xl ring-1 ring-foreground/5 duration-100'
+            'top-[calc(var(--proto-ui-available-region-center-y,50vh)_-_var(--proto-ui-available-region-height,100vh)/6)] translate-y-0 max-w-[min(28rem,calc(var(--proto-ui-available-region-width,100%)_-_2rem))] max-h-[calc(var(--proto-ui-available-region-height,100vh)*2/3_-_1rem)] gap-6 rounded-[var(--pui-radius-3xl)] bg-popover text-popover-foreground text-sm shadow-xl ring-1 duration-100'
           )
         ),
     });
@@ -77,6 +77,15 @@ export default definePrototype<CommandDialogContentProps, CommandDialogContentEx
       });
     }
     for (const profile of ['rhea', 'luma'] as const) {
+      def.rule({
+        when: (w) =>
+          w.all(
+            w.state(style).eq(profile),
+            w.prop('presentation').eq('default'),
+            w.not(w.meta('colorScheme').eq('dark'))
+          ),
+        intent: (i) => i.feedback.style.use(tw('ring-foreground/5')),
+      });
       def.rule({
         when: (w) =>
           w.all(

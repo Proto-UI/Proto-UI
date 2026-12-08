@@ -161,6 +161,15 @@ export function setupFormActionVisual(
     when: (w) => w.all(w.state(style).eq('new-york-v4'), w.prop('variant').eq('destructive')),
     intent: (i) => i.feedback.style.use(tw('bg-destructive text-destructive-foreground')),
   });
+  def.rule({
+    when: (w) =>
+      w.all(
+        w.meta('colorScheme').eq('dark'),
+        w.state(style).eq('new-york-v4'),
+        w.prop('variant').eq('destructive')
+      ),
+    intent: (i) => i.feedback.style.use(tw('bg-destructive/60')),
+  });
 
   for (const profile of SHADCN_STYLE_IDS) {
     for (const size of SIZES) {
@@ -172,10 +181,6 @@ export function setupFormActionVisual(
     def.rule({
       when: (w) => w.all(w.state(style).eq(profile), w.prop('variant').eq('outline')),
       intent: (i) => i.feedback.style.use(tw(ACTION_OUTLINE[profile])),
-    });
-    def.rule({
-      when: (w) => w.all(w.state(style).eq(profile), w.state(state.focusVisible).eq(true)),
-      intent: (i) => i.feedback.style.use(tw(ACTION_FOCUS[profile])),
     });
     for (const variant of VARIANTS) {
       def.rule({
@@ -270,21 +275,18 @@ export function setupFormActionVisual(
     when: (w) =>
       w.all(
         w.meta('colorScheme').eq('dark'),
-        w.state(style).eq('new-york-v4'),
-        w.prop('variant').eq('destructive')
-      ),
-    intent: (i) => i.feedback.style.use(tw('bg-destructive/60')),
-  });
-  def.rule({
-    when: (w) =>
-      w.all(
-        w.meta('colorScheme').eq('dark'),
         w.prop('variant').eq('ghost'),
         w.state(state.hovered).eq(true),
         w.state(state.disabled).eq(false)
       ),
     intent: (i) => i.feedback.style.use(tw('bg-muted/50')),
   });
+  for (const profile of SHADCN_STYLE_IDS) {
+    def.rule({
+      when: (w) => w.all(w.state(style).eq(profile), w.state(state.focusVisible).eq(true)),
+      intent: (i) => i.feedback.style.use(tw(ACTION_FOCUS[profile])),
+    });
+  }
   def.rule({
     when: (w) => w.all(w.state(state.focusVisible).eq(true), w.prop('variant').eq('destructive')),
     intent: (i) => i.feedback.style.use(tw('border-destructive/40 ring-destructive/20')),

@@ -53,11 +53,24 @@ export function createWebShaderPresentationSink(
       draining = false;
     }
   }
+  function retirePresenter(target: typeof presenter, previousScene?: WebShaderScenePresenter) {
+    duringCleanup(() => {
+      try {
+        target.dispose();
+      } finally {
+        for (const reason of target.diagnostics()) reasons.add(reason);
+        if (previousScene) retireScene(previousScene);
+      }
+    });
+  }
   function retireScene(previous: WebShaderScenePresenter | undefined) {
     duringCleanup(() => {
       try {
-        previous?.dispose();
-        for (const reason of previous?.diagnostics() ?? []) reasons.add(reason);
+        try {
+          previous?.dispose();
+        } finally {
+          for (const reason of previous?.diagnostics() ?? []) reasons.add(reason);
+        }
       } catch {
         reasons.add('shader-scene-cleanup-failed');
       }
@@ -95,11 +108,7 @@ export function createWebShaderPresentationSink(
           // Detach before external cleanup so reentry can only use the new owner.
           presenter = createWebShaderPresenter(capabilities);
           scene = undefined;
-          duringCleanup(() => {
-            for (const reason of previousPresenter.diagnostics()) reasons.add(reason);
-            previousPresenter.dispose();
-            retireScene(previousScene);
-          });
+          retirePresenter(previousPresenter, previousScene);
           if (operation !== turn) return;
         }
         const program = (device: WebShaderPaintDevice, source: NativeShaderSource) => {
@@ -136,8 +145,7 @@ export function createWebShaderPresentationSink(
             if (acquired) {
               const fallback = presenter;
               presenter = createWebShaderPresenter(capabilities);
-              for (const reason of fallback.diagnostics()) reasons.add(reason);
-              duringCleanup(() => fallback.dispose());
+              retirePresenter(fallback);
               if (operation !== turn) {
                 retireScene(acquired);
                 return;
@@ -178,8 +186,11 @@ export function createWebShaderPresentationSink(
         previousScene = scene;
       try {
         duringCleanup(() => {
-          previousPresenter.release(current);
-          previousScene?.release(current);
+          try {
+            previousPresenter.release(current);
+          } finally {
+            previousScene?.release(current);
+          }
         });
       } finally {
         drain();

@@ -18,7 +18,7 @@ function setupSurfaceRoot(def: DefHandle<SurfaceRootProps, SurfaceRootExposes>) 
     transitionState: {
       type: 'enum',
       empty: 'fallback',
-      options: ['closed', 'entering', 'entered', 'leaving'],
+      options: ['closed', 'preparing', 'entering', 'entered', 'leaving'],
     },
     fade: { type: 'boolean', empty: 'fallback' },
     hovered: { type: 'boolean', empty: 'fallback' },

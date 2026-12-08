@@ -97,3 +97,26 @@ it('preserves falsy resource rejection instead of treating it as a successful va
   expect(rejected).toBe(true);
   resource.dispose();
 });
+
+it('appends a cache-busting retry query parameter on subsequent dynamic import retries', async () => {
+  const importModule = vi
+    .fn()
+    .mockRejectedValueOnce(new Error('offline'))
+    .mockResolvedValueOnce({ options: async () => {}, search: async () => ({ results: [] }) });
+  const resource = createSitePagefindResource({
+    bundleURL: '/pagefind/',
+    origin: 'https://proto-ui.dev',
+    fetch: vi.fn(async () => new Response(null, { status: 200 })),
+    importModule,
+  });
+
+  await expect(resource.load()).rejects.toThrow('offline');
+  await resource.load();
+
+  expect(importModule).toHaveBeenNthCalledWith(1, 'https://proto-ui.dev/pagefind/pagefind.js');
+  expect(importModule).toHaveBeenNthCalledWith(
+    2,
+    'https://proto-ui.dev/pagefind/pagefind.js?retry=1'
+  );
+  resource.dispose();
+});

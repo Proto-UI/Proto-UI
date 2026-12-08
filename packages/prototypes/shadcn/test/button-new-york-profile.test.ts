@@ -58,11 +58,18 @@ it('keeps legacy dark outline/destructive branches and focus at their pinned val
   el.dispatchEvent(new PointerEvent('pointerenter'));
   await flush();
   expect(tokens(el)).toContain('bg-input/50');
+  el.dispatchEvent(new PointerEvent('pointerleave'));
+  await flush();
   setElementProps(el, { styleProfile: 'new-york', variant: 'destructive' });
   await flush();
   expect(tokens(el)).toContain('bg-destructive/60');
   expect(tokens(el)).toContain('text-white');
+  el.dispatchEvent(new PointerEvent('pointerenter'));
+  await flush();
+  expect(tokens(el)).toContain('bg-destructive/90');
   el.dispatchEvent(new PointerEvent('pointerleave'));
+  await flush();
+  expect(tokens(el)).toContain('bg-destructive/60');
   document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
   el.focus();
   await flush();

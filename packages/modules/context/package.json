@@ -3,6 +3,7 @@
   "version": "0.3.0",
   "private": false,
   "type": "module",
+  "sideEffects": false,
   "dependencies": {
     "@proto.ui/core": "workspace:*",
     "@proto.ui/types": "workspace:*",
@@ -13,6 +14,11 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "default": "./dist/index.js"
+    },
+    "./web": {
+      "types": "./dist/web/index.d.ts",
+      "import": "./dist/web/index.js",
+      "default": "./dist/web/index.js"
     }
   },
   "description": "Proto UI module that provides context capability for adapters.",
