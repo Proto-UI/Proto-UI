@@ -70,7 +70,12 @@ export default definePrototype<LiquidGlassNavigationMenuTriggerProps, Navigation
       });
       def.rule({
         when: (w) =>
-          w.all(w.state(disabled).eq(false), w.state(hovered).eq(true), w.state(pressed).eq(false)),
+          w.all(
+            w.state(disabled).eq(false),
+            w.state(hovered).eq(true),
+            w.state(pressed).eq(false),
+            w.state(focusVisible).eq(false)
+          ),
         intent: (i) => i.feedback.style.use(tw(COMMAND_HOVER)),
       });
       def.rule({
