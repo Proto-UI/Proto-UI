@@ -14,6 +14,10 @@ export default definePrototype<MeterPartProps, MeterPartExposes>({
         'block float-left h-full box-border w-[calc(var(--pui-percentage)*1%)] text-[12px] text-center text-paint-[#fff_0_-1px_0_rgb(0_0_0/25%)] shadow-[inset_0_-1px_0_rgb(0_0_0/15%)] transition-all duration-200 ease-in-out'
       )
     );
+    def.rule({
+      when: (w) => w.meta('preference.reducedMotion').eq('reduce'),
+      intent: (i) => i.feedback.style.use(tw('transition-none')),
+    });
     // Public Base zones select the source's success/warning/danger paints;
     // these are mutually exclusive and introduce no threshold/value owner.
     def.rule({

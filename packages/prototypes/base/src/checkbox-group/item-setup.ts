@@ -37,17 +37,25 @@ export function setupCheckboxGroupItem(
   a11y.state('readOnly', readOnly);
   a11y.action('activate');
   let current: RunHandle<CheckboxGroupItemProps> | null = null;
+  const readGroupContext = (run: RunHandle<CheckboxGroupItemProps>) => {
+    try {
+      return run.context.read(CHECKBOX_GROUP_CONTEXT);
+    } catch (error) {
+      if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return null;
+      throw error;
+    }
+  };
   const sync = (run: RunHandle<CheckboxGroupItemProps>) => {
     current = run;
-    const ctx = run.context.read(CHECKBOX_GROUP_CONTEXT);
+    const ctx = readGroupContext(run);
     checked.set(
-      all ? ctx.checked : ctx.value.includes(run.props.get().value ?? ''),
+      ctx ? (all ? ctx.checked : ctx.value.includes(run.props.get().value ?? '')) : false,
       'reason: group item selection'
     );
-    indeterminate.set(all && ctx.indeterminate, 'reason: group mixed selection');
+    indeterminate.set(!!ctx && all && ctx.indeterminate, 'reason: group mixed selection');
     mixed.set(indeterminate.get() ? 'mixed' : String(checked.get()), 'reason: group item aria');
-    disabled.set(ctx.disabled || !!run.props.get().disabled, 'reason: group item disabled');
-    readOnly.set(ctx.readOnly, 'reason: group item readonly');
+    disabled.set(!!ctx?.disabled || !!run.props.get().disabled, 'reason: group item disabled');
+    readOnly.set(!!ctx?.readOnly, 'reason: group item readonly');
     focus.setDisabled(disabled.get());
   };
   def.expose.method('__groupItem', () => ({
@@ -67,6 +75,10 @@ export function setupCheckboxGroupItem(
   def.context.subscribe(CHECKBOX_GROUP_CONTEXT, sync);
   def.lifecycle.onCreated(sync);
   def.lifecycle.onMounted((run) => {
+    sync(run);
+    groupRequest(run, '__itemsChanged');
+  });
+  def.lifecycle.onUpdated((run) => {
     sync(run);
     groupRequest(run, '__itemsChanged');
   });

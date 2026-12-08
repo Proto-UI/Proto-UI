@@ -274,4 +274,34 @@ describe('default Web color scheme source', () => {
     vi.stubGlobal('MutationObserver', undefined);
     expect(createDefaultWebColorSchemeSource(getter)).toBeUndefined();
   });
+
+  it('tolerates non-observable MediaQueryList without addEventListener and rolls back observer on addEventListener throw', async () => {
+    const host = createHost();
+    host.matchMedia.mockReturnValueOnce({ matches: false } as any);
+
+    // 1. Legacy MediaQueryList lacking addEventListener still observes root markers cleanly
+    const { invalidate, off } = subscribe();
+    document.documentElement.dataset.theme = 'dark';
+    host.mutate();
+    await Promise.resolve();
+    expect(invalidate).toHaveBeenCalledTimes(1);
+    delete document.documentElement.dataset.theme;
+    off();
+    expect(host.observers[0].disconnect).toHaveBeenCalledTimes(1);
+
+    // 2. Throwing addEventListener rolls back listener & MutationObserver so subsequent subscribe recovers cleanly
+    host.media.addEventListener.mockImplementationOnce(() => {
+      throw new Error('media attach failed');
+    });
+    const getter = createDefaultWebMetaGetter();
+    const source = createDefaultWebColorSchemeSource(getter)!;
+    expect(() => source.subscribe(vi.fn())).toThrow('media attach failed');
+    expect(host.observers[1].disconnect).toHaveBeenCalledTimes(1);
+
+    const retry = subscribe();
+    expect(host.observers).toHaveLength(3);
+    host.setDark(true);
+    await Promise.resolve();
+    expect(retry.invalidate).toHaveBeenCalledTimes(1);
+  });
 });

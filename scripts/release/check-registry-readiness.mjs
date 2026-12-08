@@ -8,6 +8,7 @@ import { findProtoPackages } from './version-utils.mjs';
 const DEFAULT_REGISTRY = 'https://registry.npmjs.org/';
 const BOOTSTRAP_VERSION = /^0\.0\.0-bootstrap(?:[.-]|$)/;
 const PLACEHOLDER_VERSION = /^0\.0\.0-(?:bootstrap|stage)(?:[.-]|$)/;
+const STAGE_DIST_TAG = /^proto-(?:stage|promote)-[0-9A-Za-z.-]+$/;
 const PRERELEASE_VERSION = /^\d+\.\d+\.\d+-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*$/;
 
 function isRecord(value) {
@@ -29,20 +30,27 @@ function bootstrapReadinessViolation(metadata) {
 
   if (typeof distTags.latest === 'string' && BOOTSTRAP_VERSION.test(distTags.latest)) {
     const latestMetadata = versions[distTags.latest];
-    const hasOnlyPlaceholderVersions = Object.keys(versions).every((version) =>
-      PLACEHOLDER_VERSION.test(version)
+    const stagedOnlyVersions = new Set(
+      Object.entries(distTags)
+        .filter(([tag, target]) => STAGE_DIST_TAG.test(tag) && typeof target === 'string')
+        .map(([, target]) => target)
     );
+    const nextVersion = distTags.next;
+    const hasOnlyPlaceholderOrStagedVersions =
+      nextVersion === undefined &&
+      Object.keys(versions).every(
+        (version) => PLACEHOLDER_VERSION.test(version) || stagedOnlyVersions.has(version)
+      );
     const isDeprecated =
       isRecord(latestMetadata) &&
       typeof latestMetadata.deprecated === 'string' &&
       latestMetadata.deprecated.trim().length > 0;
-    const nextVersion = distTags.next;
     const hasPublishedPrereleaseOnNext =
       typeof nextVersion === 'string' &&
       PRERELEASE_VERSION.test(nextVersion) &&
       !PLACEHOLDER_VERSION.test(nextVersion) &&
       isRecord(versions[nextVersion]);
-    if (!isDeprecated || (!hasOnlyPlaceholderVersions && !hasPublishedPrereleaseOnNext)) {
+    if (!isDeprecated || (!hasOnlyPlaceholderOrStagedVersions && !hasPublishedPrereleaseOnNext)) {
       return 'latest may retain bootstrap only when deprecated and either sole or superseded by an existing non-bootstrap prerelease on next';
     }
   }

@@ -130,8 +130,6 @@ function setupHoverCardRoot(def: DefHandle<HoverCardRootProps, HoverCardRootExpo
     return true;
   });
 
-  let snapshot = initialContext;
-  let published = initialContext;
   let lastRequestVersion = 0;
   let lastInteractionVersion = 0;
   let pendingIntent: boolean | null = null;
@@ -145,19 +143,37 @@ function setupHoverCardRoot(def: DefHandle<HoverCardRootProps, HoverCardRootExpo
 
   const syncContext = (run: any) => {
     // P-BASE-HOVER-CARD-CONTEXT
-    const next = { ...snapshot, open: open?.get() ?? false };
-    snapshot = next;
-    if (sameContext(published, next)) return;
-    published = next;
+    const current: HoverCardContextValue = run.context.read(HOVER_CARD_CONTEXT);
+    const props = run.props.get();
+    const controlled = run.props.isProvided('open');
+    const nextOpen =
+      !controlled && current.requestVersion > lastRequestVersion
+        ? current.open
+        : (open?.get() ?? false);
+    const next: HoverCardContextValue = {
+      ...current,
+      open: nextOpen,
+      controlled,
+      disabled: !!props.disabled,
+      openDelay: normalizeDelay(props.openDelay, DEFAULT_OPEN_DELAY),
+      closeDelay: normalizeDelay(props.closeDelay, DEFAULT_CLOSE_DELAY),
+    };
+    if (next.disabled) cancelPending();
+    if (sameContext(current, next)) return;
     run.context.update(HOVER_CARD_CONTEXT, next);
   };
 
   const scheduleInteractionRequest = (run: any, nextOpen: boolean, reason: string) => {
     // P-BASE-HOVER-CARD-DELAYS, P-BASE-HOVER-CARD-INTERACTION-INTENT
+    const current: HoverCardContextValue = run.context.read(HOVER_CARD_CONTEXT);
+    if (current.disabled || nextOpen === (open?.get() ?? false)) {
+      cancelPending();
+      return;
+    }
+    if (pendingDelay && pendingIntent === nextOpen) return;
     cancelPending();
-    if (snapshot.disabled || nextOpen === (open?.get() ?? false)) return;
 
-    const duration = nextOpen ? snapshot.openDelay : snapshot.closeDelay;
+    const duration = nextOpen ? current.openDelay : current.closeDelay;
     pendingIntent = nextOpen;
     pendingDelay = delay(duration, () => {
       if (pendingIntent !== nextOpen) return;
@@ -170,14 +186,13 @@ function setupHoverCardRoot(def: DefHandle<HoverCardRootProps, HoverCardRootExpo
   };
 
   def.context.subscribe(HOVER_CARD_CONTEXT, (run, next) => {
-    snapshot = next;
-    published = next;
+    const current = run.context.read(HOVER_CARD_CONTEXT);
 
-    if (next.requestVersion !== lastRequestVersion) {
+    if (next.requestVersion > lastRequestVersion) {
       // P-BASE-HOVER-CARD-OPEN-CHANGE, P-BASE-HOVER-CARD-CONTROLLED-OWNER
       lastRequestVersion = next.requestVersion;
-      if (!next.controlled) {
-        open?.set(next.requestedOpen, 'reason: hover-card request => uncontrolled sync');
+      if (!current.controlled) {
+        open?.set(current.open, 'reason: hover-card request => uncontrolled sync');
       }
       run.expose.emit('openChange', {
         open: next.requestedOpen,
@@ -186,11 +201,11 @@ function setupHoverCardRoot(def: DefHandle<HoverCardRootProps, HoverCardRootExpo
       return;
     }
 
-    if (next.interactionVersion !== lastInteractionVersion) {
+    if (next.interactionVersion > lastInteractionVersion) {
       lastInteractionVersion = next.interactionVersion;
       scheduleInteractionRequest(
         run,
-        deriveHoverCardInteractionOpen(next),
+        deriveHoverCardInteractionOpen(current),
         next.interactionReason ?? 'interaction'
       );
     }
@@ -198,29 +213,10 @@ function setupHoverCardRoot(def: DefHandle<HoverCardRootProps, HoverCardRootExpo
 
   def.lifecycle.onCreated((run) => {
     cleanupRun = run;
-    // P-BASE-HOVER-CARD-ROOT-OWNER, P-BASE-HOVER-CARD-PROPS
-    const props = run.props.get();
-    snapshot = {
-      ...snapshot,
-      controlled: run.props.isProvided('open'),
-      disabled: !!props.disabled,
-      openDelay: normalizeDelay(props.openDelay, DEFAULT_OPEN_DELAY),
-      closeDelay: normalizeDelay(props.closeDelay, DEFAULT_CLOSE_DELAY),
-    };
     syncContext(run);
   });
 
-  def.props.watch(['open', 'disabled', 'openDelay', 'closeDelay'], (run, next) => {
-    snapshot = {
-      ...snapshot,
-      controlled: run.props.isProvided('open'),
-      disabled: !!next.disabled,
-      openDelay: normalizeDelay(next.openDelay, DEFAULT_OPEN_DELAY),
-      closeDelay: normalizeDelay(next.closeDelay, DEFAULT_CLOSE_DELAY),
-    };
-    if (snapshot.disabled) cancelPending();
-    syncContext(run);
-  });
+  def.props.watch(['open', 'disabled', 'openDelay', 'closeDelay'], syncContext);
 
   open?.watch((run, event) => {
     if (event.type !== 'next') return;

@@ -19,7 +19,7 @@ import {
   toExactProtoUiInstallSpec,
 } from '../services/package-manager.js';
 import { ensureInstalledVueRuntime, ensureRuntimePackages } from '../services/runtime-check.js';
-import { isInteractiveDisabled, parseArgv } from '../utils/args.js';
+import { isInteractiveDisabled, parseArgv, resolveStringOption } from '../utils/args.js';
 import { relativeToCwd } from '../utils/fs.js';
 
 export async function runAddCommand(argv: string[]): Promise<void> {
@@ -27,7 +27,7 @@ export async function runAddCommand(argv: string[]): Promise<void> {
   const cwd = process.cwd();
   const interactive =
     !isInteractiveDisabled(options) && process.stdin.isTTY && process.stdout.isTTY;
-  const rootDir = options['root-dir'] as string | undefined;
+  const rootDir = resolveStringOption(options, 'root-dir');
 
   let hostInput: string | undefined = positionals[0];
   let componentInput: string | undefined = positionals[1];

@@ -8,7 +8,7 @@ function syncSelectedFromContext(
   ownValue: string,
   selected: { set(value: boolean, reason?: string): void }
 ): void {
-  selected.set(ownValue === nextValue, 'reason: tabs context sync => selected');
+  selected.set(!!ownValue && ownValue === nextValue, 'reason: tabs context sync => selected');
 }
 
 function syncNavParticipationFromContext(
@@ -148,22 +148,25 @@ function setupTabsTrigger(def: DefHandle<TabsTriggerProps, TabsTriggerExposes>):
     }
   };
 
-  const requestSelection = (run: any, ctx: TabsContextValue) => {
+  const requestSelection = (run: any) => {
     // P-BASE-TABS-TRIGGER-ACTIVATION-REQUESTS-SELECTION
     const nextValue = run.props.get().value ?? '';
-    run.context.update(TABS_CONTEXT, {
-      ...ctx,
-      activeValue: nextValue,
+    if (!nextValue) return false;
+    let requested = false;
+    run.context.update(TABS_CONTEXT, (prev: TabsContextValue) => {
+      if (prev.value === nextValue) {
+        return prev.activeValue === nextValue ? prev : { ...prev, activeValue: nextValue };
+      }
+      requested = true;
+      return {
+        ...prev,
+        value: prev.controlled ? prev.value : nextValue,
+        activeValue: nextValue,
+        requestedValue: nextValue,
+        requestVersion: prev.requestVersion + 1,
+      };
     });
-    if (ctx.value === nextValue) return false;
-    run.context.update(TABS_CONTEXT, {
-      ...ctx,
-      value: ctx.controlled ? ctx.value : nextValue,
-      activeValue: nextValue,
-      requestedValue: nextValue,
-      requestVersion: ctx.requestVersion + 1,
-    });
-    return true;
+    return requested;
   };
 
   def.context.subscribe(TABS_CONTEXT, (_run, next) => {
@@ -225,9 +228,9 @@ function setupTabsTrigger(def: DefHandle<TabsTriggerProps, TabsTriggerExposes>):
     // P-BASE-TABS-TRIGGER-ACTIVATION-REQUESTS-SELECTION, P-BASE-TABS-TRIGGER-CLICK-SIGNAL
     pressed.set(false, 'reason: tabs trigger press.commit => pressed');
     if (disabled.get()) return;
-    const ctx = run.context.read(TABS_CONTEXT);
     run.expose.emit('click');
-    requestSelection(run, ctx);
+    if (disabled.get()) return;
+    requestSelection(run);
   });
 
   focused.watch((run, event) => {
@@ -236,11 +239,12 @@ function setupTabsTrigger(def: DefHandle<TabsTriggerProps, TabsTriggerExposes>):
     if (event.type !== 'next' || !event.next) return;
     if (disabled.get()) return;
     const nextValue = run.props.get().value ?? '';
-    const ctx = run.context.read(TABS_CONTEXT);
     updateActiveValue(run);
+    if (disabled.get()) return;
+    const ctx = run.context.read(TABS_CONTEXT);
     if (ctx.activationMode !== 'automatic') return;
-    if (ctx.value === nextValue) return;
-    requestSelection(run, ctx);
+    if (!nextValue || ctx.value === nextValue) return;
+    requestSelection(run);
   });
 
   def.event.onGlobal('key.down', (_run, ev) => {
@@ -260,14 +264,14 @@ function setupTabsTrigger(def: DefHandle<TabsTriggerProps, TabsTriggerExposes>):
     if (disabled.get()) return;
     hovered.set(true, 'reason: tabs trigger pointer.enter => hovered');
   });
-  def.event.on('pointer.leave', () => {
-    hovered.set(false, 'reason: tabs trigger pointer.leave => hovered');
-    pressed.set(false, 'reason: tabs trigger pointer.leave => pressed');
-  });
-  def.event.on('pointer.cancel', () => {
-    hovered.set(false, 'reason: tabs trigger pointer.cancel => hovered');
-    pressed.set(false, 'reason: tabs trigger pointer.cancel => pressed');
-  });
+  const clearPointer = (reason: string) => {
+    hovered.set(false, `${reason} => hovered`);
+    pressed.set(false, `${reason} => pressed`);
+  };
+  def.event.on('pointer.leave', () => clearPointer('reason: tabs trigger pointer.leave'));
+  def.event.on('pointer.cancel', () => clearPointer('reason: tabs trigger pointer.cancel'));
+  def.event.on('press.cancel', () => clearPointer('reason: tabs trigger press.cancel'));
+  def.lifecycle.onUnmounted(() => clearPointer('reason: tabs trigger unmounted'));
   def.event.on('pointer.down', () => {
     if (disabled.get()) return;
     pressed.set(true, 'reason: tabs trigger pointer.down => pressed');

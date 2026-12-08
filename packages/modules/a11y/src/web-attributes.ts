@@ -57,18 +57,18 @@ export function projectedScalarAttributes(
     );
   }
   for (const [key, attr] of ARIA_STATE_ATTRS) {
-    if (!Object.prototype.hasOwnProperty.call(snapshot.states, key)) continue;
+    if (!Object.hasOwn(snapshot.states, key)) continue;
     // The existing explicit heading-level declaration wins when supplied.
     if (key === 'level' && snapshot.level !== undefined) continue;
     attrs.set(attr, projectedStateAttributeValue(key, snapshot.states[key]));
   }
-  if (Object.prototype.hasOwnProperty.call(snapshot.states, 'hidden')) {
+  if (Object.hasOwn(snapshot.states, 'hidden')) {
     attrs.set('aria-hidden', projectedAttributeValue(snapshot.states.hidden));
     attrs.set('hidden', snapshot.states.hidden === true ? '' : undefined);
   }
   if (includeRelations) {
     for (const [key, attr] of ARIA_RELATION_ATTRS) {
-      if (!Object.prototype.hasOwnProperty.call(snapshot.relations, key)) continue;
+      if (!Object.hasOwn(snapshot.relations, key)) continue;
       const relation = snapshot.relations[key];
       if (!Array.isArray(relation) && snapshot.relationModes?.[key] !== 'append') {
         attrs.set(attr, typeof relation === 'string' ? relation || undefined : undefined);
@@ -78,10 +78,10 @@ export function projectedScalarAttributes(
   const actionKeys = Object.keys(snapshot.actions).sort();
   if (actionKeys.length) attrs.set('data-pui-a11y-actions', actionKeys.join(' ') || undefined);
   if (snapshot.tree) {
-    if (Object.prototype.hasOwnProperty.call(snapshot.tree, 'hidden')) {
+    if (Object.hasOwn(snapshot.tree, 'hidden')) {
       attrs.set('aria-hidden', projectedAttributeValue(snapshot.tree.hidden));
     }
-    if (Object.prototype.hasOwnProperty.call(snapshot.tree, 'mergeChildren')) {
+    if (Object.hasOwn(snapshot.tree, 'mergeChildren')) {
       attrs.set(
         'data-pui-a11y-merge-children',
         projectedAttributeValue(snapshot.tree.mergeChildren)
@@ -92,39 +92,18 @@ export function projectedScalarAttributes(
 }
 
 export function clearWebA11ySnapshot(el: HTMLElement, snapshot: A11ySemanticObjectSnapshot): void {
-  if (typeof snapshot.id !== 'undefined') el.removeAttribute('id');
-  if (typeof snapshot.role !== 'undefined') el.removeAttribute('role');
-  if (hasProjectedHeadingLevel(snapshot)) el.removeAttribute('aria-level');
-  if (snapshot.name?.kind === 'text') el.removeAttribute('aria-label');
-  if (snapshot.description) el.removeAttribute('aria-description');
-
-  for (const [key, attr] of ARIA_STATE_ATTRS) {
-    if (Object.prototype.hasOwnProperty.call(snapshot.states, key)) el.removeAttribute(attr);
-  }
-  if (Object.prototype.hasOwnProperty.call(snapshot.states, 'hidden')) {
-    el.removeAttribute('aria-hidden');
-    el.removeAttribute('hidden');
-  }
+  for (const attr of projectedScalarAttributes(snapshot).keys()) el.removeAttribute(attr);
   for (const [key, attr] of ARIA_RELATION_ATTRS) {
-    if (!Object.prototype.hasOwnProperty.call(snapshot.relations, key)) continue;
-    if (Array.isArray(snapshot.relations[key])) continue;
-    if (snapshot.relationModes?.[key] === 'append') {
+    if (
+      Object.hasOwn(snapshot.relations, key) &&
+      !Array.isArray(snapshot.relations[key]) &&
+      snapshot.relationModes?.[key] === 'append'
+    ) {
       setTokenListAttr(
         el,
         attr,
         withoutTokens(readTokens(el.getAttribute(attr)), relationTokens(snapshot, key))
       );
-    } else {
-      el.removeAttribute(attr);
-    }
-  }
-  if (Object.keys(snapshot.actions).length) el.removeAttribute('data-pui-a11y-actions');
-  if (snapshot.tree) {
-    if (Object.prototype.hasOwnProperty.call(snapshot.tree, 'hidden')) {
-      el.removeAttribute('aria-hidden');
-    }
-    if (Object.prototype.hasOwnProperty.call(snapshot.tree, 'mergeChildren')) {
-      el.removeAttribute('data-pui-a11y-merge-children');
     }
   }
 }
@@ -157,13 +136,10 @@ function projectedStateAttributeValue(key: string, value: unknown): string | und
     return typeof value === 'number' && Number.isFinite(value) ? String(value) : undefined;
   }
   if (key === 'valueText') return typeof value === 'string' && value !== '' ? value : undefined;
-  if (TABLE_COUNT_STATE_KEYS.includes(key)) {
-    return typeof value === 'number' && Number.isSafeInteger(value) && (value === -1 || value > 0)
-      ? String(value)
-      : undefined;
-  }
-  if (POSITIVE_INTEGER_STATE_KEYS.includes(key)) {
-    return typeof value === 'number' && Number.isSafeInteger(value) && value > 0
+  if (TABLE_COUNT_STATE_KEYS.includes(key) || POSITIVE_INTEGER_STATE_KEYS.includes(key)) {
+    return typeof value === 'number' &&
+      Number.isSafeInteger(value) &&
+      (value > 0 || (value === -1 && TABLE_COUNT_STATE_KEYS.includes(key)))
       ? String(value)
       : undefined;
   }
@@ -200,18 +176,19 @@ export function applyWebA11ySnapshot(
     el.removeAttribute('aria-level');
   }
   for (const [key, attr] of ARIA_RELATION_ATTRS) {
-    if (
-      Object.prototype.hasOwnProperty.call(snapshot.relations, key) &&
+    const hasKey = Object.hasOwn(snapshot.relations, key);
+    const hasNext =
+      hasKey &&
       !Array.isArray(snapshot.relations[key]) &&
-      snapshot.relationModes?.[key] === 'append'
-    ) {
-      const previousOwned =
-        previousSnapshot?.relationModes?.[key] === 'append'
-          ? relationTokens(previousSnapshot, key)
-          : [];
+      snapshot.relationModes?.[key] === 'append';
+    const previousOwned =
+      previousSnapshot?.relationModes?.[key] === 'append'
+        ? relationTokens(previousSnapshot, key)
+        : [];
+    if (hasNext || (previousOwned.length > 0 && !hasKey)) {
       setTokenListAttr(el, attr, [
         ...withoutTokens(readTokens(el.getAttribute(attr)), previousOwned),
-        ...relationTokens(snapshot, key),
+        ...(hasNext ? relationTokens(snapshot, key) : []),
       ]);
     }
   }

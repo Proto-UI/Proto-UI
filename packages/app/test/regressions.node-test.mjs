@@ -1,0 +1,156 @@
+import assert from 'node:assert/strict';
+import {
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readlinkSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { build, check, loadProject, watch } from '@proto.ui/app';
+import { selectFamilyPids } from '../src/host.ts';
+
+const repository = fileURLToPath(new URL('../../../', import.meta.url));
+const badge = readFileSync(
+  path.join(repository, 'internal/compiler/examples/readonly-badge.proto.ts.txt'),
+  'utf8'
+);
+
+function createProject(t, manifest, sources) {
+  const directory = realpathSync(mkdtempSync(path.join(tmpdir(), 'pui-app-reg-')));
+  t.after(() => {
+    rmSync(directory, { recursive: true, force: true });
+  });
+  const root = path.join(directory, 'app');
+  mkdirSync(path.join(root, 'node_modules/@proto.ui'), { recursive: true });
+  for (const name of ['app', 'compiler']) {
+    symlinkSync(
+      path.join(repository, 'packages', name),
+      path.join(root, 'node_modules/@proto.ui', name),
+      'dir'
+    );
+  }
+  const put = (file, text) => {
+    const dest = path.join(root, file);
+    mkdirSync(path.dirname(dest), { recursive: true });
+    writeFileSync(dest, text);
+  };
+  put(
+    'proto.config.ts',
+    `import { defineConfig } from '@proto.ui/app';\n\nexport default defineConfig(${manifest});\n`
+  );
+  for (const [file, text] of Object.entries(sources)) put(file, text);
+  return { root, put, at: (file) => path.join(root, file) };
+}
+
+test('selectFamilyPids preserves exact 64-bit session strings, guards cycles, and handles missing own session', () => {
+  // Two 64-bit hex pointers that collide under Number/parseInt(..., 16) due to 53-bit float precision.
+  const ownSession = 'fffffe24c8a10200';
+  const detachedSession = 'fffffe24c8a10280';
+  assert.equal(Number.parseInt(ownSession, 16), Number.parseInt(detachedSession, 16));
+
+  const selected = selectFamilyPids({
+    ownPid: 100,
+    shell: 200,
+    entries: [
+      { pid: 100, parent: 1, session: ownSession },
+      { pid: 200, parent: 100, session: ownSession },
+      { pid: 201, parent: 200, session: ownSession },
+      { pid: 202, parent: 200, session: detachedSession },
+      { pid: 300, parent: 1, session: ownSession },
+      { pid: 301, parent: 1, session: detachedSession },
+    ],
+    markedPids: [300, 301],
+  });
+  assert.deepEqual(selected, [200, 201, 300]);
+
+  // Missing ownPid returns [] rather than matching absent sessions.
+  assert.deepEqual(
+    selectFamilyPids({
+      ownPid: 999,
+      shell: 200,
+      entries: [{ pid: 200, parent: 1, session: ownSession }],
+      markedPids: [500],
+    }),
+    []
+  );
+
+  // Parent-child cycle terminates without infinite recursion/OOM.
+  const cyclic = selectFamilyPids({
+    ownPid: 100,
+    shell: 200,
+    entries: [
+      { pid: 100, parent: 1, session: ownSession },
+      { pid: 200, parent: 201, session: ownSession },
+      { pid: 201, parent: 200, session: ownSession },
+    ],
+  });
+  assert.deepEqual(cyclic, [200, 201]);
+});
+
+test('build and check refuse to overwrite an unmanaged dangling symlink at an output path', async (t) => {
+  const { root, at } = createProject(t, `{ target: 'react' }`, {
+    'src/badge.proto.ts': badge,
+  });
+  mkdirSync(at('src/generated'), { recursive: true });
+  const target = path.join(root, 'does-not-exist.ts');
+  const link = at('src/generated/Badge.ts');
+  symlinkSync(target, link);
+
+  const project = await loadProject(root);
+  const built = await build(project);
+  assert.equal(built.ok, false);
+  assert.equal(built.units[0].status, 'failed');
+  assert.equal(built.units[0].failure, 'configuration');
+  assert.match(built.units[0].diagnostics[0].message, /\.pui-outputs\.json does not list it/);
+  assert.equal(lstatSync(link).isSymbolicLink(), true);
+  assert.equal(readlinkSync(link), target);
+
+  const checked = await check(project);
+  assert.equal(checked.ok, false);
+  assert.equal(checked.units[0].status, 'unmanaged');
+});
+
+test('loadProject and build accept outDir starting with double dots inside the project root', async (t) => {
+  const { root, at } = createProject(t, `{ target: 'react', outDir: '..generated' }`, {
+    'src/badge.proto.ts': badge,
+  });
+
+  const project = await loadProject(root);
+  assert.equal(project.outDir, at('..generated'));
+  const built = await build(project);
+  assert.equal(built.ok, true, JSON.stringify(built.units));
+  assert.equal(built.units[0].status, 'written');
+  assert.equal(built.units[0].output, at('..generated/Badge.ts'));
+});
+
+test('watch does not emit spurious error events after an initial build failure', async (t) => {
+  const { root, at, put } = createProject(t, `{ target: 'react' }`, {
+    'src/badge.proto.ts': badge,
+  });
+  // Make .pui-outputs.json a directory so the initial record write rejects.
+  mkdirSync(at('src/generated/.pui-outputs.json'), { recursive: true });
+
+  const project = await loadProject(root);
+  const errors = [];
+  const watchPromise = watch(project, {
+    onEvent(event) {
+      if (event.type === 'error') errors.push(event.error);
+    },
+  });
+
+  // Trigger a file modification during the initial build window.
+  put('src/badge.proto.ts', `${badge}\n`);
+
+  await assert.rejects(watchPromise);
+  // Wait beyond QUIET_MS (40ms) to ensure no stray scheduled flush emits an error.
+  await new Promise((resolve) => setTimeout(resolve, 120));
+  assert.deepEqual(errors, []);
+});

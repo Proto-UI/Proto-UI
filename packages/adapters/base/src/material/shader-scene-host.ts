@@ -344,6 +344,15 @@ export function createWebShaderScenePresenter(options: {
       binding.draining = false;
     }
   }
+  const retire = (fn: () => void) => {
+    const previous = active;
+    active = null;
+    try {
+      fn();
+    } finally {
+      stop(previous);
+    }
+  };
   return {
     commit(
       frame: WebShaderScenePublication,
@@ -435,18 +444,12 @@ export function createWebShaderScenePresenter(options: {
     release(view: number) {
       if (!last || last.view !== view) return;
       releasedView = Math.max(releasedView, view);
-      const previous = active;
-      active = null;
-      physical.release(view);
-      stop(previous);
+      retire(() => physical.release(view));
     },
     dispose() {
       if (disposed) return;
       disposed = true;
-      const previous = active;
-      active = null;
-      physical.dispose();
-      stop(previous);
+      retire(() => physical.dispose());
     },
     diagnostics(): readonly string[] {
       return Object.freeze([...new Set([...reasons, ...physical.diagnostics()])]);
