@@ -287,4 +287,90 @@ describe('@proto.ui/module-props PropsKernel (EmptyBehavior)', () => {
     impl.syncFromHost();
     expect(calls).toBe(2);
   });
+
+  it('disposes stale RawPropsSource subscription when subscribe() reentrantly replaces or resets caps', async () => {
+    const { CapsVault } = await import('@proto.ui/module-base');
+    const { PropsModuleImpl } = await import('../src/impl');
+    const { RAW_PROPS_SOURCE_CAP } = await import('../src/caps');
+
+    // Case 1: source A synchronously attaches source B inside A.subscribe().
+    {
+      const vault = new CapsVault();
+      const impl = new PropsModuleImpl<any>(vault, 'props-reentry-replace');
+      impl.define({ label: { type: 'string', default: 'init' } });
+
+      let aSubCalls = 0;
+      let aUnsubCalls = 0;
+      const aNotifiers: Array<() => void> = [];
+      let bSubCalls = 0;
+      let bUnsubCalls = 0;
+      const bNotifiers: Array<() => void> = [];
+      let bValue = 'from-B-1';
+
+      const sourceB = {
+        get: () => ({ label: bValue }),
+        subscribe: (cb: () => void) => {
+          bSubCalls += 1;
+          bNotifiers.push(cb);
+          return () => {
+            bUnsubCalls += 1;
+          };
+        },
+      };
+      const sourceA = {
+        get: () => ({ label: 'from-A' }),
+        subscribe: (cb: () => void) => {
+          aSubCalls += 1;
+          aNotifiers.push(cb);
+          vault.attach([[RAW_PROPS_SOURCE_CAP, sourceB]]);
+          return () => {
+            aUnsubCalls += 1;
+          };
+        },
+      };
+
+      vault.attach([[RAW_PROPS_SOURCE_CAP, sourceA]]);
+      expect(aSubCalls).toBe(1);
+      expect(bSubCalls).toBe(1);
+      expect(aUnsubCalls).toBe(1);
+      expect(bUnsubCalls).toBe(0);
+
+      impl.syncFromHost();
+      expect(impl.get().label).toBe('from-B-1');
+
+      // Stale notification from A must not dirty props; live notification from B must update.
+      bValue = 'from-B-2';
+      aNotifiers[0]?.();
+      impl.syncFromHost();
+      expect(impl.get().label).toBe('from-B-1');
+
+      bNotifiers[0]?.();
+      impl.syncFromHost();
+      expect(impl.get().label).toBe('from-B-2');
+
+      impl.dispose();
+      expect(bUnsubCalls).toBe(1);
+    }
+
+    // Case 2: source A synchronously resets attached caps inside A.subscribe().
+    {
+      const vault = new CapsVault();
+      const impl = new PropsModuleImpl<any>(vault, 'props-reentry-reset');
+      let aUnsubCalls = 0;
+      const sourceA = {
+        get: () => ({}),
+        subscribe: () => {
+          vault.resetAttached();
+          return () => {
+            aUnsubCalls += 1;
+          };
+        },
+      };
+
+      vault.attach([[RAW_PROPS_SOURCE_CAP, sourceA]]);
+      expect(aUnsubCalls).toBe(1);
+      impl.dispose();
+      expect(aUnsubCalls).toBe(1);
+    }
+  });
 });
