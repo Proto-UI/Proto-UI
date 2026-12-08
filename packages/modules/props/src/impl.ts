@@ -34,6 +34,7 @@ export class PropsModuleImpl<P extends PropsBaseType> extends ModuleBase {
 
   private unsubRaw: (() => void) | undefined;
   private lastSource: RawPropsSource<P> | undefined;
+  private subGen = 0;
 
   private readonly prototypeName: string;
 
@@ -304,6 +305,7 @@ export class PropsModuleImpl<P extends PropsBaseType> extends ModuleBase {
   private disposed = false;
 
   private clearRawPropsSubscription(): void {
+    this.subGen++;
     const unsubscribe = this.unsubRaw;
     this.unsubRaw = undefined;
     this.subscribed = false;
@@ -352,9 +354,11 @@ export class PropsModuleImpl<P extends PropsBaseType> extends ModuleBase {
 
   private ensureRawPropsSubscription(): void {
     if (this.disposed) return;
-    const src = this.caps.has(RAW_PROPS_SOURCE_CAP)
-      ? (this.caps.get(RAW_PROPS_SOURCE_CAP) as unknown as RawPropsSource<P> | undefined)
-      : undefined;
+    const readSource = () =>
+      this.caps.has(RAW_PROPS_SOURCE_CAP)
+        ? (this.caps.get(RAW_PROPS_SOURCE_CAP) as unknown as RawPropsSource<P> | undefined)
+        : undefined;
+    const src = readSource();
     if (!src) {
       this.clearRawPropsSubscription();
       return;
@@ -363,12 +367,15 @@ export class PropsModuleImpl<P extends PropsBaseType> extends ModuleBase {
     if (this.subscribed && this.lastSource === src) return;
 
     this.clearRawPropsSubscription();
-    if (this.disposed) return;
+    if (this.disposed || readSource() !== src) return;
 
+    const gen = ++this.subGen;
     const unsub = src.subscribe(() => {
-      this.rawDirty = true;
+      if (!this.disposed && this.subGen === gen) {
+        this.rawDirty = true;
+      }
     });
-    if (this.disposed) {
+    if (this.disposed || this.subGen !== gen || readSource() !== src) {
       unsub();
       return;
     }
