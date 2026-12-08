@@ -71,7 +71,8 @@ export default definePrototype<LiquidGlassNavigationMenuTriggerProps, Navigation
           w.all(
             w.state(disabled).eq(false),
             w.state(hovered).eq(true),
-            w.state(pressed).eq(false)
+            w.state(pressed).eq(false),
+            w.state(focusVisible).eq(false)
           ),
         intent: (i) => i.feedback.style.use(tw(COMMAND_HOVER)),
       });

@@ -53,5 +53,9 @@ export default definePrototype<LiquidGlassDialogContentProps, DialogContentExpos
         ),
       intent: (i) => i.feedback.style.use(tw('animate-out fade-out-0 zoom-out-95')),
     });
+    def.rule({
+      when: (w) => w.meta('preference.reducedMotion').eq('reduce'),
+      intent: (i) => i.feedback.style.use(tw('transition-none')),
+    });
   },
 });
