@@ -1,6 +1,6 @@
 /** CLI entry point for `proto-compiler compile`. */
 import { randomUUID } from 'node:crypto';
-import { lstatSync, realpathSync, statSync } from 'node:fs';
+import { lstatSync, readlinkSync } from 'node:fs';
 import { open, readFile, rename, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { createProtoProgram, PROTO_TARGETS, ProtoProjectError } from './frontend.ts';
@@ -48,7 +48,8 @@ export async function runCompileCli(args, io = process) {
     if (result.status === 'unavailable') {
       for (const diag of result.diagnostics) {
         const loc = diag.location ? `${diag.location.file}:${diag.location.line}:${diag.location.column}: ` : '';
-        io.stderr.write(`${loc}[${diag.code}] (${diag.category}) ${diag.message}\n`);
+        const cap = diag.capabilityKey ? `: ${diag.capabilityKey}` : '';
+        io.stderr.write(`${loc}[${diag.code}] (${diag.category}${cap}) ${diag.message}\n`);
       }
       return result.diagnostics.some((diag) => diag.category === 'source-invalid') ? 1 : 2;
     }
@@ -61,15 +62,42 @@ export async function runCompileCli(args, io = process) {
 
     const dest = path.resolve(cwd, options.out);
     const statOpts = { bigint: true, throwIfNoEntry: false };
+    const collectTraversed = (target, inodes) => {
+      let built = path.parse(path.resolve(target)).root;
+      const queue = path.resolve(target).slice(built.length).split(/[\\/]/).filter(Boolean);
+      for (let hops = 0; queue.length > 0 && hops < 40;) {
+        const seg = queue.shift();
+        if (seg === '.') continue;
+        if (seg === '..') { built = path.dirname(built); continue; }
+        built = path.join(built, seg);
+        const st = lstatSync(built, statOpts);
+        if (!st) continue;
+        inodes.add(`${st.dev}:${st.ino}`);
+        if (st.isSymbolicLink()) {
+          hops++;
+          const linkTarget = readlinkSync(built);
+          const linkSegs = linkTarget.split(/[\\/]/).filter(Boolean);
+          built = path.isAbsolute(linkTarget) ? path.parse(linkTarget).root : path.dirname(built);
+          queue.unshift(...linkSegs);
+        }
+      }
+    };
     const destStat = lstatSync(dest, statOpts);
-    const destReal = destStat?.isSymbolicLink() ? (() => { try { return statSync(realpathSync(dest), statOpts); } catch { return undefined; } })() : destStat;
     if (destStat) {
+      const destKey = `${destStat.dev}:${destStat.ino}`;
       const cl = result.sourceClosure;
-      const inputs = new Set([...cl.rootNames, ...cl.files.map((f) => f.path), ...cl.resolutionFiles.map((f) => f.path), ...(options.bindings ? [path.resolve(cwd, options.bindings)] : [])]);
+      const inputs = new Set([
+        ...cl.rootNames,
+        ...cl.files.map((f) => f.path),
+        ...cl.resolutionFiles.map((f) => f.path),
+        ...(cl.projectFile ? [cl.projectFile] : []),
+        ...(options.bindings ? [path.resolve(cwd, options.bindings)] : []),
+      ]);
       for (const inp of inputs) {
-        const st = statSync(inp, statOpts);
-        if (st && ((st.dev === destStat.dev && st.ino === destStat.ino) || (destReal && st.dev === destReal.dev && st.ino === destReal.ino))) {
-          throw new Error(`Output overwrites input: ${inp}`);
+        const visited = new Set();
+        collectTraversed(inp, visited);
+        if (visited.has(destKey)) {
+          throw new Error(`Compilation output would overwrite input file: ${inp}`);
         }
       }
     }

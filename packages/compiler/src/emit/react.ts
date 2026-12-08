@@ -281,6 +281,16 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
   const compNames = new Map(bodies.map((b) => {
     const pub = b === ir && options.componentName ? options.componentName : b.name;
     for (const p of b.props) if (RESERVED.has(p.name)) unsupportedHostName('react', p.name, p.source, 'Reserved React prop name.', [p.id]);
+    const propMap = new Map(b.props.map((p) => [p.name, p]));
+    const evNames = new Map<string, string>();
+    for (const s of b.signals) {
+      const evProp = eventPropName(s.name, 'onCamelCase');
+      const hit = propMap.get(evProp);
+      if (hit) unsupportedHostName('react', evProp, hit.source, `Prop ${q(hit.name)} collides with signal ${q(s.name)}.`, [hit.id, s.id]);
+      const prev = evNames.get(evProp);
+      if (prev) unsupportedHostName('react', evProp, s.source, `Two signals claim ${q(evProp)}.`, [prev, s.id]);
+      evNames.set(evProp, s.id);
+    }
     const hasHandle = b.projections.length > 0 || b.actions.length > 0
       || typeof b.capabilities.find((c) => c.kind === 'focus')?.meta?.command === 'string'
       || typeof b.capabilities.find((c) => NATIVE_KINDS.has(c.kind))?.meta?.reset === 'string';

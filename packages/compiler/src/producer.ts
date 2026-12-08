@@ -957,7 +957,10 @@ export function produceComponentIR(program: ts.Program, entry: ComponentEntry): 
     const targetExpr = exportDecl && ts.isExportAssignment(exportDecl) && !exportDecl.isExportEquals ? exportDecl.expression : exportDecl && ts.isVariableDeclaration(exportDecl) ? exportDecl.initializer : undefined;
     const protoCall = targetExpr && prod.resolveExpr(targetExpr);
     if (!protoCall || !ts.isCallExpression(protoCall) || prod.authName(protoCall.expression) !== 'definePrototype') {
-      fail('producer/entry', exportDecl ?? entryFile, `Export ${exportName} is not a Prototype.`);
+      const sym = protoCall && ts.isCallExpression(protoCall) ? prod.symOf(protoCall.expression) : undefined;
+      const declFile = sym?.declarations?.[0]?.getSourceFile().fileName;
+      const isAltAuth = sym?.name === 'definePrototype' && declFile && declFile !== AUTHORING_DECLARATIONS;
+      fail(isAltAuth ? 'producer/authoring-origin' : 'producer/entry', exportDecl ?? entryFile, isAltAuth ? 'definePrototype must resolve to @proto.ui/core/authoring.' : `Export ${exportName} is not a Prototype.`);
     }
     const rootName = entry.publicName ?? (exportName === 'default' ? defaultComponentName(filePath) : exportName);
     const root = prod.compilePrototype(protoCall, rootName);

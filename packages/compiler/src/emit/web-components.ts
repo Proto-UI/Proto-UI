@@ -89,8 +89,18 @@ export function emitWebComponentsModule(authored: ComponentIR, options: TsEmitOp
   const useActions = (name: string, typeOnly = false) => useSupport('actions', name, typeOnly);
   const useValues = (name: string) => useSupport('values', name);
 
+  const NATIVE_GLOBALS = 'HTMLElement SVGElement Element Node Text Event CustomEvent EventTarget HTMLElementEventMap AddEventListenerOptions EventListenerOptions EventListener EventListenerOrEventListenerObject CSSStyleDeclaration HTMLButtonElement HTMLDivElement HTMLSpanElement HTMLInputElement HTMLImageElement HTMLTextAreaElement Document Window AbortController AbortSignal MutationObserver ResizeObserver Partial Record Object Array String Number Boolean Symbol Reflect Promise Map Set Error RangeError TypeError globalThis document window customElements queueMicrotask setTimeout clearTimeout console'.split(' ');
+  const NATIVE_GLOBAL_SET = new Set(NATIVE_GLOBALS);
+  NATIVE_GLOBALS.forEach((g) => names.take(g));
+
+  const pubCompNames = new Map(
+    bodies.map((b) => [b.id, b === ir ? (options.componentName ?? b.name) : b.name]),
+  );
   const compNames = new Map(
-    bodies.map((b) => [b.id, b === ir ? (options.componentName ?? b.name) : names.take(b.name)]),
+    bodies.map((b) => {
+      const pub = pubCompNames.get(b.id)!;
+      return [b.id, b === ir && !NATIVE_GLOBAL_SET.has(pub) ? pub : names.take(pub)];
+    }),
   );
   const keyNames = new Map(
     ir.keys.map((key) => [key.binding.id, names.take(key.exportName ?? key.binding.name)]),
@@ -292,6 +302,8 @@ export function emitWebComponentsModule(authored: ComponentIR, options: TsEmitOp
 
     const analysis = unit.bodies.get(body.id)!;
     const className = compNames.get(body.id)!;
+    const pubClassName = pubCompNames.get(body.id)!;
+    const isDirectExport = className === pubClassName;
     const cap = (kind: CapabilityKind) => caps.find((c) => c.kind === kind);
     const hasPres = caps.some((c) => capCategory(c.kind) === 'presentation');
     const nativeCap = caps.find((c) => capCategory(c.kind) === 'native');
@@ -428,8 +440,8 @@ export function emitWebComponentsModule(authored: ComponentIR, options: TsEmitOp
       const dt = lookupDataType(ir.types, p.type);
       return emitType(dt?.kind === 'presence' ? dt.value : p.type);
     };
-    const projType = projections.length ? names.take(`${className}Projection`) : '';
-    const inputsType = hasSnap ? names.take(`${className}Inputs`) : 'undefined';
+    const projType = projections.length ? names.take(`${pubClassName}Projection`) : '';
+    const inputsType = hasSnap ? names.take(`${pubClassName}Inputs`) : 'undefined';
     const checkFixed = fixedProps.length ? names.take(`checkFixed${className}`) : '';
     const appType = projections.length ? `((projection: ${projType}) => Partial<CSSStyleDeclaration>)` : '';
     const fmtParams = (fn: Behavior, sc: NameAllocator) =>
@@ -669,7 +681,7 @@ export function emitWebComponentsModule(authored: ComponentIR, options: TsEmitOp
     const deferDetach = Boolean(unmounted.length || focusCap || cap('preferences') || hasPres);
 
     // Emit the Custom Element class definition.
-    out.block(`export class ${className} extends HTMLElement {`, () => {
+    out.block(`${isDirectExport ? 'export ' : ''}class ${className} extends HTMLElement {`, () => {
       if (upgradeList.length) {
         hasUpgrade = true;
         out.line(`constructor() { super(); ${upgradeName}(this, [${upgradeList.map(quoteStr).join(', ')}]); }`);
@@ -1120,13 +1132,15 @@ export function emitWebComponentsModule(authored: ComponentIR, options: TsEmitOp
         });
       });
       out.line(`type ${eventKey} = keyof ${eventMap} | keyof globalThis.HTMLElementEventMap;`);
-      out.block(`export interface ${className} {`, () => {
+      out.block(`${isDirectExport ? 'export ' : ''}interface ${className} {`, () => {
         for (const [verb, optType] of [['add', 'AddEventListenerOptions'], ['remove', 'EventListenerOptions']]) {
-          out.line(`${verb}EventListener<K extends ${eventKey}>(type: K, listener: ((this: ${className}, event: ${eventType}) => void) | { handleEvent(event: ${eventType}): void } | null, options?: boolean | globalThis.${optType}): void;`);
-          out.line(`${verb}EventListener(type: string, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.${optType}): void;`);
+          out.line(`${verb}EventListener<K extends ${eventKey}>(type: K, listener: ((this: ${className}, event: ${eventType}) => void) | { readonly handleEvent: (event: ${eventType}) => void } | null, options?: boolean | globalThis.${optType}): void;`);
+          out.line(`${verb}EventListener<K extends string>(type: K extends ${eventKey} ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.${optType}): void;`);
+          out.line(`${verb}EventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.${optType}): void;`);
         }
       });
     }
+    if (!isDirectExport) out.line(`export { ${className} as ${pubClassName} };`);
 
     shared.needTextFold ||= ctx.needTextFold;
     shared.needTextContains ||= ctx.needTextContains;
@@ -1134,6 +1148,11 @@ export function emitWebComponentsModule(authored: ComponentIR, options: TsEmitOp
   }
 
   const bodyOut = new CodeWriter();
+  for (const item of unit.reachedExterns) {
+    if (item.extern.intrinsic) continue;
+    const nm = item.extern.binding.name;
+    bodyOut.line(`export type ${nm[0]!.toUpperCase()}${nm.slice(1)}Result = ${emitTsType(shared, item.extern.binding.type)};`);
+  }
   for (const key of ir.keys) {
     const loc = keyNames.get(key.binding.id)!;
     const decl = `${key.exportName === loc ? 'export ' : ''}const ${loc} = ${useElements('createElementContext')}<${emitTsType(shared, key.binding.type)}>(${quoteStr(key.debugName)});`;
