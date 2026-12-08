@@ -38,7 +38,10 @@ export function definePrivilegedAsHook<P extends PropsBaseType, Result>(
       registration,
     };
 
-    if (registration.action === 'skip') {
+    if (
+      (registration.action === 'skip' || registration.action === 'configure') &&
+      registration.state.store.__completed === true
+    ) {
       const result = definition.reuse
         ? definition.reuse(ctx)
         : (registration.state.result as Result);
@@ -55,6 +58,7 @@ export function definePrivilegedAsHook<P extends PropsBaseType, Result>(
 
     const result = definition.setup(ctx);
     registration.state.result = result as any;
+    registration.state.store.__completed = true;
     active.rt.recordAsHookResult({
       name: definition.name,
       order: registration.order,
