@@ -1,5 +1,5 @@
 import path from 'node:path';
-import type { Prototype, StyleHandle } from '@proto.ui/core';
+import type { OwnedDecorationTarget, Prototype, StyleHandle } from '@proto.ui/core';
 import { createRuntimeSession, type RuntimeHost, type RuntimeSession } from '@proto.ui/runtime';
 import {
   ANATOMY_GET_PROTO_CAP,
@@ -27,6 +27,7 @@ import {
   MATERIAL_PAINT_RESERVATION_CAP,
   OWNED_DECORATION_CAP,
   type FeedbackFacade,
+  type FeedbackPort,
 } from '@proto.ui/module-feedback';
 import {
   NATIVE_LINK_HOST_CAP,
@@ -111,6 +112,29 @@ function extractTwTokens(handle: StyleHandle | undefined): string[] {
  * `RuleExposeStateWebModule` lowering pipeline and collect every live
  * exposed state attribute, static/lowered style token, and RuleIR style token.
  */
+function collectDecorationTargets(
+  children: unknown,
+  out: OwnedDecorationTarget[] = []
+): OwnedDecorationTarget[] {
+  if (children == null) return out;
+  if (Array.isArray(children)) {
+    for (const item of children) collectDecorationTargets(item, out);
+    return out;
+  }
+  if (typeof children !== 'object') return out;
+  const node = children as {
+    type?: unknown;
+    children?: unknown;
+  };
+  const t = node.type;
+  if (t && typeof t === 'object' && (t as { kind?: unknown }).kind === 'decoration') {
+    const target = (t as { target?: OwnedDecorationTarget }).target;
+    if (target) out.push(target);
+  }
+  if (node.children !== undefined) collectDecorationTargets(node.children, out);
+  return out;
+}
+
 export async function collectFamilyRuntimeStyleClosure(
   prototypes: readonly Prototype<any>[],
   options?: {
@@ -121,7 +145,12 @@ export async function collectFamilyRuntimeStyleClosure(
     options?.nativeVariantPolicy ?? createExposeStateWebNativeVariantPolicy;
   const parentOf = new Map<object, object | null>();
   const protoByToken = new Map<object, Prototype<any>>();
-  const mounted: Array<{ proto: Prototype<any>; token: object; session: RuntimeSession<any> }> = [];
+  const mounted: Array<{
+    proto: Prototype<any>;
+    token: object;
+    session: RuntimeSession<any>;
+    decorationTokens: Set<string>;
+  }> = [];
 
   const fieldRootProto = prototypes.find((proto) => proto.name.endsWith('-field-root'));
   let chainTail: object | null = null;
@@ -135,10 +164,35 @@ export async function collectFamilyRuntimeStyleClosure(
     parentOf.set(token, parentToken);
     protoByToken.set(token, proto);
     let session: RuntimeSession<any> | null = null;
+    const decorationTokens = new Set<string>();
+    let decorationsBound = false;
     try {
       const host: RuntimeHost<any> = {
         prototypeName: proto.name,
-        commit(_children, signal) {
+        commit(children, signal) {
+          if (!decorationsBound && session) {
+            const targets = collectDecorationTargets(children);
+            const feedbackPort = session.caps.getPort<FeedbackPort>('feedback');
+            if (
+              targets.length > 0 &&
+              feedbackPort?.bindDecorations &&
+              feedbackPort.captureDecorationLease
+            ) {
+              try {
+                const lease = feedbackPort.captureDecorationLease();
+                feedbackPort.bindDecorations(
+                  targets.map((target) => ({
+                    target,
+                    sink(frame) {
+                      for (const token of frame.tokens) decorationTokens.add(token);
+                    },
+                  })),
+                  lease
+                );
+                decorationsBound = true;
+              } catch {}
+            }
+          }
           signal?.done();
         },
         schedule(task) {
@@ -201,7 +255,7 @@ export async function collectFamilyRuntimeStyleClosure(
 
       session = createRuntimeSession(proto, host);
       await session.mount();
-      return { proto, token, session };
+      return { proto, token, session, decorationTokens };
     } catch (error) {
       if (session) {
         try {
@@ -259,7 +313,7 @@ export async function collectFamilyRuntimeStyleClosure(
     const tokensByPrototype = new Map<string, string[]>();
     const allTokens = new Set<string>();
 
-    for (const { proto, session } of mounted) {
+    for (const { proto, session, decorationTokens } of mounted) {
       const hub = session.caps;
       const exposeStateWeb = hub.getPort<ExposeStateWebPort>('expose-state-web');
       const rulePort = hub.getPort<RulePort<any>>('rule');
@@ -276,6 +330,10 @@ export async function collectFamilyRuntimeStyleClosure(
 
       const tokens = new Set<string>();
       for (const token of extractTwTokens(feedbackFacade?.style.exportMerged())) {
+        tokens.add(token);
+        allTokens.add(token);
+      }
+      for (const token of decorationTokens) {
         tokens.add(token);
         allTokens.add(token);
       }
