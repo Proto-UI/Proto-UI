@@ -328,7 +328,12 @@ class AxisInputModuleImpl extends ModuleBase {
   }
 
   private dispatch(sample: AxisInputSample): void {
-    if (this.listeners.length === 0 || this.sys.isDisposed()) return;
+    if (
+      this.listeners.length === 0 ||
+      this.disposed === 2 ||
+      (this.disposed === 0 && this.sys.isDisposed())
+    )
+      return;
     const deliveryEpoch = ++this.deliveryEpoch;
     const dispatch = () => {
       const run = this.sys.getCallbackCtx() as RunHandle<PropsBaseType> | undefined;
