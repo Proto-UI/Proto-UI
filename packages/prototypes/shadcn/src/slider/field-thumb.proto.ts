@@ -16,9 +16,21 @@ export default definePrototype<ShadcnSliderPartProps, SliderFieldThumbExposes>({
     const style = setupScalarSliderStyle(def);
     def.feedback.style.use(
       tw(
-        'absolute left-[calc(var(--pui-display-percentage)*1%)] top-1/2 flex items-center justify-center -translate-x-1/2 -translate-y-1/2 outline-none select-none'
+        'absolute flex items-center justify-center -translate-x-1/2 -translate-y-1/2 outline-none select-none'
       )
     );
+    def.rule({
+      when: (w) => w.state(inherited.stateHandles!.orientation).eq('horizontal'),
+      intent: (i) => i.feedback.style.use(tw('top-1/2')),
+    });
+    def.rule({
+      when: (w) =>
+        w.all(
+          w.state(inherited.stateHandles!.direction).eq('ltr'),
+          w.state(inherited.stateHandles!.orientation).eq('horizontal')
+        ),
+      intent: (i) => i.feedback.style.use(tw('left-[calc(var(--pui-display-percentage)*1%)]')),
+    });
     for (const profile of SHADCN_STYLE_IDS) {
       def.rule({
         when: (w) =>

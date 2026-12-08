@@ -7,7 +7,12 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { analyzeComponent } from '@proto.ui/compiler/middle';
 import { emitGpui } from '@proto.ui/compiler/targets/gpui';
-import { latchedVersion, localCounter, mixedLedger, settledLedger } from './fixtures/gpui-v6-programs.ts';
+import {
+  latchedVersion,
+  localCounter,
+  mixedLedger,
+  settledLedger,
+} from './fixtures/gpui-v6-programs.ts';
 
 const support = fileURLToPath(new URL('../support/gpui', import.meta.url));
 const revision = '62e5991dd0f0c8a3af8d5e7e9c4652490d468db8';
@@ -23,7 +28,13 @@ test('middle-end analysis computes facts, ordering diagnostics, and lastUse move
   const { version, types, externs, keys, components, ...child } = localCounter();
   child.id = '__proto__';
   root.components.push(child);
-  root.view.children.push({ kind: 'child', component: child.id, key: 'currentValue', props: [], source: root.source });
+  root.view.children.push({
+    kind: 'child',
+    component: child.id,
+    key: 'currentValue',
+    props: [],
+    source: root.source,
+  });
   const lowered = analyzeComponent(root, 'gpui');
   assert.equal(lowered.ir.version, version);
   const ledger = lowered.bodies.get(root.id);
@@ -31,7 +42,11 @@ test('middle-end analysis computes facts, ordering diagnostics, and lastUse move
   assert.ok(ledger.behaviors.get('mixed').reads.has('count'));
   assert.ok(ledger.writtenFields.has('shadow'));
   assert.deepEqual(ledger.emittedSignals, new Set(['changed', 'audit']));
-  assert.ok(ledger.orderingDiagnostics.some((d) => d.behaviorId === 'mixed' && d.code === 'write-after-emit'));
+  assert.ok(
+    ledger.orderingDiagnostics.some(
+      (d) => d.behaviorId === 'mixed' && d.code === 'write-after-emit'
+    )
+  );
   const rust = emitGpui(root);
   assert.match(rust, /pub struct Ledger/);
   assert.match(rust, /pub struct LocalCounter/);
@@ -57,7 +72,9 @@ test('a generated Rust consumer replays the shared ledger trace and mixed action
   const dir = scratch(t);
   mkdirSync(join(dir, 'src'));
   mkdirSync(join(dir, 'tests'));
-  writeFileSync(join(dir, 'Cargo.toml'), `[package]
+  writeFileSync(
+    join(dir, 'Cargo.toml'),
+    `[package]
 name = "gpui-segment-consumer"
 version = "0.1.0"
 edition = "2021"
@@ -66,10 +83,20 @@ gpui = { version = "0.2.2", git = "https://github.com/zed-industries/zed", rev =
 proto-ui-gpui-support = { path = ${JSON.stringify(support)} }
 [dev-dependencies]
 serde_json = "1"
-`);
-  copyFileSync(new URL('../../../native/gpui/Cargo.lock', import.meta.url), join(dir, 'Cargo.lock'));
-  copyFileSync(new URL('./fixtures/ledger-trace.json', import.meta.url), join(dir, 'tests/ledger-trace.json'));
-  copyFileSync(new URL('./fixtures/gpui-segments.rs', import.meta.url), join(dir, 'tests/segments.rs'));
+`
+  );
+  copyFileSync(
+    new URL('../../../native/gpui/Cargo.lock', import.meta.url),
+    join(dir, 'Cargo.lock')
+  );
+  copyFileSync(
+    new URL('./fixtures/ledger-trace.json', import.meta.url),
+    join(dir, 'tests/ledger-trace.json')
+  );
+  copyFileSync(
+    new URL('./fixtures/gpui-segments.rs', import.meta.url),
+    join(dir, 'tests/segments.rs')
+  );
   const counter = localCounter();
   const increment = counter.behaviors.find((fn) => fn.binding.id === 'increment');
   const first = increment.body[0];
@@ -78,7 +105,12 @@ serde_json = "1"
     ...increment,
     binding: { ...increment.binding, id: 'restore', name: 'restore' },
     body: [
-      { kind: 'let', binding: { ...counter.fields[0].binding, id: 'before' }, value: { kind: 'state', id: 'count' }, source: counter.source },
+      {
+        kind: 'let',
+        binding: { ...counter.fields[0].binding, id: 'before' },
+        value: { kind: 'state', id: 'count' },
+        source: counter.source,
+      },
       first,
       { ...first, value: { kind: 'ref', id: 'before' } },
     ],
@@ -87,8 +119,14 @@ serde_json = "1"
   // Public argument names must not capture the generated dispatch closure's parameters.
   modules.version.behaviors.find((fn) => fn.binding.id === 'verify').params[0].name = 'cx';
   modules.ledger.behaviors.find((fn) => fn.binding.id === 'rename').params[0].name = 'view';
-  for (const [name, ir] of Object.entries(modules)) writeFileSync(join(dir, `src/${name}.rs`), emitGpui(ir));
-  writeFileSync(join(dir, 'src/lib.rs'), Object.keys(modules).map((name) => `pub mod ${name};\n`).join(''));
+  for (const [name, ir] of Object.entries(modules))
+    writeFileSync(join(dir, `src/${name}.rs`), emitGpui(ir));
+  writeFileSync(
+    join(dir, 'src/lib.rs'),
+    Object.keys(modules)
+      .map((name) => `pub mod ${name};\n`)
+      .join('')
+  );
   const result = spawnSync('cargo', ['test', '--test', 'segments'], { cwd: dir, encoding: 'utf8' });
   assert.ifError(result.error);
   assert.equal(result.status, 0, result.stderr + result.stdout);

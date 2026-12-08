@@ -1,4 +1,7 @@
-import { projectWebFocusable as projectFocusable } from '@proto.ui/adapter-base';
+import {
+  isWebFocusTargetActive,
+  projectWebFocusable as projectFocusable,
+} from '@proto.ui/adapter-base';
 import type { FocusEntryConfig } from '@proto.ui/core';
 import {
   composedParentElement,
@@ -112,7 +115,7 @@ export function createWebComponentFocusEntryObserver() {
       // focus target for the duration of that focus. Once focus leaves,
       // the ordinary descendant-first result is restored immediately.
       const usesSelf =
-        target.ownerDocument.activeElement === target ||
+        isWebFocusTargetActive(target) ||
         (config.fallback === 'self' &&
           (config.strategy === 'self' ||
             !hasWebComponentScopeDescendant(target, isNativelyFocusable)));

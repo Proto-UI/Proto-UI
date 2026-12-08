@@ -14,12 +14,24 @@ import { latchedVersion, localCounter, orderedSignalLedger } from './fixtures/ba
 
 const compiler = fileURLToPath(new URL('../', import.meta.url));
 const require = createRequire(import.meta.url);
-const targets = { react: emitReact, vue3: emitVue3, vue2: emitVue2, 'web-components': emitWebComponents };
+const targets = {
+  react: emitReact,
+  vue3: emitVue3,
+  vue2: emitVue2,
+  'web-components': emitWebComponents,
+};
 function alwaysFails(stmts) {
   for (const s of stmts) {
     if (s.kind === 'fail') return true;
     if (s.kind === 'return') return false;
-    if (s.kind === 'if' && s.then.length && s.else.length && alwaysFails(s.then) && alwaysFails(s.else)) return true;
+    if (
+      s.kind === 'if' &&
+      s.then.length &&
+      s.else.length &&
+      alwaysFails(s.then) &&
+      alwaysFails(s.else)
+    )
+      return true;
   }
   return false;
 }
@@ -35,26 +47,44 @@ function reentry(ir, target) {
     const fn = fns.get(a.fn);
     if (!f || !fn || alwaysFails(fn.body)) continue;
     const obs = affectedObservers(info.observers, [...f.writes]);
-    const watchedWrite = (unit.profile.syncNotification || (target === 'web-components' && hasTokenOrPresenceProp))
-      && [...f.writes].some((id) => info.observedFields.has(id));
-    if (f.hasEffects || obs.length > 0 || (body.provides.length > 0 && f.writes.size > 0) || watchedWrite || (target === 'web-components' && body.provides.length > 0 && info.needsSyncRecord) || (target === 'web-components' && hasTokenOrPresenceProp && f.writes.size > 0)) {
+    const watchedWrite =
+      (unit.profile.syncNotification || (target === 'web-components' && hasTokenOrPresenceProp)) &&
+      [...f.writes].some((id) => info.observedFields.has(id));
+    if (
+      f.hasEffects ||
+      obs.length > 0 ||
+      (body.provides.length > 0 && f.writes.size > 0) ||
+      watchedWrite ||
+      (target === 'web-components' && body.provides.length > 0 && info.needsSyncRecord) ||
+      (target === 'web-components' && hasTokenOrPresenceProp && f.writes.size > 0)
+    ) {
       mayReenter.add(a.fn);
     }
   }
   return {
     mayReenter,
-    needsQueue: mayReenter.size > 0 || (unit.profile.syncNotification && info.observedFields.size > 0 && info.writtenFields.size > 0),
+    needsQueue:
+      mayReenter.size > 0 ||
+      (unit.profile.syncNotification &&
+        info.observedFields.size > 0 &&
+        info.writtenFields.size > 0),
   };
 }
 
 test('entry facts distinguish discarded effects, helper calls, host publication and Context', () => {
   const ledger = orderedSignalLedger();
   const reset = ledger.behaviors.find((fn) => fn.binding.id === 'reset');
-  reset.body.push({ kind: 'emit', target: 'changed', value: { kind: 'lit', value: { kind: 'text', value: 'discarded' } }, source: ledger.source });
+  reset.body.push({
+    kind: 'emit',
+    target: 'changed',
+    value: { kind: 'lit', value: { kind: 'text', value: 'discarded' } },
+    source: ledger.source,
+  });
   for (const target of Object.keys(targets)) {
     const facts = reentry(ledger, target);
     assert.equal(facts.needsQueue, true);
-    for (const fn of ['apply', 'bump', 'ordered']) assert.ok(facts.mayReenter.has(fn), `${target}/${fn}`);
+    for (const fn of ['apply', 'bump', 'ordered'])
+      assert.ok(facts.mayReenter.has(fn), `${target}/${fn}`);
     assert.equal(facts.mayReenter.has('reset'), false, target);
     const watched = target === 'vue2' || target === 'vue3';
     assert.equal(facts.mayReenter.has('silent'), watched, target);
@@ -68,7 +98,13 @@ test('entry facts distinguish discarded effects, helper calls, host publication 
   assert.ok(reentry(provider, 'web-components').mayReenter.has('increment'));
 
   const hostRead = localCounter();
-  hostRead.props.push({ ...hostRead.props[0], id: 'tokens', name: 'tokens', type: 'tokens', default: { kind: 'tokens', values: [] } });
+  hostRead.props.push({
+    ...hostRead.props[0],
+    id: 'tokens',
+    name: 'tokens',
+    type: 'tokens',
+    default: { kind: 'tokens', values: [] },
+  });
   assert.ok(reentry(hostRead, 'web-components').mayReenter.has('increment'));
   assert.equal(reentry(hostRead, 'react').needsQueue, false);
 });
@@ -152,35 +188,75 @@ test('checked and trusted TS hosts defer a separate receiver until both signals 
   const toggle = authoredSource('controlled-toggle.proto.ts.txt', 'ControlledToggle');
   assert.equal(toggle.status, 'produced');
   const modules = {
-    LocalCounter: localCounter(), LatchedVersion: latchedVersion(),
-    Ledger: orderedSignalLedger(), ControlledToggle: toggle.component,
+    LocalCounter: localCounter(),
+    LatchedVersion: latchedVersion(),
+    Ledger: orderedSignalLedger(),
+    ControlledToggle: toggle.component,
   };
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
   for (const [target, emit] of Object.entries(targets)) {
-    for (const trustedHostTypes of [false, true]) await t.test(`${target} trusted=${trustedHostTypes}`, async () => {
-      const bundle = await build({
-        stdin: { contents: Object.keys(modules).map(name => `import { ${name} } from 'generated:${name}';`).join('\n') + '\n' + mount[target] + trace, resolveDir: compiler },
-        bundle: true, write: false,
-        define: { 'process.env.NODE_ENV': '"production"', __VUE_OPTIONS_API__: 'true', __VUE_PROD_DEVTOOLS__: 'false' },
-        ...(target === 'vue2' && { alias: { vue: require.resolve('vue2') } }),
-        plugins: [{ name: 'compiled-components', setup(builder) {
-          builder.onResolve({ filter: /^generated:/ }, ({ path }) => ({ path: path.slice(10), namespace: 'generated' }));
-          builder.onLoad({ filter: /.*/, namespace: 'generated' }, ({ path }) => ({
-            contents: emit(modules[path], { trustedHostTypes }), loader: 'ts', resolveDir: compiler,
-          }));
-        } }],
-      });
-      const page = await browser.newPage();
-      try {
-        await page.addScriptTag({ content: bundle.outputFiles[0].text });
-        assert.deepEqual(await page.evaluate(() => window.sample()), {
-          status: 'committed', seen: [['queued', 'queued', 'queued', 9], ['audit', 9]],
-          completions: [['committed', ''], ['failed', 'never'], ['failed', 'stale']], count: 10,
-          watched: target === 'vue2' || target === 'vue3' ? ['queued', 11, 12] : [],
-          modes: [false, true, false, false, false], verified: 'committed', retired: 'disposed',
+    for (const trustedHostTypes of [false, true])
+      await t.test(`${target} trusted=${trustedHostTypes}`, async () => {
+        const bundle = await build({
+          stdin: {
+            contents:
+              Object.keys(modules)
+                .map((name) => `import { ${name} } from 'generated:${name}';`)
+                .join('\n') +
+              '\n' +
+              mount[target] +
+              trace,
+            resolveDir: compiler,
+          },
+          bundle: true,
+          write: false,
+          define: {
+            'process.env.NODE_ENV': '"production"',
+            __VUE_OPTIONS_API__: 'true',
+            __VUE_PROD_DEVTOOLS__: 'false',
+          },
+          ...(target === 'vue2' && { alias: { vue: require.resolve('vue2') } }),
+          plugins: [
+            {
+              name: 'compiled-components',
+              setup(builder) {
+                builder.onResolve({ filter: /^generated:/ }, ({ path }) => ({
+                  path: path.slice(10),
+                  namespace: 'generated',
+                }));
+                builder.onLoad({ filter: /.*/, namespace: 'generated' }, ({ path }) => ({
+                  contents: emit(modules[path], { trustedHostTypes }),
+                  loader: 'ts',
+                  resolveDir: compiler,
+                }));
+              },
+            },
+          ],
         });
-      } finally { await page.close(); }
-    });
+        const page = await browser.newPage();
+        try {
+          await page.addScriptTag({ content: bundle.outputFiles[0].text });
+          assert.deepEqual(await page.evaluate(() => window.sample()), {
+            status: 'committed',
+            seen: [
+              ['queued', 'queued', 'queued', 9],
+              ['audit', 9],
+            ],
+            completions: [
+              ['committed', ''],
+              ['failed', 'never'],
+              ['failed', 'stale'],
+            ],
+            count: 10,
+            watched: target === 'vue2' || target === 'vue3' ? ['queued', 11, 12] : [],
+            modes: [false, true, false, false, false],
+            verified: 'committed',
+            retired: 'disposed',
+          });
+        } finally {
+          await page.close();
+        }
+      });
   }
 });

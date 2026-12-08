@@ -224,6 +224,34 @@ describe('adapter-base wave-6 host & event regressions', () => {
     expect(seenD).toEqual(['move']);
   });
 
+  it('stops stale outer pointer publication after reentrant writer replacement', () => {
+    const host = document.createElement('div');
+    const writer = createWebPointerContactWriter(host);
+    const seenLater: WebPointerContact['reason'][] = [];
+    const base: WebPointerContact = {
+      active: true,
+      session: 1,
+      x: 0.5,
+      y: 0.5,
+      deltaX: 0,
+      deltaY: 0,
+      reason: 'down',
+    };
+    let replaced = false;
+    const first = observeWebPointerContact(host, (sample) => {
+      if (sample.reason === 'down' && !replaced) {
+        replaced = true;
+        createWebPointerContactWriter(host);
+      }
+    });
+    const later = observeWebPointerContact(host, (sample) => seenLater.push(sample.reason));
+    disposers.push(() => first.dispose(), () => later.dispose());
+
+    writer.publish(base);
+
+    expect(seenLater).toEqual(['replaced']);
+  });
+
   it('makes retainNativeKeyboardReset release idempotent so double release cannot drop another owner', () => {
     class FakeWindow extends EventTarget {
       EventTarget = EventTarget;

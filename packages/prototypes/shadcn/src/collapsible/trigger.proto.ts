@@ -47,7 +47,7 @@ const collapsibleTrigger = definePrototype<
     // P-SHADCN-COLLAPSIBLE-TRIGGER-VISUAL-SAFETY: no fixed width/height or clipped long label.
     def.feedback.style.use(
       tw(
-        'min-w-0 max-w-full text-foreground wrap-anywhere whitespace-break-spaces text-left cursor-pointer select-none inline-flex items-center justify-start gap-2 rounded-md border border-border bg-background px-3 py-2 text-sm font-medium shadow-sm transition-colors'
+        'min-w-0 max-w-full text-foreground wrap-anywhere whitespace-break-spaces text-left cursor-pointer select-none inline-flex items-center justify-start gap-2 rounded-md border border-border bg-background text-sm font-medium shadow-sm transition-colors'
       )
     );
 
@@ -77,7 +77,11 @@ const collapsibleTrigger = definePrototype<
     });
 
     def.rule({
-      when: (w) => w.prop('size').eq('sm'),
+      when: (w) => w.all(w.prop('size').eq('default'), w.not(w.prop('variant').eq('plain'))),
+      intent: (i) => i.feedback.style.use(tw('px-3 py-2')),
+    });
+    def.rule({
+      when: (w) => w.all(w.prop('size').eq('sm'), w.not(w.prop('variant').eq('plain'))),
       intent: (i) => i.feedback.style.use(tw('px-2.5 py-1.5 text-sm')),
     });
     def.rule({
