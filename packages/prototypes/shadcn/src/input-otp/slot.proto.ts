@@ -166,22 +166,28 @@ export default definePrototype<ShadcnInputOtpSlotProps, InputOtpSlotExposes>({
           ),
         intent: (i) => i.feedback.style.use(tw(SLOT_ACTIVE_INVALID[profile])),
       });
-      def.rule({
-        when: (w) =>
-          w.all(
-            w.state(style).eq(profile),
-            w.state(invalid).eq(true),
-            w.meta('colorScheme').eq('dark')
-          ),
-        intent: (i) =>
-          i.feedback.style.use(
-            tw(
-              profile === 'sera'
-                ? 'border-b-destructive/50'
-                : 'border-destructive/50 ring-destructive/40'
-            )
-          ),
-      });
+      if (profile === 'sera') {
+        def.rule({
+          when: (w) =>
+            w.all(
+              w.state(style).eq(profile),
+              w.state(invalid).eq(true),
+              w.meta('colorScheme').eq('dark')
+            ),
+          intent: (i) => i.feedback.style.use(tw('border-b-destructive/50')),
+        });
+      } else {
+        def.rule({
+          when: (w) =>
+            w.all(
+              w.state(style).eq(profile),
+              w.state(invalid).eq(true),
+              w.state(inherited.stateHandles!.active).eq(true),
+              w.meta('colorScheme').eq('dark')
+            ),
+          intent: (i) => i.feedback.style.use(tw('ring-destructive/40')),
+        });
+      }
     }
     for (const profile of ['vega', 'nova', 'lyra', 'mira', 'new-york-v4'] as const) {
       def.rule({
