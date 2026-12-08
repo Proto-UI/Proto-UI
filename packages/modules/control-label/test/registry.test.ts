@@ -172,4 +172,110 @@ describe('explicit Control Label pairing', () => {
     expect(f.activate).toHaveBeenCalledOnce();
     target.dispose();
   });
+  it('re-checks revision after withdraw() on diagnostic path and skips participants disposed during diagnostic fanout', () => {
+    const ref = createControlLabelRef();
+    const scope = {};
+    let label1View: ControlLabelView | null = { scope, identity: {} };
+    const targetView: ControlLabelView = { scope, identity: {} };
+    const label1Diag = vi.fn();
+    const label2Diag = vi.fn();
+    const targetDiag = vi.fn();
+    let label1Lease!: ReturnType<typeof bindControlLabel>;
+    let label2Lease = null as ReturnType<typeof bindControlLabel> | null;
+    let rebindOnWithdraw = false;
+
+    const targetLease = bindControlLabel({
+      owner: {},
+      kind: 'target',
+      ref,
+      semanticRef: createA11ySemanticObjectRef(),
+      view: () => targetView,
+      options: () => ({ naming: true, activation: true }),
+      name: () => ({
+        isActive: () => true,
+        dispose() {
+          if (rebindOnWithdraw) {
+            rebindOnWithdraw = false;
+            label1Lease.dispose();
+            const label2View: ControlLabelView = { scope, identity: {} };
+            label2Lease = bindControlLabel({
+              owner: {},
+              kind: 'label',
+              ref,
+              semanticRef: createA11ySemanticObjectRef(),
+              view: () => label2View,
+              options: () => ({ naming: true, activation: true }),
+              name: () => null,
+              activate: () => {},
+              diagnostic: label2Diag,
+            });
+          }
+        },
+      }),
+      activate: () => {},
+      diagnostic: targetDiag,
+    });
+
+    label1Lease = bindControlLabel({
+      owner: {},
+      kind: 'label',
+      ref,
+      semanticRef: createA11ySemanticObjectRef(),
+      view: () => label1View,
+      options: () => ({ naming: true, activation: true }),
+      name: () => null,
+      activate: () => {},
+      diagnostic: label1Diag,
+    });
+    label1Diag.mockClear();
+    targetDiag.mockClear();
+
+    // 1. Trigger missing-binding; withdraw() disposes label1 and binds label2.
+    // label1 must NOT receive stale 'missing-binding', and target/label2 settle at null.
+    rebindOnWithdraw = true;
+    label1View = null;
+    label1Lease.refresh();
+    expect(label1Diag).not.toHaveBeenCalled();
+    expect(label2Diag).toHaveBeenLastCalledWith(null);
+    expect(targetDiag).toHaveBeenLastCalledWith(null);
+
+    // 2. When participant 1's diagnostic callback disposes participant 2, participant 2 must not receive stale diagnostic.
+    const ref2 = createControlLabelRef();
+    const p2Diag = vi.fn();
+    const p1View: ControlLabelView = { scope, identity: {} };
+    let p2View: ControlLabelView | null = null;
+    let p2Lease!: ReturnType<typeof bindControlLabel>;
+    const p1Lease = bindControlLabel({
+      owner: {},
+      kind: 'label',
+      ref: ref2,
+      semanticRef: createA11ySemanticObjectRef(),
+      view: () => p1View,
+      options: () => ({ naming: true, activation: true }),
+      name: () => null,
+      activate: () => {},
+      diagnostic(code) {
+        if (code === 'duplicate-binding') p2Lease.dispose();
+      },
+    });
+    p2Lease = bindControlLabel({
+      owner: {},
+      kind: 'label',
+      ref: ref2,
+      semanticRef: createA11ySemanticObjectRef(),
+      view: () => p2View,
+      options: () => ({ naming: true, activation: true }),
+      name: () => null,
+      activate: () => {},
+      diagnostic: p2Diag,
+    });
+    p2Diag.mockClear();
+    p2View = { scope, identity: {} };
+    p2Lease.refresh();
+    expect(p2Diag).not.toHaveBeenCalled();
+
+    p1Lease.dispose();
+    label2Lease?.dispose();
+    targetLease.dispose();
+  });
 });
