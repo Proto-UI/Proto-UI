@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { chromium } from 'playwright-core';
 import ts from 'typescript';
+import { walkStmts } from '@proto.ui/compiler/ir';
 import { emitReact } from '@proto.ui/compiler/targets/react';
 import { authoredSource } from './fixtures/authoring-source.mjs';
 import { openTabsServer } from './consumers/react/tabs-server.mjs';
@@ -34,7 +35,8 @@ function assertUnbound(unit) {
   assert.ok(panel, 'the selected compilation includes the authored panel');
   const task = panel.behaviors.find(behavior => behavior.phase === 'task' && panel.tasks.some(entry => entry.fn === behavior.binding.id));
   assert.ok(task, 'the authored panel registers its task behavior');
-  const boundary = task.blocks.map(block => block.end).find(end => end.kind === 'await' && end.extern === declaration.binding.id);
+  let boundary;
+  walkStmts(task.body, stmt => { if (stmt.kind === 'await' && stmt.extern === declaration.binding.id) boundary = stmt; });
   assert.ok(boundary, 'the task awaits the resolved loader');
   assert.throws(() => emitReact(unit), error => {
     assert.equal(error.code, 'extern-unbound');

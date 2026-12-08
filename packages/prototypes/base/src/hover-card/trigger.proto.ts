@@ -89,6 +89,7 @@ function setupHoverCardTrigger(
     interaction.update(run, { triggerHovered: true }, 'trigger.pointerenter');
   });
   def.event.on('pointer.leave', (run) => {
+    if (disabled.get()) return;
     hovered.set(false, 'reason: hover-card trigger pointer.leave');
     interaction.update(run, { triggerHovered: false }, 'trigger.pointerleave');
   });

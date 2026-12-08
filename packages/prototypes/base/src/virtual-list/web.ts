@@ -133,6 +133,7 @@ export function attachWebVirtualList(options: {
             views.delete(key);
           }
         }
+        let cursor: ChildNode | null = leading.nextSibling;
         for (let index = 0; index < request.keys.length; index++) {
           if (!isCurrent(request)) {
             abort();
@@ -148,12 +149,13 @@ export function attachWebVirtualList(options: {
             abort();
             return;
           }
-          content.insertBefore(node, trailing);
+          if (node === cursor) cursor = node.nextSibling;
+          else content.insertBefore(node, cursor ?? trailing);
           if (!isCurrent(request)) {
             abort();
             return;
           }
-          observer?.observe(node);
+          if (created.has(node)) observer?.observe(node);
           if (!isCurrent(request)) {
             abort();
             return;

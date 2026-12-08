@@ -1,284 +1,121 @@
+import assert from 'node:assert/strict';
 import type {
   Behavior,
   Binding,
-  Block,
   ComponentIR,
+  Expr,
   HtmlView,
-  Instruction,
   SourceSpan,
-  Terminator,
-  Value,
+  Stmt,
   ValueType,
-} from '../../src/targets/component-ir.ts';
+} from '../../src/ir.ts';
+import { authoredPairSource } from './authoring-source.mjs';
 
-// These cases enter at checked IR. Positions identify this fixture, not a
-// purported frontend translation of an author module.
 const source: SourceSpan = {
   file: 'packages/compiler/test/fixtures/backend-programs.ts',
   start: 0,
   end: 0,
 };
 const bind = (id: string, type: ValueType, name = id): Binding => ({ id, name, type, source });
-const text = (value: string): Value => ({ kind: 'text', value });
-const number = (bits: string): Value => ({ kind: 'number', bits });
-const tokens = (...values: string[]): Value => ({ kind: 'tokens', values });
-const ref = (kind: 'prop' | 'state' | 'capture' | 'local', id: string): Value => ({ kind, id });
-const call = (fn: string, ...args: Value[]): Value => ({ kind: 'call', fn, args });
-const binary = (op: 'add' | 'multiply' | 'concat' | 'equal', left: Value, right: Value): Value => ({
-  kind: 'binary',
-  op,
-  left,
-  right,
+const text = (value: string): Expr => ({ kind: 'lit', value: { kind: 'text', value } });
+const num = (bits: string): Expr => ({ kind: 'lit', value: { kind: 'number', bits } });
+const tokens = (...values: string[]): Expr => ({ kind: 'lit', value: { kind: 'tokens', values } });
+const ref = (kind: 'prop' | 'state' | 'capture' | 'ref', id: string): Expr => ({ kind, id });
+const call = (fn: string, ...args: Expr[]): Expr => ({ kind: 'call', fn, args });
+const bin = (op: 'add' | 'mul' | 'concat' | 'eq', left: Expr, right: Expr, operandType?: ValueType): Expr => ({
+  kind: 'bin', op, left, right, ...(operandType ? { operandType } : {}),
 });
-const ret = (value?: Value): Terminator =>
-  value === undefined ? { kind: 'return', source } : { kind: 'return', source, value };
-const block = (
-  id: string,
-  end: Terminator,
-  instructions: Instruction[] = [],
-  params: Binding[] = []
-): Block => ({ id, end, instructions, params });
-const branch = (condition: Value, yes: string, no: string): Terminator => ({
-  kind: 'branch',
-  condition,
-  yes: { block: yes, args: [] },
-  no: { block: no, args: [] },
-  source,
+const ret = (value?: Expr): Stmt => (value === undefined ? { kind: 'return', source } : { kind: 'return', value, source });
+const set = (target: string, value: Expr): Stmt => ({ kind: 'set', target, value, source });
+const emit = (target: string, value: Expr): Stmt => ({ kind: 'emit', target, value, source });
+const fail = (reason: string): Stmt => ({ kind: 'fail', reason, source });
+const beh = (id: string, type: ValueType, phase: Behavior['phase'], dependencies: string[], body: Stmt[], params: Binding[] = []): Behavior => ({
+  binding: bind(id, type), phase, dependencies, body, params,
 });
-const behavior = (
-  id: string,
-  type: ValueType,
-  phase: Behavior['phase'],
-  dependencies: string[],
-  blocks: Block[],
-  params: Binding[] = []
-): Behavior => ({
-  binding: bind(id, type),
-  phase,
-  dependencies,
-  blocks,
-  params,
-  entry: blocks[0].id,
+const read = (id: string, type: ValueType, deps: string[], value: Expr, phase: Behavior['phase'] = 'pure'): Behavior =>
+  beh(id, type, phase, deps, [ret(value)]);
+const textView = (tag: HtmlView['tag'], value: string): HtmlView => ({
+  kind: 'element', tag, source, children: [{ kind: 'text', value, source }],
 });
-const read = (
-  id: string,
-  type: ValueType,
-  deps: string[],
-  value: Value,
-  phase: Behavior['phase'] = 'pure'
-): Behavior => behavior(id, type, phase, deps, [block('entry', ret(value))]);
 
-function textView(tag: HtmlView['tag'], value: string): HtmlView {
-  return { kind: 'element', tag, source, children: [{ kind: 'text', value, source }] };
-}
+const emptyBase = {
+  version: 6 as const, externs: [], created: [], tasks: [], keys: [], consumes: [], provides: [], components: [], types: [], capabilities: [], source,
+};
 
-/** Residual branch on current props, plus a pure helper with a parameter. */
 export function readonlyBadge(): ComponentIR {
   return {
-    version: 5,
-    id: 'delivery-badge',
-    externs: [],
-    created: [],
-    tasks: [],
-    keys: [],
-    consumes: [],
-    provides: [],
-    components: [],
-    types: [],
-    name: 'DeliveryBadge',
-    source,
+    ...emptyBase,
+    id: 'delivery-badge', name: 'DeliveryBadge',
     props: [bind('connected', 'bool'), bind('caption', 'text')],
-    fields: [],
-    signals: [],
-    actions: [],
+    fields: [], signals: [], actions: [],
     projections: [{ name: 'available', fn: 'availableValue' }],
     behaviors: [
       read('availableValue', 'bool', ['connected'], ref('prop', 'connected')),
-      behavior(
-        'suffix',
-        'text',
-        'pure',
-        [],
-        [block('entry', ret(binary('concat', ref('local', 'labelArg'), text(' ✓'))))],
-        [bind('labelArg', 'text')]
-      ),
-      behavior(
-        'badgeLabel',
-        'text',
-        'pure',
-        ['connected', 'caption'],
-        [
-          block('entry', branch(call('availableValue'), 'online', 'offline')),
-          block('online', {
-            kind: 'jump',
-            to: { block: 'done', args: [call('suffix', ref('prop', 'caption'))] },
-            source,
-          }),
-          block('offline', {
-            kind: 'jump',
-            to: { block: 'done', args: [text('Offline')] },
-            source,
-          }),
-          block('done', ret(ref('local', 'resultArg')), [], [bind('resultArg', 'text')]),
-        ]
-      ),
+      beh('suffix', 'text', 'pure', [], [ret(bin('concat', ref('ref', 'labelArg'), text(' ✓')))], [bind('labelArg', 'text')]),
+      beh('badgeLabel', 'text', 'pure', ['connected', 'caption'], [{
+        kind: 'if', test: call('availableValue'), source,
+        then: [ret(call('suffix', ref('prop', 'caption')))],
+        else: [ret(text('Offline'))],
+      }]),
     ],
     view: textView('span', 'badgeLabel'),
   };
 }
 
-/** A source-independent lowering fixture for the compiler's A/B/C controlled
- * selection trace. Its text domain is distinct from Base Toggle's bool active. */
 export function controlledSelection(): ComponentIR {
-  const mode = 'controlled';
-  const owner = 'accepted';
-  const local = 'chosen';
-  const attempts = 'editCount';
-  const prefix = 'capturedPrefix';
+  const mode = 'controlled', owner = 'accepted', local = 'chosen', attempts = 'editCount', prefix = 'capturedPrefix';
   const actualDeps = [mode, owner, local];
   const actionDeps = [mode, owner, local, 'candidate', 'disabled', attempts];
-  const effect = (kind: 'write' | 'emit', target: string, value: Value): Instruction => ({
-    kind,
-    target,
-    value,
-    source,
-  });
   return {
-    version: 5,
-    id: 'selection-control',
-    externs: [],
-    created: [],
-    tasks: [],
-    keys: [],
-    consumes: [],
-    provides: [],
-    components: [],
-    types: [],
-    name: 'SelectionControl',
-    source,
-    props: [
-      bind(mode, 'bool'),
-      bind(owner, 'text'),
-      bind('candidate', 'text'),
-      bind('initial', 'text'),
-      bind('disabled', 'bool'),
-      bind('prefix', 'text'),
-    ],
+    ...emptyBase,
+    id: 'selection-control', name: 'SelectionControl',
+    props: [bind(mode, 'bool'), bind(owner, 'text'), bind('candidate', 'text'), bind('initial', 'text'), bind('disabled', 'bool'), bind('prefix', 'text')],
     fields: [
       { kind: 'state', binding: bind(local, 'text'), init: 'initialChoice' },
       { kind: 'state', binding: bind(attempts, 'number'), init: 'zero' },
       { kind: 'capture', binding: bind(prefix, 'text'), init: 'initialPrefix' },
     ],
     signals: [bind('requested', 'text')],
-    projections: [
-      { name: 'selection', fn: 'actual' },
-      { name: 'attempts', fn: 'count' },
-    ],
-    actions: [
-      { name: 'choose', fn: 'activate' },
-      { name: 'discard', fn: 'rejectSegment' },
-    ],
+    projections: [{ name: 'selection', fn: 'actual' }, { name: 'attempts', fn: 'count' }],
+    actions: [{ name: 'choose', fn: 'activate' }, { name: 'discard', fn: 'rejectSegment' }],
     behaviors: [
       read('initialChoice', 'text', ['initial'], ref('prop', 'initial'), 'init'),
-      read('zero', 'number', [], number('0000000000000000'), 'init'),
+      read('zero', 'number', [], num('0000000000000000'), 'init'),
       read('initialPrefix', 'text', ['prefix'], ref('prop', 'prefix'), 'init'),
       read('locked', 'bool', ['disabled'], ref('prop', 'disabled')),
       read('count', 'number', [attempts], ref('state', attempts)),
-      behavior('actual', 'text', 'pure', actualDeps, [
-        block('entry', branch(ref('prop', mode), 'external', 'internal')),
-        block('external', ret(ref('prop', owner))),
-        block('internal', ret(ref('state', local))),
-      ]),
-      behavior(
-        'decorate',
-        'text',
-        'pure',
-        [prefix],
-        [
-          block(
-            'entry',
-            ret(binary('concat', ref('capture', prefix), ref('local', 'selectionArg')))
-          ),
-        ],
-        [bind('selectionArg', 'text')]
-      ),
+      beh('actual', 'text', 'pure', actualDeps, [{ kind: 'if', test: ref('prop', mode), then: [ret(ref('prop', owner))], else: [ret(ref('state', local))], source }]),
+      beh('decorate', 'text', 'pure', [prefix], [ret(bin('concat', ref('capture', prefix), ref('ref', 'selectionArg')))], [bind('selectionArg', 'text')]),
       read('label', 'text', [prefix, ...actualDeps], call('decorate', call('actual'))),
-      behavior(
-        'update',
-        'unit',
-        'action',
-        [mode, attempts],
-        [
-          block('entry', branch(ref('prop', mode), 'notify', 'assign'), [
-            effect('write', attempts, binary('add', call('count'), number('3ff0000000000000'))),
-          ]),
-          block('assign', { kind: 'jump', to: { block: 'notify', args: [] }, source }, [
-            effect('write', local, ref('local', 'nextArg')),
-          ]),
-          block('notify', ret(), [effect('emit', 'requested', ref('local', 'nextArg'))]),
-        ],
-        [bind('nextArg', 'text')]
-      ),
-      behavior('activate', 'unit', 'action', actionDeps, [
-        block('entry', branch(call('locked'), 'skip', 'apply')),
-        block('skip', ret()),
-        block('apply', ret(), [
-          { kind: 'invoke', fn: 'update', args: [ref('prop', 'candidate')], source },
-        ]),
+      beh('update', 'unit', 'action', [mode, attempts], [
+        set(attempts, bin('add', call('count'), num('3ff0000000000000'))),
+        { kind: 'if', test: ref('prop', mode), then: [], else: [set(local, ref('ref', 'nextArg'))], source },
+        emit('requested', ref('ref', 'nextArg')),
+        ret(),
+      ], [bind('nextArg', 'text')]),
+      beh('activate', 'unit', 'action', actionDeps, [{
+        kind: 'if', test: call('locked'), source,
+        then: [ret()],
+        else: [{ kind: 'call', fn: 'update', args: [ref('prop', 'candidate')], effect: 'invoke', source }, ret()],
+      }]),
+      beh('rejectSegment', 'unit', 'action', [attempts], [
+        set(local, text('unpublished')),
+        set(attempts, num('4022000000000000')),
+        emit('requested', text('unpublished')),
+        fail('selection-refused'),
       ]),
-      behavior(
-        'rejectSegment',
-        'unit',
-        'action',
-        [attempts],
-        [
-          block('entry', { kind: 'fail', reason: 'selection-refused', source }, [
-            effect('write', local, text('unpublished')),
-            effect('write', attempts, number('4022000000000000')),
-            effect('emit', 'requested', text('unpublished')),
-          ]),
-        ]
-      ),
     ],
     view: { ...textView('button', 'label'), disabled: 'locked', activate: 'activate' },
   };
 }
 
-/**
- * Synchronous segments in the shapes a compile-time transaction has to settle:
- * a failure that can follow writes, a helper that shares its caller's segment,
- * a segment that always fails, one that only writes, and an early return.
- * `shadow` is written and read by actions and never displayed.
- */
 export function settledLedger(): ComponentIR {
-  const one = number('3ff0000000000000');
-  const write = (target: string, value: Value): Instruction => ({
-    kind: 'write',
-    target,
-    value,
-    source,
-  });
-  const emit = (value: Value): Instruction => ({ kind: 'emit', target: 'changed', value, source });
-  const counted = write('count', binary('add', call('currentCount'), one));
+  const one = num('3ff0000000000000');
+  const counted = set('count', bin('add', call('currentCount'), one));
   return {
-    version: 5,
-    id: 'settled-ledger',
-    externs: [],
-    created: [],
-    tasks: [],
-    keys: [],
-    consumes: [],
-    provides: [],
-    components: [],
-    types: [],
-    name: 'Ledger',
-    source,
-    props: [
-      bind('allowed', 'text'),
-      bind('next', 'text'),
-      bind('locked', 'bool'),
-      bind('initial', 'text'),
-    ],
+    ...emptyBase,
+    id: 'settled-ledger', name: 'Ledger',
+    props: [bind('allowed', 'text'), bind('next', 'text'), bind('locked', 'bool'), bind('initial', 'text')],
     fields: [
       { kind: 'state', binding: bind('value', 'text'), init: 'initialValue' },
       { kind: 'state', binding: bind('count', 'number'), init: 'zero' },
@@ -286,197 +123,59 @@ export function settledLedger(): ComponentIR {
       { kind: 'state', binding: bind('tone', 'tokens'), init: 'idleTone' },
     ],
     signals: [bind('changed', 'text')],
-    projections: [
-      { name: 'value', fn: 'currentValue' },
-      { name: 'count', fn: 'currentCount' },
-    ],
+    projections: [{ name: 'value', fn: 'currentValue' }, { name: 'count', fn: 'currentCount' }],
     actions: [
-      { name: 'apply', fn: 'apply' },
-      { name: 'bump', fn: 'bump' },
-      { name: 'reset', fn: 'reset' },
-      { name: 'silent', fn: 'silent' },
-      { name: 'guarded', fn: 'guarded' },
-      { name: 'rename', fn: 'rename' },
+      { name: 'apply', fn: 'apply' }, { name: 'bump', fn: 'bump' }, { name: 'reset', fn: 'reset' },
+      { name: 'silent', fn: 'silent' }, { name: 'guarded', fn: 'guarded' }, { name: 'rename', fn: 'rename' },
     ],
     behaviors: [
       read('idleTone', 'tokens', [], tokens('ledger', 'ledger-idle'), 'init'),
       read('currentTone', 'tokens', ['tone'], ref('state', 'tone')),
-      // A host argument enters the segment, and a composite field is published.
-      behavior(
-        'rename',
-        'unit',
-        'action',
-        [],
-        [
-          block('entry', ret(), [
-            write('value', ref('local', 'label')),
-            write('tone', tokens('ledger', 'ledger-renamed')),
-          ]),
-        ],
-        [bind('label', 'text')]
-      ),
+      beh('rename', 'unit', 'action', [], [set('value', ref('ref', 'label')), set('tone', tokens('ledger', 'ledger-renamed')), ret()], [bind('label', 'text')]),
       read('initialValue', 'text', ['initial'], ref('prop', 'initial'), 'init'),
-      read('zero', 'number', [], number('0000000000000000'), 'init'),
+      read('zero', 'number', [], num('0000000000000000'), 'init'),
       read('emptyShadow', 'text', [], text(''), 'init'),
       read('currentValue', 'text', ['value'], ref('state', 'value')),
       read('currentCount', 'number', ['count'], ref('state', 'count')),
       read('isLocked', 'bool', ['locked'], ref('prop', 'locked')),
-      // The failure follows both writes, so neither may be published before it is ruled out.
-      behavior(
-        'apply',
-        'unit',
-        'action',
-        ['next', 'allowed', 'value', 'count'],
-        [
-          block(
-            'entry',
-            branch(binary('equal', ref('prop', 'next'), ref('prop', 'allowed')), 'ok', 'reject'),
-            [write('value', ref('prop', 'next')), counted]
-          ),
-          block('ok', ret(), [emit(call('currentValue'))]),
-          block('reject', { kind: 'fail', reason: 'not-allowed', source }),
-        ]
-      ),
-      behavior(
-        'note',
-        'unit',
-        'action',
-        ['count'],
-        [block('entry', ret(), [write('shadow', ref('local', 'noted')), counted])],
-        [bind('noted', 'text')]
-      ),
-      // The caller reads what its helper wrote in the same segment.
-      behavior(
-        'bump',
-        'unit',
-        'action',
-        ['next', 'count', 'shadow'],
-        [
-          block('entry', ret(), [
-            { kind: 'invoke', fn: 'note', args: [ref('prop', 'next')], source },
-            emit(ref('state', 'shadow')),
-          ]),
-        ]
-      ),
-      behavior(
-        'reset',
-        'unit',
-        'action',
-        [],
-        [block('entry', { kind: 'fail', reason: 'never', source }, [write('value', text('never'))])]
-      ),
-      behavior('silent', 'unit', 'action', ['count'], [block('entry', ret(), [counted])]),
-      behavior(
-        'guarded',
-        'unit',
-        'action',
-        ['locked', 'next'],
-        [
-          block('entry', branch(call('isLocked'), 'skip', 'go')),
-          block('skip', ret()),
-          block('go', ret(), [write('value', ref('prop', 'next')), emit(ref('prop', 'next'))]),
-        ]
-      ),
+      beh('apply', 'unit', 'action', ['next', 'allowed', 'value', 'count'], [
+        set('value', ref('prop', 'next')),
+        counted,
+        {
+          kind: 'if', test: bin('eq', ref('prop', 'next'), ref('prop', 'allowed'), 'text'), source,
+          then: [emit('changed', call('currentValue')), ret()],
+          else: [fail('not-allowed')],
+        },
+      ]),
+      beh('note', 'unit', 'action', ['count'], [set('shadow', ref('ref', 'noted')), counted, ret()], [bind('noted', 'text')]),
+      beh('bump', 'unit', 'action', ['next', 'count', 'shadow'], [
+        { kind: 'call', fn: 'note', args: [ref('prop', 'next')], effect: 'invoke', source },
+        emit('changed', ref('state', 'shadow')),
+        ret(),
+      ]),
+      beh('reset', 'unit', 'action', [], [set('value', text('never')), fail('never')]),
+      beh('silent', 'unit', 'action', ['count'], [counted, ret()]),
+      beh('guarded', 'unit', 'action', ['locked', 'next'], [{
+        kind: 'if', test: call('isLocked'), source,
+        then: [ret()],
+        else: [set('value', ref('prop', 'next')), emit('changed', ref('prop', 'next')), ret()],
+      }]),
     ],
-    view: {
-      ...textView('button', 'currentValue'),
-      style: 'currentTone',
-      disabled: 'isLocked',
-      activate: 'guarded',
-    },
+    view: { ...textView('button', 'currentValue'), style: 'currentTone', disabled: 'isLocked', activate: 'guarded' },
   };
 }
 
-export function localCounter(): ComponentIR {
-  return {
-    version: 5,
-    id: 'local-counter',
-    name: 'LocalCounter',
-    source,
-    types: [],
-    externs: [],
-    keys: [],
-    consumes: [],
-    provides: [],
-    components: [],
-    tasks: [],
-    created: [],
-    signals: [],
-    props: [
-      { ...bind('initial', 'number'), default: { kind: 'number', bits: '0000000000000000' } },
-    ],
-    fields: [{ kind: 'state', binding: bind('count', 'number'), init: 'initialCount' }],
-    projections: [{ name: 'count', fn: 'currentCount' }],
-    actions: [{ name: 'increment', fn: 'increment' }],
-    view: { kind: 'element', tag: 'span', children: [], source },
-    behaviors: [
-      read('initialCount', 'number', ['initial'], ref('prop', 'initial'), 'init'),
-      read('currentCount', 'number', ['count'], ref('state', 'count')),
-      behavior(
-        'increment',
-        'unit',
-        'action',
-        ['count'],
-        [
-          block('entry', ret(), [
-            {
-              kind: 'write',
-              target: 'count',
-              value: binary('add', ref('state', 'count'), number('3ff0000000000000')),
-              source,
-            },
-          ]),
-        ]
-      ),
-    ],
-  };
-}
-
-// Latches the initial value into instance state; verify checks whether the caller still holds that version.
-export function latchedVersion(): ComponentIR {
-  const counter = localCounter();
-  return {
-    ...counter,
-    id: 'latched-version',
-    name: 'LatchedVersion',
-    actions: [{ name: 'verify', fn: 'verify' }],
-    behaviors: [
-      ...counter.behaviors.filter((fn) => fn.binding.id !== 'increment'),
-      behavior(
-        'verify',
-        'unit',
-        'action',
-        ['count'],
-        [
-          block(
-            'entry',
-            branch(binary('equal', ref('state', 'count'), ref('local', 'expected')), 'ok', 'stale')
-          ),
-          block('ok', ret()),
-          block('stale', { kind: 'fail', reason: 'stale', source }),
-        ],
-        [bind('expected', 'number')]
-      ),
-    ],
-  };
-}
-
-/** Use the ledger's existing success and rollback paths with two distinct signals. */
 export function orderedSignalLedger(): ComponentIR {
   const ledger = settledLedger();
-  const apply = ledger.behaviors.find((fn) => fn.binding.id === 'apply')!;
-  const ordered = {
-    ...apply,
-    binding: bind('ordered', 'unit'),
-    blocks: apply.blocks.map((block) => ({
-      ...block,
-      instructions: block.instructions.flatMap((instruction): Instruction[] =>
-        instruction.kind === 'emit'
-          ? [instruction, { kind: 'emit', target: 'audit', value: ref('state', 'count'), source }]
-          : [instruction]
-      ),
-    })),
-  };
+  const ordered = beh('ordered', 'unit', 'action', ['next', 'allowed', 'value', 'count'], [
+    set('value', ref('prop', 'next')),
+    set('count', bin('add', call('currentCount'), num('3ff0000000000000'))),
+    {
+      kind: 'if', test: bin('eq', ref('prop', 'next'), ref('prop', 'allowed'), 'text'), source,
+      then: [emit('changed', call('currentValue')), emit('audit', ref('state', 'count')), ret()],
+      else: [fail('not-allowed')],
+    },
+  ]);
   return {
     ...ledger,
     signals: [...ledger.signals, bind('audit', 'number')],
@@ -485,133 +184,93 @@ export function orderedSignalLedger(): ComponentIR {
   };
 }
 
-/** Exercises failures during a read and in actions that request a task start or cancellation. */
-export function resumedFailure(): ComponentIR {
-  const expected: Value = { kind: 'context', id: 'expected' };
-  const write = (target: string, value: Value): Instruction => ({
-    kind: 'write',
-    target,
-    value,
-    source,
-  });
+export function localCounter(): ComponentIR {
   return {
-    version: 5,
-    id: 'failure-reader',
-    name: 'FailureReader',
-    source,
-    components: [],
-    types: [],
-    props: [],
-    provides: [],
+    ...emptyBase,
+    id: 'local-counter', name: 'LocalCounter',
+    props: [{ ...bind('initial', 'number'), default: { kind: 'number', bits: '0000000000000000' } }],
+    fields: [{ kind: 'state', binding: bind('count', 'number'), init: 'initialCount' }],
     signals: [],
-    created: [],
-    keys: [
-      {
-        binding: bind('documentKey', 'text'),
-        debugName: 'expected document',
-        exportName: 'EXPECTED_DOCUMENT',
-      },
+    projections: [{ name: 'count', fn: 'currentCount' }],
+    actions: [{ name: 'increment', fn: 'increment' }],
+    view: { kind: 'element', tag: 'span', children: [], source },
+    behaviors: [
+      read('initialCount', 'number', ['initial'], ref('prop', 'initial'), 'init'),
+      read('currentCount', 'number', ['count'], ref('state', 'count')),
+      beh('increment', 'unit', 'action', ['count'], [set('count', bin('add', ref('state', 'count'), num('3ff0000000000000'))), ret()]),
     ],
+  };
+}
+
+export function latchedVersion(): ComponentIR {
+  const counter = localCounter();
+  return {
+    ...counter,
+    id: 'latched-version', name: 'LatchedVersion',
+    actions: [{ name: 'verify', fn: 'verify' }],
+    behaviors: [
+      ...counter.behaviors.filter((fn) => fn.binding.id !== 'increment'),
+      beh('verify', 'unit', 'action', ['count'], [{
+        kind: 'if', test: bin('eq', ref('state', 'count'), ref('ref', 'expected'), 'number'), source,
+        then: [ret()],
+        else: [fail('stale')],
+      }], [bind('expected', 'number')]),
+    ],
+  };
+}
+
+export function resumedFailure(): ComponentIR {
+  const expected: Expr = { kind: 'context', id: 'expected' };
+  return {
+    ...emptyBase,
+    id: 'failure-reader', name: 'FailureReader',
+    props: [], signals: [],
+    keys: [{ binding: bind('documentKey', 'text'), debugName: 'expected document', exportName: 'EXPECTED_DOCUMENT' }],
     consumes: [{ key: 'documentKey', binding: bind('expected', 'text') }],
-    externs: [
-      {
-        binding: bind('readDocument', 'text'),
-        name: 'fixture.load-keyed-item',
-        params: [bind('fileId', 'text')],
-        effect: 'after-state-commit',
-        lifetime: 'task',
-        async: true,
-        targets: ['react', 'gpui'],
-      },
-    ],
+    externs: [{
+      binding: bind('readDocument', 'text'), name: 'fixture.load-keyed-item',
+      params: [bind('fileId', 'text')], effect: 'after-state-commit', lifetime: 'task', async: true, targets: ['react', 'gpui'],
+    }],
     fields: [
       { kind: 'state', binding: bind('stage', 'text'), init: 'idle' },
       { kind: 'state', binding: bind('accepted', 'number'), init: 'zero' },
     ],
-    projections: [
-      { name: 'stage', fn: 'label' },
-      { name: 'accepted', fn: 'count' },
-      { name: 'expected', fn: 'currentDocument' },
-    ],
-    actions: [
-      { name: 'begin', fn: 'begin' },
-      { name: 'cancelAndFail', fn: 'cancelAndFail' },
-      { name: 'startAndFail', fn: 'startAndFail' },
-    ],
+    projections: [{ name: 'stage', fn: 'label' }, { name: 'accepted', fn: 'count' }, { name: 'expected', fn: 'currentDocument' }],
+    actions: [{ name: 'begin', fn: 'begin' }, { name: 'cancelAndFail', fn: 'cancelAndFail' }, { name: 'startAndFail', fn: 'startAndFail' }],
     tasks: [{ fn: 'readItem', policy: 'serial', source }],
     behaviors: [
       read('idle', 'text', [], text('idle'), 'init'),
-      read('zero', 'number', [], number('0000000000000000'), 'init'),
+      read('zero', 'number', [], num('0000000000000000'), 'init'),
       read('label', 'text', ['stage'], ref('state', 'stage')),
       read('count', 'number', ['accepted'], ref('state', 'accepted')),
       read('currentDocument', 'text', ['expected'], expected),
-      behavior(
-        'begin',
-        'unit',
-        'action',
-        [],
-        [
-          block('entry', ret(), [
-            { kind: 'start', task: 'readItem', args: [ref('local', 'document')], source },
-          ]),
-        ],
-        [bind('document', 'text')]
-      ),
-      behavior(
-        'cancelAndFail',
-        'unit',
-        'action',
-        [],
-        [
-          block('entry', { kind: 'fail', reason: 'cancel-refused', source }, [
-            { kind: 'cancel', task: 'readItem', source },
-          ]),
-        ]
-      ),
-      behavior(
-        'startAndFail',
-        'unit',
-        'action',
-        [],
-        [
-          block('entry', { kind: 'fail', reason: 'start-refused', source }, [
-            { kind: 'start', task: 'readItem', args: [ref('local', 'requestedId')], source },
-          ]),
-        ],
-        [bind('requestedId', 'text')]
-      ),
-      behavior(
-        'readItem',
-        'unit',
-        'task',
-        ['expected', 'stage', 'accepted'],
-        [
-          block(
-            'entry',
-            {
-              kind: 'await',
-              extern: 'readDocument',
-              args: [ref('local', 'id')],
-              resume: { block: 'resume', args: [] },
-              source,
-            },
-            [write('stage', binary('concat', text('checking@'), expected))]
-          ),
-          block(
-            'resume',
-            branch(binary('equal', call('label'), expected), 'accept', 'reject'),
-            [
-              write('stage', ref('local', 'body')),
-              write('accepted', binary('add', call('count'), number('3ff0000000000000'))),
-            ],
-            [bind('body', 'text')]
-          ),
-          block('accept', ret()),
-          block('reject', { kind: 'fail', reason: 'document-changed', source }),
-        ],
-        [bind('id', 'text')]
-      ),
+      beh('begin', 'unit', 'action', [], [{ kind: 'call', fn: 'readItem', args: [ref('ref', 'document')], effect: 'start', source }, ret()], [bind('document', 'text')]),
+      beh('cancelAndFail', 'unit', 'action', [], [{ kind: 'call', fn: 'readItem', args: [], effect: 'cancel', source }, fail('cancel-refused')]),
+      beh('startAndFail', 'unit', 'action', [], [{ kind: 'call', fn: 'readItem', args: [ref('ref', 'requestedId')], effect: 'start', source }, fail('start-refused')], [bind('requestedId', 'text')]),
+      beh('readItem', 'unit', 'task', ['expected', 'stage', 'accepted'], [
+        set('stage', bin('concat', text('checking@'), expected)),
+        { kind: 'await', extern: 'readDocument', args: [ref('ref', 'id')], binding: bind('body', 'text'), source },
+        set('stage', ref('ref', 'body')),
+        set('accepted', bin('add', call('count'), num('3ff0000000000000'))),
+        { kind: 'if', test: bin('eq', call('label'), expected, 'text'), source, then: [ret()], else: [fail('document-changed')] },
+      ], [bind('id', 'text')]),
     ],
     view: textView('span', 'label'),
   };
+}
+
+export function directPair() {
+  const pairSrc: SourceSpan = { file: 'packages/compiler/test/fixtures/direct-pair.mjs', start: 0, end: 0 };
+  const authored = authoredPairSource();
+  assert.equal(authored.status, 'produced', JSON.stringify(authored.diagnostics));
+  const component = authored.component;
+  const task = component.behaviors.find((fn: Behavior) => fn.binding.id === component.tasks[0]!.fn)!;
+  const [firstId, label] = task.params;
+  task.body = [
+    { kind: 'await', extern: component.externs[0]!.binding.id, args: [{ kind: 'ref', id: firstId!.id }], binding: { id: 'firstResult', name: 'firstResult', type: 'text', source: pairSrc }, source: pairSrc },
+    { kind: 'await', extern: component.externs[0]!.binding.id, args: [{ kind: 'lit', value: { kind: 'text', value: 'B' } }], binding: { id: 'secondResult', name: 'secondResult', type: 'text', source: pairSrc }, source: pairSrc },
+    { kind: 'set', target: component.fields[0]!.binding.id, value: { kind: 'bin', op: 'concat', left: { kind: 'ref', id: label!.id }, right: { kind: 'ref', id: 'secondResult' } }, source: pairSrc },
+    { kind: 'return', source: pairSrc },
+  ];
+  return { status: 'produced', inputKind: 'direct-ir', component };
 }

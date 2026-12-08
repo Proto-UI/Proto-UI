@@ -126,12 +126,13 @@ export function setupTextareaRoot(
   const controlledReports = createControlledEditReport((reason) => {
     if (currentView) reportField(reason);
   });
+  let valueMode: 'controlled' | 'uncontrolled' | null = null;
   const notifyEdit = (
     run: RunHandle<TextareaRootProps>,
     reason: 'input' | 'change' | 'compositionend'
   ) => {
     if (!binding) return;
-    if (typeof run.props.get().value === 'string') {
+    if (valueMode === 'controlled') {
       const revision = controlledReports.revision();
       reportField();
       if (currentView === run && controlledReports.revision() === revision)
@@ -141,6 +142,7 @@ export function setupTextareaRoot(
   let currentView: RunHandle<TextareaRootProps> | null = null;
   let viewEpoch = 0;
   let editingEpoch = 0;
+  let syncRevision = 0;
   let initialValue = '';
   def.expose.method('resetValue', () => {
     if (!currentView) return false;
@@ -151,22 +153,32 @@ export function setupTextareaRoot(
     controlledReports.cancel();
     const changed = control.resetValue(initialValue);
     if (!isCurrent()) return changed;
-    if (!changed && typeof current.props.get().value === 'string')
-      current.expose.emit('valueChange', {
-        value: initialValue,
-        composing: false,
-        data: null,
-        inputType: null,
-      });
+    composing.set(control.snapshot()?.composing ?? false, 'reason: textarea reset composition');
     if (!isCurrent()) return changed;
     value.set(control.snapshot()?.value ?? value.get(), 'reason: textarea reset canonical value');
     if (!isCurrent()) return changed;
-    composing.set(false, 'reason: textarea reset composition');
+    if (!changed && valueMode === 'controlled')
+      current.expose.emit(
+        'valueChange',
+        Object.freeze({
+          value: initialValue,
+          composing: false,
+          data: null,
+          inputType: null,
+        })
+      );
+    if (!isCurrent()) return changed;
+    value.set(control.snapshot()?.value ?? value.get(), 'reason: textarea reset canonical value');
     if (isCurrent()) reportField();
     return changed;
   });
   def.lifecycle.onMounted((run) => {
     currentView = run;
+    const epoch = ++viewEpoch;
+    composing.set(control.snapshot()?.composing ?? false, 'reason: textarea mounted composition');
+    if (currentView !== run || viewEpoch !== epoch) return;
+    value.set(control.snapshot()?.value ?? value.get(), 'reason: textarea mounted value');
+    if (currentView !== run || viewEpoch !== epoch) return;
     reportField();
   });
   def.lifecycle.onUnmounted(() => {
@@ -180,21 +192,27 @@ export function setupTextareaRoot(
     controlledReports.cancel();
     currentView = null;
     viewEpoch++;
+    syncRevision++;
   });
 
   const sync = (props: ResolvedTextareaProps, report = true) => {
+    const current = ++syncRevision;
     const isControlled = typeof props.value === 'string';
+    valueMode ??= isControlled ? 'controlled' : 'uncontrolled';
     const nextDisabled = binding ? binding.state.fieldDisabled.get() : (props.disabled ?? false);
     const nextReadOnly = binding ? binding.state.fieldReadOnly.get() : (props.readOnly ?? false);
     const nextRequired = binding ? binding.state.fieldRequired.get() : (props.required ?? false);
     if (disabled.get() !== nextDisabled || readOnly.get() !== nextReadOnly)
       controlledReports.cancel();
     disabled.set(nextDisabled, 'reason: textarea sync disabled');
+    if (current !== syncRevision) return;
     readOnly.set(nextReadOnly, 'reason: textarea sync readonly');
+    if (current !== syncRevision) return;
     ariaLabel.set(props.ariaLabel ?? '', 'reason: textarea sync aria label');
     labelledBy.set(props.labelledBy ?? '', 'reason: textarea sync labelledby');
     describedBy.set(props.describedBy ?? '', 'reason: textarea sync describedby');
     focusable.setDisabled(nextDisabled);
+    if (current !== syncRevision) return;
     control.sync({
       valueMode: isControlled ? 'controlled' : 'uncontrolled',
       value: isControlled ? props.value : undefined,
@@ -210,7 +228,9 @@ export function setupTextareaRoot(
       maxLength: props.maxLength ?? -1,
       wrap: props.wrap ?? 'soft',
     });
+    if (current !== syncRevision) return;
     value.set(control.snapshot()?.value ?? '', 'reason: textarea sync value');
+    if (current !== syncRevision) return;
     if (report) reportField();
   };
 
@@ -306,9 +326,9 @@ export function setupTextareaRoot(
       edit = ++editingEpoch;
     composing.set(true, 'reason: textarea composition start');
     if (currentView !== run || viewEpoch !== epoch || editingEpoch !== edit) return;
+    if (binding) reportField();
+    if (currentView !== run || viewEpoch !== epoch || editingEpoch !== edit) return;
     emitComposition(run, 'compositionStart', event);
-    if (binding && currentView === run && epoch === viewEpoch && editingEpoch === edit)
-      reportField();
   });
   control.on('compositionupdate', (run, event) => {
     editingEpoch++;

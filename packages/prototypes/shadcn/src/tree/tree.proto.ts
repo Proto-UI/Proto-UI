@@ -402,7 +402,8 @@ export const treeToggle = definePrototype<ShadcnTreeToggleProps, TreeToggleExpos
             w.all(
               w.state(style).eq(profile),
               w.state(state.pressed).eq(true),
-              w.state(state.disabled).eq(false)
+              w.state(state.disabled).eq(false),
+              w.not(w.meta('preference.reducedMotion').eq('reduce'))
             ),
           intent: (i) => i.feedback.style.use(tw('translate-y-px')),
         });

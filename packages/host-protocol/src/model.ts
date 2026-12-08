@@ -323,7 +323,12 @@ export function createHostSessionModel(sessionId: SessionId): HostSessionModel {
       pruneBefore(transaction.viewEpoch, transaction.commitId, carried);
       currentEpoch = transaction.viewEpoch;
       currentCommit = transaction.commitId;
-      if (!sameEpoch) activeEpoch = null;
+      if (!sameEpoch) {
+        activeEpoch = null;
+        for (const [sampleId, entry] of samples) {
+          if (entry.viewEpoch < transaction.viewEpoch) samples.delete(sampleId);
+        }
+      }
       instanceId = transaction.instanceId;
       focusTargets = transaction.focus.targets.map((target) => target.ref);
       slots = [...transaction.slots.slots];
@@ -391,14 +396,21 @@ export function createHostSessionModel(sessionId: SessionId): HostSessionModel {
 
     deliver(sample) {
       if (phase === 'disposed') return { status: 'rejected', reason: 'disposed' };
-      if (currentEpoch === null || sample.viewEpoch < currentEpoch) {
+      if (
+        isRetired(sample.viewEpoch) ||
+        (currentEpoch !== null && sample.viewEpoch < currentEpoch)
+      ) {
         diagnose('stale-sample', 'input sample carries a retired view epoch', {
           sampleId: sample.sampleId,
           viewEpoch: sample.viewEpoch,
         });
         return { status: 'rejected', reason: 'stale-epoch' };
       }
-      if (sample.viewEpoch !== currentEpoch || activeEpoch !== currentEpoch) {
+      if (
+        currentEpoch === null ||
+        sample.viewEpoch !== currentEpoch ||
+        activeEpoch !== currentEpoch
+      ) {
         return { status: 'rejected', reason: 'inactive-epoch' };
       }
       if (samples.has(sample.sampleId)) {
@@ -422,7 +434,9 @@ export function createHostSessionModel(sessionId: SessionId): HostSessionModel {
     requestDefaultActionPrevention(request, options) {
       if (phase === 'disposed') return { status: 'disposed' };
       const sample = request.sessionId === sessionId ? samples.get(request.sampleId) : undefined;
-      if (!sample) return { status: 'unknown-sample' };
+      if (!sample || activeEpoch === null || sample.viewEpoch !== activeEpoch) {
+        return { status: 'unknown-sample' };
+      }
       if (sample.decided) return { status: 'duplicate' };
       sample.decided = true;
       if (options.withinWindow) return { status: 'applied' };
@@ -447,6 +461,7 @@ export function createHostSessionModel(sessionId: SessionId): HostSessionModel {
       currentEpoch = null;
       currentCommit = null;
       activeEpoch = null;
+      samples.clear();
       return { status: 'detached', releasedLeaseIds };
     },
 

@@ -20,6 +20,8 @@
 
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 export const INTENDED_REVERT_LABEL = 'intended-revert';
 export const DEFAULT_MAIN_BRANCH = 'main';
@@ -123,7 +125,6 @@ export function evaluate({ cwd, baseRef, headSha, targetRef, mainBranch, labels 
   if (base === null) return { baseViolation, revertedPaths: [], intended };
   if (intended) return { baseViolation, revertedPaths: [], intended };
 
-  const headChanged = new Set(changedPaths(cwd, base, head));
   const targetChanged = changedPaths(cwd, base, target);
 
   // A path is a stale revert when main moved it away from the merge-base blob
@@ -139,6 +140,8 @@ export function evaluate({ cwd, baseRef, headSha, targetRef, mainBranch, labels 
     const [atBase, atTarget, atHead] = ids.slice(index * 3, index * 3 + 3);
     // main changed this path…
     if (atBase === atTarget) continue;
+    // …and PR matches main (including both deleting the file): no revert.
+    if (atHead === atTarget) continue;
     // …and the PR side still carries the merge-base blob. A deletion is the
     // same defect: the file is gone from the PR tree while main has a newer
     // version, so merging removes it again.
@@ -239,4 +242,4 @@ function main() {
   process.exit(failed ? 1 : 0);
 }
 
-if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href) main();
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) main();

@@ -50,17 +50,34 @@ function setup(def: DefHandle<ToggleGroupRootProps, ToggleGroupRootExposes>) {
   a11y.state('orientation', orientation);
   let value: string[] = [];
   let current = '';
+  let explicitCurrent = false;
   let runNow: RunHandle<ToggleGroupRootProps> | null = null;
   let viewEpoch = 0;
   let publicationDepth = 0;
   let afterPublication: Array<() => void> = [];
-  let snapshot: ToggleGroupContext = { value, current, disabled: false, readOnly: false };
+  let snapshot: ToggleGroupContext = { value: [], current, disabled: false, readOnly: false };
   def.context.provide(TOGGLE_GROUP_CONTEXT, snapshot);
+  const flushAfterPublication = () => {
+    if (!afterPublication.length) return;
+    publicationDepth++;
+    try {
+      while (afterPublication.length) afterPublication.shift()!();
+    } finally {
+      publicationDepth--;
+      if (publicationDepth === 0) afterPublication = [];
+    }
+  };
   const publish = (run: RunHandle<ToggleGroupRootProps>) => {
     const items = getItems(run).filter((i) => !i.disabled);
-    if (!items.some((i) => i.id === current))
+    if (!items.some((i) => i.id === current)) explicitCurrent = false;
+    if (!explicitCurrent)
       current = items.find((i) => value.includes(i.value))?.id ?? items[0]?.id ?? '';
-    const next = { value, current, disabled: disabled.get(), readOnly: !!run.props.get().readOnly };
+    const next = {
+      value: [...value],
+      current,
+      disabled: disabled.get(),
+      readOnly: !!run.props.get().readOnly,
+    };
     if (JSON.stringify(next) === JSON.stringify(snapshot)) return;
     snapshot = next;
     publicationDepth++;
@@ -68,21 +85,16 @@ function setup(def: DefHandle<ToggleGroupRootProps, ToggleGroupRootExposes>) {
       run.context.update(TOGGLE_GROUP_CONTEXT, next);
     } finally {
       publicationDepth--;
-      if (publicationDepth === 0) {
-        publicationDepth++;
-        try {
-          while (afterPublication.length) afterPublication.shift()!();
-        } finally {
-          publicationDepth--;
-          afterPublication = [];
-        }
-      }
+      if (publicationDepth === 0) flushAfterPublication();
     }
   };
   def.expose.method('getValue', () => [...value]);
   def.expose.method('setCurrent', (id) => {
     if (runNow) {
-      current = id;
+      if (id) {
+        current = id;
+        explicitCurrent = true;
+      }
       publish(runNow);
     }
   });
@@ -99,14 +111,13 @@ function setup(def: DefHandle<ToggleGroupRootProps, ToggleGroupRootExposes>) {
         : [itemValue];
     if (!run.props.isProvided('value')) value = next;
     current = matches[0].id;
-    publish(run);
-    if (runNow !== run || viewEpoch !== epoch) return true;
-    const emit = () => {
+    explicitCurrent = true;
+    afterPublication.push(() => {
       if (runNow !== run || viewEpoch !== epoch) return;
-      run.expose.emit('valueChange', { value: next });
-    };
-    if (publicationDepth) afterPublication.push(emit);
-    else emit();
+      run.expose.emit('valueChange', { value: [...next] });
+    });
+    publish(run);
+    if (publicationDepth === 0) flushAfterPublication();
     return true;
   });
   const sync = (run: RunHandle<ToggleGroupRootProps>, initial = false) => {
@@ -130,10 +141,12 @@ function setup(def: DefHandle<ToggleGroupRootProps, ToggleGroupRootExposes>) {
   def.lifecycle.onUnmounted(() => {
     viewEpoch++;
     runNow = null;
+    afterPublication = [];
   });
   def.lifecycle.onBeforeDispose(() => {
     viewEpoch++;
     runNow = null;
+    afterPublication = [];
   });
   def.props.watchAll((run) => sync(run));
   def.anatomy.subscribeParts(TOGGLE_GROUP_FAMILY, 'item', (run) => publish(run));

@@ -526,4 +526,12 @@ describe('Contents single native tree/public Popover composition boundary', () =
     for (const retained of ['<ThemeToggle', '<LanguageSelect', '<SocialIcons'])
       expect(header).toContain(retained);
   });
+
+  it('destroys siteContentsNavigation listeners when dispose() is called without prior revoke()', () => {
+    fixture();
+    const removeWindow = vi.spyOn(window, 'removeEventListener');
+    participant!.dispose();
+    expect(removeWindow).toHaveBeenCalledWith('hashchange', expect.any(Function));
+    expect(removeWindow).toHaveBeenCalledWith('popstate', expect.any(Function));
+  });
 });
