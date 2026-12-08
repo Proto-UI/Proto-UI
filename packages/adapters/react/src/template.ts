@@ -44,6 +44,18 @@ function isPrototypeRef(t: any): t is { kind: 'prototype'; name: string; ref?: a
   return t && typeof t === 'object' && t.kind === 'prototype' && typeof t.name === 'string';
 }
 
+const targetKeys = new WeakMap<object, string>();
+let nextTargetKey = 0;
+
+function getTargetKey(prefix: string, target: object): string {
+  let key = targetKeys.get(target);
+  if (!key) {
+    key = `${prefix}${++nextTargetKey}`;
+    targetKeys.set(target, key);
+  }
+  return key;
+}
+
 function svgTagAllowsChildren(tag: SvgTemplateNode['tag']): boolean {
   return tag === 'svg' || tag === 'g';
 }
@@ -89,12 +101,17 @@ function renderChild(
       ref = createWebMaterialPaintReservationRef(t.target);
     }
     const kids = toArray(child.children ?? null).map((k) => renderChild(runtime, k, opt, ctx));
-    return runtime.createElement('div', { ref, 'data-pui-material-reservation': '' }, ...kids);
+    return runtime.createElement(
+      'div',
+      { key: getTargetKey('__pui_pr_', t.target), ref, 'data-pui-material-reservation': '' },
+      ...kids
+    );
   }
   if (t && typeof t === 'object' && t.kind === 'decoration') {
     if (!opt.decoration) throw new Error('[Template] owned-decoration unsupported');
     const ref = opt.decoration.ref(t.target);
     return runtime.createElement('span', {
+      key: getTargetKey('__pui_dec_', t.target),
       ref,
       'data-pui-owned-decoration': '',
       'aria-hidden': 'true',
