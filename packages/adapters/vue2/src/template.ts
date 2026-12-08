@@ -51,6 +51,18 @@ function isPrototypeRef(t: any): t is { kind: 'prototype'; name: string; ref?: a
   return t && typeof t === 'object' && t.kind === 'prototype' && typeof t.name === 'string';
 }
 
+const targetKeys = new WeakMap<object, string>();
+let nextTargetKey = 0;
+
+function getTargetKey(prefix: string, target: object): string {
+  let key = targetKeys.get(target);
+  if (!key) {
+    key = `${prefix}${++nextTargetKey}`;
+    targetKeys.set(target, key);
+  }
+  return key;
+}
+
 const SVG_ATTR_NAMES: Record<string, string> = {
   strokeWidth: 'stroke-width',
   strokeLinecap: 'stroke-linecap',
@@ -67,7 +79,7 @@ function buildSvgProps(node: SvgTemplateNode): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(node.props as Record<string, unknown>)) {
     if (value === undefined || value === null) continue;
-    out[SVG_ATTR_NAMES[key] ?? key] = value;
+    out[Object.hasOwn(SVG_ATTR_NAMES, key) ? SVG_ATTR_NAMES[key] : key] = value;
   }
   return out;
 }
@@ -85,7 +97,9 @@ function renderChild(
   }
 
   if (isSvgTemplateNode(child)) {
-    const kids = toArray(child.children ?? null).map((k) => renderChild(runtime, k, opt, ctx));
+    const kids: any[] = [];
+    for (const k of toArray(child.children ?? null))
+      pushRendered(kids, renderChild(runtime, k, opt, ctx));
     if (!svgTagAllowsChildren(child.tag) && kids.length > 0) {
       throw new Error(`[Vue2 Adapter] svg node <${child.tag}> must not have children.`);
     }
@@ -105,6 +119,7 @@ function renderChild(
     return runtime.h(
       'div',
       {
+        key: getTargetKey('__pui_pr_', t.target),
         attrs: { 'data-pui-material-reservation': '' },
         hook: {
           insert: (vnode: any) => ref(vnode.elm),
@@ -119,6 +134,7 @@ function renderChild(
     if (!opt.decoration) throw new Error('[Template] owned-decoration unsupported');
     const ref = opt.decoration.ref(t.target);
     return runtime.h('span', {
+      key: getTargetKey('__pui_dec_', t.target),
       attrs: { 'data-pui-owned-decoration': '', 'aria-hidden': 'true', inert: '' },
       style: { pointerEvents: 'none' },
       hook: {
