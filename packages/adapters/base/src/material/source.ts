@@ -35,9 +35,12 @@ export function createCanvasBackdropLease(
     current: () => frame,
     subscribe(fn) {
       if (disposed) throw new Error('Retired backdrop lease');
-      listeners.add(fn);
+      const listener = () => {
+        if (listeners.has(listener)) fn();
+      };
+      listeners.add(listener);
       return () => {
-        listeners.delete(fn);
+        listeners.delete(listener);
       };
     },
     draw(paint) {
@@ -256,19 +259,19 @@ export function inspectCanvasBackdrop(
     )
       return fail('source-expanded-paint-clipped');
   }
-  for (const element of frame.scope.querySelectorAll('*')) {
-    if (
-      element === frame.canvas ||
-      element === host ||
-      host.contains(element) ||
-      element.contains(host)
-    )
-      continue;
-    const css = win.getComputedStyle(element);
-    if (css.display === 'none' || Number(css.opacity || '1') === 0) continue;
-    if (hasAuthoredPseudoPaint(element)) return fail('source-authored-pseudo-unavailable');
-    const bounds = contactCarrierBounds(element);
-    if (bounds && overlaps(paint, bounds)) return fail('source-overlapping-content');
+  const stack: Element[] = Array.from(frame.scope.children);
+  while (stack.length) {
+    const element = stack.pop()!;
+    if (element === frame.canvas || element === host) continue;
+    const enclosesHost = element.contains(host);
+    if (!enclosesHost) {
+      const css = win.getComputedStyle(element);
+      if (css.display === 'none' || Number(css.opacity || '1') === 0) continue;
+      if (hasAuthoredPseudoPaint(element)) return fail('source-authored-pseudo-unavailable');
+      const bounds = contactCarrierBounds(element);
+      if (bounds && overlaps(paint, bounds)) return fail('source-overlapping-content');
+    }
+    for (let i = element.children.length - 1; i >= 0; i--) stack.push(element.children[i]!);
   }
   return {
     valid: true as const,
