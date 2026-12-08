@@ -130,17 +130,15 @@ export function createRuntimeInstance<P extends PropsBaseType>(
     attempt(() => moduleHub.setInstancePhase('disposing'));
     if (owner) {
       attempt(owner.viewIntent.lockTerminal);
-      const scope = new CallbackScope<P>(owner.getPhase, owner.setPhase, moduleHub);
-      attempt(() =>
-        scope.run(
-          owner.run,
-          () => {
+      if (owner.lifecycle.beforeDispose.length) {
+        const scope = new CallbackScope<P>(owner.getPhase, owner.setPhase, moduleHub);
+        attempt(() =>
+          scope.runNoSync(owner.run, () => {
             for (const callback of owner.lifecycle.beforeDispose)
               attempt(() => callback(owner.run));
-          },
-          () => {}
-        )
-      );
+          })
+        );
+      }
       for (const callbacks of Object.values(owner.lifecycle)) callbacks.length = 0;
     }
     const registry = (
