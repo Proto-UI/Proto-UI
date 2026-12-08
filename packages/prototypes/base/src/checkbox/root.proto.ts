@@ -180,7 +180,11 @@ export function setupCheckboxRoot(
     mounted = false;
     currentRun = null;
   };
-  def.lifecycle.onUnmounted(retire);
+  def.lifecycle.onUnmounted(() => {
+    retire();
+    hovered.set(false, 'reason: checkbox unmounted => hovered');
+    pressed.set(false, 'reason: checkbox unmounted => pressed');
+  });
   def.lifecycle.onBeforeDispose(retire);
   def.props.watch(['checked', 'indeterminate'], syncOwner);
   def.props.watch(['disabled', 'readOnly', 'required'], syncPolicy);
@@ -229,7 +233,7 @@ export function setupCheckboxRoot(
     }
     const next = !before;
     if (!controlledChecked) checked.set(next, 'reason: checkbox accepted checked');
-    if (!live()) return;
+    if (!live() || !publish(run) || !live()) return;
     run.expose.emit('checkedChange', {
       checked: next,
       indeterminate: mixed ? false : indeterminate.get(),
@@ -295,6 +299,7 @@ export function setupCheckboxRoot(
   };
   def.event.on('pointer.leave', leave);
   def.event.on('pointer.cancel', leave);
+  def.event.on('press.cancel', leave);
   def.event.on('pointer.down', () => {
     if (!disabled.get() && !readOnly.get()) pressed.set(true, 'reason: checkbox pointer press');
   });

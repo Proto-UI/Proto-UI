@@ -31,6 +31,7 @@ const installOverlay = definePrivilegedAsHook<PropsBaseType, OverlayHandle<Props
     let presenceBinding: OverlayPresenceBinding<PropsBaseType> | null = null;
     let retainedView = false;
     let offPresence: (() => void) | null = null;
+    let explicitContent = false;
     let disposed = false;
     const scheduleBoundViewActive = (active: boolean) => {
       port.setViewActive(active);
@@ -66,6 +67,7 @@ const installOverlay = definePrivilegedAsHook<PropsBaseType, OverlayHandle<Props
 
     def.lifecycle.onMounted((run) => {
       currentRun = run;
+      if (explicitContent) return;
       const target = run.host?.get?.();
       if (target) raw.registerContent(target);
     });
@@ -95,7 +97,10 @@ const installOverlay = definePrivilegedAsHook<PropsBaseType, OverlayHandle<Props
       registerAnchor: (target) => raw.registerAnchor(target),
       registerInputAnchor: (anchor) => raw.registerInputAnchor(anchor),
       registerAnchorPart: (part) => raw.registerAnchorPart(part),
-      registerContent: (target) => raw.registerContent(target),
+      registerContent: (target) => {
+        explicitContent = target != null;
+        raw.registerContent(target);
+      },
       registerTargetAlignment: (binding) => raw.registerTargetAlignment(binding),
       registerSizeMatch: (binding) => raw.registerSizeMatch(binding),
       getPositionSnapshot: () => raw.getPositionSnapshot(),

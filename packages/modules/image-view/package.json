@@ -14,6 +14,11 @@
       "types": "./dist/declaration.d.ts",
       "import": "./dist/declaration.js",
       "default": "./dist/declaration.js"
+    },
+    "./web": {
+      "types": "./dist/web.d.ts",
+      "import": "./dist/web.js",
+      "default": "./dist/web.js"
     }
   },
   "dependencies": {

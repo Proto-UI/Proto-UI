@@ -91,7 +91,8 @@ test('compiled change observers, dynamic ownership, and view cleanup follow host
   const ir = result.component;
   // Standalone IR failure terminator exercises real rollback; authored source covers the rest.
   const discard = ir.behaviors.find((fn) => fn.binding.name === 'discard');
-  discard.blocks[0].end = { kind: 'fail', reason: 'discard', source: discard.binding.source };
+  assert.ok(discard.body.length > 0);
+  discard.body.push({ kind: 'fail', reason: 'discard', source: discard.binding.source });
   const dir = await mkdtemp(path.join(tmpdir(), 'proto-ownership-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });

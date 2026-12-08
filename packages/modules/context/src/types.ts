@@ -19,19 +19,22 @@ export type ContextChangeCbOptional<T extends JsonObject> = (
 
 export type ContextFacade = {
   // setup-only
-  provide<T extends JsonObject>(key: ContextKey<T>, defaultValue: T): void;
+  provide<T extends JsonObject>(key: ContextKey<T>, defaultValue: NoInfer<T>): void;
 
-  subscribe<T extends JsonObject>(key: ContextKey<T>, onChange?: ContextChangeCb<T>): Unsubscribe;
+  subscribe<T extends JsonObject>(
+    key: ContextKey<T>,
+    onChange?: ContextChangeCb<NoInfer<T>>
+  ): Unsubscribe;
 
   trySubscribe<T extends JsonObject>(
     key: ContextKey<T>,
-    onChange?: ContextChangeCbOptional<T>
+    onChange?: ContextChangeCbOptional<NoInfer<T>>
   ): Unsubscribe;
 
   /** Optional nearest strict-ancestor dependency; independent of self-inclusive intent. */
   trySubscribeAncestor<T extends JsonObject>(
     key: ContextKey<T>,
-    onChange?: ContextChangeCbOptional<T>
+    onChange?: ContextChangeCbOptional<NoInfer<T>>
   ): Unsubscribe;
 
   // runtime-only
@@ -40,9 +43,15 @@ export type ContextFacade = {
   /** Requires trySubscribeAncestor; excludes this instance's provider. */
   tryReadAncestor<T extends JsonObject>(key: ContextKey<T>): T | null;
 
-  update<T extends JsonObject>(key: ContextKey<T>, next: T | ((prev: T) => T)): void;
+  update<T extends JsonObject>(
+    key: ContextKey<T>,
+    next: NoInfer<T> | ((prev: NoInfer<T>) => NoInfer<T>)
+  ): void;
 
-  tryUpdate<T extends JsonObject>(key: ContextKey<T>, next: T | ((prev: T) => T)): boolean;
+  tryUpdate<T extends JsonObject>(
+    key: ContextKey<T>,
+    next: NoInfer<T> | ((prev: NoInfer<T>) => NoInfer<T>)
+  ): boolean;
 };
 
 export type ContextProviderEntry = {

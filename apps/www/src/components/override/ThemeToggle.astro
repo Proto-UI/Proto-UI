@@ -39,17 +39,14 @@ const startupTokens = await snapshotStartupStyle(`${family}-button`, buttonProps
 
 <script is:inline>
   (function () {
-    const btn = document.querySelector('[data-theme-toggle]');
-    const tmpl = document.getElementById('starlight-theme-icons');
-    if (!btn) return;
-
     function iconFor(theme) {
+      const tmpl = document.getElementById('starlight-theme-icons');
       if (!tmpl) return null;
       const el = tmpl.content.querySelector('.' + theme);
       return el ? el.cloneNode(true) : null;
     }
 
-    function render(theme) {
+    function render(btn, theme) {
       const icon = iconFor(theme);
       if (icon) {
         btn.replaceChildren(icon);
@@ -75,29 +72,78 @@ const startupTokens = await snapshotStartupStyle(`${family}-button`, buttonProps
       );
     }
 
-    // 首次渲染
-    render(current());
+    function renderAll() {
+      const theme = current();
+      document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
+        render(btn, theme);
+      });
+    }
 
-    // 点击切换
-    // The Web Component adapter emits an untrusted projected click signal in
-    // addition to the browser's trusted native click. Handle the projection
-    // only so pointer activation toggles the theme exactly once.
-    btn.addEventListener('click', (event) => {
-      if (!(event instanceof CustomEvent)) return;
-      window.StarlightTheme.toggle();
-    });
+    function initToggles() {
+      const theme = current();
+      document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
+        render(btn, theme);
+        if (btn.dataset.themeToggleInit === '1') return;
+        btn.dataset.themeToggleInit = '1';
+        // 点击切换
+        // The Web Component adapter emits an untrusted projected click signal in
+        // addition to the browser's trusted native click. Handle the projection
+        // only so pointer activation toggles the theme exactly once.
+        btn.addEventListener('click', (event) => {
+          if (!(event instanceof CustomEvent)) return;
+          window.StarlightTheme.toggle();
+        });
+      });
+    }
 
-    // 响应全局变更（来自其它控件）
-    document.addEventListener('starlight-theme:change', () => {
-      // A projected click runs inside the native click dispatch. Keep that
-      // event's descendant target attached until the global router has seen
-      // it, rather than making it resemble an out-of-root portal click.
-      queueMicrotask(() => render(current()));
-    });
+    function bindDocumentListeners() {
+      window.__puiThemeToggleAbort?.abort();
+      const toggles = document.querySelectorAll('[data-theme-toggle]');
+      if (toggles.length === 0) {
+        window.__puiThemeToggleAbort = undefined;
+        return;
+      }
 
-    // Provider 主动触发的首帧对齐（可选）
-    document.addEventListener('starlight-theme:hydrate', () => {
-      render(current());
-    });
+      const controller = new AbortController();
+      window.__puiThemeToggleAbort = controller;
+      const { signal } = controller;
+
+      // 响应全局变更（来自其它控件）
+      document.addEventListener(
+        'starlight-theme:change',
+        () => {
+          // A projected click runs inside the native click dispatch. Keep that
+          // event's descendant target attached until the global router has seen
+          // it, rather than making it resemble an out-of-root portal click.
+          queueMicrotask(() => {
+            if (!signal.aborted) renderAll();
+          });
+        },
+        { signal }
+      );
+
+      // Provider 主动触发的首帧对齐（可选）
+      document.addEventListener('starlight-theme:hydrate', renderAll, { signal });
+
+      document.addEventListener(
+        'astro:before-swap',
+        () => {
+          controller.abort();
+          if (window.__puiThemeToggleAbort === controller) {
+            window.__puiThemeToggleAbort = undefined;
+          }
+        },
+        { signal, once: true }
+      );
+
+      initToggles();
+    }
+
+    if (!window.__puiThemeTogglePageLoadBound) {
+      window.__puiThemeTogglePageLoadBound = true;
+      document.addEventListener('astro:page-load', bindDocumentListeners);
+    }
+
+    bindDocumentListeners();
   })();
 </script>

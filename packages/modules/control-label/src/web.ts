@@ -1,5 +1,13 @@
 import { runAllSteps } from '@proto.ui/core/internal';
+import {
+  createA11ySemanticObjectRef,
+  validateInstanceAssociations,
+  type ControlLabelRef,
+  type InstanceAssociations,
+} from '@proto.ui/core';
+import { createWebA11yProjector } from '@proto.ui/module-a11y/web';
 import type { ControlLabelHost } from './caps';
+import { bindControlLabel, type ControlLabelBinding } from './registry';
 
 // Native interactive content plus authored editing/focus intent. Conditional
 // media stay passive without controls; readonly/disabled controls still own
@@ -452,6 +460,116 @@ export function createWebControlLabelHost(
         },
         dispose,
       };
+    },
+  };
+}
+
+export interface WebControlLabelRoute {
+  readonly surface: HTMLElement | null;
+  subscribe(change: () => void, signal: AbortSignal): void;
+}
+
+export function createWebControlLabelParticipant() {
+  let ref: ControlLabelRef | null = null;
+  let connect: ((ref: ControlLabelRef) => () => void) | undefined;
+  let release: (() => void) | undefined;
+  const owner = {};
+  const semanticRef = createA11ySemanticObjectRef();
+  const replace = () => {
+    const prev = release;
+    release = undefined;
+    prev?.();
+    if (ref && connect) release = connect(ref);
+  };
+  return {
+    update(input?: InstanceAssociations) {
+      const next = validateInstanceAssociations(input).controlLabel ?? null;
+      if (ref === next) return;
+      ref = next;
+      replace();
+    },
+    attach(
+      member: HTMLElement,
+      signal: AbortSignal,
+      options: { naming: boolean; activation: boolean },
+      activate?: (current: () => boolean, source: 'pointer' | 'accessibility') => void,
+      route?: WebControlLabelRoute
+    ) {
+      const kind = activate ? 'target' : 'label';
+      function bind(root: HTMLElement, labelRef: ControlLabelRef) {
+        let binding: ControlLabelBinding | undefined;
+        const host = createWebControlLabelHost(() => root).attach({
+          kind,
+          activation: options.activation,
+          onActivate: (source) => binding?.requestActivation(source),
+          onViewChange: () => binding?.refresh(),
+        });
+        const project = createWebA11yProjector(root);
+        const subject = { objectRef: semanticRef, states: {}, actions: {}, relations: {} };
+        project(subject);
+        try {
+          binding = bindControlLabel({
+            owner,
+            ref: labelRef,
+            kind,
+            semanticRef,
+            view: host.view,
+            options: () => options,
+            activate: (current, source) => {
+              if (current()) activate?.(current, source);
+            },
+            name(label, view) {
+              if (project.hasAuthoredName?.()) return null;
+              const lease = project.acquireControlLabelSource?.(label, view);
+              if (!lease) return null;
+              try {
+                project({ ...subject, relations: { labelledBy: [lease.objectRef] } });
+              } catch (error) {
+                lease.dispose();
+                throw error;
+              }
+              return {
+                isActive: () => lease.isActive() && !project.hasAuthoredName?.(),
+                dispose() {
+                  try {
+                    project(subject);
+                  } finally {
+                    lease.dispose();
+                  }
+                },
+              };
+            },
+            diagnostic(code) {
+              if (code) root.setAttribute('data-pui-control-label-diagnostic', code);
+              else root.removeAttribute('data-pui-control-label-diagnostic');
+            },
+          });
+        } catch (error) {
+          host.dispose();
+          project.dispose?.();
+          throw error;
+        }
+        return () => {
+          root.removeAttribute('data-pui-control-label-diagnostic');
+          try {
+            binding?.dispose();
+          } finally {
+            host.dispose();
+            project.dispose?.();
+          }
+        };
+      }
+      let surface: HTMLElement | null = null;
+      const refresh = () => {
+        const next = signal.aborted ? null : route ? route.surface : member;
+        if (next === surface) return;
+        surface = next;
+        connect = next ? (r) => bind(next, r) : undefined;
+        replace();
+      };
+      signal.addEventListener('abort', refresh, { once: true });
+      if (route) route.subscribe(refresh, signal);
+      else refresh();
     },
   };
 }

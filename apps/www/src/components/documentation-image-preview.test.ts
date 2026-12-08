@@ -608,3 +608,18 @@ describe('public Text error presentation with native live semantics', () => {
       expect(image.hidden).toBe(false);
     });
 });
+
+it('updates Brutalist theme variables on trigger as well as surface across light/dark toggles', async () => {
+  document.documentElement.dataset.siteLibraryFamily = 'brutalist';
+  document.documentElement.dataset.theme = 'light';
+  const { trigger } = await fixture();
+  const lightBg = trigger.style.getPropertyValue('--pui-background');
+  expect(lightBg).not.toBe('');
+
+  document.documentElement.dataset.theme = 'dark';
+  await vi.waitFor(() => {
+    const darkBg = trigger.style.getPropertyValue('--pui-background');
+    expect(darkBg).not.toBe('');
+    expect(darkBg).not.toBe(lightBg);
+  });
+});

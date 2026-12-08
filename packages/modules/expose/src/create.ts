@@ -20,6 +20,9 @@ export function createExposeModule(ctx: ModuleFactoryArgs): ExposeModule {
         facade: impl.facade,
         port: impl.port,
         hooks: {
+          onProtoPhase: (phase) => impl.onProtoPhase(phase),
+          onInstancePhase: (phase) => impl.onInstancePhase(phase),
+          onMountPhase: (phase, epoch) => impl.onMountPhase(phase, epoch),
           dispose: () => impl.dispose(),
         },
       };

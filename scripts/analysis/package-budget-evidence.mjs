@@ -41,6 +41,11 @@ export function captureBudgetSource(root) {
     '--',
     ...BUDGET_SOURCE_SCOPE,
   ]);
+  const deleted = new Set(
+    git(['ls-files', '--deleted', '-z', '--', ...BUDGET_SOURCE_SCOPE])
+      .split('\0')
+      .filter(Boolean)
+  );
   const paths = [
     ...new Set(
       git([
@@ -53,16 +58,22 @@ export function captureBudgetSource(root) {
         ...BUDGET_SOURCE_SCOPE,
       ])
         .split('\0')
-        .filter(Boolean)
+        .filter((p) => p && !deleted.has(p))
     ),
   ].sort();
   if (!paths.length) fail('empty package measurement source inventory');
-  const files = new Map(
-    paths.map((path) => {
-      const contents = readFileSync(resolve(root, path));
-      return [path, { bytes: contents.length, sha256: sha256(contents) }];
-    })
-  );
+  const files = new Map();
+  for (const path of paths) {
+    let contents;
+    try {
+      contents = readFileSync(resolve(root, path));
+    } catch (error) {
+      if (error?.code === 'ENOENT') continue;
+      throw error;
+    }
+    files.set(path, { bytes: contents.length, sha256: sha256(contents) });
+  }
+  if (!files.size) fail('empty package measurement source inventory');
   return {
     files,
     receipt: {

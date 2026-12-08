@@ -35,20 +35,26 @@ export function requestAlertDialogOpen(
   run: any,
   nextOpen: boolean,
   reason: string,
-  focusReason: AlertDialogOpenFocusReason | null
+  focusReason: AlertDialogOpenFocusReason | null,
+  expectedRootId?: string
 ): boolean {
   try {
-    run.context.update(ALERT_DIALOG_CONTEXT, (prev: AlertDialogContextValue) => ({
-      ...prev,
-      open: prev.controlled ? prev.open : nextOpen,
-      openFocusReason: nextOpen ? focusReason : null,
-      returnFocusReason: nextOpen ? null : focusReason,
-      requestedOpen: nextOpen,
-      requestReason: reason,
-      requestFocusReason: focusReason,
-      requestVersion: prev.requestVersion + 1,
-    }));
-    return true;
+    let requested = false;
+    run.context.update(ALERT_DIALOG_CONTEXT, (prev: AlertDialogContextValue) => {
+      if (expectedRootId !== undefined && prev.rootId !== expectedRootId) return prev;
+      requested = true;
+      return {
+        ...prev,
+        open: prev.controlled ? prev.open : nextOpen,
+        openFocusReason: nextOpen ? focusReason : null,
+        returnFocusReason: nextOpen ? null : focusReason,
+        requestedOpen: nextOpen,
+        requestReason: reason,
+        requestFocusReason: focusReason,
+        requestVersion: prev.requestVersion + 1,
+      };
+    });
+    return requested;
   } catch (error) {
     if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return false;
     throw error;

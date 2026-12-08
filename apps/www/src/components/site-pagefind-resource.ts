@@ -55,6 +55,7 @@ export function createSitePagefindResource(options: {
           (error) => finish(false, error)
         );
     });
+  let importAttempt = 0;
   const load = () => {
     if (!alive) return Promise.reject(new Error('Search disposed'));
     if (preparation) return preparation;
@@ -74,9 +75,15 @@ export function createSitePagefindResource(options: {
         controller.abort();
         controllers.delete(controller);
       }
-      const imported = await bounded(() =>
-        options.importModule(new URL('pagefind.js', bundle).href)
-      );
+      const moduleUrl = new URL('pagefind.js', bundle);
+      if (importAttempt > 0) moduleUrl.searchParams.set('retry', String(importAttempt));
+      let imported: unknown;
+      try {
+        imported = await bounded(() => options.importModule(moduleUrl.href));
+      } catch (error) {
+        importAttempt += 1;
+        throw error;
+      }
       if (!alive) throw new Error('Search disposed');
       const api = imported as {
         search?: SitePagefindApi['search'];

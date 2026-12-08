@@ -24,6 +24,7 @@ export type ReactRuntime = {
 export type RenderTemplateOptions = {
   slot?: any;
   decoration?: WebOwnedDecorationStage;
+  paintRefs?: Map<object, (el: HTMLElement | null) => void> | null;
 };
 
 function isTemplateNode(x: any): x is TemplateNode {
@@ -77,7 +78,16 @@ function renderChild(
 
   const t = child.type;
   if (t && typeof t === 'object' && t.kind === 'paint-reservation') {
-    const ref = createWebMaterialPaintReservationRef(t.target);
+    let ref: ((el: HTMLElement | null) => void) | undefined;
+    if (opt.paintRefs) {
+      ref = opt.paintRefs.get(t.target);
+      if (!ref) {
+        ref = createWebMaterialPaintReservationRef(t.target);
+        opt.paintRefs.set(t.target, ref);
+      }
+    } else if (opt.paintRefs === undefined) {
+      ref = createWebMaterialPaintReservationRef(t.target);
+    }
     const kids = toArray(child.children ?? null).map((k) => renderChild(runtime, k, opt, ctx));
     return runtime.createElement('div', { ref, 'data-pui-material-reservation': '' }, ...kids);
   }

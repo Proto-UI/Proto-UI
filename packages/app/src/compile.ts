@@ -56,6 +56,7 @@ export const OUTPUT_EXTENSIONS: Record<ProtoTarget, string> = {
   vue2: 'ts',
   'web-components': 'ts',
   gpui: 'rs',
+  flutter: 'dart',
 };
 
 type Component = Extract<ComponentProduction, { status: 'produced' }>['component'];
@@ -87,11 +88,14 @@ const emitters: {
       bindings: bindings['web-components'],
       trustedHostTypes,
     }),
-  // The Rust generator runs through Cargo unless the environment names a built one.
+  // Direct TS -> GPUI Rust emitter on Structured HIR v6.
   gpui: async (component, bindings) =>
     (await import('@proto.ui/compiler/targets/gpui')).emitGpui(component, {
       bindings: bindings.gpui,
-      generator: process.env.PROTO_UI_GPUI_GENERATOR || undefined,
+    }),
+  flutter: async (component, bindings) =>
+    (await import('@proto.ui/compiler/targets/flutter')).emitFlutter(component, {
+      bindings: bindings.flutter,
     }),
 };
 

@@ -120,8 +120,8 @@ test('同族部件在五条宿主路径按 key 重排，公开调用与键盘焦
   const discard = owner.behaviors.find(
     (fn) => fn.binding.id === owner.actions.find((a) => a.name === 'discard').fn
   );
-  assert.equal(discard.blocks.length, 1);
-  discard.blocks[0].end = { kind: 'fail', reason: 'discard', source: discard.binding.source };
+  assert.ok(discard.body.length > 0);
+  discard.body.push({ kind: 'fail', reason: 'discard', source: discard.binding.source });
   const dir = await mkdtemp(path.join(tmpdir(), 'proto-anatomy-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
