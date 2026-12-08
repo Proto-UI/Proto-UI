@@ -40,6 +40,7 @@ export const PR_ALLOWED = Object.freeze(
     'effect-graph-model.yml',
     'intranet-preview-checks.yml',
     'shadcn-style-source.yml',
+    'slim-budget.yml',
   ])
 );
 // Workflows whose main-head lane was removed from push and that stay callable

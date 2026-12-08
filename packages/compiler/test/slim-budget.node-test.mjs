@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { appendFileSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -55,7 +55,7 @@ function collectTrackedFiles() {
   }
 }
 
-test('compiler tracked source size stays within slimming anti-regression ceiling', () => {
+test('compiler tracked source size stays within slimming anti-regression ceiling', (t) => {
   const files = collectTrackedFiles();
   assert.ok(files.length > 0, 'expected tracked compiler files');
   assert.ok(files.length <= 60, `expected <= 60 tracked files, got ${files.length}`);
@@ -65,6 +65,24 @@ test('compiler tracked source size stays within slimming anti-regression ceiling
     const text = readFileSync(file, 'utf8');
     rawBytes += statSync(file).size;
     totalBytes += semanticBytes(text);
+  }
+  // Report the measured headroom from the same numbers the assertions below
+  // use, so a PR lane shows the remaining budget without a second algorithm.
+  t.diagnostic(
+    `compiler slim budget: ${files.length} files, raw ${rawBytes}/${RAW_BYTE_CEILING} B, semantic ${totalBytes}/${SEMANTIC_BYTE_CEILING} B`
+  );
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    const rows = [
+      '| metric | measured | ceiling | headroom |',
+      '| --- | --- | --- | --- |',
+      `| tracked files | ${files.length} | 60 | ${60 - files.length} |`,
+      `| raw bytes | ${rawBytes} | ${RAW_BYTE_CEILING} | ${RAW_BYTE_CEILING - rawBytes} |`,
+      `| semantic bytes | ${totalBytes} | ${SEMANTIC_BYTE_CEILING} | ${SEMANTIC_BYTE_CEILING - totalBytes} |`,
+    ];
+    appendFileSync(
+      process.env.GITHUB_STEP_SUMMARY,
+      `### Compiler slim budget\n\n${rows.join('\n')}\n`
+    );
   }
   assert.ok(
     totalBytes <= SEMANTIC_BYTE_CEILING,
