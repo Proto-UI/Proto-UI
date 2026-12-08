@@ -923,6 +923,7 @@ function mount(plan: ElementPlan, hidden: ReadonlyMap<string, string>): Mounted 
     const patched =
       !fixed(element.style) ||
       !fixed(element.disabled) ||
+      element.tabIndex !== undefined ||
       (isRoot && program.ir.projections.length !== 0) ||
       runs.length !== 0 ||
       (element.kind === 'svg' && element.attributes.some((attr) => !fixed(attr.fn)));
@@ -1983,6 +1984,7 @@ function elementClass(plan: ElementPlan): ts.Statement[] {
       ...(inputBinding &&
       !ir.unmounted?.length &&
       !ir.traits?.focus &&
+      !ir.traits?.preferences &&
       !ir.anatomy &&
       !ir.presentation
         ? [statement(invokeSecret(inputBinding, f.createNull()))]
