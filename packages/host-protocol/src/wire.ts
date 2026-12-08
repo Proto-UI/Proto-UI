@@ -151,6 +151,16 @@ function isPlainObject(value: object): boolean {
   return prototype === Object.prototype || prototype === null;
 }
 
+function assertOwnDataDescriptor(descriptor: PropertyDescriptor, path: string): unknown {
+  if ('get' in descriptor || 'set' in descriptor) {
+    throw new WireBoundaryError(path, 'accessor properties cannot cross the boundary');
+  }
+  if (!descriptor.enumerable) {
+    throw new WireBoundaryError(path, 'non-enumerable properties cannot cross the boundary');
+  }
+  return descriptor.value;
+}
+
 /**
  * Rejects every value the boundary forbids. Returns the input unchanged so
  * callers can assert at the point where a message is produced.
@@ -190,16 +200,33 @@ export function assertWireValue<T>(value: T, path = ''): T {
     seen.add(object);
 
     if (Array.isArray(object)) {
+      if (Object.getPrototypeOf(object) !== Array.prototype) {
+        throw new WireBoundaryError(
+          currentPath,
+          'only plain arrays cross the boundary; object identity is not transferable'
+        );
+      }
+      if (Object.getOwnPropertySymbols(object).length > 0) {
+        throw new WireBoundaryError(currentPath, 'symbol keys cannot cross the boundary');
+      }
       // Index-based iteration on purpose: forEach skips sparse holes, which
       // would let a hole reach a consumer that iterates with for...of and
-      // dereferences undefined. JSON has no hole, so a hole is never a
-      // faithful wire value.
+      // dereferences undefined. Every index must be an own enumerable data
+      // property so traversal and JSON serialization cannot diverge or invoke
+      // accessor functions.
       for (let index = 0; index < object.length; index += 1) {
         const entryPath = `${currentPath}[${index}]`;
-        if (!Object.prototype.hasOwnProperty.call(object, index)) {
+        const descriptor = Object.getOwnPropertyDescriptor(object, index);
+        if (!descriptor) {
           throw new WireBoundaryError(entryPath, 'sparse array holes cannot cross the boundary');
         }
-        visit(object[index], entryPath);
+        visit(assertOwnDataDescriptor(descriptor, entryPath), entryPath);
+      }
+      if (Reflect.ownKeys(object).length !== object.length + 1) {
+        throw new WireBoundaryError(
+          currentPath,
+          'arrays with non-index properties cannot cross the boundary'
+        );
       }
     } else {
       if (!isPlainObject(object)) {
@@ -211,8 +238,11 @@ export function assertWireValue<T>(value: T, path = ''): T {
       if (Object.getOwnPropertySymbols(object).length > 0) {
         throw new WireBoundaryError(currentPath, 'symbol keys cannot cross the boundary');
       }
-      for (const [key, entry] of Object.entries(object)) {
-        visit(entry, currentPath ? `${currentPath}.${key}` : key);
+      for (const key of Object.getOwnPropertyNames(object)) {
+        const entryPath = currentPath ? `${currentPath}.${key}` : key;
+        const descriptor = Object.getOwnPropertyDescriptor(object, key);
+        if (!descriptor) continue;
+        visit(assertOwnDataDescriptor(descriptor, entryPath), entryPath);
       }
     }
 

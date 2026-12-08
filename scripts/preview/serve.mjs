@@ -3,6 +3,7 @@ import { open, readFile } from 'node:fs/promises';
 import { constants } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { RESERVED_PREVIEW_ROOT_FILES } from './sanitize-tree.mjs';
 
 const generationPattern = /^p[1-9][0-9]*-r[1-9][0-9]*-a[1-9][0-9]*$/;
 const types = new Map(
@@ -96,6 +97,7 @@ export function createPreviewServer({ root, domain, port, leaseMilliseconds = 30
       if (
         pathname.length > 4096 ||
         !pathname.startsWith('/') ||
+        pathname.includes('//') ||
         /[\\\u0000-\u001f\u007f]/.test(pathname) ||
         pathname.split('/').some((part) => part === '.' || part === '..')
       ) {
@@ -139,7 +141,9 @@ export function createPreviewServer({ root, domain, port, leaseMilliseconds = 30
       )
         return reply(410, 'Preview generation is not current\n');
       const relative = pathname.endsWith('/') ? `${pathname}index.html` : pathname;
-      const filePath = join(directory, 'sites', generation, relative.slice(1));
+      const trimmed = relative.slice(1);
+      if (RESERVED_PREVIEW_ROOT_FILES.has(trimmed)) return reply(404, 'Not found\n');
+      const filePath = join(directory, 'sites', generation, trimmed);
       let file;
       try {
         file = await open(filePath, constants.O_RDONLY | constants.O_NOFOLLOW);
@@ -147,32 +151,35 @@ export function createPreviewServer({ root, domain, port, leaseMilliseconds = 30
         if (['ENOENT', 'ENOTDIR', 'ELOOP'].includes(error.code)) return reply(404, 'Not found\n');
         throw error;
       }
-      const info = await file.stat();
-      if (info.isDirectory() && !pathname.endsWith('/')) {
-        await file.close();
-        const query = String(request.url || '').slice(rawPath.length);
-        response.writeHead(308, { ...headers, Location: `${rawPath}/${query}` });
-        response.end();
-        return;
+      let streamOwned = false;
+      try {
+        const info = await file.stat();
+        if (info.isDirectory() && !pathname.endsWith('/')) {
+          const query = String(request.url || '').slice(rawPath.length);
+          response.writeHead(308, { ...headers, Location: `${rawPath}/${query}` });
+          response.end();
+          return;
+        }
+        if (!info.isFile() || info.size > 25 * 1024 * 1024) {
+          return reply(404, 'Not found\n');
+        }
+        response.writeHead(200, {
+          ...headers,
+          'Content-Type': types.get(extname(filePath).toLowerCase()) || 'application/octet-stream',
+          'Content-Length': info.size,
+        });
+        if (request.method === 'HEAD') {
+          response.end();
+          return;
+        }
+        const stream = file.createReadStream();
+        streamOwned = true;
+        stream.on('error', () => response.destroy());
+        response.on('close', () => stream.destroy());
+        stream.pipe(response);
+      } finally {
+        if (!streamOwned) await file.close().catch(() => {});
       }
-      if (!info.isFile() || info.size > 25 * 1024 * 1024) {
-        await file.close();
-        return reply(404, 'Not found\n');
-      }
-      response.writeHead(200, {
-        ...headers,
-        'Content-Type': types.get(extname(filePath).toLowerCase()) || 'application/octet-stream',
-        'Content-Length': info.size,
-      });
-      if (request.method === 'HEAD') {
-        await file.close();
-        response.end();
-        return;
-      }
-      const stream = file.createReadStream();
-      stream.on('error', () => response.destroy());
-      response.on('close', () => stream.destroy());
-      stream.pipe(response);
     } catch {
       if (!response.headersSent) reply(503, 'Preview unavailable\n');
       else response.destroy();

@@ -57,7 +57,11 @@ export function App() {
 
     const syncSelectedIdFromLocation = () => {
       const routeId = getEntityIdFromLocation(dataset.entities);
-      if (routeId) setSelectedId(routeId);
+      if (routeId) {
+        setSelectedId(routeId);
+      } else if (window.location.hash === '' || window.location.hash === '#') {
+        setSelectedId(dataset.entities[0]?.id ?? null);
+      }
     };
 
     window.addEventListener('hashchange', syncSelectedIdFromLocation);

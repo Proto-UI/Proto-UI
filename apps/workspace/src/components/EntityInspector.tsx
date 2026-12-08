@@ -1,3 +1,4 @@
+import { filterRelationsForVersion } from '@proto.ui/spec-engine';
 import { SPEC_RELATION_KINDS, type SpecEntity } from '@proto.ui/spec-schema';
 
 import type { UiText } from '../i18n';
@@ -11,6 +12,7 @@ import { RelationList } from './RelationList';
 export function EntityInspector(props: {
   entity: SpecEntity | null;
   entityIdSet: ReadonlySet<string>;
+  version: string;
   locale: Locale;
   t: UiText;
   onSelectEntity(id: string): void;
@@ -82,14 +84,16 @@ export function EntityInspector(props: {
                 ) : null}
                 <RelationList
                   compact
-                  relations={criterion.dependsOn}
+                  relations={filterRelationsForVersion(criterion.dependsOn, props.version)}
+                  entityIdSet={props.entityIdSet}
                   title={props.t.relationKinds.dependsOn}
                   t={props.t}
                   onSelectEntity={props.onSelectEntity}
                 />
                 <RelationList
                   compact
-                  relations={criterion.references}
+                  relations={filterRelationsForVersion(criterion.references, props.version)}
+                  entityIdSet={props.entityIdSet}
                   title={props.t.relationKinds.references}
                   t={props.t}
                   onSelectEntity={props.onSelectEntity}
@@ -219,7 +223,8 @@ export function EntityInspector(props: {
           <RelationList
             key={relationKind}
             title={props.t.relationKinds[relationKind]}
-            relations={entity[relationKind]}
+            relations={filterRelationsForVersion(entity[relationKind], props.version)}
+            entityIdSet={props.entityIdSet}
             t={props.t}
             onSelectEntity={props.onSelectEntity}
           />

@@ -1,18 +1,62 @@
 import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
-import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import test from 'node:test';
-import { createElement } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
 import { analyzeProtoFiles, createProtoProgram } from '@proto.ui/compiler/frontend';
 import { AUTHORING_DECLARATIONS, produceComponentIR } from '@proto.ui/compiler/producer';
-import { emitReact } from '@proto.ui/compiler/targets/react';
+import { analyzeComponent } from '@proto.ui/compiler/middle';
+import { CodeWriter } from '@proto.ui/compiler/emit/code-writer';
+import {
+  createTsEmitContext,
+  emitBehavior,
+  emitDataDecls,
+  emitLiteral,
+  emitView,
+} from '@proto.ui/compiler/emit/ts-common';
+import { lookupDataType } from '@proto.ui/compiler/ir';
 
-const require = createRequire(import.meta.url);
 const compiler = fileURLToPath(new URL('../', import.meta.url));
+
+function emitStage1TestModule(component) {
+  const unit = analyzeComponent(component, 'react');
+  const body = unit.ir;
+  const cw = new CodeWriter();
+  const ctx = createTsEmitContext(unit, body, {
+    target: 'react',
+    readProp: (p) => {
+      const dt = lookupDataType(body.types, p.type);
+      if (dt?.kind === 'presence')
+        return `(props.${p.name} === undefined ? Object.freeze({ kind: "omitted" as const }) : Object.freeze({ kind: "present" as const, value: props.${p.name} }))`;
+      if (p.default)
+        return `(props.${p.name} !== undefined ? props.${p.name} : ${emitLiteral(p.default)})`;
+      return `props.${p.name}`;
+    },
+    readState: (f) => `state_${f.binding.name}`,
+    readCapture: (f) => `cap_${f.binding.name}`,
+    readContext: (c) => `ctx_${c.binding.name}`,
+    writeState: (id, v) =>
+      `(state_${body.fields.find((f) => f.binding.id === id)?.binding.name ?? id} = ${v})`,
+    emitSignal: () => 'undefined',
+    startTask: () => 'undefined',
+    cancelTask: () => 'undefined',
+    awaitExtern: () => 'Promise.resolve(undefined as never)',
+    renderElement: (n, _a, ch) => `\`<${n.tag}>\${[${ch.join(', ')}].join("")}</${n.tag}>\``,
+    renderSvg: () => '""',
+    renderText: (e) => `String(${e})`,
+    renderSlot: () => '""',
+    renderChild: () => '""',
+  });
+  cw.block('export function Panel(props: Record<string, any> = {}): string {', () => {
+    for (const f of body.fields) cw.line(`let state_${f.binding.name}: any;`);
+    for (const b of body.behaviors) emitBehavior(ctx, b, cw);
+    for (const f of body.fields) cw.line(`state_${f.binding.name} = ${ctx.fnNames.get(f.init)}();`);
+    cw.line(`return ${emitView(ctx, body.view)};`);
+  });
+  emitDataDecls(ctx, cw);
+  return cw.toString();
+}
 
 async function project(t) {
   const root = await mkdtemp(path.join(tmpdir(), 'proto-source-project-'));
@@ -20,13 +64,6 @@ async function project(t) {
   await writeFile(path.join(root, 'package.json'), JSON.stringify({ type: 'module' }));
   await mkdir(path.join(root, 'node_modules/@proto.ui'), { recursive: true });
   await symlink(compiler, path.join(root, 'node_modules/@proto.ui/compiler'), 'dir');
-  for (const name of ['react', 'react-dom']) {
-    await symlink(
-      path.dirname(require.resolve(`${name}/package.json`)),
-      path.join(root, 'node_modules', name),
-      'dir'
-    );
-  }
   return {
     write: (name, text) => writeFile(path.join(root, name), text),
     lint() {
@@ -47,9 +84,9 @@ async function project(t) {
     async render(result, name, props) {
       assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
       const target = path.join(root, name);
-      await writeFile(target, emitReact(result.component));
+      await writeFile(target, emitStage1TestModule(result.component));
       const { Panel } = await import(pathToFileURL(target).href);
-      return renderToStaticMarkup(createElement(Panel, props));
+      return Panel(props);
     },
   };
 }
@@ -1020,4 +1057,106 @@ test('producer matches lint on aliased/cast sync helpers, non-null/as write wrap
     } });`
   );
   assert.equal(await p.render(p.produce(), 'beside-plain-setup.ts'), '<span>clean</span>');
+});
+
+test('multi-component production preserves unique child names, exported context keys, and cwd-relative spans', () => {
+  const pkgRoot = path.resolve(import.meta.dirname, '..');
+  const entryPath = path.join(
+    pkgRoot,
+    'test/fixtures/authoring-sync-retirement/owner.proto.ts.txt'
+  );
+  const program = createProtoProgram({
+    rootNames: [entryPath],
+    currentDirectory: pkgRoot,
+    project: path.join(pkgRoot, 'test/fixtures/authoring-sync-retirement/tsconfig.json'),
+  });
+  const res = produceComponentIR(program, { fileName: entryPath });
+  assert.equal(res.status, 'produced', JSON.stringify(res.diagnostics));
+  const ir = res.component;
+  assert.equal(ir.name, 'Owner');
+  assert.equal(ir.source.file, 'test/fixtures/authoring-sync-retirement/owner.proto.ts.txt');
+  const childIds = ir.components.map((c) => c.id);
+  const childNames = ir.components.map((c) => c.name);
+  assert.equal(new Set([ir.id, ...childIds]).size, 1 + childIds.length);
+  assert.ok(childNames.includes('SyncLeaf') && childNames.includes('SyncBranch'));
+  assert.deepEqual(
+    ir.keys.map((k) => ({ name: k.binding.name, exportName: k.exportName })),
+    [
+      { name: 'SYNC_TONE', exportName: 'SYNC_TONE' },
+      { name: 'BRANCH_CHOICE', exportName: 'BRANCH_CHOICE' },
+    ]
+  );
+});
+
+test('void TaskContext and ActionContext helpers specialize cleanly and preserve early returns', async (t) => {
+  const pkgRoot = path.resolve(import.meta.dirname, '..');
+  const fixturePath = path.join(
+    pkgRoot,
+    'test/fixtures/authoring-task-helper/task-helper.proto.ts.txt'
+  );
+  const program = createProtoProgram({
+    rootNames: [fixturePath],
+    currentDirectory: pkgRoot,
+    compilerOptions: { paths: { '@proto.ui/core/authoring': [AUTHORING_DECLARATIONS] } },
+  });
+  const res = produceComponentIR(program, {
+    fileName: fixturePath,
+    publicName: 'TaskHelperTransaction',
+  });
+  assert.equal(res.status, 'produced', JSON.stringify(res.diagnostics));
+  const ir = res.component;
+  const copy = ir.behaviors.find((b) => b.binding.name === 'copy' && b.phase === 'task');
+  assert.ok(copy);
+  const invoke = copy.body.find((s) => s.kind === 'call' && s.effect === 'invoke');
+  assert.ok(invoke && invoke.kind === 'call');
+  const helper = ir.behaviors.find((b) => b.binding.id === invoke.fn);
+  assert.ok(helper);
+  assert.equal(helper.phase, 'action');
+  assert.equal(helper.binding.name, 'writeChoice');
+  assert.deepEqual(
+    helper.params.map((p) => p.name),
+    ['first', 'last', 'early']
+  );
+
+  const unit = analyzeComponent(ir, 'react');
+  const copyAfter = unit.ir.behaviors.find((b) => b.binding.id === copy.binding.id);
+  assert.ok(
+    copyAfter?.body.some(
+      (s) => s.kind === 'call' && s.effect === 'invoke' && s.fn === helper.binding.id
+    )
+  );
+  const bodyAnalysis = unit.bodies.get(ir.id);
+  assert.ok(bodyAnalysis?.reachedBehaviors.has(helper.binding.id));
+  const msgField = ir.fields.find((f) => f.binding.name === 'message');
+  assert.ok(
+    msgField && bodyAnalysis?.behaviors.get(copy.binding.id)?.writes.has(msgField.binding.id)
+  );
+
+  const p = await project(t);
+  await p.write(
+    'entry.ts',
+    `import { definePrototype, tw, type ActionContext, type PropHandle, type StateHandle } from '@proto.ui/core/authoring';
+    function maybeWrite(run: ActionContext, locked: PropHandle<boolean>, shown: StateHandle<string>): void {
+      if (run.get(locked)) return;
+      run.set(shown, 'done');
+    }
+    export default definePrototype({ name: 'action-helper-guard', setup(def) {
+      const props = def.props.define({ locked: { type: 'boolean', default: false } });
+      const shown = def.state.define<string>('shown', { initialize: () => 'idle' });
+      const press = def.action('press', (run) => { maybeWrite(run, props.locked, shown); });
+      def.event.on('press.commit', press);
+      return (renderer) => renderer.el('button', { style: tw('go') }, [renderer.get(shown)]);
+    } });`
+  );
+  const actRes = p.produce();
+  assert.equal(actRes.status, 'produced', JSON.stringify(actRes.diagnostics));
+  const pressFn = actRes.component.behaviors.find(
+    (b) => b.binding.name === 'press' && b.phase === 'action'
+  );
+  const actInvoke = pressFn?.body.find((s) => s.kind === 'call' && s.effect === 'invoke');
+  assert.ok(actInvoke && actInvoke.kind === 'call');
+  const maybeHelper = actRes.component.behaviors.find((b) => b.binding.id === actInvoke.fn);
+  assert.equal(maybeHelper?.phase, 'action');
+  assert.equal(maybeHelper?.binding.name, 'maybeWrite');
+  assert.equal(maybeHelper?.params.length, 0);
 });

@@ -131,10 +131,6 @@ const button = definePrototype<ShadcnButtonProps, ShadcnButtonExposes>({
         }
       }
       def.rule({
-        when: (w) => w.all(w.state(style).eq(profile), w.state(focusVisible).eq(true)),
-        intent: (i) => i.feedback.style.use(tw(SHADCN_ACTION_FOCUS[profile])),
-      });
-      def.rule({
         when: (w) =>
           w.all(
             w.state(style).eq(profile),
@@ -147,15 +143,6 @@ const button = definePrototype<ShadcnButtonProps, ShadcnButtonExposes>({
     def.rule({
       when: (w) => w.all(w.state(style).eq('sera'), w.prop('variant').eq('link')),
       intent: (i) => i.feedback.style.use(tw('underline')),
-    });
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.not(w.state(style).eq('new-york-v4')),
-          w.state(focusVisible).eq(true),
-          w.prop('variant').eq('destructive')
-        ),
-      intent: (i) => i.feedback.style.use(tw('border-destructive/40 ring-destructive/20')),
     });
     def.rule({
       when: (w) =>
@@ -303,6 +290,21 @@ const button = definePrototype<ShadcnButtonProps, ShadcnButtonExposes>({
         ),
       intent: (i) => i.feedback.style.use(tw('bg-destructive/30')),
     });
+    for (const profile of SHADCN_MODERN_ACTION_STYLES) {
+      def.rule({
+        when: (w) => w.all(w.state(style).eq(profile), w.state(focusVisible).eq(true)),
+        intent: (i) => i.feedback.style.use(tw(SHADCN_ACTION_FOCUS[profile])),
+      });
+    }
+    def.rule({
+      when: (w) =>
+        w.all(
+          w.not(w.state(style).eq('new-york-v4')),
+          w.state(focusVisible).eq(true),
+          w.prop('variant').eq('destructive')
+        ),
+      intent: (i) => i.feedback.style.use(tw('border-destructive/40 ring-destructive/20')),
+    });
     def.rule({
       when: (w) =>
         w.all(
@@ -379,17 +381,22 @@ const button = definePrototype<ShadcnButtonProps, ShadcnButtonExposes>({
       }
     }
     def.rule({
-      when: (w) => w.all(w.state(style).eq('new-york-v4'), w.state(focusVisible).eq(true)),
-      intent: (i) => i.feedback.style.use(tw('border-ring ring-3 ring-ring/50')),
+      when: (w) =>
+        w.all(
+          w.state(style).eq('new-york-v4'),
+          w.meta('colorScheme').eq('dark'),
+          w.prop('variant').eq('outline')
+        ),
+      intent: (i) => i.feedback.style.use(tw('border-input bg-input/30')),
     });
     def.rule({
       when: (w) =>
         w.all(
           w.state(style).eq('new-york-v4'),
-          w.state(focusVisible).eq(true),
+          w.meta('colorScheme').eq('dark'),
           w.prop('variant').eq('destructive')
         ),
-      intent: (i) => i.feedback.style.use(tw('ring-destructive/20')),
+      intent: (i) => i.feedback.style.use(tw('bg-destructive/60')),
     });
     const legacyHover = {
       default: 'bg-primary/90',
@@ -415,15 +422,6 @@ const button = definePrototype<ShadcnButtonProps, ShadcnButtonExposes>({
         w.all(
           w.state(style).eq('new-york-v4'),
           w.meta('colorScheme').eq('dark'),
-          w.prop('variant').eq('outline')
-        ),
-      intent: (i) => i.feedback.style.use(tw('border-input bg-input/30')),
-    });
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.state(style).eq('new-york-v4'),
-          w.meta('colorScheme').eq('dark'),
           w.state(hovered).eq(true),
           w.prop('variant').eq('outline')
         ),
@@ -434,9 +432,23 @@ const button = definePrototype<ShadcnButtonProps, ShadcnButtonExposes>({
         w.all(
           w.state(style).eq('new-york-v4'),
           w.meta('colorScheme').eq('dark'),
+          w.state(hovered).eq(true),
+          w.prop('variant').eq('ghost')
+        ),
+      intent: (i) => i.feedback.style.use(tw('bg-accent/50')),
+    });
+    def.rule({
+      when: (w) => w.all(w.state(style).eq('new-york-v4'), w.state(focusVisible).eq(true)),
+      intent: (i) => i.feedback.style.use(tw('border-ring ring-3 ring-ring/50')),
+    });
+    def.rule({
+      when: (w) =>
+        w.all(
+          w.state(style).eq('new-york-v4'),
+          w.state(focusVisible).eq(true),
           w.prop('variant').eq('destructive')
         ),
-      intent: (i) => i.feedback.style.use(tw('bg-destructive/60')),
+      intent: (i) => i.feedback.style.use(tw('ring-destructive/20')),
     });
     def.rule({
       when: (w) =>
@@ -447,16 +459,6 @@ const button = definePrototype<ShadcnButtonProps, ShadcnButtonExposes>({
           w.prop('variant').eq('destructive')
         ),
       intent: (i) => i.feedback.style.use(tw('ring-destructive/40')),
-    });
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.state(style).eq('new-york-v4'),
-          w.meta('colorScheme').eq('dark'),
-          w.state(hovered).eq(true),
-          w.prop('variant').eq('ghost')
-        ),
-      intent: (i) => i.feedback.style.use(tw('bg-accent/50')),
     });
     def.rule({
       when: (w) => w.meta('preference.reducedMotion').eq('reduce'),

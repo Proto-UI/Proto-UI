@@ -108,15 +108,16 @@ export function setupNumberFieldStepVisual(
   });
   def.rule({
     when: (w) =>
-      w.all(
-        w.state(style).eq('rhea'),
-        w.meta('colorScheme').eq('dark'),
-        w.state(hovered).eq(true)
-      ),
+      w.all(w.state(style).eq('rhea'), w.meta('colorScheme').eq('dark'), w.state(hovered).eq(true)),
     intent: (i) => i.feedback.style.use(tw('bg-input/50')),
   });
   def.rule({
-    when: (w) => w.all(w.state(pressed).eq(true), w.not(w.state(style).eq('new-york-v4'))),
+    when: (w) =>
+      w.all(
+        w.state(pressed).eq(true),
+        w.not(w.state(style).eq('new-york-v4')),
+        w.not(w.meta('preference.reducedMotion').eq('reduce'))
+      ),
     intent: (i) => i.feedback.style.use(tw('translate-y-px')),
   });
   def.rule({

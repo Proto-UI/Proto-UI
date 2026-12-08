@@ -79,7 +79,7 @@ const PROFILES = {
   maia: {
     trigger: 'rounded-[var(--pui-radius-2xl)] px-4.5 py-2.5 text-sm',
     link: 'gap-1.5 rounded-[var(--pui-radius-2xl)] p-3 text-sm',
-    content: 'p-2.5 pr-3 rounded-[var(--pui-radius-2xl)] shadow ring-1 ring-foreground/5',
+    content: 'p-2.5 pr-3 rounded-[var(--pui-radius-2xl)] shadow ring-1',
     focus: 'ring-3 ring-ring/50 outline-1',
   },
   lyra: {
@@ -97,7 +97,7 @@ const PROFILES = {
   luma: {
     trigger: 'rounded-[var(--pui-radius-3xl)] px-4.5 py-2.5 text-sm',
     link: 'gap-1.5 rounded-[var(--pui-radius-3xl)] p-3 text-sm',
-    content: 'p-2.5 pr-3 rounded-[var(--pui-radius-3xl)] shadow-lg ring-1 ring-foreground/5',
+    content: 'p-2.5 pr-3 rounded-[var(--pui-radius-3xl)] shadow-lg ring-1',
     focus: 'ring-3 ring-ring/30 outline-1',
   },
   sera: {
@@ -109,7 +109,7 @@ const PROFILES = {
   rhea: {
     trigger: 'rounded-[var(--pui-radius-2xl)] px-2.5 py-1.5 text-sm',
     link: 'gap-2 rounded-[var(--pui-radius-2xl)] px-2.5 py-1.5 text-sm font-medium',
-    content: 'p-1.5 rounded-[var(--pui-radius-3xl)] shadow-lg ring-1 ring-foreground/5',
+    content: 'p-1.5 rounded-[var(--pui-radius-3xl)] shadow-lg ring-1',
     focus: 'ring-3 ring-ring/30 outline-1',
   },
   'new-york-v4': {
@@ -270,6 +270,10 @@ export function setupNavigationContentPaint(
         i.feedback.style.use(tw(PROFILES[id].content, id === 'new-york-v4' ? '' : 'duration-100')),
     });
     if (id === 'maia' || id === 'luma' || id === 'rhea') {
+      def.rule({
+        when: (w) => w.all(w.state(style).eq(id), w.not(w.meta('colorScheme').eq('dark'))),
+        intent: (i) => i.feedback.style.use(tw('ring-foreground/5')),
+      });
       def.rule({
         when: (w) => w.all(w.state(style).eq(id), w.meta('colorScheme').eq('dark')),
         intent: (i) => i.feedback.style.use(tw('ring-foreground/10')),
