@@ -1,3 +1,4 @@
+import { runAllSteps } from '@proto.ui/core/internal';
 import type { StatePort } from '@proto.ui/module-state';
 import type { AnatomyPort } from '@proto.ui/module-anatomy';
 import { ContextMenuInputModuleImpl } from './context-menu-input';
@@ -30,10 +31,7 @@ export function createPositioningModule(ctx: ModuleFactoryArgs): PositioningModu
       hooks: {
         onProtoPhase: (phase) => impl.onProtoPhase(phase),
         onMountPhase: (phase, epoch) => input.onMountPhase(phase, epoch),
-        dispose: () => {
-          input.dispose();
-          impl.dispose();
-        },
+        dispose: () => runAllSteps([() => input.dispose(), () => impl.dispose()]),
       },
     }),
   }) as PositioningModule;

@@ -1,6 +1,8 @@
+import { runAllSteps } from '@proto.ui/core/internal';
 import type { ContextMenuInputIntent, DelayTask } from '@proto.ui/core';
 import type { ContextMenuInputHost } from '../caps';
 import { createWebInputOriginAnchor } from './input-origin-anchor';
+import { isHtmlElement } from './target-alignment-host';
 
 const acceptedEvents = new WeakSet<Event>();
 const pendingDownEvents = new WeakSet<Event>();
@@ -15,7 +17,7 @@ export function createWebContextMenuInputHost(): ContextMenuInputHost {
   return {
     attach(binding) {
       const target = binding.target;
-      if (!(target instanceof HTMLElement))
+      if (!isHtmlElement(target))
         throw new TypeError('[ContextMenuInput] Web host requires an HTMLElement.');
       let doc = target.ownerDocument;
       let win = doc.defaultView;
@@ -44,21 +46,6 @@ export function createWebContextMenuInputHost(): ContextMenuInputHost {
         suppressionTask = null;
         task?.cancel();
       };
-      const cleanup = (tasks: (() => void)[]) => {
-        let failed = false;
-        let error: unknown;
-        for (const task of tasks) {
-          try {
-            task();
-          } catch (failure) {
-            if (!failed) {
-              failed = true;
-              error = failure;
-            }
-          }
-        }
-        if (failed) throw error;
-      };
       const reset = () => {
         revision++;
         const previousPending = pendingTask;
@@ -73,7 +60,7 @@ export function createWebContextMenuInputHost(): ContextMenuInputHost {
         observer = null;
         // Cancel/invalidation callbacks may reenter and acquire fresh resources.
         // Clear only the captured generation before invoking those callbacks.
-        cleanup([
+        runAllSteps([
           () => previousObserver?.disconnect(),
           () => previousPending?.cancel(),
           () => previousSuppression?.cancel(),
@@ -230,24 +217,17 @@ export function createWebContextMenuInputHost(): ContextMenuInputHost {
       target.addEventListener('contextmenu', onContextMenu);
       target.addEventListener('keydown', onKey);
       target.addEventListener('click', onClick, true);
-      const attachDocument = () => {
-        doc.addEventListener('pointerdown', onDocumentDown, true);
-        doc.addEventListener('pointermove', onMove, true);
-        doc.addEventListener('pointerup', onRelease, true);
-        doc.addEventListener('pointercancel', onRelease, true);
-        doc.addEventListener('scroll', onAbort, true);
-        doc.addEventListener('visibilitychange', onVisibility);
-        win?.addEventListener('blur', onAbort);
+      const toggleDocument = (method: 'addEventListener' | 'removeEventListener') => {
+        doc[method]('pointerdown', onDocumentDown as EventListener, true);
+        doc[method]('pointermove', onMove as EventListener, true);
+        doc[method]('pointerup', onRelease as EventListener, true);
+        doc[method]('pointercancel', onRelease as EventListener, true);
+        doc[method]('scroll', onAbort, true);
+        doc[method]('visibilitychange', onVisibility);
+        win?.[method]('blur', onAbort);
       };
-      const detachDocument = () => {
-        doc.removeEventListener('pointerdown', onDocumentDown, true);
-        doc.removeEventListener('pointermove', onMove, true);
-        doc.removeEventListener('pointerup', onRelease, true);
-        doc.removeEventListener('pointercancel', onRelease, true);
-        doc.removeEventListener('scroll', onAbort, true);
-        doc.removeEventListener('visibilitychange', onVisibility);
-        win?.removeEventListener('blur', onAbort);
-      };
+      const attachDocument = () => toggleDocument('addEventListener');
+      const detachDocument = () => toggleDocument('removeEventListener');
       const refreshDocument = () => {
         if (disposed || target.ownerDocument === doc) return;
         // Adoption retains element identity, but cancels the old document's
@@ -272,7 +252,7 @@ export function createWebContextMenuInputHost(): ContextMenuInputHost {
         dispose() {
           if (disposed) return;
           disposed = true;
-          cleanup([
+          runAllSteps([
             reset,
             () => target.removeEventListener('pointerdown', onDown),
             () => target.removeEventListener('contextmenu', onContextMenu),
