@@ -367,22 +367,22 @@ export class ScrollModuleImpl extends ModuleBase {
 
   override onProtoPhase(phase: ProtoPhase): void {
     super.onProtoPhase(phase);
-    if (phase === 'unmounted') this.teardown();
+    if (phase === 'unmounted' && !this.disposed) this.teardown(false);
   }
 
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
-    this.teardown();
+    this.teardown(true);
   }
 
-  private teardown(): void {
+  private teardown(terminal: boolean): void {
     this.mounted = false;
     const order = this.offAnatomyOrder;
     const targets = this.offAnatomyTargets;
     this.offAnatomyOrder = null;
     this.offAnatomyTargets = null;
-    runAllSteps([() => this.disconnect(), () => order?.(), () => targets?.()]);
+    runAllSteps([() => this.disconnect(terminal), () => order?.(), () => targets?.()]);
   }
 
   private getHost(): ScrollSurfaceHost | null {
@@ -769,7 +769,7 @@ export class ScrollModuleImpl extends ModuleBase {
     if (failed) throw error;
   }
 
-  disconnect(): void {
+  disconnect(terminal = false): void {
     const epoch = ++this.leaseEpoch;
     this.snapshotEpoch++;
     this.attachingLease = null;
@@ -780,7 +780,7 @@ export class ScrollModuleImpl extends ModuleBase {
     const session = this.availabilitySession;
     this.availabilitySession = null;
     this.retire([
-      () => this.resetFacts(epoch, !!session),
+      ...(terminal ? [] : [() => this.resetFacts(epoch, !!session)]),
       () => previous?.dispose(),
       () => session?.off?.(),
     ]);
