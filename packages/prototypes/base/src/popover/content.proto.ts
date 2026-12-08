@@ -110,6 +110,7 @@ function setupPopoverContent(def: DefHandle<PopoverContentProps, PopoverContentE
   const open = def.state.bool('open', false);
   def.expose.state('open', open);
 
+  let logicalRun: RunHandle<PopoverContentProps> | null = null;
   let mountedRun: RunHandle<PopoverContentProps> | null = null;
   let currentContext: PopoverContextValue | null = null;
   let warnedMissingAlertDescription = false;
@@ -255,6 +256,7 @@ function setupPopoverContent(def: DefHandle<PopoverContentProps, PopoverContentE
   });
 
   def.lifecycle.onCreated((run) => {
+    logicalRun = run;
     syncPosition(run);
     const ctx = run.context.read(POPOVER_CONTEXT);
     currentContext = ctx;
@@ -288,20 +290,35 @@ function setupPopoverContent(def: DefHandle<PopoverContentProps, PopoverContentE
 
   def.lifecycle.onUnmounted(() => {
     mountedRun = null;
+  });
+  def.lifecycle.onBeforeDispose(() => {
+    logicalRun = null;
+    mountedRun = null;
     currentContext = null;
   });
+  const readLiveContext = (run: RunHandle<PopoverContentProps>): PopoverContextValue | null => {
+    try {
+      return run.context.read(POPOVER_CONTEXT);
+    } catch (error) {
+      if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return null;
+      throw error;
+    }
+  };
 
   overlay.open.watch((_ctx, event) => {
     if (event.type !== 'next' || event.next || event.reason !== 'escape') return;
-    const run = mountedRun;
-    if (!run) return;
-    const ctx = currentContext;
-    if (!ctx) return;
-    if (!ctx.open) return;
-    requestPopoverOpen(run, false, 'escape', 'keyboard');
-    // Request delivery may synchronously replace the owner's open input.
-    // Restore only a still-open controlled fact, never the pre-request snapshot.
-    if (currentContext?.controlled && currentContext.open) overlay.openOverlay('controlled.sync');
+    const run = logicalRun;
+    const expectedRootId = currentContext?.rootId;
+    if (!run || !expectedRootId || !open.get() || overlay.isOpen()) return;
+    const ctx = readLiveContext(run);
+    if (!ctx?.open || ctx.rootId !== expectedRootId) return;
+    if (!requestPopoverOpen(run, false, 'escape', 'keyboard', expectedRootId)) return;
+    // Request delivery may synchronously replace the owner or its open input.
+    if (logicalRun !== run) return;
+    const current = readLiveContext(run);
+    if (current?.rootId === expectedRootId && current.controlled && current.open && open.get()) {
+      overlay.openOverlay('controlled.sync');
+    }
   });
 
   boundary.subscribeOutside((event) => {

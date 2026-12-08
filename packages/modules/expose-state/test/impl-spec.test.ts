@@ -274,4 +274,27 @@ describe('ExposeStateModuleImpl (contract-ish)', () => {
 
     expect(secondCalls.at(-1)).toEqual({});
   });
+
+  it('ignores onCapsEpoch and afterRenderCommit after dispose without throwing', () => {
+    const sys = createSysCaps();
+    const calls: Array<Record<string, unknown>> = [];
+    const caps = makeCaps({
+      sys,
+      setExposes: (record: Record<string, unknown>) => calls.push(record),
+    });
+    const { createHandle, statePort } = createStateHarness();
+    const h = createHandle(false, { kind: 'bool' });
+    const impl = new ExposeStateModuleImpl(
+      caps as any,
+      makeDeps(makeExposePort({ ready: h }), statePort)
+    );
+
+    impl.onInstancePhase('alive');
+    impl.dispose();
+    const countAfterDispose = calls.length;
+
+    expect(() => caps.__bumpEpoch()).not.toThrow();
+    expect(() => impl.afterRenderCommit()).not.toThrow();
+    expect(calls.length).toBe(countAfterDispose);
+  });
 });

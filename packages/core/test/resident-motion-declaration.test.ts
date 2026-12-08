@@ -46,4 +46,20 @@ describe('resident motion declaration snapshots', () => {
     expect(s.easing).toEqual([0, 0, 1, 1]);
     expect(Object.isFrozen(s.easing)).toBe(true);
   });
+  it('rejects top-level arrays, unknown keys, and oversized sparse arrays before allocation', () => {
+    const arr = Object.assign([], valid());
+    expect(() => snapshotResidentMotion(arr as any)).toThrow('Invalid declaration');
+    expect(() => snapshotResidentMotion({ ...valid(), extra: true } as any)).toThrow(
+      'Invalid declaration'
+    );
+    const withHidden = valid();
+    Object.defineProperty(withHidden, 'hidden', { value: 1, enumerable: false });
+    expect(() => snapshotResidentMotion(withHidden as any)).toThrow('Invalid declaration');
+    expect(() => snapshotResidentMotion({ ...valid(), easing: new Array(1e7) } as any)).toThrow(
+      'Invalid declaration'
+    );
+    expect(() => snapshotResidentMotion({ ...valid(), properties: new Array(1e7) } as any)).toThrow(
+      'Invalid declaration'
+    );
+  });
 });

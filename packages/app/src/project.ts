@@ -52,7 +52,12 @@ export function unitKey(root: string, source: string, exportName: string, target
 
 function isInside(directory: string, file: string): boolean {
   const relative = path.relative(directory, file);
-  return relative !== '' && !relative.startsWith('..') && !path.isAbsolute(relative);
+  return (
+    relative !== '' &&
+    relative !== '..' &&
+    !relative.startsWith(`..${path.sep}`) &&
+    !path.isAbsolute(relative)
+  );
 }
 
 /** Every `*.proto.ts` under `<root>/src`, and the directories that can receive one. */

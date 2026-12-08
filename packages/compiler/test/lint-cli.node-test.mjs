@@ -34,32 +34,33 @@ test('CLI diagnoses bool violations using the imported helper type and performs 
     assert.equal(result.stderr, '');
     const report = JSON.parse(result.stdout);
     assert.equal(report.sourceValid, false);
-    assert.equal(report.analysisComplete, false);
+    assert.equal(report.analysisComplete, true);
     assert.ok(report.diagnostics.some((item) => item.ruleId === 'proto/explicit-bool-condition'));
     assert.ok(report.sourceClosure.files.some((entry) => entry.path.endsWith('/helper.ts')));
     assert.equal(report.targets.react.compilable, false);
     assert.equal(existsSync(path.join(cwd, 'generated')), false);
   }));
 
-test('a file with no known value errors remains incomplete, not a successful compile', () =>
+test('a valid complete file reports analysisComplete: true and all six targets compilable', () =>
   fixture((cwd, run) => {
     writeFileSync(
       path.join(cwd, 'valid.proto.ts'),
       'export function same(a: number, b: number): boolean { return a == b; }\n'
     );
     const result = run(['valid.proto.ts', '--target', 'gpui', '--json']);
-    assert.equal(result.status, 2, result.stderr);
+    assert.equal(result.status, 0, result.stderr);
     const report = JSON.parse(result.stdout);
-    assert.equal(report.sourceValid, null);
-    assert.equal(report.analysisComplete, false);
+    assert.equal(report.sourceValid, true);
+    assert.equal(report.analysisComplete, true);
     assert.deepEqual(Object.keys(report.targets).sort(), [
+      'flutter',
       'gpui',
       'react',
       'vue2',
       'vue3',
       'web-components',
     ]);
-    assert.ok(Object.values(report.targets).every((target) => target.compilable === false));
+    assert.ok(Object.values(report.targets).every((target) => target.compilable === true));
   }));
 
 test('configuration paths resolve real source closures without ambient Node or DOM admission', () =>
@@ -135,9 +136,9 @@ test('nested project paths retain their defining config base instead of selectin
       "import { flag } from '@fixture/helper'; if (flag) {}\n"
     );
     const result = run(['project/main.proto.ts', '--project', 'project/tsconfig.json', '--json']);
-    assert.equal(result.status, 2, result.stderr);
+    assert.equal(result.status, 0, result.stderr);
     const report = JSON.parse(result.stdout);
-    assert.equal(report.sourceValid, null);
+    assert.equal(report.sourceValid, true);
     assert.equal(report.sourceClosure.complete, true);
     assert.ok(!report.diagnostics.some((item) => item.category === 'source-invalid'));
     assert.equal(
@@ -185,9 +186,9 @@ export default definePrototype({
 `
     );
     const ok = run(['sync.proto.ts', '--target', 'react', '--json']);
-    assert.equal(ok.status, 2, ok.stderr);
+    assert.equal(ok.status, 0, ok.stderr);
     const okReport = JSON.parse(ok.stdout);
-    assert.equal(okReport.sourceValid, null);
+    assert.equal(okReport.sourceValid, true);
     assert.ok(!okReport.diagnostics.some((item) => item.category === 'source-invalid'));
 
     writeFileSync(
@@ -239,9 +240,9 @@ export default definePrototype({
 `
     );
     const aliasOk = run(['alias-and-plain.proto.ts', '--target', 'react', '--json']);
-    assert.equal(aliasOk.status, 2, aliasOk.stderr);
+    assert.equal(aliasOk.status, 0, aliasOk.stderr);
     const aliasReport = JSON.parse(aliasOk.stdout);
-    assert.equal(aliasReport.sourceValid, null);
+    assert.equal(aliasReport.sourceValid, true);
     assert.ok(!aliasReport.diagnostics.some((item) => item.category === 'source-invalid'));
 
     writeFileSync(

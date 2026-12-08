@@ -108,3 +108,15 @@ it('routes the native Select recovery path through the same locale policy', () =
   expect(window.location.search).toBe('?query=1');
   expect(window.location.hash).toBe('#heading');
 });
+
+it('ignores unvalidated or malicious localStorage preferred-locale values instead of writing cookies', () => {
+  (
+    window as unknown as { __testNavigateSiteLocale: typeof navigateSiteLocale }
+  ).__testNavigateSiteLocale = navigateSiteLocale;
+  document.cookie = 'preferred-locale=; Max-Age=0; path=/';
+  localStorage.setItem('preferred-locale', 'en; Path=/evil');
+  document.body.innerHTML = languageSelect();
+  window.eval(inlineScript);
+  expect(document.cookie).not.toContain('Path=/evil');
+  expect(document.cookie).not.toContain('preferred-locale=en');
+});

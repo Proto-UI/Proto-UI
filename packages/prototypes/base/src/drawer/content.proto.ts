@@ -192,21 +192,22 @@ function setupDrawerContent(def: DefHandle<DrawerContentProps, DrawerContentExpo
     if (nextOpen && (!sizing.hasAccepted() || !sizing.admitted.get())) return;
     const prevOpen = open.get();
     open.set(nextOpen, reason ?? 'reason: drawer content sync => open');
-    if (nextOpen) {
-      overlay.openOverlay(reason ?? 'drawer.open');
-    } else {
+    if (!nextOpen) {
       overlay.close(reason ?? 'drawer.close');
-    }
-    // Context remains live while the L1 view is detached. Structural intent
-    // is driven by Transition below, but overlay/focus effects require a
-    // mounted view and must not be consumed early by the retained instance.
-    if (!mountedRun) return;
-    if (nextOpen) {
-      if (!prevOpen || !focusScope.isActive()) {
-        focusScope.activate({ reason: options?.focusReason ?? 'programmatic' });
+      // Accepted close retires the logical scope even if zero-duration
+      // Presence detached it; a newer activation owns its own restoration.
+      if (prevOpen && logicalRun && !open.get() && !overlay.isOpen()) {
+        focusScope.deactivate({ reason: options?.focusReason ?? 'programmatic' });
       }
-    } else {
-      if (prevOpen) focusScope.deactivate({ reason: options?.focusReason ?? 'programmatic' });
+      return;
+    }
+    overlay.openOverlay(reason ?? 'drawer.open');
+    // Context remains live while the L1 view is detached. Structural intent
+    // is driven by Transition below, but focus entry requires a mounted view
+    // and must not be consumed early by the retained instance.
+    if (!mountedRun) return;
+    if (!prevOpen || !focusScope.isActive()) {
+      focusScope.activate({ reason: options?.focusReason ?? 'programmatic' });
     }
   };
 

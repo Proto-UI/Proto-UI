@@ -44,10 +44,12 @@ export default definePrototype<LiquidGlassSelectItemProps, LiquidGlassSelectItem
         run.update();
       });
     });
-    def.lifecycle.onUnmounted(() => {
+    const clearRenderTask = () => {
       renderTask?.cancel();
       renderTask = null;
-    });
+    };
+    def.lifecycle.onBeforeDispose(clearRenderTask);
+    def.lifecycle.onUnmounted(clearRenderTask);
     return (renderer) => [
       renderer.el(
         'span',

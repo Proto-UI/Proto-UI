@@ -159,3 +159,18 @@ test('unrelated histories do not throw', (t) => {
   });
   assert.deepEqual(result.revertedPaths, []);
 });
+
+test('both main and the PR deleting the same file is not a revert', (t) => {
+  const r = repo(t);
+  r.write('keep.txt', 'keep\n');
+  r.write('gone.txt', 'original\n');
+  r.commit('base');
+  r.git('checkout', '-q', '-b', 'feature');
+  rmSync(join(r.root, 'gone.txt'));
+  const head = r.commit('feature deletes gone.txt');
+  r.git('checkout', '-q', 'main');
+  rmSync(join(r.root, 'gone.txt'));
+  const target = r.commit('main deletes gone.txt');
+  const result = run({ ...r, head, target });
+  assert.deepEqual(result.revertedPaths, []);
+});

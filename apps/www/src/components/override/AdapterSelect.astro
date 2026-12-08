@@ -19,6 +19,11 @@ interface Props {
 
 const { id = 'adapter-select', brutalistTriggerAppearance } = Astro.props;
 const labelId = `${id}-label-${Math.random().toString(36).slice(2)}`;
+const routeLocale =
+  Astro.locals.starlightRoute?.locale ||
+  (Astro.url.pathname === '/zh-cn' || Astro.url.pathname.startsWith('/zh-cn/') ? 'zh-cn' : 'en');
+const isChinese = routeLocale.toLowerCase().startsWith('zh');
+const selectLabel = isChinese ? '选择适配器' : 'Select runtime';
 
 // 适配器选项
 const options = [
@@ -30,7 +35,7 @@ const options = [
 ---
 
 <div class="adapter-select-wrapper relative inline-flex items-center" data-adapter-select>
-  <span id={labelId} class="sr-only">选择适配器</span>
+  <span id={labelId} class="sr-only">{selectLabel}</span>
   <SelectRoot
     data-site-control-family={family}
     id={id}
@@ -45,7 +50,7 @@ const options = [
       data-appearance={family === 'brutalist' ? brutalistTriggerAppearance : undefined}
       class="adapter-select"
     >
-      <SelectValue data-placeholder="选择适配器">Runtime</SelectValue>
+      <SelectValue data-placeholder={selectLabel}>Runtime</SelectValue>
     </SelectTrigger>
     <SelectContent
       data-site-select-content

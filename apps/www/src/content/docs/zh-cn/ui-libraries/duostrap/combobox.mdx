@@ -19,7 +19,7 @@ Duostrap Combobox 将经典的 `.input-append` 拼接输入框、下拉按钮与
 
 ## 安装
 
-Combobox 将于 `0.3.0-rc.1` 及后续版本中提供（`@proto.ui/prototypes-duostrap/combobox`）。
+Combobox 当前仅在工作区源码中提供（未发布到 npm，`@proto.ui/prototypes-duostrap/combobox`）。
 
 ## 用法
 
@@ -36,20 +36,14 @@ import {
 
 ```html
 <duostrap-combobox-root a11y-label="Framework">
-  <duostrap-combobox-input
-    placeholder="Select a framework..."
-  ></duostrap-combobox-input>
+  <duostrap-combobox-input placeholder="Select a framework..."></duostrap-combobox-input>
   <duostrap-combobox-trigger>▾</duostrap-combobox-trigger>
   <duostrap-combobox-content>
-    <duostrap-combobox-item value="next.js" text-value="Next.js"
-      >Next.js</duostrap-combobox-item
-    >
+    <duostrap-combobox-item value="next.js" text-value="Next.js">Next.js</duostrap-combobox-item>
     <duostrap-combobox-item value="sveltekit" text-value="SvelteKit"
       >SvelteKit</duostrap-combobox-item
     >
-    <duostrap-combobox-item value="astro" text-value="Astro"
-      >Astro</duostrap-combobox-item
-    >
+    <duostrap-combobox-item value="astro" text-value="Astro">Astro</duostrap-combobox-item>
     <duostrap-combobox-empty>No frameworks found.</duostrap-combobox-empty>
   </duostrap-combobox-content>
 </duostrap-combobox-root>
