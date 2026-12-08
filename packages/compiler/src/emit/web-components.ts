@@ -302,6 +302,9 @@ export function emitWebComponentsModule(authored: ComponentIR, options: TsEmitOp
     body.actions.forEach((a) =>
       check(a.name, byId.get(a.fn)?.binding.source ?? body.source, a.fn, propNames.has(a.name) && !projNames.has(a.name)),
     );
+    const nc = body.capabilities.find((c) => c.kind === 'file-picker');
+    const resetCmd = nc?.meta?.reset;
+    if (nc && typeof resetCmd === 'string') check(resetCmd, nc.source, body.id, propNames.has(resetCmd));
   }
 
   /** Emits one Custom Element class, supporting types, and event-map declaration merging. */
@@ -755,6 +758,9 @@ export function emitWebComponentsModule(authored: ComponentIR, options: TsEmitOp
         const key = ir.keys.find((k) => k.binding.id === c.key)!;
         const missing = `${useSupport('context', 'missingProvider')}(${quoteStr(key.debugName)}, ${quoteStr(`${body.name}.${c.binding.name}`)})`;
         out.line(`#${cf}: () => ${emitType(c.binding.type)} = ${missing}; #u_${cf}: (() => void) | undefined;`);
+        if (affectedObservers(analysis.observers, [c.binding.id]).length) {
+          out.line(`#cv_${cf}: ${emitType(c.binding.type)} | undefined; #ci_${cf} = false;`);
+        }
       }
       for (const c of claims) {
         out.line(`#${c.family.slot} = new (${useSupport('anatomy', 'PartParticipant')})<${c.family.table}, ${quoteStr(c.role)}>(${quoteStr(c.role)}, ${c.role === 'root'});`);
@@ -1105,6 +1111,30 @@ export function emitWebComponentsModule(authored: ComponentIR, options: TsEmitOp
         out.block(`get ${propKey(name)}(): ${emitType(byId.get(fnId)!.binding.type)} {`, () => emitProjectionBody(fnId));
       }
 
+      const stagedPures = (roots: readonly string[], stagedIds: ReadonlySet<string>, sc: NameAllocator, includeRoots = false): Map<string, string> => {
+        const fnMap = new Map(fnNames), seen = new Set<string>(), pures: Behavior[] = [];
+        const visit = (fid: string, isRoot = true) => {
+          if (seen.has(fid)) return; seen.add(fid);
+          for (const dep of analysis.behaviors.get(fid)?.calls ?? []) {
+            const b = byId.get(dep);
+            if (b && (b.phase === 'pure' || b.phase === 'init')) visit(dep, false);
+          }
+          const b = byId.get(fid);
+          if ((!isRoot || includeRoots) && b && (b.phase === 'pure' || b.phase === 'init')) pures.push(b);
+        };
+        roots.forEach((r) => visit(r, true));
+        for (const pf of pures) {
+          if (![...(analysis.behaviors.get(pf.binding.id)?.reads ?? [])].some((r) => stagedIds.has(r))) continue;
+          const prevFns = ctx.fnNames; ctx.fnNames = fnMap;
+          const ln = sc.take(pf.binding.name);
+          fnMap.set(pf.binding.id, ln);
+          const lsc = sc.scope();
+          try {
+            out.block(`const ${ln} = (${fmtParams(pf, lsc)}): ${emitType(pf.binding.type)} => {`, () => emitStmts(ctx, pf.body, out, lsc), '};');
+          } finally { ctx.fnNames = prevFns; }
+        }
+        return fnMap;
+      };
       // Action methods with retirement guard, synchronous argument validation, commit & rollback.
       for (const id of actionIds) {
         const fn = byId.get(id)!;
@@ -1132,11 +1162,7 @@ export function emitWebComponentsModule(authored: ComponentIR, options: TsEmitOp
             out.line(`const ${valVar} = ${readHostValue(p.type, name, `${body.name}.${fn.binding.name}.${p.name}`, undefined, false)};`);
           }
           const emitBody = (inReenter: boolean) => {
-            for (const c of claims) if (c.role !== 'root') {
-          out.line(`this.#u_${c.family.slot}?.();`);
-          out.line(`this.#u_${c.family.slot} = ${useElements('requestContext')}(this, ${c.family.channel}, (read) => { this.#${c.family.slot}.bind(read()); });`);
-        }
-        if (fields.length) out.line('this.#_create();');
+            if (fields.length) out.line('this.#_create();');
             if (commit) {
               written.forEach((wid, idx) => out.line(`let $p${idx} = this.#${idOf(wid, 's')};`));
               watched.forEach((wid, idx) => out.line(`let $o${idx} = ${callFn(wid)};`));
@@ -1161,7 +1187,7 @@ export function emitWebComponentsModule(authored: ComponentIR, options: TsEmitOp
               written.forEach((wid, idx) => { const wv = `$w${idx}`; stageMap.set(wid, wv); out.line(`let ${wv} = $p${idx};`); });
               out.line(`const $flush = (): void => { ${written.map((wid, idx) => `this.#${idOf(wid, 's')} = $w${idx};`).join(' ')} $dirty = true; };`);
             }
-            const prevHooks = ctx.hooks;
+            const prevHooks = ctx.hooks, prevFns = ctx.fnNames;
             if (stage) {
               ctx.hooks = {
                 ...prevHooks,
@@ -1173,6 +1199,7 @@ export function emitWebComponentsModule(authored: ComponentIR, options: TsEmitOp
                   return `(($p) => ($flush(), $commit(), this.dispatchEvent(new CustomEvent(${quoteStr(sig.name)}, { detail: $p, bubbles: true, cancelable: true }))))(${detail})`;
                 },
               };
+              ctx.fnNames = stagedPures([id], new Set(stageMap.keys()), sc);
             }
             const rollback = !inReenter && facts.mayFail && written.length
               ? written.map((wid, idx) => `this.#${idOf(wid, 's')} = $p${idx};`)
@@ -1189,6 +1216,7 @@ export function emitWebComponentsModule(authored: ComponentIR, options: TsEmitOp
               else emitInner();
             } finally {
               ctx.hooks = prevHooks;
+              ctx.fnNames = prevFns;
             }
           };
           if (reenter) {
@@ -1275,9 +1303,41 @@ export function emitWebComponentsModule(authored: ComponentIR, options: TsEmitOp
           const cf = idOf(c.binding.id, 'c');
           const key = ir.keys.find((k) => k.binding.id === c.key)!;
           const pubNotify = provided.filter((pv) => pv.reads.has(c.binding.id)).map((pv) => ` this.#${pv.field}.publish();`).join('');
+          const ctxObs = affectedObservers(analysis.observers, [c.binding.id]);
           out.line(`this.#u_${cf}?.();`);
+          if (ctxObs.length) out.line(`this.#ci_${cf} = false;`);
           out.block(`this.#u_${cf} = ${useElements('requestContext')}(this, ${keyNames.get(c.key)!}, (read) => {`, () => {
+            if (!ctxObs.length) {
+              out.line(`this.#${cf} = read;${hasPres ? ' this.#_pubView();' : ''} this.#_inv();${pubNotify}`);
+              return;
+            }
+            const cWatched = [...new Set(ctxObs.flatMap((o) => o.watched))];
+            const cSc = names.scope();
+            out.line(`const $init = this.#ci_${cf}; this.#ci_${cf} = true;`);
+            out.line(`const $pv = this.#cv_${cf}; this.#cv_${cf} = read();`);
             out.line(`this.#${cf} = read;${hasPres ? ' this.#_pubView();' : ''} this.#_inv();${pubNotify}`);
+            out.block(`if ($init && this.#_owner.active()) ${useActions('observeCallback')}(${useActions('dispatchAction')}(this.#_owner, () => {`, () => {
+              const runObsEval = (fnExpr: string, outVar: string) => {
+                const prevH = ctx.hooks;
+                ctx.hooks = { ...prevH, readContext: (rc) => rc.binding.id === c.binding.id ? fnExpr : prevH.readContext(rc) };
+                try {
+                  const fMap = stagedPures(cWatched, new Set([c.binding.id]), cSc, true);
+                  const callSt = (wid: string) => `${fMap.get(wid) ?? fnNames.get(wid)!}()`;
+                  const vec = `[${cWatched.map(callSt).join(', ')}] as const`;
+                  out.line(`const ${outVar} = ${hasSnap ? `this.#_with(this.#_owner.read(), () => ${vec})` : vec};`);
+                } finally { ctx.hooks = prevH; }
+              };
+              runObsEval('$pv!', '$prev');
+              runObsEval('read()', '$next');
+              cWatched.forEach((wid, idx) => {
+                const eq = emitEquality(ctx, byId.get(wid)!.binding.type, `$prev[${idx}]`, `$next[${idx}]`, true);
+                out.line(`const $ch${idx} = !${eq};`);
+              });
+              ctxObs.forEach((o) => {
+                const cond = o.watched.map((wid) => `$ch${cWatched.indexOf(wid)}`).join(' || ');
+                out.line(`if (${cond}) ${useActions('observeCallback')}(${fnNames.get(o.fn)!}());`);
+              });
+            }, '}));');
           }, '});');
           out.line(`if (this.#u_${cf} === undefined) this.#${cf} = ${useSupport('context', 'missingProvider')}(${quoteStr(key.debugName)}, ${quoteStr(`${body.name}.${c.binding.name}`)});`);
         }
