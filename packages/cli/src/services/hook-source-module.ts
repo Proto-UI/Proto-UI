@@ -89,7 +89,10 @@ function hasModifier(node: ts.Node, kind: ts.SyntaxKind): boolean {
 
 function isConstantDeclaration(declaration: ts.VariableDeclaration): boolean {
   const list = declaration.parent;
-  return ts.isVariableDeclarationList(list) && (list.flags & ts.NodeFlags.Const) !== 0;
+  return (
+    ts.isVariableDeclarationList(list) &&
+    (list.flags & ts.NodeFlags.BlockScoped) === ts.NodeFlags.Const
+  );
 }
 
 /**
@@ -839,10 +842,7 @@ function importerResolutionMode(from: string, options: ts.CompilerOptions): ts.R
 function packageExportConditions(from: string, options: ts.CompilerOptions): ReadonlySet<string> {
   const conditions = new Set(options.customConditions ?? []);
   conditions.add('default');
-  const usesNodeConditions =
-    options.moduleResolution === ts.ModuleResolutionKind.Node16 ||
-    options.moduleResolution === ts.ModuleResolutionKind.NodeNext;
-  if (usesNodeConditions) {
+  if (usesNodeResolution(options)) {
     conditions.add('node');
     conditions.add(nodeModuleCondition(from));
   } else {
@@ -1005,9 +1005,9 @@ function runtimePackageEntry(
       packageExportConditions(from, options)
     );
     if (target && !target.startsWith('#')) {
-      const resolved = existingRuntime(path.resolve(root, target));
-      if (resolved) return resolved;
+      return existingRuntime(path.resolve(root, target));
     }
+    return null;
   }
   if (parts.subpath) {
     const resolved = existingRuntime(path.resolve(root, parts.subpath));
@@ -1040,6 +1040,33 @@ function findLexicalBinding(lexicalIndex: LexicalIndex, node: ts.Identifier): ts
   return result;
 }
 
+function hoistedVarBindings(
+  lexicalIndex: LexicalIndex,
+  scopeNode: ts.Node
+): ReadonlyMap<string, ts.Node> {
+  const cached = lexicalIndex.vars.get(scopeNode);
+  if (cached) return cached;
+  const found = new Map<string, ts.Node>();
+  const visitVar = (candidate: ts.Node): void => {
+    if (candidate !== scopeNode && ts.isFunctionLike(candidate)) return;
+    if (
+      ts.isVariableDeclarationList(candidate) &&
+      (candidate.flags & ts.NodeFlags.BlockScoped) === 0
+    ) {
+      for (const declaration of candidate.declarations) {
+        for (const [bindingName, binding] of bindingNames(declaration.name)) {
+          if (!found.has(bindingName))
+            found.set(bindingName, ts.isIdentifier(declaration.name) ? declaration : binding);
+        }
+      }
+    }
+    ts.forEachChild(candidate, visitVar);
+  };
+  visitVar(scopeNode);
+  lexicalIndex.vars.set(scopeNode, found);
+  return found;
+}
+
 function findUncachedLexicalBinding(
   lexicalIndex: LexicalIndex,
   node: ts.Identifier
@@ -1054,7 +1081,11 @@ function findUncachedLexicalBinding(
         name
       );
       if (imported) return imported.declaration;
-      return directVariableBindings(lexicalIndex, current.statements, name);
+      return (
+        directVariableBindings(lexicalIndex, current.statements, name) ??
+        hoistedVarBindings(lexicalIndex, current).get(name) ??
+        null
+      );
     }
     if (ts.isBlock(current) || ts.isModuleBlock(current)) {
       const found = directVariableBindings(lexicalIndex, current.statements, name);
@@ -1079,31 +1110,7 @@ function findUncachedLexicalBinding(
         // only a named function expression introduces a separate self binding.
         return ts.isFunctionDeclaration(current) ? current : (current.name ?? null);
       }
-      let vars = lexicalIndex.vars.get(current);
-      if (!vars) {
-        const found = new Map<string, ts.Node>();
-        const functionScope = current;
-        const visitVar = (candidate: ts.Node): void => {
-          if (candidate !== functionScope && ts.isFunctionLike(candidate)) return;
-          if (
-            ts.isVariableStatement(candidate) &&
-            (candidate.declarationList.flags & ts.NodeFlags.Let) === 0 &&
-            (candidate.declarationList.flags & ts.NodeFlags.Const) === 0
-          ) {
-            for (const declaration of candidate.declarationList.declarations) {
-              for (const [name, binding] of bindingNames(declaration.name)) {
-                if (!found.has(name))
-                  found.set(name, ts.isIdentifier(declaration.name) ? declaration : binding);
-              }
-            }
-          }
-          ts.forEachChild(candidate, visitVar);
-        };
-        visitVar(functionScope);
-        vars = found;
-        lexicalIndex.vars.set(functionScope, vars);
-      }
-      const varBinding = vars.get(name);
+      const varBinding = hoistedVarBindings(lexicalIndex, current).get(name);
       if (varBinding) return varBinding;
     }
     if (ts.isCatchClause(current)) {
@@ -1359,7 +1366,7 @@ export function createHookSourceModuleContext(): HookSourceModuleContext {
         key
       );
       const options: ts.CompilerOptions = { ...parsed.options, allowJs: true };
-      if (options.moduleResolution === undefined)
+      if (options.moduleResolution === undefined && !usesNodeResolution(options))
         options.moduleResolution = ts.ModuleResolutionKind.Bundler;
       if (options.module === undefined) options.module = ts.ModuleKind.ESNext;
       if (options.target === undefined) options.target = ts.ScriptTarget.Latest;
@@ -1735,7 +1742,7 @@ export function createHookSourceModuleContext(): HookSourceModuleContext {
           const initializer = node.initializer;
           if (ts.isVariableDeclarationList(initializer)) {
             replaced =
-              !(initializer.flags & (ts.NodeFlags.Let | ts.NodeFlags.Const)) &&
+              !(initializer.flags & ts.NodeFlags.BlockScoped) &&
               varScope(node) === declaringScope &&
               initializer.declarations.some((binding) => writesBinding(binding.name, true));
           } else replaced = writesBinding(initializer);
@@ -2132,10 +2139,10 @@ export function createHookSourceModuleContext(): HookSourceModuleContext {
         : value.argumentExpression && ts.isStringLiteralLike(value.argumentExpression)
           ? value.argumentExpression.text
           : null;
-      if (memberName !== name) return false;
-      const owner = resolveReference(value.expression, module);
-      if (!owner) return false;
-      if (isDefineNamespace(owner, seen)) return true;
+      if (memberName === name) {
+        const owner = resolveReference(value.expression, module);
+        if (owner && isDefineNamespace(owner, seen)) return true;
+      }
       const member = resolveReference(value, module);
       return !!member && isDefineSymbol(member, seen, name);
     }

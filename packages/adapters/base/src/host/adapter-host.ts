@@ -9,6 +9,7 @@ import {
   type RuntimeSession,
 } from '@proto.ui/runtime';
 import type { createHostWiring } from '../wiring/host-wiring';
+import { runAllSteps } from './synchronous-steps';
 
 export type AdapterHostHooks<P extends PropsBaseType> = {
   onRuntimeReady?: RuntimeHost<P>['onRuntimeReady'];
@@ -95,49 +96,43 @@ export function createAdapterHost<P extends PropsBaseType>(
         resolveDispose = resolve;
         rejectDispose = reject;
       });
+      const fail = (error: unknown) => {
+        try {
+          finishAfterUnmount();
+        } catch {}
+        rejectDispose(error);
+      };
       try {
         const runtimeDispose = Promise.resolve(session.dispose());
+        let afterUnmountFailed = false;
+        let afterUnmountError: unknown;
 
         // RuntimeSession deliberately completes the terminal transition
         // synchronously when no unmount callback pass remains outstanding. Keep
         // adapter resource disposal in that same turn so DOM listeners do not
         // outlive their host/test environment by an extra microtask.
         if (session.instancePhase === 'disposed') {
-          let afterUnmountFailed = false;
-          let afterUnmountError: unknown;
           try {
             finishAfterUnmount();
           } catch (error) {
             afterUnmountFailed = true;
             afterUnmountError = error;
           }
-          void runtimeDispose.then(() => {
-            if (afterUnmountFailed) rejectDispose(afterUnmountError);
-            else resolveDispose();
-          }, rejectDispose);
-        } else {
-          void runtimeDispose.then(
-            () => {
-              try {
-                finishAfterUnmount();
-                resolveDispose();
-              } catch (error) {
-                rejectDispose(error);
-              }
-            },
-            (runtimeError) => {
-              try {
-                finishAfterUnmount();
-              } catch {
-                // As in the synchronous terminal path, the initiating Runtime
-                // failure remains primary after adapter cleanup was attempted.
-              }
-              rejectDispose(runtimeError);
-            }
-          );
         }
+        void runtimeDispose.then(() => {
+          if (afterUnmountFailed) {
+            rejectDispose(afterUnmountError);
+            return;
+          }
+          try {
+            finishAfterUnmount();
+            resolveDispose();
+          } catch (error) {
+            rejectDispose(error);
+          }
+        }, fail);
       } catch (error) {
-        rejectDispose(error);
+        fail(error);
       }
       return disposePromise;
     },
@@ -177,53 +172,42 @@ export function createWebHostSession<Props extends PropsBaseType>(args: {
   onAfterUnmount?: () => void;
   initialMount?: 'eager' | 'manual';
 }) {
-  const {
-    proto,
-    schedule,
-    rawPropsSource,
-    wiring,
-    eventGate,
-    router,
-    onLifecycleCheckpoint,
-    onLifecycleEvent,
-    onCommit,
-    onAfterUnmount,
-    initialMount,
-  } = args;
-
+  const { eventGate } = args;
   let caps: AdapterHostSession<Props>['caps'];
   const session = createAdapterHost(
-    proto,
+    args.proto,
     {
-      getRawProps: () => rawPropsSource.get() as Readonly<Props & PropsBaseType>,
+      getRawProps: () => args.rawPropsSource.get() as Readonly<Props & PropsBaseType>,
       getInstanceAssociations: args.getInstanceAssociations,
       viewOperations: args.viewOperations,
-      schedule,
-      onLifecycleCheckpoint,
-      onLifecycleEvent,
+      schedule: args.schedule,
+      onLifecycleCheckpoint: args.onLifecycleCheckpoint,
+      onLifecycleEvent: args.onLifecycleEvent,
       commit: (children, signal) => {
         eventGate.disable();
-        onCommit(children, signal ?? null, caps);
+        args.onCommit(children, signal ?? null, caps);
       },
     },
     {
       onRuntimeReady: (wiringApi) => {
-        wiring.onRuntimeReady(wiringApi);
+        args.wiring.onRuntimeReady(wiringApi);
       },
       onUnmountBegin: () => {
         eventGate.disable();
       },
       afterUnmount: () => {
-        wiring.afterUnmount();
-        eventGate.dispose();
-        router.dispose();
-        onAfterUnmount?.();
+        runAllSteps([
+          () => args.wiring.afterUnmount(),
+          () => eventGate.dispose(),
+          () => args.router.dispose(),
+          () => args.onAfterUnmount?.(),
+        ]);
       },
     },
     { initialMount: 'manual' }
   );
   caps = session.caps;
-  if (initialMount !== 'manual') void session.mount();
+  if (args.initialMount !== 'manual') void session.mount();
   return session;
 }
 

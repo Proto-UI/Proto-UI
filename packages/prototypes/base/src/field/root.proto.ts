@@ -257,8 +257,10 @@ function setupFieldRoot(def: DefHandle<FieldRootProps, FieldRootExposes>) {
       publish();
       return requestId;
     }
+    const current = run,
+      expectedRevision = revision;
     publish();
-    emitResult();
+    if (run === current && mounted && revision === expectedRevision) emitResult();
     return null;
   };
   def.expose.method('validate', validate);
@@ -299,8 +301,10 @@ function setupFieldRoot(def: DefHandle<FieldRootProps, FieldRootExposes>) {
     localErrors = normalized.invalid ? normalized.errors : [];
     flags = normalized.invalid ? ['customError'] : [];
     status = normalized.invalid ? 'invalid' : 'valid';
+    const current = run,
+      expectedRevision = revision;
     publish();
-    emitResult();
+    if (run === current && mounted && revision === expectedRevision) emitResult();
     return true;
   });
   def.expose.method('cancelValidation', () => {

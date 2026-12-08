@@ -56,6 +56,10 @@ export function setupOverlayDarkRing<
 >(def: DefHandle<Props, Exposes>, style: OwnedStateHandle<ShadcnStyleId>) {
   for (const profile of ['luma', 'rhea'] as const) {
     def.rule({
+      when: (w) => w.all(w.state(style).eq(profile), w.not(w.meta('colorScheme').eq('dark'))),
+      intent: (i) => i.feedback.style.use(tw('ring-foreground/5')),
+    });
+    def.rule({
       when: (w) => w.all(w.state(style).eq(profile), w.meta('colorScheme').eq('dark')),
       intent: (i) => i.feedback.style.use(tw('ring-foreground/10')),
     });

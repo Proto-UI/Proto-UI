@@ -19,7 +19,7 @@ import {
   authoredCreatedSource,
   authoredSource,
 } from './fixtures/authoring-source.mjs';
-import { controlledSelection, orderedSignalLedger } from './fixtures/backend-programs.ts';
+import { controlledSelection, orderedSignalLedger } from './fixtures/vue-backend-programs.ts';
 import { assertOrderedLedger } from './fixtures/ordered-ledger-host.mjs';
 
 const require = createRequire(import.meta.url);

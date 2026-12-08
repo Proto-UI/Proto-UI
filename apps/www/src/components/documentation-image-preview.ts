@@ -153,7 +153,7 @@ export function mountDocumentationImagePreview(host: HTMLElement): () => void {
       content,
       maskSurface,
       contentSurface,
-      ...enhancements.map((item) => item.surface),
+      ...enhancements.flatMap((item) => [item.trigger, item.surface]),
     ])
       themePreviewControl(control, family, dark);
   };

@@ -2,10 +2,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   beginWebPortalMaterialEpoch,
   getWebPortalDestinationGeneration,
+  getWebPortalMaterialEpochSnapshot,
   getWebPortalMaterialSuspensionGeneration,
   getWebPortalProjectionGeneration,
   isWebPortalMaterialSuspended,
+  notifyPortalSubtreeReadiness,
   notifyWebPortalProjection,
+  registerPortalViewReadiness,
   registerWebPortalDestination,
   resolveWebPortalDestination,
   resolveWebPortalDestinationBinding,
@@ -628,5 +631,41 @@ describe('fixed portal epoch material suspension', () => {
     released.commitProjection();
     expect(isWebPortalMaterialSuspended(target)).toBe(true);
     expect(getWebPortalMaterialSuspensionGeneration(target)).toBe(releasedGeneration);
+  });
+
+  it('keeps getWebPortalMaterialEpochSnapshot().suspended true before first epoch even after subscribing', () => {
+    const { target } = fixture();
+    expect(getWebPortalMaterialEpochSnapshot(target)).toEqual({
+      owner: null,
+      suspended: true,
+      generation: 0,
+    });
+    retain(subscribeWebPortalMaterialSuspension(target, vi.fn()));
+    expect(isWebPortalMaterialSuspended(target)).toBe(false);
+    expect(getWebPortalMaterialEpochSnapshot(target)).toEqual({
+      owner: null,
+      suspended: true,
+      generation: 0,
+    });
+  });
+
+  it('notifies portal view readiness for nested views inside open ShadowRoots', () => {
+    const portalRoot = document.createElement('div');
+    const shadowHost = document.createElement('div');
+    const shadow = shadowHost.attachShadow({ mode: 'open' });
+    const innerView = document.createElement('div');
+    shadow.append(innerView);
+    portalRoot.append(shadowHost);
+    document.body.append(portalRoot);
+
+    const notify = vi.fn();
+    retain(registerPortalViewReadiness(innerView, notify));
+    notifyPortalSubtreeReadiness(portalRoot, () => true);
+    expect(notify).toHaveBeenCalledTimes(1);
+
+    // Removing innerView from its ShadowRoot prevents subsequent notifications.
+    innerView.remove();
+    notifyPortalSubtreeReadiness(portalRoot, () => true);
+    expect(notify).toHaveBeenCalledTimes(1);
   });
 });

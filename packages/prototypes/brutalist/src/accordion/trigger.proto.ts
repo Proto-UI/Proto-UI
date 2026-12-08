@@ -26,7 +26,17 @@ export default definePrototype<AccordionTriggerProps, AccordionTriggerExposes>({
           w.state(state.disabled).eq(false),
           w.state(state.collapseBlocked).eq(false)
         ),
-      intent: (i) => i.feedback.style.use(tw('translate-y-px shadow-[inset_0_0_0_2px_#000]')),
+      intent: (i) => i.feedback.style.use(tw('shadow-[inset_0_0_0_2px_#000]')),
+    });
+    def.rule({
+      when: (w) =>
+        w.all(
+          w.state(state.pressed).eq(true),
+          w.state(state.disabled).eq(false),
+          w.state(state.collapseBlocked).eq(false),
+          w.not(w.meta('preference.reducedMotion').eq('reduce'))
+        ),
+      intent: (i) => i.feedback.style.use(tw('translate-y-px')),
     });
     def.rule({
       when: (w) => w.state(state.expanded).eq(true),

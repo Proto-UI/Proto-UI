@@ -32,7 +32,7 @@ const QUIET_MS = 40;
 
 function isWithin(directory: string, file: string): boolean {
   const relative = path.relative(directory, file);
-  return !relative.startsWith('..') && !path.isAbsolute(relative);
+  return relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative);
 }
 
 function entry(file: string) {
@@ -75,6 +75,7 @@ export async function watch(project: Project, options: WatchOptions = {}): Promi
   let rescan = false;
   /** A watched directory went away, or an awaited one may be there. */
   let moved = false;
+  let ready = false;
   let closed = false;
   let timer: NodeJS.Timeout | undefined;
   let pendingSince: number | undefined;
@@ -83,6 +84,7 @@ export async function watch(project: Project, options: WatchOptions = {}): Promi
   const hold = setInterval(() => {}, 2 ** 30);
 
   const schedule = () => {
+    if (!ready || closed) return;
     // A steady stream of events still flushes: the wait never exceeds ten quiet times.
     const now = performance.now();
     pendingSince ??= now;
@@ -253,7 +255,7 @@ export async function watch(project: Project, options: WatchOptions = {}): Promi
       }
     }
     sync();
-    if (!closed && (dirty.size || rescan)) schedule();
+    if (!closed && (dirty.size || rescan || moved)) schedule();
   };
 
   // The directory of every unit, and in discovery mode the source tree, is watched before
@@ -271,7 +273,8 @@ export async function watch(project: Project, options: WatchOptions = {}): Promi
       ok: units.every((unit) => unit.status !== 'failed'),
       units: units.length,
     });
-    if (!closed && (dirty.size || rescan)) schedule();
+    ready = true;
+    if (!closed && (dirty.size || rescan || moved)) schedule();
   });
   const release = () => {
     clearTimeout(timer);

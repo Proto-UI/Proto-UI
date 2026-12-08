@@ -288,7 +288,13 @@ export async function materializeProjectionCandidate(
   if (preparation) await preparation;
   options.backgroundPreparation?.signal.throwIfAborted();
   const source = options.themeSource;
-  if (!source?.isCurrent()) return prepareProjectionCandidate(request, options);
+  if (!source) return prepareProjectionCandidate(request, options);
+  if (!source.isCurrent()) {
+    throw new DOMException(
+      '[PrototypePreviewer] The themed projection owner was retired.',
+      'AbortError'
+    );
+  }
 
   let theme!: ProjectionThemeSurfaceStyle;
   let candidate: MaterializedProjectionCandidate | undefined;

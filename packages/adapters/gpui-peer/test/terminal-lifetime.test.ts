@@ -225,6 +225,10 @@ describe('gpui peer: composed terminal lifetime', () => {
     expect(
       received.find((m) => m.kind === 'session.opened' && m.sessionId === 'stdio-late')
     ).toMatchObject({ status: 'failed' });
+
+    const beforePropsCount = received.length;
+    await send({ kind: 'props.set', sessionId: 'stdio-owner', props: { changed: true } });
+    expect(received.slice(beforePropsCount)).toEqual([]);
   });
 
   it('releases successful IDs on the terminal receipt and permits reopening', async () => {

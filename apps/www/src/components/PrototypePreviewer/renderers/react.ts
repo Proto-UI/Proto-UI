@@ -381,7 +381,12 @@ export async function renderDemoReact(
     () => ownsLease(opt, lease),
     initialRefCollection.nodes
   );
-  cleanup = demo.setup?.({ host, refs, api });
+  const setupCleanup = demo.setup?.({ host, refs, api });
+  if (!ownsLease(opt, lease)) {
+    if (typeof setupCleanup === 'function') setupCleanup();
+    return abandonLease(lease);
+  }
+  cleanup = setupCleanup;
 
   return {
     destroy: () => {

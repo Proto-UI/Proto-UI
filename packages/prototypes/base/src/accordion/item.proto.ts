@@ -41,14 +41,23 @@ function setupAccordionItem(def: DefHandle<AccordionItemProps, AccordionItemExpo
     disabled: false,
     collapseBlocked: false,
   });
-  const sync = (run: RunHandle<AccordionItemProps>) => {
+  let syncRevision = 0;
+  const sync = (run: RunHandle<AccordionItemProps>): boolean => {
+    const revision = ++syncRevision;
     const ownValue = run.props.get().value;
     if (!ownValue)
       throw Object.assign(new Error('Accordion Item requires a non-empty value.'), {
         code: 'ACCORDION_VALUE_REQUIRED',
       });
     value.set(ownValue, 'reason: accordion item identity');
-    const group = run.context.read(ACCORDION_CONTEXT);
+    if (revision !== syncRevision) return false;
+    let group;
+    try {
+      group = run.context.read(ACCORDION_CONTEXT);
+    } catch (error) {
+      if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return false;
+      throw error;
+    }
     const next = {
       value: ownValue,
       open: group.openItems.includes(ownValue),
@@ -59,19 +68,24 @@ function setupAccordionItem(def: DefHandle<AccordionItemProps, AccordionItemExpo
     const previous = run.context.read(ACCORDION_ITEM_CONTEXT);
     if (JSON.stringify(previous) !== JSON.stringify(next))
       run.context.update(ACCORDION_ITEM_CONTEXT, next);
+    if (revision !== syncRevision) return false;
     const canonical = run.context.read(ACCORDION_ITEM_CONTEXT);
     open.set(canonical.open, 'reason: accordion canonical item');
+    if (revision !== syncRevision) return false;
     disabled.set(
       run.context.read(ACCORDION_ITEM_CONTEXT).disabled,
       'reason: accordion item disabled'
     );
+    return revision === syncRevision;
   };
   def.context.subscribe(ACCORDION_CONTEXT, sync);
   def.context.subscribe(ACCORDION_ITEM_CONTEXT, () => {});
   def.lifecycle.onCreated(sync);
+  def.lifecycle.onBeforeDispose(() => {
+    syncRevision++;
+  });
   const refresh = (run: RunHandle<AccordionItemProps>) => {
-    sync(run);
-    notifyAccordionItemsChanged(run);
+    if (sync(run)) notifyAccordionItemsChanged(run);
   };
   def.lifecycle.onMounted(refresh);
   def.lifecycle.onUpdated(refresh);

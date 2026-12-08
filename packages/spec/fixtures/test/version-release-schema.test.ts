@@ -188,6 +188,25 @@ describe('version release entities', () => {
     expect(diffSpecSnapshots(after, before).revised).toHaveLength(1);
   });
 
+  it('reports deprecation-boundary crossings in snapshot diffs', () => {
+    const deprecated = validateSpecEntity({
+      id: 'P-LIFECYCLE-0005',
+      type: 'prototype',
+      title: 'Deprecated lifecycle fixture',
+      status: 'deprecated',
+      since: '0.1.0',
+      activeSince: '0.1.0',
+      deprecatedSince: '0.3.0',
+    });
+    const before = getSpecSnapshot(createSpecWorkspace([deprecated]), '0.2.0');
+    const after = getSpecSnapshot(createSpecWorkspace([deprecated]), '0.3.0');
+    const later = getSpecSnapshot(createSpecWorkspace([deprecated]), '0.4.0');
+
+    expect(diffSpecSnapshots(before, after).revised).toHaveLength(1);
+    expect(diffSpecSnapshots(after, before).revised).toHaveLength(1);
+    expect(diffSpecSnapshots(after, later).revised).toHaveLength(0);
+  });
+
   it('sorts prerelease identifiers with semver precedence', () => {
     expect(compareSpecVersions('0.2.0-rc.10', '0.2.0-rc.2')).toBeGreaterThan(0);
     expect(compareSpecVersions('0.2.0-rc.1', '0.2.0-rc.1.1')).toBeLessThan(0);
