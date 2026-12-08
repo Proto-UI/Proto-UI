@@ -611,7 +611,7 @@ export function createPeerSession(args: PeerSessionArgs): PeerSession {
       [EFFECTS_CAP, effects],
       // Manual first mount publishes the session before presentation can complete.
       // Even without a native presentation sink, semantic settlement needs its run handle.
-      [PRESENCE_RUN_IN_CALLBACK_CAP, (fn: () => void) => hostSession!.invokeInCallbackScope(fn)],
+      [PRESENCE_RUN_IN_CALLBACK_CAP, (fn: () => void) => hostSession?.invokeInCallbackScope(fn)],
     ]);
     if (args.getMeta) wiring.attach('rule-meta', [[RULE_META_GET_CAP, args.getMeta]]);
     wiring.attach('as-trigger', [
@@ -939,6 +939,7 @@ export function createPeerSession(args: PeerSessionArgs): PeerSession {
       associations = next;
     },
     setProps(props) {
+      if (!acceptingInbound) return;
       raw = { ...props };
       hostSession?.controller.applyRawProps(raw as any);
       // The host has no other way to ask for a re-render, so a props push is
