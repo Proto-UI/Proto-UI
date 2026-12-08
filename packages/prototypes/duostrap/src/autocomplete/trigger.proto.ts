@@ -50,10 +50,14 @@ export default definePrototype<AutocompleteTriggerProps, AutocompleteTriggerExpo
     def.event.on('press.commit', () => {
       pressed.set(false, 'reason: duostrap autocomplete trigger press.commit');
     });
-    def.lifecycle.onUnmounted(() => {
-      hovered.set(false, 'reason: duostrap autocomplete trigger unmounted');
-      pressed.set(false, 'reason: duostrap autocomplete trigger unmounted');
+    const clearPointer = () => {
+      hovered.set(false, 'reason: duostrap autocomplete trigger pointer cleared');
+      pressed.set(false, 'reason: duostrap autocomplete trigger pointer cleared');
+    };
+    disabled.watch((_, event) => {
+      if (event.type === 'next' && event.next) clearPointer();
     });
+    def.lifecycle.onUnmounted(clearPointer);
 
     def.feedback.style.use(
       tw(

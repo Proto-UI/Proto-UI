@@ -1,6 +1,7 @@
 import type { SpecSnapshot } from '@proto.ui/spec-engine';
 import {
   SPEC_RELATION_KINDS,
+  isVersionInRange,
   type SpecEntity,
   type SpecRelationKind,
   type SpecRelations,
@@ -41,7 +42,7 @@ export function buildSpecGraph(snapshot: SpecSnapshot): SpecGraph {
 
   for (const entity of snapshot.entities) {
     for (const relationKind of SPEC_RELATION_KINDS) {
-      appendEdges(edges, knownIds, entity, relationKind, entity[relationKind]);
+      appendEdges(edges, knownIds, snapshot.version, entity, relationKind, entity[relationKind]);
     }
   }
 
@@ -51,6 +52,7 @@ export function buildSpecGraph(snapshot: SpecSnapshot): SpecGraph {
 function appendEdges(
   edges: SpecGraphEdge[],
   knownIds: Set<string>,
+  version: string,
   entity: SpecEntity,
   kind: SpecRelationKind,
   relations: SpecRelations | undefined
@@ -60,6 +62,7 @@ function appendEdges(
   for (const [relation, targets] of Object.entries(relations)) {
     for (const target of targets ?? []) {
       if (!knownIds.has(target.id)) continue;
+      if (!isVersionInRange(version, target)) continue;
 
       edges.push({
         id: `${entity.id}:${kind}:${relation}:${target.id}`,

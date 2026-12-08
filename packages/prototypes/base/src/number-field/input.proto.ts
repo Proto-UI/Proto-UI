@@ -164,7 +164,7 @@ export function setupNumberFieldInput(def: DefHandle<NumberFieldPartProps>, fiel
       value: run.context.read(NUMBER_FIELD_CONTEXT).value,
       focused: focus.focused.get(),
       composing: e.composing,
-      reason: 'input',
+      reason: 'sync',
     });
   });
   control.on('compositionend', (run, e) => {
@@ -178,7 +178,7 @@ export function setupNumberFieldInput(def: DefHandle<NumberFieldPartProps>, fiel
       value: run.context.read(NUMBER_FIELD_CONTEXT).value,
       focused: focus.focused.get(),
       composing: false,
-      reason: 'compositionend',
+      reason: 'sync',
     });
   });
   focus.focused.watch((run, e) => {

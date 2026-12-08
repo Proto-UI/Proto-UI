@@ -555,10 +555,8 @@ export function contentsPanelParticipant(header: HTMLElement) {
       };
     },
     dispose() {
-      alive = false;
+      this.revoke();
       commandOwner = undefined;
-      rememberedFocus.clear();
-      document.removeEventListener('focusin', onFocus, true);
       for (const { presentation } of views.values()) presentation.setOpen(false);
       views.clear();
       fallback.hidden = false;

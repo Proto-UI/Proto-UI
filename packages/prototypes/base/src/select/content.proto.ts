@@ -616,7 +616,14 @@ function setupSelectContent(def: DefHandle<SelectContentProps, SelectContentExpo
       reason: 'escape',
       focusReason: 'keyboard',
     });
-    if (ctx.controlledOpen && currentContext?.open) overlay.openOverlay('controlled.sync');
+    if (activeRun !== run) return;
+    let latest: SelectContextValue | null = null;
+    try {
+      latest = run.context.read(SELECT_CONTEXT);
+    } catch (error) {
+      if ((error as { code?: string })?.code !== 'CONTEXT_DISCONNECTED') throw error;
+    }
+    if (latest?.open && open.get()) overlay.openOverlay('controlled.sync');
   });
 
   boundary.subscribeOutside(() => {
