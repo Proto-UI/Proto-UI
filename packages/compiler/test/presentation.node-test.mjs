@@ -266,47 +266,38 @@ const fixture = new URL(
   './fixtures/authoring-presentation/presentation.proto.ts.txt',
   import.meta.url
 );
-const manifest = fileURLToPath(new URL('../targets/gpui/Cargo.toml', import.meta.url));
+const PRES_KINDS = new Set(['geometry', 'axis', 'scroll', 'window', 'presence']);
+const presCaps = (u) => u.capabilities.filter((c) => PRES_KINDS.has(c.kind));
 function authored(name) {
   const r = authoredSource(fixture, name, name);
   assert.equal(r.status, 'produced', JSON.stringify(r.diagnostics));
-  return r.component;
+  return JSON.parse(JSON.stringify(r.component));
 }
-test('TypeScript 和 Rust 对每个声明独立校验根节点、输入、回调和模式', async (t) => {
-  const generator = process.env.PROTO_UI_GPUI_GENERATOR;
+test('TypeScript 校验每个演示能力声明，GPUI 拒绝尚未降低的能力并保留源码位置', async (t) => {
   for (const name of ['Exact', 'Axis', 'Rows', 'Fade', 'Quiet'])
     await t.test(name, async () => {
       const unit = authored(name);
       validateComponent(unit);
-      await assert.rejects(emitGpui(unit, { generator }), (e) => {
+      const list = presCaps(unit);
+      assert.throws(() => emitGpui(unit), (e) => {
         assert.equal(e.code, 'host-lowering', e.message);
-        assert.deepEqual(e.source, unit.presentation[0].source);
+        assert.deepEqual(e.source, list[0].source);
         assert.ok(e.bindings.includes(unit.id));
         return true;
       });
-      const wire = JSON.parse(await emitGpui(unit, { generator: '/usr/bin/tee' }));
       function reject(mutate) {
-        const copy = structuredClone(wire),
-          at = mutate(copy.ir);
+        const copy = structuredClone(unit),
+          at = mutate(copy);
         assert.throws(
-          () => validateComponent(copy.ir),
+          () => validateComponent(copy),
           (e) => {
             assert.deepEqual(e.source, at, e.message);
             return true;
           }
         );
-        const r = spawnSync(
-          generator ?? 'cargo',
-          generator ? [] : ['run', '--quiet', '--locked', '--manifest-path', manifest],
-          { input: JSON.stringify(copy), encoding: 'utf8' }
-        );
-        assert.equal(r.status, 1);
-        assert.equal(r.stdout, '');
-        assert.match(r.stderr, /invalid-ir/);
-        assert.ok(r.stderr.includes(`${at.file}:${at.start}-${at.end}`), r.stderr);
       }
-      for (let index = 0; index < unit.presentation.length; index++) {
-        const op = (u) => u.presentation[index];
+      for (let index = 0; index < list.length; index++) {
+        const op = (u) => presCaps(u)[index];
         reject((u) => {
           const b = op(u);
           b.kind = 'unknown';
@@ -314,7 +305,7 @@ test('TypeScript 和 Rust 对每个声明独立校验根节点、输入、回调
         });
         reject((u) => {
           const b = op(u);
-          u.presentation.push(b);
+          u.capabilities.push(b);
           return b.source;
         });
         reject((u) => {
@@ -361,7 +352,7 @@ test('TypeScript 和 Rust 对每个声明独立校验根节点、输入、回调
         if (b.kind === 'window') {
           reject((u) => {
             const o = op(u);
-            u.presentation = [o];
+            u.capabilities = [o];
             return o.source;
           });
           reject((u) => {
@@ -379,7 +370,7 @@ test('TypeScript 和 Rust 对每个声明独立校验根节点、输入、回调
       }
       reject((u) => {
         u.view = { kind: 'slot', source: u.view.source };
-        return u.presentation[0].source;
+        return presCaps(u)[0].source;
       });
     });
 });

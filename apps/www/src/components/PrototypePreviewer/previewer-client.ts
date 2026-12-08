@@ -249,6 +249,7 @@ export function initPreviewer(options: PreviewerOptions) {
         }
         await loadPrototype(prototypeId);
       } catch (err) {
+        loaderPromise = null;
         console.error('[PrototypePreviewer] 加载原型模块失败:', prototypeId, err);
         throw err;
       }

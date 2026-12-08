@@ -96,7 +96,7 @@ export class AsTriggerModuleImpl extends ModuleBase {
     const eventTarget = this.caps.has(AS_TRIGGER_GET_GROUP_EVENT_TARGET_CAP)
       ? (this.caps.get(AS_TRIGGER_GET_GROUP_EVENT_TARGET_CAP)(self) ??
         this.caps.get(AS_TRIGGER_GET_GROUP_EVENT_TARGET_CAP)(groupAnchor))
-      : (self as EventTarget);
+      : (groupAnchor as EventTarget);
     if (!eventTarget) {
       throw capUnavailable(AS_TRIGGER_GET_GROUP_EVENT_TARGET_CAP.id, {
         prototypeName: this.prototypeName,

@@ -105,6 +105,7 @@ function setupReading(def: DefHandle<MessageScrollerReadingProps, MessageScrolle
   const resume = () => {
     const current = ++revision;
     cancelPlans();
+    restoredSelection = null;
     retireHint();
     if (revision !== current) return;
     anchor = null;
@@ -149,12 +150,14 @@ function setupReading(def: DefHandle<MessageScrollerReadingProps, MessageScrolle
     epoch += 1;
     revision += 1;
     lastScrollOffset = null;
+    restoredSelection = null;
     cancelPlans();
   });
   def.lifecycle.onBeforeDispose(() => {
     active = false;
     epoch += 1;
     revision += 1;
+    restoredSelection = null;
     cancelPlans();
   });
   scroll.endFollow.state.watch((_run, event) => {
@@ -168,6 +171,8 @@ function setupReading(def: DefHandle<MessageScrollerReadingProps, MessageScrolle
         if (active) scroll.pauseFollowing();
         return;
       }
+      cancelPlans();
+      restoredSelection = null;
       anchor = null;
       mode.set('following', 'shared scroll surface reports reader arrival');
     } else if (event.next === 'paused' && mode.get() === 'following') {
@@ -208,6 +213,7 @@ function setupReading(def: DefHandle<MessageScrollerReadingProps, MessageScrolle
       return;
     const current = ++revision;
     cancelPlans();
+    restoredSelection = null;
     const physical = input.kind === 'wheel' || input.kind === 'key' || input.kind === 'pointer';
     // selectionchange can result from Range replay. Pointer/key/wheel and
     // focused content/backfill are the explicit reader handoff boundaries.
@@ -247,8 +253,12 @@ function setupReading(def: DefHandle<MessageScrollerReadingProps, MessageScrolle
     const ticket = ++sequence;
     pendingRestore = ticket;
     restoringPosition = true;
-    const result = scroll.request({ kind: 'by', axis: 'vertical', delta: plan.delta });
-    restoringPosition = false;
+    let result;
+    try {
+      result = scroll.request({ kind: 'by', axis: 'vertical', delta: plan.delta });
+    } finally {
+      restoringPosition = false;
+    }
     if (!validFrame(frame) || pendingRestore !== ticket || result.kind === 'rejected') {
       if (pendingRestore === ticket) pendingRestore = -1;
       return -1;
@@ -256,7 +266,8 @@ function setupReading(def: DefHandle<MessageScrollerReadingProps, MessageScrolle
     return ticket;
   });
   def.expose.method('commitReadingRestore', (ticket, frame) => {
-    if (ticket < 0 || pendingRestore !== ticket || !validFrame(frame)) return;
+    if (ticket < 0 || pendingRestore !== ticket || !validFrame(frame) || mode.get() === 'following')
+      return;
     pendingRestore = -1;
     // The host reports the actual post-request offset. This preserves the
     // asynchronous scroll-event circuit breaker without redoing host clamping.
@@ -289,7 +300,7 @@ function setupReading(def: DefHandle<MessageScrollerReadingProps, MessageScrolle
     return pendingSelection;
   });
   def.expose.method('commitSelectionRestore', (ticket) => {
-    if (!active || ticket < 0 || pendingSelection !== ticket) return;
+    if (!active || ticket < 0 || pendingSelection !== ticket || mode.get() === 'following') return;
     restoredSelection = pendingSelectionRecord;
     pendingSelection = -1;
     pendingSelectionRecord = null;

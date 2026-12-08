@@ -80,7 +80,8 @@ export class CallbackScope<P extends PropsBaseType> {
 
     // Provide callback ctx for modules via SYS_CAP.getCallbackCtx()
     hub.__setCallbackCtx?.(ctx, 1);
-    if (this.delayContext) enterActiveRuntimeDelayContext(this.delayContext);
+    const delayContext = this.delayContext;
+    if (delayContext) enterActiveRuntimeDelayContext(delayContext);
 
     let primaryFailed = false;
     try {
@@ -98,7 +99,7 @@ export class CallbackScope<P extends PropsBaseType> {
       primaryFailed = true;
       throw error;
     } finally {
-      if (this.delayContext) exitActiveRuntimeDelayContext();
+      if (delayContext) exitActiveRuntimeDelayContext();
       hub.__setCallbackCtx?.(prevCtx, -1);
       this.setPhase(prevPhase);
       this.depth -= 1;

@@ -144,7 +144,7 @@ export function createWebAvailableLayout(target: HTMLElement) {
     const px = (n: number) => `${n}px`;
     write('position', 'fixed');
     write('box-sizing', 'border-box');
-    write('margin', '0px');
+    for (const edge of ['top', 'right', 'bottom', 'left']) write(`margin-${edge}`, '0px');
     write('right', 'auto');
     write('bottom', 'auto');
     write('left', px(value.edge === 'right' ? rect.x + rect.width : rect.x));
