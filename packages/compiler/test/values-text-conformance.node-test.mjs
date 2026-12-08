@@ -27,7 +27,8 @@ const source = {
 };
 
 const binding = (id, type) => ({ id, name: id, type, source });
-const returns = (value) => (value === undefined ? { kind: 'return', source } : { kind: 'return', value, source });
+const returns = (value) =>
+  value === undefined ? { kind: 'return', source } : { kind: 'return', value, source };
 
 function numericEqualityProbeIR() {
   const zero = { kind: 'lit', value: { kind: 'number', bits: '0000000000000000' } };

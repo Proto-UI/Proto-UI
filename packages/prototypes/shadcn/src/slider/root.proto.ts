@@ -10,7 +10,11 @@ export default definePrototype<ShadcnSliderRootProps, SliderRootExposes>({
     const inherited = asSliderRoot();
     setupShadcnStyleScope(def);
     const style = setupScalarSliderStyle(def);
-    def.feedback.style.use(tw('flex w-full min-w-0 flex-wrap items-center gap-3 text-foreground'));
+    def.feedback.style.use(tw('flex w-full min-w-0 items-center gap-3 text-foreground'));
+    def.rule({
+      when: (w) => w.state(inherited.stateHandles!.orientation).eq('horizontal'),
+      intent: (i) => i.feedback.style.use(tw('flex-wrap')),
+    });
     def.rule({
       when: (w) => w.state(inherited.stateHandles!.orientation).eq('vertical'),
       intent: (i) => i.feedback.style.use(tw('h-full w-auto flex-col flex-nowrap')),

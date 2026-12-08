@@ -148,9 +148,13 @@ describe('OverlaySurface capture scroll rAF coalescing', () => {
     const rootRect = () => makeRect(0, 0, 120, 60);
 
     vi.spyOn(anchor, 'getBoundingClientRect').mockImplementation(anchorRect);
-    vi.spyOn(anchor, 'getClientRects').mockImplementation(() => [anchorRect()] as unknown as DOMRectList);
+    vi.spyOn(anchor, 'getClientRects').mockImplementation(
+      () => [anchorRect()] as unknown as DOMRectList
+    );
     vi.spyOn(root, 'getBoundingClientRect').mockImplementation(rootRect);
-    vi.spyOn(root, 'getClientRects').mockImplementation(() => [rootRect()] as unknown as DOMRectList);
+    vi.spyOn(root, 'getClientRects').mockImplementation(
+      () => [rootRect()] as unknown as DOMRectList
+    );
 
     const controller = new AbortController();
     cleanups.push(() => controller.abort());

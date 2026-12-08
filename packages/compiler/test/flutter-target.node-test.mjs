@@ -34,7 +34,8 @@ const beh = (id, type, phase, dependencies, body, params = []) => ({
   body,
   dependencies,
 });
-const ret = (value) => (value ? { kind: 'return', value, source: span } : { kind: 'return', source: span });
+const ret = (value) =>
+  value ? { kind: 'return', value, source: span } : { kind: 'return', source: span };
 const set = (target, value) => ({ kind: 'set', target, value, source: span });
 const emitSig = (target, value) => ({ kind: 'emit', target, value, source: span });
 const readBeh = (id, type, deps, value, phase = 'pure') => beh(id, type, phase, deps, [ret(value)]);
@@ -46,7 +47,9 @@ const TWO = litNum('4000000000000000');
 const withFlutterTarget = (ir) => ({
   ...ir,
   externs: ir.externs.map((ext) =>
-    ext.intrinsic || ext.targets.includes('flutter') ? ext : { ...ext, targets: [...ext.targets, 'flutter'] }
+    ext.intrinsic || ext.targets.includes('flutter')
+      ? ext
+      : { ...ext, targets: [...ext.targets, 'flutter'] }
   ),
 });
 
@@ -57,7 +60,8 @@ const testBindings = {
 
 const badge = () => authoredSource('readonly-badge.proto.ts.txt', 'TransportBadge').component;
 const controlledSwitch = () => authoredControlledSwitchSource().component;
-const controlledToggle = () => authoredSource('controlled-toggle.proto.ts.txt', 'ControlledToggle').component;
+const controlledToggle = () =>
+  authoredSource('controlled-toggle.proto.ts.txt', 'ControlledToggle').component;
 const compositeProbe = () => authoredFlutterCompositeSource().component;
 const levelOwner = () => authoredContextSource().component;
 const syncTree = () => authoredSyncRetirementSource().component;
@@ -65,7 +69,9 @@ const synchronousCreated = () => authoredCreatedSource().component;
 const policyReader = () => withFlutterTarget(authoredTaskPolicySource().component);
 const keyedTaskOwner = () => withFlutterTarget(authoredKeyedTaskSource().component);
 const asyncTabsOwner = () =>
-  withFlutterTarget(authoredSource('context-owned-async-tabs.proto.ts.txt', 'AsyncTabsOwner').component);
+  withFlutterTarget(
+    authoredSource('context-owned-async-tabs.proto.ts.txt', 'AsyncTabsOwner').component
+  );
 
 function produceFixture(relPath, exportName) {
   const abs = path.resolve(new URL(relPath, import.meta.url).pathname);
@@ -76,7 +82,12 @@ function produceFixture(relPath, exportName) {
 }
 
 function settledLedgerV6() {
-  const counted = set('count', { kind: 'bin', op: 'add', left: { kind: 'call', fn: 'currentCount', args: [] }, right: ONE });
+  const counted = set('count', {
+    kind: 'bin',
+    op: 'add',
+    left: { kind: 'call', fn: 'currentCount', args: [] },
+    right: ONE,
+  });
   return {
     version: 6,
     id: 'settled-ledger',
@@ -91,7 +102,12 @@ function settledLedgerV6() {
     capabilities: [],
     tasks: [],
     created: [],
-    props: [bind('allowed', 'text'), bind('next', 'text'), bind('locked', 'bool'), bind('initial', 'text')],
+    props: [
+      bind('allowed', 'text'),
+      bind('next', 'text'),
+      bind('locked', 'bool'),
+      bind('initial', 'text'),
+    ],
     fields: [
       { kind: 'state', binding: bind('value', 'text'), init: 'initialValue' },
       { kind: 'state', binding: bind('count', 'number'), init: 'zero' },
@@ -117,34 +133,71 @@ function settledLedgerV6() {
       readBeh('currentCount', 'number', ['count'], { kind: 'state', id: 'count' }),
       readBeh('currentTone', 'tokens', ['tone'], { kind: 'state', id: 'tone' }),
       readBeh('isLocked', 'bool', ['locked'], { kind: 'prop', id: 'locked' }),
-      beh('apply', 'unit', 'action', ['next', 'allowed', 'value', 'count'], [
-        set('value', { kind: 'prop', id: 'next' }),
-        counted,
-        {
-          kind: 'if',
-          test: { kind: 'bin', op: 'eq', left: { kind: 'prop', id: 'next' }, right: { kind: 'prop', id: 'allowed' }, operandType: 'text' },
-          then: [emitSig('changed', { kind: 'call', fn: 'currentValue', args: [] })],
-          else: [{ kind: 'fail', reason: 'not-allowed', source: span }],
-          source: span,
-        },
-      ]),
-      beh('note', 'unit', 'action', ['count'], [
-        set('shadow', { kind: 'ref', id: 'noted' }),
-        counted,
-      ], [bind('noted', 'text')]),
-      beh('bump', 'unit', 'action', ['next', 'count', 'shadow'], [
-        { kind: 'call', fn: 'note', effect: 'invoke', args: [{ kind: 'prop', id: 'next' }], source: span },
-        emitSig('changed', { kind: 'state', id: 'shadow' }),
-      ]),
-      beh('guarded', 'unit', 'action', ['locked', 'next'], [
-        {
-          kind: 'if',
-          test: { kind: 'call', fn: 'isLocked', args: [] },
-          then: [ret()],
-          else: [set('value', { kind: 'prop', id: 'next' }), emitSig('changed', { kind: 'prop', id: 'next' })],
-          source: span,
-        },
-      ]),
+      beh(
+        'apply',
+        'unit',
+        'action',
+        ['next', 'allowed', 'value', 'count'],
+        [
+          set('value', { kind: 'prop', id: 'next' }),
+          counted,
+          {
+            kind: 'if',
+            test: {
+              kind: 'bin',
+              op: 'eq',
+              left: { kind: 'prop', id: 'next' },
+              right: { kind: 'prop', id: 'allowed' },
+              operandType: 'text',
+            },
+            then: [emitSig('changed', { kind: 'call', fn: 'currentValue', args: [] })],
+            else: [{ kind: 'fail', reason: 'not-allowed', source: span }],
+            source: span,
+          },
+        ]
+      ),
+      beh(
+        'note',
+        'unit',
+        'action',
+        ['count'],
+        [set('shadow', { kind: 'ref', id: 'noted' }), counted],
+        [bind('noted', 'text')]
+      ),
+      beh(
+        'bump',
+        'unit',
+        'action',
+        ['next', 'count', 'shadow'],
+        [
+          {
+            kind: 'call',
+            fn: 'note',
+            effect: 'invoke',
+            args: [{ kind: 'prop', id: 'next' }],
+            source: span,
+          },
+          emitSig('changed', { kind: 'state', id: 'shadow' }),
+        ]
+      ),
+      beh(
+        'guarded',
+        'unit',
+        'action',
+        ['locked', 'next'],
+        [
+          {
+            kind: 'if',
+            test: { kind: 'call', fn: 'isLocked', args: [] },
+            then: [ret()],
+            else: [
+              set('value', { kind: 'prop', id: 'next' }),
+              emitSig('changed', { kind: 'prop', id: 'next' }),
+            ],
+            source: span,
+          },
+        ]
+      ),
     ],
     view: {
       kind: 'element',
@@ -183,18 +236,30 @@ function statelessRecordSummaryV6() {
     actions: [],
     behaviors: [
       readBeh('readEntry', 'data:1', ['entry'], { kind: 'prop', id: 'entry' }),
-      beh('renderLabel', 'text', 'pure', ['entry'], [
-        {
-          kind: 'match',
-          mode: 'presence',
-          value: { kind: 'prop', id: 'entry' },
-          cases: [
-            { tag: 'present', binding: bind('payload', 'data:0'), body: [ret({ kind: 'field', value: { kind: 'ref', id: 'payload' }, field: 'label' })] },
-            { tag: 'omitted', body: [ret(litText('none'))] },
-          ],
-          source: span,
-        },
-      ]),
+      beh(
+        'renderLabel',
+        'text',
+        'pure',
+        ['entry'],
+        [
+          {
+            kind: 'match',
+            mode: 'presence',
+            value: { kind: 'prop', id: 'entry' },
+            cases: [
+              {
+                tag: 'present',
+                binding: bind('payload', 'data:0'),
+                body: [
+                  ret({ kind: 'field', value: { kind: 'ref', id: 'payload' }, field: 'label' }),
+                ],
+              },
+              { tag: 'omitted', body: [ret(litText('none'))] },
+            ],
+            source: span,
+          },
+        ]
+      ),
     ],
     view: {
       kind: 'element',
@@ -212,7 +277,13 @@ function resumedFailureV6({ externType = 'text', targets = ['flutter'] } = {}) {
     name: 'FailureReader',
     source: span,
     types: [],
-    keys: [{ binding: bind('expectedKey', 'text'), debugName: 'expected-doc', exportName: 'EXPECTED_DOCUMENT' }],
+    keys: [
+      {
+        binding: bind('expectedKey', 'text'),
+        debugName: 'expected-doc',
+        exportName: 'EXPECTED_DOCUMENT',
+      },
+    ],
     externs: [
       {
         binding: bind('loadItem', externType),
@@ -240,30 +311,61 @@ function resumedFailureV6({ externType = 'text', targets = ['flutter'] } = {}) {
       readBeh('initStage', 'text', [], litText('idle'), 'init'),
       readBeh('readStage', 'text', ['stage'], { kind: 'state', id: 'stage' }),
       beh('cleanup', 'unit', 'action', [], [set('stage', litText('closed'))]),
-      beh('beginLoad', 'unit', 'action', [], [
-        { kind: 'call', fn: 'runLoad', effect: 'start', args: [{ kind: 'ref', id: 'id' }], source: span },
-      ], [bind('id', 'text')]),
-      beh('runLoad', 'unit', 'task', ['expectedDoc'], [
-        set('stage', { kind: 'bin', op: 'concat', left: litText('checking@'), right: { kind: 'context', id: 'expectedDoc' } }),
-        {
-          kind: 'await',
-          extern: 'loadItem',
-          args: [{ kind: 'ref', id: 'reqId' }],
-          ...(externType === 'unit' ? {} : { binding: bind('loaded', externType) }),
-          source: span,
-        },
-        ...(externType === 'unit'
-          ? [set('stage', litText('done'))]
-          : [
-              {
-                kind: 'if',
-                test: { kind: 'bin', op: 'eq', left: { kind: 'ref', id: 'loaded' }, right: { kind: 'context', id: 'expectedDoc' }, operandType: 'text' },
-                then: [set('stage', { kind: 'ref', id: 'loaded' })],
-                else: [{ kind: 'fail', reason: 'document-changed', source: span }],
-                source: span,
-              },
-            ]),
-      ], [bind('reqId', 'text')]),
+      beh(
+        'beginLoad',
+        'unit',
+        'action',
+        [],
+        [
+          {
+            kind: 'call',
+            fn: 'runLoad',
+            effect: 'start',
+            args: [{ kind: 'ref', id: 'id' }],
+            source: span,
+          },
+        ],
+        [bind('id', 'text')]
+      ),
+      beh(
+        'runLoad',
+        'unit',
+        'task',
+        ['expectedDoc'],
+        [
+          set('stage', {
+            kind: 'bin',
+            op: 'concat',
+            left: litText('checking@'),
+            right: { kind: 'context', id: 'expectedDoc' },
+          }),
+          {
+            kind: 'await',
+            extern: 'loadItem',
+            args: [{ kind: 'ref', id: 'reqId' }],
+            ...(externType === 'unit' ? {} : { binding: bind('loaded', externType) }),
+            source: span,
+          },
+          ...(externType === 'unit'
+            ? [set('stage', litText('done'))]
+            : [
+                {
+                  kind: 'if',
+                  test: {
+                    kind: 'bin',
+                    op: 'eq',
+                    left: { kind: 'ref', id: 'loaded' },
+                    right: { kind: 'context', id: 'expectedDoc' },
+                    operandType: 'text',
+                  },
+                  then: [set('stage', { kind: 'ref', id: 'loaded' })],
+                  else: [{ kind: 'fail', reason: 'document-changed', source: span }],
+                  source: span,
+                },
+              ]),
+        ],
+        [bind('reqId', 'text')]
+      ),
     ],
     view: {
       kind: 'element',
@@ -318,11 +420,7 @@ function capabilityMatrixV6() {
     keys: [],
     externs: [],
     components: [],
-    props: [
-      bind('open', 'bool'),
-      bind('disabled', 'bool'),
-      bind('textValue', 'data:0'),
-    ],
+    props: [bind('open', 'bool'), bind('disabled', 'bool'), bind('textValue', 'data:0')],
     consumes: [],
     provides: [],
     fields: [{ kind: 'state', binding: bind('lastKey', 'text'), init: 'initKey' }],
@@ -330,16 +428,51 @@ function capabilityMatrixV6() {
     controlled: [{ prop: 'textValue', signal: 'edited', local: 'lastKey' }],
     capabilities: [
       { kind: 'overlay', inputs: [{ name: 'open', fn: 'isOpen' }], source: span },
-      { kind: 'positioning', inputs: [{ name: 'x', fn: 'posX' }, { name: 'y', fn: 'posY' }], source: span },
-      { kind: 'boundary', inputs: [{ name: 'closeOnOutsidePress', fn: 'isOpen' }], callback: 'onDismiss', source: span },
+      {
+        kind: 'positioning',
+        inputs: [
+          { name: 'x', fn: 'posX' },
+          { name: 'y', fn: 'posY' },
+        ],
+        source: span,
+      },
+      {
+        kind: 'boundary',
+        inputs: [{ name: 'closeOnOutsidePress', fn: 'isOpen' }],
+        callback: 'onDismiss',
+        source: span,
+      },
       { kind: 'focusScope', inputs: [], source: span },
       { kind: 'focus', inputs: [{ name: 'disabled', fn: 'isDisabled' }], source: span },
-      { kind: 'accessible', meta: { role: 'button' }, inputs: [{ name: 'name', fn: 'ariaName' }, { name: 'disabled', fn: 'isDisabled' }], callback: 'onActivate', source: span },
+      {
+        kind: 'accessible',
+        meta: { role: 'button' },
+        inputs: [
+          { name: 'name', fn: 'ariaName' },
+          { name: 'disabled', fn: 'isDisabled' },
+        ],
+        callback: 'onActivate',
+        source: span,
+      },
       { kind: 'geometry', inputs: [{ name: 'revision', fn: 'posX' }], source: span },
       { kind: 'axis', mode: 'horizontal', callback: 'onDismiss', inputs: [], source: span },
       { kind: 'scroll', mode: 'horizontal', inputs: [], source: span },
-      { kind: 'window', inputs: [{ name: 'keys', fn: 'winKeys' }, { name: 'itemExtent', fn: 'posX' }], source: span },
-      { kind: 'presence', inputs: [{ name: 'present', fn: 'isOpen' }, { name: 'duration', fn: 'posY' }], source: span },
+      {
+        kind: 'window',
+        inputs: [
+          { name: 'keys', fn: 'winKeys' },
+          { name: 'itemExtent', fn: 'posX' },
+        ],
+        source: span,
+      },
+      {
+        kind: 'presence',
+        inputs: [
+          { name: 'present', fn: 'isOpen' },
+          { name: 'duration', fn: 'posY' },
+        ],
+        source: span,
+      },
       { kind: 'material', inputs: [], source: span },
       { kind: 'preferences', inputs: [], source: span },
       {
@@ -377,19 +510,53 @@ function capabilityMatrixV6() {
       readBeh('posX', 'number', [], TWO),
       readBeh('posY', 'number', [], ONE),
       readBeh('winKeys', 'tokens', [], litTokens('a', 'b')),
-      readBeh('readMotion', 'text', [], { kind: 'capOp', cap: 'preferences', op: 'preference.reducedMotion', args: [], source: span }),
-      readBeh('readFocus', 'bool', [], { kind: 'capOp', cap: 'focus', op: 'focused', args: [], source: span }),
-      beh('onDismiss', 'unit', 'action', [], [set('lastKey', { kind: 'ref', id: 'reason' })], [bind('reason', 'text')]),
+      readBeh('readMotion', 'text', [], {
+        kind: 'capOp',
+        cap: 'preferences',
+        op: 'preference.reducedMotion',
+        args: [],
+        source: span,
+      }),
+      readBeh('readFocus', 'bool', [], {
+        kind: 'capOp',
+        cap: 'focus',
+        op: 'focused',
+        args: [],
+        source: span,
+      }),
+      beh(
+        'onDismiss',
+        'unit',
+        'action',
+        [],
+        [set('lastKey', { kind: 'ref', id: 'reason' })],
+        [bind('reason', 'text')]
+      ),
       beh('onActivate', 'unit', 'action', [], [set('lastKey', litText('activated'))]),
-      beh('onEdit', 'unit', 'action', [], [
-        emitSig('edited', { kind: 'field', value: { kind: 'ref', id: 'facts' }, field: 'value' }),
-      ], [bind('facts', 'data:1')]),
-      beh('onPointer', 'unit', 'action', [], [
-        set('lastKey', { kind: 'field', value: { kind: 'ref', id: 'ev' }, field: 'pointerType' }),
-      ], [bind('ev', 'data:2')]),
-      beh('onKey', 'unit', 'action', [], [
-        set('lastKey', { kind: 'field', value: { kind: 'ref', id: 'ev' }, field: 'key' }),
-      ], [bind('ev', 'data:3')]),
+      beh(
+        'onEdit',
+        'unit',
+        'action',
+        [],
+        [emitSig('edited', { kind: 'field', value: { kind: 'ref', id: 'facts' }, field: 'value' })],
+        [bind('facts', 'data:1')]
+      ),
+      beh(
+        'onPointer',
+        'unit',
+        'action',
+        [],
+        [set('lastKey', { kind: 'field', value: { kind: 'ref', id: 'ev' }, field: 'pointerType' })],
+        [bind('ev', 'data:2')]
+      ),
+      beh(
+        'onKey',
+        'unit',
+        'action',
+        [],
+        [set('lastKey', { kind: 'field', value: { kind: 'ref', id: 'ev' }, field: 'key' })],
+        [bind('ev', 'data:3')]
+      ),
     ],
     view: {
       kind: 'element',
@@ -409,30 +576,54 @@ test('emitFlutter lowers authored widgets, composite data, nominal Context, Chil
   assert.match(ledger, /class Ledger extends StatefulWidget \{/);
   assert.match(ledger, /late final LedgerHandle handle = LedgerHandle\._\(this\);/);
   assert.match(ledger, /class LedgerHandle \{/);
-  assert.match(ledger, /void apply\(\) \{ if \(!_state\.mounted\) throw StateError\('Disposed\.'\); _state\._apply\(\); \}/);
-  assert.match(ledger, /setState\(\(\) \{\n\s+_value = widget\.next;\n\s+_count = \(_currentCount\(\) \+ 1\.0\);\n\s+\}\);/);
-  assert.match(ledger, /void _bump\(\) \{\n\s+_shadow = widget\.next;\n\s+_count = \(_currentCount\(\) \+ 1\.0\);\n\s+widget\.onChanged\?\.call\(_shadow\);\n\s+\}/);
+  assert.match(
+    ledger,
+    /void apply\(\) \{ if \(!_state\.mounted\) throw StateError\('Disposed\.'\); _state\._apply\(\); \}/
+  );
+  assert.match(
+    ledger,
+    /setState\(\(\) \{\n\s+_value = widget\.next;\n\s+_count = \(_currentCount\(\) \+ 1\.0\);\n\s+\}\);/
+  );
+  assert.match(
+    ledger,
+    /void _bump\(\) \{\n\s+_shadow = widget\.next;\n\s+_count = \(_currentCount\(\) \+ 1\.0\);\n\s+widget\.onChanged\?\.call\(_shadow\);\n\s+\}/
+  );
   assert.match(ledger, /throw const ProtoActionFailure\('not-allowed'\);/);
   assert.doesNotMatch(ledger, /ActionDispatch|_pending/);
 
   // TransportBadge: style function and TokenStyle widget.
   const printedBadge = emitFlutter(badge());
-  assert.match(printedBadge, /List<String> _badgeStyle\(String tone\) \{\n\s+if \(\(tone == 'online'\)\) \{/);
-  assert.match(printedBadge, /TokenStyle\(tokens: _style_3\(\), child: Row\(mainAxisSize: MainAxisSize\.min, children: \[TokenStyle\(tokens: _style_2\(\), child: const SizedBox\.shrink\(\)\), Text\(_text\(\)\)\]\)\)/);
+  assert.match(
+    printedBadge,
+    /List<String> _badgeStyle\(String tone\) \{\n\s+if \(\(tone == 'online'\)\) \{/
+  );
+  assert.match(
+    printedBadge,
+    /TokenStyle\(tokens: _style_3\(\), child: Row\(mainAxisSize: MainAxisSize\.min, children: \[TokenStyle\(tokens: _style_2\(\), child: const SizedBox\.shrink\(\)\), Text\(_text\(\)\)\]\)\)/
+  );
 
   // ControlledSwitch and ControlledToggle: fixed-instance guard, press.commit wiring, promoted non-null presence.
   const printedSwitch = emitFlutter(controlledSwitch());
   assert.match(printedSwitch, /final bool\? active;/);
   assert.match(printedSwitch, /final ValueChanged<bool>\? onActiveChange;/);
-  assert.match(printedSwitch, /void initState\(\) \{\n\s+super\.initState\(\);\n\s+_inputs = widget;/);
+  assert.match(
+    printedSwitch,
+    /void initState\(\) \{\n\s+super\.initState\(\);\n\s+_inputs = widget;/
+  );
   assert.match(printedSwitch, /void didUpdateWidget\(covariant ControlledSwitch oldWidget\)/);
   assert.match(printedSwitch, /GestureDetector\(behavior: HitTestBehavior\.opaque, onTap:/);
   assert.match(printedSwitch, /Semantics\(button: true/);
 
   const printedToggle = emitFlutter(controlledToggle());
-  assert.match(printedToggle, /final class ControlledToggleData1 \{\n\s+const ControlledToggleData1\(\{required this\.active\}\);/);
+  assert.match(
+    printedToggle,
+    /final class ControlledToggleData1 \{\n\s+const ControlledToggleData1\(\{required this\.active\}\);/
+  );
   assert.match(printedToggle, /final ValueChanged<ControlledToggleData1>\? onActiveChange;/);
-  assert.match(printedToggle, /_inputs\.onActiveChange\?\.call\(ControlledToggleData1\(active: next\)\);/);
+  assert.match(
+    printedToggle,
+    /_inputs\.onActiveChange\?\.call\(ControlledToggleData1\(active: next\)\);/
+  );
   assert.match(printedToggle, /\(\(input != null\) \? input : _localActive\)/);
 
   // CompositeProbe: unmodifiable tokens, sameTokens, -0.0 hash normalization, sealed classes, exhaustive switches.
@@ -440,7 +631,10 @@ test('emitFlutter lowers authored widgets, composite data, nominal Context, Chil
   assert.match(printedComposite, /: tokens = List<String>\.unmodifiable\(tokens\);/);
   assert.match(printedComposite, /sameTokens\(tokens, other\.tokens\)/);
   assert.match(printedComposite, /\(score == 0\.0 \? 0\.0 : score\)/);
-  assert.match(printedComposite, /sealed class CompositeProbeData\d+ \{ const CompositeProbeData\d+\(\); String get status; \}/);
+  assert.match(
+    printedComposite,
+    /sealed class CompositeProbeData\d+ \{ const CompositeProbeData\d+\(\); String get status; \}/
+  );
   assert.doesNotMatch(printedComposite, /\bdefault:/);
 
   // Stateless Presence<Record> omits proto_support.dart completely.
@@ -451,18 +645,30 @@ test('emitFlutter lowers authored widgets, composite data, nominal Context, Chil
 
   // Nominal Context + ChildView (`LevelOwner` + `LevelReader` and multi-level `SyncTree`).
   const printedContext = emitFlutter(levelOwner());
-  assert.match(printedContext, /const OTHER = ProtoContextKey<LevelOwnerContext0, String>\('level', sameValue\);/);
-  assert.match(printedContext, /const LEVEL = ProtoContextKey<LevelOwnerContext1, String>\('level', sameValue\);/);
+  assert.match(
+    printedContext,
+    /const OTHER = ProtoContextKey<LevelOwnerContext0, String>\('level', sameValue\);/
+  );
+  assert.match(
+    printedContext,
+    /const LEVEL = ProtoContextKey<LevelOwnerContext1, String>\('level', sameValue\);/
+  );
   assert.match(printedContext, /LevelReader\(key: ValueKey<String>\(_child_key\(\)\)\)/);
   assert.match(printedContext, /LEVEL\.readOnce\(context,/);
   assert.match(printedContext, /LEVEL\.depend\(context,/);
-  assert.match(printedContext, /provideValue\(sourceToken: this, value: p0, read: \(\) => mounted \?/);
+  assert.match(
+    printedContext,
+    /provideValue\(sourceToken: this, value: p0, read: \(\) => mounted \?/
+  );
 
   const printedSyncTree = emitFlutter(syncTree());
   assert.match(printedSyncTree, /class SyncTree extends StatefulWidget \{/);
   assert.match(printedSyncTree, /class SyncBranch extends StatefulWidget \{/);
   assert.match(printedSyncTree, /class SyncLeaf extends StatefulWidget \{/);
-  assert.match(printedSyncTree, /SyncBranch\(key: ValueKey<String>\(_child_key\(\)\), id: _cp_id\(\)\)/);
+  assert.match(
+    printedSyncTree,
+    /SyncBranch\(key: ValueKey<String>\(_child_key\(\)\), id: _cp_id\(\)\)/
+  );
 
   // SynchronousCreated runs one-shot guard in didChangeDependencies().
   const printedCreated = emitFlutter(synchronousCreated());
@@ -481,7 +687,10 @@ test('emitFlutter lowers authored widgets, composite data, nominal Context, Chil
   assert.match(printedKeyed, /if \(!_task_\w+\.isLive\(gen\)\) return;/);
 
   const printedTabs = emitFlutter(asyncTabsOwner(), { bindings: testBindings });
-  assert.match(printedTabs, /const TAB_SELECTION = ProtoContextKey<AsyncTabsOwnerContext0, AsyncTabsOwnerData0>/);
+  assert.match(
+    printedTabs,
+    /const TAB_SELECTION = ProtoContextKey<AsyncTabsOwnerContext0, AsyncTabsOwnerData0>/
+  );
   assert.match(printedTabs, /OwnedTaskGroup\(this, TaskPolicy\.latest\)/);
   assert.match(printedTabs, /AsyncTabPanel\(key: ValueKey<String>\(_child_key\(\)\)\)/);
   assert.match(printedTabs, /Future\.sync\(\(\) => \$ext0\.loadTab\(requested\)\)/);
@@ -492,26 +701,40 @@ test('emitFlutter enforces Flutter extern bindings and works end-to-end through 
   // Missing bindings, missing flutter target, and invalid Dart identifier all throw extern-unbound.
   assert.throws(
     () => emitFlutter(resumedFailureV6()),
-    (err) => err.code === 'extern-unbound' && err.category === 'extern-unbound' && /fixture\.load-keyed-item/.test(err.message)
+    (err) =>
+      err.code === 'extern-unbound' &&
+      err.category === 'extern-unbound' &&
+      /fixture\.load-keyed-item/.test(err.message)
   );
   assert.throws(
     () => emitFlutter(resumedFailureV6({ targets: ['react'] }), { bindings: testBindings }),
     (err) => err.code === 'extern-unbound' && err.category === 'extern-unbound'
   );
   assert.throws(
-    () => emitFlutter(resumedFailureV6(), { bindings: { 'fixture.load-keyed-item': { import: 'a.dart', name: 'class' } } }),
+    () =>
+      emitFlutter(resumedFailureV6(), {
+        bindings: { 'fixture.load-keyed-item': { import: 'a.dart', name: 'class' } },
+      }),
     (err) => err.code === 'extern-unbound' && /Invalid Dart extern/.test(err.message)
   );
 
   // Bound returning extern and void (`unit`) extern.
   const printedFailure = emitFlutter(resumedFailureV6(), { bindings: testBindings });
   assert.match(printedFailure, /import 'test_externs\.dart' as \$ext0;/);
-  assert.match(printedFailure, /final loaded = await Future\.sync\(\(\) => \$ext0\.loadKeyedItem\(reqId\)\);/);
+  assert.match(
+    printedFailure,
+    /final loaded = await Future\.sync\(\(\) => \$ext0\.loadKeyedItem\(reqId\)\);/
+  );
   assert.match(printedFailure, /if \(!_task_runLoad\.isLive\(gen\)\) return;/);
   assert.match(printedFailure, /throw const ProtoActionFailure\('document-changed'\);/);
-  assert.match(printedFailure, /_task_runLoad\.dispose\(\);\n\s+_cleanup\(\);\n\s+super\.dispose\(\);/);
+  assert.match(
+    printedFailure,
+    /_task_runLoad\.dispose\(\);\n\s+_cleanup\(\);\n\s+super\.dispose\(\);/
+  );
 
-  const printedVoid = emitFlutter(resumedFailureV6({ externType: 'unit' }), { bindings: testBindings });
+  const printedVoid = emitFlutter(resumedFailureV6({ externType: 'unit' }), {
+    bindings: testBindings,
+  });
   assert.match(printedVoid, /await Future\.sync\(\(\) => \$ext0\.loadKeyedItem\(reqId\)\);/);
   assert.doesNotMatch(printedVoid, /final loaded =/);
 
@@ -543,10 +766,15 @@ export const Loader = definePrototype({
 });
 `
   );
-  await writeFile(path.join(workDir, 'tsconfig.json'), JSON.stringify({ files: ['loader.proto.ts'] }));
+  await writeFile(
+    path.join(workDir, 'tsconfig.json'),
+    JSON.stringify({ files: ['loader.proto.ts'] })
+  );
   await writeFile(
     bindPath,
-    JSON.stringify({ flutter: { 'demo.fetch-title': { import: 'package:app/api.dart', name: 'fetchTitle' } } })
+    JSON.stringify({
+      flutter: { 'demo.fetch-title': { import: 'package:app/api.dart', name: 'fetchTitle' } },
+    })
   );
 
   const capture = () => {
@@ -559,12 +787,28 @@ export const Loader = definePrototype({
   };
 
   const missingCap = capture();
-  const missingCode = await runCompileCli([srcPath, '--export', 'Loader', '--target', 'flutter'], missingCap.io);
+  const missingCode = await runCompileCli(
+    [srcPath, '--export', 'Loader', '--target', 'flutter'],
+    missingCap.io
+  );
   assert.equal(missingCode, 2);
   assert.match(missingCap.read().stderr, /extern-unbound/);
 
   const okCap = capture();
-  const okCode = await runCompileCli([srcPath, '--export', 'Loader', '--target', 'flutter', '--bindings', bindPath, '--out', outPath], okCap.io);
+  const okCode = await runCompileCli(
+    [
+      srcPath,
+      '--export',
+      'Loader',
+      '--target',
+      'flutter',
+      '--bindings',
+      bindPath,
+      '--out',
+      outPath,
+    ],
+    okCap.io
+  );
   assert.equal(okCode, 0, okCap.read().stderr);
   const emitted = await readFile(outPath, 'utf8');
   assert.match(emitted, /import 'package:app\/api\.dart' as \$ext0;/);
@@ -574,26 +818,36 @@ export const Loader = definePrototype({
 
 test('emitFlutter lowers Flutter capability bindings, observers, native controls, and event listeners', () => {
   // Authored native controls & capabilities: Picture, Search, Countdown, Anchored, Quiet.
-  const picture = emitFlutter(produceFixture('./fixtures/authoring-native-controls/controls.proto.ts.txt', 'Picture'));
+  const picture = emitFlutter(
+    produceFixture('./fixtures/authoring-native-controls/controls.proto.ts.txt', 'Picture')
+  );
   assert.match(picture, /Image\.network\(/);
   assert.match(picture, /fit: protoBoxFit\(/);
   assert.match(picture, /excludeFromSemantics:/);
 
-  const search = emitFlutter(produceFixture('./fixtures/authoring-overlay/overlay.proto.ts.txt', 'Search'));
+  const search = emitFlutter(
+    produceFixture('./fixtures/authoring-overlay/overlay.proto.ts.txt', 'Search')
+  );
   assert.match(search, /TokenStyle\(tokens: <String>\[if \(/);
   assert.match(search, /\.toLowerCase\(\)/);
   assert.match(search, /\.contains\(/);
 
-  const countdown = emitFlutter(produceFixture('./fixtures/authoring-native-controls/controls.proto.ts.txt', 'Countdown'));
+  const countdown = emitFlutter(
+    produceFixture('./fixtures/authoring-native-controls/controls.proto.ts.txt', 'Countdown')
+  );
   assert.match(countdown, /await protoDelay\(duration\);/);
   assert.match(countdown, /DateTime\.now\(\)\.microsecondsSinceEpoch \/ 1000\.0/);
   assert.match(countdown, /void _syncObservers\(\) \{/);
   assert.match(countdown, /widget\.onElapsed\?\.call\(_fired\);/);
 
-  const anchored = emitFlutter(produceFixture('./fixtures/authoring-presentation/presentation.proto.ts.txt', 'Anchored'));
+  const anchored = emitFlutter(
+    produceFixture('./fixtures/authoring-presentation/presentation.proto.ts.txt', 'Anchored')
+  );
   assert.match(anchored, /SingleChildScrollView\(scrollDirection: Axis\.vertical/);
 
-  const quiet = emitFlutter(produceFixture('./fixtures/authoring-presentation/presentation.proto.ts.txt', 'Quiet'));
+  const quiet = emitFlutter(
+    produceFixture('./fixtures/authoring-presentation/presentation.proto.ts.txt', 'Quiet')
+  );
   assert.match(quiet, /AnimatedSwitcher\(duration: Duration\(milliseconds:/);
 
   // Full HIR v6 capability & event matrix.
@@ -607,10 +861,16 @@ test('emitFlutter lowers Flutter capability bindings, observers, native controls
   assert.match(matrix, /TapRegion\(onTapOutside:/);
   assert.match(matrix, /'outside\.press'/);
   assert.match(matrix, /FocusScope\(child:/);
-  assert.match(matrix, /Focus\(canRequestFocus: !\(_isDisabled\(\)\), onFocusChange: \(v\) => setState\(\(\) => _focused = v\), onKeyEvent:/);
+  assert.match(
+    matrix,
+    /Focus\(canRequestFocus: !\(_isDisabled\(\)\), onFocusChange: \(v\) => setState\(\(\) => _focused = v\), onKeyEvent:/
+  );
   assert.match(matrix, /e is KeyDownEvent/);
   assert.match(matrix, /HardwareKeyboard\.instance\.isShiftPressed/);
-  assert.match(matrix, /Semantics\(button: true, label: _ariaName\(\), enabled: !\(_isDisabled\(\)\), onTap: \(\) => _onActivate\(\)/);
+  assert.match(
+    matrix,
+    /Semantics\(button: true, label: _ariaName\(\), enabled: !\(_isDisabled\(\)\), onTap: \(\) => _onActivate\(\)/
+  );
   assert.match(matrix, /LayoutBuilder\(builder:/);
   assert.match(matrix, /onHorizontalDragUpdate:/);
   assert.match(matrix, /SingleChildScrollView\(scrollDirection: Axis\.horizontal/);
@@ -622,7 +882,10 @@ test('emitFlutter lowers Flutter capability bindings, observers, native controls
   assert.match(matrix, /_textCtrl\.dispose\(\);/);
   assert.match(matrix, /Listener\(onPointerDown:/);
   assert.match(matrix, /MouseRegion\(onEnter:/);
-  assert.match(matrix, /protoPointerType\(e\.kind\), pointerButtons: e\.buttons == 0 \? 'none' : 'active'/);
+  assert.match(
+    matrix,
+    /protoPointerType\(e\.kind\), pointerButtons: e\.buttons == 0 \? 'none' : 'active'/
+  );
   assert.match(matrix, /protoPreference\(context, 'preference\.reducedMotion'\)/);
   assert.match(matrix, /widget\.child \?\? const SizedBox\.shrink\(\)/);
   assert.match(matrix, /final Widget\? child;/);
@@ -641,17 +904,24 @@ test('emitFlutter rejects invalid Dart names, split child topology, nested prese
       ],
     },
   };
-  assert.throws(() => emitFlutter(splitParentTree), (err) => err.code === 'child-parent-topology' && err.category === 'backend-missing');
+  assert.throws(
+    () => emitFlutter(splitParentTree),
+    (err) => err.code === 'child-parent-topology' && err.category === 'backend-missing'
+  );
 
   // Order-independent top-level Widget/State/Handle collisions.
-  for (const names of [['FooState', 'Foo', 'Other'], ['Foo', 'FooState', 'Other']]) {
+  for (const names of [
+    ['FooState', 'Foo', 'Other'],
+    ['Foo', 'FooState', 'Other'],
+  ]) {
     const collision = syncTree();
     collision.name = names[0];
     collision.components[0].name = names[1];
     collision.components[1].name = names[2];
     assert.throws(
       () => emitFlutter(collision),
-      (err) => err.code === 'host-name' && /already uses this top-level Dart name/.test(err.message),
+      (err) =>
+        err.code === 'host-name' && /already uses this top-level Dart name/.test(err.message),
       `Expected collision for ${names.join(', ')}`
     );
   }
@@ -659,7 +929,11 @@ test('emitFlutter rejects invalid Dart names, split child topology, nested prese
   // Dart Object member on Handle (`hashCode`) and invalid record field names.
   const ledgerIr = settledLedgerV6();
   assert.throws(
-    () => emitFlutter({ ...ledgerIr, projections: [{ ...ledgerIr.projections[0], name: 'hashCode' }, ledgerIr.projections[1]] }),
+    () =>
+      emitFlutter({
+        ...ledgerIr,
+        projections: [{ ...ledgerIr.projections[0], name: 'hashCode' }, ledgerIr.projections[1]],
+      }),
     (err) => err.code === 'host-name' && /cannot expose "hashCode"/.test(err.message)
   );
 
@@ -671,7 +945,11 @@ test('emitFlutter rejects invalid Dart names, split child topology, nested prese
     ];
     badRecord.behaviors = [badRecord.behaviors[0]];
     badRecord.view = { kind: 'element', tag: 'span', children: [], source: span };
-    assert.throws(() => emitFlutter(badRecord), (err) => err.code === 'host-name', `Expected host-name for ${badField}`);
+    assert.throws(
+      () => emitFlutter(badRecord),
+      (err) => err.code === 'host-name',
+      `Expected host-name for ${badField}`
+    );
   }
 
   // Nested Presence<Presence<T>> and inline SVG view nodes.
@@ -684,7 +962,10 @@ test('emitFlutter rejects invalid Dart names, split child topology, nested prese
   nestedPresence.view = { kind: 'element', tag: 'span', children: [], source: span };
   assert.throws(
     () => emitFlutter(nestedPresence),
-    (err) => err.code === 'host-lowering' && err.category === 'backend-missing' && /Nested presence/.test(err.message)
+    (err) =>
+      err.code === 'host-lowering' &&
+      err.category === 'backend-missing' &&
+      /Nested presence/.test(err.message)
   );
 
   const svgComponent = {
@@ -693,11 +974,17 @@ test('emitFlutter rejects invalid Dart names, split child topology, nested prese
   };
   assert.throws(
     () => emitFlutter(svgComponent),
-    (err) => err.code === 'host-lowering' && err.category === 'backend-missing' && /Inline SVG/.test(err.message)
+    (err) =>
+      err.code === 'host-lowering' &&
+      err.category === 'backend-missing' &&
+      /Inline SVG/.test(err.message)
   );
 
   // Slim proto_support.dart verification: zero global _pending / ActionDispatch queue.
-  const supportDart = await readFile(new URL('../support/flutter/proto_support.dart', import.meta.url), 'utf8');
+  const supportDart = await readFile(
+    new URL('../support/flutter/proto_support.dart', import.meta.url),
+    'utf8'
+  );
   assert.doesNotMatch(supportDart, /\b_pending\b|\bActionDispatch\b|\bActionCommitted\b/);
   assert.match(supportDart, /final class ProtoContextKey<K, T>/);
   assert.match(supportDart, /final class MissingProviderError extends Error/);
@@ -718,7 +1005,11 @@ test('emitted Flutter libraries pass dart format and dart analyze when PUI_FLUTT
   t.after(() => rm(directory, { force: true, recursive: true }));
   const run = (command, ...args) => {
     const result = spawnSync(command, args, { cwd: directory, encoding: 'utf8' });
-    assert.equal(result.status, 0, `${command} ${args.join(' ')}\n${result.stdout}\n${result.stderr}`);
+    assert.equal(
+      result.status,
+      0,
+      `${command} ${args.join(' ')}\n${result.stdout}\n${result.stderr}`
+    );
   };
   await mkdir(path.join(directory, 'lib'));
   const emittedFiles = [
@@ -736,19 +1027,33 @@ test('emitted Flutter libraries pass dart format and dart analyze when PUI_FLUTT
     ['lib/failure_reader.dart', emitFlutter(resumedFailureV6(), { bindings: testBindings })],
     ['lib/async_tabs_owner.dart', emitFlutter(asyncTabsOwner(), { bindings: testBindings })],
     ['lib/capability_matrix.dart', emitFlutter(capabilityMatrixV6())],
-    ['lib/countdown.dart', emitFlutter(produceFixture('./fixtures/authoring-native-controls/controls.proto.ts.txt', 'Countdown'))],
+    [
+      'lib/countdown.dart',
+      emitFlutter(
+        produceFixture('./fixtures/authoring-native-controls/controls.proto.ts.txt', 'Countdown')
+      ),
+    ],
   ];
   for (const [file, code] of emittedFiles) {
     await writeFile(path.join(directory, file), code);
   }
   const asset = (name) => new URL(name, import.meta.url);
-  await copyFile(asset('../support/flutter/proto_support.dart'), path.join(directory, 'lib/proto_support.dart'));
-  await copyFile(asset('./consumers/flutter/test_externs.dart.in'), path.join(directory, 'lib/test_externs.dart'));
+  await copyFile(
+    asset('../support/flutter/proto_support.dart'),
+    path.join(directory, 'lib/proto_support.dart')
+  );
+  await copyFile(
+    asset('./consumers/flutter/test_externs.dart.in'),
+    path.join(directory, 'lib/test_externs.dart')
+  );
   await copyFile(asset('./consumers/flutter/pubspec.yaml'), path.join(directory, 'pubspec.yaml'));
 
   run(dart, 'format', 'lib');
   run(dart, 'format', '--output=none', '--set-exit-if-changed', 'lib');
-  const offline = spawnSync(flutter, ['pub', 'get', '--offline'], { cwd: directory, encoding: 'utf8' });
+  const offline = spawnSync(flutter, ['pub', 'get', '--offline'], {
+    cwd: directory,
+    encoding: 'utf8',
+  });
   if (offline.status !== 0) run(flutter, 'pub', 'get');
   run(dart, 'analyze', '--fatal-infos');
 });

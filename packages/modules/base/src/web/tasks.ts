@@ -56,7 +56,9 @@ interface Sink<V, R> {
 }
 const ctrl = Object.freeze({
   complete: <V, R>(v: R): TaskExit<V, R> => ({ [issue]: (s) => s.complete(v) }),
-  await: <V, R, T>(c: Cmd<T>, r: Resume<V, R, T>): TaskExit<V, R> => ({ [issue]: (s) => s.wait(c, r) }),
+  await: <V, R, T>(c: Cmd<T>, r: Resume<V, R, T>): TaskExit<V, R> => ({
+    [issue]: (s) => s.wait(c, r),
+  }),
 });
 const cancelled = Object.freeze({ status: 'cancelled' } as const);
 const superseded = Object.freeze({ status: 'superseded' } as const);
@@ -101,7 +103,11 @@ export class OwnedTaskGroup<V, R> {
     if (prev) this.#stopAll(ownerEnded);
   }
 
-  start(afterCommit: PostCommit, first: TaskSegment<V, R>, issued?: (t: TaskInvocation<R>) => void): void {
+  start(
+    afterCommit: PostCommit,
+    first: TaskSegment<V, R>,
+    issued?: (t: TaskInvocation<R>) => void
+  ): void {
     afterCommit(() => this.#admit(first, issued));
   }
 
