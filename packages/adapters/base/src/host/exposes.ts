@@ -18,7 +18,7 @@ const MISSING_CALLBACK_SCOPE_ERROR =
 
 function isPlainRecord(value: object): value is Record<string, unknown> {
   const prototype = Object.getPrototypeOf(value);
-  return prototype === Object.prototype || prototype === null;
+  return prototype === null || Object.getPrototypeOf(prototype) === null;
 }
 
 /**
@@ -47,10 +47,7 @@ export function createScopedExposesReader(
     if (isExposeStateSubscriptionCancellation(value)) return value;
     if (projectedCallables.has(value)) return value;
     let receiverCache = callableCache.get(receiver);
-    if (!receiverCache) {
-      receiverCache = new WeakMap();
-      callableCache.set(receiver, receiverCache);
-    }
+    if (!receiverCache) callableCache.set(receiver, (receiverCache = new WeakMap()));
 
     const cached = receiverCache.get(value);
     if (cached) return cached;
@@ -82,13 +79,12 @@ export function createScopedExposesReader(
     });
   };
 
+  const wrapRootCallable = (value: (...args: unknown[]) => unknown) =>
+    wrapCallable(value, rootReceiver, () => lastRaw ?? rootReceiver);
+
   function projectValue(value: unknown, registry = false): unknown {
     if (typeof value === 'function')
-      return wrapCallable(
-        value as (...args: unknown[]) => unknown,
-        rootReceiver,
-        () => lastRaw ?? rootReceiver
-      );
+      return wrapRootCallable(value as (...args: unknown[]) => unknown);
     if (value === null || typeof value !== 'object') return value;
     // Registry objects remain classified when returned directly, nested in a
     // public result, or retained across replacement snapshots of this owner.
@@ -179,28 +175,23 @@ export function createScopedExposesReader(
         refreshNodes.set(node.target!, node);
     }
     for (const node of refreshNodes.values()) {
-      if (!node.target) continue;
+      const target = node.target!;
+      const isArray = Array.isArray(target);
       // Refresh on an explicit read or result boundary; this is not a reactive
       // value channel. Held projections keep identity and observe that refresh.
-      for (const key of Reflect.ownKeys(node.target))
-        if (!Array.isArray(node.target) || key !== 'length')
-          Reflect.deleteProperty(node.target, key);
-      if (Array.isArray(node.target) && Array.isArray(node.source))
-        node.target.length = node.source.length;
+      for (const key of Reflect.ownKeys(target))
+        if (!isArray || key !== 'length') Reflect.deleteProperty(target, key);
+      if (isArray) target.length = (node.source as unknown[]).length;
       for (const [key, entry, enumerable] of node.entries) {
         const projected =
           typeof entry === 'function'
-            ? registry && node === root
-              ? wrapCallable(
-                  entry as (...args: unknown[]) => unknown,
-                  rootReceiver,
-                  () => lastRaw ?? rootReceiver
-                )
+            ? registryRecords.has(node.source)
+              ? wrapRootCallable(entry as (...args: unknown[]) => unknown)
               : wrapCallable(entry as (...args: unknown[]) => unknown, node.source)
             : entry !== null && typeof entry === 'object'
               ? (graph.get(entry)?.target ?? entry)
               : entry;
-        defineEntry(node.target, key, projected, enumerable);
+        defineEntry(target, key, projected, enumerable);
       }
     }
     return root.target ?? value;
