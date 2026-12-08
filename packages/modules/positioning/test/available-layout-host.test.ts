@@ -275,3 +275,60 @@ it('installs target ResizeObserver lazily when updateLayout enables layout after
   lease.dispose();
   expect(targetRecord!.stopped).toBe(true);
 });
+
+it('keeps relinquished translate ownership across disabled -> ready cycles', () => {
+  document.documentElement.style.fontSize = '16px';
+  const target = document.createElement('div');
+  document.body.append(target);
+  const region = { x: 10, y: 20, width: 400, height: 1000 };
+  const host = createWebAvailableSpaceHost({ readRegion: () => region });
+  const baseLayout = layout({
+    edge: 'bottom',
+    extent: 'intrinsic',
+    fraction: 1,
+    minimum: { unit: 'logical', value: 0 },
+    maximum: { unit: 'available', value: 1 },
+    displacement: 0,
+  });
+
+  const lease = host.attach({
+    target,
+    boundary: 'root-content',
+    viewEpoch: 1,
+    layout: { status: 'ready', value: baseLayout },
+  });
+  expect(lease.getLayoutStatus?.()).toBe('ready');
+  expect(target.style.getPropertyValue('translate')).toBe('0px -100%');
+
+  // External writer claims translate with a neutral value -> layout must relinquish translate.
+  target.style.setProperty('translate', 'none');
+  lease.updateLayout?.({ status: 'ready', value: { ...baseLayout, displacement: 0.5 } });
+  expect(target.style.getPropertyValue('translate')).toBe('none');
+  expect(lease.getLayoutStatus?.()).toBe('ownership-lost');
+
+  // Cycling through disabled -> ready must NOT re-acquire or overwrite external translate.
+  lease.updateLayout?.({ status: 'disabled' });
+  lease.updateLayout?.({ status: 'ready', value: { ...baseLayout, displacement: 0.5 } });
+  expect(target.style.getPropertyValue('translate')).toBe('none');
+  expect(lease.getLayoutStatus?.()).toBe('ownership-lost');
+
+  lease.dispose();
+  expect(target.style.getPropertyValue('translate')).toBe('none');
+});
+
+it('provides updateLayout and getLayoutStatus on the inert fallback lease for viewless targets', () => {
+  const host = createWebAvailableSpaceHost();
+  const inertDoc = document.implementation.createHTMLDocument('viewless');
+  const target = inertDoc.createElement('div');
+
+  const lease = host.attach({
+    target,
+    boundary: 'root-content',
+    viewEpoch: 1,
+    layout: { status: 'ready', value: layout() },
+  });
+  expect(typeof lease.updateLayout).toBe('function');
+  expect(lease.getLayoutStatus?.()).toBe('disabled');
+  expect(() => lease.updateLayout?.({ status: 'disabled' })).not.toThrow();
+  lease.dispose();
+});

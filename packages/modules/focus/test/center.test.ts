@@ -309,4 +309,122 @@ describe('FocusCenter roving options ownership', () => {
     center.upsert(createEntry({ instance: { id: 'late' }, parent: providerToken, focused }));
     expect(focused).toEqual([]);
   });
+
+  it('preserves a newer deferred roving request queued synchronously during requestFocus', () => {
+    const center = new FocusCenter();
+    const providerToken = { id: 'provider' };
+    const provider = createEntry({ instance: providerToken, roving: true });
+    const focused: string[] = [];
+    const item1Token = { id: 'item1' };
+    const item1 = createEntry({ instance: item1Token, parent: providerToken, focused });
+    item1.requestFocus = () => {
+      focused.push('item1');
+      center.remove(item1Token);
+      center.focusInRoving(provider, 'last', {
+        entryRequest: { defer: true, reason: 'keyboard' },
+      });
+      return 'applied';
+    };
+    center.upsert(provider);
+    center.upsert(item1);
+
+    center.focusInRoving(provider, 'first');
+
+    const item2 = createEntry({ instance: { id: 'item2' }, parent: providerToken, focused });
+    center.upsert(item2);
+    expect(focused).toEqual(['item1', 'item2']);
+  });
+
+  it('does not let a superseded pending roving request steal focus from a newer request or resurrect a removed provider', () => {
+    // (1) Reentrant focus request to another target supersedes outer pending roving intent.
+    {
+      const center = new FocusCenter();
+      const providerToken = { id: 'provider' };
+      const provider = createEntry({ instance: providerToken, roving: true });
+      const focused: string[] = [];
+      const other = createEntry({ instance: { id: 'other' }, focused });
+      let ready = false;
+      const item1 = createEntry({ instance: { id: 'item1' }, parent: providerToken, focused });
+      item1.requestFocus = () => {
+        if (!ready) {
+          center.requestFocus(other, { reason: 'pointer' });
+          return 'pending';
+        }
+        focused.push('item1');
+        return 'applied';
+      };
+      center.upsert(provider);
+      center.upsert(other);
+      center.upsert(item1);
+
+      expect(
+        center.focusInRoving(provider, 'first', {
+          entryRequest: { defer: true, reason: 'keyboard' },
+        })
+      ).toBe(false);
+      ready = true;
+      center.upsert(item1);
+      expect(focused).toEqual(['other']);
+    }
+
+    // (2) Terminal removal of provider during pending request must not resurrect pendingRovingEntries.
+    {
+      const center = new FocusCenter();
+      const providerToken = { id: 'provider' };
+      const provider = createEntry({ instance: providerToken, roving: true });
+      const focused: string[] = [];
+      const item1 = createEntry({ instance: { id: 'item1' }, parent: providerToken, focused });
+      item1.requestFocus = () => {
+        center.remove(providerToken);
+        return 'pending';
+      };
+      center.upsert(provider);
+      center.upsert(item1);
+
+      center.focusInRoving(provider, 'first', {
+        entryRequest: { defer: true, reason: 'keyboard' },
+      });
+      // Re-registering provider later must not replay the removed provider's stale pending request.
+      item1.requestFocus = () => {
+        focused.push('item1');
+        return 'applied';
+      };
+      center.upsert(provider);
+      expect(focused).toEqual([]);
+    }
+  });
+
+  it('falls back to lastFocusedByScope in focusInScope when current focus is outside scope members', () => {
+    const center = new FocusCenter();
+    const scopeToken = { id: 'scope' };
+    const scope = createEntry({ instance: scopeToken, scope: true });
+    const focused: string[] = [];
+    let activeId: string | null = null;
+    const makeItem = (id: string, parent: object | null) => {
+      const entry = createEntry({ instance: { id }, parent, focused });
+      entry.getFacts = () =>
+        ({ focused: activeId === id }) as ReturnType<FocusCenterEntry['getFacts']>;
+      const baseRequest = entry.requestFocus;
+      entry.requestFocus = (req, beh) => {
+        activeId = id;
+        return baseRequest(req, beh);
+      };
+      return entry;
+    };
+    const m1 = makeItem('m1', scopeToken);
+    const m2 = makeItem('m2', scopeToken);
+    const m3 = makeItem('m3', scopeToken);
+    const outside = makeItem('outside', null);
+    for (const e of [scope, m1, m2, m3, outside]) center.upsert(e);
+
+    center.activateScope(scope, { entry: 'manual' });
+    activeId = 'm2';
+    center.noteFocused(m2);
+    // Move focus to an entry outside scope members (not in members, but focused !== null).
+    activeId = 'outside';
+    center.noteFocused(outside);
+
+    expect(center.focusInScope(scope, 'next')).toBe(true);
+    expect(focused).toEqual(['m3']);
+  });
 });
