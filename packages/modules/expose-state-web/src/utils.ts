@@ -46,11 +46,6 @@ export function createExposeStateWebNameMap(semantic: string) {
 }
 
 export function createExposeStateWebNativeVariantPolicy({ semantic }: { semantic?: string }) {
-  return (
-    semantic !== '@interaction/disabled' &&
-    semantic !== '@interaction/focused' &&
-    semantic !== '@interaction/focusVisible' &&
-    semantic !== '@focus/focused' &&
-    semantic !== '@focus/focusVisible'
-  );
+  const mapped = semantic ? mapOfficialSemanticName(semantic) : null;
+  return mapped !== 'disabled' && mapped !== 'focused' && mapped !== 'focus-visible';
 }
