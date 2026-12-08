@@ -432,12 +432,6 @@ export function emitExpr(ctx: TsEmitContext, expr: Expr): string {
       return memberAccessExpr(emitExpr(ctx, expr.value), expr.discriminant ?? 'kind');
     case 'hasValue':
       return `(${emitExpr(ctx, expr.value)}.kind === "present")`;
-    case 'widenText':
-      return emitExpr(ctx, expr.value);
-    case 'literalText': {
-      const dataType = lookupDataType(ctx.ir.types, expr.type);
-      return quoteStr(dataType?.kind === 'text-literal' ? dataType.value : '');
-    }
     case 'record':
       return `Object.freeze({ ${expr.fields.map((field) => `${propKey(field.name)}: ${emitExpr(ctx, field.value)}`).join(', ')} })`;
     case 'tagged': {
