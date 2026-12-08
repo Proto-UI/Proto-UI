@@ -38,11 +38,13 @@ import {
   capObjLiteral,
   checkRootConnections,
   collectAnatomyClaims,
+  collectWindowRenderers,
   createTsEmitContext,
   emitAnatomyClaimAttachments,
   emitAnatomyInterfaces,
   emitBranch,
   emitDataDecls,
+  emitDomEventConnection,
   emitEquality,
   emitExpr,
   emitExternImports,
@@ -55,6 +57,7 @@ import {
   emitTraitAttachments,
   emitTsType,
   hasAwait,
+  inlinePredicateExpr,
   mergeStyleRulesExpr,
   orderedPresInputs,
   overlayKeepsExpr,
@@ -155,21 +158,7 @@ export function emitWebComponentsModule(
   );
   const families = buildAnatomyFamilies(ir, names);
   const bodyById = new Map(bodies.map((b) => [b.id, b]));
-  const windowRenderers = new Set(
-    bodies.filter((b) => b.capabilities.some((c) => c.kind === 'window')).map((b) => b.id)
-  );
-  for (let changed = true; changed; ) {
-    changed = false;
-    for (const b of bodies) {
-      if (
-        !windowRenderers.has(b.id) &&
-        [...viewNodes(b.view)].some((n) => n.kind === 'child' && windowRenderers.has(n.component))
-      ) {
-        windowRenderers.add(b.id);
-        changed = true;
-      }
-    }
-  }
+  const windowRenderers = collectWindowRenderers(bodies);
   const externs = emitExternImports(shared, unit.reachedExterns);
   const upgradeName = names.take('upgradeProperties');
   let hasUpgrade = false;
@@ -1134,47 +1123,19 @@ export function emitWebComponentsModule(
                 ? `${fnNames.get(pred.binding.id)!}(${pred.params.length ? 'facts' : ''})`
                 : '';
               if (pred && conn.payload) {
-                const predInfo = analysis.behaviors.get(pred.binding.id);
-                const snapVars = new Map<string, string>();
-                const snSc = names.scope();
-                if (predInfo?.readsInputs && hasSnap) predSnaps.push(`const $pin = ${readExpr};`);
-                for (const dep of predInfo?.reads ?? []) {
-                  const v = snSc.take('snap');
-                  snapVars.set(dep, v);
-                  if (ctx.propsById.has(dep))
-                    predSnaps.push(
-                      `const ${v} = ${memberAccessExpr('$pin', ctx.propsById.get(dep)!.name)};`
-                    );
-                  else if (ctx.fieldsById.has(dep))
-                    predSnaps.push(`const ${v} = this.#${idOf(dep, 's')};`);
-                  else if (consumes.some((c) => c.binding.id === dep))
-                    predSnaps.push(`const ${v} = this.#${idOf(dep, 'c')}();`);
-                }
-                if (snapVars.size > 0 || (predInfo?.readsInputs && hasSnap)) {
-                  const pCtx: TsEmitContext = {
-                    ...ctx,
-                    localNames: new Map(),
-                    hooks: {
-                      ...hooks,
-                      readProp: (p) => snapVars.get(p.id) ?? memberAccessExpr('$pin', p.name),
-                      readState: (f) => snapVars.get(f.binding.id)!,
-                      readCapture: (f) => snapVars.get(f.binding.id)!,
-                      readContext: (c) => snapVars.get(c.binding.id)!,
-                    },
-                  };
-                  pred.params.forEach((p) => pCtx.localNames.set(p.id, 'facts'));
-                  if (
-                    pred.body.length === 1 &&
-                    pred.body[0]!.kind === 'return' &&
-                    pred.body[0]!.value
-                  ) {
-                    predExpr = `(${emitExpr(pCtx, pred.body[0]!.value)})`;
-                  } else {
-                    const pw = new CodeWriter();
-                    emitStmts(pCtx, pred.body, pw, snSc);
-                    predExpr = `(() => { ${pw.toString().trim().replace(/\n\s*/g, ' ')} })()`;
-                  }
-                }
+                const res = inlinePredicateExpr(
+                  ctx,
+                  pred,
+                  names.scope(),
+                  'facts',
+                  '$pin',
+                  hasSnap ? `const $pin = ${readExpr};` : undefined,
+                  (id) => `this.#${idOf(id, 's')}`,
+                  (id) => `this.#${idOf(id, 'c')}()`,
+                  predExpr
+                );
+                predSnaps.push(...res.snaps);
+                predExpr = res.expr;
               }
               const parts = [
                 ...(ownFilter ? [`if (!${useElements('ownsInput')}(this, sample)) return;`] : []),
@@ -1192,18 +1153,15 @@ export function emitWebComponentsModule(
                 `${dispatch(conn.fn, (byId.get(conn.fn)?.params.length ?? 0) > 0 ? ['facts'] : [])};`,
               ].join(' ');
               const handler = `(${needsEvent ? 'sample' : ''}) => { ${parts} }`;
-              if (conn.event.startsWith('press.')) {
-                const phase = conn.event.slice(6);
-                (presses.get(phase) ?? presses.set(phase, []).get(phase)!).push(handler);
-              } else {
-                const target = conn.scope === 'global' ? 'root.ownerDocument.defaultView?' : 'root';
-                const capture =
-                  conn.scope === 'global' &&
-                  (conn.event === 'pointer.enter' || conn.event === 'pointer.leave');
-                out.line(
-                  `${target}.addEventListener(${quoteStr(conn.event.replace('.', ''))}, ${handler}, { signal${capture ? ', capture: true' : ''} });`
-                );
-              }
+              emitDomEventConnection(
+                out,
+                conn.event,
+                conn.scope,
+                handler,
+                presses,
+                'root',
+                'signal'
+              );
             }
             if (
               accCap?.callback &&
