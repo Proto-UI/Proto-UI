@@ -38,10 +38,12 @@ import {
   checkRootConnections,
   checkSignalEventCollisions,
   collectAnatomyClaims,
+  collectWindowRenderers,
   emitAnatomyClaimAttachments,
   emitAnatomyInterfaces,
   emitBranch,
   emitDataDecls,
+  emitDomEventConnection,
   emitEquality,
   emitExpr,
   emitExternImports,
@@ -55,6 +57,7 @@ import {
   emitTsType,
   emitView,
   eventPropName,
+  inlinePredicateExpr,
   mergeStyleRulesExpr,
   orderedPresInputs,
   overlayKeepsExpr,
@@ -1340,50 +1343,24 @@ function emitComponent(
             const fn = behaviors.get(c.fn)!,
               pred = c.response ? behaviors.get(c.response.when) : undefined,
               ls: string[] = [];
-            const predSnaps: string[] = [];
             let predExpr = pred
               ? `${fnName(pred.binding.id)}(${pred.params.length ? '$facts' : ''})`
               : '';
             if (pred && c.payload) {
-              const pInfo = analysis.behaviors.get(pred.binding.id);
-              const snapVars = new Map<string, string>();
-              const snSc = ctx.names.scope();
-              if (pInfo?.readsInputs && hasInputs) predSnaps.push('$inputs = $owner.read();');
-              for (const dep of pInfo?.reads ?? []) {
-                const v = snSc.take('snap');
-                snapVars.set(dep, v);
-                if (ctx.propsById.has(dep))
-                  predSnaps.push(`const ${v} = ${mem('$inputs', ctx.propsById.get(dep)!.name)};`);
-                else if (ctx.fieldsById.has(dep)) predSnaps.push(`const ${v} = ${readField(dep)};`);
-                else if (ctx.contextsById.has(dep)) predSnaps.push(`const ${v} = ${readCtx(dep)};`);
-              }
-              if (snapVars.size > 0) {
-                predExpr = withEnv(
-                  ctx,
-                  {
-                    readProp: (p) => snapVars.get(p.id) ?? mem('$inputs', p.name),
-                    readState: (f) => snapVars.get(f.binding.id)!,
-                    readCapture: (f) => snapVars.get(f.binding.id)!,
-                    readContext: (cx) => snapVars.get(cx.binding.id)!,
-                  },
-                  ctx.fnNames,
-                  () => {
-                    pred.params.forEach((p) => ctx.localNames.set(p.id, '$facts'));
-                    if (
-                      pred.body.length === 1 &&
-                      pred.body[0]!.kind === 'return' &&
-                      pred.body[0]!.value
-                    ) {
-                      return `(${emitExpr(ctx, pred.body[0]!.value)})`;
-                    }
-                    const pw = new CodeWriter();
-                    emitStmts(ctx, pred.body, pw, snSc);
-                    return `(() => { ${pw.toString().trim().replace(/\n\s*/g, ' ')} })()`;
-                  }
-                );
-              }
+              const res = inlinePredicateExpr(
+                ctx,
+                pred,
+                ctx.names.scope(),
+                '$facts',
+                '$inputs',
+                hasInputs ? '$inputs = $owner.read();' : undefined,
+                readField,
+                readCtx,
+                predExpr
+              );
+              ls.push(...res.snaps);
+              predExpr = res.expr;
             }
-            ls.push(...predSnaps);
             if (c.payload)
               ls.push(
                 `const $facts = ${sup('elements', c.event.startsWith('key.') ? 'keyFacts' : 'pointerFacts')}($sample); if ($signal.aborted) return;`
@@ -1394,13 +1371,7 @@ function emitComponent(
               );
             ls.push(`${obs}(${fnName(c.fn)}(${fn.params.length ? '$facts' : ''}));`);
             const handler = `(${c.payload || pred ? '$sample: any' : ''}) => { ${ls.join(' ')} }`;
-            if (c.event.startsWith('press.')) {
-              const ph = c.event.slice(6);
-              (presses.get(ph) ?? presses.set(ph, []).get(ph)!).push(handler);
-            } else
-              w.line(
-                `${c.scope === 'global' ? '$root.ownerDocument.defaultView?.' : '$root.'}addEventListener(${q(c.event.replace('.', ''))}, ${handler}, ${c.scope === 'global' && (c.event === 'pointer.enter' || c.event === 'pointer.leave') ? '{ signal: $signal, capture: true }' : '{ signal: $signal }'});`
-              );
+            emitDomEventConnection(w, c.event, c.scope, handler, presses);
           }
           const rDis = body.view.kind === 'element' ? body.view.disabled : undefined;
           const acc = cap('accessible'),
@@ -1937,23 +1908,13 @@ export function emitVueModule(
   );
   const families = buildAnatomyFamilies(unit.ir, names);
   const bodies: ComponentBody[] = [...unit.ir.components, unit.ir];
-  const childNames = new Map<string, string>();
-  const winKids = new Set<string>();
-  for (const b of bodies) {
-    childNames.set(b.id, names.take(b === unit.ir ? (options.componentName ?? b.name) : b.name));
-    if (b.capabilities.some((c) => c.kind === 'window')) winKids.add(b.id);
-  }
-  for (let ch = true; ch; ) {
-    ch = false;
-    for (const b of bodies)
-      if (
-        !winKids.has(b.id) &&
-        [...viewNodes(b.view)].some((n) => n.kind === 'child' && winKids.has(n.component))
-      ) {
-        winKids.add(b.id);
-        ch = true;
-      }
-  }
+  const childNames = new Map(
+    bodies.map((b) => [
+      b.id,
+      names.take(b === unit.ir ? (options.componentName ?? b.name) : b.name),
+    ])
+  );
+  const winKids = collectWindowRenderers(bodies);
 
   const bodyWriter = new CodeWriter();
   for (const b of bodies) {

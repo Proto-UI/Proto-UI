@@ -40,11 +40,14 @@ import {
   anatomyCallCode,
   capInputFn,
   capObjLiteral,
+  checkChildParentTopology,
   checkSignalEventCollisions,
   collectAnatomyClaims,
+  collectWindowRenderers,
   emitAnatomyClaimAttachments,
   emitBranch,
   emitDataDecls,
+  emitDomEventConnection,
   emitEquality,
   emitExpr as emitTsExpr,
   emitLiteral,
@@ -108,34 +111,7 @@ export function supportsEarlierReact(minimum?: string): boolean {
   return maj < 19 || (maj === 19 && min < 2);
 }
 
-/** Reject keyed child prototypes spanning different host element parents in React. */
-function checkChildTopology(ir: ComponentIR): void {
-  for (const body of componentBodies(ir)) {
-    const seen = new Map<string, { parent: number; child: ChildView }>();
-    let seq = 0;
-    const visit = (node: ElementView): void => {
-      const parent = seq++;
-      for (const ch of node.children) {
-        if (ch.kind === 'element') visit(ch);
-        else if (ch.kind === 'child') {
-          const prev = seen.get(ch.component);
-          if (prev && prev.parent !== parent) {
-            reject(
-              'child-parent-topology',
-              ch.source,
-              `The React backend does not yet support logical keyed child identity for ${q(ch.component)} across different host element parents. This is a missing backend capability for valid component topology, even when the current keys are distinct.`,
-              [body.id, ch.component, prev.child.key, ch.key]
-            );
-          }
-          seen.set(ch.component, { parent, child: ch });
-        }
-      }
-    };
-    if (body.view.kind === 'element') visit(body.view);
-  }
-}
-
-/** Reject root input listeners that would hear composed children, or incomplete trigger surfaces. */
+/** Reject owned root input listeners that would hear composed children, or incomplete trigger surfaces. */
 function checkOwnedRootInput(ir: ComponentIR): void {
   const byId = new Map(componentBodies(ir).map((b) => [b.id, b]));
   const find = (b: ComponentBody, k: CapabilityKind) => b.capabilities.find((c) => c.kind === k);
@@ -316,7 +292,11 @@ function emitStmts(
 export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions = {}): string {
   const earlier = supportsEarlierReact(options.minimumReact),
     trusted = options.trustedHostTypes ?? false;
-  checkChildTopology(authored);
+  checkChildParentTopology(
+    authored,
+    (component) =>
+      `The React backend does not yet support logical keyed child identity for ${q(component)} across different host element parents. This is a missing backend capability for valid component topology, even when the current keys are distinct.`
+  );
   checkOwnedRootInput(authored);
 
   const unit = analyzeComponent(authored, 'react'),
@@ -325,20 +305,7 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
   const triggerBodies = new Set(
     bodies.filter((b) => b.capabilities.some((c) => c.kind === 'trigger')).map((b) => b.id)
   );
-  const windowRenderers = new Set(
-    bodies.filter((b) => b.capabilities.some((c) => c.kind === 'window')).map((b) => b.id)
-  );
-  for (let changed = true; changed; ) {
-    changed = false;
-    for (const b of bodies)
-      if (
-        !windowRenderers.has(b.id) &&
-        [...viewNodes(b.view)].some((n) => n.kind === 'child' && windowRenderers.has(n.component))
-      ) {
-        windowRenderers.add(b.id);
-        changed = true;
-      }
-  }
+  const windowRenderers = collectWindowRenderers(bodies);
 
   const names = new NameAllocator();
   const reservedNames = [
@@ -1267,14 +1234,7 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
             }
             steps.push(`${obsCall(c.fn, fn.params.length ? '$facts' : '')};`);
             const handler = `(${c.payload || pred ? '$sample: any' : ''}) => { ${steps.join(' ')} }`;
-            if (c.event.startsWith('press.')) addP(c.event.slice(6), handler);
-            else {
-              const gl = c.scope === 'global',
-                capF = gl && (c.event === 'pointer.enter' || c.event === 'pointer.leave');
-              w.line(
-                `${gl ? '$root.ownerDocument.defaultView?.' : '$root.'}addEventListener(${q(c.event.replace('.', ''))}, ${handler}, ${capF ? '{ signal: $signal, capture: true }' : '{ signal: $signal }'});`
-              );
-            }
+            emitDomEventConnection(w, c.event, c.scope, handler, presses);
           }
           const elig = (ids: (string | undefined)[]) => {
             const gs = [...new Set(ids.filter((x): x is string => Boolean(x)))];
