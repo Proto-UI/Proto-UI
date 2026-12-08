@@ -84,7 +84,7 @@ async function respell(held: string, destination: string): Promise<void> {
 /** True when something other than these bytes is at `destination`. */
 export async function occupied(destination: string, text: string): Promise<boolean> {
   try {
-    return (await compareOutput(destination, text)) === 'stale';
+    return (await compareOutput(destination, text)) !== 'fresh';
   } catch {
     return true;
   }
