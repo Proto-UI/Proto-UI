@@ -10,7 +10,7 @@
 | [`gpui/crates/proto-ui-style/`](gpui/crates/proto-ui-style/) | Token/theme data and native color/length resolution. |
 | [`gpui/crates/proto-ui-gpui/`](gpui/crates/proto-ui-gpui/) | GPUI host layout, composition, input, focus and bounded accessibility projection. |
 | [`packages/adapters/gpui-peer/`](../packages/adapters/gpui-peer/README.md) | Companion private TypeScript peer using the existing Runtime semantics. |
-| [`packages/compiler/`](../packages/compiler/README.md) | 0.4 compiler foundation and target lowering, including GPUI lowering under [`packages/compiler/targets/gpui/`](../packages/compiler/targets/gpui/) and its shared support crate. The pre-0.4 GPUI source emitter and native SDK are retired. |
+| [`packages/compiler/`](../packages/compiler/README.md) | 0.4 compiler foundation and target lowering, including GPUI lowering under [`packages/compiler/src/emit/gpui.ts`](../packages/compiler/src/emit/gpui.ts) and its shared support crate under [`packages/compiler/support/gpui/`](../packages/compiler/support/gpui/). The pre-0.4 GPUI source emitter and native SDK are retired. |
 
 The peer-driven host workspace remains a Runtime/Adapter product. Compiler-generated native components follow the [0.4 compiler foundation](../internal/compiler/README.md); existing Adapter evidence stays separate from compiler verification.
 

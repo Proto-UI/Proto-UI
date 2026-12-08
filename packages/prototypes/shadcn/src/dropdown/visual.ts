@@ -40,7 +40,7 @@ export const MENU_PROFILES = {
   'nova-label': 'py-1 text-xs font-medium text-muted-foreground',
   'nova-separator': '-mx-1 my-1 bg-border',
   'nova-width': 'min-w-36',
-  'maia-surface': 'rounded-[var(--pui-radius-2xl)] p-1 shadow-2xl ring-1 ring-foreground/5',
+  'maia-surface': 'rounded-[var(--pui-radius-2xl)] p-1 shadow-2xl ring-1',
   'maia-item': 'gap-2.5 rounded-[var(--pui-radius-xl)] py-2 text-sm',
   'maia-left': 'pl-3',
   'maia-right': 'pr-3',
@@ -64,7 +64,7 @@ export const MENU_PROFILES = {
   'mira-label': 'py-1.5 text-xs text-muted-foreground',
   'mira-separator': '-mx-1 my-1 bg-border/50',
   'mira-width': 'min-w-32',
-  'luma-surface': 'rounded-[var(--pui-radius-3xl)] p-1.5 shadow-lg ring-1 ring-foreground/5',
+  'luma-surface': 'rounded-[var(--pui-radius-3xl)] p-1.5 shadow-lg ring-1',
   'luma-item': 'gap-2.5 rounded-[var(--pui-radius-2xl)] py-2 text-sm font-medium',
   'luma-left': 'pl-3',
   'luma-right': 'pr-3',
@@ -80,7 +80,7 @@ export const MENU_PROFILES = {
   'sera-label': 'py-2 text-xs uppercase tracking-wider font-semibold text-muted-foreground',
   'sera-separator': '-mx-1.5 my-1.5 bg-border/50',
   'sera-width': 'min-w-48',
-  'rhea-surface': 'rounded-[var(--pui-radius-2xl)] p-1 shadow-lg ring-1 ring-foreground/5',
+  'rhea-surface': 'rounded-[var(--pui-radius-2xl)] p-1 shadow-lg ring-1',
   'rhea-item': 'gap-2 min-h-7 rounded-[var(--pui-radius-xl)] py-1.5 text-sm',
   'rhea-left': 'pl-2',
   'rhea-right': 'pr-2',
@@ -138,8 +138,17 @@ export function setupMenuSurface<Props extends ShadcnStyleProps, Exposes = Recor
     });
     if (id === 'rhea' || id === 'luma' || (id === 'maia' && kind === 'dropdown')) {
       def.rule({
+        when: (w) => w.all(w.state(style).eq(id), w.not(w.meta('colorScheme').eq('dark'))),
+        intent: (i) => i.feedback.style.use(tw('ring-foreground/5')),
+      });
+      def.rule({
         when: (w) => w.all(w.state(style).eq(id), w.meta('colorScheme').eq('dark')),
         intent: (i) => i.feedback.style.use(tw('ring-foreground/10')),
+      });
+    } else if (id === 'maia') {
+      def.rule({
+        when: (w) => w.state(style).eq(id),
+        intent: (i) => i.feedback.style.use(tw('ring-foreground/5')),
       });
     }
   }
@@ -151,16 +160,28 @@ export function setupMenuSurface<Props extends ShadcnStyleProps, Exposes = Recor
 export function setupMenuOpenPaint<
   Props extends ShadcnStyleProps & { side?: 'top' | 'right' | 'bottom' | 'left' },
   Exposes = Record<string, unknown>,
->(def: DefHandle<Props, Exposes>, open: State<boolean>, hasSide: boolean) {
+>(
+  def: DefHandle<Props, Exposes>,
+  open: State<boolean>,
+  hasSide: boolean,
+  options?: { respectReducedMotion?: boolean }
+) {
   const cdef = def as unknown as DefHandle<
     ShadcnStyleProps & { side?: 'top' | 'right' | 'bottom' | 'left' }
   >;
+  const motionOk = options?.respectReducedMotion === true;
   cdef.rule({
-    when: (w) => w.state(open).eq(true),
+    when: (w) =>
+      motionOk
+        ? w.all(w.state(open).eq(true), w.not(w.meta('preference.reducedMotion').eq('reduce')))
+        : w.state(open).eq(true),
     intent: (i) => i.feedback.style.use(tw('animate-in fade-in-0 zoom-in-95')),
   });
   cdef.rule({
-    when: (w) => w.state(open).eq(false),
+    when: (w) =>
+      motionOk
+        ? w.all(w.state(open).eq(false), w.not(w.meta('preference.reducedMotion').eq('reduce')))
+        : w.state(open).eq(false),
     intent: (i) => i.feedback.style.use(tw('animate-out fade-out-0 zoom-out-95')),
   });
   if (hasSide) {
@@ -171,7 +192,14 @@ export function setupMenuOpenPaint<
       ['right', 'slide-in-from-left-2'],
     ] as const) {
       cdef.rule({
-        when: (w) => w.all(w.state(open).eq(true), w.prop('side').eq(side)),
+        when: (w) =>
+          motionOk
+            ? w.all(
+                w.state(open).eq(true),
+                w.prop('side').eq(side),
+                w.not(w.meta('preference.reducedMotion').eq('reduce'))
+              )
+            : w.all(w.state(open).eq(true), w.prop('side').eq(side)),
         intent: (i) => i.feedback.style.use(tw(token)),
       });
     }

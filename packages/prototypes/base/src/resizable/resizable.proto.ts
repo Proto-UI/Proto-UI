@@ -491,6 +491,7 @@ function setupHandle(def: DefHandle<ResizableHandleProps, ResizableHandleExposes
     });
   };
   def.context.subscribe(RESIZABLE_CONTEXT, sync);
+  def.lifecycle.onCreated(sync);
   def.lifecycle.onMounted(sync);
   def.props.watchAll(sync);
   def.lifecycle.onUnmounted(() => {

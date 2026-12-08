@@ -106,11 +106,38 @@ export function setupDay(def: DefHandle<CalendarDayProps, CalendarDayExposes>) {
   def.expose.method('focusSelf', (options) => {
     if (!disabled.get()) focus.focusSelf(options);
   });
+  const readCalendarContext = (run: RunHandle<CalendarDayProps>) => {
+    try {
+      return run.context.read(CALENDAR_CONTEXT);
+    } catch (error) {
+      if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return null;
+      throw error;
+    }
+  };
   let mounted = false;
   let handledFocusRequest = 0;
   const sync = (run: RunHandle<CalendarDayProps>) => {
-    const c = run.context.read(CALENDAR_CONTEXT),
+    const c = readCalendarContext(run),
       p = run.props.get();
+    if (!c) {
+      date.set('', 'calendar day disconnected');
+      hidden.set(true, 'calendar day disconnected');
+      selected.set(false, 'calendar day disconnected');
+      rangeStart.set(false, 'calendar day disconnected');
+      rangeEnd.set(false, 'calendar day disconnected');
+      rangeMiddle.set(false, 'calendar day disconnected');
+      rangePending.set(false, 'calendar day disconnected');
+      outside.set(false, 'calendar day disconnected');
+      today.set(false, 'calendar day disconnected');
+      current.set('false', 'calendar day disconnected');
+      dateLabel.set('', 'calendar day disconnected');
+      disabled.set(true, 'calendar day disconnected');
+      hovered.set(false, 'calendar day disconnected');
+      pressed.set(false, 'calendar day disconnected');
+      focus.setDisabled(true);
+      focus.setNavParticipation('none');
+      return;
+    }
     const next =
       p.date || monthDays(c.month, c.weekStartsOn, c.fixedWeeks)[Math.trunc(p.offset ?? 0)] || '';
     const changed = next !== date.get();
@@ -155,6 +182,7 @@ export function setupDay(def: DefHandle<CalendarDayProps, CalendarDayExposes>) {
     sync(run);
     run.update();
   });
+  def.lifecycle.onUpdated(sync);
   def.props.watchAll(sync);
   const clearInteraction = () => {
     hovered.set(false, 'calendar day interaction end');
@@ -195,7 +223,8 @@ export function setupDay(def: DefHandle<CalendarDayProps, CalendarDayExposes>) {
       });
       return;
     }
-    const c = run.context.read(CALENDAR_CONTEXT);
+    const c = readCalendarContext(run);
+    if (!c) return;
     const currentDate = date.get();
     const current = parseDate(currentDate);
     if (!current) return;

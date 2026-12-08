@@ -47,9 +47,17 @@ const collapsibleContent = definePrototype<
     // interpolating layout when the profile or the reader's font size changes.
     def.feedback.style.use(
       tw(
-        'min-w-0 max-w-full text-foreground wrap-anywhere rounded-md border border-border bg-background p-3 text-sm transition-none animate-in fade-in-0 duration-150'
+        'min-w-0 max-w-full text-foreground wrap-anywhere rounded-md border border-border bg-background p-3 text-sm transition-none'
       )
     );
+    def.rule({
+      when: (w) => w.not(w.meta('preference.reducedMotion').eq('reduce')),
+      intent: (i) => i.feedback.style.use(tw('animate-in fade-in-0 duration-150')),
+    });
+    def.rule({
+      when: (w) => w.meta('preference.reducedMotion').eq('reduce'),
+      intent: (i) => i.feedback.style.use(tw('animate-none')),
+    });
     for (const [profile, tokens] of PROFILE_CONTENT_RECIPES) {
       def.rule({
         when: (w) => w.all(w.state(style).eq(profile), w.prop('variant').eq('default')),

@@ -10,7 +10,7 @@ const HEADER_BYTES = 4;
 const MAX_FRAME_BYTES = 16 * 1024 * 1024;
 
 export type FrameDecoder<T> = {
-  push(chunk: Uint8Array): T[];
+  push(chunk: Uint8Array, onError?: (error: unknown) => void): T[];
   pendingBytes(): number;
   reset(): void;
 };
@@ -31,7 +31,7 @@ export function createFrameDecoder<T>(): FrameDecoder<T> {
   const decoder = new TextDecoder();
 
   return {
-    push(chunk) {
+    push(chunk, onError) {
       const merged = new Uint8Array(buffer.byteLength + chunk.byteLength);
       merged.set(buffer, 0);
       merged.set(chunk, buffer.byteLength);
@@ -44,12 +44,23 @@ export function createFrameDecoder<T>(): FrameDecoder<T> {
           false
         );
         if (length > MAX_FRAME_BYTES) {
-          throw new Error(`[gpui-peer] incoming frame exceeds ${MAX_FRAME_BYTES} bytes`);
+          buffer = new Uint8Array(0);
+          const error = new Error(`[gpui-peer] incoming frame exceeds ${MAX_FRAME_BYTES} bytes`);
+          if (onError) {
+            onError(error);
+            break;
+          }
+          throw error;
         }
         if (buffer.byteLength < HEADER_BYTES + length) break;
         const body = buffer.subarray(HEADER_BYTES, HEADER_BYTES + length);
-        messages.push(JSON.parse(decoder.decode(body)) as T);
         buffer = buffer.slice(HEADER_BYTES + length);
+        try {
+          messages.push(JSON.parse(decoder.decode(body)) as T);
+        } catch (error) {
+          if (onError) onError(error);
+          else throw error;
+        }
       }
       return messages;
     },

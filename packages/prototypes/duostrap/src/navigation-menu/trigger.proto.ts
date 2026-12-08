@@ -18,12 +18,13 @@ export default definePrototype<NavigationMenuTriggerProps, NavigationMenuTrigger
     def.event.on('pointer.enter', () => {
       if (!disabled.get()) hovered.set(true, 'reason: pointer entered duostrap nav trigger');
     });
-    def.event.on('pointer.leave', () => {
-      hovered.set(false, 'reason: pointer left duostrap nav trigger');
+    const clearHovered = () => hovered.set(false, 'reason: duostrap nav trigger pointer cleared');
+    def.event.on('pointer.leave', clearHovered);
+    def.event.on('pointer.cancel', clearHovered);
+    disabled.watch((_, event) => {
+      if (event.type === 'next' && event.next) clearHovered();
     });
-    def.event.on('pointer.cancel', () => {
-      hovered.set(false, 'reason: pointer cancelled duostrap nav trigger');
-    });
+    def.lifecycle.onUnmounted(clearHovered);
     def.feedback.style.use(
       tw(
         'inline-flex min-w-0 items-center justify-center gap-[6px] rounded-[5px] mr-[2px] my-[2px] px-[12px] py-[8px] text-[14px] font-normal leading-[14px] text-[#08c] cursor-pointer select-none outline-none'

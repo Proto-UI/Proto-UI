@@ -10,7 +10,7 @@ function syncCurrentFromContext(
   hidden: { set(value: boolean, reason?: string): void },
   focusEntry: { setDisabled(disabled: boolean): void }
 ): void {
-  const nextCurrent = ownValue === nextValue;
+  const nextCurrent = !!ownValue && ownValue === nextValue;
   current.set(nextCurrent, 'reason: tabs context sync => current');
   hidden.set(!nextCurrent, 'reason: tabs context sync => hidden');
   focusEntry.setDisabled(!nextCurrent);
@@ -64,7 +64,7 @@ function setupTabsContent(def: DefHandle<TabsContentProps, TabsContentExposes>):
   ) => {
     // P-BASE-TABS-CONTENT-CONTEXT-CONSUME, P-BASE-TABS-CONTENT-CURRENT-DERIVED
     syncCurrentFromContext(next.value, ownValue, current, hidden, focusEntry);
-    const nextCurrent = next.value === ownValue;
+    const nextCurrent = !!ownValue && next.value === ownValue;
     // P-BASE-TABS-CONTENT-DEFAULT-L1-DETACH, P-BASE-TABS-CONTENT-PRESENCE-POLICY
     lifecycle.setPresent(keepMounted || nextCurrent);
   };

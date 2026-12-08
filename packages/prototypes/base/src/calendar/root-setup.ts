@@ -351,7 +351,7 @@ export function setupRoot(def: DefHandle<CalendarRootProps, CalendarRootExposes>
     if (owner !== current || viewEpoch !== epoch || selectionId !== id) return true;
     publish(current, active);
     if (owner !== current || viewEpoch !== epoch || selectionId !== id) return true;
-    if (active) requestMonth(active.slice(0, 7));
+    if (active && active.slice(0, 7) !== month.get()) requestMonth(active.slice(0, 7), active);
     if (owner !== current || viewEpoch !== epoch || selectionId !== id) return true;
     if (c.mode === 'multiple') current.expose.emit('valuesChange', { values: [...nextValues] });
     else if (c.mode === 'range') current.expose.emit('rangeChange', { range: { ...nextRange } });

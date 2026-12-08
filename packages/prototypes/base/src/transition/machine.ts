@@ -83,6 +83,7 @@ export function createTransitionMachine(driver: TransitionMachineDriver): Transi
     presentRequested: boolean;
   };
   let preparation: Preparation | null = null;
+  let suppressMountEnterOp: number | null = null;
 
   const cancelPreparation = () => {
     preparation = null;
@@ -488,9 +489,15 @@ export function createTransitionMachine(driver: TransitionMachineDriver): Transi
       beginPreparation(appear);
       return;
     }
-    driver.setViewPresent(true);
+    const immediateEnter = !appear;
+    if (immediateEnter) suppressMountEnterOp = operation;
+    try {
+      driver.setViewPresent(true);
+    } finally {
+      if (suppressMountEnterOp === operation) suppressMountEnterOp = null;
+    }
     if (!currentOperation(operation) || !targetOpen) return;
-    if (!appear) setState('entered');
+    if (immediateEnter) setState('entered');
   };
 
   const mounted = () => {
@@ -500,7 +507,7 @@ export function createTransitionMachine(driver: TransitionMachineDriver): Transi
       finishPreparation(preparation);
       return;
     }
-    if (targetOpen && driver.getState() === 'closed') beginEnter();
+    if (targetOpen && driver.getState() === 'closed' && suppressMountEnterOp === null) beginEnter();
   };
 
   const unmounted = () => {

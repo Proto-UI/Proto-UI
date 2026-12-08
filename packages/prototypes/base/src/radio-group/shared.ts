@@ -87,11 +87,11 @@ export function readRadioGroupItemSnapshot(part: AnatomyPartView): RadioGroupIte
     typeof disabledExpose === 'object' &&
     typeof (disabledExpose as { get?: unknown }).get === 'function'
       ? (disabledExpose as { get(): unknown }).get()
-      : snapshot.disabled;
+      : undefined;
   return {
     instanceId: snapshot.instanceId,
     value: snapshot.value,
-    disabled: liveDisabled === true,
+    disabled: typeof snapshot.disabled === 'boolean' ? snapshot.disabled : liveDisabled === true,
   };
 }
 

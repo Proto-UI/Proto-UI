@@ -17,29 +17,45 @@ async function formatWithPrettier(code: string, parser: 'vue' | 'typescript'): P
   });
 }
 
-function escapeAttr(val: unknown): string {
-  if (typeof val === 'string') return JSON.stringify(val);
-  if (typeof val === 'number' || typeof val === 'boolean') return String(val);
-  return JSON.stringify(val);
+function escapeHtmlAttr(val: string): string {
+  return `"${val
+    .replaceAll('&', '&amp;')
+    .replaceAll('"', '&quot;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')}"`;
 }
 
 /** 将 props 对象转为 Vue 模板属性字符串 */
-function propsToVueAttrs(props: Record<string, unknown>): string {
+export function propsToVueAttrs(props: Record<string, unknown>): string {
   return Object.entries(props)
-    .map(([k, v]) => {
-      if (typeof v === 'boolean' && v) return k;
-      return `${k}=${escapeAttr(v)}`;
+    .flatMap(([k, v]) => {
+      if (v === undefined || typeof v === 'function') return [];
+      if (typeof v === 'boolean' && v) return [k];
+      if (typeof v === 'string') return [`${k}=${escapeHtmlAttr(v)}`];
+      const serialized = JSON.stringify(v);
+      if (serialized === undefined) return [];
+      const attrVal =
+        serialized.includes('"') && !serialized.includes("'")
+          ? `'${serialized}'`
+          : escapeHtmlAttr(serialized);
+      return [`:${k}=${attrVal}`];
     })
     .join(' ');
 }
 
 /** 将 props 对象转为 React 属性 */
-function propsToReactProps(props: Record<string, unknown>): string {
+export function propsToReactProps(props: Record<string, unknown>): string {
   return Object.entries(props)
-    .map(([k, v]) => {
-      if (typeof v === 'boolean' && v) return k;
-      const val = typeof v === 'string' ? `"${v}"` : `{${JSON.stringify(v)}}`;
-      return `${k}=${val}`;
+    .flatMap(([k, v]) => {
+      if (v === undefined || typeof v === 'function') return [];
+      if (typeof v === 'boolean' && v) return [k];
+      if (typeof v === 'string') {
+        const val = /["\r\n]/.test(v) ? `{${JSON.stringify(v)}}` : `"${v}"`;
+        return [`${k}=${val}`];
+      }
+      const serialized = JSON.stringify(v);
+      if (serialized === undefined) return [];
+      return [`${k}={${serialized}}`];
     })
     .join(' ');
 }
@@ -50,15 +66,18 @@ function toKebabCase(s: string): string {
 }
 
 /** 将 props 对象转为 WebComponent HTML 属性 */
-function propsToHtmlAttrs(props: Record<string, unknown>): string {
+export function propsToHtmlAttrs(props: Record<string, unknown>): string {
   return Object.entries(props)
-    .map(([k, v]) => {
+    .flatMap(([k, v]) => {
+      if (v === undefined || typeof v === 'function') return [];
       const attr = toKebabCase(k);
-      if (typeof v === 'boolean' && v) return attr;
-      if (typeof v === 'boolean' && !v) return '';
-      return `${attr}=${escapeAttr(v)}`;
+      if (typeof v === 'boolean') return v ? [attr] : [];
+      if (typeof v === 'string') return [`${attr}=${escapeHtmlAttr(v)}`];
+      if (typeof v === 'number') return [`${attr}="${String(v)}"`];
+      const serialized = JSON.stringify(v);
+      if (serialized === undefined) return [];
+      return [`${attr}=${escapeHtmlAttr(serialized)}`];
     })
-    .filter(Boolean)
     .join(' ');
 }
 

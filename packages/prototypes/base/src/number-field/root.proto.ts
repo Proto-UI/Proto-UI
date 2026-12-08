@@ -1,6 +1,8 @@
 import { FIELD_CONTEXT } from '../field/shared';
 import {
   defineAsHook,
+  delay,
+  type DelayTask,
   definePrototype,
   type DefHandle,
   type RunHandle,
@@ -155,6 +157,7 @@ function setup(def: DefHandle<NumberFieldRootProps, NumberFieldRootExposes>) {
     );
     if (!live(current, epoch)) return;
     if (disabled.get() || readOnly.get()) {
+      cancelChangeReport();
       cancelScrub();
       if (!live(current, epoch)) return;
       if (composing.get() || draftEdited) {
@@ -184,20 +187,56 @@ function setup(def: DefHandle<NumberFieldRootProps, NumberFieldRootExposes>) {
       editRevision,
     });
   };
+  let changeTask: DelayTask | null = null;
+  let changeEpoch = 0;
+  let hasPendingBefore = false;
+  let pendingBefore: number | null = null;
+  const cancelChangeReport = () => {
+    changeEpoch++;
+    changeTask?.cancel();
+    changeTask = null;
+    hasPendingBefore = false;
+    pendingBefore = null;
+  };
+  const scheduleChangeReport = (before: number | null) => {
+    const baseline = hasPendingBefore ? pendingBefore : before;
+    cancelChangeReport();
+    hasPendingBefore = true;
+    pendingBefore = baseline;
+    const expectedRun = run;
+    const epoch = ++changeEpoch;
+    changeTask = delay(0, () => {
+      if (epoch !== changeEpoch || run !== expectedRun || !run) return;
+      changeTask = null;
+      hasPendingBefore = false;
+      pendingBefore = null;
+      if (disabled.get() || readOnly.get()) return;
+      if (canonical() !== baseline) reportField();
+    });
+  };
   const request = (next: number | null, notify = true, replaceProposal = false) => {
     if (!run || disabled.get() || readOnly.get() || (next !== null && !Number.isFinite(next)))
       return false;
     const current = run,
       epoch = commandEpoch;
+    const before = canonical();
+    const controlled = run.props.isProvided('value');
     next = next === null ? null : normalize(next);
-    if (next === canonical() && !replaceProposal) return false;
-    if (!run.props.isProvided('value')) accept(next, 'reason: number accepted value');
+    if (next === before && !replaceProposal) return false;
+    if (!controlled) accept(next, 'reason: number accepted value');
     if (!live(current, epoch)) return true;
     publish();
     if (!live(current, epoch)) return true;
     run.expose.emit('valueChange', { value: next });
     if (!live(current, epoch)) return true;
-    if (notify) reportField();
+    if (notify) {
+      if (canonical() !== before) {
+        cancelChangeReport();
+        reportField();
+      } else if (controlled) {
+        scheduleChangeReport(before);
+      }
+    }
     return true;
   };
   const cancelScrub = (restore = true, notify = true) => {
@@ -266,7 +305,7 @@ function setup(def: DefHandle<NumberFieldRootProps, NumberFieldRootExposes>) {
     if (!live(current, epoch)) return true;
     if (!isComposing) {
       const parsed = parsingFormat.parse(text);
-      if (draftEdited && parsed.kind === 'number') request(parsed.value, false);
+      if (draftEdited && parsed.kind === 'number') request(parsed.value, true);
       if (!live(current, epoch)) return true;
       // A locale update cannot reinterpret an in-flight composition's digits.
       if (parsingFormat !== format) {
@@ -360,6 +399,7 @@ function setup(def: DefHandle<NumberFieldRootProps, NumberFieldRootExposes>) {
   def.context.trySubscribe(FIELD_CONTEXT, () => publish());
   def.expose.method('resetValue', () => {
     if (!run) return false;
+    cancelChangeReport();
     commandEpoch++;
     const current = run,
       epoch = commandEpoch;
@@ -439,6 +479,7 @@ function setup(def: DefHandle<NumberFieldRootProps, NumberFieldRootExposes>) {
     if (live(current, epoch)) publish();
   });
   def.lifecycle.onUnmounted(() => {
+    cancelChangeReport();
     cancelScrub(true, false);
     composing.set(false, 'reason: number view retires composition');
     editRevision++;
@@ -447,6 +488,7 @@ function setup(def: DefHandle<NumberFieldRootProps, NumberFieldRootExposes>) {
     run = null;
   });
   def.lifecycle.onBeforeDispose(() => {
+    cancelChangeReport();
     run = null;
   });
   return (r: RendererHandle<any>) => r.slot();
