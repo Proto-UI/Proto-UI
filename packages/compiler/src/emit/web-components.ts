@@ -52,11 +52,13 @@ import {
   emitReadValue,
   emitStmt,
   emitStmts,
+  emitTraitAttachments,
   emitTsType,
   hasAwait,
   mergeStyleRulesExpr,
   orderedPresInputs,
   overlayKeepsExpr,
+  rootA11yEntries,
   spanLit,
   type HostHooks,
   type TsEmitContext,
@@ -719,18 +721,8 @@ export function emitWebComponentsModule(
             if (disFn) patch.push(setAttr(ref, 'tabindex', `${callFn(disFn)} ? "-1" : "0"`));
             else if (isSvg || node.tag !== 'button') build.push(setAttr(loc, 'tabindex', '"0"'));
           }
-          if (accCap) {
-            if (typeof accCap.meta?.role === 'string')
-              build.push(setAttr(loc, 'role', quoteStr(accCap.meta.role)));
-            const nameFn = capInputFn(accCap, 'name');
-            if (nameFn) patch.push(setAttr(ref, 'aria-label', callFn(nameFn)));
-            for (const key of ['pressed', 'disabled']) {
-              const fnId = capInputFn(accCap, key);
-              if (fnId)
-                patch.push(setAttr(ref, `aria-${key}`, `${callFn(fnId)} ? "true" : "false"`));
-            }
-            if (accCap.callback) build.push(setAttr(loc, 'data-pui-a11y-actions', '"activate"'));
-          }
+          for (const { name, value, dynamic } of rootA11yEntries(accCap, callFn))
+            (dynamic ? patch : build).push(setAttr(dynamic ? ref : loc, name, value));
         }
         if (isRoot && projections.length) {
           const entries = projections.map((p) => `${propKey(p.name)}: ${callFn(p.fn)}`).join(', ');
@@ -1221,62 +1213,42 @@ export function emitWebComponentsModule(
                 `() => { ${dispatch(accCap.callback)}; }`
               );
             }
-            if (presses.size || trigCap) {
-              const mapLit = `{ ${[...presses].map(([k, v]) => `${k}: [${v.join(', ')}]`).join(', ')} }`;
-              out.line(
-                trigCap
-                  ? `this.#_trig.attach(root, signal, this.#_t_puiTriggerParent, ${!hasTriggerChild}, ${mapLit}${enabledExpr ? `, ${enabledExpr}` : ''});`
-                  : `${useElements('bindPress')}(root, signal, ${mapLit}${enabledExpr ? `, ${enabledExpr}` : ''});`
-              );
-            }
-            const publishCall = (c: CapabilityUse, args: string[]) =>
-              typeof c.meta?.publish === 'string' ? `${dispatch(c.meta.publish, args)};` : '';
-            if (focusCap) {
-              const focDisFns = [
-                ...new Set(
-                  [...disabledFns, capInputFn(focusCap, 'disabled')].filter((x): x is string =>
-                    Boolean(x)
-                  )
-                ),
-              ];
-              const focEnabled = focDisFns.length
+            const focDisFns = focusCap
+              ? [
+                  ...new Set(
+                    [...disabledFns, capInputFn(focusCap, 'disabled')].filter((x): x is string =>
+                      Boolean(x)
+                    )
+                  ),
+                ]
+              : [];
+            emitTraitAttachments(out, {
+              root: 'root',
+              signal: 'signal',
+              presses,
+              trigCap,
+              trigParent: 'this.#_t_puiTriggerParent',
+              hasTriggerChild,
+              bindPress: () => useElements('bindPress'),
+              enabledExpr: enabledExpr ?? '',
+              trigVar: 'this.#_trig',
+              focusCap,
+              focusVar: 'this.#_foc',
+              focusEnabled: focDisFns.length
                 ? `() => ${hasSnap ? `this.#_with(${readExpr}, () => !(${focDisFns.map(callFn).join(' || ')}))` : `!(${focDisFns.map(callFn).join(' || ')})`}`
-                : undefined;
-              out.line(
-                `this.#_foc.attach(root, signal, (f, v) => { ${publishCall(focusCap, ['f', 'v'])} }, ${focEnabled ?? 'undefined'}${trigCap ? ', this.#_trig' : ''});`
-              );
-            }
-            if (prefCap) {
-              out.line(
-                `this.#_pref.attach(root, signal, ($v) => { ${publishCall(
-                  prefCap,
-                  prefItems.map((_, i) => `$v[${i}]!`)
-                )} }, this.#_t_preferenceSource);`
-              );
-            }
-            if (labelCap) {
-              const isLbl = labelCap.meta?.kind === 'label',
-                opts = `{ naming: ${Boolean(isLbl && labelCap.meta?.naming)}, activation: ${Boolean(isLbl && labelCap.meta?.activation)} }`;
-              if (!isLbl && labelCap.callback) {
-                const g = enabledExpr ? `(cur() && (${enabledExpr})())` : 'cur()';
-                const st = [
-                  ...(focusCap
-                    ? [
-                        `if (${g}) this.#_foc.focusSelf({ reason: src === "pointer" ? "pointer" : "programmatic" });`,
-                      ]
-                    : []),
-                  `if (${g}) ${dispatch(labelCap.callback)};`,
-                ];
-                out.line(
-                  `this.#_lbl.attach(root, signal, ${opts}, (${focusCap ? 'cur, src' : 'cur'}) => { ${st.join(' ')} }${trigCap ? ', this.#_trig' : ''});`
-                );
-              } else out.line(`this.#_lbl.attach(root, signal, ${opts});`);
-            }
-            if (nativeCap) {
-              out.line(
-                `this.#_nat.attach(root, signal${nativeCap.callback ? `, (f) => { ${dispatch(nativeCap.callback, ['f'])}; }` : ''});`
-              );
-            }
+                : undefined,
+              prefCap,
+              prefVar: 'this.#_pref',
+              prefItems,
+              prefSource: 'this.#_t_preferenceSource',
+              prefArgSuffix: '!',
+              labelCap,
+              labelVar: 'this.#_lbl',
+              nativeCap,
+              nativeVar: 'this.#_nat',
+              nativeArg: 'f',
+              actionCall: (fn, args) => dispatch(fn, args ? args.split(', ') : []),
+            });
             if (hasPres) {
               const capCb = (c?: CapabilityUse) =>
                 c?.callback ? `(f) => { ${dispatch(c.callback, ['f'])}; }` : 'undefined';
