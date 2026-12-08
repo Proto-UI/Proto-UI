@@ -332,8 +332,6 @@ export function validateComponent(ir: ComponentIR, _options?: ValidateOptions): 
       if (e.kind === 'capture') return caps.get(e.id)?.binding.type;
       if (e.kind === 'context') return ctxs.get(e.id)?.type;
       if (e.kind === 'derived') return fns.get(e.id)?.binding.type;
-      if (e.kind === 'literalText') return e.type;
-      if (e.kind === 'widenText') return 'text';
       if (e.kind === 'hasValue') {
         const vt = exprType(e.value, locals, src, phase);
         if (vt && lookupDataType(ir.types, vt)?.kind !== 'presence') reject('type-mismatch', src, 'hasValue requires presence value.');
