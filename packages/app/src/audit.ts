@@ -51,7 +51,11 @@ export async function auditUnit(
     minifiedBundleBytes: null,
     supportImports: {},
     dispatchAction: null,
-    boundExterns: Object.fromEntries(reached.map((name) => [name, bindings![name]!])),
+    boundExterns: Object.fromEntries(
+      reached.flatMap((name) =>
+        bindings && Object.hasOwn(bindings, name) ? [[name, bindings[name]!]] : []
+      )
+    ),
   };
   if (unit.target === 'gpui') return audit;
   audit.supportImports = supportImports(text);
@@ -61,12 +65,13 @@ export async function auditUnit(
     ? 'retained'
     : 'eliminated';
   const modules = Object.values(audit.boundExterns).flatMap((binding) =>
-    'module' in binding ? [binding.module] : []
+    binding && 'module' in binding ? [binding.module] : []
   );
   try {
     const { build }: typeof import('esbuild') = compilerRequire('esbuild');
     let resolveDir = project.outDir;
-    while (resolveDir !== project.root && !existsSync(resolveDir)) resolveDir = path.dirname(resolveDir);
+    while (resolveDir !== project.root && !existsSync(resolveDir))
+      resolveDir = path.dirname(resolveDir);
     const bundle = await build({
       stdin: { contents: text, loader: 'ts', sourcefile: 'component.ts', resolveDir },
       absWorkingDir: resolveDir,
