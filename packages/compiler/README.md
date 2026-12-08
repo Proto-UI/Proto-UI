@@ -122,11 +122,11 @@ The JSON report identifies language, rule-set and compiler versions, resolved so
 
 Exit status `1` means invalid source, `2` means analysis or the requested target is incomplete, and `64` means an invalid command invocation. Status `0` is reserved for a future complete requested analysis. A missing dependency is recorded in the closure and cannot produce a complete-input claim. An informational missing-capability diagnostic is not a compile success.
 
-### Editor integration
+### Unsaved source snapshots
 
-`@proto.ui/compiler/frontend` exports `createProtoProgram`, `analyzeProtoProgram` and `analyzeProtoFiles`. `@proto.ui/compiler/editor` exports `analyzeProtoDocument` for a Node-based editor or language-server host. The editor entry accepts unsaved source/dependency snapshots and uses the exact same Program and analysis as the CLI. It returns source locations in zero-based UTF-16 editor coordinates; those transport coordinates do not change Proto's Unicode-scalar text semantics.
+`@proto.ui/compiler/frontend` exports `createProtoProgram`, `analyzeProtoProgram` and `analyzeProtoFiles`. `createProtoProgram` accepts unsaved source/dependency snapshots through `sourceOverrides` and uses the exact same Program and analysis as the CLI. It reports source locations in one-based line and column coordinates; those transport coordinates do not change Proto's Unicode-scalar text semantics.
 
-The editor adapter is an API for integration, not an installed VS Code extension or a completed TypeScript language-service plugin. Both analysis entries are private development surfaces. The package's browser export remains the dependency-free availability module and does not import the Node-based analyzer.
+There is no editor or language-server entry. The analysis entry is a private development surface, not an installed VS Code extension or a completed TypeScript language-service plugin. The package's browser export remains the dependency-free availability module and does not import the Node-based analyzer.
 
 ### Consumer source inventories
 
