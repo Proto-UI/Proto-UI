@@ -1,5 +1,5 @@
 import { asAccessible } from '@proto.ui/hooks';
-import { defineAsHook, definePrototype, type DefHandle } from '@proto.ui/core';
+import { defineAsHook, definePrototype, type DefHandle, type RunHandle } from '@proto.ui/core';
 import { setupAlertDialogCommand } from './command';
 import {
   createAlertDialogPartId,
@@ -30,6 +30,17 @@ function setupAlertDialogTrigger(
   accessible.state('hasPopup', hasPopup);
   accessible.relation('controls', { target: controls });
 
+  const readAlertDialogContext = (
+    run: RunHandle<AlertDialogTriggerProps>
+  ): AlertDialogContextValue | null => {
+    try {
+      return run.context.read(ALERT_DIALOG_CONTEXT);
+    } catch (error) {
+      if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return null;
+      throw error;
+    }
+  };
+
   const syncAlertDialogFacts = (ctx: AlertDialogContextValue) => {
     expanded.set(ctx.open, 'reason: alertDialog trigger expanded sync');
     controls.set(
@@ -38,24 +49,33 @@ function setupAlertDialogTrigger(
     );
   };
 
+  const sync = (run: RunHandle<AlertDialogTriggerProps>) => {
+    const ctx = readAlertDialogContext(run);
+    command.syncDisabled(!!run.props.get().disabled || !!ctx?.disabled);
+    if (ctx) {
+      syncAlertDialogFacts(ctx);
+    } else {
+      expanded.set(false, 'reason: alertDialog trigger disconnected expanded reset');
+      controls.set('', 'reason: alertDialog trigger disconnected controls reset');
+    }
+  };
+
   def.context.subscribe(ALERT_DIALOG_CONTEXT, (run, next) => {
     command.syncDisabled(!!run.props.get().disabled || next.disabled);
     syncAlertDialogFacts(next);
   });
 
-  def.lifecycle.onCreated((run) => {
-    const ctx = run.context.read(ALERT_DIALOG_CONTEXT);
-    command.syncDisabled(!!run.props.get().disabled || ctx.disabled);
-    syncAlertDialogFacts(ctx);
-  });
+  def.lifecycle.onCreated(sync);
+  def.lifecycle.onMounted(sync);
+  def.lifecycle.onUpdated(sync);
 
   def.props.watch(['disabled'], (run, next) => {
-    command.syncDisabled(!!next.disabled || run.context.read(ALERT_DIALOG_CONTEXT).disabled);
+    command.syncDisabled(!!next.disabled || !!readAlertDialogContext(run)?.disabled);
   });
 
   def.event.on('press.commit', (run, ev) => {
-    const ctx = run.context.read(ALERT_DIALOG_CONTEXT);
-    if (command.disabled.get()) return;
+    const ctx = readAlertDialogContext(run);
+    if (!ctx || command.disabled.get()) return;
     const openFocusReason: AlertDialogOpenFocusReason = ev?.key ? 'keyboard' : 'pointer';
     requestAlertDialogOpen(run, !ctx.open, 'trigger.press', openFocusReason);
   });
