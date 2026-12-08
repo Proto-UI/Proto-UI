@@ -22,17 +22,18 @@ function setup(def: DefHandle<InputOtpSlotProps>) {
   def.expose.state('filled', filled);
   asAccessible().tree({ hidden: true });
   let mounted = false;
+  let renderMissed = false;
   let syncRevision = 0;
-  let renderedCharacter: string | null = null;
   const sync = (run: RunHandle<InputOtpSlotProps>, requestRender: boolean) => {
     const rev = ++syncRevision;
     const c = run.context.read(INPUT_OTP_CONTEXT),
       index = run.props.get().index ?? 0;
+    const prevCharacter = character.get();
     const nextCharacter = c.value[index] ?? '';
     character.set(nextCharacter, 'reason: OTP slot character');
-    if (rev !== syncRevision) return;
+    if (rev !== syncRevision) return false;
     filled.set(nextCharacter !== '', 'reason: OTP slot filled');
-    if (rev !== syncRevision) return;
+    if (rev !== syncRevision) return false;
     const selection = c.selection;
     active.set(
       c.focused &&
@@ -45,32 +46,45 @@ function setup(def: DefHandle<InputOtpSlotProps>) {
           : index >= selection.start && index < selection.end),
       'reason: OTP host selection'
     );
-    if (rev !== syncRevision) return;
-    if (requestRender && mounted && renderedCharacter !== nextCharacter) {
-      run.update();
-    }
+    if (rev !== syncRevision) return false;
+    if (prevCharacter === nextCharacter) return false;
+    if (!requestRender) return true;
+    if (mounted) run.update();
+    else renderMissed = true;
+    return true;
   };
-  def.context.subscribe(INPUT_OTP_CONTEXT, (run) => sync(run, true));
-  def.lifecycle.onCreated((run) => sync(run, false));
-  def.lifecycle.onMounted((run) => {
-    mounted = true;
+  def.context.subscribe(INPUT_OTP_CONTEXT, (run) => {
     sync(run, true);
   });
-  def.lifecycle.onUpdated((run) => sync(run, true));
+  def.lifecycle.onCreated((run) => {
+    sync(run, false);
+  });
+  def.lifecycle.onMounted((run) => {
+    mounted = true;
+    const hadMissed = renderMissed;
+    renderMissed = false;
+    const changed = sync(run, true);
+    if (!changed && hadMissed) {
+      run.update();
+    }
+  });
+  def.lifecycle.onUpdated((run) => {
+    sync(run, true);
+  });
   def.lifecycle.onUnmounted(() => {
     mounted = false;
+    renderMissed = false;
     syncRevision++;
   });
   def.lifecycle.onBeforeDispose(() => {
     mounted = false;
+    renderMissed = false;
     syncRevision++;
   });
-  def.props.watchAll((run) => sync(run, true));
-  return () => {
-    const value = character.get();
-    renderedCharacter = value;
-    return value;
-  };
+  def.props.watchAll((run) => {
+    sync(run, true);
+  });
+  return () => character.get();
 }
 export const asInputOtpSlot = defineAsHook<
   InputOtpSlotProps,
