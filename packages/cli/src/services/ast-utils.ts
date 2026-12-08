@@ -85,6 +85,12 @@ export function isConditionallyReached(
   node: ts.Node,
   definitelyReachedLogicalAssignments?: WeakSet<ts.Node>
 ): boolean {
+  if (
+    ts.isOptionalChain(node) ||
+    (ts.isDeleteExpression(node) && ts.isOptionalChain(node.expression))
+  ) {
+    return true;
+  }
   for (
     let child: ts.Node = node, parent = node.parent;
     parent;
@@ -115,13 +121,16 @@ export function isConditionallyReached(
     ) {
       return true;
     }
-    if (
-      ts.isForStatement(parent) ||
-      ts.isForOfStatement(parent) ||
-      ts.isForInStatement(parent) ||
-      ts.isWhileStatement(parent)
-    ) {
+    if (ts.isForStatement(parent)) {
+      if (child === parent.statement || child === parent.incrementor) return true;
+      continue;
+    }
+    if (ts.isForOfStatement(parent) || ts.isForInStatement(parent) || ts.isWhileStatement(parent)) {
       if (child === parent.statement) return true;
+      continue;
+    }
+    if (ts.isOptionalChain(parent)) {
+      if (child !== parent.expression) return true;
       continue;
     }
     if (ts.isBinaryExpression(parent)) {

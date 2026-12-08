@@ -37,7 +37,10 @@ export function retainNativeKeyboardReset(
   const uses = windowKeyboardResetUses.get(view) ?? 0;
   if (uses === 0) view.addEventListener('keydown', clearKeyboardPressOwner, true);
   windowKeyboardResetUses.set(view, uses + 1);
+  let released = false;
   return () => {
+    if (released) return;
+    released = true;
     const current = windowKeyboardResetUses.get(view) ?? 0;
     if (current > 1) {
       windowKeyboardResetUses.set(view, current - 1);

@@ -918,5 +918,12 @@ function isSlotOnly(children: TemplateChildren): boolean {
   if (!one || typeof one !== 'object') return false;
 
   const type = (one as any).type;
-  return !!type && typeof type === 'object' && type.kind === 'slot';
+  return (
+    !!type &&
+    typeof type === 'object' &&
+    type.kind === 'slot' &&
+    !(type as any).name &&
+    (one as any).children == null &&
+    (one as any).style == null
+  );
 }

@@ -25,7 +25,6 @@ function contentMethod(run: RunHandle<DrawerHandleProps>, name: string, ...args:
 }
 function setup(def: DefHandle<DrawerHandleProps, DrawerHandleExposes>) {
   def.anatomy.claim(DRAWER_FAMILY, { role: 'handle' });
-  def.context.subscribe(DRAWER_CONTEXT);
   def.props.define({
     disabled: { type: 'boolean', empty: 'fallback' },
     a11yLabel: { type: 'string', empty: 'fallback' },
@@ -64,9 +63,37 @@ function setup(def: DefHandle<DrawerHandleProps, DrawerHandleExposes>) {
   });
   const input = asAxisInput<DrawerHandleProps>();
   input.configure({ anatomy: DRAWER_FAMILY, inputRole: 'handle', geometryRole: 'content' });
+  const readContentContext = (run: RunHandle<DrawerHandleProps>) => {
+    try {
+      return run.context.read(DRAWER_CONTENT_CONTEXT);
+    } catch (error) {
+      if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return null;
+      throw error;
+    }
+  };
+  const readDrawerContext = (run: RunHandle<DrawerHandleProps>) => {
+    try {
+      return run.context.read(DRAWER_CONTEXT);
+    } catch (error) {
+      if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return null;
+      throw error;
+    }
+  };
   let contactRevision = -1;
   const sync = (run: RunHandle<DrawerHandleProps>) => {
-    const c = run.context.read(DRAWER_CONTENT_CONTEXT);
+    const c = readContentContext(run);
+    const root = readDrawerContext(run);
+    if (!c) {
+      disabled.set(true, 'reason: drawer handle disconnected');
+      focus.setDisabled(true);
+      label.set(run.props.get().a11yLabel ?? 'Resize drawer', 'reason: drawer handle label');
+      controlled.set(
+        root ? createDrawerPartId(root.rootId, 'content') : '',
+        'reason: drawer handle control'
+      );
+      input.sync({ disabled: true });
+      return;
+    }
     const auto = c.extentMode === 'intrinsic';
     const off =
       !c.open ||
@@ -87,7 +114,7 @@ function setup(def: DefHandle<DrawerHandleProps, DrawerHandleExposes>) {
     orientation.set(horizontal ? 'vertical' : 'horizontal', 'reason: drawer handle cross axis');
     side.set(c.side, 'reason: drawer handle edge');
     controlled.set(
-      createDrawerPartId(run.context.read(DRAWER_CONTEXT).rootId, 'content'),
+      root ? createDrawerPartId(root.rootId, 'content') : '',
       'reason: drawer handle control'
     );
     if (contactRevision !== c.contactRevision) {
@@ -103,9 +130,11 @@ function setup(def: DefHandle<DrawerHandleProps, DrawerHandleExposes>) {
       reverse: c.side === 'bottom' || c.side === 'right',
     });
   };
+  def.context.subscribe(DRAWER_CONTEXT, sync);
   def.context.subscribe(DRAWER_CONTENT_CONTEXT, sync);
   def.lifecycle.onCreated(sync);
   def.lifecycle.onMounted(sync);
+  def.lifecycle.onUpdated(sync);
   def.props.watch(['disabled', 'a11yLabel'], sync);
   input.on((run, sample) => {
     if (sample.phase === 'start' && snapMode.get()) focus.focusSelf({ reason: 'pointer' });
@@ -121,7 +150,8 @@ function setup(def: DefHandle<DrawerHandleProps, DrawerHandleExposes>) {
       event.metaKey
     )
       return;
-    const c = run.context.read(DRAWER_CONTENT_CONTEXT);
+    const c = readContentContext(run);
+    if (!c) return;
     const index = c.snapPoints.indexOf(c.snapPoint);
     const expandKey = {
       bottom: 'ArrowUp',
