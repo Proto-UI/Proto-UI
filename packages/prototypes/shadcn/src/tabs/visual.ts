@@ -48,7 +48,9 @@ export function setupTabsVisual<Props extends ShadcnStyleProps, Exposes = Record
   };
   def.context.subscribe(TABS_CONTEXT, sync);
   def.context.trySubscribe(TABS_LIST_VARIANT, sync);
+  def.lifecycle.onCreated(sync);
   def.lifecycle.onMounted(sync);
+  def.lifecycle.onUpdated(sync);
   return { style, orientation, variant };
 }
 

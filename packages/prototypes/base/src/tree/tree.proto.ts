@@ -331,20 +331,21 @@ function setupItem(def: DefHandle<TreeItemProps, TreeItemExposes>) {
     focusVisible: focus.focusVisible,
   }))
     def.expose.state(key as keyof TreeItemExposes, state);
-  let owner: RunHandle<TreeItemProps> | null = null;
-  def.expose.method('getNode', () => ({
-    key: owner?.props.get().nodeKey ?? '',
-    parentKey: owner?.props.get().parentKey ?? '',
-    textValue: owner?.props.get().textValue ?? '',
-    disabled: !!owner?.props.get().disabled,
-  }));
+  let node: TreeNode = { key: '', parentKey: '', textValue: '', disabled: false };
+  def.expose.method('getNode', () => ({ ...node }));
   def.expose.method('focusSelf', (options) => {
     if (!disabled.get() && !hidden.get()) focus.focusSelf(options);
   });
   const sync = (run: RunHandle<TreeItemProps>) => {
-    owner = run;
+    const p = run.props.get();
+    node = {
+      key: p.nodeKey ?? '',
+      parentKey: p.parentKey ?? '',
+      textValue: p.textValue ?? '',
+      disabled: !!p.disabled,
+    };
     const c = run.context.read(TREE_CONTEXT),
-      key = run.props.get().nodeKey;
+      key = p.nodeKey;
     relationshipKey.set(key ?? '', 'tree item relationship identity');
     const entries = treeOwner(run, 'getTree') as TreeEntry[] | false;
     const entry = entries ? entries.find((n) => n.key === key) : undefined;
@@ -370,9 +371,6 @@ function setupItem(def: DefHandle<TreeItemProps, TreeItemExposes>) {
     sync(run);
     treeOwner(run, 'refresh');
   });
-  def.lifecycle.onUnmounted(() => {
-    owner = null;
-  });
   def.rule({
     when: (w) => w.state(hidden).eq(true),
     intent: (i) => i.feedback.style.use(tw('hidden')),
@@ -396,6 +394,14 @@ function setupItem(def: DefHandle<TreeItemProps, TreeItemExposes>) {
       e.metaKey
     )
       return;
+    if (e.key === ' ') {
+      if (!run.context.read(TREE_CONTEXT).readOnly)
+        e.control.requestDefaultActionPrevention({
+          reason: 'tree.space-selection',
+          source: 'base-tree-item',
+        });
+      return;
+    }
     const list = ((treeOwner(run, 'getTree') || []) as TreeEntry[]).filter(
         (n) => n.visible && !n.disabled
       ),
@@ -513,6 +519,7 @@ function setupToggle(def: DefHandle<TreeToggleProps, TreeToggleExposes>) {
     }
   };
   def.context.subscribe(TREE_CONTEXT, sync);
+  def.lifecycle.onCreated(sync);
   def.lifecycle.onMounted(sync);
   def.props.watchAll(sync);
   def.event.on('press.commit', (run) => {

@@ -21,20 +21,27 @@ export function createRebindableColorSchemeSource(getter: (key: string) => unkno
     // this local sample also deduplicates that later notification.
     reconcileForView: notify,
     subscribe(listener: () => void) {
+      const empty = !listeners.size;
       listeners.add(listener);
-      if (listeners.size === 1) {
+      if (empty) {
         effective = getter('colorScheme');
         unsubscribe = source?.subscribe(notify);
       }
       return () => {
         listeners.delete(listener);
-        if (!listeners.size) unsubscribe?.();
+        if (!listeners.size) {
+          const off = unsubscribe;
+          unsubscribe = undefined;
+          off?.();
+        }
       };
     },
     adoptDocument(next: Document) {
       if (doc === next) return;
       doc = next;
-      unsubscribe?.();
+      const off = unsubscribe;
+      unsubscribe = undefined;
+      off?.();
       source = createDefaultWebColorSchemeSource(getter, next);
       unsubscribe = listeners.size ? source?.subscribe(notify) : undefined;
       notify();
