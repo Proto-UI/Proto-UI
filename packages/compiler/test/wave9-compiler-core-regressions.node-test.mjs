@@ -5,9 +5,11 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { Window } from 'happy-dom';
-import { analyzeProtoProgram, createProtoProgram } from '../src/frontend/index.ts';
-import { produceComponentIR } from '../src/producer/index.ts';
+import { analyzeProtoProgram, createProtoProgram } from '../src/frontend.ts';
+import { produceComponentIR } from '../src/producer.ts';
 import { emitReact } from '../src/targets/react.ts';
+import { emitVue3 } from '../src/targets/vue3.ts';
+import { emitVue2 } from '../src/targets/vue2.ts';
 import { requireExternBinding } from '../src/targets/extern-bindings.ts';
 import { validateComponent } from '../src/targets/validate.ts';
 import { createControlLabelRef, createLabelParticipant } from '../src/support/control-label.ts';
@@ -29,7 +31,7 @@ function createProgramFromSource(t, code, fileName = 'sample.proto.ts') {
   return { dir, file, program: createProtoProgram({ rootNames: [file], currentDirectory: dir }) };
 }
 
-test('TsUnit reserves String, RangeError, and HTMLElement so emitted TS never shadows globals', (t) => {
+test('TS emitters reserve String, RangeError, HTMLElement, and Symbol so emitted code never shadows globals', (t) => {
   const { file, program } = createProgramFromSource(
     t,
     `import { createContextKey, definePrototype } from '@proto.ui/core/authoring';
@@ -37,6 +39,7 @@ test('TsUnit reserves String, RangeError, and HTMLElement so emitted TS never sh
 const HTMLElement = createContextKey<string>('html-el');
 const String = createContextKey<string>('str');
 const RangeError = createContextKey<string>('range-err');
+const Symbol = createContextKey<string>('sym');
 
 export default definePrototype({
   name: 'global-safe',
@@ -44,6 +47,7 @@ export default definePrototype({
     def.context.provide(HTMLElement, () => 'a');
     def.context.provide(String, () => 'b');
     def.context.provide(RangeError, () => 'c');
+    def.context.provide(Symbol, () => 'd');
     const open = def.state.define<boolean>('open', { initialize: () => true });
     def.expose.state('open', open);
     return (view) => view.el('div', {}, [view.get(open) ? 'yes' : 'no']);
@@ -54,11 +58,22 @@ export default definePrototype({
 
   const produced = produceComponentIR(program, { fileName: file, publicName: 'GlobalSafe' });
   assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
-  const tsCode = emitReact(produced.component);
-  assert.doesNotMatch(tsCode, /\b(?:const|let|var|function)\s+(String|RangeError|HTMLElement)\b/);
-  assert.match(tsCode, /\bHTMLElement_\d+\b/);
-  assert.match(tsCode, /\bString_\d+\b/);
-  assert.match(tsCode, /\bRangeError_\d+\b/);
+  for (const [label, emit] of [
+    ['react', emitReact],
+    ['vue3', emitVue3],
+    ['vue2', emitVue2],
+  ]) {
+    const tsCode = emit(produced.component);
+    assert.doesNotMatch(
+      tsCode,
+      /\b(?:const|let|var|function)\s+(String|RangeError|HTMLElement|Symbol)\b/,
+      `${label} shadowed a global`
+    );
+    assert.match(tsCode, /\bHTMLElement_\d+\b/, `${label} missing renamed HTMLElement`);
+    assert.match(tsCode, /\bString_\d+\b/, `${label} missing renamed String`);
+    assert.match(tsCode, /\bRangeError_\d+\b/, `${label} missing renamed RangeError`);
+    assert.match(tsCode, /\bSymbol_\d+\b/, `${label} missing renamed Symbol`);
+  }
 });
 
 test('requireExternBinding rejects empty string fields and inherited prototype properties', () => {
@@ -104,7 +119,7 @@ test('requireExternBinding rejects empty string fields and inherited prototype p
   );
 });
 
-test('checkPreferencePublication rejects private prefs.publish reused by boundary or image-view callbacks', (t) => {
+test('validateComponent rejects private preferences and focus publishers reused by capabilities, actions, or connections', (t) => {
   const { file, program } = createProgramFromSource(
     t,
     `import { definePrototype } from '@proto.ui/core/authoring';
@@ -122,7 +137,9 @@ export default definePrototype({
   const produced = produceComponentIR(program, { fileName: file, publicName: 'PrefBox' });
   assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
   const base = produced.component;
-  const publishId = base.traits.preferences.publish;
+  const prefCap = base.capabilities.find((c) => c.kind === 'preferences');
+  const publishId = prefCap?.meta?.publish;
+  assert.equal(typeof publishId, 'string');
 
   // Baseline valid component passes validation.
   validateComponent(base);
@@ -132,21 +149,13 @@ export default definePrototype({
     phase: 'pure',
     params: [],
     dependencies: [],
-    entry: 'b0',
-    blocks: [
-      {
-        id: 'b0',
-        params: [],
-        instructions: [],
-        end: { kind: 'return', value: { kind: type, value }, source: span },
-      },
-    ],
+    body: [{ kind: 'return', value: { kind: 'lit', value: { kind: type, value } }, source: span }],
   });
 
-  // Reusing private prefs.publish as a boundary presentation callback must be rejected.
+  // Reusing private preferences publisher as a boundary capability callback must be rejected.
   const withBoundary = structuredClone(base);
   withBoundary.behaviors.push(pureFn('fn_open_true', 'bool', true));
-  withBoundary.presentation = [
+  withBoundary.capabilities.push(
     {
       kind: 'overlay',
       source: span,
@@ -157,14 +166,14 @@ export default definePrototype({
       source: span,
       inputs: [],
       callback: publishId,
-    },
-  ];
+    }
+  );
   assert.throws(
     () => validateComponent(withBoundary),
     (err) => err?.code === 'illegal-effect'
   );
 
-  // Reusing private prefs.publish as an image-view nativeControl callback must be rejected.
+  // Reusing private preferences publisher as an image-view capability callback must be rejected.
   const withImageView = structuredClone(base);
   withImageView.behaviors.push(
     pureFn('fn_src', 'text', 'a.png'),
@@ -172,7 +181,7 @@ export default definePrototype({
     pureFn('fn_dec', 'bool', false),
     pureFn('fn_fit', 'text', 'cover')
   );
-  withImageView.nativeControl = {
+  withImageView.capabilities.push({
     kind: 'image-view',
     source: span,
     inputs: [
@@ -182,10 +191,18 @@ export default definePrototype({
       { name: 'fit', fn: 'fn_fit', source: span },
     ],
     callback: publishId,
-  };
+  });
   withImageView.view = { kind: 'element', tag: 'native-control', source: span, children: [] };
   assert.throws(
     () => validateComponent(withImageView),
+    (err) => err?.code === 'illegal-effect'
+  );
+
+  // Reusing private preferences publisher as a public action must also be rejected.
+  const withAction = structuredClone(base);
+  withAction.actions.push({ name: 'leakPref', fn: publishId, source: span });
+  assert.throws(
+    () => validateComponent(withAction),
     (err) => err?.code === 'illegal-effect'
   );
 });

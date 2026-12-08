@@ -408,6 +408,13 @@ export function createFiniteRowLifetimeProof(
       visit(declaration.getSourceFile());
       return closed;
     };
+    const protoMembers = new Set([
+      'constructor',
+      '__lookupGetter__',
+      '__lookupSetter__',
+      '__defineGetter__',
+      '__defineSetter__',
+    ]);
     const memberReadIsClosed = (
       receiver: ts.Expression | undefined,
       name: string | null,
@@ -415,7 +422,8 @@ export function createFiniteRowLifetimeProof(
       copiedReceiver = false
     ): boolean =>
       name !== null &&
-      ((name !== 'constructor' && name !== '__proto__') ||
+      name !== '__proto__' &&
+      (!protoMembers.has(name) ||
         (!!receiver && ownBusinessMember(receiver, module, name, copiedReceiver)));
     const propertyKey = (name: ts.PropertyName): string | null =>
       ts.isComputedPropertyName(name)
@@ -447,7 +455,21 @@ export function createFiniteRowLifetimeProof(
       }
       return null;
     };
-    const namespaces = new Set(['globalThis', 'global', 'window', 'self']);
+    const namespaces = new Set([
+      'globalThis',
+      'global',
+      'window',
+      'self',
+      'top',
+      'parent',
+      'frames',
+    ]);
+    const documentDefaultView = (node: ts.Node) =>
+      (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) &&
+      memberName(node) === 'defaultView' &&
+      ts.isIdentifier(node.expression) &&
+      node.expression.text === 'document' &&
+      reference(node.expression);
     const constructors = new Set(['Array', 'Object', 'Reflect', 'Function', 'eval']);
     let safe = true;
     for (const module of sources) {
@@ -494,7 +516,19 @@ export function createFiniteRowLifetimeProof(
               );
             }
         }
-        if (globalReference(node, module)) {
+        if (documentDefaultView(node)) {
+          const value = outer(node);
+          const parent = value.parent;
+          const member =
+            parent &&
+            (ts.isPropertyAccessExpression(parent) || ts.isElementAccessExpression(parent)) &&
+            parent.expression === value &&
+            !parent.questionDotToken
+              ? parent
+              : null;
+          const name = member && memberName(member);
+          safe &&= !!(name && !constructors.has(name) && !namespaces.has(name));
+        } else if (globalReference(node, module)) {
           const value = outer(node);
           const parent = value.parent;
           const member =

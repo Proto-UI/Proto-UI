@@ -21,7 +21,10 @@ export default definePrototype<AutocompleteTextareaProps, AutocompleteTextareaEx
     def.props.define({ invalid: { type: 'boolean', empty: 'fallback' } });
     def.props.setDefaults({ invalid: false });
     setupSearchInputPaint(def, { disabled, focusVisible });
-    def.feedback.style.use(tw('h-auto min-h-16 py-2 flex-1 resize-y'));
+    def.rule({
+      when: (w) => w.t(),
+      intent: (i) => i.feedback.style.use(tw('h-auto min-h-16 py-2 flex-1 resize-y')),
+    });
     def.rule({
       when: (w) => w.prop('invalid').eq(true),
       intent: (i) => i.feedback.style.use(tw('border-destructive ring-destructive/20')),

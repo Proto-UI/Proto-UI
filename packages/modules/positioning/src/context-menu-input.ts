@@ -1,3 +1,4 @@
+import { runAllSteps } from '@proto.ui/core/internal';
 import {
   delay,
   type ContextMenuInputBinding,
@@ -47,7 +48,7 @@ export class ContextMenuInputModuleImpl extends ModuleBase {
         this.sys.ensureSetup('contextMenuInput.configure');
         if (this.binding)
           throw new Error('[ContextMenuInput] Input anatomy is already configured.');
-        if (!binding.anatomy.decl.roles[binding.inputRole])
+        if (!Object.hasOwn(binding.anatomy.decl.roles, binding.inputRole))
           throw new Error('[ContextMenuInput] Input role must belong to the anatomy family.');
         this.binding = Object.freeze({ ...binding });
         this.subscriptions.push(this.anatomy.subscribeOrder(binding.anatomy, () => this.refresh()));
@@ -74,6 +75,7 @@ export class ContextMenuInputModuleImpl extends ModuleBase {
     if (!binding || this.anatomy.resolveSelfRole(binding.anatomy) !== binding.inputRole)
       return null;
     const self = this.anatomy.resolveSelfInstance();
+    if (self === null) return null;
     const part = this.anatomy.order
       .partsOf(binding.anatomy, binding.inputRole, { missing: 'empty' })
       .find((part) => this.anatomy.resolvePartInstance(part) === self);
@@ -146,8 +148,7 @@ export class ContextMenuInputModuleImpl extends ModuleBase {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
-    this.disconnect();
-    this.subscriptions.splice(0).forEach((off) => off());
     this.listener = null;
+    runAllSteps([() => this.disconnect(), ...this.subscriptions.splice(0)]);
   }
 }

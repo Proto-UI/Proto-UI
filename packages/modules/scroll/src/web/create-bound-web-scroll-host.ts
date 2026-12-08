@@ -29,6 +29,7 @@ export function createBoundWebScrollSurfaceHost(
   let document: Document | null = null;
   let binding: object | null = null;
   let suspended = false;
+  let retiringDocument: Document | null = null;
   let conflict = false;
   let currentLease: ScrollSurfaceHostLease | null = null;
   let acquiring = false;
@@ -75,6 +76,7 @@ export function createBoundWebScrollSurfaceHost(
     subscriptionEpoch++;
     const cleanups = [offTarget, offDocument];
     offTarget = offDocument = null;
+    if (!retiringDocument) suspended = false;
     let failed = false;
     let failure: unknown;
     for (const off of cleanups)
@@ -105,6 +107,9 @@ export function createBoundWebScrollSurfaceHost(
           if (epoch !== subscriptionEpoch || !listeners.size) return;
           // Even a newly created destination sink must respect a pending retire barrier.
           suspended = phase === 'retire';
+          retiringDocument = suspended
+            ? ((target ?? options.getTarget())?.ownerDocument ?? document)
+            : null;
           if (suspended) {
             binding = null;
             target = null;
@@ -121,6 +126,7 @@ export function createBoundWebScrollSurfaceHost(
       throw error;
     } finally {
       installing = false;
+      if (!offDocument && !retiringDocument) suspended = false;
       let failed = false;
       let failure: unknown;
       for (const off of [targetOff, documentOff])
@@ -142,18 +148,19 @@ export function createBoundWebScrollSurfaceHost(
     availability: {
       get,
       subscribe(listener) {
-        listeners.add(listener);
+        const entry = () => listener();
+        listeners.add(entry);
         try {
           install();
         } catch (error) {
-          listeners.delete(listener);
+          listeners.delete(entry);
           throw error;
         }
         let active = true;
         return () => {
           if (!active) return;
           active = false;
-          listeners.delete(listener);
+          listeners.delete(entry);
           if (!listeners.size) stop();
         };
       },
@@ -167,7 +174,11 @@ export function createBoundWebScrollSurfaceHost(
         currentLease ||
         acquiring
       )
-        throw new ScrollSurfaceBindingError('target-retired');
+        throw new ScrollSurfaceBindingError(
+          value.kind === 'unavailable' && value.reason === 'ownership-conflict'
+            ? 'ownership-conflict'
+            : 'target-retired'
+        );
       const capturedTarget = target,
         capturedDocument = document;
       if (capturedTarget !== options.boundary && connection.projection !== 'system')
@@ -211,7 +222,7 @@ export function createBoundWebScrollSurfaceHost(
       if (!active || !current()) {
         active = false;
         lease.dispose();
-        throw new ScrollSurfaceBindingError('target-retired');
+        throw new ScrollSurfaceBindingError(conflict ? 'ownership-conflict' : 'target-retired');
       }
       const wrapped: ScrollSurfaceHostLease = {
         update(next) {

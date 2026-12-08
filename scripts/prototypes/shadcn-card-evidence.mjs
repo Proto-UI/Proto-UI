@@ -10,7 +10,8 @@ import {
   renderProtoStyleTokenCss,
   renderPrefixedThemeCss,
 } from '../../packages/cli/src/services/proto-style-css.ts';
-const out = resolve(process.argv[2] ?? '/tmp/pui-shadcn-card-evidence');
+const outArg = process.argv.slice(2).find((arg) => !arg.startsWith('--'));
+const out = resolve(outArg ?? '/tmp/pui-shadcn-card-evidence');
 await mkdir(out, { recursive: true });
 const sourceFiles = [
   'packages/prototypes/shadcn/src/card/root.proto.ts',

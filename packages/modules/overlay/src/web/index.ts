@@ -1,0 +1,399 @@
+import {
+  measurePosition,
+  type PositionOptions,
+  type PositionSample,
+  type ViewGeometry,
+} from '@proto.ui/module-positioning/web';
+
+export type DismissReason = 'escape' | 'outside.press' | 'focus.outside';
+
+export interface OverlayScope {
+  entry?: 'first' | 'container' | 'manual';
+  trap?: boolean;
+  loop?: boolean;
+  restore?: 'trigger' | 'previous' | 'none';
+}
+export interface OverlayLayerInputs {
+  open: boolean;
+  shown: boolean;
+  portal?: boolean;
+  container?: string;
+  scope?: OverlayScope;
+  boundary?: {
+    closeOnEscape?: boolean;
+    closeOnOutsidePress?: boolean;
+    closeOnFocusOutside?: boolean;
+  };
+  position?: PositionOptions;
+}
+export interface OverlayRegions {
+  trigger?: () => readonly HTMLElement[];
+  anchor?: () => readonly HTMLElement[];
+}
+interface Layer {
+  root: HTMLElement;
+  owner: HTMLElement;
+  regions: OverlayRegions;
+  read: () => OverlayLayerInputs;
+  dismiss?: (reason: DismissReason) => void;
+  previous: HTMLElement | null;
+  parent?: Layer;
+}
+
+const stackKey = Symbol.for('@proto.ui/compiler/overlay-stack');
+type LayerDocument = Document & { [stackKey]?: LayerStack };
+const targets = (l: Layer) => [...(l.regions.trigger?.() ?? []), ...(l.regions.anchor?.() ?? [])];
+const inside = (root: Node, target: EventTarget | null) =>
+  target instanceof Node && root.contains(target);
+
+function focusEl(target: HTMLElement | null | undefined): boolean {
+  if (
+    !target?.isConnected ||
+    target.matches(':disabled,[aria-disabled="true"]') ||
+    target.closest('[inert]')
+  )
+    return false;
+  target.focus({ preventScroll: true });
+  return target.matches(':focus');
+}
+
+function tabbable(root: HTMLElement) {
+  return Array.from(
+    root.querySelectorAll<HTMLElement>(
+      'button,input,select,textarea,a[href],area[href],iframe,summary,[contenteditable],[tabindex]'
+    )
+  )
+    .filter(
+      (e) =>
+        e.tabIndex >= 0 &&
+        !e.matches(':disabled,[aria-disabled="true"],input[type="hidden"]') &&
+        !e.closest('[inert],[hidden]') &&
+        e.getClientRects().length &&
+        getComputedStyle(e).visibility === 'visible'
+    )
+    .sort((a, b) => (a.tabIndex || Infinity) - (b.tabIndex || Infinity));
+}
+
+function enter(layer: Layer, container = false, last = false) {
+  const els = container ? [] : tabbable(layer.root);
+  return focusEl((last ? els.at(-1) : els[0]) ?? layer.root);
+}
+
+class LayerStack {
+  readonly layers: Layer[] = [];
+  readonly life = new AbortController();
+  readonly doc: LayerDocument;
+  #press?: { owner?: HTMLElement; dismissed: boolean };
+
+  constructor(doc: LayerDocument) {
+    this.doc = doc;
+    const listen = { capture: true, signal: this.life.signal };
+    doc.addEventListener(
+      'keydown',
+      (e) => {
+        this.#press = undefined;
+        const top = this.top();
+        if (!top || e.isComposing) return;
+        if (e.key === 'Escape' && top.read().boundary?.closeOnEscape && top.dismiss) {
+          e.preventDefault();
+          top.dismiss('escape');
+          return;
+        }
+        const scope = this.focusScope();
+        const policy = scope?.read().scope;
+        if (e.key !== 'Tab' || !scope || (!policy?.trap && !policy?.loop)) return;
+        const list = tabbable(scope.root);
+        const idx = list.indexOf(doc.activeElement as HTMLElement);
+        if (idx < 0 && !policy.trap && !scope.root.contains(doc.activeElement)) return;
+        if (idx < 0 || (e.shiftKey ? idx === 0 : idx === list.length - 1)) {
+          e.preventDefault();
+          if (policy.loop || idx < 0) enter(scope, false, e.shiftKey);
+        }
+      },
+      listen
+    );
+    doc.addEventListener(
+      'pointerdown',
+      (e) => {
+        const top = this.top();
+        this.#press = { owner: top?.root, dismissed: false };
+        if (
+          !top ||
+          this.contains(top, e.composedPath()) ||
+          !top.read().boundary?.closeOnOutsidePress ||
+          !top.dismiss
+        )
+          return;
+        this.#press.dismissed = true;
+        top.dismiss('outside.press');
+      },
+      listen
+    );
+    const endPress = () => (this.#press = undefined);
+    doc.addEventListener('pointerup', endPress, listen);
+    doc.addEventListener('pointercancel', endPress, listen);
+    doc.defaultView?.addEventListener('blur', endPress, { signal: this.life.signal });
+    doc.addEventListener(
+      'focusin',
+      (e) => {
+        const top = this.top();
+        if (!top || e.target !== doc.activeElement) return;
+        const path = e.composedPath();
+        const press = this.#press;
+        if (
+          (!press || (press.owner === top.root && !press.dismissed)) &&
+          !this.contains(top, path) &&
+          top.read().boundary?.closeOnFocusOutside
+        )
+          top.dismiss?.('focus.outside');
+        const active = doc.activeElement;
+        let currentPath = path;
+        if (active !== e.target) {
+          currentPath = [];
+          for (let cur: Element | null = active; cur; cur = cur.shadowRoot?.activeElement ?? null)
+            currentPath.push(cur);
+        }
+        const scope = this.focusScope();
+        if (scope?.read().scope?.trap && !this.contains(scope, currentPath, false)) enter(scope);
+      },
+      listen
+    );
+  }
+
+  #isLive = (l: Layer) => l.owner.isConnected && l.root.isConnected && l.read().open;
+  top() {
+    return [...this.layers].reverse().find(this.#isLive);
+  }
+  focusScope() {
+    return [...this.layers].reverse().find((l) => this.#isLive(l) && l.read().scope);
+  }
+  contains(layer: Layer, path: EventTarget[], regions = true) {
+    for (const item of this.layers) {
+      let cur: Layer | undefined = item;
+      while (cur && cur !== layer) cur = cur.parent;
+      if (
+        cur &&
+        (path.some((n) => inside(item.root, n)) ||
+          (regions && targets(item).some((r) => path.some((n) => inside(r, n)))))
+      )
+        return true;
+    }
+    return false;
+  }
+  add(layer: Layer) {
+    const owns = (p: Layer, c: Layer) =>
+      p.root.contains(c.owner) || targets(c).some((n) => p.root.contains(n));
+    layer.parent = [...this.layers].reverse().find((p) => owns(p, layer));
+    const child = this.layers.findIndex((c) => owns(layer, c));
+    if (child < 0) this.layers.push(layer);
+    else {
+      for (const c of this.layers.slice(child))
+        if (owns(layer, c) && c.parent === layer.parent) c.parent = layer;
+      this.layers.splice(child, 0, layer);
+    }
+  }
+  remove(layer: Layer, restore: boolean) {
+    const idx = this.layers.indexOf(layer);
+    const wasTop = restore && !this.layers.slice(idx + 1).some(this.#isLive);
+    this.layers.splice(idx, 1);
+    if (this.#press?.owner === layer.root) this.#press.owner = undefined;
+    for (const c of this.layers) if (c.parent === layer) c.parent = layer.parent;
+    if (!this.layers.length) {
+      this.life.abort();
+      delete this.doc[stackKey];
+    }
+    if (!wasTop) return;
+    const scope = layer.read().scope;
+    if (!scope || scope.restore === 'none') return;
+    const triggers = scope.restore === 'trigger' ? (layer.regions.trigger?.() ?? []) : [];
+    const opener =
+      layer.previous && triggers.includes(layer.previous) ? layer.previous : triggers[0];
+    if (focusEl(opener) || focusEl(layer.previous)) return;
+    const parent = this.focusScope();
+    if (parent?.read().scope?.trap) enter(parent);
+  }
+}
+
+function projectPortal(
+  root: HTMLElement,
+  owner: HTMLElement,
+  shown: boolean,
+  portal: boolean,
+  container?: string
+) {
+  const doc = owner.ownerDocument;
+  const parent = shown && portal ? (container && doc.getElementById(container)) || doc.body : owner;
+  if (root.parentNode !== parent) parent.append(root);
+  root.hidden = !shown;
+}
+
+export class OverlaySurface {
+  #layer?: Layer;
+  #holder?: HTMLElement;
+  owner?: HTMLElement;
+  #project?: () => void;
+  #stop?: (restore: boolean) => void;
+
+  target(owner: HTMLElement) {
+    this.owner = owner;
+    if (!this.#holder) {
+      this.#holder = owner.ownerDocument.createElement('span');
+      this.#holder.style.display = 'contents';
+    }
+    return this.#holder;
+  }
+  project() {
+    this.#project?.();
+  }
+  close() {
+    this.#stop?.(true);
+  }
+  attach(
+    geometry: ViewGeometry,
+    root: HTMLElement,
+    owner: HTMLElement,
+    signal: AbortSignal,
+    read: () => OverlayLayerInputs,
+    regions: OverlayRegions,
+    dismiss?: (reason: DismissReason) => void,
+    report?: (sample: PositionSample) => void
+  ) {
+    const holder = this.#holder;
+    const moved = holder ?? root;
+    this.#project = () => {
+      const { open, shown, portal = true, container } = read();
+      if (!open) this.close();
+      projectPortal(moved, owner, shown, portal, container);
+      if (holder) root.hidden = !shown;
+    };
+    signal.addEventListener(
+      'abort',
+      () => {
+        this.#project = undefined;
+        if (holder) holder.remove();
+        else if (root.parentNode !== owner) owner.append(root);
+      },
+      { once: true }
+    );
+    const doc: LayerDocument = root.ownerDocument;
+    const win = doc.defaultView!;
+    let life: AbortController | undefined;
+    let anchor: HTMLElement | undefined;
+    let entering = false;
+    let observer: ResizeObserver | undefined;
+    let scrollFrame: number | undefined;
+    let last: PositionSample | undefined;
+    let tabIndex: string | null = null;
+    let styles: string[] = [];
+    const styleNames = ['position', 'left', 'top'];
+    const cancelScrollFrame = () => {
+      if (scrollFrame === undefined) return;
+      const frameId = scrollFrame;
+      scrollFrame = undefined;
+      if (typeof win.cancelAnimationFrame === 'function') win.cancelAnimationFrame(frameId);
+      else if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(frameId);
+    };
+    const scheduleScrollUpdate = () => {
+      if (scrollFrame !== undefined || !life || life.signal.aborted || signal.aborted) return;
+      const raf =
+        typeof win.requestAnimationFrame === 'function'
+          ? (cb: FrameRequestCallback) => win.requestAnimationFrame(cb)
+          : typeof requestAnimationFrame === 'function'
+            ? requestAnimationFrame
+            : undefined;
+      if (!raf) {
+        update();
+        return;
+      }
+      const currentLife = life;
+      let fired = false;
+      const frameId = raf(() => {
+        fired = true;
+        scrollFrame = undefined;
+        if (currentLife.signal.aborted || signal.aborted) return;
+        update();
+      });
+      if (!fired && !currentLife.signal.aborted && !signal.aborted) {
+        scrollFrame = frameId;
+      }
+    };
+    const update = () => {
+      const frame = geometry.current();
+      if (!frame || signal.aborted) return;
+      const inputs = read();
+      if (!inputs.open) {
+        this.close();
+        return;
+      }
+      if (!frame.measurable || !owner.isConnected) return;
+      // Supersede any queued scroll frame because position is measured synchronously below.
+      cancelScrollFrame();
+      if (!life) {
+        life = new AbortController();
+        const stack = (doc[stackKey] ??= new LayerStack(doc));
+        const layer: Layer = {
+          root,
+          owner,
+          regions,
+          read,
+          dismiss,
+          previous: doc.activeElement instanceof HTMLElement ? doc.activeElement : null,
+        };
+        this.#layer = layer;
+        stack.add(layer);
+        entering = true;
+        tabIndex = root.getAttribute('tabindex');
+        styles = styleNames.map((k) => root.style.getPropertyValue(k));
+        if (inputs.scope && tabIndex === null) root.tabIndex = -1;
+        if (inputs.position) {
+          observer = new ResizeObserver(update);
+          win.addEventListener('resize', update, { signal: life.signal });
+          // Coalesce high-frequency capture-phase scroll events to at most one layout pass per frame.
+          doc.addEventListener('scroll', scheduleScrollUpdate, {
+            capture: true,
+            signal: life.signal,
+          });
+        }
+        this.#stop = (restore) => {
+          this.#stop = this.#layer = undefined;
+          cancelScrollFrame();
+          life!.abort();
+          life = undefined;
+          observer?.disconnect();
+          observer = anchor = last = undefined;
+          if (inputs.scope && tabIndex === null) root.removeAttribute('tabindex');
+          if (inputs.position) styleNames.forEach((k, i) => root.style.setProperty(k, styles[i]!));
+          stack.remove(layer, restore);
+        };
+      }
+      if (inputs.position) {
+        const target = regions.anchor?.()[0] ?? regions.trigger?.()[0];
+        if (anchor !== target) {
+          if (anchor) observer?.unobserve(anchor);
+          if (target) observer?.observe(target);
+          anchor = target;
+        }
+        const sample = measurePosition(frame, anchor, inputs.position);
+        if (
+          sample &&
+          (!last ||
+            (Object.keys(sample) as (keyof PositionSample)[]).some((k) => sample[k] !== last![k]))
+        ) {
+          last = Object.freeze(sample);
+          report?.(last);
+        }
+      }
+      if (entering && this.#layer && geometry.current() === frame && read().open) {
+        entering = false;
+        if (
+          inputs.scope &&
+          inputs.scope.entry !== 'manual' &&
+          doc[stackKey]?.focusScope() === this.#layer
+        )
+          enter(this.#layer, inputs.scope.entry === 'container');
+      }
+    };
+    geometry.listen(signal, update);
+    signal.addEventListener('abort', () => this.#stop?.(false), { once: true });
+  }
+}

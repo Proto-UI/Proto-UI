@@ -1,3 +1,4 @@
+import { transform as esbuildTransform } from 'esbuild';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -1525,6 +1526,45 @@ describe('transform transition property closure', () => {
       expect(render(['transition-[transform,translate,opacity]'])).toContain(
         'Unsupported Proto UI style tokens'
       );
+    }
+  });
+});
+
+describe('CSS selector quoting and Object.prototype safety', () => {
+  it('escapes single quotes in data-[key=value] selectors across all CSS lanes', async () => {
+    const token = "data-[state=don't]:bg-primary";
+    for (const { target, render } of STYLE_CSS_LANES) {
+      const css = render([token]);
+      expect(css, target).not.toContain('Unsupported Proto UI style tokens');
+      expect(css, target).not.toContain("[data-state='don't']");
+      expect(css, target).toContain("[data-state='don\\'t']");
+      const parsed = await esbuildTransform(css, { loader: 'css' });
+      expect(parsed.warnings, target).toEqual([]);
+      expect(parsed.code, target).toContain('[data-state="don\'t"]');
+    }
+  });
+
+  it('ignores Object.prototype property names in static utility and spacing lookups', () => {
+    const protoTokens = [
+      'hasOwnProperty',
+      'toString',
+      'constructor',
+      'valueOf',
+      '__proto__',
+      'w-toString',
+      'p-constructor',
+      'h-hasOwnProperty',
+      'translate-x-valueOf',
+    ];
+    for (const { target, render } of STYLE_CSS_LANES) {
+      const css = render(protoTokens);
+      expect(css, target).toContain('Unsupported Proto UI style tokens');
+      expect(css, target).not.toContain('function toString');
+      expect(css, target).not.toContain('[native code]');
+      for (const token of protoTokens) {
+        expect(css, `${target}:${token}`).toContain(`* - ${token}`);
+        expect(css, `${target}:${token}`).not.toContain(`[data-pui-style~="${token}"]`);
+      }
     }
   });
 });

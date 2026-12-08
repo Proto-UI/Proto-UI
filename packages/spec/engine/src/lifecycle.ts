@@ -154,7 +154,8 @@ export function getSpecLifecycleReport(
   const tests = entities.filter((entity) => entity.type === 'test');
   const plan = planInput === undefined ? undefined : specLifecyclePlanSchema.parse(planInput);
   const issues: SpecLifecycleIssue[] = [];
-  if (plan && plan.version !== version) {
+  const planMatchesVersion = plan !== undefined && plan.version === version;
+  if (plan && !planMatchesVersion) {
     issues.push({
       code: 'plan-version-mismatch',
       message: `Disposition version ${plan.version} does not match ${version}.`,
@@ -164,39 +165,41 @@ export function getSpecLifecycleReport(
   const conflictedEntities = new Set<string>();
   const sliceIds = new Set<string>();
   const duplicateSliceIds = new Set<string>();
-  for (const slice of plan?.slices ?? []) {
-    if (sliceIds.has(slice.id)) {
-      duplicateSliceIds.add(slice.id);
-      issues.push({
-        code: 'duplicate-slice',
-        sliceId: slice.id,
-        message: `Duplicate slice ${slice.id}.`,
-      });
-    }
-    sliceIds.add(slice.id);
-    for (const id of slice.entities) {
-      if (!entities.some((entity) => entity.id === id)) {
+  if (planMatchesVersion) {
+    for (const slice of plan.slices) {
+      if (sliceIds.has(slice.id)) {
+        duplicateSliceIds.add(slice.id);
         issues.push({
-          code: 'unknown-disposition-entity',
-          entityId: id,
+          code: 'duplicate-slice',
           sliceId: slice.id,
-          message: `${id} is not an ordinary entity available at ${version}.`,
+          message: `Duplicate slice ${slice.id}.`,
         });
       }
-      if (dispositions.has(id)) {
-        conflictedEntities.add(id);
-        issues.push({
-          code: 'duplicate-disposition',
-          entityId: id,
-          sliceId: slice.id,
-          message: `${id} occurs in more than one disposition entry.`,
-        });
+      sliceIds.add(slice.id);
+      for (const id of slice.entities) {
+        if (!entities.some((entity) => entity.id === id)) {
+          issues.push({
+            code: 'unknown-disposition-entity',
+            entityId: id,
+            sliceId: slice.id,
+            message: `${id} is not an ordinary entity available at ${version}.`,
+          });
+        }
+        if (dispositions.has(id)) {
+          conflictedEntities.add(id);
+          issues.push({
+            code: 'duplicate-disposition',
+            entityId: id,
+            sliceId: slice.id,
+            message: `${id} occurs in more than one disposition entry.`,
+          });
+        }
+        dispositions.set(id, slice);
       }
-      dispositions.set(id, slice);
     }
-  }
-  for (const [id, slice] of dispositions) {
-    if (conflictedEntities.has(id) || duplicateSliceIds.has(slice.id)) dispositions.delete(id);
+    for (const [id, slice] of dispositions) {
+      if (conflictedEntities.has(id) || duplicateSliceIds.has(slice.id)) dispositions.delete(id);
+    }
   }
   const blocks = entities.flatMap((entity) =>
     entity.openQuestions.flatMap((question) =>

@@ -114,9 +114,34 @@ export const datePickerDay = definePrototype<DatePickerDayProps, DatePickerDayEx
     // Flat grid day cell aligned with brutalist-calendar-day; no raised press translation.
     def.feedback.style.use(
       tw(
-        'relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-base border-2 border-border bg-secondary-background p-0 text-center text-sm font-sans font-medium text-foreground select-none cursor-pointer'
+        'relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-base border-2 border-border bg-secondary-background p-0 text-center text-sm font-medium text-foreground select-none cursor-pointer'
       )
     );
+    def.rule({
+      when: (w) => w.all(w.state(states.today).eq(true), w.state(states.selected).eq(false)),
+      intent: (i) => i.feedback.style.use(tw('font-heading font-bold')),
+    });
+    def.rule({
+      when: (w) =>
+        w.all(
+          w.state(states.today).eq(true),
+          w.state(states.selected).eq(false),
+          w.state(states.hovered).eq(false),
+          w.state(states.rangePending).eq(false),
+          w.state(states.rangeMiddle).eq(false)
+        ),
+      intent: (i) => i.feedback.style.use(tw('bg-transparent')),
+    });
+    def.rule({
+      when: (w) =>
+        w.not(
+          w.any(
+            w.all(w.state(states.selected).eq(true), w.state(states.rangeMiddle).eq(false)),
+            w.all(w.state(states.today).eq(true), w.state(states.selected).eq(false))
+          )
+        ),
+      intent: (i) => i.feedback.style.use(tw('font-sans')),
+    });
     def.rule({
       when: (w) =>
         w.all(
@@ -145,10 +170,6 @@ export const datePickerDay = definePrototype<DatePickerDayProps, DatePickerDayEx
     def.rule({
       when: (w) => w.state(states.rangeMiddle).eq(true),
       intent: (i) => i.feedback.style.use(tw('rounded-none bg-main/20 text-foreground')),
-    });
-    def.rule({
-      when: (w) => w.all(w.state(states.today).eq(true), w.state(states.selected).eq(false)),
-      intent: (i) => i.feedback.style.use(tw('bg-transparent font-heading font-bold')),
     });
     def.rule({
       when: (w) => w.all(w.state(states.outside).eq(true), w.state(states.selected).eq(false)),

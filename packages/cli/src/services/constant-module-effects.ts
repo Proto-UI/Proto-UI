@@ -16,7 +16,8 @@ export function constantModuleHasUnmodeledEffects(source: ts.SourceFile): boolea
       const name = declaration.name.text;
       strings.set(
         name,
-        strings.has(name) || (statement.declarationList.flags & ts.NodeFlags.Const) === 0
+        strings.has(name) ||
+          (statement.declarationList.flags & ts.NodeFlags.BlockScoped) !== ts.NodeFlags.Const
           ? null
           : declaration
       );
@@ -130,7 +131,7 @@ export function constantModuleHasUnmodeledEffects(source: ts.SourceFile): boolea
     if (ts.isFunctionDeclaration(declaration)) return !!declaration.body;
     return (
       ts.isVariableDeclarationList(declaration.parent) &&
-      (declaration.parent.flags & ts.NodeFlags.Const) !== 0 &&
+      (declaration.parent.flags & ts.NodeFlags.BlockScoped) === ts.NodeFlags.Const &&
       declaration.getStart() < value.getStart() &&
       !!declaration.initializer &&
       (ts.isArrowFunction(unwrap(declaration.initializer)) ||
@@ -247,7 +248,8 @@ export function constantModuleHasUnmodeledEffects(source: ts.SourceFile): boolea
   };
   const effects = source.statements.some((statement) =>
     ts.isVariableStatement(statement)
-      ? statement.declarationList.declarations.some(
+      ? (statement.declarationList.flags & ts.NodeFlags.Using) !== 0 ||
+        statement.declarationList.declarations.some(
           (declaration) =>
             // Destructuring executes property/iterator reads, computed keys and
             // defaults that this token-only loader does not evaluate.
@@ -265,11 +267,23 @@ export function constantModuleHasUnmodeledEffects(source: ts.SourceFile): boolea
             ts.isEmptyStatement(statement)
           )
   );
-  if (effects || !modeledCall) return effects;
-  // Admitting a formerly opaque call must not also admit unrelated getter or
-  // coercion effects in the same module. Keep this new exemption to complete
-  // literal data, immutable primitive aliases and the modeled Core handles.
-  const primitiveKey = (node: ts.Node): boolean => {
+  if (effects) return true;
+  const importedNames = new Set<string>();
+  for (const statement of source.statements) {
+    if (!ts.isImportDeclaration(statement)) continue;
+    const clause = statement.importClause;
+    if (!clause || clause.isTypeOnly) continue;
+    if (clause.name) importedNames.add(clause.name.text);
+    const named = clause.namedBindings;
+    if (!named) continue;
+    if (ts.isNamespaceImport(named)) importedNames.add(named.name.text);
+    else {
+      for (const element of named.elements) {
+        if (!element.isTypeOnly) importedNames.add(element.name.text);
+      }
+    }
+  }
+  const primitiveValue = (node: ts.Node, before: number): boolean => {
     const value = unwrap(node);
     return (
       ts.isStringLiteralLike(value) ||
@@ -277,44 +291,121 @@ export function constantModuleHasUnmodeledEffects(source: ts.SourceFile): boolea
       value.kind === ts.SyntaxKind.TrueKeyword ||
       value.kind === ts.SyntaxKind.FalseKeyword ||
       value.kind === ts.SyntaxKind.NullKeyword ||
-      (ts.isIdentifier(value) && immutableString(value, value.getStart())) ||
+      (ts.isIdentifier(value) && immutableString(value, before)) ||
       (ts.isPrefixUnaryExpression(value) &&
         (value.operator === ts.SyntaxKind.MinusToken ||
           value.operator === ts.SyntaxKind.PlusToken) &&
         ts.isNumericLiteral(value.operand))
     );
   };
-  const literalData = (node: ts.Node): boolean => {
+  const resolveLocalConst = (
+    node: ts.Node,
+    before: number,
+    seen: ReadonlySet<string>
+  ): { declaration: ts.VariableDeclaration; initializer: ts.Expression } | null => {
     const value = unwrap(node);
-    if (
-      ts.isStringLiteralLike(value) ||
-      ts.isNumericLiteral(value) ||
-      value.kind === ts.SyntaxKind.TrueKeyword ||
-      value.kind === ts.SyntaxKind.FalseKeyword ||
-      value.kind === ts.SyntaxKind.NullKeyword
-    )
-      return true;
-    if (ts.isIdentifier(value)) return immutableString(value, value.getStart());
-    if (modeledCoreCall(value)) return true;
-    if (ts.isPrefixUnaryExpression(value))
-      return (
-        (value.operator === ts.SyntaxKind.MinusToken ||
-          value.operator === ts.SyntaxKind.PlusToken) &&
-        ts.isNumericLiteral(value.operand)
+    if (!ts.isIdentifier(value) || seen.has(value.text)) return null;
+    const declaration = strings.get(value.text);
+    if (!declaration?.initializer || declaration.getStart() >= before) return null;
+    return { declaration, initializer: declaration.initializer };
+  };
+  const literalArray = (
+    node: ts.Node,
+    before: number,
+    seen: ReadonlySet<string> = new Set()
+  ): boolean => {
+    const value = unwrap(node);
+    if (ts.isArrayLiteralExpression(value))
+      return value.elements.every((el) =>
+        ts.isSpreadElement(el)
+          ? literalArray(el.expression, before, seen)
+          : literalData(el, before, seen)
       );
-    if (ts.isArrayLiteralExpression(value)) return value.elements.every(literalData);
+    const local = resolveLocalConst(value, before, seen);
+    if (!local) return false;
+    return literalArray(
+      local.initializer,
+      local.declaration.getStart(),
+      new Set(seen).add((local.declaration.name as ts.Identifier).text)
+    );
+  };
+  const plainLiteralObject = (
+    node: ts.Node,
+    before: number,
+    seen: ReadonlySet<string> = new Set()
+  ): boolean => {
+    const value = unwrap(node);
+    if (ts.isObjectLiteralExpression(value)) {
+      return value.properties.every((property) => {
+        if (ts.isSpreadAssignment(property))
+          return plainLiteralObject(property.expression, before, seen);
+        if (ts.isGetAccessorDeclaration(property) || ts.isSetAccessorDeclaration(property))
+          return false;
+        if (ts.isPropertyAssignment(property))
+          return (
+            (!ts.isComputedPropertyName(property.name) ||
+              primitiveValue(property.name.expression, before)) &&
+            literalData(property.initializer, before, seen)
+          );
+        if (ts.isShorthandPropertyAssignment(property))
+          return !property.objectAssignmentInitializer && literalData(property.name, before, seen);
+        return ts.isFunctionLike(property) && literalData(property, before, seen);
+      });
+    }
+    const local = resolveLocalConst(value, before, seen);
+    if (!local) return false;
+    return plainLiteralObject(
+      local.initializer,
+      local.declaration.getStart(),
+      new Set(seen).add((local.declaration.name as ts.Identifier).text)
+    );
+  };
+  const literalData = (
+    node: ts.Node,
+    before: number,
+    seen: ReadonlySet<string> = new Set()
+  ): boolean => {
+    const value = unwrap(node);
+    if (primitiveValue(value, before)) return true;
+    if (ts.isIdentifier(value)) {
+      if (
+        value.text === 'undefined' &&
+        !strings.has('undefined') &&
+        stableName(source, 'undefined')
+      )
+        return true;
+      const local = resolveLocalConst(value, before, seen);
+      if (local) {
+        return literalData(
+          local.initializer,
+          local.declaration.getStart(),
+          new Set(seen).add(value.text)
+        );
+      }
+      return !modeledCall && importedNames.has(value.text);
+    }
+    if (modeledCoreCall(value)) return true;
+    if (ts.isTemplateExpression(value)) {
+      return value.templateSpans.every((span) => primitiveValue(span.expression, before));
+    }
+    if (ts.isArrayLiteralExpression(value)) return literalArray(value, before, seen);
     if (ts.isFunctionLike(value))
       return (
-        !value.name || !ts.isComputedPropertyName(value.name) || primitiveKey(value.name.expression)
+        !value.name ||
+        !ts.isComputedPropertyName(value.name) ||
+        primitiveValue(value.name.expression, before)
       );
     if (ts.isObjectLiteralExpression(value))
       return value.properties.every((property) =>
-        ts.isPropertyAssignment(property)
-          ? (!ts.isComputedPropertyName(property.name) || primitiveKey(property.name.expression)) &&
-            literalData(property.initializer)
-          : ts.isShorthandPropertyAssignment(property)
-            ? literalData(property.name)
-            : ts.isFunctionLike(property) && literalData(property)
+        ts.isSpreadAssignment(property)
+          ? !modeledCall && plainLiteralObject(property.expression, before, seen)
+          : ts.isPropertyAssignment(property)
+            ? (!ts.isComputedPropertyName(property.name) ||
+                primitiveValue(property.name.expression, before)) &&
+              literalData(property.initializer, before, seen)
+            : ts.isShorthandPropertyAssignment(property)
+              ? !property.objectAssignmentInitializer && literalData(property.name, before, seen)
+              : ts.isFunctionLike(property) && literalData(property, before, seen)
       );
     return false;
   };
@@ -322,7 +413,8 @@ export function constantModuleHasUnmodeledEffects(source: ts.SourceFile): boolea
     (statement) =>
       ts.isVariableStatement(statement) &&
       statement.declarationList.declarations.some(
-        (declaration) => !!declaration.initializer && !literalData(declaration.initializer)
+        (declaration) =>
+          !!declaration.initializer && !literalData(declaration.initializer, declaration.getStart())
       )
   );
 }

@@ -91,6 +91,7 @@ Every workflow's event triggers were audited under the no-push policy. Retained 
 | --- | --- | --- |
 | `ci.yml` | `pull_request`, `workflow_dispatch`, `schedule` (3 slots) | Lightweight PR compile/lint; complete regression on schedule or explicit dispatch |
 | `effect-graph-model.yml`, `shadcn-style-source.yml`, `intranet-preview-checks.yml` | `pull_request` (+ paths), `workflow_dispatch`, `workflow_call` | Lightweight platform-check allowlist: fast Node checks with no browser or full docs/package build |
+| `slim-budget.yml` | `pull_request` (+ paths), `workflow_dispatch` | Lightweight platform-check allowlist: zero-dependency `node --test` compiler size budget with no workspace install; main-head coverage stays in the daily `test:compiler-analysis` cycle |
 | `ci-production-suites.yml` | `workflow_dispatch`, `workflow_call` | Included by `ci.yml` on full cycles; `cycle-report` records terminal outcomes |
 | `release-cadence.yml` | `schedule` (`7 10 * * 4`), `workflow_dispatch` | Weekly release reminder only |
 | `release-packages.yml` | `workflow_dispatch` | Manual-only release scan, rehearsal, and publication |

@@ -40,6 +40,7 @@ export const PR_ALLOWED = Object.freeze(
     'effect-graph-model.yml',
     'intranet-preview-checks.yml',
     'shadcn-style-source.yml',
+    'slim-budget.yml',
   ])
 );
 // Workflows whose main-head lane was removed from push and that stay callable
@@ -60,6 +61,13 @@ export const TRUSTED_CI_JOBS = Object.freeze([
 ]);
 export const FORBIDDEN_TRIGGERS = Object.freeze(['push', 'merge_group', 'pull_request_target']);
 
+function extractTriggers(on) {
+  if (typeof on === 'string') return [on];
+  if (Array.isArray(on)) return on.filter((v) => typeof v === 'string');
+  if (on && typeof on === 'object') return Object.keys(on);
+  return [];
+}
+
 export function collectViolations(dir = path.join(repoRoot, WORKFLOW_DIR), sourceRoot = repoRoot) {
   const violations = [];
   const entries = readdirSync(dir, { withFileTypes: true })
@@ -71,7 +79,7 @@ export function collectViolations(dir = path.join(repoRoot, WORKFLOW_DIR), sourc
     const text = readFileSync(path.join(dir, name), 'utf8');
     const doc = parse(text);
     const on = doc?.on ?? {};
-    const triggers = typeof on === 'object' && on !== null ? Object.keys(on) : [];
+    const triggers = extractTriggers(on);
 
     for (const trigger of FORBIDDEN_TRIGGERS) {
       if (triggers.includes(trigger)) {
@@ -83,7 +91,11 @@ export function collectViolations(dir = path.join(repoRoot, WORKFLOW_DIR), sourc
       }
     }
 
-    const crons = (on.schedule ?? [])
+    const scheduleList =
+      on && typeof on === 'object' && !Array.isArray(on) && Array.isArray(on.schedule)
+        ? on.schedule
+        : [];
+    const crons = scheduleList
       .map((entry) => entry?.cron)
       .filter((cron) => typeof cron === 'string');
     if (file !== REGRESSION_OWNER && crons.length > 0 && !(file in LEGACY_SCHEDULE_OWNERS)) {
@@ -125,7 +137,7 @@ export function collectViolations(dir = path.join(repoRoot, WORKFLOW_DIR), sourc
       });
     }
 
-    if ('pull_request' in on && !PR_ALLOWED.has(name)) {
+    if (triggers.includes('pull_request') && !PR_ALLOWED.has(name)) {
       violations.push({
         file,
         rule: 'pull-request-not-allowed',
@@ -156,7 +168,14 @@ export function collectViolations(dir = path.join(repoRoot, WORKFLOW_DIR), sourc
       detail: 'cycle-report must declare job-level { contents: read, actions: read }',
     });
   }
-  const ownerCrons = (ownerOn.schedule ?? []).map((entry) => entry?.cron);
+  const ownerCrons = (
+    ownerOn &&
+    typeof ownerOn === 'object' &&
+    !Array.isArray(ownerOn) &&
+    Array.isArray(ownerOn.schedule)
+      ? ownerOn.schedule
+      : []
+  ).map((entry) => entry?.cron);
   if (JSON.stringify(ownerCrons) !== JSON.stringify([...REGRESSION_CRONS])) {
     violations.push({
       file: REGRESSION_OWNER,
@@ -164,7 +183,8 @@ export function collectViolations(dir = path.join(repoRoot, WORKFLOW_DIR), sourc
       detail: `ci.yml schedule must be exactly ${REGRESSION_CRONS.join(', ')}, got ${JSON.stringify(ownerCrons)}`,
     });
   }
-  if (!('workflow_dispatch' in ownerOn) || !('pull_request' in ownerOn)) {
+  const ownerTriggers = extractTriggers(ownerOn);
+  if (!ownerTriggers.includes('workflow_dispatch') || !ownerTriggers.includes('pull_request')) {
     violations.push({
       file: REGRESSION_OWNER,
       rule: 'regression-owner-triggers',
@@ -286,8 +306,8 @@ export function collectViolations(dir = path.join(repoRoot, WORKFLOW_DIR), sourc
   for (const file of REUSABLE_LANES) {
     if (!entries.includes(path.basename(file))) continue;
     const doc = parse(readFileSync(path.join(dir, path.basename(file)), 'utf8'));
-    const on = doc?.on ?? {};
-    if (!('workflow_call' in on) || !('workflow_dispatch' in on)) {
+    const laneTriggers = extractTriggers(doc?.on);
+    if (!laneTriggers.includes('workflow_call') || !laneTriggers.includes('workflow_dispatch')) {
       violations.push({
         file,
         rule: 'reusable-lane',

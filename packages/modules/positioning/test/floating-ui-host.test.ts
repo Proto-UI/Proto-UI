@@ -918,3 +918,59 @@ it('positions an opaque pointer origin and switches back to element geometry wit
   lease.dispose();
   keyboard.dispose();
 });
+
+it('positions cross-realm iframe elements and retires temporary pin without unhandled rejections when compute fails', async () => {
+  const anchor = document.createElement('button');
+  const floating = document.createElement('div');
+  document.body.append(anchor, floating);
+  setRect(anchor, rect(60, 80, 40, 20));
+  setRect(floating, rect(0, 0, 50, 16));
+  // Simulate cross-realm elements where `el instanceof globalThis.HTMLElement` is false.
+  vi.stubGlobal('HTMLElement', class ForeignHTMLElement {});
+  const resolved = vi.fn();
+  const lease = createFloatingUiAnchoredPositionHost().attach({
+    anchor,
+    floating,
+    config: baseConfig,
+    onResolved: resolved,
+  });
+  try {
+    expect(anchor instanceof HTMLElement).toBe(false);
+    await flush();
+    expect(resolved).toHaveBeenCalled();
+    expect(floating.style.left).toBe('60px');
+    expect(floating.style.top).toBe('104px');
+  } finally {
+    lease.dispose();
+    vi.unstubAllGlobals();
+  }
+
+  // Throwing during computePosition must retire temporary pin without unhandled rejections.
+  const hostAnchor = document.createElement('button');
+  const hostFloating = document.createElement('div');
+  document.body.append(hostAnchor, hostFloating);
+  setRect(hostAnchor, rect(20, 20, 40, 20));
+  setRect(hostFloating, rect(0, 0, 50, 16));
+  const rejections: unknown[] = [];
+  const onRejection = (reason: unknown) => rejections.push(reason);
+  process.on('unhandledRejection', onRejection);
+  const failingLease = createFloatingUiAnchoredPositionHost().attach({
+    anchor: hostAnchor,
+    floating: hostFloating,
+    config: baseConfig,
+  });
+  try {
+    await flush();
+    hostFloating.style.cssText = '';
+    hostAnchor.getBoundingClientRect = () => {
+      throw new Error('broken-rect');
+    };
+    failingLease.requestUpdate();
+    await flush();
+    expect(rejections).toEqual([]);
+    expect(hostFloating.style.position).toBe('');
+  } finally {
+    process.off('unhandledRejection', onRejection);
+    failingLease.dispose();
+  }
+});

@@ -13,11 +13,23 @@ export const TOGGLE_GROUP_CONTEXT = createContextKey<ToggleGroupContext>('base-t
 let sequence = 0;
 export const createToggleGroupItemId = () => `pui-toggle-group-${++sequence}`;
 export function groupCommand(run: RunHandle<any>, name: string, value: string): unknown {
-  const fn = run.anatomy.partsOf(TOGGLE_GROUP_FAMILY, 'root')[0]?.getExpose(name);
-  return typeof fn === 'function' ? fn(value) : false;
+  try {
+    const fn = run.anatomy.partsOf(TOGGLE_GROUP_FAMILY, 'root')[0]?.getExpose(name);
+    return typeof fn === 'function' ? fn(value) : false;
+  } catch (error) {
+    if ((error as { code?: string })?.code === 'ANATOMY_CLAIM_INVALID') return false;
+    throw error;
+  }
 }
 export function getItems(run: RunHandle<any>): { id: string; value: string; disabled: boolean }[] {
-  return run.anatomy.order.partsOf(TOGGLE_GROUP_FAMILY, 'item').flatMap((part) => {
+  let parts: readonly import('@proto.ui/core').AnatomyPartView[];
+  try {
+    parts = run.anatomy.order.partsOf(TOGGLE_GROUP_FAMILY, 'item');
+  } catch (error) {
+    if ((error as { code?: string })?.code === 'ANATOMY_CLAIM_INVALID') return [];
+    throw error;
+  }
+  return parts.flatMap((part) => {
     const fn = part.getExpose('__collectionItem');
     const raw = typeof fn === 'function' ? fn() : fn;
     return raw && typeof raw === 'object'

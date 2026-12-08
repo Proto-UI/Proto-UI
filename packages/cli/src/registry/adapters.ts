@@ -81,7 +81,7 @@ export function normalizeHost(input: string | undefined): string | null {
 }
 
 export function getAdapter(host: string): Adapter | null {
-  return ADAPTER_REGISTRY[host] ?? null;
+  return Object.hasOwn(ADAPTER_REGISTRY, host) ? ADAPTER_REGISTRY[host] : null;
 }
 
 export function listAdapterChoices(): { title: string; value: string }[] {

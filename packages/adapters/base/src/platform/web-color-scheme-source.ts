@@ -25,6 +25,14 @@ function createDocumentSource(doc: Document) {
   let pending = false;
   let lastValue: ReturnType<typeof resolveWebColorScheme>;
 
+  const teardown = () => {
+    ++generation;
+    pending = false;
+    observer?.disconnect();
+    if (onChange) media?.removeEventListener?.('change', onChange);
+    observer = media = onChange = undefined;
+  };
+
   return {
     subscribe(invalidate: () => void) {
       const listener = () => invalidate();
@@ -46,27 +54,29 @@ function createDocumentSource(doc: Document) {
           });
         };
         const Observer = doc.defaultView?.MutationObserver ?? MutationObserver;
-        observer = new Observer(onChange);
-        observer.observe(doc.documentElement, {
-          attributes: true,
-          attributeFilter: ['class', 'data-theme'],
-        });
-        const view = doc.defaultView;
-        if (typeof view?.matchMedia === 'function') {
-          media = view.matchMedia(DARK_MEDIA_QUERY);
-          media.addEventListener('change', onChange);
+        try {
+          observer = new Observer(onChange);
+          observer.observe(doc.documentElement, {
+            attributes: true,
+            attributeFilter: ['class', 'data-theme'],
+          });
+          const next = doc.defaultView?.matchMedia?.(DARK_MEDIA_QUERY);
+          if (typeof next?.addEventListener === 'function') {
+            media = next;
+            next.addEventListener('change', onChange);
+          }
+        } catch (error) {
+          listeners.clear();
+          try {
+            teardown();
+          } catch {}
+          throw error;
         }
       }
 
       return () => {
         if (!listeners.delete(listener) || listeners.size > 0) return;
-        ++generation;
-        pending = false;
-        observer?.disconnect();
-        if (onChange) media?.removeEventListener('change', onChange);
-        observer = undefined;
-        media = undefined;
-        onChange = undefined;
+        teardown();
       };
     },
   };

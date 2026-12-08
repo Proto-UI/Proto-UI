@@ -92,25 +92,11 @@ export default definePrototype<ShadcnToggleGroupItemProps, ShadcnToggleGroupItem
     const resolvedVariant = def.state.string('toggleGroupVisualVariant', 'default');
     const resolvedSize = def.state.string('toggleGroupVisualSize', 'default');
     const joined = def.state.bool('toggleGroupVisualJoined', false);
-    const syncOrder = (run: RunHandle<ShadcnToggleGroupItemProps>) => {
-      const index = run.anatomy.order.indexOfSelf(TOGGLE_GROUP_FAMILY, 'item');
-      first.set(index === 0, 'toggle group first logical item');
-      last.set(
-        index >= 0 && run.anatomy.order.nextOfSelf(TOGGLE_GROUP_FAMILY, 'item') === null,
-        'toggle group last logical item'
-      );
-      hasPrevious.set(index > 0, 'toggle group preceding logical item');
+    const withdrawEdges = () => {
+      first.set(false, 'toggle group membership withdrawn');
+      last.set(false, 'toggle group membership withdrawn');
+      hasPrevious.set(false, 'toggle group membership withdrawn');
     };
-    def.anatomy.subscribeParts(TOGGLE_GROUP_FAMILY, 'item', (run, parts) => {
-      if (parts.length) syncOrder(run);
-      else {
-        first.set(false, 'toggle group membership withdrawn');
-        last.set(false, 'toggle group membership withdrawn');
-        hasPrevious.set(false, 'toggle group membership withdrawn');
-      }
-    });
-    def.lifecycle.onMounted(syncOrder);
-    def.lifecycle.onUpdated(syncOrder);
     const syncVisual = (run: RunHandle<ShadcnToggleGroupItemProps>) => {
       const ctx = run.context.tryRead(TOGGLE_GROUP_VISUAL_AXIS);
       const props = run.props.get();
@@ -123,13 +109,28 @@ export default definePrototype<ShadcnToggleGroupItemProps, ShadcnToggleGroupItem
       const spacing = ctx?.spacing ?? (style.get() === 'new-york-v4' ? 0 : 2);
       joined.set(spacing === 0, 'toggle group observed spacing');
     };
+    const syncOrder = (run: RunHandle<ShadcnToggleGroupItemProps>) => {
+      const index = run.anatomy.order.indexOfSelf(TOGGLE_GROUP_FAMILY, 'item');
+      first.set(index === 0, 'toggle group first logical item');
+      last.set(
+        index >= 0 && run.anatomy.order.nextOfSelf(TOGGLE_GROUP_FAMILY, 'item') === null,
+        'toggle group last logical item'
+      );
+      hasPrevious.set(index > 0, 'toggle group preceding logical item');
+      syncVisual(run);
+    };
+    def.anatomy.subscribeParts(TOGGLE_GROUP_FAMILY, 'item', (run, parts) => {
+      if (parts.length) syncOrder(run);
+      else withdrawEdges();
+    });
     def.context.trySubscribe(TOGGLE_GROUP_VISUAL_AXIS, syncVisual);
     def.context.trySubscribe(SHADCN_STYLE_SCOPE, syncVisual);
     def.props.watch(['variant', 'size'], syncVisual);
     def.props.watchRaw(['styleProfile'], syncVisual);
     def.lifecycle.onCreated(syncVisual);
-    def.lifecycle.onMounted(syncVisual);
-    def.lifecycle.onUpdated(syncVisual);
+    def.lifecycle.onMounted(syncOrder);
+    def.lifecycle.onUpdated(syncOrder);
+    def.lifecycle.onUnmounted(withdrawEdges);
     def.feedback.style.use(tw(TOGGLE_COMMON));
     def.feedback.style.use(tw('relative shrink-0 bg-transparent cursor-pointer'));
     for (const profile of SHADCN_STYLE_IDS) {

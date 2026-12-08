@@ -270,4 +270,25 @@ describe('module-image-view Web host bridge', () => {
       stopPropagation.mockRestore();
     }
   });
+
+  it('removes listeners and retires request if synchronous cached completion throws during attach', () => {
+    const image = document.createElement('img');
+    Object.defineProperty(image, 'complete', { configurable: true, value: true });
+    Object.defineProperty(image, 'naturalWidth', { configurable: true, value: 120 });
+    const removeSpy = vi.spyOn(image, 'removeEventListener');
+    expect(() =>
+      createWebImageViewHost(() => image, { stopPropagation: true }).attach(
+        createConnection(
+          { source: 'image:cached', alternativeText: 'A', a11yMode: 'informative', fit: 'contain' },
+          1,
+          () => {
+            throw new Error('sync-callback-boom');
+          }
+        )
+      )
+    ).toThrow('sync-callback-boom');
+    expect(removeSpy).toHaveBeenCalledWith('load', expect.any(Function));
+    expect(removeSpy).toHaveBeenCalledWith('error', expect.any(Function));
+    removeSpy.mockRestore();
+  });
 });

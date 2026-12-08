@@ -14,7 +14,7 @@ import {
 import { BRUTALIST_PANEL_TOKENS } from './style';
 
 const ITEM_BASE_TOKENS =
-  'relative flex w-full cursor-default select-none items-center gap-2 rounded-base border-2 border-transparent bg-secondary-background px-2 py-1.5 text-left font-sans font-medium text-sm text-foreground outline-none';
+  'relative flex w-full cursor-default select-none items-center gap-2 rounded-base border-2 border-transparent bg-secondary-background pr-2 py-1.5 text-left font-sans font-medium text-sm text-foreground outline-none';
 
 export type BrutalistMenuLabelProps = StyledMenuLabelProps;
 export type BrutalistMenuCheckboxItemProps = MenuCheckboxItemProps & StyledMenuItemProps;
@@ -29,6 +29,10 @@ function setupBrutalistItemRules(
 ) {
   defineStyledMenuItemProps(def, defaultInset);
   def.feedback.style.use(tw(ITEM_BASE_TOKENS));
+  def.rule({
+    when: (w) => w.prop('inset').eq(false),
+    intent: (i) => i.feedback.style.use(tw('pl-2')),
+  });
   def.rule({
     when: (w) => w.prop('inset').eq(true),
     intent: (i) => i.feedback.style.use(tw('pl-8')),
@@ -81,7 +85,11 @@ export function createBrutalistMenuExtensions(config: {
     slug: config.slug,
     hooks: config.hooks,
     setupLabel(def) {
-      def.feedback.style.use(tw('px-2 py-1.5 text-sm font-heading font-bold'));
+      def.feedback.style.use(tw('pr-2 py-1.5 text-sm font-heading font-bold'));
+      def.rule({
+        when: (w) => w.prop('inset').eq(false),
+        intent: (i) => i.feedback.style.use(tw('pl-2')),
+      });
       def.rule({
         when: (w) => w.prop('inset').eq(true),
         intent: (i) => i.feedback.style.use(tw('pl-8')),

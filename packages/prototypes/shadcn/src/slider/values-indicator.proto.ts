@@ -17,10 +17,17 @@ export default definePrototype<ShadcnSliderValuesPartProps, SliderValuesPartExpo
     const state = inherited.stateHandles!;
     const style = setupSliderValuesStyle(def);
     def.feedback.style.use(
-      tw(
-        'pointer-events-none absolute left-[calc(var(--pui-start-percentage)*1%)] top-1/2 -translate-y-1/2 bg-primary select-none'
-      )
+      tw('pointer-events-none absolute -translate-y-1/2 bg-primary select-none')
     );
+    def.rule({
+      when: (w) => w.state(state.orientation).eq('horizontal'),
+      intent: (i) => i.feedback.style.use(tw('top-1/2')),
+    });
+    def.rule({
+      when: (w) =>
+        w.all(w.state(state.direction).eq('ltr'), w.state(state.orientation).eq('horizontal')),
+      intent: (i) => i.feedback.style.use(tw('left-[calc(var(--pui-start-percentage)*1%)]')),
+    });
     def.rule({
       when: (w) => w.state(state.orientation).eq('vertical'),
       intent: (i) =>

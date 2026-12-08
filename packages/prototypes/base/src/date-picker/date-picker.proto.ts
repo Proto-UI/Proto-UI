@@ -143,6 +143,14 @@ function setupValue(def: DefHandle<DatePickerValueProps, DatePickerValueExposes>
     sync(run);
     run.update();
   });
+  def.lifecycle.onUpdated((run) => {
+    try {
+      sync(run);
+    } catch (error) {
+      if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return;
+      throw error;
+    }
+  });
   def.props.watchAll(sync);
   def.lifecycle.onUnmounted(() => {
     mounted = false;

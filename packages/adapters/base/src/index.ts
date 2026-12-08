@@ -52,3 +52,4 @@ export type {
   WebShaderSceneBindings,
 } from './material/shader-scene-host';
 export { createWebMaterialPaintReservationRef } from './platform/web-material-paint-reservation';
+export { createWebOverlayTargetHost } from './platform/web-overlay-target-host';

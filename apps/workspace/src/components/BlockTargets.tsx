@@ -2,6 +2,14 @@ import { parseSpecBlockTarget } from '@proto.ui/spec-schema';
 
 import type { UiText } from '../i18n';
 
+function parseBlockTargetSafe(target: string) {
+  try {
+    return parseSpecBlockTarget(target);
+  } catch {
+    return null;
+  }
+}
+
 export function BlockTargets(props: {
   targets: string[];
   entityIdSet: ReadonlySet<string>;
@@ -13,7 +21,7 @@ export function BlockTargets(props: {
   return (
     <ul className="block-targets">
       {props.targets.map((target, index) => {
-        const block = parseSpecBlockTarget(target);
+        const block = parseBlockTargetSafe(target);
         return (
           <li key={`${target}:${index}`}>
             {block ? (

@@ -123,10 +123,7 @@ export function createWebHitParticipationHostBridge(): HitParticipationHostBridg
         else {
           const value = target.style.getPropertyValue('pointer-events');
           const priority = target.style.getPropertyPriority('pointer-events');
-          if (
-            claims.projectedValue !== undefined &&
-            (value !== claims.projectedValue || priority !== claims.projectedPriority)
-          ) {
+          if (value !== claims.projectedValue || priority !== claims.projectedPriority) {
             claims.previousValue = value;
             claims.previousPriority = priority;
           }

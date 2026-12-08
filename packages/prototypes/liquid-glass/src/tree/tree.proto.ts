@@ -84,7 +84,7 @@ export const treeItem = definePrototype<TreeItemProps, TreeItemExposes>({
       intent: (i) => i.feedback.style.use(tw('bg-muted text-foreground')),
     });
     def.rule({
-      when: (w) => w.state(states.selected).eq(true),
+      when: (w) => w.all(w.state(states.selected).eq(true), w.state(states.disabled).eq(false)),
       intent: (i) => i.feedback.style.use(tw('bg-primary text-primary-foreground font-semibold')),
     });
     def.rule({
@@ -94,7 +94,7 @@ export const treeItem = definePrototype<TreeItemProps, TreeItemExposes>({
     def.rule({
       when: (w) => w.state(states.disabled).eq(true),
       intent: (i) =>
-        i.feedback.style.use(tw(`${COMMAND_DISABLED_FOCUSABLE} text-muted-foreground`)),
+        i.feedback.style.use(tw(`${COMMAND_DISABLED_FOCUSABLE} bg-muted text-muted-foreground`)),
     });
     return behavior.render;
   },

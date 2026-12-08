@@ -218,8 +218,32 @@ export function createShadcnMenuExtensions(config: {
       const focusVisible = behavior.getState!('focusVisible')!;
       setupMenuItemPaint(def, { disabled, focused, focusVisible }, kind);
       def.rule({
-        when: (w) => w.all(w.state(expanded).eq(true), w.state(disabled).eq(false)),
+        when: (w) =>
+          w.all(
+            w.prop('variant').eq('default'),
+            w.state(expanded).eq(true),
+            w.state(disabled).eq(false)
+          ),
         intent: (i) => i.feedback.style.use(tw('bg-accent text-accent-foreground')),
+      });
+      def.rule({
+        when: (w) =>
+          w.all(
+            w.prop('variant').eq('destructive'),
+            w.state(expanded).eq(true),
+            w.state(disabled).eq(false)
+          ),
+        intent: (i) => i.feedback.style.use(tw('bg-destructive/10 text-destructive')),
+      });
+      def.rule({
+        when: (w) =>
+          w.all(
+            w.prop('variant').eq('destructive'),
+            w.state(expanded).eq(true),
+            w.state(disabled).eq(false),
+            w.meta('colorScheme').eq('dark')
+          ),
+        intent: (i) => i.feedback.style.use(tw('bg-destructive/20')),
       });
       return behavior.render;
     },

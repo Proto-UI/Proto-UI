@@ -13,21 +13,19 @@ import { emitReact } from '@proto.ui/compiler/targets/react';
 const source = { file: 'packages/compiler/test/composite-ir.node-test.mjs', start: 0, end: 0 };
 const binding = (id, type) => ({ id, name: id, type, source });
 const field = (name, type) => ({ name, type, source });
-const local = (id) => ({ kind: 'local', id });
-const text = (value) => ({ kind: 'text', value });
+const ref = (id) => ({ kind: 'ref', id });
+const text = (value) => ({ kind: 'lit', value: { kind: 'text', value } });
 const call = (fn, ...args) => ({ kind: 'call', fn, args });
-const member = (value, name) => ({ kind: 'member', value, field: name });
+const member = (value, name) => ({ kind: 'field', value, field: name });
 const returns = (value) => ({ kind: 'return', value, source });
-const block = (id, params, end) => ({ id, params, instructions: [], end });
 
-function pure(id, type, params, dependencies, blocks) {
+function pure(id, type, params, dependencies, body) {
   return {
     binding: binding(id, type),
     phase: 'pure',
     params,
     dependencies,
-    entry: blocks[0].id,
-    blocks,
+    body,
   };
 }
 
@@ -38,44 +36,47 @@ function compositeFixture() {
     { kind: 'record', fields: [field('choice', 'data:1')], source },
   ];
   const input = { kind: 'prop', id: 'selection' };
-  const hasInput = { kind: 'has-value', value: input };
+  const hasInput = { kind: 'hasValue', value: input };
   // The helper constructs label before enabled. Their types and values follow
   // their field names even though the declaration lists enabled first.
   const inner = {
     kind: 'record',
     type: 'data:1',
     fields: [
-      { name: 'label', value: local('caption') },
-      { name: 'enabled', value: local('flag') },
+      { name: 'label', value: ref('caption') },
+      { name: 'enabled', value: ref('flag') },
     ],
   };
   const outer = { kind: 'record', type: 'data:2', fields: [{ name: 'choice', value: inner }] };
-  const match = {
-    kind: 'presence',
-    value: input,
-    source,
-    present: { block: 'provided', args: [text('provided')] },
-    omitted: { block: 'absent', args: [text('omitted')] },
+  const presentArm = {
+    tag: 'present',
+    binding: binding('payload', 'bool'),
+    body: [returns(call('wrap', text('provided'), ref('payload')))],
   };
-  const provided = block(
-    'provided',
-    [binding('payload', 'bool'), binding('providedLabel', 'text')],
-    returns(call('wrap', local('providedLabel'), local('payload')))
-  );
-  const absent = block(
-    'absent',
-    [binding('absentLabel', 'text')],
-    returns(call('wrap', local('absentLabel'), { kind: 'bool', value: false }))
-  );
+  const omittedArm = {
+    tag: 'omitted',
+    body: [
+      returns(
+        call('wrap', text('omitted'), { kind: 'lit', value: { kind: 'bool', value: false } })
+      ),
+    ],
+  };
+  const match = {
+    kind: 'match',
+    mode: 'presence',
+    value: input,
+    cases: [presentArm, omittedArm],
+    source,
+  };
   const wrap = pure(
     'wrap',
     'data:2',
     [binding('caption', 'text'), binding('flag', 'bool')],
     [],
-    [block('build', [], returns(outer))]
+    [returns(outer)]
   );
   const program = {
-    version: 5,
+    version: 6,
     id: 'selection-summary',
     externs: [],
     created: [],
@@ -90,6 +91,7 @@ function compositeFixture() {
     props: [binding('selection', 'data:0')],
     fields: [],
     signals: [],
+    capabilities: [],
     actions: [],
     projections: [
       { name: 'detail', fn: 'summarize' },
@@ -97,14 +99,14 @@ function compositeFixture() {
     ],
     behaviors: [
       wrap,
-      pure('summarize', 'data:2', [], ['selection'], [block('read', [], match), provided, absent]),
-      pure('isSupplied', 'bool', [], ['selection'], [block('read', [], returns(hasInput))]),
+      pure('summarize', 'data:2', [], ['selection'], [match]),
+      pure('isSupplied', 'bool', [], ['selection'], [returns(hasInput)]),
       pure(
         'renderLabel',
         'text',
         [],
         ['selection'],
-        [block('read', [], returns(member(member(call('summarize'), 'choice'), 'label')))]
+        [returns(member(member(call('summarize'), 'choice'), 'label'))]
       ),
     ],
     view: {
@@ -114,7 +116,7 @@ function compositeFixture() {
       source,
     },
   };
-  return { program, input, inner, outer, wrap, hasInput, match, provided };
+  return { program, input, inner, outer, wrap, hasInput, match, presentArm, omittedArm };
 }
 
 test('a generated component delivers the two typed edges and named nested record fields', async (t) => {
@@ -198,27 +200,27 @@ const invalid = [
   [
     'has-value applied to a boolean',
     ({ hasInput }) => {
-      hasInput.value = { kind: 'has-value', value: hasInput.value };
+      hasInput.value = { kind: 'hasValue', value: hasInput.value };
     },
   ],
   [
     'a present edge with the wrong implicit payload type',
-    ({ provided }) => {
-      provided.params[0].type = 'text';
-      // Keep the block body well-typed on its own. Only the incoming payload is wrong.
-      provided.end.value.args[1] = { kind: 'bool', value: true };
+    ({ presentArm }) => {
+      presentArm.binding.type = 'text';
+      // Keep the arm body well-typed on its own. Only the incoming payload is wrong.
+      presentArm.body[0].value.args[1] = { kind: 'lit', value: { kind: 'bool', value: true } };
     },
   ],
   [
     'a present edge with a mistyped argument after the implicit payload',
-    ({ match }) => {
-      match.present.args[0] = { kind: 'bool', value: false };
+    ({ presentArm }) => {
+      presentArm.body[0].value.args[0] = { kind: 'lit', value: { kind: 'bool', value: false } };
     },
   ],
   [
     'an omitted edge that incorrectly supplies a payload',
-    ({ match }) => {
-      match.omitted.args.unshift({ kind: 'bool', value: true });
+    ({ omittedArm }) => {
+      omittedArm.binding = binding('extra', 'bool');
     },
   ],
 ];

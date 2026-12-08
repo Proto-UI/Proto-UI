@@ -1,56 +1,139 @@
-// React's support surface. Dispatch, outcomes and value readers are the same for
-// every JavaScript host and live one level up.
-export {
-  HostValueError,
-  missingInput,
-  numberFromBits,
-  omittedInput,
-  ownMember,
-  presentInput,
-  readBool,
-  readCallback,
-  readNumber,
-  readObject,
-  readText,
-  readEnum,
-  readTextList,
-  readTokens,
-  readUnit,
-  sameTokens,
-  type InputPresence,
-} from '../values.ts';
-export { InputRejectionContext, useFixedInputs } from './inputs.ts';
-export {
-  MissingProviderError,
-  createNativeContext,
-  useContextSnapshot,
-  useProvidedContext,
-  useRequiredContext,
-  type ContextValue,
-  type NativeContext,
-} from './context.ts';
-export { usePublishedInputs } from './lifetime.ts';
-export { useInputPublication } from './publication.ts';
+/** React 19.2+ runtime support for published inputs, contexts, and input guards. */
+import { createContext, useContext, useInsertionEffect as useIns, useLayoutEffect as useLay, useRef, useState, useSyncExternalStore as useStore, type Context, type DependencyList as Deps } from 'react';
+import { PublishedInputs, type InputLease } from '../actions.ts';
+import { MissingProviderError } from '../context.ts';
+import { HostValueError } from '../values.ts';
+
+export * from '../values.ts';
+export * from '../actions.ts';
 export { checkTaskResult, observeNativeTask } from '../task.ts';
-export {
-  ActionFailure,
-  DisposedInstanceError,
-  FieldDraft,
-  FieldStore,
-  SignalQueue,
-  committed,
-  deferAction,
-  dispatchAction,
-  dispatchViewCleanup,
-  disposed,
-  finishAction,
-  observeNativeAction,
-  observeCallback,
-  observeNativeActions,
-  sendSignal,
-  sendSignals,
-  type ActionDispatch,
-  type ActionResult,
-  type ActionSource,
-  type InputLease,
-} from '../actions.ts';
+export { MissingProviderError };
+
+type Sub = (fn: () => void) => () => void;
+
+export function usePublishedInputs<I>(inputs: I, make = () => new PublishedInputs<I>()) {
+  const [owner] = useState(make);
+  useIns(() => owner.publish(inputs), [owner, inputs]);
+  useIns(() => () => owner.release(), [owner]);
+  return owner;
+}
+
+export const InputRejectionContext = /* @__PURE__ */ createContext<(err: HostValueError) => void>((err) => console.error(err));
+
+/** Validate fixed-instance props and keep the last accepted snapshot on later rejections. */
+export function useFixedInputs<P, I>(props: P, read: (p: P) => I, check: (a: I, b: I) => void): I {
+  const state = useRef<{ prev?: I; key?: string }>({}).current;
+  const report = useContext(InputRejectionContext);
+  let next: I, err: HostValueError | undefined;
+  try {
+    next = read(props);
+    if ('prev' in state) check(state.prev!, next);
+  } catch (e) {
+    if (!(e instanceof HostValueError) || !('prev' in state)) throw e;
+    err = e;
+    next = state.prev!;
+  }
+  useIns(() => { state.prev = next; }, [next]);
+  useLay(() => {
+    const key = err && `${err.origin}\0${err.message}`;
+    if (key !== state.key) { state.key = key; if (err) report(err); }
+  }, [err, report]);
+  return next;
+}
+
+/** Notify input observers once a render commits, before layout effects or the next microtask. */
+export function useInputPublication<I>(inputs: I, onChange: (a: I, b: I) => void, deps: Deps) {
+  const state = useRef<{ prev: I; flush?: () => void }>({ prev: inputs }).current;
+  useIns(() => {
+    const prev = state.prev;
+    if ((state.prev = inputs) === prev) return;
+    const prior = state.flush;
+    const flush = () => {
+      if (state.flush === flush) state.flush = undefined;
+      let firstError: { value: unknown } | undefined;
+      try {
+        prior?.();
+      } catch (error) {
+        firstError = { value: error };
+      }
+      try {
+        onChange(prev, inputs);
+      } catch (error) {
+        if (!firstError) throw error;
+        queueMicrotask(() => {
+          throw error;
+        });
+      }
+      if (firstError) throw firstError.value;
+    };
+    state.flush = flush;
+    queueMicrotask(() => { if (state.flush === flush) flush(); });
+  }, deps);
+  useLay(() => { state.flush?.(); }, deps);
+}
+
+const CH = /* @__PURE__ */ Symbol();
+const SN = /* @__PURE__ */ Symbol();
+
+export interface ContextValue<T, Id extends symbol = symbol> {
+  [CH]: Id; [SN]: () => T; getSnapshot: () => T; subscribe?: Sub;
+}
+type CV<T, Id extends symbol = symbol> = ContextValue<T, Id>;
+
+export type NativeContext<T, Id extends symbol> = Context<CV<T, Id> | null> & {
+  [CH]: Id; debugName: string; same: (a: T, b: T) => boolean;
+  createProvider: (init: T) => CV<T, Id> & { subscribe: Sub; publish: (next: T) => void };
+};
+
+export function createNativeContext<T, Id extends symbol>(
+  id: Id, debugName: string, check: (val: unknown) => T, same: (a: T, b: T) => boolean,
+): NativeContext<T, Id> {
+  return Object.assign(createContext<CV<T, Id> | null>(null), {
+    displayName: debugName, [CH]: id, debugName, same,
+    createProvider(init: T) {
+      let cur = check(init);
+      const ls = new Set<() => void>(), snap = () => cur;
+      return {
+        [CH]: id, [SN]: snap, getSnapshot: snap,
+        subscribe: (fn: () => void) => { const entry = () => fn(); ls.add(entry); return () => void ls.delete(entry); },
+        publish(cand: T) {
+          const next = check(cand);
+          if (same(cur, next)) return;
+          cur = next;
+          const errs: unknown[] = [];
+          for (const entry of [...ls]) if (ls.has(entry)) try { entry(); } catch (e) { errs.push(e); }
+          if (errs.length) throw errs.length === 1 ? errs[0] : new AggregateError(errs, 'Context subscribers failed.');
+        },
+      };
+    },
+  });
+}
+
+export function useRequiredContext<T, Id extends symbol>(key: NativeContext<T, Id>, origin: string): CV<T, Id> {
+  const src = useContext(key);
+  if (src?.[CH] !== key[CH]) throw new MissingProviderError(key, origin);
+  return src;
+}
+
+/** Subscribe to a context source and swap subscriptions synchronously during insertion effects. */
+export function useContextSnapshot<T>(src: CV<T>): T {
+  const [bridge] = useState(() => {
+    let sub: Sub | undefined, cb: (() => void) | undefined, off: (() => void) | undefined;
+    return {
+      swap: (next?: Sub) => { off?.(); sub = next; off = cb && next?.(cb); },
+      subscribe: (fn: () => void) => { cb = fn; off = sub?.(fn); return () => { off?.(); off = cb = undefined; }; },
+    };
+  });
+  useIns(() => (bridge.swap(src.subscribe), () => bridge.swap()), [bridge, src]);
+  return useStore(bridge.subscribe, src[SN], src[SN]);
+}
+
+export function useProvidedContext<T, Id extends symbol>(
+  key: NativeContext<T, Id>, val: T, read: () => T, lease: InputLease<() => T> = usePublishedInputs(read),
+): CV<T, Id> {
+  const held = useRef<CV<T, Id> | null>(null), prev = held.current;
+  const cur = prev?.[CH] === key[CH] && key.same(prev[SN](), val)
+    ? prev : { [CH]: key[CH], [SN]: () => val, getSnapshot: () => lease.read()() };
+  useIns(() => { held.current = cur; }, [cur]);
+  return cur;
+}

@@ -1,7 +1,6 @@
 export class HostValueError extends TypeError {
   readonly code = 'invalid-host-value';
   readonly origin: string;
-
   constructor(expected: string, origin: string) {
     super(`${origin} requires ${expected}.`);
     this.name = 'HostValueError';
@@ -9,149 +8,93 @@ export class HostValueError extends TypeError {
   }
 }
 
-// In Unicode mode a valid surrogate pair matches a single astral code point.
 const loneSurrogate = /[\uD800-\uDFFF]/u;
-const invalidTokenCharacter = /[\t\n\f\r \uD800-\uDFFF]/u;
+const badToken = /[\t\n\f\r \uD800-\uDFFF]/u;
+const fail = (expected: string, origin: string): never => {
+  throw new HostValueError(expected, origin);
+};
 
-export function missingInput(origin: string): never {
-  throw new HostValueError('an explicitly supplied input', origin);
-}
-
-export function readObject(value: unknown, origin: string): Readonly<Record<string, unknown>> {
-  if (value === null || typeof value !== 'object' || Array.isArray(value))
-    throw new HostValueError('a record', origin);
-  return value as Readonly<Record<string, unknown>>;
-}
-
-export function ownMember(
-  value: Readonly<Record<string, unknown>>,
-  name: string,
-  origin: string
-): unknown {
-  if (!Object.hasOwn(value, name))
-    throw new HostValueError(`an own field ${JSON.stringify(name)}`, origin);
-  return value[name];
-}
-
-export function readText(value: unknown, origin: string): string {
-  if (typeof value !== 'string' || loneSurrogate.test(value)) {
-    throw new HostValueError('well-formed Unicode text', origin);
+export const missingInput = (origin: string): never => fail('an explicitly supplied input', origin);
+export const readObject = (v: unknown, o: string): Readonly<Record<string, unknown>> =>
+  v !== null && typeof v === 'object' && !Array.isArray(v)
+    ? (v as Readonly<Record<string, unknown>>)
+    : fail('a record', o);
+export const ownMember = (v: Readonly<Record<string, unknown>>, name: string, o: string): unknown =>
+  Object.hasOwn(v, name) ? v[name] : fail(`an own field ${JSON.stringify(name)}`, o);
+export const readText = (v: unknown, o: string): string =>
+  typeof v === 'string' && !loneSurrogate.test(v) ? v : fail('well-formed Unicode text', o);
+export const readEnum = <const K extends string>(v: unknown, opts: readonly K[], o: string): K =>
+  typeof v === 'string' && opts.includes(v as K)
+    ? (v as K)
+    : fail('one of its declared text options', o);
+export const readBool = (v: unknown, o: string): boolean =>
+  typeof v === 'boolean' ? v : fail('a boolean', o);
+export const readNumber = (v: unknown, o: string): number =>
+  typeof v === 'number' ? v : fail('a binary64 number', o);
+export const readUnit = (v: unknown, o: string): undefined =>
+  v === undefined ? undefined : fail('undefined', o);
+export const readTextList = (v: unknown, o: string): readonly string[] => {
+  if (!Array.isArray(v)) return fail('an ordered list of text', o);
+  const out: string[] = [];
+  for (let i = 0; i < v.length; i++) out.push(readText(v[i], `${o}[${i}]`));
+  return Object.freeze(out);
+};
+export const readTokens = (v: unknown, o: string): readonly string[] => {
+  if (!Array.isArray(v)) return fail('an ordered list of style tokens', o);
+  const out: string[] = [];
+  for (let i = 0; i < v.length; i++) {
+    const t: unknown = v[i];
+    if (typeof t !== 'string' || !t || badToken.test(t))
+      return fail('a nonempty Unicode token without ASCII whitespace', `${o}[${i}]`);
+    out.push(t);
   }
-  return value;
-}
+  return Object.freeze(out);
+};
+export const sameTokens = (a: readonly string[], b: readonly string[]): boolean =>
+  a === b || (a.length === b.length && a.every((t, i) => t === b[i]));
+export const readCallback = <T extends (...args: never[]) => unknown>(
+  cb: T | undefined,
+  o: string
+): T | undefined => (cb === undefined || typeof cb === 'function' ? cb : fail('a callback or undefined', o));
+export const numberFromBits = (hi: number, lo: number): number => {
+  const b = new DataView(new ArrayBuffer(8));
+  b.setUint32(0, hi);
+  b.setUint32(4, lo);
+  return b.getFloat64(0);
+};
 
-export function readEnum<const Key extends string>(
-  value: unknown,
-  options: readonly Key[],
-  origin: string
-): Key {
-  if (typeof value !== 'string' || !options.includes(value as Key))
-    throw new HostValueError('one of its declared text options', origin);
-  return value as Key;
-}
-
-export function readBool(value: unknown, origin: string): boolean {
-  if (typeof value !== 'boolean') throw new HostValueError('a boolean', origin);
-  return value;
-}
-
-export function readNumber(value: unknown, origin: string): number {
-  if (typeof value !== 'number') throw new HostValueError('a binary64 number', origin);
-  return value;
-}
-
-export function readUnit(value: unknown, origin: string): undefined {
-  if (value !== undefined) throw new HostValueError('undefined', origin);
-  return undefined;
-}
-
-export function readTextList(value: unknown, origin: string): readonly string[] {
-  if (!Array.isArray(value)) throw new HostValueError('an ordered list of text', origin);
-  const snapshot: string[] = [];
-  const length = value.length;
-  for (let i = 0; i < length; i++) snapshot.push(readText(value[i], `${origin}[${i}]`));
-  return Object.freeze(snapshot);
-}
-
-export function readTokens(value: unknown, origin: string): readonly string[] {
-  if (!Array.isArray(value)) throw new HostValueError('an ordered list of style tokens', origin);
-  const length = value.length;
-  const snapshot: string[] = [];
-  for (let index = 0; index < length; index++) {
-    const token: unknown = value[index];
-    if (typeof token !== 'string' || !token || invalidTokenCharacter.test(token)) {
-      throw new HostValueError(
-        'a nonempty Unicode token without ASCII whitespace',
-        `${origin}[${index}]`
-      );
-    }
-    snapshot.push(token);
-  }
-  return Object.freeze(snapshot);
-}
-
-export function sameTokens(left: readonly string[], right: readonly string[]): boolean {
-  if (left === right) return true;
-  if (left.length !== right.length) return false;
-  for (let index = 0; index < left.length; index++) {
-    if (left[index] !== right[index]) return false;
-  }
-  return true;
-}
-
-export function readCallback<T extends (...args: never[]) => unknown>(
-  callback: T | undefined,
-  origin: string
-): T | undefined {
-  if (callback !== undefined && typeof callback !== 'function') {
-    throw new HostValueError('a callback or undefined', origin);
-  }
-  return callback;
-}
-
-/** Only used at module initialization for NaNs with a noncanonical bit pattern. */
-export function numberFromBits(high: number, low: number): number {
-  const bits = new DataView(new ArrayBuffer(8));
-  bits.setUint32(0, high);
-  bits.setUint32(4, low);
-  return bits.getFloat64(0);
-}
-
-export type InputPresence<T> =
-  | { readonly kind: 'omitted' }
-  | { readonly kind: 'present'; readonly value: T };
+export type InputPresence<T> = { readonly kind: 'omitted' } | { readonly kind: 'present'; readonly value: T };
 export const omittedInput = Object.freeze({ kind: 'omitted' } as const);
-export function presentInput<T>(value: T) {
-  return Object.freeze({ kind: 'present' as const, value });
-}
+export const presentInput = <T>(value: T) => Object.freeze({ kind: 'present' as const, value });
 
-/**
- * Inputs as last accepted. While a fixed input is violated the previous inputs
- * stay in force, and each distinct violation is reported once.
- */
-export function acceptedInputs<Inputs>(
-  read: () => Inputs,
-  check: (before: Inputs, after: Inputs) => void,
-  report: (error: HostValueError) => void = (error) => console.error(error)
-): () => Inputs {
-  let accepted: { inputs: Inputs } | undefined;
-  let reported: HostValueError | undefined;
+export function acceptedInputs<I>(
+  read: () => I,
+  check: (before: I, after: I) => void,
+  report: (e: HostValueError) => void = (e) => console.error(e)
+): () => I {
+  let ok: { i: I } | undefined;
+  let seen: HostValueError | undefined;
   return () => {
-    const next = read();
-    if (accepted) {
-      try {
-        check(accepted.inputs, next);
-      } catch (error) {
-        if (!(error instanceof HostValueError)) throw error;
-        if (!reported || reported.origin !== error.origin || reported.message !== error.message) {
-          reported = error;
-          report(error);
-        }
-        return accepted.inputs;
-      }
+    if (!ok) {
+      const next = read();
+      seen = undefined;
+      ok = { i: next };
+      return next;
     }
-    reported = undefined;
-    accepted = { inputs: next };
+    let next: I;
+    try {
+      next = read();
+      check(ok.i, next);
+    } catch (e) {
+      if (!(e instanceof HostValueError)) throw e;
+      if (!seen || seen.origin !== e.origin || seen.message !== e.message) {
+        seen = e;
+        report(e);
+      }
+      return ok.i;
+    }
+    seen = undefined;
+    ok = { i: next };
     return next;
   };
 }

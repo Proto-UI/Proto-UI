@@ -16,21 +16,25 @@ export function colorToMotionVector(c: MotionRgba): readonly number[] {
     a,
   ]);
 }
+export function oklabToLinearSrgb(
+  L: number,
+  A: number,
+  B: number
+): readonly [number, number, number] {
+  const l = (L + 0.3963377774 * A + 0.2158037573 * B) ** 3;
+  const m = (L - 0.1055613458 * A - 0.0638541728 * B) ** 3;
+  const s = (L - 0.0894841775 * A - 1.291485548 * B) ** 3;
+  return [
+    4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+    -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
+  ];
+}
 export function motionVectorToColor(v: readonly number[]): MotionRgba {
   const a = Math.max(0, Math.min(1, v[3]));
   if (a === 0) return Object.freeze([0, 0, 0, 0]);
-  const L = v[0] / a,
-    A = v[1] / a,
-    B = v[2] / a;
-  const l = (L + 0.3963377774 * A + 0.2158037573 * B) ** 3,
-    m = (L - 0.1055613458 * A - 0.0638541728 * B) ** 3,
-    s = (L - 0.0894841775 * A - 1.291485548 * B) ** 3;
+  const [r, g, b] = oklabToLinearSrgb(v[0] / a, v[1] / a, v[2] / a);
   const gamma = (n: number) =>
     Math.max(0, Math.min(1, n <= 0.0031308 ? 12.92 * n : 1.055 * n ** (1 / 2.4) - 0.055));
-  return Object.freeze([
-    gamma(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s),
-    gamma(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s),
-    gamma(-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s),
-    a,
-  ]);
+  return Object.freeze([gamma(r), gamma(g), gamma(b), a]);
 }

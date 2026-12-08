@@ -61,8 +61,66 @@ export function createFeedbackModule(ctx: ModuleFactoryArgs): FeedbackModule {
     caps,
     deps,
     build: ({ init, caps }) => {
+      const cap = <T>(token: import('@proto.ui/core').CapToken<T>): T | null =>
+        caps.has(token) ? caps.get(token) : null;
+      let feedbackTransition = 0;
+      const decoration = new OwnedDecorationRegistryModel();
+      const decorationRules = new Map<OwnedDecorationTarget, object>();
+      let decorationBound = false;
+      let decorationTerminal = false;
+      let decorationLease: object | null = null;
+      const motionDeclarations = new Set<ResidentMotionDeclaration>();
+      let motionSink: ResidentMotionSink | null = null;
+      let motionView = 0;
+      let recorder = new FeedbackStyleRecorder();
+      let dirty = false;
+      let disposed = false;
+      let viewEpoch = 0;
+      let visualRevision = 0;
+      let visualSink: FinalStyleSink | VisualFeedbackSink | null = null;
+      let visualSinkKind: 'visual' | 'final' | null = null;
+      let visualSinkView = 0;
+      let pendingProjection: StyleHandle | null = null;
+      let material: MaterialBinding | null = null;
+      let materialFactory: MaterialBindingFactory | null = null;
+      let sharedSlot: MaterialSlot | null = null;
+      const materialContributions = new Map<object, readonly MaterialCandidate[]>();
+      let shaderDeclaration: ShaderPresentationDeclaration | null = null;
+      let shaderSink: ShaderPresentationSink | null = null;
+      // Physical shader bindings also change when a capability is replaced
+      // within one mounted view. Never reuse a released binding generation.
+      let shaderSinkView = 0;
+      const markDirty = () => {
+        dirty = true;
+        pendingProjection = null;
+      };
+      const releaseMotionSink = () => {
+        const sink = motionSink;
+        motionSink = null;
+        sink?.release(motionView);
+      };
+      const releaseShaderSink = () => {
+        const sink = shaderSink;
+        shaderSink = null;
+        sink?.release(shaderSinkView);
+      };
+      const releaseVisualSink = () => {
+        const sink = visualSink;
+        const view = visualSinkView;
+        visualSink = null;
+        visualSinkKind = null;
+        sink?.release(view);
+      };
+      const invalidate = () => {
+        markDirty();
+        const sys = (impl as any).sys;
+        if (sys?.execPhase() === 'callback' && sys.deferAfterCallback)
+          sys.deferAfterCallback(() => {
+            if (!disposed) impl.flushIfPossible();
+          });
+        else impl.flushIfPossible();
+      };
       class Impl extends ModuleBase {
-        private feedbackTransition = 0;
         readonly paintReservations = new MaterialPaintReservationRegistry(
           () => deps.tryPort<AnatomyPort>('anatomy') ?? null
         );
@@ -74,58 +132,53 @@ export function createFeedbackModule(ctx: ModuleFactoryArgs): FeedbackModule {
             );
           return this.paintReservations.declare(declaration);
         }
-        private decoration = new OwnedDecorationRegistryModel();
-        private decorationRules = new Map<OwnedDecorationTarget, object>();
-        private decorationBound = false;
-        private decorationTerminal = false;
-        private decorationLease: object | null = null;
         hasDecorationTargets(): boolean {
-          return this.decorationRules.size > 0;
+          return decorationRules.size > 0;
         }
         captureDecorationLease(): object {
-          if (!this.decorationLease || this.decorationTerminal)
+          if (!decorationLease || decorationTerminal)
             throw new Error('[feedback] decoration view is not active');
-          return this.decorationLease;
+          return decorationLease;
         }
         declareDecoration(): OwnedDecorationTarget {
           this.ensureSetup('def.feedback.style.declareDecoration');
           if (!this.caps.has(OWNED_DECORATION_CAP))
             throw new Error('[feedback] owned-decoration unsupported by this adapter');
-          const target = this.decoration.declareTarget() as OwnedDecorationTarget;
-          this.decorationRules.set(target, this.decoration.declareContribution(target, 'rule'));
+          const target = decoration.declareTarget() as OwnedDecorationTarget;
+          decorationRules.set(target, decoration.declareContribution(target, 'rule'));
           return target;
         }
         useDecoration(target: OwnedDecorationTarget, handles: StyleHandle[]): () => void {
           this.ensureSetup('def.feedback.style.to.use');
-          const owner = this.decoration.declareContribution(target, 'setup');
-          this.decoration.replace(owner, ...handles);
+          const owner = decoration.declareContribution(target, 'setup');
+          decoration.replace(owner, ...handles);
           return () => {
             this.ensureSetup('def.feedback.style.to.use:dispose');
-            this.decoration.withdraw(owner);
+            decoration.withdraw(owner);
           };
         }
         validateDecorationTemplate(targets: readonly OwnedDecorationTarget[]): void {
-          if (!targets.length && !this.decorationRules.size) return;
+          if (!targets.length && !decorationRules.size) return;
           this.ensureNotDisposed('decoration.template');
           if (!this.caps.has(OWNED_DECORATION_CAP))
             throw new Error('[feedback] owned-decoration unsupported by this adapter');
-          if (this.decorationTerminal)
+          if (decorationTerminal)
             throw new Error('[feedback] decoration structural rebind unsupported');
           const seen = new Set<OwnedDecorationTarget>();
           for (const target of targets) {
-            this.decoration.snapshot(target);
+            decoration.snapshot(target);
             if (seen.has(target)) throw new Error('[feedback] duplicate decoration binding');
             seen.add(target);
           }
-          if (seen.size !== this.decorationRules.size)
+          if (seen.size !== decorationRules.size)
             throw new Error('[feedback] missing decoration binding');
         }
         bindDecorations(bindings: readonly OwnedDecorationBinding[], lease: object): void {
-          if (!bindings.length && !this.decorationRules.size) return;
+          if (!bindings.length && !decorationRules.size) return;
           const checkLease = () => {
-            if (this.decorationBound)
+            if (decorationBound)
               throw new Error('[feedback] decoration structural rebind unsupported');
-            if (!lease || lease !== this.decorationLease || this.decorationTerminal)
+            if (!lease || lease !== decorationLease || decorationTerminal)
               throw new Error('[feedback] stale decoration view lease');
           };
           checkLease();
@@ -140,8 +193,8 @@ export function createFeedbackModule(ctx: ModuleFactoryArgs): FeedbackModule {
           checkLease();
           this.validateDecorationTemplate(copied.map((binding) => binding.target));
           checkLease();
-          this.decorationBound = true;
-          this.decoration.bindAll(copied);
+          decorationBound = true;
+          decoration.bindAll(copied);
         }
         snapshotDecorationFrame(
           frames: readonly DecorationStyleFrame[]
@@ -149,7 +202,7 @@ export function createFeedbackModule(ctx: ModuleFactoryArgs): FeedbackModule {
           const next = new Map<OwnedDecorationTarget, StyleHandle[]>();
           for (const frame of frames) {
             const target = frame.target;
-            this.decoration.snapshot(target);
+            decoration.snapshot(target);
             if (next.has(target)) throw new Error('[feedback] duplicate decoration frame');
             const handles = frame.handles.map((h) => ({ kind: h.kind, tokens: [...h.tokens] }));
             const validator = new FeedbackStyleRecorder();
@@ -159,12 +212,12 @@ export function createFeedbackModule(ctx: ModuleFactoryArgs): FeedbackModule {
           return next;
         }
         replaceDecorationFrame(next: Map<OwnedDecorationTarget, StyleHandle[]>): void {
-          if (this.decorationTerminal) {
+          if (decorationTerminal) {
             if (next.size) throw new Error('[feedback] decoration lifetime ended');
             return;
           }
-          for (const [target, owner] of this.decorationRules)
-            this.decoration.replace(owner, ...(next.get(target) ?? []));
+          for (const [target, owner] of decorationRules)
+            decoration.replace(owner, ...(next.get(target) ?? []));
         }
 
         private presence = createPresenceController({
@@ -173,20 +226,16 @@ export function createFeedbackModule(ctx: ModuleFactoryArgs): FeedbackModule {
             this.ensureRuntime(op);
             this.sys?.ensureCallback(op);
           },
-          invalidate: () => {
-            this.markDirty();
-            if (this.sys?.execPhase() === 'callback' && this.sys.deferAfterCallback)
-              this.sys.deferAfterCallback(() => {
-                if (!this.disposed) this.flushIfPossible();
-              });
-            else this.flushIfPossible();
-          },
+          invalidate,
           callbackContext: () => this.sys?.getCallbackCtx(),
           dispatch: (callback) => {
             if (this.sys?.execPhase() === 'callback') callback();
-            else if (this.caps.has(PRESENCE_RUN_IN_CALLBACK_CAP))
-              this.caps.get(PRESENCE_RUN_IN_CALLBACK_CAP)(callback);
-            else throw new Error('[feedback.presence] Callback scope capability unavailable');
+            else {
+              const run = cap(PRESENCE_RUN_IN_CALLBACK_CAP);
+              if (!run)
+                throw new Error('[feedback.presence] Callback scope capability unavailable');
+              run(callback);
+            }
           },
           watch: (source, callback) => {
             const state = deps.tryPort<StatePort>('state');
@@ -198,13 +247,10 @@ export function createFeedbackModule(ctx: ModuleFactoryArgs): FeedbackModule {
               }
             );
           },
-          sink: () =>
-            this.caps.has(PRESENCE_PRESENTATION_SINK_CAP)
-              ? this.caps.get(PRESENCE_PRESENTATION_SINK_CAP)
-              : null,
+          sink: () => cap(PRESENCE_PRESENTATION_SINK_CAP),
           fallback: (style) => {
-            if (this.caps.has(EFFECTS_CAP)) {
-              const effects = this.caps.get(EFFECTS_CAP);
+            const effects = cap(EFFECTS_CAP);
+            if (effects) {
               effects.queueStyle(style);
               effects.requestFlush();
             }
@@ -214,26 +260,16 @@ export function createFeedbackModule(ctx: ModuleFactoryArgs): FeedbackModule {
           return this.presence.facade;
         }
         declarePresence(value: import('@proto.ui/core').PresencePresentationDeclaration) {
-          if (this.shaderDeclaration)
+          if (shaderDeclaration)
             throw new Error('[feedback.shader] Combined presence projection unavailable');
-          if (this.motionDeclarations.size)
+          if (motionDeclarations.size)
             throw new Error('[feedback.presence] Resident/presence channel ownership overlap');
           return this.presence.declare(value);
         }
-        private motionDeclarations = new Set<ResidentMotionDeclaration>();
-        private motionSink: ResidentMotionSink | null = null;
-        private motionView = 0;
         private motionNumbers = createMotionNumericSources({
           expose: (key) => deps.tryPort<{ get(key: string): unknown }>('expose')?.get(key),
           state: () => deps.tryPort<StatePort>('state'),
-          invalidate: () => {
-            this.markDirty();
-            if (this.sys?.execPhase() === 'callback' && this.sys.deferAfterCallback)
-              this.sys.deferAfterCallback(() => {
-                if (!this.disposed) this.flushIfPossible();
-              });
-            else this.flushIfPossible();
-          },
+          invalidate,
         });
         registerMotionSource(source: object): void {
           this.ensureSetup('feedback.motion.registerSource');
@@ -241,144 +277,113 @@ export function createFeedbackModule(ctx: ModuleFactoryArgs): FeedbackModule {
         }
         declareMotion(declaration: ResidentMotionDeclaration): () => void {
           this.ensureSetup('def.feedback.style.transition');
-          if (this.shaderDeclaration)
+          if (shaderDeclaration)
             throw new Error('[feedback.shader] Combined resident motion projection unavailable');
           if (this.presence.declared)
             throw new Error('[feedback.presence] Resident/presence channel ownership overlap');
           const copy = snapshotResidentMotion(declaration);
           if (
-            [...this.motionDeclarations].some((existing) =>
+            [...motionDeclarations].some((existing) =>
               existing.properties.some((p) => copy.properties.includes(p))
             )
           )
             throw new Error('[feedback.motion] Overlapping channel declarations');
-          this.motionDeclarations.add(copy);
-          this.markDirty();
+          motionDeclarations.add(copy);
+          markDirty();
           return () => {
             this.ensureSetup('def.feedback.style.transition:dispose');
-            this.motionDeclarations.delete(copy);
-            this.markDirty();
+            motionDeclarations.delete(copy);
+            markDirty();
           };
         }
-        private releaseMotionSink(): void {
-          const sink = this.motionSink;
-          this.motionSink = null;
-          sink?.release(this.motionView);
-        }
-        private recorder = new FeedbackStyleRecorder();
-        private dirty = false;
-        private disposed = false;
-        private viewEpoch = 0;
-        private visualRevision = 0;
-        private visualSink: FinalStyleSink | VisualFeedbackSink | null = null;
-        private visualSinkKind: 'visual' | 'final' | null = null;
-        private visualSinkView = 0;
-        private pendingProjection: StyleHandle | null = null;
-        private material: MaterialBinding | null = null;
-        private materialFactory: MaterialBindingFactory | null = null;
-        private sharedSlot: MaterialSlot | null = null;
-        private materialContributions = new Map<object, readonly MaterialCandidate[]>();
-        private shaderDeclaration: ShaderPresentationDeclaration | null = null;
-        private shaderSink: ShaderPresentationSink | null = null;
-        // Physical shader bindings also change when a capability is replaced
-        // within one mounted view. Never reuse a released binding generation.
-        private shaderSinkView = 0;
 
         declareShader(declaration: ShaderPresentationDeclaration): () => void {
           this.ensureSetup('def.feedback.material.shader');
           const available = () => {
             if (
-              this.shaderDeclaration ||
-              this.sharedSlot ||
-              this.material ||
+              shaderDeclaration ||
+              sharedSlot ||
+              material ||
               init.declarations.some((item) => item.id === OWNED_MATERIAL_ID)
             )
               throw new Error('[feedback.shader] One material owner per instance');
-            if (this.presence.declared || this.motionDeclarations.size)
+            if (this.presence.declared || motionDeclarations.size)
               throw new Error('[feedback.shader] Combined motion projection unavailable');
           };
           available();
           const owned = snapshotShaderPresentation(declaration);
           available();
-          this.shaderDeclaration = owned;
-          this.markDirty();
+          shaderDeclaration = owned;
+          markDirty();
           return () => {
             this.ensureSetup('def.feedback.material.shader:dispose');
-            if (this.shaderDeclaration !== owned) return;
-            this.shaderDeclaration = null;
-            this.markDirty();
+            if (shaderDeclaration !== owned) return;
+            shaderDeclaration = null;
+            markDirty();
           };
         }
 
         shaderDiagnostics(): readonly string[] {
-          if (!this.shaderDeclaration) return Object.freeze([]);
+          if (!shaderDeclaration) return Object.freeze([]);
           return Object.freeze(
             this.caps.has(SHADER_PRESENTATION_SINK_CAP)
-              ? [...(this.shaderSink?.diagnostics?.() ?? [])]
+              ? [...(shaderSink?.diagnostics?.() ?? [])]
               : ['shader-host-unavailable']
           );
-        }
-
-        private releaseShaderSink(): void {
-          const sink = this.shaderSink;
-          this.shaderSink = null;
-          sink?.release(this.shaderSinkView);
         }
 
         declareMaterial(slot: MaterialSlot): () => void {
           this.ensureSetup('def.feedback.material.declare');
           if (
-            this.shaderDeclaration ||
-            this.sharedSlot ||
+            shaderDeclaration ||
+            sharedSlot ||
             init.declarations.some((item) => item.id === OWNED_MATERIAL_ID)
           )
             throw new Error('One material slot per instance; private and shared slots cannot mix');
           const owned = snapshotMaterialSlot(slot);
-          this.sharedSlot = owned;
-          this.markDirty();
+          sharedSlot = owned;
+          markDirty();
           return () => {
             this.ensureSetup('def.feedback.material.declare:dispose');
-            if (this.sharedSlot !== owned) return;
-            this.sharedSlot = null;
-            this.materialContributions.clear();
-            this.markDirty();
+            if (sharedSlot !== owned) return;
+            sharedSlot = null;
+            materialContributions.clear();
+            markDirty();
           };
         }
 
         useMaterial(candidate: MaterialCandidate): () => void {
           this.ensureSetup('def.feedback.material.use');
-          if (!this.sharedSlot) throw new Error('Declare the material slot before contributing');
+          if (!sharedSlot) throw new Error('Declare the material slot before contributing');
           const key = {};
-          this.materialContributions.set(key, [snapshotMaterialCandidate(candidate)]);
-          this.markDirty();
+          materialContributions.set(key, [snapshotMaterialCandidate(candidate)]);
+          markDirty();
           return () => {
             this.ensureSetup('def.feedback.material.use:dispose');
-            if (this.materialContributions.delete(key)) this.markDirty();
+            if (materialContributions.delete(key)) markDirty();
           };
         }
 
         exportMaterialFrame(): MaterialIntentFrame {
           return Object.freeze({
-            slot: this.sharedSlot,
-            candidates: Object.freeze(
-              this.sharedSlot ? [...this.materialContributions.values()].flat() : []
-            ),
+            slot: sharedSlot,
+            candidates: Object.freeze(sharedSlot ? [...materialContributions.values()].flat() : []),
           });
         }
 
         motionDiagnostics(): readonly string[] {
           return Object.freeze(
-            this.motionDeclarations.size && !this.caps.has(RESIDENT_MOTION_SINK_CAP)
+            motionDeclarations.size && !this.caps.has(RESIDENT_MOTION_SINK_CAP)
               ? ['resident-motion-host-unavailable']
-              : [...(this.motionSink?.diagnostics?.() ?? [])]
+              : [...(motionSink?.diagnostics?.() ?? [])]
           );
         }
 
         materialDiagnostics(): readonly string[] {
-          if (this.sharedSlot && this.presence.declared)
+          if (sharedSlot && this.presence.declared)
             return Object.freeze(['material-presence-host-unavailable']);
           return Object.freeze(
-            this.sharedSlot && !this.caps.has(VISUAL_FEEDBACK_SINK_CAP)
+            sharedSlot && !this.caps.has(VISUAL_FEEDBACK_SINK_CAP)
               ? ['material-host-unavailable']
               : []
           );
@@ -392,16 +397,16 @@ export function createFeedbackModule(ctx: ModuleFactoryArgs): FeedbackModule {
         ): FeedbackRuntimeStyleDisposer | null {
           this.ensureRuntime('rule.feedback.visual.replace');
           const decorationFrame = this.snapshotDecorationFrame(decorations);
-          if (candidates.length && !this.sharedSlot)
+          if (candidates.length && !sharedSlot)
             throw new Error('Material Rule requires a declared slot');
           // Validate complete replacements before retiring the previous owner.
           const copied = candidates.map(snapshotMaterialCandidate);
-          const unUse = handles.length ? this.recorder.useRuntime(...handles) : null;
+          const unUse = handles.length ? recorder.useRuntime(...handles) : null;
           const key = {};
           previous?.({ flush: false });
-          if (copied.length) this.materialContributions.set(key, copied);
+          if (copied.length) materialContributions.set(key, copied);
           this.replaceDecorationFrame(decorationFrame);
-          this.markDirty();
+          markDirty();
           try {
             this.flushIfPossible();
           } catch (error) {
@@ -412,12 +417,12 @@ export function createFeedbackModule(ctx: ModuleFactoryArgs): FeedbackModule {
           if (!unUse && !copied.length && !decorationFrame.size) return null;
           let removed = false;
           return (options = {}) => {
-            if (this.disposed || removed) return;
+            if (disposed || removed) return;
             removed = true;
             unUse?.();
             if (options.flush !== false) this.replaceDecorationFrame(new Map());
-            this.materialContributions.delete(key);
-            this.markDirty();
+            materialContributions.delete(key);
+            markDirty();
             if (options.flush !== false) this.flushIfPossible();
           };
         }
@@ -426,13 +431,13 @@ export function createFeedbackModule(ctx: ModuleFactoryArgs): FeedbackModule {
         useStyle(handles: StyleHandle[]): () => void {
           this.ensureSetup('def.feedback.style.use');
 
-          const unUse = this.recorder.use(...handles);
-          this.markDirty();
+          const unUse = recorder.use(...handles);
+          markDirty();
 
           return () => {
             this.ensureSetup('def.feedback.style.unUse');
             unUse();
-            this.markDirty();
+            markDirty();
           };
         }
 
@@ -446,11 +451,9 @@ export function createFeedbackModule(ctx: ModuleFactoryArgs): FeedbackModule {
               hint: `Use 'def' only during setup.`,
             });
           }
-
-          const unUse = this.recorder.useRuntime(...handles);
-          this.markDirty();
+          const unUse = recorder.useRuntime(...handles);
+          markDirty();
           this.flushIfPossible();
-
           return this.createRuntimeStyleDisposer(unUse);
         }
 
@@ -466,10 +469,9 @@ export function createFeedbackModule(ctx: ModuleFactoryArgs): FeedbackModule {
               hint: `Use 'def' only during setup.`,
             });
           }
-
           previous?.({ flush: false });
-          const next = handles.length > 0 ? this.recorder.useRuntime(...handles) : null;
-          this.markDirty();
+          const next = handles.length > 0 ? recorder.useRuntime(...handles) : null;
+          markDirty();
           try {
             this.flushIfPossible();
           } catch (error) {
@@ -477,7 +479,7 @@ export function createFeedbackModule(ctx: ModuleFactoryArgs): FeedbackModule {
               // The disposer cannot reach Rule while activation throws. Release
               // that contribution before the host rolls back this view epoch.
               next?.();
-              this.markDirty();
+              markDirty();
               throw error;
             }
             // Rule's semantic replacement is complete even if the host fails.
@@ -492,42 +494,39 @@ export function createFeedbackModule(ctx: ModuleFactoryArgs): FeedbackModule {
 
         /** runtime-only public patch API */
         patchStyle(handles: StyleHandle[]): void {
-          const op = 'run.feedback.style.patch';
-          this.ensureRuntime(op);
-          this.recorder.patch(...handles);
-          this.markDirty();
+          this.ensureRuntime('run.feedback.style.patch');
+          recorder.patch(...handles);
+          markDirty();
           this.flushIfPossible();
         }
 
         /** runtime-only public suppress API */
         suppressStyle(handles: StyleHandle[]): void {
-          const op = 'run.feedback.style.suppress';
-          this.ensureRuntime(op);
-          this.recorder.suppress(...handles);
-          this.markDirty();
+          this.ensureRuntime('run.feedback.style.suppress');
+          recorder.suppress(...handles);
+          markDirty();
           this.flushIfPossible();
         }
 
         /** runtime-only public clear API */
         clearStylePatch(): void {
-          const op = 'run.feedback.style.clearPatch';
-          this.ensureRuntime(op);
-          this.recorder.clearPatch();
-          this.markDirty();
+          this.ensureRuntime('run.feedback.style.clearPatch');
+          recorder.clearPatch();
+          markDirty();
           this.flushIfPossible();
         }
 
         /** internal: record tokens without v0 validation (setup or runtime) */
         useStyleUnsafe(handles: StyleHandle[]): () => void {
           this.ensureNotDisposed('feedback.style.useUnsafe');
-          const unUse = this.recorder.useUnsafe(...handles);
-          this.markDirty();
+          const unUse = recorder.useUnsafe(...handles);
+          markDirty();
           this.flushIfPossible();
 
           return () => {
-            if (this.disposed) return;
+            if (disposed) return;
             unUse();
-            this.markDirty();
+            markDirty();
             this.flushIfPossible();
           };
         }
@@ -537,16 +536,15 @@ export function createFeedbackModule(ctx: ModuleFactoryArgs): FeedbackModule {
           // Until the optimizer supplies complete final geometry/paint
           // provenance, shared material keeps every style Rule in the
           // evaluator. A token-prefix guess is not complete provenance.
-          if (this.sharedSlot || this.shaderDeclaration || this.motionDeclarations.size)
-            return true;
+          if (sharedSlot || shaderDeclaration || motionDeclarations.size) return true;
           return (
-            this.material !== null &&
+            material !== null &&
             tokens.some((token) => /^(bg-|backdrop-|shadow|rounded|text-)/.test(token))
           );
         }
 
         exportMerged(): StyleHandle {
-          const { tokens } = this.recorder.export();
+          const { tokens } = recorder.export();
           return { kind: 'tw', tokens };
         }
 
@@ -558,55 +556,55 @@ export function createFeedbackModule(ctx: ModuleFactoryArgs): FeedbackModule {
         override onInstancePhase(phase: InstancePhase): void {
           super.onInstancePhase(phase);
           if (phase === 'disposing' || phase === 'disposed') {
-            this.feedbackTransition++;
-            this.decorationTerminal = true;
-            this.decorationLease = null;
-            this.decorationBound = false;
+            feedbackTransition++;
+            decorationTerminal = true;
+            decorationLease = null;
+            decorationBound = false;
             completeFeedbackCleanup([
               () => this.paintReservations.dispose(),
-              () => this.decoration.dispose(),
+              () => decoration.dispose(),
             ]);
           }
         }
 
         override onMountPhase(phase: MountPhase, epoch: number): void {
-          if (epoch < this.viewEpoch) return;
-          const transition = ++this.feedbackTransition;
+          if (epoch < viewEpoch) return;
+          const transition = ++feedbackTransition;
           const inTransition = (action: () => void) => () => {
-            if (transition === this.feedbackTransition) action();
+            if (transition === feedbackTransition) action();
           };
           super.onMountPhase(phase, epoch);
-          if (phase === 'unmounting' || phase === 'detached') this.decorationLease = null;
-          else if (phase === 'mounting' && (epoch > this.viewEpoch || !this.decorationLease))
-            this.decorationLease = Object.freeze({});
+          if (phase === 'unmounting' || phase === 'detached') decorationLease = null;
+          else if (phase === 'mounting' && (epoch > viewEpoch || !decorationLease))
+            decorationLease = Object.freeze({});
           // Temporary view detachment is not terminal instance disposal. Keep
           // logical targets/intent, but revoke every old physical sink first.
           if (
-            this.decorationBound &&
-            epoch >= this.viewEpoch &&
-            (phase === 'unmounting' || phase === 'detached' || epoch > this.viewEpoch)
+            decorationBound &&
+            epoch >= viewEpoch &&
+            (phase === 'unmounting' || phase === 'detached' || epoch > viewEpoch)
           ) {
-            this.decorationBound = false;
-            this.decoration.suspendBindings();
+            decorationBound = false;
+            decoration.suspendBindings();
           }
-          const oldEpoch = this.viewEpoch;
-          this.viewEpoch = epoch;
+          const oldEpoch = viewEpoch;
+          viewEpoch = epoch;
           if (phase === 'unmounting' || phase === 'detached' || epoch !== oldEpoch) {
-            this.markDirty();
+            markDirty();
             completeFeedbackCleanup([
               () => this.paintReservations.setActive(false),
-              inTransition(() => this.releaseVisualSink()),
-              inTransition(() => this.releaseMotionSink()),
+              inTransition(releaseVisualSink),
+              inTransition(releaseMotionSink),
               inTransition(() => this.presence.release()),
-              inTransition(() => this.releaseShaderSink()),
+              inTransition(releaseShaderSink),
             ]);
           }
-          if (transition !== this.feedbackTransition) return;
+          if (transition !== feedbackTransition) return;
           if (phase === 'mounting' || phase === 'mounted') this.paintReservations.setActive(true);
-          if (transition !== this.feedbackTransition) return;
+          if (transition !== feedbackTransition) return;
           if (phase === 'mounting') {
             this.ensureMaterialBinding();
-            this.material?.connect();
+            material?.connect();
             // A fresh view epoch owns a fresh EffectsPort. Replay the retained
             // instance style before the host commit so the first materialized
             // frame already carries its baseline tokens.
@@ -615,139 +613,129 @@ export function createFeedbackModule(ctx: ModuleFactoryArgs): FeedbackModule {
         }
 
         protected override onCapsEpoch(_epoch: number): void {
-          if (this.disposed) return;
-          this.markDirty();
-          if (
-            this.shaderSink &&
-            (!this.caps.has(SHADER_PRESENTATION_SINK_CAP) ||
-              this.shaderSink !== this.caps.get(SHADER_PRESENTATION_SINK_CAP))
-          )
-            this.releaseShaderSink();
-          this.ensureMaterialBinding();
-          if (
-            this.motionSink &&
-            (!this.caps.has(RESIDENT_MOTION_SINK_CAP) ||
-              this.motionSink !== this.caps.get(RESIDENT_MOTION_SINK_CAP))
-          )
-            this.releaseMotionSink();
-          const shaderSelected =
-            this.shaderDeclaration && this.caps.has(SHADER_PRESENTATION_SINK_CAP);
-          const next = shaderSelected
-            ? null
-            : this.caps.has(VISUAL_FEEDBACK_SINK_CAP)
-              ? this.caps.get(VISUAL_FEEDBACK_SINK_CAP)
-              : this.caps.has(FINAL_STYLE_SINK_CAP)
-                ? this.caps.get(FINAL_STYLE_SINK_CAP)
-                : null;
-          const nextKind = shaderSelected
-            ? null
-            : this.caps.has(VISUAL_FEEDBACK_SINK_CAP)
-              ? 'visual'
-              : this.caps.has(FINAL_STYLE_SINK_CAP)
-                ? 'final'
-                : null;
-          this.markDirty();
-          if (this.visualSink && (this.visualSink !== next || this.visualSinkKind !== nextKind))
-            this.releaseVisualSink();
+          if (disposed) return;
+          const transition = ++feedbackTransition;
+          markDirty();
+          const shaderCap = cap(SHADER_PRESENTATION_SINK_CAP);
+          const motionCap = cap(RESIDENT_MOTION_SINK_CAP);
+          const styleSelected =
+            !(shaderDeclaration && shaderCap) &&
+            !this.presence.declared &&
+            !(motionDeclarations.size && motionCap);
+          const visualCap = styleSelected ? cap(VISUAL_FEEDBACK_SINK_CAP) : null;
+          const finalCap = styleSelected && !visualCap ? cap(FINAL_STYLE_SINK_CAP) : null;
+          const next = visualCap ?? finalCap;
+          const nextKind = visualCap ? 'visual' : finalCap ? 'final' : null;
+          completeFeedbackCleanup([
+            () => shaderSink && shaderSink !== shaderCap && releaseShaderSink(),
+            () => this.presence.release(true, true),
+            () => this.ensureMaterialBinding(),
+            () => motionSink && motionSink !== motionCap && releaseMotionSink(),
+            () =>
+              visualSink &&
+              (visualSink !== next || visualSinkKind !== nextKind) &&
+              releaseVisualSink(),
+          ]);
+          if (disposed || transition !== feedbackTransition) return;
           // Capability replacement must replay the current logical result even
           // when the previous host had already consumed it.
           this.flushIfPossible();
         }
 
         private hasOutput(): boolean {
-          return (
-            (this.shaderDeclaration !== null && this.caps.has(SHADER_PRESENTATION_SINK_CAP)) ||
-            this.caps.has(PRESENCE_PRESENTATION_SINK_CAP) ||
-            this.caps.has(RESIDENT_MOTION_SINK_CAP) ||
-            this.caps.has(VISUAL_FEEDBACK_SINK_CAP) ||
-            this.caps.has(FINAL_STYLE_SINK_CAP) ||
-            this.caps.has(EFFECTS_CAP)
+          return !!(
+            (shaderDeclaration && cap(SHADER_PRESENTATION_SINK_CAP)) ||
+            cap(PRESENCE_PRESENTATION_SINK_CAP) ||
+            cap(RESIDENT_MOTION_SINK_CAP) ||
+            cap(VISUAL_FEEDBACK_SINK_CAP) ||
+            cap(FINAL_STYLE_SINK_CAP) ||
+            cap(EFFECTS_CAP)
           );
         }
 
         private ensureMaterialBinding(): void {
-          if (!this.caps.has(MATERIAL_BINDING_FACTORY_CAP)) return;
-          const factory = this.caps.get(MATERIAL_BINDING_FACTORY_CAP);
-          if (this.materialFactory) {
-            if (this.materialFactory !== factory)
+          const factory = cap(MATERIAL_BINDING_FACTORY_CAP);
+          if (!factory) return;
+          if (materialFactory) {
+            if (materialFactory !== factory)
               throw new Error('Material semantics cannot change within an instance');
             return;
           }
-          const material = factory(init.declarations, deps, () => {
-            this.markDirty();
+          const nextMaterial = factory(init.declarations, deps, () => {
+            markDirty();
             this.flushIfPossible();
           });
-          if (material && this.shaderDeclaration) {
-            material.dispose();
+          if (nextMaterial && shaderDeclaration) {
+            nextMaterial.dispose();
             throw new Error('[feedback.shader] One material owner per instance');
           }
-          this.material = material;
-          this.materialFactory = factory;
-          if (this.canProject()) this.material?.connect();
-        }
-
-        private releaseVisualSink(): void {
-          const sink = this.visualSink;
-          const view = this.visualSinkView;
-          this.visualSink = null;
-          this.visualSinkKind = null;
-          if (sink) sink.release(view);
-        }
-
-        private markDirty(): void {
-          this.dirty = true;
-          this.pendingProjection = null;
+          material = nextMaterial;
+          materialFactory = factory;
+          if (this.canProject()) material?.connect();
         }
 
         private projectFinalStyle(handle: StyleHandle): void {
-          const revision = ++this.visualRevision;
+          const revision = ++visualRevision;
+          const stale = () => disposed || revision !== visualRevision;
           const style = snapshotFinalStyle(handle);
           const pending = { ...style, tokens: [...style.tokens] };
-          if (!this.caps.has(RESIDENT_MOTION_SINK_CAP)) this.motionNumbers.snapshot([]);
+          if (!cap(RESIDENT_MOTION_SINK_CAP)) this.motionNumbers.snapshot([]);
           try {
-            if (this.shaderDeclaration && this.caps.has(SHADER_PRESENTATION_SINK_CAP)) {
+            const shaderCap = shaderDeclaration ? cap(SHADER_PRESENTATION_SINK_CAP) : null;
+            const motionCap = motionDeclarations.size ? cap(RESIDENT_MOTION_SINK_CAP) : null;
+            const visualCap = cap(VISUAL_FEEDBACK_SINK_CAP);
+            const finalCap = cap(FINAL_STYLE_SINK_CAP);
+            if (shaderCap) {
               // Retire a style-only fallback before handing its paint to the
               // shader host. Reentrant capability changes must win this attempt.
-              this.releaseVisualSink();
-              if (this.disposed || revision !== this.visualRevision) return;
-              if (!this.caps.has(SHADER_PRESENTATION_SINK_CAP)) {
-                this.markDirty();
+              releaseVisualSink();
+              if (stale()) return;
+              const sink = cap(SHADER_PRESENTATION_SINK_CAP);
+              if (!sink) {
+                markDirty();
                 return;
               }
-              const sink = this.caps.get(SHADER_PRESENTATION_SINK_CAP);
-              if (this.shaderSink !== sink) {
-                this.shaderSink = sink;
-                this.shaderSinkView = Math.max(this.shaderSinkView + 1, this.viewEpoch);
+              if (shaderSink !== sink) {
+                shaderSink = sink;
+                shaderSinkView = Math.max(shaderSinkView + 1, viewEpoch);
               }
               sink.commit(
                 Object.freeze({
-                  view: this.shaderSinkView,
+                  view: shaderSinkView,
                   revision,
                   style,
-                  declaration: this.shaderDeclaration,
+                  declaration: shaderDeclaration!,
                 })
               );
             } else if (this.presence.declared) {
-              if (this.material)
+              if (material)
                 throw new Error('[feedback.presence] Combined material projection unavailable');
+              releaseVisualSink();
+              if (stale()) return;
               // Presence owns the style fallback until an atomic host can consume both frames.
-              this.presence.commit(pending, this.viewEpoch, revision);
-            } else if (this.motionDeclarations.size && this.caps.has(RESIDENT_MOTION_SINK_CAP)) {
+              this.presence.commit(pending, viewEpoch, revision);
+            } else if (motionCap) {
               // Optical material needs an atomic combined consumer; never let two
               // independently scheduled writers contend for paint ownership.
-              if (this.sharedSlot || this.material)
+              if (sharedSlot || material)
                 throw new Error('[feedback.motion] Combined material projection unavailable');
-              const sink = this.caps.get(RESIDENT_MOTION_SINK_CAP);
-              this.motionSink = sink;
-              this.motionView = this.viewEpoch;
+              releaseVisualSink();
+              if (stale()) return;
+              const sink = cap(RESIDENT_MOTION_SINK_CAP);
+              if (!sink) {
+                markDirty();
+                return;
+              }
+              motionSink = sink;
+              motionView = viewEpoch;
               sink.commit(
                 Object.freeze({
-                  view: this.viewEpoch,
+                  view: viewEpoch,
                   revision,
                   style: pending,
-                  declarations: Object.freeze([...this.motionDeclarations]),
+                  declarations: Object.freeze([...motionDeclarations]),
                   ...this.motionNumbers.snapshot(
-                    [...this.motionDeclarations].some((declaration) =>
+                    [...motionDeclarations].some((declaration) =>
                       declaration.properties.includes('width')
                     )
                       ? pending.tokens
@@ -755,39 +743,37 @@ export function createFeedbackModule(ctx: ModuleFactoryArgs): FeedbackModule {
                   ),
                 })
               );
-            } else if (this.caps.has(VISUAL_FEEDBACK_SINK_CAP)) {
-              const sink = this.caps.get(VISUAL_FEEDBACK_SINK_CAP);
-              this.visualSink = sink;
-              this.visualSinkKind = 'visual';
-              this.visualSinkView = this.viewEpoch;
-              sink.commit(
+            } else if (visualCap) {
+              visualSink = visualCap;
+              visualSinkKind = 'visual';
+              visualSinkView = viewEpoch;
+              visualCap.commit(
                 Object.freeze({
-                  view: this.viewEpoch,
+                  view: viewEpoch,
                   revision,
                   style,
                   material: this.exportMaterialFrame(),
                 })
               );
-            } else if (this.caps.has(FINAL_STYLE_SINK_CAP)) {
-              const sink = this.caps.get(FINAL_STYLE_SINK_CAP);
-              this.visualSink = sink;
-              this.visualSinkKind = 'final';
-              this.visualSinkView = this.viewEpoch;
-              sink.commit(
-                finalStyleFrame(handle, this.viewEpoch, revision, this.material?.snapshot() ?? null)
+            } else if (finalCap) {
+              visualSink = finalCap;
+              visualSinkKind = 'final';
+              visualSinkView = viewEpoch;
+              finalCap.commit(
+                finalStyleFrame(handle, viewEpoch, revision, material?.snapshot() ?? null)
               );
             } else {
               const effects = this.caps.get(EFFECTS_CAP);
               effects.queueStyle(handle);
               effects.requestFlush();
             }
-            if (revision === this.visualRevision) this.pendingProjection = null;
+            if (revision === visualRevision) pendingProjection = null;
           } catch (error) {
             // A newer reentrant publication supersedes this attempt. Otherwise
             // retain its exact post-patch input, including temporary Rule input.
-            if (!this.disposed && revision === this.visualRevision) {
-              this.dirty = true;
-              this.pendingProjection = pending;
+            if (!disposed && revision === visualRevision) {
+              dirty = true;
+              pendingProjection = pending;
             }
             throw error;
           }
@@ -796,17 +782,17 @@ export function createFeedbackModule(ctx: ModuleFactoryArgs): FeedbackModule {
         flushIfPossible(): void {
           if (this.protoPhase === 'setup') return;
           if (!this.canProject()) return;
-          if (!this.dirty) return;
+          if (!dirty) return;
 
           if (!this.hasOutput()) {
             // onCapsEpoch retries the retained logical state.
             return;
           }
 
-          const merged = this.pendingProjection ?? this.recorder.exportRootEffect();
+          const merged = pendingProjection ?? recorder.exportRootEffect();
 
           // mark clean before calling host
-          this.dirty = false;
+          dirty = false;
 
           this.projectFinalStyle(merged);
         }
@@ -815,13 +801,13 @@ export function createFeedbackModule(ctx: ModuleFactoryArgs): FeedbackModule {
         applyMergedStyle(handle: StyleHandle): void {
           if (this.protoPhase === 'setup' || !this.canProject()) return;
           if (!this.hasOutput()) {
-            const epoch = this.viewEpoch;
+            const epoch = viewEpoch;
             this.defer(() => {
-              if (!this.disposed && epoch === this.viewEpoch) this.applyMergedStyle(handle);
+              if (!disposed && epoch === viewEpoch) this.applyMergedStyle(handle);
             });
             return;
           }
-          const merged = this.recorder.exportRootEffect(handle);
+          const merged = recorder.exportRootEffect(handle);
           this.projectFinalStyle(merged);
         }
 
@@ -833,48 +819,48 @@ export function createFeedbackModule(ctx: ModuleFactoryArgs): FeedbackModule {
           // commit completes. Mounting is nevertheless after prototype setup,
           // so replay must not use flushIfPossible's setup-phase guard.
           if (!this.hasOutput()) return;
-          this.projectFinalStyle(this.recorder.exportRootEffect());
+          this.projectFinalStyle(recorder.exportRootEffect());
         }
 
         /** optional: runtime/adapter can call this after flush tick */
         onEffectsFlushed(): void {
           if (!this.canProject()) return;
           if (
-            this.dirty &&
-            ((this.shaderDeclaration !== null && this.caps.has(SHADER_PRESENTATION_SINK_CAP)) ||
+            dirty &&
+            ((shaderDeclaration !== null && this.caps.has(SHADER_PRESENTATION_SINK_CAP)) ||
               this.caps.has(VISUAL_FEEDBACK_SINK_CAP) ||
               this.caps.has(FINAL_STYLE_SINK_CAP))
           ) {
             this.flushIfPossible();
             return;
           }
-          if (this.dirty && this.caps.has(EFFECTS_CAP)) {
+          if (dirty && this.caps.has(EFFECTS_CAP)) {
             this.caps.get(EFFECTS_CAP).requestFlush();
           }
         }
 
         dispose(): void {
-          if (this.disposed) return;
-          this.disposed = true;
-          this.feedbackTransition++;
-          this.decorationTerminal = true;
-          this.decorationLease = null;
+          if (disposed) return;
+          disposed = true;
+          feedbackTransition++;
+          decorationTerminal = true;
+          decorationLease = null;
           completeFeedbackCleanup([
             () => this.paintReservations.dispose(),
-            () => this.decoration.dispose(),
+            () => decoration.dispose(),
             () => this.motionNumbers.dispose(),
             () => this.presence.dispose(),
-            () => this.releaseVisualSink(),
-            () => this.releaseMotionSink(),
-            () => this.releaseShaderSink(),
-            () => this.material?.dispose(),
+            releaseVisualSink,
+            releaseMotionSink,
+            releaseShaderSink,
+            () => material?.dispose(),
             () => {
-              this.recorder = new FeedbackStyleRecorder();
-              this.sharedSlot = null;
-              this.shaderDeclaration = null;
-              this.materialContributions.clear();
-              this.dirty = false;
-              this.pendingProjection = null;
+              recorder = new FeedbackStyleRecorder();
+              sharedSlot = null;
+              shaderDeclaration = null;
+              materialContributions.clear();
+              dirty = false;
+              pendingProjection = null;
               // Discard deferred view work while its entry guards are terminal.
               this.flushPending();
             },
@@ -883,7 +869,7 @@ export function createFeedbackModule(ctx: ModuleFactoryArgs): FeedbackModule {
 
         private canProject(): boolean {
           return (
-            !this.disposed &&
+            !disposed &&
             this.instancePhase !== 'disposing' &&
             this.instancePhase !== 'disposed' &&
             (this.mountPhase === 'mounting' || this.mountPhase === 'mounted')
@@ -891,7 +877,7 @@ export function createFeedbackModule(ctx: ModuleFactoryArgs): FeedbackModule {
         }
 
         private ensureNotDisposed(op: string): void {
-          if (this.disposed) throw new Error(`[feedback] disposed. op=${op}`);
+          if (disposed) throw new Error(`[feedback] disposed. op=${op}`);
           this.sys?.ensureNotDisposed(op);
         }
 
@@ -915,9 +901,9 @@ export function createFeedbackModule(ctx: ModuleFactoryArgs): FeedbackModule {
 
         private createRuntimeStyleDisposer(unUse: () => void): FeedbackRuntimeStyleDisposer {
           return (options = {}) => {
-            if (this.disposed) return;
+            if (disposed) return;
             unUse();
-            this.markDirty();
+            markDirty();
             if (options.flush !== false) this.flushIfPossible();
           };
         }

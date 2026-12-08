@@ -442,10 +442,14 @@ function borderWidthCandidates(entries: readonly RootStyleEntry[]): number[][] {
   const base = Array.from({ length: 4 }, () => new Set<number>()); // top, right, bottom, left
   const conditional: Array<{ sides: number[]; width: number }> = [];
   for (const entry of entries) {
-    const match = /^border(?:-([trbl]))?(?:-(\d+))?$/.exec(entry.authorToken);
+    const match = /^border(?:-([trblxy]))?(?:-(?:(\d+)|\[(\d+(?:\.\d+)?)px\]))?$/.exec(
+      entry.authorToken
+    );
     if (!match) continue;
-    const sides = match[1] ? ['trbl'.indexOf(match[1])] : [0, 1, 2, 3];
-    const width = Number(match[2] ?? 1);
+    const axis = match[1];
+    const sides =
+      axis === 'x' ? [1, 3] : axis === 'y' ? [0, 2] : axis ? ['trbl'.indexOf(axis)] : [0, 1, 2, 3];
+    const width = Number(match[2] ?? match[3] ?? 1);
     if (entry.token !== entry.authorToken) conditional.push({ sides, width });
     else for (const side of sides) base[side]!.add(width);
   }
@@ -455,7 +459,7 @@ function borderWidthCandidates(entries: readonly RootStyleEntry[]): number[][] {
         ...(widths.size ? widths : [0]),
         ...conditional.filter((c) => c.sides.includes(side)).map((c) => c.width),
       ]),
-    ].sort()
+    ].sort((a, b) => a - b)
   );
 }
 
@@ -753,11 +757,13 @@ export function createShadowSplitEffectsPort({
         fail(entry, 'missing token');
       }
     }
-    const logicalPadding = entries.find((entry) => /^(?:px|py)-/.test(entry.authorToken));
+    const logicalPadding = entries.find((entry) => /^(?:px|py|ps|pe)-/.test(entry.authorToken));
     if (logicalPadding) {
+      const hasLogicalBorderRecipe = hasRecipe('logical-border', 'v1');
       const unsupported = entries.find(
         (entry) =>
-          /^(?:p[trbl])-/.test(entry.authorToken) || /^border-[trbl](?:-|$)/.test(entry.authorToken)
+          /^p[trbl]-/.test(entry.authorToken) ||
+          (!hasLogicalBorderRecipe && /^border-[trblxy](?:-|$)/.test(entry.authorToken))
       );
       if (unsupported)
         fail(logicalPadding, `directional:${JSON.stringify(unsupported.authorToken)}`);

@@ -55,6 +55,8 @@ export function setupTextTarget<
     const p = run.props.get();
     disabled.set(ctx.disabled, 'reason: search input disabled');
     readOnly.set(ctx.readOnly, 'reason: search input readonly');
+    if (ctx.disabled || ctx.readOnly)
+      composing.set(false, 'reason: search input composition reset');
     expanded.set(ctx.open, 'reason: search expanded');
     controls.set(ctx.id + '-content', 'reason: search controls');
     active.set(ctx.open ? ctx.active : '', 'reason: search active descendant');
@@ -83,6 +85,7 @@ export function setupTextTarget<
   };
   def.context.subscribe(context, sync);
   def.lifecycle.onCreated((run) => sync(run, run.context.read(context)));
+  def.lifecycle.onUnmounted(() => composing.set(false, 'reason: search input unmounted'));
   def.props.watchAll((run) => sync(run, run.context.read(context)));
   control.on('input', (run, event) => {
     composing.set(event.composing, 'reason: search input composition');
