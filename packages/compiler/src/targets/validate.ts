@@ -12,7 +12,7 @@ import { checkFocusPublication, checkPreferencePublication } from './validation/
 import { checkDependencies } from './validation/dependencies.ts';
 import { ComponentIRDiagnostic, reject } from './validation/diagnostic.ts';
 import { findCycle, type References } from './validation/graph.ts';
-import { checkGeometrySelectors, checkSurface } from './validation/surface.ts';
+import { checkChildEnumProps, checkGeometrySelectors, checkSurface } from './validation/surface.ts';
 import { indexUnit, type BodyDeclarations, type UnitDeclarations } from './validation/unit.ts';
 import type { Declarations } from './validation/value.ts';
 
@@ -128,6 +128,7 @@ function checkBody(
       ]);
   }
   checkGeometrySelectors(declarations);
+  checkChildEnumProps(declarations, unit);
   checkFocusPublication(body, functions);
   checkPreferencePublication(body, functions);
   const dependencyMissing = checkDependencies(

@@ -110,6 +110,7 @@ export function checkModuleClosure(
   const active = new Set<Helper>();
   const empty: Frame = { values: new Map(), path: [] };
   const moduleAllocations = new Set<Allocation>();
+  let initializing = true;
   const exportsByModule = new Map<ts.Symbol, ReadonlyMap<string, ts.Symbol>>();
 
   function exportsOf(module: ts.Symbol): ReadonlyMap<string, ts.Symbol> {
@@ -396,7 +397,7 @@ export function checkModuleClosure(
           );
         }
         const site = { kind: factory, call: node, scope: frame };
-        if (!frame.uses) moduleAllocations.add(site);
+        if (initializing) moduleAllocations.add(site);
         return site;
       }
       if (callee?.kind === 'function') return callHelper(node, callee, frame);
@@ -487,6 +488,7 @@ export function checkModuleClosure(
     }
   }
   visit(entry);
+  initializing = false;
 
   function requireSite(result: Known, kind: Factory, node: ts.Node): Allocation {
     const role = {
