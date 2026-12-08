@@ -240,9 +240,9 @@ export function observeNativeActions(...outcomes: ActionDispatch[]): void {
   let first: { e: unknown } | undefined;
   for (let i = 0; i < outcomes.length; i++) {
     const o = outcomes[i]!;
-    if (i > 0 && o.status === 'disposed') continue;
     try {
-      observeNativeAction(o);
+      if (i > 0) observeCallback(o);
+      else observeNativeAction(o);
     } catch (e) {
       if (!first) first = { e };
       else rethrowAsync(e);

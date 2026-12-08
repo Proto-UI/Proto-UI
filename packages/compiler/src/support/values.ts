@@ -75,20 +75,26 @@ export function acceptedInputs<I>(
   let ok: { i: I } | undefined;
   let seen: HostValueError | undefined;
   return () => {
-    const next = read();
-    if (ok) {
-      try {
-        check(ok.i, next);
-      } catch (e) {
-        if (!(e instanceof HostValueError)) throw e;
-        if (!seen || seen.origin !== e.origin || seen.message !== e.message) {
-          seen = e;
-          report(e);
-        }
-        return ok.i;
+    if (!ok) {
+      const next = read();
+      seen = undefined;
+      ok = { i: next };
+      return next;
+    }
+    let next: I;
+    try {
+      next = read();
+      check(ok.i, next);
+    } catch (e) {
+      if (!(e instanceof HostValueError)) throw e;
+      if (!seen || seen.origin !== e.origin || seen.message !== e.message) {
+        seen = e;
+        report(e);
       }
+      return ok.i;
     }
     seen = undefined;
-    return (ok = { i: next }).i;
+    ok = { i: next };
+    return next;
   };
 }

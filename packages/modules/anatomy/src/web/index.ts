@@ -63,7 +63,10 @@ export class PartDomain<Roles> {
   #observe() {
     const trees = new Set<Node>();
     for (const role of this.#listeners.keys()) {
-      for (const { node } of this.#members.get(role) ?? []) trees.add(node.getRootNode());
+      for (const { node } of this.#members.get(role) ?? []) {
+        const tree = node.isConnected ? node.getRootNode() : node.ownerDocument;
+        if (tree) trees.add(tree);
+      }
     }
     for (const [tree, stop] of this.#trees) {
       if (trees.has(tree)) continue;
@@ -153,7 +156,10 @@ export class PartParticipant<Roles, K extends keyof Roles> {
     subscribe?: (domain: PartDomain<Roles>) => readonly (() => void)[],
     target?: () => Element | null
   ) {
+    if (signal.aborted) return;
+    this.#leave?.();
     const install = () => {
+      this.#leave?.();
       const domain = this.#domain;
       if (!domain) return;
       let live: Roles[K] | undefined = surface;

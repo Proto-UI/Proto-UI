@@ -29,6 +29,7 @@ export class TriggerRoute {
     return this.#leaf ? this.#root : (this.#child?.surface ?? null);
   }
   subscribe(change: () => void, signal: AbortSignal): void {
+    if (signal.aborted) return;
     this.#changes.add(change);
     signal.addEventListener('abort', () => this.#changes.delete(change), { once: true });
     change();
@@ -46,6 +47,7 @@ export class TriggerRoute {
     enabled?: () => boolean,
     bindPress?: PressBinder
   ): void {
+    if (signal.aborted) return;
     if (parent && parent.#child && parent.#child !== this)
       throw new Error('A trigger group cannot branch into sibling triggers.');
     this.#root = root;
@@ -67,22 +69,70 @@ export class TriggerRoute {
       { once: true }
     );
     if (leaf && bindPress) {
+      let gesture = false;
+      const active = new Set<TriggerRoute>();
+      const invoke = (route: TriggerRoute, phase: keyof PressHandlers, sample: Event) => {
+        for (const handler of route.#handlers[phase] ?? []) {
+          if (signal.aborted || !route.#root || route.surface !== root) break;
+          try {
+            handler(sample);
+          } catch (error) {
+            reportError(error);
+          }
+        }
+      };
       const deliver = (phase: keyof PressHandlers) => (sample: Event) => {
+        if (phase === 'start') {
+          gesture = true;
+          active.clear();
+          for (
+            let route: TriggerRoute | undefined = this;
+            route && !signal.aborted;
+            route = route.#parent
+          ) {
+            if (!route.#root || route.surface !== root || route.#enabled?.() === false) continue;
+            active.add(route);
+            invoke(route, 'start', sample);
+          }
+          return;
+        }
+        if (phase === 'end') {
+          for (const route of [...active]) {
+            if (signal.aborted) break;
+            if (!route.#root || route.surface !== root) continue;
+            invoke(route, 'end', sample);
+          }
+          return;
+        }
+        if (phase === 'cancel') {
+          gesture = false;
+          const participating = [...active];
+          active.clear();
+          for (const route of participating) {
+            if (signal.aborted) break;
+            if (!route.#root || route.surface !== root) continue;
+            invoke(route, 'cancel', sample);
+          }
+          return;
+        }
+        if (gesture) {
+          gesture = false;
+          const participating = [...active];
+          active.clear();
+          for (const route of participating) {
+            if (signal.aborted) break;
+            if (!route.#root || route.surface !== root) continue;
+            invoke(route, route.#enabled?.() === false ? 'cancel' : 'commit', sample);
+          }
+          return;
+        }
         for (
           let route: TriggerRoute | undefined = this;
           route && !signal.aborted;
           route = route.#parent
         ) {
-          if (!route.#root || route.surface !== root) continue;
-          if ((phase === 'start' || phase === 'commit') && route.#enabled?.() === false) continue;
-          for (const handler of route.#handlers[phase] ?? []) {
-            if (signal.aborted || !route.#root || route.surface !== root) break;
-            try {
-              handler(sample);
-            } catch (error) {
-              reportError(error);
-            }
-          }
+          if (!route.#root || route.surface !== root || route.#enabled?.() === false) continue;
+          invoke(route, 'commit', sample);
         }
       };
       bindPress(
