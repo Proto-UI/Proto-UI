@@ -9,7 +9,7 @@ import { build } from 'esbuild';
 import { chromium } from 'playwright-core';
 import ts from 'typescript';
 import { emitReact } from '@proto.ui/compiler/targets/react';
-import { controlledSelection, readonlyBadge } from './fixtures/backend-programs.ts';
+import { controlledSelection, readonlyBadge } from './fixtures/react-v6-programs.ts';
 import { authoredBadgeSource } from './fixtures/authoring-source.mjs';
 
 const require = createRequire(import.meta.url);
