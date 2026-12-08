@@ -172,7 +172,6 @@ export class PropsModuleImpl<P extends PropsBaseType> extends ModuleBase {
     const src = this.caps.get(RAW_PROPS_SOURCE_CAP) as unknown as RawPropsSource<P>;
     if (!src) return;
 
-    if (this.lastSource !== src) this.rawDirty = true;
     if (!this.rawDirty) return;
 
     const raw = src.get();
@@ -382,5 +381,6 @@ export class PropsModuleImpl<P extends PropsBaseType> extends ModuleBase {
     this.lastSource = src;
     this.subscribed = true;
     this.unsubRaw = unsub;
+    this.rawDirty = true;
   }
 }

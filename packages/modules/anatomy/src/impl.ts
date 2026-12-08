@@ -342,7 +342,10 @@ export class AnatomyModuleImpl extends ModuleBase {
   private static readonly targetSubscribers = new Map<AnatomyFamily, AnatomyModuleImpl[]>();
   private static readonly sharedOrderObservers = new Map<
     AnatomyFamily,
-    Map<AnatomyInstanceToken, { off: Unsubscribe; listeners: Set<AnatomyModuleImpl> }>
+    Map<
+      AnatomyInstanceToken,
+      { target: AnatomyRootTarget; off: Unsubscribe; listeners: Set<AnatomyModuleImpl> }
+    >
   >();
 
   private readonly prototypeName: string;
@@ -733,8 +736,19 @@ export class AnatomyModuleImpl extends ModuleBase {
       return;
     }
     if (phase === 'mounted') {
+      this.refreshOwnRootObservers();
       for (const family of this.orderListeners.keys()) this.ensureOrderObserver(family);
       for (const family of this.claimFamilies) AnatomyModuleImpl.notifyTargetChange(family);
+    }
+  }
+
+  private refreshOwnRootObservers(): void {
+    if (!this.caps.has(ANATOMY_INSTANCE_TOKEN_CAP)) return;
+    const instance = this.getSelfToken();
+    for (const family of this.claimFamilies) {
+      if (CENTER.getClaim(instance, family)?.role === 'root') {
+        AnatomyModuleImpl.refreshSharedOrderObserver(family, instance);
+      }
     }
   }
 
@@ -755,10 +769,13 @@ export class AnatomyModuleImpl extends ModuleBase {
       }
     }
     for (const family of this.claimFamilies) AnatomyModuleImpl.notifyTargetChange(family);
-    if (this.mountPhase !== 'mounted') return;
-    for (const family of Array.from(this.observedOrderRoots.keys())) {
-      this.teardownOrderObserver(family);
+    if (this.mountPhase === 'mounted') {
+      for (const family of Array.from(this.observedOrderRoots.keys())) {
+        this.teardownOrderObserver(family);
+      }
     }
+    this.refreshOwnRootObservers();
+    if (this.mountPhase !== 'mounted') return;
     for (const family of this.orderListeners.keys()) this.ensureOrderObserver(family);
   }
 
@@ -969,6 +986,41 @@ export class AnatomyModuleImpl extends ModuleBase {
     }
   }
 
+  private static refreshSharedOrderObserver(
+    family: AnatomyFamily,
+    rootInstance: AnatomyInstanceToken,
+    reads?: OrderNotificationReads
+  ): void {
+    const nextTarget = CENTER.getClaim(rootInstance, family)?.getRootTarget(rootInstance) ?? null;
+    const byRoot = this.sharedOrderObservers.get(family);
+    const entry = byRoot?.get(rootInstance);
+    if (entry) {
+      if (entry.target === nextTarget) return;
+      const listeners = [...entry.listeners];
+      byRoot!.delete(rootInstance);
+      if (byRoot!.size === 0) this.sharedOrderObservers.delete(family);
+      for (const impl of listeners) impl.observedOrderRoots.delete(family);
+      clearOrderNotificationReads(reads);
+      entry.off();
+      if (nextTarget) {
+        for (const impl of listeners) impl.ensureOrderObserver(family, rootInstance, reads);
+      }
+      return;
+    }
+    if (!nextTarget) return;
+    for (const impl of this.subscribers(this.orderSubscribers, family)) {
+      if (
+        !impl.disposed &&
+        impl.mountPhase === 'mounted' &&
+        !impl.observedOrderRoots.has(family) &&
+        impl.caps.has(ANATOMY_INSTANCE_TOKEN_CAP) &&
+        impl.findDomainRoot(impl.getSelfToken(), family) === rootInstance
+      ) {
+        impl.ensureOrderObserver(family, rootInstance, reads);
+      }
+    }
+  }
+
   private ensureOrderObserver(
     family: AnatomyFamily,
     currentRoot?: AnatomyInstanceToken,
@@ -986,6 +1038,11 @@ export class AnatomyModuleImpl extends ModuleBase {
     if (!rootInstance) return;
     const target = CENTER.getClaim(rootInstance, family)?.getRootTarget(rootInstance);
     if (!target) return;
+
+    const existing = AnatomyModuleImpl.sharedOrderObservers.get(family)?.get(rootInstance);
+    if (existing && existing.target !== target) {
+      AnatomyModuleImpl.refreshSharedOrderObserver(family, rootInstance, reads);
+    }
 
     let byRoot = AnatomyModuleImpl.sharedOrderObservers.get(family);
     if (!byRoot) {
@@ -1006,7 +1063,7 @@ export class AnatomyModuleImpl extends ModuleBase {
           impl.emitOrderChangeIfNeeded(family, reads);
         }
       });
-      entry = { off, listeners };
+      entry = { target, off, listeners };
       byRoot.set(rootInstance, entry);
     }
 
