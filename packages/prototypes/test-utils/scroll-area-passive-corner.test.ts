@@ -51,9 +51,11 @@ describe('styled Scrollbar private passive corner', () => {
         expect(element.hasAttribute('data-pui-root')).toBe(false);
         expect(element.hasAttribute('tabindex')).toBe(false);
         expect(element.hasAttribute('role')).toBe(false);
-        const tokens = element.getAttribute('data-pui-style')!.split(' ');
+        const tokens = element.getAttribute('data-pui-style')!.split(/\s+/).filter(Boolean);
         for (const token of tokens)
-          expect(renderProtoStyleTokenCss([token]), token).not.toContain('Unsupported tokens');
+          expect(renderProtoStyleTokenCss([token]), token).not.toContain(
+            'Unsupported Proto UI style tokens'
+          );
       }
       expect(track.contains(caller)).toBe(true);
       setElementProps(track, { orientation: 'vertical' });

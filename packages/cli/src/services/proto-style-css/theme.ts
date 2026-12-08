@@ -26,13 +26,15 @@ export function renderPrefixedThemeCss(
 ): string {
   const variableNames = new Set<string>();
   (options.variableDeclarations ?? input).replace(/--([a-z0-9-]+)\s*:/g, (_match, name: string) => {
-    variableNames.add(name);
+    if (!name.startsWith('pui-')) variableNames.add(name);
     return '';
   });
 
-  let css = input.replace(/--([a-z0-9-]+)\s*:/g, '--pui-$1:');
-  css = css.replace(/var\(--([a-z0-9-]+)\)/g, (match, name: string) => {
-    return variableNames.has(name) ? `var(--pui-${name})` : match;
+  let css = input.replace(/--([a-z0-9-]+)\s*:/g, (match, name: string) => {
+    return name.startsWith('pui-') ? match : `--pui-${name}:`;
+  });
+  css = css.replace(/var\(\s*--([a-z0-9-]+)(?=\s*[,)])/g, (match, name: string) => {
+    return !name.startsWith('pui-') && variableNames.has(name) ? `var(--pui-${name}` : match;
   });
   css = css.replace(/var\(--color-blue-300\)/g, '#93c5fd');
   css = css.replace(/var\(--color-blue-500\)/g, '#3b82f6');

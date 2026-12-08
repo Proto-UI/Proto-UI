@@ -41,6 +41,7 @@ function createHtmlTextEditor(localName = 'input') {
 
   return {
     localName,
+    type: localName === 'input' ? 'text' : undefined,
     disabled: false,
     readOnly: false,
     placeholder: '',
@@ -48,6 +49,15 @@ function createHtmlTextEditor(localName = 'input') {
     maxLength: -1,
     scrollTop: 0,
     scrollLeft: 0,
+    inputMode: '',
+    enterKeyHint: '',
+    ownerDocument: {
+      addEventListener() {},
+      removeEventListener() {},
+    },
+    getRootNode() {
+      return {};
+    },
     get dirty() {
       return dirty;
     },
@@ -104,6 +114,12 @@ function createHtmlTextEditor(localName = 'input') {
         },
         { once: true }
       );
+    },
+    removeEventListener(type, fn) {
+      const cur = listeners.get(type);
+      if (!cur) return;
+      const idx = cur.indexOf(fn);
+      if (idx >= 0) cur.splice(idx, 1);
     },
   };
 }
@@ -430,4 +446,101 @@ test('MaterialSurface releases provider after a throwing first commit and on thr
   assert.equal(samples2.at(-1)?.decision, 'opaque-fallback');
   assert.ok(samples2.at(-1)?.diagnostics.includes('provider-commit-failed'));
   ac2.abort();
+
+  // Case 3: provider.facts.variants reentrantly mutates candidates[0] to a poisoned proxy
+  // whose getPrototypeOf() throws during policy resolution -> candidate revalidation stays
+  // inside the guarded cleanup boundary, restores the transparent background reservation,
+  // releases any previously active provider lease, and reports opaque-fallback.
+  const poisonedCandidate = new Proxy(
+    {},
+    {
+      getPrototypeOf() {
+        throw new Error('poisoned-candidate-proto');
+      },
+    }
+  );
+  const candidates3 = [candidate];
+  let mutateOnFactsRead = false;
+  const events3 = [];
+  const mutatingProvider = {
+    facts: {
+      ...providerFacts,
+      get variants() {
+        if (mutateOnFactsRead) candidates3[0] = poisonedCandidate;
+        return ['regular'];
+      },
+    },
+    sourceFacts,
+    commit({ root }) {
+      events3.push('commit');
+      root.style.setProperty('backdrop-filter', 'blur(6px)');
+    },
+    release(root) {
+      events3.push('release');
+      root.style.removeProperty('backdrop-filter');
+    },
+  };
+
+  // 3a: poisoned candidate on initial frame (never committed) restores reservation and emits fallback.
+  mutateOnFactsRead = true;
+  const root3a = createMaterialHostNode();
+  const geometry3a = new ViewGeometry();
+  const binding3a = new MaterialSurface();
+  const ac3a = new AbortController();
+  const samples3a = [];
+  geometry3a.attach(root3a, ac3a.signal);
+  binding3a.attach(
+    geometry3a,
+    root3a,
+    ac3a.signal,
+    slot,
+    () => candidates3,
+    (sample) => samples3a.push(sample),
+    prefs,
+    mutatingProvider
+  );
+  assert.doesNotThrow(() => {
+    geometry3a.publish(1);
+    geometry3a.commit(1);
+  });
+  assert.deepEqual(events3, []);
+  assert.equal(root3a.style.getPropertyValue('background-color'), '');
+  assert.equal(samples3a.at(-1)?.decision, 'opaque-fallback');
+  assert.ok(samples3a.at(-1)?.diagnostics.includes('provider-commit-failed'));
+  ac3a.abort();
+
+  // 3b: poisoned candidate on a re-sync after an active commit releases the prior lease cleanly.
+  candidates3[0] = candidate;
+  mutateOnFactsRead = false;
+  const root3b = createMaterialHostNode();
+  const geometry3b = new ViewGeometry();
+  const binding3b = new MaterialSurface();
+  const ac3b = new AbortController();
+  const samples3b = [];
+  geometry3b.attach(root3b, ac3b.signal);
+  binding3b.attach(
+    geometry3b,
+    root3b,
+    ac3b.signal,
+    slot,
+    () => candidates3,
+    (sample) => samples3b.push(sample),
+    prefs,
+    mutatingProvider
+  );
+  geometry3b.publish(1);
+  geometry3b.commit(1);
+  assert.equal(samples3b.at(-1)?.decision, 'eligible');
+
+  mutateOnFactsRead = true;
+  assert.doesNotThrow(() => {
+    geometry3b.publish(2);
+    geometry3b.commit(2);
+  });
+  assert.deepEqual(events3, ['commit', 'release']);
+  assert.equal(root3b.style.getPropertyValue('backdrop-filter'), '');
+  assert.equal(root3b.style.getPropertyValue('background-color'), '');
+  assert.equal(samples3b.at(-1)?.decision, 'opaque-fallback');
+  assert.ok(samples3b.at(-1)?.diagnostics.includes('provider-commit-failed'));
+  ac3b.abort();
 });

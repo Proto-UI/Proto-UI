@@ -192,3 +192,32 @@ it.each([{}, undefined, null])(
     f.module.hooks?.dispose?.();
   }
 );
+
+it('clears previously lowered rules on caps epoch change when native variant policy changes or disappears', () => {
+  const f = fixture();
+  f.map.set('x', {
+    stateId: 'x',
+    key: 'hovered',
+    kind: 'bool',
+    attr: 'data-hovered',
+    semantic: '@interaction/hovered',
+  });
+  f.caps.attach([[RULE_EXPOSE_STATE_WEB_NATIVE_VARIANT_POLICY_CAP, () => true]]);
+  f.phase('mounted', 1);
+  f.apply();
+  expect([...f.contributions]).toEqual(['hover:opacity-50']);
+  expect(f.remaining()).toEqual([]);
+
+  // Replacing policy to deny native variants must clear old `hover:` contribution and re-lower to `data-[hovered]:`.
+  f.caps.attach([[RULE_EXPOSE_STATE_WEB_NATIVE_VARIANT_POLICY_CAP, () => false]]);
+  expect([...f.contributions]).toEqual(['data-[hovered]:opacity-50']);
+  expect(f.remaining()).toEqual([]);
+
+  // Removing policy and exposed map must clear lowered rules and restore original rule to transformRules.
+  f.map.clear();
+  f.caps.resetAttached();
+  expect([...f.contributions]).toEqual([]);
+  expect(f.remaining()).toEqual([1]);
+
+  f.module.hooks?.dispose?.();
+});

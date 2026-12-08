@@ -330,31 +330,19 @@ export function createVueAdapter(runtime: VueRuntime) {
           }
           const committedEpoch = portalEpoch;
           if (!committedEpoch || host.parentNode !== committedEpoch.destination) return;
+          const isCommittedPortal = () =>
+            rootRef.value === host &&
+            portalEpoch === committedEpoch &&
+            host.parentNode === committedEpoch.destination;
           committedEpoch.material.commitProjection();
-          if (
-            rootRef.value !== host ||
-            portalEpoch !== committedEpoch ||
-            host.parentNode !== committedEpoch.destination
-          )
-            return;
+          if (!isCommittedPortal()) return;
           if (
             lastPortalProjection?.host !== host ||
             lastPortalProjection.parent !== host.parentNode
           ) {
             lastPortalProjection = { host, parent: host.parentNode };
-            notifyPortalSubtreeReadiness(
-              host,
-              () =>
-                rootRef.value === host &&
-                portalEpoch === committedEpoch &&
-                host.parentNode === committedEpoch.destination
-            );
-            if (
-              rootRef.value === host &&
-              portalEpoch === committedEpoch &&
-              host.parentNode === committedEpoch.destination
-            )
-              notifyWebPortalProjection(host);
+            notifyPortalSubtreeReadiness(host, isCommittedPortal);
+            if (isCommittedPortal()) notifyWebPortalProjection(host);
           }
         };
         let offPortalDestination: (() => void) | null = null;
@@ -398,14 +386,12 @@ export function createVueAdapter(runtime: VueRuntime) {
             portalEpoch.host.parentNode === portalEpoch.destination
           );
         };
-        const notifyFocusTargetReady = () => {
-          const target = rootRef.value;
-          if (!portalIsCommitted() || !viewReady || !target?.isConnected) return;
+        const runAll = (fns: Iterable<() => void>) => {
           let failed = false;
           let firstError: unknown;
-          for (const listener of Array.from(focusTargetReadyListeners)) {
+          for (const fn of fns) {
             try {
-              listener();
+              fn();
             } catch (error) {
               if (!failed) {
                 failed = true;
@@ -414,6 +400,11 @@ export function createVueAdapter(runtime: VueRuntime) {
             }
           }
           if (failed) throw firstError;
+        };
+        const notifyFocusTargetReady = () => {
+          const target = rootRef.value;
+          if (!portalIsCommitted() || !viewReady || !target?.isConnected) return;
+          runAll(Array.from(focusTargetReadyListeners));
         };
 
         const subs = new Set<() => void>();
@@ -560,29 +551,30 @@ export function createVueAdapter(runtime: VueRuntime) {
             initialMount,
           });
 
+        const ownerModuleArgs = {
+          ownedDecoration,
+          instanceToken,
+          emit: (key: string, payload?: unknown, options?: Record<string, unknown>) => {
+            ctx.emit(key, payload, options);
+          },
+          rawPropsSource,
+          getMeta,
+          colorSchemeSource,
+          preferenceSource,
+          styleSupportSource,
+          viewportSource,
+          setExposes: (record: Record<string, unknown>) => {
+            exposesRef.value = record;
+          },
+          runInCallbackScope: (fn: () => void) => {
+            const invoke = invokeRef.value;
+            if (invoke) invoke(fn);
+            else fn();
+          },
+          overlayLayerScheduler,
+        };
         if (supportsOwnerContext) {
-          const ownerModules = createVueOwnerModules({
-            ownedDecoration,
-            instanceToken,
-            emit: (key, payload, options) => {
-              ctx.emit(key, payload, options);
-            },
-            rawPropsSource,
-            getMeta,
-            colorSchemeSource,
-            preferenceSource,
-            styleSupportSource,
-            viewportSource,
-            setExposes: (record) => {
-              exposesRef.value = record;
-            },
-            runInCallbackScope: (fn) => {
-              const invoke = invokeRef.value;
-              if (invoke) invoke(fn);
-              else fn();
-            },
-            overlayLayerScheduler,
-          });
+          const ownerModules = createVueOwnerModules(ownerModuleArgs);
           hostSession = owner.initialize({
             modules: ownerModules,
             createSession: (wiring) => createHostSession(wiring, 'manual'),
@@ -806,7 +798,9 @@ export function createVueAdapter(runtime: VueRuntime) {
             instanceToken,
             resolveSemanticEventRoute: resolveLogicalTriggerEventRouteForTarget,
             isSemanticEventRouteCandidate: isLogicalEventRouteCandidate,
-            globalEl: typeof window === 'undefined' ? rootEl : window,
+            globalEl:
+              rootEl.ownerDocument?.defaultView ??
+              (typeof window === 'undefined' ? rootEl : window),
             isEnabled: () => eventGate.isEnabled?.() ?? true,
           });
           bindLogicalEventTarget(instanceToken, router.rootTarget);
@@ -815,6 +809,11 @@ export function createVueAdapter(runtime: VueRuntime) {
           let ownedVisualStyle: string | null = null;
           let focusRetryGeneration = 0;
           let releaseRequestedTargetReady: (() => void) | undefined;
+          const clearRequestedTargetReady = () => {
+            const release = releaseRequestedTargetReady;
+            releaseRequestedTargetReady = undefined;
+            release?.();
+          };
           const releaseNativeReadiness = registerNativeFocusReadiness(
             instanceToken,
             {
@@ -850,7 +849,8 @@ export function createVueAdapter(runtime: VueRuntime) {
           const disposeView = () => {
             if (viewDisposed) return;
             viewDisposed = true;
-            if (viewGeneration === physicalGeneration) viewGeneration += 1;
+            const retiredGeneration =
+              viewGeneration === physicalGeneration ? ++viewGeneration : null;
             if (decorationView?.generation === physicalGeneration) {
               decorationView.stage.retire();
               decorationView = null;
@@ -866,11 +866,7 @@ export function createVueAdapter(runtime: VueRuntime) {
               },
               () => eventGate.disable(),
               () => eventGate.dispose(),
-              () => {
-                const release = releaseRequestedTargetReady;
-                releaseRequestedTargetReady = undefined;
-                release?.();
-              },
+              clearRequestedTargetReady,
               () => unbindLogicalEventTarget(instanceToken, router.rootTarget),
               () => router.dispose(),
               () => unbindProtoInstance(instanceToken, rootEl),
@@ -884,20 +880,16 @@ export function createVueAdapter(runtime: VueRuntime) {
               // Publish invalidation after releasing old bindings. Pending focus
               // callbacks may throw; every old-view release must still complete.
               releaseNativeReadiness,
+              () => {
+                if (
+                  retiredGeneration !== null &&
+                  viewGeneration === retiredGeneration &&
+                  lastInitRoot === rootEl
+                )
+                  lastInitRoot = null;
+              },
             ];
-            let failed = false;
-            let firstError: unknown;
-            for (const release of releases) {
-              try {
-                release();
-              } catch (error) {
-                if (!failed) {
-                  failed = true;
-                  firstError = error;
-                }
-              }
-            }
-            if (failed) throw firstError;
+            runAll(releases);
           };
 
           const effectsPort = createVueEffectsPort((tokens) => {
@@ -914,15 +906,10 @@ export function createVueAdapter(runtime: VueRuntime) {
           });
 
           const modules = createVueModules({
-            ownedDecoration,
+            ...ownerModuleArgs,
             getPortalOrigin: () => portalOriginRef.value,
             el: rootEl,
-            instanceToken,
             router,
-            emit: (key, payload, options) => {
-              ctx.emit(key, payload, options);
-            },
-            rawPropsSource,
             effectsPort,
             residentMotion: opt.residentMotion,
             shader: opt.shader,
@@ -935,24 +922,8 @@ export function createVueAdapter(runtime: VueRuntime) {
                   }
                 )
               : undefined,
-            getMeta,
-            colorSchemeSource,
-            preferenceSource,
-            styleSupportSource,
-            viewportSource,
             exposeStateWebMode,
             scrollProjection,
-            setExposes: (record) => {
-              exposesRef.value = record;
-            },
-            runInCallbackScope: (fn) => {
-              const invoke = invokeRef.value;
-              if (invoke) {
-                invoke(fn);
-                return;
-              }
-              fn();
-            },
             // A child of a detached ancestor still mounts and attaches its own
             // view, so readiness has to consult the subtree, not just this host.
             // Keep committed effects/blur/A11y independent of acquisition.
@@ -963,13 +934,11 @@ export function createVueAdapter(runtime: VueRuntime) {
               !viewDisposed &&
               !rootRef.value?.closest(`[${PUI_VIEW_DETACHED_ATTR}]`),
             isEntryAcquisitionReady: (target) => {
-              releaseRequestedTargetReady?.();
-              releaseRequestedTargetReady = undefined;
+              clearRequestedTargetReady();
               if (isFocusTargetOwnerReady(target)) return true;
               releaseRequestedTargetReady = subscribeFocusTargetOwnerReady(target, () => {
                 if (viewDisposed) return;
-                releaseRequestedTargetReady?.();
-                releaseRequestedTargetReady = undefined;
+                clearRequestedTargetReady();
                 notifyFocusTargetReady();
               });
               return false;
@@ -983,17 +952,14 @@ export function createVueAdapter(runtime: VueRuntime) {
             onFocusPendingReleased: () => {
               focusRetryGeneration += 1;
               focusTargetRetryScheduled = false;
-              const release = releaseRequestedTargetReady;
-              releaseRequestedTargetReady = undefined;
-              release?.();
+              clearRequestedTargetReady();
             },
             onFocusAcquired: () => {
               focusTargetRetryCount = 0;
               // Completion retires queued work for this intent in the current view.
               focusRetryGeneration += 1;
               focusTargetRetryScheduled = false;
-              releaseRequestedTargetReady?.();
-              releaseRequestedTargetReady = undefined;
+              clearRequestedTargetReady();
             },
             getCurrentElement: () => rootRef.value,
             subscribeTargetReady: (listener) => {
@@ -1017,28 +983,50 @@ export function createVueAdapter(runtime: VueRuntime) {
                 schedule
               );
             },
-            overlayLayerScheduler,
           });
 
-          hostSession = owner.attachView({
-            modules,
-            disposeView,
-            isViewAdmitted: () =>
-              !viewDisposed &&
-              rootRef.value === rootEl &&
-              rootEl.isConnected &&
-              !rootEl.closest(`[${PUI_VIEW_DETACHED_ATTR}]`),
-            createSession: (wiring) => createHostSession(wiring, 'eager'),
-          });
+          const initialSession = !owner.session;
+          try {
+            hostSession = owner.attachView({
+              modules,
+              disposeView,
+              isViewAdmitted: () =>
+                !viewDisposed &&
+                rootRef.value === rootEl &&
+                rootEl.isConnected &&
+                !rootEl.closest(`[${PUI_VIEW_DETACHED_ATTR}]`),
+              createSession: (wiring) => {
+                try {
+                  return createHostSession(wiring, 'eager');
+                } catch (error) {
+                  try {
+                    wiring.afterUnmount();
+                  } catch {
+                    /* preserve construction error */
+                  }
+                  throw error;
+                }
+              },
+            });
 
-          controllerRef.value = hostSession.controller as RuntimeController;
-          invokeRef.value = hostSession.invokeInCallbackScope;
+            controllerRef.value = hostSession.controller as RuntimeController;
+            invokeRef.value = hostSession.invokeInCallbackScope;
 
-          const { kernel } = hostSession;
-          if (kernel && kernel.run) {
-            (kernel.run as any).host = { get: () => rootRef.value };
+            const { kernel } = hostSession;
+            if (kernel && kernel.run) {
+              (kernel.run as any).host = { get: () => rootRef.value };
+            }
+            releaseNativeReadiness.publish();
+          } catch (error) {
+            if (initialSession) {
+              try {
+                void owner.dispose().catch(() => {});
+              } catch {
+                /* preserve author failure */
+              }
+            }
+            throw error;
           }
-          releaseNativeReadiness.publish();
         };
 
         runtime.onMounted(() => {

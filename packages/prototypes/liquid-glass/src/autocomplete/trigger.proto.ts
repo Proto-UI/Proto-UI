@@ -38,24 +38,29 @@ export default definePrototype<LiquidGlassAutocompleteTriggerProps, Autocomplete
       source: { kind: 'in-app-backdrop' },
       fallback: { fill: 'style', foreground: 'style' },
     });
-    for (const isPressed of [false, true]) {
-      def.rule({
-        when: (w) =>
-          w.all(
-            w.prop('material').eq('auto'),
-            w.state(pressed).eq(isPressed),
-            w.state(disabled).eq(false)
-          ),
-        intent: (i) =>
-          i.feedback.material.use({
-            intent: 'liquid-glass',
-            deformation: {
-              kind: 'press',
-              phase: isPressed ? 'pressed' : 'rest',
-              contact: 'pointer',
-            },
-          }),
-      });
+    for (const variant of ['regular', 'prominent'] as const) {
+      const tint = variant === 'prominent' ? { tint: 'style-fill' as const } : {};
+      for (const isPressed of [false, true]) {
+        def.rule({
+          when: (w) =>
+            w.all(
+              w.prop('variant').eq(variant),
+              w.prop('material').eq('auto'),
+              w.state(pressed).eq(isPressed),
+              w.state(disabled).eq(false)
+            ),
+          intent: (i) =>
+            i.feedback.material.use({
+              intent: 'liquid-glass',
+              ...tint,
+              deformation: {
+                kind: 'press',
+                phase: isPressed ? 'pressed' : 'rest',
+                contact: 'pointer',
+              },
+            }),
+        });
+      }
     }
 
     def.event.on('pointer.enter', () => {
@@ -84,10 +89,14 @@ export default definePrototype<LiquidGlassAutocompleteTriggerProps, Autocomplete
     def.event.on('press.commit', () => {
       pressed.set(false, 'reason: liquid-glass autocomplete trigger press.commit');
     });
-    def.lifecycle.onUnmounted(() => {
-      hovered.set(false, 'reason: liquid-glass autocomplete trigger unmounted');
-      pressed.set(false, 'reason: liquid-glass autocomplete trigger unmounted');
+    const clearPointer = () => {
+      hovered.set(false, 'reason: liquid-glass autocomplete trigger pointer cleared');
+      pressed.set(false, 'reason: liquid-glass autocomplete trigger pointer cleared');
+    };
+    disabled.watch((_, event) => {
+      if (event.type === 'next' && event.next) clearPointer();
     });
+    def.lifecycle.onUnmounted(clearPointer);
 
     def.feedback.style.use(
       tw(

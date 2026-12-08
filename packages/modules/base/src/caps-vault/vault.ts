@@ -14,6 +14,19 @@ import { Unsubscribe } from './types';
  *   but in practice it's fine if they accept this class as long as they
  *   don't call attach/reset* (keep it a convention).
  */
+function applyEntries(target: Map<string, any>, entries: CapEntries): boolean {
+  if (!entries || entries.length === 0) return false;
+  let changed = false;
+  for (const [token, value] of entries) {
+    const id = token.id;
+    if (!target.has(id) || target.get(id) !== value) {
+      target.set(id, value);
+      changed = true;
+    }
+  }
+  return changed;
+}
+
 export class CapsVault implements CapsVaultView {
   private base = new Map<string, any>();
   private attached = new Map<string, any>();
@@ -45,18 +58,7 @@ export class CapsVault implements CapsVaultView {
    * This layer survives host reset/unmount resets.
    */
   attachBase(entries: CapEntries): void {
-    if (!entries || entries.length === 0) return;
-
-    let changed = false;
-    for (const [token, value] of entries) {
-      const id = token.id;
-      const prev = this.base.get(id);
-      if (!this.base.has(id) || prev !== value) {
-        this.base.set(id, value);
-        changed = true;
-      }
-    }
-    if (changed) this.bump();
+    if (applyEntries(this.base, entries)) this.bump();
   }
 
   /**
@@ -64,18 +66,7 @@ export class CapsVault implements CapsVaultView {
    * This layer can be cleared by resetAttached().
    */
   attach(entries: CapEntries): void {
-    if (!entries || entries.length === 0) return;
-
-    let changed = false;
-    for (const [token, value] of entries) {
-      const id = token.id;
-      const prev = this.attached.get(id);
-      if (!this.attached.has(id) || prev !== value) {
-        this.attached.set(id, value);
-        changed = true;
-      }
-    }
-    if (changed) this.bump();
+    if (applyEntries(this.attached, entries)) this.bump();
   }
 
   /**

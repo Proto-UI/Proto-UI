@@ -29,12 +29,13 @@ export default definePrototype<NavigationMenuLinkProps, NavigationMenuLinkExpose
     def.event.on('pointer.enter', () => {
       if (!disabled.get()) hovered.set(true, 'reason: pointer entered liquid-glass nav link');
     });
-    def.event.on('pointer.leave', () => {
-      hovered.set(false, 'reason: pointer left liquid-glass nav link');
+    const clearHovered = () => hovered.set(false, 'reason: liquid-glass nav link pointer cleared');
+    def.event.on('pointer.leave', clearHovered);
+    def.event.on('pointer.cancel', clearHovered);
+    disabled.watch((_, event) => {
+      if (event.type === 'next' && event.next) clearHovered();
     });
-    def.event.on('pointer.cancel', () => {
-      hovered.set(false, 'reason: pointer cancelled on liquid-glass nav link');
-    });
+    def.lifecycle.onUnmounted(clearHovered);
     def.feedback.style.use(
       tw(
         'flex w-full min-w-0 cursor-pointer select-none items-center rounded-xl px-3 py-2 text-sm font-medium text-secondary-foreground text-left no-underline outline-none transition-colors break-words'
