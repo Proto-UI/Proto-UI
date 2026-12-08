@@ -373,4 +373,55 @@ describe('@proto.ui/module-props PropsKernel (EmptyBehavior)', () => {
       expect(aUnsubCalls).toBe(1);
     }
   });
+
+  it('syncFromHost reads from a pre-attached RawPropsSource even after applyRaw runs before first subscription', async () => {
+    const { CapsVault } = await import('@proto.ui/module-base');
+    const { PropsModuleImpl } = await import('../src/impl');
+    const { RAW_PROPS_SOURCE_CAP } = await import('../src/caps');
+
+    let current = { value: 1 };
+    let getCalls = 0;
+    const listeners = new Set<() => void>();
+    const src = {
+      debugName: 'pre-attached',
+      get: () => {
+        getCalls += 1;
+        return current;
+      },
+      subscribe: (cb: () => void) => {
+        listeners.add(cb);
+        return () => listeners.delete(cb);
+      },
+    };
+
+    const vault = new CapsVault();
+    vault.attachBase([[RAW_PROPS_SOURCE_CAP, src]]);
+
+    const impl = new PropsModuleImpl<{ value: number }>(vault, 'pre-attached-proto');
+    impl.define({ value: { type: 'number', default: 0 } });
+    // Simulates initial raw seed before first host sync / subscription.
+    impl.applyRaw({ value: 1 });
+
+    // Host updates before PropsModuleImpl ever subscribed to src.
+    current = { value: 2 };
+    for (const cb of listeners) cb();
+
+    // First syncFromHost attaches the subscription and must pull the latest host snapshot.
+    impl.syncFromHost();
+    expect(impl.get().value).toBe(2);
+    expect(getCalls).toBe(1);
+
+    // Subsequent syncFromHost without host invalidation stays clean and avoids redundant reads.
+    impl.syncFromHost();
+    expect(getCalls).toBe(1);
+
+    // Host notification marks dirty and pulls the updated value.
+    current = { value: 3 };
+    for (const cb of listeners) cb();
+    impl.syncFromHost();
+    expect(impl.get().value).toBe(3);
+    expect(getCalls).toBe(2);
+
+    impl.dispose();
+  });
 });
