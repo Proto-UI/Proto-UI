@@ -11,7 +11,11 @@ export default definePrototype<BrutalistDropdownLabelProps>({
       inset: { type: 'boolean', empty: 'fallback' },
     });
     def.props.setDefaults({ inset: false });
-    def.feedback.style.use(tw('px-2 py-1.5 text-sm font-heading font-bold'));
+    def.feedback.style.use(tw('pr-2 py-1.5 text-sm font-heading font-bold'));
+    def.rule({
+      when: (w) => w.prop('inset').eq(false),
+      intent: (i) => i.feedback.style.use(tw('pl-2')),
+    });
     def.rule({
       when: (w) => w.prop('inset').eq(true),
       intent: (i) => i.feedback.style.use(tw('pl-8')),

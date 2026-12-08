@@ -420,13 +420,21 @@ test('complete frontend analysis reports analysisComplete: true and all six targ
         return (v) => v.el('span', {}, ['x']);
       } });`,
   }).analyze();
-  assert.ok(impure.diagnostics.some((d) => d.ruleId === 'proto/pure-derivation' && d.category === 'source-invalid'));
+  assert.ok(
+    impure.diagnostics.some(
+      (d) => d.ruleId === 'proto/pure-derivation' && d.category === 'source-invalid'
+    )
+  );
   const capCast = fixture(t, {
     'entry.ts': `import type { StateHandle } from '@proto.ui/core/authoring';
       const fake = ({} as unknown) as StateHandle<number>;
       export { fake };`,
   }).analyze();
-  assert.ok(capCast.diagnostics.some((d) => d.ruleId === 'proto/no-capability-assertion' && d.category === 'source-invalid'));
+  assert.ok(
+    capCast.diagnostics.some(
+      (d) => d.ruleId === 'proto/no-capability-assertion' && d.category === 'source-invalid'
+    )
+  );
 });
 
 test('missing transitive source and missing roots cannot yield a complete closure', (t) => {

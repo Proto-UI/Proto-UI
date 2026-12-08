@@ -14,6 +14,8 @@ if (rest.length === 0 && (command === '--help' || command === '-h')) {
 } else if (command === 'compile') {
   process.exitCode = await (await import('./compile-cli.mjs')).runCompileCli(rest);
 } else {
-  process.stderr.write(`${command ? `Unknown command: ${command}` : 'Command required.'}\n${USAGE}`);
+  process.stderr.write(
+    `${command ? `Unknown command: ${command}` : 'Command required.'}\n${USAGE}`
+  );
   process.exitCode = 64;
 }

@@ -2,7 +2,11 @@ import { createDomOrderObserver } from './order-observer';
 export { createDomOrderObserver } from './order-observer';
 
 type Lease<T> = () => T;
-type Entry<T> = { readonly node: Element; readonly read: Lease<T>; readonly surface?: () => Element | null };
+type Entry<T> = {
+  readonly node: Element;
+  readonly read: Lease<T>;
+  readonly surface?: () => Element | null;
+};
 type Listener<Roles> = (parts: readonly Lease<Roles[keyof Roles]>[]) => void;
 
 export class PartDomain<Roles> {
@@ -24,7 +28,11 @@ export class PartDomain<Roles> {
     for (const entries of trees.values()) {
       entries.sort((a, b) => {
         const pos = a.node.compareDocumentPosition(b.node);
-        return pos & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : pos & Node.DOCUMENT_POSITION_PRECEDING ? 1 : 0;
+        return pos & Node.DOCUMENT_POSITION_FOLLOWING
+          ? -1
+          : pos & Node.DOCUMENT_POSITION_PRECEDING
+            ? 1
+            : 0;
       });
       parts.push(...entries);
     }
@@ -63,10 +71,16 @@ export class PartDomain<Roles> {
       this.#trees.delete(tree);
     }
     for (const tree of trees) {
-      if (!this.#trees.has(tree)) this.#trees.set(tree, createDomOrderObserver(tree as never, this.#changed));
+      if (!this.#trees.has(tree))
+        this.#trees.set(tree, createDomOrderObserver(tree as never, this.#changed));
     }
   }
-  join<K extends keyof Roles>(role: K, node: Element, read: Lease<Roles[K]>, surface?: () => Element | null) {
+  join<K extends keyof Roles>(
+    role: K,
+    node: Element,
+    read: Lease<Roles[K]>,
+    surface?: () => Element | null
+  ) {
     let group = this.#members.get(role);
     if (!group) this.#members.set(role, (group = new Set()));
     const entry = { node, read, surface };
