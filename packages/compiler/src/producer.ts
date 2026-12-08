@@ -1784,14 +1784,12 @@ class ModuleProducer {
               lookupDataType(this.types, disc.srcType)?.kind === 'presence' ? 'presence' : 'tagged',
             discriminant: disc.disc,
             value: { kind: 'ref', id: disc.srcId },
-            cases: stmt.caseBlock.clauses
-              .filter(ts.isCaseClause)
-              .map((c) => ({
-                tag:
-                  readString(c.expression) ??
-                  fail('producer/switch', c, 'Case needs string literal.'),
-                body: lowerStmts(c.statements.filter((x) => !ts.isBreakStatement(x))),
-              })),
+            cases: stmt.caseBlock.clauses.filter(ts.isCaseClause).map((c) => ({
+              tag:
+                readString(c.expression) ??
+                fail('producer/switch', c, 'Case needs string literal.'),
+              body: lowerStmts(c.statements.filter((x) => !ts.isBreakStatement(x))),
+            })),
             source: this.spanOf(stmt),
           });
         } else if (ts.isBlock(stmt)) out.push(...lowerStmts(stmt.statements));
