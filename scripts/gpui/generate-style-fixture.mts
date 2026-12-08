@@ -97,18 +97,22 @@ function extractRules(
 ): { rules: TokenRule[]; order: string[]; unsupportedSelectors: string[] } {
   const wanted = new Map(tokens.map((token) => [token, [] as string[]]));
   const order: string[] = [];
-  // A rule inside `@media` holds only under its condition, which a token's
-  // entry cannot carry, so only the unconditional rules are recorded.
+  // A rule inside `@media` or `@starting-style` holds only under its condition,
+  // which a token's entry cannot carry, so only the unconditional rules are
+  // recorded. `@starting-style` matters as much as `@media`: the compiler
+  // appends `:where([data-pui-style~="opacity-100"]) { opacity: 0; }` to the
+  // `surface-fade` selector there, and that tail is the conditional entry
+  // state of the surface, not a declaration `opacity-100` carries.
   const conditional: Array<[number, number]> = [];
-  for (const media of css.matchAll(/@media[^{]*\{/g)) {
+  for (const block of css.matchAll(/@(?:media|starting-style)[^{]*\{/g)) {
     let depth = 1;
-    let end = media.index! + media[0].length;
+    let end = block.index! + block[0].length;
     while (depth > 0 && end < css.length) {
       if (css[end] === '{') depth += 1;
       else if (css[end] === '}') depth -= 1;
       end += 1;
     }
-    conditional.push([media.index!, end]);
+    conditional.push([block.index!, end]);
   }
   const rulePattern = /:where\(\[data-pui-style~="((?:[^"\\]|\\.)*)"\]\)\s*\{([^}]*)\}/g;
   for (const match of css.matchAll(rulePattern)) {
