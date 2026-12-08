@@ -717,8 +717,3 @@ export function analyzeProtoProgram(program: ts.Program, input: ProtoAnalysisOpt
 }
 
 export const analyzeProtoFiles = (input: ProtoFileAnalysisOptions) => analyzeProtoProgram(createProtoProgram(input), { target: input.target });
-export function analyzeProto(program: ts.Program, options?: ProtoAnalysisOptions): ProtoAnalysis;
-export function analyzeProto(input: ProtoFileAnalysisOptions): ProtoAnalysis;
-export function analyzeProto(arg: ts.Program | ProtoFileAnalysisOptions, options?: ProtoAnalysisOptions): ProtoAnalysis {
-  return 'getSourceFiles' in arg ? analyzeProtoProgram(arg, options) : analyzeProtoFiles(arg);
-}
