@@ -93,7 +93,13 @@ export class ViewGeometry {
       this.#measure(this.#committedRevision, [], true);
     });
     this.#observer.observe(root);
-    signal.addEventListener('abort', () => { if (this.#live(epoch)) this.dispose(); }, { once: true });
+    signal.addEventListener(
+      'abort',
+      () => {
+        if (this.#live(epoch)) this.dispose();
+      },
+      { once: true }
+    );
   }
 
   #live(epoch: number) {
@@ -131,7 +137,12 @@ export class ViewGeometry {
   }
 
   commit(revision: number) {
-    if (this.#disposed || revision < 0 || revision < this.#committedRevision || revision > this.#published)
+    if (
+      this.#disposed ||
+      revision < 0 ||
+      revision < this.#committedRevision ||
+      revision > this.#published
+    )
       return;
     if (!this.#root?.isConnected) {
       this.unavailable();
@@ -190,7 +201,13 @@ export class ViewGeometry {
     this.#disposed = true;
     ++this.#generation;
     this.#observer?.disconnect();
-    this.#observer = this.#root = this.#report = this.#frame = this.#lastAck = this.#inputs = undefined;
+    this.#observer =
+      this.#root =
+      this.#report =
+      this.#frame =
+      this.#lastAck =
+      this.#inputs =
+        undefined;
     this.#committedRevision = this.#published = this.#lastQueuedRequest = -1;
     this.#pending = [];
     this.#listeners.clear();

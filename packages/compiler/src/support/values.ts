@@ -19,8 +19,11 @@ export const readObject = (v: unknown, o: string): Readonly<Record<string, unkno
   v !== null && typeof v === 'object' && !Array.isArray(v)
     ? (v as Readonly<Record<string, unknown>>)
     : fail('a record', o);
-export const ownMember = (v: Readonly<Record<string, unknown>>, name: string, o: string): unknown =>
-  Object.hasOwn(v, name) ? v[name] : fail(`an own field ${JSON.stringify(name)}`, o);
+export const ownMember = (
+  v: Readonly<Record<string, unknown>>,
+  name: string,
+  o: string
+): unknown => (Object.hasOwn(v, name) ? v[name] : fail(`an own field ${JSON.stringify(name)}`, o));
 export const readText = (v: unknown, o: string): string =>
   typeof v === 'string' && !loneSurrogate.test(v) ? v : fail('well-formed Unicode text', o);
 export const readEnum = <const K extends string>(v: unknown, opts: readonly K[], o: string): K =>
@@ -55,7 +58,8 @@ export const sameTokens = (a: readonly string[], b: readonly string[]): boolean 
 export const readCallback = <T extends (...args: never[]) => unknown>(
   cb: T | undefined,
   o: string
-): T | undefined => (cb === undefined || typeof cb === 'function' ? cb : fail('a callback or undefined', o));
+): T | undefined =>
+  cb === undefined || typeof cb === 'function' ? cb : fail('a callback or undefined', o);
 export const numberFromBits = (hi: number, lo: number): number => {
   const b = new DataView(new ArrayBuffer(8));
   b.setUint32(0, hi);
@@ -63,7 +67,9 @@ export const numberFromBits = (hi: number, lo: number): number => {
   return b.getFloat64(0);
 };
 
-export type InputPresence<T> = { readonly kind: 'omitted' } | { readonly kind: 'present'; readonly value: T };
+export type InputPresence<T> =
+  | { readonly kind: 'omitted' }
+  | { readonly kind: 'present'; readonly value: T };
 export const omittedInput = Object.freeze({ kind: 'omitted' } as const);
 export const presentInput = <T>(value: T) => Object.freeze({ kind: 'present' as const, value });
 

@@ -17,6 +17,8 @@ export const requireProvider = <S>(src: S | undefined, debugName: string, origin
   return src;
 };
 
-export const missingProvider = (debugName: string, origin: string): (() => never) => () => {
-  throw new MissingProviderError({ debugName }, origin);
-};
+export const missingProvider =
+  (debugName: string, origin: string): (() => never) =>
+  () => {
+    throw new MissingProviderError({ debugName }, origin);
+  };

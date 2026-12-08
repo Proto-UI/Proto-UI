@@ -88,6 +88,12 @@ export default definePrototype<AutocompleteTriggerProps, AutocompleteTriggerExpo
       hovered.set(false, 'reason: autocomplete trigger unmounted');
       pressed.set(false, 'reason: autocomplete trigger unmounted');
     });
+    disabled.watch((_run, event) => {
+      if (event.type === 'next' && event.next) {
+        hovered.set(false, 'reason: autocomplete trigger disabled');
+        pressed.set(false, 'reason: autocomplete trigger disabled');
+      }
+    });
 
     def.feedback.style.use(
       tw(

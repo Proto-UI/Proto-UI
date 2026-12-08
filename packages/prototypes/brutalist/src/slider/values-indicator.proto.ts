@@ -7,10 +7,20 @@ export default definePrototype<SliderValuesPartProps, SliderValuesPartExposes>({
   setup(def) {
     const inherited = asSliderValuesIndicator();
     def.feedback.style.use(
-      tw(
-        'pointer-events-none absolute left-[calc(var(--pui-start-percentage)*1%)] top-0 h-full w-[calc(var(--pui-extent)*1%)] rounded-sm bg-primary'
-      )
+      tw('pointer-events-none absolute h-full w-[calc(var(--pui-extent)*1%)] rounded-sm bg-primary')
     );
+    def.rule({
+      when: (w) => w.state(inherited.stateHandles!.orientation).eq('horizontal'),
+      intent: (i) => i.feedback.style.use(tw('top-0')),
+    });
+    def.rule({
+      when: (w) =>
+        w.all(
+          w.state(inherited.stateHandles!.direction).eq('ltr'),
+          w.state(inherited.stateHandles!.orientation).eq('horizontal')
+        ),
+      intent: (i) => i.feedback.style.use(tw('left-[calc(var(--pui-start-percentage)*1%)]')),
+    });
     def.rule({
       when: (w) => w.state(inherited.stateHandles!.orientation).eq('vertical'),
       intent: (i) =>

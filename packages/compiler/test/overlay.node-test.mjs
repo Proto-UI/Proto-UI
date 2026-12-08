@@ -64,11 +64,14 @@ test('validator and GPUI check every layer declaration and its typed callback', 
       );
     }
   }
-  assert.throws(() => emitGpui(input.ir), (e) => {
-    assert.equal(e.code, 'host-lowering', e.message);
-    assert.equal(e.category, 'backend-missing');
-    return true;
-  });
+  assert.throws(
+    () => emitGpui(input.ir),
+    (e) => {
+      assert.equal(e.code, 'host-lowering', e.message);
+      assert.equal(e.category, 'backend-missing');
+      return true;
+    }
+  );
   for (const change of [
     (b) => (b.meta.regions.trigger = 'foreign'),
     (b) => (b.meta.regions.family = 'foreign'),

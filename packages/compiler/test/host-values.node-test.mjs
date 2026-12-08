@@ -60,9 +60,15 @@ function numericProbe() {
     projections: [{ name: 'value', fn: 'readValue' }],
     actions: [{ name: 'setValue', fn: 'setValue' }],
     behaviors: [
-      behavior('initial', 'number', 'init', [], { kind: 'lit', value: { kind: 'number', bits: '0000000000000000' } }),
+      behavior('initial', 'number', 'init', [], {
+        kind: 'lit',
+        value: { kind: 'number', bits: '0000000000000000' },
+      }),
       behavior('readValue', 'number', 'pure', ['current'], value('state', 'current')),
-      behavior('caption', 'text', 'pure', [], { kind: 'lit', value: { kind: 'text', value: 'number' } }),
+      behavior('caption', 'text', 'pure', [], {
+        kind: 'lit',
+        value: { kind: 'text', value: 'number' },
+      }),
       behavior(
         'setValue',
         'unit',
@@ -188,80 +194,91 @@ test('native segment hosts preserve value domains, signed zero and owned snapsho
     vue3: emitVue3,
     'web-components': emitWebComponents,
   })) {
-    for (const trustedHostTypes of [false, true]) await t.test(`${target} trusted=${trustedHostTypes}`, async () => {
-      const hostDirectory = path.join(directory, `${target}-${trustedHostTypes}`);
-      await mkdir(path.join(hostDirectory, 'node_modules'), { recursive: true });
-      if (target !== 'web-components') {
-        await symlink(
-          path.dirname(require.resolve(`${target === 'vue2' ? 'vue2' : 'vue'}/package.json`)),
-          path.join(hostDirectory, 'node_modules', 'vue'),
-          'dir'
+    for (const trustedHostTypes of [false, true])
+      await t.test(`${target} trusted=${trustedHostTypes}`, async () => {
+        const hostDirectory = path.join(directory, `${target}-${trustedHostTypes}`);
+        await mkdir(path.join(hostDirectory, 'node_modules'), { recursive: true });
+        if (target !== 'web-components') {
+          await symlink(
+            path.dirname(require.resolve(`${target === 'vue2' ? 'vue2' : 'vue'}/package.json`)),
+            path.join(hostDirectory, 'node_modules', 'vue'),
+            'dir'
+          );
+        }
+        const files = ['Numeric.ts', 'Boundary.ts'].map((name) => path.join(hostDirectory, name));
+        await writeFile(files[0], emit(numericProbe(), { trustedHostTypes }));
+        await writeFile(
+          files[1],
+          emit(boundaryProbe(target === 'web-components' ? 'label' : 'visible-label'), {
+            trustedHostTypes,
+          })
         );
-      }
-      const files = ['Numeric.ts', 'Boundary.ts'].map((name) => path.join(hostDirectory, name));
-      await writeFile(files[0], emit(numericProbe(), { trustedHostTypes }));
-      await writeFile(files[1], emit(boundaryProbe(target === 'web-components' ? 'label' : 'visible-label'), { trustedHostTypes }));
-      const diagnostics = ts.getPreEmitDiagnostics(
-        ts.createProgram(files, {
-          target: ts.ScriptTarget.ES2022,
-          module: ts.ModuleKind.ESNext,
-          moduleResolution: ts.ModuleResolutionKind.Bundler,
-          types: [],
-          strict: true,
-          noEmit: true,
-          allowImportingTsExtensions: true,
-        })
-      );
-      assert.deepEqual(
-        diagnostics.map((diagnostic) =>
-          ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n')
-        ),
-        []
-      );
-      const app = path.join(hostDirectory, 'app.ts');
-      const labelProp = { vue2: 'visibleLabel', vue3: 'visible-label', 'web-components': 'label' }[
-        target
-      ];
-      await writeFile(
-        app,
-        `import { Numeric } from './Numeric'; import { Boundary } from './Boundary';\nconst labelProp = ${JSON.stringify(labelProp)};\n${hostSetup[target]}\n${probe}`
-      );
-      const bundled = await build({
-        entryPoints: [app],
-        bundle: true,
-        write: false,
-        define: {
-          TRUSTED_HOST_TYPES: JSON.stringify(trustedHostTypes),
-          'process.env.NODE_ENV': '"production"',
-          __VUE_OPTIONS_API__: 'false',
-          __VUE_PROD_DEVTOOLS__: 'false',
-          __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: 'false',
-        },
-      });
-      const page = await browser.newPage();
-      try {
-        await page.setContent('<main></main>');
-        await page.addScriptTag({ content: bundled.outputFiles[0].text });
-        const observed = await page.evaluate(() => window.probe());
-        assert.deepEqual(observed.numbers, [
-          ['committed', true, false],
-          ['committed', false, false],
-          ['committed', false, true],
-          ['committed', false, true],
-        ]);
-        assert.deepEqual(observed.invalid, Array(trustedHostTypes ? 4 : 5).fill('invalid-host-value'));
-        assert.deepEqual(observed.snapshot, {
-          label: 'A\u{1f642}e\u0301',
-          tokens: ['a'],
-          frozen: true,
-        });
+        const diagnostics = ts.getPreEmitDiagnostics(
+          ts.createProgram(files, {
+            target: ts.ScriptTarget.ES2022,
+            module: ts.ModuleKind.ESNext,
+            moduleResolution: ts.ModuleResolutionKind.Bundler,
+            types: [],
+            strict: true,
+            noEmit: true,
+            allowImportingTsExtensions: true,
+          })
+        );
         assert.deepEqual(
-          observed.retry,
-          target === 'web-components' ? ['invalid-host-value', 'a'] : null
+          diagnostics.map((diagnostic) =>
+            ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n')
+          ),
+          []
         );
-      } finally {
-        await page.close();
-      }
-    });
+        const app = path.join(hostDirectory, 'app.ts');
+        const labelProp = {
+          vue2: 'visibleLabel',
+          vue3: 'visible-label',
+          'web-components': 'label',
+        }[target];
+        await writeFile(
+          app,
+          `import { Numeric } from './Numeric'; import { Boundary } from './Boundary';\nconst labelProp = ${JSON.stringify(labelProp)};\n${hostSetup[target]}\n${probe}`
+        );
+        const bundled = await build({
+          entryPoints: [app],
+          bundle: true,
+          write: false,
+          define: {
+            TRUSTED_HOST_TYPES: JSON.stringify(trustedHostTypes),
+            'process.env.NODE_ENV': '"production"',
+            __VUE_OPTIONS_API__: 'false',
+            __VUE_PROD_DEVTOOLS__: 'false',
+            __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: 'false',
+          },
+        });
+        const page = await browser.newPage();
+        try {
+          await page.setContent('<main></main>');
+          await page.addScriptTag({ content: bundled.outputFiles[0].text });
+          const observed = await page.evaluate(() => window.probe());
+          assert.deepEqual(observed.numbers, [
+            ['committed', true, false],
+            ['committed', false, false],
+            ['committed', false, true],
+            ['committed', false, true],
+          ]);
+          assert.deepEqual(
+            observed.invalid,
+            Array(trustedHostTypes ? 4 : 5).fill('invalid-host-value')
+          );
+          assert.deepEqual(observed.snapshot, {
+            label: 'A\u{1f642}e\u0301',
+            tokens: ['a'],
+            frozen: true,
+          });
+          assert.deepEqual(
+            observed.retry,
+            target === 'web-components' ? ['invalid-host-value', 'a'] : null
+          );
+        } finally {
+          await page.close();
+        }
+      });
   }
 });

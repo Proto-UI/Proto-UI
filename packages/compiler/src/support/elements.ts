@@ -1,29 +1,51 @@
 /** Web Components runtime helpers. */
 type Fn = () => void;
 type Attach = (root: HTMLElement, signal: AbortSignal) => void;
-type Handlers = Partial<Record<'start' | 'end' | 'cancel' | 'commit', readonly ((e: Event) => void)[]>>;
+type Handlers = Partial<
+  Record<'start' | 'end' | 'cancel' | 'commit', readonly ((e: Event) => void)[]>
+>;
 type Receive<T> = (read: () => T, unsub?: Fn) => void;
 type Ctx<T> = ElementContext<T>;
 
 export function bindViewEpoch(attach?: Attach, cleanup?: Fn) {
-  let cur: Element | null = null, ctrl: AbortController | undefined;
+  let cur: Element | null = null,
+    ctrl: AbortController | undefined;
   return (root: Element | null) => {
     if (root === cur) return;
-    const prev = cur, old = ctrl; cur = root; ctrl = undefined; old?.abort();
+    const prev = cur,
+      old = ctrl;
+    cur = root;
+    ctrl = undefined;
+    old?.abort();
     prev && cleanup?.();
-    if (root && cur === root && attach) attach(root as HTMLElement, (ctrl = new AbortController()).signal);
+    if (root && cur === root && attach)
+      attach(root as HTMLElement, (ctrl = new AbortController()).signal);
   };
 }
 export const bindInputView = (fn: Attach) => bindViewEpoch(fn);
 
 export function pointerFacts(e: PointerEvent) {
-  let pt: 'mouse' | 'touch' | 'pen' | 'unknown' = 'unknown', pb: 'none' | 'active' | 'unknown' = 'unknown';
-  try { const t = e.pointerType; if (t === 'mouse' || t === 'touch' || t === 'pen') pt = t; } catch {}
-  try { const b = e.buttons; if (Number.isInteger(b) && b >= 0) pb = b ? 'active' : 'none'; } catch {}
+  let pt: 'mouse' | 'touch' | 'pen' | 'unknown' = 'unknown',
+    pb: 'none' | 'active' | 'unknown' = 'unknown';
+  try {
+    const t = e.pointerType;
+    if (t === 'mouse' || t === 'touch' || t === 'pen') pt = t;
+  } catch {}
+  try {
+    const b = e.buttons;
+    if (Number.isInteger(b) && b >= 0) pb = b ? 'active' : 'none';
+  } catch {}
   return { pointerType: pt, pointerButtons: pb };
 }
-export const keyFacts = ({ key, code, repeat, altKey, ctrlKey, metaKey, shiftKey }: KeyboardEvent) =>
-  ({ key, code, repeat, altKey, ctrlKey, metaKey, shiftKey });
+export const keyFacts = ({
+  key,
+  code,
+  repeat,
+  altKey,
+  ctrlKey,
+  metaKey,
+  shiftKey,
+}: KeyboardEvent) => ({ key, code, repeat, altKey, ctrlKey, metaKey, shiftKey });
 
 export function bindPress(el: HTMLElement, sig: AbortSignal, hs: Handlers, ok = () => true) {
   const win = el.ownerDocument.defaultView;
@@ -31,19 +53,53 @@ export function bindPress(el: HTMLElement, sig: AbortSignal, hs: Handlers, ok = 
   let id: number | string | undefined, rel: AbortController | undefined, kc: unknown;
   const hit = (e: Event) => e.composedPath().includes(el);
   const key = (k: string) => k === ' ' || k === 'Enter';
-  const on = (t: EventTarget, ev: string, fn: (e: any) => void, s = sig, capture = false) => t.addEventListener(ev, fn, { signal: s, capture });
-  const emit = (p: keyof Handlers, e: Event) => hs[p]?.forEach((f) => { if (!sig.aborted) try { f(e); } catch (err) { reportError(err); } });
-  const end = (e: Event, yes = false) => { if (id !== undefined) { id = undefined; rel?.abort(); emit('end', e); emit(yes && ok() ? 'commit' : 'cancel', e); } };
-  const arm = (k: number | string) => { id = k; on(win, 'blur', end, (rel = new AbortController()).signal); };
-  const sub = (ev: string, fn: (e: any) => void, both = true) => { const s = rel!.signal; on(el, ev, fn, s); both && on(win, ev, (v) => !hit(v) && fn(v), s, true); };
+  const on = (t: EventTarget, ev: string, fn: (e: any) => void, s = sig, capture = false) =>
+    t.addEventListener(ev, fn, { signal: s, capture });
+  const emit = (p: keyof Handlers, e: Event) =>
+    hs[p]?.forEach((f) => {
+      if (!sig.aborted)
+        try {
+          f(e);
+        } catch (err) {
+          reportError(err);
+        }
+    });
+  const end = (e: Event, yes = false) => {
+    if (id !== undefined) {
+      id = undefined;
+      rel?.abort();
+      emit('end', e);
+      emit(yes && ok() ? 'commit' : 'cancel', e);
+    }
+  };
+  const arm = (k: number | string) => {
+    id = k;
+    on(win, 'blur', end, (rel = new AbortController()).signal);
+  };
+  const sub = (ev: string, fn: (e: any) => void, both = true) => {
+    const s = rel!.signal;
+    on(el, ev, fn, s);
+    both && on(win, ev, (v) => !hit(v) && fn(v), s, true);
+  };
   sig.addEventListener('abort', () => rel?.abort(), { once: true });
   on(el, 'pointerdown', (e) => {
     if (id !== undefined || e.button || !e.isPrimary || !ok()) return;
     arm(e.pointerId);
     const lost = (v: any) => id === v.pointerId && end(v);
-    sub('pointerup', (v) => id === v.pointerId && end(v, hit(v) && (!(v.isTrusted && el.hasPointerCapture(v.pointerId))
-      || el.contains((el.getRootNode() as Document).elementFromPoint(v.clientX, v.clientY)))));
-    sub('pointercancel', lost); sub('lostpointercapture', lost, false); emit('start', e);
+    sub(
+      'pointerup',
+      (v) =>
+        id === v.pointerId &&
+        end(
+          v,
+          hit(v) &&
+            (!(v.isTrusted && el.hasPointerCapture(v.pointerId)) ||
+              el.contains((el.getRootNode() as Document).elementFromPoint(v.clientX, v.clientY)))
+        )
+    );
+    sub('pointercancel', lost);
+    sub('lostpointercapture', lost, false);
+    emit('start', e);
   });
   on(el, 'keydown', (e) => {
     if (e.key === 'Escape') return end(e);
@@ -54,78 +110,133 @@ export function bindPress(el: HTMLElement, sig: AbortSignal, hs: Handlers, ok = 
     emit('start', e);
   });
   if (hs.commit) {
-    const mark = (e: any) => { if (e.isTrusted && key(e.key)) { kc = e; setTimeout(() => kc === e && (kc = 0), 0); } };
-    on(el, 'keydown', mark); on(el, 'keyup', mark);
+    const mark = (e: any) => {
+      if (e.isTrusted && key(e.key)) {
+        kc = e;
+        setTimeout(() => kc === e && (kc = 0), 0);
+      }
+    };
+    on(el, 'keydown', mark);
+    on(el, 'keyup', mark);
     on(el, 'click', (e) => !e.detail && !(e.isTrusted && kc) && ok() && emit('commit', e));
   }
 }
 
 const composed = new WeakSet<Element>();
 export class UnregisteredChildError extends Error {
-  readonly code = 'unregistered-child'; override name = 'UnregisteredChildError';
-  constructor(name: string) { super(`${name} must be defined before rendering.`); }
+  readonly code = 'unregistered-child';
+  override name = 'UnregisteredChildError';
+  constructor(name: string) {
+    super(`${name} must be defined before rendering.`);
+  }
 }
 export function createChild<T extends HTMLElement>(T: new () => T, name: string): T {
   if (customElements.getName(T) === null) throw new UnregisteredChildError(name);
-  const el = new T(); composed.add(el); return el;
+  const el = new T();
+  composed.add(el);
+  return el;
 }
 export function ownsInput(el: Element, e: Event) {
-  for (const t of e.composedPath()) { if (t === el) return true; if (composed.has(t as Element)) return false; }
+  for (const t of e.composedPath()) {
+    if (t === el) return true;
+    if (composed.has(t as Element)) return false;
+  }
   return true;
 }
 
 export class KeyedChildren<T extends Element> {
-  readonly claim: (key: string) => T; readonly settle: Fn;
+  readonly claim: (key: string) => T;
+  readonly settle: Fn;
   constructor(make: () => T) {
-    let old = new Map<string, T>(), cur = new Map<string, T>(), dup: T[] = [], nd: T[] = [];
-    this.claim = (k) => { const el = old.get(k) ?? make(); old.delete(k); cur.has(k) ? nd.push(el) : cur.set(k, el); return el; };
-    this.settle = () => { [...old.values(), ...dup].forEach((e) => e.remove()); old = cur; dup = nd; cur = new Map(); nd = []; };
+    let old = new Map<string, T>(),
+      cur = new Map<string, T>(),
+      dup: T[] = [],
+      nd: T[] = [];
+    this.claim = (k) => {
+      const el = old.get(k) ?? make();
+      old.delete(k);
+      cur.has(k) ? nd.push(el) : cur.set(k, el);
+      return el;
+    };
+    this.settle = () => {
+      [...old.values(), ...dup].forEach((e) => e.remove());
+      old = cur;
+      dup = nd;
+      cur = new Map();
+      nd = [];
+    };
   }
 }
 export function placeChildren(p: Element, ref: Node | null, kids: readonly Element[]) {
   for (let i = kids.length - 1, nx = ref; i >= 0; i--) {
-    const el = kids[i]!; if (el.parentNode !== p || el.nextSibling !== nx) p.insertBefore(el, nx); nx = el;
+    const el = kids[i]!;
+    if (el.parentNode !== p || el.nextSibling !== nx) p.insertBefore(el, nx);
+    nx = el;
   }
 }
 
 export function bindContentSlot(el: HTMLElement, root: Element, s0: Text, s1: Text) {
   const move = () => {
-    const p = s1.parentNode, first = s0.nextSibling; let before = true;
-    if (p) for (let n = el.firstChild, nx: ChildNode | null; n; n = nx) {
-      nx = n.nextSibling; n === root ? (before = false) : p.insertBefore(n, before && first?.parentNode === p ? first : s1);
-    }
+    const p = s1.parentNode,
+      first = s0.nextSibling;
+    let before = true;
+    if (p)
+      for (let n = el.firstChild, nx: ChildNode | null; n; n = nx) {
+        nx = n.nextSibling;
+        n === root
+          ? (before = false)
+          : p.insertBefore(n, before && first?.parentNode === p ? first : s1);
+      }
   };
-  const obs = new MutationObserver(move); obs.observe(el, { childList: true }); move();
+  const obs = new MutationObserver(move);
+  obs.observe(el, { childList: true });
+  move();
   return () => {
     obs.disconnect();
-    if (s0.parentNode === s1.parentNode) while (s0.nextSibling && s0.nextSibling !== s1) el.insertBefore(s0.nextSibling, root.parentNode === el ? root : null);
+    if (s0.parentNode === s1.parentNode)
+      while (s0.nextSibling && s0.nextSibling !== s1)
+        el.insertBefore(s0.nextSibling, root.parentNode === el ? root : null);
   };
 }
 
 declare const provided: unique symbol;
-export interface ElementContext<T> { readonly debugName: string; readonly [provided]?: () => T }
+export interface ElementContext<T> {
+  readonly debugName: string;
+  readonly [provided]?: () => T;
+}
 export const createElementContext = <T>(debugName: string): Ctx<T> => Object.freeze({ debugName });
 const CTX_REQ = 'context-request';
 export class ContextRequestEvent<T> extends Event {
-  readonly context!: Ctx<T>; readonly contextTarget!: Element; readonly callback!: Receive<T>; readonly subscribe = true;
+  readonly context!: Ctx<T>;
+  readonly contextTarget!: Element;
+  readonly callback!: Receive<T>;
+  readonly subscribe = true;
   constructor(context: Ctx<T>, contextTarget: Element, callback: Receive<T>) {
-    super(CTX_REQ, { bubbles: true, composed: true }); Object.assign(this, { context, contextTarget, callback });
+    super(CTX_REQ, { bubbles: true, composed: true });
+    Object.assign(this, { context, contextTarget, callback });
   }
 }
 export class ElementProvider<T> {
   readonly publish: Fn;
   constructor(el: Element, ctx: Ctx<T>, read: () => T) {
-    const subs = new Set<Receive<T>>(), send = (fn: Receive<T>) => fn(read, () => void subs.delete(fn));
+    const subs = new Set<Receive<T>>(),
+      send = (fn: Receive<T>) => fn(read, () => void subs.delete(fn));
     el.addEventListener(CTX_REQ, (e) => {
       const r = e as ContextRequestEvent<T>;
       if (r.context !== ctx || r.contextTarget === el) return;
-      e.stopPropagation(); r.subscribe ? (subs.add(r.callback), send(r.callback)) : r.callback(read);
+      e.stopPropagation();
+      r.subscribe ? (subs.add(r.callback), send(r.callback)) : r.callback(read);
     });
     this.publish = () => [...subs].forEach(send);
   }
 }
 export function requestContext<T>(el: Element, ctx: Ctx<T>, recv: (r: () => T) => void) {
   let off: Fn | undefined;
-  el.dispatchEvent(new ContextRequestEvent(ctx, el, (r, u) => { off ??= u ?? (() => {}); recv(r); }));
+  el.dispatchEvent(
+    new ContextRequestEvent(ctx, el, (r, u) => {
+      off ??= u ?? (() => {});
+      recv(r);
+    })
+  );
   return off;
 }
