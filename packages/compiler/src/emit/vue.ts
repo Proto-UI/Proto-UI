@@ -8,9 +8,10 @@ import { affectedObservers, analyzeComponent, type LoweredUnit } from '../middle
 import { reject, unsupportedHostName } from '../targets/validate.ts';
 import { CodeWriter, ImportBag, NameAllocator, memberAccessExpr as mem, propKey as pk, quoteStr as q } from './code-writer.ts';
 import {
-  checkRootConnections, emitDataDecls, emitEquality, emitExpr, emitExternImports, emitLiteral,
-  emitStmt, emitStmts, emitTsType, emitView, eventPropName, materialCandidateLit, materialSlotLit,
-  type HostHooks, type TsEmitContext, type TsEmitOptions,
+  anatomyThunk, buildAnatomyFamilies, checkRootConnections, emitAnatomyInterfaces, emitDataDecls, emitEquality,
+  emitExpr, emitExternImports, emitLiteral, emitPartAliases, emitStmt, emitStmts, emitTsType, emitView,
+  eventPropName, materialCandidateLit, materialSlotLit,
+  type FamilyEmit, type HostHooks, type TsEmitContext, type TsEmitOptions,
 } from './ts-common.ts';
 
 export type VueTarget = 'vue3' | 'vue2';
@@ -162,6 +163,7 @@ function emitComponent(
   target: VueTarget,
   compName: string,
   keys: ReadonlyMap<string, string>,
+  families: ReadonlyMap<string, FamilyEmit>,
   childNames: ReadonlyMap<string, string>,
   winKids: ReadonlySet<string>,
   externs: ReadonlyMap<string, string>,
@@ -264,6 +266,17 @@ function emitComponent(
   const vue2StateKey = vmNames.take('protoS');
   const fkScope = new NameAllocator();
   const tkScope = new NameAllocator();
+  const claims = body.capabilities
+    .filter((c) => c.kind === 'anatomy' && typeof c.meta?.family === 'string' && typeof c.meta?.role === 'string')
+    .map((c) => {
+      const family = families.get(c.meta!.family as string)!, role = c.meta!.role as string;
+      const subs = (Array.isArray(c.meta?.subscriptions) ? c.meta.subscriptions : []).filter((x): x is { role: string; fn: string } =>
+        Boolean(x && typeof x === 'object' && typeof (x as { role?: unknown }).role === 'string' && typeof (x as { fn?: unknown }).fn === 'string'),
+      );
+      return { family, role, roleSpec: family.family.roles.find((r) => r.name === role)!, injected: (isVue3 ? ctx.names : vmNames).take(`puiInj_${family.slot}`), subs };
+    });
+  const nonRootClaims = claims.filter((c) => c.role !== 'root');
+  const rootClaims = claims.filter((c) => c.role === 'root');
   const fieldKeys = new Map(body.fields.map((f) => [f.binding.id, fkScope.take(f.binding.name)]));
   const cells: VueCell[] = [];
   const cellByField = new Map<string, VueCell>();
@@ -478,6 +491,13 @@ function emitComponent(
     if (prefCap) w.line(`const $preferences = new (${sup('preferences', 'PreferenceObserver')})([${prefItems.map(q).join(', ')}]);`);
     if (labelCap) w.line(`const $labelParticipant = ${sup('control-label', 'createLabelParticipant')}();`);
     if (cap('focus')) w.line(`const $focusTarget = ${sup('traits', 'createFocusTarget')}();`);
+    for (const c of claims) {
+      w.line(`const $${c.family.slot} = new (${sup('anatomy', 'PartParticipant')})<${c.family.table}, ${q(c.role)}>(${q(c.role)}, ${c.role === 'root'});`);
+      if (c.role !== 'root') {
+        if (isVue3) w.line(`const ${c.injected} = ${vue('inject')}(${c.family.channel}, undefined); $${c.family.slot}.bind(${c.injected});`);
+        else w.line(`$${c.family.slot}.bind(${mem('$vm', c.injected)});`);
+      }
+    }
     if (isVue3) {
       if (labelCap) w.line(`${vue('watch')}(() => ${propsSrc}.instanceAssociations, (v) => $labelParticipant.update(v), { immediate: true });`);
       if (prefCap) w.line(`${vue('watch')}(() => ${propsSrc}.preferenceSource, (v) => $preferences.update(v), { immediate: true });`);
@@ -544,6 +564,7 @@ function emitComponent(
       readState: (f) => readField(f.binding.id),
       readCapture: (f) => readField(f.binding.id),
       readContext: (c) => readCtx(c.binding.id),
+      anatomyPart: (famId) => `$${families.get(famId)!.slot}`,
     };
     for (const fn of body.behaviors) {
       if (fn.phase === 'pure' && analysis.reachedBehaviors.has(fn.binding.id)) emitPureFn(fn, fnName(fn.binding.id), liveHooks, ctx.fnNames, ctx.names.scope());
@@ -657,7 +678,7 @@ function emitComponent(
       const writeAfterEff = analysis.orderingDiagnostics.some((d) => d.behaviorId === fn.binding.id);
       const staged = Boolean(facts && ((facts.mayFail && (facts.writes.size > 0 || facts.hasEffects))
         || written.some((id) => cellByField.has(id)) || writeAfterEff || eff > 1
-        || facts.starts.size + facts.cancels.size > 0 || (facts.writes.size > 1 && (Boolean(body.observers?.length) || eff > 0))));
+        || facts.starts.size + facts.cancels.size + facts.capOps.size > 0 || (facts.writes.size > 1 && (Boolean(body.observers?.length) || eff > 0))));
       const reenter = isCln || staged || (!alwaysFails(fn.body) && Boolean(facts && (eff > 0 || written.some((id) => analysis.observedFields.has(id)))));
       const pNames = fn.params.map((p) => { const n = sc.take(p.name); ctx.localNames.set(p.id, n); return n; });
       const sigParams = fn.params.map((p, i) => `${pNames[i]!}: ${tsType(p.type)}`);
@@ -691,6 +712,11 @@ function emitComponent(
               return fxVar ? `${fxVar}.push(((${ps}) => () => { ${run}; })(${args.join(', ')}))` : run;
             },
             cancelTask: (tid) => { const run = `$tasks.${taskKeys.get(tid)!}.cancel(($e) => $e())`; return fxVar ? `${fxVar}.push(() => { ${run}; })` : run; },
+            callCapOp: (capName, op, cArgs, isStmt) => {
+              if (!isStmt || capName !== 'anatomy') return `/* ${capName}.${op} */ (${cArgs.join(', ')})`;
+              const th = anatomyThunk(op, cArgs);
+              return fxVar ? `${fxVar}.push(${th})` : `(${th})()`;
+            },
           };
           const fnMap = staged ? emitStagedPures(fn.binding.id, new Set(stage.keys()), actHooks, sc) : ctx.fnNames;
           const walkAct = (stmts: readonly Stmt[], cur: NameAllocator): void => {
@@ -861,11 +887,17 @@ function emitComponent(
             const capObj = (c: CapabilityUse, ex: string[] = []) => `{ ${[...c.inputs.map((i) => `${pk(i.name)}: ${fnName(i.fn)}()`), ...Object.entries(c.policies ?? {}).map(([k, v]) => `${pk(k)}: ${q(v)}`), ...ex].join(', ')} }`;
             const ro = (c: CapabilityUse, ex: string[] = []) => `() => { ${hasInputs ? '$inputs = $owner.read(); ' : ''}return ${capObj(c, ex)}; }`;
             w.line(`$geometry.attach($root, $signal, ${rep('geometry')});`);
-            syncPres();
+            w.line('const $rev = $pubView();');
+            const ovOpen = capInput(cap('overlay'), 'open'), prPresent = capInput(cap('presence'), 'present');
+            const keeps = ovOpen || prPresent
+              ? [ovOpen ? `${fnName(ovOpen)}()` : '', prPresent ? `$presence.keepsContent(${fnName(prPresent)}())` : ''].filter(Boolean).join(' || ')
+              : 'true';
             for (const c of body.capabilities) {
               if (c.kind === 'overlay') {
-                const ex = ([['positioning', 'position'], ['focusScope', 'scope'], ['boundary', 'boundary']] as const).flatMap(([k, f]) => cap(k) ? [`${f}: ${capObj(cap(k)!)}`] : []);
-                w.line(`$overlay.attach($geometry, $root, ${isVue3 ? '$overlay.owner' : '$vm.$el'} as HTMLElement, $signal, ${ro(c, ex)}, {}, ${rep('boundary')}, ${rep('positioning')});`);
+                const ex = [`shown: ${keeps}`, ...([['positioning', 'position'], ['focusScope', 'scope'], ['boundary', 'boundary']] as const).flatMap(([k, f]) => cap(k) ? [`${f}: ${capObj(cap(k)!)}`] : [])];
+                const reg = c.meta?.regions as { family?: string; trigger?: string; anchor?: string } | undefined;
+                const regs = reg?.family && families.has(reg.family) ? (['trigger', 'anchor'] as const).flatMap((k) => reg[k] ? [`${k}: () => $${families.get(reg.family!)!.slot}.domain?.surfacesOf(${q(reg[k]!)}) ?? []`] : []) : [];
+                w.line(`$overlay.attach($geometry, $root, ${isVue3 ? '$overlay.owner' : '$vm.$el'} as HTMLElement, $signal, ${ro(c, ex)}, { ${regs.join(', ')} }, ${rep('boundary')}, ${rep('positioning')});`);
               } else if (c.kind === 'axis') w.line(`${sup('axis-gesture', 'bindAxis')}($geometry, $root, $signal, ${q(c.mode ?? '')}, ${ro(c)}, ${rep('axis')});`);
               else if (c.kind === 'scroll') w.line(`${sup('viewport', 'bindScroll')}($geometry, $root, $signal, ${q(c.mode ?? '')}, ${ro(c)}, ${rep('scroll')}${cap('window') ? ', true' : ''});`);
               else if (c.kind === 'window') {
@@ -879,6 +911,19 @@ function emitComponent(
                 w.line(`$material.attach($geometry, $root, $signal, ${materialSlotLit(c.meta?.material ?? c.meta?.slot)}, () => { ${hasInputs ? '$inputs = $owner.read(); ' : ''}const $c: ${cT}[] = []; ${ps} return $c; }, ${rep('material')}, $inputs.preferenceSource, $inputs.materialProvider);`);
               }
             }
+            w.line(`${cap('overlay') ? '$overlay.project(); ' : ''}$geometry.commit($rev);`);
+          }
+          for (const c of claims) {
+            const mems = [
+              ...c.roleSpec.states.map((st) => { const fn = body.projections.find((p) => p.name === st.name)!.fn; return `${pk(st.name)}: () => { ${hasInputs && analysis.behaviors.get(fn)?.readsInputs ? '$inputs = $owner.read(); ' : ''}return ${fnName(fn)}(); }`; }),
+              ...c.roleSpec.actions.map((a) => { const fn = body.actions.find((x) => x.name === a.name)!.fn; return `${pk(a.name)}: (${a.params.map((t, i) => `a${i}: ${tsType(t)}`).join(', ')}) => ${obs}(${fnName(fn)}(${a.params.map((_, i) => `a${i}`).join(', ')}))`; }),
+              ...(c.roleSpec.focusSelf ? ['focusSelf: (o) => $focusTarget.focusSelf(o)'] : []),
+            ];
+            const extra = [
+              ...(c.subs.length ? [`($d) => [${c.subs.map((s) => { const p = behaviors.get(s.fn)!.params.length ? '$p' : ''; return `$d.subscribe(${q(s.role)}, (${p}) => ${obs}(${fnName(s.fn)}(${p})))`; }).join(', ')}]`] : trigCap ? ['undefined'] : []),
+              ...(trigCap ? ['() => $triggerRoute.surface'] : []),
+            ];
+            w.line(`$${c.family.slot}.attach($root, $signal, { ${mems.join(', ')} }${extra.length ? `, ${extra.join(', ')}` : ''});`);
           }
         };
         if (hasCln) {
@@ -1000,7 +1045,10 @@ function emitComponent(
       ? `() => { $inputs = $published(); return ${fnName(prov.fn)}(); }` : `() => ${fnName(prov.fn)}()`;
 
     if (isVue3) {
-      if (hasMount) w.line(`${vue('onMounted')}(() => { ${mountStmts} });`);
+      if (hasMount) {
+        if (cap('overlay')) w.line(`${vue('watch')}($inputRoot, (el, prev) => { if (el !== prev) $bindInputs(el); }, { flush: 'post' });`);
+        w.line(`${vue('onMounted')}(() => { ${mountStmts} });`);
+      }
       if (hasPres || nativeCap) w.line(`${vue('onUpdated')}(() => { ${hasPres ? '$syncPres(); ' : ''}${nativeCap ? '$syncNative();' : ''} });`);
       if (hasAct) {
         w.line(`${vue('onActivated')}(() => { ${actStmts('true')} });`);
@@ -1008,14 +1056,19 @@ function emitComponent(
       }
       if (hasDispose) w.line(`${vue('onBeforeUnmount')}(() => { ${disposeStmts} });`);
       for (const prov of body.provides) w.line(`${vue('provide')}(${keys.get(prov.key)!}, ${provExpr(prov)});`);
+      for (const c of rootClaims) w.line(`${vue('provide')}(${c.family.channel}, $${c.family.slot}.domain);`);
       if (hasHandle) w.line('$expose($handle);');
       w.line('return $render;');
     } else {
       if (hasPres) w.block('const $syncPres = () => {', syncPres, '};');
+      const provideItems = [
+        ...body.provides.map((p) => `[${keys.get(p.key)!}]: ${provExpr(p)}`),
+        ...rootClaims.map((c) => `[${c.family.channel}]: $${c.family.slot}.domain`),
+      ];
       const api = [
         'render: $render',
         ...(hasHandle ? ['handle: $handle'] : []),
-        ...(body.provides.length ? [`provide: (): Record<PropertyKey, unknown> => ({ ${body.provides.map((p) => `[${keys.get(p.key)!}]: ${provExpr(p)}`).join(', ')} })`] : []),
+        ...(provideItems.length ? [`provide: (): Record<PropertyKey, unknown> => ({ ${provideItems.join(', ')} })`] : []),
         ...(hasWatch || watchTraits ? ['init: $init'] : []),
         ...(hasMount ? [`mount() { ${mountStmts} }`] : []),
         ...(hasPres || nativeCap ? [`sync() { ${hasPres ? '$syncPres(); ' : ''}${nativeCap ? '$syncNative();' : ''} }`] : []),
@@ -1058,7 +1111,11 @@ function emitComponent(
     }, '});');
   } else {
     const Vue = ctx.imports.addDefault('vue', 'Vue');
-    const vc = body.consumes.length ? `(${Vue} as ${vue('VueConstructor', true)}<${Vue} & { ${body.consumes.map((c) => `readonly ${pk(ctxMembers.get(c.binding.id)!)}: () => ${tsType(c.binding.type)}`).join('; ')} }>)` : Vue;
+    const injTypes = [
+      ...body.consumes.map((c) => `readonly ${pk(ctxMembers.get(c.binding.id)!)}: () => ${tsType(c.binding.type)}`),
+      ...nonRootClaims.map((c) => `readonly ${pk(c.injected)}?: ${sup('anatomy', 'PartDomain', true)}<${c.family.table}>`),
+    ];
+    const vc = injTypes.length ? `(${Vue} as ${vue('VueConstructor', true)}<${Vue} & { ${injTypes.join('; ')} }>)` : Vue;
     w.block(`const ${compName} = ${vc}.extend({`, () => {
       w.line(`name: ${q(body.name)},`);
       if (body.controlled?.length) {
@@ -1066,17 +1123,18 @@ function emitComponent(
         w.line(`model: { prop: ${q(vueProp(ctx.propsById.get(p.prop)!.name))}, event: ${q(eventPropName(ctx.signalsById.get(p.signal)!.name, 'kebab-case'))} },`);
       }
       if (hasInputs) emitProps();
-      if (body.consumes.length) {
+      if (body.consumes.length || nonRootClaims.length) {
         const mp = sup('context', 'missingProvider');
         w.block('inject: {', () => {
           for (const c of body.consumes) {
             const dbg = ctx.ir.keys.find((k) => k.binding.id === c.key)!.debugName;
             w.line(`${pk(ctxMembers.get(c.binding.id)!)}: { from: ${keys.get(c.key)!}, default: () => ${mp}(${q(dbg)}, ${q(`${compName}.${c.binding.name}`)}) },`);
           }
+          for (const c of nonRootClaims) w.line(`${pk(c.injected)}: { from: ${c.family.channel}, default: undefined },`);
         }, '},');
       }
       w.block('data() {', emitBodyClosure, '},');
-      if (body.provides.length) w.line(`provide(): Record<PropertyKey, unknown> { return this.${vue2DataKey}.provide(); },`);
+      if (body.provides.length || rootClaims.length) w.line(`provide(): Record<PropertyKey, unknown> { return this.${vue2DataKey}.provide(); },`);
       if (hasHandle) w.line(`computed: { handle(): ${handleType} { return this.${vue2DataKey}.handle; } },`);
       if (hasWatch || watchTraits) w.line(`created(): void { this.${vue2DataKey}.init(); },`);
       if (hasMount) w.line(`mounted(): void { this.${vue2DataKey}.mount(); },`);
@@ -1114,6 +1172,7 @@ export function emitVueModule(authored: ComponentIR, target: VueTarget, options:
   };
   const externs = emitExternImports(baseCtx, unit.reachedExterns);
   const keys = new Map(unit.ir.keys.map((k) => [k.binding.id, names.take(k.exportName ?? k.binding.name)]));
+  const families = buildAnatomyFamilies(unit.ir, names);
   const bodies: ComponentBody[] = [...unit.ir.components, unit.ir];
   const childNames = new Map<string, string>();
   const winKids = new Set<string>();
@@ -1136,7 +1195,7 @@ export function emitVueModule(authored: ComponentIR, target: VueTarget, options:
       contextsById: new Map(b.consumes.map((x) => [x.binding.id, x])),
       fnNames: new Map(), localNames: new Map(),
     };
-    emitComponent(ctx, target, childNames.get(b.id)!, keys, childNames, winKids, externs, bodyWriter);
+    emitComponent(ctx, target, childNames.get(b.id)!, keys, families, childNames, winKids, externs, bodyWriter);
     baseCtx.needTextFold ||= ctx.needTextFold;
     baseCtx.needTextContains ||= ctx.needTextContains;
     baseCtx.needSameTokens ||= ctx.needSameTokens;
@@ -1152,6 +1211,18 @@ export function emitVueModule(authored: ComponentIR, target: VueTarget, options:
     if (k.exportName !== undefined) exKeys.push(loc === k.exportName ? loc : `${loc} as ${k.exportName}`);
   }
   if (exKeys.length) keyWriter.line(`export { ${exKeys.join(', ')} };`);
+  emitAnatomyInterfaces(
+    families,
+    (t) => emitTsType(baseCtx, t),
+    imports.add(`${SUP}traits`, 'FocusRequestOptions', 'FocusRequestOptions', true),
+    keyWriter,
+  );
+  for (const { table, channel, family } of families.values()) {
+    const domT = imports.add(`${SUP}anatomy`, 'PartDomain', 'PartDomain', true);
+    keyWriter.line(target === 'vue3'
+      ? `const ${channel}: ${imports.add('vue', 'InjectionKey', 'InjectionKey', true)}<${domT}<${table}> | undefined> = Symbol(${q(family.debugName)});`
+      : `const ${channel} = Symbol(${q(family.debugName)});`);
+  }
   for (const item of unit.reachedExterns) {
     if (item.extern.intrinsic) continue;
     const nm = item.extern.binding.name;
@@ -1182,6 +1253,7 @@ export function emitVueModule(authored: ComponentIR, target: VueTarget, options:
   const out = new CodeWriter();
   imports.emit(out);
   out.blank();
+  emitPartAliases(unit.ir, dataUsage, families, out);
   emitDataDecls(baseCtx, out);
   const kt = keyWriter.toString();
   if (kt) { out.blank(); out.raw(kt.trimEnd()); }
