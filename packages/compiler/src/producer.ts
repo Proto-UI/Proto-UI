@@ -40,6 +40,9 @@ class ProducerIssue extends Error {
 function fail(capabilityKey: string, node: ts.Node, message: string): never {
   throw new ProducerIssue('PUI_COMPILER_MISSING', 'compiler-missing', capabilityKey, node, message);
 }
+function rejectSource(code: string, capabilityKey: string, node: ts.Node, message: string): never {
+  throw new ProducerIssue(code, 'source-invalid', capabilityKey, node, message);
+}
 
 const asObj = (expr?: ts.Expression): ts.ObjectLiteralExpression | undefined => { const u = expr && unwrap(expr); return u && ts.isObjectLiteralExpression(u) ? u : undefined; };
 const asArr = (expr?: ts.Expression): ts.ArrayLiteralExpression | undefined => { const u = expr && unwrap(expr); return u && ts.isArrayLiteralExpression(u) ? u : undefined; };
@@ -102,7 +105,8 @@ type HandleValue =
   | { kind: 'action' | 'task'; id: string }
   | { kind: 'focus' | 'accessible' | 'control-label'; cap: IR.CapabilityUse }
   | { kind: 'pref'; key: string }
-  | { kind: 'const'; node: ts.Expression; type: IR.ValueType };
+  | { kind: 'const'; node: ts.Expression; type: IR.ValueType }
+  | { kind: 'bag'; map: Map<string, HandleValue> };
 
 interface CompBuilder {
   compId: string; seq: number; nextId: (prefix: string) => string;
@@ -240,7 +244,7 @@ class ModuleProducer {
           return this.internType(`pres:${inner}`, () => ({ kind: 'presence', value: inner, source: this.spanOf(node) }));
         }
       }
-      if (type.types.every((p) => Boolean(p.flags & TF.Object) && !isAuthHandle(p, ch))) {
+      if (type.types.every((p) => Boolean(p.flags & (TF.Object | TF.Intersection)) && !isAuthHandle(p, ch))) {
         const disc = ch.getPropertiesOfType(type.types[0]!).map((p) => p.name).find((nm) => {
           const tags = new Set<string>();
           return type.types.every((arm) => { const p = arm.getProperty(nm), pt = p && ch.getTypeOfSymbolAtLocation(p, node); if (!pt?.isStringLiteral() || tags.has(pt.value)) return false; tags.add(pt.value); return true; });
@@ -255,7 +259,7 @@ class ModuleProducer {
       }
       fail('producer/value-type', node, `Unsupported union ${ch.typeToString(type)}.`);
     }
-    if ((type.flags & TF.Object) && !isAuthHandle(type, ch) && type.getCallSignatures().length === 0) {
+    if ((type.flags & (TF.Object | TF.Intersection)) && !isAuthHandle(type, ch) && type.getCallSignatures().length === 0) {
       return this.internRecord(this.lowerObjectFields(type, node), this.spanOf(node));
     }
     fail('producer/value-type', node, `Unsupported type ${ch.typeToString(type)}.`);
@@ -345,6 +349,7 @@ class ModuleProducer {
     if (ts.isPropertyAccessExpression(inner)) {
       const base = this.lookupHandle(comp, inner.expression, bound);
       if (base?.kind === 'props') { const item = base.map.get(inner.name.text); return item ? { kind: 'prop', id: item.id, type: item.type } : undefined; }
+      if (base?.kind === 'bag') return base.map.get(inner.name.text);
       if (base?.kind === 'focus' && (inner.name.text === 'focused' || inner.name.text === 'focusVisible')) return { kind: 'pref', key: `focus.${inner.name.text}` };
     }
     return undefined;
@@ -564,6 +569,11 @@ class ModuleProducer {
       comp.behaviors.push({ binding: { id, name, type: h.type, source: this.spanOf(expr) }, phase: 'pure', params: [], dependencies: [h.id], body: [{ kind: 'return', value: { kind: h.kind, id: h.id }, source: this.spanOf(expr) }] });
       return id;
     }
+    if (h?.kind === 'pref') {
+      const f = h.key.startsWith('focus.');
+      comp.behaviors.push({ binding: { id, name, type: f ? 'bool' : 'text', source: this.spanOf(expr) }, phase: 'pure', params: [], dependencies: [], body: [{ kind: 'return', value: { kind: 'capOp', cap: f ? 'focus' : 'preferences', op: f ? h.key.slice(6) : h.key, args: [], source: this.spanOf(expr) }, source: this.spanOf(expr) }] });
+      return id;
+    }
     const fakeFn = { kind: SK.ArrowFunction, body: expr, parameters: ctxSym ? comp.renderFn!.parameters : [], getSourceFile: () => expr.getSourceFile(), getStart: () => expr.getStart(), getEnd: () => expr.getEnd() } as unknown as ts.FunctionLikeDeclaration;
     comp.behaviors.push(this.lowerBehavior(comp, id, name, 'pure', fakeFn, expected, { ctxSym }));
     return id;
@@ -590,7 +600,9 @@ class ModuleProducer {
 
   resolveHandle(comp: CompBuilder, expr: ts.Expression): HandleValue | undefined {
     const inner = unwrap(expr);
-    return ts.isCallExpression(inner) ? this.evalSetupCall(comp, inner) : this.lookupHandle(comp, inner);
+    if (ts.isCallExpression(inner)) return this.evalSetupCall(comp, inner);
+    if (ts.isObjectLiteralExpression(inner)) return { kind: 'bag', map: new Map(objectEntries(inner).map((e) => [e.name, this.resolveHandle(comp, e.expr) ?? { kind: 'const', node: e.expr, type: this.exprType(e.expr) }])) };
+    return this.lookupHandle(comp, inner);
   }
 
   evalSetupCall(comp: CompBuilder, callExpr: ts.CallExpression): HandleValue | undefined {
@@ -654,7 +666,7 @@ class ModuleProducer {
     }
     if (ns === 'expose') {
       const name = readString(callExpr.arguments[0]) ?? '';
-      if (method === 'state') { const h = this.resolveHandle(comp, callExpr.arguments[1]!); if (h && 'id' in h) comp.projections.push({ name, fn: h.kind === 'derived' ? h.id : this.makeRead(comp, `proj_${name}`, callExpr.arguments[1]!, comp.typesById.get(h.id) ?? 'text') }); }
+      if (method === 'state') { const h = this.resolveHandle(comp, callExpr.arguments[1]!); if (h && ('id' in h || h.kind === 'pref')) comp.projections.push({ name, fn: h.kind === 'derived' ? h.id : this.makeRead(comp, `proj_${name}`, callExpr.arguments[1]!, (h.kind === 'pref' ? (h.key.startsWith('focus.') ? 'bool' : 'text') : comp.typesById.get(h.id)) ?? 'text') }); }
       else if (method === 'action') { const h = this.resolveHandle(comp, callExpr.arguments[1]!); if (h?.kind === 'action') comp.actions.push({ name, fn: h.id }); }
       else if (method === 'event') { const vt = this.lowerTypeArg(callExpr, 0, () => 'unit'), id = comp.nextId(`ev_${name}`); comp.signals.push({ id, name, type: vt, source: this.spanOf(callExpr) }); return { kind: 'event', id, type: vt }; }
       else if (method === 'controlled') { const pr = this.lookupHandle(comp, callExpr.arguments[0]!), sg = this.lookupHandle(comp, callExpr.arguments[1]!), lc = callExpr.arguments[2] ? this.lookupHandle(comp, callExpr.arguments[2]) : undefined; if (pr?.kind === 'prop' && sg?.kind === 'event') comp.controlled.push({ prop: pr.id, signal: sg.id, ...(lc?.kind === 'state' ? { local: lc.id } : {}), source: this.spanOf(callExpr) }); }
@@ -668,8 +680,20 @@ class ModuleProducer {
       if (method === 'provide') { const pf = this.resolveExpr(callExpr.arguments[1]!); if (ts.isFunctionLike(pf)) { const id = comp.nextId(`prov_${key.debugName}`); comp.behaviors.push(this.lowerBehavior(comp, id, `provide_${key.debugName}`, 'pure', pf, key.binding.type)); comp.provides.push({ key: key.binding.id, fn: id, source: this.spanOf(callExpr) }); } }
       return undefined;
     }
-    if (ns === 'meta' && method === 'preference') { const pk = readString(callExpr.arguments[0]); if (pk && PREFERENCE_KEYS.includes(pk as (typeof PREFERENCE_KEYS)[number])) { if (!comp.capabilities.some((c) => c.kind === 'preferences')) this.lowerCap(comp, 'preferences', callExpr); return { kind: 'pref', key: pk }; } }
-    if (ns === 'view' && Object.hasOwn(CAPABILITY_REGISTRY, method)) { this.lowerCap(comp, method as IR.CapabilityKind, callExpr, asObj(callExpr.arguments[0])); return undefined; }
+    if (ns === 'meta' && method === 'preference') {
+      const pk = readString(callExpr.arguments[0]);
+      if (!pk || !PREFERENCE_KEYS.includes(pk as (typeof PREFERENCE_KEYS)[number])) rejectSource('PUI_PREFERENCE_KEY', 'preference-key', callExpr, `Unsupported preference key ${pk ?? ''}.`);
+      if (!comp.capabilities.some((c) => c.kind === 'preferences')) this.lowerCap(comp, 'preferences', callExpr);
+      return { kind: 'pref', key: pk };
+    }
+    if (ns === 'view' && Object.hasOwn(CAPABILITY_REGISTRY, method)) {
+      const opts = asObj(callExpr.arguments[0]);
+      if (method === 'material') {
+        const src = opts && asObj(getObjectPropExpr(opts, 'source'));
+        if (src && readString(getObjectPropExpr(src, 'kind')) === 'owned-scene' && !(readString(getObjectPropExpr(src, 'slot'))?.trim())) rejectSource('PUI_MATERIAL_SLOT', 'material-slot', src, 'owned-scene material source requires a non-empty slot.');
+      }
+      this.lowerCap(comp, method as IR.CapabilityKind, callExpr, opts); return undefined;
+    }
     if (ns === 'native' && Object.hasOwn(NATIVE_CAPS, method)) { this.lowerCap(comp, NATIVE_CAPS[method]!, callExpr, asObj(callExpr.arguments[0])); return method === 'filePicker' ? { kind: 'file-picker' } : undefined; }
     if (ns === 'anatomy') {
       const fam = this.resolveAnatomyFamily(callExpr.arguments[0]!), cap = comp.capabilities.find((c) => c.kind === 'anatomy') ?? this.lowerCap(comp, 'anatomy', callExpr, undefined, { family: fam.id });
@@ -711,7 +735,13 @@ class ModuleProducer {
     } else if (method === 'rule') {
       const ruleObj = asObj(callExpr.arguments[0]);
       if (ruleObj) {
-        const whenExpr = getObjectPropExpr(ruleObj, 'when'), whenFn = whenExpr && this.resolveExpr(whenExpr), styleExpr = getObjectPropExpr(ruleObj, 'style'), wid = comp.nextId('rule_when');
+        const whenExpr = getObjectPropExpr(ruleObj, 'when'), whenFn = whenExpr && this.resolveExpr(whenExpr), styleExpr = getObjectPropExpr(ruleObj, 'style'), matExpr = getObjectPropExpr(ruleObj, 'material'), wid = comp.nextId('rule_when');
+        if (matExpr) {
+          if (!comp.capabilities.some((c) => c.kind === 'material')) rejectSource('PUI_MATERIAL_SLOT', 'material-slot', callExpr, 'Material rules require def.view.material().');
+          const matObj = asObj(matExpr), intent = matObj && readString(getObjectPropExpr(matObj, 'intent'));
+          const allowed = intent === 'liquid-glass' ? /^(intent|variant|tint|deformation)$/ : intent === 'adaptive-blur' ? /^(intent|tone)$/ : undefined;
+          if (!matObj || !allowed || objectEntries(matObj).some((e) => !allowed.test(e.name))) rejectSource('PUI_MATERIAL_CANDIDATE', 'material-candidate', matExpr, 'Invalid material rule candidate.');
+        }
         if (whenFn && ts.isFunctionLike(whenFn)) comp.behaviors.push(this.lowerBehavior(comp, wid, 'when', 'pure', whenFn, 'bool'));
         comp.capabilities.push({ kind: styleExpr ? 'style-rule' : 'material-rule', source: this.spanOf(callExpr), inputs: [{ name: 'when', fn: wid, source: this.spanOf(ruleObj) }, ...(styleExpr ? [{ name: 'style', fn: this.makeRead(comp, 'rule_style', styleExpr, 'tokens'), source: this.spanOf(styleExpr) }] : [])] });
       }
@@ -763,8 +793,20 @@ class ModuleProducer {
         if (ts.isVariableStatement(stmt)) {
           if (!(stmt.declarationList.flags & ts.NodeFlags.Const)) fail('producer/mutable-local', stmt, 'Mutable setup binding unsupported.');
           for (const decl of stmt.declarationList.declarations) {
-            if (!ts.isIdentifier(decl.name) || !decl.initializer) fail('producer/setup-decl', decl, 'Expected const initializer.');
+            if (!decl.initializer) fail('producer/setup-decl', decl, 'Expected const initializer.');
             const init = unwrap(decl.initializer);
+            if (ts.isObjectBindingPattern(decl.name)) {
+              const val = this.resolveHandle(comp, init);
+              for (const el of decl.name.elements) {
+                if (!ts.isIdentifier(el.name) || el.dotDotDotToken) fail('producer/setup-decl', el, 'Unsupported destructured binding.');
+                const key = el.propertyName ? staticPropertyName(el.propertyName) : el.name.text;
+                const resolved = key && val?.kind === 'bag' ? val.map.get(key) : key && val?.kind === 'props' ? (() => { const item = val.map.get(key); return item ? { kind: 'prop' as const, id: item.id, type: item.type } : undefined; })() : undefined;
+                if (!resolved) fail('producer/setup-decl', el, `Unresolved destructured binding ${el.name.text}.`);
+                comp.env.set(this.symOf(el.name)!, resolved);
+              }
+              continue;
+            }
+            if (!ts.isIdentifier(decl.name)) fail('producer/setup-decl', decl, 'Expected const initializer.');
             comp.env.set(this.symOf(decl.name)!, this.resolveHandle(comp, init) ?? { kind: 'const', node: init, type: decl.type ? this.lowerType(this.checker.getTypeFromTypeNode(decl.type), decl) : this.exprType(init) });
           }
         } else if (ts.isExpressionStatement(stmt) && ts.isCallExpression(unwrap(stmt.expression))) this.evalSetupCall(comp, unwrap(stmt.expression) as ts.CallExpression);

@@ -170,13 +170,18 @@ export function orderedSignalLedger(): ComponentIR {
 
 export function mixedLedger(): ComponentIR {
   const ledger = orderedSignalLedger();
-  ledger.actions.push({ name: 'mixed', fn: 'mixed' });
-  ledger.behaviors.push(beh('mixed', 'unit', 'action', ['next', 'allowed', 'value', 'count'], [
-    emit('changed', text('first')),
-    invoke('apply'),
-    invoke('silent'),
-  ]));
-  return ledger;
+  return {
+    ...ledger,
+    actions: [...ledger.actions, { name: 'mixed', fn: 'mixed' }],
+    behaviors: [
+      ...ledger.behaviors,
+      beh('mixed', 'unit', 'action', ['next', 'allowed', 'value', 'count'], [
+        emit('changed', text('first')),
+        invoke('apply'),
+        invoke('silent'),
+      ]),
+    ],
+  };
 }
 
 export function localCounter(): ComponentIR {
@@ -256,19 +261,27 @@ export function directPair() {
   const dpSource: SourceSpan = { file: 'packages/compiler/test/fixtures/gpui-v6-programs.ts', start: 0, end: 0 };
   const authored = authoredPairSource();
   assert.equal(authored.status, 'produced', JSON.stringify(authored.diagnostics));
-  const component = authored.component;
-  const task = component.behaviors.find((fn) => fn.binding.id === component.tasks[0]!.fn)!;
+  const component = authored.component!;
+  const taskId = component.tasks[0]!.fn;
+  const task = component.behaviors.find((fn: Behavior) => fn.binding.id === taskId)!;
   const [firstId, label] = task.params;
   const extId = component.externs[0]!.binding.id;
-  task.body = [
-    { kind: 'await', binding: { id: 'firstResult', name: 'firstResult', type: 'text', source: dpSource }, extern: extId, args: [{ kind: 'ref', id: firstId!.id }], source: dpSource },
-    { kind: 'await', binding: { id: 'secondResult', name: 'secondResult', type: 'text', source: dpSource }, extern: extId, args: [{ kind: 'lit', value: { kind: 'text', value: 'B' } }], source: dpSource },
-    { kind: 'let', binding: { id: 'result', name: 'result', type: 'text', source: dpSource }, value: { kind: 'ref', id: 'secondResult' }, source: dpSource },
-    {
-      kind: 'set', target: component.fields[0]!.binding.id, source: dpSource,
-      value: { kind: 'bin', op: 'concat', left: { kind: 'ref', id: label!.id }, right: { kind: 'ref', id: 'result' } },
-    },
-    { kind: 'return', source: dpSource },
-  ];
-  return { status: 'produced' as const, inputKind: 'direct-ir' as const, component };
+  const nextTask: Behavior = {
+    ...task,
+    body: [
+      { kind: 'await', binding: { id: 'firstResult', name: 'firstResult', type: 'text', source: dpSource }, extern: extId, args: [{ kind: 'ref', id: firstId!.id }], source: dpSource },
+      { kind: 'await', binding: { id: 'secondResult', name: 'secondResult', type: 'text', source: dpSource }, extern: extId, args: [{ kind: 'lit', value: { kind: 'text', value: 'B' } }], source: dpSource },
+      { kind: 'let', binding: { id: 'result', name: 'result', type: 'text', source: dpSource }, value: { kind: 'ref', id: 'secondResult' }, source: dpSource },
+      {
+        kind: 'set', target: component.fields[0]!.binding.id, source: dpSource,
+        value: { kind: 'bin', op: 'concat', left: { kind: 'ref', id: label!.id }, right: { kind: 'ref', id: 'result' } },
+      },
+      { kind: 'return', source: dpSource },
+    ],
+  };
+  return {
+    status: 'produced' as const,
+    inputKind: 'direct-ir' as const,
+    component: { ...component, behaviors: component.behaviors.map((fn: Behavior) => (fn.binding.id === taskId ? nextTask : fn)) },
+  };
 }

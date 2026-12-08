@@ -141,7 +141,7 @@ function reportCheck(io: CliIO, project: Project, unit: CheckedUnit): void {
     );
     const externs = Object.entries(audit.boundExterns).map(
       ([name, binding]) =>
-        `${name} -> ${'module' in binding ? `${binding.module}#${binding.export}` : binding.path}`
+        `${name} -> ${'module' in binding ? `${binding.module}#${binding.export}` : 'import' in binding ? `${binding.import}#${binding.name}` : binding.path}`
     );
     const minified = audit.minifiedBundleBytes === null ? 'n/a' : `${audit.minifiedBundleBytes} B`;
     io.stdout.write(
