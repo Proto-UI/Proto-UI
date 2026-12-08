@@ -65,7 +65,7 @@ export function calendarValuesAvailable(
 export function calendarRangeAvailable(range: CalendarRange, props: CalendarRootProps): boolean {
   const min = props.minNights ?? 0,
     max = props.maxNights ?? Infinity;
-  if (min > max) return false;
+  if (!(min <= max)) return false;
   if (!range.from) return true;
   if (!dateAvailable(range.from, props.min, props.max, props.unavailable)) return false;
   if (!range.to) return true;
