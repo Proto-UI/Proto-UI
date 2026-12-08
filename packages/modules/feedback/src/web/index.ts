@@ -536,7 +536,8 @@ export class MaterialSurface {
         for (const [prop, [beforeValue, beforePriority]] of rollback) {
           const [afterValue, afterPriority] = inlinePair(root, prop);
           if (afterValue !== beforeValue || afterPriority !== beforePriority)
-            setInline(root, prop, beforeValue, beforePriority);
+            // Rollback keys originate from PAINT_PROPS.
+            setInline(root, prop as (typeof PAINT_PROPS)[number], beforeValue, beforePriority);
         }
         this.#releaseLease(root);
         result = Object.freeze({
