@@ -2,9 +2,10 @@
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { run } from '../src/index';
+import { parseArgv } from '../src/utils/args';
 
 const tempDirs: string[] = [];
 
@@ -144,5 +145,46 @@ describe('CLI argument parsing', () => {
     expect(addCaught).toBeInstanceOf(Error);
     expect(addCaught).not.toBeInstanceOf(TypeError);
     expect((addCaught as Error).message).toMatch(/--root-dir/);
+  });
+
+  it('does not consume positional commands or arguments after positive boolean flags', async () => {
+    expect(parseArgv(['--yes', 'init'])).toEqual({
+      options: { yes: true },
+      positionals: ['init'],
+      positionalIndices: [1],
+    });
+    expect(parseArgv(['--no-interactive', '--styles', 'init'])).toEqual({
+      options: { interactive: false, styles: true },
+      positionals: ['init'],
+      positionalIndices: [2],
+    });
+    expect(parseArgv(['add', '--help', 'react', 'shadcn-button'])).toEqual({
+      options: { help: true },
+      positionals: ['add', 'react', 'shadcn-button'],
+      positionalIndices: [0, 2, 3],
+    });
+
+    const dir = await makeTempDir('pui-argv-bool-pos-');
+    await fs.writeFile(
+      path.join(dir, 'package.json'),
+      JSON.stringify({
+        name: 'pui-argv-bool-pos',
+        private: true,
+        dependencies: { react: '^19.0.0', 'react-dom': '^19.0.0' },
+      }),
+      'utf8'
+    );
+
+    await runInDir(dir, ['--yes', '--no-styles', 'init']);
+    const config = JSON.parse(await fs.readFile(path.join(dir, 'proto-ui/config.json'), 'utf8'));
+    expect(config.styles).toEqual({ enabled: false, preset: null });
+
+    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+    try {
+      await runInDir(dir, ['add', '--help', 'react', 'shadcn-button']);
+      expect(logSpy).toHaveBeenCalledWith(expect.stringContaining('proto-ui add'));
+    } finally {
+      logSpy.mockRestore();
+    }
   });
 });

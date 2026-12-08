@@ -875,7 +875,12 @@ test('check --audit measures the emitted module, its runtime support and reached
   const components = [{ source: 'src/tabs.proto.ts', export: 'AsyncTabPanel', name: 'Panel' }];
   const { root, at } = createProject(
     t,
-    JSON.stringify({ target: 'react', outDir: 'host/src/generated', components, bindings: { react: bindings } }),
+    JSON.stringify({
+      target: 'react',
+      outDir: 'host/src/generated',
+      components,
+      bindings: { react: bindings },
+    }),
     { 'src/tabs.proto.ts': tabs }
   );
   mkdirSync(at('host/node_modules/@proto.ui'), { recursive: true });
@@ -990,4 +995,34 @@ test('trustedHostTypes validates boolean overrides and rejects GPUI before runni
   ]) {
     assert.equal((await pui(root, ...args)).status, 64);
   }
+});
+
+test('check --audit skips TypeScript bundling for non-TS targets like Flutter', async (t) => {
+  const { root } = createProject(
+    t,
+    JSON.stringify({
+      target: 'flutter',
+      components: [{ source: 'src/proto/badge.proto.ts' }],
+    }),
+    { 'src/proto/badge.proto.ts': badge }
+  );
+  const before = await check(await loadProject(root), { audit: true });
+  assert.equal(before.exitCode, 1, JSON.stringify(before.units));
+  assert.equal(before.units[0].status, 'missing');
+  assert.equal(before.units[0].audit.bundleError, undefined);
+  assert.ok(before.units[0].audit.generatedBytes > 0);
+  assert.equal(before.units[0].audit.minifiedBundleBytes, null);
+  assert.equal(before.units[0].audit.dispatchAction, null);
+
+  const built = await build(await loadProject(root));
+  assert.equal(built.ok, true, JSON.stringify(built.units));
+  assert.equal(built.units[0].status, 'written');
+
+  const after = await check(await loadProject(root), { audit: true });
+  assert.equal(after.exitCode, 0, JSON.stringify(after.units));
+  assert.equal(after.units[0].status, 'fresh');
+  assert.equal(after.units[0].audit.bundleError, undefined);
+  assert.ok(after.units[0].audit.generatedBytes > 0);
+  assert.equal(after.units[0].audit.minifiedBundleBytes, null);
+  assert.equal(after.units[0].audit.dispatchAction, null);
 });
