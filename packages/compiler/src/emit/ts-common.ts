@@ -1,6 +1,7 @@
 /** Shared TS expr/stmt/behavior/view/data emitter parameterized by HostHooks. */
 import {
   bitsToNumber,
+  componentBodies,
   lookupDataType,
   viewNodes,
   walkStmts,
@@ -1281,6 +1282,122 @@ export function rootA11yEntries(
   if (acc.callback)
     out.push({ name: 'data-pui-a11y-actions', value: '"activate"', dynamic: false });
   return out;
+}
+
+export function collectWindowRenderers(bodies: readonly ComponentBody[]): Set<string> {
+  const out = new Set(
+    bodies.filter((b) => b.capabilities.some((c) => c.kind === 'window')).map((b) => b.id)
+  );
+  for (let changed = true; changed; ) {
+    changed = false;
+    for (const b of bodies) {
+      if (
+        !out.has(b.id) &&
+        [...viewNodes(b.view)].some((n) => n.kind === 'child' && out.has(n.component))
+      ) {
+        out.add(b.id);
+        changed = true;
+      }
+    }
+  }
+  return out;
+}
+
+export function emitDomEventConnection(
+  w: CodeWriter,
+  event: string,
+  scope: string | undefined,
+  handler: string,
+  presses: Map<string, string[]>,
+  root = '$root',
+  signal = '$signal'
+): void {
+  if (event.startsWith('press.')) {
+    const phase = event.slice(6);
+    (presses.get(phase) ?? presses.set(phase, []).get(phase)!).push(handler);
+    return;
+  }
+  const gl = scope === 'global';
+  const capture = gl && (event === 'pointer.enter' || event === 'pointer.leave');
+  w.line(
+    `${gl ? `${root}.ownerDocument.defaultView?.` : `${root}.`}addEventListener(${quoteStr(event.replace('.', ''))}, ${handler}, ${capture ? `{ signal: ${signal}, capture: true }` : `{ signal: ${signal} }`});`
+  );
+}
+
+export function inlinePredicateExpr(
+  ctx: TsEmitContext,
+  pred: Behavior,
+  snSc: NameAllocator,
+  factsVar: string,
+  propRec: string,
+  readInputStmt: string | undefined,
+  readState: (id: string) => string,
+  readCtx: (id: string) => string,
+  defaultExpr: string
+): { snaps: string[]; expr: string } {
+  const pInfo = ctx.analysis.behaviors.get(pred.binding.id);
+  const snapVars = new Map<string, string>();
+  const snaps: string[] = [];
+  if (pInfo?.readsInputs && readInputStmt) snaps.push(readInputStmt);
+  for (const dep of pInfo?.reads ?? []) {
+    const v = snSc.take('snap');
+    snapVars.set(dep, v);
+    if (ctx.propsById.has(dep))
+      snaps.push(`const ${v} = ${memberAccessExpr(propRec, ctx.propsById.get(dep)!.name)};`);
+    else if (ctx.fieldsById.has(dep)) snaps.push(`const ${v} = ${readState(dep)};`);
+    else if (ctx.contextsById.has(dep)) snaps.push(`const ${v} = ${readCtx(dep)};`);
+  }
+  if (!snapVars.size && !(pInfo?.readsInputs && readInputStmt)) {
+    return { snaps, expr: defaultExpr };
+  }
+  const pCtx: TsEmitContext = {
+    ...ctx,
+    localNames: new Map(),
+    hooks: {
+      ...ctx.hooks,
+      readProp: (p) => snapVars.get(p.id) ?? memberAccessExpr(propRec, p.name),
+      readState: (f) => snapVars.get(f.binding.id)!,
+      readCapture: (f) => snapVars.get(f.binding.id)!,
+      readContext: (c) => snapVars.get(c.binding.id)!,
+    },
+  };
+  pred.params.forEach((p) => pCtx.localNames.set(p.id, factsVar));
+  if (pred.body.length === 1 && pred.body[0]!.kind === 'return' && pred.body[0]!.value) {
+    return { snaps, expr: `(${emitExpr(pCtx, pred.body[0]!.value)})` };
+  }
+  const pw = new CodeWriter();
+  emitStmts(pCtx, pred.body, pw, snSc);
+  return { snaps, expr: `(() => { ${pw.toString().trim().replace(/\n\s*/g, ' ')} })()` };
+}
+
+export function checkChildParentTopology(
+  ir: ComponentIR,
+  message: (component: string) => string
+): void {
+  for (const body of componentBodies(ir)) {
+    const seen = new Map<string, readonly [parent: number, key: string]>();
+    let nextParent = 0;
+    const visit = (node: ViewNode): void => {
+      if (node.kind !== 'element') return;
+      const parent = nextParent++;
+      for (const ch of node.children) {
+        if (ch.kind === 'element') visit(ch);
+        else if (ch.kind === 'child') {
+          const prev = seen.get(ch.component);
+          if (prev && prev[0] !== parent) {
+            reject('child-parent-topology', ch.source, message(ch.component), [
+              body.id,
+              ch.component,
+              prev[1],
+              ch.key,
+            ]);
+          }
+          seen.set(ch.component, [parent, ch.key]);
+        }
+      }
+    };
+    visit(body.view);
+  }
 }
 
 export interface BranchHooks {
