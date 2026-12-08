@@ -42,7 +42,7 @@ function sameCapture(a: unknown, b: unknown): boolean {
 }
 
 export function createPeerEventBus(observer: PeerBusObserver = {}): PeerEventBus {
-  const entries: PeerBusRegistration[] = [];
+  const entries: Array<PeerBusRegistration & { removed: boolean }> = [];
 
   return {
     addEventListener(type, listener, options) {
@@ -57,7 +57,7 @@ export function createPeerEventBus(observer: PeerBusObserver = {}): PeerEventBus
       ) {
         return;
       }
-      const registration: PeerBusRegistration = { type, listener, options };
+      const registration = { type, listener, options, removed: false };
       entries.push(registration);
       observer.onAdd?.(registration);
     },
@@ -69,16 +69,20 @@ export function createPeerEventBus(observer: PeerBusObserver = {}): PeerEventBus
       );
       if (index < 0) return;
       const [registration] = entries.splice(index, 1);
-      if (registration) observer.onRemove?.(registration);
+      if (registration) {
+        registration.removed = true;
+        observer.onRemove?.(registration);
+      }
     },
     dispatchEvent(event) {
       for (const entry of entries.filter((entry) => entry.type === event.type)) {
+        if (entry.removed) continue;
         entry.listener(event);
       }
       return true;
     },
     registrations() {
-      return [...entries];
+      return entries.map(({ type, listener, options }) => ({ type, listener, options }));
     },
   };
 }

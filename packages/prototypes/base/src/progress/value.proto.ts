@@ -13,18 +13,56 @@ function setup(def: DefHandle<ProgressPartProps, ProgressPartExposes>) {
   };
   for (const key of Object.keys(states) as (keyof typeof states)[])
     def.expose.state(key, states[key]);
+  let mounted = false;
+  let renderMissed = false;
+  let syncRevision = 0;
   let text = '';
-  const sync = (run: import('@proto.ui/core').RunHandle<ProgressPartProps>) => {
+  const sync = (
+    run: import('@proto.ui/core').RunHandle<ProgressPartProps>,
+    requestRender: boolean
+  ) => {
+    const rev = ++syncRevision;
     const next = run.context.read(PROGRESS_CONTEXT);
-    for (const key of Object.keys(states) as (keyof typeof states)[])
+    for (const key of Object.keys(states) as (keyof typeof states)[]) {
+      if (rev !== syncRevision) return false;
       states[key].set(next[key] as never, 'reason: progress part context');
-    if (text !== next.valueText) {
-      text = next.valueText;
+    }
+    if (rev !== syncRevision) return false;
+    if (text === next.valueText) return false;
+    text = next.valueText;
+    if (!requestRender) return true;
+    if (mounted) run.update();
+    else renderMissed = true;
+    return true;
+  };
+  def.context.subscribe(PROGRESS_CONTEXT, (run) => {
+    sync(run, true);
+  });
+  def.lifecycle.onCreated((run) => {
+    sync(run, false);
+  });
+  def.lifecycle.onMounted((run) => {
+    mounted = true;
+    const hadMissed = renderMissed;
+    renderMissed = false;
+    const changed = sync(run, true);
+    if (!changed && hadMissed) {
       run.update();
     }
-  };
-  def.context.subscribe(PROGRESS_CONTEXT, sync);
-  def.lifecycle.onCreated(sync);
+  });
+  def.lifecycle.onUpdated((run) => {
+    sync(run, true);
+  });
+  def.lifecycle.onUnmounted(() => {
+    mounted = false;
+    renderMissed = false;
+    syncRevision++;
+  });
+  def.lifecycle.onBeforeDispose(() => {
+    mounted = false;
+    renderMissed = false;
+    syncRevision++;
+  });
   return (r: RendererHandle<any>) => text;
 }
 export const asProgressValue = defineAsHook<
