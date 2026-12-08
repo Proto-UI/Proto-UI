@@ -35,26 +35,42 @@ function setupContextMenuTrigger(
   const input = asContextMenuInput<ContextMenuTriggerProps>();
   input.configure({ anatomy: CONTEXT_MENU_FAMILY, inputRole: 'trigger' });
 
-  const sync = (run: any, ctx: ContextMenuContextValue) => {
-    const disabled = !!run.props.get().disabled || ctx.disabled;
+  const readContextMenuContext = (run: any): ContextMenuContextValue | null => {
+    try {
+      return run.context.read(CONTEXT_MENU_CONTEXT);
+    } catch (error) {
+      if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return null;
+      throw error;
+    }
+  };
+
+  const sync = (run: any, ctx: ContextMenuContextValue | null) => {
+    const disabled = !!run.props.get().disabled || !!ctx?.disabled;
     command.syncDisabled(disabled);
     input.sync({ disabled });
-    expanded.set(ctx.open, 'reason: contextMenu trigger expanded sync');
+    expanded.set(!!ctx?.open, 'reason: contextMenu trigger expanded sync');
     controls.set(
-      createContextMenuContentId(ctx.rootId),
+      ctx ? createContextMenuContentId(ctx.rootId) : '',
       'reason: contextMenu trigger controls sync'
     );
   };
+  const syncFromCurrent = (run: any) => sync(run, readContextMenuContext(run));
   def.context.subscribe(CONTEXT_MENU_CONTEXT, (run, next) => sync(run, next));
-  def.lifecycle.onCreated((run) => sync(run, run.context.read(CONTEXT_MENU_CONTEXT)));
-  def.lifecycle.onMounted((run) => sync(run, run.context.read(CONTEXT_MENU_CONTEXT)));
-  def.props.watch(['disabled'], (run) => sync(run, run.context.read(CONTEXT_MENU_CONTEXT)));
+  def.lifecycle.onCreated(syncFromCurrent);
+  def.lifecycle.onMounted(syncFromCurrent);
+  def.lifecycle.onUpdated(syncFromCurrent);
+  def.props.watch(['disabled'], syncFromCurrent);
 
   command.focused.watch((run, event) => {
     if (event.type !== 'next' || !event.next) return;
-    const ctx = run.context.read(CONTEXT_MENU_CONTEXT);
-    if (!ctx.open || !ctx.activeValue) return;
-    run.context.update(CONTEXT_MENU_CONTEXT, (prev) => ({ ...prev, activeValue: '' }));
+    const ctx = readContextMenuContext(run);
+    if (!ctx || !ctx.open || !ctx.activeValue) return;
+    try {
+      run.context.update(CONTEXT_MENU_CONTEXT, (prev) => ({ ...prev, activeValue: '' }));
+    } catch (error) {
+      if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return;
+      throw error;
+    }
   });
 
   input.on((run, intent) => {

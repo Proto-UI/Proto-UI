@@ -11,8 +11,8 @@ const SKIP_EXT = /\.(?:md|json|toml|lock)$/i;
 // Comments and whitespace are formatter-owned (lint-staged runs Prettier on every
 // commit), so the anti-regression ratchet measures semantic bytes instead of raw
 // bytes. RAW_BYTE_CEILING stays as a loose guard against comment/string bloat.
-const SEMANTIC_BYTE_CEILING = 589_000;
-const RAW_BYTE_CEILING = 780_000;
+const SEMANTIC_BYTE_CEILING = 588_000;
+const RAW_BYTE_CEILING = 778_000;
 
 function semanticBytes(text) {
   return text
