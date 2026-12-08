@@ -2,6 +2,7 @@ import { expect, it, vi } from 'vitest';
 import { CapsVault, SYS_CAP } from '@proto.ui/module-base';
 import { StateModuleImpl } from '../../state/src/impl';
 import { createSysCaps } from '../../context/test/utils/fake-caps';
+import { createScrollModule } from '../src/create';
 import { ScrollModuleImpl } from '../src/impl';
 import { SCROLL_SURFACE_HOST_CAP, type ScrollSurfaceHostAttachment } from '../src/caps';
 
@@ -75,5 +76,53 @@ it('T-SCROLL-0001-CASE-LIFETIME: replacement, detach and terminal disposal rejec
   connections.at(-1)!.onFacts(facts(0.7));
   expect(surface.vertical.position.get()).toBe(0.4);
   expect(surface.projection.get()).toBe('unresolved');
+  state.dispose();
+});
+
+it('createScrollModule exposes dispose hook that releases lease and anatomy subs and blocks re-attach', () => {
+  const sys = createSysCaps();
+  const caps = new CapsVault();
+  caps.attachBase([[SYS_CAP, sys]]);
+  const state = new StateModuleImpl(sys);
+  const offOrder = vi.fn();
+  const offTargets = vi.fn();
+  const anatomy = {
+    subscribeOrder: vi.fn(() => offOrder),
+    subscribeTargets: vi.fn(() => offTargets),
+    resolveDomainScope: () => null,
+  };
+  const mod = createScrollModule({
+    init: { prototypeName: 'scroll-dispose-test', declarations: [] },
+    caps,
+    deps: {
+      requirePort: (name: string) =>
+        name === 'state' ? state.port : name === 'anatomy' ? anatomy : {},
+      requireFacade: () => state.facade,
+    } as any,
+  });
+  const surface = mod.facade.getSurface();
+  surface.bindComposedChrome({
+    anatomy: {} as any,
+    scope: {} as any,
+    scrollbarRole: 'scrollbar',
+    thumbRole: 'thumb',
+    orientationExpose: 'orientation',
+  });
+  const attach = vi.fn(() => ({ update() {}, request() {}, dispose: leaseDispose }));
+  const leaseDispose = vi.fn();
+  caps.attach([[SCROLL_SURFACE_HOST_CAP, { support: { system: true, composed: true }, attach }]]);
+  sys.__setExecPhase('callback');
+  mod.hooks.onMountPhase?.('mounted', 1);
+  expect(attach).toHaveBeenCalledTimes(1);
+
+  mod.hooks.dispose?.();
+  expect(leaseDispose).toHaveBeenCalledTimes(1);
+  expect(offOrder).toHaveBeenCalledTimes(1);
+  expect(offTargets).toHaveBeenCalledTimes(1);
+
+  // Subsequent mount/caps events after dispose must not re-attach.
+  mod.hooks.onMountPhase?.('mounted', 2);
+  caps.attach([[SCROLL_SURFACE_HOST_CAP, { support: { system: true, composed: true }, attach }]]);
+  expect(attach).toHaveBeenCalledTimes(1);
   state.dispose();
 });

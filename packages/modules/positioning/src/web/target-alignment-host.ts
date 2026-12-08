@@ -19,12 +19,29 @@ import {
   type TargetAlignmentPlan,
 } from '../geometry/target-alignment';
 
-const element = (value: unknown): value is HTMLElement =>
+export const isHtmlElement = (value: unknown): value is HTMLElement =>
   !!value &&
   typeof value === 'object' &&
   (value as Node).nodeType === 1 &&
   typeof (value as HTMLElement).getBoundingClientRect === 'function' &&
+  'offsetWidth' in value &&
   'style' in value;
+
+export function observeResizeBoxes(
+  view: (Window & typeof globalThis) | null | undefined,
+  targets: Iterable<Element>,
+  onResize: () => void
+): ResizeObserver[] {
+  return typeof view?.ResizeObserver === 'function'
+    ? (['content-box', 'border-box'] as const).map((box) => {
+        const observer = new view.ResizeObserver(onResize);
+        for (const target of targets) observer.observe(target, { box });
+        return observer;
+      })
+    : [];
+}
+
+const element = isHtmlElement;
 
 /** Unscrolled layout offset, independent of transforms and intervening positioned ancestors. */
 function layoutTop(node: HTMLElement): number {
@@ -42,41 +59,40 @@ function layoutTop(node: HTMLElement): number {
 const relativeTop = (node: HTMLElement, ancestor: HTMLElement) =>
   layoutTop(node) - layoutTop(ancestor) - ancestor.clientTop;
 
+const TARGET_KEYS = [
+  'surface',
+  'scrollport',
+  'blockReference',
+  'inlineReference',
+  'blockTarget',
+  'inlineTarget',
+] as const;
+
 type Targets = {
-  [K in
-    | 'surface'
-    | 'scrollport'
-    | 'blockReference'
-    | 'inlineReference'
-    | 'blockTarget'
-    | 'inlineTarget']: HTMLElement;
+  [K in (typeof TARGET_KEYS)[number]]: HTMLElement;
 };
+
+export function sameSizeMatch(
+  a?: { reference: unknown; targets: readonly unknown[] },
+  b?: { reference: unknown; targets: readonly unknown[] }
+): boolean {
+  return (
+    (!a && !b) ||
+    (!!a &&
+      !!b &&
+      a.reference === b.reference &&
+      a.targets.length === b.targets.length &&
+      a.targets.every((target, index) => target === b.targets[index]))
+  );
+}
 
 function sameGeometry(a: AnchoredPositionConnection, b: AnchoredPositionConnection): boolean {
   const x = a.targetAlignment,
     y = b.targetAlignment;
   if (!x || !y || a.floating !== b.floating) return false;
-  const sameSize =
-    (!x.sizeMatch && !y.sizeMatch) ||
-    (!!x.sizeMatch &&
-      !!y.sizeMatch &&
-      x.sizeMatch.reference === y.sizeMatch.reference &&
-      x.sizeMatch.targets.length === y.sizeMatch.targets.length &&
-      x.sizeMatch.targets.every((target, index) => target === y.sizeMatch?.targets[index]));
   return (
-    sameSize &&
-    (
-      [
-        'surface',
-        'scrollport',
-        'blockReference',
-        'inlineReference',
-        'blockTarget',
-        'inlineTarget',
-        'atStart',
-        'atEnd',
-      ] as const
-    ).every((key) => x[key] === y[key]) &&
+    sameSizeMatch(x.sizeMatch, y.sizeMatch) &&
+    ([...TARGET_KEYS, 'atStart', 'atEnd'] as const).every((key) => x[key] === y[key]) &&
     (
       ['boundary', 'margin', 'minimumTargetSpanCount', 'inlineOverflow', 'expandOnScroll'] as const
     ).every((key) => x.constraints[key] === y.constraints[key])
@@ -113,21 +129,16 @@ export function createTargetAlignmentLease(
         connection.onAlignment?.(status);
       }
     };
+    const pending = (reason: 'missing-target' | 'detached-target' = 'missing-target') =>
+      report({ status: 'pending-target', reason });
     const descriptor = current.targetAlignment;
-    if (!descriptor || !element(current.floating)) {
-      report({ status: 'pending-target', reason: 'missing-target' });
-      return;
-    }
-    const keys = [
-      'surface',
-      'scrollport',
-      'blockReference',
-      'inlineReference',
-      'blockTarget',
-      'inlineTarget',
-    ] as const;
-    if (!keys.every((key) => element(descriptor[key]))) {
-      report({ status: 'pending-target', reason: 'missing-target' });
+    const keys = TARGET_KEYS;
+    if (
+      !descriptor ||
+      !element(current.floating) ||
+      !keys.every((key) => element(descriptor[key]))
+    ) {
+      pending();
       return;
     }
     const targets = descriptor as TargetAlignmentConnection & Targets;
@@ -135,7 +146,7 @@ export function createTargetAlignmentLease(
     const doc = frame.ownerDocument;
     const view = doc.defaultView;
     if (!view) {
-      report({ status: 'pending-target', reason: 'detached-target' });
+      pending('detached-target');
       return;
     }
     const sizing = descriptor.sizeMatch;
@@ -143,7 +154,7 @@ export function createTargetAlignmentLease(
       sizing &&
       (!element(sizing.reference) || sizing.targets.length === 0 || !sizing.targets.every(element))
     ) {
-      report({ status: 'pending-target', reason: 'missing-target' });
+      pending();
       return;
     }
     const sizeTargets = sizing ? (sizing.targets as readonly HTMLElement[]) : [];
@@ -160,9 +171,8 @@ export function createTargetAlignmentLease(
     const reportSizeFailure = (
       result: Extract<BorderBoxSizeResult, { kind: 'pending' | 'unavailable' }>
     ) => {
-      if (result.kind === 'pending') report({ status: 'pending-target', reason: 'missing-target' });
-      else if (result.reason === 'detached-target')
-        report({ status: 'pending-target', reason: 'detached-target' });
+      if (result.kind === 'pending') pending();
+      else if (result.reason === 'detached-target') pending('detached-target');
       else report({ status: 'unavailable', reason: result.reason });
     };
     const prepareSize = () => {
@@ -198,12 +208,15 @@ export function createTargetAlignmentLease(
       frame.isConnected &&
       keys.every((key) => targets[key].isConnected && targets[key].ownerDocument === doc) &&
       sizeTargets.every((target) => target.isConnected && target.ownerDocument === doc);
-    const viewportPending = () => {
+    const readViewport = () => {
       const root = doc.documentElement;
-      const rootWidth = root.clientWidth,
-        rootHeight = root.clientHeight;
-      const width = rootWidth > 0 ? rootWidth : view.innerWidth;
-      const height = rootHeight > 0 ? rootHeight : view.innerHeight;
+      return {
+        width: root.clientWidth > 0 ? root.clientWidth : view.innerWidth,
+        height: root.clientHeight > 0 ? root.clientHeight : view.innerHeight,
+      };
+    };
+    const viewportPending = () => {
+      const { width, height } = readViewport();
       const c = descriptor.constraints;
       // The numerical plan deliberately preserves a tiny viewport's derived
       // negative maximum. It is not a CSS length or a lost style claim. Keep
@@ -230,7 +243,7 @@ export function createTargetAlignmentLease(
         return null;
       }
       if (viewportPending()) {
-        report({ status: 'pending-target', reason: 'missing-target' });
+        pending();
         return null;
       }
       const reference = targets.blockReference.getBoundingClientRect();
@@ -241,12 +254,12 @@ export function createTargetAlignmentLease(
       const surfaceLeft = origin + layoutInlineStart(targets.surface);
       const surfaceWidth = targets.surface.offsetWidth;
       if (targets.blockTarget.offsetHeight <= 0 || reference.height <= 0) {
-        report({ status: 'pending-target', reason: 'missing-target' });
+        pending();
         return null;
       }
       const paint = view.getComputedStyle(targets.surface);
       const scroll = view.getComputedStyle(targets.scrollport);
-      const css = (text: string) => Number.parseInt(text, 10);
+      const css = (text: string) => Number.parseFloat(text);
       const gutters = sizeTargets.map((target) =>
         measureBorderBoxInlineGutter(target, targets.surface)
       );
@@ -284,16 +297,11 @@ export function createTargetAlignmentLease(
         Number.isFinite(fixedWidth) &&
         fixedWidth > 0 &&
         Number.isFinite(fixedOrigin);
-      const layoutRoot = doc.documentElement;
       // Environments without layout do not resolve auto insets to pixels.
       const inlineOrigin = hasFixedSpace ? fixedOrigin : 0;
-      const viewportWidth = hasFixedSpace
-        ? fixedWidth
-        : layoutRoot.clientWidth > 0
-          ? layoutRoot.clientWidth
-          : view.innerWidth;
-      const viewportHeight =
-        layoutRoot.clientHeight > 0 ? layoutRoot.clientHeight : view.innerHeight;
+      const vp = readViewport();
+      const viewportWidth = hasFixedSpace ? fixedWidth : vp.width;
+      const viewportHeight = vp.height;
       const result = solveTargetAlignment(
         {
           direction,
@@ -366,7 +374,7 @@ export function createTargetAlignmentLease(
           return;
         }
         if (viewportPending()) {
-          report({ status: 'pending-target', reason: 'missing-target' });
+          pending();
           return;
         }
         const reference = targets.blockReference.getBoundingClientRect();
@@ -482,7 +490,7 @@ export function createTargetAlignmentLease(
         actualScroll,
         previousRequestedSpan: requestedSpan,
         minimumSpan: plan.block.minimumSpan,
-        availableSpan: view.innerHeight - descriptor.constraints.margin * 2,
+        availableSpan: plan.block.maximumSpan,
         pin: plan.block.pin,
       });
       if (result.kind !== 'plan') return;
@@ -506,14 +514,7 @@ export function createTargetAlignmentLease(
     };
     const observedTargets = new Set([frame, ...keys.map((key) => targets[key]), ...sizeTargets]);
     // These metrics use both boxes. One observer cannot retain two box registrations per target.
-    const observers =
-      typeof view.ResizeObserver === 'function'
-        ? (['content-box', 'border-box'] as const).map((box) => {
-            const observer = new view.ResizeObserver(() => position());
-            for (const target of observedTargets) observer.observe(target, { box });
-            return observer;
-          })
-        : [];
+    const observers = observeResizeBoxes(view, observedTargets, position);
     targets.scrollport.addEventListener('scroll', onScroll);
     doc.addEventListener('scroll', onOuterScroll, true);
     view.addEventListener('resize', position);

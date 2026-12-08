@@ -511,3 +511,36 @@ it('disabled reset retires an anchor despite suppression cancellation failure an
   expect(f.intents).toHaveLength(2);
   expect(resolveWebInputOriginAnchor(f.intents[1].anchor)).not.toBeNull();
 });
+
+it('accepts cross-realm iframe HTMLElements without throwing TypeError', () => {
+  const target = document.createElement('div');
+  document.body.append(target);
+  vi.stubGlobal('HTMLElement', class ForeignHTMLElement {});
+  expect(target instanceof HTMLElement).toBe(false);
+  const intents: ContextMenuInputIntent[] = [];
+  const lease = createWebContextMenuInputHost().attach({
+    target,
+    disabled: false,
+    onIntent(intent) {
+      intents.push(intent);
+      return true;
+    },
+    scheduleDelay: () => ({ cancel() {} }),
+  });
+  try {
+    target.dispatchEvent(
+      new MouseEvent('contextmenu', {
+        bubbles: true,
+        cancelable: true,
+        button: 2,
+        clientX: 40,
+        clientY: 50,
+      })
+    );
+    expect(intents).toHaveLength(1);
+    expect(intents[0].origin).toBe('pointer');
+  } finally {
+    lease.dispose();
+    vi.unstubAllGlobals();
+  }
+});
