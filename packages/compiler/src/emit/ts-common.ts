@@ -1184,6 +1184,105 @@ export function emitAnatomyClaimAttachments(
   }
 }
 
+export interface TraitAttachOps {
+  root?: string;
+  signal?: string;
+  presses: ReadonlyMap<string, readonly string[]>;
+  trigCap?: CapabilityUse;
+  trigParent: string;
+  hasTriggerChild: boolean;
+  bindPress: () => string;
+  enabledExpr: string;
+  trigVar?: string;
+  focusCap?: CapabilityUse;
+  focusVar?: string;
+  focusEnabled?: string;
+  prefCap?: CapabilityUse;
+  prefVar?: string;
+  prefItems: readonly string[];
+  prefSource: string;
+  prefArgSuffix?: string;
+  labelCap?: CapabilityUse;
+  labelVar?: string;
+  nativeCap?: CapabilityUse;
+  nativeVar?: string;
+  nativeArg?: string;
+  nativeSuffix?: string;
+  actionCall: (fnId: string, args: string) => string;
+}
+
+export function emitTraitAttachments(w: CodeWriter, ops: TraitAttachOps): void {
+  const root = ops.root ?? '$root',
+    signal = ops.signal ?? '$signal',
+    trigVar = ops.trigVar ?? '$triggerRoute',
+    focusVar = ops.focusVar ?? '$focusTarget',
+    prefVar = ops.prefVar ?? '$preferences',
+    labelVar = ops.labelVar ?? '$labelParticipant',
+    nativeVar = ops.nativeVar ?? '$nativeControl',
+    nArg = ops.nativeArg ?? '$f';
+  if (ops.presses.size || ops.trigCap) {
+    const cb = `{ ${[...ops.presses].map(([k, v]) => `${k}: [${v.join(', ')}]`).join(', ')} }`;
+    w.line(
+      ops.trigCap
+        ? `${trigVar}.attach(${root}, ${signal}, ${ops.trigParent}, ${!ops.hasTriggerChild}, ${cb}${ops.enabledExpr ? `, ${ops.enabledExpr}` : ''});`
+        : `${ops.bindPress()}(${root}, ${signal}, ${cb}${ops.enabledExpr ? `, ${ops.enabledExpr}` : ''});`
+    );
+  }
+  if (ops.focusCap && typeof ops.focusCap.meta?.publish === 'string') {
+    w.line(
+      `${focusVar}.attach(${root}, ${signal}, (f, v) => { ${ops.actionCall(ops.focusCap.meta.publish, 'f, v')}; }, ${ops.focusEnabled || 'undefined'}${ops.trigCap ? `, ${trigVar}` : ''});`
+    );
+  }
+  if (ops.prefCap && typeof ops.prefCap.meta?.publish === 'string') {
+    w.line(
+      `${prefVar}.attach(${root}, ${signal}, ($v) => { ${ops.actionCall(ops.prefCap.meta.publish, ops.prefItems.map((_, i) => `$v[${i}]${ops.prefArgSuffix ?? ''}`).join(', '))}; }, ${ops.prefSource});`
+    );
+  }
+  if (ops.labelCap) {
+    const isLbl = ops.labelCap.meta?.kind === 'label',
+      opt = `{ naming: ${Boolean(isLbl && ops.labelCap.meta?.naming)}, activation: ${Boolean(isLbl && ops.labelCap.meta?.activation)} }`;
+    if (!isLbl && ops.labelCap.callback) {
+      const g = ops.enabledExpr ? `(cur() && (${ops.enabledExpr})())` : 'cur()';
+      const st = [
+        ...(ops.focusCap
+          ? [
+              `if (${g}) ${focusVar}.focusSelf({ reason: src === "pointer" ? "pointer" : "programmatic" });`,
+            ]
+          : []),
+        `if (${g}) ${ops.actionCall(ops.labelCap.callback, '')};`,
+      ];
+      w.line(
+        `${labelVar}.attach(${root}, ${signal}, ${opt}, (${ops.focusCap ? 'cur, src' : 'cur'}) => { ${st.join(' ')} }${ops.trigCap ? `, ${trigVar}` : ''});`
+      );
+    } else w.line(`${labelVar}.attach(${root}, ${signal}, ${opt});`);
+  }
+  if (ops.nativeCap) {
+    w.line(
+      `${nativeVar}.attach(${root}, ${signal}${ops.nativeCap.callback ? `, (${nArg}) => { ${ops.actionCall(ops.nativeCap.callback, nArg)}; }` : ''});${ops.nativeSuffix ?? ''}`
+    );
+  }
+}
+
+export function rootA11yEntries(
+  acc: CapabilityUse | undefined,
+  call: (fnId: string) => string
+): { name: string; value: string; dynamic: boolean }[] {
+  if (!acc) return [];
+  const out: { name: string; value: string; dynamic: boolean }[] = [];
+  if (typeof acc.meta?.role === 'string')
+    out.push({ name: 'role', value: quoteStr(acc.meta.role), dynamic: false });
+  const nameFn = capInputFn(acc, 'name');
+  if (nameFn) out.push({ name: 'aria-label', value: call(nameFn), dynamic: true });
+  for (const st of ['pressed', 'disabled'] as const) {
+    const fn = capInputFn(acc, st);
+    if (fn)
+      out.push({ name: `aria-${st}`, value: `${call(fn)} ? "true" : "false"`, dynamic: true });
+  }
+  if (acc.callback)
+    out.push({ name: 'data-pui-a11y-actions', value: '"activate"', dynamic: false });
+  return out;
+}
+
 export interface BranchHooks {
   evalExpr?: (e: Expr) => string;
   bindLocal?: (b: Binding, varName: string) => void;
