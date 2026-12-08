@@ -5,7 +5,6 @@
  */
 import ts from 'typescript';
 import {
-  CAPABILITY_REGISTRY,
   capabilityActionIds,
   capabilityReservedProps,
   capabilityTag,
@@ -31,12 +30,16 @@ import { affectedObservers, analyzeComponent } from '../middle.ts';
 import { reject, unsupportedHostName } from '../targets/validate.ts';
 import { CodeWriter, NameAllocator, memberAccessExpr, propKey, quoteStr } from './code-writer.ts';
 import {
+  NATIVE_CAPABILITIES,
+  PRES_CAPABILITIES,
   anatomyThunk,
   buildAnatomyFamilies,
+  capInputFn,
   checkRootConnections,
   collectAnatomyClaims,
   createTsEmitContext,
   emitAnatomyInterfaces,
+  emitBranch,
   emitDataDecls,
   emitEquality,
   emitExpr,
@@ -48,8 +51,14 @@ import {
   emitStmts,
   emitTsType,
   hasAwait,
-  materialCandidateLit,
+  materialCandidatesExpr,
   materialSlotLit,
+  mergeStyleRulesExpr,
+  orderedPresInputs,
+  overlayExtraProps,
+  overlayKeepsExpr,
+  overlayRegionsExpr,
+  spanLit,
   type HostHooks,
   type TsEmitContext,
   type TsEmitOptions,
@@ -58,10 +67,6 @@ import {
 const SUPPORT = '@proto.ui/compiler/support/';
 const SVG_NS = '"http://www.w3.org/2000/svg"';
 const NOOP = () => '';
-
-const capCategory = (kind: CapabilityKind) => CAPABILITY_REGISTRY[kind].category;
-const capInputFn = (cap: CapabilityUse | undefined, name: string) =>
-  cap?.inputs.find((item) => item.name === name)?.fn;
 
 /** Declarative capability support-object fields initialized on custom element instances. */
 const CAP_FIELDS: readonly [CapabilityKind, string, string, string][] = [
@@ -209,11 +214,7 @@ export function emitWebComponentsModule(
         return;
       }
       if (stmt.kind === 'fail') {
-        const span = JSON.stringify({
-          file: stmt.source.file,
-          start: stmt.source.start,
-          end: stmt.source.end,
-        });
+        const span = spanLit(stmt.source);
         if (!mode.task && mode.reenter === false) {
           mode.rollback?.forEach((line) => writer.line(line));
           writer.line(
@@ -253,41 +254,15 @@ export function emitWebComponentsModule(
           );
         }
         const subMode: ExecMode = mode.task ? { ...mode, cont, tail: awaits } : mode;
-        if (stmt.kind === 'if') {
-          const hasElse = stmt.else.length > 0 || awaits;
-          writer.block(
-            `if (${emitExpr(ctx, stmt.test)}) {`,
-            () => {
-              emitExecStmts(ctx, stmt.then, writer, scope.scope(), subMode);
-            },
-            hasElse ? '} else {' : '}'
-          );
-          if (hasElse) {
-            writer.indent(() => emitExecStmts(ctx, stmt.else, writer, scope.scope(), subMode));
-            writer.line('}');
-          }
-        } else {
-          const subj =
-            stmt.value.kind === 'ref' ? emitExpr(ctx, stmt.value) : scope.take('matched');
-          if (stmt.value.kind !== 'ref')
-            writer.line(`const ${subj} = ${emitExpr(ctx, stmt.value)};`);
-          writer.block(`switch (${memberAccessExpr(subj, stmt.discriminant ?? 'kind')}) {`, () => {
-            for (const arm of stmt.cases) {
-              writer.block(`case ${quoteStr(arm.tag)}: {`, () => {
-                const armScope = scope.scope();
-                if (arm.binding) {
-                  const bindVar = armScope.take(arm.binding.name);
-                  ctx.localNames.set(arm.binding.id, bindVar);
-                  writer.line(
-                    `const ${bindVar} = ${stmt.mode === 'presence' ? `${subj}.value` : subj};`
-                  );
-                }
-                emitExecStmts(ctx, arm.body, writer, armScope, subMode);
-                if (!awaits) writer.line('break;');
-              });
-            }
-          });
-        }
+        emitBranch(
+          ctx,
+          stmt,
+          writer,
+          scope,
+          (armBody, armScope) => emitExecStmts(ctx, armBody, writer, armScope, subMode),
+          awaits,
+          !awaits
+        );
         if (awaits) return;
       } else {
         emitStmt(ctx, stmt, writer, scope);
@@ -390,8 +365,8 @@ export function emitWebComponentsModule(
     const pubClassName = pubCompNames.get(body.id)!;
     const isDirectExport = className === pubClassName;
     const cap = (kind: CapabilityKind) => caps.find((c) => c.kind === kind);
-    const hasPres = caps.some((c) => capCategory(c.kind) === 'presentation');
-    const nativeCap = caps.find((c) => capCategory(c.kind) === 'native');
+    const hasPres = caps.some((c) => PRES_CAPABILITIES.has(c.kind));
+    const nativeCap = caps.find((c) => NATIVE_CAPABILITIES.has(c.kind));
     const fixedProps = props.filter((p) => p.controlMode === 'fixed-instance');
     const hasTasks = tasks.length > 0;
     const hasCreated = created.length > 0;
@@ -722,14 +697,12 @@ export function emitWebComponentsModule(
           );
 
         if (isRoot && styleRules.length) {
-          const parts = [
-            ...(!isSvg && node.style ? [`...${callFn(node.style)}`] : []),
-            ...styleRules.map(
-              (r) =>
-                `...(${callFn(capInputFn(r, 'when')!)} ? ${callFn(capInputFn(r, 'style')!)} : [])`
-            ),
-          ];
-          const clsExpr = `${useSupport('traits', 'mergeTwTokensV0')}([${parts.join(', ')}]).tokens.join(" ")`;
+          const clsExpr = `${mergeStyleRulesExpr(
+            () => useSupport('traits', 'mergeTwTokensV0'),
+            !isSvg && node.style ? callFn(node.style) : undefined,
+            styleRules,
+            callFn
+          )!}.join(" ")`;
           patch.push(isSvg ? setAttr(ref, 'class', clsExpr) : `${ref}.className = ${clsExpr};`);
         } else if (!isSvg && node.style) {
           patch.push(`${ref}.className = ${callFn(node.style)}.join(" ");`);
@@ -859,13 +832,7 @@ export function emitWebComponentsModule(
           patch.push(`${useElements('placeChildren')}(${ref}, ${anchor}, [${vars.join(', ')}]);`)
         );
         if (isRoot && gatePres) {
-          const oe = capInputFn(cap('overlay'), 'open')
-            ? callFn(capInputFn(cap('overlay'), 'open')!)
-            : '';
-          const pe = capInputFn(cap('presence'), 'present')
-            ? `this.#_pres.keepsContent(${callFn(capInputFn(cap('presence'), 'present')!)})`
-            : '';
-          const ke = oe && pe ? `(${oe} || ${pe})` : oe || pe;
+          const ke = overlayKeepsExpr(cap('overlay'), cap('presence'), 'this.#_pres', callFn);
           const kidPatches = patch.splice(childrenPatchStart).join(' ');
           patch.push(
             `{ const $k = ${ke}; if ($k) { if (!this.#_shown) { this.#_root!.append(this.#_park); this.#_shown = true; } ${kidPatches} } else if (this.#_shown) { this.#_park.append(...this.#_root!.childNodes); this.#_shown = false; } }`
@@ -1318,48 +1285,23 @@ export function emitWebComponentsModule(
                 `{ ${[...c.inputs.map((i) => `${propKey(i.name)}: ${callFn(i.fn)}`), ...Object.entries(c.policies ?? {}).map(([k, v]) => `${propKey(k)}: ${quoteStr(v)}`), ...ex].join(', ')} }`;
               const ro = (c: CapabilityUse, ex: string[] = []) =>
                 `() => ${hasSnap ? `this.#_with(${readExpr}, () => (${capObj(c, ex)}))` : `(${capObj(c, ex)})`}`;
-              const ovOpen = capInputFn(cap('overlay'), 'open'),
-                prPresent = capInputFn(cap('presence'), 'present');
-              const keeps =
-                ovOpen || prPresent
-                  ? [
-                      ovOpen ? callFn(ovOpen) : '',
-                      prPresent ? `this.#_pres.keepsContent(${callFn(prPresent)})` : '',
-                    ]
-                      .filter(Boolean)
-                      .join(' || ')
-                  : 'true';
+              const keeps = overlayKeepsExpr(
+                cap('overlay'),
+                cap('presence'),
+                'this.#_pres',
+                callFn,
+                'true'
+              );
               out.line(
                 `const $g = this.#_geo; $g.attach(root, signal, ${capCb(cap('geometry'))}); this.#_pubView();`
               );
               for (const c of caps) {
                 if (c.kind === 'overlay') {
-                  const ex = [
-                    `shown: ${keeps}`,
-                    ...(
-                      [
-                        ['positioning', 'position'],
-                        ['focusScope', 'scope'],
-                        ['boundary', 'boundary'],
-                      ] as const
-                    ).flatMap(([k, f]) => (cap(k) ? [`${f}: ${capObj(cap(k)!)}`] : [])),
-                  ];
-                  const reg = c.meta?.regions as
-                    | { family?: string; trigger?: string; anchor?: string }
-                    | undefined;
-                  const regs =
-                    reg?.family && families.has(reg.family)
-                      ? (['trigger', 'anchor'] as const).flatMap((k) =>
-                          reg[k]
-                            ? [
-                                `${k}: () => this.#${families.get(reg.family!)!.slot}.domain?.surfacesOf(${quoteStr(reg[k]!)}) ?? []`,
-                              ]
-                            : []
-                        )
-                      : [];
+                  const ex = overlayExtraProps(cap, keeps, (k) => capObj(k));
+                  const regs = overlayRegionsExpr(c, families, (slot) => `this.#${slot}.domain`);
                   out.line(`${useSupport('overlay', 'bridgePortal')}(root, this, signal);`);
                   out.line(
-                    `this.#_ov.attach($g, root, this, signal, ${ro(c, ex)}, { ${regs.join(', ')} }, ${capCb(cap('boundary'))}, ${capCb(cap('positioning'))});`
+                    `this.#_ov.attach($g, root, this, signal, ${ro(c, ex)}, ${regs}, ${capCb(cap('boundary'))}, ${capCb(cap('positioning'))});`
                   );
                 } else if (c.kind === 'axis') {
                   out.line(
@@ -1380,12 +1322,7 @@ export function emitWebComponentsModule(
                   );
                 } else if (c.kind === 'material') {
                   const matCfg = materialSlotLit(c.meta?.material ?? c.meta?.slot);
-                  const cands = matRules
-                    .map((r) => {
-                      const wh = capInputFn(r, 'when');
-                      return `${wh ? `if (${callFn(wh)}) ` : ''}$c.push(${materialCandidateLit(r.meta?.candidate)});`;
-                    })
-                    .join(' ');
+                  const cands = materialCandidatesExpr(matRules, callFn);
                   const candsFn = `() => ${hasSnap ? `this.#_with(${readExpr}, () => { ` : '{ '}const $c: ${useSupport('material', 'MaterialCandidate', true)}[] = []; ${cands} return $c; }${hasSnap ? ')' : ''}`;
                   out.line(
                     `this.#_mat.attach($g, root, signal, ${matCfg}, ${candsFn}, ${capCb(c)}, this.#_t_preferenceSource, this.#_t_materialProvider);`
@@ -1992,10 +1929,7 @@ export function emitWebComponentsModule(
       );
       const presInputs = () => {
         const g = cap('geometry');
-        const ordered = g
-          ? ['revision', 'request'].flatMap((n) => g.inputs.filter((i) => i.name === n))
-          : caps.filter((c) => capCategory(c.kind) === 'presentation').flatMap((c) => c.inputs);
-        const vals = ordered.map((i) => callFn(i.fn));
+        const vals = orderedPresInputs(body).map((i) => callFn(i.fn));
         if (!g && matCap) {
           for (const r of matRules) {
             const w = capInputFn(r, 'when');
@@ -2003,13 +1937,14 @@ export function emitWebComponentsModule(
           }
           const clsExpr =
             view.kind === 'element'
-              ? styleRules.length
-                ? `${useSupport('traits', 'mergeTwTokensV0')}([${[...(view.style ? [`...${callFn(view.style)}`] : []), ...styleRules.map((r) => `...(${callFn(capInputFn(r, 'when')!)} ? ${callFn(capInputFn(r, 'style')!)} : [])`)].join(', ')}]).tokens.join(" ")`
-                : view.style
-                  ? `${callFn(view.style)}.join(" ")`
-                  : undefined
+              ? mergeStyleRulesExpr(
+                  () => useSupport('traits', 'mergeTwTokensV0'),
+                  view.style ? callFn(view.style) : undefined,
+                  styleRules,
+                  callFn
+                )
               : undefined;
-          if (clsExpr) vals.push(clsExpr);
+          if (clsExpr) vals.push(`${clsExpr}.join(" ")`);
           vals.push('this.#_t_preferenceSource', 'this.#_t_materialProvider');
         }
         return vals;

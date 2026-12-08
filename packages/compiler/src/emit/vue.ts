@@ -18,7 +18,7 @@ import {
   type Stmt,
   type ValueType,
 } from '../ir.ts';
-import { affectedObservers, analyzeComponent, type LoweredUnit } from '../middle.ts';
+import { affectedObservers, analyzeComponent } from '../middle.ts';
 import { reject, unsupportedHostName } from '../targets/validate.ts';
 import {
   CodeWriter,
@@ -29,8 +29,11 @@ import {
   quoteStr as q,
 } from './code-writer.ts';
 import {
+  NATIVE_CAPABILITIES,
+  PRES_CAPABILITIES,
   anatomyThunk,
   buildAnatomyFamilies,
+  capInputFn,
   checkRootConnections,
   checkSignalEventCollisions,
   collectAnatomyClaims,
@@ -48,8 +51,14 @@ import {
   emitTsType,
   emitView,
   eventPropName,
-  materialCandidateLit,
+  materialCandidatesExpr,
   materialSlotLit,
+  mergeStyleRulesExpr,
+  orderedPresInputs,
+  overlayExtraProps,
+  overlayKeepsExpr,
+  overlayRegionsExpr,
+  spanLit,
   stmtHas,
   type FamilyEmit,
   type HostHooks,
@@ -77,19 +86,6 @@ const VUE2_RES = new Set([
   'handle',
   ...Object.getOwnPropertyNames(Object.prototype),
 ]);
-const PRES = new Set<CapabilityKind>([
-  'overlay',
-  'positioning',
-  'boundary',
-  'focusScope',
-  'geometry',
-  'axis',
-  'scroll',
-  'window',
-  'presence',
-  'material',
-]);
-const NATIVE = new Set<CapabilityKind>(['text-control', 'image-view', 'file-picker']);
 const TRAIT_TYPES: Record<string, [string, string]> = {
   instanceAssociations: ['control-label', 'InstanceAssociations'],
   puiTriggerParent: ['traits', 'TriggerRoute'],
@@ -115,8 +111,6 @@ const isComposite = (ir: ComponentIR, t: ValueType) =>
   t === 'tokens' || (lookupDataType(ir.types, t)?.kind ?? 'text-literal') !== 'text-literal';
 const isTrustedScalar = (ir: ComponentIR, t: ValueType) =>
   t === 'bool' || t === 'number' || lookupDataType(ir.types, t)?.kind === 'text-literal';
-const capInput = (cap: CapabilityUse | undefined, name: string) =>
-  cap?.inputs.find((i) => i.name === name)?.fn;
 
 function alwaysFails(stmts: readonly Stmt[]): boolean {
   for (const s of stmts) {
@@ -239,8 +233,8 @@ function emitComponent(
   // Derive body capabilities, reactive storage layout, and hygienic names.
   checkRootConnections(body, target);
   const behaviors = new Map(body.behaviors.map((b) => [b.binding.id, b]));
-  const hasPres = body.capabilities.some((c) => PRES.has(c.kind));
-  const nativeCap = body.capabilities.find((c) => NATIVE.has(c.kind));
+  const hasPres = body.capabilities.some((c) => PRES_CAPABILITIES.has(c.kind));
+  const nativeCap = body.capabilities.find((c) => NATIVE_CAPABILITIES.has(c.kind));
   const traitNames = capabilityReservedProps(body.capabilities, target);
   const traitProps: [string, string][] = traitNames.map((n) => [
     n,
@@ -819,13 +813,12 @@ function emitComponent(
           withEnv(ctx, liveHooks, ctx.fnNames, () => {
             if (hasInputs) w.line('$inputs = $owner.read();');
             const g = cap('geometry');
-            const ordered = g
-              ? ['revision', 'request'].flatMap((n) => g.inputs.filter((i) => i.name === n))
-              : body.capabilities.filter((c) => PRES.has(c.kind)).flatMap((c) => c.inputs);
-            const vals = ordered.map((i) => `${fnName(i.fn)}()`);
+            const vals = orderedPresInputs(body).map((i) => `${fnName(i.fn)}()`);
             if (!g && matCap) {
-              for (const r of matRules)
-                if (capInput(r, 'when')) vals.push(`${fnName(capInput(r, 'when')!)}()`);
+              for (const r of matRules) {
+                const wh = capInputFn(r, 'when');
+                if (wh) vals.push(`${fnName(wh)}()`);
+              }
               const st =
                 body.view.kind === 'element'
                   ? body.view.style
@@ -836,9 +829,12 @@ function emitComponent(
                 body.view.kind === 'element'
                   ? body.capabilities.filter((c) => c.kind === 'style-rule')
                   : [];
-              const cls = rules.length
-                ? `${sup('traits', 'mergeTwTokensV0')}([${[...(st ? [`...${st}`] : []), ...rules.map((r) => `...(${fnName(capInput(r, 'when')!)}() ? ${fnName(capInput(r, 'style')!)}() : [])`)].join(', ')}]).tokens`
-                : st;
+              const cls = mergeStyleRulesExpr(
+                () => sup('traits', 'mergeTwTokensV0'),
+                st,
+                rules,
+                (id) => `${fnName(id)}()`
+              );
               if (cls) vals.push(`${cls}.join(" ")`);
               vals.push('$inputs.preferenceSource', '$inputs.materialProvider');
             }
@@ -978,7 +974,7 @@ function emitComponent(
                   );
                 else if (st.kind === 'fail')
                   w.line(
-                    `throw new (${sup('actions', 'ActionFailure')})(${q(st.reason)}, { file: ${q(st.source.file)}, start: ${st.source.start}, end: ${st.source.end} });`
+                    `throw new (${sup('actions', 'ActionFailure')})(${q(st.reason)}, ${spanLit(st.source)});`
                   );
                 else if (
                   (st.kind === 'if' || st.kind === 'match') &&
@@ -1138,7 +1134,7 @@ function emitComponent(
               const walkAct = (stmts: readonly Stmt[], cur: NameAllocator): void => {
                 for (const st of stmts) {
                   if (st.kind === 'fail') {
-                    const src = `{ file: ${q(st.source.file)}, start: ${st.source.start}, end: ${st.source.end} }`;
+                    const src = spanLit(st.source);
                     w.line(
                       staged
                         ? `throw new (${sup('actions', 'ActionFailure')})(${q(st.reason)}, ${src});`
@@ -1310,10 +1306,12 @@ function emitComponent(
       if (node.kind !== 'element') return undefined;
       const rules =
         node === body.view ? body.capabilities.filter((c) => c.kind === 'style-rule') : [];
-      const base = node.style ? `${fnName(node.style)}()` : undefined;
-      return rules.length
-        ? `${sup('traits', 'mergeTwTokensV0')}([${[...(base ? [`...${base}`] : []), ...rules.map((r) => `...(${fnName(capInput(r, 'when')!)}() ? ${fnName(capInput(r, 'style')!)}() : [])`)].join(', ')}]).tokens`
-        : base;
+      return mergeStyleRulesExpr(
+        () => sup('traits', 'mergeTwTokensV0'),
+        node.style ? `${fnName(node.style)}()` : undefined,
+        rules,
+        (id) => `${fnName(id)}()`
+      );
     };
     const syncPres = () => {
       if (!hasPres) return;
@@ -1406,7 +1404,9 @@ function emitComponent(
           const rDis = body.view.kind === 'element' ? body.view.disabled : undefined;
           const acc = cap('accessible'),
             guards = [
-              ...new Set([rDis, capInput(acc, 'disabled')].filter((x): x is string => Boolean(x))),
+              ...new Set(
+                [rDis, capInputFn(acc, 'disabled')].filter((x): x is string => Boolean(x))
+              ),
             ];
           const en = guards.length
             ? `() => { ${hasInputs && guards.some((g) => analysis.behaviors.get(g)?.readsInputs) ? '$inputs = $owner.read(); ' : ''}return !(${guards.map((g) => `${fnName(g)}()`).join(' || ')}); }`
@@ -1431,7 +1431,7 @@ function emitComponent(
             const fg = [
               ...new Set([
                 ...guards,
-                ...(capInput(foc, 'disabled') ? [capInput(foc, 'disabled')!] : []),
+                ...(capInputFn(foc, 'disabled') ? [capInputFn(foc, 'disabled')!] : []),
               ]),
             ];
             w.line(
@@ -1476,44 +1476,19 @@ function emitComponent(
               `() => { ${hasInputs ? '$inputs = $owner.read(); ' : ''}return ${capObj(c, ex)}; }`;
             w.line(`$geometry.attach($root, $signal, ${rep('geometry')});`);
             w.line('const $rev = $pubView();');
-            const ovOpen = capInput(cap('overlay'), 'open'),
-              prPresent = capInput(cap('presence'), 'present');
-            const keeps =
-              ovOpen || prPresent
-                ? [
-                    ovOpen ? `${fnName(ovOpen)}()` : '',
-                    prPresent ? `$presence.keepsContent(${fnName(prPresent)}())` : '',
-                  ]
-                    .filter(Boolean)
-                    .join(' || ')
-                : 'true';
+            const keeps = overlayKeepsExpr(
+              cap('overlay'),
+              cap('presence'),
+              '$presence',
+              (id) => `${fnName(id)}()`,
+              'true'
+            );
             for (const c of body.capabilities) {
               if (c.kind === 'overlay') {
-                const ex = [
-                  `shown: ${keeps}`,
-                  ...(
-                    [
-                      ['positioning', 'position'],
-                      ['focusScope', 'scope'],
-                      ['boundary', 'boundary'],
-                    ] as const
-                  ).flatMap(([k, f]) => (cap(k) ? [`${f}: ${capObj(cap(k)!)}`] : [])),
-                ];
-                const reg = c.meta?.regions as
-                  | { family?: string; trigger?: string; anchor?: string }
-                  | undefined;
-                const regs =
-                  reg?.family && families.has(reg.family)
-                    ? (['trigger', 'anchor'] as const).flatMap((k) =>
-                        reg[k]
-                          ? [
-                              `${k}: () => $${families.get(reg.family!)!.slot}.domain?.surfacesOf(${q(reg[k]!)}) ?? []`,
-                            ]
-                          : []
-                      )
-                    : [];
+                const ex = overlayExtraProps(cap, keeps, (k) => capObj(k));
+                const regs = overlayRegionsExpr(c, families, (slot) => `$${slot}.domain`);
                 w.line(
-                  `$overlay.attach($geometry, $root, ${isVue3 ? '$overlay.owner' : '$vm.$el'} as HTMLElement, $signal, ${ro(c, ex)}, { ${regs.join(', ')} }, ${rep('boundary')}, ${rep('positioning')});`
+                  `$overlay.attach($geometry, $root, ${isVue3 ? '$overlay.owner' : '$vm.$el'} as HTMLElement, $signal, ${ro(c, ex)}, ${regs}, ${rep('boundary')}, ${rep('positioning')});`
                 );
               } else if (c.kind === 'axis')
                 w.line(
@@ -1524,7 +1499,7 @@ function emitComponent(
                   `${sup('viewport', 'bindScroll')}($geometry, $root, $signal, ${q(c.mode ?? '')}, ${ro(c)}, ${rep('scroll')}${cap('window') ? ', true' : ''});`
                 );
               else if (c.kind === 'window') {
-                const pa = capInput(cap('scroll'), 'preserveAnchor');
+                const pa = capInputFn(cap('scroll'), 'preserveAnchor');
                 w.line(
                   `$window.attach($geometry, $root, $signal, ${q(cap('scroll')?.mode ?? 'vertical')}, ${ro(c, pa ? [`preserveAnchor: ${fnName(pa)}()`] : [])}, ${refresh}, ${rep('window')});`
                 );
@@ -1534,12 +1509,7 @@ function emitComponent(
                 );
               else if (c.kind === 'material') {
                 const cT = sup('material', 'MaterialCandidate', true);
-                const ps = matRules
-                  .map(
-                    (r) =>
-                      `${capInput(r, 'when') ? `if (${fnName(capInput(r, 'when')!)}()) ` : ''}$c.push(${materialCandidateLit(r.meta?.candidate)});`
-                  )
-                  .join(' ');
+                const ps = materialCandidatesExpr(matRules, (id) => `${fnName(id)}()`);
                 w.line(
                   `$material.attach($geometry, $root, $signal, ${materialSlotLit(c.meta?.material ?? c.meta?.slot)}, () => { ${hasInputs ? '$inputs = $owner.read(); ' : ''}const $c: ${cT}[] = []; ${ps} return $c; }, ${rep('material')}, $inputs.preferenceSource, $inputs.materialProvider);`
                 );
@@ -1670,14 +1640,16 @@ function emitComponent(
         if (isRoot && !hasTriggerChild) {
           const foc = cap('focus'),
             acc = cap('accessible'),
-            fDis = capInput(foc, 'disabled');
+            fDis = capInputFn(foc, 'disabled');
           if (!attrs.tabIndex && foc && (node.tag !== 'button' || fDis))
             at.push(['tabindex', fDis ? `(${fnName(fDis)}() ? "-1" : "0")` : '"0"']);
           if (typeof acc?.meta?.role === 'string') at.push(['role', q(acc.meta.role)]);
-          if (capInput(acc, 'name')) at.push(['aria-label', `${fnName(capInput(acc, 'name')!)}()`]);
-          for (const st of ['pressed', 'disabled'])
-            if (capInput(acc, st))
-              at.push([`aria-${st}`, `(${fnName(capInput(acc, st)!)}() ? "true" : "false")`]);
+          const accName = capInputFn(acc, 'name');
+          if (accName) at.push(['aria-label', `${fnName(accName)}()`]);
+          for (const st of ['pressed', 'disabled']) {
+            const stFn = capInputFn(acc, st);
+            if (stFn) at.push([`aria-${st}`, `(${fnName(stFn)}() ? "true" : "false")`]);
+          }
           if (acc?.callback) at.push(['data-pui-a11y-actions', '"activate"']);
         }
         if (isRoot) {
@@ -1714,13 +1686,13 @@ function emitComponent(
               : '{ key: ":" + $k, attrs: { "data-window-key": $k }, style: $window.rowStyle($req.start + $i) }';
             kidExpr = `[${h}("div", { style: $window.trackStyle }, $req ? $req.keys.map(($k, $i) => ${h}("div", ${rd}, ${sl}?.({ key: $k }))) : [])]`;
           }
-          const ov = capInput(cap('overlay'), 'open'),
-            pr = capInput(cap('presence'), 'present');
-          if (ov || pr) {
-            const oe = ov ? `${fnName(ov)}()` : '',
-              pe = pr ? `$presence.keepsContent(${fnName(pr)}())` : '';
-            kidExpr = `(${oe && pe ? `(${oe} || ${pe})` : oe || pe} ? ${kidExpr} : [])`;
-          }
+          const keeps = overlayKeepsExpr(
+            cap('overlay'),
+            cap('presence'),
+            '$presence',
+            (id) => `${fnName(id)}()`
+          );
+          if (keeps) kidExpr = `(${keeps} ? ${kidExpr} : [])`;
         }
         const common = [
           ...(cls ? [`class: ${cls}`] : []),

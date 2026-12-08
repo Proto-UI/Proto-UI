@@ -8,7 +8,18 @@ import { fileURLToPath } from 'node:url';
 const compilerDir = fileURLToPath(new URL('../', import.meta.url));
 const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
 const SKIP_EXT = /\.(?:md|json|toml|lock)$/i;
-const BYTE_CEILING = 785_000;
+// Comments and whitespace are formatter-owned (lint-staged runs Prettier on every
+// commit), so the anti-regression ratchet measures semantic bytes instead of raw
+// bytes. RAW_BYTE_CEILING stays as a loose guard against comment/string bloat.
+const SEMANTIC_BYTE_CEILING = 589_000;
+const RAW_BYTE_CEILING = 780_000;
+
+function semanticBytes(text) {
+  return text
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/^\s*\/\/.*$/gm, '')
+    .replace(/\s+/g, '').length;
+}
 
 function collectTrackedFiles() {
   try {
@@ -48,10 +59,20 @@ test('compiler tracked source size stays within slimming anti-regression ceiling
   const files = collectTrackedFiles();
   assert.ok(files.length > 0, 'expected tracked compiler files');
   assert.ok(files.length <= 60, `expected <= 60 tracked files, got ${files.length}`);
-  const totalBytes = files.reduce((sum, file) => sum + statSync(file).size, 0);
+  let rawBytes = 0;
+  let totalBytes = 0;
+  for (const file of files) {
+    const text = readFileSync(file, 'utf8');
+    rawBytes += statSync(file).size;
+    totalBytes += semanticBytes(text);
+  }
   assert.ok(
-    totalBytes <= BYTE_CEILING,
-    `tracked compiler source grew to ${totalBytes} B (ceiling ${BYTE_CEILING} B)`
+    totalBytes <= SEMANTIC_BYTE_CEILING,
+    `tracked compiler semantic source grew to ${totalBytes} B (ceiling ${SEMANTIC_BYTE_CEILING} B)`
+  );
+  assert.ok(
+    rawBytes <= RAW_BYTE_CEILING,
+    `tracked compiler raw source grew to ${rawBytes} B (ceiling ${RAW_BYTE_CEILING} B)`
   );
 });
 

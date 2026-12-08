@@ -8,6 +8,8 @@ import {
   type AnatomyRole,
   type Behavior,
   type Binding,
+  type CapabilityKind,
+  type CapabilityUse,
   type ChildView,
   type ComponentBody,
   type ComponentIR,
@@ -21,6 +23,7 @@ import {
   type InputBinding,
   type LiteralValue,
   type SlotView,
+  type SourceSpan,
   type Stmt,
   type SvgView,
   type ValueType,
@@ -949,19 +952,146 @@ export function emitReadValue(
   return wrapObj(`{ switch (${disc}) { ${arms} } }`);
 }
 
+export const PRES_CAPABILITIES = new Set<CapabilityKind>([
+  'overlay',
+  'positioning',
+  'boundary',
+  'focusScope',
+  'geometry',
+  'axis',
+  'scroll',
+  'window',
+  'presence',
+  'material',
+]);
+
+export const NATIVE_CAPABILITIES = new Set<CapabilityKind>([
+  'text-control',
+  'image-view',
+  'file-picker',
+]);
+
+export const capInputFn = (cap: CapabilityUse | undefined, name: string): string | undefined =>
+  cap?.inputs.find((i) => i.name === name)?.fn;
+
+export const spanLit = (s: SourceSpan): string =>
+  `{ file: ${quoteStr(s.file)}, start: ${s.start}, end: ${s.end} }`;
+
+export function orderedPresInputs(
+  body: ComponentBody,
+  isPres: (kind: CapabilityKind) => boolean = (kind) => PRES_CAPABILITIES.has(kind)
+) {
+  const g = body.capabilities.find((c) => c.kind === 'geometry');
+  return g
+    ? ['revision', 'request'].flatMap((n) => g.inputs.filter((i) => i.name === n))
+    : body.capabilities.filter((c) => isPres(c.kind)).flatMap((c) => c.inputs);
+}
+
+export function mergeStyleRulesExpr(
+  mergeImport: () => string,
+  base: string | undefined,
+  rules: readonly CapabilityUse[],
+  call: (fnId: string) => string
+): string | undefined {
+  if (!rules.length) return base;
+  const toks = [
+    ...(base ? [`...${base}`] : []),
+    ...rules.map(
+      (r) => `...(${call(capInputFn(r, 'when')!)} ? ${call(capInputFn(r, 'style')!)} : [])`
+    ),
+  ];
+  return `${mergeImport()}([${toks.join(', ')}]).tokens`;
+}
+
+export function overlayKeepsExpr(
+  ovCap: CapabilityUse | undefined,
+  presCap: CapabilityUse | undefined,
+  presRef: string,
+  call: (fnId: string) => string,
+  fallback = ''
+): string {
+  const ov = capInputFn(ovCap, 'open'),
+    pr = capInputFn(presCap, 'present');
+  const oe = ov ? call(ov) : '';
+  const pe = pr ? `${presRef}.keepsContent(${call(pr)})` : '';
+  return oe && pe ? `(${oe} || ${pe})` : oe || pe || fallback;
+}
+
+export function overlayExtraProps(
+  findCap: (kind: CapabilityKind) => CapabilityUse | undefined,
+  keeps: string,
+  capObj: (cap: CapabilityUse) => string
+): string[] {
+  return [
+    `shown: ${keeps}`,
+    ...(
+      [
+        ['positioning', 'position'],
+        ['focusScope', 'scope'],
+        ['boundary', 'boundary'],
+      ] as const
+    ).flatMap(([k, field]) => {
+      const found = findCap(k);
+      return found ? [`${field}: ${capObj(found)}`] : [];
+    }),
+  ];
+}
+
+export function overlayRegionsExpr(
+  ovCap: CapabilityUse,
+  families: ReadonlyMap<string, FamilyEmit>,
+  domainOf: (slot: string) => string
+): string {
+  const reg = ovCap.meta?.regions as
+    | { family?: string; trigger?: string; anchor?: string }
+    | undefined;
+  const regs =
+    reg?.family && families.has(reg.family)
+      ? (['trigger', 'anchor'] as const).flatMap((k) =>
+          reg[k]
+            ? [
+                `${k}: () => ${domainOf(families.get(reg.family!)!.slot)}?.surfacesOf(${quoteStr(reg[k]!)}) ?? []`,
+              ]
+            : []
+        )
+      : [];
+  return `{ ${regs.join(', ')} }`;
+}
+
+export function materialCandidatesExpr(
+  rules: readonly CapabilityUse[],
+  call: (fnId: string) => string
+): string {
+  return rules
+    .map((r) => {
+      const wh = capInputFn(r, 'when');
+      return `${wh ? `if (${call(wh)}) ` : ''}$c.push(${materialCandidateLit(r.meta?.candidate)});`;
+    })
+    .join(' ');
+}
+
+export interface BranchHooks {
+  evalExpr?: (e: Expr) => string;
+  bindLocal?: (b: Binding, varName: string) => void;
+}
+
 export function emitBranch(
-  ctx: TsEmitContext,
+  ctx: TsEmitContext | undefined,
   st: Extract<Stmt, { kind: 'if' | 'match' }>,
   w: CodeWriter,
   sc: NameAllocator,
   onBody: (stmts: readonly Stmt[], scope: NameAllocator) => void,
   forceElse = false,
-  addBreak = true
+  addBreak = true,
+  hooks?: BranchHooks
 ): void {
+  const expr = hooks?.evalExpr ?? ((e: Expr) => emitExpr(ctx!, e));
+  const bindLocal =
+    hooks?.bindLocal ?? ((b: Binding, varName: string) => ctx!.localNames.set(b.id, varName));
   if (st.kind === 'if') {
     const hasElse = st.else.length > 0 || forceElse;
     w.block(
-      `if (${emitExpr(ctx, st.test)}) {`,
+      `if (${expr(st.test)}) {`,
       () => onBody(st.then, sc.scope()),
       hasElse ? '} else {' : '}'
     );
@@ -971,8 +1101,8 @@ export function emitBranch(
     }
     return;
   }
-  const subj = st.value.kind === 'ref' ? emitExpr(ctx, st.value) : sc.take('matched');
-  if (st.value.kind !== 'ref') w.line(`const ${subj} = ${emitExpr(ctx, st.value)};`);
+  const subj = st.value.kind === 'ref' ? expr(st.value) : sc.take('matched');
+  if (st.value.kind !== 'ref') w.line(`const ${subj} = ${expr(st.value)};`);
   if (st.mode === 'presence') {
     const present = st.cases.find((c) => c.tag === 'present'),
       omitted = st.cases.find((c) => c.tag === 'omitted');
@@ -983,7 +1113,7 @@ export function emitBranch(
         const armScope = sc.scope();
         if (present?.binding) {
           const bind = armScope.take(present.binding.name);
-          ctx.localNames.set(present.binding.id, bind);
+          bindLocal(present.binding, bind);
           w.line(`const ${bind} = ${subj}.value;`);
         }
         onBody(present?.body ?? [], armScope);
@@ -1001,7 +1131,7 @@ export function emitBranch(
           const armScope = sc.scope();
           if (arm.binding) {
             const bind = armScope.take(arm.binding.name);
-            ctx.localNames.set(arm.binding.id, bind);
+            bindLocal(arm.binding, bind);
             w.line(`const ${bind} = ${subj};`);
           }
           onBody(arm.body, armScope);
