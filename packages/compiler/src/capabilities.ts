@@ -75,9 +75,6 @@ export const CAPABILITY_REGISTRY: Readonly<Record<CapabilityKind, CapabilitySpec
   })) as unknown as Record<CapabilityKind, CapabilitySpec>,
 );
 
-export const CAPABILITY_KINDS = Object.keys(CAPABILITY_REGISTRY) as readonly CapabilityKind[];
-export const getCapabilitySpec = (kind: CapabilityKind): CapabilitySpec => CAPABILITY_REGISTRY[kind];
-
 export const capabilityTag = (use: CapabilityUse): 'input' | 'textarea' | 'img' | undefined =>
   use.kind === 'image-view' ? 'img' : use.kind === 'text-control' ? (use.mode === 'multiline' ? 'textarea' : 'input') : use.kind === 'file-picker' ? 'input' : undefined;
 
@@ -86,20 +83,6 @@ export function capabilityActionIds(cap: CapabilityUse): string[] {
   if (typeof cap.meta?.publish === 'string') out.push(cap.meta.publish);
   if (Array.isArray(cap.meta?.subscriptions)) {
     for (const sub of cap.meta.subscriptions) if (typeof (sub as { fn?: unknown })?.fn === 'string') out.push((sub as { fn: string }).fn);
-  }
-  return out;
-}
-
-export const capabilityReadIds = (cap: CapabilityUse): string[] => cap.inputs.map((input) => input.fn);
-
-export function capabilitySupportImports(caps: readonly CapabilityUse[], target: ProtoTarget) {
-  const seen = new Set<string>();
-  const out: { module: string; hook: string; kind: CapabilityKind }[] = [];
-  for (const cap of caps) {
-    const binding = CAPABILITY_REGISTRY[cap.kind].targets[target];
-    if (!binding?.supportModule || !binding.hook) continue;
-    const key = `${binding.supportModule}\0${binding.hook}`;
-    if (!seen.has(key)) { seen.add(key); out.push({ module: binding.supportModule, hook: binding.hook, kind: cap.kind }); }
   }
   return out;
 }
