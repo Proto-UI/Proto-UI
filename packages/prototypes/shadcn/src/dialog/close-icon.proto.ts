@@ -46,7 +46,12 @@ const dialogCloseIcon = definePrototype<ShadcnDialogCloseProps, ShadcnDialogClos
       });
       def.rule({
         when: (w) =>
-          w.all(w.state(style).eq(profile), w.state(pressed).eq(true), w.state(disabled).eq(false)),
+          w.all(
+            w.state(style).eq(profile),
+            w.state(pressed).eq(true),
+            w.state(disabled).eq(false),
+            w.not(w.meta('preference.reducedMotion').eq('reduce'))
+          ),
         intent: (i) => i.feedback.style.use(tw('translate-y-px')),
       });
     }

@@ -235,7 +235,7 @@ export function getWebPortalMaterialEpochSnapshot(host: HTMLElement): Readonly<{
   const state = materialEpochs.get(host);
   return Object.freeze({
     owner: state?.owner ?? null,
-    suspended: state?.suspended ?? true,
+    suspended: !state?.owner || state.suspended,
     generation: state?.generation ?? 0,
   });
 }
@@ -406,15 +406,25 @@ export function notifyPortalSubtreeReadiness(
 ): void {
   const notifiers = portalViewReadinessNotifiers;
   if (!notifiers) return;
-  const views = [root, ...root.querySelectorAll('*')].flatMap((element) => {
-    const notify = notifiers.get(element);
-    return notify ? [{ element, notify }] : [];
-  });
+  const views: Array<{ element: Element; notify: () => void }> = [];
+  const collect = (node: Element | ShadowRoot) => {
+    if (node instanceof Element) {
+      const notify = notifiers.get(node);
+      if (notify) views.push({ element: node, notify });
+      if (node.shadowRoot) collect(node.shadowRoot);
+    }
+    for (const child of node.children) collect(child);
+  };
+  collect(root);
   let failed = false;
   let firstError: unknown;
   for (const { element, notify } of views) {
     if (!isCurrentProjection()) break;
-    if (!element.isConnected || !root.contains(element) || notifiers.get(element) !== notify)
+    if (
+      !element.isConnected ||
+      !ancestry(element).includes(root) ||
+      notifiers.get(element) !== notify
+    )
       continue;
     try {
       notify();

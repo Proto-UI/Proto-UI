@@ -71,7 +71,7 @@ export default definePrototype<LiquidGlassFormActionProps, FormActionExposes>({
               w.state(state.disabled).eq(false),
               w.state(state.pressed).eq(pressed),
               w.not(w.meta('preference.reducedTransparency').eq('reduce')),
-              w.not(w.meta('preference.increasedContrast').eq('more'))
+              w.not(w.meta('preference.contrast').eq('more'))
             ),
           intent: (i) =>
             i.feedback.material.use({

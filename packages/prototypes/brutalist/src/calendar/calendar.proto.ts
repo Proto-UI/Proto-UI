@@ -270,7 +270,16 @@ export const calendarPrevious = definePrototype<CalendarPreviousProps, CalendarP
     });
     def.rule({
       when: (w) => w.all(w.state(state.pressed).eq(true), w.state(state.disabled).eq(false)),
-      intent: (i) => i.feedback.style.use(tw('bg-main text-main-foreground translate-y-px')),
+      intent: (i) => i.feedback.style.use(tw('bg-main text-main-foreground')),
+    });
+    def.rule({
+      when: (w) =>
+        w.all(
+          w.state(state.pressed).eq(true),
+          w.state(state.disabled).eq(false),
+          w.not(w.meta('preference.reducedMotion').eq('reduce'))
+        ),
+      intent: (i) => i.feedback.style.use(tw('translate-y-px')),
     });
     def.rule({
       when: (w) => w.state(state.focusVisible).eq(true),
@@ -317,7 +326,16 @@ export const calendarNext = definePrototype<CalendarNextProps, CalendarNextExpos
     });
     def.rule({
       when: (w) => w.all(w.state(state.pressed).eq(true), w.state(state.disabled).eq(false)),
-      intent: (i) => i.feedback.style.use(tw('bg-main text-main-foreground translate-y-px')),
+      intent: (i) => i.feedback.style.use(tw('bg-main text-main-foreground')),
+    });
+    def.rule({
+      when: (w) =>
+        w.all(
+          w.state(state.pressed).eq(true),
+          w.state(state.disabled).eq(false),
+          w.not(w.meta('preference.reducedMotion').eq('reduce'))
+        ),
+      intent: (i) => i.feedback.style.use(tw('translate-y-px')),
     });
     def.rule({
       when: (w) => w.state(state.focusVisible).eq(true),

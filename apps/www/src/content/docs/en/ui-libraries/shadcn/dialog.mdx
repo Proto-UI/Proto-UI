@@ -23,13 +23,13 @@ A modal dialog built on [Base Dialog](../../base/dialog/) with focus trapping, d
 
 ## Installation
 
-Initialize your project and import the generated `proto-ui-style.css` once as shown in the [release candidate trial](../../../start-here/try-release-candidate/), then generate the Dialog facade:
+Initialize your project and import the generated `proto-ui-style.css` once as shown in [Quick Start](../../../start-here/quick-start/), then generate the Dialog facade:
 
 <InstallCommandCard command="npx @proto.ui/cli@0.3.0 add wc shadcn-dialog" manager="npm" />
 
-The published `0.3.0-rc.1` CLI supports `wc`, `react`, and `vue`; replace `wc` with `react` or `vue` for those hosts. It generates the compound parts from `@proto.ui/prototypes-shadcn/dialog`, including both the convenience `ShadcnDialogContent` (with a default close icon) and `ShadcnDialogContentRaw`.
+The published `0.3.0` CLI supports `wc`, `react`, `vue`, and `vue2`; replace `wc` with `react`, `vue`, or `vue2` for those hosts. It generates the compound parts from `@proto.ui/prototypes-shadcn/dialog`, including both the convenience `ShadcnDialogContent` (with a default close icon) and `ShadcnDialogContentRaw`.
 
-Vue 2.6 (`>=2.6.0 <2.7`), the Rhea preset, and the Mask pointer-default behavior described below require the matching `0.3.0` workspace CLI, adapters, and prototype source. Keep this workspace preview separate from the pinned stable installation above.
+The previews below run against workspace source; keep your project's `@proto.ui/*` dependencies aligned at `0.3.0` when installing from npm.
 
 ## Usage
 

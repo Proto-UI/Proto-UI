@@ -149,7 +149,7 @@ import {
 } from '@proto.ui/module-rule-meta';
 import { createBoundWebScrollSurfaceHost, SCROLL_SURFACE_HOST_CAP } from '@proto.ui/module-scroll';
 import { type PropsBaseType } from '@proto.ui/types';
-import { createWebComponentPortalMount } from '../portal-mount';
+import { createWebComponentPortalMount, isWebComponentPortaled } from '../portal-mount';
 import {
   observeWebComponentRadioFocus,
   sampleWebComponentScopeTargets,
@@ -576,27 +576,30 @@ export function createWebComponentModules<Props extends PropsBaseType>(args: {
     let sink: Sink | null = null;
     let surface: HTMLElement | null = null;
     let view: number | null = null;
+    const drop = (nextView: number) => {
+      const current = sink;
+      sink = surface = view = null;
+      current?.release(nextView);
+    };
     return {
       get: () => sink,
       commit(frame: Frame) {
         const nextSurface = getFeedbackSurface();
         if (!nextSurface) {
+          if (sink) drop(view ?? frame.view);
           effectsPort.queueStyle(frame.style);
           effectsPort.requestFlush();
           return;
         }
         if (surface !== nextSurface) {
-          if (sink && view !== null) sink.release(view);
+          if (sink) drop(view ?? frame.view);
           surface = nextSurface;
           sink = create(nextSurface);
         }
         view = frame.view;
         sink!.commit(frame);
       },
-      release(nextView: number) {
-        sink?.release(nextView);
-        sink = surface = view = null;
-      },
+      release: drop,
       diagnostics: () => sink?.diagnostics?.() ?? [],
     };
   };
@@ -811,12 +814,21 @@ export function createWebComponentModules<Props extends PropsBaseType>(args: {
         OVERLAY_GLOBAL_MOUNT_CAP,
         {
           mount(target: HTMLElement) {
-            if (!releasePortalDirection && target.parentElement !== target.ownerDocument.body) {
+            if (
+              !releasePortalDirection &&
+              target.parentNode &&
+              target.parentNode !== target.ownerDocument.body
+            ) {
               const origin = target.parentNode;
               releasePortalDirection = retainWebPortalDirection(target, () => origin);
             }
             try {
               portalMount.mount(target);
+              if (releasePortalDirection && !isWebComponentPortaled(target)) {
+                const release = releasePortalDirection;
+                releasePortalDirection = null;
+                release();
+              }
             } catch (error) {
               const release = releasePortalDirection;
               releasePortalDirection = null;

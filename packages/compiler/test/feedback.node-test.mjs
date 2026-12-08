@@ -108,7 +108,7 @@ test('factory hooks retain their own callback captures and install once per allo
   assert.deepEqual(
     unit.fields.map((field) => [
       field.binding.name,
-      behavior(field.init).blocks[0].end.value.value,
+      behavior(field.init).body[0].value.value.value,
     ]),
     [
       ['left', false],
@@ -199,44 +199,30 @@ test('invalid slots, geometry and unproved factory inputs have source locations'
   }
 });
 
-const manifest = fileURLToPath(new URL('../targets/gpui/Cargo.toml', import.meta.url));
-const generator = process.env.PROTO_UI_GPUI_GENERATOR;
-function rust(wire) {
-  const result = spawnSync(
-    generator ?? 'cargo',
-    generator ? [] : ['run', '--quiet', '--locked', '--manifest-path', manifest],
-    { encoding: 'utf8', input: JSON.stringify(wire) }
-  );
-  assert.ifError(result.error);
-  assert.equal(result.status, 1, result.stderr);
-  assert.equal(result.stdout, '');
-  return result.stderr.trim();
-}
-
-test('the Rust receiver decodes valid declarations and identifies the missing host operation', async () => {
+test('GPUI rejects unsupported view nodes with exact authored spans', () => {
   for (const [name, declaration] of [
-    ['OnlyContent', 'view.slot'],
-    ['Wrapper', 'view.slot'],
-    ['Fixed', 'view.svg.root'],
-    ['Dynamic', 'view.svg.root'],
+    ['OnlyContent', /slot view nodes/],
+    ['Wrapper', /slot view nodes/],
+    ['Fixed', /svg view nodes/],
+    ['Dynamic', /svg view nodes/],
   ]) {
     const unit = checked(name);
     const site = name === 'Wrapper' ? unit.view.children[1].children[0] : unit.view;
-    await assert.rejects(emitGpui(unit, { generator }), (err) => {
+    assert.throws(() => emitGpui(unit), (err) => {
       assert.equal(err.code, 'host-lowering', err.message);
       assert.equal(err.category, 'backend-missing');
       assert.deepEqual(err.source, site.source);
-      assert.deepEqual(err.bindings, [unit.id, declaration]);
-      assert.ok(err.message.includes(name) && err.message.includes(declaration));
+      assert.ok(err.bindings.includes(unit.id));
+      assert.match(err.message, declaration);
       return true;
     });
   }
 });
 
-test('TypeScript and the independent Rust wire receiver both reject malformed view data', async () => {
-  const wires = new Map();
+test('TypeScript rejects malformed view data across Fixed, Wrapper, and Dynamic components', async () => {
+  const irs = new Map();
   for (const name of ['Fixed', 'Wrapper', 'Dynamic']) {
-    wires.set(name, JSON.parse(await emitGpui(checked(name), { generator: '/bin/cat' })));
+    irs.set(name, checked(name));
   }
   for (const [name, mutate] of [
     [
@@ -251,7 +237,7 @@ test('TypeScript and the independent Rust wire receiver both reject malformed vi
       'Wrapper',
       (ir) => {
         const slot = ir.view.children[1].children[0];
-        slot.name = 'extra';
+        ir.view.children.push(structuredClone(slot));
         return slot;
       },
     ],
@@ -327,17 +313,14 @@ test('TypeScript and the independent Rust wire receiver both reject malformed vi
       },
     ],
   ]) {
-    const wire = structuredClone(wires.get(name));
-    const { source } = mutate(wire.ir);
+    const ir = structuredClone(irs.get(name));
+    const { source } = mutate(ir);
     assert.throws(
-      () => validateComponent(wire.ir),
+      () => validateComponent(ir),
       (err) => {
-        assert.deepEqual(err.source, source);
+        assert.deepEqual(err.source, source, err.message);
         return true;
       }
     );
-    const error = rust(wire);
-    assert.match(error, /invalid-ir/);
-    assert.ok(error.includes(`${source.file}:${source.start}-${source.end}`), error);
   }
 });

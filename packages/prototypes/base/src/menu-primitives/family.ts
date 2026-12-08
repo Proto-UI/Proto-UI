@@ -356,6 +356,7 @@ export function createMenuFamily(slug: string, navigation: boolean) {
           );
         return;
       }
+      if (!expanded.get()) return;
       const fn = panel?.getExpose(last ? 'focusLast' : 'focusFirst');
       if (typeof fn === 'function') fn();
     };
@@ -560,8 +561,15 @@ export function createMenuFamily(slug: string, navigation: boolean) {
       if (event.type !== 'next' || event.next || event.reason !== 'escape' || !run || !open.get())
         return;
       invoke(run, 'close');
-      if (run.context.read(context).value === run.props.get().value)
-        overlay.openOverlay('controlled.sync');
+      if (runNow !== run) return;
+      let latest: Context | null = null;
+      try {
+        latest = run.context.read(context);
+      } catch (error) {
+        if ((error as { code?: string })?.code !== 'CONTEXT_DISCONNECTED') throw error;
+      }
+      if (!latest) return;
+      if (latest.value === run.props.get().value) overlay.openOverlay('controlled.sync');
       else focusTrigger(run);
     });
     boundary.subscribeOutside(() => {

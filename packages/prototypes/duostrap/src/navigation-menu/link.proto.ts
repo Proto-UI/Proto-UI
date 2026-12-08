@@ -28,12 +28,13 @@ export default definePrototype<NavigationMenuLinkProps, NavigationMenuLinkExpose
     def.event.on('pointer.enter', () => {
       if (!disabled.get()) hovered.set(true, 'reason: pointer entered duostrap nav link');
     });
-    def.event.on('pointer.leave', () => {
-      hovered.set(false, 'reason: pointer left duostrap nav link');
+    const clearHovered = () => hovered.set(false, 'reason: duostrap nav link pointer cleared');
+    def.event.on('pointer.leave', clearHovered);
+    def.event.on('pointer.cancel', clearHovered);
+    disabled.watch((_, event) => {
+      if (event.type === 'next' && event.next) clearHovered();
     });
-    def.event.on('pointer.cancel', () => {
-      hovered.set(false, 'reason: pointer cancelled on duostrap nav link');
-    });
+    def.lifecycle.onUnmounted(clearHovered);
     def.feedback.style.use(
       tw(
         'block min-w-0 px-[20px] py-[4px] text-[14px] font-normal leading-[20px] text-foreground no-underline cursor-pointer outline-none break-words'

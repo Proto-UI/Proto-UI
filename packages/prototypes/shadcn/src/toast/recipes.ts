@@ -24,9 +24,9 @@ export const TOAST_ROOT_RECIPES = {
   maia: tw('text-[13px] ring-1 ring-foreground/5'),
   lyra: tw('text-xs'),
   mira: tw('text-xs'),
-  luma: tw('text-[13px] ring-1 ring-foreground/5'),
+  luma: tw('text-[13px] ring-1'),
   sera: tw('text-[13px]'),
-  rhea: tw('text-[13px] ring-1 ring-foreground/5'),
+  rhea: tw('text-[13px] ring-1'),
   'new-york-v4': tw('text-[13px]'),
 } as const satisfies OverlayRecipes;
 
