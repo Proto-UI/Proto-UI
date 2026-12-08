@@ -147,6 +147,7 @@ describe('WikiTerm.astro inline behavior and CSS contract', () => {
     `;
     const root = document.querySelector<HTMLElement>('[data-wiki-term]')!;
     const trigger = root.querySelector<HTMLAnchorElement>('.wiki-term__trigger')!;
+    const card = root.querySelector<HTMLElement>('.wiki-term__card')!;
     const copy = root.querySelector<HTMLButtonElement>('.wiki-term__copy')!;
 
     const origDescriptor = Object.getOwnPropertyDescriptor(Document.prototype, 'currentScript');
@@ -161,7 +162,7 @@ describe('WikiTerm.astro inline behavior and CSS contract', () => {
       else delete (document as unknown as Record<string, unknown>).currentScript;
     }
 
-    return { root, trigger, copy };
+    return { root, trigger, card, copy };
   }
 
   it('restores original copy label after repeated rapid clicks', async () => {
@@ -191,24 +192,77 @@ describe('WikiTerm.astro inline behavior and CSS contract', () => {
     expect(writeText).toHaveBeenCalledTimes(2);
   });
 
-  it('marks hovered/focused card dismissed on Escape and clears on pointerleave/focusout', () => {
-    const { root, trigger } = mountWikiTerm();
-    trigger.focus();
+  it('marks hovered/focused card dismissed on Escape, restores focus to trigger, and toggles inert/aria-hidden', () => {
+    const { root, trigger, card, copy } = mountWikiTerm();
 
+    // Hidden card starts inert and aria-hidden.
+    expect(card.getAttribute('aria-hidden')).toBe('true');
+    expect(card.hasAttribute('inert')).toBe(true);
+    expect(card.inert).toBe(true);
+
+    // Opening via trigger click reveals the card to assistive tech and keyboard navigation.
+    trigger.click();
+    expect(root.dataset.pinned).toBe('true');
+    expect(card.getAttribute('aria-hidden')).toBeNull();
+    expect(card.hasAttribute('inert')).toBe(false);
+    expect(card.inert).toBe(false);
+
+    // Focusing an action inside the card and pressing Escape moves focus back to trigger and makes card inert/aria-hidden.
+    copy.focus();
+    expect(document.activeElement).toBe(copy);
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     expect(root.dataset.dismissed).toBe('true');
     expect(root.dataset.pinned).toBe('false');
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(trigger);
+    expect(card.getAttribute('aria-hidden')).toBe('true');
+    expect(card.hasAttribute('inert')).toBe(true);
+    expect(card.inert).toBe(true);
 
+    // Moving pointer away while trigger retains focus must not re-open the dismissed card.
     root.dispatchEvent(new Event('pointerleave'));
-    expect(root.dataset.dismissed).toBeUndefined();
+    expect(root.dataset.dismissed).toBe('true');
+    expect(card.getAttribute('aria-hidden')).toBe('true');
+    expect(card.hasAttribute('inert')).toBe(true);
 
-    trigger.click();
-    expect(root.dataset.pinned).toBe('true');
+    // Leaving focus from root clears dismissed while keeping the card hidden/inert.
+    trigger.blur();
+    root.dispatchEvent(new FocusEvent('focusout', { relatedTarget: document.body }));
+    expect(root.dataset.dismissed).toBeUndefined();
+    expect(card.getAttribute('aria-hidden')).toBe('true');
+    expect(card.hasAttribute('inert')).toBe(true);
+
+    // Hover-only dismissal clears dismissed once pointer leaves.
+    root.dispatchEvent(new Event('pointerenter'));
+    expect(card.getAttribute('aria-hidden')).toBeNull();
+    expect(card.hasAttribute('inert')).toBe(false);
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     expect(root.dataset.dismissed).toBe('true');
+    expect(card.getAttribute('aria-hidden')).toBe('true');
+    expect(card.hasAttribute('inert')).toBe(true);
+    root.dispatchEvent(new Event('pointerleave'));
+    expect(root.dataset.dismissed).toBeUndefined();
+    expect(card.getAttribute('aria-hidden')).toBe('true');
+    expect(card.hasAttribute('inert')).toBe(true);
+
+    // Re-opening via click restores interactive accessibility on the card.
+    trigger.click();
+    expect(root.dataset.pinned).toBe('true');
+    expect(card.getAttribute('aria-hidden')).toBeNull();
+    expect(card.hasAttribute('inert')).toBe(false);
+    expect(card.inert).toBe(false);
+
+    // Escape while trigger is focused also hides and marks inert.
+    trigger.focus();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(root.dataset.dismissed).toBe('true');
+    expect(card.getAttribute('aria-hidden')).toBe('true');
+    expect(card.hasAttribute('inert')).toBe(true);
 
     root.dispatchEvent(new FocusEvent('focusout', { relatedTarget: document.body }));
     expect(root.dataset.dismissed).toBeUndefined();
+    expect(card.getAttribute('aria-hidden')).toBe('true');
+    expect(card.hasAttribute('inert')).toBe(true);
 
     expect(source).toContain(".wiki-term:not([data-dismissed='true']):hover .wiki-term__card,");
     expect(source).toContain(

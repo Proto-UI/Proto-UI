@@ -60,22 +60,54 @@ const instanceId = `wiki-term-${slug}-${Math.random().toString(36).slice(2, 10)}
     if (!(root instanceof HTMLElement) || !root.matches('[data-wiki-term]')) return;
     if (!root) return;
     const trigger = root.querySelector('.wiki-term__trigger');
+    const card = root.querySelector('.wiki-term__card');
     const copy = root.querySelector('.wiki-term__copy');
     if (!(trigger instanceof HTMLAnchorElement)) return;
+
+    let isHovered = false;
+
+    const setCardHidden = (hidden) => {
+      if (!(card instanceof HTMLElement)) return;
+      if (hidden) {
+        card.setAttribute('aria-hidden', 'true');
+        card.setAttribute('inert', '');
+        card.inert = true;
+      } else {
+        card.removeAttribute('aria-hidden');
+        card.removeAttribute('inert');
+        card.inert = false;
+      }
+    };
+
+    const syncCardVisibility = () => {
+      const pinned = root.dataset.pinned === 'true';
+      const dismissed = root.dataset.dismissed === 'true';
+      const hovered = isHovered || (typeof root.matches === 'function' && root.matches(':hover'));
+      const focused = root.contains(document.activeElement);
+      const visible = pinned || (!dismissed && (hovered || focused));
+      setCardHidden(!visible);
+    };
 
     const setPinned = (next) => {
       root.dataset.pinned = next ? 'true' : 'false';
       trigger.setAttribute('aria-expanded', next ? 'true' : 'false');
+      syncCardVisibility();
     };
 
     const clearDismissed = () => {
       delete root.dataset.dismissed;
+      syncCardVisibility();
     };
 
     const dismissCard = () => {
-      setPinned(false);
       root.dataset.dismissed = 'true';
+      if (card instanceof HTMLElement && card.contains(document.activeElement)) {
+        trigger.focus();
+      }
+      setPinned(false);
     };
+
+    syncCardVisibility();
 
     trigger.addEventListener('click', (event) => {
       const href = root.dataset.termHref || trigger.getAttribute('href') || '';
@@ -94,7 +126,7 @@ const instanceId = `wiki-term-${slug}-${Math.random().toString(36).slice(2, 10)}
       }
 
       event.preventDefault();
-      clearDismissed();
+      delete root.dataset.dismissed;
       setPinned(true);
     });
 
@@ -105,7 +137,7 @@ const instanceId = `wiki-term-${slug}-${Math.random().toString(36).slice(2, 10)}
         return;
       }
       if (!root.contains(event.target)) {
-        clearDismissed();
+        delete root.dataset.dismissed;
         setPinned(false);
       }
     };
@@ -117,9 +149,9 @@ const instanceId = `wiki-term-${slug}-${Math.random().toString(36).slice(2, 10)}
         return;
       }
       if (event.key !== 'Escape') return;
-      const isHovered = typeof root.matches === 'function' && root.matches(':hover');
-      const isFocused = root.contains(document.activeElement);
-      if (root.dataset.pinned === 'true' || isHovered || isFocused) {
+      const hovered = isHovered || (typeof root.matches === 'function' && root.matches(':hover'));
+      const focused = root.contains(document.activeElement);
+      if (root.dataset.pinned === 'true' || hovered || focused) {
         dismissCard();
       }
     };
@@ -127,10 +159,26 @@ const instanceId = `wiki-term-${slug}-${Math.random().toString(36).slice(2, 10)}
     document.addEventListener('click', onDocumentClick);
     document.addEventListener('keydown', onDocumentKeydown);
 
-    root.addEventListener('pointerleave', clearDismissed);
+    root.addEventListener('pointerenter', () => {
+      isHovered = true;
+      syncCardVisibility();
+    });
+    root.addEventListener('pointerleave', () => {
+      isHovered = false;
+      if (!root.contains(document.activeElement)) {
+        delete root.dataset.dismissed;
+      }
+      syncCardVisibility();
+    });
+    root.addEventListener('focusin', syncCardVisibility);
     root.addEventListener('focusout', (event) => {
       if (!(event.relatedTarget instanceof Node) || !root.contains(event.relatedTarget)) {
-        clearDismissed();
+        if (!isHovered) {
+          delete root.dataset.dismissed;
+        }
+        setCardHidden(
+          root.dataset.pinned !== 'true' && (!isHovered || root.dataset.dismissed === 'true')
+        );
       }
     });
 
