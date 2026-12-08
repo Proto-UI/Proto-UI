@@ -145,7 +145,12 @@ export function createWebShaderPresentationSink(
             if (acquired) {
               const fallback = presenter;
               presenter = createWebShaderPresenter(capabilities);
-              retirePresenter(fallback);
+              try {
+                retirePresenter(fallback);
+              } catch (error) {
+                retireScene(acquired);
+                throw error;
+              }
               if (operation !== turn) {
                 retireScene(acquired);
                 return;
