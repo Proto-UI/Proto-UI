@@ -45,9 +45,6 @@ const targets = {
   release: '.doc-stage-notice',
   releaseTitle: '.doc-stage-notice__title',
   releaseBody: '.doc-stage-notice__body',
-  note: '.starlight-aside--note',
-  noteTitle: '.starlight-aside--note .starlight-aside__title',
-  noteBody: '.starlight-aside--note .starlight-aside__content p',
   following: '[data-doc-flow] > p',
   stepTitle: '[data-docs-step] > h3.docs-step__title',
 };
@@ -148,11 +145,12 @@ function readPageFrame({
         ];
       })
     );
-    const note = document.querySelector<HTMLElement>(selectors.note)!;
-    const plane = ['ready', 'retained'].includes(note.dataset.noteSurfaceView ?? '')
-      ? note.querySelector<HTMLElement>('.site-note-surface-paint')
-      : null;
-    const paint = plane ? getComputedStyle(plane) : getComputedStyle(note, '::before');
+    // This page no longer authors a Starlight Aside, so the stage notice is the
+    // remaining top-of-article surface. Its own box carries the shipped border,
+    // radius and background that must survive module publication unchanged.
+    const notice = document.querySelector<HTMLElement>(selectors.release)!;
+    const noticeTitle = notice.querySelector<HTMLElement>(selectors.releaseTitle);
+    const paint = getComputedStyle(notice);
     const header = document
       .querySelector<HTMLElement>('[data-docs-site-header]')!
       .getBoundingClientRect();
@@ -383,8 +381,10 @@ function readPageFrame({
         borderWidth: paint.borderTopWidth,
         borderRadius: paint.borderTopLeftRadius,
       },
-      ready: note.dataset.noteSurfaceView,
-      runtime: note.dataset.noteSurfaceRuntime,
+      // The notice title is the page's own projection signal: no runtime owns it
+      // before modules, and the preferred runtime owns it after publication.
+      ready: noticeTitle?.dataset.typographyRuntime ? 'ready' : undefined,
+      runtime: noticeTitle?.dataset.typographyRuntime,
       fontStatus: document.fonts.status,
       theme: document.documentElement.dataset.theme,
       pageOverflow,
@@ -502,7 +502,7 @@ async function captureFailure(page: Page, name: string, failure: unknown) {
 async function record(page: Page, name: string, context: Record<string, unknown> = {}) {
   const result = await measure(page);
   // The whole document viewport stays visible, including content outside the
-  // note; a hidden-page/skeleton workaround cannot satisfy these artifacts.
+  // notice; a hidden-page/skeleton workaround cannot satisfy these artifacts.
   await captureViewport(page, path.join(directory, `${name}.png`));
   await writeFile(
     path.join(directory, `${name}.json`),
@@ -557,7 +557,7 @@ function compare(
       ).toBeLessThanOrEqual(1);
     if (key === 'stepTitle')
       expect(final.letterSpacing, `${key}.letterSpacing`).toBe(initial.letterSpacing);
-    if (!['release', 'note'].includes(key)) {
+    if (key !== 'release') {
       for (const property of [
         'fontSize',
         'fontWeight',
@@ -720,7 +720,7 @@ describe('quick-start first-frame continuity', () => {
             await checkpoint(page, prefix, 'navigation-commit');
             await loading;
             await checkpoint(page, prefix, 'native-content');
-            await page.locator(targets.noteBody).waitFor({ state: 'visible' });
+            await page.locator(targets.releaseBody).waitFor({ state: 'visible' });
             await checkpoint(page, prefix, 'native-styles');
             await page.waitForFunction(() => {
               const title = document.querySelector('h1[data-site-typography="h1"]');
@@ -740,18 +740,15 @@ describe('quick-start first-frame continuity', () => {
             await checkpoint(page, prefix, 'hydration');
             await page.waitForFunction(
               (runtime) => {
-                const note = document.querySelector<HTMLElement>('.starlight-aside--note');
                 const code = document.querySelector<HTMLElement>(
                   '#quick-start-cli-help[data-code-shell][data-code-presentation="docs"]'
                 );
                 return (
-                  note?.dataset.noteSurfaceView === 'ready' &&
                   document.querySelector('site-search')?.getAttribute('data-search-view') ===
                     'ready' &&
                   code === document.querySelector('[data-site-code-surface="frame"]') &&
                   code?.getAttribute('data-code-surface-view') === 'ready' &&
                   !!code.querySelector(':scope > [data-code-file-header]') &&
-                  note.dataset.noteSurfaceRuntime === runtime &&
                   document
                     .querySelector('.doc-stage-notice__title')
                     ?.getAttribute('data-typography-runtime') === runtime
@@ -1491,7 +1488,7 @@ describe('quick-start first-frame continuity', () => {
         }
       }, 90_000);
   for (const condition of conditions)
-    it(`no JavaScript ${condition.width}, system ${condition.colorScheme}: SSR dark note and text remain readable`, async () => {
+    it(`no JavaScript ${condition.width}, system ${condition.colorScheme}: SSR dark notice and text remain readable`, async () => {
       const context = await browser.newContext({
         javaScriptEnabled: false,
         viewport: condition,
@@ -1513,7 +1510,7 @@ describe('quick-start first-frame continuity', () => {
           return {
             fragmentTarget: document.querySelector(':target')?.id ?? null,
             title: rect('h1[data-site-typography="h1"]'),
-            note: rect('.starlight-aside--note'),
+            notice: rect('.doc-stage-notice'),
             viewport: { width: innerWidth, height: innerHeight },
           };
         });
@@ -1532,7 +1529,7 @@ describe('quick-start first-frame continuity', () => {
           'dark'
         );
         expect(reading.fragmentTarget).toBe('_top');
-        for (const key of ['title', 'note'] as const) {
+        for (const key of ['title', 'notice'] as const) {
           expect(reading[key].x, `${key} inside the reading viewport`).toBeGreaterThanOrEqual(0);
           expect(reading[key].y, `${key} inside the reading viewport`).toBeGreaterThanOrEqual(0);
           expect(reading[key].right).toBeLessThanOrEqual(reading.viewport.width);
