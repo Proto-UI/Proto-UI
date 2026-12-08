@@ -4,7 +4,7 @@ desp: 'How Proto UI materializes instances, runs modules, and hands work to an A
 description: 'How Proto UI materializes instances, runs modules, and hands work to an Adapter host'
 ---
 
-The 0.2 execution path is runtime-based: a Prototype definition is materialized into a `RuntimeSession`, semantic Modules run behind controlled facades and ports, and an Adapter supplies a `RuntimeHost` plus host capabilities. This page describes that shipped path from the current implementation and catalog.
+The 0.3 execution path is runtime-based: a Prototype definition is materialized into a `RuntimeSession`, semantic Modules run behind controlled facades and ports, and an Adapter supplies a `RuntimeHost` plus host capabilities. This page describes that shipped path from the current implementation and catalog.
 
 Most lifecycle entities named here are still `draft`; `C-LIFECYCLE-0008` (view intent) is `active`. A passing implementation is evidence for a draft rule, not an automatic lifecycle promotion.
 

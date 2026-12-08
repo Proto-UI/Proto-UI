@@ -4,7 +4,7 @@ desp: 'Proto UI 如何物化 instance、运行 Module 并把工作交给 Adapter
 description: 'Proto UI 如何物化 instance、运行 Module 并把工作交给 Adapter host'
 ---
 
-0.2 的执行路径以 Runtime 为基础：Prototype definition 被物化为 `RuntimeSession`，语义 Module 通过受控 facade 与 port 运行，Adapter 则提供 `RuntimeHost` 和 host capability。本文依据当前实现与 catalog 描述这条已交付路径。
+0.3 的执行路径以 Runtime 为基础：Prototype definition 被物化为 `RuntimeSession`，语义 Module 通过受控 facade 与 port 运行，Adapter 则提供 `RuntimeHost` 和 host capability。本文依据当前实现与 catalog 描述这条已交付路径。
 
 本文点名的大部分 lifecycle entity 仍是 `draft`；view intent 的 `C-LIFECYCLE-0008` 已是 `active`。实现已经通过测试，只能作为 draft rule 的证据，不会自动提升其生命周期。
 
