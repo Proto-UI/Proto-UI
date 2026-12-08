@@ -85,7 +85,7 @@ export default definePrototype<LiquidGlassInputOtpSlotProps, InputOtpSlotExposes
       intent: (i) => i.feedback.style.use(tw(`bg-muted text-muted-foreground ${COMMAND_BLOCKED}`)),
     });
     def.rule({
-      when: (w) => w.meta('reducedMotion').eq(true),
+      when: (w) => w.meta('preference.reducedMotion').eq('reduce'),
       intent: (i) => i.feedback.style.use(tw('transition-none')),
     });
     return inherited.render;

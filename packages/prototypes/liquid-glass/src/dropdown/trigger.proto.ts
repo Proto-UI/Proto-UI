@@ -106,6 +106,9 @@ export default definePrototype<DropdownTriggerProps, DropdownTriggerExposes>({
       // Whole-host opacity composites both over an uncontrolled backdrop.
       intent: (i) => i.feedback.style.use(tw(COMMAND_DISABLED_FOCUSABLE)),
     });
+    def.props.watch(['indicator'], (run) => {
+      run.update();
+    });
     return (renderer) => {
       const props = renderer.read.props.get();
       return [
@@ -114,6 +117,7 @@ export default definePrototype<DropdownTriggerProps, DropdownTriggerExposes>({
           ? renderer.svg.root(
               {
                 viewBox: '0 0 24 24',
+                'aria-hidden': 'true',
                 width: 14,
                 height: 14,
                 fill: 'none',
