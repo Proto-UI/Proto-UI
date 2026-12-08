@@ -97,3 +97,50 @@ it.each([
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+it('keeps inline Rule rows admitted only across effect-free imported helpers', () => {
+  const lists = [
+    ...Array.from({ length: 8 }, (_, count) =>
+      `[${Array.from({ length: count }, (_, index) => `'row-${index}'`).join(', ')}]`
+    ),
+    '[0, -1, 2.5, true, false, null]',
+  ];
+  const modules = [
+    { name: 'empty', text: '', admitted: true },
+    { name: 'function-only', text: 'export function unused() {}', admitted: true },
+    { name: 'eval', text: "eval('sideEffect()');", admitted: false },
+    { name: 'opaque-initializer', text: "const opaque = eval('sideEffect()');", admitted: false },
+    { name: 'require', text: "require('./foreign');", admitted: false },
+    { name: 'dynamic-import', text: "import('./foreign');", admitted: false },
+    { name: 'with', text: 'with (foreign) { void value; }', admitted: false },
+  ];
+
+  for (const list of lists) {
+    const entry = ts.createSourceFile(
+      '/entry.ts',
+      `export function entry() { for (const row of ${list}) { void row; } }`,
+      ts.ScriptTarget.Latest,
+      true
+    );
+    const entryLoop = entry.statements.find(ts.isFunctionDeclaration)!.body!.statements.find(
+      ts.isForOfStatement
+    )!;
+    const proof = createFiniteRowLifetimeProof(entry);
+    expect(proof(entryLoop.expression), `entry ${list}`).toBe(true);
+
+    for (const module of modules) {
+      const helper = ts.createSourceFile(
+        '/helper.ts',
+        `${module.text}\nexport function helper() { for (const row of ${list}) { void row; } }`,
+        ts.ScriptTarget.Latest,
+        true
+      );
+      const declaration = helper.statements.find(
+        (statement) => ts.isFunctionDeclaration(statement) && statement.name?.text === 'helper'
+      )!;
+      const loop = declaration.body!.statements.find(ts.isForOfStatement)!;
+      expect(proof(loop.expression), `${module.name} ${list}`).toBe(module.admitted);
+      expect(proof(loop.expression), `${module.name} ${list} repeated`).toBe(module.admitted);
+    }
+  }
+});
