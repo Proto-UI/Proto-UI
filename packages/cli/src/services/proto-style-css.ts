@@ -255,25 +255,56 @@ function renderProtoStyleTokenCssForTarget(tokens: string[], target: ProtoStyleC
     lines.push('');
   }
 
-  if (tokens.includes('surface-fade')) {
-    lines.push(
-      '  @media (prefers-reduced-motion: reduce) {',
-      '    :where([data-pui-style~="surface-fade"]) { transition-duration: 0ms; }',
-      '  }',
-      '  @starting-style {',
-      '    :where([data-pui-style~="surface-fade"][data-pui-style~="opacity-100"]) { opacity: 0; }',
-      '  }',
-      ''
-    );
+  const surfaceFadeRules = rules.filter(
+    (rule) => splitVariants(rule.token).at(-1) === 'surface-fade'
+  );
+  if (surfaceFadeRules.length > 0) {
+    lines.push(`  @media ${SYSTEM_REDUCED_MOTION_MEDIA_QUERY} {`);
+    for (const rule of surfaceFadeRules) {
+      const selectors = buildSelectors(rule.token, { target });
+      if (selectors.length === 0) continue;
+      lines.push(`    ${selectors.join(',\n    ')} {`);
+      lines.push('      transition-duration: 0ms;');
+      if (target === 'shadow-split') {
+        lines.push(
+          `      ${splitCompiledReceipt(selectors.join(','), ['transition-duration: 0ms;'])}`
+        );
+      }
+      lines.push('    }');
+    }
+    lines.push('  }');
+    lines.push('  @starting-style {');
+    for (const rule of surfaceFadeRules) {
+      const selectors = buildSelectors(rule.token, { target });
+      if (selectors.length === 0) continue;
+      const startingSelectors = selectors.map(
+        (selector) => `${selector}:where([${PUI_STYLE_ATTR}~="opacity-100"])`
+      );
+      lines.push(`    ${startingSelectors.join(',\n    ')} {`);
+      lines.push('      opacity: 0;');
+      lines.push('    }');
+    }
+    lines.push('  }', '');
   }
 
-  if (tokens.includes('forced-colors-focus-outline')) {
-    lines.push(
-      '  @media (forced-colors: active) {',
-      '    :where([data-pui-style~="forced-colors-focus-outline"]) { outline-color: Highlight; }',
-      '  }',
-      ''
-    );
+  const forcedColorsOutlineRules = rules.filter(
+    (rule) => splitVariants(rule.token).at(-1) === 'forced-colors-focus-outline'
+  );
+  if (forcedColorsOutlineRules.length > 0) {
+    lines.push('  @media (forced-colors: active) {');
+    for (const rule of forcedColorsOutlineRules) {
+      const selectors = buildSelectors(rule.token, { target });
+      if (selectors.length === 0) continue;
+      lines.push(`    ${selectors.join(',\n    ')} {`);
+      lines.push('      outline-color: Highlight;');
+      if (target === 'shadow-split') {
+        lines.push(
+          `      ${splitCompiledReceipt(selectors.join(','), ['outline-color: Highlight;'])}`
+        );
+      }
+      lines.push('    }');
+    }
+    lines.push('  }', '');
   }
 
   if (unknown.length > 0) {
