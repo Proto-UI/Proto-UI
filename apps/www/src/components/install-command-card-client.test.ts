@@ -9,8 +9,8 @@ function fixture(id: string, tag = 'wc-shadcn-button'): HTMLElement {
   card.innerHTML = `
     <${tag} data-manager-tab="npm" data-site-control-family="shadcn" aria-pressed="true">npm</${tag}>
     <${tag} data-manager-tab="pnpm" data-site-control-family="shadcn" aria-pressed="false">pnpm</${tag}>
-    <pre data-command-panel="npm">npx @proto.ui/cli@0.2.0 --help</pre>
-    <pre data-command-panel="pnpm" class="install-command-card__body--hidden" hidden>pnpm dlx @proto.ui/cli@0.2.0 --help</pre>`;
+    <pre data-command-panel="npm">npx @proto.ui/cli@0.3.0 --help</pre>
+    <pre data-command-panel="pnpm" class="install-command-card__body--hidden" hidden>pnpm dlx @proto.ui/cli@0.3.0 --help</pre>`;
   document.body.append(card);
   return card;
 }
@@ -81,12 +81,12 @@ describe('InstallCommandCard navigation lifetime', () => {
     const card = fixture('unknown', 'button');
     const tab = card.querySelector<HTMLElement>('[data-manager-tab="pnpm"]')!;
     const command = card.querySelector<HTMLElement>('[data-command-panel="pnpm"]')!;
-    command.textContent = 'pnpm dlx @proto.ui/cli@0.2.0 add wc base-button';
+    command.textContent = 'pnpm dlx @proto.ui/cli@0.3.0 add wc base-button';
     tab.dataset.managerTab = 'missing';
     initInstallCommandCards(card);
     tab.click();
     expect(card.dataset.activeManager).toBe('npm');
-    expect(command.textContent).toBe('pnpm dlx @proto.ui/cli@0.2.0 add wc base-button');
+    expect(command.textContent).toBe('pnpm dlx @proto.ui/cli@0.3.0 add wc base-button');
     expect(command.hidden).toBe(true);
   });
 
