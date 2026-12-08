@@ -359,7 +359,7 @@ export const BRUTALIST_STYLE_TOKENS: string[] = [
   'data-[side=top]:z-10',
   'data-[status=critical]:bg-destructive',
   'data-[status=suboptimal]:bg-canary',
-  'data-[today]:not-[data-selected]:bg-transparent',
+  'data-[today]:not-[data-hovered]:not-[data-range-middle]:not-[data-range-pending]:not-[data-selected]:bg-transparent',
   'data-[today]:not-[data-selected]:font-bold',
   'data-[today]:not-[data-selected]:font-heading',
   'data-[type=default]:bg-background',
