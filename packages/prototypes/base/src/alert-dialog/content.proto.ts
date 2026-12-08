@@ -87,6 +87,7 @@ function setupAlertDialogContent(
   const open = def.state.bool('open', false);
   def.expose.state('open', open);
 
+  let logicalRun: any = null;
   let mountedRun: any = null;
   let currentContext: AlertDialogContextValue | null = null;
   let warnedMissingAlertDescription = false;
@@ -141,24 +142,25 @@ function setupAlertDialogContent(
   ) => {
     const prevOpen = open.get();
     open.set(nextOpen, reason ?? 'reason: alertDialog content sync => open');
-    if (nextOpen) {
-      overlay.openOverlay(reason ?? 'alertDialog.open');
-    } else {
+    if (!nextOpen) {
       overlay.close(reason ?? 'alertDialog.close');
-    }
-    // Context remains live while the L1 view is detached. Structural intent
-    // is driven by Transition below, but overlay/focus effects require a
-    // mounted view and must not be consumed early by the retained instance.
-    if (!mountedRun) return;
-    if (nextOpen) {
-      if (!prevOpen || !focusScope.isActive()) {
-        focusScope.activate({ reason: options?.focusReason ?? 'programmatic' });
-        const cancel = mountedRun.anatomy.partsOf(ALERT_DIALOG_FAMILY, 'cancel')[0];
-        const focus = cancel?.getExpose('focusSelf');
-        if (typeof focus === 'function') focus({ reason: options?.focusReason ?? 'programmatic' });
+      // Accepted close retires the logical scope even if zero-duration
+      // Presence detached it; a newer activation owns its own restoration.
+      if (prevOpen && logicalRun && !open.get() && !overlay.isOpen()) {
+        focusScope.deactivate({ reason: options?.focusReason ?? 'programmatic' });
       }
-    } else {
-      if (prevOpen) focusScope.deactivate({ reason: options?.focusReason ?? 'programmatic' });
+      return;
+    }
+    overlay.openOverlay(reason ?? 'alertDialog.open');
+    // Context remains live while the L1 view is detached. Structural intent
+    // is driven by Transition below, but focus entry requires a mounted view
+    // and must not be consumed early by the retained instance.
+    if (!mountedRun) return;
+    if (!prevOpen || !focusScope.isActive()) {
+      focusScope.activate({ reason: options?.focusReason ?? 'programmatic' });
+      const cancel = mountedRun.anatomy.partsOf(ALERT_DIALOG_FAMILY, 'cancel')[0];
+      const focus = cancel?.getExpose('focusSelf');
+      if (typeof focus === 'function') focus({ reason: options?.focusReason ?? 'programmatic' });
     }
   };
 
@@ -186,6 +188,7 @@ function setupAlertDialogContent(
   });
 
   def.lifecycle.onCreated((run) => {
+    logicalRun = run;
     const ctx = run.context.read(ALERT_DIALOG_CONTEXT);
     currentContext = ctx;
     syncIdentity(ctx);
@@ -210,20 +213,35 @@ function setupAlertDialogContent(
 
   def.lifecycle.onUnmounted(() => {
     mountedRun = null;
+  });
+  def.lifecycle.onBeforeDispose(() => {
+    logicalRun = null;
+    mountedRun = null;
     currentContext = null;
   });
+  const readLiveContext = (run: any): AlertDialogContextValue | null => {
+    try {
+      return run.context.read(ALERT_DIALOG_CONTEXT);
+    } catch (error) {
+      if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return null;
+      throw error;
+    }
+  };
 
   overlay.open.watch((_ctx, event) => {
     if (event.type !== 'next' || event.next || event.reason !== 'escape') return;
-    const run = mountedRun;
-    if (!run) return;
-    const ctx = currentContext;
-    if (!ctx) return;
-    if (!ctx.open) return;
-    requestAlertDialogOpen(run, false, 'escape', 'keyboard');
-    // Request delivery may synchronously replace the owner's open input.
-    // Restore only a still-open controlled fact, never the pre-request snapshot.
-    if (currentContext?.controlled && currentContext.open) overlay.openOverlay('controlled.sync');
+    const run = logicalRun;
+    const expectedRootId = currentContext?.rootId;
+    if (!run || !expectedRootId || !open.get() || overlay.isOpen()) return;
+    const ctx = readLiveContext(run);
+    if (!ctx?.open || ctx.rootId !== expectedRootId) return;
+    if (!requestAlertDialogOpen(run, false, 'escape', 'keyboard', expectedRootId)) return;
+    // Request delivery may synchronously replace the owner or its open input.
+    if (logicalRun !== run) return;
+    const current = readLiveContext(run);
+    if (current?.rootId === expectedRootId && current.controlled && current.open && open.get()) {
+      overlay.openOverlay('controlled.sync');
+    }
   });
 
   boundary.subscribeOutside(() => {

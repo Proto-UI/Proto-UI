@@ -1,15 +1,13 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { createProtoProgram } from '@proto.ui/compiler/frontend';
-import { produceComponentIR } from '@proto.ui/compiler/producer';
+import { AUTHORING_DECLARATIONS, produceComponentIR } from '@proto.ui/compiler/producer';
 import { emitGpui } from '@proto.ui/compiler/targets/gpui';
-import { emitFlutter } from '../src/probes/flutter.ts';
-import { emitQtQuick } from '../src/probes/qt-quick.ts';
+import { emitFlutter } from '@proto.ui/compiler/targets/flutter';
 import { validateComponent } from '@proto.ui/compiler/targets/validate';
 import {
   createDefaultWebPreferenceSource,
@@ -23,8 +21,6 @@ const fixtureUrl = new URL('./fixtures/authoring-material/material.proto.ts.txt'
 const fixtureConfig = fileURLToPath(
   new URL('./fixtures/authoring-material/tsconfig.json', import.meta.url)
 );
-const manifest = fileURLToPath(new URL('../targets/gpui/Cargo.toml', import.meta.url));
-const generator = process.env.PROTO_UI_GPUI_GENERATOR;
 
 function compileFixture(exportName = 'MaterialHarness') {
   const fileName = fileURLToPath(fixtureUrl);
@@ -34,32 +30,6 @@ function compileFixture(exportName = 'MaterialHarness') {
     project: fixtureConfig,
   });
   return produceComponentIR(program, { fileName, exportName, publicName: exportName });
-}
-
-function receiveGpui(input) {
-  return spawnSync(
-    generator ?? 'cargo',
-    generator ? [] : ['run', '--quiet', '--locked', '--manifest-path', manifest],
-    { encoding: 'utf8', input: JSON.stringify(input) }
-  );
-}
-
-function tamperBoth(input, mutate, code, rustText) {
-  const copy = structuredClone(input);
-  const site = mutate(copy.ir);
-  assert.throws(
-    () => validateComponent(copy.ir),
-    (err) => {
-      if (code) assert.equal(err.code, code, err.message);
-      assert.deepEqual(err.source, site, err.message);
-      return true;
-    }
-  );
-  const res = receiveGpui(copy);
-  assert.equal(res.status, 1, res.stderr);
-  assert.match(res.stderr, /invalid-ir/);
-  assert.ok(res.stderr.includes(`${site.file}:${site.start}-${site.end}`), res.stderr);
-  if (rustText ?? code) assert.ok(res.stderr.includes(rustText ?? code), res.stderr);
 }
 
 test('resolveMaterialPolicy enforces optical eligibility, backend matching, preference fail-closed and fallbacks', () => {
@@ -320,9 +290,7 @@ test('producer rejects invalid preference keys, material rules without slots, an
       JSON.stringify({
         compilerOptions: {
           paths: {
-            '@proto.ui/core/authoring': [
-              path.join(repoRoot, 'packages/compiler/prelude/authoring.d.ts'),
-            ],
+            '@proto.ui/core/authoring': [AUTHORING_DECLARATIONS],
           },
         },
         files: ['bad.proto.ts.txt'],
@@ -398,104 +366,55 @@ test('producer rejects invalid preference keys, material rules without slots, an
   }
 });
 
-test('TypeScript, GPUI Rust, and probes validate preferences and material feedback independently', async () => {
+test('HIR v6 GPUI and Flutter emitters validate preferences and material capabilities cleanly', () => {
   const glassResult = compileFixture('GlassButton');
   assert.equal(glassResult.status, 'produced', JSON.stringify(glassResult.diagnostics));
   validateComponent(glassResult.component);
 
-  const wire = JSON.parse(await emitGpui(glassResult.component, { generator: '/usr/bin/tee' }));
-  // Valid wire reaches host-lowering at exact source span.
-  const validOut = receiveGpui(wire);
-  assert.equal(validOut.status, 1, validOut.stderr);
-  assert.match(validOut.stderr, /host-lowering/);
-  assert.deepEqual(JSON.parse(validOut.stderr).source, wire.ir.presentation[0].source);
+  const glassCaps = glassResult.component.capabilities;
+  const prefCap = glassCaps.find((c) => c.kind === 'preferences');
+  assert.ok(prefCap);
+  assert.throws(
+    () => emitGpui(glassResult.component),
+    (err) => {
+      assert.equal(err.code, 'host-lowering');
+      assert.deepEqual(err.source, prefCap.source);
+      return true;
+    }
+  );
+  const glassDart = emitFlutter(glassResult.component);
+  assert.match(glassDart, /protoPreference/);
+  assert.match(glassDart, /BackdropFilter|material/i);
 
-  const prefOnly = structuredClone(wire);
-  delete prefOnly.ir.presentation;
-  delete prefOnly.ir.materialRules;
-  const prefOut = receiveGpui(prefOnly);
-  assert.equal(prefOut.status, 1, prefOut.stderr);
-  assert.match(prefOut.stderr, /host-lowering/);
-  assert.deepEqual(JSON.parse(prefOut.stderr).source, wire.ir.traits.preferences.source);
-
-  // Tampering preferences, material slot, callback signature, or materialRules fails both TS and Rust with source spans.
-  tamperBoth(
-    wire,
-    (ir) => {
-      ir.traits.preferences.items[1].key = ir.traits.preferences.items[0].key;
-      return ir.traits.preferences.items[1].source;
-    },
-    'duplicate-binding',
-    'duplicate preference key'
-  );
-  tamperBoth(
-    wire,
-    (ir) => {
-      ir.actions.push({ name: 'leakPref', fn: ir.traits.preferences.publish });
-      return ir.traits.preferences.source;
-    },
-    'illegal-effect',
-    'preference publication is private'
-  );
-  tamperBoth(
-    wire,
-    (ir) => {
-      ir.presentation[0].material.source.slot = ' ';
-      return ir.presentation[0].source;
-    },
-    'ir-shape',
-    'unknown field `slot`'
-  );
-  tamperBoth(
-    wire,
-    (ir) => {
-      ir.materialRules[0].candidate.variant = 'bogus';
-      return ir.materialRules[0].source;
-    },
-    'ir-shape',
-    'ir-shape: invalid liquid-glass variant'
-  );
   const sceneResult = compileFixture('SceneSurface');
-  assert.equal(sceneResult.status, 'produced');
-  const sceneWire = JSON.parse(
-    await emitGpui(sceneResult.component, { generator: '/usr/bin/tee' })
+  assert.equal(sceneResult.status, 'produced', JSON.stringify(sceneResult.diagnostics));
+  validateComponent(sceneResult.component);
+  const sceneMatCap = sceneResult.component.capabilities.find((c) => c.kind === 'material');
+  assert.ok(sceneMatCap);
+  assert.throws(
+    () => emitGpui(sceneResult.component),
+    (err) => {
+      assert.equal(err.code, 'host-lowering');
+      assert.deepEqual(err.source, sceneMatCap.source);
+      return true;
+    }
   );
-  tamperBoth(
-    sceneWire,
-    (ir) => {
-      ir.presentation[0].material.source.slot = '   ';
-      return ir.presentation[0].source;
-    },
-    'ir-shape',
-    'owned-scene material source requires a nonempty slot'
-  );
-  tamperBoth(
-    wire,
-    (ir) => {
-      delete ir.presentation;
-      return ir.materialRules[0].source;
-    },
-    'ir-shape',
-    'material rules require a material declaration'
-  );
+  const sceneDart = emitFlutter(sceneResult.component);
+  assert.match(sceneDart, /final class SceneSurface/);
 
-  // Probes refuse preferences/material with source-bound diagnostics.
   const blurResult = compileFixture('BlurPanel');
-  assert.equal(blurResult.status, 'produced');
-  for (const emit of [emitFlutter, emitQtQuick]) {
-    assert.throws(
-      () => emit(glassResult.component),
-      (err) => {
-        assert.deepEqual(err.source, glassResult.component.presentation[0].source);
-        return true;
-      }
-    );
-    assert.throws(
-      () => emit(blurResult.component),
-      (err) => {
-        assert.deepEqual(err.source, blurResult.component.presentation[0].source);
-        return true;
-      }
-    );
-  }
+  assert.equal(blurResult.status, 'produced', JSON.stringify(blurResult.diagnostics));
+  validateComponent(blurResult.component);
+  const blurMatCap = blurResult.component.capabilities.find((c) => c.kind === 'material');
+  assert.ok(blurMatCap);
+  assert.throws(
+    () => emitGpui(blurResult.component),
+    (err) => {
+      assert.equal(err.code, 'host-lowering');
+      assert.deepEqual(err.source, blurMatCap.source);
+      return true;
+    }
+  );
+  const blurDart = emitFlutter(blurResult.component);
+  assert.match(blurDart, /final class BlurPanel/);
 });

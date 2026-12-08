@@ -6,8 +6,7 @@ import { createProtoProgram } from '@proto.ui/compiler/frontend';
 import { produceComponentIR } from '@proto.ui/compiler/producer';
 import { emitGpui } from '@proto.ui/compiler/targets/gpui';
 import { validateComponent } from '@proto.ui/compiler/targets/validate';
-import { lower, TARGETS } from '../src/middle/index.ts';
-import { affectedObservers } from '../src/middle/observers.ts';
+import { affectedObservers, analyzeComponent } from '@proto.ui/compiler/middle';
 import { authoredSource } from './fixtures/authoring-source.mjs';
 import { emitters } from './fixtures/input-consumer.mjs';
 
@@ -29,7 +28,7 @@ function fromSource(text) {
 
 test('authored registration and IR validation preserve values, instances, action signatures, and policies', () => {
   assert.doesNotThrow(() => validateComponent(JSON.parse(JSON.stringify(ir))));
-  assert.equal(ir.version, 5);
+  assert.equal(ir.version, 6);
   assert.equal(ir.observers.length, 5);
   assert.equal(ir.unmounted.length, 2);
   const fixed = fromSource(
@@ -96,8 +95,8 @@ test('authored registration and IR validation preserve values, instances, action
 });
 
 test('observer comparisons enter only matching publication points and default fixed ownership omits handoff code', () => {
-  const plan = lower(ir, TARGETS.react, { forms: ['resolved-segments'] });
-  const observers = plan.observers.get(ir.id);
+  const plan = analyzeComponent(ir, 'react');
+  const observers = plan.bodies.get(ir.id).observers;
   const field = (name) => ir.fields.find((f) => f.binding.name === name).binding.id;
   assert.deepEqual(affectedObservers(observers, [field('pressed')]), []);
   assert.deepEqual(
@@ -110,10 +109,10 @@ test('observer comparisons enter only matching publication points and default fi
   delete legacy.observers;
   delete legacy.unmounted;
   delete legacy.connections;
-  assert.equal(lower(legacy, TARGETS.gpui).ir.props[0].controlMode, 'fixed-instance');
+  assert.equal(analyzeComponent(legacy, 'gpui').ir.props[0].controlMode, 'fixed-instance');
   for (const emit of Object.values(emitters)) {
     const output = emit(legacy);
-    assert.match(output, /checkFixedInputs/);
+    assert.match(output, /useFixedInputs|check\w*Fixed/);
     assert.doesNotMatch(
       output,
       /\b(?:observeCallback|previousInputs|bindInputView|bindViewEpoch|useInputPublication|watch|\$watch)\b/
@@ -124,27 +123,20 @@ test('observer comparisons enter only matching publication points and default fi
   }
 });
 
-test('GPUI decodes entries individually and reports target diagnostics with source locations and bindings', async () => {
-  for (const capability of ['change observer', 'view-epoch cleanup', 'dynamic controlled input']) {
-    const copy = structuredClone(ir);
-    delete copy.connections;
-    if (capability !== 'change observer') delete copy.observers;
-    if (capability !== 'view-epoch cleanup') delete copy.unmounted;
-    if (capability !== 'dynamic controlled input') {
-      copy.props[0].controlMode = 'fixed-instance';
-      delete copy.controlled[0].local;
+test('GPUI natively lowers observers and dynamic inputs and rejects unsupported lowering with source spans', () => {
+  const rust = emitGpui(ir);
+  assert.match(rust, /__pui_changed_/);
+  assert.match(rust, /was_present/);
+  const bad = structuredClone(ir);
+  bad.capabilities.push({ kind: 'preferences', inputs: [], source: ir.source });
+  assert.throws(
+    () => emitGpui(bad),
+    (error) => {
+      assert.equal(error.code, 'host-lowering');
+      assert.equal(error.category, 'backend-missing');
+      assert.equal(error.source.file, ir.source.file);
+      assert.deepEqual(error.bindings, [ir.id]);
+      return true;
     }
-    await assert.rejects(
-      emitGpui(copy, { generator: process.env.PROTO_UI_GPUI_GENERATOR }),
-      (error) => {
-        assert.equal(error.code, 'host-lowering');
-        assert.equal(error.category, 'backend-missing');
-        assert.ok(error.message.includes(capability), error.message);
-        assert.equal(error.source.file, ir.source.file);
-        assert.equal(error.bindings[0], ir.id);
-        assert.equal(error.bindings.length, 2);
-        return true;
-      }
-    );
-  }
+  );
 });

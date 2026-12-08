@@ -179,26 +179,15 @@ export function normalizeChildren(
   const out: TemplateChild[] = [];
 
   const push = (v: unknown) => {
-    if (typeof v === 'boolean') {
+    if (typeof v === 'boolean' || v === undefined) {
       throw new Error(
-        `[Template] boolean child is illegal. Use null for empty, or omit the child.`
-      );
-    }
-    if (v === undefined) {
-      // disallow in authoring syntax: portability
-      throw new Error(
-        `[Template] undefined child is illegal. Use null for empty, or omit the child.`
+        `[Template] ${v === undefined ? 'undefined' : 'boolean'} child is illegal. Use null for empty, or omit the child.`
       );
     }
     if (v === null) {
       if (cfg.keepNull) out.push(null);
       return; // filtered by default
     }
-    if (typeof v === 'string' || typeof v === 'number') {
-      out.push(v);
-      return;
-    }
-    // object should be a TemplateNode (we keep validation minimal here; can tighten later)
     out.push(v as TemplateChild);
   };
 
@@ -226,12 +215,10 @@ export function normalizeChildren(
 }
 
 function isTemplateProps(v: any): v is TemplateProps {
-  if (!v || typeof v !== 'object') return false;
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return false;
   // Only allowed key is "style"
   const keys = Object.keys(v);
-  if (keys.length === 0) return true;
-  if (keys.length === 1 && keys[0] === 'style') return true;
-  return false;
+  return keys.length === 0 || (keys.length === 1 && keys[0] === 'style');
 }
 
 function assertTemplateProps(v: any) {
@@ -242,7 +229,7 @@ function assertTemplateProps(v: any) {
       )}`
     );
   }
-  if (v?.style && !isTemplateStyleHandle(v.style)) {
+  if (v.style !== undefined && !isTemplateStyleHandle(v.style)) {
     throw new Error(`[Template] style must be a TemplateStyleHandle.`);
   }
 }
@@ -332,6 +319,10 @@ export function createRendererPrimitives(opt: RendererPrimitivesOptions = {}) {
   };
 
   const slot = r.slot;
+  const leaf =
+    <TTag extends Exclude<SvgTemplateTag, 'svg' | 'g'>, TProps>(tag: TTag) =>
+    (props: TProps) =>
+      createSvgNode(tag, props, null);
   const svg: SvgFactories = {
     root(props, children = null) {
       return createSvgNode('svg', props, normalizeChildren(children, normOpt));
@@ -339,27 +330,13 @@ export function createRendererPrimitives(opt: RendererPrimitivesOptions = {}) {
     g(props = {}, children = null) {
       return createSvgNode('g', props, normalizeChildren(children, normOpt));
     },
-    path(props) {
-      return createSvgNode('path', props, null);
-    },
-    circle(props) {
-      return createSvgNode('circle', props, null);
-    },
-    rect(props) {
-      return createSvgNode('rect', props, null);
-    },
-    line(props) {
-      return createSvgNode('line', props, null);
-    },
-    polyline(props) {
-      return createSvgNode('polyline', props, null);
-    },
-    ellipse(props) {
-      return createSvgNode('ellipse', props, null);
-    },
-    polygon(props) {
-      return createSvgNode('polygon', props, null);
-    },
+    path: leaf('path'),
+    circle: leaf('circle'),
+    rect: leaf('rect'),
+    line: leaf('line'),
+    polyline: leaf('polyline'),
+    ellipse: leaf('ellipse'),
+    polygon: leaf('polygon'),
   };
 
   const decoration = (target: OwnedDecorationTarget): TemplateNode => {

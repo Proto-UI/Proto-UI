@@ -526,4 +526,46 @@ describe('EventModuleImpl (contract-ish)', () => {
     good.dispatch('press.commit', { ok: true });
     expect(calls.length).toBe(1);
   });
+
+  it('unbind() and onProtoPhase(unmounted): deactivate and remove remaining listeners even when an earlier removeEventListener throws', () => {
+    const sys = createSysCaps();
+    const good = new FakeEventTarget();
+    let throwOnRemove = true;
+    const throwingRoot = new FakeEventTarget();
+    const origRemove = throwingRoot.removeEventListener.bind(throwingRoot);
+    throwingRoot.removeEventListener = ((type: any, fn: any) => {
+      origRemove(type, fn);
+      if (throwOnRemove) throw new Error('host removeEventListener failed');
+    }) as any;
+
+    const caps = makeCaps({
+      sys,
+      getRootTarget: () => throwingRoot as any,
+      getGlobalTarget: () => good as any,
+    });
+    const impl = new EventModuleImpl(caps, 'p-x');
+
+    sys.__setExecPhase('setup');
+    impl.on('press.commit' as any);
+    impl.onGlobal('key.down' as any);
+
+    sys.__setExecPhase('callback');
+    const { calls, dispatch } = makeDispatch();
+    impl.bind(dispatch);
+
+    expect(() => impl.unbind()).toThrowError(/host removeEventListener failed/);
+    expect((impl as any).isBound).toBe(false);
+    // The second listener on `good` must still have been deactivated and removed.
+    expect(good.count('key.down')).toBe(0);
+    good.dispatch('key.down', { key: 'Enter' });
+    expect(calls).toEqual([]);
+
+    // Rebind and test onProtoPhase('unmounted') when removal throws: state still resets cleanly.
+    impl.bind(dispatch);
+    expect(() => impl.onProtoPhase('unmounted')).toThrowError(/host removeEventListener failed/);
+    expect((impl as any).isBound).toBe(false);
+    expect(good.count('key.down')).toBe(0);
+    expect(impl.getDiagnostics()).toEqual([]);
+    throwOnRemove = false;
+  });
 });

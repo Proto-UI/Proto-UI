@@ -9,7 +9,7 @@ import { build } from 'esbuild';
 import { chromium } from 'playwright-core';
 import ts from 'typescript';
 import { emitReact } from '@proto.ui/compiler/targets/react';
-import { orderedSignalLedger } from './fixtures/backend-programs.ts';
+import { orderedSignalLedger } from './fixtures/react-v6-programs.ts';
 import { assertOrderedLedger } from './fixtures/ordered-ledger-host.mjs';
 
 const trace = JSON.parse(
@@ -34,13 +34,13 @@ test('host-state segments publish, fail and deliver like the reference lowering 
     await symlink(source, destination, 'dir');
   }
   const optimized = emitReact(orderedSignalLedger());
-  const reference = emitReact(orderedSignalLedger(), { reference: true });
-  // The optimized module keeps state in React and holds no draft, queue or store, also
-  // for the action that delivers two effects in order.
+  const reference = emitReact(orderedSignalLedger(), { minimumReact: '19.2' });
+  // Single host-state lowering keeps state in React and holds no draft, queue or store,
+  // also for the action that delivers two effects in order.
   assert.match(optimized, /sendSignals\(/);
   assert.match(optimized, /useState/);
   assert.doesNotMatch(optimized, /FieldStore|FieldDraft|SignalQueue|useSyncExternalStore/);
-  assert.match(reference, /FieldStore/);
+  assert.doesNotMatch(reference, /FieldStore|FieldDraft|SignalQueue|useSyncExternalStore/);
   await writeFile(path.join(directory, 'LedgerOptimized.tsx'), optimized);
   await writeFile(path.join(directory, 'LedgerReference.tsx'), reference);
   const app = path.join(directory, 'host-state.tsx');

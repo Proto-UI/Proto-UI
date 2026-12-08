@@ -1,9 +1,9 @@
+/** Editor integration helper mapping Proto-UI frontend diagnostics to LSP ranges. */
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import ts from 'typescript';
-import { analyzeProtoProgram, createProtoProgram, type ProtoTarget } from './frontend/index.ts';
+import type ts from 'typescript';
+import { analyzeProtoProgram, createProtoProgram, type ProtoTarget } from './frontend.ts';
 
-/** A transport-neutral editor snapshot. No second lint implementation lives here. */
 export interface ProtoEditorInput {
   fileName: string;
   text: string;
@@ -33,45 +33,40 @@ export interface ProtoEditorDiagnostic {
   };
 }
 
-/**
- * Analyze unsaved text through the same Program/checker and rules as the CLI.
- * Ranges use zero-based UTF-16 editor positions, not language text-index semantics.
- * Project-level diagnostics without a source location remain in the result.
- */
 export function analyzeProtoDocument(input: ProtoEditorInput) {
   const cwd = input.currentDirectory ?? process.cwd();
-  const fileName = path.resolve(cwd, input.fileName);
-  const sourceOverrides = { ...input.sourceOverrides, [fileName]: input.text };
+  const filePath = path.resolve(cwd, input.fileName);
   const program = createProtoProgram({
-    rootNames: [...new Set([...(input.rootNames ?? []), fileName])],
+    rootNames: [...new Set([...(input.rootNames ?? []), filePath])],
     project: input.project,
     compilerOptions: input.compilerOptions,
     currentDirectory: cwd,
-    sourceOverrides,
+    sourceOverrides: { ...input.sourceOverrides, [filePath]: input.text },
   });
   const analysis = analyzeProtoProgram(program, { target: input.target });
-  const diagnostics: ProtoEditorDiagnostic[] = analysis.diagnostics.map((diagnostic) => {
-    const location = diagnostic.location;
-    const source = location && program.getSourceFile(location.file);
-    let range: ProtoEditorDiagnostic['range'];
-    if (location && source) {
-      const start = source.getPositionOfLineAndCharacter(location.line - 1, location.column - 1);
-      const end = Math.min(source.text.length, start + location.length);
-      range = {
-        start: source.getLineAndCharacterOfPosition(start),
-        end: source.getLineAndCharacterOfPosition(end),
-      };
-    }
+  const diagnostics: ProtoEditorDiagnostic[] = analysis.diagnostics.map((diag) => {
+    const loc = diag.location;
+    const sourceFile = loc ? program.getSourceFile(loc.file) : undefined;
+    const startOffset = loc && sourceFile
+      ? sourceFile.getPositionOfLineAndCharacter(loc.line - 1, loc.column - 1)
+      : 0;
     return {
-      ...(location ? { uri: pathToFileURL(location.file).href } : {}),
-      ...(range ? { range } : {}),
-      severity: diagnostic.severity === 'error' ? 1 : diagnostic.severity === 'warning' ? 2 : 3,
-      code: diagnostic.ruleId,
+      ...(loc ? { uri: pathToFileURL(loc.file).href } : {}),
+      ...(loc && sourceFile
+        ? {
+            range: {
+              start: sourceFile.getLineAndCharacterOfPosition(startOffset),
+              end: sourceFile.getLineAndCharacterOfPosition(Math.min(sourceFile.text.length, startOffset + loc.length)),
+            },
+          }
+        : {}),
+      severity: diag.severity === 'error' ? 1 : diag.severity === 'warning' ? 2 : 3,
+      code: diag.ruleId,
       source: 'proto',
-      message: diagnostic.message,
+      message: diag.message,
       data: {
-        category: diagnostic.category,
-        criterion: diagnostic.criterion,
+        category: diag.category,
+        criterion: diag.criterion,
         analysisComplete: analysis.analysisComplete,
         sourceValid: analysis.sourceValid,
       },

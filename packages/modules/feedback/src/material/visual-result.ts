@@ -1,3 +1,4 @@
+import { isOpaqueRgba } from './shared-policy';
 /** Experimental, private data resolver. Not exported, wired to a host, or evidence of atomic paint. */
 export type Rgba = [number, number, number, 1];
 export type PaintChannel = 'fill' | 'background-image' | 'backdrop' | 'coat';
@@ -58,21 +59,7 @@ function denseStrings(value: unknown): value is string[] {
   }
   return true;
 }
-function opaque(value: unknown): value is Rgba {
-  return (
-    Array.isArray(value) &&
-    value.length === 4 &&
-    value[3] === 1 &&
-    [0, 1, 2, 3].every(
-      (i) =>
-        Object.hasOwn(value, i) &&
-        typeof value[i] === 'number' &&
-        Number.isFinite(value[i]) &&
-        value[i] >= 0 &&
-        value[i] <= 1
-    )
-  );
-}
+const opaque = isOpaqueRgba as (value: unknown) => value is Rgba;
 function validCandidate(value: unknown): value is MaterialCandidate {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   const v = value as Record<string, unknown>;

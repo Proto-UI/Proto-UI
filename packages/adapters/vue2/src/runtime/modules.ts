@@ -46,6 +46,7 @@ import {
 } from '@proto.ui/adapter-base';
 import {
   createCapsWiring,
+  createWebOverlayTargetHost,
   retainWebPortalDirection,
   createWebMoveGestureHost,
   type LogicalInstanceToken,
@@ -112,6 +113,7 @@ import {
   OVERLAY_GLOBAL_MOUNT_CAP,
   OVERLAY_LAYER_SCHEDULER_CAP,
   OVERLAY_MODAL_CAP,
+  OVERLAY_TARGET_HOST_CAP,
   createWebOverlayModal,
   type OverlayGlobalMount,
   type OverlayLayerScheduler,
@@ -704,6 +706,7 @@ export function createVue2Modules<Props extends PropsBaseType>(args: {
     ])
     .use('overlay', () => [
       [HOST_ELEMENT_CAP, el],
+      [OVERLAY_TARGET_HOST_CAP, createWebOverlayTargetHost(el, args.getCurrentElement)],
       [OVERLAY_GLOBAL_MOUNT_CAP, createVue2OverlayGlobalMount(instanceToken)],
       [OVERLAY_MODAL_CAP, createWebOverlayModal(el.ownerDocument)],
       ...(args.overlayLayerScheduler

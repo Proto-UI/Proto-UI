@@ -16,13 +16,19 @@ export function snapshotResidentMotion(
     if (!descriptor || !('value' in descriptor)) return fail();
     return descriptor.value;
   };
-  if (!value || typeof value !== 'object') return fail();
-  const dense = (input: unknown): unknown[] => {
-    if (!Array.isArray(input)) return fail();
+  if (
+    !value ||
+    typeof value !== 'object' ||
+    Array.isArray(value) ||
+    Reflect.ownKeys(value).length !== 3
+  )
+    return fail();
+  const dense = (input: unknown, max: number): unknown[] => {
+    if (!Array.isArray(input) || input.length > max) return fail();
     return Array.from({ length: input.length }, (_, i) => field(input, String(i)));
   };
-  const properties = dense(field(value, 'properties'));
-  const easing = dense(field(value, 'easing'));
+  const properties = dense(field(value, 'properties'), 3);
+  const easing = dense(field(value, 'easing'), 4);
   const durationMs = field(value, 'durationMs');
   if (
     !properties.length ||
