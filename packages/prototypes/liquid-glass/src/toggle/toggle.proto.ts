@@ -111,10 +111,12 @@ export default definePrototype<ToggleProjectionProps, ToggleExposes>({
         run.update();
       });
     });
-    def.lifecycle.onUnmounted(() => {
+    const clearRenderTask = () => {
       renderTask?.cancel();
       renderTask = null;
-    });
+    };
+    def.lifecycle.onBeforeDispose(clearRenderTask);
+    def.lifecycle.onUnmounted(clearRenderTask);
     return (renderer) => [
       renderer.el('span', { style: tw('pointer-events-none size-3 shrink-0') }),
       renderer.slot(),

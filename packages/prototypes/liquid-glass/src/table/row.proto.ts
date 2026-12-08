@@ -30,7 +30,7 @@ export const liquidGlassTableRow = definePrototype<
     // family contributes a neutral content-layer row without glass optics.
     def.feedback.style.use(tw('table-row border-border transition-colors'));
     def.rule({
-      when: (w) => w.meta('reducedMotion').eq('reduce'),
+      when: (w) => w.meta('preference.reducedMotion').eq('reduce'),
       intent: (i) => i.feedback.style.use(tw('transition-none')),
     });
     def.rule({
