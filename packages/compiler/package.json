@@ -22,26 +22,38 @@
       "default": "./src/index.ts"
     },
     "./frontend": {
-      "types": "./src/frontend/index.ts",
-      "default": "./src/frontend/index.ts"
+      "types": "./src/frontend.ts",
+      "default": "./src/frontend.ts"
     },
     "./editor": {
       "types": "./src/editor.ts",
       "default": "./src/editor.ts"
     },
-    "./source-manifest": {
-      "types": "./src/source-manifest.ts",
-      "default": "./src/source-manifest.ts"
+    "./ir": {
+      "types": "./src/ir.ts",
+      "default": "./src/ir.ts"
+    },
+    "./capabilities": {
+      "types": "./src/capabilities.ts",
+      "default": "./src/capabilities.ts"
     },
     "./producer": {
-      "types": "./src/producer/index.ts",
-      "default": "./src/producer/index.ts"
+      "types": "./src/producer.ts",
+      "default": "./src/producer.ts"
     },
     "./middle": {
-      "types": "./src/middle/index.ts",
-      "default": "./src/middle/index.ts"
+      "types": "./src/middle.ts",
+      "default": "./src/middle.ts"
     },
-    "./targets/ir": "./src/targets/component-ir.ts",
+    "./emit/code-writer": {
+      "types": "./src/emit/code-writer.ts",
+      "default": "./src/emit/code-writer.ts"
+    },
+    "./emit/ts-common": {
+      "types": "./src/emit/ts-common.ts",
+      "default": "./src/emit/ts-common.ts"
+    },
+    "./targets/ir": "./src/ir.ts",
     "./targets/validate": "./src/targets/validate.ts",
     "./targets/extern-bindings": "./src/targets/extern-bindings.ts",
     "./targets/react": "./src/targets/react.ts",
@@ -49,6 +61,7 @@
     "./targets/vue2": "./src/targets/vue2.ts",
     "./targets/vue3": "./src/targets/vue3.ts",
     "./targets/web-components": "./src/targets/web-components.ts",
+    "./targets/flutter": "./src/targets/flutter.ts",
     "./support/react": "./src/support/react/index.ts",
     "./support/react/retained": "./src/support/react/retained.ts",
     "./support/react/earlier": "./src/support/react/earlier.ts",
@@ -79,7 +92,21 @@
   "dependencies": {
     "@proto.ui/core": "workspace:*",
     "@proto.ui/module-a11y": "workspace:*",
+    "@proto.ui/module-anatomy": "workspace:*",
+    "@proto.ui/module-as-trigger": "workspace:*",
+    "@proto.ui/module-axis-input": "workspace:*",
+    "@proto.ui/module-base": "workspace:*",
+    "@proto.ui/module-context": "workspace:*",
     "@proto.ui/module-control-label": "workspace:*",
+    "@proto.ui/module-feedback": "workspace:*",
+    "@proto.ui/module-focus": "workspace:*",
+    "@proto.ui/module-image-view": "workspace:*",
+    "@proto.ui/module-overlay": "workspace:*",
+    "@proto.ui/module-positioning": "workspace:*",
+    "@proto.ui/module-presence": "workspace:*",
+    "@proto.ui/module-rule-meta": "workspace:*",
+    "@proto.ui/module-scroll": "workspace:*",
+    "@proto.ui/module-text-control": "workspace:*",
     "typescript": "5.9.3"
   },
   "peerDependencies": {

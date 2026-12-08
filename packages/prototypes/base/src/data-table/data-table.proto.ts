@@ -157,12 +157,14 @@ function setupRoot(def: DefHandle<DataTableRootProps, DataTableRootExposes>) {
   const rowCount = def.state.numberDiscrete('filteredCount', 0);
   const pageSelection = def.state.string('pageSelection', 'none');
   let viewEpoch = 0;
+  let publicationId = 0;
   def.expose.state('filteredCount', rowCount);
   def.expose.state('pageSelection', pageSelection);
   for (const name of ['sortChange', 'pageChange', 'selectionChange'] as const)
     def.expose.event(name, { payload: 'json' });
   const publish = (run: RunHandle<DataTableRootProps>) => {
     const epoch = viewEpoch;
+    const publication = ++publicationId;
     const p = run.props.get();
     view = dataView(p.rows ?? [], {
       sortKey,
@@ -174,13 +176,13 @@ function setupRoot(def: DefHandle<DataTableRootProps, DataTableRootExposes>) {
     });
     page = view.page;
     rowCount.set(view.filteredCount, 'data table filtered rows');
-    if (owner !== run || viewEpoch !== epoch) return;
+    if (owner !== run || viewEpoch !== epoch || publication !== publicationId) return;
     const selectedCount = view.rows.filter((row) => selected.includes(row.id)).length;
     pageSelection.set(
       selectedCount === 0 ? 'none' : selectedCount === view.rows.length ? 'all' : 'some',
       'data table current page selection'
     );
-    if (owner !== run || viewEpoch !== epoch) return;
+    if (owner !== run || viewEpoch !== epoch || publication !== publicationId) return;
     const c = run.context.read(DATA_TABLE_CONTEXT);
     run.context.update(DATA_TABLE_CONTEXT, {
       revision: c.revision + 1,
@@ -243,7 +245,7 @@ function setupRoot(def: DefHandle<DataTableRootProps, DataTableRootExposes>) {
     if (!owner.props.isProvided('selectedKeys')) selected = next;
     publish(owner);
     if (owner !== current || viewEpoch !== epoch) return true;
-    owner.expose.emit('selectionChange', { selectedKeys: next });
+    owner.expose.emit('selectionChange', { selectedKeys: [...next] });
     return true;
   });
   def.expose.method('requestPageSelection', (select?: boolean) => {
@@ -510,6 +512,7 @@ function pageControl(delta: number) {
       }
     };
     def.context.subscribe(DATA_TABLE_CONTEXT, sync);
+    def.lifecycle.onCreated(sync);
     def.lifecycle.onMounted(sync);
     def.props.watchAll(sync);
     def.event.on('press.commit', (run) => {

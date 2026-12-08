@@ -122,18 +122,23 @@ export function setupSwitchRoot(
     if (!binding || !live || !currentRun) return;
     binding.report({ value: checked.get(), focused: focused.get(), composing: false, reason });
   };
-  const retireField = () => {
-    currentRun = null;
-    viewEpoch++;
+  const cancelReportTasks = () => {
     for (const task of reportTasks) task.cancel();
     reportTasks.clear();
   };
-  const notifyFieldChange = () => {
+  const retireField = () => {
+    currentRun = null;
+    viewEpoch++;
+    cancelReportTasks();
+  };
+  const notifyFieldChange = (requireChangeFrom?: boolean) => {
     if (!binding || !live || !currentRun) return;
     const epoch = viewEpoch;
     const task = delay(0, () => {
       reportTasks.delete(task);
-      if (currentRun && live && epoch === viewEpoch) reportField('change');
+      if (!currentRun || !live || epoch !== viewEpoch || disabled.get() || readOnly()) return;
+      if (requireChangeFrom !== undefined && checked.get() === requireChangeFrom) return;
+      reportField('change');
     });
     reportTasks.add(task);
   };
@@ -194,6 +199,7 @@ export function setupSwitchRoot(
     disabled.set(nextDisabled, 'reason: switch root sync disabled');
     focusable.setDisabled(nextDisabled);
     if (nextDisabled) {
+      cancelReportTasks();
       invalidatePreview(run, false);
       clearTransientInteraction('reason: switch root disabled => reset transient interaction');
     }
@@ -205,8 +211,9 @@ export function setupSwitchRoot(
     binding.state.fieldDisabled.watch(() => {
       if (currentRun) syncDisabled(currentRun, binding.state.fieldDisabled.get());
     });
-    binding.state.fieldReadOnly.watch(() => {
+    binding.state.fieldReadOnly.watch((_, event) => {
       intentEpoch++;
+      if (event.type === 'next' && event.next) cancelReportTasks();
       if (currentRun) invalidatePreview(currentRun);
     });
     focused.watch((_, event) => {
@@ -260,6 +267,7 @@ export function setupSwitchRoot(
   def.lifecycle.onUnmounted((run) => {
     retireField();
     live = false;
+    hovered.set(false, 'reason: switch root unmounted => hovered');
     invalidatePreview(run, false);
   });
   def.lifecycle.onBeforeDispose(() => {
@@ -291,17 +299,19 @@ export function setupSwitchRoot(
     hovered.set(false, 'reason: switch root pointer.leave => hovered');
     if (!dragging.get()) pressed.set(false, 'reason: switch root pointer.leave => pressed');
   });
-  def.event.on('pointer.cancel', () => {
+  const cancelTransientPointer = () => {
     // Once accepted, only the Axis owner may terminate its matched contact.
     // Generic events may belong to a different simultaneous native pointer.
     if (accepted) return;
     hovered.set(false, 'reason: switch root pointer.cancel => hovered');
     pressed.set(false, 'reason: switch root pointer.cancel => pressed');
-  });
+  };
+  def.event.on('pointer.cancel', cancelTransientPointer);
+  def.event.on('press.cancel', cancelTransientPointer);
 
   // P-BASE-SWITCH-PRESS-LIFECYCLE
   def.event.on('pointer.down', () => {
-    if (disabled.get()) return;
+    if (disabled.get() || readOnly()) return;
     intentEpoch++;
     pressed.set(true, 'reason: switch root pointer.down => pressed');
   });
@@ -337,14 +347,13 @@ export function setupSwitchRoot(
     const reportEpoch = viewEpoch;
     run.expose.emit('checkedChange', { checked: nextChecked });
     if (current()) publishContext(run);
-    if (
-      live &&
-      currentRun === reportRun &&
-      viewEpoch === reportEpoch &&
-      checked.get() !== previousChecked
-    ) {
-      reportField();
-      if (live && currentRun === reportRun && viewEpoch === reportEpoch) notifyFieldChange();
+    if (live && currentRun === reportRun && viewEpoch === reportEpoch) {
+      if (checked.get() !== previousChecked) {
+        reportField();
+        if (live && currentRun === reportRun && viewEpoch === reportEpoch) notifyFieldChange();
+      } else if (controlled) {
+        notifyFieldChange(previousChecked);
+      }
     }
   };
   const activate = (run: RunHandle<SwitchRootProps>, isCurrent: () => boolean = () => true) => {
@@ -361,6 +370,7 @@ export function setupSwitchRoot(
     if (!live) return;
     if (sample.phase === 'cancel') {
       interactionEpoch++;
+      hovered.set(false, 'reason: switch axis cancel => hovered');
       clearPreview(run);
       return;
     }

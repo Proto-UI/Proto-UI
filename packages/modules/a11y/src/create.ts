@@ -79,65 +79,45 @@ class A11yModuleImpl extends ModuleBase {
     this.activeProjector = null;
     this.retainedProjector = null;
   }
+  private setupOp(op: string, apply: () => void): void {
+    this.ensureSetup(`asAccessible.${op}`);
+    apply();
+    this.applyProjection();
+  }
+
   readonly facade: A11yFacade = {
     part: (family, declaration) => {
       this.ensureSetup('asAccessible.part');
       validatePartKey(declaration.key);
       this.ir.parts.set(family, { key: declaration.key });
     },
-    id: (target) => {
-      this.ensureSetup('asAccessible.id');
-      this.ir.id = target;
-      this.applyProjection();
-    },
-    role: (role) => {
-      this.ensureSetup('asAccessible.role');
-      this.ir.role = role;
-      this.applyProjection();
-    },
-    name: (value) => {
-      this.ensureSetup('asAccessible.name');
-      this.ir.name = { kind: 'text', value };
-      this.applyProjection();
-    },
-    nameFromContent: () => {
-      this.ensureSetup('asAccessible.nameFromContent');
-      this.ir.name = { kind: 'content' };
-      this.applyProjection();
-    },
-    description: (value) => {
-      this.ensureSetup('asAccessible.description');
-      this.ir.description = { kind: 'text', value };
-      this.applyProjection();
-    },
-    state: <V>(key: A11yStateKey, handle: State<V>, options?: { when?: State<boolean> }) => {
-      this.ensureSetup('asAccessible.state');
-      const when = options?.when;
-      validateStateCondition(when);
-      this.ir.states.set(key, { key, handle: handle as State<unknown>, when });
-      this.applyProjection();
-    },
-    action: (key: A11yActionKey, spec: A11yActionSpec = {}) => {
-      this.ensureSetup('asAccessible.action');
-      this.ir.actions.set(key, { ...spec });
-      this.applyProjection();
-    },
+    id: (target) => this.setupOp('id', () => void (this.ir.id = target)),
+    role: (role) => this.setupOp('role', () => void (this.ir.role = role)),
+    name: (value) => this.setupOp('name', () => void (this.ir.name = { kind: 'text', value })),
+    nameFromContent: () =>
+      this.setupOp('nameFromContent', () => void (this.ir.name = { kind: 'content' })),
+    description: (value) =>
+      this.setupOp('description', () => void (this.ir.description = { kind: 'text', value })),
+    state: <V>(key: A11yStateKey, handle: State<V>, options?: { when?: State<boolean> }) =>
+      this.setupOp('state', () => {
+        const when = options?.when;
+        validateStateCondition(when);
+        this.ir.states.set(key, { key, handle: handle as State<unknown>, when });
+      }),
+    action: (key: A11yActionKey, spec: A11yActionSpec = {}) =>
+      this.setupOp('action', () => void this.ir.actions.set(key, { ...spec })),
     relation: (key: A11yRelationKey, spec: A11yRelationSpec) => {
       this.ensureSetup('asAccessible.relation');
       this.commitRelation(key, spec);
     },
-    tree: (patch: A11yTreeBehavior) => {
-      this.ensureSetup('asAccessible.tree');
-      this.ir.tree = { ...(this.ir.tree ?? {}), ...patch };
-      this.applyProjection();
-    },
-    level: (value: number | State<number>) => {
-      this.ensureSetup('asAccessible.level');
-      resolveA11yLevel(value);
-      this.ir.level = value;
-      this.installLevelWatch();
-      this.applyProjection();
-    },
+    tree: (patch: A11yTreeBehavior) =>
+      this.setupOp('tree', () => void (this.ir.tree = { ...(this.ir.tree ?? {}), ...patch })),
+    level: (value: number | State<number>) =>
+      this.setupOp('level', () => {
+        resolveA11yLevel(value);
+        this.ir.level = value;
+        this.installLevelWatch();
+      }),
   };
 
   readonly port: A11yPort = {
@@ -449,62 +429,29 @@ class A11yModuleImpl extends ModuleBase {
   private installStateWatches(): void {
     if (this.stateWatchesInstalled) return;
 
-    for (const binding of this.ir.states.values()) {
-      const off = this.statePort.watch(binding.handle as any, () => {
-        this.applyProjection();
-      });
-      this.stateWatchOffs.push(off);
-      if (binding.when) {
+    const watch = (candidate: unknown) => {
+      if (isState(candidate)) {
         this.stateWatchOffs.push(
-          this.statePort.watch(binding.when as OwnedStateHandle<boolean>, () => {
-            this.applyProjection();
-          })
+          watchState(this.statePort, candidate, () => this.applyProjection())
         );
       }
+    };
+    for (const binding of this.ir.states.values()) {
+      watch(binding.handle);
+      watch(binding.when);
     }
 
-    if (isState(this.ir.id)) {
-      const off = this.statePort.watch(this.ir.id as any, () => {
-        this.applyProjection();
-      });
-      this.stateWatchOffs.push(off);
-    }
-
-    if (isState(this.ir.role)) {
-      const off = this.statePort.watch(this.ir.role as any, () => {
-        this.applyProjection();
-      });
-      this.stateWatchOffs.push(off);
-    }
-
-    if (this.ir.name?.kind === 'text' && isState(this.ir.name.value)) {
-      const off = this.statePort.watch(this.ir.name.value as any, () => {
-        this.applyProjection();
-      });
-      this.stateWatchOffs.push(off);
-    }
-
-    if (this.ir.description?.kind === 'text' && isState(this.ir.description.value)) {
-      const off = this.statePort.watch(this.ir.description.value as any, () => {
-        this.applyProjection();
-      });
-      this.stateWatchOffs.push(off);
-    }
+    for (const candidate of [
+      this.ir.id,
+      this.ir.role,
+      this.ir.name?.kind === 'text' ? this.ir.name.value : undefined,
+      this.ir.description?.kind === 'text' ? this.ir.description.value : undefined,
+      this.ir.tree?.hidden,
+      this.ir.tree?.mergeChildren,
+    ])
+      watch(candidate);
 
     for (const key of this.ir.relations.keys()) this.watchRelation(key);
-
-    if (isState(this.ir.tree?.hidden)) {
-      const off = watchState(this.statePort, this.ir.tree.hidden, () => {
-        this.applyProjection();
-      });
-      this.stateWatchOffs.push(off);
-    }
-    if (isState(this.ir.tree?.mergeChildren)) {
-      const off = watchState(this.statePort, this.ir.tree.mergeChildren, () => {
-        this.applyProjection();
-      });
-      this.stateWatchOffs.push(off);
-    }
 
     this.installLevelWatch();
     this.stateWatchesInstalled = true;
@@ -516,9 +463,7 @@ class A11yModuleImpl extends ModuleBase {
     if (!isState(target)) return;
     this.relationWatchOffs.set(
       key,
-      this.statePort.watch(target as OwnedStateHandle<unknown>, () => {
-        this.applyProjection();
-      })
+      watchState(this.statePort, target, () => this.applyProjection())
     );
   }
 
@@ -541,9 +486,7 @@ class A11yModuleImpl extends ModuleBase {
 
     // Runtime State retains its existing mutation semantics. A11y omits an
     // invalid level from its snapshot and therefore removes aria-level.
-    this.levelWatchOff = this.statePort.watch(nextHandle as OwnedStateHandle<number>, () => {
-      this.applyProjection();
-    });
+    this.levelWatchOff = watchState(this.statePort, nextHandle, () => this.applyProjection());
   }
 
   private getSnapshot(): A11ySemanticObjectSnapshot {
@@ -647,10 +590,17 @@ function resolvePartKey(key: A11yPartKey): string | null {
 }
 
 function watchState<V>(statePort: StatePort, handle: State<V>, callback: () => void): Unsubscribe {
-  if ('watch' in handle && typeof handle.watch === 'function') {
-    return handle.watch(() => callback());
+  const onEvent = (_ctx: unknown, event?: { type?: string }) => {
+    if (event?.type !== 'disconnect') callback();
+  };
+  if (
+    !('__stateId' in handle && (handle as { __stateId?: unknown }).__stateId) &&
+    'watch' in handle &&
+    typeof handle.watch === 'function'
+  ) {
+    return handle.watch(onEvent as never);
   }
-  return statePort.watch(handle as OwnedStateHandle<V>, () => callback());
+  return statePort.watch(handle as OwnedStateHandle<V>, onEvent);
 }
 
 function isState(value: unknown): value is State<unknown> {

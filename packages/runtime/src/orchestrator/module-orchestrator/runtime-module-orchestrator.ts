@@ -113,6 +113,7 @@ export class RuntimeModuleOrchestrator implements ModuleOrchestrator {
       },
 
       deferAfterCallback: (task) => {
+        if (this.disposed) return;
         this.afterCallbackTasks.push(task);
         this.__flushAfterCallbackTasks();
       },
@@ -309,16 +310,18 @@ export class RuntimeModuleOrchestrator implements ModuleOrchestrator {
   }
 
   __flushAfterCallbackTasks(): void {
-    if (this.depth > 0 || !this.afterCallbackTasks.length) return;
+    if (this.disposed || this.depth > 0 || !this.afterCallbackTasks.length) return;
     this.depth += 1;
     try {
       const drain = (): void => {
         const tasks = this.afterCallbackTasks;
         this.afterCallbackTasks = [];
         runAllSteps([
-          ...tasks,
+          ...tasks.map((task) => () => {
+            if (!this.disposed) task();
+          }),
           () => {
-            if (this.afterCallbackTasks.length) drain();
+            if (!this.disposed && this.afterCallbackTasks.length) drain();
           },
         ]);
       };

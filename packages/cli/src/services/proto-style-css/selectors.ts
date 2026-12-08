@@ -264,5 +264,5 @@ export function nativeControlNormalization(): string[] {
 }
 
 export function escapeCssString(value: string): string {
-  return value.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+  return value.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/'/g, "\\'");
 }

@@ -103,4 +103,105 @@ describe('independent private keyed lease mechanics', () => {
     expect(request).toHaveBeenCalledTimes(1);
     peer.release();
   });
+
+  it('allows retrying the same source after subscribe() throws and handles unkeyed reentrant release', () => {
+    const getter = () => 'dark';
+    const request = vi.fn();
+    let fail = true;
+    const lease = createKeyedMetaLease<PreferenceKey>(() => true, request);
+    const flakySource = {
+      getter,
+      subscribe: vi.fn((_keys: readonly PreferenceKey[], _cb: () => void) => {
+        if (fail) throw new Error('subscribe failed');
+        return () => {};
+      }),
+    };
+
+    expect(() => lease.reconcile(['preference.contrast'], getter, flakySource)).toThrow(
+      'subscribe failed'
+    );
+    fail = false;
+    lease.reconcile(['preference.contrast'], getter, flakySource);
+    expect(flakySource.subscribe).toHaveBeenCalledTimes(2);
+    expect(lease.read('preference.contrast', getter)).toBe('dark');
+    lease.release();
+
+    // Unkeyed (colorScheme) lease: reentrant release during subscribe immediately unsubscribes and skips reevaluation.
+    let alive = true;
+    const unkeyedRequest = vi.fn();
+    const unkeyed = createKeyedMetaLease<'colorScheme'>(() => alive, unkeyedRequest, true);
+    const disposeFn = vi.fn();
+    unkeyed.reconcile(['colorScheme'], getter, {
+      getter,
+      subscribe() {
+        alive = false;
+        return disposeFn;
+      },
+    });
+    expect(disposeFn).toHaveBeenCalledTimes(1);
+    expect(unkeyedRequest).not.toHaveBeenCalled();
+  });
+
+  it('isolates throwing lease disposers in RuleMetaModuleImpl.dispose()', async () => {
+    const { CapsVault } = await import('@proto.ui/module-base');
+    const { createRuleMetaModule } = await import('../src/create');
+    const {
+      RULE_META_COLOR_SCHEME_SOURCE_CAP,
+      RULE_META_GET_CAP,
+      RULE_META_PREFERENCE_SOURCE_CAP,
+    } = await import('../src/caps');
+
+    const vault = new CapsVault();
+    const getter = () => 'dark';
+    const prefUnsub = vi.fn();
+    vault.attach([
+      [RULE_META_GET_CAP, getter],
+      [
+        RULE_META_COLOR_SCHEME_SOURCE_CAP,
+        {
+          getter,
+          subscribe: () => () => {
+            throw new Error('colorScheme unsub failed');
+          },
+        },
+      ],
+      [
+        RULE_META_PREFERENCE_SOURCE_CAP,
+        {
+          getter,
+          subscribe: () => prefUnsub,
+        },
+      ],
+    ]);
+    const rulePort = {
+      registerExtension: () => {},
+      exportIR: () => [
+        {
+          deps: [
+            { kind: 'meta', key: 'colorScheme' },
+            { kind: 'meta', key: 'preference.reducedMotion' },
+          ],
+        },
+      ],
+      requestStyleReevaluation: vi.fn(),
+    };
+    const mod = createRuleMetaModule({
+      init: { prototypeName: 'meta-dispose', declarations: [] },
+      caps: vault,
+      deps: {
+        requirePort: () => rulePort as any,
+        requireFacade: () => {
+          throw new Error('unused');
+        },
+        tryPort: () => undefined,
+        tryFacade: () => undefined,
+      },
+    });
+    mod.hooks.onInstancePhase?.('alive');
+    mod.hooks.onProtoPhase?.('mounted');
+    mod.hooks.onMountPhase?.('mounted', 1);
+
+    expect(() => mod.hooks.dispose?.()).toThrow('colorScheme unsub failed');
+    expect(prefUnsub).toHaveBeenCalledTimes(1);
+  });
 });

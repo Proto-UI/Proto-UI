@@ -33,9 +33,16 @@ export function setupFormAction(
     hovered.set(false, 'reason: form action clear hover');
     pressed.set(false, 'reason: form action cancel press');
   };
+  const readFormDisabled = (run: RunHandle<FormActionProps>): boolean => {
+    try {
+      return run.context.read(FORM_CONTEXT).disabled;
+    } catch (error) {
+      if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return false;
+      throw error;
+    }
+  };
   const sync = (run: RunHandle<FormActionProps>) => {
-    const ctx = run.context.read(FORM_CONTEXT);
-    const next = ctx.disabled || !!run.props.get().disabled;
+    const next = readFormDisabled(run) || !!run.props.get().disabled;
     disabled.set(next, 'reason: form action effective policy');
     focus.setDisabled(next);
     if (next) clear();
@@ -43,6 +50,7 @@ export function setupFormAction(
   def.context.subscribe(FORM_CONTEXT, sync);
   def.lifecycle.onCreated(sync);
   def.lifecycle.onMounted(sync);
+  def.lifecycle.onUpdated(sync);
   def.props.watchAll(sync);
   def.lifecycle.onUnmounted(clear);
   def.event.on('pointer.enter', () => {

@@ -1,4 +1,5 @@
 import { webMotionAncestors } from './web-motion-style-ownership';
+import { runAllSteps } from '../host/synchronous-steps';
 import type { EffectsPort, ResidentMotionProperty } from '@proto.ui/core';
 import {
   createResidentMotionProjector,
@@ -42,6 +43,7 @@ export function createWebResidentMotionSink(
     widthNeedsContainingBlock = false;
   const widthObservations = new Set<HTMLElement>();
   let widthObservationGeneration = 0;
+  const horizontal = (value?: string) => !value || value === 'horizontal-tb';
   const composedParent = (node: HTMLElement): HTMLElement | null => {
     if (node.assignedSlot) return node.assignedSlot;
     if (node.parentElement) return node.parentElement;
@@ -90,7 +92,6 @@ export function createWebResidentMotionSink(
     if (!classify) return { supported: false };
     const own = win.getComputedStyle(el),
       block = win.getComputedStyle(parent);
-    const horizontal = (value: string) => !value || value === 'horizontal-tb';
     const normalPosition = (value: string) =>
       !value || ['static', 'relative', 'sticky'].includes(value);
     const unclamped =
@@ -374,7 +375,7 @@ export function createWebResidentMotionSink(
               if (resize !== observer) return;
               const entry = entries.find((e) => e.target === el);
               const box = entry?.borderBoxSize?.[0];
-              const vertical = win.getComputedStyle(el).writingMode.startsWith('vertical');
+              const vertical = !horizontal(win.getComputedStyle(el).writingMode);
               if (resize !== observer) return;
               const physicalWidth = box ? (vertical ? box.blockSize : box.inlineSize) : null;
               const physicalHeight = box ? (vertical ? box.inlineSize : box.blockSize) : null;
@@ -414,15 +415,17 @@ export function createWebResidentMotionSink(
           paletteInvalidation = null;
           paletteRequested = false;
         }
-        preference?.();
-        reconcilePaletteSubscription();
         const oldResize = resize;
         resize = null;
         widthObservations.clear();
-        oldResize?.disconnect();
-        observer?.disconnect();
-        doc.removeEventListener('visibilitychange', invalidate);
-        clear();
+        runAllSteps([
+          () => preference?.(),
+          () => reconcilePaletteSubscription(),
+          () => oldResize?.disconnect(),
+          () => observer?.disconnect(),
+          () => doc.removeEventListener('visibilitychange', invalidate),
+          () => clear(),
+        ]);
       };
     },
     requestFrame: (callback) => win?.requestAnimationFrame(callback) ?? null,

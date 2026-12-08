@@ -1,9 +1,11 @@
 export function parseArgv(argv: string[]): {
   options: Record<string, string | boolean>;
   positionals: string[];
+  positionalIndices: number[];
 } {
   const options: Record<string, string | boolean> = {};
   const positionals: string[] = [];
+  const positionalIndices: number[] = [];
   let stop = false;
 
   for (let i = 0; i < argv.length; i += 1) {
@@ -11,6 +13,7 @@ export function parseArgv(argv: string[]): {
 
     if (stop) {
       positionals.push(token);
+      positionalIndices.push(i);
       continue;
     }
 
@@ -33,7 +36,7 @@ export function parseArgv(argv: string[]): {
 
       const key = token.slice(2);
       const next = argv[i + 1];
-      if (next && !next.startsWith('-')) {
+      if (next !== undefined && !next.startsWith('-')) {
         options[key] = next;
         i += 1;
       } else {
@@ -49,9 +52,10 @@ export function parseArgv(argv: string[]): {
     }
 
     positionals.push(token);
+    positionalIndices.push(i);
   }
 
-  return { options, positionals };
+  return { options, positionals, positionalIndices };
 }
 
 export function isHelpToken(token: string): boolean {
@@ -67,6 +71,20 @@ export function resolveBooleanOption(
   key: string,
   fallback = false
 ): boolean {
-  if (typeof options[key] === 'boolean') return options[key] as boolean;
+  if (Object.hasOwn(options, key) && typeof options[key] === 'boolean') {
+    return options[key] as boolean;
+  }
   return fallback;
+}
+
+export function resolveStringOption(
+  options: Record<string, string | boolean>,
+  key: string
+): string | undefined {
+  if (!Object.hasOwn(options, key)) return undefined;
+  const value = options[key];
+  if (typeof value !== 'string' || value.trim().length === 0) {
+    throw new Error(`option --${key} requires a non-empty value`);
+  }
+  return value;
 }

@@ -38,7 +38,13 @@ function setupScrollAreaViewport(
   // P-BASE-SCROLL-AREA-VIEWPORT-NAV-PARTICIPATION
   let navParticipation: 'auto' | 'none' = 'none';
   const syncNavParticipation = () => {
-    const next = scrollableDirections.some((direction) => direction.get()) ? 'auto' : 'none';
+    const axes = scroll.axes.get();
+    const scrollable =
+      (axes !== 'vertical' &&
+        (scroll.horizontal.canScrollBefore.get() || scroll.horizontal.canScrollAfter.get())) ||
+      (axes !== 'horizontal' &&
+        (scroll.vertical.canScrollBefore.get() || scroll.vertical.canScrollAfter.get()));
+    const next = scrollable ? 'auto' : 'none';
     if (next === navParticipation) return;
     navParticipation = next;
     // Only sequential navigation changes here. Losing the last scrollable
@@ -52,6 +58,10 @@ function setupScrollAreaViewport(
       syncNavParticipation();
     });
   }
+  scroll.axes.watch((_run, event) => {
+    if (event.type !== 'next') return;
+    syncNavParticipation();
+  });
 
   def.expose.state('focused', focusable.focused);
   def.expose.state('focusVisible', focusable.focusVisible);
