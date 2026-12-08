@@ -46,6 +46,18 @@ describe('spec-engine node validation regressions', () => {
           message: 'Notes path must stay inside the spec directory: escaped.md',
         },
       ]);
+
+      // Reaching specDir through a symlinked ancestor (like macOS /var -> /private/var)
+      // must still admit in-root ..-prefixed notes while rejecting symlink escapes.
+      const aliasRoot = path.join(base, 'alias');
+      await symlink(specDir, aliasRoot);
+      const viaSymlink = await loadSpecWorkspaceFromDirectory(aliasRoot);
+      expect(viaSymlink.issues).toEqual([
+        {
+          filePath: path.join(aliasRoot, 'C-ESCAPE-0001.yaml'),
+          message: 'Notes path must stay inside the spec directory: escaped.md',
+        },
+      ]);
     } finally {
       await rm(base, { recursive: true, force: true });
     }
