@@ -6,23 +6,15 @@ import { requireExternBinding, type GpuiExternBindings } from './extern-bindings
 import { ComponentIRDiagnostic } from './validate.ts';
 
 export type { GpuiExternBindings } from './extern-bindings.ts';
-export interface EmitGpuiOptions {
-  readonly bindings?: GpuiExternBindings;
-}
+export interface EmitGpuiOptions { readonly bindings?: GpuiExternBindings }
 
 export function emitGpui(authored: ComponentIR, options: EmitGpuiOptions = {}): string {
-  const unit = analyzeComponent(authored, 'gpui'),
-    paths = new Map<string, string>();
+  const unit = analyzeComponent(authored, 'gpui'), paths = new Map<string, string>();
   for (const { extern, source, callPath } of unit.reachedExterns) {
     if (extern.intrinsic === 'delay') continue;
     const b = requireExternBinding(extern, 'gpui', options.bindings, source, callPath);
     if (!isValidRustPath(b.path)) {
-      throw new ComponentIRDiagnostic(
-        'host-name',
-        source,
-        `Invalid GPUI extern Rust path ${JSON.stringify(b.path)} for ${JSON.stringify(extern.name)}.`,
-        callPath
-      );
+      throw new ComponentIRDiagnostic('host-name', source, `Invalid GPUI extern Rust path ${JSON.stringify(b.path)} for ${JSON.stringify(extern.name)}.`, callPath);
     }
     paths.set(extern.name, b.path);
   }
