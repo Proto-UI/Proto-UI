@@ -25,10 +25,6 @@
       "types": "./src/frontend.ts",
       "default": "./src/frontend.ts"
     },
-    "./editor": {
-      "types": "./src/editor.ts",
-      "default": "./src/editor.ts"
-    },
     "./ir": {
       "types": "./src/ir.ts",
       "default": "./src/ir.ts"
