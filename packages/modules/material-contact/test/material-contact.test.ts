@@ -1232,4 +1232,110 @@ describe('handshake, reentrancy, and teardown regressions', () => {
     // track was notified once by dual.dispose(), not a second time by syncEntries post-disposal.
     expect(trackRefreshCalls).toBe(0);
   });
+
+  it('retires connection identity before provisional lease.dispose() when post-attach current() fails transiently', () => {
+    const w = world();
+    const owner = w.member('root');
+    const paint = w.member('thumb');
+    owner.module.facade.offer(w.link());
+    paint.module.facade.receive({ source: 'part', link: w.link(), placement: 'fixed' });
+    const input = w.addInput(owner);
+    const origAttach = w.host.attach;
+    let tripped = false;
+    let isCurrentInsideDispose: boolean | undefined;
+    w.host.attach = (binding) => {
+      const lease = origAttach(binding);
+      if (!tripped) {
+        tripped = true;
+        // Make the immediate post-attach current() fence miss once while immediately
+        // restoring the underlying view so only connection retirement can make isCurrent() false.
+        const origReadView = w.host.readView;
+        let missed = false;
+        w.host.readView = (inst) => {
+          if (inst === owner.instance && !missed) {
+            missed = true;
+            w.host.readView = origReadView;
+            return null;
+          }
+          return origReadView(inst);
+        };
+        const origDispose = lease.dispose;
+        lease.dispose = () => {
+          isCurrentInsideDispose = binding.isCurrent();
+          origDispose();
+        };
+      }
+      return lease;
+    };
+    owner.mount();
+    paint.mount();
+    expect(isCurrentInsideDispose).toBe(false);
+    expect(w.records).toHaveLength(2);
+    expect(w.records[0].disposed).toBe(1);
+    expect(w.records[0].binding.isCurrent()).toBe(false);
+    expect(w.records[1].binding.isCurrent()).toBe(true);
+    input.emit('pending');
+    expect(w.records[1].samples).toHaveLength(1);
+  });
+
+  it('retires identity before post-subscribe abort cleanup and removes provisional subscription even if cleanup throws', () => {
+    for (const throwIn of ['off', 'dispose'] as const) {
+      const w = world();
+      const owner = w.member('root');
+      const paint = w.member('thumb');
+      owner.module.facade.offer(w.link());
+      paint.module.facade.receive({ source: 'part', link: w.link(), placement: 'fixed' });
+      const input = w.addInput(owner);
+      const origSubscribe = input.lease.subscribe;
+      const seenCleanup: Array<{ stage: string; current: boolean; listeners: number }> = [];
+      let tripped = false;
+      w.onDispose(() => {
+        if (w.records.length === 1) {
+          seenCleanup.push({
+            stage: 'dispose',
+            current: w.records[0].binding.isCurrent(),
+            listeners: input.listeners.size,
+          });
+          if (throwIn === 'dispose') throw new Error('provisional-dispose-boom');
+        }
+      });
+      input.lease.subscribe = (cb) => {
+        const off = origSubscribe(cb);
+        if (!tripped) {
+          tripped = true;
+          const origReadView = w.host.readView;
+          let missed = false;
+          w.host.readView = (inst) => {
+            if (inst === owner.instance && !missed) {
+              missed = true;
+              w.host.readView = origReadView;
+              return null;
+            }
+            return origReadView(inst);
+          };
+          return () => {
+            const current = w.records[0].binding.isCurrent();
+            off();
+            seenCleanup.push({ stage: 'off', current, listeners: input.listeners.size });
+            if (throwIn === 'off') throw new Error('provisional-off-boom');
+          };
+        }
+        return off;
+      };
+      owner.mount();
+      paint.mount();
+      expect(seenCleanup).toEqual([
+        { stage: 'off', current: false, listeners: 0 },
+        { stage: 'dispose', current: false, listeners: 0 },
+      ]);
+      // Provisional handshake #0 was retired & cleaned up before notifyPeers() reconnected #1.
+      expect(w.records).toHaveLength(2);
+      expect(w.records[0].disposed).toBe(1);
+      expect(w.records[0].binding.isCurrent()).toBe(false);
+      expect(w.records[1].binding.isCurrent()).toBe(true);
+      expect(input.listeners.size).toBe(1);
+      paint.detach(2);
+      expect(input.listeners.size).toBe(0);
+    }
+  });
 });
