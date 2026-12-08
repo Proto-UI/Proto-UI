@@ -391,6 +391,8 @@ function emitComponent(
       w.line(`if (${checks.join(' || ')}) ${held} = Object.freeze({ ${vals.length === cell.fields.length ? '' : `...${held}, `}${vals.join(', ')} });`);
     }
     emitObsAfter(obs, prior, sc);
+    if (hasPres) w.line('$pubView();');
+    if (nativeCap) w.line('$syncNative();');
   };
 
   // Emit component-scoped interfaces and fixed-instance presence validator.
@@ -545,6 +547,32 @@ function emitComponent(
     };
     for (const fn of body.behaviors) {
       if (fn.phase === 'pure' && analysis.reachedBehaviors.has(fn.binding.id)) emitPureFn(fn, fnName(fn.binding.id), liveHooks, ctx.fnNames, ctx.names.scope());
+    }
+    if (hasPres) {
+      w.block('const $pubView = (): number => {', () => withEnv(ctx, liveHooks, ctx.fnNames, () => {
+        if (hasInputs) w.line('$inputs = $owner.read();');
+        const g = cap('geometry');
+        const ordered = g ? ['revision', 'request'].flatMap((n) => g.inputs.filter((i) => i.name === n))
+          : body.capabilities.filter((c) => PRES.has(c.kind)).flatMap((c) => c.inputs);
+        const vals = ordered.map((i) => `${fnName(i.fn)}()`);
+        if (!g && matCap) {
+          for (const r of matRules) if (capInput(r, 'when')) vals.push(`${fnName(capInput(r, 'when')!)}()`);
+          const st = body.view.kind === 'element' ? (body.view.style ? `${fnName(body.view.style)}()` : undefined) : undefined;
+          const rules = body.view.kind === 'element' ? body.capabilities.filter((c) => c.kind === 'style-rule') : [];
+          const cls = rules.length ? `${sup('traits', 'mergeTwTokensV0')}([${[...(st ? [`...${st}`] : []), ...rules.map((r) => `...(${fnName(capInput(r, 'when')!)}() ? ${fnName(capInput(r, 'style')!)}() : [])`)].join(', ')}]).tokens` : st;
+          if (cls) vals.push(`${cls}.join(" ")`);
+          vals.push('$inputs.preferenceSource', '$inputs.materialProvider');
+        }
+        w.line(`const $rev = ${g ? (vals[0] ?? '0') : `$geometry.revisionFor(${vals.join(', ')})`};`);
+        w.line(`$geometry.${g ? 'publish' : 'publishInputs'}(${vals.join(', ')});`);
+        w.line('return $rev;');
+      }), '};');
+    }
+    if (nativeCap) {
+      w.block('const $syncNative = (): void => {', () => withEnv(ctx, liveHooks, ctx.fnNames, () => {
+        if (hasInputs) w.line('$inputs = $owner.read();');
+        w.line(`$nativeControl.update({ ${nativeCap.inputs.map((i) => `${pk(i.name)}: ${fnName(i.fn)}()`).join(', ')} });`);
+      }), '};');
     }
 
     // Emit owned task runners and OwnedTaskGroup registry.
@@ -731,6 +759,7 @@ function emitComponent(
 
     const rendTick = isVue3 && Boolean(cap('window') || cap('presence'));
     if (rendTick) w.line(`const $refreshTick = ${vue('shallowRef')}(0), $refresh = () => { $refreshTick.value++; };`);
+    if (cap('window')) w.line(`let $windowRequest: ${sup('viewport', 'WindowRequest', true)} | null = null;`);
     if (isVue3 && cap('overlay')) w.line(`const $portalOwner = ${vue('shallowRef')}<HTMLElement>();`);
     if (isVue3 && needsInputView) w.line(`const $inputRoot = ${vue('shallowRef')}<HTMLElement | null>(null);`);
 
@@ -742,23 +771,10 @@ function emitComponent(
     };
     const syncPres = () => {
       if (!hasPres) return;
-      withEnv(ctx, liveHooks, ctx.fnNames, () => {
-        if (hasInputs) w.line('$inputs = $owner.read();');
-        const g = cap('geometry');
-        const ordered = g ? ['revision', 'request'].flatMap((n) => g.inputs.filter((i) => i.name === n))
-          : body.capabilities.filter((c) => PRES.has(c.kind)).flatMap((c) => c.inputs);
-        const vals = ordered.map((i) => `${fnName(i.fn)}()`);
-        if (!g && matCap) {
-          for (const r of matRules) if (capInput(r, 'when')) vals.push(`${fnName(capInput(r, 'when')!)}()`);
-          const st = body.view.kind === 'element' ? rootStyleCls(body.view) : undefined;
-          if (st) vals.push(`${st}.join(" ")`);
-          vals.push('$inputs.preferenceSource', '$inputs.materialProvider');
-        }
-        w.line(`const $rev = ${g ? (vals[0] ?? '0') : `$geometry.revisionFor(${vals.join(', ')})`};`);
-        w.line(`$geometry.${g ? 'publish' : 'publishInputs'}(${vals.join(', ')});`);
-        if (cap('overlay')) w.line('$overlay.project();');
-        w.line('$geometry.commit($rev);');
-      });
+      w.line('const $rev = $pubView();');
+      if (cap('overlay')) w.line('$overlay.project();');
+      w.line('$geometry.commit($rev);');
+      if (cap('window')) w.line(`$window.commitDOM($windowRequest, Boolean(${isVue3 ? '$slots.item' : '$vm.$scopedSlots.item'}));`);
     };
     if (isVue3 && hasPres) w.block('const $syncPres = () => {', syncPres, '};');
 
@@ -839,7 +855,7 @@ function emitComponent(
               w.line(`$labelParticipant.attach($root, $signal, ${opts}, (${foc ? 'cur, src' : 'cur'}) => { ${st.join(' ')} }${trigCap ? ', $triggerRoute' : ''});`);
             } else w.line(`$labelParticipant.attach($root, $signal, ${opts});`);
           }
-          if (nativeCap) w.line(`$nativeControl.attach($root, $signal${nativeCap.callback ? `, ($f) => { ${obs}(${fnName(nativeCap.callback)}($f)); }` : ''});`);
+          if (nativeCap) w.line(`$nativeControl.attach($root, $signal${nativeCap.callback ? `, ($f) => { ${obs}(${fnName(nativeCap.callback)}($f)); }` : ''}); $syncNative();`);
           if (hasPres) {
             const rep = (k: CapabilityKind) => { const f = cap(k)?.callback; return f ? `($f) => { ${obs}(${fnName(f)}($f)); }` : 'undefined'; };
             const capObj = (c: CapabilityUse, ex: string[] = []) => `{ ${[...c.inputs.map((i) => `${pk(i.name)}: ${fnName(i.fn)}()`), ...Object.entries(c.policies ?? {}).map(([k, v]) => `${pk(k)}: ${q(v)}`), ...ex].join(', ')} }`;
@@ -852,8 +868,11 @@ function emitComponent(
                 w.line(`$overlay.attach($geometry, $root, ${isVue3 ? '$overlay.owner' : '$vm.$el'} as HTMLElement, $signal, ${ro(c, ex)}, {}, ${rep('boundary')}, ${rep('positioning')});`);
               } else if (c.kind === 'axis') w.line(`${sup('axis-gesture', 'bindAxis')}($geometry, $root, $signal, ${q(c.mode ?? '')}, ${ro(c)}, ${rep('axis')});`);
               else if (c.kind === 'scroll') w.line(`${sup('viewport', 'bindScroll')}($geometry, $root, $signal, ${q(c.mode ?? '')}, ${ro(c)}, ${rep('scroll')}${cap('window') ? ', true' : ''});`);
-              else if (c.kind === 'window') w.line(`$window.attach($geometry, $root, $signal, ${q(cap('scroll')?.mode ?? 'vertical')}, ${ro(c)}, ${refresh}, ${rep('window')});`);
-              else if (c.kind === 'presence') w.line(`$presence.attach($geometry, $root, $signal, ${q(c.mode ?? '')}, ${ro(c)}, ${refresh}, ${rep('presence')});`);
+              else if (c.kind === 'window') {
+                const pa = capInput(cap('scroll'), 'preserveAnchor');
+                w.line(`$window.attach($geometry, $root, $signal, ${q(cap('scroll')?.mode ?? 'vertical')}, ${ro(c, pa ? [`preserveAnchor: ${fnName(pa)}()`] : [])}, ${refresh}, ${rep('window')});`);
+              }
+              else if (c.kind === 'presence') w.line(`$presence.attach($geometry, $signal, ${q(c.mode ?? '')}, ${ro(c)}, ${refresh}, ${rep('presence')});`);
               else if (c.kind === 'material') {
                 const cT = sup('material', 'MaterialCandidate', true);
                 const ps = matRules.map((r) => `${capInput(r, 'when') ? `if (${fnName(capInput(r, 'when')!)}()) ` : ''}$c.push(${materialCandidateLit(r.meta?.candidate)});`).join(' ');
@@ -940,8 +959,8 @@ function emitComponent(
         if (isRoot && hasPres) {
           if (cap('window')) {
             const sl = isVue3 ? '$slots.item' : '$vm.$scopedSlots.item';
-            const rd = isVue3 ? '{ key: $k, "data-window-key": $k, style: $window.rowStyle($windowRequest.start + $i) }' : '{ key: ":" + $k, attrs: { "data-window-key": $k }, style: $window.rowStyle($windowRequest.start + $i) }';
-            kidExpr = `[${h}("div", { style: $window.trackStyle }, $windowRequest ? $windowRequest.keys.map(($k, $i) => ${h}("div", ${rd}, ${sl}?.({ key: $k }))) : [])]`;
+            const rd = isVue3 ? '{ key: $k, "data-window-key": $k, style: $window.rowStyle($req.start + $i) }' : '{ key: ":" + $k, attrs: { "data-window-key": $k }, style: $window.rowStyle($req.start + $i) }';
+            kidExpr = `[${h}("div", { style: $window.trackStyle }, $req ? $req.keys.map(($k, $i) => ${h}("div", ${rd}, ${sl}?.({ key: $k }))) : [])]`;
           }
           const ov = capInput(cap('overlay'), 'open'), pr = capInput(cap('presence'), 'present');
           if (ov || pr) {
@@ -962,11 +981,13 @@ function emitComponent(
     w.block(rSig, () => {
       if (hasInputs) w.line('$inputs = $published();');
       if (rendTick) w.line('void $refreshTick.value;');
-      if (cap('window')) w.line('const $windowRequest = $window.request;');
+      if (cap('window')) w.line('const $req = $windowRequest = $window.request;');
       let v = withEnv(ctx, renderHooks, ctx.fnNames, () => emitView(ctx, body.view));
       if (cap('overlay')) {
         v = isVue3 ? `${vue('h')}("span", { ref: $portalOwner, style: { display: "contents" } }, $portalOwner.value ? [${vue('h')}(${vue('Teleport')}, { to: $overlay.target($portalOwner.value) }, [${v}])] : [])`
           : `h("span", { style: { display: "contents" } }, [${v}])`;
+      } else if (!isVue3 && body.view.kind === 'slot') {
+        v = `(($s) => $s.length === 1 ? $s[0]! : h("span", { style: { display: "contents" } }, $s))(${v})`;
       }
       w.line(`return ${v};`);
     }, '};');
@@ -980,7 +1001,7 @@ function emitComponent(
 
     if (isVue3) {
       if (hasMount) w.line(`${vue('onMounted')}(() => { ${mountStmts} });`);
-      if (hasPres) w.line(`${vue('onUpdated')}(() => { $syncPres(); });`);
+      if (hasPres || nativeCap) w.line(`${vue('onUpdated')}(() => { ${hasPres ? '$syncPres(); ' : ''}${nativeCap ? '$syncNative();' : ''} });`);
       if (hasAct) {
         w.line(`${vue('onActivated')}(() => { ${actStmts('true')} });`);
         w.line(`${vue('onDeactivated')}(() => { ${actStmts('false')} });`);
@@ -997,7 +1018,7 @@ function emitComponent(
         ...(body.provides.length ? [`provide: (): Record<PropertyKey, unknown> => ({ ${body.provides.map((p) => `[${keys.get(p.key)!}]: ${provExpr(p)}`).join(', ')} })`] : []),
         ...(hasWatch || watchTraits ? ['init: $init'] : []),
         ...(hasMount ? [`mount() { ${mountStmts} }`] : []),
-        ...(hasPres ? ['sync() { $syncPres(); }'] : []),
+        ...(hasPres || nativeCap ? [`sync() { ${hasPres ? '$syncPres(); ' : ''}${nativeCap ? '$syncNative();' : ''} }`] : []),
         ...(hasAct ? [`act(on: boolean) { ${actStmts('on')} }`] : []),
         ...(hasDispose ? [`dispose() { ${disposeStmts} }`] : []),
       ];
@@ -1059,7 +1080,7 @@ function emitComponent(
       if (hasHandle) w.line(`computed: { handle(): ${handleType} { return this.${vue2DataKey}.handle; } },`);
       if (hasWatch || watchTraits) w.line(`created(): void { this.${vue2DataKey}.init(); },`);
       if (hasMount) w.line(`mounted(): void { this.${vue2DataKey}.mount(); },`);
-      if (hasPres) w.line(`updated(): void { this.${vue2DataKey}.sync(); },`);
+      if (hasPres || nativeCap) w.line(`updated(): void { this.${vue2DataKey}.sync(); },`);
       if (hasAct) { w.line(`activated(): void { this.${vue2DataKey}.act(true); },`); w.line(`deactivated(): void { this.${vue2DataKey}.act(false); },`); }
       if (hasDispose) w.line(`beforeDestroy(): void { this.${vue2DataKey}.dispose(); },`);
       w.line(`render(h: ${vue('CreateElement', true)}): ${vue('VNode', true)} { return this.${vue2DataKey}.render(h); },`);
@@ -1099,6 +1120,10 @@ export function emitVueModule(authored: ComponentIR, target: VueTarget, options:
   for (const b of bodies) {
     childNames.set(b.id, names.take(b === unit.ir ? (options.componentName ?? b.name) : b.name));
     if (b.capabilities.some((c) => c.kind === 'window')) winKids.add(b.id);
+  }
+  for (let ch = true; ch; ) {
+    ch = false;
+    for (const b of bodies) if (!winKids.has(b.id) && [...viewNodes(b.view)].some((n) => n.kind === 'child' && winKids.has(n.component))) { winKids.add(b.id); ch = true; }
   }
 
   const bodyWriter = new CodeWriter();

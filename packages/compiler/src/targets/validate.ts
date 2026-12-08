@@ -84,6 +84,13 @@ export function validateComponent(ir: ComponentIR, _options?: ValidateOptions): 
         reject('ir-shape', pair.source, 'Dynamic controlled prop requires local state.', [body.id]);
       }
     }
+    for (const cap of body.capabilities) {
+      if (CAPABILITY_REGISTRY[cap.kind]?.category !== 'native') continue;
+      for (const inp of cap.inputs) {
+        const fn = fns.get(inp.fn);
+        if (fn && fn.dependencies.length === 1) controlledProps.add(fn.dependencies[0]!);
+      }
+    }
     for (const prop of body.props) {
       if (prop.controlMode === 'dynamic' && !controlledProps.has(prop.id)) {
         reject('ir-shape', prop.source, `Dynamic prop ${prop.name} must be bound by expose.controlled.`, [body.id]);
