@@ -23,13 +23,13 @@ export const ALERT_PANEL = {
     'bg-popover text-popover-foreground ring-foreground/10 gap-3 rounded-xl p-4 ring-1 duration-100'
   ),
   luma: tw(
-    'bg-popover text-popover-foreground ring-foreground/5 gap-6 rounded-[var(--pui-radius-4xl)] p-6 shadow-xl ring-1 duration-100'
+    'bg-popover text-popover-foreground gap-6 rounded-[var(--pui-radius-4xl)] p-6 shadow-xl ring-1 duration-100'
   ),
   sera: tw(
     'bg-popover text-popover-foreground ring-foreground/10 gap-6 rounded-none p-6 shadow-md ring-1 duration-100'
   ),
   rhea: tw(
-    'bg-popover text-popover-foreground ring-foreground/5 gap-6 rounded-[min(var(--pui-radius-4xl),24px)] p-6 shadow-xl ring-1 duration-100'
+    'bg-popover text-popover-foreground gap-6 rounded-[min(var(--pui-radius-4xl),24px)] p-6 shadow-xl ring-1 duration-100'
   ),
   'new-york-v4': tw(
     'rounded-lg border border-border bg-background text-foreground shadow-lg p-6 gap-4'
