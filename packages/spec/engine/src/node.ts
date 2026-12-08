@@ -533,13 +533,14 @@ async function validateNoteReferences(
   loaded: LoadedSpecEntity[],
   issues: SpecValidationIssue[]
 ): Promise<void> {
-  const canonicalSpecDir = await realpath(specDir);
+  const lexicalSpecDir = path.resolve(specDir);
+  const canonicalSpecDir = await realpath(lexicalSpecDir);
   for (const entry of loaded) {
     const notes = entry.entity.notes;
     if (!notes) continue;
 
     const notePath = path.resolve(path.dirname(entry.filePath), notes);
-    if (path.isAbsolute(notes) || !isPathContained(canonicalSpecDir, notePath)) {
+    if (path.isAbsolute(notes) || !isPathContained(lexicalSpecDir, notePath)) {
       issues.push({
         filePath: entry.filePath,
         message: `Notes path must stay inside the spec directory: ${notes}`,

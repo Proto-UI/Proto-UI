@@ -56,6 +56,7 @@ describe('workspace graph regressions', () => {
           to: 'C-BETA-0001',
           kind: 'dependsOn',
           relation: 'contracts',
+          anchors: [],
         },
       ],
     };
