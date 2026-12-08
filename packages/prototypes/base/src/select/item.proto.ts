@@ -99,13 +99,25 @@ function setupSelectItem(def: DefHandle<SelectItemProps, SelectItemExposes>): vo
     if (!nextOwnDisabled && !disposed) notifySelectItemSnapshotChanged(run);
   });
 
+  const updateContext = (
+    run: RunHandle<SelectItemProps>,
+    updater: (prev: SelectContextValue) => SelectContextValue
+  ) => {
+    try {
+      run.context.update(SELECT_CONTEXT, updater);
+    } catch (error) {
+      if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return;
+      throw error;
+    }
+  };
+
   const updateActiveValue = (run: RunHandle<SelectItemProps>, focused = false) => {
     if (command.disabled.get()) return;
     const ownValue = run.props.get().value ?? '';
     if (!ownValue) return;
     active.set(true, 'reason: select item interaction => active');
     command.setRovingStatus({ active: true, selected: selected.get() });
-    run.context.update(SELECT_CONTEXT, (prev: SelectContextValue) => {
+    updateContext(run, (prev: SelectContextValue) => {
       const next = prev.activeValue === ownValue ? prev : { ...prev, activeValue: ownValue };
       return focused ? recordSelectFocusHandoff(next) : next;
     });
@@ -117,7 +129,7 @@ function setupSelectItem(def: DefHandle<SelectItemProps, SelectItemExposes>): vo
     active.set(false, reason);
     command.setRovingStatus({ active: false, selected: selected.get() });
     if (!ctx?.open || !ownValue || ctx.activeValue !== ownValue) return;
-    run.context.update(SELECT_CONTEXT, (prev: SelectContextValue) =>
+    updateContext(run, (prev: SelectContextValue) =>
       prev.activeValue === ownValue ? { ...prev, activeValue: '' } : prev
     );
   };
