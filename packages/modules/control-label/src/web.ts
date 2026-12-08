@@ -1,3 +1,4 @@
+import { runAllSteps } from '@proto.ui/core/internal';
 import type { ControlLabelHost } from './caps';
 
 // Native interactive content plus authored editing/focus intent. Conditional
@@ -417,22 +418,29 @@ export function createWebControlLabelHost(
       const dispose = () => {
         if (disposed) return;
         disposed = true;
-        clearInteraction();
-        off?.();
-        stopListeners();
         const stopDetached = detachedOff;
         detachedOff = null;
-        stopDetached?.();
-        lastConnected = null;
-        for (const stopScope of scopeOffs) stopScope();
+        const stops = scopeOffs;
         scopeOffs = [];
         observedChain = [];
+        lastConnected = null;
         target = null;
+        runAllSteps([
+          () => clearInteraction(),
+          () => stopListeners(),
+          () => stopDetached?.(),
+          ...stops,
+          () => off?.(),
+        ]);
       };
       try {
         sync();
       } catch (error) {
-        dispose();
+        try {
+          dispose();
+        } catch {
+          /* Preserve the initiating sync failure after attempting every cleanup. */
+        }
         throw error;
       }
       return {
