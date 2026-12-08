@@ -112,6 +112,15 @@ test('the release command validates the batch and preserves earlier staging', po
     'scripts/release/governance.mjs',
     'scripts/release/version-utils.mjs',
     'scripts/release/check-release-tag.mjs',
+    'scripts/release/npm-cli-preflight.mjs',
+    'scripts/release/npm-registry-adapter.mjs',
+    'scripts/release/promotion-store.mjs',
+    'scripts/release/registry-readback.mjs',
+    'scripts/release/stage-release-tarballs.mjs',
+    'scripts/release/inspect-packed-tarball.mjs',
+    'scripts/release/stored-tag-promotion.mjs',
+    'scripts/release/tag-promotion.mjs',
+    'scripts/release/two-phase-publish.mjs',
     'scripts/build/proto-source.mjs',
   ]) {
     const target = join(fixture.root, path);
@@ -267,12 +276,12 @@ process.exit(7);`
   assert.equal(readFileSync(attempts, 'utf8'), 'publish\n');
 });
 
-for (const dryRun of [true, false]) {
-  test(`the already-published exemption requires dry-run: ${dryRun}`, posixOnly, (t) => {
+test(
+  'dry-run treats already-published as ok while stagePackages rejects direct publish',
+  posixOnly,
+  (t) => {
     const fixture = nativeFixture(t);
     const attempts = join(fixture.root, 'attempts');
-    // The only npm in PATH is this owned Node child, including when selecting
-    // the real-publication branch. No registry client is available to execute.
     fixture.command(
       'npm',
       `import { appendFileSync } from 'node:fs';
@@ -280,20 +289,31 @@ appendFileSync(${JSON.stringify(attempts)}, JSON.stringify(process.argv.slice(2)
 console.error('cannot publish over the previously published versions');
 process.exit(7);`
     );
-    const options = { ...fixture.options, dryRun, publish: !dryRun, retryDelayMs: 0 };
 
-    if (dryRun) {
-      const result = stagePackage(fixture.pkg, options);
-      assert.equal(result.publishResult.code, 0);
-      assert.equal(result.publishResult.alreadyPublished, true);
-      assert.equal(result.publishResult.attempt, 1);
-    } else {
-      assert.throws(() => stagePackage(fixture.pkg, options), /npm publish failed/);
-    }
+    const result = stagePackage(fixture.pkg, {
+      ...fixture.options,
+      dryRun: true,
+      publish: false,
+      retryDelayMs: 0,
+    });
+    assert.equal(result.publishResult.code, 0);
+    assert.equal(result.publishResult.alreadyPublished, true);
+    assert.equal(result.publishResult.attempt, 1);
     const args = JSON.parse(readFileSync(attempts, 'utf8'));
-    assert.equal(args.includes('--dry-run'), dryRun);
-  });
-}
+    assert.equal(args.includes('--dry-run'), true);
+
+    assert.throws(
+      () =>
+        stagePackage(fixture.pkg, {
+          ...fixture.options,
+          dryRun: false,
+          publish: true,
+          retryDelayMs: 0,
+        }),
+      /Direct consumer-tag publish in stagePackages has been removed/
+    );
+  }
+);
 
 test('a normal rate-limit failure can recover on its next owned child', posixOnly, (t) => {
   const fixture = nativeFixture(t);
@@ -338,94 +358,16 @@ process.exit(1);`
   assert.equal(readFileSync(attempts, 'utf8'), 'publish\npublish\npublish\n');
 });
 
-for (const metadata of ['unavailable', 'present', 'absent']) {
-  test(`recovery checks package versions after an ambiguous E404: ${metadata}`, posixOnly, (t) => {
-    const fixture = nativeFixture(t);
-    const attempts = join(fixture.root, 'attempts');
-    fixture.command(
-      'npm',
-      `import { appendFileSync } from 'node:fs';
-const [command, , field] = process.argv.slice(2);
-appendFileSync(${JSON.stringify(attempts)}, (command === 'view' ? field : command) + '\\n');
-if (field === 'dist.integrity' || (field === 'versions' && '${metadata}' === 'unavailable')) {
-  console.error('npm error code E404');
-  process.exit(1);
-}
-if (field === 'versions') {
-  console.log(JSON.stringify(['${metadata === 'present' ? fixture.pkg.version : '0.0.0-bootstrap.0'}']));
-}`
-    );
-    const options = { ...fixture.options, dryRun: false, publish: true, resumePublished: true };
-
-    if (metadata === 'absent') {
-      assert.equal(stagePackage(fixture.pkg, options).publishResult.code, 0);
-      assert.equal(readFileSync(attempts, 'utf8'), 'dist.integrity\nversions\npublish\n');
-    } else {
-      assert.throws(() => stagePackage(fixture.pkg, options), /Cannot inspect .* for recovery/);
-      assert.equal(readFileSync(attempts, 'utf8'), 'dist.integrity\nversions\n');
-    }
-  });
-}
-
-test(
-  'recovery checks a later integrity mismatch before publishing a missing package',
-  posixOnly,
-  (t) => {
-    const fixture = nativeFixture(t);
-    const attempts = join(fixture.root, 'attempts');
-    const packDestination = join(fixture.root, 'pack-destination');
-    const laterName = '@proto.ui/later-release-fixture';
-    const later = {
-      ...fixture.pkg,
-      name: laterName,
-      manifest: { ...fixture.pkg.manifest, name: laterName },
-    };
-    fixture.command(
-      'npm',
-      `import { appendFileSync, writeFileSync } from 'node:fs';
-const [command, spec, field, destination] = process.argv.slice(2);
-appendFileSync(${JSON.stringify(attempts)}, (command === 'view' ? spec + ' ' + field : command) + '\\n');
-if (field === 'versions') {
-  console.log('["0.0.0-bootstrap.0"]');
-} else if (field === 'dist.integrity') {
-  if (spec.startsWith('${fixture.pkg.name}@')) {
-    console.error('npm error code E404');
-    process.exit(1);
-  }
-  console.log('"sha512-registry"');
-} else if (command === 'pack') {
-  writeFileSync(${JSON.stringify(packDestination)}, destination);
-  console.log('[{"integrity":"sha512-staged"}]');
-}`
-    );
-
-    assert.throws(
-      () =>
-        stagePackages([fixture.pkg, later], {
-          ...fixture.options,
-          dryRun: false,
-          publish: true,
-          resumePublished: true,
-        }),
-      /Recovery integrity mismatch for @proto\.ui\/later-release-fixture/
-    );
-    assert.deepEqual(readFileSync(attempts, 'utf8').trim().split('\n'), [
-      `${fixture.pkg.name}@${fixture.pkg.version} dist.integrity`,
-      `${fixture.pkg.name} versions`,
-      `${laterName}@${later.version} dist.integrity`,
-      'pack',
-    ]);
-    const scratch = readFileSync(packDestination, 'utf8');
-    assert.match(scratch, /\/recovery-pack-[a-zA-Z0-9]+$/);
-    assert.equal(existsSync(scratch), false);
-  }
-);
-
 for (const { args, error } of [
   { args: ['--publish', '--profile', 'launch'], error: /requires --profile workspace/ },
   { args: ['--publish', '--only', '@proto.ui/core'], error: /does not allow package-local/ },
   { args: ['--publish', '--tag', 'candidate'], error: /derives npm dist-tag/ },
   { args: ['--resume-published'], error: /only valid with --publish/ },
+  { args: ['--resume-promotion'], error: /only valid with --publish/ },
+  {
+    args: ['--publish', '--resume-promotion'],
+    error: /--resume-promotion requires --promotion-state-dir/,
+  },
 ]) {
   test(`release guard rejects ${args.join(' ')} before staging`, posixOnly, (t) => {
     const fixture = nativeFixture(t);

@@ -72,6 +72,29 @@ test('registry readiness permits deprecated bootstrap latest when only bootstrap
   });
 });
 
+test('registry readiness permits deprecated bootstrap latest when non-placeholder versions are staged only', async () => {
+  const report = await checkRegistryReadiness(['@proto.ui/bootstrap-staged'], {
+    timeoutMs: 1_000,
+    fetchImpl: async () =>
+      response(200, '', {
+        'dist-tags': {
+          latest: '0.0.0-bootstrap.0',
+          'proto-stage-0.3.0-rc.1': '0.3.0-rc.1',
+        },
+        versions: {
+          '0.0.0-bootstrap.0': { deprecated: 'Registry identity bootstrap only.' },
+          '0.3.0-rc.1': {},
+        },
+      }),
+  });
+
+  assert.deepEqual(report, {
+    ready: ['@proto.ui/bootstrap-staged'],
+    missing: [],
+    errors: [],
+  });
+});
+
 test('registry readiness permits a deprecated bootstrap latest after next names an existing prerelease', async () => {
   const report = await checkRegistryReadiness(['@proto.ui/bootstrap'], {
     timeoutMs: 1_000,
