@@ -45,16 +45,21 @@ export function dataView(
     result.sort((a, b) => {
       const x = a.row[key],
         y = b.row[key];
-      const compare =
-        x == null
-          ? y == null
-            ? 0
-            : 1
-          : y == null
-            ? -1
-            : typeof x === 'number' && typeof y === 'number'
-              ? x - y
-              : String(x).localeCompare(String(y));
+      const xMissing = x == null || (typeof x === 'number' && Number.isNaN(x));
+      const yMissing = y == null || (typeof y === 'number' && Number.isNaN(y));
+      const compare = xMissing
+        ? yMissing
+          ? 0
+          : 1
+        : yMissing
+          ? -1
+          : typeof x === 'number' && typeof y === 'number'
+            ? x === y
+              ? 0
+              : x < y
+                ? -1
+                : 1
+            : String(x).localeCompare(String(y));
       return compare * sign || a.index - b.index;
     });
   }

@@ -106,13 +106,36 @@ export function setupSliderPart(def: DefHandle<SliderPartProps>, role: string, f
     if (role === 'value') run.update();
   };
   let currentRun: RunHandle<SliderPartProps> | null = null;
+  let rootAvailable = false;
+  if (focus) {
+    def.anatomy.subscribeParts(SLIDER_FAMILY, 'root', (_run, parts) => {
+      rootAvailable = parts.length === 1;
+    });
+  }
   def.lifecycle.onMounted((run) => {
     currentRun = run;
+    if (focus) {
+      try {
+        rootAvailable = run.anatomy.partsOf(SLIDER_FAMILY, 'root').length === 1;
+      } catch (error) {
+        if ((error as { code?: string })?.code === 'ANATOMY_CLAIM_INVALID') rootAvailable = false;
+        else throw error;
+      }
+    }
   });
   def.lifecycle.onUnmounted(() => {
     clearPointer('reason: slider view unmounted');
+    rootAvailable = false;
     currentRun = null;
   });
+  const readContext = (run: RunHandle<SliderPartProps>) => {
+    try {
+      return run.context.read(SLIDER_CONTEXT);
+    } catch (error) {
+      if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return null;
+      throw error;
+    }
+  };
   if (focus) {
     def.expose.method('resetValue', () =>
       currentRun ? sliderMethod(currentRun, 'resetValue') : false
@@ -120,15 +143,15 @@ export function setupSliderPart(def: DefHandle<SliderPartProps>, role: string, f
     def.expose.method('__fieldInput', () => {
       if (currentRun)
         binding?.report({
-          value: currentRun.context.read(SLIDER_CONTEXT).value,
+          value: readContext(currentRun)?.value ?? value.get(),
           focused: focus.focused.get(),
           reason: 'change',
         });
     });
-    focus.focused.watch((run, event) => {
+    focus.focused.watch((_run, event) => {
       if (event.type === 'next')
         binding?.report({
-          value: run.context.read(SLIDER_CONTEXT).value,
+          value: value.get(),
           focused: event.next,
           reason: event.next ? 'sync' : 'blur',
         });
@@ -152,7 +175,8 @@ export function setupSliderPart(def: DefHandle<SliderPartProps>, role: string, f
         e.metaKey
       )
         return;
-      const c = run.context.read(SLIDER_CONTEXT);
+      const c = readContext(run);
+      if (!c) return;
       let next = c.value;
       const amount = c.step * (e.shiftKey ? 10 : 1);
       if (e.key === 'Home') next = c.min;
@@ -168,8 +192,9 @@ export function setupSliderPart(def: DefHandle<SliderPartProps>, role: string, f
         reason: 'slider.keyboard',
         source: 'base-slider-thumb',
       });
+      if (!rootAvailable) return;
       sliderMethod(run, 'requestValue', next);
-      sliderMethod(run, 'commitValue');
+      if (currentRun === run && rootAvailable) sliderMethod(run, 'commitValue');
     });
   return (r: RendererHandle<any>) => (role === 'value' ? text.get() : r.slot());
 }

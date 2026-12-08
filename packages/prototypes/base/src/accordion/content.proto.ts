@@ -65,6 +65,12 @@ function setupAccordionContent(def: DefHandle<AccordionContentProps, AccordionCo
   def.lifecycle.onCreated(sync);
   def.lifecycle.onMounted(sync);
   def.lifecycle.onUpdated(sync);
+  def.lifecycle.onUnmounted(() => {
+    syncRevision++;
+  });
+  def.lifecycle.onBeforeDispose(() => {
+    syncRevision++;
+  });
   def.props.watch(['keepMounted', 'region'], sync);
   def.rule({
     when: (w) => w.state(hidden).eq(true),
