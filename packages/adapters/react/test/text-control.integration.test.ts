@@ -25,6 +25,7 @@ import { createFakeReactRuntime } from './utils/fake-react';
 
 type ControlProps = {
   defaultValue?: string;
+  name?: string;
   placeholder?: string;
   disabled?: boolean;
   rows?: number;
@@ -37,6 +38,7 @@ function createTextareaPrototype(name: string, values: string[] = []) {
     setup(def: DefHandle<ControlProps>) {
       def.props.define({
         defaultValue: { type: 'string', empty: 'fallback' },
+        name: { type: 'string', empty: 'fallback' },
         placeholder: { type: 'string', empty: 'fallback' },
         disabled: { type: 'boolean', empty: 'fallback' },
         rows: { type: 'number', empty: 'fallback' },
@@ -47,6 +49,7 @@ function createTextareaPrototype(name: string, values: string[] = []) {
         const patch: TextControlPatch = {
           valueMode: 'uncontrolled',
           defaultValue: props.defaultValue,
+          name: props.name,
           placeholder: props.placeholder,
           disabled: props.disabled,
           rows: props.rows,
@@ -60,7 +63,7 @@ function createTextareaPrototype(name: string, values: string[] = []) {
   });
 }
 
-type SingleLineProps = { defaultValue?: string; placeholder?: string };
+type SingleLineProps = { defaultValue?: string; name?: string; placeholder?: string };
 
 function createInputPrototype(name: string, values: string[] = []) {
   return definePrototype({
@@ -69,6 +72,7 @@ function createInputPrototype(name: string, values: string[] = []) {
     setup(def: DefHandle<SingleLineProps>) {
       def.props.define({
         defaultValue: { type: 'string', empty: 'fallback' },
+        name: { type: 'string', empty: 'fallback' },
         placeholder: { type: 'string', empty: 'fallback' },
       });
       const control = asTextControl<SingleLineProps, 'single'>();
@@ -77,6 +81,7 @@ function createInputPrototype(name: string, values: string[] = []) {
         control.sync({
           valueMode: 'uncontrolled',
           defaultValue: props.defaultValue,
+          name: props.name,
           placeholder: props.placeholder,
           inputMode: 'text',
           enterKeyHint: 'search',
@@ -443,6 +448,42 @@ describe('adapter-react native text-control value ownership', () => {
         }
       } finally {
         Object.defineProperty(prototype, 'defaultValue', previous);
+      }
+    }
+  );
+
+  it.each(['input', 'textarea'] as const)(
+    'retains %s submission names across every two-step omitted/empty/update sequence',
+    async (tagName) => {
+      const proto =
+        tagName === 'input'
+          ? createInputPrototype(`react-text-control-name-${tagName}`)
+          : createTextareaPrototype(`react-text-control-name-${tagName}`);
+      const names = [undefined, '', 'alpha', 'beta'] as const;
+      for (const first of names) {
+        for (const second of names) {
+          const mounted = await mountReactTextControl(proto, tagName);
+          try {
+            await mounted.render({ name: 'initial' });
+            const editor = mounted.editor();
+            let projected = 'initial';
+            for (const name of [first, second]) {
+              await mounted.render({ name, placeholder: 'Changed hint' });
+              if (name !== undefined) projected = name;
+              expect(mounted.editor()).toBe(editor);
+              expect(editor.name).toBe(projected);
+            }
+          } finally {
+            await mounted.unmount();
+          }
+        }
+      }
+      const fresh = await mountReactTextControl(proto, tagName);
+      try {
+        await fresh.render({});
+        expect(fresh.editor().name).toBe('');
+      } finally {
+        await fresh.unmount();
       }
     }
   );
