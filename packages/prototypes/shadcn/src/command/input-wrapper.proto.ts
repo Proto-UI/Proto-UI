@@ -11,12 +11,12 @@ export const commandInputWrapper = definePrototype<ShadcnStyleProps & CommandPre
     // to the single-control InputShell; this is not an actionable input prefix.
     setupCommandPartPaint(def, 'wrapper');
     const sync = (run: RunHandle<ShadcnStyleProps & CommandPresentationProps>) => {
-      const presentation = run.props.getRaw().presentation ?? 'default';
+      const presentation = run.props.get().presentation ?? 'default';
       if (run.context.tryRead(COMMAND_INPUT_PAINT)?.presentation !== presentation)
         run.context.update(COMMAND_INPUT_PAINT, { command: true, presentation });
     };
     def.context.trySubscribe(COMMAND_INPUT_PAINT);
-    def.props.watchRaw(['presentation'], sync);
+    def.props.watch(['presentation'], sync);
     def.lifecycle.onCreated(sync);
     def.lifecycle.onMounted(sync);
     def.lifecycle.onUpdated(sync);
