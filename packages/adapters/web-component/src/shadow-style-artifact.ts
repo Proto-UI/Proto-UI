@@ -137,7 +137,7 @@ function validateSharedShadowSelectorAbi(cssText: string): void {
 }
 
 function maskShadowCssStrings(value: string): string {
-  return value.replace(/(["'])(?:\\.|(?!\1)[^\\])*\1/g, '$1$1');
+  return value.replace(/(["'])(?:\\[\s\S]|(?!\1)[^\\])*\1/g, '$1$1');
 }
 
 function validateShadowSelectorAbi(cssText: string): void {
@@ -210,15 +210,24 @@ function hasShadowHostThemeGate(selector: string): boolean {
 }
 
 function findShadowDocumentThemeHostContext(cssText: string): string | undefined {
-  for (const match of cssText.matchAll(/:((?:[-\w]|\\(?:[0-9a-f]{1,6}\s?|.))+)\(([^)]*)\)/gi)) {
+  for (const match of cssText.matchAll(/:((?:[-\w]|\\(?:[0-9a-f]{1,6}\s?|.))+)\(/gi)) {
     if (decodeShadowCssEscapes(match[1]!).toLowerCase() !== 'host-context') continue;
-    const argument = decodeShadowCssEscapes(match[2]!);
+    const start = match.index! + match[0].length;
+    let end = start;
+    let depth = 1;
+    for (; end < cssText.length && depth > 0; end++) {
+      const ch = cssText[end];
+      if (ch === '\\') end++;
+      else if (ch === '(') depth++;
+      else if (ch === ')') depth--;
+    }
+    const argument = decodeShadowCssEscapes(cssText.slice(start, depth === 0 ? end - 1 : end));
     if (
       /(?:^|[^\w-])\.dark(?![\w-])/i.test(argument) ||
       /\[\s*data-theme(?:\s|[*^$|~]?=|\])/i.test(argument) ||
       /:root(?![\w-])/i.test(argument)
     )
-      return match[0];
+      return cssText.slice(match.index!, end);
   }
   return undefined;
 }
