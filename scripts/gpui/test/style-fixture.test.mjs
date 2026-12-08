@@ -42,6 +42,26 @@ test('a declaration that holds only under a media condition is not recorded', ()
   assert.equal(tokens['animate-spin'].animation, undefined);
 });
 
+test('a declaration that holds only under a starting style is not recorded', () => {
+  // `surface-fade` appends `:where([data-pui-style~="opacity-100"]) { opacity: 0; }`
+  // inside `@starting-style`. That tail is the entry state of the surface, so a
+  // fresh generation must keep the unconditional `opacity-100` declaration.
+  const dir = mkdtempSync(path.join(tmpdir(), 'proto-ui-style-fixture-'));
+  const out = path.join(dir, 'style-tokens.json');
+  const theme = path.join(dir, 'theme-tokens.json');
+  const result = spawnSync(
+    process.execPath,
+    ['--import', 'tsx', SCRIPT, '--fixture', out, '--theme-fixture', theme],
+    {
+      cwd: ROOT,
+      encoding: 'utf8',
+    }
+  );
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  const tokens = JSON.parse(readFileSync(out, 'utf8')).tokens;
+  assert.deepEqual(tokens['opacity-100'], { opacity: '1' });
+});
+
 test('selection tokens are neither element declarations nor no-op markers', () => {
   const fixture = JSON.parse(readFileSync(FIXTURE, 'utf8'));
   assert.equal(fixture.tokens.flex.display, 'flex');
