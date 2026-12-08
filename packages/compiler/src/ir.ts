@@ -55,8 +55,7 @@ export type Expr =
   | { kind: 'unary'; op: 'not' | 'neg'; value: Expr }
   | { kind: 'field'; value: Expr; field: string }
   | { kind: 'tag'; value: Expr; discriminant?: string }
-  | { kind: 'hasValue' | 'widenText'; value: Expr }
-  | { kind: 'literalText'; type: DataRef }
+  | { kind: 'hasValue'; value: Expr }
   | { kind: 'record'; type: DataRef; fields: readonly { name: string; value: Expr }[] }
   | { kind: 'tagged'; type: DataRef; tag: string; payload: Expr }
   | { kind: 'list'; items: readonly Expr[]; type?: ValueType }
