@@ -10,7 +10,14 @@ import {
 } from '@proto.ui/module-anatomy';
 import { definePrototype, type Prototype, type TemplateChildren } from '@proto.ui/core';
 import { surfaceRoot } from '../src/surface';
-import { selectRoot, selectTrigger, selectValue, selectContent, selectItem } from '../src/select';
+import {
+  selectRoot,
+  selectTrigger,
+  selectValue,
+  selectContent,
+  selectItem,
+  asSelectValue,
+} from '../src/select';
 import { SELECT_CONTEXT, SELECT_FAMILY } from '../src/select/shared';
 import { progressRoot, progressValue, progressIndicator } from '../src/progress';
 import { meterRoot, meterValue, meterIndicator } from '../src/meter';
@@ -196,7 +203,6 @@ describe('Wave 10E base prototype and model regressions', () => {
     expect(valueHost.lastChildren).toEqual(['Beta']);
 
     await valueHost.session.dispose();
-    await rootHost.session.dispose();
 
     // WC retained DOM move between roots resyncs via onUpdated.
     const rootA = document.createElement('base-select-root') as any;
@@ -221,6 +227,24 @@ describe('Wave 10E base prototype and model regressions', () => {
     await flush();
     expect(valueEl.getExposes().displayValue.get()).toBe('Beta');
     expect(valueEl.textContent).toBe('Beta');
+
+    // A subclass overriding render() without calling asSelectValue().render must mount without infinite recursion.
+    const customRenderValue = definePrototype({
+      name: 'test-wave10-custom-render-select-value',
+      setup() {
+        const handles = asSelectValue().stateHandles!;
+        return () => (handles.displayValue.get() ? [handles.displayValue.get()] : null);
+      },
+    });
+    const customHost = makeSession(customRenderValue as any, {
+      parentToken: rootHost.token,
+      parents,
+      protos,
+    });
+    await customHost.session.mount();
+    expect(customHost.lastChildren).toEqual(['Beta']);
+    await customHost.session.dispose();
+    await rootHost.session.dispose();
   });
 
   it('progress and meter value/indicator prevent re-entrant clobbering, resync on reparent, and avoid indicator rerenders', async () => {

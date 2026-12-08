@@ -12,7 +12,7 @@ function setupSelectValue(def: DefHandle<SelectValueProps, SelectValueExposes>) 
   const displayValue = def.state.string('displayValue', '');
   def.expose.state('displayValue', displayValue);
   let mounted = false;
-  let renderedValue: string | null = null;
+  let renderMissed = false;
 
   const computeDisplayValue = (run: RunHandle<SelectValueProps>) => {
     const ctx = run.context.read(SELECT_CONTEXT);
@@ -21,31 +21,41 @@ function setupSelectValue(def: DefHandle<SelectValueProps, SelectValueExposes>) 
 
   const syncDisplayValue = (run: RunHandle<SelectValueProps>, requestRender: boolean) => {
     const nextValue = computeDisplayValue(run);
-    if (nextValue !== displayValue.get()) {
-      displayValue.set(nextValue, 'reason: select value display sync');
-    }
-    if (requestRender && mounted && renderedValue !== nextValue) {
-      run.update();
-    }
+    if (nextValue === displayValue.get()) return false;
+    displayValue.set(nextValue, 'reason: select value display sync');
+    if (!requestRender) return true;
+    if (mounted) run.update();
+    else renderMissed = true;
+    return true;
   };
 
-  def.context.subscribe(SELECT_CONTEXT, (run) => syncDisplayValue(run, true));
-  def.lifecycle.onCreated((run) => syncDisplayValue(run, false));
-  def.lifecycle.onMounted((run) => {
-    mounted = true;
+  def.context.subscribe(SELECT_CONTEXT, (run) => {
     syncDisplayValue(run, true);
   });
-  def.lifecycle.onUpdated((run) => syncDisplayValue(run, true));
-  def.props.watch(['placeholder'], (run) => syncDisplayValue(run, true));
+  def.lifecycle.onCreated((run) => {
+    syncDisplayValue(run, false);
+  });
+  def.lifecycle.onMounted((run) => {
+    mounted = true;
+    const hadMissed = renderMissed;
+    renderMissed = false;
+    const changed = syncDisplayValue(run, true);
+    if (!changed && hadMissed) {
+      run.update();
+    }
+  });
+  def.lifecycle.onUpdated((run) => {
+    syncDisplayValue(run, true);
+  });
+  def.props.watch(['placeholder'], (run) => {
+    syncDisplayValue(run, true);
+  });
   def.lifecycle.onUnmounted(() => {
     mounted = false;
+    renderMissed = false;
   });
 
-  return () => {
-    const value = displayValue.get();
-    renderedValue = value;
-    return value ? [value] : null;
-  };
+  return () => (displayValue.get() ? [displayValue.get()] : null);
 }
 
 export const asSelectValue = defineAsHook<
