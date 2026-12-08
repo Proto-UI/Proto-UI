@@ -10,24 +10,25 @@ const outer = (node: ts.Node): ts.Node => {
   return node;
 };
 
-const isFunction = (node: ts.Node): node is ts.FunctionLikeDeclaration =>
-  ts.isFunctionDeclaration(node) ||
-  ts.isFunctionExpression(node) ||
-  ts.isArrowFunction(node) ||
-  ts.isMethodDeclaration(node);
+const isFunction = (
+  node: ts.Node
+): node is ts.FunctionLikeDeclaration | ts.ClassStaticBlockDeclaration =>
+  ts.isFunctionLike(node) || ts.isClassStaticBlockDeclaration(node);
 
 const isConst = (node: ts.VariableDeclaration): boolean =>
-  ts.isVariableDeclarationList(node.parent) && !!(node.parent.flags & ts.NodeFlags.Const);
+  ts.isVariableDeclarationList(node.parent) &&
+  (node.parent.flags & ts.NodeFlags.BlockScoped) === ts.NodeFlags.Const;
 
 const valueReference = (node: ts.Identifier): boolean => {
   const parent = node.parent;
   return !(
     (ts.isPropertyAccessExpression(parent) && parent.name === node) ||
     (ts.isPropertyAssignment(parent) && parent.name === node) ||
+    (ts.isPropertyDeclaration(parent) && parent.name === node) ||
     (ts.isVariableDeclaration(parent) && parent.name === node) ||
     (ts.isParameter(parent) && parent.name === node) ||
     (ts.isBindingElement(parent) && (parent.name === node || parent.propertyName === node)) ||
-    (isFunction(parent) && parent.name === node)
+    (ts.isFunctionLike(parent) && parent.name === node)
   );
 };
 
