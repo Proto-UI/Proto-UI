@@ -140,8 +140,10 @@ export function parseConfig(value: unknown, label: string): ResolvedConfig {
   };
   const trustedHostTypes = trust(value.trustedHostTypes, 'trustedHostTypes', false);
   const checkTarget = (selected: ProtoTarget, trusted: boolean, key: string) => {
-    if (trusted && selected === 'gpui') {
-      fail(`${JSON.stringify(key)} requires a TypeScript target; received "gpui".`);
+    if (trusted && (selected === 'gpui' || selected === 'flutter')) {
+      fail(
+        `${JSON.stringify(key)} requires a TypeScript target; received ${JSON.stringify(selected)}.`
+      );
     }
   };
   const outDir = value.outDir === undefined ? 'src/generated' : text(value.outDir, 'outDir');

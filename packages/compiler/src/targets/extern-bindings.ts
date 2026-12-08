@@ -58,7 +58,7 @@ export function selectExternBindings<T extends ExternBindingTarget>(
   if (!isRecord(table)) throw new Error(`${target} binding table must be an object.`);
   for (const [name, entry] of Object.entries(table)) {
     if (!name || !hasExactNonEmptyStrings(entry, fields)) {
-      throw new Error(`Invalid ${target} binding ${name} (expected ${fields.join(', ')}).`);
+      throw new Error(`The ${target} binding for ${JSON.stringify(name)} must declare ${fields.join(' and ')}.`);
     }
   }
   return table as BindingTable<T>;
@@ -77,5 +77,5 @@ export function requireExternBinding<T extends keyof TargetBindingMap>(
   const entry = bindings && Object.hasOwn(bindings, extern.name) ? bindings[extern.name] : undefined;
   return hasExactNonEmptyStrings(entry, REQUIRED_FIELDS[target])
     ? (entry as TargetBindingMap[T])
-    : reject('extern-unbound', source, `Unbound extern ${extern.name} for target ${target}.`, callPath);
+    : reject('extern-unbound', source, `Register extern ${JSON.stringify(extern.name)} for target ${target}.`, callPath);
 }
