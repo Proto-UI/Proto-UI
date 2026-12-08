@@ -75,10 +75,14 @@ for (const direction of ['ltr', 'rtl'] as const)
           viewport: { width: 1100, height: 1100 },
           colorScheme: theme,
         });
-        const page = await context.newPage();
-        const errors: string[] = [];
-        page.on('pageerror', (error) => errors.push(error.message));
+        let page: Page | undefined;
+        let bodyFailed = false;
+        let hasCleanupError = false;
+        let cleanupError: unknown;
         try {
+          page = await context.newPage();
+          const errors: string[] = [];
+          page.on('pageerror', (error) => errors.push(error.message));
           await page.route('**/*', (route) => route.abort());
           await page.setContent(
             `<!doctype html><html class="${theme}" style="font-size:${rem}px"><head></head><body></body></html>`
@@ -269,15 +273,30 @@ for (const direction of ['ltr', 'rtl'] as const)
               )
             );
           }
+        } catch (error) {
+          bodyFailed = true;
+          throw error;
         } finally {
-          try {
-            if (!page.isClosed()) {
+          if (page && !page.isClosed()) {
+            try {
               await page.evaluate(() => window.selectGroupProof?.unmount());
+            } catch (error) {
+              if (!hasCleanupError) {
+                hasCleanupError = true;
+                cleanupError = error;
+              }
             }
-          } catch {
-            // Preserve any prior test failure and ensure the browser context still closes.
-          } finally {
+          }
+          try {
             await context.close();
+          } catch (error) {
+            if (!hasCleanupError) {
+              hasCleanupError = true;
+              cleanupError = error;
+            }
+          }
+          if (!bodyFailed && hasCleanupError) {
+            throw cleanupError;
           }
         }
       }, 30_000);
