@@ -43,6 +43,8 @@ import {
   checkChildParentTopology,
   checkSignalEventCollisions,
   collectAnatomyClaims,
+  collectPresViewVals,
+  collectTraitPropTypes,
   collectWindowRenderers,
   emitAnatomyClaimAttachments,
   emitAnatomyInterfaces,
@@ -55,13 +57,14 @@ import {
   emitLiteral,
   emitPartAliases,
   emitPresentationAttachments,
+  emitProjectionInterface,
   emitPropsInterface,
   emitTraitAttachments,
   emitTsType,
   eventPropName,
   hasAwait,
+  loneButtonPressConn,
   mergeStyleRulesExpr,
-  orderedPresInputs,
   overlayKeepsExpr,
   rootA11yEntries,
   spanLit,
@@ -79,7 +82,6 @@ export interface ReactEmitOptions {
 const RESERVED = new Set(['key', 'ref', '__self', '__source', '__proto__']);
 const VERSIONED = /^use(?:PublishedInputs|ProvidedContext|Retained|TaskLifetime)/;
 const SUP = '@proto.ui/compiler/support/';
-const TRIG_PROP = 'puiTriggerParent';
 const READERS: Readonly<Record<string, string>> = {
   bool: 'readBool',
   number: 'readNumber',
@@ -607,26 +609,7 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
 
     // A lone press.commit on a plain native <button> lowers directly to React onClick.
     const allConns = body.connections ?? [];
-    const plainRoot =
-      !hasPres &&
-      !nativeCap &&
-      !focusCap &&
-      !accCap &&
-      !trigCap &&
-      !labelCap &&
-      !prefCap &&
-      !claims.length &&
-      !body.unmounted?.length &&
-      !body.tasks.some((t) => t.lifetime === 'view');
-    const loneBtn =
-      plainRoot &&
-      body.view.kind === 'element' &&
-      body.view.tag === 'button' &&
-      allConns.length === 1 &&
-      allConns[0]!.event === 'press.commit' &&
-      !allConns[0]!.response
-        ? allConns[0]!
-        : undefined;
+    const loneBtn = loneButtonPressConn(body, hasPres, Boolean(nativeCap));
     const conns = loneBtn ? [] : allConns;
 
     const hasAttachSteps =
@@ -639,33 +622,7 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
     const endViewEarly =
       needsInputView && Boolean(body.unmounted?.length || focusCap || prefCap || hasPres);
 
-    const traitProps: [string, string][] = [
-      ...(labelCap
-        ? [
-            ['instanceAssociations', useMod('control-label', 'InstanceAssociations', true)] as [
-              string,
-              string,
-            ],
-          ]
-        : []),
-      ...(trigCap ? [[TRIG_PROP, useMod('traits', 'TriggerRoute', true)] as [string, string]] : []),
-      ...(prefCap || matCap
-        ? [
-            ['preferenceSource', useMod('preferences', 'WebPreferenceSource', true)] as [
-              string,
-              string,
-            ],
-          ]
-        : []),
-      ...(matCap
-        ? [
-            ['materialProvider', useMod('material', 'MaterialHostProvider', true)] as [
-              string,
-              string,
-            ],
-          ]
-        : []),
-    ];
+    const traitProps = collectTraitPropTypes(body.capabilities, 'react', useMod);
     const hasHostIn =
       body.props.length > 0 ||
       body.signals.length > 0 ||
@@ -847,12 +804,7 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
 
     // Emit component public TypeScript interfaces and input reader.
     w.blank();
-    if (body.projections.length)
-      w.block(`export interface ${projT} {`, () =>
-        body.projections.forEach(({ name, fn }) =>
-          w.line(`readonly ${pk(name)}: ${tsType(fns.get(fn)!.binding.type)};`)
-        )
-      );
+    emitProjectionInterface(w, true, projT, body, (fn) => tsType(fns.get(fn)!.binding.type));
     emitPropsInterface(tsCtx, w, propsT, [
       ...(windowRenderers.has(body.id)
         ? [`readonly renderItem: (key: string) => ${useR('ReactNode', true)};`]
@@ -1154,20 +1106,16 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
       };
       const keepsExpr = (h: ExprHooks): string =>
         overlayKeepsExpr(ovCap, presCap, '$presence', (fnId) => callPure(fnId, h));
-      const presVals = (h: ExprHooks, inE: string): string[] => {
-        const g = cap('geometry');
-        const vals = orderedPresInputs(body).map((i) => callPure(i.fn, h));
-        if (!g && matCap) {
-          for (const r of matRules) {
-            const wh = capInputFn(r, 'when');
-            if (wh) vals.push(callPure(wh, h));
-          }
-          const st = body.view.kind === 'element' ? styleExpr(body.view, h) : undefined;
-          if (st) vals.push(`${st}.join(" ")`);
-          vals.push(`${inE}.preferenceSource`, `${inE}.materialProvider`);
-        }
-        return vals;
-      };
+      const presVals = (h: ExprHooks, inE: string): string[] =>
+        collectPresViewVals(
+          body,
+          matCap,
+          matRules,
+          () => (body.view.kind === 'element' ? styleExpr(body.view, h) : undefined),
+          (fnId) => callPure(fnId, h),
+          `${inE}.preferenceSource`,
+          `${inE}.materialProvider`
+        );
       const pubGeoCall = (vals: string[]) =>
         `$geometry.${cap('geometry') ? 'publish' : 'publishInputs'}(${vals.join(', ')});`;
       const nativeObj = (h: ExprHooks) =>
@@ -1240,7 +1188,7 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
           emitTraitAttachments(w, {
             presses,
             trigCap,
-            trigParent: mem('$owner.read()', TRIG_PROP),
+            trigParent: mem('$owner.read()', 'puiTriggerParent'),
             hasTriggerChild,
             bindPress: () => useMod('elements', 'bindPress'),
             enabledExpr: en,
@@ -1695,7 +1643,7 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
             ...node.props.map((p) => `${pk(p.name)}: ${callPure(p.fn, rH)}`),
             ...(windowRenderers.has(node.component) ? ['renderItem: $props.renderItem'] : []),
             ...(trigCap && triggerBodies.has(node.component)
-              ? [`${TRIG_PROP}: $triggerRoute`]
+              ? ['puiTriggerParent: $triggerRoute']
               : []),
           ];
           return `${h}(${compNames.get(node.component)!.local}, { ${ps.join(', ')} })`;
