@@ -10,13 +10,13 @@ export function matchesPresenceTopTarget(
     tokens.some(
       (token) =>
         /(?:^|:)(?:!?-?(?:top-|inset(?:-|$)|inset-y-))/.test(token) &&
-        (token.includes(':') || token.includes('!') || /(?:^|:)inset/.test(token))
+        (token.includes(':') || token.includes('!') || /(?:^|:)-?inset/.test(token))
     )
   )
     return false;
   const top = tokens.filter((token) => /^-?top-/.test(token));
   if (top.length !== 1) return false;
-  if (tokens.some((token) => /(?:^|:)(?:transition(?:-|$)|animate-)/.test(token))) return false;
+  if (tokens.some((token) => /(?:^|:)!?(?:transition(?:-|$|!)|animate-)/.test(token))) return false;
   const match = top[0].match(/^(-?)top-(.+)$/)!;
   const sign = match[1] ? -1 : 1;
   const raw = match[2];
@@ -70,7 +70,7 @@ export function matchesPresenceOpacityTarget(tokens: readonly string[], entered:
     )
   )
     return false;
-  if (tokens.some((token) => /(?:^|:)(?:transition(?:-|$)|animate-)/.test(token))) return false;
+  if (tokens.some((token) => /(?:^|:)!?(?:transition(?:-|$|!)|animate-)/.test(token))) return false;
   const opacity = tokens.filter((token) => /^opacity-/.test(token));
   if (opacity.length !== 1) return false;
   const normal = opacity[0].match(/^opacity-(\d+(?:\.\d+)?)$/);

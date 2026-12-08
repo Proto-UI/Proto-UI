@@ -39,24 +39,25 @@ import {
   PRES_CAPABILITIES,
   anatomyCallCode,
   capInputFn,
+  capObjLiteral,
   checkSignalEventCollisions,
   collectAnatomyClaims,
+  emitAnatomyClaimAttachments,
   emitBranch,
   emitDataDecls,
   emitEquality,
   emitExpr as emitTsExpr,
   emitLiteral,
+  emitPresentationAttachments,
   emitPropsInterface,
+  emitTraitAttachments,
   emitTsType,
   eventPropName,
   hasAwait,
-  materialSlotLit,
-  materialCandidatesExpr,
   mergeStyleRulesExpr,
   orderedPresInputs,
-  overlayExtraProps,
   overlayKeepsExpr,
-  overlayRegionsExpr,
+  rootA11yEntries,
   spanLit,
   type HostHooks,
   type TsEmitContext,
@@ -1291,123 +1292,56 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
             if (id && !conns.some((c) => c.event === 'press.commit' && c.fn === id))
               addP('commit', `() => { ${obsCall(id)}; }`);
           }
-          if (presses.size || trigCap) {
-            const cb = `{ ${[...presses].map(([k, v]) => `${k}: [${v.join(', ')}]`).join(', ')} }`;
-            w.line(
-              trigCap
-                ? `$triggerRoute.attach($root, $signal, ${mem('$owner.read()', TRIG_PROP)}, ${!hasTriggerChild}, ${cb}${en ? `, ${en}` : ''});`
-                : `${useMod('elements', 'bindPress')}($root, $signal, ${cb}${en ? `, ${en}` : ''});`
-            );
-          }
-          if (focusCap && typeof focusCap.meta?.publish === 'string') {
-            w.line(
-              `$focusTarget.attach($root, $signal, (f, v) => { ${obsCall(focusCap.meta.publish, 'f, v')}; }, ${elig([...baseDis, capInputFn(focusCap, 'disabled')]) || 'undefined'}${trigCap ? ', $triggerRoute' : ''});`
-            );
-          }
-          if (prefCap && typeof prefCap.meta?.publish === 'string') {
-            const items = Array.isArray(prefCap.meta.items) ? prefCap.meta.items : PREFERENCE_KEYS;
-            w.line(
-              `$preferences.attach($root, $signal, ($v) => { ${obsCall(prefCap.meta.publish, items.map((_, i) => `$v[${i}]`).join(', '))}; }, $owner.read().preferenceSource);`
-            );
-          }
-          if (labelCap) {
-            const isLbl = labelCap.meta?.kind === 'label',
-              opts = `{ naming: ${Boolean(isLbl && labelCap.meta?.naming)}, activation: ${Boolean(isLbl && labelCap.meta?.activation)} }`;
-            if (!isLbl && labelCap.callback) {
-              const g = en ? `(cur() && (${en})())` : 'cur()';
-              const st = [
-                ...(focusCap
-                  ? [
-                      `if (${g}) $focusTarget.focusSelf({ reason: src === "pointer" ? "pointer" : "programmatic" });`,
-                    ]
-                  : []),
-                `if (${g}) ${obsCall(labelCap.callback)};`,
-              ];
-              w.line(
-                `$labelParticipant.attach($root, $signal, ${opts}, (${focusCap ? 'cur, src' : 'cur'}) => { ${st.join(' ')} }${trigCap ? ', $triggerRoute' : ''});`
-              );
-            } else w.line(`$labelParticipant.attach($root, $signal, ${opts});`);
-          }
-          if (nativeCap)
-            w.line(
-              `$nativeControl.attach($root, $signal${nativeCap.callback ? `, ($f) => { ${obsCall(nativeCap.callback, '$f')}; }` : ''});`
-            );
+          emitTraitAttachments(w, {
+            presses,
+            trigCap,
+            trigParent: mem('$owner.read()', TRIG_PROP),
+            hasTriggerChild,
+            bindPress: () => useMod('elements', 'bindPress'),
+            enabledExpr: en,
+            focusCap,
+            focusEnabled: elig([...baseDis, capInputFn(focusCap, 'disabled')]),
+            prefCap,
+            prefItems: Array.isArray(prefCap?.meta?.items) ? prefCap.meta.items : PREFERENCE_KEYS,
+            prefSource: '$owner.read().preferenceSource',
+            labelCap,
+            nativeCap,
+            actionCall: (fn, args) => obsCall(fn, args),
+          });
           if (hasPres) {
             const rep = (k: CapabilityKind) => {
               const cb = cap(k)?.callback;
               return cb ? `($f) => { ${obsCall(cb, '$f')}; }` : 'undefined';
             };
-            const obj = (c: CapabilityUse, ex: string[] = []) =>
-              `{ ${[...c.inputs.map((i) => `${pk(i.name)}: ${callPure(i.fn, lH)}`), ...Object.entries(c.policies ?? {}).map(([k, v]) => `${pk(k)}: ${q(v)}`), ...ex].join(', ')} }`;
             const rd = (c: CapabilityUse, ex: string[] = []) =>
-              `() => { ${readInStmt}return ${obj(c, ex)}; }`;
+              `() => { ${readInStmt}return ${capObjLiteral(c, (fnId) => callPure(fnId, lH), ex)}; }`;
             w.line(`$geometry.attach($root, $signal, ${rep('geometry')});`);
             if (hasIn) w.line('const $inputs = $owner.read();');
             w.line(pubGeoCall(presVals(lH, '$inputs')));
-            for (const c of body.capabilities) {
-              if (c.kind === 'overlay') {
-                const ex = overlayExtraProps(cap, keepsExpr(lH), (k) => obj(k));
-                const regs = overlayRegionsExpr(c, families, (slot) => `$${slot}.domain`);
-                w.line(
-                  `$overlay.attach($geometry, $root, $overlay.owner as HTMLElement, $signal, ${rd(c, ex)}, ${regs}, ${rep('boundary')}, ${rep('positioning')});`
-                );
-              } else if (c.kind === 'axis')
-                w.line(
-                  `${useMod('axis-gesture', 'bindAxis')}($geometry, $root, $signal, ${q(c.mode ?? '')}, ${rd(c)}, ${rep('axis')});`
-                );
-              else if (c.kind === 'scroll')
-                w.line(
-                  `${useMod('viewport', 'bindScroll')}($geometry, $root, $signal, ${q(c.mode ?? '')}, ${rd(c)}, ${rep('scroll')}${winCap ? ', true' : ''});`
-                );
-              else if (c.kind === 'window') {
-                const pa = capInputFn(cap('scroll'), 'preserveAnchor');
-                w.line(
-                  `$window.attach($geometry, $root, $signal, ${q(cap('scroll')?.mode ?? 'vertical')}, ${rd(c, pa ? [`preserveAnchor: ${callPure(pa, lH)}`] : [])}, $refresh, ${rep('window')});`
-                );
-              } else if (c.kind === 'presence')
-                w.line(
-                  `$presence.attach($geometry, $signal, ${q(c.mode ?? '')}, ${rd(c)}, $refresh, ${rep('presence')});`
-                );
-              else if (c.kind === 'material') {
-                const cT = useMod('material', 'MaterialCandidate', true);
-                const ps = materialCandidatesExpr(matRules, (fnId) => callPure(fnId, lH));
-                w.line(
-                  `$material.attach($geometry, $root, $signal, ${materialSlotLit(c.meta?.material ?? c.meta?.slot)}, () => { ${readInStmt}const $c: ${cT}[] = []; ${ps} return $c; }, ${rep('material')}, $inputs.preferenceSource, $inputs.materialProvider);`
-                );
-              }
-            }
+            emitPresentationAttachments(w, body, matRules, {
+              overlayOwner: '$overlay.owner as HTMLElement',
+              presKeeps: keepsExpr(lH),
+              families,
+              familyDomain: (slot) => `$${slot}.domain`,
+              call: (fnId) => callPure(fnId, lH),
+              ro: rd,
+              rep,
+              supImport: useMod,
+              wrapMatCands: (cT, ps) =>
+                `() => { ${readInStmt}const $c: ${cT}[] = []; ${ps} return $c; }`,
+            });
           }
-          for (const c of claims) {
-            const mems = [
-              ...c.roleSpec.states.map((st) => {
-                const fn = body.projections.find((p) => p.name === st.name)!.fn;
-                return `${pk(st.name)}: () => { ${info.behaviors.get(fn)?.readsInputs ? readInStmt : ''}return ${callPure(fn, lH)}; }`;
-              }),
-              ...c.roleSpec.actions.map((a) => {
-                const fn = body.actions.find((x) => x.name === a.name)!.fn;
-                return `${pk(a.name)}: (${a.params.map((t, i) => `a${i}: ${tsType(t)}`).join(', ')}) => ${obsCall(fn, a.params.map((_, i) => `a${i}`).join(', '))}`;
-              }),
-              ...(c.roleSpec.focusSelf ? ['focusSelf: (o) => $focusTarget.focusSelf(o)'] : []),
-            ];
-            const extra = [
-              ...(c.subs.length
-                ? [
-                    `($d) => [${c.subs
-                      .map((s) => {
-                        const p = fns.get(s.fn)!.params.length ? '$p' : '';
-                        return `$d.subscribe(${q(s.role)}, (${p}) => ${obsCall(s.fn, p)})`;
-                      })
-                      .join(', ')}]`,
-                  ]
-                : trigCap
-                  ? ['undefined']
-                  : []),
-              ...(trigCap ? ['() => $triggerRoute.surface'] : []),
-            ];
-            w.line(
-              `$${c.family.slot}.attach($root, $signal, { ${mems.join(', ')} }${extra.length ? `, ${extra.join(', ')}` : ''});`
-            );
-          }
+          emitAnatomyClaimAttachments(w, claims, {
+            slotRef: (slot) => `$${slot}`,
+            trigSurface: trigCap ? '$triggerRoute.surface' : undefined,
+            tsType,
+            projFn: (name) => body.projections.find((p) => p.name === name)!.fn,
+            stateBody: (fn) =>
+              `{ ${info.behaviors.get(fn)?.readsInputs ? readInStmt : ''}return ${callPure(fn, lH)}; }`,
+            actionFn: (name) => body.actions.find((x) => x.name === name)!.fn,
+            actionCall: (fn, args) => obsCall(fn, args),
+            subHasParam: (fn) => fns.get(fn)!.params.length > 0,
+          });
         };
 
         if (body.unmounted?.length) {
@@ -1838,16 +1772,9 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
           const fd = capInputFn(focusCap, 'disabled');
           a.push(fd ? `tabIndex: ${callPure(fd, rH)} ? -1 : 0` : 'tabIndex: 0');
         }
-        if (isRoot && !hasTriggerChild && accCap) {
-          if (typeof accCap.meta?.role === 'string') a.push(`role: ${q(accCap.meta.role)}`);
-          const accName = capInputFn(accCap, 'name');
-          if (accName) a.push(`"aria-label": ${callPure(accName, rH)}`);
-          for (const st of ['pressed', 'disabled'] as const) {
-            const stFn = capInputFn(accCap, st);
-            if (stFn) a.push(`"aria-${st}": ${callPure(stFn, rH)} ? "true" : "false"`);
-          }
-          if (accCap.callback) a.push('"data-pui-a11y-actions": "activate"');
-        }
+        if (isRoot && !hasTriggerChild)
+          for (const { name, value } of rootA11yEntries(accCap, (id) => callPure(id, rH)))
+            a.push(`${pk(name)}: ${value}`);
         const cls = styleExpr(node, rH);
         if (cls) {
           const sFn = node.style ? fns.get(node.style) : undefined,

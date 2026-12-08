@@ -180,7 +180,13 @@ export async function compileUnit(
     const text = await emitters[unit.target](component, project.bindings, unit.trustedHostTypes);
     const boundExterns =
       audit && component.externs.length
-        ? [...new Set(validateComponent(component).map(({ extern }) => extern.name))].sort()
+        ? [
+            ...new Set(
+              validateComponent(component)
+                .filter(({ extern }) => !extern.intrinsic)
+                .map(({ extern }) => extern.name)
+            ),
+          ].sort()
         : undefined;
     return { ...paths, ok: true, name: component.name, text, boundExterns };
   } catch (error) {

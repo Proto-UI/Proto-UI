@@ -102,6 +102,10 @@ function refresh(group: Group): void {
               : null;
       if (code) {
         withdraw(group);
+        if (revision !== group.revision) {
+          group.dirty = true;
+          continue;
+        }
       } else {
         const label = labels[0]!;
         const target = targets[0]!;
@@ -144,7 +148,13 @@ function refresh(group: Group): void {
         }
         if (group.pair?.naming && !group.pair.nameLease?.isActive()) code = 'name-conflict';
       }
-      for (const participant of participants) participant.diagnostic(code);
+      for (const participant of participants) {
+        if (revision !== group.revision) {
+          group.dirty = true;
+          break;
+        }
+        if (group.participants.get(participant.owner) === participant) participant.diagnostic(code);
+      }
     } while (group.dirty);
   } finally {
     group.refreshing = false;
