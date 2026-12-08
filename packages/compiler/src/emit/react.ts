@@ -15,7 +15,8 @@ import {
 } from './code-writer.ts';
 import {
   emitDataDecls, emitEquality, emitExpr as emitTsExpr, emitLiteral,
-  emitPropsInterface, emitTsType, eventPropName, type HostHooks, type TsEmitContext,
+  emitPropsInterface, emitTsType, eventPropName, materialCandidateLit, materialSlotLit,
+  type HostHooks, type TsEmitContext,
 } from './ts-common.ts';
 
 export interface ReactEmitOptions {
@@ -115,25 +116,6 @@ interface StmtOps {
   ret: (v?: string) => void;
   fail?: (r: string, src: SourceSpan) => void;
   afterParams?: string;
-}
-
-function materialSlotLit(raw: unknown): string {
-  const s = (raw && typeof raw === 'object' ? raw : {}) as { source?: { kind?: string; slot?: string }; paintReservation?: string };
-  const kind = s.source?.kind ?? 'host', src = kind === 'owned-scene' && s.source?.slot ? `{ kind: ${q(kind)}, slot: ${q(s.source.slot)} }` : `{ kind: ${q(kind)} }`;
-  return `{ version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: ${src}, fallback: { fill: "style", foreground: "style" }${s.paintReservation ? `, paintReservation: ${q(s.paintReservation)}` : ''} }`;
-}
-
-function materialCandidateLit(raw: unknown): string {
-  const c = (raw && typeof raw === 'object' ? raw : { intent: 'standard' }) as {
-    intent?: string; variant?: string; tint?: string; tone?: string; deformation?: { kind: string; phase: string; contact?: string };
-  };
-  const intent = c.intent ?? 'standard', parts = [`intent: ${q(intent)}`];
-  if (intent === 'liquid-glass') {
-    if (c.variant) parts.push(`variant: ${q(c.variant)}`);
-    if (c.tint) parts.push(`tint: ${q(c.tint)}`);
-    if (c.deformation) parts.push(`deformation: { kind: ${q(c.deformation.kind)}, phase: ${q(c.deformation.phase)}${c.deformation.contact ? `, contact: ${q(c.deformation.contact)}` : ''} }`);
-  } else if (c.tone) parts.push(`tone: ${q(c.tone)}`);
-  return `{ ${parts.join(', ')} }`;
 }
 
 const isTrivialPure = (fn: Behavior) => fn.params.length === 0 && fn.body.length === 1 && fn.body[0]!.kind === 'return'
@@ -847,7 +829,7 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
         const f = info.behaviors.get(id)!, cleanup = body.unmounted?.includes(id) ?? false;
         const obs = affectedObservers(info.observers, [...f.writes]);
         const reenter = cleanup || f.hasEffects || obs.length > 0 || body.provides.length > 0;
-        const stage = (f.mayFail && f.writes.size > 0) || obs.length > 0;
+        const stage = ((f.mayFail || f.hasEffects) && f.writes.size > 0) || obs.length > 0;
         const sc = names.scope(), locals = new Map<string, string>(), checks: string[] = [], ps: string[] = [];
         for (const p of fn.params) {
           const pn = sc.take(p.name); locals.set(p.id, pn); ps.push(`${pn}: ${tsType(p.type)}`);
@@ -913,7 +895,7 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
           emitObserve([...info.observers.inputDependencies, ...dyn.map((x) => x.local!)], sH('$before'), sH('$after'), () => {
             for (const pair of dyn) { const inp = mem('$after', props.get(pair.prop)!.name); w.block(`if (${inp}.kind === "present") {`, () => emitWrite(pair.local!, `${inp}.value`, os)); }
           }, os);
-        }, `)), [${deps.join(', ')}]);`);
+        }, `})), [${deps.join(', ')}]);`);
       }
       if (body.created.length) w.line(`${useSup('useCreatedActions')}($owner, () => { ${body.created.map((id) => `${useSup('observeNativeAction')}(${actNames.get(id)!}());`).join(' ')} });`);
 

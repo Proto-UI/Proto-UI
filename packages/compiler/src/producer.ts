@@ -99,11 +99,11 @@ const NATIVE_CAPS: Record<string, IR.CapabilityKind> = { textControl: 'text-cont
 const isContextParam = (type: ts.Type) => /^(ReadContext|ActionContext|TaskContext|InputReadContext|Renderer)$/.test(type.symbol?.name ?? '');
 
 type HandleValue =
-  | { kind: 'def' | 'file-picker' }
+  | { kind: 'def' }
   | { kind: 'prop' | 'state' | 'capture' | 'context' | 'derived' | 'event'; id: string; type: IR.ValueType }
   | { kind: 'props'; map: Map<string, { id: string; type: IR.ValueType }> }
   | { kind: 'action' | 'task'; id: string }
-  | { kind: 'focus' | 'accessible' | 'control-label'; cap: IR.CapabilityUse }
+  | { kind: 'focus' | 'accessible' | 'control-label' | 'file-picker' | 'focus-cmd' | 'picker-reset'; cap: IR.CapabilityUse }
   | { kind: 'pref'; key: string }
   | { kind: 'const'; node: ts.Expression; type: IR.ValueType }
   | { kind: 'bag'; map: Map<string, HandleValue> };
@@ -116,7 +116,10 @@ interface CompBuilder {
   created: string[]; unmounted: string[]; observers: IR.ChangeObserver[];
   connections: IR.EventConnection[]; projections: IR.NamedBehavior[]; actions: IR.NamedBehavior[];
   env: Map<ts.Symbol, HandleValue>; typesById: Map<string, IR.ValueType>; helperCache: Map<ts.Node, string>;
+  hookCache?: Map<ts.Node, HandleValue | undefined>;
   renderFn?: ts.FunctionLikeDeclaration; currentHook?: string;
+  focusFields?: { focused: string; focusVisible: string };
+  prefFields?: Map<string, string>; prefPub?: IR.Behavior;
 }
 
 class ModuleProducer {
@@ -350,7 +353,12 @@ class ModuleProducer {
       const base = this.lookupHandle(comp, inner.expression, bound);
       if (base?.kind === 'props') { const item = base.map.get(inner.name.text); return item ? { kind: 'prop', id: item.id, type: item.type } : undefined; }
       if (base?.kind === 'bag') return base.map.get(inner.name.text);
-      if (base?.kind === 'focus' && (inner.name.text === 'focused' || inner.name.text === 'focusVisible')) return { kind: 'pref', key: `focus.${inner.name.text}` };
+      if (base?.kind === 'focus' && (inner.name.text === 'focused' || inner.name.text === 'focusVisible')) {
+        const fid = this.ensureFocusFields(comp, inner)[inner.name.text];
+        return { kind: 'state', id: fid, type: 'bool' };
+      }
+      if (base?.kind === 'focus' && inner.name.text === 'focusSelf') return { kind: 'focus-cmd', cap: base.cap };
+      if (base?.kind === 'file-picker' && inner.name.text === 'reset') return { kind: 'picker-reset', cap: base.cap };
     }
     return undefined;
   }
@@ -608,14 +616,21 @@ class ModuleProducer {
   evalSetupCall(comp: CompBuilder, callExpr: ts.CallExpression): HandleValue | undefined {
     const builtIn = this.authName(callExpr.expression);
     if (builtIn && Object.hasOwn(TRAIT_CAPS, builtIn)) {
-      const trait = TRAIT_CAPS[builtIn]!, cap = this.lowerCap(comp, trait.kind, callExpr, trait.takesConfig ? asObj(callExpr.arguments[0]) : undefined);
+      const trait = TRAIT_CAPS[builtIn]!;
+      const existing = trait.kind !== 'focusScope' ? comp.capabilities.find((c) => c.kind === trait.kind) : undefined;
+      const cap = existing ?? this.lowerCap(comp, trait.kind, callExpr, trait.takesConfig ? asObj(callExpr.arguments[0]) : undefined);
+      if (trait.kind === 'focus') this.ensureFocusFields(comp, callExpr, cap);
       return trait.handleKind ? { kind: trait.handleKind, cap } : undefined;
     }
     const callee = this.resolveExpr(callExpr.expression);
     if (ts.isCallExpression(callee) && this.authName(callee.expression) === 'defineAsHook') {
+      const hCache = (comp.hookCache ??= new Map());
+      if (hCache.has(callee)) return hCache.get(callee);
       const hc = asObj(callee.arguments[0]), sm = hc && findObjectProp(hc, 'setup');
       const hfn = sm && (ts.isMethodDeclaration(sm) ? sm : getObjectPropExpr(hc!, 'setup') && this.resolveExpr(getObjectPropExpr(hc!, 'setup')!));
-      if (hfn && ts.isFunctionLike(hfn) && hfn.body) return this.evalSetupBody(comp, hfn, hfn.parameters[0] && ts.isIdentifier(hfn.parameters[0].name) ? this.symOf(hfn.parameters[0].name) : undefined, readString(getObjectPropExpr(hc!, 'name')) ?? 'hook');
+      const res = hfn && ts.isFunctionLike(hfn) && hfn.body ? this.evalSetupBody(comp, hfn, hfn.parameters[0] && ts.isIdentifier(hfn.parameters[0].name) ? this.symOf(hfn.parameters[0].name) : undefined, readString(getObjectPropExpr(hc!, 'name')) ?? 'hook') : undefined;
+      hCache.set(callee, res);
+      return res;
     }
     const sigDecl = this.checker.getResolvedSignature(callExpr)?.declaration;
     if (sigDecl && ts.isFunctionLike(sigDecl) && 'body' in sigDecl && sigDecl.body && !sigDecl.getSourceFile().isDeclarationFile) {
@@ -628,7 +643,7 @@ class ModuleProducer {
       return this.evalSetupBody(comp, sigDecl, helperDef, comp.currentHook);
     }
     if (!ts.isPropertyAccessExpression(callExpr.expression)) return undefined;
-    const method = callExpr.expression.name.text, recv = unwrap(callExpr.expression.expression), recvH = this.lookupHandle(comp, recv);
+    const method = callExpr.expression.name.text, recv = unwrap(callExpr.expression.expression), recvH = this.resolveHandle(comp, recv);
     if (recvH?.kind === 'focus' && method === 'configure') {
       const dis = asObj(callExpr.arguments[0]) && getObjectPropExpr(asObj(callExpr.arguments[0])!, 'disabled');
       if (dis) (recvH.cap.inputs as IR.CapabilityProp[]).push({ name: 'disabled', fn: this.makeRead(comp, 'focus_disabled', dis, 'bool'), source: this.spanOf(dis) });
@@ -645,7 +660,14 @@ class ModuleProducer {
       return undefined;
     }
     if (recvH?.kind === 'control-label') {
+      const meta = (recvH.cap as { meta?: Record<string, unknown> }).meta ??= {};
       if (method === 'target' && callExpr.arguments[0]) { const a = this.resolveHandle(comp, callExpr.arguments[0]); if (a?.kind === 'action') (recvH.cap as { callback?: string }).callback = a.id; }
+      else if (method === 'label') {
+        const cfg = asObj(callExpr.arguments[0]);
+        meta.kind = 'label';
+        meta.naming = cfg ? readBool(getObjectPropExpr(cfg, 'naming')) === true : false;
+        meta.activation = cfg ? readBool(getObjectPropExpr(cfg, 'activation')) === true : false;
+      }
       return undefined;
     }
 
@@ -668,6 +690,11 @@ class ModuleProducer {
       const name = readString(callExpr.arguments[0]) ?? '';
       if (method === 'state') { const h = this.resolveHandle(comp, callExpr.arguments[1]!); if (h && ('id' in h || h.kind === 'pref')) comp.projections.push({ name, fn: h.kind === 'derived' ? h.id : this.makeRead(comp, `proj_${name}`, callExpr.arguments[1]!, (h.kind === 'pref' ? (h.key.startsWith('focus.') ? 'bool' : 'text') : comp.typesById.get(h.id)) ?? 'text') }); }
       else if (method === 'action') { const h = this.resolveHandle(comp, callExpr.arguments[1]!); if (h?.kind === 'action') comp.actions.push({ name, fn: h.id }); }
+      else if (method === 'method') {
+        const h = this.lookupHandle(comp, callExpr.arguments[1]!);
+        if (h?.kind === 'focus-cmd') ((h.cap as { meta?: Record<string, unknown> }).meta ??= {}).command = name;
+        else if (h?.kind === 'picker-reset') ((h.cap as { meta?: Record<string, unknown> }).meta ??= {}).reset = name;
+      }
       else if (method === 'event') { const vt = this.lowerTypeArg(callExpr, 0, () => 'unit'), id = comp.nextId(`ev_${name}`); comp.signals.push({ id, name, type: vt, source: this.spanOf(callExpr) }); return { kind: 'event', id, type: vt }; }
       else if (method === 'controlled') {
         const pr = this.lookupHandle(comp, callExpr.arguments[0]!), sg = this.lookupHandle(comp, callExpr.arguments[1]!), lc = callExpr.arguments[2] ? this.lookupHandle(comp, callExpr.arguments[2]) : undefined;
@@ -693,18 +720,26 @@ class ModuleProducer {
     if (ns === 'meta' && method === 'preference') {
       const pk = readString(callExpr.arguments[0]);
       if (!pk || !PREFERENCE_KEYS.includes(pk as (typeof PREFERENCE_KEYS)[number])) rejectSource('PUI_PREFERENCE_KEY', 'preference-key', callExpr, `Unsupported preference key ${pk ?? ''}.`);
-      if (!comp.capabilities.some((c) => c.kind === 'preferences')) this.lowerCap(comp, 'preferences', callExpr);
-      return { kind: 'pref', key: pk };
+      const fid = this.ensurePrefField(comp, pk, callExpr);
+      return { kind: 'state', id: fid, type: 'text' };
     }
     if (ns === 'view' && Object.hasOwn(CAPABILITY_REGISTRY, method)) {
       const opts = asObj(callExpr.arguments[0]);
+      let extraMeta: Record<string, unknown> | undefined;
       if (method === 'material') {
         const src = opts && asObj(getObjectPropExpr(opts, 'source'));
-        if (src && readString(getObjectPropExpr(src, 'kind')) === 'owned-scene' && !(readString(getObjectPropExpr(src, 'slot'))?.trim())) rejectSource('PUI_MATERIAL_SLOT', 'material-slot', src, 'owned-scene material source requires a non-empty slot.');
+        const sKind = src && readString(getObjectPropExpr(src, 'kind'));
+        const sSlot = src && readString(getObjectPropExpr(src, 'slot'));
+        if (sKind === 'owned-scene' && !(sSlot?.trim())) rejectSource('PUI_MATERIAL_SLOT', 'material-slot', src!, 'owned-scene material source requires a non-empty slot.');
+        const resv = opts && readString(getObjectPropExpr(opts, 'paintReservation'));
+        extraMeta = { material: { ...(sKind ? { source: { kind: sKind, ...(sKind === 'owned-scene' && sSlot ? { slot: sSlot } : {}) } } : {}), ...(resv ? { paintReservation: resv } : {}) } };
       }
-      this.lowerCap(comp, method as IR.CapabilityKind, callExpr, opts); return undefined;
+      this.lowerCap(comp, method as IR.CapabilityKind, callExpr, opts, extraMeta); return undefined;
     }
-    if (ns === 'native' && Object.hasOwn(NATIVE_CAPS, method)) { this.lowerCap(comp, NATIVE_CAPS[method]!, callExpr, asObj(callExpr.arguments[0])); return method === 'filePicker' ? { kind: 'file-picker' } : undefined; }
+    if (ns === 'native' && Object.hasOwn(NATIVE_CAPS, method)) {
+      const cap = this.lowerCap(comp, NATIVE_CAPS[method]!, callExpr, asObj(callExpr.arguments[0]));
+      return method === 'filePicker' ? { kind: 'file-picker', cap } : undefined;
+    }
     if (ns === 'anatomy') {
       const fam = this.resolveAnatomyFamily(callExpr.arguments[0]!), cap = comp.capabilities.find((c) => c.kind === 'anatomy') ?? this.lowerCap(comp, 'anatomy', callExpr, undefined, { family: fam.id });
       const opts = method === 'claim' ? asObj(callExpr.arguments[1]) : undefined;
@@ -749,17 +784,78 @@ class ModuleProducer {
       const ruleObj = asObj(callExpr.arguments[0]);
       if (ruleObj) {
         const whenExpr = getObjectPropExpr(ruleObj, 'when'), whenFn = whenExpr && this.resolveExpr(whenExpr), styleExpr = getObjectPropExpr(ruleObj, 'style'), matExpr = getObjectPropExpr(ruleObj, 'material'), wid = comp.nextId('rule_when');
+        let matCandidate: Record<string, unknown> | undefined;
         if (matExpr) {
           if (!comp.capabilities.some((c) => c.kind === 'material')) rejectSource('PUI_MATERIAL_SLOT', 'material-slot', callExpr, 'Material rules require def.view.material().');
           const matObj = asObj(matExpr), intent = matObj && readString(getObjectPropExpr(matObj, 'intent'));
           const allowed = intent === 'liquid-glass' ? /^(intent|variant|tint|deformation)$/ : intent === 'adaptive-blur' ? /^(intent|tone)$/ : undefined;
           if (!matObj || !allowed || objectEntries(matObj).some((e) => !allowed.test(e.name))) rejectSource('PUI_MATERIAL_CANDIDATE', 'material-candidate', matExpr, 'Invalid material rule candidate.');
+          const cand: Record<string, unknown> = { intent };
+          for (const key of ['variant', 'tint', 'tone']) {
+            const val = getObjectPropExpr(matObj, key);
+            const s = val && readString(val);
+            if (s) cand[key] = s;
+          }
+          const defObj = asObj(getObjectPropExpr(matObj, 'deformation'));
+          if (defObj) {
+            const dk = readString(getObjectPropExpr(defObj, 'kind')), dp = readString(getObjectPropExpr(defObj, 'phase')), dc = readString(getObjectPropExpr(defObj, 'contact'));
+            cand.deformation = { ...(dk ? { kind: dk } : {}), ...(dp ? { phase: dp } : {}), ...(dc ? { contact: dc } : {}) };
+          }
+          matCandidate = cand;
         }
         if (whenFn && ts.isFunctionLike(whenFn)) comp.behaviors.push(this.lowerBehavior(comp, wid, 'when', 'pure', whenFn, 'bool'));
-        comp.capabilities.push({ kind: styleExpr ? 'style-rule' : 'material-rule', source: this.spanOf(callExpr), inputs: [{ name: 'when', fn: wid, source: this.spanOf(ruleObj) }, ...(styleExpr ? [{ name: 'style', fn: this.makeRead(comp, 'rule_style', styleExpr, 'tokens'), source: this.spanOf(styleExpr) }] : [])] });
+        comp.capabilities.push({ kind: styleExpr ? 'style-rule' : 'material-rule', source: this.spanOf(callExpr), inputs: [{ name: 'when', fn: wid, source: this.spanOf(ruleObj) }, ...(styleExpr ? [{ name: 'style', fn: this.makeRead(comp, 'rule_style', styleExpr, 'tokens'), source: this.spanOf(styleExpr) }] : [])], ...(matCandidate ? { meta: { candidate: matCandidate } } : {}) });
       }
     }
     return undefined;
+  }
+
+  addSynthField(comp: CompBuilder, name: string, type: IR.ValueType, lit: IR.LiteralValue, node: ts.Node): string {
+    const id = comp.nextId(`st_${name}`), initId = comp.nextId(`init_${name}`), source = this.spanOf(node);
+    comp.behaviors.push({ binding: { id: initId, name: `init_${name}`, type, source }, phase: 'init', params: [], dependencies: [], body: [{ kind: 'return', value: { kind: 'lit', value: lit }, source }] });
+    comp.fields.push({ kind: 'state', binding: { id, name, type, source }, init: initId });
+    comp.typesById.set(id, type);
+    return id;
+  }
+
+  ensureFocusFields(comp: CompBuilder, node: ts.Node, existingCap?: IR.CapabilityUse): { focused: string; focusVisible: string } {
+    if (comp.focusFields) return comp.focusFields;
+    const source = this.spanOf(node);
+    const focused = this.addSynthField(comp, 'focused', 'bool', { kind: 'bool', value: false }, node);
+    const focusVisible = this.addSynthField(comp, 'focusVisible', 'bool', { kind: 'bool', value: false }, node);
+    const pubId = comp.nextId('act_focus_publish');
+    const pf: IR.Binding = { id: `${pubId}_f`, name: 'focused', type: 'bool', source };
+    const pv: IR.Binding = { id: `${pubId}_v`, name: 'focusVisible', type: 'bool', source };
+    comp.behaviors.push({
+      binding: { id: pubId, name: 'publishFocus', type: 'unit', source }, phase: 'action', params: [pf, pv], dependencies: [],
+      body: [{ kind: 'set', target: focused, value: { kind: 'ref', id: pf.id }, source }, { kind: 'set', target: focusVisible, value: { kind: 'ref', id: pv.id }, source }],
+    });
+    const cap = existingCap ?? comp.capabilities.find((c) => c.kind === 'focus');
+    if (cap) ((cap as { meta?: Record<string, unknown> }).meta ??= {}).publish = pubId;
+    return (comp.focusFields = { focused, focusVisible });
+  }
+
+  ensurePrefField(comp: CompBuilder, pk: string, node: ts.Node): string {
+    const map = (comp.prefFields ??= new Map());
+    const cur = map.get(pk);
+    if (cur) return cur;
+    const source = this.spanOf(node);
+    const fid = this.addSynthField(comp, pk.replace(/[^A-Za-z0-9_]/g, '_'), 'text', { kind: 'text', value: 'unknown' }, node);
+    map.set(pk, fid);
+    const cap = comp.capabilities.find((c) => c.kind === 'preferences') ?? this.lowerCap(comp, 'preferences', node as ts.CallExpression);
+    if (!comp.prefPub) {
+      const pubId = comp.nextId('act_pref_publish');
+      comp.prefPub = { binding: { id: pubId, name: 'publishPreferences', type: 'unit', source }, phase: 'action', params: [], dependencies: [], body: [] };
+      comp.behaviors.push(comp.prefPub);
+    }
+    const pIdx = comp.prefPub.params.length;
+    const pb: IR.Binding = { id: `${comp.prefPub.binding.id}_${pIdx}`, name: `v${pIdx}`, type: 'text', source };
+    (comp.prefPub.params as IR.Binding[]).push(pb);
+    (comp.prefPub.body as IR.Stmt[]).push({ kind: 'set', target: fid, value: { kind: 'ref', id: pb.id }, source });
+    const meta = ((cap as { meta?: Record<string, unknown> }).meta ??= {});
+    meta.publish = comp.prefPub.binding.id;
+    meta.items = [...map.keys()].map((key) => ({ key }));
+    return fid;
   }
 
   lowerPropsDefine(comp: CompBuilder, callExpr: ts.CallExpression): HandleValue {
@@ -823,7 +919,10 @@ class ModuleProducer {
             comp.env.set(this.symOf(decl.name)!, this.resolveHandle(comp, init) ?? { kind: 'const', node: init, type: decl.type ? this.lowerType(this.checker.getTypeFromTypeNode(decl.type), decl) : this.exprType(init) });
           }
         } else if (ts.isExpressionStatement(stmt) && ts.isCallExpression(unwrap(stmt.expression))) this.evalSetupCall(comp, unwrap(stmt.expression) as ts.CallExpression);
-        else if (ts.isReturnStatement(stmt) && stmt.expression) { const ret = this.resolveExpr(stmt.expression); if (!hookName && ts.isFunctionLike(ret)) { comp.renderFn = ret; return undefined; } return this.resolveHandle(comp, ret); }
+        else if (ts.isReturnStatement(stmt) && stmt.expression) {
+          if (!hookName) { const ret = this.resolveExpr(stmt.expression); if (ts.isFunctionLike(ret)) { comp.renderFn = ret; return undefined; } }
+          return this.resolveHandle(comp, stmt.expression);
+        }
       }
       return undefined;
     } finally { comp.currentHook = prev; }

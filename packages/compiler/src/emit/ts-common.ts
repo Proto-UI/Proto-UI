@@ -45,6 +45,26 @@ export function eventPropName(name: string, style: 'onCamelCase' | 'camelCase' |
   return `on${camel[0] ? camel[0].toUpperCase() + camel.slice(1) : ''}`;
 }
 
+export function materialSlotLit(raw: unknown): string {
+  const s = (raw && typeof raw === 'object' ? raw : {}) as { source?: { kind?: string; slot?: string }; paintReservation?: string };
+  const kind = s.source?.kind ?? 'in-app-backdrop';
+  const src = kind === 'owned-scene' && s.source?.slot ? `{ kind: ${quoteStr(kind)}, slot: ${quoteStr(s.source.slot)} }` : `{ kind: ${quoteStr(kind)} }`;
+  return `{ version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: ${src}, fallback: { fill: "style", foreground: "style" }${s.paintReservation ? `, paintReservation: ${quoteStr(s.paintReservation)}` : ''} }`;
+}
+
+export function materialCandidateLit(raw: unknown): string {
+  const c = (raw && typeof raw === 'object' ? raw : { intent: 'liquid-glass' }) as {
+    intent?: string; variant?: string; tint?: string; tone?: string; deformation?: { kind: string; phase: string; contact?: string };
+  };
+  const intent = c.intent ?? 'liquid-glass', parts = [`intent: ${quoteStr(intent)}`];
+  if (intent === 'liquid-glass') {
+    if (c.variant) parts.push(`variant: ${quoteStr(c.variant)}`);
+    if (c.tint) parts.push(`tint: ${quoteStr(c.tint)}`);
+    if (c.deformation) parts.push(`deformation: { kind: ${quoteStr(c.deformation.kind)}, phase: ${quoteStr(c.deformation.phase)}${c.deformation.contact ? `, contact: ${quoteStr(c.deformation.contact)}` : ''} }`);
+  } else if (c.tone) parts.push(`tone: ${quoteStr(c.tone)}`);
+  return `{ ${parts.join(', ')} }`;
+}
+
 export function createTsEmitContext(unit: LoweredUnit, body: ComponentBody, hooks: HostHooks, options: TsEmitOptions = {}): TsEmitContext {
   const names = new NameAllocator();
   names.take(options.componentName ?? body.name);

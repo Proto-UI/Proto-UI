@@ -19,7 +19,8 @@ import {
 } from './code-writer.ts';
 import {
   checkRootConnections, createTsEmitContext, emitDataDecls, emitEquality, emitExpr, emitExternImports, emitLiteral,
-  emitStmt, emitStmts, emitTsType, type HostHooks, type TsEmitContext, type TsEmitOptions,
+  emitStmt, emitStmts, emitTsType, materialCandidateLit, materialSlotLit,
+  type HostHooks, type TsEmitContext, type TsEmitOptions,
 } from './ts-common.ts';
 
 const SUPPORT = '@proto.ui/compiler/support/';
@@ -295,7 +296,7 @@ export function emitWebComponentsModule(authored: ComponentIR, options: TsEmitOp
   function emitComponentBody(body: ComponentBody, out: CodeWriter): void {
     const {
       props, fields, consumes, provides, tasks, actions, projections, signals,
-      capabilities: caps, behaviors, created, unmounted = [], connections = [], observers = [], view,
+      controlled = [], capabilities: caps, behaviors, created, unmounted = [], connections = [], observers = [], view,
     } = body;
     const byId = new Map(behaviors.map((b) => [b.binding.id, b]));
     validateSurface(body, byId);
@@ -483,6 +484,16 @@ export function emitWebComponentsModule(authored: ComponentIR, options: TsEmitOp
     const focusCap = cap('focus');
     const accCap = cap('accessible');
     const trigCap = cap('trigger');
+    const labelCap = cap('control-label');
+    const prefCap = cap('preferences');
+    const matCap = cap('material');
+    const matRules = caps.filter((c) => c.kind === 'material-rule');
+    const prefItems = Array.isArray(prefCap?.meta?.items)
+      ? (prefCap.meta.items as { key?: string }[]).map((x) => x.key ?? '').filter(Boolean) : [];
+    const triggerBodies = new Set(bodies.filter((b) => b.capabilities.some((c) => c.kind === 'trigger')).map((b) => b.id));
+    const hasTriggerChild = nodes.some((n) => n.kind === 'child' && triggerBodies.has(n.component));
+    const focusCmd = typeof focusCap?.meta?.command === 'string' ? focusCap.meta.command : undefined;
+    const resetCmd = typeof nativeCap?.meta?.reset === 'string' ? nativeCap.meta.reset : undefined;
     let slotMarkers: [string, string] | undefined;
 
     const retain = (name: string, type: string) => {
@@ -541,7 +552,7 @@ export function emitWebComponentsModule(authored: ComponentIR, options: TsEmitOp
           if (node.disabled) patch.push(`(${ref} as HTMLButtonElement).disabled = ${callFn(node.disabled)};`);
           if (node.tabIndex) patch.push(setAttr(ref, 'tabindex', `String(${callFn(node.tabIndex)})`));
         }
-        if (isRoot) {
+        if (isRoot && !hasTriggerChild) {
           if (focusCap && (isSvg || !node.tabIndex)) {
             const disFn = capInputFn(focusCap, 'disabled');
             if (disFn) patch.push(setAttr(ref, 'tabindex', `${callFn(disFn)} ? "-1" : "0"`));
@@ -557,10 +568,10 @@ export function emitWebComponentsModule(authored: ComponentIR, options: TsEmitOp
             }
             if (accCap.callback) build.push(setAttr(loc, 'data-pui-a11y-actions', '"activate"'));
           }
-          if (projections.length) {
-            const entries = projections.map((p) => `${propKey(p.name)}: ${callFn(p.fn)}`).join(', ');
-            patch.push(`${ref}.removeAttribute("style"); Object.assign(${ref}.style, this.#_in!.appearance?.(Object.freeze({ ${entries} })));`);
-          }
+        }
+        if (isRoot && projections.length) {
+          const entries = projections.map((p) => `${propKey(p.name)}: ${callFn(p.fn)}`).join(', ');
+          patch.push(`${ref}.removeAttribute("style"); Object.assign(${ref}.style, this.#_in!.appearance?.(Object.freeze({ ${entries} })));`);
         }
         if (isRoot || patch.length > patchStart || node.children.some((c) => c.kind === 'child')) {
           retain(loc, isSvg ? 'SVGElement' : 'HTMLElement');
@@ -756,7 +767,10 @@ export function emitWebComponentsModule(authored: ComponentIR, options: TsEmitOp
       // Capability support fields.
       for (const [kind, field, modSub, spec] of CAP_FIELDS) {
         if (cap(kind)) {
-          out.line(`#${field} = ${spec.replace(/^(\+?)(\w+)/, (_, isNew, sym) => (isNew ? 'new ' : '') + useSupport(modSub, sym))};`);
+          const rhs = kind === 'preferences'
+            ? `new ${useSupport(modSub, 'PreferenceObserver')}([${prefItems.map(quoteStr).join(', ')}])`
+            : spec.replace(/^(\+?)(\w+)/, (_, isNew, sym) => (isNew ? 'new ' : '') + useSupport(modSub, sym));
+          out.line(`#${field} = ${rhs};`);
         }
       }
       if (nativeCap) {
@@ -796,11 +810,47 @@ export function emitWebComponentsModule(authored: ComponentIR, options: TsEmitOp
           const presses = new Map<string, string[]>();
           for (const conn of activeConns) {
             const pred = conn.response ? byId.get(conn.response.when) : undefined;
-            const needsEvent = Boolean(conn.payload || pred || (composes && !conn.scope));
+            const ownFilter = composes && !conn.scope && !(trigCap && conn.event.startsWith('press.'));
+            const needsEvent = Boolean(conn.payload || pred || ownFilter);
+            const predSnaps: string[] = [];
+            let predExpr = pred ? `${fnNames.get(pred.binding.id)!}(${pred.params.length ? 'facts' : ''})` : '';
+            if (pred && conn.payload) {
+              const predInfo = analysis.behaviors.get(pred.binding.id);
+              const snapVars = new Map<string, string>();
+              const snSc = names.scope();
+              if (predInfo?.readsInputs && hasSnap) predSnaps.push(`const $pin = ${readExpr};`);
+              for (const dep of predInfo?.reads ?? []) {
+                const v = snSc.take('snap');
+                snapVars.set(dep, v);
+                if (ctx.propsById.has(dep)) predSnaps.push(`const ${v} = ${memberAccessExpr('$pin', ctx.propsById.get(dep)!.name)};`);
+                else if (ctx.fieldsById.has(dep)) predSnaps.push(`const ${v} = this.#${idOf(dep, 's')};`);
+                else if (consumes.some((c) => c.binding.id === dep)) predSnaps.push(`const ${v} = this.#${idOf(dep, 'c')}();`);
+              }
+              if (snapVars.size > 0 || (predInfo?.readsInputs && hasSnap)) {
+                const pCtx: TsEmitContext = {
+                  ...ctx, localNames: new Map(), hooks: {
+                    ...hooks,
+                    readProp: (p) => snapVars.get(p.id) ?? memberAccessExpr('$pin', p.name),
+                    readState: (f) => snapVars.get(f.binding.id)!,
+                    readCapture: (f) => snapVars.get(f.binding.id)!,
+                    readContext: (c) => snapVars.get(c.binding.id)!,
+                  },
+                };
+                pred.params.forEach((p) => pCtx.localNames.set(p.id, 'facts'));
+                if (pred.body.length === 1 && pred.body[0]!.kind === 'return' && pred.body[0]!.value) {
+                  predExpr = `(${emitExpr(pCtx, pred.body[0]!.value)})`;
+                } else {
+                  const pw = new CodeWriter();
+                  emitStmts(pCtx, pred.body, pw, snSc);
+                  predExpr = `(() => { ${pw.toString().trim().replace(/\n\s*/g, ' ')} })()`;
+                }
+              }
+            }
             const parts = [
-              ...(composes && !conn.scope ? [`if (!${useElements('ownsInput')}(this, sample)) return;`] : []),
+              ...(ownFilter ? [`if (!${useElements('ownsInput')}(this, sample)) return;`] : []),
+              ...predSnaps,
               ...(conn.payload ? [`const facts = ${useElements(conn.event.startsWith('key.') ? 'keyFacts' : 'pointerFacts')}(sample as any); if (signal.aborted) return;`] : []),
-              ...(pred ? [`if (${fnNames.get(pred.binding.id)!}(${pred.params.length ? 'facts' : ''}) && sample.cancelable) sample.preventDefault(); if (signal.aborted) return;`] : []),
+              ...(pred ? [`if (${predExpr} && sample.cancelable) sample.preventDefault(); if (signal.aborted) return;`] : []),
               `${dispatch(conn.fn, (byId.get(conn.fn)?.params.length ?? 0) > 0 ? ['facts'] : [])};`,
             ].join(' ');
             const handler = `(${needsEvent ? 'sample' : ''}) => { ${parts} }`;
@@ -820,19 +870,30 @@ export function emitWebComponentsModule(authored: ComponentIR, options: TsEmitOp
             const mapLit = `{ ${[...presses].map(([k, v]) => `${k}: [${v.join(', ')}]`).join(', ')} }`;
             out.line(
               trigCap
-                ? `this.#_trig.attach(root, signal, this.#_t_puiTriggerParent, true, ${mapLit}${enabledExpr ? `, ${enabledExpr}` : ''});`
+                ? `this.#_trig.attach(root, signal, this.#_t_puiTriggerParent, ${!hasTriggerChild}, ${mapLit}${enabledExpr ? `, ${enabledExpr}` : ''});`
                 : `${useElements('bindPress')}(root, signal, ${mapLit}${enabledExpr ? `, ${enabledExpr}` : ''});`,
             );
           }
           const publishCall = (c: CapabilityUse, args: string[]) =>
             (typeof c.meta?.publish === 'string' ? `${dispatch(c.meta.publish, args)};` : '');
           if (focusCap) {
-            out.line(`this.#_foc.attach(root, signal, (f, v) => { ${publishCall(focusCap, ['f', 'v'])} }, ${enabledExpr ?? 'undefined'}${trigCap ? ', this.#_trig' : ''});`);
+            const focDisFns = [...new Set([...disabledFns, capInputFn(focusCap, 'disabled')].filter((x): x is string => Boolean(x)))];
+            const focEnabled = focDisFns.length
+              ? `() => ${hasSnap ? `this.#_with(${readExpr}, () => !(${focDisFns.map(callFn).join(' || ')}))` : `!(${focDisFns.map(callFn).join(' || ')})`}`
+              : undefined;
+            out.line(`this.#_foc.attach(root, signal, (f, v) => { ${publishCall(focusCap, ['f', 'v'])} }, ${focEnabled ?? 'undefined'}${trigCap ? ', this.#_trig' : ''});`);
           }
-          if (cap('preferences')) {
-            out.line(`this.#_pref.attach(root, signal, ($v) => { ${publishCall(cap('preferences')!, ['...$v'])} }, this.#_t_preferenceSource);`);
+          if (prefCap) {
+            out.line(`this.#_pref.attach(root, signal, ($v) => { ${publishCall(prefCap, prefItems.map((_, i) => `$v[${i}]!`))} }, this.#_t_preferenceSource);`);
           }
-          if (cap('control-label')) out.line('this.#_lbl.attach(root, signal, { naming: false, activation: false });');
+          if (labelCap) {
+            const isLbl = labelCap.meta?.kind === 'label', opts = `{ naming: ${Boolean(isLbl && labelCap.meta?.naming)}, activation: ${Boolean(isLbl && labelCap.meta?.activation)} }`;
+            if (!isLbl && labelCap.callback) {
+              const g = enabledExpr ? `(cur() && (${enabledExpr})())` : 'cur()';
+              const st = [...(focusCap ? [`if (${g}) this.#_foc.focusSelf({ reason: src === "pointer" ? "pointer" : "programmatic" });`] : []), `if (${g}) ${dispatch(labelCap.callback)};`];
+              out.line(`this.#_lbl.attach(root, signal, ${opts}, (${focusCap ? 'cur, src' : 'cur'}) => { ${st.join(' ')} }${trigCap ? ', this.#_trig' : ''});`);
+            } else out.line(`this.#_lbl.attach(root, signal, ${opts});`);
+          }
           if (nativeCap) {
             out.line(`this.#_nat.attach(root, signal${nativeCap.callback ? `, (f) => { ${dispatch(nativeCap.callback, ['f'])}; }` : ''});`);
           }
@@ -856,9 +917,14 @@ export function emitWebComponentsModule(authored: ComponentIR, options: TsEmitOp
               const winCap = cap('window')!;
               out.line(`this.#_win.attach($g, root, signal, "vertical", () => ({ keys: ${inputOr(winCap, 'keys', '[]')}, itemExtent: ${inputOr(winCap, 'itemExtent', '0')} }), () => this.#_inv(), ${capCb(winCap)});`);
             }
-            if (cap('material')) {
-              const matCfg = '{ version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "backdrop" }, fallback: { fill: "style", foreground: "style" } }';
-              out.line(`this.#_mat.attach($g, root, signal, ${matCfg}, () => [], ${capCb(cap('material'))}, this.#_t_preferenceSource, this.#_t_materialProvider);`);
+            if (matCap) {
+              const matCfg = materialSlotLit(matCap.meta?.material ?? matCap.meta?.slot);
+              const cands = matRules.map((r) => {
+                const wh = capInputFn(r, 'when');
+                return `${wh ? `if (${callFn(wh)}) ` : ''}$c.push(${materialCandidateLit(r.meta?.candidate)});`;
+              }).join(' ');
+              const candsFn = `() => ${hasSnap ? `this.#_with(${readExpr}, () => { ` : '{ '}const $c: ${useSupport('material', 'MaterialCandidate', true)}[] = []; ${cands} return $c; }${hasSnap ? ')' : ''}`;
+              out.line(`this.#_mat.attach($g, root, signal, ${matCfg}, ${candsFn}, ${capCb(matCap)}, this.#_t_preferenceSource, this.#_t_materialProvider);`);
             }
           }
         }, unmountedFooter);
@@ -895,7 +961,42 @@ export function emitWebComponentsModule(authored: ComponentIR, options: TsEmitOp
           out.line(`get ${propKey(p.name)}(): ${ht} { return this.#${pf}; }`);
         }
         const pubNotify = provided.filter((pv) => pv.reads.has(p.id)).map((pv) => ` this.#${pv.field}.publish();`).join('');
-        out.line(`set ${propKey(p.name)}(value: ${ht}) { this.#${pf} = value;${hasPres ? ' this.#_pubView();' : ''} this.#_inv();${pubNotify} }`);
+        const dyn = controlled.filter((c) => c.prop === p.id && c.local);
+        const propObs = affectedObservers(analysis.observers, [p.id, ...dyn.map((d) => d.local!)]);
+        if (!dyn.length && !propObs.length) {
+          out.line(`set ${propKey(p.name)}(value: ${ht}) { this.#${pf} = value;${hasPres ? ' this.#_pubView();' : ''} this.#_inv();${pubNotify} }`);
+        } else {
+          out.block(`set ${propKey(p.name)}(value: ${ht}) {`, () => {
+            if (fields.length) {
+              out.line(`if (!this.#_created) { this.#${pf} = value;${hasPres ? ' this.#_pubView();' : ''} this.#_inv();${pubNotify} return; }`);
+            }
+            out.line('const $before = this.#_owner.read();');
+            out.line(`this.#${pf} = value;${hasPres ? ' this.#_pubView();' : ''} this.#_inv();${pubNotify}`);
+            out.line('const $after = this.#_owner.read();');
+            out.block(`if (this.#_owner.active()) ${useActions('observeCallback')}(${useActions('dispatchAction')}(this.#_owner, () => {`, () => {
+              const watched = [...new Set(propObs.flatMap((o) => o.watched))];
+              if (watched.length) out.line(`const $prev = this.#_with($before, () => [${watched.map(callFn).join(', ')}] as const);`);
+              for (const pair of dyn) {
+                const lid = pair.local!, sf = idOf(lid, 's'), inp = memberAccessExpr('$after', p.name);
+                out.block(`if (${inp}.kind === "present") {`, () => {
+                  out.line(`const $p0 = this.#${sf}; this.#${sf} = ${inp}.value;`);
+                  emitPublish([lid], '$p', false);
+                });
+              }
+              if (watched.length) {
+                out.line(`const $next = this.#_with($after, () => [${watched.map(callFn).join(', ')}] as const);`);
+                watched.forEach((wid, idx) => {
+                  const eq = emitEquality(ctx, byId.get(wid)!.binding.type, `$prev[${idx}]`, `$next[${idx}]`, true);
+                  out.line(`const $ch${idx} = !${eq};`);
+                });
+                propObs.forEach((o) => {
+                  const cond = o.watched.map((wid) => `$ch${watched.indexOf(wid)}`).join(' || ');
+                  out.line(`if (${cond}) ${useActions('observeCallback')}(${fnNames.get(o.fn)!}());`);
+                });
+              }
+            }, '}));');
+          });
+        }
       }
       if (projections.length) {
         out.line(`get appearance(): ${appType} | undefined { return this.#_app; }`);
@@ -955,17 +1056,41 @@ export function emitWebComponentsModule(authored: ComponentIR, options: TsEmitOp
               });
             }
             if (post) out.line('const $post: (() => void)[] = [], $flushPost = (): void => { while ($post.length) $post.shift()!(); };');
+            const stage = commit && facts.hasEffects;
+            const stageMap = new Map<string, string>();
+            if (stage) {
+              written.forEach((wid, idx) => { const wv = `$w${idx}`; stageMap.set(wid, wv); out.line(`let ${wv} = $p${idx};`); });
+              out.line(`const $flush = (): void => { ${written.map((wid, idx) => `this.#${idOf(wid, 's')} = $w${idx};`).join(' ')} $dirty = true; };`);
+            }
+            const prevHooks = ctx.hooks;
+            if (stage) {
+              ctx.hooks = {
+                ...prevHooks,
+                readState: (f) => stageMap.get(f.binding.id) ?? prevHooks.readState(f),
+                readCapture: (f) => stageMap.get(f.binding.id) ?? prevHooks.readCapture(f),
+                writeState: (id, valueExpr) => `${stageMap.get(id)!} = ${valueExpr}`,
+                emitSignal: (sig, valueExpr) => {
+                  const detail = sig.type === 'unit' ? 'null' : valueExpr;
+                  return `(($p) => ($flush(), $commit(), this.dispatchEvent(new CustomEvent(${quoteStr(sig.name)}, { detail: $p, bubbles: true, cancelable: true }))))(${detail})`;
+                },
+              };
+            }
             const rollback = !inReenter && facts.mayFail && written.length
               ? written.map((wid, idx) => `this.#${idOf(wid, 's')} = $p${idx};`)
               : undefined;
             exec = { task: false, commit, post, reenter: inReenter, rollback };
             const emitInner = () => {
               emitExecStmts(ctx, fn.body, out, sc, exec);
+              if (stage) out.line('$flush();');
               if (commit) out.line('$commit();');
               if (post) out.line('$flushPost();');
             };
-            if (inReenter) emitRollback(facts.mayFail, written, '$p', emitInner);
-            else emitInner();
+            try {
+              if (inReenter) emitRollback(facts.mayFail, written, '$p', emitInner);
+              else emitInner();
+            } finally {
+              ctx.hooks = prevHooks;
+            }
           };
           if (reenter) {
             const dispatcher = useActions(unmounted.includes(id) ? 'dispatchViewCleanup' : 'dispatchAction');
@@ -988,6 +1113,13 @@ export function emitWebComponentsModule(authored: ComponentIR, options: TsEmitOp
             out.line(`${propKey(name)}(${paramSig}): ${retType} { return this.${methodRef}(${callArgs}); }`);
           }
         }
+      }
+
+      if (focusCmd) {
+        out.line(`${propKey(focusCmd)}(options?: ${useSupport('traits', 'FocusRequestOptions', true)}): void { this.#_foc.focusSelf(options); }`);
+      }
+      if (resetCmd) {
+        out.line(`${propKey(resetCmd)}(): void { this.#_nat.reset(); }`);
       }
 
       // Host input snapshot reader and lazy field initializer.
@@ -1092,8 +1224,23 @@ export function emitWebComponentsModule(authored: ComponentIR, options: TsEmitOp
       });
 
       out.line('#_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }');
-      const presInputs = () =>
-        (cap('geometry')?.inputs ?? caps.filter((c) => capCategory(c.kind) === 'presentation').flatMap((c) => c.inputs)).map((i) => callFn(i.fn));
+      const presInputs = () => {
+        const g = cap('geometry');
+        const ordered = g ? ['revision', 'request'].flatMap((n) => g.inputs.filter((i) => i.name === n))
+          : caps.filter((c) => capCategory(c.kind) === 'presentation').flatMap((c) => c.inputs);
+        const vals = ordered.map((i) => callFn(i.fn));
+        if (!g && matCap) {
+          for (const r of matRules) { const w = capInputFn(r, 'when'); if (w) vals.push(callFn(w)); }
+          const clsExpr = view.kind === 'element'
+            ? (styleRules.length
+              ? `${useSupport('traits', 'mergeTwTokensV0')}([${[...(view.style ? [`...${callFn(view.style)}`] : []), ...styleRules.map((r) => `...(${callFn(capInputFn(r, 'when')!)} ? ${callFn(capInputFn(r, 'style')!)} : [])`)].join(', ')}]).tokens.join(" ")`
+              : view.style ? `${callFn(view.style)}.join(" ")` : undefined)
+            : undefined;
+          if (clsExpr) vals.push(clsExpr);
+          vals.push('this.#_t_preferenceSource', 'this.#_t_materialProvider');
+        }
+        return vals;
+      };
       if (hasPres) {
         out.block('#_pubView(): void {', () => {
           out.line('if (!this.#_root) return;');
