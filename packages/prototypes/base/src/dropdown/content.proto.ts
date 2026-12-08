@@ -103,6 +103,7 @@ function setupDropdownContent(def: DefHandle<DropdownContentProps, DropdownConte
 
   const open = def.state.bool('open', false);
   def.expose.state('open', open);
+  let logicalRun: RunHandle<DropdownContentProps> | null = null;
   let mountedRun: RunHandle<DropdownContentProps> | null = null;
 
   const readContext = (run: any): DropdownContextValue | null => {
@@ -246,6 +247,7 @@ function setupDropdownContent(def: DefHandle<DropdownContentProps, DropdownConte
     updateOpen(run, next, 'reason: dropdown context sync => content open');
   });
   def.lifecycle.onCreated((run) => {
+    logicalRun = run;
     const ctx = readContext(run);
     if (!ctx) return;
     currentContext = ctx;
@@ -254,6 +256,7 @@ function setupDropdownContent(def: DefHandle<DropdownContentProps, DropdownConte
     updateOpen(run, ctx, 'reason: lifecycle.onCreated => dropdown content sync');
   });
   def.lifecycle.onMounted((run) => {
+    logicalRun = run;
     mountedRun = run;
     const trigger = run.anatomy.partsOf(DROPDOWN_FAMILY, 'trigger')[0] ?? null;
     if (trigger) overlay.registerAnchorPart(trigger);
@@ -269,12 +272,16 @@ function setupDropdownContent(def: DefHandle<DropdownContentProps, DropdownConte
 
   overlay.open.watch((_ctx, event) => {
     if (event.type !== 'next' || event.next || event.reason !== 'escape') return;
-    const run = mountedRun;
-    const ctx = currentContext;
-    if (!run || !ctx?.open) return;
+    const run = logicalRun;
+    const expectedRootId = currentContext?.rootId;
+    if (!run || !expectedRootId || !open.get() || overlay.isOpen()) return;
+    const ctx = readContext(run);
+    if (!ctx?.open || ctx.rootId !== expectedRootId) return;
     requestDropdownOpen(run, false, 'escape', 'keyboard');
-    const latest = mountedRun ? readContext(mountedRun) : null;
-    if (latest?.controlled && latest.open) overlay.openOverlay('controlled.sync');
+    if (logicalRun !== run) return;
+    const latest = readContext(run);
+    if (latest?.rootId === expectedRootId && latest.controlled && latest.open && open.get())
+      overlay.openOverlay('controlled.sync');
   });
 
   def.event.onGlobal('key.down', (run, ev) => {
@@ -297,6 +304,10 @@ function setupDropdownContent(def: DefHandle<DropdownContentProps, DropdownConte
   });
 
   def.lifecycle.onUnmounted(() => {
+    mountedRun = null;
+  });
+  def.lifecycle.onBeforeDispose(() => {
+    logicalRun = null;
     mountedRun = null;
     currentContext = null;
   });
