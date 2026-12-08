@@ -549,7 +549,12 @@ export class BehaviorBody {
   private switchStatement(node: ts.SwitchStatement): void {
     const clauses = node.caseBlock.clauses;
     const discriminant = unparenthesize(node.expression);
-    const access = projection(discriminant);
+    const isStatic =
+      staticReference(discriminant) &&
+      (this.host.resolveRead(discriminant) !== undefined ||
+        (staticCallee(this.source, discriminant) &&
+          moduleLiteral(this.source, discriminant) !== undefined));
+    const access = isStatic ? undefined : projection(discriminant);
     const subject = access && this.expression(access.object);
     const data = subject && this.source.data.get(subject.type);
     const tagged =

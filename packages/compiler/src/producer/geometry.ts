@@ -112,8 +112,28 @@ export function geometryProducer(
           );
         return follow(memberValue(source, field, 'geometry-record'));
       }
-      if (ts.isArrayLiteralExpression(obj) && Object.hasOwn(obj.elements, access.key)) {
-        const item = obj.elements[Number(access.key)];
+      if (ts.isArrayLiteralExpression(obj) && /^\d+$/.test(access.key)) {
+        const flatten = (
+          arr: ts.ArrayLiteralExpression,
+          visited: Set<ts.Expression>
+        ): ts.Expression[] | null => {
+          const items: ts.Expression[] = [];
+          for (const el of arr.elements) {
+            if (ts.isSpreadElement(el)) {
+              const target = resolve(el.expression, new Set(visited));
+              if (!ts.isArrayLiteralExpression(target) || visited.has(target)) return null;
+              visited.add(target);
+              const nested = flatten(target, visited);
+              if (!nested) return null;
+              items.push(...nested);
+            } else {
+              items.push(el);
+            }
+          }
+          return items;
+        };
+        const items = flatten(obj, new Set(seen));
+        const item = items?.[Number(access.key)];
         if (item) return follow(item);
       }
     }
@@ -282,10 +302,14 @@ export function geometryProducer(
       for (const [name, field] of attrs) {
         const expression = resolve(memberValue(source, field, 'svg-attribute'));
         const checked = source.checker.getTypeAtLocation(expression);
+        const isStringLiteralUnion =
+          checked.isUnion() &&
+          checked.types.length > 0 &&
+          checked.types.every((t) => t.isStringLiteral() && !(t.flags & ts.TypeFlags.EnumLike));
         const type =
           checked.flags & ts.TypeFlags.NumberLike
             ? 'number'
-            : checked.flags & ts.TypeFlags.StringLike
+            : checked.flags & ts.TypeFlags.StringLike || isStringLiteralUnion
               ? 'text'
               : source.data.type(expression);
         if (!svgAttribute(tag, name, type))

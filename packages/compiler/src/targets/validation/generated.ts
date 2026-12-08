@@ -1,4 +1,4 @@
-import { viewNodes } from '../view.ts';
+import { componentViewBindings, viewNodes } from '../view.ts';
 import { inputPredicates, ownerActions } from '../component-ir.ts';
 import type {
   Behavior,
@@ -308,7 +308,9 @@ class BodyVerifier {
   /** Sinks are view regions, public projections and Context providers; effective behaviors extend them. */
   #settle(): void {
     const sinks = [
-      ...this.#view.regions,
+      ...componentViewBindings(this.#body)
+        .filter((binding) => binding.role !== 'activate')
+        .map((binding) => binding.fn),
       ...inputPredicates(this.#body),
       ...this.#body.projections.map((item) => item.fn),
       ...this.#body.provides.map((item) => item.fn),
@@ -359,6 +361,10 @@ class BodyVerifier {
               case 'emit':
                 acts = true;
                 observe(instruction.value, fn, block);
+                break;
+              case 'part-effect':
+                acts = true;
+                for (const arg of instruction.args) observe(arg, fn, block);
                 break;
               case 'start':
                 if (
@@ -494,6 +500,11 @@ class BodyVerifier {
         }
         return;
       }
+      case 'part-read':
+        for (const arg of value.args) {
+          this.#valueSources(arg, fn, block, paramSources, into, seen);
+        }
+        return;
       case 'call':
         for (const id of this.#deps(value.fn)) into.add(id);
         for (const arg of value.args) {
@@ -572,6 +583,7 @@ class BodyVerifier {
         for (const instruction of block.instructions) {
           switch (instruction.kind) {
             case 'emit':
+            case 'part-effect':
               mayAct = true;
               mustAct = true;
               break;
