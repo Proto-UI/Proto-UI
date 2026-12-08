@@ -10,6 +10,7 @@ import type {
   MoveGestureSample,
 } from '@proto.ui/core';
 import { createWebMoveGestureHost } from './web-move-gesture-host';
+import { isHtmlElement, observeDomDetach } from '../platform/dom';
 
 type Geometry = {
   origin: number;
@@ -33,7 +34,7 @@ const sameExtent = (a: number, b: number) =>
 type Session = { geometry: Geometry; onSample: AxisInputHostBinding['onSample']; started: boolean };
 
 function webTarget(value: unknown): HTMLElement {
-  if (!(value instanceof HTMLElement))
+  if (!isHtmlElement(value))
     throw new TypeError('[AxisInput] Web host requires HTMLElement targets.');
   return value;
 }
@@ -79,10 +80,11 @@ function geometryOf(
   deltaBasis?: readonly HTMLElement[]
 ): Geometry | null {
   if (!target.isConnected) return null;
+  const win = target.ownerDocument.defaultView;
+  if (!win) return null;
   const rect = target.getBoundingClientRect();
   const horizontal = config.axis === 'horizontal';
-  const computed = (element: HTMLElement) =>
-    element.ownerDocument.defaultView!.getComputedStyle(element);
+  const computed = (element: HTMLElement) => win.getComputedStyle(element);
   const read = (value: string) => (value === '' ? 0 : Number.parseFloat(value));
   /** Fresh untransformed border-box measurement in CSS pixels. */
   const untransformedBox = (element: HTMLElement) => {
@@ -252,6 +254,14 @@ export function createWebAxisInputHost(
       let basisFrame: { window: Window; id: number } | null = null;
       let epoch = 0;
       let disposed = false;
+      const allTargets = () => [
+        input,
+        geometryTarget,
+        ...(travelTarget ? [travelTarget] : []),
+        ...(deltaBasis ?? []),
+        ...(originTargets ?? []),
+      ];
+      const detached = () => allTargets().some((part) => !part.isConnected);
       const stopObserver = () => {
         observer?.disconnect();
         observer = null;
@@ -304,25 +314,12 @@ export function createWebAxisInputHost(
             }
             const current = session;
             if (!validBasis(current, currentEpoch)) return;
-            if (typeof MutationObserver === 'function') {
-              observer = new MutationObserver(() => {
-                if (
-                  session === current &&
-                  currentEpoch === epoch &&
-                  (!input.isConnected ||
-                    !geometryTarget.isConnected ||
-                    (travelTarget && !travelTarget.isConnected) ||
-                    deltaBasis?.some((part) => !part.isConnected) ||
-                    originTargets?.some((part) => !part.isConnected))
-                )
-                  restart('target-detached');
-              });
-              observer.observe(geometryTarget.ownerDocument.documentElement, {
-                childList: true,
-                subtree: true,
-              });
-            }
+            observer = observeDomDetach(allTargets(), () => {
+              if (session === current && currentEpoch === epoch && detached())
+                restart('target-detached');
+            });
             observeBasis(current, currentEpoch);
+            if (disposed || currentEpoch !== epoch || session !== current) return;
             current.started = true;
             current.onSample(event);
           },
@@ -349,13 +346,7 @@ export function createWebAxisInputHost(
       };
       const validBasis = (current: Session, currentEpoch: number): boolean => {
         if (disposed || currentEpoch !== epoch || session !== current) return false;
-        if (
-          !input.isConnected ||
-          !geometryTarget.isConnected ||
-          (travelTarget && !travelTarget.isConnected) ||
-          deltaBasis?.some((part) => !part.isConnected) ||
-          originTargets?.some((part) => !part.isConnected)
-        ) {
+        if (detached()) {
           restart('target-detached');
           return false;
         }
@@ -377,7 +368,15 @@ export function createWebAxisInputHost(
       };
       const observeBasis = (current: Session, currentEpoch: number) => {
         if (binding.config.contactBasis !== 'cancel-on-extent-change') return;
-        const win = geometryTarget.ownerDocument.defaultView!;
+        const win = geometryTarget.ownerDocument.defaultView;
+        if (
+          !win ||
+          typeof win.requestAnimationFrame !== 'function' ||
+          typeof win.cancelAnimationFrame !== 'function'
+        ) {
+          restart('invalid-geometry');
+          return;
+        }
         const tick = () => {
           // A cancelled callback can still arrive; it belongs to this contact, not the next one.
           if (disposed || currentEpoch !== epoch || session !== current) return;
