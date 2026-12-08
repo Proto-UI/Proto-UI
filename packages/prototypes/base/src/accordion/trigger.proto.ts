@@ -69,8 +69,19 @@ function setupAccordionTrigger(def: DefHandle<AccordionTriggerProps, AccordionTr
   def.lifecycle.onUpdated(sync);
   def.lifecycle.onUnmounted(clear);
   def.event.on('press.commit', (run, event) => {
+    if (
+      event?.repeat ||
+      (event?.key && (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey))
+    )
+      return;
     pressed.set(false, 'reason: accordion press commit');
-    const item = run.context.read(ACCORDION_ITEM_CONTEXT);
+    let item;
+    try {
+      item = run.context.read(ACCORDION_ITEM_CONTEXT);
+    } catch (error) {
+      if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return;
+      throw error;
+    }
     if (!item.disabled)
       requestAccordionOpen(run, item.value, !item.open, event?.key ? 'keyboard' : 'pointer');
   });
