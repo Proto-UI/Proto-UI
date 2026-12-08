@@ -146,8 +146,15 @@ class LayerStack {
           top.read().boundary?.closeOnFocusOutside
         )
           top.dismiss?.('focus.outside');
+        const active = doc.activeElement;
+        let currentPath = path;
+        if (active !== e.target) {
+          currentPath = [];
+          for (let cur: Element | null = active; cur; cur = cur.shadowRoot?.activeElement ?? null)
+            currentPath.push(cur);
+        }
         const scope = this.focusScope();
-        if (scope?.read().scope?.trap && !this.contains(scope, path, false)) enter(scope);
+        if (scope?.read().scope?.trap && !this.contains(scope, currentPath, false)) enter(scope);
       },
       listen
     );
@@ -174,14 +181,14 @@ class LayerStack {
     return false;
   }
   add(layer: Layer) {
-    layer.parent = [...this.layers]
-      .reverse()
-      .find((p) => p.root.contains(layer.owner) || targets(layer).some((n) => p.root.contains(n)));
-    const child = this.layers.findIndex((c) => layer.root.contains(c.owner));
+    const owns = (p: Layer, c: Layer) =>
+      p.root.contains(c.owner) || targets(c).some((n) => p.root.contains(n));
+    layer.parent = [...this.layers].reverse().find((p) => owns(p, layer));
+    const child = this.layers.findIndex((c) => owns(layer, c));
     if (child < 0) this.layers.push(layer);
     else {
       for (const c of this.layers.slice(child))
-        if (layer.root.contains(c.owner) && !c.parent) c.parent = layer;
+        if (owns(layer, c) && c.parent === layer.parent) c.parent = layer;
       this.layers.splice(child, 0, layer);
     }
   }
