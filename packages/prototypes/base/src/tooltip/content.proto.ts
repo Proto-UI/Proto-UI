@@ -3,11 +3,11 @@ import { asAccessible, asOverlay } from '@proto.ui/hooks';
 import { asTransition } from '../tools';
 import {
   createTooltipContentId,
+  createTooltipInteraction,
   dismissTooltipFromEscape,
   TOOLTIP_CONTEXT,
   TOOLTIP_FAMILY,
   TOOLTIP_GROUP_CONTEXT,
-  updateTooltipInteraction,
   type TooltipContextValue,
 } from './shared';
 import type {
@@ -139,6 +139,7 @@ function setupTooltipContent(def: DefHandle<TooltipContentProps, TooltipContentE
   });
 
   const store: { run: RunHandle<TooltipContentProps> | null } = { run: null };
+  const interaction = createTooltipInteraction('content');
   def.lifecycle.onCreated((run) => {
     store.run = run;
     syncPosition(run);
@@ -146,14 +147,22 @@ function setupTooltipContent(def: DefHandle<TooltipContentProps, TooltipContentE
   });
   def.lifecycle.onMounted((run) => {
     store.run = run;
+    interaction.mount(run);
     const trigger = run.anatomy.partsOf(TOOLTIP_FAMILY, 'trigger')[0] ?? null;
     if (trigger) overlay.registerAnchorPart(trigger);
     syncPosition(run);
     syncContext(run.context.read(TOOLTIP_CONTEXT));
   });
-  def.lifecycle.onUnmounted(() => {
-    store.run = null;
+  const clearContentHover = () => {
     hovered.set(false, 'reason: tooltip content unmounted');
+    interaction.release();
+  };
+  def.lifecycle.onUnmounted(() => {
+    clearContentHover();
+  });
+  def.lifecycle.onBeforeDispose(() => {
+    clearContentHover();
+    store.run = null;
   });
 
   const readContext = (run: RunHandle<TooltipContentProps>): TooltipContextValue | null => {
@@ -178,11 +187,11 @@ function setupTooltipContent(def: DefHandle<TooltipContentProps, TooltipContentE
 
   def.event.on('pointer.enter', (run) => {
     hovered.set(true, 'reason: tooltip content pointer.enter');
-    updateTooltipInteraction(run, { contentHovered: true }, 'content.pointerenter');
+    interaction.update(run, { contentHovered: true }, 'content.pointerenter');
   });
   def.event.on('pointer.leave', (run) => {
     hovered.set(false, 'reason: tooltip content pointer.leave');
-    updateTooltipInteraction(run, { contentHovered: false }, 'content.pointerleave');
+    interaction.update(run, { contentHovered: false }, 'content.pointerleave');
   });
 
   def.rule({

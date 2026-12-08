@@ -35,6 +35,9 @@ export default definePrototype<ComboboxTriggerProps, ComboboxTriggerExposes>({
     def.event.on('pointer.cancel', clearPressed);
     def.event.on('press.cancel', clearPressed);
     def.event.on('press.commit', clearPressed);
+    disabled.watch((_, event) => {
+      if (event.type === 'next' && event.next) clearPressed();
+    });
     def.lifecycle.onUnmounted(clearPressed);
 
     def.feedback.style.use(

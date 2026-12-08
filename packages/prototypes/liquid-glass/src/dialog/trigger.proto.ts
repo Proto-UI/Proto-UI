@@ -76,7 +76,13 @@ export default definePrototype<LiquidGlassDialogTriggerProps, DialogTriggerExpos
     }
 
     def.rule({
-      when: (w) => w.all(w.state(hovered).eq(true), w.state(disabled).eq(false)),
+      when: (w) =>
+        w.all(
+          w.state(hovered).eq(true),
+          w.state(pressed).eq(false),
+          w.state(focusVisible).eq(false),
+          w.state(disabled).eq(false)
+        ),
       intent: (i) => i.feedback.style.use(tw(COMMAND_HOVER)),
     });
     def.rule({

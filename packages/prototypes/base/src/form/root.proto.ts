@@ -84,7 +84,13 @@ function setup(def: DefHandle<FormRootProps, FormRootExposes>) {
   const finish = () => {
     if (!run || !waiting || validating) return;
     const snapshot = entries();
-    const validatedValues = valuesFrom(snapshot);
+    let validatedValues: Record<string, unknown>;
+    try {
+      validatedValues = valuesFrom(snapshot);
+    } catch (error) {
+      cancel();
+      throw error;
+    }
     if (JSON.stringify(validatedValues) !== waiting.key) {
       cancel();
       return;

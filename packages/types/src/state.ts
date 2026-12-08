@@ -48,17 +48,15 @@ export type StateEvent<V> =
   | { type: 'disconnect'; reason: DisconnectReason };
 
 /** Value inference helper (mainly for enum literal union). */
-export type StateValueOfSpec<S extends StateSpec> = S['kind'] extends 'bool'
+export type StateValueOfSpec<S extends StateSpec> = S extends BoolStateSpec
   ? boolean
-  : S['kind'] extends 'enum'
-    ? S extends { options: readonly (infer T)[] }
-      ? Extract<T, string>
-      : string
-    : S['kind'] extends 'string'
+  : S extends EnumStateSpec<readonly (infer T extends string)[]>
+    ? T
+    : S extends StringStateSpec
       ? string
-      : S['kind'] extends 'number.range' | 'number.discrete'
+      : S extends NumberRangeStateSpec | NumberDiscreteStateSpec
         ? number
-        : S['kind'] extends 'number.list'
+        : S extends NumberListStateSpec
           ? readonly number[]
           : never;
 
@@ -100,7 +98,7 @@ export type NormalizeStateSpec =
   | { kind: 'number.list' }
   | { kind: 'bool' }
   | { kind: 'enum'; options: readonly string[] }
-  | { type: 'string'; options?: readonly string[] }
+  | { kind: 'string'; options?: readonly string[] }
   | { kind: 'number.range'; min: number; max: number; clamp?: boolean }
   | {
       kind: 'number.discrete';

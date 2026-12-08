@@ -12,6 +12,7 @@ import {
   beginDirectionalClickContact,
   observeDirectionalPointerUp,
 } from './web-move-click-arbitration';
+import { isHtmlElement, observeDomDetach } from '../platform/dom';
 
 type ActiveMove = {
   pointerId: number;
@@ -145,7 +146,7 @@ function validate(binding: MoveGestureHostBinding): void {
 }
 
 function requireWebTarget(target: unknown): HTMLElement {
-  if (!(target instanceof HTMLElement)) {
+  if (!isHtmlElement(target)) {
     throw new TypeError('[MoveGesture] Web host requires an HTMLElement target.');
   }
   return target;
@@ -206,13 +207,9 @@ export function createWebMoveGestureHost(): MoveGestureHost {
 
       const observeDetach = () => {
         stopDetachObserver();
-        if (typeof MutationObserver !== 'function') return;
-        const root = target.ownerDocument.documentElement;
-        if (!root) return;
-        detachObserver = new MutationObserver(() => {
+        detachObserver = observeDomDetach([target], () => {
           if (!target.isConnected) cancel('target-detached');
         });
-        detachObserver.observe(root, { childList: true, subtree: true });
       };
 
       const onPointerDown = (event: PointerEvent) => {

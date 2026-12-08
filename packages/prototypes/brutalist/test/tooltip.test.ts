@@ -132,8 +132,8 @@ describe('prototypes/brutalist: tooltip', () => {
     // duration-150 belongs to the keyframe animation; it must not interpolate
     // theme colors, radius or the anchored position through CSS transitions.
     expect(styleContains(content, 'transition-none')).toBe(true);
-    expect(content.getAttribute('data-pui-style')).toContain('data-[open]:animate-in');
-    expect(content.getAttribute('data-pui-style')).toContain('data-[open]:duration-150');
+    expect(styleContains(content, 'animate-in')).toBe(true);
+    expect(styleContains(content, 'duration-150')).toBe(true);
     expect(styleContains(content, 'bg-secondary-background')).toBe(true);
     expect(styleContains(content, 'font-sans')).toBe(true);
     expect(styleContains(content, 'shadow-[4px_4px_0_0_var(--pui-foreground)]')).toBe(false);

@@ -16,7 +16,7 @@ const SVG_TAG_KEYS: Record<SvgTemplateTag, ReadonlyArray<string>> = {
 };
 
 export function isSvgNodeTag(tag: unknown): tag is SvgTemplateTag {
-  return typeof tag === 'string' && Object.prototype.hasOwnProperty.call(SVG_TAG_KEYS, tag);
+  return typeof tag === 'string' && Object.hasOwn(SVG_TAG_KEYS, tag);
 }
 
 const SVG_SHARED_KEYS = new Set([
@@ -29,17 +29,6 @@ const SVG_SHARED_KEYS = new Set([
   'clipRule',
   'opacity',
 ]);
-
-const SVG_REQUIRED_KEYS: Partial<Record<SvgTemplateTag, ReadonlyArray<string>>> = {
-  svg: ['viewBox'],
-  path: ['d'],
-  circle: ['cx', 'cy', 'r'],
-  rect: ['width', 'height'],
-  line: ['x1', 'y1', 'x2', 'y2'],
-  polyline: ['points'],
-  ellipse: ['cx', 'cy', 'rx', 'ry'],
-  polygon: ['points'],
-};
 
 export function assertSvgProps(tag: SvgTemplateTag, props: unknown): void {
   if (!props || typeof props !== 'object' || Array.isArray(props)) {
@@ -54,7 +43,7 @@ export function assertSvgProps(tag: SvgTemplateTag, props: unknown): void {
     }
   }
 
-  const required = SVG_REQUIRED_KEYS[tag] ?? [];
+  const required = tag === 'svg' ? ['viewBox'] : tag === 'rect' ? ['width', 'height'] : allowed;
   for (const key of required) {
     const value = (props as Record<string, unknown>)[key];
     if (value === undefined || value === null || value === '') {

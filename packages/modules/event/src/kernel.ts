@@ -179,6 +179,8 @@ export class EventKernel {
   }
 
   unbindAll() {
+    let failed = false;
+    let firstError: unknown;
     for (const r of this.regs) {
       if (!r.wrapper || !r.boundTarget) continue;
       const target = r.boundTarget;
@@ -187,13 +189,24 @@ export class EventKernel {
       r.wrapper = undefined;
       r.deactivate = undefined;
       r.boundTarget = undefined;
-      target.removeEventListener(r.type as any, wrapper as any, r.options as any);
+      try {
+        target.removeEventListener(r.type as any, wrapper as any, r.options as any);
+      } catch (error) {
+        if (!failed) {
+          failed = true;
+          firstError = error;
+        }
+      }
     }
+    if (failed) throw firstError;
   }
 
   cleanupAll() {
-    this.unbindAll();
-    this.regs.length = 0;
+    try {
+      this.unbindAll();
+    } finally {
+      this.regs.length = 0;
+    }
   }
 
   snapshot(): readonly EventDiag[] {
