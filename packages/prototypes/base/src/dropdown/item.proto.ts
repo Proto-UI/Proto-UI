@@ -47,6 +47,22 @@ function setupDropdownItem(def: DefHandle<DropdownItemProps, DropdownItemExposes
   def.expose.event('select', { payload: 'json' });
 
   let currentRun: any = null;
+  const readDropdownContext = (run: any) => {
+    try {
+      return run.context.read(DROPDOWN_CONTEXT);
+    } catch (error) {
+      if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return null;
+      throw error;
+    }
+  };
+  const updateDropdownContext = (run: any, updater: (prev: any) => any) => {
+    try {
+      run.context.update(DROPDOWN_CONTEXT, updater);
+    } catch (error) {
+      if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return;
+      throw error;
+    }
+  };
   const readSub = (run: any) => {
     try {
       return run.context.tryRead(DROPDOWN_EXTENSIONS.subContext);
@@ -66,17 +82,18 @@ function setupDropdownItem(def: DefHandle<DropdownItemProps, DropdownItemExposes
 
   const syncDisabled = (run: any) => {
     currentRun = run;
-    const ctx = run.context.read(DROPDOWN_CONTEXT);
+    const ctx = readDropdownContext(run);
     const subCtx = readSub(run);
-    command.syncDisabled(!!run.props.get().disabled || ctx.disabled || !!subCtx?.disabled);
-    command.setNavParticipation(isLevelOpen(run, ctx) ? 'auto' : 'none');
+    command.syncDisabled(!!run.props.get().disabled || !!ctx?.disabled || !!subCtx?.disabled);
+    command.setNavParticipation(ctx && isLevelOpen(run, ctx) ? 'auto' : 'none');
   };
   const syncActive = (
     run: any,
-    ctx: { open?: boolean; activeValue?: string },
+    ctx: { open?: boolean; activeValue?: string } | null,
     ownValue: string
   ) => {
     const nextActive =
+      !!ctx &&
       isLevelOpen(run, ctx) &&
       (command.focused.get() || (!!ownValue && ownValue === (ctx.activeValue ?? '')));
     active.set(nextActive, 'reason: dropdown active sync');
@@ -92,23 +109,20 @@ function setupDropdownItem(def: DefHandle<DropdownItemProps, DropdownItemExposes
   });
   def.context.trySubscribe(DROPDOWN_EXTENSIONS.subContext, (run) => {
     syncDisabled(run);
-    syncActive(run, run.context.read(DROPDOWN_CONTEXT), run.props.get().value ?? '');
+    syncActive(run, readDropdownContext(run), run.props.get().value ?? '');
   });
-  def.lifecycle.onMounted((run) => {
+  const syncFromCurrent = (run: any) => {
     syncDisabled(run);
-    const currentRun = run as any;
-    syncActive(
-      currentRun,
-      currentRun.context.read(DROPDOWN_CONTEXT),
-      currentRun.props.get().value ?? ''
-    );
-  });
+    syncActive(run, readDropdownContext(run), run.props.get().value ?? '');
+  };
+  def.lifecycle.onMounted(syncFromCurrent);
+  def.lifecycle.onUpdated(syncFromCurrent);
   def.lifecycle.onUnmounted(() => {
     currentRun = null;
   });
   def.props.watch(['value', 'disabled'], (run, next) => {
     syncDisabled(run);
-    syncActive(run, run.context.read(DROPDOWN_CONTEXT), next.value ?? '');
+    syncActive(run, readDropdownContext(run), next.value ?? '');
   });
 
   const updateActiveValue = (run: any) => {
@@ -116,7 +130,7 @@ function setupDropdownItem(def: DefHandle<DropdownItemProps, DropdownItemExposes
     if (!ownValue) return;
     active.set(true, 'reason: dropdown item interaction => active');
     command.setRovingStatus({ active: true });
-    run.context.update(DROPDOWN_CONTEXT, (prev: any) =>
+    updateDropdownContext(run, (prev: any) =>
       prev.activeValue === ownValue ? prev : { ...prev, activeValue: ownValue }
     );
   };
@@ -124,8 +138,8 @@ function setupDropdownItem(def: DefHandle<DropdownItemProps, DropdownItemExposes
   def.event.on('press.commit', (run, ev) => {
     // P-BASE-DROPDOWN-MENU-ITEM-SELECT, P-BASE-DROPDOWN-MENU-ITEM-DISABLED
     if (command.disabled.get()) return;
-    const ctx = run.context.read(DROPDOWN_CONTEXT);
-    if (!isLevelOpen(run, ctx)) return;
+    const ctx = readDropdownContext(run);
+    if (!ctx || !isLevelOpen(run, ctx)) return;
     const reason: DropdownFocusReason = ev?.key ? 'keyboard' : 'pointer';
     const value = run.props.get().value ?? '';
     updateActiveValue(run);
@@ -149,28 +163,20 @@ function setupDropdownItem(def: DefHandle<DropdownItemProps, DropdownItemExposes
         // A value is optional. Clear the old valued navigation target and
         // publish this observed focus to passive descendants without inventing
         // a collection value or treating hover as a second focus owner.
-        run.context.update(DROPDOWN_CONTEXT, (prev) =>
+        updateDropdownContext(run, (prev) =>
           prev.activeValue ? { ...prev, activeValue: '' } : prev
         );
-        syncActive(run, run.context.read(DROPDOWN_CONTEXT), ownValue);
+        syncActive(run, readDropdownContext(run), ownValue);
       }
       return;
     }
     const currentRun = run as any;
-    syncActive(
-      currentRun,
-      currentRun.context.read(DROPDOWN_CONTEXT),
-      currentRun.props.get().value ?? ''
-    );
-  });
-  def.event.on('pointer.enter', (run) => {
-    if (command.disabled.get()) return;
-    if (!run.context.read(DROPDOWN_CONTEXT).open) return;
-    updateActiveValue(run);
+    syncActive(currentRun, readDropdownContext(currentRun), currentRun.props.get().value ?? '');
   });
   def.event.on('pointer.move', (run, event) => {
-    const ctx = run.context.read(DROPDOWN_CONTEXT);
+    const ctx = readDropdownContext(run);
     if (
+      !ctx ||
       !isLevelOpen(run, ctx) ||
       ctx.disabled ||
       run.props.get().disabled ||
