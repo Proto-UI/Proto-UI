@@ -37,21 +37,27 @@ export function requestPopoverOpen(
   run: any,
   nextOpen: boolean,
   reason: string,
-  focusReason: PopoverOpenFocusReason | null
+  focusReason: PopoverOpenFocusReason | null,
+  expectedRootId?: string
 ): boolean {
   try {
-    run.context.update(POPOVER_CONTEXT, (prev: PopoverContextValue) => ({
-      ...prev,
-      open: prev.controlled ? prev.open : nextOpen,
-      openSessionId: prev.openSessionId + (!prev.controlled && !prev.open && nextOpen ? 1 : 0),
-      openFocusReason: nextOpen ? focusReason : null,
-      returnFocusReason: nextOpen ? null : focusReason,
-      requestedOpen: nextOpen,
-      requestReason: reason,
-      requestFocusReason: focusReason,
-      requestVersion: prev.requestVersion + 1,
-    }));
-    return true;
+    let requested = false;
+    run.context.update(POPOVER_CONTEXT, (prev: PopoverContextValue) => {
+      if (expectedRootId !== undefined && prev.rootId !== expectedRootId) return prev;
+      requested = true;
+      return {
+        ...prev,
+        open: prev.controlled ? prev.open : nextOpen,
+        openSessionId: prev.openSessionId + (!prev.controlled && !prev.open && nextOpen ? 1 : 0),
+        openFocusReason: nextOpen ? focusReason : null,
+        returnFocusReason: nextOpen ? null : focusReason,
+        requestedOpen: nextOpen,
+        requestReason: reason,
+        requestFocusReason: focusReason,
+        requestVersion: prev.requestVersion + 1,
+      };
+    });
+    return requested;
   } catch (error) {
     if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return false;
     throw error;
