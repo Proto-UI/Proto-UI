@@ -1960,6 +1960,161 @@ describe('Shadow split surface native boundaries', () => {
     }
   });
 
+  it('compensates logical padding with asymmetric physical side borders in LTR and RTL', async () => {
+    const cases = [
+      {
+        name: 'ltr ps-2 + border-l-2',
+        dir: 'ltr',
+        dirOnHost: false,
+        tokens: ['inline-flex', 'ps-2', 'border-l-2'],
+        expectedMargins: ['0px', '0px', '0px', '-10px'],
+      },
+      {
+        name: 'ltr pe-2 + border-r',
+        dir: 'ltr',
+        dirOnHost: false,
+        tokens: ['inline-flex', 'pe-2', 'border-r'],
+        expectedMargins: ['0px', '-9px', '0px', '0px'],
+      },
+      {
+        name: 'rtl (ancestor) ps-2 + border-r',
+        dir: 'rtl',
+        dirOnHost: false,
+        tokens: ['inline-flex', 'ps-2', 'border-r'],
+        expectedMargins: ['0px', '-9px', '0px', '0px'],
+      },
+      {
+        name: 'rtl (host) ps-2 + border-l-2',
+        dir: 'rtl',
+        dirOnHost: true,
+        tokens: ['inline-flex', 'ps-2', 'border-l-2'],
+        expectedMargins: ['0px', '-8px', '0px', '-2px'],
+      },
+      {
+        name: 'rtl (ancestor) pe-2 + border-l-2',
+        dir: 'rtl',
+        dirOnHost: false,
+        tokens: ['inline-flex', 'pe-2', 'border-l-2'],
+        expectedMargins: ['0px', '0px', '0px', '-10px'],
+      },
+      {
+        name: 'ltr px-2 + border-l-2',
+        dir: 'ltr',
+        dirOnHost: false,
+        tokens: ['inline-flex', 'px-2', 'border-l-2'],
+        expectedMargins: ['0px', '-8px', '0px', '-10px'],
+      },
+      {
+        name: 'rtl px-2 + border-l-2',
+        dir: 'rtl',
+        dirOnHost: false,
+        tokens: ['inline-flex', 'px-2', 'border-l-2'],
+        expectedMargins: ['0px', '-8px', '0px', '-10px'],
+      },
+      {
+        name: 'ltr py-2 + border-t-2',
+        dir: 'ltr',
+        dirOnHost: false,
+        tokens: ['inline-flex', 'py-2', 'border-t-2'],
+        expectedMargins: ['-10px', '0px', '-8px', '0px'],
+      },
+      {
+        name: 'ltr border-2 + border-b-0 + py-2',
+        dir: 'ltr',
+        dirOnHost: false,
+        tokens: ['inline-flex', 'border-2', 'border-b-0', 'py-2'],
+        expectedMargins: ['-10px', '-2px', '-8px', '-2px'],
+      },
+    ] as const;
+
+    const allTokens = [...new Set(cases.flatMap((entry) => entry.tokens))];
+    const artifact = renderProtoShadowSplitStyleArtifact(allTokens);
+    const documentCss = renderProtoStyleTokenCss(allTokens);
+
+    const page = await harness.browser.newPage();
+    try {
+      await page.addScriptTag({ content: harness.script });
+      const results = await page.evaluate(
+        ({ artifact, documentCss, cases }) => {
+          const p = (window as any).Closeout;
+          const documentStyle = document.createElement('style');
+          documentStyle.textContent = documentCss;
+          document.head.append(documentStyle);
+          return cases.map((entry, index) => {
+            const carrier = document.createElement('div');
+            if (!entry.dirOnHost) carrier.dir = entry.dir;
+            const reference = document.createElement('div');
+            if (entry.dirOnHost) reference.dir = entry.dir;
+            reference.textContent = 'Box';
+            reference.setAttribute('data-pui-style', entry.tokens.join(' '));
+            const host = document.createElement(`x-logical-border-${index}`);
+            if (entry.dirOnHost) host.dir = entry.dir;
+            const root = host.attachShadow({ mode: 'open' });
+            const shadowStyle = document.createElement('style');
+            shadowStyle.textContent = artifact.cssText;
+            const surface = document.createElement('div');
+            surface.textContent = 'Box';
+            root.append(shadowStyle, surface);
+            carrier.append(reference, host);
+            document.body.append(carrier);
+            const effects = p.createSplitEffects({
+              host,
+              surface,
+              artifact,
+              prototypeName: `logical-border-${index}`,
+            });
+            effects.queueStyle(
+              p.createRootStyleEffect(
+                entry.tokens.map((token: string) => p.resolveRootStyleEntry(token, 'setup'))
+              )
+            );
+            effects.requestFlush();
+            const refBox = reference.getBoundingClientRect();
+            const hostBox = host.getBoundingClientRect();
+            const surfaceBox = surface.getBoundingClientRect();
+            const surfaceStyle = getComputedStyle(surface);
+            const output = {
+              name: entry.name,
+              insets: {
+                top: Math.round((surfaceBox.top - hostBox.top) * 100) / 100,
+                right: Math.round((hostBox.right - surfaceBox.right) * 100) / 100,
+                bottom: Math.round((hostBox.bottom - surfaceBox.bottom) * 100) / 100,
+                left: Math.round((surfaceBox.left - hostBox.left) * 100) / 100,
+              },
+              hostSize: { width: hostBox.width, height: hostBox.height },
+              surfaceSize: { width: surfaceBox.width, height: surfaceBox.height },
+              referenceSize: { width: refBox.width, height: refBox.height },
+              margins: [
+                surfaceStyle.marginTop,
+                surfaceStyle.marginRight,
+                surfaceStyle.marginBottom,
+                surfaceStyle.marginLeft,
+              ],
+            };
+            effects.dispose();
+            carrier.remove();
+            return output;
+          });
+        },
+        { artifact, documentCss, cases }
+      );
+
+      for (let i = 0; i < cases.length; i++) {
+        expect(results[i]!.insets, cases[i]!.name).toEqual({
+          top: 0,
+          right: 0,
+          bottom: 0,
+          left: 0,
+        });
+        expect(results[i]!.hostSize, cases[i]!.name).toEqual(results[i]!.referenceSize);
+        expect(results[i]!.surfaceSize, cases[i]!.name).toEqual(results[i]!.referenceSize);
+        expect(results[i]!.margins, cases[i]!.name).toEqual([...cases[i]!.expectedMargins]);
+      }
+    } finally {
+      await page.close();
+    }
+  });
+
   it('applies conditional native text padding only to the editor surface', async () => {
     const page = await harness.browser.newPage();
     try {
