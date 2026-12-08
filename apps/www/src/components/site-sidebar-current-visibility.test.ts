@@ -463,3 +463,31 @@ it('retired disclosure settlement cancels this auto-reveal rather than reopening
   expect(owner.scrollTop).toBe(0);
   expect(policy.canceled).toHaveBeenCalledOnce();
 });
+
+it('records fontsReady even if user interacted before document.fonts.ready settled', async () => {
+  const { root, owner } = fixture();
+  const fontsDeferred = Promise.withResolvers<void>();
+  const origFonts = Object.getOwnPropertyDescriptor(document, 'fonts');
+  Object.defineProperty(document, 'fonts', {
+    configurable: true,
+    value: { status: 'loading', ready: fontsDeferred.promise },
+  });
+  try {
+    stop = initSidebarCurrentVisibility(root);
+    // User interacts before fonts finish loading -> yielded = true.
+    root.dispatchEvent(new WheelEvent('wheel'));
+    fontsDeferred.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    // Returning via bfcache resets yielded/pending and must now settle instead of staying stuck on fontsReady=false.
+    const pageShow = new Event('pageshow') as PageTransitionEvent;
+    Object.defineProperty(pageShow, 'persisted', { value: true });
+    window.dispatchEvent(pageShow);
+    await flush();
+    expect(owner.scrollTop).toBe(544);
+  } finally {
+    if (origFonts) Object.defineProperty(document, 'fonts', origFonts);
+    else delete (document as unknown as Record<string, unknown>).fonts;
+  }
+});
