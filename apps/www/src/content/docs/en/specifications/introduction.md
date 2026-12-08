@@ -51,11 +51,11 @@ Availability and stable applicability are therefore different queries. An ordina
 
 Do not collapse three different things into one “current version”:
 
-- `V-PROTO-UI-0008` records the published, immutable **0.2.0 stable** ecosystem snapshot.
-- `V-PROTO-UI-0014` records the published **0.3.0-rc.1** prerelease snapshot.
+- `V-PROTO-UI-0012` records the published, immutable **0.3.0 stable** ecosystem snapshot, the current stable release.
+- `V-PROTO-UI-0008` records the published, immutable **0.2.0 stable** ecosystem snapshot, and `V-PROTO-UI-0014` / `V-PROTO-UI-0015` record the historical **0.3.0-rc.1** / **0.3.0-rc.2** prerelease snapshots.
 - The checked-out catalog is the current workspace projection and may include later draft work.
 
-A package being published in 0.2.0 does not automatically make every related entity `active`. Read the entity lifecycle and the release evidence independently.
+A package being published in 0.3.0 does not automatically make every related entity `active`. Read the entity lifecycle and the release evidence independently.
 
 ## A practical reading path
 
