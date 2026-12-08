@@ -56,7 +56,7 @@ export function setupSearchChip(
     const val = run.props.get().value;
     if (!val) return false;
     const removed = !!invoke(run, 'removeValue', val, 'chip');
-    if (removed) inputFocus(run);
+    if (removed && currentRun === run) inputFocus(run);
     return removed;
   });
   const sync = (run: RunHandle<T.ComboboxChipProps>, ctx: SearchContext) => {

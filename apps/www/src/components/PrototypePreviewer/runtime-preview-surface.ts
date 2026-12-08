@@ -310,83 +310,89 @@ export function createRuntimePreviewSurface(
         surfaceApi.setSurfaceStyle!(ref, owned.node.surfaceStyle!);
       }
       const cleanup = child.setup?.({ ...context, refs });
-      active = createPassiveShellComposition({
-        runtime,
-        // The shell is a separate renderer. Its tree cannot see borrowed stages.
-        // Re-read this composition's current declaration for each shell generation.
-        automaticMaterialScene: () => planMaterialStages(demo.root).length === 0,
-        mount,
-        content,
-        family: currentFamily,
-        theme: currentTheme,
-        prototypeId: (next) => surfacePrototypeId(next as ProjectionFamilyId),
-        props: (next) => {
-          const props = { ...panelSurfaceProps('canvas') };
-          if (next !== 'liquid-glass') return props;
-          // An enclosing material scene already owns the visible canvas. Keep
-          // the passive shell for slot/layout ownership, without a second frame.
-          const scene = mount.closest<HTMLElement>('[data-material-scene="visible-app-canvas"]');
-          const hasCanvas =
-            scene &&
-            scene.querySelector(':scope > canvas[data-material-backdrop]') &&
-            findPreviewMaterialProvider(scene);
-          return {
-            ...props,
-            variant: 'transparent',
-            ...(hasCanvas ? { border: 'none' } : {}),
-          };
-        },
-        layout: {
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          width: '100%',
-          minWidth: '0',
-          minHeight: 'var(--runtime-box-content-min, 10rem)',
-          padding: 'var(--runtime-box-content-padding, 1.5rem 1rem)',
-        },
-        className: 'pui-runtime-preview-surface',
-        surfaceRef: SURFACE_REF,
-        prepareAppearance(appearance) {
-          let published = false;
-          let previousAppearance: PassiveShellAppearance | null = null;
-          let previousStyles = new Map<string, Record<string, string>>();
-          return {
-            publish() {
-              if (disposed) return;
-              previousAppearance = committedAppearance;
-              previousStyles = new Map(
-                [...ownedSurfaces].map(([ref, owned]) => [ref, owned.node.surfaceStyle])
-              );
-              committedAppearance = appearance;
-              published = true;
-              for (const [ref, owned] of ownedSurfaces) {
-                if (disposed || committedAppearance !== appearance) return;
-                const style = portalSurfaceStyle(appearance.theme, owned.authored);
-                owned.node.surfaceStyle = style;
-                surfaceApi?.setSurfaceStyle?.(ref, style);
-              }
-            },
-            rollback() {
-              if (!published || disposed) return;
-              // Generation rollback revokes even a nested theme update to that
-              // failed generation. A theme-only rollback must keep a newer edit.
-              const owns =
-                appearance.kind === 'generation'
-                  ? committedAppearance?.generation === appearance.generation
-                  : committedAppearance === appearance;
-              if (!owns) return;
-              committedAppearance = previousAppearance;
-              for (const [ref, owned] of ownedSurfaces) {
-                if (disposed || committedAppearance !== previousAppearance) return;
-                const style = previousStyles.get(ref)!;
-                owned.node.surfaceStyle = style;
-                surfaceApi?.setSurfaceStyle?.(ref, style);
-              }
-            },
-          };
-        },
-      });
+      try {
+        active = createPassiveShellComposition({
+          runtime,
+          // The shell is a separate renderer. Its tree cannot see borrowed stages.
+          // Re-read this composition's current declaration for each shell generation.
+          automaticMaterialScene: () => planMaterialStages(demo.root).length === 0,
+          mount,
+          content,
+          family: currentFamily,
+          theme: currentTheme,
+          prototypeId: (next) => surfacePrototypeId(next as ProjectionFamilyId),
+          props: (next) => {
+            const props = { ...panelSurfaceProps('canvas') };
+            if (next !== 'liquid-glass') return props;
+            // An enclosing material scene already owns the visible canvas. Keep
+            // the passive shell for slot/layout ownership, without a second frame.
+            const scene = mount.closest<HTMLElement>('[data-material-scene="visible-app-canvas"]');
+            const hasCanvas =
+              scene &&
+              scene.querySelector(':scope > canvas[data-material-backdrop]') &&
+              findPreviewMaterialProvider(scene);
+            return {
+              ...props,
+              variant: 'transparent',
+              ...(hasCanvas ? { border: 'none' } : {}),
+            };
+          },
+          layout: {
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            width: '100%',
+            minWidth: '0',
+            minHeight: 'var(--runtime-box-content-min, 10rem)',
+            padding: 'var(--runtime-box-content-padding, 1.5rem 1rem)',
+          },
+          className: 'pui-runtime-preview-surface',
+          surfaceRef: SURFACE_REF,
+          prepareAppearance(appearance) {
+            let published = false;
+            let previousAppearance: PassiveShellAppearance | null = null;
+            let previousStyles = new Map<string, Record<string, string>>();
+            return {
+              publish() {
+                if (disposed) return;
+                previousAppearance = committedAppearance;
+                previousStyles = new Map(
+                  [...ownedSurfaces].map(([ref, owned]) => [ref, owned.node.surfaceStyle])
+                );
+                committedAppearance = appearance;
+                published = true;
+                for (const [ref, owned] of ownedSurfaces) {
+                  if (disposed || committedAppearance !== appearance) return;
+                  const style = portalSurfaceStyle(appearance.theme, owned.authored);
+                  owned.node.surfaceStyle = style;
+                  surfaceApi?.setSurfaceStyle?.(ref, style);
+                }
+              },
+              rollback() {
+                if (!published || disposed) return;
+                // Generation rollback revokes even a nested theme update to that
+                // failed generation. A theme-only rollback must keep a newer edit.
+                const owns =
+                  appearance.kind === 'generation'
+                    ? committedAppearance?.generation === appearance.generation
+                    : committedAppearance === appearance;
+                if (!owns) return;
+                committedAppearance = previousAppearance;
+                for (const [ref, owned] of ownedSurfaces) {
+                  if (disposed || committedAppearance !== previousAppearance) return;
+                  const style = previousStyles.get(ref)!;
+                  owned.node.surfaceStyle = style;
+                  surfaceApi?.setSurfaceStyle?.(ref, style);
+                }
+              },
+            };
+          },
+        });
+      } catch (error) {
+        surfaceApi = null;
+        cleanup?.();
+        throw error;
+      }
       ready = active.ready;
       void ready.catch((error) =>
         console.error('[RuntimeBox] Native demo retained after shell failure.', error)

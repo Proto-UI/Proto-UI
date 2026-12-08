@@ -1012,4 +1012,35 @@ describe('PrototypePreviewer adapter preference synchronization', () => {
     expect(hostMountSpies.release).toHaveBeenCalledWith(host);
     root.remove();
   });
+
+  it('clears cached loaderPromise after a prototype load failure so retry/switch succeeds', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    loadPrototypeSpy
+      .mockRejectedValueOnce(new Error('transient prototype load failure'))
+      .mockResolvedValueOnce(true);
+
+    const root = createPreviewerRoot();
+    initPreviewer({
+      root,
+      prototypeId: 'demo',
+      initialRuntime: 'wc',
+      demoProps: {},
+      runtimeList: ['wc', 'vue2'],
+    });
+
+    await vi.waitFor(() =>
+      expect(root.querySelector('[data-preview-recovery="error"]')).not.toBeNull()
+    );
+    expect(loadPrototypeSpy).toHaveBeenCalledTimes(1);
+    expect((root as any).__previewer__.getCurrentRuntime()).toBeNull();
+
+    // Retry / switch runtime after the transient failure must call loadPrototype again.
+    await (root as any).__previewer__.switchRuntime('vue2');
+    expect(loadPrototypeSpy).toHaveBeenCalledTimes(2);
+    expect((root as any).__previewer__.getCurrentRuntime()).toBe('vue2');
+    expect(runtimeSpies.mount).toHaveBeenCalledWith('vue2', expect.anything());
+
+    await (root as any).__previewer__.destroy();
+    root.remove();
+  });
 });
