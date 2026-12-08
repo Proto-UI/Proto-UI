@@ -145,4 +145,46 @@ describe('adapter-vue2: lifecycle', () => {
     expect(calls.disposed).toBe(1);
     host.remove();
   });
+
+  it.each(['interaction', 'accessibility'] as const)(
+    'keeps retained exposes callable through every %s State disconnect observer',
+    async (source) => {
+      // Disconnect observers run before onAfterUnmount invalidates the reader.
+      // Retained exposes must remain callable there, then become terminal.
+      for (const count of [0, 1, 2, 4]) {
+        const events: string[][] = Array.from({ length: count }, () => []);
+        let ping: (() => string) | undefined;
+        const proto: Prototype = {
+          name: `vue2-disconnect-exposes-${source}-${count}`,
+          setup(def) {
+            const state =
+              source === 'interaction'
+                ? def.state.fromInteraction('focused')
+                : def.state.fromAccessibility('selected');
+            for (let index = 0; index < count; index++) {
+              state.watch((_run, event) => {
+                if (event.type !== 'disconnect') return;
+                events[index]!.push('disconnect');
+                expect(ping?.()).toBe('pong');
+                events[index]!.push('ping');
+              });
+            }
+            def.expose.value('ping', () => 'pong');
+            return (r) => r.el('div', 'disconnect exposes');
+          },
+        };
+        const mounted = createMountedVue2Adapter(proto);
+        try {
+          await flushVue2();
+          ping = mounted.vm.getExposes().ping;
+          mounted.unmount();
+          await flushVue2();
+          for (const event of events) expect(event).toEqual(['disconnect', 'ping']);
+          expect(() => ping()).toThrow(/terminal disposal/);
+        } finally {
+          mounted.unmount();
+        }
+      }
+    }
+  );
 });
