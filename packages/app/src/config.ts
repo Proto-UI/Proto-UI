@@ -154,8 +154,14 @@ export function parseConfig(value: unknown, label: string): ResolvedConfig {
     if (!Array.isArray(value.components)) {
       fail(`"components" must be an array; received ${show(value.components)}.`);
     }
-    components = (value.components as unknown[]).map((item, index) => {
+    components = [];
+    const rawComponents = value.components as unknown[];
+    for (let index = 0; index < rawComponents.length; index += 1) {
       const at = `components[${index}]`;
+      if (!(index in rawComponents)) {
+        fail(`${JSON.stringify(at)} must be a source path or an object; received undefined.`);
+      }
+      const item = rawComponents[index];
       const entry = typeof item === 'string' ? { source: text(item, at) } : item;
       if (!isRecord(entry)) {
         return fail(
@@ -174,14 +180,14 @@ export function parseConfig(value: unknown, label: string): ResolvedConfig {
       const key = `${at}.trustedHostTypes`;
       const trusted = trust(entry.trustedHostTypes, key, trustedHostTypes);
       checkTarget(selected, trusted, key);
-      return {
+      components.push({
         source: text(entry.source, `${at}.source`),
         exportName: entry.export === undefined ? 'default' : text(entry.export, `${at}.export`),
         name,
         target: selected,
         trustedHostTypes: trusted,
-      };
-    });
+      });
+    }
   }
   if (!components?.length) checkTarget(defaultTarget, trustedHostTypes, 'trustedHostTypes');
 
