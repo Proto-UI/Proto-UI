@@ -1,7 +1,7 @@
 /** Shared TS expr/stmt/behavior/view/data emitter parameterized by HostHooks. */
 import {
   bitsToNumber, lookupDataType, viewNodes,
-  type Behavior, type Binding, type ChildView, type ComponentBody, type ComponentIR,
+  type AnatomyFamilyIR, type Behavior, type Binding, type ChildView, type ComponentBody, type ComponentIR,
   type ContextRead, type DataRef, type Expr, type ExternIR, type GeometryChoice,
   type HtmlView, type InitialField, type InputBinding, type LiteralValue,
   type SlotView, type Stmt, type SvgView, type ValueType, type ViewNode,
@@ -19,6 +19,7 @@ export interface HostHooks {
   startTask: (id: string, args: readonly string[]) => string; cancelTask: (id: string) => string;
   awaitExtern: (extern: ExternIR, args: readonly string[]) => string;
   callCapOp?: (cap: string, op: string, args: readonly string[], isStmt: boolean) => string;
+  anatomyPart?: (familyId: string) => string;
   renderElement: (node: HtmlView, attrs: { style?: string; disabled?: string; tabIndex?: string; activate?: string }, children: readonly string[]) => string;
   renderSvg: (node: SvgView, attrs: readonly { name: string; value: string }[], children: readonly string[]) => string;
   renderText: (expr: string) => string; renderSlot: (node: SlotView) => string;
@@ -107,6 +108,104 @@ export function emitLiteral(lit: LiteralValue): string {
   return Object.is(num, -0) ? '-0' : String(num);
 }
 
+export interface FamilyEmit {
+  readonly family: AnatomyFamilyIR;
+  readonly table: string;
+  readonly channel: string;
+  readonly slot: string;
+}
+
+export function buildAnatomyFamilies(ir: ComponentIR, names: NameAllocator): Map<string, FamilyEmit> {
+  return new Map((ir.families ?? []).map((f) => {
+    const base = f.debugName.replace(/[^a-zA-Z0-9_$]+/g, '_');
+    const title = base ? `${base[0]!.toUpperCase()}${base.slice(1)}` : 'Family';
+    return [f.id, {
+      family: f,
+      table: names.take(`${title}Parts`),
+      channel: names.take(`${title}Domain`),
+      slot: `part_${f.id.replace(/[^a-zA-Z0-9_]/g, '_')}`,
+    }] as const;
+  }));
+}
+
+export function emitAnatomyInterfaces(
+  families: ReadonlyMap<string, FamilyEmit>,
+  tsType: (t: ValueType) => string,
+  focusOptType: string,
+  out: CodeWriter,
+): void {
+  for (const { family, table } of families.values()) {
+    out.block(`interface ${table} {`, () => {
+      for (const r of family.roles) {
+        const mems = [
+          ...r.states.map((s) => `readonly ${propKey(s.name)}: () => ${tsType(s.type)}`),
+          ...r.actions.map((a) => `readonly ${propKey(a.name)}: (${a.params.map((t, i) => `a${i}: ${tsType(t)}`).join(', ')}) => void`),
+          ...(r.focusSelf ? [`readonly focusSelf: (options?: ${focusOptType}) => void`] : []),
+        ];
+        out.line(`readonly ${propKey(r.name)}: { ${mems.join('; ')} };`);
+      }
+    });
+  }
+}
+
+export function emitPartAliases(
+  ir: ComponentIR,
+  dataUsage: ReadonlyMap<DataRef, { alias: string; used: boolean }>,
+  families: ReadonlyMap<string, FamilyEmit>,
+  out: CodeWriter,
+): void {
+  ir.types.forEach((dt, i) => {
+    const u = dataUsage.get(`data:${i}`)!;
+    if (!u.used || (dt.kind !== 'part' && dt.kind !== 'parts')) return;
+    const lease = `() => ${families.get(dt.family)!.table}[${quoteStr(dt.role)}]`;
+    out.line(`type ${u.alias} = ${dt.kind === 'part' ? lease : `readonly (${lease})[]`};`);
+    u.used = false;
+  });
+}
+
+export function anatomyCallCode(
+  op: string,
+  args: readonly string[],
+  bindTemp: (name: string, val: string) => string = (_n, v) => v,
+): string {
+  const pt = bindTemp('part', args[0]!);
+  if (op === 'focusSelf') {
+    const cfg = args[1] ? JSON.stringify(JSON.parse(JSON.parse(args[1]))) : '';
+    return `${pt}().focusSelf(${cfg})`;
+  }
+  const act = JSON.parse(args[1]!) as string;
+  const cArgs = args.slice(2).map((a, i) => bindTemp(`pa${i}`, a));
+  return `${memberAccessExpr(`${pt}()`, act)}(${cArgs.join(', ')})`;
+}
+
+export function anatomyThunk(op: string, args: readonly string[]): string {
+  const act = op === 'focusSelf'
+    ? `$p().focusSelf(${args[1] ? JSON.stringify(JSON.parse(JSON.parse(args[1]))) : ''})`
+    : `${memberAccessExpr('$p()', JSON.parse(args[1]!) as string)}(${args.slice(2).map((_, i) => `$a${i}`).join(', ')})`;
+  const ps = ['$p', ...(op === 'call' ? args.slice(2).map((_, i) => `$a${i}`) : [])];
+  const vals = [args[0]!, ...(op === 'call' ? args.slice(2) : [])];
+  return `((${ps.join(', ')}) => () => { ${act}; })(${vals.join(', ')})`;
+}
+
+const litText = (e?: Expr): string => (e?.kind === 'lit' && e.value.kind === 'text' ? e.value.value : '');
+
+function inferAnatomyStateType(ctx: TsEmitContext, partsExpr: Expr | undefined, stName: string): ValueType | undefined {
+  const resolveParts = (e?: Expr): { family: string; role: string } | undefined => {
+    if (!e) return undefined;
+    if (e.kind === 'capOp' && e.cap === 'anatomy') {
+      if (e.op === 'partsOf') return { family: litText(e.args[0]), role: litText(e.args[1]) };
+      if (e.op === 'where') return resolveParts(e.args[0]);
+    }
+    return undefined;
+  };
+  const info = resolveParts(partsExpr);
+  if (info) {
+    const t = ctx.ir.families?.find((f) => f.id === info.family)?.roles.find((r) => r.name === info.role)?.states.find((s) => s.name === stName)?.type;
+    if (t) return t;
+  }
+  return ctx.ir.families?.flatMap((f) => f.roles).flatMap((r) => r.states).find((s) => s.name === stName)?.type;
+}
+
 export function emitEquality(ctx: TsEmitContext, type: ValueType | undefined, left: string, right: string, commitSame = false): string {
   if (!type || type === 'bool' || type === 'text' || type === 'unit') return `(${left} === ${right})`;
   if (type === 'number') return commitSame ? `Object.is(${left}, ${right})` : `(${left} === ${right})`;
@@ -157,6 +256,19 @@ export function emitExpr(ctx: TsEmitContext, expr: Expr): string {
       if (expr.cap === 'clock' && expr.op === 'now') return 'performance.now()';
       if (expr.cap === 'text' && expr.op === 'fold') { ctx.needTextFold = true; return `protoTextFold(${args[0]!})`; }
       if (expr.cap === 'text' && expr.op === 'contains') { ctx.needTextContains = true; return `protoTextContains(${args[0]!}, ${args[1]!})`; }
+      if (expr.cap === 'anatomy' && ctx.hooks.anatomyPart) {
+        const partVar = ctx.hooks.anatomyPart;
+        if (expr.op === 'partsOf') return `${partVar(litText(expr.args[0]))}.partsOf(${args[1]!})`;
+        if (expr.op === 'indexOfSelf') return `${partVar(litText(expr.args[0]))}.indexOfSelf()`;
+        if (expr.op === 'length') return `${args[0]!}.length`;
+        if (expr.op === 'at') return `${args[0]!}[${args[1]!}]!`;
+        if (expr.op === 'get') return `${memberAccessExpr(`${args[0]!}()`, litText(expr.args[1]))}()`;
+        if (expr.op === 'where' || expr.op === 'indexOfState') {
+          const stName = litText(expr.args[1]);
+          const cmp = emitEquality(ctx, inferAnatomyStateType(ctx, expr.args[0], stName), `${memberAccessExpr('$p()', stName)}()`, args[2]!, true);
+          return `${args[0]!}.${expr.op === 'where' ? 'filter' : 'findIndex'}(($p) => ${cmp})`;
+        }
+      }
       return ctx.hooks.callCapOp ? ctx.hooks.callCapOp(expr.cap, expr.op, args, false) : `/* ${expr.cap}.${expr.op} */ (${args.join(', ')})`;
     }
   }
@@ -233,7 +345,7 @@ export function emitView(ctx: TsEmitContext, node: ViewNode): string {
 
 export function emitDataDecls(ctx: TsEmitContext, writer: CodeWriter): void {
   if (ctx.needSameTokens) writer.line('function sameTokens(a: readonly string[], b: readonly string[]): boolean { return a.length === b.length && a.every((v, i) => v === b[i]); }');
-  if (ctx.needTextFold) writer.line('function protoTextFold(v: string): string { return v.normalize("NFC").toLocaleLowerCase("en-US"); }');
+  if (ctx.needTextFold) writer.line('function protoTextFold(v: string): string { return v.normalize("NFKD").replace(/\\p{Mn}/gu, "").toLocaleLowerCase("en-US"); }');
   if (ctx.needTextContains) writer.line('function protoTextContains(v: string, q: string): boolean { return v.includes(q); }');
   for (let pass = 0; pass < ctx.ir.types.length; pass++) {
     ctx.ir.types.forEach((dataType, idx) => {
@@ -245,7 +357,7 @@ export function emitDataDecls(ctx: TsEmitContext, writer: CodeWriter): void {
   }
   ctx.ir.types.forEach((dataType, idx) => {
     const usage = ctx.dataUsage.get(`data:${idx}`)!;
-    if (!usage.used) return;
+    if (!usage.used || dataType.kind === 'part' || dataType.kind === 'parts') return;
     const fmtFields = (fields: readonly { name: string; type: ValueType }[]) => fields.map((field) => `readonly ${propKey(field.name)}: ${emitTsType(ctx, field.type)}`).join('; ');
     if (dataType.kind === 'text-list') writer.line(`type ${usage.alias} = readonly string[];`);
     else if (dataType.kind === 'text-literal') writer.line(`type ${usage.alias} = ${quoteStr(dataType.value)};`);

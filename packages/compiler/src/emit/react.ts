@@ -14,7 +14,7 @@ import {
   memberAccessExpr as mem, propKey as pk, quoteStr as q,
 } from './code-writer.ts';
 import {
-  emitDataDecls, emitEquality, emitExpr as emitTsExpr, emitLiteral,
+  anatomyCallCode, emitDataDecls, emitEquality, emitExpr as emitTsExpr, emitLiteral,
   emitPropsInterface, emitTsType, eventPropName, materialCandidateLit, materialSlotLit,
   type HostHooks, type TsEmitContext,
 } from './ts-common.ts';
@@ -295,6 +295,7 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
     const dt = lookupDataType(ir.types, t)!;
     if (dt.kind === 'text-literal' && trustS) return raw;
     if (dt.kind === 'text-list') return `${useSup('readTextList')}(${raw}, ${orig})`;
+    if (dt.kind === 'part' || dt.kind === 'parts') return raw;
     dataUsage.get(t)!.used = true;
     const idx = Number(t.slice(5)); neededReaders.add(idx);
     return `readData${idx}(${raw}, ${orig})`;
@@ -456,7 +457,11 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
     });
     const emitExpr = (e: Expr, h: ExprHooks): string => {
       tsCtx.localNames = h.locals;
-      tsCtx.hooks = { readProp: h.prop, readState: (f) => h.field(f.binding.id), readCapture: (f) => h.field(f.binding.id), readContext: (c) => h.ctx(c.binding.id) } as HostHooks;
+      tsCtx.hooks = {
+        readProp: h.prop, readState: (f) => h.field(f.binding.id),
+        readCapture: (f) => h.field(f.binding.id), readContext: (c) => h.ctx(c.binding.id),
+        anatomyPart: (famId) => `$${families.get(famId)!.slot}`,
+      } as HostHooks;
       return emitTsExpr(tsCtx, bindExpr(e));
     };
     const callPure = (id: string, h: ExprHooks, args: readonly Expr[] = []) => emitExpr(args.length ? { kind: 'call', fn: id, args } : { kind: 'derived', id }, h);
@@ -508,7 +513,7 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
         w.line(`return { ${items.join(', ')} };`);
       });
     }
-    if (hasOwner || fixedProps.length || body.tasks.length) {
+    if (hasIn) {
       const ctxT = `{ ${[...ctxs.values()].flatMap((c) => [`readonly ${c.src}: ${useSup('ContextValue', true)}<${tsType(c.binding.type)}>`, ...(c.snap ? [`readonly ${c.snap}: ${tsType(c.binding.type)}`] : [])]).join('; ')} }`;
       w.line(`type ${inputsT} = ${hasHostIn && hasCtx ? `ReturnType<typeof ${readInFn}> & ${ctxT}` : hasHostIn ? `ReturnType<typeof ${readInFn}>` : hasCtx ? ctxT : 'undefined'};`);
     }
@@ -867,6 +872,10 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
                 const tk = tasks.get(st.fn)!, capA = args.map((a) => { const n = s.take('arg'); w.line(`const ${n} = ${a};`); return n; });
                 w.line(`$effects.push(() => $tasks.${tk.key}.start(($e) => $e(), ($view, $task) => ${tk.fnName}(${['$view', '$task', ...capA].join(', ')}), ${useSup('observeNativeTask')}));`);
               } else if (st.effect === 'cancel') w.line(`$effects.push(() => $tasks.${tasks.get(st.fn)!.key}.cancel(($e) => $e()));`);
+              else if (st.effect === 'cap' && st.cap === 'anatomy') {
+                const callCode = anatomyCallCode(st.op ?? st.fn, args, (n, e) => { const v = s.take(n); w.line(`const ${v} = ${e};`); return v; });
+                w.line(`$effects.push(() => { ${callCode}; });`);
+              }
             },
             ret: () => commit(true),
             fail: (r, src) => w.line(reenter ? `throw new ${useSup('ActionFailure')}(${q(r)}, ${spanLit(src)});` : `return { status: "failed", reason: ${q(r)}, source: ${spanLit(src)} } as const;`),

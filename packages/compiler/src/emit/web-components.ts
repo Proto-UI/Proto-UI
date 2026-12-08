@@ -18,8 +18,9 @@ import {
   CodeWriter, NameAllocator, memberAccessExpr, propKey, quoteStr,
 } from './code-writer.ts';
 import {
-  checkRootConnections, createTsEmitContext, emitDataDecls, emitEquality, emitExpr, emitExternImports, emitLiteral,
-  emitStmt, emitStmts, emitTsType, materialCandidateLit, materialSlotLit,
+  anatomyThunk, buildAnatomyFamilies, checkRootConnections, createTsEmitContext, emitAnatomyInterfaces,
+  emitDataDecls, emitEquality, emitExpr, emitExternImports, emitLiteral, emitPartAliases, emitStmt, emitStmts,
+  emitTsType, materialCandidateLit, materialSlotLit,
   type HostHooks, type TsEmitContext, type TsEmitOptions,
 } from './ts-common.ts';
 
@@ -106,6 +107,7 @@ export function emitWebComponentsModule(authored: ComponentIR, options: TsEmitOp
   const keyNames = new Map(
     ir.keys.map((key) => [key.binding.id, names.take(key.exportName ?? key.binding.name)]),
   );
+  const families = buildAnatomyFamilies(ir, names);
   const bodyById = new Map(bodies.map((b) => [b.id, b]));
   const windowRenderers = new Set(bodies.filter((b) => b.capabilities.some((c) => c.kind === 'window')).map((b) => b.id));
   for (let changed = true; changed; ) {
@@ -347,6 +349,15 @@ export function emitWebComponentsModule(authored: ComponentIR, options: TsEmitOp
     }
 
     const hasSnap = props.length > 0 || projections.length > 0 || traitProps.length > 0;
+    const claims = caps
+      .filter((c) => c.kind === 'anatomy' && typeof c.meta?.family === 'string' && typeof c.meta?.role === 'string')
+      .map((c) => {
+        const family = families.get(c.meta!.family as string)!, role = c.meta!.role as string;
+        const subs = (Array.isArray(c.meta?.subscriptions) ? c.meta.subscriptions : []).filter((x): x is { role: string; fn: string } =>
+          Boolean(x && typeof x === 'object' && typeof (x as { role?: unknown }).role === 'string' && typeof (x as { fn?: unknown }).fn === 'string'),
+        );
+        return { family, role, roleSpec: family.family.roles.find((r) => r.name === role)!, subs };
+      });
     const actionIds = new Set<string>([
       ...actions.map((a) => a.fn),
       ...created,
@@ -357,7 +368,7 @@ export function emitWebComponentsModule(authored: ComponentIR, options: TsEmitOp
       ...nodes.flatMap((n) => (n.kind === 'element' && n.activate ? [n.activate] : [])),
     ]);
     const needsLease = actionIds.size > 0 || signals.length > 0 || hasTasks
-      || fixedProps.length > 0 || analysis.observers.observers.length > 0;
+      || fixedProps.length > 0 || analysis.observers.observers.length > 0 || claims.length > 0;
     const trackRetired = !needsLease && (fields.length > 0 || projections.length > 0);
 
     // Allocate private field & method identifiers inside the Custom Element class.
@@ -427,12 +438,14 @@ export function emitWebComponentsModule(authored: ComponentIR, options: TsEmitOp
         const call = `this.#_tasks.${idOf(id, 't')}.cancel((cb) => cb())`;
         return !exec.task && exec.post ? `$post.push(() => ${call})` : call;
       },
+      anatomyPart: (famId) => `this.#${families.get(famId)!.slot}`,
       awaitExtern: (ext, args) =>
         ext.intrinsic === 'delay'
           ? `${useSupport('owned-tasks', 'ownedDelay')}(${args[0]!}, $signal)`
           : `${externs.get(ext.binding.id)!}(${[...args, '$signal'].join(', ')})`,
-      callCapOp: (c, op) =>
-        c === 'focus' ? `this.#_foc.${op === 'focused' ? 'focused' : 'focusVisible'}`
+      callCapOp: (c, op, cArgs, isStmt) =>
+        isStmt && c === 'anatomy' ? (() => { const th = anatomyThunk(op, cArgs); return !exec.task && exec.post ? `$post.push(${th})` : `(${th})()`; })()
+        : c === 'focus' ? `this.#_foc.${op === 'focused' ? 'focused' : 'focusVisible'}`
         : c === 'preferences' ? `this.#_pref.get(${quoteStr(op)})`
         : 'undefined',
       renderElement: NOOP, renderSvg: NOOP, renderText: NOOP, renderSlot: NOOP, renderChild: NOOP,
@@ -607,6 +620,7 @@ export function emitWebComponentsModule(authored: ComponentIR, options: TsEmitOp
         }
 
         // Visit static children and collect keyed child runs for reconciliation.
+        const childrenPatchStart = patch.length;
         const groups = new Map<string, string>();
         const runs: [string, string[]][] = [];
         for (let i = 0; i < node.children.length; ) {
@@ -660,7 +674,8 @@ export function emitWebComponentsModule(authored: ComponentIR, options: TsEmitOp
           const oe = capInputFn(cap('overlay'), 'open') ? callFn(capInputFn(cap('overlay'), 'open')!) : '';
           const pe = capInputFn(cap('presence'), 'present') ? `this.#_pres.keepsContent(${callFn(capInputFn(cap('presence'), 'present')!)})` : '';
           const ke = oe && pe ? `(${oe} || ${pe})` : (oe || pe);
-          patch.push(`{ const $k = ${ke}; if (!$k && this.#_shown) { this.#_park.append(...this.#_root!.childNodes); this.#_shown = false; } else if ($k && !this.#_shown) { this.#_root!.append(this.#_park); this.#_shown = true; } }`);
+          const kidPatches = patch.splice(childrenPatchStart).join(' ');
+          patch.push(`{ const $k = ${ke}; if ($k) { if (!this.#_shown) { this.#_root!.append(this.#_park); this.#_shown = true; } ${kidPatches} } else if (this.#_shown) { this.#_park.append(...this.#_root!.childNodes); this.#_shown = false; } }`);
         }
         build.push(`${parent ?? 'this'}.append(${loc});`);
       };
@@ -717,7 +732,7 @@ export function emitWebComponentsModule(authored: ComponentIR, options: TsEmitOp
     ];
     const needsBind = Boolean(
       activeConns.length || unmounted.length || tasks.some((t) => t.lifetime === 'view')
-      || hasPres || nativeCap || focusCap || cap('preferences') || trigCap || cap('control-label') || accCap?.callback,
+      || hasPres || nativeCap || focusCap || cap('preferences') || trigCap || cap('control-label') || accCap?.callback || claims.length,
     );
     const deferDetach = Boolean(unmounted.length || focusCap || cap('preferences') || hasPres);
 
@@ -741,9 +756,21 @@ export function emitWebComponentsModule(authored: ComponentIR, options: TsEmitOp
         const missing = `${useSupport('context', 'missingProvider')}(${quoteStr(key.debugName)}, ${quoteStr(`${body.name}.${c.binding.name}`)})`;
         out.line(`#${cf}: () => ${emitType(c.binding.type)} = ${missing}; #u_${cf}: (() => void) | undefined;`);
       }
+      for (const c of claims) {
+        out.line(`#${c.family.slot} = new (${useSupport('anatomy', 'PartParticipant')})<${c.family.table}, ${quoteStr(c.role)}>(${quoteStr(c.role)}, ${c.role === 'root'});`);
+        if (c.role === 'root') {
+          out.line(`readonly #_dom_${c.family.slot} = new ${useElements('ElementProvider')}(this, ${c.family.channel}, () => this.#${c.family.slot}.domain!);`);
+        } else {
+          out.line(`#u_${c.family.slot}: (() => void) | undefined;`);
+        }
+      }
       for (const pv of provided) {
         out.block(`readonly #${pv.field} = new ${useElements('ElementProvider')}(this, ${pv.key}, () => {`, () => {
-          if (fields.length) out.line('this.#_create();');
+          for (const c of claims) if (c.role !== 'root') {
+          out.line(`this.#u_${c.family.slot}?.();`);
+          out.line(`this.#u_${c.family.slot} = ${useElements('requestContext')}(this, ${c.family.channel}, (read) => { this.#${c.family.slot}.bind(read()); });`);
+        }
+        if (fields.length) out.line('this.#_create();');
           out.line(hasSnap && readsInputs(pv.fn) ? `return this.#_with(${readExpr}, () => ${callFn(pv.fn)});` : `return ${callFn(pv.fn)};`);
         }, '});');
       }
@@ -942,12 +969,18 @@ export function emitWebComponentsModule(authored: ComponentIR, options: TsEmitOp
             const capCb = (c?: CapabilityUse) => (c?.callback ? `(f) => { ${dispatch(c.callback, ['f'])}; }` : 'undefined');
             const capObj = (c: CapabilityUse, ex: string[] = []) => `{ ${[...c.inputs.map((i) => `${propKey(i.name)}: ${callFn(i.fn)}`), ...Object.entries(c.policies ?? {}).map(([k, v]) => `${propKey(k)}: ${quoteStr(v)}`), ...ex].join(', ')} }`;
             const ro = (c: CapabilityUse, ex: string[] = []) => `() => ${hasSnap ? `this.#_with(${readExpr}, () => (${capObj(c, ex)}))` : `(${capObj(c, ex)})`}`;
+            const ovOpen = capInputFn(cap('overlay'), 'open'), prPresent = capInputFn(cap('presence'), 'present');
+            const keeps = ovOpen || prPresent
+              ? [ovOpen ? callFn(ovOpen) : '', prPresent ? `this.#_pres.keepsContent(${callFn(prPresent)})` : ''].filter(Boolean).join(' || ')
+              : 'true';
             out.line(`const $g = this.#_geo; $g.attach(root, signal, ${capCb(cap('geometry'))}); this.#_pubView();`);
             for (const c of caps) {
               if (c.kind === 'overlay') {
-                const ex = ([['positioning', 'position'], ['focusScope', 'scope'], ['boundary', 'boundary']] as const).flatMap(([k, f]) => cap(k) ? [`${f}: ${capObj(cap(k)!)}`] : []);
+                const ex = [`shown: ${keeps}`, ...([['positioning', 'position'], ['focusScope', 'scope'], ['boundary', 'boundary']] as const).flatMap(([k, f]) => cap(k) ? [`${f}: ${capObj(cap(k)!)}`] : [])];
+                const reg = c.meta?.regions as { family?: string; trigger?: string; anchor?: string } | undefined;
+                const regs = reg?.family && families.has(reg.family) ? (['trigger', 'anchor'] as const).flatMap((k) => reg[k] ? [`${k}: () => this.#${families.get(reg.family!)!.slot}.domain?.surfacesOf(${quoteStr(reg[k]!)}) ?? []`] : []) : [];
                 out.line(`${useSupport('overlay', 'bridgePortal')}(root, this, signal);`);
-                out.line(`this.#_ov.attach($g, root, this, signal, ${ro(c, ex)}, {}, ${capCb(cap('boundary'))}, ${capCb(cap('positioning'))});`);
+                out.line(`this.#_ov.attach($g, root, this, signal, ${ro(c, ex)}, { ${regs.join(', ')} }, ${capCb(cap('boundary'))}, ${capCb(cap('positioning'))});`);
               } else if (c.kind === 'axis') {
                 out.line(`${useSupport('axis-gesture', 'bindAxis')}($g, root, signal, ${quoteStr(c.mode ?? '')}, ${ro(c)}, ${capCb(c)});`);
               } else if (c.kind === 'scroll') {
@@ -967,6 +1000,25 @@ export function emitWebComponentsModule(authored: ComponentIR, options: TsEmitOp
                 out.line(`this.#_mat.attach($g, root, signal, ${matCfg}, ${candsFn}, ${capCb(c)}, this.#_t_preferenceSource, this.#_t_materialProvider);`);
               }
             }
+          }
+          for (const c of claims) {
+            const mems = [
+              ...c.roleSpec.states.map((st) => {
+                const fn = byId.get(projections.find((p) => p.name === st.name)!.fn)!.binding.id;
+                const expr = hasSnap && readsInputs(fn) ? `this.#_with(${readExpr}, () => ${callFn(fn)})` : callFn(fn);
+                return `${propKey(st.name)}: () => ${expr}`;
+              }),
+              ...c.roleSpec.actions.map((a) => {
+                const fn = actions.find((x) => x.name === a.name)!.fn;
+                return `${propKey(a.name)}: (${a.params.map((t, i) => `a${i}: ${emitType(t)}`).join(', ')}) => ${dispatch(fn, a.params.map((_, i) => `a${i}`))}`;
+              }),
+              ...(c.roleSpec.focusSelf ? ['focusSelf: (o) => this.#_foc.focusSelf(o)'] : []),
+            ];
+            const extra = [
+              ...(c.subs.length ? [`($d) => [${c.subs.map((s) => { const p = byId.get(s.fn)!.params.length ? '$p' : ''; return `$d.subscribe(${quoteStr(s.role)}, (${p}) => { ${dispatch(s.fn, p ? [p] : [])}; })`; }).join(', ')}]`] : trigCap ? ['undefined'] : []),
+              ...(trigCap ? ['() => this.#_trig.surface'] : []),
+            ];
+            out.line(`this.#${c.family.slot}.attach(root, signal, { ${mems.join(', ')} }${extra.length ? `, ${extra.join(', ')}` : ''});`);
           }
         }, unmountedFooter);
       }
@@ -988,6 +1040,10 @@ export function emitWebComponentsModule(authored: ComponentIR, options: TsEmitOp
         if ((needsLease && !needIn) || trackRetired) {
           out.line(`if (${needsLease ? '!this.#_owner.active()' : 'this.#_ret'}) throw new ${useActions('DisposedInstanceError')}();`);
         }
+        for (const c of claims) if (c.role !== 'root') {
+          out.line(`this.#u_${c.family.slot}?.();`);
+          out.line(`this.#u_${c.family.slot} = ${useElements('requestContext')}(this, ${c.family.channel}, (read) => { this.#${c.family.slot}.bind(read()); });`);
+        }
         if (fields.length) out.line('this.#_create();');
         out.line(needIn ? `return this.#_with(${readExpr}, () => ${callFn(fnId)});` : `return ${callFn(fnId)};`);
       };
@@ -1008,9 +1064,7 @@ export function emitWebComponentsModule(authored: ComponentIR, options: TsEmitOp
           out.line(`set ${propKey(p.name)}(value: ${ht}) { this.#${pf} = value;${hasPres ? ' this.#_pubView();' : ''} this.#_inv();${pubNotify} }`);
         } else {
           out.block(`set ${propKey(p.name)}(value: ${ht}) {`, () => {
-            if (fields.length) {
-              out.line(`if (!this.#_created) { this.#${pf} = value;${hasPres ? ' this.#_pubView();' : ''} this.#_inv();${pubNotify} return; }`);
-            }
+            out.line(`if (${fields.length ? '!this.#_created || ' : ''}!this.#_owner.active()) { this.#${pf} = value;${hasPres ? ' this.#_pubView();' : ''} this.#_inv();${pubNotify} return; }`);
             out.line('const $before = this.#_owner.read();');
             out.line(`this.#${pf} = value;${hasPres ? ' this.#_pubView();' : ''} this.#_inv();${pubNotify}`);
             out.line('const $after = this.#_owner.read();');
@@ -1065,7 +1119,7 @@ export function emitWebComponentsModule(authored: ComponentIR, options: TsEmitOp
         const written = [...facts.writes];
         const obsAff = affectedObservers(analysis.observers, written);
         const watched = [...new Set(obsAff.flatMap((o) => o.watched))];
-        const post = facts.starts.size > 0 || facts.cancels.size > 0;
+        const post = facts.starts.size > 0 || facts.cancels.size > 0 || facts.capOps.size > 0;
         const commit = written.length > 0;
         const hasTokenProp = props.some((p) => p.type === 'tokens');
         const reenter = unmounted.includes(id) || facts.hasEffects || obsAff.length > 0 || provides.length > 0 || (hasTokenProp && commit);
@@ -1078,7 +1132,11 @@ export function emitWebComponentsModule(authored: ComponentIR, options: TsEmitOp
             out.line(`const ${valVar} = ${readHostValue(p.type, name, `${body.name}.${fn.binding.name}.${p.name}`, undefined, false)};`);
           }
           const emitBody = (inReenter: boolean) => {
-            if (fields.length) out.line('this.#_create();');
+            for (const c of claims) if (c.role !== 'root') {
+          out.line(`this.#u_${c.family.slot}?.();`);
+          out.line(`this.#u_${c.family.slot} = ${useElements('requestContext')}(this, ${c.family.channel}, (read) => { this.#${c.family.slot}.bind(read()); });`);
+        }
+        if (fields.length) out.line('this.#_create();');
             if (commit) {
               written.forEach((wid, idx) => out.line(`let $p${idx} = this.#${idOf(wid, 's')};`));
               watched.forEach((wid, idx) => out.line(`let $o${idx} = ${callFn(wid)};`));
@@ -1223,6 +1281,10 @@ export function emitWebComponentsModule(authored: ComponentIR, options: TsEmitOp
           }, '});');
           out.line(`if (this.#u_${cf} === undefined) this.#${cf} = ${useSupport('context', 'missingProvider')}(${quoteStr(key.debugName)}, ${quoteStr(`${body.name}.${c.binding.name}`)});`);
         }
+        for (const c of claims) if (c.role !== 'root') {
+          out.line(`this.#u_${c.family.slot}?.();`);
+          out.line(`this.#u_${c.family.slot} = ${useElements('requestContext')}(this, ${c.family.channel}, (read) => { this.#${c.family.slot}.bind(read()); });`);
+        }
         if (fields.length) out.line('this.#_create();');
         out.block('if (!this.#_root) {', () => {
           if (fixedProps.length && !readsInit && !readsRender) out.line(`${readExpr};`);
@@ -1240,7 +1302,10 @@ export function emitWebComponentsModule(authored: ComponentIR, options: TsEmitOp
         }
       });
 
-      const unsubAll = consumes.map((c) => `this.#u_${idOf(c.binding.id, 'c')}?.();`).join(' ');
+      const unsubAll = [
+        ...consumes.map((c) => `this.#u_${idOf(c.binding.id, 'c')}?.();`),
+        ...claims.filter((c) => c.role !== 'root').map((c) => `this.#u_${c.family.slot}?.();`),
+      ].join(' ');
       out.block('disconnectedCallback(): void {', () => {
         if (needsBind && !deferDetach) out.line('this.#_bind(null);');
         out.line(`if (!this.#_root) { ${unsubAll} return; }`);
@@ -1251,8 +1316,8 @@ export function emitWebComponentsModule(authored: ComponentIR, options: TsEmitOp
           if (hasTasks) out.line('const $t = this.#_tasks;');
           if (needsLease) out.line('this.#_owner.release();');
           else if (trackRetired) out.line('this.#_ret = true;');
-          if (consumes.length) {
-            out.line(`${unsubAll} ${consumes.map((c) => `this.#u_${idOf(c.binding.id, 'c')} = undefined;`).join(' ')}`);
+          if (consumes.length || claims.some((c) => c.role !== 'root')) {
+            out.line(`${unsubAll} ${consumes.map((c) => `this.#u_${idOf(c.binding.id, 'c')} = undefined;`).join(' ')} ${claims.filter((c) => c.role !== 'root').map((c) => `this.#u_${c.family.slot} = undefined; this.#${c.family.slot}.bind(undefined);`).join(' ')}`);
           }
           if (!transparent) out.line('const root = this.#_root;');
           if (cap('window')) out.line('this.#_rows.clear();');
@@ -1355,6 +1420,16 @@ export function emitWebComponentsModule(authored: ComponentIR, options: TsEmitOp
     if (key.exportName && key.exportName !== loc) bodyOut.line(`export { ${loc} as ${key.exportName} };`);
   }
   if (ir.keys.length) bodyOut.blank();
+  emitAnatomyInterfaces(
+    families,
+    (t) => emitTsType(shared, t),
+    useSupport('traits', 'FocusRequestOptions', true),
+    bodyOut,
+  );
+  for (const { table, channel, family } of families.values()) {
+    bodyOut.line(`const ${channel} = ${useElements('createElementContext')}<${useSupport('anatomy', 'PartDomain', true)}<${table}>>(${quoteStr(family.debugName)});`);
+  }
+  if (families.size) bodyOut.blank();
   for (const body of bodies) {
     emitComponentBody(body, bodyOut);
     bodyOut.blank();
@@ -1398,6 +1473,7 @@ export function emitWebComponentsModule(authored: ComponentIR, options: TsEmitOp
   const out = new CodeWriter();
   imports.emit(out);
   out.blank();
+  emitPartAliases(ir, dataUsage, families, out);
   emitDataDecls(shared, out);
   if (hasUpgrade) {
     out.block(`function ${upgradeName}(host: object, props: readonly string[]): void {`, () => {
