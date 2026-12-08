@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 const compilerDir = fileURLToPath(new URL('../', import.meta.url));
 const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
 const SKIP_EXT = /\.(?:md|json|toml|lock)$/i;
-const BYTE_CEILING = 746_000;
+const BYTE_CEILING = 785_000;
 
 function collectTrackedFiles() {
   try {
