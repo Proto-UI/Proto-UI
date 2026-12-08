@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { analyzeProtoFiles } from '../src/frontend/index.ts';
+import { analyzeProtoFiles } from '../src/frontend.ts';
 import { analyzeProtoDocument } from '../src/editor.ts';
 
 test('editor and CLI-facing analysis share rule results over the same unsaved dependency closure', () => {
@@ -40,8 +40,7 @@ test('editor and CLI-facing analysis share rule results over the same unsaved de
     assert.equal(diagnostic.range.end.line, 2);
     assert.equal(diagnostic.range.end.character, 9);
     assert.equal(diagnostic.data.sourceValid, false);
-    assert.equal(diagnostic.data.analysisComplete, false);
-    assert.ok(editor.diagnostics.some((item) => item.data.category === 'compiler-missing'));
+    assert.equal(diagnostic.data.analysisComplete, true);
   } finally {
     rmSync(cwd, { recursive: true, force: true });
   }

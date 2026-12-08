@@ -291,6 +291,7 @@ class FocusModuleImpl extends ModuleBase {
   private syncTargetReadySubscription(): void {
     this.offTargetReady?.();
     this.offTargetReady = undefined;
+    if (this.instancePhase === 'disposing' || this.instancePhase === 'disposed') return;
     if (!this.caps.has(FOCUS_TARGET_READY_CAP)) return;
     this.offTargetReady = this.caps.get(FOCUS_TARGET_READY_CAP)(() => {
       this.runInCallbackScope(() => {
@@ -595,6 +596,7 @@ class FocusModuleImpl extends ModuleBase {
   }
 
   private syncCenter() {
+    if (this.instancePhase === 'disposing' || this.instancePhase === 'disposed') return;
     // Readiness can arrive during setup before any Focus role is declared.
     // Such a partially constructed module owns no Center entry to publish.
     if (
@@ -1604,6 +1606,9 @@ class FocusModuleImpl extends ModuleBase {
       this.focusFactsEpoch += 1;
       this.clearPendingFocus();
       this.invalidateHostFocusTarget();
+      this.lastScopeTarget = null;
+      this.offTargetReady?.();
+      this.offTargetReady = undefined;
       const self = this.getSelfToken();
       if (self) FOCUS_CENTER.remove(self);
     }

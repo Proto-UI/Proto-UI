@@ -89,7 +89,7 @@ export class ContextModuleImpl extends ModuleBase {
 
   // setup-only API
 
-  provide<T extends JsonObject>(key: ContextKey<T>, defaultValue: T): void {
+  provide<T extends JsonObject>(key: ContextKey<T>, defaultValue: NoInfer<T>): void {
     this.guardSetupOnly('def.context.provide');
 
     const self = this.getSelfToken();
@@ -119,25 +119,7 @@ export class ContextModuleImpl extends ModuleBase {
       );
     }
 
-    let active = true;
-    const wrapped =
-      typeof onChange === 'function'
-        ? (ctx: unknown, next: T | null, prev: T | null) => {
-            if (!active) return;
-            if (this.callbackDispatcher) {
-              this.callbackDispatcher((callbackCtx) => {
-                onChange(callbackCtx, next as T, prev as T);
-              });
-              return;
-            }
-            onChange(ctx, next as T, prev as T);
-          }
-        : undefined;
-
-    CONTEXT_CENTER.subscribe(self, key, 'required', wrapped as any);
-    return () => {
-      active = false;
-    };
+    return this.registerSubscription(self, key, 'required', onChange);
   }
 
   trySubscribe<T extends JsonObject>(
@@ -146,26 +128,7 @@ export class ContextModuleImpl extends ModuleBase {
   ): () => void {
     this.guardSetupOnly('def.context.trySubscribe');
 
-    const self = this.getSelfToken();
-    let active = true;
-    const wrapped =
-      typeof onChange === 'function'
-        ? (ctx: unknown, next: T | null, prev: T | null) => {
-            if (!active) return;
-            if (this.callbackDispatcher) {
-              this.callbackDispatcher((callbackCtx) => {
-                onChange(callbackCtx, next, prev);
-              });
-              return;
-            }
-            onChange(ctx, next, prev);
-          }
-        : undefined;
-
-    CONTEXT_CENTER.subscribe(self, key, 'optional', wrapped as any);
-    return () => {
-      active = false;
-    };
+    return this.registerSubscription(this.getSelfToken(), key, 'optional', onChange);
   }
 
   trySubscribeAncestor<T extends JsonObject>(
@@ -173,18 +136,28 @@ export class ContextModuleImpl extends ModuleBase {
     onChange?: ContextChangeCbOptional<T>
   ): () => void {
     this.guardSetupOnly('def.context.trySubscribeAncestor');
-    const self = this.getSelfToken();
+    return this.registerSubscription(this.getSelfToken(), key, 'optional', onChange, 'ancestor');
+  }
+
+  private registerSubscription<T extends JsonObject>(
+    self: ContextInstanceToken,
+    key: ContextKey<T>,
+    mode: 'required' | 'optional',
+    onChange?: (ctx: any, next: any, prev: any) => void,
+    resolution: 'self' | 'ancestor' = 'self'
+  ): () => void {
     let active = true;
-    const wrapped = onChange
-      ? (ctx: unknown, next: T | null, prev: T | null, isCurrent?: () => boolean) => {
-          const deliver = (callbackCtx: unknown) => {
-            if (active && isCurrent?.()) onChange(callbackCtx, next, prev);
-          };
-          if (this.callbackDispatcher) this.callbackDispatcher(deliver);
-          else deliver(ctx);
-        }
-      : undefined;
-    const off = CONTEXT_CENTER.subscribe(self, key, 'optional', wrapped, 'ancestor');
+    const wrapped =
+      typeof onChange === 'function'
+        ? (ctx: unknown, next: T | null, prev: T | null, isCurrent?: () => boolean) => {
+            const deliver = (callbackCtx: unknown) => {
+              if (active && (!isCurrent || isCurrent())) onChange(callbackCtx, next, prev);
+            };
+            if (this.callbackDispatcher) this.callbackDispatcher(deliver);
+            else deliver(ctx);
+          }
+        : undefined;
+    const off = CONTEXT_CENTER.subscribe(self, key, mode, wrapped, resolution);
     return () => {
       active = false;
       off();
@@ -245,7 +218,10 @@ export class ContextModuleImpl extends ModuleBase {
     return provider === null ? null : (CONTEXT_CENTER.getProviderValue(provider, key) as T);
   }
 
-  update<T extends JsonObject>(key: ContextKey<T>, next: T | ((prev: T) => T)): void {
+  update<T extends JsonObject>(
+    key: ContextKey<T>,
+    next: NoInfer<T> | ((prev: NoInfer<T>) => NoInfer<T>)
+  ): void {
     this.guardCallbackOnly('run.context.update');
 
     const self = this.getSelfToken();
@@ -278,7 +254,10 @@ export class ContextModuleImpl extends ModuleBase {
     CONTEXT_CENTER.updateFromProvider(provider, key, resolved, ctx, getParent);
   }
 
-  tryUpdate<T extends JsonObject>(key: ContextKey<T>, next: T | ((prev: T) => T)): boolean {
+  tryUpdate<T extends JsonObject>(
+    key: ContextKey<T>,
+    next: NoInfer<T> | ((prev: NoInfer<T>) => NoInfer<T>)
+  ): boolean {
     this.guardCallbackOnly('run.context.tryUpdate');
 
     const self = this.getSelfToken();
