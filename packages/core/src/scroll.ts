@@ -41,7 +41,7 @@ export type ScrollSurfaceConfig = Readonly<{
  * logical surface. Concrete targets and geometry stay behind the host cap.
  */
 export type ScrollComposedChromeBinding = Readonly<{
-  scope: ContextKey<JsonObject>;
+  scope: ContextKey<any>;
   anatomy: AnatomyFamily;
   scrollbarRole: string;
   thumbRole: string;

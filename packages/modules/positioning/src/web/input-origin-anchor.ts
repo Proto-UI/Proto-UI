@@ -1,4 +1,5 @@
 import type { InputOriginAnchor } from '@proto.ui/core';
+import { runAllSteps } from '@proto.ui/core/internal';
 import type { VirtualElement } from '@floating-ui/dom';
 
 export type WebInputOriginReference = Readonly<{
@@ -41,8 +42,12 @@ export function createWebInputOriginAnchor(
     reference,
     isLive: () => live && element.isConnected,
     subscribeInvalidation(callback) {
-      listeners.add(callback);
-      return () => listeners.delete(callback);
+      if (!live) return () => {};
+      const entry = () => callback();
+      listeners.add(entry);
+      return () => {
+        listeners.delete(entry);
+      };
     },
   });
   return {
@@ -51,8 +56,16 @@ export function createWebInputOriginAnchor(
       if (!live) return;
       live = false;
       references.delete(anchor);
-      for (const callback of [...listeners]) callback();
-      listeners.clear();
+      const snapshot = [...listeners];
+      try {
+        runAllSteps(
+          snapshot.map((entry) => () => {
+            if (listeners.has(entry)) entry();
+          })
+        );
+      } finally {
+        listeners.clear();
+      }
     },
   };
 }

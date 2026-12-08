@@ -260,8 +260,13 @@ export function createSearchFamily<M extends SearchFamilyMode>(
         return [];
       }),
     inputFocus: (run: RunHandle<any>) => {
-      const fn = run.anatomy.partsOf(family, 'input')[0]?.getExpose('focusSelf');
-      if (typeof fn === 'function') fn({ reason: 'programmatic' });
+      try {
+        const fn = run.anatomy.partsOf(family, 'input')[0]?.getExpose('focusSelf');
+        if (typeof fn === 'function') fn({ reason: 'programmatic' });
+      } catch (error) {
+        const code = (error as { code?: string })?.code;
+        if (code !== 'ANATOMY_CLAIM_INVALID' && code !== 'CONTEXT_DISCONNECTED') throw error;
+      }
     },
   });
 

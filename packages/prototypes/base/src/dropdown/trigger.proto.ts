@@ -32,26 +32,47 @@ function setupDropdownTrigger(def: DefHandle<DropdownTriggerProps, DropdownTrigg
   accessible.relation('controls', { target: controls });
   accessible.action('activate', { event: 'click' });
 
-  const sync = (run: any, ctx: DropdownContextValue) => {
-    command.syncDisabled(!!run.props.get().disabled || ctx.disabled);
-    expanded.set(ctx.open, 'reason: dropdown trigger expanded sync');
-    controls.set(createDropdownContentId(ctx.rootId), 'reason: dropdown trigger controls sync');
+  const readDropdownContext = (run: any): DropdownContextValue | null => {
+    try {
+      return run.context.read(DROPDOWN_CONTEXT);
+    } catch (error) {
+      if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return null;
+      throw error;
+    }
   };
+
+  const sync = (run: any, ctx: DropdownContextValue | null) => {
+    command.syncDisabled(!!run.props.get().disabled || !!ctx?.disabled);
+    expanded.set(!!ctx?.open, 'reason: dropdown trigger expanded sync');
+    controls.set(
+      ctx ? createDropdownContentId(ctx.rootId) : '',
+      'reason: dropdown trigger controls sync'
+    );
+  };
+  const syncFromCurrent = (run: any) => sync(run, readDropdownContext(run));
   def.context.subscribe(DROPDOWN_CONTEXT, (run, next) => sync(run, next));
-  def.lifecycle.onCreated((run) => sync(run, run.context.read(DROPDOWN_CONTEXT)));
-  def.props.watch(['disabled'], (run) => sync(run, run.context.read(DROPDOWN_CONTEXT)));
+  def.lifecycle.onCreated(syncFromCurrent);
+  def.lifecycle.onMounted(syncFromCurrent);
+  def.lifecycle.onUpdated(syncFromCurrent);
+  def.props.watch(['disabled'], syncFromCurrent);
 
   command.focused.watch((run, event) => {
     if (event.type !== 'next' || !event.next) return;
-    const ctx = run.context.read(DROPDOWN_CONTEXT);
-    if (!ctx.open || !ctx.activeValue) return;
-    run.context.update(DROPDOWN_CONTEXT, (prev) => ({ ...prev, activeValue: '' }));
+    const ctx = readDropdownContext(run);
+    if (!ctx || !ctx.open || !ctx.activeValue) return;
+    try {
+      run.context.update(DROPDOWN_CONTEXT, (prev) => ({ ...prev, activeValue: '' }));
+    } catch (error) {
+      if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return;
+      throw error;
+    }
   });
 
   def.event.on('press.commit', (run, ev) => {
     // P-BASE-DROPDOWN-MENU-TRIGGER-REQUEST, P-BASE-DROPDOWN-MENU-TRIGGER-DISABLED
     if (command.disabled.get()) return;
-    const ctx = run.context.read(DROPDOWN_CONTEXT);
+    const ctx = readDropdownContext(run);
+    if (!ctx) return;
     const key = ev?.key;
     const focusReason = key ? 'keyboard' : 'pointer';
     if (key === 'Enter' || key === ' ') {
@@ -70,14 +91,21 @@ function setupDropdownTrigger(def: DefHandle<DropdownTriggerProps, DropdownTrigg
       source: 'base-dropdown-trigger',
     });
 
-    const ctx = run.context.read(DROPDOWN_CONTEXT);
+    const ctx = readDropdownContext(run);
+    if (!ctx) return;
     const entry = key === 'ArrowUp' ? 'last' : 'first';
     if (!ctx.open) {
       requestDropdownOpen(run, true, `trigger.${key}`, 'keyboard', entry);
       return;
     }
     if (ctx.activeValue) return;
-    const content = run.anatomy.partsOf(DROPDOWN_FAMILY, 'content')[0] ?? null;
+    let content: ReturnType<typeof run.anatomy.partsOf>[number] | null = null;
+    try {
+      content = run.anatomy.partsOf(DROPDOWN_FAMILY, 'content')[0] ?? null;
+    } catch (error) {
+      if ((error as { code?: string })?.code === 'ANATOMY_CLAIM_INVALID') return;
+      throw error;
+    }
     const focusBoundary = content?.getExpose(entry === 'first' ? 'focusFirst' : 'focusLast') as
       | (() => void)
       | null;

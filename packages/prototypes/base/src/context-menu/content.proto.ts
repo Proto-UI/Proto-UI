@@ -113,6 +113,7 @@ function setupContextMenuContent(
 
   const open = def.state.bool('open', false);
   def.expose.state('open', open);
+  let logicalRun: RunHandle<ContextMenuContentProps> | null = null;
   let mountedRun: RunHandle<ContextMenuContentProps> | null = null;
 
   const readContext = (run: any): ContextMenuContextValue | null => {
@@ -269,6 +270,7 @@ function setupContextMenuContent(
     updateOpen(run, next, 'reason: contextMenu context sync => content open');
   });
   def.lifecycle.onCreated((run) => {
+    logicalRun = run;
     const ctx = readContext(run);
     if (!ctx) return;
     currentContext = ctx;
@@ -280,6 +282,7 @@ function setupContextMenuContent(
     updateOpen(run, ctx, 'reason: lifecycle.onCreated => contextMenu content sync');
   });
   def.lifecycle.onMounted((run) => {
+    logicalRun = run;
     mountedRun = run;
     const trigger = run.anatomy.partsOf(CONTEXT_MENU_FAMILY, 'trigger')[0] ?? null;
     if (trigger) overlay.registerAnchorPart(trigger);
@@ -295,11 +298,16 @@ function setupContextMenuContent(
 
   overlay.open.watch((_ctx, event) => {
     if (event.type !== 'next' || event.next || event.reason !== 'escape') return;
-    const run = mountedRun;
-    const ctx = currentContext;
-    if (!run || !ctx?.open) return;
+    const run = logicalRun;
+    const expectedRootId = currentContext?.rootId;
+    if (!run || !expectedRootId || !open.get() || overlay.isOpen()) return;
+    const ctx = readContext(run);
+    if (!ctx?.open || ctx.rootId !== expectedRootId) return;
     requestContextMenuOpen(run, false, 'escape', 'keyboard');
-    if (currentContext?.open) overlay.openOverlay('owner.sync');
+    if (logicalRun !== run) return;
+    const latest = readContext(run);
+    if (latest?.rootId === expectedRootId && latest.open && open.get())
+      overlay.openOverlay('owner.sync');
   });
 
   def.event.onGlobal('key.down', (run, ev) => {
@@ -323,8 +331,12 @@ function setupContextMenuContent(
 
   def.lifecycle.onUnmounted(() => {
     mountedRun = null;
-    currentContext = null;
     overlay.registerInputAnchor(null);
+  });
+  def.lifecycle.onBeforeDispose(() => {
+    logicalRun = null;
+    mountedRun = null;
+    currentContext = null;
   });
 
   def.rule({

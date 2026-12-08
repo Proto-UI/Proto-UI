@@ -1,4 +1,5 @@
-import { definePrototype, tw, type RendererHandle } from '@proto.ui/core';
+import { definePrototype, delay, tw, type DelayTask, type RendererHandle } from '@proto.ui/core';
+import type { PropsBaseType } from '@proto.ui/types';
 import {
   asToastRoot,
   type ToastRootProps as BaseToastRootProps,
@@ -14,7 +15,10 @@ export type ToastRootProps = BaseToastRootProps & {
   prominence?: LiquidGlassToastProminence;
 };
 
-function renderGlassToastIcon(r: RendererHandle<any>, kind: ToastType) {
+function renderGlassToastIcon(
+  r: Pick<RendererHandle<PropsBaseType>, 'el' | 'svg'>,
+  kind: ToastType
+) {
   if (kind === 'default') return null;
   const svgBase = {
     viewBox: '0 0 24 24',
@@ -133,6 +137,21 @@ export default definePrototype<ToastRootProps, ToastRootExposes>({
       when: (w) => w.all(w.state(state.open).eq(true), w.prop('material').eq('auto')),
       intent: (i) => i.feedback.material.use({ intent: 'liquid-glass' }),
     });
+    let renderTask: DelayTask | null = null;
+    const clearRenderTask = () => {
+      renderTask?.cancel();
+      renderTask = null;
+    };
+    state.type.watch((run, event) => {
+      if (event.type !== 'next') return;
+      renderTask?.cancel();
+      renderTask = delay(0, () => {
+        renderTask = null;
+        run.update();
+      });
+    });
+    def.lifecycle.onBeforeDispose(clearRenderTask);
+    def.lifecycle.onUnmounted(clearRenderTask);
     return (r) => {
       const icon = renderGlassToastIcon(r, state.type.get());
       if (!icon) return r.el('div', { style: tw('grid gap-2 min-w-0 flex-1') }, r.slot());
