@@ -10,9 +10,9 @@ import ts from 'typescript';
 import { PROTO_TARGETS, type ProtoTarget } from './ir.ts';
 
 export { PROTO_TARGETS, type ProtoTarget };
-export const LANGUAGE_VERSION = '0.4' as const;
-export const RULE_SET_VERSION = '0.4.0';
-export const COMPILER_VERSION = '0.4.0';
+const LANGUAGE_VERSION = '0.4' as const;
+const RULE_SET_VERSION = '0.4.0';
+const COMPILER_VERSION = '0.4.0';
 export const PRELUDE_PATH = fileURLToPath(new URL('../prelude/proto.d.ts', import.meta.url));
 export const AUTHORING_DECLARATIONS = fileURLToPath(new URL('../prelude/authoring.d.ts', import.meta.url));
 
@@ -21,47 +21,47 @@ const SK = ts.SyntaxKind;
 const TF = ts.TypeFlags;
 const fnd = (suffix: string) => `C-COMPILER-FOUNDATION-0001-${suffix}`;
 
-export type ProtoDiagnosticCategory = 'source-invalid' | 'compiler-missing' | 'backend-missing' | 'extern-unbound' | 'host-unavailable';
-export interface ProtoSourceLocation { file: string; line: number; column: number; length: number }
+type ProtoDiagnosticCategory = 'source-invalid' | 'compiler-missing' | 'backend-missing' | 'extern-unbound' | 'host-unavailable';
+interface ProtoSourceLocation { file: string; line: number; column: number; length: number }
 export interface ProtoDiagnostic {
-  code: string; ruleId: string; criterion: string[]; category: ProtoDiagnosticCategory; severity: 'error' | 'warning' | 'info'; message: string;
-  location?: ProtoSourceLocation; relatedLocations?: ProtoSourceLocation[]; callChain?: string[]; capabilityKey?: string; trackingRef?: string | null; targetProfile?: ProtoTarget;
+  code: string; ruleId: string; criterion: string[]; category: ProtoDiagnosticCategory; severity: 'error' | 'info'; message: string;
+  location?: ProtoSourceLocation; relatedLocations?: ProtoSourceLocation[]; callChain?: string[]; capabilityKey?: string; trackingRef?: string | null;
 }
-export interface ProtoProgramOptions { rootNames: readonly string[]; currentDirectory?: string; project?: string; compilerOptions?: ts.CompilerOptions; sourceOverrides?: Readonly<Record<string, string>> }
-export interface ProtoAnalysisOptions { target?: ProtoTarget }
-export interface ProtoFileAnalysisOptions extends ProtoProgramOptions, ProtoAnalysisOptions {}
-export interface ProtoClosureFile { path: string; sha256: string; byteLength: number; encoding: 'utf-8' | 'utf-16le' | 'utf-16be'; sourceKind: 'disk' | 'override'; role: 'source' | 'prelude' }
-export interface ProtoMissingSource { reason: string; path?: string; from?: string; specifier?: string }
-export interface ProtoResolutionProbe { path: string; kind: 'file' | 'directory'; exists: boolean }
+interface ProtoProgramOptions { rootNames: readonly string[]; currentDirectory?: string; project?: string; compilerOptions?: ts.CompilerOptions; sourceOverrides?: Readonly<Record<string, string>> }
+interface ProtoAnalysisOptions { target?: ProtoTarget }
+interface ProtoFileAnalysisOptions extends ProtoProgramOptions, ProtoAnalysisOptions {}
+interface ProtoClosureFile { path: string; sha256: string; byteLength: number; encoding: 'utf-8' | 'utf-16le' | 'utf-16be'; sourceKind: 'disk' | 'override'; role: 'source' | 'prelude' }
+interface ProtoMissingSource { reason: string; path?: string; from?: string; specifier?: string }
+interface ProtoResolutionProbe { path: string; kind: 'file' | 'directory'; exists: boolean }
 export interface ProtoSourceClosure {
   algorithm: 'sha256'; digest: string; configurationHash: string; complete: boolean; rootNames: string[]; projectFile: string | null;
   files: ProtoClosureFile[]; resolutionFiles: Omit<ProtoClosureFile, 'role'>[]; resolutionProbes: ProtoResolutionProbe[];
   resolutions: { from: string; specifier: string; resolutionMode: 'import' | 'require' | null; resolvedPath: string | null }[];
   missing: ProtoMissingSource[]; compilerOptions: Record<string, unknown>; configuration: Record<string, unknown>;
 }
-export interface ProtoTargetAnalysis { compilable: boolean; reason?: 'source-invalid' | 'analysis-incomplete' | 'backend-missing' }
-export interface ProtoAnalysis {
+interface ProtoTargetAnalysis { compilable: boolean; reason?: 'source-invalid' | 'analysis-incomplete' | 'backend-missing' }
+interface ProtoAnalysis {
   schemaVersion: 1; analysisConfigurationHash: string; languageVersion: '0.4'; ruleSetVersion: string; compilerVersion: string;
   analysisComplete: boolean; sourceValid: boolean | null; selectedTarget?: ProtoTarget; diagnostics: ProtoDiagnostic[];
   sourceClosure: ProtoSourceClosure; targets: Record<ProtoTarget, ProtoTargetAnalysis>;
 }
 export class ProtoProjectError extends Error { resolutionFiles: Omit<ProtoClosureFile, 'role'>[] = []; resolutionProbes: ProtoResolutionProbe[] = []; }
 
-export const PROTO_RULES = Object.freeze({
-  'proto/explicit-bool-condition': { criterion: [fnd('VALUES')], coverage: 'complete' },
-  'proto/no-implicit-coercion': { criterion: [fnd('VALUES'), fnd('EQUALITY')], coverage: 'complete' },
-  'proto/text-api': { criterion: [fnd('TEXT')], coverage: 'complete' },
-  'proto/pure-derivation': { criterion: [fnd('PHASES')], coverage: 'complete' },
-  'proto/input-response': { criterion: [fnd('EFFECTS')], coverage: 'complete' },
-  'proto/no-capability-assertion': { criterion: [fnd('LANGUAGE'), fnd('VALUES')], coverage: 'complete' },
-  'proto/persistent-capture-state': { criterion: [fnd('CAPTURES')], coverage: 'complete' },
-  'proto/composite-value-semantics': { criterion: [fnd('VALUES'), fnd('EQUALITY')], coverage: 'complete' },
+const PROTO_RULES = Object.freeze({
+  'proto/explicit-bool-condition': { criterion: [fnd('VALUES')] },
+  'proto/no-implicit-coercion': { criterion: [fnd('VALUES'), fnd('EQUALITY')] },
+  'proto/text-api': { criterion: [fnd('TEXT')] },
+  'proto/pure-derivation': { criterion: [fnd('PHASES')] },
+  'proto/input-response': { criterion: [fnd('EFFECTS')] },
+  'proto/no-capability-assertion': { criterion: [fnd('LANGUAGE'), fnd('VALUES')] },
+  'proto/persistent-capture-state': { criterion: [fnd('CAPTURES')] },
+  'proto/composite-value-semantics': { criterion: [fnd('VALUES'), fnd('EQUALITY')] },
 } as const);
 
-export const sha256 = (data: string | Uint8Array) => createHash('sha256').update(data).digest('hex');
-export const compareCanonicalText = (left: string, right: string) => (left < right ? -1 : left > right ? 1 : 0);
+const sha256 = (data: string | Uint8Array) => createHash('sha256').update(data).digest('hex');
+const compareCanonicalText = (left: string, right: string) => (left < right ? -1 : left > right ? 1 : 0);
 
-export function canonicalJson(value: unknown): string {
+function canonicalJson(value: unknown): string {
   if (typeof value === 'number' && Object.is(value, -0)) return '-0';
   if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`;
   if (value && typeof value === 'object') {
@@ -230,7 +230,7 @@ export function createProtoProgram(input: ProtoProgramOptions): ts.Program {
   return program;
 }
 
-export function getProtoSourceClosure(program: ts.Program): ProtoSourceClosure {
+function getProtoSourceClosure(program: ts.Program): ProtoSourceClosure {
   const record = programRecords.get(program);
   if (!record) throw new TypeError('Use createProtoProgram before analyzeProtoProgram; ambient editor Programs are not trusted.');
   const loaded = new Set(program.getSourceFiles().map((file) => path.resolve(file.fileName)));
@@ -260,7 +260,7 @@ const isWrapperNode = (node: ts.Node): boolean =>
 const unwrapParent = (node: ts.Node): ts.Node => { while (node.parent && isWrapperNode(node.parent)) node = node.parent; return node; };
 export const unwrap = (expr: ts.Expression): ts.Expression => { while (isWrapperNode(expr)) expr = (expr as ts.ParenthesizedExpression).expression; return expr; };
 export const unalias = (checker: ts.TypeChecker, sym?: ts.Symbol) => (!sym ? undefined : sym.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(sym) : sym);
-export const hasMod = (node: ts.Node, kind: ts.SyntaxKind) => ts.canHaveModifiers(node) && (ts.getModifiers(node)?.some((mod) => mod.kind === kind) ?? false);
+const hasMod = (node: ts.Node, kind: ts.SyntaxKind) => ts.canHaveModifiers(node) && (ts.getModifiers(node)?.some((mod) => mod.kind === kind) ?? false);
 export const isAuthHandle = (type: ts.Type, checker: ts.TypeChecker) => checker.getPropertiesOfType(type).some((prop) => String(prop.escapedName).startsWith('__@kind@') && prop.declarations?.some((decl) => decl.getSourceFile().fileName === AUTHORING_DECLARATIONS) === true);
 
 const locationOf = (file: ts.SourceFile, start: number, length: number): ProtoSourceLocation => {
@@ -345,7 +345,7 @@ function collectWriteTargets(expr: ts.Expression, into: ts.Expression[]): void {
   } else into.push(inner);
 }
 
-export function writtenTargets(node: ts.Node): ts.Expression[] {
+function writtenTargets(node: ts.Node): ts.Expression[] {
   let root: ts.Expression | undefined;
   if (ts.isBinaryExpression(node) && node.operatorToken.kind >= SK.FirstAssignment && node.operatorToken.kind <= SK.LastAssignment) {
     const parent = node.parent;
@@ -359,7 +359,7 @@ export function writtenTargets(node: ts.Node): ts.Expression[] {
   return targets;
 }
 
-export function mutatedMember(node: ts.Node): ts.Expression | undefined {
+function mutatedMember(node: ts.Node): ts.Expression | undefined {
   if (ts.isDeleteExpression(node)) { const inner = unwrap(node.expression); return ts.isPropertyAccessExpression(inner) || ts.isElementAccessExpression(inner) ? inner : undefined; }
   return writtenTargets(node).find((target) => ts.isPropertyAccessExpression(target) || ts.isElementAccessExpression(target));
 }
