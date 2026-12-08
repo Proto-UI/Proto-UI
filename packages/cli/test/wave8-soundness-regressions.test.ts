@@ -90,6 +90,10 @@ describe('cli wave-8 static analysis soundness regressions', () => {
     ],
     ['Annex B __defineGetter__ intrinsic', `({} as any).__defineGetter__('x', () => unknown());`],
     ['window.top alias', `(window.top as any).Array.prototype.includes = ${replacement};`],
+    [
+      'document.defaultView alias',
+      `(document.defaultView as any).Array.prototype.includes = ${replacement};`,
+    ],
     ['parent global alias', `(parent as any).Array.prototype.includes = ${replacement};`],
     ['frames global alias', `(frames as any).Array.prototype.includes = ${replacement};`],
   ])('withholds finite-row certification on %s', async (_label, override) => {
