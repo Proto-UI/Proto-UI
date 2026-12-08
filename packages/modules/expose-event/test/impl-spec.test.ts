@@ -3,6 +3,7 @@ import { CapsVault, SYS_CAP, type ModuleDeps } from '@proto.ui/module-base';
 import { createExposeEventDeclaration, type ExposePort } from '@proto.ui/module-expose';
 
 import { EVENT_EMIT_CAP, EXPOSE_EVENT_SINK_CAP } from '../src/caps';
+import { createExposeEventModule } from '../src/create';
 import { ExposeEventModuleImpl } from '../src/impl';
 
 type ExecPhase = 'setup' | 'render' | 'callback' | 'unknown';
@@ -118,27 +119,84 @@ describe('ExposeEventModuleImpl', () => {
     expect(() => h.impl.emit('ready')).not.toThrow();
   });
 
-  it('does not throw CAP_UNAVAILABLE when used with a real CapsVault lacking SYS_CAP', () => {
+  it('enforces setup/runtime phase guards and detaches CapsVault listeners when SYS_CAP is absent', () => {
     const vault = new CapsVault();
     const sink = vi.fn();
     vault.attach([[EXPOSE_EVENT_SINK_CAP, sink]]);
     const decl = createExposeEventDeclaration();
+    const exposePort: ExposePort = {
+      get: (k: string) => (k === 'ready' ? decl : undefined),
+      getAll: () => ({ ready: decl }),
+      has: (k: string) => k === 'ready',
+      keys: () => ['ready'],
+    };
     const deps: ModuleDeps = {
-      requirePort: () => ({
-        get: (k: string) => (k === 'ready' ? decl : undefined),
-        getAll: () => ({ ready: decl }),
-        has: (k: string) => k === 'ready',
-        keys: () => ['ready'],
-      }),
-      tryPort: () => undefined,
+      requirePort: <T>(name: string) => {
+        if (name !== 'expose') throw new Error(`unexpected dependency: ${name}`);
+        return exposePort as T;
+      },
+      tryPort: <T>(name: string) => (name === 'expose' ? (exposePort as T) : undefined),
       requireFacade: () => {
         throw new Error('unused');
       },
       tryFacade: () => undefined,
-    } as any;
-    const impl = new ExposeEventModuleImpl(vault, deps, 'p-no-sys');
-    expect(() => impl.registerExposeEvent('ready')).not.toThrow();
-    expect(() => impl.emit('ready', 123)).not.toThrow();
+    };
+
+    const listeners = new Set<(epoch: number) => void>();
+    const trackedCaps = {
+      get epoch() {
+        return vault.epoch;
+      },
+      has: vault.has.bind(vault),
+      get: vault.get.bind(vault),
+      onChange(cb: (epoch: number) => void) {
+        listeners.add(cb);
+        const off = vault.onChange(cb);
+        return () => {
+          listeners.delete(cb);
+          off();
+        };
+      },
+    };
+
+    const mod = createExposeEventModule({
+      init: { prototypeName: 'p-no-sys', declarations: [] },
+      caps: trackedCaps,
+      deps,
+    });
+
+    expect(listeners.size).toBe(1);
+    expect(mod.hooks?.onProtoPhase).toBeTypeOf('function');
+    expect(mod.hooks?.onInstancePhase).toBeTypeOf('function');
+    expect(mod.hooks?.dispose).toBeTypeOf('function');
+
+    // During setup: registration succeeds, runtime emit throws illegal phase.
+    expect(() => mod.facade.registerExposeEvent('ready')).not.toThrow();
+    expect(() => mod.facade.emit('ready', 123)).toThrow(
+      /illegal phase for rt\.expose\.emit: setup/i
+    );
+    expect(sink).not.toHaveBeenCalled();
+
+    // After leaving setup: registration throws illegal phase, runtime emit succeeds.
+    mod.hooks?.onProtoPhase?.('mounted');
+    expect(() => mod.facade.registerExposeEvent('ready')).toThrow(
+      /illegal phase for def\.expose\.event: mounted/i
+    );
+    expect(() => mod.facade.emit('ready', 123)).not.toThrow();
     expect(sink).toHaveBeenCalledWith('ready', 123, undefined);
+
+    // dispose() detaches the CapsVault onChange listener.
+    mod.hooks?.dispose?.();
+    expect(listeners.size).toBe(0);
+
+    // onInstancePhase('disposed') also detaches the CapsVault listener.
+    const mod2 = createExposeEventModule({
+      init: { prototypeName: 'p-no-sys-2', declarations: [] },
+      caps: trackedCaps,
+      deps,
+    });
+    expect(listeners.size).toBe(1);
+    mod2.hooks?.onInstancePhase?.('disposed');
+    expect(listeners.size).toBe(0);
   });
 });

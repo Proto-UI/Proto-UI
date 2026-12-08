@@ -56,24 +56,6 @@ function sameProjection(a: ProjectionValue, b: ProjectionValue): boolean {
   return a.value === b.value && a.priority === b.priority;
 }
 
-function allowAttrForKind(kind: StateSpec['kind'], mode: ExposeStateWebMode): boolean {
-  return (
-    kind === 'bool' ||
-    kind === 'enum' ||
-    kind === 'string' ||
-    kind === 'number.discrete' ||
-    (kind === 'number.range' && !!mode.allowContinuousAttr)
-  );
-}
-
-function allowCssVarForKind(kind: StateSpec['kind'], mode: ExposeStateWebMode): boolean {
-  return (
-    kind === 'number.discrete' ||
-    kind === 'number.range' ||
-    ((kind === 'string' || kind === 'enum') && !!mode.allowStringVar)
-  );
-}
-
 function applyDomValue(
   target: HTMLElement,
   kind: ProjectionLease['kind'],
@@ -88,98 +70,8 @@ function applyDomValue(
   else target.style.setProperty(name, value, priority);
 }
 
-function writeProjectionEntry(
-  projections: Map<HTMLElement, Map<string, ProjectionLease>>,
-  target: HTMLElement,
-  kind: ProjectionLease['kind'],
-  name: string,
-  value: string | null,
-  source: ExposeStateExternalHandle<unknown>
-): void {
-  const current = readProjection(target, kind, name);
-  let leases = projections.get(target);
-  if (!leases) projections.set(target, (leases = new Map()));
-  const key = `${kind}:${name}`;
-  const next = { value: kind === 'style' ? (value ?? '') : value, priority: '' };
-  let lease = leases.get(key);
-  if (!lease) {
-    lease = { kind, name, source, baseline: current, last: next };
-    leases.set(key, lease);
-  } else {
-    // A consumer write between projections becomes the next restoration
-    // baseline instead of being silently replaced by the original baseline.
-    if (!sameProjection(current, lease.last)) lease.baseline = current;
-    lease.source = source;
-    lease.last = next;
-  }
-  if (sameProjection(current, next)) return;
-  // Publish ownership before the DOM write: custom-element reactions may
-  // synchronously dispose this module while setAttribute is still on stack.
-  applyDomValue(target, kind, name, value);
-}
-
-function releaseAllProjections(projections: Map<HTMLElement, Map<string, ProjectionLease>>): void {
-  for (const [target, leases] of projections) {
-    for (const lease of leases.values()) {
-      try {
-        const current = readProjection(target, lease.kind, lease.name);
-        if (!sameProjection(current, lease.last)) continue;
-        applyDomValue(
-          target,
-          lease.kind,
-          lease.name,
-          lease.baseline.value,
-          lease.baseline.priority
-        );
-      } catch {
-        // One unavailable target must not prevent release of the remaining targets.
-      }
-    }
-  }
-}
-
-function resolveTargets(caps: CapsVaultView, host: HTMLElement): HTMLElement[] {
-  const targets = [host];
-  const seen = new Set<HTMLElement>(targets);
-  const mirrors = getCap(caps, EXPOSE_STATE_WEB_MIRROR_TARGETS_CAP);
-  if (!mirrors) return targets;
-  for (const target of mirrors()) {
-    if (!target || seen.has(target)) continue;
-    seen.add(target);
-    targets.push(target);
-  }
-  return targets;
-}
-
-function applyBindingValue(
-  caps: CapsVaultView,
-  projections: Map<HTMLElement, Map<string, ProjectionLease>>,
-  host: HTMLElement,
-  v: any,
-  binding: Binding,
-  isCurrent: () => boolean
-): void {
-  const kind = binding.kind;
-  if (!kind || kind === 'number.list') return;
-  const write = (
-    projKind: ProjectionLease['kind'],
-    name: string | undefined,
-    val: string | null
-  ) => {
-    if (!name) return;
-    for (const target of resolveTargets(caps, host)) {
-      if (!isCurrent()) return;
-      writeProjectionEntry(projections, target, projKind, name, val, binding.source);
-    }
-  };
-  if (kind === 'bool') {
-    write('attribute', binding.attr, v ? '' : null);
-    return;
-  }
-  const str = v == null ? '' : String(v);
-  write('attribute', binding.attr, str);
-  write('style', binding.cssVar, str);
-}
+const isInactiveMountPhase = (phase: MountPhase): boolean =>
+  phase === 'detached' || phase === 'unmounting';
 
 export class ExposeStateWebModuleImpl extends ModuleBase {
   private readonly exposeState: ExposeStatePort;
@@ -210,7 +102,7 @@ export class ExposeStateWebModuleImpl extends ModuleBase {
 
   override onMountPhase(phase: MountPhase, epoch: number): void {
     super.onMountPhase(phase, epoch);
-    if (phase !== 'detached' && phase !== 'unmounting') return;
+    if (!isInactiveMountPhase(phase)) return;
     this.active = false;
     this.clearBindings();
   }
@@ -230,14 +122,87 @@ export class ExposeStateWebModuleImpl extends ModuleBase {
     this.clearBindings();
     const projections = this.projections;
     this.projections = new Map();
-    releaseAllProjections(projections);
+    for (const [target, leases] of projections) {
+      for (const lease of leases.values()) {
+        try {
+          if (!sameProjection(readProjection(target, lease.kind, lease.name), lease.last)) continue;
+          applyDomValue(
+            target,
+            lease.kind,
+            lease.name,
+            lease.baseline.value,
+            lease.baseline.priority
+          );
+        } catch {
+          // One unavailable target must not prevent release of the remaining targets.
+        }
+      }
+    }
   }
 
   // core
 
+  private writeProjection(
+    target: HTMLElement,
+    kind: ProjectionLease['kind'],
+    name: string,
+    value: string | null,
+    source: ExposeStateExternalHandle<unknown>
+  ): void {
+    const current = readProjection(target, kind, name);
+    let leases = this.projections.get(target);
+    if (!leases) this.projections.set(target, (leases = new Map()));
+    const key = `${kind}:${name}`;
+    const next = { value: kind === 'style' ? (value ?? '') : value, priority: '' };
+    const lease = leases.get(key);
+    if (!lease) {
+      leases.set(key, { kind, name, source, baseline: current, last: next });
+    } else {
+      // A consumer write between projections becomes the next restoration
+      // baseline instead of being silently replaced by the original baseline.
+      if (!sameProjection(current, lease.last)) lease.baseline = current;
+      lease.source = source;
+      lease.last = next;
+    }
+    if (sameProjection(current, next)) return;
+    // Publish ownership before the DOM write: custom-element reactions may
+    // synchronously dispose this module while setAttribute is still on stack.
+    applyDomValue(target, kind, name, value);
+  }
+
+  private applyBinding(
+    host: HTMLElement,
+    v: any,
+    binding: Binding,
+    isCurrent: () => boolean
+  ): void {
+    const kind = binding.kind;
+    if (!kind || kind === 'number.list') return;
+    const write = (
+      projKind: ProjectionLease['kind'],
+      name: string | undefined,
+      val: string | null
+    ) => {
+      if (!name) return;
+      const mirrors = getCap(this.caps, EXPOSE_STATE_WEB_MIRROR_TARGETS_CAP);
+      const targets = new Set<HTMLElement>([host]);
+      if (mirrors) for (const target of mirrors()) if (target) targets.add(target);
+      for (const target of targets) {
+        if (!isCurrent()) return;
+        this.writeProjection(target, projKind, name, val, binding.source);
+      }
+    };
+    if (kind === 'bool') {
+      write('attribute', binding.attr, v ? '' : null);
+      return;
+    }
+    const str = v == null ? '' : String(v);
+    write('attribute', binding.attr, str);
+    write('style', binding.cssVar, str);
+  }
+
   private refresh(): void {
-    if (this.disposed) return;
-    if (this.mountPhase === 'detached' || this.mountPhase === 'unmounting') return;
+    if (this.disposed || isInactiveMountPhase(this.mountPhase)) return;
 
     const host = getCap(this.caps, HOST_ELEMENT_CAP);
     if (!host) {
@@ -250,24 +215,37 @@ export class ExposeStateWebModuleImpl extends ModuleBase {
     const all = this.exposeState.getAll();
 
     const generation = this.clearBindings();
-    if (!this.isCurrent(generation)) return;
+    const isCurrent = () => this.isCurrent(generation);
+    if (!isCurrent()) return;
     this.active = true;
 
     for (const [key, value] of Object.entries(all)) {
-      if (!this.isCurrent(generation)) return;
+      if (!isCurrent()) return;
       if (!isExposeStateExternalHandle(value)) continue;
 
-      const spec = value.spec as StateSpec;
+      const kind = (value.spec as StateSpec).kind;
       const semantic = (value as any).__stateSemantic || key;
       const stateId = String((value as any).__stateId ?? '');
       const mapping = nameMap(semantic);
-      if (!this.isCurrent(generation)) return;
+      if (!isCurrent()) return;
 
+      const isStrOrEnum = kind === 'string' || kind === 'enum';
       const binding: Binding = {
         source: value,
-        kind: spec.kind,
-        attr: allowAttrForKind(spec.kind, mode) ? mapping.dataAttr : undefined,
-        cssVar: allowCssVarForKind(spec.kind, mode) ? mapping.cssVar : undefined,
+        kind,
+        attr:
+          kind === 'bool' ||
+          isStrOrEnum ||
+          kind === 'number.discrete' ||
+          (kind === 'number.range' && !!mode.allowContinuousAttr)
+            ? mapping.dataAttr
+            : undefined,
+        cssVar:
+          kind === 'number.discrete' ||
+          kind === 'number.range' ||
+          (isStrOrEnum && !!mode.allowStringVar)
+            ? mapping.cssVar
+            : undefined,
       };
 
       if (stateId) {
@@ -275,30 +253,25 @@ export class ExposeStateWebModuleImpl extends ModuleBase {
           stateId,
           key,
           semantic,
-          kind: spec.kind,
+          kind,
           attr: binding.attr,
-          cssVar: spec.kind === 'number.list' ? undefined : mapping.cssVar,
+          cssVar: kind === 'number.list' ? undefined : mapping.cssVar,
         });
       }
 
-      applyBindingValue(this.caps, this.projections, host, value.get(), binding, () =>
-        this.isCurrent(generation)
-      );
-      if (!this.isCurrent(generation)) return;
+      this.applyBinding(host, value.get(), binding, isCurrent);
+      if (!isCurrent()) return;
       this.bindings.push(binding);
 
       const off = value.subscribe((e) => {
         // Unsubscription cannot retract a callback already queued by its source.
-        if (!this.isCurrent(generation)) return;
-        if (e.type === 'disconnect') return;
-        applyBindingValue(this.caps, this.projections, host, e.next as any, binding, () =>
-          this.isCurrent(generation)
-        );
+        if (!isCurrent() || e.type === 'disconnect') return;
+        this.applyBinding(host, e.next as any, binding, isCurrent);
       });
 
       binding.off = () => value.unsubscribe(off);
       // subscribe may synchronously invoke a callback that disposes or rebinds.
-      if (!this.isCurrent(generation)) {
+      if (!isCurrent()) {
         binding.off();
         return;
       }
@@ -309,8 +282,7 @@ export class ExposeStateWebModuleImpl extends ModuleBase {
     return (
       !this.disposed &&
       generation === this.bindingGeneration &&
-      this.mountPhase !== 'detached' &&
-      this.mountPhase !== 'unmounting'
+      !isInactiveMountPhase(this.mountPhase)
     );
   }
 
@@ -338,8 +310,9 @@ export class ExposeStateWebModuleImpl extends ModuleBase {
       name: string
     ): boolean => {
       const generation = this.bindingGeneration;
-      if (!this.active || !this.isCurrent(generation)) return false;
-      if (getCap(this.caps, HOST_ELEMENT_CAP) !== target) return false;
+      const validTarget = () =>
+        this.active && this.isCurrent(generation) && getCap(this.caps, HOST_ELEMENT_CAP) === target;
+      if (!validTarget()) return false;
       const candidates = this.bindings.filter((binding) => binding.cssVar === name);
       if (candidates.length !== 1 || candidates[0]!.source !== source) return false;
       const lease = this.projections.get(target)?.get(`style:${name}`);
@@ -350,10 +323,8 @@ export class ExposeStateWebModuleImpl extends ModuleBase {
         return (
           sameProjection(lease.last, expected) &&
           sameProjection(readProjection(target, 'style', name), expected) &&
-          this.active &&
-          this.isCurrent(generation) &&
-          this.bindings.includes(candidates[0]!) &&
-          getCap(this.caps, HOST_ELEMENT_CAP) === target
+          validTarget() &&
+          this.bindings.includes(candidates[0]!)
         );
       } catch {
         return false;

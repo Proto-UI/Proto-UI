@@ -1,4 +1,4 @@
-import type { CapsVaultView } from '@proto.ui/core';
+import { illegalPhase, type CapsVaultView } from '@proto.ui/core';
 import { ModuleBase, type ModuleDeps } from '@proto.ui/module-base';
 import { isExposeEventDeclaration, type ExposePort } from '@proto.ui/module-expose';
 import type { ExposeEventSpec } from '@proto.ui/types';
@@ -12,38 +12,37 @@ export class ExposeEventModuleImpl extends ModuleBase {
   private readonly prototypeName: string;
 
   constructor(caps: CapsVaultView, deps: ModuleDeps, prototypeName: string) {
-    super(caps);
+    super(caps, prototypeName);
     this.expose = deps.requirePort<ExposePort>('expose');
     this.prototypeName = prototypeName;
   }
 
   registerExposeEvent(key: string, _spec?: ExposeEventSpec): void {
-    this.trySys()?.ensureSetup('def.expose.event');
-    this.ensureValidKey(key, 'def.expose.event');
-
-    const declaration = this.expose.get(key);
-    if (!isExposeEventDeclaration(declaration)) {
-      throw exposeEventInvalidArgument(
-        `[ExposeEvent] key is not registered as an expose.event declaration: ${key}`,
-        { prototypeName: this.prototypeName, key }
-      );
-    }
+    this.ensureSetup('def.expose.event');
+    this.ensureDeclaration(
+      key,
+      'def.expose.event',
+      `[ExposeEvent] key is not registered as an expose.event declaration: ${key}`
+    );
   }
 
   emit(key: string, payload?: any, options?: Record<string, unknown>): void {
-    this.trySys()?.ensureRuntime('rt.expose.emit');
-    this.ensureValidKey(key, 'rt.expose.emit');
-
-    const declaration = this.expose.get(key);
-    if (!isExposeEventDeclaration(declaration)) {
-      throw exposeEventInvalidArgument(
-        `[ExposeEvent] emit for unregistered expose.event key: ${key}`,
-        { prototypeName: this.prototypeName, key }
-      );
+    const sys = this.trySys();
+    if (sys) sys.ensureRuntime('rt.expose.emit');
+    else if (this.protoPhase === 'setup') {
+      throw illegalPhase('rt.expose.emit', this.protoPhase, {
+        prototypeName: this.prototypeName,
+      });
     }
+    this.ensureDeclaration(
+      key,
+      'rt.expose.emit',
+      `[ExposeEvent] emit for unregistered expose.event key: ${key}`
+    );
 
-    if (!this.caps.has(EXPOSE_EVENT_SINK_CAP)) return;
-    const sink = this.caps.get(EXPOSE_EVENT_SINK_CAP);
+    const sink = this.caps.has(EXPOSE_EVENT_SINK_CAP)
+      ? this.caps.get(EXPOSE_EVENT_SINK_CAP)
+      : undefined;
     if (!sink) return;
 
     try {
@@ -53,16 +52,27 @@ export class ExposeEventModuleImpl extends ModuleBase {
     }
   }
 
+  dispose(): void {
+    this.detachCaps();
+  }
+
   readonly facade: ExposeEventFacade = {
     registerExposeEvent: (key, spec) => this.registerExposeEvent(key, spec),
     emit: (key, payload, options) => this.emit(key, payload, options),
   };
 
-  private ensureValidKey(key: string, op: string): void {
-    if (typeof key === 'string' && key.length > 0) return;
-    throw exposeEventInvalidArgument(`[ExposeEvent] ${op} requires a non-empty string key.`, {
-      prototypeName: this.prototypeName,
-      key,
-    });
+  private ensureDeclaration(key: string, op: string, missingMessage: string): void {
+    if (typeof key !== 'string' || key.length === 0) {
+      throw exposeEventInvalidArgument(`[ExposeEvent] ${op} requires a non-empty string key.`, {
+        prototypeName: this.prototypeName,
+        key,
+      });
+    }
+    if (!isExposeEventDeclaration(this.expose.get(key))) {
+      throw exposeEventInvalidArgument(missingMessage, {
+        prototypeName: this.prototypeName,
+        key,
+      });
+    }
   }
 }
