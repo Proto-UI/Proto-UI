@@ -405,6 +405,15 @@ export function emitWebComponentsModule(
       traitProps.length > 0 ||
       provides.some((projection) => analysis.behaviors.get(projection.fn)?.readsInputs);
     const claims = collectAnatomyClaims(body, families, (family) => `#u_${family.slot}`);
+    const emitClaimRebind = () => {
+      for (const c of claims)
+        if (c.role !== 'root') {
+          out.line(`this.#u_${c.family.slot}?.();`);
+          out.line(
+            `this.#u_${c.family.slot} = ${useElements('requestContext')}(this, ${c.family.channel}, (read) => { this.#${c.family.slot}.bind(read()); });`
+          );
+        }
+    };
     const actionIds = new Set<string>([
       ...actions.map((a) => a.fn),
       ...created,
@@ -927,13 +936,7 @@ export function emitWebComponentsModule(
         out.block(
           `readonly #${pv.field} = new ${useElements('ElementProvider')}(this, ${pv.key}, () => {`,
           () => {
-            for (const c of claims)
-              if (c.role !== 'root') {
-                out.line(`this.#u_${c.family.slot}?.();`);
-                out.line(
-                  `this.#u_${c.family.slot} = ${useElements('requestContext')}(this, ${c.family.channel}, (read) => { this.#${c.family.slot}.bind(read()); });`
-                );
-              }
+            emitClaimRebind();
             if (fields.length) out.line('this.#_create();');
             out.line(
               hasSnap && readsInputs(pv.fn)
@@ -1278,13 +1281,7 @@ export function emitWebComponentsModule(
             `if (${needsLease ? '!this.#_owner.active()' : 'this.#_ret'}) throw new ${useActions('DisposedInstanceError')}();`
           );
         }
-        for (const c of claims)
-          if (c.role !== 'root') {
-            out.line(`this.#u_${c.family.slot}?.();`);
-            out.line(
-              `this.#u_${c.family.slot} = ${useElements('requestContext')}(this, ${c.family.channel}, (read) => { this.#${c.family.slot}.bind(read()); });`
-            );
-          }
+        emitClaimRebind();
         if (fields.length) out.line('this.#_create();');
         out.line(
           needIn
@@ -1736,13 +1733,7 @@ export function emitWebComponentsModule(
             `if (this.#u_${cf} === undefined) this.#${cf} = ${useSupport('context', 'missingProvider')}(${quoteStr(key.debugName)}, ${quoteStr(`${body.name}.${c.binding.name}`)});`
           );
         }
-        for (const c of claims)
-          if (c.role !== 'root') {
-            out.line(`this.#u_${c.family.slot}?.();`);
-            out.line(
-              `this.#u_${c.family.slot} = ${useElements('requestContext')}(this, ${c.family.channel}, (read) => { this.#${c.family.slot}.bind(read()); });`
-            );
-          }
+        emitClaimRebind();
         if (fields.length) out.line('this.#_create();');
         out.block(
           'if (!this.#_root) {',
