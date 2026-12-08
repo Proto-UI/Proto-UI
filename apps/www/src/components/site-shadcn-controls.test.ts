@@ -5,6 +5,7 @@ import {
   setSelectValue,
   selectValue,
   setSiteSelectDisabled,
+  supportsSiteSelectValue,
   type SiteSelectRoot,
 } from './site-shadcn-controls';
 
@@ -610,4 +611,57 @@ it('does not retain an unfocused locale fallback or take focus from another owne
   expect(document.querySelector('[data-site-select-fallback-retained]')).toBeNull();
   expect(document.activeElement).toBe(outside);
   document.body.replaceChildren();
+});
+
+it('recognizes supported values and re-applies item props while SelectContent is portaled', async () => {
+  registerSiteShadcnControls();
+  document.body.innerHTML = `<header data-site-header data-docs-site-header><div data-adapter-select>
+    <wc-shadcn-select-root data-site-select-root data-adapter-select-root data-site-initial-value="wc">
+      <wc-shadcn-select-trigger><wc-shadcn-select-value></wc-shadcn-select-value></wc-shadcn-select-trigger>
+      <wc-shadcn-select-content data-site-select-content>
+        <wc-shadcn-select-surface><wc-shadcn-select-viewport>
+          <wc-shadcn-select-item data-value="wc" data-text-value="Web Components"><wc-shadcn-select-item-text>Web Components</wc-shadcn-select-item-text></wc-shadcn-select-item>
+          <wc-shadcn-select-item data-value="react" data-text-value="React"><wc-shadcn-select-item-text>React</wc-shadcn-select-item-text></wc-shadcn-select-item>
+        </wc-shadcn-select-viewport></wc-shadcn-select-surface>
+      </wc-shadcn-select-content>
+    </wc-shadcn-select-root>
+  </div></header>`;
+
+  const root = document.querySelector<SiteSelectRoot>('[data-site-select-root]')!;
+  const trigger = root.querySelector<HTMLElement>('wc-shadcn-select-trigger')!;
+  const content = root.querySelector<HTMLElement>('wc-shadcn-select-content')!;
+  const reactItem = content.querySelector<SiteSelectRoot>(
+    'wc-shadcn-select-item[data-value="react"]'
+  )!;
+  const reactText = reactItem.querySelector<SiteSelectRoot>('wc-shadcn-select-item-text')!;
+
+  try {
+    initSiteShadcnControls(document);
+    await settle();
+    trigger.click();
+    await settle();
+
+    expect(root.getExposes?.().open?.get?.()).toBe(true);
+    expect(content.parentElement).toBe(document.body);
+    expect(root.contains(content)).toBe(false);
+    expect(supportsSiteSelectValue(root, 'wc')).toBe(true);
+    expect(supportsSiteSelectValue(root, 'react')).toBe(true);
+    expect(supportsSiteSelectValue(root, 'vue2')).toBe(false);
+
+    const itemReplay = vi.spyOn(reactItem, 'setProps');
+    const textReplay = vi.spyOn(reactText, 'setProps');
+    initSiteShadcnControls(document);
+    await settle();
+
+    expect(itemReplay).toHaveBeenCalledWith(
+      expect.objectContaining({ value: 'react', textValue: 'React', disabled: false })
+    );
+    expect(textReplay).toHaveBeenCalledWith(
+      expect.objectContaining({
+        surfaceStyle: expect.objectContaining({ whiteSpace: 'normal' }),
+      })
+    );
+  } finally {
+    document.body.replaceChildren();
+  }
 });

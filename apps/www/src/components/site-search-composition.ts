@@ -64,6 +64,7 @@ export function createSiteSearchComposition(options: {
   demo: DemoSpec;
   activate(prepareOpenerReturn?: PrepareOpenerReturn): void;
   restoreFocus(request: SiteSearchFocusRestore): void;
+  retryFocusRestore(): void;
 } {
   const { family, shadcnStyle, session, copy } = options;
   const initial = session.read();
@@ -160,6 +161,7 @@ export function createSiteSearchComposition(options: {
   };
   let activateView: ((prepareOpenerReturn?: PrepareOpenerReturn) => void) | undefined;
   let restoreViewFocus: ((request: SiteSearchFocusRestore) => void) | undefined;
+  let retryViewFocus: (() => void) | undefined;
   const demo: DemoSpec = {
     type: 'demo',
     root: proto('dialog-root', {
@@ -1139,12 +1141,17 @@ export function createSiteSearchComposition(options: {
           console.error('[SiteSearch] Failed to restore retained Dialog focus.', error);
         }
       };
+      retryViewFocus = () => {
+        if (!pendingFocusRestore || !current() || !session.read().open) return;
+        restoreRequestedFocus();
+      };
       const off = session.subscribe(requestPaint);
       requestPaint();
       return () => {
         live = false;
         activateView = undefined;
         restoreViewFocus = undefined;
+        retryViewFocus = undefined;
         prepareOpenerReturn = undefined;
         openerReturnArmed = false;
         cancelOpenerReturn?.();
@@ -1193,6 +1200,9 @@ export function createSiteSearchComposition(options: {
     },
     restoreFocus(request) {
       restoreViewFocus?.(request);
+    },
+    retryFocusRestore() {
+      retryViewFocus?.();
     },
   };
 }
