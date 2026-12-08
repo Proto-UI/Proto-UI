@@ -165,7 +165,13 @@ export function createWebAvailableSpaceHost(
         !Number.isSafeInteger(connection.viewEpoch) ||
         connection.viewEpoch < 0
       ) {
-        return { requestUpdate() {}, dispose() {}, getFrame: () => null };
+        return {
+          requestUpdate() {},
+          updateLayout() {},
+          dispose() {},
+          getFrame: () => null,
+          getLayoutStatus: () => 'disabled',
+        };
       }
       owners.get(target)?.dispose();
       const original = new Map(
