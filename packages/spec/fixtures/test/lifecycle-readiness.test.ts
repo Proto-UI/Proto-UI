@@ -1490,6 +1490,29 @@ describe('ordinary lifecycle reporting', () => {
     ).toContain('promotion-evidence-incomplete');
   });
 
+  it('skips slice validation when the disposition plan targets a different version', () => {
+    const futureId = 'C-LIFECYCLE-FUTURE-0001';
+    const workspace = createSpecWorkspace([
+      contract(),
+      contract({
+        id: futureId,
+        since: '0.3.0',
+        criteria: [{ id: `${futureId}-A`, text: 'Future version requirement.' }],
+      }),
+    ]);
+    const futurePlan = {
+      ...plan([futureId]),
+      version: '0.3.0',
+    };
+    const report = getSpecLifecycleReport(workspace, version, futurePlan);
+    expect(report.issues.map((issue) => issue.code)).toEqual(['plan-version-mismatch']);
+    expect(report.dispositionSlices).toEqual([]);
+    expect(report.summary.reviewedDrafts).toBe(0);
+    expect(checkSpecLifecycleDispositions(report, [contractId])).toContainEqual(
+      expect.objectContaining({ code: 'plan-version-mismatch' })
+    );
+  });
+
   it('withholds every disposition sharing a slice ID even with disjoint members', () => {
     const duplicate = plan([contractId]);
     duplicate.slices.push(plan([testId]).slices[0]);

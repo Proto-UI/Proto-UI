@@ -152,6 +152,7 @@ describe('workspace relation filtering and routing', () => {
       generatedAt: '2026-07-18T00:00:00.000Z',
       versions: ['0.2.0'],
       latestVersion: '0.2.0',
+      releases: [],
       entities: [first, second],
       issues: [],
       catalogValid: true,
