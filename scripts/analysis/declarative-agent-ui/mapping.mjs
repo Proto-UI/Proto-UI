@@ -83,36 +83,47 @@ function assertSurface(value) {
  */
 export function applyMessage(current, value, retiredIds = new Set()) {
   const message = requireObject(value, 'message');
-  if (message.version !== '1.0') throw new Error('Unsupported protocol version');
-  if (message.createSurface) {
+  if (!Object.hasOwn(message, 'version') || message.version !== '1.0')
+    throw new Error('Unsupported protocol version');
+  const opKeys = ['createSurface', 'deleteSurface', 'updateComponents'].filter((key) =>
+    Object.hasOwn(message, key)
+  );
+  if (opKeys.length > 1)
+    throw new Error(`Unsupported message with multiple operations: ${opKeys.join(', ')}`);
+  const opKey = opKeys[0];
+  if (!opKey) throw new Error('Unsupported message in this literal catalog study');
+  requireKeys(message, ['version', opKey], 'message');
+  if (opKey === 'createSurface') {
     if (current) throw new Error('One surface only; delete the current owner first');
     const next = structuredClone(message.createSurface);
     assertSurface(next);
     if (retiredIds.has(next.surfaceId)) throw new Error('Use a fresh surface ID');
     return next;
   }
-  if (message.deleteSurface) {
+  if (opKey === 'deleteSurface') {
     const deletion = requireObject(message.deleteSurface, 'deleteSurface');
+    requireKeys(deletion, ['surfaceId'], 'deleteSurface');
     if (!current || deletion.surfaceId !== current.surfaceId)
       throw new Error('Unknown surface deletion');
     retiredIds.add(current.surfaceId);
     return null;
   }
-  if (message.updateComponents) {
-    const update = requireObject(message.updateComponents, 'updateComponents');
-    if (!current || update.surfaceId !== current.surfaceId)
-      throw new Error('Unknown surface update');
-    if (!Array.isArray(update.components)) throw new Error('Expected explicit update components');
-    /** @type {Map<string, unknown>} */
-    const components = new Map(current.components.map((item) => [item.id, item]));
-    for (const value of update.components) {
-      const item = requireObject(value, 'updated component');
-      if (typeof item.id !== 'string') throw new Error('Component IDs must be explicit');
-      components.set(item.id, structuredClone(item));
-    }
-    const next = { ...current, components: [...components.values()] };
-    assertSurface(next);
-    return next;
+  const update = requireObject(message.updateComponents, 'updateComponents');
+  requireKeys(update, ['surfaceId', 'components'], 'updateComponents');
+  if (!current || update.surfaceId !== current.surfaceId) throw new Error('Unknown surface update');
+  if (!Array.isArray(update.components)) throw new Error('Expected explicit update components');
+  /** @type {Map<string, unknown>} */
+  const components = new Map(current.components.map((item) => [item.id, item]));
+  /** @type {Set<string>} */
+  const updatedIds = new Set();
+  for (const value of update.components) {
+    const item = requireObject(value, 'updated component');
+    if (typeof item.id !== 'string' || updatedIds.has(item.id))
+      throw new Error('Component IDs must be explicit and unique');
+    updatedIds.add(item.id);
+    components.set(item.id, structuredClone(item));
   }
-  throw new Error('Unsupported message in this literal catalog study');
+  const next = { ...current, components: [...components.values()] };
+  assertSurface(next);
+  return next;
 }

@@ -45,17 +45,21 @@ export function summarizePrototype(reader, file) {
   };
   const active = new Set();
   const note = (n, reason) => summary.unknowns.push({ ...reader.location(n), reason });
-  function inspect(fn, args, conditional = false) {
+  function inspect(fn, args, conditional = false, argMeta) {
     if (active.has(fn.node)) {
       note(fn.node, 'recursive composable');
+      return;
+    }
+    if (!fn.node.body) {
+      note(fn.node, 'function has no body');
       return;
     }
     active.add(fn.node);
     let env = new Map(fn.env);
     let uncertainState = false;
-    fn.node.parameters.forEach((p, i) => {
-      if (ts.isIdentifier(p.name))
-        env.set(p.name.text, args[i] ?? reader.unknown(p, 'unknown parameter'));
+    reader.bindParameters(fn.node.parameters, args, env, {
+      ...argMeta,
+      missingAsUnknown: true,
     });
     function expression(raw, conditional) {
       const n = unwrap(raw);
@@ -93,33 +97,33 @@ export function summarizePrototype(reader, file) {
         }
         const target = reader.evaluate(n.expression, env);
         if (target?.[OP]) {
-          const value = reader.evaluate(n.arguments[0], env);
+          const callArgs = reader.evaluateCallArgs(n.arguments, env);
           if (target[OP] === 'rule') {
+            const value = callArgs.args[0];
             note(n, 'Rule activation and final style depend on runtime state/props');
             if (isFunction(value?.intent)) inspect(value.intent, [def], true);
             else note(n, 'unsupported Rule intent');
           } else if (target[OP] === 'style') {
-            if (typeof value === 'string')
-              summary.styles.push({
-                tokens: value.split(/\s+/).filter(Boolean),
-                conditional,
-                location: reader.location(n),
-              });
-            else note(n, 'dynamic or unsupported style contribution');
+            for (const value of callArgs.args) {
+              if (typeof value === 'string')
+                summary.styles.push({
+                  tokens: value.split(/\s+/).filter(Boolean),
+                  conditional,
+                  location: reader.location(n),
+                });
+              else note(n, 'dynamic or unsupported style contribution');
+            }
           } else
             summary[target[OP] === 'slot' ? 'slots' : 'candidates'].push({
-              value,
+              value: callArgs.args[0],
               conditional,
               location: reader.location(n),
             });
           return;
         }
         if (isFunction(target)) {
-          inspect(
-            target,
-            n.arguments.map((a) => reader.evaluate(a, env)),
-            conditional
-          );
+          const callArgs = reader.evaluateCallArgs(n.arguments, env);
+          inspect(target, callArgs.args, conditional, callArgs);
           return;
         }
         note(
@@ -167,7 +171,19 @@ export function summarizePrototype(reader, file) {
         ts.isWhileStatement(n)
       ) {
         note(n, 'loop multiplicity/activation is not statically certified');
+        const previous = env;
+        if (
+          !ts.isWhileStatement(n) &&
+          n.initializer &&
+          ts.isVariableDeclarationList(n.initializer)
+        ) {
+          env = new Map(env);
+          for (const d of n.initializer.declarations) {
+            reader.bindUnknownNames(d.name, env, 'loop binding');
+          }
+        }
         statement(n.statement, true);
+        env = previous;
       } else if (ts.isReturnStatement(n)) {
         // A render callback is a host composition boundary, not setup code.
         if (conditional) uncertainState = true;
