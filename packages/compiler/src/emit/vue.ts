@@ -194,6 +194,16 @@ function emitComponent(
     spellings.set(camel, p.id);
   }
   const sigByEvent = new Map(body.signals.map((s) => [eventPropName(s.name, evStyle), s]));
+  if (isVue3) {
+    const listenerNames = new Map<string, string>();
+    for (const s of body.signals) {
+      const evProp = vueProp(eventPropName(s.name, 'onCamelCase'));
+      if (spellings.has(evProp)) unsupportedHostName(target, evProp, ctx.propsById.get(spellings.get(evProp)!)!.source, `Prop ${q(evProp)} collides with signal ${q(s.name)}.`, [spellings.get(evProp)!, s.id]);
+      const prev = listenerNames.get(evProp);
+      if (prev) unsupportedHostName(target, evProp, s.source, `Two signals claim ${q(evProp)}.`, [prev, s.id]);
+      listenerNames.set(evProp, s.id);
+    }
+  }
   const controlled = new Map<string, { declared: string; update: string }>();
   for (const pair of body.controlled ?? []) {
     const prop = ctx.propsById.get(pair.prop)!;
