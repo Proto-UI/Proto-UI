@@ -26,10 +26,15 @@ on:
         type: boolean
         default: false
       resume_published:
-        description: 'partial-release recovery: skip only registry tarballs with identical integrity'
+        description: 'staging recovery: skip only registry tarballs with identical integrity'
         required: true
         type: boolean
         default: false
+      resume_promotion_run_id:
+        description: 'promotion recovery: workflow run ID whose promotion-state artifact holds the immutable tag plan'
+        required: false
+        type: string
+        default: ''
       publish_delay_ms:
         description: 'delay between package publish requests'
         required: true
@@ -122,26 +127,7 @@ jobs:
         if: ${{ inputs.mode == 'publish-all' }}
         run: |
           set -euo pipefail
-
-          NPM_VERSION=$(corepack pnpm@"${PROTO_PNPM_VERSION}" exec npm --version)
-          echo "npm=${NPM_VERSION}"
-
-          node --input-type=module - "$NPM_VERSION" <<'NODE'
-          const version = process.argv[2];
-          const [major, minor, patch] = version.split('.').map((part) => Number(part));
-          if (
-            !Number.isInteger(major) ||
-            major < 11 ||
-            (major === 11 && (minor < 5 || (minor === 5 && patch < 1)))
-          ) {
-            throw new Error(`npm trusted publishing requires npm >= 11.5.1; got ${version}`);
-          }
-          NODE
-
-          if [[ -n "${NODE_AUTH_TOKEN:-}" || -n "${NPM_TOKEN:-}" ]]; then
-            echo "OIDC publish must not use NODE_AUTH_TOKEN or NPM_TOKEN."
-            exit 1
-          fi
+          corepack pnpm@"${PROTO_PNPM_VERSION}" exec node scripts/release/npm-cli-preflight.mjs
 
       - name: Validate Publish Branch
         if: ${{ inputs.mode == 'publish-all' }}
@@ -177,6 +163,17 @@ jobs:
           cp "${RELEASE_DIR}/package-bom.json" "release-artifacts/package-bom-${VERSION_VALUE}.json"
           cp "${RELEASE_DIR}/release-notes.zh-CN.md" "release-artifacts/release-notes-${VERSION_VALUE}.zh-CN.md"
 
+      - name: Restore prior promotion plan for recovery
+        if: ${{ inputs.mode == 'publish-all' && inputs.resume_promotion_run_id != '' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p promotion-state
+          gh run download "${{ inputs.resume_promotion_run_id }}" \
+            --name "promotion-state-${{ github.sha }}" \
+            --dir promotion-state
+
       - name: Run Release Command
         run: |
           set -euo pipefail
@@ -201,6 +198,14 @@ jobs:
             ARGS+=(--resume-published)
           fi
 
+          if [[ -n "${{ inputs.resume_promotion_run_id }}" ]]; then
+            if [[ "${{ inputs.mode }}" != "publish-all" ]]; then
+              echo "resume_promotion_run_id is only valid for publish-all recovery"
+              exit 1
+            fi
+            ARGS+=(--resume-promotion)
+          fi
+
           case "${{ inputs.mode }}" in
             scan)
               node scripts/release/scan.mjs "${ARGS[@]}" --json | tee release-scan.json
@@ -209,15 +214,50 @@ jobs:
               corepack pnpm@"${PROTO_PNPM_VERSION}" exec node scripts/release/publish.mjs --dry-run "${ARGS[@]}"
               ;;
             publish-all)
-              # OIDC: npm CLI auto-detects ACTIONS_ID_TOKEN_REQUEST_URL/_TOKEN
-              # and exchanges them for short-lived publish credentials.
-              corepack pnpm@"${PROTO_PNPM_VERSION}" exec node scripts/release/publish.mjs --publish "${ARGS[@]}"
+              mkdir -p promotion-state
+              # OIDC: npm CLI (>=11.21.0 / >=12.2.0) auto-detects
+              # ACTIONS_ID_TOKEN_REQUEST_URL/_TOKEN for both staging publish
+              # and dist-tag promotion.
+              corepack pnpm@"${PROTO_PNPM_VERSION}" exec node scripts/release/publish.mjs \
+                --publish \
+                --promotion-state-dir promotion-state \
+                "${ARGS[@]}"
               ;;
             *)
               echo "unsupported mode: ${{ inputs.mode }}"
               exit 1
               ;;
           esac
+
+      - name: Upload promotion state artifact
+        if: ${{ always() && inputs.mode == 'publish-all' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: promotion-state-${{ github.sha }}
+          path: promotion-state/
+          if-no-files-found: ignore
+
+      - name: Verify complete promotion receipt before tagging
+        if: ${{ inputs.mode == 'publish-all' }}
+        run: |
+          set -euo pipefail
+          VERSION_VALUE=$(cat VERSION)
+          HEAD_SHA=$(git rev-parse HEAD)
+          node --input-type=module - "$VERSION_VALUE" "$HEAD_SHA" <<'NODE'
+          import { readFileSync } from 'node:fs';
+          const [version, headSha] = process.argv.slice(2);
+          const summary = JSON.parse(readFileSync('promotion-state/release-receipt.json', 'utf8'));
+          if (
+            summary?.phase !== 'complete' ||
+            summary?.receipt?.phase !== 'complete' ||
+            summary?.version !== version ||
+            summary?.sourceSha !== headSha
+          ) {
+            throw new Error(
+              `Refusing to tag or create GitHub Release without a complete promotion receipt for ${version}@${headSha} (got phase=${summary?.phase})`
+            );
+          }
+          NODE
 
       - name: Upload Release Scan Artifact
         if: ${{ inputs.mode == 'scan' }}

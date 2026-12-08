@@ -48,6 +48,8 @@ export function parseArgs(argv) {
     pack: false,
     publish: false,
     resumePublished: false,
+    resumePromotion: false,
+    promotionStateDir: undefined,
     tag: undefined,
     access: 'public',
     otp: undefined,
@@ -73,6 +75,8 @@ export function parseArgs(argv) {
     else if (arg === '--pack') args.pack = true;
     else if (arg === '--publish') args.publish = true;
     else if (arg === '--resume-published') args.resumePublished = true;
+    else if (arg === '--resume-promotion') args.resumePromotion = true;
+    else if (arg === '--promotion-state-dir') args.promotionStateDir = resolve(ROOT_DIR, argv[++i]);
     else if (arg === '--tag') args.tag = argv[++i];
     else if (arg === '--access') args.access = argv[++i];
     else if (arg === '--otp') args.otp = argv[++i];
@@ -333,40 +337,21 @@ export function stagePackage(pkg, options) {
 }
 
 export function stagePackages(packages, options) {
+  if (options.publish) {
+    throw new Error(
+      'Direct consumer-tag publish in stagePackages has been removed; use two-phase release publication.'
+    );
+  }
   const npmCacheDir = join(tmpdir(), 'proto-ui-npm-cache');
   const results = packages.map((pkg) => preparePackage(pkg, options, npmCacheDir));
-  if (!options.publish && !options.dryRun) return results;
+  if (!options.dryRun) return results;
 
-  // Check the entire batch before the first npm publish can change the registry.
-  const recoveries =
-    options.publish && options.resumePublished
-      ? packages.map((pkg, index) =>
-          inspectPublishedTarball(pkg, results[index].stageDir, npmCacheDir, options.registry)
-        )
-      : [];
   for (const [index, pkg] of packages.entries()) {
     const result = results[index];
-    const recovery = recoveries[index];
-    if (recovery?.published) {
-      console.log(`[${pkg.name}] recovery: registry tarball integrity matches staged package`);
-      result.publishResult = {
-        code: 0,
-        stdout: '',
-        stderr: '',
-        errors: [],
-        attempt: 0,
-        maxAttempts: 0,
-        rateLimited: false,
-        alreadyPublished: true,
-        resumed: true,
-        integrity: recovery.integrity,
-      };
-    } else {
-      result.publishResult = publishPreparedPackage(pkg, result.stageDir, npmCacheDir, {
-        ...options,
-        publishSequenceIndex: (options.publishSequenceIndex ?? 0) + index,
-      });
-    }
+    result.publishResult = dryRunPreparedPackage(pkg, result.stageDir, npmCacheDir, {
+      ...options,
+      publishSequenceIndex: (options.publishSequenceIndex ?? 0) + index,
+    });
   }
   return results;
 }
@@ -519,26 +504,17 @@ function preparePackage(pkg, options, npmCacheDir) {
   };
 }
 
-function publishPreparedPackage(pkg, stageDir, npmCacheDir, options) {
+function dryRunPreparedPackage(pkg, stageDir, npmCacheDir, options) {
   const {
     access = 'public',
-    publish = false,
-    dryRun = false,
     tag = 'latest',
     registry,
     otp,
-    publishDelayMs = 0,
     maxPublishRetries = 2,
     retryDelayMs = 15000,
-    publishSequenceIndex,
   } = options;
 
-  if (publish && publishSequenceIndex > 0 && publishDelayMs > 0) {
-    sleepMs(publishDelayMs);
-  }
-
-  const publishArgs = ['publish', '--access', access, '--tag', tag];
-  if (dryRun) publishArgs.push('--dry-run');
+  const publishArgs = ['publish', '--access', access, '--tag', tag, '--dry-run'];
   if (otp) publishArgs.push('--otp', otp);
   if (registry) publishArgs.push('--registry', registry);
 
@@ -567,10 +543,8 @@ function publishPreparedPackage(pkg, stageDir, npmCacheDir, options) {
     // is published on npm, every subsequent dry-run for that same VERSION
     // reports "cannot publish over the previously published versions" — so
     // any PR that runs after a release would otherwise fail this check
-    // forever. treat that case as a green dry-run signal. real publishes
-    // (which omit --dry-run) still fail loudly because we only collapse
-    // the exit code when dryRun is true.
-    const alreadyPublished = dryRun && rawCode !== 0 && isAlreadyPublishedError(errors);
+    // forever. treat that case as a green dry-run signal.
+    const alreadyPublished = rawCode !== 0 && isAlreadyPublishedError(errors);
     if (alreadyPublished) {
       console.log(`[${pkg.name}] dry-run: ${pkg.version} already published, treating as ok`);
     }
@@ -595,78 +569,6 @@ function publishPreparedPackage(pkg, stageDir, npmCacheDir, options) {
     }
   }
   return publishResult;
-}
-
-function inspectPublishedTarball(pkg, stageDir, npmCacheDir, registry) {
-  const packageSpec = `${pkg.name}@${pkg.version}`;
-  const view = (spec, field) => {
-    const args = ['view', spec, field, '--json', '--prefer-online'];
-    if (registry) args.push('--registry', registry);
-    return spawnSync('npm', args, {
-      cwd: stageDir,
-      encoding: 'utf8',
-      shell: IS_WINDOWS,
-      env: { ...process.env, npm_config_cache: npmCacheDir },
-    });
-  };
-  const viewResult = view(packageSpec, 'dist.integrity');
-  const viewOutput = `${viewResult.stdout}\n${viewResult.stderr}`;
-  if (viewResult.status !== 0) {
-    // npm also reports E404 when the package itself is inaccessible.
-    if (
-      viewResult.status !== null &&
-      /\bE404\b|404 Not Found|is not in this registry/i.test(viewOutput)
-    ) {
-      const packageResult = view(pkg.name, 'versions');
-      if (packageResult.status !== 0) {
-        throw new Error(
-          `Cannot inspect ${packageSpec} for recovery\n${packageResult.stderr || packageResult.stdout}`
-        );
-      }
-      const versions = JSON.parse(packageResult.stdout || 'null');
-      if (
-        Array.isArray(versions) &&
-        versions.length > 0 &&
-        versions.every((version) => typeof version === 'string') &&
-        !versions.includes(pkg.version)
-      ) {
-        return { published: false };
-      }
-    }
-    throw new Error(`Cannot inspect ${packageSpec} for recovery\n${viewOutput.trim()}`);
-  }
-
-  const registryIntegrity = JSON.parse(viewResult.stdout || 'null');
-  if (typeof registryIntegrity !== 'string' || !registryIntegrity.startsWith('sha512-')) {
-    throw new Error(`Registry returned no sha512 integrity for ${packageSpec}`);
-  }
-
-  const packDir = mkdtempSync(join(npmCacheDir, 'recovery-pack-'));
-  try {
-    const packArgs = ['pack', '--json', '--pack-destination', packDir];
-    const packResult = spawnSync('npm', packArgs, {
-      cwd: stageDir,
-      encoding: 'utf8',
-      shell: IS_WINDOWS,
-      env: { ...process.env, npm_config_cache: npmCacheDir },
-    });
-    if (packResult.status !== 0) {
-      throw new Error(
-        `Cannot pack ${packageSpec} for recovery\n${packResult.stderr || packResult.stdout}`
-      );
-    }
-
-    const packed = JSON.parse(packResult.stdout || '[]');
-    const stagedIntegrity = packed[0]?.integrity;
-    if (stagedIntegrity !== registryIntegrity) {
-      throw new Error(
-        `Recovery integrity mismatch for ${packageSpec}: registry=${registryIntegrity}, staged=${stagedIntegrity ?? '<missing>'}`
-      );
-    }
-    return { published: true, integrity: registryIntegrity };
-  } finally {
-    rmSync(packDir, { recursive: true, force: true });
-  }
 }
 
 export function createPublishManifest(pkg, options) {
