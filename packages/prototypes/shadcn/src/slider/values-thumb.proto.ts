@@ -20,9 +20,18 @@ export default definePrototype<ShadcnSliderValuesPartProps, SliderValuesThumbExp
     const paint = def.feedback.style.declareDecoration();
     def.feedback.style.use(
       tw(
-        'absolute left-[calc(var(--pui-percentage)*1%)] top-1/2 flex shrink-0 items-center justify-center -translate-x-1/2 -translate-y-1/2 outline-none select-none'
+        'absolute flex shrink-0 items-center justify-center -translate-x-1/2 -translate-y-1/2 outline-none select-none'
       )
     );
+    def.rule({
+      when: (w) => w.state(state.orientation).eq('horizontal'),
+      intent: (i) => i.feedback.style.use(tw('top-1/2')),
+    });
+    def.rule({
+      when: (w) =>
+        w.all(w.state(state.direction).eq('ltr'), w.state(state.orientation).eq('horizontal')),
+      intent: (i) => i.feedback.style.use(tw('left-[calc(var(--pui-percentage)*1%)]')),
+    });
     for (const [id, recipe] of Object.entries(VALUES_THUMB_HIT) as [
       ShadcnStyleId,
       (typeof VALUES_THUMB_HIT)[ShadcnStyleId],

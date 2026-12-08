@@ -52,6 +52,12 @@ export default definePrototype<AutocompleteTriggerProps, AutocompleteTriggerExpo
       hovered.set(false, 'reason: brutalist autocomplete trigger unmounted');
       pressed.set(false, 'reason: brutalist autocomplete trigger unmounted');
     });
+    disabled.watch((_run, event) => {
+      if (event.type === 'next' && event.next) {
+        hovered.set(false, 'reason: brutalist autocomplete trigger disabled');
+        pressed.set(false, 'reason: brutalist autocomplete trigger disabled');
+      }
+    });
 
     def.feedback.style.use(
       tw(

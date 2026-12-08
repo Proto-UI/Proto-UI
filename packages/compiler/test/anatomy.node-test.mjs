@@ -39,7 +39,12 @@ const walkExprs = (v, visit) => {
 const edge = (body, op) => {
   let hit;
   walkExprs(body.behaviors, (x) => {
-    if (!hit && ((x.kind === 'capOp' && x.cap === 'anatomy' && x.op === op) || (x.kind === 'call' && x.cap === 'anatomy' && x.op === op))) hit = x;
+    if (
+      !hit &&
+      ((x.kind === 'capOp' && x.cap === 'anatomy' && x.op === op) ||
+        (x.kind === 'call' && x.cap === 'anatomy' && x.op === op))
+    )
+      hit = x;
   });
   return hit;
 };
@@ -303,11 +308,14 @@ test('GPUI rejects unsupported anatomy lowering at authored claim span', () => {
   const unit = checked();
   const b = group(unit),
     c = claim(b);
-  assert.throws(() => emitGpui(unit), (err) => {
-    assert.equal(err.code, 'host-lowering', err.message);
-    assert.deepEqual(err.source, c.source);
-    assert.ok(err.bindings.includes(b.id));
-    assert.match(err.message, /anatomy/);
-    return true;
-  });
+  assert.throws(
+    () => emitGpui(unit),
+    (err) => {
+      assert.equal(err.code, 'host-lowering', err.message);
+      assert.deepEqual(err.source, c.source);
+      assert.ok(err.bindings.includes(b.id));
+      assert.match(err.message, /anatomy/);
+      return true;
+    }
+  );
 });

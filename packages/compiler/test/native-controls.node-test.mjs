@@ -37,13 +37,26 @@ const task = (u) => u.behaviors.find((f) => f.phase === 'task');
 const walkAll = (stmts, pred) => {
   for (const s of stmts) {
     if (pred(s)) return s;
-    if (s.kind === 'if') { const h = walkAll(s.then, pred) ?? walkAll(s.else, pred); if (h) return h; }
-    if (s.kind === 'match') for (const arm of s.cases) { const h = walkAll(arm.body, pred); if (h) return h; }
+    if (s.kind === 'if') {
+      const h = walkAll(s.then, pred) ?? walkAll(s.else, pred);
+      if (h) return h;
+    }
+    if (s.kind === 'match')
+      for (const arm of s.cases) {
+        const h = walkAll(arm.body, pred);
+        if (h) return h;
+      }
   }
   return undefined;
 };
 const wait = (u) => walkAll(task(u).body, (s) => s.kind === 'await');
-const sample = (u) => walkAll(task(u).body, (s) => s.kind === 'set' && s.target === u.fields.find((f) => f.binding.name === 'deadline')?.binding.id);
+const sample = (u) =>
+  walkAll(
+    task(u).body,
+    (s) =>
+      s.kind === 'set' &&
+      s.target === u.fields.find((f) => f.binding.name === 'deadline')?.binding.id
+  );
 const cases = {
   Single: [
     (u) => {
@@ -174,12 +187,16 @@ const cases = {
       return end.source;
     },
     (u) => {
-      const start = u.behaviors.flatMap((f) => f.body).find((i) => i.kind === 'call' && i.effect === 'start');
+      const start = u.behaviors
+        .flatMap((f) => f.body)
+        .find((i) => i.kind === 'call' && i.effect === 'start');
       start.args = [{ kind: 'lit', value: { kind: 'text', value: 'later' } }];
       return start.source;
     },
     (u) => {
-      const stop = u.behaviors.flatMap((f) => f.body).find((i) => i.kind === 'call' && i.effect === 'cancel');
+      const stop = u.behaviors
+        .flatMap((f) => f.body)
+        .find((i) => i.kind === 'call' && i.effect === 'cancel');
       stop.fn = 'foreign';
       return stop.source;
     },
@@ -191,7 +208,13 @@ const cases = {
     (u) => {
       const p = u.behaviors.find((f) => f.phase === 'pure');
       const at = p.binding.source;
-      p.body = [{ kind: 'return', value: { kind: 'capOp', cap: 'clock', op: 'now', args: [], source: at }, source: at }];
+      p.body = [
+        {
+          kind: 'return',
+          value: { kind: 'capOp', cap: 'clock', op: 'now', args: [], source: at },
+          source: at,
+        },
+      ];
       return at;
     },
   ],
@@ -239,11 +262,14 @@ test('TypeScript 校验错误声明并验证 GPUI 原生控制诊断与任务/�
       if (name === 'Countdown') {
         assert.match(emitGpui(unit), /OwnedTaskGroup/);
       } else {
-        assert.throws(() => emitGpui(unit), (e) => {
-          assert.equal(e.code, 'host-lowering', e.message);
-          assert.ok(e.bindings.includes(unit.id));
-          return true;
-        });
+        assert.throws(
+          () => emitGpui(unit),
+          (e) => {
+            assert.equal(e.code, 'host-lowering', e.message);
+            assert.ok(e.bindings.includes(unit.id));
+            return true;
+          }
+        );
       }
       for (const [i, mutate] of mutations.entries()) {
         const copy = structuredClone(unit),
