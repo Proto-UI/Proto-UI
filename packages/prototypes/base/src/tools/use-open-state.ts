@@ -74,7 +74,8 @@ export const useOpenState = defineHook<
 
     const requestOpen = (next: boolean, reason: string) => {
       const run = activeRun;
-      if (options?.requestOpen && run) {
+      if (!run) return;
+      if (options?.requestOpen) {
         options.requestOpen(run, next, reason);
         return;
       }
@@ -94,6 +95,7 @@ export const useOpenState = defineHook<
     def.expose.method(
       exposeToggleMethodKey as keyof OpenStateExposes & string,
       (reason?: string) => {
+        if (!activeRun) return;
         requestOpen(!open.get(), reason ?? 'reason: useOpenState.toggle');
       }
     );

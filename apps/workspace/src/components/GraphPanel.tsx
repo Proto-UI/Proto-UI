@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import type { SpecGraph } from '@proto.ui/spec-graph';
 import type { SpecEntity } from '@proto.ui/spec-schema';
@@ -26,6 +26,9 @@ export function GraphPanel(props: {
   onSelectEntity(id: string): void;
 }) {
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
+  useEffect(() => {
+    setHoveredNodeId(null);
+  }, [props.selectedId]);
   const visibleGraph = useMemo(
     () => getVisibleGraphProjection(props.graph, props.selectedId),
     [props.graph, props.selectedId]
@@ -109,7 +112,10 @@ export function GraphPanel(props: {
                     role="button"
                     tabIndex={0}
                     transform={`translate(${point.x} ${point.y})`}
-                    onClick={() => props.onSelectEntity(node.id)}
+                    onClick={() => {
+                      setHoveredNodeId(null);
+                      props.onSelectEntity(node.id);
+                    }}
                     onFocus={() => setHoveredNodeId(node.id)}
                     onBlur={() => setHoveredNodeId(null)}
                     onMouseEnter={() => setHoveredNodeId(node.id)}
@@ -117,6 +123,7 @@ export function GraphPanel(props: {
                     onKeyDown={(event) => {
                       if (event.key === 'Enter' || event.key === ' ') {
                         event.preventDefault();
+                        setHoveredNodeId(null);
                         props.onSelectEntity(node.id);
                       }
                     }}

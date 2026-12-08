@@ -34,27 +34,25 @@ export const asCollection = definePrivilegedAsHook<PropsBaseType, CollectionHand
         const itemRole = patch.itemRole ?? DEFAULT_ITEM_ROLE;
         const ownerRole = patch.ownerRole ?? patch.rootRole ?? false;
         const itemMetaExposeKey = patch.itemMetaExposeKey ?? DEFAULT_ITEM_META_EXPOSE_KEY;
+        const countKey = (patch.exposeCountStateKey ?? 'count') as keyof CollectionExposes & string;
+        const itemsKey = (patch.exposeItemsMethodKey ??
+          'getCollectionItems') as keyof CollectionExposes & string;
+        const getCountKey = (patch.exposeCountMethodKey ??
+          'getCollectionCount') as keyof CollectionExposes & string;
+        if (!store.configured) {
+          if (ownerRole) {
+            def.anatomy.claim(patch.family, { role: ownerRole });
+          }
+
+          def.expose.state(countKey, count);
+          def.expose.method(itemsKey, () => collection.readProviderItems());
+          def.expose.method(getCountKey, () => collection.readProviderCount());
+        }
         collection.configureProvider({
           family: patch.family,
           itemRole,
           itemMetaExposeKey,
         });
-        if (ownerRole) {
-          def.anatomy.claim(patch.family, { role: ownerRole });
-        }
-
-        def.expose.state(
-          (patch.exposeCountStateKey ?? 'count') as keyof CollectionExposes & string,
-          count
-        );
-        def.expose.method(
-          (patch.exposeItemsMethodKey ?? 'getCollectionItems') as keyof CollectionExposes & string,
-          () => collection.readProviderItems()
-        );
-        def.expose.method(
-          (patch.exposeCountMethodKey ?? 'getCollectionCount') as keyof CollectionExposes & string,
-          () => collection.readProviderCount()
-        );
 
         store.configured = true;
       },

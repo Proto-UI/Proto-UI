@@ -17,7 +17,7 @@ export type ToMaybe<T> = [T] extends [undefined]
  * Convert undefined in T to null (shallow)
  */
 export type NullifyUndefined<T> = {
-  [K in keyof T]: undefined extends T[K] ? Exclude<T[K], undefined> | null : T[K];
+  [K in keyof T]-?: undefined extends T[K] ? Exclude<T[K], undefined> | null : T[K];
 };
 
 /**

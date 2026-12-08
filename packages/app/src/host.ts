@@ -51,53 +51,92 @@ function ps(...args: string[]): string[] {
   return (spawnSync('ps', args, { encoding: 'utf8' }).stdout ?? '').split('\n');
 }
 
+export interface ProcessSnapshotEntry {
+  pid: number;
+  parent: number;
+  session: string;
+}
+
+/** Resolve same-session descendants of `shell` plus any marked stray processes.
+ * Sessions are compared as raw strings so 64-bit kernel pointers (macOS/BSD `ps -o sess=`)
+ * never collide via 53-bit float truncation. */
+export function selectFamilyPids(options: {
+  ownPid: number;
+  shell: number | undefined;
+  entries: readonly ProcessSnapshotEntry[];
+  markedPids?: Iterable<number>;
+}): number[] {
+  const children = new Map<number, number[]>();
+  const sessions = new Map<number, string>();
+  for (const entry of options.entries) {
+    children.set(entry.parent, [...(children.get(entry.parent) ?? []), entry.pid]);
+    sessions.set(entry.pid, entry.session);
+  }
+  const own = sessions.get(options.ownPid);
+  if (own === undefined) return [];
+
+  const found = options.shell === undefined ? [] : [options.shell];
+  const known = new Set(found);
+  for (const parent of found) {
+    for (const child of children.get(parent) ?? []) {
+      if (known.has(child)) continue;
+      known.add(child);
+      found.push(child);
+    }
+  }
+  for (const pid of options.markedPids ?? []) {
+    if (known.has(pid)) continue;
+    known.add(pid);
+    found.push(pid);
+  }
+  return found.filter((pid) => pid !== options.ownPid && sessions.get(pid) === own);
+}
+
 /** The host's processes that are there now: every process that descends from `shell`,
  * while it runs, and every process whose environment holds `mark`. The mark finds the ones a shell left
  * behind when it ended first, which no longer lead back to it. A process in another
  * session than this one is left out: the host detached it, as a development server
  * detaches the browser it opens, and what a host detaches is the host's to end. */
 function family(shell: number | undefined, mark: string): number[] {
-  const children = new Map<number, number[]>();
-  const sessions = new Map<number, number>();
-  const found = shell === undefined ? [] : [shell];
-  const add = (pid: number, parent: number, session: number) => {
-    children.set(parent, [...(children.get(parent) ?? []), pid]);
-    sessions.set(pid, session);
-  };
+  const entries: ProcessSnapshotEntry[] = [];
   if (listed) {
     for (const name of readdirSync('/proc')) {
       const entry = /^\d+$/.test(name) ? stat(name) : undefined;
-      if (entry) add(Number(name), entry.parent, entry.session);
+      if (entry)
+        entries.push({ pid: Number(name), parent: entry.parent, session: String(entry.session) });
     }
   } else {
     for (const line of ps('-A', '-o', 'pid=,ppid=,sess=')) {
       const [pid, parent, session] = line.trim().split(/\s+/);
-      // Some systems print the session as an address. Only equality matters here.
-      if (pid && parent && session) add(Number(pid), Number(parent), parseInt(session, 16));
+      // Some systems print the session as a 64-bit kernel address; keep the raw token intact.
+      if (pid && parent && session) {
+        entries.push({ pid: Number(pid), parent: Number(parent), session });
+      }
     }
   }
-  for (const parent of found) found.push(...(children.get(parent) ?? []));
-  const own = sessions.get(process.pid);
-  const marked = (pid: number): boolean => {
-    try {
-      return readFileSync(`/proc/${pid}/environ`, 'utf8').includes(mark);
-    } catch {
-      return false;
-    }
-  };
-  const known = new Set(found);
+  const own = entries.find((entry) => entry.pid === process.pid)?.session;
+  if (own === undefined) return [];
+
+  const markedPids: number[] = [];
   if (listed) {
-    for (const [pid, session] of sessions) {
-      if (session === own && !known.has(pid) && marked(pid)) found.push(pid);
+    for (const entry of entries) {
+      if (entry.session !== own) continue;
+      try {
+        if (readFileSync(`/proc/${entry.pid}/environ`, 'utf8').includes(mark)) {
+          markedPids.push(entry.pid);
+        }
+      } catch {
+        // Process ended or is unreadable.
+      }
     }
   } else {
     // `e` prints each process's environment after its command.
     for (const line of ps('axeww', '-o', 'pid=,command=')) {
       const pid = Number.parseInt(line, 10);
-      if (pid && !known.has(pid) && line.includes(mark)) found.push(pid);
+      if (pid && line.includes(mark)) markedPids.push(pid);
     }
   }
-  return found.filter((pid) => pid !== process.pid && sessions.get(pid) === own);
+  return selectFamilyPids({ ownPid: process.pid, shell, entries, markedPids });
 }
 
 /** Signal each process and return the ones that were there to take it. */

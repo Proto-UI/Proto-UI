@@ -53,12 +53,13 @@ export function createDeferredViewVisualSink(
         provider = next;
         acquired = true;
       }
-      if (!current || retired) return;
+      const committed = current;
+      if (!committed || retired) return;
       try {
-        if (provider) provider.commit(current);
-        else ordinaryStyle(current);
+        if (provider) provider.commit(committed);
+        else ordinaryStyle(committed);
       } catch (error) {
-        failed = true;
+        if (revision === committed.revision) failed = true;
         throw error;
       }
     },

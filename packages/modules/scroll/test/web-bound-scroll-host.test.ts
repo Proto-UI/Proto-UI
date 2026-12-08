@@ -532,4 +532,95 @@ describe('binding-aware Web Scroll DOM host', () => {
       }
     }
   );
+
+  it('clears suspended adoption barrier on stop() and rolled-back install() instead of deadlocking future availability', () => {
+    const f = fixture();
+    const off = f.subscribe();
+    const nextDocument = document.implementation.createHTMLDocument('adopted');
+
+    // Enter retire phase during adoption, then unsubscribe before ready arrives.
+    f.documentCallbacks[0](nextDocument, 'retire');
+    expect(f.availability.get()).toEqual({ kind: 'unavailable', reason: 'target-retired' });
+    off();
+    expect(f.offDocument).toHaveBeenCalledOnce();
+
+    // Adoption completes while unsubscribed; host must not stay permanently suspended.
+    nextDocument.body.append(nextDocument.adoptNode(f.target()));
+    const available = f.availability.get();
+    expect(available.kind).toBe('available');
+    const lease = f.attach(connection(), available.kind === 'available' ? available.binding : {});
+    expect(lease).toBeDefined();
+
+    // Also cover synchronous retire during subscribeDocumentChange when installation rolls back on throw.
+    const boundary = element();
+    const target = element();
+    const syncHost = createBoundWebScrollSurfaceHost({
+      boundary,
+      getTarget: () => target,
+      isReady: () => true,
+      subscribeTarget: () => () => {},
+      subscribeDocumentChange(cb) {
+        cb(nextDocument, 'retire');
+        throw new Error('document hook failed');
+      },
+      moveGestureHost: { attach: () => ({ update() {}, dispose() {} }) },
+    });
+    expect(() => syncHost.availability!.subscribe(() => {})).toThrow('document hook failed');
+    expect(syncHost.availability!.get().kind).toBe('available');
+  });
+
+  it('tracks duplicate availability subscriber callbacks independently so unsubscribing one keeps the other alive', () => {
+    const f = fixture();
+    const cb = vi.fn();
+    const off1 = f.subscribe(cb);
+    const off2 = f.subscribe(cb);
+
+    off1();
+    expect(f.offTarget).not.toHaveBeenCalled();
+    expect(f.offDocument).not.toHaveBeenCalled();
+
+    f.targetCallbacks[0]();
+    expect(cb).toHaveBeenCalledTimes(1);
+
+    off2();
+    expect(f.offTarget).toHaveBeenCalledOnce();
+    expect(f.offDocument).toHaveBeenCalledOnce();
+  });
+
+  it('throws ownership-conflict from attach() after policy loss and on synchronous policy loss during attach()', () => {
+    const f = fixture();
+    const initialBinding = f.binding();
+    const lease = f.attach(connection(), initialBinding);
+
+    // Trigger policy loss via foreign important override + scroll event.
+    f.target().style.setProperty('overflow-y', 'scroll', 'important');
+    f.target().dispatchEvent(new Event('scroll'));
+    expect(f.availability.get()).toEqual({ kind: 'unavailable', reason: 'ownership-conflict' });
+    lease.dispose();
+
+    let caught: unknown;
+    try {
+      f.host.attach(connection(), initialBinding);
+    } catch (error) {
+      caught = error;
+    }
+    expect(caught).toMatchObject({ reason: 'ownership-conflict' });
+
+    // Also cover synchronous policy loss occurring during initial onFacts inside physical.attach().
+    const f2 = fixture();
+    const b2 = f2.binding();
+    let caught2: unknown;
+    try {
+      f2.host.attach(
+        connection(() => {
+          f2.target().style.setProperty('overflow-y', 'scroll', 'important');
+          f2.target().dispatchEvent(new Event('scroll'));
+        }),
+        b2
+      );
+    } catch (error) {
+      caught2 = error;
+    }
+    expect(caught2).toMatchObject({ reason: 'ownership-conflict' });
+  });
 });
