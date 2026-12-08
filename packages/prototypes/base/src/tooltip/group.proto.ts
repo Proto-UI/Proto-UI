@@ -55,8 +55,6 @@ function setupTooltipGroup(def: DefHandle<TooltipGroupProps, TooltipGroupExposes
   };
   def.context.provide(TOOLTIP_GROUP_CONTEXT, initialContext);
 
-  let snapshot = initialContext;
-  let published = initialContext;
   let lastRequestVersion = 0;
   let cooldown: DelayTask | null = null;
 
@@ -65,62 +63,58 @@ function setupTooltipGroup(def: DefHandle<TooltipGroupProps, TooltipGroupExposes
     cooldown = null;
   };
 
-  const publish = (run: any) => {
-    if (sameContext(published, snapshot)) return;
-    published = snapshot;
-    run.context.update(TOOLTIP_GROUP_CONTEXT, snapshot);
+  const updateContext = (run: any, next: TooltipGroupContextValue) => {
+    const current: TooltipGroupContextValue = run.context.read(TOOLTIP_GROUP_CONTEXT);
+    if (sameContext(current, next)) return;
+    run.context.update(TOOLTIP_GROUP_CONTEXT, next);
   };
 
-  const startCooldown = (run: any) => {
+  const startCooldown = (run: any, requestVersion: number, skipDelay: number) => {
     cancelCooldown();
-    const requestVersion = snapshot.requestVersion;
-    cooldown = delay(snapshot.skipDelay, () => {
+    cooldown = delay(skipDelay, () => {
       cooldown = null;
-      const latest = run.context.read(TOOLTIP_GROUP_CONTEXT);
+      const latest: TooltipGroupContextValue = run.context.read(TOOLTIP_GROUP_CONTEXT);
       if (latest.activeTooltipId !== null || latest.requestVersion !== requestVersion) return;
-      snapshot = { ...latest, warm: false };
-      publish(run);
+      updateContext(run, { ...latest, warm: false });
     });
   };
 
   def.context.subscribe(TOOLTIP_GROUP_CONTEXT, (run, next) => {
-    snapshot = next;
-    published = next;
-    if (next.requestVersion === lastRequestVersion) return;
+    if (next.requestVersion <= lastRequestVersion) return;
     lastRequestVersion = next.requestVersion;
+    const current: TooltipGroupContextValue = run.context.read(TOOLTIP_GROUP_CONTEXT);
+    if (current.requestVersion > next.requestVersion) return;
 
     if (next.requestOpen && next.requestTooltipId) {
       cancelCooldown();
-      snapshot = { ...next, warm: true, activeTooltipId: next.requestTooltipId };
-      publish(run);
+      updateContext(run, { ...current, warm: true, activeTooltipId: next.requestTooltipId });
       return;
     }
 
-    if (next.requestTooltipId && next.activeTooltipId === next.requestTooltipId) {
-      snapshot = { ...next, activeTooltipId: null, warm: true };
-      publish(run);
-      startCooldown(run);
+    if (next.requestTooltipId && current.activeTooltipId === next.requestTooltipId) {
+      updateContext(run, { ...current, activeTooltipId: null, warm: true });
+      startCooldown(run, current.requestVersion, current.skipDelay);
     }
   });
 
   const syncProps = (run: any) => {
     const props = run.props.get();
-    snapshot = {
-      ...snapshot,
+    const current: TooltipGroupContextValue = run.context.read(TOOLTIP_GROUP_CONTEXT);
+    updateContext(run, {
+      ...current,
       openDelay: normalizeDelay(props.openDelay, DEFAULT_TOOLTIP_OPEN_DELAY),
       closeDelay: normalizeDelay(props.closeDelay, DEFAULT_TOOLTIP_CLOSE_DELAY),
       skipDelay: normalizeDelay(props.skipDelay, DEFAULT_TOOLTIP_SKIP_DELAY),
-    };
-    publish(run);
+    });
   };
 
   def.lifecycle.onCreated(syncProps);
   def.props.watch(['openDelay', 'closeDelay', 'skipDelay'], (run) => syncProps(run));
   def.lifecycle.onUnmounted((run) => {
     cancelCooldown();
-    if (snapshot.warm && snapshot.activeTooltipId === null) {
-      snapshot = { ...snapshot, warm: false };
-      publish(run);
+    const current: TooltipGroupContextValue = run.context.read(TOOLTIP_GROUP_CONTEXT);
+    if (current.warm && current.activeTooltipId === null) {
+      updateContext(run, { ...current, warm: false });
     }
   });
   def.lifecycle.onBeforeDispose(cancelCooldown);
