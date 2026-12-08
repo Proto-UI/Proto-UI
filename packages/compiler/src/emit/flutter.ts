@@ -28,10 +28,7 @@ const WIDGET_MEMBERS = wordSet(
   'key createState createElement toStringShort toDiagnosticsNode debugFillProperties debugDescribeChildren',
   OBJECT_MEMBERS
 );
-const DATA_MEMBERS = wordSet(
-  'Object bool int double num String List Type Null Never sameTokens',
-  OBJECT_MEMBERS
-);
+const DATA_MEMBERS = wordSet('Object bool int double num String List Type Null Never sameTokens', OBJECT_MEMBERS);
 const CLASS_RESERVED = wordSet(
   'Error StateError ArgumentError Future Widget StatefulWidget State BuildContext Key ValueKey VoidCallback ValueChanged ProtoContextKey OwnedTaskGroup TaskPolicy TokenStyle ProtoActionFailure',
   new Set([...KEYWORDS, ...DATA_MEMBERS])
@@ -39,28 +36,12 @@ const CLASS_RESERVED = wordSet(
 const LOCAL_RESERVED = [...KEYWORDS, ...OBJECT_MEMBERS, 'widget', 'context', 'mounted', 'setState'];
 
 const BIN_OPS: Record<string, string> = {
-  add: '+',
-  sub: '-',
-  mul: '*',
-  div: '/',
-  mod: '%',
-  lt: '<',
-  lte: '<=',
-  gt: '>',
-  gte: '>=',
-  and: '&&',
-  or: '||',
-  concat: '+',
+  add: '+', sub: '-', mul: '*', div: '/', mod: '%',
+  lt: '<', lte: '<=', gt: '>', gte: '>=', and: '&&', or: '||', concat: '+',
 };
 const PRIM_TYPES: Record<string, string> = {
-  bool: 'bool',
-  number: 'double',
-  text: 'String',
-  tokens: 'List<String>',
-  part: 'Object?',
-  parts: 'List<Object?>',
-  'text-list': 'List<String>',
-  'text-literal': 'String',
+  bool: 'bool', number: 'double', text: 'String', tokens: 'List<String>',
+  part: 'Object?', parts: 'List<Object?>', 'text-list': 'List<String>', 'text-literal': 'String',
 };
 const SHRINK = 'const SizedBox.shrink()';
 
@@ -146,8 +127,7 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
     claimTop(`${body.name}Handle`, `Handle of ${body.name}`, body.source, [body.id]);
   }
   for (const key of ir.keys) {
-    if (key.exportName)
-      claimTop(key.exportName, 'Context key', key.binding.source, [key.binding.id]);
+    if (key.exportName) claimTop(key.exportName, 'Context key', key.binding.source, [key.binding.id]);
   }
 
   // Resolve reached externs to prefixed Dart library imports.
@@ -164,12 +144,7 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
       reached.callPath
     );
     if (!IDENT_RE.test(binding.name) || KEYWORDS.has(binding.name)) {
-      reject(
-        'extern-unbound',
-        reached.source,
-        `Invalid Dart extern "${binding.name}".`,
-        reached.callPath
-      );
+      reject('extern-unbound', reached.source, `Invalid Dart extern "${binding.name}".`, reached.callPath);
     }
     let prefix = extPrefixes.get(binding.import);
     if (!prefix) {
@@ -232,9 +207,7 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
     if (PRIM_TYPES[dt.kind]) return PRIM_TYPES[dt.kind]!;
     if (dt.kind === 'presence') {
       if (dataTypeOf(dt.value)?.kind === 'presence') {
-        reject('host-lowering', source, 'Nested presence types are not supported on Flutter.', [
-          type,
-        ]);
+        reject('host-lowering', source, 'Nested presence types are not supported on Flutter.', [type]);
       }
       return `${dartType(dt.value, source, true)}?`;
     }
@@ -249,10 +222,7 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
       const eqs = [`other is ${cls}`];
       const hashes = [cls];
       const fields = dt.fields.map((field) => {
-        checkDartName(field.name, DATA_MEMBERS, 'Reserved data member.', field.source, [
-          type,
-          field.name,
-        ]);
+        checkDartName(field.name, DATA_MEMBERS, 'Reserved data member.', field.source, [type, field.name]);
         const fType = dartType(field.type, field.source);
         const lk = listKindOf(field.type);
         const req = dataTypeOf(field.type)?.kind === 'presence' ? '' : 'required ';
@@ -268,15 +238,10 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
           : `${inits.length ? '' : 'const '}${cls}({${params.join(', ')}})${inits.length ? ` : ${inits.join(', ')}` : ''};`;
       dataWriter.w`final class ${cls} {\n  ${ctor}${fields.length ? `\n${fields.join('\n')}` : ''}\n  @override bool operator ==(Object other) => ${eqs.join(' && ')};\n  @override int get hashCode => Object.hashAll([${hashes.join(', ')}]);\n}`.blank();
     } else if (dt.kind === 'tagged') {
-      checkDartName(dt.discriminant, DATA_MEMBERS, 'Reserved sealed member.', dt.source, [
-        type,
-        dt.discriminant,
-      ]);
+      checkDartName(dt.discriminant, DATA_MEMBERS, 'Reserved sealed member.', dt.source, [type, dt.discriminant]);
       const payloadField = dt.discriminant === 'payload' ? 'data' : 'payload';
       const payloadTypes = dt.cases.map((arm) => dartType(arm.payload, arm.source));
-      dataWriter
-        .line(`sealed class ${cls} { const ${cls}(); String get ${dt.discriminant}; }`)
-        .blank();
+      dataWriter.line(`sealed class ${cls} { const ${cls}(); String get ${dt.discriminant}; }`).blank();
       dt.cases.forEach((arm, idx) => {
         const vc = topNames.take(`${cls}_${arm.tag.replace(/\W+/g, '_') || 'case'}`);
         variantClasses.set(`${type}\0${arm.tag}`, vc);
@@ -371,18 +336,15 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
       memberOf.set(id, member);
       typeOfId.set(id, type);
     };
-    for (const fn of body.behaviors)
-      register(fn.binding.id, privName(fn.binding.name), fn.binding.type);
+    for (const fn of body.behaviors) register(fn.binding.id, privName(fn.binding.name), fn.binding.type);
     for (const task of body.tasks) {
       if (analysis.reachedBehaviors.has(task.fn) && behaviorsById.has(task.fn)) {
         taskGroupOf.set(task.fn, privName(`task_${behaviorsById.get(task.fn)!.binding.name}`));
       }
     }
     for (const prop of body.props) register(prop.id, `${inputsRef}.${prop.name}`, prop.type);
-    for (const field of body.fields)
-      register(field.binding.id, privName(field.binding.name), field.binding.type);
-    for (const ctx of body.consumes)
-      register(ctx.binding.id, privName(`ctx_${ctx.binding.name}`), ctx.binding.type);
+    for (const field of body.fields) register(field.binding.id, privName(field.binding.name), field.binding.type);
+    for (const ctx of body.consumes) register(ctx.binding.id, privName(`ctx_${ctx.binding.name}`), ctx.binding.type);
 
     const focusCap = capOf('focus');
     const overlayCap = capOf('overlay');
@@ -445,29 +407,18 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
       tag?: string
     ) =>
       dt.cases.filter(
-        (arm) =>
-          (!tag || arm.tag === tag) &&
-          recordFieldsOf(arm.payload)?.some((f) => f.name === fieldName)
+        (arm) => (!tag || arm.tag === tag) && recordFieldsOf(arm.payload)?.some((f) => f.name === fieldName)
       );
 
     // Infer ValueType for expression narrowing, presence checks, and token equality.
     const inferType = (expr: IR.Expr, env: StmtEnv): IR.ValueType | undefined => {
       switch (expr.kind) {
-        case 'lit':
-          return expr.value.kind;
-        case 'ref':
-          return env.types.get(expr.id);
-        case 'call':
-          return typeOfId.get(expr.fn);
-        case 'state':
-        case 'prop':
-        case 'capture':
-        case 'context':
-        case 'derived':
+        case 'lit': return expr.value.kind;
+        case 'ref': return env.types.get(expr.id);
+        case 'call': return typeOfId.get(expr.fn);
+        case 'state': case 'prop': case 'capture': case 'context': case 'derived':
           return typeOfId.get(expr.id);
-        case 'record':
-        case 'tagged':
-        case 'literalText':
+        case 'record': case 'tagged': case 'literalText':
           return expr.type;
         case 'cond':
           return inferType(expr.then, env) ?? inferType(expr.else, env);
@@ -487,10 +438,7 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
       }
     };
 
-    const presenceTagTest = (
-      expr: IR.Expr,
-      env: StmtEnv
-    ): { value: IR.Expr; isPresent: boolean } | undefined => {
+    const presenceTagTest = (expr: IR.Expr, env: StmtEnv): { value: IR.Expr; isPresent: boolean } | undefined => {
       if (expr.kind === 'hasValue') return { value: expr.value, isPresent: true };
       if (expr.kind !== 'bin' || (expr.op !== 'eq' && expr.op !== 'neq')) return undefined;
       const [tagSide, litSide] =
@@ -505,10 +453,7 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
         litSide.value.kind === 'text' &&
         dataTypeOf(inferType(tagSide.value, env))?.kind === 'presence'
       ) {
-        return {
-          value: tagSide.value,
-          isPresent: (litSide.value.value === 'present') === (expr.op === 'eq'),
-        };
+        return { value: tagSide.value, isPresent: (litSide.value.value === 'present') === (expr.op === 'eq') };
       }
       return undefined;
     };
@@ -519,32 +464,20 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
     const emitExpr = (expr: IR.Expr, env: StmtEnv, source: IR.SourceSpan): string => {
       const sub = (child: IR.Expr) => emitExpr(child, env, source);
       switch (expr.kind) {
-        case 'lit':
-          return dartLiteral(expr.value);
-        case 'ref':
-          return env.locals.get(expr.id) ?? expr.id;
-        case 'state':
-        case 'prop':
-        case 'capture':
-          return memberOf.get(expr.id)!;
-        case 'context':
-          return `${memberOf.get(expr.id)!}.read()`;
-        case 'derived':
-          return callNullary(expr.id);
-        case 'unary':
-          return `${expr.op === 'not' ? '!' : '-'}(${sub(expr.value)})`;
-        case 'hasValue':
-          return `(${sub(expr.value)} != null)`;
-        case 'widenText':
-          return sub(expr.value);
+        case 'lit': return dartLiteral(expr.value);
+        case 'ref': return env.locals.get(expr.id) ?? expr.id;
+        case 'state': case 'prop': case 'capture': return memberOf.get(expr.id)!;
+        case 'context': return `${memberOf.get(expr.id)!}.read()`;
+        case 'derived': return callNullary(expr.id);
+        case 'unary': return `${expr.op === 'not' ? '!' : '-'}(${sub(expr.value)})`;
+        case 'hasValue': return `(${sub(expr.value)} != null)`;
+        case 'widenText': return sub(expr.value);
         case 'literalText': {
           const dt = dataTypeOf(expr.type);
           return dartString(dt?.kind === 'text-literal' ? dt.value : '');
         }
         case 'list':
-          return expr.items.length
-            ? `<String>[${expr.items.map(sub).join(', ')}]`
-            : 'const <String>[]';
+          return expr.items.length ? `<String>[${expr.items.map(sub).join(', ')}]` : 'const <String>[]';
         case 'call':
           return `${memberOf.get(expr.fn) ?? expr.fn}(${expr.args.map(sub).join(', ')})`;
         case 'record':
@@ -566,27 +499,18 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
           const dt = dataTypeOf(baseType);
           const target = sub(expr.value);
           if (dt?.kind === 'presence' && expr.field === 'value') {
-            return expr.value.kind === 'ref' && env.nonNull.has(expr.value.id)
-              ? target
-              : `(${target})!`;
+            return expr.value.kind === 'ref' && env.nonNull.has(expr.value.id) ? target : `(${target})!`;
           }
-          if (dt?.kind !== 'tagged' || expr.field === dt.discriminant)
-            return `${target}.${expr.field}`;
+          if (dt?.kind !== 'tagged' || expr.field === dt.discriminant) return `${target}.${expr.field}`;
           const payloadField = dt.discriminant === 'payload' ? 'data' : 'payload';
-          const promotedTag =
-            expr.value.kind === 'ref' ? env.promoted.get(expr.value.id) : undefined;
+          const promotedTag = expr.value.kind === 'ref' ? env.promoted.get(expr.value.id) : undefined;
           const hits = matchingCases(dt, expr.field, promotedTag);
           if (hits.length === 1) {
-            const narrowed = promotedTag
-              ? target
-              : `(${target} as ${variantClassOf(baseType!, hits[0]!.tag, source)})`;
+            const narrowed = promotedTag ? target : `(${target} as ${variantClassOf(baseType!, hits[0]!.tag, source)})`;
             return `${narrowed}.${payloadField}.${expr.field}`;
           }
           const arms = hits
-            .map(
-              (arm) =>
-                `${variantClassOf(baseType!, arm.tag, source)}(${payloadField}: final p) => p.${expr.field}`
-            )
+            .map((arm) => `${variantClassOf(baseType!, arm.tag, source)}(${payloadField}: final p) => p.${expr.field}`)
             .join(', ');
           return `(switch (${target}) { ${arms}, _ => throw StateError('Missing ${expr.field}') })`;
         }
@@ -618,8 +542,7 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
             return `(${args[0]!}).${expr.op === 'fold' ? 'toLowerCase()' : `contains(${args[1]!})`}`;
           }
           if (expr.cap === 'focus') return focusedField || 'false';
-          if (expr.cap === 'preferences')
-            return `${useSupport('protoPreference')}(context, ${dartString(expr.op)})`;
+          if (expr.cap === 'preferences') return `${useSupport('protoPreference')}(context, ${dartString(expr.op)})`;
           return 'null';
         }
       }
@@ -633,38 +556,24 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
       }
     };
 
-    const emitStmts = (
-      stmts: readonly IR.Stmt[],
-      writer: CodeWriter,
-      scope: NameAllocator,
-      env: StmtEnv
-    ): void => {
+    const emitStmts = (stmts: readonly IR.Stmt[], writer: CodeWriter, scope: NameAllocator, env: StmtEnv): void => {
       for (let i = 0; i < stmts.length; i++) {
         const stmt = stmts[i]!;
         const expr = (node: IR.Expr) => emitExpr(node, env, stmt.source);
         switch (stmt.kind) {
           case 'set': {
-            const writes: Array<readonly [target: string, value: string]> = [
-              [stmt.target, expr(stmt.value)],
-            ];
+            const writes: Array<readonly [target: string, value: string]> = [[stmt.target, expr(stmt.value)]];
             while (stmts[i + 1]?.kind === 'set') {
               const next = stmts[++i] as Extract<IR.Stmt, { kind: 'set' | 'emit' }>;
               writes.push([next.target, emitExpr(next.value, env, next.source)]);
             }
             const lines = writes.map(([id, val]) => `${memberOf.get(id)!} = ${val};`);
             if (writes.some(([id]) => renderedFields.has(id))) {
-              writer.block(
-                'setState(() {',
-                () => lines.forEach((line) => writer.line(line)),
-                '});'
-              );
+              writer.block('setState(() {', () => lines.forEach((line) => writer.line(line)), '});');
             } else {
               lines.forEach((line) => writer.line(line));
             }
-            if (
-              syncObserversFn &&
-              writes.some(([id]) => analysis.observers.fieldDependencies.has(id))
-            ) {
+            if (syncObserversFn && writes.some(([id]) => analysis.observers.fieldDependencies.has(id))) {
               writer.line(`${syncObserversFn}();`);
             }
             break;
@@ -676,9 +585,7 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
             writer.line(stmt.value ? `return ${expr(stmt.value)};` : 'return;');
             break;
           case 'fail':
-            writer.line(
-              `throw const ${useSupport('ProtoActionFailure')}(${dartString(stmt.reason)});`
-            );
+            writer.line(`throw const ${useSupport('ProtoActionFailure')}(${dartString(stmt.reason)});`);
             break;
           case 'emit': {
             const sig = body.signals.find((entry) => entry.id === stmt.target)!;
@@ -690,9 +597,7 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
             const args = stmt.args.map(expr);
             const group = taskGroupOf.get(stmt.fn);
             if (stmt.effect === 'start' && group) {
-              writer.line(
-                `${group}.start((g) => ${memberOf.get(stmt.fn)!}(${['g', ...args].join(', ')}));`
-              );
+              writer.line(`${group}.start((g) => ${memberOf.get(stmt.fn)!}(${['g', ...args].join(', ')}));`);
             } else if (stmt.effect === 'cancel' && group) {
               writer.line(`${group}.cancel();`);
             } else if (!stmt.effect || stmt.effect === 'invoke') {
@@ -709,16 +614,12 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
               writer.line(`final ${elapsed} = await ${useSupport('protoDelay')}(${args[0]!});`);
               if (liveGuard) writer.line(liveGuard);
               if (stmt.binding) {
-                const cases = (
-                  dataTypeOf(ext.binding.type) as Extract<IR.DataType, { kind: 'tagged' }>
-                ).cases;
+                const cases = (dataTypeOf(ext.binding.type) as Extract<IR.DataType, { kind: 'tagged' }>).cases;
                 const payloadCls = (tag: string) =>
                   dartType(cases.find((arm) => arm.tag === tag)!.payload, stmt.source);
                 const errExpr = `const ${variantClassOf(ext.binding.type, 'err', stmt.source)}(${payloadCls('err')}(error: 'invalid-duration'))`;
                 const okExpr = `${variantClassOf(ext.binding.type, 'ok', stmt.source)}(${payloadCls('ok')}(value: ${elapsed}))`;
-                writer.line(
-                  `final ${bindLocal(scope, env, stmt.binding)} = ${elapsed} == null ? ${errExpr} : ${okExpr};`
-                );
+                writer.line(`final ${bindLocal(scope, env, stmt.binding)} = ${elapsed} == null ? ${errExpr} : ${okExpr};`);
               }
             } else {
               const [prefix, name] = externMap.get(ext.binding.id)!;
@@ -741,9 +642,7 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
               writer,
               expr(stmt.test),
               () => emitStmts(stmt.then, writer, scope.scope(), thenEnv),
-              stmt.else.length
-                ? () => emitStmts(stmt.else, writer, scope.scope(), elseEnv)
-                : undefined
+              stmt.else.length ? () => emitStmts(stmt.else, writer, scope.scope(), elseEnv) : undefined
             );
             break;
           }
@@ -760,15 +659,11 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
                   const armScope = scope.scope();
                   const armEnv = withNonNull(env, stmt.value);
                   if (present?.binding) {
-                    writer.line(
-                      `final ${bindLocal(armScope, armEnv, present.binding)} = ${subject};`
-                    );
+                    writer.line(`final ${bindLocal(armScope, armEnv, present.binding)} = ${subject};`);
                   }
                   if (present) emitStmts(present.body, writer, armScope, armEnv);
                 },
-                omitted?.body.length
-                  ? () => emitStmts(omitted.body, writer, scope.scope(), env)
-                  : undefined
+                omitted?.body.length ? () => emitStmts(omitted.body, writer, scope.scope(), env) : undefined
               );
             } else {
               const baseType = inferType(stmt.value, env)!;
@@ -778,22 +673,17 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
               writer.block(`switch (${subject}) {`, () => {
                 for (const spec of dt.cases) {
                   const arm = byTag.get(spec.tag);
-                  writer
-                    .line(`case ${variantClassOf(baseType, spec.tag, stmt.source)}():`)
-                    .indent(() => {
-                      const armScope = scope.scope();
-                      const armEnv: StmtEnv = { ...env, promoted: new Map(env.promoted) };
-                      if (stmt.value.kind === 'ref') armEnv.promoted.set(stmt.value.id, spec.tag);
-                      if (arm?.binding) {
-                        const rhs =
-                          arm.binding.type === spec.payload
-                            ? `${subject}.${payloadField}`
-                            : subject;
-                        writer.line(`final ${bindLocal(armScope, armEnv, arm.binding)} = ${rhs};`);
-                      }
-                      if (arm?.body.length) emitStmts(arm.body, writer, armScope, armEnv);
-                      else writer.line('break;');
-                    });
+                  writer.line(`case ${variantClassOf(baseType, spec.tag, stmt.source)}():`).indent(() => {
+                    const armScope = scope.scope();
+                    const armEnv: StmtEnv = { ...env, promoted: new Map(env.promoted) };
+                    if (stmt.value.kind === 'ref') armEnv.promoted.set(stmt.value.id, spec.tag);
+                    if (arm?.binding) {
+                      const rhs = arm.binding.type === spec.payload ? `${subject}.${payloadField}` : subject;
+                      writer.line(`final ${bindLocal(armScope, armEnv, arm.binding)} = ${rhs};`);
+                    }
+                    if (arm?.body.length) emitStmts(arm.body, writer, armScope, armEnv);
+                    else writer.line('break;');
+                  });
                 }
               });
             }
@@ -885,8 +775,7 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
           : `<String>[${[
               ...(node.style ? [`...${callNullary(node.style)}`] : []),
               ...styleRules.map(
-                (rule) =>
-                  `if (${capInput(rule, 'when') ?? 'false'}) ...${capInput(rule, 'style') ?? 'const <String>[]'}`
+                (rule) => `if (${capInput(rule, 'when') ?? 'false'}) ...${capInput(rule, 'style') ?? 'const <String>[]'}`
               ),
             ].join(', ')}]`;
         widget = wrapWidget(useSupport('TokenStyle'), `tokens: ${tokensExpr}`, widget);
@@ -896,11 +785,7 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
       if (node.activate || (!isRoot && disabled)) {
         if (node.activate) {
           const onTap = `${disabled ? `${disabled} ? null : ` : ''}() => ${callNullary(node.activate)}`;
-          widget = wrapWidget(
-            'GestureDetector',
-            `onTap: ${onTap}, behavior: HitTestBehavior.opaque`,
-            widget
-          );
+          widget = wrapWidget('GestureDetector', `onTap: ${onTap}, behavior: HitTestBehavior.opaque`, widget);
         }
         widget = wrapWidget(
           'Semantics',
@@ -928,19 +813,12 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
           .join(', ');
 
       const rootDisabled =
-        body.view.kind === 'element' && body.view.disabled
-          ? callNullary(body.view.disabled)
-          : undefined;
+        body.view.kind === 'element' && body.view.disabled ? callNullary(body.view.disabled) : undefined;
       let tree = renderView(body.view, true);
 
       const pressArgs = mapEvents(
         'press',
-        [
-          ['commit', 'onTap'],
-          ['start', 'onTapDown'],
-          ['end', 'onTapUp'],
-          ['cancel', 'onTapCancel'],
-        ],
+        [['commit', 'onTap'], ['start', 'onTapDown'], ['end', 'onTapUp'], ['cancel', 'onTapCancel']],
         (event, list) => {
           const gate = event === 'commit' && rootDisabled ? `${rootDisabled} ? null : ` : '';
           const param = event === 'start' || event === 'end' ? '_' : '';
@@ -948,17 +826,8 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
         }
       );
       if (pressArgs) {
-        tree = wrapWidget(
-          'GestureDetector',
-          `behavior: HitTestBehavior.opaque, ${pressArgs}`,
-          tree
-        );
-        if (
-          body.view.kind === 'element' &&
-          body.view.tag === 'button' &&
-          !capOf('accessible') &&
-          !body.view.activate
-        ) {
+        tree = wrapWidget('GestureDetector', `behavior: HitTestBehavior.opaque, ${pressArgs}`, tree);
+        if (body.view.kind === 'element' && body.view.tag === 'button' && !capOf('accessible') && !body.view.activate) {
           tree = wrapWidget(
             'Semantics',
             `button: true${rootDisabled ? `, enabled: !(${rootDisabled})` : ''}`,
@@ -976,22 +845,10 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
       };
       const listenerArgs = mapEvents(
         'pointer',
-        [
-          ['down', 'onPointerDown'],
-          ['move', 'onPointerMove'],
-          ['up', 'onPointerUp'],
-          ['cancel', 'onPointerCancel'],
-        ],
+        [['down', 'onPointerDown'], ['move', 'onPointerMove'], ['up', 'onPointerUp'], ['cancel', 'onPointerCancel']],
         pointerHandler
       );
-      const mouseArgs = mapEvents(
-        'pointer',
-        [
-          ['enter', 'onEnter'],
-          ['leave', 'onExit'],
-        ],
-        pointerHandler
-      );
+      const mouseArgs = mapEvents('pointer', [['enter', 'onEnter'], ['leave', 'onExit']], pointerHandler);
       if (listenerArgs) tree = wrapWidget('Listener', listenerArgs, tree);
       if (mouseArgs) tree = wrapWidget('MouseRegion', mouseArgs, tree);
 
@@ -1029,11 +886,7 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
             );
             break;
           case 'material':
-            tree = wrapWidget(
-              'BackdropFilter',
-              'filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8)',
-              tree
-            );
+            tree = wrapWidget('BackdropFilter', 'filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8)', tree);
             break;
           case 'accessible': {
             const disabled = input('disabled');
@@ -1059,11 +912,7 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
             const invoke = cb
               ? `(_) => ${memberOf.get(cb.binding.id)!}(${cb.params.length ? "'outside.press'" : ''})`
               : '(_) {}';
-            tree = wrapWidget(
-              'TapRegion',
-              `onTapOutside: ${outside ? `${outside} ? ${invoke} : null` : invoke}`,
-              tree
-            );
+            tree = wrapWidget('TapRegion', `onTapOutside: ${outside ? `${outside} ? ${invoke} : null` : invoke}`, tree);
             break;
           }
           case 'positioning':
@@ -1127,20 +976,11 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
       const cbName = eventPropName(sig.name);
       checkDartName(cbName, WIDGET_MEMBERS, 'Reserved Widget member.', sig.source, [sig.id]);
       if (widgetFields.has(cbName)) {
-        unsupportedHostName(
-          'Flutter',
-          sig.name,
-          sig.source,
-          `Listener ${cbName} conflicts with Widget member.`,
-          [sig.id]
-        );
+        unsupportedHostName('Flutter', sig.name, sig.source, `Listener ${cbName} conflicts with Widget member.`, [sig.id]);
       }
       widgetFields.add(cbName);
       ctorParams.push(`this.${cbName}`);
-      const cbType =
-        sig.type === 'unit'
-          ? 'VoidCallback'
-          : `ValueChanged<${dartType(sig.type, sig.source, true)}>`;
+      const cbType = sig.type === 'unit' ? 'VoidCallback' : `ValueChanged<${dartType(sig.type, sig.source, true)}>`;
       fieldDecls.push(`  final ${cbType}? ${cbName};`);
     }
     if (hasSlot(body.view) && !widgetFields.has('child')) {
@@ -1151,226 +991,174 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
 
     // Emit State class with lifecycle hooks, behaviors, and build().
     const hasHandle = body.projections.length + body.actions.length > 0;
-    componentWriter
-      .block(`class ${stateCls} extends State<${body.name}> {`, () => {
-        const line = (text: string) => componentWriter.line(text);
-        const initLines: string[] = [];
-        const depLines: string[] = [];
-        const updateLines: string[] = [];
-        const disposeLines: string[] = [];
+    componentWriter.block(`class ${stateCls} extends State<${body.name}> {`, () => {
+      const line = (text: string) => componentWriter.line(text);
+      const initLines: string[] = [];
+      const depLines: string[] = [];
+      const updateLines: string[] = [];
+      const disposeLines: string[] = [];
 
-        if (fixedProps.length) {
-          line(`late ${body.name} ${inputsRef};`);
-          initLines.push(`${inputsRef} = widget;`);
-          for (const prop of fixedProps) {
-            updateLines.push(
-              `if ((oldWidget.${prop.name} == null) != (widget.${prop.name} == null)) throw ArgumentError(${dartString(`Fixed input "${prop.name}" cannot switch presence.`)});`
-            );
-          }
-          updateLines.push(`${inputsRef} = widget;`);
-        }
-        if (hasHandle) line(`late final ${handleCls} handle = ${handleCls}._(this);`);
-        if (createdFlag) line(`bool ${createdFlag} = false;`);
-        if (overlayCtrl) {
-          line(`final OverlayPortalController ${overlayCtrl} = OverlayPortalController();`);
-          const sync = `${useSupport('syncOverlayPortal')}(this, ${overlayCtrl}, ${capInput(overlayCap, 'open') ?? 'false'});`;
-          initLines.push(sync);
-          updateLines.push(sync);
-        }
-        if (layerLink) line(`final LayerLink ${layerLink} = LayerLink();`);
-        if (textCtrl) {
-          const val = capInput(textCap, 'value');
-          const defVal = capInput(textCap, 'defaultValue');
-          const initialText = val && defVal ? `${val} ?? ${defVal}` : (val ?? defVal ?? "''");
-          line(`late final TextEditingController ${textCtrl};`);
-          initLines.push(`${textCtrl} = TextEditingController(text: ${initialText});`);
-          if (val) {
-            updateLines.push(
-              `final nextText = ${val}; if (nextText != null && ${textCtrl}.text != nextText) ${textCtrl}.text = nextText;`
-            );
-          }
-          disposeLines.push(`${textCtrl}.dispose();`);
-        }
-        if (focusedField) line(`bool ${focusedField} = false;`);
-
-        for (const ctx of body.consumes) {
-          const m = memberOf.get(ctx.binding.id)!;
-          const keyConst = contextKeyNames.get(ctx.key)!;
-          const origin = dartString(`${body.name}.${ctx.binding.name}`);
-          line(
-            `late ${useSupport('ProtoContextSource')}<${dartType(ctx.binding.type, ctx.binding.source, true)}> ${m};`
-          );
-          initLines.push(`${m} = ${keyConst}.readOnce(context, ${origin});`);
-          depLines.push(`${m} = ${keyConst}.depend(context, ${origin});`);
-        }
-        for (const field of body.fields) {
-          const m = memberOf.get(field.binding.id)!;
-          const isFinal =
-            !analysis.writtenFields.has(field.binding.id) &&
-            !dynamicControlled.some((pair) => pair.local === field.binding.id);
-          line(
-            `late ${isFinal ? 'final ' : ''}${dartType(field.binding.type, field.binding.source)} ${m};`
-          );
-          initLines.push(`${m} = ${callNullary(field.init)};`);
-        }
-        for (const slots of obsSlots) {
-          for (const slot of slots) {
-            line(`late ${dartType(slot.type, body.source)} ${slot.field};`);
-            initLines.push(`${slot.field} = ${callNullary(slot.fnId)};`);
-          }
-        }
-        for (const task of body.tasks) {
-          const group = taskGroupOf.get(task.fn);
-          if (!group) continue;
-          line(`late final ${useSupport('OwnedTaskGroup')} ${group};`);
-          initLines.push(`${group} = OwnedTaskGroup(this, TaskPolicy.${task.policy});`);
-          disposeLines.unshift(`${group}.dispose();`);
-        }
-        (body.unmounted ?? []).forEach((fnId) =>
-          disposeLines.splice(taskGroupOf.size, 0, `${callNullary(fnId)};`)
-        );
-        for (const pair of dynamicControlled) {
-          const prop = body.props.find((entry) => entry.id === pair.prop)!;
+      if (fixedProps.length) {
+        line(`late ${body.name} ${inputsRef};`);
+        initLines.push(`${inputsRef} = widget;`);
+        for (const prop of fixedProps) {
           updateLines.push(
-            `if (widget.${prop.name} != null && widget.${prop.name} != oldWidget.${prop.name}) ${memberOf.get(pair.local!)!} = widget.${prop.name}!;`
+            `if ((oldWidget.${prop.name} == null) != (widget.${prop.name} == null)) throw ArgumentError(${dartString(`Fixed input "${prop.name}" cannot switch presence.`)});`
           );
         }
-        if (
-          syncObserversFn &&
-          analysis.observers.inputDependencies.some((id) => body.props.some((p) => p.id === id))
-        ) {
-          updateLines.push(`${syncObserversFn}();`);
-        }
-        const prefCap = capOf('preferences');
-        if (
-          prefCap &&
-          typeof prefCap.meta?.publish === 'string' &&
-          Array.isArray(prefCap.meta.items)
-        ) {
-          const pKeys = (prefCap.meta.items as { key?: string }[])
-            .map((x) => x.key ?? '')
-            .filter(Boolean);
-          depLines.push(
-            `${memberOf.get(prefCap.meta.publish)!}(${pKeys.map((k) => `${useSupport('protoPreference')}(context, ${dartString(k)})`).join(', ')});`
+        updateLines.push(`${inputsRef} = widget;`);
+      }
+      if (hasHandle) line(`late final ${handleCls} handle = ${handleCls}._(this);`);
+      if (createdFlag) line(`bool ${createdFlag} = false;`);
+      if (overlayCtrl) {
+        line(`final OverlayPortalController ${overlayCtrl} = OverlayPortalController();`);
+        const sync = `${useSupport('syncOverlayPortal')}(this, ${overlayCtrl}, ${capInput(overlayCap, 'open') ?? 'false'});`;
+        initLines.push(sync);
+        updateLines.push(sync);
+      }
+      if (layerLink) line(`final LayerLink ${layerLink} = LayerLink();`);
+      if (textCtrl) {
+        const val = capInput(textCap, 'value');
+        const defVal = capInput(textCap, 'defaultValue');
+        const initialText = val && defVal ? `${val} ?? ${defVal}` : (val ?? defVal ?? "''");
+        line(`late final TextEditingController ${textCtrl};`);
+        initLines.push(`${textCtrl} = TextEditingController(text: ${initialText});`);
+        if (val) {
+          updateLines.push(
+            `final nextText = ${val}; if (nextText != null && ${textCtrl}.text != nextText) ${textCtrl}.text = nextText;`
           );
         }
-        if (
-          syncObserversFn &&
-          analysis.observers.inputDependencies.some((id) =>
-            body.consumes.some((c) => c.binding.id === id)
-          )
-        ) {
-          depLines.push(`${syncObserversFn}();`);
-        }
-        if (createdFlag) {
-          const calls = body.created.map((fnId) => `${callNullary(fnId)};`).join(' ');
-          depLines.push(`if (!${createdFlag}) { ${createdFlag} = true; ${calls} }`);
-        }
+        disposeLines.push(`${textCtrl}.dispose();`);
+      }
+      if (focusedField) line(`bool ${focusedField} = false;`);
 
-        const lifecycles: readonly (readonly [
-          sig: string,
-          lines: string[],
-          superCall: string,
-          superAtEnd: boolean,
-        ])[] = [
-          ['void initState()', initLines, 'super.initState();', false],
-          ['void didChangeDependencies()', depLines, 'super.didChangeDependencies();', false],
-          [
-            `void didUpdateWidget(covariant ${body.name} oldWidget)`,
-            updateLines,
-            'super.didUpdateWidget(oldWidget);',
-            false,
-          ],
-          ['void dispose()', disposeLines, 'super.dispose();', true],
-        ];
-        for (const [sig, lines, superCall, superAtEnd] of lifecycles) {
-          if (!lines.length) continue;
-          componentWriter
-            .blank()
-            .line('@override')
-            .block(`${sig} {`, () => {
-              if (!superAtEnd) line(superCall);
-              lines.forEach(line);
-              if (superAtEnd) line(superCall);
+      for (const ctx of body.consumes) {
+        const m = memberOf.get(ctx.binding.id)!;
+        const keyConst = contextKeyNames.get(ctx.key)!;
+        const origin = dartString(`${body.name}.${ctx.binding.name}`);
+        line(`late ${useSupport('ProtoContextSource')}<${dartType(ctx.binding.type, ctx.binding.source, true)}> ${m};`);
+        initLines.push(`${m} = ${keyConst}.readOnce(context, ${origin});`);
+        depLines.push(`${m} = ${keyConst}.depend(context, ${origin});`);
+      }
+      for (const field of body.fields) {
+        const m = memberOf.get(field.binding.id)!;
+        const isFinal =
+          !analysis.writtenFields.has(field.binding.id) &&
+          !dynamicControlled.some((pair) => pair.local === field.binding.id);
+        line(`late ${isFinal ? 'final ' : ''}${dartType(field.binding.type, field.binding.source)} ${m};`);
+        initLines.push(`${m} = ${callNullary(field.init)};`);
+      }
+      for (const slots of obsSlots) {
+        for (const slot of slots) {
+          line(`late ${dartType(slot.type, body.source)} ${slot.field};`);
+          initLines.push(`${slot.field} = ${callNullary(slot.fnId)};`);
+        }
+      }
+      for (const task of body.tasks) {
+        const group = taskGroupOf.get(task.fn);
+        if (!group) continue;
+        line(`late final ${useSupport('OwnedTaskGroup')} ${group};`);
+        initLines.push(`${group} = OwnedTaskGroup(this, TaskPolicy.${task.policy});`);
+        disposeLines.unshift(`${group}.dispose();`);
+      }
+      (body.unmounted ?? []).forEach((fnId) => disposeLines.splice(taskGroupOf.size, 0, `${callNullary(fnId)};`));
+      for (const pair of dynamicControlled) {
+        const prop = body.props.find((entry) => entry.id === pair.prop)!;
+        updateLines.push(
+          `if (widget.${prop.name} != null && widget.${prop.name} != oldWidget.${prop.name}) ${memberOf.get(pair.local!)!} = widget.${prop.name}!;`
+        );
+      }
+      if (syncObserversFn && analysis.observers.inputDependencies.some((id) => body.props.some((p) => p.id === id))) {
+        updateLines.push(`${syncObserversFn}();`);
+      }
+      const prefCap = capOf('preferences');
+      if (prefCap && typeof prefCap.meta?.publish === 'string' && Array.isArray(prefCap.meta.items)) {
+        const pKeys = (prefCap.meta.items as { key?: string }[]).map((x) => x.key ?? '').filter(Boolean);
+        depLines.push(
+          `${memberOf.get(prefCap.meta.publish)!}(${pKeys.map((k) => `${useSupport('protoPreference')}(context, ${dartString(k)})`).join(', ')});`
+        );
+      }
+      if (syncObserversFn && analysis.observers.inputDependencies.some((id) => body.consumes.some((c) => c.binding.id === id))) {
+        depLines.push(`${syncObserversFn}();`);
+      }
+      if (createdFlag) {
+        const calls = body.created.map((fnId) => `${callNullary(fnId)};`).join(' ');
+        depLines.push(`if (!${createdFlag}) { ${createdFlag} = true; ${calls} }`);
+      }
+
+      const lifecycles: readonly (readonly [sig: string, lines: string[], superCall: string, superAtEnd: boolean])[] = [
+        ['void initState()', initLines, 'super.initState();', false],
+        ['void didChangeDependencies()', depLines, 'super.didChangeDependencies();', false],
+        [`void didUpdateWidget(covariant ${body.name} oldWidget)`, updateLines, 'super.didUpdateWidget(oldWidget);', false],
+        ['void dispose()', disposeLines, 'super.dispose();', true],
+      ];
+      for (const [sig, lines, superCall, superAtEnd] of lifecycles) {
+        if (!lines.length) continue;
+        componentWriter.blank().line('@override').block(`${sig} {`, () => {
+          if (!superAtEnd) line(superCall);
+          lines.forEach(line);
+          if (superAtEnd) line(superCall);
+        });
+      }
+
+      if (syncObserversFn) {
+        componentWriter.blank().block(`void ${syncObserversFn}() {`, () => {
+          observers.forEach((obs, idx) => {
+            const slots = obsSlots[idx]!;
+            const nexts = slots.map((slot, j) => {
+              const name = `next${idx}_${j}`;
+              line(`final ${name} = ${callNullary(slot.fnId)};`);
+              return name;
             });
-        }
-
-        if (syncObserversFn) {
-          componentWriter.blank().block(`void ${syncObserversFn}() {`, () => {
-            observers.forEach((obs, idx) => {
-              const slots = obsSlots[idx]!;
-              const nexts = slots.map((slot, j) => {
-                const name = `next${idx}_${j}`;
-                line(`final ${name} = ${callNullary(slot.fnId)};`);
-                return name;
-              });
-              const changed = slots
-                .map((slot, j) => `!${sameHelperFor(slot.type)}(${slot.field}, ${nexts[j]!})`)
-                .join(' || ');
-              componentWriter.block(`if (${changed}) {`, () => {
-                slots.forEach((slot, j) => line(`${slot.field} = ${nexts[j]!};`));
-                line(`${callNullary(obs.fn)};`);
-              });
+            const changed = slots.map((slot, j) => `!${sameHelperFor(slot.type)}(${slot.field}, ${nexts[j]!})`).join(' || ');
+            componentWriter.block(`if (${changed}) {`, () => {
+              slots.forEach((slot, j) => line(`${slot.field} = ${nexts[j]!};`));
+              line(`${callNullary(obs.fn)};`);
             });
           });
-        }
+        });
+      }
 
-        for (const fn of body.behaviors) {
-          if (!analysis.reachedBehaviors.has(fn.binding.id)) continue;
-          if (fn.phase === 'task' && !taskGroupOf.has(fn.binding.id)) continue;
-          const scope = new NameAllocator(fnReserved);
-          const locals = new Map<string, string>();
-          const types = new Map<string, IR.ValueType>();
-          const params: string[] = [];
-          let task: StmtEnv['task'];
-          if (fn.phase === 'task') {
-            const gen = scope.take('gen');
-            params.push(`int ${gen}`);
-            task = [taskGroupOf.get(fn.binding.id)!, gen];
-          }
-          for (const param of fn.params) {
-            const local = scope.take(param.name);
-            locals.set(param.id, local);
-            types.set(param.id, param.type);
-            params.push(`${dartType(param.type, param.source)} ${local}`);
-          }
-          const retType =
-            fn.phase === 'task' ? 'Future<void>' : dartType(fn.binding.type, fn.binding.source);
-          const asyncMod = fn.phase === 'task' ? ' async' : '';
-          componentWriter
-            .blank()
-            .block(
-              `${retType} ${memberOf.get(fn.binding.id)!}(${params.join(', ')})${asyncMod} {`,
-              () => {
-                emitStmts(fn.body, componentWriter, scope, {
-                  locals,
-                  types,
-                  promoted: new Map(),
-                  nonNull: new Set(),
-                  task,
-                });
-              }
-            );
+      for (const fn of body.behaviors) {
+        if (!analysis.reachedBehaviors.has(fn.binding.id)) continue;
+        if (fn.phase === 'task' && !taskGroupOf.has(fn.binding.id)) continue;
+        const scope = new NameAllocator(fnReserved);
+        const locals = new Map<string, string>();
+        const types = new Map<string, IR.ValueType>();
+        const params: string[] = [];
+        let task: StmtEnv['task'];
+        if (fn.phase === 'task') {
+          const gen = scope.take('gen');
+          params.push(`int ${gen}`);
+          task = [taskGroupOf.get(fn.binding.id)!, gen];
         }
+        for (const param of fn.params) {
+          const local = scope.take(param.name);
+          locals.set(param.id, local);
+          types.set(param.id, param.type);
+          params.push(`${dartType(param.type, param.source)} ${local}`);
+        }
+        const retType = fn.phase === 'task' ? 'Future<void>' : dartType(fn.binding.type, fn.binding.source);
+        const asyncMod = fn.phase === 'task' ? ' async' : '';
+        componentWriter.blank().block(`${retType} ${memberOf.get(fn.binding.id)!}(${params.join(', ')})${asyncMod} {`, () => {
+          emitStmts(fn.body, componentWriter, scope, { locals, types, promoted: new Map(), nonNull: new Set(), task });
+        });
+      }
 
-        componentWriter
-          .blank()
-          .line('@override')
-          .block('Widget build(BuildContext context) {', () => {
-            const provided = body.provides.map((prov, idx) => {
-              const snap = `p${idx}`;
-              const expr = callNullary(prov.fn);
-              line(`final ${snap} = ${expr};`);
-              return [contextKeyNames.get(prov.key)!, snap, expr] as const;
-            });
-            let tree = renderRoot();
-            for (const [keyConst, snap, expr] of [...provided].reverse()) {
-              tree = `${keyConst}.provideValue(sourceToken: this, value: ${snap}, read: () => mounted ? ${expr} : ${snap}, child: ${tree})`;
-            }
-            line(`return ${tree};`);
-          });
-      })
-      .blank();
+      componentWriter.blank().line('@override').block('Widget build(BuildContext context) {', () => {
+        const provided = body.provides.map((prov, idx) => {
+          const snap = `p${idx}`;
+          const expr = callNullary(prov.fn);
+          line(`final ${snap} = ${expr};`);
+          return [contextKeyNames.get(prov.key)!, snap, expr] as const;
+        });
+        let tree = renderRoot();
+        for (const [keyConst, snap, expr] of [...provided].reverse()) {
+          tree = `${keyConst}.provideValue(sourceToken: this, value: ${snap}, read: () => mounted ? ${expr} : ${snap}, child: ${tree})`;
+        }
+        line(`return ${tree};`);
+      });
+    }).blank();
 
     // Emit Handle exposing projections and actions with disposal guard.
     if (hasHandle) {
@@ -1379,49 +1167,37 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
       const checkHandle = (name: string, fnId: string) => {
         const source = behaviorsById.get(fnId)?.binding.source ?? body.source;
         checkDartName(name, OBJECT_MEMBERS, 'Reserved Object member.', source, [fnId]);
-        if (seenHandle.has(name))
-          unsupportedHostName('Flutter', name, source, 'Duplicate Handle member.', [fnId]);
+        if (seenHandle.has(name)) unsupportedHostName('Flutter', name, source, 'Duplicate Handle member.', [fnId]);
         seenHandle.add(name);
       };
-      componentWriter
-        .block(`class ${handleCls} {`, () => {
-          componentWriter.line(`${handleCls}._(this._state);`);
-          componentWriter.line(`final ${stateCls} _state;`);
-          for (const proj of body.projections) {
-            checkHandle(proj.name, proj.fn);
-            const fn = behaviorsById.get(proj.fn)!;
-            const retType = dartType(fn.binding.type, fn.binding.source);
-            componentWriter.line(
-              `${retType} get ${proj.name} { ${guard} return _state.${callNullary(proj.fn)}; }`
-            );
-          }
-          for (const act of body.actions) {
-            checkHandle(act.name, act.fn);
-            const fn = behaviorsById.get(act.fn)!;
-            const params = fn.params.map((param, idx) => {
-              const name =
-                KEYWORDS.has(param.name) || param.name === '_state' ? `p${idx}` : param.name;
-              return [dartType(param.type, param.source), name] as const;
-            });
-            const sig = params.map(([t, n]) => `${t} ${n}`).join(', ');
-            const args = params.map(([, n]) => n).join(', ');
-            componentWriter.line(
-              `void ${act.name}(${sig}) { ${guard} _state.${memberOf.get(act.fn)!}(${args}); }`
-            );
-          }
-        })
-        .blank();
+      componentWriter.block(`class ${handleCls} {`, () => {
+        componentWriter.line(`${handleCls}._(this._state);`);
+        componentWriter.line(`final ${stateCls} _state;`);
+        for (const proj of body.projections) {
+          checkHandle(proj.name, proj.fn);
+          const fn = behaviorsById.get(proj.fn)!;
+          const retType = dartType(fn.binding.type, fn.binding.source);
+          componentWriter.line(`${retType} get ${proj.name} { ${guard} return _state.${callNullary(proj.fn)}; }`);
+        }
+        for (const act of body.actions) {
+          checkHandle(act.name, act.fn);
+          const fn = behaviorsById.get(act.fn)!;
+          const params = fn.params.map((param, idx) => {
+            const name = KEYWORDS.has(param.name) || param.name === '_state' ? `p${idx}` : param.name;
+            return [dartType(param.type, param.source), name] as const;
+          });
+          const sig = params.map(([t, n]) => `${t} ${n}`).join(', ');
+          const args = params.map(([, n]) => n).join(', ');
+          componentWriter.line(`void ${act.name}(${sig}) { ${guard} _state.${memberOf.get(act.fn)!}(${args}); }`);
+        }
+      }).blank();
     }
   }
 
   // Assemble minimal Dart library header and emitted sections.
   const out = new CodeWriter();
   if (needUi) out.line("import 'dart:ui';").blank();
-  out.line(
-    needMaterial
-      ? "import 'package:flutter/material.dart';"
-      : "import 'package:flutter/widgets.dart';"
-  );
+  out.line(needMaterial ? "import 'package:flutter/material.dart';" : "import 'package:flutter/widgets.dart';");
   if (needServices) out.line("import 'package:flutter/services.dart';");
   if (needSupport) out.line(`import ${dartString(options.support ?? 'proto_support.dart')};`);
   for (const [uri, prefix] of extPrefixes) {

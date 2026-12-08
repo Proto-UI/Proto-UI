@@ -1,8 +1,5 @@
 import { bindPress } from './elements.ts';
-import {
-  TriggerRoute as BaseTriggerRoute,
-  type PressHandlers,
-} from '@proto.ui/module-as-trigger/web';
+import { TriggerRoute as BaseTriggerRoute, type PressHandlers } from '@proto.ui/module-as-trigger/web';
 export { mergeTwTokensV0, type FocusRequestOptions } from '@proto.ui/core';
 export { createFocusTarget, focusElement } from '@proto.ui/module-focus/web';
 
