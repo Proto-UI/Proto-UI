@@ -16,6 +16,10 @@ async function fixture(t) {
     '<h1>Exact preview content</h1>'
   );
   await writeFile(join(root, 'sites', generation, 'app.js'), 'globalThis.previewLoaded = true;');
+  await writeFile(
+    join(root, 'sites', generation, '.publisher-receipt.json'),
+    JSON.stringify({ internal: true })
+  );
   const manifest = {
     checkedAt: new Date().toISOString(),
     previews: [{ pr: '596', head_sha: 'a'.repeat(40), status: 'ready', generation }],
@@ -111,4 +115,12 @@ test('does not present a failed synchronization as an empty healthy catalog', as
   manifest.previews = [];
   await save();
   assert.equal((await get('/', { host: 'preview.example.internal:8188' })).status, 503);
+});
+
+test('rejects protocol-relative double-slash paths and hides internal publisher receipt', async (t) => {
+  const { get } = await fixture(t);
+  const doubled = await get('//en');
+  assert.equal(doubled.status, 400);
+  assert.equal(doubled.headers.location, undefined);
+  assert.equal((await get('/.publisher-receipt.json')).status, 404);
 });
