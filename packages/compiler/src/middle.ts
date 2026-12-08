@@ -298,7 +298,7 @@ export function analyzeBody(body: ComponentBody, target: ProtoTarget = 'react'):
           bucket.add(stmt.effect === 'cap' ? `${stmt.cap ?? 'cap'}.${stmt.op ?? stmt.fn}` : stmt.fn);
           stmt.args.forEach(scanExpr);
         }
-        if (stmt.kind === 'if' && walkLive(stmt.then) && walkLive(stmt.else)) return true;
+        if (stmt.kind === 'if') { const tDone = walkLive(stmt.then), eDone = walkLive(stmt.else); if (tDone && eDone) return true; }
         if (stmt.kind === 'match') {
           const done = stmt.cases.map((arm) => walkLive(arm.body));
           if (done.length > 0 && done.every(Boolean)) return true;

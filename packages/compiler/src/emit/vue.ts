@@ -321,7 +321,7 @@ function emitComponent(
     const nv = sc.take('nextNum');
     w.line(`const ${nv} = ${val}; if (!Object.is($st.${m}.value, ${nv})) $st.${m} = Object.freeze({ value: ${nv} });`);
   };
-  const transitivePure = (roots: Iterable<string>): Behavior[] => {
+  const transitivePure = (roots: Iterable<string>, includeRoots = false): Behavior[] => {
     const seen = new Set<string>(), out: Behavior[] = [];
     const visit = (id: string, isRoot = true) => {
       if (seen.has(id)) return;
@@ -331,7 +331,7 @@ function emitComponent(
         if (b && (b.phase === 'pure' || b.phase === 'init')) visit(dep, false);
       }
       const fn = behaviors.get(id);
-      if (!isRoot && fn && (fn.phase === 'pure' || fn.phase === 'init')) out.push(fn);
+      if ((!isRoot || includeRoots) && fn && (fn.phase === 'pure' || fn.phase === 'init')) out.push(fn);
     };
     for (const id of roots) visit(id, true);
     return out;
@@ -344,10 +344,10 @@ function emitComponent(
       else w.block(`const ${name} = (${ps}): ${ret} => {`, () => emitStmts(ctx, fn.body, w, sc), '};');
     });
   };
-  const emitStagedPures = (rootId: string, staged: ReadonlySet<string>, hooks: Partial<HostHooks>, sc: NameAllocator): Map<string, string> => {
+  const emitStagedPures = (roots: string | readonly string[], staged: ReadonlySet<string>, hooks: Partial<HostHooks>, sc: NameAllocator, includeRoots = false): Map<string, string> => {
     const fnMap = new Map(ctx.fnNames);
     if (!staged.size) return fnMap;
-    for (const pf of transitivePure([rootId])) {
+    for (const pf of transitivePure(typeof roots === 'string' ? [roots] : roots, includeRoots)) {
       if (![...(analysis.behaviors.get(pf.binding.id)?.reads ?? [])].some((r) => staged.has(r))) continue;
       const lp = sc.take(pf.binding.name);
       fnMap.set(pf.binding.id, lp);
@@ -355,29 +355,29 @@ function emitComponent(
     }
     return fnMap;
   };
-  const emitObsBefore = (obs: ReturnType<typeof affectedObservers>, sc: NameAllocator) => {
+  const emitObsBefore = (obs: ReturnType<typeof affectedObservers>, sc: NameAllocator, fnMap?: Map<string, string>) => {
     const prior = new Map<string, string>();
     for (const o of obs) for (const id of o.watched) if (!prior.has(id)) {
       const pv = sc.take('prevObs');
       prior.set(id, pv);
-      w.line(`const ${pv} = ${fnName(id)}();`);
+      w.line(`const ${pv} = ${fnMap?.get(id) ?? fnName(id)}();`);
     }
     return prior;
   };
-  const emitObsAfter = (obs: ReturnType<typeof affectedObservers>, prior: Map<string, string>, sc: NameAllocator) => {
+  const emitObsAfter = (obs: ReturnType<typeof affectedObservers>, prior: Map<string, string>, sc: NameAllocator, fnMap?: Map<string, string>) => {
     if (!obs.length) return;
     const oc = sup('actions', 'observeCallback');
     const chg = new Map<string, string>();
     for (const [id, pv] of prior) {
       const cv = sc.take('chgObs');
       chg.set(id, cv);
-      w.line(`const ${cv} = !${emitEquality(ctx, behaviors.get(id)!.binding.type, pv, `${fnName(id)}()`, true)};`);
+      w.line(`const ${cv} = !${emitEquality(ctx, behaviors.get(id)!.binding.type, pv, `${fnMap?.get(id) ?? fnName(id)}()`, true)};`);
     }
     for (const o of obs) w.line(`if (${o.watched.map((id) => chg.get(id)!).join(' || ')}) ${oc}(${fnName(o.fn)}());`);
   };
-  const emitPublish = (writes: readonly { field: string; value: string }[], sc: NameAllocator) => {
+  const emitPublish = (writes: readonly { field: string; value: string }[], sc: NameAllocator, skipObs = false) => {
     if (!writes.length) return;
-    const obs = affectedObservers(analysis.observers, writes.map((x) => x.field));
+    const obs = skipObs ? [] : affectedObservers(analysis.observers, writes.map((x) => x.field));
     const prior = emitObsBefore(obs, sc);
     const doneCells = new Set<VueCell>();
     for (const item of writes) {
@@ -773,9 +773,18 @@ function emitComponent(
               const sc = ctx.names.scope();
               const sh = (v: string): Partial<HostHooks> => ({ readProp: (p) => mem(v, p.name), readContext: (c) => ctxObs.some((x) => x.binding.id === c.binding.id) ? mem(v, ctxMembers.get(c.binding.id)!) : readCtx(c.binding.id) });
               let prior = new Map<string, string>();
-              if (obs.length) { if (hasInputs) w.line('$inputs = $before;'); prior = withEnv(ctx, sh('$before'), undefined, () => emitObsBefore(obs, sc)); }
-              if (dyn.length) emitPublish(dyn.map((p) => { const inp = mem('$after', ctx.propsById.get(p.prop)!.name); return { field: p.local!, value: `(${inp}.kind === "present" ? ${inp}.value : ${readField(p.local!)})` }; }), sc);
-              if (obs.length) { if (hasInputs) w.line('$inputs = $after;'); withEnv(ctx, sh('$after'), undefined, () => emitObsAfter(obs, prior, sc)); }
+              const obsIds = obs.flatMap((o) => o.watched), ctxDeps = new Set(ctxObs.map((c) => c.binding.id));
+              if (obs.length) {
+                if (hasInputs) w.line('$inputs = $before;');
+                const bMap = ctxObs.length ? emitStagedPures(obsIds, ctxDeps, sh('$before'), sc, true) : undefined;
+                prior = withEnv(ctx, sh('$before'), bMap, () => emitObsBefore(obs, sc, bMap));
+              }
+              if (dyn.length) emitPublish(dyn.map((p) => { const inp = mem('$after', ctx.propsById.get(p.prop)!.name); return { field: p.local!, value: `(${inp}.kind === "present" ? ${inp}.value : ${readField(p.local!)})` }; }), sc, true);
+              if (obs.length) {
+                if (hasInputs) w.line('$inputs = $after;');
+                const aMap = ctxObs.length ? emitStagedPures(obsIds, ctxDeps, sh('$after'), sc, true) : undefined;
+                withEnv(ctx, sh('$after'), aMap, () => emitObsAfter(obs, prior, sc, aMap));
+              }
             }, '}));');
           }, '});');
         }

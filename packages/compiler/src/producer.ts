@@ -100,9 +100,9 @@ const isContextParam = (type: ts.Type) => /^(ReadContext|ActionContext|TaskConte
 
 type StaticEnv = Map<ts.Symbol, StaticVal>;
 type StaticVal =
-  | { kind: 'expr'; node: ts.Expression; env?: StaticEnv }
+  | { kind: 'expr'; node: ts.Expression; env?: StaticEnv; allocKey?: string }
   | { kind: 'proto'; call: ts.CallExpression; env: StaticEnv; key: string }
-  | { kind: 'hook'; call: ts.CallExpression; env: StaticEnv }
+  | { kind: 'hook'; call: ts.CallExpression; env: StaticEnv; allocKey?: string }
   | { kind: 'obj'; props: Map<string, StaticVal> }
   | { kind: 'arr'; items: StaticVal[] }
   | { kind: 'fn'; decl: ts.FunctionLikeDeclaration; env: StaticEnv };
@@ -133,7 +133,8 @@ interface CompBuilder {
   created: string[]; unmounted: string[]; observers: IR.ChangeObserver[];
   connections: IR.EventConnection[]; projections: IR.NamedBehavior[]; actions: IR.NamedBehavior[];
   env: Map<ts.Symbol, HandleValue>; typesById: Map<string, IR.ValueType>; helperCache: Map<ts.Node, string>;
-  hookCache?: Map<ts.Node, HandleValue | undefined>;
+  hookCache?: Map<string, HandleValue | undefined>;
+  capNodes?: Map<IR.CapabilityUse, ts.Node>;
   renderFn?: ts.FunctionLikeDeclaration; currentHook?: string;
   focusFields?: { focused: string; focusVisible: string };
   prefFields?: Map<string, string>; prefPub?: IR.Behavior;
@@ -151,7 +152,7 @@ class ModuleProducer {
   readonly externs: IR.ExternIR[] = [];
   readonly externCache = new Map<unknown, IR.ExternIR>();
   readonly families: IR.AnatomyFamilyIR[] = [];
-  readonly familyCache = new Map<ts.Node, IR.AnatomyFamilyIR>();
+  readonly familyCache = new Map<string, IR.AnatomyFamilyIR>();
   readonly components: IR.ComponentBody[] = [];
   readonly componentCache = new Map<string, string>();
   readonly usedCompIds = new Set<string>();
@@ -254,7 +255,7 @@ class ModuleProducer {
     return val?.kind === 'expr' ? readBool(val.node) : undefined;
   }
 
-  evalStatic(expr: ts.Expression, env: StaticEnv, depth = 0): StaticVal | undefined {
+  evalStatic(expr: ts.Expression, env: StaticEnv, depth = 0, stack = '', active = new Set<ts.FunctionLikeDeclaration>()): StaticVal | undefined {
     if (depth > 24) return undefined;
     const inner = unwrap(expr);
     if (ts.isIdentifier(inner)) {
@@ -263,9 +264,9 @@ class ModuleProducer {
       if (env.has(sym)) return env.get(sym);
       const decl = sym.valueDeclaration;
       if (decl && ts.isVariableDeclaration(decl) && decl.initializer && ts.isVariableDeclarationList(decl.parent) && (decl.parent.flags & ts.NodeFlags.Const)) {
-        return this.evalStatic(decl.initializer, env, depth + 1);
+        return this.evalStatic(decl.initializer, env, depth + 1, stack, active);
       }
-      if (decl && ts.isExportAssignment(decl) && !decl.isExportEquals) return this.evalStatic(decl.expression, env, depth + 1);
+      if (decl && ts.isExportAssignment(decl) && !decl.isExportEquals) return this.evalStatic(decl.expression, env, depth + 1, stack, active);
       if (decl && ts.isFunctionLike(decl) && 'body' in decl && decl.body) return { kind: 'fn', decl: decl as ts.FunctionLikeDeclaration, env };
       return undefined;
     }
@@ -273,21 +274,21 @@ class ModuleProducer {
     if (ts.isObjectLiteralExpression(inner)) {
       const props = new Map<string, StaticVal>();
       for (const e of objectEntries(inner)) {
-        props.set(e.name, this.evalStatic(e.expr, env, depth + 1) ?? { kind: 'expr', node: e.expr, env });
+        props.set(e.name, this.evalStatic(e.expr, env, depth + 1, stack, active) ?? { kind: 'expr', node: e.expr, env });
       }
       return { kind: 'obj', props };
     }
     if (ts.isArrayLiteralExpression(inner)) {
-      return { kind: 'arr', items: inner.elements.map((el) => this.evalStatic(el as ts.Expression, env, depth + 1) ?? { kind: 'expr', node: el as ts.Expression, env }) };
+      return { kind: 'arr', items: inner.elements.map((el) => this.evalStatic(el as ts.Expression, env, depth + 1, stack, active) ?? { kind: 'expr', node: el as ts.Expression, env }) };
     }
     if (ts.isPropertyAccessExpression(inner)) {
-      const base = this.evalStatic(inner.expression, env, depth + 1);
+      const base = this.evalStatic(inner.expression, env, depth + 1, stack, active);
       if (base?.kind === 'obj') return base.props.get(inner.name.text);
       return undefined;
     }
     if (ts.isElementAccessExpression(inner)) {
-      const base = this.evalStatic(inner.expression, env, depth + 1);
-      const idxV = this.evalStatic(inner.argumentExpression, env, depth + 1);
+      const base = this.evalStatic(inner.expression, env, depth + 1, stack, active);
+      const idxV = this.evalStatic(inner.argumentExpression, env, depth + 1, stack, active);
       const idxExpr = idxV?.kind === 'expr' ? idxV.node : inner.argumentExpression;
       if (base?.kind === 'arr') { const n = readNumber(idxExpr); return n !== undefined ? base.items[n] : undefined; }
       if (base?.kind === 'obj') { const s = readString(idxExpr); return s !== undefined ? base.props.get(s) : undefined; }
@@ -296,36 +297,45 @@ class ModuleProducer {
     if (ts.isCallExpression(inner)) {
       const an = this.authName(inner.expression);
       if (an === 'definePrototype') return { kind: 'proto', call: inner, env, key: `${inner.pos}:${this.envFp(env)}` };
-      if (an === 'defineAsHook') return { kind: 'hook', call: inner, env };
-      if (an && /^(createContextKey|createAnatomyFamily|declareExtern|tw|equals|asFocusable|asAccessible|asTrigger|asControlLabel|asFocusScope)$/.test(an)) return { kind: 'expr', node: inner, env };
-      const callee = this.evalStatic(inner.expression, env, depth + 1);
+      if (an === 'defineAsHook') return { kind: 'hook', call: inner, env, allocKey: `${inner.pos}:${stack}` };
+      if (an && /^(createContextKey|createAnatomyFamily|declareExtern|tw|equals|asFocusable|asAccessible|asTrigger|asControlLabel|asFocusScope)$/.test(an)) {
+        return { kind: 'expr', node: inner, env, ...(an === 'createAnatomyFamily' ? { allocKey: `${inner.pos}:${stack}` } : {}) };
+      }
+      const callee = this.evalStatic(inner.expression, env, depth + 1, stack, active);
       const sig = callee?.kind === 'fn' ? callee.decl : this.checker.getResolvedSignature(inner)?.declaration;
       const baseEnv = callee?.kind === 'fn' ? callee.env : env;
       if (sig && ts.isFunctionLike(sig) && 'body' in sig && sig.body && !sig.getSourceFile().isDeclarationFile) {
-        const sub = new Map(baseEnv);
-        sig.parameters.forEach((p, i) => {
-          if (!ts.isIdentifier(p.name) || i >= inner.arguments.length) return;
-          const ps = this.symOf(p.name);
-          if (!ps) return;
-          const arg = inner.arguments[i]!;
-          sub.set(ps, this.evalStatic(arg, env, depth + 1) ?? { kind: 'expr', node: arg, env });
-        });
-        if (ts.isBlock(sig.body)) {
-          for (const st of sig.body.statements) {
-            if (ts.isVariableStatement(st) && (st.declarationList.flags & ts.NodeFlags.Const)) {
-              for (const d of st.declarationList.declarations) {
-                if (ts.isIdentifier(d.name) && d.initializer) {
-                  const ds = this.symOf(d.name);
-                  if (ds) sub.set(ds, this.evalStatic(d.initializer, sub, depth + 1) ?? { kind: 'expr', node: d.initializer, env: sub });
+        if (active.has(sig)) rejectSource('PUI_RENDER_CYCLE', 'view', inner, 'Recursive helper call is unsupported.');
+        active.add(sig);
+        try {
+          const nextStack = `${stack}/${inner.pos}`;
+          const sub = new Map(baseEnv);
+          sig.parameters.forEach((p, i) => {
+            if (!ts.isIdentifier(p.name) || i >= inner.arguments.length) return;
+            const ps = this.symOf(p.name);
+            if (!ps) return;
+            const arg = inner.arguments[i]!;
+            sub.set(ps, this.evalStatic(arg, env, depth + 1, stack, active) ?? { kind: 'expr', node: arg, env });
+          });
+          if (ts.isBlock(sig.body)) {
+            for (const st of sig.body.statements) {
+              if (ts.isVariableStatement(st) && (st.declarationList.flags & ts.NodeFlags.Const)) {
+                for (const d of st.declarationList.declarations) {
+                  if (ts.isIdentifier(d.name) && d.initializer) {
+                    const ds = this.symOf(d.name);
+                    if (ds) sub.set(ds, this.evalStatic(d.initializer, sub, depth + 1, nextStack, active) ?? { kind: 'expr', node: d.initializer, env: sub });
+                  }
                 }
-              }
-            } else if (ts.isReturnStatement(st) && st.expression) {
-              return this.evalStatic(st.expression, sub, depth + 1) ?? { kind: 'expr', node: st.expression, env: sub };
-            } else return undefined;
+              } else if (ts.isReturnStatement(st) && st.expression) {
+                return this.evalStatic(st.expression, sub, depth + 1, nextStack, active) ?? { kind: 'expr', node: st.expression, env: sub };
+              } else return undefined;
+            }
+            return undefined;
           }
-          return undefined;
+          return this.evalStatic(sig.body, sub, depth + 1, nextStack, active) ?? { kind: 'expr', node: sig.body, env: sub };
+        } finally {
+          active.delete(sig);
         }
-        return this.evalStatic(sig.body, sub, depth + 1) ?? { kind: 'expr', node: sig.body, env: sub };
       }
     }
     return { kind: 'expr', node: inner, env };
@@ -462,9 +472,11 @@ class ModuleProducer {
   }
 
   resolveAnatomyFamily(expr: ts.Expression): IR.AnatomyFamilyIR {
-    const call = this.resolveExpr(expr);
+    const st = this.evalStatic(expr, this.staticEnv);
+    const call = st?.kind === 'expr' ? unwrap(st.node) : this.resolveExpr(expr);
     if (!ts.isCallExpression(call) || this.authName(call.expression) !== 'createAnatomyFamily') fail('producer/anatomy', expr, 'Expected createAnatomyFamily.');
-    let fam = this.familyCache.get(call);
+    const cacheKey = st?.kind === 'expr' && st.allocKey ? st.allocKey : `${call.pos}`;
+    let fam = this.familyCache.get(cacheKey);
     if (!fam) {
       const debugName = readString(call.arguments[0]) ?? `fam_${this.families.length}`, spec = asObj(call.arguments[1]);
       const rolesObj = spec && asObj(getObjectPropExpr(spec, 'roles')), scalarMap: Record<string, IR.ValueType> = { boolean: 'bool', number: 'number', string: 'text' };
@@ -477,7 +489,7 @@ class ModuleProducer {
         return [{ name: re.name, states, actions, focusSelf: readBool(getObjectPropExpr(ro, 'focusSelf')) === true, source: this.spanOf(re.node) }];
       }) : [];
       fam = { id: `fam:${this.families.length}`, debugName, roles, source: this.spanOf(call) };
-      this.families.push(fam); this.familyCache.set(call, fam);
+      this.families.push(fam); this.familyCache.set(cacheKey, fam);
     }
     return fam;
   }
@@ -592,6 +604,9 @@ class ModuleProducer {
           const anatRoot = anat && ts.isPropertyAccessExpression(anat) && anat.name.text === 'anatomy' ? unwrap(anat.expression) : undefined;
           if (anatRoot && ts.isIdentifier(anatRoot) && ctxSyms.has(this.symOf(anatRoot)!)) {
             const fam = this.resolveAnatomyFamily(expr.arguments[0]!);
+            if (!comp.capabilities.some((c) => c.kind === 'anatomy' && c.meta?.family === fam.id && typeof c.meta?.role === 'string')) {
+              rejectSource('PUI_ANATOMY_SCOPE', 'anatomy', expr, `Component must claim ${fam.debugName} before accessing anatomy order.`);
+            }
             if (method === 'partsOf') {
               const role = this.staticString(expr.arguments[1]) ?? '';
               return { expr: { kind: 'capOp', cap: 'anatomy', op: 'partsOf', args: [{ kind: 'lit', value: { kind: 'text', value: fam.id } }, { kind: 'lit', value: { kind: 'text', value: role } }], source: this.spanOf(expr) }, type: this.internType(`parts:${fam.id}:${role}`, () => ({ kind: 'parts', family: fam.id, role, source: this.spanOf(expr) })) };
@@ -634,6 +649,9 @@ class ModuleProducer {
               return { expr: { kind: 'capOp', cap: 'anatomy', op: 'get', args: [base.expr, { kind: 'lit', value: { kind: 'text', value: stName } }], source: this.spanOf(expr) }, type: stType };
             }
           }
+        }
+        if (this.lookupHandle(comp, expr.expression, bound)?.kind === 'sub-cancel') {
+          rejectSource('PUI_ANATOMY_CANCEL', 'anatomy', expr, 'Cannot cancel anatomy subscription outside setup.');
         }
         const sigDecl = this.checker.getResolvedSignature(expr)?.declaration;
         const rt = expected ?? this.lowerType(this.typeOf(expr), expr, true);
@@ -704,12 +722,17 @@ class ModuleProducer {
             const fam = this.families.find((f) => f.id === dt.family);
             const actName = this.staticString(callExpr.arguments[0]) ?? '';
             const aSpec = fam?.roles.find((r) => r.name === dt.role)?.actions.find((a) => a.name === actName);
-            const args = callExpr.arguments.slice(1).map((a, i) => lowerExpr(a, aSpec?.params[i]).expr);
+            if (!aSpec) rejectSource('PUI_ANATOMY_CALL', 'anatomy', stmtNode, `Unknown action ${actName} on role ${dt.role}.`);
+            if (callExpr.arguments.length - 1 !== aSpec.params.length) {
+              rejectSource('PUI_ANATOMY_CALL', 'anatomy', stmtNode, `Action ${actName} expects ${aSpec.params.length} args.`);
+            }
+            const args = callExpr.arguments.slice(1).map((a, i) => lowerExpr(a, aSpec.params[i]).expr);
             return { kind: 'call', fn: 'anatomy.call', effect: 'cap', cap: 'anatomy', op: 'call', args: [base.expr, { kind: 'lit', value: { kind: 'text', value: actName } }, ...args], source: this.spanOf(stmtNode) };
           }
         }
       }
       const act = this.lookupHandle(comp, callExpr.expression, bound);
+      if (act?.kind === 'sub-cancel') rejectSource('PUI_ANATOMY_CANCEL', 'anatomy', stmtNode, 'Cannot cancel anatomy subscription outside setup.');
       if (act?.kind === 'action') return { kind: 'call', fn: act.id, effect: 'invoke', args: callExpr.arguments.map((a) => lowerExpr(a).expr), source: this.spanOf(stmtNode) };
       if (phase === 'action' || phase === 'task') {
         const sigDecl = this.checker.getResolvedSignature(callExpr)?.declaration;
@@ -760,7 +783,14 @@ class ModuleProducer {
         else if (ts.isExpressionStatement(stmt)) {
           const inner = unwrap(stmt.expression);
           if (ts.isAwaitExpression(inner)) out.push(lowerAwait(inner).stmt);
-          else { const cs = ts.isCallExpression(inner) ? lowerCallStmt(inner, stmt) : undefined; if (cs) out.push(cs); else fail('producer/stmt', stmt, `Unsupported statement ${stmt.getText()}.`); }
+          else {
+            const cs = ts.isCallExpression(inner) ? lowerCallStmt(inner, stmt) : undefined;
+            if (cs) out.push(cs);
+            else {
+              if (ts.isCallExpression(inner) && ts.isPropertyAccessExpression(inner.expression)) lowerExpr(inner);
+              fail('producer/stmt', stmt, `Unsupported statement ${stmt.getText()}.`);
+            }
+          }
         } else if (!ts.isEmptyStatement(stmt)) fail('producer/stmt', stmt, `Unsupported statement ${SK[stmt.kind]}.`);
       }
       return out;
@@ -826,16 +856,23 @@ class ModuleProducer {
     const callee = calleeVal?.kind === 'hook' ? calleeVal.call : this.resolveExpr(callExpr.expression);
     if (ts.isCallExpression(callee) && this.authName(callee.expression) === 'defineAsHook') {
       const hEnv = calleeVal?.kind === 'hook' ? calleeVal.env : this.staticEnv;
-      const keyNode: ts.Node = callee;
+      const keyNode = calleeVal?.kind === 'hook' && calleeVal.allocKey ? calleeVal.allocKey : `${callee.pos}`;
       const hCache = (comp.hookCache ??= new Map());
-      if (calleeVal?.kind !== 'hook' && hCache.has(keyNode)) return hCache.get(keyNode);
+      if (!callExpr.arguments.length && hCache.has(keyNode)) return hCache.get(keyNode);
       const savedEnv = this.staticEnv;
       this.staticEnv = mergeStaticEnv(savedEnv, hEnv);
       try {
         const hc = asObj(callee.arguments[0]), sm = hc && findObjectProp(hc, 'setup');
         const hfn = sm && (ts.isMethodDeclaration(sm) ? sm : getObjectPropExpr(hc!, 'setup') && this.resolveExpr(getObjectPropExpr(hc!, 'setup')!));
-        const res = hfn && ts.isFunctionLike(hfn) && hfn.body ? this.evalSetupBody(comp, hfn, hfn.parameters[0] && ts.isIdentifier(hfn.parameters[0].name) ? this.symOf(hfn.parameters[0].name) : undefined, this.staticString(getObjectPropExpr(hc!, 'name')) ?? 'hook') : undefined;
-        if (calleeVal?.kind !== 'hook') hCache.set(keyNode, res);
+        const hNameExpr = hc && getObjectPropExpr(hc, 'name');
+        const hNameVal = hNameExpr ? this.staticString(hNameExpr) : 'hook';
+        if (hNameExpr && hNameVal === undefined) {
+          const st = this.evalStatic(hNameExpr, this.staticEnv);
+          rejectSource('PUI_STATIC_NAME', 'name', st?.kind === 'expr' ? st.node : hNameExpr, 'Hook name must be a static string.');
+        }
+        const hName = hNameVal ?? 'hook';
+        const res = hfn && ts.isFunctionLike(hfn) && hfn.body ? this.evalSetupBody(comp, hfn, hfn.parameters[0] && ts.isIdentifier(hfn.parameters[0].name) ? this.symOf(hfn.parameters[0].name) : undefined, hName) : undefined;
+        if (!callExpr.arguments.length) hCache.set(keyNode, res);
         return res;
       } finally { this.staticEnv = savedEnv; }
     }
@@ -889,7 +926,7 @@ class ModuleProducer {
     if (isDef(recv)) return this.evalDefMethod(comp, method, callExpr);
     if (ns === 'props' && method === 'define') return this.lowerPropsDefine(comp, callExpr);
     if (ns === 'state' && method === 'define') {
-      const name = readString(callExpr.arguments[0]) ?? 'state', opts = asObj(callExpr.arguments[1]) ?? fail('producer/state', callExpr, 'state.define needs options.');
+      const name = this.staticString(callExpr.arguments[0]) ?? 'state', opts = asObj(callExpr.arguments[1]) ?? fail('producer/state', callExpr, 'state.define needs options.');
       const initExpr = getObjectPropExpr(opts, 'initialize'), initFn = initExpr && this.resolveExpr(initExpr);
       if (!initFn || !ts.isFunctionLike(initFn)) fail('producer/state', callExpr, 'Missing initialize.');
       const vt = this.lowerTypeArg(callExpr, 0, () => this.lowerType(this.typeOf(initFn).getCallSignatures()[0]!.getReturnType(), initFn, true));
@@ -900,7 +937,7 @@ class ModuleProducer {
       return { kind: 'state', id, type: vt };
     }
     if (ns === 'expose') {
-      const name = readString(callExpr.arguments[0]) ?? '';
+      const name = this.staticString(callExpr.arguments[0]) ?? '';
       if (method === 'state') { const h = this.resolveHandle(comp, callExpr.arguments[1]!); if (h && ('id' in h || h.kind === 'pref')) comp.projections.push({ name, fn: h.kind === 'derived' ? h.id : this.makeRead(comp, `proj_${name}`, callExpr.arguments[1]!, (h.kind === 'pref' ? (h.key.startsWith('focus.') ? 'bool' : 'text') : comp.typesById.get(h.id)) ?? 'text') }); }
       else if (method === 'action') { const h = this.resolveHandle(comp, callExpr.arguments[1]!); if (h?.kind === 'action') comp.actions.push({ name, fn: h.id }); }
       else if (method === 'method') {
@@ -960,11 +997,19 @@ class ModuleProducer {
       return method === 'filePicker' ? { kind: 'file-picker', cap } : undefined;
     }
     if (ns === 'anatomy') {
-      const fam = this.resolveAnatomyFamily(callExpr.arguments[0]!), cap = comp.capabilities.find((c) => c.kind === 'anatomy') ?? this.lowerCap(comp, 'anatomy', callExpr, undefined, { family: fam.id });
+      const fam = this.resolveAnatomyFamily(callExpr.arguments[0]!);
+      const cap = comp.capabilities.find((c) => c.kind === 'anatomy' && c.meta?.family === fam.id)
+        ?? this.lowerCap(comp, 'anatomy', callExpr, undefined, { family: fam.id });
       const meta = ((cap as { meta?: Record<string, unknown> }).meta ??= {});
       if (method === 'claim') {
+        if (meta.role !== undefined) rejectSource('PUI_ANATOMY_CLAIM', 'anatomy', callExpr, `Duplicate claim for family ${fam.debugName}.`);
         const opts = asObj(callExpr.arguments[1]);
-        if (opts) meta.role = this.staticString(getObjectPropExpr(opts, 'role'));
+        const role = opts && this.staticString(getObjectPropExpr(opts, 'role'));
+        if (!role || !fam.roles.some((r) => r.name === role)) {
+          rejectSource('PUI_ANATOMY_ROLE', 'anatomy', callExpr, `Unknown role ${role ?? ''}.`);
+        }
+        meta.role = role;
+        (comp.capNodes ??= new Map()).set(cap, callExpr);
       } else if (method === 'subscribeParts') {
         const role = this.staticString(callExpr.arguments[1]) ?? '';
         const arg2 = callExpr.arguments[2]!;
@@ -979,8 +1024,8 @@ class ModuleProducer {
           if (ah?.kind === 'action') fnId = ah.id;
         }
         if (fnId) {
-          const subs = (meta.subscriptions ??= []) as { role: string; fn: string }[];
-          const entry = { role, fn: fnId };
+          const subs = (meta.subscriptions ??= []) as { role: string; fn: string; source: IR.SourceSpan }[];
+          const entry = { role, fn: fnId, source: this.spanOf(callExpr) };
           subs.push(entry);
           return { kind: 'sub-cancel', subs, entry };
         }
@@ -991,14 +1036,14 @@ class ModuleProducer {
 
   evalDefMethod(comp: CompBuilder, method: string, callExpr: ts.CallExpression): HandleValue | undefined {
     if (method === 'derive') {
-      const name = readString(callExpr.arguments[0]) ?? 'derived', fnExpr = this.resolveExpr(callExpr.arguments[1]!);
+      const name = this.staticString(callExpr.arguments[0]) ?? 'derived', fnExpr = this.resolveExpr(callExpr.arguments[1]!);
       if (!ts.isFunctionLike(fnExpr)) fail('producer/derive', callExpr, 'derive needs function.');
       const rt = this.lowerTypeArg(callExpr, 0, () => this.lowerType(this.typeOf(fnExpr).getCallSignatures()[0]!.getReturnType(), fnExpr, true)), id = comp.nextId(`drv_${name}`);
       comp.behaviors.push(this.lowerBehavior(comp, id, name, 'pure', fnExpr, rt, { hookOrigin: comp.currentHook }));
       comp.typesById.set(id, rt); return { kind: 'derived', id, type: rt };
     }
     if (method === 'action') {
-      const name = readString(callExpr.arguments[0]) ?? 'action', fnExpr = this.resolveExpr(callExpr.arguments[1]!);
+      const name = this.staticString(callExpr.arguments[0]) ?? 'action', fnExpr = this.resolveExpr(callExpr.arguments[1]!);
       if (!ts.isFunctionLike(fnExpr)) fail('producer/action', callExpr, 'action needs function.');
       const argTypes = callExpr.typeArguments?.[0] && ts.isTupleTypeNode(callExpr.typeArguments[0]) ? callExpr.typeArguments[0].elements.map((el) => this.lowerType(this.checker.getTypeFromTypeNode(ts.isNamedTupleMember(el) ? el.type : el), el)) : undefined;
       const id = comp.nextId(`act_${name}`);
@@ -1174,7 +1219,14 @@ class ModuleProducer {
     this.staticEnv = mergeStaticEnv(savedStatic, protoEnv);
     try {
     const cfg = call.arguments[0] && asObj(this.resolveExpr(call.arguments[0])) || fail('producer/prototype', call, 'definePrototype needs object.');
-    const protoName = this.staticString(getObjectPropExpr(cfg, 'name')) ?? 'component', sp = findObjectProp(cfg, 'setup');
+    const pNameExpr = getObjectPropExpr(cfg, 'name');
+    const pNameVal = pNameExpr ? this.staticString(pNameExpr) : 'component';
+    if (pNameExpr && pNameVal === undefined) {
+      const st = this.evalStatic(pNameExpr, this.staticEnv);
+      rejectSource('PUI_STATIC_NAME', 'name', st?.kind === 'expr' ? st.node : pNameExpr, 'Prototype name must be a static string.');
+    }
+    const protoName = pNameVal ?? 'component';
+    const sp = findObjectProp(cfg, 'setup');
     const setupFn = sp && (ts.isMethodDeclaration(sp) ? sp : getObjectPropExpr(cfg, 'setup') && this.resolveExpr(getObjectPropExpr(cfg, 'setup')!));
     if (!setupFn || !ts.isFunctionLike(setupFn) || !setupFn.body) fail('producer/prototype', call, 'Missing setup.');
     const name = publicName ?? this.exportNameOf(call) ?? this.localBindingName(call) ?? defaultComponentName(call.getSourceFile().fileName);
@@ -1187,6 +1239,34 @@ class ModuleProducer {
       env: new Map(), typesById: new Map(), helperCache: new Map(),
     };
     this.evalSetupBody(comp, setupFn, setupFn.parameters[0] && ts.isIdentifier(setupFn.parameters[0].name) ? this.symOf(setupFn.parameters[0].name) : undefined);
+    for (const cap of comp.capabilities) {
+      if (cap.kind !== 'anatomy') continue;
+      const capNode = comp.capNodes?.get(cap) ?? call;
+      const famId = cap.meta?.family, roleName = cap.meta?.role;
+      const fam = this.families.find((f) => f.id === famId);
+      const roleSpec = fam?.roles.find((r) => r.name === roleName);
+      if (!fam || !roleSpec) rejectSource('PUI_ANATOMY_ROLE', 'anatomy', capNode, 'Anatomy usage requires a valid role claim.');
+      for (const st of roleSpec.states) {
+        const proj = comp.projections.find((p) => p.name === st.name);
+        const beh = proj && comp.behaviors.find((b) => b.binding.id === proj.fn);
+        if (!beh || beh.binding.type !== st.type) {
+          rejectSource('PUI_ANATOMY_CONTRACT', 'anatomy', capNode, `Role ${roleSpec.name} requires exposed state ${st.name}: ${st.type}.`);
+        }
+      }
+      for (const act of roleSpec.actions) {
+        const expAct = comp.actions.find((a) => a.name === act.name);
+        const beh = expAct && comp.behaviors.find((b) => b.binding.id === expAct.fn);
+        if (!beh || beh.params.length !== act.params.length || beh.params.some((p, i) => p.type !== act.params[i])) {
+          rejectSource('PUI_ANATOMY_CONTRACT', 'anatomy', capNode, `Role ${roleSpec.name} requires exposed action ${act.name}.`);
+        }
+      }
+      if (roleSpec.focusSelf) {
+        const foc = comp.capabilities.find((c) => c.kind === 'focus');
+        if (foc?.meta?.command !== 'focusSelf') {
+          rejectSource('PUI_ANATOMY_CONTRACT', 'anatomy', capNode, `Role ${roleSpec.name} requires exposed method focusSelf.`);
+        }
+      }
+    }
     if (!comp.renderFn?.body) fail('producer/view', call, 'setup must return renderer.');
     const renderSym = comp.renderFn.parameters[0] && ts.isIdentifier(comp.renderFn.parameters[0].name) ? this.symOf(comp.renderFn.parameters[0].name) : undefined;
     const vRead = (n: string, e: ts.Expression, t: IR.ValueType, rEnv?: StaticEnv) => {
@@ -1205,17 +1285,24 @@ class ModuleProducer {
       }
       const st = this.evalStatic(inner, callerEnv);
       if (st && st.kind !== 'expr') return st;
-      return { kind: 'expr', node: st?.kind === 'expr' ? st.node : inner, env: callerEnv };
+      return st?.kind === 'expr' ? { ...st, env: st.env ?? callerEnv } : { kind: 'expr', node: inner, env: callerEnv };
     };
+    let slotCount = 0;
+    const childExprs = new Map<IR.ChildView, ts.Expression>();
     const svgVal = (env: StaticEnv): StaticVal => ({ kind: 'expr', node: ts.factory.createIdentifier('__svg__'), env });
-    const inlineShape = (expr: ts.Expression, rEnv: StaticEnv): { svgNodes?: IR.Geometry[]; viewNode?: IR.ViewNode } => {
+    const inlineShape = (expr: ts.Expression, rEnv: StaticEnv, nestedSvg = false): { svgNodes?: IR.Geometry[]; viewNode?: IR.ViewNode } => {
       const u = unwrap(expr);
+      if (ts.isIdentifier(u)) {
+        const s = this.symOf(u);
+        const v = s ? (rEnv.get(s) ?? this.evalStatic(u, rEnv)) : undefined;
+        if (v?.kind === 'expr') return inlineShape(v.node, v.env ?? rEnv, nestedSvg);
+      }
       if (ts.isCallExpression(u)) {
         if (ts.isPropertyAccessExpression(u.expression)) {
           const recv = unwrap(u.expression.expression);
-          if (ts.isPropertyAccessExpression(recv) && recv.name.text === 'svg') return { svgNodes: [lowerSvg(u, rEnv)] };
+          if (ts.isPropertyAccessExpression(recv) && recv.name.text === 'svg') return { svgNodes: [lowerSvg(u, rEnv, nestedSvg)] };
           const recvSt = ts.isIdentifier(recv) ? rEnv.get(this.symOf(recv)!) : undefined;
-          if (recvSt?.kind === 'expr' && ts.isIdentifier(recvSt.node) && recvSt.node.text === '__svg__') return { svgNodes: [lowerSvgTag(u.expression.name.text, u, rEnv)] };
+          if (recvSt?.kind === 'expr' && ts.isIdentifier(recvSt.node) && recvSt.node.text === '__svg__') return { svgNodes: [lowerSvgTag(u.expression.name.text, u, rEnv, nestedSvg)] };
         }
         const cal = ts.isIdentifier(u.expression) ? (rEnv.get(this.symOf(u.expression)!) ?? this.evalStatic(u.expression, rEnv)) : this.evalStatic(u.expression, rEnv);
         if (cal && (cal as unknown as RChoice).kind === 'choice') {
@@ -1286,8 +1373,9 @@ class ModuleProducer {
       }
       return {};
     };
-    const lowerSvgTag = (rawTag: string, expr: ts.CallExpression, rEnv: StaticEnv): IR.Geometry => {
+    const lowerSvgTag = (rawTag: string, expr: ts.CallExpression, rEnv: StaticEnv, nested = false): IR.Geometry => {
       const tag = (rawTag === 'root' ? 'svg' : rawTag) as IR.SvgTag;
+      if (nested && tag === 'svg') rejectSource('PUI_SVG_NESTED', 'svg', expr, 'Nested svg.root is not allowed inside SVG.');
       if (!isSvgTag(tag)) fail('producer/svg', expr, `Unknown svg ${tag}.`);
       const pObj = asObj(expr.arguments[0]), childArg = expr.arguments[1] && unwrap(expr.arguments[1]);
       const kids = childArg ? (ts.isArrayLiteralExpression(childArg) ? [...childArg.elements] : [childArg]) : [];
@@ -1300,26 +1388,36 @@ class ModuleProducer {
       return {
         kind: 'svg', tag, source: this.spanOf(expr), attributes: attrs,
         children: kids.flatMap((c) => {
-          const ex = inlineShape(c as ts.Expression, rEnv);
-          return ex.svgNodes ?? [lowerSvg(c as ts.Expression, rEnv)];
+          const ex = inlineShape(c as ts.Expression, rEnv, true);
+          return ex.svgNodes ?? [lowerSvg(c as ts.Expression, rEnv, true)];
         }),
       };
     };
-    const lowerSvg = (raw: ts.Expression, rEnv: StaticEnv = this.staticEnv): IR.Geometry => {
+    const lowerSvg = (raw: ts.Expression, rEnv: StaticEnv = this.staticEnv, nested = false): IR.Geometry => {
       const expr = unwrap(raw);
       if (ts.isCallExpression(expr) && ts.isPropertyAccessExpression(expr.expression)) {
-        return lowerSvgTag(expr.expression.name.text, expr, rEnv);
+        return lowerSvgTag(expr.expression.name.text, expr, rEnv, nested);
       }
-      const ex = inlineShape(expr, rEnv);
+      const ex = inlineShape(expr, rEnv, nested);
       if (ex.svgNodes?.[0]) return ex.svgNodes[0];
       fail('producer/svg', expr, 'Expected view.svg.*.');
     };
     const lowerView = (raw: ts.Expression, rEnv: StaticEnv = this.staticEnv): IR.ViewNode => {
       const expr = unwrap(raw);
+      if (ts.isIdentifier(expr)) {
+        const s = this.symOf(expr);
+        const v = s ? (rEnv.get(s) ?? this.evalStatic(expr, rEnv)) : undefined;
+        if (v?.kind === 'expr') return lowerView(v.node, v.env ?? rEnv);
+      }
       if (ts.isCallExpression(expr) && ts.isPropertyAccessExpression(expr.expression)) {
         const method = expr.expression.name.text, recv = unwrap(expr.expression.expression);
         if (ts.isPropertyAccessExpression(recv) && recv.name.text === 'svg') return lowerSvg(expr, rEnv);
-        if (method === 'slot') return { kind: 'slot', source: this.spanOf(expr) };
+        const recvSt = ts.isIdentifier(recv) ? rEnv.get(this.symOf(recv)!) : undefined;
+        if (recvSt?.kind === 'expr' && ts.isIdentifier(recvSt.node) && recvSt.node.text === '__svg__') return lowerSvgTag(method, expr, rEnv);
+        if (method === 'slot') {
+          if (++slotCount > 1) rejectSource('PUI_SLOT_DUPLICATE', 'slot-duplicate', expr, 'Component allows at most one view.slot().');
+          return { kind: 'slot', source: this.spanOf(expr) };
+        }
         if (method === 'nativeControl') return { kind: 'element', tag: 'native-control', children: [], source: this.spanOf(expr) };
         if (method === 'child') {
           const argNode = unwrap(expr.arguments[0]!);
@@ -1339,7 +1437,9 @@ class ModuleProducer {
             cid = cb.id; this.componentCache.set(cacheKey, cid); this.components.push(cb);
           }
           const opts = asObj(expr.arguments[1])!, pObj = asObj(getObjectPropExpr(opts, 'props'));
-          return { kind: 'child', component: cid, key: vRead('child_key', getObjectPropExpr(opts, 'key')!, 'text', rEnv), props: pObj ? objectEntries(pObj).map((e) => ({ name: e.name, fn: vRead(`cp_${e.name}`, e.expr, this.exprType(e.expr), rEnv), source: this.spanOf(e.node) })) : [], source: this.spanOf(expr) };
+          const node: IR.ChildView = { kind: 'child', component: cid, key: vRead('child_key', getObjectPropExpr(opts, 'key')!, 'text', rEnv), props: pObj ? objectEntries(pObj).map((e) => ({ name: e.name, fn: vRead(`cp_${e.name}`, e.expr, this.exprType(e.expr), rEnv), source: this.spanOf(e.node) })) : [], source: this.spanOf(expr) };
+          childExprs.set(node, expr);
+          return node;
         }
         if (method === 'el') {
           const tag = (readString(expr.arguments[0]) ?? 'div') as 'span' | 'i' | 'section' | 'div' | 'button', opts = asObj(expr.arguments[1]), kidsArr = asArr(expr.arguments[2]);
@@ -1364,14 +1464,57 @@ class ModuleProducer {
       }
       fail('producer/view', expr, `Unsupported view ${expr.getText()}.`);
     };
-    const rootExpr = ts.isBlock(comp.renderFn.body) ? (comp.renderFn.body.statements.find(ts.isReturnStatement)?.expression ?? fail('producer/view', comp.renderFn, 'Renderer missing return.')) : comp.renderFn.body;
+    const topRenderEnv: StaticEnv = new Map(this.staticEnv);
+    let rootExpr: ts.Expression | undefined;
+    if (ts.isBlock(comp.renderFn.body)) {
+      for (const st of comp.renderFn.body.statements) {
+        if (ts.isVariableStatement(st) && (st.declarationList.flags & ts.NodeFlags.Const)) {
+          for (const d of st.declarationList.declarations) {
+            if (!ts.isIdentifier(d.name) || !d.initializer) continue;
+            const ds = this.symOf(d.name), init = unwrap(d.initializer);
+            if (!ds) continue;
+            if (renderSym && ts.isPropertyAccessExpression(init) && init.name.text === 'svg' && this.symOf(unwrap(init.expression)) === renderSym) {
+              topRenderEnv.set(ds, svgVal(topRenderEnv));
+            } else {
+              topRenderEnv.set(ds, evalRenderArg(init, topRenderEnv));
+            }
+          }
+        } else if (ts.isReturnStatement(st) && st.expression) {
+          rootExpr = st.expression;
+          break;
+        }
+      }
+      if (!rootExpr) fail('producer/view', comp.renderFn, 'Renderer missing return.');
+    } else {
+      rootExpr = comp.renderFn.body;
+    }
+    const rootView = lowerView(rootExpr, topRenderEnv) as IR.RootView;
+    const hasNativeCap = comp.capabilities.some((c) => CAPABILITY_REGISTRY[c.kind]?.category === 'native');
+    const isNativeRoot = rootView.kind === 'element' && rootView.tag === 'native-control' && !rootView.children.length;
+    const hasNativeNode = (n: IR.ViewNode): boolean => n.kind === 'element' && (n.tag === 'native-control' || n.children.some(hasNativeNode));
+    if (hasNativeCap && !isNativeRoot) rejectSource('PUI_NATIVE_ROOT', 'native-control', rootExpr, 'Native control requires renderer.nativeControl() root.');
+    if (!hasNativeCap && hasNativeNode(rootView)) rejectSource('PUI_NATIVE_ROOT', 'native-control', rootExpr, 'renderer.nativeControl() requires a native control capability.');
+    if (comp.capabilities.some((c) => c.kind === 'trigger')) {
+      let directTriggers = 0;
+      const walkView = (n: IR.ViewNode) => {
+        if (n.kind === 'child') {
+          const target = this.components.find((c) => c.id === n.component);
+          if (target?.capabilities.some((c) => c.kind === 'trigger') && ++directTriggers > 1) {
+            rejectSource('trigger-branch', 'trigger-branch', childExprs.get(n) ?? rootExpr!, 'Trigger cannot directly contain multiple trigger children.');
+          }
+        } else if (n.kind === 'element') {
+          n.children.forEach(walkView);
+        }
+      };
+      walkView(rootView);
+    }
     return {
       id: comp.compId, name: publicName ?? this.exportNameOf(call) ?? this.localBindingName(call) ?? defaultComponentName(call.getSourceFile().fileName), prototypeName: protoName, source: this.spanOf(call),
       props: comp.props, consumes: comp.consumes, provides: comp.provides, fields: comp.fields, signals: comp.signals,
       ...(comp.controlled.length ? { controlled: comp.controlled } : {}), capabilities: comp.capabilities, behaviors: comp.behaviors,
       tasks: comp.tasks, created: comp.created, ...(comp.unmounted.length ? { unmounted: comp.unmounted } : {}),
       ...(comp.observers.length ? { observers: comp.observers } : {}), ...(comp.connections.length ? { connections: comp.connections } : {}),
-      projections: comp.projections, actions: comp.actions, view: lowerView(rootExpr) as IR.RootView,
+      projections: comp.projections, actions: comp.actions, view: rootView,
     };
     } finally { this.staticEnv = savedStatic; }
   }

@@ -68,7 +68,7 @@ export const CAPABILITY_REGISTRY: Readonly<Record<CapabilityKind, CapabilitySpec
     const inputs = Object.fromEntries(inputSpec ? inputSpec.split(',').map((entry) => { const [name, code] = entry.split(':'); return [name!, INPUT_KINDS[code!]!]; }) : []);
     const policies = policySpec ? Object.fromEntries(policySpec.split(';').map((entry) => { const [name, vals] = entry.split(':'); return [name!, vals!.split('/')]; })) : undefined;
     return [kind!, {
-      kind: kind as CapabilityKind, category: CATEGORIES[catCode!]!, singleton: catCode !== 'r', inputs,
+      kind: kind as CapabilityKind, category: CATEGORIES[catCode!]!, singleton: catCode !== 'r' && catCode !== 'a', inputs,
       ...(reqSpec ? { required: reqSpec.split(',') } : {}), ...(modeSpec ? { modes: modeSpec.split('/') } : {}),
       ...(policies ? { policies } : {}), ...(callbackKey ? { callbackKey } : {}), targets,
     }];

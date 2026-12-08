@@ -410,6 +410,6 @@ export function checkRootConnections(body: ComponentBody, target: string): void 
   for (const n of viewNodes(body.view)) if (n.kind === 'child') { hasChild = true; break; }
   if (!hasChild) return;
   const grouped = body.capabilities.some((c) => c.kind === 'trigger');
-  const conn = body.connections.find(({ event, scope }) => !scope && (event === 'pointer.down' || event.startsWith('key.') || (event.startsWith('press.') && !grouped)));
+  const conn = body.connections.find(({ event, scope }) => !scope && (event === 'pointer.down' || event.startsWith('key.') || (target !== 'web-components' && event.startsWith('press.') && !grouped)));
   if (conn) reject('host-lowering', conn.source, `The ${target} target cannot lower ${conn.event} on a root that composes a child component.`, [body.id]);
 }

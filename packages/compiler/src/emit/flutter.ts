@@ -1071,6 +1071,13 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
       if (syncObserversFn && analysis.observers.inputDependencies.some((id) => body.props.some((p) => p.id === id))) {
         updateLines.push(`${syncObserversFn}();`);
       }
+      const prefCap = capOf('preferences');
+      if (prefCap && typeof prefCap.meta?.publish === 'string' && Array.isArray(prefCap.meta.items)) {
+        const pKeys = (prefCap.meta.items as { key?: string }[]).map((x) => x.key ?? '').filter(Boolean);
+        depLines.push(
+          `${memberOf.get(prefCap.meta.publish)!}(${pKeys.map((k) => `${useSupport('protoPreference')}(context, ${dartString(k)})`).join(', ')});`
+        );
+      }
       if (syncObserversFn && analysis.observers.inputDependencies.some((id) => body.consumes.some((c) => c.binding.id === id))) {
         depLines.push(`${syncObserversFn}();`);
       }
