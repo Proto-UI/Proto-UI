@@ -62,11 +62,11 @@ function createDocumentSource(doc: Document) {
           });
           const next = doc.defaultView?.matchMedia?.(DARK_MEDIA_QUERY);
           if (typeof next?.addEventListener === 'function') {
-            next.addEventListener('change', onChange);
             media = next;
+            next.addEventListener('change', onChange);
           }
         } catch (error) {
-          listeners.delete(listener);
+          listeners.clear();
           try {
             teardown();
           } catch {}

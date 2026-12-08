@@ -304,4 +304,34 @@ describe('default Web color scheme source', () => {
     await Promise.resolve();
     expect(retry.invalidate).toHaveBeenCalledTimes(1);
   });
+
+  it('rolls back reentrant subscriptions when media attach throws and reconnects freshly', async () => {
+    const host = createHost();
+    const getter = createDefaultWebMetaGetter();
+    const source = createDefaultWebColorSchemeSource(getter)!;
+    const reentrantInvalidate = vi.fn();
+    let reentrantOff: (() => void) | undefined;
+    host.media.addEventListener.mockImplementationOnce((_type, listener) => {
+      host.mediaListeners.add(listener);
+      reentrantOff = source.subscribe(reentrantInvalidate);
+      throw new Error('media attach failed');
+    });
+
+    try {
+      expect(() => source.subscribe(vi.fn())).toThrow('media attach failed');
+      expect(host.observers).toHaveLength(1);
+      expect(host.observers[0].disconnect).toHaveBeenCalledTimes(1);
+      expect(host.mediaListeners.size).toBe(0);
+
+      const retry = subscribe();
+      expect(host.observers).toHaveLength(2);
+      expect(host.mediaListeners.size).toBe(1);
+      host.setDark(true);
+      await Promise.resolve();
+      expect(retry.invalidate).toHaveBeenCalledTimes(1);
+      expect(reentrantInvalidate).not.toHaveBeenCalled();
+    } finally {
+      reentrantOff?.();
+    }
+  });
 });
