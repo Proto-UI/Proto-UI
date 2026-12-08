@@ -21,9 +21,17 @@ export default definePrototype<TooltipContentProps, TooltipContentExposes>({
     const { open } = behavior.stateHandles;
     def.feedback.style.use(
       tw(
-        'z-50 inline-flex w-fit max-w-xs items-center gap-1.5 rounded-xl border border-border bg-secondary px-3 py-1.5 font-sans text-xs font-medium text-secondary-foreground shadow-md ring-1 ring-inset ring-foreground/10 text-balance'
+        'z-50 inline-flex w-fit max-w-xs items-center gap-1.5 rounded-xl border border-border bg-secondary px-3 py-1.5 font-sans text-xs font-medium text-secondary-foreground shadow-md text-balance'
       )
     );
+    def.rule({
+      when: (w) =>
+        w.all(
+          w.not(w.meta('preference.reducedTransparency').eq('reduce')),
+          w.not(w.meta('preference.forcedColors').eq('active'))
+        ),
+      intent: (i) => i.feedback.style.use(tw('ring-1 ring-inset ring-foreground/10')),
+    });
     behavior.asTransition.configure({ enterDuration: 150, leaveDuration: 100 });
     def.feedback.material.declare({
       version: 2,
@@ -59,7 +67,7 @@ export default definePrototype<TooltipContentProps, TooltipContentExposes>({
           w.meta('preference.reducedTransparency').eq('reduce'),
           w.meta('preference.forcedColors').eq('active')
         ),
-      intent: (i) => i.feedback.style.use(tw('border-foreground shadow-none ring-0')),
+      intent: (i) => i.feedback.style.use(tw('border-foreground shadow-none')),
     });
     def.rule({
       when: (w) => w.meta('preference.reducedMotion').eq('reduce'),

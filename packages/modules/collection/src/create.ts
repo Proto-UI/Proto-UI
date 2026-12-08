@@ -112,7 +112,10 @@ class CollectionModuleImpl extends ModuleBase {
     if (parts == null) return DEFAULT_POSITION;
 
     const self = this.anatomy.resolveSelfInstance();
-    const index = parts.findIndex((part) => this.anatomy.resolvePartInstance(part) === self);
+    const index =
+      self === null
+        ? -1
+        : parts.findIndex((part) => this.anatomy.resolvePartInstance(part) === self);
     const total = parts.length;
     return {
       index,

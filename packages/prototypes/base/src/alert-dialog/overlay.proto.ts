@@ -1,3 +1,4 @@
+import type { RunHandle } from '@proto.ui/core';
 import { defineAsHook, definePrototype, tw, type DefHandle } from '@proto.ui/core';
 import { asHitParticipation, asOverlay } from '@proto.ui/hooks';
 import { asTransition } from '../tools';
@@ -66,30 +67,16 @@ function setupAlertDialogMask(def: DefHandle<AlertDialogMaskProps, AlertDialogMa
   });
   const open = def.state.bool('open', false);
 
-  // and focus restoration. Do not let the participating backdrop's native
-  // pointer default steal that restored focus after Content handles the press.
-  // This is the Mask-owned root event, not a global interception policy.
-  def.event.on('pointer.down', (run, event) => {
-    if (run.props.get().passthrough) return;
-    event.control.requestDefaultActionPrevention({
-      reason: 'alertDialog-mask.background-pointer',
-      source: 'base-alert-dialog-mask',
-    });
-  });
-  let hitRegionDispose: (() => void) | null = null;
+  let hitRegionDispose: ReturnType<typeof hitParticipation.registerSelfRegion> | null = null;
   let hitSyncDisposed = false;
 
-  const syncHitParticipation = (run: any) => {
+  const syncHitParticipation = (run: RunHandle<AlertDialogMaskProps>) => {
     if (hitSyncDisposed) return;
-
-    const target = run.host?.get?.() ?? null;
 
     hitRegionDispose?.();
     hitRegionDispose = null;
 
-    if (!target) return;
-
-    hitRegionDispose = hitParticipation.registerRegion(target, {
+    hitRegionDispose = hitParticipation.registerSelfRegion({
       role: 'mask',
       mode: run.props.get().passthrough ? 'passthrough' : 'participating',
       meta: {
@@ -115,15 +102,31 @@ function setupAlertDialogMask(def: DefHandle<AlertDialogMaskProps, AlertDialogMa
     syncHitParticipation(run);
   });
 
+  const syncOpenFromContext = (run: RunHandle<AlertDialogMaskProps>, reason: string) => {
+    try {
+      const ctx = run.context.read(ALERT_DIALOG_CONTEXT);
+      updateOpen(ctx.open, reason);
+    } catch (error) {
+      if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') {
+        updateOpen(false, reason);
+        return;
+      }
+      throw error;
+    }
+  };
+
   def.lifecycle.onCreated((run) => {
-    const ctx = run.context.read(ALERT_DIALOG_CONTEXT);
-    updateOpen(ctx.open, 'reason: lifecycle.onCreated => alertDialog mask open sync');
+    syncOpenFromContext(run, 'reason: lifecycle.onCreated => alertDialog mask open sync');
   });
 
   def.lifecycle.onMounted((run) => {
     hitSyncDisposed = false;
     syncHitParticipation(run);
-    updateOpen(open.get(), 'reason: lifecycle.onMounted => alertDialog mask open sync');
+    syncOpenFromContext(run, 'reason: lifecycle.onMounted => alertDialog mask open sync');
+  });
+
+  def.lifecycle.onUpdated((run) => {
+    syncOpenFromContext(run, 'reason: lifecycle.onUpdated => alertDialog mask open sync');
   });
 
   def.lifecycle.onUnmounted(() => {

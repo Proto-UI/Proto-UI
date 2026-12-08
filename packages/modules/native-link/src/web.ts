@@ -24,7 +24,8 @@ export function createWebNativeLinkHost(getTarget: () => HTMLAnchorElement | nul
       );
       const projected = new Map<string, string | null>();
       const write = (name: string, value: string | null) => {
-        if (!projected.has(name)) before.set(name, anchor.getAttribute(name));
+        const current = anchor.getAttribute(name);
+        if (!projected.has(name) || current !== projected.get(name)) before.set(name, current);
         projected.set(name, value);
         if (value === null) anchor.removeAttribute(name);
         else anchor.setAttribute(name, value);
@@ -118,7 +119,12 @@ export function createWebNativeLinkHost(getTarget: () => HTMLAnchorElement | nul
       owners.set(anchor, lease);
       anchor.addEventListener('click', activate);
       anchor.addEventListener('auxclick', activate);
-      apply(connection.config);
+      try {
+        apply(connection.config);
+      } catch (error) {
+        lease.dispose();
+        throw error;
+      }
       return lease;
     },
   };

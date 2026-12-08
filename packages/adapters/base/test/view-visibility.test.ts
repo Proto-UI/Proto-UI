@@ -120,4 +120,29 @@ describe('adapter-base: view visibility', () => {
     expect(getComputedStyle(parent).transition).toBe('none');
     expect(getComputedStyle(child).transition).toBe('background-color 150ms linear');
   });
+
+  it('reinstalls #proto-ui-view-visibility after head removal and does not duplicate pre-existing rules', () => {
+    installViewVisibilityRule(document);
+    const first = document.getElementById('proto-ui-view-visibility');
+    expect(first).not.toBeNull();
+    const initialCss = first!.textContent;
+
+    // Removing the style tag from document.head must allow a subsequent install to restore it.
+    first!.remove();
+    expect(document.getElementById('proto-ui-view-visibility')).toBeNull();
+
+    const root = document.createElement('div');
+    root.setAttribute(PUI_VIEW_PENDING_ATTR, '');
+    document.body.appendChild(root);
+    installViewVisibilityRule(document);
+
+    const restored = document.getElementById('proto-ui-view-visibility');
+    expect(restored).not.toBeNull();
+    expect(restored!.textContent).toBe(initialCss);
+    expect(getComputedStyle(root).visibility).toBe('hidden');
+
+    // Calling installViewVisibilityRule again when the element is already present must not append duplicate rules.
+    installViewVisibilityRule(document);
+    expect(document.getElementById('proto-ui-view-visibility')!.textContent).toBe(initialCss);
+  });
 });

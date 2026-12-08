@@ -158,4 +158,69 @@ describe('ContextMenu input module lifetime', () => {
     f.replace({});
     expect(f.records).toHaveLength(1);
   });
+  it('rejects Object.prototype role names, ignores null self instances, and finishes dispose cleanup on lease throw', () => {
+    const family = createAnatomyFamily('context-input-guard', {
+      roles: { root: { cardinality: { min: 1, max: 1 } } },
+    });
+    const sys = {
+      ensureSetup() {},
+      ensureCallback() {},
+      isDisposed: () => false,
+      getCallbackCtx: () => ({}) as RunHandle<any>,
+    } as unknown as SystemCaps;
+    const caps = new CapsVault();
+    caps.attachBase([[SYS_CAP, sys]]);
+    const watchers = new Set<() => void>();
+    const part = {} as AnatomyPartView;
+    const anatomy = {
+      resolveSelfRole: () => 'root',
+      resolveSelfInstance: () => null,
+      resolvePartInstance: () => null,
+      resolvePartTarget: () => ({ leaked: true }),
+      order: { partsOf: () => [part] },
+      subscribeOrder: (_: unknown, fn: () => void) => {
+        watchers.add(fn);
+        return () => watchers.delete(fn);
+      },
+      subscribeTargets: (_: unknown, fn: () => void) => {
+        watchers.add(fn);
+        return () => watchers.delete(fn);
+      },
+    } as unknown as AnatomyPort;
+    const mod = new ContextMenuInputModuleImpl(caps, anatomy);
+    const input = mod.declare();
+    expect(() => input.configure({ anatomy: family, inputRole: 'toString' })).toThrow(
+      'Input role must belong to the anatomy family.'
+    );
+    input.configure({ anatomy: family, inputRole: 'root' });
+    const attached: unknown[] = [];
+    caps.attach([
+      [
+        CONTEXT_MENU_INPUT_HOST_CAP,
+        {
+          attach(binding: ContextMenuInputHostBinding) {
+            attached.push(binding.target);
+            return {
+              update() {},
+              dispose() {
+                throw new Error('lease-dispose-failed');
+              },
+            };
+          },
+        },
+      ],
+      [CONTEXT_MENU_INPUT_RUN_IN_CALLBACK_CAP, (fn: () => void) => fn()],
+    ]);
+    mod.onMountPhase('mounted', 1);
+    expect(attached).toEqual([]);
+    // Now resolve real self instance, attach, and verify dispose still runs subscriptions when lease.dispose throws.
+    const selfInst = {};
+    (anatomy as any).resolveSelfInstance = () => selfInst;
+    (anatomy as any).resolvePartInstance = () => selfInst;
+    mod.onMountPhase('mounted', 2);
+    expect(attached).toHaveLength(1);
+    expect(watchers.size).toBe(2);
+    expect(() => mod.dispose()).toThrow('lease-dispose-failed');
+    expect(watchers.size).toBe(0);
+  });
 });

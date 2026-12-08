@@ -440,3 +440,22 @@ it('T-IMAGE-VIEW-0001-CASE-CANCEL: listener cancellation is setup-only', () => {
   h.sys.phase = 'callback';
   expect(off).toThrow();
 });
+
+it('does not leak a lease when disposed reentrantly during attach or after disposal', () => {
+  let harness!: ReturnType<typeof createHarness>;
+  const fake = createFakeHost(undefined, () => {
+    harness.module.hooks.dispose?.();
+  });
+  harness = createHarness(fake.host);
+  const image = harness.module.facade.declare();
+  harness.sys.phase = 'callback';
+  image.sync({ source: 'image:reentrant', a11yMode: 'informative', alternativeText: 'R' });
+  harness.module.hooks.onMountPhase?.('mounted', 1);
+  expect(fake.records).toHaveLength(1);
+  expect(fake.records[0].disposed).toBe(1);
+
+  // Post-dispose mount and caps epochs must never re-attach.
+  harness.module.hooks.onMountPhase?.('mounted', 2);
+  harness.vault.attach([[IMAGE_VIEW_HOST_CAP, fake.host]]);
+  expect(fake.records).toHaveLength(1);
+});

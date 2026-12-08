@@ -120,8 +120,10 @@ export class ContextCenter {
       byInstance.set(key, record);
     }
     if (cb) record.callbacks.push(cb);
+    let active = true;
     return () => {
-      if (!cb) return;
+      if (!active || !cb) return;
+      active = false;
       const index = record.callbacks.indexOf(cb);
       if (index !== -1) record.callbacks.splice(index, 1);
     };

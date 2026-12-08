@@ -4,6 +4,10 @@ import { TOAST_FAMILY, dismissToast, createToastId } from './shared';
 import type { ToastCloseProps, ToastCloseExposes, ToastCloseAsHookContract } from './types';
 function setup(def: DefHandle<ToastCloseProps, ToastCloseExposes>) {
   const focusId = createToastId();
+  let mounted = false;
+  def.lifecycle.onMounted(() => {
+    mounted = true;
+  });
   def.anatomy.claim(TOAST_FAMILY, { role: 'close' });
   asTrigger();
   def.props.define({ disabled: { type: 'boolean', empty: 'fallback' } });
@@ -27,22 +31,21 @@ function setup(def: DefHandle<ToastCloseProps, ToastCloseExposes>) {
   def.lifecycle.onCreated(sync);
   def.props.watchAll(sync);
   const notifyFocus = (run: any, focused: boolean) => {
-    const fn = run.anatomy.partsOf(TOAST_FAMILY, 'root')[0]?.getExpose('__setFocused');
-    if (typeof fn === 'function') fn(focusId, focused);
+    try {
+      const fn = run.anatomy.partsOf(TOAST_FAMILY, 'root')[0]?.getExpose('__setFocused');
+      if (typeof fn === 'function') fn(focusId, focused);
+    } catch (error) {
+      const code = (error as { code?: string })?.code;
+      if (code === 'ANATOMY_CLAIM_INVALID' || code === 'CONTEXT_DISCONNECTED') return;
+      throw error;
+    }
   };
   focus.focused.watch((run, event) => {
     if (event.type === 'next') notifyFocus(run, event.next);
   });
   def.lifecycle.onUnmounted((run) => {
-    try {
-      notifyFocus(run, false);
-    } catch (error) {
-      if (
-        (error as { code?: string }).code !== 'ANATOMY_CLAIM_INVALID' &&
-        (error as { code?: string }).code !== 'CONTEXT_DISCONNECTED'
-      )
-        throw error;
-    }
+    mounted = false;
+    notifyFocus(run, false);
   });
   def.event.onGlobal('key.down', (_run, event) => {
     if (focus.focused.get() && !disabled.get() && event.key === ' ')
@@ -52,7 +55,7 @@ function setup(def: DefHandle<ToastCloseProps, ToastCloseExposes>) {
       });
   });
   def.event.on('press.commit', (run) => {
-    if (disabled.get()) return;
+    if (!mounted || disabled.get()) return;
     dismissToast(run, 'close');
   });
 }
