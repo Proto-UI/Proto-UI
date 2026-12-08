@@ -61,6 +61,7 @@ export function renderShadowSplitCss(
     '--pui-split-intrinsic-full-width-recipe: v1;',
     '--pui-split-dialog-motion-recipe: k1;',
     '--pui-split-native-text-recipe: l1;',
+    '--pui-split-logical-border-recipe: v1;',
     '--pui-split-inline-display: initial;',
     // Each nested Root composes its own transform, never inherited operands.
     '--pui-translate-x: initial;',
