@@ -96,6 +96,10 @@ export const resizableHandle = definePrototype<
     const axis = def.state.string('liquidGlassResizableAxis', 'horizontal');
     let mounted = false;
     let pending: { cancel(): void } | null = null;
+    let renderedAxis: string | null = null;
+    let renderedWithHandle: boolean | null = null;
+    let renderedProminence: string | null = null;
+    let renderedMaterial: string | null = null;
     const refresh = (run: RunHandle<LiquidGlassResizableHandleProps>) => {
       if (!mounted) return;
       pending?.cancel();
@@ -103,6 +107,17 @@ export const resizableHandle = definePrototype<
         pending = null;
         if (mounted) run.update();
       });
+    };
+    const flushIfDiverged = (run: RunHandle<LiquidGlassResizableHandleProps>) => {
+      const props = run.props.get();
+      if (
+        renderedAxis !== axis.get() ||
+        renderedWithHandle !== Boolean(props.withHandle) ||
+        renderedProminence !== (props.prominence ?? 'regular') ||
+        renderedMaterial !== (props.material ?? 'auto')
+      ) {
+        refresh(run);
+      }
     };
     const syncAxis = (run: RunHandle<LiquidGlassResizableHandleProps>) => {
       const nextAxis = run.context.read(RESIZABLE_CONTEXT).orientation;
@@ -159,8 +174,14 @@ export const resizableHandle = definePrototype<
       when: (w) => w.state(states.disabled).eq(true),
       intent: (i) => i.feedback.style.use(tw(`${COMMAND_DISABLED} bg-muted`)),
     });
-    def.lifecycle.onMounted(() => {
+    def.lifecycle.onMounted((run) => {
       mounted = true;
+      syncAxis(run);
+      flushIfDiverged(run);
+    });
+    def.lifecycle.onUpdated((run) => {
+      syncAxis(run);
+      flushIfDiverged(run);
     });
     def.lifecycle.onUnmounted(() => {
       mounted = false;
@@ -174,18 +195,26 @@ export const resizableHandle = definePrototype<
     });
     return (r) => {
       const props = r.read.props.get();
-      const vertical = axis.get() === 'vertical';
+      const currentAxis = axis.get();
+      const currentWithHandle = Boolean(props.withHandle);
+      const currentProminence = props.prominence ?? 'regular';
+      const currentMaterial = props.material ?? 'auto';
+      renderedAxis = currentAxis;
+      renderedWithHandle = currentWithHandle;
+      renderedProminence = currentProminence;
+      renderedMaterial = currentMaterial;
+      const vertical = currentAxis === 'vertical';
       const hitArea = r.el('span', {
         style: vertical
           ? tw('absolute block left-0 top-1/2 -translate-y-1/2 w-full h-4 z-10 select-none')
           : tw('absolute block top-0 left-1/2 -translate-x-1/2 h-full w-4 z-10 select-none'),
       });
-      if (!props.withHandle) {
+      if (!currentWithHandle) {
         const base = behavior.render ? behavior.render(r) : r.slot();
         return Array.isArray(base) ? [hitArea, ...base] : [hitArea, base];
       }
-      const prominent = props.prominence === 'prominent';
-      const opaque = props.material === 'opaque';
+      const prominent = currentProminence === 'prominent';
+      const opaque = currentMaterial === 'opaque';
       const capsuleSurface = prominent
         ? opaque
           ? 'bg-primary text-primary-foreground'

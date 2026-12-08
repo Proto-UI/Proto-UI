@@ -50,7 +50,7 @@ const UI_LIBRARY_ONLY_PROSE_RULES = [
 ];
 const COMMIT_SHA_PATTERN = /\b[0-9a-f]{40}\b/gi;
 const HAN_CHARACTER_PATTERN = /[\u4e00-\u9fff]/;
-const API_PROPS_TABLE_BLOCK = /<ApiPropsTable\b[\s\S]*?\/>/g;
+const API_PROPS_TABLE_OPEN = /<ApiPropsTable\b/g;
 const API_PROPS_TABLE_HEADERS = /headers=\{\{([^}]*)\}\}/s;
 const API_PROPS_DEFAULT_HEADER = /\bdefault\s*:\s*(['"])([^'"]+)\1/;
 const API_PROPS_ROW_DEFAULT = /(?<=[\{\s,])default\s*:\s*(['"])((?:\\.|(?!\1)[^\\])*)\1/g;
@@ -514,6 +514,100 @@ export function checkUiLibraryProse({ documents, includeGeneralLeakRules = true 
   return errors;
 }
 
+function scanJsxBalancedBrace(text, openIndex) {
+  let depth = 0;
+  let quote = null;
+  for (let i = openIndex; i < text.length; i++) {
+    const ch = text[i];
+    if (quote) {
+      if (ch === '\\') {
+        i++;
+        continue;
+      }
+      if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === '"' || ch === "'" || ch === '`') {
+      quote = ch;
+    } else if (ch === '{') {
+      depth++;
+    } else if (ch === '}') {
+      depth--;
+      if (depth === 0) return i;
+    }
+  }
+  return -1;
+}
+
+function findApiPropsTableBlocks(text) {
+  const blocks = [];
+  for (const match of text.matchAll(API_PROPS_TABLE_OPEN)) {
+    const start = match.index ?? 0;
+    let braceDepth = 0;
+    let quote = null;
+    for (let i = start + match[0].length; i < text.length; i++) {
+      const ch = text[i];
+      if (quote) {
+        if (ch === '\\') {
+          i++;
+          continue;
+        }
+        if (ch === quote) quote = null;
+        continue;
+      }
+      if (ch === '"' || ch === "'" || ch === '`') {
+        quote = ch;
+      } else if (ch === '{') {
+        braceDepth++;
+      } else if (ch === '}') {
+        braceDepth = Math.max(0, braceDepth - 1);
+      } else if (braceDepth === 0 && ch === '/' && text[i + 1] === '>') {
+        blocks.push({ block: text.slice(start, i + 2), start });
+        break;
+      }
+    }
+  }
+  return blocks;
+}
+
+function extractJsxAttributeValue(block, attrName) {
+  const prefix = `${attrName}=`;
+  let braceDepth = 0;
+  let quote = null;
+  for (let i = 0; i < block.length; i++) {
+    const ch = block[i];
+    if (quote) {
+      if (ch === '\\') {
+        i++;
+        continue;
+      }
+      if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === '"' || ch === "'" || ch === '`') {
+      quote = ch;
+    } else if (ch === '{') {
+      braceDepth++;
+    } else if (ch === '}') {
+      braceDepth = Math.max(0, braceDepth - 1);
+    } else if (
+      braceDepth === 0 &&
+      block.startsWith(prefix, i) &&
+      (i === 0 || /\s/.test(block[i - 1]))
+    ) {
+      let valueStart = i + prefix.length;
+      while (valueStart < block.length && /\s/.test(block[valueStart])) valueStart++;
+      if (block[valueStart] === '{') {
+        const valueEnd = scanJsxBalancedBrace(block, valueStart);
+        if (valueEnd !== -1) {
+          return { text: block.slice(valueStart, valueEnd + 1), offset: valueStart };
+        }
+      }
+    }
+  }
+  return null;
+}
+
 export function checkApiPropsTables({ documents }) {
   const errors = [];
   const seen = new Set();
@@ -521,9 +615,7 @@ export function checkApiPropsTables({ documents }) {
     if (seen.has(document.file)) continue;
     seen.add(document.file);
     const stripped = stripFencedCodeBlocks(document.text);
-    for (const match of stripped.matchAll(API_PROPS_TABLE_BLOCK)) {
-      const block = match[0];
-      const blockStart = match.index ?? 0;
+    for (const { block, start: blockStart } of findApiPropsTableBlocks(stripped)) {
       const headerMatch = API_PROPS_TABLE_HEADERS.exec(block);
       if (!headerMatch) continue;
       const defaultHeader = API_PROPS_DEFAULT_HEADER.exec(headerMatch[1]);
@@ -536,13 +628,15 @@ export function checkApiPropsTables({ documents }) {
         );
         continue;
       }
-      const rowsStart = block.indexOf('rows=');
-      if (rowsStart === -1) continue;
-      const rowsSegment = block.slice(rowsStart);
-      for (const rowMatch of rowsSegment.matchAll(API_PROPS_ROW_DEFAULT)) {
+      const rowsAttr = extractJsxAttributeValue(block, 'rows');
+      if (!rowsAttr) continue;
+      for (const rowMatch of rowsAttr.text.matchAll(API_PROPS_ROW_DEFAULT)) {
         const value = rowMatch[2].trim();
         if (PROSE_SENTENCE_IN_DEFAULT.test(value) || value.length > 60) {
-          const rowLine = lineNumber(stripped, blockStart + rowsStart + (rowMatch.index ?? 0));
+          const rowLine = lineNumber(
+            stripped,
+            blockStart + rowsAttr.offset + (rowMatch.index ?? 0)
+          );
           errors.push(
             `${document.file}:${rowLine}: <ApiPropsTable> row puts prose or overly long text into "default" ("${value.slice(0, 48)}${value.length > 48 ? '…' : ''}"). Keep "default" to short code default values and move explanations to "description" (see internal/governance/prototype-docs-style-guide.md). Do NOT weaken this check or hack table tests.`
           );
@@ -551,6 +645,23 @@ export function checkApiPropsTables({ documents }) {
     }
   }
   return errors;
+}
+
+function markerUsesSolidFill(markerOpenAttrs, markerBody) {
+  if (/\bfill\s*=\s*["'](?!none\b|transparent\b)[^"']+["']/i.test(markerOpenAttrs)) return true;
+  const markerFillNone = /\bfill\s*=\s*["'](?:none|transparent)["']/i.test(markerOpenAttrs);
+  for (const shapeMatch of markerBody.matchAll(
+    /<(?:path|polygon|polyline|circle|ellipse|rect)\b([^>]*)>/gi
+  )) {
+    const attrs = shapeMatch[1] ?? '';
+    const fillMatch = /\bfill\s*=\s*["']([^"']+)["']/i.exec(attrs);
+    if (fillMatch) {
+      if (!/^(?:none|transparent)$/i.test(fillMatch[1].trim())) return true;
+    } else if (!markerFillNone) {
+      return true;
+    }
+  }
+  return false;
 }
 
 export function checkPublicDiagrams({ diagrams }) {
@@ -583,8 +694,8 @@ export function checkPublicDiagrams({ diagrams }) {
       );
     }
 
-    const markers = raw.match(/<marker\b[\s\S]*?<\/marker>/gi) ?? [];
-    if (markers.some((marker) => /\bfill\s*=\s*["'](?!none\b)[^"']+["']/i.test(marker))) {
+    const markerMatches = [...raw.matchAll(/<marker\b([^>]*)>([\s\S]*?)<\/marker>/gi)];
+    if (markerMatches.some((match) => markerUsesSolidFill(match[1] ?? '', match[2] ?? ''))) {
       errors.push(
         `${diagram.file}: public diagram uses solid-filled <marker> arrowheads. Replace with open hand-drawn V-stroke arrowheads (fill="none" with stroke-linecap="round"). ${DIAGRAM_REMEDIATION_PROMPT}`
       );
