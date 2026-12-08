@@ -315,12 +315,15 @@ export class FocusCenter {
     try {
       if (!current()) return 'rejected';
       if (!this.supersedeScopeEntryIntent() || !current()) return 'rejected';
+      const epoch = this.requestEpoch;
       // A pre-projection request is retained until its logical parent and target exist.
       const target = entry.getRootTarget();
       if (!current()) return 'rejected';
       if (!target) {
         const outcome = apply();
-        return current() ? outcome : 'rejected';
+        return current() && (outcome !== 'pending' || epoch === this.requestEpoch)
+          ? outcome
+          : 'rejected';
       }
       const allowed = behavior?.bypassGate || this.requestFocusAllowed(entry);
       if (!current()) return 'rejected';
@@ -335,7 +338,9 @@ export class FocusCenter {
       }
       const outcome = apply();
       if (!current()) return 'rejected';
-      if (outcome !== 'applied') return outcome;
+      if (outcome !== 'applied') {
+        return outcome === 'pending' && epoch !== this.requestEpoch ? 'rejected' : outcome;
+      }
       if (behavior?.syncFacts !== false) this.noteFocused(entry);
       return current() ? 'applied' : 'rejected';
     } catch (error) {
@@ -510,11 +515,15 @@ export class FocusCenter {
 
     const focused = this.getFocusedEntry();
     const remembered = this.lastFocusedByScope.get(scope.instance) ?? null;
-    const currentIndex = focused
+    const focusedIndex = focused
       ? members.findIndex((entry) => entry.instance === focused.instance)
-      : remembered
-        ? members.findIndex((entry) => entry.instance === remembered)
-        : -1;
+      : -1;
+    const currentIndex =
+      focusedIndex >= 0
+        ? focusedIndex
+        : remembered
+          ? members.findIndex((entry) => entry.instance === remembered)
+          : -1;
     const delta = op === 'next' ? 1 : -1;
     let nextIndex =
       currentIndex >= 0 ? currentIndex + delta : op === 'next' ? 0 : members.length - 1;
@@ -648,15 +657,19 @@ export class FocusCenter {
     // is restored below with the member that was actually attempted.
     this.pendingRovingEntries.delete(provider.instance);
     const outcome = this.requestFocusOutcome(target, intent, { syncFacts: true });
-    if (outcome === 'pending' && options?.entryRequest?.defer) {
+    if (
+      outcome === 'pending' &&
+      options?.entryRequest?.defer &&
+      provider.isRovingProvider() &&
+      (this.entries.get(provider.instance) === provider ||
+        this.detachedRovingProviders.get(provider.instance) === provider)
+    ) {
       this.pendingRovingEntries.set(provider.instance, {
         op: op as 'first' | 'last' | 'selected',
         options: options.entryRequest,
         intent,
         attempted: target.instance,
       });
-    } else {
-      this.pendingRovingEntries.delete(provider.instance);
     }
     return outcome !== 'rejected';
   }

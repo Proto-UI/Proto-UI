@@ -158,13 +158,18 @@ export function createWebAvailableLayout(target: HTMLElement) {
     );
     write(horizontal ? 'max-width' : 'max-height', px(bounds.cap));
     write(horizontal ? 'min-width' : 'min-height', px(bounds.minimum));
-    const trailing = value.edge === 'bottom' || value.edge === 'right';
-    const offset = (trailing ? value.displacement - 1 : -value.displacement) * 100;
-    translation ??= acquireWebTranslation(target, 'layout');
-    const zero = { px: 0, rootText: 0, ownBox: 0 };
-    const shifted = { px: 0, rootText: 0, ownBox: offset / 100 };
-    if (!translation.set(horizontal ? [shifted, zero] : [zero, shifted]))
-      relinquished.add('translate');
+    if (!relinquished.has('translate')) {
+      const trailing = value.edge === 'bottom' || value.edge === 'right';
+      const offset = (trailing ? value.displacement - 1 : -value.displacement) * 100;
+      translation ??= acquireWebTranslation(target, 'layout');
+      const zero = { px: 0, rootText: 0, ownBox: 0 };
+      const shifted = { px: 0, rootText: 0, ownBox: offset / 100 };
+      if (!translation.set(horizontal ? [shifted, zero] : [zero, shifted])) {
+        relinquished.add('translate');
+        translation.release();
+        translation = null;
+      }
+    }
     restore('display');
     status = relinquished.size ? 'ownership-lost' : 'ready';
   }
