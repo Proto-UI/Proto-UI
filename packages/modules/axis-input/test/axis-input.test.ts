@@ -14,6 +14,7 @@ import { AXIS_INPUT_HOST_CAP, AXIS_INPUT_RUN_IN_CALLBACK_CAP } from '../src/caps
 
 function harness(withHost = true, travelRole = false, originRole = false) {
   let phase: 'setup' | 'callback' = 'setup';
+  let sysDisposed = false;
   const run = { update() {} } as RunHandle<Record<string, unknown>>;
   const sys = {
     ensureSetup() {
@@ -22,7 +23,7 @@ function harness(withHost = true, travelRole = false, originRole = false) {
     ensureCallback() {
       if (phase !== 'callback') throw Error('callback only');
     },
-    isDisposed: () => false,
+    isDisposed: () => sysDisposed,
     getCallbackCtx: () => (phase === 'callback' ? run : undefined),
   } as unknown as SystemCaps;
   const callback = (fn: () => void) => {
@@ -154,6 +155,17 @@ function harness(withHost = true, travelRole = false, originRole = false) {
     notify: () => watchers.forEach((fn) => fn()),
     reassociate: () => {
       domain = {};
+    },
+    disposeOrchestrator: () => {
+      sysDisposed = true;
+      const prevPhase = phase;
+      phase = 'setup';
+      try {
+        module.hooks.dispose?.();
+      } finally {
+        phase = prevPhase;
+        vault.resetAttached();
+      }
     },
     replaceSilently: () => {
       target = {};
@@ -437,15 +449,29 @@ describe('draft directional input ownership', () => {
     h.module.hooks.dispose?.();
   });
 
-  it('delivers disposed cancel to all registered listeners during dispose()', () => {
+  it('delivers disposed cancel to all registered listeners during dispose() even when sys.isDisposed() is already true', () => {
     const h = harness();
     const secondListenerSamples: AxisInputSample[] = [];
-    h.input.on((_run, s) => secondListenerSamples.push(s));
+    let reentered = false;
+    h.input.on((_run, s) => {
+      secondListenerSamples.push(s);
+      if (s.phase === 'cancel' && !reentered) {
+        reentered = true;
+        // Reentrant host samples and refresh during terminal disposal must be blocked.
+        h.records[0].binding.onSample(sample('move'));
+        h.notify();
+      }
+    });
     h.mount();
     h.records[0].binding.onSample(sample('start'));
-    h.module.hooks.dispose?.();
+    h.disposeOrchestrator();
 
-    expect(h.samples.at(-1)).toEqual({ phase: 'cancel', reason: 'disposed' });
-    expect(secondListenerSamples.at(-1)).toEqual({ phase: 'cancel', reason: 'disposed' });
+    expect(h.records).toHaveLength(1);
+    expect(h.records[0].disposed).toBe(true);
+    expect(h.samples).toEqual([sample('start'), { phase: 'cancel', reason: 'disposed' }]);
+    expect(secondListenerSamples).toEqual([
+      sample('start'),
+      { phase: 'cancel', reason: 'disposed' },
+    ]);
   });
 });
