@@ -11,28 +11,22 @@ function getLinkedProtoParent(target: Node | null): HTMLElement | null {
   return linkedParent instanceof HTMLElement ? linkedParent : null;
 }
 
-function getNextBoundaryParent(target: Node | null): Node | null {
-  if (!target) return null;
-
-  if (typeof ShadowRoot !== 'undefined' && target instanceof ShadowRoot) {
-    return target.host;
-  }
-
-  const linkedParent = getLinkedProtoParent(target);
-  if (linkedParent && linkedParent !== target) return linkedParent;
-
-  return target.parentNode;
-}
-
 function containsWithLinkedParents(container: Node, target: Node): boolean {
-  let cur: Node | null = target;
+  const stack: Node[] = [target];
   const visited = new Set<Node>();
 
-  while (cur) {
+  while (stack.length > 0) {
+    const cur = stack.pop()!;
     if (cur === container) return true;
-    if (visited.has(cur)) return false;
+    if (visited.has(cur)) continue;
     visited.add(cur);
-    cur = getNextBoundaryParent(cur);
+
+    const physical =
+      typeof ShadowRoot !== 'undefined' && cur instanceof ShadowRoot ? cur.host : cur.parentNode;
+    if (physical && physical !== cur) stack.push(physical);
+
+    const linkedParent = getLinkedProtoParent(cur);
+    if (linkedParent && linkedParent !== cur) stack.push(linkedParent);
   }
 
   return false;

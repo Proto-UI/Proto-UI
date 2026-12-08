@@ -743,12 +743,15 @@ export class AnatomyModuleImpl extends ModuleBase {
     // A retained owner may temporarily lose its view capabilities. Keep its
     // last valid logical getter (not a cached parent result) through that gap;
     // replace it only when the new host supplies a valid bridge.
-    if (this.caps.has(ANATOMY_INSTANCE_TOKEN_CAP) && this.caps.has(ANATOMY_PARENT_CAP)) {
+    if (this.caps.has(ANATOMY_INSTANCE_TOKEN_CAP)) {
       const instance = this.getSelfToken();
-      const getParent = this.getParentGetter();
+      const getParent = this.caps.has(ANATOMY_PARENT_CAP) ? this.getParentGetter() : null;
+      const getRootTarget = this.getRootTargetGetter();
       for (const family of this.claimFamilies) {
         const claim = CENTER.getClaim(instance, family);
-        if (claim) claim.getParent = getParent;
+        if (!claim) continue;
+        if (getParent) claim.getParent = getParent;
+        claim.getRootTarget = getRootTarget;
       }
     }
     for (const family of this.claimFamilies) AnatomyModuleImpl.notifyTargetChange(family);

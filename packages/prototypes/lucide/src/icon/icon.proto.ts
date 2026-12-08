@@ -26,6 +26,10 @@ function setupLucideIcon(def: DefHandle<LucideIconProps, LucideIconExposes>): vo
     stroke: DEFAULT_STROKE,
     fill: DEFAULT_FILL,
   });
+
+  def.props.watch(['name', 'size', 'strokeWidth', 'stroke', 'fill'], (run) => {
+    run.update();
+  });
 }
 
 export const asLucideIcon = defineAsHook<

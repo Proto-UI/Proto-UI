@@ -7,9 +7,9 @@ description: 'The current scope, expectations, and stage of Proto UI'
 
 Proto UI remains in its **v0** stage, with **0.3.0** published as the current stable release. [Proto UI 0.3.0](https://github.com/Proto-UI/Proto-UI/releases/tag/v0.3.0) is available under npm `latest`; all public `@proto.ui/*` dependencies in one application must stay aligned at the exact same version. Follow the [Quick Start](/en/start-here/quick-start/) to get started.
 
-Stable npm availability and project maturity describe different boundaries. The `0.3.0-rc.1` package release is published on npm, while Proto UI is still a v0 protocol project: active, draft, deprecated, and removed spec entities remain the authority for individual semantic guarantees. Publishing a package in 0.3.0-rc.1 did not automatically promote every draft prototype or capability.
+Stable npm availability and project maturity describe different boundaries. The `0.3.0` package release is published on npm, while Proto UI is still a v0 protocol project: active, draft, deprecated, and removed spec entities remain the authority for individual semantic guarantees. Publishing a package in `0.3.0` did not automatically promote every draft prototype or capability.
 
-The reviewed release facts are preserved in the [0.2.0 release notes](https://github.com/Proto-UI/Proto-UI/blob/main/internal/releases/0.2.0/release-notes.md), the [tagged package BOM](https://github.com/Proto-UI/Proto-UI/blob/v0.2.0/internal/releases/0.2.0/package-bom.json), and the immutable assets attached to the GitHub Release.
+The reviewed release facts are preserved in the [0.3.0 release notes](https://github.com/Proto-UI/Proto-UI/blob/main/internal/releases/0.3.0/release-notes.md), the [tagged package BOM](https://github.com/Proto-UI/Proto-UI/blob/v0.3.0/internal/releases/0.3.0/package-bom.json), and the immutable assets attached to the GitHub Release.
 
 Current development follows the [0.3 delivery plan](https://github.com/Proto-UI/Proto-UI/blob/main/internal/governance/release-0.3-plan.md), which owns the committed scope, target dates and acceptance stages. Planned delivery and completed release acceptance remain separate.
 

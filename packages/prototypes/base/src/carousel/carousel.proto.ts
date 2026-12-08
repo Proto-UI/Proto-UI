@@ -144,6 +144,7 @@ function setupRoot(def: DefHandle<CarouselRootProps, CarouselRootExposes>) {
   def.expose.event('indexChange', { payload: 'json' });
   let owner: RunHandle<CarouselRootProps> | null = null;
   let viewEpoch = 0;
+  let uncontrolledDefault: number | null = null;
   const publish = (run: RunHandle<CarouselRootProps>) => {
     const epoch = viewEpoch;
     const p = run.props.get();
@@ -161,14 +162,12 @@ function setupRoot(def: DefHandle<CarouselRootProps, CarouselRootExposes>) {
     const visible = carouselVisibleSlides(count.get(), requested, ratio);
     visibleSlides.set(visible, 'carousel visible capacity');
     maxIndex.set(carouselMaxIndex(count.get(), visible), 'carousel last reachable index');
-    // Parts register one at a time. Do not consume a valid default index while
-    // that initial collection is still growing; only narrowing the domain or
-    // an explicit owner index requires reconciliation here.
-    if (
-      (count.get() && run.props.isProvided('index')) ||
-      count.get() < previousCount ||
-      maxIndex.get() < previousMax
-    )
+    const narrowed = count.get() < previousCount || maxIndex.get() < previousMax;
+    if (narrowed) uncontrolledDefault = null;
+    // Parts register one at a time. Retain an uncontrolled defaultIndex while
+    // the initial collection grows, clamping it to the reachable range so
+    // out-of-range defaults never remain stranded past maxIndex.
+    if ((count.get() && run.props.isProvided('index')) || narrowed)
       index.set(
         carouselIndex(
           run.props.isProvided('index') ? (p.index ?? 0) : index.get(),
@@ -177,6 +176,8 @@ function setupRoot(def: DefHandle<CarouselRootProps, CarouselRootExposes>) {
         ),
         'carousel reconcile'
       );
+    else if (count.get() && !run.props.isProvided('index') && uncontrolledDefault !== null)
+      index.set(carouselIndex(uncontrolledDefault, maxIndex.get(), false), 'carousel reconcile');
     if (owner !== run || viewEpoch !== epoch) return;
     updateContext(run, {
       index: index.get(),
@@ -199,7 +200,10 @@ function setupRoot(def: DefHandle<CarouselRootProps, CarouselRootExposes>) {
     if (next === index.get()) return false;
     const current = owner,
       epoch = viewEpoch;
-    if (!owner.props.isProvided('index')) index.set(next, 'carousel request');
+    if (!owner.props.isProvided('index')) {
+      uncontrolledDefault = null;
+      index.set(next, 'carousel request');
+    }
     if (owner !== current || viewEpoch !== epoch) return true;
     publish(owner);
     if (owner !== current || viewEpoch !== epoch) return true;
@@ -209,13 +213,19 @@ function setupRoot(def: DefHandle<CarouselRootProps, CarouselRootExposes>) {
   const sync = (run: RunHandle<CarouselRootProps>, created = false) => {
     owner = run;
     const p = run.props.get();
-    if (created || run.props.isProvided('index'))
+    if (run.props.isProvided('index')) {
+      uncontrolledDefault = null;
       index.set(
-        Number.isFinite(run.props.isProvided('index') ? p.index : p.defaultIndex)
-          ? Math.max(0, Math.trunc((run.props.isProvided('index') ? p.index : p.defaultIndex)!))
-          : 0,
+        Number.isFinite(p.index) ? Math.max(0, Math.trunc(p.index!)) : 0,
         'carousel owner index'
       );
+    } else if (created) {
+      const initial = Number.isFinite(p.defaultIndex)
+        ? Math.max(0, Math.trunc(p.defaultIndex!))
+        : 0;
+      uncontrolledDefault = initial;
+      index.set(initial, 'carousel owner index');
+    }
     label.set(p.a11yLabel ?? 'Carousel', 'carousel name');
     publish(run);
   };

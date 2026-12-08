@@ -49,7 +49,7 @@ export function createContactCarrier(host: HTMLElement) {
   const tree = host.getRootNode();
   const root = tree instanceof doc.defaultView!.ShadowRoot ? tree : doc;
   let sheet = sheets.get(root);
-  if (!sheet) {
+  if (!sheet || !sheet.node.isConnected) {
     const node = doc.createElement('style');
     node.textContent = rules;
     appendOwnedCarrierSheet(node, root === doc ? (doc.head ?? doc.documentElement) : root);
@@ -58,6 +58,12 @@ export function createContactCarrier(host: HTMLElement) {
   }
   const lease = sheet;
   lease.users++;
+  const releaseSheet = () => {
+    if (--lease.users === 0) {
+      if (sheets.get(root) === lease) sheets.delete(root);
+      removeOwnedCarrierSheet(lease.node);
+    }
+  };
   let retired = false;
   // Footprint admission shares the current paint/lease checks. The renderer
   // additionally binds the exact image; its public lease still requires one.
@@ -151,19 +157,25 @@ export function createContactCarrier(host: HTMLElement) {
     );
   };
   owners.set(host, () => valid(undefined, true));
-  withOwnedCarrierMarker(host, () => host.setAttribute(marker, 'contact-v1'));
+  try {
+    withOwnedCarrierMarker(host, () => host.setAttribute(marker, 'contact-v1'));
+  } catch (error) {
+    owners.delete(host);
+    releaseSheet();
+    throw error;
+  }
   return {
     valid: (image: string) => valid(image),
     release() {
       if (retired) return;
       retired = true;
       owners.delete(host);
-      withOwnedCarrierMarker(host, () => {
-        if (host.getAttribute(marker) === 'contact-v1') host.removeAttribute(marker);
-      });
-      if (--lease.users === 0) {
-        removeOwnedCarrierSheet(lease.node);
-        sheets.delete(root);
+      try {
+        withOwnedCarrierMarker(host, () => {
+          if (host.getAttribute(marker) === 'contact-v1') host.removeAttribute(marker);
+        });
+      } finally {
+        releaseSheet();
       }
     },
   };

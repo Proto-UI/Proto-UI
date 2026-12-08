@@ -188,6 +188,12 @@ const serializedIconIndex = JSON.stringify(iconIndex).replaceAll('<', '\\u003c')
   ]);
   const shapeCache = new Map<LucideIconName, ShapeFactory | null>();
   const shapeLoading = new Map<LucideIconName, Promise<ShapeFactory | null>>();
+  const lazyObservers = new WeakMap<HTMLElement, IntersectionObserver>();
+
+  function disconnectLazyObserver(root: HTMLElement): void {
+    lazyObservers.get(root)?.disconnect();
+    lazyObservers.delete(root);
+  }
 
   function toPascalCase(value: string): string {
     return value
@@ -336,9 +342,11 @@ const serializedIconIndex = JSON.stringify(iconIndex).replaceAll('<', '\\u003c')
   async function fillPreview(
     preview: HTMLElement,
     iconName: LucideIconName,
-    size: number
+    size: number,
+    isCurrent?: () => boolean
   ): Promise<boolean> {
     const shapeFactory = await getShapeFactory(iconName);
+    if (isCurrent && !isCurrent()) return false;
     preview.textContent = '';
     if (!shapeFactory) {
       preview.textContent = iconName;
@@ -362,7 +370,11 @@ const serializedIconIndex = JSON.stringify(iconIndex).replaceAll('<', '\\u003c')
     if (!iconName || !(preview instanceof HTMLElement)) return;
 
     card.dataset.iconLoading = '1';
-    const ok = await fillPreview(preview, iconName, 20);
+    const ok = await fillPreview(preview, iconName, 20, () => card.isConnected);
+    if (!card.isConnected) {
+      delete card.dataset.iconLoading;
+      return;
+    }
     card.dataset.iconLoaded = ok ? '1' : 'error';
     card.setAttribute('aria-label', ok ? `icon ${iconName}` : `icon ${iconName}: ${preview.title}`);
     delete card.dataset.iconLoading;
@@ -393,7 +405,7 @@ const serializedIconIndex = JSON.stringify(iconIndex).replaceAll('<', '\\u003c')
     return card;
   }
 
-  function initCatalog(root: HTMLElement): void {
+  function initCatalog(root: HTMLElement, signal: AbortSignal): void {
     const input = root.querySelector<HTMLInputElement>('[data-icon-search]');
     const grid = root.querySelector<HTMLElement>('[data-icon-grid]');
     const indexElement = root.querySelector<HTMLScriptElement>('[data-icon-index]');
@@ -423,15 +435,21 @@ const serializedIconIndex = JSON.stringify(iconIndex).replaceAll('<', '\\u003c')
       render();
     };
 
-    input.addEventListener('input', applySearch);
-    loadMore.addEventListener('click', () => {
-      visibleLimit += PAGE_SIZE;
-      render();
-    });
+    input.addEventListener('input', applySearch, { signal });
+    loadMore.addEventListener(
+      'click',
+      () => {
+        visibleLimit += PAGE_SIZE;
+        render();
+      },
+      { signal }
+    );
     render();
   }
 
   function initLazyLoad(root: HTMLElement): void {
+    disconnectLazyObserver(root);
+
     const cards = Array.from(root.querySelectorAll<HTMLElement>('[data-icon-card]'));
     if (cards.length === 0) return;
 
@@ -454,29 +472,41 @@ const serializedIconIndex = JSON.stringify(iconIndex).replaceAll('<', '\\u003c')
       { rootMargin: '220px 0px' }
     );
 
+    lazyObservers.set(root, observer);
     cards.forEach((card) => observer.observe(card));
   }
 
-  function initModal(root: HTMLElement): void {
+  function initModal(root: HTMLElement, signal: AbortSignal): (() => void) | undefined {
     const modal = root.querySelector<HTMLElement>('[data-icon-modal]');
     const panel = modal?.querySelector<HTMLElement>('.lucide-modal__panel');
     const preview = modal?.querySelector<HTMLElement>('[data-modal-preview]');
     const title = modal?.querySelector<HTMLElement>('[data-modal-title]');
     const importPath = modal?.querySelector<HTMLElement>('[data-modal-import-path]');
 
-    if (!modal || !panel) return;
+    if (!modal || !panel) return undefined;
     if (modal.parentElement !== document.body) {
       document.body.appendChild(modal);
     }
 
     let activeCard: HTMLElement | null = null;
+    let openEpoch = 0;
 
-    const close = (): void => {
+    const onDocumentKeydown = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape' && !modal.hidden) {
+        close();
+      }
+    };
+
+    const close = (restoreFocus = true): void => {
+      openEpoch += 1;
+      document.removeEventListener('keydown', onDocumentKeydown);
       if (modal.hidden) return;
       modal.hidden = true;
       document.body.style.removeProperty('overflow');
-      if (activeCard instanceof HTMLElement) {
-        activeCard.focus();
+      const cardToFocus = activeCard;
+      activeCard = null;
+      if (restoreFocus && cardToFocus instanceof HTMLElement && cardToFocus.isConnected) {
+        cardToFocus.focus();
       }
     };
 
@@ -484,6 +514,7 @@ const serializedIconIndex = JSON.stringify(iconIndex).replaceAll('<', '\\u003c')
       const iconName = card.dataset.iconName as LucideIconName | undefined;
       if (!iconName) return;
 
+      const epoch = ++openEpoch;
       activeCard = card;
       modal.hidden = false;
       document.body.style.overflow = 'hidden';
@@ -494,9 +525,20 @@ const serializedIconIndex = JSON.stringify(iconIndex).replaceAll('<', '\\u003c')
         importPath.textContent = card.dataset.importPath || '';
       }
 
+      document.addEventListener('keydown', onDocumentKeydown, { signal });
+      panel.focus();
+
       if (preview instanceof HTMLElement) {
         preview.textContent = '';
-        const ok = await fillPreview(preview, iconName, 48);
+        delete preview.dataset.iconError;
+        preview.removeAttribute('title');
+        const ok = await fillPreview(
+          preview,
+          iconName,
+          48,
+          () => epoch === openEpoch && !modal.hidden
+        );
+        if (epoch !== openEpoch || modal.hidden) return;
         if (!ok) {
           preview.textContent = iconName;
           preview.dataset.iconError = 'true';
@@ -505,51 +547,72 @@ const serializedIconIndex = JSON.stringify(iconIndex).replaceAll('<', '\\u003c')
             : 'Icon unavailable';
         }
       }
-
-      panel.focus();
     };
 
-    root.addEventListener('click', (event: MouseEvent) => {
-      const target = event.target;
-      if (!(target instanceof Element)) return;
+    root.addEventListener(
+      'click',
+      (event: MouseEvent) => {
+        const target = event.target;
+        if (!(target instanceof Element)) return;
 
-      const card = target.closest('[data-icon-card]');
-      if (card instanceof HTMLElement && root.contains(card)) {
-        void open(card);
+        const card = target.closest('[data-icon-card]');
+        if (card instanceof HTMLElement && root.contains(card)) {
+          void open(card);
+        }
+      },
+      { signal }
+    );
+
+    modal.addEventListener(
+      'click',
+      (event: MouseEvent) => {
+        const target = event.target;
+        if (!(target instanceof Element)) return;
+
+        const closeBtn = target.closest('[data-modal-close]');
+        if (closeBtn && modal.contains(closeBtn)) {
+          close();
+          return;
+        }
+
+        const copyBtn = target.closest('button[data-modal-copy-kind]');
+        if (copyBtn && copyBtn instanceof HTMLButtonElement) {
+          if (!(activeCard instanceof HTMLElement)) return;
+          const kind: CopyKind = copyBtn.dataset.modalCopyKind === 'render' ? 'render' : 'asHook';
+          void copySnippet(activeCard, copyBtn, kind);
+        }
+      },
+      { signal }
+    );
+
+    return () => {
+      close(false);
+      document.body.style.removeProperty('overflow');
+      if (modal.parentElement === document.body) {
+        modal.remove();
       }
-    });
-
-    modal.addEventListener('click', (event: MouseEvent) => {
-      const target = event.target;
-      if (!(target instanceof Element)) return;
-
-      const closeBtn = target.closest('[data-modal-close]');
-      if (closeBtn && modal.contains(closeBtn)) {
-        close();
-        return;
-      }
-
-      const copyBtn = target.closest('button[data-modal-copy-kind]');
-      if (copyBtn && copyBtn instanceof HTMLButtonElement) {
-        if (!(activeCard instanceof HTMLElement)) return;
-        const kind: CopyKind = copyBtn.dataset.modalCopyKind === 'render' ? 'render' : 'asHook';
-        void copySnippet(activeCard, copyBtn, kind);
-      }
-    });
-
-    modal.addEventListener('keydown', (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !modal.hidden) {
-        close();
-      }
-    });
+    };
   }
 
   function initGallery(root: HTMLElement): void {
     if (root.dataset.galleryInit === '1') return;
     root.dataset.galleryInit = '1';
 
-    initCatalog(root);
-    initModal(root);
+    const controller = new AbortController();
+    const { signal } = controller;
+
+    initCatalog(root, signal);
+    const teardownModal = initModal(root, signal);
+
+    document.addEventListener(
+      'astro:before-swap',
+      () => {
+        disconnectLazyObserver(root);
+        teardownModal?.();
+        controller.abort();
+      },
+      { signal, once: true }
+    );
   }
 
   function initAll(): void {

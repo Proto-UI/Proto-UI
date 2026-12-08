@@ -54,16 +54,7 @@ export function setupCheckboxRootVisual(
       when: (w) => w.state(style).eq(profile),
       intent: (i) => i.feedback.style.use(tw(CHECKBOX_SURFACE[profile])),
     });
-    def.rule({
-      when: (w) => w.all(w.state(style).eq(profile), w.state(focusVisible).eq(true)),
-      intent: (i) => i.feedback.style.use(tw(CHECKBOX_FOCUS[profile])),
-    });
   }
-  // Shared component-level disabled treatment from bases/base/ui/checkbox.tsx.
-  def.rule({
-    when: (w) => w.state(disabled).eq(true),
-    intent: (i) => i.feedback.style.use(tw('cursor-not-allowed opacity-50')),
-  });
   for (const profile of ['new-york-v4', 'vega', 'nova', 'maia', 'lyra', 'mira', 'sera'] as const) {
     def.rule({
       when: (w) =>
@@ -88,6 +79,17 @@ export function setupCheckboxRootVisual(
       intent: (i) => i.feedback.style.use(tw('bg-input/50 border-input/50')),
     });
   }
+  for (const profile of SHADCN_STYLE_IDS) {
+    def.rule({
+      when: (w) => w.all(w.state(style).eq(profile), w.state(focusVisible).eq(true)),
+      intent: (i) => i.feedback.style.use(tw(CHECKBOX_FOCUS[profile])),
+    });
+  }
+  // Shared component-level disabled treatment from bases/base/ui/checkbox.tsx.
+  def.rule({
+    when: (w) => w.state(disabled).eq(true),
+    intent: (i) => i.feedback.style.use(tw('cursor-not-allowed opacity-50')),
+  });
 
   if (invalid) {
     def.rule({
@@ -104,12 +106,21 @@ export function setupCheckboxRootVisual(
       intent: (i) => i.feedback.style.use(tw('text-destructive')),
     });
     def.rule({
+      when: (w) => w.all(w.state(invalid).eq(true), w.state(focusVisible).eq(true)),
+      intent: (i) => i.feedback.style.use(tw('border-destructive ring-destructive/20')),
+    });
+    def.rule({
       when: (w) => w.all(w.state(invalid).eq(true), w.meta('colorScheme').eq('dark')),
       intent: (i) => i.feedback.style.use(tw('ring-destructive/40')),
     });
     def.rule({
-      when: (w) => w.all(w.state(invalid).eq(true), w.state(focusVisible).eq(true)),
-      intent: (i) => i.feedback.style.use(tw('border-destructive ring-destructive/20')),
+      when: (w) =>
+        w.all(
+          w.state(invalid).eq(true),
+          w.state(focusVisible).eq(true),
+          w.meta('colorScheme').eq('dark')
+        ),
+      intent: (i) => i.feedback.style.use(tw('ring-destructive/40')),
     });
   }
 }

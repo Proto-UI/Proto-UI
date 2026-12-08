@@ -56,17 +56,9 @@ export const asCollectionItem = definePrivilegedAsHook<PropsBaseType, Collection
     const buildSnapshot = (): CollectionItemSnapshotExposed => {
       const meta = readMeta();
       const position = collection.readItemPosition();
-      const lastKnownPosition = {
-        index: store.snapshot.index,
-        total: store.snapshot.total,
-        first: store.snapshot.first,
-        last: store.snapshot.last,
-      };
-      const effectivePosition =
-        position.index < 0 && position.total === 0 ? lastKnownPosition : position;
       return {
         ...meta,
-        ...effectivePosition,
+        ...position,
       };
     };
 
@@ -83,38 +75,43 @@ export const asCollectionItem = definePrivilegedAsHook<PropsBaseType, Collection
       configure: (patch: CollectionItemConfigPatch) => {
         const role = patch.role ?? DEFAULT_ROLE;
         const metaExposeKey = patch.metaExposeKey ?? DEFAULT_META_EXPOSE_KEY;
+        if (!store.configured) {
+          def.anatomy.claim(patch.family, { role });
+
+          def.expose.state(
+            (patch.exposeIndexStateKey ?? 'collectionIndex') as keyof CollectionItemExposes &
+              string,
+            index
+          );
+          def.expose.state(
+            (patch.exposeTotalStateKey ?? 'collectionTotal') as keyof CollectionItemExposes &
+              string,
+            total
+          );
+          def.expose.state(
+            (patch.exposeFirstStateKey ?? 'collectionFirst') as keyof CollectionItemExposes &
+              string,
+            first
+          );
+          def.expose.state(
+            (patch.exposeLastStateKey ?? 'collectionLast') as keyof CollectionItemExposes & string,
+            last
+          );
+          def.expose.method(
+            (patch.exposeSnapshotMethodKey ?? 'getCollectionItem') as keyof CollectionItemExposes &
+              string,
+            () => buildSnapshot()
+          );
+          // The provider computes structural fields from its one ordered read.
+          // Publishing another complete snapshot here would sort the same domain
+          // once per item before the provider overwrites all those positions.
+          def.expose.method(metaExposeKey as keyof CollectionItemExposes & string, readMeta);
+        }
         collection.configureItem({
           family: patch.family,
           role,
         });
         store.getMeta = patch.getMeta as typeof store.getMeta;
-        def.anatomy.claim(patch.family, { role });
-
-        def.expose.state(
-          (patch.exposeIndexStateKey ?? 'collectionIndex') as keyof CollectionItemExposes & string,
-          index
-        );
-        def.expose.state(
-          (patch.exposeTotalStateKey ?? 'collectionTotal') as keyof CollectionItemExposes & string,
-          total
-        );
-        def.expose.state(
-          (patch.exposeFirstStateKey ?? 'collectionFirst') as keyof CollectionItemExposes & string,
-          first
-        );
-        def.expose.state(
-          (patch.exposeLastStateKey ?? 'collectionLast') as keyof CollectionItemExposes & string,
-          last
-        );
-        def.expose.method(
-          (patch.exposeSnapshotMethodKey ?? 'getCollectionItem') as keyof CollectionItemExposes &
-            string,
-          () => buildSnapshot()
-        );
-        // The provider computes structural fields from its one ordered read.
-        // Publishing another complete snapshot here would sort the same domain
-        // once per item before the provider overwrites all those positions.
-        def.expose.method(metaExposeKey as keyof CollectionItemExposes & string, readMeta);
 
         store.configured = true;
       },
@@ -134,6 +131,13 @@ export const asCollectionItem = definePrivilegedAsHook<PropsBaseType, Collection
       store.offOrder?.();
       store.offOrder = undefined;
       store.run = undefined;
+      writeSnapshot({
+        ...readMeta(),
+        index: -1,
+        total: 0,
+        first: false,
+        last: false,
+      });
     });
 
     return handle;

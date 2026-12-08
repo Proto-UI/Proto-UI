@@ -61,12 +61,16 @@ async function findWorkspacePackageManager(app: string, root: string): Promise<s
 function isYarnWorkspaceMember(root: string, app: string, noInstall: boolean): boolean {
   try {
     const workspaces = runPackageManager('yarn', root, ['workspaces', 'list', '--json'], true);
-    return workspaces.split('\n').some((line) => {
-      const workspace = JSON.parse(line) as { location?: unknown };
-      return (
-        typeof workspace.location === 'string' && path.resolve(root, workspace.location) === app
-      );
-    });
+    return workspaces
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .some((line) => {
+        const workspace = JSON.parse(line) as { location?: unknown };
+        return (
+          typeof workspace.location === 'string' && path.resolve(root, workspace.location) === app
+        );
+      });
   } catch (error) {
     if (noInstall) return false;
     throw new Error(`Could not verify Yarn workspace membership for ${app} in ${root}.`, {

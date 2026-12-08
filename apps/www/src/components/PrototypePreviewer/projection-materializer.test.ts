@@ -971,4 +971,32 @@ describe('Website projection materializer', () => {
     frames.shift()!(0);
     expect(restoreFocus).toHaveBeenCalledTimes(calls);
   });
+
+  it('aborts instead of falling back to unthemed materialization when themeSource is already retired', async () => {
+    const mount = document.createElement('div');
+    mount.dataset.projectionOwner = 'retired-theme-owner';
+    document.body.appendChild(mount);
+
+    const request = materializeProjectionCandidate(
+      {
+        selection: { runtimeId: 'wc', projectionFamilyId: 'shadcn' },
+        generation: 1,
+      },
+      {
+        mount,
+        ownerId: 'retired-theme-owner',
+        componentId: 'button',
+        controls: controls(),
+        themeSource: {
+          family: 'shadcn',
+          scope: mount,
+          isCurrent: () => false,
+        },
+      }
+    );
+
+    await expect(request).rejects.toMatchObject({ name: 'AbortError' });
+    expect(fakes.createComposition).not.toHaveBeenCalled();
+    expect(fakes.renderDemo).not.toHaveBeenCalled();
+  });
 });
