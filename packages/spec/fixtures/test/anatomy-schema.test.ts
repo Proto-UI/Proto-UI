@@ -169,4 +169,88 @@ describe('spec anatomy schema', () => {
     });
     expect(valid.anatomy?.profiles.required.roles.item.cardinality).toEqual({ min: 2 });
   });
+
+  it('rejects profile cardinality overrides that relax family baseline min or max bounds', () => {
+    expect(() =>
+      validateSpecEntity({
+        ...baseEntity,
+        anatomy: {
+          family: 'base-profile-relax-min',
+          roles: {
+            root: { cardinality: { min: 1, max: 1 } },
+            item: { cardinality: { min: 2, max: 4 } },
+          },
+          profiles: {
+            relaxed: {
+              roles: {
+                item: { cardinality: { min: 1 } },
+              },
+            },
+          },
+        },
+      })
+    ).toThrow('cannot relax base min 2');
+
+    expect(() =>
+      validateSpecEntity({
+        ...baseEntity,
+        anatomy: {
+          family: 'base-profile-relax-max-finite',
+          roles: {
+            root: { cardinality: { min: 1, max: 1 } },
+            item: { cardinality: { min: 0, max: 3 } },
+          },
+          profiles: {
+            relaxed: {
+              roles: {
+                item: { cardinality: { max: 5 } },
+              },
+            },
+          },
+        },
+      })
+    ).toThrow('cannot relax base max 3');
+
+    expect(() =>
+      validateSpecEntity({
+        ...baseEntity,
+        anatomy: {
+          family: 'base-profile-relax-max-unbounded',
+          roles: {
+            root: { cardinality: { min: 1, max: 1 } },
+            item: { cardinality: { min: 0, max: 3 } },
+          },
+          profiles: {
+            relaxed: {
+              roles: {
+                item: { cardinality: { max: '*' } },
+              },
+            },
+          },
+        },
+      })
+    ).toThrow('cannot relax base max 3');
+
+    const tightenedFromUnbounded = validateSpecEntity({
+      ...baseEntity,
+      anatomy: {
+        family: 'base-profile-tighten-unbounded',
+        roles: {
+          root: { cardinality: { min: 1, max: 1 } },
+          item: { cardinality: { min: 0, max: '*' } },
+        },
+        profiles: {
+          bounded: {
+            roles: {
+              item: { cardinality: { min: 1, max: 5 } },
+            },
+          },
+        },
+      },
+    });
+    expect(tightenedFromUnbounded.anatomy?.profiles.bounded.roles.item.cardinality).toEqual({
+      min: 1,
+      max: 5,
+    });
+  });
 });
