@@ -2,7 +2,7 @@
  * Unified Vue 3 (`defineComponent` + `setup`) and Vue 2.6 (`Vue.extend` Options API)
  * emitter directly from Structured HIR v6 + CodeWriter + ts-common.
  */
-import { capabilityReservedProps, capabilityTag, svgAttributeName } from '../capabilities.ts';
+import { capabilityTag, svgAttributeName } from '../capabilities.ts';
 import {
   hasSlot,
   lookupDataType,
@@ -38,6 +38,8 @@ import {
   checkRootConnections,
   checkSignalEventCollisions,
   collectAnatomyClaims,
+  collectPresViewVals,
+  collectTraitPropTypes,
   collectWindowRenderers,
   emitAnatomyClaimAttachments,
   emitAnatomyInterfaces,
@@ -51,6 +53,7 @@ import {
   emitLiteral,
   emitPartAliases,
   emitPresentationAttachments,
+  emitProjectionInterface,
   emitReadValue,
   emitStmt,
   emitStmts,
@@ -59,8 +62,8 @@ import {
   emitView,
   eventPropName,
   inlinePredicateExpr,
+  loneButtonPressConn,
   mergeStyleRulesExpr,
-  orderedPresInputs,
   overlayKeepsExpr,
   rootA11yEntries,
   spanLit,
@@ -91,12 +94,6 @@ const VUE2_RES = new Set([
   'handle',
   ...Object.getOwnPropertyNames(Object.prototype),
 ]);
-const TRAIT_TYPES: Record<string, [string, string]> = {
-  instanceAssociations: ['control-label', 'InstanceAssociations'],
-  puiTriggerParent: ['traits', 'TriggerRoute'],
-  preferenceSource: ['preferences', 'WebPreferenceSource'],
-  materialProvider: ['material', 'MaterialHostProvider'],
-};
 const CAP_CTORS: readonly [CapabilityKind, string, string, string][] = [
   ['overlay', 'overlay', 'OverlaySurface', '$overlay'],
   ['material', 'material', 'MaterialSurface', '$material'],
@@ -240,11 +237,7 @@ function emitComponent(
   const behaviors = new Map(body.behaviors.map((b) => [b.binding.id, b]));
   const hasPres = body.capabilities.some((c) => PRES_CAPABILITIES.has(c.kind));
   const nativeCap = body.capabilities.find((c) => NATIVE_CAPABILITIES.has(c.kind));
-  const traitNames = capabilityReservedProps(body.capabilities, target);
-  const traitProps: [string, string][] = traitNames.map((n) => [
-    n,
-    sup(TRAIT_TYPES[n]![0], TRAIT_TYPES[n]![1], true),
-  ]);
+  const traitProps = collectTraitPropTypes(body.capabilities, target, sup);
   const hasInputs = body.props.length > 0 || body.projections.length > 0 || traitProps.length > 0;
   const focusCmd = cap('focus')?.meta?.command;
   const resetCmd = nativeCap?.meta?.reset;
@@ -256,23 +249,7 @@ function emitComponent(
   let hasActivate = false;
   for (const n of viewNodes(body.view)) if (n.kind === 'element' && n.activate) hasActivate = true;
   const allConns = body.connections ?? [];
-  const plainRoot =
-    !hasPres &&
-    !nativeCap &&
-    !body.unmounted?.length &&
-    !body.tasks.some((t) => t.lifetime === 'view') &&
-    !body.capabilities.some((c) =>
-      ['focus', 'accessible', 'preferences', 'trigger', 'control-label', 'anatomy'].includes(c.kind)
-    );
-  const loneBtn =
-    plainRoot &&
-    body.view.kind === 'element' &&
-    body.view.tag === 'button' &&
-    allConns.length === 1 &&
-    allConns[0]!.event === 'press.commit' &&
-    !allConns[0]!.response
-      ? allConns[0]!
-      : undefined;
+  const loneBtn = loneButtonPressConn(body, hasPres, Boolean(nativeCap));
   const conns = loneBtn ? [] : allConns;
   if (loneBtn) hasActivate = true;
   const needsInputView =
@@ -322,7 +299,7 @@ function emitComponent(
   const vmNames = new NameAllocator([
     ...VUE2_RES,
     ...body.props.map((p) => vueProp(p.name)),
-    ...traitNames,
+    ...traitProps.map(([n]) => n),
     ...(body.projections.length ? ['appearance'] : []),
   ]);
   const vue2DataKey = vmNames.take('proto');
@@ -557,12 +534,9 @@ function emitComponent(
   };
 
   // Emit component-scoped interfaces and fixed-instance presence validator.
-  if (body.projections.length) {
-    w.block(`interface ${projType} {`, () => {
-      for (const p of body.projections)
-        w.line(`readonly ${pk(p.name)}: ${tsType(behaviors.get(p.fn)!.binding.type)};`);
-    });
-  }
+  emitProjectionInterface(w, false, projType, body, (fn) =>
+    tsType(behaviors.get(fn)!.binding.type)
+  );
   if (hasHandle) {
     emitHandleInterface(
       w,
@@ -815,31 +789,32 @@ function emitComponent(
           withEnv(ctx, liveHooks, ctx.fnNames, () => {
             if (hasInputs) w.line('$inputs = $owner.read();');
             const g = cap('geometry');
-            const vals = orderedPresInputs(body).map((i) => `${fnName(i.fn)}()`);
-            if (!g && matCap) {
-              for (const r of matRules) {
-                const wh = capInputFn(r, 'when');
-                if (wh) vals.push(`${fnName(wh)}()`);
-              }
-              const st =
-                body.view.kind === 'element'
-                  ? body.view.style
-                    ? `${fnName(body.view.style)}()`
-                    : undefined
-                  : undefined;
-              const rules =
-                body.view.kind === 'element'
-                  ? body.capabilities.filter((c) => c.kind === 'style-rule')
-                  : [];
-              const cls = mergeStyleRulesExpr(
-                () => sup('traits', 'mergeTwTokensV0'),
-                st,
-                rules,
-                (id) => `${fnName(id)}()`
-              );
-              if (cls) vals.push(`${cls}.join(" ")`);
-              vals.push('$inputs.preferenceSource', '$inputs.materialProvider');
-            }
+            const vals = collectPresViewVals(
+              body,
+              matCap,
+              matRules,
+              () => {
+                const st =
+                  body.view.kind === 'element'
+                    ? body.view.style
+                      ? `${fnName(body.view.style)}()`
+                      : undefined
+                    : undefined;
+                const rules =
+                  body.view.kind === 'element'
+                    ? body.capabilities.filter((c) => c.kind === 'style-rule')
+                    : [];
+                return mergeStyleRulesExpr(
+                  () => sup('traits', 'mergeTwTokensV0'),
+                  st,
+                  rules,
+                  (id) => `${fnName(id)}()`
+                );
+              },
+              (id) => `${fnName(id)}()`,
+              '$inputs.preferenceSource',
+              '$inputs.materialProvider'
+            );
             w.line(
               `const $rev = ${g ? (vals[0] ?? '0') : `$geometry.revisionFor(${vals.join(', ')})`};`
             );

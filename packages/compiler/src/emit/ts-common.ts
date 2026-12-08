@@ -1,4 +1,5 @@
 /** Shared TS expr/stmt/behavior/view/data emitter parameterized by HostHooks. */
+import { capabilityReservedProps } from '../capabilities.ts';
 import {
   bitsToNumber,
   componentBodies,
@@ -16,6 +17,7 @@ import {
   type ComponentIR,
   type ContextRead,
   type DataRef,
+  type EventConnection,
   type Expr,
   type ExternIR,
   type GeometryChoice,
@@ -830,6 +832,19 @@ export function emitExternImports(
   return locals;
 }
 
+export function emitProjectionInterface(
+  w: CodeWriter,
+  exported: boolean,
+  name: string,
+  body: ComponentBody,
+  typeOfFn: (fnId: string) => string
+): void {
+  if (!body.projections.length) return;
+  w.block(`${exported ? 'export ' : ''}interface ${name} {`, () => {
+    for (const p of body.projections) w.line(`readonly ${propKey(p.name)}: ${typeOfFn(p.fn)};`);
+  });
+}
+
 export function emitHandleInterface(
   w: CodeWriter,
   exported: boolean,
@@ -1073,14 +1088,71 @@ export const capInputFn = (cap: CapabilityUse | undefined, name: string): string
 export const spanLit = (s: SourceSpan): string =>
   `{ file: ${quoteStr(s.file)}, start: ${s.start}, end: ${s.end} }`;
 
-export function orderedPresInputs(
+export const TRAIT_PROP_TYPES: Readonly<Record<string, readonly [string, string]>> = {
+  instanceAssociations: ['control-label', 'InstanceAssociations'],
+  puiTriggerParent: ['traits', 'TriggerRoute'],
+  preferenceSource: ['preferences', 'WebPreferenceSource'],
+  materialProvider: ['material', 'MaterialHostProvider'],
+};
+
+export function collectTraitPropTypes(
+  caps: readonly CapabilityUse[],
+  target: EsmTarget,
+  supImport: (mod: string, exp: string, typeOnly?: boolean) => string
+): [string, string][] {
+  return capabilityReservedProps(caps, target)
+    .filter((n) => n !== 'renderItem' && Boolean(TRAIT_PROP_TYPES[n]))
+    .map((n) => [n, supImport(TRAIT_PROP_TYPES[n]![0], TRAIT_PROP_TYPES[n]![1], true)]);
+}
+
+export function loneButtonPressConn(
   body: ComponentBody,
-  isPres: (kind: CapabilityKind) => boolean = (kind) => PRES_CAPABILITIES.has(kind)
-) {
+  hasPres: boolean,
+  hasNative: boolean
+): EventConnection | undefined {
+  const conns = body.connections ?? [];
+  const plainRoot =
+    !hasPres &&
+    !hasNative &&
+    !body.unmounted?.length &&
+    !body.tasks.some((t) => t.lifetime === 'view') &&
+    !body.capabilities.some((c) =>
+      ['focus', 'accessible', 'preferences', 'trigger', 'control-label', 'anatomy'].includes(c.kind)
+    );
+  return plainRoot &&
+    body.view.kind === 'element' &&
+    body.view.tag === 'button' &&
+    conns.length === 1 &&
+    conns[0]!.event === 'press.commit' &&
+    !conns[0]!.response
+    ? conns[0]!
+    : undefined;
+}
+
+export function collectPresViewVals(
+  body: ComponentBody,
+  matCap: CapabilityUse | undefined,
+  matRules: readonly CapabilityUse[],
+  styleExpr: () => string | undefined,
+  call: (fnId: string) => string,
+  prefSource: string,
+  matProvider: string
+): string[] {
   const g = body.capabilities.find((c) => c.kind === 'geometry');
-  return g
+  const inputs = g
     ? ['revision', 'request'].flatMap((n) => g.inputs.filter((i) => i.name === n))
-    : body.capabilities.filter((c) => isPres(c.kind)).flatMap((c) => c.inputs);
+    : body.capabilities.filter((c) => PRES_CAPABILITIES.has(c.kind)).flatMap((c) => c.inputs);
+  const vals = inputs.map((i) => call(i.fn));
+  if (!g && matCap) {
+    for (const r of matRules) {
+      const wh = capInputFn(r, 'when');
+      if (wh) vals.push(call(wh));
+    }
+    const st = body.view.kind === 'element' ? styleExpr() : undefined;
+    if (st) vals.push(`${st}.join(" ")`);
+    vals.push(prefSource, matProvider);
+  }
+  return vals;
 }
 
 export function mergeStyleRulesExpr(

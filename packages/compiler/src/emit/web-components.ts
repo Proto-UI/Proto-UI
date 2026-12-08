@@ -37,6 +37,7 @@ import {
   capObjLiteral,
   checkRootConnections,
   collectAnatomyClaims,
+  collectPresViewVals,
   collectWindowRenderers,
   createTsEmitContext,
   emitAnatomyClaimAttachments,
@@ -50,6 +51,7 @@ import {
   emitLiteral,
   emitPartAliases,
   emitPresentationAttachments,
+  emitProjectionInterface,
   emitReadValue,
   emitStmt,
   emitStmts,
@@ -57,8 +59,8 @@ import {
   emitTsType,
   hasAwait,
   inlinePredicateExpr,
+  loneButtonPressConn,
   mergeStyleRulesExpr,
-  orderedPresInputs,
   overlayKeepsExpr,
   rootA11yEntries,
   spanLit,
@@ -361,25 +363,7 @@ export function emitWebComponentsModule(
     const hasCreated = created.length > 0;
     const nodes = [...viewNodes(view)];
     const composes = nodes.some((n) => n.kind === 'child');
-    const plainRoot =
-      !hasPres &&
-      !nativeCap &&
-      !unmounted.length &&
-      !tasks.some((t) => t.lifetime === 'view') &&
-      !caps.some((c) =>
-        ['focus', 'accessible', 'preferences', 'trigger', 'control-label', 'anatomy'].includes(
-          c.kind
-        )
-      );
-    const loneBtn =
-      plainRoot &&
-      view.kind === 'element' &&
-      view.tag === 'button' &&
-      connections.length === 1 &&
-      connections[0]!.event === 'press.commit' &&
-      !connections[0]!.response
-        ? connections[0]!
-        : undefined;
+    const loneBtn = loneButtonPressConn(body, hasPres, Boolean(nativeCap));
     const activeConns = loneBtn ? [] : connections;
 
     // Capability-reserved host properties (traits, preferences, material, window renderer).
@@ -575,13 +559,9 @@ export function emitWebComponentsModule(
         })
         .join(', ');
 
-    if (projections.length) {
-      out.block(`export interface ${projType} {`, () => {
-        projections.forEach((p) =>
-          out.line(`readonly ${propKey(p.name)}: ${emitType(byId.get(p.fn)!.binding.type)};`)
-        );
-      });
-    }
+    emitProjectionInterface(out, true, projType, body, (fn) =>
+      emitType(byId.get(fn)!.binding.type)
+    );
     if (hasSnap) {
       out.block(`interface ${inputsType} {`, () => {
         props.forEach((p) => out.line(`readonly ${propKey(p.name)}: ${emitType(p.type)};`));
@@ -1825,15 +1805,12 @@ export function emitWebComponentsModule(
       out.line(
         '#_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }'
       );
-      const presInputs = () => {
-        const g = cap('geometry');
-        const vals = orderedPresInputs(body).map((i) => callFn(i.fn));
-        if (!g && matCap) {
-          for (const r of matRules) {
-            const w = capInputFn(r, 'when');
-            if (w) vals.push(callFn(w));
-          }
-          const clsExpr =
+      const presInputs = () =>
+        collectPresViewVals(
+          body,
+          matCap,
+          matRules,
+          () =>
             view.kind === 'element'
               ? mergeStyleRulesExpr(
                   () => useSupport('traits', 'mergeTwTokensV0'),
@@ -1841,12 +1818,11 @@ export function emitWebComponentsModule(
                   styleRules,
                   callFn
                 )
-              : undefined;
-          if (clsExpr) vals.push(`${clsExpr}.join(" ")`);
-          vals.push('this.#_t_preferenceSource', 'this.#_t_materialProvider');
-        }
-        return vals;
-      };
+              : undefined,
+          callFn,
+          'this.#_t_preferenceSource',
+          'this.#_t_materialProvider'
+        );
       if (hasPres) {
         out.block('#_pubView(): void {', () => {
           out.line('if (!this.#_root) return;');
