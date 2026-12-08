@@ -38,6 +38,7 @@ export class ImageViewModuleImpl extends ModuleBase {
   private readonly prototypeName: string;
   private readonly declaration: ImageViewDeclaration | null;
   private declared = false;
+  private disposed = false;
   private initialized = false;
   private requestedSource = '';
   private source = '';
@@ -150,6 +151,7 @@ export class ImageViewModuleImpl extends ModuleBase {
   }
 
   protected override onCapsEpoch(): void {
+    if (this.disposed) return;
     this.disposeLease();
     this.refreshHost();
     this.attachLease();
@@ -157,6 +159,7 @@ export class ImageViewModuleImpl extends ModuleBase {
 
   override onMountPhase(phase: MountPhase, epoch: number): void {
     super.onMountPhase(phase, epoch);
+    if (this.disposed) return;
     if (phase === 'mounted') {
       this.refreshHost();
       this.attachLease();
@@ -166,9 +169,12 @@ export class ImageViewModuleImpl extends ModuleBase {
   }
 
   dispose(): void {
-    this.disposeLease();
-    this.listeners = [];
+    if (this.disposed) return;
+    this.disposed = true;
     this.declared = false;
+    this.host = null;
+    this.listeners = [];
+    this.disposeLease();
   }
 
   private refreshHost(): void {
@@ -177,14 +183,17 @@ export class ImageViewModuleImpl extends ModuleBase {
 
   private attachLease(): void {
     this.disposeLease();
-    if (!this.host || !this.declared || this.mountPhase !== 'mounted') return;
+    const canAttach = () =>
+      !this.disposed && !!this.host && this.declared && this.mountPhase === 'mounted';
+    if (!canAttach()) return;
 
     if (this.source && this.lastHostedGeneration === this.generation) {
       this.generation += 1;
       this.transition('loading');
+      if (!canAttach()) return;
     }
 
-    const host = this.host;
+    const host = this.host!;
     const generation = this.generation;
     const attachmentEpoch = ++this.attachmentEpoch;
     const initialPatch = this.effectivePatch();
@@ -195,11 +204,7 @@ export class ImageViewModuleImpl extends ModuleBase {
       onStatusChange: (change) => this.receive(change, attachmentEpoch),
     });
 
-    if (
-      attachmentEpoch !== this.attachmentEpoch ||
-      this.host !== host ||
-      this.mountPhase !== 'mounted'
-    ) {
+    if (!canAttach() || attachmentEpoch !== this.attachmentEpoch || this.host !== host) {
       lease.dispose();
       return;
     }
@@ -212,8 +217,9 @@ export class ImageViewModuleImpl extends ModuleBase {
 
   private disposeLease(): void {
     this.attachmentEpoch += 1;
-    this.lease?.dispose();
+    const lease = this.lease;
     this.lease = null;
+    lease?.dispose();
   }
 
   private effectivePatch(): ImageViewPatch {

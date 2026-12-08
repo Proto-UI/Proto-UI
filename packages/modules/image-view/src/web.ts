@@ -36,6 +36,96 @@ export function createWebImageViewHost(
   };
 }
 
+function decodeWebImage(
+  img: HTMLImageElement,
+  onResult: (status: 'loaded' | 'error') => void
+): void {
+  void img.decode().then(
+    () => onResult('loaded'),
+    () => onResult('error')
+  );
+}
+
+const FITS = ['contain', 'cover', 'fill'] as const;
+
+export interface WebImageInputs {
+  readonly src: string;
+  readonly decorative?: boolean;
+  readonly alt?: string;
+  readonly fit?: string;
+}
+
+export function createWebImageView(
+  checkEnum: <const K extends string>(v: unknown, opts: readonly K[], origin: string) => K = (v) =>
+    v as never
+) {
+  let refresh: ((next: WebImageInputs) => void) | undefined;
+  let inputs: WebImageInputs | undefined;
+  return Object.freeze({
+    update(next: WebImageInputs) {
+      inputs = next;
+      refresh?.(next);
+    },
+    attach(root: HTMLElement, signal: AbortSignal, publish?: (status: ImageViewStatus) => void) {
+      const img = root as HTMLImageElement;
+      let source: string | undefined;
+      let generation = 0;
+      let prevIssue: string | undefined;
+      const lease = createWebImageViewHost(() => img).attach({
+        generation: 0,
+        patch: {},
+        onStatusChange({ generation: g, status }) {
+          if (!signal.aborted && g === generation) publish?.(status);
+        },
+      });
+      refresh = (next) => {
+        const alt = next.alt ?? '';
+        const decorative = next.decorative === true;
+        const valid = decorative ? !alt.trim() : !!alt.trim();
+        const uri = valid ? next.src : '';
+        const issue =
+          next.src && !valid
+            ? decorative
+              ? 'A decorative image requires empty alt text.'
+              : 'An informative image requires nonempty alt text.'
+            : undefined;
+        if (issue && issue !== prevIssue) console.warn(issue);
+        prevIssue = issue;
+        const fit = checkEnum(next.fit ?? 'contain', FITS, 'image-view.fit');
+        const patch: ImageViewPatch = {
+          source: uri,
+          a11yMode: decorative ? 'decorative' : 'informative',
+          alternativeText: decorative ? '' : alt,
+          fit,
+        };
+        if (source === uri) {
+          lease.update({ generation, patch });
+          return;
+        }
+        source = uri;
+        const req = ++generation;
+        if (!uri) {
+          lease.update({ generation: req, patch });
+          publish?.('idle');
+          return;
+        }
+        publish?.('loading');
+        if (!signal.aborted && req === generation) lease.update({ generation: req, patch });
+      };
+      signal.addEventListener(
+        'abort',
+        () => {
+          generation++;
+          refresh = undefined;
+          lease.dispose();
+        },
+        { once: true }
+      );
+      if (inputs) refresh(inputs);
+    },
+  });
+}
+
 function attachImageTarget(
   img: HTMLImageElement,
   connection: ImageViewHostConnection,
@@ -92,10 +182,7 @@ function attachImageTarget(
     // identity. The decode promise is bound to this img request, so its closed-
     // over token keeps an old completion from being relabeled as the next
     // generation without issuing a second source assignment or fetch.
-    void img.decode().then(
-      () => complete(request, 'loaded'),
-      () => complete(request, 'error')
-    );
+    decodeWebImage(img, (next) => complete(request, next));
   };
 
   const apply = (next: ImageViewPatch) => {
@@ -126,9 +213,22 @@ function attachImageTarget(
     if (requestToBegin) beginCompletion(requestToBegin);
   };
 
+  const teardown = () => {
+    if (disposed) return;
+    disposed = true;
+    retireRequest();
+    img.removeEventListener('load', containNativeEvent);
+    img.removeEventListener('error', containNativeEvent);
+  };
+
   img.addEventListener('load', containNativeEvent);
   img.addEventListener('error', containNativeEvent);
-  apply(connection.patch);
+  try {
+    apply(connection.patch);
+  } catch (error) {
+    teardown();
+    throw error;
+  }
 
   return {
     update(update) {
@@ -144,12 +244,6 @@ function attachImageTarget(
         fit,
       });
     },
-    dispose() {
-      if (disposed) return;
-      disposed = true;
-      retireRequest();
-      img.removeEventListener('load', containNativeEvent);
-      img.removeEventListener('error', containNativeEvent);
-    },
+    dispose: teardown,
   };
 }

@@ -129,6 +129,7 @@ export default definePrototype<LiquidGlassAccordionTriggerProps, AccordionTrigge
     });
     let pending: { cancel(): void } | null = null;
     let mounted = false;
+    let renderedExpanded: boolean | null = null;
     const refresh = (run: RunHandle<LiquidGlassAccordionTriggerProps>) => {
       if (!mounted) return;
       pending?.cancel();
@@ -137,12 +138,19 @@ export default definePrototype<LiquidGlassAccordionTriggerProps, AccordionTrigge
         if (mounted) run.update();
       });
     };
+    const flushIfDiverged = (run: RunHandle<LiquidGlassAccordionTriggerProps>) => {
+      if (renderedExpanded !== state.expanded.get()) {
+        refresh(run);
+      }
+    };
     state.expanded.watch((run, event) => {
       if (event.type === 'next') refresh(run);
     });
-    def.lifecycle.onMounted(() => {
+    def.lifecycle.onMounted((run) => {
       mounted = true;
+      flushIfDiverged(run);
     });
+    def.lifecycle.onUpdated(flushIfDiverged);
     def.lifecycle.onUnmounted(() => {
       mounted = false;
       pending?.cancel();
@@ -153,26 +161,30 @@ export default definePrototype<LiquidGlassAccordionTriggerProps, AccordionTrigge
       pending?.cancel();
       pending = null;
     });
-    return (r) => [
-      r.slot(),
-      r.el(
-        'span',
-        { style: tw('pointer-events-none ms-auto flex shrink-0 items-center') },
-        r.svg.root(
-          {
-            viewBox: '0 0 24 24',
-            width: '16',
-            height: '16',
-            'aria-hidden': 'true',
-            fill: 'none',
-            stroke: 'currentColor',
-            strokeWidth: 2,
-            strokeLinecap: 'round',
-            strokeLinejoin: 'round',
-          },
-          r.svg.path({ d: state.expanded.get() ? 'm6 15 6-6 6 6' : 'm6 9 6 6 6-6' })
-        )
-      ),
-    ];
+    return (r) => {
+      const currentExpanded = state.expanded.get();
+      renderedExpanded = currentExpanded;
+      return [
+        r.slot(),
+        r.el(
+          'span',
+          { style: tw('pointer-events-none ms-auto flex shrink-0 items-center') },
+          r.svg.root(
+            {
+              viewBox: '0 0 24 24',
+              width: '16',
+              height: '16',
+              'aria-hidden': 'true',
+              fill: 'none',
+              stroke: 'currentColor',
+              strokeWidth: 2,
+              strokeLinecap: 'round',
+              strokeLinejoin: 'round',
+            },
+            r.svg.path({ d: currentExpanded ? 'm6 15 6-6 6 6' : 'm6 9 6 6 6-6' })
+          )
+        ),
+      ];
+    };
   },
 });

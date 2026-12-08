@@ -6,7 +6,7 @@ const read = (p: string) => readFileSync(p, 'utf8');
 describe('startup source invariants (not browser paint)', () => {
   it('keeps the pre-upgrade runtime value neutral instead of contradicting stored preference', () => {
     const adapter = read('apps/www/src/components/override/AdapterSelect.astro');
-    expect(adapter).toContain('<SelectValue data-placeholder="选择适配器">Runtime</SelectValue>');
+    expect(adapter).toContain('<SelectValue data-placeholder={selectLabel}>Runtime</SelectValue>');
     expect(read('apps/www/src/components/Homepage/HomeActions.astro')).toContain(
       'class="site-header-runtime-placeholder">Runtime'
     );

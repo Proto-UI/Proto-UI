@@ -1,6 +1,12 @@
+import { runAllSteps } from '@proto.ui/core/internal';
 import type { OwnedStateHandle } from '@proto.ui/core';
 import type { StatePort } from '@proto.ui/module-state';
 import { motionWidthSource } from './targets';
+
+const EMPTY_MOTION_NUMBERS = Object.freeze({
+  numbers: Object.freeze(Object.create(null) as Record<string, number>),
+  sourceDiagnostics: Object.freeze([] as string[]),
+});
 
 type Source = { handle: OwnedStateHandle<number>; read: () => unknown; semantic: string };
 /** Instance-local identity admission. Never invokes an arbitrary exposed object's getter. */
@@ -35,34 +41,43 @@ export function createMotionNumericSources(options: {
         });
     },
     snapshot(tokens: readonly string[]) {
+      if (disposed) return EMPTY_MOTION_NUMBERS;
+      const drop = (k: string) => {
+        const prev = subscriptions.get(k);
+        if (prev) {
+          subscriptions.delete(k);
+          prev.off();
+        }
+      };
       const keys = new Set(
         tokens.map(motionWidthSource).filter((key): key is string => key !== null)
       );
       const numbers: Record<string, number> = Object.create(null);
       const sourceDiagnostics: string[] = [];
-      for (const [key, subscription] of subscriptions)
-        if (!keys.has(key)) {
-          subscriptions.delete(key);
-          subscription.off();
-        }
+      for (const key of subscriptions.keys()) if (!keys.has(key)) drop(key);
+      if (disposed) return EMPTY_MOTION_NUMBERS;
       for (const key of keys) {
         const value = options.expose(key);
         const source = value && typeof value === 'object' ? registered.get(value) : undefined;
         const state = options.state();
         if (!source || source.semantic !== key || !state || disconnected.has(source.handle)) {
-          subscriptions.get(key)?.off();
-          subscriptions.delete(key);
+          drop(key);
+          if (disposed) return EMPTY_MOTION_NUMBERS;
           sourceDiagnostics.push(`width:numeric-source-unavailable:${key}`);
           continue;
         }
-        const previous = subscriptions.get(key);
-        if (previous?.source !== source) {
-          previous?.off();
+        if (subscriptions.get(key)?.source !== source) {
+          drop(key);
+          if (disposed) return EMPTY_MOTION_NUMBERS;
           const off = state.watch(source.handle, (_run, event) => {
             if (disposed || subscriptions.get(key)?.source !== source) return;
             if (event.type === 'disconnect') disconnected.add(source.handle);
             options.invalidate();
           });
+          if (disposed) {
+            off();
+            return EMPTY_MOTION_NUMBERS;
+          }
           subscriptions.set(key, { source, off });
         }
         const number = source.read();
@@ -78,15 +93,7 @@ export function createMotionNumericSources(options: {
       disposed = true;
       const owned = [...subscriptions.values()];
       subscriptions.clear();
-      let error: unknown;
-      for (const { off } of owned) {
-        try {
-          off();
-        } catch (cause) {
-          error ??= cause;
-        }
-      }
-      if (error !== undefined) throw error;
+      runAllSteps(owned.map(({ off }) => off));
     },
   };
 }

@@ -66,6 +66,9 @@ export const resizableHandle = definePrototype<ShadcnResizableHandleProps, Resiz
     const axis = def.state.string('shadcnResizableAxis', 'horizontal');
     let mounted = false;
     let pending: { cancel(): void } | null = null;
+    let renderedAxis: string | null = null;
+    let renderedWithHandle: boolean | null = null;
+    let renderedStyle: string | null = null;
     const refresh = (run: RunHandle<ShadcnResizableHandleProps>) => {
       if (!mounted) return;
       pending?.cancel();
@@ -73,6 +76,15 @@ export const resizableHandle = definePrototype<ShadcnResizableHandleProps, Resiz
         pending = null;
         if (mounted) run.update();
       });
+    };
+    const flushIfDiverged = (run: RunHandle<ShadcnResizableHandleProps>) => {
+      if (
+        renderedAxis !== axis.get() ||
+        renderedWithHandle !== Boolean(run.props.get().withHandle) ||
+        renderedStyle !== style.get()
+      ) {
+        refresh(run);
+      }
     };
     const syncAxis = (run: RunHandle<ShadcnResizableHandleProps>) => {
       const nextAxis = run.context.read(RESIZABLE_CONTEXT).orientation;
@@ -122,8 +134,14 @@ export const resizableHandle = definePrototype<ShadcnResizableHandleProps, Resiz
     });
     // Ordinary decorative grip stays inside the single inherited input owner so
     // pointer grabs on the visible pill bubble directly to the handle host.
-    def.lifecycle.onMounted(() => {
+    def.lifecycle.onMounted((run) => {
       mounted = true;
+      syncAxis(run);
+      flushIfDiverged(run);
+    });
+    def.lifecycle.onUpdated((run) => {
+      syncAxis(run);
+      flushIfDiverged(run);
     });
     def.lifecycle.onUnmounted(() => {
       mounted = false;
@@ -136,7 +154,13 @@ export const resizableHandle = definePrototype<ShadcnResizableHandleProps, Resiz
       pending = null;
     });
     return (r) => {
-      const vertical = axis.get() === 'vertical';
+      const currentAxis = axis.get();
+      const currentWithHandle = Boolean(r.read.props.get().withHandle);
+      const currentStyle = style.get();
+      renderedAxis = currentAxis;
+      renderedWithHandle = currentWithHandle;
+      renderedStyle = currentStyle;
+      const vertical = currentAxis === 'vertical';
       // Expanded transparent hit surface centered on the 1px visual separator
       // so pointer acquisition works along the full divider without altering
       // flex track layout or adding a second focus/accessibility owner.
@@ -145,11 +169,11 @@ export const resizableHandle = definePrototype<ShadcnResizableHandleProps, Resiz
           ? tw('absolute block left-0 top-1/2 -translate-y-1/2 w-full h-4 z-10 select-none')
           : tw('absolute block top-0 left-1/2 -translate-x-1/2 h-full w-4 z-10 select-none'),
       });
-      if (!r.read.props.get().withHandle) {
+      if (!currentWithHandle) {
         const base = inherited.render ? inherited.render(r) : r.slot();
         return Array.isArray(base) ? [hitArea, ...base] : [hitArea, base];
       }
-      if (style.get() === 'new-york-v4') {
+      if (currentStyle === 'new-york-v4') {
         return [
           hitArea,
           r.el(
@@ -188,7 +212,7 @@ export const resizableHandle = definePrototype<ShadcnResizableHandleProps, Resiz
           r.slot(),
         ];
       }
-      const square = style.get() === 'lyra' || style.get() === 'sera';
+      const square = currentStyle === 'lyra' || currentStyle === 'sera';
       return [
         hitArea,
         r.el('div', {

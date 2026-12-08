@@ -6,11 +6,25 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { walkStmts } from '@proto.ui/compiler/ir';
 import { emitGpui } from '@proto.ui/compiler/targets/gpui';
-import { controlledSelection, readonlyBadge, resumedFailure } from './fixtures/backend-programs.ts';
-import { authoredBadgeSource, authoredContextSource, authoredEqualsSource, authoredKeyedTaskSource, authoredPairSource, authoredSource, authoredSyncRetirementSource, authoredTaskPolicySource } from './fixtures/authoring-source.mjs';
+import {
+  controlledSelection,
+  directPair,
+  readonlyBadge,
+  resumedFailure,
+} from './fixtures/gpui-v6-programs.ts';
+import {
+  authoredBadgeSource,
+  authoredContextSource,
+  authoredEqualsSource,
+  authoredKeyedTaskSource,
+  authoredPairSource,
+  authoredSource,
+  authoredSyncRetirementSource,
+  authoredTaskPolicySource,
+} from './fixtures/authoring-source.mjs';
 import { equals as runtimeEquals } from '../../core/src/authoring.ts';
-import { directPair } from './fixtures/direct-pair.mjs';
 
 const sdkRepository = 'https://github.com/zed-industries/zed';
 const sdkRevision = '62e5991dd0f0c8a3af8d5e7e9c4652490d468db8';
@@ -54,16 +68,21 @@ const f64 = (value) => {
   view.setFloat64(0, value);
   return `f64::from_bits(0x${view.getBigUint64(0).toString(16).padStart(16, '0')}_u64)`;
 };
-const optional = (value) => (value === undefined ? 'None' : `Some(${JSON.stringify(value)}.into())`);
+const optional = (value) =>
+  value === undefined ? 'None' : `Some(${JSON.stringify(value)}.into())`;
 const flag = (holds) => JSON.stringify(holds ? '1' : '0');
 
 // Expected values come from the runtime equals on the structures the source builds.
 function equalsCases(cases) {
   const rows = cases.map((input) => {
-    const presence = (value) => (value === undefined ? { kind: 'omitted' } : { kind: 'present', value });
+    const presence = (value) =>
+      value === undefined ? { kind: 'omitted' } : { kind: 'present', value };
     const holder = (brand) => ({ tag: { __brand: brand, debugName: 'same' }, count: 1 });
     const expected = {
-      records: runtimeEquals({ score: input.leftNum, label: input.leftText }, { score: input.rightNum, label: input.rightText }),
+      records: runtimeEquals(
+        { score: input.leftNum, label: input.leftText },
+        { score: input.rightNum, label: input.rightText }
+      ),
       presence: runtimeEquals(presence(input.optA), presence(input.optB)),
       outcome: runtimeEquals(
         input.ok ? { kind: 'ok', value: input.leftNum } : { kind: 'err', error: input.leftText },
@@ -82,23 +101,119 @@ function packageSources(tables, name) {
     .map((table) => /^source = "([^"\r\n]+)"\r?$/m.exec(table)?.[1] ?? '(path)');
 }
 
-test('Rust host name diagnostics preserve the source binding for a target caller', async () => {
+test('Rust host name diagnostics preserve the source binding for a target caller', () => {
   const ir = readonlyBadge();
   ir.name = 'not-a-rust-identifier';
-  const generator = process.env.PROTO_UI_GPUI_GENERATOR;
-  await assert.rejects(emitGpui(ir, generator ? { generator } : undefined), (error) => {
-    assert.equal(error.category, 'backend-missing');
-    assert.equal(error.code, 'host-name');
-    assert.deepEqual(error.source, ir.source);
-    assert.deepEqual(error.bindings, [ir.id]);
-    assert.ok(error.message.includes(ir.name), 'the diagnostic must identify the rejected public spelling');
-    return true;
-  });
+  assert.throws(
+    () => emitGpui(ir),
+    (error) => {
+      assert.equal(error.category, 'backend-missing');
+      assert.equal(error.code, 'host-name');
+      assert.deepEqual(error.source, ir.source);
+      assert.deepEqual(error.bindings, [ir.id]);
+      assert.ok(
+        error.message.includes(ir.name),
+        'the diagnostic must identify the rejected public spelling'
+      );
+      return true;
+    }
+  );
+});
+
+test('Waves 1-3 capabilities lower to native GPUI Rust and unsupported capabilities emit host-lowering diagnostics', () => {
+  const ir = readonlyBadge();
+  const src = ir.source;
+  ir.behaviors.push(
+    {
+      binding: { id: 'openFn', name: 'openFn', type: 'bool', source: src },
+      phase: 'pure',
+      params: [],
+      dependencies: [],
+      body: [
+        {
+          kind: 'return',
+          value: { kind: 'lit', value: { kind: 'bool', value: true } },
+          source: src,
+        },
+      ],
+    },
+    {
+      binding: { id: 'posX', name: 'posX', type: 'number', source: src },
+      phase: 'pure',
+      params: [],
+      dependencies: [],
+      body: [
+        {
+          kind: 'return',
+          value: { kind: 'lit', value: { kind: 'number', bits: '4024000000000000' } },
+          source: src,
+        },
+      ],
+    },
+    {
+      binding: { id: 'onDismiss', name: 'onDismiss', type: 'unit', source: src },
+      phase: 'action',
+      params: [],
+      dependencies: [],
+      body: [{ kind: 'return', source: src }],
+    }
+  );
+  ir.capabilities = [
+    { kind: 'focus', inputs: [], source: src },
+    { kind: 'accessible', inputs: [{ name: 'name', fn: 'badgeLabel', source: src }], source: src },
+    {
+      kind: 'overlay',
+      inputs: [
+        { name: 'open', fn: 'openFn', source: src },
+        { name: 'portal', fn: 'openFn', source: src },
+      ],
+      source: src,
+    },
+    { kind: 'positioning', inputs: [{ name: 'x', fn: 'posX', source: src }], source: src },
+    {
+      kind: 'boundary',
+      inputs: [{ name: 'closeOnEscape', fn: 'openFn', source: src }],
+      callback: 'onDismiss',
+      source: src,
+    },
+  ];
+  const rust = emitGpui(ir);
+  assert.match(rust, /focus_handle: g::FocusHandle/);
+  assert.match(rust, /node\.track_focus\(&self\.focus_handle\)/);
+  assert.match(rust, /node\.aria_label\(/);
+  assert.match(rust, /node\.absolute\(\)/);
+  assert.match(rust, /node\.left\(g::px\(/);
+  assert.match(rust, /node\.invisible\(\)/);
+  assert.match(rust, /g::deferred\(/);
+  assert.match(rust, /ev\.keystroke\.key == "escape"/);
+
+  const unsupportedCap = readonlyBadge();
+  unsupportedCap.capabilities = [{ kind: 'file-picker', inputs: [], source: src }];
+  assert.throws(
+    () => emitGpui(unsupportedCap),
+    (error) => {
+      assert.equal(error.code, 'host-lowering');
+      assert.deepEqual(error.source, src);
+      assert.deepEqual(error.bindings, [unsupportedCap.id]);
+      return true;
+    }
+  );
+
+  const unsupportedView = readonlyBadge();
+  unsupportedView.view.children.push({ kind: 'slot', source: src });
+  assert.throws(
+    () => emitGpui(unsupportedView),
+    (error) => {
+      assert.equal(error.code, 'host-lowering');
+      assert.deepEqual(error.source, src);
+      assert.deepEqual(error.bindings, [unsupportedView.id]);
+      return true;
+    }
+  );
 });
 
 // Node 24: node --test packages/compiler/test/gpui-target.node-test.mjs
-// Set PROTO_UI_GPUI_GENERATOR to use a prebuilt generator. Set PROTO_UI_GPUI_CONSUMER_DIR
-// to retain the generated crate after success. Cargo inherits the caller's cache and network policy.
+// Set PROTO_UI_GPUI_CONSUMER_DIR to retain the generated crate after success.
 test('external Rust consumer renders and interacts with generated views in headless GPUI TestAppContext', async (t) => {
   const retainedRoot = process.env.PROTO_UI_GPUI_CONSUMER_DIR;
   const scratch = resolve(retainedRoot || tmpdir());
@@ -109,7 +224,10 @@ test('external Rust consumer renders and interacts with generated views in headl
   t.diagnostic(`Generated consumer: ${crate}`);
 
   cpSync(consumerSource, crate, { recursive: true });
-  cpSync(new URL('./fixtures/authoring-sync-retirement/owner.proto.ts.txt', import.meta.url), join(crate, 'sync-retirement.proto.ts.txt'));
+  cpSync(
+    new URL('./fixtures/authoring-sync-retirement/owner.proto.ts.txt', import.meta.url),
+    join(crate, 'sync-retirement.proto.ts.txt')
+  );
   const cargoToml = join(crate, 'Cargo.toml');
   const cargoLock = join(crate, 'Cargo.lock');
   writeFileSync(cargoToml, manifest(packageName), { flag: 'wx' });
@@ -120,8 +238,6 @@ test('external Rust consumer renders and interacts with generated views in headl
       writeFileSync(cargoLock, lock, { flag: 'wx' });
   }
 
-  const generator = process.env.PROTO_UI_GPUI_GENERATOR;
-  const options = generator ? { generator } : undefined;
   const authoredInput = authoredBadgeSource();
   const toggle = authoredSource('controlled-toggle.proto.ts.txt', 'ControlledToggle');
   assert.equal(toggle.status, 'produced', JSON.stringify(toggle.diagnostics));
@@ -147,7 +263,15 @@ test('external Rust consumer renders and interacts with generated views in headl
       { leftNum: NaN, rightNum: NaN, leftText: 'x', rightText: 'x', ok: true },
       { leftNum: 1, rightNum: 1, leftText: 'x', rightText: 'y', optA: 'p', optB: 'p', ok: true },
       { leftNum: 1, rightNum: 1, leftText: 'x', rightText: 'x', optA: 'p', ok: false },
-      { leftNum: 2, rightNum: 2, leftText: 'ContextKey', rightText: 'ContextKey', optA: 'p', optB: 'q', ok: true },
+      {
+        leftNum: 2,
+        rightNum: 2,
+        leftText: 'ContextKey',
+        rightText: 'ContextKey',
+        optA: 'p',
+        optB: 'q',
+        ok: true,
+      },
       { leftNum: 2, rightNum: 3, leftText: 'ContextKey', rightText: 'AnatomyFamily', ok: true },
     ]),
     { flag: 'wx' }
@@ -160,17 +284,26 @@ test('external Rust consumer renders and interacts with generated views in headl
     const unit = input.component;
     const declaration = unit.externs.find((item) => item.name === 'authoring.load-tab');
     const panel = [unit, ...unit.components].find((body) => body.name === 'AsyncTabPanel');
-    const load = panel.behaviors.find((fn) => panel.tasks.some((task) => task.fn === fn.binding.id));
-    const boundary = load.blocks.map((block) => block.end).find((end) => end.kind === 'await' && end.extern === declaration.binding.id);
-    assert.ok(boundary, 'the original task must reach the declared loader');
-    await assert.rejects(emitGpui(unit, options), (error) => {
-      assert.equal(error.code, 'extern-unbound');
-      assert.ok(error.bindings.includes(panel.id));
-      assert.ok(error.bindings.includes(load.binding.id));
-      assert.equal(error.bindings.at(-1), declaration.binding.id);
-      assert.deepEqual(error.source, boundary.source);
-      return true;
+    const load = panel.behaviors.find((fn) =>
+      panel.tasks.some((task) => task.fn === fn.binding.id)
+    );
+    let boundary;
+    walkStmts(load.body, (stmt) => {
+      if (!boundary && stmt.kind === 'await' && stmt.extern === declaration.binding.id)
+        boundary = stmt;
     });
+    assert.ok(boundary, 'the original task must reach the declared loader');
+    assert.throws(
+      () => emitGpui(unit),
+      (error) => {
+        assert.equal(error.code, 'extern-unbound');
+        assert.ok(error.bindings.includes(panel.id));
+        assert.ok(error.bindings.includes(load.binding.id));
+        assert.equal(error.bindings.at(-1), declaration.binding.id);
+        assert.deepEqual(error.source, boundary.source);
+        return true;
+      }
+    );
   }
   if (retainedRoot) {
     writeFileSync(join(crate, 'authored-source.json'), JSON.stringify(authoredInput));
@@ -185,7 +318,9 @@ test('external Rust consumer renders and interacts with generated views in headl
     writeFileSync(join(crate, 'tabs-owner-source.json'), JSON.stringify(tabsOwner));
     writeFileSync(join(crate, 'tabs-panel-source.json'), JSON.stringify(tabsPanel));
   }
-  const keyedFileBinding = { 'fixture.load-keyed-item': { path: 'crate::keyed_loader::load_keyed_item' } };
+  const keyedFileBinding = {
+    'fixture.load-keyed-item': { path: 'crate::keyed_loader::load_keyed_item' },
+  };
   const programs = [
     ['delivery_badge', readonlyBadge()],
     ['selection_control', controlledSelection()],
@@ -199,11 +334,19 @@ test('external Rust consumer renders and interacts with generated views in headl
     ['policy_reader', policyReader.component, keyedFileBinding],
     ['sync_tree', syncTree.component],
     ['equals_parity', equalsParity.component],
-    ['tabs_owner', tabsOwner.component, { 'authoring.load-tab': { path: 'crate::tabs_loader::load_owner_tab' } }],
-    ['async_tab_panel', tabsPanel.component, { 'authoring.load-tab': { path: 'crate::tabs_loader::load_panel_tab' } }],
+    [
+      'tabs_owner',
+      tabsOwner.component,
+      { 'authoring.load-tab': { path: 'crate::tabs_loader::load_owner_tab' } },
+    ],
+    [
+      'async_tab_panel',
+      tabsPanel.component,
+      { 'authoring.load-tab': { path: 'crate::tabs_loader::load_panel_tab' } },
+    ],
   ];
   for (const [module, program, bindings] of programs) {
-    const rust = await emitGpui(program, { generator, bindings });
+    const rust = emitGpui(program, bindings ? { bindings } : undefined);
     writeFileSync(join(crate, 'src', `${module}.rs`), rust, { flag: 'wx' });
   }
 
@@ -239,7 +382,10 @@ test('external Rust consumer renders and interacts with generated views in headl
       result.stdout
     );
   assert.ok(summary, 'Cargo must execute the native tests without ignored or filtered cases');
-  assert.match(result.stdout, /^test controlled_source::uncontrolled_pointer_commit_survives_default_changes_and_reattachment \.\.\. ok\r?$/m);
+  assert.match(
+    result.stdout,
+    /^test controlled_source::uncontrolled_pointer_commit_survives_default_changes_and_reattachment \.\.\. ok\r?$/m
+  );
   assert.match(
     result.stdout,
     /^test authoring_badge::retained_authoring_badge_paints_its_label_chip_and_nested_dot_as_inputs_change \.\.\. ok\r?$/m

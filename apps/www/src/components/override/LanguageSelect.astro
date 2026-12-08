@@ -176,12 +176,17 @@ const labelId = `language-select-label-${Math.random().toString(36).slice(2)}`;
       // Save user's language preference to Cookie (valid for 1 year)
       const expires = new Date();
       expires.setFullYear(expires.getFullYear() + 1);
-      document.cookie = `preferred-locale=${locale}; path=/; expires=${expires.toUTCString()}; SameSite=Lax`;
+      document.cookie = `preferred-locale=${encodeURIComponent(locale)}; path=/; expires=${expires.toUTCString()}; SameSite=Lax`;
     }
 
     function getCookieValue(name: string) {
       const match = document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]*)`));
-      return match ? decodeURIComponent(match[1]) : '';
+      if (!match) return '';
+      try {
+        return decodeURIComponent(match[1]);
+      } catch {
+        return match[1];
+      }
     }
 
     type LanguageSelectRoot = HTMLElement & {
@@ -211,15 +216,22 @@ const labelId = `language-select-label-${Math.random().toString(36).slice(2)}`;
       function handleLanguageChange(event: Event) {
         const detail = (event as CustomEvent<{ value?: string }>).detail;
         const newLocale = detail && detail.value ? detail.value : readValue(select);
-        const newPath = localePaths[newLocale];
+        const newPath =
+          newLocale && Object.prototype.hasOwnProperty.call(localePaths, newLocale)
+            ? localePaths[newLocale]
+            : undefined;
 
         if (newPath && newLocale) navigateSiteLocale(window, currentLocale, localePaths, newLocale);
       }
 
-      // If localStorage has a preferred locale, keep cookie in sync
+      // If localStorage has a valid preferred locale, keep cookie in sync
       try {
         const stored = localStorage.getItem(STORAGE_KEY);
-        if (stored && stored !== getCookieValue(STORAGE_KEY)) {
+        if (
+          stored &&
+          Object.prototype.hasOwnProperty.call(localePaths, stored) &&
+          stored !== getCookieValue(STORAGE_KEY)
+        ) {
           setPreference(stored);
         }
       } catch (e) {

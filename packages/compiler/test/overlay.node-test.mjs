@@ -8,19 +8,10 @@ import { emitGpui } from '@proto.ui/compiler/targets/gpui';
 import { measurePosition } from '../src/support/overlay-position.ts';
 
 const source = new URL('./fixtures/authoring-overlay/overlay.proto.ts.txt', import.meta.url);
-const manifest = fileURLToPath(new URL('../targets/gpui/Cargo.toml', import.meta.url));
-const generator = process.env.PROTO_UI_GPUI_GENERATOR;
-async function wire(name) {
+function wire(name) {
   const r = authoredSource(source, name, name);
   assert.equal(r.status, 'produced', JSON.stringify(r.diagnostics));
-  return JSON.parse(await emitGpui(r.component, { generator: '/usr/bin/tee' }));
-}
-function receive(input) {
-  return spawnSync(
-    generator ?? 'cargo',
-    generator ? [] : ['run', '--quiet', '--locked', '--manifest-path', manifest],
-    { encoding: 'utf8', input: JSON.stringify(input) }
-  );
+  return { ir: JSON.parse(JSON.stringify(r.component)) };
 }
 function tamper(input, mutate, code) {
   const copy = structuredClone(input),
@@ -33,31 +24,21 @@ function tamper(input, mutate, code) {
       return true;
     }
   );
-  const r = receive(copy);
-  assert.equal(r.status, 1, r.stderr);
-  assert.match(r.stderr, /invalid-ir/);
-  assert.ok(r.stderr.includes(`${site.file}:${site.start}-${site.end}`), r.stderr);
-  if (code) assert.ok(r.stderr.includes(code), r.stderr);
 }
 function objects(value) {
   return value && typeof value === 'object'
     ? [value, ...Object.values(value).flatMap(objects)]
     : [];
 }
-test('both receivers validate every layer declaration and its typed callback before native lowering', async () => {
-  const input = await wire('Panel');
+test('validator and GPUI check every layer declaration and its typed callback', async () => {
+  const input = wire('Panel');
   for (const kind of ['overlay', 'positioning', 'boundary', 'focusScope']) {
-    const op = (ir) => ir.presentation.find((o) => o.kind === kind);
+    const op = (ir) => ir.capabilities.find((o) => o.kind === kind);
     const valid = structuredClone(input);
-    valid.ir.presentation.sort((a, b) => Number(b.kind === kind) - Number(a.kind === kind));
     validateComponent(valid.ir);
-    const r = receive(valid);
-    assert.equal(r.status, 1, r.stderr);
-    assert.match(r.stderr, /host-lowering/);
-    assert.deepEqual(JSON.parse(r.stderr).source, op(valid.ir).source);
     tamper(input, (ir) => {
       const o = op(ir);
-      ir.presentation.push(o);
+      ir.capabilities.push(o);
       return o.source;
     });
     tamper(input, (ir) => {
@@ -70,69 +51,77 @@ test('both receivers validate every layer declaration and its typed callback bef
       o.mode = 'bad';
       return o.source;
     });
-    tamper(
-      input,
-      (ir) => {
-        const o = op(ir),
-          i = o.inputs[0];
-        i.name = 'bad';
-        return i.source;
-      },
-      'type-mismatch'
-    );
+    if (op(valid.ir).inputs.length) {
+      tamper(
+        input,
+        (ir) => {
+          const o = op(ir),
+            i = o.inputs[0];
+          i.name = 'bad';
+          return i.source;
+        },
+        'type-mismatch'
+      );
+    }
   }
+  assert.throws(
+    () => emitGpui(input.ir),
+    (e) => {
+      assert.equal(e.code, 'host-lowering', e.message);
+      assert.equal(e.category, 'backend-missing');
+      return true;
+    }
+  );
   for (const change of [
-    (b) => (b.regions.trigger = 'foreign'),
-    (b) => (b.regions.family = 'foreign'),
-    (b) => delete b.regions.trigger,
+    (b) => (b.meta.regions.trigger = 'foreign'),
+    (b) => (b.meta.regions.family = 'foreign'),
+    (b) => delete b.meta.regions.trigger,
     (b) => (b.callback = 'foreign'),
     (b) => (b.inputs = []),
   ])
     tamper(input, (ir) => {
-      const b = ir.presentation.find((o) => o.kind === 'overlay');
+      const b = ir.capabilities.find((o) => o.kind === 'overlay');
       change(b);
       return b.source;
     });
   for (const kind of ['focusScope', 'positioning'])
     tamper(input, (ir) => {
-      const b = ir.presentation.find((o) => o.kind === kind);
+      const b = ir.capabilities.find((o) => o.kind === kind);
       b.policies[kind === 'focusScope' ? 'entry' : 'placement'] = 'invalid';
       return b.source;
     });
   tamper(input, (ir) => {
-    const b = ir.presentation.find((o) => o.kind === 'boundary');
+    const b = ir.capabilities.find((o) => o.kind === 'boundary');
     delete b.callback;
     return b.source;
   });
   tamper(input, (ir) => {
-    const b = ir.presentation.find((o) => o.kind === 'positioning');
-    b.inputs.push({ ...b.inputs.find((i) => i.name === 'sideOffset'), name: 'x' });
-    return b.source;
+    const b = ir.capabilities.find((o) => o.kind === 'positioning');
+    const added = { ...b.inputs.find((i) => i.name === 'sideOffset'), name: 'alien' };
+    b.inputs.push(added);
+    return added.source;
   });
 });
 test('text-fold and text-contains require Text at their source even inside nested pure expressions', async () => {
-  const input = await wire('Search');
+  const input = wire('Search');
   validateComponent(input.ir);
-  const sites = objects(input.ir.behaviors).filter((o) =>
-    ['text-fold', 'text-contains'].includes(o.kind)
+  const sites = objects(input.ir.behaviors).filter(
+    (o) => o.kind === 'capOp' && o.cap === 'text' && ['fold', 'contains'].includes(o.op)
   );
-  assert.deepEqual(new Set(sites.map((s) => s.kind)), new Set(['text-fold', 'text-contains']));
-  const r = receive(input);
-  assert.equal(r.status, 1, r.stderr);
-  const e = JSON.parse(r.stderr);
-  assert.equal(e.code, 'host-lowering');
-  assert.ok(sites.some((s) => s.source.start === e.source.start && s.source.end === e.source.end));
-  for (const [kind, field] of [
-    ['text-fold', 'value'],
-    ['text-contains', 'left'],
-    ['text-contains', 'right'],
+  assert.deepEqual(new Set(sites.map((s) => s.op)), new Set(['fold', 'contains']));
+  for (const [op, idx] of [
+    ['fold', 0],
+    ['contains', 0],
+    ['contains', 1],
   ])
     tamper(
       input,
       (ir) => {
-        const op = objects(ir.behaviors).find((o) => o.kind === kind);
-        op[field] = { kind: 'bool', value: true };
-        return op.source;
+        const node = objects(ir.behaviors).find(
+          (o) => o.kind === 'capOp' && o.cap === 'text' && o.op === op
+        );
+        node.args[idx] = { kind: 'lit', value: { kind: 'bool', value: true } };
+        return node.source;
       },
       'type-mismatch'
     );

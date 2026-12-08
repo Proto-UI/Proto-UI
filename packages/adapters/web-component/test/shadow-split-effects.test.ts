@@ -405,16 +405,71 @@ describe('private Shadow split effects', () => {
       host.remove();
     }
   });
-  it('rejects logical padding combined with unrepresented directional compensation', () => {
-    const { host, surface, effects } = setup(['block', 'px-2', 'border-b']);
-    const before = [host.outerHTML, surface.outerHTML];
-    expect(() => effects.queueStyle(effect(['block', 'px-2', 'border-b']))).toThrow(
-      /directional:"border-b"/
-    );
-    expect([host.outerHTML, surface.outerHTML]).toEqual(before);
-    effects.requestFlush();
-    expect([host.outerHTML, surface.outerHTML]).toEqual(before);
+  it('admits logical padding with directional physical borders only for the verified logical-border recipe and rejects physical padding collisions', () => {
+    const tokens = [
+      'block',
+      'inline-flex',
+      'px-2',
+      'py-2',
+      'ps-2',
+      'pe-2',
+      'pl-2',
+      'border-2',
+      'border-b',
+      'border-b-0',
+      'border-l-2',
+      'border-r',
+      'border-t-2',
+      'border-y',
+    ];
+    const { host, surface, effects, options } = setup(tokens);
+    for (const admitted of [
+      ['block', 'px-2', 'border-b'],
+      ['inline-flex', 'px-2', 'border-l-2'],
+      ['inline-flex', 'py-2', 'border-t-2'],
+      ['inline-flex', 'border-2', 'border-b-0', 'py-2'],
+      ['inline-flex', 'ps-2', 'border-l-2'],
+      ['inline-flex', 'pe-2', 'border-r'],
+      ['block', 'px-2', 'border-y'],
+    ]) {
+      expect(() => effects.queueStyle(effect(admitted))).not.toThrow();
+      effects.requestFlush();
+      expect(host.getAttribute(ROOT)).toBe(admitted.join(' '));
+    }
+    const beforeRejected = [host.outerHTML, surface.outerHTML];
+    for (const rejected of [
+      ['block', 'px-2', 'pl-2'],
+      ['block', 'ps-2', 'pl-2'],
+    ]) {
+      expect(() => effects.queueStyle(effect(rejected))).toThrow(/directional:"pl-2"/);
+      expect([host.outerHTML, surface.outerHTML]).toEqual(beforeRejected);
+    }
     effects.dispose();
+
+    const stale = createShadowSplitEffectsPort({
+      ...options,
+      artifact: {
+        ...options.artifact,
+        cssText: rewriteSplitBaseDeclarations(options.artifact.cssText, (declarations) =>
+          declarations.replace('--pui-split-logical-border-recipe: v1;', '')
+        ),
+      },
+    });
+    const beforeStale = [host.outerHTML, surface.outerHTML];
+    for (const [combo, expected] of [
+      [['block', 'px-2', 'border-b'], /directional:"border-b"/],
+      [['inline-flex', 'px-2', 'border-l-2'], /directional:"border-l-2"/],
+      [['inline-flex', 'py-2', 'border-t-2'], /directional:"border-t-2"/],
+      [['inline-flex', 'ps-2', 'border-l-2'], /directional:"border-l-2"/],
+      [['block', 'px-2', 'border-y'], /directional:"border-y"/],
+    ] as const) {
+      expect(() => stale.queueStyle(effect([...combo]))).toThrow(expected);
+      expect([host.outerHTML, surface.outerHTML]).toEqual(beforeStale);
+      stale.requestFlush();
+      expect([host.outerHTML, surface.outerHTML]).toEqual(beforeStale);
+    }
+    expect(() => stale.queueStyle(effect(['block', 'px-2']))).not.toThrow();
+    stale.dispose();
   });
   it('keeps geometry and hit tokens off the surface and rejects old recipes atomically', () => {
     const tokens = [
@@ -876,12 +931,22 @@ describe('private Shadow split effects', () => {
     effects.dispose();
   });
 
-  it('rejects border-y with logical padding and border-[3px] / border-y animated width transitions', () => {
-    const { effects: logicalEffects } = setup(['py-2', 'border-y']);
-    expect(() => logicalEffects.queueStyle(effect(['py-2', 'border-y']))).toThrow(
+  it('rejects border-y with logical padding on stale companions and border-[3px] / border-y animated width transitions', () => {
+    const { effects: logicalEffects, options: logicalOptions } = setup(['py-2', 'border-y']);
+    logicalEffects.dispose();
+    const staleLogicalEffects = createShadowSplitEffectsPort({
+      ...logicalOptions,
+      artifact: {
+        ...logicalOptions.artifact,
+        cssText: rewriteSplitBaseDeclarations(logicalOptions.artifact.cssText, (declarations) =>
+          declarations.replace('--pui-split-logical-border-recipe: v1;', '')
+        ),
+      },
+    });
+    expect(() => staleLogicalEffects.queueStyle(effect(['py-2', 'border-y']))).toThrow(
       /directional:"border-y"/
     );
-    logicalEffects.dispose();
+    staleLogicalEffects.dispose();
 
     const { effects: arbitraryWidthEffects } = setup([
       'transition-all',

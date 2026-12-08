@@ -34,20 +34,22 @@ export default definePrototype<LiquidGlassNavigationMenuTriggerProps, Navigation
       def.event.on('pointer.enter', () => {
         if (!disabled.get()) hovered.set(true, 'reason: pointer entered liquid-glass nav trigger');
       });
-      def.event.on('pointer.leave', () => {
-        hovered.set(false, 'reason: pointer left liquid-glass nav trigger');
-        pressed.set(false, 'reason: pointer left clears press');
-      });
+      const clearPointer = () => {
+        hovered.set(false, 'reason: liquid-glass nav trigger pointer cleared');
+        pressed.set(false, 'reason: liquid-glass nav trigger pointer cleared');
+      };
+      def.event.on('pointer.leave', clearPointer);
       def.event.on('pointer.down', () => {
         if (!disabled.get()) pressed.set(true, 'reason: pointer pressed liquid-glass nav trigger');
       });
       def.event.on('pointer.up', () => {
         pressed.set(false, 'reason: pointer released liquid-glass nav trigger');
       });
-      def.event.on('pointer.cancel', () => {
-        hovered.set(false, 'reason: pointer cancelled liquid-glass nav trigger');
-        pressed.set(false, 'reason: pointer cancelled clears press');
+      def.event.on('pointer.cancel', clearPointer);
+      disabled.watch((_, event) => {
+        if (event.type === 'next' && event.next) clearPointer();
       });
+      def.lifecycle.onUnmounted(clearPointer);
       def.feedback.style.use(
         tw(
           'inline-flex min-w-0 cursor-pointer select-none items-center justify-center gap-1 rounded-full bg-secondary px-3.5 py-1.5 text-sm font-medium text-secondary-foreground outline-none transition-colors'
@@ -71,7 +73,8 @@ export default definePrototype<LiquidGlassNavigationMenuTriggerProps, Navigation
           w.all(
             w.state(disabled).eq(false),
             w.state(hovered).eq(true),
-            w.state(pressed).eq(false)
+            w.state(pressed).eq(false),
+            w.state(focusVisible).eq(false)
           ),
         intent: (i) => i.feedback.style.use(tw(COMMAND_HOVER)),
       });

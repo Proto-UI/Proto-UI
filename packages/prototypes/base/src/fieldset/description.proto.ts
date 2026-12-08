@@ -9,8 +9,18 @@ function setup(def: DefHandle<FieldsetPartProps, FieldsetRootExposes>) {
   def.expose.state('disabled', disabled);
   const sync = (run: import('@proto.ui/core').RunHandle<FieldsetPartProps>) =>
     disabled.set(run.context.read(FIELDSET_CONTEXT).disabled, 'reason: fieldset part policy');
+  const syncIfConnected = (run: import('@proto.ui/core').RunHandle<FieldsetPartProps>) => {
+    try {
+      sync(run);
+    } catch (error) {
+      if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return;
+      throw error;
+    }
+  };
   def.context.subscribe(FIELDSET_CONTEXT, sync);
   def.lifecycle.onCreated(sync);
+  def.lifecycle.onMounted(syncIfConnected);
+  def.lifecycle.onUpdated(syncIfConnected);
   return (r: RendererHandle<any>) => r.slot();
 }
 export const asFieldsetDescription = defineAsHook<

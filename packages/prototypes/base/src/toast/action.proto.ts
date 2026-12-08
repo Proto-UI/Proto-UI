@@ -41,8 +41,14 @@ function setup(def: DefHandle<ToastActionProps, ToastActionExposes>) {
   def.lifecycle.onCreated(sync);
   def.props.watchAll(sync);
   const notifyFocus = (run: any, focused: boolean) => {
-    const fn = run.anatomy.partsOf(TOAST_FAMILY, 'root')[0]?.getExpose('__setFocused');
-    if (typeof fn === 'function') fn(focusId, focused);
+    try {
+      const fn = run.anatomy.partsOf(TOAST_FAMILY, 'root')[0]?.getExpose('__setFocused');
+      if (typeof fn === 'function') fn(focusId, focused);
+    } catch (error) {
+      const code = (error as { code?: string })?.code;
+      if (code === 'ANATOMY_CLAIM_INVALID' || code === 'CONTEXT_DISCONNECTED') return;
+      throw error;
+    }
   };
   focus.focused.watch((run, event) => {
     if (event.type === 'next') notifyFocus(run, event.next);
@@ -50,15 +56,7 @@ function setup(def: DefHandle<ToastActionProps, ToastActionExposes>) {
   def.lifecycle.onUnmounted((run) => {
     mounted = false;
     viewEpoch++;
-    try {
-      notifyFocus(run, false);
-    } catch (error) {
-      if (
-        (error as { code?: string }).code !== 'ANATOMY_CLAIM_INVALID' &&
-        (error as { code?: string }).code !== 'CONTEXT_DISCONNECTED'
-      )
-        throw error;
-    }
+    notifyFocus(run, false);
   });
   def.event.onGlobal('key.down', (_run, event) => {
     if (focus.focused.get() && !disabled.get() && event.key === ' ')

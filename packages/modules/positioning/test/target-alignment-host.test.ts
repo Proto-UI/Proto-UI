@@ -460,6 +460,44 @@ describe('neutral target geometry host', () => {
       expect(f.frame.style.justifyContent).toBe('flex-start');
     });
   }
+  it('preserves fractional border/padding widths and caps scroll expansion at plan.block.maximumSpan', () => {
+    const f = fixture();
+    const root = document.documentElement;
+    let rafCb: FrameRequestCallback | null = null;
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+      rafCb = cb;
+      return 1;
+    });
+    vi.stubGlobal('innerHeight', 600);
+    // Simulate a horizontal scrollbar reducing layout-viewport clientHeight to 300px.
+    const oldClientHeight = Object.getOwnPropertyDescriptor(root, 'clientHeight');
+    Object.defineProperty(root, 'clientHeight', { configurable: true, get: () => 300 });
+    dimensions(f.scrollport, { offsetHeight: 160, scrollHeight: 500 });
+    f.surface.style.borderTopWidth = '1.5px';
+    f.surface.style.borderBottomWidth = '1.5px';
+    f.surface.style.paddingTop = '2px';
+    f.surface.style.paddingBottom = '2px';
+    const lease = createTargetAlignmentLease(f.connection);
+    try {
+      expect(f.onAlignment).toHaveBeenLastCalledWith({ status: 'applied' });
+      // Fractional border/padding (borderTop 1.5px + paddingTop 2px = 3.5px) must not be truncated by parseInt.
+      expect(f.frame.style.maxHeight).toBe('280px');
+      const beforeScrollHeight = Number.parseFloat(f.frame.style.height);
+      expect(beforeScrollHeight).toBeGreaterThan(0);
+      expect(beforeScrollHeight % 1).toBe(0.5);
+      // After scroll expansion activates, expansion must cap at plan.block.maximumSpan (280px), not innerHeight-20 (580px).
+      const ready = rafCb as FrameRequestCallback | null;
+      ready?.(0);
+      f.scrollport.scrollTop = 200;
+      f.scrollport.dispatchEvent(new Event('scroll'));
+      expect(Number.parseFloat(f.frame.style.height)).toBeLessThanOrEqual(280);
+    } finally {
+      lease.dispose();
+      if (oldClientHeight) Object.defineProperty(root, 'clientHeight', oldClientHeight);
+      else Reflect.deleteProperty(root, 'clientHeight');
+      vi.unstubAllGlobals();
+    }
+  });
   it('moves the sized row with its reference after outer scroll and restores the frame width lease', () => {
     const f = sizingFixture();
     dimensions(f.blockTarget, { offsetLeft: 4 });

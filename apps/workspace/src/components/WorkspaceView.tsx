@@ -241,6 +241,7 @@ export function WorkspaceView(props: {
           <EntityInspector
             entity={props.selectedEntity}
             entityIdSet={props.snapshotEntityIds}
+            version={props.snapshot.version}
             locale={props.locale}
             t={props.t}
             onSelectEntity={props.onSelectEntity}

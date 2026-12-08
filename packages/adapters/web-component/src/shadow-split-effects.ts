@@ -757,12 +757,13 @@ export function createShadowSplitEffectsPort({
         fail(entry, 'missing token');
       }
     }
-    const logicalPadding = entries.find((entry) => /^(?:px|py)-/.test(entry.authorToken));
+    const logicalPadding = entries.find((entry) => /^(?:px|py|ps|pe)-/.test(entry.authorToken));
     if (logicalPadding) {
+      const hasLogicalBorderRecipe = hasRecipe('logical-border', 'v1');
       const unsupported = entries.find(
         (entry) =>
-          /^(?:p[trbl])-/.test(entry.authorToken) ||
-          /^border-[trblxy](?:-|$)/.test(entry.authorToken)
+          /^p[trbl]-/.test(entry.authorToken) ||
+          (!hasLogicalBorderRecipe && /^border-[trblxy](?:-|$)/.test(entry.authorToken))
       );
       if (unsupported)
         fail(logicalPadding, `directional:${JSON.stringify(unsupported.authorToken)}`);

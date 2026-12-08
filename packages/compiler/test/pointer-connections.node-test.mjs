@@ -61,6 +61,7 @@ test('compiled pointer connections follow one trusted mouse trace alike on React
       'pointer.up',
       'pointer.move',
       'pointer.cancel',
+      'press.commit',
     ]
   );
   const directory = await mkdtemp(path.join(tmpdir(), 'proto-pointer-connections-'));
@@ -71,7 +72,12 @@ test('compiled pointer connections follow one trusted mouse trace alike on React
   const observed = {};
   const errors = {};
   for (const host of hosts) {
-    const bundle = await bundleInputConsumer(directory, host, result.component, host === 'react' ? 'pointer.tsx' : 'pointer.ts');
+    const bundle = await bundleInputConsumer(
+      directory,
+      host,
+      result.component,
+      host === 'react' ? 'pointer.tsx' : 'pointer.ts'
+    );
 
     const page = await browser.newPage();
     errors[host] = [];
@@ -102,10 +108,7 @@ test('compiled pointer connections follow one trusted mouse trace alike on React
 
   // The trace is stated once, so hosts that agree on a wrong answer still fail.
   const expected = trace.map(([step, , snapshot]) => [step, snapshot]);
-  assert.deepEqual(
-    observed,
-    Object.fromEntries(hosts.map((host) => [host, expected]))
-  );
+  assert.deepEqual(observed, Object.fromEntries(hosts.map((host) => [host, expected])));
   assert.deepEqual(errors, Object.fromEntries(hosts.map((host) => [host, []])));
 });
 
@@ -202,7 +205,12 @@ test('Vue 3 and Vue 2 run every pointer registration, and none on a deactivated 
 
   const observed = {};
   for (const host of ['vue3', 'vue2']) {
-    const bundle = await bundleInputConsumer(directory, host, result.component, 'pointer-lifetime.ts');
+    const bundle = await bundleInputConsumer(
+      directory,
+      host,
+      result.component,
+      'pointer-lifetime.ts'
+    );
 
     const page = await browser.newPage();
     const errors = [];

@@ -217,6 +217,7 @@ export class TableStructureModuleImpl extends ModuleBase {
       rootsByDomain.get(domain) === this;
     const memberCurrent = (impl: TableStructureModuleImpl) => () =>
       current() &&
+      impl.mountPhase === 'mounted' &&
       Object.is(impl.domainScope, domain) &&
       Object.is(impl.anatomy.resolveDomainScope(TABLE_STRUCTURE_FAMILY), domain) &&
       partsByInstance.get(impl.instanceIdentity) === impl;
@@ -225,7 +226,9 @@ export class TableStructureModuleImpl extends ModuleBase {
       .map((part) => ({ part, impl: this.readPart(part) }))
       .filter(
         (entry): entry is { part: AnatomyPartView; impl: TableStructureModuleImpl } =>
-          entry.impl !== null && Object.is(entry.impl.domainScope, this.domainScope)
+          entry.impl !== null &&
+          entry.impl.mountPhase === 'mounted' &&
+          Object.is(entry.impl.domainScope, this.domainScope)
       );
     const roleMismatches = domainRecords.filter(({ part, impl }) => part.role !== impl.role);
     const records = domainRecords.filter(({ part, impl }) => part.role === impl.role);
@@ -299,10 +302,29 @@ export class TableStructureModuleImpl extends ModuleBase {
   /** Serialize writes for one part, including reentry from synchronous host
    * attribute callbacks. A newer projection invalidates the old continuation;
    * it runs only after the current external setter has completely returned. */
-  private project(write: (current: () => boolean) => void, live: () => boolean): void {
+  private project(
+    write: (
+      set: (handle: Parameters<StatePort['set']>[0], value: string | number) => void,
+      setRel: (
+        key: 'columnHeaders' | 'rowHeaders' | 'labelledBy' | 'caption',
+        target: readonly any[]
+      ) => void
+    ) => void,
+    live: () => boolean
+  ): void {
     if (!live()) return;
     this.projectionRevision++;
-    this.pendingProjection = (current) => write(() => current() && live());
+    this.pendingProjection = (current) => {
+      const ok = () => current() && live();
+      write(
+        (handle, value) => {
+          if (ok()) this.state.set(handle, value, 'table.structure');
+        },
+        (key, target) => {
+          if (ok()) this.a11y.setRelation(key, { target });
+        }
+      );
+    };
     if (this.projecting) return;
     this.projecting = true;
     try {
@@ -319,94 +341,64 @@ export class TableStructureModuleImpl extends ModuleBase {
 
   private clearProjection(live: () => boolean = () => true): void {
     if (this.role === null) return;
-    this.project((current) => {
-      const set = (handle: Parameters<StatePort['set']>[0], value: string | number) => {
-        if (current()) this.state.set(handle, value, 'table.structure');
-      };
+    this.project((set, setRel) => {
       set(this.states.a11yRole, '');
       set(this.states.row, 0);
       set(this.states.column, 0);
       set(this.states.rowSpan, 0);
       set(this.states.columnSpan, 0);
-      for (const key of ['columnHeaders', 'rowHeaders', 'labelledBy'] as const) {
-        if (current()) this.a11y.setRelation(key, { target: [] });
-      }
+      for (const key of ['columnHeaders', 'rowHeaders', 'labelledBy'] as const) setRel(key, []);
       if (this.role === 'root') {
         set(this.states.rowCount, 0);
         set(this.states.columnCount, 0);
-        if (current()) this.a11y.setRelation('caption', { target: [] });
+        setRel('caption', []);
       }
     }, live);
   }
 
   private applyTable(snapshot: TableStructureSnapshot | null, live: () => boolean): void {
     const valid = snapshot?.valid === true;
-    this.project((current) => {
-      if (current()) this.state.set(this.states.a11yRole, valid ? 'table' : '', 'table.structure');
-      if (current())
-        this.state.set(this.states.rowCount, valid ? snapshot.rowCount : 0, 'table.structure');
-      if (current())
-        this.state.set(
-          this.states.columnCount,
-          valid ? snapshot.columnCount : 0,
-          'table.structure'
-        );
-      if (current())
-        this.a11y.setRelation('caption', {
-          target: valid && snapshot.caption ? [snapshot.caption] : [],
-        });
-      if (current())
-        this.a11y.setRelation('labelledBy', {
-          target: valid && snapshot.caption ? [snapshot.caption] : [],
-        });
+    const caption = valid && snapshot.caption ? [snapshot.caption] : [];
+    this.project((set, setRel) => {
+      set(this.states.a11yRole, valid ? 'table' : '');
+      set(this.states.rowCount, valid ? snapshot.rowCount : 0);
+      set(this.states.columnCount, valid ? snapshot.columnCount : 0);
+      setRel('caption', caption);
+      setRel('labelledBy', caption);
     }, live);
   }
 
   private applyCaption(active: boolean, live: () => boolean): void {
-    this.project((current) => {
-      if (current())
-        this.state.set(this.states.a11yRole, active ? 'caption' : '', 'table.structure');
-    }, live);
+    this.project((set) => set(this.states.a11yRole, active ? 'caption' : ''), live);
   }
 
   private applyRow(index: number | null, live: () => boolean): void {
-    this.project((current) => {
-      if (current())
-        this.state.set(this.states.a11yRole, index === null ? '' : 'row', 'table.structure');
-      if (current())
-        this.state.set(this.states.row, index === null ? 0 : index + 1, 'table.structure');
+    this.project((set) => {
+      set(this.states.a11yRole, index === null ? '' : 'row');
+      set(this.states.row, index === null ? 0 : index + 1);
     }, live);
   }
 
   private applyCell(snapshot: TableStructureCellSnapshot | null, live: () => boolean): void {
-    this.project((current) => {
-      if (current())
-        this.state.set(
-          this.states.a11yRole,
-          snapshot
-            ? snapshot.kind === 'column-header'
-              ? 'columnheader'
-              : snapshot.kind === 'row-header'
-                ? 'rowheader'
-                : 'cell'
-            : '',
-          'table.structure'
-        );
-      if (current())
-        this.state.set(this.states.row, snapshot ? snapshot.row + 1 : 0, 'table.structure');
-      if (current())
-        this.state.set(this.states.column, snapshot ? snapshot.column + 1 : 0, 'table.structure');
-      if (current()) this.state.set(this.states.rowSpan, snapshot?.rowSpan ?? 0, 'table.structure');
-      if (current())
-        this.state.set(this.states.columnSpan, snapshot?.columnSpan ?? 0, 'table.structure');
-      if (current())
-        this.a11y.setRelation('columnHeaders', { target: snapshot?.columnHeaders ?? [] });
-      if (current()) this.a11y.setRelation('rowHeaders', { target: snapshot?.rowHeaders ?? [] });
+    this.project((set, setRel) => {
+      set(
+        this.states.a11yRole,
+        snapshot
+          ? snapshot.kind === 'column-header'
+            ? 'columnheader'
+            : snapshot.kind === 'row-header'
+              ? 'rowheader'
+              : 'cell'
+          : ''
+      );
+      set(this.states.row, snapshot ? snapshot.row + 1 : 0);
+      set(this.states.column, snapshot ? snapshot.column + 1 : 0);
+      set(this.states.rowSpan, snapshot?.rowSpan ?? 0);
+      set(this.states.columnSpan, snapshot?.columnSpan ?? 0);
+      setRel('columnHeaders', snapshot?.columnHeaders ?? []);
+      setRel('rowHeaders', snapshot?.rowHeaders ?? []);
       const labels = snapshot?.orderedHeaders ?? [];
-      if (current())
-        this.a11y.setRelation('labelledBy', {
-          target: snapshot && labels.length > 0 ? [...labels, snapshot.ref] : [],
-        });
+      setRel('labelledBy', snapshot && labels.length > 0 ? [...labels, snapshot.ref] : []);
     }, live);
   }
 }

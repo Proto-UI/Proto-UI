@@ -27,22 +27,23 @@ const source = {
 };
 
 const binding = (id, type) => ({ id, name: id, type, source });
-const block = (id, params, instructions, end) => ({ id, params, instructions, end });
-const returns = (value) => ({ kind: 'return', value, source });
+const returns = (value) =>
+  value === undefined ? { kind: 'return', source } : { kind: 'return', value, source };
 
 function numericEqualityProbeIR() {
-  const zero = { kind: 'number', bits: '0000000000000000' };
+  const zero = { kind: 'lit', value: { kind: 'number', bits: '0000000000000000' } };
   const xState = { kind: 'state', id: 'x' };
-  const nextLocal = { kind: 'local', id: 'next' };
+  const nextLocal = { kind: 'ref', id: 'next' };
 
   return {
-    version: 5,
+    version: 6,
     id: 'numeric-equality-probe',
     name: 'NumericEqualityProbe',
     source,
     types: [],
     keys: [],
     externs: [],
+    capabilities: [],
     components: [],
     props: [],
     consumes: [],
@@ -63,73 +64,49 @@ function numericEqualityProbeIR() {
         phase: 'init',
         params: [],
         dependencies: [],
-        entry: 'entry',
-        blocks: [block('entry', [], [], returns(zero))],
+        body: [returns(zero)],
       },
       {
         binding: binding('readX', 'number'),
         phase: 'pure',
         params: [],
         dependencies: ['x'],
-        entry: 'entry',
-        blocks: [block('entry', [], [], returns(xState))],
+        body: [returns(xState)],
       },
       {
         binding: binding('isZero', 'bool'),
         phase: 'pure',
         params: [],
         dependencies: ['x'],
-        entry: 'entry',
-        blocks: [
-          block(
-            'entry',
-            [],
-            [],
-            returns({ kind: 'binary', op: 'equal', left: xState, right: zero })
-          ),
-        ],
+        body: [returns({ kind: 'bin', op: 'eq', left: xState, right: zero })],
       },
       {
         binding: binding('isSelf', 'bool'),
         phase: 'pure',
         params: [],
         dependencies: ['x'],
-        entry: 'entry',
-        blocks: [
-          block(
-            'entry',
-            [],
-            [],
-            returns({ kind: 'binary', op: 'equal', left: xState, right: xState })
-          ),
-        ],
+        body: [returns({ kind: 'bin', op: 'eq', left: xState, right: xState })],
       },
       {
         binding: binding('setX', 'unit'),
         phase: 'action',
         params: [binding('next', 'number')],
         dependencies: ['x'],
-        entry: 'entry',
-        blocks: [
-          block('entry', [], [{ kind: 'write', target: 'x', value: nextLocal, source }], returns()),
-        ],
+        body: [{ kind: 'set', target: 'x', value: nextLocal, source }, returns()],
       },
       {
         binding: binding('renderText', 'text'),
         phase: 'pure',
         params: [],
         dependencies: ['x'],
-        entry: 'entry',
-        blocks: [
-          block('entry', [], [], {
-            kind: 'branch',
-            condition: { kind: 'binary', op: 'equal', left: xState, right: xState },
-            yes: { block: 'normal', args: [] },
-            no: { block: 'nan', args: [] },
+        body: [
+          {
+            kind: 'if',
+            test: { kind: 'bin', op: 'eq', left: xState, right: xState },
+            then: [returns({ kind: 'lit', value: { kind: 'text', value: 'number' } })],
+            else: [returns({ kind: 'lit', value: { kind: 'text', value: 'nan' } })],
             source,
-          }),
-          block('normal', [], [], returns({ kind: 'text', value: 'number' })),
-          block('nan', [], [], returns({ kind: 'text', value: 'nan' })),
+          },
         ],
       },
     ],
@@ -145,13 +122,14 @@ function numericEqualityProbeIR() {
 function textProbeIR() {
   const inputProp = { kind: 'prop', id: 'label' };
   return {
-    version: 5,
+    version: 6,
     id: 'text-probe',
     name: 'TextProbe',
     source,
     types: [],
     keys: [],
     externs: [],
+    capabilities: [],
     components: [],
     props: [binding('label', 'text')],
     consumes: [],
@@ -168,8 +146,7 @@ function textProbeIR() {
         phase: 'pure',
         params: [],
         dependencies: ['label'],
-        entry: 'entry',
-        blocks: [block('entry', [], [], returns(inputProp))],
+        body: [returns(inputProp)],
       },
     ],
     view: {

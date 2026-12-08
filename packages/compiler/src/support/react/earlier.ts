@@ -1,47 +1,32 @@
-/**
- * The version-dependent React support for the whole supported range, from React
- * 18.3. React DOM 18.3, 19.0 and 19.1 can skip insertion cleanup when they delete
- * an already hidden Suspense tree (react/react#30954), so a retained instance
- * needs more than React's own hooks there. Each export picks its form once, as
- * the module loads. A build for React 19.2 or later imports the plain forms from
- * `support/react/retained` and the support index instead, and leaves this out.
- */
+/** Compatibility hooks for React 18.3-19.1 (omitted by --minimum-react 19.2). */
 import {
   Fragment,
-  createElement,
+  createElement as h,
   useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
-  useSyncExternalStore,
+  useSyncExternalStore as useStore,
   version,
   type ReactElement,
 } from 'react';
-import { createPortal, version as rendererVersion } from 'react-dom';
+import { createPortal, version as domVersion } from 'react-dom';
 import { PublishedInputs, type InputLease } from '../actions.ts';
-import { useProvidedContext as provideContext } from './context.ts';
-import {
-  createInputs,
-  useCommittedInputs,
-  usePublishedInputs as useCurrentInputs,
-} from './lifetime.ts';
-import {
-  useRetainedHandle as useCurrentHandle,
-  useRetainedView as useCurrentView,
-  useTaskLifetime as useCurrentTaskLifetime,
-} from './retained.ts';
+import * as base from './index.ts';
+import * as ret from './retained.ts';
 
-const earlierReact = /^(?:18\.|19\.[01]\.)/.test(version);
-const earlierDOM = /^(?:18\.3|19\.[01])\./.test(rendererVersion);
+const oldReact = /^(?:18\.|19\.[01]\.)/.test(version);
+const oldDom = /^(?:18\.3|19\.[01])\./.test(domVersion);
+const detached = /* @__PURE__ */ new WeakMap<Document, DocumentFragment>();
+const yes = () => true,
+  no = () => false,
+  noop = () => () => {};
+const detachedHost = () =>
+  detached.get(document) ??
+  detached.set(document, document.createDocumentFragment()).get(document)!;
 
-function useEarlierReactInputs<Inputs, Owner extends PublishedInputs<Inputs>>(
-  inputs: Inputs,
-  create: () => Owner
-): Owner {
-  const owner = useCommittedInputs(inputs, create);
-  // Earlier React DOM releases skip insertion cleanup when deleting an already
-  // hidden Suspense tree. Its passive cleanup still runs. StrictMode replays
-  // that cleanup and then reconnects the same logical owner.
+function useEarlierInputs<I>(inputs: I, make?: () => PublishedInputs<I>) {
+  const owner = base.usePublishedInputs(inputs, make);
   useEffect(() => () => owner.release(), [owner]);
   useLayoutEffect(() => {
     if (!owner.active()) owner.publish(inputs);
@@ -49,130 +34,78 @@ function useEarlierReactInputs<Inputs, Owner extends PublishedInputs<Inputs>>(
   return owner;
 }
 
-export const usePublishedInputs: typeof useCurrentInputs = earlierReact
-  ? (inputs) => useEarlierReactInputs(inputs, createInputs)
-  : useCurrentInputs;
-
-export const useProvidedContext: typeof provideContext = earlierReact
-  ? (key, value, read) => provideContext(key, value, read, usePublishedInputs(read))
-  : provideContext;
-
-// Older React DOM still removes each portal's host children in the mutation
-// phase, independently of the visible subtree's physical location.
-let containers: WeakMap<Document, DocumentFragment> | undefined;
-
-function detachedContainer(): DocumentFragment {
-  containers ??= new WeakMap();
-  let container = containers.get(document);
-  if (!container) {
-    container = document.createDocumentFragment();
-    containers.set(document, container);
+class EarlierInputs<I> extends PublishedInputs<I> {
+  marker?: Element;
+  #sync() {
+    if (this.marker?.parentNode === null) {
+      this.marker = undefined;
+      super.release();
+    }
   }
-  return container;
-}
-
-class EarlierHostInputs<Inputs> extends PublishedInputs<Inputs> {
-  #marker: Element | undefined;
-
-  // Hiding clears refs without deleting host nodes. Keep the committed marker
-  // across ref disconnect/reconnect and StrictMode's effect replay.
-  rememberMarker(node: Element | null): void {
-    if (node) this.#marker = node;
-  }
-  get hasMarker(): boolean {
-    return this.#marker !== undefined;
-  }
-
-  #withdrawIfRemoved(): void {
-    if (this.#marker?.parentNode === null) this.release();
-  }
-
-  override active(): boolean {
-    this.#withdrawIfRemoved();
+  active() {
+    this.#sync();
     return super.active();
   }
-
-  override read(): Inputs {
-    this.#withdrawIfRemoved();
+  read() {
+    this.#sync();
     return super.read();
   }
-
-  override release(): void {
+  release() {
     super.release();
-    if (this.#marker?.parentNode === null) this.#marker = undefined;
+    this.#sync();
   }
 }
 
-function createEarlierInputs<Inputs>() {
-  return new EarlierHostInputs<Inputs>();
-}
-
-function clientSnapshot(): boolean {
-  return true;
-}
-function serverSnapshot(): boolean {
-  return false;
-}
-function unsubscribe() {}
-function subscribeToHydration() {
-  return unsubscribe;
-}
-
-function useEarlierView<Inputs>(
-  owner: InputLease<Inputs>,
-  observe: boolean,
-  view: ReactElement
-): { ready: boolean; view: ReactElement } {
-  if (!(owner instanceof EarlierHostInputs))
-    throw new TypeError('The retained React DOM handle requires its own input lease.');
-  // The server (even with a global document) and initial hydration produce the
-  // authored markup. First expose a hydrated ref in the commit that can protect
-  // it. Ordinary client roots use the client snapshot on their very first render.
-  const ready = useSyncExternalStore(subscribeToHydration, clientSnapshot, serverSnapshot);
-  const needsMarker = ready && (observe || owner.hasMarker);
+function useMarker(lease: InputLease<unknown>, watch: boolean, view: ReactElement) {
+  if (!(lease instanceof EarlierInputs))
+    throw new TypeError(
+      'Retained React handle requires a retained input lease from useRetainedInputs.'
+    );
+  const ok = useStore(noop, yes, no),
+    attach = ok && (watch || lease.marker !== undefined);
   const portal = useMemo(
     () =>
-      needsMarker
+      attach
         ? createPortal(
-            createElement('span', {
-              ref: (node: HTMLSpanElement | null) => owner.rememberMarker(node),
+            h('span', {
+              ref: (el: HTMLSpanElement | null) => {
+                if (el) lease.marker = el;
+              },
             }),
-            detachedContainer()
+            detachedHost()
           )
         : null,
-    [needsMarker, owner]
+    [attach, lease]
   );
-  return { ready, view: portal ? createElement(Fragment, null, view, portal) : view };
+  return [ok, portal ? h(Fragment, null, view, portal) : view] as const;
 }
 
-export const useRetainedInputs: typeof useCurrentInputs = earlierDOM
-  ? (inputs) => useEarlierReactInputs(inputs, createEarlierInputs)
+export const usePublishedInputs = oldReact ? useEarlierInputs : base.usePublishedInputs;
+export const useProvidedContext: typeof base.useProvidedContext = oldReact
+  ? (k, v, r) => base.useProvidedContext(k, v, r, usePublishedInputs(r))
+  : base.useProvidedContext;
+export const useRetainedInputs = oldDom
+  ? <I>(i: I) => useEarlierInputs(i, () => new EarlierInputs<I>())
   : usePublishedInputs;
-
-export const useRetainedHandle: typeof useCurrentHandle = earlierDOM
-  ? (owner, ref, make, deps, view, tasks = false) => {
-      const retained = useEarlierView(owner, tasks || ref != null, view);
-      return useCurrentHandle(owner, retained.ready ? ref : null, make, deps, retained.view);
+export const useRetainedHandle: typeof ret.useRetainedHandle = oldDom
+  ? (lease, ref, create, deps, view, keep = false) => {
+      const [ok, marked] = useMarker(lease, keep || ref != null, view);
+      return ret.useRetainedHandle(lease, ok ? ref : null, create, deps, marked);
     }
-  : useCurrentHandle;
-
-export const useRetainedView: typeof useCurrentView = earlierDOM
-  ? (owner, view) => useEarlierView(owner, true, view).view
-  : useCurrentView;
-
-export const useTaskLifetime: typeof useCurrentTaskLifetime = earlierDOM
-  ? (dispose) => {
+  : ret.useRetainedHandle;
+export const useRetainedView = oldDom
+  ? (lease: InputLease<unknown>, view: ReactElement) => useMarker(lease, true, view)[1]
+  : ret.useRetainedView;
+export const useTaskLifetime = oldDom
+  ? (end: () => void) => {
       const epoch = useRef(0);
-      useCurrentTaskLifetime(dispose);
+      ret.useTaskLifetime(end);
       useEffect(() => {
-        const current = ++epoch.current;
-        // Older DOM renderers can omit hidden-tree insertion cleanup. A replay
-        // in development reconnects the same lifetime before this microtask.
-        return () => {
+        const cur = ++epoch.current;
+        return () =>
           queueMicrotask(() => {
-            if (epoch.current === current) dispose();
+            if (epoch.current === cur) end();
           });
-        };
-      }, [dispose]);
+      }, [end]);
     }
-  : useCurrentTaskLifetime;
+  : ret.useTaskLifetime;
