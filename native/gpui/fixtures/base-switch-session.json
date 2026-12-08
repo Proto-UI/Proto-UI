@@ -187,15 +187,20 @@
               {
                 "leaseId": "switch-root:lease:9",
                 "scope": "root",
-                "type": "pointer.down"
+                "type": "press.cancel"
               },
               {
                 "leaseId": "switch-root:lease:10",
                 "scope": "root",
-                "type": "pointer.up"
+                "type": "pointer.down"
               },
               {
                 "leaseId": "switch-root:lease:11",
+                "scope": "root",
+                "type": "pointer.up"
+              },
+              {
+                "leaseId": "switch-root:lease:12",
                 "scope": "root",
                 "type": "press.commit"
               }
@@ -591,15 +596,20 @@
               {
                 "leaseId": "switch-checked:lease:9",
                 "scope": "root",
-                "type": "pointer.down"
+                "type": "press.cancel"
               },
               {
                 "leaseId": "switch-checked:lease:10",
                 "scope": "root",
-                "type": "pointer.up"
+                "type": "pointer.down"
               },
               {
                 "leaseId": "switch-checked:lease:11",
+                "scope": "root",
+                "type": "pointer.up"
+              },
+              {
+                "leaseId": "switch-checked:lease:12",
                 "scope": "root",
                 "type": "press.commit"
               }
