@@ -136,7 +136,8 @@ it('keeps inline Rule rows admitted only across effect-free imported helpers', (
         true
       );
       const declaration = helper.statements.find(
-        (statement) => ts.isFunctionDeclaration(statement) && statement.name?.text === 'helper'
+        (statement): statement is ts.FunctionDeclaration =>
+          ts.isFunctionDeclaration(statement) && statement.name?.text === 'helper'
       )!;
       const loop = declaration.body!.statements.find(ts.isForOfStatement)!;
       expect(proof(loop.expression), `${module.name} ${list}`).toBe(module.admitted);
