@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
+import { OUTPUT_EXTENSIONS } from './compile.ts';
 import type { Project, Unit } from './project.ts';
 
 const compilerRequire = createRequire(import.meta.resolve('@proto.ui/compiler/frontend'));
@@ -57,7 +58,7 @@ export async function auditUnit(
       )
     ),
   };
-  if (unit.target === 'gpui') return audit;
+  if (OUTPUT_EXTENSIONS[unit.target] !== 'ts') return audit;
   audit.supportImports = supportImports(text);
   audit.dispatchAction = Object.values(audit.supportImports).some((names) =>
     names.includes('dispatchAction')

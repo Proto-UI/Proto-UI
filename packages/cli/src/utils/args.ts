@@ -1,3 +1,5 @@
+const BOOLEAN_OPTIONS = new Set(['help', 'yes', 'styles', 'tailwind', 'interactive', 'install']);
+
 export function parseArgv(argv: string[]): {
   options: Record<string, string | boolean>;
   positionals: string[];
@@ -36,7 +38,7 @@ export function parseArgv(argv: string[]): {
 
       const key = token.slice(2);
       const next = argv[i + 1];
-      if (next !== undefined && !next.startsWith('-')) {
+      if (!BOOLEAN_OPTIONS.has(key) && next !== undefined && !next.startsWith('-')) {
         options[key] = next;
         i += 1;
       } else {
