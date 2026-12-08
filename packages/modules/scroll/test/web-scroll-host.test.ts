@@ -851,4 +851,84 @@ describe('module-scroll: Web scroll surface host', () => {
       vi.useRealTimers();
     }
   });
+
+  it('recognizes cross-realm controls and composed slotted touchstart inside Shadow DOM', () => {
+    const track = document.createElement('div');
+    const thumb = document.createElement('div');
+    document.body.append(track, thumb);
+
+    const hostEl = document.createElement('div');
+    const shadow = hostEl.attachShadow({ mode: 'open' });
+    const surface = document.createElement('div');
+    const slot = document.createElement('slot');
+    surface.append(slot);
+    shadow.append(surface);
+    const slottedChild = document.createElement('p');
+    hostEl.append(slottedChild);
+    document.body.append(hostEl);
+
+    setMetrics(surface, {
+      clientWidth: 100,
+      scrollWidth: 100,
+      clientHeight: 100,
+      scrollHeight: 400,
+    });
+    surface.scrollTop = 300;
+
+    // Simulate cross-realm controls where `el instanceof globalThis.HTMLElement` is false.
+    vi.stubGlobal('HTMLElement', class ForeignHTMLElement {});
+    expect(track instanceof HTMLElement).toBe(false);
+
+    const snapshots: ScrollSurfaceSnapshot[] = [];
+    const lease = createWebScrollSurfaceHost(surface, {
+      moveGestureHost: createMoveHarness().host,
+      preference: 'composed',
+    }).attach({
+      config: {
+        axes: 'vertical',
+        projection: 'composed',
+        endFollow: { mode: 'while-at-end', axis: 'vertical' },
+      },
+      projection: 'system',
+      composedChrome: {
+        scope: {},
+        controls: [{ getAxis: () => 'vertical', trackTarget: track, thumbTarget: thumb }],
+      },
+      onFacts: (s) => snapshots.push(s),
+    });
+
+    try {
+      // Cross-realm track/thumb must be managed (hidden in system projection).
+      expect(track.style.display).toBe('none');
+      expect(thumb.style.display).toBe('none');
+
+      // Touch starting on light-DOM child slotted into Shadow DOM surface (or nested shadow child) must be owned.
+      expect(surface.contains(slottedChild)).toBe(false);
+      // Happy-DOM does not always populate assignedSlot automatically; ensure composed slot wiring.
+      if (!slottedChild.assignedSlot) {
+        Object.defineProperty(slottedChild, 'assignedSlot', { configurable: true, value: slot });
+      }
+      const touchStart = new Event('touchstart', { bubbles: true, composed: true });
+      Object.defineProperty(touchStart, 'changedTouches', {
+        value: [{ identifier: 1, target: slottedChild, clientX: 10, clientY: 100 }],
+      });
+      surface.dispatchEvent(touchStart);
+
+      const touchMove = new Event('touchmove', { bubbles: true, composed: true });
+      Object.defineProperty(touchMove, 'changedTouches', {
+        value: [{ identifier: 1, target: slottedChild, clientX: 10, clientY: 160 }],
+      });
+      window.dispatchEvent(touchMove);
+
+      surface.scrollTop = 240;
+      surface.dispatchEvent(new Event('scroll'));
+      expect(snapshots.at(-1)?.endFollow.state).toBe('paused');
+    } finally {
+      lease.dispose();
+      hostEl.remove();
+      track.remove();
+      thumb.remove();
+      vi.unstubAllGlobals();
+    }
+  });
 });

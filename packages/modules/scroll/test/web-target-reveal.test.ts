@@ -5,6 +5,7 @@ import {
   createWebScrollSurfaceHost,
   type ScrollSurfaceHostLease,
 } from '../src';
+import { revealWebScrollTarget } from '../src/web/target-reveal';
 
 const leases: ScrollSurfaceHostLease[] = [];
 afterEach(() => {
@@ -359,5 +360,52 @@ describe('vertical target reveal in one Web scroll surface', () => {
     f.surface.dispatchEvent(new Event('scroll'));
     expect(f.snapshots.at(-1)?.endFollow.state).toBe('paused');
     expect(document.activeElement).toBe(f.editor);
+  });
+
+  it('reveals cross-realm adopted HTMLElements and refreshes preserve-visible anchor observation', async () => {
+    const f = fixture();
+    const adopted = document.createElement('div');
+    f.surface.append(adopted);
+    Object.defineProperty(adopted, 'getClientRects', {
+      configurable: true,
+      value: () => [new DOMRect(22, 320, 80, 40)],
+    });
+    adopted.getBoundingClientRect = () => new DOMRect(22, 102 + 320 - f.surface.scrollTop, 80, 40);
+    // Simulate a cross-realm adopted element whose prototype does not match view.HTMLElement.
+    const oldViewHtml = Object.getOwnPropertyDescriptor(window, 'HTMLElement');
+    Object.defineProperty(window, 'HTMLElement', {
+      configurable: true,
+      value: class ForeignHTMLElement {},
+    });
+    try {
+      expect(adopted instanceof window.HTMLElement).toBe(false);
+      expect(revealWebScrollTarget(f.surface, adopted, () => true)).toBe(true);
+      expect(f.surface.scrollTop).toBe(260);
+    } finally {
+      if (oldViewHtml) Object.defineProperty(window, 'HTMLElement', oldViewHtml);
+    }
+
+    // Enable anchor preservation, reveal down to scrollTop=240, then prepend 50px at head.
+    // Anchor observation must have been refreshed by reveal(), so scrollTop compensates 240 -> 290.
+    f.surface.scrollTop = 40;
+    f.lease.update({
+      config: {
+        axes: 'vertical',
+        projection: 'system',
+        endFollow: { mode: 'off' },
+        anchor: { mode: 'preserve-visible', axis: 'vertical' },
+      },
+      projection: 'system',
+      onFacts: (snapshot: ScrollSurfaceSnapshot) => f.snapshots.push(snapshot),
+    });
+    f.geometry.start = 320;
+    expect(f.reveal()).toBe(true);
+    expect(f.surface.scrollTop).toBe(240);
+    const prepended = document.createElement('div');
+    f.surface.prepend(prepended);
+    Object.defineProperty(f.surface, 'scrollHeight', { configurable: true, get: () => 450 });
+    await vi.waitFor(() => {
+      expect(f.surface.scrollTop).toBe(290);
+    });
   });
 });

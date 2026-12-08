@@ -1,3 +1,4 @@
+import { runAllSteps } from '@proto.ui/core/internal';
 import type { StatePort } from '@proto.ui/module-state';
 import { availableLayoutStates, readAvailableLayout } from './available-layout';
 import type {
@@ -49,7 +50,7 @@ export class PositioningModuleImpl extends ModuleBase {
 
   private clearLayoutWatches(): void {
     this.layoutWatchEpoch++;
-    this.layoutWatchOffs.splice(0).forEach((off) => off());
+    runAllSteps(this.layoutWatchOffs.splice(0));
   }
 
   private watchLayout(): void {
@@ -93,16 +94,15 @@ export class PositioningModuleImpl extends ModuleBase {
 
   private attachAvailable(connection: AvailableSpaceConnection): void {
     const version = ++this.availableVersion;
+    const isCurrent = () =>
+      !this.terminal &&
+      version === this.availableVersion &&
+      this.availableConnection === connection;
     this.clearLayoutWatches();
     const previous = this.availableLease;
     this.availableLease = null;
     previous?.dispose();
-    if (
-      this.terminal ||
-      version !== this.availableVersion ||
-      this.availableConnection !== connection
-    )
-      return;
+    if (!isCurrent()) return;
     const viewEpoch = ++this.availableEpoch;
     if (!this.caps.has(AVAILABLE_SPACE_HOST_CAP)) return;
     const host = this.caps.get(AVAILABLE_SPACE_HOST_CAP);
@@ -111,23 +111,13 @@ export class PositioningModuleImpl extends ModuleBase {
       throw new Error('[Positioning] Host does not support constrained available layout.');
     }
     const layout = this.layoutBinding ? readAvailableLayout(this.layoutBinding) : undefined;
-    if (
-      this.terminal ||
-      version !== this.availableVersion ||
-      this.availableConnection !== connection
-    )
-      return;
+    if (!isCurrent()) return;
     const lease = host.attach({ ...connection, viewEpoch, layout });
     if (this.layoutBinding && !lease.updateLayout) {
       lease.dispose();
       throw new Error('[Positioning] Host lease does not support constrained available layout.');
     }
-    if (
-      this.terminal ||
-      version !== this.availableVersion ||
-      this.availableConnection !== connection
-    )
-      lease.dispose();
+    if (!isCurrent()) lease.dispose();
     else {
       this.availableLease = lease;
       try {
@@ -204,8 +194,7 @@ export class PositioningModuleImpl extends ModuleBase {
     if (phase === 'updated') this.availableHandle.requestUpdate();
     if (phase === 'unmounted') {
       this.terminal = true;
-      this.disconnect();
-      this.availableHandle.disconnect();
+      runAllSteps([() => this.disconnect(), () => this.availableHandle.disconnect()]);
     }
   }
 
@@ -221,22 +210,19 @@ export class PositioningModuleImpl extends ModuleBase {
   ): AnchoredPositionConnection {
     const current = () =>
       !this.terminal && version === this.connectionVersion && this.connection === connection;
+    const forward =
+      <T extends object>(cb?: (value: T) => void) =>
+      (value: T) => {
+        if (!current()) return;
+        const resolved = Object.freeze({ ...value });
+        this.dispatchCallback(() => {
+          if (current()) cb?.(resolved);
+        });
+      };
     return {
       ...connection,
-      onSizeMatch: (status) => {
-        if (!current()) return;
-        const resolved = Object.freeze({ ...status });
-        this.dispatchCallback(() => {
-          if (current()) connection.onSizeMatch?.(resolved);
-        });
-      },
-      onAlignment: (status) => {
-        if (!current()) return;
-        const resolved = Object.freeze({ ...status });
-        this.dispatchCallback(() => {
-          if (current()) connection.onAlignment?.(resolved);
-        });
-      },
+      onSizeMatch: forward(connection.onSizeMatch),
+      onAlignment: forward(connection.onAlignment),
       onResolved: (snapshot) => {
         if (!current() || connection.targetAlignment) return;
         const resolved = Object.freeze({ ...snapshot });
@@ -324,9 +310,8 @@ export class PositioningModuleImpl extends ModuleBase {
 
   dispose(): void {
     this.terminal = true;
-    this.disconnect();
-    this.availableHandle.disconnect();
     this.dispatchCallback = () => {};
+    runAllSteps([() => this.disconnect(), () => this.availableHandle.disconnect()]);
   }
 }
 

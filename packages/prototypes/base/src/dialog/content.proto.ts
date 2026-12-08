@@ -82,11 +82,6 @@ function setupDialogContent(def: DefHandle<DialogContentProps, DialogContentExpo
 
   // P-BASE-DIALOG-CONTENT-PRESENCE
   const transition = asTransition();
-  overlay.bindPresence({
-    enter: transition.controls.enter,
-    leave: transition.controls.leave,
-    present: transition.isPresent,
-  });
 
   const open = def.state.bool('open', false);
   def.expose.state('open', open);
@@ -265,6 +260,15 @@ function setupDialogContent(def: DefHandle<DialogContentProps, DialogContentExpo
     updateOpen(ctx.open, 'reason: lifecycle.onCreated => dialog content open sync', {
       focusReason: ctx.open ? ctx.openFocusReason : ctx.returnFocusReason,
     });
+  });
+
+  // C-LIFECYCLE-0002-I: bind presence after onCreated has synced initial open
+  // from DIALOG_CONTEXT so initially open transitions do not receive a spurious
+  // initial leave() before opening.
+  overlay.bindPresence({
+    enter: transition.controls.enter,
+    leave: transition.controls.leave,
+    present: transition.isPresent,
   });
 
   def.lifecycle.onMounted((run) => {

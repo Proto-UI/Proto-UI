@@ -501,18 +501,19 @@ export class MaterialSurface {
       this.#reservedBg = [bv, bp, av, ap];
       const before = new Map(PAINT_PROPS.map((p) => [p, inlinePair(root, p)]));
       try {
+        const candidate = snapshotMaterialCandidate(candidates[0]);
+        this.#activeProvider = provider;
         provider.commit({
           root,
           generation: frame.generation,
           revision: frame.revision,
           slot: this.#slot,
-          candidate: snapshotMaterialCandidate(candidates[0]),
+          candidate,
           policy: result,
           fallback: result.fallback,
           geometry,
           preferences,
         });
-        this.#activeProvider = provider;
         const nextOwned = new Map<string, SavedInline>();
         for (const p of PAINT_PROPS) {
           const [bVal, bPri] = before.get(p)!;

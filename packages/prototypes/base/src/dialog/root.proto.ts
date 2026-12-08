@@ -75,44 +75,50 @@ function setupDialogRoot(def: DefHandle<DialogRootProps, DialogRootExposes>): vo
   // P-BASE-DIALOG-OPEN-CHANGE
   def.expose.event('openChange', { payload: 'json' });
 
-  const initialContext: DialogContextValue = {
-    rootId,
-    open: false,
-    openFocusReason: null,
-    returnFocusReason: null,
-    controlled: false,
-    disabled: false,
-    alert: false,
-    a11yLabel: '',
-    requestedOpen: false,
-    requestReason: null,
-    requestFocusReason: null,
-    requestVersion: 0,
-  };
-  let snapshot: DialogContextValue = initialContext;
-  let published: DialogContextValue = initialContext;
   let lastRequestVersion = 0;
+  let consumedFocusVersion = 0;
 
   const syncContext = (run: any) => {
     // P-BASE-DIALOG-CONTEXT
-    const next = {
-      ...snapshot,
-      open: open?.get() ?? false,
+    const current: DialogContextValue = run.context.read(DIALOG_CONTEXT);
+    const props = run.props.get();
+    const controlled = run.props.isProvided('open');
+    const nextOpen =
+      !controlled && current.requestVersion > lastRequestVersion
+        ? current.open
+        : (open?.get() ?? false);
+    let openFocusReason = current.openFocusReason;
+    let returnFocusReason = current.returnFocusReason;
+    if (current.open !== nextOpen) {
+      if (current.requestVersion > consumedFocusVersion && current.requestedOpen === nextOpen) {
+        consumedFocusVersion = current.requestVersion;
+      } else {
+        openFocusReason = null;
+        returnFocusReason = null;
+      }
+    }
+    const next: DialogContextValue = {
+      ...current,
+      open: nextOpen,
+      openFocusReason,
+      returnFocusReason,
+      controlled,
+      disabled: !!props.disabled,
+      alert: !!props.alert,
+      a11yLabel: props.a11yLabel ?? '',
     };
-    snapshot = next;
-    if (sameContext(published, next)) return;
-    published = next;
+    if (sameContext(current, next)) return;
     run.context.update(DIALOG_CONTEXT, next);
   };
 
   def.context.subscribe(DIALOG_CONTEXT, (run, next) => {
     // P-BASE-DIALOG-OPEN-CHANGE, P-BASE-DIALOG-CONTROLLED-OWNER
-    snapshot = next;
-    published = next;
-    if (next.requestVersion !== lastRequestVersion) {
+    const current = run.context.read(DIALOG_CONTEXT);
+    if (next.requestVersion > lastRequestVersion) {
       lastRequestVersion = next.requestVersion;
-      if (!next.controlled) {
-        open?.set(next.requestedOpen, 'reason: dialog open request => uncontrolled sync');
+      if (!current.controlled) {
+        consumedFocusVersion = current.requestVersion;
+        open?.set(current.open, 'reason: dialog open request => uncontrolled sync');
       }
       run.expose.emit('openChange', {
         open: next.requestedOpen,
@@ -121,33 +127,14 @@ function setupDialogRoot(def: DefHandle<DialogRootProps, DialogRootExposes>): vo
       });
       return;
     }
-    if (!snapshot.controlled) {
-      open?.set(next.open, 'reason: dialog context sync => open');
+    if (!current.controlled) {
+      open?.set(current.open, 'reason: dialog context sync => open');
     }
   });
 
-  def.lifecycle.onCreated((run) => {
-    // P-BASE-DIALOG-ROOT-OWNER, P-BASE-DIALOG-PROPS
-    snapshot = {
-      ...snapshot,
-      controlled: run.props.isProvided('open'),
-      disabled: !!run.props.get().disabled,
-      alert: !!run.props.get().alert,
-      a11yLabel: run.props.get().a11yLabel ?? '',
-    };
-    syncContext(run);
-  });
+  def.lifecycle.onCreated(syncContext);
 
-  def.props.watch(['open', 'disabled', 'alert', 'a11yLabel'], (run, next) => {
-    snapshot = {
-      ...snapshot,
-      controlled: run.props.isProvided('open'),
-      disabled: !!next.disabled,
-      alert: !!next.alert,
-      a11yLabel: next.a11yLabel ?? '',
-    };
-    syncContext(run);
-  });
+  def.props.watch(['open', 'disabled', 'alert', 'a11yLabel'], syncContext);
 
   open?.watch((run, event) => {
     if (event.type !== 'next') return;
