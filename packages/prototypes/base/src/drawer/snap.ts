@@ -12,6 +12,7 @@ import {
   DRAWER_FAMILY,
   createDrawerContentInstanceId,
   requestDrawerOpen,
+  type DrawerContextValue,
 } from './shared';
 import type { DrawerContentProps, DrawerContentExposes } from './types';
 import { drawerExtentModel } from './extent-model';
@@ -55,11 +56,20 @@ export function setupDrawerSnap(
   const admitted = def.state.bool('contentAdmitted', false);
   const instanceId = createDrawerContentInstanceId();
   let ownerId: string | null = null;
+  let lastRootId: string | null = null;
   let leaseGeneration = 0;
   let admissionRoot: AnatomyPartView | null = null;
   let initialized = false;
   let registering = false;
   let declarationDisposed = false;
+  const readRootContext = (run: RunHandle<DrawerContentProps>): DrawerContextValue | null => {
+    try {
+      return run.context.read(DRAWER_CONTEXT);
+    } catch (error) {
+      if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return null;
+      throw error;
+    }
+  };
   const releaseRootAdmission = (root: AnatomyPartView | null, generation: number) => {
     // Re-read the original declaration after local callbacks: it may have
     // retired synchronously, while a still-live former Root still owns its lease.
@@ -92,7 +102,9 @@ export function setupDrawerSnap(
   };
   const admit = (run: RunHandle<DrawerContentProps>) => {
     if (declarationDisposed) throw new Error('[Drawer] Disposed Content cannot acquire admission.');
-    const rootId = run.context.read(DRAWER_CONTEXT).rootId;
+    const rootCtx = readRootContext(run);
+    if (!rootCtx) return;
+    const rootId = rootCtx.rootId;
     if (registering || (ownerId === rootId && leaseGeneration > 0)) return;
     const root = run.anatomy.partsOf(DRAWER_FAMILY, 'root')[0];
     const register = root?.getExpose('__admitContent');
@@ -104,7 +116,7 @@ export function setupDrawerSnap(
     try {
       leaseGeneration = register(instanceId) as number;
       admissionRoot = root;
-      if (declarationDisposed || run.context.read(DRAWER_CONTEXT).rootId !== rootId)
+      if (declarationDisposed || readRootContext(run)?.rootId !== rootId)
         throw new Error('[Drawer] Content owner changed during admission.');
       admitted.set(true, 'reason: drawer declaration admitted');
       onAdmissionChange(true);
@@ -343,24 +355,49 @@ export function setupDrawerSnap(
     extentValid.set(true, 'reason: drawer valid extent configuration');
     cancel();
   };
-  def.context.subscribe(DRAWER_CONTEXT, (run, next) => {
+  const reconcileRoot = (run: RunHandle<DrawerContentProps>, fallback?: DrawerContextValue) => {
     currentRun = run;
-    if (initialized && ownerId !== null && ownerId !== next.rootId) {
-      releaseAdmission();
+    const ctx = readRootContext(run) ?? fallback ?? null;
+    if (!ctx) {
+      rootOpen = false;
+      rootDisabled = false;
+      cancel();
+      return;
+    }
+    if (
+      initialized &&
+      !registering &&
+      ((ownerId !== null && ownerId !== ctx.rootId) ||
+        (ownerId === null && lastRootId !== ctx.rootId))
+    ) {
+      if (ownerId !== null) releaseAdmission();
+      lastRootId = ctx.rootId;
       accepted = false;
       sync(run, true);
     }
-    rootOpen = next.open && next.contentAdmitted;
-    rootDisabled = next.disabled;
+    const latest = readRootContext(run) ?? ctx;
+    rootOpen = latest.open && latest.contentAdmitted;
+    rootDisabled = latest.disabled;
     if (!rootOpen || rootDisabled) cancel();
     else render(run);
+  };
+  def.context.subscribe(DRAWER_CONTEXT, (run, next) => {
+    reconcileRoot(run, next);
   });
   def.lifecycle.onCreated((run) => {
-    const root = run.context.read(DRAWER_CONTEXT);
+    const root = readRootContext(run);
     initialized = true;
-    rootOpen = root.open && root.contentAdmitted;
-    rootDisabled = root.disabled;
+    lastRootId = root?.rootId ?? null;
+    rootOpen = root ? root.open && root.contentAdmitted : false;
+    rootDisabled = root ? root.disabled : false;
     sync(run, true);
+    const latest = readRootContext(run);
+    if (latest) {
+      rootOpen = latest.open && latest.contentAdmitted;
+      rootDisabled = latest.disabled;
+      if (!rootOpen || rootDisabled) cancel();
+      else render(run);
+    }
   });
   def.lifecycle.onBeforeDispose(() => {
     viewEpoch++;
@@ -374,8 +411,10 @@ export function setupDrawerSnap(
   });
   def.lifecycle.onMounted((run) => {
     viewEpoch++;
-    currentRun = run;
-    render(run);
+    reconcileRoot(run);
+  });
+  def.lifecycle.onUpdated((run) => {
+    reconcileRoot(run);
   });
   def.props.watch(
     [
