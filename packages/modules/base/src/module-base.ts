@@ -37,11 +37,12 @@ export abstract class ModuleBase {
 
   private readonly modulePrototypeName?: string;
   private pending: Array<() => void> = [];
+  private offCaps: (() => void) | null = null;
 
   constructor(caps: CapsVaultView, prototypeName?: string) {
     this.caps = caps;
     this.modulePrototypeName = prototypeName;
-    this.caps.onChange((epoch) => {
+    this.offCaps = this.caps.onChange((epoch) => {
       this.onCapsEpoch(epoch);
       this.flushPending();
     });
@@ -51,8 +52,12 @@ export abstract class ModuleBase {
     return this.caps.get(SYS_CAP);
   }
 
+  protected trySys() {
+    return this.caps.has(SYS_CAP) ? this.caps.get(SYS_CAP) : undefined;
+  }
+
   protected ensureSetup(op: string, details?: { hint?: string }): void {
-    const sys = this.sys;
+    const sys = this.trySys();
     if (sys) {
       sys.ensureSetup(op);
       return;
@@ -73,6 +78,7 @@ export abstract class ModuleBase {
 
   onInstancePhase(phase: InstancePhase): void {
     this.instancePhase = phase;
+    if (phase === 'disposed') this.detachCaps();
   }
 
   onMountPhase(phase: MountPhase, _epoch: number): void {
@@ -81,7 +87,15 @@ export abstract class ModuleBase {
 
   protected onCapsEpoch(_epoch: number): void {}
 
+  protected detachCaps(): void {
+    const off = this.offCaps;
+    this.offCaps = null;
+    this.pending = [];
+    off?.();
+  }
+
   protected defer(fn: () => void): void {
+    if (this.instancePhase === 'disposed') return;
     this.pending.push(fn);
   }
 

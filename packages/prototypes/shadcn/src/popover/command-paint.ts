@@ -95,16 +95,6 @@ export function setupPopoverCommandPaint<Exposes = Record<string, unknown>>(
           ),
     intent: (i) => i.feedback.style.use(tw(SHADCN_BUTTON_OUTLINE_HOVER_TOKENS)),
   });
-  def.rule({
-    when: (w) =>
-      command === 'trigger'
-        ? w.all(
-            w.prop('presentation').eq('default'),
-            w.all(w.state(style).eq('new-york-v4'), w.state(state.focusVisible).eq(true))
-          )
-        : w.all(w.state(style).eq('new-york-v4'), w.state(state.focusVisible).eq(true)),
-    intent: (i) => i.feedback.style.use(tw(SHADCN_BUTTON_FOCUS_TOKENS)),
-  });
   for (const profile of MODERN_OVERLAY_STYLES) {
     def.rule({
       when: (w) =>
@@ -140,16 +130,6 @@ export function setupPopoverCommandPaint<Exposes = Record<string, unknown>>(
             ),
       intent: (i) => i.feedback.style.use(tw(SHADCN_BUTTON_OUTLINE_HOVER[profile])),
     });
-    def.rule({
-      when: (w) =>
-        command === 'trigger'
-          ? w.all(
-              w.prop('presentation').eq('default'),
-              w.all(w.state(style).eq(profile), w.state(state.focusVisible).eq(true))
-            )
-          : w.all(w.state(style).eq(profile), w.state(state.focusVisible).eq(true)),
-      intent: (i) => i.feedback.style.use(tw(SHADCN_ACTION_FOCUS[profile])),
-    });
   }
   for (const profile of SHADCN_STYLE_IDS) {
     if (DARK_OUTLINE[profile])
@@ -182,6 +162,28 @@ export function setupPopoverCommandPaint<Exposes = Record<string, unknown>>(
               w.state(state.disabled).eq(false)
             ),
       intent: (i) => i.feedback.style.use(tw(DARK_OUTLINE_HOVER[profile])),
+    });
+  }
+  def.rule({
+    when: (w) =>
+      command === 'trigger'
+        ? w.all(
+            w.prop('presentation').eq('default'),
+            w.all(w.state(style).eq('new-york-v4'), w.state(state.focusVisible).eq(true))
+          )
+        : w.all(w.state(style).eq('new-york-v4'), w.state(state.focusVisible).eq(true)),
+    intent: (i) => i.feedback.style.use(tw(SHADCN_BUTTON_FOCUS_TOKENS)),
+  });
+  for (const profile of MODERN_OVERLAY_STYLES) {
+    def.rule({
+      when: (w) =>
+        command === 'trigger'
+          ? w.all(
+              w.prop('presentation').eq('default'),
+              w.all(w.state(style).eq(profile), w.state(state.focusVisible).eq(true))
+            )
+          : w.all(w.state(style).eq(profile), w.state(state.focusVisible).eq(true)),
+      intent: (i) => i.feedback.style.use(tw(SHADCN_ACTION_FOCUS[profile])),
     });
   }
   // The trigger carries hasPopup=dialog; upstream's active movement excludes

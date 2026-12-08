@@ -150,14 +150,20 @@ export function createViewEpochOwner<P extends PropsBaseType>(args: {
       viewDisposer = input.disposeView;
       isViewAdmitted = input.isViewAdmitted ?? null;
 
-      if (!wiring) {
-        wiring = createHostWiring({ prototypeName: args.prototypeName, modules: input.modules });
-        session = input.createSession(wiring);
-        viewIntent = session.viewIntent.getSnapshot();
-        return session;
-      }
-
+      let nextWiring: ReturnType<typeof createHostWiring> | null = null;
+      let nextSession: AdapterHostSession<P> | null = null;
       try {
+        if (!wiring) {
+          nextWiring = createHostWiring({
+            prototypeName: args.prototypeName,
+            modules: input.modules,
+          });
+          nextSession = input.createSession(nextWiring);
+          viewIntent = nextSession.viewIntent.getSnapshot();
+          wiring = nextWiring;
+          session = nextSession;
+          return nextSession;
+        }
         wiring.replace(input.modules);
         if (!session) {
           throw new Error(`[AdapterHost] missing session for ${args.prototypeName}`);
@@ -169,24 +175,26 @@ export function createViewEpochOwner<P extends PropsBaseType>(args: {
         // replacement, whose disposer and capabilities must remain untouched.
         if (viewVersion === version) {
           viewDisposer = null;
+          isViewAdmitted = null;
+          operationGeneration += 1;
           try {
             // A first-frame failure can leave the Runtime in its mounting phase.
             // End that failed epoch before a replacement capability can replay.
-            void session?.unmount().catch(() => {});
+            runAllSteps([
+              () => {
+                void (nextSession ? nextSession.dispose() : session?.unmount())?.catch(() => {});
+              },
+              () => {
+                input.disposeView();
+              },
+              () => {
+                if (viewVersion !== version) return;
+                if (nextWiring) nextWiring.afterUnmount();
+                else if (wiring && ownerModules) wiring.replace(ownerModules);
+              },
+            ]);
           } catch {
-            /* Continue releasing the failed view after a lifecycle error. */
-          }
-          try {
-            input.disposeView();
-          } catch {
-            /* Preserve the original attach failure while restoring owner caps. */
-          }
-          if (viewVersion === version && wiring && ownerModules) {
-            try {
-              wiring.replace(ownerModules);
-            } catch {
-              /* Keep the owning attach error, not a secondary release error. */
-            }
+            /* Keep the owning attach error, not a secondary release error. */
           }
         }
         throw error;

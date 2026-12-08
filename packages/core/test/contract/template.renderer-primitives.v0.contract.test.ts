@@ -27,5 +27,20 @@ describe('contract: core / template renderer-primitives (v0)', () => {
     expect(() => el('div', 123 as any, 'x' as any)).toThrow();
     expect(() => el('div', null as any, 'x' as any)).toThrow();
     expect(() => el('div', { id: 'x' } as any, 'x' as any)).toThrow();
+    expect(() => el('div', [] as any, 'x' as any)).toThrow();
+  });
+
+  it('R4: el(type, []) treats an empty array as children and rejects falsy non-undefined style props', () => {
+    const { el } = createRendererPrimitives();
+
+    expect(el('div', [] as any)).toEqual({ type: 'div', style: undefined, children: null });
+    for (const invalidStyle of [null, '', 0, false]) {
+      expect(() => el('div', { style: invalidStyle as any })).toThrow(
+        'style must be a TemplateStyleHandle'
+      );
+      expect(() => el('div', { style: invalidStyle as any }, 'x')).toThrow(
+        'style must be a TemplateStyleHandle'
+      );
+    }
   });
 });

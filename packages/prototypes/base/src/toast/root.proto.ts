@@ -73,9 +73,7 @@ function setup(def: DefHandle<ToastRootProps, ToastRootExposes>) {
   });
   def.props.setDefaults({
     defaultOpen: true,
-    duration: 5000,
     paused: false,
-    politeness: 'polite',
     type: 'default',
     dismissible: true,
   });
@@ -388,6 +386,7 @@ function setup(def: DefHandle<ToastRootProps, ToastRootExposes>) {
     viewportPaused = false;
     focusedItems.clear();
     syncSwipeInput();
+    syncPaused();
     cancel();
   });
 

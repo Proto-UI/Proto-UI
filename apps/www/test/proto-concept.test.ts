@@ -246,4 +246,22 @@ describe('proto-concept: lifecycle and memory management', () => {
     expect(stillCustomElement).toBe(conceptEl);
     expect(conceptEl.tagName.toLowerCase()).toBe('proto-concept');
   });
+
+  it('detects English locale on exact /en path without trailing slash', async () => {
+    const previousUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    window.history.replaceState({}, '', '/en');
+    try {
+      const conceptEl = document.createElement('proto-concept');
+      conceptEl.setAttribute('slug', 'test-concept');
+      container.appendChild(conceptEl);
+      await new Promise((resolve) => setTimeout(resolve, 10));
+
+      expect(conceptEl.querySelector('.proto-concept__eyebrow')?.textContent).toBe('Concept');
+      expect(conceptEl.querySelector('.proto-concept__title')?.textContent).toBe(
+        'Concept-test-concept'
+      );
+    } finally {
+      window.history.replaceState({}, '', previousUrl || '/');
+    }
+  });
 });

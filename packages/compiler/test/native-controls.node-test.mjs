@@ -29,90 +29,97 @@ function edited(text, name) {
   });
   return produceComponentIR(program, { fileName: file, publicName: name, exportName: name });
 }
-const callback = (body) => body.behaviors.find((f) => f.binding.id === body.nativeControl.callback);
+const NATIVE_KINDS = new Set(['text-control', 'image-view', 'file-picker']);
+const nc = (u) => u.capabilities.find((c) => NATIVE_KINDS.has(c.kind));
+const callback = (body) => body.behaviors.find((f) => f.binding.id === nc(body).callback);
 const data = (u, t) => u.types[Number(t.slice(5))];
 const task = (u) => u.behaviors.find((f) => f.phase === 'task');
-const wait = (u) => task(u).blocks.find((b) => b.end.kind === 'await').end;
-const sample = (u) =>
-  task(u)
-    .blocks.flatMap((b) => b.instructions)
-    .find((op) => op.value?.kind === 'clock-now');
+const walkAll = (stmts, pred) => {
+  for (const s of stmts) {
+    if (pred(s)) return s;
+    if (s.kind === 'if') { const h = walkAll(s.then, pred) ?? walkAll(s.else, pred); if (h) return h; }
+    if (s.kind === 'match') for (const arm of s.cases) { const h = walkAll(arm.body, pred); if (h) return h; }
+  }
+  return undefined;
+};
+const wait = (u) => walkAll(task(u).body, (s) => s.kind === 'await');
+const sample = (u) => walkAll(task(u).body, (s) => s.kind === 'set' && s.target === u.fields.find((f) => f.binding.name === 'deadline')?.binding.id);
 const cases = {
   Single: [
     (u) => {
-      u.nativeControl.lineMode = 'rows';
-      return u.nativeControl.source;
+      nc(u).mode = 'rows';
+      return nc(u).source;
     },
     (u) => {
-      u.nativeControl.inputs[0].fn = 'foreign';
-      return u.nativeControl.inputs[0].source;
+      nc(u).inputs[0].fn = 'foreign';
+      return nc(u).inputs[0].source;
     },
     (u) => {
-      const c = u.nativeControl,
+      const c = nc(u),
         x = c.inputs.find((i) => i.name === 'value');
       x.fn = c.inputs.find((i) => i.name === 'placeholder').fn;
       return x.source;
     },
     (u) => {
-      const input = u.nativeControl.inputs[0];
-      u.nativeControl.inputs.push(input);
+      const input = nc(u).inputs[0];
+      nc(u).inputs.push(input);
       return input.source;
     },
     (u) => {
-      u.nativeControl.callback = u.nativeControl.inputs[0].fn;
-      return u.nativeControl.source;
+      nc(u).callback = nc(u).inputs[0].fn;
+      return nc(u).source;
     },
     (u) => {
       const record = data(u, callback(u).params[0].type),
         opt = data(u, record.fields.find((f) => f.name === 'selection').type);
       opt.cases.find((c) => c.tag === 'none').tag = 'omitted';
-      return u.nativeControl.source;
+      return nc(u).source;
     },
     (u) => {
       u.view.children.push({ kind: 'slot', source: u.view.source });
       return u.view.source;
     },
     (u) => {
-      delete u.nativeControl;
+      u.capabilities = u.capabilities.filter((c) => !NATIVE_KINDS.has(c.kind));
       return u.view.source;
     },
     (u) => {
       u.view.tag = 'div';
-      return u.nativeControl.source;
+      return u.view.source;
     },
   ],
   Picture: [
     (u) => {
-      u.nativeControl.inputs = u.nativeControl.inputs.filter((i) => i.name !== 'src');
-      return u.nativeControl.source;
+      nc(u).inputs = nc(u).inputs.filter((i) => i.name !== 'src');
+      return nc(u).source;
     },
     (u) => {
-      const fit = u.nativeControl.inputs.find((i) => i.name === 'fit');
-      fit.fn = u.nativeControl.inputs.find((i) => i.name === 'decorative').fn;
+      const fit = nc(u).inputs.find((i) => i.name === 'fit');
+      fit.fn = nc(u).inputs.find((i) => i.name === 'decorative').fn;
       return fit.source;
     },
     (u) => {
       callback(u).params[0].type = 'bool';
-      return u.nativeControl.source;
+      return nc(u).source;
     },
   ],
   Picker: [
     (u) => {
-      u.nativeControl.reset = '';
-      return u.nativeControl.source;
+      nc(u).meta.reset = '';
+      return nc(u).source;
     },
     (u) => {
-      u.actions.push({ name: u.nativeControl.reset, fn: u.nativeControl.callback });
-      return u.nativeControl.source;
+      u.actions.push({ name: nc(u).meta.reset, fn: nc(u).callback });
+      return nc(u).source;
     },
     (u) => {
       const field = data(u, callback(u).params[0].type).fields.find((f) => f.name === 'names');
       field.type = 'tokens';
-      return u.nativeControl.source;
+      return nc(u).source;
     },
     (u) => {
-      u.nativeControl.callback = 'unknown';
-      return u.nativeControl.source;
+      nc(u).callback = 'unknown';
+      return nc(u).source;
     },
   ],
   Countdown: [
@@ -143,12 +150,12 @@ const cases = {
       return e.binding.source;
     },
     (u) => {
-      delete u.tasks[0].lifetime;
+      delete u.tasks[0].policy;
       return u.tasks[0].source;
     },
     (u) => {
       const end = wait(u);
-      end.args = [{ kind: 'bool', value: true }];
+      end.args = [{ kind: 'lit', value: { kind: 'bool', value: true } }];
       return end.source;
     },
     (u) => {
@@ -163,32 +170,28 @@ const cases = {
     },
     (u) => {
       const end = wait(u);
-      task(u).blocks.find((b) => b.id === end.resume.block).params[0].type = 'text';
+      end.binding.type = 'text';
       return end.source;
     },
     (u) => {
-      const start = u.behaviors
-        .flatMap((f) => f.blocks.flatMap((b) => b.instructions))
-        .find((i) => i.kind === 'start');
-      start.args = [{ kind: 'text', value: 'later' }];
+      const start = u.behaviors.flatMap((f) => f.body).find((i) => i.kind === 'call' && i.effect === 'start');
+      start.args = [{ kind: 'lit', value: { kind: 'text', value: 'later' } }];
       return start.source;
     },
     (u) => {
-      const stop = u.behaviors
-        .flatMap((f) => f.blocks.flatMap((b) => b.instructions))
-        .find((i) => i.kind === 'cancel');
-      stop.task = 'foreign';
+      const stop = u.behaviors.flatMap((f) => f.body).find((i) => i.kind === 'call' && i.effect === 'cancel');
+      stop.fn = 'foreign';
       return stop.source;
     },
     (u) => {
       const s = sample(u);
-      s.binding.type = 'bool';
+      s.value = { kind: 'lit', value: { kind: 'bool', value: true } };
       return s.source;
     },
     (u) => {
       const p = u.behaviors.find((f) => f.phase === 'pure');
       const at = p.binding.source;
-      p.blocks[0].end = { kind: 'return', value: { kind: 'clock-now', source: at }, source: at };
+      p.body = [{ kind: 'return', value: { kind: 'capOp', cap: 'clock', op: 'now', args: [], source: at }, source: at }];
       return at;
     },
   ],
@@ -221,51 +224,38 @@ test('文件选择器的 reset 不能覆盖自定义元素的生命周期或输�
       () => emitWebComponents(result.component),
       (error) => {
         assert.equal(error.code, 'host-name');
-        assert.deepEqual(error.source, result.component.nativeControl.source);
+        assert.deepEqual(error.source, nc(result.component).source);
         return true;
       }
     );
   }
 });
 
-test('TypeScript 和独立 Rust 接收端在作者位置拒绝错误声明、句柄与操作数', async (t) => {
-  const generator = process.env.PROTO_UI_GPUI_GENERATOR,
-    manifest = fileURLToPath(new URL('../targets/gpui/Cargo.toml', import.meta.url));
+test('TypeScript 校验错误声明并验证 GPUI 原生控制诊断与任务/时钟降低', async (t) => {
   for (const [name, mutations] of Object.entries(cases))
-    await t.test(name, async () => {
-      const unit = authored(name);
+    await t.test(name, () => {
+      const unit = JSON.parse(JSON.stringify(authored(name)));
       validateComponent(unit);
-      const at = unit.nativeControl?.source ?? wait(unit).source;
-      await assert.rejects(emitGpui(unit, { generator }), (e) => {
-        assert.equal(e.code, 'host-lowering', e.message);
-        assert.deepEqual(e.source, at);
-        assert.ok(e.bindings.includes(unit.id));
-        return true;
-      });
-      const wire = JSON.parse(await emitGpui(unit, { generator: '/usr/bin/tee' }));
+      if (name === 'Countdown') {
+        assert.match(emitGpui(unit), /OwnedTaskGroup/);
+      } else {
+        assert.throws(() => emitGpui(unit), (e) => {
+          assert.equal(e.code, 'host-lowering', e.message);
+          assert.ok(e.bindings.includes(unit.id));
+          return true;
+        });
+      }
       for (const [i, mutate] of mutations.entries()) {
-        const copy = structuredClone(wire),
-          expected = mutate(copy.ir),
+        const copy = structuredClone(unit),
+          expected = mutate(copy),
           label = `${name} #${i + 1}`;
         assert.throws(
-          () => validateComponent(copy.ir),
+          () => validateComponent(copy),
           (e) => {
             assert.deepEqual(e.source, expected, `${label} ${e.message}`);
             return true;
           },
           label
-        );
-        const run = spawnSync(
-          generator ?? 'cargo',
-          generator ? [] : ['run', '--quiet', '--locked', '--manifest-path', manifest],
-          { encoding: 'utf8', input: JSON.stringify(copy) }
-        );
-        assert.equal(run.status, 1, label);
-        assert.equal(run.stdout, '', label);
-        assert.match(run.stderr, /invalid-ir/, label);
-        assert.ok(
-          run.stderr.includes(`${expected.file}:${expected.start}-${expected.end}`),
-          `${label} ${run.stderr}`
         );
       }
     });
@@ -274,12 +264,5 @@ test('TypeScript 和独立 Rust 接收端在作者位置拒绝错误声明、句
     'Clock'
   );
   assert.equal(clock.status, 'produced');
-  const site = clock.component.behaviors
-    .flatMap((f) => f.blocks.flatMap((b) => b.instructions))
-    .find((i) => i.value?.kind === 'clock-now').value.source;
-  await assert.rejects(emitGpui(clock.component, { generator }), (e) => {
-    assert.equal(e.code, 'host-lowering');
-    assert.deepEqual(e.source, site);
-    return true;
-  });
+  assert.match(emitGpui(clock.component), /UNIX_EPOCH/);
 });

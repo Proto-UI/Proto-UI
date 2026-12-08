@@ -71,8 +71,8 @@ importers:
         specifier: 3.0.0
         version: 3.0.0
       npm:
-        specifier: ^11.14.1
-        version: 11.14.1
+        specifier: ^11.21.3
+        version: 11.21.3
       parse5:
         specifier: 7.3.0
         version: 7.3.0
@@ -790,9 +790,51 @@ importers:
       '@proto.ui/module-a11y':
         specifier: workspace:*
         version: link:../modules/a11y
+      '@proto.ui/module-anatomy':
+        specifier: workspace:*
+        version: link:../modules/anatomy
+      '@proto.ui/module-as-trigger':
+        specifier: workspace:*
+        version: link:../modules/as-trigger
+      '@proto.ui/module-axis-input':
+        specifier: workspace:*
+        version: link:../modules/axis-input
+      '@proto.ui/module-base':
+        specifier: workspace:*
+        version: link:../modules/base
+      '@proto.ui/module-context':
+        specifier: workspace:*
+        version: link:../modules/context
       '@proto.ui/module-control-label':
         specifier: workspace:*
         version: link:../modules/control-label
+      '@proto.ui/module-feedback':
+        specifier: workspace:*
+        version: link:../modules/feedback
+      '@proto.ui/module-focus':
+        specifier: workspace:*
+        version: link:../modules/focus
+      '@proto.ui/module-image-view':
+        specifier: workspace:*
+        version: link:../modules/image-view
+      '@proto.ui/module-overlay':
+        specifier: workspace:*
+        version: link:../modules/overlay
+      '@proto.ui/module-positioning':
+        specifier: workspace:*
+        version: link:../modules/positioning
+      '@proto.ui/module-presence':
+        specifier: workspace:*
+        version: link:../modules/presence
+      '@proto.ui/module-rule-meta':
+        specifier: workspace:*
+        version: link:../modules/rule-meta
+      '@proto.ui/module-scroll':
+        specifier: workspace:*
+        version: link:../modules/scroll
+      '@proto.ui/module-text-control':
+        specifier: workspace:*
+        version: link:../modules/text-control
       typescript:
         specifier: 5.9.3
         version: 5.9.3
@@ -4142,8 +4184,8 @@ packages:
     resolution: {integrity: sha512-6eZs5Ls3WtCisHWp9S2GUy8dqkpGi4BVSz3GaqiE6ezub0512ESztXUwUB6C6IKbQkY2Pnb/mD4WYojCRwcwLA==}
     engines: {node: '>=0.10.0'}
 
-  npm@11.14.1:
-    resolution: {integrity: sha512-aopNZ0eEl6LbxoFcrXLmTEPzNBNxfiQnVgR9RmJBqzm+5h5pFoOmRljpRJbsXxocBeSl7GLcx3MoDf2UlEOjZw==}
+  npm@11.21.3:
+    resolution: {integrity: sha512-5Cf+jE+XctbhH/zjOOqXC+ity7eec/Tkk4Ql38tf6w+1htp2wYPHmE4c1R1Es3DY227Ac14+SLrlYJwkBicbTg==}
     engines: {node: ^20.17.0 || >=22.9.0}
     hasBin: true
     bundledDependencies:
@@ -7906,7 +7948,7 @@ snapshots:
 
   normalize-path@3.0.0: {}
 
-  npm@11.14.1: {}
+  npm@11.21.3: {}
 
   nth-check@2.1.1:
     dependencies:

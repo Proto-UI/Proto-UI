@@ -127,7 +127,7 @@ function setupTabsRoot(def: DefHandle<TabsRootProps, TabsRootExposes>): void {
       value.set(nextValue, reason);
     }
     if (!activeValue || !hasEnabledTriggerValue(run, activeValue)) {
-      activeValue = nextValue;
+      activeValue = resolveSelection(run, nextValue);
     }
     publishContext(run);
   };
