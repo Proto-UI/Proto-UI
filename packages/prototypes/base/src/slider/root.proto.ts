@@ -1,6 +1,8 @@
 import { FIELD_CONTEXT } from '../field/shared';
 import {
   defineAsHook,
+  delay,
+  type DelayTask,
   definePrototype,
   type DefHandle,
   type RunHandle,
@@ -81,6 +83,32 @@ function setup(def: DefHandle<SliderRootProps, SliderRootExposes>) {
   const basisKey = (p: SliderRootProps) =>
     JSON.stringify([p.min, p.max, p.step, p.orientation, p.direction]);
   let interactionPhase: 'idle' | 'active' | 'commit' | 'cancel' = 'idle';
+  let changeTask: DelayTask | null = null;
+  let changeEpoch = 0;
+  let pendingBefore: number | undefined;
+  const cancelChangeReport = () => {
+    changeEpoch++;
+    changeTask?.cancel();
+    changeTask = null;
+    pendingBefore = undefined;
+  };
+  const scheduleChangeReport = (before: number) => {
+    const baseline = pendingBefore ?? before;
+    cancelChangeReport();
+    pendingBefore = baseline;
+    const expectedRun = run;
+    const epoch = ++changeEpoch;
+    changeTask = delay(0, () => {
+      if (epoch !== changeEpoch || run !== expectedRun || !run) return;
+      changeTask = null;
+      pendingBefore = undefined;
+      if (disabled.get() || readOnly.get()) return;
+      if (value.get() !== baseline) {
+        const report = run.anatomy.partsOf(SLIDER_FAMILY, 'thumb')[0]?.getExpose('__fieldInput');
+        if (typeof report === 'function') report();
+      }
+    });
+  };
   const bounds = () => range(run?.props.get().min, run?.props.get().max);
   const normalize = (v: number) => {
     const b = bounds();
@@ -105,6 +133,7 @@ function setup(def: DefHandle<SliderRootProps, SliderRootExposes>) {
       'reason: slider policy'
     );
     if (!isCurrent()) return false;
+    if (disabled.get() || readOnly.get()) cancelChangeReport();
     orientation.set(p.orientation ?? 'horizontal', 'reason: slider orientation');
     if (!isCurrent()) return false;
     percentageState.set(percentage(value.get(), b.min, b.max), 'reason: slider ratio');
@@ -184,14 +213,21 @@ function setup(def: DefHandle<SliderRootProps, SliderRootExposes>) {
       if (dragging.get()) publish();
       return false;
     }
-    if (!run.props.isProvided('value')) value.set(next, 'reason: slider accepted value');
+    const before = value.get();
+    const controlled = run.props.isProvided('value');
+    if (!controlled) value.set(next, 'reason: slider accepted value');
     if (!isCurrent() || !publish() || !isCurrent()) return false;
     run.expose.emit('valueChange', { value: next });
     // A synchronous owner acceptance changes truth/preview, but does not end
     // this interaction or suppress the existing Field input report.
     if (run !== current || interactionEpoch !== epoch) return false;
-    const report = run?.anatomy.partsOf(SLIDER_FAMILY, 'thumb')[0]?.getExpose('__fieldInput');
-    if (typeof report === 'function') report();
+    if (value.get() !== before) {
+      cancelChangeReport();
+      const report = run?.anatomy.partsOf(SLIDER_FAMILY, 'thumb')[0]?.getExpose('__fieldInput');
+      if (typeof report === 'function') report();
+    } else if (controlled) {
+      scheduleChangeReport(before);
+    }
     return true;
   });
   def.expose.method('commitValue', () => {
@@ -207,10 +243,16 @@ function setup(def: DefHandle<SliderRootProps, SliderRootExposes>) {
   def.expose.method('cancelInteraction', cancel);
   def.expose.event('valueChange', { payload: 'json' });
   def.expose.event('valueCommit', { payload: 'json' });
-  def.context.trySubscribe(FIELD_CONTEXT, () => publish());
+  def.context.trySubscribe(FIELD_CONTEXT, () => {
+    if (!run) return;
+    const current = run;
+    publish();
+    if (run === current && (disabled.get() || readOnly.get())) cancel();
+  });
   let initialValue: number = 0;
   def.expose.method('resetValue', () => {
     if (!run) return false;
+    cancelChangeReport();
     const current = run;
     const epoch = ++interactionEpoch;
     const next = normalize(initialValue);
@@ -253,14 +295,16 @@ function setup(def: DefHandle<SliderRootProps, SliderRootExposes>) {
       if (changedBasis) interactionEpoch++;
       previewValue = null;
     }
-    if (current.props.get().disabled || current.props.get().readOnly) cancel();
     publish();
+    if (run === current && (disabled.get() || readOnly.get())) cancel();
   });
   def.lifecycle.onUnmounted(() => {
+    cancelChangeReport();
     cancel();
     run = null;
   });
   def.lifecycle.onBeforeDispose(() => {
+    cancelChangeReport();
     interactionEpoch++;
     run = null;
   });
