@@ -198,10 +198,15 @@
               {
                 "leaseId": "checkbox-root:lease:10",
                 "scope": "root",
-                "type": "pointer.down"
+                "type": "press.cancel"
               },
               {
                 "leaseId": "checkbox-root:lease:11",
+                "scope": "root",
+                "type": "pointer.down"
+              },
+              {
+                "leaseId": "checkbox-root:lease:12",
                 "scope": "root",
                 "type": "pointer.up"
               }
@@ -603,10 +608,15 @@
               {
                 "leaseId": "checkbox-checked:lease:10",
                 "scope": "root",
-                "type": "pointer.down"
+                "type": "press.cancel"
               },
               {
                 "leaseId": "checkbox-checked:lease:11",
+                "scope": "root",
+                "type": "pointer.down"
+              },
+              {
+                "leaseId": "checkbox-checked:lease:12",
                 "scope": "root",
                 "type": "pointer.up"
               }
@@ -1015,10 +1025,15 @@
               {
                 "leaseId": "checkbox-mixed:lease:10",
                 "scope": "root",
-                "type": "pointer.down"
+                "type": "press.cancel"
               },
               {
                 "leaseId": "checkbox-mixed:lease:11",
+                "scope": "root",
+                "type": "pointer.down"
+              },
+              {
+                "leaseId": "checkbox-mixed:lease:12",
                 "scope": "root",
                 "type": "pointer.up"
               }
