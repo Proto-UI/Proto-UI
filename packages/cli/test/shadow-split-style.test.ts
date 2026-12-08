@@ -303,6 +303,9 @@ describe('private generated Shadow split sizing', () => {
     expect(css).toContain(
       ':host([data-pui-split-root-style~="pe-8"]) > [data-pui-split-surface]:not(input, textarea) {\n    margin-inline-end: calc(0px - 2rem - var(--pui-split-border-inline-end));'
     );
+    const baseRule = css.slice(css.indexOf(':host([data-pui-split-root-style]) {')).split('}')[0];
+    expect(baseRule).toContain('--pui-split-logical-border-recipe: v1;');
+    expect(baseRule).toContain('--pui-split-compiled-receipt:');
   });
 
   it('uses the same host state/meta condition for sizing and painting', () => {
