@@ -378,4 +378,72 @@ describe('adapter-react native text-control value ownership', () => {
       await textareaMount.unmount();
     }
   });
+
+  it.each(['input', 'textarea'] as const)(
+    'preserves %s selection across redundant default writes and restores the native lease',
+    async (tagName) => {
+      const prototype =
+        tagName === 'input' ? HTMLInputElement.prototype : HTMLTextAreaElement.prototype;
+      const previous = Object.getOwnPropertyDescriptor(prototype, 'defaultValue');
+      if (!previous?.get || !previous.set) throw new Error('Native defaultValue accessor missing.');
+      const nativeSet = previous.set;
+      const writes: unknown[] = [];
+      Object.defineProperty(prototype, 'defaultValue', {
+        ...previous,
+        set(this: ReactTextEditor, value: unknown) {
+          writes.push(value);
+          nativeSet.call(this, value);
+          this.setSelectionRange(0, 0, 'none');
+        },
+      });
+      try {
+        const proto = tagName === 'input' ? inputRoot : textareaRoot;
+        for (const selection of [
+          { start: 0, end: 0, direction: 'none' },
+          { start: 2, end: 7, direction: 'backward' },
+          { start: 5, end: 5, direction: 'forward' },
+        ] as const) {
+          writes.length = 0;
+          const mounted = await mountReactTextControl(proto, tagName);
+          let editor: ReactTextEditor | undefined;
+          try {
+            await mounted.render({ defaultValue: 'initial value' });
+            editor = mounted.editor();
+            editor.value = 'dirty value with selection';
+            await settleReact(() =>
+              editor!.dispatchEvent(
+                new InputEvent('input', { bubbles: true, data: 'dirty value with selection' })
+              )
+            );
+            editor.focus();
+            editor.setSelectionRange(selection.start, selection.end, selection.direction);
+            const before = [editor.selectionStart, editor.selectionEnd, editor.selectionDirection];
+            const afterMount = writes.length;
+
+            await mounted.render({ defaultValue: 'initial value', placeholder: 'Changed hint' });
+            expect(mounted.editor()).toBe(editor);
+            expect(editor.value).toBe('dirty value with selection');
+            expect(editor.defaultValue).toBe('initial value');
+            expect(writes).toHaveLength(afterMount);
+            expect([editor.selectionStart, editor.selectionEnd, editor.selectionDirection]).toEqual(
+              before
+            );
+            expect(document.activeElement).toBe(editor);
+
+            await mounted.render({ defaultValue: 'next default', placeholder: 'Changed again' });
+            expect(editor.defaultValue).toBe('next default');
+            expect(editor.value).toBe('dirty value with selection');
+            expect(writes.length).toBeGreaterThan(afterMount);
+            expect(writes).toContain('next default');
+          } finally {
+            await mounted.unmount();
+          }
+          expect(editor).toBeDefined();
+          expect(Object.getOwnPropertyDescriptor(editor!, 'defaultValue')).toBeUndefined();
+        }
+      } finally {
+        Object.defineProperty(prototype, 'defaultValue', previous);
+      }
+    }
+  );
 });
