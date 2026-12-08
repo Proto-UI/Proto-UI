@@ -60,6 +60,12 @@ function setupCollapsibleContent(
   def.lifecycle.onCreated(syncPresence);
   def.lifecycle.onMounted(syncPresence);
   def.lifecycle.onUpdated(syncPresence);
+  def.lifecycle.onUnmounted(() => {
+    syncRevision++;
+  });
+  def.lifecycle.onBeforeDispose(() => {
+    syncRevision++;
+  });
   def.props.watch(['keepMounted'], syncPresence);
   // Reuse the existing Content hidden projection; no host escape or extra capability.
   def.rule({
