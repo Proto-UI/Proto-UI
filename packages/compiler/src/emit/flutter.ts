@@ -418,7 +418,7 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
         case 'call': return typeOfId.get(expr.fn);
         case 'state': case 'prop': case 'capture': case 'context': case 'derived':
           return typeOfId.get(expr.id);
-        case 'record': case 'tagged': case 'literalText':
+        case 'record': case 'tagged':
           return expr.type;
         case 'cond':
           return inferType(expr.then, env) ?? inferType(expr.else, env);
@@ -471,11 +471,6 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
         case 'derived': return callNullary(expr.id);
         case 'unary': return `${expr.op === 'not' ? '!' : '-'}(${sub(expr.value)})`;
         case 'hasValue': return `(${sub(expr.value)} != null)`;
-        case 'widenText': return sub(expr.value);
-        case 'literalText': {
-          const dt = dataTypeOf(expr.type);
-          return dartString(dt?.kind === 'text-literal' ? dt.value : '');
-        }
         case 'list':
           return expr.items.length ? `<String>[${expr.items.map(sub).join(', ')}]` : 'const <String>[]';
         case 'call':

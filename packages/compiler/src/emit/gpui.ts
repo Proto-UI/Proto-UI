@@ -590,10 +590,6 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
         const [c] = emitExpr(e.value, env);
         return [`${e.op === 'not' ? '!' : '-'}(${c})`, e.op === 'not' ? 'bool' : 'number', true];
       }
-      case 'literalText':
-        return [`<${ty(e.type)} as Default>::default()`, e.type, true];
-      case 'widenText':
-        return [`(${emitExpr(e.value, env)[0]}).as_str()`, 'text', false];
       case 'hasValue':
         return [`(${emitExpr(e.value, env)[0]}).is_some()`, 'bool', true];
       case 'tag': {
