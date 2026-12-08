@@ -45,12 +45,15 @@ import {
   collectAnatomyClaims,
   collectWindowRenderers,
   emitAnatomyClaimAttachments,
+  emitAnatomyInterfaces,
   emitBranch,
   emitDataDecls,
   emitDomEventConnection,
   emitEquality,
   emitExpr as emitTsExpr,
+  emitHandleInterface,
   emitLiteral,
+  emitPartAliases,
   emitPresentationAttachments,
   emitPropsInterface,
   emitTraitAttachments,
@@ -531,24 +534,8 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
     if (key.exportName && key.exportName !== name)
       w.line(`export { ${name} as ${key.exportName} };`);
   }
-  for (const { family, table, channel } of families.values()) {
-    w.block(`interface ${table} {`, () => {
-      for (const r of family.roles) {
-        const mems = [
-          ...r.states.map((s) => `readonly ${pk(s.name)}: () => ${tsType(s.type)}`),
-          ...r.actions.map(
-            (a) =>
-              `readonly ${pk(a.name)}: (${a.params.map((t, i) => `a${i}: ${tsType(t)}`).join(', ')}) => void`
-          ),
-          ...(r.focusSelf
-            ? [
-                `readonly focusSelf: (options?: ${useMod('traits', 'FocusRequestOptions', true)}) => void`,
-              ]
-            : []),
-        ];
-        w.line(`readonly ${pk(r.name)}: { ${mems.join('; ')} };`);
-      }
-    });
+  emitAnatomyInterfaces(families, tsType, () => useMod('traits', 'FocusRequestOptions', true), w);
+  for (const { table, channel } of families.values()) {
     w.line(
       `const ${channel} = ${useR('createContext')}<${useMod('anatomy', 'PartDomain', true)}<${table}> | undefined>(undefined);`
     );
@@ -878,21 +865,19 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
       ...(hasHandle ? [`readonly ref?: ${useR('Ref', true)}<${handleT}>;`] : []),
     ]);
     if (hasHandle) {
-      w.block(
-        `export interface ${handleT}${body.projections.length ? ` extends ${projT}` : ''} {`,
-        () => {
-          for (const { name, fn } of body.actions) {
-            const b = fns.get(fn)!;
-            w.line(
-              `readonly ${pk(name)}: (${b.params.map((x, i) => `${pk(x.name || `a${i}`)}: ${tsType(x.type)}`).join(', ')}) => ${useSup('ActionDispatch', true)};`
-            );
-          }
-          if (resetCmd) w.line(`readonly ${pk(resetCmd)}: () => void;`);
-          if (focusCmd)
-            w.line(
-              `readonly ${pk(focusCmd)}: (options?: ${useMod('traits', 'FocusRequestOptions', true)}) => void;`
-            );
-        }
+      emitHandleInterface(
+        w,
+        true,
+        handleT,
+        projT,
+        body,
+        (fnId) => fns.get(fnId)!.params,
+        tsType,
+        () => useSup('ActionDispatch', true),
+        focusCmd,
+        () => useMod('traits', 'FocusRequestOptions', true),
+        resetCmd,
+        true
       );
     }
     if (hasHostIn) {
@@ -1869,13 +1854,7 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
         : `type ${localResult} = ${tsType(extern.binding.type)}; export type { ${localResult} as ${result} };`
     );
   }
-  ir.types.forEach((dt, i) => {
-    const u = dataUsage.get(`data:${i}`)!;
-    if (!u.used || (dt.kind !== 'part' && dt.kind !== 'parts')) return;
-    const lease = `() => ${families.get(dt.family)!.table}[${q(dt.role)}]`;
-    headW.line(`type ${u.alias} = ${dt.kind === 'part' ? lease : `readonly (${lease})[]`};`);
-    u.used = false;
-  });
+  emitPartAliases(ir, dataUsage, families, headW);
   for (let i = ir.types.length - 1; i >= 0; i--) {
     if (!neededReaders.has(i)) continue;
     const ref: DataRef = `data:${i}`,
@@ -1926,30 +1905,6 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
     constW.line(
       `const ${c} = ${useSup('numberFromBits')}(0x${hex.slice(0, 8)}, 0x${hex.slice(8)});`
     );
-
-  // Propagate eq/same usage down to nested data types before ts-common emits in ascending order.
-  for (let pass = 0; pass < ir.types.length; pass++) {
-    ir.types.forEach((dt, i) => {
-      const u = dataUsage.get(`data:${i}`)!;
-      if (!u.eq && !u.same) return;
-      const mark = (t: ValueType) => {
-        if (isData(t)) {
-          const d = dataUsage.get(t)!;
-          d.used = true;
-          if (u.eq) d.eq = true;
-          if (u.same) d.same = true;
-        }
-      };
-      if (dt.kind === 'presence') mark(dt.value);
-      else if (dt.kind === 'record') dt.fields.forEach((f) => mark(f.type));
-      else if (dt.kind === 'tagged')
-        dt.cases.forEach((c) => {
-          mark(c.payload);
-          const pl = lookupDataType(ir.types, c.payload);
-          if (pl?.kind === 'record') pl.fields.forEach((f) => mark(f.type));
-        });
-    });
-  }
 
   const out = new CodeWriter();
   imports.emit(out);

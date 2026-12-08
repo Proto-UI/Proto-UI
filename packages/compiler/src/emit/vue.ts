@@ -47,6 +47,7 @@ import {
   emitEquality,
   emitExpr,
   emitExternImports,
+  emitHandleInterface,
   emitLiteral,
   emitPartAliases,
   emitPresentationAttachments,
@@ -563,21 +564,18 @@ function emitComponent(
     });
   }
   if (hasHandle) {
-    const AD = body.actions.length ? sup('actions', 'ActionDispatch', true) : '';
-    w.block(
-      `interface ${handleType}${body.projections.length ? ` extends ${projType}` : ''} {`,
-      () => {
-        for (const a of body.actions)
-          w.line(
-            `${pk(a.name)}(${behaviors
-              .get(a.fn)!
-              .params.map((p, i) => `a${i}: ${tsType(p.type)}`)
-              .join(', ')}): ${AD};`
-          );
-        if (typeof focusCmd === 'string')
-          w.line(`${pk(focusCmd)}(options?: ${sup('traits', 'FocusRequestOptions', true)}): void;`);
-        if (typeof resetCmd === 'string') w.line(`${pk(resetCmd)}(): void;`);
-      }
+    emitHandleInterface(
+      w,
+      false,
+      handleType,
+      projType,
+      body,
+      (fnId) => behaviors.get(fnId)!.params,
+      tsType,
+      () => sup('actions', 'ActionDispatch', true),
+      focusCmd,
+      () => sup('traits', 'FocusRequestOptions', true),
+      resetCmd
     );
   }
   if (hasInputs) {
@@ -1978,28 +1976,6 @@ export function emitVueModule(
     keyWriter.line(
       `export type ${nm[0]!.toUpperCase()}${nm.slice(1)}Result = ${emitTsType(baseCtx, item.extern.binding.type)};`
     );
-  }
-
-  // Propagate eq/same flags transitively so emitDataDecls emits helpers for nested types regardless of index order.
-  for (let pass = 0; pass < unit.ir.types.length; pass++) {
-    unit.ir.types.forEach((dt, idx) => {
-      const u = dataUsage.get(`data:${idx}`)!;
-      if (!u.eq && !u.same) return;
-      const mark = (t: ValueType) => {
-        const sub = dataUsage.get(t as DataRef);
-        if (!sub) return;
-        sub.used = true;
-        if (u.eq) sub.eq = true;
-        if (u.same) sub.same = true;
-      };
-      if (dt.kind === 'presence') mark(dt.value);
-      else if (dt.kind === 'record') dt.fields.forEach((f) => mark(f.type));
-      else if (dt.kind === 'tagged')
-        dt.cases.forEach((c) => {
-          const p = lookupDataType(unit.ir.types, c.payload);
-          if (p?.kind === 'record') p.fields.forEach((f) => mark(f.type));
-        });
-    });
   }
 
   const out = new CodeWriter();
