@@ -408,6 +408,13 @@ export function createFiniteRowLifetimeProof(
       visit(declaration.getSourceFile());
       return closed;
     };
+    const protoMembers = new Set([
+      'constructor',
+      '__lookupGetter__',
+      '__lookupSetter__',
+      '__defineGetter__',
+      '__defineSetter__',
+    ]);
     const memberReadIsClosed = (
       receiver: ts.Expression | undefined,
       name: string | null,
@@ -415,7 +422,8 @@ export function createFiniteRowLifetimeProof(
       copiedReceiver = false
     ): boolean =>
       name !== null &&
-      ((name !== 'constructor' && name !== '__proto__') ||
+      name !== '__proto__' &&
+      (!protoMembers.has(name) ||
         (!!receiver && ownBusinessMember(receiver, module, name, copiedReceiver)));
     const propertyKey = (name: ts.PropertyName): string | null =>
       ts.isComputedPropertyName(name)
@@ -447,7 +455,15 @@ export function createFiniteRowLifetimeProof(
       }
       return null;
     };
-    const namespaces = new Set(['globalThis', 'global', 'window', 'self']);
+    const namespaces = new Set([
+      'globalThis',
+      'global',
+      'window',
+      'self',
+      'top',
+      'parent',
+      'frames',
+    ]);
     const constructors = new Set(['Array', 'Object', 'Reflect', 'Function', 'eval']);
     let safe = true;
     for (const module of sources) {
