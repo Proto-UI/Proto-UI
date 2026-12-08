@@ -1,7 +1,7 @@
 import { createModule, defineModule, ModuleBase } from '@proto.ui/module-base';
 import type { ModuleFactoryArgs, ModuleDeps } from '@proto.ui/module-base';
 import type { MountPhase, ProtoPhase } from '@proto.ui/core';
-import { lowerRootStyleTokens } from '@proto.ui/core/internal';
+import { lowerRootStyleTokens, runAllSteps } from '@proto.ui/core/internal';
 import type { WhenExpr, RuleIR, RulePort } from '@proto.ui/module-rule';
 import type { ExposeStateWebPort, ExposeStateWebBinding } from '@proto.ui/module-expose-state-web';
 import type { FeedbackPort } from '@proto.ui/module-feedback';
@@ -65,36 +65,28 @@ function stripDataPrefix(attr: string): string {
   return attr.startsWith('data-') ? attr.slice('data-'.length) : attr;
 }
 
+const INTERACTION_VARIANTS: Readonly<Record<string, string>> = {
+  hovered: 'hover',
+  pressed: 'active',
+  disabled: 'disabled',
+  focused: 'focus',
+  focusVisible: 'focus-visible',
+};
+
 function buildSemanticVariant(
   semantic: string | undefined,
   condition: Condition,
   allowNativeVariant: RuleExposeStateWebNativeVariantPolicy | null
 ): string | null {
-  if (!semantic || condition.kind !== 'state' || condition.literal !== true) return null;
-
-  let variant: string | null = null;
-  switch (semantic) {
-    case '@interaction/hovered':
-      variant = 'hover';
-      break;
-    case '@interaction/pressed':
-      variant = 'active';
-      break;
-    case '@interaction/disabled':
-      variant = 'disabled';
-      break;
-    case '@interaction/focused':
-      variant = 'focus';
-      break;
-    case '@interaction/focusVisible':
-      variant = 'focus-visible';
-      break;
-    default:
-      variant = null;
-  }
-
-  if (!variant) return null;
-  if (allowNativeVariant && !allowNativeVariant({ semantic, variant })) return null;
+  if (
+    !semantic?.startsWith('@interaction/') ||
+    condition.kind !== 'state' ||
+    condition.literal !== true
+  )
+    return null;
+  const key = semantic.slice(13);
+  const variant = Object.hasOwn(INTERACTION_VARIANTS, key) ? INTERACTION_VARIANTS[key] : null;
+  if (!variant || (allowNativeVariant && !allowNativeVariant({ semantic, variant }))) return null;
   return variant;
 }
 
@@ -198,10 +190,11 @@ class RuleExposeStateWebImpl extends ModuleBase {
 
   private clearOptimization(): void {
     this.optimizedIds.clear();
-    for (const off of this.contributionOffs.splice(0)) off();
+    runAllSteps(this.contributionOffs.splice(0));
   }
 
   protected override onCapsEpoch(_epoch: number): void {
+    this.clearOptimization();
     this.tryApply();
   }
 

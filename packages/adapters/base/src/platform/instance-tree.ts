@@ -1,6 +1,7 @@
 import type { Prototype } from '@proto.ui/core';
 import { retainBridgedKeyboardReset } from '../events/keyboard-press-owner';
 import { runAllSteps } from '../host/synchronous-steps';
+import { isDomNode, isHtmlElement, isShadowRoot } from './dom';
 
 export type NativeFocusReadiness = {
   isReady(): boolean;
@@ -22,15 +23,6 @@ export type RebindableEventTarget = EventTarget & {
   setTarget(target: EventTarget | null): void;
   getTarget(): EventTarget | null;
 };
-
-const isDomNode = (value: unknown): value is Node =>
-  !!value && typeof (value as Node).nodeType === 'number';
-const isHtmlElement = (value: unknown): value is HTMLElement =>
-  isDomNode(value) &&
-  value.nodeType === 1 &&
-  (value as Element).namespaceURI === 'http://www.w3.org/1999/xhtml';
-const isShadowRoot = (value: unknown): value is ShadowRoot =>
-  isDomNode(value) && value.nodeType === 11 && 'host' in value;
 
 export function releaseWebTriggerSurface(target: HTMLElement): void {
   target.removeAttribute('tabindex');
@@ -196,14 +188,17 @@ export function createInstanceTreeMarkers(
   const TRIGGER_SURFACE_LISTENERS = new WeakMap<LogicalInstanceToken, Set<() => void>>();
   const TRIGGER_TOKENS = new WeakSet<LogicalInstanceToken>();
 
-  function notifySurfaceListeners(token: LogicalInstanceToken, failures: unknown[]): void {
-    for (const listener of [...(TRIGGER_SURFACE_LISTENERS.get(token) ?? [])]) {
-      try {
-        listener();
-      } catch (error) {
-        if (failures.length === 0) failures.push(error);
-      }
-    }
+  const getSet = <V>(map: WeakMap<LogicalInstanceToken, Set<V>>, key: LogicalInstanceToken) => {
+    let set = map.get(key);
+    if (!set) map.set(key, (set = new Set()));
+    return set;
+  };
+  const anchorOf = (token: LogicalInstanceToken) =>
+    TRIGGER_GROUP_ANCHOR_BY_TOKEN.get(token) ?? token;
+
+  function notifyInstanceLifecycle(token: LogicalInstanceToken): void {
+    const listeners = TRIGGER_SURFACE_LISTENERS.get(token);
+    if (listeners?.size) runAllSteps([...listeners]);
   }
 
   function notifyTriggerSurface(owner: LogicalInstanceToken): void {
@@ -211,25 +206,17 @@ export function createInstanceTreeMarkers(
     const members = TRIGGER_GROUP_MEMBERS_BY_ANCHOR.get(owner);
     if (!members) return;
     const surface = TRIGGER_GROUP_SURFACE_BY_ANCHOR.get(owner);
-    const failures: unknown[] = [];
     const memberSnapshot = [...members];
-    for (const member of memberSnapshot) {
+    const steps: (() => void)[] = memberSnapshot.map((member) => () => {
       const memberRoot = INSTANCE_BY_TOKEN.get(member);
       if (memberRoot && member !== surface) options.releaseTriggerSurface?.(memberRoot);
-      notifySurfaceListeners(member, failures);
-    }
+      notifyInstanceLifecycle(member);
+    });
     // The logical group anchor outlives its own physical membership. Retained
     // observers must see later fallback/replacement surfaces even while its
     // view is detached (including an empty group receiving a new member).
-    if (!memberSnapshot.includes(owner)) {
-      notifySurfaceListeners(owner, failures);
-    }
-    if (failures.length) throw failures[0];
-  }
-  function notifyInstanceLifecycle(token: LogicalInstanceToken): void {
-    const failures: unknown[] = [];
-    notifySurfaceListeners(token, failures);
-    if (failures.length) throw failures[0];
+    if (!memberSnapshot.includes(owner)) steps.push(() => notifyInstanceLifecycle(owner));
+    runAllSteps(steps);
   }
 
   function syncTriggerGroupEventTargets(owner: LogicalInstanceToken): void {
@@ -243,11 +230,7 @@ export function createInstanceTreeMarkers(
     owner: LogicalInstanceToken,
     makeSurface: boolean
   ): void {
-    let members = TRIGGER_GROUP_MEMBERS_BY_ANCHOR.get(owner);
-    if (!members) {
-      members = new Set();
-      TRIGGER_GROUP_MEMBERS_BY_ANCHOR.set(owner, members);
-    }
+    const members = getSet(TRIGGER_GROUP_MEMBERS_BY_ANCHOR, owner);
     members.delete(token);
     members.add(token);
     const currentSurface = TRIGGER_GROUP_SURFACE_BY_ANCHOR.get(owner);
@@ -261,41 +244,36 @@ export function createInstanceTreeMarkers(
       parent = PARENT_BY_TOKEN.get(parent);
     }
 
+    const currentRoot = currentSurface ? INSTANCE_BY_TOKEN.get(currentSurface) : null;
+    const nextRoot = INSTANCE_BY_TOKEN.get(token);
     if ((makeSurface && !currentIsDeeper) || !currentSurface) {
-      const previousRoot = currentSurface ? INSTANCE_BY_TOKEN.get(currentSurface) : null;
       TRIGGER_GROUP_SURFACE_BY_ANCHOR.set(owner, token);
-      const nextRoot = INSTANCE_BY_TOKEN.get(token);
-      if (previousRoot && previousRoot !== nextRoot) {
-        options.releaseTriggerSurface?.(previousRoot);
-      }
-    } else if (makeSurface && currentIsDeeper) {
-      const supersededRoot = INSTANCE_BY_TOKEN.get(token);
-      const currentRoot = currentSurface ? INSTANCE_BY_TOKEN.get(currentSurface) : null;
-      if (supersededRoot && supersededRoot !== currentRoot) {
-        options.releaseTriggerSurface?.(supersededRoot);
-      }
+      if (currentRoot && currentRoot !== nextRoot) options.releaseTriggerSurface?.(currentRoot);
+    } else if (makeSurface && currentIsDeeper && nextRoot && nextRoot !== currentRoot) {
+      options.releaseTriggerSurface?.(nextRoot);
     }
   }
 
   function unregisterTriggerMember(
     token: LogicalInstanceToken,
-    owner: LogicalInstanceToken = TRIGGER_GROUP_ANCHOR_BY_TOKEN.get(token) ?? token
+    owner: LogicalInstanceToken = anchorOf(token)
   ): void {
     const members = TRIGGER_GROUP_MEMBERS_BY_ANCHOR.get(owner);
     if (!members?.delete(token)) return;
     if (TRIGGER_GROUP_SURFACE_BY_ANCHOR.get(owner) !== token) return;
 
-    const connected = Array.from(members).filter(
-      (member) => INSTANCE_BY_TOKEN.get(member)?.isConnected
-    );
-    const fallback = connected.at(-1) ?? Array.from(members).at(-1) ?? owner;
+    const list = [...members];
+    const fallback =
+      list.filter((member) => INSTANCE_BY_TOKEN.get(member)?.isConnected).at(-1) ??
+      list.at(-1) ??
+      owner;
     TRIGGER_GROUP_SURFACE_BY_ANCHOR.set(owner, fallback);
     notifyTriggerSurface(owner);
   }
 
   function syncLogicalEventTarget(token: LogicalInstanceToken): void {
     const bridge = getLogicalEventTarget(token) as RebindableEventTarget;
-    const owner = TRIGGER_GROUP_ANCHOR_BY_TOKEN.get(token) ?? token;
+    const owner = anchorOf(token);
     const surface = TRIGGER_GROUP_SURFACE_BY_ANCHOR.get(owner) ?? owner;
     if (surface !== token) {
       bridge.setTarget(getLogicalEventTarget(surface));
@@ -305,8 +283,7 @@ export function createInstanceTreeMarkers(
   }
 
   function isRegisteredTrigger(token: LogicalInstanceToken): boolean {
-    const owner = TRIGGER_GROUP_ANCHOR_BY_TOKEN.get(token) ?? token;
-    return TRIGGER_GROUP_MEMBERS_BY_ANCHOR.get(owner)?.has(token) === true;
+    return TRIGGER_GROUP_MEMBERS_BY_ANCHOR.get(anchorOf(token))?.has(token) === true;
   }
 
   // Validate prospective logical participation before changing parents, roles, or routes.
@@ -334,7 +311,7 @@ export function createInstanceTreeMarkers(
 
   function mergeTriggerGroup(token: LogicalInstanceToken, owner: LogicalInstanceToken): void {
     assertContinuousTriggerChain(token, PARENT_BY_TOKEN.get(token), owner);
-    const previousOwner = TRIGGER_GROUP_ANCHOR_BY_TOKEN.get(token) ?? token;
+    const previousOwner = anchorOf(token);
     if (previousOwner !== owner) unregisterTriggerMember(token, previousOwner);
     TRIGGER_GROUP_ANCHOR_BY_TOKEN.set(token, owner);
     TRIGGER_TOKENS.add(token);
@@ -373,12 +350,7 @@ export function createInstanceTreeMarkers(
     if (previous) CHILDREN_BY_TOKEN.get(previous)?.delete(token);
     if (parent) {
       PARENT_BY_TOKEN.set(token, parent);
-      let children = CHILDREN_BY_TOKEN.get(parent);
-      if (!children) {
-        children = new Set();
-        CHILDREN_BY_TOKEN.set(parent, children);
-      }
-      children.add(token);
+      getSet(CHILDREN_BY_TOKEN, parent).add(token);
     } else {
       PARENT_BY_TOKEN.delete(token);
     }
@@ -443,7 +415,7 @@ export function createInstanceTreeMarkers(
     PROTO_BY_TOKEN.set(token, proto);
     projectTriggerGroupAnchor(token);
     if (TRIGGER_TOKENS.has(token)) {
-      const owner = TRIGGER_GROUP_ANCHOR_BY_TOKEN.get(token) ?? token;
+      const owner = anchorOf(token);
       registerTriggerMember(token, owner, true);
       notifyTriggerSurface(owner);
     } else {
@@ -466,7 +438,6 @@ export function createInstanceTreeMarkers(
   function unbindProtoInstance(token: LogicalInstanceToken, el?: HTMLElement): void {
     const current = INSTANCE_BY_TOKEN.get(token);
     if (!current || (el && current !== el)) return;
-    const wasTrigger = TRIGGER_TOKENS.has(token);
     INSTANCE_BY_TOKEN.delete(token);
     TOKEN_BY_INSTANCE.delete(current);
     PROTO_BY_INSTANCE.delete(current);
@@ -489,74 +460,62 @@ export function createInstanceTreeMarkers(
   }
 
   function getLogicalTriggerGroupAnchor(token: LogicalInstanceToken): LogicalInstanceToken {
-    return TRIGGER_GROUP_ANCHOR_BY_TOKEN.get(token) ?? token;
+    return anchorOf(token);
+  }
+
+  const linkedParentOf = (el: HTMLElement) =>
+    readProtoParentMark(el) ?? PROTO_PARENT_BY_INSTANCE.get(el) ?? null;
+
+  function walkProtoAncestors<T>(
+    start: Node | null,
+    match: (el: HTMLElement) => T | null,
+    visited = new Set<Node>()
+  ): T | null {
+    let cur = start;
+    while (cur) {
+      if (visited.has(cur)) return null;
+      visited.add(cur);
+      if (isShadowRoot(cur)) {
+        cur = cur.host;
+        continue;
+      }
+      if (isHtmlElement(cur)) {
+        const hit = match(cur);
+        if (hit !== null) return hit;
+        const linked = linkedParentOf(cur);
+        if (linked && linked !== cur) {
+          cur = linked;
+          continue;
+        }
+      }
+      cur = cur.parentNode;
+    }
+    return null;
   }
 
   function getLogicalEventRouteSurfaceForTarget(
     target: EventTarget | null
   ): LogicalInstanceToken | null {
-    let cur: Node | null = isDomNode(target) ? target : null;
-    const visited = new Set<Node>();
-    while (cur) {
-      if (visited.has(cur)) return null;
-      visited.add(cur);
-
-      if (isShadowRoot(cur)) {
-        cur = cur.host;
-        continue;
-      }
-
-      if (isHtmlElement(cur)) {
-        const token = TOKEN_BY_INSTANCE.get(cur);
-        if (token) {
-          const owner = TRIGGER_GROUP_ANCHOR_BY_TOKEN.get(token) ?? token;
-          return TRIGGER_GROUP_SURFACE_BY_ANCHOR.get(owner) ?? token;
-        }
-
-        const linkedParent = readProtoParentMark(cur) ?? PROTO_PARENT_BY_INSTANCE.get(cur) ?? null;
-        if (linkedParent && linkedParent !== cur) {
-          cur = linkedParent;
-          continue;
-        }
-      }
-
-      cur = cur.parentNode;
-    }
-    return null;
+    return walkProtoAncestors(isDomNode(target) ? target : null, (el) => {
+      const token = TOKEN_BY_INSTANCE.get(el);
+      return token ? getLogicalTriggerSurfaceOwner(token) : null;
+    });
   }
 
   function resolveLogicalTriggerEventRouteForTarget(
     target: EventTarget | null,
     visited = new Set<Node>()
   ): { matched: true; accepted: boolean; surface: LogicalInstanceToken } | null {
-    let cur: Node | null = isDomNode(target) ? target : null;
-    while (cur) {
-      if (visited.has(cur)) return null;
-      visited.add(cur);
-
-      if (isShadowRoot(cur)) {
-        cur = cur.host;
-        continue;
-      }
-
-      if (isHtmlElement(cur)) {
-        const token = TOKEN_BY_INSTANCE.get(cur);
-        if (token && TRIGGER_TOKENS.has(token)) {
-          const owner = TRIGGER_GROUP_ANCHOR_BY_TOKEN.get(token) ?? token;
-          const surface = TRIGGER_GROUP_SURFACE_BY_ANCHOR.get(owner) ?? token;
-          return { matched: true, accepted: token === surface, surface };
-        }
-
-        const linkedParent = readProtoParentMark(cur) ?? PROTO_PARENT_BY_INSTANCE.get(cur) ?? null;
-        if (linkedParent && linkedParent !== cur) {
-          cur = linkedParent;
-          continue;
-        }
-      }
-
-      cur = cur.parentNode;
-    }
-    return null;
+    return walkProtoAncestors(
+      isDomNode(target) ? target : null,
+      (el) => {
+        const token = TOKEN_BY_INSTANCE.get(el);
+        if (!token || !TRIGGER_TOKENS.has(token)) return null;
+        const surface = getLogicalTriggerSurfaceOwner(token);
+        return { matched: true as const, accepted: token === surface, surface };
+      },
+      visited
+    );
   }
 
   function isLogicalEventRouteCandidate(root: HTMLElement, targets: EventTarget[]): boolean {
@@ -573,7 +532,7 @@ export function createInstanceTreeMarkers(
         if (visited.has(node)) return false;
         visited.add(node);
         if (isHtmlElement(node)) {
-          const linked = readProtoParentMark(node) ?? PROTO_PARENT_BY_INSTANCE.get(node);
+          const linked = linkedParentOf(node);
           if (linked && linked !== node && reachesRoot(linked)) return true;
         }
         node = isShadowRoot(node) ? node.host : node.parentNode;
@@ -585,7 +544,7 @@ export function createInstanceTreeMarkers(
     for (const target of targets) {
       if (!isDomNode(target)) continue;
       if (isHtmlElement(target)) {
-        const linked = readProtoParentMark(target) ?? PROTO_PARENT_BY_INSTANCE.get(target);
+        const linked = linkedParentOf(target);
         if (linked && !path.has(linked) && reachesRoot(linked)) return true;
       }
       const parent = isShadowRoot(target) ? target.host : target.parentNode;
@@ -595,8 +554,7 @@ export function createInstanceTreeMarkers(
   }
 
   function getLogicalTriggerSurfaceOwner(token: LogicalInstanceToken): LogicalInstanceToken {
-    const owner = TRIGGER_GROUP_ANCHOR_BY_TOKEN.get(token) ?? token;
-    return TRIGGER_GROUP_SURFACE_BY_ANCHOR.get(owner) ?? token;
+    return TRIGGER_GROUP_SURFACE_BY_ANCHOR.get(anchorOf(token)) ?? token;
   }
 
   function getLogicalTriggerSurfaceRoot(token: LogicalInstanceToken): HTMLElement | null {
@@ -607,13 +565,9 @@ export function createInstanceTreeMarkers(
     token: LogicalInstanceToken,
     listener: () => void
   ): () => void {
-    let listeners = TRIGGER_SURFACE_LISTENERS.get(token);
-    if (!listeners) {
-      listeners = new Set();
-      TRIGGER_SURFACE_LISTENERS.set(token, listeners);
-    }
+    const listeners = getSet(TRIGGER_SURFACE_LISTENERS, token);
     listeners.add(listener);
-    return () => listeners?.delete(listener);
+    return () => listeners.delete(listener);
   }
 
   function getLogicalEventTarget(token: LogicalInstanceToken): EventTarget {
@@ -673,29 +627,9 @@ export function createInstanceTreeMarkers(
   }
 
   function getProtoParent(instance: HTMLElement): HTMLElement | null {
-    let cur: Node | null =
-      readProtoParentMark(instance) ??
-      PROTO_PARENT_BY_INSTANCE.get(instance) ??
-      instance.parentNode;
-    while (cur) {
-      if (isShadowRoot(cur)) {
-        cur = cur.host;
-        continue;
-      }
-      if (isProtoInstance(cur)) return cur as HTMLElement;
-
-      if (isHtmlElement(cur)) {
-        const linkedParent =
-          readProtoParentMark(cur) ?? PROTO_PARENT_BY_INSTANCE.get(cur as HTMLElement) ?? null;
-        if (linkedParent && linkedParent !== cur) {
-          cur = linkedParent;
-          continue;
-        }
-      }
-
-      cur = cur.parentNode;
-    }
-    return null;
+    return walkProtoAncestors(linkedParentOf(instance) ?? instance.parentNode, (el) =>
+      isProtoInstance(el) ? el : null
+    );
   }
 
   function getPrototypeByInstance(instance: HTMLElement): Prototype<any> | null {

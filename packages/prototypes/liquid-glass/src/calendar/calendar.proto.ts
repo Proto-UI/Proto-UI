@@ -186,10 +186,20 @@ export const calendarDay = definePrototype<CalendarDayProps, CalendarDayExposes>
             w.all(w.state(state.hovered).eq(false), w.state(state.pressed).eq(false))
           )
         ),
-      intent: (i) =>
-        i.feedback.style.use(
-          tw('bg-primary/10 text-primary font-semibold ring-1 ring-inset ring-primary/30')
+      intent: (i) => i.feedback.style.use(tw('bg-primary/10 text-primary font-semibold')),
+    });
+    def.rule({
+      when: (w) =>
+        w.all(
+          w.state(state.today).eq(true),
+          w.state(state.selected).eq(false),
+          w.state(state.focusVisible).eq(false),
+          w.any(
+            w.state(state.disabled).eq(true),
+            w.all(w.state(state.hovered).eq(false), w.state(state.pressed).eq(false))
+          )
         ),
+      intent: (i) => i.feedback.style.use(tw('ring-1 ring-inset ring-primary/30')),
     });
     def.rule({
       when: (w) =>
@@ -211,7 +221,12 @@ export const calendarDay = definePrototype<CalendarDayProps, CalendarDayExposes>
       intent: (i) => i.feedback.style.use(tw('bg-primary/15 text-primary')),
     });
     def.rule({
-      when: (w) => w.all(w.state(state.selected).eq(true), w.state(state.rangeMiddle).eq(false)),
+      when: (w) =>
+        w.all(
+          w.state(state.selected).eq(true),
+          w.state(state.rangeMiddle).eq(false),
+          w.state(state.disabled).eq(false)
+        ),
       intent: (i) =>
         i.feedback.style.use(tw('bg-primary text-primary-foreground font-semibold shadow-xs')),
     });
@@ -248,7 +263,8 @@ export const calendarDay = definePrototype<CalendarDayProps, CalendarDayExposes>
     });
     def.rule({
       when: (w) => w.state(state.disabled).eq(true),
-      intent: (i) => i.feedback.style.use(tw(COMMAND_DISABLED, 'text-muted-foreground/50')),
+      intent: (i) =>
+        i.feedback.style.use(tw(COMMAND_DISABLED, 'bg-muted text-muted-foreground/50')),
     });
     def.rule({
       when: (w) => w.state(state.focusVisible).eq(true),
@@ -298,8 +314,17 @@ export const calendarPrevious = definePrototype<CalendarPreviousProps, CalendarP
           w.state(state.pressed).eq(false),
           w.state(state.disabled).eq(false)
         ),
-      intent: (i) =>
-        i.feedback.style.use(tw('bg-muted text-primary shadow-sm ring-1 ring-inset ring-border')),
+      intent: (i) => i.feedback.style.use(tw('bg-muted text-primary shadow-sm')),
+    });
+    def.rule({
+      when: (w) =>
+        w.all(
+          w.state(state.hovered).eq(true),
+          w.state(state.pressed).eq(false),
+          w.state(state.focusVisible).eq(false),
+          w.state(state.disabled).eq(false)
+        ),
+      intent: (i) => i.feedback.style.use(tw('ring-1 ring-inset ring-border')),
     });
     def.rule({
       when: (w) => w.all(w.state(state.pressed).eq(true), w.state(state.disabled).eq(false)),
@@ -349,8 +374,17 @@ export const calendarNext = definePrototype<CalendarNextProps, CalendarNextExpos
           w.state(state.pressed).eq(false),
           w.state(state.disabled).eq(false)
         ),
-      intent: (i) =>
-        i.feedback.style.use(tw('bg-muted text-primary shadow-sm ring-1 ring-inset ring-border')),
+      intent: (i) => i.feedback.style.use(tw('bg-muted text-primary shadow-sm')),
+    });
+    def.rule({
+      when: (w) =>
+        w.all(
+          w.state(state.hovered).eq(true),
+          w.state(state.pressed).eq(false),
+          w.state(state.focusVisible).eq(false),
+          w.state(state.disabled).eq(false)
+        ),
+      intent: (i) => i.feedback.style.use(tw('ring-1 ring-inset ring-border')),
     });
     def.rule({
       when: (w) => w.all(w.state(state.pressed).eq(true), w.state(state.disabled).eq(false)),

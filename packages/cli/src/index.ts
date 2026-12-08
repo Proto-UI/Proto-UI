@@ -9,8 +9,13 @@ import {
 import { isHelpToken, parseArgv } from './utils/args.js';
 
 export async function run(argv: string[]): Promise<void> {
-  const { options, positionals } = parseArgv(argv);
+  const { options, positionals, positionalIndices } = parseArgv(argv);
   const [command, ...rest] = positionals;
+  const commandIndex = positionalIndices[0];
+  const withoutCommand =
+    commandIndex === undefined
+      ? argv
+      : [...argv.slice(0, commandIndex), ...argv.slice(commandIndex + 1)];
 
   if (!command || isHelpToken(command)) {
     printHelp();
@@ -29,7 +34,7 @@ export async function run(argv: string[]): Promise<void> {
       printCommandHelp('init');
       return;
     }
-    await runInitCommand(argv.slice(1));
+    await runInitCommand(withoutCommand);
     return;
   }
 
@@ -38,12 +43,12 @@ export async function run(argv: string[]): Promise<void> {
       printCommandHelp('add');
       return;
     }
-    await runAddCommand(argv.slice(1));
+    await runAddCommand(withoutCommand);
     return;
   }
 
   if (STYLE_COMMANDS.has(command) || STYLE_PRESET_NAMES.has(command)) {
-    await runLegacyStyleCommand(argv);
+    await runLegacyStyleCommand([command, ...withoutCommand]);
     return;
   }
 

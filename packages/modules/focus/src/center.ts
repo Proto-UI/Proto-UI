@@ -384,12 +384,11 @@ export class FocusCenter {
     this.entries.set(scope.instance, scope);
 
     const existingIndex = this.activeScopes.findIndex((record) => record.scope === scope.instance);
-    if (existingIndex >= 0) {
-      this.activeScopes.splice(existingIndex, 1);
-    }
+    const prev =
+      existingIndex >= 0 ? this.activeScopes.splice(existingIndex, 1)[0]!.previous : null;
 
     const focused = this.getFocusedEntry();
-    const previous = focused && !this.isDescendantOf(focused, scope) ? focused.instance : null;
+    const previous = focused && !this.isDescendantOf(focused, scope) ? focused.instance : prev;
     const record = { scope: scope.instance, previous };
     this.activeScopes.push(record);
     let revision = ++this.scopeRevision;
@@ -595,7 +594,10 @@ export class FocusCenter {
     // The provider handle survives view detachment. A deferred entry request is
     // therefore also a semantic re-registration point for the provider; Items
     // may attach before the provider's own host view callback in React/Vue.
-    this.entries.set(provider.instance, provider);
+    if (options?.entryRequest?.defer) {
+      this.detachedRovingProviders.delete(provider.instance);
+      this.entries.set(provider.instance, provider);
+    }
     const members = this.getRovingMembers(provider);
     if (members.length === 0) {
       if (options?.entryRequest?.defer && (op === 'first' || op === 'last' || op === 'selected')) {

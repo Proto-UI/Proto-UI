@@ -100,19 +100,26 @@ function setupViewport(
     const c = run.context.tryRead(MESSAGE_SCROLLER_CONTEXT);
     if (!c) return;
     label.set(c.a11yLabel, 'message scroller name');
-    const next = {
-      ...c,
-      atEnd: scroll.vertical.atEnd.get(),
-      following: scroll.endFollow.state.get(),
-    };
-    if (next.atEnd !== c.atEnd || next.following !== c.following)
-      run.context.update(MESSAGE_SCROLLER_CONTEXT, next);
+    const latest = run.context.tryRead(MESSAGE_SCROLLER_CONTEXT);
+    if (!latest) return;
+    const atEnd = scroll.vertical.atEnd.get();
+    const following = scroll.endFollow.state.get();
+    if (atEnd !== latest.atEnd || following !== latest.following)
+      run.context.tryUpdate(MESSAGE_SCROLLER_CONTEXT, (prev) => ({
+        ...prev,
+        atEnd,
+        following,
+      }));
   };
   scroll.vertical.atEnd.watch((run, e) => {
     if (e.type === 'next') publish(run);
   });
   scroll.endFollow.state.watch((run, e) => {
     if (e.type === 'next') publish(run);
+  });
+  def.lifecycle.onCreated((run) => {
+    const c = run.context.tryRead(MESSAGE_SCROLLER_CONTEXT);
+    if (c) label.set(c.a11yLabel, 'message scroller name');
   });
   def.lifecycle.onMounted(publish);
   const a11y = asAccessible();
@@ -143,11 +150,27 @@ function setupJump(def: DefHandle<MessageScrollerJumpProps, MessageScrollerJumpE
     atEnd.set(c.atEnd, 'message scroller end fact');
     count.set(c.newContentCount, 'application new-content count');
   };
+  const syncIfConnected = (run: RunHandle<any>) => {
+    try {
+      sync(run);
+    } catch (error) {
+      if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return;
+      throw error;
+    }
+  };
   def.context.subscribe(MESSAGE_SCROLLER_CONTEXT, sync);
   def.lifecycle.onCreated(sync);
+  def.lifecycle.onMounted(syncIfConnected);
+  def.lifecycle.onUpdated(syncIfConnected);
   def.event.on('press.commit', (run) => {
     if (button.stateHandles!.disabled.get()) return;
-    const viewport = run.anatomy.partsOf(MESSAGE_SCROLLER_FAMILY, 'viewport')[0];
+    let viewport;
+    try {
+      viewport = run.anatomy.partsOf(MESSAGE_SCROLLER_FAMILY, 'viewport')[0];
+    } catch (error) {
+      if ((error as { code?: string })?.code === 'ANATOMY_CLAIM_INVALID') return;
+      throw error;
+    }
     const fn = viewport?.getExpose('resumeReading') ?? viewport?.getExpose('jumpToEnd');
     if (typeof fn === 'function') fn();
   });

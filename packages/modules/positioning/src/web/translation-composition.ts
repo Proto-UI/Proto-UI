@@ -54,18 +54,21 @@ export function acquireWebTranslation(target: HTMLElement, role: Role) {
     }
     return true;
   };
-  const project = () => {
-    if (!current()) return false;
+  const applyValues = () => {
     const layout = entry!.values.get('layout') ?? zeroVector,
       presentation = entry!.values.get('presentation') ?? zeroVector;
-    const axis = (i: number) => {
-      const px = layout[i].px + presentation[i].px;
-      const rem = layout[i].rootText + presentation[i].rootText;
-      const percent = (layout[i].ownBox + presentation[i].ownBox) * 100;
-      return format(percent, px, rem);
-    };
+    const axis = (i: number) =>
+      format(
+        (layout[i].ownBox + presentation[i].ownBox) * 100,
+        layout[i].px + presentation[i].px,
+        layout[i].rootText + presentation[i].rootText
+      );
     target.style.setProperty('translate', `${axis(0)} ${axis(1)}`, entry!.baseline.priority);
     entry!.written = read(target);
+  };
+  const project = () => {
+    if (!current()) return false;
+    applyValues();
     return true;
   };
   return {
@@ -87,22 +90,18 @@ export function acquireWebTranslation(target: HTMLElement, role: Role) {
       entry!.owners.delete(role);
       active = false;
       if (owns) {
-        if (!entry!.owners.size) {
-          if (entry!.baseline.value)
-            target.style.setProperty('translate', entry!.baseline.value, entry!.baseline.priority);
-          else target.style.removeProperty('translate');
-          entry!.written = null;
-        } else {
-          const values = [...entry!.values.values()];
-          const axis = (i: number) =>
-            format(
-              values.reduce((sum, v) => sum + v[i].ownBox, 0) * 100,
-              values.reduce((sum, v) => sum + v[i].px, 0),
-              values.reduce((sum, v) => sum + v[i].rootText, 0)
-            );
-          target.style.setProperty('translate', `${axis(0)} ${axis(1)}`, entry!.baseline.priority);
-          entry!.written = read(target);
-        }
+        if (!entry!.values.size) {
+          if (entry!.written) {
+            if (entry!.baseline.value)
+              target.style.setProperty(
+                'translate',
+                entry!.baseline.value,
+                entry!.baseline.priority
+              );
+            else target.style.removeProperty('translate');
+            entry!.written = null;
+          }
+        } else applyValues();
       }
       if (!entry!.owners.size) entries.delete(target);
     },

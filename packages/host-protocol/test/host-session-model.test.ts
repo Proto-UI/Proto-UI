@@ -559,4 +559,57 @@ describe('host session model: activation is commit-qualified', () => {
       model.deliver(sample({ sampleId: 'sample-4', type: 'key.down', leaseIds: ['lease-c'] }))
     ).toEqual({ status: 'delivered', leaseIds: ['lease-c'] });
   });
+
+  it('distinguishes future/uninstalled epochs from retired epochs and prunes samples across detach and epoch advance', () => {
+    const model = createHostSessionModel(SESSION);
+    // Before any view is installed, a sample is inactive-epoch (not retired/stale).
+    expect(model.deliver(sample({ viewEpoch: 1 }))).toEqual({
+      status: 'rejected',
+      reason: 'inactive-epoch',
+    });
+    expect(model.snapshot().diagnostics).toEqual([]);
+
+    model.installProjection(transaction({ viewEpoch: 1, commitId: 1 }));
+    model.activate(1, 1);
+    expect(model.deliver(sample({ sampleId: 'sample-e1', viewEpoch: 1 }))).toEqual({
+      status: 'delivered',
+      leaseIds: ['lease-a'],
+    });
+
+    // Advancing to epoch 2 prunes epoch 1 samples and rejects default-action prevention for them.
+    model.installProjection(
+      transaction({
+        viewEpoch: 2,
+        commitId: 1,
+        events: { registrations: [registration('lease-e2')] },
+      })
+    );
+    expect(
+      model.requestDefaultActionPrevention(
+        { sessionId: SESSION, sampleId: 'sample-e1' },
+        { withinWindow: true }
+      )
+    ).toEqual({ status: 'unknown-sample' });
+
+    model.activate(2, 1);
+    expect(
+      model.deliver(sample({ sampleId: 'sample-e2', viewEpoch: 2, leaseIds: ['lease-e2'] }))
+    ).toEqual({ status: 'delivered', leaseIds: ['lease-e2'] });
+
+    // Detaching epoch 2 prunes samples, rejects default-action prevention, marks epoch <= 2 stale,
+    // and classifies future epoch 3 as inactive-epoch (not stale-epoch).
+    expect(model.detachView(2).status).toBe('detached');
+    expect(
+      model.requestDefaultActionPrevention(
+        { sessionId: SESSION, sampleId: 'sample-e2' },
+        { withinWindow: true }
+      )
+    ).toEqual({ status: 'unknown-sample' });
+    expect(
+      model.deliver(sample({ sampleId: 'sample-old', viewEpoch: 2, leaseIds: ['lease-e2'] }))
+    ).toEqual({ status: 'rejected', reason: 'stale-epoch' });
+    expect(
+      model.deliver(sample({ sampleId: 'sample-future', viewEpoch: 3, leaseIds: ['lease-e2'] }))
+    ).toEqual({ status: 'rejected', reason: 'inactive-epoch' });
+  });
 });

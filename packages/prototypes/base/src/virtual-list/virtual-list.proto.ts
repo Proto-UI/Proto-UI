@@ -52,20 +52,37 @@ function setupRoot(def: DefHandle<VirtualListRootProps, VirtualListRootExposes>)
   def.expose.state('logicalCount', count);
   def.expose.method('getCollection', () => collection);
   def.expose.method('getWindow', () => collection.snapshot());
-  const sync = (run: RunHandle<VirtualListRootProps>) => {
+  const syncCount = () => {
+    count.set(collection.snapshot().keys.length, 'logical collection count');
+  };
+  const unsubscribeCollection = collection.subscribe(syncCount);
+  const syncLabel = (run: RunHandle<VirtualListRootProps>) => {
+    label.set(run.props.get().a11yLabel ?? 'Virtual list', 'virtual list name');
+  };
+  const syncPolicy = (run: RunHandle<VirtualListRootProps>) => {
     const p = run.props.get();
-    label.set(p.a11yLabel ?? 'Virtual list', 'virtual list name');
     collection.configure({
       overscanItems: p.overscanItems,
       maxMaterializedItems: p.maxMaterializedItems,
     });
-    collection.setItems(p.itemKeys ?? []);
-    count.set(collection.snapshot().keys.length, 'logical collection count');
   };
-  def.lifecycle.onCreated(sync);
-  def.props.watchAll(sync);
+  const syncItems = (run: RunHandle<VirtualListRootProps>) => {
+    collection.setItems(run.props.get().itemKeys ?? []);
+  };
+  def.lifecycle.onCreated((run) => {
+    syncLabel(run);
+    syncPolicy(run);
+    syncItems(run);
+    syncCount();
+  });
+  def.props.watch(['a11yLabel'], syncLabel);
+  def.props.watch(['overscanItems', 'maxMaterializedItems'], syncPolicy);
+  def.props.watch(['itemKeys'], syncItems);
   def.lifecycle.onUnmounted(() => collection.retireMaterializer());
-  def.lifecycle.onBeforeDispose(() => collection.retireMaterializer());
+  def.lifecycle.onBeforeDispose(() => {
+    unsubscribeCollection();
+    collection.retireMaterializer();
+  });
 }
 export const asVirtualListRoot = defineAsHook<
   VirtualListRootProps,

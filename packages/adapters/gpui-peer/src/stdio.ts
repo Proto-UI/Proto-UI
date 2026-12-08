@@ -95,7 +95,9 @@ export function createPeerProcess(options: PeerProcessOptions): PeerProcess {
           diagnose(message.sessionId, 'session-exists', 'session.open for an open session');
           return;
         }
-        const load = options.bundle.entries[message.prototypeKey];
+        const load = Object.hasOwn(options.bundle.entries, message.prototypeKey)
+          ? options.bundle.entries[message.prototypeKey]
+          : undefined;
         if (!load) {
           send({
             kind: 'session.opened',
@@ -127,7 +129,18 @@ export function createPeerProcess(options: PeerProcessOptions): PeerProcess {
           });
           return;
         }
-        const prototype = await load();
+        let prototype: Awaited<ReturnType<typeof load>>;
+        try {
+          prototype = await load();
+        } catch (error) {
+          send({
+            kind: 'session.opened',
+            sessionId: message.sessionId,
+            status: 'failed',
+            diagnostics: [{ code: 'load-failed', message: String(error) }],
+          });
+          return;
+        }
         let opened: PeerSession;
         try {
           opened = createPeerSession({
@@ -193,14 +206,10 @@ export function createPeerProcess(options: PeerProcessOptions): PeerProcess {
 
   return {
     push(chunk) {
-      let messages: HostToPeerMessage[];
-      try {
-        messages = decoder.push(chunk);
-      } catch (error) {
+      const messages = decoder.push(chunk, (error) => {
         log(`[gpui-peer] ${String(error)}`);
         diagnose(null, 'frame-invalid', String(error));
-        return;
-      }
+      });
       for (const message of messages) {
         queue = queue
           .then(() => handle(message))

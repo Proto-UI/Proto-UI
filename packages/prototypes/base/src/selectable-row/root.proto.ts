@@ -42,9 +42,9 @@ function setupSelectableRow(def: DefHandle<SelectableRowProps, SelectableRowExpo
   let revision = 0;
   const sync = (props: SelectableRowProps) => {
     const current = ++revision;
-    focus.setDisabled(!!props.disabled);
-    if (current !== revision) return;
     disabled.set(!!props.disabled, 'row availability');
+    if (current !== revision) return;
+    focus.setDisabled(!!props.disabled);
     if (current !== revision) return;
     selected.set(!!props.selected, 'accepted row selection');
   };
@@ -54,7 +54,15 @@ function setupSelectableRow(def: DefHandle<SelectableRowProps, SelectableRowExpo
     revision++;
   });
   def.event.on('key.down', (run, event) => {
-    if (disabled.get() || !focus.focused.get()) return;
+    if (
+      disabled.get() ||
+      !focus.focused.get() ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey
+    )
+      return;
     if (event.key === ' ' || (event.key === 'Enter' && run.props.get().activatable)) {
       event.control.requestDefaultActionPrevention({
         reason: 'selectable-row.keyboard',
@@ -63,7 +71,12 @@ function setupSelectableRow(def: DefHandle<SelectableRowProps, SelectableRowExpo
     }
   });
   def.event.on('press.commit', (run, event) => {
-    if (disabled.get() || event.repeat) return;
+    if (
+      disabled.get() ||
+      event.repeat ||
+      (event.key && (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey))
+    )
+      return;
     if (event.key === 'Enter') {
       if (run.props.get().activatable)
         run.expose.emit('activate', { value: run.props.get().itemKey ?? '' });

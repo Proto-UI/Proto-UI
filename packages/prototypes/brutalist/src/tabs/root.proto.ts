@@ -1,5 +1,6 @@
 import { definePrototype, tw } from '@proto.ui/core';
 import { asTabsRoot, TABS_CONTEXT } from '@proto.ui/prototypes-base/tabs';
+import { BRUTALIST_TABS_LIST_VARIANT } from './list.proto';
 import type { BrutalistTabsRootExposes, BrutalistTabsRootProps } from './types';
 
 const tabsRoot = definePrototype<BrutalistTabsRootProps, BrutalistTabsRootExposes>({
@@ -8,18 +9,23 @@ const tabsRoot = definePrototype<BrutalistTabsRootProps, BrutalistTabsRootExpose
   setup(def) {
     // P-BRUTALIST-TABS-BASE-INHERITANCE
     asTabsRoot();
+    // A nested Tabs domain must not consume an outer List's visual variant.
+    def.context.provide(BRUTALIST_TABS_LIST_VARIANT, { variant: 'default' });
     const orientation = def.state.enum('brutalistTabsVisualOrientation', 'horizontal', {
       options: ['horizontal', 'vertical'],
     });
-    def.context.subscribe(TABS_CONTEXT, (_run, next) => {
-      orientation.set(next.orientation, 'reason: observe Base Tabs orientation for paint');
-    });
-    def.lifecycle.onMounted((run) => {
+    const syncOrientation = (run: import('@proto.ui/core').RunHandle<BrutalistTabsRootProps>) => {
       orientation.set(
         run.context.read(TABS_CONTEXT).orientation,
         'reason: observe Base Tabs orientation for paint'
       );
+    };
+    def.context.subscribe(TABS_CONTEXT, (_run, next) => {
+      orientation.set(next.orientation, 'reason: observe Base Tabs orientation for paint');
     });
+    def.lifecycle.onCreated(syncOrientation);
+    def.lifecycle.onMounted(syncOrientation);
+    def.lifecycle.onUpdated(syncOrientation);
     // P-BRUTALIST-TABS-VISUAL-GRAMMAR — carries inherited text-foreground and adapts axis to Base orientation.
     def.feedback.style.use(tw('flex gap-3 text-foreground'));
     def.rule({
