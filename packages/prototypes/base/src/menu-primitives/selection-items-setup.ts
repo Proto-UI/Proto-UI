@@ -182,6 +182,9 @@ export function setupMenuCheckboxItem<ParentCtx extends Record<string, any>>(
   def.lifecycle.onUnmounted(() => {
     currentRun = null;
   });
+  def.lifecycle.onBeforeDispose(() => {
+    currentRun = null;
+  });
   def.props.watchAll((run) => sync(run));
   def.event.onGlobal('key.down', (_run, event) => {
     if (event.key === ' ' && focus.focused.get() && !disabled.get()) {
@@ -199,13 +202,17 @@ export function setupMenuCheckboxItem<ParentCtx extends Record<string, any>>(
     if (!run.props.isProvided('checked')) {
       checked.set(nextChecked, 'reason: menu checkbox toggle');
     }
+    if (currentRun !== run) return;
     if (!run.props.isProvided('indeterminate')) {
       indeterminate.set(false, 'reason: menu checkbox clear indeterminate');
     }
+    if (currentRun !== run) return;
     syncCheckedA11y();
     const itemValue = p.value ?? '';
     run.expose.emit('checkedChange', { checked: nextChecked, value: itemValue, reason });
+    if (currentRun !== run) return;
     run.expose.emit('select', { value: itemValue, reason });
+    if (currentRun !== run) return;
     if (shouldCloseMenuItem(run)) requestParentClose(run, 'item.select', reason);
   });
   bindMouseMoveFocus(def, focus, (run) => !disabled.get() && isMenuLevelOpen(env, run));
@@ -218,10 +225,12 @@ export function setupMenuRadioGroup<ParentCtx extends Record<string, any>>(
   const {
     family,
     parentContext,
+    subContext,
     radioGroupFamily,
     radioGroupContext,
     isParentDisabled,
     readParent,
+    readSub,
   } = env;
 
   def.anatomy.claim(family, { role: 'radioGroup' });
@@ -261,7 +270,9 @@ export function setupMenuRadioGroup<ParentCtx extends Record<string, any>>(
     if (!run.props.isProvided('value')) {
       value.set(nextValue, 'reason: menu radio group select');
     }
+    if (currentRun !== run) return true;
     publish(run);
+    if (currentRun !== run) return true;
     run.expose.emit('valueChange', { value: nextValue, reason });
     return true;
   });
@@ -270,22 +281,28 @@ export function setupMenuRadioGroup<ParentCtx extends Record<string, any>>(
     currentRun = run;
     const p = run.props.get();
     const parentCtx = readParent(run);
+    const subCtx = readSub(run);
     if (initial || run.props.isProvided('value')) {
       value.set(
         run.props.isProvided('value') ? (p.value ?? '') : (p.defaultValue ?? ''),
         'reason: menu radio group value sync'
       );
     }
-    const isDisabled = !!p.disabled || (parentCtx ? isParentDisabled(parentCtx) : false);
+    const isDisabled =
+      !!p.disabled || !!subCtx?.disabled || (parentCtx ? isParentDisabled(parentCtx) : false);
     disabled.set(isDisabled, 'reason: menu radio group disabled');
     label.set(p.a11yLabel ?? '', 'reason: menu radio group label');
     publish(run);
   };
 
   def.context.subscribe(parentContext, (run) => sync(run));
+  def.context.trySubscribe(subContext, (run) => sync(run));
   def.lifecycle.onCreated((run) => sync(run, true));
   def.lifecycle.onMounted((run) => sync(run));
   def.lifecycle.onUnmounted(() => {
+    currentRun = null;
+  });
+  def.lifecycle.onBeforeDispose(() => {
     currentRun = null;
   });
   def.props.watchAll((run) => sync(run));
@@ -376,6 +393,9 @@ export function setupMenuRadioItem<ParentCtx extends Record<string, any>>(
   def.lifecycle.onUnmounted(() => {
     currentRun = null;
   });
+  def.lifecycle.onBeforeDispose(() => {
+    currentRun = null;
+  });
   def.props.watchAll(sync);
   def.event.onGlobal('key.down', (_run, event) => {
     if (event.key === ' ' && focus.focused.get() && !disabled.get()) {
@@ -389,10 +409,17 @@ export function setupMenuRadioItem<ParentCtx extends Record<string, any>>(
     if (disabled.get() || !isMenuLevelOpen(env, run)) return;
     const reason: MenuExtensionFocusReason = ev?.key ? 'keyboard' : 'pointer';
     const itemValue = run.props.get().value ?? '';
-    const groupRoot = run.anatomy.partsOf(radioGroupFamily, 'root')[0];
+    let groupRoot: ReturnType<typeof run.anatomy.partsOf>[number] | undefined;
+    try {
+      groupRoot = run.anatomy.partsOf(radioGroupFamily, 'root')[0];
+    } catch (error) {
+      if ((error as { code?: string })?.code !== 'ANATOMY_CLAIM_INVALID') throw error;
+    }
     const req = groupRoot?.getExpose('requestValue');
     if (typeof req === 'function') req(itemValue, reason);
+    if (currentRun !== run) return;
     run.expose.emit('select', { value: itemValue, reason });
+    if (currentRun !== run) return;
     if (shouldCloseMenuItem(run)) requestParentClose(run, 'item.select', reason);
   });
   bindMouseMoveFocus(def, focus, (run) => !disabled.get() && isMenuLevelOpen(env, run));
