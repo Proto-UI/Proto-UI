@@ -213,9 +213,22 @@ function attachImageTarget(
     if (requestToBegin) beginCompletion(requestToBegin);
   };
 
+  const teardown = () => {
+    if (disposed) return;
+    disposed = true;
+    retireRequest();
+    img.removeEventListener('load', containNativeEvent);
+    img.removeEventListener('error', containNativeEvent);
+  };
+
   img.addEventListener('load', containNativeEvent);
   img.addEventListener('error', containNativeEvent);
-  apply(connection.patch);
+  try {
+    apply(connection.patch);
+  } catch (error) {
+    teardown();
+    throw error;
+  }
 
   return {
     update(update) {
@@ -231,12 +244,6 @@ function attachImageTarget(
         fit,
       });
     },
-    dispose() {
-      if (disposed) return;
-      disposed = true;
-      retireRequest();
-      img.removeEventListener('load', containNativeEvent);
-      img.removeEventListener('error', containNativeEvent);
-    },
+    dispose: teardown,
   };
 }

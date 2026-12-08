@@ -36,6 +36,7 @@ export function createScrollModule(ctx: ModuleFactoryArgs): ScrollModule {
         hooks: {
           onMountPhase: (phase, epoch) => impl.onMountPhase(phase, epoch),
           onProtoPhase: (phase) => impl.onProtoPhase(phase),
+          dispose: () => impl.dispose(),
         },
       };
     },

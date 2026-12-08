@@ -78,6 +78,8 @@ export const resizableHandle = definePrototype<
     const axis = def.state.string('brutalistResizableAxis', 'horizontal');
     let mounted = false;
     let pending: { cancel(): void } | null = null;
+    let renderedAxis: string | null = null;
+    let renderedWithHandle: boolean | null = null;
     const refresh = (run: RunHandle<BrutalistResizableHandleProps>) => {
       if (!mounted) return;
       pending?.cancel();
@@ -85,6 +87,14 @@ export const resizableHandle = definePrototype<
         pending = null;
         if (mounted) run.update();
       });
+    };
+    const flushIfDiverged = (run: RunHandle<BrutalistResizableHandleProps>) => {
+      if (
+        renderedAxis !== axis.get() ||
+        renderedWithHandle !== Boolean(run.props.get().withHandle)
+      ) {
+        refresh(run);
+      }
     };
     const syncAxis = (run: RunHandle<BrutalistResizableHandleProps>) => {
       const nextAxis = run.context.read(RESIZABLE_CONTEXT).orientation;
@@ -128,8 +138,14 @@ export const resizableHandle = definePrototype<
       when: (w) => w.state(state.disabled).eq(true),
       intent: (i) => i.feedback.style.use(tw('opacity-50 cursor-not-allowed')),
     });
-    def.lifecycle.onMounted(() => {
+    def.lifecycle.onMounted((run) => {
       mounted = true;
+      syncAxis(run);
+      flushIfDiverged(run);
+    });
+    def.lifecycle.onUpdated((run) => {
+      syncAxis(run);
+      flushIfDiverged(run);
     });
     def.lifecycle.onUnmounted(() => {
       mounted = false;
@@ -142,13 +158,17 @@ export const resizableHandle = definePrototype<
       pending = null;
     });
     return (r) => {
-      const vertical = axis.get() === 'vertical';
+      const currentAxis = axis.get();
+      const currentWithHandle = Boolean(r.read.props.get().withHandle);
+      renderedAxis = currentAxis;
+      renderedWithHandle = currentWithHandle;
+      const vertical = currentAxis === 'vertical';
       const hitArea = r.el('span', {
         style: vertical
           ? tw('absolute block left-0 top-1/2 -translate-y-1/2 w-full h-4 z-10 select-none')
           : tw('absolute block top-0 left-1/2 -translate-x-1/2 h-full w-4 z-10 select-none'),
       });
-      if (!r.read.props.get().withHandle) {
+      if (!currentWithHandle) {
         const base = behavior.render ? behavior.render(r) : r.slot();
         return Array.isArray(base) ? [hitArea, ...base] : [hitArea, base];
       }

@@ -1,3 +1,4 @@
+import { runAllSteps } from '../host/synchronous-steps';
 import { inspectOpticalImageResources } from './image-prepare';
 import { createWebOpticalProgram, type OpticalFrame } from './program';
 import { inspectSourceRefreshTasks } from './source-refresh-task';
@@ -22,15 +23,11 @@ export function acquireWebOpticalProgram(document: Document, invalidated: () => 
       program = createWebOpticalProgram(canvas);
     const listeners = new Set<() => void>();
     const notify = () => {
-      let error: unknown;
-      for (const fn of [...listeners]) {
-        try {
-          fn();
-        } catch (value) {
-          error ??= value;
-        }
-      }
-      if (error) throw error;
+      runAllSteps(
+        [...listeners].map((fn) => () => {
+          if (listeners.has(fn)) fn();
+        })
+      );
     };
     const current = {
       canvas,
@@ -62,8 +59,11 @@ export function acquireWebOpticalProgram(document: Document, invalidated: () => 
   }
   const lease = pool;
   const owner = Symbol('optical-resource-owner');
-  lease.listeners.add(invalidated);
   let retired = false;
+  const listener = () => {
+    if (!retired) invalidated();
+  };
+  lease.listeners.add(listener);
   return {
     get lost() {
       return lease.lost;
@@ -86,9 +86,9 @@ export function acquireWebOpticalProgram(document: Document, invalidated: () => 
         lease.program.clear();
         lease.owner = null;
       }
-      lease.listeners.delete(invalidated);
+      lease.listeners.delete(listener);
       if (lease.listeners.size === 0) {
-        pools.delete(document);
+        if (pools.get(document) === lease) pools.delete(document);
         lease.dispose();
       }
     },

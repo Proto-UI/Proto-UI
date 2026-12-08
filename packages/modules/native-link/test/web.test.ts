@@ -184,4 +184,38 @@ describe('native-link Web host', () => {
       })
     ).toThrow('physical anchor');
   });
+
+  it('rebaselines consumer attribute overrides between updates and cleans up if initial apply throws', () => {
+    const anchor = document.createElement('a');
+    anchor.setAttribute('rel', 'initial');
+    document.body.append(anchor);
+    const lease = createWebNativeLinkHost(() => anchor).attach({
+      config: normalizeNativeLinkConfig({ href: '#a', rel: 'noopener' }),
+      onNavigate() {},
+    });
+    expect(anchor.getAttribute('rel')).toBe('noopener');
+    // External consumer overrides rel between updates.
+    anchor.setAttribute('rel', 'external-override');
+    lease.update(normalizeNativeLinkConfig({ href: '#b', rel: 'noreferrer' }));
+    expect(anchor.getAttribute('rel')).toBe('noreferrer');
+    lease.dispose();
+    expect(anchor.getAttribute('rel')).toBe('external-override');
+
+    // If initial apply throws, listeners and owner entry are cleaned up.
+    const removeSpy = vi.spyOn(anchor, 'removeEventListener');
+    const throwingConfig = Object.defineProperty({}, 'href', {
+      get() {
+        throw new Error('config-boom');
+      },
+    });
+    expect(() =>
+      createWebNativeLinkHost(() => anchor).attach({
+        config: throwingConfig as any,
+        onNavigate() {},
+      })
+    ).toThrow('config-boom');
+    expect(removeSpy).toHaveBeenCalledWith('click', expect.any(Function));
+    expect(removeSpy).toHaveBeenCalledWith('auxclick', expect.any(Function));
+    removeSpy.mockRestore();
+  });
 });

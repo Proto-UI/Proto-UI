@@ -43,6 +43,18 @@ function isPrototypeRef(t: any): t is { kind: 'prototype'; name: string; ref?: a
   return t && typeof t === 'object' && t.kind === 'prototype' && typeof t.name === 'string';
 }
 
+const targetKeys = new WeakMap<object, string>();
+let nextTargetKey = 0;
+
+function getTargetKey(prefix: string, target: object): string {
+  let key = targetKeys.get(target);
+  if (!key) {
+    key = `${prefix}${++nextTargetKey}`;
+    targetKeys.set(target, key);
+  }
+  return key;
+}
+
 const SVG_ATTR_NAMES: Record<string, string> = {
   strokeWidth: 'stroke-width',
   strokeLinecap: 'stroke-linecap',
@@ -59,7 +71,7 @@ function buildSvgProps(node: SvgTemplateNode): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(node.props as Record<string, unknown>)) {
     if (value === undefined || value === null) continue;
-    out[SVG_ATTR_NAMES[key] ?? key] = value;
+    out[Object.hasOwn(SVG_ATTR_NAMES, key) ? SVG_ATTR_NAMES[key] : key] = value;
   }
   return out;
 }
@@ -92,12 +104,17 @@ function renderChild(
   if (t && typeof t === 'object' && t.kind === 'paint-reservation') {
     const ref = createWebMaterialPaintReservationRef(t.target);
     const kids = toArray(child.children ?? null).map((k) => renderChild(runtime, k, opt, ctx));
-    return runtime.h('div', { ref, 'data-pui-material-reservation': '' }, kids);
+    return runtime.h(
+      'div',
+      { key: getTargetKey('__pui_pr_', t.target), ref, 'data-pui-material-reservation': '' },
+      kids
+    );
   }
   if (t && typeof t === 'object' && t.kind === 'decoration') {
     if (!opt.decoration) throw new Error('[Template] owned-decoration unsupported');
     const ref = opt.decoration.ref(t.target);
     return runtime.h('span', {
+      key: getTargetKey('__pui_dec_', t.target),
       ref,
       'data-pui-owned-decoration': '',
       'aria-hidden': 'true',

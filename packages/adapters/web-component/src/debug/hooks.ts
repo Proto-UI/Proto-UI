@@ -30,5 +30,7 @@ export function installDebugHooks(el: HTMLElement, capsHub: any) {
 export function removeDebugHooks(el: HTMLElement) {
   try {
     delete (el as any)[__WC_DEBUG_SYS];
+    delete (el as any).__debugTestSysTrace;
+    delete (el as any).__debugClearTestSysTrace;
   } catch {}
 }

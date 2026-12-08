@@ -1,9 +1,17 @@
 /** Host-local geometry only. No target or measurement crosses the author boundary. */
-function composedDescendant(surface: HTMLElement, target: HTMLElement): boolean {
-  let node: Node | null = target;
+export const isHtmlElement = (v: unknown): v is HTMLElement =>
+  !!v &&
+  typeof v === 'object' &&
+  (v as Node).nodeType === 1 &&
+  typeof (v as HTMLElement).getBoundingClientRect === 'function' &&
+  'offsetWidth' in v &&
+  'style' in v;
+
+export function isComposedWithin(ancestor: Node, candidate: Node | null): boolean {
+  let node: Node | null = candidate;
   const visited = new Set<Node>();
   while (node && !visited.has(node)) {
-    if (node === surface) return target !== surface;
+    if (node === ancestor) return true;
     visited.add(node);
     const element: Element | null = node.nodeType === 1 ? (node as Element) : null;
     node =
@@ -12,6 +20,10 @@ function composedDescendant(surface: HTMLElement, target: HTMLElement): boolean 
       (node.nodeType === 11 ? ((node as ShadowRoot).host ?? null) : null);
   }
   return false;
+}
+
+function composedDescendant(surface: HTMLElement, target: HTMLElement): boolean {
+  return target !== surface && isComposedWithin(surface, target);
 }
 
 const pixels = (value: string, percentageBasis?: number): number => {
@@ -40,7 +52,7 @@ export function revealWebScrollTarget(
 ): boolean {
   const document = surface.ownerDocument;
   const view = document.defaultView;
-  if (!view || !(candidate instanceof view.HTMLElement)) return false;
+  if (!view || !isHtmlElement(candidate)) return false;
   const target = candidate as HTMLElement;
   const current = () =>
     isCurrent() &&

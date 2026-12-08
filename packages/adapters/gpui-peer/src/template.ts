@@ -46,7 +46,9 @@ export function serializeTemplate(children: TemplateChildren): TemplateSerializa
         kind: 'svg',
         tag: child.tag,
         props: Object.fromEntries(
-          Object.entries(child.props).map(([key, value]) => [key, value as WireValue])
+          Object.entries(child.props)
+            .filter(([, value]) => value !== undefined && value !== null)
+            .map(([key, value]) => [key, value as WireValue])
         ),
         children: visitChildren(child.children),
       };

@@ -1,4 +1,9 @@
-import { createTargetAlignmentLease } from './target-alignment-host';
+import {
+  createTargetAlignmentLease,
+  isHtmlElement as isElement,
+  observeResizeBoxes,
+  sameSizeMatch,
+} from './target-alignment-host';
 import { resolveWebInputOriginAnchor } from './input-origin-anchor';
 import { observeRootSpace } from './root-space-observer';
 import {
@@ -39,10 +44,6 @@ function fromPlacement(placement: Placement): {
 } {
   const [side, align] = placement.split('-') as [AnchoredPositionSide, AnchoredPositionAlign?];
   return { side, align: align ?? 'center' };
-}
-
-function isElement(value: unknown): value is HTMLElement {
-  return typeof HTMLElement !== 'undefined' && value instanceof HTMLElement;
 }
 
 function composedParent(node: Node): Node | null {
@@ -166,11 +167,17 @@ function virtualReferenceFor(anchor: HTMLElement) {
 function ownAnchorTranslation(anchor: HTMLElement): { x: number; y: number } {
   let x = 0;
   let y = 0;
-  if (typeof getComputedStyle !== 'function') return { x, y };
-  const style = getComputedStyle(anchor);
+  const view = anchor.ownerDocument?.defaultView;
+  const readStyle =
+    view?.getComputedStyle ?? (typeof getComputedStyle === 'function' ? getComputedStyle : null);
+  if (typeof readStyle !== 'function') return { x, y };
+  const style = readStyle(anchor);
   const transform = style.transform;
-  if (transform && transform !== 'none' && typeof DOMMatrixReadOnly !== 'undefined') {
-    const matrix = new DOMMatrixReadOnly(transform);
+  const Matrix =
+    view?.DOMMatrixReadOnly ??
+    (typeof DOMMatrixReadOnly !== 'undefined' ? DOMMatrixReadOnly : undefined);
+  if (transform && transform !== 'none' && Matrix) {
+    const matrix = new Matrix(transform);
     x += matrix.m41;
     y += matrix.m42;
   }
@@ -189,15 +196,10 @@ function rectBasis(anchor: HTMLElement, axis: 'x' | 'y'): number {
 }
 
 function cssLengthToPx(value: string | undefined, basis: number): number {
-  if (!value) return 0;
-  const text = value.trim();
+  const text = value?.trim();
   if (!text || text === 'none') return 0;
-  if (text.endsWith('%')) {
-    const percent = Number.parseFloat(text);
-    return Number.isFinite(percent) ? (percent / 100) * basis : 0;
-  }
-  const pixels = Number.parseFloat(text);
-  return Number.isFinite(pixels) ? pixels : 0;
+  const n = Number.parseFloat(text);
+  return Number.isFinite(n) ? (text.endsWith('%') ? (n / 100) * basis : n) : 0;
 }
 
 function positionReference(anchor: HTMLElement, config: AnchoredPositionConfig) {
@@ -256,7 +258,6 @@ function createEdgeSizeLease(connection: AnchoredPositionConnection, current: ()
     complete &&
     reference === connection.anchor &&
     targets.length > 0 &&
-    targets.every(isElement) &&
     new Set(targets).size === targets.length &&
     targets.every(
       (target) =>
@@ -265,11 +266,14 @@ function createEdgeSizeLease(connection: AnchoredPositionConnection, current: ()
         (target as HTMLElement).ownerDocument === frame.ownerDocument
     ) &&
     reference.ownerDocument === frame.ownerDocument;
+  const pending = (
+    reason: 'missing-target' | 'detached-target' = 'missing-target'
+  ): TargetAlignmentStatus => ({ status: 'pending-target', reason });
   const missing = frame == null || reference == null || targets.some((target) => target == null);
   let terminal: TargetAlignmentStatus | null = valid
     ? null
     : missing
-      ? { status: 'pending-target', reason: 'missing-target' }
+      ? pending()
       : { status: 'unavailable', reason: 'invalid-association' };
   const sizeLease = valid
     ? createBorderBoxSizeLease(reference, targets as HTMLElement[], current)
@@ -288,10 +292,8 @@ function createEdgeSizeLease(connection: AnchoredPositionConnection, current: ()
   const convert = (
     result: Exclude<ReturnType<NonNullable<typeof sizeLease>['prepare']>, { kind: 'prepared' }>
   ): TargetAlignmentStatus => {
-    if (result.kind === 'pending') return { status: 'pending-target', reason: 'missing-target' };
-    if (result.reason === 'detached-target') {
-      return { status: 'pending-target', reason: 'detached-target' };
-    }
+    if (result.kind === 'pending') return pending();
+    if (result.reason === 'detached-target') return pending('detached-target');
     return fail(result.reason);
   };
   return {
@@ -299,7 +301,7 @@ function createEdgeSizeLease(connection: AnchoredPositionConnection, current: ()
     prepare(): TargetAlignmentStatus | { width: number; height: number } {
       if (terminal) return terminal;
       if (!current() || !isElement(frame) || !sizeLease || !frameStyle)
-        return { status: 'pending-target', reason: 'detached-target' };
+        return pending('detached-target');
       if (!frameStyle.isCurrent()) return fail('ownership-lost');
       const prepared = sizeLease.prepare();
       if (prepared.kind !== 'prepared') return convert(prepared);
@@ -308,9 +310,9 @@ function createEdgeSizeLease(connection: AnchoredPositionConnection, current: ()
       );
       if (gutters.some((gutter) => gutter === null)) return fail('invalid-geometry');
       minimum = prepared.width + Math.max(...(gutters as number[]));
-      if (!current()) return { status: 'pending-target', reason: 'detached-target' };
+      if (!current()) return pending('detached-target');
       const frameWidth = frame.offsetWidth;
-      if (!current()) return { status: 'pending-target', reason: 'detached-target' };
+      if (!current()) return pending('detached-target');
       if (wroteWidth || frameWidth < minimum) {
         // Preserve authored sizing. CSS resolves min/max constraints; verify()
         // certifies the used box instead of a minimum overriding an author cap.
@@ -342,15 +344,14 @@ function createEdgeSizeLease(connection: AnchoredPositionConnection, current: ()
     ): TargetAlignmentStatus | { status: 'reference-changed' } {
       if (terminal) return terminal;
       if (!current() || !isElement(frame) || !sizeLease || !frameStyle)
-        return { status: 'pending-target', reason: 'detached-target' };
+        return pending('detached-target');
       if (!frameStyle.isCurrent()) return fail('ownership-lost');
       const verified = sizeLease.verify();
       if (verified.kind === 'reference-changed') return { status: 'reference-changed' };
       if (verified.kind !== 'matched') return convert(verified);
       if (!Number.isFinite(frame.offsetWidth) || !Number.isFinite(frame.offsetHeight))
         return fail('invalid-geometry');
-      if (frame.offsetWidth <= 0 || frame.offsetHeight <= 0)
-        return { status: 'pending-target', reason: 'missing-target' };
+      if (frame.offsetWidth <= 0 || frame.offsetHeight <= 0) return pending();
       if (
         frame.offsetWidth + 1 < minimum ||
         (available &&
@@ -559,7 +560,6 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
         const measurement = { changed: false, restored: false };
         let naturalDimensions: Dimensions | undefined;
         let failed = false;
-        let failure: unknown;
         try {
           naturalDimensions = ownProjection.withBaseline(
             () => {
@@ -574,9 +574,8 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
             isCurrent,
             measurement
           );
-        } catch (error) {
+        } catch {
           failed = true;
-          failure = error;
         } finally {
           if (
             measurement.changed &&
@@ -586,22 +585,32 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
           ) {
             try {
               floating.scrollTo({ left: scroll.left, top: scroll.top, behavior: 'instant' });
-            } catch (error) {
-              if (!failed) {
-                failed = true;
-                failure = error;
+            } catch {
+              try {
+                floating.scrollLeft = scroll.left;
+                floating.scrollTop = scroll.top;
+              } catch {
+                /* Best-effort viewport offset restore. */
               }
             }
           }
         }
-        if (failed) throw failure;
-        if (!naturalDimensions || !isCurrent()) return;
-        const result = await computePosition(reference.reference, floating, {
-          placement: toPlacement(config),
-          strategy: config.strategy,
-          middleware: middlewareFor(config, isCurrent, ownProjection),
-          platform: intrinsicPlatform(naturalDimensions),
-        });
+        if (failed || !naturalDimensions || !isCurrent()) {
+          if (failed && isCurrent()) retireStrategyPin();
+          return;
+        }
+        let result: Awaited<ReturnType<typeof computePosition>>;
+        try {
+          result = await computePosition(reference.reference, floating, {
+            placement: toPlacement(config),
+            strategy: config.strategy,
+            middleware: middlewareFor(config, isCurrent, ownProjection),
+            platform: intrinsicPlatform(naturalDimensions),
+          });
+        } catch {
+          if (isCurrent()) retireStrategyPin();
+          return;
+        }
         if (!isCurrent()) return;
         retireStrategyPin();
         if (!isCurrent()) return;
@@ -609,6 +618,15 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
         if (resolved) current.onResolved?.(resolved);
       };
 
+      const retireAll = () => {
+        generation++;
+        restartEpoch++;
+        retireSizing();
+        retireStrategyPin();
+        retireProjectedSize();
+        cleanup?.();
+        cleanup = null;
+      };
       const restart = () => {
         const epoch = ++restartEpoch;
         cleanup?.();
@@ -626,16 +644,9 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
           const view = isElement(connection.floating)
             ? connection.floating.ownerDocument.defaultView
             : null;
-          if (typeof view?.ResizeObserver === 'function') {
-            // A target retains one box registration per observer, not two.
-            sizeObservers = (['content-box', 'border-box'] as const).map((box) => {
-              const observer = new view.ResizeObserver(() => {
-                if (!disposed && currentSizing === sizingEpoch) void position();
-              });
-              for (const target of sizing!.observed) observer.observe(target, { box });
-              return observer;
-            });
-          }
+          sizeObservers = observeResizeBoxes(view, sizing.observed, () => {
+            if (!disposed && currentSizing === sizingEpoch) void position();
+          });
         }
         const { anchor, floating } = connection;
         const reference = referenceFor(anchor, connection.config);
@@ -671,15 +682,8 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
         const ownScroll = observePositionScroll(reference.element, floating, () => {
           void position();
         });
-        const stopInvalidation = resolveWebInputOriginAnchor(anchor)?.subscribeInvalidation(() => {
-          generation++;
-          restartEpoch++;
-          retireSizing();
-          retireStrategyPin();
-          retireProjectedSize();
-          cleanup?.();
-          cleanup = null;
-        });
+        const stopInvalidation =
+          resolveWebInputOriginAnchor(anchor)?.subscribeInvalidation(retireAll);
         const teardown = () => {
           stopAuto();
           stopRoot();
@@ -705,14 +709,7 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
             !Object.is(connection.anchor, next.anchor) ||
             !Object.is(connection.floating, next.floating) ||
             Boolean(connection.targetAlignment) !== Boolean(next.targetAlignment) ||
-            Boolean(connection.sizeMatch) !== Boolean(next.sizeMatch) ||
-            (!!connection.sizeMatch &&
-              !!next.sizeMatch &&
-              (connection.sizeMatch.reference !== next.sizeMatch.reference ||
-                connection.sizeMatch.targets.length !== next.sizeMatch.targets.length ||
-                connection.sizeMatch.targets.some(
-                  (target, index) => target !== next.sizeMatch!.targets[index]
-                )));
+            !sameSizeMatch(connection.sizeMatch, next.sizeMatch);
           connection = next;
           // A new explicit sizing connection is a new owner generation even
           // when its element identities stay equal. Reentrant config/status
@@ -725,13 +722,7 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
         },
         dispose() {
           disposed = true;
-          generation += 1;
-          restartEpoch += 1;
-          retireSizing();
-          retireStrategyPin();
-          retireProjectedSize();
-          cleanup?.();
-          cleanup = null;
+          retireAll();
         },
       };
     },

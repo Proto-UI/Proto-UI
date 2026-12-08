@@ -18,8 +18,8 @@ export function safeFile(root, relative) {
   let current = absoluteRoot;
   for (const part of relative.split('/')) {
     current = path.join(current, part);
-    if (fs.existsSync(current) && fs.lstatSync(current).isSymbolicLink())
-      throw new Error(`Symlinks are not evidence inputs: ${relative}`);
+    const stat = fs.lstatSync(current, { throwIfNoEntry: false });
+    if (stat?.isSymbolicLink()) throw new Error(`Symlinks are not evidence inputs: ${relative}`);
   }
   if (!result.startsWith(`${absoluteRoot}${path.sep}`)) throw new Error('Path escapes root');
   return result;

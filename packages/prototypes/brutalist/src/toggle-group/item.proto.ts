@@ -48,26 +48,11 @@ export default definePrototype<BrutalistToggleGroupItemProps, BrutalistToggleGro
     const resolvedSize = def.state.string('brutalistToggleGroupSize', 'default');
     const joined = def.state.bool('brutalistToggleGroupJoined', false);
 
-    const syncOrder = (run: RunHandle<BrutalistToggleGroupItemProps>) => {
-      const index = run.anatomy.order.indexOfSelf(TOGGLE_GROUP_FAMILY, 'item');
-      first.set(index === 0, 'brutalist toggle group first item');
-      last.set(
-        index >= 0 && run.anatomy.order.nextOfSelf(TOGGLE_GROUP_FAMILY, 'item') === null,
-        'brutalist toggle group last item'
-      );
-      hasPrevious.set(index > 0, 'brutalist toggle group preceding item');
+    const withdrawEdges = () => {
+      first.set(false, 'brutalist toggle group membership withdrawn');
+      last.set(false, 'brutalist toggle group membership withdrawn');
+      hasPrevious.set(false, 'brutalist toggle group membership withdrawn');
     };
-    def.anatomy.subscribeParts(TOGGLE_GROUP_FAMILY, 'item', (run, parts) => {
-      if (parts.length) syncOrder(run);
-      else {
-        first.set(false, 'brutalist toggle group membership withdrawn');
-        last.set(false, 'brutalist toggle group membership withdrawn');
-        hasPrevious.set(false, 'brutalist toggle group membership withdrawn');
-      }
-    });
-    def.lifecycle.onMounted(syncOrder);
-    def.lifecycle.onUpdated(syncOrder);
-
     const syncVisual = (run: RunHandle<BrutalistToggleGroupItemProps>) => {
       const ctx = run.context.tryRead(TOGGLE_GROUP_VISUAL_CONTEXT);
       const props = run.props.get();
@@ -82,10 +67,30 @@ export default definePrototype<BrutalistToggleGroupItemProps, BrutalistToggleGro
       );
       joined.set((ctx?.spacing ?? 1) === 0, 'brutalist toggle group observed spacing');
     };
+    const syncOrder = (run: RunHandle<BrutalistToggleGroupItemProps>) => {
+      const index = run.anatomy.order.indexOfSelf(TOGGLE_GROUP_FAMILY, 'item');
+      first.set(index === 0, 'brutalist toggle group first item');
+      last.set(
+        index >= 0 && run.anatomy.order.nextOfSelf(TOGGLE_GROUP_FAMILY, 'item') === null,
+        'brutalist toggle group last item'
+      );
+      hasPrevious.set(index > 0, 'brutalist toggle group preceding item');
+      syncVisual(run);
+    };
+    def.anatomy.subscribeParts(TOGGLE_GROUP_FAMILY, 'item', (run, parts) => {
+      if (parts.length) syncOrder(run);
+      else withdrawEdges();
+    });
     def.context.trySubscribe(TOGGLE_GROUP_VISUAL_CONTEXT, syncVisual);
     def.props.watch(['variant', 'size'], syncVisual);
     def.lifecycle.onCreated(syncVisual);
-    def.lifecycle.onMounted(syncVisual);
+    def.lifecycle.onMounted((run) => {
+      syncOrder(run);
+    });
+    def.lifecycle.onUpdated((run) => {
+      syncOrder(run);
+    });
+    def.lifecycle.onUnmounted(withdrawEdges);
 
     def.feedback.style.use(
       tw(
