@@ -267,6 +267,8 @@ export function publicationCells(body: ComponentBody, facts: ReadonlyMap<string,
 export const affectedObservers = (plan: ObserverPlan, published: readonly string[]): ChangeObserver[] =>
   plan.observers.flatMap((obs) => { const matched = obs.watched.filter((fnId) => published.some((id) => plan.reads.get(fnId)?.has(id))); return matched.length > 0 ? [{ ...obs, watched: matched }] : []; });
 
+const ANATOMY_INPUT_OPS = new Set(['anatomy.partsOf', 'anatomy.parts', 'anatomy.indexOfSelf', 'anatomy.prevOfSelf', 'anatomy.nextOfSelf', 'anatomy.has', 'anatomy.descendantsOf']);
+
 export function analyzeBody(body: ComponentBody, target: ProtoTarget = 'react'): BodyAnalysis {
   const profile = TARGET_PROFILES[target];
   const byId = new Map(body.behaviors.map((fn) => [fn.binding.id, fn]));
@@ -332,7 +334,7 @@ export function analyzeBody(body: ComponentBody, target: ProtoTarget = 'react'):
     behaviors.set(id, {
       ...raw,
       hasEffects: raw.emits.size + raw.starts.size + raw.cancels.size + raw.awaits.size + raw.capOps.size > 0,
-      readsInputs: [...raw.reads].some((item) => inputIds.has(item)),
+      readsInputs: [...raw.reads].some((item) => inputIds.has(item)) || [...raw.capOps].some((operation) => ANATOMY_INPUT_OPS.has(operation)),
       touchesFields: [...raw.reads].some((item) => fieldIds.has(item)) || raw.writes.size > 0,
     });
     raw.writes.forEach((fieldId) => writtenFields.add(fieldId));
