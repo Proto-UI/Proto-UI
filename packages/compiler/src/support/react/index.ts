@@ -50,8 +50,21 @@ export function useInputPublication<I>(inputs: I, onChange: (a: I, b: I) => void
     const prior = state.flush;
     const flush = () => {
       if (state.flush === flush) state.flush = undefined;
-      prior?.();
-      onChange(prev, inputs);
+      let firstError: { value: unknown } | undefined;
+      try {
+        prior?.();
+      } catch (error) {
+        firstError = { value: error };
+      }
+      try {
+        onChange(prev, inputs);
+      } catch (error) {
+        if (!firstError) throw error;
+        queueMicrotask(() => {
+          throw error;
+        });
+      }
+      if (firstError) throw firstError.value;
     };
     state.flush = flush;
     queueMicrotask(() => { if (state.flush === flush) flush(); });
