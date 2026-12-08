@@ -34,9 +34,11 @@ import {
   anatomyThunk,
   buildAnatomyFamilies,
   capInputFn,
+  capObjLiteral,
   checkRootConnections,
   checkSignalEventCollisions,
   collectAnatomyClaims,
+  emitAnatomyClaimAttachments,
   emitAnatomyInterfaces,
   emitBranch,
   emitDataDecls,
@@ -45,19 +47,16 @@ import {
   emitExternImports,
   emitLiteral,
   emitPartAliases,
+  emitPresentationAttachments,
   emitReadValue,
   emitStmt,
   emitStmts,
   emitTsType,
   emitView,
   eventPropName,
-  materialCandidatesExpr,
-  materialSlotLit,
   mergeStyleRulesExpr,
   orderedPresInputs,
-  overlayExtraProps,
   overlayKeepsExpr,
-  overlayRegionsExpr,
   spanLit,
   stmtHas,
   type FamilyEmit,
@@ -1470,10 +1469,8 @@ function emitComponent(
               const f = cap(k)?.callback;
               return f ? `($f) => { ${obs}(${fnName(f)}($f)); }` : 'undefined';
             };
-            const capObj = (c: CapabilityUse, ex: string[] = []) =>
-              `{ ${[...c.inputs.map((i) => `${pk(i.name)}: ${fnName(i.fn)}()`), ...Object.entries(c.policies ?? {}).map(([k, v]) => `${pk(k)}: ${q(v)}`), ...ex].join(', ')} }`;
             const ro = (c: CapabilityUse, ex: string[] = []) =>
-              `() => { ${hasInputs ? '$inputs = $owner.read(); ' : ''}return ${capObj(c, ex)}; }`;
+              `() => { ${hasInputs ? '$inputs = $owner.read(); ' : ''}return ${capObjLiteral(c, (id) => `${fnName(id)}()`, ex)}; }`;
             w.line(`$geometry.attach($root, $signal, ${rep('geometry')});`);
             w.line('const $rev = $pubView();');
             const keeps = overlayKeepsExpr(
@@ -1483,71 +1480,32 @@ function emitComponent(
               (id) => `${fnName(id)}()`,
               'true'
             );
-            for (const c of body.capabilities) {
-              if (c.kind === 'overlay') {
-                const ex = overlayExtraProps(cap, keeps, (k) => capObj(k));
-                const regs = overlayRegionsExpr(c, families, (slot) => `$${slot}.domain`);
-                w.line(
-                  `$overlay.attach($geometry, $root, ${isVue3 ? '$overlay.owner' : '$vm.$el'} as HTMLElement, $signal, ${ro(c, ex)}, ${regs}, ${rep('boundary')}, ${rep('positioning')});`
-                );
-              } else if (c.kind === 'axis')
-                w.line(
-                  `${sup('axis-gesture', 'bindAxis')}($geometry, $root, $signal, ${q(c.mode ?? '')}, ${ro(c)}, ${rep('axis')});`
-                );
-              else if (c.kind === 'scroll')
-                w.line(
-                  `${sup('viewport', 'bindScroll')}($geometry, $root, $signal, ${q(c.mode ?? '')}, ${ro(c)}, ${rep('scroll')}${cap('window') ? ', true' : ''});`
-                );
-              else if (c.kind === 'window') {
-                const pa = capInputFn(cap('scroll'), 'preserveAnchor');
-                w.line(
-                  `$window.attach($geometry, $root, $signal, ${q(cap('scroll')?.mode ?? 'vertical')}, ${ro(c, pa ? [`preserveAnchor: ${fnName(pa)}()`] : [])}, ${refresh}, ${rep('window')});`
-                );
-              } else if (c.kind === 'presence')
-                w.line(
-                  `$presence.attach($geometry, $signal, ${q(c.mode ?? '')}, ${ro(c)}, ${refresh}, ${rep('presence')});`
-                );
-              else if (c.kind === 'material') {
-                const cT = sup('material', 'MaterialCandidate', true);
-                const ps = materialCandidatesExpr(matRules, (id) => `${fnName(id)}()`);
-                w.line(
-                  `$material.attach($geometry, $root, $signal, ${materialSlotLit(c.meta?.material ?? c.meta?.slot)}, () => { ${hasInputs ? '$inputs = $owner.read(); ' : ''}const $c: ${cT}[] = []; ${ps} return $c; }, ${rep('material')}, $inputs.preferenceSource, $inputs.materialProvider);`
-                );
-              }
-            }
+            emitPresentationAttachments(w, body, matRules, {
+              overlayOwner: `${isVue3 ? '$overlay.owner' : '$vm.$el'} as HTMLElement`,
+              refresh,
+              presKeeps: keeps,
+              families,
+              familyDomain: (slot) => `$${slot}.domain`,
+              call: (id) => `${fnName(id)}()`,
+              ro,
+              rep,
+              supImport: sup,
+              wrapMatCands: (cT, ps) =>
+                `() => { ${hasInputs ? '$inputs = $owner.read(); ' : ''}const $c: ${cT}[] = []; ${ps} return $c; }`,
+            });
             w.line(`${cap('overlay') ? '$overlay.project(); ' : ''}$geometry.commit($rev);`);
           }
-          for (const c of claims) {
-            const mems = [
-              ...c.roleSpec.states.map((st) => {
-                const fn = body.projections.find((p) => p.name === st.name)!.fn;
-                return `${pk(st.name)}: () => { ${hasInputs && analysis.behaviors.get(fn)?.readsInputs ? '$inputs = $owner.read(); ' : ''}return ${fnName(fn)}(); }`;
-              }),
-              ...c.roleSpec.actions.map((a) => {
-                const fn = body.actions.find((x) => x.name === a.name)!.fn;
-                return `${pk(a.name)}: (${a.params.map((t, i) => `a${i}: ${tsType(t)}`).join(', ')}) => ${obs}(${fnName(fn)}(${a.params.map((_, i) => `a${i}`).join(', ')}))`;
-              }),
-              ...(c.roleSpec.focusSelf ? ['focusSelf: (o) => $focusTarget.focusSelf(o)'] : []),
-            ];
-            const extra = [
-              ...(c.subs.length
-                ? [
-                    `($d) => [${c.subs
-                      .map((s) => {
-                        const p = behaviors.get(s.fn)!.params.length ? '$p' : '';
-                        return `$d.subscribe(${q(s.role)}, (${p}) => ${obs}(${fnName(s.fn)}(${p})))`;
-                      })
-                      .join(', ')}]`,
-                  ]
-                : trigCap
-                  ? ['undefined']
-                  : []),
-              ...(trigCap ? ['() => $triggerRoute.surface'] : []),
-            ];
-            w.line(
-              `$${c.family.slot}.attach($root, $signal, { ${mems.join(', ')} }${extra.length ? `, ${extra.join(', ')}` : ''});`
-            );
-          }
+          emitAnatomyClaimAttachments(w, claims, {
+            slotRef: (slot) => `$${slot}`,
+            trigSurface: trigCap ? '$triggerRoute.surface' : undefined,
+            tsType,
+            projFn: (name) => body.projections.find((p) => p.name === name)!.fn,
+            stateBody: (fn) =>
+              `{ ${hasInputs && analysis.behaviors.get(fn)?.readsInputs ? '$inputs = $owner.read(); ' : ''}return ${fnName(fn)}(); }`,
+            actionFn: (name) => body.actions.find((x) => x.name === name)!.fn,
+            actionCall: (fn, args) => `${obs}(${fnName(fn)}(${args}))`,
+            subHasParam: (fn) => behaviors.get(fn)!.params.length > 0,
+          });
         };
         if (hasCln) {
           const cs = sup('actions', 'dispatchViewCleanup'),
