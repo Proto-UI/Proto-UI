@@ -12,7 +12,7 @@ import type {
   RenderFn,
   RunHandle,
 } from '@proto.ui/core';
-import { bindAsHookRuntime } from '@proto.ui/core/internal';
+import { asHookTrace, bindAsHookRuntime } from '@proto.ui/core/internal';
 import type { PropsBaseType } from '@proto.ui/types';
 import type { StatePort } from '@proto.ui/module-state';
 import { illegalPhase } from './guard';
@@ -155,15 +155,9 @@ function collectKeyedEntries(
 function getOrCreateTrace(proto: object): TraceStore {
   let store = TRACES.get(proto);
   if (!store) {
-    store = { entries: [], nameSet: new Set() };
+    const entries = asHookTrace(proto);
+    store = { entries, nameSet: new Set(entries.map((entry) => entry.name)) };
     TRACES.set(proto, store);
-    if (Object.isExtensible(proto) && !Object.hasOwn(proto, '__asHooks')) {
-      Object.defineProperty(proto, '__asHooks', {
-        get: () => Object.freeze(store!.entries.slice()),
-        enumerable: false,
-        configurable: false,
-      });
-    }
   }
   return store;
 }
