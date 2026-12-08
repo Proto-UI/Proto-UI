@@ -616,7 +616,7 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
 
       // 3. Plan live field refs so view-epoch attachment can register cleanup before owner release.
       const rFld = new Map<string, string>(), lFld = new Map<string, string>(), sets = new Map<string, string>();
-      const lSc = names.scope(), selfInit: string[] = [];
+      const lSc = actSc.scope(), selfInit: string[] = [];
       const fieldPlan = body.fields.map((f) => {
         const id = f.binding.id, fk = f.binding.name, wr = info.writtenFields.has(id), vr = viewFields.has(id);
         const loc = lSc.take(fk), sl = wr && (vr || !needsSync) ? lSc.take(`set${cap1(fk)}`) : undefined;

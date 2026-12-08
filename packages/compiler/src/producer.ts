@@ -669,7 +669,17 @@ class ModuleProducer {
       if (method === 'state') { const h = this.resolveHandle(comp, callExpr.arguments[1]!); if (h && ('id' in h || h.kind === 'pref')) comp.projections.push({ name, fn: h.kind === 'derived' ? h.id : this.makeRead(comp, `proj_${name}`, callExpr.arguments[1]!, (h.kind === 'pref' ? (h.key.startsWith('focus.') ? 'bool' : 'text') : comp.typesById.get(h.id)) ?? 'text') }); }
       else if (method === 'action') { const h = this.resolveHandle(comp, callExpr.arguments[1]!); if (h?.kind === 'action') comp.actions.push({ name, fn: h.id }); }
       else if (method === 'event') { const vt = this.lowerTypeArg(callExpr, 0, () => 'unit'), id = comp.nextId(`ev_${name}`); comp.signals.push({ id, name, type: vt, source: this.spanOf(callExpr) }); return { kind: 'event', id, type: vt }; }
-      else if (method === 'controlled') { const pr = this.lookupHandle(comp, callExpr.arguments[0]!), sg = this.lookupHandle(comp, callExpr.arguments[1]!), lc = callExpr.arguments[2] ? this.lookupHandle(comp, callExpr.arguments[2]) : undefined; if (pr?.kind === 'prop' && sg?.kind === 'event') comp.controlled.push({ prop: pr.id, signal: sg.id, ...(lc?.kind === 'state' ? { local: lc.id } : {}), source: this.spanOf(callExpr) }); }
+      else if (method === 'controlled') {
+        const pr = this.lookupHandle(comp, callExpr.arguments[0]!), sg = this.lookupHandle(comp, callExpr.arguments[1]!), lc = callExpr.arguments[2] ? this.lookupHandle(comp, callExpr.arguments[2]) : undefined;
+        if (pr?.kind !== 'prop' || sg?.kind !== 'event' || (callExpr.arguments[2] && lc?.kind !== 'state')) fail('producer/controlled', callExpr, 'Invalid controlled binding.');
+        const prop = comp.props.find((x) => x.id === pr.id), pt = lookupDataType(this.types, pr.type)?.kind === 'presence' ? (lookupDataType(this.types, pr.type) as Extract<IR.DataType, { kind: 'presence' }>).value : pr.type;
+        if (lc?.kind === 'state' && comp.typesById.get(lc.id) !== pt) fail('producer/controlled', callExpr, 'Controlled local state type mismatch.');
+        if (prop) {
+          if (!prop.controlMode) prop.controlMode = lc ? 'dynamic' : 'fixed-instance';
+          else if ((prop.controlMode === 'fixed-instance') !== !lc) fail('producer/controlled', callExpr, 'Controlled prop controlMode conflicts with local state.');
+        }
+        comp.controlled.push({ prop: pr.id, signal: sg.id, ...(lc?.kind === 'state' ? { local: lc.id } : {}), source: this.spanOf(callExpr) });
+      }
       return undefined;
     }
     if (ns === 'event' && (method === 'on' || method === 'onGlobal')) return this.lowerEventConnection(comp, method, callExpr);
@@ -730,7 +740,10 @@ class ModuleProducer {
     if (method === 'observe') {
       const watched = unwrap(callExpr.arguments[0]!), act = this.resolveHandle(comp, callExpr.arguments[1]!);
       if (act?.kind !== 'action') fail('producer/observe', callExpr, 'observe needs action.');
+      const actFn = comp.behaviors.find((b) => b.binding.id === act.id);
+      if (actFn && actFn.params.length > 0) fail('producer/observe', callExpr, 'observe action takes no arguments.');
       const items = ts.isArrayLiteralExpression(watched) ? [...watched.elements] : [watched];
+      if (!items.length) fail('producer/observe', callExpr, 'observe needs at least one target.');
       comp.observers.push({ watched: items.map((x, i) => this.makeRead(comp, `obs_${i}`, x as ts.Expression, 'text')), fn: act.id, source: this.spanOf(callExpr) });
     } else if (method === 'rule') {
       const ruleObj = asObj(callExpr.arguments[0]);

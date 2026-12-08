@@ -1,6 +1,6 @@
 /** Shared TS expr/stmt/behavior/view/data emitter parameterized by HostHooks. */
 import {
-  bitsToNumber, lookupDataType,
+  bitsToNumber, lookupDataType, viewNodes,
   type Behavior, type Binding, type ChildView, type ComponentBody, type ComponentIR,
   type ContextRead, type DataRef, type Expr, type ExternIR, type GeometryChoice,
   type HtmlView, type InitialField, type InputBinding, type LiteralValue,
@@ -8,7 +8,7 @@ import {
 } from '../ir.ts';
 import type { BodyAnalysis, LoweredUnit } from '../middle.ts';
 import { requireExternBinding, type EsmExternBindings, type EsmTarget } from '../targets/extern-bindings.ts';
-import type { ReachedExtern } from '../targets/validate.ts';
+import { reject, type ReachedExtern } from '../targets/validate.ts';
 import { CodeWriter, ImportBag, NameAllocator, memberAccessExpr, propKey, quoteStr } from './code-writer.ts';
 
 export interface HostHooks {
@@ -270,4 +270,14 @@ export function emitExternImports(ctx: TsEmitContext, reached: readonly ReachedE
     locals.set(item.extern.binding.id, ctx.imports.add(binding.module, binding.export, item.extern.binding.name));
   }
   return locals;
+}
+
+export function checkRootConnections(body: ComponentBody, target: string): void {
+  if (!body.connections?.length) return;
+  let hasChild = false;
+  for (const n of viewNodes(body.view)) if (n.kind === 'child') { hasChild = true; break; }
+  if (!hasChild) return;
+  const grouped = body.capabilities.some((c) => c.kind === 'trigger');
+  const conn = body.connections.find(({ event, scope }) => !scope && (event === 'pointer.down' || event.startsWith('key.') || (event.startsWith('press.') && !grouped)));
+  if (conn) reject('host-lowering', conn.source, `The ${target} target cannot lower ${conn.event} on a root that composes a child component.`, [body.id]);
 }

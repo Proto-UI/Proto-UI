@@ -12,7 +12,7 @@ import { affectedObservers, analyzeComponent, type LoweredUnit } from '../middle
 import { reject, unsupportedHostName } from '../targets/validate.ts';
 import { CodeWriter, ImportBag, NameAllocator, memberAccessExpr as mem, propKey as pk, quoteStr as q } from './code-writer.ts';
 import {
-  emitDataDecls, emitEquality, emitExpr, emitExternImports, emitLiteral,
+  checkRootConnections, emitDataDecls, emitEquality, emitExpr, emitExternImports, emitLiteral,
   emitStmt, emitStmts, emitTsType, emitView, eventPropName,
   type HostHooks, type TsEmitContext, type TsEmitOptions,
 } from './ts-common.ts';
@@ -214,6 +214,7 @@ function emitComponent(
   }
 
   // Derive body capabilities, reactive storage layout, and hygienic names.
+  checkRootConnections(body, target);
   const behaviors = new Map(body.behaviors.map((b) => [b.binding.id, b]));
   const hasPres = body.capabilities.some((c) => PRES.has(c.kind));
   const nativeCap = body.capabilities.find((c) => NATIVE.has(c.kind));
@@ -226,8 +227,15 @@ function emitComponent(
     || typeof focusCmd === 'string' || typeof resetCmd === 'string';
   let hasActivate = false;
   for (const n of viewNodes(body.view)) if (n.kind === 'element' && n.activate) hasActivate = true;
+  const allConns = body.connections ?? [];
+  const plainRoot = !hasPres && !nativeCap && !body.unmounted?.length && !body.tasks.some((t) => t.lifetime === 'view')
+    && !body.capabilities.some((c) => ['focus', 'accessible', 'preferences', 'trigger', 'control-label', 'anatomy'].includes(c.kind));
+  const loneBtn = plainRoot && body.view.kind === 'element' && body.view.tag === 'button'
+    && allConns.length === 1 && allConns[0]!.event === 'press.commit' && !allConns[0]!.response ? allConns[0]! : undefined;
+  const conns = loneBtn ? [] : allConns;
+  if (loneBtn) hasActivate = true;
   const needsInputView = hasPres || Boolean(nativeCap) || body.tasks.some((t) => t.lifetime === 'view')
-    || Boolean(body.connections?.length) || Boolean(body.unmounted?.length)
+    || conns.length > 0 || Boolean(body.unmounted?.length)
     || body.capabilities.some((c) => ['focus', 'preferences', 'trigger', 'control-label', 'anatomy'].includes(c.kind)
       || (c.kind === 'accessible' && Boolean(c.callback)));
   const fixedProps = body.props.filter((p) => p.controlMode === 'fixed-instance');
@@ -705,7 +713,7 @@ function emitComponent(
         const attach = () => {
           for (const t of body.tasks) if (t.lifetime === 'view') w.line(`$tasks.${taskKeys.get(t.fn)!}.bindView($signal);`);
           const presses = new Map<string, string[]>();
-          for (const c of body.connections ?? []) {
+          for (const c of conns) {
             const fn = behaviors.get(c.fn)!, pred = c.response ? behaviors.get(c.response.when) : undefined, ls: string[] = [];
             if (c.payload) ls.push(`const $facts = ${sup('elements', c.event.startsWith('key.') ? 'keyFacts' : 'pointerFacts')}($sample); if ($signal.aborted) return;`);
             if (pred) ls.push(`if (${fnName(pred.binding.id)}(${pred.params.length ? '$facts' : ''}) && $sample.cancelable) $sample.preventDefault(); if ($signal.aborted) return;`);
@@ -811,10 +819,11 @@ function emitComponent(
         }
         const rules = isRoot ? body.capabilities.filter((c) => c.kind === 'style-rule') : [];
         const cls = rules.length ? `${sup('traits', 'mergeTwTokensV0')}([${[...(attrs.style ? [`...${attrs.style}`] : []), ...rules.map((r) => `...(${fnName(capInput(r, 'when')!)}() ? ${fnName(capInput(r, 'style')!)}() : [])`)].join(', ')}]).tokens` : attrs.style;
-        if (attrs.activate && (!isRoot || !cap('trigger'))) {
+        const clickFn = attrs.activate && (!isRoot || !cap('trigger')) ? attrs.activate : isRoot && loneBtn ? fnName(loneBtn.fn) : undefined;
+        if (clickFn) {
           const gs = ['if (!$viewActive || !$owner.active()) return;'];
           if (node.disabled) { if (analysis.behaviors.get(node.disabled)?.readsInputs) gs.push('$inputs = $owner.read();'); gs.push(`if (${attrs.disabled}) return;`); }
-          gs.push(`${sup('actions', 'observeNativeAction')}(${attrs.activate}());`);
+          gs.push(`${sup('actions', 'observeNativeAction')}(${clickFn}());`);
           click = `() => { ${gs.join(' ')} }`;
         }
         const tag = node.tag === 'native-control' ? (capabilityTag(nativeCap!) ?? 'input') : node.tag;

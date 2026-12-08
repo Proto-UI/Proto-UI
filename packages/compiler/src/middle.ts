@@ -284,20 +284,29 @@ export function analyzeBody(body: ComponentBody, target: ProtoTarget = 'react'):
       else if (node.kind === 'call') raw.calls.add(node.fn);
       else if (node.kind === 'capOp') raw.capOps.add(`${node.cap}.${node.op}`);
     });
-    walkStmts(fn.body, (stmt) => {
-      if (stmt.kind === 'let' || stmt.kind === 'match') scanExpr(stmt.value);
-      else if (stmt.kind === 'if') scanExpr(stmt.test);
-      else if (stmt.kind === 'set') { raw.writes.add(stmt.target); scanExpr(stmt.value); }
-      else if (stmt.kind === 'emit') { raw.emits.add(stmt.target); scanExpr(stmt.value); }
-      else if (stmt.kind === 'return') { if (stmt.value) scanExpr(stmt.value); }
-      else if (stmt.kind === 'fail') raw.mayFail = true;
-      else if (stmt.kind === 'await') { raw.awaits.add(stmt.extern); stmt.args.forEach(scanExpr); }
-      else if (stmt.kind === 'call') {
-        const bucket = stmt.effect === 'start' ? raw.starts : stmt.effect === 'cancel' ? raw.cancels : stmt.effect === 'cap' ? raw.capOps : raw.calls;
-        bucket.add(stmt.effect === 'cap' ? `${stmt.cap ?? 'cap'}.${stmt.op ?? stmt.fn}` : stmt.fn);
-        stmt.args.forEach(scanExpr);
+    const walkLive = (stmts: readonly Stmt[]): boolean => {
+      for (const stmt of stmts) {
+        if (stmt.kind === 'let' || stmt.kind === 'match') scanExpr(stmt.value);
+        else if (stmt.kind === 'if') scanExpr(stmt.test);
+        else if (stmt.kind === 'set') { raw.writes.add(stmt.target); scanExpr(stmt.value); }
+        else if (stmt.kind === 'emit') { raw.emits.add(stmt.target); scanExpr(stmt.value); }
+        else if (stmt.kind === 'return') { if (stmt.value) scanExpr(stmt.value); return true; }
+        else if (stmt.kind === 'fail') { raw.mayFail = true; return true; }
+        else if (stmt.kind === 'await') { raw.awaits.add(stmt.extern); stmt.args.forEach(scanExpr); }
+        else if (stmt.kind === 'call') {
+          const bucket = stmt.effect === 'start' ? raw.starts : stmt.effect === 'cancel' ? raw.cancels : stmt.effect === 'cap' ? raw.capOps : raw.calls;
+          bucket.add(stmt.effect === 'cap' ? `${stmt.cap ?? 'cap'}.${stmt.op ?? stmt.fn}` : stmt.fn);
+          stmt.args.forEach(scanExpr);
+        }
+        if (stmt.kind === 'if' && walkLive(stmt.then) && walkLive(stmt.else)) return true;
+        if (stmt.kind === 'match') {
+          const done = stmt.cases.map((arm) => walkLive(arm.body));
+          if (done.length > 0 && done.every(Boolean)) return true;
+        }
       }
-    });
+      return false;
+    };
+    walkLive(fn.body);
     rawMap.set(fn.binding.id, raw);
   }
 
