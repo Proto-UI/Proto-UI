@@ -8,6 +8,7 @@ import type {
   MountPhase,
   ProtoPhase,
 } from '@proto.ui/core';
+import { runAllSteps } from '@proto.ui/core/internal';
 import type { RulePort } from '@proto.ui/module-rule';
 import type { RuleMetaFacade, RuleMetaModule } from './types';
 import {
@@ -29,23 +30,18 @@ import {
 
 class RuleMetaModuleImpl extends ModuleBase {
   private readonly rulePort: RulePort<any>;
-  private source: ColorSchemeInvalidationSource | null = null;
-  private unsubscribe: (() => void) | null = null;
-  private generation = 0;
   private disposed = false;
-  private readonly preferenceLease = createKeyedMetaLease<PreferenceKey>(
-    () => this.canSubscribe(),
-    () => this.rulePort.requestStyleReevaluation()
-  );
-  private readonly styleSupportLease = createKeyedMetaLease<StyleSupportKey>(
-    () => this.canSubscribe(),
-    () => this.rulePort.requestStyleReevaluation()
-  );
-
-  private readonly viewportLease = createKeyedMetaLease<ViewportKey>(
-    () => this.canSubscribe(),
-    () => this.rulePort.requestStyleReevaluation()
-  );
+  private makeLease<Key extends string>(unkeyed = false) {
+    return createKeyedMetaLease<Key>(
+      () => this.canSubscribe(),
+      () => this.rulePort.requestStyleReevaluation(),
+      unkeyed
+    );
+  }
+  private readonly colorSchemeLease = this.makeLease<'colorScheme'>(true);
+  private readonly preferenceLease = this.makeLease<PreferenceKey>();
+  private readonly styleSupportLease = this.makeLease<StyleSupportKey>();
+  private readonly viewportLease = this.makeLease<ViewportKey>();
 
   constructor(caps: CapsVaultView, deps: ModuleDeps) {
     super(caps);
@@ -74,76 +70,12 @@ class RuleMetaModuleImpl extends ModuleBase {
     });
   }
 
-  override onProtoPhase(phase: ProtoPhase): void {
-    super.onProtoPhase(phase);
-    this.reconcileLease();
-    this.reconcileBoundedLeases();
-  }
-
-  override onInstancePhase(phase: InstancePhase): void {
-    super.onInstancePhase(phase);
-    this.reconcileLease();
-    this.reconcileBoundedLeases();
-  }
-
-  override onMountPhase(phase: MountPhase, epoch: number): void {
-    super.onMountPhase(phase, epoch);
-    this.reconcileLease();
-    this.reconcileBoundedLeases();
-  }
-
-  protected override onCapsEpoch(): void {
-    this.reconcileLease();
-    this.reconcileBoundedLeases();
-  }
-
-  private canSubscribe(): boolean {
-    return (
-      !this.disposed &&
-      this.instancePhase === 'alive' &&
-      this.mountPhase === 'mounted' &&
-      (this.protoPhase === 'mounted' || this.protoPhase === 'updated')
+  private reconcileAll(): void {
+    this.reconcileKeyedLease(
+      this.colorSchemeLease,
+      (k): k is 'colorScheme' => k === 'colorScheme',
+      RULE_META_COLOR_SCHEME_SOURCE_CAP
     );
-  }
-
-  private reconcileLease(): void {
-    if (!this.canSubscribe()) {
-      this.releaseLease();
-      return;
-    }
-    const consumesColorScheme = this.rulePort
-      .exportIR()
-      .some((rule) => rule.deps.some((dep) => dep.kind === 'meta' && dep.key === 'colorScheme'));
-    const getter = this.caps.has(RULE_META_GET_CAP) ? this.caps.get(RULE_META_GET_CAP) : null;
-    const source = this.caps.has(RULE_META_COLOR_SCHEME_SOURCE_CAP)
-      ? this.caps.get(RULE_META_COLOR_SCHEME_SOURCE_CAP)
-      : null;
-    if (!consumesColorScheme || !source || source.getter !== getter) {
-      this.releaseLease();
-      return;
-    }
-    if (this.source === source && this.unsubscribe) return;
-
-    this.releaseLease();
-    this.source = source;
-    const generation = this.generation;
-    this.unsubscribe = source.subscribe(() => {
-      if (generation !== this.generation || !this.canSubscribe()) return;
-      this.rulePort.requestStyleReevaluation();
-    });
-    // A fresh lease samples after subscription, including an unchanged-value remount.
-    this.rulePort.requestStyleReevaluation();
-  }
-
-  private releaseLease(): void {
-    this.generation++;
-    const unsubscribe = this.unsubscribe;
-    this.unsubscribe = null;
-    this.source = null;
-    unsubscribe?.();
-  }
-
-  private reconcileBoundedLeases(): void {
     this.reconcileKeyedLease(this.viewportLease, isViewportKey, RULE_META_VIEWPORT_SOURCE_CAP);
     this.reconcileKeyedLease(
       this.preferenceLease,
@@ -157,10 +89,42 @@ class RuleMetaModuleImpl extends ModuleBase {
     );
   }
 
+  override onProtoPhase(phase: ProtoPhase): void {
+    super.onProtoPhase(phase);
+    this.reconcileAll();
+  }
+
+  override onInstancePhase(phase: InstancePhase): void {
+    super.onInstancePhase(phase);
+    this.reconcileAll();
+  }
+
+  override onMountPhase(phase: MountPhase, epoch: number): void {
+    super.onMountPhase(phase, epoch);
+    this.reconcileAll();
+  }
+
+  protected override onCapsEpoch(): void {
+    this.reconcileAll();
+  }
+
+  private canSubscribe(): boolean {
+    return (
+      !this.disposed &&
+      this.instancePhase === 'alive' &&
+      this.mountPhase === 'mounted' &&
+      (this.protoPhase === 'mounted' || this.protoPhase === 'updated')
+    );
+  }
+
+  private readCap<T>(cap: CapToken<T>): T | null {
+    return this.caps.has(cap) ? this.caps.get(cap) : null;
+  }
+
   private reconcileKeyedLease<Key extends string>(
     lease: ReturnType<typeof createKeyedMetaLease<Key>>,
     accepts: (key: string) => key is Key,
-    sourceCap: CapToken<KeyedSource<Key>>
+    sourceCap: CapToken<KeyedSource<Key> | ColorSchemeInvalidationSource>
   ): void {
     // Read separately for each capability: the first subscription/reconciliation
     // may synchronously replace the getter or the other source through host hooks.
@@ -173,20 +137,22 @@ class RuleMetaModuleImpl extends ModuleBase {
           )
       ),
     ].sort();
-    const getter = this.caps.has(RULE_META_GET_CAP) ? this.caps.get(RULE_META_GET_CAP) : null;
-    lease.reconcile(keys, getter, this.caps.has(sourceCap) ? this.caps.get(sourceCap) : null);
+    const getter = this.readCap(RULE_META_GET_CAP);
+    lease.reconcile(keys, getter, this.readCap(sourceCap));
   }
 
   dispose(): void {
     this.disposed = true;
-    this.releaseLease();
-    this.viewportLease.release();
-    this.preferenceLease.release();
-    this.styleSupportLease.release();
+    runAllSteps([
+      () => this.colorSchemeLease.release(),
+      () => this.viewportLease.release(),
+      () => this.preferenceLease.release(),
+      () => this.styleSupportLease.release(),
+    ]);
   }
 
   get(key: string): unknown {
-    const getter = this.caps.has(RULE_META_GET_CAP) ? this.caps.get(RULE_META_GET_CAP) : null;
+    const getter = this.readCap(RULE_META_GET_CAP);
     if (isViewportKey(key)) return normalizeViewportWidth(this.viewportLease.read(key, getter));
     if (isPreferenceKey(key))
       return normalizePreferenceValue(key, this.preferenceLease.read(key, getter));

@@ -35,7 +35,6 @@ export type InteractiveCommandOptions = {
 type CommandCoreOptions = {
   accessibleButton: boolean;
   globalSpaceKey: boolean;
-  resetOnCancelAndUnmount: boolean;
   focusableWhenDisabled: boolean;
 };
 
@@ -113,9 +112,7 @@ function setupCommandCore<P extends CommandSubstrateProps>(
   });
   def.event.on('pointer.leave', () => clearTransient(`reason: ${reasonPrefix} pointer.leave`));
   def.event.on('pointer.cancel', () => clearTransient(`reason: ${reasonPrefix} pointer.cancel`));
-  if (options.resetOnCancelAndUnmount) {
-    def.event.on('press.cancel', () => clearTransient(`reason: ${reasonPrefix} press.cancel`));
-  }
+  def.event.on('press.cancel', () => clearTransient(`reason: ${reasonPrefix} press.cancel`));
   def.event.on('pointer.down', () => {
     if (!disabled.get()) pressed.set(true, `reason: ${reasonPrefix} pointer.down`);
   });
@@ -123,13 +120,11 @@ function setupCommandCore<P extends CommandSubstrateProps>(
   def.event.on('press.commit', () => {
     pressed.set(false, `reason: ${reasonPrefix} press.commit`);
   });
-  if (options.resetOnCancelAndUnmount) {
-    // A logical instance may survive view withdrawal. Never replay a previous
-    // pointer interaction (or its material deformation) into the replacement view.
-    def.lifecycle.onUnmounted(() =>
-      clearTransient(`reason: ${reasonPrefix} view unmounted => reset interaction`)
-    );
-  }
+  // A logical instance may survive view withdrawal. Never replay a previous
+  // pointer interaction (or its material deformation) into the replacement view.
+  def.lifecycle.onUnmounted(() =>
+    clearTransient(`reason: ${reasonPrefix} view unmounted => reset interaction`)
+  );
 
   return {
     disabled,
@@ -153,7 +148,6 @@ export function setupOverlayCommand(
   const { disabled, syncDisabled } = setupCommandCore(def, reasonPrefix, {
     accessibleButton: true,
     globalSpaceKey: true,
-    resetOnCancelAndUnmount: false,
     focusableWhenDisabled: false,
   });
   return { disabled, syncDisabled };
@@ -168,7 +162,6 @@ export function setupInteractiveCommand(
   return setupCommandCore(def, reasonPrefix, {
     accessibleButton: false,
     globalSpaceKey: false,
-    resetOnCancelAndUnmount: true,
     focusableWhenDisabled: !!options?.focusableWhenDisabled,
   });
 }

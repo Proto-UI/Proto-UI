@@ -1,67 +1,39 @@
-// Type authority for the 0.4 compiler's controlled TypeScript Program.
-// The producer resolves these declarations and tracks individual source bindings.
 declare const kind: unique symbol;
 declare const valueType: unique symbol;
 declare const inputType: unique symbol;
 declare const taskCommand: unique symbol;
 
-interface Identity<Kind extends string> {
-  readonly [kind]: Kind;
-}
+type Ro<T> = { readonly [K in keyof T]: T[K] };
+type Identity<K extends string> = Ro<{ [kind]: K }>;
+type TypedHandle<K extends string, V> = Identity<K> & Ro<{ [valueType]: V }>;
+type Invariant<V> = (value: V) => V;
+type Operation<K extends string, Args extends readonly unknown[], Out> = TypedHandle<K, Out> &
+  Ro<{ [inputType]: Invariant<Args> }>;
+type ReadValue<V> = V extends Identity<string> | ((...args: never[]) => unknown)
+  ? V
+  : V extends object
+    ? { readonly [F in keyof V]: ReadValue<V[F]> }
+    : V;
 
-interface TypedHandle<Kind extends string, Value> extends Identity<Kind> {
-  readonly [valueType]: Value;
-}
-
-// Writable capabilities accept and produce the same exact type. Widening the
-// handle would allow a different value to be supplied by its next consumer.
-type Invariant<Value> = (value: Value) => Value;
-
-interface Operation<
-  Kind extends string,
-  Args extends readonly unknown[],
-  Outcome,
-> extends TypedHandle<Kind, Outcome> {
-  readonly [inputType]: Invariant<Args>;
-}
-
-// An immutable read preserves the identity and type of a nested handle.
-type ReadValue<Value> = Value extends Identity<string> | ((...args: never[]) => unknown)
-  ? Value
-  : Value extends object
-    ? { readonly [Field in keyof Value]: ReadValue<Value[Field]> }
-    : Value;
-
-export type Presence<Value> =
-  | { readonly kind: 'omitted' }
-  | { readonly kind: 'present'; readonly value: Value };
-
-// Business absence. null and undefined belong to no Proto value domain; a target
-// may project this type onto its own idiomatic optional at the host boundary.
-export type Option<Value> =
-  | { readonly kind: 'none' }
-  | { readonly kind: 'some'; readonly value: ReadValue<Value> };
-
-export type Result<Value, Failure> =
-  | { readonly kind: 'ok'; readonly value: ReadValue<Value> }
-  | { readonly kind: 'err'; readonly error: ReadValue<Failure> };
-
+export type Presence<V> = Ro<{ kind: 'omitted' } | { kind: 'present'; value: V }>;
+export type Option<V> = Ro<{ kind: 'none' } | { kind: 'some'; value: ReadValue<V> }>;
+export type Result<V, E> = Ro<
+  { kind: 'ok'; value: ReadValue<V> } | { kind: 'err'; error: ReadValue<E> }
+>;
 export interface StyleTokens extends Identity<'style-tokens'> {}
 export declare function tw(tokens: string): StyleTokens;
-/** Structural equality for records, presence, tagged values and other Proto values (C-COMPILER-FOUNDATION-0001-EQUALITY). */
-export declare function equals<Value>(left: Value, right: Value): boolean;
-
+export declare function equals<V>(left: V, right: V): boolean;
 export interface TextOperations {
   fold(value: string): string;
   contains(value: string, query: string): boolean;
 }
 export declare const text: TextOperations;
 
-export interface PropHandle<Value> extends TypedHandle<'prop', Value> {}
-export interface DerivedHandle<Value> extends TypedHandle<'derived', Value> {}
-export interface ConsumedContext<Value> extends TypedHandle<'context', Value> {}
-export interface StateHandle<Value> extends TypedHandle<'state', Value> {
-  readonly [inputType]: Invariant<Value>;
+export interface PropHandle<V> extends TypedHandle<'prop', V> {}
+export interface DerivedHandle<V> extends TypedHandle<'derived', V> {}
+export interface ConsumedContext<V> extends TypedHandle<'context', V> {}
+export interface StateHandle<V> extends TypedHandle<'state', V> {
+  readonly [inputType]: Invariant<V>;
 }
 
 export type PreferenceKey =
@@ -69,70 +41,69 @@ export type PreferenceKey =
   | 'preference.reducedTransparency'
   | 'preference.contrast'
   | 'preference.forcedColors';
-
-export interface PreferenceValues {
-  readonly 'preference.reducedMotion': 'no-preference' | 'reduce' | 'unknown';
-  readonly 'preference.reducedTransparency': 'no-preference' | 'reduce' | 'unknown';
-  readonly 'preference.contrast': 'no-preference' | 'less' | 'more' | 'custom' | 'unknown';
-  readonly 'preference.forcedColors': 'none' | 'active' | 'unknown';
-}
-
-export interface PreferenceHandle<Key extends PreferenceKey = PreferenceKey> extends TypedHandle<
+type MotionPref = 'no-preference' | 'reduce' | 'unknown';
+export type PreferenceValues = Ro<{
+  'preference.reducedMotion': MotionPref;
+  'preference.reducedTransparency': MotionPref;
+  'preference.contrast': 'no-preference' | 'less' | 'more' | 'custom' | 'unknown';
+  'preference.forcedColors': 'none' | 'active' | 'unknown';
+}>;
+export interface PreferenceHandle<K extends PreferenceKey = PreferenceKey> extends TypedHandle<
   'preference-fact',
-  PreferenceValues[Key]
+  PreferenceValues[K]
 > {}
-
-export type ReadHandle<Value> = TypedHandle<
+export type ReadHandle<V> = TypedHandle<
   'prop' | 'derived' | 'context' | 'state' | 'focus-fact' | 'preference-fact',
-  Value
+  V
 >;
 type WatchedHandle = TypedHandle<
   'prop' | 'state' | 'derived' | 'focus-fact' | 'preference-fact',
   unknown
 >;
+export interface ContextKey<V> extends TypedHandle<'context-key', Invariant<V>> {}
+export declare function createContextKey<V>(debugName: string): ContextKey<V>;
 
-export interface ContextKey<Value> extends TypedHandle<'context-key', Invariant<Value>> {}
-export declare function createContextKey<Value>(debugName: string): ContextKey<Value>;
-
+type PropValues = Ro<{ boolean: boolean; number: number; string: string }>;
 type PartScalar = keyof PropValues;
 type PartRole = {
-  readonly states?: { readonly [name: string]: PartScalar };
-  readonly actions?: { readonly [name: string]: readonly PartScalar[] };
-  readonly focusSelf?: true;
+  states?: Record<string, PartScalar>;
+  actions?: Record<string, readonly PartScalar[]>;
+  focusSelf?: true;
 };
-type PartRoles = { readonly [name: string]: PartRole; readonly root: PartRole };
-type PartStates<R extends PartRole> = R['states'] & {};
-type PartActions<R extends PartRole> = R['actions'] & {};
+type PartRoles = Record<string, PartRole> & { root: PartRole };
+type RoleStates<R extends PartRole> = R['states'] & {};
+type RoleActions<R extends PartRole> = R['actions'] & {};
 type PartArgs<A extends readonly PartScalar[]> = { -readonly [I in keyof A]: PropValues[A[I]] };
-export interface AnatomyFamily<Roles extends PartRoles> extends TypedHandle<
+
+export interface AnatomyFamily<R extends PartRoles> extends TypedHandle<
   'anatomy-family',
-  Invariant<Roles>
+  Invariant<R>
 > {}
-export declare function createAnatomyFamily<const Roles extends PartRoles>(
+export declare function createAnatomyFamily<const R extends PartRoles>(
   debugName: string,
-  spec: { readonly roles: Roles }
-): AnatomyFamily<Roles>;
+  spec: { roles: R }
+): AnatomyFamily<R>;
 export interface PartView<R extends PartRole> {
-  get<K extends keyof PartStates<R> & string>(name: K): PropValues[PartStates<R>[K]];
-  call<K extends keyof PartActions<R> & string>(
+  get<K extends keyof RoleStates<R> & string>(name: K): PropValues[RoleStates<R>[K]];
+  call<K extends keyof RoleActions<R> & string>(
     name: K,
-    ...args: PartArgs<PartActions<R>[K]>
+    ...args: PartArgs<RoleActions<R>[K]>
   ): void;
   focusSelf(
-    this: R extends { readonly focusSelf: true } ? PartView<R> : never,
+    this: R extends { focusSelf: true } ? PartView<R> : never,
     options?: FocusRequestOptions
   ): void;
 }
 export interface OrderedParts<R extends PartRole> {
   readonly length: number;
   at(index: number): PartView<R>;
-  where<K extends keyof PartStates<R> & string>(
+  where<K extends keyof RoleStates<R> & string>(
     state: K,
-    value: PropValues[PartStates<R>[K]]
+    value: PropValues[RoleStates<R>[K]]
   ): OrderedParts<R>;
-  indexOfState<K extends keyof PartStates<R> & string>(
+  indexOfState<K extends keyof RoleStates<R> & string>(
     state: K,
-    value: PropValues[PartStates<R>[K]]
+    value: PropValues[RoleStates<R>[K]]
   ): number;
 }
 export interface AnatomyOrder {
@@ -143,542 +114,451 @@ export interface AnatomyOrder {
   indexOfSelf<R extends PartRoles>(family: AnatomyFamily<R>): number;
 }
 export interface AnatomyDefinition {
-  claim<R extends PartRoles>(
-    family: AnatomyFamily<R>,
-    claim: { readonly role: keyof R & string }
-  ): void;
+  claim<R extends PartRoles>(family: AnatomyFamily<R>, config: { role: keyof R & string }): void;
   subscribeParts<R extends PartRoles, K extends keyof R & string>(
     family: AnatomyFamily<R>,
     role: K,
-    callback: (run: ActionContext, parts: OrderedParts<R[K]>) => void
-  ): () => void;
-  subscribeParts<R extends PartRoles, K extends keyof R & string>(
-    family: AnatomyFamily<R>,
-    role: K,
-    action: ActionHandle<[], void>
+    callback: ((run: ActionContext, parts: OrderedParts<R[K]>) => void) | ActionHandle<[], void>
   ): () => void;
 }
 
-export interface EventHandle<Payload> extends TypedHandle<'event', Invariant<Payload>> {}
-export interface ActionHandle<Args extends readonly unknown[], Outcome> extends Operation<
+export interface EventHandle<P> extends TypedHandle<'event', Invariant<P>> {}
+export interface ActionHandle<Args extends readonly unknown[], Out> extends Operation<
   'action',
   Args,
-  Outcome
+  Out
 > {}
-export interface TaskHandle<Args extends readonly unknown[], Outcome> extends Operation<
+export interface TaskHandle<Args extends readonly unknown[], Out> extends Operation<
   'task',
   Args,
-  Outcome
+  Out
 > {}
-export interface ExternHandle<Args extends readonly unknown[], Outcome> extends Operation<
+export interface ExternHandle<Args extends readonly unknown[], Out> extends Operation<
   'extern',
   Args,
-  Outcome
+  Out
 > {}
-export interface TaskExtern<Args extends readonly unknown[], Outcome> extends ExternHandle<
-  Args,
-  Outcome
-> {
+export interface TaskExtern<Args extends readonly unknown[], Out> extends ExternHandle<Args, Out> {
   readonly [taskCommand]: true;
 }
 
-type Target = 'react' | 'gpui' | 'vue2' | 'vue3' | 'web-components';
-
-interface ExternDeclaration {
-  readonly name: string;
-  readonly effect: string;
-  readonly lifetime: string;
-  readonly async: boolean;
-  readonly targets: readonly Target[];
-}
-
-interface AsyncTaskCommand extends ExternDeclaration {
-  readonly effect: 'after-state-commit';
-  readonly lifetime: 'task';
-  readonly async: true;
-}
-
-export declare function declareExtern<Args extends readonly unknown[], Outcome>(
-  declaration: AsyncTaskCommand
-): TaskExtern<Args, Outcome>;
-// Other declared effects and lifetimes require their own semantic checks and
-// target binding. Only a task command grants the explicit task.await operation.
-export declare function declareExtern<Args extends readonly unknown[], Outcome>(
-  declaration: ExternDeclaration
-): ExternHandle<Args, Outcome>;
-
-interface PropValues {
-  readonly boolean: boolean;
-  readonly number: number;
-  readonly string: string;
-}
+type TargetName = 'react' | 'gpui' | 'vue2' | 'vue3' | 'web-components' | 'flutter';
+type ExternDecl = {
+  name: string;
+  effect: string;
+  lifetime: string;
+  async: boolean;
+  targets: readonly TargetName[];
+};
+export declare function declareExtern<Args extends readonly unknown[], Out>(
+  decl: ExternDecl & { effect: 'after-state-commit'; lifetime: 'task'; async: true }
+): TaskExtern<Args, Out>;
+export declare function declareExtern<Args extends readonly unknown[], Out>(
+  decl: ExternDecl
+): ExternHandle<Args, Out>;
 
 type PropField =
-  | { readonly type: 'string-list' }
+  | { type: 'string-list' }
   | {
-      [Kind in keyof PropValues]:
-        | {
-            readonly type: Kind;
-            readonly default?: PropValues[Kind];
-            readonly optional?: false;
-            readonly controlMode?: never;
-          }
-        | {
-            readonly type: Kind;
-            readonly optional: true;
-            readonly controlMode?: 'fixed-instance' | 'dynamic';
-            readonly default?: never;
-          };
-    }[keyof PropValues]
-  | {
-      readonly type: 'enum';
-      readonly options: readonly [string, ...string[]];
-      readonly default?: string;
-    };
-
-type PropRead<Field extends PropField> = Field extends { readonly type: 'string-list' }
+      [K in PartScalar]:
+        | { type: K; default?: PropValues[K]; optional?: false; controlMode?: never }
+        | { type: K; optional: true; controlMode?: 'fixed-instance' | 'dynamic'; default?: never };
+    }[PartScalar]
+  | { type: 'enum'; options: readonly [string, ...string[]]; default?: string };
+type PropRead<F extends PropField> = F extends { type: 'string-list' }
   ? readonly string[]
-  : Field extends {
-        readonly type: 'enum';
-        readonly options: readonly (infer Key extends string)[];
-      }
-    ? Key
-    : Field extends { readonly type: keyof PropValues; readonly optional: true }
-      ? Presence<PropValues[Field['type']]>
-      : Field extends { readonly type: keyof PropValues }
-        ? PropValues[Field['type']]
+  : F extends { type: 'enum'; options: readonly (infer K extends string)[] }
+    ? K
+    : F extends { type: PartScalar; optional: true }
+      ? Presence<PropValues[F['type']]>
+      : F extends { type: PartScalar }
+        ? PropValues[F['type']]
         : never;
-
 type DataRecord<T extends object> = T extends readonly unknown[] | ((...args: never[]) => unknown)
   ? never
   : T;
 
 export interface PropsDefinition {
-  define<const Schema extends object & { readonly [Field in keyof Schema]: PropField }>(
-    schema: Schema & DataRecord<Schema>
-  ): {
-    readonly [Field in keyof Schema]: PropHandle<PropRead<Schema[Field]>>;
-  };
+  define<const X extends object & { [F in keyof X]: PropField }>(
+    spec: X & DataRecord<X>
+  ): { readonly [F in keyof X]: PropHandle<PropRead<X[F]>> };
 }
-
 export interface ReadContext {
-  // Optional schema inputs already carry an immutable scalar Presence. Preserve
-  // its declared domain when reading a prop through any of the phase contexts.
-  get<Value extends PropValues[keyof PropValues]>(
-    handle: PropHandle<Presence<Value>>
-  ): Presence<Value>;
-  get<Value>(handle: ReadHandle<Value>): ReadValue<Value>;
+  get<V extends PropValues[PartScalar]>(handle: PropHandle<Presence<V>>): Presence<V>;
+  get<V>(handle: ReadHandle<V>): ReadValue<V>;
 }
-
 export interface StateDefinition {
-  define<Value>(
-    name: string,
-    options: { readonly initialize: (read: ReadContext) => Value }
-  ): StateHandle<Value>;
+  define<V>(name: string, options: { initialize: (read: ReadContext) => V }): StateHandle<V>;
 }
-
 export interface ActionContext extends ReadContext {
   now(): number;
   readonly anatomy: { readonly order: AnatomyOrder };
-  set<Value>(state: StateHandle<Value>, value: Value): void;
-  emit<Payload>(event: EventHandle<Payload>, payload: Payload): void;
-  start<Args extends readonly unknown[], Outcome>(
-    task: TaskHandle<Args, Outcome>,
-    ...args: Args
-  ): void;
-  cancel<Args extends readonly unknown[], Outcome>(task: TaskHandle<Args, Outcome>): void;
+  set<V>(state: StateHandle<V>, value: V): void;
+  emit<P>(event: EventHandle<P>, payload: P): void;
+  start<Args extends readonly unknown[], Out>(task: TaskHandle<Args, Out>, ...args: Args): void;
+  cancel<Args extends readonly unknown[], Out>(task: TaskHandle<Args, Out>): void;
 }
-
 export interface TaskContext extends ReadContext {
   now(): number;
   readonly set: ActionContext['set'];
-  await<Args extends readonly unknown[], Outcome>(
-    command: TaskExtern<Args, Outcome>,
+  await<Args extends readonly unknown[], Out>(
+    command: TaskExtern<Args, Out>,
     ...args: Args
-  ): Promise<Outcome>;
+  ): Promise<Out>;
 }
-
-/** 延时结束时返回单调时钟读数。取消由拥有该等待的任务处理。 */
 export declare const delay: TaskExtern<[milliseconds: number], Result<number, 'invalid-duration'>>;
 
-export interface TextSelectionFacts {
-  readonly start: number;
-  readonly end: number;
-  readonly direction: 'forward' | 'backward' | 'none';
-}
-export interface TextEditFacts {
-  readonly type:
+type InputVal<T> = T | ReadHandle<T>;
+type BoolIn = InputVal<boolean>;
+type NumIn = InputVal<number>;
+type StrIn = InputVal<string>;
+type Handler<T> = ActionHandle<[T], void>;
+type Stamped<T> = ViewStamp & Ro<T>;
+
+export type TextSelectionFacts = Ro<{
+  start: number;
+  end: number;
+  direction: 'forward' | 'backward' | 'none';
+}>;
+export type TextEditFacts = Ro<{
+  type:
     | 'input'
     | 'change'
     | 'compositionStart'
     | 'compositionUpdate'
     | 'compositionEnd'
     | 'selectionChange';
-  readonly value: string;
-  readonly composing: boolean;
-  readonly data: Option<string>;
-  readonly inputType: Option<string>;
-  readonly selection: Option<TextSelectionFacts>;
-}
-export interface FileSelectionFacts {
-  readonly count: number;
-  readonly names: readonly string[];
-  readonly totalBytes: number;
-}
+  value: string;
+  composing: boolean;
+  data: Option<string>;
+  inputType: Option<string>;
+  selection: Option<TextSelectionFacts>;
+}>;
+export type FileSelectionFacts = Ro<{
+  count: number;
+  names: readonly string[];
+  totalBytes: number;
+}>;
 export type ImageStatus = 'idle' | 'loading' | 'loaded' | 'error';
-type NativeInput<T> = T | ReadHandle<T>;
-export interface ViewStamp {
-  readonly generation: number;
-  readonly revision: number;
-}
-export interface GeometrySample extends ViewStamp {
-  readonly requested: number;
-  readonly status: 'acknowledged' | 'superseded' | 'host-unavailable';
-  readonly measurable: boolean;
-  readonly width: number;
-  readonly height: number;
-}
-export interface AxisSample extends ViewStamp {
-  readonly phase: 'start' | 'move' | 'end' | 'cancel';
-  readonly reason: string;
-  readonly ratioX: number;
-  readonly ratioY: number;
-  readonly deltaX: number;
-  readonly deltaY: number;
-  readonly totalX: number;
-  readonly totalY: number;
-}
-export interface ScrollSample extends ViewStamp {
-  readonly position: number;
-  readonly viewportRatio: number;
-  readonly atStart: boolean;
-  readonly atEnd: boolean;
-}
-export interface WindowSample extends ViewStamp {
-  readonly start: number;
-  readonly end: number;
-  readonly keys: readonly string[];
-  readonly available: boolean;
-}
-export interface PresenceSample extends ViewStamp {
-  readonly phase: 'absent' | 'mounting' | 'present' | 'unmounting';
-}
+export type ViewStamp = Ro<{ generation: number; revision: number }>;
+export type GeometrySample = Stamped<{
+  requested: number;
+  status: 'acknowledged' | 'superseded' | 'host-unavailable';
+  measurable: boolean;
+  width: number;
+  height: number;
+}>;
+export type AxisSample = Stamped<{
+  phase: 'start' | 'move' | 'end' | 'cancel';
+  reason: string;
+  ratioX: number;
+  ratioY: number;
+  deltaX: number;
+  deltaY: number;
+  totalX: number;
+  totalY: number;
+}>;
+export type ScrollSample = Stamped<{
+  position: number;
+  viewportRatio: number;
+  atStart: boolean;
+  atEnd: boolean;
+}>;
+export type WindowSample = Stamped<{
+  start: number;
+  end: number;
+  keys: readonly string[];
+  available: boolean;
+}>;
+export type PresenceSample = Stamped<{ phase: 'absent' | 'mounting' | 'present' | 'unmounting' }>;
 export type MaterialIntent = 'liquid-glass' | 'adaptive-blur';
 export type MaterialBackend = 'self-optical' | 'system-native' | 'browser-compositor';
 export type MaterialDecision = 'removed' | 'unavailable' | 'opaque-fallback' | 'eligible';
 export type MaterialMotion = 'static' | 'press';
-export type MaterialSourceRequest =
-  | { readonly kind: 'owned-scene'; readonly slot: string }
-  | { readonly kind: 'in-app-backdrop' }
-  | { readonly kind: 'behind-window' };
+export type MaterialSourceRequest = Ro<
+  { kind: 'owned-scene'; slot: string } | { kind: 'in-app-backdrop' } | { kind: 'behind-window' }
+>;
 export type MaterialCandidate =
   | {
-      readonly intent: 'liquid-glass';
-      readonly variant?: 'regular' | 'clear';
-      readonly tint?: 'style-fill';
-      readonly deformation?: {
-        readonly kind: 'press';
-        readonly phase: 'rest' | 'pressed';
-        readonly contact?: 'pointer';
-      };
+      intent: 'liquid-glass';
+      variant?: 'regular' | 'clear';
+      tint?: 'style-fill';
+      deformation?: { kind: 'press'; phase: 'rest' | 'pressed'; contact?: 'pointer' };
     }
-  | {
-      readonly intent: 'adaptive-blur';
-      readonly tone?: 'system' | 'light' | 'dark';
-    };
-export interface MaterialSample extends ViewStamp {
-  readonly decision: MaterialDecision;
-  readonly requestedIntent: Option<MaterialIntent>;
-  readonly selectedBackend: Option<MaterialBackend>;
-  readonly selectedProfile: Option<string>;
-  readonly effectiveMotion: Option<MaterialMotion>;
-  readonly diagnostics: readonly string[];
-}
+  | { intent: 'adaptive-blur'; tone?: 'system' | 'light' | 'dark' };
+export type MaterialSample = Stamped<{
+  decision: MaterialDecision;
+  requestedIntent: Option<MaterialIntent>;
+  selectedBackend: Option<MaterialBackend>;
+  selectedProfile: Option<string>;
+  effectiveMotion: Option<MaterialMotion>;
+  diagnostics: readonly string[];
+}>;
 export type OverlayPlacement = 'top' | 'right' | 'bottom' | 'left';
 export type OverlayAlign = 'start' | 'center' | 'end';
 export type DismissReason = 'escape' | 'outside.press' | 'focus.outside';
-export interface PositionSample extends ViewStamp {
-  readonly x: number;
-  readonly y: number;
-  readonly placement: OverlayPlacement;
-  readonly align: OverlayAlign;
-  readonly availableWidth: number;
-  readonly availableHeight: number;
-  readonly anchored: boolean;
-}
-export interface FocusScopeOptions {
-  readonly entry?: 'first' | 'container' | 'manual';
-  readonly restore?: 'trigger' | 'previous' | 'none';
-  readonly trap?: NativeInput<boolean>;
-  readonly loop?: NativeInput<boolean>;
-}
+export type PositionSample = Stamped<{
+  x: number;
+  y: number;
+  placement: OverlayPlacement;
+  align: OverlayAlign;
+  availableWidth: number;
+  availableHeight: number;
+  anchored: boolean;
+}>;
+export type FocusScopeOptions = {
+  entry?: 'first' | 'container' | 'manual';
+  restore?: 'trigger' | 'previous' | 'none';
+  trap?: BoolIn;
+  loop?: BoolIn;
+};
 export declare function asFocusScope(options: FocusScopeOptions): void;
+
 export interface ViewDefinition {
   overlay<R extends PartRoles>(options: {
-    readonly open: NativeInput<boolean>;
-    readonly portal?: NativeInput<boolean>;
-    /** ID of the destination in the owner document. Omission selects the body. */
-    readonly container?: NativeInput<string>;
-    readonly family?: AnatomyFamily<R>;
-    readonly trigger?: keyof R & string;
-    readonly anchor?: keyof R & string;
+    open: BoolIn;
+    portal?: BoolIn;
+    container?: StrIn;
+    family?: AnatomyFamily<R>;
+    trigger?: keyof R & string;
+    anchor?: keyof R & string;
   }): void;
   positioning(options: {
-    readonly placement?: OverlayPlacement;
-    readonly align?: OverlayAlign;
-    readonly strategy?: 'fixed' | 'absolute';
-    readonly sideOffset?: NativeInput<number>;
-    readonly alignOffset?: NativeInput<number>;
-    readonly avoidCollisions?: NativeInput<boolean>;
-    readonly collisionPadding?: NativeInput<number>;
-    readonly x?: NativeInput<number>;
-    readonly y?: NativeInput<number>;
-    readonly onSample?: ActionHandle<[PositionSample], void>;
+    placement?: OverlayPlacement;
+    align?: OverlayAlign;
+    strategy?: 'fixed' | 'absolute';
+    sideOffset?: NumIn;
+    alignOffset?: NumIn;
+    avoidCollisions?: BoolIn;
+    collisionPadding?: NumIn;
+    x?: NumIn;
+    y?: NumIn;
+    onSample?: Handler<PositionSample>;
   }): void;
   boundary(options: {
-    readonly closeOnEscape?: NativeInput<boolean>;
-    readonly closeOnOutsidePress?: NativeInput<boolean>;
-    readonly closeOnFocusOutside?: NativeInput<boolean>;
-    readonly onDismiss: ActionHandle<[DismissReason], void>;
+    closeOnEscape?: BoolIn;
+    closeOnOutsidePress?: BoolIn;
+    closeOnFocusOutside?: BoolIn;
+    onDismiss: Handler<DismissReason>;
   }): void;
   focusScope(options: FocusScopeOptions): void;
   geometry(options: {
-    readonly revision: NativeInput<number>;
-    readonly request?: NativeInput<number>;
-    readonly mode?: 'exact' | 'at-least';
-    readonly onSample?: ActionHandle<[GeometrySample], void>;
+    revision: NumIn;
+    request?: NumIn;
+    mode?: 'exact' | 'at-least';
+    onSample?: Handler<GeometrySample>;
   }): void;
   axis(options: {
-    readonly mode: 'horizontal' | 'vertical' | 'both';
-    readonly disabled?: NativeInput<boolean>;
-    readonly reverse?: NativeInput<boolean>;
-    readonly onSample: ActionHandle<[AxisSample], void>;
+    mode: 'horizontal' | 'vertical' | 'both';
+    disabled?: BoolIn;
+    reverse?: BoolIn;
+    onSample: Handler<AxisSample>;
   }): void;
   scroll(options: {
-    readonly mode?: 'horizontal' | 'vertical';
-    readonly preserveAnchor?: NativeInput<boolean>;
-    readonly position?: NativeInput<number>;
-    readonly onSample?: ActionHandle<[ScrollSample], void>;
+    mode?: 'horizontal' | 'vertical';
+    preserveAnchor?: BoolIn;
+    position?: NumIn;
+    onSample?: Handler<ScrollSample>;
   }): void;
   window(options: {
-    readonly keys: ReadHandle<readonly string[]>;
-    readonly itemExtent: NativeInput<number>;
-    readonly overscan?: NativeInput<number>;
-    readonly limit?: NativeInput<number>;
-    readonly onSample?: ActionHandle<[WindowSample], void>;
+    keys: ReadHandle<readonly string[]>;
+    itemExtent: NumIn;
+    overscan?: NumIn;
+    limit?: NumIn;
+    onSample?: Handler<WindowSample>;
   }): void;
   presence(options: {
-    readonly present: NativeInput<boolean>;
-    readonly mode?: 'immediate' | 'transition';
-    readonly duration?: NativeInput<number>;
-    readonly onSample?: ActionHandle<[PresenceSample], void>;
+    present: BoolIn;
+    mode?: 'immediate' | 'transition';
+    duration?: NumIn;
+    onSample?: Handler<PresenceSample>;
   }): void;
   material(options: {
-    readonly source: MaterialSourceRequest;
-    readonly paintReservation?: 'required';
-    readonly onSample?: ActionHandle<[MaterialSample], void>;
+    source: MaterialSourceRequest;
+    paintReservation?: 'required';
+    onSample?: Handler<MaterialSample>;
   }): void;
 }
 
 export interface NativeDefinition {
   textControl(options: {
-    readonly lineMode: 'single' | 'multiline';
-    readonly value?: PropHandle<Presence<string>>;
-    readonly defaultValue?: NativeInput<string>;
-    readonly disabled?: NativeInput<boolean>;
-    readonly readOnly?: NativeInput<boolean>;
-    readonly placeholder?: NativeInput<string>;
-    readonly maxLength?: NativeInput<number>;
-    readonly name?: NativeInput<string>;
-    readonly onEdit?: ActionHandle<[TextEditFacts], void>;
+    lineMode: 'single' | 'multiline';
+    value?: PropHandle<Presence<string>>;
+    defaultValue?: StrIn;
+    disabled?: BoolIn;
+    readOnly?: BoolIn;
+    placeholder?: StrIn;
+    maxLength?: NumIn;
+    name?: StrIn;
+    onEdit?: Handler<TextEditFacts>;
   }): void;
   imageView(options: {
-    readonly src: NativeInput<string>;
-    readonly alt?: NativeInput<string>;
-    readonly decorative?: NativeInput<boolean>;
-    readonly fit?: NativeInput<'contain' | 'cover' | 'fill'>;
-    readonly onStatus?: ActionHandle<[ImageStatus], void>;
+    src: StrIn;
+    alt?: StrIn;
+    decorative?: BoolIn;
+    fit?: InputVal<'contain' | 'cover' | 'fill'>;
+    onStatus?: Handler<ImageStatus>;
   }): void;
   filePicker(options: {
-    readonly accept?: NativeInput<string>;
-    readonly multiple?: NativeInput<boolean>;
-    readonly disabled?: NativeInput<boolean>;
-    readonly onSelection?: ActionHandle<[FileSelectionFacts], void>;
-  }): { readonly reset: Identity<'file-reset'> };
+    accept?: StrIn;
+    multiple?: BoolIn;
+    disabled?: BoolIn;
+    onSelection?: Handler<FileSelectionFacts>;
+  }): Ro<{ reset: Identity<'file-reset'> }>;
 }
 
-export interface FocusRequestOptions {
-  readonly reason?: 'programmatic' | 'keyboard' | 'pointer';
-  readonly preventScroll?: boolean;
-}
+export type FocusRequestOptions = {
+  reason?: 'programmatic' | 'keyboard' | 'pointer';
+  preventScroll?: boolean;
+};
 export interface Focusable {
   readonly focused: TypedHandle<'focus-fact', boolean>;
   readonly focusVisible: TypedHandle<'focus-fact', boolean>;
   readonly focusSelf: Identity<'focus-command'>;
-  configure(options: { readonly disabled: boolean | ReadHandle<boolean> }): void;
+  configure(options: { disabled: BoolIn }): void;
 }
 export declare function asFocusable(): Focusable;
 export interface Accessible {
   role(role: string): void;
   nameFromContent(): void;
-  name(name: string | ReadHandle<string>): void;
+  name(name: StrIn): void;
   state(key: 'pressed' | 'disabled', value: ReadHandle<boolean>): void;
   action(key: 'activate', action: ActionHandle<[], void>): void;
 }
 export declare function asAccessible(): Accessible;
 export declare function asTrigger(): void;
 export interface ControlLabel {
-  label(options: { readonly naming: boolean; readonly activation: boolean }): void;
-  target(activate: ActionHandle<[], void>): void;
+  label(options: { naming: boolean; activation: boolean }): void;
+  target(action: ActionHandle<[], void>): void;
 }
 export declare function asControlLabel(): ControlLabel;
-export interface AsHook<Result> extends Identity<'as-hook'> {
-  (): Result;
+export interface AsHook<R> extends Identity<'as-hook'> {
+  (): R;
 }
-export declare function defineAsHook<Result>(declaration: {
-  readonly name: string;
-  readonly setup: (def: Definition) => Result;
-}): AsHook<Result>;
+export declare function defineAsHook<R>(decl: {
+  name: string;
+  setup: (def: Definition) => R;
+}): AsHook<R>;
 
 export interface ExposeDefinition {
-  method(publicName: string, command: Identity<'focus-command' | 'file-reset'>): void;
-  state<Value>(publicName: string, handle: ReadHandle<Value>): void;
-  action<Args extends readonly unknown[], Outcome>(
-    publicName: string,
-    action: ActionHandle<Args, Outcome>
-  ): void;
-  event<Payload>(publicName: string): EventHandle<Payload>;
-  controlled<Value>(
-    prop: PropHandle<Presence<Value>>,
-    request: EventHandle<Value>,
-    local?: StateHandle<Value>
+  method(name: string, command: Identity<'focus-command' | 'file-reset'>): void;
+  state<V>(name: string, handle: ReadHandle<V>): void;
+  action<Args extends readonly unknown[], Out>(name: string, action: ActionHandle<Args, Out>): void;
+  event<P>(name: string): EventHandle<P>;
+  controlled<V>(
+    prop: PropHandle<Presence<V>>,
+    request: EventHandle<V>,
+    local?: StateHandle<V>
   ): void;
 }
 
-export interface PointerFacts {
-  readonly pointerType: 'mouse' | 'touch' | 'pen' | 'unknown';
-  readonly pointerButtons: 'none' | 'active' | 'unknown';
-}
-
-export interface KeyFacts {
-  readonly key: string;
-  readonly code: string;
-  readonly repeat: boolean;
-  readonly altKey: boolean;
-  readonly ctrlKey: boolean;
-  readonly metaKey: boolean;
-  readonly shiftKey: boolean;
-}
-
+export type PointerFacts = Ro<{
+  pointerType: 'mouse' | 'touch' | 'pen' | 'unknown';
+  pointerButtons: 'none' | 'active' | 'unknown';
+}>;
+export type KeyFacts = Ro<{
+  key: string;
+  code: string;
+  repeat: boolean;
+  altKey: boolean;
+  ctrlKey: boolean;
+  metaKey: boolean;
+  shiftKey: boolean;
+}>;
 type PointerInput = `pointer.${'down' | 'move' | 'up' | 'cancel' | 'enter' | 'leave'}`;
 type KeyInput = 'key.down' | 'key.up';
 type PressInput = `press.${'start' | 'end' | 'cancel' | 'commit'}`;
-type Input = PointerInput | KeyInput | PressInput;
-type FactsOf<E extends Input> = E extends PointerInput ? PointerFacts : KeyFacts;
-type FactArgs<E extends Input> = E extends PressInput ? [] : [facts: FactsOf<E>];
+type InputEvent = PointerInput | KeyInput | PressInput;
+type FactArgs<E extends InputEvent> = E extends PressInput
+  ? []
+  : [facts: E extends PointerInput ? PointerFacts : KeyFacts];
 
 export interface InputReadContext {
-  get<Value>(
-    handle: StateHandle<Value> | TypedHandle<'focus-fact' | 'preference-fact', Value>
-  ): ReadValue<Value>;
+  get<V>(handle: StateHandle<V> | TypedHandle<'focus-fact' | 'preference-fact', V>): ReadValue<V>;
 }
-
-/** The host evaluates this predicate before returning from the current input callback. */
-export interface InputResponse<E extends Input> {
-  readonly preventDefault: (read: InputReadContext, ...args: FactArgs<E>) => boolean;
+export interface InputResponse<E extends InputEvent> {
+  preventDefault: (read: InputReadContext, ...args: FactArgs<E>) => boolean;
 }
-
 export interface EventDefinition {
-  on<E extends Input, Args extends [] | FactArgs<E>>(
-    eventName: E,
+  on<E extends InputEvent, Args extends [] | FactArgs<E>>(
+    event: E,
     action: ActionHandle<Args, void>,
     response?: InputResponse<E>
   ): void;
-  /** Unlowered semantic families still reach the target capability diagnostic. */
-  on<const E extends string, Args extends readonly unknown[], Outcome>(
-    eventName: E,
-    action: E extends Input ? never : ActionHandle<Args, Outcome>
+  on<const E extends string, Args extends readonly unknown[], Out>(
+    event: E,
+    action: E extends InputEvent ? never : ActionHandle<Args, Out>
   ): void;
   onGlobal<E extends PointerInput | KeyInput, Args extends [] | FactArgs<E>>(
-    eventName: E,
+    event: E,
     action: ActionHandle<Args, void>,
     response?: InputResponse<E>
   ): void;
 }
-
 export interface LifecycleDefinition {
   onUnmounted(action: ActionHandle<[], void>): void;
-  onCreated<Args extends readonly unknown[], Outcome>(
-    action: ActionHandle<Args, Outcome> & ([] extends Args ? unknown : never)
+  onCreated<Args extends readonly unknown[], Out>(
+    action: ActionHandle<Args, Out> & ([] extends Args ? unknown : never)
   ): void;
 }
-
 export interface ContextDefinition {
-  provide<Value>(key: ContextKey<Value>, project: (read: ReadContext) => Value): void;
-  consume<Value>(key: ContextKey<Value>): ConsumedContext<Value>;
+  provide<V>(key: ContextKey<V>, provider: (read: ReadContext) => V): void;
+  consume<V>(key: ContextKey<V>): ConsumedContext<V>;
 }
-
 export interface MetaDefinition {
-  preference<Key extends PreferenceKey>(key: Key): PreferenceHandle<Key>;
+  preference<K extends PreferenceKey>(key: K): PreferenceHandle<K>;
 }
 
 export interface Definition {
-  readonly view: ViewDefinition;
-  readonly native: NativeDefinition;
-  readonly anatomy: AnatomyDefinition;
-  readonly props: PropsDefinition;
-  readonly state: StateDefinition;
-  readonly expose: ExposeDefinition;
-  readonly event: EventDefinition;
-  readonly lifecycle: LifecycleDefinition;
-  readonly context: ContextDefinition;
-  readonly meta: MetaDefinition;
+  view: ViewDefinition;
+  native: NativeDefinition;
+  anatomy: AnatomyDefinition;
+  props: PropsDefinition;
+  state: StateDefinition;
+  expose: ExposeDefinition;
+  event: EventDefinition;
+  lifecycle: LifecycleDefinition;
+  context: ContextDefinition;
+  meta: MetaDefinition;
   rule(
     rule:
-      | { readonly when: (read: ReadContext) => boolean; readonly style: StyleTokens }
-      | { readonly when: (read: ReadContext) => boolean; readonly material: MaterialCandidate }
+      | { when: (read: ReadContext) => boolean; style: StyleTokens }
+      | { when: (read: ReadContext) => boolean; material: MaterialCandidate }
   ): void;
   observe(
     watched: WatchedHandle | readonly [WatchedHandle, ...WatchedHandle[]],
     action: ActionHandle<[], void>
   ): void;
-  derive<Value>(name: string, compute: (read: ReadContext) => Value): DerivedHandle<Value>;
-  action<Args extends readonly unknown[], Outcome>(
+  derive<V>(name: string, compute: (read: ReadContext) => V): DerivedHandle<V>;
+  action<Args extends readonly unknown[], Out>(
     name: string,
-    execute: (run: ActionContext, ...args: Args) => Outcome
-  ): ActionHandle<Args, Outcome>;
-  task<Args extends readonly unknown[], Outcome>(
+    execute: (run: ActionContext, ...args: Args) => Out
+  ): ActionHandle<Args, Out>;
+  task<Args extends readonly unknown[], Out>(
     name: string,
-    options: { readonly policy: 'latest' | 'parallel' | 'serial' },
-    execute: (task: TaskContext, ...args: Args) => Promise<Outcome>
-  ): TaskHandle<Args, Outcome>;
+    options: { policy: 'latest' | 'parallel' | 'serial' },
+    execute: (task: TaskContext, ...args: Args) => Promise<Out>
+  ): TaskHandle<Args, Out>;
 }
 
 export interface Prototype extends Identity<'prototype'> {}
 export interface TemplateNode extends Identity<'template-node'> {}
-
-interface ElementOptions {
-  readonly tabIndex?: number;
-  readonly style?: StyleTokens;
-  readonly disabled?: boolean;
-}
-
 export interface SvgNode extends TemplateNode {
   readonly svgNode: unique symbol;
 }
 type SvgChildren = SvgNode | readonly SvgChildren[];
 type SvgScalar = string | number;
-interface SvgPaint {
-  readonly fill?: SvgScalar;
-  readonly stroke?: SvgScalar;
-  readonly strokeWidth?: SvgScalar;
-  readonly strokeLinecap?: SvgScalar;
-  readonly strokeLinejoin?: SvgScalar;
-  readonly fillRule?: SvgScalar;
-  readonly clipRule?: SvgScalar;
-  readonly opacity?: SvgScalar;
-  readonly transform?: string;
-}
+type SvgPaint = {
+  fill?: SvgScalar;
+  stroke?: SvgScalar;
+  strokeWidth?: SvgScalar;
+  strokeLinecap?: SvgScalar;
+  strokeLinejoin?: SvgScalar;
+  fillRule?: SvgScalar;
+  clipRule?: SvgScalar;
+  opacity?: SvgScalar;
+  transform?: string;
+};
 export interface SvgFactories {
   root(
     props: SvgPaint & {
@@ -707,29 +587,21 @@ export interface SvgFactories {
   ellipse(props: SvgPaint & { cx: number; cy: number; rx: number; ry: number }): SvgNode;
   polygon(props: SvgPaint & { points: string }): SvgNode;
 }
-
 export interface Renderer extends ReadContext {
   nativeControl(): TemplateNode;
-  readonly svg: SvgFactories;
+  svg: SvgFactories;
   slot(): TemplateNode;
   el(
     tag: string,
-    options?: ElementOptions,
+    options?: { tabIndex?: number; style?: StyleTokens; disabled?: boolean },
     children?: readonly (TemplateNode | string)[]
   ): TemplateNode;
-  // The producer links the resolved child to its setup-declared schema and
-  // checks the supplied keys, values and required inputs at this call site.
-  child<
-    const Props extends object & {
-      readonly [Name in keyof Props]: PropValues[keyof PropValues] | readonly string[];
-    },
-  >(
-    prototype: Prototype,
-    options: { readonly key: string | number; readonly props: Props & DataRecord<Props> }
+  child<const P extends object & { [K in keyof P]: PropValues[PartScalar] | readonly string[] }>(
+    proto: Prototype,
+    options: { key: string | number; props: P & DataRecord<P> }
   ): TemplateNode;
 }
-
-export declare function definePrototype(declaration: {
-  readonly name: string;
-  readonly setup: (def: Definition) => (renderer: Renderer) => TemplateNode;
+export declare function definePrototype(decl: {
+  name: string;
+  setup: (def: Definition) => (render: Renderer) => TemplateNode;
 }): Prototype;

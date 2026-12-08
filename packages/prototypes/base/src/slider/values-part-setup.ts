@@ -90,6 +90,7 @@ export function setupSliderValuesPart(def: DefHandle<SliderValuesPartProps>, rol
       if (!disabled.get()) hovered!.set(true);
     });
     def.event.on('pointer.leave', () => hovered!.set(false));
+    def.event.on('pointer.cancel', () => hovered!.set(false));
     focus.focused.watch((current, event) => {
       // Focus can retire after the host has detached from its Anatomy domain.
       // Use only the method from the last observed provider publication; it

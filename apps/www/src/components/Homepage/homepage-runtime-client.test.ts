@@ -1024,3 +1024,39 @@ it.each(['shadcn', 'brutalist'] as const)(
     }
   }
 );
+
+it('recovers via external adapter switch after an initial startup failure leaves controller idle', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  const root = fixture();
+  fakes.materialize.mockRejectedValueOnce(new Error('initial wc chunk failed'));
+  handle = initHomepageRuntime(root);
+  await settle();
+  expect(handle!.getSnapshot().phase).toBe('idle');
+  expect(handle!.getSnapshot().generation).toBe(0);
+  expect(root.dataset.runtimeState).toBe('error');
+
+  document.dispatchEvent(new CustomEvent('proto-adapter:change', { detail: { adapter: 'react' } }));
+  await settle();
+
+  expect(handle!.getSnapshot().phase).toBe('ready');
+  expect(handle!.getSnapshot().selection.runtimeId).toBe('react');
+  expect(root.dataset.runtimeState).toBe('ready');
+});
+
+it('rolls back partial watchers and listeners when initHomepageRuntime throws mid-setup', () => {
+  const root = fixture();
+  const stopFirst = vi.fn();
+  const removeListener = vi.spyOn(document, 'removeEventListener');
+  fakes.watchTheme
+    .mockImplementationOnce(() => stopFirst)
+    .mockImplementationOnce(() => {
+      throw new Error('missing brutalist theme variables');
+    });
+
+  expect(() => initHomepageRuntime(root)).toThrow('missing brutalist theme variables');
+  expect(stopFirst).toHaveBeenCalledTimes(1);
+  expect(removeListener).toHaveBeenCalledWith('proto-adapter:change', expect.any(Function));
+  expect(
+    (root as HTMLElement & { __homepageRuntime__?: unknown }).__homepageRuntime__
+  ).toBeUndefined();
+});

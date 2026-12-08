@@ -17,64 +17,79 @@ test('同一 Hook 经别名和组合只展开一次，焦点和有序规则引�
   validateComponent(ir);
   const toggle = ir.components.find((body) => body.name === 'Toggle');
   const button = ir.components.find((body) => body.name === 'Button');
-  const focus = toggle.traits.focus;
-  assert.notEqual(focus.focused, button.traits.focus.focused);
-  assert.deepEqual(focus.source, button.traits.focus.source);
-  assert.equal(focus.command, 'focusSelf');
+  const capOf = (body, kind) => body.capabilities.find((c) => c.kind === kind);
+  const focus = capOf(toggle, 'focus');
+  const buttonFocus = capOf(button, 'focus');
+  const focusFields = (body) =>
+    body.behaviors
+      .find((fn) => fn.binding.id === capOf(body, 'focus').meta.publish)
+      .body.map((s) => s.target);
+  const [toggleFocused, toggleFocusVisible] = focusFields(toggle);
+  const [buttonFocused] = focusFields(button);
+  assert.notStrictEqual(focus, buttonFocus);
+  assert.deepEqual(focus.source, buttonFocus.source);
+  assert.equal(focus.meta.command, 'focusSelf');
   assert.deepEqual(
     toggle.fields.map((f) => f.binding.name),
     ['focused', 'focusVisible', 'active', 'pressed', 'ended']
   );
   assert.deepEqual(
     toggle.fields.slice(0, 2).map((f) => f.binding.id),
-    [focus.focused, focus.focusVisible]
+    [toggleFocused, toggleFocusVisible]
   );
   const behavior = (id) => toggle.behaviors.find((fn) => fn.binding.id === id);
+  const rules = toggle.capabilities.filter((c) => c.kind === 'style-rule');
   assert.deepEqual(
-    toggle.rules.map((r) => behavior(r.when).dependencies),
-    [[focus.focused], [focus.focusVisible], [toggle.controlled[0].local]]
+    rules.map((r) => behavior(r.inputs.find((i) => i.name === 'when').fn).dependencies),
+    [[toggleFocused], [toggleFocusVisible], [toggle.controlled[0].local]]
   );
   assert.deepEqual(
-    toggle.rules.map((r) => behavior(r.style).blocks[0].end.value.values),
+    rules.map(
+      (r) => behavior(r.inputs.find((i) => i.name === 'style').fn).body[0].value.value.values
+    ),
     [
       ['bg-blue-500', 'focused'],
       ['bg-green-500', 'visible'],
       ['bg-red-500', 'active'],
     ]
   );
-  assert.equal(toggle.traits.accessible.activate, toggle.traits.controlLabel.activate);
-  assert.equal(
-    toggle.traits.accessible.activate,
-    toggle.connections.find((c) => c.event === 'press.commit').fn
-  );
+  const accessible = capOf(toggle, 'accessible');
+  const controlLabel = capOf(toggle, 'control-label');
+  assert.equal(accessible.callback, controlLabel.callback);
+  assert.equal(accessible.callback, toggle.connections.find((c) => c.event === 'press.commit').fn);
   for (const [code, modify, site] of [
     [
       'unknown-binding',
       (body, other) => {
-        body.traits.focus.focused = other.fields[0].binding.id;
+        const pub = body.behaviors.find(
+          (fn) => fn.binding.id === capOf(body, 'focus').meta.publish
+        );
+        pub.body[0].target = other.fields.at(-1).binding.id;
       },
       'focus',
     ],
     [
       'wrong-arity',
       (body) => {
-        body.traits.focus.publish = body.traits.accessible.activate;
+        capOf(body, 'focus').meta.publish = capOf(body, 'accessible').callback;
       },
       'focus',
     ],
     [
       'illegal-effect',
       (body) => {
-        const publish = body.behaviors.find((fn) => fn.binding.id === body.traits.focus.publish);
-        const writes = publish.blocks[0].instructions;
-        writes[1].value = writes[0].value;
+        const pub = body.behaviors.find(
+          (fn) => fn.binding.id === capOf(body, 'focus').meta.publish
+        );
+        pub.body[1].target = pub.body[0].target;
       },
       'focus',
     ],
     [
       'type-mismatch',
       (body) => {
-        body.rules[0].when = body.rules[0].style;
+        const r = body.capabilities.find((c) => c.kind === 'style-rule');
+        r.inputs.find((i) => i.name === 'when').fn = r.inputs.find((i) => i.name === 'style').fn;
       },
       'rule',
     ],
@@ -89,7 +104,7 @@ test('同一 Hook 经别名和组合只展开一次，焦点和有序规则引�
       () => validateComponent(copy),
       (err) => {
         assert.equal(err.code, code);
-        assert.deepEqual(err.source, site === 'focus' ? focus.source : toggle.rules[0].source);
+        assert.deepEqual(err.source, site === 'focus' ? focus.source : rules[0].source);
         assert.ok(err.bindings.includes(toggle.id));
         return true;
       }
@@ -110,34 +125,26 @@ test('同一 Trigger 的第二个直接子 Trigger 产生可定位的源码诊�
   );
 });
 
-test('GPUI 从实际 wire 逐项拒绝未实现的原生能力并保留声明位置', async () => {
+test('GPUI 拒绝未实现的控制标签能力并支持焦点与规则原生降低', () => {
   const unit = authoredSource(source, 'Toggle', 'Toggle').component;
-  const options = { generator: process.env.PROTO_UI_GPUI_GENERATOR };
   const check = (ir, at, capability) =>
-    assert.rejects(emitGpui(ir, options), (error) => {
-      assert.equal(error.code, 'host-lowering', error.message);
-      assert.equal(error.category, 'backend-missing');
-      assert.deepEqual(error.source, at);
-      assert.equal(error.bindings[0], ir.id);
-      assert.ok(error.message.includes(capability), error.message);
-      return true;
-    });
-  await check(unit, unit.traits.focus.source, 'focus observation');
-  for (const [key, capability] of [
-    ['focus', 'focus observation'],
-    ['accessible', 'accessibility projection'],
-    ['trigger', 'trigger group'],
-    ['controlLabel', 'control label association'],
-    ['rules', 'ordered style rules'],
-  ]) {
-    const ir = structuredClone(unit);
-    if (key === 'rules') delete ir.traits;
-    else {
-      ir.traits = { [key]: ir.traits[key] };
-      delete ir.rules;
-    }
-    await check(ir, key === 'rules' ? ir.rules[0].source : ir.traits[key].source, capability);
-  }
+    assert.throws(
+      () => emitGpui(ir),
+      (error) => {
+        assert.equal(error.code, 'host-lowering', error.message);
+        assert.equal(error.category, 'backend-missing');
+        assert.deepEqual(error.source, at);
+        assert.equal(error.bindings[0], ir.id);
+        assert.ok(error.message.includes(capability), error.message);
+        return true;
+      }
+    );
+  const toggleLabel = unit.capabilities.find((c) => c.kind === 'control-label');
+  check(unit, toggleLabel.source, 'control-label');
   const label = authoredSource(source, 'Label', 'Label').component;
-  await check(label, label.traits.controlLabel.source, 'control label association');
+  check(label, label.capabilities.find((c) => c.kind === 'control-label').source, 'control-label');
+  const lowered = structuredClone(unit);
+  lowered.capabilities = lowered.capabilities.filter((c) => c.kind !== 'control-label');
+  const rust = emitGpui(lowered);
+  assert.match(rust, /bg-blue-500/);
 });

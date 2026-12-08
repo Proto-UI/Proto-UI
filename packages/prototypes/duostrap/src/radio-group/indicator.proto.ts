@@ -14,8 +14,7 @@ export default definePrototype<RadioGroupIndicatorProps, RadioGroupIndicatorExpo
   modules: asRadioGroupIndicator.modules,
   setup(def) {
     const state = asRadioGroupIndicator().stateHandles;
-    if (!state)
-      throw new Error('[duostrap-radio-group-indicator] Base context state required.');
+    if (!state) throw new Error('[duostrap-radio-group-indicator] Base context state required.');
     // Outer radio ring; the inner dot is painted by the renderer below.
     def.feedback.style.use(
       tw(
@@ -46,10 +45,12 @@ export default definePrototype<RadioGroupIndicatorProps, RadioGroupIndicatorExpo
     };
     state.checked.watch(refresh);
     state.disabled.watch(refresh);
-    def.lifecycle.onUnmounted(() => {
+    const clearUpdate = () => {
       update?.cancel();
       update = null;
-    });
+    };
+    def.lifecycle.onBeforeDispose(clearUpdate);
+    def.lifecycle.onUnmounted(clearUpdate);
     return (renderer) => [
       renderer.r.slot(),
       renderer.el('span', {

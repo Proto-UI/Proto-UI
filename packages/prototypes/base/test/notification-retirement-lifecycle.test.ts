@@ -935,7 +935,7 @@ for (const test of cases)
             definePrototype({
               name: 'notification-observer',
               setup(def) {
-                def.context.subscribe(test.context, retire);
+                def.context.subscribe(test.context as any, retire);
               },
             }),
             root.target
@@ -1114,7 +1114,7 @@ for (const test of cases.filter((test) =>
             definePrototype({
               name: 'created-request-observer',
               setup(def) {
-                def.context.subscribe(test.context, retire);
+                def.context.subscribe(test.context as any, retire);
               },
             }),
             root.target

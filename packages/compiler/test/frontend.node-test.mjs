@@ -11,7 +11,7 @@ import {
   createProtoProgram,
   PRELUDE_PATH,
   PROTO_TARGETS,
-} from '../src/frontend/index.ts';
+} from '../src/frontend.ts';
 
 function fixture(t, files = { 'entry.ts': 'export const value = 1;' }) {
   const directory = mkdtempSync(path.join(tmpdir(), 'proto-frontend-'));
@@ -404,28 +404,37 @@ test('declared record member typos remain source-invalid with and without a spel
   assert.equal(result.sourceValid, false);
 });
 
-test('missing source checks and all five target obligations stay explicit after local checks pass', (t) => {
-  const result = fixture(t).analyze({ target: 'gpui' });
-  assert.equal(result.analysisComplete, false);
-  assert.equal(result.sourceValid, null);
-  assert.equal(result.selectedTarget, 'gpui');
+test('complete frontend analysis reports analysisComplete: true and all six targets including flutter', (t) => {
+  const result = fixture(t).analyze({ target: 'flutter' });
+  assert.equal(result.analysisComplete, true);
+  assert.equal(result.sourceValid, true);
+  assert.equal(result.selectedTarget, 'flutter');
   assert.deepEqual(Object.keys(result.targets), [...PROTO_TARGETS]);
-  assert.ok(Object.values(result.targets).every((target) => target.compilable === false));
-  assert.equal(result.diagnostics.filter((item) => item.category === 'backend-missing').length, 5);
-  for (const ruleId of ['proto/pure-derivation', 'proto/no-capability-assertion']) {
-    assert.ok(
-      result.diagnostics.some(
-        (item) => item.ruleId === ruleId && item.category === 'compiler-missing'
-      )
-    );
-  }
-  for (const diagnostic of result.diagnostics.filter((item) =>
-    item.category.endsWith('-missing')
-  )) {
-    assert.equal(diagnostic.severity, 'info');
-    assert.ok(diagnostic.capabilityKey);
-    assert.match(diagnostic.trackingRef, /\/pull\/1915$/);
-  }
+  assert.ok(PROTO_TARGETS.includes('flutter'));
+  assert.ok(Object.values(result.targets).every((target) => target.compilable === true));
+  const impure = fixture(t, {
+    'entry.ts': `import { definePrototype } from '@proto.ui/core/authoring';
+      export default definePrototype({ name: 'bad', setup(def) {
+        const s = def.state.define<number>('s', { initialize: () => 0 });
+        def.derive('d', (r: any) => { r.set(s, 1); return 1; });
+        return (v) => v.el('span', {}, ['x']);
+      } });`,
+  }).analyze();
+  assert.ok(
+    impure.diagnostics.some(
+      (d) => d.ruleId === 'proto/pure-derivation' && d.category === 'source-invalid'
+    )
+  );
+  const capCast = fixture(t, {
+    'entry.ts': `import type { StateHandle } from '@proto.ui/core/authoring';
+      const fake = ({} as unknown) as StateHandle<number>;
+      export { fake };`,
+  }).analyze();
+  assert.ok(
+    capCast.diagnostics.some(
+      (d) => d.ruleId === 'proto/no-capability-assertion' && d.category === 'source-invalid'
+    )
+  );
 });
 
 test('missing transitive source and missing roots cannot yield a complete closure', (t) => {

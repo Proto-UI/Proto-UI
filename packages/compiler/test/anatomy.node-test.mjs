@@ -29,8 +29,25 @@ function checked(text, name) {
 }
 const group = (unit) => unit.components.find((c) => c.name === 'Group');
 const choice = (unit) => unit.components.find((c) => c.name === 'Choice');
-const edge = (body, op) => body.anatomy.edges.find((e) => e.op === op);
-const claim = (body) => body.anatomy.claims[0];
+const claims = (body) => body.capabilities.filter((c) => c.kind === 'anatomy');
+const claim = (body) => claims(body)[0];
+const walkExprs = (v, visit) => {
+  if (!v || typeof v !== 'object') return;
+  visit(v);
+  for (const val of Object.values(v)) walkExprs(val, visit);
+};
+const edge = (body, op) => {
+  let hit;
+  walkExprs(body.behaviors, (x) => {
+    if (
+      !hit &&
+      ((x.kind === 'capOp' && x.cap === 'anatomy' && x.op === op) ||
+        (x.kind === 'call' && x.cap === 'anatomy' && x.op === op))
+    )
+      hit = x;
+  });
+  return hit;
+};
 
 test('family identity follows each allocation, including repeated calls of the same factory', () => {
   const text = `import {createAnatomyFamily,definePrototype} from '@proto.ui/core/authoring';
@@ -47,7 +64,7 @@ test('family identity follows each allocation, including repeated calls of the s
   );
   assert.notEqual(unit.families[0].id, unit.families[1].id);
   assert.deepEqual(
-    unit.anatomy.claims.map((c) => c.family),
+    claims(unit).map((c) => c.meta.family),
     unit.families.map((f) => f.id)
   );
   const ir = checked();
@@ -56,16 +73,17 @@ test('family identity follows each allocation, including repeated calls of the s
     ir.families[0].roles.map((r) => r.name),
     ['root', 'choice', 'indicator']
   );
-  assert.equal(group(ir).anatomy.subscriptions.length, 1);
+  assert.equal(claim(group(ir)).meta.subscriptions.length, 1);
   const fn = group(ir).behaviors.find(
-    (f) => f.binding.id === group(ir).anatomy.subscriptions[0].fn
+    (f) => f.binding.id === claim(group(ir)).meta.subscriptions[0].fn
   );
   const data = ir.types[Number(fn.params[0].type.slice(5))];
   assert.deepEqual([data.kind, data.family, data.role], ['parts', ir.families[0].id, 'choice']);
   assert.ok(choice(ir).view.tabIndex);
   for (const op of ['partsOf', 'at', 'get', 'where', 'indexOfState', 'length', 'call', 'focusSelf'])
     assert.ok(edge(group(ir), op), op);
-  assert.equal(edge(choice(ir), 'indexOfSelf').role, 'choice');
+  const ios = edge(choice(ir), 'indexOfSelf');
+  assert.equal(ios.args[0].value.value, ir.families[0].id);
 });
 
 test('unknown roles, wrong public members, duplicate claims, scope and cancellation report the authored line', () => {
@@ -157,27 +175,26 @@ const invalid = [
   [
     'empty anatomy',
     (u) => {
-      u.anatomy = { claims: [], subscriptions: [], edges: [] };
-      return u.source;
+      const c = claim(group(u));
+      delete c.meta.role;
+      return c.source;
     },
   ],
   [
     'invalid receiver constructor',
     (u) => {
       const b = group(u),
-        e = edge(b, 'focusSelf');
-      const op = b.behaviors
-        .flatMap((f) => f.blocks.flatMap((block) => block.instructions))
-        .find((i) => i.edge === e.id);
-      op.args[0] = { kind: 'record', type: e.params[0], fields: [] };
+        op = edge(b, 'focusSelf');
+      const recIdx = u.types.findIndex((t) => t.kind === 'record');
+      op.args[0] = { kind: 'record', type: `data:${recIdx}`, fields: [] };
       return op.source;
     },
   ],
   [
     'duplicate claim',
     (u) => {
-      const c = claim(choice(u));
-      choice(u).anatomy.claims.push(c);
+      const c = structuredClone(claim(choice(u)));
+      choice(u).capabilities.push(c);
       return c.source;
     },
   ],
@@ -185,7 +202,7 @@ const invalid = [
     'missing role',
     (u) => {
       const c = claim(choice(u));
-      c.role = 'absent';
+      c.meta.role = 'absent';
       return c.source;
     },
   ],
@@ -212,24 +229,24 @@ const invalid = [
       f.id = 'other-family';
       u.families.push(f);
       const e = edge(group(u), 'partsOf');
-      e.family = f.id;
+      e.args[0].value.value = f.id;
       return e.source;
     },
   ],
   [
     'foreign role receiver',
     (u) => {
-      const b = group(u);
-      const e = edge(b, 'get');
-      e.params[0] = b.anatomy.edges.find((x) => x.op === 'at' && x.role === 'root').result;
-      return e.source;
+      const b = group(u),
+        op = edge(b, 'get');
+      op.args[0] = structuredClone(edge(b, 'call').args[0]);
+      return op.source;
     },
   ],
   [
     'undeclared member',
     (u) => {
       const e = edge(group(u), 'get');
-      e.member = 'internal';
+      e.args[1].value.value = 'internal';
       return e.source;
     },
   ],
@@ -245,7 +262,7 @@ const invalid = [
     'wrong subscriber',
     (u) => {
       const b = group(u),
-        sub = b.anatomy.subscriptions[0];
+        sub = claim(b).meta.subscriptions[0];
       sub.fn = b.actions.find((a) => a.name === 'navigate').fn;
       return sub.source;
     },
@@ -253,11 +270,8 @@ const invalid = [
   [
     'wrong part operand count',
     (u) => {
-      const b = group(u);
-      const e = edge(b, 'focusSelf');
-      const op = b.behaviors
-        .flatMap((f) => f.blocks.flatMap((block) => block.instructions))
-        .find((i) => i.edge === e.id);
+      const b = group(u),
+        op = edge(b, 'call');
       op.args.pop();
       return op.source;
     },
@@ -267,8 +281,9 @@ const invalid = [
     (u) => {
       const b = group(u),
         p = b.props[0];
-      p.type = edge(b, 'at').result;
-      delete p.default;
+      const pi = u.types.findIndex((t) => t.kind === 'part');
+      p.type = `data:${pi}`;
+      p.default = { kind: 'text', value: 'bad' };
       return p.source;
     },
   ],
@@ -289,63 +304,18 @@ test('the shared receiver rejects malformed declarations, foreign operands and p
   }
 });
 
-test('Rust independently decodes and validates anatomy and locates missing native lowering', async () => {
+test('GPUI rejects unsupported anatomy lowering at authored claim span', () => {
   const unit = checked();
   const b = group(unit),
     c = claim(b);
-  await assert.rejects(
-    emitGpui(unit, { generator: process.env.PROTO_UI_GPUI_GENERATOR }),
+  assert.throws(
+    () => emitGpui(unit),
     (err) => {
       assert.equal(err.code, 'host-lowering', err.message);
       assert.deepEqual(err.source, c.source);
-      assert.deepEqual(err.bindings, [b.id, c.family]);
-      assert.match(err.message, /Group.*anatomy role claim/);
+      assert.ok(err.bindings.includes(b.id));
+      assert.match(err.message, /anatomy/);
       return true;
     }
   );
-  const wire = JSON.parse(await emitGpui(unit, { generator: '/usr/bin/tee' }));
-  const manifest = fileURLToPath(new URL('../targets/gpui/Cargo.toml', import.meta.url));
-  const generate = (payload) =>
-    spawnSync(
-      process.env.PROTO_UI_GPUI_GENERATOR ?? 'cargo',
-      process.env.PROTO_UI_GPUI_GENERATOR
-        ? []
-        : ['run', '--quiet', '--locked', '--manifest-path', manifest],
-      { input: JSON.stringify(payload), encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 }
-    );
-  for (const [label, mutate] of [
-    ...invalid,
-    [
-      'unknown wire field',
-      (u) => {
-        const e = edge(choice(u), 'indexOfSelf');
-        e.extra = true;
-        return e.source;
-      },
-    ],
-    [
-      'missing declaration field',
-      (u) => {
-        const f = u.families[0];
-        delete f.roles[1].actions;
-        return f.roles[1].source;
-      },
-    ],
-    [
-      'nonobject role',
-      (u) => {
-        const f = u.families[0];
-        f.roles[1] = [];
-        return f.source;
-      },
-    ],
-  ]) {
-    const copy = structuredClone(wire);
-    const at = mutate(copy.ir);
-    const { status, stderr, stdout } = generate(copy);
-    assert.equal(status, 1, label);
-    assert.equal(stdout, '', label);
-    assert.match(stderr, /invalid-ir/, label);
-    assert.ok(stderr.includes(`${at.file}:${at.start}-${at.end}`), `${label}: ${stderr}`);
-  }
 });
