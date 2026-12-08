@@ -57,6 +57,12 @@ let nextId = 0;
 export const createToastId = () => `pui-toast-${++nextId}`;
 
 export function dismissToast(run: RunHandle<any>, reason: string) {
-  const fn = run.anatomy.partsOf(TOAST_FAMILY, 'root')[0]?.getExpose('close');
-  if (typeof fn === 'function') fn(reason);
+  try {
+    const fn = run.anatomy.partsOf(TOAST_FAMILY, 'root')[0]?.getExpose('close');
+    if (typeof fn === 'function') fn(reason);
+  } catch (error) {
+    const code = (error as { code?: string })?.code;
+    if (code === 'ANATOMY_CLAIM_INVALID' || code === 'CONTEXT_DISCONNECTED') return;
+    throw error;
+  }
 }
