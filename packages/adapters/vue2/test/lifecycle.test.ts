@@ -176,11 +176,12 @@ describe('adapter-vue2: lifecycle', () => {
         const mounted = createMountedVue2Adapter(proto);
         try {
           await flushVue2();
-          ping = mounted.vm.getExposes().ping;
+          const retainedPing = mounted.vm.getExposes().ping;
+          ping = retainedPing;
           mounted.unmount();
           await flushVue2();
           for (const event of events) expect(event).toEqual(['disconnect', 'ping']);
-          expect(() => ping()).toThrow(/terminal disposal/);
+          expect(() => retainedPing()).toThrow(/terminal disposal/);
         } finally {
           mounted.unmount();
         }
