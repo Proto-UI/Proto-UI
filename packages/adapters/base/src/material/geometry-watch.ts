@@ -1,4 +1,10 @@
+import { runAllSteps } from '../host/synchronous-steps';
 import { isOwnedCarrierMutation } from './paint-mutations';
+type HostWatcher = {
+  notify: () => void;
+  ownStyle: () => string | null;
+  ownTokens?: () => string | null;
+};
 /** Event-driven, one scheduled frame per document and one shared observer per
  * participating document/shadow tree. A static material
  * does not retain a perpetual per-surface RAF. External CSS animation outside
@@ -7,9 +13,7 @@ const observers = new WeakMap<
   Document,
   {
     listeners: Set<() => void>;
-    documentChanges: Map<HTMLElement, () => void>;
-    ownStyles: Map<HTMLElement, () => string | null>;
-    ownTokens: Map<HTMLElement, () => string | null>;
+    hostWatchers: Map<HTMLElement, Set<HostWatcher>>;
     resize: ResizeObserver | null;
     readonly revision: number;
     watchRoot(root: ShadowRoot): () => void;
@@ -27,17 +31,34 @@ export function observeMaterialGeometry(
   let shared = observers.get(doc);
   if (!shared) {
     const listeners = new Set<() => void>(),
-      documentChanges = new Map<HTMLElement, () => void>(),
-      ownStyles = new Map<HTMLElement, () => string | null>(),
-      ownTokens = new Map<HTMLElement, () => string | null>();
+      hostWatchers = new Map<HTMLElement, Set<HostWatcher>>();
     let frame: number | null = null;
     let revision = 0;
     const schedule = () => {
       if (!listeners.size || frame !== null) return;
       frame = win.requestAnimationFrame(() => {
         frame = null;
-        for (const fn of [...listeners]) fn();
+        runAllSteps(
+          [...listeners].map((fn) => () => {
+            if (listeners.has(fn)) fn();
+          })
+        );
       });
+    };
+    const matchesOwnAttribute = (
+      record: MutationRecord,
+      attribute: 'data-pui-style' | 'style',
+      pick: (watcher: HostWatcher) => (() => string | null) | undefined
+    ) => {
+      if (record.type !== 'attributes' || record.attributeName !== attribute) return false;
+      const set = hostWatchers.get(record.target as HTMLElement);
+      if (!set?.size) return false;
+      const current = (record.target as HTMLElement).getAttribute(attribute);
+      for (const watcher of set) {
+        const read = pick(watcher);
+        if (read && read() === current) return true;
+      }
+      return false;
     };
     const onMutation = (records: MutationRecord[]) => {
       let failed = false;
@@ -46,31 +67,24 @@ export function observeMaterialGeometry(
       // The old window may never get another animation frame. Notify only
       // migrated hosts now; ordinary geometry still coalesces below.
       if (records.some((record) => record.type === 'childList' && record.removedNodes.length))
-        for (const [host, notify] of [...documentChanges]) {
-          if (host.ownerDocument === doc) continue;
-          try {
-            notify();
-          } catch (error) {
-            if (!failed) failure = error;
-            failed = true;
+        for (const [watchedHost, set] of [...hostWatchers]) {
+          if (watchedHost.ownerDocument === doc) continue;
+          for (const watcher of [...set]) {
+            if (!set.has(watcher)) continue;
+            try {
+              watcher.notify();
+            } catch (error) {
+              if (!failed) failure = error;
+              failed = true;
+            }
           }
         }
       if (
         records.some(
           (record) =>
             !isOwnedCarrierMutation(record) &&
-            !(
-              record.type === 'attributes' &&
-              record.attributeName === 'data-pui-style' &&
-              ownTokens.has(record.target as HTMLElement) &&
-              (record.target as HTMLElement).getAttribute('data-pui-style') ===
-                ownTokens.get(record.target as HTMLElement)!()
-            ) &&
-            (record.type !== 'attributes' ||
-              record.attributeName !== 'style' ||
-              !ownStyles.has(record.target as HTMLElement) ||
-              (record.target as HTMLElement).getAttribute('style') !==
-                ownStyles.get(record.target as HTMLElement)!())
+            !matchesOwnAttribute(record, 'data-pui-style', (w) => w.ownTokens) &&
+            !matchesOwnAttribute(record, 'style', (w) => w.ownStyle)
         )
       ) {
         revision++;
@@ -111,9 +125,7 @@ export function observeMaterialGeometry(
     doc.addEventListener('animationend', schedule, true);
     shared = {
       listeners,
-      documentChanges,
-      ownStyles,
-      ownTokens,
+      hostWatchers,
       resize,
       get revision() {
         return revision;
@@ -183,22 +195,30 @@ export function observeMaterialGeometry(
     if (host.ownerDocument === doc) refreshRoots();
     changed(entry.revision);
   };
+  const watcher: HostWatcher = { notify, ownStyle, ownTokens: ownTokenSnapshot };
   refreshRoots();
   entry.listeners.add(notify);
-  entry.documentChanges.set(host, notify);
-  entry.ownStyles.set(host, ownStyle);
-  if (ownTokenSnapshot) entry.ownTokens.set(host, ownTokenSnapshot);
-  entry.resize?.observe(host);
+  let set = entry.hostWatchers.get(host);
+  if (!set) {
+    set = new Set();
+    entry.hostWatchers.set(host, set);
+    entry.resize?.observe(host);
+  }
+  set.add(watcher);
   return () => {
     if (retired) return;
     retired = true;
     entry.listeners.delete(notify);
-    entry.documentChanges.delete(host);
+    const currentSet = entry.hostWatchers.get(host);
+    if (currentSet) {
+      currentSet.delete(watcher);
+      if (currentSet.size === 0) {
+        entry.hostWatchers.delete(host);
+        entry.resize?.unobserve(host);
+      }
+    }
     for (const release of rootLeases.values()) release();
     rootLeases.clear();
-    entry.ownStyles.delete(host);
-    entry.ownTokens.delete(host);
-    entry.resize?.unobserve(host);
     if (!entry.listeners.size) {
       entry.stop();
       observers.delete(doc);
