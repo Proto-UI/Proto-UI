@@ -58,8 +58,17 @@ export function setupSwitchRootVisual(
   });
   if (invalid) {
     def.rule({
-      when: (w) => w.state(invalid).eq(true),
+      when: (w) => w.all(w.state(invalid).eq(true), w.state(state.focusVisible).eq(false)),
       intent: (i) => i.feedback.style.use(tw('border-destructive ring-2 ring-destructive')),
+    });
+    def.rule({
+      when: (w) => w.all(w.state(invalid).eq(true), w.state(state.focusVisible).eq(true)),
+      intent: (i) =>
+        i.feedback.style.use(
+          tw(
+            'border-destructive outline-none ring-2 ring-destructive ring-offset-2 ring-offset-background forced-colors-focus-outline'
+          )
+        ),
     });
   }
 }
