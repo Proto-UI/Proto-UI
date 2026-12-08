@@ -119,11 +119,18 @@ export function diffSpecSnapshots(from: SpecSnapshot, to: SpecSnapshot): SpecSna
       compareSpecVersions(from.version, entity.activeSince) >= 0 !==
         compareSpecVersions(to.version, entity.activeSince) >= 0;
 
+    const deprecationCrossed =
+      entity.deprecatedSince !== undefined &&
+      compareSpecVersions(from.version, entity.deprecatedSince) >= 0 !==
+        compareSpecVersions(to.version, entity.deprecatedSince) >= 0;
+
     if (
       revisions.length > 0 ||
       previous.status !== entity.status ||
       previous.activeSince !== entity.activeSince ||
-      activationCrossed
+      previous.deprecatedSince !== entity.deprecatedSince ||
+      activationCrossed ||
+      deprecationCrossed
     ) {
       revised.push({ before: previous, after: entity, revisions });
     }

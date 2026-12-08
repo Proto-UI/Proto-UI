@@ -271,11 +271,7 @@ export function initSidebarCurrentVisibility(boundary: HTMLElement): () => void 
       yieldToUser();
   };
   const scroll = (event: Event) => {
-    if (
-      !measured ||
-      !(event.target instanceof view.HTMLElement) ||
-      event.target !== scrollOwner
-    )
+    if (!measured || !(event.target instanceof view.HTMLElement) || event.target !== scrollOwner)
       return;
     if (
       expectedScroll?.owner === event.target &&
@@ -342,8 +338,9 @@ export function initSidebarCurrentVisibility(boundary: HTMLElement): () => void 
   document.addEventListener('astro:before-swap', destroy);
   view.addEventListener('pageshow', pageShow);
   document.fonts?.ready.then(() => {
-    if (alive && !yielded) {
-      fontsReady = true;
+    if (!alive) return;
+    fontsReady = true;
+    if (!yielded) {
       pending = true;
       stableFrames = 0;
       schedule();

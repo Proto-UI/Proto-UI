@@ -1,4 +1,6 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
+import { CapsVault, ModuleBase } from '@proto.ui/module-base';
+import { createExposeModule } from '../src/create';
 import { ExposeModuleImpl } from '../src/impl';
 import { createExposeEventDeclaration, isExposeEventDeclaration } from '../src/types';
 import { makeCaps, createSysCaps } from './utils/fake-caps';
@@ -113,5 +115,59 @@ describe('ExposeModuleImpl (contract-ish)', () => {
 
     impl.dispose();
     expect(() => impl.port.getAll()).toThrow();
+  });
+
+  it('throws EXPOSE_DISPOSED rather than EXPOSE_PHASE_VIOLATION when exposing after disposal', () => {
+    const sys = createSysCaps();
+    const caps = makeCaps({ sys });
+    const impl = new ExposeModuleImpl(caps, 'p-x');
+    sys.__setExecPhase('callback');
+    impl.dispose();
+    let caught: any;
+    try {
+      impl.expose('late', 1);
+    } catch (error) {
+      caught = error;
+    }
+    expect(caught?.code).toBe('EXPOSE_DISPOSED');
+  });
+
+  it('works with a real CapsVault lacking SYS_CAP, forwards phase hooks, and detaches caps on disposal', () => {
+    const vault = new CapsVault();
+    const mod = createExposeModule({
+      init: { prototypeName: 'expose-no-sys', declarations: [] },
+      caps: vault,
+      deps: {} as any,
+    });
+    expect(() => mod.facade.expose('ok', 1)).not.toThrow();
+    expect((mod as any).port.get('ok')).toBe(1);
+    mod.hooks.onProtoPhase?.('mounted');
+    expect(() => mod.facade.expose('after-setup', 2)).toThrow();
+    mod.hooks.dispose?.();
+
+    // Verify ModuleBase.trySys() fallback and onInstancePhase('disposed') caps detachment directly.
+    const onEpoch = vi.fn();
+    const deferred = vi.fn();
+    class ProbeModule extends ModuleBase {
+      checkSetup() {
+        this.ensureSetup('probe.setup');
+      }
+      queue() {
+        this.defer(deferred);
+      }
+      protected override onCapsEpoch(): void {
+        onEpoch();
+      }
+    }
+    const probeVault = new CapsVault();
+    const probe = new ProbeModule(probeVault, 'probe');
+    expect(() => probe.checkSetup()).not.toThrow();
+    probe.onProtoPhase('mounted');
+    expect(() => probe.checkSetup()).toThrow();
+    probe.queue();
+    probe.onInstancePhase('disposed');
+    probeVault.resetAttached();
+    expect(onEpoch).not.toHaveBeenCalled();
+    expect(deferred).not.toHaveBeenCalled();
   });
 });

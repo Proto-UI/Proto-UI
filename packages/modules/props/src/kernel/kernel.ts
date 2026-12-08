@@ -5,7 +5,7 @@ import type { PropsKernelDiag } from '../types';
 import type { PropsResolveMeta } from './types';
 import { isJsonPropsValue } from './json-value';
 
-const hasOwn = (obj: object, key: PropertyKey) => Object.prototype.hasOwnProperty.call(obj, key);
+const hasOwn = (obj: object, key: PropertyKey) => Object.hasOwn(obj, key);
 
 function shallowFreeze<T extends object>(o: T): Readonly<T> {
   return Object.freeze({ ...o });
@@ -18,8 +18,9 @@ export function diffKeys<K extends string = string>(
 ): K[] {
   const changed: K[] = [];
   for (const k of keys) {
-    if (!Object.is((prev as Record<string, unknown>)[k], (next as Record<string, unknown>)[k]))
-      changed.push(k);
+    const a = hasOwn(prev, k) ? (prev as Record<string, unknown>)[k] : undefined;
+    const b = hasOwn(next, k) ? (next as Record<string, unknown>)[k] : undefined;
+    if (!Object.is(a, b)) changed.push(k);
   }
   return changed;
 }
@@ -49,7 +50,7 @@ export class PropsKernel<P extends PropsBaseType> {
    * Per-key previous non-empty valid resolved candidate.
    * Used only for provided-empty or invalid fallback; missing always skips it.
    */
-  private prevValid: Record<string, unknown> = {};
+  private prevValid: Record<string, unknown> = Object.create(null);
 
   private raw: Readonly<P & PropsBaseType> = Object.freeze({} as Readonly<P & PropsBaseType>);
   private resolved: PropsSnapshot<P> = Object.freeze({} as PropsSnapshot<P>) as PropsSnapshot<P>;
@@ -144,9 +145,14 @@ export class PropsKernel<P extends PropsBaseType> {
 
     const normalized = this.normalizeRawInput(nextRawInput ?? {});
     const nextRaw = shallowFreeze(normalized) as Readonly<P & PropsBaseType>;
-    this.raw = nextRaw;
 
-    const { snapshot: nextResolved, meta } = this.resolve(nextRaw, /* strict */ true);
+    const {
+      snapshot: nextResolved,
+      meta,
+      nextPrevValid,
+    } = this.resolve(nextRaw, /* strict */ true);
+    this.raw = nextRaw;
+    this.prevValid = nextPrevValid;
     this.resolved = nextResolved;
 
     if (!this.hydrated) {
@@ -184,7 +190,8 @@ export class PropsKernel<P extends PropsBaseType> {
    * Contract: define/setDefaults should make get() immediately meaningful.
    */
   private recomputeResolved(): void {
-    const { snapshot } = this.resolve(this.raw, /* strict */ false);
+    const { snapshot, nextPrevValid } = this.resolve(this.raw, /* strict */ false);
+    this.prevValid = nextPrevValid;
     this.resolved = snapshot;
   }
 
@@ -197,8 +204,13 @@ export class PropsKernel<P extends PropsBaseType> {
   ): {
     snapshot: PropsSnapshot<P>;
     meta: PropsResolveMeta<P>;
+    nextPrevValid: Record<string, unknown>;
   } {
-    const out: Record<string, unknown> = {};
+    const out: Record<string, unknown> = Object.create(null);
+    const nextPrevValid: Record<string, unknown> = Object.assign(
+      Object.create(null),
+      this.prevValid
+    );
 
     const providedKeys: Array<keyof P & string> = [];
     const emptyKeys: Array<keyof P & string> = [];
@@ -208,85 +220,62 @@ export class PropsKernel<P extends PropsBaseType> {
 
     const declKeys = Object.keys(this.specs) as Array<keyof P & string>;
 
+    const takeFallback = (
+      k: keyof P & string,
+      decl: PropSpec,
+      eb: EmptyBehavior,
+      reason: string,
+      includePrevious: boolean
+    ) => {
+      const fb = this.pickFallback(k, decl, strict && eb === 'error', includePrevious);
+      if (!fb.ok) {
+        throw new Error(
+          `[Props] prop "${k}" is ${reason} and empty="error" has no non-empty fallback.`
+        );
+      }
+      out[k] = fb.value;
+      if (fb.usedDefault) usedFallbackKeys.push(k);
+      if (includePrevious && fb.isNonEmpty) nextPrevValid[k] = fb.value;
+    };
+
     for (const k of declKeys) {
       const decl = this.specs[k] as PropSpec;
-      const provided = Object.prototype.hasOwnProperty.call(raw, k);
-
+      const provided = hasOwn(raw, k);
       if (provided) providedKeys.push(k);
 
       const eb: EmptyBehavior = decl.empty ?? 'fallback';
       const rawVal = provided ? raw[k] : undefined;
 
-      const isProvidedEmpty = provided && (rawVal === null || rawVal === undefined);
-      const isMissing = !provided;
-
       // 1) Missing => defaults only. Omitting a key releases the previous
       // host-provided value and must not revive it through prevValid.
-      if (isMissing) {
-        const requireNonEmpty = strict && eb === 'error';
-        const fb = this.pickFallback(k, decl, requireNonEmpty, false);
-
-        if (!fb.ok) {
-          throw new Error(
-            `[Props] prop "${k}" is missing and empty="error" has no non-empty fallback.`
-          );
-        }
-
-        out[k] = fb.value;
-        if (fb.usedDefault) usedFallbackKeys.push(k);
+      if (!provided) {
+        takeFallback(k, decl, eb, 'missing', false);
+        delete nextPrevValid[k];
         continue;
       }
 
       // 2) Provided but empty
-      if (isProvidedEmpty) {
+      if (rawVal === null || rawVal === undefined) {
         emptyKeys.push(k);
-
         if (eb === 'accept') {
           out[k] = null;
           acceptedEmptyKeys.push(k);
-          continue;
+        } else {
+          takeFallback(k, decl, eb, 'empty (null/undefined)', true);
         }
-
-        const mode: 'any' | 'non-empty' = strict && eb === 'error' ? 'non-empty' : 'any';
-
-        const fb = this.pickFallback(k, decl, mode === 'non-empty', true);
-
-        if (!fb.ok) {
-          throw new Error(
-            `[Props] prop "${k}" is empty (null/undefined) and empty="error" has no non-empty fallback.`
-          );
-        }
-
-        out[k] = fb.value;
-        if (fb.usedDefault) usedFallbackKeys.push(k);
-        if (fb.isNonEmpty) this.prevValid[k] = fb.value;
         continue;
       }
 
       // 3) Provided non-empty => validate
-      const valid = this.validateNonEmptyValue(rawVal, decl);
-      if (valid.ok) {
-        out[k] = valid.value;
-        this.prevValid[k] = valid.value;
+      if (this.isValidNonEmptyValue(rawVal, decl)) {
+        out[k] = rawVal;
+        nextPrevValid[k] = rawVal;
         continue;
       }
 
       // 4) Provided non-empty but invalid => invalidKeys + fallback/error
       invalidKeys.push(k);
-
-      const mode: 'any' | 'non-empty' = strict && eb === 'error' ? 'non-empty' : 'any';
-
-      const fb = this.pickFallback(k, decl, mode === 'non-empty', true);
-
-      if (!fb.ok) {
-        throw new Error(
-          `[Props] prop "${k}" is invalid and empty="error" has no non-empty fallback.`
-        );
-      }
-
-      out[k] = fb.value;
-      if (fb.usedDefault) usedFallbackKeys.push(k);
-      if (fb.isNonEmpty) this.prevValid[k] = fb.value;
+      takeFallback(k, decl, eb, 'invalid', true);
     }
 
     return {
@@ -298,55 +287,38 @@ export class PropsKernel<P extends PropsBaseType> {
         usedFallbackKeys,
         acceptedEmptyKeys,
       },
+      nextPrevValid,
     };
   }
 
-  private validateNonEmptyValue(
-    v: unknown,
-    decl: PropSpec
-  ): { ok: true; value: unknown } | { ok: false } {
-    if (!isJsonPropsValue(v)) return { ok: false };
+  private isValidNonEmptyValue(v: unknown, decl: PropSpec): boolean {
+    if (!isJsonPropsValue(v)) return false;
 
-    switch (decl.type) {
-      case 'boolean':
-        if (typeof v !== 'boolean') return { ok: false };
-        break;
-      case 'string':
-        if (typeof v !== 'string') return { ok: false };
-        break;
-      case 'enum':
-        if (typeof v !== 'string') return { ok: false };
-        if (!Array.isArray(decl.options) || !decl.options.includes(v)) {
-          return { ok: false };
-        }
-        break;
-      case 'number':
-        if (typeof v !== 'number' || Number.isNaN(v)) return { ok: false };
-        break;
-      case 'object':
-        if (typeof v !== 'object') return { ok: false };
-        break;
-      case 'any':
-      default:
-        break;
+    const t = decl.type;
+    if (t === 'boolean' || t === 'string' || t === 'object') {
+      if (typeof v !== t) return false;
+    } else if (t === 'number') {
+      if (typeof v !== 'number' || Number.isNaN(v)) return false;
+    } else if (t === 'enum') {
+      if (typeof v !== 'string' || !Array.isArray(decl.options) || !decl.options.includes(v)) {
+        return false;
+      }
     }
 
     if (decl.range) {
-      if (typeof v !== 'number') return { ok: false };
-      const min = decl.range.min ?? -Infinity;
-      const max = decl.range.max ?? Infinity;
-      if (v < min || v > max) return { ok: false };
+      if (typeof v !== 'number') return false;
+      if (v < (decl.range.min ?? -Infinity) || v > (decl.range.max ?? Infinity)) return false;
     }
 
     if (decl.validator) {
       try {
-        if (!decl.validator(v)) return { ok: false };
+        if (!decl.validator(v)) return false;
       } catch {
-        return { ok: false };
+        return false;
       }
     }
 
-    return { ok: true, value: v };
+    return true;
   }
 
   /**
@@ -364,9 +336,8 @@ export class PropsKernel<P extends PropsBaseType> {
       if (v === undefined || (requireNonEmpty && v === null))
         return { ok: false, usedDefault, isNonEmpty: false };
       if (v === null) return { ok: true, value: null, usedDefault, isNonEmpty: false };
-      const valid = this.validateNonEmptyValue(v, decl);
-      if (!valid.ok) return { ok: false, usedDefault, isNonEmpty: false };
-      return { ok: true, value: valid.value, usedDefault, isNonEmpty: true };
+      if (!this.isValidNonEmptyValue(v, decl)) return { ok: false, usedDefault, isNonEmpty: false };
+      return { ok: true, value: v, usedDefault, isNonEmpty: true };
     };
 
     if (includePrevious && hasOwn(this.prevValid, key)) {
@@ -392,13 +363,13 @@ export class PropsKernel<P extends PropsBaseType> {
   dispose() {
     this.hydrated = false;
     this.defaultStack = [];
-    this.prevValid = {};
+    this.prevValid = Object.create(null);
     this.raw = Object.freeze({} as Readonly<P & PropsBaseType>);
     this.resolved = Object.freeze({} as PropsSnapshot<P>) as PropsSnapshot<P>;
   }
 
   private normalizeRawInput(input: Readonly<Record<string, unknown>>): Record<string, unknown> {
-    const out: Record<string, unknown> = {};
+    const out: Record<string, unknown> = Object.create(null);
     for (const k of Object.keys(input)) {
       const v = input[k];
       out[k] = v === undefined ? null : v;

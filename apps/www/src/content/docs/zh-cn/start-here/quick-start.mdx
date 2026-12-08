@@ -9,7 +9,6 @@ import DocStageNotice from '@/components/DocStageNotice.astro';
 import CodeExample from '@/components/CodeExample.astro';
 import Steps from '@/components/Steps.astro';
 import Step from '@/components/Step.astro';
-import { Aside } from '@astrojs/starlight/components';
 
 export const buttonHostFiles = /** @type {const} */ ({
   react: [
@@ -66,7 +65,8 @@ export const pendingButtonHosts = /** @type {const} */ ([
   {
     'id': 'vue2',
     'label': 'Vue 2',
-    'message': '0.3.0-rc.1 试用版已提供面向 Vue >=2.6.0 <2.7 的 Vue 2 Adapter。',
+    'message':
+      '本快速开始示例页为 WIP。0.3.0 已发布面向 Vue >=2.6.0 <2.7 的 `@proto.ui/adapter-vue2`，可使用 `npx @proto.ui/cli@0.3.0 add vue2 shadcn-button` 接入。',
   },
   {
     'id': 'gpui',
@@ -88,12 +88,7 @@ export const pendingButtonHosts = /** @type {const} */ ([
   },
 ]);
 
-<DocStageNotice title="从稳定版开始" body="以下命令使用 npm @latest，当前版本为 Proto UI 0.2.0。" />
-
-<Aside type="note" title="试用候选版">
-  [0.3.0-rc.1 试用指南](/zh-cn/start-here/try-release-candidate/)提供锁定版本的命令和 Vue 2
-  接入方式。
-</Aside>
+<DocStageNotice title="从稳定版开始" body="以下命令使用 npm @latest，当前版本为 Proto UI 0.3.0。" />
 
 本页带你在已有应用中添加一个 Shadcn Button，并完成首次渲染。你可以直接从这里开始，无需先读白皮书。
 
@@ -118,7 +113,7 @@ CLI 会按照自身精确版本安装所选 Adapter 与 Prototype package。
   copyLabel="复制 CLI 帮助命令"
 />
 
-要复现当前稳定版，请将每条 CLI 命令中的 `@latest` 换成 `@0.2.0`。
+要复现当前稳定版，请将每条 CLI 命令中的 `@latest` 换成 `@0.3.0`。
 
 </Step>
 
@@ -256,7 +251,7 @@ CLI 会按照自身精确版本安装所选 Adapter 与 Prototype package。
 
 ## Release
 
-- [Proto UI 0.2.0 Release](https://github.com/Proto-UI/Proto-UI/releases/tag/v0.2.0)
+- [Proto UI 0.3.0 Release](https://github.com/Proto-UI/Proto-UI/releases/tag/v0.3.0)
 
 ## 下一步
 

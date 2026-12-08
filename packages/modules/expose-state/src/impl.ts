@@ -117,7 +117,7 @@ export class ExposeStateModuleImpl extends ModuleBase {
     }
     this.externalSubscriptions.clear();
     this.cache.clear();
-    this.publishToHost(true);
+    this.publishToHost();
   }
 
   // helpers
@@ -188,9 +188,9 @@ export class ExposeStateModuleImpl extends ModuleBase {
     return external;
   }
 
-  private publishToHost(clear = false): void {
+  private publishToHost(): void {
     const nextSink =
-      !clear && this.caps.has(EXPOSES_RECORD_SINK_CAP)
+      !this.disposed && this.caps.has(EXPOSES_RECORD_SINK_CAP)
         ? this.caps.get(EXPOSES_RECORD_SINK_CAP)
         : null;
 
@@ -201,7 +201,7 @@ export class ExposeStateModuleImpl extends ModuleBase {
     }
     this.publishedSink = nextSink;
 
-    if (clear || !nextSink || this.instancePhase === 'setup') return;
+    if (this.disposed || !nextSink || this.instancePhase === 'setup') return;
 
     const record = this.port.getAll();
     try {
