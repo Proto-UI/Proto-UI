@@ -525,7 +525,10 @@ export function createVue2Adapter(runtime: Vue2Runtime) {
       updated() {
         notifyPropsChange(this, autoUpdate);
         const target = getRootElement(this);
-        if (target) refreshVue2PortalDestination(target);
+        if (target) {
+          installViewVisibilityRule(target.ownerDocument);
+          refreshVue2PortalDestination(target);
+        }
         const state = getState<Props>(this);
         if (target && target !== state.lastInitRoot && (this as any).__puiShouldExist) {
           afterVueCommit(runtime, this, () => {
@@ -767,6 +770,7 @@ function initSession<Props extends PropsBaseType>(
   if (state.terminalDisposed || !state.hostActive) return;
   const rootEl = getRootElement(vm);
   if (!rootEl || rootEl === state.lastInitRoot) return;
+  installViewVisibilityRule(rootEl.ownerDocument);
   if (!state.rawPropsSource) return;
   const targetProto = proto ?? getLogicalProtoFromState<Props>(state);
   const targetOptions = options ?? getInitOptionsFromState<Props>(state);
