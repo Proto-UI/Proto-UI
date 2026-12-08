@@ -29,6 +29,7 @@ export function createBoundWebScrollSurfaceHost(
   let document: Document | null = null;
   let binding: object | null = null;
   let suspended = false;
+  let retiringDocument: Document | null = null;
   let conflict = false;
   let currentLease: ScrollSurfaceHostLease | null = null;
   let acquiring = false;
@@ -75,7 +76,7 @@ export function createBoundWebScrollSurfaceHost(
     subscriptionEpoch++;
     const cleanups = [offTarget, offDocument];
     offTarget = offDocument = null;
-    suspended = false;
+    if (!retiringDocument) suspended = false;
     let failed = false;
     let failure: unknown;
     for (const off of cleanups)
@@ -106,6 +107,9 @@ export function createBoundWebScrollSurfaceHost(
           if (epoch !== subscriptionEpoch || !listeners.size) return;
           // Even a newly created destination sink must respect a pending retire barrier.
           suspended = phase === 'retire';
+          retiringDocument = suspended
+            ? (target ?? options.getTarget())?.ownerDocument ?? document
+            : null;
           if (suspended) {
             binding = null;
             target = null;
@@ -122,7 +126,7 @@ export function createBoundWebScrollSurfaceHost(
       throw error;
     } finally {
       installing = false;
-      if (!offDocument) suspended = false;
+      if (!offDocument && !retiringDocument) suspended = false;
       let failed = false;
       let failure: unknown;
       for (const off of [targetOff, documentOff])
