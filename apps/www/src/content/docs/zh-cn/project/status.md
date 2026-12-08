@@ -7,9 +7,9 @@ description: 'Proto UI 当前阶段的能力边界、适用范围与预期管理
 
 Proto UI 仍处于 **v0** 阶段，当前稳定版为 **0.3.0**。[Proto UI 0.3.0](https://github.com/Proto-UI/Proto-UI/releases/tag/v0.3.0) 已通过 npm `latest` 发布；同一应用内的全部公开 `@proto.ui/*` dependency 必须精确对齐到同一版本。请按[快速开始](/zh-cn/start-here/quick-start/)安装使用。
 
-npm 稳定版可用性与项目成熟度描述的是不同边界。`0.3.0-rc.1` package 已面向 0.3 线提供，但 Proto UI 仍是 v0 协议项目；单项语义保证仍以 spec entity 的 active、draft、deprecated 或 removed 生命周期状态为准。一个 package 随 0.3.0-rc.1 发布，不会让其中全部 draft prototype 或 capability 自动转为 active。
+npm 稳定版可用性与项目成熟度描述的是不同边界。`0.3.0` package 已在 npm 面向 0.3 线发布，但 Proto UI 仍是 v0 协议项目；单项语义保证仍以 spec entity 的 active、draft、deprecated 或 removed 生命周期状态为准。一个 package 随 `0.3.0` 发布，不会让其中全部 draft prototype 或 capability 自动转为 active。
 
-已评审的发行事实保存在 [0.2.0 发行说明](https://github.com/Proto-UI/Proto-UI/blob/main/internal/releases/0.2.0/release-notes.zh-CN.md)、[tag 中的 package BOM](https://github.com/Proto-UI/Proto-UI/blob/v0.2.0/internal/releases/0.2.0/package-bom.json) 以及 GitHub Release 所附的不可变资产中。
+已评审的发行事实保存在 [0.3.0 发行说明](https://github.com/Proto-UI/Proto-UI/blob/main/internal/releases/0.3.0/release-notes.zh-CN.md)、[tag 中的 package BOM](https://github.com/Proto-UI/Proto-UI/blob/v0.3.0/internal/releases/0.3.0/package-bom.json) 以及 GitHub Release 所附的不可变资产中。
 
 当前开发遵循 [0.3 交付计划](https://github.com/Proto-UI/Proto-UI/blob/main/internal/governance/release-0.3-plan.md)，承诺范围、目标日期与验收阶段均以该计划为准。计划交付与完成发行验收需要分别判断。
 

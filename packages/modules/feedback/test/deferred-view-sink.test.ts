@@ -74,4 +74,22 @@ describe('deferred physical-view visual provider', () => {
     expect(provider.commit).toHaveBeenCalledTimes(1);
     expect(provider.commit).toHaveBeenCalledWith(frame(2));
   });
+  it('does not mark a newer committed revision failed when an older reentered commit throws', () => {
+    const outerError = new Error('outer commit failed');
+    const provider = {
+      commit: vi.fn((f) => {
+        if (f.revision === 1) {
+          sink.commit(frame(2));
+          throw outerError;
+        }
+      }),
+      release: vi.fn(),
+    };
+    const sink = createDeferredViewVisualSink(() => provider, vi.fn());
+    expect(() => sink.commit(frame(1))).toThrow(outerError);
+    expect(provider.commit).toHaveBeenCalledTimes(2);
+    // Re-committing revision 2 must deduplicate instead of repainting because revision 2 succeeded.
+    sink.commit(frame(2));
+    expect(provider.commit).toHaveBeenCalledTimes(2);
+  });
 });

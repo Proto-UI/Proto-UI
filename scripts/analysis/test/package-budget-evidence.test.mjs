@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, unlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
@@ -155,4 +155,17 @@ test('git-ignored dist.staging-* and dist.previous-* directories do not invalida
   assert.equal(during.receipt.workingTreeClean, true);
   assert.equal(during.receipt.measuredSourceMatchesHead, true);
   assertStableBudgetSource(before, during);
+});
+
+test('captureBudgetSource tolerates unstaged working-tree deletions of tracked files', (t) => {
+  const { root, git } = fixture(t);
+  writeFileSync(join(root, 'packages/runtime/src/obsolete.ts'), 'export const old = 1;\n');
+  git(['add', 'packages/runtime/src/obsolete.ts']);
+  git(['commit', '-m', 'add obsolete file']);
+
+  unlinkSync(join(root, 'packages/runtime/src/obsolete.ts'));
+  const captured = captureBudgetSource(root);
+  assert.equal(captured.files.has('packages/runtime/src/obsolete.ts'), false);
+  assert.equal(captured.receipt.workingTreeClean, false);
+  assert.equal(captured.receipt.measuredSourceMatchesHead, false);
 });

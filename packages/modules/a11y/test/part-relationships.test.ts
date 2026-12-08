@@ -278,3 +278,65 @@ describe('same-domain A11y part relationships', () => {
     expect(f.source.getDiagnostics()).toEqual([{ relation: 'controls', code: 'missing-source' }]);
   });
 });
+
+it('watches observed and borrowed State handles via statePort outside setup without throwing phase errors', async () => {
+  const { CapsVault, SYS_CAP } = await import('@proto.ui/module-base');
+  const { StateModuleImpl } = await import('@proto.ui/module-state');
+  const { createA11yModule } = await import('../src/create');
+  const { A11Y_PROJECT_CAP } = await import('../src/caps');
+
+  let phase: 'setup' | 'callback' = 'setup';
+  const sys = {
+    execPhase: () => phase,
+    ensureSetup: (op: string) => {
+      if (phase !== 'setup') throw new Error(`setup-only: ${op}`);
+    },
+    ensureCallback: () => {},
+    ensureNotDisposed: () => {},
+    isDisposed: () => false,
+  };
+  const stateMod = new StateModuleImpl(sys as any);
+  const ownedKey = stateMod.facade.string('key', 'a');
+  const observedKey = stateMod.port.createObservedHandle(ownedKey);
+  const ownedHidden = stateMod.facade.bool('hidden', false);
+  const borrowedHidden = stateMod.port.createBorrowedHandle(ownedHidden);
+
+  const family = createAnatomyFamily('obs-family', {
+    roles: {
+      root: { cardinality: { min: 1, max: 1 } },
+      item: { cardinality: { min: 0, max: '*' } },
+    },
+  });
+  const caps = new CapsVault();
+  caps.attachBase([[SYS_CAP, sys as any]]);
+  const snapshots: Array<{ tree?: { hidden?: boolean } }> = [];
+  caps.attach([[A11Y_PROJECT_CAP, (s: any) => snapshots.push(s)]]);
+  const mod = createA11yModule({
+    init: { prototypeName: 'obs-a11y', declarations: [] },
+    caps,
+    deps: {
+      requirePort: () => stateMod.port as any,
+      requireFacade: () => {
+        throw new Error('unused');
+      },
+      tryPort: () => undefined,
+      tryFacade: () => undefined,
+    },
+  });
+
+  mod.facade.part(family, { key: observedKey as any });
+  mod.facade.tree({ hidden: borrowedHidden as any });
+
+  // Switch out of setup before mounting; observed/borrowed .watch() would throw if called directly.
+  phase = 'callback';
+  expect(() => {
+    mod.hooks.onInstancePhase?.('alive');
+    mod.hooks.onMountPhase?.('mounted', 1);
+    mod.hooks.onProtoPhase?.('mounted');
+  }).not.toThrow();
+
+  borrowedHidden.set(true);
+  expect(snapshots.at(-1)?.tree?.hidden).toBe(true);
+  mod.hooks.dispose?.();
+  stateMod.dispose();
+});

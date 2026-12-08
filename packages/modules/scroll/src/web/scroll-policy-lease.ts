@@ -1,12 +1,8 @@
 import type { ScrollSurfaceHostAttachment } from '../caps';
+import { readStyleProp, writeStyleProp, type StyleEntry } from './index';
 
 const properties = ['overflow-x', 'overflow-y', 'scrollbar-width'] as const;
-type Value = { value: string; priority: string };
-const read = (style: CSSStyleDeclaration, name: string): Value => ({
-  value: style.getPropertyValue(name),
-  priority: style.getPropertyPriority(name),
-});
-const equal = (a: Value, b: Value) => a.value === b.value && a.priority === b.priority;
+const equal = (a: StyleEntry, b: StyleEntry) => a[0] === b[0] && a[1] === b[1];
 export class ScrollPolicyOwnershipError extends Error {
   readonly code = 'PUI_SCROLL_OWNERSHIP_CONFLICT';
   constructor() {
@@ -16,21 +12,20 @@ export class ScrollPolicyOwnershipError extends Error {
 /** One atomic, guarded policy owner; it does not interpret CSS as Scroll intent. */
 export function createScrollPolicyLease(target: HTMLElement) {
   const style = target.style;
-  const original = new Map(properties.map((name) => [name, read(style, name)]));
+  const original = new Map(properties.map((name) => [name, readStyleProp(target, name)]));
   const originalAttribute = target.getAttribute('data-pui-scroll-projection');
-  const owned = new Map<string, Value>();
+  const owned = new Map<string, StyleEntry>();
   let ownedAttribute: string | null = null;
   let disposed = false;
-  // Reject explicit inline shorthand and longhand owners before any projection.
   if (
     style.getPropertyValue('overflow') ||
-    properties.some((name) => original.get(name)!.value) ||
+    properties.some((name) => original.get(name)![0]) ||
     originalAttribute !== null
   )
     throw new ScrollPolicyOwnershipError();
   const valid = () =>
     !disposed &&
-    properties.every((name) => equal(read(style, name), owned.get(name) ?? original.get(name)!)) &&
+    properties.every((name) => equal(readStyleProp(target, name), owned.get(name) ?? original.get(name)!)) &&
     target.getAttribute('data-pui-scroll-projection') === (ownedAttribute ?? originalAttribute);
   const release = () => {
     if (disposed) return;
@@ -50,10 +45,8 @@ export function createScrollPolicyLease(target: HTMLElement) {
     for (const name of properties)
       attempt(() => {
         const last = owned.get(name);
-        if (!last || !equal(read(style, name), last)) return;
-        const before = original.get(name)!;
-        if (before.value) style.setProperty(name, before.value, before.priority);
-        else style.removeProperty(name);
+        if (!last || !equal(readStyleProp(target, name), last)) return;
+        writeStyleProp(target, name, original.get(name)!);
       });
     attempt(() => {
       if (
@@ -81,7 +74,7 @@ export function createScrollPolicyLease(target: HTMLElement) {
         for (let i = 0; i < properties.length; i++) {
           const name = properties[i]!;
           style.setProperty(name, values[i]!);
-          owned.set(name, read(style, name));
+          owned.set(name, readStyleProp(target, name));
         }
         target.setAttribute('data-pui-scroll-projection', connection.projection);
         ownedAttribute = connection.projection;

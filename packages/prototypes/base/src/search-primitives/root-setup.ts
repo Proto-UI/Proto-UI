@@ -349,23 +349,54 @@ export function setupSearchRoot(def: DefHandle<AllSearchRootProps, any>, env: Se
       viewEpoch === epoch &&
       navigationSequence === navigation &&
       ownerQuerySequence === ownerQuery;
-    queryEdited = true;
-    caretOffset = selection ? selection.end : null;
-    if (!composing && !run.props.isProvided('inputValue'))
-      query.set(next, 'reason: search query request');
-    if (!current()) return;
+    const controlledInput = run.props.isProvided('inputValue');
+    if (!controlledInput) {
+      queryEdited = true;
+      caretOffset = selection ? selection.end : null;
+      if (!composing) {
+        query.set(next, 'reason: search query request');
+        if (!current()) return;
+        active = '';
+        pendingInitialActiveValue = '';
+        previewing = false;
+        publish(run);
+        if (!current()) return;
+        const targetSpan = resolveSpan(run, query.get());
+        if (targetSpan.active) requestOpen(true, 'input');
+        else if (open.get()) requestOpen(false, 'target-inactive');
+        if (!current()) return;
+      }
+      run.expose.emit('inputValueChange', { value: next, composing });
+      return;
+    }
+    // Controlled inputValue: read live item metadata before emitting so
+    // reentrant queries supersede this request without mutating local
+    // active/preview/caret state or popup openness if the owner rejects it.
     if (!composing) {
-      active = '';
-      pendingInitialActiveValue = '';
-      previewing = false;
-      publish(run);
-      if (!current()) return;
-      const targetSpan = resolveSpan(run, run.props.isProvided('inputValue') ? next : query.get());
-      if (targetSpan.active) requestOpen(true, 'input');
-      else if (open.get()) requestOpen(false, 'target-inactive');
+      itemsOf(run);
       if (!current()) return;
     }
     run.expose.emit('inputValueChange', { value: next, composing });
+    if (
+      composing ||
+      currentRun !== run ||
+      viewEpoch !== epoch ||
+      navigationSequence !== navigation ||
+      run.props.get().disabled ||
+      run.props.get().readOnly
+    )
+      return;
+    if (query.get() !== next || ownerQuerySequence === ownerQuery) return;
+    queryEdited = true;
+    caretOffset = selection ? selection.end : null;
+    active = '';
+    pendingInitialActiveValue = '';
+    previewing = false;
+    publish(run);
+    if (currentRun !== run || viewEpoch !== epoch || navigationSequence !== navigation) return;
+    const targetSpan = resolveSpan(run, query.get());
+    if (targetSpan.active) requestOpen(true, 'input');
+    else if (open.get()) requestOpen(false, 'target-inactive');
   };
 
   const select = (selectedValue: string, reason = 'programmatic') => {

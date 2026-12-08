@@ -570,7 +570,12 @@ export function createWebShaderPresenter(options: { root(): HTMLElement | null; 
           if (active === lease && !lease.retired && !current(lease))
             commit(accepted, program, prepare, inputCurrent, unavailableReason);
         });
-        lease.observer.observe(lease.document, { childList: true, subtree: true });
+        for (
+          let n: Node | null = lease.root.getRootNode?.() ?? lease.document;
+          n;
+          n = (n as ShadowRoot).host?.getRootNode?.() ?? null
+        )
+          lease.observer.observe(n, { childList: true, subtree: true });
       }
       if (!program) {
         if (unavailableReason) diagnose(unavailableReason);

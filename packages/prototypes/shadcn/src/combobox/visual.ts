@@ -52,7 +52,7 @@ const PROFILES = {
     trigger: 'h-7 rounded-md border-input bg-input/20 text-xs leading-relaxed',
   },
   luma: {
-    surface: 'rounded-[var(--pui-radius-3xl)] shadow-lg ring-1 ring-foreground/5',
+    surface: 'rounded-[var(--pui-radius-3xl)] shadow-lg ring-1',
     item: 'gap-2.5 rounded-[var(--pui-radius-2xl)] py-2 pr-8 pl-3 text-sm font-medium',
     input: 'h-9 px-3 py-1 text-base',
     shape:
@@ -70,11 +70,11 @@ const PROFILES = {
     trigger: 'h-10 rounded-none border-transparent border-b-input bg-transparent text-xs',
   },
   rhea: {
-    surface: 'rounded-[var(--pui-radius-2xl)] shadow-lg ring-1 ring-foreground/5',
+    surface: 'rounded-[var(--pui-radius-2xl)] shadow-lg ring-1',
     item: 'gap-2 min-h-7 rounded-[var(--pui-radius-xl)] py-1.5 pr-8 pl-2 text-sm',
     input: 'h-8 px-2.5 py-1 text-base',
     shape:
-      'rounded-[var(--pui-radius-2xl)] border-transparent bg-input/50 transition-[color,box-shadow] duration-200',
+      'rounded-[var(--pui-radius-2xl)] border-transparent bg-input/50 transition-[color,box-shadow]',
     focus: 'border-ring ring-3 ring-ring/30',
     trigger: 'h-8 rounded-[var(--pui-radius-2xl)] border-transparent bg-input/50 text-sm',
   },
@@ -89,7 +89,7 @@ const PROFILES = {
 } as const;
 
 export function setupSearchInputPaint<
-  Props extends ShadcnStyleProps,
+  Props extends ShadcnStyleProps & { invalid?: boolean },
   Exposes = Record<string, unknown>,
 >(
   def: DefHandle<Props, Exposes>,
@@ -97,6 +97,7 @@ export function setupSearchInputPaint<
 ) {
   const style = setupShadcnStyleSelection(def, 'new-york-v4');
   const grouped = setupInputShellContainment(def);
+  const cdef = def as unknown as DefHandle<ShadcnStyleProps & { invalid?: boolean }>;
   def.feedback.style.use(
     tw('min-w-0 w-full grow text-foreground outline-none placeholder:text-muted-foreground')
   );
@@ -110,12 +111,13 @@ export function setupSearchInputPaint<
       when: (w) => w.all(w.state(style).eq(id), w.state(grouped).eq(false)),
       intent: (i) => i.feedback.style.use(tw('border', recipe.shape)),
     });
-    def.rule({
+    cdef.rule({
       when: (w) =>
         w.all(
           w.state(style).eq(id),
           w.state(grouped).eq(false),
-          w.state(state.focusVisible).eq(true)
+          w.state(state.focusVisible).eq(true),
+          w.prop('invalid').eq(false)
         ),
       intent: (i) => i.feedback.style.use(tw(recipe.focus)),
     });
@@ -127,6 +129,15 @@ export function setupSearchInputPaint<
         ),
     });
   }
+  def.rule({
+    when: (w) =>
+      w.all(
+        w.state(style).eq('rhea'),
+        w.state(grouped).eq(false),
+        w.not(w.meta('preference.reducedMotion').eq('reduce'))
+      ),
+    intent: (i) => i.feedback.style.use(tw('duration-200')),
+  });
   def.rule({
     when: (w) => w.state(grouped).eq(true),
     intent: (i) =>
@@ -141,7 +152,7 @@ export function setupSearchInputPaint<
   }
   def.rule({
     when: (w) => w.meta('preference.reducedMotion').eq('reduce'),
-    intent: (i) => i.feedback.style.use(tw('duration-0')),
+    intent: (i) => i.feedback.style.use(tw('transition-none')),
   });
   def.rule({
     when: (w) => w.state(state.disabled).eq(true),
@@ -188,7 +199,7 @@ export function setupSearchTriggerPaint<
   }
   def.rule({
     when: (w) => w.meta('preference.reducedMotion').eq('reduce'),
-    intent: (i) => i.feedback.style.use(tw('duration-0')),
+    intent: (i) => i.feedback.style.use(tw('transition-none')),
   });
   def.rule({
     when: (w) => w.state(state.disabled).eq(true),
@@ -203,9 +214,13 @@ export function setupSearchContentPaint<
   const style = setupShadcnStyleSelection(def, 'new-york-v4');
   def.feedback.style.use(
     tw(
-      'z-50 bg-popover text-popover-foreground w-[var(--proto-ui-anchor-width)] min-w-[calc(var(--proto-ui-anchor-width)+1.75rem)] max-w-[var(--proto-ui-available-width)] overflow-x-hidden overflow-y-auto outline-none duration-100'
+      'z-50 bg-popover text-popover-foreground w-[var(--proto-ui-anchor-width)] min-w-[calc(var(--proto-ui-anchor-width)+1.75rem)] max-w-[var(--proto-ui-available-width)] overflow-x-hidden overflow-y-auto outline-none'
     )
   );
+  def.rule({
+    when: (w) => w.not(w.meta('preference.reducedMotion').eq('reduce')),
+    intent: (i) => i.feedback.style.use(tw('duration-100')),
+  });
   for (const id of SHADCN_STYLE_IDS) {
     def.rule({
       when: (w) => w.state(style).eq(id),
@@ -226,15 +241,19 @@ export function setupSearchContentPaint<
     });
     if (id === 'luma' || id === 'rhea') {
       def.rule({
+        when: (w) => w.all(w.state(style).eq(id), w.not(w.meta('colorScheme').eq('dark'))),
+        intent: (i) => i.feedback.style.use(tw('ring-foreground/5')),
+      });
+      def.rule({
         when: (w) => w.all(w.state(style).eq(id), w.meta('colorScheme').eq('dark')),
         intent: (i) => i.feedback.style.use(tw('ring-foreground/10')),
       });
     }
   }
-  setupMenuOpenPaint(def, open, true);
+  setupMenuOpenPaint(def, open, true, { respectReducedMotion: true });
   def.rule({
     when: (w) => w.meta('preference.reducedMotion').eq('reduce'),
-    intent: (i) => i.feedback.style.use(tw('duration-0')),
+    intent: (i) => i.feedback.style.use(tw('animate-none transition-none')),
   });
 }
 

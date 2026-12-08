@@ -331,25 +331,32 @@ function setupSelectRoot(def: DefHandle<SelectRootProps, SelectRootExposes>): vo
       throw error;
     } finally {
       if (ownsView(epoch)) {
-        valueRequestDepth--;
-        if (failed) {
-          // A failed request cancels every outstanding acceptance.
-          cancelOutstandingAcceptances();
-          queuedControlledNotifications = 0;
-        } else {
-          if (frame && delivered && frame.pendingControlled) {
-            // A delivered proposal keeps its own budget for an owner that
-            // accepts after this request returned.
-            pendingControlledChanges++;
+        try {
+          valueRequestDepth--;
+          if (failed) {
+            // A failed request cancels every outstanding acceptance.
+            cancelOutstandingAcceptances();
+            queuedControlledNotifications = 0;
+          } else {
+            if (frame && delivered && frame.pendingControlled) {
+              // A delivered proposal keeps its own budget for an owner that
+              // accepts after this request returned.
+              pendingControlledChanges++;
+            }
+            // Supersession is not a failure: an accepted nested notification still
+            // flushes once the outermost request returns.
+            flushControlledNotifications(run, epoch);
           }
-          // Supersession is not a failure: an accepted nested notification still
-          // flushes once the outermost request returns.
-          flushControlledNotifications(run, epoch);
+        } finally {
+          // Detach this request's frame even if flushing throws. The epoch guard
+          // keeps a retired view from restoring a stale parent.
+          if (
+            ownsView(epoch) &&
+            frame &&
+            activeControlledFrames[activeControlledFrames.length - 1] === frame
+          )
+            activeControlledFrames.pop();
         }
-        // Detach this request's frame. The epoch guard keeps a retired view
-        // from restoring a stale parent.
-        if (frame && activeControlledFrames[activeControlledFrames.length - 1] === frame)
-          activeControlledFrames.pop();
       }
     }
   };
