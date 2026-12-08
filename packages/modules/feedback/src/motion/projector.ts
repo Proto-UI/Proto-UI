@@ -103,19 +103,26 @@ export function createResidentMotionProjector(host: ResidentMotionHost): Residen
     wasAllowed = false;
     presented = false;
   }
+  function dropProperty(property: ResidentMotionProperty) {
+    samplers.get(property)?.dispose();
+    samplers.delete(property);
+    declarationKeys.delete(property);
+    acceptedSamples.delete(property);
+  }
   function render(fromAnimationFrame = false) {
     if (retired || !last) return;
     cancel();
     const currentGeneration = generation,
-      frame = last;
+      frame = last,
+      isCurrent = () => !retired && last === frame && generation === currentGeneration;
     const env = host.environment(
       frame.requestedProperties,
       frame.targetProperties,
       frame.widthNeedsContainingBlock
     );
-    if (retired || last !== frame || generation !== currentGeneration) return;
+    if (!isCurrent()) return;
     const now = host.now();
-    if (retired || last !== frame || generation !== currentGeneration) return;
+    if (!isCurrent()) return;
     const allowed =
       env.visible &&
       !frame.style.tokens.some((t) => t === 'hidden' || t === 'invisible') &&
@@ -165,7 +172,9 @@ export function createResidentMotionProjector(host: ResidentMotionHost): Residen
           value = resolveMotionWidth(target.value as MotionLength, env);
         else {
           const color = target.value as MotionColor;
-          const palette = env.palette[color.role];
+          const palette = Object.hasOwn(env.palette, color.role)
+            ? env.palette[color.role]
+            : undefined;
           if (palette)
             try {
               value = colorToMotionVector([
@@ -179,10 +188,7 @@ export function createResidentMotionProjector(host: ResidentMotionHost): Residen
             }
         }
         if (!value) {
-          sampler!.dispose();
-          samplers.delete(property);
-          declarationKeys.delete(property);
-          acceptedSamples.delete(property);
+          dropProperty(property);
           reasons.push(`${property}:unresolved-target-settled`);
           continue;
         }
@@ -209,36 +215,28 @@ export function createResidentMotionProjector(host: ResidentMotionHost): Residen
       }
     diagnostics = Object.freeze([...reasons]);
     host.diagnostics?.(diagnostics);
-    if (retired || last !== frame || generation !== currentGeneration) return;
+    if (!isCurrent()) return;
     const accepted = host.project(
       createRootStyleEffect(
         readRootStyleEntries(frame.style, 'setup').filter((entry) => !omitted.has(entry.token))
       ),
       Object.freeze(presentation),
-      () => !retired && last === frame && generation === currentGeneration
+      isCurrent
     );
-    if (retired || last !== frame || generation !== currentGeneration) return;
+    if (!isCurrent()) return;
     active = false;
     for (const [property, sample] of samples) {
       if (accepted.includes(property)) {
         acceptedSamples.set(property, sample);
         active ||= samplers.get(property)?.active ?? false;
       } else {
-        acceptedSamples.delete(property);
-        samplers.get(property)?.dispose();
-        samplers.delete(property);
-        declarationKeys.delete(property);
+        dropProperty(property);
         reasons.push(`${property}:projection-rejected`);
       }
     }
     diagnostics = Object.freeze([...reasons]);
     host.diagnostics?.(diagnostics);
-    if (
-      (!presented || (active && allowed)) &&
-      !retired &&
-      last === frame &&
-      generation === currentGeneration
-    ) {
+    if ((!presented || (active && allowed)) && isCurrent()) {
       let delivered = false;
       const requested = host.requestFrame(() => {
         delivered = true;
@@ -249,8 +247,7 @@ export function createResidentMotionProjector(host: ResidentMotionHost): Residen
         }
       });
       // Scheduling itself may synchronously reenter, release, or replace this view.
-      if (!delivered && !retired && last === frame && generation === currentGeneration)
-        ticket = requested;
+      if (!delivered && isCurrent()) ticket = requested;
       else if (!delivered) host.cancelFrame(requested);
     }
   }
@@ -267,16 +264,16 @@ export function createResidentMotionProjector(host: ResidentMotionHost): Residen
         throw new Error('[feedback.motion] Invalid epoch/revision');
       if (view !== null && frame.view < view) return;
       if (view === frame.view && frame.revision <= revision) return;
+      const declarations = Object.freeze(frame.declarations.map(snapshotResidentMotion));
+      const style = createRootStyleEffect(readRootStyleEntries(frame.style, 'setup'));
       if (view !== frame.view) {
         reset();
         view = frame.view;
-        revision = -1;
       }
       revision = frame.revision;
-      const declarations = Object.freeze(frame.declarations.map(snapshotResidentMotion));
       const snapshot = {
         ...frame,
-        style: createRootStyleEffect(readRootStyleEntries(frame.style, 'setup')),
+        style,
         declarations,
         requestedProperties: Object.freeze([
           ...new Set(declarations.flatMap((declaration) => declaration.properties)),

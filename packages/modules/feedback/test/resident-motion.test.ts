@@ -1,6 +1,7 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { snapshotResidentMotion } from '@proto.ui/core';
 import { createResidentMotionSampler } from '../src/motion/sampler';
+import { createMotionNumericSources } from '../src/motion/numeric-sources';
 import {
   extractResidentMotionTarget,
   resolveMotionTranslate,
@@ -116,6 +117,45 @@ it('rejects a second timing writer and negative transform composition', () => {
     supported: false,
     reason: 'transform-composition-unavailable',
   });
+  expect(extractResidentMotionTarget(['translate-x-2', '!translate-x-4'], 'translate')).toEqual({
+    supported: false,
+    reason: 'selector-dependent-target',
+  });
+  expect(extractResidentMotionTarget(['w-4', 'w-8!'], 'width')).toEqual({
+    supported: false,
+    reason: 'selector-dependent-target',
+  });
+  expect(extractResidentMotionTarget(['bg-input', '!bg-primary'], 'background-color')).toEqual({
+    supported: false,
+    reason: 'selector-dependent-target',
+  });
+});
+
+it('numeric sources short-circuit snapshot after dispose and unsubscribe on reentrant dispose during watch', () => {
+  const off = vi.fn();
+  const handle = {
+    __stateKind: 'number.range',
+    __stateSemantic: 'progress',
+    get: () => 40,
+  };
+  let sources: ReturnType<typeof createMotionNumericSources>;
+  const watch = vi.fn(() => {
+    sources.dispose();
+    return off;
+  });
+  sources = createMotionNumericSources({
+    expose: (k) => (k === 'progress' ? handle : undefined),
+    state: () => ({ watch }) as any,
+    invalidate: vi.fn(),
+  });
+  sources.register(handle);
+  const res = sources.snapshot(['w-[calc(var(--pui-progress)*1%)]']);
+  expect(watch).toHaveBeenCalledTimes(1);
+  expect(off).toHaveBeenCalledTimes(1);
+  expect(res.numbers).toEqual({});
+  // Subsequent snapshot after dispose must not re-subscribe.
+  sources.snapshot(['w-[calc(var(--pui-progress)*1%)]']);
+  expect(watch).toHaveBeenCalledTimes(1);
 });
 
 it('typed acknowledged interruption preserves displayed progress and default mathematical mode', () => {

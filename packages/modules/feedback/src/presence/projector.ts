@@ -223,6 +223,42 @@ export function createPresencePresentationProjector(
     }
     return accepted;
   };
+  const dropSampler = () => {
+    sampler?.dispose();
+    sampler = null;
+    samplerConfig = '';
+  };
+  const clearSampleState = (keepEntry = false) => {
+    acknowledged = null;
+    target = null;
+    dropSampler();
+    if (!keepEntry) enteredView = null;
+    cold = true;
+    awaitingInitialFrame = false;
+  };
+  const projectSemantic = (candidate: PresencePresentationFrame, token: number) => {
+    try {
+      return host.project(candidate.style, {}, () => current(candidate, token));
+    } catch {
+      reasons.add('projection-failed');
+      return false;
+    }
+  };
+  const endpointOf = (candidate: PresencePresentationFrame) =>
+    candidate.owner.phase === 'leaving' || candidate.owner.phase === 'closed'
+      ? candidate.closed
+      : candidate.entered;
+  const renderOrFail = (
+    candidate: PresencePresentationFrame,
+    value: readonly number[],
+    token: number,
+    env: PresenceEnvironment,
+    fromFrame = false
+  ) => {
+    if (render(candidate, value, token, env, fromFrame)) return true;
+    if (current(candidate, token)) settle('projection-failed');
+    return false;
+  };
   const complete = (
     candidate: PresencePresentationFrame,
     reason: PresentationOutcome,
@@ -249,14 +285,8 @@ export function createPresencePresentationProjector(
     // was applied. Its old sample is no longer the displayed transient owner.
     // Active reversals keep their sample. A retained view's actual entering
     // frame may admit a later fresh sample, but never substitute for that sample.
-    acknowledged = null;
-    target = null;
-    sampler?.dispose();
-    sampler = null;
-    samplerConfig = '';
-    if (!keepEntry()) enteredView = null;
+    clearSampleState(keepEntry());
     cold = !retainedEntryFor(candidate);
-    awaitingInitialFrame = false;
     completionDepth++;
     try {
       try {
@@ -316,10 +346,7 @@ export function createPresencePresentationProjector(
     const channels = channelsOf(candidate);
     const env = host.environment(channels);
     if (!current(candidate, token)) return false;
-    const endpoint =
-      candidate.owner.phase === 'leaving' || candidate.owner.phase === 'closed'
-        ? candidate.closed
-        : candidate.entered;
+    const endpoint = endpointOf(candidate);
     const unsupported = channels.some((channel) => !env.supported.includes(channel));
     const value = unsupported ? null : vector(endpoint, env);
     // An inactive hidden closed view is owned by semantic visibility. It must
@@ -329,10 +356,8 @@ export function createPresencePresentationProjector(
       !candidate.owner.attempt &&
       !env.visible &&
       value !== null &&
-      channels.every((channel) => env.supported.includes(channel));
-    sampler?.dispose();
-    sampler = null;
-    samplerConfig = '';
+      !unsupported;
+    dropSampler();
     awaitingInitialFrame = false;
     // Unknown bases cannot yield a typed sample. Keep the accepted semantic
     // baseline and its bounded settlement outcome instead of guessing geometry.
@@ -340,11 +365,7 @@ export function createPresencePresentationProjector(
     if (value !== null && !semanticClosed) {
       accepted = render(candidate, value, token, env);
     } else if (candidate.closed.top || semanticClosed) {
-      try {
-        accepted = host.project(candidate.style, {}, () => current(candidate, token));
-      } catch {
-        reasons.add('projection-failed');
-      }
+      accepted = projectSemantic(candidate, token);
     }
     if (!current(candidate, token)) return false;
     complete(
@@ -429,11 +450,7 @@ export function createPresencePresentationProjector(
       if (retired || operation !== op || frame !== candidate) return;
       const failedToken = generation;
       reasons.add('unsupported-endpoint');
-      try {
-        host.project(candidate.style, {}, () => current(candidate, failedToken));
-      } catch {
-        reasons.add('projection-failed');
-      }
+      projectSemantic(candidate, failedToken);
       if (!current(candidate, failedToken)) return;
       complete(candidate, 'unsupported-endpoint', failedToken, !!candidate.owner.attempt);
       return;
@@ -450,7 +467,8 @@ export function createPresencePresentationProjector(
       candidate.owner.completion === 'presentation' &&
       !!candidate.owner.attempt &&
       (candidate.owner.phase === 'entering' || candidate.owner.phase === 'leaving');
-    const env = host.environment(channelsOf(candidate));
+    const channels = channelsOf(candidate);
+    const env = host.environment(channels);
     if (!current(candidate, token)) return;
     if (env.preference !== 'no-preference') {
       settle(env.preference === 'reduce' ? 'reduced-motion' : 'unknown-preference');
@@ -460,7 +478,6 @@ export function createPresencePresentationProjector(
       settle('hidden');
       return;
     }
-    const channels = channelsOf(candidate);
     const pendingTop = env.preparing && env.topProfilePending && channels.includes('top');
     if (
       channels.some(
@@ -481,21 +498,8 @@ export function createPresencePresentationProjector(
       settle(animated && !completed ? 'zero-duration' : 'finished');
       return;
     }
-    const endpoint =
-      candidate.owner.phase === 'leaving' || candidate.owner.phase === 'closed'
-        ? candidate.closed
-        : candidate.entered;
-    const next = vector(endpoint, env);
-    // An initially visible view may never have published an entered frame.
-    // Its first leave starts at the semantic entered endpoint, not its target.
-    // Once a sample exists, leaving must not require fresh intrinsic geometry.
-    const initial = vector(
-      candidate.owner.phase === 'leaving' && acknowledged === null
-        ? candidate.entered
-        : candidate.closed,
-      env
-    );
-    if (!next || !initial) {
+    const next = vector(endpointOf(candidate), env);
+    if (!next) {
       settle('unresolved-units');
       return;
     }
@@ -511,6 +515,22 @@ export function createPresencePresentationProjector(
       settle('zero-duration');
       return;
     }
+    // An initially visible view may never have published an entered frame.
+    // Its first leave starts at the semantic entered endpoint, not its target.
+    // Once a sample exists, leaving must not require fresh intrinsic geometry.
+    const needsInitial = acknowledged === null || (cold && candidate.owner.phase === 'entering');
+    const initial = needsInitial
+      ? vector(
+          candidate.owner.phase === 'leaving' && acknowledged === null
+            ? candidate.entered
+            : candidate.closed,
+          env
+        )
+      : acknowledged;
+    if (!initial) {
+      settle('unresolved-units');
+      return;
+    }
     const now = host.now();
     if (!current(candidate, token)) return;
     const config = JSON.stringify([
@@ -522,10 +542,7 @@ export function createPresencePresentationProjector(
     // semantic endpoint before a retained view starts its next attempt. This
     // refreshes semantic coordinates without delaying independent channels on
     // an already presented binding behind another cold-entry frame.
-    if (!cold && acknowledged === null && !render(candidate, initial, token, env)) {
-      if (current(candidate, token)) settle('projection-failed');
-      return;
-    }
+    if (!cold && acknowledged === null && !renderOrFail(candidate, initial, token, env)) return;
     if (!sampler || samplerConfig !== config) {
       sampler?.dispose();
       sampler = createPresenceMotionSampler(candidate);
@@ -534,10 +551,7 @@ export function createPresencePresentationProjector(
     }
     if (cold && candidate.owner.phase === 'entering') {
       if (!awaitingInitialFrame) {
-        if (!render(candidate, initial, token, env)) {
-          if (current(candidate, token)) settle('projection-failed');
-          return;
-        }
+        if (!renderOrFail(candidate, initial, token, env)) return;
         awaitingInitialFrame = true;
         target = next;
         schedule();
@@ -550,10 +564,7 @@ export function createPresencePresentationProjector(
         return;
       }
       // A delivered presentation frame acknowledges the actual start sample.
-      if (!render(candidate, acknowledged ?? initial, token, env, true)) {
-        if (current(candidate, token)) settle('projection-failed');
-        return;
-      }
+      if (!renderOrFail(candidate, acknowledged ?? initial, token, env, true)) return;
       cold = false;
       awaitingInitialFrame = false;
       sampler.target(next, now, true, acknowledged!);
@@ -567,16 +578,10 @@ export function createPresencePresentationProjector(
       target = next;
     }
     const sample = fromFrame ? sampler.sample(now) : acknowledged;
-    if (sample && !render(candidate, sample, token, env, fromFrame)) {
-      if (current(candidate, token)) settle('projection-failed');
-      return;
-    }
+    if (sample && !renderOrFail(candidate, sample, token, env, fromFrame)) return;
     if (!current(candidate, token)) return;
     if (!sampler.active) {
-      if (!render(candidate, next, token, env, fromFrame)) {
-        if (current(candidate, token)) settle('projection-failed');
-        return;
-      }
+      if (!renderOrFail(candidate, next, token, env, fromFrame)) return;
       complete(candidate, 'finished', token);
     } else schedule();
   }
@@ -597,13 +602,7 @@ export function createPresencePresentationProjector(
         if (identityChanged) {
           cancel();
           if (retired || operation !== op) return;
-          acknowledged = null;
-          target = null;
-          sampler?.dispose();
-          sampler = null;
-          samplerConfig = '';
-          enteredView = null;
-          cold = true;
+          clearSampleState();
         }
         const changed = identityChanged || key !== attemptKey(next);
         if (changed) {
@@ -626,9 +625,7 @@ export function createPresencePresentationProjector(
           try {
             // Empty channels project only the semantic style. They do not lease
             // motion channels or update the last acknowledged display sample.
-            accepted = host.project(next.style, {}, () => current(next, token));
-          } catch {
-            reasons.add('projection-failed');
+            accepted = projectSemantic(next, token);
           } finally {
             preparingFrame = previousPreparation;
           }
@@ -637,9 +634,7 @@ export function createPresencePresentationProjector(
             reasons.add('projection-failed');
             cancel();
             if (retired || frame !== next || operation !== op) return;
-            sampler?.dispose();
-            sampler = null;
-            samplerConfig = '';
+            dropSampler();
             awaitingInitialFrame = false;
             complete(next, 'projection-failed', generation, !!next.owner.attempt);
             return;
@@ -667,15 +662,8 @@ export function createPresencePresentationProjector(
       if (retired || operation !== op) return;
       frame = null;
       preparedFrame = null;
-      sampler?.dispose();
-      sampler = null;
-      samplerConfig = '';
-      acknowledged = null;
-      target = null;
-      enteredView = null;
-      cold = true;
+      clearSampleState();
       completed = false;
-      awaitingInitialFrame = false;
       try {
         releaseHost();
       } finally {
@@ -689,11 +677,7 @@ export function createPresencePresentationProjector(
       cancel();
       frame = null;
       preparedFrame = null;
-      acknowledged = null;
-      target = null;
-      enteredView = null;
-      sampler?.dispose();
-      sampler = null;
+      clearSampleState();
       try {
         off?.();
       } finally {

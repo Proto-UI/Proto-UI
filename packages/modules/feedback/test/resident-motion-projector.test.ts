@@ -453,4 +453,33 @@ describe('static motion target demand', () => {
     expect(h.last.p.width).toBeUndefined();
     expect(h.reasons).toContain('width:numeric-source-unavailable');
   });
+
+  it('ignores Object.prototype palette keys and keeps view/revision intact when commit validation throws', () => {
+    const h = harness();
+    h.environment({ supportedProperties: ['background-color'], palette: {} });
+    h.receipt(() => ['background-color']);
+    // Prototype-key role name ('toString') must be treated as missing palette, not invalid-palette from Function.
+    h.sink.commit({
+      view: 1,
+      revision: 1,
+      style: { kind: 'tw', tokens: ['bg-toString'] },
+      declarations: [{ properties: ['background-color'], durationMs: 100, easing: [0, 0, 1, 1] }],
+    });
+    expect(h.reasons).not.toContain('background-color:invalid-palette');
+    expect(h.reasons).toContain('background-color:unresolved-target-settled');
+
+    // Throwing invalid declaration at revision 2 must not consume revision 2 for a valid retry.
+    expect(() =>
+      h.sink.commit({
+        view: 1,
+        revision: 2,
+        style: { kind: 'tw', tokens: ['w-[100px]'] },
+        declarations: [{ properties: ['width'], durationMs: -5, easing: [0, 0, 1, 1] }],
+      })
+    ).toThrow();
+    h.environment({ supportedProperties: ['width'], containingBlockWidth: 400 });
+    h.receipt(() => ['width']);
+    h.sink.commit(widthFrame(['w-[100px]'], 2));
+    expect(h.last.p.width).toBe(100);
+  });
 });

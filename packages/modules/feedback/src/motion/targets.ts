@@ -6,46 +6,42 @@ export type MotionColor = Readonly<{ role: string; alpha: number }>;
 export function motionWidthSource(token: string): string | null {
   return token.match(/^w-\[calc\(var\(--pui-([a-z][a-z0-9-]*)\)\*1%\)\]$/)?.[1] ?? null;
 }
-const zero = (): MotionLength => Object.freeze({ px: 0, rem: 0, percent: 0 });
+const mkLength = (px = 0, rem = 0, percent = 0): MotionLength => ({ px, rem, percent });
+const zero = (): MotionLength => Object.freeze(mkLength());
 function length(raw: string, negative: boolean): MotionLength | null {
   let result: MotionLength | null = null;
-  if (/^\d+(?:\.\d+)?$/.test(raw)) result = { px: 0, rem: Number(raw) / 4, percent: 0 };
-  else if (raw === 'px') result = { px: 1, rem: 0, percent: 0 };
+  if (/^\d+(?:\.\d+)?$/.test(raw)) result = mkLength(0, Number(raw) / 4);
+  else if (raw === 'px') result = mkLength(1);
   else if (/^\d+\/\d+$/.test(raw)) {
     const [numerator, denominator] = raw.split('/').map(Number);
     if (Number.isSafeInteger(numerator) && Number.isSafeInteger(denominator) && denominator > 0)
-      result = { px: 0, rem: 0, percent: (100 * numerator) / denominator };
-  } else if (raw === 'full') result = { px: 0, rem: 0, percent: 100 };
+      result = mkLength(0, 0, (100 * numerator) / denominator);
+  } else if (raw === 'full') result = mkLength(0, 0, 100);
   else if (/^\[calc\(/.test(raw)) {
     const calc = raw
       .replaceAll('_', '')
       .match(/^\[calc\((-?\d+(?:\.\d+)?)%([+-])(\d+(?:\.\d+)?)(px|rem)\)\]$/);
     if (calc) {
       const offset = Number(calc[3]) * (calc[2] === '-' ? -1 : 1);
-      result = {
-        percent: Number(calc[1]),
-        px: calc[4] === 'px' ? offset : 0,
-        rem: calc[4] === 'rem' ? offset : 0,
-      };
+      result = mkLength(
+        calc[4] === 'px' ? offset : 0,
+        calc[4] === 'rem' ? offset : 0,
+        Number(calc[1])
+      );
     }
   } else {
     const m = raw.match(/^\[(-?\d+(?:\.\d+)?)(px|rem|%)\]$/);
-    if (m)
-      result = {
-        px: m[2] === 'px' ? Number(m[1]) : 0,
-        rem: m[2] === 'rem' ? Number(m[1]) : 0,
-        percent: m[2] === '%' ? Number(m[1]) : 0,
-      };
+    if (m) {
+      const n = Number(m[1]);
+      result = mkLength(m[2] === 'px' ? n : 0, m[2] === 'rem' ? n : 0, m[2] === '%' ? n : 0);
+    }
   }
   return (
-    result &&
-    Object.freeze(
-      negative ? { px: -result.px, rem: -result.rem, percent: -result.percent } : result
-    )
+    result && Object.freeze(negative ? mkLength(-result.px, -result.rem, -result.percent) : result)
   );
 }
 /** Split only top-level variant separators; arbitrary selectors/values may contain colons. */
-function utility(token: string): { value: string; scoped: boolean } {
+function utility(token: string): { value: string; scoped: boolean; important: boolean } {
   let square = 0,
     round = 0,
     start = 0;
@@ -61,7 +57,9 @@ function utility(token: string): { value: string; scoped: boolean } {
     else if (c === ')') round--;
     else if (c === ':' && square === 0 && round === 0) start = i + 1;
   }
-  return { value: token.slice(start).replace(/^!|!$/g, ''), scoped: start > 0 };
+  const raw = token.slice(start);
+  const value = raw.replace(/^!|!$/g, '');
+  return { value, scoped: start > 0, important: value !== raw };
 }
 /** Consumes final semantic tokens, never lowered host selectors or CSS strings. */
 export function extractResidentMotionTarget(
@@ -82,7 +80,7 @@ export function extractResidentMotionTarget(
         ? /^w-/.test(t)
         : getSemanticGroupKeyV0(t) === 'bg-';
   const utilities = tokens.map(utility);
-  if (utilities.some((t) => t.scoped && relevant(t.value)))
+  if (utilities.some((t) => (t.scoped || t.important) && relevant(t.value)))
     return { supported: false, reason: 'selector-dependent-target' };
   if (utilities.some((t) => /^(transition($|-)|animate-)/.test(t.value)))
     return { supported: false, reason: 'competing-timing-writer' };

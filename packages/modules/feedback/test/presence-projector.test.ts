@@ -331,3 +331,11 @@ it('failed replacement target receives immediate failure after prior acknowledge
   expect(f.results).toEqual(['finished', 'projection-failed']);
   expect(f.frames.size).toBe(0);
 });
+
+it('projects static entered endpoint without failing on unresolved closed endpoint units', () => {
+  const f = fixture();
+  f.env.value = { ...f.env.value, width: null, height: null, rootFontPx: null };
+  f.commit({ phase: 'entered', attempt: null });
+  expect(f.sink.diagnostics?.()).not.toContain('unresolved-units');
+  expect(f.samples.at(-1)?.opacity).toBe(1);
+});
