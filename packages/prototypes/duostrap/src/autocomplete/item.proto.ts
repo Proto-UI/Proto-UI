@@ -45,10 +45,12 @@ export default definePrototype<AutocompleteItemProps, AutocompleteItemExposes>({
         run.update();
       });
     });
-    def.lifecycle.onUnmounted(() => {
+    const clearRenderTask = () => {
       renderTask?.cancel();
       renderTask = null;
-    });
+    };
+    def.lifecycle.onBeforeDispose(clearRenderTask);
+    def.lifecycle.onUnmounted(clearRenderTask);
 
     return (renderer) => [
       renderer.el('span', { style: tw('min-w-0 flex-1') }, renderer.r.slot()),

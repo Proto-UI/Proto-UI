@@ -21,6 +21,10 @@ import {
 import { collectLaunchGovernanceDiagnostics, loadLaunchPackageGovernance } from './governance.mjs';
 import { readVersion } from './version-utils.mjs';
 import { checkReleaseTag } from './check-release-tag.mjs';
+import { checkInstalledNpmCli } from './npm-cli-preflight.mjs';
+import { createNpmRegistryAdapter } from './npm-registry-adapter.mjs';
+import { createFilePromotionStore } from './promotion-store.mjs';
+import { runTwoPhaseRelease } from './two-phase-publish.mjs';
 
 function printHelp() {
   console.log(`Usage: node scripts/release/publish.mjs [options]
@@ -28,8 +32,10 @@ function printHelp() {
 Options:
   --dry-run                     Run npm publish --dry-run against staged packages
   --pack                        Create installable tarballs for every staged package
-  --publish                     Run npm publish for real
-  --resume-published            Recovery only: skip an existing identical registry tarball
+  --publish                     Run two-phase staging upload + dist-tag authorization + promotion
+  --resume-published            Staging recovery: skip an existing identical registry tarball
+  --resume-promotion            Promotion recovery: resume a persisted immutable tag plan
+  --promotion-state-dir <path>  Directory for immutable tag plans and promotion receipts
   --tag <tag>                   Override npm dist-tag for dry-run inspection only
   --otp <code>                  npm one-time password for accounts requiring 2FA
   --registry <url>              Custom npm registry
@@ -67,7 +73,18 @@ if (args.publish && args.tag !== undefined) {
 if (args.resumePublished && !args.publish) {
   throw new Error('--resume-published is only valid with --publish');
 }
-if (args.publish) assertPublishSource();
+if (args.resumePromotion && !args.publish) {
+  throw new Error('--resume-promotion is only valid with --publish');
+}
+if (args.resumePromotion && !args.promotionStateDir) {
+  throw new Error(
+    '--resume-promotion requires --promotion-state-dir pointing to the original plan'
+  );
+}
+if (args.publish) {
+  checkInstalledNpmCli();
+  assertPublishSource();
+}
 
 const releaseVersion = readVersion();
 args.tag ??= releaseVersion.isPrerelease ? 'next' : 'latest';
@@ -138,9 +155,17 @@ if (failedPrerequisites.length > 0) {
 
 args.outDir = reserveStageDirectory(args.outDir);
 
-const results = stagePackages(ordered, { ...args, packageVersions });
+const stageOptions = {
+  ...args,
+  pack: args.pack || args.publish,
+  publish: false,
+  dryRun: args.publish ? false : args.dryRun,
+  packageVersions,
+};
 
-if (args.pack) {
+const results = stagePackages(ordered, stageOptions);
+
+if (stageOptions.pack) {
   const manifestPath = join(args.outDir, 'pack-manifest.json');
   const packManifest = {
     schemaVersion: 1,
@@ -178,21 +203,12 @@ for (const result of results) {
   console.log(`- ${result.name}`);
   console.log(`  stage: ${result.stageDir}`);
   console.log(`  build exit code: ${result.buildCode}`);
-  if (result.buildErrors.length > 0) {
-    console.log(`  build diagnostics: ${result.buildErrors.length}`);
-  } else {
-    console.log('  build diagnostics: 0');
-  }
+  console.log(`  build diagnostics: ${result.buildErrors.length}`);
   if (result.publishResult) {
-    if (result.publishResult.resumed) {
-      console.log(`  npm publish: recovered existing identical tarball`);
-      console.log(`  registry integrity: ${result.publishResult.integrity}`);
-    } else {
-      console.log(`  npm publish exit code: ${result.publishResult.code}`);
-      console.log(
-        `  npm publish attempt: ${result.publishResult.attempt}/${result.publishResult.maxAttempts}`
-      );
-    }
+    console.log(`  npm publish dry-run exit code: ${result.publishResult.code}`);
+    console.log(
+      `  npm publish dry-run attempt: ${result.publishResult.attempt}/${result.publishResult.maxAttempts}`
+    );
   }
   if (result.packResult) {
     console.log(`  tarball: ${result.packResult.filename}`);
@@ -210,6 +226,60 @@ if (failedBuilds.length > 0) {
     }
   }
   process.exit(1);
+}
+
+if (args.publish) {
+  const sourceSha = spawnSync('git', ['rev-parse', 'HEAD'], {
+    cwd: ROOT_DIR,
+    encoding: 'utf8',
+  }).stdout.trim();
+  const promotionStateDir = args.promotionStateDir ?? join(args.outDir, 'promotion-state');
+  const registry = createNpmRegistryAdapter({
+    registry: args.registry ?? 'https://registry.npmjs.org/',
+    access: args.access,
+    otp: args.otp,
+    publishDelayMs: args.publishDelayMs,
+    maxPublishRetries: args.maxPublishRetries,
+    retryDelayMs: args.retryDelayMs,
+  });
+  const store = createFilePromotionStore(promotionStateDir);
+
+  try {
+    const summary = await runTwoPhaseRelease({
+      rootDir: ROOT_DIR,
+      stageDir: args.outDir,
+      promotionStateDir,
+      version: releaseVersion.raw,
+      sourceSha,
+      resumePublished: args.resumePublished,
+      resumePromotion: args.resumePromotion,
+      registry,
+      store,
+    });
+    console.log('');
+    console.log(
+      `Two-phase release complete: version=${summary.version} channel=${summary.channel} stageTag=${summary.stageTag}`
+    );
+    console.log(`Receipt: ${store.receiptPath}`);
+  } catch (error) {
+    console.error('');
+    console.error(error instanceof Error ? error.message : String(error));
+    if (error?.cause) {
+      console.error(
+        `Cause: ${error.cause instanceof Error ? error.cause.message : String(error.cause)}`
+      );
+    }
+    if (error?.receipt?.results) {
+      console.error('Promotion state per package:');
+      for (const row of error.receipt.results) {
+        console.error(`- ${row.name}: state=${row.state} observed=${row.observed ?? 'null'}`);
+      }
+      console.error(
+        `Preserve ${promotionStateDir} and resume with --publish --resume-promotion --promotion-state-dir <dir>`
+      );
+    }
+    process.exit(1);
+  }
 }
 
 console.log('');

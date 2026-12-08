@@ -769,7 +769,7 @@ describe.sequential('CodeExample host coverage and upstream visual hierarchy', (
                 {
                   chromeRuntime: 'wc',
                   contentHost: host,
-                  stableVersion: '0.2.0',
+                  stableVersion: '0.3.0',
                 }
               );
               pagePhase(page, 'content-host', 'done', { host });

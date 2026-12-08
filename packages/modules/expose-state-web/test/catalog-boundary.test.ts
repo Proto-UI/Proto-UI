@@ -176,3 +176,57 @@ it('number.list remains externally readable and subscribed without scalar host m
   impl.dispose();
   expect(listeners.size).toBe(0);
 });
+
+it('isCurrentCssVarProjection returns false when CSS var emission is disabled or owned by another source', () => {
+  const caps = new CapsVault();
+  let val = '25';
+  const listeners = new Set<(e: any) => void>();
+  const strHandle: any = {
+    [EXPOSE_STATE_EXTERNAL_HANDLE]: true,
+    __stateId: 'label',
+    __stateSemantic: 'item.label',
+    spec: { kind: 'string' },
+    get: () => val,
+    subscribe(cb: (e: any) => void) {
+      listeners.add(cb);
+      return () => listeners.delete(cb);
+    },
+    unsubscribe(off: () => void) {
+      off();
+    },
+  };
+  let exposed: Record<string, any> = { label: strHandle };
+  const impl = new ExposeStateWebModuleImpl(caps, {
+    requirePort: () => ({ getAll: () => exposed }),
+  } as any);
+  const host = document.createElement('div');
+  impl.onMountPhase('mounted', 1);
+  caps.attach([
+    [HOST_ELEMENT_CAP, host],
+    [EXPOSE_STATE_WEB_MODE_CAP, { allowStringVar: true }],
+  ]);
+  expect(host.style.getPropertyValue('--pui-item-label')).toBe('25');
+  expect(impl.port.isCurrentCssVarProjection(strHandle, host, '--pui-item-label')).toBe(true);
+
+  // Disabling allowStringVar stops CSS var updates; witness must return false even though prior lease stays in DOM.
+  caps.attach([
+    [HOST_ELEMENT_CAP, host],
+    [EXPOSE_STATE_WEB_MODE_CAP, { allowStringVar: false }],
+  ]);
+  expect(impl.port.isCurrentCssVarProjection(strHandle, host, '--pui-item-label')).toBe(false);
+
+  // A bool state replacing the binding must also never witness the stale CSS var lease.
+  const boolHandle: any = {
+    [EXPOSE_STATE_EXTERNAL_HANDLE]: true,
+    __stateId: 'label',
+    __stateSemantic: 'item.label',
+    spec: { kind: 'bool' },
+    get: () => true,
+    subscribe: () => () => {},
+    unsubscribe: (off: () => void) => off(),
+  };
+  exposed = { label: boolHandle };
+  impl.afterRenderCommit();
+  expect(impl.port.isCurrentCssVarProjection(boolHandle, host, '--pui-item-label')).toBe(false);
+  impl.dispose();
+});

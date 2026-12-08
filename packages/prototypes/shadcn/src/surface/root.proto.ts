@@ -193,7 +193,12 @@ export const ShadcnSurfaceRoot = definePrototype<ShadcnSurfaceRootProps, Surface
     // Explicit source-bound appearance only. No interaction owner is created.
     for (const profile of SHADCN_MODERN_ACTION_STYLES) {
       def.rule({
-        when: (w) => w.all(w.prop('actionProfile').eq(profile), w.prop('pressed').eq(true)),
+        when: (w) =>
+          w.all(
+            w.prop('actionProfile').eq(profile),
+            w.prop('pressed').eq(true),
+            w.not(w.meta('preference.reducedMotion').eq('reduce'))
+          ),
         intent: (i) => i.feedback.style.use(tw('translate-y-px')),
       });
       def.rule({

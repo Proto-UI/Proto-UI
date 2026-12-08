@@ -68,18 +68,6 @@ function setupDialogMask(def: DefHandle<DialogMaskProps, DialogMaskExposes>): vo
     present: transition.isPresent,
   });
   const open = def.state.bool('open', false);
-
-  // P-BASE-DIALOG-MASK-DEFAULT-ACTION: Content still owns outside dismissal
-  // and focus restoration. Do not let the participating backdrop's native
-  // pointer default steal that restored focus after Content handles the press.
-  // This is the Mask-owned root event, not a global interception policy.
-  def.event.on('pointer.down', (run, event) => {
-    if (run.props.get().passthrough) return;
-    event.control.requestDefaultActionPrevention({
-      reason: 'dialog-mask.background-pointer',
-      source: 'base-dialog-mask',
-    });
-  });
   let hitRegionDispose: (() => void) | null = null;
   let hitSyncDisposed = false;
 
@@ -129,7 +117,10 @@ function setupDialogMask(def: DefHandle<DialogMaskProps, DialogMaskExposes>): vo
   def.lifecycle.onMounted((run) => {
     hitSyncDisposed = false;
     syncHitParticipation(run);
-    updateOpen(open.get(), 'reason: lifecycle.onMounted => dialog mask open sync');
+    updateOpen(
+      run.context.read(DIALOG_CONTEXT).open,
+      'reason: lifecycle.onMounted => dialog mask open sync'
+    );
   });
 
   def.lifecycle.onUnmounted(() => {

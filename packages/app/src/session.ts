@@ -283,7 +283,7 @@ export class Session {
       const there = await spelling(outDir, file);
       if (there === undefined) continue;
       const held = path.join(outDir, there);
-      if (!this.#lists(there) && (await occupied(output, result.text))) {
+      if (!this.#lists(there) && (await occupied(held, result.text))) {
         refuse(
           unit,
           `${projectPath(root, held)} exists and ${RECORD_FILE} does not list it, so it is not replaced. Move or delete it, or give ${describe(root, unit)} a "name" in the manifest.`,

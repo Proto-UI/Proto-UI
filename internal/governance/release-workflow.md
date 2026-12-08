@@ -88,17 +88,23 @@ Prerequisite builds require a normal zero exit; startup failures and signal term
 
 The workflow:
 
-1. reads `VERSION` from the repository and accepts no temporary version override
-2. runs `check-version-governance` and the launch governance scan
-3. stages every public package and rewrites workspace dependencies to the same exact version
-4. publishes the complete package set using the V entity npm dist-tag
-5. creates `v<version>` only after every package succeeds
-6. produces the GitHub prerelease/release and spec snapshot artifact
-7. uses a follow-up evidence PR to record publication time, tagged commit, and snapshot digest, then activates the V entity
+1. verifies the installed npm CLI supports OIDC publish and `npm dist-tag` management (`npm >= 11.21.0` on v11 or `>= 12.2.0` on v12) and rejects static `NODE_AUTH_TOKEN` / `NPM_TOKEN` credentials
+2. reads `VERSION` from the repository and accepts no temporary version override
+3. runs `check-version-governance`, `check-release-assets`, `check-registry-readiness`, and the launch governance scan
+4. stages and packs every public package into tarballs, rewriting workspace dependencies to the same exact version and writing `pack-manifest.json`
+5. uploads the frozen tarballs strictly under the non-consumer staging tag `proto-stage-<version>` and verifies full-BOM SHA-512 readback before any consumer dist-tag is touched
+6. probes per-package `npm dist-tag` write authorization via `proto-promote-<version>` (and cleans up the probe tag) so missing per-package Trusted Publisher dist-tag permissions fail before advancing `next` or `latest`
+7. persists an immutable pre-write tag promotion plan and promotes every package's consumer dist-tag (`next` for prereleases, `latest` for stable releases), writing durable progress and `release-receipt.json`
+8. creates `v<version>` and the GitHub prerelease/release with spec snapshot assets only after `release-receipt.json` records `phase: "complete"` for the exact version and `HEAD` SHA
+9. uses a follow-up evidence PR to record publication time, tagged commit, and snapshot digest, then activates the V entity
 
 The publish workflow does not rewrite the V entity on `main`. The tag therefore points to the reviewed draft release identity, while `active` arrives as a separately reviewable post-publication fact. The V entity's snapshot digest refers to the immutable draft snapshot attached to the tag, avoiding a digest that recursively includes itself.
 
-If publication is partial, the workflow must not advance dist-tags or activate the V entity. Recovery still runs the complete workspace release set with `resume_published` explicitly enabled. It skips an existing registry package only when its SHA-512 integrity exactly matches the current staged tarball, publishes missing packages at the same version, and aborts on any mismatch. The actual registry state must be recorded with the recovery.
+Direct `npm publish` and `npm dist-tag` permissions are configured separately in npm Trusted Publisher bindings for GitHub Actions. Every public `@proto.ui/*` package binding must authorize both publish and dist-tag operations for the `npm` environment.
+
+Staging failure recovery leaves `next` and `latest` unchanged across the workspace. Rerun the complete workspace set from the same commit with `resume_published=true`; existing registry tarballs are skipped only on exact SHA-512 match and any mismatch aborts.
+
+Promotion failure recovery uploads `promotion-state-<sha>`, records per-package observed tag state, and refuses to tag or create a GitHub Release. Rerun from the same commit with `resume_promotion_run_id` set to the failed run ID so the original immutable plan resumes without re-initializing baselines, and record the observed registry state.
 
 ## 5. First Unified Version
 
@@ -156,7 +162,9 @@ After the preparation PR merges, manually dispatch `.github/workflows/release-pa
 
 Approve the protected `npm` environment only after confirming that the workflow head SHA is the reviewed merge commit and that `VERSION` still names the intended release. Do not publish from the topic branch and do not use the `launch` profile for a real publication. The workflow must publish the complete public package set before creating the tag, GitHub Release, or snapshot assets.
 
-If the run becomes partial, keep the same version and commit. Audit registry integrity, record the failure, and rerun the complete workspace set with `resume_published=true`; never create a replacement tag or silently advance the release train.
+If a run stops during staging upload, keep the same version and commit, verify consumer channels remain unchanged, and rerun the complete workspace set with `resume_published=true`.
+
+If a run fails during consumer-tag promotion, keep the same version and commit, audit the uploaded `promotion-state-<sha>` artifact and registry dist-tags, and rerun with `resume_promotion_run_id=<failed-run-id>` (plus `resume_published=true`) to resume the original immutable tag plan. Never create a replacement tag, re-initialize a fresh plan over partial writes, or silently advance the release train.
 
 ### 7.3 Audit Immutable Release Evidence
 

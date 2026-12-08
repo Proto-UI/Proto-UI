@@ -72,6 +72,7 @@ function setupDropdownRoot(def: DefHandle<DropdownRootProps, DropdownRootExposes
   let snapshot = initialContext;
   let published = initialContext;
   let currentRun: any = null;
+  let viewEpoch = 0;
 
   const syncContext = (run: any) => {
     const next = { ...snapshot, open: open?.get() ?? false };
@@ -88,6 +89,7 @@ function setupDropdownRoot(def: DefHandle<DropdownRootProps, DropdownRootExposes
 
   submitRequest = (run, request) => {
     if (snapshot.disabled) return false;
+    const epoch = viewEpoch;
     snapshot = {
       ...snapshot,
       activeValue: request.open || snapshot.controlled ? snapshot.activeValue : '',
@@ -98,7 +100,9 @@ function setupDropdownRoot(def: DefHandle<DropdownRootProps, DropdownRootExposes
     if (!snapshot.controlled) {
       open?.set(request.open, 'reason: dropdown root accepted request');
     }
+    if (currentRun !== run || viewEpoch !== epoch) return true;
     syncContext(run);
+    if (currentRun !== run || viewEpoch !== epoch) return true;
     run.expose.emit('openChange', {
       open: request.open,
       reason: request.reason,
@@ -132,6 +136,11 @@ function setupDropdownRoot(def: DefHandle<DropdownRootProps, DropdownRootExposes
   });
 
   def.lifecycle.onUnmounted(() => {
+    viewEpoch++;
+    currentRun = null;
+  });
+  def.lifecycle.onBeforeDispose(() => {
+    viewEpoch++;
     currentRun = null;
   });
 

@@ -339,3 +339,28 @@ test('shared parent directories count once at the exact path budget', () => {
   );
   assert.equal(files.size, 2);
 });
+
+test('enforces inflation cap when caller passes partial limits without maxFileBytes', () => {
+  const bomb = buildZip([
+    { name: 'bomb.txt', content: Buffer.alloc(65_536, 0x41), method: 8, recordedSize: 16 },
+  ]);
+  assert.throws(
+    () => extractBoundedZip(bomb, { maxFiles: 10 }),
+    /expanded beyond its recorded size/
+  );
+});
+
+test('handles trailing ZIP comment containing EOCD signature bytes and rejects truncated central directory entry', () => {
+  const base = buildZip([{ name: 'index.html', content: Buffer.from('ok') }]);
+  const fakeEocd = Buffer.from([0x50, 0x4b, 0x05, 0x06, 0x00, 0x00]);
+  const withComment = Buffer.concat([base, fakeEocd]);
+  withComment.writeUInt16LE(fakeEocd.length, base.length - 2);
+  const files = extractBoundedZip(withComment, smallLimits);
+  assert.equal(files.get('index.html')?.toString('utf8'), 'ok');
+
+  // Corrupt central-directory extraLength so the record escapes directoryEnd.
+  const corrupted = Buffer.from(base);
+  const cdOffset = corrupted.readUInt32LE(corrupted.length - 6);
+  corrupted.writeUInt16LE(500, cdOffset + 30);
+  assert.throws(() => extractBoundedZip(corrupted, smallLimits), /exceeds directory bounds/);
+});

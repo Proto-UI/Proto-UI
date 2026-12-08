@@ -255,4 +255,29 @@ describe('module-a11y web projector', () => {
     expect(target.hasAttribute('aria-controls')).toBe(false);
     expect(target.getAttribute('aria-labelledby')).toBe('host-label');
   });
+
+  it('strips previously appended relation tokens when a relation key is omitted from the next snapshot', () => {
+    const target = document.createElement('div');
+    target.setAttribute('aria-labelledby', 'host-label');
+    const objectRef = createA11ySemanticObjectRef();
+    const first = {
+      objectRef,
+      states: {},
+      actions: {},
+      relations: { labelledBy: 'owned-label' },
+      relationModes: { labelledBy: 'append' as const },
+    };
+    const next = {
+      objectRef,
+      states: {},
+      actions: {},
+      relations: {},
+      relationModes: {},
+    };
+    applyWebA11ySnapshot(target, first);
+    expect(target.getAttribute('aria-labelledby')).toBe('host-label owned-label');
+
+    applyWebA11ySnapshot(target, next, first);
+    expect(target.getAttribute('aria-labelledby')).toBe('host-label');
+  });
 });

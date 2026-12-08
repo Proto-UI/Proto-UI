@@ -183,7 +183,80 @@ describe('Search projection failure and lifetime boundaries (materializer fault 
     document.body.append(root);
     const owner = searchCommandParticipant(root.querySelector('site-search')!);
     owners.push(owner);
+    expect(owner.dispose).toBeTypeOf('function');
     expect(() => initDocumentationSearchCommands(owner)).toThrow('page transaction');
+  });
+
+  it('captures pendingDialogFocus when focus is on a nested input inside [data-demo-ref="query"]', async () => {
+    document.body.innerHTML =
+      '<site-search data-search-composition="command-dialog" data-search-initial-family="shadcn"><div data-search-command-mount="open"></div><div data-search-dialog-mount></div></site-search>';
+    const root = document.querySelector<HTMLElement>('site-search')!;
+    root.dataset.searchCopy = JSON.stringify(
+      Object.fromEntries(
+        [
+          'count',
+          'title',
+          'description',
+          'placeholder',
+          'hint',
+          'loading',
+          'empty',
+          'error',
+          'retry',
+          'more',
+          'close',
+        ].map((key) => [key, key])
+      )
+    );
+    root.dataset.pagefindBundle = '/pagefind/';
+
+    const owner = searchCommandParticipant(root);
+    owners.push(owner);
+    const takenFocus: Array<
+      ReturnType<NonNullable<Parameters<typeof owner.materializeDialog>[2]>['takeFocusRestore']>
+    > = [];
+    const originalMaterializeDialog = owner.materializeDialog.bind(owner);
+    vi.spyOn(owner, 'materializeDialog').mockImplementation(async (request, namespace, options) => {
+      const prepared = await originalMaterializeDialog(request, namespace, options);
+      if (request.generation > 1 && options?.takeFocusRestore) {
+        takenFocus.push(options.takeFocusRestore());
+      }
+      return prepared;
+    });
+
+    const handle = initDocumentationSearchCommands(owner);
+    handles.push(handle);
+    await handle.ready;
+
+    owner.open();
+    await settle();
+
+    const dialogMount = root.querySelector<HTMLElement>('[data-search-dialog-mount]')!;
+    const projectionOwner = dialogMount.dataset.projectionOwner!;
+    expect(projectionOwner).toBeTruthy();
+
+    // Simulate WC CommandInput where [data-demo-ref="query"] wraps an inner <input>.
+    const wrapper = document.createElement('div');
+    wrapper.dataset.demoRef = 'query';
+    wrapper.dataset.projectionOwner = projectionOwner;
+    const innerInput = document.createElement('input');
+    wrapper.append(innerInput);
+    dialogMount.append(wrapper);
+    innerInput.focus();
+    expect(document.activeElement).toBe(innerInput);
+
+    document.dispatchEvent(
+      new CustomEvent(PREFERRED_ADAPTER_EVENT, { detail: { adapter: 'react' } })
+    );
+    await settle();
+
+    expect(takenFocus).toHaveLength(1);
+    expect(takenFocus[0]).toEqual(
+      expect.objectContaining({
+        ref: 'query',
+        origin: innerInput,
+      })
+    );
   });
 });
 

@@ -6,7 +6,7 @@ This directory records supplied consumer inputs under [SOURCE-COMPATIBILITY](../
 
 ## Reusable intake and verification
 
-[`source-manifest.ts`](../../../packages/compiler/src/source-manifest.ts) exposes:
+The legacy `source-manifest.ts` helper was retired during the 0.4 compiler slimming pass. Registered consumer intake now uses [`frontend.ts`](../../../packages/compiler/src/frontend.ts) (`analyzeProtoFiles` and `createProtoProgram`) directly:
 
 - `createSourceManifest(request, { snapshots })`: read an explicit file list and bind original-byte SHA-256 digests. Missing files remain listed with null digests and keep the inventory incomplete.
 - `parseSourceManifest(value)`: validate the portable schema, exact repository revisions, relative paths, distinct file/entrypoint identities and all five required targets.

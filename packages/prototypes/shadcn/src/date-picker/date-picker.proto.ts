@@ -52,9 +52,9 @@ const POPUP_PROFILE = {
   maia: 'rounded-[var(--pui-radius-2xl)] ring-1 ring-foreground/5 shadow-2xl text-sm',
   lyra: 'rounded-none ring-1 ring-foreground/10 shadow-md text-xs',
   mira: 'rounded-lg ring-1 ring-foreground/10 shadow-md text-xs',
-  luma: 'rounded-[var(--pui-radius-3xl)] ring-1 ring-foreground/5 shadow-lg text-sm',
+  luma: 'rounded-[var(--pui-radius-3xl)] ring-1 shadow-lg text-sm',
   sera: 'rounded-none ring-1 ring-foreground/10 shadow-md text-sm',
-  rhea: 'rounded-[var(--pui-radius-3xl)] ring-1 ring-foreground/5 shadow-lg text-sm',
+  rhea: 'rounded-[var(--pui-radius-3xl)] ring-1 shadow-lg text-sm',
   'new-york-v4': 'rounded-md border border-border shadow-md text-sm',
 } as const satisfies Record<ShadcnStyleId, string>;
 
@@ -179,8 +179,20 @@ export const datePickerContent = definePrototype<
       });
     }
     def.rule({
-      when: (w) => w.not(w.state(style).eq('new-york-v4')),
+      when: (w) =>
+        w.all(
+          w.not(w.state(style).eq('new-york-v4')),
+          w.not(w.meta('preference.reducedMotion').eq('reduce'))
+        ),
       intent: (i) => i.feedback.style.use(tw('duration-100')),
+    });
+    def.rule({
+      when: (w) =>
+        w.all(
+          w.any(w.state(style).eq('luma'), w.state(style).eq('rhea')),
+          w.not(w.meta('colorScheme').eq('dark'))
+        ),
+      intent: (i) => i.feedback.style.use(tw('ring-foreground/5')),
     });
     def.rule({
       when: (w) =>
