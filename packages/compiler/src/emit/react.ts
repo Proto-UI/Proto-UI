@@ -479,7 +479,7 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
     w.blank();
     if (body.projections.length) w.block(`export interface ${projT} {`, () => body.projections.forEach(({ name, fn }) => w.line(`readonly ${pk(name)}: ${tsType(fns.get(fn)!.binding.type)};`)));
     emitPropsInterface(tsCtx, w, propsT, [
-      ...(windowRenderers.has(body.id) ? [`readonly renderItem?: (key: string) => ${useR('ReactNode', true)};`] : []),
+      ...(windowRenderers.has(body.id) ? [`readonly renderItem: (key: string) => ${useR('ReactNode', true)};`] : []),
       ...(hasSlot(body.view) ? [`readonly children?: ${useR('ReactNode', true)};`] : []),
       ...traitProps.map(([k, t]) => `readonly ${pk(k)}?: ${t};`),
       ...(body.projections.length ? [`readonly appearance?: (projection: ${projT}) => ${useR('CSSProperties', true)};`] : []),
@@ -548,8 +548,14 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
         fail: (r, src) => w.line(`throw new ${useSup('ActionFailure')}(${q(r)}, ${spanLit(src)});`),
         ret: (val) => w.line(`return $task.complete(${val ?? 'undefined'});`),
         await: (st, rest, s) => {
-          const ext = externs.get(st.extern)!, raw = `${ext.local}(${[...st.args.map((a) => emitExpr(a, tH)), '$signal'].join(', ')})`;
-          const cmd = ext.extern.intrinsic === 'delay' ? raw : `${useSup('checkTaskResult')}(${raw}, ($v) => ${readVal(ext.extern.binding.type, '$v', q(ext.extern.name))})`;
+          const extIr = ir.externs.find((e) => e.binding.id === st.extern)!;
+          const cmd = extIr.intrinsic === 'delay'
+            ? `${useMod('owned-tasks', 'ownedDelay')}(${[...st.args.map((a) => emitExpr(a, tH)), '$signal'].join(', ')})`
+            : (() => {
+              const ext = externs.get(st.extern)!;
+              const raw = `${ext.local}(${[...st.args.map((a) => emitExpr(a, tH)), '$signal'].join(', ')})`;
+              return `${useSup('checkTaskResult')}(${raw}, ($v) => ${readVal(ext.extern.binding.type, '$v', q(ext.extern.name))})`;
+            })();
           const rs = s.scope(), bn = st.binding ? rs.take(st.binding.name) : '_';
           if (st.binding) tH.locals.set(st.binding.id, bn);
           w.block(`return $task.await(($signal) => ${cmd}, ($view, $task, ${bn}) => {`, () => {

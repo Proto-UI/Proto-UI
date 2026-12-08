@@ -107,6 +107,16 @@ export function emitWebComponentsModule(authored: ComponentIR, options: TsEmitOp
     ir.keys.map((key) => [key.binding.id, names.take(key.exportName ?? key.binding.name)]),
   );
   const bodyById = new Map(bodies.map((b) => [b.id, b]));
+  const windowRenderers = new Set(bodies.filter((b) => b.capabilities.some((c) => c.kind === 'window')).map((b) => b.id));
+  for (let changed = true; changed; ) {
+    changed = false;
+    for (const b of bodies) {
+      if (!windowRenderers.has(b.id) && [...viewNodes(b.view)].some((n) => n.kind === 'child' && windowRenderers.has(n.component))) {
+        windowRenderers.add(b.id);
+        changed = true;
+      }
+    }
+  }
   const externs = emitExternImports(shared, unit.reachedExterns);
   const upgradeName = names.take('upgradeProperties');
   let hasUpgrade = false;
@@ -332,7 +342,9 @@ export function emitWebComponentsModule(authored: ComponentIR, options: TsEmitOp
       ]);
     }
     if (cap('material')) traitProps.push(['materialProvider', useSupport('material', 'MaterialHostProvider', true), matUpdate]);
-    if (cap('window')) traitProps.push(['renderItem', '(key: string) => HTMLElement', 'this.#_rows.clear(); this.#_win.retry(); this.#_inv();']);
+    if (cap('window') || windowRenderers.has(body.id)) {
+      traitProps.push(['renderItem', '((key: string) => HTMLElement)', cap('window') ? 'this.#_rows.clear(); this.#_win.retry(); this.#_inv();' : 'this.#_inv();']);
+    }
 
     const hasSnap = props.length > 0 || projections.length > 0 || traitProps.length > 0;
     const actionIds = new Set<string>([
@@ -494,6 +506,7 @@ export function emitWebComponentsModule(authored: ComponentIR, options: TsEmitOp
     const hasTriggerChild = nodes.some((n) => n.kind === 'child' && triggerBodies.has(n.component));
     const focusCmd = typeof focusCap?.meta?.command === 'string' ? focusCap.meta.command : undefined;
     const resetCmd = typeof nativeCap?.meta?.reset === 'string' ? nativeCap.meta.reset : undefined;
+    const gatePres = view.kind !== 'slot' && Boolean(capInputFn(cap('overlay'), 'open') || capInputFn(cap('presence'), 'present'));
     let slotMarkers: [string, string] | undefined;
 
     const retain = (name: string, type: string) => {
@@ -615,6 +628,9 @@ export function emitWebComponentsModule(authored: ComponentIR, options: TsEmitOp
               if (trigCap && bodyById.get(c.component)?.capabilities.some((k) => k.kind === 'trigger')) {
                 patch.push(`${childVar}.puiTriggerParent = this.#_trig;`);
               }
+              if (windowRenderers.has(c.component)) {
+                patch.push(`${childVar}.renderItem = this.#_t_renderItem;`);
+              }
               c.props.forEach((p) => patch.push(`${memberAccessExpr(childVar, p.name)} = ${callFn(p.fn)};`));
               vars.push(childVar);
             }
@@ -634,16 +650,30 @@ export function emitWebComponentsModule(authored: ComponentIR, options: TsEmitOp
             patch.push(`this.#${addTextMarker(loc)}!.data = ${callFn(ch.value)};`);
           }
         }
+        if (isRoot && cap('window')) {
+          retain('_track', 'HTMLDivElement');
+          build.push(`const _track = document.createElement("div"); this.#_track = _track; ${loc}.append(_track);`);
+        }
         groups.forEach((g) => patch.push(`this.#${g}!.settle();`));
         runs.forEach(([anchor, vars]) => patch.push(`${useElements('placeChildren')}(${ref}, ${anchor}, [${vars.join(', ')}]);`));
+        if (isRoot && gatePres) {
+          const oe = capInputFn(cap('overlay'), 'open') ? callFn(capInputFn(cap('overlay'), 'open')!) : '';
+          const pe = capInputFn(cap('presence'), 'present') ? `this.#_pres.keepsContent(${callFn(capInputFn(cap('presence'), 'present')!)})` : '';
+          const ke = oe && pe ? `(${oe} || ${pe})` : (oe || pe);
+          patch.push(`{ const $k = ${ke}; if (!$k && this.#_shown) { this.#_park.append(...this.#_root!.childNodes); this.#_shown = false; } else if ($k && !this.#_shown) { this.#_root!.append(this.#_park); this.#_shown = true; } }`);
+        }
         build.push(`${parent ?? 'this'}.append(${loc});`);
       };
       visit(view);
       if (slotMarkers) {
         const unslot = priv.take('u');
-        retain(unslot, '() => void');
+        retain(unslot, '(() => void)');
         build.push(`this.#${unslot} = ${useElements('bindContentSlot')}(this, _root, ${slotMarkers[0]}, ${slotMarkers[1]});`);
         release.unshift(`this.#${unslot}?.();`);
+      }
+      if (gatePres) {
+        decls.push('#_park = document.createDocumentFragment(); #_shown = true;');
+        release.push('this.#_park.replaceChildren(); this.#_shown = true;');
       }
     }
 
@@ -737,12 +767,23 @@ export function emitWebComponentsModule(authored: ComponentIR, options: TsEmitOp
               const fn = byId.get(t.fn)!;
               const facts = analysis.behaviors.get(t.fn)!;
               const written = [...facts.writes];
+              const obsAff = affectedObservers(analysis.observers, written);
+              const watched = [...new Set(obsAff.flatMap((o) => o.watched))];
               const groupCtor = `${useSupport('owned-tasks', 'OwnedTaskGroup')}<${inputsType}, ${emitType(fn.binding.type)}>`;
               out.block(`${key}: new ${groupCtor}(${quoteStr(t.policy)}, ($enter) => ${useActions('dispatchAction')}(owner, ($inputs) => $enter(($body) => {`, () => {
                 written.forEach((id, idx) => out.line(`const $b${idx} = this.#${idOf(id, 's')};`));
                 const inner = () => emitRollback(facts.mayFail, written, '$b', () => {
+                  watched.forEach((wid, idx) => out.line(`const $o${idx} = ${callFn(wid)};`));
                   out.line('$body($inputs);');
                   emitPublish(written, '$b', false);
+                  watched.forEach((wid, idx) => {
+                    const eq = emitEquality(ctx, byId.get(wid)!.binding.type, `$o${idx}`, `$n${idx}`, true);
+                    out.line(`const $n${idx} = ${callFn(wid)}, $oc${idx} = !${eq};`);
+                  });
+                  obsAff.forEach((o) => {
+                    const cond = o.watched.map((wid) => `$oc${watched.indexOf(wid)}`).join(' || ');
+                    out.line(`if (${cond}) ${useActions('observeCallback')}(${fnNames.get(o.fn)!}());`);
+                  });
                   out.line(`return ${useActions('finishAction')}(owner);`);
                 });
                 if (hasSnap) out.block('return this.#_with($inputs, () => {', inner, '});');
@@ -898,33 +939,33 @@ export function emitWebComponentsModule(authored: ComponentIR, options: TsEmitOp
             out.line(`this.#_nat.attach(root, signal${nativeCap.callback ? `, (f) => { ${dispatch(nativeCap.callback, ['f'])}; }` : ''});`);
           }
           if (hasPres) {
-            out.line('const $g = this.#_geo; $g.attach(root, signal, undefined); this.#_pubView();');
             const capCb = (c?: CapabilityUse) => (c?.callback ? `(f) => { ${dispatch(c.callback, ['f'])}; }` : 'undefined');
-            const inputOr = (c: CapabilityUse, name: string, fallback: string) => {
-              const fnId = capInputFn(c, name);
-              return fnId ? callFn(fnId) : fallback;
-            };
-            if (cap('overlay')) {
-              const open = inputOr(cap('overlay')!, 'open', 'false');
-              out.line(`${useSupport('overlay', 'bridgePortal')}(root, this, signal);`);
-              out.line(`this.#_ov.attach($g, root, this, signal, () => ({ open: ${open}, shown: ${open} }), {}, undefined, undefined);`);
-            }
-            if (cap('presence')) {
-              const presCap = cap('presence')!;
-              out.line(`this.#_pres.attach($g, signal, ${quoteStr(presCap.mode ?? 'immediate')}, () => ({ present: ${inputOr(presCap, 'present', 'true')} }), () => this.#_inv(), ${capCb(presCap)});`);
-            }
-            if (cap('window')) {
-              const winCap = cap('window')!;
-              out.line(`this.#_win.attach($g, root, signal, "vertical", () => ({ keys: ${inputOr(winCap, 'keys', '[]')}, itemExtent: ${inputOr(winCap, 'itemExtent', '0')} }), () => this.#_inv(), ${capCb(winCap)});`);
-            }
-            if (matCap) {
-              const matCfg = materialSlotLit(matCap.meta?.material ?? matCap.meta?.slot);
-              const cands = matRules.map((r) => {
-                const wh = capInputFn(r, 'when');
-                return `${wh ? `if (${callFn(wh)}) ` : ''}$c.push(${materialCandidateLit(r.meta?.candidate)});`;
-              }).join(' ');
-              const candsFn = `() => ${hasSnap ? `this.#_with(${readExpr}, () => { ` : '{ '}const $c: ${useSupport('material', 'MaterialCandidate', true)}[] = []; ${cands} return $c; }${hasSnap ? ')' : ''}`;
-              out.line(`this.#_mat.attach($g, root, signal, ${matCfg}, ${candsFn}, ${capCb(matCap)}, this.#_t_preferenceSource, this.#_t_materialProvider);`);
+            const capObj = (c: CapabilityUse, ex: string[] = []) => `{ ${[...c.inputs.map((i) => `${propKey(i.name)}: ${callFn(i.fn)}`), ...Object.entries(c.policies ?? {}).map(([k, v]) => `${propKey(k)}: ${quoteStr(v)}`), ...ex].join(', ')} }`;
+            const ro = (c: CapabilityUse, ex: string[] = []) => `() => ${hasSnap ? `this.#_with(${readExpr}, () => (${capObj(c, ex)}))` : `(${capObj(c, ex)})`}`;
+            out.line(`const $g = this.#_geo; $g.attach(root, signal, ${capCb(cap('geometry'))}); this.#_pubView();`);
+            for (const c of caps) {
+              if (c.kind === 'overlay') {
+                const ex = ([['positioning', 'position'], ['focusScope', 'scope'], ['boundary', 'boundary']] as const).flatMap(([k, f]) => cap(k) ? [`${f}: ${capObj(cap(k)!)}`] : []);
+                out.line(`${useSupport('overlay', 'bridgePortal')}(root, this, signal);`);
+                out.line(`this.#_ov.attach($g, root, this, signal, ${ro(c, ex)}, {}, ${capCb(cap('boundary'))}, ${capCb(cap('positioning'))});`);
+              } else if (c.kind === 'axis') {
+                out.line(`${useSupport('axis-gesture', 'bindAxis')}($g, root, signal, ${quoteStr(c.mode ?? '')}, ${ro(c)}, ${capCb(c)});`);
+              } else if (c.kind === 'scroll') {
+                out.line(`${useSupport('viewport', 'bindScroll')}($g, root, signal, ${quoteStr(c.mode ?? '')}, ${ro(c)}, ${capCb(c)}${cap('window') ? ', true' : ''});`);
+              } else if (c.kind === 'window') {
+                const pa = capInputFn(cap('scroll'), 'preserveAnchor');
+                out.line(`this.#_win.attach($g, root, signal, ${quoteStr(cap('scroll')?.mode ?? 'vertical')}, ${ro(c, pa ? [`preserveAnchor: ${callFn(pa)}`] : [])}, () => this.#_inv(), ${capCb(c)});`);
+              } else if (c.kind === 'presence') {
+                out.line(`this.#_pres.attach($g, signal, ${quoteStr(c.mode ?? 'immediate')}, ${ro(c)}, () => this.#_inv(), ${capCb(c)});`);
+              } else if (c.kind === 'material') {
+                const matCfg = materialSlotLit(c.meta?.material ?? c.meta?.slot);
+                const cands = matRules.map((r) => {
+                  const wh = capInputFn(r, 'when');
+                  return `${wh ? `if (${callFn(wh)}) ` : ''}$c.push(${materialCandidateLit(r.meta?.candidate)});`;
+                }).join(' ');
+                const candsFn = `() => ${hasSnap ? `this.#_with(${readExpr}, () => { ` : '{ '}const $c: ${useSupport('material', 'MaterialCandidate', true)}[] = []; ${cands} return $c; }${hasSnap ? ')' : ''}`;
+                out.line(`this.#_mat.attach($g, root, signal, ${matCfg}, ${candsFn}, ${capCb(c)}, this.#_t_preferenceSource, this.#_t_materialProvider);`);
+              }
             }
           }
         }, unmountedFooter);
@@ -1261,8 +1302,15 @@ export function emitWebComponentsModule(authored: ComponentIR, options: TsEmitOp
             out.line(`this.#_nat.update({ ${entries} });`);
           }
           if (hasPres) {
-            if (cap('overlay')) out.line('this.#_ov.project();');
-            out.line('this.#_geo.commit($rev);');
+            if (cap('window')) {
+              out.line('const $wr = this.#_win.request; this.#_rows.render(this.#_track!, this.#_win, this.#_t_renderItem);');
+              if (cap('overlay')) out.line('this.#_ov.project();');
+              out.line('this.#_geo.commit($rev);');
+              out.line('this.#_win.commitDOM($wr, Boolean(this.#_t_renderItem));');
+            } else {
+              if (cap('overlay')) out.line('this.#_ov.project();');
+              out.line('this.#_geo.commit($rev);');
+            }
           }
         });
       });
