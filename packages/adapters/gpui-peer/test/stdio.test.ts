@@ -370,4 +370,81 @@ describe('gpui peer: stdio process', () => {
     expect(input.listenerCount('close')).toBe(0);
     transport.close();
   });
+
+  it('recovers from malformed JSON and oversized frames without dropping preceding valid frames or deadlocking', async () => {
+    const { peer, received } = harness();
+
+    // Build [validFrame1, malformedJsonFrame, validFrame2] in a single chunk.
+    const valid1 = encodeFrame({ ...OPEN, sessionId: 'before-bad' });
+    const badBody = new TextEncoder().encode('{not-valid-json');
+    const badFrame = new Uint8Array(4 + badBody.byteLength);
+    new DataView(badFrame.buffer).setUint32(0, badBody.byteLength, false);
+    badFrame.set(badBody, 4);
+    const valid2 = encodeFrame({ ...OPEN, sessionId: 'after-bad' });
+
+    const combined = new Uint8Array(valid1.byteLength + badFrame.byteLength + valid2.byteLength);
+    combined.set(valid1, 0);
+    combined.set(badFrame, valid1.byteLength);
+    combined.set(valid2, valid1.byteLength + badFrame.byteLength);
+    peer.push(combined);
+    await peer.idle();
+
+    expect(
+      received.filter((m) => m.kind === 'diagnostic' && m.diagnostic.code === 'frame-invalid')
+    ).toHaveLength(1);
+    expect(
+      received.filter((m) => m.kind === 'session.opened').map((m) => [m.sessionId, m.status])
+    ).toEqual([
+      ['before-bad', 'ok'],
+      ['after-bad', 'ok'],
+    ]);
+
+    // Oversized frame header resets buffer so subsequent valid chunks still decode.
+    const oversized = new Uint8Array(8);
+    new DataView(oversized.buffer).setUint32(0, 16 * 1024 * 1024 + 1, false);
+    peer.push(oversized);
+    peer.push(encodeFrame({ ...OPEN, sessionId: 'after-oversized' }));
+    await peer.idle();
+
+    expect(
+      received.filter((m) => m.kind === 'diagnostic' && m.diagnostic.code === 'frame-invalid')
+    ).toHaveLength(2);
+    expect(
+      received.find((m) => m.kind === 'session.opened' && m.sessionId === 'after-oversized')
+    ).toMatchObject({ status: 'ok' });
+  });
+
+  it('replies with session.opened status=failed for Object.prototype keys and rejected lazy loaders', async () => {
+    const decoder = createFrameDecoder<PeerToHostMessage>();
+    const received: PeerToHostMessage[] = [];
+    const peer = createPeerProcess({
+      bundle: {
+        bundleId: 'failing-bundle',
+        digest: 'test',
+        entries: {
+          broken: async () => {
+            throw new Error('module load boom');
+          },
+        },
+      },
+      write: (bytes) => received.push(...decoder.push(bytes)),
+    });
+
+    peer.push(encodeFrame({ ...OPEN, sessionId: 'proto-key', prototypeKey: 'toString' }));
+    peer.push(encodeFrame({ ...OPEN, sessionId: 'broken-load', prototypeKey: 'broken' }));
+    await peer.idle();
+
+    expect(
+      received.find((m) => m.kind === 'session.opened' && m.sessionId === 'proto-key')
+    ).toMatchObject({
+      status: 'failed',
+      diagnostics: [{ code: 'unknown-prototype' }],
+    });
+    expect(
+      received.find((m) => m.kind === 'session.opened' && m.sessionId === 'broken-load')
+    ).toMatchObject({
+      status: 'failed',
+      diagnostics: [{ code: 'load-failed', message: expect.stringContaining('module load boom') }],
+    });
+  });
 });

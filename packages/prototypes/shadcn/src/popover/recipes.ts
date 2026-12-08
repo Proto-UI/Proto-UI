@@ -24,13 +24,13 @@ export const POPOVER_PANEL = {
     'bg-popover text-popover-foreground ring-foreground/10 flex flex-col gap-4 rounded-lg p-2.5 text-xs shadow-md ring-1 duration-100'
   ),
   luma: tw(
-    'bg-popover text-popover-foreground ring-foreground/5 flex flex-col gap-4 rounded-[var(--pui-radius-3xl)] p-4 text-sm shadow-lg ring-1 duration-100'
+    'bg-popover text-popover-foreground flex flex-col gap-4 rounded-[var(--pui-radius-3xl)] p-4 text-sm shadow-lg ring-1 duration-100'
   ),
   sera: tw(
     'bg-popover text-popover-foreground ring-foreground/10 flex flex-col gap-4 rounded-none p-4 text-sm shadow-md ring-1 duration-100'
   ),
   rhea: tw(
-    'bg-popover text-popover-foreground ring-foreground/5 flex flex-col gap-4 rounded-[var(--pui-radius-3xl)] p-4 text-sm shadow-lg ring-1 duration-100'
+    'bg-popover text-popover-foreground flex flex-col gap-4 rounded-[var(--pui-radius-3xl)] p-4 text-sm shadow-lg ring-1 duration-100'
   ),
   'new-york-v4': tw(
     'flex flex-col gap-4 rounded-md border border-border bg-popover p-4 text-sm text-popover-foreground shadow-md duration-100'

@@ -179,7 +179,9 @@ function setup(def: DefHandle<InputOtpRootProps, InputOtpRootExposes>) {
     pendingCompleteValue = null;
     const next = normalize(initialValue);
     if (!run.props.isProvided('value')) value.set(next, 'reason: input-otp value reset');
+    if (run !== current || viewEpoch !== epoch) return true;
     publish();
+    if (run !== current || viewEpoch !== epoch) return true;
     if (run.props.isProvided('value')) run.expose.emit('valueChange', { value: next });
     return true;
   });

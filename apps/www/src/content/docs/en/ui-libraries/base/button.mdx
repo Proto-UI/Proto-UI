@@ -25,7 +25,7 @@ Base Button is a focusable command control for triggering a single discrete acti
 
 ## Installation
 
-First [initialize your project](/en/start-here/try-release-candidate/), then add Base Button using the 0.3.0-rc.1 CLI:
+First [initialize your project](/en/start-here/quick-start/), then add Base Button using the `0.3.0` CLI:
 
 <InstallCommandCard
   commands={{
@@ -55,7 +55,7 @@ Copy the files for your host below into an existing bundled app. For Web Compone
 
 `@proto.ui/prototypes-base/button` exports both the standalone `button` prototype and the `asButton()` hook for derived components.
 
-Workspace source also includes an opt-in `asFocusRetainedVisibility` hook (with `FocusRetainedVisibilityProps`), which is available starting in `0.3.0-rc.1` and later releases. Composed with `asButton()`, it takes `requestedVisible?: boolean` (default `false`) and keeps the control visible while focused even after `requestedVisible` turns `false`—useful for floating actions such as "Jump to latest".
+`@proto.ui/prototypes-base/button` also exports an opt-in `asFocusRetainedVisibility` hook (with `FocusRetainedVisibilityProps`) in `0.3.0` and later releases. Composed with `asButton()`, it takes `requestedVisible?: boolean` (default `false`) and keeps the control visible while focused even after `requestedVisible` turns `false`—useful for floating actions such as "Jump to latest".
 
 ## API
 

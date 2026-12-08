@@ -1,5 +1,5 @@
 import { asAccessible } from '@proto.ui/hooks';
-import { defineAsHook, definePrototype, type DefHandle } from '@proto.ui/core';
+import { defineAsHook, definePrototype, type DefHandle, type RunHandle } from '@proto.ui/core';
 import { setupDrawerCommand } from './command';
 import {
   createDrawerPartId,
@@ -28,9 +28,29 @@ function setupDrawerTrigger(def: DefHandle<DrawerTriggerProps, DrawerTriggerExpo
   accessible.state('hasPopup', hasPopup);
   accessible.relation('controls', { target: controls });
 
+  const readDrawerContext = (run: RunHandle<DrawerTriggerProps>): DrawerContextValue | null => {
+    try {
+      return run.context.read(DRAWER_CONTEXT);
+    } catch (error) {
+      if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return null;
+      throw error;
+    }
+  };
+
   const syncDrawerFacts = (ctx: DrawerContextValue) => {
     expanded.set(ctx.open && ctx.contentAdmitted, 'reason: drawer trigger expanded sync');
     controls.set(createDrawerPartId(ctx.rootId, 'content'), 'reason: drawer trigger controls sync');
+  };
+
+  const sync = (run: RunHandle<DrawerTriggerProps>) => {
+    const ctx = readDrawerContext(run);
+    command.syncDisabled(!!run.props.get().disabled || !!ctx?.disabled);
+    if (ctx) {
+      syncDrawerFacts(ctx);
+    } else {
+      expanded.set(false, 'reason: drawer trigger disconnected expanded reset');
+      controls.set('', 'reason: drawer trigger disconnected controls reset');
+    }
   };
 
   def.context.subscribe(DRAWER_CONTEXT, (run, next) => {
@@ -38,19 +58,17 @@ function setupDrawerTrigger(def: DefHandle<DrawerTriggerProps, DrawerTriggerExpo
     syncDrawerFacts(next);
   });
 
-  def.lifecycle.onCreated((run) => {
-    const ctx = run.context.read(DRAWER_CONTEXT);
-    command.syncDisabled(!!run.props.get().disabled || ctx.disabled);
-    syncDrawerFacts(ctx);
-  });
+  def.lifecycle.onCreated(sync);
+  def.lifecycle.onMounted(sync);
+  def.lifecycle.onUpdated(sync);
 
   def.props.watch(['disabled'], (run, next) => {
-    command.syncDisabled(!!next.disabled || run.context.read(DRAWER_CONTEXT).disabled);
+    command.syncDisabled(!!next.disabled || !!readDrawerContext(run)?.disabled);
   });
 
   def.event.on('press.commit', (run, ev) => {
-    const ctx = run.context.read(DRAWER_CONTEXT);
-    if (command.disabled.get()) return;
+    const ctx = readDrawerContext(run);
+    if (!ctx || command.disabled.get()) return;
     const openFocusReason: DrawerOpenFocusReason = ev?.key ? 'keyboard' : 'pointer';
     requestDrawerOpen(run, !ctx.open, 'trigger.press', openFocusReason);
   });

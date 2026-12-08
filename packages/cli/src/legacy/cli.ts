@@ -48,16 +48,22 @@ export async function run(argv: string[]): Promise<void> {
   await runPreset(command, rest);
 }
 
-function presetOutputPaths(themeName: string, options: Record<string, string>) {
-  const stylesDir = options['styles-dir'] ?? './src/styles';
+function presetOutputPaths(themeName: string, options: Record<string, string | boolean>) {
+  const stylesDir = optionalStringOption(options, 'styles-dir', './src/styles');
+  const styleFile = Object.hasOwn(options, 'style-file')
+    ? optionalStringOption(options, 'style-file', 'proto-ui-style.css')
+    : optionalStringOption(options, 'tailwind-file', 'proto-ui-style.css');
   return {
     stylesDir,
-    tokensOut: path.join(stylesDir, options['tokens-file'] ?? 'proto-ui-tokens.generated.css'),
-    themeOut: path.join(stylesDir, options['theme-file'] ?? `${themeName}-theme.css`),
-    styleOut: path.join(
+    tokensOut: path.join(
       stylesDir,
-      options['style-file'] ?? options['tailwind-file'] ?? 'proto-ui-style.css'
+      optionalStringOption(options, 'tokens-file', 'proto-ui-tokens.generated.css')
     ),
+    themeOut: path.join(
+      stylesDir,
+      optionalStringOption(options, 'theme-file', `${themeName}-theme.css`)
+    ),
+    styleOut: path.join(stylesDir, styleFile),
   };
 }
 
@@ -195,8 +201,8 @@ async function runGenerateTokens(args: string[]): Promise<void> {
 async function runGenerateStyleCss(args: string[]): Promise<void> {
   const options = parseOptions(args);
   const outFile = requiredOption(options, 'out');
-  const themeImport = options['theme-import'] ?? DEFAULT_THEME_IMPORT;
-  const tokensImport = options['tokens-import'] ?? DEFAULT_TOKENS_IMPORT;
+  const themeImport = optionalStringOption(options, 'theme-import', DEFAULT_THEME_IMPORT);
+  const tokensImport = optionalStringOption(options, 'tokens-import', DEFAULT_TOKENS_IMPORT);
   const outputFile = path.resolve(process.cwd(), outFile);
   const css = renderProtoStyleEntryCss({ themeImport, tokensImport });
 
@@ -206,14 +212,14 @@ async function runGenerateStyleCss(args: string[]): Promise<void> {
 }
 
 async function runGenerateTheme(args: string[]): Promise<void> {
-  const [name, ...rest] = args;
+  const { options, positionals } = parseLegacyArgs(args);
+  const name = positionals[0];
   if (!name || name.startsWith('-')) {
     throw new Error(
       'theme name is required. Example: proto-ui theme shadcn --out ./src/styles/shadcn-theme.css'
     );
   }
 
-  const options = parseOptions(rest);
   const outFile = requiredOption(options, 'out');
   const outputFile = path.resolve(process.cwd(), outFile);
   const normalizedName = name.toLowerCase();
@@ -234,26 +240,71 @@ async function runGenerateTheme(args: string[]): Promise<void> {
   console.log(`[proto-ui] theme(${normalizedName}): wrote ${relativeToCwd(outputFile)}`);
 }
 
-function parseOptions(args: string[]): Record<string, string> {
-  const options: Record<string, string> = {};
+function parseLegacyArgs(args: string[]): {
+  options: Record<string, string | boolean>;
+  positionals: string[];
+} {
+  const options: Record<string, string | boolean> = {};
+  const positionals: string[] = [];
+  let stop = false;
   for (let i = 0; i < args.length; i += 1) {
     const token = args[i];
-    if (!token.startsWith('--')) continue;
-    const key = token.slice(2);
-    const next = args[i + 1];
-    if (!next || next.startsWith('--')) {
-      options[key] = 'true';
+    if (stop) {
+      positionals.push(token);
       continue;
     }
-    options[key] = next;
-    i += 1;
+    if (token === '--') {
+      stop = true;
+      continue;
+    }
+    if (token.startsWith('--')) {
+      const eqIndex = token.indexOf('=');
+      if (eqIndex !== -1) {
+        const key = token.slice(2, eqIndex);
+        options[key] = token.slice(eqIndex + 1);
+        continue;
+      }
+      const key = token.slice(2);
+      const next = args[i + 1];
+      if (next !== undefined && !next.startsWith('-')) {
+        options[key] = next;
+        i += 1;
+      } else {
+        options[key] = true;
+      }
+      continue;
+    }
+    if (token.startsWith('-')) continue;
+    positionals.push(token);
   }
-  return options;
+  return { options, positionals };
 }
 
-function requiredOption(options: Record<string, string>, key: string): string {
+function parseOptions(args: string[]): Record<string, string | boolean> {
+  return parseLegacyArgs(args).options;
+}
+
+function requiredOption(options: Record<string, string | boolean>, key: string): string {
+  if (!Object.hasOwn(options, key)) {
+    throw new Error(`missing required option: --${key}`);
+  }
   const value = options[key];
-  if (!value) throw new Error(`missing required option: --${key}`);
+  if (typeof value !== 'string' || value.trim().length === 0) {
+    throw new Error(`option --${key} requires a non-empty value`);
+  }
+  return value;
+}
+
+function optionalStringOption(
+  options: Record<string, string | boolean>,
+  key: string,
+  fallback: string
+): string {
+  if (!Object.hasOwn(options, key)) return fallback;
+  const value = options[key];
+  if (typeof value !== 'string' || value.trim().length === 0) {
+    throw new Error(`option --${key} requires a non-empty value`);
+  }
   return value;
 }
 

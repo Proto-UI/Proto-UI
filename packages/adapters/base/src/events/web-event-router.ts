@@ -12,6 +12,8 @@ import {
   observeDirectionalPointerUp,
   suppressDirectionalClick,
 } from '../gestures/web-move-click-arbitration';
+import { runAllSteps } from '../host/synchronous-steps';
+import { isDomNode, isHtmlElement, isShadowRoot } from '../platform/dom';
 
 type Unsub = () => void;
 const PRESS_COMMIT_EMITTED_ROOTS = Symbol.for('@proto.ui/router/press-commit-emitted-roots');
@@ -42,14 +44,6 @@ const GLOBAL_ROOT_EVENT_TYPES: Record<string, string> = {
 };
 
 type ElementWithSymbols = HTMLElement & Record<symbol, unknown>;
-const isDomNode = (value: unknown): value is Node =>
-  !!value && typeof (value as Node).nodeType === 'number';
-const isHtmlElement = (value: unknown): value is HTMLElement =>
-  isDomNode(value) &&
-  value.nodeType === 1 &&
-  (value as Element).namespaceURI === 'http://www.w3.org/1999/xhtml';
-const isShadowRoot = (value: unknown): value is ShadowRoot =>
-  isDomNode(value) && value.nodeType === 11 && 'host' in value;
 
 export type SemanticEventRouteResolution = {
   matched: true;
@@ -494,129 +488,109 @@ export function createWebProtoEventRouter(opt: {
 
   // Fixed listeners that interpret protocol semantic events.
   const unsubs: Unsub[] = [];
+  const add = (t: any, type: string, cb: (ev: any) => void) => {
+    t.addEventListener(type, cb);
+    unsubs.push(() => t.removeEventListener(type, cb));
+  };
 
   // pointer -> pointer.*
-  unsubs.push(
-    listen(rootEl, 'pointerdown', (e) => {
-      observeDirectionalPointerDown(rootEl, e);
-      if (!isEnabled()) return;
-      // C-EVENT-0003-E: the root path uses the same owner boundary as its
-      // global/portal fallback. A descendant owner's input is not our input.
-      if (!shouldRouteToCurrentRoot(e, { includeActiveFallback: false })) return;
-      suppressFollowupDirectClick = false;
-      emitFromPhysicalRoot('pointer.down', e);
-    })
-  );
-  unsubs.push(
-    listen(rootEl, 'pointermove', (e) => {
-      if (!isEnabled()) return;
-      emitFromPhysicalRoot('pointer.move', e);
-    })
-  );
-  unsubs.push(
-    listen(rootEl, 'pointerup', (e) => {
-      observeDirectionalPointerUp(rootEl, e);
-      if (!isEnabled()) return;
-      emitFromPhysicalRoot('pointer.up', e);
-    })
-  );
-  unsubs.push(
-    listen(rootEl, 'pointercancel', (e) => {
-      observeDirectionalPointerUp(rootEl, e);
-      if (!isEnabled()) return;
-      emitFromPhysicalRoot('pointer.cancel', e);
-    })
-  );
+  add(rootEl, 'pointerdown', (e) => {
+    observeDirectionalPointerDown(rootEl, e);
+    if (!isEnabled()) return;
+    // C-EVENT-0003-E: the root path uses the same owner boundary as its
+    // global/portal fallback. A descendant owner's input is not our input.
+    if (!shouldRouteToCurrentRoot(e, { includeActiveFallback: false })) return;
+    suppressFollowupDirectClick = false;
+    emitFromPhysicalRoot('pointer.down', e);
+  });
+  add(rootEl, 'pointermove', (e) => {
+    if (!isEnabled()) return;
+    emitFromPhysicalRoot('pointer.move', e);
+  });
+  add(rootEl, 'pointerup', (e) => {
+    observeDirectionalPointerUp(rootEl, e);
+    if (!isEnabled()) return;
+    emitFromPhysicalRoot('pointer.up', e);
+  });
+  add(rootEl, 'pointercancel', (e) => {
+    observeDirectionalPointerUp(rootEl, e);
+    if (!isEnabled()) return;
+    emitFromPhysicalRoot('pointer.cancel', e);
+  });
   if (rootRegistrations?.hasRootRegistration?.('pointer.enter') !== false) {
-    unsubs.push(
-      listen(rootEl, 'pointerenter', (e) => {
-        if (!isEnabled()) return;
-        emit(protoRootBus, 'pointer.enter', e);
-      })
-    );
+    add(rootEl, 'pointerenter', (e) => {
+      if (!isEnabled()) return;
+      emit(protoRootBus, 'pointer.enter', e);
+    });
   }
   if (rootRegistrations?.hasRootRegistration?.('pointer.leave') !== false) {
-    unsubs.push(
-      listen(rootEl, 'pointerleave', (e) => {
-        if (!isEnabled()) return;
-        emit(protoRootBus, 'pointer.leave', e);
-      })
-    );
+    add(rootEl, 'pointerleave', (e) => {
+      if (!isEnabled()) return;
+      emit(protoRootBus, 'pointer.leave', e);
+    });
   }
 
-  unsubs.push(
-    listen(rootEl, 'lostpointercapture', (e: PointerEvent) => {
-      if (!isEnabled() || !shouldRouteToCurrentRoot(e, { includeActiveFallback: false })) return;
-      // Normal pointerup already ended this contact. Its implicit capture
-      // release must not cancel surviving hover or a later keyboard gesture.
-      if (!contact || contact.pointerId !== e.pointerId) return;
-      endContact('lostcapture');
-      emit(protoRootBus, 'pointer.cancel', e);
-    })
-  );
-  unsubs.push(
-    listen(globalEl, 'blur', (e) => {
-      if (pointerActivation) pointerActivation.cancelled = true;
-      endContact('blur');
-      if (isEnabled()) emit(protoRootBus, 'press.cancel', e);
-    })
-  );
+  add(rootEl, 'lostpointercapture', (e: PointerEvent) => {
+    if (!isEnabled() || !shouldRouteToCurrentRoot(e, { includeActiveFallback: false })) return;
+    // Normal pointerup already ended this contact. Its implicit capture
+    // release must not cancel surviving hover or a later keyboard gesture.
+    if (!contact || contact.pointerId !== e.pointerId) return;
+    endContact('lostcapture');
+    emit(protoRootBus, 'pointer.cancel', e);
+  });
+  add(globalEl, 'blur', (e) => {
+    if (pointerActivation) pointerActivation.cancelled = true;
+    endContact('blur');
+    if (isEnabled()) emit(protoRootBus, 'press.cancel', e);
+  });
 
   // portal fallback: globally mounted nodes do not bubble pointer events to rootEl
-  unsubs.push(
-    listen(globalEl, 'pointerdown', (e) => {
-      observeDirectionalPointerDown(rootEl, e);
-      if (!isEnabled()) {
-        endContact('cancel');
-        return;
-      }
-      // A fresh primary gesture elsewhere retires the old visual session,
-      // without routing that new gesture into this semantic owner.
-      if (contact && !sampled.has(e) && e.button === 0 && e.isPrimary !== false)
-        endContact('replaced');
-      if (!shouldRouteGlobalRootEvent(e, { includeActiveFallback: false })) return;
-      suppressFollowupDirectClick = false;
-      emit(protoRootBus, 'pointer.down', e);
-    })
-  );
+  add(globalEl, 'pointerdown', (e) => {
+    observeDirectionalPointerDown(rootEl, e);
+    if (!isEnabled()) {
+      endContact('cancel');
+      return;
+    }
+    // A fresh primary gesture elsewhere retires the old visual session,
+    // without routing that new gesture into this semantic owner.
+    if (contact && !sampled.has(e) && e.button === 0 && e.isPrimary !== false)
+      endContact('replaced');
+    if (!shouldRouteGlobalRootEvent(e, { includeActiveFallback: false })) return;
+    suppressFollowupDirectClick = false;
+    emit(protoRootBus, 'pointer.down', e);
+  });
 
-  unsubs.push(
-    listen(globalEl, 'pointermove', (e) => {
-      if (!isEnabled()) {
-        endContact('cancel');
-        return;
-      }
-      if (contact) sampleContact(e);
-      if (!shouldRouteGlobalRootEvent(e, { includeActiveFallback: false })) return;
-      emit(protoRootBus, 'pointer.move', e);
-    })
-  );
+  add(globalEl, 'pointermove', (e) => {
+    if (!isEnabled()) {
+      endContact('cancel');
+      return;
+    }
+    if (contact) sampleContact(e);
+    if (!shouldRouteGlobalRootEvent(e, { includeActiveFallback: false })) return;
+    emit(protoRootBus, 'pointer.move', e);
+  });
 
-  unsubs.push(
-    listen(globalEl, 'pointerup', (e) => {
-      observeDirectionalPointerUp(rootEl, e);
-      if (!isEnabled()) {
-        endContact('cancel');
-        return;
-      }
-      if (contact) sampleContact(e);
-      if (!shouldRouteGlobalRootEvent(e, { includeActiveFallback: false })) return;
-      emit(protoRootBus, 'pointer.up', e);
-    })
-  );
+  add(globalEl, 'pointerup', (e) => {
+    observeDirectionalPointerUp(rootEl, e);
+    if (!isEnabled()) {
+      endContact('cancel');
+      return;
+    }
+    if (contact) sampleContact(e);
+    if (!shouldRouteGlobalRootEvent(e, { includeActiveFallback: false })) return;
+    emit(protoRootBus, 'pointer.up', e);
+  });
 
-  unsubs.push(
-    listen(globalEl, 'pointercancel', (e) => {
-      observeDirectionalPointerUp(rootEl, e);
-      if (!isEnabled()) {
-        endContact('cancel');
-        return;
-      }
-      if (contact) sampleContact(e);
-      if (!shouldRouteGlobalRootEvent(e, { includeActiveFallback: false })) return;
-      emit(protoRootBus, 'pointer.cancel', e);
-    })
-  );
+  add(globalEl, 'pointercancel', (e) => {
+    observeDirectionalPointerUp(rootEl, e);
+    if (!isEnabled()) {
+      endContact('cancel');
+      return;
+    }
+    if (contact) sampleContact(e);
+    if (!shouldRouteGlobalRootEvent(e, { includeActiveFallback: false })) return;
+    emit(protoRootBus, 'pointer.cancel', e);
+  });
 
   // The owner marker is shared through the native Event while routers process one dispatch.
   // Clear a prior dispatch's marker before either a root-local or global route can observe it.
@@ -643,37 +617,33 @@ export function createWebProtoEventRouter(opt: {
     rootRegistrations?.hasRootRegistration?.('key.down') !== false ||
     needsPressCommit
   ) {
-    unsubs.push(
-      listen(globalEl, 'keydown', (e: KeyboardEvent) => {
-        if (!isEnabled()) return;
-        emit(protoGlobalBus, 'key.down', e);
-        if (rootProxy.__hasProtoListeners('key.down') && shouldRouteToCurrentRoot(e)) {
-          emit(protoRootBus, 'key.down', e);
-        }
-        if (!isCommitKey(e.key)) {
-          suppressFollowupDirectClick = false;
-          return;
-        }
-        if (!rootProxy.__hasProtoListeners('press.commit')) return;
-        if (shouldRouteToCurrentRoot(e)) {
-          emitPressCommitOnce(e);
-          return;
-        }
-        if (!isWithinRoot(e.target)) return;
-        if (!hasFocusedDescendant()) return;
+    add(globalEl, 'keydown', (e: KeyboardEvent) => {
+      if (!isEnabled()) return;
+      emit(protoGlobalBus, 'key.down', e);
+      if (rootProxy.__hasProtoListeners('key.down') && shouldRouteToCurrentRoot(e)) {
+        emit(protoRootBus, 'key.down', e);
+      }
+      if (!isCommitKey(e.key)) {
+        suppressFollowupDirectClick = false;
+        return;
+      }
+      if (!rootProxy.__hasProtoListeners('press.commit')) return;
+      if (shouldRouteToCurrentRoot(e)) {
         emitPressCommitOnce(e);
-      })
-    );
+        return;
+      }
+      if (!isWithinRoot(e.target)) return;
+      if (!hasFocusedDescendant()) return;
+      emitPressCommitOnce(e);
+    });
   }
 
   if (needsPressCommit) {
-    unsubs.push(
-      listen(rootEl, 'keydown', (e: KeyboardEvent) => {
-        if (!isEnabled()) return;
-        if (!isCommitKey(e.key)) return;
-        emitPressCommitOnce(e);
-      })
-    );
+    add(rootEl, 'keydown', (e: KeyboardEvent) => {
+      if (!isEnabled()) return;
+      if (!isCommitKey(e.key)) return;
+      emitPressCommitOnce(e);
+    });
   }
 
   // A committed key still uses release to retire its follow-up click suppression.
@@ -682,63 +652,53 @@ export function createWebProtoEventRouter(opt: {
     rootRegistrations?.hasRootRegistration?.('key.up') !== false ||
     needsPressCommit
   ) {
-    unsubs.push(
-      listen(globalEl, 'keyup', (e: KeyboardEvent) => {
-        if (!isEnabled()) return;
-        emit(protoGlobalBus, 'key.up', e);
-        if (rootProxy.__hasProtoListeners('key.up') && shouldRouteToCurrentRoot(e)) {
-          emit(protoRootBus, 'key.up', e);
-        }
-        if (isCommitKey(e.key)) queueMicrotask(() => (suppressFollowupDirectClick = false));
-      })
-    );
+    add(globalEl, 'keyup', (e: KeyboardEvent) => {
+      if (!isEnabled()) return;
+      emit(protoGlobalBus, 'key.up', e);
+      if (rootProxy.__hasProtoListeners('key.up') && shouldRouteToCurrentRoot(e)) {
+        emit(protoRootBus, 'key.up', e);
+      }
+      if (isCommitKey(e.key)) queueMicrotask(() => (suppressFollowupDirectClick = false));
+    });
   }
 
   // click -> press.commit (root)
   // 只响应真实的 MouseEvent；由 event.emit() 分发的 CustomEvent 不触发 press.commit，
   // 避免组件暴露的合成 click 事件（如 asButton）导致重复 toggle。
-  unsubs.push(
-    listen(rootEl, 'click', (e) => {
-      if (!isEnabled()) return;
-      if (!isNativeMouseClick(e)) return;
-      if (!shouldRouteToCurrentRoot(e)) return;
-      if (suppressDirectionalClick(rootEl, e) || shouldSuppressFollowupClick(e)) return;
-      if (shouldSuppressCancelledPointerClick(e)) {
-        // The root consumed this dispatch; a retargeted Portal fallback must not replay it.
-        physicalRootDeliveries.add(e);
-        return;
-      }
-      emitFromPhysicalRoot('press.commit', e);
-    })
-  );
+  add(rootEl, 'click', (e) => {
+    if (!isEnabled()) return;
+    if (!isNativeMouseClick(e)) return;
+    if (!shouldRouteToCurrentRoot(e)) return;
+    if (suppressDirectionalClick(rootEl, e) || shouldSuppressFollowupClick(e)) return;
+    if (shouldSuppressCancelledPointerClick(e)) {
+      // The root consumed this dispatch; a retargeted Portal fallback must not replay it.
+      physicalRootDeliveries.add(e);
+      return;
+    }
+    emitFromPhysicalRoot('press.commit', e);
+  });
 
-  unsubs.push(
-    listen(globalEl, 'click', (e) => {
-      if (!isEnabled()) return;
-      if (!isNativeMouseClick(e)) return;
-      if (!shouldRouteGlobalRootEvent(e, { includeActiveFallback: false })) return;
-      if (suppressDirectionalClick(rootEl, e) || shouldSuppressFollowupClick(e)) return;
-      if (shouldSuppressCancelledPointerClick(e)) return;
-      emit(protoRootBus, 'press.commit', e);
-    })
-  );
+  add(globalEl, 'click', (e) => {
+    if (!isEnabled()) return;
+    if (!isNativeMouseClick(e)) return;
+    if (!shouldRouteGlobalRootEvent(e, { includeActiveFallback: false })) return;
+    if (suppressDirectionalClick(rootEl, e) || shouldSuppressFollowupClick(e)) return;
+    if (shouldSuppressCancelledPointerClick(e)) return;
+    emit(protoRootBus, 'press.commit', e);
+  });
 
   if (rootRegistrations?.hasRootRegistration?.('context.menu') !== false) {
     // contextmenu -> context.menu
-    unsubs.push(
-      listen(rootEl, 'contextmenu', (e) => {
-        if (!isEnabled() || !shouldRouteToCurrentRoot(e, { includeActiveFallback: false })) return;
-        emitFromPhysicalRoot('context.menu', e);
-      })
-    );
+    add(rootEl, 'contextmenu', (e) => {
+      if (!isEnabled() || !shouldRouteToCurrentRoot(e, { includeActiveFallback: false })) return;
+      emitFromPhysicalRoot('context.menu', e);
+    });
 
-    unsubs.push(
-      listen(globalEl, 'contextmenu', (e) => {
-        if (!isEnabled()) return;
-        if (!shouldRouteGlobalRootEvent(e, { includeActiveFallback: false })) return;
-        emit(protoRootBus, 'context.menu', e);
-      })
-    );
+    add(globalEl, 'contextmenu', (e) => {
+      if (!isEnabled()) return;
+      if (!shouldRouteGlobalRootEvent(e, { includeActiveFallback: false })) return;
+      emit(protoRootBus, 'context.menu', e);
+    });
   }
 
   // (B) 懒绑定：host:* host-bound events
@@ -807,18 +767,15 @@ export function createWebProtoEventRouter(opt: {
     },
 
     dispose() {
-      endContact('unmount');
       if (activeRouterByRoot.get(rootEl) === routerIdentity) activeRouterByRoot.delete(rootEl);
-      for (const u of unsubs.splice(0)) u();
-      rootProxy.__dispose?.();
-      globalProxy.__dispose?.();
+      runAllSteps([
+        () => endContact('unmount'),
+        ...unsubs.splice(0),
+        () => rootProxy.__dispose?.(),
+        () => globalProxy.__dispose?.(),
+      ]);
     },
   };
-}
-
-function listen(t: any, type: string, cb: (ev: any) => void): Unsub {
-  t.addEventListener(type, cb as any);
-  return () => t.removeEventListener(type, cb as any);
 }
 
 /** A failed host field read is unavailable evidence, not a failed semantic dispatch. */
@@ -887,17 +844,8 @@ function createProxyTarget(args: {
   onProtoDemandChange?: (type: string, wanted: boolean) => void;
 }) {
   // 记录已转发到 host 的监听器，便于 remove 时精确解绑
-  const hostListeners: Listener[] = [];
+  const hostListeners: (Listener & { capture: boolean })[] = [];
   const protoListeners: (Listener & { capture: boolean; cleanup: () => void })[] = [];
-
-  // 为 host-bound 分支加 gating：eventGate disable 后，这些也不应该再进 proto 回调
-  // 这点非常关键，否则“unmount 后还能触发回调”的竞态会回来。
-  function wrapWithGate(cb: any) {
-    return (ev: any) => {
-      if (!args.isEnabled()) return;
-      cb(ev);
-    };
-  }
 
   function parseType(type: string) {
     if (type.startsWith('host:')) {
@@ -905,16 +853,18 @@ function createProxyTarget(args: {
     }
     return { kind: 'proto' as const, inner: type };
   }
+  const captureOf = (options?: any) =>
+    typeof options === 'boolean' ? options : Boolean(options?.capture);
 
   const api: any = {
     addEventListener(type: string, cb: any, options?: any) {
       const p = parseType(String(type));
+      const capture = captureOf(options);
+      const once = Boolean(options?.once);
 
       if (p.kind === 'proto') {
         const signal = options?.signal;
         if (!cb || signal?.aborted) return;
-        const capture = typeof options === 'boolean' ? options : Boolean(options?.capture);
-        const once = Boolean(options?.once);
         if (protoListeners.some((r) => r.type === p.inner && r.cb === cb && r.capture === capture))
           return;
         const record = {
@@ -967,20 +917,36 @@ function createProxyTarget(args: {
       }
 
       // host:*
-      const wrapped = wrapWithGate(cb);
       const target =
         p.inner === 'focus' || p.inner === 'blur'
           ? (args.focusEventTarget ?? args.hostTarget)
           : args.hostTarget;
-      hostListeners.push({ type: p.inner, target, cb, options, wrapped } as any);
-      target.addEventListener(p.inner, wrapped as any, options);
+      const record: Listener & { capture: boolean } = {
+        type: p.inner,
+        target,
+        cb,
+        options,
+        capture,
+        wrapped: undefined,
+      };
+      record.wrapped = (ev: any) => {
+        if (once) {
+          const idx = hostListeners.indexOf(record);
+          if (idx >= 0) hostListeners.splice(idx, 1);
+        }
+        if (!args.isEnabled()) return;
+        if (typeof cb === 'function') cb(ev);
+        else cb.handleEvent(ev);
+      };
+      hostListeners.push(record);
+      target.addEventListener(p.inner, record.wrapped as any, options);
     },
 
     removeEventListener(type: string, cb: any, options?: any) {
       const p = parseType(String(type));
+      const capture = captureOf(options);
 
       if (p.kind === 'proto') {
-        const capture = typeof options === 'boolean' ? options : Boolean(options?.capture);
         protoListeners
           .find((r) => r.type === p.inner && r.cb === cb && r.capture === capture)
           ?.cleanup();
@@ -989,13 +955,11 @@ function createProxyTarget(args: {
 
       // Remove latest matching host listener first.
       for (let i = hostListeners.length - 1; i >= 0; i--) {
-        const r: any = hostListeners[i];
-        if (r.type !== p.inner) continue;
-        if (r.cb !== cb) continue;
-        if (!Object.is(r.options, options)) continue;
+        const r = hostListeners[i];
+        if (r.type !== p.inner || r.cb !== cb || r.capture !== capture) continue;
 
-        (r.target ?? args.hostTarget).removeEventListener(p.inner, r.wrapped as any, options);
         hostListeners.splice(i, 1);
+        (r.target ?? args.hostTarget).removeEventListener(p.inner, r.wrapped as any, r.options);
         return;
       }
     },
@@ -1010,16 +974,19 @@ function createProxyTarget(args: {
 
     /** Private adapter ingress; does not emit another public DOM event. */
     __dispatchHost(type: string, event: Event) {
-      for (const listener of hostListeners) {
+      for (const listener of [...hostListeners]) {
         if (listener.type !== type) continue;
         listener.wrapped?.(event);
       }
     },
     __dispose() {
-      for (const r of [...protoListeners]) r.cleanup();
+      const steps = protoListeners.slice().map((r) => r.cleanup);
       for (const r of hostListeners.splice(0)) {
-        (r.target ?? args.hostTarget).removeEventListener(r.type, r.wrapped as any, r.options);
+        steps.push(() =>
+          (r.target ?? args.hostTarget).removeEventListener(r.type, r.wrapped as any, r.options)
+        );
       }
+      runAllSteps(steps);
     },
   };
 

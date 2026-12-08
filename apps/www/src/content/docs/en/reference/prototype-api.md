@@ -6,7 +6,7 @@ description: 'Public authoring entry points and their protocol roles'
 
 This page maps the public TypeScript authoring API to Proto UI's protocol surfaces. It is an engineering reference, not an independent specification: when API behavior and a spec entity disagree, the applicable entity governs.
 
-The entry points below exist in the published `0.3.0-rc.1` packages and in the current workspace. API availability does not automatically promote related `draft` entities to `active`.
+The entry points below exist in the published `0.3.0` packages and in the current workspace. API availability does not automatically promote related `draft` entities to `active`.
 
 ## Definition shape
 

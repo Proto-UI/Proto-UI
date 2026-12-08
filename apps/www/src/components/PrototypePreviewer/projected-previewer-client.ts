@@ -180,6 +180,15 @@ export function initProjectedPreviewer(options: ProjectedPreviewerOptions): void
   };
 
   let pendingAdapterRuntimeId: RuntimeId | null = null;
+  let sealedForDeferredSwitch = false;
+
+  const unsealDeferredOutgoingPortals = (): void => {
+    if (!sealedForDeferredSwitch) return;
+    sealedForDeferredSwitch = false;
+    if (controller.getSnapshot().phase === 'ready') {
+      activeCandidate?.setLocked?.(false);
+    }
+  };
 
   const requestRuntime = (
     runtimeId: RuntimeId,
@@ -189,8 +198,10 @@ export function initProjectedPreviewer(options: ProjectedPreviewerOptions): void
     if (!runtimeList.includes(runtimeId)) return Promise.resolve(controller.getSnapshot());
     pendingAdapterRuntimeId = null;
     if (runtimeId === desiredRuntimeId && controller.getSnapshot().phase !== 'idle') {
+      unsealDeferredOutgoingPortals();
       return Promise.resolve(controller.getSnapshot());
     }
+    sealedForDeferredSwitch = false;
     const active = root.ownerDocument.activeElement;
     const focusOrigin =
       requestOptions.restoreFocus && active && mount.contains(active) ? active : null;
@@ -486,7 +497,11 @@ export function initProjectedPreviewer(options: ProjectedPreviewerOptions): void
   const deferredAdapterSwitch = deferUntilDocsHeaderPrepared(root, () => {
     const runtimeId = pendingAdapterRuntimeId;
     pendingAdapterRuntimeId = null;
-    if (!runtimeId || destroyed || runtimeId === desiredRuntimeId) return;
+    if (!runtimeId || destroyed || runtimeId === desiredRuntimeId) {
+      unsealDeferredOutgoingPortals();
+      return;
+    }
+    sealedForDeferredSwitch = false;
     return requestRuntime(runtimeId);
   });
 
@@ -498,9 +513,11 @@ export function initProjectedPreviewer(options: ProjectedPreviewerOptions): void
     }
     if (detail?.source === root || runtimeId === desiredRuntimeId) {
       pendingAdapterRuntimeId = null;
+      unsealDeferredOutgoingPortals();
       return;
     }
     sealOutgoingPortals();
+    sealedForDeferredSwitch = true;
     pendingAdapterRuntimeId = runtimeId;
     void deferredAdapterSwitch.prepare();
   };

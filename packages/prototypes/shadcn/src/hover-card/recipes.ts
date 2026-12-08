@@ -24,13 +24,13 @@ export const HOVER_CARD_PANEL = {
     'ring-foreground/10 bg-popover text-popover-foreground w-72 rounded-lg p-2.5 text-xs leading-relaxed shadow-md ring-1 duration-100'
   ),
   luma: tw(
-    'ring-foreground/5 bg-popover text-popover-foreground w-72 rounded-[var(--pui-radius-3xl)] p-4 text-sm shadow-lg ring-1 duration-100'
+    'bg-popover text-popover-foreground w-72 rounded-[var(--pui-radius-3xl)] p-4 text-sm shadow-lg ring-1 duration-100'
   ),
   sera: tw(
     'ring-foreground/10 bg-popover text-popover-foreground w-72 p-4 text-sm shadow-md ring-1 duration-100'
   ),
   rhea: tw(
-    'ring-foreground/5 bg-popover text-popover-foreground w-72 rounded-[var(--pui-radius-3xl)] p-4 text-sm shadow-lg ring-1 duration-100'
+    'bg-popover text-popover-foreground w-72 rounded-[var(--pui-radius-3xl)] p-4 text-sm shadow-lg ring-1 duration-100'
   ),
   // Existing Proto transition-none/200ms projection is retained separately
   // from the pinned upstream's content paint and inherited typography.

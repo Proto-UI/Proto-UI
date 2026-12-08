@@ -48,6 +48,22 @@ function setupContextMenuItem(def: DefHandle<ContextMenuItemProps, ContextMenuIt
   def.expose.event('select', { payload: 'json' });
 
   let currentRun: any = null;
+  const readContextMenuContext = (run: any) => {
+    try {
+      return run.context.read(CONTEXT_MENU_CONTEXT);
+    } catch (error) {
+      if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return null;
+      throw error;
+    }
+  };
+  const updateContextMenuContext = (run: any, updater: (prev: any) => any) => {
+    try {
+      run.context.update(CONTEXT_MENU_CONTEXT, updater);
+    } catch (error) {
+      if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return;
+      throw error;
+    }
+  };
   const readSub = (run: any) => {
     try {
       return run.context.tryRead(CONTEXT_MENU_EXTENSIONS.subContext);
@@ -67,17 +83,18 @@ function setupContextMenuItem(def: DefHandle<ContextMenuItemProps, ContextMenuIt
 
   const syncDisabled = (run: any) => {
     currentRun = run;
-    const ctx = run.context.read(CONTEXT_MENU_CONTEXT);
+    const ctx = readContextMenuContext(run);
     const subCtx = readSub(run);
-    command.syncDisabled(!!run.props.get().disabled || ctx.disabled || !!subCtx?.disabled);
-    command.setNavParticipation(isLevelOpen(run, ctx) ? 'auto' : 'none');
+    command.syncDisabled(!!run.props.get().disabled || !!ctx?.disabled || !!subCtx?.disabled);
+    command.setNavParticipation(ctx && isLevelOpen(run, ctx) ? 'auto' : 'none');
   };
   const syncActive = (
     run: any,
-    ctx: { open?: boolean; activeValue?: string },
+    ctx: { open?: boolean; activeValue?: string } | null,
     ownValue: string
   ) => {
     const nextActive =
+      !!ctx &&
       isLevelOpen(run, ctx) &&
       (command.focused.get() || (!!ownValue && ownValue === (ctx.activeValue ?? '')));
     active.set(nextActive, 'reason: contextMenu active sync');
@@ -89,23 +106,20 @@ function setupContextMenuItem(def: DefHandle<ContextMenuItemProps, ContextMenuIt
   });
   def.context.trySubscribe(CONTEXT_MENU_EXTENSIONS.subContext, (run) => {
     syncDisabled(run);
-    syncActive(run, run.context.read(CONTEXT_MENU_CONTEXT), run.props.get().value ?? '');
+    syncActive(run, readContextMenuContext(run), run.props.get().value ?? '');
   });
-  def.lifecycle.onMounted((run) => {
+  const syncFromCurrent = (run: any) => {
     syncDisabled(run);
-    const currentRun = run as any;
-    syncActive(
-      currentRun,
-      currentRun.context.read(CONTEXT_MENU_CONTEXT),
-      currentRun.props.get().value ?? ''
-    );
-  });
+    syncActive(run, readContextMenuContext(run), run.props.get().value ?? '');
+  };
+  def.lifecycle.onMounted(syncFromCurrent);
+  def.lifecycle.onUpdated(syncFromCurrent);
   def.lifecycle.onUnmounted(() => {
     currentRun = null;
   });
   def.props.watch(['value', 'disabled'], (run, next) => {
     syncDisabled(run);
-    syncActive(run, run.context.read(CONTEXT_MENU_CONTEXT), next.value ?? '');
+    syncActive(run, readContextMenuContext(run), next.value ?? '');
   });
 
   const updateActiveValue = (run: any) => {
@@ -113,15 +127,15 @@ function setupContextMenuItem(def: DefHandle<ContextMenuItemProps, ContextMenuIt
     if (!ownValue) return;
     active.set(true, 'reason: contextMenu item interaction => active');
     command.setRovingStatus({ active: true });
-    run.context.update(CONTEXT_MENU_CONTEXT, (prev: any) =>
+    updateContextMenuContext(run, (prev: any) =>
       prev.activeValue === ownValue ? prev : { ...prev, activeValue: ownValue }
     );
   };
 
   def.event.on('press.commit', (run, ev) => {
     if (command.disabled.get()) return;
-    const ctx = run.context.read(CONTEXT_MENU_CONTEXT);
-    if (!isLevelOpen(run, ctx)) return;
+    const ctx = readContextMenuContext(run);
+    if (!ctx || !isLevelOpen(run, ctx)) return;
     const reason: ContextMenuFocusReason = ev?.key ? 'keyboard' : 'pointer';
     const value = run.props.get().value ?? '';
     updateActiveValue(run);
@@ -140,23 +154,20 @@ function setupContextMenuItem(def: DefHandle<ContextMenuItemProps, ContextMenuIt
       if (ownValue) {
         updateActiveValue(run);
       } else {
-        run.context.update(CONTEXT_MENU_CONTEXT, (prev) =>
+        updateContextMenuContext(run, (prev) =>
           prev.activeValue ? { ...prev, activeValue: '' } : prev
         );
-        syncActive(run, run.context.read(CONTEXT_MENU_CONTEXT), ownValue);
+        syncActive(run, readContextMenuContext(run), ownValue);
       }
       return;
     }
     const currentRun = run as any;
-    syncActive(
-      currentRun,
-      currentRun.context.read(CONTEXT_MENU_CONTEXT),
-      currentRun.props.get().value ?? ''
-    );
+    syncActive(currentRun, readContextMenuContext(currentRun), currentRun.props.get().value ?? '');
   });
   def.event.on('pointer.move', (run, event) => {
-    const ctx = run.context.read(CONTEXT_MENU_CONTEXT);
+    const ctx = readContextMenuContext(run);
     if (
+      !ctx ||
       !isLevelOpen(run, ctx) ||
       ctx.disabled ||
       run.props.get().disabled ||

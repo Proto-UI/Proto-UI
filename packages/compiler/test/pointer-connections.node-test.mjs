@@ -61,6 +61,7 @@ test('compiled pointer connections follow one trusted mouse trace alike on React
       'pointer.up',
       'pointer.move',
       'pointer.cancel',
+      'press.commit',
     ]
   );
   const directory = await mkdtemp(path.join(tmpdir(), 'proto-pointer-connections-'));

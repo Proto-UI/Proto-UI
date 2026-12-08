@@ -28,23 +28,16 @@ function mapOfficialSemanticName(semantic: string): string | null {
 }
 
 export function createExposeStateWebNameMap(semantic: string) {
-  const official = mapOfficialSemanticName(semantic);
-  if (official) {
-    return {
-      dataAttr: `data-${official}`,
-      cssVar: `--pui-${official}`,
-    };
-  }
-
-  const base = semantic
-    .trim()
-    .replace(/\s+/g, '-')
-    .replace(/\./g, '-')
-    .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
-    .replace(/[^a-zA-Z0-9\-]/g, '-')
-    .replace(/-+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .toLowerCase();
+  const base =
+    mapOfficialSemanticName(semantic) ??
+    semantic
+      .trim()
+      .replace(/[\s.]+/g, '-')
+      .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
+      .replace(/[^a-zA-Z0-9\-]/g, '-')
+      .replace(/-+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .toLowerCase();
 
   return {
     dataAttr: `data-${base}`,
@@ -53,22 +46,6 @@ export function createExposeStateWebNameMap(semantic: string) {
 }
 
 export function createExposeStateWebNativeVariantPolicy({ semantic }: { semantic?: string }) {
-  switch (semantic) {
-    case '@interaction/hovered':
-    case '@interaction/pressed':
-    case '@accessibility/expanded':
-    case '@accessibility/invalid':
-    case '@accessibility/selected':
-    case '@accessibility/checked':
-    case '@accessibility/current':
-      return true;
-    case '@interaction/disabled':
-    case '@interaction/focused':
-    case '@interaction/focusVisible':
-    case '@focus/focused':
-    case '@focus/focusVisible':
-      return false;
-    default:
-      return true;
-  }
+  const mapped = semantic ? mapOfficialSemanticName(semantic) : null;
+  return mapped !== 'disabled' && mapped !== 'focused' && mapped !== 'focus-visible';
 }
