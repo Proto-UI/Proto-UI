@@ -9,8 +9,12 @@ export default definePrototype<SliderValuesRootProps, SliderValuesRootExposes>({
   setup(def) {
     const inherited = asSliderValuesRoot();
     def.feedback.style.use(
-      tw('flex w-full min-w-0 flex-wrap items-center gap-3 font-sans font-medium text-foreground')
+      tw('flex w-full min-w-0 items-center gap-3 font-sans font-medium text-foreground')
     );
+    def.rule({
+      when: (w) => w.not(w.prop('orientation').eq('vertical')),
+      intent: (i) => i.feedback.style.use(tw('flex-wrap')),
+    });
     def.rule({
       when: (w) => w.prop('orientation').eq('vertical'),
       intent: (i) => i.feedback.style.use(tw('h-full w-auto flex-col flex-nowrap min-h-40')),
