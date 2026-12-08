@@ -210,6 +210,13 @@ export class PreferenceObserver {
     this.#last = this.#keys.map(() => 'unknown');
   }
 
+  get<Key extends PreferenceKey>(key: Key): PreferenceValue<Key> {
+    const index = this.#keys.indexOf(key);
+    if (index < 0) return 'unknown';
+    const active = this.#activeSource();
+    return active ? normalizePreference(key, active.get(key)) : (this.#last[index] ?? 'unknown');
+  }
+
   attach(
     root: HTMLElement,
     signal: AbortSignal,
