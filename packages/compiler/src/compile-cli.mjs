@@ -9,11 +9,29 @@ import { selectExternBindings } from './targets/extern-bindings.ts';
 import { ComponentIRDiagnostic } from './targets/validate.ts';
 
 const USAGE = `Usage: proto-compiler compile <file> --target T [--project F] [--bindings F] [--trusted-host-types] [--minimum-react V] [--export N] [--name N] [--out F]\nTargets: ${PROTO_TARGETS.join(', ')}\n`;
-const VALUE_FLAGS = new Set(['--target', '--project', '--bindings', '--minimum-react', '--export', '--name', '--out']);
-const EMITTERS = { react: 'emitReact', gpui: 'emitGpui', vue2: 'emitVue2', vue3: 'emitVue3', 'web-components': 'emitWebComponents', flutter: 'emitFlutter' };
+const VALUE_FLAGS = new Set([
+  '--target',
+  '--project',
+  '--bindings',
+  '--minimum-react',
+  '--export',
+  '--name',
+  '--out',
+]);
+const EMITTERS = {
+  react: 'emitReact',
+  gpui: 'emitGpui',
+  vue2: 'emitVue2',
+  vue3: 'emitVue3',
+  'web-components': 'emitWebComponents',
+  flutter: 'emitFlutter',
+};
 
 export async function runCompileCli(args, io = process) {
-  if (args.length === 1 && (args[0] === '-h' || args[0] === '--help')) { io.stdout.write(USAGE); return 0; }
+  if (args.length === 1 && (args[0] === '-h' || args[0] === '--help')) {
+    io.stdout.write(USAGE);
+    return 0;
+  }
   const cwd = process.cwd();
   const options = {};
   let bindings;
@@ -24,51 +42,85 @@ export async function runCompileCli(args, io = process) {
         if (options.trustedHostTypes) throw new Error(`Duplicate ${arg}`);
         options.trustedHostTypes = true;
       } else if (VALUE_FLAGS.has(arg)) {
-        const key = arg.slice(2), val = args[++i];
-        if (Object.hasOwn(options, key) || !val || val.startsWith('-')) throw new Error(`Invalid ${arg}`);
+        const key = arg.slice(2),
+          val = args[++i];
+        if (Object.hasOwn(options, key) || !val || val.startsWith('-'))
+          throw new Error(`Invalid ${arg}`);
         options[key] = val;
       } else if (arg.startsWith('-')) throw new Error(`Unknown option: ${arg}`);
       else if (options.file) throw new Error('One source entry allowed.');
       else options.file = path.resolve(arg);
     }
-    if (!options.file || !options.target || !PROTO_TARGETS.includes(options.target)) throw new Error('Valid source and --target required.');
-    if (options.trustedHostTypes && (options.target === 'gpui' || options.target === 'flutter')) throw new Error('--trusted-host-types requires a TS target.');
-    if (options['minimum-react'] !== undefined && options.target !== 'react') throw new Error('--minimum-react requires the react target.');
+    if (!options.file || !options.target || !PROTO_TARGETS.includes(options.target))
+      throw new Error('Valid source and --target required.');
+    if (options.trustedHostTypes && (options.target === 'gpui' || options.target === 'flutter'))
+      throw new Error('--trusted-host-types requires a TS target.');
+    if (options['minimum-react'] !== undefined && options.target !== 'react')
+      throw new Error('--minimum-react requires the react target.');
     if (options.bindings !== undefined) {
       let doc;
-      try { doc = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(await readFile(path.resolve(cwd, options.bindings)))); }
-      catch (err) { throw new Error(`Bad --bindings ${options.bindings}: ${err.message}`, { cause: err }); }
+      try {
+        doc = JSON.parse(
+          new TextDecoder('utf-8', { fatal: true }).decode(
+            await readFile(path.resolve(cwd, options.bindings))
+          )
+        );
+      } catch (err) {
+        throw new Error(`Bad --bindings ${options.bindings}: ${err.message}`, { cause: err });
+      }
       bindings = selectExternBindings(doc, options.target, '--bindings');
     }
-  } catch (err) { io.stderr.write(`${err instanceof Error ? err.message : err}\n${USAGE}`); return 64; }
+  } catch (err) {
+    io.stderr.write(`${err instanceof Error ? err.message : err}\n${USAGE}`);
+    return 64;
+  }
 
   try {
-    const program = createProtoProgram({ rootNames: [options.file], currentDirectory: cwd, project: options.project });
-    const result = produceComponentIR(program, { fileName: options.file, exportName: options.export, publicName: options.name });
+    const program = createProtoProgram({
+      rootNames: [options.file],
+      currentDirectory: cwd,
+      project: options.project,
+    });
+    const result = produceComponentIR(program, {
+      fileName: options.file,
+      exportName: options.export,
+      publicName: options.name,
+    });
     if (result.status === 'unavailable') {
       for (const diag of result.diagnostics) {
-        const loc = diag.location ? `${diag.location.file}:${diag.location.line}:${diag.location.column}: ` : '';
+        const loc = diag.location
+          ? `${diag.location.file}:${diag.location.line}:${diag.location.column}: `
+          : '';
         const cap = diag.capabilityKey ? `: ${diag.capabilityKey}` : '';
         io.stderr.write(`${loc}[${diag.code}] (${diag.category}${cap}) ${diag.message}\n`);
       }
       return result.diagnostics.some((diag) => diag.category === 'source-invalid') ? 1 : 2;
     }
-    const output = (await import(`./targets/${options.target}.ts`))[EMITTERS[options.target]](result.component, {
-      bindings,
-      trustedHostTypes: options.trustedHostTypes,
-      minimumReact: options['minimum-react'],
-    });
-    if (!options.out) { io.stdout.write(output); return 0; }
+    const output = (await import(`./targets/${options.target}.ts`))[EMITTERS[options.target]](
+      result.component,
+      {
+        bindings,
+        trustedHostTypes: options.trustedHostTypes,
+        minimumReact: options['minimum-react'],
+      }
+    );
+    if (!options.out) {
+      io.stdout.write(output);
+      return 0;
+    }
 
     const dest = path.resolve(cwd, options.out);
     const statOpts = { bigint: true, throwIfNoEntry: false };
     const collectTraversed = (target, inodes) => {
       let built = path.parse(path.resolve(target)).root;
       const queue = path.resolve(target).slice(built.length).split(/[\\/]/).filter(Boolean);
-      for (let hops = 0; queue.length > 0 && hops < 40;) {
+      for (let hops = 0; queue.length > 0 && hops < 40; ) {
         const seg = queue.shift();
         if (seg === '.') continue;
-        if (seg === '..') { built = path.dirname(built); continue; }
+        if (seg === '..') {
+          built = path.dirname(built);
+          continue;
+        }
         built = path.join(built, seg);
         const st = lstatSync(built, statOpts);
         if (!st) continue;
@@ -104,16 +156,27 @@ export async function runCompileCli(args, io = process) {
     const tempPath = path.join(path.dirname(dest), `.proto-${randomUUID()}.tmp`);
     const handle = await open(tempPath, 'wx');
     try {
-      try { await handle.writeFile(output, 'utf8'); } finally { await handle.close(); }
+      try {
+        await handle.writeFile(output, 'utf8');
+      } finally {
+        await handle.close();
+      }
       await rename(tempPath, dest);
-    } catch (err) { await rm(tempPath, { force: true }); throw err; }
+    } catch (err) {
+      await rm(tempPath, { force: true });
+      throw err;
+    }
     return 0;
   } catch (err) {
-    if (err instanceof ProtoProjectError) { io.stderr.write(`${err.message}\n${USAGE}`); return 64; }
+    if (err instanceof ProtoProjectError) {
+      io.stderr.write(`${err.message}\n${USAGE}`);
+      return 64;
+    }
     if (err instanceof ComponentIRDiagnostic) {
       io.stderr.write(`[${err.code}] (${err.category}) ${err.message}\n`);
       if (err.category === 'extern-unbound') {
-        if (err.bindings.length) io.stderr.write(`  ${err.bindings.map((x) => JSON.stringify(x)).join(' -> ')}\n`);
+        if (err.bindings.length)
+          io.stderr.write(`  ${err.bindings.map((x) => JSON.stringify(x)).join(' -> ')}\n`);
         return 2;
       }
       return err.category === 'backend-missing' ? 2 : 1;

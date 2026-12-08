@@ -47,7 +47,14 @@ export function measurePosition(
   let placement = options.placement ?? 'bottom';
   const a =
     options.x !== undefined && options.y !== undefined
-      ? { left: options.x, right: options.x, top: options.y, bottom: options.y, width: 0, height: 0 }
+      ? {
+          left: options.x,
+          right: options.x,
+          top: options.y,
+          bottom: options.y,
+          width: 0,
+          height: 0,
+        }
       : anchor?.getClientRects().length
         ? anchor.getBoundingClientRect()
         : undefined;

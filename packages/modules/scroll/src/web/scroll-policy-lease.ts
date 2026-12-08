@@ -25,7 +25,9 @@ export function createScrollPolicyLease(target: HTMLElement) {
     throw new ScrollPolicyOwnershipError();
   const valid = () =>
     !disposed &&
-    properties.every((name) => equal(readStyleProp(target, name), owned.get(name) ?? original.get(name)!)) &&
+    properties.every((name) =>
+      equal(readStyleProp(target, name), owned.get(name) ?? original.get(name)!)
+    ) &&
     target.getAttribute('data-pui-scroll-projection') === (ownedAttribute ?? originalAttribute);
   const release = () => {
     if (disposed) return;

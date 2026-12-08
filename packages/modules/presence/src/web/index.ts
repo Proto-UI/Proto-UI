@@ -17,7 +17,10 @@ export type OwnedDelayOutcome =
   | { readonly kind: 'ok'; readonly value: number }
   | { readonly kind: 'err'; readonly error: 'invalid-duration' };
 
-export function ownedDelay(milliseconds: number, signal: AbortSignal): OwnedDelayOutcome | Promise<OwnedDelayOutcome> {
+export function ownedDelay(
+  milliseconds: number,
+  signal: AbortSignal
+): OwnedDelayOutcome | Promise<OwnedDelayOutcome> {
   if (!Number.isFinite(milliseconds) || milliseconds < 0)
     return { kind: 'err', error: 'invalid-duration' } as const;
   return new Promise<OwnedDelayOutcome>((resolve, reject) => {
@@ -61,6 +64,13 @@ export class StructuralPresence {
     let lastIntent: boolean | undefined;
     let attempt = 0;
     let pending: AbortController | undefined;
+    let settled:
+      | {
+          readonly generation: number;
+          readonly token: number;
+          readonly present: boolean;
+        }
+      | undefined;
     const cancelPending = () => {
       pending?.abort();
       pending = undefined;
@@ -74,12 +84,29 @@ export class StructuralPresence {
     };
     geometry.listen(signal, (frame) => {
       const { present, duration = 0 } = read();
-      if (present === lastIntent) return;
+      if (present === lastIntent) {
+        const completed = settled;
+        settled = undefined;
+        if (
+          completed &&
+          completed.token === attempt &&
+          completed.generation === frame.generation &&
+          completed.present === present
+        )
+          publish(present ? 'present' : 'absent');
+        return;
+      }
       const initial = lastIntent === undefined;
       lastIntent = present;
+      settled = undefined;
       const token = ++attempt;
       cancelPending();
-      if ((initial && !present) || mode === 'immediate' || !Number.isFinite(duration) || duration < 0) {
+      if (
+        (initial && !present) ||
+        mode === 'immediate' ||
+        !Number.isFinite(duration) ||
+        duration < 0
+      ) {
         publish(present ? 'present' : 'absent');
         return;
       }
@@ -90,13 +117,12 @@ export class StructuralPresence {
       void Promise.resolve(ownedDelay(duration, wait.signal)).then(
         () => {
           if (pending === wait) pending = undefined;
-          if (
-            token === attempt &&
-            !signal.aborted &&
-            geometry.current()?.generation === frame.generation &&
-            read().present === present
-          )
-            publish(present ? 'present' : 'absent');
+          if (token === attempt && !signal.aborted && read().present === present) {
+            const current = geometry.current();
+            if (!current) settled = { generation: frame.generation, token, present };
+            else if (current.generation === frame.generation)
+              publish(present ? 'present' : 'absent');
+          }
         },
         () => {}
       );
@@ -104,6 +130,7 @@ export class StructuralPresence {
     signal.addEventListener(
       'abort',
       () => {
+        settled = undefined;
         ++attempt;
         this.#phase = 'absent';
         cancelPending();

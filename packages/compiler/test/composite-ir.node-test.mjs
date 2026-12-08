@@ -55,7 +55,11 @@ function compositeFixture() {
   };
   const omittedArm = {
     tag: 'omitted',
-    body: [returns(call('wrap', text('omitted'), { kind: 'lit', value: { kind: 'bool', value: false } }))],
+    body: [
+      returns(
+        call('wrap', text('omitted'), { kind: 'lit', value: { kind: 'bool', value: false } })
+      ),
+    ],
   };
   const match = {
     kind: 'match',

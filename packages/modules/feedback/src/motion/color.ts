@@ -16,7 +16,11 @@ export function colorToMotionVector(c: MotionRgba): readonly number[] {
     a,
   ]);
 }
-export function oklabToLinearSrgb(L: number, A: number, B: number): readonly [number, number, number] {
+export function oklabToLinearSrgb(
+  L: number,
+  A: number,
+  B: number
+): readonly [number, number, number] {
   const l = (L + 0.3963377774 * A + 0.2158037573 * B) ** 3;
   const m = (L - 0.1055613458 * A - 0.0638541728 * B) ** 3;
   const s = (L - 0.0894841775 * A - 1.291485548 * B) ** 3;
