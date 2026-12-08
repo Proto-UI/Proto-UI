@@ -16,7 +16,7 @@ export default definePrototype<LiquidGlassSelectItemProps, LiquidGlassSelectItem
       )
     );
     def.rule({
-      when: (w) => w.state(selected).eq(true),
+      when: (w) => w.all(w.state(selected).eq(true), w.state(disabled).eq(false)),
       intent: (i) => i.feedback.style.use(tw('bg-primary text-primary-foreground')),
     });
     def.rule({
@@ -31,7 +31,7 @@ export default definePrototype<LiquidGlassSelectItemProps, LiquidGlassSelectItem
     });
     def.rule({
       when: (w) => w.state(disabled).eq(true),
-      intent: (i) => i.feedback.style.use(tw(`${COMMAND_DISABLED} text-muted-foreground`)),
+      intent: (i) => i.feedback.style.use(tw(`${COMMAND_DISABLED} bg-muted text-muted-foreground`)),
     });
     // A trailing non-interactive indicator follows logical direction without
     // physical left/right offsets; changing selection retains the slotted label.

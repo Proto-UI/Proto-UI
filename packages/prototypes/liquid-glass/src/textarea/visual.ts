@@ -36,7 +36,10 @@ export function setupLiquidTextareaVisual(
     intent: (i) => i.feedback.material.use({ intent: 'liquid-glass' }),
   });
   def.rule({
-    when: (w) => w.state(state.focusVisible).eq(true),
+    when: (w) =>
+      invalid
+        ? w.all(w.state(state.focusVisible).eq(true), w.state(invalid).eq(false))
+        : w.state(state.focusVisible).eq(true),
     intent: (i) => i.feedback.style.use(tw(COMMAND_FOCUS)),
   });
   def.rule({
@@ -48,13 +51,18 @@ export function setupLiquidTextareaVisual(
     // Field owns the error state and textual Error relation; surface uses
     // semantic destructive border and ring so invalid stays distinct in both themes.
     def.rule({
-      when: (w) => w.state(invalid).eq(true),
+      when: (w) => w.all(w.state(invalid).eq(true), w.state(state.focusVisible).eq(false)),
       intent: (i) =>
         i.feedback.style.use(tw('border-2 border-destructive ring-2 ring-destructive/20')),
     });
     def.rule({
       when: (w) => w.all(w.state(invalid).eq(true), w.state(state.focusVisible).eq(true)),
-      intent: (i) => i.feedback.style.use(tw('border-destructive ring-destructive/40')),
+      intent: (i) =>
+        i.feedback.style.use(
+          tw(
+            'border-2 border-destructive outline-none forced-colors-focus-outline ring-2 ring-destructive/40 ring-offset-2 ring-offset-background'
+          )
+        ),
     });
   }
 }
