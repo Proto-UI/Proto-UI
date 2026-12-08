@@ -75,6 +75,7 @@ export function createBoundWebScrollSurfaceHost(
     subscriptionEpoch++;
     const cleanups = [offTarget, offDocument];
     offTarget = offDocument = null;
+    suspended = false;
     let failed = false;
     let failure: unknown;
     for (const off of cleanups)
@@ -121,6 +122,7 @@ export function createBoundWebScrollSurfaceHost(
       throw error;
     } finally {
       installing = false;
+      if (!offDocument) suspended = false;
       let failed = false;
       let failure: unknown;
       for (const off of [targetOff, documentOff])
@@ -142,18 +144,19 @@ export function createBoundWebScrollSurfaceHost(
     availability: {
       get,
       subscribe(listener) {
-        listeners.add(listener);
+        const entry = () => listener();
+        listeners.add(entry);
         try {
           install();
         } catch (error) {
-          listeners.delete(listener);
+          listeners.delete(entry);
           throw error;
         }
         let active = true;
         return () => {
           if (!active) return;
           active = false;
-          listeners.delete(listener);
+          listeners.delete(entry);
           if (!listeners.size) stop();
         };
       },
@@ -167,7 +170,11 @@ export function createBoundWebScrollSurfaceHost(
         currentLease ||
         acquiring
       )
-        throw new ScrollSurfaceBindingError('target-retired');
+        throw new ScrollSurfaceBindingError(
+          value.kind === 'unavailable' && value.reason === 'ownership-conflict'
+            ? 'ownership-conflict'
+            : 'target-retired'
+        );
       const capturedTarget = target,
         capturedDocument = document;
       if (capturedTarget !== options.boundary && connection.projection !== 'system')
@@ -211,7 +218,7 @@ export function createBoundWebScrollSurfaceHost(
       if (!active || !current()) {
         active = false;
         lease.dispose();
-        throw new ScrollSurfaceBindingError('target-retired');
+        throw new ScrollSurfaceBindingError(conflict ? 'ownership-conflict' : 'target-retired');
       }
       const wrapped: ScrollSurfaceHostLease = {
         update(next) {
