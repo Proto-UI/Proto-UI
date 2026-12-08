@@ -1,5 +1,7 @@
 import { spawnSync } from 'node:child_process';
+import { resolve } from 'node:path';
 import process from 'node:process';
+import { pathToFileURL } from 'node:url';
 import {
   corepackInvocation,
   LIQUID_ELEVATION_PRODUCTION_SUITE,
@@ -54,7 +56,7 @@ function parseShardArg(argv) {
   return { index: Number(match[1]), total: Number(match[2]) };
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const { index, total } = parseShardArg(process.argv.slice(2));
   const suites = selectProductionBrowserShard(index, total);
   if (suites.length === 0) {

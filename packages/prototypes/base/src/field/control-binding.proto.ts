@@ -65,8 +65,18 @@ function setup(def: DefHandle<FieldControlBindingProps>, optional = false) {
     composing: false,
   };
   let controlPolicy = { disabled: false, readOnly: false, required: false };
-  const readContext = (current: RunHandle<FieldControlBindingProps>) =>
-    optional ? current.context.tryRead(FIELD_CONTEXT) : current.context.read(FIELD_CONTEXT);
+  const readContext = (current: RunHandle<FieldControlBindingProps>) => {
+    try {
+      return optional
+        ? current.context.tryRead(FIELD_CONTEXT)
+        : current.context.read(FIELD_CONTEXT);
+    } catch (error) {
+      const code = (error as { code?: string })?.code;
+      if (code === 'CONTEXT_DISCONNECTED' || (optional && code === 'CONTEXT_SUBSCRIPTION_REQUIRED'))
+        return null;
+      throw error;
+    }
+  };
   const sync = (current: RunHandle<FieldControlBindingProps>) => {
     run = current;
     const parentContext = readContext(current);

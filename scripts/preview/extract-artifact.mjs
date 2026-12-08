@@ -128,7 +128,12 @@ export async function downloadVerifiedArtifact({
 function findEndOfCentralDirectory(bytes) {
   const earliest = Math.max(0, bytes.length - 65_557);
   for (let offset = bytes.length - 22; offset >= earliest; offset -= 1) {
-    if (bytes.readUInt32LE(offset) === EOCD_SIGNATURE) return offset;
+    if (
+      bytes.readUInt32LE(offset) === EOCD_SIGNATURE &&
+      offset + 22 + bytes.readUInt16LE(offset + 20) === bytes.length
+    ) {
+      return offset;
+    }
   }
   fail('artifact archive has no end of central directory');
 }
@@ -139,13 +144,20 @@ export function listBoundedEntries(bytes, limits = PREVIEW_LIMITS) {
     if (!Number.isSafeInteger(value) || value < 1) fail(`invalid extraction limit ${name}`);
   }
   const eocd = findEndOfCentralDirectory(bytes);
+  const diskEntries = bytes.readUInt16LE(eocd + 8);
   const totalEntries = bytes.readUInt16LE(eocd + 10);
   const directorySize = bytes.readUInt32LE(eocd + 12);
   const directoryOffset = bytes.readUInt32LE(eocd + 16);
-  if (totalEntries === ZIP64_SENTINEL_16 || directoryOffset === ZIP64_SENTINEL_32) {
+  if (
+    diskEntries === ZIP64_SENTINEL_16 ||
+    totalEntries === ZIP64_SENTINEL_16 ||
+    directorySize === ZIP64_SENTINEL_32 ||
+    directoryOffset === ZIP64_SENTINEL_32
+  ) {
     fail('ZIP64 archives are not accepted');
   }
-  if (directoryOffset + directorySize > bytes.length) {
+  const directoryEnd = directoryOffset + directorySize;
+  if (directoryEnd > bytes.length) {
     fail('artifact central directory escapes the archive');
   }
 
@@ -155,7 +167,7 @@ export function listBoundedEntries(bytes, limits = PREVIEW_LIMITS) {
   let expandedBytes = 0;
   let offset = directoryOffset;
   for (let index = 0; index < totalEntries; index += 1) {
-    if (offset + 46 > bytes.length || bytes.readUInt32LE(offset) !== CENTRAL_SIGNATURE) {
+    if (offset + 46 > directoryEnd || bytes.readUInt32LE(offset) !== CENTRAL_SIGNATURE) {
       fail('artifact central directory is malformed');
     }
     const flags = bytes.readUInt16LE(offset + 8);
@@ -174,8 +186,12 @@ export function listBoundedEntries(bytes, limits = PREVIEW_LIMITS) {
     ) {
       fail('ZIP64 archives are not accepted');
     }
+    const nextOffset = offset + 46 + nameLength + extraLength + commentLength;
+    if (nextOffset > directoryEnd) {
+      fail('artifact central directory entry exceeds directory bounds');
+    }
     const name = bytes.toString('utf8', offset + 46, offset + 46 + nameLength);
-    offset += 46 + nameLength + extraLength + commentLength;
+    offset = nextOffset;
 
     if (name.endsWith('/')) continue; // directories are recreated from file paths
     assertSafeEntryName(name);
@@ -216,7 +232,8 @@ export function listBoundedEntries(bytes, limits = PREVIEW_LIMITS) {
 }
 
 export function extractBoundedZip(bytes, limits = PREVIEW_LIMITS) {
-  const entries = listBoundedEntries(bytes, limits);
+  const merged = { ...PREVIEW_LIMITS, ...ZIP_PATH_LIMITS, ...limits };
+  const entries = listBoundedEntries(bytes, merged);
   const files = new Map();
   for (const entry of entries) {
     const at = entry.localHeaderOffset;
@@ -234,8 +251,16 @@ export function extractBoundedZip(bytes, limits = PREVIEW_LIMITS) {
       content = Buffer.from(compressed);
     } else {
       try {
-        content = inflateRawSync(compressed, { maxOutputLength: limits.maxFileBytes + 1 });
-      } catch {
+        content = inflateRawSync(compressed, {
+          maxOutputLength: Math.min(entry.uncompressedSize, merged.maxFileBytes) + 1,
+        });
+      } catch (error) {
+        if (
+          error?.code === 'ERR_BUFFER_TOO_LARGE' &&
+          entry.uncompressedSize < merged.maxFileBytes
+        ) {
+          fail(`artifact file expanded beyond its recorded size: ${entry.name}`);
+        }
         fail(`artifact file could not be inflated within its bound: ${entry.name}`);
       }
     }

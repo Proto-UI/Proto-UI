@@ -39,8 +39,8 @@ export class ExposeModuleImpl extends ModuleBase {
   // setup-only API (guarded)
 
   expose(key: string, value: unknown): void {
-    this.ensureSetup('def.expose');
     this.ensureAlive('def.expose');
+    this.ensureSetup('def.expose');
 
     if (!isValidKey(key)) {
       throw exposeInvalidKey(`[Expose] key must be a non-empty string.`, {
@@ -94,7 +94,7 @@ export class ExposeModuleImpl extends ModuleBase {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
-
+    this.detachCaps();
     this.kernel.clear();
   }
 
@@ -102,9 +102,10 @@ export class ExposeModuleImpl extends ModuleBase {
 
   protected override ensureSetup(op: string) {
     // Prefer system caps (most precise)
-    if (this.sys) {
+    const sys = this.trySys();
+    if (sys) {
       try {
-        this.sys.ensureSetup(op);
+        sys.ensureSetup(op);
         return;
       } catch (e) {
         throw exposePhaseViolation(`[Expose] setup-only: ${op}`, {
@@ -123,12 +124,12 @@ export class ExposeModuleImpl extends ModuleBase {
   }
 
   private ensureAlive(op: string) {
-    this.sys?.ensureNotDisposed(op);
     if (this.disposed) {
       throw exposeDisposed(`[Expose] disposed. op=${op}`, {
         prototypeName: this.prototypeName,
       });
     }
+    this.trySys()?.ensureNotDisposed(op);
   }
 
   // facade

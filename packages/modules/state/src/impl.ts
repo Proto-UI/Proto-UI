@@ -26,6 +26,20 @@ function getIdFromHandle<V>(handle: OwnedStateHandle<V>): number {
   return id;
 }
 
+function copyStateMeta<T extends object, S>(
+  target: WithStateMeta<T>,
+  source: S,
+  fallbackSemantic?: string
+): WithStateMeta<T> {
+  const meta = source as WithStateMeta<S>;
+  target.__stateId = meta.__stateId;
+  target.__stateName = meta.__stateName ?? fallbackSemantic;
+  target.__stateSemantic = meta.__stateSemantic ?? fallbackSemantic;
+  target.__stateKind = meta.__stateKind;
+  target.__stateSpec = meta.__stateSpec;
+  return target;
+}
+
 export class StateModuleImpl {
   readonly kernel = new StateKernel();
   private disposed = false;
@@ -123,8 +137,8 @@ export class StateModuleImpl {
     };
   }
 
-  private emitDisconnect<V>(handle: OwnedStateHandle<V>): void {
-    this.kernel.disconnect(handle);
+  private emitDisconnect<V>(handle: OwnedStateHandle<V>, immediate = false): void {
+    this.kernel.disconnect(handle, immediate);
   }
 
   // handle wrapping
@@ -153,14 +167,7 @@ export class StateModuleImpl {
       },
     };
 
-    wrapped.__stateId = (raw as WithStateMeta<OwnedStateHandle<V>>).__stateId;
-    wrapped.__stateName = (raw as WithStateMeta<OwnedStateHandle<V>>).__stateName ?? semantic;
-    wrapped.__stateSemantic =
-      (raw as WithStateMeta<OwnedStateHandle<V>>).__stateSemantic ?? semantic;
-    wrapped.__stateKind = (raw as WithStateMeta<OwnedStateHandle<V>>).__stateKind;
-    wrapped.__stateSpec = (raw as WithStateMeta<OwnedStateHandle<V>>).__stateSpec;
-
-    return wrapped;
+    return copyStateMeta(wrapped, raw, semantic);
   }
 
   // port
@@ -209,13 +216,7 @@ export class StateModuleImpl {
         },
       };
 
-      observed.__stateId = (handle as WithStateMeta<OwnedStateHandle<V>>).__stateId;
-      observed.__stateName = (handle as WithStateMeta<OwnedStateHandle<V>>).__stateName;
-      observed.__stateSemantic = (handle as WithStateMeta<OwnedStateHandle<V>>).__stateSemantic;
-      observed.__stateKind = (handle as WithStateMeta<OwnedStateHandle<V>>).__stateKind;
-      observed.__stateSpec = (handle as WithStateMeta<OwnedStateHandle<V>>).__stateSpec;
-
-      return observed;
+      return copyStateMeta(observed, handle);
     },
 
     createBorrowedHandle: <V>(handle: OwnedStateHandle<V>) => {
@@ -245,63 +246,32 @@ export class StateModuleImpl {
           return this.addWatcher(handle, cb);
         },
       };
-      borrowed.__stateId = (handle as WithStateMeta<OwnedStateHandle<V>>).__stateId;
-      borrowed.__stateName = (handle as WithStateMeta<OwnedStateHandle<V>>).__stateName;
-      borrowed.__stateSemantic = (handle as WithStateMeta<OwnedStateHandle<V>>).__stateSemantic;
-      borrowed.__stateKind = (handle as WithStateMeta<OwnedStateHandle<V>>).__stateKind;
-      borrowed.__stateSpec = (handle as WithStateMeta<OwnedStateHandle<V>>).__stateSpec;
-      return borrowed;
+      return copyStateMeta(borrowed, handle);
     },
   };
+
+  private defineOwned<V>(
+    semantic: string,
+    spec: Parameters<StateKernel['define']>[1],
+    defaultValue: V
+  ): OwnedStateHandle<V> {
+    return this.wrapOwnedHandle(this.kernel.define<V>(semantic, spec, defaultValue), semantic);
+  }
 
   // facade
 
   readonly facade: StateFacade = {
-    bool: (semantic, defaultValue) => {
-      const raw = this.kernel.define<boolean>(semantic, { kind: 'bool' }, defaultValue);
-      return this.wrapOwnedHandle(raw, semantic);
-    },
-
-    enum: <O extends readonly string[]>(
-      semantic: string,
-      defaultValue: O[number],
-      spec: EnumStateDefineSpec<O>
-    ) => {
-      const raw = this.kernel.define<O[number]>(semantic, { kind: 'enum', ...spec }, defaultValue);
-      return this.wrapOwnedHandle(raw, semantic);
-    },
-
-    string: (semantic, defaultValue, spec = {}) => {
-      const raw = this.kernel.define<string>(semantic, { kind: 'string', ...spec }, defaultValue);
-      return this.wrapOwnedHandle(raw, semantic);
-    },
-
-    numberRange: (semantic, defaultValue, spec) => {
-      const raw = this.kernel.define<number>(
-        semantic,
-        { kind: 'number.range', ...spec },
-        defaultValue
-      );
-      return this.wrapOwnedHandle(raw, semantic);
-    },
-
-    numberList: (semantic, defaultValue) => {
-      const raw = this.kernel.define<readonly number[]>(
-        semantic,
-        { kind: 'number.list' },
-        defaultValue
-      );
-      return this.wrapOwnedHandle(raw, semantic);
-    },
-
-    numberDiscrete: (semantic, defaultValue, spec = {}) => {
-      const raw = this.kernel.define<number>(
-        semantic,
-        { kind: 'number.discrete', ...spec },
-        defaultValue
-      );
-      return this.wrapOwnedHandle(raw, semantic);
-    },
+    bool: (semantic, defaultValue) => this.defineOwned(semantic, { kind: 'bool' }, defaultValue),
+    enum: (semantic, defaultValue, spec) =>
+      this.defineOwned(semantic, { kind: 'enum', ...spec }, defaultValue),
+    string: (semantic, defaultValue, spec = {}) =>
+      this.defineOwned(semantic, { kind: 'string', ...spec }, defaultValue),
+    numberRange: (semantic, defaultValue, spec) =>
+      this.defineOwned(semantic, { kind: 'number.range', ...spec }, defaultValue),
+    numberList: (semantic, defaultValue) =>
+      this.defineOwned(semantic, { kind: 'number.list' }, defaultValue),
+    numberDiscrete: (semantic, defaultValue, spec = {}) =>
+      this.defineOwned(semantic, { kind: 'number.discrete', ...spec }, defaultValue),
   };
 
   // lifecycle
@@ -314,7 +284,7 @@ export class StateModuleImpl {
     try {
       for (const { handle } of Array.from(this.watchedSlots.values())) {
         try {
-          this.emitDisconnect(handle);
+          this.emitDisconnect(handle, true);
         } catch (error) {
           Object.defineProperty(failures, failures.length, {
             value: error,

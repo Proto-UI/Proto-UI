@@ -43,9 +43,9 @@ function setupNativeFileInput(
   let revision = 0;
   const sync = (props: NativeFileInputProps) => {
     const current = ++revision;
-    focus.setDisabled(!!props.disabled);
-    if (current !== revision) return;
     disabled.set(!!props.disabled, 'reason: native file input availability');
+    if (current !== revision) return;
+    focus.setDisabled(!!props.disabled);
     if (current !== revision) return;
     required.set(!!props.required, 'reason: native file input requirement');
     if (current !== revision) return;

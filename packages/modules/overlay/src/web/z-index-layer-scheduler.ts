@@ -32,7 +32,7 @@ export function createZIndexOverlayLayerScheduler(
   const step = Math.max(1, toInteger(options.step, DEFAULT_STEP));
   const roleOffsets = {
     ...DEFAULT_ROLE_OFFSETS,
-    ...(options.roleOffsets ?? {}),
+    ...options.roleOffsets,
   };
 
   let sequence = 0;
@@ -40,29 +40,31 @@ export function createZIndexOverlayLayerScheduler(
   return {
     attach(target, request) {
       const role =
-        typeof request.role === 'string' && request.role.trim().length > 0
-          ? request.role
-          : 'overlay';
+        typeof request.role === 'string' && request.role.trim() ? request.role : 'overlay';
       const offset = toInteger(request.offset, 0);
       const roleOffset = toInteger(roleOffsets[role], 0);
       const zIndex = baseZIndex + sequence * step + roleOffset + offset;
       sequence += 1;
 
-      const hadInline = target.style.getPropertyValue('z-index').length > 0;
-      const prev = target.style.zIndex;
-      const priority = target.style.getPropertyPriority('z-index');
+      const prop = 'z-index';
+      const { style } = target;
+      const prev = style.getPropertyValue(prop);
+      const priority = style.getPropertyPriority(prop);
+      const written = String(zIndex);
       let active = true;
 
-      target.style.setProperty('z-index', String(zIndex), priority);
+      style.setProperty(prop, written, priority);
 
       return () => {
         if (!active) return;
         active = false;
-        if (hadInline) {
-          target.style.setProperty('z-index', prev, priority);
+        if (
+          style.getPropertyValue(prop) !== written ||
+          style.getPropertyPriority(prop) !== priority
+        )
           return;
-        }
-        target.style.removeProperty('z-index');
+        if (prev) style.setProperty(prop, prev, priority);
+        else style.removeProperty(prop);
       };
     },
   };

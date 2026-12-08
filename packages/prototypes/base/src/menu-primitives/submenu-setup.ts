@@ -404,6 +404,7 @@ export function setupMenuSubContent<ParentCtx extends Record<string, any>>(
     present: transition.isPresent,
   });
 
+  let logicalRun: RunHandle<MenuSubContentProps> | null = null;
   let mountedRun: RunHandle<MenuSubContentProps> | null = null;
   let currentSub: MenuSubContext | null = null;
   let lastHandledEntrySeq = 0;
@@ -508,10 +509,12 @@ export function setupMenuSubContent<ParentCtx extends Record<string, any>>(
 
   def.context.trySubscribe(subContext, (run, next) => updateOpen(run, next));
   def.lifecycle.onCreated((run) => {
+    logicalRun = run;
     syncPosition(run);
     updateOpen(run, readSub(run));
   });
   def.lifecycle.onMounted((run) => {
+    logicalRun = run;
     mountedRun = run;
     const trigger = run.anatomy.partsOf(subFamily, 'trigger')[0];
     if (trigger) overlay.registerAnchorPart(trigger);
@@ -519,6 +522,10 @@ export function setupMenuSubContent<ParentCtx extends Record<string, any>>(
     updateOpen(run, readSub(run));
   });
   def.lifecycle.onUnmounted(() => {
+    mountedRun = null;
+  });
+  def.lifecycle.onBeforeDispose(() => {
+    logicalRun = null;
     mountedRun = null;
     currentSub = null;
   });
@@ -529,11 +536,16 @@ export function setupMenuSubContent<ParentCtx extends Record<string, any>>(
 
   overlay.open.watch((_run, event) => {
     if (event.type !== 'next' || event.next || event.reason !== 'escape') return;
-    const run = mountedRun;
-    const ctx = currentSub;
-    if (!run || !ctx?.open) return;
+    const run = logicalRun;
+    const expectedSubId = currentSub?.subId;
+    if (!run || !expectedSubId || !open.get() || overlay.isOpen()) return;
+    const ctx = readSub(run);
+    if (!ctx?.open || ctx.subId !== expectedSubId) return;
     requestSubOpen(run, false, 'escape', 'keyboard');
-    if (currentSub?.open) overlay.openOverlay('controlled.sync');
+    if (logicalRun !== run) return;
+    const latest = readSub(run);
+    if (latest?.subId === expectedSubId && latest.open && open.get())
+      overlay.openOverlay('controlled.sync');
   });
 
   def.event.onGlobal('key.down', (run, event) => {

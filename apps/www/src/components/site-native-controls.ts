@@ -137,10 +137,13 @@ export function initSiteNativeControls(
     ),
   ].filter((link) => !link.closest('[data-homepage-actions]') && !bindings.has(link));
   if (!links.length && !ranges.length) return () => {};
-  const readFamily = (): SiteLibraryFamily =>
-    document.documentElement.dataset.siteLibraryFamily === 'brutalist'
-      ? 'brutalist'
-      : resolveSiteLibraryFamily(view.location.pathname);
+  const readFamily = (): SiteLibraryFamily => {
+    const explicit = document.documentElement.dataset.siteLibraryFamily;
+    if (explicit === 'shadcn' || explicit === 'brutalist' || explicit === 'duostrap') {
+      return explicit;
+    }
+    return resolveSiteLibraryFamily(view.location.pathname);
+  };
   // Read one closed root theme before any native owner in this batch writes
   // its public Surface/Text. Each binding keeps its own native facts/content.
   let batchFamily = readFamily();
