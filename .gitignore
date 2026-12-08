@@ -43,6 +43,9 @@ build/Release
 
 # Dependency directories
 node_modules/
+# Without the trailing slash so it also matches `node_modules` symlinks; #2360
+# accidentally committed 61 absolute symlinks pointing at /workspace/repo/...
+node_modules
 jspm_packages/
 
 # Snowpack dependency directory (https://snowpack.dev/)
