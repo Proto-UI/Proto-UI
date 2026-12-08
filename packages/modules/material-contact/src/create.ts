@@ -452,14 +452,10 @@ class MaterialContactModuleImpl extends ModuleBase {
       basis: null,
     };
     this.connection = connection;
-    const abortHandshake = (extra?: () => void) => {
+    const abortHandshake = (orphanCleanup?: () => void) => {
       this.again = true;
-      runAllSteps([
-        ...(extra ? [extra] : []),
-        () => {
-          if (this.connection === connection) this.disconnect();
-        },
-      ]);
+      if (this.connection === connection) this.disconnect();
+      else orphanCleanup?.();
     };
     const lease = desired.host.attach(
       Object.freeze({
@@ -471,19 +467,27 @@ class MaterialContactModuleImpl extends ModuleBase {
         isCurrent: () => this.current(connection),
       })
     );
-    if (!this.current(connection)) {
+    if (this.connection !== connection) {
       abortHandshake(() => lease.dispose());
       return;
     }
     connection.lease = lease;
+    if (!this.current(connection)) {
+      abortHandshake();
+      return;
+    }
     const off = desired.input.subscribe(() => {
       if (connection.ready) this.receiveContact(connection);
     });
-    if (!this.current(connection)) {
+    if (this.connection !== connection) {
       abortHandshake(off);
       return;
     }
     connection.off = off;
+    if (!this.current(connection)) {
+      abortHandshake();
+      return;
+    }
     // A receiver never joins an already held/pending/released session. Even a
     // synchronous notification during subscribe belongs to this handshake fence.
     try {
