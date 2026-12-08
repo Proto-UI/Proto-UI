@@ -320,4 +320,63 @@ describe('Control Label detached view discovery', () => {
     expect(removeSpy.mock.calls.length).toBe(removedCount);
     removeSpy.mockRestore();
   });
+
+  it('removes all target/document listeners and preserves initial sync error even when subscribeTargetChange disposer throws', () => {
+    const label = document.createElement('span');
+    document.body.append(label);
+    const targetAddSpy = vi.spyOn(label, 'addEventListener');
+    const targetRemoveSpy = vi.spyOn(label, 'removeEventListener');
+    const docAddSpy = vi.spyOn(document, 'addEventListener');
+    const docRemoveSpy = vi.spyOn(document, 'removeEventListener');
+
+    const throwingOff = vi.fn(() => {
+      throw new Error('off-boom');
+    });
+    const onActivate = vi.fn();
+    expect(() =>
+      createWebControlLabelHost(
+        () => label,
+        () => throwingOff
+      ).attach({
+        kind: 'label',
+        activation: true,
+        onActivate,
+        onViewChange() {
+          throw new Error('initial-sync-boom');
+        },
+      })
+    ).toThrow('initial-sync-boom');
+
+    expect(throwingOff).toHaveBeenCalledOnce();
+    expect(targetAddSpy.mock.calls.length).toBeGreaterThan(0);
+    expect(targetRemoveSpy.mock.calls.length).toBe(targetAddSpy.mock.calls.length);
+    expect(docAddSpy.mock.calls.length).toBeGreaterThan(0);
+    expect(docRemoveSpy.mock.calls.length).toBe(docAddSpy.mock.calls.length);
+
+    // Clicking the target after failed attachment must not invoke stranded activation listeners.
+    label.dispatchEvent(new MouseEvent('click', { bubbles: true, button: 0 }));
+    expect(onActivate).not.toHaveBeenCalled();
+
+    // Direct dispose() with a throwing off disposer must also finish listener cleanup before throwing.
+    targetAddSpy.mockClear();
+    targetRemoveSpy.mockClear();
+    docAddSpy.mockClear();
+    docRemoveSpy.mockClear();
+    const throwingOff2 = vi.fn(() => {
+      throw new Error('dispose-off-boom');
+    });
+    const lease = createWebControlLabelHost(
+      () => label,
+      () => throwingOff2
+    ).attach({
+      kind: 'label',
+      activation: true,
+      onActivate,
+      onViewChange() {},
+    });
+    expect(() => lease.dispose()).toThrow('dispose-off-boom');
+    expect(throwingOff2).toHaveBeenCalledOnce();
+    expect(targetRemoveSpy.mock.calls.length).toBe(targetAddSpy.mock.calls.length);
+    expect(docRemoveSpy.mock.calls.length).toBe(docAddSpy.mock.calls.length);
+  });
 });
