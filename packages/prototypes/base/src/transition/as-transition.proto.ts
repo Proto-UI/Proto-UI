@@ -80,10 +80,8 @@ export const asTransition = defineAsHook<
       { options: ['reverse', 'wait', 'immediate'] }
     );
 
-    let initialOpenSource: Readonly<{ context: ContextKey<JsonObject>; field: string }> | null =
-      null;
-    let openContextSource: Readonly<{ context: ContextKey<JsonObject>; field: string }> | null =
-      null;
+    let initialOpenSource: Readonly<{ context: ContextKey<any>; field: string }> | null = null;
+    let openContextSource: Readonly<{ context: ContextKey<any>; field: string }> | null = null;
     const closedViewRetained = def.state.bool('transitionClosedViewRetained', false);
     const bindInitialOpen: TransitionInitialOpenBinding = (source) => {
       // Match configure's setup-only default guard, before even an idempotent return.
