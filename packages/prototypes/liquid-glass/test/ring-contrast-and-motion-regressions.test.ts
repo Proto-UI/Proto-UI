@@ -1,0 +1,213 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
+import { tooltipRoot, tooltipContent } from '../src/tooltip';
+import { inputOtpRoot, inputOtpSlot } from '../src/input-otp';
+import { fieldRoot, fieldTextarea } from '../src/field';
+import { dialogRoot, dialogTrigger } from '../src/dialog';
+import { toggleGroupRoot, toggleGroupItem } from '../src/toggle-group';
+import { datePickerRoot, datePickerContent, datePickerDay } from '../src/date-picker';
+import { alertDialogRoot, alertDialogMask } from '../src/alert-dialog';
+import { collapsibleRoot, collapsibleContent } from '../src/collapsible';
+import { meterRoot, meterIndicator } from '../src/meter';
+
+for (const proto of [
+  tooltipRoot,
+  tooltipContent,
+  inputOtpRoot,
+  inputOtpSlot,
+  fieldRoot,
+  fieldTextarea,
+  dialogRoot,
+  dialogTrigger,
+  toggleGroupRoot,
+  toggleGroupItem,
+  datePickerRoot,
+  datePickerContent,
+  datePickerDay,
+  alertDialogRoot,
+  alertDialogMask,
+  collapsibleRoot,
+  collapsibleContent,
+  meterRoot,
+  meterIndicator,
+]) {
+  if (proto && !customElements.get(proto.name)) AdaptToWebComponent(proto as any);
+}
+
+const flush = async () => {
+  for (let i = 0; i < 20; i++) await Promise.resolve();
+};
+
+const tokens = (el: HTMLElement) =>
+  (el.getAttribute('data-pui-style') ?? '').split(/\s+/).filter(Boolean);
+
+function stubMatchMedia(queries: Record<string, boolean>) {
+  vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({
+    matches: Boolean(queries[query]),
+    media: query,
+    onchange: null,
+    addListener: () => {},
+    removeListener: () => {},
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    dispatchEvent: () => false,
+  }));
+}
+
+function focusViaKeyboard(el: HTMLElement) {
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+  el.focus();
+}
+
+afterEach(async () => {
+  document.body.replaceChildren();
+  vi.restoreAllMocks();
+  await flush();
+});
+
+describe('liquid-glass ring cascade, contrast, today ordering, and reduced-motion rules', () => {
+  it('suppresses tooltip-content inset rim cleanly under reducedTransparency without ring-0/ring-1 collision', async () => {
+    stubMatchMedia({ '(prefers-reduced-transparency: reduce)': true });
+    const root = document.createElement(tooltipRoot.name);
+    setElementProps(root, { defaultOpen: true });
+    const content = document.createElement(tooltipContent.name);
+    content.textContent = 'Hint';
+    root.append(content);
+    document.body.append(root);
+    await flush();
+
+    const actual = tokens(content);
+    expect(actual).toContain('shadow-none');
+    expect(actual).not.toContain('ring-1');
+    expect(actual).not.toContain('ring-inset');
+    expect(actual).not.toContain('ring-0');
+  });
+
+  it('keeps base ring-inset off invalid/active input-otp-slot', async () => {
+    const root = document.createElement(inputOtpRoot.name);
+    setElementProps(root, { invalid: true });
+    const slot = document.createElement(inputOtpSlot.name);
+    setElementProps(slot, { index: 0 });
+    root.append(slot);
+    document.body.append(root);
+    await flush();
+
+    expect(tokens(slot)).not.toContain('ring-foreground/10');
+    expect(tokens(slot)).toContain('border-destructive');
+  });
+
+  it('keeps invalid focus ring-destructive/40 free of ring-ring on field-textarea', async () => {
+    const field = document.createElement(fieldRoot.name);
+    const textarea = document.createElement(fieldTextarea.name);
+    field.append(textarea);
+    document.body.append(field);
+    await flush();
+
+    const nativeTextarea = textarea.querySelector('textarea') ?? textarea;
+    setElementProps(field, { invalid: true, errors: ['Required'] });
+    await flush();
+    focusViaKeyboard(nativeTextarea);
+    await flush();
+
+    const actual = tokens(nativeTextarea);
+    expect(
+      actual.includes('border-destructive') ||
+        actual.includes('data-[focus-visible]:data-[invalid]:border-destructive')
+    ).toBe(true);
+    expect(
+      actual.includes('ring-destructive/40') ||
+        actual.includes('data-[focus-visible]:data-[invalid]:ring-destructive/40')
+    ).toBe(true);
+    expect(actual).not.toContain('ring-ring');
+    expect(actual).not.toContain('data-[focus-visible]:ring-ring');
+  });
+
+  it('prevents dialog-trigger hover ring-inset from contaminating focusVisible', async () => {
+    const root = document.createElement(dialogRoot.name);
+    const trigger = document.createElement(dialogTrigger.name);
+    trigger.textContent = 'Open';
+    root.append(trigger);
+    document.body.append(root);
+    await flush();
+
+    trigger.dispatchEvent(new PointerEvent('pointerenter'));
+    focusViaKeyboard(trigger);
+    await flush();
+
+    const actual = tokens(trigger);
+    expect(actual).toContain('ring-ring');
+    expect(actual).not.toContain('ring-inset');
+  });
+
+  it('prevents active+disabled contrast collapse on toggle-group-item', async () => {
+    const root = document.createElement(toggleGroupRoot.name);
+    setElementProps(root, { defaultValue: 'bold' });
+    const item = document.createElement(toggleGroupItem.name);
+    setElementProps(item, { value: 'bold', disabled: true });
+    item.textContent = 'B';
+    root.append(item);
+    document.body.append(root);
+    await flush();
+
+    const actual = tokens(item);
+    expect(actual).toContain('data-[disabled]:bg-muted');
+    expect(actual).toContain('data-[disabled]:text-muted-foreground');
+    expect(actual).not.toContain('bg-primary');
+  });
+
+  it('gates today bg-background off hovered and disabled states on date-picker-day', async () => {
+    const root = document.createElement(datePickerRoot.name);
+    setElementProps(root, {
+      mode: 'single',
+      defaultOpen: true,
+      defaultMonth: '2026-06',
+      today: '2026-06-15',
+      value: '2026-06-10',
+    });
+    const content = document.createElement(datePickerContent.name);
+    const day = document.createElement(datePickerDay.name);
+    setElementProps(day, { date: '2026-06-15' });
+    day.textContent = '15';
+    content.append(day);
+    root.append(content);
+    document.body.append(root);
+    await flush();
+
+    const actual = tokens(day);
+    expect(actual).not.toContain('data-[today]:not-[data-selected]:bg-background');
+    expect(
+      actual.some(
+        (token) =>
+          token.includes('data-[today]') &&
+          token.includes('not-[data-hovered]') &&
+          token.endsWith(':bg-background')
+      )
+    ).toBe(true);
+  });
+
+  it('gates alert-dialog-mask, collapsible-content, and meter-indicator animations on reducedMotion', async () => {
+    stubMatchMedia({ '(prefers-reduced-motion: reduce)': true });
+
+    const alertRoot = document.createElement(alertDialogRoot.name);
+    setElementProps(alertRoot, { defaultOpen: true });
+    const mask = document.createElement(alertDialogMask.name);
+    alertRoot.append(mask);
+
+    const collRoot = document.createElement(collapsibleRoot.name);
+    setElementProps(collRoot, { defaultOpen: true });
+    const collContent = document.createElement(collapsibleContent.name);
+    collRoot.append(collContent);
+
+    const mRoot = document.createElement(meterRoot.name);
+    setElementProps(mRoot, { value: 50 });
+    const mInd = document.createElement(meterIndicator.name);
+    mRoot.append(mInd);
+
+    document.body.append(alertRoot, collRoot, mRoot);
+    await flush();
+
+    expect(tokens(mask)).not.toContain('animate-in');
+    expect(tokens(collContent)).not.toContain('animate-in');
+    expect(tokens(mInd)).toContain('transition-none');
+  });
+});

@@ -34,11 +34,13 @@ export const useTypeaheadNavigation = defineHook<any, {}, {}, TypeaheadNavigatio
         const key = detail?.key;
         if (typeof key !== 'string' || key.length !== 1) return;
         if (detail?.ctrlKey || detail?.metaKey || detail?.altKey) return;
+        if (!buffer && key.trim().length === 0) return;
 
         const entries = options.getEntries(run);
         if (entries.length === 0) return;
         const currentIndex = Math.max(-1, options.getCurrentIndex(run, entries));
-        const nextBuffer = `${buffer ?? ''}${key}`.toLowerCase();
+        const lowerKey = key.toLowerCase();
+        const nextBuffer = `${buffer ?? ''}${lowerKey}`;
         buffer = nextBuffer;
         resetTask?.cancel();
         resetTask = delay(options.resetAfter ?? 400, () => {
@@ -46,18 +48,27 @@ export const useTypeaheadNavigation = defineHook<any, {}, {}, TypeaheadNavigatio
           resetTask = null;
         });
 
-        const findMatch = (query: string) => {
-          for (let step = 1; step <= entries.length; step++) {
+        const findMatch = (query: string, includeCurrent: boolean) => {
+          const startStep = includeCurrent && currentIndex >= 0 ? 0 : 1;
+          for (let step = startStep; step < startStep + entries.length; step++) {
             const entry = entries[(currentIndex + step) % entries.length]!;
             if (options.getText(entry).toLowerCase().startsWith(query)) return entry;
           }
           return null;
         };
-        const match = findMatch(nextBuffer) ?? findMatch(key.toLowerCase());
+        let match = findMatch(nextBuffer, nextBuffer.length > 1);
+        if (!match && nextBuffer.length > 1) {
+          const single = findMatch(lowerKey, false);
+          if (single) {
+            buffer = lowerKey;
+            match = single;
+          }
+        }
         if (match) options.onMatch(run, match);
       });
 
       def.lifecycle.onUnmounted(clear);
+      def.lifecycle.onBeforeDispose(clear);
     },
   }
 );

@@ -24,9 +24,14 @@ export default definePrototype<InputOtpInputProps, InputOtpInputExposes>({
     def.lifecycle.onMounted(syncInvalid);
     def.feedback.style.use(
       tw(
-        'block min-h-11 min-w-0 flex-1 rounded-2xl border border-border bg-secondary px-4 py-2 font-sans text-base tabular-nums text-foreground placeholder:text-muted-foreground shadow-xs ring-1 ring-inset ring-foreground/10 outline-none transition-[color,box-shadow] duration-200'
+        'block min-h-11 min-w-0 flex-1 rounded-2xl border border-border bg-secondary px-4 py-2 font-sans text-base tabular-nums text-foreground placeholder:text-muted-foreground shadow-xs outline-none transition-[color,box-shadow] duration-200'
       )
     );
+    def.rule({
+      when: (w) =>
+        w.all(w.state(inherited.stateHandles!.focusVisible).eq(false), w.state(invalid).eq(false)),
+      intent: (i) => i.feedback.style.use(tw('ring-1 ring-inset ring-foreground/10')),
+    });
     def.rule({
       when: (w) =>
         w.all(w.state(inherited.stateHandles!.focusVisible).eq(true), w.state(invalid).eq(false)),

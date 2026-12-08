@@ -180,10 +180,11 @@ export async function dryRun({
   requireCalibration(dataset, cases);
   output = path.resolve(output);
   // Never put output inside snapshotted inputs or a previously used run directory.
+  const insideDir = (target, dir) => target === dir || target.startsWith(`${dir}${path.sep}`);
   if (
     output === root ||
-    output.startsWith(path.join(root, 'scripts')) ||
-    output.startsWith(path.join(root, 'benchmarks'))
+    insideDir(output, path.join(root, 'scripts')) ||
+    insideDir(output, path.join(root, 'benchmarks'))
   )
     throw new Error('Output must be outside benchmark source directories');
   fs.mkdirSync(output, { recursive: false });

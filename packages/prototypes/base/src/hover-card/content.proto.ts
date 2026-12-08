@@ -115,8 +115,13 @@ function setupHoverCardContent(
     (run) => syncPosition(run)
   );
 
-  def.context.subscribe(HOVER_CARD_CONTEXT, (_run, next) => {
+  def.context.subscribe(HOVER_CARD_CONTEXT, (run, next) => {
     updateOpen(next.open, 'reason: hover-card context sync => content open');
+    if (!next.disabled) return;
+    hovered.set(false, 'reason: hover-card content disabled => hovered false');
+    if (next.contentHovered) {
+      interaction.update(run, { contentHovered: false }, 'content.pointerleave');
+    }
   });
   def.lifecycle.onCreated((run) => {
     syncPosition(run);
@@ -141,10 +146,12 @@ function setupHoverCardContent(
 
   // P-BASE-HOVER-CARD-CONTENT-HOVER-BRIDGE
   def.event.on('pointer.enter', (run) => {
+    if (run.context.read(HOVER_CARD_CONTEXT).disabled) return;
     hovered.set(true, 'reason: hover-card content pointer.enter');
     interaction.update(run, { contentHovered: true }, 'content.pointerenter');
   });
   def.event.on('pointer.leave', (run) => {
+    if (run.context.read(HOVER_CARD_CONTEXT).disabled) return;
     hovered.set(false, 'reason: hover-card content pointer.leave');
     interaction.update(run, { contentHovered: false }, 'content.pointerleave');
   });

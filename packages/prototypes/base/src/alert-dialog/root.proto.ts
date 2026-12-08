@@ -73,42 +73,33 @@ function setupAlertDialogRoot(def: DefHandle<AlertDialogRootProps, AlertDialogRo
 
   def.expose.event('openChange', { payload: 'json' });
 
-  const initialContext: AlertDialogContextValue = {
-    rootId,
-    open: false,
-    openFocusReason: null,
-    returnFocusReason: null,
-    controlled: false,
-    disabled: false,
-    alert: true,
-    a11yLabel: '',
-    requestedOpen: false,
-    requestReason: null,
-    requestFocusReason: null,
-    requestVersion: 0,
-  };
-  let snapshot: AlertDialogContextValue = initialContext;
-  let published: AlertDialogContextValue = initialContext;
   let lastRequestVersion = 0;
 
   const syncContext = (run: any) => {
-    const next = {
-      ...snapshot,
-      open: open?.get() ?? false,
+    const current: AlertDialogContextValue = run.context.read(ALERT_DIALOG_CONTEXT);
+    const controlled = run.props.isProvided('open');
+    const nextOpen =
+      !controlled && current.requestVersion > lastRequestVersion
+        ? current.open
+        : (open?.get() ?? false);
+    const next: AlertDialogContextValue = {
+      ...current,
+      open: nextOpen,
+      controlled,
+      disabled: !!run.props.get().disabled,
+      alert: true,
+      a11yLabel: run.props.get().a11yLabel ?? '',
     };
-    snapshot = next;
-    if (sameContext(published, next)) return;
-    published = next;
+    if (sameContext(current, next)) return;
     run.context.update(ALERT_DIALOG_CONTEXT, next);
   };
 
   def.context.subscribe(ALERT_DIALOG_CONTEXT, (run, next) => {
-    snapshot = next;
-    published = next;
-    if (next.requestVersion !== lastRequestVersion) {
+    const current: AlertDialogContextValue = run.context.read(ALERT_DIALOG_CONTEXT);
+    if (next.requestVersion > lastRequestVersion) {
       lastRequestVersion = next.requestVersion;
-      if (!next.controlled) {
-        open?.set(next.requestedOpen, 'reason: alertDialog open request => uncontrolled sync');
+      if (!current.controlled) {
+        open?.set(current.open, 'reason: alertDialog open request => uncontrolled sync');
       }
       run.expose.emit('openChange', {
         open: next.requestedOpen,
@@ -117,32 +108,14 @@ function setupAlertDialogRoot(def: DefHandle<AlertDialogRootProps, AlertDialogRo
       });
       return;
     }
-    if (!snapshot.controlled) {
-      open?.set(next.open, 'reason: alertDialog context sync => open');
+    if (!current.controlled) {
+      open?.set(current.open, 'reason: alertDialog context sync => open');
     }
   });
 
-  def.lifecycle.onCreated((run) => {
-    snapshot = {
-      ...snapshot,
-      controlled: run.props.isProvided('open'),
-      disabled: !!run.props.get().disabled,
-      alert: true,
-      a11yLabel: run.props.get().a11yLabel ?? '',
-    };
-    syncContext(run);
-  });
+  def.lifecycle.onCreated(syncContext);
 
-  def.props.watch(['open', 'disabled', 'a11yLabel'], (run, next) => {
-    snapshot = {
-      ...snapshot,
-      controlled: run.props.isProvided('open'),
-      disabled: !!next.disabled,
-      alert: true,
-      a11yLabel: next.a11yLabel ?? '',
-    };
-    syncContext(run);
-  });
+  def.props.watch(['open', 'disabled', 'a11yLabel'], syncContext);
 
   open?.watch((run, event) => {
     if (event.type !== 'next') return;

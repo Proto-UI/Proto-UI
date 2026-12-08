@@ -50,7 +50,12 @@ export default definePrototype<LiquidGlassDialogCloseProps, DialogCloseExposes>(
     const state = behavior.getState!;
     def.rule({
       when: (w) =>
-        w.all(w.state(state('hovered')!).eq(true), w.state(state('disabled')!).eq(false)),
+        w.all(
+          w.state(state('hovered')!).eq(true),
+          w.state(state('pressed')!).eq(false),
+          w.state(state('focusVisible')!).eq(false),
+          w.state(state('disabled')!).eq(false)
+        ),
       intent: (i) => i.feedback.style.use(tw(COMMAND_HOVER)),
     });
     def.rule({

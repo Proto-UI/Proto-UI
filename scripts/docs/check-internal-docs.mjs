@@ -925,9 +925,13 @@ export async function runInternalDocsCheck({
   const partialRun = Array.isArray(files);
   const targetFiles = (
     partialRun
-      ? files
-          .map((f) => toPosix(path.isAbsolute(f) ? path.relative(root, f) : f))
-          .filter(isCheckedTargetPath)
+      ? [
+          ...new Set(
+            files
+              .map((f) => toPosix(path.relative(root, path.resolve(root, f))))
+              .filter(isCheckedTargetPath)
+          ),
+        ]
       : listTrackedTargetFiles(root)
   ).sort();
 

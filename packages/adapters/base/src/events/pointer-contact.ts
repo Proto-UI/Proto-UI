@@ -17,10 +17,7 @@ type ContactCell = {
 const cells = new WeakMap<HTMLElement, ContactCell>();
 function cell(host: HTMLElement): ContactCell {
   let value = cells.get(host);
-  if (!value) {
-    value = { value: null, listeners: new Set() };
-    cells.set(host, value);
-  }
+  if (!value) cells.set(host, (value = { value: null, listeners: new Set() }));
   return value;
 }
 export function observeWebPointerContact(
@@ -43,10 +40,12 @@ export function createWebPointerContactWriter(host: HTMLElement) {
   state.owner = owner;
   const publish = (sample: WebPointerContact) => {
     if (state.owner !== owner) return;
-    state.value = Object.freeze({ ...sample });
-    for (const listener of state.listeners) {
+    const next = Object.freeze({ ...sample });
+    state.value = next;
+    for (const listener of [...state.listeners]) {
+      if (!state.listeners.has(listener)) continue;
       try {
-        listener(state.value);
+        listener(next);
       } catch (error) {
         queueMicrotask(() => {
           throw error;

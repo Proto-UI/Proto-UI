@@ -11,7 +11,8 @@ import {
   renderProtoStyleTokenCss,
   renderPrefixedThemeCss,
 } from '../../packages/cli/src/services/proto-style-css.ts';
-const out = resolve(process.argv[2] ?? '/tmp/pui-command-evidence');
+const outArg = process.argv.slice(2).find((arg) => !arg.startsWith('--'));
+const out = resolve(outArg ?? '/tmp/pui-command-evidence');
 await mkdir(out, { recursive: true });
 const sourceFiles = ['root', 'input', 'input-wrapper', 'content', 'item', 'empty']
   .map((x) => `packages/prototypes/shadcn/src/command/${x}.proto.ts`)

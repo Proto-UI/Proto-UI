@@ -43,6 +43,14 @@ export function setupInputOtpInput(def: DefHandle<InputOtpInputProps>, field = f
   let reportEpoch = 0;
   let fieldTask: DelayTask | null = null;
   let fieldBaseline: string | null = null;
+  const readOtpContext = (run: RunHandle<InputOtpInputProps>) => {
+    try {
+      return run.context.read(INPUT_OTP_CONTEXT);
+    } catch (error) {
+      if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return null;
+      throw error;
+    }
+  };
   const cancelReports = () => {
     reportEpoch++;
     fieldTask?.cancel();
@@ -64,7 +72,9 @@ export function setupInputOtpInput(def: DefHandle<InputOtpInputProps>, field = f
       const baseline = fieldBaseline;
       fieldTask = null;
       fieldBaseline = null;
-      const value = current.context.read(INPUT_OTP_CONTEXT).value;
+      const ctx = readOtpContext(current);
+      if (!ctx) return;
+      const value = ctx.value;
       binding.report({
         value,
         focused: focus.focused.get(),
@@ -162,9 +172,12 @@ export function setupInputOtpInput(def: DefHandle<InputOtpInputProps>, field = f
   focus.focused.watch((run, e) => {
     if (e.type === 'next') {
       otpMethod(run, '__focus', e.next);
+      if (currentRun !== run) return;
       if (e.next) syncSelection(run);
+      const ctx = readOtpContext(run);
+      if (!ctx) return;
       binding?.report({
-        value: run.context.read(INPUT_OTP_CONTEXT).value,
+        value: ctx.value,
         focused: e.next,
         composing: control.snapshot()?.composing ?? false,
         reason: e.next ? 'sync' : 'blur',

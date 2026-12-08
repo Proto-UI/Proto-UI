@@ -49,7 +49,7 @@ function setup(def: DefHandle<ToggleGroupItemProps, ToggleGroupItemExposes>) {
   a11y.state('pressed', active);
   a11y.action('activate');
   a11y.state('disabled', disabled);
-  let currentRun: RunHandle<ToggleGroupItemProps> | null = null;
+  let mounted = false;
   def.expose.method('focusSelf', (options) => {
     if (!disabled.get()) focus.focusSelf(options);
   });
@@ -57,17 +57,16 @@ function setup(def: DefHandle<ToggleGroupItemProps, ToggleGroupItemExposes>) {
     run: RunHandle<ToggleGroupItemProps>,
     isCurrent: () => boolean = () => true
   ) => {
-    if (!disabled.get() && currentRun && isCurrent())
+    if (!disabled.get() && mounted && isCurrent())
       groupCommand(run, 'requestToggle', run.props.get().value);
   };
   asControlLabel().target<ToggleGroupItemProps>((run, request) => {
-    const isCurrent = () => !disabled.get() && !!currentRun && request.isCurrent();
+    const isCurrent = () => !disabled.get() && mounted && request.isCurrent();
     if (!isCurrent()) return;
     focus.focusSelf({ reason: request.source === 'pointer' ? 'pointer' : 'programmatic' });
     if (isCurrent()) activate(run, isCurrent);
   });
   const sync = (run: RunHandle<ToggleGroupItemProps>, ctx: ToggleGroupContext) => {
-    currentRun = run;
     const off = ctx.disabled || !!run.props.get().disabled;
     disabled.set(off, 'reason: toggle group item disabled');
     active.set(ctx.value.includes(run.props.get().value), 'reason: toggle group item selected');
@@ -76,16 +75,23 @@ function setup(def: DefHandle<ToggleGroupItemProps, ToggleGroupItemExposes>) {
     focus.setRovingStatus({ active: ctx.current === id, selected: active.get() });
   };
   def.context.subscribe(TOGGLE_GROUP_CONTEXT, sync);
-  def.lifecycle.onMounted((run) => {
+  def.lifecycle.onCreated((run) => {
     sync(run, run.context.read(TOGGLE_GROUP_CONTEXT));
-    groupCommand(run, 'setCurrent', run.context.read(TOGGLE_GROUP_CONTEXT).current);
+  });
+  def.lifecycle.onMounted((run) => {
+    mounted = true;
+    sync(run, run.context.read(TOGGLE_GROUP_CONTEXT));
+    groupCommand(run, 'setCurrent', '');
   });
   def.lifecycle.onUnmounted(() => {
-    currentRun = null;
+    mounted = false;
+  });
+  def.lifecycle.onBeforeDispose(() => {
+    mounted = false;
   });
   def.props.watchAll((run) => {
     sync(run, run.context.read(TOGGLE_GROUP_CONTEXT));
-    groupCommand(run, 'setCurrent', run.context.read(TOGGLE_GROUP_CONTEXT).current);
+    groupCommand(run, 'setCurrent', '');
   });
   focus.focused.watch((run, e) => {
     if (e.type === 'next' && e.next && !disabled.get()) groupCommand(run, 'setCurrent', id);

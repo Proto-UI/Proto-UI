@@ -35,6 +35,7 @@ export class RuleModuleImpl<Props extends PropsBaseType> {
   private stateWatchOffs: Array<() => void> = [];
   private stateWatchesInstalled = false;
   private driverActive = false;
+  private driverEpoch = 0;
   private instancePhase: InstancePhase = 'setup';
   private mountPhase: MountPhase = 'detached';
   private unUseRuleStyle: FeedbackRuntimeStyleDisposer | null = null;
@@ -138,24 +139,16 @@ export class RuleModuleImpl<Props extends PropsBaseType> {
 
   onProtoPhase(phase: 'setup' | 'mounted' | 'updated' | 'unmounted'): void {
     if (this.disposed) return;
-    if (phase === 'mounted') {
+    if (phase === 'mounted' || phase === 'updated') {
       this.ensureDeps();
       if (!this.stateWatchesInstalled) this.installStateWatches();
-      this.driverActive = true;
-      this.evaluateAndApply();
-      return;
-    }
-
-    if (phase === 'updated') {
-      this.ensureDeps();
-      if (!this.stateWatchesInstalled) this.installStateWatches();
+      if (phase === 'mounted') this.driverActive = true;
       if (this.driverActive) this.evaluateAndApply();
       return;
     }
 
     if (phase === 'unmounted') {
       this.stopDriver();
-      return;
     }
   }
 
@@ -204,6 +197,7 @@ export class RuleModuleImpl<Props extends PropsBaseType> {
   }
 
   private stopDriver(): void {
+    this.driverEpoch++;
     this.driverActive = false;
     while (this.stateWatchOffs.length) {
       try {
@@ -243,67 +237,57 @@ export class RuleModuleImpl<Props extends PropsBaseType> {
   }
 
   private applyVisualPlan(syncProps: boolean): void {
-    if (!this.driverActive) return;
+    if (!this.driverActive || this.disposed) return;
 
+    const epoch = this.driverEpoch;
     this.ensureDeps();
     const { propsFacade, propsPort, feedbackPort, contextFacade } = this.deps;
     if (!feedbackPort) return;
 
     if (syncProps) propsPort?.syncFromHost();
-    const props = (propsFacade?.get?.() ?? {}) as Props;
+    if (!this.driverActive || this.disposed || epoch !== this.driverEpoch) return;
 
     const res = this.evaluate({
-      props,
-      readContext: (key: any) => {
-        if (!contextFacade) return undefined;
-        return contextFacade.tryRead(key as any) ?? undefined;
-      },
+      props: (propsFacade?.get?.() ?? {}) as Props,
+      readContext: (key: any) => contextFacade?.tryRead(key as any) ?? undefined,
     } as RuleEvalCtx<Props>);
+    if (!this.driverActive || this.disposed || epoch !== this.driverEpoch) return;
 
-    if (res.kind !== 'plan' || res.plan.kind !== 'style.tokens') {
-      if (this.unUseRuleStyle) {
-        this.unUseRuleStyle = feedbackPort.replaceVisualRuntime
-          ? feedbackPort.replaceVisualRuntime(this.unUseRuleStyle, [], [])
-          : feedbackPort.replaceStyleRuntime(this.unUseRuleStyle);
-      }
-      return;
-    }
-
-    const tokens = res.plan.tokens ?? [];
-    const materials = res.plan.materials ?? [];
-    const decorations = res.plan.decorations ?? [];
+    const plan = res.kind === 'plan' && res.plan.kind === 'style.tokens' ? res.plan : undefined;
+    const tokens = plan?.tokens ?? [];
+    const materials = plan?.materials ?? [];
+    const decorations = plan?.decorations ?? [];
     if (
       decorations.length &&
       (!feedbackPort.supportsOwnedDecoration || !feedbackPort.replaceVisualRuntime)
     )
       throw new Error('Feedback port cannot consume owned-decoration intent');
-    if (
-      tokens.length === 0 &&
-      materials.length === 0 &&
-      decorations.length === 0 &&
-      !this.unUseRuleStyle
-    )
-      return;
+    if (!tokens.length && !materials.length && !decorations.length && !this.unUseRuleStyle) return;
 
+    let next: FeedbackRuntimeStyleDisposer | null;
     if (feedbackPort.replaceVisualRuntime) {
-      const next = feedbackPort.replaceVisualRuntime(
+      next = feedbackPort.replaceVisualRuntime(
         this.unUseRuleStyle,
         tokens.length ? [{ kind: 'tw', tokens }] : [],
         materials,
         decorations
       );
-      if (!this.driverActive || this.disposed) {
-        next?.();
-        this.unUseRuleStyle = null;
-      } else this.unUseRuleStyle = next;
-      return;
+    } else {
+      if (materials.length) throw new Error('Feedback port cannot consume material intent');
+      next = feedbackPort.replaceStyleRuntime(
+        this.unUseRuleStyle,
+        ...(tokens.length ? [{ kind: 'tw' as const, tokens }] : [])
+      );
     }
-    if (materials.length) throw new Error('Feedback port cannot consume material intent');
-
-    this.unUseRuleStyle = feedbackPort.replaceStyleRuntime(
-      this.unUseRuleStyle,
-      ...(tokens.length > 0 ? [{ kind: 'tw' as const, tokens }] : [])
-    );
+    if (!this.driverActive || this.disposed) {
+      next?.();
+      this.unUseRuleStyle = null;
+    } else if (epoch !== this.driverEpoch) {
+      next?.({ flush: false });
+      this.reevaluatePending = true;
+    } else {
+      this.unUseRuleStyle = next;
+    }
   }
 
   private ensureDeps(): void {

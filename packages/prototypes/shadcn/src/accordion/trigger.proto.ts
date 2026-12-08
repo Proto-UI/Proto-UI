@@ -112,6 +112,8 @@ export default definePrototype<ShadcnAccordionTriggerProps, AccordionTriggerExpo
     });
     let pending: { cancel(): void } | null = null;
     let mounted = false;
+    let renderedExpanded: boolean | null = null;
+    let renderedStyle: string | null = null;
     const refresh = (run: RunHandle<ShadcnAccordionTriggerProps>) => {
       if (!mounted) return;
       pending?.cancel();
@@ -120,6 +122,11 @@ export default definePrototype<ShadcnAccordionTriggerProps, AccordionTriggerExpo
         if (mounted) run.update();
       });
     };
+    const flushIfDiverged = (run: RunHandle<ShadcnAccordionTriggerProps>) => {
+      if (renderedExpanded !== state.expanded.get() || renderedStyle !== style.get()) {
+        refresh(run);
+      }
+    };
     state.expanded.watch((run, event) => {
       if (event.type === 'next') refresh(run);
     });
@@ -127,9 +134,11 @@ export default definePrototype<ShadcnAccordionTriggerProps, AccordionTriggerExpo
     // selector inputs after its resolver, and update only while mounted.
     def.context.trySubscribe(SHADCN_STYLE_SCOPE, refresh);
     def.props.watchRaw(['styleProfile'], refresh);
-    def.lifecycle.onMounted(() => {
+    def.lifecycle.onMounted((run) => {
       mounted = true;
+      flushIfDiverged(run);
     });
+    def.lifecycle.onUpdated(flushIfDiverged);
     def.lifecycle.onUnmounted(() => {
       mounted = false;
       pending?.cancel();
@@ -140,35 +149,41 @@ export default definePrototype<ShadcnAccordionTriggerProps, AccordionTriggerExpo
       pending?.cancel();
       pending = null;
     });
-    return (r) => [
-      r.slot(),
-      r.el(
-        'span',
-        {
-          style:
-            style.get() === 'sera'
-              ? tw(
-                  'pointer-events-none ms-auto translate-y-0.5 flex size-3.5 shrink-0 items-center text-muted-foreground'
-                )
-              : tw(
-                  'pointer-events-none ms-auto translate-y-0.5 flex size-4 shrink-0 items-center text-muted-foreground'
-                ),
-        },
-        r.svg.root(
+    return (r) => {
+      const currentStyle = style.get();
+      const currentExpanded = state.expanded.get();
+      renderedStyle = currentStyle;
+      renderedExpanded = currentExpanded;
+      return [
+        r.slot(),
+        r.el(
+          'span',
           {
-            viewBox: '0 0 24 24',
-            width: '100%',
-            height: '100%',
-            'aria-hidden': 'true',
-            fill: 'none',
-            stroke: 'currentColor',
-            strokeWidth: 2,
-            strokeLinecap: 'round',
-            strokeLinejoin: 'round',
+            style:
+              currentStyle === 'sera'
+                ? tw(
+                    'pointer-events-none ms-auto translate-y-0.5 flex size-3.5 shrink-0 items-center text-muted-foreground'
+                  )
+                : tw(
+                    'pointer-events-none ms-auto translate-y-0.5 flex size-4 shrink-0 items-center text-muted-foreground'
+                  ),
           },
-          r.svg.path({ d: state.expanded.get() ? 'm6 15 6-6 6 6' : 'm6 9 6 6 6-6' })
-        )
-      ),
-    ];
+          r.svg.root(
+            {
+              viewBox: '0 0 24 24',
+              width: '100%',
+              height: '100%',
+              'aria-hidden': 'true',
+              fill: 'none',
+              stroke: 'currentColor',
+              strokeWidth: 2,
+              strokeLinecap: 'round',
+              strokeLinejoin: 'round',
+            },
+            r.svg.path({ d: currentExpanded ? 'm6 15 6-6 6 6' : 'm6 9 6 6 6-6' })
+          )
+        ),
+      ];
+    };
   },
 });

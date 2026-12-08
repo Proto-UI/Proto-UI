@@ -53,11 +53,6 @@ export function setupSearchContent(
     modal: false,
     layerRole: slug + '-content',
   });
-  overlay?.bindPresence({
-    enter: transition.controls.enter,
-    leave: transition.controls.leave,
-    present: transition.isPresent,
-  });
   const boundary = asBoundary();
   if (!inline) boundary.observe('pointer.press');
   let runNow: RunHandle<T.SearchContentProps> | null = null;
@@ -68,7 +63,13 @@ export function setupSearchContent(
     if (!run) return;
     const current = () => {
       if (runNow !== run || viewEpoch !== epoch) return false;
-      const ctx = run.context.read(context);
+      let ctx: SearchContext;
+      try {
+        ctx = run.context.read(context);
+      } catch (error) {
+        if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return false;
+        throw error;
+      }
       return (
         ctx.open &&
         !ctx.disabled &&
@@ -80,7 +81,14 @@ export function setupSearchContent(
       );
     };
     if (!current()) return;
-    const part = run.anatomy.order.partsOf(family, 'item').find((part) => {
+    let items: readonly import('@proto.ui/core').AnatomyPartView[];
+    try {
+      items = run.anatomy.order.partsOf(family, 'item');
+    } catch (error) {
+      if ((error as { code?: string })?.code === 'ANATOMY_CLAIM_INVALID') return;
+      throw error;
+    }
+    const part = items.find((part) => {
       const raw = part.getExpose('__collectionItem');
       const item = typeof raw === 'function' ? raw() : raw;
       return !!item && (item as SearchItem).id === targetId && !(item as SearchItem).disabled;
@@ -106,15 +114,32 @@ export function setupSearchContent(
     });
   };
   def.context.subscribe(context, sync);
+  if (!inline) {
+    def.anatomy.subscribeParts(family, 'input', (_run, parts) => {
+      if (parts[0]) overlay?.registerAnchorPart(parts[0]);
+    });
+  }
   def.lifecycle.onCreated((run) => {
     position(run);
     sync(run, run.context.read(context));
   });
+  overlay?.bindPresence({
+    enter: transition.controls.enter,
+    leave: transition.controls.leave,
+    present: transition.isPresent,
+  });
   def.lifecycle.onMounted((run) => {
     viewEpoch++;
     runNow = run;
-    const input = run.anatomy.partsOf(family, 'input')[0];
-    if (input) overlay?.registerAnchorPart(input);
+    if (!inline) {
+      let input: ReturnType<typeof run.anatomy.partsOf>[number] | undefined;
+      try {
+        input = run.anatomy.partsOf(family, 'input')[0];
+      } catch (error) {
+        if ((error as { code?: string })?.code !== 'ANATOMY_CLAIM_INVALID') throw error;
+      }
+      if (input) overlay?.registerAnchorPart(input);
+    }
     position(run);
     sync(run, run.context.read(context));
   });
