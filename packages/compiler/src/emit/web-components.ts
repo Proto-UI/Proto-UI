@@ -19,7 +19,6 @@ import {
   type ChildView,
   type ComponentBody,
   type ComponentIR,
-  type DataRef,
   type ElementView,
   type Geometry,
   type InputBinding,
@@ -1958,56 +1957,6 @@ export function emitWebComponentsModule(
   for (const body of bodies) {
     emitComponentBody(body, bodyOut);
     bodyOut.blank();
-  }
-
-  // Propagate transitive eq/same/sameTokens dependencies before emitDataDecls emits helpers.
-  for (let changed = true; changed; ) {
-    changed = false;
-    ir.types.forEach((dt, idx) => {
-      const usage = dataUsage.get(`data:${idx}`)!;
-      if (!usage.eq && !usage.same) return;
-      const markType = (vt: ValueType) => {
-        if (vt === 'tokens') {
-          if (!shared.needSameTokens) {
-            shared.needSameTokens = true;
-            changed = true;
-          }
-          return;
-        }
-        const inner = lookupDataType(ir.types, vt);
-        if (!inner || inner.kind === 'text-literal') return;
-        if (inner.kind === 'text-list') {
-          if (!shared.needSameTokens) {
-            shared.needSameTokens = true;
-            changed = true;
-          }
-          return;
-        }
-        const innerUsage = dataUsage.get(vt as DataRef);
-        if (!innerUsage) return;
-        if (!innerUsage.used) {
-          innerUsage.used = true;
-          changed = true;
-        }
-        if (usage.eq && !innerUsage.eq) {
-          innerUsage.eq = true;
-          changed = true;
-        }
-        if (usage.same && !innerUsage.same) {
-          innerUsage.same = true;
-          changed = true;
-        }
-      };
-      if (dt.kind === 'presence') markType(dt.value);
-      else if (dt.kind === 'record') dt.fields.forEach((f) => markType(f.type));
-      else if (dt.kind === 'tagged') {
-        for (const arm of dt.cases) {
-          markType(arm.payload);
-          const rec = lookupDataType(ir.types, arm.payload);
-          if (rec?.kind === 'record') rec.fields.forEach((f) => markType(f.type));
-        }
-      }
-    });
   }
 
   const out = new CodeWriter();

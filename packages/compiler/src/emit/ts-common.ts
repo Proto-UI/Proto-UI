@@ -654,6 +654,55 @@ export function emitView(ctx: TsEmitContext, node: ViewNode): string {
 }
 
 export function emitDataDecls(ctx: TsEmitContext, writer: CodeWriter): void {
+  // Propagate transitive eq/same/sameTokens dependencies before emitting helpers.
+  for (let changed = true; changed; ) {
+    changed = false;
+    ctx.ir.types.forEach((dt, idx) => {
+      const usage = ctx.dataUsage.get(`data:${idx}`)!;
+      if (!usage.eq && !usage.same) return;
+      const mark = (vt: ValueType) => {
+        if (vt === 'tokens') {
+          if (!ctx.needSameTokens) {
+            ctx.needSameTokens = true;
+            changed = true;
+          }
+          return;
+        }
+        const inner = lookupDataType(ctx.ir.types, vt);
+        if (!inner || inner.kind === 'text-literal') return;
+        if (inner.kind === 'text-list') {
+          if (!ctx.needSameTokens) {
+            ctx.needSameTokens = true;
+            changed = true;
+          }
+          return;
+        }
+        const sub = ctx.dataUsage.get(vt as DataRef);
+        if (!sub) return;
+        if (!sub.used) {
+          sub.used = true;
+          changed = true;
+        }
+        if (usage.eq && !sub.eq) {
+          sub.eq = true;
+          changed = true;
+        }
+        if (usage.same && !sub.same) {
+          sub.same = true;
+          changed = true;
+        }
+      };
+      if (dt.kind === 'presence') mark(dt.value);
+      else if (dt.kind === 'record') dt.fields.forEach((f) => mark(f.type));
+      else if (dt.kind === 'tagged') {
+        for (const arm of dt.cases) {
+          mark(arm.payload);
+          const rec = lookupDataType(ctx.ir.types, arm.payload);
+          if (rec?.kind === 'record') rec.fields.forEach((f) => mark(f.type));
+        }
+      }
+    });
+  }
   if (ctx.needSameTokens)
     writer.line(
       'function sameTokens(a: readonly string[], b: readonly string[]): boolean { return a.length === b.length && a.every((v, i) => v === b[i]); }'
@@ -779,6 +828,52 @@ export function emitExternImports(
     );
   }
   return locals;
+}
+
+export function emitHandleInterface(
+  w: CodeWriter,
+  exported: boolean,
+  name: string,
+  projName: string,
+  body: ComponentBody,
+  paramsOf: (fnId: string) => readonly Binding[],
+  tsType: (t: ValueType) => string,
+  dispatchType: () => string,
+  focusCmd: unknown,
+  focusOptType: () => string,
+  resetCmd: unknown,
+  asProperty = false
+): void {
+  const disp = body.actions.length ? dispatchType() : '';
+  w.block(
+    `${exported ? 'export ' : ''}interface ${name}${body.projections.length ? ` extends ${projName}` : ''} {`,
+    () => {
+      for (const { name: aName, fn } of body.actions) {
+        const sig = paramsOf(fn)
+          .map((p, i) => `${propKey(asProperty ? p.name || `a${i}` : `a${i}`)}: ${tsType(p.type)}`)
+          .join(', ');
+        w.line(
+          asProperty
+            ? `readonly ${propKey(aName)}: (${sig}) => ${disp};`
+            : `${propKey(aName)}(${sig}): ${disp};`
+        );
+      }
+      if (typeof resetCmd === 'string')
+        w.line(
+          asProperty
+            ? `readonly ${propKey(resetCmd)}: () => void;`
+            : `${propKey(resetCmd)}(): void;`
+        );
+      if (typeof focusCmd === 'string') {
+        const fSig = `options?: ${focusOptType()}`;
+        w.line(
+          asProperty
+            ? `readonly ${propKey(focusCmd)}: (${fSig}) => void;`
+            : `${propKey(focusCmd)}(${fSig}): void;`
+        );
+      }
+    }
+  );
 }
 
 export function checkRootConnections(body: ComponentBody, target: string): void {
