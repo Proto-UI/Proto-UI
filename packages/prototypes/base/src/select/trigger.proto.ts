@@ -50,13 +50,23 @@ export function setupSelectTrigger(
   accessible.relation('controls', { target: controls });
   accessible.action('activate', { event: 'click' });
 
+  const readContext = (run: RunHandle<SelectTriggerProps>): SelectContextValue | null => {
+    try {
+      return run.context.read(SELECT_CONTEXT);
+    } catch (error) {
+      if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return null;
+      throw error;
+    }
+  };
   let currentRun: RunHandle<SelectTriggerProps> | null = null;
   let viewEpoch = 0;
   const reportTasks = new Set<DelayTask>();
   const report = (reason: 'sync' | 'change' | 'blur' = 'sync') => {
     if (!binding || !currentRun) return;
+    const ctx = readContext(currentRun);
+    if (!ctx) return;
     binding.report({
-      value: currentRun.context.read(SELECT_CONTEXT).value,
+      value: ctx.value,
       focused: command.focused.get(),
       composing: false,
       reason,
@@ -109,8 +119,12 @@ export function setupSelectTrigger(
     controls.set(createSelectContentId(ctx.rootId), 'reason: select trigger controls sync');
     if (current()) report();
   };
+  const syncFromCurrent = (run: RunHandle<SelectTriggerProps>) => {
+    const ctx = readContext(run);
+    if (ctx) sync(run, ctx);
+  };
   def.context.subscribe(SELECT_CONTEXT, (run, next) => sync(run, next));
-  def.lifecycle.onCreated((run) => sync(run, run.context.read(SELECT_CONTEXT)));
+  def.lifecycle.onCreated(syncFromCurrent);
   def.lifecycle.onUnmounted(() => {
     viewEpoch++;
     for (const task of reportTasks) task.cancel();
@@ -123,14 +137,14 @@ export function setupSelectTrigger(
     reportTasks.clear();
     currentRun = null;
   });
-  def.lifecycle.onMounted((run) => sync(run, run.context.read(SELECT_CONTEXT)));
-  def.props.watch(['disabled', 'accessibleLabel'], (run) =>
-    sync(run, run.context.read(SELECT_CONTEXT))
-  );
+  def.lifecycle.onMounted(syncFromCurrent);
+  def.lifecycle.onUpdated(syncFromCurrent);
+  def.props.watch(['disabled', 'accessibleLabel'], syncFromCurrent);
 
   def.event.on('press.commit', (run, ev) => {
     if (command.disabled.get()) return;
-    const ctx = run.context.read(SELECT_CONTEXT);
+    const ctx = readContext(run);
+    if (!ctx) return;
     const key = ev?.key;
     if (key === 'Enter' || key === ' ') {
       requestSelectOpen(run, {
@@ -153,7 +167,7 @@ export function setupSelectTrigger(
     if (command.disabled.get()) return;
     const key = ev?.key;
     if (key === 'Tab') {
-      if (run.context.read(SELECT_CONTEXT).open && command.focused.get()) {
+      if (readContext(run)?.open && command.focused.get()) {
         requestSelectOpen(run, { open: false, reason: 'tab', focusReason: 'keyboard' });
       }
       return;
@@ -163,8 +177,8 @@ export function setupSelectTrigger(
       reason: 'select.arrow-open',
       source: 'base-select-trigger',
     });
-    const ctx = run.context.read(SELECT_CONTEXT);
-    if (ctx.open) return;
+    const ctx = readContext(run);
+    if (!ctx || ctx.open) return;
     requestSelectOpen(run, {
       open: true,
       reason: `trigger.${key}`,

@@ -18,12 +18,24 @@ function setup(def: DefHandle<SliderPartProps>) {
     accepted = false;
     axis.sync({ disabled: true });
   };
+  const readContext = (run: RunHandle<SliderPartProps>) => {
+    try {
+      return run.context.read(SLIDER_CONTEXT);
+    } catch (error) {
+      if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return null;
+      throw error;
+    }
+  };
   const sync = (run: RunHandle<SliderPartProps>) => {
     if (!rootAvailable || !thumbAvailable) {
       revoke();
       return;
     }
-    const c = run.context.read(SLIDER_CONTEXT);
+    const c = readContext(run);
+    if (!c) {
+      revoke();
+      return;
+    }
     // Reset or a Root-owned cancellation can end the logical session while
     // the Track is still mounted. Close it before rearming fresh input.
     if (accepted && c.interactionPhase !== 'active') revoke();
@@ -48,8 +60,17 @@ function setup(def: DefHandle<SliderPartProps>) {
   axis.configure({ anatomy: SLIDER_FAMILY, inputRole: 'track', geometryRole: 'track' });
   def.context.subscribe(SLIDER_CONTEXT, sync);
   def.lifecycle.onMounted((run) => {
-    rootAvailable = run.anatomy.partsOf(SLIDER_FAMILY, 'root').length === 1;
-    thumbAvailable = run.anatomy.partsOf(SLIDER_FAMILY, 'thumb').length === 1;
+    try {
+      rootAvailable = run.anatomy.partsOf(SLIDER_FAMILY, 'root').length === 1;
+      thumbAvailable = run.anatomy.partsOf(SLIDER_FAMILY, 'thumb').length === 1;
+    } catch (error) {
+      if ((error as { code?: string })?.code === 'ANATOMY_CLAIM_INVALID') {
+        rootAvailable = false;
+        thumbAvailable = false;
+      } else {
+        throw error;
+      }
+    }
     sync(run);
   });
   def.lifecycle.onUnmounted(() => {
@@ -71,11 +92,16 @@ function setup(def: DefHandle<SliderPartProps>) {
         sync(run);
         return;
       }
-      const focus = run.anatomy.partsOf(SLIDER_FAMILY, 'thumb')[0]?.getExpose('focusSelf');
+      let focus: unknown;
+      try {
+        focus = run.anatomy.partsOf(SLIDER_FAMILY, 'thumb')[0]?.getExpose('focusSelf');
+      } catch (error) {
+        if ((error as { code?: string })?.code !== 'ANATOMY_CLAIM_INVALID') throw error;
+      }
       if (typeof focus === 'function') focus();
     }
-    const c = run.context.read(SLIDER_CONTEXT);
-    if (!accepted || !rootAvailable || !thumbAvailable || c.interactionPhase !== 'active') {
+    const c = readContext(run);
+    if (!accepted || !rootAvailable || !thumbAvailable || !c || c.interactionPhase !== 'active') {
       revoke();
       sync(run);
       return;
@@ -89,7 +115,7 @@ function setup(def: DefHandle<SliderPartProps>) {
       ? c.min + sample.position * span
       : c.min * (1 - sample.position) + c.max * sample.position;
     sliderMethod(run, 'requestValue', next);
-    if (sample.phase === 'end') sliderMethod(run, 'commitValue');
+    if (sample.phase === 'end' && rootAvailable) sliderMethod(run, 'commitValue');
   });
   return render;
 }

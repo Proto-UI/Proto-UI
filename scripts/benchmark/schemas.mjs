@@ -384,7 +384,7 @@ export function validateMeasurements(value, path = '$') {
   for (const [key, child] of Object.entries(value)) validateMeasurements(child, `${path}.${key}`);
 }
 export function validateDocument(kind, value) {
-  if (!schemas[kind]) throw new Error(`Unknown document kind: ${kind}`);
+  if (!Object.hasOwn(schemas, kind)) throw new Error(`Unknown document kind: ${kind}`);
   validate(schemas[kind], value);
   validateMeasurements(value);
   if (kind === 'case') {

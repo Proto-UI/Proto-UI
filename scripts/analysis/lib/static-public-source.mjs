@@ -67,21 +67,158 @@ export function createStaticReader(root, { read = readFileSync, maxSteps = 50000
               lazy: true,
               node: d.initializer,
               env,
-              constant: Boolean(s.declarationList.flags & ts.NodeFlags.Const),
+              constant: (s.declarationList.flags & ts.NodeFlags.BlockScoped) === ts.NodeFlags.Const,
             });
         }
     }
   };
+  const bindUnknownNames = (node, env, reason) => {
+    if (ts.isIdentifier(node)) env.set(node.text, unknown(node, reason));
+    else if (ts.isObjectBindingPattern(node) || ts.isArrayBindingPattern(node))
+      for (const element of node.elements)
+        if (ts.isBindingElement(element)) bindUnknownNames(element.name, env, reason);
+  };
   const reserve = (statements, env) => {
-    const names = (node) => {
-      if (ts.isIdentifier(node))
-        env.set(node.text, unknown(node, 'lexical binding is not initialized'));
-      else if (ts.isObjectBindingPattern(node) || ts.isArrayBindingPattern(node))
-        for (const element of node.elements) if (ts.isBindingElement(element)) names(element.name);
-    };
     for (const statement of statements)
       if (ts.isVariableStatement(statement))
-        for (const declaration of statement.declarationList.declarations) names(declaration.name);
+        for (const declaration of statement.declarationList.declarations)
+          bindUnknownNames(declaration.name, env, 'lexical binding is not initialized');
+  };
+  const bindPattern = (nameNode, value, env) => {
+    if (ts.isIdentifier(nameNode)) {
+      env.set(nameNode.text, value);
+      return;
+    }
+    if (isUnknown(value)) {
+      bindUnknownNames(nameNode, env, 'unknown destructured binding');
+      return;
+    }
+    if (ts.isArrayBindingPattern(nameNode)) {
+      if (!Array.isArray(value)) {
+        bindUnknownNames(nameNode, env, 'non-array destructured binding');
+        return;
+      }
+      nameNode.elements.forEach((element, index) => {
+        if (ts.isOmittedExpression(element)) return;
+        if (element.dotDotDotToken) {
+          bindPattern(element.name, value.slice(index), env);
+          return;
+        }
+        const elementValue =
+          value[index] === undefined && element.initializer
+            ? evaluate(element.initializer, env)
+            : value[index];
+        bindPattern(element.name, elementValue, env);
+      });
+      return;
+    }
+    if (ts.isObjectBindingPattern(nameNode)) {
+      if (!value || typeof value !== 'object' || Array.isArray(value) || isFunction(value)) {
+        bindUnknownNames(nameNode, env, 'non-object destructured binding');
+        return;
+      }
+      const consumedKeys = new Set();
+      let hasUnknownKey = false;
+      for (const element of nameNode.elements) {
+        if (element.dotDotDotToken) {
+          if (hasUnknownKey) {
+            bindPattern(element.name, unknown(element, 'unknown object rest'), env);
+          } else {
+            const rest = Object.create(null);
+            for (const key of Object.keys(value)) {
+              if (!consumedKeys.has(key)) rest[key] = value[key];
+            }
+            bindPattern(element.name, rest, env);
+          }
+          continue;
+        }
+        let key;
+        if (element.propertyName) {
+          if (ts.isComputedPropertyName(element.propertyName))
+            key = evaluate(element.propertyName.expression, env);
+          else if (ts.isNumericLiteral(element.propertyName))
+            key = Number(element.propertyName.text);
+          else if (
+            ts.isIdentifier(element.propertyName) ||
+            ts.isStringLiteralLike(element.propertyName)
+          )
+            key = element.propertyName.text;
+          else key = unknown(element.propertyName, 'unsupported property name');
+        } else if (ts.isIdentifier(element.name)) {
+          key = element.name.text;
+        }
+        if (typeof key !== 'string' && typeof key !== 'number') {
+          hasUnknownKey = true;
+          bindUnknownNames(element.name, env, 'unknown destructured property key');
+          continue;
+        }
+        const normalizedKey = String(key);
+        consumedKeys.add(normalizedKey);
+        const rawValue = Object.hasOwn(value, normalizedKey) ? value[normalizedKey] : undefined;
+        const propValue =
+          rawValue === undefined && element.initializer
+            ? evaluate(element.initializer, env)
+            : rawValue;
+        bindPattern(element.name, propValue, env);
+      }
+      return;
+    }
+    bindUnknownNames(nameNode, env, 'unsupported parameter binding');
+  };
+  const evaluateCallArgs = (argNodes, env) => {
+    const args = [];
+    let firstUnknownSpreadIndex = Infinity;
+    let unknownSpread = null;
+    for (const arg of argNodes) {
+      if (ts.isSpreadElement(arg)) {
+        const value = evaluate(arg.expression, env);
+        if (Array.isArray(value)) {
+          args.push(...value);
+        } else {
+          if (firstUnknownSpreadIndex === Infinity) {
+            firstUnknownSpreadIndex = args.length;
+            unknownSpread = unknown(arg, 'unknown call argument spread');
+          }
+          args.push(unknownSpread);
+        }
+      } else {
+        args.push(evaluate(arg, env));
+      }
+    }
+    return { args, firstUnknownSpreadIndex, unknownSpread };
+  };
+  const bindParameters = (
+    parameters,
+    args,
+    env,
+    { firstUnknownSpreadIndex = Infinity, unknownSpread = null, missingAsUnknown = false } = {}
+  ) => {
+    let argIndex = 0;
+    for (let i = 0; i < parameters.length; i++) {
+      const p = parameters[i];
+      if (i === 0 && ts.isIdentifier(p.name) && p.name.text === 'this') continue;
+      if (p.dotDotDotToken) {
+        const restValue =
+          firstUnknownSpreadIndex < Infinity
+            ? (unknownSpread ?? unknown(p, 'unknown rest parameter'))
+            : args.slice(argIndex);
+        bindPattern(p.name, restValue, env);
+        break;
+      }
+      let value;
+      if (argIndex >= firstUnknownSpreadIndex) {
+        value = unknownSpread ?? unknown(p, 'unknown parameter after spread');
+      } else if (argIndex < args.length) {
+        const passed = args[argIndex];
+        value = passed === undefined && p.initializer ? evaluate(p.initializer, env) : passed;
+      } else if (p.initializer) {
+        value = evaluate(p.initializer, env);
+      } else {
+        value = missingAsUnknown ? unknown(p, 'unknown parameter') : undefined;
+      }
+      bindPattern(p.name, value, env);
+      argIndex++;
+    }
   };
   const lookup = (name, env, node) => {
     if (!env.has(name)) return unknown(node, `unresolved binding: ${name}`);
@@ -100,18 +237,12 @@ export function createStaticReader(root, { read = readFileSync, maxSteps = 50000
     env.set(name, result);
     return result;
   };
-  const invoke = (fn, args, callNode) => {
+  const invoke = (fn, args, callNode, argMeta) => {
     if (!isFunction(fn)) return unknown(callNode, 'unsupported call; source was not executed');
     callStack.push(location(callNode));
     try {
       const env = new Map(fn.env);
-      fn.node.parameters.forEach((p, i) => {
-        if (ts.isIdentifier(p.name))
-          env.set(
-            p.name.text,
-            args[i] === undefined && p.initializer ? evaluate(p.initializer, env) : args[i]
-          );
-      });
+      bindParameters(fn.node.parameters, args, env, argMeta);
       const body = fn.node.body;
       if (!body) return unknown(callNode, 'function has no body');
       if (!ts.isBlock(body)) return evaluate(body, env);
@@ -236,13 +367,15 @@ export function createStaticReader(root, { read = readFileSync, maxSteps = 50000
     }
     if (ts.isCallExpression(n)) {
       const fn = evaluate(n.expression, env);
-      const args = n.arguments.map((a) => evaluate(a, env));
-      if (fn?.[BUILTIN] === 'definePrototype') return args[0];
+      const callArgs = evaluateCallArgs(n.arguments, env);
+      if (fn?.[BUILTIN] === 'definePrototype') return callArgs.args[0];
       if (fn?.[BUILTIN] === 'tw')
-        return args.length === 1 && typeof args[0] === 'string'
-          ? args[0]
+        return !callArgs.unknownSpread &&
+          callArgs.args.length >= 1 &&
+          callArgs.args.every((a) => typeof a === 'string')
+          ? callArgs.args.join(' ')
           : unknown(n, 'dynamic style tokens');
-      return invoke(fn, args, n);
+      return invoke(fn, callArgs.args, n, callArgs);
     }
     return unknown(n, `unsupported syntax: ${ts.SyntaxKind[n.kind]}`);
   }
@@ -350,7 +483,10 @@ export function createStaticReader(root, { read = readFileSync, maxSteps = 50000
     module,
     exported,
     evaluate,
+    evaluateCallArgs,
     bind,
+    bindParameters,
+    bindUnknownNames,
     reserve,
     invoke,
     unknown,
