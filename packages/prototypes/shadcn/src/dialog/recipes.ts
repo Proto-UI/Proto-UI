@@ -23,13 +23,13 @@ export const DIALOG_PANEL = {
     'bg-popover text-popover-foreground ring-foreground/10 gap-4 rounded-xl p-4 text-xs leading-relaxed ring-1 duration-100 max-w-[min(24rem,calc(var(--proto-ui-available-region-width,100%)_-_2rem))]'
   ),
   luma: tw(
-    'bg-popover text-popover-foreground ring-foreground/5 gap-6 rounded-[var(--pui-radius-4xl)] p-6 text-sm shadow-xl ring-1 duration-100 max-w-[min(28rem,calc(var(--proto-ui-available-region-width,100%)_-_2rem))]'
+    'bg-popover text-popover-foreground gap-6 rounded-[var(--pui-radius-4xl)] p-6 text-sm shadow-xl ring-1 duration-100 max-w-[min(28rem,calc(var(--proto-ui-available-region-width,100%)_-_2rem))]'
   ),
   sera: tw(
     'bg-popover text-popover-foreground ring-foreground/10 gap-6 rounded-none p-6 text-sm shadow-md ring-1 duration-100 max-w-[min(28rem,calc(var(--proto-ui-available-region-width,100%)_-_2rem))]'
   ),
   rhea: tw(
-    'bg-popover text-popover-foreground ring-foreground/5 gap-6 rounded-[min(var(--pui-radius-4xl),24px)] p-6 text-sm shadow-xl ring-1 duration-100 max-w-[min(28rem,calc(var(--proto-ui-available-region-width,100%)_-_2rem))]'
+    'bg-popover text-popover-foreground gap-6 rounded-[min(var(--pui-radius-4xl),24px)] p-6 text-sm shadow-xl ring-1 duration-100 max-w-[min(28rem,calc(var(--proto-ui-available-region-width,100%)_-_2rem))]'
   ),
   'new-york-v4': tw(
     'gap-4 rounded-lg border border-border bg-background p-6 shadow-lg transition-opacity duration-200 max-w-[min(32rem,calc(var(--proto-ui-available-region-width,100%)_-_2rem))]'
