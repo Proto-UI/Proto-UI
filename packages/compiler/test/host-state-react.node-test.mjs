@@ -9,7 +9,7 @@ import { build } from 'esbuild';
 import { chromium } from 'playwright-core';
 import ts from 'typescript';
 import { emitReact } from '@proto.ui/compiler/targets/react';
-import { orderedSignalLedger } from './fixtures/react-v6-programs.ts';
+import { orderedSignalLedger } from './fixtures/backend-programs.ts';
 import { assertOrderedLedger } from './fixtures/ordered-ledger-host.mjs';
 
 const trace = JSON.parse(
