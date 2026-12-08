@@ -375,3 +375,26 @@ it('number.list port views share immutable snapshots and preserve metadata, phas
   for (const view of [owned, borrowed, observed]) expect(() => view.get()).toThrow();
   expect(() => observed.watch(() => {})).toThrow();
 });
+
+it('delivers disconnect notifications when dispose() is triggered reentrantly inside state.set()', () => {
+  const mock = createMockSys();
+  const impl = new StateModuleImpl(mock.sys);
+  mock.setPhase('setup');
+  const owned = impl.facade.bool('open', false);
+  const eventsA: unknown[] = [];
+  const eventsB: unknown[] = [];
+
+  impl.port.watch(owned, (_ctx, event) => {
+    eventsA.push(event);
+    if (event.type === 'next') impl.dispose();
+  });
+  impl.port.watch(owned, (_ctx, event) => {
+    eventsB.push(event);
+  });
+
+  mock.setPhase('callback');
+  owned.set(true);
+
+  expect(eventsA.some((e: any) => e.type === 'disconnect' && e.reason === 'unmount')).toBe(true);
+  expect(eventsB.some((e: any) => e.type === 'disconnect' && e.reason === 'unmount')).toBe(true);
+});
