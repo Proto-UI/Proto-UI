@@ -111,6 +111,7 @@ export function searchCommandParticipant(root: HTMLElement): SearchCommandPartic
   let focusEpoch = 0;
   let dialogFocusEpoch = 0;
   let activeDialogCandidate: MaterializedProjectionCandidate | null = null;
+  let activeDialogComposition: ReturnType<typeof createSiteSearchComposition> | null = null;
   let rememberedDialogFocus: {
     candidate: MaterializedProjectionCandidate;
     request: SiteSearchFocusRestore;
@@ -521,6 +522,7 @@ export function searchCommandParticipant(root: HTMLElement): SearchCommandPartic
             };
           prepared.activate();
           activeDialogCandidate = prepared;
+          activeDialogComposition = composition;
           activated = true;
           // The opener-return restore is armed on every activation, not only
           // on a generation swap. The public Dialog's own restore targets the
@@ -573,9 +575,41 @@ export function searchCommandParticipant(root: HTMLElement): SearchCommandPartic
           resume();
         },
         dispose() {
-          if (activeDialogCandidate === prepared) activeDialogCandidate = null;
+          const retiredActive = activeDialogCandidate === prepared;
+          if (retiredActive) {
+            activeDialogCandidate = null;
+            activeDialogComposition = null;
+          }
           if (rememberedDialogFocus?.candidate === prepared) rememberedDialogFocus = null;
-          return prepared.dispose();
+          const done = prepared.dispose();
+          if (!retiredActive && activeDialogComposition) {
+            // Once the replaced generation's modal focus scope retires, let the
+            // active replacement retry any focus restore that was refused while
+            // the retiring scope still held focus ownership.
+            const replacement = activeDialogComposition;
+            const retry = () => {
+              if (!alive || activeDialogComposition !== replacement) return;
+              try {
+                replacement.retryFocusRestore();
+              } catch (error) {
+                console.error('[SiteSearch] Failed to retry retained Dialog focus.', error);
+              }
+            };
+            if (done && typeof (done as PromiseLike<void>).then === 'function') {
+              return Promise.resolve(done).then(
+                (value) => {
+                  retry();
+                  return value;
+                },
+                (error) => {
+                  retry();
+                  throw error;
+                }
+              );
+            }
+            retry();
+          }
+          return done;
         },
       };
     },
@@ -623,6 +657,7 @@ export function searchCommandParticipant(root: HTMLElement): SearchCommandPartic
       callbacks = null;
       offDialogFocus?.();
       activeDialogCandidate = null;
+      activeDialogComposition = null;
       rememberedDialogFocus = null;
       search?.dispose();
       subscribers.clear();
@@ -871,6 +906,10 @@ export function initDocumentationSearchCommands(participant: SearchCommandPartic
         const dialogMount = root.querySelector<HTMLElement>('[data-search-dialog-mount]');
         const owner = dialogMount?.dataset.projectionOwner;
         const focused = doc.activeElement;
+        const control =
+          view && focused instanceof view.HTMLElement
+            ? focused.closest<HTMLElement>('[data-demo-ref]')
+            : null;
         // The restore is armed only while the Dialog is genuinely open and
         // one of its own controls holds focus.  A runtime switch made while
         // the Dialog is closed must leave the next fresh open's automatic
@@ -878,14 +917,12 @@ export function initDocumentationSearchCommands(participant: SearchCommandPartic
         const openNow = participant.isOpen();
         if (
           openNow &&
-          view &&
-          focused instanceof view.HTMLElement &&
           owner &&
-          focused.dataset.projectionOwner === owner &&
-          focused.dataset.demoRef
+          control?.dataset.projectionOwner === owner &&
+          control.dataset.demoRef
         ) {
           pendingDialogFocus = {
-            ref: focused.dataset.demoRef,
+            ref: control.dataset.demoRef,
             origin: focused,
             epoch: dialogFocusEpoch,
           };
