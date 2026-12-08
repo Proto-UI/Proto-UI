@@ -15,8 +15,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { analyzeProtoDocument } from '@proto.ui/compiler/editor';
-import { createProtoProgram } from '@proto.ui/compiler/frontend';
+import { analyzeProtoProgram, createProtoProgram } from '@proto.ui/compiler/frontend';
 import { produceComponentIR } from '@proto.ui/compiler/producer';
 import { emitReact } from '@proto.ui/compiler/targets/react';
 import { createElement } from 'react';
@@ -142,12 +141,10 @@ function compareSources(cwd, project, roots = [entry]) {
     publicName: 'ProfileLabel',
   });
   const file = path.join(cwd, entry);
-  const { analysis } = analyzeProtoDocument({
-    ...options,
-    fileName: entry,
-    text: readFileSync(file, 'utf8'),
-    target: 'react',
-  });
+  const analysis = analyzeProtoProgram(
+    createProtoProgram({ ...options, sourceOverrides: { [file]: readFileSync(file, 'utf8') } }),
+    { target: 'react' }
+  );
   const disk = report.sourceClosure;
   assert.deepEqual(produced.sourceClosure, disk);
   assert.equal(disk.complete, true);
@@ -240,7 +237,7 @@ async function compileAndRender(cwd, project, produced, expectedPrefix) {
   );
 }
 
-test('lint, editor, producer and emitted React select the entry project and the cwd-relative explicit project', async (t) => {
+test('lint, in-memory analysis, producer and emitted React select the entry project and the cwd-relative explicit project', async (t) => {
   const cwd = fixture(t);
   const nearest = compareSources(cwd, undefined);
   assertProfile(cwd, nearest.sourceClosure, 'nearest', false);
