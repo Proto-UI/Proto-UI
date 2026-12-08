@@ -11,6 +11,15 @@ const PREFERENCE_KEYS = [
   'preference.forcedColors',
 ] as const;
 
+function isPrivateEntryReused(body: ComponentBody, publishId: string): boolean {
+  return (
+    body.actions.some((a) => a.fn === publishId) ||
+    body.presentation?.some((op) => op.callback === publishId) === true ||
+    body.nativeControl?.callback === publishId ||
+    body.connections?.some((c) => c.fn === publishId) === true
+  );
+}
+
 export function checkPreferencePublication(
   body: ComponentBody,
   functions: ReadonlyMap<string, Behavior>
@@ -57,7 +66,7 @@ export function checkPreferencePublication(
           );
       }
   }
-  if (body.actions.some((a) => a.fn === prefs.publish))
+  if (isPrivateEntryReused(body, prefs.publish))
     reject('illegal-effect', prefs.source, 'Preference observation is a private host entry.', [
       body.id,
       prefs.publish,
@@ -109,7 +118,7 @@ export function checkFocusPublication(
           ]);
       }
   }
-  if (body.actions.some((a) => a.fn === focus.publish))
+  if (isPrivateEntryReused(body, focus.publish))
     reject('illegal-effect', focus.source, 'Focus observation is a private host entry.', [
       body.id,
       focus.publish,

@@ -184,11 +184,23 @@ const arithmeticTokens = new Set([
   ts.SyntaxKind.SlashToken,
   ts.SyntaxKind.PercentToken,
   ts.SyntaxKind.AsteriskAsteriskToken,
+  ts.SyntaxKind.AmpersandToken,
+  ts.SyntaxKind.BarToken,
+  ts.SyntaxKind.CaretToken,
+  ts.SyntaxKind.LessThanLessThanToken,
+  ts.SyntaxKind.GreaterThanGreaterThanToken,
+  ts.SyntaxKind.GreaterThanGreaterThanGreaterThanToken,
   ts.SyntaxKind.MinusEqualsToken,
   ts.SyntaxKind.AsteriskEqualsToken,
   ts.SyntaxKind.SlashEqualsToken,
   ts.SyntaxKind.PercentEqualsToken,
   ts.SyntaxKind.AsteriskAsteriskEqualsToken,
+  ts.SyntaxKind.AmpersandEqualsToken,
+  ts.SyntaxKind.BarEqualsToken,
+  ts.SyntaxKind.CaretEqualsToken,
+  ts.SyntaxKind.LessThanLessThanEqualsToken,
+  ts.SyntaxKind.GreaterThanGreaterThanEqualsToken,
+  ts.SyntaxKind.GreaterThanGreaterThanGreaterThanEqualsToken,
 ]);
 const comparisonTokens = new Set([
   ts.SyntaxKind.LessThanToken,
@@ -323,7 +335,13 @@ export function analyzeProtoProgram(
   const visit = (node: ts.Node) => {
     if (ts.isCallExpression(node) && node.arguments.length === 3) {
       checkInputResponse(checker, node, (site, message) =>
-        invalid('PUI_INPUT_RESPONSE_EFFECT', 'proto/input-response', [foundation('EFFECTS')], message, site)
+        invalid(
+          'PUI_INPUT_RESPONSE_EFFECT',
+          'proto/input-response',
+          [foundation('EFFECTS')],
+          message,
+          site
+        )
       );
     }
     if (mutatedMember(node)) {
@@ -358,6 +376,7 @@ export function analyzeProtoProgram(
         [
           ts.SyntaxKind.PlusToken,
           ts.SyntaxKind.MinusToken,
+          ts.SyntaxKind.TildeToken,
           ts.SyntaxKind.PlusPlusToken,
           ts.SyntaxKind.MinusMinusToken,
         ].includes(node.operator)

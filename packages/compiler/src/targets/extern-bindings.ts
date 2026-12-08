@@ -104,12 +104,17 @@ export function requireExternBinding<Target extends keyof TargetBinding>(
     binding == null ||
     typeof binding !== 'object' ||
     Array.isArray(binding) ||
-    !fields.every((field) => typeof Reflect.get(binding, field) === 'string')
+    !fields.every((field) => {
+      const value = Object.hasOwn(binding, field)
+        ? (binding as Record<string, unknown>)[field]
+        : undefined;
+      return typeof value === 'string' && value.length > 0;
+    })
   ) {
     return reject(
       'extern-unbound',
       source,
-      `Register extern ${JSON.stringify(external.name)} in the ${target} host binding table with string fields ${fields.join(', ')}.`,
+      `Register extern ${JSON.stringify(external.name)} in the ${target} host binding table with nonempty string fields ${fields.join(', ')}.`,
       callPath
     );
   }
