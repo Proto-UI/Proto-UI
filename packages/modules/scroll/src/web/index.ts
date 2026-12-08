@@ -5,7 +5,11 @@ export const readStyleProp = (target: HTMLElement, name: string): StyleEntry => 
   target.style.getPropertyValue(name),
   target.style.getPropertyPriority(name),
 ];
-export const writeStyleProp = (target: HTMLElement, name: string, [value, priority]: StyleEntry) => {
+export const writeStyleProp = (
+  target: HTMLElement,
+  name: string,
+  [value, priority]: StyleEntry
+) => {
   if (
     target.style.getPropertyValue(name) === value &&
     target.style.getPropertyPriority(name) === priority
@@ -123,7 +127,13 @@ export function bindScroll(
   );
 }
 
-export function windowRange(count: number, start: number, end: number, overscan: number, limit: number) {
+export function windowRange(
+  count: number,
+  start: number,
+  end: number,
+  overscan: number,
+  limit: number
+) {
   if (
     ![start, end, overscan, limit].every(Number.isSafeInteger) ||
     overscan < 0 ||
@@ -191,7 +201,8 @@ export class WindowCoordinator {
   get trackStyle() {
     return {
       position: 'relative' as const,
-      [this.#vertical ? 'height' : 'width']: `${this.#valid ? this.#keys.length * this.#extent : 0}px`,
+      [this.#vertical ? 'height' : 'width']:
+        `${this.#valid ? this.#keys.length * this.#extent : 0}px`,
     };
   }
   rowStyle(index: number) {
@@ -256,12 +267,14 @@ export class WindowCoordinator {
   }
   propose(start: number, end: number): WindowRequest | null {
     if (!this.#lease?.isCurrent()) return null;
-    const range = this.#valid && windowRange(this.#keys.length, start, end, this.#overscan, this.#limit);
+    const range =
+      this.#valid && windowRange(this.#keys.length, start, end, this.#overscan, this.#limit);
     if (!range) {
       this.#clear();
       return null;
     }
-    if (this.#request?.start === range.start && this.#request.end === range.end) return this.#request;
+    if (this.#request?.start === range.start && this.#request.end === range.end)
+      return this.#request;
     this.#status = 'requesting';
     this.#request = Object.freeze({
       ...range,
@@ -288,7 +301,8 @@ export class WindowCoordinator {
     this.#failedAt = -1;
     const frame = this.#frame?.();
     if (frame) {
-      if (this.#anchor !== undefined) frame.root[this.#vertical ? 'scrollTop' : 'scrollLeft'] = this.#anchor;
+      if (this.#anchor !== undefined)
+        frame.root[this.#vertical ? 'scrollTop' : 'scrollLeft'] = this.#anchor;
       this.#anchor = undefined;
       this.#report?.({
         generation: frame.generation,

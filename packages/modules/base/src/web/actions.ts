@@ -133,7 +133,10 @@ export class SignalQueue<I> {
   }
 }
 
-export const sendSignals = <I>(lease: InputLease<I>, ...fns: readonly ((i: I) => void)[]): ActionResult => {
+export const sendSignals = <I>(
+  lease: InputLease<I>,
+  ...fns: readonly ((i: I) => void)[]
+): ActionResult => {
   const errors = deliver(lease, fns);
   return errors ? { status: 'effect-failed', errors } : committed;
 };
@@ -251,7 +254,8 @@ export function observeNativeActions(...outcomes: ActionDispatch[]): void {
 export function observeNativeAction(o: ActionDispatch): void {
   if (o.status === 'disposed') throw new DisposedInstanceError();
   if (o.status === 'failed') throw new ActionFailure(o.reason, o.source);
-  if (o.status === 'effect-failed') throw new AggregateError(o.errors, 'Post-commit delivery failed.');
+  if (o.status === 'effect-failed')
+    throw new AggregateError(o.errors, 'Post-commit delivery failed.');
   if (o.status === 'queued') void o.completion.then(observeNativeAction).catch(rethrowAsync);
 }
 

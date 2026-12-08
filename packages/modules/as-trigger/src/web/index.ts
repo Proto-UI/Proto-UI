@@ -68,7 +68,11 @@ export class TriggerRoute {
     );
     if (leaf && bindPress) {
       const deliver = (phase: keyof PressHandlers) => (sample: Event) => {
-        for (let route: TriggerRoute | undefined = this; route && !signal.aborted; route = route.#parent) {
+        for (
+          let route: TriggerRoute | undefined = this;
+          route && !signal.aborted;
+          route = route.#parent
+        ) {
           if (!route.#root || route.surface !== root) continue;
           if ((phase === 'start' || phase === 'commit') && route.#enabled?.() === false) continue;
           for (const handler of route.#handlers[phase] ?? []) {

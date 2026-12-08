@@ -8,7 +8,10 @@ import { fileURLToPath } from 'node:url';
 import { createProtoProgram } from '@proto.ui/compiler/frontend';
 import { produceComponentIR } from '@proto.ui/compiler/producer';
 import { analyzeComponent } from '@proto.ui/compiler/middle';
-import { requireExternBinding, selectExternBindings } from '@proto.ui/compiler/targets/extern-bindings';
+import {
+  requireExternBinding,
+  selectExternBindings,
+} from '@proto.ui/compiler/targets/extern-bindings';
 import { ComponentIRDiagnostic, validateComponent } from '@proto.ui/compiler/targets/validate';
 import { CodeWriter } from '@proto.ui/compiler/emit/code-writer';
 import { createTsEmitContext, emitExternImports } from '@proto.ui/compiler/emit/ts-common';
@@ -36,11 +39,16 @@ export const Label = definePrototype({ name: 'label', setup(def) {
 function fixture(t, source = labelSource) {
   const cwd = mkdtempSync(path.join(tmpdir(), 'proto-cli-externs-'));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
-  for (const dir of ['app', 'host settings', 'out']) mkdirSync(path.join(cwd, dir), { recursive: true });
+  for (const dir of ['app', 'host settings', 'out'])
+    mkdirSync(path.join(cwd, dir), { recursive: true });
   writeFileSync(path.join(cwd, entry), source);
   writeFileSync(path.join(cwd, 'app/tsconfig.json'), JSON.stringify({ files: ['label.proto.ts'] }));
   const compile = (target, output, ...args) => {
-    const result = spawnSync(process.execPath, [cli, 'compile', entry, '--export', 'Label', '--target', target, '--out', output, ...args], { cwd, encoding: 'utf8' });
+    const result = spawnSync(
+      process.execPath,
+      [cli, 'compile', entry, '--export', 'Label', '--target', target, '--out', output, ...args],
+      { cwd, encoding: 'utf8' }
+    );
     assert.ifError(result.error);
     assert.equal(result.signal, null, result.stderr);
     return result;
@@ -51,7 +59,11 @@ function fixture(t, source = labelSource) {
 test('selectExternBindings and requireExternBinding support all 6 targets including flutter { import, name }', (t) => {
   const { cwd } = fixture(t);
   const program = createProtoProgram({ currentDirectory: cwd, rootNames: [entry] });
-  const produced = produceComponentIR(program, { fileName: entry, exportName: 'Label', publicName: 'Label' });
+  const produced = produceComponentIR(program, {
+    fileName: entry,
+    exportName: 'Label',
+    publicName: 'Label',
+  });
   assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
   const reached = validateComponent(produced.component);
   assert.equal(reached.length, 1);
@@ -67,27 +79,70 @@ test('selectExternBindings and requireExternBinding support all 6 targets includ
     flutter: { [loader]: { import: 'package:app/labels.dart', name: 'readLabel' } },
   };
   assert.deepEqual(selectExternBindings(doc, 'flutter', '--bindings'), doc.flutter);
-  const fl = requireExternBinding(reached[0].extern, 'flutter', selectExternBindings(doc, 'flutter', '--bindings'), reached[0].source, reached[0].callPath);
+  const fl = requireExternBinding(
+    reached[0].extern,
+    'flutter',
+    selectExternBindings(doc, 'flutter', '--bindings'),
+    reached[0].source,
+    reached[0].callPath
+  );
   assert.deepEqual(fl, { import: 'package:app/labels.dart', name: 'readLabel' });
 
   // Target not declared on extern -> ComponentIRDiagnostic('extern-unbound')
   assert.throws(
-    () => requireExternBinding(reached[0].extern, 'gpui', selectExternBindings(doc, 'gpui', '--bindings'), reached[0].source, reached[0].callPath),
-    (err) => err instanceof ComponentIRDiagnostic && err.code === 'extern-unbound' && err.category === 'extern-unbound'
+    () =>
+      requireExternBinding(
+        reached[0].extern,
+        'gpui',
+        selectExternBindings(doc, 'gpui', '--bindings'),
+        reached[0].source,
+        reached[0].callPath
+      ),
+    (err) =>
+      err instanceof ComponentIRDiagnostic &&
+      err.code === 'extern-unbound' &&
+      err.category === 'extern-unbound'
   );
   // Missing binding for declared target -> ComponentIRDiagnostic('extern-unbound')
   assert.throws(
-    () => requireExternBinding(reached[0].extern, 'flutter', undefined, reached[0].source, reached[0].callPath),
-    (err) => err instanceof ComponentIRDiagnostic && err.code === 'extern-unbound' && err.bindings.length >= 3
+    () =>
+      requireExternBinding(
+        reached[0].extern,
+        'flutter',
+        undefined,
+        reached[0].source,
+        reached[0].callPath
+      ),
+    (err) =>
+      err instanceof ComponentIRDiagnostic &&
+      err.code === 'extern-unbound' &&
+      err.bindings.length >= 3
   );
 
   // emitExternImports wires ESM bindings through ImportBag
   const unit = analyzeComponent(produced.component, 'react');
-  const ctx = createTsEmitContext(unit, produced.component, {
-    target: 'react', readProp: () => '', readState: () => '', readCapture: () => '', readContext: () => '',
-    writeState: () => '', emitSignal: () => '', startTask: () => '', cancelTask: () => '', awaitExtern: () => '',
-    renderElement: () => '', renderSvg: () => '', renderText: () => '', renderSlot: () => '', renderChild: () => '',
-  }, { bindings: selectExternBindings(doc, 'react', '--bindings') });
+  const ctx = createTsEmitContext(
+    unit,
+    produced.component,
+    {
+      target: 'react',
+      readProp: () => '',
+      readState: () => '',
+      readCapture: () => '',
+      readContext: () => '',
+      writeState: () => '',
+      emitSignal: () => '',
+      startTask: () => '',
+      cancelTask: () => '',
+      awaitExtern: () => '',
+      renderElement: () => '',
+      renderSvg: () => '',
+      renderText: () => '',
+      renderSlot: () => '',
+      renderChild: () => '',
+    },
+    { bindings: selectExternBindings(doc, 'react', '--bindings') }
+  );
   const map = emitExternImports(ctx, reached);
   assert.equal(map.size, 1);
   const cw = new CodeWriter();
@@ -96,9 +151,15 @@ test('selectExternBindings and requireExternBinding support all 6 targets includ
 });
 
 test('selectExternBindings rejects invalid flutter and ESM tables', () => {
-  assert.throws(() => selectExternBindings({ flutter: { a: { import: 'x' } } }, 'flutter', '--bindings'));
-  assert.throws(() => selectExternBindings({ flutter: { a: { import: '', name: 'fn' } } }, 'flutter', '--bindings'));
-  assert.throws(() => selectExternBindings({ flutter: { a: { module: 'x', export: 'y' } } }, 'flutter', '--bindings'));
+  assert.throws(() =>
+    selectExternBindings({ flutter: { a: { import: 'x' } } }, 'flutter', '--bindings')
+  );
+  assert.throws(() =>
+    selectExternBindings({ flutter: { a: { import: '', name: 'fn' } } }, 'flutter', '--bindings')
+  );
+  assert.throws(() =>
+    selectExternBindings({ flutter: { a: { module: 'x', export: 'y' } } }, 'flutter', '--bindings')
+  );
   assert.throws(() => selectExternBindings({ unknown: {} }, 'react', '--bindings'));
   assert.equal(selectExternBindings({}, 'flutter', '--bindings'), undefined);
 });
@@ -113,9 +174,17 @@ test('malformed binding files and invocations report usage and preserve the outp
     ['react', '{', ['--bindings', bindingsFile]],
     ['react', JSON.stringify({ unknown: {} }), ['--bindings', bindingsFile]],
     ['react', JSON.stringify({ react: [] }), ['--bindings', bindingsFile]],
-    ['react', JSON.stringify({ react: { [loader]: { module: './tabs-loader' } } }), ['--bindings', bindingsFile]],
+    [
+      'react',
+      JSON.stringify({ react: { [loader]: { module: './tabs-loader' } } }),
+      ['--bindings', bindingsFile],
+    ],
     ['gpui', JSON.stringify({ gpui: { [loader]: { path: 7 } } }), ['--bindings', bindingsFile]],
-    ['flutter', JSON.stringify({ flutter: { [loader]: { import: 'package:a/b.dart' } } }), ['--bindings', bindingsFile]],
+    [
+      'flutter',
+      JSON.stringify({ flutter: { [loader]: { import: 'package:a/b.dart' } } }),
+      ['--bindings', bindingsFile],
+    ],
     ['react', '{}', ['--bindings', 'absent.json']],
     ['react', '{}', ['--bindings']],
     ['gpui', '{}', ['--bindings', bindingsFile, '--bindings', bindingsFile]],
@@ -123,7 +192,11 @@ test('malformed binding files and invocations report usage and preserve the outp
   for (const [target, contents, args] of cases) {
     writeFileSync(bindingsPath, contents);
     const rejected = compile(target, output, ...args);
-    assert.equal(rejected.status, 64, `${target} ${JSON.stringify(args)} ${contents}\n${rejected.stderr}`);
+    assert.equal(
+      rejected.status,
+      64,
+      `${target} ${JSON.stringify(args)} ${contents}\n${rejected.stderr}`
+    );
     assert.equal(rejected.stdout, '');
     assert.match(rejected.stderr, /Usage: proto-compiler compile/);
     assert.match(rejected.stderr.split('Usage:')[0], /binding/i);

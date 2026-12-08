@@ -44,7 +44,9 @@ test('同一 Hook 经别名和组合只展开一次，焦点和有序规则引�
     [[toggleFocused], [toggleFocusVisible], [toggle.controlled[0].local]]
   );
   assert.deepEqual(
-    rules.map((r) => behavior(r.inputs.find((i) => i.name === 'style').fn).body[0].value.value.values),
+    rules.map(
+      (r) => behavior(r.inputs.find((i) => i.name === 'style').fn).body[0].value.value.values
+    ),
     [
       ['bg-blue-500', 'focused'],
       ['bg-green-500', 'visible'],
@@ -54,15 +56,14 @@ test('同一 Hook 经别名和组合只展开一次，焦点和有序规则引�
   const accessible = capOf(toggle, 'accessible');
   const controlLabel = capOf(toggle, 'control-label');
   assert.equal(accessible.callback, controlLabel.callback);
-  assert.equal(
-    accessible.callback,
-    toggle.connections.find((c) => c.event === 'press.commit').fn
-  );
+  assert.equal(accessible.callback, toggle.connections.find((c) => c.event === 'press.commit').fn);
   for (const [code, modify, site] of [
     [
       'unknown-binding',
       (body, other) => {
-        const pub = body.behaviors.find((fn) => fn.binding.id === capOf(body, 'focus').meta.publish);
+        const pub = body.behaviors.find(
+          (fn) => fn.binding.id === capOf(body, 'focus').meta.publish
+        );
         pub.body[0].target = other.fields.at(-1).binding.id;
       },
       'focus',
@@ -77,7 +78,9 @@ test('同一 Hook 经别名和组合只展开一次，焦点和有序规则引�
     [
       'illegal-effect',
       (body) => {
-        const pub = body.behaviors.find((fn) => fn.binding.id === capOf(body, 'focus').meta.publish);
+        const pub = body.behaviors.find(
+          (fn) => fn.binding.id === capOf(body, 'focus').meta.publish
+        );
         pub.body[1].target = pub.body[0].target;
       },
       'focus',
@@ -125,14 +128,17 @@ test('同一 Trigger 的第二个直接子 Trigger 产生可定位的源码诊�
 test('GPUI 拒绝未实现的控制标签能力并支持焦点与规则原生降低', () => {
   const unit = authoredSource(source, 'Toggle', 'Toggle').component;
   const check = (ir, at, capability) =>
-    assert.throws(() => emitGpui(ir), (error) => {
-      assert.equal(error.code, 'host-lowering', error.message);
-      assert.equal(error.category, 'backend-missing');
-      assert.deepEqual(error.source, at);
-      assert.equal(error.bindings[0], ir.id);
-      assert.ok(error.message.includes(capability), error.message);
-      return true;
-    });
+    assert.throws(
+      () => emitGpui(ir),
+      (error) => {
+        assert.equal(error.code, 'host-lowering', error.message);
+        assert.equal(error.category, 'backend-missing');
+        assert.deepEqual(error.source, at);
+        assert.equal(error.bindings[0], ir.id);
+        assert.ok(error.message.includes(capability), error.message);
+        return true;
+      }
+    );
   const toggleLabel = unit.capabilities.find((c) => c.kind === 'control-label');
   check(unit, toggleLabel.source, 'control-label');
   const label = authoredSource(source, 'Label', 'Label').component;
