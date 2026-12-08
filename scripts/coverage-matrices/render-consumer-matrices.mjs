@@ -196,7 +196,7 @@ export function computeCounts(rows, field, order) {
   const counts = Object.fromEntries(order.map((key) => [key, 0]));
   for (const row of rows) {
     const value = row[field];
-    if (!(value in counts)) {
+    if (typeof value !== 'string' || !Object.hasOwn(counts, value)) {
       throw new Error(`Row "${row.id}" has unexpected ${field} "${value}"`);
     }
     counts[value] += 1;
