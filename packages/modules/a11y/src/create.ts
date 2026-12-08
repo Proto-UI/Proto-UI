@@ -463,9 +463,7 @@ class A11yModuleImpl extends ModuleBase {
     if (!isState(target)) return;
     this.relationWatchOffs.set(
       key,
-      this.statePort.watch(target as OwnedStateHandle<unknown>, () => {
-        this.applyProjection();
-      })
+      watchState(this.statePort, target, () => this.applyProjection())
     );
   }
 
@@ -488,9 +486,7 @@ class A11yModuleImpl extends ModuleBase {
 
     // Runtime State retains its existing mutation semantics. A11y omits an
     // invalid level from its snapshot and therefore removes aria-level.
-    this.levelWatchOff = this.statePort.watch(nextHandle as OwnedStateHandle<number>, () => {
-      this.applyProjection();
-    });
+    this.levelWatchOff = watchState(this.statePort, nextHandle, () => this.applyProjection());
   }
 
   private getSnapshot(): A11ySemanticObjectSnapshot {
