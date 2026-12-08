@@ -17,6 +17,7 @@ test('availability reports every target as a partial native printer', () => {
     vue2: 'partial',
     vue3: 'partial',
     'web-components': 'partial',
+    flutter: 'partial',
   });
   assert.ok(Object.isFrozen(COMPILER_STATUS));
   assert.ok(Object.isFrozen(COMPILER_STATUS.targets));

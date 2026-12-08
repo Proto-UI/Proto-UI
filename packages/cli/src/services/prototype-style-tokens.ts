@@ -6207,7 +6207,7 @@ export async function collectSourceFiles(dir: string): Promise<string[]> {
     if (
       entry.isFile() &&
       /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/.test(entry.name) &&
-      !/\.d\.ts$/i.test(entry.name)
+      !/\.d\.[cm]?ts$/i.test(entry.name)
     ) {
       out.push(fullPath);
     }

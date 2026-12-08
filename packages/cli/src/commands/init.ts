@@ -9,19 +9,22 @@ import { getComponentEntry } from '../registry/components.js';
 import { promptForStylesEnabled } from '../services/interactive.js';
 import { preflightLegacyStylePreset, runLegacyStyleCommand } from '../services/legacy-styles.js';
 import { ensureDir, relativeToCwd } from '../utils/fs.js';
-import { isInteractiveDisabled, parseArgv, resolveBooleanOption } from '../utils/args.js';
+import {
+  isInteractiveDisabled,
+  parseArgv,
+  resolveBooleanOption,
+  resolveStringOption,
+} from '../utils/args.js';
 
 export async function runInitCommand(argv: string[]): Promise<void> {
   const { options } = parseArgv(argv);
   const cwd = process.cwd();
-  const rootDir = (options['root-dir'] as string | undefined) ?? DEFAULT_ROOT_DIR;
+  const rootDir = resolveStringOption(options, 'root-dir') ?? DEFAULT_ROOT_DIR;
   const { config: existingConfig, paths } = await loadCliConfig(cwd, rootDir);
   const stylesDir =
-    (options['styles-dir'] as string | undefined) ??
-    existingConfig?.stylesDir ??
-    DEFAULT_STYLES_DIR;
+    resolveStringOption(options, 'styles-dir') ?? existingConfig?.stylesDir ?? DEFAULT_STYLES_DIR;
   const stylePreset = (
-    (options.prototypes as string | undefined) ??
+    resolveStringOption(options, 'prototypes') ??
     existingConfig?.styles?.preset ??
     DEFAULT_STYLE_PRESET
   ).toLowerCase();

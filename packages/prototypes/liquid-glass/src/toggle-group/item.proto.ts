@@ -95,18 +95,42 @@ export default definePrototype<LiquidGlassToggleGroupItemProps, LiquidGlassToggl
       intent: (i) => i.feedback.style.use(tw('bg-muted/80 text-foreground')),
     });
     def.rule({
-      when: (w) => w.all(w.state(active).eq(true), w.state(resolvedVariant).eq('regular')),
-      intent: (i) =>
-        i.feedback.style.use(
-          tw('bg-primary text-primary-foreground shadow-sm ring-1 ring-inset ring-foreground/15')
+      when: (w) =>
+        w.all(
+          w.state(active).eq(true),
+          w.state(disabled).eq(false),
+          w.state(resolvedVariant).eq('regular')
         ),
+      intent: (i) => i.feedback.style.use(tw('bg-primary text-primary-foreground shadow-sm')),
     });
     def.rule({
-      when: (w) => w.all(w.state(active).eq(true), w.state(resolvedVariant).eq('prominent')),
-      intent: (i) =>
-        i.feedback.style.use(
-          tw('bg-primary text-primary-foreground shadow-md ring-1 ring-inset ring-foreground/20')
+      when: (w) =>
+        w.all(
+          w.state(active).eq(true),
+          w.state(disabled).eq(false),
+          w.state(focusVisible).eq(false),
+          w.state(resolvedVariant).eq('regular')
         ),
+      intent: (i) => i.feedback.style.use(tw('ring-1 ring-inset ring-foreground/15')),
+    });
+    def.rule({
+      when: (w) =>
+        w.all(
+          w.state(active).eq(true),
+          w.state(disabled).eq(false),
+          w.state(resolvedVariant).eq('prominent')
+        ),
+      intent: (i) => i.feedback.style.use(tw('bg-primary text-primary-foreground shadow-md')),
+    });
+    def.rule({
+      when: (w) =>
+        w.all(
+          w.state(active).eq(true),
+          w.state(disabled).eq(false),
+          w.state(focusVisible).eq(false),
+          w.state(resolvedVariant).eq('prominent')
+        ),
+      intent: (i) => i.feedback.style.use(tw('ring-1 ring-inset ring-foreground/20')),
     });
     def.rule({
       when: (w) => w.state(focusVisible).eq(true),
@@ -114,7 +138,7 @@ export default definePrototype<LiquidGlassToggleGroupItemProps, LiquidGlassToggl
     });
     def.rule({
       when: (w) => w.state(disabled).eq(true),
-      intent: (i) => i.feedback.style.use(tw(`${COMMAND_DISABLED} text-muted-foreground`)),
+      intent: (i) => i.feedback.style.use(tw(`${COMMAND_DISABLED} bg-muted text-muted-foreground`)),
     });
     return behavior.render;
   },

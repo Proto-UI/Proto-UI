@@ -141,7 +141,7 @@ function reportCheck(io: CliIO, project: Project, unit: CheckedUnit): void {
     );
     const externs = Object.entries(audit.boundExterns).map(
       ([name, binding]) =>
-        `${name} -> ${'module' in binding ? `${binding.module}#${binding.export}` : binding.path}`
+        `${name} -> ${'module' in binding ? `${binding.module}#${binding.export}` : 'import' in binding ? `${binding.import}#${binding.name}` : binding.path}`
     );
     const minified = audit.minifiedBundleBytes === null ? 'n/a' : `${audit.minifiedBundleBytes} B`;
     io.stdout.write(
@@ -254,13 +254,13 @@ export async function runCli(
       );
   };
   const stop = stopRequests();
+  let watcher: Awaited<ReturnType<typeof watch>> | undefined;
   try {
-    const watcher = await watch(project, { onEvent });
+    watcher = await watch(project, { onEvent });
     const command = project.host.dev;
     // A stop that arrived during the first build leaves the host unstarted.
     if (command === undefined || stop.asked) {
       await stop.first;
-      await watcher.close();
       return 0;
     }
     // The host starts after the first build, so that it finds the generated source.
@@ -270,13 +270,15 @@ export async function runCli(
     // A second signal stops the wait for a host that takes its time to close.
     void stop.again.then(() => host.stop(true));
     await host.stop();
-    await watcher.close();
     // A terminal interrupt reaches the host too, and it may end before this process
     // notices. Its shell reports a signal as 128 plus the signal's number.
     const interrupted =
+      stop.asked ||
       end === undefined ||
       end.signal === 'SIGINT' ||
       end.signal === 'SIGTERM' ||
+      end.signal === 'SIGHUP' ||
+      end.status === 129 ||
       end.status === 130 ||
       end.status === 143;
     if (interrupted || end.status === 0) return 0;
@@ -285,6 +287,10 @@ export async function runCli(
     );
     return 1;
   } finally {
-    stop.release();
+    try {
+      await watcher?.close();
+    } finally {
+      stop.release();
+    }
   }
 }

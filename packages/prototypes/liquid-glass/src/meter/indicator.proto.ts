@@ -16,6 +16,10 @@ export default definePrototype<MeterPartProps, MeterPartExposes>({
       )
     );
     def.rule({
+      when: (w) => w.meta('preference.reducedMotion').eq('reduce'),
+      intent: (i) => i.feedback.style.use(tw('transition-none')),
+    });
+    def.rule({
       when: (w) => w.not(w.any(w.state(status).eq('suboptimal'), w.state(status).eq('critical'))),
       intent: (i) => i.feedback.style.use(tw('bg-primary')),
     });

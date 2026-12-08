@@ -391,8 +391,15 @@ function shadowsGlobalObject(source: ts.SourceFile): boolean {
  * receives keeps no proof of the members it holds.
  */
 export function hookSourceCallMutation(node: ts.CallExpression): HookSourceCallMutation {
+  if (node.questionDotToken || node.arguments.some(ts.isSpreadElement)) {
+    return { kind: 'unknown' };
+  }
   const callee = unwrap(node.expression);
-  if (ts.isPropertyAccessExpression(callee) && callee.name.text === 'assign') {
+  if (
+    ts.isPropertyAccessExpression(callee) &&
+    !callee.questionDotToken &&
+    callee.name.text === 'assign'
+  ) {
     const owner = unwrap(callee.expression);
     if (
       ts.isIdentifier(owner) &&
