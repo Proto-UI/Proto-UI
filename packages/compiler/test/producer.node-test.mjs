@@ -4,9 +4,13 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import test from 'node:test';
+import ts from 'typescript';
 import { analyzeProtoFiles, createProtoProgram } from '@proto.ui/compiler/frontend';
 import { AUTHORING_DECLARATIONS, produceComponentIR } from '@proto.ui/compiler/producer';
 import { analyzeComponent } from '@proto.ui/compiler/middle';
+import { emitReact } from '@proto.ui/compiler/targets/react';
+import { emitWebComponents } from '@proto.ui/compiler/targets/web-components';
+import { validateComponent } from '@proto.ui/compiler/targets/validate';
 import { CodeWriter } from '@proto.ui/compiler/emit/code-writer';
 import {
   createTsEmitContext,
@@ -65,6 +69,7 @@ async function project(t) {
   await mkdir(path.join(root, 'node_modules/@proto.ui'), { recursive: true });
   await symlink(compiler, path.join(root, 'node_modules/@proto.ui/compiler'), 'dir');
   return {
+    root,
     write: (name, text) => writeFile(path.join(root, name), text),
     lint() {
       return analyzeProtoFiles({
@@ -90,6 +95,71 @@ async function project(t) {
     },
   };
 }
+
+test('React preserves an observable read in an empty conditional before a later write', async (t) => {
+  const p = await project(t);
+  await p.write(
+    'entry.ts',
+    `
+    import { definePrototype } from '@proto.ui/core/authoring';
+    export default definePrototype({ name: 'empty-observable', setup(def) {
+      const props = def.props.define({ flag: { type: 'boolean', default: false } });
+      const out = def.state.define<number>('out', { initialize: () => 0 });
+      const act = def.action('act', run => {
+        if (run.get(props.flag)) {}
+        run.set(out, 1);
+      });
+      def.expose.action('act', act);
+      return view => view.el('div', {}, []);
+    } });
+    `
+  );
+  const result = p.produce();
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  const generated = emitReact(result.component);
+  assert.match(generated, /if \(\$inputs\.flag\)\s*\{\s*\}/);
+});
+
+test('Web Components declares inputs for a parts-only provider projection', async (t) => {
+  const p = await project(t);
+  await p.write(
+    'entry.ts',
+    `
+    import { createAnatomyFamily, createContextKey, definePrototype } from '@proto.ui/core/authoring';
+    const family = createAnatomyFamily('ProviderParts', { roles: { root: {}, item: {} } });
+    const count = createContextKey<number>('provider parts count');
+    export default definePrototype({ name: 'parts-provider', setup(def) {
+      def.anatomy.claim(family, { role: 'root' });
+      def.context.consume(count);
+      const readCount = def.action('readCount', run =>
+        run.anatomy.order.partsOf(family, 'item').length
+      );
+      def.lifecycle.onCreated(readCount);
+      return view => view.el('div', {}, []);
+    } });
+    `
+  );
+  const result = p.produce();
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  const component = result.component;
+  const provider = component.behaviors.find((behavior) => behavior.binding.name === 'readCount');
+  assert.ok(provider);
+  provider.kind = 'pure';
+  component.provides.push({
+    key: component.keys[0].binding.id,
+    fn: provider.binding.id,
+    source: provider.binding.source,
+  });
+  component.created = component.created.filter((entry) => entry.fn !== provider.binding.id);
+  validateComponent(component);
+  const generated = emitWebComponents(component);
+  assert.match(generated, /(?:type|interface) \w+Inputs\b/);
+  assert.match(generated, /#_in: \w+Inputs/);
+  assert.match(
+    generated,
+    /new ElementProvider\(this, [^,]+, \(\) => \{[\s\S]*?this\.#_with\(/
+  );
+});
 
 test('re-exported prototype and imported helper follow the actual source across revisions', async (t) => {
   const p = await project(t);

@@ -815,8 +815,8 @@ function nodeModuleCondition(from: string): 'import' | 'require' {
 
 /**
  * Whether the project resolves modules the way Node does. Node16/NodeNext
- * resolution binds a project to Node's own entry rules, so the runtime entry
- * of a package is the one Node reads.
+ * resolution and implicit Node18/Node20 module kinds bind a project to Node's
+ * own entry rules, so the runtime entry of a package is the one Node reads.
  */
 function usesNodeResolution(options: ts.CompilerOptions): boolean {
   const moduleResolution = options.moduleResolution;
@@ -824,7 +824,10 @@ function usesNodeResolution(options: ts.CompilerOptions): boolean {
     moduleResolution === ts.ModuleResolutionKind.Node16 ||
     moduleResolution === ts.ModuleResolutionKind.NodeNext ||
     (moduleResolution === undefined &&
-      (options.module === ts.ModuleKind.Node16 || options.module === ts.ModuleKind.NodeNext))
+      (options.module === ts.ModuleKind.Node16 ||
+        options.module === ts.ModuleKind.NodeNext ||
+        options.module === ts.ModuleKind.Node18 ||
+        options.module === ts.ModuleKind.Node20))
   );
 }
 
