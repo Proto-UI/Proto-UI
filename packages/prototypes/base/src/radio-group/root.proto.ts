@@ -145,7 +145,7 @@ export function setupRadioGroupRoot(
       disabled: disabled.get(),
       readOnly: readOnly.get(),
       selectedItemId: selectedItem(items, value.get())?.instanceId ?? '',
-      currentItemId: resolveCurrent(items, value.get(), currentPreferenceId),
+      currentItemId: disabled.get() ? '' : resolveCurrent(items, value.get(), currentPreferenceId),
     };
     if (!sameContext(contextSnapshot, next)) {
       contextSnapshot = next;
