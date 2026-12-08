@@ -47,19 +47,16 @@ export function analyzeProtoDocument(input: ProtoEditorInput) {
   const diagnostics: ProtoEditorDiagnostic[] = analysis.diagnostics.map((diag) => {
     const loc = diag.location;
     const sourceFile = loc ? program.getSourceFile(loc.file) : undefined;
-    const startOffset =
-      loc && sourceFile
-        ? sourceFile.getPositionOfLineAndCharacter(loc.line - 1, loc.column - 1)
-        : 0;
+    const startOffset = loc && sourceFile
+      ? sourceFile.getPositionOfLineAndCharacter(loc.line - 1, loc.column - 1)
+      : 0;
     return {
       ...(loc ? { uri: pathToFileURL(loc.file).href } : {}),
       ...(loc && sourceFile
         ? {
             range: {
               start: sourceFile.getLineAndCharacterOfPosition(startOffset),
-              end: sourceFile.getLineAndCharacterOfPosition(
-                Math.min(sourceFile.text.length, startOffset + loc.length)
-              ),
+              end: sourceFile.getLineAndCharacterOfPosition(Math.min(sourceFile.text.length, startOffset + loc.length)),
             },
           }
         : {}),
