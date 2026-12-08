@@ -186,7 +186,7 @@ export function watchEntryStyleInvalidation(
     ).ElementInternals;
     for (const [target, keys] of [
       [Sheet.prototype, ['insertRule', 'deleteRule', 'replaceSync', 'replace']],
-      [Grouping, ['insertRule', 'deleteRule']],
+      [Grouping?.prototype, ['insertRule', 'deleteRule']],
       [Declaration.prototype, ['setProperty', 'removeProperty']],
       [view.MediaList?.prototype, ['appendMedium', 'deleteMedium']],
       [CustomStateSetCtor?.prototype, ['add', 'delete', 'clear']],

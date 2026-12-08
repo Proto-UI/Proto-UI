@@ -212,7 +212,7 @@ function applyPatch(
     else valueProjectionDeferred = true;
   }
   if (typeof patch.defaultValue === 'string' && target.defaultValue !== patch.defaultValue) {
-    target.defaultValue = patch.defaultValue;
+    applyTextValue(target, target.value, patch.defaultValue);
   }
   if (typeof patch.disabled === 'boolean') target.disabled = patch.disabled;
   if (typeof patch.readOnly === 'boolean') target.readOnly = patch.readOnly;
@@ -226,23 +226,19 @@ function applyPatch(
     if (patch.autoComplete) target.setAttribute('autocomplete', patch.autoComplete);
     else target.removeAttribute('autocomplete');
   }
-  if (typeof patch.minLength === 'number' && Number.isFinite(patch.minLength)) {
-    const minLength = Math.trunc(patch.minLength);
-    if (minLength < 0) target.removeAttribute('minlength');
-    else target.minLength = minLength;
+  for (const key of ['minLength', 'maxLength'] as const) {
+    const raw = patch[key];
+    if (typeof raw === 'number' && Number.isFinite(raw)) {
+      const n = Math.trunc(raw);
+      if (n < 0) target.removeAttribute(key.toLowerCase());
+      else target[key] = n;
+    }
   }
-  if (typeof patch.maxLength === 'number' && Number.isFinite(patch.maxLength)) {
-    const maxLength = Math.trunc(patch.maxLength);
-    if (maxLength < 0) target.removeAttribute('maxlength');
-    else target.maxLength = maxLength;
-  }
-  if (patch.wrap === 'soft' || patch.wrap === 'hard') {
-    if (isWebTextArea(target)) target.wrap = patch.wrap;
+  if ((patch.wrap === 'soft' || patch.wrap === 'hard') && isWebTextArea(target)) {
+    target.wrap = patch.wrap;
   }
   if (isWebInput(target) || isWebTextArea(target)) {
     target.inputMode = patch.inputMode ?? '';
-  }
-  if (isWebInput(target) || isWebTextArea(target)) {
     target.enterKeyHint = patch.enterKeyHint ?? '';
   }
   return valueProjectionDeferred;
@@ -251,7 +247,11 @@ function applyPatch(
 function readWebTextSelection(target: WebTextControl) {
   try {
     return canonicalizeTextControlSelection(
-      { start: target.selectionStart, end: target.selectionEnd, direction: target.selectionDirection },
+      {
+        start: target.selectionStart,
+        end: target.selectionEnd,
+        direction: target.selectionDirection,
+      },
       target.value,
       isWebInput(target) ? 'single' : 'multiline'
     );
@@ -260,26 +260,29 @@ function readWebTextSelection(target: WebTextControl) {
   }
 }
 
-export function replaceValuePreservingEditingSession(target: WebTextControl, value: string): void {
+function applyTextValue(target: WebTextControl, value: string, nextDefaultValue?: string): void {
   const isTextCompatible =
     isWebTextArea(target) || (isWebInput(target) && TEXT_COMPATIBLE_INPUT_TYPES.has(target.type));
-  if (!isTextCompatible) {
-    target.value = value;
-    return;
-  }
   let start: number | null = null;
   let end: number | null = null;
   let direction: 'forward' | 'backward' | 'none' = 'none';
-  try {
-    start = target.selectionStart;
-    end = target.selectionEnd;
-    const rawDir = target.selectionDirection;
-    if (rawDir === 'forward' || rawDir === 'backward' || rawDir === 'none') direction = rawDir;
-  } catch {
-    start = end = null;
+  if (isTextCompatible) {
+    try {
+      start = target.selectionStart;
+      end = target.selectionEnd;
+      const rawDir = target.selectionDirection;
+      if (rawDir === 'forward' || rawDir === 'backward' || rawDir === 'none') direction = rawDir;
+    } catch {
+      start = end = null;
+    }
   }
   const { scrollTop, scrollLeft } = target;
+  if (nextDefaultValue !== undefined) {
+    target.defaultValue = nextDefaultValue;
+    if (target.value === value) return;
+  }
   target.value = value;
+  if (!isTextCompatible) return;
   if (
     start !== null &&
     end !== null &&
@@ -293,6 +296,10 @@ export function replaceValuePreservingEditingSession(target: WebTextControl, val
   }
   target.scrollTop = scrollTop;
   target.scrollLeft = scrollLeft;
+}
+
+export function replaceValuePreservingEditingSession(target: WebTextControl, value: string): void {
+  applyTextValue(target, value);
 }
 
 type WebOption<T> = { readonly kind: 'none' } | { readonly kind: 'some'; readonly value: T };
@@ -313,10 +320,16 @@ export interface WebTextFacts {
   readonly composing: boolean;
   readonly data: WebOption<string>;
   readonly inputType: WebOption<string>;
-  readonly selection: WebOption<{ readonly start: number; readonly end: number; readonly direction: string }>;
+  readonly selection: WebOption<{
+    readonly start: number;
+    readonly end: number;
+    readonly direction: string;
+  }>;
 }
 export interface WebTextInputs {
-  readonly value?: { readonly kind: 'omitted' } | { readonly kind: 'present'; readonly value: string };
+  readonly value?:
+    | { readonly kind: 'omitted' }
+    | { readonly kind: 'present'; readonly value: string };
   readonly defaultValue?: string;
   readonly disabled?: boolean;
   readonly readOnly?: boolean;

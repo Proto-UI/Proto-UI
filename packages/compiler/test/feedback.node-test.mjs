@@ -208,14 +208,17 @@ test('GPUI rejects unsupported view nodes with exact authored spans', () => {
   ]) {
     const unit = checked(name);
     const site = name === 'Wrapper' ? unit.view.children[1].children[0] : unit.view;
-    assert.throws(() => emitGpui(unit), (err) => {
-      assert.equal(err.code, 'host-lowering', err.message);
-      assert.equal(err.category, 'backend-missing');
-      assert.deepEqual(err.source, site.source);
-      assert.ok(err.bindings.includes(unit.id));
-      assert.match(err.message, declaration);
-      return true;
-    });
+    assert.throws(
+      () => emitGpui(unit),
+      (err) => {
+        assert.equal(err.code, 'host-lowering', err.message);
+        assert.equal(err.category, 'backend-missing');
+        assert.deepEqual(err.source, site.source);
+        assert.ok(err.bindings.includes(unit.id));
+        assert.match(err.message, declaration);
+        return true;
+      }
+    );
   }
 });
 

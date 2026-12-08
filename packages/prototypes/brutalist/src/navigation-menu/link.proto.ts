@@ -26,14 +26,15 @@ export default definePrototype<NavigationMenuLinkProps, NavigationMenuLinkExpose
     def.lifecycle.onMounted(syncContent);
     def.lifecycle.onUpdated(syncContent);
     const hovered = def.state.bool('hovered', false);
+    const clearHover = () => hovered.set(false, 'reason: brutalist nav link hover reset');
     def.event.on('pointer.enter', () => {
       if (!disabled.get()) hovered.set(true, 'reason: pointer entered brutalist nav link');
     });
-    def.event.on('pointer.leave', () => {
-      hovered.set(false, 'reason: pointer left brutalist nav link');
-    });
-    def.event.on('pointer.cancel', () => {
-      hovered.set(false, 'reason: pointer cancelled on brutalist nav link');
+    def.event.on('pointer.leave', clearHover);
+    def.event.on('pointer.cancel', clearHover);
+    def.lifecycle.onUnmounted(clearHover);
+    disabled.watch((_run, event) => {
+      if (event.type === 'next' && event.next) clearHover();
     });
     def.feedback.style.use(
       tw(

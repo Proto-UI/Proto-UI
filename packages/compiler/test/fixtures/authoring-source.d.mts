@@ -14,7 +14,11 @@ export type AuthoringResult = ComponentProduction & {
   sourceProject: { file: string; sha256: string };
 };
 
-export function authoredSource(fileName: string, publicName?: string, exportName?: string): AuthoringResult;
+export function authoredSource(
+  fileName: string,
+  publicName?: string,
+  exportName?: string
+): AuthoringResult;
 export function authoredContextSource(): AuthoringResult;
 export function authoredContextCommitSource(): AuthoringResult;
 export function authoredContextNoteSource(): AuthoringResult;

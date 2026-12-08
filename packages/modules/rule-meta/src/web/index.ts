@@ -20,12 +20,20 @@ export type PreferenceSnapshot = { readonly [Key in PreferenceKey]: PreferenceVa
 
 export interface WebPreferenceSource {
   get<Key extends PreferenceKey>(key: Key): PreferenceValue<Key>;
-  subscribe(keys: readonly PreferenceKey[], invalidate: () => void, signal?: AbortSignal): () => void;
+  subscribe(
+    keys: readonly PreferenceKey[],
+    invalidate: () => void,
+    signal?: AbortSignal
+  ): () => void;
 }
 
 type Query = { readonly value: string; readonly media: MediaQueryList };
 type Listener = { readonly keys: readonly PreferenceKey[]; readonly invalidate: () => void };
-type Observed = { readonly entries: readonly Query[]; value: PreferenceValue; onChange: () => void };
+type Observed = {
+  readonly entries: readonly Query[];
+  value: PreferenceValue;
+  onChange: () => void;
+};
 
 export function isPreferenceKey(key: string): key is PreferenceKey {
   return Object.prototype.hasOwnProperty.call(PREFERENCE_QUERIES, key);
@@ -36,9 +44,9 @@ export function normalizePreference<Key extends PreferenceKey>(
   value: unknown
 ): PreferenceValue<Key> {
   if (!isPreferenceKey(key)) return 'unknown' as PreferenceValue<Key>;
-  return ((PREFERENCE_QUERIES[key][1] as readonly unknown[]).includes(value)
-    ? value
-    : 'unknown') as PreferenceValue<Key>;
+  return (
+    (PREFERENCE_QUERIES[key][1] as readonly unknown[]).includes(value) ? value : 'unknown'
+  ) as PreferenceValue<Key>;
 }
 
 export const normalizePreferenceValue = normalizePreference;

@@ -18,7 +18,12 @@ import {
 } from '@proto.ui/compiler/middle';
 import { ComponentIRDiagnostic } from '@proto.ui/compiler/targets/validate';
 import { CodeWriter } from '@proto.ui/compiler/emit/code-writer';
-import { createTsEmitContext, emitBehavior, emitDataDecls, emitView } from '@proto.ui/compiler/emit/ts-common';
+import {
+  createTsEmitContext,
+  emitBehavior,
+  emitDataDecls,
+  emitView,
+} from '@proto.ui/compiler/emit/ts-common';
 
 async function produce(t, source) {
   const root = await mkdtemp(path.join(tmpdir(), 'proto-middle-end-'));
@@ -50,7 +55,9 @@ test('TARGET_PROFILES covers all 6 Tier-1 targets including flutter', () => {
 });
 
 test('pay-only-for-what-you-use needsSyncRecord is false for simple counter and true when required', async (t) => {
-  const simple = await produce(t, `
+  const simple = await produce(
+    t,
+    `
     import { definePrototype } from '@proto.ui/core/authoring';
     export default definePrototype({ name: 'counter', setup(def) {
       const count = def.state.define<number>('count', { initialize: () => 0 });
@@ -58,7 +65,8 @@ test('pay-only-for-what-you-use needsSyncRecord is false for simple counter and 
       def.expose.action('inc', inc);
       def.expose.state('count', count);
       return view => view.el('button', {}, [view.get(count) > 0 ? 'Positive' : 'Zero']);
-    } });`);
+    } });`
+  );
   for (const target of PROTO_TARGETS) {
     const unit = analyzeComponent(simple, target, { enforceOrdering: true });
     const body = unit.bodies.get('Panel');
@@ -68,7 +76,9 @@ test('pay-only-for-what-you-use needsSyncRecord is false for simple counter and 
     assert.equal(body.orderingDiagnostics.length, 0, target);
   }
 
-  const paired = await produce(t, `
+  const paired = await produce(
+    t,
+    `
     import { definePrototype } from '@proto.ui/core/authoring';
     export default definePrototype({ name: 'paired', setup(def) {
       const a = def.state.define<number>('a', { initialize: () => 0 });
@@ -81,7 +91,8 @@ test('pay-only-for-what-you-use needsSyncRecord is false for simple counter and 
       def.expose.state('a', a);
       def.expose.state('b', b);
       return view => view.el('span', {}, ['ok']);
-    } });`);
+    } });`
+  );
   const reactBody = analyzeComponent(paired, 'react').bodies.get('Panel');
   const vue3Body = analyzeComponent(paired, 'vue3').bodies.get('Panel');
   assert.equal(reactBody.needsSyncRecord, true);
@@ -92,7 +103,9 @@ test('pay-only-for-what-you-use needsSyncRecord is false for simple counter and 
 });
 
 test('expandAsHooks inlines asHook actions atomically without duplicating computed arguments', async (t) => {
-  const ir = await produce(t, `
+  const ir = await produce(
+    t,
+    `
     import { defineAsHook, definePrototype } from '@proto.ui/core/authoring';
     const usePair = defineAsHook({
       name: 'use-pair',
@@ -114,7 +127,8 @@ test('expandAsHooks inlines asHook actions atomically without duplicating comput
       const apply = def.action('apply', run => { setBoth(run.get(props.base) + 5); });
       def.expose.action('apply', apply);
       return view => view.el('span', {}, ['ok']);
-    } });`);
+    } });`
+  );
 
   const expanded = expandAsHooks(ir);
   const applyId = expanded.actions.find((a) => a.name === 'apply').fn;
@@ -128,18 +142,63 @@ test('expandAsHooks inlines asHook actions atomically without duplicating comput
 
 test('checkWriteBeforeEmit detects write-after-emit and resets across await boundaries', () => {
   const makeIR = (stmts, phase = 'action') => ({
-    version: 6, id: 'Ord', name: 'Ord', source: span,
-    props: [], consumes: [], provides: [],
-    fields: [{ kind: 'state', binding: { id: 's0', name: 'count', type: 'number', source: span }, init: 'init0' }],
+    version: 6,
+    id: 'Ord',
+    name: 'Ord',
+    source: span,
+    props: [],
+    consumes: [],
+    provides: [],
+    fields: [
+      {
+        kind: 'state',
+        binding: { id: 's0', name: 'count', type: 'number', source: span },
+        init: 'init0',
+      },
+    ],
     signals: [{ id: 'ev0', name: 'changed', type: 'number', source: span }],
-    capabilities: [], tasks: phase === 'task' ? [{ fn: 'act0', policy: 'latest', source: span }] : [],
-    created: ['act0'], projections: [], actions: [],
+    capabilities: [],
+    tasks: phase === 'task' ? [{ fn: 'act0', policy: 'latest', source: span }] : [],
+    created: ['act0'],
+    projections: [],
+    actions: [],
     behaviors: [
-      { binding: { id: 'init0', name: 'init0', type: 'number', source: span }, phase: 'init', params: [], dependencies: [], body: [{ kind: 'return', value: { kind: 'lit', value: { kind: 'number', bits: '0000000000000000' } }, source: span }] },
-      { binding: { id: 'act0', name: 'act0', type: 'unit', source: span }, phase, params: [], dependencies: ['s0'], body: stmts },
+      {
+        binding: { id: 'init0', name: 'init0', type: 'number', source: span },
+        phase: 'init',
+        params: [],
+        dependencies: [],
+        body: [
+          {
+            kind: 'return',
+            value: { kind: 'lit', value: { kind: 'number', bits: '0000000000000000' } },
+            source: span,
+          },
+        ],
+      },
+      {
+        binding: { id: 'act0', name: 'act0', type: 'unit', source: span },
+        phase,
+        params: [],
+        dependencies: ['s0'],
+        body: stmts,
+      },
     ],
     view: { kind: 'element', tag: 'span', children: [], source: span },
-    types: [], keys: [], externs: [{ intrinsic: 'delay', binding: { id: 'ext0', name: 'delay', type: 'unit', source: span }, name: 'delay', params: [], effect: 'after-state-commit', lifetime: 'task', async: true, targets: [...PROTO_TARGETS] }],
+    types: [],
+    keys: [],
+    externs: [
+      {
+        intrinsic: 'delay',
+        binding: { id: 'ext0', name: 'delay', type: 'unit', source: span },
+        name: 'delay',
+        params: [],
+        effect: 'after-state-commit',
+        lifetime: 'task',
+        async: true,
+        targets: [...PROTO_TARGETS],
+      },
+    ],
     components: [],
   });
 
@@ -153,20 +212,31 @@ test('checkWriteBeforeEmit detects write-after-emit and resets across await boun
   assert.equal(badAnalysis.orderingDiagnostics[0].code, 'write-after-emit');
   assert.throws(
     () => analyzeComponent(badIR, 'react', { enforceOrdering: true }),
-    (err) => err instanceof ComponentIRDiagnostic && err.code === 'write-after-emit' && err.category === 'source-invalid',
+    (err) =>
+      err instanceof ComponentIRDiagnostic &&
+      err.code === 'write-after-emit' &&
+      err.category === 'source-invalid'
   );
 
   // Fresh segment after await may write state again
-  const resumedIR = makeIR([
-    { kind: 'emit', target: 'ev0', value: numLit, source: span },
-    { kind: 'await', extern: 'ext0', args: [], source: span },
-    { kind: 'set', target: 's0', value: numLit, source: span },
-  ], 'task');
-  assert.equal(checkWriteBeforeEmit(resumedIR, analyzeBody(resumedIR, 'react').behaviors).length, 0);
+  const resumedIR = makeIR(
+    [
+      { kind: 'emit', target: 'ev0', value: numLit, source: span },
+      { kind: 'await', extern: 'ext0', args: [], source: span },
+      { kind: 'set', target: 's0', value: numLit, source: span },
+    ],
+    'task'
+  );
+  assert.equal(
+    checkWriteBeforeEmit(resumedIR, analyzeBody(resumedIR, 'react').behaviors).length,
+    0
+  );
 });
 
 test('lowerControlledInputs normalizes fixed-instance and generates presence-match init for dynamic controlled pairs', async (t) => {
-  const ir = await produce(t, `
+  const ir = await produce(
+    t,
+    `
     import { definePrototype } from '@proto.ui/core/authoring';
     export default definePrototype({ name: 'ctrl', setup(def) {
       const props = def.props.define({
@@ -177,7 +247,8 @@ test('lowerControlledInputs normalizes fixed-instance and generates presence-mat
       const change = def.expose.event<string>('change');
       def.expose.controlled(props.value, change, local);
       return view => view.el('span', {}, [view.get(local)]);
-    } });`);
+    } });`
+  );
 
   const lowered = lowerControlledInputs(ir);
   const localField = lowered.fields.find((f) => f.binding.name === 'local');
@@ -195,30 +266,103 @@ test('affectedObservers filters observers by published field dependencies and la
   const refBranchA = { kind: 'ref', id: 'v2' };
   const refBranchB = { kind: 'ref', id: 'v2' };
   const ir = {
-    version: 6, id: 'Move', name: 'Move', source: span,
-    props: [], consumes: [], provides: [],
+    version: 6,
+    id: 'Move',
+    name: 'Move',
+    source: span,
+    props: [],
+    consumes: [],
+    provides: [],
     fields: [
       { kind: 'state', binding: { id: 'f1', name: 'f1', type: 'text', source: span }, init: 'i1' },
       { kind: 'state', binding: { id: 'f2', name: 'f2', type: 'text', source: span }, init: 'i2' },
     ],
-    signals: [], capabilities: [], tasks: [], created: ['act'],
+    signals: [],
+    capabilities: [],
+    tasks: [],
+    created: ['act'],
     observers: [{ watched: ['w1', 'w2'], fn: 'obs', source: span }],
-    projections: [{ name: 'f1', fn: 'w1' }, { name: 'f2', fn: 'w2' }],
+    projections: [
+      { name: 'f1', fn: 'w1' },
+      { name: 'f2', fn: 'w2' },
+    ],
     actions: [{ name: 'act', fn: 'act' }],
     behaviors: [
-      { binding: { id: 'i1', name: 'i1', type: 'text', source: span }, phase: 'init', params: [], dependencies: [], body: [{ kind: 'return', value: { kind: 'lit', value: { kind: 'text', value: '' } }, source: span }] },
-      { binding: { id: 'i2', name: 'i2', type: 'text', source: span }, phase: 'init', params: [], dependencies: [], body: [{ kind: 'return', value: { kind: 'lit', value: { kind: 'text', value: '' } }, source: span }] },
-      { binding: { id: 'w1', name: 'w1', type: 'text', source: span }, phase: 'pure', params: [], dependencies: ['f1'], body: [{ kind: 'return', value: { kind: 'state', id: 'f1' }, source: span }] },
-      { binding: { id: 'w2', name: 'w2', type: 'text', source: span }, phase: 'pure', params: [], dependencies: ['f2'], body: [{ kind: 'return', value: { kind: 'state', id: 'f2' }, source: span }] },
-      { binding: { id: 'obs', name: 'obs', type: 'unit', source: span }, phase: 'action', params: [], dependencies: [], body: [] },
       {
-        binding: { id: 'act', name: 'act', type: 'unit', source: span }, phase: 'action', params: [], dependencies: ['f1', 'f2'],
+        binding: { id: 'i1', name: 'i1', type: 'text', source: span },
+        phase: 'init',
+        params: [],
+        dependencies: [],
         body: [
-          { kind: 'let', binding: { id: 'v1', name: 'v1', type: 'text', source: span }, value: { kind: 'state', id: 'f1' }, source: span },
-          { kind: 'let', binding: { id: 'v2', name: 'v2', type: 'text', source: span }, value: { kind: 'state', id: 'f2' }, source: span },
-          { kind: 'set', target: 'f1', value: { kind: 'bin', op: 'concat', left: refFirst, right: refSecond }, source: span },
           {
-            kind: 'if', test: { kind: 'lit', value: { kind: 'bool', value: true } }, source: span,
+            kind: 'return',
+            value: { kind: 'lit', value: { kind: 'text', value: '' } },
+            source: span,
+          },
+        ],
+      },
+      {
+        binding: { id: 'i2', name: 'i2', type: 'text', source: span },
+        phase: 'init',
+        params: [],
+        dependencies: [],
+        body: [
+          {
+            kind: 'return',
+            value: { kind: 'lit', value: { kind: 'text', value: '' } },
+            source: span,
+          },
+        ],
+      },
+      {
+        binding: { id: 'w1', name: 'w1', type: 'text', source: span },
+        phase: 'pure',
+        params: [],
+        dependencies: ['f1'],
+        body: [{ kind: 'return', value: { kind: 'state', id: 'f1' }, source: span }],
+      },
+      {
+        binding: { id: 'w2', name: 'w2', type: 'text', source: span },
+        phase: 'pure',
+        params: [],
+        dependencies: ['f2'],
+        body: [{ kind: 'return', value: { kind: 'state', id: 'f2' }, source: span }],
+      },
+      {
+        binding: { id: 'obs', name: 'obs', type: 'unit', source: span },
+        phase: 'action',
+        params: [],
+        dependencies: [],
+        body: [],
+      },
+      {
+        binding: { id: 'act', name: 'act', type: 'unit', source: span },
+        phase: 'action',
+        params: [],
+        dependencies: ['f1', 'f2'],
+        body: [
+          {
+            kind: 'let',
+            binding: { id: 'v1', name: 'v1', type: 'text', source: span },
+            value: { kind: 'state', id: 'f1' },
+            source: span,
+          },
+          {
+            kind: 'let',
+            binding: { id: 'v2', name: 'v2', type: 'text', source: span },
+            value: { kind: 'state', id: 'f2' },
+            source: span,
+          },
+          {
+            kind: 'set',
+            target: 'f1',
+            value: { kind: 'bin', op: 'concat', left: refFirst, right: refSecond },
+            source: span,
+          },
+          {
+            kind: 'if',
+            test: { kind: 'lit', value: { kind: 'bool', value: true } },
+            source: span,
             then: [{ kind: 'set', target: 'f2', value: refBranchA, source: span }],
             else: [{ kind: 'set', target: 'f2', value: refBranchB, source: span }],
           },
@@ -226,7 +370,10 @@ test('affectedObservers filters observers by published field dependencies and la
       },
     ],
     view: { kind: 'element', tag: 'span', children: [], source: span },
-    types: [], keys: [], externs: [], components: [],
+    types: [],
+    keys: [],
+    externs: [],
+    components: [],
   };
 
   const body = analyzeComponent(ir, 'gpui').bodies.get('Move');
@@ -235,13 +382,19 @@ test('affectedObservers filters observers by published field dependencies and la
   assert.equal(lastUse.has(refSecond), true, 'second read of v1 is last use');
   assert.equal(lastUse.has(refBranchA), true, 'branch A read of v2 is last use in then arm');
   assert.equal(lastUse.has(refBranchB), true, 'branch B read of v2 is last use in else arm');
-  assert.deepEqual(affectedObservers(body.observers, ['f1']), [{ watched: ['w1'], fn: 'obs', source: span }]);
-  assert.deepEqual(affectedObservers(body.observers, ['f2']), [{ watched: ['w2'], fn: 'obs', source: span }]);
+  assert.deepEqual(affectedObservers(body.observers, ['f1']), [
+    { watched: ['w1'], fn: 'obs', source: span },
+  ]);
+  assert.deepEqual(affectedObservers(body.observers, ['f2']), [
+    { watched: ['w2'], fn: 'obs', source: span },
+  ]);
   assert.deepEqual(publicationCells(ir, body.behaviors, body.observedFields), [['f1', 'f2']]);
 });
 
 test('emitted TypeScript from ts-common executes analyzed behaviors and tagged matches accurately', async (t) => {
-  const ir = await produce(t, `
+  const ir = await produce(
+    t,
+    `
     import { definePrototype, tw } from '@proto.ui/core/authoring';
     type Level = { kind: 'idle' } | { kind: 'busy'; label: string };
     function levelOf(label: string): Level { return label === '' ? { kind: 'idle' } : { kind: 'busy', label }; }
@@ -252,7 +405,8 @@ test('emitted TypeScript from ts-common executes analyzed behaviors and tagged m
       const props = def.props.define({ label: { type: 'string', default: '' }, fallback: { type: 'string', default: 'Idle' } });
       const text = def.derive('text', read => describe(levelOf(read.get(props.label)), read.get(props.fallback)));
       return view => view.el('span', { style: tw('chip') }, [view.get(text)]);
-    } });`);
+    } });`
+  );
 
   const unit = analyzeComponent(ir, 'react');
   const ctx = createTsEmitContext(unit, unit.ir, {
@@ -262,19 +416,40 @@ test('emitted TypeScript from ts-common executes analyzed behaviors and tagged m
     readCapture: (f) => `state[${JSON.stringify(f.binding.id)}]`,
     readContext: () => 'undefined',
     writeState: (id, v) => `(state[${JSON.stringify(id)}] = ${v})`,
-    emitSignal: () => '', startTask: () => '', cancelTask: () => '', awaitExtern: () => '',
-    renderElement: (n, a, ch) => `({ tag: ${JSON.stringify(n.tag)}, style: ${a.style ?? '[]'}, children: [${ch.join(', ')}] })`,
-    renderSvg: () => 'null', renderText: (e) => e, renderSlot: () => 'null', renderChild: () => 'null',
+    emitSignal: () => '',
+    startTask: () => '',
+    cancelTask: () => '',
+    awaitExtern: () => '',
+    renderElement: (n, a, ch) =>
+      `({ tag: ${JSON.stringify(n.tag)}, style: ${a.style ?? '[]'}, children: [${ch.join(', ')}] })`,
+    renderSvg: () => 'null',
+    renderText: (e) => e,
+    renderSlot: () => 'null',
+    renderChild: () => 'null',
   });
   const cw = new CodeWriter();
   for (const fn of unit.ir.behaviors) emitBehavior(ctx, fn, cw);
   const viewExpr = emitView(ctx, unit.ir.view);
   const decls = new CodeWriter();
   emitDataDecls(ctx, decls);
-  const js = ts.transpileModule(`export function run(props: Record<string, any>) {\nconst state: Record<string, any> = {};\n${decls}${cw}return ${viewExpr};\n}`, {
-    compilerOptions: { target: ts.ScriptTarget.ESNext, module: ts.ModuleKind.ESNext },
-  }).outputText;
-  const run = new Function('props', js.replace('export function run(props) {', '').replace(/\}\s*$/, ''));
-  assert.deepEqual(run({ label: '', fallback: 'Idle' }), { tag: 'span', style: ['chip'], children: ['Idle'] });
-  assert.deepEqual(run({ label: 'Active', fallback: 'Idle' }), { tag: 'span', style: ['chip'], children: ['Active'] });
+  const js = ts.transpileModule(
+    `export function run(props: Record<string, any>) {\nconst state: Record<string, any> = {};\n${decls}${cw}return ${viewExpr};\n}`,
+    {
+      compilerOptions: { target: ts.ScriptTarget.ESNext, module: ts.ModuleKind.ESNext },
+    }
+  ).outputText;
+  const run = new Function(
+    'props',
+    js.replace('export function run(props) {', '').replace(/\}\s*$/, '')
+  );
+  assert.deepEqual(run({ label: '', fallback: 'Idle' }), {
+    tag: 'span',
+    style: ['chip'],
+    children: ['Idle'],
+  });
+  assert.deepEqual(run({ label: 'Active', fallback: 'Idle' }), {
+    tag: 'span',
+    style: ['chip'],
+    children: ['Active'],
+  });
 });
