@@ -1,0 +1,30 @@
+name: Compiler slim budget
+
+on:
+  pull_request:
+    paths:
+      - 'packages/compiler/**'
+      - '.github/workflows/slim-budget.yml'
+  # Main-head coverage is provided by the daily ci.yml regression cycle
+  # (`test:compiler-analysis`); this lane keeps the budget gate visible on the
+  # PR itself and stays callable for an exact-ref diagnosis.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  slim-budget:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      # Zero dependencies on purpose: no `pnpm install`, so a tracked
+      # node_modules entry can never break this gate before it reports.
+      - name: Check compiler size budget and report headroom
+        run: node --test packages/compiler/test/slim-budget.node-test.mjs
