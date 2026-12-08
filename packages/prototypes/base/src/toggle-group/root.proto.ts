@@ -112,11 +112,11 @@ function setup(def: DefHandle<ToggleGroupRootProps, ToggleGroupRootExposes>) {
     if (!run.props.isProvided('value')) value = next;
     current = matches[0].id;
     explicitCurrent = true;
+    publish(run);
     afterPublication.push(() => {
       if (runNow !== run || viewEpoch !== epoch) return;
       run.expose.emit('valueChange', { value: [...next] });
     });
-    publish(run);
     if (publicationDepth === 0) flushAfterPublication();
     return true;
   });

@@ -533,7 +533,7 @@ describe('binding-aware Web Scroll DOM host', () => {
     }
   );
 
-  it('clears suspended adoption barrier on stop() and rolled-back install() instead of deadlocking future availability', () => {
+  it('keeps the retire barrier through stop or rollback until a fresh ready phase', () => {
     const f = fixture();
     const off = f.subscribe();
     const nextDocument = document.implementation.createHTMLDocument('adopted');
@@ -543,13 +543,20 @@ describe('binding-aware Web Scroll DOM host', () => {
     expect(f.availability.get()).toEqual({ kind: 'unavailable', reason: 'target-retired' });
     off();
     expect(f.offDocument).toHaveBeenCalledOnce();
+    expect(f.availability.get()).toEqual({ kind: 'unavailable', reason: 'target-retired' });
 
-    // Adoption completes while unsubscribed; host must not stay permanently suspended.
+    // Adoption alone does not clear the retire barrier while unsubscribed.
     nextDocument.body.append(nextDocument.adoptNode(f.target()));
+    expect(f.availability.get()).toEqual({ kind: 'unavailable', reason: 'target-retired' });
+
+    // A fresh subscription receives the destination document's ready phase.
+    const offReady = f.subscribe();
+    f.documentCallbacks.at(-1)!(nextDocument, 'ready');
     const available = f.availability.get();
     expect(available.kind).toBe('available');
     const lease = f.attach(connection(), available.kind === 'available' ? available.binding : {});
     expect(lease).toBeDefined();
+    offReady();
 
     // Also cover synchronous retire during subscribeDocumentChange when installation rolls back on throw.
     const boundary = element();
@@ -566,7 +573,10 @@ describe('binding-aware Web Scroll DOM host', () => {
       moveGestureHost: { attach: () => ({ update() {}, dispose() {} }) },
     });
     expect(() => syncHost.availability!.subscribe(() => {})).toThrow('document hook failed');
-    expect(syncHost.availability!.get().kind).toBe('available');
+    expect(syncHost.availability!.get()).toEqual({ kind: 'unavailable', reason: 'target-retired' });
+    expect(() =>
+      syncHost.attach(connection(), syncHost.availability!.get().kind === 'available' ? {} : {})
+    ).toThrow('target-retired');
   });
 
   it('tracks duplicate availability subscriber callbacks independently so unsubscribing one keeps the other alive', () => {

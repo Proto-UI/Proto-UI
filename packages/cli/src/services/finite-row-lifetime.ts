@@ -464,6 +464,12 @@ export function createFiniteRowLifetimeProof(
       'parent',
       'frames',
     ]);
+    const documentDefaultView = (node: ts.Node) =>
+      (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) &&
+      memberName(node) === 'defaultView' &&
+      ts.isIdentifier(node.expression) &&
+      node.expression.text === 'document' &&
+      reference(node.expression);
     const constructors = new Set(['Array', 'Object', 'Reflect', 'Function', 'eval']);
     let safe = true;
     for (const module of sources) {
@@ -510,7 +516,19 @@ export function createFiniteRowLifetimeProof(
               );
             }
         }
-        if (globalReference(node, module)) {
+        if (documentDefaultView(node)) {
+          const value = outer(node);
+          const parent = value.parent;
+          const member =
+            parent &&
+            (ts.isPropertyAccessExpression(parent) || ts.isElementAccessExpression(parent)) &&
+            parent.expression === value &&
+            !parent.questionDotToken
+              ? parent
+              : null;
+          const name = member && memberName(member);
+          safe &&= !!(name && !constructors.has(name) && !namespaces.has(name));
+        } else if (globalReference(node, module)) {
           const value = outer(node);
           const parent = value.parent;
           const member =
