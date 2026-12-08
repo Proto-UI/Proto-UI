@@ -525,11 +525,10 @@ export class MaterialSurface {
         }
         this.#providerInline = nextOwned;
       } catch {
-        if (this.#activeProvider !== provider) {
-          try {
-            provider.release(root);
-          } catch {}
-        }
+        // #activeProvider is assigned right before provider.commit(), so #releaseLease()
+        // below already releases every provider that received commit(). A failure while
+        // snapshotting the candidate happens before commit(), and releasing an uncommitted
+        // provider would clear host paint it never wrote.
         const rollback = new Map<string, [string, string]>(before);
         for (const [prop, [baselineValue, baselinePriority]] of this.#providerInline)
           rollback.set(prop, [baselineValue, baselinePriority]);
