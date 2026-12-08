@@ -21,11 +21,18 @@ function setup(def: DefHandle<InputOtpSlotProps>) {
   def.expose.state('active', active);
   def.expose.state('filled', filled);
   asAccessible().tree({ hidden: true });
-  const sync = (run: RunHandle<InputOtpSlotProps>) => {
+  let mounted = false;
+  let syncRevision = 0;
+  let renderedCharacter: string | null = null;
+  const sync = (run: RunHandle<InputOtpSlotProps>, requestRender: boolean) => {
+    const rev = ++syncRevision;
     const c = run.context.read(INPUT_OTP_CONTEXT),
       index = run.props.get().index ?? 0;
-    character.set(c.value[index] ?? '', 'reason: OTP slot character');
-    filled.set(character.get() !== '', 'reason: OTP slot filled');
+    const nextCharacter = c.value[index] ?? '';
+    character.set(nextCharacter, 'reason: OTP slot character');
+    if (rev !== syncRevision) return;
+    filled.set(nextCharacter !== '', 'reason: OTP slot filled');
+    if (rev !== syncRevision) return;
     const selection = c.selection;
     active.set(
       c.focused &&
@@ -38,12 +45,32 @@ function setup(def: DefHandle<InputOtpSlotProps>) {
           : index >= selection.start && index < selection.end),
       'reason: OTP host selection'
     );
-    run.update();
+    if (rev !== syncRevision) return;
+    if (requestRender && mounted && renderedCharacter !== nextCharacter) {
+      run.update();
+    }
   };
-  def.context.subscribe(INPUT_OTP_CONTEXT, sync);
-  def.lifecycle.onCreated(sync);
-  def.props.watchAll(sync);
-  return () => character.get();
+  def.context.subscribe(INPUT_OTP_CONTEXT, (run) => sync(run, true));
+  def.lifecycle.onCreated((run) => sync(run, false));
+  def.lifecycle.onMounted((run) => {
+    mounted = true;
+    sync(run, true);
+  });
+  def.lifecycle.onUpdated((run) => sync(run, true));
+  def.lifecycle.onUnmounted(() => {
+    mounted = false;
+    syncRevision++;
+  });
+  def.lifecycle.onBeforeDispose(() => {
+    mounted = false;
+    syncRevision++;
+  });
+  def.props.watchAll((run) => sync(run, true));
+  return () => {
+    const value = character.get();
+    renderedCharacter = value;
+    return value;
+  };
 }
 export const asInputOtpSlot = defineAsHook<
   InputOtpSlotProps,

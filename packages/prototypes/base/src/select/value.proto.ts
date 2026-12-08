@@ -12,11 +12,7 @@ function setupSelectValue(def: DefHandle<SelectValueProps, SelectValueExposes>) 
   const displayValue = def.state.string('displayValue', '');
   def.expose.state('displayValue', displayValue);
   let mounted = false;
-  // A context update can resolve the selected text before this view is mounted,
-  // in which case the render that would have shown it is suppressed. Remember
-  // that so mounting can flush it, or the host keeps painting the earlier value
-  // while the exposed state already reads the resolved one.
-  let renderMissed = false;
+  let renderedValue: string | null = null;
 
   const computeDisplayValue = (run: RunHandle<SelectValueProps>) => {
     const ctx = run.context.read(SELECT_CONTEXT);
@@ -25,29 +21,31 @@ function setupSelectValue(def: DefHandle<SelectValueProps, SelectValueExposes>) 
 
   const syncDisplayValue = (run: RunHandle<SelectValueProps>, requestRender: boolean) => {
     const nextValue = computeDisplayValue(run);
-    if (nextValue === displayValue.get()) return;
-    displayValue.set(nextValue, 'reason: select value display sync');
-    if (!requestRender) return;
-    if (mounted) run.update();
-    else renderMissed = true;
+    if (nextValue !== displayValue.get()) {
+      displayValue.set(nextValue, 'reason: select value display sync');
+    }
+    if (requestRender && mounted && renderedValue !== nextValue) {
+      run.update();
+    }
   };
 
   def.context.subscribe(SELECT_CONTEXT, (run) => syncDisplayValue(run, true));
   def.lifecycle.onCreated((run) => syncDisplayValue(run, false));
   def.lifecycle.onMounted((run) => {
-    syncDisplayValue(run, false);
     mounted = true;
-    if (renderMissed) {
-      renderMissed = false;
-      run.update();
-    }
+    syncDisplayValue(run, true);
   });
+  def.lifecycle.onUpdated((run) => syncDisplayValue(run, true));
   def.props.watch(['placeholder'], (run) => syncDisplayValue(run, true));
   def.lifecycle.onUnmounted(() => {
     mounted = false;
   });
 
-  return () => (displayValue.get() ? [displayValue.get()] : null);
+  return () => {
+    const value = displayValue.get();
+    renderedValue = value;
+    return value ? [value] : null;
+  };
 }
 
 export const asSelectValue = defineAsHook<
