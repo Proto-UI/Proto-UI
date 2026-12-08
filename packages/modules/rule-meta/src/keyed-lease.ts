@@ -5,12 +5,17 @@ export type KeyedSource<Key extends string> = {
   subscribe(keys: readonly Key[], invalidate: () => void): () => void;
 };
 
+type AnyMetaSource<Key extends string> =
+  | KeyedSource<Key>
+  | { readonly getter: RuleMetaGetter; subscribe(invalidate: () => void): () => void };
+
 /** Private mechanics only: each bounded capability retains its own independent lease. */
 export function createKeyedMetaLease<Key extends string>(
   canSubscribe: () => boolean,
-  requestStyleReevaluation: () => void
+  requestStyleReevaluation: () => void,
+  unkeyed = false
 ) {
-  let source: KeyedSource<Key> | null = null;
+  let source: AnyMetaSource<Key> | null = null;
   let keys: readonly Key[] = [];
   let unsubscribe: (() => void) | null = null;
   let generation = 0;
@@ -30,26 +35,29 @@ export function createKeyedMetaLease<Key extends string>(
     reconcile(
       nextKeys: readonly Key[],
       getter: RuleMetaGetter | null,
-      nextSource: KeyedSource<Key> | null
+      nextSource: AnyMetaSource<Key> | null
     ): void {
       if (!canSubscribe() || nextKeys.length === 0 || !nextSource || nextSource.getter !== getter) {
         const changed = release();
-        if (changed && canSubscribe()) requestStyleReevaluation();
+        if (!unkeyed && changed && canSubscribe()) requestStyleReevaluation();
         return;
       }
       if (nextSource === source && unsubscribe && nextKeys.join() === keys.join()) return;
       release();
-      source = nextSource;
-      keys = nextKeys;
       const current = generation;
-      const dispose = nextSource.subscribe(nextKeys, () => {
+      const onInvalidate = () => {
         if (current !== generation || !unsubscribe || !canSubscribe()) return;
         requestStyleReevaluation();
-      });
+      };
+      const dispose = unkeyed
+        ? (nextSource as { subscribe(invalidate: () => void): () => void }).subscribe(onInvalidate)
+        : (nextSource as KeyedSource<Key>).subscribe(nextKeys, onInvalidate);
       if (current !== generation || !canSubscribe()) {
         dispose();
         return;
       }
+      source = nextSource;
+      keys = nextKeys;
       unsubscribe = dispose;
       requestStyleReevaluation();
     },
