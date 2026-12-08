@@ -800,7 +800,8 @@ function initSession<Props extends PropsBaseType>(
     instanceToken: state.instanceToken,
     resolveSemanticEventRoute: resolveLogicalTriggerEventRouteForTarget,
     isSemanticEventRouteCandidate: isLogicalEventRouteCandidate,
-    globalEl: typeof window === 'undefined' ? rootEl : window,
+    globalEl:
+      rootEl.ownerDocument?.defaultView ?? (typeof window === 'undefined' ? rootEl : window),
     isEnabled: () => eventGate.isEnabled?.() ?? true,
   });
   bindLogicalEventTarget(state.instanceToken, router.rootTarget);
@@ -1327,7 +1328,12 @@ function getRootElement(vm: any): HTMLElement | null {
 }
 
 function isHTMLElement(value: unknown): value is HTMLElement {
-  return typeof HTMLElement !== 'undefined' && value instanceof HTMLElement;
+  return (
+    !!value &&
+    typeof value === 'object' &&
+    (value as Node).nodeType === 1 &&
+    (value as Element).namespaceURI === 'http://www.w3.org/1999/xhtml'
+  );
 }
 
 function normalizeSlotNodes(slot: unknown) {

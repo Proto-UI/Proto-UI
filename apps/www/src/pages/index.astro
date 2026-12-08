@@ -1,4 +1,5 @@
 ---
+
 ---
 
 <!doctype html>
@@ -16,16 +17,21 @@
 
         function normalizeLocale(input) {
           if (!input) return '';
-          var value = String(input).toLowerCase();
-          if (value.startsWith('zh')) return 'zh-cn';
-          if (value.startsWith('en')) return 'en';
+          var value = String(input).trim().toLowerCase();
+          if (/^zh(?:[-_]|$)/.test(value)) return 'zh-cn';
+          if (/^en(?:[-_]|$)/.test(value)) return 'en';
           return '';
         }
 
         function readCookie(name) {
           var pattern = new RegExp('(?:^|; )' + name + '=([^;]*)');
           var match = document.cookie.match(pattern);
-          return match ? decodeURIComponent(match[1]) : '';
+          if (!match) return '';
+          try {
+            return decodeURIComponent(match[1]);
+          } catch (e) {
+            return match[1];
+          }
         }
 
         function detectLocale() {
@@ -35,9 +41,16 @@
           } catch (e) {}
 
           var fromCookie = readCookie('preferred-locale');
-          var fromNavigator = (navigator.languages && navigator.languages[0]) || navigator.language || '';
+          var candidates = [fromStorage, fromCookie];
+          if (navigator.languages && navigator.languages.length) {
+            for (var j = 0; j < navigator.languages.length; j += 1) {
+              candidates.push(navigator.languages[j]);
+            }
+          }
+          if (navigator.language) {
+            candidates.push(navigator.language);
+          }
 
-          var candidates = [fromStorage, fromCookie, fromNavigator];
           for (var i = 0; i < candidates.length; i += 1) {
             var normalized = normalizeLocale(candidates[i]);
             if (normalized && supported.indexOf(normalized) !== -1) return normalized;
@@ -48,7 +61,7 @@
         var locale = detectLocale();
         var target = '/' + locale + '/';
         if (window.location.pathname !== target) {
-          window.location.replace(target);
+          window.location.replace(target + window.location.search + window.location.hash);
         }
       })();
     </script>

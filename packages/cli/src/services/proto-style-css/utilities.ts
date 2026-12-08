@@ -46,7 +46,7 @@ export function renderTokenRule(token: string): CssRule | null {
 }
 
 export function renderUtility(utility: string): string[] | null {
-  if (utility in staticUtilities) return staticUtilities[utility] ?? [];
+  if (Object.hasOwn(staticUtilities, utility)) return staticUtilities[utility] ?? [];
 
   const spacingRule = renderSpacingUtility(utility);
   if (spacingRule) return spacingRule;
@@ -251,7 +251,7 @@ function spacingValue(raw: string): string | null {
   if (raw === '1/2') return '50%';
   if (raw === '1/3') return '33.333333333333%';
   if (raw.startsWith('[') && raw.endsWith(']')) return raw.slice(1, -1).replaceAll('_', ' ');
-  return spacing[raw] ?? null;
+  return Object.hasOwn(spacing, raw) ? spacing[raw] : null;
 }
 
 function colorValue(name: string, opacity?: string): string {

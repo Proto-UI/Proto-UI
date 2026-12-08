@@ -26,6 +26,10 @@ function setupFixedIcon(def: DefHandle<LucideFixedIconProps, LucideFixedIconExpo
     stroke: DEFAULT_STROKE,
     fill: DEFAULT_FILL,
   });
+
+  def.props.watch(['size', 'strokeWidth', 'stroke', 'fill'], (run) => {
+    run.update();
+  });
 }
 
 function normalizeProps(props: Partial<LucideFixedIconProps>) {

@@ -12,7 +12,14 @@ export function createExposeEventModule(ctx: ModuleFactoryArgs): ExposeEventModu
     deps: ctx.deps,
     build: ({ init, caps, deps }) => {
       const impl = new ExposeEventModuleImpl(caps, deps, init.prototypeName);
-      return { facade: impl.facade };
+      return {
+        facade: impl.facade,
+        hooks: {
+          onProtoPhase: (phase) => impl.onProtoPhase(phase),
+          onInstancePhase: (phase) => impl.onInstancePhase(phase),
+          dispose: () => impl.dispose(),
+        },
+      };
     },
   });
 }

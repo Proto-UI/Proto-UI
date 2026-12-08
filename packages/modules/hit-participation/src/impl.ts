@@ -45,6 +45,7 @@ export class HitParticipationModuleImpl extends ModuleBase {
   override onProtoPhase(phase: ProtoPhase): void {
     super.onProtoPhase(phase);
     if (phase !== 'unmounted') return;
+    this.suspended = true;
     this.clearHostBridge();
     this.regions = [];
   }

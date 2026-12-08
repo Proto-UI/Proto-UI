@@ -13,7 +13,7 @@ import {
 import { randomUUID } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
-import { dirname, join, relative, resolve } from 'node:path';
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { protoSourceEntries, protoSourceFiles } from './proto-source.mjs';
 
@@ -212,7 +212,8 @@ export function publicPackageSourceEntries(pkg) {
     if (!target.startsWith('./dist/') || !/\.(?:d\.ts|js)$/.test(target) || target.includes('*'))
       continue;
     const stem = resolve(sourceRoot, target.slice('./dist/'.length).replace(/\.(?:d\.ts|js)$/, ''));
-    if (relative(sourceRoot, stem).startsWith('..'))
+    const rel = relative(sourceRoot, stem);
+    if (rel === '..' || rel.startsWith(`..${sep}`) || isAbsolute(rel))
       throw new Error(`${pkg.name}: export escapes its source directory: ${target}`);
     const entry = ['.ts', '.tsx', '.js'].map((extension) => stem + extension).find(existsSync);
     if (!entry) throw new Error(`${pkg.name}: missing source for explicit export ${target}`);
@@ -352,7 +353,7 @@ export function selectAffectedPackages(packages, changedFiles) {
   }
   const reverse = new Map(packages.map((pkg) => [pkg.name, []]));
   for (const pkg of packages) {
-    for (const dependency of pkg.internalDeps) reverse.get(dependency).push(pkg.name);
+    for (const dependency of pkg.buildDeps) reverse.get(dependency).push(pkg.name);
   }
   const affected = new Set(changed);
   const stack = [...changed];
