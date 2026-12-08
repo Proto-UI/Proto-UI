@@ -542,56 +542,8 @@ export function emitStmt(
       ctx.localNames.set(stmt.binding.id, localName);
       writer.line(`const ${localName} = await ${callCode};`);
     } else writer.line(`await ${callCode};`);
-  } else if (stmt.kind === 'if') {
-    writer.block(
-      `if (${emitExpr(ctx, stmt.test)}) {`,
-      () => emitStmts(ctx, stmt.then, writer, scope.scope()),
-      stmt.else.length > 0 ? '} else {' : '}'
-    );
-    if (stmt.else.length > 0) {
-      writer.indent(() => emitStmts(ctx, stmt.else, writer, scope.scope()));
-      writer.line('}');
-    }
-  } else if (stmt.kind === 'match') {
-    const subject = stmt.value.kind === 'ref' ? emitExpr(ctx, stmt.value) : scope.take('matched');
-    if (stmt.value.kind !== 'ref') writer.line(`const ${subject} = ${emitExpr(ctx, stmt.value)};`);
-    if (stmt.mode === 'presence') {
-      const present = stmt.cases.find((arm) => arm.tag === 'present'),
-        omitted = stmt.cases.find((arm) => arm.tag === 'omitted');
-      writer.block(
-        `if (${subject}.kind === "present") {`,
-        () => {
-          const armScope = scope.scope();
-          if (present?.binding) {
-            const bindName = armScope.take(present.binding.name);
-            ctx.localNames.set(present.binding.id, bindName);
-            writer.line(`const ${bindName} = ${subject}.value;`);
-          }
-          if (present) emitStmts(ctx, present.body, writer, armScope);
-        },
-        omitted?.body.length ? '} else {' : '}'
-      );
-      if (omitted?.body.length) {
-        writer.indent(() => emitStmts(ctx, omitted.body, writer, scope.scope()));
-        writer.line('}');
-      }
-    } else {
-      writer.block(`switch (${memberAccessExpr(subject, stmt.discriminant ?? 'kind')}) {`, () => {
-        for (const arm of stmt.cases) {
-          writer.block(`case ${quoteStr(arm.tag)}: {`, () => {
-            const armScope = scope.scope();
-            if (arm.binding) {
-              const bindName = armScope.take(arm.binding.name);
-              ctx.localNames.set(arm.binding.id, bindName);
-              writer.line(`const ${bindName} = ${subject};`);
-            }
-            emitStmts(ctx, arm.body, writer, armScope);
-            writer.line('break;');
-          });
-        }
-      });
-    }
-  }
+  } else if (stmt.kind === 'if' || stmt.kind === 'match')
+    emitBranch(ctx, stmt, writer, scope, (body, bodyScope) => emitStmts(ctx, body, writer, bodyScope));
 }
 
 export const emitStmts = (
