@@ -120,6 +120,26 @@ export function setupAlertDialogButtonPaint<
       when: (w) => w.all(w.state(style).eq('new-york-v4'), w.prop('variant').eq(variant)),
       intent: (i) => i.feedback.style.use(tw(NEW_YORK_VARIANTS[variant])),
     });
+  }
+  cdef.rule({
+    when: (w) =>
+      w.all(
+        w.state(style).eq('new-york-v4'),
+        w.meta('colorScheme').eq('dark'),
+        w.prop('variant').eq('destructive')
+      ),
+    intent: (i) => i.feedback.style.use(tw('bg-destructive/60')),
+  });
+  cdef.rule({
+    when: (w) =>
+      w.all(
+        w.state(style).eq('new-york-v4'),
+        w.meta('colorScheme').eq('dark'),
+        w.prop('variant').eq('outline')
+      ),
+    intent: (i) => i.feedback.style.use(tw('border-input bg-input/30')),
+  });
+  for (const variant of Object.keys(NEW_YORK_VARIANTS) as ShadcnAlertDialogActionVariant[]) {
     cdef.rule({
       when: (w) =>
         w.all(
@@ -131,6 +151,28 @@ export function setupAlertDialogButtonPaint<
       intent: (i) => i.feedback.style.use(tw(NEW_YORK_HOVER[variant])),
     });
   }
+  cdef.rule({
+    when: (w) =>
+      w.all(
+        w.state(style).eq('new-york-v4'),
+        w.meta('colorScheme').eq('dark'),
+        w.prop('variant').eq('outline'),
+        w.state(state.hovered).eq(true),
+        w.state(state.disabled).eq(false)
+      ),
+    intent: (i) => i.feedback.style.use(tw('bg-input/50')),
+  });
+  cdef.rule({
+    when: (w) =>
+      w.all(
+        w.state(style).eq('new-york-v4'),
+        w.meta('colorScheme').eq('dark'),
+        w.state(state.hovered).eq(true),
+        w.state(state.disabled).eq(false),
+        w.prop('variant').eq('ghost')
+      ),
+    intent: (i) => i.feedback.style.use(tw('bg-accent/50')),
+  });
   for (const size of ['default', 'sm', 'lg', 'icon'] as const) {
     if (size === 'icon') {
       cdef.rule({
@@ -149,11 +191,7 @@ export function setupAlertDialogButtonPaint<
       });
       cdef.rule({
         when: (w) =>
-          w.all(
-            w.state(style).eq('new-york-v4'),
-            w.prop('size').eq(size),
-            w.prop('wrap').eq(true)
-          ),
+          w.all(w.state(style).eq('new-york-v4'), w.prop('size').eq(size), w.prop('wrap').eq(true)),
         intent: (i) => i.feedback.style.use(tw(NEW_YORK_WRAP_SIZES[size])),
       });
     }
@@ -176,30 +214,10 @@ export function setupAlertDialogButtonPaint<
       w.all(
         w.state(style).eq('new-york-v4'),
         w.meta('colorScheme').eq('dark'),
-        w.prop('variant').eq('destructive')
-      ),
-    intent: (i) => i.feedback.style.use(tw('bg-destructive/60')),
-  });
-  cdef.rule({
-    when: (w) =>
-      w.all(
-        w.state(style).eq('new-york-v4'),
-        w.meta('colorScheme').eq('dark'),
         w.state(state.focusVisible).eq(true),
         w.prop('variant').eq('destructive')
       ),
     intent: (i) => i.feedback.style.use(tw('ring-destructive/40')),
-  });
-  cdef.rule({
-    when: (w) =>
-      w.all(
-        w.state(style).eq('new-york-v4'),
-        w.meta('colorScheme').eq('dark'),
-        w.state(state.hovered).eq(true),
-        w.state(state.disabled).eq(false),
-        w.prop('variant').eq('ghost')
-      ),
-    intent: (i) => i.feedback.style.use(tw('bg-accent/50')),
   });
 
   // Eight modern style profiles (vega, nova, maia, lyra, mira, luma, sera, rhea).
@@ -214,16 +232,6 @@ export function setupAlertDialogButtonPaint<
     cdef.rule({
       when: (w) => w.all(w.state(style).eq(profile), w.prop('variant').eq('outline')),
       intent: (i) => i.feedback.style.use(tw(SHADCN_BUTTON_OUTLINE[profile])),
-    });
-    cdef.rule({
-      when: (w) =>
-        w.all(
-          w.state(style).eq(profile),
-          w.prop('variant').eq('outline'),
-          w.state(state.hovered).eq(true),
-          w.state(state.disabled).eq(false)
-        ),
-      intent: (i) => i.feedback.style.use(tw(SHADCN_BUTTON_OUTLINE_HOVER[profile])),
     });
     for (const size of ['default', 'sm', 'lg', 'icon'] as const) {
       if (size === 'icon') {
@@ -244,19 +252,6 @@ export function setupAlertDialogButtonPaint<
         });
       }
     }
-    cdef.rule({
-      when: (w) => w.all(w.state(style).eq(profile), w.state(state.focusVisible).eq(true)),
-      intent: (i) => i.feedback.style.use(tw(SHADCN_ACTION_FOCUS[profile])),
-    });
-    cdef.rule({
-      when: (w) =>
-        w.all(
-          w.state(style).eq(profile),
-          w.state(state.pressed).eq(true),
-          w.state(state.disabled).eq(false)
-        ),
-      intent: (i) => i.feedback.style.use(tw('translate-y-px')),
-    });
   }
 
   for (const variant of Object.keys(MODERN_VARIANTS) as Array<
@@ -266,6 +261,69 @@ export function setupAlertDialogButtonPaint<
       when: (w) => w.all(w.not(w.state(style).eq('new-york-v4')), w.prop('variant').eq(variant)),
       intent: (i) => i.feedback.style.use(tw(MODERN_VARIANTS[variant])),
     });
+  }
+  cdef.rule({
+    when: (w) => w.all(w.state(style).eq('sera'), w.prop('variant').eq('link')),
+    intent: (i) => i.feedback.style.use(tw('underline')),
+  });
+  cdef.rule({
+    when: (w) =>
+      w.all(
+        w.not(w.state(style).eq('new-york-v4')),
+        w.meta('colorScheme').eq('dark'),
+        w.prop('variant').eq('destructive')
+      ),
+    intent: (i) => i.feedback.style.use(tw('bg-destructive/20')),
+  });
+
+  // Dark outline rules matching Button and passive overlay actions.
+  for (const profile of ['vega', 'nova', 'lyra'] as const) {
+    cdef.rule({
+      when: (w) =>
+        w.all(
+          w.state(style).eq(profile),
+          w.meta('colorScheme').eq('dark'),
+          w.prop('variant').eq('outline')
+        ),
+      intent: (i) => i.feedback.style.use(tw('border-input bg-input/30')),
+    });
+  }
+  cdef.rule({
+    when: (w) =>
+      w.all(
+        w.state(style).eq('mira'),
+        w.meta('colorScheme').eq('dark'),
+        w.prop('variant').eq('outline')
+      ),
+    intent: (i) => i.feedback.style.use(tw('bg-input/30')),
+  });
+  for (const profile of ['luma', 'rhea'] as const) {
+    cdef.rule({
+      when: (w) =>
+        w.all(
+          w.state(style).eq(profile),
+          w.meta('colorScheme').eq('dark'),
+          w.prop('variant').eq('outline')
+        ),
+      intent: (i) => i.feedback.style.use(tw('bg-transparent')),
+    });
+  }
+
+  for (const profile of MODERN_OVERLAY_STYLES) {
+    cdef.rule({
+      when: (w) =>
+        w.all(
+          w.state(style).eq(profile),
+          w.prop('variant').eq('outline'),
+          w.state(state.hovered).eq(true),
+          w.state(state.disabled).eq(false)
+        ),
+      intent: (i) => i.feedback.style.use(tw(SHADCN_BUTTON_OUTLINE_HOVER[profile])),
+    });
+  }
+  for (const variant of Object.keys(MODERN_VARIANTS) as Array<
+    Exclude<ShadcnAlertDialogActionVariant, 'outline'>
+  >) {
     cdef.rule({
       when: (w) =>
         w.all(
@@ -277,28 +335,6 @@ export function setupAlertDialogButtonPaint<
       intent: (i) => i.feedback.style.use(tw(MODERN_HOVER[variant])),
     });
   }
-  cdef.rule({
-    when: (w) => w.all(w.state(style).eq('sera'), w.prop('variant').eq('link')),
-    intent: (i) => i.feedback.style.use(tw('underline')),
-  });
-  cdef.rule({
-    when: (w) =>
-      w.all(
-        w.not(w.state(style).eq('new-york-v4')),
-        w.state(state.focusVisible).eq(true),
-        w.prop('variant').eq('destructive')
-      ),
-    intent: (i) => i.feedback.style.use(tw('border-destructive/40 ring-destructive/20')),
-  });
-  cdef.rule({
-    when: (w) =>
-      w.all(
-        w.not(w.state(style).eq('new-york-v4')),
-        w.meta('colorScheme').eq('dark'),
-        w.prop('variant').eq('destructive')
-      ),
-    intent: (i) => i.feedback.style.use(tw('bg-destructive/20')),
-  });
   cdef.rule({
     when: (w) =>
       w.all(
@@ -315,34 +351,13 @@ export function setupAlertDialogButtonPaint<
       w.all(
         w.not(w.state(style).eq('new-york-v4')),
         w.meta('colorScheme').eq('dark'),
-        w.state(state.focusVisible).eq(true),
-        w.prop('variant').eq('destructive')
-      ),
-    intent: (i) => i.feedback.style.use(tw('ring-destructive/40')),
-  });
-  cdef.rule({
-    when: (w) =>
-      w.all(
-        w.not(w.state(style).eq('new-york-v4')),
-        w.meta('colorScheme').eq('dark'),
         w.state(state.hovered).eq(true),
         w.state(state.disabled).eq(false),
         w.prop('variant').eq('ghost')
       ),
     intent: (i) => i.feedback.style.use(tw('bg-muted/50')),
   });
-
-  // Dark outline rules matching Button and passive overlay actions.
-  for (const profile of ['vega', 'nova', 'lyra', 'new-york-v4'] as const) {
-    cdef.rule({
-      when: (w) =>
-        w.all(
-          w.state(style).eq(profile),
-          w.meta('colorScheme').eq('dark'),
-          w.prop('variant').eq('outline')
-        ),
-      intent: (i) => i.feedback.style.use(tw('border-input bg-input/30')),
-    });
+  for (const profile of ['vega', 'nova', 'lyra', 'maia', 'mira'] as const) {
     cdef.rule({
       when: (w) =>
         w.all(
@@ -353,39 +368,6 @@ export function setupAlertDialogButtonPaint<
           w.state(state.disabled).eq(false)
         ),
       intent: (i) => i.feedback.style.use(tw('bg-input/50')),
-    });
-  }
-  cdef.rule({
-    when: (w) =>
-      w.all(
-        w.state(style).eq('mira'),
-        w.meta('colorScheme').eq('dark'),
-        w.prop('variant').eq('outline')
-      ),
-    intent: (i) => i.feedback.style.use(tw('bg-input/30')),
-  });
-  for (const profile of ['maia', 'mira'] as const) {
-    cdef.rule({
-      when: (w) =>
-        w.all(
-          w.state(style).eq(profile),
-          w.meta('colorScheme').eq('dark'),
-          w.prop('variant').eq('outline'),
-          w.state(state.hovered).eq(true),
-          w.state(state.disabled).eq(false)
-        ),
-      intent: (i) => i.feedback.style.use(tw('bg-input/50')),
-    });
-  }
-  for (const profile of ['luma', 'rhea'] as const) {
-    cdef.rule({
-      when: (w) =>
-        w.all(
-          w.state(style).eq(profile),
-          w.meta('colorScheme').eq('dark'),
-          w.prop('variant').eq('outline')
-        ),
-      intent: (i) => i.feedback.style.use(tw('bg-transparent')),
     });
   }
   for (const profile of ['luma', 'sera', 'rhea'] as const) {
@@ -401,6 +383,41 @@ export function setupAlertDialogButtonPaint<
       intent: (i) => i.feedback.style.use(tw('bg-input/30')),
     });
   }
+
+  for (const profile of MODERN_OVERLAY_STYLES) {
+    cdef.rule({
+      when: (w) => w.all(w.state(style).eq(profile), w.state(state.focusVisible).eq(true)),
+      intent: (i) => i.feedback.style.use(tw(SHADCN_ACTION_FOCUS[profile])),
+    });
+    cdef.rule({
+      when: (w) =>
+        w.all(
+          w.state(style).eq(profile),
+          w.state(state.pressed).eq(true),
+          w.state(state.disabled).eq(false)
+        ),
+      intent: (i) => i.feedback.style.use(tw('translate-y-px')),
+    });
+  }
+  cdef.rule({
+    when: (w) =>
+      w.all(
+        w.not(w.state(style).eq('new-york-v4')),
+        w.state(state.focusVisible).eq(true),
+        w.prop('variant').eq('destructive')
+      ),
+    intent: (i) => i.feedback.style.use(tw('border-destructive/40 ring-destructive/20')),
+  });
+  cdef.rule({
+    when: (w) =>
+      w.all(
+        w.not(w.state(style).eq('new-york-v4')),
+        w.meta('colorScheme').eq('dark'),
+        w.state(state.focusVisible).eq(true),
+        w.prop('variant').eq('destructive')
+      ),
+    intent: (i) => i.feedback.style.use(tw('ring-destructive/40')),
+  });
 
   cdef.rule({
     when: (w) => w.state(state.disabled).eq(true),
