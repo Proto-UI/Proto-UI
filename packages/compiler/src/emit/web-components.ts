@@ -399,7 +399,11 @@ export function emitWebComponentsModule(
       ]);
     }
 
-    const hasSnap = props.length > 0 || projections.length > 0 || traitProps.length > 0;
+    const hasSnap =
+      props.length > 0 ||
+      projections.length > 0 ||
+      traitProps.length > 0 ||
+      provides.some((projection) => analysis.behaviors.get(projection.fn)?.readsInputs);
     const claims = collectAnatomyClaims(body, families, (family) => `#u_${family.slot}`);
     const actionIds = new Set<string>([
       ...actions.map((a) => a.fn),
