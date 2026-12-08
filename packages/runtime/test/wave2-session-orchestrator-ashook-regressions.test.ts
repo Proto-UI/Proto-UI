@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { defineAsHook, definePrototype } from '@proto.ui/core';
+import { createAnatomyFamily, defineAsHook, definePrototype } from '@proto.ui/core';
 import { getActiveAsHookContext } from '@proto.ui/core/internal';
+import {
+  ANATOMY_GET_PROTO_CAP,
+  ANATOMY_INSTANCE_TOKEN_CAP,
+  ANATOMY_PARENT_CAP,
+  ANATOMY_ROOT_TARGET_CAP,
+  type AnatomyPort,
+} from '@proto.ui/module-anatomy';
 import { SYS_CAP } from '@proto.ui/module-base';
 import {
   PRESENCE_HOST_BRIDGE_CAP,
@@ -244,23 +251,89 @@ describe('runtime wave-2 session, orchestrator, and as-hook regressions', () => 
     expect(messages).toContain('before-dispose-err');
   });
 
-  it('supports frozen prototypes in as-hook trace and handles cyclic objects & class instances in projectStateValue', () => {
+  it('exposes readonly __asHooks trace on frozen prototypes for anatomy required-hook checks and handles cyclic/class state values', async () => {
     const asSample = defineAsHook({
       name: 'as-frozen-sample',
       setup() {},
     });
+    const family = createAnatomyFamily('rt-frozen-hook-req', {
+      roles: {
+        root: {
+          cardinality: { min: 1, max: 1 },
+          requires: [{ kind: 'hook', name: 'as-frozen-sample' }],
+        },
+      },
+    });
     const frozenProto = Object.freeze(
       definePrototype({
         name: 'rt-frozen-proto',
-        setup() {
+        setup(def) {
           asSample();
+          def.anatomy.claim(family, { role: 'root' });
           return (r) => r.el('div', {}, ['frozen']);
         },
       })
     );
+    const frozenMissingHook = Object.freeze(
+      definePrototype({
+        name: 'rt-frozen-proto-missing',
+        setup(def) {
+          def.anatomy.claim(family, { role: 'root' });
+          return (r) => r.el('div', {}, ['missing']);
+        },
+      })
+    );
 
+    expect(Object.isExtensible(frozenProto)).toBe(false);
+    expect(Object.hasOwn(frozenProto, '__asHooks')).toBe(true);
+
+    const mountWithAnatomy = async (proto: typeof frozenProto) => {
+      const token = {};
+      const session = createRuntimeSession(proto, {
+        prototypeName: proto.name,
+        getRawProps: () => ({}),
+        schedule: (fn) => fn(),
+        commit: (_children, signal) => signal?.done(),
+        onRuntimeReady: (wiring) => {
+          wiring.attach('anatomy', [
+            [ANATOMY_INSTANCE_TOKEN_CAP, token],
+            [ANATOMY_PARENT_CAP, () => null],
+            [ANATOMY_GET_PROTO_CAP, () => proto],
+            [ANATOMY_ROOT_TARGET_CAP, () => null],
+          ]);
+        },
+      });
+      await session.mount();
+      const diags = session.caps.getPort<AnatomyPort>('anatomy')!.getDiagnostics();
+      await session.dispose();
+      return diags;
+    };
+
+    const withHookDiags = await mountWithAnatomy(frozenProto);
+    const trace = (frozenProto as any).__asHooks;
+    expect(Object.isFrozen(trace)).toBe(true);
+    expect(trace).toEqual([
+      { name: 'as-frozen-sample', order: 0, privileged: false, mode: 'once' },
+    ]);
+    const desc = Object.getOwnPropertyDescriptor(frozenProto, '__asHooks');
+    expect(desc?.enumerable).toBe(false);
+    expect(desc?.configurable).toBe(false);
+    expect(desc?.set).toBeUndefined();
+    expect(withHookDiags.some((d) => d.code === 'ANATOMY_FAMILY_HOOK_REQUIRED')).toBe(false);
+
+    const missingHookDiags = await mountWithAnatomy(frozenMissingHook);
+    expect(missingHookDiags.some((d) => d.code === 'ANATOMY_FAMILY_HOOK_REQUIRED')).toBe(true);
+
+    // Raw frozen literal bypassing definePrototype must still not throw during setup.
+    const rawFrozen = Object.freeze({
+      name: 'rt-raw-frozen-proto',
+      setup() {
+        asSample();
+        return (r: any) => r.el('div', {}, ['raw']);
+      },
+    });
     expect(() => {
-      const inst = createRuntimeInstance(frozenProto);
+      const inst = createRuntimeInstance(rawFrozen);
       inst.dispose();
     }).not.toThrow();
 

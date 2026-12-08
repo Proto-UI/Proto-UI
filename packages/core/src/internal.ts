@@ -1,4 +1,4 @@
-import type { AsHookRuntime } from './prototype';
+import type { AsHookRuntime, AsHookTraceEntry } from './prototype';
 import type { DefHandle } from './handles';
 
 export * from './spec/feedback/root-effect';
@@ -23,6 +23,20 @@ export type ActiveRuntimeDelayContext = Readonly<{
 const activeAsHookContexts: ActiveAsHookContext[] = [];
 const activeRuntimeDelayContexts: ActiveRuntimeDelayContext[] = [];
 const asHookRuntimeByDef = new WeakMap<object, AsHookRuntime>();
+const asHookTraces = new WeakMap<object, AsHookTraceEntry[]>();
+
+export function asHookTrace(proto: object): AsHookTraceEntry[] {
+  let list = asHookTraces.get(proto);
+  if (!list) {
+    asHookTraces.set(proto, (list = []));
+    if (!Object.hasOwn(proto, '__asHooks')) {
+      try {
+        Object.defineProperty(proto, '__asHooks', { get: () => Object.freeze(list!.slice()) });
+      } catch {}
+    }
+  }
+  return list;
+}
 
 export function enterActiveAsHookContext(ctx: ActiveAsHookContext): void {
   activeAsHookContexts.push(ctx);
