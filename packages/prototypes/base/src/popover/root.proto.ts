@@ -75,12 +75,16 @@ function setupPopoverRoot(def: DefHandle<PopoverRootProps, PopoverRootExposes>):
 
   const syncContext = (run: any) => {
     const current: PopoverContextValue = run.context.read(POPOVER_CONTEXT);
-    const nextOpen = open?.get() ?? false;
+    const controlled = run.props.isProvided('open');
+    const nextOpen =
+      !controlled && current.requestVersion > lastRequestVersion
+        ? current.open
+        : (open?.get() ?? false);
     const next = {
       ...current,
       open: nextOpen,
       openSessionId: current.openSessionId + (!current.open && nextOpen ? 1 : 0),
-      controlled: run.props.isProvided('open'),
+      controlled,
       disabled: !!run.props.get().disabled,
       alert: false,
       a11yLabel: run.props.get().a11yLabel ?? '',
