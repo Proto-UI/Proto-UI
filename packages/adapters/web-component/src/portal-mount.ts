@@ -346,6 +346,7 @@ export function createWebComponentPortalMount() {
       };
       const bindAdoption = () => {
         unbindAdoption?.();
+        unbindAdoption = null;
         const owner = findPortalOwner(parent);
         if (!owner) return;
         const adoptions = adoptedProjections.get(owner) ?? new Set();
@@ -353,7 +354,8 @@ export function createWebComponentPortalMount() {
         adoptedProjections.set(owner, adoptions);
         unbindAdoption = () => {
           adoptions.delete(adopt);
-          if (!adoptions.size) adoptedProjections.delete(owner);
+          if (!adoptions.size && adoptedProjections.get(owner) === adoptions)
+            adoptedProjections.delete(owner);
         };
       };
       const onMutation = () => {
@@ -410,6 +412,7 @@ export function createWebComponentPortalMount() {
         endReveal();
         offDestination();
         unbindAdoption?.();
+        unbindAdoption = null;
         const wasProjected = projected;
         const ownedProjection = ownsProjection();
         projected = false;
