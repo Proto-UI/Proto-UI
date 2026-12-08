@@ -5,6 +5,7 @@ import {
   type PresenceEnvironment,
   type PresenceSample,
 } from '../src/presence/projector';
+import { matchesPresenceOpacityTarget, matchesPresenceTopTarget } from '../src/presence/top-target';
 import type { PresencePresentationFrame } from '../src/presence/sink';
 
 function fixture() {
@@ -292,5 +293,24 @@ describe('independent containing-block presence channels', () => {
     expect(f.samples).toHaveLength(completedSamples);
     expect(f.outcomes).toEqual(['finished']);
     expect(f.queue.size).toBe(0);
+  });
+  it('rejects negative inset utilities and !-modified timing utilities in presence target matchers', () => {
+    const topOneRem = { px: 0, rootText: 1, containingBlock: 0 };
+    expect(matchesPresenceTopTarget(['top-4'], topOneRem)).toBe(true);
+    expect(matchesPresenceTopTarget(['top-4', '-inset-4'], topOneRem)).toBe(false);
+    expect(matchesPresenceTopTarget(['top-4', '-inset-y-2'], topOneRem)).toBe(false);
+    expect(matchesPresenceTopTarget(['top-4', '-inset-0'], topOneRem)).toBe(false);
+
+    for (const timing of [
+      '!transition',
+      'transition!',
+      '!transition-all',
+      '!animate-pulse',
+      'hover:!transition',
+    ]) {
+      expect(matchesPresenceTopTarget(['top-4', timing], topOneRem)).toBe(false);
+      expect(matchesPresenceOpacityTarget(['opacity-50', timing], 0.5)).toBe(false);
+    }
+    expect(matchesPresenceOpacityTarget(['opacity-50'], 0.5)).toBe(true);
   });
 });

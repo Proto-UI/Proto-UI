@@ -41,13 +41,8 @@ const replacements = [
     path: new URL('../CONTRIBUTING.md', import.meta.url),
     pairs: [
       {
-        pattern:
-          /If you are unsure, open an Issue first\. You do not need to join Discord to contribute, but a quick heads-up helps reviewers help you faster\./,
-        value: `If you are unsure, open an Issue first. You do not need to join [Discord](${links.discord}) to contribute, but a quick heads-up there can help reviewers help you faster.`,
-      },
-      {
-        pattern: /- Discord is available for quick syncs, but not required\./,
-        value: `- [Discord](${links.discord}) is available for quick syncs, but not required.`,
+        pattern: /- \[Discord\]\([^)]+\) — quick coordination/,
+        value: `- [Discord](${links.discord}) — quick coordination`,
       },
     ],
   },
@@ -56,7 +51,7 @@ const replacements = [
     pairs: [
       {
         pattern:
-          /Questions better suited to quick exchanges, temporary follow-ups, or more open-ended discussion fit better in the Discord community\./,
+          /Questions better suited to quick exchanges, temporary follow-ups, or more open-ended discussion fit better in the \[Discord community\]\([^)]+\)\./,
         value: `Questions better suited to quick exchanges, temporary follow-ups, or more open-ended discussion fit better in the [Discord community](${links.discord}).`,
       },
     ],
@@ -65,7 +60,7 @@ const replacements = [
     path: new URL('../apps/www/src/content/docs/zh-cn/whitepaper/faq.md', import.meta.url),
     pairs: [
       {
-        pattern: /适合快速交流、临时追问或发散讨论的问题，则更适合放到 Discord 社群。/,
+        pattern: /适合快速交流、临时追问或发散讨论的问题，则更适合放到 \[Discord 社群\]\([^)]+\)。/,
         value: `适合快速交流、临时追问或发散讨论的问题，则更适合放到 [Discord 社群](${links.discord})。`,
       },
     ],
@@ -75,6 +70,11 @@ const replacements = [
 for (const target of replacements) {
   let content = await readFile(target.path, 'utf8');
   for (const { pattern, value } of target.pairs) {
+    if (!pattern.test(content)) {
+      throw new Error(
+        `[sync-shared-links] pattern ${pattern} did not match ${target.path.pathname}`
+      );
+    }
     content = content.replace(pattern, value);
   }
   await writeFile(target.path, content, 'utf8');

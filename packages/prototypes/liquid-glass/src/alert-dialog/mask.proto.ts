@@ -13,11 +13,13 @@ export default definePrototype<AlertDialogMaskProps, AlertDialogMaskExposes>({
     const { open } = behavior.stateHandles;
     def.feedback.style.use(tw('fixed inset-0 z-40 bg-black/40'));
     def.rule({
-      when: (w) => w.state(open).eq(true),
+      when: (w) =>
+        w.all(w.state(open).eq(true), w.meta('preference.reducedMotion').eq('no-preference')),
       intent: (i) => i.feedback.style.use(tw('animate-in fade-in-0 duration-200')),
     });
     def.rule({
-      when: (w) => w.state(open).eq(false),
+      when: (w) =>
+        w.all(w.state(open).eq(false), w.meta('preference.reducedMotion').eq('no-preference')),
       intent: (i) => i.feedback.style.use(tw('animate-out fade-out-0 duration-150')),
     });
     behavior.asTransition.configure({ enterDuration: 200, leaveDuration: 150 });

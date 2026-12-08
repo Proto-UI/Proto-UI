@@ -13,8 +13,7 @@ export default definePrototype<CheckboxIndicatorProps, CheckboxIndicatorExposes>
   setup(def) {
     const inherited = asCheckboxIndicator();
     const state = inherited.stateHandles;
-    if (!state)
-      throw new Error('[duostrap-checkbox-indicator] Base context state required.');
+    if (!state) throw new Error('[duostrap-checkbox-indicator] Base context state required.');
     def.feedback.style.use(
       tw('inline-flex w-3 h-3 items-center justify-center text-current pointer-events-none')
     );
@@ -29,10 +28,12 @@ export default definePrototype<CheckboxIndicatorProps, CheckboxIndicatorExposes>
     };
     state.checked.watch(refresh);
     state.indeterminate.watch(refresh);
-    def.lifecycle.onUnmounted(() => {
+    const clearUpdate = () => {
       update?.cancel();
       update = null;
-    });
+    };
+    def.lifecycle.onBeforeDispose(clearUpdate);
+    def.lifecycle.onUnmounted(clearUpdate);
     return (renderer) => {
       const d = state.indeterminate.get()
         ? 'M5 12H19'

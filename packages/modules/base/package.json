@@ -3,6 +3,7 @@
   "version": "0.3.0",
   "private": false,
   "type": "module",
+  "sideEffects": false,
   "dependencies": {
     "@proto.ui/core": "workspace:*"
   },
@@ -11,6 +12,16 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "default": "./dist/index.js"
+    },
+    "./web/actions": {
+      "types": "./dist/web/actions.d.ts",
+      "import": "./dist/web/actions.js",
+      "default": "./dist/web/actions.js"
+    },
+    "./web/tasks": {
+      "types": "./dist/web/tasks.d.ts",
+      "import": "./dist/web/tasks.js",
+      "default": "./dist/web/tasks.js"
     }
   },
   "description": "Base package for building Proto UI modules.",

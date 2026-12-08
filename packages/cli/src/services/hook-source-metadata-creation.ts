@@ -135,7 +135,7 @@ export function createHookSourceMetadataCreationGuard(
       !ts.isIdentifier(symbol.declaration.name) ||
       !symbol.declaration.initializer ||
       !ts.isVariableDeclarationList(symbol.declaration.parent) ||
-      symbol.declaration.parent.flags !== ts.NodeFlags.Const
+      (symbol.declaration.parent.flags & ts.NodeFlags.BlockScoped) !== ts.NodeFlags.Const
     )
       return null;
     return { declaration: symbol.declaration, module: symbol.module };
@@ -323,7 +323,7 @@ export function createHookSourceMetadataCreationGuard(
       !ts.isIdentifier(declaration.name) ||
       !declaration.initializer ||
       !ts.isVariableDeclarationList(declaration.parent) ||
-      !(declaration.parent.flags & ts.NodeFlags.Const) ||
+      (declaration.parent.flags & ts.NodeFlags.BlockScoped) !== ts.NodeFlags.Const ||
       activeValues.has(declaration)
     )
       return false;
@@ -611,14 +611,14 @@ export function createHookSourceMetadataCreationGuard(
         return true;
       if (ts.isClassDeclaration(statement)) return classClosed(statement, module);
       if (ts.isVariableStatement(statement)) {
-        const flags = statement.declarationList.flags;
+        const flags = statement.declarationList.flags & ts.NodeFlags.BlockScoped;
         // using/await using add disposal effects and are not const bindings.
         if (flags !== ts.NodeFlags.Const && flags !== ts.NodeFlags.Let) return false;
         return statement.declarationList.declarations.every(
           (declaration) =>
             ts.isIdentifier(declaration.name) &&
             !!declaration.initializer &&
-            (flags & ts.NodeFlags.Const
+            (flags === ts.NodeFlags.Const
               ? valueClosed(declaration.initializer, module)
               : primitive(declaration.initializer, module))
         );

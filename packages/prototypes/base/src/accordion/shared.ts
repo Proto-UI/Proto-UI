@@ -53,14 +53,24 @@ export function requestAccordionOpen(
   open: boolean,
   reason: AccordionReason
 ): boolean {
-  const request = run.anatomy.partsOf(ACCORDION_FAMILY, 'root')[0]?.getExpose('requestOpen');
-  return typeof request === 'function' ? request(value, open, reason) : false;
+  try {
+    const request = run.anatomy.partsOf(ACCORDION_FAMILY, 'root')[0]?.getExpose('requestOpen');
+    return typeof request === 'function' ? request(value, open, reason) : false;
+  } catch (error) {
+    if ((error as { code?: string })?.code === 'ANATOMY_CLAIM_INVALID') return false;
+    throw error;
+  }
 }
 export function notifyAccordionItemsChanged(run: RunHandle<any>): void {
-  run.context.update(ACCORDION_CONTEXT, (previous) => ({
-    ...previous,
-    validationVersion: previous.validationVersion + 1,
-  }));
+  try {
+    run.context.update(ACCORDION_CONTEXT, (previous) => ({
+      ...previous,
+      validationVersion: previous.validationVersion + 1,
+    }));
+  } catch (error) {
+    if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return;
+    throw error;
+  }
 }
 export function readAccordionState<T>(part: AnatomyPartView, key: string): T | undefined {
   const state = part.getExpose(key) as { get?(): T } | null;

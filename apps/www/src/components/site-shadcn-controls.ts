@@ -103,11 +103,34 @@ function siteControlFamily(element: HTMLElement): SiteLibraryFamily {
   return element.localName.startsWith('wc-brutalist-') ? 'brutalist' : 'shadcn';
 }
 
-export function supportsSiteSelectValue(root: SiteSelectRoot, value: string): boolean {
-  const { SelectItem } = siteControlTags(siteControlFamily(root));
-  return [...root.querySelectorAll<HTMLElement>(SelectItem)].some(
-    (item) => item.dataset.value === value && item.closest('[data-site-select-root]') === root
+function resolveSelectContent(
+  root: SiteSelectRoot,
+  family: SiteLibraryFamily = siteControlFamily(root)
+): HTMLElement | null {
+  const { SelectTrigger, SelectContent } = siteControlTags(family);
+  const direct = [...root.querySelectorAll<HTMLElement>(SelectContent)].find(
+    (content) => content.closest('[data-site-select-root]') === root
   );
+  if (direct) return direct;
+  const trigger = root.querySelector<HTMLElement>(SelectTrigger);
+  const contentId = trigger?.getAttribute('aria-controls');
+  if (!contentId) return null;
+  const linkedContent = root.ownerDocument.getElementById(contentId);
+  if (!linkedContent?.matches(SelectContent)) return null;
+  const ownerRoot = linkedContent.closest('[data-site-select-root]');
+  return ownerRoot === null || ownerRoot === root ? linkedContent : null;
+}
+
+export function supportsSiteSelectValue(root: SiteSelectRoot, value: string): boolean {
+  const family = siteControlFamily(root);
+  const { SelectItem } = siteControlTags(family);
+  const content = resolveSelectContent(root, family);
+  const scope = content ?? root;
+  return [...scope.querySelectorAll<HTMLElement>(SelectItem)].some((item) => {
+    if (item.dataset.value !== value) return false;
+    const ownerRoot = item.closest('[data-site-select-root]');
+    return content ? ownerRoot === null || ownerRoot === root : ownerRoot === root;
+  });
 }
 
 /**
@@ -387,8 +410,7 @@ function initializeSelect(root: SiteSelectRoot): void {
   if (!customElements.get(root.localName)) return;
   retainFocusedNativeSelectFallback(root);
   const family = siteControlFamily(root);
-  const { SelectTrigger, SelectValue, SelectContent, SelectItem, SelectItemText } =
-    siteControlTags(family);
+  const { SelectTrigger, SelectValue, SelectItem, SelectItemText } = siteControlTags(family);
   root.dataset.siteControlFamily = family;
   const initialized = root.dataset.siteShadcnInitialized === '1';
   // The documentation Runtime selector owns enlarged-text reflow for its
@@ -459,11 +481,7 @@ function initializeSelect(root: SiteSelectRoot): void {
 
   // A breakpoint can change while this same Content is portalled. Follow the
   // site's existing IDREF so the placement input follows its live owner too.
-  const contentId = trigger?.getAttribute('aria-controls');
-  const linkedContent = contentId ? root.ownerDocument.getElementById(contentId) : null;
-  const content =
-    root.querySelector<HTMLElement>(SelectContent) ??
-    (linkedContent?.matches(`${SelectContent}[data-site-select-content]`) ? linkedContent : null);
+  const content = resolveSelectContent(root, family);
   if (content) {
     // Portaled content needs its own family theme rather than root inheritance.
     content.dataset.siteControlFamily = family;
@@ -494,7 +512,8 @@ function initializeSelect(root: SiteSelectRoot): void {
     });
   }
 
-  root.querySelectorAll<HTMLElement>(SelectItem).forEach((item) => {
+  const itemScope = content ?? root;
+  itemScope.querySelectorAll<HTMLElement>(SelectItem).forEach((item) => {
     applyProps(item, {
       value: item.dataset.value ?? '',
       textValue: item.dataset.textValue ?? item.textContent?.trim() ?? '',
@@ -505,7 +524,7 @@ function initializeSelect(root: SiteSelectRoot): void {
   if (docsRuntime) {
     // Compact popper rows can grow with enlarged Trigger/Value text. In wide
     // item alignment these labels must still fit the shared row box.
-    root.querySelectorAll<HTMLElement>(SelectItemText).forEach((text) => {
+    itemScope.querySelectorAll<HTMLElement>(SelectItemText).forEach((text) => {
       applyProps(text, {
         surfaceStyle: {
           minWidth: '0',

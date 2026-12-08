@@ -7,9 +7,9 @@ import {
 } from '@proto.ui/core';
 import { asAccessible, asFocusable } from '@proto.ui/hooks';
 import {
+  createTooltipInteraction,
   TOOLTIP_CONTEXT,
   TOOLTIP_FAMILY,
-  updateTooltipInteraction,
   type TooltipContextValue,
 } from './shared';
 import type {
@@ -40,6 +40,8 @@ function setupTooltipIntent(
     mode: 'append',
   });
 
+  const interaction = createTooltipInteraction('trigger');
+
   const syncContext = (run: RunHandle<TooltipTriggerProps>, ctx: TooltipContextValue) => {
     const nextDisabled = !!run.props.get().disabled || ctx.disabled;
     disabled.set(nextDisabled, 'reason: tooltip trigger disabled sync');
@@ -52,7 +54,7 @@ function setupTooltipIntent(
     if (!nextDisabled) return;
     hovered.set(false, 'reason: tooltip trigger disabled');
     if (!ctx.triggerHovered && !ctx.triggerFocused) return;
-    updateTooltipInteraction(
+    interaction.update(
       run,
       { triggerHovered: false, triggerFocused: false },
       'trigger.pointerleave'
@@ -69,20 +71,31 @@ function setupTooltipIntent(
   });
   def.props.watch(['disabled'], (run) => syncContext(run, run.context.read(TOOLTIP_CONTEXT)));
   def.lifecycle.onCreated((run) => syncContext(run, run.context.read(TOOLTIP_CONTEXT)));
+  def.lifecycle.onMounted((run) => {
+    interaction.mount(run);
+    syncContext(run, run.context.read(TOOLTIP_CONTEXT));
+  });
+
+  const releaseTriggerInteraction = () => {
+    hovered.set(false, 'reason: tooltip trigger unmounted');
+    interaction.release();
+  };
+  def.lifecycle.onUnmounted(releaseTriggerInteraction);
+  def.lifecycle.onBeforeDispose(releaseTriggerInteraction);
 
   def.event.on('pointer.enter', (run) => {
     if (disabled.get()) return;
     hovered.set(true, 'reason: tooltip trigger pointer.enter');
-    updateTooltipInteraction(run, { triggerHovered: true }, 'trigger.pointerenter');
+    interaction.update(run, { triggerHovered: true }, 'trigger.pointerenter');
   });
   def.event.on('pointer.leave', (run) => {
     hovered.set(false, 'reason: tooltip trigger pointer.leave');
-    updateTooltipInteraction(run, { triggerHovered: false }, 'trigger.pointerleave');
+    interaction.update(run, { triggerHovered: false }, 'trigger.pointerleave');
   });
 
   focused.watch((run, event) => {
     if (event.type !== 'next') return;
-    updateTooltipInteraction(
+    interaction.update(
       run,
       { triggerFocused: event.next && !disabled.get() },
       event.next ? 'trigger.focus' : 'trigger.blur'

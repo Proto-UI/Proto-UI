@@ -22,16 +22,19 @@ export function setupPopupMotion(
   open: State<boolean>
 ) {
   def.rule({
-    when: (w) => w.state(open).eq(true),
+    when: (w) =>
+      w.all(w.state(open).eq(true), w.not(w.meta('preference.reducedMotion').eq('reduce'))),
     intent: (i) => i.feedback.style.use(POPUP_OPEN_MOTION),
   });
   def.rule({
-    when: (w) => w.state(open).eq(false),
+    when: (w) =>
+      w.all(w.state(open).eq(false), w.not(w.meta('preference.reducedMotion').eq('reduce'))),
     intent: (i) => i.feedback.style.use(POPUP_CLOSE_MOTION),
   });
   for (const [side, animation] of POPUP_SIDE_MOTION) {
     def.rule({
-      when: (w) => w.prop('side').eq(side),
+      when: (w) =>
+        w.all(w.prop('side').eq(side), w.not(w.meta('preference.reducedMotion').eq('reduce'))),
       intent: (i) => i.feedback.style.use(animation),
     });
   }

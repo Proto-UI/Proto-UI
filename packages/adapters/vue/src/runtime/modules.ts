@@ -32,6 +32,7 @@ import {
 import {
   cancelWebEventDefaultAction,
   createCapsWiring,
+  createWebOverlayTargetHost,
   retainWebPortalDirection,
   createWebMoveGestureHost,
   type LogicalInstanceToken,
@@ -97,6 +98,7 @@ import {
   OVERLAY_GLOBAL_MOUNT_CAP,
   OVERLAY_LAYER_SCHEDULER_CAP,
   OVERLAY_MODAL_CAP,
+  OVERLAY_TARGET_HOST_CAP,
   createWebOverlayModal,
   type OverlayGlobalMount,
   type OverlayLayerScheduler,
@@ -207,9 +209,9 @@ export function createVueOverlayGlobalMount(
   };
 }
 
-/** Owner/instance capabilities that are valid before a host view exists. */
-export function createVueOwnerModules<Props extends PropsBaseType>(
-  args: VueOwnerModulesArgs<Props>
+function createVueBaseWiring<Props extends PropsBaseType>(
+  args: VueOwnerModulesArgs<Props>,
+  withDomOrder = false
 ) {
   const {
     instanceToken,
@@ -222,40 +224,28 @@ export function createVueOwnerModules<Props extends PropsBaseType>(
     viewportSource,
     setExposes,
   } = args;
-
+  const parentOf = (inst: unknown) => getLogicalParent(inst as LogicalInstanceToken);
+  const protoOf = (inst: unknown) => getLogicalPrototype(inst as LogicalInstanceToken);
   return createCapsWiring()
-    .use('feedback', [
-      [MATERIAL_PAINT_RESERVATION_CAP, true],
-      ...(args.ownedDecoration ? [[OWNED_DECORATION_CAP, true] as const] : []),
-    ])
     .use('props', [[RAW_PROPS_SOURCE_CAP, rawPropsSource]])
     .use('expose-event', [[EXPOSE_EVENT_SINK_CAP, emit]])
-    .use('focus', [
-      [FOCUS_INSTANCE_TOKEN_CAP, instanceToken],
-      [FOCUS_PARENT_CAP, (inst: unknown) => getLogicalParent(inst as LogicalInstanceToken)],
-      [FOCUS_RUN_IN_CALLBACK_CAP, args.runInCallbackScope],
-    ])
     .use('expose-state', [
-      [
-        EXPOSES_RECORD_SINK_CAP,
-        (record: Record<string, unknown>) => {
-          setExposes(record ?? {});
-        },
-      ],
+      [EXPOSES_RECORD_SINK_CAP, (record: Record<string, unknown>) => setExposes(record ?? {})],
     ])
     .use('context', [
       [CONTEXT_INSTANCE_TOKEN_CAP, instanceToken],
-      [CONTEXT_PARENT_CAP, (inst: unknown) => getLogicalParent(inst as LogicalInstanceToken)],
+      [CONTEXT_PARENT_CAP, parentOf],
     ])
     .use('anatomy', [
       [ANATOMY_INSTANCE_TOKEN_CAP, instanceToken],
       [ANATOMY_PARENT_CAP, getLogicalParent],
-      [ANATOMY_GET_PROTO_CAP, (inst: unknown) => getLogicalPrototype(inst as LogicalInstanceToken)],
+      [ANATOMY_GET_PROTO_CAP, protoOf],
       [ANATOMY_ROOT_TARGET_CAP, getLogicalRoot],
+      ...(withDomOrder ? [[ANATOMY_ORDER_OBSERVER_CAP, createDomOrderObserver] as const] : []),
     ])
     .use('as-trigger', [
       [AS_TRIGGER_INSTANCE_CAP, instanceToken],
-      [AS_TRIGGER_PARENT_CAP, (inst: unknown) => getLogicalParent(inst as LogicalInstanceToken)],
+      [AS_TRIGGER_PARENT_CAP, parentOf],
       [
         AS_TRIGGER_MERGE_GROUP_CAP,
         (inst: unknown, anchor: unknown) =>
@@ -265,10 +255,7 @@ export function createVueOwnerModules<Props extends PropsBaseType>(
         AS_TRIGGER_GET_GROUP_EVENT_TARGET_CAP,
         (inst: unknown) => getLogicalEventTarget(inst as LogicalInstanceToken),
       ],
-      [
-        AS_TRIGGER_GET_PROTO_CAP,
-        (inst: unknown) => getLogicalPrototype(inst as LogicalInstanceToken),
-      ],
+      [AS_TRIGGER_GET_PROTO_CAP, protoOf],
     ])
     .use('rule-meta', [
       [RULE_META_GET_CAP, getMeta],
@@ -283,6 +270,22 @@ export function createVueOwnerModules<Props extends PropsBaseType>(
     ])
     .use('rule-expose-state-web', [
       [RULE_EXPOSE_STATE_WEB_NATIVE_VARIANT_POLICY_CAP, createExposeStateWebNativeVariantPolicy],
+    ]);
+}
+
+/** Owner/instance capabilities that are valid before a host view exists. */
+export function createVueOwnerModules<Props extends PropsBaseType>(
+  args: VueOwnerModulesArgs<Props>
+) {
+  return createVueBaseWiring(args)
+    .use('feedback', [
+      [MATERIAL_PAINT_RESERVATION_CAP, true],
+      ...(args.ownedDecoration ? [[OWNED_DECORATION_CAP, true] as const] : []),
+    ])
+    .use('focus', [
+      [FOCUS_INSTANCE_TOKEN_CAP, args.instanceToken],
+      [FOCUS_PARENT_CAP, (inst: unknown) => getLogicalParent(inst as LogicalInstanceToken)],
+      [FOCUS_RUN_IN_CALLBACK_CAP, args.runInCallbackScope],
     ])
     .use('overlay', () => [
       ...(args.overlayLayerScheduler
@@ -334,22 +337,7 @@ export function createVueModules<Props extends PropsBaseType>(args: {
   overlayLayerScheduler?: OverlayLayerScheduler;
   getPortalOrigin?: () => Node | null;
 }) {
-  const {
-    el,
-    instanceToken,
-    router,
-    emit,
-    rawPropsSource,
-    effectsPort,
-    getMeta,
-    colorSchemeSource,
-    preferenceSource,
-    styleSupportSource,
-    viewportSource,
-    exposeStateWebMode,
-    scrollProjection,
-    setExposes,
-  } = args;
+  const { el, instanceToken, router, effectsPort, exposeStateWebMode, scrollProjection } = args;
 
   const request = args.focusIntentState ?? {};
   const getTriggerSurface = () => {
@@ -371,7 +359,7 @@ export function createVueModules<Props extends PropsBaseType>(args: {
   const physicalControl = () => args.getCurrentElement() as HTMLTextAreaElement | null;
   const physicalImage = () => args.getCurrentElement() as HTMLImageElement | null;
 
-  return createCapsWiring()
+  return createVueBaseWiring(args, true)
     .use('control-label', [
       [
         CONTROL_LABEL_HOST_CAP,
@@ -394,7 +382,6 @@ export function createVueModules<Props extends PropsBaseType>(args: {
       [IMAGE_VIEW_HOST_CAP, createWebImageViewHost(physicalImage)],
       [IMAGE_VIEW_RUN_IN_CALLBACK_CAP, args.runInCallbackScope],
     ])
-    .use('props', [[RAW_PROPS_SOURCE_CAP, rawPropsSource]])
     .use('feedback', [
       [MATERIAL_PAINT_RESERVATION_CAP, true],
       ...(args.ownedDecoration ? [[OWNED_DECORATION_CAP, true] as const] : []),
@@ -429,7 +416,6 @@ export function createVueModules<Props extends PropsBaseType>(args: {
       [EVENT_GLOBAL_INPUT_SCOPE_CAP, () => el.ownerDocument],
       [EVENT_CANCEL_DEFAULT_ACTION_CAP, cancelWebEventDefaultAction],
     ])
-    .use('expose-event', [[EXPOSE_EVENT_SINK_CAP, emit]])
     .use('focus', [
       [FOCUS_INSTANCE_TOKEN_CAP, instanceToken],
       [FOCUS_PARENT_CAP, (inst: unknown) => getLogicalParent(inst as LogicalInstanceToken)],
@@ -496,60 +482,10 @@ export function createVueModules<Props extends PropsBaseType>(args: {
         },
       ],
     ])
-    .use('expose-state', [
-      [
-        EXPOSES_RECORD_SINK_CAP,
-        (record: Record<string, unknown>) => {
-          setExposes(record ?? {});
-        },
-      ],
-    ])
     .use('expose-state-web', () => [
       [HOST_ELEMENT_CAP, el],
       [EXPOSE_STATE_WEB_MAP_CAP, createExposeStateWebNameMap],
       ...(exposeStateWebMode ? [[EXPOSE_STATE_WEB_MODE_CAP, exposeStateWebMode] as const] : []),
-    ])
-    .use('context', [
-      [CONTEXT_INSTANCE_TOKEN_CAP, instanceToken],
-      [CONTEXT_PARENT_CAP, (inst: unknown) => getLogicalParent(inst as LogicalInstanceToken)],
-    ])
-    .use('anatomy', [
-      [ANATOMY_INSTANCE_TOKEN_CAP, instanceToken],
-      [ANATOMY_PARENT_CAP, getLogicalParent],
-      [ANATOMY_GET_PROTO_CAP, (inst: unknown) => getLogicalPrototype(inst as LogicalInstanceToken)],
-      [ANATOMY_ROOT_TARGET_CAP, getLogicalRoot],
-      [ANATOMY_ORDER_OBSERVER_CAP, createDomOrderObserver],
-    ])
-    .use('as-trigger', [
-      [AS_TRIGGER_INSTANCE_CAP, instanceToken],
-      [AS_TRIGGER_PARENT_CAP, (inst: unknown) => getLogicalParent(inst as LogicalInstanceToken)],
-      [
-        AS_TRIGGER_MERGE_GROUP_CAP,
-        (inst: unknown, anchor: unknown) =>
-          mergeLogicalTriggerGroup(inst as LogicalInstanceToken, anchor as LogicalInstanceToken),
-      ],
-      [
-        AS_TRIGGER_GET_GROUP_EVENT_TARGET_CAP,
-        (inst: unknown) => getLogicalEventTarget(inst as LogicalInstanceToken),
-      ],
-      [
-        AS_TRIGGER_GET_PROTO_CAP,
-        (inst: unknown) => getLogicalPrototype(inst as LogicalInstanceToken),
-      ],
-    ])
-    .use('rule-meta', [
-      [RULE_META_GET_CAP, getMeta],
-      ...(colorSchemeSource
-        ? [[RULE_META_COLOR_SCHEME_SOURCE_CAP, colorSchemeSource] as const]
-        : []),
-      ...(preferenceSource ? [[RULE_META_PREFERENCE_SOURCE_CAP, preferenceSource] as const] : []),
-      ...(viewportSource ? [[RULE_META_VIEWPORT_SOURCE_CAP, viewportSource] as const] : []),
-      ...(styleSupportSource
-        ? [[RULE_META_STYLE_SUPPORT_SOURCE_CAP, styleSupportSource] as const]
-        : []),
-    ])
-    .use('rule-expose-state-web', [
-      [RULE_EXPOSE_STATE_WEB_NATIVE_VARIANT_POLICY_CAP, createExposeStateWebNativeVariantPolicy],
     ])
     .use('hit-participation', [
       [HOST_ELEMENT_CAP, el],
@@ -580,6 +516,7 @@ export function createVueModules<Props extends PropsBaseType>(args: {
     ])
     .use('overlay', () => [
       [HOST_ELEMENT_CAP, el],
+      [OVERLAY_TARGET_HOST_CAP, createWebOverlayTargetHost(el, args.getCurrentElement)],
       [OVERLAY_GLOBAL_MOUNT_CAP, createVueOverlayGlobalMount(instanceToken, args.getPortalOrigin)],
       [OVERLAY_MODAL_CAP, createWebOverlayModal(el.ownerDocument)],
       ...(args.overlayLayerScheduler

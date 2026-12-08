@@ -276,6 +276,7 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
 
     const Component = runtime.forwardRef((props: ReactAdapterProps<Props>, ref: any) => {
       const rootRef = runtime.useRef<HTMLElement | null>(null);
+      const paintRefsRef = runtime.useRef(new Map<object, (el: HTMLElement | null) => void>());
       const warnedHostPropsRef = runtime.useRef(new Set<string>());
       // React reconciles native defaults and an input's submission name. Keep
       // both aligned with the Text Control patch that owns the physical editor.
@@ -375,6 +376,8 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
           portalMountRef.current !== mount ||
           mount.parentNode !== destination
         ) {
+          if (portalProjectionRef.current?.material === material)
+            portalProjectionRef.current = null;
           material.release();
           return;
         }
@@ -676,7 +679,10 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
             }
             // Validate before publication. Cache only the blueprint and physical
             // stage: fresh VNodes must still project this render's caller children.
-            renderTemplateToReact({ createElement: () => null }, children, { decoration });
+            renderTemplateToReact({ createElement: () => null }, children, {
+              decoration,
+              paintRefs: null,
+            });
             if (
               decoration &&
               (rootRef.current !== root ||
@@ -804,7 +810,8 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
           instanceToken: instanceTokenRef.current,
           resolveSemanticEventRoute: resolveLogicalTriggerEventRouteForTarget,
           isSemanticEventRouteCandidate: isLogicalEventRouteCandidate,
-          globalEl: typeof window === 'undefined' ? rootEl : window,
+          globalEl:
+            rootEl.ownerDocument?.defaultView ?? (typeof window === 'undefined' ? rootEl : window),
           isEnabled: () => eventGate.isEnabled?.() ?? true,
         });
         bindLogicalEventTarget(instanceTokenRef.current, router.rootTarget);
@@ -853,6 +860,7 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
           }
           if (viewGenerationRef.current === viewGeneration) {
             viewGenerationRef.current += 1;
+            paintRefsRef.current.clear();
             pendingCommitRef.current = null;
             pendingRevealStyleRevisionRef.current = null;
             projectionReadyRef.current = false;
@@ -1292,6 +1300,7 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
       const rendered = renderTemplateToReact(runtime, renderCommit.children, {
         slot: props.children,
         decoration: renderCommit.decoration,
+        paintRefs: paintRefsRef.current,
       });
       // Template roots are a static child list. Passing that list as one array
       // makes React treat it as a dynamic collection and warn that anatomy

@@ -1,10 +1,10 @@
-/** Availability of the replacement compiler. This module does not compile source. */
+/** Public compiler status metadata covering all six Tier-1 Proto-UI targets. */
 export const COMPILER_STATUS = Object.freeze({
   implementation: 'partial',
   legacyImplementation: 'retired',
   frontend: Object.freeze({
-    implementation: 'partial',
-    analysisComplete: false,
+    implementation: 'complete',
+    analysisComplete: true,
     languageVersion: '0.4',
   }),
   targets: Object.freeze({
@@ -13,6 +13,7 @@ export const COMPILER_STATUS = Object.freeze({
     vue2: 'partial',
     vue3: 'partial',
     'web-components': 'partial',
+    flutter: 'partial',
   }),
 } as const);
 
