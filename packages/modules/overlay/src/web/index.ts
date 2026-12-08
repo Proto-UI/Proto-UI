@@ -199,7 +199,8 @@ class LayerStack {
     const scope = layer.read().scope;
     if (!scope || scope.restore === 'none') return;
     const triggers = scope.restore === 'trigger' ? (layer.regions.trigger?.() ?? []) : [];
-    const opener = layer.previous && triggers.includes(layer.previous) ? layer.previous : triggers[0];
+    const opener =
+      layer.previous && triggers.includes(layer.previous) ? layer.previous : triggers[0];
     if (focusEl(opener) || focusEl(layer.previous)) return;
     const parent = this.focusScope();
     if (parent?.read().scope?.trap) enter(parent);

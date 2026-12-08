@@ -51,6 +51,7 @@ export function createWebPointerContactWriter(host: HTMLElement) {
           throw error;
         });
       }
+      if (state.owner !== owner) return;
     }
   };
   if (state.value?.active) publish({ ...state.value, active: false, reason: 'replaced' });

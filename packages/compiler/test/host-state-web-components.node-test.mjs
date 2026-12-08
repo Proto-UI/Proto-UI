@@ -18,55 +18,134 @@ import { assertTransitionTaskLifetime } from './fixtures/authored-transition-tas
 import { numberBits } from '@proto.ui/compiler/ir';
 import { assertOrderedLedger } from './fixtures/ordered-ledger-host.mjs';
 
-const fixtureSource = { file: 'packages/compiler/test/host-state-web-components.node-test.mjs', start: 0, end: 0 };
+const fixtureSource = {
+  file: 'packages/compiler/test/host-state-web-components.node-test.mjs',
+  start: 0,
+  end: 0,
+};
 const bind = (id, type, name = id) => ({ id, name, type, source: fixtureSource });
 const lit = (value) => ({ kind: 'lit', value });
 const num = (n) => lit({ kind: 'number', bits: numberBits(n) });
 const txt = (value) => lit({ kind: 'text', value });
 const toks = (...values) => lit({ kind: 'tokens', values });
 const beh = (id, type, phase, dependencies, body, params = []) => ({
-  binding: bind(id, type), phase, params, body, dependencies,
+  binding: bind(id, type),
+  phase,
+  params,
+  body,
+  dependencies,
 });
-const ret = (value) => (value ? { kind: 'return', value, source: fixtureSource } : { kind: 'return', source: fixtureSource });
+const ret = (value) =>
+  value
+    ? { kind: 'return', value, source: fixtureSource }
+    : { kind: 'return', source: fixtureSource };
 
 function controlledSelection() {
   return {
-    version: 6, id: 'selection-control', name: 'SelectionControl', source: fixtureSource,
-    types: [], keys: [], externs: [], components: [], consumes: [], provides: [], capabilities: [],
-    tasks: [], created: [], signals: [bind('requested', 'text')], actions: [], projections: [],
+    version: 6,
+    id: 'selection-control',
+    name: 'SelectionControl',
+    source: fixtureSource,
+    types: [],
+    keys: [],
+    externs: [],
+    components: [],
+    consumes: [],
+    provides: [],
+    capabilities: [],
+    tasks: [],
+    created: [],
+    signals: [bind('requested', 'text')],
+    actions: [],
+    projections: [],
     props: [
-      bind('controlled', 'bool'), bind('accepted', 'text'), bind('candidate', 'text'),
-      bind('initial', 'text'), bind('disabled', 'bool'), bind('prefix', 'text'),
+      bind('controlled', 'bool'),
+      bind('accepted', 'text'),
+      bind('candidate', 'text'),
+      bind('initial', 'text'),
+      bind('disabled', 'bool'),
+      bind('prefix', 'text'),
     ],
-    fields: [], behaviors: [beh('label', 'text', 'pure', ['accepted'], [ret({ kind: 'prop', id: 'accepted' })])],
-    view: { kind: 'element', tag: 'button', source: fixtureSource, children: [{ kind: 'text', value: 'label', source: fixtureSource }] },
+    fields: [],
+    behaviors: [
+      beh('label', 'text', 'pure', ['accepted'], [ret({ kind: 'prop', id: 'accepted' })]),
+    ],
+    view: {
+      kind: 'element',
+      tag: 'button',
+      source: fixtureSource,
+      children: [{ kind: 'text', value: 'label', source: fixtureSource }],
+    },
   };
 }
 
 function orderedSignalLedger() {
   const counted = {
-    kind: 'set', target: 'count', source: fixtureSource,
-    value: { kind: 'bin', op: 'add', left: { kind: 'call', fn: 'currentCount', args: [] }, right: num(1) },
+    kind: 'set',
+    target: 'count',
+    source: fixtureSource,
+    value: {
+      kind: 'bin',
+      op: 'add',
+      left: { kind: 'call', fn: 'currentCount', args: [] },
+      right: num(1),
+    },
   };
-  const emitChanged = (value) => ({ kind: 'emit', target: 'changed', value, source: fixtureSource });
+  const emitChanged = (value) => ({
+    kind: 'emit',
+    target: 'changed',
+    value,
+    source: fixtureSource,
+  });
   const applyBody = (withAudit) => [
     { kind: 'set', target: 'value', value: { kind: 'prop', id: 'next' }, source: fixtureSource },
     counted,
     {
-      kind: 'if', source: fixtureSource,
-      test: { kind: 'bin', op: 'eq', operandType: 'text', left: { kind: 'prop', id: 'next' }, right: { kind: 'prop', id: 'allowed' } },
+      kind: 'if',
+      source: fixtureSource,
+      test: {
+        kind: 'bin',
+        op: 'eq',
+        operandType: 'text',
+        left: { kind: 'prop', id: 'next' },
+        right: { kind: 'prop', id: 'allowed' },
+      },
       then: [
         emitChanged({ kind: 'call', fn: 'currentValue', args: [] }),
-        ...(withAudit ? [{ kind: 'emit', target: 'audit', value: { kind: 'state', id: 'count' }, source: fixtureSource }] : []),
+        ...(withAudit
+          ? [
+              {
+                kind: 'emit',
+                target: 'audit',
+                value: { kind: 'state', id: 'count' },
+                source: fixtureSource,
+              },
+            ]
+          : []),
       ],
       else: [{ kind: 'fail', reason: 'not-allowed', source: fixtureSource }],
     },
   ];
   return {
-    version: 6, id: 'settled-ledger', name: 'Ledger', source: fixtureSource,
-    types: [], keys: [], externs: [], components: [], consumes: [], provides: [], capabilities: [],
-    tasks: [], created: [],
-    props: [bind('allowed', 'text'), bind('next', 'text'), bind('locked', 'bool'), bind('initial', 'text')],
+    version: 6,
+    id: 'settled-ledger',
+    name: 'Ledger',
+    source: fixtureSource,
+    types: [],
+    keys: [],
+    externs: [],
+    components: [],
+    consumes: [],
+    provides: [],
+    capabilities: [],
+    tasks: [],
+    created: [],
+    props: [
+      bind('allowed', 'text'),
+      bind('next', 'text'),
+      bind('locked', 'bool'),
+      bind('initial', 'text'),
+    ],
     fields: [
       { kind: 'state', binding: bind('value', 'text'), init: 'initialValue' },
       { kind: 'state', binding: bind('count', 'number'), init: 'zero' },
@@ -74,19 +153,43 @@ function orderedSignalLedger() {
       { kind: 'state', binding: bind('tone', 'tokens'), init: 'idleTone' },
     ],
     signals: [bind('changed', 'text'), bind('audit', 'number')],
-    projections: [{ name: 'value', fn: 'currentValue' }, { name: 'count', fn: 'currentCount' }],
+    projections: [
+      { name: 'value', fn: 'currentValue' },
+      { name: 'count', fn: 'currentCount' },
+    ],
     actions: [
-      { name: 'apply', fn: 'apply' }, { name: 'bump', fn: 'bump' }, { name: 'reset', fn: 'reset' },
-      { name: 'silent', fn: 'silent' }, { name: 'guarded', fn: 'guarded' }, { name: 'rename', fn: 'rename' },
+      { name: 'apply', fn: 'apply' },
+      { name: 'bump', fn: 'bump' },
+      { name: 'reset', fn: 'reset' },
+      { name: 'silent', fn: 'silent' },
+      { name: 'guarded', fn: 'guarded' },
+      { name: 'rename', fn: 'rename' },
       { name: 'ordered', fn: 'ordered' },
     ],
     behaviors: [
       beh('idleTone', 'tokens', 'init', [], [ret(toks('ledger', 'ledger-idle'))]),
       beh('currentTone', 'tokens', 'pure', ['tone'], [ret({ kind: 'state', id: 'tone' })]),
-      beh('rename', 'unit', 'action', [], [
-        { kind: 'set', target: 'value', value: { kind: 'ref', id: 'label' }, source: fixtureSource },
-        { kind: 'set', target: 'tone', value: toks('ledger', 'ledger-renamed'), source: fixtureSource },
-      ], [bind('label', 'text')]),
+      beh(
+        'rename',
+        'unit',
+        'action',
+        [],
+        [
+          {
+            kind: 'set',
+            target: 'value',
+            value: { kind: 'ref', id: 'label' },
+            source: fixtureSource,
+          },
+          {
+            kind: 'set',
+            target: 'tone',
+            value: toks('ledger', 'ledger-renamed'),
+            source: fixtureSource,
+          },
+        ],
+        [bind('label', 'text')]
+      ),
       beh('initialValue', 'text', 'init', ['initial'], [ret({ kind: 'prop', id: 'initial' })]),
       beh('zero', 'number', 'init', [], [ret(num(0))]),
       beh('emptyShadow', 'text', 'init', [], [ret(txt(''))]),
@@ -95,32 +198,80 @@ function orderedSignalLedger() {
       beh('isLocked', 'bool', 'pure', ['locked'], [ret({ kind: 'prop', id: 'locked' })]),
       beh('apply', 'unit', 'action', ['next', 'allowed', 'value', 'count'], applyBody(false)),
       beh('ordered', 'unit', 'action', ['next', 'allowed', 'value', 'count'], applyBody(true)),
-      beh('note', 'unit', 'action', ['count'], [
-        { kind: 'set', target: 'shadow', value: { kind: 'ref', id: 'noted' }, source: fixtureSource },
-        counted,
-      ], [bind('noted', 'text')]),
-      beh('bump', 'unit', 'action', ['next', 'count', 'shadow'], [
-        { kind: 'call', fn: 'note', effect: 'invoke', args: [{ kind: 'prop', id: 'next' }], source: fixtureSource },
-        emitChanged({ kind: 'state', id: 'shadow' }),
-      ]),
-      beh('reset', 'unit', 'action', [], [
-        { kind: 'set', target: 'value', value: txt('never'), source: fixtureSource },
-        { kind: 'fail', reason: 'never', source: fixtureSource },
-      ]),
-      beh('silent', 'unit', 'action', ['count'], [counted]),
-      beh('guarded', 'unit', 'action', ['locked', 'next'], [{
-        kind: 'if', source: fixtureSource,
-        test: { kind: 'call', fn: 'isLocked', args: [] },
-        then: [ret()],
-        else: [
-          { kind: 'set', target: 'value', value: { kind: 'prop', id: 'next' }, source: fixtureSource },
-          emitChanged({ kind: 'prop', id: 'next' }),
+      beh(
+        'note',
+        'unit',
+        'action',
+        ['count'],
+        [
+          {
+            kind: 'set',
+            target: 'shadow',
+            value: { kind: 'ref', id: 'noted' },
+            source: fixtureSource,
+          },
+          counted,
         ],
-      }]),
+        [bind('noted', 'text')]
+      ),
+      beh(
+        'bump',
+        'unit',
+        'action',
+        ['next', 'count', 'shadow'],
+        [
+          {
+            kind: 'call',
+            fn: 'note',
+            effect: 'invoke',
+            args: [{ kind: 'prop', id: 'next' }],
+            source: fixtureSource,
+          },
+          emitChanged({ kind: 'state', id: 'shadow' }),
+        ]
+      ),
+      beh(
+        'reset',
+        'unit',
+        'action',
+        [],
+        [
+          { kind: 'set', target: 'value', value: txt('never'), source: fixtureSource },
+          { kind: 'fail', reason: 'never', source: fixtureSource },
+        ]
+      ),
+      beh('silent', 'unit', 'action', ['count'], [counted]),
+      beh(
+        'guarded',
+        'unit',
+        'action',
+        ['locked', 'next'],
+        [
+          {
+            kind: 'if',
+            source: fixtureSource,
+            test: { kind: 'call', fn: 'isLocked', args: [] },
+            then: [ret()],
+            else: [
+              {
+                kind: 'set',
+                target: 'value',
+                value: { kind: 'prop', id: 'next' },
+                source: fixtureSource,
+              },
+              emitChanged({ kind: 'prop', id: 'next' }),
+            ],
+          },
+        ]
+      ),
     ],
     view: {
-      kind: 'element', tag: 'button', source: fixtureSource,
-      style: 'currentTone', disabled: 'isLocked', activate: 'guarded',
+      kind: 'element',
+      tag: 'button',
+      source: fixtureSource,
+      style: 'currentTone',
+      disabled: 'isLocked',
+      activate: 'guarded',
       children: [{ kind: 'text', value: 'currentValue', source: fixtureSource }],
     },
   };

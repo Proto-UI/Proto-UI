@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { tw, type ShaderPresentationDeclaration } from '@proto.ui/core';
 import { createWebShaderPresentationSink } from '../src/material/shader-webgl2';
 import { createWebShaderPresenter } from '../src/material/shader-webgl2-host';
+import * as shaderHost from '../src/material/shader-webgl2-host';
 import {
   createWebShaderScenePresenter,
   type WebShaderCanvasSceneLease,
@@ -159,6 +160,51 @@ describe('adapter-base wave-6 shader teardown & shadow-observer regressions', ()
 
     for (const diag of prevDiags) {
       expect(sink2.diagnostics?.()).toContain(diag);
+    }
+  });
+
+  it('retires an acquired scene when fallback disposal throws and preserves the fallback error', () => {
+    const root = document.createElement('div');
+    document.body.append(root);
+    disposers.push(() => root.remove());
+
+    const effects = { queueStyle: vi.fn(), requestFlush: vi.fn() };
+    let allowScene = false;
+    const sceneDispose = vi.fn();
+    const fallbackError = new Error('fallback dispose boom');
+    const realCreate = shaderHost.createWebShaderPresenter;
+    let fallback: ReturnType<typeof realCreate> | undefined;
+    const createSpy = vi.spyOn(shaderHost, 'createWebShaderPresenter').mockImplementation((...args) => {
+      const presenter = realCreate(...args);
+      fallback ??= presenter;
+      return presenter;
+    });
+    const sink = createWebShaderPresentationSink(() => root, effects, {
+      createScenePresenter: () => {
+        if (!allowScene) throw new Error('scene host unavailable yet');
+        return {
+          commit: vi.fn(),
+          release: vi.fn(),
+          dispose: sceneDispose,
+          diagnostics: () => [],
+        };
+      },
+    });
+
+    sink.commit({ view: 1, revision: 1, style: tw(''), declaration: sceneDeclaration() });
+    expect(fallback).toBeDefined();
+    const disposeSpy = vi.spyOn(fallback!, 'dispose').mockImplementation(() => {
+      throw fallbackError;
+    });
+    allowScene = true;
+    try {
+      expect(() =>
+        sink.commit({ view: 1, revision: 2, style: tw(''), declaration: sceneDeclaration() })
+      ).toThrow(fallbackError);
+      expect(sceneDispose).toHaveBeenCalledOnce();
+    } finally {
+      disposeSpy.mockRestore();
+      createSpy.mockRestore();
     }
   });
 

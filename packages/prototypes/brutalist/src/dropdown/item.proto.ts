@@ -3,7 +3,7 @@ import { asDropdownItem } from '@proto.ui/prototypes-base/dropdown';
 import type { BrutalistDropdownItemExposes, BrutalistDropdownItemProps } from './types';
 
 const ITEM_BASE_TOKENS =
-  'relative flex w-full cursor-default select-none items-center gap-2 rounded-base border-2 border-transparent bg-secondary-background px-2 py-1.5 text-left font-sans font-medium text-sm text-foreground outline-none';
+  'relative flex w-full cursor-default select-none items-center gap-2 rounded-base border-2 border-transparent bg-secondary-background pr-2 py-1.5 text-left font-sans font-medium text-sm text-foreground outline-none';
 
 const dropdownItem = definePrototype<BrutalistDropdownItemProps, BrutalistDropdownItemExposes>({
   name: 'brutalist-dropdown-item',
@@ -28,6 +28,10 @@ const dropdownItem = definePrototype<BrutalistDropdownItemProps, BrutalistDropdo
     def.feedback.style.use(tw(ITEM_BASE_TOKENS));
 
     // P-BRUTALIST-DROPDOWN-MENU-ITEM-PROPS (inset: pl-8 left pad)
+    def.rule({
+      when: (w) => w.prop('inset').eq(false),
+      intent: (i) => i.feedback.style.use(tw('pl-2')),
+    });
     def.rule({
       when: (w) => w.prop('inset').eq(true),
       intent: (i) => i.feedback.style.use(tw('pl-8')),

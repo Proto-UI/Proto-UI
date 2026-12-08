@@ -507,7 +507,8 @@ export function createTransitionMachine(driver: TransitionMachineDriver): Transi
       finishPreparation(preparation);
       return;
     }
-    if (targetOpen && driver.getState() === 'closed' && suppressMountEnterOp === null) beginEnter();
+    if (targetOpen && driver.getState() === 'closed' && suppressMountEnterOp !== operationVersion)
+      beginEnter();
   };
 
   const unmounted = () => {

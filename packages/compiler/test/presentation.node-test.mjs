@@ -279,12 +279,15 @@ test('TypeScript 校验每个演示能力声明，GPUI 拒绝尚未降低的能�
       const unit = authored(name);
       validateComponent(unit);
       const list = presCaps(unit);
-      assert.throws(() => emitGpui(unit), (e) => {
-        assert.equal(e.code, 'host-lowering', e.message);
-        assert.deepEqual(e.source, list[0].source);
-        assert.ok(e.bindings.includes(unit.id));
-        return true;
-      });
+      assert.throws(
+        () => emitGpui(unit),
+        (e) => {
+          assert.equal(e.code, 'host-lowering', e.message);
+          assert.deepEqual(e.source, list[0].source);
+          assert.ok(e.bindings.includes(unit.id));
+          return true;
+        }
+      );
       function reject(mutate) {
         const copy = structuredClone(unit),
           at = mutate(copy);

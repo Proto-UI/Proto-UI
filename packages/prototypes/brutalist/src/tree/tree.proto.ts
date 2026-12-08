@@ -1,5 +1,4 @@
 import {
-  BRUTALIST_CONTROL_TOKENS,
   BRUTALIST_FOCUS_TOKENS,
   BRUTALIST_MOTION_HIT_TOKENS,
   BRUTALIST_PANEL_TOKENS,
@@ -69,9 +68,13 @@ export const treeItem = definePrototype<TreeItemProps, TreeItemExposes>({
     const hovered = setupItemHover(def, state.disabled);
     def.feedback.style.use(
       tw(
-        'min-w-0 max-w-full flex items-center gap-2 rounded-base border-2 border-transparent px-3 py-2 text-sm font-sans font-medium text-foreground cursor-pointer select-none'
+        'min-w-0 max-w-full flex items-center gap-2 rounded-base border-2 border-transparent px-3 py-2 text-sm font-medium text-foreground cursor-pointer select-none'
       )
     );
+    def.rule({
+      when: (w) => w.state(state.selected).eq(false),
+      intent: (i) => i.feedback.style.use(tw('font-sans')),
+    });
     def.rule({
       when: (w) =>
         w.all(
@@ -138,7 +141,7 @@ export const treeToggle = definePrototype<BrutalistTreeToggleProps, TreeToggleEx
     if (!states) throw new Error('[brutalist-tree] Required inherited state is unavailable.');
     def.feedback.style.use(
       tw(
-        `${BRUTALIST_CONTROL_TOKENS} min-w-0 max-w-full inline-flex shrink-0 items-center justify-center font-heading font-bold text-sm select-none cursor-pointer`
+        'rounded-base border-2 border-black shadow-[4px_4px_0_0_#000] bg-secondary-background text-foreground min-w-0 max-w-full inline-flex shrink-0 items-center justify-center font-heading font-bold text-sm select-none cursor-pointer'
       )
     );
     def.rule({

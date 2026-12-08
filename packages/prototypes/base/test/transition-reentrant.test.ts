@@ -207,4 +207,31 @@ describe('transition synchronous phase continuation', () => {
     expect(f.events).toEqual(['beforeEnter']);
     expect(f.tasks).toHaveLength(1);
   });
+  // P-BASE-TRANSITION-REENTRANT-CONTINUATION
+  it('initial immediate materialization does not synthesize an enter', () => {
+    const f = fixture({ enabled: false });
+    f.at((kind) => {
+      if (kind === 'present:true') f.machine.mounted();
+    });
+    f.machine.initialize(true, false);
+    expect(f.state()).toBe('entered');
+    expect(f.events).toEqual([]);
+    expect(f.tasks).toEqual([]);
+  });
+  it('a reentrant leave/enter supersedes initial mount suppression', () => {
+    const f = fixture({ enabled: false });
+    let reentered = false;
+    f.at((kind) => {
+      if (kind !== 'present:true' || reentered) return;
+      reentered = true;
+      f.machine.leave();
+      f.machine.enter();
+    });
+    f.machine.initialize(true, false);
+    expect(f.state()).toBe('closed');
+    f.machine.mounted();
+    expect(f.events.filter((event) => event === 'beforeEnter')).toHaveLength(1);
+    expect(f.state()).toBe('entering');
+    expect(f.tasks).toHaveLength(1);
+  });
 });

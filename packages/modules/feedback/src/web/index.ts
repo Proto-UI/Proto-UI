@@ -84,7 +84,11 @@ export interface MaterialGeometryHost {
 
 export interface MaterialPreferenceSource {
   get(key: MaterialPrefKey): unknown;
-  subscribe(keys: readonly MaterialPrefKey[], invalidate: () => void, signal?: AbortSignal): () => void;
+  subscribe(
+    keys: readonly MaterialPrefKey[],
+    invalidate: () => void,
+    signal?: AbortSignal
+  ): () => void;
 }
 
 type MaterialPrefKey =
@@ -102,7 +106,8 @@ const PREF_VALUES: Record<MaterialPrefKey, readonly string[]> = {
 const PREF_KEYS = Object.keys(PREF_VALUES) as MaterialPrefKey[];
 const PAINT_PROPS = ['background-image', 'backdrop-filter', '-webkit-backdrop-filter'] as const;
 const NONE = Object.freeze({ kind: 'none' } as const);
-const opt = <T>(v: T | null): Option<T> => (v === null ? NONE : Object.freeze({ kind: 'some', value: v }));
+const opt = <T>(v: T | null): Option<T> =>
+  v === null ? NONE : Object.freeze({ kind: 'some', value: v });
 const clamp01 = (v: number) => (v <= 0 ? 0 : v >= 1 ? 1 : v);
 
 function parseAlpha(token: string | undefined): number | null {
@@ -124,10 +129,21 @@ export function parseOpaqueCssColor(raw: string): Rgba | null {
   if (!text || text === 'transparent' || text === 'none') return null;
   const rgb = /^rgba?\(([^)]+)\)$/.exec(text);
   if (rgb) {
-    const [cp, ap] = rgb[1]!.trim().split('/').map((s) => s.trim());
-    const ch = cp!.includes(',') ? cp!.split(',').map((s) => s.trim()) : cp!.split(/\s+/).filter(Boolean);
-    const alpha = parseAlpha(ch.length === 4 && ap === undefined ? ch[3] : ch.length === 3 ? ap : '');
-    if ((ch.length !== 3 && !(ch.length === 4 && ap === undefined)) || alpha === null || alpha < 0.999)
+    const [cp, ap] = rgb[1]!
+      .trim()
+      .split('/')
+      .map((s) => s.trim());
+    const ch = cp!.includes(',')
+      ? cp!.split(',').map((s) => s.trim())
+      : cp!.split(/\s+/).filter(Boolean);
+    const alpha = parseAlpha(
+      ch.length === 4 && ap === undefined ? ch[3] : ch.length === 3 ? ap : ''
+    );
+    if (
+      (ch.length !== 3 && !(ch.length === 4 && ap === undefined)) ||
+      alpha === null ||
+      alpha < 0.999
+    )
       return null;
     const nums = ch.slice(0, 3).map((t) => {
       const n = t.endsWith('%') ? Number(t.slice(0, -1)) / 100 : Number(t) / 255;
@@ -169,7 +185,9 @@ export function parseOpaqueCssColor(raw: string): Rgba | null {
                 : Number(ht);
     if (![lRaw, cRaw, hDeg].every(Number.isFinite)) return null;
     const rad = (hDeg * Math.PI) / 180;
-    const rgb = oklabToLinearSrgb(lRaw, cRaw * Math.cos(rad), cRaw * Math.sin(rad)).map(linearToSrgb);
+    const rgb = oklabToLinearSrgb(lRaw, cRaw * Math.cos(rad), cRaw * Math.sin(rad)).map(
+      linearToSrgb
+    );
     return rgb.every((v) => v !== null) ? [rgb[0]!, rgb[1]!, rgb[2]!, 1] : null;
   }
   return null;
@@ -361,7 +379,14 @@ export class MaterialSurface {
   }
 
   #sync(): void {
-    if (!this.#root || !this.#signal || this.#signal.aborted || !this.#geometry || !this.#slot || !this.#readCandidates)
+    if (
+      !this.#root ||
+      !this.#signal ||
+      this.#signal.aborted ||
+      !this.#geometry ||
+      !this.#slot ||
+      !this.#readCandidates
+    )
       return;
     const frame = this.#geometry.current() ?? this.#frame;
     if (!frame) return;
@@ -470,23 +495,25 @@ export class MaterialSurface {
       const reuse = this.#reservedBg && cv === this.#reservedBg[2] && cp === this.#reservedBg[3];
       const bv = reuse ? this.#reservedBg![0] : cv;
       const bp = reuse ? this.#reservedBg![1] : cp;
-      if (cv !== 'transparent' || cp !== '') root.style.setProperty('background-color', 'transparent');
+      if (cv !== 'transparent' || cp !== '')
+        root.style.setProperty('background-color', 'transparent');
       const [av, ap] = inlinePair(root, 'background-color');
       this.#reservedBg = [bv, bp, av, ap];
       const before = new Map(PAINT_PROPS.map((p) => [p, inlinePair(root, p)]));
       try {
+        const candidate = snapshotMaterialCandidate(candidates[0]);
+        this.#activeProvider = provider;
         provider.commit({
           root,
           generation: frame.generation,
           revision: frame.revision,
           slot: this.#slot,
-          candidate: snapshotMaterialCandidate(candidates[0]),
+          candidate,
           policy: result,
           fallback: result.fallback,
           geometry,
           preferences,
         });
-        this.#activeProvider = provider;
         const nextOwned = new Map<string, SavedInline>();
         for (const p of PAINT_PROPS) {
           const [bVal, bPri] = before.get(p)!;
@@ -498,6 +525,19 @@ export class MaterialSurface {
         }
         this.#providerInline = nextOwned;
       } catch {
+        if (this.#activeProvider !== provider) {
+          try {
+            provider.release(root);
+          } catch {}
+        }
+        const rollback = new Map(before);
+        for (const [prop, [baselineValue, baselinePriority]] of this.#providerInline)
+          rollback.set(prop, [baselineValue, baselinePriority]);
+        for (const [prop, [beforeValue, beforePriority]] of rollback) {
+          const [afterValue, afterPriority] = inlinePair(root, prop);
+          if (afterValue !== beforeValue || afterPriority !== beforePriority)
+            setInline(root, prop, beforeValue, beforePriority);
+        }
         this.#releaseLease(root);
         result = Object.freeze({
           ...result,

@@ -10,9 +10,18 @@ export default definePrototype<SliderPartProps, SliderFieldThumbExposes>({
     const state = inherited.stateHandles!;
     def.feedback.style.use(
       tw(
-        'absolute left-[calc(var(--pui-display-percentage)*1%)] top-1/2 block size-6 -translate-x-1/2 -translate-y-1/2 rounded-base border-2 border-black bg-secondary-background shadow-[2px_2px_0_0_#000] cursor-pointer outline-none select-none'
+        'absolute block size-6 -translate-x-1/2 -translate-y-1/2 rounded-base border-2 border-black bg-secondary-background shadow-[2px_2px_0_0_#000] cursor-pointer outline-none select-none'
       )
     );
+    def.rule({
+      when: (w) => w.state(state.orientation).eq('horizontal'),
+      intent: (i) => i.feedback.style.use(tw('top-1/2')),
+    });
+    def.rule({
+      when: (w) =>
+        w.all(w.state(state.direction).eq('ltr'), w.state(state.orientation).eq('horizontal')),
+      intent: (i) => i.feedback.style.use(tw('left-[calc(var(--pui-display-percentage)*1%)]')),
+    });
     def.rule({
       when: (w) => w.all(w.state(state.pressed).eq(true), w.state(state.disabled).eq(false)),
       intent: (i) => i.feedback.style.use(tw('bg-primary shadow-none')),

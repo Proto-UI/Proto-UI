@@ -13,7 +13,6 @@ const THUMB_TOKENS = [
   'top-1/2',
   '-translate-y-1/2',
   'block',
-  'size-4',
   'rounded-full',
   'border-2',
   'border-black',
@@ -72,6 +71,10 @@ const switchThumb = definePrototype<BrutalistSwitchThumbProps, BrutalistSwitchTh
       easing: [0.4, 0, 0.2, 1],
     });
     def.feedback.style.use(tw(THUMB_TOKENS));
+    def.rule({
+      when: (w) => w.state(size).eq('default'),
+      intent: (i) => i.feedback.style.use(tw('size-4')),
+    });
     def.rule({
       when: (w) => w.state(size).eq('sm'),
       intent: (i) => i.feedback.style.use(tw('size-3')),

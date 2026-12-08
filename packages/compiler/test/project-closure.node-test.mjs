@@ -4,21 +4,36 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { analyzeProtoProgram, createProtoProgram, PROTO_TARGETS } from '@proto.ui/compiler/frontend';
+import {
+  analyzeProtoProgram,
+  createProtoProgram,
+  PROTO_TARGETS,
+} from '@proto.ui/compiler/frontend';
 
 const entry = 'app/views/entry.proto.ts';
 const selected = 'app/tsconfig.json';
 const inherited = 'shared/base.json';
 const nearer = 'app/views/tsconfig.json';
 const specifier = '@fixture/helper';
-const selectedBytes = Buffer.from('\uFEFF{\r\n  "extends": "../shared/base.json",\r\n  "files": ["views/entry.proto.ts"]\r\n}\r\n', 'utf8');
-const inheritedBytes = (helper, note) => Buffer.from(`\uFEFF{\r\n  // ${note}\r\n  "compilerOptions": { "paths": { "${specifier}": ["../helpers/${helper}.ts"] } }\r\n}\r\n`, 'utf16le');
+const selectedBytes = Buffer.from(
+  '\uFEFF{\r\n  "extends": "../shared/base.json",\r\n  "files": ["views/entry.proto.ts"]\r\n}\r\n',
+  'utf8'
+);
+const inheritedBytes = (helper, note) =>
+  Buffer.from(
+    `\uFEFF{\r\n  // ${note}\r\n  "compilerOptions": { "paths": { "${specifier}": ["../helpers/${helper}.ts"] } }\r\n}\r\n`,
+    'utf16le'
+  );
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
 function observe(directory) {
   const program = createProtoProgram({ currentDirectory: directory, rootNames: [entry] });
   const analysis = analyzeProtoProgram(program);
-  assert.equal(analysis.sourceClosure.complete, true, JSON.stringify(analysis.sourceClosure.missing));
+  assert.equal(
+    analysis.sourceClosure.complete,
+    true,
+    JSON.stringify(analysis.sourceClosure.missing)
+  );
   assert.equal(analysis.analysisComplete, true);
   assert.deepEqual(Object.keys(analysis.targets), [...PROTO_TARGETS]);
   const entryPath = path.join(directory, entry);
@@ -29,7 +44,9 @@ function observe(directory) {
   const decl = checker.getAliasedSymbol(exported).valueDeclaration;
   assert.ok(decl);
   const helper = decl.getSourceFile().fileName;
-  const edge = analysis.sourceClosure.resolutions.find((i) => i.from === entryPath && i.specifier === specifier);
+  const edge = analysis.sourceClosure.resolutions.find(
+    (i) => i.from === entryPath && i.specifier === specifier
+  );
   assert.equal(edge?.resolvedPath, helper);
   return { analysis, helper: path.relative(directory, helper) };
 }
@@ -58,17 +75,25 @@ function fixture(t) {
 test('creating only a nearer tsconfig invalidates saved closure probes and digest', (t) => {
   const { directory, saved } = fixture(t);
   const newProject = path.join(directory, nearer);
-  const beforeProbe = saved.analysis.sourceClosure.resolutionProbes.find((p) => p.path === newProject && p.kind === 'file');
+  const beforeProbe = saved.analysis.sourceClosure.resolutionProbes.find(
+    (p) => p.path === newProject && p.kind === 'file'
+  );
   assert.ok(beforeProbe);
   assert.equal(beforeProbe.exists, false);
 
-  writeFileSync(newProject, JSON.stringify({
-    compilerOptions: { paths: { [specifier]: ['../../helpers/b.ts'] } },
-    files: ['entry.proto.ts'],
-  }), { flag: 'wx' });
+  writeFileSync(
+    newProject,
+    JSON.stringify({
+      compilerOptions: { paths: { [specifier]: ['../../helpers/b.ts'] } },
+      files: ['entry.proto.ts'],
+    }),
+    { flag: 'wx' }
+  );
 
   const fresh = observe(directory);
-  const afterProbe = fresh.analysis.sourceClosure.resolutionProbes.find((p) => p.path === newProject && p.kind === 'file');
+  const afterProbe = fresh.analysis.sourceClosure.resolutionProbes.find(
+    (p) => p.path === newProject && p.kind === 'file'
+  );
   assert.equal(fresh.helper, 'helpers/b.ts');
   assert.ok(afterProbe);
   assert.equal(afterProbe.exists, true);
