@@ -603,15 +603,20 @@ type EntrySelectorSyntax = {
 
 const entrySelectorSyntax = new WeakMap<CSSStyleRule, EntrySelectorSyntax>();
 
+function resolveEntryRuleSelector(rule: CSSStyleRule): string {
+  const source = rule.selectorText;
+  if (!source.includes('&')) return source;
+  let parent: CSSRule | null = rule.parentRule;
+  while (parent && parent.type !== 1) parent = parent.parentRule;
+  if (!parent) return source;
+  return source.replaceAll('&', `:is(${resolveEntryRuleSelector(parent as CSSStyleRule)})`);
+}
+
 function readEntrySelectorSyntax(rule: CSSStyleRule): EntrySelectorSyntax {
   // Keep CSSOM reads live, including the current parent of a nested rule.
   // Only selector syntax is shared between entries; declarations and matches
   // still depend on the current stylesheet and DOM.
-  const source = rule.selectorText;
-  const parent = source.includes('&') ? rule.parentRule : null;
-  const parentSelector = parent?.type === 1 ? (parent as CSSStyleRule).selectorText : undefined;
-  const selector =
-    parentSelector === undefined ? source : source.replaceAll('&', `:is(${parentSelector})`);
+  const selector = resolveEntryRuleSelector(rule);
   const cached = entrySelectorSyntax.get(rule);
   if (cached?.selector === selector) return cached;
 
@@ -738,6 +743,7 @@ export function collectEntryStyleDependencies(
               syntax.probe = syntax.scoped?.probe ?? relaxEntryHasConditions(selector);
             }
             const { scoped, probe } = syntax;
+            if (probe.includes('[')) arbitraryEntryAttributes = true;
             // The bounded ancestor fallback skips body and html. A known
             // sibling-position dependency still needs its direct parent.
             if (

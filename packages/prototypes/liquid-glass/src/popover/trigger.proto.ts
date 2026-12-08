@@ -80,7 +80,12 @@ export default definePrototype<PopoverTriggerProps, PopoverTriggerExposes>({
 
     def.rule({
       when: (w) =>
-        w.all(w.state(hovered).eq(true), w.state(pressed).eq(false), w.state(disabled).eq(false)),
+        w.all(
+          w.state(hovered).eq(true),
+          w.state(pressed).eq(false),
+          w.state(focusVisible).eq(false),
+          w.state(disabled).eq(false)
+        ),
       intent: (i) => i.feedback.style.use(tw(COMMAND_HOVER)),
     });
     def.rule({
