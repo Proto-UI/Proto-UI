@@ -1,5 +1,5 @@
 import ts from 'typescript';
-import { unwrap } from './ast-utils.js';
+import { isConstList, unwrap } from './ast-utils.js';
 import { createHookSourceModuleContext, type HookSourceModule } from './hook-source-module.js';
 import {
   sourceMembersProven,
@@ -139,7 +139,7 @@ export function createClosedRuleIterationScalarProof(): (
     const list = declaration.parent;
     if (
       !ts.isVariableDeclarationList(list) ||
-      (list.flags & ts.NodeFlags.Const) === 0 ||
+      !isConstList(list) ||
       list.declarations.length !== 1 ||
       !ts.isForOfStatement(list.parent) ||
       list.parent.initializer !== list ||

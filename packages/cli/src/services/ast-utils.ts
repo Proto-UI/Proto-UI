@@ -255,10 +255,15 @@ export function conditionalLeafCount(node: ts.Node): number {
   return conditionalLeafCount(value.whenTrue) + conditionalLeafCount(value.whenFalse);
 }
 
-export function isVarList(list: ts.Node): boolean {
+export function isConstList(list: ts.Node): boolean {
   return (
-    ts.isVariableDeclarationList(list) && !(list.flags & (ts.NodeFlags.Let | ts.NodeFlags.Const))
+    ts.isVariableDeclarationList(list) &&
+    (list.flags & ts.NodeFlags.BlockScoped) === ts.NodeFlags.Const
   );
+}
+
+export function isVarList(list: ts.Node): boolean {
+  return ts.isVariableDeclarationList(list) && (list.flags & ts.NodeFlags.BlockScoped) === 0;
 }
 
 export function isLoopStatement(
