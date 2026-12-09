@@ -2,11 +2,11 @@
  * Single-pass structured middle-end analysis over HIR v6:
  * asHook inlining, controlled input lowering, transitive reads/writes/effects,
  * observedFields, needsSyncRecord, write-before-emit ordering, Vue publication
- * cells, observer planning, and Rust GPUI last-use move analysis.
+ * cells, observer planning, task split plans, and Rust GPUI last-use move analysis.
  */
 import { CAPABILITY_REGISTRY } from './capabilities.ts';
 import {
-  componentBodies, rootBehaviorIds,
+  componentBodies, rootBehaviorIds, walkStmts,
   type CapabilityKind, type ChangeObserver, type ComponentBody,
   type ComponentIR, type Expr, type ProtoTarget, type SourceSpan, type Stmt,
 } from './ir.ts';
@@ -39,6 +39,17 @@ export interface BehaviorFacts {
   reads: ReadonlySet<string>; writes: ReadonlySet<string>; calls: ReadonlySet<string>; emits: ReadonlySet<string>;
   starts: ReadonlySet<string>; cancels: ReadonlySet<string>; awaits: ReadonlySet<string>; capOps: ReadonlySet<string>;
   hasEffects: boolean; mayFail: boolean; readsInputs: boolean; touchesFields: boolean; lastUse: ReadonlySet<Expr>;
+  task?: TaskPlan; // owned tasks only
+}
+/**
+ * Where an owned task suspends; every printer that splits a task body at its awaits reads it.
+ * Keyed by statement identity on the lowered IR the printers walk, so no pass may clone statements after it.
+ */
+export interface TaskPlan {
+  /** `if`/`match` statements with an await in an arm: each arm resumes a join holding the statements after the branch. */
+  splits: ReadonlySet<Stmt>;
+  /** For each await, the local ids its continuation reads, in first-use order: what a suspended segment carries. */
+  carried: ReadonlyMap<Stmt, readonly string[]>;
 }
 export interface ObserverPlan {
   observers: readonly ChangeObserver[]; reads: ReadonlyMap<string, ReadonlySet<string>>;
@@ -228,6 +239,29 @@ function computeLastUse(stmts: readonly Stmt[]): ReadonlySet<Expr> {
   return lastUses;
 }
 
+/** Plan where a task body suspends: the branches that split at an await and the locals each continuation carries. */
+export function planTask(stmts: readonly Stmt[]): TaskPlan {
+  const splits = new Set<Stmt>(), carried = new Map<Stmt, readonly string[]>();
+  const hasAwait = (list: readonly Stmt[]): boolean => list.some((s) => s.kind === 'await' || (s.kind === 'if' ? hasAwait(s.then) || hasAwait(s.else) : s.kind === 'match' && s.cases.some((arm) => hasAwait(arm.body))));
+  const free = (list: readonly Stmt[], bound: Set<string>): string[] => {
+    const out = new Set<string>();
+    walkStmts(list, (s) => { if (s.kind === 'let' || (s.kind === 'await' && s.binding)) bound.add(s.binding!.id); else if (s.kind === 'match') s.cases.forEach((arm) => arm.binding && bound.add(arm.binding.id)); });
+    const scan = (e: Expr) => walkExpr(e, (n) => { if (n.kind === 'ref' && !bound.has(n.id)) out.add(n.id); });
+    walkStmts(list, (s) => { if ('value' in s && s.value) scan(s.value); else if (s.kind === 'if') scan(s.test); else if (s.kind === 'call' || s.kind === 'await') s.args.forEach(scan); });
+    return [...out];
+  };
+  const walk = (list: readonly Stmt[], tail: readonly Stmt[]): void => list.forEach((s, i) => {
+    const after = [...list.slice(i + 1), ...tail];
+    if (s.kind === 'await') carried.set(s, free(after, new Set(s.binding ? [s.binding.id] : [])));
+    else if ((s.kind === 'if' || s.kind === 'match') && hasAwait([s])) {
+      splits.add(s);
+      (s.kind === 'if' ? [s.then, s.else] : s.cases.map((arm) => arm.body)).forEach((arm) => walk(arm, after));
+    }
+  });
+  walk(stmts, []);
+  return { splits, carried };
+}
+
 /** Verify state writes precede emit/task/capability effects within each sync segment. */
 export function checkWriteBeforeEmit(body: ComponentBody, facts: ReadonlyMap<string, BehaviorFacts>): OrderingDiagnostic[] {
   const diagnostics: OrderingDiagnostic[] = [];
@@ -339,6 +373,7 @@ export function analyzeBody(body: ComponentBody, target: ProtoTarget = 'react'):
     const raw = rawMap.get(id)!;
     behaviors.set(id, {
       ...raw,
+      ...(byId.get(id)!.phase === 'task' ? { task: planTask(byId.get(id)!.body) } : {}),
       hasEffects: raw.emits.size + raw.starts.size + raw.cancels.size + raw.awaits.size + raw.capOps.size > 0,
       readsInputs: [...raw.reads].some((item) => inputIds.has(item)) || [...raw.capOps].some((operation) => ANATOMY_INPUT_OPS.has(operation)),
       touchesFields: [...raw.reads].some((item) => fieldIds.has(item)) || raw.writes.size > 0,
