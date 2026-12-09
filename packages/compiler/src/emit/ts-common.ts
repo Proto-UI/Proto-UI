@@ -1522,15 +1522,36 @@ export function collectWindowRenderers(bodies: readonly ComponentBody[]): Set<st
   return out;
 }
 
+/**
+ * Binds input connection `c`: a handler running `pre`, the key/pointer facts read for a payload,
+ * `preventDefault` when the response predicate `pred` holds and `call` of the action, passed the
+ * facts when `act` takes any; it takes the sample unless only `call` runs. `press.*` handlers
+ * queue on `presses`; others listen on the root.
+ * Locals take prefix `v`: React and Vue `$` with an `any` sample, Web Components none with a cast.
+ */
 export function emitDomEventConnection(
   w: CodeWriter,
-  event: string,
-  scope: string | undefined,
-  handler: string,
+  imports: ImportBag,
+  c: EventConnection,
+  pre: readonly string[],
+  pred: string | undefined,
+  act: Behavior | undefined,
+  call: (args: string) => string,
   presses: Map<string, string[]>,
-  root = '$root',
-  signal = '$signal'
+  v = '$'
 ): void {
+  const { event, scope } = c,
+    s = `${v}sample`,
+    signal = `${v}signal`,
+    stop = ` if (${signal}.aborted) return;`,
+    ls = [...pre];
+  if (c.payload)
+    ls.push(
+      `const ${v}facts = ${imports.add('@proto.ui/compiler/support/elements', event.startsWith('key.') ? 'keyFacts' : 'pointerFacts')}(${v ? s : `${s} as any`});${stop}`
+    );
+  if (pred) ls.push(`if (${pred} && ${s}.cancelable) ${s}.preventDefault();${stop}`);
+  ls.push(`${call(act?.params.length ? `${v}facts` : '')};`);
+  const handler = `(${c.payload || pred || pre.length ? (v ? `${s}: any` : s) : ''}) => { ${ls.join(' ')} }`;
   if (event.startsWith('press.')) {
     const phase = event.slice(6);
     (presses.get(phase) ?? presses.set(phase, []).get(phase)!).push(handler);
@@ -1539,7 +1560,7 @@ export function emitDomEventConnection(
   const gl = scope === 'global';
   const capture = gl && (event === 'pointer.enter' || event === 'pointer.leave');
   w.line(
-    `${gl ? `${root}.ownerDocument.defaultView?.` : `${root}.`}addEventListener(${quoteStr(event.replace('.', ''))}, ${handler}, ${capture ? `{ signal: ${signal}, capture: true }` : `{ signal: ${signal} }`});`
+    `${v}root${gl ? '.ownerDocument.defaultView?.' : '.'}addEventListener(${quoteStr(event.replace('.', ''))}, ${handler}, ${capture ? `{ signal: ${signal}, capture: true }` : `{ signal: ${signal} }`});`
   );
 }
 
