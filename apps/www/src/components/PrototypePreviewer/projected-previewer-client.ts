@@ -226,11 +226,21 @@ export function initProjectedPreviewer(options: ProjectedPreviewerOptions): void
     const snapshot = controller.getSnapshot();
     // Once the first generation exists, enter controller.request() in this
     // stack so its current-generation lock seals open portals before the
-    // caller can observe the switch. Only initial start needs deferred replay.
-    const request =
-      snapshot.phase !== 'idle'
-        ? requestAfterStart(snapshot)
-        : ensureStarted().then(requestAfterStart);
+    // caller can observe the switch. If still idle, retrying the initial
+    // runtime reuses ensureStarted(), while switching to a different runtime
+    // initiates admission and immediately supersedes it in the same turn.
+    let request: Promise<ProjectionScopeSnapshot>;
+    if (snapshot.phase !== 'idle') {
+      request = requestAfterStart(snapshot);
+    } else if (runtimeId === snapshot.selection.runtimeId) {
+      request = ensureStarted().then(requestAfterStart);
+    } else {
+      void ensureStarted().catch(() => {});
+      request = controller.request(
+        { runtimeId },
+        focusOrigin ? { focusKey: PROJECTION_FOCUS_KEYS.runtime, focusOrigin } : undefined
+      );
+    }
     const observed = observeRequest(request, runtimeId);
 
     // Publish the preference only after a ready generation has synchronously

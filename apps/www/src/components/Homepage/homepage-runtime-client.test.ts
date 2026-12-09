@@ -1043,6 +1043,44 @@ it('recovers via external adapter switch after an initial startup failure leaves
   expect(root.dataset.runtimeState).toBe('ready');
 });
 
+it('retries the failed non-initial runtime intent rather than initial wc when controller is still idle', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  const root = fixture(true);
+  let failReactOnce = true;
+  fakes.materialize.mockImplementation(async (request) => {
+    if (request.selection.runtimeId === 'wc') {
+      throw new Error('wc startup unavailable');
+    }
+    if (request.selection.runtimeId === 'react' && failReactOnce) {
+      failReactOnce = false;
+      throw new Error('transient react chunk error');
+    }
+    return candidate();
+  });
+
+  handle = initHomepageRuntime(root);
+  await settle();
+  expect(handle!.getSnapshot().phase).toBe('idle');
+  expect(root.dataset.runtimeState).toBe('error');
+
+  // Switch to react while idle; transient failure keeps controller idle with failedIntent=react.
+  document.dispatchEvent(new CustomEvent('proto-adapter:change', { detail: { adapter: 'react' } }));
+  await settle();
+  expect(handle!.getSnapshot().phase).toBe('idle');
+  expect(root.dataset.runtimeState).toBe('error');
+
+  // Clicking Retry must retry react (failedIntent), not initial wc.
+  const retryButton = document.querySelector<HTMLButtonElement>('[data-demo-ref="retry"]')!;
+  expect(retryButton).toBeTruthy();
+  retryButton.click();
+  await settle();
+
+  expect(handle!.getSnapshot().phase).toBe('ready');
+  expect(handle!.getSnapshot().selection.runtimeId).toBe('react');
+  expect(root.dataset.runtime).toBe('react');
+  expect(root.dataset.runtimeState).toBe('ready');
+});
+
 it('rolls back partial watchers and listeners when initHomepageRuntime throws mid-setup', () => {
   const root = fixture();
   const stopFirst = vi.fn();
