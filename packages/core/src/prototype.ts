@@ -352,6 +352,8 @@ export function defineAsHook<
   return createHookCaller(proto, 'asHook') as AsHookCaller<P, E, C, H>;
 }
 
+const completedHookStates = new WeakSet<object>();
+
 function createHookCaller<P extends PropsBaseType, E = Record<string, unknown>, C = {}, O = void>(
   proto: AsHookPrototype<P, E, C, unknown> | HookPrototype<P, E, C, O>,
   kind: 'asHook' | 'hook'
@@ -402,7 +404,7 @@ function createHookCaller<P extends PropsBaseType, E = Record<string, unknown>, 
       },
     };
 
-    if (reg.action === 'skip') {
+    if (reg.action === 'skip' && completedHookStates.has(reg.state)) {
       const result = reg.state.result ?? {};
       const handle =
         isAsHook && Object.hasOwn(reg.state, 'callerResult') ? reg.state.callerResult : result;
@@ -410,7 +412,7 @@ function createHookCaller<P extends PropsBaseType, E = Record<string, unknown>, 
       return handle;
     }
 
-    if (reg.action === 'setup') {
+    if (reg.action === 'setup' || !completedHookStates.has(reg.state)) {
       rt.beginCapture(proto.name, {
         order: reg.order,
         privileged: false,
@@ -437,6 +439,7 @@ function createHookCaller<P extends PropsBaseType, E = Record<string, unknown>, 
           const projectHandle = (proto as AsHookPrototype<P, E, C, unknown>).projectHandle;
           reg.state.callerResult = projectHandle ? projectHandle(finalResult) : finalResult;
         }
+        completedHookStates.add(reg.state);
         record(finalResult, isAsHook ? reg.state.callerResult : finalResult);
         if (!isAsHook && hookMode === 'configurable' && typeof hookProto.configure === 'function') {
           hookProto.configure(api, options as O, tools);
