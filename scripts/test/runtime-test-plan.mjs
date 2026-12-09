@@ -1,5 +1,6 @@
 import { globSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { RUNTIME_TEST_INCLUDES } from './runtime-inventory.mjs';
 // Astro compiles on first request. Keep the shared runner's readiness inventory
 // importable without starting its server or running Vitest.
 export const READY_ROUTES = Object.freeze([
@@ -298,6 +299,7 @@ export const PRODUCTION_BROWSER_OWNERS = Object.freeze(
 // 纳入运行 47537360168 的计时并移除已退役的 contrast browser 套件后，开发套件估时合计 14,307 秒。
 // 19 个分片只能容纳 13,680 秒，20 个分片中最重的预计需要 716 秒。
 export const BROWSER_SHARD_COUNT = 20;
+export const GENERAL_SHARD_COUNT = 4;
 export const BROWSER_EXECUTION_BUDGET_SECONDS = 900;
 export const BROWSER_SETUP_RESERVE_SECONDS = 180;
 export const BROWSER_MAX_ESTIMATED_SECONDS =
@@ -308,6 +310,58 @@ export function corepackInvocation(platform = process.platform) {
     executable: platform === 'win32' ? 'corepack.cmd' : 'corepack',
     shell: platform === 'win32',
   };
+}
+
+export function discoverGeneralSuites(root = fileURLToPath(new URL('../../', import.meta.url))) {
+  const excluded = new Set([...BROWSER_SUITES, ...PRODUCTION_BROWSER_SUITES]);
+  return [
+    ...new Set(
+      globSync([...RUNTIME_TEST_INCLUDES], {
+        cwd: root,
+        exclude: ['**/node_modules/**', '**/dist/**'],
+      })
+    ),
+  ]
+    .map((suite) => suite.replaceAll('\\', '/'))
+    .filter((suite) => !excluded.has(suite))
+    .sort();
+}
+
+export function generalShards(suites = discoverGeneralSuites(), count = GENERAL_SHARD_COUNT) {
+  if (!Array.isArray(suites) || suites.length === 0)
+    throw new Error('General shards require a nonempty suite inventory');
+  if (!Number.isSafeInteger(count) || count < 1 || count > suites.length)
+    throw new Error('General shard count must be an integer between 1 and the suite count');
+  if (
+    suites.some(
+      (suite) =>
+        typeof suite !== 'string' ||
+        suite.length === 0 ||
+        suite.includes('\\') ||
+        suite.includes('\0') ||
+        suite.startsWith('/') ||
+        /^[a-z]:/i.test(suite) ||
+        suite.split('/').some((part) => !part || part === '.' || part === '..')
+    )
+  )
+    throw new Error('General shard suites must be normalized relative file paths');
+  if (new Set(suites).size !== suites.length)
+    throw new Error('General shard suites must be unique');
+  const ordered = [...suites].sort();
+  const shards = Array.from({ length: count }, () => []);
+  for (const [index, suite] of ordered.entries()) shards[index % count].push(suite);
+  return shards.map((shard) => shard.sort());
+}
+
+export function selectGeneralShard(shard, shards = generalShards()) {
+  const match = /^(\d+)\/(\d+)$/.exec(shard ?? '');
+  const index = Number(match?.[1]);
+  const count = Number(match?.[2]);
+  if (count !== GENERAL_SHARD_COUNT || index < 1 || index > count)
+    throw new Error(
+      `Expected general shard 1/${GENERAL_SHARD_COUNT} through ${GENERAL_SHARD_COUNT}/${GENERAL_SHARD_COUNT}`
+    );
+  return shards[index - 1];
 }
 
 export function discoverBrowserSuites(root = fileURLToPath(new URL('../../', import.meta.url))) {
@@ -632,12 +686,14 @@ export function createRuntimeTestPlan(rawArgs, { phase, shard } = {}) {
   const args = rawArgs[0] === '--' ? rawArgs.slice(1) : rawArgs;
   if (phase !== undefined && !['general', 'browser'].includes(phase))
     throw new Error(`Unknown runtime phase: ${phase}`);
-  if (shard !== undefined && phase !== 'browser')
-    throw new Error('A runtime shard requires the browser phase');
+  if (shard !== undefined && phase === undefined)
+    throw new Error('A runtime shard requires a runtime phase');
   if (args.length > 0) {
     if (phase) throw new Error('CI runtime phases cannot be combined with focused Vitest filters');
     return [{ needsServer: false, args }];
   }
+  if (phase === 'general' && shard === undefined)
+    throw new Error('The general runtime phase requires a shard');
   assertBrowserInventory();
   const plan = [
     {
@@ -646,14 +702,17 @@ export function createRuntimeTestPlan(rawArgs, { phase, shard } = {}) {
       // fixture timeouts or the CLI subprocess tests on developer machines.
       // Vitest derives a CPU-count-based minimum unless both bounds are
       // provided; on high-core machines that minimum can exceed maxWorkers.
-      args: [
-        '--minWorkers=1',
-        '--maxWorkers=2',
-        ...[...BROWSER_SUITES, ...PRODUCTION_BROWSER_SUITES].flatMap((suite) => [
-          '--exclude',
-          suite,
-        ]),
-      ],
+      args:
+        phase === 'general'
+          ? ['--minWorkers=1', '--maxWorkers=2', ...selectGeneralShard(shard)]
+          : [
+              '--minWorkers=1',
+              '--maxWorkers=2',
+              ...[...BROWSER_SUITES, ...PRODUCTION_BROWSER_SUITES].flatMap((suite) => [
+                '--exclude',
+                suite,
+              ]),
+            ],
     },
     {
       needsServer: true,
