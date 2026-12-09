@@ -405,15 +405,20 @@ class ModuleProducer {
   }
   internTextList(source: IR.SourceSpan): IR.DataRef { return this.internType('text-list', () => ({ kind: 'text-list', source })); }
 
-  lowerObjectFields(type: ts.Type, node: ts.Node, skipName?: string): IR.DataField[] {
+  lowerObjectFields(type: ts.Type, node: ts.Node, skipName?: string, active?: Set<ts.Type>): IR.DataField[] {
     return this.checker.getPropertiesOfType(type)
       .filter((prop) => prop.name !== skipName)
       .sort((a, b) => (a.name < b.name ? -1 : 1))
-      .map((prop) => ({ name: prop.name, type: this.lowerType(this.checker.getTypeOfSymbolAtLocation(prop, node), node), source: this.spanOf(node) }));
+      .map((prop) => ({ name: prop.name, type: this.lowerType(this.checker.getTypeOfSymbolAtLocation(prop, node), node, false, active), source: this.spanOf(node) }));
   }
 
-  lowerType(type: ts.Type, node: ts.Node, widen = false): IR.ValueType {
+  lowerType(type: ts.Type, node: ts.Node, widen = false, active = new Set<ts.Type>()): IR.ValueType {
     const ch = this.checker;
+    const guardCycle = <T>(fn: () => T): T => {
+      if (active.has(type)) fail('producer/recursive-data', node, `Recursive data type ${ch.typeToString(type)}.`);
+      active.add(type);
+      try { return fn(); } finally { active.delete(type); }
+    };
     if (type.flags & (TF.Void | TF.Undefined)) return 'unit';
     if ((type.flags & TF.Boolean) || (type.isUnion() && type.types.length === 2 && type.types.every((p) => Boolean(p.flags & TF.BooleanLiteral)))) return 'bool';
     if (type.flags & TF.BooleanLiteral) return widen ? 'bool' : fail('producer/value-type', node, `Restricted boolean ${ch.typeToString(type)}.`);
@@ -434,8 +439,10 @@ class ModuleProducer {
         const omitted = type.types.find((p) => { const k = p.getProperty('kind'), kt = k && ch.getTypeOfSymbolAtLocation(k, node); return p.getProperties().length === 1 && kt?.isStringLiteral() && kt.value === 'omitted'; });
         const present = type.types.find((p) => p !== omitted), pk = present?.getProperty('kind'), pv = present?.getProperty('value');
         if (omitted && present && pk && pv && present.getProperties().length === 2 && (ch.getTypeOfSymbolAtLocation(pk, node) as ts.StringLiteralType).value === 'present') {
-          const inner = this.lowerType(ch.getTypeOfSymbolAtLocation(pv, node), node);
-          return this.internType(`pres:${inner}`, () => ({ kind: 'presence', value: inner, source: this.spanOf(node) }));
+          return guardCycle(() => {
+            const inner = this.lowerType(ch.getTypeOfSymbolAtLocation(pv, node), node, false, active);
+            return this.internType(`pres:${inner}`, () => ({ kind: 'presence', value: inner, source: this.spanOf(node) }));
+          });
         }
       }
       if (type.types.every((p) => Boolean(p.flags & (TF.Object | TF.Intersection)) && !isAuthHandle(p, ch))) {
@@ -444,17 +451,19 @@ class ModuleProducer {
           return type.types.every((arm) => { const p = arm.getProperty(nm), pt = p && ch.getTypeOfSymbolAtLocation(p, node); if (!pt?.isStringLiteral() || tags.has(pt.value)) return false; tags.add(pt.value); return true; });
         });
         if (disc) {
-          const cases = type.types.map((arm) => {
-            const tag = (ch.getTypeOfSymbolAtLocation(arm.getProperty(disc)!, node) as ts.StringLiteralType).value;
-            return { tag, payload: this.internRecord(this.lowerObjectFields(arm, node, disc), this.spanOf(node)), source: this.spanOf(node) };
-          }).sort((a, b) => (a.tag < b.tag ? -1 : 1));
-          return this.internType(`tag:${disc}:${cases.map((c) => `${c.tag}=${c.payload}`).join('|')}`, () => ({ kind: 'tagged', discriminant: disc, cases, source: this.spanOf(node) }));
+          return guardCycle(() => {
+            const cases = type.types.map((arm) => {
+              const tag = (ch.getTypeOfSymbolAtLocation(arm.getProperty(disc)!, node) as ts.StringLiteralType).value;
+              return { tag, payload: this.internRecord(this.lowerObjectFields(arm, node, disc, active), this.spanOf(node)), source: this.spanOf(node) };
+            }).sort((a, b) => (a.tag < b.tag ? -1 : 1));
+            return this.internType(`tag:${disc}:${cases.map((c) => `${c.tag}=${c.payload}`).join('|')}`, () => ({ kind: 'tagged', discriminant: disc, cases, source: this.spanOf(node) }));
+          });
         }
       }
       fail('producer/value-type', node, `Unsupported union ${ch.typeToString(type)}.`);
     }
     if ((type.flags & (TF.Object | TF.Intersection)) && !isAuthHandle(type, ch) && type.getCallSignatures().length === 0) {
-      return this.internRecord(this.lowerObjectFields(type, node), this.spanOf(node));
+      return guardCycle(() => this.internRecord(this.lowerObjectFields(type, node, undefined, active), this.spanOf(node)));
     }
     fail('producer/value-type', node, `Unsupported type ${ch.typeToString(type)}.`);
   }
@@ -678,7 +687,10 @@ class ModuleProducer {
                 if (handle.kind === 'const') return lowerExpr(handle.node, handle.type);
               }
             }
-            if (method === 'now') return { expr: { kind: 'capOp', cap: 'clock', op: 'now', args: [], source: this.spanOf(expr) }, type: 'number' };
+            if (method === 'now') {
+              if (phase === 'pure' || phase === 'init') fail('producer/effectful-result', expr, 'Effectful helper cannot return a value.');
+              return { expr: { kind: 'capOp', cap: 'clock', op: 'now', args: [], source: this.spanOf(expr) }, type: 'number' };
+            }
           }
           if (!ts.isIdentifier(recv) || !ctxSyms.has(this.symOf(recv)!)) {
             const base = lowerExpr(recv), dt = lookupDataType(this.types, base.type);
@@ -865,7 +877,10 @@ class ModuleProducer {
           if (ts.isAwaitExpression(inner)) out.push(lowerAwait(inner).stmt);
           else {
             const cs = ts.isCallExpression(inner) ? lowerCallStmt(inner, stmt) : undefined;
-            if (cs) out.push(cs);
+            if (cs) {
+              if (phase === 'pure' || phase === 'init') fail('producer/effectful-result', stmt, 'Effectful helper cannot return a value.');
+              out.push(cs);
+            }
             else {
               if (ts.isCallExpression(inner) && ts.isPropertyAccessExpression(inner.expression)) lowerExpr(inner);
               fail('producer/stmt', stmt, `Unsupported statement ${stmt.getText()}.`);
