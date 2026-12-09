@@ -71,9 +71,13 @@ const generalCheckControl = (job, sha, specBase = null) => {
 import {
   BROWSER_SUITES,
   BROWSER_SHARD_COUNT,
+  GENERAL_SHARD_COUNT,
   assertBrowserInventory,
   browserShards,
+  discoverGeneralSuites,
+  generalShards,
   selectBrowserShard,
+  selectGeneralShard,
   PRODUCTION_BROWSER_SUITES,
   PRODUCTION_BROWSER_OWNERS,
   corepackInvocation,
@@ -1155,11 +1159,14 @@ describe('bounded CI runtime shards (no browser or server)', () => {
   );
   const plan = createCiPlan(sha);
   const selections = [
-    runtimeSelection('general', undefined, plan),
+    ...plan.generalShards.map((_, index) =>
+      runtimeSelection('general', `${index + 1}/${GENERAL_SHARD_COUNT}`, plan)
+    ),
     ...plan.browser.map((_, index) =>
       runtimeSelection('browser', `${index + 1}/${BROWSER_SHARD_COUNT}`, plan)
     ),
   ];
+  const firstBrowserSelectionIndex = GENERAL_SHARD_COUNT;
   const report = (selection) => ({
     success: true,
     numFailedTests: 0,
@@ -1244,9 +1251,49 @@ describe('bounded CI runtime shards (no browser or server)', () => {
       assert.equal(browser.needsServer, true);
       assert.deepEqual(browser.args, ['--no-file-parallelism', ...shards[index]]);
     }
-    assert.deepEqual(createRuntimeTestPlan([], { phase: 'general' }), [
-      createRuntimeTestPlan([])[0],
-    ]);
+    const generalInventory = discoverGeneralSuites();
+    const general = generalShards();
+    assert.equal(GENERAL_SHARD_COUNT, 4);
+    assert.equal(general.length, GENERAL_SHARD_COUNT);
+    assert.deepEqual(general.flat().sort(), generalInventory);
+    assert.equal(new Set(general.flat()).size, generalInventory.length);
+    assert.deepEqual(general, generalShards([...generalInventory].reverse()));
+    assert.deepEqual(general, plan.generalShards);
+    const sizes = general.map((suites) => suites.length);
+    assert.ok(Math.max(...sizes) - Math.min(...sizes) <= 1);
+    for (let index = 0; index < general.length; index += 1) {
+      assert.ok(general[index].length > 0);
+      assert.deepEqual(general[index], [...general[index]].sort());
+      assert.deepEqual(selectGeneralShard(`${index + 1}/${GENERAL_SHARD_COUNT}`), general[index]);
+      const [runtime] = createRuntimeTestPlan([], {
+        phase: 'general',
+        shard: `${index + 1}/${GENERAL_SHARD_COUNT}`,
+      });
+      assert.equal(runtime.needsServer, false);
+      assert.deepEqual(runtime.args, [
+        '--minWorkers=1',
+        '--maxWorkers=2',
+        ...general[index],
+      ]);
+    }
+  });
+  it('binds general selection to the captured plan instead of rediscovering the filesystem', () => {
+    const syntheticPlan = {
+      ...createCiPlan(sha),
+      general: ['synthetic.test.ts'],
+      generalShards: [
+        ['synthetic-1.test.ts'],
+        ['synthetic-2.test.ts'],
+        ['synthetic-3.test.ts'],
+        ['synthetic-4.test.ts'],
+      ],
+    };
+    assert.deepEqual(runtimeSelection('general', '1/4', syntheticPlan), {
+      checkoutSha: sha,
+      phase: 'general',
+      shard: '1/4',
+      suites: ['synthetic-1.test.ts'],
+    });
   });
   it('rejects newly discovered unregistered files, stale entries and duplicate ownership', () => {
     const inventory = [...BROWSER_SUITES, ...PRODUCTION_BROWSER_SUITES];
@@ -1317,10 +1364,34 @@ describe('bounded CI runtime shards (no browser or server)', () => {
       'x/10',
     ])
       assert.throws(() => selectBrowserShard(shard), /Expected browser shard/);
+    for (const shard of [
+      undefined,
+      '',
+      '0/4',
+      '5/4',
+      '1/3',
+      '1/5',
+      '1/4/extra',
+      'x/4',
+      '1.5/4',
+    ])
+      assert.throws(() => selectGeneralShard(shard), /Expected general shard/);
     assert.throws(() => browserShards([], 10), /nonempty/);
     assert.throws(() => browserShards(['same', 'same'], 2), /unique/);
+    assert.throws(() => generalShards([], GENERAL_SHARD_COUNT), /nonempty/);
+    assert.throws(() => generalShards(['same', 'same'], 2), /unique/);
+    for (const count of [0, -1, 1.5, Number.NaN, 3])
+      assert.throws(() => generalShards(['a.test.ts', 'b.test.ts'], count), /count/);
+    for (const suites of [[null], [''], ['../x.test.ts'], ['a\\b.test.ts']])
+      assert.throws(() => generalShards(suites, 1), /normalized/);
     assert.throws(() => createRuntimeTestPlan([], { phase: 'typo' }), /Unknown/);
-    assert.throws(() => createRuntimeTestPlan([], { phase: 'general', shard: '1/10' }), /requires/);
+    assert.throws(() => createRuntimeTestPlan([], { phase: 'general' }), /requires a shard/);
+    assert.throws(
+      () => createRuntimeTestPlan([], { phase: 'general', shard: '5/4' }),
+      /Expected general shard/
+    );
+    assert.throws(() => runtimeSelection('general', undefined, plan), /requires a shard/);
+    assert.throws(() => runtimeSelection('general', '1/3', plan), /Expected general shard/);
     assert.throws(
       () => createRuntimeTestPlan(['some-filter'], { phase: 'general' }),
       /cannot be combined/
@@ -1430,7 +1501,7 @@ describe('bounded CI runtime shards (no browser or server)', () => {
   ])
     it(`rejects a ${label} in an otherwise successful matrix job`, () => {
       const actual = receipts();
-      mutate(actual[1].report);
+      mutate(actual[firstBrowserSelectionIndex].report);
       assert.throws(() => assertRuntimeGate(needs, plan, actual, sha));
     });
   it('keeps production Search outside every general/dev selection and fails altered plans', () => {
@@ -1523,14 +1594,19 @@ describe('CI partial-rerun receipt protocol (no browser or server)', () => {
       { result: 'success', ...(job === 'cycle-plan' ? { outputs: { spec_base: specBase } } : {}) },
     ])
   );
+  const firstBrowserReceiptIndex = 1 + GENERAL_SHARD_COUNT;
   const complete = (binding = context, attempt = 1) => {
     const plan = createCiPlan(binding.checkoutSha);
     return runtimeSlots.map((slot) => {
       const selection =
         slot === 'plan' || slot === 'governance'
           ? null
-          : slot === 'general'
-            ? runtimeSelection('general', undefined, plan)
+          : slot.startsWith('general-')
+            ? runtimeSelection(
+                'general',
+                slot.slice('general-'.length).replace('-of-', '/'),
+                plan
+              )
             : runtimeSelection('browser', slot.slice('browser-'.length).replace('-of-', '/'), plan);
       const payload = selection
         ? {
@@ -1615,9 +1691,11 @@ describe('CI partial-rerun receipt protocol (no browser or server)', () => {
         r.payload.generalChecks.sourceAfter.worktreeSha256 = 'd'.repeat(64);
       },
     ]) {
-      const artifacts = complete();
-      mutate(artifacts.find(({ receipt }) => receipt.slot === 'general').receipt);
-      assert.throws(() => assertCiGate(needs, artifacts, context));
+      for (const slot of runtimeSlots.filter((name) => name.startsWith('general-'))) {
+        const artifacts = complete();
+        mutate(artifacts.find(({ receipt }) => receipt.slot === slot).receipt);
+        assert.throws(() => assertCiGate(needs, artifacts, context));
+      }
     }
   });
   it('allows a successful governance-only rerun but never falls back across its later cancellation', () => {
@@ -1639,15 +1717,15 @@ describe('CI partial-rerun receipt protocol (no browser or server)', () => {
   });
   it('accepts only the failed shard rerunning while plan/general/other shards stay at attempt one', () => {
     const artifacts = complete();
-    artifacts[2].receipt.outcome = 'failure';
-    artifacts[2].receipt.payload = null;
-    artifacts.push(complete(context, 2)[2]);
+    artifacts[firstBrowserReceiptIndex].receipt.outcome = 'failure';
+    artifacts[firstBrowserReceiptIndex].receipt.payload = null;
+    artifacts.push(complete(context, 2)[firstBrowserReceiptIndex]);
     assert.doesNotThrow(() => assertCiGate(needs, artifacts, context));
   });
   for (const outcome of ['failure', 'cancelled', 'skipped']) {
     it(`never falls back to earlier success after a later ${outcome}`, () => {
       const artifacts = complete();
-      const later = complete(context, 2)[2];
+      const later = complete(context, 2)[firstBrowserReceiptIndex];
       later.receipt.outcome = outcome;
       artifacts.push(later);
       assert.throws(() => assertCiGate(needs, artifacts, context), /Latest .* did not succeed/);
@@ -1661,7 +1739,7 @@ describe('CI partial-rerun receipt protocol (no browser or server)', () => {
   }
   it('rejects a later successful slot with no report instead of accepting its older report', () => {
     const artifacts = complete();
-    const later = complete(context, 2)[2];
+    const later = complete(context, 2)[firstBrowserReceiptIndex];
     later.receipt.payload = null;
     artifacts.push(later);
     assert.throws(() => assertCiGate(needs, artifacts, context), /no completed evidence/);
@@ -1742,17 +1820,17 @@ describe('CI partial-rerun receipt protocol (no browser or server)', () => {
   ])
     it(`rejects ${label}`, () => {
       const artifacts = complete();
-      mutate(artifacts[2].receipt);
+      mutate(artifacts[firstBrowserReceiptIndex].receipt);
       assert.throws(() => assertCiGate(needs, artifacts, context));
     });
   it('rejects duplicate same-attempt slots, missing slots, artifact-name drift and plan drift', () => {
     const artifacts = complete();
     assert.throws(
-      () => assertCiGate(needs, [...artifacts, artifacts[2]], context),
+      () => assertCiGate(needs, [...artifacts, artifacts[firstBrowserReceiptIndex]], context),
       /Duplicate slot\/attempt/
     );
     assert.throws(() => assertCiGate(needs, artifacts.slice(1), context), /Missing logical slot/);
-    artifacts[2].name += '-unexpected';
+    artifacts[firstBrowserReceiptIndex].name += '-unexpected';
     assert.throws(() => assertCiGate(needs, artifacts, context), /Artifact name/);
     const planDrift = complete();
     const later = complete(context, 2)[0];
@@ -1795,11 +1873,11 @@ describe('CI partial-rerun receipt protocol (no browser or server)', () => {
     const first = complete(actual);
     run('gate', materialize(first)); // attempt one all green; only aggregate rerun
     const repaired = complete(actual);
-    repaired[2].receipt.outcome = 'failure';
-    repaired[2].receipt.payload = null;
-    repaired.push(complete(actual, 2)[2]);
+    repaired[firstBrowserReceiptIndex].receipt.outcome = 'failure';
+    repaired[firstBrowserReceiptIndex].receipt.payload = null;
+    repaired.push(complete(actual, 2)[firstBrowserReceiptIndex]);
     run('gate', materialize(repaired));
-    const laterFailed = [...first, complete(actual, 2)[2]];
+    const laterFailed = [...first, complete(actual, 2)[firstBrowserReceiptIndex]];
     laterFailed.at(-1).receipt.outcome = 'failure';
     run('gate', materialize(laterFailed), {}, 1);
     run('gate', materialize(first.slice(1)), {}, 1);
@@ -1811,15 +1889,30 @@ describe('CI partial-rerun receipt protocol (no browser or server)', () => {
       1
     );
     const empty = materialize(first);
-    mkdirSync(path.join(empty, `runtime-ci-${actual.runId}-general-attempt-2`));
+    mkdirSync(
+      path.join(
+        empty,
+        `runtime-ci-${actual.runId}-general-1-of-${GENERAL_SHARD_COUNT}-attempt-2`
+      )
+    );
     run('gate', empty, {}, 1);
     const planDir = path.join(directory, 'producer');
     run('plan', planDir, { GITHUB_OUTPUT: path.join(directory, 'output') });
-    const matrix = JSON.parse(
-      readFileSync(path.join(directory, 'output'), 'utf8').trim().slice('matrix='.length)
+    const outputs = Object.fromEntries(
+      readFileSync(path.join(directory, 'output'), 'utf8')
+        .trim()
+        .split('\n')
+        .map((line) => {
+          const separator = line.indexOf('=');
+          return [line.slice(0, separator), line.slice(separator + 1)];
+        })
     );
+    const matrix = JSON.parse(outputs.matrix);
+    const generalMatrix = JSON.parse(outputs.general_matrix);
     assert.equal(matrix.include.length, BROWSER_SHARD_COUNT);
     assert.equal(matrix.include[0].slot, `browser-1-of-${BROWSER_SHARD_COUNT}`);
+    assert.equal(generalMatrix.include.length, GENERAL_SHARD_COUNT);
+    assert.equal(generalMatrix.include[0].slot, `general-1-of-${GENERAL_SHARD_COUNT}`);
     run('plan', path.join(directory, 'wrong-checkout'), { GITHUB_SHA: 'b'.repeat(40) }, 1);
     run('finish', planDir, { PROTO_UI_RUNTIME_SLOT: 'plan', RUNTIME_CI_OUTCOME: 'success' });
     const finished = JSON.parse(readFileSync(path.join(planDir, 'receipt.json'), 'utf8'));
