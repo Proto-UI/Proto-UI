@@ -90,7 +90,7 @@ export function placeChildren(p: Element, ref: Node | null, kids: readonly Eleme
 
 export function bindContentSlot(el: HTMLElement, root: Element, s0: Text, s1: Text) {
   const move = () => {
-    const p = s1.parentNode, first = s0.nextSibling; let before = true;
+    const p = s1.parentNode, first = s0.nextSibling; let before = root.parentNode === el;
     if (p) for (let n = el.firstChild, nx: ChildNode | null; n; n = nx) {
       nx = n.nextSibling; n === root ? (before = false) : p.insertBefore(n, before && first?.parentNode === p ? first : s1);
     }
