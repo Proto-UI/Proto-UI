@@ -419,6 +419,10 @@ function setupSelectRoot(def: DefHandle<SelectRootProps, SelectRootExposes>): vo
   def.lifecycle.onUnmounted(retireView);
   def.lifecycle.onBeforeDispose(retireView);
 
+  def.props.watch(['open'], (run) => {
+    syncContext(run);
+  });
+
   def.props.watch(['value', 'disabled', 'readOnly', 'closeOnSelect'], (run, next) => {
     const previousValue = value.get();
     const epoch = viewEpoch;
