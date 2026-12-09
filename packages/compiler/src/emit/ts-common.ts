@@ -137,6 +137,55 @@ export function eventPropName(
 export const plainLit = (value: unknown): string =>
   value && typeof value === 'object' ? `{ ${Object.entries(value).map(([k, v]) => `${propKey(k)}: ${plainLit(v)}`).join(', ')} }` : typeof value === 'string' ? quoteStr(value) : String(value);
 
+/** `Data{i}` and its equality helper names for every data type of the unit, allocated in type order. */
+export function allocDataUsage(ir: ComponentIR, names: NameAllocator): Map<DataRef, DataUsage> {
+  return new Map(
+    ir.types.map((_, index) => {
+      const alias = names.take(`Data${index}`);
+      return [`data:${index}`, { alias, eqName: names.take(`equal${alias}`), sameName: names.take(`same${alias}`), used: false, eq: false, same: false }] as const;
+    })
+  );
+}
+
+/** A module's context before any body: shared names, imports and data, and empty per-body tables. */
+export function moduleTsContext(unit: LoweredUnit, names: NameAllocator, imports: ImportBag, dataUsage: Map<DataRef, DataUsage>, hooks: HostHooks, options: TsEmitOptions = {}): TsEmitContext {
+  return {
+    unit,
+    ir: unit.ir,
+    body: unit.ir,
+    analysis: unit.bodies.get(unit.ir.id)!,
+    hooks,
+    names,
+    imports,
+    trustedHostTypes: options.trustedHostTypes ?? false,
+    bindings: options.bindings,
+    propsById: new Map(),
+    fieldsById: new Map(),
+    signalsById: new Map(),
+    contextsById: new Map(),
+    externsById: new Map(unit.ir.externs.map((ext) => [ext.binding.id, ext])),
+    fnNames: new Map(),
+    localNames: new Map(),
+    dataUsage,
+    needTextFold: false,
+    needTextContains: false,
+    needSameTokens: false,
+  };
+}
+
+/** `base` narrowed to one body, with that body's tables and fresh local names. */
+export const bodyTsContext = (base: TsEmitContext, body: ComponentBody): TsEmitContext => ({
+  ...base,
+  body,
+  analysis: base.unit.bodies.get(body.id)!,
+  propsById: new Map(body.props.map((prop) => [prop.id, prop])),
+  fieldsById: new Map(body.fields.map((field) => [field.binding.id, field])),
+  signalsById: new Map(body.signals.map((sig) => [sig.id, sig])),
+  contextsById: new Map(body.consumes.map((ctx) => [ctx.binding.id, ctx])),
+  fnNames: new Map(),
+  localNames: new Map(),
+});
+
 export function createTsEmitContext(
   unit: LoweredUnit,
   body: ComponentBody,
@@ -145,43 +194,10 @@ export function createTsEmitContext(
 ): TsEmitContext {
   const names = new NameAllocator();
   names.take(options.componentName ?? body.name);
-  const imports = new ImportBag(names),
-    dataUsage = new Map<DataRef, DataUsage>(),
-    fnNames = new Map<string, string>();
-  unit.ir.types.forEach((_, index) => {
-    const alias = names.take(`Data${index}`);
-    dataUsage.set(`data:${index}`, {
-      alias,
-      eqName: names.take(`equal${alias}`),
-      sameName: names.take(`same${alias}`),
-      used: false,
-      eq: false,
-      same: false,
-    });
-  });
-  for (const fn of body.behaviors) fnNames.set(fn.binding.id, names.take(fn.binding.name));
-  return {
-    unit,
-    ir: unit.ir,
-    body,
-    analysis: unit.bodies.get(body.id)!,
-    hooks,
-    names,
-    imports,
-    trustedHostTypes: options.trustedHostTypes ?? false,
-    bindings: options.bindings,
-    propsById: new Map(body.props.map((prop) => [prop.id, prop])),
-    fieldsById: new Map(body.fields.map((field) => [field.binding.id, field])),
-    signalsById: new Map(body.signals.map((sig) => [sig.id, sig])),
-    contextsById: new Map(body.consumes.map((ctx) => [ctx.binding.id, ctx])),
-    externsById: new Map(unit.ir.externs.map((ext) => [ext.binding.id, ext])),
-    fnNames,
-    localNames: new Map(),
-    dataUsage,
-    needTextFold: false,
-    needTextContains: false,
-    needSameTokens: false,
-  };
+  const imports = new ImportBag(names);
+  const ctx = bodyTsContext(moduleTsContext(unit, names, imports, allocDataUsage(unit.ir, names), hooks, options), body);
+  for (const fn of body.behaviors) ctx.fnNames.set(fn.binding.id, names.take(fn.binding.name));
+  return ctx;
 }
 
 const SCALAR_TS: Record<string, string> = {
@@ -834,7 +850,7 @@ export function checkRootConnections(body: ComponentBody, target: string): void 
     );
 }
 
-const SCALAR_READ: Record<string, string> = {
+export const SCALAR_READ: Readonly<Record<string, string>> = {
   bool: 'readBool',
   number: 'readNumber',
   unit: 'readUnit',
