@@ -107,17 +107,6 @@ function setupSelectContent(def: DefHandle<SelectContentProps, SelectContentExpo
     alignment?.getPhase() === 'geometry-unavailable';
   const transition = asTransition();
   transition.configure({ coldEntryPreparation: true, enterDuration: 0, leaveDuration: 0 });
-  overlay.bindPresence({
-    // Overlay dismissal is a request until Root commits it. In particular an
-    // Escape request may be refused by a controlled owner without any leave.
-    enter: () => {
-      if (open.get() && !blocked()) transition.controls.enter();
-    },
-    leave: () => {
-      if (!open.get()) transition.controls.leave();
-    },
-    present: transition.isPresent,
-  });
 
   let activeRun: RunHandle<SelectContentProps> | null = null;
   let currentContext: SelectContextValue | null = null;
@@ -589,6 +578,20 @@ function setupSelectContent(def: DefHandle<SelectContentProps, SelectContentExpo
     contentId.set(createSelectContentId(ctx.rootId), 'reason: select content identity init');
     syncPosition(run);
     updateOpen(run, ctx, 'reason: lifecycle.onCreated => select content sync');
+  });
+  // C-LIFECYCLE-0002-I: bind presence after onCreated has synced initial open
+  // from SELECT_CONTEXT so initially open transitions do not receive a spurious
+  // initial leave() before opening.
+  overlay.bindPresence({
+    // Overlay dismissal is a request until Root commits it. In particular an
+    // Escape request may be refused by a controlled owner without any leave.
+    enter: () => {
+      if (open.get() && !blocked()) transition.controls.enter();
+    },
+    leave: () => {
+      if (!open.get()) transition.controls.leave();
+    },
+    present: transition.isPresent,
   });
   def.lifecycle.onMounted((run) => {
     activeRun = run;

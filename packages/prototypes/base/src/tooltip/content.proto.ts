@@ -76,11 +76,6 @@ function setupTooltipContent(def: DefHandle<TooltipContentProps, TooltipContentE
   });
 
   const transition = asTransition();
-  overlay.bindPresence({
-    enter: transition.controls.enter,
-    leave: transition.controls.leave,
-    present: transition.isPresent,
-  });
 
   const open = def.state.bool('open', false);
   const hovered = def.state.bool('hovered', false);
@@ -144,6 +139,14 @@ function setupTooltipContent(def: DefHandle<TooltipContentProps, TooltipContentE
     store.run = run;
     syncPosition(run);
     syncContext(run.context.read(TOOLTIP_CONTEXT));
+  });
+  // C-LIFECYCLE-0002-I: bind presence after onCreated has synced initial open
+  // from TOOLTIP_CONTEXT so initially open transitions do not receive a
+  // spurious initial leave() before opening.
+  overlay.bindPresence({
+    enter: transition.controls.enter,
+    leave: transition.controls.leave,
+    present: transition.isPresent,
   });
   def.lifecycle.onMounted((run) => {
     store.run = run;
