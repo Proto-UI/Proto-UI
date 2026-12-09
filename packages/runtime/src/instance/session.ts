@@ -214,6 +214,7 @@ export function createRuntimeSession<P extends PropsBaseType>(
     onDoneError?: (error: unknown) => void,
     mountTicket?: { handoffDepth: number }
   ) => {
+    dirty = false;
     propsPort.syncFromHost();
     children = inst.renderOnce();
 
@@ -422,8 +423,11 @@ export function createRuntimeSession<P extends PropsBaseType>(
       callbackScope.run(run, () => {
         for (const cb of lifecycle.mounted) cb(run);
       });
-      dirty = false;
       clearPending();
+      if (dirty && !isStale('mounted')) {
+        dirty = false;
+        startUpdate();
+      }
     };
 
     pending.handoffDepth++;
