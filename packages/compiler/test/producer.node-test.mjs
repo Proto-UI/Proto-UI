@@ -1257,12 +1257,14 @@ test('exposed names follow the runtime expose contract and name what the compile
   const source = (body) => `
     import { asFocusable, defineAsHook, definePrototype, type Definition } from '@proto.ui/core/authoring';
     declare const dynamic: string;
-    enum Names { Bumped = 'bumped' }
+    const BUMPED = 'bumped';
     function exposeState(d: Definition, name: string, value: any) { d.expose.state(name, value); }
     function flag(name: string) {
       return defineAsHook({ name, setup(d) { const v = d.state.define<boolean>(name, { initialize: () => false }); d.expose.state(name, v); return v; } });
     }
     const left = flag('left'), again = flag('left');
+    const twice = defineAsHook({ name: 'twice', setup(d) { d.expose.event('t'); d.expose.event('t'); } });
+    const outer = defineAsHook({ name: 'outer', setup() { again(); } });
     export default definePrototype({ name: 'exposed', setup(def) {
       const count = def.state.define<number>('count', { initialize: () => 0 });
       const bump = def.action('bump', (run) => run.set(count, run.get(count) + 1));
@@ -1273,7 +1275,7 @@ test('exposed names follow the runtime expose contract and name what the compile
   await p.write(
     'entry.ts',
     source(
-      `exposeState(def, 'count', count); def.expose.action(Names.Bumped, bump); left(); def.expose.method('focusSelf', focus.focusSelf);`
+      `def.expose.state('count', count); def.expose.action(BUMPED, bump); left(); def.expose.method('focusSelf', focus.focusSelf);`
     )
   );
   const accepted = p.produce();
@@ -1291,9 +1293,12 @@ test('exposed names follow the runtime expose contract and name what the compile
   for (const [body, code] of [
     [`def.expose.event<string>('');`, 'PUI_EXPOSE_KEY'],
     [`def.expose.state('count', count); def.expose.action('count', bump);`, 'PUI_EXPOSE_KEY'],
+    ['twice();', 'PUI_EXPOSE_KEY'],
     ['def.expose.event<string>(dynamic);', 'PUI_COMPILER_MISSING'],
+    [`exposeState(def, 'shown', count);`, 'PUI_COMPILER_MISSING'],
     [`def.expose.action(' ', bump);`, 'PUI_COMPILER_MISSING'],
     ['left(); again();', 'PUI_COMPILER_MISSING'],
+    ['left(); outer();', 'PUI_COMPILER_MISSING'],
     [
       `def.expose.method('focusSelf', focus.focusSelf); def.expose.method('focus', focus.focusSelf);`,
       'PUI_COMPILER_MISSING',
