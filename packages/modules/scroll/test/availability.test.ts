@@ -656,4 +656,179 @@ describe('module-scroll availability transaction', () => {
     }
     expect(subscribers).toBe(0);
   });
+
+  it('preserves composed projection when an initial fact watcher calls sync() on a bound Web host', () => {
+    const h = createHarness(false);
+    h.surface.configure({
+      axes: 'vertical',
+      projection: 'composed',
+      endFollow: { mode: 'off' },
+    });
+    const target = document.createElement('div');
+    Object.defineProperty(target, 'clientHeight', { configurable: true, value: 100 });
+    Object.defineProperty(target, 'scrollHeight', { configurable: true, value: 400 });
+    Object.defineProperty(target, 'clientWidth', { configurable: true, value: 100 });
+    Object.defineProperty(target, 'scrollWidth', { configurable: true, value: 400 });
+    document.body.append(target);
+    const host = createBoundWebScrollSurfaceHost({
+      boundary: target,
+      getTarget: () => target,
+      isReady: () => true,
+      subscribeTarget: () => () => {},
+      moveGestureHost: {
+        attach() {
+          return { update() {}, dispose() {} };
+        },
+      },
+    });
+    h.vault.attach([[SCROLL_SURFACE_HOST_CAP, host]]);
+    let synced = false;
+    h.surface.vertical.canScrollAfter.watch((_run, event) => {
+      if (event.type === 'next' && event.next && !synced) {
+        synced = true;
+        h.surface.sync({ axes: 'horizontal' });
+      }
+    });
+    h.sys.phase = 'callback';
+    try {
+      h.module.hooks.onMountPhase?.('mounted', 1);
+      expect(synced).toBe(true);
+      expect(target.getAttribute('data-pui-scroll-projection')).toBe('composed');
+      expect(target.style.scrollbarWidth).toBe('none');
+      expect(h.surface.projection.get()).toBe('composed');
+      expect(h.surface.axes.get()).toBe('horizontal');
+    } finally {
+      h.module.hooks.onProtoPhase?.('unmounted');
+      target.remove();
+    }
+  });
+
+  it('passes resolved projection to lease.update and retains it when sync() interrupts initial snapshot delivery on an async host', () => {
+    const h = createHarness(false);
+    const binding = { kind: 'binding' };
+    const connections: ScrollSurfaceHostAttachment[] = [];
+    const host: ScrollSurfaceHost = {
+      support: Object.freeze({ system: true, composed: false }),
+      availability: {
+        get: () => ({ kind: 'available', binding }),
+        subscribe: () => () => {},
+      },
+      attach(connection) {
+        connections.push(connection);
+        connection.onFacts(snapshot('following', 'applied'));
+        return {
+          update(next) {
+            connections.push(next);
+          },
+          request() {},
+          dispose() {},
+        };
+      },
+    };
+    h.vault.attach([[SCROLL_SURFACE_HOST_CAP, host]]);
+    h.surface.vertical.canScrollBefore.watch((_run, event) => {
+      if (event.type === 'next' && event.next) {
+        h.surface.sync({ axes: 'horizontal' });
+      }
+    });
+    h.sys.phase = 'callback';
+    h.module.hooks.onMountPhase?.('mounted', 1);
+    expect(connections.map((connection) => connection.config.axes)).toEqual([
+      'vertical',
+      'horizontal',
+    ]);
+    expect(connections.map((connection) => connection.projection)).toEqual(['system', 'system']);
+    expect(h.surface.projection.get()).toBe('system');
+  });
+
+  it('guards composed-chrome anatomy refreshes against stale availability bindings and unresolved projection', () => {
+    let anatomyRefresh: (() => void) | undefined;
+    let value: ScrollSurfaceAvailability = { kind: 'available', binding: { id: 1 } };
+    const connections: ScrollSurfaceHostAttachment[] = [];
+    const sys = createSystemCaps();
+    const vault = new CapsVault();
+    vault.attachBase([[SYS_CAP, sys]]);
+    const host: ScrollSurfaceHost = {
+      support: Object.freeze({ system: true, composed: true }),
+      availability: {
+        get: () => value,
+        subscribe: () => () => {},
+      },
+      attach(connection) {
+        connections.push(connection);
+        connection.onFacts({
+          ...snapshot('off', 'idle'),
+          projection: connection.projection,
+        });
+        return {
+          update(next) {
+            connections.push(next);
+          },
+          request() {},
+          dispose() {},
+        };
+      },
+    };
+    vault.attach([[SCROLL_SURFACE_HOST_CAP, host]]);
+    const state = createStateModule({
+      init: { prototypeName: 'x-scroll-chrome-guard', declarations: [] },
+      caps: vault,
+      deps: {
+        requireFacade() {
+          throw new Error('unused');
+        },
+        requirePort() {
+          throw new Error('unused');
+        },
+        tryFacade: () => undefined,
+        tryPort: () => undefined,
+      },
+    });
+    const statePort = (state as unknown as { readonly port: StatePort }).port;
+    const anatomyPort = {
+      subscribeOrder(_anatomy: unknown, cb: () => void) {
+        anatomyRefresh = cb;
+        return () => {};
+      },
+      subscribeTargets: () => () => {},
+      resolveDomainScope: () => null,
+    } as unknown as AnatomyPort;
+    const module = createScrollModule({
+      init: { prototypeName: 'x-scroll-chrome-guard', declarations: [] },
+      caps: vault,
+      deps: {
+        requireFacade<T extends ModuleFacade>(name: string): T {
+          if (name === 'state') return state.facade as unknown as T;
+          throw new Error(`missing ${name}`);
+        },
+        requirePort<T>(name: string): T {
+          if (name === 'state') return statePort as T;
+          if (name === 'anatomy') return anatomyPort as T;
+          if (name === 'context') return {} as T;
+          throw new Error(`missing ${name}`);
+        },
+        tryFacade: () => undefined,
+        tryPort: () => undefined,
+      },
+    });
+    const surface = module.facade.getSurface();
+    surface.configure({ axes: 'vertical', projection: 'composed', endFollow: { mode: 'off' } });
+    module.port.bindComposedChrome({
+      anatomy: {} as never,
+      scope: {} as never,
+      scrollbarRole: 'scrollbar',
+      thumbRole: 'thumb',
+      orientationExpose: 'orientation',
+    });
+    surface.vertical.canScrollAfter.watch((_run, event) => {
+      if (event.type === 'next' && event.next) anatomyRefresh?.();
+    });
+    sys.phase = 'callback';
+    module.hooks.onMountPhase?.('mounted', 1);
+    expect(connections.map((c) => c.projection)).toEqual(['composed', 'composed']);
+    // Availability switches to unavailable before refreshAvailability runs; stale anatomy refresh must be ignored.
+    value = { kind: 'unavailable', reason: 'target-pending' };
+    anatomyRefresh?.();
+    expect(connections).toHaveLength(2);
+  });
 });
