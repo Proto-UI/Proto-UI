@@ -244,6 +244,57 @@ describe('context-module: contract v0 (with-tree)', () => {
     );
   });
 
+  it('CTX-MOD-V0-1401: rejects non-finite numbers, symbol keys, array subclasses, and non-index array properties', () => {
+    const parentMap = new Map<any, any>();
+    const getParent = (i: unknown) => parentMap.get(i) ?? null;
+    const sys = createSysCaps();
+    sys.__setExecPhase('setup');
+
+    const providerToken = { id: 'provider-json-boundary' };
+    const provider = new ContextModuleImpl(
+      makeCaps({ sys, instanceToken: providerToken, getParent }) as any,
+      'proto-provider-json-boundary'
+    );
+
+    const expectInvalidValue = (fn: () => void) => {
+      let caught: any;
+      try {
+        fn();
+      } catch (err) {
+        caught = err;
+      }
+      expect(caught).toBeInstanceOf(Error);
+      expect(caught?.code).toBe('CONTEXT_VALUE_INVALID');
+    };
+
+    class SubArray extends Array<number> {}
+    const symbolKey = Symbol('leak');
+    const symbolArray = Object.assign([1], { [symbolKey]: () => {} });
+    const extraPropArray = Object.assign([1], { extra: () => {} });
+
+    expectInvalidValue(() => provider.provide(KEY, { value: Number.NaN }));
+    expectInvalidValue(() => provider.provide(KEY, { value: Number.POSITIVE_INFINITY }));
+    expectInvalidValue(() => provider.provide(KEY, { value: Number.NEGATIVE_INFINITY }));
+    expectInvalidValue(() => provider.provide(KEY, { value: 1, [symbolKey]: () => {} } as any));
+    expectInvalidValue(() => provider.provide(KEY, { value: 1, items: new SubArray(1, 2) } as any));
+    expectInvalidValue(() => provider.provide(KEY, { value: 1, items: symbolArray } as any));
+    expectInvalidValue(() => provider.provide(KEY, { value: 1, items: extraPropArray } as any));
+
+    // Valid finite numbers, plain arrays, and nested records still succeed.
+    provider.provide(KEY, { value: 0, list: [1, -0, 3.14, null, 'ok', { nested: true }] } as any);
+    provider.subscribe(KEY);
+    sys.__setExecPhase('callback');
+
+    expectInvalidValue(() => provider.update(KEY, { value: Number.NaN }));
+    expectInvalidValue(() =>
+      provider.update(KEY, { value: 1, list: [Number.POSITIVE_INFINITY] } as any)
+    );
+    expectInvalidValue(() => provider.update(KEY, { value: 1, [symbolKey]: 'hidden' } as any));
+    expectInvalidValue(() => provider.update(KEY, { value: 1, list: new SubArray(1) } as any));
+
+    provider.dispose();
+  });
+
   it('CTX-MOD-V0-1500: consumer can rebind to a new provider via tree change', () => {
     const parentMap = new Map<any, any>();
     const getParent = (i: unknown) => parentMap.get(i) ?? null;

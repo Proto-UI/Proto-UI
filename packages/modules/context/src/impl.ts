@@ -36,22 +36,40 @@ function isPlainObject(v: any): v is Record<string, any> {
 function validateJsonValue(value: any, seen: WeakSet<object>): void {
   if (value === null) return;
   const t = typeof value;
-  if (t === 'string' || t === 'number' || t === 'boolean') return;
+  if (t === 'string' || t === 'boolean') return;
+  if (t === 'number') {
+    if (!Number.isFinite(value)) {
+      throw contextError(ERR.VALUE_INVALID, `[Context] value must be JSON-serializable`);
+    }
+    return;
+  }
   if (t === 'undefined' || t === 'function' || t === 'symbol' || t === 'bigint') {
     throw contextError(ERR.VALUE_INVALID, `[Context] illegal value type: ${t}`);
   }
 
   if (Array.isArray(value)) {
+    if (
+      Object.getPrototypeOf(value) !== Array.prototype ||
+      Object.getOwnPropertySymbols(value).length > 0 ||
+      Object.getOwnPropertyNames(value).length !== value.length + 1
+    ) {
+      throw contextError(ERR.VALUE_INVALID, `[Context] value must be JSON-serializable`);
+    }
     if (seen.has(value)) {
       throw contextError(ERR.VALUE_INVALID, `[Context] circular reference detected`);
     }
     seen.add(value);
-    for (const item of value) validateJsonValue(item, seen);
+    for (let i = 0; i < value.length; i += 1) {
+      if (!Object.hasOwn(value, i)) {
+        throw contextError(ERR.VALUE_INVALID, `[Context] value must be JSON-serializable`);
+      }
+      validateJsonValue(value[i], seen);
+    }
     seen.delete(value);
     return;
   }
 
-  if (!isPlainObject(value)) {
+  if (!isPlainObject(value) || Object.getOwnPropertySymbols(value).length > 0) {
     throw contextError(ERR.VALUE_INVALID, `[Context] value must be JSON-serializable`);
   }
 
