@@ -37,26 +37,29 @@ function setupNavigationContentMode<
   return content;
 }
 
-function setupHoverState<Props extends ShadcnStyleProps, Exposes = Record<string, unknown>>(
-  def: DefHandle<Props, Exposes>,
-  disabled: State<boolean>
-) {
+function setupHoverState<
+  Props extends ShadcnStyleProps & { disabled?: boolean },
+  Exposes = Record<string, unknown>,
+>(def: DefHandle<Props, Exposes>, disabled: State<boolean>) {
   const hovered = def.state.bool('hovered', false);
-  const clear = () => hovered.set(false, 'reason: navigation action hover reset');
   def.event.on('pointer.enter', () => {
     if (!disabled.get()) hovered.set(true, 'reason: pointer entered navigation action');
   });
-  def.event.on('pointer.leave', clear);
-  def.event.on('pointer.cancel', clear);
-  def.lifecycle.onUnmounted(clear);
-  const watchable = disabled as State<boolean> & {
-    watch?: (cb: (run: unknown, event: { type: string; next?: boolean }) => void) => void;
-  };
-  if (typeof watchable.watch === 'function') {
-    watchable.watch((_run, event) => {
-      if (event.type === 'next' && event.next) clear();
-    });
-  }
+  def.event.on('pointer.leave', () => {
+    hovered.set(false, 'reason: pointer left navigation action');
+  });
+  def.event.on('pointer.cancel', () => {
+    hovered.set(false, 'reason: pointer cancelled on navigation action');
+  });
+  def.props.watch(['disabled'], () => {
+    if (disabled.get()) hovered.set(false, 'reason: navigation action disabled');
+  });
+  def.lifecycle.onUpdated(() => {
+    if (disabled.get()) hovered.set(false, 'reason: navigation action disabled');
+  });
+  def.lifecycle.onUnmounted(() => {
+    hovered.set(false, 'reason: navigation action unmounted');
+  });
   return hovered;
 }
 
@@ -121,7 +124,7 @@ const PROFILES = {
 } as const;
 
 export function setupNavigationActionPaint<
-  Props extends ShadcnStyleProps & { current?: boolean },
+  Props extends ShadcnStyleProps & { current?: boolean; disabled?: boolean },
   Exposes = Record<string, unknown>,
 >(
   def: DefHandle<Props, Exposes>,

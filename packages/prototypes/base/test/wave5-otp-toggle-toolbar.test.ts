@@ -106,7 +106,7 @@ describe('prototypes/base wave-5: input-otp, toggle-group & toolbar regressions'
     }
   });
 
-  it('toggleGroupRoot preserves causal FIFO valueChange order on reentrant toggle and clones emitted values', async () => {
+  it('toggleGroupRoot drains nested reentrant valueChange before outer emission and clones emitted values', async () => {
     const root = document.createElement('base-toggle-group-root') as any;
     const itemA = document.createElement('base-toggle-group-item') as any;
     const itemB = document.createElement('base-toggle-group-item') as any;
@@ -135,7 +135,9 @@ describe('prototypes/base wave-5: input-otp, toggle-group & toolbar regressions'
     try {
       root.getExposes().requestToggle('a');
       await flush();
-      expect(payloads).toEqual([['a'], ['a', 'b']]);
+      // Matches notification-retirement-lifecycle.test.ts: accepted nested notifications
+      // drain before the outer valueChange while preserving cloned payloads.
+      expect(payloads).toEqual([['a', 'b'], ['a']]);
       expect(root.getExposes().getValue()).toEqual(['a', 'b']);
     } finally {
       unsub?.();
