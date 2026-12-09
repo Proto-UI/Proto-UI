@@ -930,14 +930,22 @@ export function initHomepageRuntime(root: HTMLElement): HomepageHandle | undefin
       desiredFamily = intent.family;
       desiredComponent = intent.component;
       pendingRuntimePreference = { runtime: intent.runtime };
-      observe(
-        controller.getSnapshot().phase === 'idle'
-          ? controller.start()
-          : controller.request(
-              { runtimeId: intent.runtime, projectionFamilyId: intent.family },
-              { force: true }
-            )
-      );
+      const snapshot = controller.getSnapshot();
+      if (
+        snapshot.phase === 'idle' &&
+        intent.runtime === snapshot.selection.runtimeId &&
+        intent.family === snapshot.selection.projectionFamilyId
+      ) {
+        observe(controller.start());
+      } else {
+        if (snapshot.phase === 'idle') void controller.start().catch(() => {});
+        observe(
+          controller.request(
+            { runtimeId: intent.runtime, projectionFamilyId: intent.family },
+            { force: true }
+          )
+        );
+      }
     }
     function cancelSwitch(): void {
       if (destroyed || controller.getSnapshot().generation === 0) return;

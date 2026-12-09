@@ -767,4 +767,48 @@ describe('PrototypePreviewer fixed-family projection', () => {
       await previewerApi(root).destroy();
     }
   });
+
+  it('recovers by switching to a healthy runtime after initial startup failure leaves controller idle', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    projection.materialize.mockImplementation(async (request) => {
+      if (request.selection.runtimeId === 'wc') {
+        throw new Error('wc startup failed');
+      }
+      const host = document.createElement('div');
+      return {
+        activate: vi.fn(() => {
+          root.querySelector('[data-previewer-mount]')?.replaceChildren(host);
+        }),
+        dispose: vi.fn(),
+        setLocked: vi.fn(),
+        sealExternalPortals: vi.fn(),
+        setThemeSurfaceStyle: vi.fn(),
+        host,
+        scope: host,
+      };
+    });
+
+    const root = createRoot();
+    try {
+      initProjectedPreviewer({
+        root,
+        initialRuntime: 'wc',
+        runtimeList: ['wc', 'react'],
+        projectionFamilyId: 'shadcn',
+        componentId: 'button',
+        toolbar: true,
+      });
+
+      await vi.waitFor(() => expect(root.dataset.projectionState).toBe('error'));
+      expect(previewerApi(root).getCurrentRuntime()).toBeNull();
+
+      // Switching to react while idle must supersede the failing wc start and commit react.
+      await previewerApi(root).switchRuntime('react');
+      await vi.waitFor(() => expect(root.dataset.projectionState).toBe('ready'));
+      expect(previewerApi(root).getCurrentRuntime()).toBe('react');
+      expect(root.dataset.projectionRuntime).toBe('react');
+    } finally {
+      await previewerApi(root).destroy();
+    }
+  });
 });
