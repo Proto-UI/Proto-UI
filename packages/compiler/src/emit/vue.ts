@@ -68,6 +68,7 @@ import {
   mergeStyleRulesExpr,
   observeDiff,
   overlayKeepsExpr,
+  propPresence,
   rootA11yEntries,
   spanLit,
   stmtHas,
@@ -146,14 +147,6 @@ function withEnv<T>(
     ctx.fnNames = prevFns;
   }
 }
-
-const readValue = (
-  ctx: TsEmitContext,
-  type: ValueType,
-  raw: string,
-  orig: string,
-  trusted: boolean
-) => emitReadValue(ctx, type, raw, orig, undefined, trusted);
 
 /** Validate Vue prop/model spellings and emit one Vue 3 or Vue 2.6 component body. */
 function emitComponent(
@@ -536,23 +529,11 @@ function emitComponent(
   }
 
   const readHostProp = (prop: InputBinding, raw: string): string => {
-    const dt = lookupDataType(ctx.ir.types, prop.type);
-    const payload = dt?.kind === 'presence' ? dt.value : undefined;
-    const inner = payload ?? prop.type;
-    const orig = q(`${compName}.${prop.name}`);
+    const orig = q(`${compName}.${prop.name}`),
+      { pres, inner, present, omitted } = propPresence(ctx.ir, prop, orig, (e) => sup('values', e));
     const trusted = ctx.trustedHostTypes && !prop.options && isTrustedScalar(ctx.ir, inner);
-    const val = prop.options
-      ? `${sup('values', 'readEnum')}(${raw}, [${prop.options.map(q).join(', ')}], ${orig})`
-      : readValue(ctx, inner, raw, orig, trusted);
-    if (trusted && payload === undefined) return val;
-    const present = payload === undefined ? val : `${sup('values', 'presentInput')}(${val})`;
-    const omitted =
-      payload !== undefined
-        ? sup('values', 'omittedInput')
-        : prop.default !== undefined
-          ? emitLiteral(prop.default)
-          : `${sup('values', 'missingInput')}(${orig})`;
-    return `(((${raw}) as unknown) === undefined ? ${omitted} : ${present})`;
+    const val = emitReadValue(ctx, inner, raw, orig, prop.options, trusted);
+    return trusted && !pres ? val : `(((${raw}) as unknown) === undefined ? ${omitted()} : ${present(val)})`;
   };
 
   // Emit unified setup() (Vue 3) / data() (Vue 2) runtime closure.
@@ -885,7 +866,7 @@ function emitComponent(
                   const cmd =
                     ext.intrinsic === 'delay'
                       ? `${sup('owned-tasks', 'ownedDelay')}(${avs[0]!}, $sig)`
-                      : `${chk}(${externs.get(ext.binding.id)!}(${[...avs, '$sig'].join(', ')}), ($v) => ${readValue(ctx, ext.binding.type, '$v', q(ext.name), false)})`;
+                      : `${chk}(${externs.get(ext.binding.id)!}(${[...avs, '$sig'].join(', ')}), ($v) => ${emitReadValue(ctx, ext.binding.type, '$v', q(ext.name))})`;
                   const rn = st.binding ? cur.take(st.binding.name) : '_r';
                   if (st.binding) ctx.localNames.set(st.binding.id, rn);
                   w.block(
@@ -999,12 +980,11 @@ function emitComponent(
             if (fn.params.length) {
               w.block('if ($owner.active()) {', () =>
                 fn.params.forEach((p, i) => {
-                  const chk = readValue(
+                  const chk = emitReadValue(
                     ctx,
                     p.type,
                     pNames[i]!,
-                    q(`${compName}.${fn.binding.name}.${p.name}`),
-                    false
+                    q(`${compName}.${fn.binding.name}.${p.name}`)
                   );
                   w.line(isComposite(ctx.ir, p.type) ? `${pNames[i]!} = ${chk};` : `${chk};`);
                 })

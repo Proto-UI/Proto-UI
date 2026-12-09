@@ -1069,6 +1069,25 @@ export function emitReadValue(
   return wrapObj(`{ switch (${disc}) { ${arms} } }`);
 }
 
+/**
+ * Arms of reading host prop `p`, printed on call so only used `sup` (values) exports are imported:
+ * `inner` is the host value's type (presence payload or declared type); `present(val)` is the read
+ * `val`, in presentInput for a presence prop; `omitted()` is omittedInput, the declared default or
+ * `missing()`, missingInput(orig).
+ */
+export function propPresence(ir: ComponentIR, p: InputBinding, orig: string, sup: (exp: string) => string) {
+  const dt = lookupDataType(ir.types, p.type),
+    pres = dt?.kind === 'presence',
+    missing = () => `${sup('missingInput')}(${orig})`;
+  return {
+    pres,
+    inner: pres ? dt.value : p.type,
+    missing,
+    present: (val: string) => (pres ? `${sup('presentInput')}(${val})` : val),
+    omitted: () => (pres ? sup('omittedInput') : p.default ? emitLiteral(p.default) : missing()),
+  };
+}
+
 export const PRES_CAPABILITIES = new Set<CapabilityKind>([
   'overlay',
   'positioning',
