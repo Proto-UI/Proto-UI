@@ -8,6 +8,9 @@
       "@proto.ui/adapter-base/internal/instance-associations": [
         "packages/adapters/base/src/host/instance-associations.ts"
       ],
+      "@proto.ui/adapter-base/platform/web-overlay-target-host": [
+        "packages/adapters/base/src/platform/web-overlay-target-host.ts"
+      ],
       "@proto.ui/spec-*": ["packages/spec/*/src"],
       "@proto.ui/spec-engine/*": ["packages/spec/engine/src/*"],
       "@proto.ui/spec-fixtures/*": ["packages/spec/fixtures/src/*"],

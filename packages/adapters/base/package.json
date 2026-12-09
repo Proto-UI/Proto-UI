@@ -23,6 +23,11 @@
       "import": "./dist/host/instance-associations.js",
       "default": "./dist/host/instance-associations.js"
     },
+    "./platform/web-overlay-target-host": {
+      "types": "./dist/platform/web-overlay-target-host.d.ts",
+      "import": "./dist/platform/web-overlay-target-host.js",
+      "default": "./dist/platform/web-overlay-target-host.js"
+    },
     "./web-material": {
       "types": "./dist/material/index.d.ts",
       "import": "./dist/material/index.js",
