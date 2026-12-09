@@ -1,7 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import { CapsVault, SYS_CAP } from '@proto.ui/module-base';
 import { FocusCenter, FOCUS_CENTER, type FocusCenterEntry } from '../src/center';
-import { FOCUS_INSTANCE_TOKEN_CAP, FOCUS_TARGET_READY_CAP } from '../src/caps';
+import {
+  FOCUS_INSTANCE_TOKEN_CAP,
+  FOCUS_ROOT_TARGET_CAP,
+  FOCUS_TARGET_READY_CAP,
+} from '../src/caps';
 import { createFocusModule } from '../src/create';
 
 function makeEntry(options: {
@@ -230,5 +234,183 @@ describe('FocusCenter & FocusModule lifecycle edge cases', () => {
     mod.hooks.onInstancePhase?.('disposed');
     caps.attach([[FOCUS_TARGET_READY_CAP, () => () => {}]]);
     expect((FOCUS_CENTER as any).entries.has(token)).toBe(false);
+  });
+
+  function createBareFocusHarness() {
+    const caps = new CapsVault();
+    caps.attachBase([
+      [
+        SYS_CAP,
+        {
+          execPhase: () => 'setup',
+          domain: () => 'setup',
+          protoPhase: () => 'setup',
+          isDisposed: () => false,
+          ensureSetup() {},
+          ensureRuntime() {},
+          ensureCallback() {},
+          ensureNotDisposed() {},
+        } as any,
+      ],
+    ]);
+
+    const makeBoolState = (initial: boolean) => {
+      let value = initial;
+      return {
+        get: () => value,
+        set: (next: boolean) => {
+          value = next;
+        },
+        setDefault: (next: boolean) => {
+          value = next;
+        },
+        watch: () => () => {},
+      };
+    };
+
+    const deps = {
+      requirePort: (name: string) => {
+        if (name === 'state') {
+          return {
+            watch: () => () => {},
+            createObservedHandle: (h: any) => h,
+            setDefault: (h: any, next: unknown) => h.setDefault(next),
+            set: (h: any, next: unknown) => h.set(next),
+          };
+        }
+        if (name === 'event') {
+          return {
+            on: () => ({ desc: () => ({}) }),
+            onGlobal: () => ({ desc: () => ({}) }),
+            getActiveKeyDownSample: () => null,
+          };
+        }
+        throw new Error(`unexpected port ${name}`);
+      },
+      tryPort: () => undefined,
+      requireFacade: (name: string) => {
+        if (name === 'state') {
+          return {
+            bool: (_key: string, initial: boolean) => makeBoolState(initial),
+          };
+        }
+        throw new Error(`unexpected facade ${name}`);
+      },
+      tryFacade: () => undefined,
+    } as any;
+
+    return { caps, deps };
+  }
+
+  it('removes FOCUS_CENTER entries and active scopes on disposing even after caps.resetAttached()', () => {
+    const { caps, deps } = createBareFocusHarness();
+    const scopeToken = { id: 'attached-scope' };
+    const unrelatedToken = { id: 'unrelated-focusable' };
+    const unrelatedFocus = vi.fn();
+    const unrelated = makeEntry({ instance: unrelatedToken, onFocus: unrelatedFocus });
+    caps.attach([[FOCUS_INSTANCE_TOKEN_CAP, scopeToken]]);
+
+    const mod = createFocusModule({
+      init: { prototypeName: 'focus-reset-attached-test', declarations: [] },
+      caps,
+      deps,
+    });
+    const scope = (mod.facade as any).getScope();
+    scope.configure({ trap: true, entry: 'manual' });
+    mod.hooks.onInstancePhase?.('alive');
+    mod.hooks.onMountPhase?.('mounted', 1);
+    scope.activate();
+
+    try {
+      expect((FOCUS_CENTER as any).entries.has(scopeToken)).toBe(true);
+      expect((FOCUS_CENTER as any).activeScopes.some((r: any) => r.scope === scopeToken)).toBe(
+        true
+      );
+
+      // Adapter wiring resets attached caps before terminal disposal.
+      caps.resetAttached();
+      mod.hooks.onInstancePhase?.('disposing');
+
+      expect((FOCUS_CENTER as any).entries.has(scopeToken)).toBe(false);
+      expect((FOCUS_CENTER as any).activeScopes.some((r: any) => r.scope === scopeToken)).toBe(
+        false
+      );
+
+      // Unrelated live focusables must not remain trapped out-of-scope by the disposed scope.
+      FOCUS_CENTER.upsert(unrelated);
+      expect(FOCUS_CENTER.requestFocus(unrelated)).toBe(true);
+      expect(unrelatedFocus).toHaveBeenCalledTimes(1);
+    } finally {
+      FOCUS_CENTER.remove(scopeToken);
+      FOCUS_CENTER.remove(unrelatedToken);
+    }
+  });
+
+  it('removes prior FOCUS_CENTER tokens on disposing when FOCUS_INSTANCE_TOKEN_CAP is swapped', () => {
+    const { caps, deps } = createBareFocusHarness();
+    const tokenA = { id: 'swap-token-a' };
+    const tokenB = { id: 'swap-token-b' };
+    caps.attach([[FOCUS_INSTANCE_TOKEN_CAP, tokenA]]);
+
+    const mod = createFocusModule({
+      init: { prototypeName: 'focus-token-swap-test', declarations: [] },
+      caps,
+      deps,
+    });
+    const scope = (mod.facade as any).getScope();
+    scope.configure({ entry: 'manual' });
+    mod.hooks.onInstancePhase?.('alive');
+    mod.hooks.onMountPhase?.('mounted', 1);
+    scope.activate();
+
+    try {
+      expect((FOCUS_CENTER as any).entries.has(tokenA)).toBe(true);
+      caps.attach([[FOCUS_INSTANCE_TOKEN_CAP, tokenB]]);
+      mod.hooks.onMountPhase?.('mounted', 2);
+      expect((FOCUS_CENTER as any).entries.has(tokenB)).toBe(true);
+
+      mod.hooks.onInstancePhase?.('disposing');
+
+      expect((FOCUS_CENTER as any).entries.has(tokenA)).toBe(false);
+      expect((FOCUS_CENTER as any).entries.has(tokenB)).toBe(false);
+      expect((FOCUS_CENTER as any).activeScopes.some((r: any) => r.scope === tokenA)).toBe(false);
+      expect((FOCUS_CENTER as any).activeScopes.some((r: any) => r.scope === tokenB)).toBe(false);
+    } finally {
+      FOCUS_CENTER.remove(tokenA);
+      FOCUS_CENTER.remove(tokenB);
+    }
+  });
+
+  it('detaches and removes fallback FOCUS_ROOT_TARGET_CAP token even after root target clears to null', () => {
+    const { caps, deps } = createBareFocusHarness();
+    const rootEl = document.createElement('div');
+    let currentRoot: HTMLElement | null = rootEl;
+    caps.attach([[FOCUS_ROOT_TARGET_CAP, () => currentRoot]]);
+
+    const mod = createFocusModule({
+      init: { prototypeName: 'focus-root-fallback-test', declarations: [] },
+      caps,
+      deps,
+    });
+    const roving = (mod.facade as any).getRoving();
+    roving.configure({ orientation: 'vertical' });
+    mod.hooks.onInstancePhase?.('alive');
+    mod.hooks.onMountPhase?.('mounted', 1);
+
+    try {
+      expect((FOCUS_CENTER as any).entries.has(rootEl)).toBe(true);
+
+      // Host clears root target before emitting detached / disposing.
+      currentRoot = null;
+      mod.hooks.onMountPhase?.('detached', 1);
+      expect((FOCUS_CENTER as any).entries.has(rootEl)).toBe(false);
+      expect((FOCUS_CENTER as any).detachedRovingProviders.has(rootEl)).toBe(true);
+
+      mod.hooks.onInstancePhase?.('disposing');
+      expect((FOCUS_CENTER as any).entries.has(rootEl)).toBe(false);
+      expect((FOCUS_CENTER as any).detachedRovingProviders.has(rootEl)).toBe(false);
+    } finally {
+      FOCUS_CENTER.remove(rootEl);
+    }
   });
 });
