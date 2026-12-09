@@ -375,6 +375,8 @@ export class WindowCoordinator {
         extent === itemExtent &&
         keys.length > old.length &&
         old[0] !== keys[0] &&
+        first >= 0 &&
+        first < old.length &&
         at + viewport < old.length * extent - 1
       ) {
         const idx = keys.indexOf(old[first]!);
