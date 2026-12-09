@@ -29,12 +29,15 @@ export type WebTextControlLocalName = 'textarea' | 'input';
 export function resolveWebTextControlLocalName(
   declaration: TextControlDeclaration
 ): WebTextControlLocalName {
-  if (declaration.content !== 'plain-text' || declaration.engine !== 'host') {
-    throw new Error('[TextControl] unsupported Web text-control declaration.');
+  if (declaration.content === 'plain-text' && declaration.engine === 'host') {
+    if (declaration.lineMode === 'single') return 'input';
+    if (declaration.lineMode === 'multiline') return 'textarea';
   }
-  if (declaration.lineMode === 'single') return 'input';
-  if (declaration.lineMode === 'multiline') return 'textarea';
   throw new Error('[TextControl] unsupported Web text-control declaration.');
+}
+
+function isFocusedTarget(target: WebTextControl): boolean {
+  return (target.getRootNode() as Document | ShadowRoot).activeElement === target;
 }
 
 export function createWebTextControlHost(
@@ -64,25 +67,34 @@ function attachTarget(
   let selectionQueued = false;
   let lastSelection = '';
   const readSelection = () => readWebTextSelection(target);
-  const selectionKey = () => JSON.stringify([target.value, readSelection()]);
+  const send = (
+    type: TextControlEvent['type'],
+    data: string | null,
+    inputType: string | null,
+    selection = readSelection()
+  ) => {
+    connection.onEvent(
+      Object.freeze({
+        type,
+        value: canonicalizeLineEndings(target.value),
+        composing,
+        data,
+        inputType,
+        selection,
+      })
+    );
+  };
+  const selectionKey = (selection = readSelection()) => JSON.stringify([target.value, selection]);
   const emitSelection = (event?: Event) => {
     if (disposed || applyingPatch) return;
     assertTextCompatibleTarget(target);
     if (options.stopPropagation && (event?.type === 'select' || event?.type === 'selectionchange'))
       event.stopPropagation();
-    const next = selectionKey();
+    const selection = readSelection();
+    const next = selectionKey(selection);
     if (!options.directSelectionOnly && next === lastSelection) return;
     lastSelection = next;
-    connection.onEvent(
-      Object.freeze({
-        type: 'selectionchange',
-        value: canonicalizeLineEndings(target.value),
-        composing,
-        data: null,
-        inputType: null,
-        selection: readSelection(),
-      })
-    );
+    send('selectionchange', null, null, selection);
   };
   const queueSelection = () => {
     if (options.directSelectionOnly || selectionQueued || disposed) return;
@@ -112,17 +124,9 @@ function attachTarget(
     if (type === 'compositionstart') composing = true;
     if (type === 'input' && editingEvent.isComposing === true) composing = true;
     if (type === 'compositionend') composing = false;
-    lastSelection = selectionKey();
-    connection.onEvent(
-      Object.freeze({
-        type,
-        value: canonicalizeLineEndings(target.value),
-        composing,
-        data,
-        inputType,
-        selection: readSelection(),
-      })
-    );
+    const selection = readSelection();
+    lastSelection = selectionKey(selection);
+    send(type, data, inputType, selection);
     if (disposed) return;
     if (type === 'compositionend' && valueProjectionDeferred) {
       assertTextCompatibleTarget(target);
@@ -150,8 +154,7 @@ function attachTarget(
   for (const type of selectionTypes) target.addEventListener(type, emitSelection);
   const documentTarget = target.ownerDocument;
   const onDocumentSelection = () => {
-    const root = target.getRootNode() as Document | ShadowRoot;
-    if (root.activeElement === target) emitSelection();
+    if (isFocusedTarget(target)) emitSelection();
   };
   if (!options.directSelectionOnly)
     documentTarget.addEventListener('selectionchange', onDocumentSelection);
@@ -263,10 +266,11 @@ function readWebTextSelection(target: WebTextControl) {
 function applyTextValue(target: WebTextControl, value: string, nextDefaultValue?: string): void {
   const isTextCompatible =
     isWebTextArea(target) || (isWebInput(target) && TEXT_COMPATIBLE_INPUT_TYPES.has(target.type));
+  const focused = isTextCompatible && isFocusedTarget(target);
   let start: number | null = null;
   let end: number | null = null;
   let direction: 'forward' | 'backward' | 'none' = 'none';
-  if (isTextCompatible) {
+  if (focused) {
     try {
       start = target.selectionStart;
       end = target.selectionEnd;
@@ -284,6 +288,7 @@ function applyTextValue(target: WebTextControl, value: string, nextDefaultValue?
   target.value = value;
   if (!isTextCompatible) return;
   if (
+    focused &&
     start !== null &&
     end !== null &&
     Number.isInteger(start) &&
