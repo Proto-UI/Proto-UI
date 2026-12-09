@@ -312,6 +312,25 @@ export function constantModuleHasUnmodeledEffects(source: ts.SourceFile): boolea
     if (!declaration?.initializer || declaration.getStart() >= before) return null;
     return { declaration, initializer: declaration.initializer };
   };
+  const passiveScalarCondition = (
+    node: ts.Node,
+    before: number,
+    seen: ReadonlySet<string> = new Set()
+  ): boolean => {
+    const value = unwrap(node);
+    if (scalarLiteral(value)) return true;
+    const local = resolveLocalConst(value, before, seen);
+    if (local) {
+      return passiveScalarCondition(
+        local.initializer,
+        local.declaration.getStart(),
+        new Set(seen).add((local.declaration.name as ts.Identifier).text)
+      );
+    }
+    // Reading an ordinary import binding is passive. An unresolved identifier
+    // is not: it can resolve to a getter on the global object.
+    return ts.isIdentifier(value) && importedNames.has(value.text);
+  };
   const literalArray = (
     node: ts.Node,
     before: number,
@@ -328,7 +347,7 @@ export function constantModuleHasUnmodeledEffects(source: ts.SourceFile): boolea
           // finite-row-lifetime's partialInventory proof; property reads and
           // calls still reject the module under the #2328 effect checks.
           return (
-            (ts.isIdentifier(unwrap(member.condition)) || scalarLiteral(member.condition)) &&
+            passiveScalarCondition(member.condition, before, seen) &&
             scalarLiteral(member.whenTrue) &&
             scalarLiteral(member.whenFalse)
           );
