@@ -118,7 +118,7 @@ function htmlElementMembers(): ReadonlySet<string> {
 }
 
 type ExecMode =
-  | { task: false; commit: boolean; post: boolean; reenter?: boolean; rollback?: readonly string[] }
+  | { task: false; commit: boolean; post: boolean; reenter?: boolean; rollback?: readonly string[]; deliver?: string }
   | { task: true; inputsType: string; cont?: string; tail: boolean };
 
 /** Emits a complete TypeScript Web Components module from Structured HIR v6. */
@@ -223,7 +223,7 @@ export function emitWebComponentsModule(
           if (mode.tail) return;
         } else {
           writer.line(
-            `${mode.commit ? '$commit(); ' : ''}${mode.post ? '$flushPost(); ' : ''}return;`
+            `${mode.commit ? '$commit(); ' : ''}${mode.post ? '$flushPost(); ' : ''}${mode.deliver ? `return ${mode.deliver};` : 'return;'}`
           );
           if (mode.reenter === false) return;
         }
@@ -1499,6 +1499,7 @@ export function emitWebComponentsModule(
                   'const $post: (() => void)[] = [], $flushPost = (): void => { while ($post.length) $post.shift()!(); };'
                 );
               const stage = commit && facts.hasEffects;
+              const stageEffects = stage && facts.emits.size > 0;
               const stageMap = new Map<string, string>();
               if (stage) {
                 written.forEach((wid, idx) => {
@@ -1506,6 +1507,10 @@ export function emitWebComponentsModule(
                   stageMap.set(wid, wv);
                   out.line(`let ${wv} = $p${idx};`);
                 });
+                if (stageEffects)
+                  out.line(
+                    'const $effects: (() => void)[] = [];'
+                  );
                 out.line(
                   `const $flush = (): void => { ${written.map((wid, idx) => `this.#${idOf(wid, 's')} = $w${idx};`).join(' ')} $dirty = true; };`
                 );
@@ -1520,7 +1525,7 @@ export function emitWebComponentsModule(
                   writeState: (id, valueExpr) => `${stageMap.get(id)!} = ${valueExpr}`,
                   emitSignal: (sig, valueExpr) => {
                     const detail = sig.type === 'unit' ? 'null' : valueExpr;
-                    return `(($p) => ($flush(), $commit(), this.dispatchEvent(new CustomEvent(${quoteStr(sig.name)}, { detail: $p, bubbles: true, cancelable: true }))))(${detail})`;
+                    return `(($p) => { $flush(); $commit(); $effects.push(() => this.dispatchEvent(new CustomEvent(${quoteStr(sig.name)}, { detail: $p, bubbles: true, cancelable: true }))); })(${detail})`;
                   },
                 };
                 ctx.fnNames = stagedPures([id], new Set(stageMap.keys()), sc);
@@ -1529,12 +1534,21 @@ export function emitWebComponentsModule(
                 !inReenter && facts.mayFail && written.length
                   ? written.map((wid, idx) => `this.#${idOf(wid, 's')} = $p${idx};`)
                   : undefined;
-              exec = { task: false, commit, post, reenter: inReenter, rollback };
+              exec = {
+                task: false,
+                commit,
+                post,
+                reenter: inReenter,
+                rollback,
+                deliver: stageEffects ? `${useActions('sendSignals')}(this.#_owner, ...$effects)` : undefined,
+              };
               const emitInner = () => {
                 emitExecStmts(ctx, fn.body, out, sc, exec);
                 if (stage) out.line('$flush();');
                 if (commit) out.line('$commit();');
                 if (post) out.line('$flushPost();');
+                if (stageEffects)
+                  out.line(`return ${useActions('sendSignals')}(this.#_owner, ...$effects);`);
               };
               try {
                 if (inReenter) emitRollback(facts.mayFail, written, '$p', emitInner);
@@ -1551,7 +1565,9 @@ export function emitWebComponentsModule(
               out.block(
                 `return ${dispatcher}(this.#_owner, ($inputs) => {`,
                 () => {
-                  withInputs(hasSnap, '$inputs', () => emitBody(true));
+                  if (hasSnap)
+                    out.block('return this.#_with($inputs, () => {', () => emitBody(true), '});');
+                  else return emitBody(true);
                 },
                 '});'
               );
@@ -1561,7 +1577,7 @@ export function emitWebComponentsModule(
                 () => {
                   if (hasSnap)
                     out.block('return this.#_with($inputs, () => {', () => emitBody(false), '});');
-                  else emitBody(false);
+                  else return emitBody(false);
                 },
                 '};'
               );
