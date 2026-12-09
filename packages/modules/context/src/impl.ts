@@ -1,5 +1,5 @@
 import type { CapsVaultView, ProtoPhase } from '@proto.ui/core';
-import { ModuleBase } from '@proto.ui/module-base';
+import { inspectJsonValue, ModuleBase } from '@proto.ui/module-base';
 import type { ContextKey, JsonObject } from '@proto.ui/types';
 
 import {
@@ -28,60 +28,23 @@ function contextError(code: ContextErrorCode, message: string): Error {
   return err;
 }
 
+const keyName = (key: ContextKey<any> | undefined): string => key?.debugName ?? '(unknown)';
+const illegalPhase = (op: string, phase: unknown) =>
+  contextError(ERR.PHASE, `[Context] illegal phase for ${op}: ${phase}`);
+const requireProviderValue = (
+  provider: ContextInstanceToken | null,
+  key: ContextKey<any>
+): JsonObject => {
+  const value = provider === null ? null : CONTEXT_CENTER.getProviderValue(provider, key);
+  if (!value) {
+    throw contextError(ERR.DISCONNECTED, `[Context] provider missing for key: ${keyName(key)}`);
+  }
+  return value;
+};
+
 function isPlainObject(v: any): v is Record<string, any> {
   if (!v || typeof v !== 'object') return false;
   return Object.getPrototypeOf(v) === Object.prototype;
-}
-
-function validateJsonValue(value: any, seen: WeakSet<object>): void {
-  if (value === null) return;
-  const t = typeof value;
-  if (t === 'string' || t === 'boolean') return;
-  if (t === 'number') {
-    if (!Number.isFinite(value)) {
-      throw contextError(ERR.VALUE_INVALID, `[Context] value must be JSON-serializable`);
-    }
-    return;
-  }
-  if (t === 'undefined' || t === 'function' || t === 'symbol' || t === 'bigint') {
-    throw contextError(ERR.VALUE_INVALID, `[Context] illegal value type: ${t}`);
-  }
-
-  if (Array.isArray(value)) {
-    if (
-      Object.getPrototypeOf(value) !== Array.prototype ||
-      Object.getOwnPropertySymbols(value).length > 0 ||
-      Object.getOwnPropertyNames(value).length !== value.length + 1
-    ) {
-      throw contextError(ERR.VALUE_INVALID, `[Context] value must be JSON-serializable`);
-    }
-    if (seen.has(value)) {
-      throw contextError(ERR.VALUE_INVALID, `[Context] circular reference detected`);
-    }
-    seen.add(value);
-    for (let i = 0; i < value.length; i += 1) {
-      if (!Object.hasOwn(value, i)) {
-        throw contextError(ERR.VALUE_INVALID, `[Context] value must be JSON-serializable`);
-      }
-      validateJsonValue(value[i], seen);
-    }
-    seen.delete(value);
-    return;
-  }
-
-  if (!isPlainObject(value) || Object.getOwnPropertySymbols(value).length > 0) {
-    throw contextError(ERR.VALUE_INVALID, `[Context] value must be JSON-serializable`);
-  }
-
-  if (seen.has(value)) {
-    throw contextError(ERR.VALUE_INVALID, `[Context] circular reference detected`);
-  }
-  seen.add(value);
-  for (const k of Object.keys(value)) {
-    const v = (value as any)[k];
-    validateJsonValue(v, seen);
-  }
-  seen.delete(value);
 }
 
 function assertJsonObject(value: any, op: string): asserts value is JsonObject {
@@ -93,7 +56,17 @@ function assertJsonObject(value: any, op: string): asserts value is JsonObject {
     throw contextError(ERR.VALUE_INVALID, `[Context] ${op} requires a plain JSON object`);
   }
 
-  validateJsonValue(value, new WeakSet());
+  const rejected = inspectJsonValue(value);
+  if (rejected) {
+    throw contextError(
+      ERR.VALUE_INVALID,
+      rejected === 'illegal-type'
+        ? '[Context] illegal value type'
+        : rejected === 'circular'
+          ? '[Context] circular reference detected'
+          : '[Context] value must be JSON-serializable'
+    );
+  }
 }
 
 export class ContextModuleImpl extends ModuleBase {
@@ -118,10 +91,7 @@ export class ContextModuleImpl extends ModuleBase {
       CONTEXT_CENTER.provide(self, key, defaultValue);
       this.registeredTokens.add(self);
     } catch {
-      throw contextError(
-        ERR.DUP_PROVIDE,
-        `[Context] duplicate provide for key: ${key?.debugName ?? '(unknown)'}`
-      );
+      throw contextError(ERR.DUP_PROVIDE, `[Context] duplicate provide for key: ${keyName(key)}`);
     }
   }
 
@@ -135,7 +105,7 @@ export class ContextModuleImpl extends ModuleBase {
     if (provider === null) {
       throw contextError(
         ERR.PROVIDER_MISSING,
-        `[Context] provider missing for key: ${key?.debugName ?? '(unknown)'}`
+        `[Context] provider missing for key: ${keyName(key)}`
       );
     }
 
@@ -193,24 +163,8 @@ export class ContextModuleImpl extends ModuleBase {
     const self = this.getSelfToken();
     this.ensureSubscribed(self, key, 'required', 'read');
 
-    const getParent = this.getParentGetter();
-    const provider = CONTEXT_CENTER.resolveProvider(self, key, getParent);
-    if (provider === null) {
-      throw contextError(
-        ERR.DISCONNECTED,
-        `[Context] provider missing for key: ${key?.debugName ?? '(unknown)'}`
-      );
-    }
-
-    const value = CONTEXT_CENTER.getProviderValue(provider, key);
-    if (!value) {
-      throw contextError(
-        ERR.DISCONNECTED,
-        `[Context] provider missing for key: ${key?.debugName ?? '(unknown)'}`
-      );
-    }
-
-    return value as T;
+    const provider = CONTEXT_CENTER.resolveProvider(self, key, this.getParentGetter());
+    return requireProviderValue(provider, key) as T;
   }
 
   tryRead<T extends JsonObject>(key: ContextKey<T>): T | null {
@@ -219,11 +173,10 @@ export class ContextModuleImpl extends ModuleBase {
     const self = this.getSelfToken();
     this.ensureSubscribed(self, key, 'optional', 'tryRead');
 
-    const getParent = this.getParentGetter();
-    const provider = CONTEXT_CENTER.resolveProvider(self, key, getParent);
-    if (provider === null) return null;
-
-    return (CONTEXT_CENTER.getProviderValue(provider, key) as T) ?? null;
+    const provider = CONTEXT_CENTER.resolveProvider(self, key, this.getParentGetter());
+    return provider === null
+      ? null
+      : ((CONTEXT_CENTER.getProviderValue(provider, key) as T) ?? null);
   }
 
   tryReadAncestor<T extends JsonObject>(key: ContextKey<T>): T | null {
@@ -232,7 +185,7 @@ export class ContextModuleImpl extends ModuleBase {
     if (!CONTEXT_CENTER.hasSubscription(self, key, 'optional', 'ancestor')) {
       throw contextError(
         ERR.SUB_REQUIRED,
-        `[Context] tryReadAncestor requires optional ancestor subscription: ${key?.debugName ?? '(unknown)'}`
+        `[Context] tryReadAncestor requires optional ancestor subscription: ${keyName(key)}`
       );
     }
     const provider = CONTEXT_CENTER.resolveProvider(self, key, this.getParentGetter(), 'ancestor');
@@ -253,26 +206,18 @@ export class ContextModuleImpl extends ModuleBase {
 
     const getParent = this.getParentGetter();
     const provider = selfProvidesKey ? self : CONTEXT_CENTER.resolveProvider(self, key, getParent);
-    if (provider === null) {
-      throw contextError(
-        ERR.DISCONNECTED,
-        `[Context] provider missing for key: ${key?.debugName ?? '(unknown)'}`
-      );
-    }
-
-    const prev = CONTEXT_CENTER.getProviderValue(provider, key);
-    if (!prev) {
-      throw contextError(
-        ERR.DISCONNECTED,
-        `[Context] provider missing for key: ${key?.debugName ?? '(unknown)'}`
-      );
-    }
+    const prev = requireProviderValue(provider, key);
 
     const resolved = typeof next === 'function' ? (next as any)(prev) : next;
     assertJsonObject(resolved, 'update');
 
-    const ctx = this.sys.getCallbackCtx();
-    CONTEXT_CENTER.updateFromProvider(provider, key, resolved, ctx, getParent);
+    CONTEXT_CENTER.updateFromProvider(
+      provider!,
+      key,
+      resolved,
+      this.sys.getCallbackCtx(),
+      getParent
+    );
   }
 
   tryUpdate<T extends JsonObject>(
@@ -344,22 +289,18 @@ export class ContextModuleImpl extends ModuleBase {
   // helpers
 
   private guardSetupOnly(op: string) {
-    if (this.sys.execPhase() !== 'setup') {
-      throw contextError(ERR.PHASE, `[Context] illegal phase for ${op}: ${this.sys.execPhase()}`);
-    }
+    if (this.sys.execPhase() !== 'setup') throw illegalPhase(op, this.sys.execPhase());
   }
 
   private guardCallbackOnly(op: string) {
-    if (this.sys.execPhase() !== 'callback') {
-      throw contextError(ERR.PHASE, `[Context] illegal phase for ${op}: ${this.sys.execPhase()}`);
-    }
+    if (this.sys.execPhase() !== 'callback') throw illegalPhase(op, this.sys.execPhase());
   }
 
   private guardRuntimeOnly(op: string) {
     try {
       this.sys.ensureRuntime(op);
     } catch {
-      throw contextError(ERR.PHASE, `[Context] illegal phase for ${op}: ${this.sys.execPhase()}`);
+      throw illegalPhase(op, this.sys.execPhase());
     }
   }
 
@@ -372,7 +313,7 @@ export class ContextModuleImpl extends ModuleBase {
     if (!CONTEXT_CENTER.hasSubscription(instance, key, mode)) {
       throw contextError(
         ERR.SUB_REQUIRED,
-        `[Context] ${op} requires ${mode} subscription: ${key?.debugName ?? '(unknown)'}`
+        `[Context] ${op} requires ${mode} subscription: ${keyName(key)}`
       );
     }
   }
@@ -381,7 +322,7 @@ export class ContextModuleImpl extends ModuleBase {
     if (!CONTEXT_CENTER.hasSubscription(instance, key)) {
       throw contextError(
         ERR.SUB_REQUIRED,
-        `[Context] ${op} requires prior subscription: ${key?.debugName ?? '(unknown)'}`
+        `[Context] ${op} requires prior subscription: ${keyName(key)}`
       );
     }
   }
