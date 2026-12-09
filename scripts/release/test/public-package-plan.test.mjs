@@ -88,7 +88,7 @@ function uninstalledRepository(t) {
     return git('rev-parse', 'HEAD');
   };
   git('init', '--quiet');
-  return { root, run, plan, commit, base: commit() };
+  return { root, run, plan, git, commit, base: commit() };
 }
 
 test('dependency-free planning reads the real public graph with authored source exports', (t) => {
@@ -140,6 +140,19 @@ test('dependency-free changed-from planning preserves consumer, dependency and u
     packageCount: 4,
     selectedCount: 3,
     packages: ['@proto.ui/core', '@proto.ui/runtime', '@proto.ui/cli'],
+  });
+});
+
+test('changed-from planning detects staged-only modifications in git index', (t) => {
+  const { root, base, plan, git } = uninstalledRepository(t);
+  writeFileSync(join(root, 'packages/icons/src/index.ts'), 'export const staged = true;\n');
+  git('add', 'packages/icons/src/index.ts');
+  const staged = plan('--changed-from', base);
+  assert.equal(staged.status, 0, staged.stderr);
+  assert.deepEqual(JSON.parse(staged.stdout), {
+    packageCount: 4,
+    selectedCount: 1,
+    packages: ['@proto.ui/icons'],
   });
 });
 
