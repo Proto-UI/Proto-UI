@@ -24,12 +24,15 @@ describe('contract: adapter-web-component / disposal boundary (v0)', () => {
 
     const el = document.createElement(P.name) as any;
     document.body.appendChild(el);
+    const readTrace = Object.getOwnPropertyDescriptor(el, '__debugTestSysTrace')?.get;
+    expect(readTrace).toBeTypeOf('function');
 
     // unmount
     el.remove();
     await Promise.resolve();
 
-    const trace = (el as any).__debugTestSysTrace as any[];
+    expect(Object.getOwnPropertyDescriptor(el, '__debugTestSysTrace')).toBeUndefined();
+    const trace = readTrace!.call(el) as any[];
     const inUnmounted = trace.find((x) => x.label === 'in-unmounted');
     expect(inUnmounted).toBeTruthy();
   });
