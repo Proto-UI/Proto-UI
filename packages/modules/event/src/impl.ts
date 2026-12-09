@@ -325,27 +325,29 @@ export class EventModuleImpl extends ModuleBase {
         dispatch(id, raw);
         return;
       }
+      const source = eventDataSource(raw);
+      const native =
+        source.nativeEvent ?? (raw as { nativeEvent?: unknown } | null)?.nativeEvent ?? raw;
+      const sampleKey =
+        native && (typeof native === 'object' || typeof native === 'function')
+          ? (native as object)
+          : null;
       let active = true;
       const control: ProtoEventControl = Object.freeze({
         requestDefaultActionPrevention: (options) => {
           if (!active) {
             throw eventInvalidArg('[Event] default-action control is outside its callback window.');
           }
-          if (raw && typeof raw === 'object') {
-            if (preventedSamples.has(raw)) return;
-            preventedSamples.add(raw);
+          if (sampleKey) {
+            if (preventedSamples.has(sampleKey)) return;
+            preventedSamples.add(sampleKey);
           }
           this.requestDefaultActionPrevented(raw, options);
         },
       });
       const payload = createPortableEventPayload(type, raw, control);
       const scope = this.getGlobalInputScope();
-      const source = eventDataSource(raw);
-      const native = source.nativeEvent ?? raw;
-      const sample =
-        native && (typeof native === 'object' || typeof native === 'function')
-          ? opaqueInputToken(native as object)
-          : null;
+      const sample = sampleKey ? opaqueInputToken(sampleKey) : null;
       if (scope && sample) {
         this.inputContexts.set(payload, Object.freeze({ scope, sample }));
       }
