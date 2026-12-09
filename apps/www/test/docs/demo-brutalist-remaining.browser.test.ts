@@ -870,13 +870,15 @@ describe.sequential('remaining Brutalist component browser coverage', () => {
           factsBefore.map((surface) => surface.disabled),
           runtime
         ).toEqual(['false', 'false', 'false', 'true']);
+        // Surface order: default inactive, default active, outline inactive, default disabled.
+        // Outline resolves to bg-transparent in both light and dark schemes.
         expect(
           factsBefore.map((surface) => surface.backgroundColor),
           `${runtime}/background-pairs`
         ).toEqual([
           expectedRestingBackground,
           expectedActiveBackground,
-          expectedRestingBackground,
+          'rgba(0, 0, 0, 0)',
           expectedRestingBackground,
         ]);
         expect(
@@ -1022,7 +1024,7 @@ describe.sequential('remaining Brutalist component browser coverage', () => {
         ).toEqual([
           darkRestingBackground,
           darkActiveBackground,
-          darkRestingBackground,
+          'rgba(0, 0, 0, 0)',
           darkRestingBackground,
         ]);
         expect(
