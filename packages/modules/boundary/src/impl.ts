@@ -259,7 +259,7 @@ export class BoundaryModuleImpl extends ModuleBase {
       return 'unknown';
     if (classification !== 'outside') return classification;
     if (this.stackActive) {
-      if (topBoundary !== null && topBoundary !== this.stackEntry) {
+      if (topBoundary !== this.stackEntry) {
         return 'unknown';
       }
     }
