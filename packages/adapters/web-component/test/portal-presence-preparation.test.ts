@@ -295,9 +295,9 @@ it('does not defer invalid policy or zero duration behind preparation', () => {
     f.commit(1, 1000);
     expect(f.results).toEqual([{ attempt: 1, outcome: 'invalid-policy' }]);
     f.commit(2, 0);
-    // The original missing-unit outcome stays immediate, including when a zero
-    // duration does not need an animation frame. Preparation grants no fallback.
-    expect(f.results.at(-1)).toEqual({ attempt: 2, outcome: 'unresolved-units' });
+    // Zero duration completes synchronously before interpolation inputs are read.
+    // Preparation grants no fallback and cannot defer that completion.
+    expect(f.results.at(-1)).toEqual({ attempt: 2, outcome: 'zero-duration' });
   });
 });
 
