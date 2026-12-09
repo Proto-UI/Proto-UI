@@ -307,7 +307,7 @@ describe('prototypes/brutalist: dropdown menu', () => {
 
     trigger.click();
     await settle();
-    item.dispatchEvent(new PointerEvent('pointerenter', { bubbles: true }));
+    item.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse' }));
     await flush();
     expect(item.getExposes().active.get()).toBe(true);
     expect(styleContains(item, 'bg-main')).toBe(true);
@@ -330,7 +330,7 @@ describe('prototypes/brutalist: dropdown menu', () => {
 
     trigger.click();
     await settle();
-    item.dispatchEvent(new PointerEvent('pointerenter', { bubbles: true }));
+    item.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse' }));
     await flush();
     expect(item.getExposes().active.get()).toBe(true);
     expect(styleContains(item, 'bg-destructive')).toBe(true);
