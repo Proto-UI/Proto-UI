@@ -192,7 +192,7 @@ function svgTagAllowsChildren(tag: SvgTemplateNode['tag']): boolean {
 
 function setSvgAttribute(el: Element, key: string, value: unknown): void {
   if (value === undefined || value === null) return;
-  const name = SVG_ATTR_NAMES[key] ?? key;
+  const name = Object.hasOwn(SVG_ATTR_NAMES, key) ? SVG_ATTR_NAMES[key] : key;
   el.setAttribute(name, String(value));
 }
 

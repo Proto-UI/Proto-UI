@@ -761,7 +761,10 @@ export function createOwnedTextureVisualSink(
   return {
     commit(frame) {
       if (retired) throw new Error('Retired material visual sink');
-      if (last && (frame.view < last.view || frame.revision <= last.revision))
+      if (
+        last &&
+        (frame.view < last.view || (frame.view === last.view && frame.revision <= last.revision))
+      )
         throw new Error('Stale final style frame');
       last = frame;
       repaint();
