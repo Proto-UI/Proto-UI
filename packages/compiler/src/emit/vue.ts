@@ -65,6 +65,7 @@ import {
   eventPropName,
   inlinePredicateExpr,
   mergeStyleRulesExpr,
+  observeDiff,
   overlayKeepsExpr,
   rootA11yEntries,
   spanLit,
@@ -430,40 +431,12 @@ function emitComponent(
     }
     return fnMap;
   };
-  const emitObsBefore = (
-    obs: ReturnType<typeof affectedObservers>,
-    sc: NameAllocator,
-    fnMap?: Map<string, string>
-  ) => {
-    const prior = new Map<string, string>();
-    for (const o of obs)
-      for (const id of o.watched)
-        if (!prior.has(id)) {
-          const pv = sc.take('prevObs');
-          prior.set(id, pv);
-          w.line(`const ${pv} = ${fnMap?.get(id) ?? fnName(id)}();`);
-        }
-    return prior;
-  };
-  const emitObsAfter = (
-    obs: ReturnType<typeof affectedObservers>,
-    prior: Map<string, string>,
-    sc: NameAllocator,
-    fnMap?: Map<string, string>
-  ) => {
-    if (!obs.length) return;
-    const oc = sup('actions', 'observeCallback');
-    const chg = new Map<string, string>();
-    for (const [id, pv] of prior) {
-      const cv = sc.take('chgObs');
-      chg.set(id, cv);
-      w.line(
-        `const ${cv} = !${emitEquality(ctx, behaviors.get(id)!.binding.type, pv, `${fnMap?.get(id) ?? fnName(id)}()`, true)};`
-      );
-    }
-    for (const o of obs)
-      w.line(`if (${o.watched.map((id) => chg.get(id)!).join(' || ')}) ${oc}(${fnName(o.fn)}());`);
-  };
+  const obsDiff = (obs: ReturnType<typeof affectedObservers>, sc: NameAllocator) =>
+    observeDiff(w, ctx, behaviors, obs, {
+      name: (c) => sc.take(c ? 'chgObs' : 'prevObs'),
+      read: (id) => `${fnName(id)}()`,
+      fire: (fn) => `${sup('actions', 'observeCallback')}(${fnName(fn)}())`,
+    });
   const emitPublish = (
     writes: readonly { field: string; value: string }[],
     sc: NameAllocator,
@@ -476,7 +449,7 @@ function emitComponent(
           analysis.observers,
           writes.map((x) => x.field)
         );
-    const prior = emitObsBefore(obs, sc);
+    const diff = obsDiff(obs, sc);
     const doneCells = new Set<VueCell>();
     for (const item of writes) {
       const cell = cellByField.get(item.field);
@@ -510,7 +483,7 @@ function emitComponent(
         `if (${checks.join(' || ')}) ${held} = Object.freeze({ ${vals.length === cell.fields.length ? '' : `...${held}, `}${vals.join(', ')} });`
       );
     }
-    emitObsAfter(obs, prior, sc);
+    diff();
     if (hasPres) w.line('$pubView();');
     if (nativeCap) w.line('$syncNative();');
   };
@@ -1197,7 +1170,7 @@ function emitComponent(
                           ? mem(v, ctxMembers.get(c.binding.id)!)
                           : readCtx(c.binding.id),
                     });
-                    let prior = new Map<string, string>();
+                    let diff = () => {};
                     const obsIds = obs.flatMap((o) => o.watched),
                       ctxDeps = new Set(ctxObs.map((c) => c.binding.id));
                     if (obs.length) {
@@ -1205,7 +1178,7 @@ function emitComponent(
                       const bMap = ctxObs.length
                         ? emitStagedPures(obsIds, ctxDeps, sh('$before'), sc, true)
                         : undefined;
-                      prior = withEnv(ctx, sh('$before'), bMap, () => emitObsBefore(obs, sc, bMap));
+                      diff = withEnv(ctx, sh('$before'), bMap, () => obsDiff(obs, sc));
                     }
                     if (dyn.length)
                       emitPublish(
@@ -1224,7 +1197,7 @@ function emitComponent(
                       const aMap = ctxObs.length
                         ? emitStagedPures(obsIds, ctxDeps, sh('$after'), sc, true)
                         : undefined;
-                      withEnv(ctx, sh('$after'), aMap, () => emitObsAfter(obs, prior, sc, aMap));
+                      withEnv(ctx, sh('$after'), aMap, diff);
                     }
                   },
                   '}));'

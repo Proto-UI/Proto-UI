@@ -70,6 +70,7 @@ import {
   hasAwait,
   mergeStyleRulesExpr,
   moduleTsContext,
+  observeDiff,
   overlayKeepsExpr,
   rootA11yEntries,
   spanLit,
@@ -1160,32 +1161,13 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
         publish: () => void,
         s: NameAllocator
       ) => {
-        const obs = affectedObservers(info.observers, written);
-        if (!obs.length) {
-          publish();
-          return;
-        }
-        const priors = new Map<string, string>(),
-          chgs = new Map<string, string>();
-        for (const o of obs)
-          for (const id of o.watched)
-            if (!priors.has(id)) {
-              const pn = s.take(`prev_${fns.get(id)!.binding.name}`);
-              priors.set(id, pn);
-              w.line(`const ${pn} = ${callPure(id, before)};`);
-            }
+        const diff = observeDiff(w, tsCtx, fns, affectedObservers(info.observers, written), {
+          name: (c, f) => s.take(`${c ? 'chg' : 'prev'}_${f.binding.name}`),
+          read: (id, a) => callPure(id, a ? after : before),
+          fire: (fn) => `${useSup('observeCallback')}(${actNames.get(fn)!}())`,
+        });
         publish();
-        for (const [id, pn] of priors) {
-          const cn = s.take(`chg_${fns.get(id)!.binding.name}`);
-          chgs.set(id, cn);
-          w.line(
-            `const ${cn} = !${eqExpr(fns.get(id)!.binding.type, pn, callPure(id, after), true)};`
-          );
-        }
-        for (const o of obs)
-          w.line(
-            `if (${o.watched.map((id) => chgs.get(id)!).join(' || ')}) ${useSup('observeCallback')}(${actNames.get(o.fn)!}());`
-          );
+        diff();
       };
 
       // 6. Instantiate owned task groups and lifetime retirement.

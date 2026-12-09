@@ -59,6 +59,7 @@ import {
   hasAwait,
   inlinePredicateExpr,
   mergeStyleRulesExpr,
+  observeDiff,
   overlayKeepsExpr,
   rootA11yEntries,
   spanLit,
@@ -529,6 +530,24 @@ export function emitWebComponentsModule(
 
     const emitType = (t: ValueType) => emitTsType(ctx, t);
     const callFn = (id: string) => `${fnNames.get(id) ?? id}()`;
+    const obsFire = (fn: string) => `${useActions('observeCallback')}(${fnNames.get(fn)!}())`;
+    /** Observer diffing on `$o`/`$oc`/`$n` temporaries. */
+    const obsDiff = (obs: ReturnType<typeof affectedObservers>, roll?: boolean) =>
+      observeDiff(out, ctx, byId, obs, {
+        name: (c, _, i) => `$o${c ? 'c' : ''}${i}`,
+        next: (i) => `$n${i}`,
+        read: callFn,
+        fire: obsFire,
+        roll,
+      });
+    /** Observer diffing on the `$prev`/`$next` value tuples the caller printed. */
+    const tupleDiff = (obs: ReturnType<typeof affectedObservers>) =>
+      observeDiff(out, ctx, byId, obs, {
+        name: (c, _, i) => (c ? `$ch${i}` : `$prev[${i}]`),
+        read: (_, __, i) => `$next[${i}]`,
+        fire: obsFire,
+        held: true,
+      })();
     const readsInputs = (id: string) => Boolean(analysis.behaviors.get(id)?.readsInputs);
     const readExpr = needsLease ? 'this.#_owner.read()' : 'this.#_read()';
     const hostPropType = (p: InputBinding) => {
@@ -943,8 +962,6 @@ export function emitWebComponentsModule(
                 const fn = byId.get(t.fn)!;
                 const facts = analysis.behaviors.get(t.fn)!;
                 const written = [...facts.writes];
-                const obsAff = affectedObservers(analysis.observers, written);
-                const watched = [...new Set(obsAff.flatMap((o) => o.watched))];
                 const groupCtor = `${useSupport('owned-tasks', 'OwnedTaskGroup')}<${inputsType}, ${emitType(fn.binding.type)}>`;
                 out.block(
                   `${key}: new ${groupCtor}(${quoteStr(t.policy)}, ($enter) => ${useActions('dispatchAction')}(owner, ($inputs) => $enter(($body) => {`,
@@ -954,27 +971,10 @@ export function emitWebComponentsModule(
                     );
                     const inner = () =>
                       emitRollback(facts.mayFail, written, '$b', () => {
-                        watched.forEach((wid, idx) => out.line(`const $o${idx} = ${callFn(wid)};`));
+                        const diff = obsDiff(affectedObservers(analysis.observers, written));
                         out.line('$body($inputs);');
                         emitPublish(written, '$b', false);
-                        watched.forEach((wid, idx) => {
-                          const eq = emitEquality(
-                            ctx,
-                            byId.get(wid)!.binding.type,
-                            `$o${idx}`,
-                            `$n${idx}`,
-                            true
-                          );
-                          out.line(`const $n${idx} = ${callFn(wid)}, $oc${idx} = !${eq};`);
-                        });
-                        obsAff.forEach((o) => {
-                          const cond = o.watched
-                            .map((wid) => `$oc${watched.indexOf(wid)}`)
-                            .join(' || ');
-                          out.line(
-                            `if (${cond}) ${useActions('observeCallback')}(${fnNames.get(o.fn)!}());`
-                          );
-                        });
+                        diff();
                         out.line(`return ${useActions('finishAction')}(owner);`);
                       });
                     if (hasSnap) out.block('return this.#_with($inputs, () => {', inner, '});');
@@ -1312,22 +1312,7 @@ export function emitWebComponentsModule(
                   out.line(
                     `const $next = this.#_with($after, () => [${watched.map(callFn).join(', ')}] as const);`
                   );
-                  watched.forEach((wid, idx) => {
-                    const eq = emitEquality(
-                      ctx,
-                      byId.get(wid)!.binding.type,
-                      `$prev[${idx}]`,
-                      `$next[${idx}]`,
-                      true
-                    );
-                    out.line(`const $ch${idx} = !${eq};`);
-                  });
-                  propObs.forEach((o) => {
-                    const cond = o.watched.map((wid) => `$ch${watched.indexOf(wid)}`).join(' || ');
-                    out.line(
-                      `if (${cond}) ${useActions('observeCallback')}(${fnNames.get(o.fn)!}());`
-                    );
-                  });
+                  tupleDiff(propObs);
                 }
               },
               '}));'
@@ -1413,7 +1398,6 @@ export function emitWebComponentsModule(
         const retType = useActions('ActionDispatch', true);
         const written = [...facts.writes];
         const obsAff = affectedObservers(analysis.observers, written);
-        const watched = [...new Set(obsAff.flatMap((o) => o.watched))];
         const post = facts.starts.size > 0 || facts.cancels.size > 0 || facts.capOps.size > 0;
         const commit = written.length > 0;
         const hasTokenProp = props.some((p) => p.type === 'tokens');
@@ -1439,29 +1423,12 @@ export function emitWebComponentsModule(
               if (fields.length) out.line('this.#_create();');
               if (commit) {
                 written.forEach((wid, idx) => out.line(`let $p${idx} = this.#${idOf(wid, 's')};`));
-                watched.forEach((wid, idx) => out.line(`let $o${idx} = ${callFn(wid)};`));
+                const diff = obsDiff(obsAff, true);
                 out.line('let $dirty = false;');
                 out.block('const $commit = (): void => {', () => {
                   out.line('if (!$dirty) return; $dirty = false;');
                   emitPublish(written, '$p', true);
-                  watched.forEach((wid, idx) => {
-                    const eq = emitEquality(
-                      ctx,
-                      byId.get(wid)!.binding.type,
-                      `$o${idx}`,
-                      `$n${idx}`,
-                      true
-                    );
-                    out.line(
-                      `const $n${idx} = ${callFn(wid)}, $oc${idx} = !${eq}; $o${idx} = $n${idx};`
-                    );
-                  });
-                  obsAff.forEach((o) => {
-                    const cond = o.watched.map((wid) => `$oc${watched.indexOf(wid)}`).join(' || ');
-                    out.line(
-                      `if (${cond}) ${useActions('observeCallback')}(${fnNames.get(o.fn)!}());`
-                    );
-                  });
+                  diff();
                 });
               }
               if (post)
@@ -1693,22 +1660,7 @@ export function emitWebComponentsModule(
                   };
                   runObsEval('$pv!', '$prev');
                   runObsEval('read()', '$next');
-                  cWatched.forEach((wid, idx) => {
-                    const eq = emitEquality(
-                      ctx,
-                      byId.get(wid)!.binding.type,
-                      `$prev[${idx}]`,
-                      `$next[${idx}]`,
-                      true
-                    );
-                    out.line(`const $ch${idx} = !${eq};`);
-                  });
-                  ctxObs.forEach((o) => {
-                    const cond = o.watched.map((wid) => `$ch${cWatched.indexOf(wid)}`).join(' || ');
-                    out.line(
-                      `if (${cond}) ${useActions('observeCallback')}(${fnNames.get(o.fn)!}());`
-                    );
-                  });
+                  tupleDiff(ctxObs);
                 },
                 '}));'
               );
