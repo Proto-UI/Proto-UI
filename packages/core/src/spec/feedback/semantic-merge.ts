@@ -1,13 +1,12 @@
 import { isPlaceholderColorTokenV0 } from './placeholder';
 
-const PREFIXES_V0 =
-  'bg- p- px- py- pt- pr- pb- pl- m- mx- my- mt- mr- mb- ml- w- h- min-w- min-h- max-w- max-h- justify- items- content- cursor- opacity- shadow- tracking- transition- rounded'.split(
-    ' '
-  );
+const PREFIXES_V0 = /* @__PURE__ */ 'bg- p- px- py- pt- pr- pb- pl- m- mx- my- mt- mr- mb- ml- w- h- min-w- min-h- max-w- max-h- justify- items- content- cursor- opacity- shadow- tracking- transition- rounded'.split(
+  ' '
+);
 
-const TEXT_SIZE_TOKENS = new Set('xs sm base lg xl 2xl 3xl 4xl 5xl 6xl 7xl 8xl 9xl'.split(' '));
+const TEXT_SIZE_TOKENS = /* @__PURE__ */ new Set('xs sm base lg xl 2xl 3xl 4xl 5xl 6xl 7xl 8xl 9xl'.split(' '));
 
-const TEXT_ALIGN_TOKENS = new Set('left right center justify start end'.split(' '));
+const TEXT_ALIGN_TOKENS = /* @__PURE__ */ new Set('left right center justify start end'.split(' '));
 
 const EXACT_GROUPS_V0: ReadonlyMap<string, string> = /* @__PURE__ */ (() => {
   const map = new Map<string, string>([
