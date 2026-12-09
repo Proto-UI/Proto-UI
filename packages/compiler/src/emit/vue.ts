@@ -1242,8 +1242,7 @@ function emitComponent(
             if (t.lifetime === 'view') w.line(`$tasks.${taskKeys.get(t.fn)!}.bindView($signal);`);
           const presses = new Map<string, string[]>();
           for (const c of conns) {
-            const fn = behaviors.get(c.fn)!,
-              pred = c.response ? behaviors.get(c.response.when) : undefined,
+            const pred = c.response ? behaviors.get(c.response.when) : undefined,
               ls: string[] = [];
             let predExpr = pred
               ? `${fnName(pred.binding.id)}(${pred.params.length ? '$facts' : ''})`
@@ -1263,17 +1262,16 @@ function emitComponent(
               ls.push(...res.snaps);
               predExpr = res.expr;
             }
-            if (c.payload)
-              ls.push(
-                `const $facts = ${sup('elements', c.event.startsWith('key.') ? 'keyFacts' : 'pointerFacts')}($sample); if ($signal.aborted) return;`
-              );
-            if (pred)
-              ls.push(
-                `if (${predExpr} && $sample.cancelable) $sample.preventDefault(); if ($signal.aborted) return;`
-              );
-            ls.push(`${obs}(${fnName(c.fn)}(${fn.params.length ? '$facts' : ''}));`);
-            const handler = `(${c.payload || pred ? '$sample: any' : ''}) => { ${ls.join(' ')} }`;
-            emitDomEventConnection(w, c.event, c.scope, handler, presses);
+            emitDomEventConnection(
+              w,
+              ctx.imports,
+              c,
+              ls,
+              predExpr,
+              behaviors.get(c.fn),
+              (a) => `${obs}(${fnName(c.fn)}(${a}))`,
+              presses
+            );
           }
           const rDis = body.view.kind === 'element' ? body.view.disabled : undefined;
           const acc = cap('accessible'),

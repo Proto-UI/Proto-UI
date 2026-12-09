@@ -1074,7 +1074,6 @@ export function emitWebComponentsModule(
               const pred = conn.response ? byId.get(conn.response.when) : undefined;
               const ownFilter =
                 composes && !conn.scope && !(trigCap && conn.event.startsWith('press.'));
-              const needsEvent = Boolean(conn.payload || pred || ownFilter);
               const predSnaps: string[] = [];
               let predExpr = pred
                 ? `${fnNames.get(pred.binding.id)!}(${pred.params.length ? 'facts' : ''})`
@@ -1094,30 +1093,19 @@ export function emitWebComponentsModule(
                 predSnaps.push(...res.snaps);
                 predExpr = res.expr;
               }
-              const parts = [
-                ...(ownFilter ? [`if (!${useElements('ownsInput')}(this, sample)) return;`] : []),
-                ...predSnaps,
-                ...(conn.payload
-                  ? [
-                      `const facts = ${useElements(conn.event.startsWith('key.') ? 'keyFacts' : 'pointerFacts')}(sample as any); if (signal.aborted) return;`,
-                    ]
-                  : []),
-                ...(pred
-                  ? [
-                      `if (${predExpr} && sample.cancelable) sample.preventDefault(); if (signal.aborted) return;`,
-                    ]
-                  : []),
-                `${dispatch(conn.fn, (byId.get(conn.fn)?.params.length ?? 0) > 0 ? ['facts'] : [])};`,
-              ].join(' ');
-              const handler = `(${needsEvent ? 'sample' : ''}) => { ${parts} }`;
               emitDomEventConnection(
                 out,
-                conn.event,
-                conn.scope,
-                handler,
+                imports,
+                conn,
+                [
+                  ...(ownFilter ? [`if (!${useElements('ownsInput')}(this, sample)) return;`] : []),
+                  ...predSnaps,
+                ],
+                predExpr,
+                byId.get(conn.fn),
+                (a) => dispatch(conn.fn, [a]),
                 presses,
-                'root',
-                'signal'
+                ''
               );
             }
             if (

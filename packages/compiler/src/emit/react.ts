@@ -982,10 +982,10 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
             addP = (ph: string, cb: string) =>
               (presses.get(ph) ?? presses.set(ph, []).get(ph)!).push(cb);
           for (const c of conns) {
-            const fn = fns.get(c.fn)!,
-              pred = c.response ? fns.get(c.response.when) : undefined,
+            const pred = c.response ? fns.get(c.response.when) : undefined,
               steps: string[] = [];
             const snap = new Map<string, string>(),
+              at = (id: string) => snap.get(id)!,
               sc = names.scope();
             if (pred) {
               if (info.behaviors.get(pred.binding.id)?.readsInputs && hasIn)
@@ -1000,24 +1000,18 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
                 );
               }
             }
-            if (c.payload)
-              steps.push(
-                `const $facts = ${useMod('elements', c.event.startsWith('key.') ? 'keyFacts' : 'pointerFacts')}($sample); if ($signal.aborted) return;`
-              );
-            if (pred) {
-              const pH: ExprHooks = {
-                locals: new Map(),
-                prop: (p) => snap.get(p.id)!,
-                field: (id) => snap.get(id)!,
-                ctx: (id) => snap.get(id)!,
-              };
-              steps.push(
-                `if (${callPure(pred.binding.id, pH, pred.params.length ? [{ kind: 'ref', id: '$facts' }] : [])} && $sample.cancelable) $sample.preventDefault(); if ($signal.aborted) return;`
-              );
-            }
-            steps.push(`${obsCall(c.fn, fn.params.length ? '$facts' : '')};`);
-            const handler = `(${c.payload || pred ? '$sample: any' : ''}) => { ${steps.join(' ')} }`;
-            emitDomEventConnection(w, c.event, c.scope, handler, presses);
+            const pH: ExprHooks = { locals: new Map(), prop: (p) => at(p.id), field: at, ctx: at };
+            emitDomEventConnection(
+              w,
+              imports,
+              c,
+              steps,
+              pred &&
+                callPure(pred.binding.id, pH, pred.params.length ? [{ kind: 'ref', id: '$facts' }] : []),
+              fns.get(c.fn),
+              (a) => obsCall(c.fn, a),
+              presses
+            );
           }
           const elig = (ids: (string | undefined)[]) => {
             const gs = [...new Set(ids.filter((x): x is string => Boolean(x)))];
