@@ -4,6 +4,7 @@
  */
 import { capabilityTag, svgAttributeName } from '../capabilities.ts';
 import {
+  capabilityOf,
   hasSlot,
   lookupDataType,
   viewNodes,
@@ -170,7 +171,7 @@ function emitComponent(
   const sup = (mod: string, exp: string, typeOnly = false) =>
     ctx.imports.add(`${SUP}${mod}`, exp, exp, typeOnly);
   const tsType = (t: ValueType) => emitTsType(ctx, t);
-  const cap = (kind: CapabilityKind) => body.capabilities.find((c) => c.kind === kind);
+  const cap = <K extends CapabilityKind>(kind: K) => capabilityOf(body.capabilities, kind);
   const fnName = (id: string) => ctx.fnNames.get(id)!;
 
   // Validate Vue prop names, reserved keys, and controlled v-model bindings.
@@ -240,7 +241,7 @@ function emitComponent(
   const traitProps = collectTraitPropTypes(body.capabilities, target, sup);
   const hasInputs = body.props.length > 0 || body.projections.length > 0 || traitProps.length > 0;
   const focusCmd = cap('focus')?.meta?.command;
-  const resetCmd = nativeCap?.meta?.reset;
+  const resetCmd = cap('file-picker')?.meta?.reset;
   const hasHandle =
     body.projections.length > 0 ||
     body.actions.length > 0 ||
@@ -268,9 +269,7 @@ function emitComponent(
     labelCap = cap('control-label'),
     trigCap = cap('trigger');
   const matRules = body.capabilities.filter((c) => c.kind === 'material-rule');
-  const prefItems = Array.isArray(prefCap?.meta?.items)
-    ? (prefCap.meta.items as { key?: string }[]).map((x) => x.key ?? '').filter(Boolean)
-    : [];
+  const prefItems = prefCap?.meta?.items?.map((item) => item.key) ?? [];
   const triggerBodies = new Set(
     [ctx.ir, ...ctx.ir.components]
       .filter((b) => b.capabilities.some((c) => c.kind === 'trigger'))

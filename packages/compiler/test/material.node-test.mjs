@@ -372,6 +372,14 @@ test('HIR v6 GPUI and Flutter emitters validate preferences and material capabil
   validateComponent(glassResult.component);
 
   const glassCaps = glassResult.component.capabilities;
+  const withoutCandidate = structuredClone(glassResult.component);
+  const bareRule = withoutCandidate.capabilities.find((c) => c.kind === 'material-rule');
+  assert.ok(bareRule);
+  delete bareRule.meta;
+  assert.throws(
+    () => validateComponent(withoutCandidate),
+    (err) => err.code === 'ir-shape' && /candidate/.test(err.message)
+  );
   const prefCap = glassCaps.find((c) => c.kind === 'preferences');
   assert.ok(prefCap);
   assert.throws(

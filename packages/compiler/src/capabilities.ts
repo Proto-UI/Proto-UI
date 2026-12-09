@@ -63,15 +63,6 @@ export const CAPABILITY_REGISTRY: Readonly<Record<CapabilityKind, CapabilitySpec
 export const capabilityTag = (use: CapabilityUse): 'input' | 'textarea' | 'img' | undefined =>
   use.kind === 'image-view' ? 'img' : use.kind === 'text-control' ? (use.mode === 'multiline' ? 'textarea' : 'input') : use.kind === 'file-picker' ? 'input' : undefined;
 
-export function capabilityActionIds(cap: CapabilityUse): string[] {
-  const out = cap.callback ? [cap.callback] : [];
-  if (typeof cap.meta?.publish === 'string') out.push(cap.meta.publish);
-  if (Array.isArray(cap.meta?.subscriptions)) {
-    for (const sub of cap.meta.subscriptions) if (typeof (sub as { fn?: unknown })?.fn === 'string') out.push((sub as { fn: string }).fn);
-  }
-  return out;
-}
-
 export const capabilityReservedProps = (caps: readonly CapabilityUse[], target: ProtoTarget): string[] =>
   [...new Set(caps.flatMap((cap) => CAPABILITY_REGISTRY[cap.kind].targets[target]?.reservedProps ?? []))];
 

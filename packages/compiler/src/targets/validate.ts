@@ -177,6 +177,10 @@ export function validateComponent(ir: ComponentIR, _options?: ValidateOptions): 
           reject('ir-shape', cap.source, 'Invalid overlay region declaration.', [body.id]);
         }
       }
+      if (cap.kind === 'material-rule') {
+        const intent = (cap.meta?.candidate as { intent?: unknown } | undefined)?.intent;
+        if (intent !== 'liquid-glass' && intent !== 'adaptive-blur') reject('ir-shape', cap.source, 'Material rule requires a liquid-glass or adaptive-blur candidate.', [body.id]);
+      }
       if (cap.kind === 'boundary' && !cap.callback) reject('ir-shape', cap.source, 'Boundary capability requires callback.', [body.id]);
       if (cap.kind === 'axis' && !cap.callback) reject('ir-shape', cap.source, 'Axis capability requires callback.', [body.id]);
       if (cap.callback) {

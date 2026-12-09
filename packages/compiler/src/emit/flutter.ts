@@ -1,5 +1,5 @@
 /** Tier-1 Flutter / Dart emitter over Structured HIR v6 + CodeWriter. */
-import { bitsToNumber, componentBodies, hasSlot, lookupDataType, viewNodes } from '../ir.ts';
+import { bitsToNumber, capabilityOf, componentBodies, hasSlot, lookupDataType, viewNodes } from '../ir.ts';
 import type * as IR from '../ir.ts';
 import { analyzeComponent } from '../middle.ts';
 import { requireExternBinding, type FlutterExternBindings } from '../targets/extern-bindings.ts';
@@ -321,7 +321,7 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
     const connections = body.connections ?? [];
     const fixedProps = body.props.filter((prop) => prop.controlMode === 'fixed-instance');
     const dynamicControlled = (body.controlled ?? []).filter((pair) => pair.local);
-    const capOf = (kind: IR.CapabilityKind) => body.capabilities.find((cap) => cap.kind === kind);
+    const capOf = <K extends IR.CapabilityKind>(kind: K) => capabilityOf(body.capabilities, kind);
 
     // Allocate private State member names without colliding with Flutter State APIs.
     const priv = new NameAllocator([]);
@@ -1067,8 +1067,8 @@ export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOption
         updateLines.push(`${syncObserversFn}();`);
       }
       const prefCap = capOf('preferences');
-      if (prefCap && typeof prefCap.meta?.publish === 'string' && Array.isArray(prefCap.meta.items)) {
-        const pKeys = (prefCap.meta.items as { key?: string }[]).map((x) => x.key ?? '').filter(Boolean);
+      if (prefCap?.meta?.publish && prefCap.meta.items) {
+        const pKeys = prefCap.meta.items.map((item) => item.key);
         depLines.push(
           `${memberOf.get(prefCap.meta.publish)!}(${pKeys.map((k) => `${useSupport('protoPreference')}(context, ${dartString(k)})`).join(', ')});`
         );
