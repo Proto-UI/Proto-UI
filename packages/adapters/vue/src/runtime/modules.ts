@@ -32,11 +32,11 @@ import {
 import {
   cancelWebEventDefaultAction,
   createCapsWiring,
-  createWebOverlayTargetHost,
   retainWebPortalDirection,
   createWebMoveGestureHost,
   type LogicalInstanceToken,
 } from '@proto.ui/adapter-base';
+import { createWebOverlayTargetHost } from '@proto.ui/adapter-base/platform/web-overlay-target-host';
 import {
   HOST_ELEMENT_CAP,
   type EffectsPort,
