@@ -1,6 +1,8 @@
 /** Direct React (TS/TSX) emitter over Structured HIR v6 + CodeWriter + ts-common. */
 import {
   bitsToNumber,
+  capabilityActionIds,
+  capabilityOf,
   componentBodies,
   hasSlot,
   lookupDataType,
@@ -119,7 +121,7 @@ export function supportsEarlierReact(minimum?: string): boolean {
 /** Reject owned root input listeners that would hear composed children, or incomplete trigger surfaces. */
 function checkOwnedRootInput(ir: ComponentIR): void {
   const byId = new Map(componentBodies(ir).map((b) => [b.id, b]));
-  const find = (b: ComponentBody, k: CapabilityKind) => b.capabilities.find((c) => c.kind === k);
+  const find = <K extends CapabilityKind>(b: ComponentBody, k: K) => capabilityOf(b.capabilities, k);
   const sites = (v: ViewNode) =>
     [...viewNodes(v)].filter((n): n is ChildView => n.kind === 'child');
   for (const body of componentBodies(ir)) {
@@ -470,9 +472,8 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
       const hasHandle =
         b.projections.length > 0 ||
         b.actions.length > 0 ||
-        typeof b.capabilities.find((c) => c.kind === 'focus')?.meta?.command === 'string' ||
-        typeof b.capabilities.find((c) => NATIVE_CAPABILITIES.has(c.kind))?.meta?.reset ===
-          'string';
+        Boolean(capabilityOf(b.capabilities, 'focus')?.meta?.command) ||
+        Boolean(capabilityOf(b.capabilities, 'file-picker')?.meta?.reset);
       claim(pub, b.id, b.source);
       claim(`${pub}Props`, b.id, b.source);
       if (b.projections.length) claim(`${pub}Projection`, b.id, b.source);
@@ -551,9 +552,7 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
       projT = names.take(`${pub}Projection`),
       handleT = names.take(`${pub}Handle`);
 
-    const capMap = new Map<CapabilityKind, CapabilityUse>();
-    for (const c of body.capabilities) if (!capMap.has(c.kind)) capMap.set(c.kind, c);
-    const cap = (k: CapabilityKind) => capMap.get(k);
+    const cap = <K extends CapabilityKind>(k: K) => capabilityOf(body.capabilities, k);
     const hasPres = body.capabilities.some((c) => PRES_CAPABILITIES.has(c.kind));
     const nativeCap = body.capabilities.find((c) => NATIVE_CAPABILITIES.has(c.kind));
     const focusCap = cap('focus'),
@@ -601,9 +600,8 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
     body.projections.forEach((p) => markReads(p.fn));
     body.capabilities.forEach((c) => c.inputs.forEach((i) => markReads(i.fn)));
 
-    const focusCmd =
-      typeof focusCap?.meta?.command === 'string' ? focusCap.meta.command : undefined;
-    const resetCmd = typeof nativeCap?.meta?.reset === 'string' ? nativeCap.meta.reset : undefined;
+    const focusCmd = focusCap?.meta?.command;
+    const resetCmd = cap('file-picker')?.meta?.reset;
     const hasHandle =
       body.projections.length > 0 || body.actions.length > 0 || Boolean(focusCmd || resetCmd);
 
@@ -1000,9 +998,7 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
           if (cap(k)) ctrl(v, `new (${useMod(mod, ctor)})()`);
       }
       if (prefCap) {
-        const items = Array.isArray(prefCap.meta?.items)
-          ? (prefCap.meta.items as { key?: string }[]).map((x) => x.key ?? '').filter(Boolean)
-          : [...PREFERENCE_KEYS];
+        const items = prefCap.meta?.items?.map((item) => item.key) ?? PREFERENCE_KEYS;
         ctrl(
           '$preferences',
           `new (${useMod('preferences', 'PreferenceObserver')})([${items.map(q).join(', ')}])`
@@ -1194,7 +1190,7 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
             focusCap,
             focusEnabled: elig([...baseDis, capInputFn(focusCap, 'disabled')]),
             prefCap,
-            prefItems: Array.isArray(prefCap?.meta?.items) ? prefCap.meta.items : PREFERENCE_KEYS,
+            prefItems: prefCap?.meta?.items?.map((item) => item.key) ?? PREFERENCE_KEYS,
             prefSource: '$owner.read().preferenceSource',
             labelCap,
             nativeCap,
@@ -1397,17 +1393,7 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
         ...(body.observers?.map((o) => o.fn) ?? []),
         ...allConns.map((c) => c.fn),
         ...activateIds,
-        ...body.capabilities.flatMap((c) => [
-          ...(c.callback ? [c.callback] : []),
-          ...(typeof c.meta?.publish === 'string' ? [c.meta.publish] : []),
-          ...(Array.isArray(c.meta?.subscriptions)
-            ? c.meta.subscriptions.flatMap((s) =>
-                s && typeof s === 'object' && typeof (s as { fn?: unknown }).fn === 'string'
-                  ? [(s as { fn: string }).fn]
-                  : []
-              )
-            : []),
-        ]),
+        ...body.capabilities.flatMap(capabilityActionIds),
       ]);
       for (const id of entries) {
         const fn = fns.get(id);

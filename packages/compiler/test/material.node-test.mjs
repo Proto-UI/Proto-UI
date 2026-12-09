@@ -361,6 +361,35 @@ test('producer rejects invalid preference keys, material rules without slots, an
        });`,
       'PUI_MATERIAL_CANDIDATE'
     );
+    // Values outside core's literal domains are rejected at the source, not later by the host snapshot.
+    for (const [opts, material, code] of [
+      [`{ source: { kind: 'not-a-source' } }`, `{ intent: 'adaptive-blur' }`, 'PUI_MATERIAL_SLOT'],
+      [`{ paintReservation: 'maybe' }`, `{ intent: 'adaptive-blur' }`, 'PUI_MATERIAL_SLOT'],
+      [
+        `{}`,
+        `{ intent: 'liquid-glass', variant: 'frosted', tint: 'red' }`,
+        'PUI_MATERIAL_CANDIDATE',
+      ],
+      [
+        `{}`,
+        `{ intent: 'liquid-glass', deformation: { kind: 'press', phase: 'hovered' } }`,
+        'PUI_MATERIAL_CANDIDATE',
+      ],
+      [`{}`, `{ intent: 'adaptive-blur', tone: 'sepia' }`, 'PUI_MATERIAL_CANDIDATE'],
+    ]) {
+      badCase(
+        `import { definePrototype } from '@proto.ui/core/authoring';
+         export const Bad = definePrototype({
+           name: 'bad-domain',
+           setup(def) {
+             def.view.material(${opts} as never);
+             def.rule({ when: () => true, material: ${material} as never });
+             return (v) => v.el('div', {}, []);
+           },
+         });`,
+        code
+      );
+    }
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -372,6 +401,29 @@ test('HIR v6 GPUI and Flutter emitters validate preferences and material capabil
   validateComponent(glassResult.component);
 
   const glassCaps = glassResult.component.capabilities;
+  // Hand-built IR is held to core's portable material domains, not only to the meta keys.
+  for (const [kind, spoil, pattern] of [
+    ['material-rule', (cap) => delete cap.meta, /candidate/],
+    [
+      'material-rule',
+      (cap) =>
+        (cap.meta.candidate = {
+          intent: 'liquid-glass',
+          deformation: { kind: 'press', phase: 'hovered' },
+        }),
+      /candidate/,
+    ],
+    ['material', (cap) => (cap.meta.material = { source: { kind: 'not-a-source' } }), /slot/],
+  ]) {
+    const spoiled = structuredClone(glassResult.component);
+    const cap = spoiled.capabilities.find((c) => c.kind === kind);
+    assert.ok(cap);
+    spoil(cap);
+    assert.throws(
+      () => validateComponent(spoiled),
+      (err) => err.code === 'ir-shape' && pattern.test(err.message)
+    );
+  }
   const prefCap = glassCaps.find((c) => c.kind === 'preferences');
   assert.ok(prefCap);
   assert.throws(
