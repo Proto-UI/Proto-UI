@@ -1,6 +1,8 @@
 import type { ComponentIR } from '../ir.ts';
 import { emitReactModule, type ReactEmitOptions } from '../emit/react.ts';
 
+export { supportsEarlierReact } from '../emit/react.ts';
+
 export type { ReactExternBindings } from './extern-bindings.ts';
 export type EmitReactOptions = ReactEmitOptions;
 
