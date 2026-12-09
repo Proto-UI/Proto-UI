@@ -544,3 +544,173 @@ test('MaterialSurface releases provider after a throwing first commit and on thr
   assert.ok(samples3b.at(-1)?.diagnostics.includes('provider-commit-failed'));
   ac3b.abort();
 });
+
+test('MaterialSurface rolls back leaked provider paint styles on throwing/incomplete release and avoids poisoning host baseline on provider switch', (t) => {
+  mockResizeObserver(t);
+  const slot = {
+    version: 2,
+    shape: { kind: 'rounded-rect', geometry: 'style' },
+    source: { kind: 'in-app-backdrop' },
+    fallback: { fill: 'style', foreground: 'style' },
+  };
+  const candidate = {
+    intent: 'liquid-glass',
+    variant: 'regular',
+    tint: 'style-fill',
+  };
+  const providerFacts = {
+    backend: 'self-optical',
+    profile: 'glass-v1',
+    ready: true,
+    sourceKind: 'in-app-backdrop',
+    staticSupported: true,
+    pressDeformationSupported: false,
+    variants: ['regular'],
+    styleTintVariants: ['regular'],
+    tones: [],
+    maxSurfacePixels: 1_000_000,
+  };
+  const sourceFacts = () => ({
+    kind: 'in-app-backdrop',
+    current: true,
+    sameScope: true,
+    excludesOwnOutput: true,
+  });
+
+  // Case 1: fallback (reducedTransparency -> reduce) and teardown when provider.release() throws
+  // before clearing backdrop-filter / background-image must restore host paint baseline.
+  let reducedTransparency = 'no-preference';
+  let notifyPref = () => {};
+  const prefs = {
+    get(key) {
+      if (key === 'preference.forcedColors') return 'none';
+      if (key === 'preference.reducedTransparency') return reducedTransparency;
+      return 'no-preference';
+    },
+    subscribe(_keys, fn) {
+      notifyPref = fn;
+      return () => {};
+    },
+  };
+  const leakyProvider = {
+    facts: providerFacts,
+    sourceFacts,
+    commit({ root }) {
+      root.style.setProperty('backdrop-filter', 'blur(8px)');
+      root.style.setProperty('background-image', 'linear-gradient(#fff, #eee)');
+    },
+    release() {
+      throw new Error('release crashed before cleanup');
+    },
+  };
+  const root1 = createMaterialHostNode();
+  const geometry1 = new ViewGeometry();
+  const surface1 = new MaterialSurface();
+  const ac1 = new AbortController();
+  const samples1 = [];
+  geometry1.attach(root1, ac1.signal);
+  surface1.attach(
+    geometry1,
+    root1,
+    ac1.signal,
+    slot,
+    () => [candidate],
+    (sample) => samples1.push(sample),
+    prefs,
+    leakyProvider
+  );
+  geometry1.publish(1);
+  geometry1.commit(1);
+  assert.equal(samples1.at(-1)?.decision, 'eligible');
+  assert.equal(root1.style.getPropertyValue('backdrop-filter'), 'blur(8px)');
+  assert.equal(root1.style.getPropertyValue('background-image'), 'linear-gradient(#fff, #eee)');
+
+  reducedTransparency = 'reduce';
+  notifyPref();
+  assert.equal(samples1.at(-1)?.decision, 'opaque-fallback');
+  assert.equal(root1.style.getPropertyValue('backdrop-filter'), '');
+  assert.equal(root1.style.getPropertyValue('background-image'), '');
+  ac1.abort();
+
+  // Case 2: teardown via AbortController.abort() with a release() that omits cleanup
+  // must clear provider-owned paint while preserving an external host edit.
+  reducedTransparency = 'no-preference';
+  const root2 = createMaterialHostNode();
+  const geometry2 = new ViewGeometry();
+  const surface2 = new MaterialSurface();
+  const ac2 = new AbortController();
+  geometry2.attach(root2, ac2.signal);
+  surface2.attach(
+    geometry2,
+    root2,
+    ac2.signal,
+    slot,
+    () => [candidate],
+    () => {},
+    prefs,
+    {
+      facts: providerFacts,
+      sourceFacts,
+      commit({ root }) {
+        root.style.setProperty('backdrop-filter', 'blur(8px)');
+        root.style.setProperty('background-image', 'linear-gradient(#fff, #eee)');
+      },
+      release() {
+        // intentionally forgets to clear styles
+      },
+    }
+  );
+  geometry2.publish(1);
+  geometry2.commit(1);
+  // External host edits background-image; backdrop-filter remains provider-owned.
+  root2.style.setProperty('background-image', 'url(/host.png)');
+  ac2.abort();
+  assert.equal(root2.style.getPropertyValue('backdrop-filter'), '');
+  assert.equal(root2.style.getPropertyValue('background-image'), 'url(/host.png)');
+
+  // Case 3: switching from throwing-release providerA to healthy providerB must not
+  // snapshot providerA's leaked backdrop-filter as host baseline and downgrade on next sync.
+  const root3 = createMaterialHostNode();
+  const geometry3 = new ViewGeometry();
+  const surface3 = new MaterialSurface();
+  const ac3 = new AbortController();
+  const samples3 = [];
+  const healthyProviderB = {
+    facts: providerFacts,
+    sourceFacts,
+    commit({ root }) {
+      root.style.setProperty('backdrop-filter', 'blur(12px)');
+    },
+    release(root) {
+      root.style.removeProperty('backdrop-filter');
+    },
+  };
+  geometry3.attach(root3, ac3.signal);
+  surface3.attach(
+    geometry3,
+    root3,
+    ac3.signal,
+    slot,
+    () => [candidate],
+    (sample) => samples3.push(sample),
+    prefs,
+    leakyProvider
+  );
+  geometry3.publish(1);
+  geometry3.commit(1);
+  assert.equal(samples3.at(-1)?.decision, 'eligible');
+
+  surface3.update(prefs, healthyProviderB);
+  assert.equal(samples3.at(-1)?.decision, 'eligible');
+  assert.equal(root3.style.getPropertyValue('backdrop-filter'), 'blur(12px)');
+  assert.equal(root3.style.getPropertyValue('background-image'), '');
+
+  // Second sync must NOT misclassify providerA's old blur(8px) as competing host backdrop paint.
+  geometry3.publish(2);
+  geometry3.commit(2);
+  assert.equal(samples3.at(-1)?.decision, 'eligible');
+  assert.equal(root3.style.getPropertyValue('backdrop-filter'), 'blur(12px)');
+
+  ac3.abort();
+  assert.equal(root3.style.getPropertyValue('backdrop-filter'), '');
+});

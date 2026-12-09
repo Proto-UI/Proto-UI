@@ -368,6 +368,7 @@ export class MaterialSurface {
 
   #releaseLease(root: HTMLElement) {
     this.#restoreBg(root);
+    const savedInline = [...this.#providerInline];
     this.#providerInline.clear();
     const old = this.#activeProvider;
     this.#activeProvider = undefined;
@@ -375,6 +376,12 @@ export class MaterialSurface {
       try {
         old.release(root);
       } catch {}
+    }
+    if (!this.#activeProvider) {
+      for (const [prop, [bv, bp, av, ap]] of savedInline) {
+        const [cv, cp] = inlinePair(root, prop);
+        if (cv === av && cp === ap) setInline(root, prop, bv, bp);
+      }
     }
   }
 
