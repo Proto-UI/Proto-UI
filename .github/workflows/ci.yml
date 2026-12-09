@@ -543,17 +543,11 @@ jobs:
       fail-fast: false
       max-parallel: 4
       matrix: ${{ fromJSON(needs.test-plan.outputs.general_matrix) }}
-    # Full general inventory, isolated from the governance chain. Keep the
-    # worker count and every authored test deadline. Build packages/styles
-    # here instead of borrowing another job's outputs.
-    # 2026-11-24: this job now owns the package build plus the runtime phase,
-    # which the combined lane ran inside 45 minutes before the split. Cycle
-    # 45254336687 (main 0fbb52ef8) reached the runtime phase at 20:21:40Z
-    # after ~23 minutes of prerequisites and gates and was still running when
-    # the job was cancelled at 20:43:23Z, so the runtime phase alone needs
-    # roughly 30-45 minutes and the build adds more. The allowance matches
-    # that measured cost with margin, using the same convention the browser
-    # lane already follows (a 900s shard deadline inside a 20-minute job).
+    # Four deterministic general shards partition the complete non-browser
+    # inventory. Each shard keeps the full package build, style preparation,
+    # control tests and runtime command so its receipt remains self-contained.
+    # The aggregate Tests gate requires every general shard plus every browser
+    # shard; the governance job remains independent.
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
