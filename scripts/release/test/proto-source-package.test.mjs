@@ -439,3 +439,37 @@ test('source publication rejects missing, escaping, ambiguous and symlinked sour
   symlinkSync(path.join(root, 'external.ts'), path.join(pkg.dir, 'src/index.ts'));
   assert.throws(() => protoSourceFiles(pkg), /symlink escapes/);
 });
+
+test('directory specifiers resolve to index.ts instead of a sibling <dir>.ts file', (t) => {
+  const { pkg, put, root } = fixture(t);
+  put('src/child.ts', 'export const wrong = "file";\n');
+  put('src/child/index.ts', 'export { helper } from "./helper";\n');
+  put('src/child/helper.ts', 'export const helper = "dir";\n');
+  put('src/child/leaf.proto.ts', 'import { helper } from ".";\nexport const fromDot = helper;\n');
+  put(
+    'src/child/sub/deep.proto.ts',
+    'import { helper } from "..";\nexport const fromDotDot = helper;\n'
+  );
+  put(
+    'src/dir-entry.proto.ts',
+    'import { helper as a } from "./child/";\nimport { helper as b } from "./child/.";\nexport const v = a + b;\n'
+  );
+  pkg.manifest.exports = {
+    './leaf': { proto: './src/child/leaf.proto.ts' },
+    './deep': { proto: './src/child/sub/deep.proto.ts' },
+    './dir-entry': { proto: './src/dir-entry.proto.ts' },
+  };
+  assert.deepEqual(protoSourceFiles(pkg), [
+    'src/child/helper.ts',
+    'src/child/index.ts',
+    'src/child/leaf.proto.ts',
+    'src/child/sub/deep.proto.ts',
+    'src/dir-entry.proto.ts',
+  ]);
+  // A root-level module importing '.' must resolve ./index.ts rather than probing <parent>/<pkgDir>.ts.
+  writeFileSync(path.join(root, 'package.ts'), 'export const external = true;\n');
+  put('index.ts', 'export const rootMarker = 1;\n');
+  put('root-entry.proto.ts', 'import { rootMarker } from ".";\nexport const r = rootMarker;\n');
+  pkg.manifest.exports = { '.': { proto: './root-entry.proto.ts' } };
+  assert.deepEqual(protoSourceFiles(pkg), ['index.ts', 'root-entry.proto.ts']);
+});
