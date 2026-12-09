@@ -408,10 +408,11 @@ export function notifyPortalSubtreeReadiness(
   if (!notifiers) return;
   const views: Array<{ element: Element; notify: () => void }> = [];
   const collect = (node: Element | ShadowRoot) => {
-    if (node instanceof Element) {
-      const notify = notifiers.get(node);
-      if (notify) views.push({ element: node, notify });
-      if (node.shadowRoot) collect(node.shadowRoot);
+    if (node.nodeType === 1) {
+      const element = node as Element;
+      const notify = notifiers.get(element);
+      if (notify) views.push({ element, notify });
+      if (element.shadowRoot) collect(element.shadowRoot);
     }
     for (const child of node.children) collect(child);
   };
