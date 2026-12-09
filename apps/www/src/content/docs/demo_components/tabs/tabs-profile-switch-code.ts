@@ -115,6 +115,17 @@ template.innerHTML = \`
 const fragment = template.content;
 const scope = fragment.querySelector('demo-style-scope');
 setElementProps(scope, { styleProfile: 'rhea' });
+// Web Component props are set through the Adapter API, not HTML attributes.
+setElementProps(fragment.querySelector('demo-tabs-root'), { defaultValue: 'account' });
+for (const trigger of fragment.querySelectorAll('demo-tabs-trigger')) {
+  setElementProps(trigger, {
+    value: trigger.getAttribute('value'),
+    disabled: trigger.hasAttribute('disabled'),
+  });
+}
+for (const content of fragment.querySelectorAll('demo-tabs-content')) {
+  setElementProps(content, { value: content.getAttribute('value') });
+}
 document.querySelector('#tabs-profile-host').append(fragment);
 const controls = document.querySelector('#profiles');
 const select = event => {
