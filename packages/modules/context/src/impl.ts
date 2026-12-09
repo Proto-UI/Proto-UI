@@ -80,6 +80,7 @@ function assertJsonObject(value: any, op: string): asserts value is JsonObject {
 
 export class ContextModuleImpl extends ModuleBase {
   private readonly prototypeName: string;
+  private readonly registeredTokens = new Set<ContextInstanceToken>();
   private callbackDispatcher: ContextCallbackDispatcher | null = null;
 
   constructor(caps: CapsVaultView, prototypeName: string) {
@@ -97,6 +98,7 @@ export class ContextModuleImpl extends ModuleBase {
 
     try {
       CONTEXT_CENTER.provide(self, key, defaultValue);
+      this.registeredTokens.add(self);
     } catch {
       throw contextError(
         ERR.DUP_PROVIDE,
@@ -158,6 +160,7 @@ export class ContextModuleImpl extends ModuleBase {
           }
         : undefined;
     const off = CONTEXT_CENTER.subscribe(self, key, mode, wrapped, resolution);
+    this.registeredTokens.add(self);
     return () => {
       active = false;
       off();
@@ -289,9 +292,11 @@ export class ContextModuleImpl extends ModuleBase {
 
   dispose(): void {
     const self = this.tryGetSelfToken();
-    if (self !== null) {
-      CONTEXT_CENTER.removeInstance(self);
+    if (self !== null) this.registeredTokens.add(self);
+    for (const token of this.registeredTokens) {
+      CONTEXT_CENTER.removeInstance(token);
     }
+    this.registeredTokens.clear();
   }
 
   // port (diagnostics)
