@@ -115,9 +115,7 @@ const pressedTokens = (family: string, component: string, part: string): string[
       // Jump consumes the shared Button recipe whose press paint is unguarded.
       return [`data-[pressed]:${pressToken['duostrap']}`];
     if (part === 'day')
-      return [
-        `data-[pressed]:not-[data-disabled]:not-[data-selected]:${pressToken['duostrap']}`,
-      ];
+      return [`data-[pressed]:not-[data-disabled]:not-[data-selected]:${pressToken['duostrap']}`];
   }
   return [token];
 };
@@ -324,7 +322,9 @@ for (const [family, modules] of Object.entries(families)) {
           const selectedPrefix =
             family === 'shadcn'
               ? 'data-[selected]:not-[data-range-middle]:not-[data-range-pending]:'
-              : 'data-[selected]:not-[data-range-middle]:';
+              : family === 'liquid-glass'
+                ? 'data-[selected]:not-[data-disabled]:not-[data-range-middle]:'
+                : 'data-[selected]:not-[data-range-middle]:';
           const selectedFill = family === 'brutalist' ? 'bg-main' : 'bg-primary';
           const selectedText =
             family === 'brutalist' ? 'text-main-foreground' : 'text-primary-foreground';

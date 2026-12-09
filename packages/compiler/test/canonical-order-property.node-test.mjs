@@ -12,7 +12,10 @@ const utf16Order = ['e\u0301', 'z', 'ä', 'é'];
 function permutations(values) {
   if (values.length === 0) return [[]];
   return values.flatMap((value, index) =>
-    permutations(values.filter((_, candidate) => candidate !== index)).map((rest) => [value, ...rest])
+    permutations(values.filter((_, candidate) => candidate !== index)).map((rest) => [
+      value,
+      ...rest,
+    ])
   );
 }
 
@@ -65,6 +68,9 @@ test('swapping paths values changes configuration hash and closure digest', (t) 
   const analyze = fixture(t);
   const baseline = analyze(keys);
   const swapped = analyze(keys, true);
-  assert.notEqual(swapped.sourceClosure.configurationHash, baseline.sourceClosure.configurationHash);
+  assert.notEqual(
+    swapped.sourceClosure.configurationHash,
+    baseline.sourceClosure.configurationHash
+  );
   assert.notEqual(swapped.sourceClosure.digest, baseline.sourceClosure.digest);
 });
