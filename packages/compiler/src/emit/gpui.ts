@@ -121,50 +121,6 @@ function endsAlways(stmts: readonly Stmt[]): boolean {
   );
 }
 
-function hasAwait(stmts: readonly Stmt[]): boolean {
-  let found = false;
-  walkStmts(stmts, (s) => { if (s.kind === 'await') found = true; });
-  return found;
-}
-
-function freeRefs(stmts: readonly Stmt[], bound: Set<string>): Set<string> {
-  const out = new Set<string>();
-  const scanExpr = (e: Expr): void => {
-    if (e.kind === 'ref') {
-      if (!bound.has(e.id)) out.add(e.id);
-    } else if (e.kind === 'bin') {
-      scanExpr(e.left);
-      scanExpr(e.right);
-    } else if (e.kind === 'record') {
-      e.fields.forEach((f) => scanExpr(f.value));
-    } else if (e.kind === 'tagged') {
-      scanExpr(e.payload);
-    } else if (e.kind === 'list') {
-      e.items.forEach(scanExpr);
-    } else if (e.kind === 'cond') {
-      scanExpr(e.test);
-      scanExpr(e.then);
-      scanExpr(e.else);
-    } else if (e.kind === 'call' || e.kind === 'capOp') {
-      e.args.forEach(scanExpr);
-    } else if ('value' in e && e.kind !== 'lit') {
-      scanExpr(e.value);
-    }
-  };
-  walkStmts(stmts, (s) => {
-    if (s.kind === 'let') bound.add(s.binding.id);
-    else if (s.kind === 'await' && s.binding) bound.add(s.binding.id);
-    else if (s.kind === 'match') s.cases.forEach((c) => { if (c.binding) bound.add(c.binding.id); });
-  });
-  walkStmts(stmts, (s) => {
-    if (s.kind === 'let' || s.kind === 'set' || s.kind === 'emit' || s.kind === 'match') scanExpr(s.value);
-    else if (s.kind === 'if') scanExpr(s.test);
-    else if (s.kind === 'return' && s.value) scanExpr(s.value);
-    else if (s.kind === 'call' || s.kind === 'await') s.args.forEach(scanExpr);
-  });
-  return out;
-}
-
 // ---------------------------------------------------------------------------
 // Unit linking & capability / requirement propagation
 // ---------------------------------------------------------------------------
@@ -781,8 +737,7 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
         else sw.line('return Committed;');
       } else if (s.kind === 'if' || s.kind === 'match') {
         const tail = ss.slice(i + 1);
-        const split = ctx.mode === 'task'
-          && (s.kind === 'if' ? hasAwait(s.then) || hasAwait(s.else) : s.cases.some((c) => hasAwait(c.body)));
+        const split = ctx.mode === 'task' && Boolean(ctx.facts.task?.splits.has(s));
         const sub = (branch: readonly Stmt[], al = locals, an = narrowed) =>
           emitStmts(split ? [...branch, ...tail] : branch, sw, { ...ctx, locals: al, narrowed: an });
 
@@ -851,7 +806,7 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
         });
         const rest = ss.slice(i + 1);
         const caps: [id: string, varName: string, type: ValueType][] = [];
-        for (const id of freeRefs(rest, new Set(s.binding ? [s.binding.id] : []))) {
+        for (const id of ctx.facts.task!.carried.get(s)!) {
           const loc = locals.get(id);
           if (!loc) continue;
           const cv = `cap_${++ctx.seq.n}`;
@@ -897,7 +852,7 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
         onRet: (bw, v) => { commit(bw); bw.line(`return Ok(ot::TaskStep::complete(${v ? own(v) : '()'}));`); },
         onCommit: commit, taskFn: fnIdx, seq: { n: 0 },
       });
-      if (!endsAlways(ss) && !hasAwait(ss)) {
+      if (!endsAlways(ss) && !ss.some((s) => s.kind === 'await' || f.task!.splits.has(s))) {
         commit(mw);
         mw.line('Ok(ot::TaskStep::complete(()))');
       }

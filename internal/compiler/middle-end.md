@@ -50,7 +50,7 @@ Each pass is the Proto UI form of a familiar optimization. The middle four turn 
 | Dependency analysis | Exact read set of each derivation, projection and view binding | Use-def dataflow | Extra subscriptions, full refreshes | Read sets run; no printer subscribes by them |
 | View partitioning | Hoist static subtrees; fold token choice over a finite domain into a table | LICM, partial evaluation | Per-render class joins, token lookup by string | Planned |
 | Ownership and lifetime analysis | Resources that outlive a segment; last use of each value | Liveness, ownership analysis | Unneeded lifecycle hooks, clones in Rust | Planned |
-| Task structuring | Rebuild await-segmented CFGs as structured async bodies | Coroutine lowering, reversed | One function per continuation | Planned |
+| Task structuring | Rebuild await-segmented CFGs as structured async bodies | Coroutine lowering, reversed | One function per continuation | `planTask` plans splits and carried locals; structured bodies are planned |
 
 Every analysis runs once. A target reads the facts its model needs. A custom element uses read sets to decide which write schedules a patch. Vue tracks its own reads and React reruns the render, so both ignore them. Only Rust reads last-use facts.
 
@@ -66,7 +66,7 @@ Every analysis runs once. A target reads the facts its model needs. A custom ele
 
 Structuring then derives two facts per behavior, for a target whose printer accepts them.
 
-- **Structured body.** `if`, presence, `match` and early return recovered from the CFG, without the copies that only crossed a block. A behavior that suspends keeps the block form until task structuring exists.
+- **Structured body.** `if`, presence, `match` and early return recovered from the CFG, without the copies that only crossed a block.
 - **Inline expression.** A pure behavior of one short expression prints at its uses and gets no declaration.
 
 Authored source is structured and has no loops, so recovery is expected to succeed for every behavior that does not suspend. A behavior whose control does not nest would fall back to the block form without any signal in the output. The middle-end test therefore fails when a non-suspending behavior of its fixtures stops structuring.
@@ -82,6 +82,7 @@ These rewrites rely on one IR property: every value is total and free of effects
 | Reached behaviors | What execution reaches from the view, field initializers, projections, actions, provides and the created hook. A declared task counts once a reached behavior starts it. |
 | Reads | The props, Context values, state and captures a behavior reads, itself and through its callees. |
 | Writes, emits, schedules tasks | Whether a behavior does so, itself or through a callee, and which fields and signals the body writes and emits at all. |
+| Task plan | Per task, the `if` and `match` statements that hold an await, and per await the locals its continuation reads. GPUI passes the carried locals to a method per segment; Flutter awaits natively. |
 
 The TypeScript and Rust printers use these facts to choose behavior parameters and instance storage.
 
@@ -213,8 +214,6 @@ Vue prints a derivation as an expression in its render function. `computed` pays
 - React's two lowerings, Vue 3, Vue 2.6 and Web Components replay the trace in Chromium through `test/host-state-*.node-test.mjs`. `test/gpui-segments.node-test.mjs` replays it in a native GPUI consumer.
 
 Consumer scenarios the printers have not replayed yet are listed in [the migration backlog](consumer-scenarios.md).
-
-The bilingual compiler guides incorporate [#2077](https://github.com/Proto-UI/Proto-UI/pull/2077)'s private 0.4 scope and React/GPUI delivery facts, including explicit target bindings and the existing Tabs consumer coverage.
 
 ## Order of work
 
