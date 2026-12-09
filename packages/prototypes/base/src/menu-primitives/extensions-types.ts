@@ -202,6 +202,7 @@ export type MenuExtensionsConfig<ParentCtx extends Record<string, any>> = {
   useParentCollection?: boolean;
   focusableWhenDisabled?: boolean;
   parentHandlesSubmenuArrowRight?: boolean;
+  parentHandlesSubmenuArrowLeft?: boolean;
 };
 
 export type MenuExtensionsProtocol = {

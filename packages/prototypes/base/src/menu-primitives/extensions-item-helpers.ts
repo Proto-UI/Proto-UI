@@ -28,6 +28,7 @@ export type MenuExtensionsEnv<ParentCtx extends Record<string, any>> = Readonly<
   useParentCollection: boolean;
   focusableWhenDisabled: boolean;
   parentHandlesSubmenuArrowRight: boolean;
+  parentHandlesSubmenuArrowLeft: boolean;
   groupScopeFamily: AnatomyFamily;
   radioGroupFamily: AnatomyFamily;
   radioGroupContext: ReturnType<typeof createContextKey<MenuRadioGroupContext>>;

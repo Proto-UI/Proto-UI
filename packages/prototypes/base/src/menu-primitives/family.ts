@@ -85,6 +85,7 @@ export function createMenuFamily(slug: string, navigation: boolean) {
     useParentCollection: false,
     focusableWhenDisabled: false,
     parentHandlesSubmenuArrowRight: !navigation,
+    parentHandlesSubmenuArrowLeft: !navigation,
   });
   const triggers = (run: RunHandle<any>) =>
     run.anatomy.order.partsOf(family, 'trigger').flatMap((part) => {
@@ -598,7 +599,30 @@ export function createMenuFamily(slug: string, navigation: boolean) {
           }
           return;
         }
-        if (event.key === 'ArrowLeft' && focusedEntry.meta.inSub) return;
+        if (event.key === 'ArrowLeft' && focusedEntry.meta.inSub) {
+          // Close the owning submenu here so child-before-parent listener order
+          // cannot cascade into a top-level panel switch on the same keypress.
+          const ownerGetter = focusedEntry.part.getExpose('__subOwnerId');
+          const ownerSubId = typeof ownerGetter === 'function' ? ownerGetter() : '';
+          const ownerSubContent = ownerSubId
+            ? run.anatomy.partsOf(family, 'subContent').find((part) => {
+                const getId = part.getExpose('__subId');
+                return typeof getId === 'function' && getId() === ownerSubId;
+              })
+            : undefined;
+          const ownerOpen = (
+            ownerSubContent?.getExpose('open') as { get?(): boolean } | undefined
+          )?.get?.();
+          const closeFromArrowLeft = ownerSubContent?.getExpose('__closeFromArrowLeft');
+          if (ownerOpen && typeof closeFromArrowLeft === 'function') {
+            event.control.requestDefaultActionPrevention({
+              reason: slug + '.sub-content-close',
+              source: 'base-' + slug + '-sub-content',
+            });
+            closeFromArrowLeft();
+          }
+          return;
+        }
         event.control.requestDefaultActionPrevention({
           reason: slug + '.adjacent-menu',
           source: 'base-' + slug + '-content',
