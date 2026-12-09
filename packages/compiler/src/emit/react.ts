@@ -54,6 +54,7 @@ import {
   emitAnatomyInterfaces,
   emitBranch,
   emitDataDecls,
+  emitDispatchShell,
   emitDomEventConnection,
   emitEquality,
   emitExpr as emitTsExpr,
@@ -1344,23 +1345,8 @@ export function emitReactModule(authored: ComponentIR, options: ReactEmitOptions
           () => {
             if (checks.length)
               w.block('if ($owner.active()) {', () => checks.forEach((c) => w.line(c)));
-            if (reenter)
-              w.block(
-                `return ${cleanup ? sched : useSup('dispatchAction')}($owner, (${readsIn ? '$inputs' : ''}) => {`,
-                emitInner,
-                '});'
-              );
-            else {
-              w.line(`if (!$owner.active()) return ${useSup('disposed')};`);
-              w.block(
-                `const $run = (${readsIn ? `$inputs: ${hasIn ? inputsT : 'undefined'}` : ''}) => {`,
-                emitInner,
-                '};'
-              );
-              const defer = useSup('deferAction');
-              w.line(`if (${defer}) return ${defer}($owner, $run);`);
-              w.line(`return $run(${readsIn ? '$owner.read()' : ''}) ?? ${useSup('committed')};`);
-            }
+            const param = !readsIn ? '' : reenter ? '$inputs' : `$inputs: ${hasIn ? inputsT : 'undefined'}`;
+            emitDispatchShell(w, { reenter, sup: useSup, via: sched, param }, emitInner);
           }
         );
       }
