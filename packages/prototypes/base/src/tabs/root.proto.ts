@@ -27,17 +27,17 @@ function readTriggerSnapshot(part: { getExpose(key: string): unknown | null }): 
   return exposed && typeof exposed === 'object' ? withLiveDisabled(exposed as TriggerSnapshot) : {};
 }
 
-function getEnabledTriggerValues(run: RunHandle<TabsRootProps>): string[] {
+function getTriggerSnapshots(run: RunHandle<TabsRootProps>): TriggerSnapshot[] {
   return run.anatomy.order
     .partsOf(TABS_FAMILY, 'trigger')
     .map(readTriggerSnapshot)
-    .filter((snapshot) => typeof snapshot.value === 'string' && snapshot.value)
-    .filter((snapshot) => snapshot.disabled !== true)
-    .map((snapshot) => snapshot.value as string);
+    .filter((snapshot) => typeof snapshot.value === 'string' && snapshot.value);
 }
 
-function hasEnabledTriggerValue(run: RunHandle<TabsRootProps>, target: string): boolean {
-  return getEnabledTriggerValues(run).includes(target);
+function getEnabledTriggerValues(snapshots: TriggerSnapshot[]): string[] {
+  return snapshots
+    .filter((snapshot) => snapshot.disabled !== true)
+    .map((snapshot) => snapshot.value as string);
 }
 
 function setupTabsRoot(def: DefHandle<TabsRootProps, TabsRootExposes>): void {
@@ -76,6 +76,7 @@ function setupTabsRoot(def: DefHandle<TabsRootProps, TabsRootExposes>): void {
   let currentOrientation: 'horizontal' | 'vertical' = 'horizontal';
   let currentActivationMode: 'automatic' | 'manual' = 'automatic';
   let controlled = false;
+  let pendingDefaultValue = '';
   let activeValue = '';
   let lastRequestVersion = 0;
   let lastValidationVersion = 0;
@@ -84,10 +85,10 @@ function setupTabsRoot(def: DefHandle<TabsRootProps, TabsRootExposes>): void {
   def.expose.state('value', value);
   def.expose.event('valueChange', { payload: 'json' });
 
-  const resolveSelection = (run: RunHandle<TabsRootProps>, candidate: string): string => {
+  const resolveSelection = (enabledValues: string[], candidate: string): string => {
     // P-BASE-TABS-VALID-VALUE-REQUIRED, P-BASE-TABS-SELECTION-FALLBACK
-    if (candidate && hasEnabledTriggerValue(run, candidate)) return candidate;
-    const fallback = getEnabledTriggerValues(run)[0];
+    if (candidate && enabledValues.includes(candidate)) return candidate;
+    const fallback = enabledValues[0];
     return fallback ?? candidate ?? '';
   };
 
@@ -121,22 +122,48 @@ function setupTabsRoot(def: DefHandle<TabsRootProps, TabsRootExposes>): void {
 
   const validateSelection = (run: RunHandle<TabsRootProps>, reason: string) => {
     // P-BASE-TABS-SELECTION-FALLBACK, P-BASE-TABS-CONTROLLED-VALUE
+    const snapshots = getTriggerSnapshots(run);
+    const enabledValues = getEnabledTriggerValues(snapshots);
     const currentValue = value.get();
-    const nextValue = controlled ? currentValue : resolveSelection(run, currentValue);
-    if (!controlled && nextValue !== currentValue) {
-      value.set(nextValue, reason);
+    let adoptedPendingDefault = false;
+    let nextValue = currentValue;
+    if (!controlled) {
+      if (pendingDefaultValue) {
+        const matchingPending = snapshots.filter(
+          (snapshot) => snapshot.value === pendingDefaultValue
+        );
+        if (matchingPending.length > 0) {
+          const target = pendingDefaultValue;
+          pendingDefaultValue = '';
+          if (matchingPending.some((snapshot) => snapshot.disabled !== true)) {
+            nextValue = target;
+            adoptedPendingDefault = true;
+          } else {
+            nextValue = resolveSelection(enabledValues, currentValue);
+          }
+        } else {
+          nextValue = resolveSelection(enabledValues, currentValue);
+        }
+      } else {
+        nextValue = resolveSelection(enabledValues, currentValue);
+      }
+      if (nextValue !== currentValue) {
+        value.set(nextValue, reason);
+      }
     }
-    if (!activeValue || !hasEnabledTriggerValue(run, activeValue)) {
-      activeValue = resolveSelection(run, nextValue);
+    if (adoptedPendingDefault || !activeValue || !enabledValues.includes(activeValue)) {
+      activeValue = resolveSelection(enabledValues, nextValue);
     }
     publishContext(run);
   };
 
   def.context.subscribe(TABS_CONTEXT, (run, next) => {
     // P-BASE-TABS-UNCONTROLLED-UPDATES-VALUE, P-BASE-TABS-CONTROLLED-EMITS-NEXT
+    const prevActiveValue = activeValue;
     activeValue = next.activeValue ?? '';
     if (next.requestVersion !== lastRequestVersion) {
       lastRequestVersion = next.requestVersion;
+      pendingDefaultValue = '';
       const requestedValue = next.requestedValue ?? '';
       if (!controlled) {
         value.set(requestedValue, 'reason: tabs value request => uncontrolled value sync');
@@ -147,13 +174,14 @@ function setupTabsRoot(def: DefHandle<TabsRootProps, TabsRootExposes>): void {
     }
     if (next.validationVersion !== lastValidationVersion) {
       lastValidationVersion = next.validationVersion;
-      if (!controlled && next.value !== value.get()) {
-        value.set(next.value, 'reason: tabs part validation request => value sync');
-      }
       validateSelection(run, 'reason: tabs part validation request => selection fallback');
       return;
     }
+    if (activeValue !== prevActiveValue) {
+      pendingDefaultValue = '';
+    }
     if (!controlled && next.value !== value.get()) {
+      pendingDefaultValue = '';
       value.set(next.value, 'reason: context.subscribe => uncontrolled tabs value sync');
     }
     validateSelection(run, 'reason: tabs context notification => selection fallback');
@@ -165,6 +193,7 @@ function setupTabsRoot(def: DefHandle<TabsRootProps, TabsRootExposes>): void {
     const initialValue = controlled
       ? (run.props.get().value ?? '')
       : (run.props.get().defaultValue ?? '');
+    pendingDefaultValue = !controlled ? initialValue : '';
     currentOrientation = run.props.get().orientation ?? 'horizontal';
     currentActivationMode = run.props.get().activationMode ?? 'automatic';
     value.set(initialValue, 'reason: lifecycle.onCreated => initialize tabs value');
@@ -181,6 +210,7 @@ function setupTabsRoot(def: DefHandle<TabsRootProps, TabsRootExposes>): void {
     // P-BASE-TABS-CONTROLLED-VALUE, P-BASE-TABS-CONTEXT-SYNC
     controlled = run.props.isProvided('value');
     if (controlled) {
+      pendingDefaultValue = '';
       value.set(next.value ?? '', 'reason: props.watch(value) => controlled tabs sync');
     }
     currentOrientation = next.orientation ?? 'horizontal';

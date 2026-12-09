@@ -616,4 +616,149 @@ describe('prototypes/base: tabs', () => {
     root.remove();
     await Promise.resolve();
   });
+
+  it('uncontrolled tabs preserves defaultValue when it is not the first enabled trigger', async () => {
+    // T-BASE-TABS-0001-CASE-UNCONTROLLED-VALUE-CHANGE
+    // T-BASE-TABS-0001-CASE-SELECTION-FALLBACK
+    const root = document.createElement('base-tabs-root') as any;
+    const list = document.createElement('base-tabs-list') as any;
+    const triggerA = document.createElement('base-tabs-trigger') as any;
+    const triggerB = document.createElement('base-tabs-trigger') as any;
+    const triggerC = document.createElement('base-tabs-trigger') as any;
+    const contentA = document.createElement('base-tabs-content') as any;
+    const contentB = document.createElement('base-tabs-content') as any;
+    const contentC = document.createElement('base-tabs-content') as any;
+    const indicator = document.createElement('base-tabs-indicator') as any;
+    const valueChanges: Array<{ value: string }> = [];
+    root.addEventListener('valueChange', (event: Event) => {
+      valueChanges.push((event as CustomEvent).detail);
+    });
+
+    setElementProps(root, { defaultValue: 'b' });
+    setElementProps(triggerA, { value: 'a' });
+    setElementProps(triggerB, { value: 'b' });
+    setElementProps(triggerC, { value: 'c' });
+    setElementProps(contentA, { value: 'a' });
+    setElementProps(contentB, { value: 'b' });
+    setElementProps(contentC, { value: 'c' });
+
+    list.append(triggerA, triggerB, triggerC);
+    root.append(list, contentA, contentB, contentC, indicator);
+    try {
+      document.body.appendChild(root);
+      await Promise.resolve();
+      await Promise.resolve();
+      await waitForFrameCondition(() => contentB.tabIndex === 0);
+
+      expect(root.getExposes().value.get()).toBe('b');
+      expect(valueChanges).toEqual([]);
+      expect(triggerA.getExposes().selected.get()).toBe(false);
+      expect(triggerB.getExposes().selected.get()).toBe(true);
+      expect(triggerC.getExposes().selected.get()).toBe(false);
+      expect(triggerA.tabIndex).toBe(-1);
+      expect(triggerB.tabIndex).toBe(0);
+      expect(triggerC.tabIndex).toBe(-1);
+      expect(contentA.getExposes().current.get()).toBe(false);
+      expect(contentA.getExposes().hidden.get()).toBe(true);
+      expect(contentB.getExposes().current.get()).toBe(true);
+      expect(contentB.getExposes().hidden.get()).toBe(false);
+      expect(contentC.getExposes().current.get()).toBe(false);
+      expect(contentC.getExposes().hidden.get()).toBe(true);
+      expect(indicator.getExposes().value.get()).toBe('b');
+      expect(indicator.getExposes().activeValue.get()).toBe('b');
+
+      triggerA.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      await waitForFrameCondition(() => contentA.tabIndex === 0);
+
+      expect(root.getExposes().value.get()).toBe('a');
+      expect(valueChanges).toEqual([{ value: 'a' }]);
+      expect(triggerA.getExposes().selected.get()).toBe(true);
+      expect(triggerB.getExposes().selected.get()).toBe(false);
+      expect(triggerA.tabIndex).toBe(0);
+      expect(triggerB.tabIndex).toBe(-1);
+    } finally {
+      root.remove();
+      await Promise.resolve();
+      await Promise.resolve();
+    }
+  });
+
+  it('uncontrolled tabs falls back when a non-first defaultValue trigger is disabled and stays stable if re-enabled later', async () => {
+    const root = document.createElement('base-tabs-root') as any;
+    const list = document.createElement('base-tabs-list') as any;
+    const triggerA = document.createElement('base-tabs-trigger') as any;
+    const triggerB = document.createElement('base-tabs-trigger') as any;
+    const triggerC = document.createElement('base-tabs-trigger') as any;
+
+    setElementProps(root, { defaultValue: 'b' });
+    setElementProps(triggerA, { value: 'a' });
+    setElementProps(triggerB, { value: 'b', disabled: true });
+    setElementProps(triggerC, { value: 'c' });
+
+    list.append(triggerA, triggerB, triggerC);
+    root.append(list);
+    try {
+      document.body.appendChild(root);
+      await Promise.resolve();
+      await Promise.resolve();
+
+      expect(root.getExposes().value.get()).toBe('a');
+      expect(triggerA.getExposes().selected.get()).toBe(true);
+      expect(triggerA.tabIndex).toBe(0);
+      expect(triggerB.getExposes().selected.get()).toBe(false);
+      expect(triggerB.tabIndex).toBe(-1);
+
+      setElementProps(triggerB, { value: 'b', disabled: false });
+      await Promise.resolve();
+      await Promise.resolve();
+
+      expect(root.getExposes().value.get()).toBe('a');
+      expect(triggerA.getExposes().selected.get()).toBe(true);
+      expect(triggerB.getExposes().selected.get()).toBe(false);
+    } finally {
+      root.remove();
+      await Promise.resolve();
+      await Promise.resolve();
+    }
+  });
+
+  it('uncontrolled tabs does not hijack selection when a trigger matching an initially missing defaultValue mounts after user selection', async () => {
+    const root = document.createElement('base-tabs-root') as any;
+    const list = document.createElement('base-tabs-list') as any;
+    const triggerA = document.createElement('base-tabs-trigger') as any;
+    const triggerB = document.createElement('base-tabs-trigger') as any;
+    const triggerLate = document.createElement('base-tabs-trigger') as any;
+
+    setElementProps(root, { defaultValue: 'late' });
+    setElementProps(triggerA, { value: 'a' });
+    setElementProps(triggerB, { value: 'b' });
+    setElementProps(triggerLate, { value: 'late' });
+
+    list.append(triggerA, triggerB);
+    root.append(list);
+    try {
+      document.body.appendChild(root);
+      await Promise.resolve();
+      await Promise.resolve();
+
+      expect(root.getExposes().value.get()).toBe('a');
+
+      triggerB.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(root.getExposes().value.get()).toBe('b');
+
+      list.append(triggerLate);
+      await Promise.resolve();
+      await Promise.resolve();
+
+      expect(root.getExposes().value.get()).toBe('b');
+      expect(triggerB.getExposes().selected.get()).toBe(true);
+      expect(triggerLate.getExposes().selected.get()).toBe(false);
+    } finally {
+      root.remove();
+      await Promise.resolve();
+      await Promise.resolve();
+    }
+  });
 });
