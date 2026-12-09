@@ -5,7 +5,7 @@ Generated output approaches the best handwritten host component through target-i
 ## Scope & Limits
 
 - The contract owns the obligations. This page owns the engineering shape and adds no language rule.
-- `packages/compiler/src/middle` holds the pass manager, normalization, structuring, the reachability and read/write analysis, segment resolution and the target descriptions. Passes marked planned in the table do not exist.
+- `packages/compiler/src/middle.ts` holds the pass manager, normalization, structuring, the reachability and read/write analysis, segment resolution and the target descriptions. Passes marked planned in the table do not exist.
 - Segment resolution covers any order of writes, effects and failures on a path. Vue 2, Vue 3 and Web Components prepare group payloads, publish writes and deliver signals in order.
 - Vue 2 and Vue 3 deliver task start and cancel effects from actions. Their task blocks await typed externs and publish fields through the native host setters. React does the same on host state, where it also prints a group of ordered signals and a created hook. GPUI uses its general lowering for task scheduling.
 - Vue 3, Vue 2.6 and Web Components print synchronous actions from resolved segments. Each target reports a reason when it cannot lower a segment. Web Components maps no attribute to an input.
@@ -82,7 +82,7 @@ These rewrites rely on one IR property: every value is total and free of effects
 | Reached behaviors | What execution reaches from the view, field initializers, projections, actions, provides and the created hook. A declared task counts once a reached behavior starts it. |
 | Reads | The props, Context values, state and captures a behavior reads, itself and through its callees. |
 | Writes, emits, schedules tasks | Whether a behavior does so, itself or through a callee, and which fields and signals the body writes and emits at all. |
-| Task plan | A task's `if` and `match` statements that hold an await, and the locals each await's continuation reads. TypeScript printers (React, Vue 3, Vue 2.6) print a closure per await and join; GPUI a method per segment taking the carried locals. |
+| Task plan | A task's `if` and `match` statements that hold an await, and the locals each await's continuation reads. React, Vue 3, Vue 2.6 and Web Components print a closure per await and join; GPUI a method per segment taking the carried locals. |
 
 The TypeScript and Rust printers use these facts to choose behavior parameters and instance storage.
 

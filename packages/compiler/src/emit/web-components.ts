@@ -23,7 +23,6 @@ import {
   type ElementView,
   type Geometry,
   type InputBinding,
-  type Stmt,
   type ValueType,
 } from '../ir.ts';
 import { affectedObservers, analyzeComponent } from '../middle.ts';
@@ -41,7 +40,6 @@ import {
   createTsEmitContext,
   emitAnatomyClaimAttachments,
   emitAnatomyInterfaces,
-  emitBranch,
   emitDataDecls,
   emitDispatchShell,
   emitDomEventConnection,
@@ -53,10 +51,10 @@ import {
   emitProjectionInterface,
   emitReadValue,
   emitStmt,
+  emitStmtList,
   emitStmts,
   emitTraitAttachments,
   emitTsType,
-  hasAwait,
   inlinePredicateExpr,
   mergeStyleRulesExpr,
   observeDiff,
@@ -69,7 +67,7 @@ import {
   triggerBodyIds,
   viewReadFns,
   type HostHooks,
-  type TsEmitContext,
+  type StmtOps,
   type TsEmitOptions,
 } from './ts-common.ts';
 
@@ -123,7 +121,7 @@ function htmlElementMembers(): ReadonlySet<string> {
 
 type ExecMode =
   | { task: false; commit: boolean; post: boolean; reenter?: boolean; rollback?: readonly string[]; deliver?: string }
-  | { task: true; inputsType: string; cont?: string; tail: boolean };
+  | { task: true };
 
 /** Emits a complete TypeScript Web Components module from Structured HIR v6. */
 export function emitWebComponentsModule(
@@ -175,109 +173,6 @@ export function emitWebComponentsModule(
     opts?: readonly string[],
     trusted = false
   ) => emitReadValue(shared, type, raw, quoteStr(origin), opts, trusted);
-
-  /** Emits action and CPS-lowered owned-task statements. */
-  function emitExecStmts(
-    ctx: TsEmitContext,
-    stmts: readonly Stmt[],
-    writer: CodeWriter,
-    scope: NameAllocator,
-    mode: ExecMode
-  ): void {
-    for (let i = 0; i < stmts.length; i++) {
-      const stmt = stmts[i]!;
-      const rest = stmts.slice(i + 1);
-      if (stmt.kind === 'await' && mode.task) {
-        const ext = ctx.externsById.get(stmt.extern)!;
-        const raw = ctx.hooks.awaitExtern(
-          ext,
-          stmt.args.map((arg) => emitExpr(ctx, arg))
-        );
-        const cmd =
-          ext.intrinsic === 'delay'
-            ? `($signal) => ${raw}`
-            : `($signal) => ${useSupport('owned-tasks', 'checkTaskResult')}(${raw}, ($v) => ${readHostValue(ext.binding.type, '$v', `${ctx.body.name}.${ext.binding.name}`)})`;
-        const resultVar = stmt.binding ? scope.take(stmt.binding.name) : '$_';
-        if (stmt.binding) ctx.localNames.set(stmt.binding.id, resultVar);
-        writer.block(
-          `return $task.await(${cmd}, ($inputs, $task, ${resultVar}) => {`,
-          () => {
-            emitExecStmts(ctx, rest, writer, scope, mode);
-          },
-          '});'
-        );
-        return;
-      }
-      if (stmt.kind === 'fail') {
-        const span = spanLit(stmt.source);
-        if (!mode.task && mode.reenter === false) {
-          mode.rollback?.forEach((line) => writer.line(line));
-          writer.line(
-            `return { status: "failed", reason: ${quoteStr(stmt.reason)}, source: ${span} } as const;`
-          );
-          return;
-        }
-        writer.line(`throw new ${useActions('ActionFailure')}(${quoteStr(stmt.reason)}, ${span});`);
-        if (mode.task && mode.tail) return;
-      } else if (stmt.kind === 'return') {
-        if (mode.task) {
-          writer.line(
-            `return $task.complete(${stmt.value ? emitExpr(ctx, stmt.value) : 'undefined'});`
-          );
-          if (mode.tail) return;
-        } else {
-          writer.line(
-            `${mode.commit ? '$commit(); ' : ''}${mode.post ? '$flushPost(); ' : ''}${mode.deliver ? `return ${mode.deliver};` : 'return;'}`
-          );
-          if (mode.reenter === false) return;
-        }
-      } else if (stmt.kind === 'if' || stmt.kind === 'match') {
-        const awaits =
-          mode.task &&
-          (stmt.kind === 'if'
-            ? hasAwait(stmt.then) || hasAwait(stmt.else)
-            : stmt.cases.some((arm) => hasAwait(arm.body)));
-        const cont = awaits && rest.length ? scope.take('cont') : mode.task ? mode.cont : undefined;
-        if (awaits && rest.length && mode.task) {
-          const taskCtrl = useSupport('owned-tasks', 'TaskControl', true);
-          writer.block(
-            `const ${cont} = ($inputs: ${mode.inputsType}, $task: ${taskCtrl}<${mode.inputsType}, any>) => {`,
-            () => {
-              emitExecStmts(ctx, rest, writer, scope.scope(), mode);
-            },
-            '};'
-          );
-        }
-        const subMode: ExecMode = mode.task ? { ...mode, cont, tail: awaits } : mode;
-        emitBranch(
-          ctx,
-          stmt,
-          writer,
-          scope,
-          (armBody, armScope) => emitExecStmts(ctx, armBody, writer, armScope, subMode),
-          awaits,
-          !awaits
-        );
-        if (awaits) return;
-      } else {
-        emitStmt(ctx, stmt, writer, scope);
-        if (
-          !mode.task &&
-          mode.commit &&
-          stmt.kind === 'call' &&
-          (!stmt.effect || stmt.effect === 'invoke') &&
-          ctx.analysis.behaviors.get(stmt.fn)?.writes.size
-        ) {
-          writer.line('$dirty = true;');
-        }
-      }
-    }
-    if (mode.task && mode.tail) {
-      writer.line(
-        mode.cont ? `return ${mode.cont}($inputs, $task);` : 'return $task.complete(undefined);'
-      );
-    }
-  }
 
   /** Validates custom element surface constraints (unique child parent & DOM member collisions). */
   function validateSurface(body: ComponentBody, byId: ReadonlyMap<string, Behavior>): void {
@@ -529,6 +424,25 @@ export function emitWebComponentsModule(
       needSameTokens: shared.needSameTokens,
     });
 
+    /** Action, helper and task statements, printed as the current `exec` says. */
+    const execOps: StmtOps = {
+      leaf: (st, sc) => {
+        emitStmt(ctx, st, out, sc);
+        if (!exec.task && exec.commit && st.kind === 'call' && (!st.effect || st.effect === 'invoke') && ctx.analysis.behaviors.get(st.fn)?.writes.size)
+          out.line('$dirty = true;');
+      },
+      ret: () => {
+        if (!exec.task)
+          out.line(`${exec.commit ? '$commit(); ' : ''}${exec.post ? '$flushPost(); ' : ''}${exec.deliver ? `return ${exec.deliver};` : 'return;'}`);
+      },
+      fail: (st) => {
+        const span = spanLit(st.source);
+        if (!exec.task && exec.reenter === false) {
+          exec.rollback?.forEach((line) => out.line(line));
+          out.line(`return { status: "failed", reason: ${quoteStr(st.reason)}, source: ${span} } as const;`);
+        } else out.line(`throw new ${useActions('ActionFailure')}(${quoteStr(st.reason)}, ${span});`);
+      },
+    };
     const emitType = (t: ValueType) => emitTsType(ctx, t);
     const callFn = (id: string) => `${fnNames.get(id) ?? id}()`;
     const obsFire = (fn: string) => `${useActions('observeCallback')}(${fnNames.get(fn)!}())`;
@@ -992,12 +906,28 @@ export function emitWebComponentsModule(
           const fn = byId.get(t.fn)!;
           const key = idOf(t.fn, 't');
           const sc = names.scope();
-          exec = { task: true, inputsType, tail: true };
+          exec = { task: true };
           out.block(`#_st_${key}(${fmtParams(fn, sc)}): void {`, () => {
             out.block(
               `this.#_tasks.${key}.start((cb) => cb(), ($inputs, $task) => {`,
               () => {
-                emitExecStmts(ctx, fn.body, out, sc, { task: true, inputsType, tail: true });
+                emitStmtList(ctx, out, fn.body, sc, {
+                  ...execOps,
+                  task: {
+                    plan: analysis.behaviors.get(t.fn)!.task!,
+                    view: '$inputs',
+                    discard: '$_',
+                    joinSig: () =>
+                      `($inputs: ${inputsType}, $task: ${useSupport('owned-tasks', 'TaskControl', true)}<${inputsType}, any>)`,
+                    command: (st) => {
+                      const ext = ctx.externsById.get(st.extern)!;
+                      const raw = ctx.hooks.awaitExtern(ext, st.args.map((arg) => emitExpr(ctx, arg)));
+                      return ext.intrinsic === 'delay'
+                        ? `($signal) => ${raw}`
+                        : `($signal) => ${useSupport('owned-tasks', 'checkTaskResult')}(${raw}, ($v) => ${readHostValue(ext.binding.type, '$v', `${ctx.body.name}.${ext.binding.name}`)})`;
+                    },
+                  },
+                });
               },
               `}, ${useSupport('owned-tasks', 'observeNativeTask')});`
             );
@@ -1225,7 +1155,7 @@ export function emitWebComponentsModule(
           `${fnNames.get(fn.binding.id)!.slice(5)}(${fmtParams(fn, sc)}): ${emitType(fn.binding.type)} {`,
           () => {
             if (fn.phase === 'action')
-              emitExecStmts(ctx, fn.body, out, sc, { task: false, commit: false, post: false });
+              emitStmtList(ctx, out, fn.body, sc, execOps);
             else emitStmts(ctx, fn.body, out, sc);
           }
         );
@@ -1469,7 +1399,7 @@ export function emitWebComponentsModule(
                 deliver: stageEffects ? `${useActions('sendSignals')}(this.#_owner, ...$effects)` : undefined,
               };
               const emitInner = () => {
-                emitExecStmts(ctx, fn.body, out, sc, exec);
+                emitStmtList(ctx, out, fn.body, sc, execOps);
                 if (stage) out.line('$flush();');
                 if (commit) out.line('$commit();');
                 if (post) out.line('$flushPost();');
