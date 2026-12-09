@@ -96,6 +96,30 @@ async function project(t) {
   };
 }
 
+test('a switch over a static namespace constant lowers without treating it as a record projection', async (t) => {
+  const p = await project(t);
+  await p.write(
+    'entry.ts',
+    `
+    import { definePrototype } from '@proto.ui/core/authoring';
+    const MODE = { value: 'primary' } as const;
+    export default definePrototype({ name: 'static-switch', setup(def) {
+      const label = def.derive('label', () => {
+        switch (MODE.value) {
+          case 'primary': return 'First';
+          case 'secondary': return 'Second';
+          default: return 'Other';
+        }
+      });
+      return view => view.el('div', {}, [view.get(label)]);
+    } });
+    `
+  );
+  const result = p.produce();
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  assert.equal(await p.render(result, 'panel.ts', {}), '<div>First</div>');
+});
+
 test('React preserves an observable read in an empty conditional before a later write', async (t) => {
   const p = await project(t);
   await p.write(
