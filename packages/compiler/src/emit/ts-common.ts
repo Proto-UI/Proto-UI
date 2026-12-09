@@ -446,6 +446,42 @@ export function observeDiff(
   };
 }
 
+/** How a printer runs an action in {@link emitDispatchShell}. */
+export interface DispatchShell {
+  /** Runs the body at once in the dispatcher instead of handing `$run` to `deferAction`. */
+  reenter: boolean;
+  /** Owner expression, `$owner` by default. */
+  owner?: string;
+  /** Local name of a support export. */
+  sup: (name: string) => string;
+  /** A local dispatcher in place of `dispatchAction`. */
+  via?: string | false;
+  /** Callback parameters; a `$run` with any is passed `<owner>.read()`. */
+  param: string;
+  /** The disposed guard is already printed. */
+  guarded?: boolean;
+  /** Reads the inputs before a `$run` without parameters. */
+  touch?: boolean;
+}
+
+/**
+ * The action dispatch shell around `body`: with `reenter` `return <dispatcher>(<owner>, (<param>) =>
+ * {`, else the disposed guard, `const $run = (<param>) => {`, the `deferAction` hand-off and
+ * `return $run(<owner>.read()?) ?? committed;`.
+ */
+export function emitDispatchShell(w: CodeWriter, s: DispatchShell, body: () => void): void {
+  const { owner: o = '$owner', sup, param: p } = s;
+  if (s.reenter) w.block(`return ${s.via || sup('dispatchAction')}(${o}, (${p}) => {`, body, '});');
+  else {
+    if (!s.guarded) w.line(`if (!${o}.active()) return ${sup('disposed')};`);
+    w.block(`const $run = (${p}) => {`, body, '};');
+    const defer = sup('deferAction');
+    w.line(`if (${defer}) return ${defer}(${o}, $run);`);
+    if (s.touch && !p) w.line(`${o}.read();`);
+    w.line(`return $run(${p && `${o}.read()`}) ?? ${sup('committed')};`);
+  }
+}
+
 export function emitExpr(ctx: TsEmitContext, expr: Expr): string {
   switch (expr.kind) {
     case 'lit':

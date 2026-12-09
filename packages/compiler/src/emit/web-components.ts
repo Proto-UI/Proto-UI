@@ -43,6 +43,7 @@ import {
   emitAnatomyInterfaces,
   emitBranch,
   emitDataDecls,
+  emitDispatchShell,
   emitDomEventConnection,
   emitEquality,
   emitExpr,
@@ -1419,7 +1420,7 @@ export function emitWebComponentsModule(
                 `const ${valVar} = ${readHostValue(p.type, name, `${body.name}.${fn.binding.name}.${p.name}`, undefined, false)};`
               );
             }
-            const emitBody = (inReenter: boolean) => {
+            const emitBody = () => {
               if (fields.length) out.line('this.#_create();');
               if (commit) {
                 written.forEach((wid, idx) => out.line(`let $p${idx} = this.#${idOf(wid, 's')};`));
@@ -1468,14 +1469,14 @@ export function emitWebComponentsModule(
                 ctx.fnNames = stagedPures([id], new Set(stageMap.keys()), sc);
               }
               const rollback =
-                !inReenter && facts.mayFail && written.length
+                !reenter && facts.mayFail && written.length
                   ? written.map((wid, idx) => `this.#${idOf(wid, 's')} = $p${idx};`)
                   : undefined;
               exec = {
                 task: false,
                 commit,
                 post,
-                reenter: inReenter,
+                reenter,
                 rollback,
                 deliver: stageEffects ? `${useActions('sendSignals')}(this.#_owner, ...$effects)` : undefined,
               };
@@ -1488,41 +1489,18 @@ export function emitWebComponentsModule(
                   out.line(`return ${useActions('sendSignals')}(this.#_owner, ...$effects);`);
               };
               try {
-                if (inReenter) emitRollback(facts.mayFail, written, '$p', emitInner);
+                if (reenter) emitRollback(facts.mayFail, written, '$p', emitInner);
                 else emitInner();
               } finally {
                 ctx.hooks = prevHooks;
                 ctx.fnNames = prevFns;
               }
             };
-            if (reenter) {
-              const dispatcher = useActions(
-                unmounted.includes(id) ? 'dispatchViewCleanup' : 'dispatchAction'
-              );
-              out.block(
-                `return ${dispatcher}(this.#_owner, ($inputs) => {`,
-                () => {
-                  if (hasSnap)
-                    out.block('return this.#_with($inputs, () => {', () => emitBody(true), '});');
-                  else return emitBody(true);
-                },
-                '});'
-              );
-            } else {
-              out.block(
-                `const $run = (${hasSnap ? `$inputs: ${inputsType}` : ''}) => {`,
-                () => {
-                  if (hasSnap)
-                    out.block('return this.#_with($inputs, () => {', () => emitBody(false), '});');
-                  else return emitBody(false);
-                },
-                '};'
-              );
-              const defer = useActions('deferAction'),
-                comm = useActions('committed');
-              out.line(`if (${defer}) return ${defer}(this.#_owner, $run);`);
-              out.line(`return $run(${hasSnap ? 'this.#_owner.read()' : ''}) ?? ${comm};`);
-            }
+            const via = unmounted.includes(id) && useActions('dispatchViewCleanup'),
+              param = reenter ? '$inputs' : hasSnap ? `$inputs: ${inputsType}` : '';
+            emitDispatchShell(out, { reenter, owner: 'this.#_owner', sup: useActions, via, param, guarded: true }, () =>
+              hasSnap ? out.block('return this.#_with($inputs, () => {', emitBody, '});') : emitBody()
+            );
           }
         );
         if (isPriv) {

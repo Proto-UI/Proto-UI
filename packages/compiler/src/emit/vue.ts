@@ -47,6 +47,7 @@ import {
   emitAnatomyInterfaces,
   emitBranch,
   emitDataDecls,
+  emitDispatchShell,
   emitDomEventConnection,
   emitEquality,
   emitExpr,
@@ -1010,7 +1011,6 @@ function emitComponent(
               );
             }
             const needsIn = hasInputs && runReadsInputs(analysis, facts, written);
-            const inParam = needsIn ? `$in: ${inputsType}` : '';
             const emitBody = () => {
               if (needsIn) w.line('$inputs = $in;');
               const stage = new Map<string, string>();
@@ -1090,25 +1090,9 @@ function emitComponent(
                 );
               } else withEnv(ctx, actHooks, fnMap, () => walkAct(fn.body, sc.scope()));
             };
-            if (reenter)
-              w.block(
-                `return ${isCln ? '$dispatch' : sup('actions', 'dispatchAction')}($owner, (${inParam}) => {`,
-                emitBody,
-                '});'
-              );
-            else {
-              const disp = sup('actions', 'disposed'),
-                comm = sup('actions', 'committed'),
-                def = sup('actions', 'deferAction');
-              w.line(`if (!$owner.active()) return ${disp};`);
-              w.block(`const $run = (${inParam}) => {`, emitBody, '};');
-              w.line(`if (${def}) return ${def}($owner, $run);`);
-              if (needsIn) w.line(`return $run($owner.read()) ?? ${comm};`);
-              else {
-                if (hasInputs) w.line('$owner.read();');
-                w.line(`return $run() ?? ${comm};`);
-              }
-            }
+            const via = isCln && '$dispatch',
+              param = needsIn ? `$in: ${inputsType}` : '';
+            emitDispatchShell(w, { reenter, sup: (n) => sup('actions', n), via, param, touch: hasInputs }, emitBody);
           },
           '};'
         )
