@@ -1,0 +1,99 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import ts from 'typescript';
+
+import { emitWebComponents } from '../src/targets/web-components.ts';
+import { ComponentIRDiagnostic } from '../src/targets/validate.ts';
+import { localCounter, readonlyBadge } from './fixtures/backend-programs.ts';
+
+function domMemberNames() {
+  const options = {
+    lib: ['lib.dom.d.ts', 'lib.es2022.d.ts'],
+    types: [],
+    noEmit: true,
+  };
+  const host = ts.createCompilerHost(options);
+  const probe = '__pui_member_probe__.ts';
+  const original = host.getSourceFile.bind(host);
+  host.getSourceFile = (name, ...rest) =>
+    name === probe
+      ? ts.createSourceFile(probe, 'declare const el: HTMLElement;', ts.ScriptTarget.ES2022)
+      : original(name, ...rest);
+  const program = ts.createProgram([probe], options, host);
+  const checker = program.getTypeChecker();
+  const declaration = program.getSourceFile(probe).statements[0].declarationList.declarations[0];
+  return new Set([
+    'constructor',
+    'connectedCallback',
+    'disconnectedCallback',
+    'connectedMoveCallback',
+    'adoptedCallback',
+    'attributeChangedCallback',
+    ...checker.getPropertiesOfType(checker.getTypeAtLocation(declaration.name)).map((symbol) => symbol.name),
+  ]);
+}
+
+const roles = [
+  {
+    name: 'prop',
+    make: (member) => {
+      const ir = structuredClone(readonlyBadge());
+      ir.props[0].name = member;
+      return ir;
+    },
+  },
+  {
+    name: 'projection',
+    make: (member) => {
+      const ir = structuredClone(readonlyBadge());
+      ir.projections[0].name = member;
+      return ir;
+    },
+  },
+  {
+    name: 'action',
+    make: (member) => {
+      const ir = structuredClone(localCounter());
+      ir.actions[0].name = member;
+      return ir;
+    },
+  },
+  {
+    name: 'reset',
+    make: (member) => {
+      const ir = structuredClone(readonlyBadge());
+      ir.capabilities = [{ kind: 'file-picker', inputs: [], source: ir.source, meta: { reset: member } }];
+      return ir;
+    },
+  },
+];
+
+function assertHostName(ir, member, role) {
+  assert.throws(
+    () => emitWebComponents(ir),
+    (error) =>
+      error instanceof ComponentIRDiagnostic &&
+      error.code === 'host-name' &&
+      error.message.includes(`"${member}"`),
+    `${role} must reject ${member}`
+  );
+}
+
+test('Web Components reject every HTMLElement member and appearance across surface roles', () => {
+  const members = [...domMemberNames(), 'appearance']
+    .filter((name) => /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(name))
+    .sort();
+  assert.ok(members.length > 100);
+  for (const member of members) {
+    for (const role of roles) assertHostName(role.make(member), member, role.name);
+  }
+});
+
+test('Web Components retain safe case variants and ordinary surfaces', () => {
+  assert.doesNotThrow(() => emitWebComponents(readonlyBadge()));
+  const safeAction = structuredClone(localCounter());
+  safeAction.actions[0].name = 'Constructor';
+  const output = emitWebComponents(safeAction);
+  assert.match(output, /Constructor\(\): ActionDispatch/);
+  assert.doesNotMatch(output, /#constructor\b/);
+});
