@@ -6,8 +6,8 @@
  */
 import { CAPABILITY_REGISTRY } from './capabilities.ts';
 import {
-  componentBodies, rootBehaviorIds, walkStmts,
-  type Behavior, type CapabilityKind, type ChangeObserver, type ComponentBody,
+  componentBodies, rootBehaviorIds,
+  type CapabilityKind, type ChangeObserver, type ComponentBody,
   type ComponentIR, type Expr, type ProtoTarget, type SourceSpan, type Stmt,
 } from './ir.ts';
 import { ComponentIRDiagnostic, validateComponent, type ReachedExtern } from './targets/validate.ts';
@@ -75,20 +75,23 @@ function walkExpr(expr: Expr, visit: (node: Expr) => void): void {
   for (const child of childExprs(expr)) walkExpr(child, visit);
 }
 
-function substExpr(expr: Expr, env: ReadonlyMap<string, Expr>): Expr {
-  if (env.size === 0) return expr;
-  const sub = (node: Expr): Expr => substExpr(node, env);
+/** Rebuild `expr` with `f` applied to each direct child; the one structural walk that rewriting passes and printers share. */
+export function mapExpr(expr: Expr, f: (node: Expr) => Expr): Expr {
   switch (expr.kind) {
-    case 'ref': return env.get(expr.id) ?? expr;
-    case 'bin': return { ...expr, left: sub(expr.left), right: sub(expr.right) };
-    case 'unary': case 'field': case 'tag': case 'hasValue': return { ...expr, value: sub(expr.value) };
-    case 'record': return { ...expr, fields: expr.fields.map((field) => ({ ...field, value: sub(field.value) })) };
-    case 'tagged': return { ...expr, payload: sub(expr.payload) };
-    case 'list': return { ...expr, items: expr.items.map(sub) };
-    case 'cond': return { ...expr, test: sub(expr.test), then: sub(expr.then), else: sub(expr.else) };
-    case 'call': case 'capOp': return { ...expr, args: expr.args.map(sub) };
+    case 'bin': return { ...expr, left: f(expr.left), right: f(expr.right) };
+    case 'unary': case 'field': case 'tag': case 'hasValue': return { ...expr, value: f(expr.value) };
+    case 'record': return { ...expr, fields: expr.fields.map((field) => ({ ...field, value: f(field.value) })) };
+    case 'tagged': return { ...expr, payload: f(expr.payload) };
+    case 'list': return { ...expr, items: expr.items.map(f) };
+    case 'cond': return { ...expr, test: f(expr.test), then: f(expr.then), else: f(expr.else) };
+    case 'call': case 'capOp': return { ...expr, args: expr.args.map(f) };
     default: return expr;
   }
+}
+
+function substExpr(expr: Expr, env: ReadonlyMap<string, Expr>): Expr {
+  if (env.size === 0) return expr;
+  return expr.kind === 'ref' ? (env.get(expr.id) ?? expr) : mapExpr(expr, (node) => substExpr(node, env));
 }
 
 function hasEarlyReturn(stmts: readonly Stmt[], nested = false): boolean {
@@ -266,6 +269,9 @@ export function publicationCells(body: ComponentBody, facts: ReadonlyMap<string,
 
 export const affectedObservers = (plan: ObserverPlan, published: readonly string[]): ChangeObserver[] =>
   plan.observers.flatMap((obs) => { const matched = obs.watched.filter((fnId) => published.some((id) => plan.reads.get(fnId)?.has(id))); return matched.length > 0 ? [{ ...obs, watched: matched }] : []; });
+/** Whether running a behavior that writes `writes` reads host inputs, itself or through an observer it wakes. */
+export const runReadsInputs = (analysis: BodyAnalysis, facts: BehaviorFacts | undefined, writes: readonly string[]): boolean =>
+  Boolean(facts?.readsInputs) || affectedObservers(analysis.observers, writes).some((o) => o.watched.some((id) => analysis.behaviors.get(id)?.readsInputs));
 
 const ANATOMY_INPUT_OPS = new Set(['anatomy.partsOf', 'anatomy.parts', 'anatomy.indexOfSelf', 'anatomy.prevOfSelf', 'anatomy.nextOfSelf', 'anatomy.has', 'anatomy.descendantsOf']);
 
