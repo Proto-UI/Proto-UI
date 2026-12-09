@@ -46,6 +46,14 @@ const targets = (l: Layer) => [...(l.regions.trigger?.() ?? []), ...(l.regions.a
 const inside = (root: Node, target: EventTarget | null) =>
   target instanceof Node && root.contains(target);
 
+function activeEl(doc: Document): HTMLElement | null {
+  let cur: Element | null = doc.activeElement;
+  while (cur?.shadowRoot?.activeElement && cur.shadowRoot.activeElement !== cur) {
+    cur = cur.shadowRoot.activeElement;
+  }
+  return cur instanceof HTMLElement ? cur : null;
+}
+
 function focusEl(target: HTMLElement | null | undefined): boolean {
   if (
     !target?.isConnected ||
@@ -54,7 +62,7 @@ function focusEl(target: HTMLElement | null | undefined): boolean {
   )
     return false;
   target.focus({ preventScroll: true });
-  return target.matches(':focus');
+  return target.matches(':focus') || activeEl(target.ownerDocument) === target;
 }
 
 function tabbable(root: HTMLElement) {
@@ -103,8 +111,9 @@ class LayerStack {
         const policy = scope?.read().scope;
         if (e.key !== 'Tab' || !scope || (!policy?.trap && !policy?.loop)) return;
         const list = tabbable(scope.root);
-        const idx = list.indexOf(doc.activeElement as HTMLElement);
-        if (idx < 0 && !policy.trap && !scope.root.contains(doc.activeElement)) return;
+        const active = activeEl(doc);
+        const idx = active ? list.indexOf(active) : -1;
+        if (idx < 0 && !policy.trap && (!active || !scope.root.contains(active))) return;
         if (idx < 0 || (e.shiftKey ? idx === 0 : idx === list.length - 1)) {
           e.preventDefault();
           if (policy.loop || idx < 0) enter(scope, false, e.shiftKey);
@@ -337,7 +346,7 @@ export class OverlaySurface {
           regions,
           read,
           dismiss,
-          previous: doc.activeElement instanceof HTMLElement ? doc.activeElement : null,
+          previous: activeEl(doc),
         };
         this.#layer = layer;
         stack.add(layer);
