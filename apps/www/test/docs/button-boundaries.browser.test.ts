@@ -18,6 +18,9 @@ import { copySourceBindingIssues, type CopySourceBinding } from './copy-command-
 
 // P-SHADCN-BUTTON-NEW-YORK-PAINT / ICON-COMPACT / WRAP-PROP.
 // Independent fixed 02cad611 oracle; do not derive expected sizes/paint from Prototype tables.
+// Destructive paint follows shadcn's declared hover:bg-destructive/90 intent. Dark hover
+// intentionally differs from upstream Tailwind v4's dark:bg-destructive/60 ordering bug
+// (shadcn-ui/ui#9796); dark rest remains bg-destructive/60.
 const variants = ['default', 'destructive', 'outline', 'secondary', 'ghost', 'link'] as const;
 type Variant = (typeof variants)[number];
 type Scheme = (typeof COLOR_SCHEMES)[number];
@@ -130,10 +133,10 @@ function expectedPaint(variant: Variant, scheme: Scheme, hover: boolean) {
       };
     case 'destructive':
       return {
-        background: dark
-          ? 'color-mix(in oklab, var(--pui-destructive) 60%, transparent)'
-          : hover
-            ? 'color-mix(in oklab, var(--pui-destructive) 90%, transparent)'
+        background: hover
+          ? 'color-mix(in oklab, var(--pui-destructive) 90%, transparent)'
+          : dark
+            ? 'color-mix(in oklab, var(--pui-destructive) 60%, transparent)'
             : 'var(--pui-destructive)',
         foreground: 'white',
       };
