@@ -179,10 +179,7 @@ test('Web Components declares inputs for a parts-only provider projection', asyn
   const generated = emitWebComponents(component);
   assert.match(generated, /(?:type|interface) \w+Inputs\b/);
   assert.match(generated, /#_in: \w+Inputs/);
-  assert.match(
-    generated,
-    /new ElementProvider\(this, [^,]+, \(\) => \{[\s\S]*?this\.#_with\(/
-  );
+  assert.match(generated, /new ElementProvider\(this, [^,]+, \(\) => \{[\s\S]*?this\.#_with\(/);
 });
 
 test('re-exported prototype and imported helper follow the actual source across revisions', async (t) => {
@@ -1253,4 +1250,53 @@ test('void TaskContext and ActionContext helpers specialize cleanly and preserve
   assert.equal(maybeHelper?.phase, 'action');
   assert.equal(maybeHelper?.binding.name, 'maybeWrite');
   assert.equal(maybeHelper?.params.length, 0);
+});
+
+test('exposed names keep the runtime expose key contract: static, non-blank and unique', async (t) => {
+  const p = await project(t);
+  const source = (body) => `
+    import { asFocusable, definePrototype } from '@proto.ui/core/authoring';
+    declare const dynamic: string;
+    const key = 'changed';
+    export default definePrototype({ name: 'exposed', setup(def) {
+      const count = def.state.define<number>('count', { initialize: () => 0 });
+      const bump = def.action('bump', (run) => run.set(count, run.get(count) + 1));
+      const focus = asFocusable();
+      ${body}
+      return (view) => view.el('span', {}, ['x']);
+    } });`;
+  await p.write(
+    'entry.ts',
+    source(`def.expose.event<string>(key); def.expose.method('focusSelf', focus.focusSelf);`)
+  );
+  const accepted = p.produce();
+  assert.equal(accepted.status, 'produced', JSON.stringify(accepted.diagnostics));
+  assert.deepEqual(
+    accepted.component.signals.map((s) => s.name),
+    ['changed']
+  );
+  for (const [body, code, category] of [
+    ['def.expose.event<string>(dynamic);', 'PUI_STATIC_NAME', 'source-invalid'],
+    [`def.expose.event<string>('');`, 'PUI_EXPOSE_KEY', 'source-invalid'],
+    [`def.expose.action(' ', bump);`, 'PUI_EXPOSE_KEY', 'source-invalid'],
+    [
+      `def.expose.state('count', count); def.expose.action('count', bump);`,
+      'PUI_EXPOSE_KEY',
+      'source-invalid',
+    ],
+    [
+      `def.expose.method('focusSelf', focus.focusSelf); def.expose.method('focus', focus.focusSelf);`,
+      'PUI_COMPILER_MISSING',
+      'compiler-missing',
+    ],
+  ]) {
+    await p.write('entry.ts', source(body));
+    const rejected = p.produce();
+    assert.equal(rejected.status, 'unavailable', body);
+    assert.deepEqual(
+      rejected.diagnostics.map((d) => [d.code, d.category]),
+      [[code, category]],
+      body
+    );
+  }
 });
