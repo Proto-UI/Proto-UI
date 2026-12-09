@@ -382,10 +382,22 @@ function validateRelationGroup(
     const expectedType = RELATION_TARGET_TYPES[relationKey as keyof typeof RELATION_TARGET_TYPES];
 
     for (const target of targets ?? []) {
-      if (target.since && target.until && compareSpecVersions(target.until, target.since) <= 0) {
+      const relationSince = target.since ?? entry.entity.since;
+
+      if (target.until && compareSpecVersions(target.until, relationSince) <= 0) {
         issues.push({
           filePath: entry.filePath,
           message: `${sourceId} ${groupName}.${relationKey} relation to ${target.id} has until <= since.`,
+        });
+      }
+
+      if (
+        entry.entity.removedSince &&
+        compareSpecVersions(relationSince, entry.entity.removedSince) >= 0
+      ) {
+        issues.push({
+          filePath: entry.filePath,
+          message: `${sourceId} ${groupName}.${relationKey} relation to ${target.id} starts at or after the source removal version.`,
         });
       }
 
@@ -417,8 +429,6 @@ function validateRelationGroup(
           target
         );
       }
-
-      const relationSince = target.since ?? entry.entity.since;
 
       if (compareSpecVersions(relationSince, entry.entity.since) < 0) {
         issues.push({
