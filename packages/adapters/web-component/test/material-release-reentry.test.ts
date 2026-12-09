@@ -398,4 +398,29 @@ describe('owned material terminal release during provider callbacks (host-unit)'
       h.cleanup();
     }
   });
+
+  it('accepts a newer view epoch when per-view revision resets while still rejecting stale frames', () => {
+    const h = harness();
+    try {
+      const material = {
+        config: button.modules![0].config as OwnedMaterialConfig,
+        pressed: false,
+        disabled: false,
+        bindingsReady: true,
+      };
+      h.sink.commit(finalStyleFrame(tw('rounded-full'), 1, 2, material));
+      // New view epoch (2) with reset per-view revision (1) must be accepted.
+      expect(() => h.sink.commit(finalStyleFrame(tw('rounded-md'), 2, 1, material))).not.toThrow();
+      expect(h.host.getAttribute('data-pui-style')).toBe('rounded-md');
+      // Same-view equal revision and older-view frames remain rejected.
+      expect(() => h.sink.commit(finalStyleFrame(tw('rounded-sm'), 2, 1, material))).toThrow(
+        'Stale final style frame'
+      );
+      expect(() => h.sink.commit(finalStyleFrame(tw('rounded-sm'), 1, 99, material))).toThrow(
+        'Stale final style frame'
+      );
+    } finally {
+      h.cleanup();
+    }
+  });
 });

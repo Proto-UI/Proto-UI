@@ -5,7 +5,9 @@ import { FOCUS_SET_ENTRY_FOCUSABLE_CAP } from '@proto.ui/module-focus';
 import { OVERLAY_GLOBAL_MOUNT_CAP } from '@proto.ui/module-overlay';
 import {
   PRESENCE_PRESENTATION_SINK_CAP,
+  RESIDENT_MOTION_SINK_CAP,
   type PresencePresentationSink,
+  type ResidentMotionSink,
 } from '@proto.ui/module-feedback';
 import { AdaptToWebComponent } from '../src/adapt';
 import {
@@ -219,6 +221,126 @@ describe('adapter-web-component: portal, surface rebind, and focus-entry selecto
 
     sink.release(2);
     expect(offDoc).toHaveBeenCalledTimes(2);
+  });
+
+  it('ignores stale-epoch release/commit and recovers when sink creation throws in createSurfaceRebindSink', () => {
+    const el = document.createElement('div');
+    const surface1 = document.createElement('div');
+    document.body.append(el, surface1);
+    disposals.push(() => {
+      el.remove();
+      surface1.remove();
+    });
+
+    let currentSurface: HTMLElement | null = surface1;
+    const offDoc = vi.fn();
+    const subscribeDocumentChange = vi.fn(() => offDoc);
+    const offPalette = vi.fn();
+    let failPaletteFactory = true;
+    const effectsPort = { queueStyle: vi.fn(), requestFlush: vi.fn() };
+
+    const modules = createWebComponentModules({
+      el,
+      surfaceProjection: createHostSurfaceProjection(el),
+      feedbackSurfaceProjection: {
+        boundaryTarget: el,
+        getSurfaceTarget: () => currentSurface,
+        setSurfaceTarget(next) {
+          currentSurface = next;
+        },
+        subscribeSurfaceTarget: () => () => {},
+      },
+      subscribeDocumentChange,
+      residentMotion: {
+        palette() {
+          if (failPaletteFactory) {
+            failPaletteFactory = false;
+            throw new Error('transient palette factory error');
+          }
+          return {
+            current: () => ({ revision: 1, colors: { primary: [0, 0, 0, 1] as const } }),
+            subscribe: () => offPalette,
+          };
+        },
+      },
+      instanceToken: {} as never,
+      router: { rootTarget: el, globalTarget: window },
+      rawPropsSource: { get: () => ({}), subscribe: () => () => {} },
+      effectsPort: effectsPort as never,
+      textControlTarget: null,
+      imageViewTarget: null,
+      getMeta: () => undefined,
+      setExposes() {},
+      runInCallbackScope: (fn) => fn(),
+      isViewReady: () => true,
+      isEntryAcquisitionReady: () => true,
+      subscribeTargetReady: () => () => {},
+      retryTargetReady() {},
+    });
+
+    const feedbackCaps = modules.feedback!({ prototypeName: 'rebind-sink-stale-test' });
+    const presenceSink = feedbackCaps.find(
+      ([key]) => key === PRESENCE_PRESENTATION_SINK_CAP
+    )![1] as PresencePresentationSink;
+    const motionSink = feedbackCaps.find(
+      ([key]) => key === RESIDENT_MOTION_SINK_CAP
+    )![1] as ResidentMotionSink;
+
+    const owner = Object.freeze({}) as any;
+    const presenceFrame = (view: number, revision: number) =>
+      ({
+        view,
+        revision,
+        targetRevision: revision,
+        style: tw('opacity-100'),
+        owner: {
+          owner,
+          revision,
+          phase: 'entering',
+          attempt: { ownerEpoch: view, phaseAttempt: revision },
+          completion: 'presentation',
+          durationMs: 120,
+          timeoutMs: 500,
+        },
+        closed: { opacity: 0 },
+        entered: { opacity: 1 },
+        easing: [0.32, 0.72, 0, 1],
+        bind: () => {},
+        complete: () => {},
+      }) as any;
+
+    // 1. Stale release(1) while active on view 2 must not orphan the live presence projector.
+    presenceSink.commit(presenceFrame(2, 1));
+    expect(subscribeDocumentChange).toHaveBeenCalledTimes(1);
+    presenceSink.release(1);
+    expect(offDoc).toHaveBeenCalledTimes(0);
+    presenceSink.release(2);
+    expect(offDoc).toHaveBeenCalledTimes(1);
+
+    // 2. Throwing sink factory must not poison cached surface with sink=null.
+    const motionFrame = (view: number, revision: number) =>
+      ({
+        view,
+        revision,
+        style: tw('bg-primary'),
+        declarations: [
+          {
+            properties: ['background-color'],
+            durationMs: 120,
+            easing: [0.32, 0.72, 0, 1],
+          },
+        ],
+      }) as any;
+
+    expect(() => motionSink.commit(motionFrame(2, 1))).toThrow('transient palette factory error');
+    expect(() => motionSink.commit(motionFrame(2, 1))).not.toThrow();
+    expect(offPalette).toHaveBeenCalledTimes(0);
+
+    // 3. Stale older-view commit(view=1) must not lower wrapper view to 1 and orphan the live view=2 projector.
+    motionSink.commit(motionFrame(1, 2));
+    currentSurface = null;
+    motionSink.commit(motionFrame(2, 2));
+    expect(offPalette).toHaveBeenCalledTimes(1);
   });
 
   it('expands multi-level and @media-grouped CSS nesting in focus-entry-selector analysis', () => {
