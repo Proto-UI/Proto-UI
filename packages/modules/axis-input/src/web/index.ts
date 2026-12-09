@@ -57,7 +57,13 @@ export function bindAxis(
     const { disabled, reverse = false } = config();
     if (contact && contact.id !== event.pointerId) return;
     if (!frame?.measurable || disabled || (contact && contact.reverse !== reverse)) {
-      cancel(disabled ? 'disabled' : 'invalid-geometry');
+      cancel(
+        disabled
+          ? 'disabled'
+          : contact && contact.reverse !== reverse
+            ? 'configuration-changed'
+            : 'invalid-geometry'
+      );
       return;
     }
     const b = contact?.bounds ?? frame.bounds;
