@@ -27,14 +27,36 @@ test('parseNpmCliVersion parses strict semver and trims whitespace', () => {
 });
 
 test('isSupportedNpmCliVersion enforces OIDC dist-tag minimums (>=11.21.0 v11, >=12.2.0 v12)', () => {
-  for (const unsupported of ['10.9.11', '11.5.1', '11.14.1', '11.20.9', '12.0.0', '12.1.9']) {
+  for (const unsupported of [
+    '10.9.11',
+    '11.5.1',
+    '11.14.1',
+    '11.20.9',
+    '11.21.0-alpha.0',
+    '11.21.0-rc.1',
+    '12.0.0',
+    '12.1.9',
+    '12.2.0-alpha.0',
+    '12.2.0-rc.1',
+  ]) {
     assert.equal(isSupportedNpmCliVersion(unsupported), false, unsupported);
     assert.throws(
       () => assertSupportedNpmCliVersion(unsupported),
       /require npm >= 11\.21\.0 \(v11\) or >= 12\.2\.0 \(v12\)/
     );
   }
-  for (const supported of ['11.21.0', '11.21.3', '11.22.0', '12.2.0', '12.2.3', '13.0.0']) {
+  for (const supported of [
+    '11.21.0',
+    '11.21.1-rc.1',
+    '11.21.3',
+    '11.22.0-alpha.0',
+    '11.22.0',
+    '12.2.0',
+    '12.2.1-rc.1',
+    '12.2.3',
+    '13.0.0-alpha.0',
+    '13.0.0',
+  ]) {
     assert.equal(isSupportedNpmCliVersion(supported), true, supported);
     assert.equal(assertSupportedNpmCliVersion(supported).raw, supported);
   }

@@ -27,9 +27,10 @@ export function parseNpmCliVersion(raw) {
  * fails during dist-tag promotion.
  */
 export function isSupportedNpmCliVersion(raw) {
-  const { major, minor, patch } = parseNpmCliVersion(raw);
-  if (major === 11) return minor > 21 || (minor === 21 && patch >= 0);
-  if (major === 12) return minor > 2 || (minor === 2 && patch >= 0);
+  const { raw: normalized, major, minor, patch } = parseNpmCliVersion(raw);
+  const isPrerelease = normalized.includes('-');
+  if (major === 11) return minor > 21 || (minor === 21 && (patch > 0 || !isPrerelease));
+  if (major === 12) return minor > 2 || (minor === 2 && (patch > 0 || !isPrerelease));
   return major >= 13;
 }
 
