@@ -279,4 +279,58 @@ describe('PresenceModuleImpl', () => {
     expect(resolved).toBe(true);
     expect(handle.getPhase()).toBe('present');
   });
+
+  it('leave during mounting notifies lifecycleDriver.requestUnmount and beforeUnmounts', () => {
+    let resolveMount: (() => void) | undefined;
+    const mount = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          resolveMount = resolve;
+        })
+    );
+    const unmount = vi.fn();
+    const driver = { requestMount: vi.fn(), requestUnmount: vi.fn() };
+    const impl = createImpl({ mount, unmount });
+    impl.setLifecycleDriver(driver);
+    const handle = impl.createHandle();
+
+    const onBeforeUnmount = vi.fn();
+    handle.onBeforeUnmount(onBeforeUnmount);
+
+    handle.setIntent('enter');
+    expect(handle.getPhase()).toBe('mounting');
+    expect(driver.requestMount).toHaveBeenCalledTimes(1);
+
+    handle.setIntent('leave');
+    expect(onBeforeUnmount).toHaveBeenCalledTimes(1);
+    expect(driver.requestUnmount).toHaveBeenCalledTimes(1);
+    expect(unmount).toHaveBeenCalledTimes(1);
+    expect(handle.getPhase()).toBe('absent');
+
+    resolveMount?.();
+  });
+
+  it('snapshots beforeMount/beforeUnmount callbacks and tolerates non-Promise thenables', async () => {
+    const impl = createImpl();
+    const handle = impl.createHandle();
+    const order: string[] = [];
+
+    let offFirst: (() => void) | undefined;
+    offFirst = handle.onBeforeMount(() => {
+      order.push('first');
+      offFirst?.();
+      return {
+        then: (_onFulfilled?: () => void, onRejected?: (reason: unknown) => void) => {
+          onRejected?.(new Error('non-promise thenable rejection'));
+        },
+      } as unknown as Promise<void>;
+    });
+    handle.onBeforeMount(() => {
+      order.push('second');
+    });
+
+    expect(() => handle.setIntent('enter')).not.toThrow();
+    await Promise.resolve();
+    expect(order).toEqual(['first', 'second']);
+  });
 });

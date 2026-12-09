@@ -58,7 +58,7 @@ class AxisInputModuleImpl extends ModuleBase {
   private active = false;
   private activeOrigin: number | null | undefined;
   private deliveryEpoch = 0;
-  private disposed = false;
+  private disposed: 0 | 1 | 2 = 0;
 
   constructor(
     caps: ModuleFactoryArgs['caps'],
@@ -76,12 +76,13 @@ class AxisInputModuleImpl extends ModuleBase {
         this.sys.ensureSetup('axisInput.configure');
         if (this.binding) throw new Error('[AxisInput] Input anatomy may be configured only once.');
         if (
-          !binding.anatomy.decl.roles[binding.inputRole] ||
-          !binding.anatomy.decl.roles[binding.geometryRole] ||
-          (binding.travelRole !== undefined && !binding.anatomy.decl.roles[binding.travelRole]) ||
-          (binding.deltaBasisRole !== undefined &&
-            !binding.anatomy.decl.roles[binding.deltaBasisRole]) ||
-          (binding.originRole !== undefined && !binding.anatomy.decl.roles[binding.originRole])
+          [
+            binding.inputRole,
+            binding.geometryRole,
+            binding.travelRole,
+            binding.deltaBasisRole,
+            binding.originRole,
+          ].some((role) => role !== undefined && !binding.anatomy.decl.roles[role])
         ) {
           throw new Error(
             '[AxisInput] Input and geometry roles must belong to the anatomy family.'
@@ -111,23 +112,17 @@ class AxisInputModuleImpl extends ModuleBase {
         ) {
           throw new TypeError('[AxisInput] Invalid contactBasis policy.');
         }
-        const next: AxisInputConfig = Object.freeze({
-          axis: patch.axis ?? this.config.axis,
-          direction: patch.direction ?? this.config.direction,
-          disabled: patch.disabled ?? this.config.disabled,
-          readOnly: patch.readOnly ?? this.config.readOnly,
-          reverse: patch.reverse ?? this.config.reverse,
-          contactBasis: patch.contactBasis ?? this.config.contactBasis,
-          activation: patch.activation ?? this.config.activation,
-        });
-        if (
-          Object.keys(INITIAL_CONFIG).every(
-            (key) =>
-              next[key as keyof AxisInputConfig] === this.config[key as keyof AxisInputConfig]
-          )
-        )
-          return;
-        this.config = next;
+        let changed = false;
+        const next = { ...this.config };
+        for (const key of Object.keys(INITIAL_CONFIG) as (keyof AxisInputConfig)[]) {
+          const value = patch[key];
+          if (value !== undefined && value !== next[key]) {
+            (next as Record<string, unknown>)[key] = value;
+            changed = true;
+          }
+        }
+        if (!changed) return;
+        this.config = Object.freeze(next);
         this.refresh();
       },
     };
@@ -137,10 +132,16 @@ class AxisInputModuleImpl extends ModuleBase {
     const binding = this.binding;
     if (!binding || this.anatomy.resolveSelfRole(binding.anatomy) !== binding.inputRole)
       return null;
+    const partsOf = (role: string) =>
+      this.anatomy.order.partsOf(binding.anatomy, role, { missing: 'empty' });
+    const ownedPartsOf = (role: string, owner: unknown) =>
+      partsOf(role).filter(
+        (part) =>
+          this.anatomy.resolveAncestorInstance(binding.anatomy, part, binding.geometryRole) ===
+          owner
+      );
     const self = this.anatomy.resolveSelfInstance();
-    const parts = this.anatomy.order.partsOf(binding.anatomy, binding.inputRole, {
-      missing: 'empty',
-    });
+    const parts = partsOf(binding.inputRole);
     const input = parts.find((part) => this.anatomy.resolvePartInstance(part) === self);
     if (!input) return null;
     const geometryInstance =
@@ -151,24 +152,16 @@ class AxisInputModuleImpl extends ModuleBase {
     const geometry =
       binding.geometryRole === binding.inputRole
         ? input
-        : this.anatomy.order
-            .partsOf(binding.anatomy, binding.geometryRole, { missing: 'empty' })
-            .find((part) => this.anatomy.resolvePartInstance(part) === geometryInstance);
+        : partsOf(binding.geometryRole).find(
+            (part) => this.anatomy.resolvePartInstance(part) === geometryInstance
+          );
     if (!geometry) return null;
     const inputTarget = this.anatomy.resolvePartTarget(input);
     const geometryTarget = this.anatomy.resolvePartTarget(geometry);
     if (!inputTarget || !geometryTarget) return null;
     let travelPart: AnatomyPartView | undefined;
     if (binding.travelRole !== undefined) {
-      const travelParts = this.anatomy.order
-        .partsOf(binding.anatomy, binding.travelRole, {
-          missing: 'empty',
-        })
-        .filter(
-          (part) =>
-            this.anatomy.resolveAncestorInstance(binding.anatomy, part, binding.geometryRole) ===
-            geometryInstance
-        );
+      const travelParts = ownedPartsOf(binding.travelRole, geometryInstance);
       if (travelParts.length !== 1) return null;
       travelPart = travelParts[0];
     }
@@ -177,23 +170,11 @@ class AxisInputModuleImpl extends ModuleBase {
     const basisParts =
       binding.deltaBasisRole === undefined
         ? undefined
-        : this.anatomy.order
-            .partsOf(binding.anatomy, binding.deltaBasisRole, { missing: 'empty' })
-            .filter(
-              (part) =>
-                this.anatomy.resolveAncestorInstance(
-                  binding.anatomy,
-                  part,
-                  binding.geometryRole
-                ) === geometryInstance
-            );
+        : ownedPartsOf(binding.deltaBasisRole, geometryInstance);
     const deltaBasis = basisParts?.map((part) => this.anatomy.resolvePartTarget(part));
     if (deltaBasis && (deltaBasis.length === 0 || deltaBasis.some((target) => !target)))
       return null;
-    const originParts =
-      binding.originRole === undefined
-        ? undefined
-        : this.anatomy.order.partsOf(binding.anatomy, binding.originRole, { missing: 'empty' });
+    const originParts = binding.originRole === undefined ? undefined : partsOf(binding.originRole);
     const origins = originParts?.map((part) => this.anatomy.resolvePartTarget(part));
     if (origins && (origins.some((target) => !target) || new Set(origins).size !== origins.length))
       return null;
@@ -230,16 +211,16 @@ class AxisInputModuleImpl extends ModuleBase {
   }
 
   private sameTargets(next: Targets | null): boolean {
+    const sameList = (a?: readonly unknown[], b?: readonly unknown[]) =>
+      (a?.length ?? 0) === (b?.length ?? 0) && !(a?.some((t, i) => t !== b?.[i]) ?? false);
     if (
       !next ||
       !this.targets ||
       next.input !== this.targets.input ||
       next.geometry !== this.targets.geometry ||
       next.travel !== this.targets.travel ||
-      (next.deltaBasis?.length ?? 0) !== (this.targets.deltaBasis?.length ?? 0) ||
-      (next.deltaBasis?.some((target, i) => target !== this.targets!.deltaBasis?.[i]) ?? false) ||
-      (next.origins?.length ?? 0) !== (this.targets.origins?.length ?? 0) ||
-      (next.origins?.some((target, i) => target !== this.targets!.origins?.[i]) ?? false)
+      !sameList(next.deltaBasis, this.targets.deltaBasis) ||
+      !sameList(next.origins, this.targets.origins)
     )
       return false;
     return this.sameOwnership(next);
@@ -266,20 +247,24 @@ class AxisInputModuleImpl extends ModuleBase {
     this.refresh();
   }
 
+  private bindingPayload(targets: Targets, epoch: number) {
+    return {
+      inputTarget: targets.input,
+      geometryTarget: targets.geometry,
+      ...(targets.travel ? { travelTarget: targets.travel } : {}),
+      ...(targets.deltaBasis ? { deltaBasisTargets: targets.deltaBasis } : {}),
+      ...(targets.origins ? { originTargets: targets.origins } : {}),
+      config: this.config,
+      onSample: this.receiver(epoch),
+    };
+  }
+
   private refresh(): void {
     if (this.disposed) return;
     const host = this.caps.has(AXIS_INPUT_HOST_CAP) ? this.caps.get(AXIS_INPUT_HOST_CAP) : null;
     const targets = this.mountPhase === 'mounted' && host ? this.resolveTargets() : null;
     if (this.lease && host === this.host && this.sameTargets(targets)) {
-      this.lease.update({
-        inputTarget: targets!.input,
-        geometryTarget: targets!.geometry,
-        ...(targets!.travel ? { travelTarget: targets!.travel } : {}),
-        ...(targets!.deltaBasis ? { deltaBasisTargets: targets!.deltaBasis } : {}),
-        ...(targets!.origins ? { originTargets: targets!.origins } : {}),
-        config: this.config,
-        onSample: this.receiver(this.epoch),
-      });
+      this.lease.update(this.bindingPayload(targets!, this.epoch));
       return;
     }
     const epoch = this.disconnect(
@@ -289,15 +274,7 @@ class AxisInputModuleImpl extends ModuleBase {
       return;
     this.host = host;
     this.targets = targets;
-    const lease = host.attach({
-      inputTarget: targets.input,
-      geometryTarget: targets.geometry,
-      ...(targets.travel ? { travelTarget: targets.travel } : {}),
-      ...(targets.deltaBasis ? { deltaBasisTargets: targets.deltaBasis } : {}),
-      ...(targets.origins ? { originTargets: targets.origins } : {}),
-      config: this.config,
-      onSample: this.receiver(epoch),
-    });
+    const lease = host.attach(this.bindingPayload(targets, epoch));
     if (epoch !== this.epoch || this.disposed || this.mountPhase !== 'mounted') {
       lease.dispose();
       return;
@@ -351,7 +328,12 @@ class AxisInputModuleImpl extends ModuleBase {
   }
 
   private dispatch(sample: AxisInputSample): void {
-    if (this.listeners.length === 0 || this.sys.isDisposed()) return;
+    if (
+      this.listeners.length === 0 ||
+      this.disposed === 2 ||
+      (this.disposed === 0 && this.sys.isDisposed())
+    )
+      return;
     const deliveryEpoch = ++this.deliveryEpoch;
     const dispatch = () => {
       const run = this.sys.getCallbackCtx() as RunHandle<PropsBaseType> | undefined;
@@ -360,11 +342,12 @@ class AxisInputModuleImpl extends ModuleBase {
       for (const listener of [...this.listeners]) {
         if (deliveryEpoch !== this.deliveryEpoch) break;
         listener(run, sample);
-        if (epoch !== this.epoch || this.disposed) break;
+        if (epoch !== this.epoch || this.disposed === 2) break;
       }
     };
     if (this.sys.getCallbackCtx()) dispatch();
-    else this.caps.get(AXIS_INPUT_RUN_IN_CALLBACK_CAP)(dispatch);
+    else if (this.caps.has(AXIS_INPUT_RUN_IN_CALLBACK_CAP))
+      this.caps.get(AXIS_INPUT_RUN_IN_CALLBACK_CAP)(dispatch);
   }
 
   private disconnect(reason: AxisInputCancelReason): number {
@@ -383,10 +366,14 @@ class AxisInputModuleImpl extends ModuleBase {
 
   dispose(): void {
     if (this.disposed) return;
-    this.disposed = true;
-    this.disconnect('disposed');
-    this.subscriptions.splice(0).forEach((off) => off());
-    this.listeners = [];
+    this.disposed = 1;
+    try {
+      this.disconnect('disposed');
+    } finally {
+      this.disposed = 2;
+      this.subscriptions.splice(0).forEach((off) => off());
+      this.listeners = [];
+    }
   }
 }
 
