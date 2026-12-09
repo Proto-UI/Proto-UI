@@ -283,7 +283,7 @@ export function constantModuleHasUnmodeledEffects(source: ts.SourceFile): boolea
       }
     }
   }
-  const primitiveValue = (node: ts.Node, before: number): boolean => {
+  const scalarLiteral = (node: ts.Node): boolean => {
     const value = unwrap(node);
     return (
       ts.isStringLiteralLike(value) ||
@@ -291,12 +291,15 @@ export function constantModuleHasUnmodeledEffects(source: ts.SourceFile): boolea
       value.kind === ts.SyntaxKind.TrueKeyword ||
       value.kind === ts.SyntaxKind.FalseKeyword ||
       value.kind === ts.SyntaxKind.NullKeyword ||
-      (ts.isIdentifier(value) && immutableString(value, before)) ||
       (ts.isPrefixUnaryExpression(value) &&
         (value.operator === ts.SyntaxKind.MinusToken ||
           value.operator === ts.SyntaxKind.PlusToken) &&
         ts.isNumericLiteral(value.operand))
     );
+  };
+  const primitiveValue = (node: ts.Node, before: number): boolean => {
+    const value = unwrap(node);
+    return scalarLiteral(value) || (ts.isIdentifier(value) && immutableString(value, before));
   };
   const resolveLocalConst = (
     node: ts.Node,
@@ -316,11 +319,22 @@ export function constantModuleHasUnmodeledEffects(source: ts.SourceFile): boolea
   ): boolean => {
     const value = unwrap(node);
     if (ts.isArrayLiteralExpression(value))
-      return value.elements.every((el) =>
-        ts.isSpreadElement(el)
-          ? literalArray(el.expression, before, seen)
-          : literalData(el, before, seen)
-      );
+      return value.elements.every((el) => {
+        if (ts.isSpreadElement(el)) return literalArray(el.expression, before, seen);
+        const member = unwrap(el);
+        if (ts.isConditionalExpression(member)) {
+          // A scalar conditional is a known set member for partial inventories,
+          // not one exact row. Keep the same narrow condition/branch shape as
+          // finite-row-lifetime's partialInventory proof; property reads and
+          // calls still reject the module under the #2328 effect checks.
+          return (
+            (ts.isIdentifier(unwrap(member.condition)) || scalarLiteral(member.condition)) &&
+            scalarLiteral(member.whenTrue) &&
+            scalarLiteral(member.whenFalse)
+          );
+        }
+        return literalData(member, before, seen);
+      });
     const local = resolveLocalConst(value, before, seen);
     if (!local) return false;
     return literalArray(

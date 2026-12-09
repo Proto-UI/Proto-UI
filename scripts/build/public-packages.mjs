@@ -111,12 +111,29 @@ function listFiles(directory) {
   return files;
 }
 
+function isExplicitDirectorySpecifier(specifier) {
+  return (
+    specifier === '.' ||
+    specifier === '..' ||
+    specifier.endsWith('/') ||
+    specifier.endsWith('/.') ||
+    specifier.endsWith('/..')
+  );
+}
+
 function resolveRelativeRuntimeSpecifier(outputFile, specifier) {
-  if (!specifier.startsWith('.') || /\.(?:[cm]?js|json|node|css)(?:[?#].*)?$/i.test(specifier))
+  if (!/^\.\.?($|\/)/.test(specifier) || /\.(?:[cm]?js|json|node|css)(?:[?#].*)?$/i.test(specifier))
     return specifier;
   const candidate = resolve(dirname(outputFile), specifier);
-  if (existsSync(`${candidate}.js`)) return `${specifier}.js`;
-  if (existsSync(join(candidate, 'index.js'))) return `${specifier.replace(/\/$/, '')}/index.js`;
+  if (
+    !isExplicitDirectorySpecifier(specifier) &&
+    statSync(`${candidate}.js`, { throwIfNoEntry: false })?.isFile()
+  ) {
+    return `${specifier}.js`;
+  }
+  if (statSync(join(candidate, 'index.js'), { throwIfNoEntry: false })?.isFile()) {
+    return `${specifier.replace(/\/+$/, '')}/index.js`;
+  }
   return specifier;
 }
 
@@ -323,6 +340,7 @@ function dependencyClosure(names, byName) {
 function selectChangedPackages(packages, base) {
   const commands = [
     ['diff', '--name-only', `${base}...HEAD`],
+    ['diff', '--cached', '--name-only'],
     ['diff', '--name-only'],
     ['ls-files', '--others', '--exclude-standard'],
   ];

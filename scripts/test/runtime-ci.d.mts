@@ -2,6 +2,7 @@
 export interface RuntimeCiPlan {
   checkoutSha: string;
   general: string[];
+  generalShards: string[][];
   browser: string[][];
   productionExcluded: string[];
 }
