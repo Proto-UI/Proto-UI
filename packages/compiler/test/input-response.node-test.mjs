@@ -58,6 +58,14 @@ test('an input response can use a pure helper and receives only its own facts an
     'unavailable'
   );
   assert.equal(fromSource('() => true').status, 'produced');
+  for (const predicate of [
+    '(_read, facts) => text.contains(facts.key, " ")',
+    '(_read, facts) => text.contains(text.fold(facts.key), " ")',
+  ]) {
+    const output = fromSource(predicate, "import { text } from '@proto.ui/core/authoring';");
+    assert.equal(output.status, 'produced', `${predicate}: ${JSON.stringify(output.diagnostics)}`);
+    assert.deepEqual(validateComponent(JSON.parse(JSON.stringify(output.component))), []);
+  }
 });
 
 test('Structured HIR v6 lowers input connection payloads and validates cleanly', () => {
