@@ -507,11 +507,20 @@ export function createWebA11yProjectionRegistry(
   ) => {
     const reservation = reservedIdsByDocument.get(document)?.get(id);
     if (reservation && reservation.objectRef !== objectRef) return false;
-    // Use the document's ID selector index for simple IDs. Keep the exact
-    // comparison and scan arbitrary authored IDs without CSS serialization.
+    // Use the ID selector index for simple IDs. Keep the exact comparison and
+    // scan arbitrary authored IDs without CSS serialization.
     const selector = /^[a-zA-Z_][\w-]*$/.test(id) ? `#${id}` : '[id]';
-    for (const element of document.querySelectorAll<HTMLElement>(selector)) {
-      if (element.id === id && element !== target) return false;
+    const hasCollision = (scope: ParentNode) => {
+      for (const element of scope.querySelectorAll<HTMLElement>(selector)) {
+        if (element.id === id && element !== target) return true;
+      }
+      return false;
+    };
+    if (hasCollision(document)) return false;
+    const root = target.getRootNode?.();
+    if (root && root !== document && 'querySelectorAll' in root) {
+      if (root.nodeType === 1 && root !== target && (root as Element).id === id) return false;
+      if (hasCollision(root as ParentNode)) return false;
     }
     return true;
   };
