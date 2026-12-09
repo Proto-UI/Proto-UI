@@ -389,6 +389,51 @@ async function formatJson(value, filepath) {
   return prettier.format(JSON.stringify(value), { ...formattingOptions, filepath });
 }
 
+function jsonDifference(expected, actual, location = '$') {
+  if (Object.is(expected, actual)) return null;
+  if (
+    expected === null ||
+    actual === null ||
+    typeof expected !== 'object' ||
+    typeof actual !== 'object' ||
+    Array.isArray(expected) !== Array.isArray(actual)
+  )
+    return { path: location, expected, actual };
+  if (Array.isArray(expected)) {
+    for (let index = 0; index < Math.max(expected.length, actual.length); index += 1) {
+      const difference = jsonDifference(expected[index], actual[index], `${location}[${index}]`);
+      if (difference) return difference;
+    }
+    return null;
+  }
+  for (const key of sorted(new Set([...Object.keys(expected), ...Object.keys(actual)]))) {
+    if (!Object.hasOwn(expected, key) || !Object.hasOwn(actual, key))
+      return {
+        path: `${location}.${key}`,
+        expected: expected[key],
+        actual: actual[key],
+      };
+    const difference = jsonDifference(expected[key], actual[key], `${location}.${key}`);
+    if (difference) return difference;
+  }
+  return null;
+}
+
+export function assertShardContent(file, value, committedText) {
+  let committed;
+  try {
+    committed = JSON.parse(committedText);
+  } catch (error) {
+    throw new Error(`API convergence shard ${file} is not valid JSON: ${error.message}`);
+  }
+  const generated = JSON.parse(JSON.stringify(value));
+  const difference = jsonDifference(generated, committed);
+  if (difference)
+    throw new Error(
+      `API convergence shard ${file} differs at ${difference.path}: expected ${JSON.stringify(difference.expected)}, got ${JSON.stringify(difference.actual)}`
+    );
+}
+
 async function shard(name, value) {
   const file = `${name}.json`;
   const filepath = path.join(SHARD_DIR, file);
@@ -398,6 +443,14 @@ async function shard(name, value) {
   if (persistShards) {
     fs.mkdirSync(SHARD_DIR, { recursive: true });
     fs.writeFileSync(path.join(SHARD_DIR, file), text);
+  } else {
+    let committedText;
+    try {
+      committedText = fs.readFileSync(path.join(SHARD_DIR, file), 'utf8');
+    } catch (error) {
+      throw new Error(`API convergence shard ${file} is missing or unreadable: ${error.message}`);
+    }
+    assertShardContent(file, value, committedText);
   }
   return { path: `api-convergence-baseline/${file}`, bytes };
 }

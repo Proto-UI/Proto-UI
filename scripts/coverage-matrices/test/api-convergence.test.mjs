@@ -3,7 +3,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { classifyEntry, classifyTarget, resolutionCategory } from '../api-convergence.mjs';
+import {
+  assertShardContent,
+  classifyEntry,
+  classifyTarget,
+  resolutionCategory,
+} from '../api-convergence.mjs';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
 const baselinePath = path.join(root, 'scripts/coverage-matrices/api-convergence-baseline.json');
@@ -176,6 +181,30 @@ test('D3 is an observed diagnostic checklist rather than a percentage', () => {
   assert.ok(diagnostics.length > 0);
   assert.equal(new Set(diagnostics.map((row) => row.code)).size, diagnostics.length);
   assert.ok(diagnostics.every((row) => row.category && row.ruleId && row.count > 0));
+});
+
+test('shard check rejects same-length D2/D3/D4 mutations and reports the field', () => {
+  for (const [shard, key] of [
+    [baseline.shards.d2.nonLucide[0], 'prototypeName'],
+    [baseline.shards.diagnostics, 'code'],
+    [baseline.shards.samples, 'publicName'],
+  ]) {
+    const file = path.basename(shard.path);
+    const text = fs.readFileSync(path.join(root, 'scripts/coverage-matrices', shard.path), 'utf8');
+    const committed = JSON.parse(text);
+    assert.doesNotThrow(() => assertShardContent(file, committed, JSON.stringify(committed)));
+    const mutated = structuredClone(committed);
+    const original = mutated.rows[0][key];
+    mutated.rows[0][key] = `${original.slice(0, -1)}${original.endsWith('X') ? 'Y' : 'X'}`;
+    assert.equal(mutated.rows[0][key].length, original.length);
+    assert.throws(
+      () => assertShardContent(file, committed, JSON.stringify(mutated)),
+      (error) =>
+        error.message.includes(`${file} differs at $.rows[0].${key}`) &&
+        error.message.includes(`expected ${JSON.stringify(original)}`) &&
+        error.message.includes(`got ${JSON.stringify(mutated.rows[0][key])}`)
+    );
+  }
 });
 
 test('S0a tooling stays outside compiler implementation and slim-budget directories', () => {
