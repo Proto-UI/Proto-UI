@@ -82,7 +82,7 @@ These rewrites rely on one IR property: every value is total and free of effects
 | Reached behaviors | What execution reaches from the view, field initializers, projections, actions, provides and the created hook. A declared task counts once a reached behavior starts it. |
 | Reads | The props, Context values, state and captures a behavior reads, itself and through its callees. |
 | Writes, emits, schedules tasks | Whether a behavior does so, itself or through a callee, and which fields and signals the body writes and emits at all. |
-| Task plan | Per task, the `if` and `match` statements that hold an await, and per await the locals its continuation reads. GPUI passes the carried locals to a method per segment; Flutter awaits natively. |
+| Task plan | A task's `if` and `match` statements that hold an await, and the locals each await's continuation reads. TypeScript printers (React today) print a closure per await and join; GPUI a method per segment taking the carried locals. |
 
 The TypeScript and Rust printers use these facts to choose behavior parameters and instance storage.
 
