@@ -26,9 +26,13 @@ function setupDuostrapItemRules(
   defineStyledMenuItemProps(def, defaultInset);
   def.feedback.style.use(
     tw(
-      'relative flex min-w-0 w-full items-center gap-[8px] px-[20px] py-[3px] text-[14px] font-normal leading-[20px] text-foreground whitespace-nowrap text-start cursor-pointer select-none'
+      'relative flex min-w-0 w-full items-center gap-[8px] pr-[20px] py-[3px] text-[14px] font-normal leading-[20px] text-foreground whitespace-nowrap text-start cursor-pointer select-none'
     )
   );
+  def.rule({
+    when: (w) => w.prop('inset').eq(false),
+    intent: (i) => i.feedback.style.use(tw('pl-[20px]')),
+  });
   def.rule({
     when: (w) => w.prop('inset').eq(true),
     intent: (i) => i.feedback.style.use(tw('pl-9')),
@@ -87,9 +91,13 @@ export function createDuostrapMenuExtensions(config: {
     setupLabel(def) {
       def.feedback.style.use(
         tw(
-          'block px-[20px] py-[3px] text-[11px] font-bold leading-[20px] text-paint-[#999_0_1px_0_rgb(255_255_255/50%)] uppercase'
+          'block pr-[20px] py-[3px] text-[11px] font-bold leading-[20px] text-paint-[#999_0_1px_0_rgb(255_255_255/50%)] uppercase'
         )
       );
+      def.rule({
+        when: (w) => w.prop('inset').eq(false),
+        intent: (i) => i.feedback.style.use(tw('pl-[20px]')),
+      });
       def.rule({
         when: (w) => w.prop('inset').eq(true),
         intent: (i) => i.feedback.style.use(tw('pl-9')),
