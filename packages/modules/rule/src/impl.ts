@@ -186,8 +186,8 @@ export class RuleModuleImpl<Props extends PropsBaseType> {
         seen.add(dep.id);
         const h = this.resolveStateHandle(dep.id) as any;
         if (!h) continue;
-        const off = statePort.watch(h, () => {
-          if (this.driverActive) this.evaluateAndApply();
+        const off = statePort.watch(h, (_ctx, event) => {
+          if (event?.type !== 'disconnect' && this.driverActive) this.evaluateAndApply();
         });
         this.stateWatchOffs.push(off);
       }
