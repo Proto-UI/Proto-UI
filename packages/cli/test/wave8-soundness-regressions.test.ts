@@ -121,6 +121,14 @@ describe('cli wave-8 static analysis soundness regressions', () => {
        const ignored = unknown.value;`,
       `export const names = { name: 'owned' };
        using resource = { [Symbol.dispose]() {} };`,
+      `export const names = { name: 'owned' };
+       export const ROWS = ['left', globalTrap ? 'right' : 'center'] as const;`,
+      `export const names = { name: 'owned' };
+       const trap = { get ok() { names.name = external(); return true; } };
+       export const ROWS = ['left', trap.ok ? 'right' : 'center'] as const;`,
+      `export const names = { name: 'owned' };
+       const FLAG = true;
+       export const ROWS = ['left', FLAG ? external() : 'center'] as const;`,
     ];
     for (const code of unsafeModules) {
       expect(constantModuleHasUnmodeledEffects(parse(code)), code).toBe(true);
@@ -134,6 +142,10 @@ describe('cli wave-8 static analysis soundness regressions', () => {
        export const EXTENDED = { ...BASE, b: 'p-2' };
        const PREFIX = 'hot';
        export const KEY = \`\${PREFIX}-1\`;`,
+      `const FLAG = true;
+       export const ROWS = ['left', FLAG ? 'right' : 'center'] as const;`,
+      `import { pick } from './flag';
+       export const ROWS = ['left', pick ? 'right' : 'center'] as const;`,
     ];
     for (const code of safeModules) {
       expect(constantModuleHasUnmodeledEffects(parse(code)), code).toBe(false);
